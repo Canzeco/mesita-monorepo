@@ -17,6 +17,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { moneyState, type MoneyVoucherKey, previewVoucher } from "../wallet/money-state.ts";
 import { readMoneyConfig } from "../wallet/money-config.ts";
+import { controllerFees } from "../wallet/fee.ts";
 import { type CashbackRates, type PreviewOrderKey, readCashbackRatesMany, readPreviewOrder, readVoucherPrices, voucherBonusFrom } from "../wallet/cashback.ts";
 import { errorMessage } from "../core/errors.ts";
 import { type VoucherBonusBps, voucherBonusBps, voucherBonusCents, voucherPriceCents, vouchersUpToPct } from "../wallet/money.ts";
@@ -423,7 +424,10 @@ export function listRowMoney(
 /** The controller Stripe keeps on the account for good. Frozen by payments.test.ts. */
 export const CONNECT_CONTROLLER = {
   stripe_dashboard: { type: "express" },
-  fees: { payer: "account" },
+  // MESITA-5548: who pays Stripe is fee.ts's. Today's accounts: the place
+  // (false). The Mexican platform's accounts (MESITA-5077) take
+  // controllerFees(true).
+  fees: controllerFees(false),
   losses: { payments: "stripe" },
   requirement_collection: "stripe",
 } as const;

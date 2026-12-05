@@ -39,6 +39,9 @@ export async function buyVoucher(
   if (!place || place.state !== "active") return json({ ok: false, error: "This place can't sell vouchers" }, 404);
 
   const livemode = paymentsLivemode();
+  // One read for the buy: the express kill switch and, MESITA-5548, whether
+  // the charge carries Mesita's fee (fee.ts; off by default).
+  const money = await readMoneyConfig(admin);
 
   // The same saved-card tap again (the screen asks once Stripe.js finished
   // a bank check, or after a lost answer): the gates ran when its row was
@@ -78,6 +81,7 @@ export async function buyVoucher(
         voucher,
         publishableKey: paymentsPublishableKey(livemode),
         nowMs: Date.now(),
+        collectFee: money.collect_fee,
       });
       if (!res.ok) return json({ ok: false, code: res.code, error: res.error, ...(res.detail ?? {}) }, res.status);
       if ("express" in res) {
@@ -89,7 +93,7 @@ export async function buyVoucher(
   }
 
   // MESITA-4384: the kill switch stops a sheet that is already open too.
-  if (express && (await readMoneyConfig(admin)).express_wallets.length === 0) {
+  if (express && money.express_wallets.length === 0) {
     return json({ ok: false, code: "disabled", error: "Apple Pay and Google Pay are off right now. Pay with a card." }, 409);
   }
   const [offer, account] = await Promise.all([voucherOffer(admin, place, userId, livemode), readAccount(admin, placeId)]);
@@ -134,6 +138,7 @@ export async function buyVoucher(
       publishableKey: paymentsPublishableKey(livemode),
       nowMs: Date.now(),
       origin: input.origin,
+      collectFee: money.collect_fee,
       // MESITA-5551: the lines priceChanged just passed; the row's own price
       // read must still agree.
       seen: offer.catalog,

@@ -2,8 +2,9 @@
 //
 // The guest's card lives on Mesita's platform customer in the PAYMENTS mode
 // (saved cards, MESITA-3523/3573). A voucher is a direct charge on the
-// place's connected account (no application fee, MESITA-3461), so the card
-// is copied there first. The machinery is the bill's card part's
+// place's connected account, so the card is copied there first. Mesita's fee
+// is on the charge only when money_config.collect_fee is on (fee.ts,
+// MESITA-5548; off by default: no application fee). The machinery is the bill's card part's
 // (tab-card.ts, MESITA-3563), on a wallet_purchases row instead of a
 // wallet_payments one:
 //
@@ -46,6 +47,7 @@ import { type CardStep, isPaymentMethodId } from "../bills/tab-card.ts";
 import { type BuyRefusal, openPurchaseRow, type PurchaseOrigin, REFUSAL_FOR, sameUnits, type VoucherCatalogLine, voucherMetadata, voucherName } from "./vouchers.ts";
 import { availableAtFor, type VoucherPlace } from "./wallet.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
+import { chargeFeeParams } from "./fee.ts";
 
 export type CardBuyRefusal = { ok: false; status: number; code: string; error: string; detail?: Record<string, unknown> };
 export type CardBuyOk = { ok: true; purchase_id: string; card: CardStep };
@@ -260,6 +262,8 @@ async function openExpressIntent(
     bonus: number;
     count: number;
     followerKeys: MoneyVoucherKey[];
+    /** MESITA-5548: `{}` or the application fee (fee.ts). */
+    fee: { application_fee_amount?: number };
   },
 ): Promise<ExpressBuyOk | CardBuyRefusal> {
   if (!args.publishableKey) {
@@ -273,6 +277,7 @@ async function openExpressIntent(
       amount,
       currency: args.currency,
       payment_method_types: ["card"],
+      ...args.fee,
       ...threeDSecureFor([args.voucher, ...args.followerKeys]),
       description: `${args.count > 1 ? `${args.count} vouchers` : voucherName(args.voucher, args.currency, args.amount)} · ${(args.placeName ?? "Mesita place")}`.slice(0, 250),
       metadata: {
@@ -340,6 +345,9 @@ export async function runVoucherCard(
     voucher: MoneyVoucherKey;
     publishableKey: string | null;
     nowMs: number;
+    /** MESITA-5548: money_config.collect_fee as the caller read it. Absent
+     *  or false: today's charge, no application fee. */
+    collectFee?: boolean;
   },
 ): Promise<CardBuyOk | ExpressBuyOk | CardBuyRefusal> {
   const row = await store.read(args.purchaseId);
@@ -396,7 +404,10 @@ export async function runVoucherCard(
     return closed();
   }
   const followerKeys = followers.map((f) => f.voucher as MoneyVoucherKey);
-  if (express) return await openExpressIntent(store, stripe, ref, { ...args, amount, bonus, count: all.length, followerKeys });
+  // MESITA-5548: Mesita's fee, when the switch is on (fee.ts decides, and
+  // marks the rows first). A throw leaves the rows `opening`: no charge.
+  const fee = await chargeFeeParams(store, row.id, all, { collect: args.collectFee === true, currency: args.currency });
+  if (express) return await openExpressIntent(store, stripe, ref, { ...args, amount, bonus, count: all.length, followerKeys, fee });
   if (!args.customer || !args.platformPm) throw new Error("card_source_missing");
 
   let pi: Record<string, unknown>;
@@ -410,6 +421,7 @@ export async function runVoucherCard(
       currency: args.currency,
       payment_method: String(cloned.id),
       payment_method_types: ["card"],
+      ...fee,
       ...threeDSecureFor([args.voucher, ...followerKeys]),
       description: `${all.length > 1 ? `${all.length} vouchers` : voucherName(args.voucher, args.currency, amount)} · ${(args.placeName ?? "Mesita place")}`.slice(0, 250),
       metadata: voucherMetadata({
@@ -514,6 +526,8 @@ export async function openVoucherCard(
     followers?: readonly MoneyVoucherKey[];
     /** MESITA-5145: where the buy started (pay_bill = the Pay Bill offer). */
     origin?: PurchaseOrigin | null;
+    /** MESITA-5548: money_config.collect_fee (fee.ts). */
+    collectFee?: boolean;
     /** MESITA-5551: the offer's catalog the guest's lines were checked
      *  against; openPurchaseRow refuses a price that moved since. */
     seen?: Record<MoneyVoucherKey, Pick<VoucherCatalogLine, "price_cents" | "credit_cents">>;
@@ -554,5 +568,6 @@ export async function openVoucherCard(
     voucher: args.voucher,
     publishableKey: args.publishableKey,
     nowMs: args.nowMs,
+    collectFee: args.collectFee,
   });
 }

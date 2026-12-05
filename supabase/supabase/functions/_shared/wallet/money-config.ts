@@ -21,6 +21,11 @@ export type MoneyConfig = {
   /** MESITA-4524: how long a guest pay ticket stays live (minutes, 5-120;
    *  absent or bad reads 5). */
   guest_pay_window_minutes: number;
+  /** MESITA-5548: Mesita's fee is taken at the voucher charge (Stripe's
+   *  application fee). Off unless exactly `true`; fee.ts holds the rule.
+   *  Switching it on waits for the Stripe Mexico platform (MESITA-5077) and
+   *  is Pato's. */
+  collect_fee: boolean;
 };
 
 /** FIVE MINUTES TO SIGN (Pato, 2026-11-21, MESITA-4618: "make payment
@@ -44,18 +49,20 @@ export function moneyConfigFrom(raw: unknown): MoneyConfig {
     sending_live: o.sending_live === true,
     express_wallets: expressWalletsFrom(o.express_wallets),
     guest_pay_window_minutes: guestPayWindowFrom(o.guest_pay_window_minutes),
+    collect_fee: o.collect_fee === true,
   };
 }
 
 /** A read failure reads as not paused (a broken config must not stop every
- *  sale) and as not sending live (a
- *  money move the lawyer has not cleared stays off when in doubt). */
+ *  sale), as not sending live (a
+ *  money move the lawyer has not cleared stays off when in doubt) and as not
+ *  collecting the fee (today's charge). */
 export async function readMoneyConfig(admin: SupabaseClient): Promise<MoneyConfig> {
   const res = await readAppConfig(admin, "money_config", "money_config_read");
   if (!res.ok) {
     console.error("[money-config] read failed; reading as not paused, not sending live, express off");
     // Express is new money surface: off when in doubt (the card path stays).
-    return { buying_paused: false, sending_live: false, express_wallets: [], guest_pay_window_minutes: GUEST_PAY_WINDOW_DEFAULT };
+    return { buying_paused: false, sending_live: false, express_wallets: [], guest_pay_window_minutes: GUEST_PAY_WINDOW_DEFAULT, collect_fee: false };
   }
   return moneyConfigFrom(res.row?.money_config);
 }

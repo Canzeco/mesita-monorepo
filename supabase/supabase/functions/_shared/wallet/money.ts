@@ -2,10 +2,10 @@
 // compute a price, a bonus or a fee; they show what an EF answered.
 //
 // Mesita's fee is 5% of each direct charge on the place's connected account,
-// recorded on the row (application_fee_cents). It is not collected yet: the
-// fee invoice (MESITA-3461) was switched off by MESITA-5418 and deleted by
-// MESITA-5423 (a place is never billed); the charge carries no application
-// fee until Stripe can take it at the charge.
+// recorded on the row (application_fee_cents). It is collected at the charge
+// only when money_config.collect_fee is on (fee.ts, MESITA-5548); the switch
+// is off, so no charge carries an application fee yet. The fee invoice
+// (MESITA-3461) is gone (MESITA-5423): a place is never billed.
 // Every number is integer centavos; a rate is basis points,
 // rounded down.
 
