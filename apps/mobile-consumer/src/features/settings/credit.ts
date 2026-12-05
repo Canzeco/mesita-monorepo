@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { voucherParts } from "@/generated/shared/lib/offers";
+import { checkoutCopyFrom } from "@/generated/shared/lib/credits-help";
 import type { TicketStatus } from "@/components/status-box";
 import { callEdge } from "@/lib/edge";
 import { catalogStatus } from "@/lib/ticket-status";
@@ -67,6 +68,11 @@ export type Credit = {
    *  at once, and the bonus with its release time, from the shared rule. Null
    *  when the purchase came with no bonus or was refunded. */
   parts: ReturnType<typeof voucherParts>;
+  /** NOT REFUNDABLE, INVOICE FROM THE PLACE (MESITA-5655), the web ticket's:
+   *  a purchase's ticket prints the wallet read's checkout_copy in the
+   *  guest's language (checkoutLines); `copy` undefined (an older server)
+   *  prints the defaults. Null on every other line. */
+  legal: { copy: ReturnType<typeof checkoutCopyFrom> } | null;
   refundCard: {
     bought: { when: string; value: string } | null;
     refundedOn: string;
@@ -108,6 +114,8 @@ export function getCredit(placeId: string, entryKey: string, signal?: AbortSigna
     z.object({
       test_mode: z.boolean().catch(false),
       can_send: z.boolean().catch(false),
+      // MESITA-5655: the two legal lines, checked by checkoutCopyFrom.
+      checkout_copy: z.unknown(),
       balances: z.array(z.object({
         place_id: z.string().catch(""),
         currency: z.string().catch("mxn"),
@@ -164,6 +172,7 @@ export function getCredit(placeId: string, entryKey: string, signal?: AbortSigna
         canPay: false,
         canGift: false,
         parts: null,
+        legal: null,
         refundCard: {
           bought: original ? { when: when(original.at), value: moneyLabel(Math.abs(original.amount_cents), currency) } : null,
           refundedOn: when(refund.at),
@@ -240,6 +249,7 @@ export function getCredit(placeId: string, entryKey: string, signal?: AbortSigna
             { timeZone: balance.place?.timezone ?? null, now: new Date(now) },
           )
         : null,
+      legal: bought ? { copy: checkoutCopyFrom(wallet.checkout_copy) } : null,
       refundCard: null,
     };
   });
