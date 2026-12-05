@@ -76,10 +76,12 @@ export const FLAGS = {
     about: "Guest app: the app reads in the guest's language (English, Spanish or Brazilian Portuguese) and Settings has a Language row.",
     reader: "consumer-profile-get: flags.guest_language, read by the web guest app's shell (MESITA-5734)",
   },
-  // Spec L1: Supabase Realtime, one private topic per signed-in guest.
+  // Spec L1: Supabase Realtime, one private topic per signed-in guest and
+  // one per place (the Business Console's Monitor).
   realtime: {
     about: "Every app: live updates over Supabase Realtime. Off, nothing is published.",
-    reader: "publishToUser (_shared/core/realtime.ts): publishes to the guest's topic only when on (MESITA-5700)",
+    reader:
+      "publishToUser and publishToPlace (_shared/core/realtime.ts): publish to the guest's and the place's topic only when on (MESITA-5700, MESITA-5806); business-identity-get: the Business Console opens the place's channel only when on",
   },
   // Spec C4 and G point 7: no Instagram account is verified in Genesis. The
   // DM proof stays built behind this switch for the day it comes back.

@@ -1,13 +1,21 @@
 // _shared/core/realtime.ts — the server side of Supabase Realtime
 // (MESITA-5700; spec L1).
 //
-// One private Broadcast topic per signed-in guest, `user:<auth user id>`.
-// Every screen of an app listens on that one channel, so a guest holds one
-// Realtime connection with one channel on it. Only that guest can join the
-// topic: the policy on realtime.messages (migration
-// 20270126090400_realtime_guest_topic.sql) admits an authenticated user to
-// `user:<their own id>` and to nothing else. Clients never send: there is no
-// INSERT policy, and the only publisher is this file, with the service key.
+// Two kinds of private Broadcast topic:
+//
+//   user:<auth user id>   one per signed-in guest. Every screen of an app
+//                         listens on that one channel, so a guest holds one
+//                         Realtime connection with one channel on it. Only
+//                         that guest can join it (migration
+//                         20270126090400_realtime_guest_topic.sql).
+//   place:<place id>      one per place (MESITA-5806). The Business Console
+//                         opens it for the place whose pages are open, and
+//                         Monitor re-reads its list on an event. Only a live
+//                         member of the place in place_members, or Mesita
+//                         staff, can join it (the place-topic migration).
+//
+// Clients never send: there is no INSERT policy, and the only publisher is
+// this file, with the service key.
 //
 // The event is a nudge, never data: { kind, id? } says "something of this
 // kind changed", and the screen re-reads through its Edge Function. It never
@@ -26,8 +34,11 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { flagOn } from "./flags.ts";
 
-/** The Broadcast event name every guest topic carries. */
+/** The Broadcast event name every topic carries. */
 export const USER_EVENT = "change";
+
+/** The same name on a place's topic. */
+export const PLACE_EVENT = USER_EVENT;
 
 /** How long one publish may take before it is given up. */
 const PUBLISH_TIMEOUT_MS = 2000;
@@ -48,6 +59,16 @@ export function userTopic(userId: string): string {
   return `user:${userId.toLowerCase()}`;
 }
 
+/** The one private topic of a place. */
+export function placeTopic(placeId: string): string {
+  return `place:${placeId.toLowerCase()}`;
+}
+
+/** What a place's channel hears: the same nudge, { kind, id? }. Kinds in
+ *  use: "voucher" (a purchase credited or refunded), "bill" (a bill opened,
+ *  paid or ended), "payment" (a card payment refunded). */
+export type PlaceEvent = UserEvent;
+
 /** The event as it is sent: kind and id only, or null when it is not one. */
 export function userEventPayload(event: unknown): UserEvent | null {
   if (!event || typeof event !== "object" || Array.isArray(event)) return null;
@@ -63,14 +84,30 @@ export function userEventPayload(event: unknown): UserEvent | null {
  * the event; false when the flag is off, the event is not one, or the publish
  * failed. Never throws.
  */
-export async function publishToUser(
+export function publishToUser(admin: SupabaseClient, userId: string, event: UserEvent): Promise<boolean> {
+  return publish(admin, "guest", userId, userTopic, event);
+}
+
+/**
+ * Tell the place's open console pages that a row of theirs changed
+ * (MESITA-5806). The same promises as publishToUser: kind and id only, only
+ * with the flag on, false on any failure, never a throw.
+ */
+export function publishToPlace(admin: SupabaseClient, placeId: string, event: PlaceEvent): Promise<boolean> {
+  return publish(admin, "place", placeId, placeTopic, event);
+}
+
+/** One private broadcast to `topic(id)`: the shared body of both publishers. */
+async function publish(
   admin: SupabaseClient,
-  userId: string,
+  who: "guest" | "place",
+  id: string,
+  topic: (id: string) => string,
   event: UserEvent,
 ): Promise<boolean> {
   try {
-    if (typeof userId !== "string" || !UUID.test(userId)) {
-      console.error("[realtime] not published: the guest id is not a uuid");
+    if (typeof id !== "string" || !UUID.test(id)) {
+      console.error(`[realtime] not published: the ${who} id is not a uuid`);
       return false;
     }
     const payload = userEventPayload(event);
@@ -80,19 +117,19 @@ export async function publishToUser(
     }
     if (!(await flagOn(admin, "realtime"))) return false;
 
-    const channel = admin.channel(userTopic(userId), { config: { private: true } });
+    const channel = admin.channel(topic(id), { config: { private: true } });
     try {
       // The service key as the bearer: httpSend sends what the client holds,
       // and a client that never opened a socket holds none yet.
       await admin.realtime.setAuth();
       await channel.httpSend(USER_EVENT, payload, { timeout: PUBLISH_TIMEOUT_MS });
     } finally {
-      // The client keeps every channel it made; one per guest would pile up.
+      // The client keeps every channel it made; one per topic would pile up.
       await admin.removeChannel(channel).catch(() => {});
     }
     return true;
   } catch (e) {
-    console.error(`[realtime] publish failed (${event?.kind}):`, e instanceof Error ? e.message : e);
+    console.error(`[realtime] publish failed (${who}, ${event?.kind}):`, e instanceof Error ? e.message : e);
     return false;
   }
 }
