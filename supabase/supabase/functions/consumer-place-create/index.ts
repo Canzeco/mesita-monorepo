@@ -22,7 +22,8 @@
 //       free creates only: paid adds never write its ledger.
 //   2d. the account's daily add limit (places_added_per_account_day, one
 //       count with the paid and Business adds), else 429
-//       `create_quota_exceeded` (_shared/places/create-quota.ts),
+//       `create_quota_exceeded` (_shared/places/create-quota.ts); a place
+//       the verdict below refuses (422) gives its slot back (MESITA-5896),
 //   3. createMinimalPlace (_shared/places/create-place.ts): dedupe → Google spine →
 //      save ready + enriched_at null. Does NOT seed Enricher. Guests vote
 //      on the Enrich tab; the Crenup threshold queues Enricher 1–8.
@@ -39,7 +40,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { handleCreatePlace, openLog } from "../_shared/places/create-place-handler.ts";
-import { consumerCreateGate, consumerCreateReply } from "../_shared/places/create-place-gates.ts";
+import { consumerCreateGate, consumerCreateReply, consumerVerdictRefused } from "../_shared/places/create-place-gates.ts";
 
 type Body = { googlePlaceId?: string };
 
@@ -69,6 +70,7 @@ serveJson("consumer-place-create", async (req) => {
     log,
     gate: () => consumerCreateGate(admin, user.id, log),
     minGoogleReviews: (s) => s.minGoogleReviews,
+    onVerdictRefused: consumerVerdictRefused(admin, user.id),
     reply: consumerCreateReply,
   });
 });

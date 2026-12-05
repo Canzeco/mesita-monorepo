@@ -32,7 +32,8 @@
 //   { ok: false, code: "below_minimum", error }
 //   { ok: false, code: "free_mode" | "sign_in" | "create_off" | "too_many_open"
 //                    | "slow_down" | "invalid" | "plans_off", error }
-//   { ok: false, code: "create_quota_exceeded", error, retry_at }
+//   429 { ok: false, code: "create_quota_exceeded", error, retry_at }  (MESITA-5896:
+//     429 like the free and Business doors)
 //   503 { ok: false, code: "stripe_unavailable" | "limit_unavailable" | "partner_code_unavailable", error }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

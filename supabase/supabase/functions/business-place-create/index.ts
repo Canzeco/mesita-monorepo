@@ -33,7 +33,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { handleCreatePlace, openLog } from "../_shared/places/create-place-handler.ts";
-import { businessCreateGate, businessCreateReply } from "../_shared/business/create-place-gate.ts";
+import { businessCreateGate, businessCreateReply, businessVerdictRefused } from "../_shared/business/create-place-gate.ts";
 
 const CALLER = "business-place-create";
 
@@ -54,6 +54,7 @@ serveJson("business-place-create", async (req) => {
     lookup: "await",
     log,
     gate: () => businessCreateGate(admin, user, log),
+    onVerdictRefused: businessVerdictRefused(admin, user.id),
     reply: businessCreateReply(admin),
   });
 });
