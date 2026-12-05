@@ -1,8 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Crypto from "expo-crypto";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useRef, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Alert, Pressable, StyleSheet, View } from "react-native";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { prepaySplitWords } from "@/generated/shared/lib/offers";
@@ -17,9 +17,9 @@ import { getPlaceDetail } from "@/features/place";
 import { EdgeError } from "@/lib/edge";
 import { colors, radius, space } from "@/theme";
 
-import { BUY_REFUSAL, buyVoucher, isDefinitiveBuyRefusal, payCard, readPrepayStatus } from "../api";
+import { BUY_REFUSAL, buyVoucher, payCard, readPrepayStatus } from "../api";
 import { runBankCheck } from "../bank-check";
-import { buyAttemptKey, buyAttempts, buyStatusEnd, STILL_CONFIRMING } from "../buy-attempt";
+import { buyAttemptClosed, buyAttemptKey, buyAttempts, EARLIER_WENT_THROUGH, STILL_CONFIRMING, waitForPurchase } from "../buy-attempt";
 
 // BUY CREDITS WITH A SAVED CARD (MESITA-5430; the web's Offers checkout,
 // MESITA-4065: "the Offers page is the checkout ... a guest with no card adds
@@ -57,6 +57,15 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
   // carries the same one, so it never charges twice. It is not the screen's:
   // leaving and coming back sends the same id.
   const paying = useRef(false);
+  // MESITA-5848: the status reads stop when the screen goes away; nothing
+  // navigates or sets state from a screen the guest already left.
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
 
   const money = detail.data?.money;
   const line = money?.catalog[voucher as VoucherKey];
@@ -79,30 +88,38 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
     );
   }
 
-  const done = () => {
+  // `earlier` (MESITA-5848): the tap was answered by an earlier purchase of
+  // this voucher (one this app left undecided, or one the server resumed
+  // after a restart) that went through meanwhile: not a fresh "Paid". Its
+  // credit shows on the place's card, where the screen goes.
+  const done = (earlier: boolean) => {
     void client.invalidateQueries({ queryKey: ["wallet"] });
     void client.invalidateQueries({ queryKey: ["pay-credits"] });
     void client.invalidateQueries({ queryKey: ["place-detail", placeId] });
+    if (!alive.current) return;
+    if (earlier) Alert.alert(EARLIER_WENT_THROUGH.title, EARLIER_WENT_THROUGH.message);
     router.replace({ pathname: "/wallet/place/[id]", params: { id: placeId } });
   };
 
-  const waitFor = async (purchaseId: string, key: string) => {
+  const waitFor = async (purchaseId: string, key: string, earlier: boolean) => {
     setPhase("waiting");
-    const until = Date.now() + POLL_FOR_MS;
-    while (Date.now() < until) {
-      const status = await readPrepayStatus(purchaseId).catch(() => "processing" as const);
-      const end = buyStatusEnd(status);
-      if (end === "bought") {
-        buyAttempts.end(key);
-        return done();
-      }
-      if (end === "failed") {
-        buyAttempts.end(key);
-        setError(BUY_REFUSAL.failed);
-        setPhase("idle");
-        return;
-      }
-      await new Promise((r) => setTimeout(r, POLL_MS));
+    const end = await waitForPurchase({
+      read: () => readPrepayStatus(purchaseId),
+      alive: () => alive.current,
+      everyMs: POLL_MS,
+      forMs: POLL_FOR_MS,
+    });
+    // The screen went away: the attempt keeps its request id; nothing else.
+    if (end === "left") return;
+    if (end === "bought") {
+      buyAttempts.end(key);
+      return done(earlier);
+    }
+    if (end === "failed") {
+      buyAttempts.end(key);
+      setError(BUY_REFUSAL.failed);
+      setPhase("idle");
+      return;
     }
     // STILL UNDECIDED IS NOT BOUGHT (MESITA-5645): the bank has not answered,
     // or the purchase is under review and was never paid. The screen stays
@@ -123,7 +140,7 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
     setNotice(null);
     setPhase("paying");
     try {
-      const { purchaseId, card: step } = await buyVoucher({
+      const { purchaseId, card: step, earlier: resumed } = await buyVoucher({
         placeId,
         requestId: attempt.id,
         cardId: card.data.id,
@@ -131,18 +148,23 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
         priceCents: line.price_cents,
         creditCents: line.credit_cents,
       });
+      // A held attempt (an earlier tap left it undecided) or the server's
+      // resume of an open purchase is an earlier purchase, never this tap's.
+      const earlier = resumed || !firstTry;
       if (step.status === "succeeded") {
         buyAttempts.end(key);
-        return done();
+        return done(earlier);
       }
       if (step.status === "requires_action") await runBankCheck(step).catch(() => undefined);
-      await waitFor(purchaseId, key);
+      await waitFor(purchaseId, key, earlier);
     } catch (err) {
       const code = err instanceof EdgeError ? err.code : null;
-      const status = err instanceof EdgeError ? err.status : null;
-      if (isDefinitiveBuyRefusal(status, code, firstTry)) buyAttempts.end(key);
+      // MESITA-5848: only a closed purchase frees the request id; any other
+      // refusal keeps it and says its line.
+      if (buyAttemptClosed(code, firstTry)) buyAttempts.end(key);
       if (code === "price_changed") void detail.refetch();
       if (code === "card_not_found") void card.refetch();
+      if (!alive.current) return;
       setError((code && BUY_REFUSAL[code]) || BUY_REFUSAL.failed);
       setPhase("idle");
     } finally {
