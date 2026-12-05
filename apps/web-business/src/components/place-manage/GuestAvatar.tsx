@@ -1,7 +1,8 @@
 // A guest's face on a Business list (MESITA-4554, Pato: "more friendly
 // profile picture"): the photo, or the default avatar, with the Instagram
 // glyph for a verified Instagram they show. Every profile is public (MESITA-4690); only a signed-out view comes without a
-// photo.
+// photo. The Instagram mark is an ink disc with the glyph in the page ground
+// (MESITA-5776): brand tokens only, no gradient typed into the class.
 import { DefaultAvatar, SizedImg } from "@mesita/place-profile";
 import { cn } from "@/lib/utils";
 
@@ -14,16 +15,16 @@ export function GuestAvatar({ face, size = 40 }: { face: GuestFace; size?: numbe
   return (
     <span className="relative block shrink-0" style={{ width: px, height: px }}>
       {face?.avatar_url ? (
-        <SizedImg src={face.avatar_url} size="thumb" alt="" className="h-full w-full rounded-full object-cover" />
+        <SizedImg src={face.avatar_url} size="thumb" alt="" className="bg-muted h-full w-full rounded-full object-cover" />
       ) : (
-        <span className="block h-full w-full overflow-hidden rounded-full">
+        <span aria-hidden className="bg-muted block h-full w-full overflow-hidden rounded-full">
           <DefaultAvatar className="h-full w-full" />
         </span>
       )}
       {face?.instagram ? (
         <span
           aria-hidden
-          className={cn(MARK, "-left-0.5 bg-[linear-gradient(135deg,oklch(0.70_0.20_30),oklch(0.65_0.20_350))] text-white")}
+          className={cn(MARK, "bg-foreground text-background -left-0.5")}
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" className="h-[10px] w-[10px]">
             <rect width="20" height="20" x="2" y="2" rx="5" />

@@ -73,5 +73,15 @@
     "ownerOnly": "Só o dono pode conectar o Stripe, assinar ou pedir crédito. Você pode ver em que passo seu lugar está.",
     "loadFailed": "Onboard não carregou.",
     "loadFailedHint": "Recarregue a página. Se continuar falhando, seus passos estão seguros: nada mudou."
+  },
+  "customers": {
+    "count_one": "{{n}} cliente",
+    "count_other": "{{n}} clientes",
+    "owe": "Você deve {{amount}}",
+    "empty": "Ainda não há clientes. Um cliente aparece aqui quando salva o seu lugar, visita ou compra aqui.",
+    "guestEmpty": "Este cliente ainda não salvou, visitou nem comprou nada aqui.",
+    "showing": "Mostrando {{guest}}",
+    "oneGuest": "um cliente",
+    "lastSeen": "Visto pela última vez {{when}}"
   }
 }
