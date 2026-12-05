@@ -5,7 +5,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { cleanNote, placeNames, staleRunReply, ticketByCode } from "./agent-tools.ts";
 import { normalizeAlternatives } from "./reservation-alternatives.ts";
-import { writeReservation } from "./reservation-doc.ts";
+import { type ReportedVerdict, writeReservation } from "./reservation-doc.ts";
 import { loadEnrichmentTriggers, subprocessesFor } from "../enrich/enrich-triggers.ts";
 import { refetchGoogleAfterWrongNumber } from "../enrich/google-refetch.ts";
 import { runInBackground } from "../core/background.ts";
@@ -19,6 +19,9 @@ export const VERDICTS = [
   "declined",
   "unreachable",
   "wrong_number",
+  // A phone menu or recording answered and no person came on (MESITA-5859):
+  // the engine counts the call as no answer.
+  "machine",
 ] as const;
 
 export type ReportBody = {
@@ -104,12 +107,7 @@ export async function reportPlaceOutcome(
     mode: "update",
     id: ticket.id,
     patch: {
-      reported_verdict: verdict as
-        | "confirmed"
-        | "counter_offer"
-        | "declined"
-        | "unreachable"
-        | "wrong_number",
+      reported_verdict: verdict as ReportedVerdict,
       alternatives,
       outcome_note: cleanNote(body.note) || null,
       reported_time: reportedTime,

@@ -31,7 +31,9 @@
 // read (never final, no conversation id, or answered with no verdict from a1)
 // counts as an unanswered attempt (MESITA-5561), and so does one a machine
 // picked up with no verdict from a1 (MESITA-5622: a voicemail, or a line where
-// the callee never said a word): the next attempt is scheduled
+// the callee never said a word) or that a1 itself reported as `machine`
+// (MESITA-5859: a phone menu or recording that talks and no person came on):
+// the next attempt is scheduled
 // while attempts remain and the table's time has not passed, and that call
 // opens by asking whether the table is already noted (unreadCallNote). What
 // changed before that is only the guest call
@@ -355,7 +357,7 @@ export type LegDecision = {
   kickCallback?: boolean;
 };
 
-const REPORTABLE = ["confirmed", "declined", "counter_offer", "unreachable", "wrong_number"];
+const REPORTABLE = ["confirmed", "declined", "counter_offer", "unreachable", "wrong_number", "machine"];
 const num = (v: number | null | undefined) => (typeof v === "number" ? v : 0);
 const cut = (s: string) => s.slice(0, 200);
 
@@ -678,9 +680,14 @@ function decideBooking(
   const releaseOldHold: ReservationPatch = t.modification_of
     ? { notice_kind: "place_cancel", notice_state: "pending", notice_attempts: 0, notice_next_at: null }
     : {};
-  const reported = t.reported_verdict && REPORTABLE.includes(t.reported_verdict) ? t.reported_verdict : null;
+  const verdictReported = t.reported_verdict && REPORTABLE.includes(t.reported_verdict) ? t.reported_verdict : null;
+  // a1's own "a menu or a recording answered and no person came on"
+  // (MESITA-5859) is not a verdict from a person: it is the machine pickup of
+  // MESITA-5622, which ElevenLabs cannot see when the menu talks.
+  const machineReported = verdictReported === "machine";
+  const reported = machineReported ? null : verdictReported;
 
-  if (!reported && platformKill) {
+  if (!reported && !machineReported && platformKill) {
     // The platform killed a placed call: park on the outage clock, attempt
     // NOT charged. Its row stays in the log (MESITA-5562): the call was
     // placed. The retry dials under the same intent number and takes the
@@ -713,10 +720,13 @@ function decideBooking(
 
   // A machine that picked up is nobody (MESITA-5622): with no verdict from a1
   // the call is no answer, not "answered, no verdict", so the next call does
-  // not open by asking whether the table is already noted.
-  const machine = r.answered && r.machine === true;
-  if (!reported && r.final && (!r.answered || machine)) {
-    const noAnswer = machine ? `no answer (${r.voicemail ? "voicemail" : "nobody spoke"})` : "no answer";
+  // not open by asking whether the table is already noted. a1 reporting
+  // `machine` is the same pickup, whatever the platform read (MESITA-5859).
+  const machine = machineReported || (r.answered && r.machine === true);
+  if (!reported && (machineReported || (r.final && (!r.answered || machine)))) {
+    const noAnswer = machine
+      ? `no answer (${r.voicemail ? "voicemail" : machineReported ? "phone menu or recording" : "nobody spoke"})`
+      : "no answer";
     setResult("no_answer");
     if (next) {
       // The place's own hours decide when we try again; the cron wakes it.
@@ -725,6 +735,8 @@ function decideBooking(
           attempts,
           attempts_state: "scheduled",
           next_attempt_at: next.at.toISOString(),
+          // The call is over: the next attempt starts from a blank verdict.
+          ...(machineReported ? { reported_verdict: null } : {}),
           last_call_state: cut(`intent ${n}: ${noAnswer} — ${next.reason}`),
         },
       };
