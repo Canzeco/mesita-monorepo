@@ -19,7 +19,7 @@
   "signingAs": "Você assina como {{name}}. Se a Mesita aprovar, fica ativa na hora.",
   "termsChangedOpen": "Os termos mudaram enquanto isto estava aberto. Leia-os abaixo e toque em Sign and send de novo.",
   "savedReload": "Salvo. Recarregue a página para ver.",
-  "agreementLoadFailed": "Não foi possível carregar o acordo. Recarregue a página.",
+  "agreementLoadFailed": "O acordo não carregou.",
   "agreementTextMissing": "O texto desta versão não está disponível aqui. Peça uma cópia à Mesita.",
   "fxError": "Câmbio indisponível, tente mais tarde",
   "block": {
@@ -32,13 +32,13 @@
     "closed": "Os pedidos estão fechados agora. Recarregue a página."
   },
   "row": {
-    "limitUnread": "Não foi possível ler seu limite. Recarregue a página.",
+    "limitUnread": "Não foi possível ler seu limite.",
     "currencyUnsupported": "As linhas de crédito ainda não estão disponíveis em {{currency}}.",
     "ownerStripe": "O dono precisa conectar o Stripe.",
     "fee": "Taxa da Mesita {{pct}}",
     "used": "{{used}} de {{limit}} usados",
     "reloadMore": "Recarregue para pedir mais",
-    "optionsFailed": "Não foi possível carregar as opções de linha de crédito. Recarregue a página.",
+    "optionsFailed": "Não foi possível carregar as opções de linha de crédito.",
     "pendingSent": "{{amount}} enviado em {{date}} · aguardando a Mesita",
     "noLineOwner": "Ainda sem linha de crédito. Peça uma para começar a vender vouchers.",
     "noLineEditor": "Ainda sem linha de crédito. O dono pode pedir uma.",

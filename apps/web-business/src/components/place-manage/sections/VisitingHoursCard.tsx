@@ -11,6 +11,8 @@
 import { UsersIcon } from "@phosphor-icons/react/dist/ssr";
 import type { AdminPlace } from "../actions";
 import { SectionCard } from "@/components/ui/manage";
+import { LoadFailed } from "@/components/shell/Page";
+import { placeTabHref } from "@/lib/routes";
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const;
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
@@ -120,12 +122,14 @@ export function VisitingHoursCard({ place }: { place: AdminPlace }) {
             The week adds up to 1,680. A dash is a closed hour: what Google or the LLM saw there moves to the open hours.
           </p>
         </>
+      ) : hasHours(row.hours) ? (
+        // MESITA-5948: the shell's failure, inline in the card; Try again is a
+        // fresh read of the Admin page.
+        <div className="mt-5">
+          <LoadFailed inline title="The Rush table didn't load." retryHref={placeTabHref(place.id, "admin")} />
+        </div>
       ) : (
-        <p className="text-muted-foreground mt-5 text-sm">
-          {hasHours(row.hours)
-            ? "The Rush table did not load. Reload the page."
-            : "No opening hours, so the place reads as closed all the time."}
-        </p>
+        <p className="text-muted-foreground mt-5 text-sm">No opening hours, so the place reads as closed all the time.</p>
       )}
     </SectionCard>
   );

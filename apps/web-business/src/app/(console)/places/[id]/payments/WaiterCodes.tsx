@@ -28,6 +28,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useT } from "@/i18n/useT";
 import { listWaiterCodes, saveWaiterCode, type WaiterCode } from "@/lib/business-api";
 import { attempt } from "@/lib/attempt";
+import { LoadFailed } from "@/components/shell/Page";
 import { ERROR_BOX_CLASS, PILL_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { ACTION, QUIET, ROW, ROWS, STACK, STACK_TEXT } from "./rows";
@@ -172,20 +173,18 @@ export function WaiterCodes({ placeId, canEdit, payBillOn }: { placeId: string; 
           {t("waiterCodes.loading")}
         </p>
       ) : load.state === "error" ? (
-        <div className="border-border flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3 text-sm sm:px-6" data-waiter-codes-error>
-          <span>
-            <span className="font-semibold">{t("waiterCodes.loadError")}</span> <span className="text-muted-foreground">{load.error}</span>
-          </span>
-          <button
-            type="button"
-            className={cn(ACTION, QUIET)}
-            onClick={() => {
+        // MESITA-5948: the shell's failure, in place; Try again re-reads the
+        // list without reloading the Offers page under it.
+        <div className="border-border border-t px-5 py-4 sm:px-6" data-waiter-codes-error>
+          <LoadFailed
+            inline
+            title={t("waiterCodes.loadError")}
+            message={load.error}
+            onRetry={() => {
               setLoad({ state: "loading" });
               void reload();
             }}
-          >
-            Retry
-          </button>
+          />
         </div>
       ) : codes.length === 0 ? (
         <p className="text-muted-foreground border-border border-t px-5 py-3 text-sm sm:px-6" data-waiter-codes-empty>
