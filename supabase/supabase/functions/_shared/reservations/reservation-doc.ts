@@ -1084,6 +1084,57 @@ export async function expireStalePending(
   ]);
 }
 
+/** A waiting ticket as the expiry line reads it (reservation-retry.ts). */
+export type WaitingTicket = SweepRow & {
+  consumer_id: string;
+  reference_code: string | null;
+  place_id: string | null;
+  state: string;
+  reserved_at: string;
+  modification_of: string | null;
+  attempts_state: string;
+  call_attempts: number;
+};
+
+/**
+ * Cron 1: pending tickets parked for a retry whose table is before `line`
+ * (now + the expire-before lead) and that `past` admits (pastExpiryLine: both
+ * immediate tries rang) → `patch`. A ticket that was moving a table the
+ * place still holds also gets `release`, so the place is told to free it.
+ * The guards repeat the rule under the row lock: a ticket whose call started,
+ * or that the guest moved, between the read and the write is left alone.
+ */
+export async function expireUnconfirmed(
+  admin: SupabaseClient,
+  patch: Record<string, unknown>,
+  release: Record<string, unknown>,
+  line: string,
+  past: (t: WaitingTicket) => boolean,
+) {
+  const ids = await callTicketIds(admin, "attempt", ["scheduled"]);
+  const waiting = await readTicketsAmong<WaitingTicket>(
+    admin,
+    ids,
+    "id, consumer_id, reference_code, place_id, state, reserved_at, modification_of, attempts_state, call_attempts",
+    (q) => q.eq("status", "pending").lt("reserved_at", line),
+  );
+  const due = waiting.filter(past);
+  const guards: FlatGuard[] = [
+    { field: "state", op: "eq", v: "pending" },
+    { field: "reserved_at", op: "lt", v: line },
+    { field: "attempts_state", op: "eq", v: "scheduled" },
+    { field: "call_attempts", op: "not_in", v: [0, 1] },
+  ];
+  const plain = await sweepWrite(admin, due.filter((t) => !t.modification_of), patch, guards);
+  const moved = await sweepWrite(
+    admin,
+    due.filter((t) => !!t.modification_of),
+    { ...patch, ...release },
+    guards,
+  );
+  return { data: [...plain.data, ...moved.data] as WaitingTicket[], error: plain.error ?? moved.error };
+}
+
 /** Cron 2: owed notices whose slot passed the expiry floor → `patch`. */
 export async function skipMootNotices(
   admin: SupabaseClient,

@@ -16,9 +16,8 @@
 //
 // The blob is shared with the Edge Functions
 // (admin-web-{get,update}-reservations-config). The channel is phone, fixed in
-// code, and the attempts are the platform's constant: neither is a stored knob
-// any more (MESITA-2144). The testCall knob is read by the calling
-// orchestration; it persists through the same whole-blob save.
+// code (MESITA-2144). The testCall knob and the retry numbers are read by the
+// calling orchestration; they persist through the same whole-blob save.
 
 export type ReservationsConfig = {
   /**
@@ -54,7 +53,23 @@ export type ReservationsConfig = {
    * reservation would become one extra a2 call (~3 h before the slot).
    */
   reminder: { enabled: boolean };
+  /**
+   * The retry protocol's two numbers (MESITA-5563). The schedule is fixed in
+   * supabase/functions/_shared/reservations/reservation-retry.ts: a call now,
+   * one 5 minutes later, one 30 minutes after the place next opens, then
+   * every 30 minutes while it is open. `maxAttempts` caps the calls;
+   * a reservation still unconfirmed `expireBeforeMinutes` before its time
+   * ends as expired and the guest is told.
+   */
+  retry: { maxAttempts: number; expireBeforeMinutes: number };
 };
+
+/** Mirror of RETRY_SEED and RETRY_BOUNDS in the EFs' reservations-config.ts. */
+export const RETRY_SEED = { maxAttempts: 6, expireBeforeMinutes: 120 };
+export const RETRY_BOUNDS = {
+  maxAttempts: { min: 1, max: 20 },
+  expireBeforeMinutes: { min: 0, max: 1440 },
+} as const;
 
 /** One reservation the operator must look at — see the get EF's feed query. */
 export type NeedsAttentionRow = {
@@ -122,6 +137,7 @@ export const DEFAULT_CONFIG: ReservationsConfig = {
   unlimitedReservations: false,
   limits: { ...LIMITS_SEED },
   reminder: { enabled: false },
+  retry: { ...RETRY_SEED },
 };
 
 /**
@@ -164,6 +180,32 @@ export function coerceConfig(raw: unknown): ReservationsConfig {
     unlimitedReservations: c.unlimitedReservations === true,
     limits: coerceLimits(c.limits),
     reminder: coerceReminder(c.reminder),
+    retry: coerceRetry(c.retry),
+  };
+}
+
+/** A stored `retry`; a number missing, fractional or outside its bounds reads
+ *  as the seed, as the calling EF reads it. */
+function coerceRetry(raw: unknown): ReservationsConfig["retry"] {
+  const r =
+    raw && typeof raw === "object" && !Array.isArray(raw)
+      ? (raw as Record<string, unknown>)
+      : {};
+  const within = (v: unknown, b: { min: number; max: number }, seed: number) =>
+    typeof v === "number" && Number.isInteger(v) && v >= b.min && v <= b.max
+      ? v
+      : seed;
+  return {
+    maxAttempts: within(
+      r.maxAttempts,
+      RETRY_BOUNDS.maxAttempts,
+      RETRY_SEED.maxAttempts,
+    ),
+    expireBeforeMinutes: within(
+      r.expireBeforeMinutes,
+      RETRY_BOUNDS.expireBeforeMinutes,
+      RETRY_SEED.expireBeforeMinutes,
+    ),
   };
 }
 

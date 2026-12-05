@@ -1,6 +1,12 @@
 // Single source of truth for the safe test-call default, shared with the
 // read-path coercion so both directions agree (MESITA-739).
-import { TEST_CALL_SEED, type TestCall } from "./reservations-config.ts";
+import {
+  RETRY_BOUNDS,
+  RETRY_SEED,
+  type RetryConfig,
+  TEST_CALL_SEED,
+  type TestCall,
+} from "./reservations-config.ts";
 
 type ReservationsConfig = {
   testCall: TestCall;
@@ -14,11 +20,14 @@ type ReservationsConfig = {
   };
   /** Leg 7 reminder call. Optional — older admin builds omit it → OFF. */
   reminder: { enabled: boolean };
+  /** The retry protocol's numbers (MESITA-5563). Optional — an older admin
+   *  build omits it → the seeds. */
+  retry: RetryConfig;
 };
 
 // RETIRED KEYS (MESITA-2144): `priority` and `disabled` (they ranked and parked
-// a one-channel list nothing reads), `attempts` (fixed at 2 by protocol —
-// ATTEMPTS in reservations-config.ts) and `testCall.consumerNumber` (the
+// a one-channel list nothing reads), `attempts` (the tries are
+// `retry.maxAttempts` since MESITA-5563) and `testCall.consumerNumber` (the
 // retired Playground's guest line). MESITA-2424 retired `respectAdminOverride`
 // with the enrichment stage that read it. A deployed admin build may still post
 // any of them with a whole-blob save, so they are ACCEPTED and dropped — never
@@ -132,6 +141,29 @@ export function normalizeConfig(
     reminder = { enabled: rem.enabled };
   }
 
+  // retry — optional (an older admin build omits it → seeds), strict when
+  // sent: each number is a whole number inside RETRY_BOUNDS.
+  let retry: RetryConfig = { ...RETRY_SEED };
+  if (c.retry !== undefined) {
+    if (!c.retry || typeof c.retry !== "object" || Array.isArray(c.retry)) {
+      return { ok: false, error: "config.retry must be an object" };
+    }
+    const rt = c.retry as Record<string, unknown>;
+    const read = (name: keyof RetryConfig): number | { error: string } => {
+      const v = rt[name];
+      const b = RETRY_BOUNDS[name];
+      if (typeof v !== "number" || !Number.isInteger(v) || v < b.min || v > b.max) {
+        return { error: `config.retry.${name} must be a whole number between ${b.min} and ${b.max}` };
+      }
+      return v;
+    };
+    const maxAttempts = read("maxAttempts");
+    if (typeof maxAttempts === "object") return { ok: false, error: maxAttempts.error };
+    const expireBeforeMinutes = read("expireBeforeMinutes");
+    if (typeof expireBeforeMinutes === "object") return { ok: false, error: expireBeforeMinutes.error };
+    retry = { maxAttempts, expireBeforeMinutes };
+  }
+
   return {
     ok: true,
     value: {
@@ -139,6 +171,7 @@ export function normalizeConfig(
       unlimitedReservations,
       limits,
       reminder,
+      retry,
     },
   };
 }

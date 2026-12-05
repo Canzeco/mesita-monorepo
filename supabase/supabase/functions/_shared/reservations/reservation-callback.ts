@@ -19,8 +19,8 @@
 //                call that lands after the table time is worse than none.
 //
 // Pure scheduling math — no clock, no DB — so it's testable like the place
-// twin. The place-side cancellation notice does NOT use this module: places
-// are paced by their opening hours (nextAttemptAt), not by politeness windows.
+// twin. The place-side cancellation notice does NOT use this module: it
+// retries five minutes later (noticeNextAt), not by politeness windows.
 
 import { placeLocalHour } from "../core/local-time.ts";
 import type { CallbackState } from "./reservation-doc.ts";

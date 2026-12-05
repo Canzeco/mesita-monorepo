@@ -89,7 +89,9 @@ export function noticeNextAt(
 ): { at: Date; reason: string } | null {
   if (kind === "place_cancel") {
     if (attemptsDone >= PLACE_NOTICE_ATTEMPTS) return null;
-    return nextAttemptAt(placeHours, placeZone, now);
+    // Attempt 1 done → the protocol's five-minute step, whatever the hours:
+    // only the booking retries wait for the place to open (MESITA-5563).
+    return nextAttemptAt(placeHours, placeZone, 1, now);
   }
   return nextGuestCallAt(attemptsDone, placeZone, reservedAt, now);
 }

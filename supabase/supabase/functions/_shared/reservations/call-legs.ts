@@ -26,7 +26,7 @@ import {
   resolveElevenLabsKey,
   resolvePhoneNumberId,
 } from "../integrations/elevenlabs/elevenlabs.ts";
-import { firstCallPlan, nextAttemptAt } from "./reservation-retry.ts";
+import { atOrAfterOpening, firstCallPlan, nextAttemptAt } from "./reservation-retry.ts";
 import { deferToCallableHour, nextGuestCallAt, spentLadderPatch } from "./reservation-callback.ts";
 import { beforeTable, hadUnreadCall, unreadCallNote } from "./reservation-call-outcome.ts";
 import { readReservable } from "./place-reservable.ts";
@@ -530,19 +530,10 @@ export async function runCancelNotice(input: {
     }
   };
   try {
-    // A place is not rung while it is closed, and a guest is not rung outside
-    // 09:00–22:00 (MESITA-4145). The cron wakes the parked notice.
-    if (isPlaceSide) {
-      const paced = nextAttemptAt(input.placeHours, input.placeTz);
-      if (paced.reason.startsWith("closed")) {
-        await record({
-          notice_state: "scheduled",
-          notice_next_at: paced.at.toISOString(),
-          last_call_state: `cancel notice (place) — ${paced.reason}`.slice(0, 200),
-        });
-        return;
-      }
-    } else {
+    // A guest is not rung outside 09:00–22:00 (MESITA-4145); the cron wakes
+    // the parked notice. A place's notice rings open or closed (MESITA-5009:
+    // only the booking retries read opening hours, MESITA-5563).
+    if (!isPlaceSide) {
       const quiet = deferToCallableHour(new Date(), input.placeTz);
       if (quiet.deferred) {
         await record({
@@ -752,8 +743,13 @@ export async function runIntents(input: {
       const meter = await bumpPlaceCalls(admin, input.projectId, input.placeTz);
       if (meter !== null && meter > input.placeCallCap) {
         attempts.pop(); // never rang — the entry must not count
-        const earliest = new Date(Date.now() + 6 * 3600_000);
-        const paced = nextAttemptAt(input.placeHours, input.placeTz, earliest);
+        // Six hours on, or 30 minutes after the place next opens when it is
+        // closed by then.
+        const held = atOrAfterOpening(input.placeHours, input.placeTz, new Date(Date.now() + 6 * 3600_000));
+        const paced = {
+          at: held.at,
+          reason: held.open === "closed" ? "next call 30 min after it opens" : "next call in 6 h",
+        };
         if (!beforeTable(paced.at, input.reservedAtIso)) {
           await end("expired", `intent ${n}: daily place-call cap — the table's time would pass before the next call`);
           return;
@@ -810,7 +806,7 @@ export async function runIntents(input: {
         entry.result = `placement failed: ${call.error}`.slice(0, 160);
         closeAtPlacement(entry, `intent ${n} failed: ${call.error}`);
         if (n < attemptsPlanned) {
-          const next = nextAttemptAt(input.placeHours, input.placeTz);
+          const next = nextAttemptAt(input.placeHours, input.placeTz, n);
           if (!beforeTable(next.at, input.reservedAtIso)) {
             await end("expired", `intent ${n} failed and the table's time would pass before the retry`);
             return;
@@ -838,7 +834,7 @@ export async function runIntents(input: {
         entry.result = "unknown";
         closeAtPlacement(entry, `intent ${n}: placed without a conversation id`);
         console.error(`[reservation-call] ${reservationId} intent ${n}: placed without a conversation id`);
-        const next = n < attemptsPlanned ? nextAttemptAt(input.placeHours, input.placeTz) : null;
+        const next = n < attemptsPlanned ? nextAttemptAt(input.placeHours, input.placeTz, n) : null;
         if (next && beforeTable(next.at, input.reservedAtIso)) {
           await record({
             attempts,
