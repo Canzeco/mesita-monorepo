@@ -4,7 +4,7 @@
 // signed request.
 import { describe, expect, it } from "vitest";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
-import { afterSend, blockSentence, creditLineCase, money, TERMS_CHANGED, termsChangedSinceLastLine, type CreditLineCaseInputs, type CreditLineCatalog, type CreditLineView } from "./credit-lines";
+import { afterSend, blockSentence, creditLineCase, money, REQUEST_LIMIT, TERMS_CHANGED, termsChangedSinceLastLine, type CreditLineCaseInputs, type CreditLineCatalog, type CreditLineView } from "./credit-lines";
 
 describe("money", () => {
   it("reads every amount in the one format, the consumer app's", () => {
@@ -65,6 +65,11 @@ describe("afterSend", () => {
   it("size_locked refetches so the dialog greys the size, keeps the id and stays open (MESITA-5686)", () => {
     expect(afterSend({ ok: false, error: "US$10,000 opens once Mesita approves a US$1,000 line", code: "size_locked", extra: { needs_usd_cents: 100_000 } })).toEqual({
       close: false, newRequestId: false, refresh: true, openTerms: false, dialogError: "US$10,000 opens once Mesita approves a US$1,000 line", pageError: null,
+    });
+  });
+  it("request_limit stays open with the month's sentence, nothing refetched (MESITA-5766)", () => {
+    expect(afterSend({ ok: false, error: "server text", code: "request_limit", extra: { retry_at: "2027-01-03T12:00:00Z" } })).toEqual({
+      close: false, newRequestId: false, refresh: false, openTerms: false, dialogError: REQUEST_LIMIT, pageError: null,
     });
   });
   it("any other refusal keeps the id and stays open", () => {

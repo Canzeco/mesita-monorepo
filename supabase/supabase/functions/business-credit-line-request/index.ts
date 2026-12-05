@@ -31,6 +31,10 @@
 //   request_id this place already stored is compared with its stored row
 //   first and answers it, whatever today's list asks; only a new request is
 //   checked against the list.
+//   MESITA-5766: a new request takes one of the place's monthly request
+//   slots (app_limits credit_requests_per_place_month, Pato's number) after
+//   every other guard and before the row is written; a replay takes none.
+//   Past the number nothing is stored and the hit is logged in app_limit_hits.
 // Response: { ok: true, replay, line: CreditLineView }
 // Errors (code · HTTP): bad_request 400 · not_owner 403 · stripe_not_charging
 //   409 · needs_contract 409 · amount_not_in_catalog 400 · size_locked 409
@@ -42,7 +46,8 @@
 //   answers) · bad_questionnaire 400 (field = the question's key, or null
 //   when the request carries no answers or they are not an object; reason =
 //   not_an_object | unknown_question | missing | wrong_type | empty |
-//   too_long | out_of_range | not_an_option)
+//   too_long | out_of_range | not_an_option) · request_limit 429 (retry_at,
+//   when a slot frees: the place used this month's requests)
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJson, serveJson } from "../_shared/core/http.ts";

@@ -43,6 +43,7 @@ export type CreditLineErrorCode =
   | "terms_changed"
   | "request_id_conflict"
   | "bad_questionnaire"
+  | "request_limit"
   | "not_pending"
   | "not_approved"
   | "currency_mismatch"
@@ -73,6 +74,9 @@ export const CREDIT_LINE_ERRORS: Record<CreditLineErrorCode, { status: number; r
   // MESITA-5598: an answer the questionnaire refuses, or a new request with
   // no answers (MESITA-5651); answers { field, reason }.
   bad_questionnaire: { status: 400, retryable: false },
+  // MESITA-5766: the place used this month's credit requests
+  // (app_limits credit_requests_per_place_month); answers { retry_at }.
+  request_limit: { status: 429, retryable: false },
   not_pending: { status: 409, retryable: false },
   not_approved: { status: 409, retryable: false },
   currency_mismatch: { status: 409, retryable: false },
