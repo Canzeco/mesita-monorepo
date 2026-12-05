@@ -10,7 +10,11 @@ export default async function FlagsConfigPage() {
   const res = await getFlags();
   return (
     <ConfigPageLayout title="Flags" description="Unfinished work ships dark. Turn it on here when it is ready.">
-      <FlagsConfigClient initialConfig={res.ok ? res.config : []} loadError={res.ok ? null : res.error} />
+      <FlagsConfigClient
+        initialConfig={res.ok ? res.config : []}
+        initialUpdatedAt={res.ok ? res.updatedAt : null}
+        loadError={res.ok ? null : res.error}
+      />
     </ConfigPageLayout>
   );
 }

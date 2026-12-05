@@ -10,7 +10,10 @@
 // than coerces: the sent flags lay over the stored ones (a page that loaded
 // before a flag existed cannot turn it off), a value that is not true or
 // false is a 400 (never quietly "off"), and a name that is no longer a flag
-// is dropped, sent or stored.
+// is dropped, sent or stored. With `expectedUpdatedAt` (the `updatedAt` the
+// page loaded) the write is conditional: a page someone saved under answers
+// 409 `config_conflict` and writes nothing, the way Discovery's does
+// (MESITA-5569).
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { jsonError, jsonOk } from "../core/http.ts";
 import { FLAG_NAMES, FLAGS, flagsFrom } from "../core/flags.ts";
@@ -48,6 +51,10 @@ export async function writeFlagsSection(
   ctx: SectionWriteContext,
   section: ConfigSection,
 ): Promise<Response> {
+  const expected = ctx.body.expectedUpdatedAt;
+  if (expected !== undefined && expected !== null && typeof expected !== "string") {
+    return jsonError("expectedUpdatedAt must be the updatedAt string the page loaded", 400);
+  }
   const sent = ctx.body.config;
   if (!sent || typeof sent !== "object" || Array.isArray(sent)) {
     return jsonError("config must be an object of flag: true | false", 400);
@@ -73,6 +80,7 @@ export async function writeFlagsSection(
     { [section.column]: next, updated_by: ctx.userId },
     `${section.column}, updated_at`,
     `${section.column}_update`,
+    typeof expected === "string" ? { expectedUpdatedAt: expected } : {},
   );
   if (!saved.ok) return saved.response;
   return jsonOk({
