@@ -9,12 +9,28 @@
 // key is the purchase's alone, so Stripe refuses the second body; that reads
 // as in progress and fails no row; a charge without the fee is never
 // confirmed on rows that say it carries one.
+//
+// MESITA-5609 (money): what the ledger records as returned of the fee is what
+// Stripe returned (recordFeeReturned), below; the doors that call it are
+// connect-events.test.ts's and money-admin.test.ts's, the SQL is pgTAP's
+// (wallet_fee_returned.test.sql and its _concurrent twin).
 
 import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
 import type { PurchaseCardRow, PurchaseStore } from "./purchase-pi.ts";
 import { runVoucherCard } from "./voucher-card.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
-import { chargeFeeParams, chargeFollowsRows, controllerFees, FEE_AT_CHARGE, FEE_PAYER, feeAtCharge, storedFeeCents } from "./fee.ts";
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import {
+  chargeFeeParams,
+  chargeFollowsRows,
+  controllerFees,
+  FEE_AT_CHARGE,
+  FEE_PAYER,
+  feeAtCharge,
+  recordFeeReturned,
+  spreadFeeReturned,
+  storedFeeCents,
+} from "./fee.ts";
 import { moneyConfigFrom } from "./money-config.ts";
 import { CONNECT_CONTROLLER, CONNECT_CONTROLLER_NO_DASHBOARD } from "../business/payments.ts";
 
@@ -272,6 +288,95 @@ Deno.test("a refund returns the fee only on a charge that carried it", () => {
   assertEquals(feeAtCharge({ application_fee_cents: 1000, fee_collected: "invoice" }), false);
   assertEquals(feeAtCharge({ application_fee_cents: 0, fee_collected: FEE_AT_CHARGE }), false);
   assertEquals(feeAtCharge({}), false);
+});
+
+// ── MESITA-5609 (money): the fee the ledger records as returned is the fee
+//    Stripe returned, read from the charge's ApplicationFee. ───────────────
+
+type FeeWrite = { name: string; args: Record<string, unknown> };
+
+/** The ledger's one write, and a Stripe that answers the ApplicationFee. */
+function feeWorld(fee: Record<string, unknown> | Error, rpcResult: { data?: unknown; error?: { message: string } } = { data: { ok: true, outcome: "recorded" } }) {
+  const writes: FeeWrite[] = [];
+  const reads: { path: string; account: string | undefined }[] = [];
+  const admin = {
+    rpc: (name: string, args: Record<string, unknown>) => {
+      writes.push({ name, args });
+      return Promise.resolve(rpcResult);
+    },
+    // deno-lint-ignore no-explicit-any
+  } as any as SupabaseClient;
+  const stripe: StripeCall = (_m, path, _p, opts) => {
+    reads.push({ path, account: opts?.stripeAccount });
+    return fee instanceof Error ? Promise.reject(fee) : Promise.resolve(fee);
+  };
+  return { admin, stripe, writes, reads };
+}
+
+const MARKED = { id: LEAD, application_fee_cents: 1000, fee_collected: FEE_AT_CHARGE, currency: "mxn" };
+
+Deno.test("fee returned: a charge with no application fee, or rows that carried none, reads nothing and writes nothing", async () => {
+  const w = feeWorld(new Error("no stripe call expected"));
+  assertEquals(await recordFeeReturned(w.admin, w.stripe, null, [MARKED]), null);
+  assertEquals(await recordFeeReturned(w.admin, w.stripe, "", [MARKED]), null);
+  assertEquals(await recordFeeReturned(w.admin, w.stripe, "fee_1", [{ ...MARKED, fee_collected: "invoice" }]), null);
+  assertEquals(w.reads, []);
+  assertEquals(w.writes, []);
+});
+
+Deno.test("fee returned: Stripe's amount_refunded on the fee is what the row records, read on Mesita's own account", async () => {
+  const w = feeWorld({ id: "fee_1", amount: 1000, amount_refunded: 250, currency: "mxn" });
+  assertEquals(await recordFeeReturned(w.admin, w.stripe, "fee_1", [MARKED]), 250);
+  // The ApplicationFee is the platform's: no Stripe-Account.
+  assertEquals(w.reads, [{ path: "application_fees/fee_1", account: undefined }]);
+  assertEquals(w.writes, [{ name: "wallet_fee_returned", args: { p_purchase_id: LEAD, p_fee_returned: 250 } }]);
+  // The charge's field may arrive expanded.
+  const x = feeWorld({ id: "fee_1", amount: 1000, amount_refunded: 1000, currency: "mxn" });
+  assertEquals(await recordFeeReturned(x.admin, x.stripe, { id: "fee_1", amount_refunded: 0 }, [MARKED]), 1000);
+  assertEquals(x.writes[0].args.p_fee_returned, 1000);
+});
+
+Deno.test("fee returned: Stripe returned none (the place's own refund, a lost dispute), so none is recorded", async () => {
+  const w = feeWorld({ id: "fee_1", amount: 1000, amount_refunded: 0, currency: "mxn" });
+  assertEquals(await recordFeeReturned(w.admin, w.stripe, "fee_1", [MARKED]), 0);
+  assertEquals(w.reads.length, 1);
+  assertEquals(w.writes, []);
+});
+
+Deno.test("fee returned on a basket: Stripe's one number is spread over the marked rows in order, each capped at its own fee", async () => {
+  const rows = [
+    { id: "a", application_fee_cents: 1000, fee_collected: FEE_AT_CHARGE, currency: "mxn" },
+    { id: "b", application_fee_cents: 1000, fee_collected: FEE_AT_CHARGE, currency: "mxn" },
+    { id: "c", application_fee_cents: 5000, fee_collected: FEE_AT_CHARGE, currency: "mxn" },
+  ];
+  assertEquals(spreadFeeReturned(rows, 1500), [{ id: "a", cents: 1000 }, { id: "b", cents: 500 }, { id: "c", cents: 0 }]);
+  assertEquals(spreadFeeReturned(rows, 99999), [{ id: "a", cents: 1000 }, { id: "b", cents: 1000 }, { id: "c", cents: 5000 }]);
+  assertEquals(spreadFeeReturned(rows, -5), [{ id: "a", cents: 0 }, { id: "b", cents: 0 }, { id: "c", cents: 0 }]);
+  const w = feeWorld({ id: "fee_b", amount: 7000, amount_refunded: 1500, currency: "mxn" });
+  assertEquals(await recordFeeReturned(w.admin, w.stripe, "fee_b", rows), 1500);
+  assertEquals(w.writes.map((c) => c.args), [{ p_purchase_id: "a", p_fee_returned: 1000 }, { p_purchase_id: "b", p_fee_returned: 500 }]);
+});
+
+Deno.test("fee returned: whole yen come back as the ledger's hundredths; a fee in another currency is not recorded", async () => {
+  const yen = feeWorld({ id: "fee_y", amount: 500, amount_refunded: 125, currency: "jpy" });
+  assertEquals(await recordFeeReturned(yen.admin, yen.stripe, "fee_y", [{ ...MARKED, application_fee_cents: 50000, currency: "jpy" }]), 12500);
+  assertEquals(yen.writes[0].args.p_fee_returned, 12500);
+  const usd = feeWorld({ id: "fee_u", amount: 50, amount_refunded: 50, currency: "usd" });
+  assertEquals(await recordFeeReturned(usd.admin, usd.stripe, "fee_u", [MARKED]), null);
+  assertEquals(usd.writes, []);
+});
+
+Deno.test("fee returned: a Stripe read or a ledger write that fails throws, so the caller retries; nothing is guessed", async () => {
+  const down = feeWorld(new Error("stripe down"));
+  await assertRejects(() => recordFeeReturned(down.admin, down.stripe, "fee_1", [MARKED]), Error, "stripe down");
+  assertEquals(down.writes, []);
+  const odd = feeWorld({ id: "fee_1" });
+  await assertRejects(() => recordFeeReturned(odd.admin, odd.stripe, "fee_1", [MARKED]), Error, "application_fee_shape");
+  const fee = { id: "fee_1", amount: 1000, amount_refunded: 250, currency: "mxn" };
+  const dbDown = feeWorld(fee, { error: { message: "deadlock detected" } });
+  await assertRejects(() => recordFeeReturned(dbDown.admin, dbDown.stripe, "fee_1", [MARKED]), Error, "wallet_fee_returned: deadlock detected");
+  const refused = feeWorld(fee, { data: { ok: false, code: "not_found" } });
+  await assertRejects(() => recordFeeReturned(refused.admin, refused.stripe, "fee_1", [MARKED]), Error, "wallet_fee_returned: not_found");
 });
 
 Deno.test("who pays Stripe: Mesita once the fee is collected; today's accounts stay as they were created", () => {
