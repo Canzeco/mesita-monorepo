@@ -173,6 +173,10 @@ describe("today's stored values", () => {
     expect(visitCancelReason({ status: "cancelled", left_by: "waiter" })).toBe("waiter_disconnected");
     // Rows from before a bill recorded who ended it (two in production).
     expect(visitCancelReason({ status: "cancelled", ended_by: null, left_by: null, not_mine: false })).toBe("closed");
+    // MESITA-5702: the stored reason wins; only a Cancelled visit carries it.
+    expect(visitCancelReason({ status: "cancelled", ended_by: "waiter", cancel_reason: "wrong_amount" })).toBe("wrong_amount");
+    expect(visitCancelReason({ status: "paid", cancel_reason: "wrong_amount" })).toBeNull();
+    expect(visitCancelReason({ status: "cancelled", ended_by: "waiter", cancel_reason: "no_such_key" })).toBe("waiter_cancelled");
   });
 
   it("reads every wallet_purchases.status", () => {
