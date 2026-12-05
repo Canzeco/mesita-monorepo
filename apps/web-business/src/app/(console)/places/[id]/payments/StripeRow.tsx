@@ -89,7 +89,7 @@ export function StripeRow({
           <StripeLogoIcon size={20} weight="bold" aria-hidden />
         </span>
         <div className="min-w-0">
-          <Name className="font-sans text-base font-semibold">Stripe</Name>
+          <Name className="font-sans text-base font-semibold tracking-[-0.015em]">Stripe</Name>
           <p className="text-muted-foreground sm:truncate">
             {ready
               ? [account.country ? COUNTRY[account.country] ?? account.country : null, copy.line].filter(Boolean).join(" · ")

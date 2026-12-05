@@ -9,6 +9,7 @@ import {
   CHECKOUT_COPY_DEFAULTS,
   CHECKOUT_COPY_MAX_CHARS,
   checkoutCopyFrom,
+  guestCheckoutCopy,
   validateCheckoutCopyChanges,
 } from "../wallet/checkout-copy.ts";
 import { moneyConfigFrom, readMoneyConfig } from "../wallet/money-config.ts";
@@ -73,6 +74,7 @@ const save = (admin: SupabaseClient, body: Row) =>
 const LAWYER = {
   no_refund: { en: "All sales are final. Credits cannot be refunded.", es: "Todas las ventas son finales. Los créditos no se reembolsan." },
   invoice: { en: "For an invoice, ask the restaurant.", es: "Para tu factura, pídela al restaurante." },
+  staff_refund: { en: "Mesita makes voucher refunds.", es: "Mesita hace los reembolsos de vouchers." },
 };
 
 // ── The validator ───────────────────────────────────────────────────────────
@@ -137,6 +139,7 @@ Deno.test("checkout_copy: today's wording is the default, and a missing or bad l
   assertEquals(checkoutCopyFrom({ invoice: { es: LAWYER.invoice.es } }), {
     no_refund: CHECKOUT_COPY_DEFAULTS.no_refund,
     invoice: { en: CHECKOUT_COPY_DEFAULTS.invoice.en, es: LAWYER.invoice.es },
+    staff_refund: CHECKOUT_COPY_DEFAULTS.staff_refund,
   });
   // The defaults are not handed out by reference.
   checkoutCopyFrom(null).invoice.en = "changed";
@@ -169,6 +172,11 @@ Deno.test("checkout_copy: the offer's reader carries the saved lines, and the de
 });
 
 // ── What a save writes ──────────────────────────────────────────────────────
+
+Deno.test("checkout_copy: the guest's offer carries the two checkout lines, never the owner's refund line", () => {
+  const copy = moneyConfigFrom({ checkout_copy: LAWYER }).checkout_copy;
+  assertEquals(guestCheckoutCopy(copy), { no_refund: LAWYER.no_refund, invoice: LAWYER.invoice });
+});
 
 Deno.test("checkout_copy: what the admin saves is what the offer's reader returns", async () => {
   const row: Row = { money_config: null, updated_at: stamp(0), updated_by: null };

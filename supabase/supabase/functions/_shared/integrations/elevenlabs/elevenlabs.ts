@@ -155,7 +155,7 @@ export async function resolvePhoneNumberId(
  * has the same shape as the post-call webhook's `data`, so
  * readConversation (_shared/reservations/reservation-call-outcome.ts) reads both. Only
  * the retry cron calls this now: once per sweep for a placed call whose
- * outcome is still owed 10 min after its claim (MESITA-3618).
+ * outcome is still owed (MESITA-3618, MESITA-5564).
  */
 export async function fetchConversation(
   key: string,

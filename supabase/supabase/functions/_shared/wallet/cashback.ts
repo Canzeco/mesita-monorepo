@@ -20,6 +20,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import {
+  MIN_CHARGE_CENTS,
   OFFER_PACKAGE,
   VOUCHER_CURRENCY_LIST,
   VOUCHER_PRICE_MULT_FIELDS,
@@ -239,6 +240,60 @@ export async function readVoucherPriceConfig(admin: SupabaseClient): Promise<Vou
   return voucherPriceConfigFrom(await readVoucherPriceRow(admin));
 }
 
+/** The stored prices with the row's own stamp, in ONE read (MESITA-5634):
+ *  what a price save is judged against and what its write is conditional on.
+ *  `updatedAt` is the row's `updated_at` exactly as stored (every save of the
+ *  package writes it), null when there is no row yet (or its price columns
+ *  are not there yet): only then may the save insert. Throws as
+ *  readVoucherPriceRow does. */
+export async function readVoucherPriceState(admin: SupabaseClient): Promise<{ config: VoucherPriceConfig; updatedAt: string | null }> {
+  const { data, error } = await admin.from("cashback_defaults").select(`${VOUCHER_PRICE_COLUMNS}, updated_at`).eq("id", true).maybeSingle();
+  if (error) {
+    if (error.code === "42703") {
+      console.warn("[cashback] voucher_price_columns_missing", error.message);
+      return { config: voucherPriceConfigFrom(null), updatedAt: null };
+    }
+    throw new Error(`cashback_defaults prices: ${error.message}`);
+  }
+  const row = data as (VoucherPriceRow & { updated_at?: unknown }) | null;
+  return { config: voucherPriceConfigFrom(row), updatedAt: typeof row?.updated_at === "string" && row.updated_at ? row.updated_at : null };
+}
+
+/** THE PRICE STAMP (MESITA-5634): the stored prices themselves, as one opaque
+ *  string. admin-voucher-prices-get answers it (`price_stamp`) and a price
+ *  save sends it back (`expected_price_stamp`); a save whose stamp is not the
+ *  stored prices' answers 409 and writes nothing, so a page never saves over
+ *  prices it has not shown. It is made of the prices, not of the row's
+ *  `updated_at`, because the bonuses, the order and the fee are saved on the
+ *  same row from the same page: saving one of those must not refuse the next
+ *  price save. Currencies in VOUCHER_CURRENCY_LIST's order. Pure. */
+export function voucherPriceStamp(c: VoucherPriceConfig): string {
+  const bases = VOUCHER_CURRENCY_LIST.map((r) => `${r.code.toLowerCase()}=${c.voucher_base_cents[r.code.toLowerCase()]}`);
+  const mults = Object.values(VOUCHER_PRICE_MULT_FIELDS).map((f) => c[f]);
+  return `v1:${bases.join(",")}:${mults.join(",")}`;
+}
+
+/** "10.00": centavos as a plain amount, for a rule's sentence. */
+export const centsText = (cents: number) => (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** THE LEAST A BASE MAY BE (MESITA-5634), per selling currency, in centavos:
+ *  Stripe's minimum charge (MIN_CHARGE_CENTS, the one constant). Every
+ *  multiplier is at least 1, so a base at the minimum keeps every voucher
+ *  chargeable. admin-voucher-prices-get answers it in `price_limits`. */
+export function voucherBaseFloorCents(): Record<string, number> {
+  return Object.fromEntries(VOUCHER_CURRENCY_LIST.map((r) => [r.code.toLowerCase(), MIN_CHARGE_CENTS[r.code.toLowerCase()] ?? 0]));
+}
+
+/** The first base below Stripe's minimum charge for its currency, in a
+ *  sentence Admin shows as is; null when none is. Run after
+ *  voucherPriceRuleBroken, on the same whole configuration. Pure. */
+export function voucherBaseFloorBroken(c: VoucherPriceConfig): string | null {
+  for (const [cur, min] of Object.entries(voucherBaseFloorCents())) {
+    if (c.voucher_base_cents[cur] < min) return `The ${cur.toUpperCase()} base price must be at least ${centsText(min)}, the least Stripe charges.`;
+  }
+  return null;
+}
+
 /** The five price keys a save may carry (MESITA-5586). */
 export const VOUCHER_PRICE_INPUT_FIELDS = ["voucher_base_cents", ...Object.values(VOUCHER_PRICE_MULT_FIELDS)] as const;
 
@@ -252,17 +307,19 @@ export function hasVoucherPriceInput(body: Record<string, unknown>): boolean {
  *  left out keeps the saved base) and the four multipliers, each optional
  *  (absent keeps `saved`'s). None sent answers `write: null`: the save
  *  writes no price column. What was sent is merged over `saved` and the
- *  WHOLE configuration is checked (voucherPriceRuleBroken), so one number
- *  can never push a price past Stripe's limit; `invalid_prices` names the
+ *  WHOLE configuration is checked (voucherPriceRuleBroken, then Stripe's
+ *  minimum charge, voucherBaseFloorBroken), so one number can never push a
+ *  price past Stripe's limit or under its minimum; `invalid_prices` names the
  *  rule. `write` holds ONLY the columns that were sent (the base whole, it is
- *  one column), never the saved ones read back: a save of one number must
- *  not write a stale copy of another over a save that landed in between, and
- *  then the row's CHECK judges the two together. Pure. */
+ *  one column), never the saved ones read back; the save writes them as an
+ *  UPDATE conditional on the row it read (MESITA-5634), so what is stored is
+ *  exactly `merged`, the configuration judged here. `merged` is also the row
+ *  to insert when there is none yet. Pure. */
 export function readVoucherPriceInput(
   body: Record<string, unknown>,
   saved: VoucherPriceConfig,
-): { ok: true; write: Partial<VoucherPriceConfig> | null } | { ok: false; code: "invalid_prices"; error: string } {
-  if (!hasVoucherPriceInput(body)) return { ok: true, write: null };
+): { ok: true; write: Partial<VoucherPriceConfig> | null; merged: VoucherPriceConfig | null } | { ok: false; code: "invalid_prices"; error: string } {
+  if (!hasVoucherPriceInput(body)) return { ok: true, write: null, merged: null };
   const bad = (error: string) => ({ ok: false as const, code: "invalid_prices" as const, error });
   const merged: VoucherPriceConfig = { ...saved, voucher_base_cents: { ...saved.voucher_base_cents } };
   const write: Partial<VoucherPriceConfig> = {};
@@ -285,9 +342,9 @@ export function readVoucherPriceInput(
     merged[f] = v;
     write[f] = v;
   }
-  const broken = voucherPriceRuleBroken(merged);
+  const broken = voucherPriceRuleBroken(merged) ?? voucherBaseFloorBroken(merged);
   if (broken) return bad(broken);
-  return { ok: true, write };
+  return { ok: true, write, merged };
 }
 
 /** Several places' rates at once: the package for each (one read). */
