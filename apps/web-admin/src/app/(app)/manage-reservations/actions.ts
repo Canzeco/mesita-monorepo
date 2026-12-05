@@ -4,6 +4,30 @@ import type { ActionResult } from "@/lib/action-result";
 import { efInvoke } from "@/lib/supabase-ef";
 import { reservationTicketStatus, ticketStatus } from "@mesita/place-profile/lib/ticket-catalog";
 
+/** One call of one leg (MESITA-5562). A call logged before that issue carries
+ *  only the first four fields. */
+export type AdminReservationCallEntry = {
+  n: number;
+  started_at: string;
+  conversation_id: string | null;
+  result: string;
+  ended_at?: string | null;
+  duration_secs?: number | null;
+  /** What the call earned, in one line. */
+  outcome?: string | null;
+  /** The agent's summary of the conversation. */
+  summary?: string | null;
+};
+
+/** One of a reservation's four legs: its own last line and a row per call. */
+export type AdminReservationCallLeg = {
+  leg: "booking" | "guest_call" | "notice" | "reminder";
+  subkind: string | null;
+  status: string;
+  note: string | null;
+  entries: AdminReservationCallEntry[];
+};
+
 /** One reservation ticket as admin-reservations-list returns it. */
 export type AdminReservation = {
   id: string;
@@ -22,6 +46,8 @@ export type AdminReservation = {
   guest_last_name: string | null;
   is_test: boolean;
   attempts_state: string | null;
+  /** Absent only while the function's older build is still live. */
+  calls?: AdminReservationCallLeg[];
   created_at: string;
   confirmed_at: string | null;
   cancelled_at: string | null;
