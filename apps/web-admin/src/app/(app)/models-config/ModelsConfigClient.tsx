@@ -24,7 +24,9 @@ import {
 // Ojo) are not shown; see the types.ts header for what still rides the blob.
 
 const UNAVAILABLE = "unavailable";
-const CONTROL = "w-full sm:w-64";
+// Wide enough that the longest web-search preset is read whole at desktop;
+// the full row width on a phone (MESITA-5698).
+const CONTROL = "w-full min-w-0 sm:w-80";
 
 function JobRow({
   id,
@@ -58,6 +60,25 @@ function JobRow({
 function GroupLabel({ children }: { children: React.ReactNode }) {
   return (
     <p className="text-muted-foreground type-eyebrow pt-5 pb-1">{children}</p>
+  );
+}
+
+// A fixed model: its name under the label on a phone, beside it from sm. A
+// long id breaks inside its row instead of widening the card.
+function ReadOnlyRow({ label, value }: { label: string; value: string | null }) {
+  return (
+    <div className="flex flex-col gap-0.5 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+      <dt className="text-sm">{label}</dt>
+      <dd
+        className={
+          value === null
+            ? "text-muted-foreground text-sm"
+            : "min-w-0 font-mono text-sm break-words sm:text-right"
+        }
+      >
+        {value ?? UNAVAILABLE}
+      </dd>
+    </div>
   );
 }
 
@@ -158,127 +179,129 @@ export function ModelsConfigClient({
   const id = (k: string) => `${ids}-${k}`;
 
   return (
-    <div className="flex flex-col gap-4">
-      <SectionCard
-        icon={<Cpu />}
-        title="AI jobs"
-        subtitle="Each job below runs on the model you pick. A change applies from the next run and changes what each run costs."
-      >
-        {loadError && <Notice className="mt-4">{loadError}</Notice>}
-
-        <GroupLabel>Discovery</GroupLabel>
-        <div className="divide-border divide-y">
-          <JobRow
-            id={id("memo-model")}
-            label="Discovery chat"
-            usedBy="Memo, the chat on Home › Chat."
-          >
-            {cfg ? (
-              <SelectField
-                id={id("memo-model")}
-                value={cfg.memo.model}
-                disabled={busy}
-                onChange={(model) => setMemo({ model })}
-              >
-                {memoModels.map((m) => (
-                  <option key={m.value} value={m.value}>
-                    {m.label}
-                  </option>
-                ))}
-              </SelectField>
-            ) : (
-              <Unavailable />
-            )}
-          </JobRow>
-        </div>
-        {modelsError && (
-          <Notice className="mt-4">
-            {`Couldn't save Discovery chat: ${modelsError}.${
-              savedNote.enricher ? " Enricher changes were saved." : ""
-            }`}
-          </Notice>
-        )}
-
-        <GroupLabel>Enricher</GroupLabel>
-        <div className="divide-border divide-y">
-          <JobRow
-            id={id("writing")}
-            label="Enricher writing"
-            usedBy="Writes each place's description and ranks its photos."
-          >
-            {enricher ? tierRow("writing", id("writing")) : <Unavailable />}
-          </JobRow>
-          <JobRow
-            id={id("photos")}
-            label="Enricher photos"
-            usedBy="Reads each photo while a place is enriched."
-          >
-            {enricher ? tierRow("photos", id("photos")) : <Unavailable />}
-          </JobRow>
-          <JobRow
-            id={id("search")}
-            label="Enricher web search"
-            usedBy="Finds a place's links and press while it is enriched."
-          >
-            {enricher ? (
-              <SelectField
-                id={id("search")}
-                value={enricher.perplexityPreset}
-                disabled={busy}
-                onChange={(v) =>
-                  patchEnricher({
-                    perplexityPreset: v as EnricherModelSettings["perplexityPreset"],
-                  })
-                }
-              >
-                {ENRICHER_PERPLEXITY_PRESETS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </SelectField>
-            ) : (
-              <Unavailable />
-            )}
-          </JobRow>
-        </div>
-        {enricherError && (
-          <Notice className="mt-4">
-            {`Couldn't save Enricher writing, photos or web search: ${enricherError}.${
-              savedNote.models ? " Discovery chat changes were saved." : ""
-            }`}
-          </Notice>
-        )}
-
-        <GroupLabel>Not editable here</GroupLabel>
-        <p className="text-muted-foreground type-label">
-          Set in code. Changing them needs a code change and a re-index.
-        </p>
-        <dl className="divide-border mt-1 divide-y">
-          <div className="flex items-center justify-between gap-4 py-2">
-            <dt className="text-sm">Place search index</dt>
-            <dd className="font-mono text-sm">{cfg ? cfg.embeddings.model : UNAVAILABLE}</dd>
-          </div>
-          <div className="flex items-center justify-between gap-4 py-2">
-            <dt className="text-sm">Enricher sorting and tagging</dt>
-            <dd className="font-mono text-sm">{cfg ? cfg.enricher.model : UNAVAILABLE}</dd>
-          </div>
-        </dl>
-      </SectionCard>
-
-      <SaveRow
-        pending={pending}
-        dirty={dirty}
-        ok={ok}
-        onClick={save}
-        loadError={loaded ? null : (loadError ?? "Failed to load Models config")}
-      />
-      {ok && !dirty && (
-        <p className="text-muted-foreground type-label -mt-2">
-          Saved. Discovery chat uses it from the next message; Enricher from the
-          next place enriched.
-        </p>
+    <SectionCard
+      icon={<Cpu />}
+      title="AI jobs"
+      subtitle="Each job below runs on the model you pick. A change applies from the next run and changes what each run costs."
+    >
+      {loadError && (
+        <Notice tone="error" className="mt-4">
+          {loadError}
+        </Notice>
       )}
-    </div>
+
+      <GroupLabel>Discovery</GroupLabel>
+      <div className="divide-border divide-y">
+        <JobRow
+          id={id("memo-model")}
+          label="Discovery chat"
+          usedBy="Memo, the chat on Home › Chat."
+        >
+          {cfg ? (
+            <SelectField
+              id={id("memo-model")}
+              value={cfg.memo.model}
+              disabled={busy}
+              onChange={(model) => setMemo({ model })}
+            >
+              {memoModels.map((m) => (
+                <option key={m.value} value={m.value}>
+                  {m.label}
+                </option>
+              ))}
+            </SelectField>
+          ) : (
+            <Unavailable />
+          )}
+        </JobRow>
+      </div>
+      {modelsError && (
+        <Notice tone="error" className="mt-4">
+          {`Couldn't save Discovery chat: ${modelsError}.${
+            savedNote.enricher ? " Enricher changes were saved." : ""
+          }`}
+        </Notice>
+      )}
+
+      <GroupLabel>Enricher</GroupLabel>
+      <div className="divide-border divide-y">
+        <JobRow
+          id={id("writing")}
+          label="Enricher writing"
+          usedBy="Writes each place's description and ranks its photos."
+        >
+          {enricher ? tierRow("writing", id("writing")) : <Unavailable />}
+        </JobRow>
+        <JobRow
+          id={id("photos")}
+          label="Enricher photos"
+          usedBy="Reads each photo while a place is enriched."
+        >
+          {enricher ? tierRow("photos", id("photos")) : <Unavailable />}
+        </JobRow>
+        <JobRow
+          id={id("search")}
+          label="Enricher web search"
+          usedBy="Finds a place's links and press while it is enriched."
+        >
+          {enricher ? (
+            <SelectField
+              id={id("search")}
+              value={enricher.perplexityPreset}
+              disabled={busy}
+              onChange={(v) =>
+                patchEnricher({
+                  perplexityPreset: v as EnricherModelSettings["perplexityPreset"],
+                })
+              }
+            >
+              {ENRICHER_PERPLEXITY_PRESETS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </SelectField>
+          ) : (
+            <Unavailable />
+          )}
+        </JobRow>
+      </div>
+      {enricherError && (
+        <Notice tone="error" className="mt-4">
+          {`Couldn't save Enricher writing, photos or web search: ${enricherError}.${
+            savedNote.models ? " Discovery chat changes were saved." : ""
+          }`}
+        </Notice>
+      )}
+
+      <GroupLabel>Not editable here</GroupLabel>
+      <p className="text-muted-foreground type-label">
+        Set in code. Changing them needs a code change and a re-index.
+      </p>
+      <dl className="divide-border mt-1 divide-y">
+        <ReadOnlyRow label="Place search index" value={cfg ? cfg.embeddings.model : null} />
+        <ReadOnlyRow
+          label="Enricher sorting and tagging"
+          value={cfg ? cfg.enricher.model : null}
+        />
+      </dl>
+
+      {/* One save for the whole card, inside it (Docs › Design §C, skeleton (a)). */}
+      <div className="border-border mt-5 border-t">
+        <SaveRow
+          pending={pending}
+          dirty={dirty}
+          ok={ok}
+          onClick={save}
+          loadError={loaded ? null : (loadError ?? "Failed to load Models config")}
+        />
+        {ok && !dirty && (
+          <p className="text-muted-foreground type-label mt-2 leading-relaxed">
+            Saved. Discovery chat uses it from the next message; Enricher from the
+            next place enriched.
+          </p>
+        )}
+      </div>
+    </SectionCard>
   );
 }
