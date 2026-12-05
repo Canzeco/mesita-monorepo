@@ -23,6 +23,7 @@ import { flagOn } from "../core/flags.ts";
 import { phoneVerified, signInPhone } from "../consumers/sign-in-code.ts";
 import { readWelcomeAccount } from "../consumers/consumer-doc.ts";
 import { type CreditRoom, hasNoLine, roomPause } from "./credit-room.ts";
+import { readOfferStoryReward } from "../bills/story-reward.ts";
 
 export type PlaceBalance = {
   available_cents: number;
@@ -100,11 +101,15 @@ export type VoucherOffer = {
    *  print it, so the lawyer's wording needs no deploy. Required since
    *  MESITA-5655: every answer carries it. */
   checkout_copy: GuestCheckoutCopy;
+  /** MESITA-5960: the place's Story Reward, the guest's Post row: { amount_cents }
+   *  while the flag story_reward is on and the place set one (MXN only);
+   *  null otherwise. voucherOffer sets it. */
+  post_reward?: { amount_cents: number } | null;
 };
 
 /** The pure half of the offer: everything but the configured copy, which
  *  voucherOffer reads and adds (MESITA-5655). */
-export type VoucherOfferCore = Omit<VoucherOffer, "checkout_copy">;
+export type VoucherOfferCore = Omit<VoucherOffer, "checkout_copy" | "post_reward">;
 
 /** One voucher's stock as the guest reads it. No "few" since MESITA-5583:
  *  the only limit is the place's real capacity (Genesis B4), no invented
@@ -596,7 +601,7 @@ export async function voucherOffer(
   livemode: boolean,
 ): Promise<VoucherOffer> {
   const currency = String(place.currency ?? MONEY_CURRENCY).toLowerCase();
-  const [settings, account, config, balance, welcome, rates, prices, room, previewOrder] = await Promise.all([
+  const [settings, account, config, balance, welcome, rates, prices, room, previewOrder, postReward] = await Promise.all([
     readSettings(admin, place.id),
     readAccount(admin, place.id),
     readMoneyConfig(admin),
@@ -611,6 +616,8 @@ export async function voucherOffer(
     readCreditRoom(admin, place.id, currency, livemode),
     // Never throws: a failed read is the fixed order (MESITA-5158).
     readPreviewOrder(admin),
+    // MESITA-5960: never throws; null while the flag story_reward is off.
+    readOfferStoryReward(admin, place.id, currency),
   ]);
   const offer = offerFrom({
     settings,
@@ -624,7 +631,7 @@ export async function voucherOffer(
     room,
     previewOrder,
   });
-  return { ...offer, checkout_copy: guestCheckoutCopy(config.checkout_copy) };
+  return { ...offer, checkout_copy: guestCheckoutCopy(config.checkout_copy), post_reward: postReward };
 }
 
 /** The place's room under its Credits Limit, best-effort: a failed read is

@@ -106,6 +106,16 @@ export const FLAGS = {
     reader:
       "service-bill-code (_shared/bills/pay-bill.ts billCodeDoor): off, 404 not_available, after the scan token; service-bill-get (readBillCode): code_step off | needed | done | no_codes and the waiter's name; service-bill-send (billCodeRefusal): on, a bill with no code is refused code_needed; the flag unread, refused 503 code_unchecked (MESITA-5773, MESITA-5933); pay_bill_send in the database (internal.waiter_codes_on()): on, a bill with no code of its own place is refused code_needed under the bill's lock, and a failed flag read aborts the send (MESITA-5949)",
   },
+  // MESITA-5960 (split from MESITA-5073): one Story Reward, built dark. On,
+  // the owner sets Off · MX$20 · MX$50 · MX$100 on Business › Offers, the
+  // waiter's Receipt shows "Posted a Story", and the guest's Offers page shows
+  // the Post row. Turning it on is Pato's (launch timing, Meta's and Mexico's
+  // rules on rewarded Stories).
+  story_reward: {
+    about: "Story Reward: the owner's setting on Offers, the waiter's \"Posted a Story\" tick on the Receipt (a fixed credit 3 hours after the bill closes, one per guest per place per day) and the guest's Post row.",
+    reader:
+      "business-payments-get and business-payment-set key post_reward, service-bill-get (bill.story) and service-bill-story, consumer-vouchers-list and consumer-place-get (money.post_reward) (_shared/bills/story-reward.ts); pay_bill_story_reward in the database (internal.story_reward_on()): off, the tick is refused not_available (MESITA-5960)",
+  },
   // Spec C4 and G point 7: no Instagram account is verified in Genesis. The
   // DM proof stays built behind this switch for the day it comes back.
   instagram_verification: {

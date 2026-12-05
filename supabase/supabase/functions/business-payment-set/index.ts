@@ -36,6 +36,11 @@
 // MESITA-5727: `guest_check` is no key either (400 unknown_switch): "Is this
 // your guest?" is asked on every checkout (service-bill-get), not per place.
 //
+// MESITA-5960: `post_reward` is the Story Reward, not a switch: { key:
+// "post_reward", cents: null | 2000 | 5000 | 10000 } (Off, MX$20, MX$50,
+// MX$100). Behind the flag story_reward: off, 404 not_available. MXN places
+// only (409 currency_unsupported). Answers { ok, post_reward: { cents, options } }.
+//
 // Body: { place_id: uuid, key: voucher_welcome|voucher_200|voucher_1000|voucher_5000|stripe_payments|cash_payments|pay_cards, enabled: boolean }
 // Response: { ok: true, settings: { ...every setting } }
 //   400 { code: unknown_switch | invalid }
@@ -51,6 +56,7 @@ import { isUuid } from "../_shared/places/place-id.ts";
 import { isPaymentKey } from "../_shared/business/payments.ts";
 import { retiredKey } from "../_shared/business/payment-offers.ts";
 import { setPaymentSwitch } from "../_shared/business/payment-switch.ts";
+import { storyRewardSetDoor } from "../_shared/bills/story-reward.ts";
 
 const UNKNOWN_SWITCH = { ok: false, code: "unknown_switch", error: "This page changed. Reload it." };
 
@@ -63,6 +69,7 @@ serveJson("business-payment-set", async (req) => {
   if (!bodyRes.ok) return bodyRes.response;
   const { place_id: placeId, key, enabled } = bodyRes.body;
   if (!isUuid(placeId)) return json({ ok: false, code: "invalid", error: "place_id must be a Mesita place id" }, 400);
+  if (key === "post_reward") return await storyRewardSetDoor(admin, user, placeId, bodyRes.body.cents);
   // prepayments is derived from the vouchers and
   // Cashback (loyalty_cards) is off in the MVP (MESITA-5145), so none is a
   // key any more; a setting that left is unknown_switch too.

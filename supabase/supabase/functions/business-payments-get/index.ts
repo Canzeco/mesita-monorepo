@@ -64,6 +64,10 @@
 //                          none, on a failed read of the lines, and for a
 //                          reader who cannot edit
 //             instagram_url: the place profile's Instagram link, or null
+//             post_reward (MESITA-5960): { cents: null|2000|5000|10000,
+//                          options } | null  the Story Reward card; null
+//                          while the flag story_reward is off or the place
+//                          is not in MXN (the card is hidden)
 //             came_back: { guests, spent_cents, days } | null  MESITA-5069:
 //                          guests who paid with credit here after earning
 //                          cashback here, last 30 days

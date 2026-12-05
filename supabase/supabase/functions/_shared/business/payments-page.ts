@@ -29,6 +29,7 @@ import {
 import { type AnswerValue, prefillAnswers, type Question, type QuestionnaireLanguage, storedQuestionnaire } from "./credit-questionnaire.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { readOnboardingState } from "./onboarding-state.ts";
+import { readStoryRewardView } from "../bills/story-reward.ts";
 
 type CreditLimitStep = { step: "credits" | "stripe"; limit_cents: number };
 type CreditLimitView = {
@@ -168,7 +169,7 @@ export async function readPaymentsPage(
   const waveBP = placeP.then(async (placeRes) => {
     if (!placeRes.ok) return null;
     const currency = String(placeRes.place?.currency ?? "MXN").toUpperCase();
-    const [outstanding, catalogBase] = await Promise.all([
+    const [outstanding, catalogBase, postReward] = await Promise.all([
       readPlaceOutstanding(admin, placeId, currency, livemode).catch((err) => {
         console.error(`[business-payments-get] wallet_place_outstanding: ${errorMessage(err)}`);
         return null;
@@ -177,9 +178,11 @@ export async function readPaymentsPage(
         console.error(`[business-payments-get] credit_line_catalog: ${errorMessage(err)}`);
         return null;
       }),
+      // MESITA-5960: the Story Reward card, null while the flag is off.
+      readStoryRewardView(admin, placeId, currency),
     ]);
     timer.mark("waveB");
-    return { outstanding, catalogBase };
+    return { outstanding, catalogBase, postReward };
   });
   // MESITA-5633: the page's Stripe and Credit Account steps come from the one
   // onboarding reader, over the account and the agreement read here (no second
@@ -277,6 +280,7 @@ export async function readPaymentsPage(
   const currency = String(placeRow?.currency ?? "MXN").toUpperCase();
   const outstanding = waveB?.outstanding ?? null;
   const catalogBase = waveB?.catalogBase ?? null;
+  const post_reward = waveB?.postReward ?? null;
   if (limitRes.error) console.error(`[business-payments-get] place_credit_limit_info: ${limitRes.error.message}`);
   if (profileRes.error) console.error(`[business-payments-get] place_profiles: ${profileRes.error.message}`);
   const credit_limit = limitRes.error || outstanding === null ? null : creditLimitView(limitRes.data, outstanding, currency);
@@ -354,6 +358,7 @@ export async function readPaymentsPage(
     contract: { ...contract, text: (await termsP).text },
     credits_balance,
     came_back,
+    post_reward,
     cash_due: (dueRows ?? []).map((row) => ({
       attempt_id: row.id,
       cash_cents: row.cash_cents,

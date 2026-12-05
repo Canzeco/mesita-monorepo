@@ -476,6 +476,11 @@ verify_jwt = false
 [functions.service-bill-code]
 verify_jwt = false
 
+# MESITA-5960: the waiter's "Posted a Story" tick on a closed bill, behind the
+# flag story_reward; the place's scan token is the key.
+[functions.service-bill-story]
+verify_jwt = false
+
 [functions.service-bill-get]
 verify_jwt = false
 
