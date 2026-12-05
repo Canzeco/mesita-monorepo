@@ -7,7 +7,7 @@ const APP = join(__dirname, "..", "app", "(app)");
 
 // Models, then Atlas, then the MESITA-2083 order.
 describe("Configurations rail", () => {
-  it("is exactly Models · Atlas · Creation · Updation · Discovery · Reservations · Offers (MESITA-4698)", () => {
+  it("is exactly Models · Atlas · Creation · Updation · Discovery · Reservations · Offers · Flags (MESITA-4698, MESITA-5537)", () => {
     expect(CONFIGURATIONS_NAV.map((i) => i.label)).toEqual([
       "Models",
       "Atlas",
@@ -16,6 +16,7 @@ describe("Configurations rail", () => {
       "Discovery",
       "Reservations",
       "Offers",
+      "Flags",
     ]);
   });
 

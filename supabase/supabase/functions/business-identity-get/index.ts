@@ -7,9 +7,13 @@
 //
 // Body: {}
 // Response: { ok: true, email, phone, isSuperAdmin, hasAccount,
-//             places: [{ place_id, name, photo, state, role, method, expires_at, decision_note }] }
+//             places: [{ place_id, name, photo, state, role, method, expires_at, decision_note }],
+//             flags: { <flag>: boolean } }
 //   state: owner | expired | pending | rejected  ("owner" = runs it, live)
 //   role:  owner | editor | null  (MESITA-3120; null for a request)
+//   flags: every feature flag's state (MESITA-5537), read on each call. The
+//          Business app shows unfinished work only where its flag is true;
+//          it never decides one itself.
 //
 // Every call first takes the caller's open team invites (place_invite_accept,
 // MESITA-3120): an email the owner invited lands as an editor on sign-in.
@@ -20,13 +24,18 @@ import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { callerIdentity } from "../_shared/core/identity.ts";
 import { ensureConsumer } from "../_shared/business/business-request.ts";
 import { listBusinessPlaces } from "../_shared/business/identity.ts";
+import { readFlags } from "../_shared/core/flags.ts";
 
 serveJson("business-identity-get", async (req) => {
   const ctx = await requireBusinessRequest(req);
   if (ctx instanceof Response) return ctx;
   const { admin, user } = ctx;
 
-  const [{ isSuperAdmin }, consumer] = await Promise.all([callerIdentity(admin, user), ensureConsumer(admin, user)]);
+  const [{ isSuperAdmin }, consumer, flags] = await Promise.all([
+    callerIdentity(admin, user),
+    ensureConsumer(admin, user),
+    readFlags(admin),
+  ]);
   if (!consumer.ok) return json({ ok: false, error: consumer.error, code: consumer.code ?? null }, consumer.status);
 
   const places = await listBusinessPlaces(admin, user, consumer.consumerId);
@@ -39,5 +48,6 @@ serveJson("business-identity-get", async (req) => {
     isSuperAdmin,
     hasAccount: consumer.consumerId !== null,
     places,
+    flags,
   });
 });
