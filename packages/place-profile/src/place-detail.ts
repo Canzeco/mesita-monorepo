@@ -97,6 +97,10 @@ export type PlaceMoney = {
    *  Buy Credits prints them in the guest's language (checkoutLines). A line
    *  or language the answer lacks (an older read) is absent. */
   checkout_copy?: Partial<Record<"no_refund" | "invoice", Partial<Record<"en" | "es", string>>>>;
+  /** MESITA-5960: the Story Reward, credit in `currency` for a public Story
+   *  tagging the place, shown to the waiter. Absent while the server has it
+   *  off or the place has none: no Post row. */
+  post_reward?: { amount_cents: number };
 };
 
 /** MESITA-4698: a paid bill's cashback here. Rates in basis points (0 = Off).

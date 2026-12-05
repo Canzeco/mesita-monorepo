@@ -85,6 +85,7 @@ export type PlaceProfileCatalogKey =
   | "welcomeFirst"
   | "welcomeFirstBonus"
   | "priceChanged"
+  | "postStory"
   | "bankDeclined"
   | "soldOutAll"
   | "noPrepayOffers"
@@ -237,6 +238,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     welcomeFirst: "Your first one here is Welcome.",
     welcomeFirstBonus: "Your first one here is {bonus}.",
     priceChanged: "Prices here changed. Check the new amounts.",
+    postStory: "Post a Story tagging the place · Show your waiter",
     bankDeclined: "Your bank didn't approve the payment.",
     soldOutAll: "This place has sold all its credit for now.",
     noPrepayOffers: "No Prepay offers yet.",
@@ -385,6 +387,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     welcomeFirst: "Tu primera compra aquí es Welcome.",
     welcomeFirstBonus: "Tu primera compra aquí es {bonus}.",
     priceChanged: "Los precios aquí cambiaron. Revisa los nuevos montos.",
+    postStory: "Publica una Historia etiquetando al lugar · Muéstrasela a tu mesero",
     bankDeclined: "Tu banco no aprobó el pago.",
     soldOutAll: "Este lugar vendió todo su crédito por ahora.",
     noPrepayOffers: "Aún no hay ofertas de Prepay.",
@@ -533,6 +536,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     welcomeFirst: "Sua primeira compra aqui é Welcome.",
     welcomeFirstBonus: "Sua primeira compra aqui é {bonus}.",
     priceChanged: "Os preços aqui mudaram. Confira os novos valores.",
+    postStory: "Publique um Story marcando o lugar · Mostre ao seu garçom",
     bankDeclined: "Seu banco não aprovou o pagamento.",
     soldOutAll: "Este lugar vendeu todo o seu crédito por enquanto.",
     noPrepayOffers: "Ainda não há ofertas de Prepay.",

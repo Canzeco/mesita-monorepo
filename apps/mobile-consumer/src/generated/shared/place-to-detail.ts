@@ -91,6 +91,9 @@ export function placeMoneyFrom(raw: unknown): PlaceDetail["money"] {
     pcAvailable !== null && pcLimit !== null ? { available_cents: Math.min(pcAvailable, pcLimit), limit_cents: pcLimit } : m.place_credit === null ? null : undefined;
   // MESITA-5655: the two legal lines; absent when the answer has none.
   const checkoutCopy = checkoutCopyFrom(m.checkout_copy);
+  // MESITA-5960: the Story Reward, a whole positive amount or no Post row.
+  const pr = m.post_reward && typeof m.post_reward === "object" ? (m.post_reward as Record<string, unknown>).amount_cents : null;
+  const postReward = typeof pr === "number" && Number.isInteger(pr) && pr > 0 ? { amount_cents: pr } : undefined;
   const unavailable: PlaceMoney["unavailable"] = {};
   const u = (m.unavailable && typeof m.unavailable === "object" ? m.unavailable : {}) as Record<string, unknown>;
   for (const k of VOUCHER_KEYS) if (typeof u[k] === "string") unavailable[k] = u[k] as VoucherReason;
@@ -153,6 +156,7 @@ export function placeMoneyFrom(raw: unknown): PlaceDetail["money"] {
     ...(stock !== undefined ? { stock } : {}),
     ...(placeCredit !== undefined ? { place_credit: placeCredit } : {}),
     ...(checkoutCopy ? { checkout_copy: checkoutCopy } : {}),
+    ...(postReward ? { post_reward: postReward } : {}),
     unavailable,
     ...(welcomeMissing !== undefined ? { welcome_missing: welcomeMissing } : {}),
     catalog,

@@ -2,7 +2,7 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Wallet, Check, Clock, ChevronDown, CircleCheck, CreditCard, Info, Lock, PartyPopper, Store, Ticket, X, type LucideIcon } from "lucide-react";
+import { Wallet, Camera, Check, Clock, ChevronDown, CircleCheck, CreditCard, Info, Lock, PartyPopper, Store, Ticket, X, type LucideIcon } from "lucide-react";
 import { isCardExpired, type PayCards } from "../../pay-cards";
 
 import type { PlaceActions, VoucherBasketItem } from "../../actions";
@@ -1184,6 +1184,8 @@ export function VouchersPane({
             // Add a card as before, and the next Pay confirms.
             onPay={() => (co.needsCard ? void pay() : setConfirming(true))}
           />
+        {/* POST (MESITA-5960): the Story Reward, only while the server sends one. */}
+        {place.money?.post_reward ? <PostRow amount={pesos(place.money.post_reward.amount_cents, place.money.currency)} line={t("postStory")} /> : null}
         {/* ONE LINE UNDER THE LIST (MESITA-5071). */}
         <p className="text-muted-foreground shrink-0 text-center text-sm" data-offers-footer>
           {/* IN PERSON (MESITA-5302). */}
@@ -1210,6 +1212,19 @@ export function VouchersPane({
           }}
         />
       ) : null}
+    </div>
+  );
+}
+
+/** THE POST ROW (MESITA-5960): the place's Story Reward, a chip with the
+ *  amount and what to do. Nothing to tap: the waiter ticks it on the paid
+ *  bill and the credit lands here 3 hours after the bill closed. */
+function PostRow({ amount, line }: { amount: string; line: string }) {
+  return (
+    <div className={cn(CARD, "flex shrink-0 items-center gap-3 px-4 py-3")} data-post-row>
+      <Camera className="text-foreground size-5 shrink-0" aria-hidden />
+      <span className="bg-foreground text-background shrink-0 rounded-full px-2.5 py-0.5 text-sm font-semibold tabular-nums">{amount}</span>
+      <p className="text-foreground min-w-0 text-sm">{line}</p>
     </div>
   );
 }
