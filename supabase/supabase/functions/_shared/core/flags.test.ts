@@ -42,11 +42,11 @@ Deno.test("a missing key, false and every non-boolean read as off", () => {
   }
 });
 
-Deno.test("the Growth switches exist and nothing reads them yet (MESITA-5666)", () => {
+Deno.test("the Growth switches exist; Partners is not read yet (MESITA-5666)", () => {
   for (const name of ["genesis_premier_plans", "genesis_partners"] as const) {
     assertEquals(FLAG_NAMES.includes(name), true, name);
-    assertEquals(FLAGS[name].reader, null, name);
   }
+  assertEquals(FLAGS.genesis_partners.reader, null);
 });
 
 Deno.test("a name that is not a flag reads as off, even when the blob holds it", async () => {

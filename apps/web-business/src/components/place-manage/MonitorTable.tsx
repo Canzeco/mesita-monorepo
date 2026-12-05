@@ -10,6 +10,7 @@ import type { Column } from "@/lib/monitor-columns";
 import { cn } from "@/lib/utils";
 import { OPENS, rowOpener } from "./RowModal";
 import { StatusBox } from "./VoucherBadge";
+import { FRESH_ROW } from "@/lib/realtime/live-merge";
 
 const CELL = "px-3 py-2.5 text-sm whitespace-nowrap first:pl-4 last:pr-4 sm:first:pl-5 sm:last:pr-5";
 const STICKY = "bg-card sticky left-0 z-10 border-border border-r";
@@ -36,6 +37,7 @@ export function MonitorTable<R>({
   columns,
   timezone,
   onOpen,
+  fresh,
 }: {
   placeId: string;
   rows: R[];
@@ -48,6 +50,8 @@ export function MonitorTable<R>({
   timezone: string;
   /** A click (or Enter) on a row opens it; its links then live in the modal. */
   onOpen?: (row: R) => void;
+  /** A row that just arrived over Realtime (MESITA-5806), marked for a moment. */
+  fresh?: (row: R) => boolean;
 }) {
   return (
     <div className="overflow-x-auto [scrollbar-width:thin]">
@@ -90,8 +94,8 @@ export function MonitorTable<R>({
         </thead>
         <tbody className="divide-border divide-y">
           {rows.map((row) => (
-            <tr key={rowKey(row)} id={rowId?.(row)} className={cn(onOpen && OPENS, "group")} {...(onOpen ? rowOpener(() => onOpen(row)) : {})}>
-              <th scope="row" className={cn(CELL, STICKY, "text-left font-normal", onOpen && "group-hover:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-focus-visible:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))]")}>
+            <tr key={rowKey(row)} id={rowId?.(row)} className={cn(onOpen && OPENS, "group", fresh?.(row) && FRESH_ROW)} {...(onOpen ? rowOpener(() => onOpen(row)) : {})}>
+              <th scope="row" className={cn(CELL, STICKY, "text-left font-normal", fresh?.(row) && FRESH_ROW, onOpen && "group-hover:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-focus-visible:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))]")}>
                 {guest(row)}
               </th>
               {columns.map((c) => {

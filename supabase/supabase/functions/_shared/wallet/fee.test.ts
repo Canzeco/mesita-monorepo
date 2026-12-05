@@ -39,6 +39,8 @@ import {
   chargeFollowsRows,
   controllerFees,
   FEE_AT_CHARGE,
+  FEE_FINDING_CURRENCY,
+  FEE_FINDING_READ_FAILED,
   FEE_PAYER,
   feeAtCharge,
   intentFollowsRows,
@@ -359,10 +361,32 @@ type FeeWrite = { name: string; args: Record<string, unknown> };
 function feeWorld(fee: Record<string, unknown> | Error, rpcResult: { data?: unknown; error?: { message: string } } = { data: { ok: true, outcome: "recorded" } }) {
   const writes: FeeWrite[] = [];
   const reads: { path: string; account: string | undefined }[] = [];
+  /** wallet_reconcile_findings (MESITA-5839): what was upserted, and what
+   *  was cleared. */
+  const findings: Record<string, unknown>[] = [];
+  const cleared: Record<string, unknown>[] = [];
   const admin = {
     rpc: (name: string, args: Record<string, unknown>) => {
       writes.push({ name, args });
       return Promise.resolve(rpcResult);
+    },
+    from: (table: string) => {
+      assertEquals(table, "wallet_reconcile_findings");
+      return {
+        upsert: (row: Record<string, unknown>) => {
+          findings.push(row);
+          return Promise.resolve({ error: null });
+        },
+        delete: () => {
+          const filters: Record<string, unknown> = {};
+          cleared.push(filters);
+          const chain = {
+            eq: (k: string, v: unknown) => (filters[k] = v, chain),
+            then: (ok: (v: { error: null }) => unknown) => Promise.resolve({ error: null }).then(ok),
+          };
+          return chain;
+        },
+      };
     },
     // deno-lint-ignore no-explicit-any
   } as any as SupabaseClient;
@@ -370,7 +394,7 @@ function feeWorld(fee: Record<string, unknown> | Error, rpcResult: { data?: unkn
     reads.push({ path, account: opts?.stripeAccount });
     return fee instanceof Error ? Promise.reject(fee) : Promise.resolve(fee);
   };
-  return { admin, stripe, writes, reads };
+  return { admin, stripe, writes, reads, findings, cleared };
 }
 
 const MARKED = { id: LEAD, application_fee_cents: 1000, fee_collected: FEE_AT_CHARGE, currency: "mxn" };
@@ -424,6 +448,21 @@ Deno.test("fee returned: whole yen come back as the ledger's hundredths; a fee i
   const usd = feeWorld({ id: "fee_u", amount: 50, amount_refunded: 50, currency: "usd" });
   assertEquals(await recordFeeReturned(usd.admin, usd.stripe, "fee_u", [MARKED]), null);
   assertEquals(usd.writes, []);
+  // MESITA-5839: the mismatch is a finding on Money issues, not a log line alone.
+  assertEquals(usd.findings.length, 1);
+  assertEquals([usd.findings[0].check_key, usd.findings[0].subject_kind, usd.findings[0].subject_id], [FEE_FINDING_CURRENCY, "purchase", MARKED.id]);
+  assertEquals(usd.findings[0].detail, { fee: "fee_u", fee_currency: "usd", row_currency: MARKED.currency, amount_refunded: 50 });
+  assertEquals(usd.cleared, []);
+  // The yen one was recorded: no finding, and an old read failure is cleared.
+  assertEquals(yen.findings, []);
+  assertEquals(yen.cleared, [{ check_key: FEE_FINDING_READ_FAILED, subject_kind: "purchase", subject_id: MARKED.id }]);
+});
+
+Deno.test("fee finding: a finding that cannot be written throws, so a receiver answers 500 and Stripe retries", async () => {
+  const usd = feeWorld({ id: "fee_u", amount: 50, amount_refunded: 50, currency: "usd" });
+  // deno-lint-ignore no-explicit-any
+  (usd.admin as any).from = () => ({ upsert: () => Promise.resolve({ error: { message: "timeout" } }) });
+  await assertRejects(() => recordFeeReturned(usd.admin, usd.stripe, "fee_u", [MARKED]), Error, "fee_finding: timeout");
 });
 
 Deno.test("fee returned: a Stripe read or a ledger write that fails throws, so the caller retries; nothing is guessed", async () => {

@@ -175,8 +175,11 @@ Deno.test("handleOwnerRefund: Mesita staff refund the voucher purchase, once at 
     assertEquals(attempt?.args, { purchase_id: PURCHASE.id, amount_cents: 20000, created_by: "staff-1" });
     assertEquals(calls.find((c) => c.fn === "wallet_refund_purchase")?.args, { p_purchase_id: PURCHASE.id, p_amount_refunded: 20000 });
     assertEquals(state.refunded, 20000);
-    // Staff are never told staff_only, so configuration is not read for a refusal.
-    assertEquals(calls.some((c) => c.fn === "select:app_config"), false);
+    // Staff are never told staff_only, so configuration is not read for a
+    // refusal. The one app_config read after the refund is the `realtime`
+    // flag, before the place is told (MESITA-5806).
+    const refundAt = calls.findIndex((c) => c.fn === "wallet_refund_purchase");
+    assertEquals(calls.slice(0, refundAt).some((c) => c.fn === "select:app_config"), false);
 
     // Asked again, the refunded purchase has nothing left: no second Stripe call.
     const again = await handleOwnerRefund({ admin, actor: "staff-1" }, input({ role: "superadmin" }));

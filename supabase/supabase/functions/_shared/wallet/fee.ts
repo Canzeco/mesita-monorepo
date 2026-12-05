@@ -44,7 +44,11 @@
 //                a marked row is the charge's ApplicationFee.amount_refunded,
 //                read from Stripe after every refund and lost dispute and
 //                written by wallet_fee_returned (recordFeeReturned). It is
-//                never a share worked out here.
+//                never a share worked out here. A fee returned by hand in
+//                Stripe's dashboard reaches the rows through Mesita's own
+//                webhook (application_fee.refunded, MESITA-5839), and a row
+//                that cannot take Stripe's number is a finding on Admin's
+//                Money issues (noteFeeFinding), never a console line alone.
 //   The payer    of Stripe's processing fee is FEE_PAYER. Stripe fixes it on
 //                the connected account at creation (controller.fees.payer)
 //                and it can never change, so it is a property of the
@@ -224,6 +228,48 @@ function feeIdOf(ref: unknown): string | null {
   return null;
 }
 
+// ── A fee row that disagrees with Stripe (MESITA-5839) ─────────────────────
+
+/** The two ways a marked row's fee_refunded_cents can stay behind Stripe's
+ *  number, each a finding on Admin's Money issues (wallet_reconcile_findings,
+ *  the table the nightly check writes; no nightly run ever clears these two
+ *  keys, so each stays open until Pato marks it resolved or the fee is
+ *  recorded):
+ *    fee_currency_mismatch  the ApplicationFee is in another currency than
+ *                           its rows: nothing is recorded (recordFeeReturned)
+ *    fee_returned_failed    Mesita's own refund went through but the fee read
+ *                           after it failed (money-admin.ts noteFeeReturned);
+ *                           the Connect receiver's charge.refunded and the
+ *                           platform's application_fee.refunded read it again
+ *                           and clear the finding once the number is written */
+export const FEE_FINDING_CURRENCY = "fee_currency_mismatch";
+export const FEE_FINDING_READ_FAILED = "fee_returned_failed";
+export type FeeFinding = typeof FEE_FINDING_CURRENCY | typeof FEE_FINDING_READ_FAILED;
+
+/** Writes (or bumps) the finding on a purchase row. A failure throws: the
+ *  caller decides whether that answers 500 (a receiver) or is logged (a door
+ *  whose refund already went through). */
+export async function noteFeeFinding(admin: SupabaseClient, check: FeeFinding, purchaseId: string, detail: Record<string, unknown>): Promise<void> {
+  const { error } = await admin.from("wallet_reconcile_findings").upsert(
+    { check_key: check, subject_kind: "purchase", subject_id: purchaseId, detail, last_seen_at: new Date().toISOString() },
+    { onConflict: "check_key,subject_kind,subject_id" },
+  );
+  if (error) throw new Error(`fee_finding: ${error.message}`);
+}
+
+/** Once Stripe's number is on the rows, a fee_returned_failed finding on
+ *  them says nothing true any more: it is removed. Never throws: the fee is
+ *  recorded, and a finding left behind is only one Pato marks resolved. */
+async function clearFeeReadFailed(admin: SupabaseClient, purchaseId: string): Promise<void> {
+  try {
+    const { error } = await admin.from("wallet_reconcile_findings").delete()
+      .eq("check_key", FEE_FINDING_READ_FAILED).eq("subject_kind", "purchase").eq("subject_id", purchaseId);
+    if (error) console.error("[fee] fee_finding_clear", JSON.stringify({ purchase: purchaseId, error: error.message }));
+  } catch (err) {
+    console.error("[fee] fee_finding_clear", JSON.stringify({ purchase: purchaseId, error: String(err).slice(0, 200) }));
+  }
+}
+
 /** Writes on a charge's rows what Stripe has returned of Mesita's fee, and
  *  answers it in the ledger's units; null when there is nothing to read.
  *
@@ -254,8 +300,10 @@ export async function recordFeeReturned(
   const rowCurrency = (marked[0].currency ?? "").toLowerCase();
   if (currency && rowCurrency && currency !== rowCurrency) {
     // A fee Stripe holds in another currency is not the ledger's number:
-    // nothing is recorded, and the line says so.
-    console.error("[fee] fee_currency_mismatch", JSON.stringify({ fee: feeId, fee_currency: currency, row_currency: rowCurrency }));
+    // nothing is recorded, and Admin's Money issues says so (MESITA-5839).
+    const detail = { fee: feeId, fee_currency: currency, row_currency: rowCurrency, amount_refunded: fee.amount_refunded };
+    console.error("[fee] fee_currency_mismatch", JSON.stringify(detail));
+    await noteFeeFinding(admin, FEE_FINDING_CURRENCY, marked[0].id, detail);
     return null;
   }
   const returned = fromStripeAmount(fee.amount_refunded, currency ?? rowCurrency);
@@ -266,5 +314,6 @@ export async function recordFeeReturned(
     const res = data as { ok?: boolean; code?: string } | null;
     if (!res?.ok) throw new Error(`wallet_fee_returned: ${res?.code ?? "unknown"}`);
   }
+  await clearFeeReadFailed(admin, marked[0].id);
   return returned;
 }

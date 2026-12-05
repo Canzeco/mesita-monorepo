@@ -9,7 +9,9 @@ import { callTabRpc, hashTabToken, mintTabToken } from "./tab.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readWalletPlaces } from "../wallet/wallet.ts";
 import { readPayBillGrace } from "../wallet/money-config.ts";
+import { limitHitSince, limitSubjectId } from "../core/limits.ts";
 import { BILL_PAY_MIN, type BillRow, billRefusal, billState, endTicket, guestBillView, hashPayCode, mintPayCode, readBill, readGuestActiveBill, readTyping, seeBill } from "./pay-bill.ts";
+import { tellPlace } from "../business/place-live.ts";
 
 /** The guest's `action` on `billId`; `version` is the one on screen. */
 export async function answerBill(
@@ -49,8 +51,14 @@ export async function answerBill(
     const refusal = billRefusal(r);
     return json(refusal.body, refusal.status);
   }
+  // MESITA-5806: an accept that came second paid the bill (status closed);
+  // the place's open Monitor shows the visit. A cancel told it in endTicket.
+  if (action === "accept" && r.outcome === "accepted" && r.status === "closed") await tellPlace(admin, "bill", billId);
   return json({ ok: true, outcome: r.outcome, attempt_id: r.attempt_id ?? null, tab_id: r.tab_id ?? null, status: r.status ?? null });
 }
+
+/** How long the QR screen says a refused scan (MESITA-5762). */
+const CHECKOUT_LIMIT_SHOWN_MS = 120_000;
 
 /** The guest's QR (`mint`) and poll: the bill on screen or the newest live one. */
 export async function readGuestPayCode(
@@ -100,5 +108,14 @@ export async function readGuestPayCode(
   }
   const waiting = !bill || bill.state === "open" || bill.state === "cancelled" || bill.state === "expired" || bill.state === "paid";
   const typing = waiting ? await readTyping(admin, user.id, nowMs) : null;
-  return json({ ok: true, code, bill, typing, server_time: new Date(nowMs).toISOString() });
+  // MESITA-5762: a waiter's scan was refused for this guest's hourly checkout
+  // limit in the last two minutes, and no bill runs: the QR screen says so.
+  // Only a hint: a failed read answers false and never fails the poll.
+  const checkoutLimit = waiting && !typing && bill?.state !== "open"
+    ? await limitHitSince(admin, "pay_bill_checkouts_per_guest_hour", limitSubjectId(user.id), new Date(nowMs - CHECKOUT_LIMIT_SHOWN_MS).toISOString()).catch((e) => {
+      console.error("consumer-pay-code-get: checkout_limit read failed", e);
+      return false;
+    })
+    : false;
+  return json({ ok: true, code, bill, typing, checkout_limit: checkoutLimit, server_time: new Date(nowMs).toISOString() });
 }

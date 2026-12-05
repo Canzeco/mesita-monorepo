@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { FilterBanner } from "./MonitorList";
 import { GuestAvatar } from "./GuestAvatar";
 import { attempt } from "@/lib/attempt";
+import { useLivePage } from "@/lib/realtime/live-page";
 import { Line, RowModal, useOpenRow } from "./RowModal";
 
 /** One guest's modal: their figures, then their lists filtered to them. */
@@ -48,8 +49,13 @@ function CustomerModal({ placeId, c, timezone, onClose }: { placeId: string; c: 
   );
 }
 
+function customerKey(c: CustomerRow): string {
+  return c.customer;
+}
+
 export function CustomersList({ placeId, initial, customer }: { placeId: string; initial: CustomersPage; customer: string | null }) {
-  const [page, setPage] = useState(initial);
+  // MESITA-5806: the server's re-read on a place event lands here in place.
+  const { page, setPage, fresh } = useLivePage(initial, customerKey);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // ?id=<customer> lands on that guest's modal.
@@ -97,6 +103,7 @@ export function CustomersList({ placeId, initial, customer }: { placeId: string;
           columns={CUSTOMER_COLUMNS}
           timezone={page.timezone}
           onOpen={(c) => modal.open(c.customer)}
+          fresh={(c) => fresh.has(c.customer)}
         />
       )}
       {error ? <p className={cn(ERROR_BOX_CLASS, "mx-5 my-3 sm:mx-6")}>{error}</p> : null}

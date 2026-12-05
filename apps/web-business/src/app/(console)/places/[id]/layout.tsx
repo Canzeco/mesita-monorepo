@@ -15,6 +15,7 @@ import { PreviewButton } from "@/components/place-manage/PreviewButton";
 import { ShellPlaceName } from "@/lib/shell-place";
 import { EnrichingTag } from "@/components/place-manage/GenerateSteps";
 import { enrichmentView } from "@/lib/place-enriched";
+import { PlaceLive } from "@/lib/realtime/place-channel";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,7 @@ export default async function PlaceLayout({
   children: React.ReactNode;
 }) {
   const { id } = await params;
-  const [manage, gate] = await Promise.all([getManagePlace(id), flagOn("genesis_onboard")]);
+  const [manage, gate, live] = await Promise.all([getManagePlace(id), flagOn("genesis_onboard"), flagOn("realtime")]);
   if (!manage) notFound();
   // MESITA-5683: a step the server could not read never hides Offers and
   // Credit (placeOnboarded); it is said here, once per load.
@@ -50,7 +51,10 @@ export default async function PlaceLayout({
       <PlaceTabTitle right={enrichmentView(manage.place).enriching ? <EnrichingTag /> : null} />
       <div className="flex min-h-0 flex-1 flex-col gap-4">
         <PreviewButton />
-        <PlaceScroll staff={manage.role === "superadmin"}>{children}</PlaceScroll>
+        {/* MESITA-5806: one Realtime channel for this place, while its pages are open. */}
+        <PlaceLive placeId={id} on={live}>
+          <PlaceScroll staff={manage.role === "superadmin"}>{children}</PlaceScroll>
+        </PlaceLive>
       </div>
     </PlaceManageShell>
   );

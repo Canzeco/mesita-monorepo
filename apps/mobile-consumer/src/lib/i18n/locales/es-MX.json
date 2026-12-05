@@ -1,7 +1,8 @@
 {
   "pay": {
     "payBill": "Pay Bill",
-    "noCheckout": "Sin checkout aquí"
+    "noCheckout": "Sin checkout aquí",
+    "checkoutLimit": "Llegaste al límite de checkouts de Pay Bill de esta hora. Inténtalo más tarde."
   },
   "welcome": {
     "unlocks": "Completa estos tres para desbloquear el voucher Welcome en cada lugar.",

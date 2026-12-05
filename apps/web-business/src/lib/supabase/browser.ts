@@ -8,3 +8,12 @@ export function createBrowserSupabase() {
   return createBrowserClient(url, publishableKey);
 }
 
+let shared: ReturnType<typeof createBrowserSupabase> | null = null;
+
+/** The tab's one client, for Realtime (MESITA-5806): one socket per tab,
+ *  whatever the page. It never reads a table; screens read through the
+ *  Edge Functions. */
+export function browserSupabase() {
+  shared ??= createBrowserSupabase();
+  return shared;
+}

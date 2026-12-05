@@ -4,7 +4,10 @@
 // subject's takes inside the window and either records one more, or records
 // a hit in public.app_limit_hits and refuses with the time a slot frees.
 //
-// THE one caller of limit_take. A door takes a slot before the thing it
+// THE one caller of limit_take from an Edge Function. (One door takes its
+// slot in SQL instead: pay_bill_open, inside the transaction that writes the
+// bill, because only it knows whether a scan opens a new checkout or answers
+// one already running, MESITA-5762.) A door takes a slot before the thing it
 // guards (before Stripe is asked, before the SMS is sent):
 //
 //   const take = await limitTake(admin, "voucher_buys_per_guest_day", limitSubjectId(user.id));
@@ -91,6 +94,15 @@ export function readLimitTake(data: unknown): LimitTake {
     }
   }
   return { status: "failed", error: "limit_take: unreadable answer" };
+}
+
+/** Whether `subject` was refused `key` at or after `sinceIso` (a read of
+ *  app_limit_hits, never a take): the guest's screen says a refusal the
+ *  other side met, MESITA-5762. A failed read throws. */
+export async function limitHitSince(admin: SupabaseClient, key: LimitKey, subject: LimitSubject, sinceIso: string): Promise<boolean> {
+  const { data, error } = await admin.from("app_limit_hits").select("id").eq("key", key).eq("subject", subject).gte("at", sinceIso).limit(1);
+  if (error) throw new Error(`app_limit_hits: ${error.message}`);
+  return Array.isArray(data) && data.length > 0;
 }
 
 /** Takes one slot of `key` for `subject`. */

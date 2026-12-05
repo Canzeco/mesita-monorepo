@@ -2,7 +2,8 @@
 //
 // MESITA-5413: the nightly money check. pg_cron calls it once a day (job
 // `reconcile-wallet`, 09:00 UTC). It runs wallet_reconcile_run(), which runs
-// four checks on the ledger, each isolated, records one wallet_reconcile_runs
+// its checks on the ledger and on the Stripe event tables (MESITA-5874:
+// stripe_event_unfinished), each isolated, records one wallet_reconcile_runs
 // row per check and upserts what it finds into wallet_reconcile_findings.
 // Admin › Money issues shows open findings and any check that failed to run.
 //

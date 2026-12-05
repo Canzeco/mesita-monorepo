@@ -9,14 +9,18 @@
 //                     secret, constant-time compare, 300-second tolerance
 //   the replay guard  stripe_connect_events: inserted first with
 //                     processed_at null, set when the work committed; a
-//                     duplicate id is a replay (200, ignored); on a 5xx the
-//                     row is deleted, so Stripe's retry runs the work.
-//                     A charge.dispute.closed whose row is still unprocessed
-//                     is no replay (MESITA-5644): the delivery before it died
-//                     part-way, so the retry runs the work again and finishes
-//                     the half that is missing (every RPC is replay-safe)
+//                     duplicate id whose work finished is a replay (200,
+//                     ignored); on a 5xx the row is deleted, so Stripe's
+//                     retry runs the work. A duplicate whose row is still
+//                     unprocessed and older than EVENT_STALE_MS is no replay,
+//                     whatever its type (MESITA-5644, MESITA-5874): the
+//                     delivery before it died part-way, so the retry takes
+//                     the row and runs the work again, finishing the half
+//                     that is missing (every RPC is replay-safe). A fresh
+//                     unprocessed row is a delivery working now: 409, so
+//                     Stripe comes back (duplicateVerdict)
 //   the answers       200 {ok, ignored: unknown_account | livemode | replay |
-//                     unhandled}; 500 settle_failed {code, event_id, account,
+//                     unhandled}; 409 replay_in_progress; 500 settle_failed {code, event_id, account,
 //                     error} when an RPC or the database failed, so Stripe
 //                     retries; a known account with a completed session that
 //                     names no row of ours is a 500 too
@@ -47,9 +51,14 @@
 //                     of the fee is read from Stripe and written on the rows
 //                     (fee.ts recordFeeReturned). A refund the place made on
 //                     its own Stripe account and a lost dispute return none,
-//                     so none is recorded; a charge with no fee reads nothing
+//                     so none is recorded; a charge with no fee reads nothing.
+//                     On a lost dispute the fee is read last, after the hold
+//                     ended (MESITA-5839). A fee returned by hand in Stripe's
+//                     dashboard is Mesita's own webhook's to record
+//                     (premier/platform-events.ts, application_fee.refunded)
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { tellPlace } from "../business/place-live.ts";
 import { snapshotFromStripe, updateAccountByStripeId } from "../business/payments.ts";
 import { purchasesByPaymentIntent, purchaseStore, recordPayWith, spreadGone } from "./purchase-pi.ts";
 import { expireOpenPurchase, flagPurchaseDispute } from "./purchases.ts";
@@ -155,6 +164,8 @@ export type EventDeps = {
   stripe: StripeCall;
   /** The key's universe; an event from the other one is acknowledged and ignored. */
   livemode: boolean;
+  /** The clock the replay guard's window reads; Date.now() when unset. */
+  nowMs?: number;
 };
 
 function ignored(reason: string): EventAnswer {
@@ -192,29 +203,35 @@ export async function handleConnectEvent(deps: EventDeps, event: ConnectEvent): 
     return ignored("unknown_account");
   }
 
-  // The replay guard: inserted before the work, deleted on a failure.
+  // The replay guard: inserted before the work, deleted on a failure. A
+  // duplicate of a row left unprocessed (dead or failed) is taken and run
+  // again, whatever its type (duplicateVerdict).
+  const nowMs = deps.nowMs ?? Date.now();
   const { error: insErr } = await deps.admin.from("stripe_connect_events").insert({
     id: event.id,
     account: event.account,
     type: event.type,
-    created: event.created ?? Math.floor(Date.now() / 1000),
+    created: event.created ?? Math.floor(nowMs / 1000),
   });
   if (insErr) {
     if (insErr.code !== "23505") {
       console.error("[connect-events] event_insert", tag, insErr.message);
       return failed(event, "event_insert", insErr.message);
     }
-    // MESITA-5644: a dispute's close that died between its writes (a lost
-    // one: the reversal, then the end of the hold) left its row unprocessed.
-    // Stripe's retry is then no replay: it runs the work again.
-    const unfinished = event.type === "charge.dispute.closed" ? await unfinishedEvent(deps.admin, event.id) : false;
-    if (unfinished === null) {
+    // MESITA-5644, MESITA-5874: a delivery that died part-way left its row
+    // unprocessed. Stripe's retry is then no replay: it runs the work again.
+    const verdict = await duplicateVerdict(deps.admin, "stripe_connect_events", event.id, nowMs);
+    if (verdict === "unreadable") {
       console.error("[connect-events] event_read", tag);
       return failed(event, "event_read", "the event's row could not be read");
     }
-    if (!unfinished) {
+    if (verdict === "replay") {
       console.log("[connect-events] replay", tag);
       return ignored("replay");
+    }
+    if (verdict === "in_progress") {
+      console.log("[connect-events] replay_in_progress", tag);
+      return inProgress(event.id);
     }
     console.log("[connect-events] replay_unfinished", tag);
   }
@@ -238,14 +255,53 @@ export async function handleConnectEvent(deps: EventDeps, event: ConnectEvent): 
   return answer;
 }
 
-/** Whether an event already in stripe_connect_events never finished its work
- *  (processed_at still null). null: the row could not be read, or is gone (a
- *  failed delivery deleted it this moment); the caller answers 500 and Stripe
- *  retries. */
-async function unfinishedEvent(admin: SupabaseClient, eventId: string): Promise<boolean | null> {
-  const { data, error } = await admin.from("stripe_connect_events").select("processed_at").eq("id", eventId).maybeSingle();
-  if (error || !data) return null;
-  return (data as { processed_at: string | null }).processed_at === null;
+/** How long an attempt at an event's work may run before its row is read as
+ *  dead (MESITA-5874). Past an Edge Function's longest run (400 s), so a
+ *  delivery still working is never run twice. */
+export const EVENT_STALE_MS = 10 * 60 * 1000;
+
+/** What a duplicate event id means, read from its replay row:
+ *    replay       the work finished (processed_at set): 200, nothing runs
+ *    in_progress  unprocessed, its attempt started inside EVENT_STALE_MS and
+ *                 recorded no failure: another delivery is on it now. Not a
+ *                 2xx, so Stripe comes back: if that attempt dies, the next
+ *                 delivery runs the work
+ *    rerun        unprocessed and its attempt is dead (older than the window,
+ *                 or it recorded a failure, last_error): this delivery took
+ *                 the row with one conditional UPDATE (received_at = now), so
+ *                 of two at once one runs and the other is in_progress
+ *    unreadable   the row could not be read, or is gone (a failed delivery
+ *                 deleted it this moment): 500, Stripe retries
+ *  Shared by both receivers; only stripe_platform_events has last_error. */
+export async function duplicateVerdict(
+  admin: SupabaseClient,
+  table: "stripe_connect_events" | "stripe_platform_events",
+  eventId: string,
+  nowMs: number,
+): Promise<"replay" | "in_progress" | "rerun" | "unreadable"> {
+  const withError = table === "stripe_platform_events";
+  const columns: string = withError ? "processed_at, received_at, last_error" : "processed_at, received_at";
+  const { data, error } = await admin.from(table).select(columns).eq("id", eventId).maybeSingle();
+  if (error || !data) return "unreadable";
+  const row = data as unknown as { processed_at: string | null; received_at: string | null; last_error?: string | null };
+  if (row.processed_at !== null) return "replay";
+  const cutoff = new Date(nowMs - EVENT_STALE_MS).toISOString();
+  const startedMs = row.received_at ? Date.parse(row.received_at) : NaN;
+  const dead = (withError && !!row.last_error) || (Number.isFinite(startedMs) && startedMs < nowMs - EVENT_STALE_MS);
+  if (!dead) return "in_progress";
+
+  const take: Record<string, unknown> = { received_at: new Date(nowMs).toISOString() };
+  if (withError) take.last_error = null;
+  let q = admin.from(table).update(take).eq("id", eventId).is("processed_at", null);
+  q = withError ? q.or(`last_error.not.is.null,received_at.lt.${cutoff}`) : q.lt("received_at", cutoff);
+  const { data: took, error: takeErr } = await q.select("id");
+  if (takeErr) return "unreadable";
+  return (took ?? []).length > 0 ? "rerun" : "in_progress";
+}
+
+/** A duplicate of an event another delivery is working on right now. */
+export function inProgress(eventId: string): EventAnswer {
+  return { status: 409, body: { ok: false, code: "replay_in_progress", event_id: eventId } };
 }
 
 async function forget(admin: SupabaseClient, eventId: string): Promise<void> {
@@ -480,6 +536,8 @@ async function dispatch(
       if (error) throw new Error(`wallet_credit_purchase: ${error.message}`);
       const res = data as { ok?: boolean; outcome?: string; code?: string } | null;
       if (!res?.ok) throw new Error(`wallet_credit_purchase: ${res?.code ?? "unknown"}`);
+      // MESITA-5806: the place's open Monitor shows the new voucher.
+      if (res.outcome !== "already_paid") await tellPlace(admin, "voucher", row.id);
       // MESITA-5603: Stripe's own fee on the charge, by the one writer.
       if (pi) await recordStripeFee(stripeFeeStore(admin), deps.stripe, { paymentIntent: pi, account: event.account as string });
       return { status: 200, body: { ok: true, purchase_id: row.id, outcome: res.outcome ?? "credited" } };
@@ -525,6 +583,8 @@ async function dispatch(
       // made on the place's Stripe account returned none. After the refund
       // RPC and on every delivery, so a retry still records it.
       const fee = await feeReturned(deps, row, pi, obj.application_fee);
+      // MESITA-5806: the place's open Monitor shows the refund.
+      if ((res.outcome ?? "applied") === "applied") await tellPlace(admin, row.kind === "purchase" ? "voucher" : "payment", row.id);
       return {
         status: 200,
         body: {
@@ -588,15 +648,19 @@ async function dispatch(
       }
       const refunded = typeof charge.amount_refunded === "number" ? charge.amount_refunded : 0;
       const res = await refundGone(admin, row, pi as string, goneCents(charge, refunded, disputed), "dispute_lost");
-      // MESITA-5609: a lost dispute returns no application fee; the ledger
-      // keeps what Stripe says it returned (an earlier refund's share, or 0).
-      const fee = await feeReturned(deps, row, pi as string, charge.application_fee);
       // MESITA-5578: the reversal first (it reads Available, which a hold
       // does not lower), then the hold ends: the held credit is never
       // spendable in between, and the guest never loses it twice.
       // MESITA-5644: a death between the two freezes nothing (the reversal
       // lowered what the hold covers) and Stripe's retry ends the hold.
       if (disputeId && row.kind === "purchase") await disputeHold(admin, disputeId, pi as string, "ended");
+      // MESITA-5609: a lost dispute returns no application fee; the ledger
+      // keeps what Stripe says it returned (an earlier refund's share, or 0).
+      // MESITA-5839: read only after the hold has ended, so a failed fee read
+      // never keeps the guest's credit held. It still answers 500; Stripe's
+      // retry runs the reversal and the end of the hold again (both
+      // replay-safe: no-ops the second time) and records the fee.
+      const fee = await feeReturned(deps, row, pi as string, charge.application_fee);
       return {
         status: 200,
         body: {

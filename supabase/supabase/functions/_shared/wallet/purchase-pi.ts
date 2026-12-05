@@ -22,6 +22,7 @@
 // one fixed order (spreadGone), the receiver and the refund doors alike.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { tellPlace } from "../business/place-live.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { markPurchaseFeeAtCharge, markPurchaseFeeNotTaken, openPurchasePi, releasePurchase, setPurchasePayWith } from "./purchases.ts";
 import { FEE_AT_CHARGE } from "./fee.ts";
@@ -157,7 +158,10 @@ export function purchaseStore(admin: SupabaseClient): PurchaseStore {
       if (error) throw new Error(`wallet_credit_purchase: ${error.message}`);
       const res = data as { ok?: boolean; outcome?: string; code?: string } | null;
       if (!res?.ok) throw new Error(`wallet_credit_purchase: ${res?.code ?? "unknown"}`);
-      return res.outcome === "already_paid" ? "already_paid" : "credited";
+      if (res.outcome === "already_paid") return "already_paid";
+      // MESITA-5806: the place's open Monitor shows the new voucher.
+      await tellPlace(admin, "voucher", id);
+      return "credited";
     },
     async payWith(id, wallet) {
       const { error } = await setPurchasePayWith(admin, id, wallet);

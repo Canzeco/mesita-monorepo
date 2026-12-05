@@ -19,24 +19,47 @@
 //   charge.refunded · charge.dispute.created
 //       the row is stamped refunded (a full refund only) or disputed, and
 //       logged. Days a pack wrote and a place a payment made stay.
+//   application_fee.refunded  (MESITA-5839)
+//       Mesita's fee on a voucher charge is an ApplicationFee on Mesita's
+//       own account, so its events reach this endpoint, never the Connect
+//       one. Whoever returned it (Mesita's refund, or a hand refund in the
+//       dashboard), the purchase rows of the fee's charge take Stripe's
+//       amount_refunded (wallet/fee.ts recordFeeReturned). It runs in the
+//       PAYMENTS universe (PAYMENTS_STRIPE_MODE), not Premier's.
 //   the replay guard  stripe_platform_events: the event id is inserted
-//       before the work and marked processed after it; a duplicate id is a
-//       replay (200, ignored); on a 5xx the row is deleted so Stripe's retry
-//       runs the work.
+//       before the work and marked processed after it; a duplicate id whose
+//       work finished is a replay (200, ignored). On a 5xx the row stays
+//       unprocessed with last_error, and the next delivery runs the work
+//       again; so does a delivery after one that died part-way, once its
+//       row is older than EVENT_STALE_MS. A fresh unprocessed row is a
+//       delivery working now: 409, Stripe comes back (duplicateVerdict,
+//       MESITA-5874). A row still unprocessed a day on is a finding of the
+//       nightly money check (stripe_event_unfinished).
 //   the answers       503 not_configured · 400 bad_signature | stale_event ·
 //       200 {ok, ignored: livemode | unhandled | replay | not_mesita |
-//       unknown_row | dispute_unmatched} · 200 {ok, kind, outcome} ·
+//       unknown_row | dispute_unmatched | fee_shape | unknown_account |
+//       fee_unmatched | no_marked_row} · 200 {ok, kind, outcome} ·
+//       409 replay_in_progress ·
 //       500 settle_failed (Stripe retries; the two crons are the net)
 //
 // The dispatch is by event type, one handler each: a handler reads whatever
 // its object carries, so an event with no mesita_kind (application_fee.
-// refunded, MESITA-5839) is one more entry in HANDLERS.
+// refunded) is one more entry in HANDLERS.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { type ConnectEvent, type EventAnswer, isConnectEvent, verifyStripeSignature } from "../wallet/connect-events.ts";
+import {
+  type ConnectEvent,
+  duplicateVerdict,
+  type EventAnswer,
+  inProgress,
+  isConnectEvent,
+  verifyStripeSignature,
+} from "../wallet/connect-events.ts";
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
 import { errorMessage } from "../core/errors.ts";
 import { isUuid } from "../places/place-id.ts";
+import { feeAtCharge, type FeeLedgerRow, recordFeeReturned } from "../wallet/fee.ts";
+import { purchasesByPaymentIntent } from "../wallet/purchase-pi.ts";
 import {
   advanceForPoll,
   logEvent,
@@ -69,6 +92,10 @@ export type PlatformDeps = {
   places: PlaceDeps;
   /** Runs a place's create past the answer, as the return poll does. */
   background: (p: Promise<unknown>) => void;
+  /** Mesita's own account in the payments universe (PAYMENTS_STRIPE_MODE),
+   *  where a voucher charge's ApplicationFee lives (MESITA-5839). null or
+   *  absent: that key is not set, and a payments event answers 503. */
+  payments?: { stripe: StripeCall; livemode: boolean } | null;
 };
 
 // ── The door ───────────────────────────────────────────────────────────────
@@ -120,14 +147,25 @@ const HANDLERS: Record<string, Handler> = {
   "checkout.session.expired": sessionEvent,
   "charge.refunded": chargeRefunded,
   "charge.dispute.created": disputeCreated,
+  "application_fee.refunded": applicationFeeRefunded,
 };
 
 export const PLATFORM_EVENT_TYPES = Object.keys(HANDLERS);
 
+/** The events of the payments universe: compared with deps.payments, not
+ *  Premier's mode. */
+const PAYMENTS_EVENT_TYPES: ReadonlySet<string> = new Set(["application_fee.refunded"]);
+
 /** The whole decision for one verified event. */
 export async function handlePlatformEvent(deps: PlatformDeps, event: PlatformEvent): Promise<EventAnswer> {
   const tag = JSON.stringify({ event_id: event.id, type: event.type });
-  if (typeof event.livemode === "boolean" && event.livemode !== deps.livemode) {
+  const payments = PAYMENTS_EVENT_TYPES.has(event.type);
+  if (payments && !deps.payments) {
+    console.error("[platform-events] not_configured", tag);
+    return { status: 503, body: { ok: false, code: "not_configured", error: "Payments Stripe isn't set up on this server" } };
+  }
+  const universe = payments ? deps.payments!.livemode : deps.livemode;
+  if (typeof event.livemode === "boolean" && event.livemode !== universe) {
     console.log("[platform-events] livemode", tag);
     return ignored("livemode");
   }
@@ -137,19 +175,33 @@ export async function handlePlatformEvent(deps: PlatformDeps, event: PlatformEve
     return ignored("unhandled");
   }
 
-  // The replay guard: inserted before the work, deleted on a failure.
+  // The replay guard: inserted before the work; a failure stays, noted.
   const { error: insErr } = await deps.admin.from("stripe_platform_events").insert({
     id: event.id,
     type: event.type,
     created: event.created ?? Math.floor(deps.nowMs / 1000),
   });
   if (insErr) {
-    if (insErr.code === "23505") {
+    if (insErr.code !== "23505") {
+      console.error("[platform-events] event_insert", tag, insErr.message);
+      return failed(event, "event_insert", insErr.message);
+    }
+    // MESITA-5874: a delivery that died part-way, or failed, left its row
+    // unprocessed. Stripe's retry is then no replay: it runs the work again.
+    const verdict = await duplicateVerdict(deps.admin, "stripe_platform_events", event.id, deps.nowMs);
+    if (verdict === "unreadable") {
+      console.error("[platform-events] event_read", tag);
+      return failed(event, "event_read", "the event's row could not be read");
+    }
+    if (verdict === "replay") {
       console.log("[platform-events] replay", tag);
       return ignored("replay");
     }
-    console.error("[platform-events] event_insert", tag, insErr.message);
-    return failed(event, "event_insert", insErr.message);
+    if (verdict === "in_progress") {
+      console.log("[platform-events] replay_in_progress", tag);
+      return inProgress(event.id);
+    }
+    console.log("[platform-events] replay_unfinished", tag);
   }
 
   let answer: EventAnswer;
@@ -158,11 +210,11 @@ export async function handlePlatformEvent(deps: PlatformDeps, event: PlatformEve
   } catch (err) {
     const message = errorMessage(err);
     console.error("[platform-events] settle_failed", tag, message);
-    await forget(deps.admin, event.id);
+    await noteFailure(deps.admin, event.id, message);
     return failed(event, "settle_failed", message);
   }
   if (answer.status >= 500) {
-    await forget(deps.admin, event.id);
+    await noteFailure(deps.admin, event.id, String(answer.body.error ?? answer.body.reason ?? "failed"));
     return answer;
   }
   const { error: doneErr } = await deps.admin.from("stripe_platform_events").update({ processed_at: new Date().toISOString() }).eq("id", event.id);
@@ -171,9 +223,15 @@ export async function handlePlatformEvent(deps: PlatformDeps, event: PlatformEve
   return answer;
 }
 
-async function forget(admin: SupabaseClient, eventId: string): Promise<void> {
-  const { error } = await admin.from("stripe_platform_events").delete().eq("id", eventId);
-  if (error) console.error("[platform-events] event_delete", eventId, error.message);
+/** A failed attempt keeps its row, unprocessed, with why (MESITA-5874): the
+ *  next delivery reruns it at once (duplicateVerdict), and a row still
+ *  unprocessed a day later is a finding of the nightly money check
+ *  (wallet_reconcile_run, stripe_event_unfinished): an event Stripe gave up
+ *  on is never silent. A note that cannot be written leaves the row
+ *  unprocessed all the same; the next delivery past the window reruns it. */
+async function noteFailure(admin: SupabaseClient, eventId: string, why: string): Promise<void> {
+  const { error } = await admin.from("stripe_platform_events").update({ last_error: why.slice(0, 500) }).eq("id", eventId).is("processed_at", null);
+  if (error) console.error("[platform-events] event_note", eventId, error.message);
 }
 
 // ── The row an event names ─────────────────────────────────────────────────
@@ -298,13 +356,79 @@ async function disputeCreated(deps: PlatformDeps, event: PlatformEvent, tag: str
   return await stamp(deps, event, target, "disputed", typeof dispute.id === "string" ? dispute.id : null);
 }
 
+// ── application_fee.refunded ───────────────────────────────────────────────
+
+function idOfField(v: unknown): string | null {
+  if (typeof v === "string") return v || null;
+  if (v && typeof v === "object") return String((v as { id?: unknown }).id ?? "") || null;
+  return null;
+}
+
+/** Mesita's fee on a voucher charge came back, in part or whole, by
+ *  Mesita's refund or by hand in Stripe's dashboard. The fee names its
+ *  charge and the place's account; the charge (read on that account) names
+ *  the PaymentIntent, and the PaymentIntent the purchase rows. Only rows
+ *  marked 'application_fee' take a number, and it is Stripe's cumulative
+ *  amount_refunded read now (recordFeeReturned), so a replay, a late
+ *  delivery or the Connect receiver landing first all end on one number.
+ *  A fee of an account or a charge that is not one of ours, or of rows not
+ *  marked, is acknowledged and ignored. */
+async function applicationFeeRefunded(deps: PlatformDeps, event: PlatformEvent, tag: string): Promise<EventAnswer> {
+  const fee = event.data?.object ?? {};
+  const feeId = typeof fee.id === "string" && fee.id.startsWith("fee_") ? fee.id : null;
+  const chargeId = idOfField(fee.charge);
+  const account = idOfField(fee.account);
+  if (!feeId || !chargeId || !account) {
+    console.log("[platform-events] fee_shape", tag);
+    return ignored("fee_shape");
+  }
+  const { data: acct, error: acctErr } = await deps.admin.from("place_payment_accounts").select("stripe_account_id")
+    .eq("stripe_account_id", account).maybeSingle();
+  if (acctErr) throw new Error(`account_read: ${acctErr.message}`);
+  if (!acct) {
+    console.log("[platform-events] unknown_account", tag, account);
+    return ignored("unknown_account");
+  }
+  const stripe = deps.payments!.stripe;
+  const charge = await stripe("GET", `charges/${encodeURIComponent(chargeId)}`, undefined, { stripeAccount: account });
+  const pi = paymentIntentOf(charge);
+  if (!pi || idOfField(charge.application_fee) !== feeId) {
+    console.log("[platform-events] fee_unmatched", tag, chargeId);
+    return ignored("fee_unmatched");
+  }
+  const rows = await purchasesByPaymentIntent<FeeLedgerRow & { amount_cents: number }>(
+    deps.admin,
+    pi,
+    "id, amount_cents, application_fee_cents, fee_collected, currency",
+  );
+  if (!rows.some(feeAtCharge)) {
+    console.log("[platform-events] fee_no_marked_row", tag, pi);
+    return ignored("no_marked_row");
+  }
+  const cents = await recordFeeReturned(deps.admin, stripe, feeId, rows);
+  return {
+    status: 200,
+    body: { ok: true, kind: "voucher_fee", purchase_id: rows[0].id, outcome: cents === null ? "not_recorded" : "fee_returned", fee_returned_cents: cents },
+  };
+}
+
 function idOf(target: Target): Record<string, string> {
   return target.kind === "place_create" ? { row_id: target.row.id } : { purchase_id: target.purchase.id };
 }
 
+/** A refund or a dispute on a row a runner holds: logged at error level and
+ *  thrown, so the event answers 5xx and its row stays unprocessed with this
+ *  note (noteFailure). Stripe delivers it again after the runner let go; if
+ *  the row never settles before Stripe gives up (about 3 days), the nightly
+ *  money check shows the event, to be stamped by hand (MESITA-5874). */
+function busy(event: PlatformEvent, to: "refunded" | "disputed", what: string): never {
+  console.error("[platform-events] stamp_waiting", JSON.stringify({ event_id: event.id, type: event.type, to, row: what }));
+  throw new Error(`row_busy: ${what}`);
+}
+
 /** Stamps the row refunded or disputed with one conditional UPDATE from the
  *  status it was read in. A row that moved meanwhile is read again once. A
- *  row a runner holds (open, creating) throws: the event answers 5xx and
+ *  row a runner holds (open, creating) is busy(): the event answers 5xx and
  *  Stripe delivers it again after the runner let go. Any other status is
  *  left as it is. */
 async function stamp(
@@ -323,7 +447,7 @@ async function stamp(
   if (target.kind === "place_create") {
     let row = target.row;
     for (let pass = 0; pass < 2; pass++) {
-      if (row.status === "open" || row.status === "creating") throw new Error(`row_busy: place_create ${row.id} is ${row.status}`);
+      if (row.status === "open" || row.status === "creating") busy(event, to, `place_create ${row.id} is ${row.status}`);
       if (!PLACE_CREATE_STAMP_FROM[to].includes(row.status)) return answer("unchanged", row.status);
       if (await stampFromStripe(deps.placeDb, row, to)) {
         logEvent(to, { row_id: row.id, via: "stripe_event", event_id: event.id, from: row.status, dispute_id: disputeId }, level);
@@ -336,7 +460,7 @@ async function stamp(
 
   let purchase = target.purchase;
   for (let pass = 0; pass < 2; pass++) {
-    if (purchase.status === "open") throw new Error(`row_busy: premier_refill ${purchase.id} is open`);
+    if (purchase.status === "open") busy(event, to, `premier_refill ${purchase.id} is open`);
     if (!REFILL_STAMP_FROM[to].includes(purchase.status)) return answer("unchanged", purchase.status);
     if (await stampRefillPurchase(deps.admin, purchase, to)) {
       console[level](

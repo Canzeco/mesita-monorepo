@@ -1,6 +1,10 @@
 // consumer-premier-refill-get's work past the door and the body read
 // (MESITA-5448): a place's Premier for the Premier tab, after settling the
 // signed-in guest's own open purchases on it.
+//
+// With genesis_premier_plans on (MESITA-5703) each pack also says what the
+// server would sell: its kind (new, upgrade, renew), the amount it would
+// charge (an upgrade's quote for the difference) and the end date after it.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -14,11 +18,16 @@ import {
   purchaseLine,
   REFILL_PACK_CENTS,
   REFILL_PACK_DAYS,
+  type RefillCheck,
+  type RefillOffer,
+  refillOffer,
   type RefillPurchase,
   refillNotice,
   type RefillTier,
   settleRefillPurchase,
+  upgradeNotice,
 } from "./premier-purchase.ts";
+import { flagOn } from "../core/flags.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 import { readPlaceNoRefund } from "../wallet/money-config.ts";
 
@@ -31,6 +40,7 @@ export async function readRefill(
   const { placeId, sessionId } = input;
 
   const livemode = boostLivemode();
+  const plans = await flagOn(admin, "genesis_premier_plans");
 
   // ── The guest's own purchases here, settled first ───────────────────────
   let purchase: { status: string; line: string; tier: number; ends_at: string | null } | null | undefined;
@@ -76,7 +86,7 @@ export async function readRefill(
   // ── The place's Premier now ─────────────────────────────────────────────
   const nowIso = new Date().toISOString();
   const [checks, rowsRes, managers, noRefund] = await Promise.all([
-    Promise.all(([1, 2] as RefillTier[]).map((t) => checkRefill(admin, placeId, t))),
+    Promise.all(([1, 2] as RefillTier[]).map((t) => checkRefill(admin, placeId, t, plans ? { upgradeOk: true } : {}))),
     admin
       .from("place_manual_premier")
       .select("tier, starts_at, ends_at, source")
@@ -111,6 +121,12 @@ export async function readRefill(
   // press. An editor reads owner "you" (the ownership box) and is refused too.
   const mayBuy = mayBuyRefill(managers.rows, user?.id ?? null);
 
+  // What each pack would charge now (MESITA-5703): only with the flag on and
+  // a check that passed; an upgrade reads its quote.
+  const offers: Array<{ offer?: RefillOffer; code?: string }> = plans
+    ? await Promise.all(([1, 2] as RefillTier[]).map((tier, i) => offerFor(admin, placeId, tier, checks[i])))
+    : [{}, {}];
+
   return json({
     ok: true,
     level: checks[0].level,
@@ -120,18 +136,33 @@ export async function readRefill(
     subscription: null,
     packs: ([1, 2] as RefillTier[]).map((tier, i) => {
       const c = checks[i];
-      const notice = refillNotice(c, tier);
+      const { offer, code: offerCode } = offers[i];
+      const notice = (offer && upgradeNotice(offer)) ?? refillNotice(c, tier);
+      const ok = c.result === "ok" && !offerCode;
       return {
         tier,
-        days: REFILL_PACK_DAYS,
-        price_cents: REFILL_PACK_CENTS[tier],
+        days: offer ? offer.days : REFILL_PACK_DAYS,
+        price_cents: offer ? offer.amount_cents : REFILL_PACK_CENTS[tier],
         currency: PREMIER_CURRENCY,
-        available: c.result === "ok" && mayBuy,
-        ...(c.result !== "ok" ? { code: c.code } : mayBuy ? {} : { code: "owner_only" }),
+        ...(offer ? { kind: offer.kind, ends_at: offer.ends_at } : {}),
+        available: ok && mayBuy,
+        ...(c.result !== "ok" ? { code: c.code } : offerCode ? { code: offerCode } : mayBuy ? {} : { code: "owner_only" }),
         ...(notice ? { notice } : {}),
       };
     }),
     no_refund: noRefund,
     ...(purchase === undefined ? {} : { purchase }),
   });
+}
+
+/** One pack's offer for the read; a refused check offers nothing. */
+async function offerFor(
+  admin: SupabaseClient,
+  placeId: string,
+  tier: RefillTier,
+  check: RefillCheck,
+): Promise<{ offer?: RefillOffer; code?: string }> {
+  if (check.result !== "ok") return {};
+  const priced = await refillOffer(admin, placeId, tier, check);
+  return priced.ok ? { offer: priced.offer } : { code: priced.code };
 }

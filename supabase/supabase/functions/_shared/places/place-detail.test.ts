@@ -66,6 +66,7 @@ function world(seats: Seat[], opts: { seatsError?: string } = {}) {
     },
     from: (table: string) => {
       let inserted: Record<string, unknown> | null = null;
+      let updating = false;
       const answer = () => {
         if (table === "place_members") {
           return opts.seatsError
@@ -73,6 +74,10 @@ function world(seats: Seat[], opts: { seatsError?: string } = {}) {
             : { data: seats.filter((s) => s.revoked_at === null), error: null };
         }
         if (inserted) return { data: inserted, error: null };
+        // The open purchase the session is written onto (setRefillSession).
+        if (updating && table === "premier_refill_purchases") {
+          return { data: [{ id: "purchase-1" }], error: null };
+        }
         return {
           data: table === "premier_refill_purchases" ? [] : null,
           error: null,
@@ -89,10 +94,10 @@ function world(seats: Seat[], opts: { seatsError?: string } = {}) {
           "lt",
           "order",
           "limit",
-          "update",
           "upsert",
         ]
       ) c[m] = () => c;
+      c.update = () => ((updating = true), c);
       c.insert = (row: Record<string, unknown>) => {
         inserted = { id: `purchase-${purchases.length + 1}`, ...row };
         if (table === "premier_refill_purchases") purchases.push(inserted);

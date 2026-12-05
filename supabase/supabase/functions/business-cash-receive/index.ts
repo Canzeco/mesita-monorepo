@@ -10,6 +10,7 @@ import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { callTabRpc, rpcRefusal } from "../_shared/bills/tab.ts";
+import { tellPlace } from "../_shared/business/place-live.ts";
 
 serveJson("business-cash-receive", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -38,5 +39,7 @@ serveJson("business-cash-receive", async (req) => {
     const status = refusal.code === "forbidden" ? 403 : refusal.code === "amount_changed" ? 409 : 409;
     return json({ ok: false, code: refusal.code, error: refusal.code === "amount_changed" ? "Amount changed. Refresh this list." : refusal.error }, status);
   }
+  // MESITA-5806: the place's open Monitor shows the paid visit.
+  await tellPlace(admin, "bill", attemptId, placeId);
   return json({ ok: true, outcome: r.outcome, tab_id: r.tab_id ?? null });
 });
