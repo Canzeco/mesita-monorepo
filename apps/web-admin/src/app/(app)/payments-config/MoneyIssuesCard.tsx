@@ -17,7 +17,7 @@ import { CheckCircleIcon, CreditCardIcon, ReceiptIcon, WarningIcon, WarningOctag
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { Button, Chip, ConfirmDialog, EmptyState, Notice, SectionCard, TBody, TextAreaField, THead, Table, Td, Th, Tr } from "@/components/admin-ui";
 import { formatDateTime } from "@/lib/format";
-import { listMoneyIssues, refundIssue, resolveIssue, retrySettle, type IssueRow, type MoneyIssues } from "./money-issues-actions";
+import { listMoneyIssues, refundIssue, resolveIssue, retrySettle, type Finding, type IssueRow, type MoneyIssues } from "./money-issues-actions";
 
 /** The card's anchor: `/money-issues` lands here (next.config.ts). */
 const MONEY_ISSUES_ANCHOR = "money-issues";
@@ -31,6 +31,24 @@ const CHECK_NAMES: Record<string, string> = {
   fee_currency_mismatch: "Mesita's fee at Stripe is in another currency than its purchase",
   fee_returned_failed: "Couldn't read from Stripe how much of Mesita's fee a refund returned",
 };
+
+/** A finding's detail as "key: value" lines. Every amount (a *_cents key, or
+ *  Stripe's amount_refunded on a fee finding) reads through moneyLabel in the
+ *  detail's own currency or else the subject's; an amount with no currency
+ *  known says so instead of printing a bare number. */
+function detailLines(f: Finding): string[] {
+  const d = f.detail ?? {};
+  const str = (v: unknown) => (typeof v === "string" && v ? v : null);
+  return Object.entries(d)
+    .filter(([k]) => k !== "currency" && k !== "row_currency" && k !== "fee_currency")
+    .map(([k, v]) => {
+      const currency = k === "amount_refunded" ? str(d.fee_currency) : str(d.currency) ?? str(d.row_currency) ?? f.currency ?? null;
+      const isAmount = (k.endsWith("_cents") || k === "amount_refunded") && typeof v === "number";
+      const label = k.replace(/_cents$/, "").replaceAll("_", " ");
+      if (isAmount) return `${label}: ${currency ? moneyLabel(v, currency) : "amount in an unknown currency"}`;
+      return `${label}: ${typeof v === "string" ? v : JSON.stringify(v)}`;
+    });
+}
 
 function why(r: IssueRow): string {
   if (r.status === "needs_review") return (r.uncovered_cents ?? 0) > 0 ? `Refund couldn't take back ${moneyLabel(r.uncovered_cents ?? 0, r.currency)}` : "The settle check gave up";
@@ -168,7 +186,9 @@ export function MoneyIssuesCard({ initial, loadError }: { initial: MoneyIssues |
                 {openFindings.map((f) => (
                   <Tr key={f.id}>
                     <Td className="font-semibold">{CHECK_NAMES[f.check_key] ?? f.check_key}</Td>
-                    <Td className="font-mono text-xs">{JSON.stringify(f.detail)}</Td>
+                    <Td className="text-xs">
+                      {detailLines(f).map((line, i) => <div key={`${i}:${line}`}>{line}</div>)}
+                    </Td>
                     <Td className="whitespace-nowrap">{formatDateTime(f.first_seen_at)}</Td>
                     <Td numeric>
                       <Button tone="secondary" size="sm" onClick={() => { setError(null); setNote(""); setAsking({ action: "resolve", kind: "finding", id: f.id, label: CHECK_NAMES[f.check_key] ?? f.check_key }); }}>Mark resolved</Button>

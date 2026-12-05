@@ -30,6 +30,8 @@ export type Finding = {
   subject_kind: string;
   subject_id: string;
   detail: Record<string, unknown>;
+  /** The currency of the purchase or payment the finding is about. */
+  currency?: string | null;
   first_seen_at: string;
   last_seen_at: string;
   state: "open" | "cleared";
