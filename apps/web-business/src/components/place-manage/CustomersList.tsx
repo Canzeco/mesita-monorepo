@@ -29,7 +29,7 @@ function CustomerModal({ placeId, c, timezone, onClose }: { placeId: string; c: 
       face={<GuestAvatar face={c.face ?? null} size={40} />}
       title={c.guest}
       sub={`${customerLabel(c.customer)} · last seen ${when(c.last_seen, timezone)}`}
-      big={money(c.spent_cents)}
+      big={money(c.spent_cents, c.currency)}
       actions={[
         { key: "visits", href: go("visits"), label: "Visits", icon: ReceiptIcon },
         { key: "vouchers", href: go("vouchers"), label: "Vouchers", icon: TicketIcon },
@@ -72,7 +72,7 @@ export function CustomersList({ placeId, initial, customer }: { placeId: string;
         <FilterBanner text={`Showing ${page.rows[0]?.guest ?? "one guest"}`} clearHref={`/places/${encodeURIComponent(placeId)}/customers`} />
       ) : (
         <p className="border-border border-b px-5 py-3 text-sm font-semibold sm:px-6">
-          {page.count.toLocaleString("en-US")} {page.count === 1 ? "customer" : "customers"} · You owe {money(page.owed_cents)}
+          {page.count.toLocaleString("en-US")} {page.count === 1 ? "customer" : "customers"} · You owe {money(page.owed_cents, page.currency)}
         </p>
       )}
       {page.rows.length === 0 ? (

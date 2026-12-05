@@ -1,7 +1,8 @@
 // A place's credit line request, signed by sending it (MESITA-5409).
 //
 // The order is fixed: the request_id replay first (a replay returns the
-// stored line; a changed payload is request_id_conflict), then owner, Stripe,
+// stored line; a changed payload is request_id_conflict), then the
+// questionnaire, owner, Stripe,
 // the Credit Account, catalog, currency, one pending, and the rate last. Pure
 // over its deps so every guard is tested without a database
 // (credit-line-request.test.ts).
@@ -10,16 +11,21 @@
 // the Credit Account are the place's onboarding state (onboarding-state.ts),
 // read by the caller; a request before the signature is needs_contract.
 //
-// MESITA-5598 (Genesis A3): a request carries the questionnaire's answers,
-// already checked by the door (parseCreditLineRequest), and stores them on
-// its row with the other signed terms. They are part of the payload: a
-// replayed request_id with other answers is request_id_conflict. A request
-// with none stores null until the Business dialog sends them.
+// MESITA-5598 (Genesis A3): a request carries the questionnaire's answers
+// and stores them on its row with the other signed terms. They are part of
+// the payload: a replayed request_id with other answers is
+// request_id_conflict.
+//
+// MESITA-5651: the replay compares the answers as sent with the stored row
+// and never reads today's question list, so a retry of a stored request
+// answers its line after the list was edited. Only a new request is checked
+// against the list, as the place's currency reads it, before every other
+// guard; a new request with no answers is bad_questionnaire and stores nothing.
 
-import { type CreditLineErrorCode, type CreditLineRequest, type CreditLineRow, inCatalog } from "./credit-lines.ts";
+import { type CreditLineErrorCode, type CreditLineRequest, type CreditLineRow, creditQuestions, inCatalog } from "./credit-lines.ts";
 import { moneyLabel } from "../core/money-label.ts";
 import { type FxError, type FxRate, fxSupported, localCents, rate4 } from "./fx.ts";
-import { sameQuestionnaire, storedQuestionnaire, type StoredQuestionnaire } from "./credit-questionnaire.ts";
+import { checkQuestionnaire, sameAnswers, storedQuestionnaire, type StoredQuestionnaire } from "./credit-questionnaire.ts";
 
 export type RequestDeps = {
   /** The line this place already stored under request_id, if any. */
@@ -61,8 +67,8 @@ export type NewLine = {
   status: "pending";
   signed_by: string;
   signed_by_email: string | null;
-  /** The answers as asked and answered; null when the request carried none. */
-  questionnaire: StoredQuestionnaire | null;
+  /** The answers as asked and answered. */
+  questionnaire: StoredQuestionnaire;
 };
 
 export type RequestOutcome =
@@ -73,10 +79,11 @@ const fail = (code: CreditLineErrorCode, error: string, extra?: Record<string, u
   ({ ok: false, code, error, ...(extra ? { extra } : {}) });
 
 /** Whether a stored line is this same request sent again: the amount and
- *  the questionnaire's answers (none on both counts as the same). */
+ *  the answers as sent, against what the line stored (none on both counts as
+ *  the same). */
 function samePayload(stored: CreditLineRow, req: CreditLineRequest): "same" | "amount" | "answers" {
   if (stored.usd_cents !== req.usd_cents) return "amount";
-  return sameQuestionnaire(storedQuestionnaire(stored.questionnaire), req.questionnaire ?? null) ? "same" : "answers";
+  return sameAnswers(storedQuestionnaire(stored.questionnaire), req.answers) ? "same" : "answers";
 }
 
 export async function requestCreditLine(deps: RequestDeps, req: CreditLineRequest): Promise<RequestOutcome> {
@@ -92,6 +99,8 @@ export async function requestCreditLine(deps: RequestDeps, req: CreditLineReques
       { line_id: stored.id, usd_cents: stored.usd_cents },
     );
   }
+  const checked = checkQuestionnaire(req.answers, creditQuestions(deps.currency));
+  if (!checked.ok) return fail("bad_questionnaire", checked.error, { field: checked.field, reason: checked.reason });
   if (!deps.isOwner) return fail("not_owner", "Only the owner can request a credit line");
   if (!deps.stripeCharging) return fail("stripe_not_charging", "Connect Stripe first");
   if (!deps.contractSigned) return fail("needs_contract", "Sign the Credit Account first");
@@ -126,7 +135,7 @@ export async function requestCreditLine(deps: RequestDeps, req: CreditLineReques
     status: "pending",
     signed_by: deps.signer.id,
     signed_by_email: deps.signer.email,
-    questionnaire: req.questionnaire ?? null,
+    questionnaire: checked.questionnaire,
   };
   const inserted = await deps.insert(row);
   if (inserted === "pending_exists") {

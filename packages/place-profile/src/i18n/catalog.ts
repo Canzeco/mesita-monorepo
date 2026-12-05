@@ -8,13 +8,25 @@
 
 export type PlaceProfileLocale = "en" | "es-MX";
 
-export type PlaceProfileCatalogKey = "prepay";
+// THE PAY BUTTON (MESITA-5650): the one button on Buy Credits that takes
+// money reads here in each of its states. `payGet` is a sentence with two
+// amounts, written `{pay}` and `{get}`; the hook fills them. "Prepay", the
+// first key (MESITA-5148), lost its caller with MESITA-5584 and went.
+export type PlaceProfileCatalogKey = "selectOffer" | "payGet" | "pay" | "paying" | "addCard";
 
 export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonly<Record<PlaceProfileCatalogKey, string>>>> = {
   en: {
-    prepay: "Prepay",
+    selectOffer: "Select an offer",
+    payGet: "Pay {pay} · Get {get}",
+    pay: "Pay",
+    paying: "Paying…",
+    addCard: "Add a card",
   },
   "es-MX": {
-    prepay: "Prepagar",
+    selectOffer: "Elige una oferta",
+    payGet: "Paga {pay} · Recibe {get}",
+    pay: "Pagar",
+    paying: "Pagando…",
+    addCard: "Agrega una tarjeta",
   },
 };

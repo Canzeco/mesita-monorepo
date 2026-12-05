@@ -7,6 +7,9 @@
  * numbers too, not only $$$$ + Casual.
  */
 
+import { DEFAULT_CURRENCY } from "@mesita/place-profile/lib/money";
+import { moneyPrefix } from "@mesita/place-profile/lib/place-price";
+
 const LEVEL_RANGES: Record<1 | 2 | 3 | 4, [number, number]> = {
   1: [100, 200],
   2: [200, 300],
@@ -25,19 +28,13 @@ export function priceLevelName(
   return PRICE_NAMES[n];
 }
 
-function currencyPrefix(code: string | null | undefined): string {
-  if (code === "USD") return "$";
-  if (code === "EUR") return "€";
-  if (code && code !== "MXN") return `${code} `;
-  return "$";
-}
-
-/** Pesos carry MX after the amount (MESITA-3491): "$200–300MX". */
-function currencySuffix(code: string | null | undefined): string {
-  return !code || code === "MXN" ? "MX" : "";
-}
-
-/** e.g. $500–800MX per person. Null when price_level is missing. */
+/** The band in the one money format (MESITA-5850, Genesis Rule 4):
+ *  "MX$500–800 per person", "US$500–800 per person", "CA$500–800 per
+ *  person". The prefix is the one moneyLabel writes, so a dollar place never
+ *  reads a bare "$", and the old "MX" after the amount (MESITA-3491) is gone.
+ *  A currency with no symbol of its own never stands in front as a bare
+ *  code: its code follows the amounts, "500–800 XYZ per person". Null when
+ *  price_level is missing. */
 export function formatPlacePriceRange(
   priceLevel: number | null | undefined,
   currency: string | null | undefined,
@@ -45,5 +42,9 @@ export function formatPlacePriceRange(
   if (priceLevel == null || priceLevel < 1 || priceLevel > 4) return null;
   const level = Math.round(priceLevel) as 1 | 2 | 3 | 4;
   const [min, max] = LEVEL_RANGES[level];
-  return `${currencyPrefix(currency)}${min}–${max}${currencySuffix(currency)} per person`;
+  const code = (currency || DEFAULT_CURRENCY).toUpperCase();
+  const prefix = moneyPrefix(code).trim();
+  // "US$", "MX$", "CA$", "€": a symbol. "XYZ" back, or nothing: no symbol.
+  const symbol = prefix !== "" && prefix !== code;
+  return symbol ? `${prefix}${min}–${max} per person` : `${min}–${max} ${code} per person`;
 }
