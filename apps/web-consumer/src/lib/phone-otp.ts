@@ -27,7 +27,8 @@ export const EMAIL_OTP_LENGTH = 8;
 
 // Supabase surfaces the provider's failure verbatim; Twilio's numeric code
 // is the only reliable part of it. These are the ones a real consumer can
-// actually trigger.
+// actually trigger: Programmable Messaging's (2xxxx, 3xxxx) and Twilio
+// Verify's (6xxxx), whichever sender the SMS hook used.
 const TWILIO_MESSAGES = {
   "21211": "That number doesn't look valid. Check it and try again.",
   "21408":
@@ -38,6 +39,11 @@ const TWILIO_MESSAGES = {
   "30003": "That phone is unreachable — check it's on and has signal.",
   "30005": "That number doesn't exist. Check it and try again.",
   "30006": "That's a landline. Use a mobile number.",
+  // MESITA-5855: the same refusals when the hook sends through Twilio Verify.
+  "60200": "That number doesn't look valid. Check it and try again.",
+  "60203": "Too many codes for this number. Wait a few minutes and try again.",
+  "60205": "That's a landline. Use a mobile number.",
+  "60410": "We can't deliver a code to that number. Try another one.",
 } as const satisfies Record<string, string>;
 
 type MaybeAuthError = {

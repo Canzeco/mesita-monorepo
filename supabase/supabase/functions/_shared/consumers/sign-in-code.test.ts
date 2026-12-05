@@ -1,14 +1,18 @@
 // MESITA-3405: the Send SMS hook trusts only Supabase Auth's signature (auth).
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import {
+  callingCode,
   deliverSignInCode,
+  type SignInDelivery,
   hookTargetPhone,
   phoneVerified,
   SIGN_IN_LIMIT_KEY,
   SIGN_IN_LIMIT_MESSAGE,
   signInLimitMessage,
   signInPhone,
+  sendSignInSms,
   type SmsResult,
+  type TwilioSendDeps,
   verifyHookSignature,
 } from "./sign-in-code.ts";
 import { type LimitTake, limitSubjectHash, readLimitTake } from "../core/limits.ts";
@@ -191,4 +195,145 @@ Deno.test("the refusal sentence: whole minutes, at least one, an hour when the t
   assertEquals(signInLimitMessage("2026-12-05T10:00:20Z", now), "Too many codes for this number. Try again in 1 minute.");
   assertEquals(signInLimitMessage("2026-12-05T10:41:01Z", now), "Too many codes for this number. Try again in 42 minutes.");
   assertEquals(signInLimitMessage(null, now), "Too many codes for this number. Try again in an hour.");
+});
+
+// ─── MESITA-5855: Twilio Verify, the Messaging fallback, the delivery row ──
+
+type Call = { url: string; form: URLSearchParams; auth: string | null };
+
+/** A stubbed Twilio: records each call and answers `status` with `body`. */
+function stubTwilio(env: Record<string, string>, status = 201, body: Record<string, unknown> = {}) {
+  const calls: Call[] = [];
+  const deps: TwilioSendDeps = {
+    env: (name) => env[name],
+    fetch: (input, init) => {
+      calls.push({
+        url: String(input),
+        form: new URLSearchParams(String(init?.body ?? "")),
+        auth: new Headers(init?.headers).get("authorization"),
+      });
+      return Promise.resolve(new Response(JSON.stringify(body), { status }));
+    },
+  };
+  return { calls, deps };
+}
+
+const TWILIO = { TWILIO_ACCOUNT_SID: "AC00000000000000000000000000000001", TWILIO_AUTH_TOKEN: "test-token" };
+const VE = "VEfedcba9876543210fedcba9876543210";
+const SM = "SMfedcba9876543210fedcba9876543210";
+
+Deno.test("with a Verify Service set, the code Auth made goes through Verify as a custom code", async () => {
+  const { calls, deps } = stubTwilio({ ...TWILIO, TWILIO_VERIFY_SERVICE_SID: "VA0000000000000000000000000000001" }, 201, { sid: VE, status: "pending" });
+  const r = await sendSignInSms(PHONE, "048213", deps);
+  assertEquals(r, { ok: true, sid: VE, sender: "verify" });
+  assertEquals(calls.length, 1);
+  assertEquals(calls[0].url, "https://verify.twilio.com/v2/Services/VA0000000000000000000000000000001/Verifications");
+  assertEquals(calls[0].form.get("To"), PHONE);
+  assertEquals(calls[0].form.get("Channel"), "sms");
+  assertEquals(calls[0].form.get("CustomCode"), "048213");
+  assertEquals(calls[0].form.get("MessagingServiceSid"), null);
+  assertEquals(calls[0].auth, `Basic ${btoa("AC00000000000000000000000000000001:test-token")}`);
+});
+
+Deno.test("with no Verify Service, the Messaging Service texts the code as before, with a status callback", async () => {
+  const { calls, deps } = stubTwilio({ ...TWILIO, SUPABASE_URL: "https://example.supabase.co/" }, 201, { sid: SM });
+  const r = await sendSignInSms(PHONE, "048213", deps);
+  assertEquals(r, { ok: true, sid: SM, sender: "messaging" });
+  assertEquals(calls[0].url, "https://api.twilio.com/2010-04-01/Accounts/AC00000000000000000000000000000001/Messages.json");
+  assertEquals(calls[0].form.get("MessagingServiceSid"), "MG7e48a98519ee7d81d7cf1e49bb167b61");
+  assertEquals(calls[0].form.get("Body"), "Your Mesita verification code is 048213");
+  assertEquals(calls[0].form.get("StatusCallback"), "https://example.supabase.co/functions/v1/webhook-twilio-sms-status");
+  // A blank Verify SID is no Verify SID.
+  const blank = stubTwilio({ ...TWILIO, TWILIO_VERIFY_SERVICE_SID: "  " }, 201, { sid: SM });
+  assertEquals((await sendSignInSms(PHONE, "048213", blank.deps)).ok, true);
+  assert(blank.calls[0].url.includes("/Messages.json"));
+});
+
+Deno.test("a Twilio refusal keeps its error number for the sign-in form, through either sender", async () => {
+  const verify = stubTwilio({ ...TWILIO, TWILIO_VERIFY_SERVICE_SID: "VA0000000000000000000000000000001" }, 400, {
+    code: 60200,
+    message: "Invalid parameter: To",
+    more_info: "https://www.twilio.com/docs/errors/60200",
+  });
+  const v = await sendSignInSms(PHONE, "048213", verify.deps);
+  assertEquals(v, { ok: false, status: 400, error: "Invalid parameter: To More information: https://www.twilio.com/docs/errors/60200" });
+  const messaging = stubTwilio(TWILIO, 400, { code: 21211, message: "The 'To' number is not a valid phone number." });
+  const m = await sendSignInSms(PHONE, "048213", messaging.deps);
+  assertEquals(m.ok, false);
+  if (!m.ok) assert(m.error.endsWith("https://www.twilio.com/docs/errors/21211"), m.error);
+  // And the hook answers it as a 422 Auth shows.
+  const out = await deliverSignInCode(PHONE, "048213", {
+    take: () => Promise.resolve({ status: "allowed" } as LimitTake),
+    send: () => Promise.resolve(v),
+    log: () => {},
+  });
+  assertEquals(out, { ok: false, status: 422, message: v.ok ? "" : v.error });
+});
+
+Deno.test("no Twilio keys: nothing is called and the hook says so", async () => {
+  const { calls, deps } = stubTwilio({ TWILIO_VERIFY_SERVICE_SID: "VA0000000000000000000000000000001" });
+  assertEquals((await sendSignInSms(PHONE, "048213", deps)).ok, false);
+  assertEquals(calls.length, 0);
+});
+
+Deno.test("each accepted text is recorded by SID, sender and calling code, never the number", async () => {
+  const recorded: SignInDelivery[] = [];
+  const logs: string[] = [];
+  const deps = {
+    take: () => Promise.resolve({ status: "allowed" } as LimitTake),
+    send: () => Promise.resolve({ ok: true, sid: VE, sender: "verify" } as SmsResult),
+    record: (d: SignInDelivery) => {
+      recorded.push(d);
+      return Promise.resolve();
+    },
+    log: (line: Record<string, unknown>) => logs.push(JSON.stringify(line)),
+  };
+  assertEquals((await deliverSignInCode(PHONE, "123456", deps)).ok, true);
+  assertEquals(recorded, [{ sid: VE, sender: "verify", countryCode: "52" }]);
+  for (const line of [...logs, JSON.stringify(recorded)]) {
+    assert(!line.includes("8125680835"), line);
+    assert(!line.includes("123456"), line);
+  }
+});
+
+Deno.test("a record that fails still signs the guest in, and is logged", async () => {
+  const logs: string[] = [];
+  const out = await deliverSignInCode(PHONE, "123456", {
+    take: () => Promise.resolve({ status: "allowed" } as LimitTake),
+    send: () => Promise.resolve({ ok: true, sid: SM }),
+    record: () => Promise.reject(new Error("relation does not exist")),
+    log: (line) => logs.push(JSON.stringify(line)),
+  });
+  assertEquals(out, { ok: true, sid: SM });
+  assertEquals(logs.filter((l) => l.includes("delivery_record_failed")).length, 1);
+});
+
+Deno.test("a refused or failed send records nothing", async () => {
+  const recorded: SignInDelivery[] = [];
+  const record = (d: SignInDelivery) => {
+    recorded.push(d);
+    return Promise.resolve();
+  };
+  await deliverSignInCode(PHONE, "123456", {
+    take: () => Promise.resolve({ status: "allowed" } as LimitTake),
+    send: () => Promise.resolve({ ok: false, status: 400, error: "no" }),
+    record,
+    log: () => {},
+  });
+  await deliverSignInCode(PHONE, "123456", {
+    take: () => Promise.resolve({ status: "refused", retryAt: null } as LimitTake),
+    send: () => Promise.resolve({ ok: true, sid: SM }),
+    record,
+    log: () => {},
+  });
+  assertEquals(recorded.length, 0);
+});
+
+Deno.test("calling codes: one, two or three digits", () => {
+  assertEquals(callingCode("+528125680835"), "52");
+  assertEquals(callingCode("+14155550100"), "1");
+  assertEquals(callingCode("+34612345678"), "34");
+  assertEquals(callingCode("+50212345678"), "502");
+  assertEquals(callingCode("+79161234567"), "7");
+  assertEquals(callingCode("12"), null);
 });

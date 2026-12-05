@@ -217,6 +217,8 @@ const ONE_WRITER: Record<string, string> = {
   app_limit_hits: "_shared/core/limits.ts",
   // MESITA-5736: Admin › Limits changes a limit's number or switches it.
   app_limits: "_shared/admin/limits.ts",
+  // MESITA-5855: one row per accepted sign-in text (its status moves by RPC).
+  sign_in_sms_deliveries: "_shared/consumers/sign-in-code.ts",
   wallet_payments: "_shared/bills/pay.ts",
   place_credit_lines: "_shared/business/credit-lines.ts",
   fx_daily_rates: "_shared/business/fx.ts",
