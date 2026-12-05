@@ -7,12 +7,16 @@ import { assertEquals } from "jsr:@std/assert@1";
 import { premierFactor } from "../discovery/area-score.ts";
 import { boostLivemode, boostStripeKey, isAllowedReturnUrl, paymentsLivemode, paymentsStripeKey } from "../integrations/stripe/stripe.ts";
 
-Deno.test("return urls: mesita.ai and Mesita previews only, never a foreign vercel.app (MESITA-4395)", () => {
+Deno.test("return urls: mesita.ai hosts and local dev only, never a vercel.app (MESITA-4395, MESITA-5571)", () => {
   assertEquals(isAllowedReturnUrl("https://mesita.ai/pay"), true);
   assertEquals(isAllowedReturnUrl("https://www.mesita.ai/pay"), true);
-  assertEquals(isAllowedReturnUrl("https://mesita-web-consumer-git-pr-canzeco.vercel.app/pay?x=1"), true);
-  assertEquals(isAllowedReturnUrl("https://mesita-web-business-canzeco.vercel.app/places/p/payments"), true);
+  assertEquals(isAllowedReturnUrl("https://business.mesita.ai/places/p/payments"), true);
   assertEquals(isAllowedReturnUrl("http://localhost:3000/pay"), true);
+  assertEquals(isAllowedReturnUrl("http://127.0.0.1:3000/pay"), true);
+  assertEquals(isAllowedReturnUrl("https://mesita-web-consumer-git-pr-canzeco.vercel.app/pay?x=1"), false);
+  assertEquals(isAllowedReturnUrl("https://mesita-web-business-canzeco.vercel.app/places/p/payments"), false);
+  assertEquals(isAllowedReturnUrl("https://mesita.ai.evil.com/pay"), false);
+  assertEquals(isAllowedReturnUrl("https://evilmesita.ai/pay"), false);
   assertEquals(isAllowedReturnUrl("https://preview-x.vercel.app/p"), false);
   assertEquals(isAllowedReturnUrl("https://mesita-web-consumer.vercel.app/pay"), false);
   assertEquals(isAllowedReturnUrl("https://evil-mesita-web-x-canzeco.vercel.app/pay"), false);
