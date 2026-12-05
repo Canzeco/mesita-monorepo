@@ -42,6 +42,9 @@ export type GuestBill = {
   notMine: boolean;
   /** MESITA-5702/5543: why a cancelled ticket ended, a VISIT_CANCEL_REASONS key. */
   cancelReason: string | null;
+  /** MESITA-5740: the bill's public Realtime topic while it runs and the flag
+   *  is on, else null; the screen joins it (MESITA-5939). */
+  topic: string | null;
   place: { id: string | null; name: string | null; photo: string | null };
   quote: BillQuote | null;
 };
