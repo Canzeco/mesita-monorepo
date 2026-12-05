@@ -152,6 +152,13 @@ export const colors = {
   faceFemale: "#db2777",
   faceMale: "#2563eb",
   faceOther: "#000000",
+  /** The one no-photo face (the web's DefaultAvatar, MESITA-2620/2624): a
+   *  grey disc, a white head and shoulders, a hairline ring. */
+  noPhotoField: "#dbdbdb",
+  noPhotoFigure: "#ffffff",
+  noPhotoRing: "#c7c7c7",
+  /** A liker's initials disc (MESITA-5717, the web's bg-muted). */
+  initialsDisc: WEB_COLORS.muted,
 
   /** The mark, and nothing else. */
   brand: BRAND.pink,
