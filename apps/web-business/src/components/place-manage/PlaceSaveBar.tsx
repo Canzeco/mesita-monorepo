@@ -2,6 +2,7 @@
 
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { ErrorNote } from "@/components/ErrorNote";
+import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { usePlaceContext } from "./PlaceContext";
 
 /**
@@ -57,21 +58,25 @@ export function PlaceSaveBar() {
             </>
           ) : saveOk && !isDirty ? (
             <>
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <CheckCircle2 className="text-status-green-foreground h-4 w-4 shrink-0" aria-hidden />
               <span className="text-sm font-semibold">Saved</span>
             </>
           ) : (
             <>
+              {/* Unsaved work is pending: the status amber. */}
               <span
-                className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-foreground"
+                className="bg-status-amber-foreground h-2 w-2 shrink-0 animate-pulse rounded-full motion-reduce:animate-none"
                 aria-hidden
               />
-              <span className="min-w-0">
-                <span className="text-sm font-semibold">
+              {/* Count and names on one line that ends in an ellipsis: a
+                  long list never pushes the buttons off a phone. The full
+                  list is the title. */}
+              <span className="flex min-w-0 items-baseline gap-2" title={dirtyLabels.join(", ")}>
+                <span className="shrink-0 text-sm font-semibold tabular-nums">
                   {count} unsaved
                 </span>
                 {count > 0 ? (
-                  <span className="text-muted-foreground ml-2 truncate text-xs">
+                  <span className="text-muted-foreground min-w-0 truncate text-xs">
                     {dirtyLabels.join(", ")}
                   </span>
                 ) : null}
@@ -80,12 +85,13 @@ export function PlaceSaveBar() {
           )}
         </div>
 
+        {/* A phone: Discard and Save share the row, Save the wider. */}
         <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={requestDiscard}
             disabled={savePending || !isDirty}
-            className="border-border/70 text-foreground/70 hover:bg-muted hover:text-foreground inline-flex h-10 items-center rounded-full border px-4 text-sm font-semibold transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40"
+            className={`border-border text-foreground/70 hover:bg-muted hover:text-foreground inline-flex h-11 flex-1 items-center justify-center rounded-full border px-4 text-sm font-semibold transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 sm:flex-none ${FOCUS_RING_CLASS}`}
           >
             Discard
           </button>
@@ -93,7 +99,7 @@ export function PlaceSaveBar() {
             type="button"
             onClick={saveAll}
             disabled={savePending || !isDirty}
-            className="bg-pink-gradient shadow-save inline-flex h-10 items-center gap-2 rounded-full px-5 text-sm font-semibold text-white transition hover:brightness-105 active:scale-[0.98] disabled:opacity-60"
+            className={`bg-action-business text-action-business-foreground inline-flex h-11 flex-[2] items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition hover:opacity-90 active:scale-[0.98] disabled:opacity-60 sm:flex-none ${FOCUS_RING_CLASS}`}
           >
             {savePending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
             Save changes
@@ -103,7 +109,9 @@ export function PlaceSaveBar() {
 
       {saveError ? (
         <div className="pointer-events-auto absolute inset-x-4 bottom-full mb-2 flex justify-center">
-          <div className="border-border bg-card shadow-card w-full max-w-2xl rounded-xl border px-4 py-2">
+          {/* One box: ErrorNote's own, on an opaque card so the form
+              underneath never reads through it. */}
+          <div role="alert" className="bg-card shadow-card w-full max-w-2xl rounded-xl [&>div]:mt-0">
             <ErrorNote message={saveError} />
           </div>
         </div>
