@@ -276,7 +276,7 @@ export function PremierPanel({
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="font-semibold">{LEVEL_NAME[levelOf(u.tier)]}</span>
                     <span className="text-muted-foreground min-w-0 text-right text-sm">
-                      {shop && u.origin === "guest" ? "Bought" : REFILL_ORIGIN[u.origin] ?? REFILL_ORIGIN.mesita}
+                      {REFILL_ORIGIN[u.origin] ?? REFILL_ORIGIN.mesita}
                     </span>
                   </div>
                   <p className="text-muted-foreground mt-0.5 text-sm tabular-nums">
@@ -301,8 +301,8 @@ export function PremierPanel({
                     <td className="px-3 py-3 tabular-nums">{day(u.starts_at)}</td>
                     <td className="px-3 py-3 tabular-nums">{day(u.ends_at)}</td>
                     <td className="px-6 py-3">
-                      {/* With plans on the owner buys too, and the read says only "a purchase". */}
-                      {shop && u.origin === "guest" ? "Bought" : REFILL_ORIGIN[u.origin] ?? REFILL_ORIGIN.mesita}
+                      {/* The read tells the owner's purchase from a guest's (MESITA-5893). */}
+                      {REFILL_ORIGIN[u.origin] ?? REFILL_ORIGIN.mesita}
                     </td>
                   </tr>
                 ))}
@@ -398,7 +398,8 @@ function PlanActions({
     }
     setBusy(null);
     // The start checks the code again: a refusal there is the field's word.
-    if (res.code === "not_found" || res.code === "expired" || res.code === "own_code") {
+    // The code's not-found is code_not_found (MESITA-5893); not_found is the place's.
+    if (res.code === "code_not_found" || res.code === "expired" || res.code === "own_code") {
       setCodeState({ kind: "bad", message: res.error });
       return;
     }
