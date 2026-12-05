@@ -10,16 +10,50 @@ import { installId } from "./install";
 const PENDING = "mesita.push.drop";
 const none = z.object({}).passthrough();
 
-/** Unregister this install while the session still exists. A failure keeps a
- *  one-install retry and does not stop sign-out. */
-export async function dropPushInstall(): Promise<void> {
-  const id = await installId();
-  try {
-    await callEdge("consumer-push-unregister", { install_id: id }, none, { mutation: true });
-    await plain.remove(PENDING);
-  } catch {
-    await plain.set(PENDING, id);
-  }
+// Register and unregister take turns (MESITA-5928): an unregister waits for
+// the registration already on the wire, so that registration can never land
+// after it and leave the signed-out member's token on the server. Each
+// unregister also starts a new epoch: a registration asked for in an earlier
+// epoch is dropped unsent. From the unregister until the sign-out has dropped
+// the session (resumePush), no registration is sent at all, so one asked for
+// while the unregister is on the wire cannot land after it.
+let epoch = 0;
+let held = false;
+let turn: Promise<unknown> = Promise.resolve();
+
+function inTurn<T>(job: () => Promise<T>): Promise<T> {
+  const next = turn.then(job, job);
+  turn = next.catch(() => undefined);
+  return next;
+}
+
+/** The epoch a registration belongs to. Read it when the registration is asked for. */
+export function pushEpoch(): number {
+  return epoch;
+}
+
+/** Unregister this install while the session still exists, after any
+ *  registration already sent. A failure keeps a one-install retry and does
+ *  not stop sign-out. */
+export function dropPushInstall(): Promise<void> {
+  epoch += 1;
+  held = true;
+  return inTurn(async () => {
+    const id = await installId();
+    try {
+      await callEdge("consumer-push-unregister", { install_id: id }, none, { mutation: true });
+      await plain.remove(PENDING);
+    } catch {
+      await plain.set(PENDING, id);
+    }
+  });
+}
+
+/** The sign-out has dropped the session: registrations are sent again, in a
+ *  new epoch, so none asked for during the sign-out is. */
+export function resumePush(): void {
+  epoch += 1;
+  held = false;
 }
 
 /** The retry for the install whose unregister failed. No other install. */
@@ -36,18 +70,23 @@ export async function retryDropPush(): Promise<void> {
 
 /** Register this install's push token with the phone's language
  *  (MESITA-5826): its first language that has a catalog, else English. A
- *  push reads in the guest's saved language, else this one, else English. */
-export async function registerPush(token: string): Promise<void> {
-  const trimmed = token.trim();
-  if (!trimmed) return;
-  await callEdge(
-    "consumer-push-register",
-    {
-      install_id: await installId(),
-      token: trimmed,
-      locale: deviceLanguage(getLocales().map((l) => l.languageTag)),
-    },
-    none,
-    { mutation: true },
-  );
+ *  push reads in the guest's saved language, else this one, else English.
+ *  `since` is the epoch it was asked for in: after a sign-out it is not sent.
+ *  True when the server took it. */
+export function registerPush(token: string, since: number = epoch): Promise<boolean> {
+  return inTurn(async () => {
+    const trimmed = token.trim();
+    if (!trimmed || held || since !== epoch) return false;
+    await callEdge(
+      "consumer-push-register",
+      {
+        install_id: await installId(),
+        token: trimmed,
+        locale: deviceLanguage(getLocales().map((l) => l.languageTag)),
+      },
+      none,
+      { mutation: true },
+    );
+    return true;
+  });
 }

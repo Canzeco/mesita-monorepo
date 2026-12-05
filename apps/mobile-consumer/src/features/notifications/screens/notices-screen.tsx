@@ -10,7 +10,6 @@ import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
-import { report } from "@/lib/report";
 import { colors, space } from "@/theme";
 
 import { listNotices, type Notice } from "../api";
@@ -34,8 +33,9 @@ export function NoticesScreen() {
   const t = useT();
   const router = useRouter();
   const languages = usePhoneLanguages();
-  // The one place the app asks for notifications (MESITA-5626, ../push.ts).
-  const allow = () => void askForPush(languages).catch((err) => report(err, { name: "push_register" }));
+  // The one place the app asks for notifications (MESITA-5626, ../push.ts),
+  // which reports its own failure with a code.
+  const allow = () => void askForPush(languages);
   const [now] = useState(() => Date.now());
   const query = useQuery({ queryKey: ["notices"], queryFn: ({ signal }) => listNotices(signal) });
   useMarkSeen(query.data);
