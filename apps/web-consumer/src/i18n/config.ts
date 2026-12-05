@@ -5,25 +5,30 @@
 // and its own catalog files, since nothing here is served across the
 // network boundary between them.
 //
-// `lng: "en"` is the active default and stays the default (Pato has only
-// asked for the capability, not a switch): every string below renders in
-// English exactly as it did before this file existed, for every guest,
-// until a locale switch is its own, later change.
+// THREE CATALOGS (MESITA-5734): en, es-MX and pt-BR. Every instance starts
+// in English, the base and the fallback for a missing key, and the server
+// render stays English (this instance is shared by every request there).
+// In the browser the shell's GuestLanguageProvider switches it to the
+// guest's language (./language.ts) while the `guest_language` flag is on.
 "use client";
 
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
+import { APP_LANGUAGES } from "./language";
 import en from "./locales/en.json";
 import esMX from "./locales/es-MX.json";
+import ptBR from "./locales/pt-BR.json";
 
 if (!i18n.isInitialized) {
   void i18n.use(initReactI18next).init({
     resources: {
       en: { translation: en },
       "es-MX": { translation: esMX },
+      "pt-BR": { translation: ptBR },
     },
     lng: "en",
     fallbackLng: "en",
+    supportedLngs: [...APP_LANGUAGES],
     interpolation: { escapeValue: false },
   });
 }

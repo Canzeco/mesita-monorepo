@@ -1,11 +1,10 @@
 "use client";
 
-// THE LOOKUP (MESITA-5148). English is the default and stays the default
-// (Pato has not asked to switch anyone to Spanish yet): a host app that
-// never wraps its tree in PlaceProfileI18nProvider renders every string
-// below exactly as it did before this file existed. A host that does wrap
-// it — passing "es-MX" once a locale switch ships — gets the es-MX catalog
-// instead, with no change to this package's component props.
+// THE LOOKUP (MESITA-5148). English is the default: a host app that never
+// wraps its tree in PlaceProfileI18nProvider renders every string below in
+// English. A host that wraps it passes the guest's language ("es-MX" or
+// "pt-BR"; web-consumer's GuestLanguageProvider, MESITA-5734) and gets that
+// catalog instead, with no change to this package's component props.
 
 import { createContext, useContext, type ReactNode } from "react";
 import { PLACE_PROFILE_CATALOGS, type PlaceProfileCatalogKey, type PlaceProfileLocale } from "./catalog";

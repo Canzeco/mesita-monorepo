@@ -114,6 +114,10 @@ export default async function RootLayout({
   // Stage cut. Sign-in draws inside the phone card (MESITA-2137).
   const preShell = bare === "/" || bare.startsWith("/auth");
   const body = preShell ? <MobileFrame>{children}</MobileFrame> : children;
+  // <html lang> is English as served. Inside the shell, while the
+  // guest_language flag is on, GuestLanguageProvider sets it to the
+  // guest's language on the first paint (MESITA-5734): this root layout
+  // reads no profile, so only the client knows it.
   return (
     <html
       lang="en"
