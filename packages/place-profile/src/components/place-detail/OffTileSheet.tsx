@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 
+import { usePlaceProfileT, type PlaceProfileCatalogKey } from "../../i18n";
 import { cn } from "../../lib/cn";
 
 /** Which Off tile of the pinned row was tapped (MESITA-3583; Reserve ·
@@ -10,10 +11,12 @@ import { cn } from "../../lib/cn";
 export type OffTile = "reserve" | "offers";
 
 /** What an Off tile says (Pato, MESITA-3583: "for reservations: this place
- *  doesn't offer reservations ..."). */
-export const OFF_TILE_TEXT: Record<OffTile, { title: string; text: string }> = {
-  reserve: { title: "Reserve", text: "This place doesn't offer reservations." },
-  offers: { title: "Offers", text: "This place has no offers right now." },
+ *  doesn't offer reservations ..."). The title is the tile's own English word;
+ *  the line is the place screen's catalog, in the guest's language
+ *  (MESITA-5822). */
+export const OFF_TILE_TEXT: Record<OffTile, { title: string; text: PlaceProfileCatalogKey }> = {
+  reserve: { title: "Reserve", text: "offReserve" },
+  offers: { title: "Offers", text: "offOffers" },
 };
 
 /** THE OFF SHEET (MESITA-3583): an Off tile still answers a tap, with one
@@ -29,6 +32,7 @@ export function OffTileSheet({
   line?: string;
   onClose: () => void;
 }) {
+  const t = usePlaceProfileT();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -37,7 +41,7 @@ export function OffTileSheet({
   if (typeof document === "undefined") return null;
   const host = document.getElementById("mesita-app-card");
   const { title } = OFF_TILE_TEXT[tile];
-  const text = line ?? OFF_TILE_TEXT[tile].text;
+  const text = line ?? t(OFF_TILE_TEXT[tile].text);
   return createPortal(
     <span
       className={cn(host ? "absolute" : "fixed", "inset-0 z-[135] flex items-center justify-center bg-black/40 p-6")}
