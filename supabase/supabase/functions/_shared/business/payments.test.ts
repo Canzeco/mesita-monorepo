@@ -221,14 +221,17 @@ Deno.test("vouchersFitRoom: the cheapest voucher's credit against outstanding an
   // Landing exactly on the limit still fits (overCreditLimit's own rule).
   assertEquals(vouchersFitRoom(room(0, 11_000), ["voucher_200"]), true);
   assertEquals(vouchersFitRoom(room(1, 11_000), ["voucher_200"]), false);
-  // No limit at all (no own limit, no default for the currency): fail closed.
+  // No live credit line (limit 0, MESITA-5744; null for a place the read
+  // did not find): never on sale, whatever is on it.
   assertEquals(vouchersFitRoom(room(0, null), ["voucher_200"]), false);
+  assertEquals(vouchersFitRoom(room(0, 0), ["voucher_200"]), false);
   // No room read (absent): reads as room enough, same as a failed single-place read.
   assertEquals(vouchersFitRoom(undefined, ["voucher_200"]), true);
   // Nothing to sell costs nothing, but an outstanding past the limit still
   // fails closed, exactly as vouchersOnSale's own room branch does.
-  assertEquals(vouchersFitRoom(room(999_999, 0), []), false);
-  assertEquals(vouchersFitRoom(room(0, 0), []), true);
+  assertEquals(vouchersFitRoom(room(999_999, 11_000), []), false);
+  assertEquals(vouchersFitRoom(room(11_000, 11_000), []), true);
+  assertEquals(vouchersFitRoom(room(0, 0), []), false);
 });
 
 Deno.test("creditRoomByPlace: no ids reads nothing; a failed call is null, never thrown", async () => {
