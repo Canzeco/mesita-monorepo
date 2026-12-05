@@ -9,7 +9,7 @@ import { accountForRead, accountView, LOYALTY_CARDS_TERMS_TEXT, readContract, re
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 import { errorMessage } from "../core/errors.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
-import { CASHBACK_DEFAULTS, readCashbackRates } from "../wallet/cashback.ts";
+import { CASHBACK_DEFAULTS, readCashbackRates, readVoucherPrices } from "../wallet/cashback.ts";
 import { catalogLines, readPlaceOutstanding, vouchersOnSale, vouchersLeft } from "../wallet/vouchers.ts";
 import { voucherBonusFrom } from "../wallet/cashback.ts";
 import { moneyState } from "../wallet/money-state.ts";
@@ -122,6 +122,7 @@ export async function readPaymentsPage(
     config,
     lineRows,
     waveB,
+    prices,
   ] = await Promise.all([
     accountP,
     readSettings(admin, placeId),
@@ -167,6 +168,13 @@ export async function readPaymentsPage(
       return null;
     }),
     waveBP,
+    // MESITA-5551: the stored voucher prices. A failed read shows the
+    // code's prices rather than no page (display only: the guest's buy is
+    // priced by its own read).
+    readVoucherPrices(admin).catch((err) => {
+      console.error(`[business-payments-get] voucher_prices: ${errorMessage(err)}`);
+      return null;
+    }),
   ]);
   timer.mark("waveA");
   if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
@@ -186,7 +194,7 @@ export async function readPaymentsPage(
   const credit_limit = limitRes.error || outstanding === null ? null : creditLimitView(limitRes.data, outstanding, currency);
   // MESITA-5134: the read-only package table and the one Prepay flag, by the
   // guest's own rule (moneyState, the pause and the Credits Limit).
-  const catalog = catalogLines(currency.toLowerCase(), voucherBonusFrom(cashback));
+  const catalog = catalogLines(currency.toLowerCase(), voucherBonusFrom(cashback, prices));
   const charging = stripeStateOf(account, livemode) === "charging";
   const state = moneyState(settings, { charges_enabled: charging }, null);
   const sale = vouchersOnSale(

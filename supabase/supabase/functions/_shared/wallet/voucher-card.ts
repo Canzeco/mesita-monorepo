@@ -43,7 +43,7 @@ import type { MoneyVoucherKey } from "./money-state.ts";
 import type { AccountRow } from "../business/payments.ts";
 import { PURCHASE_PI_TTL_MS, type PurchaseStore, purchaseStore, recordPayWith } from "./purchase-pi.ts";
 import { type CardStep, isPaymentMethodId } from "../bills/tab-card.ts";
-import { type BuyRefusal, openPurchaseRow, type PurchaseOrigin, REFUSAL_FOR, sameUnits, voucherMetadata, voucherName } from "./vouchers.ts";
+import { type BuyRefusal, openPurchaseRow, type PurchaseOrigin, REFUSAL_FOR, sameUnits, type VoucherCatalogLine, voucherMetadata, voucherName } from "./vouchers.ts";
 import { availableAtFor, type VoucherPlace } from "./wallet.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 
@@ -274,7 +274,7 @@ async function openExpressIntent(
       currency: args.currency,
       payment_method_types: ["card"],
       ...threeDSecureFor([args.voucher, ...args.followerKeys]),
-      description: `${args.count > 1 ? `${args.count} vouchers` : voucherName(args.voucher, args.currency)} · ${(args.placeName ?? "Mesita place")}`.slice(0, 250),
+      description: `${args.count > 1 ? `${args.count} vouchers` : voucherName(args.voucher, args.currency, args.amount)} · ${(args.placeName ?? "Mesita place")}`.slice(0, 250),
       metadata: {
         ...voucherMetadata({
           purchaseId: ref.id,
@@ -283,6 +283,7 @@ async function openExpressIntent(
           voucher: args.voucher,
           currency: args.currency,
           bonusCents: args.bonus,
+          amountCents: args.amount,
           ...(args.followerKeys.length > 0 ? { followers: args.followerKeys } : {}),
         }),
         mesita_pay_with: "express",
@@ -410,7 +411,7 @@ export async function runVoucherCard(
       payment_method: String(cloned.id),
       payment_method_types: ["card"],
       ...threeDSecureFor([args.voucher, ...followerKeys]),
-      description: `${all.length > 1 ? `${all.length} vouchers` : voucherName(args.voucher, args.currency)} · ${(args.placeName ?? "Mesita place")}`.slice(0, 250),
+      description: `${all.length > 1 ? `${all.length} vouchers` : voucherName(args.voucher, args.currency, amount)} · ${(args.placeName ?? "Mesita place")}`.slice(0, 250),
       metadata: voucherMetadata({
         purchaseId: row.id,
         placeId: args.placeId,
@@ -418,6 +419,7 @@ export async function runVoucherCard(
         voucher: args.voucher,
         currency: args.currency,
         bonusCents: bonus,
+        amountCents: amount,
         ...(followerKeys.length > 0 ? { followers: followerKeys } : {}),
       }),
     }, { stripeAccount: account, idempotencyKey: `vouchercard-pi:${row.id}` });
@@ -512,6 +514,9 @@ export async function openVoucherCard(
     followers?: readonly MoneyVoucherKey[];
     /** MESITA-5145: where the buy started (pay_bill = the Pay Bill offer). */
     origin?: PurchaseOrigin | null;
+    /** MESITA-5551: the offer's catalog the guest's lines were checked
+     *  against; openPurchaseRow refuses a price that moved since. */
+    seen?: Record<MoneyVoucherKey, Pick<VoucherCatalogLine, "price_cents" | "credit_cents">>;
   },
 ): Promise<CardBuyOk | ExpressBuyOk | CardBuyRefusal | BuyRefusal> {
   const opened = await openPurchaseRow(admin, { ...args, paySource: args.source.kind });

@@ -4,10 +4,11 @@
 
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { MIN_CHARGE_CENTS, VOUCHER_CATALOG, voucherFeeCents } from "./money.ts";
+import { MIN_CHARGE_CENTS, VOUCHER_CATALOG, voucherFeeCents, voucherPricesFrom } from "./money.ts";
+import { readVoucherPrices } from "./cashback.ts";
 import type { AccountRow, PaymentSettings } from "../business/payments.ts";
 import { PREVIEW_ORDER, previewVoucher } from "./money-state.ts";
-import { basketUnits, buyRefusal, guestReason, CATALOG_LINES, guestBlocksFrom, guestSell, offerFrom, openPurchaseRow, overCreditLimit, parseBasket, priceChanged, settledOverLimit, sameUnits, voucherMetadata, catalogLines, vouchersLeft, offerStock, BASKET_MAX_QTY } from "./vouchers.ts";
+import { basketUnits, buyRefusal, guestReason, CATALOG_LINES, guestBlocksFrom, guestSell, offerFrom, openPurchaseRow, overCreditLimit, parseBasket, priceChanged, settledOverLimit, sameUnits, voucherMetadata, voucherName, catalogLines, vouchersLeft, offerStock, BASKET_MAX_QTY } from "./vouchers.ts";
 
 const PLACE = "00000000-0000-4000-8000-0000000a3303";
 const GUEST = "00000000-0000-4000-8000-0000000b3303";
@@ -159,6 +160,11 @@ function fakeAdmin(opts: {
   feeBps?: number;
   /** The place's saved offers row (MESITA-4764); undefined = none, the defaults. */
   rates?: Record<string, number> | null;
+  /** The package row's price columns (MESITA-5551); undefined = no row, the
+   *  code's prices. A function is called at each read (a save in between). */
+  prices?: Record<string, unknown> | (() => Record<string, unknown> | null);
+  /** The price read's error (MESITA-5551). */
+  pricesError?: { code: string; message: string };
   /** wallet_open_purchase's answer; undefined = ok with ROW. */
   open?: Record<string, unknown>;
   openError?: { code: string; message: string };
@@ -186,10 +192,20 @@ function fakeAdmin(opts: {
     },
     from: (table: string) => {
       if (table === "place_cashback_settings" || table === "cashback_defaults") {
+        let priceRead = false;
         const chain = {
-          select: () => chain,
+          select: (cols?: string) => {
+            priceRead = table === "cashback_defaults" && String(cols ?? "").includes("voucher_base_cents");
+            return chain;
+          },
           eq: () => chain,
-          maybeSingle: () => Promise.resolve({ data: table === "place_cashback_settings" ? opts.rates ?? null : null, error: null }),
+          maybeSingle: () => {
+            if (priceRead) {
+              if (opts.pricesError) return Promise.resolve({ data: null, error: opts.pricesError });
+              return Promise.resolve({ data: (typeof opts.prices === "function" ? opts.prices() : opts.prices) ?? null, error: null });
+            }
+            return Promise.resolve({ data: table === "place_cashback_settings" ? opts.rates ?? null : null, error: null });
+          },
         };
         return chain;
       }
@@ -504,4 +520,91 @@ Deno.test("MESITA-5409: a place with no credit line (limit 0) cannot sell", asyn
   const r = await openPurchaseRow(fake.admin, BUY);
   assertEquals(r.ok, false);
   assertEquals(fake.opens.length, 0);
+});
+
+// ── MESITA-5551: the prices are configuration ─────────────────────────────
+
+/** The package row with Small at MX$150 (base 15000) and Big at ×50. */
+const NEW_PRICES = { voucher_base_cents: { mxn: 15000, usd: 500, cad: 500 }, welcome_price_mult: 1, small_price_mult: 1, medium_price_mult: 10, big_price_mult: 50 };
+
+Deno.test("MESITA-5551: the catalog prices from the stored table, and the bonus, the credit and the room follow it; no table is today's prices", () => {
+  const prices = voucherPricesFrom(NEW_PRICES);
+  const lines = catalogLines("mxn", { voucher_200: 1000, prices });
+  assertEquals(lines.voucher_200, { ...lines.voucher_200, price_cents: 150_00, bonus_cents: 15_00, credit_cents: 165_00 });
+  assertEquals(lines.voucher_5000.price_cents, 7_500_00);
+  assertEquals(catalogLines("mxn"), CATALOG_LINES);
+  assertEquals(catalogLines("mxn", { prices: voucherPricesFrom(null) }), CATALOG_LINES);
+  assertEquals(CATALOG_LINES.voucher_200.price_cents, 100_00);
+  // The Credits Limit counts the stored price's credit.
+  assertEquals(overCreditLimit(LIMIT - 165_00, "voucher_200", LIMIT, "mxn", { voucher_200: 1000, prices }), false);
+  assertEquals(overCreditLimit(LIMIT - 164_00, "voucher_200", LIMIT, "mxn", { voucher_200: 1000, prices }), true);
+  // The offer a guest reads carries the stored prices.
+  const offer = offerFrom({ settings: ALL_ON, account: ACCOUNT, livemode: false, currency: "mxn", paused: false, balance: null, welcomeUsed: false, voucherBonus: { prices } });
+  assertEquals(offer.catalog.voucher_200.price_cents, 150_00);
+});
+
+Deno.test("MESITA-5551: a page opened at the old price is refused with price_changed and the new lines; the new price passes", () => {
+  const old = catalogLines("mxn");
+  const now = catalogLines("mxn", { prices: voucherPricesFrom(NEW_PRICES) });
+  const seenOld = [{ voucher: "voucher_200" as const, qty: 2, expected: { price_cents: old.voucher_200.price_cents, credit_cents: old.voucher_200.credit_cents } }];
+  assertEquals(priceChanged(seenOld, now), [{ voucher: "voucher_200", qty: 2, price_cents: 150_00, bonus_cents: 15_00, credit_cents: 165_00 }]);
+  const seenNew = [{ voucher: "voucher_200" as const, qty: 2, expected: { price_cents: 150_00, credit_cents: 165_00 } }];
+  assertEquals(priceChanged(seenNew, now), null);
+});
+
+Deno.test("MESITA-5551: a buy opens its rows at the stored price, with the bonus and the fee on that price", async () => {
+  const fake = fakeAdmin({ prices: NEW_PRICES });
+  const r = await openPurchaseRow(fake.admin, { ...BUY, followers: ["voucher_5000"] });
+  assertEquals(r.ok, true);
+  const lead = fake.opens[0].p_lead as Record<string, unknown>;
+  assertEquals([lead.amount_cents, lead.bonus_cents, lead.application_fee_cents], [150_00, 15_00, 7_50]);
+  const big = (fake.opens[0].p_followers as Record<string, unknown>[])[0];
+  assertEquals([big.amount_cents, big.bonus_cents, big.application_fee_cents], [7_500_00, 3_750_00, 375_00]);
+  // No stored row: today's prices.
+  const plain = fakeAdmin({});
+  await openPurchaseRow(plain.admin, BUY);
+  assertEquals((plain.opens[0].p_lead as Record<string, unknown>).amount_cents, 100_00);
+});
+
+Deno.test("MESITA-5551, the race: a price saved between the offer the guest confirmed and the row's own read opens no row and answers price_changed", async () => {
+  // The guest confirmed today's offer (MX$100); the save lands before the row is priced.
+  const seen = catalogLines("mxn");
+  const fake = fakeAdmin({ prices: NEW_PRICES });
+  const r = await openPurchaseRow(fake.admin, { ...BUY, followers: ["voucher_200"], seen });
+  assertEquals(r.ok === false && [r.status, r.code], [409, "price_changed"]);
+  assertEquals(r.ok === false && r.detail, { lines: [{ voucher: "voucher_200", qty: 2, price_cents: 150_00, bonus_cents: 15_00, credit_cents: 165_00 }] });
+  assertEquals(fake.opens.length, 0, "no row at a price the guest did not see");
+  // Two buys at once across one save: each is priced by its own read, and
+  // only the one whose read still equals what its guest saw opens a row.
+  let reads = 0;
+  const racing = fakeAdmin({ prices: () => (reads++ === 0 ? null : NEW_PRICES) });
+  const [first, second] = await Promise.all([
+    openPurchaseRow(racing.admin, { ...BUY, seen }),
+    openPurchaseRow(racing.admin, { ...BUY, requestId: "00000000-0000-4000-8000-0000000e5551", seen }),
+  ]);
+  assertEquals([first.ok, second.ok === false && second.code], [true, "price_changed"]);
+  assertEquals(racing.opens.length, 1);
+  assertEquals((racing.opens[0].p_lead as Record<string, unknown>).amount_cents, 100_00);
+  // The same prices at both reads: the buy goes through.
+  const same = fakeAdmin({ prices: NEW_PRICES });
+  const ok = await openPurchaseRow(same.admin, { ...BUY, seen: catalogLines("mxn", { prices: voucherPricesFrom(NEW_PRICES) }) });
+  assertEquals(ok.ok, true);
+});
+
+Deno.test("MESITA-5551: a failed price read refuses the buy (never the code's price in place of a saved one); columns not there yet read today's prices", async () => {
+  const down = fakeAdmin({ pricesError: { code: "57014", message: "timeout" } });
+  await assertRejects(() => openPurchaseRow(down.admin, BUY), Error, "cashback_defaults prices");
+  assertEquals(down.opens.length, 0);
+  // This code live before its migration: 42703, undefined column.
+  const early = fakeAdmin({ pricesError: { code: "42703", message: "column cashback_defaults.voucher_base_cents does not exist" } });
+  assertEquals(await readVoucherPrices(early.admin), voucherPricesFrom(null));
+  const r = await openPurchaseRow(early.admin, BUY);
+  assertEquals(r.ok, true);
+  assertEquals((early.opens[0].p_lead as Record<string, unknown>).amount_cents, 100_00);
+});
+
+Deno.test("MESITA-5551: a purchase's Stripe metadata and name carry the price its rows stored, not the catalog's", () => {
+  const meta = voucherMetadata({ purchaseId: ROW, placeId: PLACE, consumerId: GUEST, voucher: "voucher_200", amountCents: 150_00, bonusCents: 15_00 });
+  assertEquals([meta.amount_cents, meta.bonus_cents], ["15000", "1500"]);
+  assertEquals(voucherName("voucher_200", "mxn", 150_00), voucherName("voucher_200", "mxn").replace("100", "150"));
 });

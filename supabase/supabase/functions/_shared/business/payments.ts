@@ -17,7 +17,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { moneyState, type MoneyVoucherKey, previewVoucher } from "../wallet/money-state.ts";
 import { readMoneyConfig } from "../wallet/money-config.ts";
-import { type CashbackRates, type PreviewOrderKey, readCashbackRatesMany, readPreviewOrder, voucherBonusFrom } from "../wallet/cashback.ts";
+import { type CashbackRates, type PreviewOrderKey, readCashbackRatesMany, readPreviewOrder, readVoucherPrices, voucherBonusFrom } from "../wallet/cashback.ts";
 import { errorMessage } from "../core/errors.ts";
 import { type VoucherBonusBps, voucherBonusBps, voucherBonusCents, voucherPriceCents, vouchersUpToPct } from "../wallet/money.ts";
 import { chunked, ID_CHUNK } from "../core/postgrest.ts";
@@ -264,7 +264,7 @@ export function vouchersFitRoom(
 ): boolean {
   if (!room) return true;
   if (room.limitCents === null) return false;
-  const credits = sell.map((k) => (voucherPriceCents(k, room.currency) ?? 0) + voucherBonusCents(k, room.currency, bonus));
+  const credits = sell.map((k) => (voucherPriceCents(k, room.currency, bonus?.prices) ?? 0) + voucherBonusCents(k, room.currency, bonus));
   const cheapest = credits.length ? Math.min(...credits) : 0;
   return room.outstandingCents + cheapest <= room.limitCents;
 }
@@ -337,7 +337,7 @@ export async function withVouchersUpTo<T extends { id: string }>(
   // in-mode rule (MESITA-3394); a failed read reads as no Pay, as before.
   // BUYING PAUSED SELLS NOTHING (autoplan eng E3, MESITA-4207): the admin
   // console's kill switch empties every row's offers, as offerFrom does.
-  const [settingsRes, charging, config, previewOrder, room, rates] = await Promise.all([
+  const [settingsRes, charging, config, previewOrder, room, rates, prices] = await Promise.all([
     admin.from("place_settings").select(`place_id, ${SETTINGS_COLUMNS}`).in("place_id", ids),
     chargesEnabledByPlace(admin, ids, paymentsLivemode()),
     readMoneyConfig(admin),
@@ -354,6 +354,13 @@ export async function withVouchersUpTo<T extends { id: string }>(
     readCashbackRatesMany(admin, ids).catch((err) => {
       console.error("[payments] cashback_read_failed", errorMessage(err));
       return new Map<string, CashbackRates>();
+    }),
+    // MESITA-5551: the stored prices, for the room check alone (a list row
+    // prints no price). A failed read checks the room at the code's prices
+    // rather than fail the page; the buy door reads them again and refuses.
+    readVoucherPrices(admin).catch((err) => {
+      console.error("[payments] voucher_prices_read_failed", errorMessage(err));
+      return null;
     }),
   ]);
   if (settingsRes.error) {
@@ -373,7 +380,7 @@ export async function withVouchersUpTo<T extends { id: string }>(
     // bonus is the package's wherever that voucher sells.
     const credits = settings.get(p.id)?.loyalty_cards === true;
     const cashback = cashbackOffer(credits ? all : undefined);
-    const bonus = voucherBonusFrom(all);
+    const bonus = voucherBonusFrom(all, prices);
     const voucher_pct = Object.fromEntries(sell.map((k) => [k, Math.floor(voucherBonusBps(k, bonus) / 100)]));
     return {
       ...p,

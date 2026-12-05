@@ -19,7 +19,7 @@
 // bill would earn.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { OFFER_PACKAGE, type VoucherBonusBps } from "./money.ts";
+import { OFFER_PACKAGE, type VoucherBonusBps, type VoucherPriceRow, type VoucherPriceTable, voucherPricesFrom } from "./money.ts";
 
 /** The package's ceilings and ladder (MESITA-5134, the credits agreement
  *  v2's ceilings). TWIN of the CHECKs on public.cashback_defaults
@@ -60,9 +60,11 @@ export const VOUCHER_BONUS_FIELDS = {
 } as const;
 type VoucherBonusField = keyof typeof VOUCHER_BONUS_FIELDS;
 
-/** The package's bonuses as the voucher catalog reads them. */
-export function voucherBonusFrom(r: Partial<Pick<CashbackRates, VoucherBonusField>> | null | undefined): VoucherBonusBps {
-  const out: VoucherBonusBps = {};
+/** The package's bonuses as the voucher catalog reads them; `prices`
+ *  (readVoucherPrices, MESITA-5551) rides with them, so the catalog prices
+ *  from configuration wherever it already reads the bonuses. */
+export function voucherBonusFrom(r: Partial<Pick<CashbackRates, VoucherBonusField>> | null | undefined, prices?: VoucherPriceTable | null): VoucherBonusBps {
+  const out: VoucherBonusBps = prices ? { prices } : {};
   if (!r) return out;
   for (const [field, key] of Object.entries(VOUCHER_BONUS_FIELDS) as Array<[VoucherBonusField, (typeof VOUCHER_BONUS_FIELDS)[VoucherBonusField]]>) {
     if (typeof r[field] === "number") out[key] = r[field];
@@ -184,6 +186,34 @@ export async function readCashbackDefaults(admin: SupabaseClient): Promise<Cashb
     .maybeSingle();
   if (error) throw new Error(`cashback_defaults: ${error.message}`);
   return data ? (data as unknown as CashbackRates) : { ...CASHBACK_DEFAULTS };
+}
+
+// ── THE VOUCHER PRICES (MESITA-5551) ──────────────────────────────────────
+// Pato, 2026-12-04 (Genesis B1, point 9): "the four prices are global
+// configuration, editable without a deploy". They live on the package row
+// beside the bonuses: a base per currency (voucher_base_cents) and one
+// multiplier per voucher. Every read is fresh, so a saved price is the price
+// at the next read. Read on its own, never with the rates, so the rates'
+// shape (which several screens receive whole) does not change.
+
+/** The price columns of the package row. */
+export const VOUCHER_PRICE_COLUMNS = "voucher_base_cents, welcome_price_mult, small_price_mult, medium_price_mult, big_price_mult";
+
+/** The live price table: the package row's, the code's seed where the row
+ *  or a number is missing. A failed read THROWS (a buy never falls back to a
+ *  price the configuration replaced), except the one case where the columns
+ *  are not there yet (42703: this code deployed before its migration), which
+ *  reads the seed, today's prices. */
+export async function readVoucherPrices(admin: SupabaseClient): Promise<VoucherPriceTable> {
+  const { data, error } = await admin.from("cashback_defaults").select(VOUCHER_PRICE_COLUMNS).eq("id", true).maybeSingle();
+  if (error) {
+    if (error.code === "42703") {
+      console.warn("[cashback] voucher_price_columns_missing", error.message);
+      return voucherPricesFrom(null);
+    }
+    throw new Error(`cashback_defaults prices: ${error.message}`);
+  }
+  return voucherPricesFrom(data as VoucherPriceRow | null);
 }
 
 /** Several places' rates at once: the package for each (one read). */

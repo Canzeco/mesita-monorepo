@@ -148,12 +148,19 @@ export const VOUCHER_SIZES: Record<MoneyVoucherKey, { size: VoucherSize; multipl
   voucher_5000: { size: "big", multiplier: 100 },
 };
 
+/** A price per voucher, per currency (lower case), in centavos. */
+export type VoucherPriceTable = Record<string, Record<MoneyVoucherKey, number>>;
+
 /** Voucher prices per currency (MESITA-3914). Each place sells in its own
  *  currency (places.currency, MESITA-3913); a currency missing here sells
  *  none. The bonus and the wait are the package's, the same everywhere.
  *  Filled from VOUCHER_CURRENCY_LIST below: the base times VOUCHER_SIZES'
- *  multiplier (MESITA-5134: Welcome and Small ×1, Medium ×10, Big ×100). */
-export const VOUCHER_PRICE_CENTS: Record<string, Record<MoneyVoucherKey, number>> = {};
+ *  multiplier (MESITA-5134: Welcome and Small ×1, Medium ×10, Big ×100).
+ *  MESITA-5551: THE LIVE PRICES ARE CONFIGURATION, the package row
+ *  (cashback_defaults.voucher_base_cents and the four *_price_mult); this
+ *  table is its seed and the fallback when the row or a number is missing.
+ *  Which currencies sell stays here, in code. */
+export const VOUCHER_PRICE_CENTS: VoucherPriceTable = {};
 
 /** The currencies that sell vouchers (MESITA-3919). `small` is the base,
  *  Small's and Welcome's price in whole units: MX$100, US$5, CA$5 (MESITA-5134,
@@ -182,14 +189,75 @@ for (const r of VOUCHER_CURRENCY_LIST) {
   ) as Record<MoneyVoucherKey, number>;
 }
 
-/** The voucher's price in this currency, null where vouchers aren't sold. */
-export function voucherPriceCents(key: MoneyVoucherKey, currency: string = MONEY_CURRENCY): number | null {
-  return VOUCHER_PRICE_CENTS[currency.toLowerCase()]?.[key] ?? null;
+/** The voucher's price in this currency, null where vouchers aren't sold
+ *  (a currency outside VOUCHER_PRICE_CENTS). `prices` is the stored table
+ *  (voucherPricesFrom, MESITA-5551); absent, or missing a number, the code's
+ *  seed answers. */
+export function voucherPriceCents(key: MoneyVoucherKey, currency: string = MONEY_CURRENCY, prices?: VoucherPriceTable | null): number | null {
+  const cur = currency.toLowerCase();
+  const seed = VOUCHER_PRICE_CENTS[cur]?.[key];
+  if (seed === undefined) return null;
+  const stored = prices?.[cur]?.[key];
+  return isWholePositive(stored) ? stored : seed;
 }
 
-/** The package's bonus per voucher, in basis points (the cashback_defaults
- *  row, MESITA-5134); a missing key reads the catalog's fallback. */
-export type VoucherBonusBps = Partial<Record<MoneyVoucherKey, number>>;
+/** The range a stored base (centavos) and a stored multiplier may take:
+ *  TWIN of the CHECKs on public.cashback_defaults
+ *  (20261206100000_voucher_prices_config.sql). */
+export const VOUCHER_BASE_MIN_CENTS = 100;
+export const VOUCHER_BASE_MAX_CENTS = 1_000_000;
+export const VOUCHER_PRICE_MULT_MAX = 1000;
+
+const isWholePositive = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v > 0;
+
+/** Each voucher's multiplier column on the package row (MESITA-5551). */
+export const VOUCHER_PRICE_MULT_FIELDS = {
+  voucher_welcome: "welcome_price_mult",
+  voucher_200: "small_price_mult",
+  voucher_1000: "medium_price_mult",
+  voucher_5000: "big_price_mult",
+} as const satisfies Record<MoneyVoucherKey, string>;
+
+/** The package row's price columns as they are stored (MESITA-5551). */
+export type VoucherPriceRow = {
+  /** The base (Small's price) per currency, lower case, in centavos. */
+  voucher_base_cents?: unknown;
+  welcome_price_mult?: unknown;
+  small_price_mult?: unknown;
+  medium_price_mult?: unknown;
+  big_price_mult?: unknown;
+};
+
+/** The live price table from the package row (MESITA-5551): for every
+ *  currency that sells (VOUCHER_CURRENCY_LIST, never one the row adds), the
+ *  stored base times each voucher's stored multiplier. A missing row, or a
+ *  missing or out-of-range number, reads the code's own (VOUCHER_CURRENCY_LIST,
+ *  VOUCHER_SIZES), so with no stored price the table is exactly today's
+ *  prices. Pure. */
+export function voucherPricesFrom(row: VoucherPriceRow | null | undefined): VoucherPriceTable {
+  const bases = row?.voucher_base_cents && typeof row.voucher_base_cents === "object" && !Array.isArray(row.voucher_base_cents)
+    ? row.voucher_base_cents as Record<string, unknown>
+    : {};
+  const keys = Object.keys(VOUCHER_SIZES) as MoneyVoucherKey[];
+  const out: VoucherPriceTable = {};
+  for (const r of VOUCHER_CURRENCY_LIST) {
+    const cur = r.code.toLowerCase();
+    const stored = bases[cur];
+    const base = isWholePositive(stored) && stored >= VOUCHER_BASE_MIN_CENTS && stored <= VOUCHER_BASE_MAX_CENTS ? stored : r.small * 100;
+    out[cur] = Object.fromEntries(keys.map((k) => {
+      const m = row?.[VOUCHER_PRICE_MULT_FIELDS[k]];
+      return [k, base * (isWholePositive(m) && m <= VOUCHER_PRICE_MULT_MAX ? m : VOUCHER_SIZES[k].multiplier)];
+    })) as Record<MoneyVoucherKey, number>;
+  }
+  return out;
+}
+
+/** The package as the catalog reads it (the cashback_defaults row): each
+ *  voucher's bonus in basis points (MESITA-5134), a missing key reads the
+ *  catalog's fallback; and `prices`, the stored price table (MESITA-5551),
+ *  absent reads the code's seed. One object, so every reader that already
+ *  takes the bonuses prices from configuration too. */
+export type VoucherBonusBps = Partial<Record<MoneyVoucherKey, number>> & { prices?: VoucherPriceTable | null };
 
 /** The bonus on this voucher, in basis points. */
 export function voucherBonusBps(key: MoneyVoucherKey, bonus?: VoucherBonusBps | null): number {
@@ -197,14 +265,14 @@ export function voucherBonusBps(key: MoneyVoucherKey, bonus?: VoucherBonusBps | 
 }
 
 export function voucherBonusCents(key: MoneyVoucherKey, currency: string = MONEY_CURRENCY, bonus?: VoucherBonusBps | null): number {
-  return bps(voucherPriceCents(key, currency) ?? 0, voucherBonusBps(key, bonus));
+  return bps(voucherPriceCents(key, currency, bonus?.prices) ?? 0, voucherBonusBps(key, bonus));
 }
 
 /** Mesita's fee on one voucher: floor(price × fee_bps / 10000), the price
  *  only, never the bonus. MESITA-5409: fee_bps is the place's
  *  (place_credit_limit_info.fee_bps); the constant is only the fallback. */
-export function voucherFeeCents(key: MoneyVoucherKey, currency: string = MONEY_CURRENCY, feeBps: number = MESITA_FEE_BPS_VOUCHER): number {
-  return bps(voucherPriceCents(key, currency) ?? 0, feeBps);
+export function voucherFeeCents(key: MoneyVoucherKey, currency: string = MONEY_CURRENCY, feeBps: number = MESITA_FEE_BPS_VOUCHER, prices?: VoucherPriceTable | null): number {
+  return bps(voucherPriceCents(key, currency, prices) ?? 0, feeBps);
 }
 
 /** The best bonus among the vouchers a place sells now, as a whole percent
