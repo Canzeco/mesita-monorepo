@@ -259,8 +259,15 @@ function GenerateBody({
   );
   const [plan, setPlan] = useState<PlaceCreatePlan | null>(null);
   const locale = useLocale();
-  // The partner code, on a paid card only (MESITA-5761).
-  const partner = usePartnerCode({ enabled: paidCents !== null });
+  // The partner code, on a paid card only (MESITA-5761). Every total the
+  // card can charge is priced by the server's check (MESITA-5894).
+  const partner = usePartnerCode({
+    enabled: paidCents !== null,
+    listCents:
+      paidCents !== null
+        ? [paidCents, ...(pricing?.options ?? []).map((o) => o.total_cents)]
+        : [],
+  });
   const needsPricing = paidCents !== null && pricing === undefined;
   useEffect(() => {
     if (!needsPricing) return;

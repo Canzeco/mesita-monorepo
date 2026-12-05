@@ -20,6 +20,8 @@ export type PartnerCode = {
 
 export type PartnerStanding = {
   partner: boolean;
+  /** The guest was a partner and left (or was removed from) the program. */
+  deactivated: boolean;
   stripe_status: PartnerStripeStatus;
   partner_code: PartnerCode | null;
 };
@@ -53,9 +55,11 @@ export function partnerSentence(err: unknown): PartnerSentence | null {
   return null;
 }
 
-/** consumer-partner-get: is the guest a partner, their Stripe status, their code. */
+/** consumer-partner-get: is the guest a partner (or one who left), their
+ *  Stripe status, their code. */
 export async function apiPartnerGet(client: SupabaseClient): Promise<PartnerStanding> {
-  return await invokeEF<PartnerStanding>(client, "consumer-partner-get", {});
+  const res = await invokeEF<PartnerStanding>(client, "consumer-partner-get", {});
+  return { ...res, deactivated: res.deactivated === true };
 }
 
 /** consumer-partner-onboarding-start: makes the guest a partner on the first
@@ -123,14 +127,28 @@ export async function apiPartnerPurchasesList(
   return await invokeEF(client, "consumer-partner-purchases-list", {});
 }
 
-/** consumer-partner-payouts-list: the transfers, newest first, and a
- *  one-time link into the partner's Stripe Express dashboard (null when
- *  there is no account in this Stripe mode or Stripe refuses one). The link
- *  is single use, so the console asks for a fresh one on each tap. */
+/** consumer-partner-payouts-list: the transfers, newest first, and whether
+ *  the partner's Stripe Express dashboard can be opened. A read makes no
+ *  Stripe call (MESITA-5894). */
 export async function apiPartnerPayoutsList(
   client: SupabaseClient,
-): Promise<{ test_mode: boolean; transfers: PartnerTransfer[]; dashboard_url: string | null }> {
-  return await invokeEF(client, "consumer-partner-payouts-list", {});
+): Promise<{ test_mode: boolean; transfers: PartnerTransfer[]; dashboard: boolean }> {
+  const res = await invokeEF<{ test_mode: boolean; transfers: PartnerTransfer[]; dashboard?: unknown }>(
+    client,
+    "consumer-partner-payouts-list",
+    {},
+  );
+  return { test_mode: res.test_mode, transfers: res.transfers, dashboard: res.dashboard === true };
+}
+
+/** The button's tap: a fresh one-time login link into the Express
+ *  dashboard (Stripe's links are single use), or null when Stripe refuses
+ *  one or there is none to open. */
+export async function apiPartnerDashboardLink(client: SupabaseClient): Promise<string | null> {
+  const res = await invokeEF<{ dashboard_url?: unknown }>(client, "consumer-partner-payouts-list", {
+    dashboard_link: true,
+  });
+  return typeof res.dashboard_url === "string" ? res.dashboard_url : null;
 }
 
 /** A commission the partner keeps: on its way or paid. A reversed one

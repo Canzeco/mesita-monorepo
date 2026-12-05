@@ -6,7 +6,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import { json } from "../core/http.ts";
 import { ensureConsumer } from "./business-request.ts";
-import { consumeDailyAddSlot } from "../places/create-quota.ts";
+import { consumeDailyAddSlot, giveBackDailyAddSlot } from "../places/create-quota.ts";
 import { applyPlaceRequest } from "../places/place-requests.ts";
 import { type CreatedOk, type OpenLog, placeIdOf } from "../places/create-place-handler.ts";
 
@@ -16,7 +16,7 @@ export async function businessCreateGate(
   admin: SupabaseClient,
   user: AuthedUser,
   log: OpenLog,
-): Promise<Response | { consumerId: string | null }> {
+): Promise<Response | { consumerId: string | null; addSlotRef: string }> {
   // An owner is a guest account: its consumers row first.
   const consumer = await ensureConsumer(admin, user);
   if (!consumer.ok) {
@@ -32,7 +32,12 @@ export async function businessCreateGate(
     else await log({ outcome: "failed", code: "quota_unavailable" });
     return slot.response;
   }
-  return { consumerId: consumer.consumerId };
+  return { consumerId: consumer.consumerId, addSlotRef: slot.ref };
+}
+
+/** MESITA-5896: a place the verdict refused is not an add; its slot goes back. */
+export function businessVerdictRefused(admin: SupabaseClient, userId: string) {
+  return (state: { addSlotRef: string }) => giveBackDailyAddSlot(admin, userId, state.addSlotRef);
 }
 
 /** ENRICH ON ADD (MESITA-3140): the adder is the place's first request; a

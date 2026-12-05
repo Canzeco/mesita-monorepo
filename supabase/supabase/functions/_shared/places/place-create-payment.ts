@@ -68,7 +68,7 @@ import { MIN_CHARGE_CENTS } from "../wallet/money.ts";
 import {
   discountedLines,
   partnerAnswerFields,
-  partnerCodeRefusalBody,
+  startCodeRefusal,
   partnerCodeSent,
   partnerPrice,
   type StartPartnerCode,
@@ -1346,9 +1346,13 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
       return refuse("partner_code_unavailable", "The code could not be checked. Try again.", 503);
     }
   }
-  if (code.status === "not_found" || code.status === "expired" || code.status === "own_code") {
-    logEvent("partner_code_refused", { consumer_id: input.consumerId, code: code.status });
-    return { status: 200, body: partnerCodeRefusalBody(code.status) };
+  // A refused code, or one sent while partner codes are off
+  // (partner_codes_off, MESITA-5894): nothing opens, never the list price
+  // behind the discounted button.
+  const codeRefused = startCodeRefusal(code);
+  if (codeRefused) {
+    logEvent("partner_code_refused", { consumer_id: input.consumerId, code: String(codeRefused.code) });
+    return { status: 200, body: codeRefused };
   }
   if (code.status === "ok") input.code = code.code;
 
@@ -1371,12 +1375,7 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
     planCents: planCharge,
     ...(input.code ? { partnerCode: input.code, listCents: price.list_cents, discountCents: price.discount_cents } : {}),
   };
-  const answer = await openAndCheckout(deps, stripe, openArgs, input);
-  // Flag off: the code was ignored, and the answer says so.
-  if (code.status === "not_available" && answer.body.ok === true) {
-    return { status: answer.status, body: { ...answer.body, ...partnerAnswerFields(code, { list_cents: 0, discount_cents: 0 }) } };
-  }
-  return answer;
+  return await openAndCheckout(deps, stripe, openArgs, input);
 }
 
 async function openAndCheckout(deps: StartDeps, stripe: StripeCall, openArgs: OpenArgs, input: CheckedInput): Promise<StartAnswer> {
@@ -1407,7 +1406,8 @@ async function openAndCheckout(deps: StartDeps, stripe: StripeCall, openArgs: Op
     }
     if (take.status === "refused") {
       logEvent("daily_limit", { consumer_id: input.consumerId, retry_at: take.retryAt });
-      return { status: 200, body: { ok: false, ...DAILY_ADD_REFUSAL, retry_at: take.retryAt } };
+      // MESITA-5896: 429, as the free and Business doors answer it.
+      return { status: 429, body: { ok: false, ...DAILY_ADD_REFUSAL, retry_at: take.retryAt } };
     }
     logEvent("daily_limit_failed", { consumer_id: input.consumerId, error: take.error }, "error");
     return refuse("limit_unavailable", "Couldn't start this payment. Try again.", 503);

@@ -6,7 +6,12 @@ import { ExternalLink } from "lucide-react";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { Spinner } from "@/components/shared";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
-import { apiPartnerPayoutsList, commissionCounts, type PartnerTransfer } from "@/lib/api/partners";
+import {
+  apiPartnerDashboardLink,
+  apiPartnerPayoutsList,
+  commissionCounts,
+  type PartnerTransfer,
+} from "@/lib/api/partners";
 import { useLocale, useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { shortDate } from "./partners-language";
@@ -18,9 +23,11 @@ import { STATUS_KEY, STATUS_TONE } from "./PartnersPurchases";
 // and amount (consumer-partner-payouts-list), and one button into Stripe's
 // own dashboard, where the bank payouts live: Stripe decides when money
 // reaches the bank, so the console does not copy its schedule. Stripe's
-// login link is single use, so each tap asks the server for a fresh one and
-// opens it in a new tab (the console stays); a blocked tab falls back to
-// leaving for Stripe in this one. A transfer taken back reads as reversed.
+// login link is single use, so the read only says whether the dashboard can
+// be opened and each tap asks the server for a fresh link (MESITA-5894: no
+// link is made on a read) and opens it in a new tab (the console stays); a
+// blocked tab falls back to leaving for Stripe in this one. A transfer taken
+// back reads as reversed.
 
 export function PartnersPayouts() {
   const supabase = useBrowserSupabase();
@@ -32,7 +39,7 @@ export function PartnersPayouts() {
       {state.kind === "ready" ? (
         <>
           <TestModeNote on={state.data.test_mode} />
-          <DashboardCard hasDashboard={state.data.dashboard_url !== null} />
+          <DashboardCard hasDashboard={state.data.dashboard} />
           <TransfersCard transfers={state.data.transfers} />
         </>
       ) : state.kind === "not_partner" ? (
@@ -60,7 +67,7 @@ function DashboardCard({ hasDashboard }: { hasDashboard: boolean }) {
     // once the fresh link is back.
     const tab = window.open("", "_blank");
     try {
-      const { dashboard_url } = await apiPartnerPayoutsList(supabase);
+      const dashboard_url = await apiPartnerDashboardLink(supabase);
       if (!dashboard_url) throw new Error("no dashboard link");
       if (tab) {
         tab.opener = null;

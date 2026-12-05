@@ -2,7 +2,10 @@
 // stored code; unknown, malformed and deactivated codes do not exist; a code
 // past its expiry has expired; a partner never gets their own discount; the
 // limit refuses with 429 and names the account; and nothing about the
-// partner leaves the server.
+// partner leaves the server. MESITA-5894: characters are checked before
+// upper-casing; the check answers the server's charge for each list amount
+// the screen shows; a probe reads only the flag; off, the check is 404; a
+// start refuses a code sent while codes are off.
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { AuthedUser } from "../core/auth.ts";
@@ -10,6 +13,8 @@ import { fakeAdmin, type FakeOp, type FakeResult } from "../testing/fake-admin.t
 import {
   answerPartnerCodeCheck,
   checkPartnerCode,
+  listAmountsOf,
+  startCodeRefusal,
   discountedLines,
   partnerAnswerFields,
   partnerCodeForStart,
@@ -42,9 +47,10 @@ function codeRow(over: Partial<Row> = {}): Row {
   };
 }
 
-/** A database holding these codes and these place owners. */
+/** A database holding these codes and these place owners, partner codes on. */
 function db(codes: Row[], owners: Array<{ place_id: string; consumer_id: string; expires_at?: string }> = []) {
   return (op: FakeOp): FakeResult => {
+    if (op.table === "app_config") return { data: { feature_flags: { genesis_partners: true } } };
     if (op.table === "partner_codes") {
       return { data: codes.find((c) => c.code === op.filters.code) ?? null };
     }
@@ -71,6 +77,11 @@ Deno.test("input in any case is trimmed and converted; a malformed string is no 
   assertEquals(normalizePartnerCode("MESA-2026"), null);
   assertEquals(normalizePartnerCode("A".repeat(16)), null);
   assertEquals(normalizePartnerCode(42), null);
+  // Characters are checked before upper-casing: "ß" would become "SS".
+  assertEquals("straße".toUpperCase(), "STRASSE");
+  assertEquals(normalizePartnerCode("straße"), null);
+  assertEquals(normalizePartnerCode("ﬁesta26"), null, "a ligature is not two letters");
+  assertEquals(normalizePartnerCode("MÉXICO26"), null);
 });
 
 Deno.test("mesa2026 and MESA2026 both check as the stored MESA2026 with 10 off", async () => {
@@ -139,7 +150,7 @@ Deno.test("the reply: ok carries the code and the percent, never the partner", a
   const res = await answerPartnerCodeCheck(client, user(), { code: "mesa2026" }, "consumer-partner-code-check");
   assertEquals(res.status, 200);
   const body = await res.json();
-  assertEquals(body, { ok: true, code: "ok", partner_code: "MESA2026", discount_percent: 10 });
+  assertEquals(body, { ok: true, code: "ok", partner_code: "MESA2026", discount_percent: 10, prices: [] });
   assert(!JSON.stringify(body).includes(PARTNER_ACCOUNT));
   assertEquals(rpcs, [{ name: "limit_take", args: { p_key: "partner_code_checks_per_session", p_subject: PAYER } }]);
 });
@@ -160,10 +171,10 @@ Deno.test("the reply: refusals carry the word and both sentences", async () => {
 });
 
 Deno.test("the reply: a malformed string is answered without a lookup or a slot; a bad body is 400", async () => {
-  const { client, ops, rpcs } = fakeAdmin({});
+  const { client, ops, rpcs } = fakeAdmin({ table: db([]) });
   const res = await answerPartnerCodeCheck(client, user(), { code: "x y" }, "f");
   assertEquals((await res.json()).code, "not_found");
-  assertEquals([ops.length, rpcs.length], [0, 0]);
+  assertEquals([ops.filter((o) => o.table !== "app_config").length, rpcs.length], [0, 0]);
   assertEquals((await answerPartnerCodeCheck(client, user(), {}, "f")).status, 400);
   assertEquals((await answerPartnerCodeCheck(client, user(), { code: "MESA2026", place_id: "nope" }, "f")).status, 400);
 });
@@ -186,7 +197,7 @@ Deno.test("auth: after the limit the answer is 429, nothing is looked up, and on
   } finally {
     console.warn = warn;
   }
-  assertEquals(ops.length, 0, "a refused check never reads a code");
+  assertEquals(ops.filter((o) => o.table !== "app_config").length, 0, "a refused check never reads a code");
   assertEquals(lines.length, 1);
   assert(lines[0].includes(PAYER), lines[0]);
 });
@@ -195,7 +206,7 @@ Deno.test("auth: a limit that cannot be asked refuses with 500, never checks unl
   const { client, ops } = fakeAdmin({ table: db([codeRow()]), rpc: () => ({ error: { message: "down" } }) });
   const res = await answerPartnerCodeCheck(client, user(), { code: "MESA2026" }, "f");
   assertEquals(res.status, 500);
-  assertEquals(ops.length, 0);
+  assertEquals(ops.filter((o) => o.table !== "app_config").length, 0);
 });
 
 Deno.test("each check asks the limit for its own slot; a refused slot answers 429 (the race itself is limit_take's)", async () => {
@@ -253,7 +264,7 @@ function startDb(codes: Row[], opts: { flag: boolean }, owners: Array<{ place_id
   };
 }
 
-Deno.test("start: no code sent reads nothing; flag off ignores a sent code as not_available", async () => {
+Deno.test("start: no code sent reads nothing; flag off reads no code and the start refuses partner_codes_off", async () => {
   for (const raw of [undefined, null, "", "   "]) {
     const { client, ops } = fakeAdmin({ table: startDb([codeRow()], { flag: true }) });
     assertEquals(await partnerCodeForStart(client, { raw, payerId: PAYER }, NOW), { status: "none" });
@@ -262,7 +273,44 @@ Deno.test("start: no code sent reads nothing; flag off ignores a sent code as no
   const { client, ops } = fakeAdmin({ table: startDb([codeRow()], { flag: false }) });
   assertEquals(await partnerCodeForStart(client, { raw: "MESA2026", payerId: PAYER }, NOW), { status: "not_available" });
   assert(ops.every((o) => o.table !== "partner_codes"), "the flag off never reads a code");
-  assertEquals(partnerAnswerFields({ status: "not_available" }, { list_cents: 0, discount_cents: 0 }), { partner_code: "not_available" });
+  assertEquals(partnerAnswerFields({ status: "not_available" }, { list_cents: 0, discount_cents: 0 }), {});
+  const off = startCodeRefusal({ status: "not_available" });
+  assertEquals(off?.code, "partner_codes_off");
+  assert((off?.message as { en: string; es: string }).en && (off?.message as { en: string; es: string }).es);
+  assertEquals(startCodeRefusal({ status: "none" }), null);
+  assertEquals(startCodeRefusal({ status: "ok", code: "MESA2026" }), null);
+  assertEquals(startCodeRefusal({ status: "expired" })?.code, "expired");
+});
+
+// ── The price on the screen is the server's (MESITA-5894) ──────────────────
+
+Deno.test("money: the check answers each list amount's charge with the start's own rounding", async () => {
+  const { client } = fakeAdmin({ table: db([codeRow({ expires_at: "2099-01-01T00:00:00Z" })]) });
+  const amounts = [10900, 99900, 49315, 100];
+  const body = await (await answerPartnerCodeCheck(client, user(), { code: "mesa2026", list_cents: amounts }, "f")).json();
+  assertEquals(body.prices, amounts.map((list) => ({ list_cents: list, charge_cents: partnerPrice(list, "MESA2026").charge_cents })));
+  assertEquals(body.prices.map((p: { charge_cents: number }) => p.charge_cents), [9810, 89910, 44383, 90]);
+  for (const bad of [[0], [-5], [1.5], ["100"], Array(9).fill(100), "100"]) {
+    const res = await answerPartnerCodeCheck(client, user(), { code: "MESA2026", list_cents: bad }, "f");
+    assertEquals(res.status, 400, JSON.stringify(bad));
+  }
+  assertEquals(listAmountsOf([100, 100, 200]), [100, 200]);
+});
+
+Deno.test("a probe reads only the flag: no slot, no lookup; off, the check is 404 not_available before anything", async () => {
+  const on = fakeAdmin({ table: db([codeRow()]) });
+  const probe = await answerPartnerCodeCheck(on.client, user(), { probe: true }, "f");
+  assertEquals([probe.status, await probe.json()], [200, { ok: true, on: true }]);
+  assertEquals(on.ops.map((o) => o.table), ["app_config"]);
+  assertEquals(on.rpcs, []);
+
+  const off = fakeAdmin({ table: startDb([codeRow()], { flag: false }) });
+  for (const body of [{ probe: true }, { code: "MESA2026" }]) {
+    const res = await answerPartnerCodeCheck(off.client, user(), body, "f");
+    assertEquals([res.status, (await res.json()).code], [404, "not_available"]);
+  }
+  assertEquals(off.ops.map((o) => o.table), ["app_config", "app_config"]);
+  assertEquals(off.rpcs, []);
 });
 
 Deno.test("start: a code is checked again on the server: ok, not_found, expired, deactivated, own code, the place's owner", async () => {

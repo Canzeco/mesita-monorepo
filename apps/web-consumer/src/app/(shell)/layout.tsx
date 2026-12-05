@@ -28,6 +28,7 @@ import {
 import { ConsumerIdentityProvider } from "@/lib/identity-context";
 import { GuestLanguageProvider } from "@/i18n/GuestLanguageProvider";
 import { RealtimeProvider } from "@/lib/realtime/RealtimeProvider";
+import { ReservationEventsProvider } from "@/lib/use-live-reservations";
 import { ShareLinkTracker } from "@/components/consumer/share/ShareLinkTracker";
 import { consumerCanBrowse } from "@/lib/consumer-onboarding";
 import { isOpenToAnonymous } from "@/lib/routes/map";
@@ -221,54 +222,58 @@ export default async function ConsumerShellLayout({
             userId={viewer === "member" && user ? user.id : null}
             enabled={realtime}
           >
-            <ShareLinkTracker />
-            <div className="relative flex flex-1 flex-col overflow-hidden">
-              {/* A ticket left open, on every screen with the bar (MESITA-3906),
+            {/* The tab's one reservation listener (MESITA-5890): every
+                reservation read re-reads through it. */}
+            <ReservationEventsProvider>
+              <ShareLinkTracker />
+              <div className="relative flex flex-1 flex-col overflow-hidden">
+                {/* A ticket left open, on every screen with the bar (MESITA-3906),
               at the very top of the app above every header (MESITA-4069,
               Pato: "this message must go on top of the header, at the top
               of the app, like the yellow warning"; above the tab bar under
               MESITA-4051). */}
-              <PendingTicketBanner />
-              {/* Body + modal host only: the @modal slot must not sit above
+                <PendingTicketBanner />
+                {/* Body + modal host only: the @modal slot must not sit above
               BottomNav. An `inset-0` host as a sibling after the tab bar
               covered its hit targets even with pointer-events-none on the
               wrapper (MESITA-2747). Where the bar shows is the route
               map's `bar` (the place screen hides it, MESITA-3300). */}
-              {/* The stage: a drill-in slides the new screen in over the old
+                {/* The stage: a drill-in slides the new screen in over the old
               one, Back slides it away (MESITA-3644). */}
-              <ScreenStage>
-                {children}
-                {/* Home and Search need a location (MESITA-4589, narrowed by
+                <ScreenStage>
+                  {children}
+                  {/* Home and Search need a location (MESITA-4589, narrowed by
                 Pato 2026-11-21: "location only needed for home and for
                 search, not for all the app"): over their screen, under the
                 tab bar, so Pay and Me stay reachable. */}
-                <LocationGate />
-                {/* The tapped tab's placeholder, drawn on finger-down over the
+                  <LocationGate />
+                  {/* The tapped tab's placeholder, drawn on finger-down over the
                 old screen until the new one commits (MESITA-2846). */}
-                <PendingScreen
-                  frames={Object.fromEntries(
-                    BAR_HREFS.map((href) => [
-                      href,
-                      <ShellLoadingFor key={href} bare={href} />,
-                    ]),
-                  )}
-                />
-                <div
-                  className={cn(
-                    "pointer-events-none absolute inset-0",
-                    Z_ROUTE_MODAL,
-                  )}
-                >
-                  {modal}
-                </div>
-              </ScreenStage>
-              <BottomNav />
-              <PendingSignIntent />
-              <WelcomeModal />
-              <SignGateModal />
-              <AddCardModal />
-              <SuspendedScreen />
-            </div>
+                  <PendingScreen
+                    frames={Object.fromEntries(
+                      BAR_HREFS.map((href) => [
+                        href,
+                        <ShellLoadingFor key={href} bare={href} />,
+                      ]),
+                    )}
+                  />
+                  <div
+                    className={cn(
+                      "pointer-events-none absolute inset-0",
+                      Z_ROUTE_MODAL,
+                    )}
+                  >
+                    {modal}
+                  </div>
+                </ScreenStage>
+                <BottomNav />
+                <PendingSignIntent />
+                <WelcomeModal />
+                <SignGateModal />
+                <AddCardModal />
+                <SuspendedScreen />
+              </div>
+            </ReservationEventsProvider>
           </RealtimeProvider>
         </GuestLanguageProvider>
       </ConsumerIdentityProvider>

@@ -15,7 +15,7 @@ import { placeHears } from "../bills/guest-bill.ts";
 import { receivedBillId } from "../bills/tab.ts";
 import { claimCredit } from "../wallet/gift-claim.ts";
 import { sendCredit } from "../wallet/gift-send.ts";
-import { writeReservation } from "../reservations/reservation-doc.ts";
+import { guestTellsSettled, writeReservation } from "../reservations/reservation-doc.ts";
 import { runBillsSweep } from "../bills/sweep-cron.ts";
 import type { BillRow } from "../bills/pay-bill.ts";
 import { type FakeOp, fakeAdmin } from "../testing/fake-admin.ts";
@@ -138,6 +138,8 @@ Deno.test("a reservation's status change tells its place and its guest, once eac
   const db = stubbed({ rows: { reservations: { consumer_id: GUEST, place_id: PLACE } }, rpcs: { reservation_write: true } });
   const res = await writeReservation(db.admin, { mode: "update", id: ROW, patch: { state: "confirmed" } });
   assert(res.ok);
+  // The nudge runs past the write's answer (tellGuestSoon, MESITA-5890).
+  await guestTellsSettled();
   assertEquals(db.toPlace(), [place(PLACE, { kind: "reservation", id: ROW })]);
   assertEquals(db.sent().filter((m) => m.topic === `user:${GUEST}`).length, 1);
 });
@@ -154,6 +156,7 @@ Deno.test("a guest's new booking tells its place once, with the place it already
 Deno.test("a reservation write the place cannot see (a note) tells no one", async () => {
   const db = stubbed({ rows: { reservations: { consumer_id: GUEST, place_id: PLACE } }, rpcs: { reservation_write: true } });
   await writeReservation(db.admin, { mode: "update", id: ROW, patch: { outcome_note: "a note" } });
+  await guestTellsSettled();
   assertEquals(db.sent().length, 0);
 });
 

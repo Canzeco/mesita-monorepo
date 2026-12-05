@@ -5,6 +5,10 @@
 // another partner holds or ever held answers taken; the two lists return
 // only the caller's rows, each amount with its currency; and with the flag
 // off every function answers not_available and reads nothing.
+// MESITA-5894: a create takes a limit slot before it can say taken; "straße"
+// is refused before upper-casing; a 23P01 with no live code on re-read
+// answers try_again, never has_active_code with no code; the payouts read
+// makes no Stripe call and the login link is made only on the tap.
 //
 // The database is a fake that keeps Postgres's promises for partner_codes:
 // code unique for ever (23505) and one live code per partner (23P01).
@@ -58,7 +62,7 @@ const partner = (id: string, consumer: string, over: Partial<Partner> = {}): Par
 });
 
 /** The tables as Postgres keeps them. */
-function db(opts: { flag?: boolean; partners?: Partner[]; codes?: Code[]; commissions?: Commission[] } = {}) {
+function db(opts: { flag?: boolean; partners?: Partner[]; codes?: Code[]; commissions?: Commission[]; limitLeft?: number; clockAhead?: boolean } = {}) {
   const partners = opts.partners ?? [];
   const codes = opts.codes ?? [];
   const commissions = opts.commissions ?? [];
@@ -78,7 +82,8 @@ function db(opts: { flag?: boolean; partners?: Partner[]; codes?: Code[]; commis
     if (op.table === "partner_codes" && op.kind === "insert") {
       const row = op.payload as { partner_id: string; code: string; expires_at: string };
       if (codes.some((c) => c.code === row.code)) return { error: { code: "23505", message: "duplicate key value violates unique constraint" } };
-      if (codes.some((c) => c.partner_id === row.partner_id && live(c, NOW))) {
+      // clockAhead: the database's clock still sees the last code live.
+      if (codes.some((c) => c.partner_id === row.partner_id && live(c, opts.clockAhead ? NOW - 5_000 : NOW))) {
         return { error: { code: "23P01", message: "conflicting key value violates exclusion constraint" } };
       }
       const made = { ...row, created_at: new Date(NOW).toISOString(), deactivated_at: null };
@@ -98,7 +103,12 @@ function db(opts: { flag?: boolean; partners?: Partner[]; codes?: Code[]; commis
     if (op.table === "places") return { data: places.filter((r) => ids.includes(r.id)) };
     return { data: null };
   };
-  return { codes, fake: fakeAdmin({ table }) };
+  let left = opts.limitLeft ?? Infinity;
+  const rpc = (name: string): FakeResult =>
+    name === "limit_take"
+      ? (left-- > 0 ? { data: { ok: true, code: "ok" } } : { data: { ok: false, code: "limit", retry_at: "2026-12-06T12:00:00+00:00" } })
+      : { data: { ok: true } };
+  return { codes, fake: fakeAdmin({ table, rpc }) };
 }
 
 const commission = (over: Partial<Commission>): Commission => ({
@@ -128,6 +138,50 @@ Deno.test("the word: trimmed and upper-cased; letters and digits, 4 to 15", () =
   assertEquals(partnerCodeShapeRefusal("A".repeat(16)), "too_long");
   assertEquals(partnerCodeShapeRefusal("A".repeat(15)), null);
   assertEquals(partnerCodeShapeRefusal("MESA-26"), "characters");
+  // Characters before upper-casing: "straße".toUpperCase() is "STRASSE".
+  assertEquals(partnerCodeShapeRefusal("straße"), "characters");
+  assertEquals(partnerCodeShapeRefusal("CAFÉ2026"), "characters");
+});
+
+Deno.test("create: straße is refused as characters and writes nothing; no slot is spent on a malformed word", async () => {
+  const { codes, fake } = db({ partners: [partner(P_ANA, ANA)] });
+  const res = await createPartnerCode(fake.client, user(ANA), { code: "straße" }, NOW);
+  assertEquals(res.status, 400);
+  assertEquals((await res.json()).reason, "characters");
+  assertEquals(codes, []);
+  assertEquals(fake.rpcs, []);
+});
+
+Deno.test("create: each create that can answer taken takes a slot of the checks limit; past it, 429 and no lookup", async () => {
+  const held: Code = { code: "TAKEN1", partner_id: P_BEN, created_at: "2025-01-01T00:00:00Z", expires_at: "2026-01-01T00:00:00Z", deactivated_at: null };
+  const { fake } = db({ partners: [partner(P_ANA, ANA), partner(P_BEN, BEN)], codes: [held], limitLeft: 2 });
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    const answers = [];
+    for (const word of ["TAKEN1", "TAKEN1", "TAKEN1"]) {
+      const res = await createPartnerCode(fake.client, user(ANA), { code: word }, NOW);
+      answers.push([res.status, (await res.json()).code]);
+    }
+    assertEquals(answers, [[409, "taken"], [409, "taken"], [429, "limit"]]);
+  } finally {
+    console.warn = warn;
+  }
+  assertEquals(fake.rpcs.map((r) => [r.name, r.args.p_key, r.args.p_subject]), Array(3).fill(["limit_take", "partner_code_checks_per_session", ANA]));
+  const lookups = fake.ops.filter((o) => o.table === "partner_codes" && "code" in o.filters);
+  assertEquals(lookups.length, 2, "the refused create never looked the word up");
+});
+
+Deno.test("create: a 23P01 whose re-read finds no live code (the database's clock still has the last one) answers try_again, never a code-less has_active_code", async () => {
+  const ending: Code = { code: "VIEJO2025", partner_id: P_ANA, created_at: "2025-12-05T12:00:00Z", expires_at: "2026-12-05T11:59:58Z", deactivated_at: null };
+  const { codes, fake } = db({ partners: [partner(P_ANA, ANA)], codes: [ending], clockAhead: true });
+  const res = await createPartnerCode(fake.client, user(ANA), { code: "NUEVO2026" }, NOW);
+  assertEquals(res.status, 409);
+  const body = await res.json();
+  assertEquals(body.code, "try_again");
+  assert(body.message.en && body.message.es);
+  assert(!("partner_code" in body));
+  assertEquals(codes.length, 1);
 });
 
 Deno.test("expiry: 12 calendar months from now", () => {
@@ -280,7 +334,7 @@ Deno.test("purchases: only the caller's rows in this Stripe mode, newest first, 
   assert(!JSON.stringify(body).includes("consumer"));
 });
 
-Deno.test("payouts: only the caller's transfers, newest first, and a login link into the Express dashboard", async () => {
+Deno.test("payouts: only the caller's transfers, newest first; the read makes no Stripe call, the tap makes the login link", async () => {
   const { fake } = db({
     partners: [partner(P_ANA, ANA, { stripe_account_id: "acct_ana", payouts_ready: true }), partner(P_BEN, BEN)],
     commissions: COMMISSIONS,
@@ -294,13 +348,25 @@ Deno.test("payouts: only the caller's transfers, newest first, and a login link 
   const body = await res.json();
   assertEquals(body.transfers.map((t: { transfer_id: string }) => t.transfer_id), ["tr_2", "tr_1"]);
   assertEquals(body.transfers.map((t: Record<string, unknown>) => [t.amount_cents, t.currency, t.status]), [[26_73, "mxn", "reversed"], [26_73, "usd", "transferred"]]);
-  assertEquals(body.dashboard_url, "https://connect.stripe.com/express/abc");
+  assertEquals([body.dashboard, body.dashboard_url], [true, null]);
+  assertEquals(calls, [], "a read makes no Stripe POST");
+
+  const tap = await (await listPartnerPayouts({ admin: fake.client, stripe, livemode: false }, user(ANA), { dashboard_link: true })).json();
+  assertEquals(tap.dashboard_url, "https://connect.stripe.com/express/abc");
   assertEquals(calls, ["POST accounts/acct_ana/login_links"]);
 
-  // Stripe refusing the link (an account still onboarding) still answers the list.
+  // Stripe refusing the link still answers the list.
   const broken: StripeCall = () => Promise.reject(new Error("not onboarded"));
-  const r2 = await (await listPartnerPayouts({ admin: fake.client, stripe: broken, livemode: false }, user(ANA))).json();
+  const r2 = await (await listPartnerPayouts({ admin: fake.client, stripe: broken, livemode: false }, user(ANA), { dashboard_link: true })).json();
   assertEquals([r2.ok, r2.dashboard_url, r2.transfers.length], [true, null, 2]);
+
+  // An account still onboarding, or of the other Stripe mode: no dashboard, and a tap asks Stripe nothing.
+  for (const over of [{ payouts_ready: false }, { stripe_livemode: true }]) {
+    const other = db({ partners: [partner(P_ANA, ANA, { stripe_account_id: "acct_ana", payouts_ready: true, ...over })] });
+    calls.length = 0;
+    const r = await (await listPartnerPayouts({ admin: other.fake.client, stripe, livemode: false }, user(ANA), { dashboard_link: true })).json();
+    assertEquals([r.dashboard, r.dashboard_url, calls], [false, null, []]);
+  }
 });
 
 Deno.test("lists: a guest who is not a partner answers not_partner and reads no commission", async () => {

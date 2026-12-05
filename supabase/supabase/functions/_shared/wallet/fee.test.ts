@@ -30,7 +30,7 @@
 // (wallet_fee_at_charge.test.sql and its _concurrent twin).
 
 import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
-import type { PurchaseCardRow, PurchaseStore } from "./purchase-pi.ts";
+import { correctFeeMark, type PurchaseCardRow, type PurchaseStore, settlePurchaseByPaymentIntent } from "./purchase-pi.ts";
 import { inFlight, runVoucherCard } from "./voucher-card.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -367,16 +367,17 @@ function feeWorld(fee: Record<string, unknown> | Error, rpcResult: { data?: unkn
   const cleared: Record<string, unknown>[] = [];
   const admin = {
     rpc: (name: string, args: Record<string, unknown>) => {
+      if (name === "wallet_note_finding") {
+        // MESITA-5888: the finding's one writer (a recurrence reopens it in SQL).
+        findings.push({ check_key: args.p_check, subject_kind: args.p_subject_kind, subject_id: args.p_subject_id, detail: args.p_detail });
+        return Promise.resolve({ data: "finding-1", error: null });
+      }
       writes.push({ name, args });
       return Promise.resolve(rpcResult);
     },
     from: (table: string) => {
       assertEquals(table, "wallet_reconcile_findings");
       return {
-        upsert: (row: Record<string, unknown>) => {
-          findings.push(row);
-          return Promise.resolve({ error: null });
-        },
         delete: () => {
           const filters: Record<string, unknown> = {};
           cleared.push(filters);
@@ -461,7 +462,7 @@ Deno.test("fee returned: whole yen come back as the ledger's hundredths; a fee i
 Deno.test("fee finding: a finding that cannot be written throws, so a receiver answers 500 and Stripe retries", async () => {
   const usd = feeWorld({ id: "fee_u", amount: 50, amount_refunded: 50, currency: "usd" });
   // deno-lint-ignore no-explicit-any
-  (usd.admin as any).from = () => ({ upsert: () => Promise.resolve({ error: { message: "timeout" } }) });
+  (usd.admin as any).rpc = () => Promise.resolve({ data: null, error: { message: "timeout" } });
   await assertRejects(() => recordFeeReturned(usd.admin, usd.stripe, "fee_u", [MARKED]), Error, "fee_finding: timeout");
 });
 
@@ -946,4 +947,101 @@ Deno.test("one home: no other file of the wallet writes the fee's word or comput
   }
   assertEquals(word, ["fee.ts"]);
   assertEquals(computes, []);
+});
+
+// ── MESITA-5888 (money): every settle path applies the fee check. The Wallet
+//    read and the cron settle through settlePurchaseByPaymentIntent, the
+//    Connect receiver through correctFeeMark directly: a PaymentIntent that
+//    took money without the fee over rows marked with it corrects the mark
+//    before the credit, as the buy's replay does. ──────────────────────────
+
+function settleArgs(id: string, over: Record<string, unknown> = {}) {
+  return {
+    id,
+    stripe_account_id: "acct_place",
+    stripe_payment_intent_id: "pi_1",
+    created_at: new Date(NOW - 60_000).toISOString(),
+    available_at: null,
+    bonus_available_at: null,
+    pay_source: "card",
+    ...over,
+  };
+}
+
+function settledBasket() {
+  const marked = { status: "open", stripe_payment_intent_id: "pi_1", fee_collected: FEE_AT_CHARGE };
+  const w = world(row(marked), [row({ ...marked, id: FOLLOWER })]);
+  w.intentIs({ id: "pi_1", status: "succeeded", application_fee_amount: null, metadata: { purchase_id: LEAD } });
+  return w;
+}
+
+Deno.test("settle by PI: a no-fee PaymentIntent that succeeded over rows marked with the fee corrects the mark, then credits", async () => {
+  const w = settledBasket();
+  assertEquals(await settlePurchaseByPaymentIntent(w.store, w.stripe, settleArgs(LEAD), NOW), "credited");
+  assertEquals(w.log, ["unmarkFee", "credit:lead"]);
+  assertEquals([w.row(LEAD).fee_collected, w.row(FOLLOWER).fee_collected], [NO_FEE_AT_CHARGE, NO_FEE_AT_CHARGE]);
+  // The follower's own settle finds nothing left to correct.
+  assertEquals(await settlePurchaseByPaymentIntent(w.store, w.stripe, settleArgs(FOLLOWER, { basket_lead_id: LEAD }), NOW), "credited");
+  assertEquals(w.log, ["unmarkFee", "credit:lead", "credit:follower"]);
+});
+
+Deno.test("settle by PI: a follower settled first corrects the whole basket's mark through its lead", async () => {
+  const w = settledBasket();
+  assertEquals(await settlePurchaseByPaymentIntent(w.store, w.stripe, settleArgs(FOLLOWER, { basket_lead_id: LEAD }), NOW), "credited");
+  assertEquals([w.row(LEAD).fee_collected, w.row(FOLLOWER).fee_collected], [NO_FEE_AT_CHARGE, NO_FEE_AT_CHARGE]);
+});
+
+Deno.test("settle by PI: settlers at once (the Wallet read, the cron, a follower) credit each row once and end on the corrected mark", async () => {
+  const w = settledBasket();
+  const outs = await Promise.all([
+    settlePurchaseByPaymentIntent(w.store, w.stripe, settleArgs(LEAD), NOW),
+    settlePurchaseByPaymentIntent(w.store, w.stripe, settleArgs(LEAD), NOW),
+    settlePurchaseByPaymentIntent(w.store, w.stripe, settleArgs(FOLLOWER, { basket_lead_id: LEAD }), NOW),
+  ]);
+  assertEquals(outs.filter((o) => o === "credited").length, 2);
+  assertEquals(w.log.filter((l) => l.startsWith("credit:")).sort(), ["credit:follower", "credit:lead"]);
+  assertEquals([w.row(LEAD).fee_collected, w.row(FOLLOWER).fee_collected], [NO_FEE_AT_CHARGE, NO_FEE_AT_CHARGE]);
+  // Every credit came after a correction.
+  assert(w.log.indexOf("unmarkFee") < w.log.findIndex((l) => l.startsWith("credit:")));
+});
+
+Deno.test("settle by PI: a PaymentIntent that carries the fee, an unmarked row, or one still waiting for the guest changes no mark", async () => {
+  const withFee = settledBasket();
+  withFee.intentIs({ application_fee_amount: 10000 });
+  assertEquals(await settlePurchaseByPaymentIntent(withFee.store, withFee.stripe, settleArgs(LEAD), NOW), "credited");
+  assertEquals(withFee.log, ["credit:lead"]);
+  assertEquals(withFee.row(LEAD).fee_collected, FEE_AT_CHARGE);
+
+  const unmarked = world(row({ status: "open", stripe_payment_intent_id: "pi_1" }));
+  unmarked.intentIs({ status: "succeeded", application_fee_amount: null });
+  assertEquals(await settlePurchaseByPaymentIntent(unmarked.store, unmarked.stripe, settleArgs(LEAD), NOW), "credited");
+  assertEquals(unmarked.log, ["credit:lead"]);
+
+  const waiting = settledBasket();
+  waiting.intentIs({ status: "requires_action" });
+  assertEquals(await settlePurchaseByPaymentIntent(waiting.store, waiting.stripe, settleArgs(LEAD), NOW), "pending");
+  assertEquals(waiting.log, []);
+  assertEquals(waiting.row(LEAD).fee_collected, FEE_AT_CHARGE);
+});
+
+Deno.test("settle by PI: a processing no-fee PaymentIntent over marked rows is corrected and left pending, never cancelled", async () => {
+  const w = settledBasket();
+  w.intentIs({ status: "processing" });
+  assertEquals(await settlePurchaseByPaymentIntent(w.store, w.stripe, settleArgs(LEAD, { created_at: new Date(NOW - 60 * 60_000).toISOString() }), NOW), "pending");
+  assertEquals(w.log, ["unmarkFee"]);
+  assertEquals(w.calls, []);
+});
+
+Deno.test("receiver: correctFeeMark on payment_intent.succeeded corrects the lead and its followers; a failed write throws so Stripe retries", async () => {
+  const w = settledBasket();
+  const rows = [w.row(LEAD), w.row(FOLLOWER)];
+  assertEquals(await correctFeeMark(w.store, { leadId: LEAD, piId: "pi_1", rows, pi: { status: "succeeded", application_fee_amount: null } }), true);
+  assertEquals([w.row(LEAD).fee_collected, w.row(FOLLOWER).fee_collected], [NO_FEE_AT_CHARGE, NO_FEE_AT_CHARGE]);
+  assertEquals(await correctFeeMark(w.store, { leadId: LEAD, piId: "pi_1", rows, pi: { status: "succeeded", application_fee_amount: 10000 } }), false);
+  const broken: PurchaseStore = { ...w.store, unmarkFee: () => Promise.reject(new Error("purchase_unmark_fee: timeout")) };
+  await assertRejects(
+    () => correctFeeMark(broken, { leadId: LEAD, piId: "pi_1", rows, pi: { status: "succeeded" } }),
+    Error,
+    "purchase_unmark_fee: timeout",
+  );
 });

@@ -29,7 +29,9 @@
 //                PaymentIntent checks it against the rows once they name it
 //                (chargeFollowsRows) and before it can take money; the same
 //                tap's replay applies the same rule to the PaymentIntent it
-//                reads (intentFollowsRows, MESITA-5838). A PaymentIntent
+//                reads (intentFollowsRows, MESITA-5838), and so does every
+//                settle path: the Wallet read, the cron and the Connect
+//                receiver (purchase-pi.ts correctFeeMark, MESITA-5888). A PaymentIntent
 //                that already took money without the fee is never cancelled:
 //                its rows' mark is corrected to 'invoice' instead, so no row
 //                says "fee taken at the charge" over a charge that took none.
@@ -233,8 +235,9 @@ function feeIdOf(ref: unknown): string | null {
 /** The two ways a marked row's fee_refunded_cents can stay behind Stripe's
  *  number, each a finding on Admin's Money issues (wallet_reconcile_findings,
  *  the table the nightly check writes; no nightly run ever clears these two
- *  keys, so each stays open until Pato marks it resolved or the fee is
- *  recorded):
+ *  keys, so each stays open, whatever its age, until Pato marks it resolved
+ *  or the fee is recorded; one that happens again after it was resolved
+ *  lists again, MESITA-5888):
  *    fee_currency_mismatch  the ApplicationFee is in another currency than
  *                           its rows: nothing is recorded (recordFeeReturned)
  *    fee_returned_failed    Mesita's own refund went through but the fee read
@@ -246,14 +249,20 @@ export const FEE_FINDING_CURRENCY = "fee_currency_mismatch";
 export const FEE_FINDING_READ_FAILED = "fee_returned_failed";
 export type FeeFinding = typeof FEE_FINDING_CURRENCY | typeof FEE_FINDING_READ_FAILED;
 
-/** Writes (or bumps) the finding on a purchase row. A failure throws: the
- *  caller decides whether that answers 500 (a receiver) or is logged (a door
- *  whose refund already went through). */
+/** Writes (or bumps) the finding on a purchase row, through
+ *  wallet_note_finding (MESITA-5888): a finding Pato already marked resolved
+ *  that happens again on the same purchase takes a new id, so it lists again
+ *  on Money issues; an unresolved one is only bumped. The finding takes the
+ *  purchase's Stripe mode in SQL. A failure throws: the caller decides
+ *  whether that answers 500 (a receiver) or is logged (a door whose refund
+ *  already went through). */
 export async function noteFeeFinding(admin: SupabaseClient, check: FeeFinding, purchaseId: string, detail: Record<string, unknown>): Promise<void> {
-  const { error } = await admin.from("wallet_reconcile_findings").upsert(
-    { check_key: check, subject_kind: "purchase", subject_id: purchaseId, detail, last_seen_at: new Date().toISOString() },
-    { onConflict: "check_key,subject_kind,subject_id" },
-  );
+  const { error } = await admin.rpc("wallet_note_finding", {
+    p_check: check,
+    p_subject_kind: "purchase",
+    p_subject_id: purchaseId,
+    p_detail: detail,
+  });
   if (error) throw new Error(`fee_finding: ${error.message}`);
 }
 

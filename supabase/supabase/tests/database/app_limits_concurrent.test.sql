@@ -3,6 +3,7 @@
 -- wrote would let both through. This file runs the race for real: two more
 -- database sessions (dblink), the first left uncommitted while the second
 -- starts. Then two different subjects at once: neither waits for the other.
+-- Then two takes of one act at once (MESITA-5896): one slot, not two.
 --
 -- NOT wrapped in begin/rollback like its neighbours: the other two sessions
 -- only see committed rows, so what they write is committed and deleted at the
@@ -60,6 +61,10 @@ $$;
 create function pg_temp.take(p_subject text) returns text language sql as $$
   select format($q$select public.limit_take('test_race_5708', %L)$q$, p_subject);
 $$;
+-- MESITA-5896: one take for a subject and an act (a voucher buy's request_id).
+create function pg_temp.take_ref(p_subject text, p_ref text) returns text language sql as $$
+  select format($q$select public.limit_take('test_race_5708', %L, %L)$q$, p_subject, p_ref);
+$$;
 
 -- True once the session p_pid is waiting for a lock.
 create function pg_temp.waits_for_lock(p_pid integer) returns boolean language plpgsql as $$
@@ -83,7 +88,7 @@ create function pg_temp.hits(p_subject text) returns integer language sql as $$
   select count(*)::integer from public.app_limit_hits where key = 'test_race_5708' and subject = p_subject;
 $$;
 
-select plan(10);
+select plan(14);
 
 select pg_temp.sweep();
 
@@ -150,6 +155,36 @@ do $$ begin perform extensions.dblink_exec('race_a', 'commit'); end; $$;
 select is(
   array[pg_temp.takes('00000000-0000-4000-8000-000000025708'), pg_temp.takes('00000000-0000-4000-8000-000000035708')],
   array[1, 1], 'each subject holds its one take');
+
+-- ━━━ One act, two takes at once (MESITA-5896) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+-- Two taps of one purchase (one request_id) both reach the take before
+-- either has a row: the second waits on the first, then finds its take and
+-- writes nothing. One purchase, one slot.
+do $$
+begin
+  perform extensions.dblink_disconnect('race_b');
+  perform extensions.dblink_connect('race_b', pg_temp.conn());
+end;
+$$;
+truncate race_b;
+insert into race_b select pid from extensions.dblink('race_b', 'select pg_backend_pid()') as t(pid integer);
+
+do $$ begin perform extensions.dblink_exec('race_a', 'begin'); end; $$;
+select is(
+  (select r ->> 'code' from extensions.dblink('race_a',
+     pg_temp.take_ref('00000000-0000-4000-8000-000000045896', '00000000-0000-4000-8000-0000000a5896')) as t(r jsonb)),
+  'ok', 'the first tap of the act takes a slot and has not committed');
+do $$ begin perform extensions.dblink_send_query('race_b',
+  pg_temp.take_ref('00000000-0000-4000-8000-000000045896', '00000000-0000-4000-8000-0000000a5896')); end; $$;
+select ok(pg_temp.waits_for_lock((select pid from race_b)),
+  'the second tap of the same act waits for the first');
+do $$ begin perform extensions.dblink_exec('race_a', 'commit'); end; $$;
+select is(
+  (select r ->> 'code' from extensions.dblink_get_result('race_b') as t(r jsonb)),
+  'again', 'then finds the act''s take');
+select is(pg_temp.takes('00000000-0000-4000-8000-000000045896'), 1,
+  'and writes none: two taps of one purchase spend one slot');
 
 -- ━━━ Leave nothing behind ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

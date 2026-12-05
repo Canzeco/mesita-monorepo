@@ -14,9 +14,13 @@ import { basketUnits, type BasketItem, buyRefusal, priceChanged, type PurchaseOr
 import { paymentsLivemode, paymentsPublishableKey, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 import { limitGiveBack, limitSubjectId, limitTake } from "../core/limits.ts";
 
-/** MESITA-5760: what the guest reads when today's purchases are used up.
- *  No number: the limit is Pato's to change (app_limits). */
-export const DAILY_LIMIT_ERROR = "You've reached today's limit. You can buy again tomorrow.";
+/** MESITA-5760: what the guest reads when the purchases of the window are
+ *  used up. No number: the limit is Pato's to change (app_limits). The
+ *  window rolls (24 h from each purchase, not a calendar day), so the apps
+ *  say when buying opens again from `retry_at` in the guest's own time
+ *  (place-profile lib/limit-reopen.ts, MESITA-5896); this line is for a
+ *  client that reads only `error`. */
+export const DAILY_LIMIT_ERROR = "You've reached the purchase limit for now. Try again later.";
 
 /** MESITA-5760 (Genesis M3, point 24): one slot of the guest's daily voucher
  *  purchases (app_limits voucher_buys_per_guest_day, limit_take). Null when
@@ -25,8 +29,11 @@ export const DAILY_LIMIT_ERROR = "You've reached today's limit. You can buy agai
  *  `retry_at` (when a slot frees); limit_take logs it in app_limit_hits. A
  *  take that could not be asked refuses too (500): a money door never sells
  *  past a limit it could not read. */
-export async function takeVoucherBuySlot(admin: SupabaseClient, userId: string): Promise<Response | null> {
-  const take = await limitTake(admin, "voucher_buys_per_guest_day", limitSubjectId(userId));
+export async function takeVoucherBuySlot(admin: SupabaseClient, userId: string, requestId: string): Promise<Response | null> {
+  // MESITA-5896: the slot is the request_id's. Two taps of one purchase at
+  // the same moment both pass the replay (no row yet) and both get here:
+  // the second finds the first's take and takes nothing.
+  const take = await limitTake(admin, "voucher_buys_per_guest_day", limitSubjectId(userId), requestId);
   if (take.status === "allowed") return null;
   if (take.status === "refused") {
     console.log("[consumer-voucher-buy]", JSON.stringify({ outcome: "daily_limit", retry_at: take.retryAt }));
@@ -38,7 +45,8 @@ export async function takeVoucherBuySlot(admin: SupabaseClient, userId: string):
 
 /** MESITA-5760: after a tap that took a slot, keeps it only when a purchase
  *  row of this request_id exists. With none (the tap was refused before its
- *  row, or resumed an earlier purchase), the slot goes back: the same
+ *  row, or resumed an earlier purchase), the request_id's own take goes
+ *  back (MESITA-5896: by its ref, never another purchase's): the same
  *  request_id tapped again finds no row, skips the replay and takes again,
  *  and one purchase never costs two slots. A row's tap keeps its slot, and
  *  its retries are the replay, which takes none. Never throws: a slot that
@@ -46,7 +54,7 @@ export async function takeVoucherBuySlot(admin: SupabaseClient, userId: string):
 export async function settleVoucherBuySlot(admin: SupabaseClient, userId: string, requestId: string): Promise<void> {
   try {
     if (await readRequestRow(admin, userId, requestId)) return;
-    const back = await limitGiveBack(admin, "voucher_buys_per_guest_day", limitSubjectId(userId));
+    const back = await limitGiveBack(admin, "voucher_buys_per_guest_day", limitSubjectId(userId), requestId);
     if (!back.ok) console.error("[consumer-voucher-buy]", JSON.stringify({ outcome: "limit_give_back_failed", error: back.error }));
   } catch (e) {
     console.error("[consumer-voucher-buy]", JSON.stringify({ outcome: "limit_give_back_failed", error: e instanceof Error ? e.message : String(e) }));
@@ -161,7 +169,7 @@ export async function buyVoucher(
   // unreachable, place_cap, in_progress, a resumed earlier purchase, a throw)
   // gives its slot back in the finally, so the guest's retry of the same
   // request_id, which finds no row and takes again, is not counted twice.
-  const overLimit = await takeVoucherBuySlot(admin, userId);
+  const overLimit = await takeVoucherBuySlot(admin, userId, requestId);
   if (overLimit) return overLimit;
 
   try {

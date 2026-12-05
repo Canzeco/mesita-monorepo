@@ -53,7 +53,7 @@ const SPECS: ToolSpec[] = [
     name: "a1_report_outcome",
     ef: "agent-booker-outcome-report",
     description:
-      "Registra el resultado de esta llamada con el restaurante, una sola vez, antes de despedirte. declined: el restaurante te dijo que no hay lugar. unreachable: te contestó una persona pero nunca llegaste con alguien que pueda reservar (conmutador sin salida, «llame más tarde»); Mesita reintenta. machine: solo contestó una máquina (un menú grabado como «marque 1 para…», una grabación o un buzón) y ninguna persona tomó la llamada; Mesita lo cuenta como que no contestaron y reintenta. wrong_number: contestaron y no es este restaurante.",
+      "Registra el resultado de esta llamada con el restaurante, una sola vez, antes de despedirte. declined: el restaurante te dijo que no hay lugar. unreachable: te contestó una persona pero nunca llegaste con alguien que pueda reservar (conmutador sin salida, «llame más tarde»); Mesita reintenta. machine: solo contestó una máquina (un menú grabado como «marque 1 para…», una grabación o un buzón) y ninguna persona tomó la llamada; Mesita lo cuenta como que no contestaron y reintenta. wrong_number: contestaron y no es este restaurante. En un aviso (cancelación, liberar opciones o cambio no aceptado) solo registras machine, cuando ninguna persona escuchó el aviso.",
     schema: body("Resultado de la llamada con el restaurante.", ["reference_code", "verdict"], {
       reference_code: REFERENCE_CODE_BOUND,
       run_id: RUN_ID,

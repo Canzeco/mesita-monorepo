@@ -21,7 +21,7 @@
 //       partner_code?: string  (MESITA-5752, behind genesis_partners) a
 //         partner's code: 10% off the whole payment, rounded half up, checked
 //         again here. Refused: not_found · expired · own_code, no Checkout.
-//         Flag off: ignored, and the answer carries partner_code: "not_available".
+//         Flag off: a sent code is refused with partner_codes_off, nothing opens.
 // Response (HTTP 200 unless noted):
 //   { ok: true, exists: true, place: { id, slug } }
 //   { ok: true, url, row_id, amount_cents, currency: "usd" }
@@ -32,7 +32,8 @@
 //   { ok: false, code: "below_minimum", error }
 //   { ok: false, code: "free_mode" | "sign_in" | "create_off" | "too_many_open"
 //                    | "slow_down" | "invalid" | "plans_off", error }
-//   { ok: false, code: "create_quota_exceeded", error, retry_at }
+//   429 { ok: false, code: "create_quota_exceeded", error, retry_at }  (MESITA-5896:
+//     429 like the free and Business doors)
 //   503 { ok: false, code: "stripe_unavailable" | "limit_unavailable" | "partner_code_unavailable", error }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

@@ -3,20 +3,27 @@
 // transfers-only account, a later start (or two at once) links the same
 // account; account.updated flips payouts_ready for a partner's account and
 // touches no partner for a place's; a guest only ever reads their own row.
+// MESITA-5894: a second tap while Stripe still runs the first create (409)
+// gets the same account; past the key's 24 h a lost account is found by its
+// metadata, never doubled; a refresh always writes; a guest with no
+// consumers row reads no_profile; a partner who left reads deactivated.
 // The database and Stripe are fakes.
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
+import { StripeError } from "../integrations/stripe/stripe.ts";
 import type { AuthedUser } from "../core/auth.ts";
 import { fakeAdmin, type FakeOp, type FakeResult } from "../testing/fake-admin.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
 import { type ConnectEvent, handleConnectEvent } from "../wallet/connect-events.ts";
 import {
   answerPartnerGet,
+  ACCOUNT_KEY_IN_USE_WAIT_MS,
   PARTNER_CAPABILITIES,
   PARTNER_CONTROLLER,
   partnerAccountParams,
   type PartnerRow,
   payoutsReadyFrom,
+  refreshPartnerAccount,
   startPartnerOnboarding,
 } from "./connect.ts";
 
@@ -30,7 +37,7 @@ const user = (id = GUEST) => ({ id, email: "ana@example.com", emailLower: "ana@e
 /** The partners table, the flag and (optionally) one place's account, as
  *  Postgres would answer them: consumer_id and stripe_account_id unique, an
  *  UPDATE applied only while its filters still hold. */
-function store(opts: { flag: boolean; rows?: PartnerRow[]; placeAccount?: string }) {
+function store(opts: { flag: boolean; rows?: PartnerRow[]; placeAccount?: string; noConsumer?: boolean }) {
   const rows: PartnerRow[] = opts.rows ?? [];
   let n = 0;
   const table = (op: FakeOp): FakeResult => {
@@ -46,41 +53,68 @@ function store(opts: { flag: boolean; rows?: PartnerRow[]; placeAccount?: string
       (!("stripe_account_id:is" in op.filters) || r.stripe_account_id === null);
     if (op.kind === "select") return { data: rows.find(match) ?? null };
     if (op.kind === "insert") {
+      if (opts.noConsumer) return { error: { code: "23503", message: "partners_consumer_id_fkey" } };
       const p = op.payload as { consumer_id: string };
       if (!rows.some((r) => r.consumer_id === p.consumer_id)) {
-        rows.push({ id: `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`, consumer_id: p.consumer_id, stripe_account_id: null, stripe_livemode: false, payouts_ready: false, deactivated_at: null });
+        rows.push({ id: `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`, consumer_id: p.consumer_id, stripe_account_id: null, stripe_livemode: false, payouts_ready: false, deactivated_at: null, created_at: "2026-12-05T09:00:00Z" });
       }
       return { data: null };
     }
     if (op.kind === "update") {
       const hit = rows.filter(match);
       for (const r of hit) Object.assign(r, op.payload);
-      return { data: hit.map((r) => ({ id: r.id })) };
+      return { data: hit.map((r) => ({ ...r })) };
     }
     return { data: null };
   };
-  return { rows, fake: fakeAdmin({ table }) };
+  return { rows, table, fake: fakeAdmin({ table }) };
 }
 
-/** Stripe as it behaves for these calls: one account per idempotency key,
- *  a link per ask, and each account's current state on a GET. */
-function fakeStripe(state: Record<string, Record<string, unknown>> = {}) {
+/** Stripe as it behaves for these calls: one account per idempotency key
+ *  (a key whose first request is still running answers 409
+ *  idempotency_key_in_use once, when `busyOnce` is set), the accounts listed
+ *  newest first with their metadata, a link per ask, and each account's
+ *  current state on a GET. `held`: accounts Stripe already has (a create
+ *  that reached Stripe before its row write failed). */
+function fakeStripe(state: Record<string, Record<string, unknown>> = {}, opts: { busyOnce?: boolean; held?: Array<Record<string, unknown>> } = {}) {
   const calls: Array<{ method: string; path: string; params?: Record<string, unknown>; key?: string }> = [];
   const byKey = new Map<string, string>();
+  const accounts: Array<Record<string, unknown>> = [...(opts.held ?? [])];
+  let busy = opts.busyOnce ?? false;
   let n = 0;
-  const call: StripeCall = async (method, path, params, opts) => {
-    calls.push({ method, path, params, key: opts?.idempotencyKey });
+  const call: StripeCall = async (method, path, params, opts2) => {
+    calls.push({ method, path, params, key: opts2?.idempotencyKey });
     await Promise.resolve();
     if (method === "POST" && path === "accounts") {
-      const key = opts?.idempotencyKey ?? `nokey${n}`;
-      if (!byKey.has(key)) byKey.set(key, `acct_partner_${++n}`);
+      const key = opts2?.idempotencyKey ?? `nokey${n}`;
+      if (busy) {
+        // The twin request is still running under this key: Stripe makes
+        // the account, but this request is told to come back.
+        busy = false;
+        if (!byKey.has(key)) {
+          byKey.set(key, `acct_partner_${++n}`);
+          accounts.unshift({ id: byKey.get(key), metadata: (params as { metadata?: unknown })?.metadata ?? {} });
+        }
+        throw new StripeError("accounts", "idempotency_error", "idempotency_key_in_use", 409, "in use");
+      }
+      if (!byKey.has(key)) {
+        byKey.set(key, `acct_partner_${++n}`);
+        accounts.unshift({ id: byKey.get(key), metadata: (params as { metadata?: unknown })?.metadata ?? {} });
+      }
       return { id: byKey.get(key), capabilities: { transfers: "inactive" }, payouts_enabled: false };
+    }
+    if (method === "GET" && path === "accounts") {
+      const after = params?.starting_after as string | undefined;
+      const from = after ? accounts.findIndex((a) => a.id === after) + 1 : 0;
+      const limit = Number(params?.limit ?? 10);
+      const page = accounts.slice(from, from + limit);
+      return { object: "list", data: page, has_more: from + limit < accounts.length };
     }
     if (method === "POST" && path === "account_links") return { url: `https://connect.stripe.com/setup/${String(params?.account)}` };
     if (method === "GET" && path.startsWith("accounts/")) return state[path.slice("accounts/".length)] ?? {};
     throw new Error(`unexpected ${method} ${path}`);
   };
-  return { call, calls, accountsMade: () => byKey.size };
+  return { call, calls, accounts, accountsMade: () => accounts.length - (opts.held?.length ?? 0) };
 }
 
 const partnerRow = (over: Partial<PartnerRow> = {}): PartnerRow => ({
@@ -151,7 +185,7 @@ Deno.test("flag on: the first start makes one partners row and one account; a se
   assertEquals(rows[0].consumer_id, GUEST);
   assertEquals(rows[0].stripe_account_id, "acct_partner_1");
 
-  const create = stripe.calls.find((c) => c.path === "accounts");
+  const create = stripe.calls.find((c) => c.method === "POST" && c.path === "accounts");
   assertEquals(create?.params?.capabilities, { transfers: { requested: true } });
   assertEquals(create?.params?.email, "ana@example.com");
   assertEquals(create?.key, `partner-connect:${rows[0].id}:test`);
@@ -162,7 +196,7 @@ Deno.test("flag on: the first start makes one partners row and one account; a se
   const second = await startPartnerOnboarding(deps, user(), { return_url: RETURN });
   assertEquals((await second.json()).url, "https://connect.stripe.com/setup/acct_partner_1");
   assertEquals(rows.length, 1);
-  assertEquals(stripe.calls.filter((c) => c.path === "accounts").length, 1, "no second account create");
+  assertEquals(stripe.calls.filter((c) => c.method === "POST" && c.path === "accounts").length, 1, "no second account create");
 });
 
 Deno.test("two first starts at once: one partners row, one account, both links for it", async () => {
@@ -208,10 +242,10 @@ Deno.test("get: a guest reads only their own row; another guest reads not a part
   const deps = { admin: fake.client, stripe: stripe.call, livemode: false };
 
   const mine = await answerPartnerGet(deps, user(GUEST));
-  assertEquals(await mine.json(), { ok: true, partner: true, stripe_status: "ready", partner_code: null });
+  assertEquals(await mine.json(), { ok: true, partner: true, deactivated: false, stripe_status: "ready", partner_code: null });
 
   const theirs = await answerPartnerGet(deps, user(OTHER));
-  assertEquals(await theirs.json(), { ok: true, partner: false, stripe_status: "none", partner_code: null });
+  assertEquals(await theirs.json(), { ok: true, partner: false, deactivated: false, stripe_status: "none", partner_code: null });
   const reads = fake.ops.filter((o) => o.table === "partners");
   assert(reads.every((o) => o.filters.consumer_id === GUEST || o.filters.consumer_id === OTHER));
   assertEquals(reads.filter((o) => o.filters.consumer_id === OTHER).length, 1);
@@ -222,13 +256,117 @@ Deno.test("get: an account still onboarding is re-read from Stripe; a failed rea
   const { rows, fake } = store({ flag: true, rows: [partnerRow()] });
   const stripe = fakeStripe({ acct_partner_x: { capabilities: { transfers: "active" }, payouts_enabled: true } });
   const res = await answerPartnerGet({ admin: fake.client, stripe: stripe.call, livemode: false }, user());
-  assertEquals(await res.json(), { ok: true, partner: true, stripe_status: "ready", partner_code: null });
+  assertEquals(await res.json(), { ok: true, partner: true, deactivated: false, stripe_status: "ready", partner_code: null });
   assertEquals(rows[0].payouts_ready, true);
 
   const again = store({ flag: true, rows: [partnerRow()] });
   const broken: StripeCall = () => Promise.reject(new Error("stripe down"));
   const res2 = await answerPartnerGet({ admin: again.fake.client, stripe: broken, livemode: false }, user());
-  assertEquals(await res2.json(), { ok: true, partner: true, stripe_status: "onboarding", partner_code: null });
+  assertEquals(await res2.json(), { ok: true, partner: true, deactivated: false, stripe_status: "onboarding", partner_code: null });
+});
+
+// ── One account per partner (MESITA-5894) ──────────────────────────────────
+
+const instant = () => Promise.resolve();
+
+Deno.test("two quick taps: the second meets Stripe's 409 idempotency_key_in_use, waits once and gets the same account and a link", async () => {
+  const { rows, fake } = store({ flag: true });
+  const stripe = fakeStripe({}, { busyOnce: true });
+  const waits: number[] = [];
+  const deps = { admin: fake.client, stripe: stripe.call, livemode: false, wait: (ms: number) => (waits.push(ms), instant()) };
+
+  const res = await startPartnerOnboarding(deps, user(), { return_url: RETURN });
+  assertEquals(res.status, 200);
+  assertEquals((await res.json()).url, "https://connect.stripe.com/setup/acct_partner_1");
+  assertEquals(waits, [ACCOUNT_KEY_IN_USE_WAIT_MS]);
+  assertEquals(stripe.accountsMade(), 1);
+  assertEquals(rows[0].stripe_account_id, "acct_partner_1");
+  const creates = stripe.calls.filter((c) => c.method === "POST" && c.path === "accounts");
+  assertEquals(creates.length, 2, "asked twice");
+  assertEquals(creates[0].key, creates[1].key, "under the same key");
+});
+
+Deno.test("two first taps at once while Stripe answers one of them 409: both get the one account", async () => {
+  const { rows, fake } = store({ flag: true });
+  const stripe = fakeStripe({}, { busyOnce: true });
+  const deps = { admin: fake.client, stripe: stripe.call, livemode: false, wait: instant };
+  const [r1, r2] = await Promise.all([
+    startPartnerOnboarding(deps, user(), { return_url: RETURN }),
+    startPartnerOnboarding(deps, user(), { return_url: RETURN }),
+  ]);
+  assertEquals([r1.status, r2.status], [200, 200]);
+  assertEquals([(await r1.json()).url, (await r2.json()).url], ["https://connect.stripe.com/setup/acct_partner_1", "https://connect.stripe.com/setup/acct_partner_1"]);
+  assertEquals(stripe.accountsMade(), 1);
+  assertEquals(rows.length, 1);
+});
+
+Deno.test("past the key's 24 h: an account Stripe holds for this partner (its row write had failed) is found by metadata, never doubled", async () => {
+  const row = partnerRow({ stripe_account_id: null, created_at: "2026-11-01T00:00:00Z" });
+  const { rows, fake } = store({ flag: true, rows: [row] });
+  // Other accounts made since, newest first: the lookup pages past them.
+  const held = [
+    ...Array.from({ length: 150 }, (_, i) => ({ id: `acct_place_${i}`, metadata: { place_id: `p${i}` } })),
+    { id: "acct_partner_lost", metadata: { mesita_partner_id: row.id, consumer_id: GUEST } },
+  ];
+  const stripe = fakeStripe({}, { held });
+  const res = await startPartnerOnboarding({ admin: fake.client, stripe: stripe.call, livemode: false, wait: instant }, user(), { return_url: RETURN });
+  assertEquals((await res.json()).url, "https://connect.stripe.com/setup/acct_partner_lost");
+  assertEquals(rows[0].stripe_account_id, "acct_partner_lost");
+  assertEquals(stripe.calls.filter((c) => c.method === "POST" && c.path === "accounts").length, 0, "no account create");
+  const lists = stripe.calls.filter((c) => c.method === "GET" && c.path === "accounts");
+  assertEquals(lists.length, 2, "paged once past the first 100");
+  assertEquals(lists[0].params?.created, { gte: Math.floor(Date.parse("2026-11-01T00:00:00Z") / 1000) - 60 }, "only accounts made since the partner joined");
+});
+
+Deno.test("a guest with no consumers row reads no_profile, not a generic 500; a failed read says failed", async () => {
+  const { fake } = store({ flag: true, noConsumer: true });
+  const stripe = fakeStripe();
+  const res = await startPartnerOnboarding({ admin: fake.client, stripe: stripe.call, livemode: false }, user(), { return_url: RETURN });
+  assertEquals(res.status, 409);
+  assertEquals((await res.json()).code, "no_profile");
+  assertEquals(stripe.calls, []);
+
+  const broken = fakeAdmin({
+    table: (op) => op.table === "app_config" ? { data: { feature_flags: { genesis_partners: true } } } : { error: { message: "down" } },
+  });
+  const failed = await startPartnerOnboarding({ admin: broken.client, stripe: stripe.call, livemode: false }, user(), { return_url: RETURN });
+  assertEquals(failed.status, 500);
+  assertEquals((await failed.json()).code, "failed");
+});
+
+Deno.test("refresh writes payouts_ready every time, and answers the row as stored when the row no longer names the account", async () => {
+  // The row in the table already says ready (the webhook wrote it); the
+  // snapshot read earlier still says not ready. Stripe now says not ready:
+  // the write happens, it is not skipped as "unchanged".
+  const { rows, fake } = store({ flag: true, rows: [partnerRow({ payouts_ready: true })] });
+  const stripe = fakeStripe({ acct_partner_x: { capabilities: { transfers: "inactive" }, payouts_enabled: false } });
+  const after = await refreshPartnerAccount(fake.client, stripe.call, partnerRow({ payouts_ready: false }));
+  assertEquals(rows[0].payouts_ready, false);
+  assertEquals(after.payouts_ready, false);
+  assertEquals(fake.ops.filter((o) => o.table === "partners" && o.kind === "update").length, 1);
+
+  // Onboarding replaced the account meanwhile: nothing written, the stored row answered.
+  const moved = store({ flag: true, rows: [partnerRow({ stripe_account_id: "acct_new", payouts_ready: false })] });
+  const s2 = fakeStripe({ acct_partner_x: { capabilities: { transfers: "active" }, payouts_enabled: true } });
+  const now = await refreshPartnerAccount(moved.fake.client, s2.call, partnerRow());
+  assertEquals(now.stripe_account_id, "acct_new");
+  assertEquals(now.payouts_ready, false);
+  assertEquals(moved.rows[0].payouts_ready, false);
+});
+
+Deno.test("get: a partner who left reads partner false, deactivated true, and their code as turned off; Stripe is not asked", async () => {
+  const LEFT = "2026-12-01T00:00:00Z";
+  const { table } = store({ flag: true, rows: [partnerRow({ deactivated_at: LEFT })] });
+  const codes = [{ code: "MESA2026", created_at: "2026-11-01T00:00:00Z", expires_at: "2027-11-01T00:00:00Z", deactivated_at: null }];
+  const withCodes = fakeAdmin({
+    table: (op) => op.table === "partner_codes" ? { data: codes } : table(op),
+  });
+  const stripe = fakeStripe();
+  const res = await answerPartnerGet({ admin: withCodes.client, stripe: stripe.call, livemode: false }, user(), Date.parse("2026-12-05T00:00:00Z"));
+  const body = await res.json();
+  assertEquals([body.partner, body.deactivated], [false, true]);
+  assertEquals(body.partner_code, { code: "MESA2026", status: "deactivated", created_at: "2026-11-01T00:00:00Z", expires_at: "2027-11-01T00:00:00Z", ended_at: LEFT });
+  assertEquals(stripe.calls, []);
 });
 
 // ── The Connect webhook ────────────────────────────────────────────────────

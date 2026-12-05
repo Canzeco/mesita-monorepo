@@ -9,7 +9,8 @@ import { Skeleton } from "@/components/skeleton";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
-import { useT } from "@/lib/i18n/useT";
+import { useLocale, useT } from "@/lib/i18n/useT";
+import { limitReopenLine } from "@/generated/shared/lib/limit-reopen";
 import { colors, radius, space, weight } from "@/theme";
 
 import { buyBillPrepay, cancelPrepay, firstSavedCard, readPrepayStatus, trackBillOffer } from "../api";
@@ -48,10 +49,13 @@ export function useBillOffer({ bill, active, refresh }: { bill: GuestBill | null
 } {
   const billId = bill?.id ?? "";
   const placeId = bill?.place.id ?? "";
-  // MESITA-5760: today's limit reads in the guest's language (pay.dailyLimit);
-  // the box's other lines are English.
+  // MESITA-5760: the limit reads in the guest's language (pay.dailyLimit…);
+  // the box's other lines are English. MESITA-5896: the line, built at the
+  // refusal from its retry_at, says when buying opens again.
   const t = useT();
-  const line = (e: BillOfferError, price?: string | null) => (e === "daily_limit" ? t("pay.dailyLimit") : billOfferErrorLine(e, price));
+  const locale = useLocale();
+  const [limitLine, setLimitLine] = useState("");
+  const line = (e: BillOfferError, price?: string | null) => (e === "daily_limit" ? limitLine || t("pay.dailyLimit") : billOfferErrorLine(e, price));
   const [phase, setPhase] = useState<Phase>(() => (placeId && openPrepays.get(placeId) ? "processing" : "idle"));
   const [error, setError] = useState<BillOfferError | null>(null);
   const [newPrice, setNewPrice] = useState<string | null>(null);
@@ -193,6 +197,11 @@ export function useBillOffer({ bill, active, refresh }: { bill: GuestBill | null
         return;
       }
       setAttempt((n) => n + 1);
+      if (why === "daily_limit") {
+        const retryAt = err instanceof EdgeError && typeof err.body.retry_at === "string" ? err.body.retry_at : null;
+        const reopen = limitReopenLine(retryAt, Date.now(), locale);
+        setLimitLine(t(`pay.${reopen.key}`, reopen.values));
+      }
       setError(why);
       setPhase("card");
     }

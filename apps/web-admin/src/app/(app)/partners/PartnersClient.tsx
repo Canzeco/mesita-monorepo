@@ -50,7 +50,12 @@ function Totals({ totals }: { totals: CurrencyTotals[] }) {
   );
 }
 
+/** A code's line. A code with no one named as turning it off ended because
+ *  its partner left the program: the server reads it deactivated from then
+ *  (MESITA-5894). */
 function codeWhen(c: AdminPartnerCode): string {
+  if (c.status === "deactivated" && c.deactivated_at && !c.deactivated_by)
+    return `Ended ${formatShortDate(c.deactivated_at)} when the partner left`;
   if (c.status === "deactivated" && c.deactivated_at)
     return `Deactivated ${formatShortDate(c.deactivated_at)}${c.deactivated_by === "partner" ? " by the partner" : ""}`;
   return `${c.status === "expired" ? "Expired" : "Expires"} ${formatShortDate(c.expires_at)}`;

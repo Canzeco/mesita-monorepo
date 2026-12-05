@@ -19,7 +19,11 @@
 //
 // A deactivated code answers not_found at the check (_shared/partners/code.ts)
 // and so cannot be applied to a new purchase; commissions already recorded
-// stay as they are. Nothing turns a code back on: the code's live range ends
+// stay as they are. A code whose partner left the program is refused the
+// same way, so it reads deactivated here too, from the moment the partner
+// left (partnerCodeOf, MESITA-5894). deactivated_at is the database's clock,
+// never the function's: the code's created_at is the database's, and
+// partner_codes_deactivated_after_created_chk compares the two. Nothing turns a code back on: the code's live range ends
 // at deactivated_at (partner_codes_one_live_per_partner), so the partner can
 // create a new code from that moment. Deactivating twice is harmless: the
 // second call changes nothing and logs nothing.
@@ -97,6 +101,7 @@ type PartnerRow = {
   id: string;
   consumer_id: string | null;
   stripe_account_id: string | null;
+  stripe_livemode: boolean;
   payouts_ready: boolean;
   created_at: string;
   deactivated_at: string | null;
@@ -137,9 +142,23 @@ export function partnerCodeStatus(row: { expires_at: string; deactivated_at: str
   return Number.isFinite(expires) && expires > now ? "active" : "expired";
 }
 
-/** Where the partner's Stripe account stands. Pure. */
-export function partnerStripeStatus(row: { stripe_account_id: string | null; payouts_ready: boolean }): PartnerStripeStatus {
+/** A code as the check sees it: when its partner left the program, the code
+ *  ended then (or at its own deactivation, whichever came first). Pure. */
+export function partnerCodeOf<T extends { deactivated_at: string | null }>(row: T, partnerLeftAt: string | null): T {
+  if (!partnerLeftAt) return row;
+  if (row.deactivated_at && row.deactivated_at <= partnerLeftAt) return row;
+  return { ...row, deactivated_at: partnerLeftAt };
+}
+
+/** Where the partner's Stripe account stands. `livemode`, when given, is the
+ *  server's Stripe mode: an account of the other mode cannot be paid with
+ *  this key, so it reads none (MESITA-5894). Pure. */
+export function partnerStripeStatus(
+  row: { stripe_account_id: string | null; payouts_ready: boolean; stripe_livemode?: boolean },
+  livemode?: boolean,
+): PartnerStripeStatus {
   if (!row.stripe_account_id) return "none";
+  if (livemode !== undefined && row.stripe_livemode !== undefined && row.stripe_livemode !== livemode) return "none";
   return row.payouts_ready ? "ready" : "onboarding";
 }
 
@@ -167,6 +186,7 @@ export function foldPartners(
   codes: CodeRow[],
   commissions: CommissionRow[],
   now: number,
+  livemode?: boolean,
 ): AdminPartner[] {
   const codesOf = new Map<string, CodeRow[]>();
   for (const c of codes) codesOf.set(c.partner_id, [...(codesOf.get(c.partner_id) ?? []), c]);
@@ -181,9 +201,11 @@ export function foldPartners(
     .map((p) => {
       const mine = [...(codesOf.get(p.id) ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
       const allRows: CommissionRow[] = [];
-      const outCodes = mine.map((c): AdminPartnerCode => {
-        const rows = commissionsOf.get(`${p.id}\u0000${c.code}`) ?? [];
+      const outCodes = mine.map((own): AdminPartnerCode => {
+        const rows = commissionsOf.get(`${p.id}\u0000${own.code}`) ?? [];
         allRows.push(...rows);
+        // A partner who left: their codes are refused from then on.
+        const c = partnerCodeOf(own, p.deactivated_at);
         return {
           id: c.id,
           code: c.code,
@@ -191,7 +213,7 @@ export function foldPartners(
           created_at: c.created_at,
           expires_at: c.expires_at,
           deactivated_at: c.deactivated_at,
-          deactivated_by: c.deactivated_by,
+          deactivated_by: c.deactivated_at === own.deactivated_at ? own.deactivated_by : null,
           purchases: rows.length,
           totals: totalsByCurrency(rows),
         };
@@ -200,7 +222,7 @@ export function foldPartners(
         id: p.id,
         consumer_id: p.consumer_id,
         name: p.consumer ? personName(p.consumer) : p.consumer_id ? "No name yet" : "Deleted account",
-        stripe_status: partnerStripeStatus(p),
+        stripe_status: partnerStripeStatus(p, livemode),
         deactivated_at: p.deactivated_at,
         created_at: p.created_at,
         codes: outCodes,
@@ -236,7 +258,7 @@ export async function listPartnersForAdmin(
     [partners, codes, commissions] = await Promise.all([
       readAllPages<PartnerRow>((from, to) =>
         admin.from("partners")
-          .select("id, consumer_id, stripe_account_id, payouts_ready, created_at, deactivated_at, consumer:consumers(full_name, first_name, last_name)")
+          .select("id, consumer_id, stripe_account_id, stripe_livemode, payouts_ready, created_at, deactivated_at, consumer:consumers(full_name, first_name, last_name)")
           .order("created_at", { ascending: false }).order("id").range(from, to) as unknown as Page<PartnerRow>
       ),
       readAllPages<CodeRow>((from, to) =>
@@ -257,7 +279,7 @@ export async function listPartnersForAdmin(
   return json({
     ok: true,
     test_mode: !opts.livemode,
-    partners: foldPartners(partners, codes, commissions, opts.now ?? Date.now()),
+    partners: foldPartners(partners, codes, commissions, opts.now ?? Date.now(), opts.livemode),
   });
 }
 
@@ -289,6 +311,11 @@ export async function insertPartnerCode(
 
 const SOURCE = "admin-partner-code-deactivate";
 
+/** Postgres reads the timestamptz input 'now' as the current transaction's
+ *  start time: a write that sends it is stamped by the database's clock, not
+ *  the function's (MESITA-5894). */
+export const DB_NOW = "now";
+
 /** admin-partner-code-deactivate's whole answer, after its door.
  *  Body: { code_id: uuid }
  *  200 { ok: true, code_id, code, deactivated_at, already: boolean }
@@ -297,16 +324,16 @@ export async function deactivatePartnerCode(
   admin: SupabaseClient,
   actor: { id: string },
   body: Record<string, unknown>,
-  now: number = Date.now(),
 ): Promise<Response> {
   const codeId = body.code_id;
   if (!isUuid(codeId)) return json({ ok: false, code: "bad_request", error: "code_id must be a partner code id" }, 400);
 
-  const at = new Date(now).toISOString();
   // Only a live row is changed, so of two calls at once one wins and the
   // other finds nothing to change: one deactivated_at, one ledger row.
+  // DB_NOW is Postgres's own 'now' input: the database stamps the time from
+  // its clock (the transaction's start), the clock created_at came from.
   const { data: changed, error: updErr } = await admin.from("partner_codes")
-    .update({ deactivated_at: at, deactivated_by: "admin" })
+    .update({ deactivated_at: DB_NOW, deactivated_by: "admin" })
     .eq("id", codeId).is("deactivated_at", null)
     .select("id, code, partner_id, deactivated_at").maybeSingle();
   if (updErr) return json({ ok: false, error: `partner_codes: ${updErr.message}` }, 500);

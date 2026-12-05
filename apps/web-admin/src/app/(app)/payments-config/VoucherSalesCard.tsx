@@ -17,8 +17,10 @@ import { VOUCHER_SIZES, type VoucherSize } from "./package-rules";
 // Monitor"): under the weeks, the newest purchases; one opens as a ticket
 // (`?ticket=<id>`, read on the server). The ticket's first eight lines are
 // the owner's Monitor breakdown, built by the same server code. The last
-// two are Mesita's alone: Stripe's processing fee as Stripe reported it,
-// and Mesita's net. An amount the server holds no number for reads
+// lines are Mesita's alone: Stripe's processing fee as Stripe reported it,
+// Mesita's fee Stripe gave back with a refund (MESITA-5888, shown once any
+// came back), and Mesita's net, which the server already worked out without
+// that returned fee. An amount the server holds no number for reads
 // "Not recorded", never zero. Nothing here adds or subtracts.
 
 const SIZE_NAME: Record<VoucherSize, string> = { welcome: "Welcome", small: "Small", medium: "Medium", big: "Big" };
@@ -102,7 +104,8 @@ function payerNote(t: VoucherTicket): string | undefined {
 function netNote(t: VoucherTicket): string | undefined {
   if (t.mesita_net_cents === null) return undefined;
   if (!t.mesita_fee_at_charge) return "The charge carried no Mesita fee: this share was not collected";
-  return t.stripe_fee_payer === "application" ? "Mesita share less Stripe's fee" : "Mesita share; the place paid Stripe";
+  const returned = t.mesita_fee_refunded_cents > 0 ? ", less the fee returned" : "";
+  return t.stripe_fee_payer === "application" ? `Mesita share${returned}, less Stripe's fee` : `Mesita share${returned}; the place paid Stripe`;
 }
 
 function TicketPanel({ ticket }: { ticket: VoucherTicket }) {
@@ -137,6 +140,14 @@ function TicketPanel({ ticket }: { ticket: VoucherTicket }) {
       <p className="text-muted-foreground type-label mt-4 font-semibold">Mesita only</p>
       <dl data-voucher-ticket-admin>
         <Line name="stripe_fee" label="Stripe's processing fee" value={money(ticket.stripe_fee_cents, ticket.stripe_fee_currency ?? c)} note={payerNote(ticket)} />
+        {ticket.mesita_fee_refunded_cents > 0 ? (
+          <Line
+            name="mesita_fee_returned"
+            label="Mesita fee returned"
+            value={moneyLabel(ticket.mesita_fee_refunded_cents, c)}
+            note="Stripe gave it back with the refund"
+          />
+        ) : null}
         <Line name="mesita_net" label="Mesita's net" value={money(ticket.mesita_net_cents, c)} note={netNote(ticket)} />
       </dl>
     </div>

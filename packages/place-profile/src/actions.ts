@@ -25,9 +25,20 @@ export type VoucherBasketItem = {
  *  here is unused), `price_changed` (the catalog moved since the page drew
  *  it) and `bank_declined` (the bank check failed or was abandoned) keep the
  *  basket and leave one line on the page; the host reloads the offer. */
-/** MESITA-5760: `daily_limit` (the guest's voucher purchases today reached
- *  the limit; nothing was charged) leaves the catalog's `dailyLimit` line. */
-export type VoucherBuyOutcome = "paid" | "processing" | "failed" | "full" | "welcome_first" | "price_changed" | "bank_declined" | "daily_limit";
+/** MESITA-5760: `daily_limit` (the guest's voucher purchases reached the
+ *  limit; nothing was charged) leaves the catalog's `dailyLimit` line.
+ *  MESITA-5896: the host hands over the refusal's `retry_at` with it, and the
+ *  line says when buying opens again (lib/limit-reopen.ts). */
+export type VoucherBuyOutcome =
+  | "paid"
+  | "processing"
+  | "failed"
+  | "full"
+  | "welcome_first"
+  | "price_changed"
+  | "bank_declined"
+  | "daily_limit"
+  | { kind: "daily_limit"; retryAt: string | null };
 
 /** The profile is on screen before Mesita holds it — a Google-only card the
  *  guest opened (MESITA-2307). While the create runs a Creating fact leads

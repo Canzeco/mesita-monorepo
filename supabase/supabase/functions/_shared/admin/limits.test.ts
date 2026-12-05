@@ -79,7 +79,7 @@ Deno.test("the list answers every limit in order, with its row, ceiling and hit 
   assertEquals(body.limits.map((l: { key: string }) => l.key), LIMIT_KEYS);
   assertEquals(body.limits[0], {
     key: KEY,
-    name: "Voucher purchases per guest, a day",
+    name: "Voucher purchases per guest",
     max: 10,
     window_seconds: 86400,
     enabled: true,
@@ -175,7 +175,7 @@ Deno.test("a save on the version read changes the number and logs the admin, the
   assertEquals(entry.detail.admin, "Pato Canseco");
   assertEquals(entry.detail.before, { max: 10, enabled: true });
   assertEquals(entry.detail.after, { max: 20, enabled: true });
-  assertEquals(entry.detail.action, "Limit Voucher purchases per guest, a day: 10 → 20, by Pato Canseco");
+  assertEquals(entry.detail.action, "Limit Voucher purchases per guest: 10 → 20, by Pato Canseco");
 });
 
 Deno.test("the second of two saves from one read is 409 and writes nothing", async () => {
@@ -225,7 +225,7 @@ Deno.test("switching off logs on → off; the same values change and log nothing
   const res = await setLimitForAdmin(off.client, user(), { key: KEY, updated_at: STAMP, enabled: false });
   assertEquals((await res.json()).limit.enabled, false);
   const entry = off.ops.find((o) => o.table === "admin_operator_events")!.payload as { detail: { action: string } };
-  assertEquals(entry.detail.action, "Limit Voucher purchases per guest, a day: on → off, by Pato Canseco");
+  assertEquals(entry.detail.action, "Limit Voucher purchases per guest: on → off, by Pato Canseco");
 
   const same = limitsDb(row);
   const r2 = await setLimitForAdmin(same.client, user(), { key: KEY, updated_at: STAMP, max: 10, enabled: true });
@@ -242,5 +242,5 @@ Deno.test("a key with no row is 404 and writes nothing", async () => {
 
 Deno.test("the log names the admin by email when the account has no name", () => {
   const line = limitChangeLine(KEY, { max: 10, enabled: true }, { max: 12, enabled: false }, "pato@example.com");
-  assertEquals(line, "Limit Voucher purchases per guest, a day: 10 → 12, on → off, by pato@example.com");
+  assertEquals(line, "Limit Voucher purchases per guest: 10 → 12, on → off, by pato@example.com");
 });

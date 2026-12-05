@@ -31,8 +31,9 @@
 // not_found. A valid one takes 10% off the
 // amount the server named (pack, upgrade difference or renewal), rounded
 // half up; the row stores the code, the list amount and the discount, and
-// Stripe charges the rest. Flag off: the code is ignored and the answer
-// carries partner_code: "not_available".
+// Stripe charges the rest. Flag off: a sent code is refused with
+// partner_codes_off and nothing opens (MESITA-5894), so the guest never pays
+// the list price behind a discounted button.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -63,7 +64,7 @@ import { boostLivemode, boostStripeKey, isAllowedReturnUrl, type StripeCall, str
 import { ensureCustomer } from "./boost-writes.ts";
 import { flagOn } from "../core/flags.ts";
 import { MIN_CHARGE_CENTS } from "../wallet/money.ts";
-import { partnerAnswerFields, partnerCodeForStart, partnerCodeRefusalBody, partnerPrice, type StartPartnerCode } from "../partners/code.ts";
+import { partnerAnswerFields, partnerCodeForStart, partnerPrice, type StartPartnerCode, startCodeRefusal } from "../partners/code.ts";
 
 type Seat = Pick<ManagerRow, "consumer_id" | "role" | "revoked_at" | "expires_at">;
 
@@ -218,11 +219,9 @@ export async function startRefill(
     console.error(`[${door}] partner_code_failed`, err);
     return json({ ok: false, code: "partner_code_unavailable", error: "The code could not be checked. Try again." }, 503);
   }
-  if (partner.status === "not_found" || partner.status === "expired" || partner.status === "own_code") {
-    // "not_found" is the place's word too: the code's is code_not_found.
-    const body = partnerCodeRefusalBody(partner.status);
-    return json(partner.status === "not_found" ? { ...body, code: "code_not_found" } : body);
-  }
+  const codeRefused = startCodeRefusal(partner);
+  // "not_found" is the place's word too: the code's is code_not_found.
+  if (codeRefused) return json(codeRefused.code === "not_found" ? { ...codeRefused, code: "code_not_found" } : codeRefused);
   const code = partner.status === "ok" ? partner.code : null;
 
   let offer: RefillOffer | undefined;

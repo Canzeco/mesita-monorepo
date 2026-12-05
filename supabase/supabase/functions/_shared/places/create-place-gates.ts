@@ -7,7 +7,7 @@ import { json } from "../core/http.ts";
 import { normalizeEnrichmentConfig } from "../enrich/enrichment-config.ts";
 import { readAppConfig } from "../admin/write-config.ts";
 import { recordAdminOperatorEvent } from "./admin-operator-events.ts";
-import { consumeDailyAddSlot } from "./create-quota.ts";
+import { consumeDailyAddSlot, giveBackDailyAddSlot } from "./create-quota.ts";
 import { addVerdict, placesAddedThisMonth } from "./consumer-create-verdict.ts";
 import { paymentRequired } from "./place-create-payment.ts";
 import type { CreatedOk, OpenLog } from "./create-place-handler.ts";
@@ -94,12 +94,13 @@ export function adminCreateReply(admin: SupabaseClient, actorUserId: string, pla
 
 /** The consumer app's gates after the lookup, in order: Create on open,
  *  payment, the guest's month, the daily add limit. Returns the minimum Google
- *  reviews createMinimalPlace checks. */
+ *  reviews createMinimalPlace checks, and the add's slot (MESITA-5896: given
+ *  back by consumerVerdictRefused when the place's verdict refuses it). */
 export async function consumerCreateGate(
   admin: SupabaseClient,
   userId: string,
   log: OpenLog,
-): Promise<Response | { minGoogleReviews: number }> {
+): Promise<Response | { minGoogleReviews: number; addSlotRef: string }> {
   // The operator's switch, read before any spend: off means a Google-only
   // result stays Google's when a guest opens it.
   const creation = await readAppConfig(
@@ -163,7 +164,14 @@ export async function consumerCreateGate(
     else await log({ outcome: "failed", code: "quota_unavailable" });
     return slot.response;
   }
-  return { minGoogleReviews: creationConfig.enrichConsumerMinGoogleReviews };
+  return { minGoogleReviews: creationConfig.enrichConsumerMinGoogleReviews, addSlotRef: slot.ref };
+}
+
+/** MESITA-5896: a place the verdict refused (too few reviews, a category
+ *  not on Mesita) is not an add: its daily slot goes back, so refused tries
+ *  never lock the guest out. */
+export function consumerVerdictRefused(admin: SupabaseClient, userId: string) {
+  return (state: { addSlotRef: string }) => giveBackDailyAddSlot(admin, userId, state.addSlotRef);
 }
 
 /** The consumer app's 201. */

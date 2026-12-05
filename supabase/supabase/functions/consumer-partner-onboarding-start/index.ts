@@ -9,7 +9,7 @@
 //
 // Body: { return_url: string }   (https on mesita.ai or a subdomain)
 // Response: 200 { ok: true, url, stripe_status }
-//         | 400 invalid | 404 not_available | 409 partner_deactivated
+//         | 400 invalid | 404 not_available | 409 partner_deactivated | no_profile
 //         | 502 stripe | 503 stripe_off | 401 signed out
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

@@ -139,6 +139,8 @@ export function BoostPane({
   const partner = usePartnerCode({
     enabled: boost?.plans === true && boost.signed_in && place.can_upgrade !== false,
     placeId: place.id,
+    // Each plan's amount, priced by the server's check (MESITA-5894).
+    listCents: (boost?.packs ?? []).map((p) => p.price_cents),
   });
 
   // SOMEONE ELSE'S PLACE (MESITA-5730): opened by its address on a claimed

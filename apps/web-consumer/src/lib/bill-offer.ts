@@ -54,9 +54,10 @@ export function billOfferErrorLine(error: BillOfferError, newPrice?: string | nu
       return "Your Prepay went through; credits applied.";
     case "bill_expired":
       return "This bill expired; your waiter will resend it. Your Prepay is safe.";
-    // MESITA-5760: the guest's voucher purchases today reached the limit.
+    // MESITA-5760: the guest's voucher purchases reached the limit (the box
+    // says when it opens again from retry_at, MESITA-5896).
     case "daily_limit":
-      return "You've reached today's limit. You can buy again tomorrow.";
+      return "You've reached the purchase limit for now. Try again later.";
   }
 }
 

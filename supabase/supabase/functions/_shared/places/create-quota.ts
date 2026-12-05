@@ -14,6 +14,13 @@
 //   business-place-create        Business › Add and claim, before Google
 //                                (business/create-place-gate.ts)
 //
+// A place the verdict refuses (MESITA-5896: too few Google reviews, a
+// category Mesita does not list, permanently closed; createMinimalPlace's
+// 422s) adds nothing, so the free and Business doors give that add's own
+// slot back (giveBackDailyAddSlot, by the add's ref): three refused tries
+// never lock an account out for a day. The paid door takes its slot only for
+// a fresh row, and a verdict there refunds through the payment's own path.
+//
 // The subject is the auth user's id, so the Consumer App and the Business
 // Console share one count. A refusal is a hit row in app_limit_hits (the
 // Limits page's hits list) and answers `create_quota_exceeded`. This is the
@@ -32,7 +39,7 @@
 
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
-import { type LimitTake, limitSubjectId, limitTake } from "../core/limits.ts";
+import { type LimitTake, limitGiveBack, limitSubjectId, limitTake } from "../core/limits.ts";
 
 export const PLACES_ADDED_LIMIT = "places_added_per_account_day" as const;
 
@@ -42,10 +49,11 @@ export const DAILY_ADD_REFUSAL = {
   error: "You've reached the daily limit for adding new places. Try again tomorrow.",
 } as const;
 
-/** One slot of today's adds for this account (an auth user id). */
-export async function takePlaceAddSlot(admin: SupabaseClient, accountId: string): Promise<LimitTake> {
+/** One slot of today's adds for this account (an auth user id). `ref`
+ *  (MESITA-5896): the add's own id, so its slot can be given back alone. */
+export async function takePlaceAddSlot(admin: SupabaseClient, accountId: string, ref?: string): Promise<LimitTake> {
   try {
-    return await limitTake(admin, PLACES_ADDED_LIMIT, limitSubjectId(accountId));
+    return await limitTake(admin, PLACES_ADDED_LIMIT, limitSubjectId(accountId), ref);
   } catch (err) {
     return { status: "failed", error: `limit_take: ${err instanceof Error ? err.message : String(err)}` };
   }
@@ -60,14 +68,28 @@ export function addSlotRefusal(take: Exclude<LimitTake, { status: "allowed" }>):
   return json({ ok: false, error: `create_quota: ${take.error}` }, 500);
 }
 
-/** takePlaceAddSlot for the free and Business doors. */
+/** takePlaceAddSlot for the free and Business doors. `ref` is this add's
+ *  own id (a fresh uuid each call): giveBackDailyAddSlot needs it. */
 export async function consumeDailyAddSlot(
   admin: SupabaseClient,
   accountId: string,
-): Promise<{ ok: true } | { ok: false; refused: boolean; response: Response }> {
-  const take = await takePlaceAddSlot(admin, accountId);
-  if (take.status === "allowed") return { ok: true };
+  ref: string = crypto.randomUUID(),
+): Promise<{ ok: true; ref: string } | { ok: false; refused: boolean; response: Response }> {
+  const take = await takePlaceAddSlot(admin, accountId, ref);
+  if (take.status === "allowed") return { ok: true, ref };
   return { ok: false, refused: take.status === "refused", response: addSlotRefusal(take) };
+}
+
+/** MESITA-5896: the slot of an add the verdict refused goes back (the add
+ *  with `ref`, never another one). Never throws: a slot that could not be
+ *  given back only errs toward fewer adds. */
+export async function giveBackDailyAddSlot(admin: SupabaseClient, accountId: string, ref: string): Promise<void> {
+  try {
+    const back = await limitGiveBack(admin, PLACES_ADDED_LIMIT, limitSubjectId(accountId), ref);
+    if (!back.ok) console.error("[create_quota]", JSON.stringify({ outcome: "give_back_failed", error: back.error }));
+  } catch (err) {
+    console.error("[create_quota]", JSON.stringify({ outcome: "give_back_failed", error: err instanceof Error ? err.message : String(err) }));
+  }
 }
 
 // ── The preview meter ────────────────────────────────────────────────────

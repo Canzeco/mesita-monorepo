@@ -49,7 +49,7 @@ export const RECENT_HITS = 50;
 
 const DAY_MS = 86_400_000;
 
-/** "Voucher purchases per guest, a day". */
+/** "Voucher purchases per guest": the window is the number's, beside it. */
 export function limitName(key: LimitKey): string {
   return `${LIMITS[key].counts} per ${LIMITS[key].per}`;
 }
@@ -157,7 +157,7 @@ export function adminName(user: Pick<AuthedUser, "email" | "raw">): string {
 
 const onOff = (b: boolean) => (b ? "on" : "off");
 
-/** The activity line: "Limit Voucher purchases per guest, a day: 10 → 20, by Pato". */
+/** The activity line: "Limit Voucher purchases per guest: 10 → 20, by Pato". */
 export function limitChangeLine(key: LimitKey, before: Pick<LimitRow, "max" | "enabled">, after: Pick<LimitRow, "max" | "enabled">, who: string): string {
   const bits: string[] = [];
   if (before.max !== after.max) bits.push(`${before.max} → ${after.max}`);

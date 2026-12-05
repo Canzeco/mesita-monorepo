@@ -1,8 +1,9 @@
 // The guest books a table: consumer-reservation-create's fields, gates,
 // capped insert and hand-off to the Reservationist (MESITA-5448).
 
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { signInPhone } from "../consumers/sign-in-code.ts";
-import { writeReservation } from "./reservation-doc.ts";
+import { tellGuestSoon, writeReservation } from "./reservation-doc.ts";
 import { json } from "../core/http.ts";
 import type { UserRequest } from "../core/request.ts";
 import { invokeInternalCaller } from "../core/internal.ts";
@@ -348,89 +349,47 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
   const liveSince = new Date(Date.now() - PASSED_GRACE_MS).toISOString();
 
   // Count, live-ticket check and insert are one locked call (MESITA-4139).
-  // A reference-code collision redraws; anything else stops the loop.
-  let reservation: { id: string } & Record<string, unknown> | null = null;
-  let insertError = "insert failed";
-  for (let i = 0; i < 3 && !reservation; i++) {
-    const { data, error } = await admin.rpc("reservation_insert_capped", {
-      p_consumer_id: consumerId,
-      p_place_id: placeId,
-      p_reference_code: generateReservationCode(),
-      p_reserved_at: reservedAtIso,
-      p_party_size: partySize,
-      p_notes: (body.notes ?? "").trim() || null,
-      p_consumer_notify: guestNotify,
-      p_confirm_notify: confirmNotify,
-      p_guest_first_name: firstName,
-      p_guest_last_name: lastName,
-      p_request_id: requestId,
-      p_time_window_minutes: timeWindow,
-      p_seating: seating,
-      p_month_start: monthStart.toISOString(),
-      p_cap: cap,
-      p_live_since: liveSince,
-    });
-    if (error) {
-      insertError = error.message;
-      break;
-    }
-    const result = data as {
-      ok?: boolean;
-      replay?: boolean;
-      id?: string;
-      code?: string;
-      reservation_id?: string;
-      limit?: number;
-    } | null;
-    if (result?.ok && result.replay && result.id) {
-      const { data: priorRow, error: priorErr } = await admin
-        .from("reservations")
-        .select(TICKET_COLUMNS)
-        .eq("id", result.id)
-        .maybeSingle();
-      if (priorErr) return json({ ok: false, error: priorErr.message }, 500);
-      const prior = fromPlaceIdRow(priorRow ?? null) as CreateTicket | null;
-      if (prior) {
-        const [withPlace] = await attachPlaces(admin, [prior as { project_id?: string | null }]);
-        return json({ ok: true, reservation: withPlace ?? prior, call_triggered: false, replayed: true });
-      }
-    }
-    if (result?.ok && result.id) {
-      const { data: row, error: readErr } = await admin
-        .from("reservations")
-        .select(TICKET_COLUMNS)
-        .eq("id", result.id)
-        .maybeSingle();
-      if (readErr || !row) {
-        insertError = readErr?.message ?? "insert failed";
-        break;
-      }
-      reservation = fromPlaceIdRow(row) as { id: string } & Record<string, unknown>;
-      break;
-    }
-    if (result?.code === "reference_taken") continue;
-    if (result?.code === "already_reserved") {
-      return json({
-        ok: false,
-        code: ALREADY_RESERVED_CODE,
-        error: ALREADY_RESERVED_MESSAGE,
-        reservation_id: result.reservation_id,
-      }, 409);
-    }
-    if (result?.code === "reservation_limit_reached") {
-      return json({
-        ok: false,
-        code: RESERVATION_LIMIT_CODE,
-        error: RESERVATION_LIMIT_MESSAGE,
-        limit: result.limit ?? cap,
-      }, 409);
-    }
-    insertError = result?.code ?? "insert failed";
-    break;
+  const inserted = await insertCapped(admin, {
+    p_consumer_id: consumerId,
+    p_place_id: placeId,
+    p_reserved_at: reservedAtIso,
+    p_party_size: partySize,
+    p_notes: (body.notes ?? "").trim() || null,
+    p_consumer_notify: guestNotify,
+    p_confirm_notify: confirmNotify,
+    p_guest_first_name: firstName,
+    p_guest_last_name: lastName,
+    p_request_id: requestId,
+    p_time_window_minutes: timeWindow,
+    p_seating: seating,
+    p_month_start: monthStart.toISOString(),
+    p_cap: cap,
+    p_live_since: liveSince,
+  });
+  if (inserted.kind === "replay") {
+    const [withPlace] = await attachPlaces(admin, [inserted.row as { project_id?: string | null }]);
+    return json({ ok: true, reservation: withPlace ?? inserted.row, call_triggered: false, replayed: true });
   }
-  if (!reservation) {
-    return json({ ok: false, error: insertError }, 500);
+  if (inserted.kind === "already_reserved") {
+    return json({
+      ok: false,
+      code: ALREADY_RESERVED_CODE,
+      error: ALREADY_RESERVED_MESSAGE,
+      reservation_id: inserted.reservationId,
+    }, 409);
   }
+  if (inserted.kind === "limit") {
+    return json({
+      ok: false,
+      code: RESERVATION_LIMIT_CODE,
+      error: RESERVATION_LIMIT_MESSAGE,
+      limit: inserted.limit ?? cap,
+    }, 409);
+  }
+  if (inserted.kind === "error") {
+    return json({ ok: false, error: inserted.error }, 500);
+  }
+  const reservation = inserted.row;
 
   // MESITA-5892: a fresh booking reaches the place's open Business Console.
   // reservation_insert_capped writes outside writeReservation, so the door's
@@ -483,4 +442,86 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
     reservation: withPlace ?? reservation,
     call_triggered: call.ok,
   });
+}
+
+/** reservation_insert_capped's arguments, all but the reference code, which
+ *  each try draws. */
+export type CappedInsertArgs = {
+  p_consumer_id: string;
+  p_place_id: string;
+  p_reserved_at: string;
+  p_party_size: number;
+  p_notes: string | null;
+  p_consumer_notify: string;
+  p_confirm_notify: string;
+  p_guest_first_name: string;
+  p_guest_last_name: string;
+  p_request_id: string | null;
+  p_time_window_minutes: number;
+  p_seating: string;
+  p_month_start: string;
+  p_cap: number | null;
+  p_live_since: string;
+};
+
+type TicketRow = { id: string } & Record<string, unknown>;
+
+export type CappedInsertResult =
+  | { kind: "created"; row: TicketRow }
+  | { kind: "replay"; row: TicketRow }
+  | { kind: "already_reserved"; reservationId: string | undefined }
+  | { kind: "limit"; limit: number | undefined }
+  | { kind: "error"; error: string };
+
+/**
+ * The booking's insert: count, live-ticket check and insert in one locked
+ * SQL call (reservation_insert_capped, MESITA-4139). A reference-code
+ * collision redraws; anything else stops the loop. The SQL insert does not
+ * pass writeReservation, so a new ticket tells the guest's screens here
+ * (tellGuestSoon, MESITA-5890), past the answer, as the write door does for
+ * every other write. A replayed request made nothing new and tells no one.
+ */
+export async function insertCapped(
+  admin: SupabaseClient,
+  args: CappedInsertArgs,
+): Promise<CappedInsertResult> {
+  let insertError = "insert failed";
+  for (let i = 0; i < 3; i++) {
+    const { data, error } = await admin.rpc("reservation_insert_capped", {
+      ...args,
+      p_reference_code: generateReservationCode(),
+    });
+    if (error) return { kind: "error", error: error.message };
+    const result = data as {
+      ok?: boolean;
+      replay?: boolean;
+      id?: string;
+      code?: string;
+      reservation_id?: string;
+      limit?: number;
+    } | null;
+    if (result?.ok && result.id) {
+      const { data: row, error: readErr } = await admin
+        .from("reservations")
+        .select(TICKET_COLUMNS)
+        .eq("id", result.id)
+        .maybeSingle();
+      if (readErr) return { kind: "error", error: readErr.message };
+      if (!row) return { kind: "error", error: "insert failed" };
+      const ticket = fromPlaceIdRow(row) as TicketRow;
+      if (result.replay) return { kind: "replay", row: ticket };
+      tellGuestSoon(admin, result.id, args.p_consumer_id);
+      return { kind: "created", row: ticket };
+    }
+    if (result?.code === "reference_taken") continue;
+    if (result?.code === "already_reserved") {
+      return { kind: "already_reserved", reservationId: result.reservation_id };
+    }
+    if (result?.code === "reservation_limit_reached") {
+      return { kind: "limit", limit: result.limit };
+    }
+    insertError = result?.code ?? "insert failed";
+    break;
+  }
+  return { kind: "error", error: insertError };
 }
