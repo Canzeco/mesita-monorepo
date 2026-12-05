@@ -178,8 +178,8 @@ export function MoneyConfigCard({
             <div>
               <p className="text-sm font-semibold">Pay Bill disconnect tolerance</p>
               <p className="text-muted-foreground text-sm">
-                Not the ticket window: how long one side may go silent while a bill is being paid. Not enforced until the Pay Bill reader ships; until then
-                Pay Bill waits its built-in times.
+                Not the ticket window: how long one side may go silent while a bill is being paid. Pay Bill obeys the saved numbers; until one is
+                saved it waits 180 seconds for a guest and 60 for a waiter.
               </p>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
