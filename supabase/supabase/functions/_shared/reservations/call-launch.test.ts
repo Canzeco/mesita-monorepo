@@ -12,6 +12,8 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { launchReservationCall, wrongLineStop } from "./call-launch.ts";
 import { REAP_UNPLACED, reaperTakes } from "./reservation-call-outcome.ts";
+import { keepOriginalPatch } from "./reservation-change.ts";
+import { offerTakenNoticePatch } from "./reservation-confirm.ts";
 import { guestTellsSettled } from "./reservation-doc.ts";
 import { OUTAGE_MAX_RETRIES } from "./reservation-run.ts";
 import { reservationFromNumber } from "../integrations/elevenlabs/elevenlabs.ts";
@@ -255,6 +257,42 @@ Deno.test("a turned cancel notice on a spent outage budget survives its first pl
   assertEquals(t.db.notice.status, "scheduled");
   assertEquals(t.db.row.outage_retries, 1);
 });
+
+/** A confirmed table whose booking run spent the whole outage budget, then
+ *  one live-table notice armed by its own patch, as the write lands it: the
+ *  notice_* fields on the notice call, the rest on the ticket. */
+function armedOnSpentBudget(patch: Record<string, unknown>) {
+  const t = fakeDb({ status: "confirmed", outage_retries: OUTAGE_MAX_RETRIES }, {});
+  const { notice_kind, notice_state, notice_attempts, notice_next_at, ...row } = patch;
+  Object.assign(t.db.row, row);
+  Object.assign(t.db.notice, {
+    subkind: notice_kind,
+    status: notice_state,
+    attempts: notice_attempts,
+    next_at: notice_next_at,
+  });
+  return t;
+}
+
+for (
+  const [kind, patch] of [
+    ["change_declined", () => keepOriginalPatch("declined", "none", new Date())],
+    ["offer_taken", () => offerTakenNoticePatch()],
+  ] as const
+) {
+  Deno.test(`the ${kind} notice armed on a spent outage budget survives its first platform failure (MESITA-5947)`, async () => {
+    const t = armedOnSpentBudget(patch());
+    assertEquals(t.db.notice.subkind, kind);
+    const placed: Record<string, unknown>[] = [];
+    const res = await withEngine(() => launch(t.admin), platform(503, placed));
+    assertEquals(res.started, true);
+    assertEquals(placed.length, 1);
+    assertEquals(placed[0].call_context, kind);
+    // Parked on the outage clock with the first retry, never failed.
+    assertEquals(t.db.notice.status, "scheduled");
+    assertEquals(t.db.row.outage_retries, 1);
+  });
+}
 
 Deno.test("a turned pick's notice rings offer_release with every held time on its first call (MESITA-5945)", async () => {
   const offers = [{ time: "20:00" }, { time: "21:30" }];

@@ -101,6 +101,8 @@ Deno.test("a pick queues one offer_taken notice the sweep wakes and the engine r
     notice_state: "pending",
     notice_attempts: 0,
     notice_next_at: null,
+    // A full outage budget (MESITA-5947).
+    outage_retries: 0,
   });
   // The write the doors send passes the door's validator whole.
   const patch = {

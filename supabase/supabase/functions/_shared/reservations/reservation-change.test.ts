@@ -69,12 +69,15 @@ Deno.test("decline and expiry keep the original table and owe the place one call
     assertEquals(p.change_state, how);
     assertEquals(p.notice_kind, "change_declined");
     assertEquals(p.notice_state, "pending");
+    assertEquals(p.outage_retries, 0);
     // The table itself is untouched: no state, time or size in the patch.
     assertEquals([p.state, p.reserved_at, p.party_size], [undefined, undefined, undefined]);
   }
   // A notice already owed is never overwritten.
   const busy = keepOriginalPatch("declined", "scheduled", NOW);
   assertEquals(busy.notice_kind, undefined);
+  // ...nor its outage budget: only a newly armed notice starts full (MESITA-5947).
+  assertEquals(busy.outage_retries, undefined);
 });
 
 Deno.test("a reschedule closes an open proposal and does not call it a decline notice (MESITA-4140)", () => {

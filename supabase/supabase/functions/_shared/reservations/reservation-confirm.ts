@@ -54,7 +54,10 @@ export async function placeZoneOf(
  * confirma en unos minutos": a1 now calls to say which time the guest took
  * and that the others can be released. It rides the same write as the
  * confirm, so one pick queues exactly one notice; the caller kicks the engine
- * and the minute sweep wakes it if the kick is lost.
+ * and the minute sweep wakes it if the kick is lost. It starts with a full
+ * outage budget, like owedNotice (MESITA-5947): the booking run that spent
+ * outage_retries is over, and a notice that inherited a spent budget failed
+ * on its first platform failure, so the place was never told.
  */
 export function offerTakenNoticePatch(): ReservationPatch {
   return {
@@ -62,6 +65,7 @@ export function offerTakenNoticePatch(): ReservationPatch {
     notice_state: "pending",
     notice_attempts: 0,
     notice_next_at: null,
+    outage_retries: 0,
   };
 }
 
