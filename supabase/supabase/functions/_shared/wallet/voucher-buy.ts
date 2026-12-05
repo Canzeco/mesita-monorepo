@@ -39,8 +39,9 @@ export async function buyVoucher(
   if (!place || place.state !== "active") return json({ ok: false, error: "This place can't sell vouchers" }, 404);
 
   const livemode = paymentsLivemode();
-  // One read for the buy: the express kill switch and, MESITA-5548, whether
-  // the charge carries Mesita's fee (fee.ts; off by default).
+  // One read for the buy: the express kill switch, MESITA-5548, whether
+  // the charge carries Mesita's fee (fee.ts; off by default), and,
+  // MESITA-5659, the minutes the guest has to pay.
   const money = await readMoneyConfig(admin);
 
   // The same saved-card tap again (the screen asks once Stripe.js finished
@@ -139,6 +140,8 @@ export async function buyVoucher(
       nowMs: Date.now(),
       origin: input.origin,
       collectFee: money.collect_fee,
+      // MESITA-5659: the pay window as saved now, kept on the purchase.
+      payWindowMinutes: money.guest_pay_window_minutes,
       // MESITA-5551: the lines priceChanged just passed; the row's own price
       // read must still agree.
       seen: offer.catalog,

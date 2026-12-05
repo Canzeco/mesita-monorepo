@@ -106,3 +106,89 @@ Deno.test("probe: when ElevenLabs hangs the card answers at the probe timeout, r
     time.restore();
   }
 });
+
+// MESITA-5639: the deadline covers the body too, and a timeout is the probe's
+// own deadline, not a word in ElevenLabs' error.
+
+function probeWith(fake: typeof fetch) {
+  const time = new FakeTime(NOW);
+  const real = globalThis.fetch;
+  globalThis.fetch = fake;
+  const running = postCallWebhookProbe.run(
+    { ELEVENLABS_KEY: "sk_test", ELEVENLABS_WEBHOOK_SECRET: "wsec_env" },
+    { admin: quietAdmin(), supabaseUrl: "https://proj.supabase.co" },
+  );
+  const done = () => {
+    globalThis.fetch = real;
+    time.restore();
+  };
+  return { time, running, done };
+}
+
+Deno.test("probe: an ElevenLabs error that says abort is reported as that error, not as a timeout", async () => {
+  const refuses = (() =>
+    Promise.resolve(
+      new Response(JSON.stringify({ detail: { message: "Request aborted: workspace suspended" } }), { status: 403 }),
+    )) as typeof fetch;
+  const { running, done } = probeWith(refuses);
+  try {
+    const out = await running;
+    const body = await out.res.json();
+    const detail = out.detail(body);
+    assertEquals(out.verdict?.(body), "degraded");
+    assertStringIncludes(detail, "registration UNVERIFIED (GET /v1/convai/settings → HTTP 403");
+    assertStringIncludes(detail, "Request aborted: workspace suspended");
+    assertEquals(detail.includes("did not answer within"), false);
+  } finally {
+    done();
+  }
+});
+
+Deno.test("probe: ElevenLabs sends its headers and stalls the body: the card answers at the probe timeout", async () => {
+  const stalled = (() =>
+    Promise.resolve(new Response(new ReadableStream({ start() {} }), { status: 200 }))) as typeof fetch;
+  const { time, running, done } = probeWith(stalled);
+  try {
+    let settled = false;
+    running.finally(() => (settled = true));
+    await time.tickAsync(PROBE_TIMEOUT_MS - 1);
+    assertEquals(settled, false, "it waits for the body, no longer than the timeout");
+    await time.tickAsync(1);
+    const out = await running;
+    const body = await out.res.json();
+    assertEquals(out.verdict?.(body), "degraded");
+    assertStringIncludes(out.detail(body), `registration UNVERIFIED (ElevenLabs did not answer within ${PROBE_TIMEOUT_MS / 1000}s)`);
+  } finally {
+    done();
+  }
+});
+
+// MESITA-5852: the two reads run together, each with its own timeout flag.
+
+Deno.test("probe: a fast 401 on settings beside a stalled webhooks read is reported as the 401; the stalled read alone is the timeout", async () => {
+  const one401 = (stalls: string) =>
+    ((input: string | URL | Request) =>
+      new URL(String(input)).pathname === stalls
+        ? new Promise<Response>(() => {})
+        : Promise.resolve(new Response(JSON.stringify({ detail: "invalid_api_key" }), { status: 401 }))) as typeof fetch;
+  const fast = probeWith(one401("/v1/workspace/webhooks"));
+  try {
+    await fast.time.tickAsync(PROBE_TIMEOUT_MS);
+    const out = await fast.running;
+    const detail = out.detail(await out.res.json());
+    assertStringIncludes(detail, "registration UNVERIFIED (GET /v1/convai/settings → HTTP 401");
+    assertEquals(detail.includes("did not answer within"), false);
+  } finally {
+    fast.done();
+  }
+  // The other way round, the read that is shown is the one that timed out.
+  const slow = probeWith(one401("/v1/convai/settings"));
+  try {
+    await slow.time.tickAsync(PROBE_TIMEOUT_MS);
+    const out = await slow.running;
+    const detail = out.detail(await out.res.json());
+    assertStringIncludes(detail, `registration UNVERIFIED (ElevenLabs did not answer within ${PROBE_TIMEOUT_MS / 1000}s)`);
+  } finally {
+    slow.done();
+  }
+});

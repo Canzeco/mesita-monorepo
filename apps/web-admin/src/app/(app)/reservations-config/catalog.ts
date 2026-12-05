@@ -64,12 +64,55 @@ export type ReservationsConfig = {
   retry: { maxAttempts: number; expireBeforeMinutes: number };
 };
 
-/** Mirror of RETRY_SEED and RETRY_BOUNDS in the EFs' reservations-config.ts. */
+/**
+ * Mirror of RETRY_SEED and RETRY_BOUNDS in the EFs' reservations-config.ts.
+ * Held equal by a test on each side (MESITA-5641): a copy that drifted would
+ * read a valid stored number as out of range and save the seed over it.
+ */
 export const RETRY_SEED = { maxAttempts: 6, expireBeforeMinutes: 120 };
 export const RETRY_BOUNDS = {
   maxAttempts: { min: 1, max: 20 },
   expireBeforeMinutes: { min: 0, max: 1440 },
 } as const;
+
+export type RetryKey = keyof ReservationsConfig["retry"];
+
+/** Why a retry number cannot be saved, or null. The save EF refuses the same
+ *  numbers (normalizeConfig); the page says so before the request. */
+export function retryError(key: RetryKey, value: number): string | null {
+  const b = RETRY_BOUNDS[key];
+  return Number.isInteger(value) && value >= b.min && value <= b.max
+    ? null
+    : `Enter a whole number from ${b.min} to ${b.max}.`;
+}
+
+/** True while either retry number is one the save EF would refuse. */
+export function retryInvalid(retry: ReservationsConfig["retry"]): boolean {
+  return (
+    retryError("maxAttempts", retry.maxAttempts) !== null ||
+    retryError("expireBeforeMinutes", retry.expireBeforeMinutes) !== null
+  );
+}
+
+/**
+ * What a typed retry draft becomes. Digits only; a whole number is taken as
+ * typed, in range or not, so the field can say it is out of range (a clamp
+ * would save a number nobody typed). An empty draft is unfinished: null.
+ */
+export function retryDraftNumber(raw: string): number | null {
+  const body = raw.trim();
+  return /^\d{1,6}$/.test(body) ? Number(body) : null;
+}
+
+/** Minutes as hours and minutes: 90 is "1 hour 30 minutes", 120 is "2 hours". */
+export function hoursAndMinutes(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  const hours = h === 0 ? "" : h === 1 ? "1 hour" : `${h} hours`;
+  const mins = m === 1 ? "1 minute" : `${m} minutes`;
+  if (h === 0) return mins;
+  return m === 0 ? hours : `${hours} ${mins}`;
+}
 
 /** One reservation the operator must look at — see the get EF's feed query. */
 export type NeedsAttentionRow = {
