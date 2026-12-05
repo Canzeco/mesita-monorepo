@@ -3,7 +3,11 @@
     "payBill": "Pay Bill",
     "noCheckout": "No checkout here",
     "checkoutLimit": "You've reached the Pay Bill checkout limit for this hour. Try again later.",
-    "dailyLimit": "You've reached today's limit. You can buy again tomorrow."
+    "dailyLimit": "You've reached today's limit. You can buy again tomorrow.",
+    "reconnecting": "Reconnecting…",
+    "closesIn": "Closes in about {{time}}",
+    "checkoutEnded": "Checkout ended",
+    "backToPay": "Back to Pay"
   },
   "welcome": {
     "unlocks": "Finish these three to unlock the Welcome voucher at every place.",

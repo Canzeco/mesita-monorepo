@@ -14,6 +14,7 @@ function bill(patch: Partial<GuestBill>): GuestBill {
     deadlineAt: "2099-01-01T00:00:00Z",
     endedBy: null,
     notMine: false,
+    cancelReason: null,
     waiterReady: false,
     checking: false,
     tookCents: null,

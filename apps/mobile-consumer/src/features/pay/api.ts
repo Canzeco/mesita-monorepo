@@ -224,6 +224,7 @@ const billSchema = z
     deadline_at: z.string().nullish().catch(null),
     ended_by: z.enum(["guest", "waiter", "timer"]).nullish().catch(null),
     not_mine: z.boolean().optional().catch(false),
+    cancel_reason: z.string().nullish().catch(null),
     place: z
       .object({
         id: z.string().nullish().catch(null),
@@ -251,6 +252,7 @@ const billSchema = z
       deadlineAt: bill.deadline_at ?? bill.expires_at,
       endedBy: bill.ended_by ?? null,
       notMine: bill.not_mine === true,
+      cancelReason: bill.cancel_reason ?? null,
       place: { id: bill.place.id ?? null, name: bill.place.name ?? null, photo: bill.place.photo_url ?? null },
       quote: bill.quote
         ? {
