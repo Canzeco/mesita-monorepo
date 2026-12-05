@@ -27,9 +27,7 @@ type ReadEnv = (name: string) => string | undefined;
 const envRead: ReadEnv = (n) => Deno.env.get(n);
 
 /** Where the QR points. VISIT_WEB_URL overrides the origin for a test
- *  project; a Vercel preview of web-visit is checked by pasting the token
- *  into its own /proof/<token> by hand, since this env is the Supabase
- *  project's, not a per-deploy value. */
+ *  project: the env is the Supabase project's, one value for every deploy. */
 export function proofUrl(token: string, read: ReadEnv = envRead): string {
   return `${visitOrigin(read)}/proof/${token}`;
 }
