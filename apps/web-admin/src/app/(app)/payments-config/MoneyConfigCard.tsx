@@ -7,13 +7,16 @@
 //
 //   the buying pause   the kill switch on every voucher sale
 //   the wallets        which express wallets checkout may offer
-//   the pay window     the TICKET's clock: how long a guest pay ticket lives
+//   the pay window     the PURCHASE's clock (MESITA-5659): how long a guest
+//                      has to pay for a voucher; read when the purchase
+//                      opens and kept on it
 //   the two graces     the DISCONNECT tolerance: how long a silent guest or
 //                      waiter is waited for mid-ticket
 //
 // The window and the graces are different things and sit apart. Each knob
-// says beside itself whether anything reads it (KnobState): the graces are
-// stored, not enforced, until the Pay Bill reader ships.
+// says beside itself whether anything reads it (KnobState): the pay window
+// is enforced; the graces are stored, not enforced, until the Pay Bill
+// reader ships.
 //
 // Every rule is the server's. The ranges printed are the ones it sent
 // (`limits`), a refusal is shown in its own words, and Save sends only the
@@ -42,8 +45,8 @@ const NOT_ENFORCED = "Stored, not enforced until the Pay Bill reader ships.";
 const NUMBERS: Record<MoneyNumberKey, { label: string; hint: string; state: React.ReactNode }> = {
   guest_pay_window_minutes: {
     label: "Pay window (minutes)",
-    hint: "The ticket's clock: how long a guest's pay ticket stays live before it expires.",
-    state: <KnobState kind="not-wired" reason="Stored; no ticket reads it yet." />,
+    hint: "How long a guest has to finish paying for a voucher, counted from the tap that opens the purchase. Unpaid after it, the payment is cancelled and the place gets its room back. A purchase already open keeps the minutes it started with.",
+    state: <KnobState kind="enforced" reason="A voucher purchase reads it when it opens." />,
   },
   guest_grace_seconds: {
     label: "Guest grace (seconds)",
