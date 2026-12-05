@@ -142,7 +142,7 @@ export function keepBillDraft(billId: string, draft: { bill: number; tip: number
 
 /** What is on the keypad, for the guest's screen (MESITA-4883). Display only:
  *  a lost one is nothing. It travels only as a `typing` Broadcast event on
- *  the bill's topic (MESITA-5812); the typing door service-bill-type is
+ *  the bill's topic (MESITA-5812); the old typing door is
  *  retired (MESITA-5824), so off the topic the guest sees the bill once it
  *  is sent. */
 export type Typing = { bill_cents: number; tip_cents: number; step: "bill" | "tip" };

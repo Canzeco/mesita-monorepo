@@ -10,7 +10,223 @@
     "reconnecting": "Reconectando…",
     "closesIn": "Se cierra en unos {{time}}",
     "checkoutEnded": "El Checkout terminó",
-    "backToPay": "Volver a Pay"
+    "backToPay": "Volver a Pay",
+    "code": {
+      "aPlace": "Un lugar de Mesita",
+      "cashOrCard": "Efectivo o tarjeta",
+      "notThrough": "Eso no se completó.",
+      "noConnection": "Sin conexión.",
+      "loadingQr": "Cargando tu QR.",
+      "useCreditsLabel": "Usar {{amount}} de mis créditos",
+      "paidWaiterLabel": "Le pagué {{amount}} a mi mesero",
+      "cancelLabel": "Cancelar ticket",
+      "askBack": "Muéstrale esta pantalla a tu mesero y pide que te lo devuelvan.",
+      "cancelBody": "Termina para ti y para el mesero.",
+      "cancelBodyHeld": "Termina para ti y para el mesero. Tus créditos apartados vuelven a tu Wallet.",
+      "cancelFailed": "No se pudo cancelar. Inténtalo de nuevo.",
+      "cancelTitle": "¿Cancelar este ticket?",
+      "checkNext": "Tú la revisas y pagas después. Aún no se ha pagado nada.",
+      "checking": "Mesita está revisando este pago. No pagues de nuevo: verás el resultado aquí.",
+      "clockEnding": "Terminando…",
+      "clockLate": "Terminando… revisa tu conexión",
+      "clockLeft": "Quedan {{time}}",
+      "clockWarn": "Quedan {{time}} · paga antes de que termine",
+      "confirming": "Pago en curso. Puede tardar unos segundos.",
+      "creditsBack": "De vuelta en tu Wallet",
+      "creditsUnused": "Sin usar",
+      "declined": "La rechazaste · esperando a tu mesero",
+      "declinedBody": "Tu mesero puede corregirla y enviarla de nuevo. Aparecerá aquí.",
+      "declinedTook": "Tu mesero puede corregirla y enviarla de nuevo. Aparecerá aquí. Si pagaste {{amount}}, pide que te lo devuelvan.",
+      "newTicket": "Nuevo ticket de tu mesero",
+      "nothingRecorded": "Nada registrado",
+      "offline": "Sin conexión. Si sigue así, paga normalmente: no se usó nada.",
+      "offlineHeld": "Revisando… No pagues de nuevo. Pregúntale a tu mesero si se completó.",
+      "otherPlace": "No es el lugar que abriste",
+      "payWaiter": "Paga esto al mesero, en efectivo o con tarjeta",
+      "quietIn": "El teléfono de tu mesero no responde · se cierra en unos {{time}}",
+      "quietNow": "El teléfono de tu mesero no responde · cerrando ahora",
+      "ready": "Listo",
+      "rowBill": "Cuenta",
+      "rowTip": "Propina",
+      "showWaiter": "Muéstrale esto a tu mesero",
+      "tipPercent": "Propina · {{percent}}%",
+      "waiter": "Mesero",
+      "waiterTook": "El mesero recibió {{amount}}",
+      "waiting": "Esperando",
+      "waitingWaiter": "Esperando a tu mesero",
+      "writingBill": "Tu mesero está escribiendo tu cuenta",
+      "writingTip": "Tu mesero está escribiendo la propina",
+      "you": "Tú",
+      "yourCredits": "Tus créditos"
+    },
+    "giftRefusal": {
+      "claimed": "Alguien ya tomó este crédito.",
+      "gone": "Ese link no está aquí.",
+      "taken_back": "Tu amigo recuperó este crédito.",
+      "own_gift": "Este es tu propio link. Envíaselo a un amigo.",
+      "too_many_tries": "Demasiados links incorrectos. Inténtalo en una hora.",
+      "giftGone": "Ese regalo no está aquí.",
+      "alreadyBack": "Este regalo ya se recuperó.",
+      "above_cap": "Eso es más de lo que un link puede llevar.",
+      "amount_required": "Escribe un monto para enviar.",
+      "insufficient": "Eso es más de lo que puedes enviar aquí.",
+      "not_live": "El envío de crédito aún no está abierto.",
+      "too_many_open": "Tienes 10 links esperando aquí. Recupera uno primero."
+    },
+    "guest": {
+      "paidWaiter": "Pagado al mesero"
+    },
+    "send": {
+      "backInBalance": "{{amount}} volvió a tu saldo.",
+      "copied": "Link copiado",
+      "copiedInstagram": "Copiado: pégalo en un chat de Instagram",
+      "copyFailed": "No se pudo copiar el link",
+      "takeBackFailed": "No pudimos recuperarlo. Inténtalo de nuevo.",
+      "alreadyYours": "Este crédito ya está en tu Wallet en {{place}}.",
+      "creditFromFriend": "Crédito de un amigo",
+      "takeFailed": "No pudimos tomar el crédito. Inténtalo de nuevo.",
+      "packedTitle": "Empaquetado",
+      "packedWaiting": "Está esperando en los regalos abiertos de Send Gift.",
+      "chooseCard": "Elige una tarjeta para enviar",
+      "failed": "No se pudo enviar. Inténtalo de nuevo.",
+      "firstGetsIt": "El primero en abrirlo se lo queda. Hasta entonces puedes recuperarlo.",
+      "giftAt": "Envía un regalo en",
+      "intoCard": "En una tarjeta de regalo para un amigo.",
+      "linkGone": "El link de este regalo no se puede mostrar de nuevo. Recupéralo y empaca uno nuevo.",
+      "linkNotSaved": "link no guardado",
+      "message": "Una tarjeta de regalo de {{amount}} para {{place}} en Mesita: {{url}}",
+      "noCredit": "Aún no tienes crédito en {{place}} para enviar.",
+      "openFailed": "No pudimos abrir este regalo. Inténtalo de nuevo.",
+      "orView": "O mira uno que está esperando.",
+      "packed": "¡Empaquetado! Envíalo a un amigo.",
+      "packedOn": "Empaquetado el {{date}}",
+      "placeLeft": "Este lugar dejó Mesita, así que su crédito no se puede enviar.",
+      "sendBy": "Enviar por {{channel}}",
+      "toOneFriend": "Envíalo a un amigo.",
+      "upTo": "Puedes enviar hasta {{amount}} aquí.",
+      "upToAmount": "Hasta {{amount}}",
+      "waitingFriend": "Esperando a un amigo"
+    },
+    "buyRefusal": {
+      "walletOff": "Apple Pay y Google Pay están apagados por ahora. Paga con tu tarjeta.",
+      "wallet_declined": "La tarjeta de tu wallet fue rechazada. No se cobró nada. Prueba con tu tarjeta guardada.",
+      "below_minimum": "Este monto está por debajo del mínimo de la tarjeta.",
+      "card_declined": "Tu tarjeta fue rechazada. No se cobró nada. Prueba otra tarjeta.",
+      "card_failed": "No pudimos cobrar la tarjeta. No se cobró nada. Inténtalo de nuevo.",
+      "card_needs_auth": "Esta tarjeta pide una verificación del banco que no podemos mostrar. Prueba otra tarjeta.",
+      "card_not_found": "Esa tarjeta se eliminó. Elige otra tarjeta.",
+      "card_required": "Agrega una tarjeta para comprar crédito.",
+      "closed": "Esa compra se canceló. Toca Pay para empezar de nuevo.",
+      "currency_mismatch": "Este lugar aún no puede vender vouchers en su moneda.",
+      "daily_limit": "Llegaste al límite de compras por ahora. Inténtalo más tarde.",
+      "failed": "No pudimos completar la compra. Inténtalo de nuevo.",
+      "in_progress": "Tu compra ya está en camino.",
+      "needs_card_payments": "Este voucher llega con los pagos con tarjeta.",
+      "no_account": "Este lugar aún no acepta pagos.",
+      "not_available": "Este lugar no vende ese voucher.",
+      "not_yet": "Este voucher aún no está a la venta.",
+      "paused": "La venta de vouchers está en pausa por un momento. Inténtalo más tarde.",
+      "payments_unavailable": "Los pagos no están disponibles ahora. Inténtalo más tarde.",
+      "place_cap": "Este lugar no puede recibir más crédito por ahora. Inténtalo más tarde.",
+      "price_changed": "Los precios aquí cambiaron. Revisa los nuevos montos.",
+      "stripe_unreachable": "No pudimos conectar con el banco. Inténtalo de nuevo.",
+      "voucher_retired": "Este voucher ya no se vende.",
+      "welcome_first": "Tu primero aquí es Welcome: +50%.",
+      "welcome_used": "Ya tuviste tu voucher Welcome aquí."
+    },
+    "buy": {
+      "stillConfirming": "Tu pago aún se está confirmando. Todavía no se agregó nada. Toca Pay para revisar de nuevo: no se te cobrará dos veces.",
+      "earlierTitle": "Tu compra anterior se completó",
+      "earlierLine": "No se cobró nada nuevo. Su crédito está en tu tarjeta de este lugar.",
+      "earlierLineOn": "Se cobró a {{card}}. No se cobró nada nuevo. Su crédito está en tu tarjeta de este lugar.",
+      "loadFailed": "No pudimos cargar esta oferta",
+      "spentInPerson": "Los créditos se usan en persona en este lugar.",
+      "notPriced": "Esta oferta aún no tiene precio.",
+      "notOnSale": "Esta oferta no está a la venta ahora.",
+      "payWith": "Pagar con",
+      "addCardLine": "Agrega una tarjeta para comprar crédito. Se queda guardada para la próxima vez."
+    },
+    "offer": {
+      "button": "Prepay {{price}}",
+      "processing": "Tu Prepay se está procesando",
+      "payAmount": "Pay {{amount}}",
+      "billExpired": "Esta cuenta expiró; tu mesero la enviará de nuevo. Tu Prepay está a salvo.",
+      "bonusHours_one": "El bono llega en {{count}} hora.",
+      "bonusHours_other": "El bono llega en {{count}} horas.",
+      "bonusMinutes_one": "El bono llega en {{count}} minuto.",
+      "bonusMinutes_other": "El bono llega en {{count}} minutos.",
+      "bonusNow": "El bono llega ahora.",
+      "bought": "✓ Prepay comprado · {{amount}} aplicado a esta cuenta",
+      "confirmingBank": "Confirmando con tu banco…",
+      "credited": "Tu Prepay se completó; créditos aplicados.",
+      "dailyLimit": "Llegaste al límite de compras por ahora. Inténtalo más tarde.",
+      "declined": "Tu tarjeta fue rechazada. Paga esta cuenta con tarjeta.",
+      "expired": "No pudimos confirmar tu Prepay. Paga con tarjeta; si llega, se queda como créditos.",
+      "heading": "Prepay {{price}} aquí y paga esta cuenta con eso",
+      "pays": "{{amount}} paga esta cuenta",
+      "placeCap": "Este lugar llegó a su límite de Prepay.",
+      "priceChanged": "El precio cambió.",
+      "priceChangedTo": "El precio cambió: {{price}}.",
+      "stays": "{{left}} + {{bonus}} de bono se quedan en {{place}} para tu próxima visita",
+      "welcomeFirst": "Compra Welcome primero."
+    },
+    "claim": {
+      "openFailed": "No pudimos abrir este link",
+      "taken": "Ya está en tu Wallet en {{place}}. Úsalo ahí con Pay."
+    },
+    "home": {
+      "signInLine": "Inicia sesión para pagar como lo haces en la web.",
+      "buyAtPlace": "Compra créditos en un lugar",
+      "buyLine": "Compra créditos en su página y recibe un bono.",
+      "getGift": "Recibe un regalo"
+    },
+    "pick": {
+      "loading": "Cargando lugares.",
+      "buyAt": "Comprar créditos en {{place}}",
+      "payAt": "Pagar la cuenta en {{place}}",
+      "bonusAt": "Bono en {{place}}",
+      "loadFailed": "No pudimos cargar los lugares",
+      "noOffers": "Sin ofertas",
+      "searchPlace": "Busca un lugar",
+      "tip": "Consejo: compra créditos antes de pagar la cuenta para ganar bono."
+    },
+    "checkConnection": "Revisa tu conexión e inténtalo de nuevo.",
+    "checkoutRetry": "Reintentar",
+    "pending": {
+      "yourBill": "Tu cuenta"
+    },
+    "row": {
+      "sendGift": "Envía un regalo de {{place}}"
+    },
+    "tile": {
+      "pay": "Efectivo, tarjeta o Credits",
+      "prepay": "Prepay para ganar bono",
+      "seeBill": "Ver tu cuenta"
+    },
+    "wallet": {
+      "creditsFailed": "No pudimos cargar tus créditos",
+      "buyFirst": "Primero compra créditos en un lugar.",
+      "creditFailed": "No pudimos cargar tu crédito",
+      "hasCredit": "Esta tarjeta tiene crédito, así que se queda en tu Wallet.",
+      "noCards": "Aún no tienes Loyalty Cards",
+      "removeFailed": "No pudimos quitarla. Inténtalo de nuevo.",
+      "sendingClosed": "El envío de crédito aún no está abierto",
+      "walletFailed": "No pudimos cargar tu Wallet"
+    },
+    "gift": {
+      "emptyHere": "Aún no hay crédito aquí para enviar",
+      "cardLabel": "Tarjeta de regalo, {{amount}} en {{place}}",
+      "pending": "El crédito se puede regalar cuando esté disponible"
+    },
+    "card": {
+      "removeLink": "Quitar de Wallet",
+      "nothingYet": "Aún no hay nada aquí.",
+      "label": "Loyalty Card, {{place}}, {{amount}} disponibles",
+      "pendingPlus": "+{{amount}} pendiente",
+      "gone": "Tu crédito aquí sigue siendo tuyo; pide ayuda al soporte de Mesita para usarlo.",
+      "removeBody": "Puedes agregarla de nuevo cuando quieras.",
+      "removeTitle": "¿Quitar esta Loyalty Card?"
+    }
   },
   "welcome": {
     "unlocks": "Completa estos tres para desbloquear el voucher Welcome en cada lugar.",
@@ -47,7 +263,8 @@
     "offLine": "Vuelve aquí para unirte al programa.",
     "errorTitle": "No pudimos cargar Partners",
     "errorLine": "Revisa tu conexión e inténtalo de nuevo.",
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "hubSummary": "Gana 30% de comisión"
   },
   "home": {
     "likes": {
@@ -57,7 +274,76 @@
       "noName_one": "le gusta esto",
       "noName_other": "les gusta esto",
       "label_one": "A {{count}} persona le gusta esto",
-      "label_other": "A {{count}} personas les gusta esto"
+      "label_other": "A {{count}} personas les gusta esto",
+      "label_many": "A {{count}} personas les gusta esto",
+      "noName_many": "les gusta esto"
+    },
+    "catalog": {
+      "refreshFailed": "No pudimos actualizar. Desliza hacia abajo para intentarlo de nuevo.",
+      "emptyLine": "Vuelve pronto.",
+      "emptyTitle": "Aún no hay lugares",
+      "failedLine": "Los lugares de hoy no llegaron. Inténtalo de nuevo en un momento.",
+      "failedTitle": "No pudimos cargar el catálogo",
+      "familyEmptyLine": "Prueba otra familia u otra ubicación.",
+      "familyEmptyTitle": "Aún no hay nada de {{family}} aquí",
+      "loadingMore": "Cargando más lugares",
+      "loadingNew": "Cargando lugares nuevos",
+      "savedEmptyLine": "Toca el corazón de un lugar y aparecerá aquí.",
+      "savedEmptyTitle": "Aún no guardas nada"
+    },
+    "location": {
+      "deniedHint": "La ubicación está apagada para Mesita. Toca para abrir Ajustes.",
+      "failedHint": "Tu dispositivo no pudo encontrarte. Activa la Localización y luego toca Use my location.",
+      "searchPlaceholder": "Busca una ciudad, colonia o dirección",
+      "pinHint": "Mueve el mapa para colocarlo con precisión",
+      "addHint": "Home, Work o cualquier punto del mapa",
+      "listFull": "8 guardados · borra uno primero",
+      "noMatches": "Aún no hay resultados",
+      "searching": "Buscando…",
+      "shareHint": "Toca para compartir dónde estás",
+      "signInLine": "Luego busca una ciudad o guarda un punto",
+      "signInTitle": "Inicia sesión para buscar cualquier lugar"
+    },
+    "social": {
+      "unavailable": "Social no está disponible.",
+      "blockTitle": "¿Bloquear a esta persona?",
+      "blockLine": "Desaparece de tu feed.",
+      "moreFailed": "No pudimos cargar más; inténtalo de nuevo",
+      "reportNeedNote": "Cuéntanos qué pasa",
+      "reportNote": "¿Algo que agregar? (opcional)",
+      "reportFailed": "No pudimos enviarlo. Inténtalo de nuevo.",
+      "blocked": {
+        "minor": {
+          "description": "Tu perfil siempre es privado.",
+          "title": "Social es para mayores de 18"
+        },
+        "no_birth_year": {
+          "description": "Así podrás ver lo que otras personas ven y les gusta.",
+          "title": "Agrega tu año de nacimiento"
+        },
+        "private": {
+          "description": "Hazlo público para ver lo que otras personas ven y les gusta.",
+          "title": "Tu perfil es privado"
+        }
+      },
+      "emptyLikes": "Aún no hay me gusta",
+      "emptyLine": "Cuando alguien dé me gusta o vea un lugar, aparecerá aquí.",
+      "emptyTitle": "Aún no hay actividad",
+      "emptyViews": "Aún no hay vistas",
+      "profileGone": "Este perfil no está disponible",
+      "profileOf": "Perfil de {{name}}",
+      "row": {
+        "saved": "A <who>{{who}}</who> le gustó <place>{{place}}</place>",
+        "viewed": "<who>{{who}}</who> vio <place>{{place}}</place>"
+      }
+    },
+    "addPlace": {
+      "aiBuilds": "Agrégalo y una IA arma su perfil",
+      "notYet": "¿Aún no está en Mesita?"
+    },
+    "pin": {
+      "adjust": "Mueve el mapa para ajustar el pin",
+      "finding": "Buscando la dirección…"
     }
   },
   "notifications": {
@@ -68,5 +354,585 @@
     "newPosts_one": "{{count}} publicación nueva",
     "newPosts_many": "{{count}} publicaciones nuevas",
     "newPosts_other": "{{count}} publicaciones nuevas"
+  },
+  "bookings": {
+    "reserve": {
+      "discardTitle": "¿Descartar esta reserva?",
+      "needWhen": "Agrega una fecha, una hora y de 1 a 10 personas.",
+      "note": "Nota",
+      "thePlace": "el lugar",
+      "windowOnly": "Pedimos solo {{range}}.",
+      "windowTry": "Primero intentamos a las {{time}}. Si está ocupado, reservamos entre {{range}} sin preguntarte.",
+      "callsPlace": "Mesita está llamando a {{place}} ahora",
+      "callsTest": "Mesita llama a tu número, no a {{place}}. Contesta como el mesero.",
+      "date": "Fecha",
+      "donePeople": "Personas",
+      "donePlace": "Lugar",
+      "doneRequested": "Reserva solicitada",
+      "doneWhen": "Cuándo",
+      "duplicateLine": "Una mesa por lugar. Cámbiala o cancélala para reservar otra.",
+      "duplicateTitle": "Ya tienes una mesa aquí",
+      "firstName": "Nombre",
+      "howFlexible": "¿Qué tan flexible?",
+      "howTell": "¿Cómo te avisamos?",
+      "lastName": "Apellido",
+      "leftThisMonth": "Te quedan {{left}} de {{cap}} reservas este mes.",
+      "moreOn": "Más el {{date}}.",
+      "noTimes": "Ya no hay horarios este día. Elige otra fecha.",
+      "notesPlaceholder": "Cumpleaños, silla para bebé, mesa junto a la ventana…",
+      "people": "Personas",
+      "tellConfirmed": "Reserva confirmada",
+      "tellNotPossible": "Reserva no posible",
+      "testLine": "Esto es una prueba. Mesita llamará a tu número en lugar de a {{place}}, para que veas cómo es esa llamada.",
+      "testTitle": "Modo de prueba",
+      "testWaiter": "Cuando suene tu teléfono, haz como que eres el mesero.",
+      "time": "Hora",
+      "usedCap": "Ya usaste tus {{cap}} reservas de este mes.",
+      "willUpdate": "Actualizaremos esta reserva cuando el lugar responda.",
+      "alreadyReserved": "Ya tienes una reserva aquí. Cámbiala o cancélala primero.",
+      "limitReached": "Llegaste al límite de reservas de este mes.",
+      "needName": "Agrega el nombre y apellido de la reserva.",
+      "requestFailed": "No pudimos pedir la reserva."
+    },
+    "detail": {
+      "notOnAccount": "Esa reserva no está en esta cuenta.",
+      "acceptFailed": "No pudimos aceptar el cambio.",
+      "declineFailed": "No pudimos rechazar el cambio.",
+      "confirmFailedDot": "No pudimos confirmar.",
+      "changeTableFor": "Mesa para",
+      "changeTime": "Hora",
+      "pickOffered": "Elige un horario ofrecido",
+      "placeAsksChange": "El lugar pide cambiar tu mesa",
+      "progress": "Progreso de la reserva",
+      "reference": "Referencia",
+      "tableFor": "Mesa para {{count}}",
+      "yourReservation": "tu reserva"
+    },
+    "reschedule": {
+      "needWhen": "Agrega una fecha, una hora y cuántas personas.",
+      "cantMove": "Esta mesa no se puede mover.",
+      "explain": "Elige un nuevo horario y Mesita vuelve a llamar a {{place}} para confirmarlo. Tu mesa no se mueve hasta que digan que sí.",
+      "now": "{{place}} · ahora {{when}}",
+      "title": "Mueve tu mesa",
+      "failed": "No pudimos actualizar la reserva.",
+      "loading": "Cargando…"
+    },
+    "calendar": {
+      "loadFailedTitle": "No pudimos cargar tus calendarios.",
+      "tryAgainLine": "Inténtalo de nuevo.",
+      "finish": "Termina en {{app}}; aparece aquí cuando se conecte",
+      "finishOnce": "Termina en {{app}}; aparece aquí cuando se conecte.",
+      "inYour": "En tu {{app}}",
+      "keepExplain": "Tus mesas confirmadas, al día cuando mueves o cancelas una.",
+      "keepTitle": "Guárdala en tu calendario",
+      "linksBody": "Todo calendario con los enlaces viejos deja de actualizarse. Después vuelve a agregar tus calendarios.",
+      "linksTitle": "¿Crear enlaces nuevos?",
+      "notConnected": "Sin conectar",
+      "off": "Apagado · tus mesas salen de {{app}} en su próxima sincronización",
+      "turnOffBody": "Tus mesas de Mesita se quitan de {{app}} en su próxima sincronización.",
+      "turnOffTitle": "¿Apagar {{app}}?",
+      "updatesThere": "Los cambios y cancelaciones se actualizan ahí solos.",
+      "yours": "Tus calendarios",
+      "changeFailed": "No pudimos cambiarlo.",
+      "isOff": "{{app}} está apagado. Tus mesas se quitan en su próxima sincronización.",
+      "isOn": "{{app}} está encendido.",
+      "linksFailed": "No pudimos crear enlaces nuevos.",
+      "linksMade": "Enlaces nuevos listos. Vuelve a agregar tus calendarios."
+    },
+    "actions": {
+      "cancelBody": "{{place}} · {{when}}. Dejaremos de llamar y le avisaremos al lugar. Siempre puedes reservar de nuevo.",
+      "cancelFailed": "No pudimos cancelar la reserva.",
+      "cancelTitle": "¿Cancelar esta reserva?"
+    },
+    "list": {
+      "emptyPast": "No tienes reservas pasadas",
+      "emptyUpcoming": "No tienes reservas próximas",
+      "people_one": "{{count}} persona",
+      "people_other": "{{count}} personas",
+      "people_many": "{{count}} personas",
+      "checkConnection": "Revisa tu conexión e inténtalo de nuevo."
+    }
+  },
+  "me": {
+    "saved": {
+      "loadFailed": "No pudimos cargar tus lugares guardados",
+      "removeTitle": "¿Quitar de Saved?",
+      "removeNamed": "{{name}} saldrá de tus lugares en Saved.",
+      "removePlace": "Este lugar saldrá de tus lugares en Saved."
+    },
+    "instagram": {
+      "dmOff": "La verificación por DM está apagada por ahora. Tu usuario quedó guardado.",
+      "photoNotSaved": "No pudimos guardar tu elección de foto. Inténtalo de nuevo, o Skip y elígela en Me › Instagram.",
+      "acknowledge": "@{{handle}} es mi propia cuenta de Instagram y acepto que Mesita use su foto de perfil como mi foto.",
+      "addLine": "Agrega tu usuario de Instagram. Solo aparece en Social si eliges Public + Instagram.",
+      "ask": {
+        "0": "Copiamos la foto de perfil pública de @{{handle}} y la hacemos tu foto de Mesita.",
+        "1": "Reemplaza la foto que tienes ahora. Puedes cambiarla cuando quieras en Me › Profile.",
+        "2": "Otros invitados pueden ver tu foto.",
+        "3": "Puedes hacerlo una vez por hora."
+      },
+      "askTitle": "¿Usar tu foto de Instagram?",
+      "codeExpired": "Ese código expiró. Pide uno nuevo para intentarlo otra vez.",
+      "codeFailed": "No pudimos obtener un código. Inténtalo de nuevo.",
+      "copyFailed": "No se pudo copiar. Escríbelo tú.",
+      "copying": "Copiando tu foto de Instagram. Aparece en un minuto.",
+      "newHandle": "Un usuario nuevo empieza como Not verified. Se quita @{{handle}}.",
+      "noPassword": "Nunca te pedimos tu contraseña de Instagram.",
+      "pasteCode": "Pégalo en un mensaje a @{{account}}, desde @{{handle}}. Funciona una vez y dura 15 minutos.",
+      "photoLine": {
+        "copied": "Usando tu foto de Instagram.",
+        "kept": "Tu foto actual se queda. Cámbiala en Me › Profile.",
+        "not_live": "Usar tu foto de Instagram no está disponible por ahora.",
+        "own_photo": "Copiando tu foto de Instagram. Aparece en un minuto; si no, inténtalo de nuevo en una hora.",
+        "pending": "Copiando tu foto de Instagram. Aparece en un minuto; si no, inténtalo de nuevo en una hora.",
+        "upload": "Sube una foto en Me › Profile."
+      },
+      "removeBody": "Se pierde su verificación. También se quita la foto que vino de Instagram.",
+      "removeFailed": "No se pudo quitar. Inténtalo de nuevo.",
+      "removeTitle": "¿Quitar @{{handle}}?",
+      "saveFailed": "No se pudo guardar. Inténtalo de nuevo.",
+      "usernameLabel": "Usuario de Instagram",
+      "verified": "@{{handle}} está verificado",
+      "verifyOff": "La verificación aún no está disponible. Tu usuario quedó guardado.",
+      "waiting": "Esperando tu mensaje…",
+      "wrongAccount": "Ese mensaje vino de otra cuenta. Envía el código desde @{{handle}} o edita tu usuario.",
+      "markVerified": "Verificado en Mesita",
+      "markNotVerified": "No verificado en Mesita",
+      "markVerifiedLine": "Esta cuenta de Instagram está verificada en Mesita: su dueño lo comprobó por mensaje.",
+      "markNotVerifiedLine": "Esta cuenta de Instagram no ha sido verificada."
+    },
+    "profile": {
+      "enterFirst": "Escribe tu nombre.",
+      "enterLast": "Escribe tu apellido.",
+      "chooseOne": "Elige una opción.",
+      "enterYear": "Escribe el año en que naciste.",
+      "ageNote": "Confirma que tienes edad para Mesita. En un perfil público, los demás ven tu edad.",
+      "field": {
+        "birthYear": "Año de nacimiento",
+        "firstName": "Nombre",
+        "lastName": "Apellido",
+        "privacy": "Privacidad",
+        "sex": "Sexo"
+      },
+      "needFirst": "Dinos tu nombre.",
+      "needLast": "Agrega también tu apellido.",
+      "sex": {
+        "female": "Mujer",
+        "male": "Hombre",
+        "other": "Otro"
+      },
+      "tooYoung": "Debes tener al menos {{age}} años para usar Mesita.",
+      "year": "Año"
+    },
+    "onboarding": {
+      "nameTitle": "¿Cómo te llamas?",
+      "nameLine": "Como aparecerá en una reserva.",
+      "aboutTitle": "Un poco sobre ti",
+      "aboutLine": "Tu sexo y el año en que naciste. Confirma que tienes edad para Mesita; en un perfil público, los demás ven tu edad.",
+      "phoneTitle": "Tu número de teléfono",
+      "phoneLine": "Opcional. Los lugares te llaman ahí sobre una reserva.",
+      "instagramTitle": "Tu Instagram",
+      "instagramLine": "Opcional. Encuentra a tus amigos en Mesita y mira a dónde van.",
+      "phoneSignedIn": "Verificado cuando iniciaste sesión.",
+      "phoneMissing": "Agrégalo después en Me.",
+      "under18": "Los perfiles de menores de 18 siempre son privados, así que tu Instagram no se mostrará.",
+      "instagramFailed": "No pudimos guardar tu Instagram.",
+      "instagramLater": "Puedes agregarlo después en Me.",
+      "pickOne": "Elige una opción para continuar.",
+      "pickYear": "Elige tu año de nacimiento.",
+      "unconfirmed": "No pudimos confirmar que se guardó. Inténtalo de nuevo."
+    },
+    "photo": {
+      "permissionTitle": "Mesita necesita permiso",
+      "allowCamera": "Permite el acceso a la cámara en Ajustes para tomar una foto.",
+      "allowLibrary": "Permite el acceso a tus fotos en Ajustes para elegir una foto.",
+      "prepareFailed": "No pudimos preparar esa foto.",
+      "uploadFailedWith": "No pudimos subir la foto: {{reason}}",
+      "urlFailed": "No pudimos obtener el enlace de la foto subida.",
+      "signInAgain": "Vuelve a entrar para cambiar tu foto.",
+      "tooLarge": "La foto es muy pesada ({{size}}). Máximo {{max}}.",
+      "uploadFailed": "No pudimos subir tu foto."
+    },
+    "methods": {
+      "refusal": {
+        "sign_in": "Inicia sesión para guardar una tarjeta.",
+        "too_many": "Puedes guardar hasta 3 tarjetas. Elimina una para agregar otra.",
+        "in_use": "Esta tarjeta paga tu plan Premier. Cámbiala ahí primero.",
+        "not_found": "Esa tarjeta ya no está.",
+        "setup_failed": "No pudimos abrir el formulario de la tarjeta. Inténtalo de nuevo.",
+        "payments_unavailable": "Las tarjetas no están disponibles por ahora.",
+        "update_app": "Vuelve a abrir Mesita para agregar una tarjeta."
+      },
+      "bankDeclined": "Tu banco no confirmó esta tarjeta.",
+      "saveFailed": "No pudimos guardar la tarjeta. Inténtalo de nuevo.",
+      "keptByStripe": "Stripe guarda tu tarjeta. Mesita nunca ve el número.",
+      "testMode": "Modo de prueba. No se mueve dinero real.",
+      "noCard": "No hay tarjetas guardadas",
+      "savedOn": "Guardada en tu cuenta de Mesita. Stripe guarda el número de la tarjeta; Mesita solo ve los últimos cuatro dígitos.",
+      "inUseLine": "Esta tarjeta paga tu plan Premier. Para eliminarla, primero cambia la tarjeta del plan.",
+      "addAgain": "Puedes agregarla de nuevo cuando quieras.",
+      "cardsFailed": "No pudimos cargar tus tarjetas.",
+      "defaultFailed": "No se pudo guardar tu método predeterminado. Inténtalo de nuevo.",
+      "expired": "Expired",
+      "expires": "Vence {{date}}",
+      "expiresPremier": "Vence {{date}} · Paga tu plan Premier",
+      "explain": "Tu método predeterminado se elige solo cuando pagas. Stripe guarda el número de la tarjeta; Mesita solo ve los últimos cuatro dígitos.",
+      "removeFailed": "No se pudo eliminar la tarjeta. Inténtalo de nuevo.",
+      "removeTitle": "¿Eliminar {{card}}?"
+    },
+    "phone": {
+      "enterFull": "Escribe tu número de teléfono completo.",
+      "enterCode": "Escribe el código de {{digits}} dígitos que te enviamos por SMS.",
+      "line": "Opcional. Solo tú y Mesita lo ven.",
+      "notSet": "Sin agregar",
+      "saveFailed": "No pudimos guardar tu teléfono.",
+      "texted": "Enviamos un código de {{digits}} dígitos a <phone>{{phone}}</phone>.",
+      "willText": "Enviaremos un código de {{digits}} dígitos a <phone>{{phone}}</phone>."
+    },
+    "plan": {
+      "reachedLabel": "Llegaste al límite",
+      "thisMonthLabel": "Este mes",
+      "yourPlan": "{{title}}, tu plan",
+      "current": "{{title}} · Actual",
+      "soonLine": "{{perk}} · Pronto",
+      "soon": {
+        "prepay": "Mejores tarifas de prepago",
+        "mcp": "Conector MCP"
+      },
+      "loadFailed": "No pudimos cargar tu plan.",
+      "reservationsPerMonth_one": "{{count}} reservación al mes",
+      "reservationsPerMonth_other": "{{count}} reservaciones al mes",
+      "reservationsPerMonth_many": "{{count}} reservaciones al mes",
+      "used": "Usaste {{used}} de {{cap}} reservaciones",
+      "usedOver": "Usaste {{used}} reservaciones · límite {{cap}}"
+    },
+    "delete": {
+      "askTitle": "¿Eliminar tu cuenta?",
+      "askBody": "Tienes {{amount}} en créditos. Esto no se puede deshacer.",
+      "body": "Este es el crédito que aún tienes en tu cuenta. Eliminar la cuenta no te lo paga."
+    },
+    "share": {
+      "message": "Deja de preguntarme dónde comer. Usa esto. 🙄",
+      "instagramSub": "Copia y pega en un chat",
+      "copyMessageFailed": "No se pudo copiar el mensaje: pégalo tú mismo"
+    },
+    "class": {
+      "guest": "Invitado",
+      "vipName": "{{name}}, VIP",
+      "vipLine": "Tienes la tarifa VIP de cada lugar en cada cuenta.",
+      "regularLine": "Una mejor tarifa en cada cuenta, en lugares con ofertas VIP.",
+      "regularNow": "Ahora eres Regular",
+      "upgrade": "Sube a VIP",
+      "instagramSub": "Más de 5,000 seguidores",
+      "codeSub": "12 dígitos",
+      "agencySub": "Agencias, creadores, promotores, hoteles"
+    },
+    "settings": {
+      "signOutAsk": "¿Cerrar sesión?",
+      "contactSub": "Habla con una persona",
+      "feedbackSub": "Dinos qué arreglar",
+      "integrationsSub": "Calendario y MCP",
+      "refundsSub": "Dinero que te devolvieron"
+    },
+    "refunds": {
+      "loadFailed": "No pudimos cargar tus reembolsos",
+      "checkConnection": "Revisa tu conexión e inténtalo de nuevo.",
+      "none": "Sin reembolsos"
+    },
+    "identity": {
+      "memberFallback": "Miembro de Mesita"
+    },
+    "contact": {
+      "helpSub": "Reporta un problema o haz una pregunta"
+    },
+    "feedback": {
+      "failed": "No pudimos enviar tus comentarios. Inténtalo de nuevo.",
+      "placeholder": "Cuéntanos sobre la app",
+      "thanks": "Gracias por tus comentarios",
+      "tooMuch": "Ya enviaste muchos comentarios. Inténtalo más tarde."
+    },
+    "integrations": {
+      "calendarSub": "Google, Apple u Outlook",
+      "mcpSub": "ChatGPT o Claude"
+    },
+    "privacy": {
+      "instagram": "También aparece tu foto y un enlace a tu Instagram. Tu Instagram puede mostrar tu nombre completo.",
+      "instagramFirst": "Primero agrega tu Instagram.",
+      "minor": "Los perfiles de invitados menores de 18 siempre son privados y no ven Social. Esto no se puede cambiar.",
+      "noBirthYear": "Guarda tu año de nacimiento para elegir quién te ve y para ver Social.",
+      "private": "Otros invitados nunca te ven a ti ni tu actividad, y tú no ves la suya.",
+      "public": "Tu actividad aparece con tu nombre, edad y sexo. Sin foto ni Instagram."
+    },
+    "notifications": {
+      "empty": "Nada nuevo por ahora",
+      "loadFailed": "No pudimos cargar tus notificaciones.",
+      "older": "Las notificaciones más antiguas no se muestran",
+      "arrived": {
+        "amount": "{{amount}} en créditos en <place>{{place}}</place>.",
+        "bonus": "Bono de {{bonus}} {{wait}}.",
+        "noAmount": "Llegaron tus créditos en <place>{{place}}</place>."
+      },
+      "ready": {
+        "amount": "<place>{{place}}</place> · {{amount}} ya están listos para usar.",
+        "noAmount": "<place>{{place}}</place> · Tu crédito ya está listo para usar."
+      },
+      "ticketEnded": "Tu ticket en <place>{{place}}</place> terminó: {{reason}}.",
+      "wait": {
+        "hours_one": "en {{count}} hora",
+        "hours_other": "en {{count}} horas",
+        "hours_many": "en {{count}} horas",
+        "minutes_one": "en {{count}} minuto",
+        "minutes_other": "en {{count}} minutos",
+        "minutes_many": "en {{count}} minutos",
+        "now": "ahora",
+        "soon": "pronto"
+      },
+      "ended": {
+        "waiter": "tu mesero lo canceló",
+        "timer": "se acabó el tiempo",
+        "guestLeft": "te fuiste antes de pagar",
+        "waiterLeft": "tu mesero se fue"
+      },
+      "outcome": {
+        "made": "<place>{{place}}</place> está recibiendo tu solicitud de mesa.",
+        "confirmed": "<place>{{place}}</place> confirmó tu mesa.",
+        "declined": "<place>{{place}}</place> no pudo darte la mesa.",
+        "counter_offer": "<place>{{place}}</place> te ofreció otro horario.",
+        "change_proposed": "<place>{{place}}</place> pidió cambiar tu mesa.",
+        "unreachable": "<place>{{place}}</place> no contestó cuando Mesita llamó.",
+        "unresolved": "<place>{{place}}</place> aún no confirma tu mesa.",
+        "place_cancelled": "<place>{{place}}</place> canceló tu mesa.",
+        "other": "<place>{{place}}</place> actualizó tu reservación."
+      }
+    }
+  },
+  "app": {
+    "error": {
+      "offline": "Sin conexión.",
+      "generic": "Algo salió mal.",
+      "newerVersion": "Esta pantalla necesita la versión más nueva de Mesita.",
+      "changed": "Algo cambió de nuestro lado. Inténtalo de nuevo en un momento.",
+      "noConnection": "Sin conexión",
+      "screenFailed": "Esta pantalla no cargó. Inténtalo de nuevo."
+    },
+    "update": {
+      "downloading": "Descargando la versión más reciente.",
+      "failed": "No se pudo descargar la actualización.",
+      "store": "Esta versión es demasiado antigua para continuar."
+    },
+    "suspended": {
+      "title": "Tu cuenta está suspendida",
+      "line": "Se cerraron demasiados de tus tickets. Tus créditos están a salvo.",
+      "deleteBody": "Esto no se puede deshacer."
+    },
+    "openInBrowser": "Esta página se abre en el navegador"
+  },
+  "search": {
+    "generate": {
+      "closedLine": "Agregar lugares no está disponible en la app.",
+      "notYetTitle": "Aún no está en Mesita",
+      "signInToAdd": "Inicia sesión para agregar un lugar.",
+      "addFailed": "No pudimos agregar ese lugar.",
+      "addThis": "¿Agregar este lugar?",
+      "adding": "Agregando…",
+      "failedTitle": "No pudimos agregar este lugar",
+      "fromGoogle": "Armaremos su perfil con datos de Google.",
+      "openingProfile": "Abriendo el perfil…",
+      "perkAiLine": "Busca en la web los datos del lugar",
+      "perkAiTitle": "Una IA arma su perfil",
+      "perkPhotosLine": "Qué sirve, sus precios, dónde está",
+      "perkPhotosTitle": "Fotos, horarios y más",
+      "perkSeenLine": "En Home, Search y el mapa, para todos",
+      "perkSeenTitle": "Visible para todos en Mesita",
+      "refusedTitle": "No se puede agregar este lugar"
+    },
+    "add": {
+      "placeholder": "Busca un restaurante, café, bar…",
+      "findLine": "¿Aún no está en Mesita? Agrégalo.",
+      "findTitle": "Encuentra cualquier lugar en Google",
+      "notYet": "¿Aún no está en Mesita? Toma menos de 10 segundos.",
+      "nothing": "Aún no hay nada aquí. Toma menos de 10 segundos.",
+      "nothingFor": "Aún no hay nada de {{family}} aquí. Toma menos de 10 segundos."
+    },
+    "locationOffTitle": "La ubicación está apagada para Mesita",
+    "locationOffLine": "Permite la ubicación para Mesita en Ajustes y vuelve a tocar.",
+    "locateFailedTitle": "No pudimos encontrarte",
+    "locateFailedLine": "Activa la Localización y vuelve a tocar.",
+    "areaFailed": "No pudimos cargar los lugares de esta zona.",
+    "askAiSoon": "Estamos agregando Ask AI en la próxima versión de Mesita.",
+    "failed": "Search falló; inténtalo de nuevo.",
+    "results": {
+      "basicProfile": "Perfil básico de Mesita",
+      "noMatches": "No encontramos resultados",
+      "noProfile": "Aún sin perfil",
+      "signInLine": "O borra la búsqueda para explorar el mapa.",
+      "signInTitle": "Inicia sesión para buscar por nombre",
+      "tryFullName": "Prueba con el nombre completo o borra la búsqueda para explorar el mapa."
+    },
+    "unavailable": "Search no está disponible ahora. Inténtalo de nuevo.",
+    "return": {
+      "wrong": "Algo salió mal"
+    }
+  },
+  "tickets": {
+    "testModeLine": "Modo de prueba. No se mueve dinero real y las ofertas son de prueba.",
+    "credit": {
+      "availableOn": "Disponible el {{date}}.",
+      "friendSent": "Un amigo te envió crédito en {{place}}.",
+      "gone": "Este crédito ya no está aquí",
+      "loadFailed": "No pudimos cargar este crédito",
+      "number": "Número de compra",
+      "original": "Compra original",
+      "refundTicket": "Ticket de reembolso",
+      "refundedAmount": "Monto reembolsado",
+      "refundedOn": "Reembolsado el",
+      "refundedToCard": "Reembolsado a la tarjeta con la que pagaste.",
+      "takenBack": "Crédito retirado",
+      "tookBack": "Recuperaste {{amount}} que habías enviado. Está en tu saldo en {{place}}.",
+      "total": "Crédito total",
+      "youSent": "Enviaste {{amount}} de tu crédito en {{place}} a un amigo.",
+      "yourCredit": "Tu crédito"
+    },
+    "gift": {
+      "you": "Tú",
+      "goneDot": "Este regalo no está aquí.",
+      "aFriend": "Un amigo",
+      "amount": "Monto",
+      "details": "Detalles",
+      "from": "De",
+      "fromName": "De {{name}}",
+      "inTime": "en {{time}}",
+      "nobody": "Nadie",
+      "nobodyYet": "Nadie aún",
+      "readyToSpend": "Listo para usar",
+      "sentYou": "{{name}} te envió {{amount}}",
+      "someone": "Alguien",
+      "takeBackAmount": "¿Recuperar {{amount}}?",
+      "takeBackBody": "El link deja de funcionar y el crédito vuelve a tu saldo en {{place}}.",
+      "takenBack": "Recuperado",
+      "takenBy": "Tomado por",
+      "theySent": "{{name}} envió {{amount}}",
+      "theyTook": "{{name}} tomó {{amount}}.",
+      "theyTookBack": "{{name}} lo recuperó.",
+      "to": "Para",
+      "waitingTake": "Esperando a que un amigo lo tome.",
+      "when": "Cuándo",
+      "youSent": "Enviaste {{amount}}",
+      "youTook": "Tomaste {{amount}} de {{name}}.",
+      "youTookBack": "Lo recuperaste. {{amount}} está de nuevo en tu saldo."
+    },
+    "empty": {
+      "gifts": "Aún no hay regalos",
+      "refunds": "Sin reembolsos",
+      "visits": "Aún no hay visitas",
+      "vouchers": "Aún no hay vouchers"
+    },
+    "moved": "Puede que haya cambiado desde que se cargó la lista.",
+    "row": {
+      "waitingBill": "Esperando la cuenta"
+    },
+    "step": {
+      "open": "Esperando la cuenta.",
+      "sent": "Aún no se paga."
+    },
+    "visit": {
+      "creditAt": "Tu crédito en {{place}} · solo la cuenta",
+      "loadFailed": "No pudimos cargar esta visita",
+      "noBill": "Sin cuenta",
+      "noMethod": "Aún no se eligió forma de pago",
+      "noTip": "Sin propina",
+      "nothingCharged": "No se cobró nada.",
+      "number": "Número de visita",
+      "partCard": "Tarjeta",
+      "theBill": "La cuenta",
+      "theWaiter": "El mesero",
+      "total": "Total",
+      "typedBy": "Cuenta escrita por",
+      "waiterSuggested": "El mesero sugirió {{amount}}",
+      "waitingSignature": "Esperando la firma del mesero."
+    }
+  },
+  "place": {
+    "photos": {
+      "none": "Aún no hay fotos"
+    },
+    "popular": {
+      "fromGoogle": "De Google"
+    },
+    "social": {
+      "loadFailed": "No pudimos cargar la actividad de este lugar.",
+      "none": "Nadie ha visto ni le ha gustado este lugar todavía."
+    },
+    "gone": "Este lugar ya no está",
+    "offers": {
+      "onePerGuest": "Solo uno por persona"
+    },
+    "mapsLabel": "Abrir {{place}} en Google Maps",
+    "creditsLabel": "Créditos aquí: {{amount}}. Abre tu Loyalty Card.",
+    "menu": {
+      "none": "Aún no hay menú",
+      "pricesDiffer": "Los precios pueden variar en el lugar.",
+      "unavailable": "Este menú no está disponible."
+    },
+    "contact": {
+      "none": "Aún no hay datos de contacto."
+    },
+    "report": {
+      "failed": "No se pudo enviar tu reporte. Inténtalo de nuevo.",
+      "prompt": {
+        "closed": "¿Algo que agregar? (opcional)",
+        "duplicate": "¿Algo que agregar? (opcional)",
+        "inappropriate_photos": "¿Algo que agregar? (opcional)",
+        "other": "Cuéntanos qué está mal",
+        "wrong_info": "¿Qué está mal? (opcional)",
+        "wrong_links": "¿Cuál enlace? Instagram, Facebook, sitio web, menú…",
+        "wrong_location": "¿Algo que agregar? (opcional)"
+      },
+      "reason": {
+        "closed": "Cerró definitivamente",
+        "duplicate": "Lugar duplicado",
+        "inappropriate_photos": "Fotos inapropiadas",
+        "other": "Otra cosa",
+        "wrong_info": "Información incorrecta",
+        "wrong_links": "Enlace incorrecto o roto",
+        "wrong_location": "Ubicación incorrecta"
+      },
+      "thanks": "Gracias por avisarnos",
+      "tooMany": "Enviaste muchos reportes. Inténtalo más tarde.",
+      "why": "¿Por qué reportas este lugar?"
+    },
+    "reportSub": "Algo está mal con este lugar"
+  },
+  "partners": {
+    "comingSoon": "Muy pronto"
+  },
+  "signIn": {
+    "phoneLabel": "Número de teléfono",
+    "otp": {
+      "justSent": "Acabamos de enviar un código. Espera un minuto y vuelve a pedirlo.",
+      "tooManyTries": "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
+      "badCode": "Ese código no es correcto o ya expiró. Revísalo o pide uno nuevo.",
+      "phoneOff": "Entrar con teléfono no está disponible ahora. Inténtalo en un rato.",
+      "generic": "Algo salió mal. Inténtalo de nuevo.",
+      "sendFailed": "No pudimos enviar el código. Revisa el número e inténtalo de nuevo."
+    },
+    "phone": {
+      "enterFull": "Escribe tu número de teléfono completo."
+    },
+    "resendIn": "Reenviar código en {{seconds}} s",
+    "resend": "¿No te llegó? Reenviar código",
+    "signedOut": "Se cerró tu sesión. Inicia sesión de nuevo.",
+    "intent": {
+      "plain": {
+        "headline": "Descubre tu próximo lugar favorito."
+      }
+    },
+    "sent": "Te acabamos de enviar un código de {{digits}} dígitos por SMS.",
+    "terms": "Al continuar aceptas los Términos y la Política de privacidad. Pueden aplicar tarifas de SMS.",
+    "tooManyCodes_one": "Pediste demasiados códigos para este número. Intenta de nuevo en {{count}} minuto.",
+    "tooManyCodes_other": "Pediste demasiados códigos para este número. Intenta de nuevo en {{count}} minutos.",
+    "tooManyCodes_many": "Pediste demasiados códigos para este número. Intenta de nuevo en {{count}} minutos.",
+    "tooManyCodesLater": "Pediste demasiados códigos para este número. Intenta de nuevo en una hora.",
+    "valueLine": "Descubrimiento, reservaciones, descuentos y regalos en restaurantes, cafés y bares."
   }
 }

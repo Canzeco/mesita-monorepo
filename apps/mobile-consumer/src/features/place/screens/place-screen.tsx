@@ -1,4 +1,6 @@
 import { Image } from "expo-image";
+import { usePlaceT } from "@/lib/i18n/place-catalog";
+import { useT } from "@/lib/i18n/useT";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Linking, Modal, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
@@ -44,6 +46,7 @@ const TABS = ["Overview", "Reviews", "Social", "Menu"] as const;
 type Tab = (typeof TABS)[number];
 
 export function PlaceScreen({ id, center = null, ...nav }: Nav & { id: string; center?: { lat: number; lng: number } | null }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   useRecordView(id);
   const query = useQuery({ queryKey: ["place-detail", id], queryFn: ({ signal }) => getPlaceDetail(id, signal) });
@@ -59,7 +62,7 @@ export function PlaceScreen({ id, center = null, ...nav }: Nav & { id: string; c
   if (!query.data) {
     return (
       <View style={styles.gone}>
-        <Text role="heading">This place is gone</Text>
+        <Text role="heading">{t("place.gone")}</Text>
       </View>
     );
   }
@@ -67,6 +70,7 @@ export function PlaceScreen({ id, center = null, ...nav }: Nav & { id: string; c
 }
 
 export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact, onReport, onReserve, onOffers, onCredits, onBack, saved, onSave }: Nav & { place: PlaceDetail; center?: { lat: number; lng: number } | null }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const width = useWindowDimensions().width;
   const [tab, setTab] = useState<Tab>("Overview");
@@ -161,7 +165,7 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
             <View style={styles.split}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Credits here: ${credits}. Opens your Loyalty Card.`}
+                accessibilityLabel={t("place.creditsLabel", { amount: credits })}
                 onPress={onCredits}
                 style={({ pressed }) => [styles.creditsRow, pressed && pressedStyle]}
               >
@@ -270,21 +274,24 @@ function Fact({ icon, iconColor, label, tone = "ink" }: { icon: IconName; iconCo
   );
 }
 
-const OFF_COPY: Record<"reserve" | "offers", { title: string; body: string }> = {
-  reserve: { title: "Reserve", body: "This place doesn't offer reservations." },
-  offers: { title: "Offers", body: "This place has no offers right now." },
+/** body is a key of the place screen's catalog (MESITA-5833); the titles
+ *  are tile names and stay English. */
+const OFF_COPY: Record<"reserve" | "offers", { title: string; body: "offReserve" | "offOffers" }> = {
+  reserve: { title: "Reserve", body: "offReserve" },
+  offers: { title: "Offers", body: "offOffers" },
 };
 
 /** The web's drawn "Off" sheet (OffTileSheet.tsx), never the OS alert
  *  (MESITA-5111). */
 function OffSheet({ kind, onClose }: { kind: "reserve" | "offers" | null; onClose: () => void }) {
+  const pt = usePlaceT();
   const copy = kind ? OFF_COPY[kind] : null;
   return (
     <Modal visible={kind !== null} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.sheetScrim} onPress={onClose}>
         <View style={styles.sheetCard}>
           <Text role="heading">{copy?.title}</Text>
-          <Text role="small" tone="muted">{copy?.body}</Text>
+          <Text role="small" tone="muted">{copy ? pt(copy.body) : null}</Text>
           <Pressable accessibilityRole="button" onPress={onClose} style={styles.sheetClose}>
             <Text role="strong" tone="onInk">Close</Text>
           </Pressable>

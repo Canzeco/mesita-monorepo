@@ -1,5 +1,6 @@
 import { Alert, Pressable, StyleSheet } from "react-native";
 import Svg, { Path } from "react-native-svg";
+import { useWords } from "@/components/words";
 
 import { colors } from "@/theme";
 
@@ -9,21 +10,17 @@ import { Icon } from "./icon";
  *  (MESITA-5306): a black ✓ verified on Mesita, a grey ? not (MESITA-5341:
  *  "use different sign for X when not verified … unverified gray?"). Tapping it explains it, verified or not. Social's
  *  feed rows show no mark; it lives where the handle is the subject. */
-export const INSTAGRAM_MARK_COPY = {
-  verified: "This Instagram account is verified on Mesita: its owner proved it by message.",
-  notVerified: "This Instagram account hasn't been verified.",
-} as const;
-
 export function InstagramMark({ verified, size = "sm" }: { verified: boolean; size?: "sm" | "md" }) {
   const box = size === "md" ? 20 : 14;
-  const label = verified ? "Verified on Mesita" : "Not verified on Mesita";
+  const words = useWords();
+  const label = verified ? words.verifiedOnMesita : words.notVerifiedOnMesita;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       testID={verified ? "instagram-verified" : "instagram-not-verified"}
       hitSlop={8}
-      onPress={() => Alert.alert(label, verified ? INSTAGRAM_MARK_COPY.verified : INSTAGRAM_MARK_COPY.notVerified)}
+      onPress={() => Alert.alert(label, verified ? words.verifiedLine : words.notVerifiedLine)}
       style={[
         styles.box,
         { width: box, height: box, borderRadius: box / 2 },

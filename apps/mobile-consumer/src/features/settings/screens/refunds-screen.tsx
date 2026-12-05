@@ -8,17 +8,19 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { colors, space } from "@/theme";
 
 import { listRefunds } from "../hub";
+import { useT } from "@/lib/i18n/useT";
 
 /** Money the wallet says was returned. */
 export function RefundsScreen() {
   const query = useQuery({ queryKey: ["refunds"], queryFn: ({ signal }) => listRefunds(signal) });
+  const t = useT();
   const copy = useErrorCopy(query.error);
   if (query.isPending) return <Skeleton style={styles.fill} />;
-  if (query.isError) return <ErrorState title={"Couldn't load your refunds"} message="Check your connection and try again." offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
+  if (query.isError) return <ErrorState title={t("me.refunds.loadFailed")} message={t("me.refunds.checkConnection")} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
   if (query.data.length === 0) {
     return (
       <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
-        <Text role="body">No refunds</Text>
+        <Text role="body">{t("tickets.empty.refunds")}</Text>
       </ScrollView>
     );
   }

@@ -21,6 +21,7 @@ import { resizeImageFile } from "@/lib/image-resize";
 import { type AdminPlace, uploadPlacePhoto } from "../actions";
 import { usePlaceContext } from "../PlaceContext";
 import { useSectionSaver } from "../useSectionDirty";
+import { useT } from "@/i18n/useT";
 
 const ACCEPT = "image/jpeg,image/png,image/webp";
 const MAX_SEND_BYTES = 3.8 * 1024 * 1024;
@@ -30,6 +31,7 @@ const pickOf = (place: AdminPlace): string | null => place.profile_photo_pick ??
 
 export function ProfilePictureCard({ place }: { place: AdminPlace }) {
   const { savePending } = usePlaceContext();
+  const t = useT();
   const gallery = (Array.isArray(place.photos) ? place.photos : []).filter(
     (u): u is string => typeof u === "string" && u !== "",
   );
@@ -67,11 +69,11 @@ export function ProfilePictureCard({ place }: { place: AdminPlace }) {
     try {
       const file = await resizeImageFile(original, { maxEdge: 2048 });
       if (!ACCEPT.split(",").includes(file.type)) {
-        setError("Use a JPG, PNG or WEBP photo.");
+        setError(t("profile.photoType"));
         return;
       }
       if (file.size > MAX_SEND_BYTES) {
-        setError("That photo is too large. Try a smaller one.");
+        setError(t("profile.photoTooLarge"));
         return;
       }
       const form = new FormData();
@@ -85,7 +87,7 @@ export function ProfilePictureCard({ place }: { place: AdminPlace }) {
       setPick(r.data.url);
       setChoosing(false);
     } catch {
-      setError("The photo did not upload. Try again.");
+      setError(t("profile.photoFailed"));
     } finally {
       setUploading(false);
     }
@@ -95,7 +97,7 @@ export function ProfilePictureCard({ place }: { place: AdminPlace }) {
     <SectionCard
       icon={<UserCircleIcon size={20} />}
       title="Profile picture"
-      subtitle="The round photo guests see beside your name. Until you pick one, it is your cover photo."
+      subtitle={t("profile.pictureSubtitle")}
     >
       <input
         ref={input}

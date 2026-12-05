@@ -68,7 +68,7 @@ export function PayScreen({
     return (
       <View style={styles.signedOut}>
         <Text role="heading">Pay</Text>
-        <Text role="body" tone="muted">Sign in to pay the way you do on the web.</Text>
+        <Text role="body" tone="muted">{t("pay.home.signInLine")}</Text>
         <Pressable accessibilityRole="button" onPress={onSignIn} style={styles.signIn}>
           <Text role="strong" tone="onInk">Sign in</Text>
         </Pressable>
@@ -89,14 +89,14 @@ export function PayScreen({
       {bill ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Pending Tickets" onPress={() => onCode(bill.place.id ?? "")} style={styles.pending}>
           <Text role="strong">Pending Tickets</Text>
-          <Text role="label" numberOfLines={1}>{bill.place.name ?? "Your bill"}</Text>
+          <Text role="label" numberOfLines={1}>{bill.place.name ?? t("pay.pending.yourBill")}</Text>
           <Text role="small" tone="muted">{pendingLine(bill, now)}</Text>
           <Text role="numeric">{moneyLabel((bill.quote ? bill.quote.outsideCents : (bill.billCents ?? 0) + bill.tipCents), bill.currency)}</Text>
         </Pressable>
       ) : null}
       <View style={styles.tiles}>
-        <Tile label="Buy Credits" line="Prepay to Get Bonus" mark="%" color={colors.prepay} ink={colors.onPrepay} bubble={colors.paper} bubbleInk={colors.prepay} onPress={() => openList("prepay")} />
-        <Tile label={t("pay.payBill")} line={bill ? "See your bill" : "Cash, Card, or Credits"} mark="QR" color={colors.payBill} ink={colors.onPayBill} bubble={colors.ink} bubbleInk={colors.onInk} onPress={() => (bill ? onCode(bill.place.id ?? "") : openList("pay"))} />
+        <Tile label="Buy Credits" line={t("pay.tile.prepay")} mark="%" color={colors.prepay} ink={colors.onPrepay} bubble={colors.paper} bubbleInk={colors.prepay} onPress={() => openList("prepay")} />
+        <Tile label={t("pay.payBill")} line={bill ? t("pay.tile.seeBill") : t("pay.tile.pay")} mark="QR" color={colors.payBill} ink={colors.onPayBill} bubble={colors.ink} bubbleInk={colors.onInk} onPress={() => (bill ? onCode(bill.place.id ?? "") : openList("pay"))} />
       </View>
       <View style={styles.credits}>
         <Text role="strong" tone="onInk" style={styles.creditsTitle}>Credits</Text>
@@ -113,7 +113,7 @@ export function PayScreen({
                 {row.canGift ? (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`Send a gift from ${row.name}`}
+                    accessibilityLabel={t("pay.row.sendGift", { place: row.name })}
                     onPress={() => router.push({ pathname: "/wallet/place/[id]/send", params: { id: row.placeId } })}
                     style={styles.giftBox}
                   >
@@ -130,10 +130,10 @@ export function PayScreen({
           )}
           {credits.isError ? (
             <View style={styles.failed}>
-              <Text role="label">{"Couldn't load your credits"}</Text>
-              <Text role="small" tone="muted">Check your connection and try again.</Text>
+              <Text role="label">{t("pay.wallet.creditsFailed")}</Text>
+              <Text role="small" tone="muted">{t("pay.checkConnection")}</Text>
               <Pressable accessibilityRole="button" onPress={() => void credits.refetch()}>
-                <Text role="label">Try again</Text>
+                <Text role="label">{t("pay.checkoutRetry")}</Text>
               </Pressable>
             </View>
           ) : credits.isPending ? null : (
@@ -163,15 +163,16 @@ export function PayScreen({
 }
 
 function AddCard({ open, onClose, onFind }: { open: boolean; onClose: () => void; onFind: () => void }) {
+  const t = useT();
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.scrim}>
         <View style={styles.dialog}>
           <Text role="strong">Loyalty Cards add themselves</Text>
           <Text role="small" tone="muted">{"A place's card appears here the first time you get credits there."}</Text>
-          <Text role="label">Buy credits at a place</Text>
-          <Text role="small" tone="muted">Buy credits on its page and get a bonus.</Text>
-          <Text role="label">Get a gift</Text>
+          <Text role="label">{t("pay.home.buyAtPlace")}</Text>
+          <Text role="small" tone="muted">{t("pay.home.buyLine")}</Text>
+          <Text role="label">{t("pay.home.getGift")}</Text>
           <Text role="small" tone="muted">A friend sends you credits for a place.</Text>
           <Pressable accessibilityRole="button" onPress={onFind} style={styles.find}>
             <Text role="label" tone="onInk">Find a place</Text>

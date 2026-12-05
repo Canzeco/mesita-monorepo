@@ -15,8 +15,8 @@
 // keys are ENFORCED (MESITA-5715): _shared/bills/pay-bill.ts takes both from
 // payBillGraceFrom in _shared/wallet/money-config.ts, the same reader this
 // section shows them through, so the number on the card is the number the
-// next poll and the next sweep obey. Until someone saves another value they
-// read the defaults, 180 and 60.
+// next read and the next sweep obey. Until someone saves another value they
+// read the defaults, 30 and 15 (MESITA-5823); a value already saved is kept.
 //
 // money_config holds more than these five (sending_live, the settle cron's
 // bounds), so the WRITE is a per-key merge that REFUSES rather than coerces:
@@ -52,12 +52,14 @@ import { jsonError, jsonOk } from "../core/http.ts";
 import { fxStore, fxSupported, normRate, rate4 } from "../business/fx.ts";
 import { VOUCHER_CURRENCY_LIST } from "../wallet/money.ts";
 import {
+  BILL_POLL_SECONDS,
   EXPRESS_WALLETS,
   type ExpressWallet,
   expressWalletsFrom,
   GRACE_SECONDS,
   guestPayWindowFrom,
   payBillGraceFrom,
+  SEEN_STAMP_SECONDS,
 } from "../wallet/money-config.ts";
 import { readAppConfig, readExpectedUpdatedAt, writeAppConfig } from "./write-config.ts";
 import {
@@ -79,6 +81,12 @@ export const PAY_WINDOW_MINUTES = { min: 5, max: 120 } as const;
 /** The grace floor and its range (MESITA-5614) live beside the reader that
  *  obeys them, in _shared/wallet/money-config.ts; exported here as before. */
 export { BILL_POLL_SECONDS, GRACE_FLOOR_SECONDS, GRACE_SECONDS, SEEN_STAMP_SECONDS } from "../wallet/money-config.ts";
+
+/** Why the grace cannot go lower (MESITA-5614, MESITA-5823): said with every
+ *  refused grace, so the console names the floor and what it stands on. */
+export const GRACE_FLOOR_SENTENCE =
+  `${GRACE_SECONDS.min} seconds is the floor, the ${SEEN_STAMP_SECONDS} s stamp plus two ${BILL_POLL_SECONDS} s heartbeats; ` +
+  "a shorter grace would end the checkout of a phone that never left";
 
 /** The ranges a save is refused by, sent with every answer so the console
  *  shows these numbers and holds no copy of them. */
@@ -125,7 +133,7 @@ function isIntIn(v: unknown, range: { min: number; max: number }): v is number {
 }
 
 /** The stored blob as the console renders it. Absent or bad keys read their
- *  defaults: not paused, 5 minutes, both wallets, 180 and 60 seconds. The
+ *  defaults: not paused, 5 minutes, both wallets, 30 and 15 seconds. The
  *  grace keys are read by the checkout's own reader (MESITA-5715), so the
  *  card never shows a number the checkout does not obey. */
 export function moneySectionFrom(raw: unknown): MoneySection {
@@ -186,7 +194,7 @@ export function validateMoneyChanges(sent: unknown): MoneyChanges {
     if (!isIntIn(v, GRACE_SECONDS)) {
       return {
         ok: false,
-        error: `${key} must be an integer ${GRACE_SECONDS.min}-${GRACE_SECONDS.max}`,
+        error: `${key} must be an integer ${GRACE_SECONDS.min}-${GRACE_SECONDS.max}: ${GRACE_FLOOR_SENTENCE}`,
       };
     }
     changes[key] = v;

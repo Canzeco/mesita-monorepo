@@ -1,0 +1,19 @@
+{
+  "views": "Quem viu seu lugar online.",
+  "visits": "Cada conta no seu lugar e como foi paga.",
+  "vouchers": "Pré-pagamentos que os clientes compraram aqui.",
+  "gifts": "Crédito que um cliente enviou a um amigo.",
+  "money": "Pagamentos com cartão pelo Stripe.",
+  "payouts": "Dinheiro que o Stripe enviou ao seu banco.",
+  "credits": "Seu acordo com a Mesita e suas linhas de crédito: quanto os clientes podem pré-pagar aqui.",
+  "customers": "Clientes que salvaram seu lugar, o visitaram ou têm crédito aqui.",
+  "profile": "O que os clientes leem sobre seu lugar.",
+  "premier": "Espaços de anúncio na Home e no Mapa. Marcados como anúncio.",
+  "onboard": "Três passos antes que os clientes possam pré-pagar aqui: Stripe, sua Credit Account e sua primeira linha de crédito.",
+  "payments": "Configure uma vez e depois ative as ofertas que quiser.",
+  "general": "Reservations e Settings.",
+  "reservations": "Se os clientes podem pedir uma mesa aqui.",
+  "all": "Mesita Suite é o Shopify dos restaurantes independentes: uma só plataforma para marketing, pagamentos e operações.",
+  "settings": "O lugar e a equipe.",
+  "admin": "Só para a equipe da Mesita."
+}

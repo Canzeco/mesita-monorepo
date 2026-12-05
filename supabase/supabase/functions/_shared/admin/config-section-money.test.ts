@@ -119,16 +119,16 @@ Deno.test("money: a bad value is refused by name, never coerced", () => {
     [{ guest_pay_window_minutes: "15" }, "guest_pay_window_minutes must be an integer 5-120"],
     [{ express_wallets: ["apple_pay", "paypal"] }, "express_wallets must be a list of apple_pay, google_pay"],
     [{ express_wallets: "apple_pay" }, "express_wallets must be a list of apple_pay, google_pay"],
-    [{ guest_grace_seconds: -1 }, "guest_grace_seconds must be an integer 20-600"],
-    [{ guest_grace_seconds: 0 }, "guest_grace_seconds must be an integer 20-600"],
-    [{ guest_grace_seconds: 5 }, "guest_grace_seconds must be an integer 20-600"],
-    [{ guest_grace_seconds: 19 }, "guest_grace_seconds must be an integer 20-600"],
-    [{ guest_grace_seconds: 601 }, "guest_grace_seconds must be an integer 20-600"],
-    [{ waiter_grace_seconds: 5 }, "waiter_grace_seconds must be an integer 20-600"],
-    [{ waiter_grace_seconds: 19 }, "waiter_grace_seconds must be an integer 20-600"],
-    [{ waiter_grace_seconds: -15 }, "waiter_grace_seconds must be an integer 20-600"],
-    [{ waiter_grace_seconds: 15.5 }, "waiter_grace_seconds must be an integer 20-600"],
-    [{ waiter_grace_seconds: "15" }, "waiter_grace_seconds must be an integer 20-600"],
+    [{ guest_grace_seconds: -1 }, "guest_grace_seconds must be an integer 15-600"],
+    [{ guest_grace_seconds: 0 }, "guest_grace_seconds must be an integer 15-600"],
+    [{ guest_grace_seconds: 5 }, "guest_grace_seconds must be an integer 15-600"],
+    [{ guest_grace_seconds: 14 }, "guest_grace_seconds must be an integer 15-600"],
+    [{ guest_grace_seconds: 601 }, "guest_grace_seconds must be an integer 15-600"],
+    [{ waiter_grace_seconds: 5 }, "waiter_grace_seconds must be an integer 15-600"],
+    [{ waiter_grace_seconds: 14 }, "waiter_grace_seconds must be an integer 15-600"],
+    [{ waiter_grace_seconds: -15 }, "waiter_grace_seconds must be an integer 15-600"],
+    [{ waiter_grace_seconds: 15.5 }, "waiter_grace_seconds must be an integer 15-600"],
+    [{ waiter_grace_seconds: "15" }, "waiter_grace_seconds must be an integer 15-600"],
   ];
   for (const [sent, message] of refused) {
     const r = validateMoneyChanges(sent);
@@ -144,16 +144,21 @@ Deno.test("money: one bad key refuses the whole save", () => {
 
 // ── What the section reads ──────────────────────────────────────────────────
 
-Deno.test("money: the grace keys read today's Pay Bill constants until saved", async () => {
-  assertEquals([GUEST_GONE_SECONDS, GONE_SECONDS], [180, 60]);
+Deno.test("money: the grace keys read the Pay Bill defaults until saved, 30 for the guest and 15 for the waiter", async () => {
+  // MESITA-5823: Pato, Genesis E3/E5.
+  assertEquals([GUEST_GONE_SECONDS, GONE_SECONDS], [30, 15]);
   for (const stored of [null, {}, { guest_grace_seconds: -3, waiter_grace_seconds: "x" }]) {
     const s = moneySectionFrom(stored);
-    assertEquals([s.guest_grace_seconds, s.waiter_grace_seconds], [180, 60]);
+    assertEquals([s.guest_grace_seconds, s.waiter_grace_seconds], [30, 15]);
   }
+  // A value already saved in Admin wins over the default, the old 180 and 60
+  // among them: the new defaults move nothing that was saved.
+  const saved = moneySectionFrom({ guest_grace_seconds: 180, waiter_grace_seconds: 60 });
+  assertEquals([saved.guest_grace_seconds, saved.waiter_grace_seconds], [180, 60]);
   // MESITA-5715: the card shows what the checkout obeys. A blob still holding
-  // a grace under the floor reads the floor on both, never 180 on the card
-  // and 20 at the table.
-  const low = moneySectionFrom({ guest_grace_seconds: 5, waiter_grace_seconds: 19 });
+  // a grace under the floor reads the floor on both, never the default on the
+  // card and less at the table.
+  const low = moneySectionFrom({ guest_grace_seconds: 5, waiter_grace_seconds: 14 });
   assertEquals([low.guest_grace_seconds, low.waiter_grace_seconds], [GRACE_FLOOR_SECONDS, GRACE_FLOOR_SECONDS]);
   const res = await readConfigSection(fakeAdmin({ money_config: null, updated_at: stamp(0) }), "money");
   assertEquals(res.status, 200);
@@ -163,8 +168,8 @@ Deno.test("money: the grace keys read today's Pay Bill constants until saved", a
     buying_paused: false,
     guest_pay_window_minutes: 5,
     express_wallets: ["apple_pay", "google_pay"],
-    guest_grace_seconds: 180,
-    waiter_grace_seconds: 60,
+    guest_grace_seconds: 30,
+    waiter_grace_seconds: 15,
   });
   assertEquals(body.updatedAt, stamp(0));
 });
@@ -427,14 +432,24 @@ Deno.test("money: a stale page's expectedUpdatedAt is refused, a fresh one lands
 Deno.test("money: the grace floor is the stamp throttle plus two bill polls, and each is the number its source holds", async () => {
   assertEquals(GRACE_FLOOR_SECONDS, SEEN_STAMP_SECONDS + 2 * BILL_POLL_SECONDS);
   assertEquals(GRACE_SECONDS.min, GRACE_FLOOR_SECONDS);
-  // The defaults stand clear of it.
+  // The defaults are on it or above it (MESITA-5823: the waiter's 15 is the floor).
   assertEquals(Math.min(GUEST_GONE_SECONDS, GONE_SECONDS) >= GRACE_FLOOR_SECONDS, true);
+  // A side that misses one heartbeat is never gone: its stamp is at most the
+  // throttle old, plus the heartbeat it missed, plus the one that is late.
+  assertEquals(SEEN_STAMP_SECONDS + BILL_POLL_SECONDS < Math.min(GUEST_GONE_SECONDS, GONE_SECONDS), true);
 
   const repo = new URL("../../../../../", import.meta.url);
-  // The poll, in both consumer apps. A new interval there moves the floor here.
-  for (const path of ["apps/web-consumer/src/lib/bill-offer.ts", "apps/mobile-consumer/src/features/pay/bill-offer.ts"]) {
-    const m = (await Deno.readTextFile(new URL(path, repo))).match(/export const POLL_MS = ([\d_]+);/);
-    assertEquals(m && Number(m[1].replaceAll("_", "")), BILL_POLL_SECONDS * 1000, `${path}: POLL_MS is not BILL_POLL_SECONDS`);
+  // The reads, in every screen that stamps a side. A new interval there moves
+  // the floor here. The heartbeats (MESITA-5780, MESITA-5812) and the polls.
+  const reads: Array<[string, RegExp]> = [
+    ["apps/web-consumer/src/lib/bill-offer.ts", /export const POLL_MS = ([\d_]+);/],
+    ["apps/mobile-consumer/src/features/pay/bill-offer.ts", /export const POLL_MS = ([\d_]+);/],
+    ["apps/web-consumer/src/components/consumer/pay/PayCodeScreen.tsx", /const LISTEN_MS = ([\d_]+);/],
+    ["apps/web-visit/src/lib/bill-live.ts", /export const LISTEN_READ_MS = ([\d_]+);/],
+  ];
+  for (const [path, re] of reads) {
+    const m = (await Deno.readTextFile(new URL(path, repo))).match(re);
+    assertEquals(m && Number(m[1].replaceAll("_", "")), BILL_POLL_SECONDS * 1000, `${path}: the read is not BILL_POLL_SECONDS`);
   }
   // The Pay Bill screens' one timed read with a live bill (MESITA-5824: no
   // fast loop is left, so this read is each side's heartbeat). Slower than
@@ -454,11 +469,11 @@ Deno.test("money: the grace floor is the stamp throttle plus two bill polls, and
   let seen = "";
   for (const name of names) {
     const sql = await Deno.readTextFile(new URL(name, dir));
-    const at = sql.lastIndexOf("function public.pay_bill_seen(");
+    const at = sql.lastIndexOf("create or replace function public.pay_bill_seen(");
     if (at < 0) continue;
     seen = sql.slice(at, sql.indexOf("end $$;", at));
     break;
   }
-  const throttles = [...seen.matchAll(/_seen_at < p_now - interval '(\d+) seconds'/g)].map((m) => Number(m[1]));
+  const throttles = [...seen.matchAll(/_seen_at <=? p_now - interval '(\d+) seconds'/g)].map((m) => Number(m[1]));
   assertEquals(throttles, [SEEN_STAMP_SECONDS, SEEN_STAMP_SECONDS], "pay_bill_seen's stamp throttle is not SEEN_STAMP_SECONDS");
 });

@@ -31,7 +31,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ERROR_BOX_CLASS, FOCUS_RING_CLASS, PILL_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
-import { blockSentence, bpsPct, money, REQUEST_LIMIT, REQUEST_LIMIT_SOON, retryDay, shortDay, sizeOpen, type CreditLineCatalog } from "@/lib/credit-lines";
+import { blockSentence, bpsPct, money, REQUEST_LIMIT, REQUEST_LIMIT_SOON, retryDay, shortDay, sizeOpen, TERMS_CHANGED, type CreditLineCatalog } from "@/lib/credit-lines";
 import { digitsOnly, isMoneyQuestion, type Question } from "@/lib/credit-questionnaire";
 import { useLanguage, useT } from "@/i18n/useT";
 import { useModalKeys } from "@/lib/use-modal-keys";
@@ -245,7 +245,7 @@ export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: 
               <p className="text-muted-foreground">{t("credit.pickAmount")}</p>
             )
           ) : (
-            <p className={cn(ERROR_BOX_CLASS, "text-sm")}>{catalog.fx_error?.error ?? "Exchange rate unavailable, try again later"}</p>
+            <p className={cn(ERROR_BOX_CLASS, "text-sm")}>{catalog.fx_error?.error ?? t("credit.fxError")}</p>
           )}
           {questions.length > 0 ? (
             <fieldset className="border-border flex flex-col gap-4 border-t pt-4" data-credit-questionnaire>
@@ -277,12 +277,12 @@ export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: 
         {/* The send button is off whenever the server would refuse: say why. */}
         {!catalog.can_request ? (
           <p className="bg-status-amber text-status-amber-foreground rounded-lg px-3 py-2" data-credit-blocked={catalog.blocked_by ?? "unknown"}>
-            {blockSentence(catalog.blocked_by) ?? "Requests are closed right now. Reload the page."}
+            {blockSentence(catalog.blocked_by, t) ?? t("credit.block.closed")}
           </p>
         ) : null}
         {flow.dialogError ? (
           <p role="alert" className={cn(ERROR_BOX_CLASS, "text-sm break-words")} data-credit-request-limit={flow.dialogError === REQUEST_LIMIT || undefined}>
-            {flow.dialogError === REQUEST_LIMIT ? limitSentence : flow.dialogError}
+            {flow.dialogError === REQUEST_LIMIT ? limitSentence : flow.dialogError === TERMS_CHANGED ? t(TERMS_CHANGED) : flow.dialogError}
           </p>
         ) : null}
         {/* The foot: a rule above, and two buttons that share the width on a phone. */}

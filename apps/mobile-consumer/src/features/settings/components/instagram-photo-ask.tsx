@@ -5,6 +5,7 @@ import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { PHOTO_ASK_ACKNOWLEDGE, PHOTO_ASK_POINTS } from "@/features/identity";
 import { colors, radius, space } from "@/theme";
+import { useT } from "@/lib/i18n/useT";
 
 /** The web's Use-your-Instagram-photo ask (MESITA-5342): what happens, then
  *  the guest ticks that the account is theirs; Use photo waits for the tick. */
@@ -43,11 +44,12 @@ function AskCard({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const t = useT();
   const [owned, setOwned] = useState(false);
   return (
     <View style={styles.scrim}>
       <View style={styles.card} testID="instagram-photo-ask">
-        <Text role="heading">Use your Instagram photo?</Text>
+        <Text role="heading">{t("me.instagram.askTitle")}</Text>
         {PHOTO_ASK_POINTS(handle).map((point) => (
           <Text key={point} role="small" tone="muted">{`• ${point}`}</Text>
         ))}

@@ -55,7 +55,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
   // THE GUEST WATCHES IT BEING TYPED (MESITA-4887) over the bill's topic
   // (MESITA-5812): each change as a `typing` event, at most 10 a second. Off
   // the topic the digits go nowhere and the guest sees the bill once it is
-  // sent: the typing door service-bill-type is retired (MESITA-5824).
+  // sent: the old typing door is retired (MESITA-5824).
   const typing = useRef<Typing>({ bill_cents: 0, tip_cents: 0, step: "bill" });
   const onTyping = useCallback((bill_cents: number, tip_cents: number, step: "bill" | "tip") => {
     typing.current = { bill_cents, tip_cents, step };

@@ -16,5 +16,41 @@
   "aboutBusiness": "About your business. Mesita reads these answers with your request.",
   "fee": "Mesita fee: {{min}}–{{max}} of each voucher's price (not the bonus); {{today}} today; changes inside the range with 30 days' notice.",
   "termsChanged": "The terms changed since your last credit line. Read them before you sign.",
-  "signingAs": "Signing as {{name}}. If Mesita approves, it's live at once."
+  "signingAs": "Signing as {{name}}. If Mesita approves, it's live at once.",
+  "termsChangedOpen": "The terms changed while this was open. Read them below and tap Sign and send again.",
+  "savedReload": "Saved. Reload the page to see it.",
+  "agreementLoadFailed": "Couldn't load the agreement. Reload the page.",
+  "agreementTextMissing": "The text of this version isn't available here. Ask Mesita for a copy.",
+  "fxError": "Exchange rate unavailable, try again later",
+  "block": {
+    "needs_contract": "Sign the Credits Agreement first: a request needs your signature on its current terms.",
+    "stripe_not_charging": "Connect Stripe first: a request needs Stripe taking payments.",
+    "not_owner": "Only the owner can request a credit line.",
+    "currency_unsupported": "Credit lines aren't available in your currency yet.",
+    "pending_exists": "A request is already waiting for Mesita.",
+    "fx": "Exchange rate unavailable, try again later.",
+    "closed": "Requests are closed right now. Reload the page."
+  },
+  "row": {
+    "limitUnread": "Couldn't read your limit. Reload the page.",
+    "currencyUnsupported": "Credit lines aren't available in {{currency}} yet.",
+    "ownerStripe": "The owner needs to connect Stripe.",
+    "fee": "Mesita fee {{pct}}",
+    "used": "{{used}} of {{limit}} used",
+    "reloadMore": "Reload to request more",
+    "optionsFailed": "Couldn't load credit line options. Reload the page.",
+    "pendingSent": "{{amount}} sent {{date}} · waiting for Mesita",
+    "noLineOwner": "No credit line yet. Request one to start selling vouchers.",
+    "noLineEditor": "No credit line yet. The owner can request one.",
+    "lastRejected": "Last request not approved",
+    "pendingWaiting": "{{amount}} waiting for Mesita",
+    "added": "{{amount}} added {{date}}",
+    "ownerCanMore": "The owner can request more"
+  },
+  "table": {
+    "legacy": "Carried over · {{amount}}",
+    "manual": "Granted by Mesita · {{amount}}",
+    "signedStatus": "Signed {{date}} · {{status}}",
+    "signedUsed": "Signed {{date}} · {{amount}} used"
+  }
 }

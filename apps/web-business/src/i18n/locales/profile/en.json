@@ -18,5 +18,18 @@
   "generateWriting": "Writing its profile",
   "generateAlmost": "Almost ready",
   "generateAbout": "About 10 seconds",
-  "enriching": "Enriching"
+  "enriching": "Enriching",
+  "unsavedTitle": "Unsaved edits",
+  "unsavedTitleOne": "Unsaved {{section}} edits",
+  "unsavedBody": "You have unsaved edits. Discard them to leave this page, or cancel and save first.",
+  "unsavedBodyOne": "You have unsaved {{section}} edits. Discard them to leave this page, or cancel and save first.",
+  "unsavedBodyMany": "You have unsaved edits in {{sections}}. Discard them to leave this page, or cancel and save first.",
+  "photoType": "Use a JPG, PNG or WEBP photo.",
+  "photoTooLarge": "That photo is too large. Try a smaller one.",
+  "photoFailed": "The photo did not upload. Try again.",
+  "hoursBothTimes": "Set both times for {{day}}, or mark it closed.",
+  "aboutSubtitle": "What this place is.",
+  "locationSubtitle": "Where it is.",
+  "galleryMax": "A gallery holds up to {{max}} photos.",
+  "pictureSubtitle": "The round photo guests see beside your name. Until you pick one, it is your cover photo."
 }

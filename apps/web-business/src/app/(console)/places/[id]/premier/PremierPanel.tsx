@@ -358,20 +358,20 @@ function PlanActions({
       try {
         res = await checkPartnerCode(placeId, typed);
       } catch {
-        res = { ok: false, error: "The code could not be checked", code: null };
+        res = { ok: false, error: t("premier.codeUnchecked"), code: null };
       }
       if (stale) return;
       setCodeState(
         res.ok
           ? { kind: "ok", code: res.data.code, percent: res.data.discountPercent }
-          : { kind: "bad", message: res.error },
+          : { kind: "bad", message: res.code === "code_unreadable" ? t("premier.codeUnchecked") : res.error },
       );
     }, CODE_PAUSE_MS);
     return () => {
       stale = true;
       clearTimeout(timer);
     };
-  }, [placeId, typed]);
+  }, [placeId, typed, t]);
 
   // A reader the server refuses every plan as owner_only (an editor, or a
   // seat that may not buy) reads one line and no button.

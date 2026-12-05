@@ -217,11 +217,10 @@ export async function answerReservationChange(id: string, accept: boolean): Prom
 // reservation-create.ts and reservation-cap.ts), so a submit that slips past
 // the client-side check still reads right. Change the two files together.
 export const ALREADY_RESERVED_CODE = "already_reserved";
-export const ALREADY_RESERVED_MESSAGE =
-  "You already have a reservation here. Change or cancel it first.";
+/** The catalog keys of the two refusals' sentences (MESITA-5833). */
+export const ALREADY_RESERVED_MESSAGE = "bookings.reserve.alreadyReserved";
 export const RESERVATION_LIMIT_CODE = "reservation_limit_reached";
-export const RESERVATION_LIMIT_MESSAGE =
-  "You've reached this month's reservation limit.";
+export const RESERVATION_LIMIT_MESSAGE = "bookings.reserve.limitReached";
 
 const planSchema = z.object({
   plan: z.enum(["free", "premium"]).catch("free"),

@@ -1,8 +1,9 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { SplashScreen, Stack, useRouter, useSegments, type Href } from "expo-router";
-import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type ComponentProps, type ReactNode } from "react";
 
 import { headerOptions } from "@/components/header";
+import { WordsProvider, type ComponentWords } from "@/components/words";
 import {
   listen,
   noteMember,
@@ -21,6 +22,7 @@ import { useRegisterPush } from "@/features/notifications";
 import { useReservationsLive } from "@/features/reservations";
 import { useFollowLanguage } from "@/features/settings";
 import { useWalletLive } from "@/features/wallet";
+import { useT } from "@/lib/i18n/useT";
 import { queryClient } from "@/lib/query";
 import { RealtimeProvider } from "@/lib/realtime";
 import { setAccountIncomplete } from "@/lib/sign-gate";
@@ -64,13 +66,31 @@ export default function RootLayout() {
     void start();
     return stop;
   }, []);
+  const t = useT();
+  // The shared components' own sentences, in the guest's language (MESITA-5833).
+  const words = useMemo<ComponentWords>(
+    () => ({
+      somethingWrong: t("search.return.wrong"),
+      noConnection: t("app.error.noConnection"),
+      verifiedOnMesita: t("me.instagram.markVerified"),
+      notVerifiedOnMesita: t("me.instagram.markNotVerified"),
+      verifiedLine: t("me.instagram.markVerifiedLine"),
+      notVerifiedLine: t("me.instagram.markNotVerifiedLine"),
+      removeSavedTitle: t("me.saved.removeTitle"),
+      removeSavedNamed: (name) => t("me.saved.removeNamed", { name }),
+      removeSavedPlace: t("me.saved.removePlace"),
+    }),
+    [t],
+  );
   return (
     <QueryClientProvider client={queryClient}>
-      <LocationProvider>
-        <Live>
-          <Root />
-        </Live>
-      </LocationProvider>
+      <WordsProvider words={words}>
+        <LocationProvider>
+          <Live>
+            <Root />
+          </Live>
+        </LocationProvider>
+      </WordsProvider>
     </QueryClientProvider>
   );
 }

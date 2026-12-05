@@ -56,33 +56,40 @@ export function guestPayWindowFrom(raw: unknown): number {
 
 /** A dropped handshake (MESITA-5230). Pato, 2026-11-29: "if someone
  *  disconnects during handshake, then terminate ticket, send notification, is
- *  okay". A hidden page stops polling, so this is also a locked phone: a
- *  minute is the slack. The default while no waiter_grace_seconds is saved. */
-export const GONE_SECONDS = 60;
+ *  okay". Since both screens read the bill every 5 s next to its Realtime
+ *  topic (the heartbeat: MESITA-5780 for the guest, MESITA-5812 for the
+ *  waiter), Pato, 2026-12-04 (Genesis E3/E5): "30 seconds for the guest and 15
+ *  for the waiter" (MESITA-5823). A one-second drop cancels nothing. The
+ *  default while no waiter_grace_seconds is saved. */
+export const GONE_SECONDS = 15;
 /** THE GUEST GETS MORE SLACK (Pato, MESITA-5271: "if the guest disconnects be
  *  more tolerant than if the waiter disconnects"): a guest looks for cash,
  *  takes a call, loses signal at the table; a waiter is working the ticket.
- *  A silent waiter ends it in a minute, a silent guest in three. The default
- *  while no guest_grace_seconds is saved. */
-export const GUEST_GONE_SECONDS = 180;
+ *  A silent waiter ends it in 15 seconds, a silent guest in 30 (MESITA-5823).
+ *  The default while no guest_grace_seconds is saved. */
+export const GUEST_GONE_SECONDS = 30;
 
-/** THE GRACE FLOOR AND WHAT IT STANDS ON (MESITA-5614). A side is "silent"
- *  by the age of its last stamp, and a side that is polling on time can still
- *  carry an old one:
+/** THE GRACE FLOOR AND WHAT IT STANDS ON (MESITA-5614, MESITA-5823). A side
+ *  is "silent" by the age of its last stamp, and a side that reads on time can
+ *  still carry an old one:
  *
- *    BILL_POLL_SECONDS   the slowest bill poll a phone runs: POLL_MS, 5,000 ms,
- *                        in apps/web-consumer/src/lib/bill-offer.ts and
- *                        apps/mobile-consumer/src/features/pay/bill-offer.ts
- *    SEEN_STAMP_SECONDS  pay_bill_seen writes one stamp per side every ten
+ *    BILL_POLL_SECONDS   the heartbeat: the slowest bill read a screen keeps
+ *                        while it is open, 5,000 ms: LISTEN_MS in
+ *                        apps/web-consumer/.../pay/PayCodeScreen.tsx (the
+ *                        guest), LISTEN_READ_MS in apps/web-visit/src/lib/
+ *                        bill-live.ts (the waiter), and POLL_MS in both
+ *                        bill-offer.ts files
+ *    SEEN_STAMP_SECONDS  pay_bill_seen writes one stamp per side every five
  *                        seconds at most, so a stamp is up to this old before
- *                        the next poll may refresh it
+ *                        the next read may refresh it
  *
- *  The floor is the stamp's throttle plus TWO polls: one poll may be late or
- *  lost and the ticket still stands. A number below it would end the ticket of
- *  a guest who never left. Move a poll or the throttle and move these with it:
- *  config-section-money.test.ts reads all three sources and fails on a drift. */
+ *  The floor is the stamp's throttle plus TWO heartbeats: one heartbeat may be
+ *  late or lost and the ticket still stands. A number below it would end the
+ *  ticket of a side that never left. Move a heartbeat or the throttle and move
+ *  these with it: config-section-money.test.ts reads every source and fails
+ *  on a drift. */
 export const BILL_POLL_SECONDS = 5;
-export const SEEN_STAMP_SECONDS = 10;
+export const SEEN_STAMP_SECONDS = 5;
 export const GRACE_FLOOR_SECONDS = SEEN_STAMP_SECONDS + 2 * BILL_POLL_SECONDS;
 /** Under the floor a late poll ends a live ticket; over ten minutes outlives
  *  most pay windows. */

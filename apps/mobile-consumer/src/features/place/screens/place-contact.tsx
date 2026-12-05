@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useT } from "@/lib/i18n/useT";
 import { useRouter } from "expo-router";
 import { Linking, ScrollView, StyleSheet } from "react-native";
 
@@ -31,13 +32,14 @@ function externalOk(key: "opentable_url" | "uber_eats_url", url: string): boolea
 
 /** WhatsApp, Call, Instagram, Website, then Report. */
 export function PlaceContact({ id }: { id: string }) {
+  const t = useT();
   const router = useRouter();
   const query = useQuery({ queryKey: ["place-detail", id], queryFn: ({ signal }) => getPlaceDetail(id, signal) });
   const copy = useErrorCopy(query.error);
   if (query.isPending) return <Skeleton style={styles.fill} />;
   if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
   const place = query.data;
-  if (!place) return <Text role="body">This place is gone</Text>;
+  if (!place) return <Text role="body">{t("place.gone")}</Text>;
   const openTable = place.reservations.opentable_url;
   const uberEats = place.reservations.uber_eats_url;
   const rows = [
@@ -59,10 +61,10 @@ export function PlaceContact({ id }: { id: string }) {
           ))}
         </SettingsGroup>
       ) : (
-        <Text role="body" tone="muted">No contact details yet.</Text>
+        <Text role="body" tone="muted">{t("place.contact.none")}</Text>
       )}
       <SettingsGroup>
-        <SettingsRow icon="message" label="Report" sub="Something wrong with this place" onPress={() => router.push({ pathname: "/place/[id]/report", params: { id } })} />
+        <SettingsRow icon="message" label="Report" sub={t("place.reportSub")} onPress={() => router.push({ pathname: "/place/[id]/report", params: { id } })} />
       </SettingsGroup>
     </ScrollView>
   );

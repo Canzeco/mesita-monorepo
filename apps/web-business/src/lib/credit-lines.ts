@@ -2,6 +2,8 @@
 // credit-lines.ts as Business reads it. Display only: every amount, rate and
 // state is the server's.
 import { moneyLabel } from "@mesita/place-profile/lib/money";
+import type { TFunction } from "i18next";
+import { EN_T } from "@/i18n/english";
 
 import type { CreditQuestionnaire } from "./credit-questionnaire";
 
@@ -145,8 +147,10 @@ export type AfterSend = {
 
 /** MESITA-5849: what the dialog says when the server answers terms_changed.
  *  The server's own sentence says "Reload the page" for a console too old to
- *  refetch; this one refetches the text itself and opens it. */
-export const TERMS_CHANGED = "The terms changed while this was open. Read them below and tap Sign and send again.";
+ *  refetch; this one refetches the text itself and opens it. A catalog key
+ *  like REQUEST_LIMIT (MESITA-5832): the dialog says it in the owner's
+ *  language. */
+export const TERMS_CHANGED = "credit.termsChangedOpen";
 
 /** MESITA-5766, MESITA-5895: the dialog's marker for request_limit, and the
  *  catalog key of its sentence: the one source of the words in en, es-MX and
@@ -255,30 +259,29 @@ export type CreditLineCaseInputs = {
   /** Where "Sign the Credits Agreement" goes when the agreement row is on
    *  another page; this page's own row by default. */
   agreementHref?: string;
+  /** The catalogs' `t` in the owner's language (MESITA-5832); English by
+   *  default. The link labels are buttons and stay English. */
+  t?: TFunction;
 };
 
 /** Why the server will not take a request now (`blocked_by`), in the owner's
  *  words; null when it will. Shown next to a send button that is off, so it
  *  is never off without a reason (MESITA-5577, MESITA-5597). */
-export function blockSentence(block: CreditLineBlock | null): string | null {
+export function blockSentence(block: CreditLineBlock | null, t: TFunction = EN_T): string | null {
   switch (block) {
     case null:
       return null;
     case "needs_contract":
-      return "Sign the Credits Agreement first: a request needs your signature on its current terms.";
     case "stripe_not_charging":
-      return "Connect Stripe first: a request needs Stripe taking payments.";
     case "not_owner":
-      return "Only the owner can request a credit line.";
     case "currency_unsupported":
-      return "Credit lines aren't available in your currency yet.";
     case "pending_exists":
-      return "A request is already waiting for Mesita.";
+      return t(`credit.block.${block}`);
     case "fx_unavailable":
     case "fx_stale":
-      return "Exchange rate unavailable, try again later.";
+      return t("credit.block.fx");
     default:
-      return "Requests are closed right now. Reload the page.";
+      return t("credit.block.closed");
   }
 }
 
@@ -286,6 +289,7 @@ const WEEK_MS = 7 * 86_400_000;
 const SUPPORT = "mailto:support@mesita.ai?subject=Credit%20line";
 
 export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
+  const t = i.t ?? EN_T;
   const owner = i.catalog?.blocked_by !== "not_owner";
   const live = i.lines.some((l) => l.state === "live");
   const pending = i.lines.find((l) => l.state === "pending") ?? null;
@@ -296,14 +300,14 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
   const reason = lastRejected ? latestSigned.decision_note?.trim() || null : null;
   const usd = (l: CreditLineView) => (l.usd_cents !== null ? money(l.usd_cents, "USD") : money(l.local_cents, l.currency));
 
-  if (i.limit === null) return { case: 1, line: "Couldn't read your limit. Reload the page.", link: null, action: "none" };
+  if (i.limit === null) return { case: 1, line: t("credit.row.limitUnread"), link: null, action: "none" };
   if (i.catalog?.supported === false) {
-    return { case: 2, line: `Credit lines aren't available in ${i.currency.toUpperCase()} yet.`, link: { href: SUPPORT, label: "Contact Mesita" }, action: "none" };
+    return { case: 2, line: t("credit.row.currencyUnsupported", { currency: i.currency.toUpperCase() }), link: { href: SUPPORT, label: "Contact Mesita" }, action: "none" };
   }
   if (stripe) {
     return owner
       ? { case: 3, line: "", link: { href: i.stripeHref ?? "#stripe-account", label: "Connect Stripe first" }, action: "none" }
-      : { case: 3, line: "The owner needs to connect Stripe.", link: null, action: "none" };
+      : { case: 3, line: t("credit.row.ownerStripe"), link: null, action: "none" };
   }
   // MESITA-5895: Mesita's reason stays on the row while the place re-signs.
   const keepReason = !pending && lastRejected ? { reason } : {};
@@ -311,21 +315,21 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
     return { case: 4, line: "", link: { href: i.agreementHref ?? "#loyalty-cards-agreement", label: "Sign the Credits Agreement first" }, action: "none", ...keepReason };
   }
 
-  const fee = i.limit.fee_bps != null ? ` · Mesita fee ${bpsPct(i.limit.fee_bps)}` : "";
+  const fee = i.limit.fee_bps != null ? ` · ${t("credit.row.fee", { pct: bpsPct(i.limit.fee_bps) })}` : "";
   const usage = live && i.limit.limit_cents != null
-    ? `${money(i.limit.outstanding_cents, i.currency)} of ${money(i.limit.limit_cents, i.currency)} used${fee}`
+    ? `${t("credit.row.used", { used: money(i.limit.outstanding_cents, i.currency), limit: money(i.limit.limit_cents, i.currency) })}${fee}`
     : "";
 
   if (i.catalog === null) {
-    return { case: 5, line: live ? `${usage} · Reload to request more` : "Couldn't load credit line options. Reload the page.", link: null, action: "none" };
+    return { case: 5, line: live ? `${usage} · ${t("credit.row.reloadMore")}` : t("credit.row.optionsFailed"), link: null, action: "none" };
   }
   if (!live && pending) {
-    return { case: 6, line: `${usd(pending)} sent ${i.formatDay(pending.signed_at)} · waiting for Mesita`, link: null, action: owner ? "withdraw" : "none" };
+    return { case: 6, line: t("credit.row.pendingSent", { amount: usd(pending), date: i.formatDay(pending.signed_at) }), link: null, action: owner ? "withdraw" : "none" };
   }
   if (!live) {
-    const base = owner ? "No credit line yet. Request one to start selling vouchers." : "No credit line yet. The owner can request one.";
+    const base = owner ? t("credit.row.noLineOwner") : t("credit.row.noLineEditor");
     return lastRejected
-      ? { case: 7, line: `${base} · Last request not approved`, link: null, action: owner ? "request" : "none", reason }
+      ? { case: 7, line: `${base} · ${t("credit.row.lastRejected")}`, link: null, action: owner ? "request" : "none", reason }
       : { case: 7, line: base, link: null, action: owner ? "request" : "none" };
   }
 
@@ -339,13 +343,13 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
   }
   const rejectedSuffix = !pending && !approved && lastRejected;
   const suffix = pending
-    ? ` · ${usd(pending)} waiting for Mesita`
+    ? ` · ${t("credit.row.pendingWaiting", { amount: usd(pending) })}`
     : approved
-      ? ` · ${money(approved.local_cents, approved.currency)} added ${i.formatDay(approved.decided_at)}`
+      ? ` · ${t("credit.row.added", { amount: money(approved.local_cents, approved.currency), date: i.formatDay(approved.decided_at) })}`
       : lastRejected
-        ? " · Last request not approved"
+        ? ` · ${t("credit.row.lastRejected")}`
         : !owner
-          ? " · The owner can request more"
+          ? ` · ${t("credit.row.ownerCanMore")}`
           : "";
   const action = !owner ? "none" : pending ? "withdraw" : "request_more";
   return rejectedSuffix

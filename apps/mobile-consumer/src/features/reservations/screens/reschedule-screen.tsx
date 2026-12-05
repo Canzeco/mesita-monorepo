@@ -9,6 +9,7 @@ import { Text } from "@/components/text";
 import { getPlaceDetail } from "@/features/place";
 import { placeDateTime, placeInstantIso } from "@/generated/shared/lib/place-time";
 import { useErrorCopy } from "@/lib/error-copy";
+import { useT } from "@/lib/i18n/useT";
 import { colors, space } from "@/theme";
 
 import { listReservations, updateReservation } from "../api";
@@ -19,8 +20,10 @@ const MAX_PARTY = 10;
 
 /** Move a table. It stays until the place says yes. */
 export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => void }) {
+  const t = useT();
   const [now] = useState(() => Date.now());
   const [picked, setPicked] = useState<{ date: string; time: string; party: string } | null>(null);
+  // A catalog key (MESITA-5833), read on screen.
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const queryClient = useQueryClient();
@@ -53,7 +56,7 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
   const send = async () => {
     const size = Number(party);
     if (!date || !time || !Number.isInteger(size)) {
-      setError("Add a date, a time, and a party.");
+      setError("bookings.reschedule.needWhen");
       return;
     }
     setBusy(true);
@@ -62,7 +65,7 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
       await queryClient.invalidateQueries({ queryKey: ["reservations"] });
       onDone();
     } catch {
-      setError("Couldn't update the reservation.");
+      setError("bookings.reschedule.failed");
       setBusy(false);
     }
   };
@@ -72,25 +75,25 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
   if (!row || !isLive(row, now)) {
     return (
       <View style={styles.missing}>
-        <Text role="body" tone="muted">{"This table can't be moved."}</Text>
+        <Text role="body" tone="muted">{t("bookings.reschedule.cantMove")}</Text>
       </View>
     );
   }
   const size = Number(party);
   const noun = size === 1 ? "person" : "people";
   const label = busy ? "Updating…" : !time ? "No times left" : `Ask for ${size} ${noun} at ${time}`;
-  const place = row.placeName || "the place";
+  const place = row.placeName || t("bookings.reserve.thePlace");
   return (
     <ScrollView contentContainerStyle={styles.page}>
-      <Text role="title">Move your table</Text>
-      <Text role="small" tone="muted">{`${place} · now ${held ? `${held.date} ${held.time}` : ""}`}</Text>
-      <Text role="body" tone="muted">{`Pick a new slot and Mesita calls ${place} again to confirm it. Your table isn't moved until they say yes.`}</Text>
+      <Text role="title">{t("bookings.reschedule.title")}</Text>
+      <Text role="small" tone="muted">{t("bookings.reschedule.now", { place, when: held ? `${held.date} ${held.time}` : "" })}</Text>
+      <Text role="body" tone="muted">{t("bookings.reschedule.explain", { place })}</Text>
       {/* A MONTH CALENDAR (MESITA-5378, the web's: Pato, 2026-12-01, "A · Month"):
           every bookable day under a Monday to Sunday head line, each in its
           weekday's column. Today wears a dot; the first of the next month
           says its month. One week and a "More dates" button before. */}
       <View style={styles.heading}>
-        <Text role="label">Date</Text>
+        <Text role="label">{t("bookings.reserve.date")}</Text>
         <Text role="body" tone="muted">{options[0]?.monthYear ?? ""}</Text>
       </View>
       <View style={styles.days} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -123,9 +126,9 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
           );
         })}
       </View>
-      <Text role="label">Time</Text>
+      <Text role="label">{t("bookings.reserve.time")}</Text>
       {times.length === 0 ? (
-        <Text role="body" tone="muted">No times left on this day. Pick another date.</Text>
+        <Text role="body" tone="muted">{t("bookings.reserve.noTimes")}</Text>
       ) : (
         <View style={styles.pills}>
           {times.map((slot) => {
@@ -145,7 +148,7 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
         </View>
       )}
       <View style={styles.heading}>
-        <Text role="label">People</Text>
+        <Text role="label">{t("bookings.reserve.people")}</Text>
         <View style={styles.stepper}>
           <Pressable accessibilityLabel="Fewer people" disabled={size <= 1} onPress={() => choose({ party: String(Math.max(1, size - 1)) })} style={styles.step}>
             <Text role="strong">−</Text>
@@ -156,7 +159,7 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
           </Pressable>
         </View>
       </View>
-      {error ? <Text role="small" tone="danger">{error}</Text> : null}
+      {error ? <Text role="small" tone="danger">{t(error)}</Text> : null}
       <Button label={label} onPress={() => void send()} busy={busy} disabled={!date || !time} />
     </ScrollView>
   );

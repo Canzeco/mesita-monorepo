@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ComponentRef, type ReactNode } from "react";
+import { useT } from "@/lib/i18n/useT";
 import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -21,6 +22,7 @@ type Props = {
 
 /** The sign-in photo: the wordmark, the headline, the line, then the form. */
 export function CoverPage({ children, footer, onClose, aboveBar = false }: Props) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
   // The Sign tab sits above the bar. A raised keyboard replaces that inset:
@@ -53,10 +55,10 @@ export function CoverPage({ children, footer, onClose, aboveBar = false }: Props
           </View>
           <View style={styles.form}>
             <Text role="hero" tone="onPhoto">
-              {HEADLINE}
+              {t(HEADLINE)}
             </Text>
             <Text tone="onPhotoSoft" style={styles.line}>
-              {VALUE_LINE}
+              {t(VALUE_LINE)}
             </Text>
             <View style={styles.fields}>{children}</View>
             {footer ? (

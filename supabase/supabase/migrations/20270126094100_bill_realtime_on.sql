@@ -4,7 +4,7 @@
 -- MESITA-5740 gave each bill its public topic bill:<channel_key>, and
 -- MESITA-5780 (guest) and MESITA-5812 (waiter) taught both screens to listen
 -- on it, all behind the feature flag `bill_realtime`. This PR takes the fast
--- loops out of both screens and retires the typing door service-bill-type:
+-- loops out of both screens and retires the old typing door Edge Function:
 -- from now on the waiter's digits reach the guest only over the topic, and
 -- every other change arrives as a topic ping or at the next 5 s read. So the
 -- flag goes on with the code that depends on it, in the same merge.

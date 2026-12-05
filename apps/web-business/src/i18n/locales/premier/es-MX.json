@@ -34,5 +34,6 @@
     "not_available": "Comprar Premier aquí todavía no está disponible.",
     "owner_only": "Solo el dueño administra el plan.",
     "below_minimum": "Este monto es muy pequeño para pagar con tarjeta usando un código."
-  }
+  },
+  "codeUnchecked": "No pudimos revisar el código"
 }

@@ -61,8 +61,9 @@ export function blocked(view: GuestPlanView | null): boolean {
 }
 
 /** "More on {resetDay()}." — the next calendar month's start, in Mesita's
- *  timezone (apps/web-consumer/src/lib/reset-day.ts). */
-export function resetDay(now = new Date()): string {
+ *  timezone (apps/web-consumer/src/lib/reset-day.ts). `locale` writes it in
+ *  the guest's language ("1 dic", MESITA-5833); English by default. */
+export function resetDay(now = new Date(), locale = "en"): string {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Mexico_City",
     year: "numeric",
@@ -70,7 +71,7 @@ export function resetDay(now = new Date()): string {
   }).formatToParts(now);
   const y = Number(parts.find((p) => p.type === "year")?.value);
   const m = Number(parts.find((p) => p.type === "month")?.value);
-  return new Date(Date.UTC(y, m, 1, 12)).toLocaleDateString("en-US", {
+  return new Date(Date.UTC(y, m, 1, 12)).toLocaleDateString(locale === "en" ? "en-US" : locale, {
     month: "short",
     day: "numeric",
     timeZone: "UTC",

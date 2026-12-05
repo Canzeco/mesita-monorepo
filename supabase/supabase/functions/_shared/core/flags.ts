@@ -88,7 +88,7 @@ export const FLAGS = {
   },
   // Spec E5 point 16, L1 (MESITA-5740): each bill's public topic
   // bill:<channel_key>. On in production since MESITA-5824 (its migration
-  // 20270126094000_bill_realtime_on): the screens no longer poll fast, so
+  // 20270126094100_bill_realtime_on): the screens no longer poll fast, so
   // this switch is the kill switch. Off, the database sends nothing and no
   // door answers a topic: both Pay Bill screens run on their 5 s read alone
   // and the waiter's digits no longer reach the guest as typed.

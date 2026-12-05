@@ -62,7 +62,7 @@ import type { Icon } from "@phosphor-icons/react";
 import { CheckCircleIcon, CircleIcon, CoinsIcon, ConfettiIcon, GaugeIcon, ReceiptIcon, TicketIcon } from "@phosphor-icons/react/dist/ssr";
 import { Card } from "@/components/shell/Page";
 import { ACTION, BUY_CREDITS, BUY_CREDITS_TINT, PAY_BILL, QUIET, STRIPE_BAR, TEXT, VALUE, WAITING } from "./rows";
-import { openStripe, STRIPE_CHECKING, StripeRow } from "./StripeRow";
+import { openStripe, StripeRow } from "./StripeRow";
 import { VoucherSplit } from "./VoucherSplit";
 import { WaiterCodes } from "./WaiterCodes";
 import { headline, type CreditLineView } from "@/lib/credit-lines";
@@ -272,7 +272,7 @@ export function PaymentsPanel({
 
   return (
     <>
-      {testMode ? <TestBand className="rounded-2xl px-5 sm:px-6" detail="Stripe sandbox: guests pay with test cards." /> : null}
+      {testMode ? <TestBand className="rounded-2xl px-5 sm:px-6" detail={t("offers.testBand")} /> : null}
 
       {/* STRIPE (MESITA-5440, Pato 2026-12-02: "one for stripe other for
           credits"; reverses MESITA-5146's one box). Its own card: getting
@@ -480,13 +480,13 @@ export function PaymentsPanel({
                     className={ACTION}
                     disabled={!canEdit || receiving !== null}
                     onClick={() => {
-                      const amount = row.cash_cents > 0 ? moneyLabel(row.cash_cents, currency) : `${moneyLabel(row.credit_cents ?? 0, currency)} in credits`;
-                      if (!window.confirm(`Mark ${amount} received?`)) return;
+                      const amount = row.cash_cents > 0 ? moneyLabel(row.cash_cents, currency) : t("offers.inCredits", { amount: moneyLabel(row.credit_cents ?? 0, currency) });
+                      if (!window.confirm(t("offers.markReceived", { amount }))) return;
                       setReceiving(row.attempt_id);
                       setError(null);
                       void attempt(receiveGuestCash(placeId, row.attempt_id, row.cash_cents)).then((r) => {
                         setReceiving(null);
-                        if (!r.ok) return setError(r.code === "amount_changed" ? "Amount changed. Refresh this list." : r.error);
+                        if (!r.ok) return setError(r.code === "amount_changed" ? t("offers.amountChanged") : r.error);
                         setCashDue((rows) => rows.filter((x) => x.attempt_id !== row.attempt_id));
                       });
                     }}
@@ -539,8 +539,10 @@ export function PaymentsPanel({
           </div>
         </div>
       ) : null}
+      {/* Back from Stripe's setup and the account is not ready yet. Nothing
+          polls: the line says what the owner does to see the answer (MESITA-5661). */}
       {back === "return" && account.state !== "ready" && !error ? (
-        <p className="text-muted-foreground text-sm">{STRIPE_CHECKING}</p>
+        <p className="text-muted-foreground text-sm">{t("onboard.stripeChecking")}</p>
       ) : null}
       {error ? (
         // In view from every box: the row that failed may be far above (MESITA-4900).

@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/skeleton";
 import { StatusBox, type TicketStatus } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
+import { useT } from "@/lib/i18n/useT";
 import { colors, radius, space } from "@/theme";
 
 import { answerReservationChange, cancelReservation, confirmReservation, listReservations, type Reservation } from "../api";
@@ -43,10 +44,11 @@ function TicketHeader({ photo, place, when, time, status }: { photo: string | nu
  *  below says why instead (the web's ReservationDetailBody LifecycleStepper:
  *  a half-lit ladder for a dead one reads as "still going"). */
 function LifecycleStepper({ phase }: { phase: ReservationStatusKey }) {
+  const t = useT();
   const index = RESERVATION_FLOW.indexOf(phase);
   if (index < 0) return null;
   return (
-    <View style={styles.flow} accessibilityLabel="Reservation progress">
+    <View style={styles.flow} accessibilityLabel={t("bookings.detail.progress")}>
       {RESERVATION_FLOW.map((step, i) => {
         const done = i <= index;
         return (
@@ -74,11 +76,12 @@ function OfferedTimes({
   busy: boolean;
   onPick: (alt: Reservation["alternatives"][number]) => void;
 }) {
+  const t = useT();
   const offers = alternatives.filter((alt) => alt.time);
   if (offers.length === 0) return null;
   return (
     <View style={styles.panel}>
-      <Text role="label">Pick an offered time</Text>
+      <Text role="label">{t("bookings.detail.pickOffered")}</Text>
       {offers.map((alt) => {
         const label = [alt.date, alt.time, alt.note].filter(Boolean).join(" · ");
         return (
@@ -107,13 +110,14 @@ function PendingChange({
   busy: boolean;
   onAnswer: (accept: boolean) => void;
 }) {
+  const t = useT();
   return (
     <View style={styles.panel}>
-      <Text role="label">The place asks to change your table</Text>
+      <Text role="label">{t("bookings.detail.placeAsksChange")}</Text>
       <View style={styles.changeLines}>
         {row.changeReservedAt ? (
           <Text role="small">
-            <Text role="small" tone="muted">Time </Text>
+            <Text role="small" tone="muted">{`${t("bookings.detail.changeTime")} `}</Text>
             {whenLine(row.when, row.timezone)}
             {" → "}
             <Text role="label">{whenLine(row.changeReservedAt, row.timezone)}</Text>
@@ -121,7 +125,7 @@ function PendingChange({
         ) : null}
         {row.changePartySize ? (
           <Text role="small">
-            <Text role="small" tone="muted">Table for </Text>
+            <Text role="small" tone="muted">{`${t("bookings.detail.changeTableFor")} `}</Text>
             {row.party}
             {" → "}
             <Text role="label">{row.changePartySize}</Text>
@@ -150,12 +154,14 @@ export function ReservationScreen({
   onReschedule: () => void;
   onList: () => void;
 }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [now] = useState(() => Date.now());
   const [ask, setAsk] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
+  // A catalog key (MESITA-5833), read on screen.
   const [actionError, setActionError] = useState<string | null>(null);
   const query = useQuery({ queryKey: ["reservations"], queryFn: ({ signal }) => listReservations(signal) });
   const copy = useErrorCopy(query.error);
@@ -165,7 +171,7 @@ export function ReservationScreen({
   if (!row) {
     return (
       <ScrollView contentContainerStyle={styles.page}>
-        <Text role="body">That reservation is not on this account.</Text>
+        <Text role="body">{t("bookings.detail.notOnAccount")}</Text>
       </ScrollView>
     );
   }
@@ -176,7 +182,7 @@ export function ReservationScreen({
   // table's size) sits under the place (the web's ReservationDetailBody).
   const parts = when.split(" · ");
   const time = parts.length > 1 ? parts.pop()! : null;
-  const dayLine = [parts.join(" · "), row.party ? `Table for ${row.party}` : null].filter(Boolean).join(" · ");
+  const dayLine = [parts.join(" · "), row.party ? t("bookings.detail.tableFor", { count: row.party }) : null].filter(Boolean).join(" · ");
   const cancel = async () => {
     setBusy(true);
     setFailed(false);
@@ -213,7 +219,7 @@ export function ReservationScreen({
       await confirmReservation(row.id, { ...(alt.date ? { newDate: alt.date } : {}), newTime: alt.time });
       await queryClient.invalidateQueries({ queryKey: ["reservations"] });
     } catch {
-      setActionError("Couldn't confirm.");
+      setActionError("bookings.detail.confirmFailedDot");
     } finally {
       setActionBusy(false);
     }
@@ -225,7 +231,7 @@ export function ReservationScreen({
       await answerReservationChange(row.id, accept);
       await queryClient.invalidateQueries({ queryKey: ["reservations"] });
     } catch {
-      setActionError(accept ? "Couldn't accept the change." : "Couldn't decline the change.");
+      setActionError(accept ? "bookings.detail.acceptFailed" : "bookings.detail.declineFailed");
     } finally {
       setActionBusy(false);
     }
@@ -237,7 +243,7 @@ export function ReservationScreen({
       await confirmReservation(row.id);
       await queryClient.invalidateQueries({ queryKey: ["reservations"] });
     } catch {
-      setActionError("Couldn't confirm.");
+      setActionError("bookings.detail.confirmFailedDot");
     } finally {
       setActionBusy(false);
     }
@@ -257,7 +263,7 @@ export function ReservationScreen({
         {RESERVATION_FLOW.includes(phase) ? <LifecycleStepper phase={phase} /> : null}
         {row.reference ? (
           <View style={styles.referenceRow}>
-            <Text role="small" tone="muted">Reference</Text>
+            <Text role="small" tone="muted">{t("bookings.detail.reference")}</Text>
             <Text role="label">{row.reference}</Text>
           </View>
         ) : null}
@@ -265,7 +271,7 @@ export function ReservationScreen({
       {row.notes ? <Text role="body">{row.notes}</Text> : null}
       {showOffers ? <OfferedTimes alternatives={row.alternatives} busy={actionBusy} onPick={(alt) => void pickOffer(alt)} /> : null}
       {showChange ? <PendingChange row={row} busy={actionBusy} onAnswer={(accept) => void answerChange(accept)} /> : null}
-      {actionError ? <Text role="small">{actionError}</Text> : null}
+      {actionError ? <Text role="small">{t(actionError)}</Text> : null}
       {showAck ? (
         <Button label={actionBusy ? "Confirming…" : "Got it — confirm in app"} busy={actionBusy} disabled={actionBusy} onPress={() => void confirmAck()} />
       ) : null}
@@ -277,9 +283,9 @@ export function ReservationScreen({
       ) : null}
       {ask ? (
         <View style={styles.ask}>
-          <Text role="heading">Cancel this reservation?</Text>
-          <Text role="body" tone="muted">{`${row.placeName || "Reservation"} · ${when}. We'll stop calling and let the place know. You can always book again.`}</Text>
-          {failed ? <Text role="small">{"Couldn't cancel the reservation."}</Text> : null}
+          <Text role="heading">{t("bookings.actions.cancelTitle")}</Text>
+          <Text role="body" tone="muted">{t("bookings.actions.cancelBody", { place: row.placeName || t("bookings.detail.yourReservation"), when })}</Text>
+          {failed ? <Text role="small">{t("bookings.actions.cancelFailed")}</Text> : null}
           <Button label={busy ? "Cancelling…" : "Yes, cancel it"} busy={busy} disabled={busy} onPress={() => void cancel()} />
           <Button label="Keep it" kind="secondary" disabled={busy} onPress={() => {
             setAsk(false);

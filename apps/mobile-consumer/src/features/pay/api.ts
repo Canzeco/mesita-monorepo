@@ -1,4 +1,6 @@
 import { z } from "zod";
+import i18n from "@/lib/i18n/config";
+import { catalogMap } from "@/lib/i18n/catalog-map";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { callEdge } from "@/lib/edge";
@@ -113,7 +115,7 @@ export function listCredits(signal?: AbortSignal): Promise<Credit[]> {
   ).then((answer) =>
     answer.balances.map((row) => ({
       placeId: row.place_id,
-      name: row.place?.name ?? "A Mesita place",
+      name: row.place?.name ?? i18n.t("pay.code.aPlace"),
       currency: row.currency,
       spendableCents: row.spendable_cents,
       canGift: answer.can_send && row.spendable_cents > 0,
@@ -187,13 +189,13 @@ export function claimGiftLink(token: string): Promise<{ outcome: "claimed" | "al
 /** What the guest reads when a gift link is refused (the web's GIFT_REFUSAL,
  *  the claim side only; `sign_in` never reaches here — useRequireAccount
  *  gates it first). */
-export const GIFT_LINK_REFUSAL: Record<string, string> = {
-  gone: "That link isn't here.",
-  claimed: "Someone already took this credit.",
-  taken_back: "Your friend took this credit back.",
-  own_gift: "This is your own link. Send it to a friend.",
-  too_many_tries: "Too many wrong links. Try again in an hour.",
-};
+export const GIFT_LINK_REFUSAL: Record<string, string> = catalogMap({
+  gone: "pay.giftRefusal.gone",
+  claimed: "pay.giftRefusal.claimed",
+  taken_back: "pay.giftRefusal.taken_back",
+  own_gift: "pay.giftRefusal.own_gift",
+  too_many_tries: "pay.giftRefusal.too_many_tries",
+});
 
 const quoteSchema = z
   .object({
@@ -358,7 +360,7 @@ export function getReceipt(id: string, signal?: AbortSignal): Promise<Receipt> {
     { signal },
   ).then((row) => ({
     id: row.payment_id,
-    place: row.place?.name ?? "A Mesita place",
+    place: row.place?.name ?? i18n.t("pay.code.aPlace"),
     status: row.status,
     amount: moneyLabel(row.amount_cents, row.currency),
     credit: moneyLabel(row.credit_cents, row.currency),
@@ -548,37 +550,37 @@ export function payCard(signal?: AbortSignal): Promise<PayCard | null> {
 }
 
 /** The web's BUY_REFUSAL: what a refused buy says. */
-export const BUY_REFUSAL: Record<string, string> = {
-  no_account: "This place isn't taking payments yet.",
-  currency_mismatch: "This place can't sell vouchers in its currency yet.",
-  paused: "Voucher sales are paused for a moment. Try again later.",
-  not_available: "This place doesn't sell that voucher.",
-  not_yet: "This voucher isn't on sale yet.",
-  needs_card_payments: "This voucher arrives with card payments.",
-  welcome_used: "You already had your Welcome voucher here.",
-  welcome_first: "Your first one here is Welcome: +50%.",
-  price_changed: "Prices here changed. Check the new amounts.",
-  voucher_retired: "This voucher isn't sold any more.",
-  not_vip: "This voucher isn't sold any more.",
-  below_minimum: "This amount is below the card minimum.",
-  place_cap: "This place can't take more credit for now. Try again later.",
+export const BUY_REFUSAL: Record<string, string> = catalogMap({
+  no_account: "pay.buyRefusal.no_account",
+  currency_mismatch: "pay.buyRefusal.currency_mismatch",
+  paused: "pay.buyRefusal.paused",
+  not_available: "pay.buyRefusal.not_available",
+  not_yet: "pay.buyRefusal.not_yet",
+  needs_card_payments: "pay.buyRefusal.needs_card_payments",
+  welcome_used: "pay.buyRefusal.welcome_used",
+  welcome_first: "pay.buyRefusal.welcome_first",
+  price_changed: "pay.buyRefusal.price_changed",
+  voucher_retired: "pay.buyRefusal.voucher_retired",
+  not_vip: "pay.buyRefusal.voucher_retired",
+  below_minimum: "pay.buyRefusal.below_minimum",
+  place_cap: "pay.buyRefusal.place_cap",
   // MESITA-5760: the guest's voucher purchases today reached the limit (the
   // buy screen says it in the guest's language: pay.dailyLimit).
-  daily_limit: "You've reached the purchase limit for now. Try again later.",
-  in_progress: "Your purchase is already on its way.",
-  card_required: "Add a card to buy credit.",
-  card_not_found: "That card was removed. Choose another card.",
-  card_declined: "Your card was declined. Nothing was charged. Try another card.",
-  card_needs_auth: "This card needs a bank check we can't show. Try another card.",
-  card_failed: "Couldn't charge the card. Nothing was charged. Try again.",
-  stripe_unreachable: "We couldn't reach the bank. Try again.",
-  closed: "That purchase was cancelled. Tap Pay to start over.",
+  daily_limit: "pay.buyRefusal.daily_limit",
+  in_progress: "pay.buyRefusal.in_progress",
+  card_required: "pay.buyRefusal.card_required",
+  card_not_found: "pay.buyRefusal.card_not_found",
+  card_declined: "pay.buyRefusal.card_declined",
+  card_needs_auth: "pay.buyRefusal.card_needs_auth",
+  card_failed: "pay.buyRefusal.card_failed",
+  stripe_unreachable: "pay.buyRefusal.stripe_unreachable",
+  closed: "pay.buyRefusal.closed",
   // MESITA-5842: the wallet path's own refusals.
-  disabled: "Apple Pay and Google Pay are off for now. Pay with your card.",
-  payments_unavailable: "Payments aren't available right now. Try again later.",
-  wallet_declined: "Your wallet's card was declined. Nothing was charged. Try your saved card.",
-  failed: "Couldn't complete the purchase. Try again.",
-};
+  disabled: "pay.buyRefusal.walletOff",
+  payments_unavailable: "pay.buyRefusal.payments_unavailable",
+  wallet_declined: "pay.buyRefusal.wallet_declined",
+  failed: "pay.buyRefusal.failed",
+});
 
 /** Where a Prepay stands (consumer-voucher-purchase-get, read-only). */
 export function readPrepayStatus(purchaseId: string, signal?: AbortSignal): Promise<PrepayStatus> {

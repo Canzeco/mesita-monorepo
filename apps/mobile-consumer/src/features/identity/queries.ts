@@ -43,7 +43,8 @@ export type InstagramChoice = { handle: string; show: boolean };
 /** The details saved, but the handle did not. The account exists. */
 export class InstagramNotSaved extends Error {
   constructor(readonly reason: unknown) {
-    super(reason instanceof Error ? reason.message : "Couldn't save your Instagram.");
+    // No reason of its own: the screen says the catalog's line (MESITA-5833).
+    super(reason instanceof Error ? reason.message : "");
   }
 }
 

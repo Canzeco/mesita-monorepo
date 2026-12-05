@@ -13,30 +13,32 @@ import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { getWallet, WALLET_KEY } from "../api";
 import { Mark } from "./loyalty-card-screen";
+import { useT } from "@/lib/i18n/useT";
 
 // SEND GIFT'S PICKER (the web's /wallet/send, SendGiftPage, and Me › Gift,
 // GiftModal; MESITA-5428): a banner saying the task, then the guest's Loyalty
 // Cards; a row opens that card's Send Gift page.
 
 export function SendPickerScreen() {
+  const t = useT();
   const router = useRouter();
   const wallet = useQuery({ queryKey: WALLET_KEY, queryFn: ({ signal }) => getWallet(signal) });
 
   let body;
   if (wallet.isError && !wallet.data) {
-    body = <ErrorState title="Couldn't load your Wallet" message="Check your connection and try again." onRetry={() => void wallet.refetch()} />;
+    body = <ErrorState title={t("pay.wallet.walletFailed")} message={t("pay.checkConnection")} onRetry={() => void wallet.refetch()} />;
   } else if (!wallet.data) {
     body = [0, 1, 2].map((i) => <Skeleton key={i} style={styles.bone} />);
   } else if (!wallet.data.canSend) {
-    body = <EmptyState icon="gift" title="Sending credit isn't open yet" />;
+    body = <EmptyState icon="gift" title={t("pay.wallet.sendingClosed")} />;
   } else if (wallet.data.cards.length === 0) {
-    body = <EmptyState icon="gift" title="No Loyalty Cards yet" message="Buy credits at a place first." action={{ label: "Buy Credits", onPress: () => router.replace("/pay") }} />;
+    body = <EmptyState icon="gift" title={t("pay.wallet.noCards")} message={t("pay.wallet.buyFirst")} action={{ label: "Buy Credits", onPress: () => router.replace("/pay") }} />;
   } else {
     body = wallet.data.cards.map((card) => (
       <Pressable
         key={card.placeId}
         accessibilityRole="button"
-        accessibilityLabel={`Send a gift from ${card.name}`}
+        accessibilityLabel={t("pay.row.sendGift", { place: card.name })}
         onPress={() => router.push(`/wallet/place/${card.placeId}/send`)}
         style={({ pressed }) => [styles.row, pressed && pressedStyle]}
       >
@@ -56,7 +58,7 @@ export function SendPickerScreen() {
         <View style={styles.bannerMark}>
           <Icon name="gift" size={16} strokeWidth={2.5} />
         </View>
-        <Text role="strong" tone="onInk">Choose a card to send from</Text>
+        <Text role="strong" tone="onInk">{t("pay.send.chooseCard")}</Text>
       </View>
       {body}
     </Screen>

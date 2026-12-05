@@ -12,6 +12,7 @@ import { useGate, useMyProfile } from "@/features/auth";
 import { getPlaceDetail } from "@/features/place";
 import { pad, placeInstantIso, slotMinutes } from "@/generated/shared/lib/place-time";
 import { EdgeError } from "@/lib/edge";
+import { useLocale, useT } from "@/lib/i18n/useT";
 import { colors, maxFontSizeMultiplier, pressedStyle, radius, space, type } from "@/theme";
 
 import {
@@ -139,12 +140,15 @@ export function ReserveScreen({
    *  only. */
   onSeePlan: () => void;
 }) {
+  const t = useT();
+  const locale = useLocale();
   const member = useGate().member;
   const profile = useMyProfile().data;
   const navigation = useNavigation();
   const queryClient = useQueryClient();
   const [stepAt, setStepAt] = useState(0);
   const [busy, setBusy] = useState(false);
+  // A catalog key (MESITA-5833), read on screen, so a language switch rereads it.
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   // THE DONE SCREEN (MESITA-5384, the web's ReservationForm `done` block):
@@ -222,13 +226,13 @@ export function ReserveScreen({
     const sub = navigation.addListener("beforeRemove" as never, ((event: { preventDefault: () => void; data?: { action?: object } }) => {
       if (!dirty || done || !event.data?.action) return;
       event.preventDefault();
-      Alert.alert("Discard this reservation?", undefined, [
+      Alert.alert(t("bookings.reserve.discardTitle"), undefined, [
         { text: "Keep editing", style: "cancel" },
         { text: "Discard", style: "destructive", onPress: () => navigation.dispatch(event.data!.action as never) },
       ]);
     }) as never);
     return () => sub();
-  }, [dirty, done, navigation]);
+  }, [dirty, done, navigation, t]);
 
   const set = (patch: Partial<Draft>) => onChange({ ...draft, ...patch });
   const send = async () => {
@@ -239,11 +243,11 @@ export function ReserveScreen({
     if (awaitingChoice) return;
     const party = Number(draft.party);
     if (!draft.date || !draft.time || !Number.isInteger(party) || party < 1 || party > 10) {
-      setError("Add a date, a time, and a party of 1 to 10.");
+      setError("bookings.reserve.needWhen");
       return;
     }
     if (!draft.firstName.trim() || !draft.lastName.trim()) {
-      setError("Add the first and last name the table is under.");
+      setError("bookings.reserve.needName");
       return;
     }
     setBusy(true);
@@ -282,7 +286,7 @@ export function ReserveScreen({
         await plan.refetch();
         return;
       }
-      setError("Couldn't request the reservation.");
+      setError("bookings.reserve.requestFailed");
     }
   };
 
@@ -310,7 +314,7 @@ export function ReserveScreen({
     const photo = place.data?.photos?.[0] ?? null;
     const rows: { label: string; value: ReactNode }[] = [
       {
-        label: "Place",
+        label: t("bookings.reserve.donePlace"),
         value: (
           <View style={styles.doneRow}>
             {photo ? <Image source={photo} style={styles.donePhoto} contentFit="cover" /> : <View style={styles.donePhoto} />}
@@ -318,13 +322,13 @@ export function ReserveScreen({
           </View>
         ),
       },
-      { label: "When", value: `${dayLabel ? `${dayLabel} ` : ""}${draft.time || "—"}` },
-      { label: "People", value: `${party} ${party === 1 ? "person" : "people"}` },
+      { label: t("bookings.reserve.doneWhen"), value: `${dayLabel ? `${dayLabel} ` : ""}${draft.time || "—"}` },
+      { label: t("bookings.reserve.donePeople"), value: `${party} ${party === 1 ? "person" : "people"}` },
     ];
     return (
       <View style={styles.screen}>
         <ScrollView contentContainerStyle={[styles.page, { paddingTop: insets.top + space.xl }]} testID="reserve-done">
-          <Text role="heading">Reservation requested</Text>
+          <Text role="heading">{t("bookings.reserve.doneRequested")}</Text>
           <View style={styles.doneCard}>
             {rows.map((row, i) => (
               <View key={row.label} style={[styles.doneLine, i > 0 && styles.doneLineBorder]}>
@@ -336,14 +340,14 @@ export function ReserveScreen({
               <View style={styles.doneDot} />
               <Text role="strong" style={styles.doneStatusText}>
                 {testCall
-                  ? `Mesita calls your number, not ${placeName}. Answer as the waiter.`
-                  : `Mesita is calling ${placeName} now`}
+                  ? t("bookings.reserve.callsTest", { place: placeName })
+                  : t("bookings.reserve.callsPlace", { place: placeName })}
               </Text>
             </View>
           </View>
           <Text role="body" tone="muted">
-            {"We'll update this reservation once the place answers."}
-            {doneLeft ? ` ${doneLeft.left} of ${doneLeft.cap} reservations left this month.` : ""}
+            {t("bookings.reserve.willUpdate")}
+            {doneLeft ? ` ${t("bookings.reserve.leftThisMonth", { left: doneLeft.left, cap: doneLeft.cap })}` : ""}
           </Text>
         </ScrollView>
         <View style={styles.footer}>
@@ -366,8 +370,8 @@ export function ReserveScreen({
             <View style={styles.duplicateIcon}>
               <Icon name="calendar-clock" size={24} color={colors.ink} />
             </View>
-            <Text role="heading">You already have a table here</Text>
-            <Text role="body" tone="muted">One table per place. Change it, or cancel it to book another.</Text>
+            <Text role="heading">{t("bookings.reserve.duplicateTitle")}</Text>
+            <Text role="body" tone="muted">{t("bookings.reserve.duplicateLine")}</Text>
           </View>
         ) : (
           <>
@@ -378,7 +382,7 @@ export function ReserveScreen({
                 weekday's column. Today wears a dot; the first of the next month
                 says its month. One week and a "More dates" button before. */}
             <View style={styles.heading}>
-              <Text role="label">Date</Text>
+              <Text role="label">{t("bookings.reserve.date")}</Text>
               <Text role="body" tone="muted">{options[0]?.monthYear ?? ""}</Text>
             </View>
             <View style={styles.days} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -411,9 +415,9 @@ export function ReserveScreen({
                 );
               })}
             </View>
-            <Text role="label">Time</Text>
+            <Text role="label">{t("bookings.reserve.time")}</Text>
             {times.length === 0 ? (
-              <Text role="body" tone="muted">No times left on this day. Pick another date.</Text>
+              <Text role="body" tone="muted">{t("bookings.reserve.noTimes")}</Text>
             ) : (
               <View style={styles.pills}>
                 {times.map((slot) => {
@@ -439,7 +443,7 @@ export function ReserveScreen({
         {step === "party" && (
           <>
             <View style={styles.heading}>
-              <Text role="label">People</Text>
+              <Text role="label">{t("bookings.reserve.people")}</Text>
               <View style={styles.stepper}>
                 <Pressable
                   accessibilityRole="button"
@@ -462,17 +466,17 @@ export function ReserveScreen({
                 </Pressable>
               </View>
             </View>
-            <Field label="Note" value={draft.notes} placeholder="Birthday, high chair, window table…" onChangeText={(notes) => set({ notes })} />
+            <Field label={t("bookings.reserve.note")} value={draft.notes} placeholder={t("bookings.reserve.notesPlaceholder")} onChangeText={(notes) => set({ notes })} />
           </>
         )}
 
         {step === "you" && (
           <>
-            <Field label="First name" value={draft.firstName} placeholder="First name" onChangeText={(firstName) => set({ firstName })} />
-            <Field label="Last name" value={draft.lastName} placeholder="Last name" onChangeText={(lastName) => set({ lastName })} />
-            <Text role="label">How should we tell you?</Text>
-            <NotifyRow label="Reservation confirmed" value={onConfirm} onChange={setOnConfirm} />
-            <NotifyRow label="Reservation not possible" value={onReject} onChange={setOnReject} />
+            <Field label={t("bookings.reserve.firstName")} value={draft.firstName} placeholder={t("bookings.reserve.firstName")} onChangeText={(firstName) => set({ firstName })} />
+            <Field label={t("bookings.reserve.lastName")} value={draft.lastName} placeholder={t("bookings.reserve.lastName")} onChangeText={(lastName) => set({ lastName })} />
+            <Text role="label">{t("bookings.reserve.howTell")}</Text>
+            <NotifyRow label={t("bookings.reserve.tellConfirmed")} value={onConfirm} onChange={setOnConfirm} />
+            <NotifyRow label={t("bookings.reserve.tellNotPossible")} value={onReject} onChange={setOnReject} />
           </>
         )}
 
@@ -481,11 +485,11 @@ export function ReserveScreen({
           // only while the server's testing switch is on for this guest.
           <View style={styles.testPanel}>
             <Icon name="triangle-alert" size={20} color={colors.testBannerInk} strokeWidth={2} />
-            <Text role="strong" tone="testBannerInk">Test mode</Text>
+            <Text role="strong" tone="testBannerInk">{t("bookings.reserve.testTitle")}</Text>
             <Text role="body" tone="testBannerInk">
-              {`This is a test. Mesita will call your number instead of ${place.data?.name ?? "the place"}, so you can see how that call works.`}
+              {t("bookings.reserve.testLine", { place: place.data?.name ?? t("bookings.reserve.thePlace") })}
             </Text>
-            <Text role="body" tone="testBannerInk">When your phone rings, pretend you are the waiter.</Text>
+            <Text role="body" tone="testBannerInk">{t("bookings.reserve.testWaiter")}</Text>
           </View>
         )}
           </>
@@ -500,7 +504,7 @@ export function ReserveScreen({
         </View>
       ) : (
         <View style={styles.footer}>
-          {error && last ? <Text role="small" tone="danger" style={styles.footerError}>{error}</Text> : null}
+          {error && last ? <Text role="small" tone="danger" style={styles.footerError}>{t(error)}</Text> : null}
           {error === RESERVATION_LIMIT_MESSAGE && last ? (
             <Pressable accessibilityRole="button" onPress={onSeePlan} style={styles.seePlan}>
               <Text role="label" tone="ink" style={styles.seePlanLink}>See your plan</Text>
@@ -508,7 +512,7 @@ export function ReserveScreen({
           ) : null}
           {last && isBlocked && !busy && planView ? (
             <Text role="small" tone="muted" style={styles.footerError}>
-              {`You've used your ${planView.cap} reservations this month. More on ${resetDay()}.`}
+              {`${t("bookings.reserve.usedCap", { cap: planView.cap })} ${t("bookings.reserve.moreOn", { date: resetDay(undefined, locale) })}`}
             </Text>
           ) : null}
           {last && isBlocked && !busy ? (
@@ -565,10 +569,11 @@ function WindowPicker({
     { value: 30, label: "± 30 min" },
     { value: 60, label: "± 1 hour" },
   ];
+  const t = useT();
   const range = !time ? null : value === 0 ? time : `${shiftHhmm(time, -value)}–${shiftHhmm(time, value)}`;
   return (
     <View style={styles.window}>
-      <Text role="body">How flexible?</Text>
+      <Text role="body">{t("bookings.reserve.howFlexible")}</Text>
       <View style={styles.notify}>
         {options.map((option) => {
           const on = value === option.value;
@@ -587,7 +592,7 @@ function WindowPicker({
       </View>
       {range ? (
         <Text role="body" tone="muted">
-          {value === 0 ? `We ask for ${range} only.` : `We try for ${time} first. If it's taken, we book ${range} without asking.`}
+          {value === 0 ? t("bookings.reserve.windowOnly", { range }) : t("bookings.reserve.windowTry", { time, range })}
         </Text>
       ) : null}
     </View>

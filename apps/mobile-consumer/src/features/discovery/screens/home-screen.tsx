@@ -46,6 +46,7 @@ import {
   useShareCode,
   useToggleSaved,
 } from "../queries";
+import { useT } from "@/lib/i18n/useT";
 
 type Nav = {
   onOpenPlace: (placeId: string) => void;
@@ -310,14 +311,15 @@ function Body({
 }: ViewProps & {
   listRef: RefObject<FlashListRef<CatalogPlace> | null>;
 }) {
+  const t = useT();
   const { state } = props;
   if (state.kind === "loading") return <RowsSkeleton />;
   if (state.kind === "social") return <>{props.social}</>;
   if (state.kind === "error") {
     return (
       <ErrorState
-        title="Couldn't load the catalog"
-        message="Tonight's places didn't come back. Try again in a moment."
+        title={t("home.catalog.failedTitle")}
+        message={t("home.catalog.failedLine")}
         offline={state.offline}
         onRetry={props.onRetry}
       />
@@ -327,8 +329,8 @@ function Body({
     return (
       <EmptyState
         icon="heart"
-        title="Nothing saved yet"
-        message="Tap the heart on a place and it lands here."
+        title={t("home.catalog.savedEmptyTitle")}
+        message={t("home.catalog.savedEmptyLine")}
       />
     );
   }
@@ -336,11 +338,11 @@ function Body({
     const label =
       props.chips.find((c) => c.key === props.chip)?.label ?? "Places";
     return props.chip === "all" ? (
-      <EmptyState title="No places yet" message="Check back soon." />
+      <EmptyState title={t("home.catalog.emptyTitle")} message={t("home.catalog.emptyLine")} />
     ) : (
       <EmptyState
-        title={`Nothing in ${label} here yet`}
-        message="Try another family, or another location."
+        title={t("home.catalog.familyEmptyTitle", { family: label })}
+        message={t("home.catalog.familyEmptyLine")}
       />
     );
   }
@@ -375,7 +377,7 @@ function Body({
         <>
           {props.refreshing ? (
             <View style={styles.reloading}>
-              <Spinner size="md" label="Loading new places" />
+              <Spinner size="md" label={t("home.catalog.loadingNew")} />
             </View>
           ) : null}
           {props.refreshFailed ? <RefreshFailed /> : null}
@@ -433,9 +435,10 @@ function closesBatch(rank: CatalogRank, places: readonly CatalogPlace[], i: numb
 }
 
 function RefreshFailed() {
+  const t = useT();
   return (
     <Text style={styles.refreshFailed} testID="refresh-failed">
-      {"Couldn't refresh. Pull to try again."}
+      {t("home.catalog.refreshFailed")}
     </Text>
   );
 }
@@ -447,9 +450,10 @@ function Gap() {
 
 /** The next batch's room (MESITA-5289) with the web's ring in it (MESITA-5351). */
 function Sentinel() {
+  const t = useT();
   return (
     <View style={styles.sentinel}>
-      <Spinner size="md" label="Loading more places" />
+      <Spinner size="md" label={t("home.catalog.loadingMore")} />
     </View>
   );
 }

@@ -1,4 +1,5 @@
 import type { Profile } from "@/features/auth";
+import i18n from "@/lib/i18n/config";
 
 export const MIN_AGE = 14;
 
@@ -33,11 +34,12 @@ export function checkDraft(
   const lastName = tidy(draft.lastName);
   const sex = SEXES.find((s) => s.value === draft.sex)?.value;
   const year = /^\d{4}$/.test(draft.birthYear.trim()) ? Number(draft.birthYear) : null;
-  if (!firstName) errors.firstName = "Enter your first name.";
-  if (!lastName) errors.lastName = "Enter your last name.";
-  if (!sex) errors.sex = "Choose one.";
-  if (year === null || year < 1900 || year > now.getFullYear()) errors.birthYear = "Enter the year you were born.";
-  else if (now.getFullYear() - year < MIN_AGE) errors.birthYear = `You must be at least ${MIN_AGE} to use Mesita.`;
+  // In the guest's language (MESITA-5833): checkDraft runs at render.
+  if (!firstName) errors.firstName = i18n.t("me.profile.enterFirst");
+  if (!lastName) errors.lastName = i18n.t("me.profile.enterLast");
+  if (!sex) errors.sex = i18n.t("me.profile.chooseOne");
+  if (year === null || year < 1900 || year > now.getFullYear()) errors.birthYear = i18n.t("me.profile.enterYear");
+  else if (now.getFullYear() - year < MIN_AGE) errors.birthYear = i18n.t("me.profile.tooYoung", { age: MIN_AGE });
   if (Object.keys(errors).length > 0 || !sex || year === null) return { details: null, errors };
   return { details: { firstName, lastName, sex, birthYear: year }, errors: null };
 }

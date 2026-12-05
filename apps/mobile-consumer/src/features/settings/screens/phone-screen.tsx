@@ -21,28 +21,32 @@ import {
 } from "@/features/auth";
 import { savePhone } from "@/features/identity";
 import { colors, maxFontSizeMultiplier, pressedStyle, radius, space, type } from "@/theme";
+import { useT } from "@/lib/i18n/useT";
 
 // ME › PHONE, ITS OWN PAGE (MESITA-5349), the web's PhonePage + PhoneCard +
 // PhoneVerify (MESITA-5295/5307/5346): one row "Phone | Add ›" or the number
 // and its pill; a tap opens Verify, Change and Remove. Optional, and never
 // shown to other guests.
 
-const LINE = "Optional. Only you and Mesita see it.";
+/** A catalog key (MESITA-5833), the web's. */
+const LINE = "me.phone.line";
 const OTP_LENGTH = 6;
 
 type Mode = "view" | "open" | "edit" | "verify";
 
 export function PhoneScreen() {
+  const t = useT();
   const profile = useMyProfile().data;
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       {profile ? <PhoneCard profile={profile} /> : <Skeleton style={styles.loading} />}
-      <Text role="caption" tone="muted" style={styles.line}>{LINE}</Text>
+      <Text role="caption" tone="muted" style={styles.line}>{t(LINE)}</Text>
     </ScrollView>
   );
 }
 
 function PhoneCard({ profile }: { profile: Profile }) {
+  const t = useT();
   const phone = profile.phone?.trim() || null;
   const verified = profile.phoneVerified;
   const [mode, setMode] = useState<Mode>("view");
@@ -59,7 +63,7 @@ function PhoneCard({ profile }: { profile: Profile }) {
       setMyProfile(await savePhone(next));
       return true;
     } catch {
-      setError("Couldn't save your phone.");
+      setError(t("me.phone.saveFailed"));
       return false;
     } finally {
       setBusy(false);
@@ -68,7 +72,7 @@ function PhoneCard({ profile }: { profile: Profile }) {
 
   const saveNew = async () => {
     const number = toE164(typed.trim().startsWith("+") ? typed : `+${country.dial}${typed}`);
-    if (!number) return setError("Enter your full phone number.");
+    if (!number) return setError(t("me.phone.enterFull"));
     if (await write(number)) {
       setTyped("");
       setMode(number === phone && verified ? "view" : "verify");
@@ -139,7 +143,7 @@ function PhoneCard({ profile }: { profile: Profile }) {
               </View>
             </View>
             <TextInput
-              accessibilityLabel="Phone number"
+              accessibilityLabel={t("signIn.phoneLabel")}
               value={typed}
               onChangeText={(v) => {
                 setTyped(v);
@@ -182,6 +186,7 @@ function PhonePill({ verified }: { verified: boolean }) {
 /** Auth texts a 6-digit code to the saved number; the typed code makes it the
  *  account's number. Re-saving the same number brings phone_verified back. */
 function PhoneVerify({ phone, onDone }: { phone: string; onDone: () => void }) {
+  const t = useT();
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
@@ -199,7 +204,7 @@ function PhoneVerify({ phone, onDone }: { phone: string; onDone: () => void }) {
 
   const verify = async () => {
     setError(null);
-    if (code.length !== OTP_LENGTH) return setError(`Enter the ${OTP_LENGTH}-digit code we texted you.`);
+    if (code.length !== OTP_LENGTH) return setError(t("me.phone.enterCode", { digits: OTP_LENGTH }));
     setLoading(true);
     const refused = await verifyPhoneChange(phone, code).catch((err: Error) => err);
     if (refused) {
@@ -216,7 +221,7 @@ function PhoneVerify({ phone, onDone }: { phone: string; onDone: () => void }) {
   return (
     <View style={styles.verify}>
       <Text role="body" tone="muted">
-        {sent ? `We texted a ${OTP_LENGTH}-digit code to ${phone}.` : `We'll text a ${OTP_LENGTH}-digit code to ${phone}.`}
+        {t(sent ? "me.phone.texted" : "me.phone.willText", { digits: OTP_LENGTH, phone }).replace(/<\/?phone>/g, "")}
       </Text>
       {sent ? (
         <TextInput

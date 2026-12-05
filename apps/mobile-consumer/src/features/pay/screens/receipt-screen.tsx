@@ -8,6 +8,7 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { colors, space } from "@/theme";
 
 import { getReceipt } from "../api";
+import { useT } from "@/lib/i18n/useT";
 
 function when(iso: string): string {
   return new Date(iso).toLocaleTimeString();
@@ -15,6 +16,7 @@ function when(iso: string): string {
 
 /** A paid bill's proof. */
 export function ReceiptScreen({ id }: { id: string }) {
+  const t = useT();
   const query = useQuery({ queryKey: ["receipt", id], queryFn: ({ signal }) => getReceipt(id, signal) });
   const copy = useErrorCopy(query.error);
   if (query.isPending) return <Skeleton style={styles.fill} />;
@@ -29,7 +31,7 @@ export function ReceiptScreen({ id }: { id: string }) {
         : proof.status;
   return (
     <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
-      {proof.testMode ? <Text role="small">Test mode. No real money is moving, and the offers are fake.</Text> : null}
+      {proof.testMode ? <Text role="small">{t("tickets.testModeLine")}</Text> : null}
       <Text role="title">{proof.place}</Text>
       <Text role="label">{line}</Text>
       <Text role="body">{`Amount · ${proof.amount}`}</Text>

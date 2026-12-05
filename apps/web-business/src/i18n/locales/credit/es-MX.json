@@ -16,5 +16,41 @@
   "aboutBusiness": "Sobre tu negocio. Mesita lee estas respuestas junto con tu solicitud.",
   "fee": "Comisión de Mesita: {{min}}–{{max}} del precio de cada voucher (no del bono); {{today}} hoy; cambia dentro del rango con 30 días de aviso.",
   "termsChanged": "Los términos cambiaron desde tu última línea de crédito. Léelos antes de firmar.",
-  "signingAs": "Firmas como {{name}}. Si Mesita aprueba, queda activa al instante."
+  "signingAs": "Firmas como {{name}}. Si Mesita aprueba, queda activa al instante.",
+  "termsChangedOpen": "Los términos cambiaron mientras esto estaba abierto. Léelos abajo y toca Sign and send otra vez.",
+  "savedReload": "Guardado. Recarga la página para verlo.",
+  "agreementLoadFailed": "No pudimos cargar el acuerdo. Recarga la página.",
+  "agreementTextMissing": "El texto de esta versión no está disponible aquí. Pídele una copia a Mesita.",
+  "fxError": "Tipo de cambio no disponible, inténtalo más tarde",
+  "block": {
+    "needs_contract": "Primero firma el Credits Agreement: una solicitud necesita tu firma en sus términos actuales.",
+    "stripe_not_charging": "Primero conecta Stripe: una solicitud necesita que Stripe reciba pagos.",
+    "not_owner": "Solo el dueño puede solicitar una línea de crédito.",
+    "currency_unsupported": "Las líneas de crédito aún no están disponibles en tu moneda.",
+    "pending_exists": "Ya hay una solicitud esperando a Mesita.",
+    "fx": "Tipo de cambio no disponible, inténtalo más tarde.",
+    "closed": "Las solicitudes están cerradas por ahora. Recarga la página."
+  },
+  "row": {
+    "limitUnread": "No pudimos leer tu límite. Recarga la página.",
+    "currencyUnsupported": "Las líneas de crédito aún no están disponibles en {{currency}}.",
+    "ownerStripe": "El dueño necesita conectar Stripe.",
+    "fee": "Comisión de Mesita {{pct}}",
+    "used": "{{used}} de {{limit}} usados",
+    "reloadMore": "Recarga para solicitar más",
+    "optionsFailed": "No pudimos cargar las opciones de línea de crédito. Recarga la página.",
+    "pendingSent": "{{amount}} enviado el {{date}} · esperando a Mesita",
+    "noLineOwner": "Aún no hay línea de crédito. Solicita una para empezar a vender vouchers.",
+    "noLineEditor": "Aún no hay línea de crédito. El dueño puede solicitar una.",
+    "lastRejected": "La última solicitud no fue aprobada",
+    "pendingWaiting": "{{amount}} esperando a Mesita",
+    "added": "{{amount}} agregado el {{date}}",
+    "ownerCanMore": "El dueño puede solicitar más"
+  },
+  "table": {
+    "legacy": "Traspasada · {{amount}}",
+    "manual": "Otorgada por Mesita · {{amount}}",
+    "signedStatus": "Firmada el {{date}} · {{status}}",
+    "signedUsed": "Firmada el {{date}} · {{amount}} usados"
+  }
 }

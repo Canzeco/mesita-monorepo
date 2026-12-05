@@ -139,6 +139,7 @@ export function AgreementRow({
 }
 
 export function AgreementDialog({ contract, currency, flow }: { contract: LoyaltyCardsContract; currency: string; flow: UseAgreement }) {
+  const t = useT();
   const box = useRef<HTMLDivElement>(null);
   useModalKeys(box, flow.agreeing, flow.cancel);
   if (!flow.agreeing) return null;
@@ -156,7 +157,7 @@ export function AgreementDialog({ contract, currency, flow }: { contract: Loyalt
           Credits Agreement
         </h2>
         <div className="text-muted-foreground mt-2 max-h-80 overflow-y-auto whitespace-pre-line" data-agreement-text>
-          {contract.text ?? "Couldn't load the agreement. Reload the page."}
+          {contract.text ?? t("credit.agreementLoadFailed")}
         </div>
         {/* MESITA-3923: the currency is agreed here, and fixed by the signature. */}
         <p className="mt-2 font-medium" data-agreement-currency>
@@ -179,6 +180,7 @@ export function AgreementDialog({ contract, currency, flow }: { contract: Loyalt
  *  its date, signer and version, and the text whose hash it stored. Never a
  *  newer text: with no matching text it says so instead. */
 export function SignedAgreementDialog({ contract, open, onClose }: { contract: LoyaltyCardsContract; open: boolean; onClose: () => void }) {
+  const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const shown = open && hasSignature(contract);
   useModalKeys(box, shown, onClose);
@@ -201,7 +203,7 @@ export function SignedAgreementDialog({ contract, open, onClose }: { contract: L
           {`${signedOn(contract)}${by} · Version ${contract.terms_version}`}
         </p>
         <div className="text-muted-foreground mt-3 max-h-80 overflow-y-auto whitespace-pre-line" data-signed-agreement-text>
-          {contract.signed_text ?? "The text of this version isn't available here. Ask Mesita for a copy."}
+          {contract.signed_text ?? t("credit.agreementTextMissing")}
         </div>
         <div className="mt-6 flex justify-end">
           <button type="button" className={PILL_BUTTON_CLASS} autoFocus onClick={onClose}>

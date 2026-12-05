@@ -4,6 +4,7 @@ import { AppState, Linking, Platform, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { Text } from "@/components/text";
+import { useT } from "@/lib/i18n/useT";
 import { space } from "@/theme";
 
 import { CALENDARS_KEY, type Kind, loadCalendars, ROWS, subscribeUrl, synced } from "../calendar";
@@ -14,6 +15,7 @@ import { CALENDARS_KEY, type Kind, loadCalendars, ROWS, subscribeUrl, synced } f
  *  Monday. A tap subscribes that calendar to the guest's feed, which only
  *  carries confirmed tables and follows every move and cancel on its own. */
 export function KeepInCalendar() {
+  const t = useT();
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: CALENDARS_KEY, queryFn: ({ signal }) => loadCalendars({}, signal) });
   const [added, setAdded] = useState<Kind | null>(null);
@@ -45,23 +47,23 @@ export function KeepInCalendar() {
 
   return (
     <View style={styles.box} testID="keep-in-calendar">
-      <Text role="heading">Keep in your calendar</Text>
+      <Text role="heading">{t("bookings.calendar.keepTitle")}</Text>
       {live.length > 0 ? (
         <>
           {live.map((row) => (
             <View key={row.kind} style={styles.live}>
-              <Text role="label">{`In your ${row.app}`}</Text>
+              <Text role="label">{t("bookings.calendar.inYour", { app: row.app })}</Text>
               <Text role="caption" tone="muted">{synced(data![row.kind].last_read_at!)}</Text>
             </View>
           ))}
-          <Text role="caption" tone="muted">Moves and cancellations update there on their own.</Text>
+          <Text role="caption" tone="muted">{t("bookings.calendar.updatesThere")}</Text>
         </>
       ) : (
         <>
           <Text role="caption" tone="muted">
             {added
-              ? `Finish in ${ROWS.find((r) => r.kind === added)!.app}; it shows here once connected.`
-              : "Your confirmed tables, kept up to date when you move or cancel one."}
+              ? t("bookings.calendar.finishOnce", { app: ROWS.find((r) => r.kind === added)!.app })
+              : t("bookings.calendar.keepExplain")}
           </Text>
           {rows.map((row) => {
             const feed = data?.[row.kind];

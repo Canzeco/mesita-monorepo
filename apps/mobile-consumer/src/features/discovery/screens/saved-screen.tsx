@@ -11,6 +11,7 @@ import { colors, radius, space } from "@/theme";
 import { PlaceCard } from "../components/place-card";
 import { shareUrl, type CatalogPlace } from "../model";
 import { useRecordShare, useSaved, useShareCode, useToggleSaved } from "../queries";
+import { useT } from "@/lib/i18n/useT";
 
 // ME › SAVED, ITS OWN PAGE (the web's /me/saved, SavedPage, MESITA-5373;
 // mobile MESITA-5431). The same list Home's Saved filter drew: the hearts,
@@ -24,6 +25,7 @@ type Nav = {
 };
 
 export function SavedScreen({ nav }: { nav: Nav }) {
+  const t = useT();
   const saved = useSaved();
   const toggle = useToggleSaved();
   const recordShare = useRecordShare();
@@ -37,7 +39,7 @@ export function SavedScreen({ nav }: { nav: Nav }) {
 
   let body;
   if (saved.isError && !saved.data) {
-    body = <ErrorState title="Couldn't load your saved places" message="Check your connection and try again." onRetry={() => void saved.refetch()} />;
+    body = <ErrorState title={t("me.saved.loadFailed")} message={t("bookings.list.checkConnection")} onRetry={() => void saved.refetch()} />;
   } else if (!saved.data) {
     body = (
       <View style={styles.bones}>
@@ -47,7 +49,7 @@ export function SavedScreen({ nav }: { nav: Nav }) {
       </View>
     );
   } else if (saved.data.places.length === 0) {
-    body = <EmptyState icon="heart" title="Nothing saved yet" message="Tap the heart on a place and it lands here." />;
+    body = <EmptyState icon="heart" title={t("home.catalog.savedEmptyTitle")} message={t("home.catalog.savedEmptyLine")} />;
   } else {
     body = (
       <FlashList

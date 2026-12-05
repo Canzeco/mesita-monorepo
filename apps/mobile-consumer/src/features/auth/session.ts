@@ -12,6 +12,7 @@ import { dropSession, followAppState, storedGuestId, supabase } from "@/lib/supa
 import { deleteMyAccount, recordSignIn } from "./api";
 import { getSession, setSession } from "./store";
 import { forgetTarget, settleTarget } from "./target";
+import i18n from "@/lib/i18n/config";
 
 // What moves the session. Screens call these; nothing else does.
 
@@ -78,7 +79,7 @@ async function leave(notice: string | null): Promise<void> {
 
 /** The session died: anonymous again, and sign-in says why. */
 export function expire(): Promise<void> {
-  return leave("You were signed out. Sign in again.");
+  return leave(i18n.t("signIn.signedOut"));
 }
 
 export async function signOut(): Promise<void> {

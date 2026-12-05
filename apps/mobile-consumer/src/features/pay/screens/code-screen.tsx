@@ -21,6 +21,7 @@ import { PlacePhoto } from "./photo";
 import { payLabel } from "../bill-offer";
 import { useBillOffer } from "./bill-box";
 import { awayCountdown, canCancel, clockSkew, codePhase, connectionLine, endedSentence, hidePayable, isEnded, isLive, ticketClock, TICKET_MINUTES, type GuestBill } from "../visit";
+import i18n from "@/lib/i18n/config";
 
 // TEN MINUTES (MESITA-5236), the web's PayCodeScreen: every ticket step (open,
 // sent, declined, accepted) shows "9:41 left" from the server's deadline and
@@ -30,10 +31,10 @@ const CANCEL_WAIT_MS = 5000;
 /** A live bill is read every 5 s (MESITA-5824). Under the grace floor
  *  (config-section-money.test.ts pins it). */
 const BILL_READ_MS = 5000;
-const CANCEL_FAILED = "Couldn't cancel. Try again.";
-const CONFIRMING_LINE = "Payment in progress. This can take a few seconds.";
+const CANCEL_FAILED = "pay.code.cancelFailed";
+const CONFIRMING_LINE = "pay.code.confirming";
 /** A payment stuck past the review cap (MESITA-5274), the web's. */
-const CHECKING_LINE = "Mesita is checking this payment. Don't pay again: you'll see the result here.";
+const CHECKING_LINE = "pay.code.checking";
 
 export function CodeScreen({
   placeId,
@@ -200,13 +201,13 @@ export function CodeScreen({
     navigation.setOptions({
       headerRight: cancellable
         ? () => (
-            <Pressable accessibilityRole="button" accessibilityLabel="Cancel ticket" disabled={cancelling} onPress={() => setCancelOpen(true)} style={[styles.close, cancelling && styles.locked]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("pay.code.cancelLabel")} disabled={cancelling} onPress={() => setCancelOpen(true)} style={[styles.close, cancelling && styles.locked]}>
               <Icon name="x" size={24} strokeWidth={2.25} />
             </Pressable>
           )
         : undefined,
     });
-  }, [navigation, cancellable, cancelling]);
+  }, [navigation, cancellable, cancelling, t]);
   const code = read?.code ?? kept;
   const phase = codePhase({
     bill,
@@ -233,7 +234,7 @@ export function CodeScreen({
         await mint();
       } else await refresh();
     } catch (error) {
-      setNote(error instanceof EdgeError && error.status !== null && error.status < 500 ? "That did not go through." : "No connection.");
+      setNote(i18n.t(error instanceof EdgeError && error.status !== null && error.status < 500 ? "pay.code.notThrough" : "pay.code.noConnection"));
       await refresh();
     } finally {
       if (alive.current) {
@@ -257,7 +258,7 @@ export function CodeScreen({
       if (!alive.current || cancelSeq.current !== n) return;
       cancelSeq.current++;
       setCancelling(false);
-      setNote(CANCEL_FAILED);
+      setNote(i18n.t(CANCEL_FAILED));
     }, CANCEL_WAIT_MS);
     try {
       await answerBill(bill.id, "cancel");
@@ -265,8 +266,8 @@ export function CodeScreen({
       if (alive.current && cancelSeq.current === n) {
         const code = error instanceof EdgeError ? error.code : null;
         // Paid opens the receipt and ended shows who ended it, on the read below.
-        if (code === "confirming") setNote(CONFIRMING_LINE);
-        else if (code !== "paid" && code !== "ended") setNote(error instanceof EdgeError && error.status !== null && error.status < 500 && code !== "try_again" ? error.message : CANCEL_FAILED);
+        if (code === "confirming") setNote(i18n.t(CONFIRMING_LINE));
+        else if (code !== "paid" && code !== "ended") setNote(error instanceof EdgeError && error.status !== null && error.status < 500 && code !== "try_again" ? error.message : i18n.t(CANCEL_FAILED));
       }
     } finally {
       clearTimeout(late);
@@ -331,14 +332,14 @@ export function CodeScreen({
       {phase === "declined" && bill ? <Declined bill={bill} /> : null}
       {over && bill ? <Over bill={bill} back={held.includes(bill.id)} heading={endedHeading} title={t("pay.checkoutEnded")} why={endedSentence(bill, locale)} /> : null}
       {phase === "confirming" || phase === "paid" ? <Text role="title">{phase === "paid" ? "Paid" : "Confirming…"}</Text> : null}
-      {phase === "confirming" ? <Text role="small" tone="muted">{bill?.checking ? CHECKING_LINE : CONFIRMING_LINE}</Text> : null}
+      {phase === "confirming" ? <Text role="small" tone="muted">{t(bill?.checking ? CHECKING_LINE : CONFIRMING_LINE)}</Text> : null}
       {(phase === "sent" || phase === "accepted" || phase === "paid") && bill?.quote && !stale ? (
         <Ticket bill={bill} openedId={placeId} onWhy={() => setWhy(true)} />
       ) : null}
       {phase === "sent" ? offer.box : null}
       {phase === "sent" || phase === "accepted" ? <Handshake you={bill?.state === "accepted"} waiter={bill?.waiterReady === true} /> : null}
-      {phase === "accepted" && !stale ? <Text role="small" tone="muted">Waiting for your waiter</Text> : null}
-      {phase === "sent" && bill && newTicket === bill.id ? <Text role="strong" accessibilityLiveRegion="polite">New ticket from your waiter</Text> : null}
+      {phase === "accepted" && !stale ? <Text role="small" tone="muted">{t("pay.code.waitingWaiter")}</Text> : null}
+      {phase === "sent" && bill && newTicket === bill.id ? <Text role="strong" accessibilityLiveRegion="polite">{t("pay.code.newTicket")}</Text> : null}
       {phase === "sent" && !stale ? (
         <View style={styles.answer}>
           <Pressable accessibilityRole="button" disabled={busy !== null} onPress={() => void answer("not_mine")} style={styles.notMine}>
@@ -382,6 +383,7 @@ function Footer({
   backLabel: string;
   onClose: () => void;
 }) {
+  const t = useT();
   if (phase === "writing") return <Button label="Show my QR" kind="quiet" onPress={onWriting} />;
   if (phase === "qr" && bill?.state === "accepted") return <Button label="Back to the bill" kind="quiet" onPress={onHideQr} />;
   if (phase === "over") return <Button label={backLabel} onPress={onBack} />;
@@ -400,7 +402,7 @@ function Footer({
         <Button label={busy === "decline" ? "Declining" : "Decline"} kind="quiet" busy={busy === "decline"} disabled={busy !== null} onPress={() => onAnswer("decline")} />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={owed === 0 ? `Use ${moneyLabel(bill.quote.creditCents, bill.currency)} of my credits` : `I paid ${moneyLabel(owed, bill.currency)} to my waiter`}
+          accessibilityLabel={owed === 0 ? t("pay.code.useCreditsLabel", { amount: moneyLabel(bill.quote.creditCents, bill.currency) }) : t("pay.code.paidWaiterLabel", { amount: moneyLabel(owed, bill.currency) })}
           disabled={busy !== null || armed || prepay.processing}
           onPress={() => onAnswer("accept")}
           accessibilityState={{ disabled: busy !== null || armed || prepay.processing }}
@@ -415,22 +417,24 @@ function Footer({
 }
 
 function Writing({ typing, currency }: { typing: { billCents: number; tipCents: number; step: "bill" | "tip" }; currency: string }) {
-  const words = typing.step === "bill" ? "Your waiter is writing your bill" : "Your waiter is writing the tip";
+  const t = useT();
+  const words = t(typing.step === "bill" ? "pay.code.writingBill" : "pay.code.writingTip");
   return (
     <View style={styles.center}>
       <Text role="caption" style={styles.live}>Live</Text>
       <Text role="body" tone="muted">{words}</Text>
       <Text role="title">{moneyLabel(typing.billCents + typing.tipCents, currency)}</Text>
-      <Text role="small" tone="muted">You check it and pay next. Nothing is paid yet.</Text>
+      <Text role="small" tone="muted">{t("pay.code.checkNext")}</Text>
     </View>
   );
 }
 
 function Qr({ code, failed, open, onRetry }: { code: PayCode | null; failed: boolean; open: boolean; onRetry: () => void }) {
+  const t = useT();
   return (
     <View style={styles.center}>
-      <Text role="heading">Show this to your waiter</Text>
-      {open ? <Text role="small" tone="muted">Waiting for your waiter</Text> : null}
+      <Text role="heading">{t("pay.code.showWaiter")}</Text>
+      {open ? <Text role="small" tone="muted">{t("pay.code.waitingWaiter")}</Text> : null}
       {code ? (
         <View accessibilityLabel="Your Mesita QR" style={styles.qr}>
           <QRCode value={code.url} size={240} color={colors.ink} backgroundColor={colors.paper} />
@@ -438,7 +442,7 @@ function Qr({ code, failed, open, onRetry }: { code: PayCode | null; failed: boo
       ) : failed ? (
         <Button label="Try again" kind="quiet" onPress={onRetry} />
       ) : (
-        <Text role="body" tone="muted">Loading your QR.</Text>
+        <Text role="body" tone="muted">{t("pay.code.loadingQr")}</Text>
       )}
     </View>
   );
@@ -447,11 +451,12 @@ function Qr({ code, failed, open, onRetry }: { code: PayCode | null; failed: boo
 /** YOUR CREDITS (Pato, 2026-11-29, MESITA-5194, the web's YourCredits):
  *  every place the guest holds credits at, most first. Nothing with none. */
 function YourCredits({ places }: { places: PayPlace[] }) {
+  const t = useT();
   const held = places.filter(hasCredits).sort((a, b) => (b.available_cents ?? 0) - (a.available_cents ?? 0));
   if (held.length === 0) return null;
   return (
     <View style={styles.credits}>
-      <Text role="strong" tone="onInk" style={styles.creditsTitle}>Your credits</Text>
+      <Text role="strong" tone="onInk" style={styles.creditsTitle}>{t("pay.code.yourCredits")}</Text>
       <View style={styles.creditsBox}>
         {held.map((p, i) => (
           <View key={p.place_id} style={[styles.creditRow, i > 0 && styles.creditLine]}>
@@ -467,12 +472,13 @@ function YourCredits({ places }: { places: PayPlace[] }) {
 
 /** Declined is live (MESITA-5236): the waiter fixes it and sends it again. */
 function Declined({ bill }: { bill: GuestBill }) {
+  const t = useT();
   const took = bill.tookCents;
   return (
     <View style={styles.center}>
-      <Text role="heading" accessibilityLiveRegion="polite">You declined · waiting for your waiter</Text>
+      <Text role="heading" accessibilityLiveRegion="polite">{t("pay.code.declined")}</Text>
       <Text role="small" tone="muted">
-        {`Your waiter can fix it and send it again. It shows up here.${took !== null && took > 0 ? ` If you paid ${moneyLabel(took, bill.currency)}, ask for it back.` : ""}`}
+        {took !== null && took > 0 ? t("pay.code.declinedTook", { amount: moneyLabel(took, bill.currency) }) : t("pay.code.declinedBody")}
       </Text>
     </View>
   );
@@ -483,6 +489,7 @@ function Declined({ bill }: { bill: GuestBill }) {
  *  the credits a hold gave back, the cash or card the waiter recorded. The
  *  page itself is the catalog's red (Screen's tint). */
 function Over({ bill, back, heading, title, why }: { bill: GuestBill; back: boolean; heading: RefObject<ComponentRef<typeof View> | null>; title: string; why: string }) {
+  const t = useT();
   // A FAILED CHECKOUT, IN FULL (Pato, MESITA-5271).
   const took = bill.tookCents;
   const taken = took !== null && took > 0;
@@ -500,24 +507,25 @@ function Over({ bill, back, heading, title, why }: { bill: GuestBill; back: bool
       </View>
       <Text role="body" tone="statusRedInk">{why}</Text>
       <View style={styles.facts}>
-        {bill.billCents ? fact("Bill", moneyLabel(bill.billCents + bill.tipCents, bill.currency)) : null}
-        {fact("Your credits", back ? "Back in your Wallet" : "Not used")}
-        {fact("Cash or card", taken ? `Waiter took ${moneyLabel(took, bill.currency)}` : "Nothing recorded")}
+        {bill.billCents ? fact(t("pay.code.rowBill"), moneyLabel(bill.billCents + bill.tipCents, bill.currency)) : null}
+        {fact(t("pay.code.yourCredits"), back ? t("pay.code.creditsBack") : t("pay.code.creditsUnused"))}
+        {fact(t("pay.code.cashOrCard"), taken ? t("pay.code.waiterTook", { amount: moneyLabel(took, bill.currency) }) : t("pay.code.nothingRecorded"))}
       </View>
-      {taken ? <Text role="small" tone="statusRedInk">Show your waiter this screen and ask for it back.</Text> : null}
+      {taken ? <Text role="small" tone="statusRedInk">{t("pay.code.askBack")}</Text> : null}
     </View>
   );
 }
 
 function Ticket({ bill, openedId, onWhy }: { bill: GuestBill; openedId: string; onWhy: () => void }) {
+  const t = useT();
   const quote = bill.quote;
   if (!quote) return null;
   const big = moneyLabel(quote.outsideCents, bill.currency);
   return (
     <View>
       <Text role="strong">{bill.place.name ?? "A Mesita place"}</Text>
-      {bill.place.id && openedId && bill.place.id !== openedId ? <Text role="small" tone="muted">Not the place you opened</Text> : null}
-      <Text role="title">Pay this to waiter, in cash or card</Text>
+      {bill.place.id && openedId && bill.place.id !== openedId ? <Text role="small" tone="muted">{t("pay.code.otherPlace")}</Text> : null}
+      <Text role="title">{t("pay.code.payWaiter")}</Text>
       <View style={styles.amount}>
         <Text role="title" tone="onPay">{big}</Text>
       </View>
@@ -527,24 +535,26 @@ function Ticket({ bill, openedId, onWhy }: { bill: GuestBill; openedId: string; 
 }
 
 function Handshake({ you, waiter }: { you: boolean; waiter: boolean }) {
+  const t = useT();
   return (
     <View style={styles.handshake}>
-      <Text role="strong">{you ? "You · Ready" : "You · Waiting"}</Text>
-      <Text role="strong">{waiter ? "Waiter · Ready" : "Waiter · Waiting"}</Text>
+      <Text role="strong">{`${t("pay.code.you")} · ${t(you ? "pay.code.ready" : "pay.code.waiting")}`}</Text>
+      <Text role="strong">{`${t("pay.code.waiter")} · ${t(waiter ? "pay.code.ready" : "pay.code.waiting")}`}</Text>
     </View>
   );
 }
 
 function Why({ open, bill, onClose }: { open: boolean; bill: GuestBill | null; onClose: () => void }) {
+  const t = useT();
   const quote = bill?.quote;
   return (
     <Sheet open={open} onClose={onClose}>
       <Text role="title">Why?</Text>
       {bill && quote ? (
         <View style={styles.lines}>
-          <Line label="Bill" value={moneyLabel(bill.billCents ?? 0, bill.currency)} />
-          {quote.creditCents > 0 ? <Line label="Your credits" value={`−${moneyLabel(quote.creditCents, bill.currency)}`} /> : null}
-          {bill.tipCents > 0 ? <Line label={bill.billCents ? `Tip · ${Math.round((bill.tipCents * 100) / bill.billCents)}%` : "Tip"} value={moneyLabel(bill.tipCents, bill.currency)} /> : null}
+          <Line label={t("pay.code.rowBill")} value={moneyLabel(bill.billCents ?? 0, bill.currency)} />
+          {quote.creditCents > 0 ? <Line label={t("pay.code.yourCredits")} value={`−${moneyLabel(quote.creditCents, bill.currency)}`} /> : null}
+          {bill.tipCents > 0 ? <Line label={bill.billCents ? t("pay.code.tipPercent", { percent: Math.round((bill.tipCents * 100) / bill.billCents) }) : t("pay.code.rowTip")} value={moneyLabel(bill.tipCents, bill.currency)} /> : null}
           {/* No cashback line: cashback is off in the MVP (MESITA-5145). */}
         </View>
       ) : null}
@@ -564,10 +574,11 @@ function Line({ label, value }: { label: string; value: string }) {
 
 /** The ✕'s confirm (the web's LocalDialog): it ends the ticket for both sides. */
 function Cancel({ open, accepted, busy, onKeep, onCancel }: { open: boolean; accepted: boolean; busy: boolean; onKeep: () => void; onCancel: () => void }) {
+  const t = useT();
   return (
     <Sheet open={open} onClose={onKeep}>
-      <Text role="title">Cancel this ticket?</Text>
-      <Text role="body" tone="muted">{`It ends for you and the waiter.${accepted ? " Your held credits come back to your Wallet." : ""}`}</Text>
+      <Text role="title">{t("pay.code.cancelTitle")}</Text>
+      <Text role="body" tone="muted">{t(accepted ? "pay.code.cancelBodyHeld" : "pay.code.cancelBody")}</Text>
       <Button label="Keep ticket" kind="secondary" onPress={onKeep} />
       <Button label="Cancel ticket" kind="danger" busy={busy} disabled={busy} onPress={onCancel} />
     </Sheet>

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useT } from "@/lib/i18n/useT";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { ErrorState } from "@/components/error-state";
@@ -12,6 +13,7 @@ import { MenuViewer } from "./menu-viewer";
 
 /** The place's menus. An index opens that file. A missing index says so. */
 export function MenuScreen({ id, index, onOpen }: { id: string; index: number | null; onOpen: (index: number) => void }) {
+  const t = useT();
   const query = useQuery({ queryKey: ["place-detail", id], queryFn: ({ signal }) => getPlaceDetail(id, signal) });
   const copy = useErrorCopy(query.error);
   if (query.isPending) return <Skeleton style={styles.fill} />;
@@ -23,7 +25,7 @@ export function MenuScreen({ id, index, onOpen }: { id: string; index: number | 
     if (!menu) {
       return (
         <View style={styles.missing}>
-          <Text role="body" tone="muted">{"This menu isn't available."}</Text>
+          <Text role="body" tone="muted">{t("place.menu.unavailable")}</Text>
         </View>
       );
     }
@@ -31,7 +33,7 @@ export function MenuScreen({ id, index, onOpen }: { id: string; index: number | 
   }
   return (
     <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
-      {menus.length === 0 ? <Text role="body">No menu yet</Text> : menus.map((item, i) => (
+      {menus.length === 0 ? <Text role="body">{t("place.menu.none")}</Text> : menus.map((item, i) => (
         <Pressable key={item.url} accessibilityRole="button" onPress={() => onOpen(i)} style={styles.row}>
           <Text role="label">{item.name || "Menu"}</Text>
           {item.updated_label ? <Text role="caption" tone="muted">{item.updated_label}</Text> : null}

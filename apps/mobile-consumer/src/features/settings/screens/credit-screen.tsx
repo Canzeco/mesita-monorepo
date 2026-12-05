@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/skeleton";
 import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
-import { useLocale } from "@/lib/i18n/useT";
+import { useLocale, useT } from "@/lib/i18n/useT";
 import { checkoutLines } from "@/generated/shared/lib/credits-help";
 import { colors, radius, space } from "@/theme";
 
@@ -40,11 +40,12 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
 
 function RefundBody({ credit }: { credit: Credit }) {
   const router = useRouter();
+  const t = useT();
   const card = credit.refundCard;
   if (!card) return null;
   return (
     <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
-      {credit.testMode ? <Text role="small">Test mode. No real money is moving, and the offers are fake.</Text> : null}
+      {credit.testMode ? <Text role="small">{t("tickets.testModeLine")}</Text> : null}
       <Text role="title">{credit.headline}</Text>
       <View style={styles.status}><StatusBox status={credit.state} /></View>
       <Text role="body">{credit.place}</Text>
@@ -55,11 +56,11 @@ function RefundBody({ credit }: { credit: Credit }) {
         <Line label="Refunded" value={card.amount} sub={card.refundedOn} />
       </Panel>
       <Panel title="Refund">
-        <Line label="Refunded amount" value={card.amount} />
-        {card.taken ? <Line label="Credit taken back" value={card.taken} /> : null}
-        <Line label="Refunded on" value={card.refundedOn} />
-        {card.original ? <Line label="Original purchase" value={card.original.value} sub={card.original.when} /> : null}
-        <Line label="Purchase number" value={card.purchase} />
+        <Line label={t("tickets.credit.refundedAmount")} value={card.amount} />
+        {card.taken ? <Line label={t("tickets.credit.takenBack")} value={card.taken} /> : null}
+        <Line label={t("tickets.credit.refundedOn")} value={card.refundedOn} />
+        {card.original ? <Line label={t("tickets.credit.original")} value={card.original.value} sub={card.original.when} /> : null}
+        <Line label={t("tickets.credit.number")} value={card.purchase} />
       </Panel>
       <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: "/wallet/place/[id]", params: { id: credit.placeId } })}>
         <Text role="button">Open the Loyalty Card</Text>
@@ -69,6 +70,7 @@ function RefundBody({ credit }: { credit: Credit }) {
 }
 
 function Body({ credit, now }: { credit: Credit; now: number }) {
+  const t = useT();
   const router = useRouter();
   const locale = useLocale();
   if (credit.refundCard) return <RefundBody credit={credit} />;
@@ -76,18 +78,18 @@ function Body({ credit, now }: { credit: Credit; now: number }) {
   const legal = credit.legal ? checkoutLines(credit.legal.copy, locale) : null;
   return (
     <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
-      {credit.testMode ? <Text role="small">Test mode. No real money is moving, and the offers are fake.</Text> : null}
+      {credit.testMode ? <Text role="small">{t("tickets.testModeLine")}</Text> : null}
       <Text role="title">{credit.headline}</Text>
       <View style={styles.status}><StatusBox status={credit.state} /></View>
       <Text role="body">{credit.place}</Text>
       <Text role="caption" tone="muted">{credit.when}</Text>
       {credit.note ? <Text role="small" tone="muted">{credit.note}</Text> : null}
-      {credit.hold ? <Text role="small" tone="muted">{`Available on ${credit.hold}.`}</Text> : null}
+      {credit.hold ? <Text role="small" tone="muted">{t("tickets.credit.availableOn", { date: credit.hold })}</Text> : null}
       {parts ? (
         // THE TWO PARTS (MESITA-5602), the web ticket's: "Paid · Available
         // now", "Bonus · Available at 18:40" with the wait beside it, then
         // "Available"; their sum is the Total credit.
-        <Panel title="Your credit">
+        <Panel title={t("tickets.credit.yourCredit")}>
           {parts.parts.map((part) => (
             <Line
               key={part.key}
@@ -96,13 +98,13 @@ function Body({ credit, now }: { credit: Credit; now: number }) {
               sub={part.releaseAt ? `${part.words} · in ${readyIn(part.releaseAt, now)}` : part.words}
             />
           ))}
-          <Line label="Total credit" value={parts.total} />
+          <Line label={t("tickets.credit.total")} value={parts.total} />
         </Panel>
       ) : credit.bought ? (
-        <Panel title="Your credit">
+        <Panel title={t("tickets.credit.yourCredit")}>
           <Line label="Bought" value={credit.bought} />
           {credit.bonus ? <Line label="Bonus" value={credit.bonus} /> : null}
-          {credit.totalCredit ? <Line label="Total credit" value={credit.totalCredit} /> : null}
+          {credit.totalCredit ? <Line label={t("tickets.credit.total")} value={credit.totalCredit} /> : null}
         </Panel>
       ) : null}
       {credit.type ? (
@@ -112,7 +114,7 @@ function Body({ credit, now }: { credit: Credit; now: number }) {
       ) : null}
       {credit.refund ? (
         <Panel title="Refund">
-          <Line label="Refund ticket" value={credit.refund} sub={credit.refundWhen} />
+          <Line label={t("tickets.credit.refundTicket")} value={credit.refund} sub={credit.refundWhen} />
         </Panel>
       ) : null}
       <Panel title={`At ${credit.place}`}>
@@ -122,7 +124,7 @@ function Body({ credit, now }: { credit: Credit; now: number }) {
       </Panel>
       {credit.purchase ? (
         <Panel title="Purchase">
-          <Line label="Purchase number" value={credit.purchase} />
+          <Line label={t("tickets.credit.number")} value={credit.purchase} />
         </Panel>
       ) : null}
       {legal ? (
@@ -135,7 +137,7 @@ function Body({ credit, now }: { credit: Credit; now: number }) {
       ) : null}
       {credit.canPay ? (
         <Pressable accessibilityRole="button" onPress={() => router.push("/pay/code")} style={styles.action}>
-          <Text role="label" tone="onInk">Pay Bill</Text>
+          <Text role="label" tone="onInk">{t("pay.payBill")}</Text>
         </Pressable>
       ) : null}
       <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: "/wallet/place/[id]", params: { id: credit.placeId } })}>
@@ -152,6 +154,7 @@ function Body({ credit, now }: { credit: Credit; now: number }) {
 
 /** One credit ticket. Buying and sending stay on the web. */
 export function CreditScreen({ placeId, entryKey }: { placeId: string; entryKey: string }) {
+  const t = useT();
   const router = useRouter();
   const [now] = useState(() => Date.now());
   const query = useQuery({
@@ -163,8 +166,8 @@ export function CreditScreen({ placeId, entryKey }: { placeId: string; entryKey:
   if (!placeId || !entryKey) {
     return (
       <View style={styles.missing}>
-        <Text role="title">{"This credit isn't here any more"}</Text>
-        <Text role="small" tone="muted">It may have moved since the list loaded.</Text>
+        <Text role="title">{t("tickets.credit.gone")}</Text>
+        <Text role="small" tone="muted">{t("tickets.moved")}</Text>
         <Pressable accessibilityRole="button" onPress={() => backToTickets(router, "vouchers")}>
           <Text role="label">Back to Tickets</Text>
         </Pressable>
@@ -173,13 +176,13 @@ export function CreditScreen({ placeId, entryKey }: { placeId: string; entryKey:
   }
   if (query.isPending) return <Skeleton style={styles.fill} />;
   if (query.isError) {
-    return <ErrorState title="Couldn't load this credit" message="Check your connection and try again." offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
+    return <ErrorState title={t("tickets.credit.loadFailed")} message={t("bookings.list.checkConnection")} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
   }
   if (!query.data) {
     return (
       <View style={styles.missing}>
-        <Text role="title">{"This credit isn't here any more"}</Text>
-        <Text role="small" tone="muted">It may have moved since the list loaded.</Text>
+        <Text role="title">{t("tickets.credit.gone")}</Text>
+        <Text role="small" tone="muted">{t("tickets.moved")}</Text>
         <Pressable accessibilityRole="button" onPress={() => backToTickets(router, "vouchers")}>
           <Text role="label">Back to Tickets</Text>
         </Pressable>

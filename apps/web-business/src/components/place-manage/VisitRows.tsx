@@ -14,9 +14,7 @@ import { useState } from "react";
 import { listMonitor } from "@/lib/business-api";
 import {
   cancelReason,
-  EMPTY,
   money,
-  NOUN,
   rowStatus,
   rowTicket,
   shortId,
@@ -32,24 +30,26 @@ import { cn } from "@/lib/utils";
 import type { Icon } from "@phosphor-icons/react";
 import { CoinsIcon, CreditCardIcon, MoneyIcon } from "@phosphor-icons/react/dist/ssr";
 import { GuestAvatar } from "./GuestAvatar";
-import { FilterBanner, MonitorEmpty, rowActions } from "./MonitorList";
+import { FilterBanner, MonitorEmpty, monitorErrorText, rowActions } from "./MonitorList";
 import { VisitBadge } from "./VoucherBadge";
 import { OPENS, RowModal, useOpenRow } from "./RowModal";
 import { VisitBreakdown } from "./VisitBreakdown";
 import { attempt } from "@/lib/attempt";
 import { useLivePage } from "@/lib/realtime/live-page";
 import { FRESH_ROW } from "@/lib/realtime/live-merge";
+import { useT } from "@/i18n/useT";
+import type { TFunction } from "i18next";
 
 const n = (row: MonitorRow, k: string) => Number(row.payload[k] ?? 0);
 const isSplit = (row: MonitorRow) => row.payload.split === true;
 
 /** The closed row's total: the bill plus the tip, or the shares' sum on a
  *  split bill; nothing yet while the bill is not in. */
-function total(row: MonitorRow): string {
+function total(row: MonitorRow, t: TFunction): string {
   if (isSplit(row)) return money(n(row, "shares_total_cents"), row.currency);
   // Cancelled (MESITA-5275): the bill it was for, said as nothing collected.
-  if (cancelReason(row)) return row.payload.bill_cents == null ? "No bill" : money(collectedCents(row), row.currency);
-  return row.payload.bill_cents == null ? "No bill yet" : money(collectedCents(row), row.currency);
+  if (cancelReason(row)) return row.payload.bill_cents == null ? t("monitor.noBill") : money(collectedCents(row), row.currency);
+  return row.payload.bill_cents == null ? t("monitor.noBillYet") : money(collectedCents(row), row.currency);
 }
 
 function status(row: MonitorRow): string {
@@ -85,6 +85,7 @@ function PaidWith({ row }: { row: MonitorRow }) {
 }
 
 function VisitRow({ row, timezone, onOpen, fresh }: { row: MonitorRow; timezone: string; onOpen: () => void; fresh: boolean }) {
+  const t = useT();
   const name = row.guest ?? "Deleted guest";
   const why = cancelReason(row);
   // An amount is struck through on a cancelled bill; a word ("No bill yet") is
@@ -116,7 +117,7 @@ function VisitRow({ row, timezone, onOpen, fresh }: { row: MonitorRow; timezone:
             amount && why && "text-muted-foreground font-medium line-through",
           )}
         >
-          {total(row)}
+          {total(row, t)}
         </span>
         <PaidWith row={row} />
       </button>
@@ -126,6 +127,7 @@ function VisitRow({ row, timezone, onOpen, fresh }: { row: MonitorRow; timezone:
 
 /** One visit's modal: who and when, the total, the breakdown, where to go next. */
 function VisitModal({ placeId, row, timezone, onClose }: { placeId: string; row: MonitorRow; timezone: string; onClose: () => void }) {
+  const t = useT();
   const ticket = row.payload.ticket ? `Ticket ${String(row.payload.ticket)}` : null;
   const why = cancelReason(row);
   return (
@@ -134,7 +136,7 @@ function VisitModal({ placeId, row, timezone, onClose }: { placeId: string; row:
       title={row.guest ?? "Deleted guest"}
       badge={<VisitBadge status={status(row)} color={rowTicket("visits", row)?.color ?? "grey"} />}
       sub={[when(row.at, timezone), ticket].filter(Boolean).join(" · ")}
-      big={total(row)}
+      big={total(row, t)}
       strike={why !== null}
       actions={rowActions(placeId, "visits", row)}
       id={`Visit ${shortId(row.id)}`}
@@ -163,11 +165,11 @@ export function VisitRows({
 }) {
   // MESITA-5806: the server's re-read on a place event lands here in place.
   const { page, setPage, fresh } = useLivePage(initial, visitKey);
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const filtered = Boolean(filter.id || filter.customer);
-  const guest = filter.customer ? (page.rows.find((r) => r.customer === filter.customer)?.guest ?? "this guest") : null;
-  const noun = NOUN.visits;
+  const guest = filter.customer ? (page.rows.find((r) => r.customer === filter.customer)?.guest ?? t("monitor.thisGuest")) : null;
   // A ?id= deep link lands on its visit open: the visit's own id in any case,
   // or the one row a linked id (a payment's) found.
   const wanted = filter.id?.toLowerCase() ?? null;
@@ -181,7 +183,7 @@ export function VisitRows({
     setError(null);
     const r = await attempt(listMonitor(placeId, "visits", filter, page.next));
     setBusy(false);
-    if (!r.ok) return setError(r.error);
+    if (!r.ok) return setError(monitorErrorText(t, r));
     setPage({ ...r.data, rows: [...page.rows, ...r.data.rows] });
   }
 
@@ -189,12 +191,12 @@ export function VisitRows({
     <div className="flex min-w-0 flex-col">
       {filtered ? (
         <FilterBanner
-          text={filter.id ? `Showing ${noun.one} ${shortId(filter.id)}` : `Showing ${guest}'s ${noun.many}`}
+          text={filter.id ? t("monitor.showingId.visits", { id: shortId(filter.id) }) : t("monitor.showingGuest.visits", { guest })}
           clearHref={clearHref}
         />
       ) : null}
       {page.rows.length === 0 ? (
-        <MonitorEmpty text={filtered ? "Nothing matches this filter." : EMPTY.visits} />
+        <MonitorEmpty text={filtered ? t("monitor.emptyFiltered") : t("monitor.empty.visits")} />
       ) : (
         <ul className="divide-border divide-y">
           {page.rows.map((row) => (

@@ -18,5 +18,18 @@
   "generateWriting": "Escrevendo o perfil",
   "generateAlmost": "Quase pronto",
   "generateAbout": "Cerca de 10 segundos",
-  "enriching": "Completando"
+  "enriching": "Completando",
+  "unsavedTitle": "Alterações não salvas",
+  "unsavedTitleOne": "Alterações não salvas em {{section}}",
+  "unsavedBody": "Você tem alterações não salvas. Descarte-as para sair desta página, ou cancele e salve primeiro.",
+  "unsavedBodyOne": "Você tem alterações não salvas em {{section}}. Descarte-as para sair desta página, ou cancele e salve primeiro.",
+  "unsavedBodyMany": "Você tem alterações não salvas em {{sections}}. Descarte-as para sair desta página, ou cancele e salve primeiro.",
+  "photoType": "Use uma foto JPG, PNG ou WEBP.",
+  "photoTooLarge": "Essa foto é grande demais. Tente uma menor.",
+  "photoFailed": "A foto não foi enviada. Tente de novo.",
+  "hoursBothTimes": "Defina os dois horários para {{day}}, ou marque como fechado.",
+  "aboutSubtitle": "O que é este lugar.",
+  "locationSubtitle": "Onde fica.",
+  "galleryMax": "Uma galeria guarda até {{max}} fotos.",
+  "pictureSubtitle": "A foto redonda que os clientes veem ao lado do seu nome. Até você escolher uma, é a sua foto de capa."
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useT } from "@/lib/i18n/useT";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { Icon } from "@/components/icon";
@@ -13,6 +14,7 @@ import { sendCode, verifyCode } from "../session";
 type Props = { phone: string; onWrongNumber: () => void };
 
 export function CodeScreen({ phone, onWrongNumber }: Props) {
+  const t = useT();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -78,7 +80,7 @@ export function CodeScreen({ phone, onWrongNumber }: Props) {
           style={styles.input}
         />
       </View>
-      <CoverNote>{`We just texted you a ${CODE_LENGTH}-digit code.`}</CoverNote>
+      <CoverNote>{t("signIn.sent", { digits: CODE_LENGTH })}</CoverNote>
       {error ? <CoverNote error>{error}</CoverNote> : null}
       <GreenButton
         label="Verify"
@@ -95,7 +97,7 @@ export function CodeScreen({ phone, onWrongNumber }: Props) {
         style={styles.resend}
       >
         <Text role="label" tone={wait > 0 ? "onPhotoFaint" : "onPhotoSoft"}>
-          {wait > 0 ? `Resend code in ${wait}s` : "Didn't get it? Resend code"}
+          {wait > 0 ? t("signIn.resendIn", { seconds: wait }) : t("signIn.resend")}
         </Text>
       </Pressable>
     </CoverPage>

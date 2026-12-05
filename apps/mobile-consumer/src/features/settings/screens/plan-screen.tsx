@@ -8,9 +8,11 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { colors, radius, space } from "@/theme";
 
 import { getPlan, type Plan } from "../hub";
+import { useT } from "@/lib/i18n/useT";
+import i18n from "@/lib/i18n/config";
 
 function usedLine(used: number, cap: number): string {
-  return used > cap ? `${used} reservations used · limit ${cap}` : `${used} of ${cap} reservations used`;
+  return i18n.t(used > cap ? "me.plan.usedOver" : "me.plan.used", { used, cap });
 }
 
 /** Status only (MESITA-5870): the guest's own plan and its perks. No price,
@@ -18,19 +20,20 @@ function usedLine(used: number, cap: number): string {
  *  App Store and Google Play require their own billing for a digital
  *  subscription, and the app builds neither (Docs › Apps, A2 part 12). */
 export function PlanScreen() {
+  const t = useT();
   const query = useQuery({ queryKey: ["plan"], queryFn: ({ signal }) => getPlan(signal) });
   const copy = useErrorCopy(query.error);
   if (query.isPending) return <Skeleton style={styles.fill} />;
-  if (query.isError) return <ErrorState title="Couldn't load your plan." message="Try again." offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
+  if (query.isError) return <ErrorState title={t("me.plan.loadFailed")} message={t("bookings.calendar.tryAgainLine")} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
   const plan = query.data;
   const full = plan.cap > 0 && plan.used >= plan.cap;
   const ratio = plan.cap > 0 ? Math.min(plan.used / plan.cap, 1) : full ? 1 : 0;
   return (
     <ScrollView contentContainerStyle={styles.page}>
-      <View style={styles.card} accessibilityLabel="This month">
+      <View style={styles.card} accessibilityLabel={t("me.plan.thisMonthLabel")}>
         <View style={styles.row}>
           <Text role="label">{usedLine(plan.used, plan.cap)}</Text>
-          {full ? <Text role="caption" tone="danger">Limit reached</Text> : null}
+          {full ? <Text role="caption" tone="danger">{t("me.plan.reachedLabel")}</Text> : null}
         </View>
         <View style={styles.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: plan.cap, now: Math.min(plan.used, plan.cap) }}>
           <View style={[styles.fillBar, { width: `${ratio * 100}%` }, full && styles.fillFull]} />
@@ -38,21 +41,22 @@ export function PlanScreen() {
       </View>
       {/* Free 3, Pro 10 (MESITA-5135); web's plan-perks.ts holds the same numbers. */}
       {plan.name === "Mesita One" ? (
-        <PlanRow title="Mesita One" perk="10 reservations per month" soon={["Better prepay rates", "MCP connector"]} />
+        <PlanRow title="Mesita One" perk={t("me.plan.reservationsPerMonth", { count: 10 })} soon={[t("me.plan.soon.prepay"), t("me.plan.soon.mcp")]} />
       ) : (
-        <PlanRow title="Free" perk="3 reservations per month" />
+        <PlanRow title="Free" perk={t("me.plan.reservationsPerMonth", { count: 3 })} />
       )}
     </ScrollView>
   );
 }
 
 function PlanRow({ title, perk, soon }: { title: string; perk: string; soon?: string[] }) {
+  const t = useT();
   return (
-    <View style={styles.card} accessibilityLabel={`${title}, your plan`}>
+    <View style={styles.card} accessibilityLabel={t("me.plan.yourPlan", { title })}>
       <View style={styles.words}>
-        <Text role="heading">{`${title} · Current`}</Text>
+        <Text role="heading">{t("me.plan.current", { title })}</Text>
         <Text role="small" tone="muted">{perk}</Text>
-        {soon?.map((s) => <Text key={s} role="caption" tone="muted">{`${s} · Soon`}</Text>)}
+        {soon?.map((s) => <Text key={s} role="caption" tone="muted">{t("me.plan.soonLine", { perk: s })}</Text>)}
       </View>
     </View>
   );

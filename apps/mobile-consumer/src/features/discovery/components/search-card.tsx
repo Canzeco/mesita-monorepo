@@ -7,6 +7,7 @@ import { colors, leading, radius, shadow, text, tracking, weight } from "@/theme
 
 import type { CatalogPlace } from "../model";
 import { PlaceCard } from "./place-card";
+import { useT } from "@/lib/i18n/useT";
 
 /** The web's card buttons: 32 tall. */
 const BUTTON = 32;
@@ -99,12 +100,13 @@ export function AddCard({
   filterLabel: string | null;
   onAdd: () => void;
 }) {
+  const t = useT();
   const line =
     empty && filterLabel
-      ? `Nothing here for ${filterLabel} yet. Takes under 10 seconds.`
+      ? t("search.add.nothingFor", { family: filterLabel })
       : empty
-        ? "Nothing here yet. Takes under 10 seconds."
-        : "Not on Mesita yet? Takes under 10 seconds.";
+        ? t("search.add.nothing")
+        : t("search.add.notYet");
   return (
     <Pressable accessibilityRole="button" accessibilityLabel="Add a place" onPress={onAdd} style={[styles.add, styles.addFill, { width }]} testID="search-add">
       {({ pressed }) => (

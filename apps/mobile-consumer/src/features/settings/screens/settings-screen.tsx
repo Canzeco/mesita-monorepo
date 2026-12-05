@@ -10,6 +10,7 @@ import { CONTRACT } from "@/lib/build";
 import { colors, pressedStyle, space } from "@/theme";
 
 import { LanguageRow } from "../components/language-row";
+import { useT } from "@/lib/i18n/useT";
 
 const TERMS = "https://landing.mesita.ai/terms";
 const PRIVACY = "https://landing.mesita.ai/privacy";
@@ -23,26 +24,27 @@ export type SettingsNav = {
 
 /** The web Settings page: Integrations, Account, Help, FAQs, Legal, then Sign out. */
 export function SettingsScreen({ nav }: { nav: SettingsNav }) {
+  const t = useT();
   const phone = useMyProfile().data?.phone;
   const askSignOut = () =>
-    Alert.alert("Sign out?", undefined, [
+    Alert.alert(t("me.settings.signOutAsk"), undefined, [
       { text: "Cancel", style: "cancel" },
       { text: "Sign out", style: "destructive", onPress: () => void signOut() },
     ]);
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content}>
       <SettingsGroup title="Integrations">
-        <SettingsRow icon="plug" label="Integrations" sub="Calendar and MCP" onPress={nav.onIntegrations} />
+        <SettingsRow icon="plug" label="Integrations" sub={t("me.settings.integrationsSub")} onPress={nav.onIntegrations} />
       </SettingsGroup>
       <SettingsGroup title="Account">
-        <SettingsRow icon="phone" label="Phone" sub={phone?.trim() || "Not set"} />
+        <SettingsRow icon="phone" label="Phone" sub={phone?.trim() || t("me.phone.notSet")} />
         {/* Language (MESITA-5827): only while guest_language is on. */}
         <LanguageRow />
-        <SettingsRow icon="coins" label="Refunds" sub="Money returned to you" onPress={nav.onRefunds} />
+        <SettingsRow icon="coins" label="Refunds" sub={t("me.settings.refundsSub")} onPress={nav.onRefunds} />
       </SettingsGroup>
       <SettingsGroup title="Help">
-        <SettingsRow icon="message" label="Contact" sub="Talk to a person" onPress={nav.onContact} />
-        <SettingsRow icon="message" label="Send feedback" sub="Tell us what to fix" onPress={nav.onFeedback} />
+        <SettingsRow icon="message" label="Contact" sub={t("me.settings.contactSub")} onPress={nav.onContact} />
+        <SettingsRow icon="message" label="Send feedback" sub={t("me.settings.feedbackSub")} onPress={nav.onFeedback} />
       </SettingsGroup>
       {/* FAQs (MESITA-5302): the web's questions; a tap opens the answer. */}
       <SettingsGroup title="FAQs">

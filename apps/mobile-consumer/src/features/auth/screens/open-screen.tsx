@@ -1,4 +1,5 @@
 import * as WebBrowser from "expo-web-browser";
+import { useT } from "@/lib/i18n/useT";
 import { useEffect } from "react";
 
 import { EmptyState } from "@/components/empty-state";
@@ -11,6 +12,7 @@ export function pageUrl(page: string): string {
 
 /** A mesita.ai page this build has no screen for. */
 export function OpenScreen({ page, onClose }: { page: string; onClose: () => void }) {
+  const t = useT();
   useEffect(() => {
     let live = true;
     WebBrowser.openBrowserAsync(pageUrl(page)).then(
@@ -26,7 +28,7 @@ export function OpenScreen({ page, onClose }: { page: string; onClose: () => voi
   }, [page, onClose]);
   return (
     <EmptyState
-      title="This page opens in the browser"
+      title={t("app.openInBrowser")}
       action={{ label: "Open again", onPress: () => void WebBrowser.openBrowserAsync(pageUrl(page)) }}
     />
   );

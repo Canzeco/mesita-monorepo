@@ -3,8 +3,9 @@
 // the buy's request id and the box's states, so the tests read them bare.
 
 import { moneyLabel } from "@/generated/shared/lib/money";
-import { bonusWaitWords } from "@/generated/shared/lib/offers";
+import { BONUS_WAIT_SEC_DEFAULT } from "@/generated/shared/lib/offers";
 import type { BillOffer } from "@/generated/shared/bill-offer";
+import i18n from "@/lib/i18n/config";
 
 // The pick, its one retry and the buy's UUIDv5 request id are the shared rule
 // (supabase/supabase/functions/_shared/bills/bill-offer.ts, copied by sync-shared).
@@ -15,17 +16,26 @@ export function billLeftCents(bill: { billCents: number | null; quote: { creditC
   return Math.max(0, (bill.billCents ?? 0) - (bill.quote?.creditCents ?? 0));
 }
 
+/** The bonus wait as the web's pay.offer.bonus* lines, the shared rule's
+ *  bonusWaitWords cut (now, whole hours, else minutes). */
+function bonusWhen(sec: number | null | undefined): string {
+  const s = Math.max(0, Math.round(sec ?? BONUS_WAIT_SEC_DEFAULT));
+  if (s === 0) return i18n.t("pay.offer.bonusNow");
+  if (s % 3600 === 0) return i18n.t("pay.offer.bonusHours", { count: s / 3600 });
+  return i18n.t("pay.offer.bonusMinutes", { count: Math.round(s / 60) });
+}
+
 /** The box's three rows and its button, every amount through moneyLabel. */
 export function billOfferWords(offer: BillOffer, currency: string, place: string) {
   const part = offer.to_bill_cents;
   const price = moneyLabel(offer.price_cents, currency);
   return {
-    heading: `Prepay ${price} here and pay this bill with it`,
-    pays: `${moneyLabel(part, currency)} pays this bill`,
-    stays: `${moneyLabel(offer.left_cents, currency)} + ${moneyLabel(offer.bonus_cents, currency)} bonus stays at ${place} for your next visit`,
-    bonusWhen: `The bonus lands ${bonusWaitWords(offer.bonus_after_sec)}.`,
-    button: `Prepay ${price}`,
-    bought: `✓ Prepay bought · ${moneyLabel(part, currency)} applied to this bill`,
+    heading: i18n.t("pay.offer.heading", { price }),
+    pays: i18n.t("pay.offer.pays", { amount: moneyLabel(part, currency) }),
+    stays: i18n.t("pay.offer.stays", { left: moneyLabel(offer.left_cents, currency), bonus: moneyLabel(offer.bonus_cents, currency), place }),
+    bonusWhen: bonusWhen(offer.bonus_after_sec),
+    button: i18n.t("pay.offer.button", { price }),
+    bought: i18n.t("pay.offer.bought", { amount: moneyLabel(part, currency) }),
   };
 }
 
@@ -43,22 +53,22 @@ export type BillOfferError =
 export function billOfferErrorLine(error: BillOfferError, newPrice?: string | null): string {
   switch (error) {
     case "place_cap":
-      return "This place's Prepay limit is reached.";
+      return i18n.t("pay.offer.placeCap");
     case "welcome_first":
-      return "Buy Welcome first.";
+      return i18n.t("pay.offer.welcomeFirst");
     case "price_changed":
-      return newPrice ? `The price changed: ${newPrice}.` : "The price changed.";
+      return newPrice ? i18n.t("pay.offer.priceChangedTo", { price: newPrice }) : i18n.t("pay.offer.priceChanged");
     case "declined":
-      return "Your card was declined. Pay this bill by card.";
+      return i18n.t("pay.offer.declined");
     case "expired":
-      return "We couldn't confirm your Prepay. Pay by card; if it lands, it stays as credits.";
+      return i18n.t("pay.offer.expired");
     case "credited":
-      return "Your Prepay went through; credits applied.";
+      return i18n.t("pay.offer.credited");
     case "bill_expired":
-      return "This bill expired; your waiter will resend it. Your Prepay is safe.";
+      return i18n.t("pay.offer.billExpired");
     // MESITA-5760: the guest's voucher purchases today reached the limit.
     case "daily_limit":
-      return "You've reached the purchase limit for now. Try again later.";
+      return i18n.t("pay.offer.dailyLimit");
   }
 }
 
@@ -84,9 +94,9 @@ export const POLL_MS = 5_000;
  *  after a Prepay paid the bill (the tip, or what is left). Else null: the
  *  screen keeps its own label. */
 export function payLabel(state: { processing: boolean; bought: boolean; owedCents: number; currency: string }): string | null {
-  if (state.processing) return "Your Prepay is processing";
+  if (state.processing) return i18n.t("pay.offer.processing");
   if (!state.bought) return null;
-  return state.owedCents === 0 ? "Confirm" : `Pay ${moneyLabel(state.owedCents, state.currency)}`;
+  return state.owedCents === 0 ? "Confirm" : i18n.t("pay.offer.payAmount", { amount: moneyLabel(state.owedCents, state.currency) });
 }
 
 // ── Once per bill, and the guest-and-place processing lock ───────────────────

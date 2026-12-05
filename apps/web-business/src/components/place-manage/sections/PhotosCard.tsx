@@ -22,6 +22,7 @@ import { type AdminPlace, updatePlace, uploadPlacePhoto } from "../actions";
 import { usePlaceContext } from "../PlaceContext";
 import { useSectionSaver } from "../useSectionDirty";
 import { attempt } from "@/lib/attempt";
+import { useT } from "@/i18n/useT";
 
 const ACCEPT = "image/jpeg,image/png,image/webp";
 /** The server action's body cap is 4 MB; the shrunk JPEG is far below it. */
@@ -36,6 +37,7 @@ const galleryOf = (place: AdminPlace): string[] =>
 /** `staff`: the dialog also shows the Images step's two prompts. */
 export function PhotosCard({ place, staff = false }: { place: AdminPlace; staff?: boolean }) {
   const { savePending, profile, setPlace } = usePlaceContext();
+  const t = useT();
   const owned = (place.operator_fields ?? []).includes("photos");
   const [resetting, setResetting] = useState(false);
   const reset = async () => {
@@ -77,17 +79,17 @@ export function PhotosCard({ place, staff = false }: { place: AdminPlace; staff?
   const add = async (files: File[]) => {
     setError(null);
     const take = files.slice(0, Math.max(0, room));
-    if (files.length > take.length) setError(`A gallery holds up to ${max} photos.`);
+    if (files.length > take.length) setError(t("profile.galleryMax", { max }));
     for (const original of take) {
       setUploading((n) => n + 1);
       try {
         const file = await resizeImageFile(original, { maxEdge: MAX_EDGE });
         if (!ACCEPT.split(",").includes(file.type)) {
-          setError("Use a JPG, PNG or WEBP photo.");
+          setError(t("profile.photoType"));
           continue;
         }
         if (file.size > MAX_SEND_BYTES) {
-          setError("That photo is too large. Try a smaller one.");
+          setError(t("profile.photoTooLarge"));
           continue;
         }
         const form = new FormData();
@@ -100,7 +102,7 @@ export function PhotosCard({ place, staff = false }: { place: AdminPlace; staff?
         }
         setPhotos((prev) => (prev.length < max && !prev.includes(r.data.url) ? [...prev, r.data.url] : prev));
       } catch {
-        setError("The photo did not upload. Try again.");
+        setError(t("profile.photoFailed"));
       } finally {
         setUploading((n) => n - 1);
       }

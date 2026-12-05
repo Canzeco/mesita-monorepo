@@ -1,3 +1,4 @@
+import i18n from "@/lib/i18n/config";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Crypto from "expo-crypto";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -145,7 +146,7 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
   if (detail.isError && !detail.data) {
     return (
       <Screen center>
-        <ErrorState title="Couldn't load this offer" message="Check your connection and try again." onRetry={() => void detail.refetch()} />
+        <ErrorState title={t("pay.buy.loadFailed")} message={t("pay.checkConnection")} onRetry={() => void detail.refetch()} />
       </Screen>
     );
   }
@@ -204,7 +205,7 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
     // and says so; the attempt keeps its request id, so Pay reads this same
     // purchase again and cannot start a second one.
     buyAttempts.hold(key);
-    setNotice(STILL_CONFIRMING);
+    setNotice(i18n.t(STILL_CONFIRMING));
     setPhase("idle");
   };
 
@@ -323,12 +324,12 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
           <>
             {walletButton}
             <Button
-              label={phase === "waiting" ? "Confirming…" : line ? `Pay ${moneyLabel(line.price_cents, currency)}` : "Pay"}
+              label={phase === "waiting" ? "Confirming…" : line ? t("pay.offer.payAmount", { amount: moneyLabel(line.price_cents, currency) }) : "Pay"}
               busy={busy}
               disabled={!line || !onSale}
               onPress={() => void pay()}
             />
-            <Text role="caption" tone="muted" style={styles.center}>Credits are spent in person at this place.</Text>
+            <Text role="caption" tone="muted" style={styles.center}>{t("pay.buy.spentInPerson")}</Text>
           </>
         ) : (
           <>
@@ -338,7 +339,7 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
         )
       }
     >
-      {money?.test_mode ? <Text role="small">Test mode. No real money is moving, and the offers are fake.</Text> : null}
+      {money?.test_mode ? <Text role="small">{t("tickets.testModeLine")}</Text> : null}
       <View style={styles.panel}>
         <Text role="small" tone="muted">{detail.data.name}</Text>
         <Text role="title">{name || "Credits"}</Text>
@@ -351,12 +352,12 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
             </View>
           </>
         ) : (
-          <Text role="body">{"This offer isn't priced yet."}</Text>
+          <Text role="body">{t("pay.buy.notPriced")}</Text>
         )}
-        {!onSale && line ? <Text role="small" tone="danger">{"This offer isn't on sale right now."}</Text> : null}
+        {!onSale && line ? <Text role="small" tone="danger">{t("pay.buy.notOnSale")}</Text> : null}
       </View>
       <View style={styles.panel}>
-        <Text role="strong">Pay with</Text>
+        <Text role="strong">{t("pay.buy.payWith")}</Text>
         {card.data ? (
           <View style={styles.cardRow}>
             <Icon name="card" size={20} />
@@ -366,7 +367,7 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
             </Pressable>
           </View>
         ) : (
-          <Text role="small" tone="muted">Add a card to buy credit. It stays saved for next time.</Text>
+          <Text role="small" tone="muted">{t("pay.buy.addCardLine")}</Text>
         )}
       </View>
       {notice ? (

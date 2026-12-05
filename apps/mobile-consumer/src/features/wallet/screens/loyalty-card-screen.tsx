@@ -11,6 +11,7 @@ import { Screen } from "@/components/screen";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
+import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
 import {
@@ -37,6 +38,7 @@ import {
 const TICK_MS = 30_000;
 
 export function LoyaltyCardScreen({ placeId }: { placeId: string }) {
+  const t = useT();
   const router = useRouter();
   const client = useQueryClient();
   const wallet = useQuery({ queryKey: WALLET_KEY, queryFn: ({ signal }) => getWallet(signal) });
@@ -58,8 +60,8 @@ export function LoyaltyCardScreen({ placeId }: { placeId: string }) {
     return (
       <Screen center>
         <ErrorState
-          title="Couldn't load your credit"
-          message="Check your connection and try again."
+          title={t("pay.wallet.creditFailed")}
+          message={t("pay.checkConnection")}
           offline={err instanceof EdgeError && err.kind === "network"}
           onRetry={() => void wallet.refetch()}
         />
@@ -83,7 +85,7 @@ export function LoyaltyCardScreen({ placeId }: { placeId: string }) {
   }
 
   const remove = () =>
-    Alert.alert("Remove this Loyalty Card?", "You can add it again any time.", [
+    Alert.alert(t("pay.card.removeTitle"), t("pay.card.removeBody"), [
       { text: "Cancel", style: "cancel" },
       {
         text: "Remove",
@@ -96,7 +98,7 @@ export function LoyaltyCardScreen({ placeId }: { placeId: string }) {
             })
             .catch((err: unknown) => {
               const kept = err instanceof EdgeError && err.code === "has_credit";
-              Alert.alert(kept ? "This card has credit, so it stays in your Wallet." : "Couldn't remove it. Try again.");
+              Alert.alert(t(kept ? "pay.wallet.hasCredit" : "pay.wallet.removeFailed"));
               if (kept) void wallet.refetch();
             }),
       },
@@ -109,7 +111,7 @@ export function LoyaltyCardScreen({ placeId }: { placeId: string }) {
       <History card={card} go={(path) => router.push(path as Href)} />
       {canRemoveCard(card) ? (
         <Pressable accessibilityRole="button" onPress={remove} style={styles.remove}>
-          <Text role="small" tone="muted">Remove from Wallet</Text>
+          <Text role="small" tone="muted">{t("pay.card.removeLink")}</Text>
         </Pressable>
       ) : null}
     </Screen>
@@ -117,16 +119,17 @@ export function LoyaltyCardScreen({ placeId }: { placeId: string }) {
 }
 
 function Top({ card, canSend, go }: { card: LoyaltyCard; canSend: boolean; go: (path: string) => void }) {
+  const t = useT();
   const muted = card.availableCents <= 0;
   const amount = moneyLabel(Math.max(0, card.availableCents), card.currency);
-  const coming = card.pendingCents > 0 ? `+${moneyLabel(card.pendingCents, card.currency)} pending` : null;
+  const coming = card.pendingCents > 0 ? t("pay.card.pendingPlus", { amount: moneyLabel(card.pendingCents, card.currency) }) : null;
   const held = card.spendableCents < card.availableCents;
   const gift = giftAction(canSend, card);
   return (
     <View style={styles.dark}>
       <View
         accessibilityRole="image"
-        accessibilityLabel={`Loyalty Card, ${card.name}, ${amount} available${coming ? `, ${coming}` : ""}`}
+        accessibilityLabel={`${t("pay.card.label", { place: card.name, amount })}${coming ? `, ${coming}` : ""}`}
         style={styles.card}
       >
         <View style={styles.cardTop}>
@@ -143,7 +146,7 @@ function Top({ card, canSend, go }: { card: LoyaltyCard; canSend: boolean; go: (
         </View>
       </View>
       {card.gone ? (
-        <Text role="small" tone="onInkSoft">Your credit here stays yours; ask Mesita support to use it.</Text>
+        <Text role="small" tone="onInkSoft">{t("pay.card.gone")}</Text>
       ) : (
         <View style={styles.actions}>
           <Round icon="store" label="View Place" onPress={() => go(`/place/${card.placeId}`)} />
@@ -152,7 +155,7 @@ function Top({ card, canSend, go }: { card: LoyaltyCard; canSend: boolean; go: (
           {gift === "open" ? (
             <Round icon="gift" label="Send Gift" onPress={() => go(`/wallet/place/${card.placeId}/send`)} />
           ) : gift ? (
-            <Round icon="gift" label="Send Gift" dim onPress={() => Alert.alert(gift.blocked)} />
+            <Round icon="gift" label="Send Gift" dim onPress={() => Alert.alert(t(gift.blocked))} />
           ) : null}
         </View>
       )}
@@ -187,12 +190,13 @@ function Pending({ card, now, go }: { card: LoyaltyCard; now: number; go: (path:
 }
 
 function History({ card, go }: { card: LoyaltyCard; go: (path: string) => void }) {
+  const t = useT();
   const settled = card.entries.filter((e) => !e.pending);
   return (
     <View style={styles.panel}>
       <Text role="strong">Tickets</Text>
       {settled.length === 0 ? (
-        <Text role="small" tone="muted">Nothing here yet.</Text>
+        <Text role="small" tone="muted">{t("pay.card.nothingYet")}</Text>
       ) : (
         settled.map((e, i) => {
           const to = entryPath(card.placeId, e);

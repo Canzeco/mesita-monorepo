@@ -1,4 +1,5 @@
 import { z } from "zod";
+import i18n from "@/lib/i18n/config";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
 import type { TicketStatus } from "@/components/status-box";
@@ -53,7 +54,7 @@ export function listRefunds(signal?: AbortSignal): Promise<Refund[]> {
         const cents = entry.refunded_cents ?? Math.abs(entry.amount_cents);
         rows.push({
           id: `${balance.place?.name ?? "place"}-${entry.at}-${index}`,
-          place: balance.place?.name ?? "A Mesita place",
+          place: balance.place?.name ?? i18n.t("pay.code.aPlace"),
           amount: money(cents, balance.currency) ?? "",
           when: entry.at,
         });
@@ -154,11 +155,11 @@ export function listTickets(signal?: AbortSignal): Promise<Ticket[]> {
       const mark = open ? state.label : "";
       return {
         id: row.tab_id,
-        place: row.place?.name ?? "A Mesita place",
+        place: row.place?.name ?? i18n.t("pay.code.aPlace"),
         photo: row.place?.photo_url ?? null,
         mark,
         state,
-        headline: total == null ? (open ? "Waiting for the bill" : "") : (money(total, row.currency) ?? ""),
+        headline: total == null ? (open ? i18n.t("tickets.row.waitingBill") : "") : (money(total, row.currency) ?? ""),
         amount: money(row.bill_cents ?? null, row.currency),
       };
     }),
@@ -246,15 +247,16 @@ export function startCardSetup(): Promise<{ clientSecret: string; publishableKey
 
 /** The server's refusal line for a failed add-card or set-default call, the
  *  web's CARD_REFUSAL (lib/api/cards.ts). */
+// Catalog keys (MESITA-5833); the screen reads them with t().
 export const CARD_REFUSAL: Record<string, string> = {
-  sign_in: "Sign in to save a card.",
-  too_many: "You can save up to 3 cards. Remove one to add another.",
-  in_use: "This card pays your Premier plan. Change it there first.",
-  not_found: "That card is already gone.",
-  setup_failed: "Couldn't open the card form. Try again.",
-  payments_unavailable: "Cards aren't available right now.",
-  update_app: "Reload Mesita to add a card.",
-  remove_failed: "Couldn't remove the card. Try again.",
+  sign_in: "me.methods.refusal.sign_in",
+  too_many: "me.methods.refusal.too_many",
+  in_use: "me.methods.refusal.in_use",
+  not_found: "me.methods.refusal.not_found",
+  setup_failed: "me.methods.refusal.setup_failed",
+  payments_unavailable: "me.methods.refusal.payments_unavailable",
+  update_app: "me.methods.refusal.update_app",
+  remove_failed: "me.methods.removeFailed",
 };
 
 /** The plan you are on. No price: the store builds sell nothing digital
@@ -298,7 +300,7 @@ export function voucherLines(balances: WalletBalance[]): WalletLine[] {
   const out: WalletLine[] = [];
   for (const balance of balances) {
     const placeId = balance.place_id || balance.place?.id || "";
-    const place = balance.place?.name ?? "A Mesita place";
+    const place = balance.place?.name ?? i18n.t("pay.code.aPlace");
     const cur = balance.currency;
     const bonuses = balance.entries.filter((e) => e.kind === "bonus");
     const used = new Set<WalletEntry>();
@@ -376,10 +378,10 @@ function walletLines(signal?: AbortSignal): Promise<{ vouchers: WalletLine[]; gi
     const vouchers = voucherLines(answer.balances);
     const gifts = answer.gifts.map((gift) => ({
       id: gift.gift_id,
-      place: gift.place?.name ?? "A Mesita place",
+      place: gift.place?.name ?? i18n.t("pay.code.aPlace"),
       placeId: "",
       entryKey: "",
-      line: [gift.role === "sender" ? "Sent" : `From ${gift.sender.name}`, money(gift.amount_cents, gift.currency) ?? ""].filter(Boolean).join(" · "),
+      line: [gift.role === "sender" ? "Sent" : i18n.t("tickets.gift.fromName", { name: gift.sender.name }), money(gift.amount_cents, gift.currency) ?? ""].filter(Boolean).join(" · "),
       state: giftStatus(gift),
     }));
     return { vouchers, gifts };
