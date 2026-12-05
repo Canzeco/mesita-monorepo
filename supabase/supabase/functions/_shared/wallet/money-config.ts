@@ -7,6 +7,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { readAppConfig } from "../admin/write-config.ts";
+import { CHECKOUT_COPY_DEFAULTS, type CheckoutCopy, checkoutCopyFrom } from "./checkout-copy.ts";
 
 /** MESITA-4384: the wallets express pay may offer (Apple Pay, Google Pay). */
 export type ExpressWallet = "apple_pay" | "google_pay";
@@ -26,6 +27,10 @@ export type MoneyConfig = {
    *  Switching it on waits for the Stripe Mexico platform (MESITA-5077) and
    *  is Pato's. */
   collect_fee: boolean;
+  /** MESITA-5600: the no-refund statement and the invoice line on Buy
+   *  Credits, in English and Spanish. A line never saved reads its default
+   *  (checkout-copy.ts). */
+  checkout_copy: CheckoutCopy;
 };
 
 /** FIVE MINUTES TO SIGN (Pato, 2026-11-21, MESITA-4618: "make payment
@@ -50,19 +55,21 @@ export function moneyConfigFrom(raw: unknown): MoneyConfig {
     express_wallets: expressWalletsFrom(o.express_wallets),
     guest_pay_window_minutes: guestPayWindowFrom(o.guest_pay_window_minutes),
     collect_fee: o.collect_fee === true,
+    checkout_copy: checkoutCopyFrom(o.checkout_copy),
   };
 }
 
 /** A read failure reads as not paused (a broken config must not stop every
  *  sale), as not sending live (a
  *  money move the lawyer has not cleared stays off when in doubt) and as not
- *  collecting the fee (today's charge). */
+ *  collecting the fee (today's charge). The checkout copy reads its
+ *  defaults: the page always has the two lines to print. */
 export async function readMoneyConfig(admin: SupabaseClient): Promise<MoneyConfig> {
   const res = await readAppConfig(admin, "money_config", "money_config_read");
   if (!res.ok) {
     console.error("[money-config] read failed; reading as not paused, not sending live, express off");
     // Express is new money surface: off when in doubt (the card path stays).
-    return { buying_paused: false, sending_live: false, express_wallets: [], guest_pay_window_minutes: GUEST_PAY_WINDOW_DEFAULT, collect_fee: false };
+    return { buying_paused: false, sending_live: false, express_wallets: [], guest_pay_window_minutes: GUEST_PAY_WINDOW_DEFAULT, collect_fee: false, checkout_copy: structuredClone(CHECKOUT_COPY_DEFAULTS) };
   }
   return moneyConfigFrom(res.row?.money_config);
 }

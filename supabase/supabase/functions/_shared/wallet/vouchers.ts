@@ -16,6 +16,7 @@ import type { MoneyCode } from "./money-codes.ts";
 import { MONEY_VOUCHER_KEYS, type MoneyVoucherKey, moneyState, previewVoucher, type VoucherReason } from "./money-state.ts";
 import { type AccountRow, type PaymentSettings, readAccount, readSettings } from "../business/payments.ts";
 import { readMoneyConfig } from "./money-config.ts";
+import type { CheckoutCopy } from "./checkout-copy.ts";
 import { readVoucherPlace, type VoucherPlace } from "./wallet.ts";
 
 export type PlaceBalance = {
@@ -79,6 +80,11 @@ export type VoucherOffer = {
    *  "never money"): what the place can still issue and its limit, centavos
    *  of `currency`. Null when the room is unknown. */
   place_credit: PlaceCredit | null;
+  /** MESITA-5600 (Genesis B6): the no-refund statement and the invoice line,
+   *  each in English and Spanish, from money_config.checkout_copy (defaults
+   *  where nothing is saved). voucherOffer sets it; the page and the ticket
+   *  print it, so the lawyer's wording needs no deploy. */
+  checkout_copy?: CheckoutCopy;
 };
 
 /** One voucher's stock as the guest reads it. No "few" since MESITA-5583:
@@ -389,7 +395,7 @@ export async function voucherOffer(
     // Never throws: a failed read is the fixed order (MESITA-5158).
     readPreviewOrder(admin),
   ]);
-  return offerFrom({
+  const offer = offerFrom({
     settings,
     account,
     livemode,
@@ -401,6 +407,7 @@ export async function voucherOffer(
     room,
     previewOrder,
   });
+  return { ...offer, checkout_copy: config.checkout_copy };
 }
 
 /** The place's room under its Credits Limit, best-effort: a failed read is

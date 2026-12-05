@@ -1,0 +1,282 @@
+// _shared/admin/config-section-checkout-copy.test.ts — the `checkout_copy`
+// section (MESITA-5600): what the validator refuses, what a missing line
+// reads, what a save leaves alone, two saves that race, and that the offer's
+// reader carries the same lines.
+
+import { assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
+import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import {
+  CHECKOUT_COPY_DEFAULTS,
+  CHECKOUT_COPY_MAX_CHARS,
+  checkoutCopyFrom,
+  validateCheckoutCopyChanges,
+} from "../wallet/checkout-copy.ts";
+import { moneyConfigFrom, readMoneyConfig } from "../wallet/money-config.ts";
+import { moneySectionFrom } from "./config-section-money.ts";
+import { readConfigSection, writeConfigSection } from "./config-sections.ts";
+
+type Row = Record<string, unknown>;
+const USER = "11111111-2222-3333-4444-555555555555";
+
+/** The one app_config chain, with a real `where updated_at = $expected`: a
+ *  filter that does not match writes nothing. `beforeWrite` runs between a
+ *  handler's read and its write, where a racing save lands. */
+function fakeAdmin(row: Row, hooks: { beforeWrite?: () => void; readError?: string } = {}): SupabaseClient {
+  let writes = 0;
+  const pick = (columns: string): Row => {
+    const out: Row = {};
+    for (const c of columns.split(",").map((s) => s.trim())) out[c] = structuredClone(row[c]);
+    return out;
+  };
+  return {
+    from() {
+      return {
+        select: (columns: string) => ({
+          eq: () => ({
+            maybeSingle: () =>
+              Promise.resolve(
+                hooks.readError ? { data: null, error: { message: hooks.readError } } : { data: pick(columns), error: null },
+              ),
+          }),
+        }),
+        update: (patch: Row) => {
+          const filters: Array<[string, unknown]> = [];
+          const land = () => {
+            hooks.beforeWrite?.();
+            const match = filters.every(([c, v]) => c === "id" || row[c] === v);
+            if (match) Object.assign(row, patch, { updated_at: `stamp-${++writes}` });
+            return match;
+          };
+          // deno-lint-ignore no-explicit-any
+          const chain: any = {
+            eq: (c: string, v: unknown) => (filters.push([c, v]), chain),
+            select: (columns: string) => ({
+              single: () => (land(), Promise.resolve({ data: pick(columns), error: null })),
+              maybeSingle: () => Promise.resolve({ data: land() ? pick(columns) : null, error: null }),
+            }),
+          };
+          return chain;
+        },
+      };
+    },
+    // deno-lint-ignore no-explicit-any
+  } as any as SupabaseClient;
+}
+
+const save = (admin: SupabaseClient, body: Row) =>
+  writeConfigSection({ admin, userId: USER, body: { section: "checkout_copy", ...body } }, "checkout_copy");
+
+const LAWYER = {
+  no_refund: { en: "All sales are final. Credits cannot be refunded.", es: "Todas las ventas son finales. Los créditos no se reembolsan." },
+  invoice: { en: "For an invoice, ask the restaurant.", es: "Para tu factura, pídela al restaurante." },
+};
+
+// ── The validator ───────────────────────────────────────────────────────────
+
+Deno.test("checkout_copy: valid copy passes through, trimmed", () => {
+  assertEquals(validateCheckoutCopyChanges(LAWYER), { ok: true, changes: LAWYER });
+  assertEquals(
+    validateCheckoutCopyChanges({ invoice: { es: "  ¿Factura? Pídela al restaurante.  " } }),
+    { ok: true, changes: { invoice: { es: "¿Factura? Pídela al restaurante." } } },
+  );
+  // Exactly at the bound, counted in characters, not UTF-16 units.
+  const atMax = "ñ".repeat(CHECKOUT_COPY_MAX_CHARS);
+  assertEquals(validateCheckoutCopyChanges({ no_refund: { es: atMax } }), { ok: true, changes: { no_refund: { es: atMax } } });
+  const emoji = "🙂".repeat(CHECKOUT_COPY_MAX_CHARS);
+  assertEquals(validateCheckoutCopyChanges({ no_refund: { en: emoji } }).ok, true);
+  // Nothing sent, nothing changed.
+  assertEquals(validateCheckoutCopyChanges({}), { ok: true, changes: {} });
+  assertEquals(validateCheckoutCopyChanges({ invoice: {} }), { ok: true, changes: {} });
+});
+
+Deno.test("checkout_copy: a line or language the section does not own is ignored", () => {
+  assertEquals(
+    validateCheckoutCopyChanges({ footer: { en: "x" }, buying_paused: true, invoice: { en: "Ask the restaurant.", fr: "Demandez." } }),
+    { ok: true, changes: { invoice: { en: "Ask the restaurant." } } },
+  );
+});
+
+Deno.test("checkout_copy: empty, over-long or non-text copy is refused by name, never coerced", () => {
+  const tooLong = "a".repeat(CHECKOUT_COPY_MAX_CHARS + 1);
+  const refused: Array<[unknown, string]> = [
+    [null, "config must be an object"],
+    [[], "config must be an object"],
+    ["No refunds", "config must be an object"],
+    [{ no_refund: "No refunds" }, "no_refund must be an object of en and es"],
+    [{ invoice: null }, "invoice must be an object of en and es"],
+    [{ invoice: ["a", "b"] }, "invoice must be an object of en and es"],
+    [{ no_refund: { en: "" } }, "no_refund.en must not be empty"],
+    [{ no_refund: { es: "   " } }, "no_refund.es must not be empty"],
+    [{ invoice: { en: null } }, "invoice.en must be text"],
+    [{ invoice: { es: 12 } }, "invoice.es must be text"],
+    [{ invoice: { en: tooLong } }, `invoice.en must be at most ${CHECKOUT_COPY_MAX_CHARS} characters`],
+    [{ no_refund: { es: tooLong } }, `no_refund.es must be at most ${CHECKOUT_COPY_MAX_CHARS} characters`],
+    [{ no_refund: { en: "No refunds.\nNone." } }, "no_refund.en must be one line"],
+    // One bad line refuses the whole save, the good line with it.
+    [{ invoice: { en: "Ask the restaurant." }, no_refund: { en: "" } }, "no_refund.en must not be empty"],
+  ];
+  for (const [sent, message] of refused) {
+    const r = validateCheckoutCopyChanges(sent);
+    assertEquals(r.ok, false, `accepted ${JSON.stringify(sent)}`);
+    if (!r.ok) assertStringIncludes(r.error, message);
+  }
+});
+
+// ── What the section reads ──────────────────────────────────────────────────
+
+Deno.test("checkout_copy: today's wording is the default, and a missing or bad line reads it", async () => {
+  assertEquals(CHECKOUT_COPY_DEFAULTS.invoice.en, "Need an invoice? Ask the restaurant directly.");
+  for (const stored of [null, undefined, {}, "x", [], { no_refund: "x", invoice: { en: "", es: 4 } }, { invoice: { en: "a".repeat(301) } }]) {
+    assertEquals(checkoutCopyFrom(stored), CHECKOUT_COPY_DEFAULTS, `stored ${JSON.stringify(stored)}`);
+  }
+  // One line saved: it reads as saved, the other three read their defaults.
+  assertEquals(checkoutCopyFrom({ invoice: { es: LAWYER.invoice.es } }), {
+    no_refund: CHECKOUT_COPY_DEFAULTS.no_refund,
+    invoice: { en: CHECKOUT_COPY_DEFAULTS.invoice.en, es: LAWYER.invoice.es },
+  });
+  // The defaults are not handed out by reference.
+  checkoutCopyFrom(null).invoice.en = "changed";
+  assertEquals(CHECKOUT_COPY_DEFAULTS.invoice.en, "Need an invoice? Ask the restaurant directly.");
+
+  const res = await readConfigSection(fakeAdmin({ money_config: null, updated_at: "stamp-0" }), "checkout_copy");
+  assertEquals(res.status, 200);
+  assertEquals(await res.json(), {
+    ok: true,
+    config: CHECKOUT_COPY_DEFAULTS,
+    maxChars: CHECKOUT_COPY_MAX_CHARS,
+    updatedAt: "stamp-0",
+  });
+});
+
+// ── What the offer carries (consumer-vouchers-list) ─────────────────────────
+
+Deno.test("checkout_copy: the offer's reader carries the saved lines, and the defaults with nothing stored", async () => {
+  assertEquals(moneyConfigFrom(null).checkout_copy, CHECKOUT_COPY_DEFAULTS);
+  assertEquals(moneyConfigFrom({ buying_paused: true }).checkout_copy, CHECKOUT_COPY_DEFAULTS);
+  assertEquals(moneyConfigFrom({ checkout_copy: LAWYER }).checkout_copy, LAWYER);
+
+  const stored = await readMoneyConfig(fakeAdmin({ money_config: { checkout_copy: LAWYER } }));
+  assertEquals(stored.checkout_copy, LAWYER);
+  const empty = await readMoneyConfig(fakeAdmin({ money_config: null }));
+  assertEquals(empty.checkout_copy, CHECKOUT_COPY_DEFAULTS);
+  // A failed read still hands the page its two lines.
+  const failed = await readMoneyConfig(fakeAdmin({}, { readError: "boom" }));
+  assertEquals(failed.checkout_copy, CHECKOUT_COPY_DEFAULTS);
+});
+
+// ── What a save writes ──────────────────────────────────────────────────────
+
+Deno.test("checkout_copy: what the admin saves is what the offer's reader returns", async () => {
+  const row: Row = { money_config: null, updated_at: "stamp-0", updated_by: null };
+  const admin = fakeAdmin(row);
+  const res = await save(admin, { config: LAWYER });
+  assertEquals(res.status, 200);
+  const payload = await res.json();
+  assertEquals(payload.config, LAWYER);
+  assertEquals(payload.updatedAt, "stamp-1");
+  assertEquals(row.updated_by, USER);
+  assertEquals((await readMoneyConfig(admin)).checkout_copy, LAWYER);
+});
+
+Deno.test("checkout_copy: a save leaves every other key of money_config, and the money section, as they were", async () => {
+  const before = { buying_paused: true, sending_live: true, settle_rows: 20, express_wallets: ["apple_pay"], guest_grace_seconds: 30, collect_fee: true };
+  const row: Row = { money_config: structuredClone(before), updated_at: "stamp-0", updated_by: null };
+  const moneyBefore = moneySectionFrom(row.money_config);
+  const res = await save(fakeAdmin(row), {
+    // buying_paused is the money section's: ignored here.
+    config: { invoice: { es: LAWYER.invoice.es }, buying_paused: false },
+  });
+  assertEquals(res.status, 200);
+  // Only the sent line is stored; the three unsaved lines stay absent and
+  // keep reading their defaults.
+  assertEquals(row.money_config, { ...before, checkout_copy: { invoice: { es: LAWYER.invoice.es } } });
+  assertEquals(moneySectionFrom(row.money_config), moneyBefore);
+  const wallet = moneyConfigFrom(row.money_config);
+  assertEquals([wallet.buying_paused, wallet.sending_live, wallet.collect_fee], [true, true, true]);
+});
+
+Deno.test("checkout_copy: a later save keeps the lines an earlier one stored", async () => {
+  const row: Row = { money_config: { checkout_copy: { no_refund: { en: LAWYER.no_refund.en }, junk: { en: "x" } } }, updated_at: "stamp-0", updated_by: null };
+  const res = await save(fakeAdmin(row), { config: { no_refund: { es: LAWYER.no_refund.es }, invoice: { en: LAWYER.invoice.en } } });
+  assertEquals(res.status, 200);
+  // A key that is not a line is not written back.
+  assertEquals(row.money_config, {
+    checkout_copy: { no_refund: { en: LAWYER.no_refund.en, es: LAWYER.no_refund.es }, invoice: { en: LAWYER.invoice.en } },
+  });
+});
+
+Deno.test("checkout_copy: a money save keeps the stored copy", async () => {
+  const row: Row = { money_config: { checkout_copy: LAWYER }, updated_at: "stamp-0", updated_by: null };
+  const res = await writeConfigSection(
+    { admin: fakeAdmin(row), userId: USER, body: { section: "money", config: { buying_paused: true } } },
+    "money",
+  );
+  assertEquals(res.status, 200);
+  assertEquals(row.money_config, { checkout_copy: LAWYER, buying_paused: true });
+});
+
+Deno.test("checkout_copy: a refused save writes nothing", async () => {
+  const row: Row = { money_config: { buying_paused: true, checkout_copy: LAWYER }, updated_at: "stamp-0", updated_by: null };
+  const before = structuredClone(row);
+  for (const config of [{ no_refund: { en: "" } }, { invoice: { es: "a".repeat(CHECKOUT_COPY_MAX_CHARS + 1) } }, { invoice: "x" }, "x"]) {
+    const res = await save(fakeAdmin(row), { config });
+    assertEquals(res.status, 400);
+    assertEquals((await res.json()).ok, false);
+  }
+  assertEquals(row, before);
+});
+
+// ── Two saves at once ───────────────────────────────────────────────────────
+
+Deno.test("checkout_copy: a money save that lands between this save's read and write is not overwritten", async () => {
+  const row: Row = { money_config: { buying_paused: false }, updated_at: "stamp-0", updated_by: null };
+  // Someone pauses buying after this handler read the blob and before it
+  // wrote. Without the condition on updated_at the copy save would write its
+  // stale blob back and un-pause buying.
+  let raced = false;
+  const admin = fakeAdmin(row, {
+    beforeWrite: () => {
+      if (raced) return;
+      raced = true;
+      row.money_config = { buying_paused: true };
+      row.updated_at = "stamp-racer";
+    },
+  });
+  const res = await save(admin, { config: { invoice: { en: LAWYER.invoice.en } } });
+  assertEquals(res.status, 409);
+  assertEquals((await res.json()).code, "config_conflict");
+  assertEquals(row.money_config, { buying_paused: true }, "the racing save was overwritten");
+  const retry = await save(admin, { config: { invoice: { en: LAWYER.invoice.en } } });
+  assertEquals(retry.status, 200);
+  assertEquals(row.money_config, { buying_paused: true, checkout_copy: { invoice: { en: LAWYER.invoice.en } } });
+});
+
+Deno.test("checkout_copy: a copy save and a money save fired together, one lands and one is told to reload", async () => {
+  const row: Row = { money_config: { sending_live: true }, updated_at: "stamp-0", updated_by: null };
+  const admin = fakeAdmin(row);
+  const [a, b] = await Promise.all([
+    save(admin, { config: { no_refund: { en: LAWYER.no_refund.en } } }),
+    writeConfigSection({ admin, userId: USER, body: { section: "money", config: { buying_paused: true } } }, "money"),
+  ]);
+  assertEquals([a.status, b.status].sort(), [200, 409]);
+  const stored = row.money_config as Row;
+  assertEquals(stored.sending_live, true);
+  // Exactly one of the two landed; neither erased the other's key by writing
+  // a stale blob over it.
+  assertEquals(Number("checkout_copy" in stored) + Number("buying_paused" in stored), 1);
+});
+
+Deno.test("checkout_copy: a stale page's expectedUpdatedAt is refused, a fresh one lands", async () => {
+  const row: Row = { money_config: null, updated_at: "stamp-0", updated_by: null };
+  const admin = fakeAdmin(row);
+  const first = await save(admin, { config: { invoice: { en: "First." } }, expectedUpdatedAt: "stamp-0" });
+  assertEquals(first.status, 200);
+  const stale = await save(admin, { config: { invoice: { en: "Stale." } }, expectedUpdatedAt: "stamp-0" });
+  assertEquals(stale.status, 409);
+  assertEquals(checkoutCopyFrom((row.money_config as Row).checkout_copy).invoice.en, "First.");
+  const fresh = await save(admin, { config: { invoice: { en: "Fresh." } }, expectedUpdatedAt: (await first.json()).updatedAt });
+  assertEquals(fresh.status, 200);
+  assertEquals(checkoutCopyFrom((row.money_config as Row).checkout_copy).invoice.en, "Fresh.");
+  const bad = await save(admin, { config: {}, expectedUpdatedAt: 12 });
+  assertEquals(bad.status, 400);
+});

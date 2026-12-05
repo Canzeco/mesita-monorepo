@@ -256,6 +256,26 @@ const CASES: Record<string, SectionCase> = {
     refuse: { status: 400, contains: "guest_pay_window_minutes must be an integer 5-120" },
   },
 
+  checkout_copy: {
+    // One line in one language (MESITA-5600). The lines it did not send read
+    // their defaults, and only the sent line is written, under its own key
+    // of money_config.
+    valid: { config: { no_refund: { es: "Sin reembolsos." } } },
+    assertSaved: (saved, row) => {
+      assertEquals(saved.config, {
+        no_refund: { en: "Credits are not refundable.", es: "Sin reembolsos." },
+        invoice: {
+          en: "Need an invoice? Ask the restaurant directly.",
+          es: "¿Necesitas factura? Pídela directamente al restaurante.",
+        },
+      });
+      assertEquals(row.money_config, { checkout_copy: { no_refund: { es: "Sin reembolsos." } } });
+    },
+    // Refused, never read as the default: an empty legal line.
+    invalid: { config: { invoice: { en: "" } } },
+    refuse: { status: 400, contains: "invoice.en must not be empty" },
+  },
+
 
 };
 
