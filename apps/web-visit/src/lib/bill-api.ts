@@ -51,7 +51,13 @@ export type Bill = {
    *  servers lack it). With one the page listens (useBillLive) instead of
    *  polling fast; without, it polls as before. */
   topic?: string | null;
+  /** MESITA-5960: the Receipt's "Posted a Story" tick, while the flag
+   *  story_reward is on: `can` (offer the tick, for amount_cents) or `done`
+   *  (this bill earned it; lands at available_at); null or absent: no tick. */
+  story?: BillStory | null;
 };
+
+export type BillStory = { state: "can" | "done"; amount_cents: number | null; available_at: string | null };
 
 /** MESITA-5773: where the bill is on the waiter's code. */
 export type CodeStep = "off" | "needed" | "done" | "no_codes";
@@ -186,3 +192,11 @@ export const closeBill = (staff: Staff, bill_id: string, why: CancelWhy) => {
  *  404 not_available: the flag is off. */
 export const checkCode = (staff: Staff, bill_id: string, code: string) =>
   call<{ outcome: string; code_step: "done"; waiter_name: string | null }>("service-bill-code", { ...keyed(staff), bill_id, code }, "That code didn't work. Check it and try again.");
+
+/** MESITA-5960: the waiter's "Posted a Story" tick on a closed bill
+ *  (service-bill-story). The guest showed a public Story tagging the place;
+ *  the waiter is the check. ok: rewarded | already, with the bill's story.
+ *  409 not_paid | too_late | reward_off | currency_unsupported |
+ *  already_today | no_room; 404 not_available: the flag is off. */
+export const tickStory = (staff: Staff, bill_id: string) =>
+  call<{ outcome: string; story: BillStory }>("service-bill-story", { ...keyed(staff), bill_id }, "Couldn't save the Story. Try again.");

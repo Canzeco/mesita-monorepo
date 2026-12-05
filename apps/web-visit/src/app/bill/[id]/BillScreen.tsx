@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { TEST_BAND_TEXT } from "@mesita/place-profile/lib/test-band";
-import { awayBill, type CancelWhy, closeBill, getBill, keepBillStaff, openBill, readBillStaff, receiveBill, SCAN_NEEDED, sendBill, unreceiveBill, signIn as signInBy, type BillRead, type BillState, type Refused, type Staff } from "@/lib/bill-api";
+import { awayBill, type BillStory, type CancelWhy, closeBill, getBill, keepBillStaff, openBill, readBillStaff, receiveBill, SCAN_NEEDED, sendBill, tickStory, unreceiveBill, signIn as signInBy, type BillRead, type BillState, type Refused, type Staff } from "@/lib/bill-api";
 import { BillEntry, TimerOutcome, WaiterSteps } from "@/components/BillEntry";
 import { Bones } from "@/components/Bones";
 import { CANCEL_WAIT_MS, CancelPicker, CancelX, ReconnectingLine, type Clock, clockOf, TicketTimer, withinMs } from "@/components/TicketClock";
@@ -41,6 +41,30 @@ import { UserIcon, XIcon } from "@/components/icons";
 // Confirming…) stay English in every language.
 
 const DONE: BillState[] = ["paid", "cancelled", "expired"];
+
+/** The Receipt's Story Reward box (MESITA-5960): "Posted a Story?" and one
+ *  tick while it can be given; once given, what the guest gets and when. */
+function StoryTick({ story, money, busy, onTick }: { story: BillStory; money: (c: number) => string; busy: string | null; onTick: () => void }) {
+  const t = useT();
+  const amount = money(story.amount_cents ?? 0);
+  if (story.state === "done") {
+    return (
+      <p className="wp-line wp-center" role="status" data-story="done">
+        ✓ {t("story.done", { amount })}
+      </p>
+    );
+  }
+  return (
+    <section className="wp-story" data-story="can">
+      <p className="wp-line wp-center">
+        <b>{t("story.title")}</b> {t("story.line")}
+      </p>
+      <button type="button" className="wp-no" disabled={busy !== null} onClick={onTick}>
+        {busy === "story" ? t("story.saving") : t("story.tick", { amount })}
+      </button>
+    </section>
+  );
+}
 export function BillScreen({ billId }: { billId: string }) {
   const router = useRouter();
   const t = useT();
@@ -339,6 +363,23 @@ export function BillScreen({ billId }: { billId: string }) {
         {ticket("green", "Paid", m(collected), [
           ...detailLines,
         ])}
+        {/* THE STORY REWARD (MESITA-5960), only while the server offers it
+            (flag story_reward): the guest shows a public Story tagging the
+            place and the waiter ticks it; the credit lands in 3 hours. */}
+        {bill.story ? (
+          <StoryTick
+            story={bill.story}
+            money={m}
+            busy={busy}
+            onTick={() =>
+              void run("story", async (s) => {
+                const r = await tickStory(s, billId);
+                return r !== "failed" && "refused" in r && r.code === "not_available" ? { ...r, code: "story_off", error: t("story.off") } : r;
+              })
+            }
+          />
+        ) : null}
+        {alert}
         {/* Friends who split: each shows their own QR. */}
         <p className="wp-line wp-center">{t("done.another")}</p>
         <div className="wp-space" />

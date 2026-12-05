@@ -106,6 +106,14 @@
     "close": "Puedes cerrar esta página. Para otro cliente, escanea su QR.",
     "another": "¿Otro cliente? Escanea su QR."
   },
+  "story": {
+    "title": "¿Publicó una historia?",
+    "line": "Pública y etiquetando el lugar. Revísala en el teléfono del cliente.",
+    "tick": "Publicó una historia · {{amount}}",
+    "done": "Recompensa por historia: {{amount}} para el cliente, lista en 3 horas.",
+    "saving": "Guardando…",
+    "off": "La recompensa por historia está apagada en este lugar."
+  },
   "gone": {
     "title": "Esta cuenta ya no existe"
   },
@@ -137,6 +145,12 @@
     "wrong_code": "Ese código no funcionó. Revísalo e inténtalo de nuevo.",
     "wrong_code_limit": "Demasiados códigos incorrectos. Este checkout terminó.",
     "not_available": "Los códigos de mesero aún no están activos",
+    "not_paid": "Primero cierra la cuenta.",
+    "too_late": "Ya es tarde para la recompensa por historia en esta cuenta.",
+    "reward_off": "Este lugar no tiene recompensa por historia.",
+    "currency_unsupported": "La recompensa por historia solo funciona en pesos mexicanos por ahora.",
+    "already_today": "Este cliente ya ganó hoy la recompensa por historia aquí.",
+    "no_room": "Este lugar no puede dar más crédito ahora.",
     "refused": "No se pudo completar. Inténtalo de nuevo."
   },
   "home": {

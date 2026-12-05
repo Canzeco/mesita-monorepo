@@ -106,6 +106,14 @@
     "close": "Você pode fechar esta página. Para outro cliente, escaneie o QR dele.",
     "another": "Outro cliente? Escaneie o QR dele."
   },
+  "story": {
+    "title": "Postou um story?",
+    "line": "Público, marcando o lugar. Confira no celular do cliente.",
+    "tick": "Postou um story · {{amount}}",
+    "done": "Recompensa por story: {{amount}} para o cliente, pronta em 3 horas.",
+    "saving": "Salvando…",
+    "off": "A recompensa por story está desligada neste lugar."
+  },
   "gone": {
     "title": "Esta conta não existe mais"
   },
@@ -137,6 +145,12 @@
     "wrong_code": "Esse código não funcionou. Confira e tente de novo.",
     "wrong_code_limit": "Códigos errados demais. Este checkout terminou.",
     "not_available": "Os códigos de garçom ainda não estão ativos",
+    "not_paid": "Feche a conta primeiro.",
+    "too_late": "Tarde demais para a recompensa por story nesta conta.",
+    "reward_off": "Este lugar não tem recompensa por story.",
+    "currency_unsupported": "A recompensa por story funciona só em pesos mexicanos por enquanto.",
+    "already_today": "Este cliente já ganhou hoje a recompensa por story aqui.",
+    "no_room": "Este lugar não pode dar mais crédito agora.",
     "refused": "Não deu certo. Tente de novo."
   },
   "home": {

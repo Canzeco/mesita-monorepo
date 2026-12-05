@@ -106,6 +106,14 @@
     "close": "You can close this page. For another guest, scan their QR.",
     "another": "Another guest? Scan their QR."
   },
+  "story": {
+    "title": "Posted a Story?",
+    "line": "Public, tagging the place. Check it on the guest's phone.",
+    "tick": "Posted a Story · {{amount}}",
+    "done": "Story Reward: {{amount}} for the guest, ready in 3 hours.",
+    "saving": "Saving…",
+    "off": "Story Reward is off at this place."
+  },
   "gone": {
     "title": "This bill is gone"
   },
@@ -137,6 +145,12 @@
     "wrong_code": "That code didn't work. Check it and try again.",
     "wrong_code_limit": "Too many wrong codes. This checkout ended.",
     "not_available": "Waiter codes are not on yet",
+    "not_paid": "Close the bill first.",
+    "too_late": "Too late for a Story Reward on this bill.",
+    "reward_off": "This place has no Story Reward.",
+    "currency_unsupported": "Story Reward runs in Mexican pesos only for now.",
+    "already_today": "This guest already earned today's Story Reward here.",
+    "no_room": "This place can't give more credit right now.",
     "refused": "That did not go through. Try again."
   },
   "home": {

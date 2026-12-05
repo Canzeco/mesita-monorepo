@@ -988,6 +988,15 @@ button.wp-back {
   font-variant-numeric: tabular-nums;
 }
 
+/* MESITA-5960: the Receipt's Story Reward box. */
+.wp-story {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-self: stretch;
+  margin-top: 12px;
+}
+
 .wp-tips {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
