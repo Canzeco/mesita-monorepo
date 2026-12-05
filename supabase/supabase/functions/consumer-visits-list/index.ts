@@ -12,6 +12,8 @@
 //             cashback_cents,
 //             created_at, paid_at, expires_at,
 //             part_payment_ids }], truncated }
+//   `ticket_status` (MESITA-5543): the visit's status in the ticket catalog,
+//   always "completed" (a visit is a paid bill), with `cancel_reason` null.
 //   `truncated`: more than 50 tabs exist (the app shows "50+").
 //   `part_payment_ids`: every payment of that tab, any status; the app keeps
 //   them out of Payments (one meal, one ticket).

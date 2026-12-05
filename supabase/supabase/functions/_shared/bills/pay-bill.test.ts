@@ -1,5 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { billState, type BillRow, endedOf, goneSeconds, guestBillView, isLive, otherQuiet, readCents, silentSide, readOpenBy, readSignInBy, staffBillView } from "./pay-bill.ts";
+import { STORED_STATUSES, ticketStatuses, VISIT_CANCEL_REASONS } from "../tickets/catalog.ts";
+import { billState, type BillRow, billTicket, endedOf, goneSeconds, guestBillView, isLive, otherQuiet, readCents, silentSide, readOpenBy, readSignInBy, staffBillView } from "./pay-bill.ts";
 
 const NOW = Date.parse("2026-11-24T12:00:00Z");
 const later = "2026-11-24T12:10:00Z";
@@ -151,4 +152,95 @@ Deno.test("a payment past the review cap reads checking", () => {
   const charging = { ...acc, charging_at: before };
   assertEquals(guestBillView(charging, NOW).checking, false);
   assertEquals(guestBillView({ ...charging, needs_review_at: before }, NOW).checking, true);
+});
+
+// ── MESITA-5543: every bill read carries the catalog status and the cancel reason ──
+
+Deno.test("MESITA-5543: a bill reads one catalog status, from billState()", () => {
+  const t = (b: Partial<BillRow>, base: BillRow = bill) => billTicket({ ...base, ...b }, NOW);
+  // The handshake's steps are one In progress, a payment going through too.
+  for (const status of ["open", "sent", "declined"] as const) assertEquals(t({ status }), { ticket_status: "in_progress", cancel_reason: null });
+  assertEquals(t({}, acc), { ticket_status: "in_progress", cancel_reason: null });
+  assertEquals(t({ deadline_at: before, charging_at: before }, acc), { ticket_status: "in_progress", cancel_reason: null });
+  // Paid is Completed, whatever else the row says.
+  assertEquals(t({ status: "paid", paid_at: before, ended_by: "guest" }, acc), { ticket_status: "completed", cancel_reason: null });
+  // Past its clock it is Cancelled before any sweep writes it, as `state` says expired.
+  assertEquals(t({ deadline_at: before }), { ticket_status: "cancelled", cancel_reason: "timed_out" });
+  assertEquals(t({ deadline_at: before }, acc), { ticket_status: "cancelled", cancel_reason: "timed_out" });
+});
+
+Deno.test("MESITA-5543: a cancelled bill carries the reason the server already holds", () => {
+  const ended = { ...bill, status: "cancelled" as const };
+  const reason = (b: Partial<BillRow>, base: BillRow = ended) => billTicket({ ...base, ...b }, NOW).cancel_reason;
+  assertEquals(reason({ not_mine: true, ended_by: "guest" }), "not_my_bill");
+  assertEquals(reason({ ended_by: "guest" }), "guest_cancelled");
+  assertEquals(reason({ ended_by: "waiter" }), "waiter_cancelled");
+  assertEquals(reason({ ended_by: "timer" }), "timed_out");
+  assertEquals(reason({ status: "expired", end_reason: "expired" }, acc), "timed_out");
+  assertEquals(reason({ left_by: "guest" }), "guest_disconnected");
+  assertEquals(reason({ left_by: "waiter" }), "waiter_disconnected");
+  // No record of who ended it (a payment that failed at the waiter's Confirm).
+  assertEquals(reason({ end_reason: "declined" }), "closed");
+  // An accepted bill mid-ending is Cancelled already.
+  assertEquals(billTicket({ ...acc, ending_at: before }, NOW), { ticket_status: "cancelled", cancel_reason: "closed" });
+});
+
+Deno.test("MESITA-5543: every stored status and ending reads a catalog key; only Cancelled carries a reason", () => {
+  const keys = ticketStatuses("visit").map((s) => s.key);
+  const reasons = Object.keys(VISIT_CANCEL_REASONS);
+  let seen = 0;
+  for (const status of STORED_STATUSES.visit) {
+    for (const deadline_at of [later, before]) {
+      for (const ended_by of [null, "guest", "waiter", "timer"] as const) {
+        for (const left_by of [null, "guest", "waiter"] as const) {
+          for (const not_mine of [false, true]) {
+            for (const charging_at of [null, before]) {
+              for (const ending_at of [null, before]) {
+                const t = billTicket({ ...acc, status, deadline_at, ended_by, left_by, not_mine, charging_at, ending_at }, NOW);
+                assertEquals(keys.includes(t.ticket_status), true);
+                assertEquals(t.cancel_reason !== null, t.ticket_status === "cancelled");
+                if (t.cancel_reason) assertEquals(reasons.includes(t.cancel_reason), true);
+                seen++;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  assertEquals(seen, 7 * 2 * 4 * 3 * 2 * 2 * 2);
+});
+
+Deno.test("MESITA-5543: both screens' reads carry the two fields, and `state` is unchanged", () => {
+  const rows: BillRow[] = [
+    bill,
+    acc,
+    { ...acc, charging_at: before },
+    { ...acc, status: "paid", paid_at: before },
+    { ...bill, deadline_at: before },
+    { ...bill, status: "cancelled", ended_by: "waiter" },
+    { ...bill, status: "cancelled", ended_by: "timer" },
+    { ...bill, status: "cancelled", not_mine: true, ended_by: "guest" },
+  ];
+  for (const row of rows) {
+    for (const v of [guestBillView(row, NOW), staffBillView(row, NOW)]) {
+      assertEquals(v.state, billState(row, NOW));
+      assertEquals({ ticket_status: v.ticket_status, cancel_reason: v.cancel_reason }, billTicket(row, NOW));
+    }
+  }
+  const g = guestBillView({ ...bill, status: "cancelled", not_mine: true, ended_by: "guest" }, NOW);
+  assertEquals([g.state, g.ticket_status, g.cancel_reason], ["cancelled", "cancelled", "not_my_bill"]);
+  const w = staffBillView({ ...bill, status: "cancelled", ended_by: "timer" }, NOW);
+  assertEquals([w.state, w.ticket_status, w.cancel_reason], ["expired", "cancelled", "timed_out"]);
+});
+
+Deno.test("MESITA-5543: the catalog's visit mappers are called in pay-bill.ts and nowhere else in the bill code", async () => {
+  const dir = new URL(".", import.meta.url);
+  const callers: string[] = [];
+  for await (const f of Deno.readDir(dir)) {
+    if (!f.isFile || !f.name.endsWith(".ts") || f.name.endsWith(".test.ts")) continue;
+    const code = await Deno.readTextFile(new URL(f.name, dir));
+    if (/visitTicketStatus|visitCancelReason/.test(code)) callers.push(f.name);
+  }
+  assertEquals(callers, ["pay-bill.ts"]);
 });
