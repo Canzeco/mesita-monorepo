@@ -304,8 +304,9 @@ export function isDefinitiveRefusal(status: number | null, code: string | null, 
   return status !== null && status >= 400 && status < 500;
 }
 
-/** "$500.00MX" / "$25.00" — always two decimals (MESITA-3767). One formatter with the
- *  staff's proof page (web-visit), so both screens print the same peso. */
+/** "MX$500" / "US$25.50": the one money format (moneyLabel, MESITA-5559).
+ *  One formatter with the staff's proof page (web-visit), so both screens
+ *  print the same peso. */
 export const money = moneyLabel;
 
 // ── Paying from credit (MESITA-3304, W2a) ───────────────────────────────────

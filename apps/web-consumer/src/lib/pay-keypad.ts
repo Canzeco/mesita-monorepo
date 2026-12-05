@@ -14,7 +14,7 @@
 //              the formatter's own prefix and suffix for the currency, the
 //              whole part grouped, the decimals exactly as typed, and the
 //              cents not typed yet as a muted ghost, so an amount always
-//              reads with two decimals ("$20.00MX", MESITA-3766).
+//              reads with two decimals ("MX$20.00", MESITA-3766).
 //
 // MESITA-4708: payProblem, tipWays, paySplit and payButton left with the card
 // part of a bill (they weighed card against cash). Every peso is still the
@@ -72,8 +72,8 @@ export function draftTip(text: string | undefined | null): string {
 }
 
 /** The typed amount as the screen draws it. `prefix` and `suffix` are what
- *  the money formatter puts around an amount in this currency (pesos read
- *  "$" before and "MX" after); `body` is what the guest typed, the whole
+ *  the money formatter puts around an amount in this currency (pesos read "MX$"
+ *  before and nothing after); `body` is what the guest typed, the whole
  *  part with thousands separators and the decimal part exactly as typed
  *  ("12." stays "12."); `ghost` is the rest of the two decimals, drawn muted,
  *  so the amount always reads with cents: "20" shows "20" + ".00", "20.5"

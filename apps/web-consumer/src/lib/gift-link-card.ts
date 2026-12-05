@@ -31,7 +31,7 @@ export function giftSignTitle(gift: { line: string; claimed: boolean }): string 
   return gift.claimed ? `${gift.line}. Someone already took it.` : `${gift.line}. Sign in to take it.`;
 }
 
-/** "$100.00MX of credit at Orinoco", or "Claimed: $100.00MX of credit at
+/** "MX$100 of credit at Orinoco", or "Claimed: MX$100 of credit at
  *  Orinoco" once someone took it (MESITA-4367). */
 export function giftLine(amount: string, placeName: string | null, claimed: boolean): string {
   const line = placeName ? `${amount} of credit at ${placeName}` : `${amount} of credit`;

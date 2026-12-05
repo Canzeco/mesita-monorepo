@@ -21,24 +21,31 @@ export function amountText(cents: number): string {
   return (cents / 100).toFixed(cents % 100 === 0 ? 0 : 2);
 }
 
-/** "$500.00MX" or "$170.50MX": every amount reads with its cents, always
- *  two decimals (MESITA-3767, Pato: "20.00 always ... specially for
- *  dollars"); pesos carry MX after the amount (MESITA-3491). Amounts are
- *  whole cents everywhere: a non-integer here is a bug upstream, so it is
- *  rounded to the cent rather than shown with stray digits. */
+/** The prefix each currency reads with. Dollars are "US$", never a bare
+ *  "$", which reads as pesos in Mexico. Any other currency takes the en-US
+ *  symbol, which already names it ("CA$", "€"). */
+const PREFIX: Record<string, string> = { MXN: "MX$", USD: "US$" };
+
+/** THE ONE MONEY FORMAT (MESITA-5559, Genesis Rule 4): "MX$1,150",
+ *  "MX$170.50", "US$29". The currency goes first, a whole amount has no
+ *  cents, and an amount with cents shows both. Every amount a guest reads
+ *  comes from here, so no screen shows a bare "$". Amounts are whole cents
+ *  everywhere: a non-integer here is a bug upstream, so it is rounded to the
+ *  cent rather than shown with stray digits. */
 export function moneyLabel(cents: number, currency: string): string {
   const code = currency.toUpperCase();
   const c = Math.round(cents);
+  // Yen and Chilean pesos have no cents (MESITA-3923).
+  const digits = code === "JPY" || code === "CLP" || c % 100 === 0 ? 0 : 2;
+  const sign = c < 0 ? "-" : "";
+  const amount = Math.abs(c) / 100;
+  const fraction = { minimumFractionDigits: digits, maximumFractionDigits: digits };
   try {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: code,
-      // Yen and Chilean pesos have no cents (MESITA-3923).
-      minimumFractionDigits: code === "JPY" || code === "CLP" ? 0 : 2,
-      maximumFractionDigits: code === "JPY" || code === "CLP" ? 0 : 2,
-    }).format(c / 100).replace(/^(-?)MX\$(.*)$/, "$1$$$2MX");
+    const prefix = PREFIX[code];
+    if (prefix) return `${sign}${prefix}${new Intl.NumberFormat("en-US", fraction).format(amount)}`;
+    return `${sign}${new Intl.NumberFormat("en-US", { style: "currency", currency: code, ...fraction }).format(amount)}`;
   } catch {
-    return `${(c / 100).toFixed(2)} ${code}`;
+    return `${sign}${amount.toFixed(digits)} ${code}`;
   }
 }
 

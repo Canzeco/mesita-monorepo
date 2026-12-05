@@ -29,7 +29,7 @@ export function GiftCardFace({
 }: {
   name: string;
   photo: string | null;
-  /** Formatted, "$200.00MX". */
+  /** Formatted, "MX$200". */
   amount: string;
 }) {
   return (

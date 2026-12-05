@@ -112,12 +112,19 @@ describe("amountShown", () => {
     expect(amountShown("0.5", "mxn").body).toBe("0.5");
     expect(amountShown("1250.50", "mxn").body).toBe("1,250.50");
   });
-  it("a typed amount, with its ghost cents, reads as the money formatter writes it", () => {
+  // The field keeps its ghost cents while the guest types (MESITA-3766); the
+  // formatter drops them on a whole amount (MESITA-5559), so the two agree
+  // on the currency and the digits, and on the cents when there are any.
+  it("a typed amount reads as the money formatter writes it, plus its ghost cents", () => {
     for (const [text, cents] of [["1250", 125000], ["1250.5", 125050], ["0", 0]] as const) {
       for (const cur of ["mxn", "usd"]) {
         const a = amountShown(text, cur);
-        expect(a.prefix + a.body + a.ghost + a.suffix).toBe(money(cents, cur));
+        const whole = cents % 100 === 0;
+        expect(a.prefix + a.body + (whole ? "" : a.ghost) + a.suffix).toBe(money(cents, cur));
+        expect(a.suffix).toBe("");
       }
     }
+    expect(amountShown("", "mxn").prefix).toBe("MX$");
+    expect(amountShown("", "usd").prefix).toBe("US$");
   });
 });

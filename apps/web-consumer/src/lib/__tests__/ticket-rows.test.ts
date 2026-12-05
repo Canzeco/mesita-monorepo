@@ -210,7 +210,7 @@ describe("a pre-merge voucher_200 receipt", () => {
     const bonus = e("bonus", 2000, { purchase_id: "old-small" });
     const r = only(walletRows(wallet([buy, bonus])));
     expect(r.big).toBe(money(20000, "MXN"));
-    expect(r.big).toBe("$200.00MX");
+    expect(r.big).toBe("MX$200");
     expect(r.line).toContain(`+${money(2000, "MXN")} bonus`);
   });
 });

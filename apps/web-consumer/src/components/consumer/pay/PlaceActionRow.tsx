@@ -32,7 +32,7 @@ export function PlaceActionRow({
   amount: string;
   /** Why the card can't be used; it replaces the balance. */
   subtitle?: string | null;
-  /** "$50.00MX" still landing here. The preview says pending and no time
+  /** "MX$50" still landing here. The preview says pending and no time
    *  (Pato, 2026-11-26, MESITA-5016). The Loyalty Card page still says when. */
   pending?: string | null;
   placeId?: string;

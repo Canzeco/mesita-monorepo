@@ -71,7 +71,7 @@ const LIMIT: Record<VoucherKey, string> = {
 };
 
 /** PAID NOW, BONUS IN 3 HOURS (MESITA-5145): before the guest pays, both
- *  parts: "$1,000.00MX to use now · +$150.00MX bonus in 3 hours". */
+ *  parts: "MX$1,000 to use now · +MX$150 bonus in 3 hours". */
 function offerFacts(key: VoucherKey, line: VoucherCatalogLine, currency: string) {
   const bonus = line.price_cents > 0 ? `${Math.round((line.bonus_cents / line.price_cents) * 100)}% bonus` : null;
   return {
