@@ -215,5 +215,145 @@
     "newPosts_other": "{{count}} new posts",
     "checking": "Checking for new posts",
     "upToDate": "Up to date"
+  },
+  "home": {
+    "likes": {
+      "one": "{{name}} likes this",
+      "others_one": "{{name}} and {{others}} other like this",
+      "others_other": "{{name}} and {{others}} others like this",
+      "noName_one": "likes this",
+      "noName_other": "like this",
+      "label_one": "Liked by {{count}} person",
+      "label_other": "Liked by {{count}} people"
+    },
+    "addPlace": {
+      "notYet": "Not on Mesita yet?",
+      "aiBuilds": "Add it, and an AI builds its profile"
+    },
+    "soon": "{{name}} is coming soon",
+    "catalog": {
+      "loadingNew": "Loading new places",
+      "loadingMore": "Loading more places",
+      "savedEmptyTitle": "Nothing saved yet",
+      "savedEmptyLine": "Tap the heart on a place and it lands here.",
+      "failedTitle": "Couldn't load the catalog",
+      "failedLine": "Tonight's places didn't come back. Try again in a moment.",
+      "emptyTitle": "No places yet",
+      "emptyLine": "Check back soon.",
+      "familyEmptyTitle": "Nothing in {{family}} here yet",
+      "familyEmptyLine": "Try another family, or another location."
+    },
+    "social": {
+      "row": {
+        "saved": "<who>{{who}}</who> liked <place>{{place}}</place>",
+        "viewed": "<who>{{who}}</who> viewed <place>{{place}}</place>"
+      },
+      "profileOf": "{{name}}'s profile",
+      "tile": {
+        "saved": "Liked {{place}}, {{ago}}",
+        "viewed": "Viewed {{place}}, {{ago}}"
+      },
+      "emptyViews": "No views yet",
+      "emptyLikes": "No likes yet",
+      "profileFailed": "Couldn't load this profile",
+      "profileGone": "This profile isn't available",
+      "failedTitle": "Couldn't load Social",
+      "emptyTitle": "No activity yet",
+      "emptyLine": "When members like or view a place, it shows up here.",
+      "blocked": {
+        "private": {
+          "title": "Your profile is private",
+          "description": "Make it public to see what other guests view and like."
+        },
+        "minor": {
+          "title": "Social is for guests over 18",
+          "description": "Your profile is always private."
+        },
+        "no_birth_year": {
+          "title": "Add your year of birth",
+          "description": "Then you can see what other guests view and like."
+        }
+      }
+    },
+    "location": {
+      "searchFailed": "Couldn't search right now.",
+      "openFailed": "Couldn't open that place",
+      "searching": "Searching…",
+      "noMatches": "No matches yet",
+      "shareHint": "Tap to share where you are",
+      "confirmHint": "Confirm this spot on the map",
+      "signInTitle": "Sign in to search any place",
+      "signInLine": "Then search a city or save a spot",
+      "addHint": "Home, work — any spot on the map",
+      "listFull": "8 saved · remove one first"
+    },
+    "pin": {
+      "finding": "Finding the address…",
+      "was": "Was: {{name}}",
+      "adjust": "Move the map to adjust the pin",
+      "place": "Move the map to place the pin",
+      "searchFailed": "Couldn't search right now",
+      "saveFailed": "Couldn't keep this spot on this device",
+      "locationOff": "Location is off",
+      "mapFailed": "Map didn't load"
+    }
+  },
+  "search": {
+    "unavailable": "Search is unavailable right now. Try again.",
+    "failed": "Search failed — try again.",
+    "areaFailed": "Couldn't load places in this area.",
+    "notInSnapshot": "This place is on Mesita but isn't in the map snapshot yet — opening it from search is coming soon.",
+    "locationFailed": "Couldn't open that location right now.",
+    "liveMapSoon": "Live map coming soon",
+    "askAiSoon": "We're adding Ask AI in the next version of Mesita.",
+    "results": {
+      "signInTitle": "Sign in to search by name",
+      "signInLine": "Or clear the search to browse the map.",
+      "noMatches": "No matches found",
+      "tryFullName": "Try the full name, or clear the search to browse the map.",
+      "basicProfile": "Basic Mesita profile",
+      "noProfile": "No profile yet"
+    },
+    "add": {
+      "nothingFor": "Nothing here for {{family}} yet. Takes under 10 seconds.",
+      "nothing": "Nothing here yet. Takes under 10 seconds.",
+      "notYet": "Not on Mesita yet? Takes under 10 seconds.",
+      "googleFailed": "Couldn't search Google right now.",
+      "searchingGoogle": "Searching Google",
+      "searchingGoogleNow": "Searching Google…",
+      "noGoogleMatch": "No places on Google match that.",
+      "findTitle": "Find any place on Google",
+      "findLinePrice": "Not on Mesita yet? Add it for {{price}}.",
+      "findLine": "Not on Mesita yet? Add it."
+    },
+    "generate": {
+      "openingCheckout": "Opening checkout…",
+      "openingProfile": "Opening profile…",
+      "failedTitle": "Couldn't add this place",
+      "refusedTitle": "Can't add this place",
+      "addNamed": "Add {{name}} to Mesita",
+      "adding": "Adding…",
+      "addThis": "Add this place?",
+      "onePayment": "One payment of {{price}}",
+      "fromGoogle": "We'll build its profile from Google.",
+      "failed": "Couldn't add that place right now.",
+      "perkAiTitle": "An AI builds its profile",
+      "perkAiLine": "It searches the web for the place's details",
+      "perkPhotosTitle": "Photos, hours and more",
+      "perkPhotosLine": "What it serves, its prices, where it is",
+      "perkSeenTitle": "Seen by everyone on Mesita",
+      "perkSeenLine": "On Home, Search and the map, for every guest",
+      "notOnMesita": "This place isn't on Mesita yet.",
+      "thisPlace": "This place",
+      "photoBy": "Photo: {{author}} · Google",
+      "unavailable": "This place isn't available."
+    },
+    "return": {
+      "notFound": "We couldn't find this payment.",
+      "confirming": "Confirming your payment",
+      "confirmingNow": "Confirming your payment…",
+      "fewSeconds": "This takes a few seconds.",
+      "wrong": "Something went wrong"
+    }
   }
 }

@@ -215,5 +215,145 @@
     "newPosts_other": "{{count}} publicaciones nuevas",
     "checking": "Buscando publicaciones nuevas",
     "upToDate": "Al día"
+  },
+  "home": {
+    "likes": {
+      "one": "A {{name}} le gusta esto",
+      "others_one": "A {{name}} y {{others}} más les gusta esto",
+      "others_other": "A {{name}} y {{others}} más les gusta esto",
+      "noName_one": "le gusta esto",
+      "noName_other": "les gusta esto",
+      "label_one": "A {{count}} persona le gusta esto",
+      "label_other": "A {{count}} personas les gusta esto"
+    },
+    "addPlace": {
+      "notYet": "¿Aún no está en Mesita?",
+      "aiBuilds": "Agrégalo y una IA arma su perfil"
+    },
+    "soon": "{{name}} llega pronto",
+    "catalog": {
+      "loadingNew": "Cargando lugares nuevos",
+      "loadingMore": "Cargando más lugares",
+      "savedEmptyTitle": "Aún no guardas nada",
+      "savedEmptyLine": "Toca el corazón de un lugar y aparecerá aquí.",
+      "failedTitle": "No pudimos cargar el catálogo",
+      "failedLine": "Los lugares de hoy no llegaron. Inténtalo de nuevo en un momento.",
+      "emptyTitle": "Aún no hay lugares",
+      "emptyLine": "Vuelve pronto.",
+      "familyEmptyTitle": "Aún no hay nada de {{family}} aquí",
+      "familyEmptyLine": "Prueba otra familia u otra ubicación."
+    },
+    "social": {
+      "row": {
+        "saved": "A <who>{{who}}</who> le gustó <place>{{place}}</place>",
+        "viewed": "<who>{{who}}</who> vio <place>{{place}}</place>"
+      },
+      "profileOf": "Perfil de {{name}}",
+      "tile": {
+        "saved": "Le gustó {{place}}, {{ago}}",
+        "viewed": "Vio {{place}}, {{ago}}"
+      },
+      "emptyViews": "Aún no hay vistas",
+      "emptyLikes": "Aún no hay me gusta",
+      "profileFailed": "No pudimos cargar este perfil",
+      "profileGone": "Este perfil no está disponible",
+      "failedTitle": "No pudimos cargar Social",
+      "emptyTitle": "Aún no hay actividad",
+      "emptyLine": "Cuando alguien dé me gusta o vea un lugar, aparecerá aquí.",
+      "blocked": {
+        "private": {
+          "title": "Tu perfil es privado",
+          "description": "Hazlo público para ver lo que otras personas ven y les gusta."
+        },
+        "minor": {
+          "title": "Social es para mayores de 18",
+          "description": "Tu perfil siempre es privado."
+        },
+        "no_birth_year": {
+          "title": "Agrega tu año de nacimiento",
+          "description": "Así podrás ver lo que otras personas ven y les gusta."
+        }
+      }
+    },
+    "location": {
+      "searchFailed": "No pudimos buscar en este momento.",
+      "openFailed": "No pudimos abrir ese lugar",
+      "searching": "Buscando…",
+      "noMatches": "Aún no hay resultados",
+      "shareHint": "Toca para compartir dónde estás",
+      "confirmHint": "Confirma este punto en el mapa",
+      "signInTitle": "Inicia sesión para buscar cualquier lugar",
+      "signInLine": "Luego busca una ciudad o guarda un punto",
+      "addHint": "Home, Work o cualquier punto del mapa",
+      "listFull": "8 guardados · borra uno primero"
+    },
+    "pin": {
+      "finding": "Buscando la dirección…",
+      "was": "Antes: {{name}}",
+      "adjust": "Mueve el mapa para ajustar el pin",
+      "place": "Mueve el mapa para colocar el pin",
+      "searchFailed": "No pudimos buscar en este momento",
+      "saveFailed": "No pudimos guardar este punto en este dispositivo",
+      "locationOff": "La ubicación está apagada",
+      "mapFailed": "El mapa no cargó"
+    }
+  },
+  "search": {
+    "unavailable": "Search no está disponible ahora. Inténtalo de nuevo.",
+    "failed": "Search falló; inténtalo de nuevo.",
+    "areaFailed": "No pudimos cargar los lugares de esta zona.",
+    "notInSnapshot": "Este lugar está en Mesita pero aún no aparece en el mapa; pronto podrás abrirlo desde la búsqueda.",
+    "locationFailed": "No pudimos abrir esa ubicación en este momento.",
+    "liveMapSoon": "El mapa en vivo llega pronto",
+    "askAiSoon": "Estamos agregando Ask AI en la próxima versión de Mesita.",
+    "results": {
+      "signInTitle": "Inicia sesión para buscar por nombre",
+      "signInLine": "O borra la búsqueda para explorar el mapa.",
+      "noMatches": "No encontramos resultados",
+      "tryFullName": "Prueba con el nombre completo o borra la búsqueda para explorar el mapa.",
+      "basicProfile": "Perfil básico de Mesita",
+      "noProfile": "Aún sin perfil"
+    },
+    "add": {
+      "nothingFor": "Aún no hay nada de {{family}} aquí. Toma menos de 10 segundos.",
+      "nothing": "Aún no hay nada aquí. Toma menos de 10 segundos.",
+      "notYet": "¿Aún no está en Mesita? Toma menos de 10 segundos.",
+      "googleFailed": "No pudimos buscar en Google en este momento.",
+      "searchingGoogle": "Buscando en Google",
+      "searchingGoogleNow": "Buscando en Google…",
+      "noGoogleMatch": "Ningún lugar de Google coincide.",
+      "findTitle": "Encuentra cualquier lugar en Google",
+      "findLinePrice": "¿Aún no está en Mesita? Agrégalo por {{price}}.",
+      "findLine": "¿Aún no está en Mesita? Agrégalo."
+    },
+    "generate": {
+      "openingCheckout": "Abriendo el pago…",
+      "openingProfile": "Abriendo el perfil…",
+      "failedTitle": "No pudimos agregar este lugar",
+      "refusedTitle": "No se puede agregar este lugar",
+      "addNamed": "¿Agregar {{name}} a Mesita?",
+      "adding": "Agregando…",
+      "addThis": "¿Agregar este lugar?",
+      "onePayment": "Un solo pago de {{price}}",
+      "fromGoogle": "Armaremos su perfil con datos de Google.",
+      "failed": "No pudimos agregar ese lugar en este momento.",
+      "perkAiTitle": "Una IA arma su perfil",
+      "perkAiLine": "Busca en la web los datos del lugar",
+      "perkPhotosTitle": "Fotos, horarios y más",
+      "perkPhotosLine": "Qué sirve, sus precios, dónde está",
+      "perkSeenTitle": "Visible para todos en Mesita",
+      "perkSeenLine": "En Home, Search y el mapa, para todos",
+      "notOnMesita": "Este lugar aún no está en Mesita.",
+      "thisPlace": "Este lugar",
+      "photoBy": "Foto: {{author}} · Google",
+      "unavailable": "Este lugar no está disponible."
+    },
+    "return": {
+      "notFound": "No encontramos este pago.",
+      "confirming": "Confirmando tu pago",
+      "confirmingNow": "Confirmando tu pago…",
+      "fewSeconds": "Esto tarda unos segundos.",
+      "wrong": "Algo salió mal"
+    }
   }
 }
