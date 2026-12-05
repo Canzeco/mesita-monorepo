@@ -27,6 +27,10 @@ export const PLACE_READ_TABLE: Record<string, PlaceTable> = {
   credit_limit_cents: "places",
   creation_payment_id: "places",
   request_count: "places",
+  // The closed stamp only admin_close_place writes (MESITA-5579), read by All places (MESITA-5735).
+  closed_at: "places",
+  closed_by: "places",
+  closed_note: "places",
   visiting_weights: "place_enrichment",
 };
 

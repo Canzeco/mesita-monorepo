@@ -79,7 +79,7 @@ export async function listCreditLines(admin: SupabaseClient, input: { pendingOnl
       readPlaces(admin, "id, name, google_name", { raw: true }).in("id", ids),
       admin.rpc("place_credit_room_batch", { p_place_ids: ids, p_livemode: livemode }),
       admin.from("place_settings").select(`place_id, ${ADMIN_OFFERS_COLUMNS}`).in("place_id", ids),
-      admin.from("places").select("id, closed_at, closed_by, closed_note").in("id", ids).not("closed_at", "is", null),
+      readPlaces(admin, "id, closed_at, closed_by, closed_note", { raw: true }).in("id", ids).not("closed_at", "is", null),
     ])
     : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
   if (profilesRes.error) return json({ ok: false, error: `place_profiles: ${profilesRes.error.message}` }, 500);
