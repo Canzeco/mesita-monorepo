@@ -1,14 +1,14 @@
 "use client";
 
 // Visits as rows (MESITA-4732, design review 2026-11-23: "Visits is rows, not
-// a table"). A row reads guest · time · status · total, with a short "$X in
-// credit" line when credit paid part of the bill; a click opens its modal
-// (MESITA-5379; it expanded in place before) with the bill's breakdown (bill,
-// tip, card, cash, credit, cashback), the ticket, the waiter and the visit's
-// id, and buttons to the guest and the rows it links to. No
-// payment chips: a visit's bill is paid by credit or cash, which Payments
-// (card charges only) does not list. Same data, filters (?id=, ?customer=) and Older
-// paging as every Monitor list; the server names guests (masked).
+// a table"). A row reads guest · status, then time · reason · waiter, the
+// total on the right, and under them how the bill was paid: card, cash,
+// credit, each with its amount (design pass MESITA-5781); a click opens its
+// modal (MESITA-5379; it expanded in place before) with the bill's breakdown
+// (bill, tip, card, cash, credit, cashback), the ticket, the waiter and the
+// visit's id, and buttons to the guest and the rows it links to. Same data,
+// filters (?id=, ?customer=) and Older paging as every Monitor list; the
+// server names guests (masked).
 
 import { useState } from "react";
 import { listMonitor } from "@/lib/business-api";
@@ -27,10 +27,12 @@ import {
   type MonitorRow,
 } from "@/lib/monitor";
 import { collectedCents } from "@/lib/monitor-columns";
-import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
+import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
+import type { Icon } from "@phosphor-icons/react";
+import { CoinsIcon, CreditCardIcon, MoneyIcon } from "@phosphor-icons/react/dist/ssr";
 import { GuestAvatar } from "./GuestAvatar";
-import { FilterBanner, rowActions } from "./MonitorList";
+import { FilterBanner, MonitorEmpty, rowActions } from "./MonitorList";
 import { VisitBadge } from "./VoucherBadge";
 import { OPENS, RowModal, useOpenRow } from "./RowModal";
 import { VisitBreakdown } from "./VisitBreakdown";
@@ -54,30 +56,69 @@ function status(row: MonitorRow): string {
   return isSplit(row) ? `Split · ${n(row, "shares")}` : rowStatus("visits", row);
 }
 
+/** How the bill was paid (MESITA-5781): card, cash, credit, the parts the
+ *  server sent that are not zero, each with its icon and its amount in the
+ *  row's currency. None on a split bill (its shares say it) or a cancelled
+ *  one (nothing was collected). */
+const METHODS: Array<{ key: string; label: string; icon: Icon }> = [
+  { key: "card_cents", label: "Card", icon: CreditCardIcon },
+  { key: "outside_cents", label: "Cash", icon: MoneyIcon },
+  { key: "credit_cents", label: "Credit", icon: CoinsIcon },
+];
+
+function PaidWith({ row }: { row: MonitorRow }) {
+  if (isSplit(row) || cancelReason(row)) return null;
+  const parts = METHODS.filter((m) => n(row, m.key) > 0);
+  if (parts.length === 0) return null;
+  return (
+    <span className="text-muted-foreground col-span-2 col-start-2 flex min-w-0 flex-wrap gap-x-3 gap-y-0.5 pt-1 text-xs">
+      <span className="sr-only">Paid with</span>
+      {parts.map(({ key, label, icon: Mark }) => (
+        <span key={key} className="inline-flex items-center gap-1 whitespace-nowrap">
+          <Mark size={12} weight="fill" aria-hidden />
+          {label}
+          <span className="text-foreground font-medium tabular-nums">{money(n(row, key), row.currency)}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
 function VisitRow({ row, timezone, onOpen, fresh }: { row: MonitorRow; timezone: string; onOpen: () => void; fresh: boolean }) {
   const name = row.guest ?? "Deleted guest";
-  const credit = isSplit(row) ? 0 : n(row, "credit_cents");
   const why = cancelReason(row);
+  // An amount is struck through on a cancelled bill; a word ("No bill yet") is
+  // never an amount, so it is never struck and reads quiet.
+  const amount = isSplit(row) || row.payload.bill_cents != null;
   return (
     <li id={row.id} className={cn(fresh && FRESH_ROW)}>
       <button
         type="button"
         onClick={onOpen}
-        className={cn(OPENS, "grid w-full grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-2.5 text-left text-sm sm:px-5")}
+        className={cn(OPENS, "grid w-full grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3 text-left text-sm sm:px-5")}
       >
         <GuestAvatar face={row.customer ? (row.face ?? null) : null} size={32} />
-        <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="flex min-w-0 flex-col gap-1">
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            <span className={cn("truncate font-medium", !row.customer && "text-muted-foreground")}>{name}</span>
+            <span className={cn("min-w-0 truncate font-medium", !row.customer && "text-muted-foreground")}>{name}</span>
             <VisitBadge status={status(row)} color={rowTicket("visits", row)?.color ?? "grey"} />
           </span>
-          {/* MESITA-5799: the waiter who handled it, when a code was entered. */}
-          <span className="text-muted-foreground text-sm">{[when(row.at, timezone), why, waiterName(row)].filter(Boolean).join(" · ")}</span>
+          {/* MESITA-5799: the waiter who handled it, when a code was entered;
+              a cancelled visit's reason reads first after the time. */}
+          <span className="text-muted-foreground text-xs break-words sm:text-sm">
+            {[when(row.at, timezone), why, waiterName(row)].filter(Boolean).join(" · ")}
+          </span>
         </span>
-        <span className="flex flex-col items-end">
-          <span className={cn("font-semibold whitespace-nowrap tabular-nums", why && "text-muted-foreground line-through")}>{total(row)}</span>
-          {credit > 0 ? <span className="text-muted-foreground text-xs whitespace-nowrap tabular-nums">{money(credit, row.currency)} in credit</span> : null}
+        <span
+          className={cn(
+            "self-start pt-0.5 text-right whitespace-nowrap tabular-nums",
+            amount ? "font-semibold" : "text-muted-foreground text-xs sm:text-sm",
+            amount && why && "text-muted-foreground font-medium line-through",
+          )}
+        >
+          {total(row)}
         </span>
+        <PaidWith row={row} />
       </button>
     </li>
   );
@@ -153,7 +194,7 @@ export function VisitRows({
         />
       ) : null}
       {page.rows.length === 0 ? (
-        <p className="text-muted-foreground px-5 py-6 text-sm sm:px-6">{filtered ? "Nothing matches this filter." : EMPTY.visits}</p>
+        <MonitorEmpty text={filtered ? "Nothing matches this filter." : EMPTY.visits} />
       ) : (
         <ul className="divide-border divide-y">
           {page.rows.map((row) => (
@@ -165,7 +206,7 @@ export function VisitRows({
       {page.next ? (
         <button
           type="button"
-          className="text-muted-foreground hover:text-foreground border-border border-t px-5 py-3 text-left text-sm font-semibold sm:px-6"
+          className={cn("text-muted-foreground hover:text-foreground hover:bg-muted/40 border-border min-h-11 border-t px-5 py-3 text-left text-sm font-semibold sm:px-6", FOCUS_RING_CLASS)}
           disabled={busy}
           onClick={() => void older()}
         >
