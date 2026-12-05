@@ -5,6 +5,7 @@
 // MESITA-4641) wears the green ticket with its name.
 import type { Icon } from "@phosphor-icons/react";
 import { CoinsIcon, ConfettiIcon, CreditCardIcon, MoneyIcon, ReceiptIcon, GiftIcon, TicketIcon } from "@phosphor-icons/react/dist/ssr";
+import type { StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
 import { voucherName } from "@/lib/ticket-desk";
 import { cn } from "@/lib/utils";
 
@@ -58,11 +59,30 @@ export function CreditBadge({ kind, voucher }: { kind: string; voucher: string |
   return null;
 }
 
-/** A visit's mark: the footprints, with its status word (Open, Paid…). */
-export function VisitBadge({ status, quiet = false }: { status: string; quiet?: boolean }) {
-  // A checkout that ended Not paid reads grey (MESITA-5275).
+/** The five status colours of the ticket catalog (MESITA-5581): the brand's
+ *  --status-* tokens, a soft fill and the words on it. One colour per status,
+ *  the same on every surface; no badge picks its own. */
+const STATUS_TONE: Record<StatusColor, string> = {
+  green: "bg-(--status-green) text-(color:--status-green-foreground)",
+  amber: "bg-(--status-amber) text-(color:--status-amber-foreground)",
+  blue: "bg-(--status-blue) text-(color:--status-blue-foreground)",
+  grey: "bg-(--status-grey) text-(color:--status-grey-foreground)",
+  red: "bg-(--status-red) text-(color:--status-red-foreground)",
+};
+
+/** A ticket's status box: the catalog's word in the catalog's colour. */
+export function StatusBox({ label, color }: { label: string; color: StatusColor }) {
   return (
-    <span className={cn(PILL, quiet ? "bg-muted text-muted-foreground" : "bg-orange-100 text-orange-800")}>
+    <span className={cn("inline-flex items-center rounded-md px-2 py-1 text-xs leading-none font-semibold whitespace-nowrap", STATUS_TONE[color])}>
+      {label}
+    </span>
+  );
+}
+
+/** A visit's mark: the receipt, with its status word in the status' colour. */
+export function VisitBadge({ status, color }: { status: string; color: StatusColor }) {
+  return (
+    <span className={cn(PILL, STATUS_TONE[color])}>
       <ReceiptIcon size={12} weight="fill" aria-hidden />
       {status}
     </span>
