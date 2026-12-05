@@ -15,6 +15,10 @@ name: rules
 # vocabulary-ratchet.test.ts holds to both filters below) and the files
 # `deno task test:rules` pins: the workflows and .github/required-checks.json.
 #
+# And the glossary of words that stay in English (assets/i18n/glossary.json,
+# MESITA-5704): the catalogs it is held against are under apps/*/src and
+# packages/*/src, already listed.
+#
 # The extension lists below MUST match MD_SCAN_GLOBS and FORBIDDEN_ASSET_GLOBS
 # in scripts/sync-rules.ts — an extension the script scans but this filter omits
 # means the workflow never fires, so the gate reports green because it never
@@ -40,6 +44,7 @@ on:
       - "**/*.heic"
       - "**/*.HEIC"
       - "scripts/**"
+      - "assets/i18n/**"
       - "apps/*/src/**"
       - "packages/*/src/**"
       - "supabase/supabase/functions/**"
@@ -83,6 +88,7 @@ jobs:
               - '**/*.heic'
               - '**/*.HEIC'
               - 'scripts/**'
+              - 'assets/i18n/**'
               - 'apps/*/src/**'
               - 'packages/*/src/**'
               - 'supabase/supabase/functions/**'
@@ -126,3 +132,9 @@ jobs:
 
       - name: Check
         run: deno task sync-rules:check
+
+      # Navigation, buttons, product names and ticket statuses are the same
+      # English word in every language (Genesis L2). This fails a translation
+      # that changed one, and a catalog whose keys are not English's.
+      - name: Check the words that stay in English
+        run: deno task check-glossary
