@@ -1,7 +1,14 @@
 // The one push sender (MESITA-5723). Every push a guest's phone gets goes
 // through here: one Me › Notifications row, one event type, one subject. The
-// caller writes the row first, then hands it here; the text of each kind of
-// event stays with its domain (reservations: _shared/reservations/push.ts).
+// caller writes the row first, then hands it here; which sentence each kind of
+// event says stays with its domain (reservations: _shared/reservations/push.ts),
+// and the sentences themselves, in three languages, are ./push-text.ts.
+//
+//   · the language (MESITA-5826): each device's push is written in the
+//     guest's saved language (consumers.locale), else the language that
+//     device registered with (consumer_push_tokens.locale), else English. Two
+//     devices in different languages each get their own. While the
+//     `guest_language` flag is off every push is English, as the app is;
 //
 //   · the switch: before anything else the sender asks pushAllowed(eventType)
 //     (./policy.ts). A switch that is off sends nothing and takes no try; the
@@ -22,13 +29,17 @@
 //   · a row that reached one device is not sent again when a second device
 //     registers.
 //
-// The payload is what the domain's message says. It never includes an
-// amount, a token or a link. A failed send never throws into the work that
+// The payload is what the domain's message says. Its `data` never includes
+// an amount, a token or a link; an amount a sentence names is moneyLabel's
+// text, with its currency. A failed send never throws into the work that
 // already committed.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { readGuestLocale } from "../consumers/consumer-doc.ts";
 import { deleteDeadPushTokens } from "../consumers/push-tokens.ts";
+import { flagOn } from "../core/flags.ts";
 import { type PushEventType, readPushSwitches, pushAllowed, type PushSwitches } from "./policy.ts";
+import { pickPushLocale, type PushLocale } from "./push-text.ts";
 
 const EXPO_PUSH = "https://exp.host/--/api/v2/push/send";
 const TRIES = 3;
@@ -68,14 +79,19 @@ function readTickets(body: unknown, tokens: string[]): Delivery | null {
   return delivery;
 }
 
+/** One device's copy of a push: its token and the message in its language. */
+export type DevicePush = { token: string; message: PushMessage };
+
 /** Three tries of the same body, until Expo answers with its tickets. The
  *  tickets are the answer: when none is `ok` nothing was sent, and the same
- *  body is not offered again in this send. The response is not logged. */
-export async function deliverPush(tokens: string[], message: PushMessage, post: Post): Promise<Delivery> {
-  const live = tokens.filter((token) => token.length > 0);
+ *  body is not offered again in this send. One request carries every
+ *  device's message, each in its own language. The response is not logged. */
+export async function deliverPush(pushes: DevicePush[], post: Post): Promise<Delivery> {
+  const live = pushes.filter((push) => push.token.length > 0);
   if (live.length === 0) return { sent: false, dead: [] };
-  const body = JSON.stringify(live.map((to) => ({
-    to,
+  const tokens = live.map((push) => push.token);
+  const body = JSON.stringify(live.map(({ token, message }) => ({
+    to: token,
     title: message.title,
     body: message.body,
     data: message.data,
@@ -88,7 +104,7 @@ export async function deliverPush(tokens: string[], message: PushMessage, post: 
         body,
       });
       if (res.ok) {
-        const delivery = readTickets(await res.json(), live);
+        const delivery = readTickets(await res.json(), tokens);
         if (delivery) return delivery;
       }
     } catch {
@@ -114,19 +130,63 @@ export type PushEvent = {
   eventType: PushEventType;
   /** What the event is about: a reservation's id, a purchase's id. */
   subjectId: string;
-  message: PushMessage;
+  /** The message in one language (./push-text.ts). */
+  message: (locale: PushLocale) => PushMessage;
 };
 
-type TokenRow = { token?: string | null };
+/** One of the guest's devices: its token and the language it registered
+ *  with, as stored (a code, or null). */
+export type GuestDevice = { token: string; locale: string | null };
 
-/** The guest's device tokens; null when they could not be read. */
-async function guestTokens(admin: SupabaseClient, consumerId: string): Promise<string[] | null> {
+type TokenRow = { token?: string | null; locale?: string | null };
+
+/** The guest's devices; null when they could not be read. */
+async function guestDevices(admin: SupabaseClient, consumerId: string): Promise<GuestDevice[] | null> {
   const tokens = await admin
     .from("consumer_push_tokens")
-    .select("token")
+    .select("token, locale")
     .eq("consumer_id", consumerId);
   if (tokens.error) return null;
-  return ((tokens.data ?? []) as TokenRow[]).map((item) => item.token ?? "").filter((token) => token.length > 0);
+  return ((tokens.data ?? []) as TokenRow[])
+    .map((item) => ({ token: item.token ?? "", locale: typeof item.locale === "string" ? item.locale : null }))
+    .filter((device) => device.token.length > 0);
+}
+
+/** The guest's saved language, as it bears on a push: null while the
+ *  `guest_language` flag is off (every push English), when they never chose,
+ *  or when the row could not be read (each device's own language then). */
+export type Languages = { enabled: boolean; saved: string | null };
+
+/** The guest's languages, read once and only when a claim was taken, so a
+ *  push that does not go out reads nothing more. Never throws: a failed read
+ *  is English (the flag) or each device's own language (the saved choice). */
+function guestLanguages(admin: SupabaseClient, consumerId: string): () => Promise<Languages> {
+  let read: Promise<Languages> | null = null;
+  const languages = async (): Promise<Languages> => {
+    try {
+      if (!(await flagOn(admin, "guest_language"))) return { enabled: false, saved: null };
+      const saved = await readGuestLocale(admin, consumerId);
+      return { enabled: true, saved: saved.ok ? saved.locale : null };
+    } catch {
+      return { enabled: false, saved: null };
+    }
+  };
+  return () => (read ??= languages());
+}
+
+/** Each device's copy, in its language: the saved choice, else the device's,
+ *  else English (pickPushLocale). One message per language, built once. */
+export function devicePushes(
+  devices: GuestDevice[],
+  languages: Languages,
+  message: (locale: PushLocale) => PushMessage,
+): DevicePush[] {
+  const built = new Map<PushLocale, PushMessage>();
+  return devices.map((device) => {
+    const locale = languages.enabled ? pickPushLocale(languages.saved, device.locale) : "en";
+    if (!built.has(locale)) built.set(locale, message(locale));
+    return { token: device.token, message: built.get(locale)! };
+  });
 }
 
 /** Take a try, send, and write down how it went. True when Expo took it for
@@ -136,7 +196,8 @@ async function guestTokens(admin: SupabaseClient, consumerId: string): Promise<s
 async function sendClaimed(
   admin: SupabaseClient,
   event: PushEvent,
-  tokens: string[],
+  devices: GuestDevice[],
+  languages: () => Promise<Languages>,
   post: Post,
 ): Promise<boolean> {
   const claim = await admin.rpc("consumer_push_event_claim", {
@@ -146,7 +207,7 @@ async function sendClaimed(
   });
   if (claim.error || claim.data !== true) return false;
 
-  const { sent, dead } = await deliverPush(tokens, event.message, post);
+  const { sent, dead } = await deliverPush(devicePushes(devices, await languages(), event.message), post);
   // Sent: closed for good. Refused, by the request or by every ticket: the
   // claim is given back, so the next offer (a device registering) can take
   // the next try without waiting it out.
@@ -180,9 +241,9 @@ async function sendClaimed(
 export async function sendPush(admin: SupabaseClient, event: PushEvent, post: Post = expoPost): Promise<void> {
   try {
     if (!(await pushAllowed(admin, event.eventType))) return;
-    const tokens = await guestTokens(admin, event.consumerId);
-    if (!tokens || tokens.length === 0) return;
-    await sendClaimed(admin, event, tokens, post);
+    const devices = await guestDevices(admin, event.consumerId);
+    if (!devices || devices.length === 0) return;
+    await sendClaimed(admin, event, devices, guestLanguages(admin, event.consumerId), post);
   } catch {
     console.error(`[push] ${event.eventType} ${event.subjectId} not sent`);
   }
@@ -233,9 +294,10 @@ export async function offerUnsentPushes(
   now: Date = new Date(),
 ): Promise<number> {
   try {
-    const tokens = await guestTokens(admin, consumerId);
-    if (!tokens || tokens.length === 0) return 0;
+    const devices = await guestDevices(admin, consumerId);
+    if (!devices || devices.length === 0) return 0;
     // Read once for the whole catch-up.
+    const languages = guestLanguages(admin, consumerId);
     const switches: PushSwitches = await readPushSwitches(admin);
     const allowed = (eventType: PushEventType) => switches[eventType] === true;
 
@@ -270,9 +332,9 @@ export async function offerUnsentPushes(
     owed.sort((a, b) => a.at.localeCompare(b.at));
     let sent = 0;
     for (const { event } of owed) {
-      // A token dropped by an earlier send in this loop is still in `tokens`;
+      // A token dropped by an earlier send in this loop is still in `devices`;
       // Expo answers the same for it and the delete is a no-op.
-      if (await sendClaimed(admin, event, tokens, post)) sent += 1;
+      if (await sendClaimed(admin, event, devices, languages, post)) sent += 1;
     }
     return sent;
   } catch {

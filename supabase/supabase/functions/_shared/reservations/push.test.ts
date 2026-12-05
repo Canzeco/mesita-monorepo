@@ -3,6 +3,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 import type { Post } from "../notifications/push.ts";
 import type { PushEventType } from "../notifications/policy.ts";
+import { PUSH_LOCALES } from "../notifications/push-text.ts";
 import {
   OFFER_MAX,
   OFFER_WINDOW_HOURS,
@@ -42,17 +43,19 @@ Deno.test("no outcome shows its state word on the locked screen", () => {
     "place_cancelled",
     "change_proposed",
   ];
-  const bodies = new Set<string>();
-  for (const outcome of outcomes) {
-    const { body, data } = reservationPushMessage("A", outcome);
-    assertEquals(data.state, outcome);
-    assertEquals(body.includes("_"), false, outcome);
-    assertEquals(body.toLowerCase() === outcome, false, outcome);
-    assertEquals(body.endsWith("."), true, outcome);
-    assertEquals(body === "Updated your reservation.", false, outcome);
-    bodies.add(body);
+  for (const locale of PUSH_LOCALES) {
+    const bodies = new Set<string>();
+    for (const outcome of outcomes) {
+      const { body, data } = reservationPushMessage("A", outcome, locale);
+      assertEquals(data.state, outcome);
+      assertEquals(body.includes("_"), false, outcome);
+      assertEquals(body.toLowerCase() === outcome, false, outcome);
+      assertEquals(body.endsWith("."), true, outcome);
+      assertEquals(body === reservationPushMessage("A", "something new", locale).body, false, `${locale} ${outcome}`);
+      bodies.add(body);
+    }
+    assertEquals(bodies.size, outcomes.length, locale);
   }
-  assertEquals(bodies.size, outcomes.length);
 });
 
 // Genesis L3 point 36 (MESITA-5723): each outcome answers to one switch.
@@ -127,6 +130,12 @@ type Reservation = {
 };
 type State = {
   tokens: string[];
+  /** consumer_push_tokens.locale, by token; none = null (MESITA-5826). */
+  tokenLocales: Record<string, string>;
+  /** consumers.locale: the guest's saved language. */
+  savedLocale: string | null;
+  /** app_config.feature_flags (guest_language). */
+  flags: Record<string, unknown>;
   /** consumer_push_sends, by notification_id. */
   sends: Map<string, Send>;
   notifications: Notification[];
@@ -144,6 +153,9 @@ type State = {
 function newState(tokens: string[] = []): State {
   return {
     tokens,
+    tokenLocales: {},
+    savedLocale: null,
+    flags: {},
     sends: new Map(),
     notifications: [],
     reservations: new Map(),
@@ -190,10 +202,28 @@ function fakeAdmin(state: State) {
           select: (columns: string) => ({
             eq: (column: string, id: number) => ({
               maybeSingle: () => {
-                if (columns !== "notifications_config" || column !== "id" || id !== 1) {
-                  throw new Error("the switches are read from app_config row 1");
+                if (column !== "id" || id !== 1) throw new Error("the switches and flags are read from app_config row 1");
+                // readFlags (core/flags.ts): guest_language decides the push's language.
+                if (columns === "feature_flags") {
+                  return Promise.resolve({ data: { feature_flags: state.flags }, error: null });
                 }
+                if (columns !== "notifications_config") throw new Error(`unexpected app_config columns ${columns}`);
                 return Promise.resolve({ data: { notifications_config: state.switches }, error: null });
+              },
+            }),
+          }),
+        };
+      }
+      // The guest's saved language (MESITA-5826).
+      if (table === "consumers") {
+        return {
+          select: (columns: string) => ({
+            eq: (column: string, id: string) => ({
+              maybeSingle: () => {
+                if (columns !== "locale" || column !== "id" || id !== "c1") {
+                  throw new Error("the guest's language is read from their own row");
+                }
+                return Promise.resolve({ data: { locale: state.savedLocale }, error: null });
               },
             }),
           }),
@@ -201,8 +231,14 @@ function fakeAdmin(state: State) {
       }
       if (table === "consumer_push_tokens") {
         return {
-          select: () => ({
-            eq: () => Promise.resolve({ data: state.tokens.map((token) => ({ token })), error: null }),
+          select: (columns: string) => ({
+            eq: () => {
+              if (columns !== "token, locale") throw new Error("a device is read with its language");
+              return Promise.resolve({
+                data: state.tokens.map((token) => ({ token, locale: state.tokenLocales[token] ?? null })),
+                error: null,
+              });
+            },
           }),
           // deleteDeadPushTokens: the guest's rows holding one of these tokens.
           delete: () => ({
@@ -415,6 +451,63 @@ Deno.test("send: the guest's choice on Reserve is not read; a device gets the pu
   const send = state.sends.get(N1);
   assertEquals(send?.attempts, 1);
   assertEquals(typeof send?.sent_at, "string");
+});
+
+// Genesis L2 point 19 (MESITA-5826): the saved language, else the phone's, else English.
+Deno.test("send: a confirmed table reads in the saved language, else the phone's, else English", async () => {
+  const sent = async (setup: (state: State) => void) => {
+    const state = newState(["ExponentPushToken[x]"]);
+    state.flags = { guest_language: true };
+    setup(state);
+    const { admin } = fakeAdmin(state);
+    const { post, bodies } = poster(true);
+    await sendReservationPush(admin, NOTICE, post);
+    return JSON.parse(bodies[0])[0] as { title: string; body: string };
+  };
+  // Saved es-MX wins over a Portuguese phone.
+  const spanish = await sent((state) => {
+    state.savedLocale = "es-MX";
+    state.tokenLocales["ExponentPushToken[x]"] = "pt-BR";
+  });
+  assertEquals([spanish.title, spanish.body], ["Café Central", "Confirmó tu mesa."]);
+  const portuguese = await sent((state) => (state.tokenLocales["ExponentPushToken[x]"] = "pt-BR"));
+  assertEquals([portuguese.title, portuguese.body], ["Café Central", "Confirmou sua mesa."]);
+  const english = await sent(() => {});
+  assertEquals([english.title, english.body], ["Café Central", "Confirmed your table."]);
+  // The flag off: English, whatever was saved, as the app reads.
+  const off = await sent((state) => {
+    state.flags = {};
+    state.savedLocale = "es-MX";
+  });
+  assertEquals(off.body, "Confirmed your table.");
+});
+
+Deno.test("send: two devices in different languages and no saved choice each get their own", async () => {
+  const state = newState(["ExponentPushToken[es]", "ExponentPushToken[pt]"]);
+  state.flags = { guest_language: true };
+  state.tokenLocales = { "ExponentPushToken[es]": "es-MX", "ExponentPushToken[pt]": "pt-BR" };
+  const { admin } = fakeAdmin(state);
+  const { post, bodies } = poster(true);
+  await sendReservationPush(admin, NOTICE, post);
+  assertEquals(bodies.length, 1);
+  assertEquals(
+    (JSON.parse(bodies[0]) as { to: string; body: string }[]).map((m) => [m.to, m.body]),
+    [["ExponentPushToken[es]", "Confirmó tu mesa."], ["ExponentPushToken[pt]", "Confirmou sua mesa."]],
+  );
+  assertEquals(state.sends.get(N1)?.attempts, 1);
+});
+
+Deno.test("catch-up: a device that registers in Spanish is caught up in Spanish", async () => {
+  const state = newState(["ExponentPushToken[es]"]);
+  state.flags = { guest_language: true };
+  state.tokenLocales = { "ExponentPushToken[es]": "es-MX" };
+  const { admin } = fakeAdmin(state);
+  notified(state, R1, "counter_offer", 1, "", "20000000-0000-4000-8000-000000000001");
+  reserved(state, R1, OFFER_WAITS);
+  const { post, bodies } = poster(true);
+  assertEquals(await offerUnsentReservationPushes(admin, "c1", post, new Date(state.clock)), 1);
+  const [message] = JSON.parse(bodies[0]) as { title: string; body: string }[];
+  assertEquals([message.title, message.body], ["Mesita", "El lugar te ofreció otro horario."]);
 });
 
 Deno.test("send: no device uses up no try", async () => {

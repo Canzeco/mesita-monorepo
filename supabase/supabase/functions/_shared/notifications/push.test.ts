@@ -4,6 +4,9 @@ import { type Delivery, deliverPush, type PushMessage } from "./push.ts";
 
 const MESSAGE: PushMessage = { title: "A", body: "Confirmed your table.", data: { state: "confirmed" } };
 
+/** Every token with the same message. */
+const to = (tokens: string[]) => tokens.map((token) => ({ token, message: MESSAGE }));
+
 /** Expo's 200: one ticket per message, in order. */
 const OK = { status: "ok", id: "ticket" };
 const GONE = { status: "error", message: "not a registered device", details: { error: "DeviceNotRegistered" } };
@@ -14,7 +17,7 @@ const NOT_SENT: Delivery = { sent: false, dead: [] };
 
 Deno.test("a dead provider is tried three times and then stops", async () => {
   let calls = 0;
-  const delivery = await deliverPush(["ExponentPushToken[x]"], MESSAGE, () => {
+  const delivery = await deliverPush(to(["ExponentPushToken[x]"]), () => {
     calls += 1;
     return Promise.resolve(refusal);
   });
@@ -24,7 +27,7 @@ Deno.test("a dead provider is tried three times and then stops", async () => {
 
 Deno.test("the first success is not sent again", async () => {
   let calls = 0;
-  const delivery = await deliverPush(["ExponentPushToken[x]"], MESSAGE, () => {
+  const delivery = await deliverPush(to(["ExponentPushToken[x]"]), () => {
     calls += 1;
     return Promise.resolve(answer([OK]));
   });
@@ -33,7 +36,7 @@ Deno.test("the first success is not sent again", async () => {
 
 Deno.test("no token means no request", async () => {
   let calls = 0;
-  const delivery = await deliverPush(["", ""], MESSAGE, () => {
+  const delivery = await deliverPush(to(["", ""]), () => {
     calls += 1;
     return Promise.resolve(answer([OK]));
   });
@@ -45,8 +48,7 @@ Deno.test("no token means no request", async () => {
 Deno.test("a 200 whose tickets are all errors is not sent, and is not offered again in the same send", async () => {
   let calls = 0;
   const delivery = await deliverPush(
-    ["ExponentPushToken[x]", "ExponentPushToken[y]"],
-    MESSAGE,
+    to(["ExponentPushToken[x]", "ExponentPushToken[y]"]),
     () => {
       calls += 1;
       return Promise.resolve(answer([GONE, BUSY]));
@@ -58,8 +60,7 @@ Deno.test("a 200 whose tickets are all errors is not sent, and is not offered ag
 
 Deno.test("one ok ticket is a send; the token Expo says no device holds is named", async () => {
   const delivery = await deliverPush(
-    ["ExponentPushToken[x]", "", "ExponentPushToken[y]", "ExponentPushToken[z]"],
-    MESSAGE,
+    to(["ExponentPushToken[x]", "", "ExponentPushToken[y]", "ExponentPushToken[z]"]),
     // The empty token is not offered, so the tickets line up with x, y, z.
     () => Promise.resolve(answer([BUSY, GONE, OK])),
   );
@@ -69,7 +70,7 @@ Deno.test("one ok ticket is a send; the token Expo says no device holds is named
 Deno.test("a 200 with no tickets is no answer: the same body is tried again", async () => {
   const bodies: unknown[] = [{}, { data: [] }, "ok"];
   let calls = 0;
-  const delivery = await deliverPush(["ExponentPushToken[x]"], MESSAGE, () => {
+  const delivery = await deliverPush(to(["ExponentPushToken[x]"]), () => {
     const body = bodies[calls];
     calls += 1;
     return Promise.resolve({ ok: true, json: () => Promise.resolve(body) });
@@ -78,7 +79,7 @@ Deno.test("a 200 with no tickets is no answer: the same body is tried again", as
 
   // A body that is not JSON at all.
   calls = 0;
-  const broken = await deliverPush(["ExponentPushToken[x]"], MESSAGE, () => {
+  const broken = await deliverPush(to(["ExponentPushToken[x]"]), () => {
     calls += 1;
     return Promise.resolve({ ok: true, json: () => Promise.reject(new Error("not json")) });
   });

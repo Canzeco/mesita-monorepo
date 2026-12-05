@@ -1,0 +1,150 @@
+// The words of every push, in the guest's language (MESITA-5826; Pato,
+// 2026-12-04, Genesis L2 point 19 and L6).
+//
+// THE LANGUAGES are the message catalogs' codes, the same three as
+// consumers.locale (MESITA-5707) and consumer_push_tokens.locale: en, es-MX
+// and pt-BR. The sender (./push.ts) picks one per device: the guest's saved
+// choice, else the language the device registered with, else English.
+//
+// THE SENTENCES. One flat catalog per language, one key per sentence. A push
+// about a place carries the place's name as its title, never translated; the
+// body is the sentence. A key ending in `.unnamed` is the body when the name
+// is missing and the title is "Mesita". Status words and product names stay
+// in English, by assets/i18n/glossary.json: scripts/check-glossary.ts reads
+// these catalogs beside the apps' own, so a translation that drops a term
+// fails CI.
+//
+// AMOUNTS are never formatted here. A sentence with money names a slot,
+// `{amount}` or `{bonus}`, and the caller passes the text moneyLabel
+// (_shared/core/money-label.ts) built: "MX$1,150", "US$29". The currency
+// stays in front in every language (Genesis Rule 4).
+//
+// The Me › Notifications rows are not built here: each app builds them from
+// the row's payload, in its own catalog.
+//
+// Plain data and pure functions with no import, so the root's Deno
+// (scripts/check-glossary.ts) reads this file as it is.
+
+export const PUSH_LOCALES = ["en", "es-MX", "pt-BR"] as const;
+export type PushLocale = typeof PUSH_LOCALES[number];
+
+/** One of the three codes, exactly as written. */
+export function isPushLocale(value: unknown): value is PushLocale {
+  return typeof value === "string" && (PUSH_LOCALES as readonly string[]).includes(value);
+}
+
+/** A phone's language tag ("es-AR", "pt_PT", "en") as a catalog's code, by
+ *  its base language: es-* is es-MX, pt-* is pt-BR, en-* is en. The app's
+ *  twin is apps/mobile-consumer/src/lib/i18n/language.ts deviceLanguage.
+ *  Null for any other language, and for anything that is not a short tag. */
+export function pushLocaleOf(tag: unknown): PushLocale | null {
+  if (typeof tag !== "string" || tag.length > 35) return null;
+  if (isPushLocale(tag)) return tag;
+  const base = tag.trim().toLowerCase().split(/[-_]/)[0];
+  if (base === "en") return "en";
+  if (base === "es") return "es-MX";
+  if (base === "pt") return "pt-BR";
+  return null;
+}
+
+/** The language of one device's push: the guest's saved choice, else the
+ *  device's own, else English. */
+export function pickPushLocale(saved: unknown, device: unknown): PushLocale {
+  if (isPushLocale(saved)) return saved;
+  if (isPushLocale(device)) return device;
+  return "en";
+}
+
+/** English: the base. Every other catalog has exactly these keys. */
+const EN = {
+  // Reservations (_shared/reservations/push.ts): the place's name is the
+  // title, the sentence says what it did.
+  "reservation.made": "Is being asked for your table.",
+  "reservation.made.unnamed": "The place is being asked for your table.",
+  "reservation.confirmed": "Confirmed your table.",
+  "reservation.confirmed.unnamed": "The place confirmed your table.",
+  "reservation.declined": "Couldn't take your table.",
+  "reservation.declined.unnamed": "The place couldn't take your table.",
+  "reservation.counter_offer": "Offered another time.",
+  "reservation.counter_offer.unnamed": "The place offered another time.",
+  "reservation.change_proposed": "Asked to change your table.",
+  "reservation.change_proposed.unnamed": "The place asked to change your table.",
+  "reservation.unreachable": "Didn't answer when Mesita called.",
+  "reservation.unreachable.unnamed": "The place didn't answer when Mesita called.",
+  "reservation.unresolved": "Didn't confirm your table yet.",
+  "reservation.unresolved.unnamed": "The place didn't confirm your table yet.",
+  "reservation.place_cancelled": "Cancelled your table.",
+  "reservation.place_cancelled.unnamed": "The place cancelled your table.",
+  "reservation.other": "Updated your reservation.",
+  "reservation.other.unnamed": "The place updated your reservation.",
+  // Money (MESITA-5757, MESITA-5809): the place's name is the title.
+  "credit.paid": "{amount} in credits arrived.",
+  "credit.paid_with_bonus": "{amount} in credits arrived. Bonus of {bonus} in 3 hours.",
+  "credit.bonus": "Your bonus of {amount} in credits arrived.",
+  "bill.paid": "{amount} paid.",
+} as const;
+
+export type PushTextKey = keyof typeof EN;
+
+export const PUSH_TEXT: Readonly<Record<PushLocale, Readonly<Record<PushTextKey, string>>>> = {
+  en: EN,
+  "es-MX": {
+    "reservation.made": "Está recibiendo tu solicitud de mesa.",
+    "reservation.made.unnamed": "El lugar está recibiendo tu solicitud de mesa.",
+    "reservation.confirmed": "Confirmó tu mesa.",
+    "reservation.confirmed.unnamed": "El lugar confirmó tu mesa.",
+    "reservation.declined": "No pudo darte la mesa.",
+    "reservation.declined.unnamed": "El lugar no pudo darte la mesa.",
+    "reservation.counter_offer": "Te ofreció otro horario.",
+    "reservation.counter_offer.unnamed": "El lugar te ofreció otro horario.",
+    "reservation.change_proposed": "Pidió cambiar tu mesa.",
+    "reservation.change_proposed.unnamed": "El lugar pidió cambiar tu mesa.",
+    "reservation.unreachable": "No contestó cuando Mesita llamó.",
+    "reservation.unreachable.unnamed": "El lugar no contestó cuando Mesita llamó.",
+    "reservation.unresolved": "Aún no confirma tu mesa.",
+    "reservation.unresolved.unnamed": "El lugar aún no confirma tu mesa.",
+    "reservation.place_cancelled": "Canceló tu mesa.",
+    "reservation.place_cancelled.unnamed": "El lugar canceló tu mesa.",
+    "reservation.other": "Actualizó tu reservación.",
+    "reservation.other.unnamed": "El lugar actualizó tu reservación.",
+    "credit.paid": "Llegaron {amount} en créditos.",
+    "credit.paid_with_bonus": "Llegaron {amount} en créditos. Bono de {bonus} en 3 horas.",
+    "credit.bonus": "Llegó tu bono de {amount} en créditos.",
+    "bill.paid": "{amount} pagados.",
+  },
+  "pt-BR": {
+    "reservation.made": "Está recebendo seu pedido de mesa.",
+    "reservation.made.unnamed": "O lugar está recebendo seu pedido de mesa.",
+    "reservation.confirmed": "Confirmou sua mesa.",
+    "reservation.confirmed.unnamed": "O lugar confirmou sua mesa.",
+    "reservation.declined": "Não conseguiu sua mesa.",
+    "reservation.declined.unnamed": "O lugar não conseguiu sua mesa.",
+    "reservation.counter_offer": "Ofereceu outro horário.",
+    "reservation.counter_offer.unnamed": "O lugar ofereceu outro horário.",
+    "reservation.change_proposed": "Pediu para mudar sua mesa.",
+    "reservation.change_proposed.unnamed": "O lugar pediu para mudar sua mesa.",
+    "reservation.unreachable": "Não atendeu quando a Mesita ligou.",
+    "reservation.unreachable.unnamed": "O lugar não atendeu quando a Mesita ligou.",
+    "reservation.unresolved": "Ainda não confirmou sua mesa.",
+    "reservation.unresolved.unnamed": "O lugar ainda não confirmou sua mesa.",
+    "reservation.place_cancelled": "Cancelou sua mesa.",
+    "reservation.place_cancelled.unnamed": "O lugar cancelou sua mesa.",
+    "reservation.other": "Atualizou sua reserva.",
+    "reservation.other.unnamed": "O lugar atualizou sua reserva.",
+    "credit.paid": "Chegaram {amount} em créditos.",
+    "credit.paid_with_bonus": "Chegaram {amount} em créditos. Bônus de {bonus} em 3 horas.",
+    "credit.bonus": "Chegou seu bônus de {amount} em créditos.",
+    "bill.paid": "{amount} pagos.",
+  },
+};
+
+/** The values a sentence's slots take: amounts as moneyLabel wrote them. */
+export type PushTextValues = Partial<Record<"amount" | "bonus", string>>;
+
+/** One sentence in one language, its slots filled. A slot with no value is
+ *  left as it is written, so a missing amount is visible in a test, never a
+ *  guessed number. English is the fallback for a key a catalog lacks. */
+export function pushText(locale: PushLocale, key: PushTextKey, values: PushTextValues = {}): string {
+  const sentence = PUSH_TEXT[locale]?.[key] ?? EN[key];
+  return sentence.replace(/\{(amount|bonus)\}/g, (slot, name: "amount" | "bonus") => values[name] ?? slot);
+}

@@ -25,5 +25,30 @@
     "Onboard"
   ],
   "ticketStatusLabels": "packages/place-profile/src/lib/ticket-catalog.ts",
-  "exceptions": []
+  "exceptions": [
+    {
+      "file": "supabase/supabase/functions/_shared/notifications/push-text.ts (es-MX)",
+      "key": "reservation.confirmed",
+      "term": "Confirmed",
+      "reason": "A verb, not the ticket status: the push's title is the place's name and the body says what it did (\"Confirmed your table.\"), as the unnamed sentence \"The place confirmed your table.\" does in lower case (MESITA-5826)."
+    },
+    {
+      "file": "supabase/supabase/functions/_shared/notifications/push-text.ts (es-MX)",
+      "key": "reservation.place_cancelled",
+      "term": "Cancelled",
+      "reason": "A verb, not the ticket status: the push's title is the place's name and the body says what it did (\"Cancelled your table.\"), as the unnamed sentence \"The place cancelled your table.\" does in lower case (MESITA-5826)."
+    },
+    {
+      "file": "supabase/supabase/functions/_shared/notifications/push-text.ts (pt-BR)",
+      "key": "reservation.confirmed",
+      "term": "Confirmed",
+      "reason": "A verb, not the ticket status: the push's title is the place's name and the body says what it did (\"Confirmed your table.\"), as the unnamed sentence \"The place confirmed your table.\" does in lower case (MESITA-5826)."
+    },
+    {
+      "file": "supabase/supabase/functions/_shared/notifications/push-text.ts (pt-BR)",
+      "key": "reservation.place_cancelled",
+      "term": "Cancelled",
+      "reason": "A verb, not the ticket status: the push's title is the place's name and the body says what it did (\"Cancelled your table.\"), as the unnamed sentence \"The place cancelled your table.\" does in lower case (MESITA-5826)."
+    }
+  ]
 }
