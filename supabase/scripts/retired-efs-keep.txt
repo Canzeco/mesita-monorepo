@@ -2,10 +2,16 @@
 # each still has a caller outside this repo's current code.
 # supabase/scripts/cleanup-retired-efs.sh reads this file from origin/main
 # and never deletes a slug listed here (whole line, text before any #).
-# Take a slug off once its caller is gone; the next cleanup run deletes it.
+# Take a slug off once its caller is gone, or once every call it gets could
+# only be refused; the next cleanup run deletes it.
 # MESITA-5872: read from function_edge_logs, 2026-11-28 to 2026-12-05.
 
-# Google Calendar subscriptions hold this feed URL (Google-Calendar-Importer).
+# The pre-rename calendar feed. The deployed consumer-web-get-calendar-link
+# (below) was bundled before 6d9ff9aed and still hands out this URL with a
+# valid token, so a guest on phone build 11, 14 or 15 who opens Me > Calendar
+# subscribes to it. It leaves the list together with
+# consumer-web-get-calendar-link. MESITA-5877: the two tokens Google sends it
+# today are revoked (a link reset or a deleted account) and answer 404.
 consumer-web-get-calendar-feed
 
 # Phone builds 11, 14 and 15 of apps/mobile-consumer, made before the renames
