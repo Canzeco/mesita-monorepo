@@ -6,7 +6,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import type { EFEnv } from "../core/auth.ts";
 import { invokeInternalCaller } from "../core/internal.ts";
-import { loadReservationsConfig } from "./reservations-config.ts";
+import { readReservationsConfig } from "./reservations-config.ts";
 import {
   callsOfKind,
   closeUnansweredChanges,
@@ -84,6 +84,15 @@ export async function sweepReservations(
   // idle reminder on a past table waits for the next live minute to be marked
   // skipped; nothing reads it meanwhile.)
   if (!(await hasLiveWork(admin))) return json({ ok: true, idle: true });
+
+  // The retry numbers decide who expires (step 1) and the config gates the
+  // reminder wakes (step 4). A failed read stops the sweep here, as every
+  // other failed read in it does: nothing ends and nothing is woken by the
+  // seeds in place of what Admin › Reservations saved, and the next minute
+  // reads again (MESITA-5641).
+  const cfgRead = await readReservationsConfig(admin);
+  if (!cfgRead.ok) throw new Error(`reservations config read failed: ${cfgRead.error}`);
+  const cfg = cfgRead.config;
 
   const store = supabaseOutcomeStore(admin, env, "cron-reservations-retry");
 
@@ -178,7 +187,6 @@ export async function sweepReservations(
   // ticket still waiting on a retry `expireBeforeMinutes` before the table's
   // time ends as expired, before the wakes below can ring it again. A table
   // the place still holds from before a move is released by its notice.
-  const cfg = await loadReservationsConfig(admin);
   const lead = cfg.retry.expireBeforeMinutes;
   const now = new Date(nowIso);
   const { data: unconfirmedRows, error: unconfirmedErr } = await expireUnconfirmed(
