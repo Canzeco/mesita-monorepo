@@ -34,7 +34,8 @@
     "browser": "Browser language"
   },
   "credit": {
-    "requestLimit": "Your place has reached this month's limit of credit requests. You can ask again next month.",
+    "requestLimit": "Your place has reached its limit of credit requests. You can ask again on {{date}}.",
+    "requestLimitSoon": "Your place has reached its limit of credit requests. You can ask again in a few days.",
     "decisionApproved": "Mesita approved your credit line of {{amount}}.",
     "decisionRejected": "Mesita didn't approve your request for a credit line of {{amount}}.",
     "decisionReason": "Mesita's reason: {{reason}}",

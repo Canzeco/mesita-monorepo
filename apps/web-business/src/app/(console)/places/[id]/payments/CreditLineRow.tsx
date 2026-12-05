@@ -34,6 +34,9 @@ export type UseCreditLines = {
   openDialog: () => void;
   cancel: () => void;
   dialogError: string | null;
+  /** MESITA-5895: when dialogError is REQUEST_LIMIT, the day a slot frees
+   *  (the server's retry_at); null otherwise. */
+  limitRetryAt: string | null;
   /** MESITA-5646: the questionnaire as typed so far, by question key. */
   answers: AnswerDraft;
   answer: (key: string, value: string | boolean) => void;
@@ -69,6 +72,7 @@ export function useCreditLines({
   const [usd, setUsd] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
+  const [limitRetryAt, setLimitRetryAt] = useState<string | null>(null);
   const [requestId, setRequestId] = useState(newRequestId);
   // MESITA-5646: null until the dialog first opens; then what the owner
   // typed, kept through a close so a stray click outside the box loses
@@ -151,6 +155,7 @@ export function useCreditLines({
       setUsd(null);
     }
     if (r.ok) setDraft(null);
+    setLimitRetryAt(next.limitRetryAt ?? null);
     if (next.dialogError) setDialogError(traced(next.dialogError));
     if (next.pageError) onPageError(traced(next.pageError));
     if (next.refresh) {
@@ -171,7 +176,7 @@ export function useCreditLines({
   }
 
   return {
-    openedAt, busy, usd, pick, open, openDialog, cancel, dialogError, answers: draft ?? {}, answer,
+    openedAt, busy, usd, pick, open, openDialog, cancel, dialogError, limitRetryAt, answers: draft ?? {}, answer,
     badField, badFieldTick, termsChanged, termsRefusedTick, send, withdraw,
   };
 }

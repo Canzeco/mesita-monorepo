@@ -22,6 +22,7 @@ import {
   placeCreateOptions,
   type PlanGrantResult,
   planRefundKey,
+  PLAN_UNLISTED_WAIT_MS,
   planRequestId,
   viewOf,
   refundKey,
@@ -1013,13 +1014,13 @@ Deno.test("plans (money): a grant that errors after the place exists is retried 
 Deno.test("plans (money): a refused grant refunds the plan's part only, once; the place stays", async () => {
   const m = memoryDb();
   const s = fakeStripe();
-  const p = fakePlaces([], [{ result: "refused", code: "unlisted" }]);
+  const p = fakePlaces([], [{ result: "refused", code: "archived" }]);
   const row = paidRow(m, { amount_cents: 10900, plan_tier: 1, place_amount_cents: 1000, plan_amount_cents: 9900 });
   s.failNext("refunds", new StripeError("refunds", "api_error", "", 500, "boom"));
   const after = await claimAndCreate(m.db, s.stripe, p.places, row);
   assertEquals(after.status, "created");
   assertEquals(after.plan_status, "refund_pending");
-  assertEquals(after.plan_refund_code, "unlisted");
+  assertEquals(after.plan_refund_code, "archived");
   await sweepPlaceCreates(m.db, s.stripe, p.places, { livemode: false, nowMs: T0, limit: 10, createLimit: 10 });
   await sweepPlaceCreates(m.db, s.stripe, p.places, { livemode: false, nowMs: T0, limit: 10, createLimit: 10 });
   const done = m.rows.get(row.id)!;
@@ -1031,6 +1032,67 @@ Deno.test("plans (money): a refused grant refunds the plan's part only, once; th
   assertEquals(s.refundKeys, [planRefundKey(row.id)]);
   assertEquals(s.calls.filter((c) => c.startsWith("POST refunds")), Array(2).fill(`POST refunds [${planRefundKey(row.id)}]`));
   assertEquals(p.grants.size, 0);
+});
+
+Deno.test("plans (money, MESITA-5893): a paused place's plan waits and is granted once the place is listed again; nothing is refunded", async () => {
+  const m = memoryDb();
+  const s = fakeStripe();
+  const p = fakePlaces([], [{ result: "refused", code: "unlisted" }, { result: "refused", code: "unlisted" }]);
+  const now = Date.now();
+  const row = paidRow(m, { amount_cents: 10900, plan_tier: 1, place_amount_cents: 1000, plan_amount_cents: 9900, paid_at: new Date(now).toISOString() });
+  const after = await claimAndCreate(m.db, s.stripe, p.places, row);
+  assertEquals([after.status, after.plan_status, after.plan_grant_attempts], ["created", "pending", 1]);
+  const sweep = (at: number) => sweepPlaceCreates(m.db, s.stripe, p.places, { livemode: false, nowMs: at, limit: 10, createLimit: 10 });
+  await sweep(now + 60_000);
+  assertEquals([m.rows.get(row.id)!.plan_status, m.rows.get(row.id)!.plan_grant_attempts], ["pending", 2]);
+  await sweep(now + 120_000); // listed again: the grant lands
+  assertEquals(m.rows.get(row.id)!.plan_status, "granted");
+  assertEquals(p.grants.size, 1);
+  assertEquals(s.refundCount(), 0);
+});
+
+Deno.test("plans (money, MESITA-5893): a place still paused past the wait refunds the plan's part, once", async () => {
+  const m = memoryDb();
+  const s = fakeStripe();
+  const p = fakePlaces([], [{ result: "refused", code: "unlisted" }]);
+  const paid = Date.now() - PLAN_UNLISTED_WAIT_MS - 60_000;
+  const row = paidRow(m, { amount_cents: 10900, plan_tier: 1, place_amount_cents: 1000, plan_amount_cents: 9900, paid_at: new Date(paid).toISOString() });
+  const after = await claimAndCreate(m.db, s.stripe, p.places, row);
+  assertEquals([after.plan_status, after.plan_refund_code], ["refunded", "unlisted"]);
+  assertEquals(s.refundParams.map((r) => r.amount), [9900]);
+  assertEquals(p.grants.size, 0);
+});
+
+Deno.test("plans (money, MESITA-5893): a refund owed for a plan whose days landed after all is kept as granted, never refunded", async () => {
+  const m = memoryDb();
+  const s = fakeStripe();
+  const p = fakePlaces([], [{ result: "refused", code: "archived" }]);
+  p.places.planDaysStand = (_place, requestId) => Promise.resolve(p.grants.has(requestId));
+  const row = paidRow(m, { amount_cents: 10900, plan_tier: 1, place_amount_cents: 1000, plan_amount_cents: 9900 });
+  s.failNext("refunds", new StripeError("refunds", "api_error", "", 500, "boom"));
+  const after = await claimAndCreate(m.db, s.stripe, p.places, row);
+  assertEquals(after.plan_status, "refund_pending");
+  // Another runner's grant landed after the refusal: the days stand.
+  p.grants.set(planRequestId(row.id), { placeId: after.place_id!, tier: 1, days: 365, by: GUEST });
+  await sweepPlaceCreates(m.db, s.stripe, p.places, { livemode: false, nowMs: T0, limit: 10, createLimit: 10 });
+  assertEquals(m.rows.get(row.id)!.plan_status, "granted");
+  assertEquals(s.refundCount(), 0);
+});
+
+Deno.test("plans (MESITA-5893): another plan while Stripe will not close the open Checkout answers 503, never the old row's waiting screen", async () => {
+  const m = memoryDb();
+  const s = fakeStripe();
+  const p = fakePlaces();
+  const pro = await startPlaceCreate(startDeps(m, s, p.places, PLANS_ON), { ...START, plan: 1 });
+  const proRow = m.rows.get(String(pro.body.row_id))!;
+  s.failNext(`checkout/sessions/${proRow.checkout_session_id}/expire`, new StripeError("expire", "api_error", "", 500, "boom"));
+  const max = await startPlaceCreate(startDeps(m, s, p.places, PLANS_ON), { ...START, plan: 2 });
+  assertEquals([max.status, max.body.ok, max.body.code], [503, false, "stripe_unavailable"]);
+  assertEquals(statusOf(m, proRow.id), "open");
+  assertEquals(m.rows.size, 1);
+  // Stripe back: the next press closes the Pro Checkout and opens Max.
+  const again = await startPlaceCreate(startDeps(m, s, p.places, PLANS_ON), { ...START, plan: 2 });
+  assertEquals([again.status, statusOf(m, proRow.id)], [200, "expired"]);
 });
 
 Deno.test("plans: a second start with another plan closes the open row's Checkout and opens a fresh row at the new price", async () => {

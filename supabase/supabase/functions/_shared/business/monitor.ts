@@ -5,6 +5,7 @@
 // name a place sees passes maskGuest; the email never leaves the server.
 
 import { maskGuest } from "../wallet/money-admin.ts";
+import { fromStripeAmount } from "../wallet/money.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
 import { StripeError } from "../integrations/stripe/stripe.ts";
 import { type CurrencyTotal, currenciesOf, currencyCode, totalsByCurrency } from "./monitor-analytics.ts";
@@ -188,7 +189,8 @@ export async function readPayouts(
     const data = Array.isArray(list.data) ? (list.data as Array<Record<string, unknown>>) : [];
     const payouts = data.map((p) => ({
       id: String(p.id),
-      amount_cents: Number(p.amount ?? 0),
+      // Stripe answers whole units for a zero-decimal currency; the card reads hundredths.
+      amount_cents: fromStripeAmount(Number(p.amount ?? 0), String(p.currency ?? "mxn")),
       currency: String(p.currency ?? "mxn"),
       status: String(p.status ?? ""),
       arrival_date: iso(p.arrival_date),
@@ -243,8 +245,11 @@ export function synthesizePayouts(
   payouts: RawPayout[],
   nowSec: number,
 ): PayoutsAnalytics {
-  const entries = (xs?: BalanceEntry[]) => (xs ?? []).map((x) => ({ currency: currencyCode(x.currency), cents: Number(x.amount ?? 0) }));
-  const money = (xs: RawPayout[]) => xs.map((p) => ({ currency: currencyCode(p.currency), cents: p.amount }));
+  // Stripe answers a zero-decimal currency in whole units (¥1,000 is 1000);
+  // every amount Mesita shows is in hundredths (MESITA-3923), so it is
+  // converted here, at the boundary (MESITA-5889), or yen read 100 times small.
+  const entries = (xs?: BalanceEntry[]) => (xs ?? []).map((x) => ({ currency: currencyCode(x.currency), cents: fromStripeAmount(Number(x.amount ?? 0), x.currency) }));
+  const money = (xs: RawPayout[]) => xs.map((p) => ({ currency: currencyCode(p.currency), cents: fromStripeAmount(p.amount, p.currency) }));
   const available = entries(balance.available);
   const pending = entries(balance.pending);
   const known = currenciesOf(available, pending, money(payouts));

@@ -10,7 +10,7 @@
 // Every number is integer centavos; a rate is basis points,
 // rounded down.
 
-import { moneyLabel } from "../core/money-label.ts";
+import { isZeroDecimalCurrency, moneyLabel } from "../core/money-label.ts";
 import type { MoneyVoucherKey } from "./money-state.ts";
 
 /** Mesita's fee on a voucher purchase and on the card part of a payment,
@@ -38,11 +38,12 @@ export const MIN_CHARGE_CENTS: Record<string, number> = {
 
 /** EVERY LEDGER AMOUNT IS IN HUNDREDTHS (MESITA-3923), even for a currency
  *  with no cents: ¥1,000 is 100000 here, so every screen formats the same.
- *  Stripe wants yen and Chilean pesos in whole units, so the amount is
- *  converted only at the Stripe boundary, both ways. */
-const ZERO_DECIMAL = new Set(["jpy", "clp"]);
+ *  Stripe wants a zero-decimal currency (yen, Chilean pesos, and the rest of
+ *  Stripe's list, MESITA-5889) in whole units, so the amount is converted
+ *  only at the Stripe boundary, both ways. The list is the one money
+ *  format's, so a label and a conversion never disagree. */
 export function isZeroDecimal(currency: string | null | undefined): boolean {
-  return ZERO_DECIMAL.has((currency ?? "").toLowerCase());
+  return isZeroDecimalCurrency(currency);
 }
 /** A ledger amount as Stripe's `amount` (whole units for yen, rounded). */
 export function toStripeAmount(cents: number, currency: string | null | undefined): number {

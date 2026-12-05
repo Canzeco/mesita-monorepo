@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { apiListPayPlacesBatched, apiListPayPlacesPage, apiPayPlaceCheckout, PAY_BATCH_DEFAULT, type PayDoor, type PayPlace } from "@/lib/api/wallet";
 import { useBalanceLive } from "@/lib/realtime/use-balance-live";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
@@ -104,11 +104,20 @@ export function usePayPlacePages(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listKey, offset]);
 
-  // LIVE BALANCES (MESITA-5803): a balance event re-reads every page held,
-  // from the first, and swaps the list in one piece, so the rows keep their
-  // place and nothing blanks while it reads.
+  // LIVE BALANCES (MESITA-5803): a balance event at a place the list holds
+  // (MESITA-5891: not any place) re-reads every page held, from the first,
+  // and swaps the list in one piece, so the rows keep their place and nothing
+  // blanks while it reads.
   const [quiet, setQuiet] = useState(0);
-  useBalanceLive(useCallback(() => setQuiet((n) => n + 1), []));
+  const heldIds = useRef<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    heldIds.current = new Set((mine?.places ?? []).map((p) => p.place_id.toLowerCase()));
+  }, [mine]);
+  const shows = useCallback((placeId: string) => heldIds.current.has(placeId), []);
+  useBalanceLive(
+    useCallback(() => setQuiet((n) => n + 1), []),
+    { shows },
+  );
   useEffect(() => {
     if (!door || quiet === 0) return;
     let cancelled = false;

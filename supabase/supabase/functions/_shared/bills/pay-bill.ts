@@ -42,7 +42,7 @@ import { staffDeviceHash } from "./staff.ts";
 import { checkScanToken } from "./scan-token.ts";
 import { insertConsumerNotification } from "../reservations/reservation-notification.ts";
 import { type TicketStatusKey, visitCancelReason, type VisitCancelReason, visitTicketStatus } from "../tickets/catalog.ts";
-import { tellPlace } from "../business/place-live.ts";
+import { tellPlace, tellPlaces } from "../business/place-live.ts";
 import { flagOn } from "../core/flags.ts";
 import { billTopic } from "../core/realtime.ts";
 
@@ -443,6 +443,7 @@ export async function endTicket(
   by: EndBy,
   scope: { placeId?: string; consumerId?: string } = {},
   why: { reason?: VisitCancelReason | null; note?: string | null } = {},
+  live: { places?: Set<string> } = {},
 ): Promise<EndResult> {
   const r = await callTabRpc(admin, "pay_bill_end", {
     p_bill_id: b.id,
@@ -467,8 +468,10 @@ export async function endTicket(
       livemode: b.livemode,
     }));
     if (by !== "guest") await tellGuest(admin, b, by);
-    // MESITA-5806: the place's open Monitor re-reads its lists.
-    await tellPlace(admin, "bill", b.id, b.place_id);
+    // MESITA-5806: the place's open Monitor re-reads its lists. A sweep
+    // passes `live.places` and tells each place once at its end (MESITA-5892).
+    if (live.places) live.places.add(b.place_id);
+    else await tellPlace(admin, "bill", b.id, b.place_id);
     return { ok: true, outcome: "ended", endedBy, leftBy };
   }
   return { ok: true, outcome: "already", endedBy, leftBy };
@@ -517,8 +520,11 @@ export function silentSide(b: Parameters<typeof otherQuiet>[0], nowMs: number, g
  *  ends it as that side leaving, through endTicket, so the hold comes back
  *  minutes sooner and the guest is told why. The grace is read here, once per
  *  sweep (MESITA-5715). Only tickets unchanged for the shorter of the two
- *  graces are read: no side can be past its limit on a newer one. */
-export async function sweepSilentBills(admin: SupabaseClient, livemode: boolean, nowMs = Date.now()): Promise<{ ended: number; failed: number }> {
+ *  graces are read: no side can be past its limit on a newer one. Each place
+ *  whose ticket ended is told once, at the end (MESITA-5892), or added to
+ *  `places` for a caller that tells them itself. */
+export async function sweepSilentBills(admin: SupabaseClient, livemode: boolean, nowMs = Date.now(), places?: Set<string>): Promise<{ ended: number; failed: number }> {
+  const told = places ?? new Set<string>();
   const grace = await readPayBillGrace(admin);
   const shortest = Math.min(grace.guest_seconds, grace.waiter_seconds);
   const { data, error } = await admin.from("pay_bills").select(BILL_COLUMNS)
@@ -533,7 +539,7 @@ export async function sweepSilentBills(admin: SupabaseClient, livemode: boolean,
     try {
       const side = silentSide(b, nowMs, grace);
       if (!side) continue;
-      const r = await endTicket(admin, b, `left:${side}`);
+      const r = await endTicket(admin, b, `left:${side}`, {}, {}, { places: told });
       if (r.ok && r.outcome === "ended") ended++;
       else if (!r.ok && r.code === "try_again") failed++;
     } catch (err) {
@@ -541,13 +547,15 @@ export async function sweepSilentBills(admin: SupabaseClient, livemode: boolean,
       console.error(`[pay-bill] silent sweep ${b.id}: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
+  if (!places) await tellPlaces(admin, "bill", told);
   return { ended, failed };
 }
 
 /** The settle cron's sweep (MESITA-5236): live tickets of this universe past
  *  their clock end through endTicket, so the hold comes back and the guest is
- *  told even with both phones gone. */
-export async function sweepBills(admin: SupabaseClient, livemode: boolean, nowMs = Date.now()): Promise<{ ended: number; failed: number }> {
+ *  told even with both phones gone. Places are told as in sweepSilentBills. */
+export async function sweepBills(admin: SupabaseClient, livemode: boolean, nowMs = Date.now(), places?: Set<string>): Promise<{ ended: number; failed: number }> {
+  const told = places ?? new Set<string>();
   const { data, error } = await admin.from("pay_bills").select(BILL_COLUMNS)
     .eq("livemode", livemode).in("status", ["open", "sent", "declined", "accepted"])
     .is("ended_by", null).is("left_by", null)
@@ -557,7 +565,7 @@ export async function sweepBills(admin: SupabaseClient, livemode: boolean, nowMs
   let ended = 0, failed = 0;
   for (const b of (data ?? []) as BillRow[]) {
     try {
-      const r = await endTicket(admin, b, "timer");
+      const r = await endTicket(admin, b, "timer", {}, {}, { places: told });
       if (r.ok && r.outcome === "ended") ended++;
       else if (!r.ok && r.code === "try_again") failed++;
     } catch (err) {
@@ -565,6 +573,7 @@ export async function sweepBills(admin: SupabaseClient, livemode: boolean, nowMs
       console.error(`[pay-bill] sweep ${b.id}: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
+  if (!places) await tellPlaces(admin, "bill", told);
   return { ended, failed };
 }
 

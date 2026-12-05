@@ -34,7 +34,7 @@ vi.mock("@/lib/api/tab", () => ({ runBankCheck: (s: unknown) => api.bank(s) }));
 
 import type { GuestBill } from "@/lib/api/pay-bill";
 import { EFError } from "@/lib/api/_invoke";
-import { billOfferRequestId, openPrepays, POLL_MS } from "@/lib/bill-offer";
+import { billOfferRequestId, LIVE_SAFETY_POLL_MS, openPrepays, POLL_MS } from "@/lib/bill-offer";
 import { LiveListenersContext } from "@/lib/realtime/RealtimeProvider";
 import { LiveListeners } from "@/lib/realtime/live-channel";
 import { useBillOffer } from "./BillOfferBox";
@@ -279,11 +279,11 @@ describe("the Prepay waits for the server's event (MESITA-5803)", () => {
     channel.setLive(true);
   });
 
-  it("asks nothing on a timer while the channel is joined, and reads once on its purchase's event", async () => {
+  it("asks nothing on the fast timer while the channel is joined, and reads once on its purchase's event", async () => {
     processingBuy("pu_live_1");
     const refresh = await mount(bill());
     await click("[data-bill-offer-prepay]");
-    await act(async () => vi.advanceTimersByTime(POLL_MS * 6));
+    await act(async () => vi.advanceTimersByTime(LIVE_SAFETY_POLL_MS - 1));
     await flush();
     expect(api.status).not.toHaveBeenCalled();
     expect(q("[data-pay]")!.hasAttribute("disabled")).toBe(true);
@@ -375,12 +375,26 @@ describe("the Prepay waits for the server's event (MESITA-5803)", () => {
     await act(async () => vi.advanceTimersByTime(1));
     await flush();
     expect(api.status).toHaveBeenCalledTimes(1);
-    // Back: one read for what may have been missed, then no timer.
+    // Back: one read for what may have been missed, then only the slow
+    // safety read.
     await act(async () => channel!.setLive(true));
     await flush();
     expect(api.status).toHaveBeenCalledTimes(2);
-    await act(async () => vi.advanceTimersByTime(POLL_MS * 3));
+    await act(async () => vi.advanceTimersByTime(LIVE_SAFETY_POLL_MS - 1));
     await flush();
     expect(api.status).toHaveBeenCalledTimes(2);
+  });
+
+  it("still reads every LIVE_SAFETY_POLL_MS while joined, so a lost event never strands a Prepay (MESITA-5891)", async () => {
+    processingBuy("pu_silent");
+    api.status.mockResolvedValue("paid");
+    const refresh = await mount(bill());
+    await click("[data-bill-offer-prepay]");
+    // Joined, and the event never comes (no realtime.messages partition).
+    await act(async () => vi.advanceTimersByTime(LIVE_SAFETY_POLL_MS));
+    await flush();
+    expect(api.status).toHaveBeenCalledWith("pu_silent");
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(q('[data-bill-offer="bought"]')).not.toBeNull();
   });
 });

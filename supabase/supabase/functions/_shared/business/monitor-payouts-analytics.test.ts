@@ -1,5 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { synthesizePayouts } from "./monitor.ts";
+import { moneyLabel } from "../core/money-label.ts";
 
 const now = 1_800_000_000;
 const mxn = (cents: number) => ({ currency: "MXN", cents });
@@ -70,4 +71,15 @@ Deno.test("payouts analytics: a payout in another currency never adds into the M
   assertEquals(a.in_transit, [mxn(0), usd(30)]);
   assertEquals(a.available, [mxn(0), usd(0)]);
   assertEquals(a.payouts, 3);
+});
+
+Deno.test("payouts analytics: a yen balance reads in hundredths, like every amount Mesita shows (MESITA-5889)", () => {
+  const a = synthesizePayouts(
+    { available: [{ amount: 1000, currency: "jpy" }], pending: [{ amount: 0, currency: "jpy" }] },
+    [{ amount: 2500, currency: "jpy", status: "paid", arrival_date: now - 86_400 }, { amount: 900, currency: "usd", status: "paid", arrival_date: now - 86_400 }],
+    now,
+  );
+  assertEquals(a.available, [{ currency: "JPY", cents: 100_000 }, { currency: "USD", cents: 0 }]);
+  assertEquals(a.paid, [{ currency: "JPY", cents: 250_000 }, { currency: "USD", cents: 900 }]);
+  assertEquals(moneyLabel(a.available[0].cents, "JPY"), "¥1,000");
 });

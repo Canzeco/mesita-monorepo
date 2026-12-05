@@ -8,7 +8,7 @@ import { TEST_BAND_TEXT } from "../TestBand";
 import { PlaceProfileI18nProvider, usePlaceProfileT } from "../../i18n";
 import type { PlaceDetail, PlaceMoney } from "../../place-detail";
 import { placeMoneyFrom } from "../../place-to-detail";
-import { pesos, readyClock, VouchersPane } from "./vouchers";
+import { payGetAmounts, pesos, readyClock, VouchersPane } from "./vouchers";
 
 const OFFER: PlaceMoney = {
   charges_enabled: true,
@@ -65,6 +65,28 @@ describe("Vouchers tab", () => {
     }
     expect(renderToStaticMarkup(<Label />)).toBe("Pay MX$100 · Get MX$110");
     expect(renderToStaticMarkup(<PlaceProfileI18nProvider locale="es-MX"><Label /></PlaceProfileI18nProvider>)).toBe("Pay MX$100 · Recibe MX$110");
+  });
+
+  // MONEY (MESITA-5886): the button's two amounts are the catalog line's,
+  // never English words with the verb cut off, so a Spanish guest's button
+  // charges exactly what the picked row says.
+  it("a picked row under es-MX: the pay button shows the row's two amounts, no English verb inside", () => {
+    const live = { ...OFFER, test_mode: false };
+    const html = renderToStaticMarkup(
+      <PlaceProfileI18nProvider locale="es-MX">
+        <VouchersPane place={{ money: live, name: "Probe", photos: [] } as unknown as PlaceDetail} actions={{ onBuyVoucher: () => {} }} pick="voucher_1000" />
+      </PlaceProfileI18nProvider>,
+    );
+    expect(row(html, "voucher_1000")).toContain("data-picked");
+    const deal = row(html, "voucher_1000").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(deal).toContain("MX$1,000");
+    expect(deal).toContain("MX$1,150");
+    const at = html.indexOf('data-offer-pay="');
+    expect(at).toBeGreaterThan(-1);
+    const button = html.slice(html.indexOf(">", at) + 1, html.indexOf("</button>", at));
+    expect(button).toBe("Pay MX$1,000 · Recibe MX$1,150");
+    expect(payGetAmounts({ price_cents: 100000, bonus_cents: 15000 }, "mxn")).toEqual({ pay: "MX$1,000", get: "MX$1,150" });
+    expect(payGetAmounts({ price_cents: 10000, bonus_cents: 0 }, "mxn")).toEqual({ pay: "MX$100", get: "MX$100" });
   });
 
   // LEGAL (Genesis B6, MESITA-5655): the no-refund statement and the invoice

@@ -274,3 +274,207 @@ describe("the guest's channel", () => {
     expect(after).toHaveBeenCalledTimes(1);
   });
 });
+
+// MESITA-5891: realtime-js hands back the channel already open for a topic,
+// and keeps a removed one in its list until the server answers the leave. A
+// provider that remounts in one commit stops its channel and opens a new one
+// for the same topic at once; the new one must never join the dying channel.
+function sameTopicClient() {
+  const open = new Map<string, FakeChannel>();
+  const made: FakeChannel[] = [];
+  const leaves: {
+    ch: FakeChannel;
+    answer: (s: string, free?: boolean) => void;
+  }[] = [];
+  const client = {
+    channel(topic: string, opts: unknown) {
+      const had = open.get(topic);
+      if (had) return had;
+      let onMessage: ((m: { payload?: unknown }) => void) | null = null;
+      let onStatus: ((s: ChannelStatus) => void) | null = null;
+      const ch: FakeChannel = {
+        topic,
+        opts,
+        event: null,
+        removed: false,
+        on(_type, filter, cb) {
+          ch.event = filter.event;
+          onMessage = cb;
+          return ch;
+        },
+        subscribe(cb) {
+          onStatus = cb;
+          return ch;
+        },
+        deliver(payload) {
+          if (!ch.removed) onMessage?.({ payload });
+        },
+        status(s) {
+          onStatus?.(s);
+        },
+      };
+      open.set(topic, ch);
+      made.push(ch);
+      return ch;
+    },
+    // Like realtime-js: the channel leaves the list only once the server
+    // answers the leave.
+    removeChannel: vi.fn(
+      (ch: ChannelLike) =>
+        new Promise<string>((resolve) => {
+          const fake = ch as FakeChannel;
+          fake.removed = true;
+          leaves.push({
+            ch: fake,
+            answer: (s, free = true) => {
+              if (free && open.get(fake.topic) === fake) {
+                open.delete(fake.topic);
+              }
+              resolve(s);
+            },
+          });
+        }),
+    ),
+    realtime: {
+      setAuth: vi.fn(async () => {}),
+      isConnected: () => true,
+      connect: vi.fn(),
+    },
+  } satisfies RealtimeClientLike;
+  return {
+    client,
+    made,
+    leaves,
+    /** realtime-js drops a channel from its list late. */
+    free(topic: string) {
+      open.delete(topic);
+    },
+  };
+}
+
+describe("a stop() then a new channel for the same guest (MESITA-5891)", () => {
+  it("removes the channel at once, not a tick later", () => {
+    const { client, made } = sameTopicClient();
+    const live = new LiveChannel(client, userTopic(ME), new LiveListeners());
+    live.start();
+    live.stop();
+    expect(client.removeChannel).toHaveBeenCalledWith(made[0]);
+  });
+
+  it("the new channel waits for the old one to go, then joins a live one", async () => {
+    const { client, made, leaves } = sameTopicClient();
+    const first = new LiveChannel(client, userTopic(ME), new LiveListeners());
+    first.start();
+    await flush();
+    made[0].status("SUBSCRIBED");
+
+    // The remount: stop and a new LiveChannel in the same commit.
+    first.stop();
+    const listeners = new LiveListeners();
+    const joined = vi.fn();
+    const second = new LiveChannel(
+      client,
+      userTopic(ME),
+      listeners,
+      undefined,
+      joined,
+    );
+    second.start();
+    await flush();
+    // realtime-js still hands back the leaving channel: it is not joined.
+    expect(made).toHaveLength(1);
+    expect(second.isSubscribed).toBe(false);
+
+    // The server answers the leave: the new LiveChannel opens a fresh one.
+    leaves[0].answer("ok");
+    await flush();
+    await flush();
+    expect(made).toHaveLength(2);
+    expect(made[1]).not.toBe(made[0]);
+    made[1].status("SUBSCRIBED");
+    expect(second.isSubscribed).toBe(true);
+    expect(joined).toHaveBeenCalledWith(true);
+
+    const heard = vi.fn();
+    listeners.add("notification", heard);
+    made[1].deliver({ kind: "notification", id: ROW });
+    expect(heard).toHaveBeenCalledWith({
+      kind: "notification",
+      id: ROW,
+      resync: false,
+    });
+  });
+
+  it("a channel still handed back after its removal is never joined: asked for again later", async () => {
+    const { client, made, leaves, free } = sameTopicClient();
+    const time = fakeClock();
+    const first = new LiveChannel(client, userTopic(ME), new LiveListeners());
+    first.start();
+    await flush();
+    first.stop();
+    const second = new LiveChannel(
+      client,
+      userTopic(ME),
+      new LiveListeners(),
+      time.clock,
+    );
+    second.start();
+    await flush();
+    // The leave times out and realtime-js still lists the old channel.
+    leaves[0].answer("timed out", false);
+    await flush();
+    await flush();
+    expect(made).toHaveLength(1);
+    expect(made[0].event).toBe(USER_EVENT);
+    // Later it is gone from the list: the retry opens a fresh one.
+    free(userTopic(ME));
+    time.advance(RETRY_FIRST_MS);
+    await flush();
+    expect(made).toHaveLength(2);
+    made[1].status("SUBSCRIBED");
+    expect(second.isSubscribed).toBe(true);
+  });
+});
+
+describe("onJoined and live (MESITA-5891)", () => {
+  it("tells onJoined each time the channel joins or leaves, once per change", async () => {
+    const fake = fakeClient();
+    const joined = vi.fn();
+    const listeners = new LiveListeners();
+    const live = new LiveChannel(
+      fake.client,
+      userTopic(ME),
+      listeners,
+      fakeClock().clock,
+      joined,
+    );
+    live.start();
+    await flush();
+    fake.channels[0].status("SUBSCRIBED");
+    fake.channels[0].status("SUBSCRIBED");
+    fake.channels[0].status("TIMED_OUT");
+    fake.channels[0].status("CHANNEL_ERROR");
+    live.stop();
+    expect(joined.mock.calls).toEqual([[true], [false]]);
+    expect(listeners.live).toBe(false);
+  });
+
+  it("an onJoined that throws does not break the channel", async () => {
+    const fake = fakeClient();
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const live = new LiveChannel(
+      fake.client,
+      userTopic(ME),
+      new LiveListeners(),
+      fakeClock().clock,
+      () => {
+        throw new Error("boom");
+      },
+    );
+    live.start();
+    await flush();
+    fake.channels[0].status("SUBSCRIBED");
+    err.mockRestore();
+    expect(live.isSubscribed).toBe(true);
+  });
+});

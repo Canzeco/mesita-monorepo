@@ -15,16 +15,21 @@
 // would make it cost (list − code.ts partnerDiscountCents, the amount
 // business-premier-start charges with a code). The read only quotes. The page shows the field only on that word and swaps
 // in that amount once the typed code checks.
+//
+// Each Upgrade run says where it came from (MESITA-5893): `owner` when the
+// place's owner bought it, `guest` when anyone else did, `mesita` when
+// Mesita gave it (an admin grant or a code). A purchase's buyer is its
+// granted_by, the paying guest's id; the owner is today's live owner seat.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import type { AuthedUser } from "../core/auth.ts";
 import { flagOn } from "../core/flags.ts";
-import { canManage, type PlaceRole } from "../business/place-access.ts";
+import { canManage, isLiveManager, type ManagerRow, type PlaceRole } from "../business/place-access.ts";
 import { type Manual, MANUAL_COLUMNS, premierRankOf, readBoostPlace } from "./boost.ts";
 import { checkRefill, type RefillTier } from "./premier-purchase.ts";
 import { mayBuyRefill, type RefillStripe, refillSeats } from "./refill-checkout.ts";
-import { type PurchaseState, quotePacks, settleOwnPurchases } from "./refill-read.ts";
+import { othersCheckoutOpen, type PurchaseState, quotePacks, settleOwnPurchases } from "./refill-read.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 import { readPlaceNoRefund } from "../wallet/money-config.ts";
 import { partnerDiscountCents } from "../partners/code.ts";
@@ -53,6 +58,20 @@ export function currentPlan(
   return endIso ? { tier: level, ends_at: endIso } : null;
 }
 
+/** Where one run of Upgrade days came from: `owner` (bought by the place's
+ *  live owner), `guest` (bought by anyone else), `mesita` (given: an admin
+ *  grant or a code). Pure. */
+export function upgradeOrigin(
+  m: Pick<Manual, "source" | "granted_by">,
+  seats: readonly ManagerRow[],
+  nowMs: number = Date.now(),
+): "owner" | "guest" | "mesita" {
+  if (m.source !== "purchase") return "mesita";
+  const by = m.granted_by ?? null;
+  const owner = by !== null && seats.some((r) => r.role === "owner" && r.consumer_id === by && isLiveManager(r, nowMs));
+  return owner ? "owner" : "guest";
+}
+
 /** The Business Premier page for one place; `role` is the caller's access
  *  role, `sessionId` Checkout's return. `money` is Stripe for settling; a
  *  test passes its own. */
@@ -74,7 +93,7 @@ export async function readPlacePremier(
   }
 
   const now = new Date().toISOString();
-  const [placeRes, daysRes, countsRes] = await Promise.all([
+  const [placeRes, daysRes, countsRes, seatsRead] = await Promise.all([
     readBoostPlace(admin, placeId),
     admin
       .from("place_manual_premier")
@@ -84,6 +103,12 @@ export async function readPlacePremier(
       .order("starts_at", { ascending: true })
       .limit(50),
     admin.from("premier_ad_counts").select("impressions, taps").eq("place_id", placeId).maybeSingle(),
+    // Who owns the place, to tell the owner's purchases from a guest's. A
+    // failed read only loses that line: every purchase reads guest.
+    refillSeats(admin, placeId).catch((err: unknown) => {
+      console.error(`[business-premier-get] place_members: ${err instanceof Error ? err.message : String(err)}`);
+      return null;
+    }),
   ]);
   if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
   if (daysRes.error) return json({ ok: false, error: `manual_read: ${daysRes.error.message}` }, 500);
@@ -95,7 +120,7 @@ export async function readPlacePremier(
     tier: m.tier,
     starts_at: m.starts_at,
     ends_at: m.ends_at,
-    origin: m.source === "purchase" ? "guest" : "mesita",
+    origin: upgradeOrigin(m, seatsRead ?? []),
   }));
   const row = countsRes.data as { impressions?: number; taps?: number } | null;
   const level = premierRankOf(placeRes.place?.boost_tier ?? 0);
@@ -116,7 +141,8 @@ export async function readPlacePremier(
   try {
     [checks, seats, noRefund, partners] = await Promise.all([
       Promise.all(([1, 2] as RefillTier[]).map((t) => checkRefill(admin, placeId, t, { upgradeOk: true }))),
-      refillSeats(admin, placeId),
+      // The shop never sells on a seat list nobody could read.
+      seatsRead ?? refillSeats(admin, placeId),
       // MESITA-5670: the no-refunds line; never fails.
       readPlaceNoRefund(admin),
       // A failed flag read means no code field, never a failed page.
@@ -128,7 +154,8 @@ export async function readPlacePremier(
   // The rule business-premier-start enforces: the owner (canManage), and
   // only where consumer-premier-refill-start would sell to them too.
   const mayBuy = canManage(role) && opts.user != null && mayBuyRefill(seats, opts.user.id);
-  const quoted = await quotePacks(admin, placeId, true, checks, mayBuy);
+  const busy = mayBuy && (await othersCheckoutOpen(admin, placeId, (opts.money ?? envMoney()).livemode, opts.user?.id ?? null));
+  const quoted = await quotePacks(admin, placeId, true, checks, mayBuy, busy);
   // The code's price is any code's: the discount is one percent for all.
   const packs = partners ? quoted.map((p) => ({ ...p, with_code_cents: p.price_cents - partnerDiscountCents(p.price_cents) })) : quoted;
 

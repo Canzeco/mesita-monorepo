@@ -31,7 +31,7 @@
 // credit_ready notification send { kind: "balance", id: <place id> } and
 // { kind: "purchase", id } to the guest's topic through realtime.send, in the
 // writer's transaction, with the same shape and the same flag
-// (public.realtime_tell_guest, MESITA-5803). Every consumer_notifications
+// (internal.realtime_tell_guest, MESITA-5803, MESITA-5891). Every consumer_notifications
 // row, whoever writes it (a TypeScript writer or a SQL one), sends
 // { kind: "notification", id } the same way, from one trigger on that table
 // (MESITA-5794): no writer here publishes it, so none can forget to.
@@ -106,8 +106,11 @@ export function billTopic(channelKey: unknown): string | null {
 const BILL_CHANNEL_KEY = /^[0-9a-f]{32}$/;
 
 /** What a place's channel hears: the same nudge, { kind, id? }. Kinds in
- *  use: "voucher" (a purchase credited or refunded), "bill" (a bill opened,
- *  paid or ended), "payment" (a card payment refunded). */
+ *  use (_shared/business/place-live.ts): "voucher" (a purchase credited or
+ *  refunded), "bill" (a bill opened, answered, paid or ended; no id when a
+ *  sweep ended several), "payment" (a card payment paid or refunded),
+ *  "gift" (a credit link sent or claimed), "reservation" (created, or its
+ *  status changed). */
 export type PlaceEvent = UserEvent;
 
 /** The event as it is sent: kind and id only, or null when it is not one. */

@@ -127,7 +127,7 @@ export const START_REFUSED: Record<string, string> = {
     "This place has Mesita Pro running; moving it to Mesita Max isn't open yet.",
   no_pro: "This place's Mesita Pro has ended; reload to see the plans.",
   in_progress:
-    "A payment for this plan at this place is already open. Try again in a few minutes.",
+    "A payment for a plan at this place is already open. Try again in a few minutes.",
   stripe_unavailable: "Payments are not available right now.",
   // MESITA-5668's refusal, in the words of the Upgrade page's owner state
   // (MESITA-5730).

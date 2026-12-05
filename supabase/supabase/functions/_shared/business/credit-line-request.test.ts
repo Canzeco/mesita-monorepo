@@ -55,6 +55,7 @@ function deps(over: Partial<RequestDeps> = {}): RequestDeps & { inserted: NewLin
     approvedLines: () => Promise.resolve([]),
     rate: () => Promise.resolve({ ok: true, quote: "MXN", rate: "18.00000000", rate_date: "2026-12-02", source: "ecb" }),
     takeSlot: () => Promise.resolve({ status: "allowed" }),
+    giveBackSlot: () => Promise.resolve(),
     insert: (r) => {
       inserted.push(r);
       return Promise.resolve(row({ ...r, fx_rate: r.fx_rate, id: "44444444-4444-4444-8444-444444444444" }));
@@ -596,4 +597,47 @@ Deno.test("limit: a take that could not be asked throws and stores nothing", asy
     threw = true;
   }
   assertEquals([threw, d.inserted.length], [true, 0]);
+});
+
+// MESITA-5895: only a stored line keeps its slot.
+Deno.test("limit: an insert that stores nothing gives the slot back; a stored line keeps it", async () => {
+  const count = () => {
+    let slots = 0;
+    return {
+      get slots() {
+        return slots;
+      },
+      takeSlot: () => (slots++, Promise.resolve({ status: "allowed" as const })),
+      giveBackSlot: () => (slots--, Promise.resolve()),
+    };
+  };
+  const stored = count();
+  assertEquals((await requestCreditLine(deps(stored), ask)).ok, true);
+  assertEquals(stored.slots, 1);
+  const pending = count();
+  const p = await requestCreditLine(deps({ ...pending, insert: () => Promise.resolve("pending_exists") }), ask);
+  assertEquals([p.ok ? null : p.code, pending.slots], ["pending_exists", 0]);
+  // The same request_id won a race: the replay answers the stored line, with no slot.
+  const winner = row({ questionnaire: answered() });
+  let reads = 0;
+  const replay = count();
+  const r = await requestCreditLine(deps({ ...replay, byRequestId: () => Promise.resolve(reads++ === 0 ? null : winner), insert: () => Promise.resolve("replay") }), ask);
+  assertEquals([r, replay.slots], [{ ok: true, replay: true, line: winner }, 0]);
+  const failed = count();
+  let threw = false;
+  try {
+    await requestCreditLine(deps({ ...failed, insert: () => Promise.reject(new Error("place_credit_lines: boom")) }), ask);
+  } catch {
+    threw = true;
+  }
+  assertEquals([threw, failed.slots], [true, 0]);
+});
+
+Deno.test("limit: the refusal names the day a slot frees, in UTC", async () => {
+  const { requestLimitSentence } = await import("./credit-line-request.ts");
+  assertEquals(requestLimitSentence("2027-01-03T12:00:00Z"), "Your place has reached its limit of credit requests. You can ask again on 3 January 2027.");
+  assertEquals(requestLimitSentence(null), "Your place has reached its limit of credit requests. You can ask again in a few days.");
+  const d = deps({ takeSlot: () => Promise.resolve({ status: "refused", retryAt: "2027-01-03T23:30:00Z" }) });
+  const r = await requestCreditLine(d, ask);
+  assertEquals(r.ok ? null : r.error, "Your place has reached its limit of credit requests. You can ask again on 3 January 2027.");
 });

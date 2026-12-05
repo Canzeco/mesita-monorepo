@@ -40,8 +40,8 @@
 // around the guest, newest first, A PAGE AT A TIME as the list's foot nears
 // the view (MESITA-3220, Pato: "use pagination loading here in social").
 // LIVE IS A COUNT (MESITA-5798): with the feed's Realtime channel joined, each
-// new post raises "N new posts" on the strip and nothing is read until the
-// guest asks; without it, the pane re-reads the newest page every LIVE_MS
+// new post raises "N new posts" on the strip and only a slow safety read
+// (LIVE_SAFETY_MS, MESITA-5891) asks until the guest does; without it, the pane re-reads the newest page every LIVE_MS
 // while the tab is visible and holds what it finds behind the same count,
 // keeping the older pages it holds. NEVER "A MEMBER" (Pato, MESITA-2612:
 // "who the fuck is a member, remove that shit"; it retires MESITA-2580's and
@@ -189,6 +189,12 @@ export function feedSentence(
  *  (MESITA-5798): joined, a new post is counted from its event and nothing
  *  asks on a timer. */
 export const LIVE_MS = 30_000;
+
+/** How often the open pane asks again WHILE the feed's channel is joined
+ *  (MESITA-5891): a safety read, since a joined channel can still hear
+ *  nothing (the database drops an event when realtime.messages has no
+ *  partition for today). Slow on purpose: events are the freshness source. */
+export const LIVE_SAFETY_MS = 120_000;
 
 /** A word in the sentence that names a door (MESITA-2608): bold and
  *  underlined, the underline thin and a step down so it reads as a link, not
@@ -1354,12 +1360,16 @@ function SocialFeedBody() {
   }, [supabase, fromKey, attempt]);
 
   // Live without a channel (MESITA-2532): ask again while the tab is in view,
-  // only while the feed's channel is not joined (MESITA-5798).
+  // every LIVE_MS while the feed's channel is not joined (MESITA-5798), and
+  // every LIVE_SAFETY_MS while it is (MESITA-5891: joined is not proof that
+  // events arrive).
   useEffect(() => {
-    if (feedJoined) return;
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") liveLoadRef.current?.();
-    }, LIVE_MS);
+    const timer = window.setInterval(
+      () => {
+        if (document.visibilityState === "visible") liveLoadRef.current?.();
+      },
+      feedJoined ? LIVE_SAFETY_MS : LIVE_MS,
+    );
     return () => window.clearInterval(timer);
   }, [feedJoined]);
 

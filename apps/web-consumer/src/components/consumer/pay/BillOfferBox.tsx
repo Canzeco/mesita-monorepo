@@ -27,6 +27,7 @@ import {
   openPrepays,
   payLabel,
   pickBillOffer,
+  LIVE_SAFETY_POLL_MS,
   POLL_MS,
   retryBillOffer,
   type BillOfferError,
@@ -206,8 +207,9 @@ export function useBillOffer(bill: GuestBill | null, refresh: () => Promise<void
   });
 
   // While a Prepay processes: the clock for "Pay by card instead", and the
-  // timed read only as the fallback when no event can come (the flag off,
-  // the socket away), every POLL_MS. Joining while it processes
+  // timed read: every POLL_MS when no event can come (the flag off, the
+  // socket away), every LIVE_SAFETY_POLL_MS while joined, since a joined
+  // channel can still hear nothing (MESITA-5891). Joining while it processes
   // reads once, since an event sent before the join is lost.
   useEffect(() => {
     if (phase !== "processing") return;
@@ -215,12 +217,14 @@ export function useBillOffer(bill: GuestBill | null, refresh: () => Promise<void
     if (live) {
       const open = openPrepays.get(placeId);
       if (open) settleNow.current(open.purchaseId);
-      return () => clearInterval(tick);
     }
-    const poll = setInterval(() => {
-      const open = openPrepays.get(placeId);
-      if (open) settleNow.current(open.purchaseId);
-    }, POLL_MS);
+    const poll = setInterval(
+      () => {
+        const open = openPrepays.get(placeId);
+        if (open) settleNow.current(open.purchaseId);
+      },
+      live ? LIVE_SAFETY_POLL_MS : POLL_MS,
+    );
     return () => {
       clearInterval(tick);
       clearInterval(poll);

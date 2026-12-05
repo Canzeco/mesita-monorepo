@@ -5,13 +5,16 @@
 // With genesis_premier_plans on (MESITA-5703) each pack also says what the
 // server would sell: its kind (new, upgrade, renew), the amount it would
 // charge (an upgrade's quote for the difference) and the end date after it.
+// While someone else's Checkout for the place is open (MESITA-5893: one open
+// purchase per place, any tier) every pack reads available: false with code
+// in_progress, the word the start would answer.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import type { AuthedUser } from "../core/auth.ts";
-import { PREMIER_CURRENCY } from "./boost.ts";
+import { CHECKOUT_TTL_SEC, PREMIER_CURRENCY } from "./boost.ts";
 import { isLiveManager, type ManagerRow } from "../business/place-access.ts";
-import { mayBuyRefill, refillSeats } from "./refill-checkout.ts";
+import { mayBuyRefill, openPurchases, refillSeats, SESSIONLESS_DEAD_MS } from "./refill-checkout.ts";
 import {
   checkRefill,
   PURCHASE_COLUMNS,
@@ -89,7 +92,8 @@ export async function readRefill(
   // press. An editor reads owner "you" (the ownership box) and is refused too.
   const mayBuy = mayBuyRefill(managers.rows, user?.id ?? null);
 
-  const packs = await quotePacks(admin, placeId, plans, checks, mayBuy);
+  const busy = plans && (await othersCheckoutOpen(admin, placeId, livemode, user?.id ?? null));
+  const packs = await quotePacks(admin, placeId, plans, checks, mayBuy, busy);
 
   return json({
     ok: true,
@@ -172,6 +176,31 @@ export async function settleOwnPurchases(
   return { ok: true, purchase: p ? { status: p.status, line: purchaseLine(p), tier: p.tier, ends_at: p.ends_at } : null };
 }
 
+/** Is a Checkout for this place open for someone other than `userId`
+ *  (MESITA-5893)? An open purchase counts while Stripe could still take its
+ *  payment: with a session, for the Checkout's lifetime; without one, for
+ *  the minute a start needs to attach it (SESSIONLESS_DEAD_MS). A failed read
+ *  answers false: the start checks again and refuses in_progress itself. */
+export async function othersCheckoutOpen(
+  admin: SupabaseClient,
+  placeId: string,
+  livemode: boolean,
+  userId: string | null,
+  nowMs: number = Date.now(),
+): Promise<boolean> {
+  try {
+    const open = await openPurchases(admin, placeId, livemode);
+    return open.some((p) => {
+      if (userId !== null && p.consumer_id === userId) return false;
+      const age = nowMs - Date.parse(p.created_at);
+      return p.stripe_checkout_session_id ? age < CHECKOUT_TTL_SEC * 1000 : age < SESSIONLESS_DEAD_MS;
+    });
+  } catch (err) {
+    console.error("[premier-refill-read] open_purchases", String(err));
+    return false;
+  }
+}
+
 /** One plan as a page offers it now. */
 export type PackQuote = {
   tier: RefillTier;
@@ -189,7 +218,8 @@ export type PackQuote = {
  *  on (MESITA-5703) each says its kind, the amount it would charge (an
  *  upgrade's quote for the difference) and the end date after it. `checks`
  *  are premier_refill_check for tiers 1 and 2; `mayBuy` is whether this
- *  reader may press Buy at all (the code "owner_only" when not). The same
+ *  reader may press Buy at all (the code "owner_only" when not); `busy`
+ *  that another guest's Checkout is open (the code "in_progress"). The same
  *  quote consumer-premier-refill-get and business-premier-get answer. */
 export async function quotePacks(
   admin: SupabaseClient,
@@ -197,6 +227,8 @@ export async function quotePacks(
   plans: boolean,
   checks: readonly RefillCheck[],
   mayBuy: boolean,
+  /** Someone else's Checkout for the place is open (othersCheckoutOpen). */
+  busy: boolean = false,
 ): Promise<PackQuote[]> {
   const offers: Array<{ offer?: RefillOffer; code?: string }> = plans
     ? await Promise.all(([1, 2] as RefillTier[]).map((tier, i) => offerFor(admin, placeId, tier, checks[i])))
@@ -212,8 +244,16 @@ export async function quotePacks(
       price_cents: offer ? offer.amount_cents : REFILL_PACK_CENTS[tier],
       currency: PREMIER_CURRENCY,
       ...(offer ? { kind: offer.kind, ends_at: offer.ends_at } : {}),
-      available: ok && mayBuy,
-      ...(c.result !== "ok" ? { code: c.code } : offerCode ? { code: offerCode } : mayBuy ? {} : { code: "owner_only" }),
+      available: ok && mayBuy && !busy,
+      ...(c.result !== "ok"
+        ? { code: c.code }
+        : offerCode
+        ? { code: offerCode }
+        : !mayBuy
+        ? { code: "owner_only" }
+        : busy
+        ? { code: "in_progress" }
+        : {}),
       ...(notice ? { notice } : {}),
     };
   });

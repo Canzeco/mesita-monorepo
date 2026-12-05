@@ -18,10 +18,10 @@ export function useRecordView(placeId: string): void {
   }, [placeId, settled, member]);
 }
 
-/** True while adding a new place is paid, so Add opens mesita.ai (MESITA-5180).
- *  Unknown (a guest, loading, or a failed read) is false: today's Add, and a
- *  402 from the create still lands on mesita.ai. */
-export function useAddOnWeb(): boolean {
+/** True while adding a new place is paid (MESITA-5180), so Add is not
+ *  available in the app (MESITA-5885). Unknown (a guest, loading, or a failed
+ *  read) is false: today's Add, and a 402 from the create still ends it. */
+export function useAddPaid(): boolean {
   const member = useGate().member;
   const pricing = useQuery({
     queryKey: ["place-create-pricing"],

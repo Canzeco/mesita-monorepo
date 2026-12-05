@@ -159,6 +159,13 @@ describe("the starts carry only an applied code", () => {
       body: { ok: false, code: "not_found", error: "Place not found" },
     });
     expect(partnerRefusalOf(placeMissing)).toBeNull();
+    // MESITA-5893: the Upgrade start names the code's not-found code_not_found.
+    const codeNotFound = new EFError(NOT_FOUND.en, {
+      fn: "consumer-premier-refill-start",
+      code: "code_not_found",
+      body: { ok: false, code: "code_not_found", error: NOT_FOUND.en, message: NOT_FOUND },
+    });
+    expect(partnerRefusalOf(codeNotFound)).toEqual({ status: "not_found", message: NOT_FOUND });
   });
 });
 

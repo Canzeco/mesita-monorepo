@@ -192,8 +192,8 @@ Deno.test("money: the upgrade quoted at 49315 charges 44383 with a code (4932 of
   assertEquals(w.params[0].line_items[0].price_data.unit_amount, 44383);
 });
 
-Deno.test("money: an unknown, expired, deactivated or own code refuses the start: no row, no Checkout", async () => {
-  for (const [typed, word] of [["NOPE2026", "not_found"], ["OLD2025", "expired"], ["OFF2026", "not_found"], ["MINE2026", "own_code"]] as const) {
+Deno.test("money: an unknown, expired, deactivated or own code refuses the start: no row, no Checkout; the code's not-found is code_not_found", async () => {
+  for (const [typed, word] of [["NOPE2026", "code_not_found"], ["OLD2025", "expired"], ["OFF2026", "code_not_found"], ["MINE2026", "own_code"]] as const) {
     const w = world({ kind: "new", level: 0 }, { partners: true });
     const { status, body } = await start(w, { partner_code: typed });
     assertEquals([status, body.ok, body.code], [200, false, word], typed);
@@ -240,9 +240,11 @@ Deno.test("money: the guest's open Checkout at the full price is closed, not res
   assertEquals([coded.body.ok, coded.body.url], [true, "https://checkout.stripe.com/c/pay/cs_2"]);
   assertEquals(w.sessions.cs_1.status, "expired");
   assertEquals(w.tables.premier_refill_purchases.map((r) => [r.status, r.amount_cents]), [["expired", 99900], ["open", 89910]]);
-  // The same code again resumes the discounted Checkout.
+  // The same code again resumes the discounted Checkout, with the same
+  // fields the new start answered (MESITA-5893).
   const again = await start(w, { partner_code: "MESA2026" });
-  assertEquals([again.body.url, again.body.resumed], ["https://checkout.stripe.com/c/pay/cs_2", true]);
+  assertEquals(again.body, { ...coded.body, resumed: true });
+  assertEquals([again.body.partner_code, again.body.list_cents, again.body.discount_cents], ["MESA2026", 99900, 9990]);
   assertEquals(checkouts(w), 2);
 });
 

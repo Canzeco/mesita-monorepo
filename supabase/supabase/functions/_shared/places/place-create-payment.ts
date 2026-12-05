@@ -37,8 +37,11 @@
 //
 //   plan_status none ──created with a plan──► pending ──premier_add_days ok──► granted
 //                                               │ error: stays pending, retried by every runner
+//                                               │ unlisted (the place is paused): stays pending,
+//                                               │   retried for PLAN_UNLISTED_WAIT_MS from payment
 //                                               └ refused ──► refund_pending ──► refunded (the plan's part)
-//                                                                         └──► disputed
+//                                                               │         └──► disputed
+//                                                               └ the days stand after all ──► granted
 //
 // premier_add_days writes the days with request_id `place_create:<row id>`,
 // so however many runners get there (the webhook, the poll, the cron) they
@@ -84,6 +87,10 @@ export const SESSIONLESS_MS = 10 * 60_000;
 export const REFUND_ALERT_AT = 3;
 /** Plan grants that errored are logged as `plan_grant_failed` from this count on. */
 export const PLAN_GRANT_ALERT_AT = 3;
+/** A paused place (premier_add_days `unlisted`) may be listed again: the
+ *  plan waits this long from the payment before its part is refunded
+ *  (MESITA-5893). */
+export const PLAN_UNLISTED_WAIT_MS = 7 * 24 * 60 * 60_000;
 
 /** 0 the place only · 1 + a year of Premier Pro · 2 + a year of Premier Max. */
 export type PlanTier = 0 | 1 | 2;
@@ -354,6 +361,11 @@ export type PlaceDeps = {
   /** premier_add_days(place, tier, days, 'purchase', by, requestId): a
    *  replayed request id answers ok without writing again. */
   addPlanDays(args: { placeId: string; tier: 1 | 2; days: number; by: string; requestId: string }): Promise<PlanGrantResult>;
+  /** Do the days of this request id stand at the place (a
+   *  place_manual_premier row with it)? Asked before a plan's refund, so a
+   *  grant that landed after a refusal is never refunded too (MESITA-5893).
+   *  Absent: never asked. */
+  planDaysStand?(placeId: string, requestId: string): Promise<boolean>;
 };
 
 export type PlanGrantResult = { result: "ok"; replayed: boolean } | { result: "refused"; code: string };
@@ -403,6 +415,16 @@ export function supabasePlaceDeps(admin: SupabaseClient): PlaceDeps {
       if (res.result === "ok") return { result: "ok", replayed: res.replayed === true };
       if (res.result === "refused") return { result: "refused", code: String(res.code ?? "refused") };
       throw new Error(`premier_add_days: unexpected answer ${JSON.stringify(data)}`);
+    },
+    async planDaysStand(placeId, requestId) {
+      const { data, error } = await admin
+        .from("place_manual_premier")
+        .select("id")
+        .eq("place_id", placeId)
+        .eq("request_id", requestId)
+        .limit(1);
+      if (error) throw new Error(`place_manual_premier: ${error.message}`);
+      return (data ?? []).length > 0;
     },
   };
 }
@@ -795,23 +817,33 @@ async function startPlanAfterCreate(
 
 /** One step of a created row's plan: pending → the grant, refund_pending →
  *  the plan's refund. Any other row answers as it is. */
-export function advancePlan(db: PlaceCreateDb, stripe: StripeCall, places: PlaceDeps, row: PlaceCreateRow): Promise<PlaceCreateRow> {
+export function advancePlan(
+  db: PlaceCreateDb,
+  stripe: StripeCall,
+  places: PlaceDeps,
+  row: PlaceCreateRow,
+  nowMs: number = Date.now(),
+): Promise<PlaceCreateRow> {
   if (row.status !== "created") return Promise.resolve(row);
-  if (row.plan_status === "pending") return grantPlan(db, stripe, places, row);
-  if (row.plan_status === "refund_pending") return refundPlan(db, stripe, row);
+  if (row.plan_status === "pending") return grantPlan(db, stripe, places, row, nowMs);
+  if (row.plan_status === "refund_pending") return refundPlan(db, stripe, row, places);
   return Promise.resolve(row);
 }
 
 /** Writes the plan's year through premier_add_days (request id
  *  `place_create:<row id>`, so a second runner's write is a replay), then
- *  pending → granted. An error keeps it pending with the count; a refusal
- *  (the place is paused, archived or already holds a year) refunds the
- *  plan's part only. The place is never refunded here. */
+ *  pending → granted. An error keeps it pending with the count. `unlisted`
+ *  (the place is paused, perhaps for a day) keeps it pending too, retried by
+ *  every runner until PLAN_UNLISTED_WAIT_MS after the payment (MESITA-5893);
+ *  any other refusal (archived, already a year queued), or `unlisted` past
+ *  that wait, refunds the plan's part only. The place is never refunded
+ *  here. */
 export async function grantPlan(
   db: PlaceCreateDb,
   stripe: StripeCall,
   places: PlaceDeps,
   row: PlaceCreateRow,
+  nowMs: number = Date.now(),
 ): Promise<PlaceCreateRow> {
   if (row.status !== "created" || row.plan_status !== "pending" || !row.place_id) return row;
   const tier = row.plan_tier;
@@ -839,29 +871,78 @@ export async function grantPlan(
     if (done) logEvent("plan_granted", { row_id: row.id, place_id: row.place_id, tier, replayed: res.replayed });
     const now = done ?? (await db.get(row.id)) ?? row;
     if (!done && now.plan_status !== "granted") {
-      // Another runner was refused while this one wrote: the days stand and
-      // the plan's refund is on its way. Rare; Pato reads it in the logs.
-      logEvent("plan_granted_after_refusal", { row_id: row.id, plan_status: now.plan_status }, "error");
+      // Another runner was refused while this one wrote: the days stand.
+      // refundPlan asks whether they do before it refunds, so a refund the
+      // next pass would make becomes granted instead; one already made (or
+      // disputed) is a guest holding both, and this alert is the line Pato
+      // acts on.
+      const alert = now.plan_status === "refunded" || now.plan_status === "disputed";
+      logEvent(alert ? "plan_granted_after_refund_alert" : "plan_granted_after_refusal", {
+        row_id: row.id,
+        place_id: row.place_id,
+        plan_status: now.plan_status,
+        plan_amount_cents: row.plan_amount_cents,
+      }, "error");
     }
     return now;
+  }
+  const paidMs = Date.parse(row.paid_at ?? row.created_at);
+  if (res.code === "unlisted" && Number.isFinite(paidMs) && nowMs - paidMs < PLAN_UNLISTED_WAIT_MS) {
+    // A paused place may be listed again: the plan waits, it is not refunded yet.
+    const count = row.plan_grant_attempts + 1;
+    const moved = await db.move(row.id, { ...where, plan_grant_attempts: row.plan_grant_attempts }, { plan_grant_attempts: count });
+    logEvent("plan_grant_waiting", { row_id: row.id, place_id: row.place_id, code: res.code, plan_grant_attempts: count },
+      count === PLAN_GRANT_ALERT_AT ? "error" : "log");
+    return moved ?? (await db.get(row.id)) ?? row;
   }
   const pending = await db.move(row.id, where, { plan_status: "refund_pending", plan_refund_code: res.code });
   if (!pending) return (await db.get(row.id)) ?? row;
   logEvent("plan_refund_pending", { row_id: row.id, place_id: row.place_id, tier, code: res.code }, "error");
-  return await refundPlan(db, stripe, pending);
+  return await refundPlan(db, stripe, pending, places);
 }
 
 /** Refunds plan_amount_cents of the row's payment, once (Stripe idempotency
  *  key per row), then refund_pending → refunded. `charge_already_refunded`
  *  (the whole charge went back by hand) → refunded; a disputed charge →
- *  disputed; any other failure stays refund_pending, retried every pass. */
-export async function refundPlan(db: PlaceCreateDb, stripe: StripeCall, row: PlaceCreateRow): Promise<PlaceCreateRow> {
+ *  disputed; any other failure stays refund_pending, retried every pass.
+ *  First (MESITA-5893), with `places`: when the plan's days stand after all
+ *  (a grant landed after the refusal), refund_pending → granted and nothing
+ *  is refunded; a failed look refunds nothing this pass. */
+export async function refundPlan(
+  db: PlaceCreateDb,
+  stripe: StripeCall,
+  row: PlaceCreateRow,
+  places?: PlaceDeps,
+): Promise<PlaceCreateRow> {
   if (row.status !== "created" || row.plan_status !== "refund_pending") return row;
   const where: Where = { status: "created", plan_status: "refund_pending" };
+  if (places?.planDaysStand && row.place_id) {
+    let stand: boolean;
+    try {
+      stand = await places.planDaysStand(row.place_id, planRequestId(row.id));
+    } catch (err) {
+      logEvent("plan_refund_retry", { row_id: row.id, step: "days_stand", error: String(err) }, "error");
+      return row;
+    }
+    if (stand) {
+      const kept = await db.move(row.id, where, { plan_status: "granted", plan_granted_at: nowIso() });
+      if (kept) logEvent("plan_refund_cancelled", { row_id: row.id, place_id: row.place_id, why: "days_stand" }, "error");
+      return kept ?? (await db.get(row.id)) ?? row;
+    }
+  }
   const finish = async (patch: Partial<PlaceCreateRow>, event: string, fields: Record<string, unknown> = {}) => {
     const done = await db.move(row.id, where, patch);
-    if (done) logEvent(event, { row_id: row.id, ...fields }, patch.plan_status === "disputed" ? "error" : "log");
-    return done ?? (await db.get(row.id)) ?? row;
+    if (done) {
+      logEvent(event, { row_id: row.id, ...fields }, patch.plan_status === "disputed" ? "error" : "log");
+      return done;
+    }
+    const now = (await db.get(row.id)) ?? row;
+    // Another runner kept the plan while Stripe answered (MESITA-5893: it
+    // found the days standing): the guest holds the days and this refund.
+    if (now.plan_status === "granted") {
+      logEvent("plan_refund_unrecorded_alert", { row_id: row.id, event, plan_amount_cents: row.plan_amount_cents, ...fields }, "error");
+    }
+    return now;
   };
   if (!row.payment_intent_id && !row.stripe_charge_id) {
     logEvent("plan_refund_failed", { row_id: row.id, error: "no_payment_intent" }, "error");
@@ -1094,7 +1175,7 @@ export async function sweepPlaceCreates(
   // the place), or the plan's refund again.
   for (const row of await db.duePlans(livemode, limit)) {
     try {
-      const after = await advancePlan(db, stripe, places, row);
+      const after = await advancePlan(db, stripe, places, row, nowMs);
       if (after.plan_status !== row.plan_status) counts.plans++;
     } catch (err) {
       counts.failed++;
@@ -1379,7 +1460,10 @@ async function reuseOpen(
  *  session paid meanwhile moves the row to paid and answers its return
  *  screen; the old plan is what was paid for. A row with no session yet is
  *  expired only while it still names none, so no live Checkout is ever left
- *  on an expired row. */
+ *  on an expired row. When Stripe would not close a session that is still
+ *  open and unpaid (a transient failure), the answer is 503
+ *  stripe_unavailable: the guest tries again, never lands on the old row's
+ *  waiting screen (MESITA-5893). */
 async function closeForPlanChange(
   deps: StartDeps,
   stripe: StripeCall,
@@ -1403,7 +1487,12 @@ async function closeForPlanChange(
     logEvent("expired", { row_id: cur.id, why: "plan_changed" });
     return null;
   }
-  // Paid meanwhile, or Stripe would not close it: the guest sees that row.
+  // Still open and unpaid: Stripe would not close it this time.
+  if (after.status === "open") {
+    logEvent("plan_change_blocked", { row_id: cur.id, why: "expire_failed" }, "error");
+    return refuse("stripe_unavailable", STRIPE_DOWN, 503);
+  }
+  // Paid meanwhile: the guest sees that row.
   return { status: 200, body: startBody(after, back) };
 }
 

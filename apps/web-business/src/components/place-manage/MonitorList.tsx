@@ -135,7 +135,7 @@ export function MonitorRowModal({
   row,
   timezone,
   note = null,
-  invoice = VOUCHER_INVOICE_LINE,
+  invoice = VOUCHER_INVOICE_LINE.en,
   onClose,
 }: {
   placeId: string;
