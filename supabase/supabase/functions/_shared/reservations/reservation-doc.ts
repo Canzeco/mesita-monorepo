@@ -113,6 +113,7 @@ import {
   toPlaceIdPatch,
 } from "../places/place-id.ts";
 import { isNullableString } from "../core/doc-schema.ts";
+import { publishToUser } from "../core/realtime.ts";
 import {
   CALL_COLUMNS,
   CALL_FIELDS,
@@ -921,10 +922,78 @@ export type ReservationWriteArgs =
     select?: string;
   };
 
+// ── Telling the guest's screens (MESITA-5800) ───────────────────────────────
+//
+// Bookings follows a reservation live: Pending, then Calling while the
+// booking call is on the line, then Pending again or its final status. Every
+// write that can move what the guest's list shows passes applyWrite below,
+// so this is the one call site: once such a write has landed, the guest's
+// Realtime topic hears `{ kind: "reservation", id }` (publishToUser,
+// _shared/core/realtime.ts) and the screens re-read consumer-reservations-list.
+// The event is a nudge: never a name, a phone or a time, and the status
+// itself stays the server's answer on the re-read. The `realtime` flag off,
+// nothing is sent.
+
+/** The flat fields whose change can move what the guest's Bookings and the
+ *  reservation page show: the stored status, the booking call starting or
+ *  ending (Calling is attempts_state 'running', tickets/catalog.ts), the
+ *  table's time, the place's offer, a change the place asked for. Claims,
+ *  call logs, counters and notes are not here: the guest sees none of them. */
+export const GUEST_SHOWN_FIELDS: ReadonlySet<string> = new Set([
+  "state",
+  "attempts_state",
+  "reserved_at",
+  "alternatives",
+  "change_state",
+]);
+
+/** Whether a flat patch can move what the guest's screens show. */
+export function touchesGuestView(patch: Record<string, unknown>): boolean {
+  return Object.keys(patch).some((k) => GUEST_SHOWN_FIELDS.has(k));
+}
+
+/**
+ * Tell the reservation's guest that it changed. One read of the ticket's
+ * guest, then publishToUser. Never throws and never fails the write that
+ * caused it: a lost nudge leaves the screen on its 60-second read.
+ */
+export async function tellGuest(admin: SupabaseClient, id: string): Promise<boolean> {
+  try {
+    const { data, error } = await admin
+      .from("reservations")
+      .select("consumer_id")
+      .eq("id", id)
+      .maybeSingle();
+    if (error) {
+      console.error(`[reservation-doc] guest of ${id} not read: ${error.message}`);
+      return false;
+    }
+    const consumerId = (data as { consumer_id?: unknown } | null)?.consumer_id;
+    if (typeof consumerId !== "string") return false;
+    return await publishToUser(admin, consumerId, { kind: "reservation", id });
+  } catch (e) {
+    console.error(`[reservation-doc] guest of ${id} not told:`, e instanceof Error ? e.message : e);
+    return false;
+  }
+}
+
 /** The SQL write: one ticket across its three tables, every guard checked
  *  under the ticket's row lock (reservation_write). False = a guard failed
- *  or the ticket is gone. */
+ *  or the ticket is gone. A landed write that can move what the guest sees
+ *  tells the guest's screens (tellGuest), after the commit, so their re-read
+ *  sees it. */
 async function applyWrite(
+  admin: SupabaseClient,
+  id: string,
+  patch: Record<string, unknown>,
+  guards: FlatGuard[],
+): Promise<{ ok: true; applied: boolean } | { ok: false; error: string; code?: string }> {
+  const res = await applySqlWrite(admin, id, patch, guards);
+  if (res.ok && res.applied && touchesGuestView(patch)) await tellGuest(admin, id);
+  return res;
+}
+
+async function applySqlWrite(
   admin: SupabaseClient,
   id: string,
   patch: Record<string, unknown>,
@@ -987,9 +1056,11 @@ export async function writeReservation(
       const legs = Object.fromEntries(
         Object.entries(patch).filter(([k]) => MOVED_FIELDS.has(k)),
       );
-      const res = await applyWrite(admin, id, legs, []);
+      const res = await applySqlWrite(admin, id, legs, []);
       if (!res.ok) return res;
     }
+    // A new ticket is new on the guest's Bookings: told once, legs and all.
+    await tellGuest(admin, id);
     return await reread(admin, id, args.select);
   }
 
