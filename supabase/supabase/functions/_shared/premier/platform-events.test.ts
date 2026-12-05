@@ -586,23 +586,12 @@ function feeWorld(opts: { marked?: boolean; knownAccount?: boolean; feeReturned?
     ...(opts.basket ? [{ id: FOLLOWER, amount_cents: 20000, application_fee_cents: 1000, fee_collected: "application_fee", currency: "mxn" }] : []),
   ];
   const feeRefunded = new Map<string, number>();
-  const events = new Map<string, { processed_at: string | null }>();
+  const events = new Map<string, EventRow>();
   const findings: Record<string, unknown>[] = [];
   const state = { feeReturned: opts.feeReturned ?? 1000 };
 
   const table = (op: FakeOp): FakeResult => {
-    if (op.table === "stripe_platform_events") {
-      if (op.kind === "insert") {
-        const id = (op.payload as { id: string }).id;
-        if (events.has(id)) return { error: { code: "23505", message: "duplicate key" } };
-        events.set(id, { processed_at: null });
-        return { data: null };
-      }
-      const id = String(op.filters.id);
-      if (op.kind === "delete") events.delete(id);
-      if (op.kind === "update") Object.assign(events.get(id) ?? {}, op.payload);
-      return { data: null };
-    }
+    if (op.table === "stripe_platform_events") return eventTable(events, op);
     if (op.table === "place_payment_accounts" && op.kind === "select") {
       return { data: (opts.knownAccount ?? true) && op.filters.stripe_account_id === FEE_ACCT ? { stripe_account_id: FEE_ACCT } : null };
     }
@@ -686,7 +675,10 @@ Deno.test("fee refunded: deliveries at once (the same event twice, and a later r
   const e1 = feeEvent({}, { amount_refunded: 250, refunded: false });
   const e2 = feeEvent({}, { amount_refunded: 1000 });
   const [a, b, c] = await Promise.all([handlePlatformEvent(f.deps, e1), handlePlatformEvent(f.deps, e1), handlePlatformEvent(f.deps, e2)]);
-  assertEquals([String(a.body.ignored ?? a.body.outcome), String(b.body.ignored ?? b.body.outcome)].sort(), ["fee_returned", "replay"]);
+  // The second delivery of e1 meets the first's row: finished (replay) or still working (409, Stripe comes back).
+  const seen = (r: typeof a) => String(r.body.ignored ?? r.body.outcome ?? r.body.code);
+  const pair = [seen(a), seen(b)].sort();
+  assert(pair[0] === "fee_returned" && (pair[1] === "replay" || pair[1] === "replay_in_progress"), pair.join(","));
   assertEquals(c.body.outcome, "fee_returned");
   assertEquals(f.feeRefunded.get(LEAD), 1000);
   assertEquals(f.admin.rpcs.length, 2);
@@ -722,7 +714,7 @@ Deno.test("fee refunded: a fee Stripe holds in another currency records nothing 
   assertEquals([f.findings[0]?.check_key, f.findings[0]?.subject_id], ["fee_currency_mismatch", LEAD]);
 });
 
-Deno.test("fee refunded: a Stripe read that fails answers 500 and forgets the event, so Stripe's retry records it", async () => {
+Deno.test("fee refunded: a Stripe read that fails answers 500 and leaves the event unprocessed with why, so Stripe's retry records it", async () => {
   const f = feeWorld();
   const real = f.deps.payments!.stripe;
   let down = true;
@@ -733,7 +725,8 @@ Deno.test("fee refunded: a Stripe read that fails answers 500 and forgets the ev
   const e = feeEvent();
   const first = await handlePlatformEvent(f.deps, e);
   assertEquals([first.status, first.body.code], [500, "settle_failed"]);
-  assertEquals(f.events.has(e.id), false);
+  assertEquals(f.events.get(e.id)?.processed_at, null);
+  assert(f.events.get(e.id)?.last_error);
   down = false;
   const retry = await handlePlatformEvent(f.deps, e);
   assertEquals(retry.body.fee_returned_cents, 1000);
