@@ -217,10 +217,16 @@ export async function startRefill(
     // is a payment nobody can grant: retried once, then the session is
     // expired and no url is sent.
     for (let attempt = 0; attempt < 2; attempt++) {
-      const { error } = await setRefillSession(admin, purchaseId, sessionId);
-      if (!error) {
+      const { error, written } = await setRefillSession(admin, purchaseId, sessionId);
+      if (!error && written) {
         const notice = (offer && upgradeNotice(offer)) ?? refillNotice(check, start.tier);
         return json({ ok: true, url: session.url, ...(notice ? { notice } : {}) });
+      }
+      if (!error) {
+        // Another start expired this purchase while Stripe was slow: a payment
+        // here would never be granted, so the session is closed instead.
+        console.error("[consumer-premier-refill-start] purchase_no_longer_open", JSON.stringify({ purchase_id: purchaseId }));
+        break;
       }
       console.error(`[consumer-premier-refill-start] session_write attempt ${attempt + 1}:`, error.message);
     }

@@ -443,6 +443,21 @@ Deno.test("plans on: two starts at once never open two Checkouts for one place a
   }
 });
 
+Deno.test("a purchase another start expired while Stripe was slow hands out no url and closes its Checkout", async () => {
+  const s = shop(PRO_200, { flag: true });
+  const inner = s.stripe;
+  s.stripe = async (method, path, body, opts) => {
+    const out = await inner(method, path, body, opts);
+    if (method === "POST" && path === "checkout/sessions") for (const r of s.rows) r.status = "expired";
+    return out;
+  };
+  const { status, body } = await buy(s, 2);
+  assertEquals(status, 502);
+  assertEquals(body.url, undefined);
+  assertEquals(s.calls.includes("POST checkout/sessions/cs_1/expire"), true);
+  assertEquals(s.rows[0].stripe_checkout_session_id, null);
+});
+
 Deno.test("plans off: the sale is today's full pack, the check never sells an upgrade", async () => {
   const fresh = shop({ kind: "new", proDaysLeft: 0, proEnds: PRO_ENDS, until: "2027-12-04T00:00:00Z" }, { flag: false });
   assertEquals((await buy(fresh, 2)).status, 200);

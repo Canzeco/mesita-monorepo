@@ -405,12 +405,18 @@ export async function insertRefillPurchase(admin: SupabaseClient, row: Record<st
     .single();
 }
 
-/** Stores the Checkout session the purchase settles through. */
+/** Stores the Checkout session the purchase settles through, only while the
+ *  purchase is still open. `written` false means another start expired the
+ *  row meanwhile: the session must not be handed out, since a payment on an
+ *  expired purchase is never granted. */
 export async function setRefillSession(admin: SupabaseClient, id: string, sessionId: string) {
-  return await admin
+  const { data, error } = await admin
     .from("premier_refill_purchases")
     .update({ stripe_checkout_session_id: sessionId, updated_at: new Date().toISOString() })
-    .eq("id", id);
+    .eq("id", id)
+    .eq("status", "open")
+    .select("id");
+  return { error, written: Array.isArray(data) && data.length > 0 };
 }
 
 /** open → expired when the Checkout never opened (the start door's fallback). */
