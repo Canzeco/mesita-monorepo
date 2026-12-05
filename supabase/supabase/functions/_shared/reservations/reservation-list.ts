@@ -6,13 +6,15 @@ import { json } from "../core/http.ts";
 import { PASSED_GRACE_MS, ticketSelect, withLegs } from "./reservation-doc.ts";
 import { attachPlaces } from "./reservation-places.ts";
 import { reservationTicketStatus, type TicketStatusKey } from "../tickets/catalog.ts";
+import { placeZone } from "../core/local-time.ts";
+import { pendingUntil } from "./reservation-negotiation.ts";
 
 // Everything that ended without a live booking. `passed` is NOT here: it's
 // derived (confirmed + slot behind us), never stored — no cron to keep honest.
 /** The flat columns the guest's list reads (call and change fields come from
  *  reservation_calls / reservation_changes, MESITA-5451). */
 const LIST_COLUMNS =
-  "id, reserved_at, party_size, state, reference_code, notes, confirmed_at, cancelled_at, created_at, place_id, attempts_state, next_attempt_at, call_attempts, consumer_notify, consumer_confirmed_at, alternatives, guest_first_name, guest_last_name, confirmed_terms, change_state, change_reserved_at, change_party_size, change_note, change_expires_at, cancelled_by, modification_of";
+  "id, reserved_at, party_size, state, reference_code, notes, confirmed_at, cancelled_at, created_at, place_id, attempts_state, next_attempt_at, call_attempts, consumer_notify, consumer_confirmed_at, alternatives, reported_verdict, guest_first_name, guest_last_name, confirmed_terms, change_state, change_reserved_at, change_party_size, change_note, change_expires_at, cancelled_by, modification_of";
 
 const TERMINAL_STATES = [
   "declined",
@@ -22,29 +24,52 @@ const TERMINAL_STATES = [
 ] as const;
 
 /** What a list row's one status reads: the ticket's stored state (the wire
- *  name of reservations.status), its booking call's state and its time. */
+ *  name of reservations.status), its booking call's state and its time. A
+ *  row that also carries its verdict, offers and place reads an open
+ *  counter-offer's deadline too (MESITA-5917). */
 export type TicketStatusFacts = {
   state: string;
   attempts_state?: string | null;
   reserved_at: string;
+  reported_verdict?: string | null;
+  alternatives?: unknown;
+  place?: { timezone?: unknown; lng?: unknown } | null;
 };
 
 /** A list row with `ticket_status`, its one status from the ticket catalog
  *  (MESITA-5546): pending, calling, confirmed, declined, cancelled, expired or
- *  completed. Derived on every read and never stored: Calling is a pending
- *  ticket whose booking call is on the line now, and it reads Pending again
- *  the moment that call ends. `state` and `attempts_state` ride on unchanged.
- *  Null only for a stored state the catalog does not hold. */
+ *  completed, and `pending_until`, the instant a pending ticket stops waiting
+ *  (null on any other state): its time, or an open counter-offer's deadline
+ *  when that is later (MESITA-5917). The apps hand `pending_until` back to the
+ *  catalog's mapper, so a list left open reads Expired at the same instant.
+ *  Derived on every read and never stored: Calling is a pending ticket whose
+ *  booking call is on the line now, and it reads Pending again the moment
+ *  that call ends. `state` and `attempts_state` ride on unchanged. Null only
+ *  for a stored state the catalog does not hold. */
 export function withTicketStatus<T extends TicketStatusFacts>(
   row: T,
   nowMs: number,
-): T & { ticket_status: TicketStatusKey<"reservation"> | null } {
+): T & { ticket_status: TicketStatusKey<"reservation"> | null; pending_until: string | null } {
+  const until = row.state === "pending"
+    ? pendingUntil(
+      {
+        state: row.state,
+        attempts_state: row.attempts_state ?? null,
+        reported_verdict: row.reported_verdict ?? null,
+        reserved_at: row.reserved_at,
+        alternatives: row.alternatives ?? null,
+      },
+      placeZone(row.place),
+    )
+    : null;
+  const pending_until = until && Number.isFinite(until.getTime()) ? until.toISOString() : null;
   return {
     ...row,
     ticket_status: reservationTicketStatus(
-      { status: row.state, attempts_state: row.attempts_state, reserved_at: row.reserved_at },
+      { status: row.state, attempts_state: row.attempts_state, reserved_at: row.reserved_at, pending_until },
       nowMs,
     ),
+    pending_until,
   };
 }
 

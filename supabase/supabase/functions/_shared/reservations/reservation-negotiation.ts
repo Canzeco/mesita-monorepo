@@ -126,6 +126,20 @@ export function offerDeadline(t: Pick<OfferTicket, "reserved_at" | "alternatives
   return new Date(anchor - CUTOFF_BEFORE_SLOT_MS);
 }
 
+/**
+ * The instant a pending ticket stops waiting (MESITA-5917): its own time,
+ * or, while a counter-offer is open, that offer's deadline when it is later
+ * ("no 20:00, 21:30 yes" waits until 21:00). Until then the guest's list
+ * reads it Pending, so the pick stays on screen, and the guest may still
+ * cancel it. An offer only ever lengthens the wait: an earlier offer that
+ * lapses is ended by the sweep (releaseUnansweredOffer), not by the clock.
+ */
+export function pendingUntil(t: OfferTicket, zone: string): Date {
+  const reserved = new Date(t.reserved_at).getTime();
+  if (!offerOpen(t)) return new Date(reserved);
+  return new Date(Math.max(reserved, offerDeadline(t, zone).getTime()));
+}
+
 /** What releasing the place adds to the dead end: the a1 place notice. */
 export const RELEASE_PLACE: ReservationPatch = {
   notice_kind: "place_cancel",

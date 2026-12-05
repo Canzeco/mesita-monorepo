@@ -146,6 +146,18 @@ describe("today's stored values", () => {
     expect(reservationTicketStatus({ status: "cancelled", reserved_at: hours(-48) }, NOW)).toBe("cancelled");
   });
 
+  it("keeps an open counter-offer Pending until its deadline, never past it, never ending a ticket early (MESITA-5917)", () => {
+    const offer = { status: "pending", attempts_state: "answered", reserved_at: hours(-0.5), pending_until: hours(1) };
+    expect(reservationTicketStatus(offer, NOW)).toBe("pending");
+    expect(reservationTicketStatus({ ...offer, pending_until: hours(-0.1) }, NOW)).toBe("expired");
+    // No offer: Expired at its own time, as before.
+    expect(reservationTicketStatus({ ...offer, pending_until: null }, NOW)).toBe("expired");
+    // An earlier line never ends a ticket before its time.
+    expect(reservationTicketStatus({ ...offer, reserved_at: hours(2), pending_until: hours(-1) }, NOW)).toBe("pending");
+    // It means nothing on a ticket that is no longer pending.
+    expect(reservationTicketStatus({ ...offer, status: "unresolved" }, NOW)).toBe("expired");
+  });
+
   it("reads every pay_bills.status, and gives each Cancelled visit one reason", () => {
     const want: Record<(typeof STORED_STATUSES.visit)[number], string> = {
       open: "in_progress",

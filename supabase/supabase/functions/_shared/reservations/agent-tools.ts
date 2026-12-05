@@ -500,12 +500,15 @@ export async function cancelAsGuest(
     id: string;
     state: string;
     reserved_at: string;
+    /** When the door closes if not at reserved_at: the app door's open
+     *  counter-offer deadline (MESITA-5917, guestCancelUntil). */
+    cancel_until?: string | null;
     reported_verdict?: string | null;
     modification_of?: string | null;
   },
   reason: string,
 ): Promise<CancelOutcome> {
-  const gate = cancelGate(ticket.state, ticket.reserved_at, Date.now());
+  const gate = cancelGate(ticket.state, ticket.cancel_until ?? ticket.reserved_at, Date.now());
   if (gate) return gate;
   // The place is holding a table when the ticket is confirmed, when a1 already
   // reported a yes or a counter-offer (the post-call flip to confirmed can
