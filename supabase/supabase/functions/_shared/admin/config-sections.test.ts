@@ -283,8 +283,8 @@ const CASES: Record<string, SectionCase> = {
         buying_paused: false,
         guest_pay_window_minutes: 15,
         express_wallets: ["apple_pay", "google_pay"],
-        guest_grace_seconds: 180,
-        waiter_grace_seconds: 60,
+        guest_grace_seconds: 30,
+        waiter_grace_seconds: 15,
       });
       assertEquals(row.money_config, { guest_pay_window_minutes: 15 });
     },
@@ -884,14 +884,17 @@ Deno.test("money: a grace under the floor is 400 and writes nothing; the floor, 
     for (const under of [5, 10, min - 1]) {
       const res = await save({ [key]: under });
       assertEquals(res.status, 400, `${key} ${under} was not refused`);
-      assertStringIncludes(String((await body(res)).error), `${key} must be an integer ${min}-${max}`);
+      const error = String((await body(res)).error);
+      assertStringIncludes(error, `${key} must be an integer ${min}-${max}`);
+      // The sentence names the floor (MESITA-5823).
+      assertStringIncludes(error, `${min} seconds is the floor`);
       // A refused key takes the keys beside it down with it.
       assertEquals((await save({ buying_paused: true, [key]: under })).status, 400);
     }
   }
   assertEquals(row, seedRow(), "a refused save wrote to the row");
 
-  for (const [guest, waiter] of [[min, min], [180, 60], [max, max]]) {
+  for (const [guest, waiter] of [[min, min], [30, 15], [180, 60], [max, max]]) {
     const res = await save({ guest_grace_seconds: guest, waiter_grace_seconds: waiter });
     assertEquals(res.status, 200, `${guest}/${waiter} was refused: ${await res.clone().text()}`);
     assertEquals(row.money_config, { guest_grace_seconds: guest, waiter_grace_seconds: waiter });

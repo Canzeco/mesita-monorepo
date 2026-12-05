@@ -101,7 +101,8 @@ Deno.test("CONCURRENT: two ticks meeting on one ticket end it once and tell the 
 Deno.test("a ticket whose side went silent ends as that side leaving; a side still inside its limit does not", async () => {
   const gone = bill("gone", { updated_at: at(200), guest_seen_at: at(200), waiter_seen_at: at(200) });
   const guestGone = bill("guest-gone", { received_version: 1, updated_at: at(200), guest_seen_at: at(200), waiter_seen_at: at(1) });
-  const waiting = bill("waiting", { received_version: 1, updated_at: at(100), guest_seen_at: at(100), waiter_seen_at: at(1) });
+  // Inside the guest's 30 s default (MESITA-5823).
+  const waiting = bill("waiting", { received_version: 1, updated_at: at(29), guest_seen_at: at(29), waiter_seen_at: at(1) });
   const fake = db([], [gone, guestGone, waiting]);
   const r = await runBillsSweep({ admin: fake.client, livemode: false, now: () => NOW });
   assertEquals(r.silent, { ended: 2, failed: 0 });

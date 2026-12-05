@@ -98,7 +98,7 @@ export type BillRow = {
    *  both null on a cancelled row for a wrong-code closure. */
   ended_by: EndedBy | null;
   not_mine: boolean;
-  /** MESITA-5230: each side's last poll (stamped at most every 10 s). */
+  /** MESITA-5230: each side's last read (stamped at most every 5 s, MESITA-5823). */
   guest_seen_at?: string | null;
   waiter_seen_at?: string | null;
   // ── The payment (MESITA-5452), from the guest's Pay on ──
@@ -211,9 +211,12 @@ export const QUIET_SHOWN_SECONDS = 20;
  *  kill). The twin of pay_bill_seen's rules, read from the viewer's side: the
  *  viewer's own poll is what ends the ticket for the other side, so it is the
  *  viewer who is told. Null when the other side is not watched now (not their
- *  turn) or has polled within QUIET_SHOWN_SECONDS. `closes_in_s` can be up to
- *  10 s early (stamps are throttled), so the screens say "about". It counts
- *  down to the configured grace (MESITA-5715). Pure. */
+ *  turn) or has read within QUIET_SHOWN_SECONDS, or within its grace when
+ *  that is shorter: a grace under the line (the waiter's 15 s default,
+ *  MESITA-5823) is answered once it runs out, with closes_in_s 0, so the
+ *  sweep (silentSide) ends at the grace and never at the line. `closes_in_s`
+ *  can be up to 5 s early (stamps are throttled), so the screens say "about".
+ *  It counts down to the configured grace (MESITA-5715). Pure. */
 export function otherQuiet(
   b: Pick<BillRow, "status" | "version" | "received_version" | "updated_at" | "deadline_at" | "ended_by" | "left_by" | "guest_seen_at" | "waiter_seen_at"> &
     Partial<Pick<BillRow, "charging_at" | "ending_at">>,
@@ -232,8 +235,9 @@ export function otherQuiet(
   const changed = Date.parse(b.updated_at);
   const otherAt = Math.max(seen ? Date.parse(seen) : changed, changed);
   const quiet = Math.floor((nowMs - otherAt) / 1000);
-  if (!Number.isFinite(quiet) || quiet < QUIET_SHOWN_SECONDS) return null;
-  const closesIn = Math.max(goneSeconds(viewer, grace) - quiet, 0);
+  const gone = goneSeconds(viewer, grace);
+  if (!Number.isFinite(quiet) || quiet < Math.min(QUIET_SHOWN_SECONDS, gone)) return null;
+  const closesIn = Math.max(gone - quiet, 0);
   // The 10-minute clock ends it first: the screens show that clock instead.
   const clockLeft = Math.floor((Date.parse(b.deadline_at) - nowMs) / 1000);
   if (Number.isFinite(clockLeft) && clockLeft <= closesIn) return null;
