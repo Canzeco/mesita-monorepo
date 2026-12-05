@@ -27,6 +27,14 @@ let connectStripeFor: string | null = null;
  *  the refresh and say so here. It wins over the layout's older answer until
  *  the layout itself says the account charges. */
 let stripeReadyFor: string | null = null;
+/** MESITA-5683: the place the server said is NOT onboarded yet (no Stripe
+ *  account that charges, or no approved credit line), so with
+ *  `genesis_onboard` on the menu lists Onboard in place of Offers and Credit.
+ *  The last answer wins: the place layout's, then the one Offers, Credit and
+ *  Onboard read after the Stripe refresh, on every load of theirs (a layout
+ *  is not read again on a navigation inside the place). Never remembered
+ *  across reloads; a place nobody has answered for keeps Offers and Credit. */
+let notOnboardedFor: string | null = null;
 
 const STORE_KEY = "mesita.business.selected-place";
 
@@ -140,13 +148,31 @@ export function markStripeReady(id: string) {
   for (const fn of listeners) fn();
 }
 
-/** What the place layout read from the server: the place it names, and
- *  whether its Stripe account cannot charge yet. When the layout itself says
- *  the account charges it has caught up with the mark, so the mark is dropped
- *  and a later "connect Stripe" from the layout is believed. */
-export function nameShellPlace(place: NamedPlace, connectStripe: boolean) {
+/** Whether the menu lists Onboard in place of Offers and Credit for this
+ *  place (MESITA-5683). Only the server's "not onboarded" hides them. */
+export function needsOnboarding(placeId: string | null): boolean {
+  return !!placeId && notOnboardedFor === placeId;
+}
+
+/** The server's answer for this place: onboarded, or not yet (MESITA-5683). */
+export function markOnboarded(id: string, onboarded: boolean) {
+  const next = onboarded ? (notOnboardedFor === id ? null : notOnboardedFor) : id;
+  if (next === notOnboardedFor) return;
+  notOnboardedFor = next;
+  // A fresh object, so the menu's snapshot changes and it draws again.
+  if (current) current = { ...current };
+  for (const fn of listeners) fn();
+}
+
+/** What the place layout read from the server: the place it names, whether
+ *  its Stripe account cannot charge yet, and whether it is onboarded. When
+ *  the layout itself says the account charges it has caught up with the mark,
+ *  so the mark is dropped and a later "connect Stripe" from the layout is
+ *  believed. */
+export function nameShellPlace(place: NamedPlace, connectStripe: boolean, onboarded = true) {
   if (!connectStripe && stripeReadyFor === place.id) stripeReadyFor = null;
   set(place, connectStripe);
+  markOnboarded(place.id, onboarded);
   // The place layout read it from the server: it opens.
   confirm(place.id);
 }
@@ -158,11 +184,24 @@ export function ShellStripeReady({ id }: { id: string }) {
   return null;
 }
 
+/** Rendered by Offers, Credit and Onboard with what they read after the
+ *  Stripe refresh (MESITA-5683): the menu's Manage rows follow on this load. */
+export function ShellOnboarded({ id, onboarded }: { id: string; onboarded: boolean }) {
+  useEffect(() => markOnboarded(id, onboarded), [id, onboarded]);
+  return null;
+}
+
 /** Rendered by the place layout: names its place in the side menu. */
-export function ShellPlaceName({ id, name, photo, connectStripe = false }: NamedPlace & { connectStripe?: boolean }) {
+export function ShellPlaceName({
+  id,
+  name,
+  photo,
+  connectStripe = false,
+  onboarded = true,
+}: NamedPlace & { connectStripe?: boolean; onboarded?: boolean }) {
   useEffect(() => {
-    nameShellPlace({ id, name, photo }, connectStripe);
-  }, [id, name, photo, connectStripe]);
+    nameShellPlace({ id, name, photo }, connectStripe, onboarded);
+  }, [id, name, photo, connectStripe, onboarded]);
   return null;
 }
 
