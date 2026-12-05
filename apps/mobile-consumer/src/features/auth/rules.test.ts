@@ -64,6 +64,14 @@ test("a wrong and an expired code share one message", () => {
   expect(authMessage({ status: 429 })).not.toBe(wrong);
 });
 
+test("the per-number code limit names the server's minutes", () => {
+  const refused = { status: 429, message: "Too many codes for this number. Try again in 42 minutes." };
+  expect(authMessage(refused)).toBe("Too many codes for this number. Try again in 42 minutes.");
+  expect(authMessage({ ...refused, message: "Too many codes for this number. Try again in 1 minute." })).toContain("in 1 minute.");
+  expect(authMessage({ ...refused, message: "Too many codes for this number. Try again in an hour." })).toContain("in an hour");
+  expect(authMessage({ status: 429, message: "Request rate limit reached" })).toBe("Too many tries. Wait a few minutes and try again.");
+});
+
 describe("links", () => {
   const path = (address: string) => readLink(address, false);
   test.each([
