@@ -22,11 +22,26 @@
 // max ≤ 2000. A place pays the fee clamped to its newest signed credit line's
 // range; a new line discloses the range of the day it is signed.
 //
+// MESITA-5586: THE VOUCHER PRICES (configuration since MESITA-5551): the base
+// per currency (voucher_base_cents, centavos by lower-case code; a currency
+// left out keeps its saved base) and the four multipliers (welcome_price_mult,
+// small_price_mult, medium_price_mult, big_price_mult), each optional. What
+// is sent is merged over the saved prices and the whole is checked: base
+// 1.00..10,000.00 for exactly the selling currencies, multiplier 1..1000,
+// Small ≤ Medium ≤ Big, and NO base × multiplier above 99,999,999 centavos,
+// the most Stripe charges (the row's CHECK is the last word when two saves
+// meet). A save with no price key writes no price column. A new price is the
+// price at the next read; a purchase already opened keeps its own, and an
+// open page gets 409 price_changed from the buy.
+//
 // Body: { returning_bps?, welcome_bonus_bps?, small_bonus_bps?, medium_bonus_bps?, big_bonus_bps?,
-//         preview_order?, voucher_fee_min_bps?, voucher_fee_max_bps?, voucher_fee_bps? }
+//         preview_order?, voucher_fee_min_bps?, voucher_fee_max_bps?, voucher_fee_bps?,
+//         voucher_base_cents?: { mxn?, usd?, cad? }, welcome_price_mult?, small_price_mult?,
+//         medium_price_mult?, big_price_mult? }
 //         (MESITA-5158: the four voucher keys once each; absent keeps the saved order)
-// Response: { ok: true, cashback_defaults }
+// Response: { ok: true, cashback_defaults } (the row: rates, order, fee and the five price columns)
 //   400 { code: invalid_package, error } (the sentence names the rule, shown as is)
+//   400 { code: invalid_prices, error } (the sentence names the price rule, shown as is)
 //   400 { code: out_of_range, field, min, max, error } (the fee inputs)
 //   500 { code: internal, request_id }
 // Super-admins only.

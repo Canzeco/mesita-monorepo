@@ -208,6 +208,14 @@ export const VOUCHER_BASE_MIN_CENTS = 100;
 export const VOUCHER_BASE_MAX_CENTS = 1_000_000;
 export const VOUCHER_PRICE_MULT_MAX = 1000;
 
+/** THE MOST ONE VOUCHER MAY COST (MESITA-5586): Stripe refuses a charge above
+ *  99,999,999 in the currency's smallest unit, and the two ranges above alone
+ *  would let a base × multiplier reach ten times that. Every currency that
+ *  sells (VOUCHER_CURRENCY_LIST) has two decimals, so the ledger's centavos
+ *  are Stripe's unit. TWIN of cashback_defaults_voucher_price_cap_check
+ *  (20261206110000_voucher_price_cap.sql). */
+export const VOUCHER_PRICE_MAX_CENTS = 99_999_999;
+
 const isWholePositive = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v > 0;
 
 /** Each voucher's multiplier column on the package row (MESITA-5551). */
@@ -217,6 +225,7 @@ export const VOUCHER_PRICE_MULT_FIELDS = {
   voucher_1000: "medium_price_mult",
   voucher_5000: "big_price_mult",
 } as const satisfies Record<MoneyVoucherKey, string>;
+export type VoucherPriceMultField = (typeof VOUCHER_PRICE_MULT_FIELDS)[MoneyVoucherKey];
 
 /** The package row's price columns as they are stored (MESITA-5551). */
 export type VoucherPriceRow = {
@@ -228,25 +237,93 @@ export type VoucherPriceRow = {
   big_price_mult?: unknown;
 };
 
+/** The price configuration as numbers (MESITA-5586): the base per selling
+ *  currency (lower case, centavos) and the four multipliers, in the row's own
+ *  column names, so what admin-voucher-prices-get answers is what
+ *  admin-cashback-defaults-save takes. */
+export type VoucherPriceConfig = { voucher_base_cents: Record<string, number> } & Record<VoucherPriceMultField, number>;
+
+const VOUCHER_KEYS = Object.keys(VOUCHER_SIZES) as MoneyVoucherKey[];
+const SIZE_NAME: Record<VoucherSize, string> = { welcome: "Welcome", small: "Small", medium: "Medium", big: "Big" };
+/** "999,999.99": centavos as a plain amount, for a rule's sentence. */
+const amountText = (cents: number) => (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** The stored price configuration (MESITA-5586): for every currency that
+ *  sells (never one the row adds) the stored base, and the four stored
+ *  multipliers. A missing row, or a missing or out-of-range number, reads the
+ *  code's own (VOUCHER_CURRENCY_LIST, VOUCHER_SIZES), one number at a time.
+ *  Pure. */
+export function voucherPriceConfigFrom(row: VoucherPriceRow | null | undefined): VoucherPriceConfig {
+  const bases = row?.voucher_base_cents && typeof row.voucher_base_cents === "object" && !Array.isArray(row.voucher_base_cents)
+    ? row.voucher_base_cents as Record<string, unknown>
+    : {};
+  const out = { voucher_base_cents: {} } as VoucherPriceConfig;
+  for (const r of VOUCHER_CURRENCY_LIST) {
+    const cur = r.code.toLowerCase();
+    const stored = bases[cur];
+    out.voucher_base_cents[cur] = isWholePositive(stored) && stored >= VOUCHER_BASE_MIN_CENTS && stored <= VOUCHER_BASE_MAX_CENTS ? stored : r.small * 100;
+  }
+  for (const k of VOUCHER_KEYS) {
+    const m = row?.[VOUCHER_PRICE_MULT_FIELDS[k]];
+    out[VOUCHER_PRICE_MULT_FIELDS[k]] = isWholePositive(m) && m <= VOUCHER_PRICE_MULT_MAX ? m : VOUCHER_SIZES[k].multiplier;
+  }
+  return out;
+}
+
+/** The price rules on a whole configuration, or the first one broken in a
+ *  sentence Admin shows as is (MESITA-5586). Pure; TWIN of the four CHECKs on
+ *  public.cashback_defaults: the base names exactly the selling currencies,
+ *  each a whole 1.00 to 10,000.00; each multiplier a whole 1 to 1000; Small ≤
+ *  Medium ≤ Big; and no base × multiplier above VOUCHER_PRICE_MAX_CENTS. */
+export function voucherPriceRuleBroken(c: VoucherPriceConfig): string | null {
+  const selling = VOUCHER_CURRENCY_LIST.map((r) => r.code.toLowerCase());
+  const bases = c.voucher_base_cents;
+  if (!bases || typeof bases !== "object" || Array.isArray(bases)) return "The base price must name each selling currency.";
+  for (const cur of Object.keys(bases)) {
+    if (!selling.includes(cur)) return `${cur.toUpperCase()} does not sell vouchers.`;
+  }
+  for (const cur of selling) {
+    const b = bases[cur];
+    if (typeof b !== "number" || !Number.isInteger(b)) return `The ${cur.toUpperCase()} base price must be a whole number of cents.`;
+    if (b < VOUCHER_BASE_MIN_CENTS || b > VOUCHER_BASE_MAX_CENTS) {
+      return `The ${cur.toUpperCase()} base price must be between ${amountText(VOUCHER_BASE_MIN_CENTS)} and ${amountText(VOUCHER_BASE_MAX_CENTS)}.`;
+    }
+  }
+  for (const k of VOUCHER_KEYS) {
+    const m = c[VOUCHER_PRICE_MULT_FIELDS[k]];
+    if (typeof m !== "number" || !Number.isInteger(m) || m < 1 || m > VOUCHER_PRICE_MULT_MAX) {
+      return `${SIZE_NAME[VOUCHER_SIZES[k].size]}'s multiplier must be a whole number between 1 and ${VOUCHER_PRICE_MULT_MAX}.`;
+    }
+  }
+  if (c.small_price_mult > c.medium_price_mult) return "Small's multiplier must be at most Medium's.";
+  if (c.medium_price_mult > c.big_price_mult) return "Medium's multiplier must be at most Big's.";
+  for (const cur of selling) {
+    for (const k of VOUCHER_KEYS) {
+      const price = bases[cur] * c[VOUCHER_PRICE_MULT_FIELDS[k]];
+      if (price > VOUCHER_PRICE_MAX_CENTS) {
+        return `${SIZE_NAME[VOUCHER_SIZES[k].size]} in ${cur.toUpperCase()} would cost ${amountText(price)}: a price must be at most ${amountText(VOUCHER_PRICE_MAX_CENTS)}, the most Stripe charges.`;
+      }
+    }
+  }
+  return null;
+}
+
 /** The live price table from the package row (MESITA-5551): for every
  *  currency that sells (VOUCHER_CURRENCY_LIST, never one the row adds), the
  *  stored base times each voucher's stored multiplier. A missing row, or a
  *  missing or out-of-range number, reads the code's own (VOUCHER_CURRENCY_LIST,
  *  VOUCHER_SIZES), so with no stored price the table is exactly today's
- *  prices. Pure. */
+ *  prices. MESITA-5586: a stored base × multiplier above
+ *  VOUCHER_PRICE_MAX_CENTS (the CHECK refuses it) reads the code's price for
+ *  that voucher, never a charge Stripe would refuse. Pure. */
 export function voucherPricesFrom(row: VoucherPriceRow | null | undefined): VoucherPriceTable {
-  const bases = row?.voucher_base_cents && typeof row.voucher_base_cents === "object" && !Array.isArray(row.voucher_base_cents)
-    ? row.voucher_base_cents as Record<string, unknown>
-    : {};
-  const keys = Object.keys(VOUCHER_SIZES) as MoneyVoucherKey[];
+  const config = voucherPriceConfigFrom(row);
   const out: VoucherPriceTable = {};
   for (const r of VOUCHER_CURRENCY_LIST) {
     const cur = r.code.toLowerCase();
-    const stored = bases[cur];
-    const base = isWholePositive(stored) && stored >= VOUCHER_BASE_MIN_CENTS && stored <= VOUCHER_BASE_MAX_CENTS ? stored : r.small * 100;
-    out[cur] = Object.fromEntries(keys.map((k) => {
-      const m = row?.[VOUCHER_PRICE_MULT_FIELDS[k]];
-      return [k, base * (isWholePositive(m) && m <= VOUCHER_PRICE_MULT_MAX ? m : VOUCHER_SIZES[k].multiplier)];
+    out[cur] = Object.fromEntries(VOUCHER_KEYS.map((k) => {
+      const price = config.voucher_base_cents[cur] * config[VOUCHER_PRICE_MULT_FIELDS[k]];
+      return [k, price <= VOUCHER_PRICE_MAX_CENTS ? price : VOUCHER_PRICE_CENTS[cur][k]];
     })) as Record<MoneyVoucherKey, number>;
   }
   return out;

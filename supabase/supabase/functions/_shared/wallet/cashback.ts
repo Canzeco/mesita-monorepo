@@ -19,7 +19,18 @@
 // bill would earn.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { OFFER_PACKAGE, type VoucherBonusBps, type VoucherPriceRow, type VoucherPriceTable, voucherPricesFrom } from "./money.ts";
+import {
+  OFFER_PACKAGE,
+  VOUCHER_CURRENCY_LIST,
+  VOUCHER_PRICE_MULT_FIELDS,
+  type VoucherBonusBps,
+  type VoucherPriceConfig,
+  voucherPriceConfigFrom,
+  type VoucherPriceRow,
+  voucherPriceRuleBroken,
+  voucherPricesFrom,
+  type VoucherPriceTable,
+} from "./money.ts";
 
 /** The package's ceilings and ladder (MESITA-5134, the credits agreement
  *  v2's ceilings). TWIN of the CHECKs on public.cashback_defaults
@@ -199,21 +210,84 @@ export async function readCashbackDefaults(admin: SupabaseClient): Promise<Cashb
 /** The price columns of the package row. */
 export const VOUCHER_PRICE_COLUMNS = "voucher_base_cents, welcome_price_mult, small_price_mult, medium_price_mult, big_price_mult";
 
-/** The live price table: the package row's, the code's seed where the row
- *  or a number is missing. A failed read THROWS (a buy never falls back to a
- *  price the configuration replaced), except the one case where the columns
- *  are not there yet (42703: this code deployed before its migration), which
- *  reads the seed, today's prices. */
-export async function readVoucherPrices(admin: SupabaseClient): Promise<VoucherPriceTable> {
+/** The package row's price columns. A failed read THROWS (a buy never falls
+ *  back to a price the configuration replaced), except the one case where
+ *  the columns are not there yet (42703: this code deployed before its
+ *  migration), which answers null: the seed, today's prices. */
+async function readVoucherPriceRow(admin: SupabaseClient): Promise<VoucherPriceRow | null> {
   const { data, error } = await admin.from("cashback_defaults").select(VOUCHER_PRICE_COLUMNS).eq("id", true).maybeSingle();
   if (error) {
     if (error.code === "42703") {
       console.warn("[cashback] voucher_price_columns_missing", error.message);
-      return voucherPricesFrom(null);
+      return null;
     }
     throw new Error(`cashback_defaults prices: ${error.message}`);
   }
-  return voucherPricesFrom(data as VoucherPriceRow | null);
+  return data as VoucherPriceRow | null;
+}
+
+/** The live price table: the package row's, the code's seed where the row
+ *  or a number is missing. Throws as readVoucherPriceRow does. */
+export async function readVoucherPrices(admin: SupabaseClient): Promise<VoucherPriceTable> {
+  return voucherPricesFrom(await readVoucherPriceRow(admin));
+}
+
+/** The stored base per currency and the four stored multipliers (MESITA-5586):
+ *  what Admin › Offers edits and admin-voucher-prices-get answers. Throws as
+ *  readVoucherPriceRow does. */
+export async function readVoucherPriceConfig(admin: SupabaseClient): Promise<VoucherPriceConfig> {
+  return voucherPriceConfigFrom(await readVoucherPriceRow(admin));
+}
+
+/** The five price keys a save may carry (MESITA-5586). */
+export const VOUCHER_PRICE_INPUT_FIELDS = ["voucher_base_cents", ...Object.values(VOUCHER_PRICE_MULT_FIELDS)] as const;
+
+/** True when the save's body carries a price. */
+export function hasVoucherPriceInput(body: Record<string, unknown>): boolean {
+  return VOUCHER_PRICE_INPUT_FIELDS.some((f) => body[f] !== undefined);
+}
+
+/** The save's prices (admin-cashback-defaults-save, MESITA-5586): a base per
+ *  currency (`voucher_base_cents`, centavos by lower-case code; a currency
+ *  left out keeps the saved base) and the four multipliers, each optional
+ *  (absent keeps `saved`'s). None sent answers `write: null`: the save
+ *  writes no price column. What was sent is merged over `saved` and the
+ *  WHOLE configuration is checked (voucherPriceRuleBroken), so one number
+ *  can never push a price past Stripe's limit; `invalid_prices` names the
+ *  rule. `write` holds ONLY the columns that were sent (the base whole, it is
+ *  one column), never the saved ones read back: a save of one number must
+ *  not write a stale copy of another over a save that landed in between, and
+ *  then the row's CHECK judges the two together. Pure. */
+export function readVoucherPriceInput(
+  body: Record<string, unknown>,
+  saved: VoucherPriceConfig,
+): { ok: true; write: Partial<VoucherPriceConfig> | null } | { ok: false; code: "invalid_prices"; error: string } {
+  if (!hasVoucherPriceInput(body)) return { ok: true, write: null };
+  const bad = (error: string) => ({ ok: false as const, code: "invalid_prices" as const, error });
+  const merged: VoucherPriceConfig = { ...saved, voucher_base_cents: { ...saved.voucher_base_cents } };
+  const write: Partial<VoucherPriceConfig> = {};
+  if (body.voucher_base_cents !== undefined) {
+    const sent = body.voucher_base_cents;
+    if (!sent || typeof sent !== "object" || Array.isArray(sent)) return bad("The base price must be an object of cents by currency.");
+    const selling = VOUCHER_CURRENCY_LIST.map((r) => r.code.toLowerCase());
+    for (const [code, v] of Object.entries(sent as Record<string, unknown>)) {
+      const cur = code.toLowerCase();
+      if (!selling.includes(cur)) return bad(`${code.toUpperCase()} does not sell vouchers.`);
+      if (typeof v !== "number" || !Number.isFinite(v)) return bad(`The ${cur.toUpperCase()} base price must be a number of cents.`);
+      merged.voucher_base_cents[cur] = v;
+    }
+    write.voucher_base_cents = merged.voucher_base_cents;
+  }
+  for (const f of Object.values(VOUCHER_PRICE_MULT_FIELDS)) {
+    if (body[f] === undefined) continue;
+    const v = body[f];
+    if (typeof v !== "number" || !Number.isFinite(v)) return bad(`${f} must be a whole number.`);
+    merged[f] = v;
+    write[f] = v;
+  }
+  const broken = voucherPriceRuleBroken(merged);
+  if (broken) return bad(broken);
+  return { ok: true, write };
 }
 
 /** Several places' rates at once: the package for each (one read). */
