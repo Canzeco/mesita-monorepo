@@ -25,12 +25,14 @@ const USER = {
 };
 const PLACE = "00000000-0000-4000-8000-0000000000a1";
 const GUEST = "00000000-0000-4000-8000-0000000000c1";
-const REQUESTS = [
-  { id: "r1", place_id: PLACE, consumer_id: GUEST, name: "Ana", role: "Owner", contact: "+52 55 1234 5678", note: null, created_at: "2026-12-01T10:00:00Z" },
-  { id: "r2", place_id: PLACE, consumer_id: GUEST, name: "Ana", role: "Manager", contact: "+52 55 8765 4321", note: "evenings", created_at: "2026-12-02T10:00:00Z" },
+const REQUEST_ROWS = [
+  { id: "r1", place_id: PLACE, consumer_id: GUEST, name: "Ana", role: "Owner", contact: "+525512345678", note: null, created_at: "2026-12-01T10:00:00Z" },
+  { id: "r2", place_id: PLACE, consumer_id: GUEST, name: "Ana", role: "Manager", contact: "55 8765 4321", note: "evenings", created_at: "2026-12-02T10:00:00Z" },
 ];
 
-async function call(stub: { session: boolean; superAdmin: boolean }): Promise<{ res: Response; calls: URL[] }> {
+async function call(
+  stub: { session: boolean; superAdmin: boolean; requests?: Array<Record<string, unknown>> },
+): Promise<{ res: Response; calls: URL[] }> {
   const saved = Object.fromEntries(Object.keys(ENV).map((k) => [k, Deno.env.get(k)]));
   for (const [k, v] of Object.entries(ENV)) Deno.env.set(k, v);
   const calls: URL[] = [];
@@ -46,7 +48,7 @@ async function call(stub: { session: boolean; superAdmin: boolean }): Promise<{ 
       case "/rest/v1/super_admins":
         return reply(stub.superAdmin ? [{ email: USER.email, user_id: USER.id }] : []);
       case "/rest/v1/place_verification_requests":
-        return reply(REQUESTS);
+        return reply(stub.requests ?? REQUEST_ROWS);
       case "/rest/v1/consumers":
         return reply([{ id: GUEST, first_name: "Ana", last_name: "Ruiz", phone: "+525512345678", code: "M-7" }]);
       case "/rest/v1/places":
@@ -88,12 +90,27 @@ Deno.test("a super-admin reads the pending requests oldest first, each with plac
   assertEquals(
     body.pending.map((p: Record<string, unknown>) => [p.id, p.place_id, p.place_name, p.name, p.role, p.contact, p.note, p.created_at]),
     [
-      ["r1", PLACE, "Casa Ana", "Ana", "Owner", "+52 55 1234 5678", null, "2026-12-01T10:00:00Z"],
-      ["r2", PLACE, "Casa Ana", "Ana", "Manager", "+52 55 8765 4321", "evenings", "2026-12-02T10:00:00Z"],
+      ["r1", PLACE, "Casa Ana", "Ana", "Owner", "+525512345678", null, "2026-12-01T10:00:00Z"],
+      ["r2", PLACE, "Casa Ana", "Ana", "Manager", "55 8765 4321", "evenings", "2026-12-02T10:00:00Z"],
     ],
   );
+  // An E.164 contact opens its own chat; one typed before MESITA-5909 gets no
+  // link, since a guessed country could open a stranger's WhatsApp.
+  assertEquals(body.pending.map((p: Record<string, unknown>) => p.whatsapp_url), ["https://wa.me/525512345678", null]);
+  assertEquals(body.more, false);
   const read = calls.find((u) => u.pathname === "/rest/v1/place_verification_requests")!;
   assertEquals(read.searchParams.get("status"), "eq.pending");
   assertEquals(read.searchParams.get("order"), "created_at.asc");
-  assertEquals(read.searchParams.get("limit"), "200");
+  // One past the cap, so the console knows whether more are waiting.
+  assertEquals(read.searchParams.get("limit"), "201");
+});
+
+Deno.test("more is true only when a request past the 200 shown is waiting", async () => {
+  const rows = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({ ...REQUEST_ROWS[0], id: `r${i}`, created_at: new Date(Date.UTC(2026, 10, 1) + i * 60_000).toISOString() }));
+  const exactly = await (await call({ session: true, superAdmin: true, requests: rows(200) })).res.json();
+  assertEquals([exactly.pending.length, exactly.more], [200, false]);
+  const over = await (await call({ session: true, superAdmin: true, requests: rows(201) })).res.json();
+  assertEquals([over.pending.length, over.more], [200, true]);
+  assertEquals(over.pending.at(-1).id, "r199");
 });

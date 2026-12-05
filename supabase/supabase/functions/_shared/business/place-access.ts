@@ -15,6 +15,7 @@ import type { AuthedUser } from "../core/auth.ts";
 import { checkSuperAdmin } from "../core/auth-super-admin.ts";
 import { json } from "../core/http.ts";
 import { consumerSelect, foldInstagram } from "../consumers/consumer-instagram.ts";
+import type { PendingRequestView } from "./pending-verification.ts";
 
 export type PlaceRole = "superadmin" | "owner" | "editor";
 
@@ -124,20 +125,9 @@ export type OwnerView = {
   live: boolean;
 };
 
-export type PendingRequestView = {
-  id: string;
-  place_id: string;
-  consumer_id: string;
-  name: string;
-  role: string;
-  /** The WhatsApp number to write to (MESITA-3127); null on older requests. */
-  contact: string | null;
-  note: string | null;
-  created_at: string;
-  phone: string | null;
-  instagram_handle: string | null;
-  member_number: string | null;
-};
+/** One pending request with the guest's own facts; its shape lives in
+ *  pending-verification.ts, the one the admin console imports (MESITA-5909). */
+export type { PendingRequestView };
 
 type ConsumerFacts = {
   id: string;
