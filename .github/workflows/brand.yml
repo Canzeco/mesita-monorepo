@@ -11,6 +11,8 @@ on:
       - "apps/*/public/brand/**"
       - "apps/mobile-consumer/src/generated/brand.ts"
       - "scripts/sync-brand.ts"
+      # The status colour names are the ticket catalog's (STATUS_COLORS).
+      - "packages/place-profile/src/lib/ticket-catalog.ts"
       - "deno.json"
       - ".github/workflows/brand.yml"
   # Every PR runs this workflow; the `changes` job decides whether the check
@@ -41,6 +43,7 @@ jobs:
               - 'apps/*/public/brand/**'
               - 'apps/mobile-consumer/src/generated/brand.ts'
               - 'scripts/sync-brand.ts'
+              - 'packages/place-profile/src/lib/ticket-catalog.ts'
               - 'deno.json'
               - '.github/workflows/brand.yml'
 

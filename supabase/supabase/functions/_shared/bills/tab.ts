@@ -6,7 +6,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { mintProofToken, tabUrl } from "./proof.ts";
-import type { BillRow } from "./pay-bill.ts";
+import type { BillRow, BillTicket } from "./pay-bill.ts";
 
 export const WAITER_NAME_MAX = 40;
 
@@ -176,12 +176,18 @@ export function guestTabView(t: TabRow, parts: TabPartRow[], extra: {
   /** Cash Payments is on here (MESITA-3589): a cash part is allowed. */
   cashOk: boolean;
   nowMs: number;
+  /** The bill's catalog status and cancel reason (billTicket, MESITA-5543). */
+  ticket: BillTicket;
 }) {
   const money = tabMoney(t);
   return {
     tab_id: t.id,
     place: { id: t.place_id, name: extra.placeName },
+    // The older tab word, kept for installed builds; `ticket_status` is the
+    // catalog's (MESITA-5543), the one a new screen reads.
     status: effectiveStatus(t, parts, extra.nowMs),
+    ticket_status: extra.ticket.ticket_status,
+    cancel_reason: extra.ticket.cancel_reason,
     currency: t.currency,
     bill_cents: t.bill_cents,
     tip_suggested_cents: t.tip_cents,

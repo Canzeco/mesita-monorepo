@@ -7,6 +7,10 @@
 // discount surface at all: a reward comes from showing up, and the rates
 // live on the visit ticket.
 //
+// Each row carries `ticket_status`, its one status from the ticket catalog
+// (_shared/tickets/catalog.ts): pending | calling | confirmed | declined |
+// cancelled | expired | completed. `state` and `attempts_state` stay.
+//
 // Defaults to upcoming + recently completed; pass `scope: "past"` for
 // archived bookings.
 //

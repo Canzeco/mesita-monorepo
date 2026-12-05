@@ -4,14 +4,19 @@ name: shared
 # (moneyState, the money codes; the Pay split left with the bill's card part,
 # MESITA-4708) have one source in _shared and a generated
 # copy in packages/place-profile (MESITA-3302). The phone app carries copies of
-# those two and of the pure place-profile modules it uses (MESITA-4930). This
-# fails a PR whose copy drifted from its source.
+# those two and of the pure place-profile modules it uses (MESITA-4930). The
+# ticket status catalog travels the other way: its source is in
+# packages/place-profile and its copy is _shared/tickets/catalog.ts
+# (MESITA-5538). This fails a PR whose copy drifted from its source, so every
+# source and every copy is in both path lists below (MESITA-5573).
 on:
   push:
     branches: [main]
     paths:
       - "supabase/supabase/functions/_shared/wallet/money-state.ts"
       - "supabase/supabase/functions/_shared/wallet/money-codes.ts"
+      - "supabase/supabase/functions/_shared/bills/bill-offer.ts"
+      - "supabase/supabase/functions/_shared/tickets/catalog.ts"
       - "packages/place-profile/src/**"
       - "apps/mobile-consumer/src/generated/**"
       - "scripts/sync-shared.ts"
@@ -40,6 +45,8 @@ jobs:
             shared:
               - 'supabase/supabase/functions/_shared/wallet/money-state.ts'
               - 'supabase/supabase/functions/_shared/wallet/money-codes.ts'
+              - 'supabase/supabase/functions/_shared/bills/bill-offer.ts'
+              - 'supabase/supabase/functions/_shared/tickets/catalog.ts'
               - 'packages/place-profile/src/**'
               - 'apps/mobile-consumer/src/generated/**'
               - 'scripts/sync-shared.ts'

@@ -11,7 +11,7 @@ import { readVoucherPlace } from "../wallet/wallet.ts";
 import { readPlaceBalance, voucherOffer } from "../wallet/vouchers.ts";
 import { prepayTip } from "./prepay-tip.ts";
 import { billAsTab, callTabRpc, guestTabView, hashTabToken, mintTabToken, readBillParts, tabUrl } from "./tab.ts";
-import { endTicket, readBill } from "./pay-bill.ts";
+import { billTicket, endTicket, readBill } from "./pay-bill.ts";
 
 /** One poll of `tabId` (a bill the guest accepted) by `user`; throws on a failed read. */
 export async function pollGuestTab(
@@ -90,6 +90,7 @@ export async function pollGuestTab(
       // A billed tab was billed with the place code, so it is set.
       cashOk: cashMoney.cash,
       nowMs,
+      ticket: billTicket(bill, nowMs),
     }),
     back,
     prepay_tip: tip,
