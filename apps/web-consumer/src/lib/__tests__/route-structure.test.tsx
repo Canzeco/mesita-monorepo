@@ -11,7 +11,9 @@ import { chain, firstRedirect, sampleFor } from "./redirect-resolver";
 import { TICKET_KINDS } from "@/lib/ticket-kinds";
 import {
   ME_HUB_GRID,
+  ME_HUB_PARTNERS,
   ME_HUB_SETTINGS,
+  meHubEntries,
   meHubGrid,
 } from "@/app/(shell)/me/hub-tiles";
 import nextConfig from "../../../next.config";
@@ -634,7 +636,7 @@ describe("T6 — Activity's chips are Me's pages (MESITA-3855)", () => {
 // Integrations, MESITA-3954).
 // Plan read Soon under MESITA-3855 and opens again since it is sold
 // (MESITA-3870). Ten again with Welcome (MESITA-5748).
-describe("T8 — Me's grid is ten cells, every one a live door", () => {
+describe("T8 — Me's grid is ten cells and the Partners row, every one a live door", () => {
   const ME = readFileSync(join(SHELL, "me", "ProfileClient.tsx"), "utf8");
   // THE CELLS ARE DATA (MESITA-2701): hub-tiles.tsx's ME_HUB_GRID and
   // ME_HUB_SETTINGS, the one source ProfileClient and /me's loading.tsx both
@@ -698,13 +700,62 @@ describe("T8 — Me's grid is ten cells, every one a live door", () => {
     expect(done.slice(0, -1)).toEqual(open.slice(1));
     // The grid draws it, in the guest's order; the header never names it.
     const hub = readFileSync(join(SHELL, "me", "hub-tiles.tsx"), "utf8");
-    expect(hub).toContain("meHubGrid(welcomeDone).map(");
+    expect(hub).toContain("meHubEntries(welcomeDone, partners).map(");
     expect(ME).toContain("welcomeDone={");
     expect(readFileSync(join(SHELL, "me", "IdentityBar.tsx"), "utf8")).not.toMatch(/welcome/i);
     // A live door: its page exists and reads the three facts' pages.
     expect(existsSync(join(SHELL, "me", "welcome", "page.tsx"))).toBe(true);
     const page = readFileSync(join(COMPONENTS, "me", "WelcomePage.tsx"), "utf8");
     expect(page).toContain("welcomeItems(profile)");
+  });
+
+  it("Partners is one row under Instagram's pair while the server says the program is on", () => {
+    // Genesis I4 (MESITA-5790): "a new box in Me, next to Profile and
+    // Instagram". Off (genesis_partners), Me is unchanged.
+    const titles = (welcomeDone: boolean, partners: boolean) =>
+      meHubEntries(welcomeDone, partners).map((e) => (e.shape === "row" ? `[${e.cell.title}]` : e.cell.title));
+    expect(titles(false, false)).toEqual(gridTitles());
+    expect(titles(true, false)).toEqual([...meHubGrid(true), ME_HUB_SETTINGS].map((c) => c.title));
+    // On: a row across both columns after the pair that holds Instagram, so
+    // every other row is a pair and no box sits alone at 375 px.
+    expect(titles(false, true)).toEqual([
+      "Welcome",
+      "Profile",
+      "Saved",
+      "Phone",
+      "Instagram",
+      "Method",
+      "[Partners]",
+      "Notifications",
+      "Tickets",
+      "Plan",
+      "Settings",
+    ]);
+    expect(titles(true, true)).toEqual([
+      "Profile",
+      "Saved",
+      "Phone",
+      "Instagram",
+      "[Partners]",
+      "Method",
+      "Notifications",
+      "Tickets",
+      "Plan",
+      "Welcome",
+      "Settings",
+    ]);
+    for (const done of [false, true]) {
+      const entries = meHubEntries(done, true);
+      const at = entries.findIndex((e) => e.shape === "row");
+      expect(at % 2, "cells before the row make whole pairs").toBe(0);
+      expect((entries.length - at - 1) % 2, "cells after the row make whole pairs").toBe(0);
+    }
+    // The grid spans the row across both columns; the box is a live door.
+    const hub = readFileSync(join(SHELL, "me", "hub-tiles.tsx"), "utf8");
+    expect(hub).toContain("col-span-2");
+    expect(ME_HUB_PARTNERS.href).toBe("/me/partners");
+    expect(existsSync(join(SHELL, "me", "partners", "page.tsx"))).toBe(true);
+    expect(ME).toContain("partners={partnersOn}");
   });
 
   it("holds no money door and no Second Stage door", () => {

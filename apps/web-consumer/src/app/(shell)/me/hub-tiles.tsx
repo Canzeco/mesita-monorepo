@@ -5,6 +5,7 @@ import {
   CircleCheck,
   CreditCard,
   Gem,
+  HandCoins,
   Heart,
   Phone,
   Settings as SettingsIcon,
@@ -246,6 +247,54 @@ export function meHubGrid(welcomeDone: boolean): readonly HubTile[] {
   return [...rest, ...welcome];
 }
 
+// PARTNERS (Pato, 2026-12-04, Genesis I4, MESITA-5790: "a new box in Me,
+// next to Profile and Instagram. It opens a short page that explains the
+// program: bring new restaurants to Mesita and earn 30%. Default name of the
+// box: Partners, with copy aimed at influencers"). Shown only while the
+// server's `genesis_partners` is on (consumer-partner-get answers; a 404
+// `not_available` keeps Me as it was).
+//
+// A ROW ACROSS BOTH COLUMNS, under the row that holds Instagram. The grid is
+// two up and ten cells with Settings; an eleventh cell would leave Settings
+// alone on the last row (the orphan MESITA-4673 accepted only for Settings),
+// so Partners is a full-width row, the chip beside its title and summary,
+// placed after the pair that holds Instagram: every row above and below it
+// stays a pair, whether Welcome leads or closes the grid.
+//
+//   Welcome · Profile / Saved · Phone / Instagram · Method /
+//   Partners (full width) / Notifications · Tickets / Plan · Settings
+//
+//   Profile · Saved / Phone · Instagram / Partners (full width) /
+//   Method · Notifications / Tickets · Plan / Welcome · Settings
+
+/** The Partners row (MESITA-5790): /me/partners. "Partners" stays English
+ *  in every language (the glossary). */
+export const ME_HUB_PARTNERS: HubTile = {
+  Icon: HandCoins,
+  title: "Partners",
+  summary: "Earn 30% commission",
+  href: href("mePartners"),
+};
+
+/** One thing the hub draws, in reading order: a cell of the grid, or the
+ *  Partners row across both columns. */
+export type HubEntry = { cell: HubTile; shape: DestShape };
+
+/** Everything the hub draws, in order (Settings last): the grid in this
+ *  guest's order, with the Partners row after the pair that holds Instagram
+ *  when the program is on. */
+export function meHubEntries(welcomeDone: boolean, partners: boolean): HubEntry[] {
+  const cells: HubEntry[] = [...meHubGrid(welcomeDone), ME_HUB_SETTINGS].map((cell) => ({
+    cell,
+    shape: "cell",
+  }));
+  if (!partners) return cells;
+  const instagram = cells.findIndex((e) => e.cell.href === href("meInstagram"));
+  // After Instagram's pair: the first even index past it.
+  const at = instagram < 0 ? cells.length - 1 : instagram + 1 + ((instagram + 1) % 2);
+  return [...cells.slice(0, at), { cell: ME_HUB_PARTNERS, shape: "row" }, ...cells.slice(at)];
+}
+
 // NO GIFT BOX (Pato, 2026-11-21, MESITA-4523: "remove gift from here"):
 // Send Gift is a black button on Pay (MESITA-4520). MESITA-4420 to 4476
 // had a full-width Gift box under Settings that opened Pay.
@@ -259,6 +308,7 @@ export function MeHubFrame({
   bar,
   lead,
   welcomeDone = false,
+  partners = false,
   tile,
   children,
 }: {
@@ -268,6 +318,9 @@ export function MeHubFrame({
   /** The guest's Welcome list is complete: its cell goes last (MESITA-5748).
    *  The fallback knows no guest, so it draws the open order. */
   welcomeDone?: boolean;
+  /** The server's Partners program is on: its row joins the grid
+   *  (MESITA-5790). The fallback knows no answer, so it draws none. */
+  partners?: boolean;
   tile: (cell: HubTile, shape: DestShape) => ReactNode;
   children?: ReactNode;
 }) {
@@ -280,14 +333,20 @@ export function MeHubFrame({
           {bar}
           {lead}
           <DestGrid>
-            {meHubGrid(welcomeDone).map((cell) => (
-              <Fragment key={cell.title}>{tile(cell, "cell")}</Fragment>
-            ))}
-            {/* SETTINGS CLOSES THE GRID, one cell like the rest, alone in the
-                last row (Pato, 2026-11-22, MESITA-4673: "settings same size
-                even if asymmetric"); it spanned both columns for one deploy
-                (MESITA-4670). */}
-            {tile(ME_HUB_SETTINGS, "cell")}
+            {/* SETTINGS CLOSES THE GRID, one cell like the rest (Pato,
+                2026-11-22, MESITA-4673: "settings same size even if
+                asymmetric"); it spanned both columns for one deploy
+                (MESITA-4670). Partners, when on, is the one row across both
+                columns (MESITA-5790). */}
+            {meHubEntries(welcomeDone, partners).map(({ cell, shape }) =>
+              shape === "row" ? (
+                <div key={cell.title} className="col-span-2 flex">
+                  {tile(cell, shape)}
+                </div>
+              ) : (
+                <Fragment key={cell.title}>{tile(cell, shape)}</Fragment>
+              ),
+            )}
           </DestGrid>
         </div>
       </KeptScroll>
