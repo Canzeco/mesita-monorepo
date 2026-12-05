@@ -132,6 +132,8 @@ export const START_REFUSED: Record<string, string> = {
   // MESITA-5668's refusal, in the words of the Upgrade page's owner state
   // (MESITA-5730).
   owner_only: "The owner manages this place's plan from Mesita Business.",
+  // MESITA-5752: the start could not check the partner code.
+  partner_code_unavailable: "The code could not be checked. Try again.",
 };
 
 export async function apiGetBoost(
@@ -147,10 +149,12 @@ export async function apiGetBoost(
 
 /** Opens Checkout for a pack. Resolves to the Checkout page to send the
  *  guest to. A refusal throws an EFError whose `code` is a START_REFUSED
- *  key. */
+ *  key, or a refused partner code (partner-code.ts partnerRefusalOf).
+ *  `partnerCode`: a code the check answered ok (MESITA-5761); the server
+ *  checks it again and takes its discount. */
 export async function apiStartRefill(
   client: SupabaseClient,
-  input: { placeId: string; tier: TierRank; returnUrl: string },
+  input: { placeId: string; tier: TierRank; returnUrl: string; partnerCode?: string | null },
 ): Promise<{ url: string; notice?: string }> {
   return await invokeEF<{ url: string; notice?: string }>(
     client,
@@ -159,6 +163,7 @@ export async function apiStartRefill(
       place_id: input.placeId,
       tier: input.tier,
       return_url: input.returnUrl,
+      ...(input.partnerCode ? { partner_code: input.partnerCode } : {}),
     },
   );
 }

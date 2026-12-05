@@ -4,6 +4,12 @@ import { useState } from "react";
 import { PremierRosette } from "@mesita/place-profile";
 import { BadgeCheck, ChevronRight, Loader2, Phone, Rocket } from "lucide-react";
 import { EFError } from "@/lib/api/_invoke";
+import { partnerRefusalOf } from "@/lib/api/partner-code";
+import {
+  PartnerCodeField,
+  usePartnerCode,
+  type PartnerCode,
+} from "@/components/consumer/PartnerCodeField";
 import {
   apiStartRefill,
   currentPlan,
@@ -68,6 +74,13 @@ import { cn, errMsg } from "@/lib/utils";
 // soft red face with a red Buy; Max is a white seal on a solid red face with
 // a deep red Buy. The status band is the soft red. A plan that can't be
 // bought keeps the grey button, so "not now" never looks like a red action.
+//
+// A PARTNER CODE (Genesis I2, MESITA-5761). On the plan rows, while partner
+// codes are on and the guest is signed in, the one PartnerCodeField sits
+// under the rows: a code the check answers ok turns each row's amount to the
+// discounted one with the list price struck through beside it; a typed code
+// not yet good keeps every button off. The start sends the code and checks
+// it again; Stripe charges the start's amount.
 
 /** A Premier level as visibility, in words a guest gets at once (Pato,
  *  MESITA-3906: "Free: organic visibility, Pro: High visibility boost, Max: Max
@@ -122,6 +135,11 @@ export function BoostPane({
   const t = useT();
   const [starting, setStarting] = useState<TierRank | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
+  // The partner code, on the plan rows for a signed-in guest (MESITA-5761).
+  const partner = usePartnerCode({
+    enabled: boost?.plans === true && boost.signed_in && place.can_upgrade !== false,
+    placeId: place.id,
+  });
 
   // SOMEONE ELSE'S PLACE (MESITA-5730): opened by its address on a claimed
   // place by anyone but the owner, signed in or out. One plain state, no Buy.
@@ -145,9 +163,18 @@ export function BoostPane({
         placeId: place.id,
         tier,
         returnUrl: `${window.location.origin}${window.location.pathname}`,
+        // A code the check answered ok; the start checks it again.
+        partnerCode: plans ? (partner.applied?.code ?? null) : null,
       });
       window.location.assign(res.url);
     } catch (err) {
+      // The start refused the code itself: the field says why.
+      const refused = partnerRefusalOf(err);
+      if (refused) {
+        partner.refuse(refused.status, refused.message);
+        setStarting(null);
+        return;
+      }
       setStartError(refusal(err, "Couldn't open checkout. Try again."));
       setStarting(null);
     }
@@ -199,6 +226,7 @@ export function BoostPane({
           disabled={loading || starting !== null || !boost.signed_in}
           starting={starting}
           onStart={(tier) => void start(tier)}
+          partner={partner}
         />
       ) : (
         <>
@@ -336,11 +364,13 @@ function PlanRows({
   disabled,
   starting,
   onStart,
+  partner,
 }: {
   boost: PlaceBoost;
   disabled: boolean;
   starting: TierRank | null;
   onStart: (tier: TierRank) => void;
+  partner: PartnerCode;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -383,7 +413,12 @@ function PlanRows({
         {rows.map((row) => {
           const { tier, kind, pack } = row;
           const name = suitePlanName(tier);
-          const price = packPrice(pack);
+          const listPrice = packPrice(pack);
+          // With a partner code: what Checkout charges, the list struck beside it.
+          const price = packPrice({
+            price_cents: partner.charge(pack.price_cents),
+            currency: pack.currency,
+          });
           const ends = pack.ends_at ? planDate(pack.ends_at, locale) : null;
           const title =
             kind === "upgrade"
@@ -418,7 +453,19 @@ function PlanRows({
                 <p className="font-semibold">{title}</p>
                 <p className="text-muted-foreground">{detail}</p>
                 {amount ? (
-                  <p className="font-semibold tabular-nums">{amount}</p>
+                  <p className="font-semibold tabular-nums">
+                    {price !== listPrice ? (
+                      <>
+                        <s
+                          className="text-muted-foreground font-normal"
+                          data-partner-code-list
+                        >
+                          {listPrice}
+                        </s>{" "}
+                      </>
+                    ) : null}
+                    {amount}
+                  </p>
                 ) : null}
                 {reason ? (
                   <p className="text-foreground mt-1">{reason}</p>
@@ -428,7 +475,7 @@ function PlanRows({
                 <button
                   type="button"
                   onClick={() => onStart(tier)}
-                  disabled={disabled}
+                  disabled={disabled || partner.blocking}
                   aria-label={`${title}, ${amount ?? price}`}
                   className={cn(
                     PRIMARY_BUTTON_CLASS,
@@ -448,6 +495,10 @@ function PlanRows({
           );
         })}
       </div>
+
+      {boost.signed_in && rows.some((r) => r.buyable) ? (
+        <PartnerCodeField state={partner} disabled={starting !== null} />
+      ) : null}
 
       <p className="text-muted-foreground text-xs leading-relaxed">
         {placeNoRefund(boost.no_refund, locale)} {t("upgrade.terms")}
