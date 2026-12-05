@@ -197,7 +197,8 @@
       "optional": "Optional",
       "noTimes": "No times left on this day. Pick another date.",
       "notesPlaceholder": "Birthday, high chair, window table…",
-      "charsLeft": "{{count}} left",
+      "charsLeft_one": "{{count}} left",
+      "charsLeft_other": "{{count}} left",
       "howFlexible": "How flexible?",
       "onlyRange": "Only {{range}}",
       "ifTaken": "If {{time}} is taken: {{range}}",
@@ -381,7 +382,18 @@
       "notOnMesita": "This place isn't on Mesita yet.",
       "thisPlace": "This place",
       "photoBy": "Photo: {{author}} · Google",
-      "unavailable": "This place isn't available."
+      "unavailable": "This place isn't available.",
+      "verdict": {
+        "sign_in": "Sign in to add places to Mesita.",
+        "below_min_reviews": "Mesita adds places with at least {{min}} Google reviews.",
+        "category_not_on_mesita": "This kind of place isn't on Mesita.",
+        "family_not_eligible": "This kind of place isn't one of Mesita's place types.",
+        "below_min_rating": "This place doesn't meet Mesita's minimum Google rating ({{min}}★).",
+        "below_min_popularity": "This place doesn't meet Mesita's minimum popularity ({{min}}).",
+        "monthly_limit": "You've added your {{limit}} places this month. More next month.",
+        "paid": "Adding a place to Mesita costs {{price}}.",
+        "month_left": "You can add {{limit}} places a month to Mesita · {{left}} left."
+      }
     },
     "return": {
       "notFound": "We couldn't find this payment.",

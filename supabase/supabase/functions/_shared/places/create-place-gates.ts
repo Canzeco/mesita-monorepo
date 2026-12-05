@@ -153,7 +153,7 @@ export async function consumerCreateGate(
   });
   if (!month.canAdd) {
     await log({ outcome: "refused", code: month.code ?? "refused" });
-    return json({ ok: false, code: month.code, error: month.message }, 429);
+    return json({ ok: false, code: month.code, error: month.message, values: month.values }, 429);
   }
 
   // The account's daily add limit (places_added_per_account_day, shared with

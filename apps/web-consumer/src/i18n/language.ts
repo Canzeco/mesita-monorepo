@@ -46,6 +46,32 @@ export function deviceLanguage(languages: readonly string[]): AppLanguage {
   return "en";
 }
 
+/** The request's Accept-Language as the browser's language list (q-values
+ *  ordered), for the server render; null when the header is absent. */
+export function acceptLanguage(header: string | null | undefined): AppLanguage | null {
+  if (!header) return null;
+  const tags = header
+    .split(",")
+    .map((part, i) => {
+      const [tag, ...params] = part.trim().split(";");
+      const q = params.map((p) => p.trim()).find((p) => p.startsWith("q="));
+      const weight = q ? Number(q.slice(2)) : 1;
+      return { tag: tag.trim(), weight: Number.isFinite(weight) ? weight : 0, i };
+    })
+    .filter((t) => t.tag && t.tag !== "*" && t.weight > 0)
+    .sort((a, b) => b.weight - a.weight || a.i - b.i)
+    .map((t) => t.tag);
+  return tags.length ? deviceLanguage(tags) : null;
+}
+
+/** A locale's catalog family for words kept outside the catalogs (a
+ *  server's { en, es, pt } line, a card's own words): es-* reads Spanish,
+ *  pt-* Portuguese, anything else English (MESITA-5899). */
+export function wordsLanguage(locale: string | null | undefined): "en" | "es" | "pt" {
+  const base = (locale ?? "").trim().toLowerCase().split(/[-_]/)[0];
+  return base === "es" ? "es" : base === "pt" ? "pt" : "en";
+}
+
 /** The language the app reads in, from the flag, the saved choice and the
  *  device (null before the browser has been asked). */
 export function activeLanguage({

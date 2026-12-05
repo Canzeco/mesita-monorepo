@@ -71,6 +71,18 @@ export function primaryTypeClearsMapTypes(
   return familiesForGoogleType(primaryType).length > 0;
 }
 
+/** The floor a refusal below missed, for its line's number: a guest's app
+ *  writes the refusal in the guest's language from it (MESITA-5899). */
+export function floorOf(
+  map: { minRating: number; minReviews: number; minPopularity: number },
+  code: string,
+): { min?: number } {
+  if (code === "below_min_rating") return { min: map.minRating };
+  if (code === "below_min_reviews") return { min: map.minReviews };
+  if (code === "below_min_popularity") return { min: map.minPopularity };
+  return {};
+}
+
 /** Text Search / Place Details / Create — full rating + review signals. */
 export function evaluatePlaceForMap(
   map: MapConfig,

@@ -27,6 +27,7 @@ import {
   RETURN_POLL_FOR_MS,
   START_REFUSED,
   START_REFUSED_ES,
+  START_REFUSED_PT,
 } from "@/lib/place-create";
 import { getOrCreateGooglePlace } from "@/lib/use-open-google-place";
 
@@ -331,7 +332,7 @@ describe("the three products", () => {
     expect(placeCreateOptionRow(options[2]!, "en").title).toContain("Premier Max");
     expect(placeCreateCardWords("es-MX").recommended).toBe("Recomendado");
     expect(placeCreateCardWords("en").pay("US$109")).toBe("Pay US$109 · Add to Mesita");
-    expect(placeCreateCardWords("pt-BR").recommended).toBe("Recommended");
+    expect(placeCreateCardWords("pt-BR").pay("US$109")).toBe("Pague US$109 · Adicionar ao Mesita");
   });
 
   it("the start sends the picked plan and no amount; left out, none", async () => {
@@ -412,5 +413,15 @@ describe("the card after a late 402, and in Spanish", () => {
     ).toMatchObject({ text: START_REFUSED_ES.invalid });
     expect(placeCreateCardWords("es-MX").tryAgain).toBe("Intentar de nuevo");
     expect(placeCreateCardWords("en").tryAgain).toBe("Try again");
+  });
+
+  it("a pt-BR guest reads Portuguese, never English (MESITA-5899)", () => {
+    expect(Object.keys(START_REFUSED_PT).sort()).toEqual(Object.keys(START_REFUSED).sort());
+    for (const code of Object.keys(START_REFUSED)) {
+      expect(paidConfirmStep({ kind: "refused", code, error: null }, "pt-BR"), code).toMatchObject({
+        text: START_REFUSED_PT[code],
+      });
+    }
+    expect(placeCreateCardWords("pt-BR").tryAgain).toBe("Tentar de novo");
   });
 });

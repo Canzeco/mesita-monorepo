@@ -15,6 +15,10 @@ type ReservationAlternative = {
 export type ReservationNote = {
   key: `bookings.note.${string}`;
   values?: Record<string, string>;
+  /** A value that is a moment (`when`): its instant and the place's zone,
+   *  written in the guest's language when the note is read
+   *  (reservations-adapter.ts › noteValues, MESITA-5899). */
+  dates?: Record<string, { iso: string; tz: string | null }>;
 };
 
 export type ReservationItem = {

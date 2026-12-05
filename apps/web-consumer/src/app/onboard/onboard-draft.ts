@@ -3,7 +3,7 @@
 
 import { birthYearOldEnough, isConsumerSex, tidyName, type ConsumerSex } from "@/lib/consumer-onboarding";
 import { normalizeInstagramHandle } from "@/lib/instagram-handle";
-import { parsePhone } from "@/lib/phone-otp";
+import { parsePhone } from "@/lib/phone-number";
 import { MIN_SIGNUP_AGE } from "@/lib/utils";
 
 /** Everything the four steps collect, held in the browser until Create account. */

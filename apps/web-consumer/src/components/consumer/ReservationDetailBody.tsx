@@ -18,7 +18,8 @@ import {
 } from "@/lib/api/reservations";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
-import { useT } from "@/i18n/useT";
+import { useLocale, useT } from "@/i18n/useT";
+import { noteValues } from "@/lib/reservations-adapter";
 
 // Shared body for /reservation/[id]. Used by both the intercepted modal
 // (ReservationDetailModalShell) and the hard-nav page. Stays narrow on
@@ -84,6 +85,7 @@ export function ReservationDetailBody({
   onChanged?: () => void;
 }) {
   const t = useT();
+  const locale = useLocale();
   const over = isOver(r.state);
   const banner = r.stateNote;
   const supabase = useBrowserSupabase();
@@ -195,7 +197,7 @@ export function ReservationDetailBody({
               : "bg-muted text-muted-foreground",
           )}
         >
-          {t(banner.key, banner.values ?? {})}
+          {t(banner.key, noteValues(banner, locale))}
         </p>
       )}
 

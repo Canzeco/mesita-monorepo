@@ -2,30 +2,37 @@
 
 // THE GUEST'S LANGUAGE, FOR THE WHOLE SHELL (MESITA-5734). Mounted once by
 // the (shell) layout, which passes the `guest_language` flag it read from
-// consumer-profile-get. Off (or no signed-in guest to read it for), the app
-// stays in English, Settings shows no Language row, and nothing here runs.
+// consumer-profile-get and the browser's language from the request's
+// Accept-Language. Off (or no signed-in guest to read it for), the app stays
+// in English, Settings shows no Language row, and nothing here runs.
 //
 // On, the language is ./language.ts's pick: the saved consumers.locale, else
-// the browser's, else English. It drives the three readers at once:
-// i18next (every useT() string), the place screen's own catalog
-// (PlaceProfileI18nProvider), and <html lang>. A choice in Settings writes
-// the profile row in the screen cache first, so the app switches on the tap
-// with no reload, then saves it through consumer-profile-update; a refused
-// save puts the old choice back.
+// the browser's, else English. It drives the three readers at once: every
+// useT() string (useT asks i18next for this language by name, so the server
+// render and the first paint are already in it, MESITA-5899), the place
+// screen's own catalog (PlaceProfileI18nProvider), and <html lang>. The
+// shared i18next instance follows too, for the few lines read outside React
+// (a toast). Unmounted (sign-out, the flag turned off) both go back to
+// English. A choice in Settings writes the profile row in the screen cache
+// first, so the app switches on the tap with no reload, then saves it
+// through consumer-profile-update one save at a time (./language-saver.ts);
+// a refused save puts back what the server holds.
 
 import {
   createContext,
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
-  useRef,
+  useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { PlaceProfileI18nProvider } from "@mesita/place-profile";
 import { apiUpdateConsumerProfile } from "@/lib/api/profile";
 import { PROFILE_KEY, readCached, writeCached } from "@/lib/screen-cache";
+import { createLanguageSaver } from "./language-saver";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { useConsumerProfile } from "@/lib/use-consumer-profile";
 import { toast } from "@/lib/toast";
@@ -74,67 +81,98 @@ function readDeviceLanguage(): AppLanguage {
   );
 }
 
+/** The browser's language. `server` is what the request's Accept-Language
+ *  said (the server render and hydration use it, so they agree); after
+ *  hydration the browser's own list, and its changes, are read. */
+function useDeviceLanguage(server: AppLanguage | null): AppLanguage | null {
+  return useSyncExternalStore(
+    subscribeDeviceLanguage,
+    readDeviceLanguage,
+    () => server,
+  );
+}
+
+/** The language a sign-in sentence reads in (MESITA-5899): the guest's,
+ *  inside the shell while the flag is on; elsewhere (Sign, before any
+ *  account) the browser's, the one thing a signed-out guest has. */
+export function useSignInLanguage(): AppLanguage {
+  const guest = useGuestLanguage();
+  const device = useDeviceLanguage(null);
+  return guest.enabled ? guest.active : (device ?? "en");
+}
+
+// useLayoutEffect warns on the server; the server has no <html> to set.
+const useClientLayoutEffect =
+  typeof window === "undefined" ? useEffect : useLayoutEffect;
+
 export function GuestLanguageProvider({
   enabled,
+  device = null,
   children,
 }: {
   enabled: boolean;
+  /** The request's Accept-Language, read on the server (language.ts). */
+  device?: AppLanguage | null;
   children: ReactNode;
 }) {
   // Off renders the tree exactly as before: no profile read, no switch.
   if (!enabled) return <>{children}</>;
-  return <FollowGuestLanguage>{children}</FollowGuestLanguage>;
+  return (
+    <FollowGuestLanguage serverDevice={device}>{children}</FollowGuestLanguage>
+  );
 }
 
-function FollowGuestLanguage({ children }: { children: ReactNode }) {
+function FollowGuestLanguage({
+  serverDevice,
+  children,
+}: {
+  serverDevice: AppLanguage | null;
+  children: ReactNode;
+}) {
   const { data } = useConsumerProfile();
   const getSupabase = useLazyBrowserSupabase();
   const choice = isAppLanguage(data?.locale) ? data.locale : null;
-
-  // The browser's language, null on the server and while hydrating, so the
-  // server render and the first client render agree (both on the saved
-  // choice, or English). A change in the browser's list follows.
-  const device = useSyncExternalStore(
-    subscribeDeviceLanguage,
-    readDeviceLanguage,
-    () => null,
-  );
+  const device = useDeviceLanguage(serverDevice);
 
   const active = activeLanguage({ enabled: true, saved: choice, device });
 
-  useEffect(() => {
+  // Before the browser paints: <html lang> and the shared instance.
+  useClientLayoutEffect(() => {
     if (i18n.language !== active) void i18n.changeLanguage(active);
     document.documentElement.lang = active;
   }, [active]);
 
-  // Two taps in a row: the saves go one after the other, so the server and
-  // the cached row both end on the last tap, and only the last one's
-  // failure may put a choice back.
-  const latest = useRef(0);
-  const saving = useRef<Promise<unknown>>(Promise.resolve());
-  const choose = useCallback(
-    (next: AppLanguage | null) => {
-      const before = readCached<ConsumerProfile>(PROFILE_KEY);
-      if (!before) return;
-      const turn = ++latest.current;
-      writeCached<ConsumerProfile>(PROFILE_KEY, { ...before, locale: next });
-      const save = saving.current.then(() =>
-        apiUpdateConsumerProfile(getSupabase(), { locale: next }),
-      );
-      saving.current = save.catch(() => undefined);
-      save.catch(() => {
-        if (turn !== latest.current) return;
-        const now = readCached<ConsumerProfile>(PROFILE_KEY);
-        writeCached<ConsumerProfile>(PROFILE_KEY, {
-          ...(now ?? before),
-          locale: before.locale ?? null,
-        });
-        toast.error(i18n.t("settings.languageNotSaved"));
-      });
+  // Leaving the shell (sign-out) or the flag going off: English again, as
+  // the rest of the site is.
+  useClientLayoutEffect(
+    () => () => {
+      if (i18n.language !== "en") void i18n.changeLanguage("en");
+      document.documentElement.lang = "en";
     },
-    [getSupabase],
+    [],
   );
 
+  const [saver] = useState(() =>
+    createLanguageSaver({
+      read: () => {
+        const row = readCached<ConsumerProfile>(PROFILE_KEY);
+        return row ? (row.locale ?? null) : undefined;
+      },
+      write: (locale) => {
+        const row = readCached<ConsumerProfile>(PROFILE_KEY);
+        if (row) writeCached<ConsumerProfile>(PROFILE_KEY, { ...row, locale: isAppLanguage(locale) ? locale : null });
+      },
+      save: (locale) =>
+        apiUpdateConsumerProfile(getSupabase(), {
+          locale: isAppLanguage(locale) ? locale : null,
+        }).then((row) => row.locale ?? null),
+      onRefused: () => toast.error(i18n.t("settings.languageNotSaved")),
+    }),
+  );
+  const choose = useCallback(
+    (next: AppLanguage | null) => saver.choose(next),
+    [saver],
+  );
   const value = useMemo<GuestLanguage>(
     () => ({ enabled: true, active, choice, choose }),
     [active, choice, choose],

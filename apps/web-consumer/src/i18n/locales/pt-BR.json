@@ -103,7 +103,8 @@
       "loadFailed": "Não foi possível carregar suas reservas",
       "checkConnection": "Verifique sua conexão e tente novamente.",
       "people_one": "{{count}} pessoa",
-      "people_other": "{{count}} pessoas"
+      "people_other": "{{count}} pessoas",
+      "people_many": "{{count}} pessoas"
     },
     "note": {
       "retryAt": "O lugar não atendeu. O Mesita tenta de novo {{when}}.",
@@ -197,7 +198,9 @@
       "optional": "Opcional",
       "noTimes": "Não há mais horários neste dia. Escolha outra data.",
       "notesPlaceholder": "Aniversário, cadeirão, mesa na janela…",
-      "charsLeft": "restam {{count}}",
+      "charsLeft_one": "resta {{count}}",
+      "charsLeft_other": "restam {{count}}",
+      "charsLeft_many": "restam {{count}}",
       "howFlexible": "Quão flexível?",
       "onlyRange": "Só {{range}}",
       "ifTaken": "Se {{time}} estiver ocupado: {{range}}",
@@ -243,11 +246,13 @@
   "signIn": {
     "tooManyCodes_one": "Você pediu códigos demais para este número. Tente de novo em {{count}} minuto.",
     "tooManyCodes_other": "Você pediu códigos demais para este número. Tente de novo em {{count}} minutos.",
+    "tooManyCodes_many": "Você pediu códigos demais para este número. Tente de novo em {{count}} minutos.",
     "tooManyCodesLater": "Você pediu códigos demais para este número. Tente de novo em uma hora."
   },
   "social": {
     "newPosts_one": "{{count}} nova publicação",
     "newPosts_other": "{{count}} novas publicações",
+    "newPosts_many": "{{count}} novas publicações",
     "checking": "Procurando novas publicações",
     "upToDate": "Tudo em dia"
   },
@@ -256,10 +261,13 @@
       "one": "{{name}} curte isto",
       "others_one": "{{name}} e mais {{others}} curtem isto",
       "others_other": "{{name}} e mais {{others}} curtem isto",
+      "others_many": "{{name}} e mais {{others}} curtem isto",
       "noName_one": "curte isto",
       "noName_other": "curtem isto",
+      "noName_many": "curtem isto",
       "label_one": "Curtido por {{count}} pessoa",
-      "label_other": "Curtido por {{count}} pessoas"
+      "label_other": "Curtido por {{count}} pessoas",
+      "label_many": "Curtido por {{count}} pessoas"
     },
     "addPlace": {
       "notYet": "Ainda não está no Mesita?",
@@ -381,7 +389,18 @@
       "notOnMesita": "Este lugar ainda não está no Mesita.",
       "thisPlace": "Este lugar",
       "photoBy": "Foto: {{author}} · Google",
-      "unavailable": "Este lugar não está disponível."
+      "unavailable": "Este lugar não está disponível.",
+      "verdict": {
+        "sign_in": "Entre para adicionar lugares ao Mesita.",
+        "below_min_reviews": "O Mesita adiciona lugares com pelo menos {{min}} avaliações no Google.",
+        "category_not_on_mesita": "Este tipo de lugar não está no Mesita.",
+        "family_not_eligible": "Este tipo de lugar não é um dos tipos do Mesita.",
+        "below_min_rating": "Este lugar não atinge a nota mínima do Google do Mesita ({{min}}★).",
+        "below_min_popularity": "Este lugar não atinge a popularidade mínima do Mesita ({{min}}).",
+        "monthly_limit": "Você já adicionou seus {{limit}} lugares deste mês. Mais no próximo mês.",
+        "paid": "Adicionar um lugar ao Mesita custa {{price}}.",
+        "month_left": "Você pode adicionar {{limit}} lugares por mês ao Mesita · restam {{left}}."
+      }
     },
     "return": {
       "notFound": "Não encontramos este pagamento.",

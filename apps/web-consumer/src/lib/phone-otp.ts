@@ -8,7 +8,12 @@
 // is not a valid phone number. More information: https://twilio.com/..."
 // — which is both unreadable and a wasted Twilio lookup we pay for.
 
-import { COUNTRY_BY_CODE } from "@/lib/consumer-data";
+//
+// The number itself (parsePhone) lives in ./phone-number.ts, which imports
+// nothing client-only, so the onboarding checks a server component reaches
+// can read it (MESITA-5899). This file is the browser's: its refusals read
+// the client's i18next.
+
 import i18n from "@/i18n/config";
 import type { AppLanguage } from "@/i18n/language";
 
@@ -19,101 +24,6 @@ export const RESEND_COOLDOWN_SECONDS = 60;
 export const OTP_LENGTH = 6;
 /** The email code's length: the cloud's mailer_otp_length (MESITA-3777). */
 export const EMAIL_OTP_LENGTH = 8;
-
-// National-number length by ISO country, for the markets we actually sell
-// in. Anything not listed falls back to the E.164 floor/ceiling, which
-// still catches the common "typed 4 digits and hit send" case.
-const NATIONAL_LENGTH = {
-  MX: { min: 10, max: 10 },
-  US: { min: 10, max: 10 },
-  CA: { min: 10, max: 10 },
-  DO: { min: 10, max: 10 },
-  PR: { min: 10, max: 10 },
-  ES: { min: 9, max: 9 },
-  AR: { min: 10, max: 11 },
-  CO: { min: 10, max: 10 },
-  CL: { min: 9, max: 9 },
-  PE: { min: 9, max: 9 },
-  BR: { min: 10, max: 11 },
-  UK: { min: 10, max: 10 },
-  FR: { min: 9, max: 9 },
-  DE: { min: 10, max: 11 },
-  IT: { min: 9, max: 10 },
-  NL: { min: 9, max: 9 },
-  PT: { min: 9, max: 9 },
-  JP: { min: 10, max: 10 },
-  AU: { min: 9, max: 9 },
-} as const satisfies Record<string, { min: number; max: number }>;
-const DEFAULT_LENGTH = { min: 7, max: 15 };
-
-// Countries where people habitually dial a national trunk prefix that must
-// NOT survive into E.164. Mexico is the one that bites us daily: "1 55…"
-// (the old cellular prefix) and "044/045 55…" are still muscle memory.
-const TRUNK_PREFIX_ZERO: ReadonlySet<string> = new Set([
-  "UK",
-  "DE",
-  "FR",
-  "NL",
-  "AU",
-  "AR",
-]);
-
-/**
- * Strip formatting and national trunk prefixes so what's left is the true
- * subscriber number. Pure digits out.
- */
-function normalizeNationalDigits(countryCode: string, raw: string): string {
-  let digits = raw.replace(/\D/g, "");
-  if (countryCode === "MX") {
-    // 045 / 044 <10-digit mobile>, and the legacy "1" long-distance prefix.
-    if (digits.length === 13 && /^04[45]/.test(digits))
-      digits = digits.slice(3);
-    if (digits.length === 11 && digits.startsWith("1"))
-      digits = digits.slice(1);
-  }
-  if (TRUNK_PREFIX_ZERO.has(countryCode)) {
-    digits = digits.replace(/^0+/, "");
-  }
-  return digits;
-}
-
-type PhoneParseResult =
-  | { ok: true; e164: string; digits: string }
-  | { ok: false; error: string };
-
-/**
- * Assemble strict E.164 (`+<dial><national>`, no spaces) from the picker's
- * country plus whatever the user typed. Supabase Auth rejects anything
- * looser, and Twilio bills us for the lookup either way.
- */
-export function parsePhone(countryCode: string, raw: string): PhoneParseResult {
-  const country = COUNTRY_BY_CODE[countryCode] ?? COUNTRY_BY_CODE.MX;
-  const digits = normalizeNationalDigits(countryCode, raw);
-  if (!digits) return { ok: false, error: "Enter your phone number." };
-
-  const { min, max } =
-    NATIONAL_LENGTH[countryCode as keyof typeof NATIONAL_LENGTH] ??
-    DEFAULT_LENGTH;
-  if (digits.length < min) {
-    return {
-      ok: false,
-      error:
-        min === max
-          ? `That number is too short — ${country.name} numbers have ${min} digits.`
-          : `That number is too short for ${country.name}.`,
-    };
-  }
-  if (digits.length > max) {
-    return {
-      ok: false,
-      error:
-        min === max
-          ? `That number is too long — ${country.name} numbers have ${min} digits.`
-          : `That number is too long for ${country.name}.`,
-    };
-  }
-  return { ok: true, e164: `+${country.dial}${digits}`, digits };
-}
 
 // Supabase surfaces the provider's failure verbatim; Twilio's numeric code
 // is the only reliable part of it. These are the ones a real consumer can
