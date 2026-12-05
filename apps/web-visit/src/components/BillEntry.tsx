@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { amountText, moneyLabel, moneyParts, readAmount } from "@mesita/place-profile/lib/money";
-import { amountParts, type Key, percentTip, pressAmount, tipFor } from "@/lib/waiter-pad";
+import { amountParts, CODE_DIGITS, type Key, percentTip, pressAmount, pressCode, tipFor } from "@/lib/waiter-pad";
 
-// THE WAITER'S THREE STEPS (four where the place checks the guest, MESITA-5271),
-// one thing per screen, on keys drawn in the page (MESITA-4871). No waiter code
-// since MESITA-5464: the scan of the guest's QR opens the bill.
+// THE WAITER'S FOUR STEPS, one thing per screen, on keys drawn in the page
+// (MESITA-4871). The scan of the guest's QR opens the bill (MESITA-5464).
 //
-//   Guest    whose QR it is, only where the place asks
+//   Guest    whose QR it is, on every checkout (MESITA-5727), and the
+//            waiter's code on the same screen where codes are on (MESITA-5793)
 //   Bill     the bill, before tip; then the tip, 10 · 15 · 20% · Other, nothing is no tip; Send bill
 //   Payment  the handshake: this tap and the guest's Pay, in any order
 //   Receipt  what was paid
@@ -19,9 +19,8 @@ const KEYS: Key[] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "bac
 const REARM_MS = 700;
 const TIP_PCTS = [10, 15, 20] as const;
 
-// GUEST, ONLY WHERE ASKED (Pato, MESITA-5271): "Is this your guest?" is a step
-// of its own when the place turns it on (Business › Visit Checkout, Off by
-// default); Off, the bar never names it.
+// GUEST (MESITA-5271, on every checkout since MESITA-5727): "Is this your
+// guest?" is a step of its own; a read without guest_check leaves it out.
 export const WAITER_STEPS = ["Bill", "Payment", "Receipt"] as const;
 export const WAITER_STEPS_WITH_GUEST = ["Guest", "Bill", "Payment", "Receipt"] as const;
 export type WaiterStep = (typeof WAITER_STEPS_WITH_GUEST)[number];
@@ -39,11 +38,13 @@ export function TimerOutcome({ label, tone }: { label: string; tone: "amber" | "
 /** Where the waiter is; a picture, not buttons. ONE STRIP AT THE TOP (Pato,
  *  MESITA-5290: "the counter must be on top of the progress bar"): the
  *  ticket's counter, then the step bar under it. */
-export function WaiterSteps({ at, onBack, busy, end, guest = false, timer }: { at: WaiterStep; onBack?: () => void; busy?: boolean; end?: React.ReactNode; guest?: boolean; timer?: React.ReactNode }) {
+export function WaiterSteps({ at, onBack, busy, end, guest = false, timer, waiter }: { at: WaiterStep; onBack?: () => void; busy?: boolean; end?: React.ReactNode; guest?: boolean; timer?: React.ReactNode; waiter?: string | null }) {
   const steps: readonly WaiterStep[] = guest ? WAITER_STEPS_WITH_GUEST : WAITER_STEPS;
   return (
     <div className="wp-strip">
     {timer ? <div className="wp-clock">{timer}</div> : null}
+    {/* The code's name, small, from the amount on (MESITA-5793). */}
+    {waiter ? <p className="wp-waiter">{guestWords().waiter(waiter)}</p> : null}
     <div className="wp-head">
       {onBack ? (
         <button type="button" className="wp-back" aria-label="Back" disabled={busy} onClick={onBack}>
@@ -132,31 +133,159 @@ const Alert = ({ text }: { text: string | null }) =>
     </p>
   ) : null;
 
-/** Whose QR it is, before the bill is typed. */
-export function GuestCheck({ name, photo, age, sex, busy, error, onYes, onNo, timer, cancel }: { name: string | null; photo: string | null; age: number | null; sex: "female" | "male" | null; busy: boolean; error: string | null; onYes: () => void; onNo: () => void; timer?: React.ReactNode; cancel?: React.ReactNode }) {
+/** THE GUEST SCREEN'S WORDS (MESITA-5793), English or Spanish by the
+ *  waiter's browser language, as CHECKOUT_LIMIT_WORDS in bill-api.ts. */
+export const GUEST_WORDS = {
+  en: {
+    title: "Is this your guest?",
+    anon: "A Mesita guest",
+    noPhoto: "No photo, ask their name",
+    codeAsk: "Type your waiter code",
+    checking: "Checking…",
+    yes: "Yes, this is my guest",
+    no: "Not this guest",
+    closing: "Closing…",
+    noCodes: "This place has no waiter codes yet. Ask the owner to create them.",
+    wrong: (left: number | null) => (left === null ? "Wrong code. Try again." : left === 1 ? "Wrong code. 1 try left." : `Wrong code. ${left} tries left.`),
+    failed: "Couldn't reach Mesita. Tap again.",
+    ended: "Checkout ended",
+    endedNotGuest: "You said this is not your guest. Nothing was sent.",
+    endedLocked: "Too many wrong codes. Nothing was sent.",
+    endedPlain: "Nothing was sent.",
+    scanAgain: "Scan your guest's QR.",
+    waiter: (name: string) => `Waiter: ${name}`,
+  },
+  es: {
+    title: "¿Es tu cliente?",
+    anon: "Un cliente de Mesita",
+    noPhoto: "Sin foto, pregúntale su nombre",
+    codeAsk: "Escribe tu código de mesero",
+    checking: "Revisando…",
+    yes: "Sí, es mi cliente",
+    no: "No es mi cliente",
+    closing: "Cerrando…",
+    noCodes: "Este lugar aún no tiene códigos de mesero. Pídele al dueño que los cree.",
+    wrong: (left: number | null) => (left === null ? "Código incorrecto. Inténtalo de nuevo." : left === 1 ? "Código incorrecto. Queda 1 intento." : `Código incorrecto. Quedan ${left} intentos.`),
+    failed: "No se pudo conectar con Mesita. Toca de nuevo.",
+    ended: "Checkout terminado",
+    endedNotGuest: "Dijiste que no es tu cliente. No se envió nada.",
+    endedLocked: "Demasiados códigos incorrectos. No se envió nada.",
+    endedPlain: "No se envió nada.",
+    scanAgain: "Escanea el QR de tu cliente.",
+    waiter: (name: string) => `Mesero: ${name}`,
+  },
+} as const;
+export type GuestWords = (typeof GUEST_WORDS)["en" | "es"];
+export function guestWords(language?: string): GuestWords {
+  const lang = language ?? (typeof navigator === "undefined" ? undefined : navigator.language);
+  return lang?.toLowerCase().startsWith("es") ? GUEST_WORDS.es : GUEST_WORDS.en;
+}
+
+/** The step of the waiter's code on the guest screen (MESITA-5773's
+ *  code_step): needed shows the pad, no_codes says why the checkout cannot
+ *  go on, off (and done) the one Yes. */
+export type GuestCodeStep = "off" | "needed" | "done" | "no_codes";
+
+/** ONE SCREEN AFTER THE SCAN (MESITA-5793): whose QR it is, and who the
+ *  waiter is. With waiter codes on, a right code is the confirmation: the
+ *  single act that says "this is my guest, and I am this waiter"; the pad
+ *  sends it at the last digit. Off, one "Yes, this is my guest". The code
+ *  lives only in this screen's state: never stored. */
+export function GuestCheck({
+  name,
+  photo,
+  codeStep,
+  checking,
+  closing,
+  error,
+  clear,
+  shake,
+  onCode,
+  onYes,
+  onNo,
+  timer,
+  cancel,
+}: {
+  name: string | null;
+  photo: string | null;
+  codeStep: GuestCodeStep;
+  /** A code is being checked. */
+  checking: boolean;
+  /** "Not this guest" is being sent. */
+  closing: boolean;
+  error: string | null;
+  /** Any change clears the pad: a wrong code, or one that did not reach Mesita. */
+  clear: number;
+  /** The last clear was a wrong code: the dots shake. */
+  shake: boolean;
+  onCode: (code: string) => void;
+  onYes: () => void;
+  onNo: () => void;
+  timer?: React.ReactNode;
+  cancel?: React.ReactNode;
+}) {
+  const w = guestWords();
+  const [code, setCode] = useState("");
+  const [seen, setSeen] = useState(clear);
+  // A wrong or lost code clears the pad (state adjusted while rendering, not in an effect).
+  if (seen !== clear) {
+    setSeen(clear);
+    setCode("");
+  }
+  const busy = checking || closing;
+  const pad = codeStep === "needed";
+  const press = (k: Key) => {
+    if (busy) return;
+    const next = pressCode(code, k);
+    setCode(next);
+    if (next.length === CODE_DIGITS && next !== code) onCode(next);
+  };
   return (
-    <main className="wp" data-bill="guest">
+    <main className="wp" data-bill="guest" data-code={codeStep}>
       <WaiterSteps at="Guest" end={cancel} guest timer={timer} />
       <div className="wp-body">
-        <h1 className="wp-title">Is this your guest?</h1>
-        <span className="wp-face" aria-hidden>
+        <h1 className="wp-title">{w.title}</h1>
+        <span className={pad ? "wp-face wp-face-sm" : "wp-face"} aria-hidden>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {photo ? <img src={photo} alt="" /> : (name ?? "?").slice(0, 1).toUpperCase()}
         </span>
-        <p className="wp-name">{name ?? "A Mesita guest"}</p>
-        {/* MESITA-4890, Pato: "display age and sex". */}
-        {age !== null || sex ? <p className="wp-line">{[sex === "female" ? "Female" : sex === "male" ? "Male" : null, age !== null ? `${age} years` : null].filter(Boolean).join(" · ")}</p> : null}
-        {photo ? null : <p className="wp-line">No photo, ask their name</p>}
+        <p className="wp-name">{name ?? w.anon}</p>
+        {photo ? null : <p className="wp-line">{w.noPhoto}</p>}
+        {pad ? (
+          <>
+            <p className="wp-line">{checking ? w.checking : w.codeAsk}</p>
+            {/* The digits typed, as dots: the code is never shown. */}
+            <div key={clear} className={shake ? "wp-dots wp-shake" : "wp-dots"} role="status" aria-label={`${code.length} / ${CODE_DIGITS}`}>
+              {Array.from({ length: CODE_DIGITS }, (_, i) => (
+                <i key={i} className={i < code.length ? "wp-dot-on" : undefined} />
+              ))}
+            </div>
+          </>
+        ) : null}
+        {codeStep === "no_codes" ? (
+          <p className="proof-status warn" role="alert">
+            {w.noCodes}
+          </p>
+        ) : null}
         <Alert text={error} />
       </div>
-      <div className="wp-actions wp-half">
-      <button type="button" className="wp-no" disabled={busy} onClick={onNo}>
-        {busy ? "Closing…" : "Not my guest"}
-      </button>
-      <button type="button" className="wp-go wp-yes" disabled={busy} onClick={onYes}>
-        Yes
-      </button>
-      </div>
+      {pad ? (
+        <>
+          <Keypad onKey={press} onEnter={() => undefined} />
+          <button type="button" className="wp-no" disabled={busy} onClick={onNo}>
+            {closing ? w.closing : w.no}
+          </button>
+        </>
+      ) : codeStep === "no_codes" ? null : (
+        <div className="wp-actions wp-half">
+          <button type="button" className="wp-no" disabled={busy} onClick={onNo}>
+            {closing ? w.closing : w.no}
+          </button>
+          <button type="button" className="wp-go wp-yes" disabled={busy} onClick={onYes}>
+            {w.yes}
+          </button>
+        </div>
+      )}
     </main>
   );
 }
@@ -195,9 +324,11 @@ export type BillEntryProps = {
   cancel?: React.ReactNode;
   /** MESITA-5271: the place asks "Is this your guest?", so the bar names it. */
   guest?: boolean;
+  /** MESITA-5793: the waiter's code name, small in the strip. */
+  waiter?: string | null;
 };
 
-export function BillEntry({ currency, start, busy, error, top, onTyping, onSend, onLeave, timer, cancel, guest }: BillEntryProps) {
+export function BillEntry({ currency, start, busy, error, top, onTyping, onSend, onLeave, timer, cancel, guest, waiter }: BillEntryProps) {
   const [step, setStep] = useState(0);
   const [bill, setBill] = useState(start?.bill ? amountText(start.bill) : "");
   // A tip is a picked percent, which follows the bill, or typed.
@@ -231,7 +362,7 @@ export function BillEntry({ currency, start, busy, error, top, onTyping, onSend,
 
   return (
     <main className="wp" data-bill="type" data-step={step === 0 ? "bill" : "tip"}>
-      <WaiterSteps at="Bill" busy={busy} onBack={step > 0 ? () => setStep(0) : onLeave} end={cancel} guest={guest} timer={timer} />
+      <WaiterSteps at="Bill" busy={busy} onBack={step > 0 ? () => setStep(0) : onLeave} end={cancel} guest={guest} timer={timer} waiter={waiter} />
       {top}
       <div className="wp-body">
         <h1 className="wp-title">{step === 0 ? "How much is the bill?" : "Tip? Ask the guest"}</h1>

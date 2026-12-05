@@ -2,7 +2,7 @@
 // tip.
 import { describe, expect, it } from "vitest";
 import { readAmount } from "@mesita/place-profile/lib/money";
-import { amountParts, type Key, pressAmount, tipFor, tipOf } from "./waiter-pad";
+import { amountParts, CODE_DIGITS, type Key, pressAmount, pressCode, tipFor, tipOf } from "./waiter-pad";
 
 const amount = (keys: string) => [...keys].reduce((t, k) => pressAmount(t, (k === "<" ? "back" : k) as Key), "");
 
@@ -33,5 +33,16 @@ describe("the waiter's keypad", () => {
   it("shows the cents not typed yet", () => {
     expect(amountParts("1250")).toEqual({ typed: "1,250", ghost: ".00" });
     expect(amountParts("1.5")).toEqual({ typed: "1.5", ghost: "0" });
+  });
+});
+
+// Auth (MESITA-5793): the code pad sends exactly the server's four digits.
+describe("the waiter's code pad", () => {
+  const code = (keys: string) => [...keys].reduce((t, k) => pressCode(t, (k === "<" ? "back" : k) as Key), "");
+  it("takes four digits and no more", () => {
+    expect(CODE_DIGITS).toBe(4);
+    expect(code("123456")).toBe("1234");
+    expect(code("12<3")).toBe("13");
+    expect(code("1.2")).toBe("12");
   });
 });
