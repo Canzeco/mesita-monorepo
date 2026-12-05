@@ -84,6 +84,7 @@ import {
   ActivityRows,
   ActivityRowsSkeleton,
 } from "./ActivityRow";
+import { say } from "@/i18n/say";
 
 /** Each reservations read brings at most this many (the EF's cap). */
 const RESERVATIONS_PAGE = 100;
@@ -190,30 +191,31 @@ const EMPTY: Record<
   ListType | "all",
   { title: string; action?: { label: string; href: string } }
 > = {
+  // Catalog keys (MESITA-5821): the list says them with useT().
   reservations: {
-    title: "No reservations yet",
+    title: "tickets.empty.reservations",
     action: { label: "Find a place", href: href("home") },
   },
   all: {
-    title: "No tickets yet",
+    title: "tickets.empty.all",
     action: { label: "Pay", href: href("payCode") },
   },
   visits: {
-    title: "No visits yet",
+    title: "tickets.empty.visits",
     action: { label: "Pay", href: href("payCode") },
   },
   vouchers: {
-    title: "No vouchers yet",
+    title: "tickets.empty.vouchers",
     action: { label: "Find a place", href: href("search") },
   },
   // One Gifts list (MESITA-4036); GiftTickets draws its own empty state.
   gifts: {
-    title: "No gifts yet",
+    title: "tickets.empty.gifts",
     action: { label: "Send Gift", href: href("meGift") },
   },
   // Refunds' words since MESITA-3771, kept (MESITA-3782).
   refunds: {
-    title: "No refunds",
+    title: "tickets.empty.refunds",
   },
 };
 
@@ -647,7 +649,7 @@ export function TicketsBoard({
 
   const note =
     kind === "visits" && !!wallet.error
-      ? "Couldn't load your payments. Visits shows your tables only."
+      ? say("tickets.paymentsFailed")
       : null;
 
   // The one top menu (MESITA-4906). No counts, no intro.
@@ -744,17 +746,17 @@ function TicketList({
       <div className={pad}>
       <EmptyState
         icon={Icon}
-        // Bookings' words come from the catalogs (MESITA-5816); Tickets'
-        // follow with Me's own issue.
+        // Bookings' words come from the catalogs (MESITA-5816), Tickets'
+        // too (MESITA-5821).
         title={
           type === "reservations"
             ? t("bookings.list.loadFailed")
-            : `Couldn't load your ${type === "all" ? "tickets" : type.replace("-", " ")}`
+            : t(`tickets.loadFailed.${type}`)
         }
         description={
           type === "reservations"
             ? t("bookings.list.checkConnection")
-            : "Check your connection and try again."
+            : t("pay.checkConnection")
         }
         action={{ label: "Try again", onClick: retry }}
       />
@@ -769,7 +771,7 @@ function TicketList({
         ) : (
           <EmptyState
             icon={Icon}
-            title={EMPTY[type].title}
+            title={t(EMPTY[type].title)}
             action={EMPTY[type].action}
           />
         )}
@@ -843,7 +845,7 @@ function TicketList({
   return (
     <div>
       {lead}
-      {group("Open now", upcoming, true)}
+      {group(t("tickets.openNow"), upcoming, true)}
       {group(null, past.slice(0, limit), upcoming.length === 0)}
       {loadMore(past.length)}
     </div>

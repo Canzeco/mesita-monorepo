@@ -16,6 +16,7 @@ import type {
   ActivityItem,
   TicketRowKind,
 } from "@/components/consumer/activity/ActivityRow";
+import { say } from "@/i18n/say";
 
 /** A list of tickets: Reservations, or one kind of ticket. */
 /** Refunds are a list of their own in Settings since MESITA-4402, not a
@@ -99,8 +100,8 @@ export function visitStatus(v: { ticket_status?: string | null; state?: string |
  *  accepted bill (the guest is paying) says nothing, and so does a read
  *  without the step: a visit read in progress is an accepted bill. */
 export function visitStepNote(state: string | null | undefined): string | null {
-  if (state === "open") return "Waiting for the bill.";
-  if (state === "sent" || state === "declined") return "Not paid yet.";
+  if (state === "open") return say("tickets.step.open");
+  if (state === "sent" || state === "declined") return say("tickets.step.sent");
   return null;
 }
 
@@ -168,8 +169,8 @@ function visitFacts(
 function foldedNotes(f: PayFacts | null): Array<string | null> {
   if (!f) return [];
   return [
-    f.takenBack > 0 ? `Credit taken back · −${money(f.takenBack, f.currency)}` : null,
-    f.givenBack > 0 ? `Credit given back · +${money(f.givenBack, f.currency)}` : null,
+    f.takenBack > 0 ? say("tickets.row.takenBack", { amount: `−${money(f.takenBack, f.currency)}` }) : null,
+    f.givenBack > 0 ? say("tickets.row.givenBack", { amount: `+${money(f.givenBack, f.currency)}` }) : null,
   ];
 }
 
@@ -204,7 +205,7 @@ export function visitRows(
       upcoming: open,
       // PENDING IS YELLOW (Pato, 2026-11-21, MESITA-4623).
       pending: open,
-      place: v.place.name ?? "A Mesita place",
+      place: v.place.name ?? say("pay.code.aPlace"),
       photo: v.place.photo_url,
       // ONE STATUS ON EVERY TICKET (Pato, MESITA-5279), FROM THE CATALOG
       // (MESITA-5580): In progress while the bill is open, Completed once
@@ -212,12 +213,12 @@ export function visitRows(
       // gave back is words on its line (foldedNotes).
       status,
       plain: true,
-      big: total ?? "Waiting for the bill",
+      big: total ?? say("tickets.row.waitingBill"),
       money: total != null,
       line: join(
-        open && "Started",
+        open && say("tickets.row.started"),
         at && visitMoment(at),
-        status.key === "completed" && back > 0 && `+${money(back, v.currency)} cashback`,
+        status.key === "completed" && back > 0 && say("tickets.row.cashback", { amount: `+${money(back, v.currency)}` }),
         ...foldedNotes(f),
       ),
       href,
@@ -261,7 +262,7 @@ function bonusWords(bonus: WalletEntry, cur: string, refunded: boolean): string 
 export function walletRows(w: Wallet): Row[] {
   const out: Row[] = [];
   for (const b of w.balances) {
-    const place = b.place?.name ?? "A Mesita place";
+    const place = b.place?.name ?? say("pay.code.aPlace");
     const photo = b.place?.photo ?? null;
     const cur = b.currency;
     const href = hrefTo("walletPlace", { placeId: b.place_id });
@@ -360,7 +361,7 @@ export function walletRows(w: Wallet): Row[] {
           status: catalogStatus("voucher", "refunded"),
           big: money(backToCard(all), cur),
           money: true,
-          line: "Back to your card",
+          line: say("tickets.row.backToCard"),
           href: creditEntryHref(b.place_id, e),
         });
         return;
@@ -436,12 +437,12 @@ export function paymentRow(
     // A payment is a paid bill: Completed. What was refunded on it is words
     // on its line (foldedNotes), never a status of its own (MESITA-5580).
     status: catalogStatus("visit", "completed"),
-    big: spent ? money(facts.credits, cur) : "Paid in cash",
+    big: spent ? money(facts.credits, cur) : say("tickets.row.paidCash"),
     money: true,
     line: join(
       spent ? "Credits" : null,
       ...foldedNotes(facts),
-      g.some((e) => e.pending) && "pending",
+      g.some((e) => e.pending) && say("tickets.row.pending"),
     ),
     href,
   };
@@ -470,14 +471,14 @@ export function billCreditLines(args: {
   now?: Date;
 }): { paid: string; left: string | null } | null {
   if (args.creditCents <= 0) return null;
-  const paid = `Paid with your credits: ${money(args.creditCents, args.currency)}`;
+  const paid = say("tickets.credit.paid", { amount: money(args.creditCents, args.currency) });
   if (args.leftCents === null) return { paid, left: null };
-  let left = `Left at ${args.placeName}: ${money(args.leftCents, args.currency)}`;
+  let left = say("tickets.credit.left", { place: args.placeName, amount: money(args.leftCents, args.currency) });
   const pending = args.pendingCents ?? 0;
   if (pending > 0) {
     left += args.nextBonusAt
       ? ` · ${bonusLandsWords(pending, args.currency, args.nextBonusAt, { timeZone: args.timeZone, now: args.now, more: args.morePending })}`
-      : ` · +${money(pending, args.currency)} pending`;
+      : ` · ${say("pay.row.pending", { amount: `+${money(pending, args.currency)}` })}`;
   }
   return { paid, left };
 }

@@ -241,6 +241,6 @@ export async function apiListVisits(
     client,
     "consumer-visits-list",
     before ? { before } : {},
-    say("tickets.visitsLoadFailed"),
+    say("tickets.loadFailed.visits"),
   );
 }
