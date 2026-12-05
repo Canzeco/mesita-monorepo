@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { usePlaceProfileT, type PlaceMoney, type VoucherKey } from "@mesita/place-profile";
+import { usePlaceProfileLocale, usePlaceProfileT, type PlaceMoney, type VoucherKey } from "@mesita/place-profile";
+import { limitReopenLine } from "@mesita/place-profile/lib/limit-reopen";
 import { prepayOnSale } from "@mesita/place-profile/lib/offers";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { Skeleton } from "@/components/shared/Skeleton";
@@ -66,6 +67,10 @@ export function useBillOffer(bill: GuestBill | null, refresh: () => Promise<void
   // MESITA-5760: today's limit reads in the guest's language (the Offers
   // page's own line); the box's other lines are English.
   const t = usePlaceProfileT();
+  const locale = usePlaceProfileLocale();
+  // MESITA-5896: a daily_limit refusal's line, built at the refusal from
+  // its retry_at, so it says when buying opens again.
+  const [limitLine, setLimitLine] = useState<string>("");
   const placeId = bill?.place.id ?? "";
   const billId = bill?.id ?? "";
   const active = bill?.state === "sent" && !!bill.quote;
@@ -289,6 +294,11 @@ export function useBillOffer(bill: GuestBill | null, refresh: () => Promise<void
         return;
       }
       setAttempt((n) => n + 1);
+      if (why === "daily_limit") {
+        const retryAt = err instanceof EFError && typeof err.body?.retry_at === "string" ? err.body.retry_at : null;
+        const reopen = limitReopenLine(retryAt, Date.now(), locale);
+        setLimitLine(t(reopen.key, reopen.values));
+      }
       setError(why);
       setPhase("card");
     }
@@ -361,7 +371,7 @@ export function useBillOffer(bill: GuestBill | null, refresh: () => Promise<void
     box =
       error && phase !== "dismissed" ? (
         <p className="text-destructive shrink-0 text-sm" role="alert" data-bill-offer="error">
-          {error === "daily_limit" ? t("dailyLimit") : billOfferErrorLine(error, newPrice)}
+          {error === "daily_limit" ? limitLine : billOfferErrorLine(error, newPrice)}
         </p>
       ) : null;
   } else if (phase === "idle" && !loaded) {

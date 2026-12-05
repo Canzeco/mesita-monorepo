@@ -8,6 +8,7 @@ import { isCardExpired, type PayCards } from "../../pay-cards";
 import type { PlaceActions, VoucherBasketItem } from "../../actions";
 import { usePlaceProfileLocale, usePlaceProfileT } from "../../i18n";
 import { cn } from "../../lib/cn";
+import { limitReopenLine } from "../../lib/limit-reopen";
 import { moneyLabel } from "../../lib/money";
 import { checkoutLines, CREDIT_RULES, CREDITS_FOOTER, IN_PERSON } from "../../lib/credits-help";
 import { ALWAYS_SHOWN, bonusAfterSec, bonusLandsWords, bonusWaitWords, offerLockWord, offerReasonWord, offerWelcomeMissing, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords, VOUCHER_TONE, welcomeMissingWords } from "../../lib/offers";
@@ -1049,7 +1050,8 @@ export function VouchersPane({
   const co = useOfferCheckout(place, actions);
   // THE TWO LEGAL LINES (MESITA-5655): the stored wording, in the guest's
   // language; the fallback only for an answer without them.
-  const legal = checkoutLines(place.money?.checkout_copy, usePlaceProfileLocale());
+  const locale = usePlaceProfileLocale();
+  const legal = checkoutLines(place.money?.checkout_copy, locale);
   const t = usePlaceProfileT();
   const { loading, buyable, catalog, currency } = co;
   // The one line a refused buy leaves on the list (welcome_first,
@@ -1113,8 +1115,13 @@ export function VouchersPane({
       if (out === "welcome_first") setNotice(welcomeFirst(catalog.voucher_welcome));
       if (out === "price_changed") setNotice(PRICE_CHANGED);
       if (out === "bank_declined") setNotice(BANK_DECLINED);
-      // MESITA-5760: the guest's purchases today reached the limit.
+      // MESITA-5760: the guest's purchases reached the limit; MESITA-5896:
+      // the line says when buying opens again.
       if (out === "daily_limit") setNotice(t("dailyLimit"));
+      if (typeof out === "object" && out.kind === "daily_limit") {
+        const line = limitReopenLine(out.retryAt, Date.now(), locale);
+        setNotice(t(line.key, line.values));
+      }
       if (out !== "paid" && out !== "processing") return;
       setReceipt({
         outcome: out,

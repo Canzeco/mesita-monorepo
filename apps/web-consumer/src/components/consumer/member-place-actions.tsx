@@ -667,9 +667,13 @@ export function usePlaceVouchers(
         // offer reloads (finally), so Welcome swaps in or the new prices show.
         if (code === "welcome_first") return "welcome_first";
         if (code === "price_changed") return "price_changed";
-        // MESITA-5760: today's purchases reached the limit; the Offers page
-        // says it in the guest's language, under the basket.
-        if (code === "daily_limit") return "daily_limit";
+        // MESITA-5760: the purchases reached the limit; the Offers page
+        // says it in the guest's language, under the basket, with when it
+        // opens again (MESITA-5896: the refusal's retry_at).
+        if (code === "daily_limit") {
+          const retryAt = err instanceof EFError && typeof err.body?.retry_at === "string" ? err.body.retry_at : null;
+          return { kind: "daily_limit", retryAt };
+        }
         const line =
           !definitive &&
           pending.current &&
