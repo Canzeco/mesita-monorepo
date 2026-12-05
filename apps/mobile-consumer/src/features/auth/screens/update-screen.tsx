@@ -5,17 +5,18 @@ import { Linking, Platform } from "react-native";
 import { Button } from "@/components/button";
 import { Screen } from "@/components/screen";
 import { Text } from "@/components/text";
-import { variant } from "@/lib/build";
+import { STORE_RELEASED, variant } from "@/lib/build";
 import { plain } from "@/lib/storage";
 
 export type UpdateState = "downloading" | "failed" | "store";
 
 const TRIED = "mesita.update.tried";
 
-// Before a store release exists a tester's build comes from TestFlight or the
-// APK page of its Expo project.
+// Before a store release exists a tester's build, production variant too
+// (builds 11 to 15 went to TestFlight), comes from TestFlight or the APK page
+// of its Expo project.
 const PAGE =
-  variant === "production"
+  STORE_RELEASED && variant === "production"
     ? Platform.select({
         ios: "https://apps.apple.com/search?term=mesita",
         default: "market://details?id=com.mesita.consumer",

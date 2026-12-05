@@ -1,6 +1,7 @@
 import { fetch } from "expo/fetch";
 import { z } from "zod";
 
+import { CONTRACT } from "@/lib/build";
 import { callEdge, EdgeError, oneOf, onRefusal, type Refusal } from "@/lib/edge";
 import { closeSignGate, currentSignGate, setAccountIncomplete } from "@/lib/sign-gate";
 import * as auth from "@/lib/supabase";
@@ -48,7 +49,7 @@ test("sends the contract, the region and the guest's token", async () => {
   expect(await callEdge(FN, { a: 1 }, schema)).toEqual({ id: "1" });
   const [url, init] = send.mock.calls[0];
   expect(url).toBe(`https://stub.supabase.co/functions/v1/${FN}?forceFunctionRegion=us-west-2`);
-  expect(init.headers).toMatchObject({ apikey: "public-key", Authorization: "Bearer t1", "x-mesita-contract": "1" });
+  expect(init.headers).toMatchObject({ apikey: "public-key", Authorization: "Bearer t1", "x-mesita-contract": String(CONTRACT) });
 });
 
 test("a visitor calls with the public key", async () => {

@@ -1,6 +1,7 @@
 import { MutationObserver, onlineManager } from "@tanstack/react-query";
 import kv from "expo-sqlite/kv-store";
 
+import { CONTRACT } from "@/lib/build";
 import { EdgeError } from "@/lib/edge";
 import { forgetReads, keepReads, queryClient, saveReads } from "@/lib/query";
 import { secret } from "@/lib/storage";
@@ -39,9 +40,9 @@ async function forgetMemoryOnly() {
 test("reads kept under another update or contract, or a day old, are dropped", async () => {
   const state = { mutations: [], queries: [] };
   for (const saved of [
-    { version: "1:update-0", at: Date.now(), state },
-    { version: "2:update-1", at: Date.now(), state },
-    { version: "1:update-1", at: Date.now() - 25 * 3600_000, state },
+    { version: `${CONTRACT}:update-0`, at: Date.now(), state },
+    { version: `${CONTRACT + 1}:update-1`, at: Date.now(), state },
+    { version: `${CONTRACT}:update-1`, at: Date.now() - 25 * 3600_000, state },
   ]) {
     await secret.set(NAME, JSON.stringify(saved));
     await keepReads("g1");
