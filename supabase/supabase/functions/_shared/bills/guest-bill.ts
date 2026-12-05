@@ -8,6 +8,7 @@ import { isUuid } from "../places/place-id.ts";
 import { callTabRpc, hashTabToken, mintTabToken } from "./tab.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readWalletPlaces } from "../wallet/wallet.ts";
+import { readPayBillGrace } from "../wallet/money-config.ts";
 import { BILL_PAY_MIN, type BillRow, billRefusal, billState, endTicket, guestBillView, hashPayCode, mintPayCode, readBill, readGuestActiveBill, readTyping, seeBill } from "./pay-bill.ts";
 
 /** The guest's `action` on `billId`; `version` is the one on screen. */
@@ -81,16 +82,19 @@ export async function readGuestPayCode(
   found ??= await readGuestActiveBill(admin, user.id, paymentsLivemode(), nowMs);
   // MESITA-5230: this poll is the guest being here; a waiter gone a minute
   // ends it, and so does the clock (MESITA-5236).
-  if (found && !found.ended_by && !found.left_by && ["open", "sent", "declined", "accepted"].includes(found.status)) {
-    found = await seeBill(admin, found, "guest");
+  // MESITA-5715: the grace both obey is the one saved on Admin › Offers,
+  // read once for this poll (only when there is a bill to judge or show).
+  const grace = found ? await readPayBillGrace(admin) : null;
+  if (found && grace && !found.ended_by && !found.left_by && ["open", "sent", "declined", "accepted"].includes(found.status)) {
+    found = await seeBill(admin, found, "guest", grace);
   }
   let bill = null;
-  if (found) {
+  if (found && grace) {
     const placesRes = await readWalletPlaces(admin, [found.place_id]);
     if (!placesRes.ok) throw new Error(placesRes.error);
     const place = placesRes.places.get(found.place_id);
     bill = {
-      ...guestBillView(found, nowMs),
+      ...guestBillView(found, nowMs, grace),
       place: { id: found.place_id, name: place?.name ?? null, photo_url: place?.photo ?? null },
     };
   }
