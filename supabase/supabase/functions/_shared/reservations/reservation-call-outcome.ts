@@ -758,11 +758,14 @@ function decideLeg(
     // like a call nobody answered (the same reading as the booking leg,
     // MESITA-5622 / MESITA-5859).
     if (r.machineReported === true || r.machine === true) {
-      return park(
+      // The call connected, so a platform-kill streak is over, as on every
+      // other answered branch.
+      const parked = park(
         r.machineReported === true
           ? "no answer (phone menu or recording)"
           : "no answer (nobody spoke)",
       );
+      return { ...parked, patch: { ...parked.patch, outage_retries: 0 } };
     }
     return {
       patch: {

@@ -1451,7 +1451,7 @@ const MENU_ON_NOTICE = readConversation({
         params_as_json: JSON.stringify({
           reference_code: "12345678",
           verdict: "machine",
-          call_context: "modification",
+          call_context: "cancellation",
         }),
       }],
     },
