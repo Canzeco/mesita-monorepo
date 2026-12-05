@@ -94,6 +94,9 @@ describe("T1 — every page lives inside the (shell) auth segment", () => {
     "page.tsx", // "/" — the sign-in surface itself
     "onboard/page.tsx", // pre-profile, gated on session not profile
     "auth/post-signin/page.tsx", // the redirect hop that establishes session
+    // partners.mesita.ai (MESITA-5772): signed out it is the sign-in, signed
+    // in the console; the partner Edge Functions are its wall.
+    "(partners)/partners/page.tsx",
   ]);
 
   it("catches a route authored outside the auth wall", () => {

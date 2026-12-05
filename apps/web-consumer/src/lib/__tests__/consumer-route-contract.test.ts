@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ROUTE_MAP, isModalContractPath } from "@/lib/routes/map";
 import { href as hrefTo } from "@/lib/routes/href";
-import { homeRollTarget, shouldGate } from "@/lib/supabase/middleware";
+import { homeRollTarget, partnersHostRoute, shouldGate } from "@/lib/supabase/middleware";
 import {
   payPlaceFromNext,
   consumerAuthDestination,
@@ -284,6 +284,46 @@ describe("middleware auth wall (shouldGate)", () => {
 // /auth/post-signin, and /onboard — or a shared place link silently becomes
 // "welcome to the home tab". These pin the plumbing and the open-redirect
 // guard that every hop shares.
+// partners.mesita.ai (MESITA-5772): its pages are reachable on that host
+// only, and the consumer app's screens are not reachable there.
+describe("the partners host rule (partnersHostRoute)", () => {
+  const PARTNERS = "partners.mesita.ai";
+
+  it("serves the console at / on the partners host", () => {
+    expect(partnersHostRoute(PARTNERS, "/")).toEqual({ kind: "rewrite", path: "/partners" });
+    expect(partnersHostRoute("partners.mesita.ai:443", "/")).toEqual({ kind: "rewrite", path: "/partners" });
+  });
+
+  it.each(["/home/nearby", "/me", "/wallet", "/place/x", "/partners"])(
+    "never serves the consumer screen %s on the partners host",
+    (p) => {
+      const route = partnersHostRoute(PARTNERS, p);
+      expect(route.kind).toBe("rewrite");
+      expect(route.kind === "rewrite" && route.path.startsWith("/partners/")).toBe(true);
+    },
+  );
+
+  it("passes the shared sign-in round trip", () => {
+    for (const p of ["/auth/callback", "/auth/post-signin", "/auth/clear-session", "/api/version"]) {
+      expect(partnersHostRoute(PARTNERS, p)).toEqual({ kind: "shared" });
+    }
+  });
+
+  it("sends the consumer onboarding hop back to the console", () => {
+    expect(partnersHostRoute(PARTNERS, "/sign")).toEqual({ kind: "redirect", path: "/" });
+  });
+
+  it.each(["mesita.ai", "www.mesita.ai", "business.mesita.ai", null])(
+    "answers 404 for the partners pages on %s",
+    (host) => {
+      expect(partnersHostRoute(host, "/partners")).toEqual({ kind: "not_found" });
+      expect(partnersHostRoute(host, "/partners/x")).toEqual({ kind: "not_found" });
+      expect(partnersHostRoute(host, "/home/nearby")).toEqual({ kind: "consumer" });
+      expect(partnersHostRoute(host, "/partnership")).toEqual({ kind: "consumer" });
+    },
+  );
+});
+
 describe("?next= threading (safeNextPath / withNext)", () => {
   it("accepts in-app paths, with params", () => {
     expect(safeNextPath("/place/abc")).toBe("/place/abc");
