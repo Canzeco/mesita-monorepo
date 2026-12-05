@@ -2,16 +2,17 @@ import { useState } from "react";
 import { Image } from "expo-image";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
-import { StatusBox, type TicketStatus } from "@/components/status-box";
+import { StatusBox } from "@/components/status-box";
+import type { CatalogTicketStatus } from "@/lib/ticket-status";
 import { Text } from "@/components/text";
 import { colors, radius, space } from "@/theme";
 
 import type { Reservation } from "../api";
-import { reservationStatus } from "../status";
+import { isOver, reservationStatus } from "../status";
 import { whenLine } from "../when";
 
 /** The row's one status (MESITA-5282). */
-export function statusOf(row: Reservation, nowMs: number): TicketStatus {
+export function statusOf(row: Reservation, nowMs: number): CatalogTicketStatus<"reservation"> {
   return reservationStatus(row, nowMs);
 }
 
@@ -26,13 +27,12 @@ export function halvesOf(rows: Reservation[], nowMs: number): Record<Reservation
   const upcoming: Reservation[] = [];
   const past: Reservation[] = [];
   for (const row of rows) {
-    // The server's words are pending and confirmed; "created" and "booking"
-    // were the web's own and never came here (MESITA-5282). The half follows
-    // the row's own status, so a confirmed table stays Upcoming and
-    // "Confirmed" through the 4-hour grace and moves to Past as "Passed"
-    // (MESITA-5315): the row and its page never disagree.
-    const live = row.state === "pending" || row.state === "confirmed";
-    (live && statusOf(row, nowMs).tone !== "grey" ? upcoming : past).push(row);
+    // The half follows the row's own status (MESITA-5315): Upcoming until the
+    // catalog says nothing more happens to it (its `final` flag, the web's
+    // isOver; MESITA-5580), never by its colour. A confirmed table stays
+    // Upcoming and "Confirmed" through the 4-hour grace and moves to Past as
+    // "Completed": the row and its page never disagree.
+    (isOver(statusOf(row, nowMs).key) ? past : upcoming).push(row);
   }
   upcoming.sort((a, b) => Date.parse(a.when) - Date.parse(b.when));
   past.sort((a, b) => Date.parse(b.when) - Date.parse(a.when));
@@ -56,12 +56,12 @@ export function ReservationRows({ rows, empty, action, onOpen }: { rows: Reserva
   // NEXT UP (MESITA-5112, the web's ActivityRow/MeLists: `key === upcoming[0]?.key`):
   // the soonest upcoming reservation alone wears this green caption; a Past
   // list, passed only through its own half so it never gets one.
-  const nextUpId = rows.find((row) => row.state === "pending" || row.state === "confirmed")?.id ?? null;
+  const nextUpId = rows.find((row) => !isOver(statusOf(row, nowMs).key))?.id ?? null;
   return (
     <ScrollView contentContainerStyle={styles.page}>
       {rows.map((row) => {
         const status = statusOf(row, nowMs);
-        const dim = status.tone === "grey";
+        const dim = isOver(status.key);
         return (
           <Pressable key={row.id} onPress={() => onOpen(row.id)} style={styles.row}>
             {row.placePhoto ? <Image source={row.placePhoto} style={styles.photo} contentFit="cover" /> : <View style={styles.photo} />}

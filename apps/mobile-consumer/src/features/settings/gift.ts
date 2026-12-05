@@ -1,7 +1,10 @@
 import { z } from "zod";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
+import type { TicketStatus } from "@/components/status-box";
 import { callEdge } from "@/lib/edge";
+
+import { giftStatus } from "./hub";
 
 const person = z.object({
   name: z.string().catch(""),
@@ -14,6 +17,7 @@ const giftSchema = z.object({
   amount_cents: z.number().catch(0),
   currency: z.string().catch("mxn"),
   status: z.string().catch(""),
+  ticket_status: z.string().nullish().catch(null),
   role: z.string().catch(""),
   created_at: z.string().catch(""),
   claimed_at: z.string().nullish().catch(null),
@@ -34,6 +38,8 @@ export type Gift = {
   amountCents: number;
   currency: string;
   status: string;
+  /** The gift's one status, from the catalog (MESITA-5580): the box its row wears. */
+  state: TicketStatus;
   role: string;
   createdAt: string;
   availableAt: string | null;
@@ -60,6 +66,7 @@ export function getGift(id: string, signal?: AbortSignal): Promise<Gift | null> 
       amountCents: gift.amount_cents,
       currency: gift.currency,
       status: gift.status,
+      state: giftStatus(gift),
       role: gift.role,
       createdAt: gift.created_at,
       availableAt: gift.entry?.kind === "gift_in" ? gift.entry.available_at ?? null : null,
@@ -105,13 +112,6 @@ export function readyIn(iso: string, now = Date.now()): string {
   if (left < hour) return `${Math.max(Math.ceil(left / minute), 1)} min`;
   if (left < 48 * hour) return `${Math.round(left / hour)} hr`;
   return `${Math.round(left / (24 * hour))} days`;
-}
-
-export function giftState(gift: Gift, now = Date.now()): string {
-  if (gift.status === "open") return "Waiting for a friend";
-  if (gift.status === "taken_back") return "Taken back";
-  if (gift.availableAt && Date.parse(gift.availableAt) > now) return `Taken · ready in ${readyIn(gift.availableAt, now)}`;
-  return "Taken";
 }
 
 export function takeBackGift(id: string): Promise<{ amountCents: number; currency: string }> {

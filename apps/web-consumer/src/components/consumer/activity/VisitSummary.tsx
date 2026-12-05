@@ -208,7 +208,7 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
   // (the catalog's reason; an older answer carries none).
   const status = visitStatus(tab);
   const reason =
-    tab.cancel_reason && tab.cancel_reason in VISIT_CANCEL_REASONS
+    tab.cancel_reason && Object.prototype.hasOwnProperty.call(VISIT_CANCEL_REASONS, tab.cancel_reason)
       ? VISIT_CANCEL_REASONS[tab.cancel_reason as VisitCancelReason]
       : VISIT_CANCEL_REASONS[tab.status === "expired" ? "timed_out" : "closed"];
   const statusNote =

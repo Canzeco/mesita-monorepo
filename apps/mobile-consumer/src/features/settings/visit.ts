@@ -1,13 +1,40 @@
 import { z } from "zod";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
+import type { TicketStatus } from "@/components/status-box";
+import { VISIT_CANCEL_REASONS } from "@/generated/shared/lib/ticket-catalog";
 import { callEdge } from "@/lib/edge";
+
+import { visitStatus } from "./hub";
+
+/** What a visit's status does not say (the web's VisitSummary): the waiter's
+ *  signature still missing, the bill's step, or why a Cancelled one ended
+ *  (the catalog's reason; an older answer carries none). */
+export function visitNote(
+  key: string,
+  v: { status: string; cancel_reason?: string | null; guestTyped: boolean; verified: boolean },
+): string | null {
+  if (key === "completed") return v.guestTyped && !v.verified ? "Waiting for the waiter's signature." : null;
+  if (key === "cancelled") {
+    const reasons: Record<string, string> = VISIT_CANCEL_REASONS;
+    const reason = v.cancel_reason && Object.prototype.hasOwnProperty.call(reasons, v.cancel_reason)
+      ? reasons[v.cancel_reason]
+      : reasons[v.status === "expired" ? "timed_out" : "closed"];
+    return `${reason}. Nothing was paid.`;
+  }
+  if (v.status === "paying") return null;
+  return v.status === "billed" ? "Not paid yet." : "Waiting for the bill.";
+}
 
 export type Visit = {
   id: string;
   placeId: string | null;
   place: string;
   status: string;
+  /** The visit's one status, from the catalog (MESITA-5580): the box its row wears. */
+  state: TicketStatus;
+  /** What the status does not say, one quiet sentence; null when nothing. */
+  stateNote: string | null;
   currency: string;
   bill: string | null;
   billCents: number | null;
@@ -41,6 +68,8 @@ export function getVisit(id: string, signal?: AbortSignal): Promise<Visit | null
         .object({
           tab_id: z.string(),
           status: z.string().catch(""),
+          ticket_status: z.string().nullish().catch(null),
+          cancel_reason: z.string().nullish().catch(null),
           currency: z.string().catch("mxn"),
           bill_cents: z.number().nullish().catch(null),
           credit_cents: z.number().catch(0),
@@ -71,8 +100,13 @@ export function getVisit(id: string, signal?: AbortSignal): Promise<Visit | null
     const cash = tab.cash_bill_cents + tab.cash_tip_cents;
     const chosen = tab.credit_cents + cash + card;
     const total = chosen > 0 ? chosen : (tab.bill_cents ?? 0);
+    const state = visitStatus(tab);
+    const guestTyped = tab.origin === "guest";
+    const verified = tab.verified_at != null;
     return {
       id: tab.tab_id,
+      state,
+      stateNote: visitNote(state.key, { status: tab.status, cancel_reason: tab.cancel_reason, guestTyped, verified }),
       placeId: tab.place?.id ?? null,
       place: tab.place?.name ?? "A Mesita place",
       status: tab.status,
@@ -91,8 +125,8 @@ export function getVisit(id: string, signal?: AbortSignal): Promise<Visit | null
       total: moneyLabel(total, tab.currency),
       paidAt: tab.paid_at ?? null,
       ticket: tab.ticket ?? null,
-      guestTyped: tab.origin === "guest",
-      verified: tab.verified_at != null,
+      guestTyped,
+      verified,
       testMode: tab.test_mode,
       openedAt: tab.created_at ?? null,
       billedAt: tab.billed_at ?? null,

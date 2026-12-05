@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
 import type { TicketStatus } from "@/components/status-box";
-import { statusFrom } from "@/lib/ticket-status";
+import { catalogStatus, statusFrom, type CatalogTicketStatus } from "@/lib/ticket-status";
 import { giftTicketStatus, visitTicketStatus, voucherTicketStatus } from "@/generated/shared/lib/ticket-catalog";
 import { callEdge } from "@/lib/edge";
 
@@ -61,7 +61,7 @@ const TAB_AS_BILL: Record<string, string> = { waiting_bill: "open", billed: "sen
 
 /** A visit's one status, from the catalog (MESITA-5580), the web's
  *  visitStatus: the server's `ticket_status`, else the catalog's mapper. */
-export function visitStatus(v: { status: string; ticket_status?: string | null }): TicketStatus {
+export function visitStatus(v: { status: string; ticket_status?: string | null }): CatalogTicketStatus<"visit"> {
   return statusFrom("visit", v.ticket_status, () => visitTicketStatus({ status: TAB_AS_BILL[v.status] ?? v.status }) ?? "in_progress");
 }
 
@@ -77,6 +77,34 @@ export function voucherStatus(
     const stored = v.refunded ? "refunded" : v.pending ? "open" : "paid";
     const bonusAt = v.bonusPending ? new Date(nowMs + 60_000).toISOString() : null;
     return voucherTicketStatus({ status: stored, bonus_available_at: bonusAt }, nowMs) ?? "completed";
+  });
+}
+
+/** The stored gift status a gift's ledger line implies, when the read holds
+ *  no gift for it (the web's LINE_AS_GIFT). */
+const LINE_AS_GIFT: Record<string, string> = { gift_in: "claimed", gift_back: "taken_back", gift_out: "open" };
+
+const GIFT_KINDS = new Set(["gift_out", "gift_in", "gift_back"]);
+
+/** A credit line's one status on its page, the row's, from the catalog (the
+ *  web's CreditEntry statusOfEntry): a gift line wears its gift's status
+ *  (else the line's own `ticket_status`, else what its kind implies), a
+ *  refund reads Refunded, every other line its purchase's voucher status. */
+export function creditEntryStatus(
+  e: { kind: string; pending: boolean; ticket_status?: string | null },
+  facts: { gift?: { status: string; ticket_status?: string | null } | null; refunded: boolean; bonusPending: boolean },
+): TicketStatus {
+  if (GIFT_KINDS.has(e.kind)) {
+    if (facts.gift) return giftStatus(facts.gift);
+    return statusFrom("gift", e.ticket_status, () => giftTicketStatus({ status: LINE_AS_GIFT[e.kind] ?? "open" }) ?? "sent");
+  }
+  if (e.kind === "reversal") return catalogStatus("voucher", "refunded");
+  const isBonus = e.kind === "bonus";
+  return voucherStatus({
+    ticket_status: e.ticket_status,
+    refunded: facts.refunded,
+    pending: !isBonus && e.pending,
+    bonusPending: isBonus ? e.pending : facts.bonusPending,
   });
 }
 

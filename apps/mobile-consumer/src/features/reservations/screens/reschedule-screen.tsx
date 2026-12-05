@@ -12,15 +12,10 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { colors, space } from "@/theme";
 
 import { listReservations, updateReservation } from "../api";
+import { isLive } from "../status";
 import { buildDateOptions, openSlots, parseHoursTable, resolveSlot, WEEK_HEAD } from "../slots";
 
 const MAX_PARTY = 10;
-
-function movable(state: string, when: string, now: number): boolean {
-  const live = state === "created" || state === "booking" || state === "confirmed";
-  const at = Date.parse(when);
-  return live && Number.isFinite(at) && at >= now;
-}
 
 /** Move a table. It stays until the place says yes. */
 export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => void }) {
@@ -74,7 +69,7 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
 
   if (query.isPending || (row?.placeId && detail.isPending)) return <Skeleton style={styles.fill} />;
   if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} onRetry={() => void query.refetch()} />;
-  if (!row || !movable(row.state, row.when, now)) {
+  if (!row || !isLive(row, now)) {
     return (
       <View style={styles.missing}>
         <Text role="body" tone="muted">{"This table can't be moved."}</Text>

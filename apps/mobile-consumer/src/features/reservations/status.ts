@@ -23,6 +23,13 @@ export function isLive(r: Pick<StatusFacts, "state" | "when">, nowMs: number): b
   return (r.state === "pending" || r.state === "confirmed") && Number.isFinite(at) && at >= nowMs;
 }
 
+/** Nothing more happens to it: the catalog's final flag (the web's isOver).
+ *  The list files a table under Past and dims its row by this, never by its
+ *  colour: Completed is green and Declined red, and both are over. */
+export function isOver(key: ReservationStatusKey): boolean {
+  return ticketStatus("reservation", key)?.final === true;
+}
+
 /** The happy path, in the catalog's order (the web's RESERVATION_FLOW): the
  *  detail ticket draws it as a stepper, each step under the catalog's label. */
 export const RESERVATION_FLOW: readonly ReservationStatusKey[] = ["pending", "calling", "confirmed", "completed"];
