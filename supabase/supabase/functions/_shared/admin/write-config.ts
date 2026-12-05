@@ -53,6 +53,69 @@ export async function readAppConfig(
   return { ok: true, row: (data ?? null) as AppConfigRow | null };
 }
 
+/** 409 `config_conflict`: the answer the console shows as "Config changed,
+ *  reload". Nothing was written. */
+export function configConflict(error = "config changed, reload"): Response {
+  return json({ ok: false, code: "config_conflict", error }, 409);
+}
+
+const STAMP_SHAPE =
+  /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(?:Z|[+-](\d{2})(?::?(\d{2}))?)$/;
+
+/**
+ * True for an ISO 8601 timestamp with its zone, the shape `updated_at` leaves
+ * the server in ("2026-12-04T10:00:00.123456+00:00", or with Z), naming a real
+ * date and time. Anything else is text Postgres cannot compare with a
+ * timestamptz: sent to `.eq("updated_at", …)` it would be a 500 (MESITA-5631).
+ */
+export function isIsoTimestamp(v: string): boolean {
+  const m = STAMP_SHAPE.exec(v);
+  if (!m) return false;
+  const [y, mo, d, h, mi, s] = m.slice(1, 7).map(Number);
+  if (y < 1 || h > 23 || mi > 59 || s > 59) return false;
+  if (Number(m[7] ?? 0) > 15 || Number(m[8] ?? 0) > 59) return false;
+  const day = new Date(Date.UTC(y, mo - 1, d));
+  return day.getUTCFullYear() === y && day.getUTCMonth() === mo - 1 && day.getUTCDate() === d;
+}
+
+export type ExpectedStamp =
+  | { ok: true; stamp: string | null }
+  | { ok: false; response: Response };
+
+/**
+ * THE check of a save's `expectedUpdatedAt` (the `updatedAt` the page
+ * loaded), run by every section that takes one, before it reads or writes:
+ *
+ *   absent, null or ""    `stamp: null`. The section decides: flags and
+ *                         discovery refuse with `stampRequired()`, money falls
+ *                         back to the stamp it reads.
+ *   not a string          400.
+ *   not an ISO timestamp  400 (whitespace, "abc", a date that does not exist).
+ *   an ISO timestamp      `stamp`, verbatim, for writeAppConfig's condition.
+ */
+export function readExpectedUpdatedAt(raw: unknown): ExpectedStamp {
+  if (raw === undefined || raw === null || raw === "") return { ok: true, stamp: null };
+  if (typeof raw !== "string") {
+    return {
+      ok: false,
+      response: jsonError("expectedUpdatedAt must be the updatedAt string the page loaded", 400),
+    };
+  }
+  if (!isIsoTimestamp(raw)) {
+    return {
+      ok: false,
+      response: jsonError("expectedUpdatedAt must be an ISO timestamp: the updatedAt the page loaded", 400),
+    };
+  }
+  return { ok: true, stamp: raw };
+}
+
+/** The refusal of a save that sent no stamp, for the sections that require
+ *  one: written blind it would land over whatever another admin just saved. */
+export function stampRequired(): Response {
+  return configConflict("expectedUpdatedAt is required: reload, then save");
+}
+
 /**
  * Patch the singleton and hand back the columns named in `columns`. `.single()`
  * on the way out, so a write that matched no row surfaces as a 500 rather than
@@ -61,7 +124,9 @@ export async function readAppConfig(
  * With `expectedUpdatedAt` the write is conditional (MESITA-4454, H-3):
  * `update … where id = 1 and updated_at = $expected`. Zero rows means someone
  * saved since the caller read, and the answer is 409 `config_conflict`; the
- * row's `app_config_set_updated_at` trigger stamps every write.
+ * row's `app_config_set_updated_at` trigger stamps every write. A stamp that
+ * is not a timestamp never reaches Postgres: 400, nothing written
+ * (`readExpectedUpdatedAt` refuses it first; this is the door's own bolt).
  */
 export async function writeAppConfig(
   admin: SupabaseClient,
@@ -71,6 +136,12 @@ export async function writeAppConfig(
   opts: { expectedUpdatedAt?: string } = {},
 ): Promise<{ ok: true; row: AppConfigRow } | { ok: false; response: Response }> {
   if (opts.expectedUpdatedAt !== undefined) {
+    if (!isIsoTimestamp(opts.expectedUpdatedAt)) {
+      return {
+        ok: false,
+        response: jsonError(`${errorPrefix}: expectedUpdatedAt is not an ISO timestamp`, 400),
+      };
+    }
     const { data, error } = await admin
       .from("app_config")
       .update(patch)
@@ -84,12 +155,7 @@ export async function writeAppConfig(
         response: jsonError(`${errorPrefix}: ${error.message}`, 500),
       };
     }
-    if (!data) {
-      return {
-        ok: false,
-        response: json({ ok: false, code: "config_conflict", error: "config changed, reload" }, 409),
-      };
-    }
+    if (!data) return { ok: false, response: configConflict() };
     return { ok: true, row: data as unknown as AppConfigRow };
   }
   const { data, error } = await admin
