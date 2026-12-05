@@ -10,6 +10,7 @@ import { readVoucherPrices } from "./cashback.ts";
 import type { AccountRow, PaymentSettings } from "../business/payments.ts";
 import { PREVIEW_ORDER, previewVoucher } from "./money-state.ts";
 import { moneyConfigFrom } from "./money-config.ts";
+import { readGuestBlocks, readWelcomeBlocks, welcomeMissing, welcomeRequirementsError, type WelcomeRequirement } from "./vouchers.ts";
 import { basketUnits, buyRefusal, guestReason, CATALOG_LINES, guestBlocksFrom, guestSell, offerFrom, openPurchaseRow, overCreditLimit, parseBasket, priceChanged, settledOverLimit, sameUnits, voucherMetadata, voucherName, catalogLines, vouchersLeft, offerStock, placeCredit, BASKET_MAX_QTY } from "./vouchers.ts";
 
 const PLACE = "00000000-0000-4000-8000-0000000a3303";
@@ -170,6 +171,8 @@ function fakeAdmin(opts: {
   /** wallet_open_purchase's answer; undefined = ok with ROW. */
   open?: Record<string, unknown>;
   openError?: { code: string; message: string };
+  /** The feature flag `welcome_rules` (MESITA-5746); undefined = off. */
+  welcomeRules?: boolean;
 }): Fake {
   const inserts: Fake["inserts"] = [];
   const updates: Fake["updates"] = [];
@@ -208,6 +211,14 @@ function fakeAdmin(opts: {
             }
             return Promise.resolve({ data: table === "place_cashback_settings" ? opts.rates ?? null : null, error: null });
           },
+        };
+        return chain;
+      }
+      if (table === "app_config") {
+        const chain = {
+          select: () => chain,
+          eq: () => chain,
+          maybeSingle: () => Promise.resolve({ data: { feature_flags: opts.welcomeRules ? { welcome_rules: true } : {} }, error: null }),
         };
         return chain;
       }
@@ -664,4 +675,231 @@ Deno.test("MESITA-5551: a purchase's Stripe metadata and name carry the price it
   const meta = voucherMetadata({ purchaseId: ROW, placeId: PLACE, consumerId: GUEST, voucher: "voucher_200", amountCents: 150_00, bonusCents: 15_00 });
   assertEquals([meta.amount_cents, meta.bonus_cents], ["15000", "1500"]);
   assertEquals(voucherName("voucher_200", "mxn", 150_00), voucherName("voucher_200", "mxn").replace("100", "150"));
+});
+
+// ── MESITA-5746 (Genesis C1): who can buy a Welcome voucher ───────────────
+
+const PLACE_2 = "00000000-0000-4000-8000-0000000e3303";
+const COMPLETE = { phone: "+528125680835", authPhone: "528125680835", instagramHandle: "ana", avatarUrl: "https://cdn.mesita.ai/a.jpg" };
+
+/** The tables the Welcome rules read, as rows; every table touched is
+ *  recorded, and nothing here can write (no insert, update or rpc). */
+function welcomeAdmin(o: {
+  rules: boolean;
+  profile?: { phone?: string | null; instagram_handle?: string | null; avatar_url?: string | null };
+  authPhone?: string | null;
+  purchases?: Array<{ place_id: string; voucher: string; status: string }>;
+  bills?: Array<{ place_id: string; status: string }>;
+  failing?: string;
+}) {
+  const touched: string[] = [];
+  const rowsOf = (table: string): Array<Record<string, unknown>> =>
+    table === "wallet_purchases" ? o.purchases ?? [] : table === "pay_bills" ? o.bills ?? [] : [];
+  const admin = {
+    auth: {
+      admin: {
+        getUserById: (id: string) => {
+          touched.push("auth.users");
+          return Promise.resolve({ data: { user: { id, phone: o.authPhone === undefined ? COMPLETE.authPhone : o.authPhone } }, error: null });
+        },
+      },
+    },
+    from(table: string) {
+      touched.push(table);
+      let rows = rowsOf(table);
+      const answer = () => o.failing === table ? { data: null, error: { message: "boom" } } : { data: rows, error: null };
+      const chain = {
+        select: () => chain,
+        eq: (k: string, v: unknown) => {
+          rows = rows.filter((r) => !(k in r) || r[k] === v);
+          return chain;
+        },
+        in: (k: string, vs: unknown[]) => {
+          rows = rows.filter((r) => vs.includes(r[k]));
+          return chain;
+        },
+        not: (k: string, _op: string, list: string) => {
+          const out = list.replace(/[()]/g, "").split(",");
+          rows = rows.filter((r) => !out.includes(String(r[k])));
+          return chain;
+        },
+        limit: () => chain,
+        maybeSingle: () => {
+          if (o.failing === table) return Promise.resolve({ data: null, error: { message: "boom" } });
+          if (table === "app_config") return Promise.resolve({ data: { feature_flags: o.rules ? { welcome_rules: true } : {} }, error: null });
+          if (table === "consumers") {
+            // The door's shape: the handle is consumer_instagram's (MESITA-5507); no handle = no row.
+            const { instagram_handle, ...rest } = o.profile ?? { phone: COMPLETE.phone, instagram_handle: "ana", avatar_url: COMPLETE.avatarUrl };
+            return Promise.resolve({ data: { ...rest, consumer_instagram: instagram_handle ? { instagram_handle } : null }, error: null });
+          }
+          return Promise.resolve({ data: null, error: null });
+        },
+        then: (resolve: (v: unknown) => unknown, reject?: (e: unknown) => unknown) => Promise.resolve(answer()).then(resolve, reject),
+      };
+      return chain;
+    },
+  } as unknown as SupabaseClient;
+  return { admin, touched };
+}
+
+/** The offer and the buy door for one guest under the Welcome rules. */
+const ruled = (missing: readonly WelcomeRequirement[], welcomeUsed = false) => offerFrom({ ...base, welcomeUsed, welcomeMissing: missing });
+
+Deno.test("MESITA-5746: the three account requirements, each one and all three; a typed phone that is not the Auth account's is not verified", () => {
+  assertEquals(welcomeMissing(COMPLETE), []);
+  assertEquals(welcomeMissing({ ...COMPLETE, authPhone: "" }), ["phone"]);
+  assertEquals(welcomeMissing({ ...COMPLETE, authPhone: "528199999999" }), ["phone"]);
+  assertEquals(welcomeMissing({ ...COMPLETE, phone: null }), ["phone"]);
+  assertEquals(welcomeMissing({ ...COMPLETE, instagramHandle: null }), ["instagram"]);
+  assertEquals(welcomeMissing({ ...COMPLETE, instagramHandle: "  " }), ["instagram"]);
+  assertEquals(welcomeMissing({ ...COMPLETE, avatarUrl: null }), ["photo"]);
+  assertEquals(welcomeMissing({ phone: null, authPhone: null, instagramHandle: "", avatarUrl: undefined }), ["phone", "instagram", "photo"]);
+});
+
+for (const missing of [["phone"], ["instagram"], ["photo"], ["phone", "instagram", "photo"]] as WelcomeRequirement[][]) {
+  Deno.test(`MESITA-5746: a guest missing ${missing.join(", ")} is refused Welcome at the buy door, and the offer lists exactly that`, () => {
+    const o = ruled(missing);
+    assertEquals(o.welcome_missing, missing);
+    assertEquals(o.unavailable.voucher_welcome, "requirements_missing");
+    assertEquals(o.sell, ["voucher_200", "voucher_1000", "voucher_5000"]);
+    const refusal = buyRefusal(o, "voucher_welcome", ACCOUNT);
+    assertEquals(refusal?.ok === false && [refusal.status, refusal.code, refusal.detail], [409, "requirements_missing", { missing }]);
+    assertEquals(refusal?.error, welcomeRequirementsError(missing));
+    // The other vouchers have no such gate.
+    assertEquals(buyRefusal(o, "voucher_200", ACCOUNT), null);
+    // The list rows drop it by the same rule.
+    assertEquals(guestSell(["voucher_welcome", "voucher_200"], { welcomeUsed: false, welcomeMissing: missing }), ["voucher_200"]);
+  });
+}
+
+Deno.test("MESITA-5746: the buy door's sentence names what is missing; a complete first-timer buys Welcome", () => {
+  assertEquals(welcomeRequirementsError(["photo"]), "Welcome needs a profile photo");
+  assertEquals(welcomeRequirementsError(["phone", "photo"]), "Welcome needs a verified phone number and a profile photo");
+  assertEquals(welcomeRequirementsError(["phone", "instagram", "photo"]), "Welcome needs a verified phone number, an Instagram handle and a profile photo");
+  const o = ruled([]);
+  assertEquals(o.welcome_missing, []);
+  assertEquals(o.sell.includes("voucher_welcome"), true);
+  assertEquals(buyRefusal(o, "voucher_welcome", ACCOUNT), null);
+});
+
+Deno.test("MESITA-5746: no longer a first-timer reads used (welcome_used), whatever the account lacks", () => {
+  const o = ruled(["photo"], true);
+  assertEquals(o.unavailable.voucher_welcome, "used");
+  assertEquals(buyRefusal(o, "voucher_welcome", ACCOUNT)?.code, "welcome_used");
+  assertEquals(guestReason("voucher_welcome", { welcomeUsed: true, welcomeMissing: ["photo"] }), "used");
+  assertEquals(guestReason("voucher_200", { welcomeUsed: true, welcomeMissing: ["photo"] }), null);
+});
+
+Deno.test("MESITA-5746: a guest who bought Small or paid a bill at a place is refused Welcome there and still offered it at another place", async () => {
+  for (
+    const facts of [
+      { purchases: [{ place_id: PLACE, voucher: "voucher_200", status: "paid" }] },
+      { purchases: [{ place_id: PLACE, voucher: "voucher_200", status: "open" }] },
+      { purchases: [{ place_id: PLACE, voucher: "voucher_1000", status: "refunded" }] },
+      { bills: [{ place_id: PLACE, status: "paid" }] },
+    ]
+  ) {
+    const blocks = await readWelcomeBlocks(welcomeAdmin({ rules: true, ...facts }).admin, GUEST, [PLACE, PLACE_2]);
+    const here = offerFrom({ ...base, ...blocks!.get(PLACE)! });
+    assertEquals(here.unavailable.voucher_welcome, "used", JSON.stringify(facts));
+    assertEquals(buyRefusal(here, "voucher_welcome", ACCOUNT)?.code, "welcome_used");
+    const there = offerFrom({ ...base, ...blocks!.get(PLACE_2)! });
+    assertEquals(there.sell.includes("voucher_welcome"), true, JSON.stringify(facts));
+    assertEquals(buyRefusal(there, "voucher_welcome", ACCOUNT), null);
+  }
+  // A purchase that failed or expired, and a bill that was not paid, are not a first time spent.
+  const never = await readWelcomeBlocks(
+    welcomeAdmin({
+      rules: true,
+      purchases: [{ place_id: PLACE, voucher: "voucher_200", status: "failed" }, { place_id: PLACE, voucher: "voucher_welcome", status: "expired" }],
+      bills: [{ place_id: PLACE, status: "cancelled" }, { place_id: PLACE, status: "expired" }],
+    }).admin,
+    GUEST,
+    [PLACE],
+  );
+  assertEquals(never!.get(PLACE), { welcomeUsed: false, welcomeMissing: [] });
+});
+
+Deno.test("MESITA-5746: a guest with gifted credit at a place and no purchase there can buy that place's Welcome", async () => {
+  // The gift is in wallet_gifts and the ledger, neither of which the rule reads.
+  const fake = welcomeAdmin({ rules: true });
+  const blocks = await readWelcomeBlocks(fake.admin, GUEST, [PLACE]);
+  assertEquals(blocks!.get(PLACE), { welcomeUsed: false, welcomeMissing: [] });
+  assertEquals(fake.touched.includes("wallet_gifts") || fake.touched.includes("wallet_entries"), false);
+  const gifted = { available_cents: 5000, pending_cents: 0, held_cents: 0, spendable_cents: 5000, next_ready_at: null };
+  const o = offerFrom({ ...base, balance: gifted, ...blocks!.get(PLACE)! });
+  assertEquals(o.sell.includes("voucher_welcome"), true);
+  assertEquals(buyRefusal(o, "voucher_welcome", ACCOUNT), null);
+});
+
+Deno.test("MESITA-5746: removing the photo after one Welcome blocks the next Welcome at another place and changes no balance", async () => {
+  const fake = welcomeAdmin({
+    rules: true,
+    profile: { phone: COMPLETE.phone, instagram_handle: "ana", avatar_url: null },
+    authPhone: COMPLETE.authPhone,
+    purchases: [{ place_id: PLACE, voucher: "voucher_welcome", status: "paid" }],
+  });
+  const blocks = await readWelcomeBlocks(fake.admin, GUEST, [PLACE, PLACE_2]);
+  assertEquals(blocks!.get(PLACE), { welcomeUsed: true, welcomeMissing: ["photo"] });
+  assertEquals(blocks!.get(PLACE_2), { welcomeUsed: false, welcomeMissing: ["photo"] });
+  const held = { available_cents: 15000, pending_cents: 0, held_cents: 0, spendable_cents: 15000, next_ready_at: null };
+  const next = offerFrom({ ...base, balance: held, ...blocks!.get(PLACE_2)! });
+  assertEquals(buyRefusal(next, "voucher_welcome", ACCOUNT)?.detail, { missing: ["photo"] });
+  // The credit already bought stays: the offer carries the balance as it was
+  // read, and the rule only reads (the fake has no write and no rpc at all).
+  assertEquals(next.balance, held);
+  assertEquals([...new Set(fake.touched)].sort(), ["app_config", "auth.users", "consumers", "pay_bills", "wallet_purchases"]);
+});
+
+Deno.test("MESITA-5746: the list rows read the same four facts; a read that fails keeps the place-level offers", async () => {
+  const fake = welcomeAdmin({ rules: true, authPhone: "", bills: [{ place_id: PLACE, status: "paid" }] });
+  const blocks = await readGuestBlocks(fake.admin, GUEST, [PLACE, PLACE_2, PLACE]);
+  assertEquals(blocks!.get(PLACE), { welcomeUsed: true, welcomeMissing: ["phone"] });
+  assertEquals(blocks!.get(PLACE_2), { welcomeUsed: false, welcomeMissing: ["phone"] });
+  assertEquals(guestSell(["voucher_welcome", "voucher_200"], blocks!.get(PLACE_2)), ["voucher_200"]);
+  assertEquals(await readGuestBlocks(welcomeAdmin({ rules: true, failing: "pay_bills" }).admin, GUEST, [PLACE]), null);
+  await assertRejects(() => readWelcomeBlocks(welcomeAdmin({ rules: true, failing: "consumers" }).admin, GUEST, [PLACE]), Error, "consumers");
+});
+
+Deno.test("MESITA-5746: with the flag off every answer is the one from before: no account read, no bill read, the same offer bytes, the same locked call", async () => {
+  // The guest lacks all three, bought Small and paid a bill here: none of it is read.
+  const fake = welcomeAdmin({
+    rules: false,
+    profile: { phone: null, instagram_handle: null, avatar_url: null },
+    purchases: [{ place_id: PLACE, voucher: "voucher_200", status: "paid" }, { place_id: PLACE_2, voucher: "voucher_welcome", status: "paid" }],
+    bills: [{ place_id: PLACE, status: "paid" }],
+  });
+  assertEquals(await readWelcomeBlocks(fake.admin, GUEST, [PLACE, PLACE_2]), null);
+  assertEquals(fake.touched, ["app_config"]);
+  // The list rows: only a live Welcome purchase spends Welcome, as before.
+  const blocks = await readGuestBlocks(fake.admin, GUEST, [PLACE, PLACE_2]);
+  assertEquals(blocks, new Map([[PLACE_2, { welcomeUsed: true }]]));
+  assertEquals(fake.touched.includes("consumers") || fake.touched.includes("pay_bills") || fake.touched.includes("auth.users"), false);
+  // The offer: no new key, the same bytes with and without the new input left unset.
+  const before = offerFrom(base);
+  assertEquals("welcome_missing" in before, false);
+  assertEquals(JSON.stringify(offerFrom({ ...base, welcomeMissing: undefined })), JSON.stringify(before));
+  assertEquals(before.sell.includes("voucher_welcome"), true);
+  assertEquals(buyRefusal(offerFrom({ ...base, welcomeUsed: true }), "voucher_welcome", ACCOUNT), {
+    ok: false,
+    status: 409,
+    code: "welcome_used",
+    error: "You already had your Welcome voucher here",
+  });
+  // The locked call: no welcome_rules key on a Welcome buy, and a basket
+  // without Welcome never asks for the flag.
+  const off = fakeAdmin({});
+  await openPurchaseRow(off.admin, { ...BUY, voucher: "voucher_welcome" });
+  assertEquals("welcome_rules" in (off.opens[0].p_lead as Record<string, unknown>), false);
+  const small = fakeAdmin({ welcomeRules: true });
+  await openPurchaseRow(small.admin, BUY);
+  assertEquals("welcome_rules" in (small.opens[0].p_lead as Record<string, unknown>), false);
+});
+
+Deno.test("MESITA-5746: with the flag on a Welcome buy asks the locked call for the first-timer check, lead or follower basket alike; its welcome_used refuses", async () => {
+  const on = fakeAdmin({ welcomeRules: true });
+  await openPurchaseRow(on.admin, { ...BUY, voucher: "voucher_welcome", followers: ["voucher_200"] });
+  assertEquals((on.opens[0].p_lead as Record<string, unknown>).welcome_rules, true);
+  const raced = await openPurchaseRow(fakeAdmin({ welcomeRules: true, open: { ok: false, code: "welcome_used" } }).admin, { ...BUY, voucher: "voucher_welcome" });
+  assertEquals(raced.ok === false && [raced.status, raced.code], [409, "welcome_used"]);
 });

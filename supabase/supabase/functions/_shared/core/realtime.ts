@@ -5,7 +5,7 @@
 // Every screen of an app listens on that one channel, so a guest holds one
 // Realtime connection with one channel on it. Only that guest can join the
 // topic: the policy on realtime.messages (migration
-// 20270125140300_realtime_guest_topic.sql) admits an authenticated user to
+// 20270126090400_realtime_guest_topic.sql) admits an authenticated user to
 // `user:<their own id>` and to nothing else. Clients never send: there is no
 // INSERT policy, and the only publisher is this file, with the service key.
 //

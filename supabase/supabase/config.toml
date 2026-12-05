@@ -486,6 +486,13 @@ verify_jwt = false
 [functions.webhook-stripe-event]
 verify_jwt = false
 
+# MESITA-5672: Stripe's webhook for Mesita's own account (paid place adds
+# and Upgrade packs). verify_jwt = false: Stripe holds no Supabase JWT; the
+# signature on the raw body with STRIPE_PLATFORM_WEBHOOK_SECRET is the gate
+# (503 not_configured until Pato sets it, MESITA-5691).
+[functions.webhook-stripe-platform-event]
+verify_jwt = false
+
 # MESITA-5413: the nightly money check (09:00 UTC).
 # Kill switch: select cron.unschedule('reconcile-wallet');
 [functions.cron-wallet-reconcile]

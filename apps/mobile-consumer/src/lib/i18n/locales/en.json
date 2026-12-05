@@ -1,5 +1,16 @@
 {
   "pay": {
     "payBill": "Pay Bill"
+  },
+  "welcome": {
+    "unlocks": "Finish these three to unlock the Welcome voucher at every place.",
+    "phone": "Verify your phone",
+    "instagram": "Add your Instagram",
+    "photo": "Add a profile photo",
+    "done": "Done",
+    "todo": "To do",
+    "left": "{{count}} to finish",
+    "complete": "complete",
+    "errorTitle": "Couldn't load your list"
   }
 }

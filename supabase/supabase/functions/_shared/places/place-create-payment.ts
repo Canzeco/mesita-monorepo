@@ -15,9 +15,12 @@
 // (create-place.ts) with this row's id stamped on `places.creation_payment_id`,
 // so a retried create that finds its own place moves to created instead of
 // refunding (F1); a place another create made meanwhile refunds in full and
-// opens that place. No webhook (H1): the return poll and the 5-minute cron
-// read the session from Stripe and trust only a session whose id, metadata
-// row id, guest, amount, currency and mode all match the row.
+// opens that place. Three runners move a row: Stripe's webhook on Mesita's
+// own account (webhook-stripe-platform-event, MESITA-5672), the return poll
+// and the 5-minute cron. Each reads the session from Stripe and trusts only
+// a session whose id, metadata row id, guest, amount, currency and mode all
+// match the row; the webhook's payload only names the row. A refund or a
+// dispute made in Stripe stamps a paid or created row (stampFromStripe).
 //
 // Paid adds never write place_open_events or place_creation_attempts, so the
 // free path's monthly cap and 24 h quota count only free creates (M2).
@@ -60,6 +63,8 @@ export const PLACE_CREATE_STATUSES = [
 export type PlaceCreateStatus = (typeof PLACE_CREATE_STATUSES)[number];
 
 export type RefundReason = "create_failed" | "already_exists" | "verdict_failed";
+/** A refund nobody here started: made in Stripe's dashboard (MESITA-5672). */
+export const REFUNDED_IN_STRIPE = "refunded_in_stripe";
 
 export type PlaceCreateRow = {
   id: string;
@@ -620,6 +625,34 @@ export async function refundRow(db: PlaceCreateDb, stripe: StripeCall, row: Plac
     }
     return await failed(String(err), isTemporaryStripeError(err));
   }
+}
+
+// ── What Stripe says after the sale (MESITA-5672) ────────────────────────
+
+/** The row a PaymentIntent paid. */
+export async function placeCreateByPaymentIntent(admin: SupabaseClient, paymentIntent: string): Promise<PlaceCreateRow | null> {
+  const { data, error } = await admin.from(TABLE).select(ROW_COLUMNS).eq("payment_intent_id", paymentIntent).limit(1);
+  if (error) throw new Error(`place_create_by_pi: ${error.message}`);
+  return ((data ?? []) as PlaceCreateRow[])[0] ?? null;
+}
+
+/** The statuses a refund or a dispute made in Stripe may stamp over. open
+ *  and creating are a runner's (the caller retries once it let go);
+ *  refund_pending is refundRow's own refund on its way, though a dispute
+ *  ends it; a dispute also lands on a refunded row. */
+export const PLACE_CREATE_STAMP_FROM: Record<"refunded" | "disputed", readonly PlaceCreateStatus[]> = {
+  refunded: ["paid", "created"],
+  disputed: ["paid", "created", "refund_pending", "refunded"],
+};
+
+/** `row.status` → refunded | disputed, one conditional UPDATE; null when the
+ *  row had moved. A paid row stamped here is never created; a created
+ *  place stays. */
+export function stampFromStripe(db: PlaceCreateDb, row: PlaceCreateRow, to: "refunded" | "disputed") {
+  const patch: Partial<PlaceCreateRow> = to === "refunded"
+    ? { status: "refunded", refund_reason: row.refund_reason ?? REFUNDED_IN_STRIPE, refunded_at: nowIso() }
+    : { status: "disputed" };
+  return db.move(row.id, { status: row.status }, patch);
 }
 
 // ── One step for a row (the return poll) ─────────────────────────────────
