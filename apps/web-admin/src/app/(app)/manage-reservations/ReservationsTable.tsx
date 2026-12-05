@@ -1,9 +1,9 @@
 import {
   Chip,
-  type ChipTone,
   EmptyState,
   Notice,
   SectionCard,
+  StatusChip,
   Table,
   TBody,
   Td,
@@ -18,27 +18,9 @@ import type { AdminReservation } from "./actions";
 // reservation ticket, newest first. The time is the place's wall clock (every
 // slot is booked in the place's own zone, Docs › Reservations § B). A place
 // opens in the Business app (MESITA-3104); nothing here changes a ticket.
-
-/** The operator's word for each stored state. "Passed" is derived server-side
- *  (confirmed, time 4 h behind us), never stored. */
-function statusChip(r: AdminReservation): { label: string; tone: ChipTone; dot?: boolean } {
-  switch (r.state) {
-    case "pending":
-      return { label: "Booking", tone: "warning", dot: true };
-    case "confirmed":
-      return r.passed ? { label: "Passed", tone: "neutral" } : { label: "Confirmed", tone: "success" };
-    case "declined":
-      return { label: "Declined", tone: "danger" };
-    case "cancelled":
-      return { label: "Cancelled", tone: "neutral" };
-    case "unreachable":
-      return { label: "Unreachable", tone: "danger" };
-    case "unresolved":
-      return { label: "Unresolved", tone: "danger" };
-    default:
-      return { label: r.state, tone: "neutral" };
-  }
-}
+// The status is the ticket's one status from the ticket status catalog
+// (`ticket_status`, MESITA-5546): its word and its colour are the catalog's,
+// so a call on the line reads Calling and a waiting ticket Pending.
 
 function placeTime(iso: string, timeZone: string | undefined): string {
   try {
@@ -92,7 +74,6 @@ export function ReservationsTable({
           </THead>
           <TBody>
             {reservations.map((r) => {
-              const status = statusChip(r);
               const href = r.place ? businessPlaceHref(r.place.id, "profile") : null;
               return (
                 <Tr key={r.id}>
@@ -121,9 +102,7 @@ export function ReservationsTable({
                   <Td numeric>{r.party_size}</Td>
                   <Td>
                     <span className="inline-flex flex-wrap items-center gap-1.5">
-                      <Chip tone={status.tone} dot={status.dot}>
-                        {status.label}
-                      </Chip>
+                      <StatusChip type="reservation" status={r.ticket_status} dot={r.ticket_status === "calling"} />
                       {r.is_test ? <Chip>Test</Chip> : null}
                     </span>
                   </Td>

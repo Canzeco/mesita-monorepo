@@ -13,6 +13,9 @@
 // Body: none (POST {}).
 // Response: { ok: true, window_weeks, weeks: VoucherSalesWeek[],
 //   disputes: DisputedVoucher[] }
+//   Each dispute carries ticket_status, the purchase's one status from the
+//   ticket catalog (_shared/tickets/catalog.ts): processing |
+//   paid_bonus_pending | completed | failed | disputed | refunded.
 // Refusals: 401 · 403 (not a super_admin) · 500 { error }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

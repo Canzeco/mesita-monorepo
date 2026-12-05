@@ -90,6 +90,7 @@ Deno.test("disputes: only a voucher purchase that was ever disputed is listed, n
       disputeRow({ id: "no_voucher", voucher: null }),
     ],
     nameOf,
+    NOW,
   );
   assertEquals(rows.map((r) => r.id), ["new", "old"]);
   assertEquals(rows[0].place_name, "La Terraza");
@@ -104,6 +105,47 @@ Deno.test("disputes: lost sorts before an open one at the same moment; Big befor
       disputeRow({ id: "big_open", voucher: "voucher_5000", dispute_status: "needs_response", disputed_at: "2026-11-28T00:00:00Z" }),
     ],
     nameOf,
+    NOW,
   );
   assertEquals(rows.map((r) => r.id), ["big_lost", "big_open", "small_open"]);
+});
+
+// MESITA-5582: the page prints the catalog's word, so the row carries the
+// catalog's status, decided by the catalog's own mapper.
+Deno.test("disputes: each row carries the purchase's status from the ticket catalog", () => {
+  const bonusAt: Record<string, string> = { won_bonus_ahead: "2026-12-02T00:00:00Z", won_bonus_landed: "2026-11-21T00:00:00Z" };
+  const rows = voucherDisputes(
+    [
+      disputeRow({ id: "open", status: "paid", dispute_status: "needs_response" }),
+      disputeRow({ id: "under_review", status: "paid", dispute_status: "under_review" }),
+      disputeRow({ id: "won_bonus_ahead", status: "paid", dispute_status: "won" }),
+      disputeRow({ id: "won_bonus_landed", status: "paid", dispute_status: "won" }),
+      disputeRow({ id: "won_no_bonus", status: "paid", dispute_status: "won" }),
+      disputeRow({ id: "lost", status: "refunded", dispute_status: "lost" }),
+      disputeRow({ id: "lost_partly", status: "partly_refunded", dispute_status: "lost" }),
+      disputeRow({ id: "lost_uncovered", status: "needs_review", dispute_status: "lost" }),
+      disputeRow({ id: "refunded_first", status: "refunded", dispute_status: "needs_response" }),
+      disputeRow({ id: "off_catalog", status: "something_new", dispute_status: "lost" }),
+    ],
+    nameOf,
+    NOW,
+    (id) => bonusAt[id] ?? null,
+  );
+  assertEquals(Object.fromEntries(rows.map((r) => [r.id, r.ticket_status])), {
+    open: "disputed",
+    under_review: "disputed",
+    won_bonus_ahead: "paid_bonus_pending",
+    won_bonus_landed: "completed",
+    won_no_bonus: "completed",
+    lost: "refunded",
+    lost_partly: "refunded",
+    lost_uncovered: "refunded",
+    refunded_first: "refunded",
+    off_catalog: null,
+  });
+});
+
+Deno.test("disputes: with no bonus time given, a won dispute reads Completed", () => {
+  const [row] = voucherDisputes([disputeRow({ status: "paid", dispute_status: "won" })], nameOf, NOW);
+  assertEquals(row.ticket_status, "completed");
 });

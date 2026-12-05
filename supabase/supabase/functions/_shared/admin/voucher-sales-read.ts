@@ -46,6 +46,24 @@ async function readPlaceNames(admin: SupabaseClient, placeIds: readonly string[]
   return names;
 }
 
+/** When each purchase's bonus lands: its bonus entry's `available_at`, the
+ *  same line the wallet read gives the catalog (wallet.ts ticketStatusesOf).
+ *  A purchase with no bonus entry is not in the map. */
+async function readBonusTimes(admin: SupabaseClient, purchaseIds: readonly string[]): Promise<Map<string, string>> {
+  const times = new Map<string, string>();
+  const ids = [...new Set(purchaseIds)];
+  for (let i = 0; i < ids.length; i += 500) {
+    const chunk = ids.slice(i, i + 500);
+    const rows = await readAll<{ purchase_id: string | null; available_at: string | null }>("bonus_times", (a, b) =>
+      admin.from("wallet_entries").select("purchase_id, available_at").eq("kind", "bonus").gt("amount_cents", 0).in("purchase_id", chunk)
+        .order("id", { ascending: true }).range(a, b));
+    for (const row of rows) {
+      if (row.purchase_id && row.available_at) times.set(row.purchase_id, row.available_at);
+    }
+  }
+  return times;
+}
+
 /** The weeks and the dispute alert, or a 500 when a read fails. */
 export async function readVoucherSales(admin: SupabaseClient): Promise<Response> {
   const nowMs = Date.now();
@@ -59,10 +77,13 @@ export async function readVoucherSales(admin: SupabaseClient): Promise<Response>
         admin.from("wallet_purchases").select(DISPUTE_COLUMNS).not("voucher", "is", null).not("dispute_status", "is", null)
           .order("disputed_at", { ascending: true }).order("id", { ascending: true }).range(a, b)),
     ]);
-    const names = await readPlaceNames(admin, [...sold.map((p) => p.place_id), ...disputed.map((p) => p.place_id)]);
+    const [names, bonusTimes] = await Promise.all([
+      readPlaceNames(admin, [...sold.map((p) => p.place_id), ...disputed.map((p) => p.place_id)]),
+      readBonusTimes(admin, disputed.map((p) => p.id)),
+    ]);
     const nameOf = (id: string) => names.get(id) ?? id;
     const weeks = voucherSalesByWeek(sold, nameOf, nowMs);
-    const disputes = voucherDisputes(disputed, nameOf);
+    const disputes = voucherDisputes(disputed, nameOf, nowMs, (id) => bonusTimes.get(id) ?? null);
     return json({ ok: true, window_weeks: WINDOW_WEEKS, weeks, disputes });
   } catch (err) {
     console.error("[admin-voucher-sales-get]", errorMessage(err));
