@@ -244,21 +244,3 @@ export function getPlan(opts: { light?: boolean; signal?: AbortSignal } = {}): P
   return callEdge("consumer-plan-get", opts.light ? { light: true } : {}, planSchema, { signal: opts.signal });
 }
 
-/** Starts (or resumes) Mesita One's Stripe Checkout; the screen opens the
- *  url in the in-app browser sheet (lib/open-web-flow.ts), never natively —
- *  there is no Stripe Checkout SDK in this app (MESITA-5383). */
-export function startPlan(returnUrl: string): Promise<{ url?: string; resumed?: boolean }> {
-  return callEdge(
-    "consumer-plan-start",
-    { return_url: returnUrl },
-    z.object({ url: z.string().optional(), resumed: z.boolean().optional() }),
-    { mutation: true },
-  );
-}
-
-/** mesita.ai's own Reserve page for this place, pro=1 so it would show the
- *  Pro step itself if the guest lands there instead of back in the app
- *  (the EF's isAllowedReturnUrl only takes an https mesita.ai address). */
-export function webReserveProUrl(placeId: string): string {
-  return `https://mesita.ai/place/${placeId}/reserve?pro=1`;
-}

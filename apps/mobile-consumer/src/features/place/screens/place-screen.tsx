@@ -113,10 +113,12 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
       </View>
       <ScrollView style={styles.fill} contentContainerStyle={styles.content} stickyHeaderIndices={[1]} testID="place">
         {/* The white band on the grey page (MESITA-5111): identity, facts,
-            then the five black tiles. Not pinned — only the Mesita row
+            then the four black tiles. No Upgrade tile (MESITA-5870): Premier
+            is a digital boost the stores require their own billing for, so
+            the owner buys it in the Business Console or on the web. Not pinned — only the Mesita row
             (Credits, Reserve, Offers) and the tab strip stick, as on the
             web (PlaceDetailBody.tsx's PLACE_STICKY_BLOCK_CLASS wraps
-            MesitaActions + PlaceTabBar, not the five tiles above them). */}
+            MesitaActions + PlaceTabBar, not the four tiles above them). */}
         <View style={styles.band}>
           <View style={styles.identity}>
             {place.profilePhoto ? (
@@ -141,12 +143,11 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
             <Black label="Maps" icon="map-pin" onPress={maps} />
             <Black label="Contact" icon="phone" onPress={onContact} />
             <Black label="Share" icon="share-2" onPress={share} />
-            <Black label="Upgrade" icon="rocket" onPress={() => void Linking.openURL(`https://mesita.ai/place/${place.id}/upgrade`)} />
           </View>
         </View>
         {/* PINNED (web: PlaceDetailBody.tsx's PLACE_STICKY_BLOCK_CLASS,
             MESITA-3330 "the dark buttons must not be scrollable, those stuck
-            at the top" — that's this row, not the five tiles above): the
+            at the top" — that's this row, not the four tiles above): the
             Mesita row (Credits when present, then Reserve · Offers) sticks
             to the top together with the tab strip, the band above it
             scrolling away. Credits is one long row, drawn only with credit
@@ -310,7 +311,7 @@ function MoreSheet({ open, onClose, onReport }: { open: boolean; onClose: () => 
   );
 }
 
-function Black({ label, icon, onPress }: { label: string; icon: "heart" | "heart-filled" | "map-pin" | "phone" | "share-2" | "rocket" | "calendar"; onPress: () => void }) {
+function Black({ label, icon, onPress }: { label: string; icon: "heart" | "heart-filled" | "map-pin" | "phone" | "share-2" | "calendar"; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.black, pressed && pressedStyle]}>
       <Icon strokeWidth={2.25} name={icon} size={18} color={colors.onInk} />

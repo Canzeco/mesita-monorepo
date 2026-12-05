@@ -1,20 +1,25 @@
 // Stripe's own processing fee on a voucher charge (MESITA-5603).
 //
 // The admin console's voucher ticket shows it, and Mesita's net beside it.
-// The number is the one Stripe reported: the fee lines of the charge's
-// balance transaction on the place's connected account. It is never worked
-// out from a rate. A charge whose balance transaction is not there yet, or
-// carries no Stripe fee line, stores nothing, and the ticket reads
-// "not recorded".
+// The number is the one Stripe reported, never worked out from a rate: the
+// fee lines of a balance transaction Stripe wrote for the charge. A charge
+// whose fee Stripe reports on neither side yet stores nothing, and the
+// ticket reads "not recorded".
 //
 //   What counts   every fee line of the balance transaction but Mesita's own
 //                 application fee: Stripe's fee and the tax on it.
-//   Who paid      a Stripe fee line on the connected account's balance
-//                 transaction means Stripe took it from the place ('account').
-//                 When Mesita is the fee payer (fee.ts FEE_PAYER, the accounts
-//                 of MESITA-5077), Stripe bills the platform and the charge
-//                 carries no such line: nothing is stored until a reader for
-//                 the platform's side exists.
+//   Who paid      a Stripe fee line on the charge's balance transaction on the
+//                 connected account means Stripe took it from the place
+//                 ('account'). When Mesita is the fee payer (fee.ts FEE_PAYER,
+//                 the accounts of MESITA-5077), Stripe bills the platform and
+//                 that transaction carries no such line (MESITA-5847): the fee
+//                 is read from the platform's side of the charge instead, the
+//                 balance transaction of the charge's ApplicationFee on
+//                 Mesita's own account, and stored as 'application'.
+//   The wait      every Stripe read here runs under one short budget
+//                 (STRIPE_FEE_READ_MS) unless the caller brings its own
+//                 signal, so the Connect receiver never holds Stripe's
+//                 webhook open on it.
 //   A basket      is several rows on one charge (MESITA-3841): the fee is
 //                 spread over them by price, in the one order every refund
 //                 spreads over, so the parts add up to Stripe's number.
@@ -37,11 +42,17 @@ export type StripeFeePayer = "account" | "application";
 /** Stripe's fee as a row stores it. */
 export type StoredStripeFee = { cents: number; currency: string; payer: StripeFeePayer };
 
-/** Stripe's fee on a charge from its expanded balance transaction: the sum
- *  of every fee line that is not Mesita's application fee, in the ledger's
- *  hundredths. Null when the balance transaction is not expanded or holds no
- *  Stripe fee line. Pure. */
-export function stripeFeeOfBalanceTransaction(bt: unknown): StoredStripeFee | null {
+/** How long the fee's Stripe reads may take together when the caller gives
+ *  no signal of its own: the fee is a side line, never worth a slow answer. */
+export const STRIPE_FEE_READ_MS = 4_000;
+
+/** Stripe's fee from an expanded balance transaction: the sum of every fee
+ *  line that is not Mesita's application fee, in the ledger's hundredths.
+ *  `payer` is whose balance the transaction is on: the connected account's
+ *  charge ('account', the default) or Mesita's ApplicationFee
+ *  ('application'). Null when the balance transaction is not expanded or
+ *  holds no Stripe fee line. Pure. */
+export function stripeFeeOfBalanceTransaction(bt: unknown, payer: StripeFeePayer = "account"): StoredStripeFee | null {
   if (!bt || typeof bt !== "object") return null;
   const tx = bt as Record<string, unknown>;
   if (!Array.isArray(tx.fee_details) || typeof tx.currency !== "string") return null;
@@ -56,7 +67,26 @@ export function stripeFeeOfBalanceTransaction(bt: unknown): StoredStripeFee | nu
     amount += d.amount;
   }
   if (stripeLines === 0) return null;
-  return { cents: fromStripeAmount(amount, currency), currency, payer: "account" };
+  return { cents: fromStripeAmount(amount, currency), currency, payer };
+}
+
+/** The platform's side of a charge (MESITA-5847): Stripe's fee as the
+ *  balance transaction of the charge's ApplicationFee on Mesita's own
+ *  account reports it. Pure: `fees` is Stripe's answer to the application
+ *  fee list for that charge with `data.balance_transaction` expanded. Null
+ *  when there is no such fee or it carries no Stripe fee line. */
+export function stripeFeeOfApplicationFees(fees: unknown, charge: string): StoredStripeFee | null {
+  if (!fees || typeof fees !== "object") return null;
+  const data = (fees as Record<string, unknown>).data;
+  if (!Array.isArray(data)) return null;
+  for (const f of data as Array<Record<string, unknown>>) {
+    if (!f || typeof f !== "object") continue;
+    const of = typeof f.charge === "string" ? f.charge : (f.charge as Record<string, unknown> | null)?.id;
+    if (of !== charge) continue;
+    const fee = stripeFeeOfBalanceTransaction(f.balance_transaction, "application");
+    if (fee) return fee;
+  }
+  return null;
 }
 
 /** One charge's fee as each row's part, by price: row i takes the fee up to
@@ -100,9 +130,11 @@ export function stripeFeeStore(admin: SupabaseClient): StripeFeeStore {
 export type StripeFeeOutcome = "recorded" | "already" | "unavailable" | "failed";
 
 /** THE one writer of a purchase's Stripe fee. Reads the PaymentIntent on the
- *  place's account with its charge's balance transaction and stores each
- *  row's part. Idempotent; `unavailable` when Stripe has no fee to report
- *  yet. A failure is logged, never thrown. */
+ *  place's account with its charge's balance transaction; when that carries
+ *  no Stripe fee line (Mesita pays Stripe), reads the platform's side: the
+ *  charge's ApplicationFee on Mesita's account. Stores each row's part.
+ *  Idempotent; `unavailable` when Stripe has no fee to report yet on either
+ *  side. A failure is logged, never thrown. */
 export async function recordStripeFee(
   store: StripeFeeStore,
   stripe: StripeCall,
@@ -112,12 +144,21 @@ export async function recordStripeFee(
     const rows = await store.rows(args.paymentIntent);
     if (rows.length === 0) return "unavailable";
     if (rows.every((r) => r.stripe_fee_cents != null)) return "already";
+    const signal = args.signal ?? AbortSignal.timeout(STRIPE_FEE_READ_MS);
     const pi = await stripe("GET", `payment_intents/${encodeURIComponent(args.paymentIntent)}`, { expand: ["latest_charge.balance_transaction"] }, {
       stripeAccount: args.account,
-      signal: args.signal,
+      signal,
     });
-    const charge = pi.latest_charge;
-    const fee = charge && typeof charge === "object" ? stripeFeeOfBalanceTransaction((charge as Record<string, unknown>).balance_transaction) : null;
+    const charge = pi.latest_charge && typeof pi.latest_charge === "object" ? pi.latest_charge as Record<string, unknown> : null;
+    if (!charge) return "unavailable";
+    let fee = stripeFeeOfBalanceTransaction(charge.balance_transaction);
+    // MESITA-5847: Mesita pays Stripe on this account, so Stripe's fee is on
+    // the platform's side. Only a charge that carried an application fee has
+    // one to read; no Stripe-Account header, the fee is Mesita's own object.
+    if (!fee && charge.application_fee && typeof charge.id === "string") {
+      const fees = await stripe("GET", "application_fees", { charge: charge.id, limit: 1, expand: ["data.balance_transaction"] }, { signal });
+      fee = stripeFeeOfApplicationFees(fees, charge.id);
+    }
     if (!fee) return "unavailable";
     for (const part of spreadFee(rows, fee.cents)) {
       await store.write(part.id, { cents: part.cents, currency: fee.currency, payer: fee.payer });

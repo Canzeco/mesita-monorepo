@@ -66,7 +66,7 @@ import {
 } from "./TicketParts";
 import { readyIn, VoucherSteps } from "./VoucherSteps";
 import { visitCancelGuestSentence } from "@mesita/place-profile/lib/ticket-catalog";
-import { visitStatus } from "@/lib/ticket-rows";
+import { visitStatus, visitStepNote } from "@/lib/ticket-rows";
 
 type Part = GuestTab["parts"][number];
 
@@ -181,8 +181,10 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
   const t = useT();
   const { language } = useTranslation().i18n;
   const m = (c: number) => money(c, tab.currency);
-  const paid = tab.status === "paid";
-  const open = tab.status === "waiting_bill" || tab.status === "billed" || tab.status === "paying";
+  // THE CATALOG STATUS ALONE (MESITA-5804): never the older tab word.
+  const status = visitStatus(tab);
+  const paid = status.key === "completed";
+  const open = status.key === "in_progress";
   const guestTab = tab.origin === "guest";
   const placeName = tab.place.name ?? "A Mesita place";
 
@@ -209,19 +211,14 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
   // signature still missing, the bill's step, or why a Cancelled one ended
   // (the catalog's sentence for the guest, in the app's language,
   // MESITA-5642; an older answer carries no reason).
-  const status = visitStatus(tab);
   const statusNote =
     status.key === "completed"
       ? guestTab && !tab.verified_at
         ? "Waiting for the waiter's signature."
         : null
       : status.key === "cancelled"
-        ? visitCancelGuestSentence(tab.cancel_reason, tab.status, language)
-        : tab.status === "paying"
-          ? null
-          : tab.status === "billed"
-            ? "Not paid yet."
-            : "Waiting for the bill.";
+        ? visitCancelGuestSentence(tab.cancel_reason, tab.state ?? "", language)
+        : visitStepNote(tab.state);
 
   // ── How it was (or would have been) paid ──
   const creditState: [string | null, TicketTone] = paid
@@ -302,8 +299,8 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
   }
   if (tab.paid_at) events.push([tab.paid_at, "Paid", m(total)]);
   if (tab.verified_at) events.push([tab.verified_at, "Confirmed by the waiter"]);
-  if (tab.status === "expired") events.push([tab.expires_at, "Expired"]);
-  if (tab.status === "cancelled") events.push([tab.updated_at, "Cancelled"]);
+  if (status.key === "cancelled")
+    events.push(tab.cancel_reason === "timed_out" ? [tab.expires_at, "Expired"] : [tab.updated_at, "Cancelled"]);
   events.sort((a, b) => Date.parse(a[0]) - Date.parse(b[0]));
 
   const suggested = tab.tip_suggested_cents;

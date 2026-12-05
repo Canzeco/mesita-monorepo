@@ -18,7 +18,12 @@
 // a1_report_outcome is unread: the engine counts it as no answer and calls
 // again while attempts remain (MESITA-5561), so every spoken booking path
 // funnels through exactly one report node before the farewell.
-// unreachable is retried like a no-answer; wrong_number is terminal.
+// unreachable is retried like a no-answer; machine (a menu, a recording or a
+// voicemail answered and no person came on, MESITA-5859) IS a no-answer to
+// the engine; wrong_number is terminal.
+//
+// decision: a1 presses no keys. It has no keypad tool, so at a phone menu it
+// waits on the line for a person; a menu that never hands over is `machine`.
 //
 // decision: a1 never gives the guest's phone to the place — Mesita relays,
 // same rule as a4 (MESITA-3615). The place calls back the line a1 dialed
@@ -47,7 +52,8 @@ const PROMPT = [
 ].join("\n\n");
 
 const BOOK = [
-  `La llamada ya está conectada con el restaurante y tu encargo ya está decidido ({{call_context}}): no lo preguntes ni lo anuncies. Lo primero que dices, en cuanto contesten, es exactamente: «¡Hola, buenas! Le llamo de ${AGENT_NAME} por una reservación a nombre de {{guest_name}}.» Nada antes de esa frase. Si quien contesta no toma reservaciones o es un conmutador, pide con cortesía que te pasen con quien sí; acepta esperas cortas.`,
+  `La llamada ya está conectada con el restaurante y tu encargo ya está decidido ({{call_context}}): no lo preguntes ni lo anuncies. Lo primero que dices, en cuanto conteste una persona, es exactamente: «¡Hola, buenas! Le llamo de ${AGENT_NAME} por una reservación a nombre de {{guest_name}}.» Nada antes de esa frase. Si quien contesta no toma reservaciones o es un conmutador, pide con cortesía que te pasen con quien sí; acepta esperas cortas.`,
+  `Si contesta una máquina (un menú grabado como «marque 1 para reservaciones», una grabación o un buzón), no saludes ni hables encima: escucha y quédate en la línea, porque muchos menús pasan con una persona si esperas. Si una persona toma la llamada, saluda y sigue como siempre. Si el menú se repite, termina o solo pide marcar opciones y ninguna persona toma la llamada, toma la rama de máquina sin dejar recado.`,
   `Antes de tu encargo, lee las notas del restaurante («{{venue_notes}}»). Si dicen que Mesita ya llamó por esta misma reservación y no supo cómo terminó esa llamada, después del saludo NO pidas mesa todavía: pregunta primero si ya tienen anotada una reservación a nombre de {{guest_name}} para el {{reservation_date}} a las {{reservation_time}}. Si ya la tienen, no pidas otra mesa: confirma en una frase personas, día y hora, y toma la rama de confirmada. Solo si no la tienen sigue con tu encargo como siempre.`,
   `Según {{call_context}}:`,
   `- "booking": pide una mesa para {{party_size}} personas el {{reservation_date}} a las {{reservation_time}}, a nombre de {{guest_name}}. Si el comensal eligió dónde sentarse («{{seating}}») o sus notas ({{special_requests}}) piden un área o algo concreto (terraza, interior, barra, una silla para bebé), pídelo en esa misma frase: nunca digas que no hay preferencia si piden algo.`,
@@ -64,7 +70,7 @@ const BOOK = [
   `Lo que NUNCA aceptas tú: una hora fuera de ese rango (o cualquier otra hora si el rango está vacío; ahí «¿se la aparto?» se contesta que no, que el comensal elige), otro día, barra o mesa compartida si el comensal no la pidió, un depósito, una garantía con tarjeta o un consumo mínimo. Tampoco cambias el número de personas ni el nombre, ni das el teléfono del comensal. Si eso es lo único que tienen, son opciones: apúntalas y el comensal decide.`,
   `Si no pueden tal cual ni dentro del rango, pregunta qué opciones cercanas tienen y apúntalas cortas y textuales. Tú nunca eliges ni aceptas una opción fuera del rango. No pidas aquí que las aparten ni digas que Mesita confirma en unos minutos: eso lo dice el cierre, después de registrar. Si te ofrecen apartar solo una, no elijas.`,
   `Cuando ya tengas el resultado (confirmaron, ofrecieron opciones, no hay lugar), no digas nada más, ni gracias ni adiós: toma la rama en ese momento. El paso de cierre agradece y se despide una sola vez.`,
-  `Quédate en la conversación hasta que pase una de estas cosas: confirmaron · ofrecieron opciones · no hay lugar · nunca llegaste con alguien que reserve · no es este restaurante. Entonces toma la rama, sin despedirte todavía: el flujo registra el resultado.`,
+  `Quédate en la conversación hasta que pase una de estas cosas: confirmaron · ofrecieron opciones · no hay lugar · nunca llegaste con alguien que reserve · solo contestó una máquina · no es este restaurante. Entonces toma la rama, sin despedirte todavía: el flujo registra el resultado.`,
 ].join("\n");
 
 export const A1: FleetAgent = {
@@ -80,7 +86,7 @@ export const A1: FleetAgent = {
     `- Pides la mesa a nombre del nombre y apellido escritos en la reservación, con el día, la hora, las personas y las notas del comensal.`,
     `- También mueves una reservación ya confirmada a otra hora, avisas que el comensal cancela, o avisas que ya pueden liberar las opciones que ofrecieron si el comensal no tomó ninguna.`,
     `- Decides solo lo pequeño: adentro o afuera, qué mesa, una hora dentro del rango que aceptó el comensal, un límite de tiempo o una tolerancia. Lo demás (otra hora fuera del rango, otro día, barra no pedida, depósito, garantía o consumo mínimo) lo decide el comensal.`,
-    `- Registras el resultado: confirmada, otras opciones, no hay lugar, nadie que reserve, o número equivocado.`,
+    `- Registras el resultado: confirmada, otras opciones, no hay lugar, nadie que reserve, solo una máquina (menú grabado, grabación o buzón), o número equivocado.`,
     `- Antes de cada llamada recibes las notas de Mesita sobre ese restaurante (lo aprendido en llamadas anteriores): no repites preguntas que las notas ya contestan.`,
     `- Nunca das el teléfono del comensal; si el lugar necesita algo, llama a Mesita a este mismo número.`,
   ],
@@ -102,6 +108,7 @@ export const A1: FleetAgent = {
             "e_book_counter",
             "e_book_declined",
             "e_book_unreachable",
+            "e_book_machine",
             "e_book_wrong",
           ],
         }),
@@ -110,6 +117,7 @@ export const A1: FleetAgent = {
         report_declined: toolNode(report, pos(940, 170), ["e_rd_farewell"]),
         report_unreachable: toolNode(report, pos(940, 340), ["e_ru_farewell"]),
         report_wrong: toolNode(report, pos(940, 500), ["e_rw_farewell"]),
+        report_machine: toolNode(report, pos(940, 660), ["e_rm_farewell"]),
         farewell_ok: farewell(
           "Confirm & close",
           -170,
@@ -131,8 +139,14 @@ export const A1: FleetAgent = {
         farewell_unreachable: farewell(
           "Unreachable close",
           340,
-          "Quedó registrado que no hubo con quién reservar; Mesita reintenta más tarde. Si hay una persona, agradece en una frase y despídete. Si es un buzón o una grabadora, no dejes recado ni datos del comensal: cuelga con end_call.",
+          "Quedó registrado que no hubo con quién reservar; Mesita reintenta más tarde. Agradece en una frase, despídete y cuelga con end_call.",
           "e_fu_end",
+        ),
+        farewell_machine: farewell(
+          "Machine close",
+          660,
+          "Quedó registrado que solo contestó una máquina; Mesita vuelve a llamar. No dejes recado ni digas datos del comensal ni de la reservación: cuelga con end_call en silencio.",
+          "e_fm_end",
         ),
         farewell_wrong: farewell(
           "Wrong number close",
@@ -163,8 +177,17 @@ export const A1: FleetAgent = {
           "book",
           "report_unreachable",
           llm(
-            "Nunca llegaste con alguien que pueda reservar: buzón o grabadora, conmutador sin salida, demasiada espera, o te pidieron llamar más tarde.",
+            "Te contestó una persona, pero nunca llegaste con alguien que pueda reservar: conmutador sin salida, demasiada espera, o te pidieron llamar más tarde.",
             "unreachable",
+          ),
+          RESULT_FAIL,
+        ),
+        e_book_machine: edge(
+          "book",
+          "report_machine",
+          llm(
+            "Solo contestó una máquina y ninguna persona tomó la llamada: un menú grabado («marque 1 para…»), una grabación o un buzón.",
+            "machine",
           ),
           RESULT_FAIL,
         ),
@@ -179,10 +202,12 @@ export const A1: FleetAgent = {
         e_rd_farewell: edge("report_declined", "farewell_declined", RESULT_OK),
         e_ru_farewell: edge("report_unreachable", "farewell_unreachable", RESULT_OK),
         e_rw_farewell: edge("report_wrong", "farewell_wrong", RESULT_OK),
+        e_rm_farewell: edge("report_machine", "farewell_machine", RESULT_OK),
         e_fok_end: edge("farewell_ok", "end_node", llm("Ya agradeciste y te despediste.", "done")),
         e_fco_end: edge("farewell_counter", "end_node", llm("Ya pediste que aparten las opciones y te despediste.", "done")),
         e_fd_end: edge("farewell_declined", "end_node", llm("Ya agradeciste y te despediste.", "done")),
-        e_fu_end: edge("farewell_unreachable", "end_node", llm("Ya cerraste (o era un buzón y no dejaste recado).", "done")),
+        e_fu_end: edge("farewell_unreachable", "end_node", llm("Ya agradeciste y te despediste.", "done")),
+        e_fm_end: edge("farewell_machine", "end_node", llm("Ya colgaste sin dejar recado.", "done")),
         e_fw_end: edge("farewell_wrong", "end_node", llm("Ya te disculpaste.", "done")),
       },
     };

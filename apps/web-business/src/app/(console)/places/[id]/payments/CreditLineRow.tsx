@@ -12,14 +12,14 @@ import { GaugeIcon } from "@phosphor-icons/react/dist/ssr";
 import { cn } from "@/lib/utils";
 import { attempt } from "@/lib/attempt";
 import { requestCreditLine, withdrawCreditLine } from "@/lib/business-api";
-import { afterSend, money, type CreditLineCatalog, type CreditLineRowCase, type CreditLineView } from "@/lib/credit-lines";
+import { afterSend, money, termsChangedSinceLastLine, type CreditLineCatalog, type CreditLineRowCase, type CreditLineView } from "@/lib/credit-lines";
 import { answersFromDraft, draftFromLast, refusedField, type AnswerDraft, type AnswerValue } from "@/lib/credit-questionnaire";
 import { ACTION, CONTROLS, MARK, QUIET, ROW, STACK, STACK_TEXT, VALUE } from "./rows";
 
 const newRequestId = () => crypto.randomUUID();
 /** The codes the dialog and page already explain; anything else gets an id
  *  so a report can be traced. */
-const KNOWN = new Set(["rate_changed", "pending_exists", "request_id_conflict", "amount_not_in_catalog", "fx_unavailable", "fx_stale", "not_owner", "stripe_not_charging", "needs_contract", "currency_unsupported", "bad_questionnaire"]);
+const KNOWN = new Set(["rate_changed", "pending_exists", "request_id_conflict", "amount_not_in_catalog", "fx_unavailable", "fx_stale", "not_owner", "stripe_not_charging", "needs_contract", "currency_unsupported", "bad_questionnaire", "terms_changed"]);
 
 export type UseCreditLines = {
   /** The page's open time: "recent" is measured against it, never the clock. */
@@ -36,6 +36,13 @@ export type UseCreditLines = {
   answer: (key: string, value: string | boolean) => void;
   /** The question the last refusal points at; cleared when it is edited. */
   badField: string | null;
+  /** MESITA-5849: counts every refusal that points at a question, so a
+   *  second send with the same question blank brings it into view again. */
+  badFieldTick: number;
+  /** MESITA-5849: the terms changed since the place's last signed line. */
+  termsChanged: boolean;
+  /** MESITA-5849: counts the terms_changed refusals; each one opens the text. */
+  termsRefusedTick: number;
   send: () => Promise<void>;
   withdraw: () => Promise<void>;
 };
@@ -66,6 +73,9 @@ export function useCreditLines({
   // just stored.
   const [draft, setDraft] = useState<AnswerDraft | null>(null);
   const [badField, setBadField] = useState<string | null>(null);
+  const [badFieldTick, setBadFieldTick] = useState(0);
+  const [termsRefusedTick, setTermsRefusedTick] = useState(0);
+  const termsChanged = termsChangedSinceLastLine(lines, catalog);
   const pendingLine = lines.find((l) => l.state === "pending") ?? null;
 
   // A kept request id never meets a different amount (request_id_conflict).
@@ -75,9 +85,11 @@ export function useCreditLines({
   }
 
   // Nor a different answer: the answers are part of the signed request.
+  // MESITA-5849: a functional update, so two answers set in one tick
+  // (autofill) both survive.
   function answer(key: string, value: string | boolean) {
     if ((draft ?? {})[key] === value) return;
-    setDraft({ ...(draft ?? {}), [key]: value });
+    setDraft((d) => ({ ...(d ?? {}), [key]: value }));
     setRequestId(newRequestId());
     if (badField === key) {
       setBadField(null);
@@ -108,6 +120,7 @@ export function useCreditLines({
       const built = answersFromDraft(questions, draft ?? {});
       if (!built.ok) {
         setBadField(built.field);
+        setBadFieldTick((n) => n + 1);
         setDialogError(built.error);
         return;
       }
@@ -116,10 +129,18 @@ export function useCreditLines({
     setBusy("send");
     setDialogError(null);
     setBadField(null);
-    const r = await attempt(requestCreditLine(placeId, requestId, option.usd_cents, catalog.fx?.rate_date ?? null, questionnaire));
+    // MESITA-5849: the version of the text this dialog shows is the one signed.
+    const r = await attempt(requestCreditLine(placeId, requestId, option.usd_cents, catalog.fx?.rate_date ?? null, catalog.terms.version, questionnaire));
     setBusy(null);
-    if (!r.ok && r.code === "bad_questionnaire") setBadField(refusedField("extra" in r ? r.extra : null, questions));
-    const next = afterSend(r.ok ? { ok: true } : { ok: false, error: r.error, code: r.code, extra: "extra" in r ? r.extra : null });
+    if (!r.ok && r.code === "bad_questionnaire") {
+      setBadField(refusedField("extra" in r ? r.extra : null, questions));
+      setBadFieldTick((n) => n + 1);
+    }
+    const next = afterSend(
+      r.ok ? { ok: true } : { ok: false, error: r.error, code: r.code, extra: "extra" in r ? r.extra : null },
+      questions.map((q) => q.key),
+    );
+    if (next.openTerms) setTermsRefusedTick((n) => n + 1);
     const traced = (msg: string) => (!r.ok && (r.code === null || !KNOWN.has(r.code)) ? `${msg} (request ${requestId.slice(0, 8)})` : msg);
     if (next.newRequestId) setRequestId(newRequestId());
     if (next.close) {
@@ -146,7 +167,10 @@ export function useCreditLines({
     if (!now) onPageError("Saved. Reload the page to see it.");
   }
 
-  return { openedAt, busy, usd, pick, open, openDialog, cancel, dialogError, answers: draft ?? {}, answer, badField, send, withdraw };
+  return {
+    openedAt, busy, usd, pick, open, openDialog, cancel, dialogError, answers: draft ?? {}, answer,
+    badField, badFieldTick, termsChanged, termsRefusedTick, send, withdraw,
+  };
 }
 
 /** One bar across the whole limit: a segment per live line, oldest first,

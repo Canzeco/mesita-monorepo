@@ -7,10 +7,14 @@
 //
 // Body: {}
 // Response: { ok: true, email, phone, isSuperAdmin, hasAccount,
-//             places: [{ place_id, name, photo, state, role, method, expires_at, decision_note }],
+//             places: [{ place_id, name, photo, state, role, method, expires_at, decision_note,
+//                        onboarding: { ever_approved_line } }],
 //             flags: { <flag>: boolean } }
 //   state: owner | expired | pending | rejected  ("owner" = runs it, live)
 //   role:  owner | editor | null  (MESITA-3120; null for a request)
+//   onboarding.ever_approved_line (MESITA-5865): the place ever held a credit
+//          line approved in the payments mode, ended or not; null when the
+//          read failed. The Business menu's Onboard gate, from the first frame.
 //   flags: every feature flag's state (MESITA-5537), read on each call. The
 //          Business app shows unfinished work only where its flag is true;
 //          it never decides one itself.

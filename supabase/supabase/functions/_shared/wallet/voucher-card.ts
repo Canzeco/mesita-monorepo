@@ -36,7 +36,9 @@
 // Stripe says to change a request's parameters only once the first is known
 // to have failed, which a retry cannot know. The PaymentIntent's owner then
 // checks it against the rows before it can take money (fee.ts,
-// chargeFollowsRows).
+// chargeFollowsRows), and so does the same tap's replay, on the PaymentIntent
+// it reads (replayFeeGate, MESITA-5838). Any body drift, not only the fee,
+// reads as in progress; it is logged as key_mismatch.
 //
 // A basket (MESITA-3841) is the same machinery on several rows: the lead (the
 // tap's request_id, metadata.purchase_id) and its followers, ONE clone, ONE
@@ -58,7 +60,7 @@ import { type CardStep, isPaymentMethodId } from "../bills/tab-card.ts";
 import { type BuyRefusal, openPurchaseRow, type PurchaseOrigin, REFUSAL_FOR, sameUnits, type VoucherCatalogLine, voucherMetadata, voucherName } from "./vouchers.ts";
 import { availableAtFor, type VoucherPlace } from "./wallet.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
-import { chargeFeeParams, chargeFollowsRows, type FeeRow } from "./fee.ts";
+import { chargeFeeParams, chargeFollowsRows, type FeeRow, intentFollowsRows } from "./fee.ts";
 import { storedStatus } from "./voucher-purchase.ts";
 
 export type CardBuyRefusal = { ok: false; status: number; code: string; error: string; detail?: Record<string, unknown> };
@@ -130,13 +132,19 @@ function stripeCode(err: unknown): string {
  *  idempotency_key_in_use), or it already ran under that key with another
  *  body (400 idempotency_error, MESITA-5608: the fee switch moved between
  *  the two tries). Either way the purchase's PaymentIntent is the twin's:
- *  the caller answers in_progress and releases nothing. */
-function inFlight(err: unknown, purchaseId: string): boolean {
-  if (!(err instanceof StripeError)) return false;
-  if (err.code === "idempotency_key_in_use" || err.httpStatus === 409) return true;
-  if (err.type !== "idempotency_error") return false;
-  console.error("[voucher-card] key_mismatch", JSON.stringify({ purchase_id: purchaseId, path: err.path }));
-  return true;
+ *  the caller answers in_progress and releases nothing.
+ *
+ *  EVERY 400 idempotency_error reads as in progress, whatever differs in
+ *  the body (the fee, or any other drift between two tries of one tap); the
+ *  caller logs it as `key_mismatch` (MESITA-5838). Pure: no log here. */
+export function inFlight(err: unknown): "key_in_use" | "key_mismatch" | null {
+  if (!(err instanceof StripeError)) return null;
+  if (err.code === "idempotency_key_in_use" || err.httpStatus === 409) return "key_in_use";
+  return err.type === "idempotency_error" ? "key_mismatch" : null;
+}
+
+function logKeyMismatch(err: unknown, purchaseId: string, step: "pi" | "express_pi" | "confirm"): void {
+  console.error("[voucher-card] key_mismatch", JSON.stringify({ purchase_id: purchaseId, step, path: err instanceof StripeError ? err.path : null }));
 }
 
 /** The same tap again, read from the stored rows alone, before Stripe
@@ -177,6 +185,61 @@ async function refuseFeeMoved(store: PurchaseStore, stripe: StripeCall, row: Uni
   await cancelQuietly(stripe, row.account, piId, row.id);
   await releaseAll(store, row, "fee_moved");
   return refuse(502, "card_failed", "Couldn't start the payment. Try again.");
+}
+
+/** MESITA-5838: the same tap again, with the PaymentIntent the replay just
+ *  read. The first try's guard (chargeFollowsRows) may never have run: the
+ *  try died after its rows named a PaymentIntent created without the fee,
+ *  over rows a twin marked with the fee (FEE_AT_CHARGE). The replay applies the same
+ *  rule before anything is confirmed or handed back to the guest:
+ *
+ *  - the PaymentIntent and the rows agree (intentFollowsRows): the replay
+ *    goes on as today, with no extra Stripe call or write;
+ *  - it can still be cancelled: cancelled, the rows fail with `fee_moved`;
+ *  - it already took money, or is taking it (succeeded, processing): it is
+ *    never cancelled; the rows' mark is corrected to what the charge took
+ *    ('invoice'), logged, and the replay goes on (a succeeded one credits);
+ *  - it is already canceled: as today (the rows fail with pi_canceled).
+ *
+ *  The cancel's answer decides, never the first read: a PaymentIntent that
+ *  moved meanwhile (the cancel answers 400) is read again, and one that
+ *  succeeded is corrected and credited, never failed. */
+async function replayFeeGate(
+  store: PurchaseStore,
+  stripe: StripeCall,
+  row: Units,
+  rows: readonly FeeRow[],
+  pi: Record<string, unknown>,
+): Promise<{ pi: Record<string, unknown> } | CardBuyRefusal> {
+  if (intentFollowsRows(rows, pi) || pi.status === "canceled") return { pi };
+  const piId = String(pi.id);
+  const correct = async (took: Record<string, unknown>) => {
+    console.error("[voucher-card] fee_mark_corrected", JSON.stringify({ purchase_id: row.id, payment_intent: piId, status: took.status }));
+    if (!store.unmarkFee) throw new Error("fee_unmark_unavailable");
+    await store.unmarkFee(row.id, piId);
+    return { pi: took };
+  };
+  if (pi.status === "succeeded" || pi.status === "processing") return await correct(pi);
+  let after: Record<string, unknown>;
+  try {
+    // The first try's refuseFeeMoved cancels with this key and body too.
+    after = await stripe("POST", `payment_intents/${encodeURIComponent(piId)}/cancel`, {}, {
+      stripeAccount: row.account,
+      idempotencyKey: `vouchercard-cancel:${row.id}:${piId}`,
+    });
+  } catch (err) {
+    if (!(err instanceof StripeError) || err.httpStatus !== 400) throw err;
+    after = await stripe("GET", `payment_intents/${encodeURIComponent(piId)}`, undefined, { stripeAccount: row.account });
+  }
+  if (after.status === "canceled") {
+    console.error("[voucher-card] fee_moved", JSON.stringify({ purchase_id: row.id, replay: true }));
+    await releaseAll(store, row, "fee_moved");
+    return refuse(502, "card_failed", "Couldn't start the payment. Try again.");
+  }
+  if (after.status === "succeeded" || after.status === "processing") return await correct(after);
+  // Neither cancelled nor paying: nothing is handed back; the door's 5xx,
+  // and the cron cancels it, then releases.
+  throw new Error(`fee_moved_cancel_unsettled: ${String(after.status)}`);
 }
 
 /** A PaymentIntent's state as the guest's next step. Credits every row of a
@@ -338,7 +401,9 @@ async function openExpressIntent(
       },
     }, { stripeAccount: ref.account, idempotencyKey: `voucherexpress-pi:${ref.id}` });
   } catch (err) {
-    if (inFlight(err, ref.id)) return refuse(409, "in_progress", "Your purchase is already on its way.");
+    const busy = inFlight(err);
+    if (busy === "key_mismatch") logKeyMismatch(err, ref.id, "express_pi");
+    if (busy) return refuse(409, "in_progress", "Your purchase is already on its way.");
     const code = stripeCode(err);
     console.error("[voucher-card] express_start_failed", JSON.stringify({ purchase_id: ref.id, code }));
     await releaseAll(store, ref, code);
@@ -436,8 +501,11 @@ export async function runVoucherCard(
     }
     if (row.status !== "open" && storedStatus(row) !== "paid") return closed();
     if (express) {
-      const pi = await stripe("GET", `payment_intents/${encodeURIComponent(row.stripe_payment_intent_id)}`, { expand: ["latest_charge"] }, { stripeAccount: account });
-      const r = await expressStepOf(store, stripe, ref, pi, {
+      const read = await stripe("GET", `payment_intents/${encodeURIComponent(row.stripe_payment_intent_id)}`, { expand: ["latest_charge"] }, { stripeAccount: account });
+      // MESITA-5838: never hand the browser a charge whose fee is not the rows'.
+      const gate = await replayFeeGate(store, stripe, ref, all, read);
+      if (!("pi" in gate)) return gate;
+      const r = await expressStepOf(store, stripe, ref, gate.pi, {
         publishableKey: args.publishableKey,
         amount: toStripeAmount(amount, args.currency),
         createdAt: row.created_at,
@@ -446,8 +514,11 @@ export async function runVoucherCard(
       });
       return r.ok ? expressDone(r.step) : r;
     }
-    const pi = await stripe("GET", `payment_intents/${encodeURIComponent(row.stripe_payment_intent_id)}`, undefined, { stripeAccount: account });
-    const r = await stepOf(store, stripe, ref, pi, args.publishableKey);
+    const read = await stripe("GET", `payment_intents/${encodeURIComponent(row.stripe_payment_intent_id)}`, undefined, { stripeAccount: account });
+    // MESITA-5838: never confirm, or hand back to confirm, a charge whose fee is not the rows'.
+    const gate = await replayFeeGate(store, stripe, ref, all, read);
+    if (!("pi" in gate)) return gate;
+    const r = await stepOf(store, stripe, ref, gate.pi, args.publishableKey);
     return r.ok ? done(r.step) : r;
   }
   if (row.status !== "opening" || row.stripe_checkout_session_id) return closed();
@@ -489,7 +560,9 @@ export async function runVoucherCard(
       }),
     }, { stripeAccount: account, idempotencyKey: `vouchercard-pi:${row.id}` });
   } catch (err) {
-    if (inFlight(err, row.id)) return refuse(409, "in_progress", "Your purchase is already on its way.");
+    const busy = inFlight(err);
+    if (busy === "key_mismatch") logKeyMismatch(err, row.id, "pi");
+    if (busy) return refuse(409, "in_progress", "Your purchase is already on its way.");
     const code = stripeCode(err);
     console.error("[voucher-card] start_failed", JSON.stringify({ purchase_id: row.id, code }));
     await releaseAll(store, ref, code);
@@ -513,7 +586,9 @@ export async function runVoucherCard(
       idempotencyKey: `vouchercard-confirm:${row.id}`,
     });
   } catch (err) {
-    if (inFlight(err, row.id)) return refuse(409, "in_progress", "Your purchase is already on its way.");
+    const busy = inFlight(err);
+    if (busy === "key_mismatch") logKeyMismatch(err, row.id, "confirm");
+    if (busy) return refuse(409, "in_progress", "Your purchase is already on its way.");
     if (err instanceof StripeError && err.type === "card_error") {
       // A decline: Stripe left the PI requires_payment_method. Read it for
       // the decline code, then cancel and release.

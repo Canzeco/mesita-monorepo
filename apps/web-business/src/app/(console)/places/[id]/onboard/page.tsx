@@ -20,8 +20,8 @@ export const metadata = { title: "Onboard" };
 // (business-place-get, the layout's request-cached read) says which steps are
 // locked; business-payments-get (the Offers and Credit read) fills the rows.
 // The first is asked once more only when the two disagree about Stripe.
-// THE GATE (MESITA-5683): once the place is onboarded (placeOnboarded: a
-// Stripe account that charges and an approved credit line) this address
+// THE GATE (MESITA-5683): once the place is onboarded (placeOnboarded: its
+// first credit line was approved; one-way since MESITA-5865) this address
 // lands on Offers, and the menu lists Offers and Credit in its place. An
 // unread step counts as done, so it lands on Offers too: a failed read never
 // keeps an owner from them.

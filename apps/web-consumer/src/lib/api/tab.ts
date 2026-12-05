@@ -11,18 +11,26 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { SIGN } from "@mesita/place-profile/lib/pay-steps";
 import { invokeEF } from "./_invoke";
 
-export type TabStatus =
-  "waiting_bill" | "billed" | "paying" | "paid" | "expired" | "cancelled";
+/** The older tab word a bill read still sends beside its catalog status. No
+ *  guest screen decides a visit's state from it (MESITA-5804): a visit reads
+ *  `ticket_status`, and its handshake step `state`. The server stops sending
+ *  it (MESITA-5810). */
+export type TabStatus = string;
 
 /** What consumer-bill-get answers. */
 export type GuestTab = {
   tab_id: string;
   place: { id: string; name: string | null };
-  status: TabStatus;
+  /** The older tab word; optional and unread by Visits (MESITA-5804). */
+  status?: TabStatus;
   /** The bill's status from the ticket catalog and, on a Cancelled one, why
    *  (MESITA-5543). Absent from an older answer. */
   ticket_status?: string | null;
   cancel_reason?: string | null;
+  /** The handshake's step (open · sent · declined · accepted · paid ·
+   *  cancelled · expired), a step and not a status. Absent from an answer
+   *  before MESITA-5810. */
+  state?: string | null;
   currency: string;
   bill_cents: number | null;
   /** The waiter's tip suggestion; the guest decides. */
@@ -214,7 +222,10 @@ export type GuestVisit = {
     slug: string | null;
     photo_url: string | null;
   };
-  status: TabStatus;
+  /** The older tab word; optional and unread (MESITA-5804). */
+  status?: TabStatus;
+  /** The handshake's step; absent before MESITA-5810. */
+  state?: string | null;
   currency: string;
   bill_cents: number | null;
   tip_cents: number;

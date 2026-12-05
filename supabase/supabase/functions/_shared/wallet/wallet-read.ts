@@ -9,6 +9,7 @@ import { errorMessage } from "../core/errors.ts";
 import { chunked, ID_CHUNK } from "../core/postgrest.ts";
 import { cashbackOffer, chargesEnabledByPlace, listRowMoney, type PaymentKey, SETTINGS_COLUMNS, settingsFromRow } from "../business/payments.ts";
 import { readMoneyConfig, sendingOn } from "./money-config.ts";
+import { guestCheckoutCopy } from "./checkout-copy.ts";
 import { readPins, withPins } from "./loyalty-cards.ts";
 import { MONEY_CURRENCY } from "./money.ts";
 import {
@@ -296,6 +297,10 @@ export async function readWallet(
     })),
     gifts: giftList.map((g) => ({ ...g, place: places.get(g.place_id) ?? null })),
     can_send: sendingOn(moneyConfig, livemode),
+    // MESITA-5655: the voucher ticket's two legal lines, the same
+    // money_config.checkout_copy Buy Credits prints (consumer-vouchers-list),
+    // so a saved wording reaches the ticket at the next read with no deploy.
+    checkout_copy: guestCheckoutCopy(moneyConfig.checkout_copy),
     ...(outcome === undefined ? {} : { outcome }),
     ...(settling.length > 0 ? { settling: true, pending_purchases: settling } : {}),
   });

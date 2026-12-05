@@ -3,6 +3,8 @@
 // Public. Returns a single place by id (uuid) or slug, plus the business
 // authority info needed for the detail page (channels / hours / etc.).
 // Anon-readable but the places RLS policy still gates which rows ship.
+// `place.can_upgrade` (MESITA-5694) says whether this viewer may buy an
+// Upgrade here, by the purchase gate's own rule; the owner is never named.
 //
 // Caller: consumer. Verb: get. Noun: place. (Per the new <caller>-<verb>-<noun>
 // naming convention.)

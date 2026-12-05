@@ -103,7 +103,9 @@ export const placeSchema = z
     vouchers_on_sale: z.boolean().optional().catch(undefined),
     area: areaSchema,
     lane: text,
-    // MESITA-5226: Home's like bar; anything malformed reads as none.
+    // MESITA-5226: Home's like bar; anything malformed reads as none. The
+    // lead's name and each face's initials since MESITA-5717 (the wire of
+    // MESITA-5601); an older answer without them reads as null.
     likes: z
       .object({
         total: z.number(),
@@ -113,8 +115,14 @@ export const placeSchema = z
             sex: z.enum(["female", "male", "other"]).nullable().catch(null),
             age: z.number().nullable().catch(null),
             guestClass: z.enum(["regular", "vip"]).catch("regular"),
+            initials: z.string().nullish().transform((v) => v ?? null).catch(null),
           }),
         ),
+        lead: z
+          .object({ name: z.string() })
+          .nullish()
+          .transform((v) => v ?? null)
+          .catch(null),
       })
       .nullish()
       .catch(null),

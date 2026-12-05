@@ -14,7 +14,8 @@
 //   │ Profile · Premier · Offers · Credit · General │  General: Reservations,
 //   └───────────────────────────────────────────────┘  Money, Settings,
 //     Onboard in place of Offers and Credit until      Admin (staff), All
-//     the place is onboarded (MESITA-5683)
+//     the first line is approved (MESITA-5683), from
+//     the first frame and one-way (MESITA-5865)
 //   …
 //   Account   — at the foot: email, sign-out
 //
@@ -46,13 +47,21 @@ import { PLACE_TAB_META } from "./place-tab-meta";
 import { MesitaMark } from "@/components/brand/MesitaMark";
 import { PlaceTabFlagsProvider } from "@/lib/place-tab";
 import { ACCOUNT, PLACES, placeIdFromPathname, placeTabHref, type PlaceTab } from "@/lib/routes";
-import { needsOnboarding, needsStripeConnect, useTrustedShellPlace } from "@/lib/shell-place";
+import { needsStripeConnect, useNeedsOnboarding, useTrustedShellPlace } from "@/lib/shell-place";
 import { cn } from "@/lib/utils";
 
 // The consumer app's wordmark face (web-consumer ModeTabs).
 const wordmarkFont = Outfit({ subsets: ["latin"], weight: "700" });
 
-export type ShellPlace = { id: string; name: string | null; photo: string | null; role: "owner" | "editor" | null };
+export type ShellPlace = {
+  id: string;
+  name: string | null;
+  photo: string | null;
+  role: "owner" | "editor" | null;
+  /** MESITA-5865: the place's Manage gate as business-identity-get answered
+   *  it (placeOnboarded), so the menu is right from the first frame. */
+  onboarded?: boolean;
+};
 
 /** `href` null: there is no place yet, so the row is drawn greyed, not a link. */
 type Row = { key: string; label: string; icon: Icon; href: string | null; active: boolean; dot?: string };
@@ -114,11 +123,11 @@ function menu(
         // Reviews lives inside Profile (MESITA-3393).
         tab("profile"),
         tab("premier"),
-        // Until the place's Stripe account charges and it holds an approved
-        // credit line, Onboard (MESITA-5597, Genesis A1: the three steps
-        // before a place sells credits) stands in place of the two pages it
-        // unlocks; after, Offers and Credit and no Onboard (MESITA-5683,
-        // Pato 2026-12-04). Only while `genesis_onboard` is on: off, Offers
+        // Until the place's first credit line is approved (Stripe and the
+        // Credit Account come first), Onboard (MESITA-5597, Genesis A1: the
+        // three steps before a place sells credits) stands in place of the
+        // two pages it unlocks; after, Offers and Credit and no Onboard, for
+        // good (MESITA-5683, Pato 2026-12-04; one-way, MESITA-5865). Only while `genesis_onboard` is on: off, Offers
         // and Credit, as before. The pages redirect the same way on the
         // server; the rows only follow.
         // One quiet dot until the place's Stripe account can charge
@@ -261,7 +270,11 @@ export function BusinessShell({
   const mine = places.find((p) => p.id === placeId) ?? null;
   const shown = named?.id === placeId ? named : null;
   const current = mine || shown ? { name: shown?.name ?? mine?.name ?? null, photo: shown?.photo ?? mine?.photo ?? null, role: mine?.role ?? null } : null;
-  const { account, switcher, place } = menu(pathname, placeId, current, isSuperAdmin, needsStripeConnect(placeId), onboard && needsOnboarding(placeId));
+  // MESITA-5865: the place list's answer from the first frame; the layouts'
+  // and the pages' later reads win, and a "not yet" is asked again on every
+  // navigation, so an approval shows on the next one.
+  const notOnboarded = useNeedsOnboarding(placeId, mine?.onboarded, onboard, pathname);
+  const { account, switcher, place } = menu(pathname, placeId, current, isSuperAdmin, needsStripeConnect(placeId), onboard && notOnboarded);
 
   // Desktop web (Pato, 2026-11-02, MESITA-3119): one side menu at every
   // width, no bottom bar; below lg it narrows to an icon rail.

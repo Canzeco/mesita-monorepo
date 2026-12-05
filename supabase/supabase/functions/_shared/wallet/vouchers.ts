@@ -93,9 +93,14 @@ export type VoucherOffer = {
   /** MESITA-5600 (Genesis B6): the no-refund statement and the invoice line,
    *  each in English and Spanish, from money_config.checkout_copy (defaults
    *  where nothing is saved). voucherOffer sets it; the page and the ticket
-   *  print it, so the lawyer's wording needs no deploy. */
-  checkout_copy?: GuestCheckoutCopy;
+   *  print it, so the lawyer's wording needs no deploy. Required since
+   *  MESITA-5655: every answer carries it. */
+  checkout_copy: GuestCheckoutCopy;
 };
+
+/** The pure half of the offer: everything but the configured copy, which
+ *  voucherOffer reads and adds (MESITA-5655). */
+export type VoucherOfferCore = Omit<VoucherOffer, "checkout_copy">;
 
 /** One voucher's stock as the guest reads it. No "few" since MESITA-5583:
  *  the only limit is the place's real capacity (Genesis B4), no invented
@@ -288,7 +293,7 @@ export function guestReason(k: MoneyVoucherKey, g: GuestBlocks): "used" | "requi
 }
 
 /** The pure half of the offer. */
-export function offerFrom(i: OfferInput): VoucherOffer {
+export function offerFrom(i: OfferInput): VoucherOfferCore {
   const usable = !!i.account && i.account.livemode === i.livemode && i.account.charges_enabled;
   const state = moneyState(
     i.settings,
@@ -592,7 +597,7 @@ export const REFUSAL_FOR: Record<VoucherReason, { code: MoneyCode; error: string
 };
 
 /** Why a voucher cannot be bought right now, or null when it can. */
-export function buyRefusal(offer: VoucherOffer, voucher: MoneyVoucherKey, account: AccountRow | null): BuyRefusal | null {
+export function buyRefusal(offer: VoucherOfferCore, voucher: MoneyVoucherKey, account: AccountRow | null): BuyRefusal | null {
   if (voucherPriceCents(voucher, offer.currency) === null) {
     return { ok: false, status: 409, code: "currency_mismatch", error: "Vouchers aren't sold in this place's currency" };
   }

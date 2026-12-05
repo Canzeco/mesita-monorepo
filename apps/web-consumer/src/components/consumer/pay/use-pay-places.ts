@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { apiListPayPlacesBatched, apiListPayPlacesPage, PAY_BATCH_DEFAULT, type PayDoor, type PayPlace } from "@/lib/api/wallet";
+import { apiListPayPlacesBatched, apiListPayPlacesPage, apiPayPlaceCheckout, PAY_BATCH_DEFAULT, type PayDoor, type PayPlace } from "@/lib/api/wallet";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 
 /** The places the guest can pay at now (consumer-pay-places-list,
@@ -115,4 +115,33 @@ export function usePayPlacePages(
     more,
     refresh,
   };
+}
+
+/** A SEARCH HIT'S CHECKOUT (Pato, 2026-12-04, MESITA-5782): a Mesita place
+ *  found by name is not in the loaded list, so its Pay Bill flag is read
+ *  alone (consumer-pay-place-name-get). null while it loads, and after a
+ *  failed read: the hit draws no Pay until the server says yes. Nothing is
+ *  read while `placeId` is null. */
+export function usePayPlaceCheckout(placeId: string | null): boolean | null {
+  const getSupabase = useLazyBrowserSupabase();
+  const [answer, setAnswer] = useState<{ id: string; ok: boolean | null } | null>(null);
+
+  useEffect(() => {
+    if (!placeId) return;
+    let cancelled = false;
+    void apiPayPlaceCheckout(getSupabase(), placeId)
+      .then((ok) => {
+        if (!cancelled) setAnswer({ id: placeId, ok });
+      })
+      .catch(() => {
+        if (!cancelled) setAnswer({ id: placeId, ok: null });
+      });
+    return () => {
+      cancelled = true;
+    };
+    // getSupabase is a new function each render (useLazyBrowserSupabase).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [placeId]);
+
+  return placeId && answer?.id === placeId ? answer.ok : null;
 }

@@ -53,16 +53,13 @@ export function listRefunds(signal?: AbortSignal): Promise<Refund[]> {
   });
 }
 
-export type Ticket = { id: string; place: string; photo: string | null; status: string; mark: string; headline: string; amount: string | null; state: TicketStatus };
-
-/** The stored bill status behind each word the bill reads still answer in
- *  `status`, so the catalog's mapper can read an older answer. */
-const TAB_AS_BILL: Record<string, string> = { waiting_bill: "open", billed: "sent", paying: "accepted", paid: "paid", cancelled: "cancelled", expired: "expired" };
+export type Ticket = { id: string; place: string; photo: string | null; mark: string; headline: string; amount: string | null; state: CatalogTicketStatus<"visit"> };
 
 /** A visit's one status, from the catalog (MESITA-5580), the web's
- *  visitStatus: the server's `ticket_status`, else the catalog's mapper. */
-export function visitStatus(v: { status: string; ticket_status?: string | null }): CatalogTicketStatus<"visit"> {
-  return statusFrom("visit", v.ticket_status, () => visitTicketStatus({ status: TAB_AS_BILL[v.status] ?? v.status }) ?? "in_progress");
+ *  visitStatus: the server's `ticket_status`, else the catalog's mapper on
+ *  the handshake step (`state`); never the older tab word (MESITA-5804). */
+export function visitStatus(v: { ticket_status?: string | null; state?: string | null }): CatalogTicketStatus<"visit"> {
+  return statusFrom("visit", v.ticket_status, () => visitTicketStatus({ status: v.state ?? "" }) ?? "in_progress");
 }
 
 /** A voucher line's one status, from the catalog, the web's voucherStatus
@@ -122,8 +119,8 @@ export function listTickets(signal?: AbortSignal): Promise<Ticket[]> {
         .array(
           z.object({
             tab_id: z.string(),
-            status: z.string().catch(""),
             ticket_status: z.string().nullish().catch(null),
+            state: z.string().nullish().catch(null),
             currency: z.string().catch("mxn"),
             bill_cents: z.number().nullish().catch(null),
             tip_cents: z.number().nullish().catch(null),
@@ -149,7 +146,6 @@ export function listTickets(signal?: AbortSignal): Promise<Ticket[]> {
         id: row.tab_id,
         place: row.place?.name ?? "A Mesita place",
         photo: row.place?.photo_url ?? null,
-        status: row.status,
         mark,
         state,
         headline: total == null ? (open ? "Waiting for the bill" : "") : (money(total, row.currency) ?? ""),

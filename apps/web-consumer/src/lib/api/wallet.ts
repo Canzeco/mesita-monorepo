@@ -105,6 +105,11 @@ export type Wallet = {
   cards?: SavedCard[] | null;
   /** The default way to pay (MESITA-4526), with `withCards` only. */
   pay_method?: PayMethod | null;
+  /** MESITA-5655: the voucher ticket's no-refund statement and invoice line,
+   *  { no_refund: { en, es }, invoice: { en, es } }, from
+   *  money_config.checkout_copy. Read with checkoutCopyFrom; absent from an
+   *  older server (the ticket prints the defaults). */
+  checkout_copy?: unknown;
 };
 
 export async function apiGetWallet(
@@ -400,6 +405,10 @@ export type PayPlace = {
   paid_recent: { payment_id: string; total_cents: number; paid_at: string } | null;
   /** Cash Payments is on here (the owner's switch). */
   outside_ok?: boolean;
+  /** MESITA-5732: Pay Bill is on here (active, the owner's switch on, not
+   *  switched off by Mesita), the same rule a bill opens by. Absent from an
+   *  older server: `outside_ok` decides (`checkoutOn`). */
+  checkout_ok?: boolean;
   /** MESITA-4698: Loyalty Cards is On, so the place has offers (Get Discounts). */
   offers_ok?: boolean;
   /** Loyalty Cards is on at an active place: it takes Mesita credit. Absent
@@ -429,6 +438,22 @@ export type PayPlace = {
   /** MESITA-4770: the line this guest's next bill here falls in. */
   visit_line?: "welcome" | "returning";
 };
+
+/** NO CHECKOUT, NO PAY (Pato, 2026-12-04, MESITA-5782): the Pay Bill list
+ *  draws Pay only where the server's `checkout_ok` says Pay Bill is on. An
+ *  older server without it: `outside_ok`, and a place missing both counts
+ *  as payable, as before (MESITA-5327). */
+export function checkoutOn(p: Pick<PayPlace, "checkout_ok" | "outside_ok">): boolean {
+  return typeof p.checkout_ok === "boolean" ? p.checkout_ok : p.outside_ok !== false;
+}
+
+/** ONE PLACE'S FLAG (MESITA-5732's door, consumer-pay-place-name-get): a
+ *  search hit is not in the loaded list, so the list asks before it draws
+ *  Pay. True only when the server says so. */
+export async function apiPayPlaceCheckout(client: SupabaseClient, placeId: string): Promise<boolean> {
+  const r = await invokeEF<{ checkout_ok?: boolean }>(client, "consumer-pay-place-name-get", { place_id: placeId });
+  return r.checkout_ok === true;
+}
 
 /** MESITA-4813: the Cashback this guest's next bill here earns, in basis
  *  points (0 = none). pay_bill_pay decides the same. */

@@ -54,9 +54,9 @@
 //     produces exactly this shape and the ONE lookup (agent-tools.ts's
 //     ticketByCode) requires it — enforcing today's sole producer/consumer
 //     contract, the same move consumer-doc.ts made for `code`.
-//   - reported_verdict, if set, is one of the 5 values eleven-a1-report-
+//   - reported_verdict, if set, is one of the 6 values eleven-a1-report-
 //     outcome's own VERDICTS list accepts (confirmed/counter_offer/declined/
-//     unreachable/wrong_number) — not a DB CHECK (plain text column), but the
+//     unreachable/wrong_number/machine) — not a DB CHECK (plain text column), but the
 //     one EF that ever writes it already enforces exactly this set; the
 //     validator mirrors that EF's law rather than leaving the column wide
 //     open to every other writer.
@@ -151,7 +151,8 @@ export type ReportedVerdict =
   | "counter_offer"
   | "declined"
   | "unreachable"
-  | "wrong_number";
+  | "wrong_number"
+  | "machine";
 
 export type AttemptsState =
   | "idle"
@@ -439,6 +440,7 @@ const REPORTED_VERDICT_VALUES = new Set<string>([
   "declined",
   "unreachable",
   "wrong_number",
+  "machine",
 ]);
 const ATTEMPTS_STATE_VALUES = new Set<string>([
   "idle",

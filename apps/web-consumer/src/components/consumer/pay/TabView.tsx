@@ -82,7 +82,7 @@ export function TabView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const final = tab !== null && FINAL.has(tab.status);
+  const final = tab !== null && FINAL.has(tab.status ?? "");
 
   // The poll: a setTimeout chain, fast while things move, slower when they
   // don't; paused while hidden; stopped when the tab is final.

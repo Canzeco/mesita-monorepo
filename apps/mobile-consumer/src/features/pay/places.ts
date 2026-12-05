@@ -30,9 +30,12 @@ export type PayPlace = {
   vouchers_on_sale?: boolean;
   credits_ok?: boolean;
   offers_ok?: boolean;
-  /** The bill can be paid here (Cash Payments, MESITA-3545);
-   *  false lists the place with "No Pay Bill" (MESITA-5327). */
+  /** Cash Payments is on here (MESITA-3545); decides Pay only from an
+   *  older server without `checkout_ok`. */
   outside_ok?: boolean;
+  /** MESITA-5732: Pay Bill is on here, the rule a bill opens by; false
+   *  lists the place with "No checkout here" (MESITA-5782). */
+  checkout_ok?: boolean;
   offers?: PayOffers | null;
   visit_line?: VisitLine;
 };
@@ -69,6 +72,13 @@ export function prepayBonuses(p: Pick<PayPlace, "offers" | "vouchers_on_sale">):
   });
 }
 
+
+/** NO CHECKOUT, NO PAY (Pato, 2026-12-04, MESITA-5782, the web's
+ *  checkoutOn): Pay only where the server's `checkout_ok` says Pay Bill is
+ *  on; an older server without it: `outside_ok`; missing both = payable. */
+export function checkoutOn(p: Pick<PayPlace, "checkout_ok" | "outside_ok">): boolean {
+  return typeof p.checkout_ok === "boolean" ? p.checkout_ok : p.outside_ok !== false;
+}
 
 /** The tile that opened the list (the web's PayModal). */
 export type PayDoor = "prepay" | "pay";

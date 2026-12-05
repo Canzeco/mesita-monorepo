@@ -66,7 +66,7 @@ Deno.test("validateReservationPatch: accepts an 8-digit reference_code, and null
 });
 
 Deno.test("validateReservationPatch: accepts every reported_verdict value, and null", () => {
-  for (const v of ["confirmed", "counter_offer", "declined", "unreachable", "wrong_number"]) {
+  for (const v of ["confirmed", "counter_offer", "declined", "unreachable", "wrong_number", "machine"]) {
     assert(validateReservationPatch({ reported_verdict: v }).ok, v);
   }
   assert(validateReservationPatch({ reported_verdict: null }).ok);
@@ -297,7 +297,7 @@ Deno.test("validateReservationPatch: every closed-set column keeps its exact err
     ["notice_kind", true, "notice_kind must be null or one of place_cancel, guest_cancel, change_declined"],
     ["cancelled_by", true, "cancelled_by must be null or one of consumer, business, agent"],
     ["consumer_notify", false, "consumer_notify must be one of call, app"],
-    ["reported_verdict", true, "reported_verdict must be null or one of confirmed, counter_offer, declined, unreachable, wrong_number"],
+    ["reported_verdict", true, "reported_verdict must be null or one of confirmed, counter_offer, declined, unreachable, wrong_number, machine"],
   ];
   for (const [key, nullable, error] of cases) {
     assertEquals(validateReservationPatch({ [key]: "nope" }), { ok: false, error }, key);

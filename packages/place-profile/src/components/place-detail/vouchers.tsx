@@ -6,10 +6,10 @@ import { Wallet, Check, Clock, ChevronDown, CircleCheck, CreditCard, Info, Lock,
 import { isCardExpired, type PayCards } from "../../pay-cards";
 
 import type { PlaceActions, VoucherBasketItem } from "../../actions";
-import { usePlaceProfileT } from "../../i18n";
+import { usePlaceProfileLocale, usePlaceProfileT } from "../../i18n";
 import { cn } from "../../lib/cn";
 import { moneyLabel } from "../../lib/money";
-import { CREDIT_RULES, CREDITS_FOOTER, IN_PERSON } from "../../lib/credits-help";
+import { checkoutLines, CREDIT_RULES, CREDITS_FOOTER, IN_PERSON } from "../../lib/credits-help";
 import { ALWAYS_SHOWN, bonusAfterSec, bonusLandsWords, bonusWaitWords, offerLockWord, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords, VOUCHER_TONE } from "../../lib/offers";
 import { MONEY_VOUCHER_KEYS, moneyState, type MoneyVoucherKey, NOT_YET_SELLABLE, type VoucherReason } from "../../money-state";
 import type { PlaceDetail, VoucherCatalogLine } from "../../place-detail";
@@ -1041,6 +1041,9 @@ export function VouchersPane({
   }, [onLoad]);
 
   const co = useOfferCheckout(place, actions);
+  // THE TWO LEGAL LINES (MESITA-5655): the stored wording, in the guest's
+  // language; the fallback only for an answer without them.
+  const legal = checkoutLines(place.money?.checkout_copy, usePlaceProfileLocale());
   const { loading, buyable, catalog, currency } = co;
   // The one line a refused buy leaves on the list (welcome_first,
   // price_changed, a bank that said no); the basket stays.
@@ -1157,6 +1160,12 @@ export function VouchersPane({
         <p className="text-muted-foreground shrink-0 text-center text-sm" data-offers-footer>
           {/* IN PERSON (MESITA-5302). */}
           {CREDITS_FOOTER}
+        </p>
+        {/* NOT REFUNDABLE, INVOICE FROM THE PLACE (Genesis B6, MESITA-5655):
+            Admin › Offers' wording (money_config.checkout_copy). */}
+        <p className="text-muted-foreground -mt-1 flex shrink-0 flex-col text-center text-xs" data-offers-legal>
+          <span>{legal.noRefund}</span>
+          <span>{legal.invoice}</span>
         </p>
       </div>
       {full ? <PlaceFull name={place.name} onClose={() => setFull(false)} /> : null}

@@ -1,6 +1,7 @@
 // consumer-place-get's read (MESITA-5448): the place row through the
 // caller's anon client (RLS gates it), its tags, stats, request state,
-// vouchers, cashback and Reserve switch, and the reply.
+// vouchers, cashback and Reserve switch, whether Upgrade is open to this
+// viewer, and the reply.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -20,6 +21,7 @@ import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { placeCashbackFor } from "../wallet/cashback.ts";
 import { readReservable } from "../reservations/place-reservable.ts";
 import { readPlaces } from "./place-read.ts";
+import { mayBuyRefill, refillSeats } from "../premier/refill-checkout.ts";
 
 // The Reviews tab's "Leave a review on Google" button (MESITA-2916) needs
 // Google's place id: the write-review form takes no `?cid=`. This EF only;
@@ -27,6 +29,16 @@ import { readPlaces } from "./place-read.ts";
 const GOOGLE_REVIEW_FORM_COLUMN = ", google_place_id";
 
 const text = (v: unknown): string | null => (typeof v === "string" ? v : null);
+
+/** `can_upgrade` (MESITA-5694): may this viewer buy an Upgrade here? The
+ *  purchase gate's own rule (mayBuyRefill over refillSeats, MESITA-5668):
+ *  yes while nobody owns the place, then only its owner; a signed-out viewer
+ *  (null) of a claimed place is no. Only the boolean leaves this function,
+ *  never who the owner is. A failed seat read is false: the gate refuses a
+ *  purchase it cannot read an owner for, so the tile is not offered either. */
+export function placeCanUpgrade(admin: SupabaseClient, placeId: string, userId: string | null): Promise<boolean> {
+  return refillSeats(admin, placeId).then((seats) => mayBuyRefill(seats, userId), () => false);
+}
 
 /** One place by id or slug, for the consumer detail page. */
 export async function getPlaceDetail(
@@ -64,7 +76,7 @@ export async function getPlaceDetail(
   // family_keys (MESITA-679): stored Families, else Atlas / Google.
   const row = withFamilyKeys(data as unknown as Record<string, unknown>);
 
-  const [tags, profileStats, requested, money, reservable] = await Promise.all([
+  const [tags, profileStats, requested, money, reservable, canUpgrade] = await Promise.all([
     // The place's tag slugs (places.tags) as ordered, labelled catalog
     // entries, so the detail renders chips without a second round-trip or a
     // client-side tag dictionary. Unknown slugs are dropped. Clients display
@@ -95,6 +107,9 @@ export async function getPlaceDetail(
     // Reservations phone stays out of the public payload; only the answer
     // rides it. A failed read leaves the tile to the client's own rule.
     readReservable(admin, placeId).then((r) => (r.error ? null : r.reservable)),
+    // The Upgrade tile (MESITA-5694): open to everyone until the place is
+    // claimed, then to its owner alone; the answer, never the owner.
+    placeCanUpgrade(admin, placeId, user?.id ?? null),
   ]);
   // MESITA-4702: the place screen's Offers tile shows the green "Pay · N%
   // Cashback" slide beside the blue Prepay one (placeCashbackFor).
@@ -123,6 +138,7 @@ export async function getPlaceDetail(
     families: familyChips(row.family_keys),
     money: money && typeof money === "object" ? { ...money, cashback } : money,
     reservable,
+    can_upgrade: canUpgrade,
   };
 
   return json({ ok: true, place, tags });

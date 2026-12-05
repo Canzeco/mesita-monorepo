@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 
 import { reservationStatus } from "@/lib/reservation-status";
-import { visitStatus, voucherStatus } from "@/lib/ticket-rows";
+import { visitStatus, visitStepNote, voucherStatus } from "@/lib/ticket-rows";
 
 const NOW = Date.parse("2026-12-04T18:00:00Z");
 const AHEAD = "2026-12-05T02:00:00Z";
@@ -63,16 +63,34 @@ describe("a reservation's status", () => {
 
 describe("a visit's status", () => {
   it("takes the server's ticket_status", () => {
-    expect(visitStatus({ status: "paid", ticket_status: "completed" })).toEqual({ key: "completed", label: "Completed", tone: "green" });
-    expect(visitStatus({ status: "cancelled", ticket_status: "cancelled" })).toEqual({ key: "cancelled", label: "Cancelled", tone: "red" });
+    expect(visitStatus({ ticket_status: "completed" })).toEqual({ key: "completed", label: "Completed", tone: "green" });
+    expect(visitStatus({ ticket_status: "cancelled" })).toEqual({ key: "cancelled", label: "Cancelled", tone: "red" });
   });
 
-  it("an older answer is read from the bill's own word, never blank", () => {
-    expect(visitStatus({ status: "paid" }).key).toBe("completed");
-    expect(visitStatus({ status: "paying" }).key).toBe("in_progress");
-    expect(visitStatus({ status: "billed" }).key).toBe("in_progress");
-    expect(visitStatus({ status: "expired" })).toEqual({ key: "cancelled", label: "Cancelled", tone: "red" });
-    expect(visitStatus({ status: "something_new" }).label).not.toBe("");
+  // MESITA-5804: one vocabulary. The older tab word is never read, so a read
+  // that still carries it, or carries none, wears the same status.
+  it("never reads the older tab word in status", () => {
+    expect(visitStatus({ status: "paying", ticket_status: "completed" } as { ticket_status: string }).key).toBe("completed");
+    expect(visitStatus({ status: "paid", ticket_status: "in_progress" } as { ticket_status: string }).key).toBe("in_progress");
+  });
+
+  it("a read without ticket_status is read from the handshake step, never blank", () => {
+    expect(visitStatus({ state: "paid" }).key).toBe("completed");
+    expect(visitStatus({ state: "accepted" }).key).toBe("in_progress");
+    expect(visitStatus({ state: "sent" }).key).toBe("in_progress");
+    expect(visitStatus({ state: "expired" })).toEqual({ key: "cancelled", label: "Cancelled", tone: "red" });
+    expect(visitStatus({ state: "something_new" }).label).not.toBe("");
+    expect(visitStatus({}).label).not.toBe("");
+  });
+});
+
+describe("a visit's step note", () => {
+  it("says the handshake step under In progress, and nothing for an accepted bill", () => {
+    expect(visitStepNote("open")).toBe("Waiting for the bill.");
+    expect(visitStepNote("sent")).toBe("Not paid yet.");
+    expect(visitStepNote("declined")).toBe("Not paid yet.");
+    expect(visitStepNote("accepted")).toBeNull();
+    expect(visitStepNote(undefined)).toBeNull();
   });
 });
 
