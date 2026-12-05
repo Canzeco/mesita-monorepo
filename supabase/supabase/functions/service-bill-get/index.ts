@@ -20,6 +20,10 @@
 //   guest_check (MESITA-5727): always true. Every checkout asks the waiter "Is
 //   this your guest?" with the guest's photo and first name before the bill;
 //   no place switch decides it any more. The age and sex are not sent.
+//   bill.code_step, bill.waiter_name (MESITA-5773): the waiter-code step.
+//   off while the flag waiter_codes is off; on, needed (type the code before
+//   Send), done (with the code's name in waiter_name) or no_codes (the place
+//   holds no active code: ask the owner to create waiter codes).
 //   403 scan_needed · 404 gone
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -28,7 +32,7 @@ import { openRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
 import { readPayBillGrace } from "../_shared/wallet/money-config.ts";
-import { billStaff, liveBillTopic, readBill, seeBill, staffBillView } from "../_shared/bills/pay-bill.ts";
+import { billStaff, liveBillTopic, readBill, readBillCode, seeBill, staffBillView } from "../_shared/bills/pay-bill.ts";
 
 serveJson("service-bill-get", async (req) => {
   const ctx = openRequest(req);
@@ -49,11 +53,13 @@ serveJson("service-bill-get", async (req) => {
     // MESITA-5715: the grace is the one saved on Admin › Offers, read once for this poll.
     const grace = await readPayBillGrace(admin);
     if (!bill.ended_by && !bill.left_by && ["open", "sent", "declined", "accepted"].includes(bill.status)) bill = await seeBill(admin, bill, "waiter", grace);
-    const [placeRes, guest, topic] = await Promise.all([
+    const [placeRes, guest, topic, code] = await Promise.all([
       readVoucherPlace(admin, bill.place_id),
       admin.from("consumers").select("avatar_url, first_name").eq("id", bill.consumer_id).maybeSingle(),
       // MESITA-5740: the bill's Realtime topic while it runs and the flag is on.
       liveBillTopic(admin, bill, Date.now()),
+      // MESITA-5773: the waiter-code step, `off` while the flag is off.
+      readBillCode(admin, bill),
     ]);
     if (!placeRes.ok) throw new Error(placeRes.error);
     const g = guest.data as { avatar_url: string | null; first_name: string | null } | null;
@@ -61,7 +67,7 @@ serveJson("service-bill-get", async (req) => {
     return json({
       ok: true,
       server_time: new Date().toISOString(),
-      bill: staffBillView(bill, Date.now(), grace, topic),
+      bill: staffBillView(bill, Date.now(), grace, topic, code),
       place: { id: bill.place_id, name: placeRes.place?.name ?? null },
       guest_photo: typeof photo === "string" && photo.startsWith("https://") ? photo : null,
       guest_name: g?.first_name?.trim() || null,

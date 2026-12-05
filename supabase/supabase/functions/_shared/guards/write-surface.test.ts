@@ -212,6 +212,9 @@ const ONE_WRITER: Record<string, string> = {
   app_config: "_shared/admin/write-config.ts",
   // MESITA-5760: limitGiveBack; takes are otherwise written by limit_take.
   app_limit_takes: "_shared/core/limits.ts",
+  // MESITA-5773: limitHit, the one hit of a checkout's wrong waiter codes;
+  // every other hit is written by limit_take.
+  app_limit_hits: "_shared/core/limits.ts",
   // MESITA-5736: Admin › Limits changes a limit's number or switches it.
   app_limits: "_shared/admin/limits.ts",
   wallet_payments: "_shared/bills/pay.ts",

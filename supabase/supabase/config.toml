@@ -473,6 +473,11 @@ verify_jwt = false
 [functions.service-bill-send]
 verify_jwt = false
 
+# MESITA-5773: the waiter's code on a bill, behind the flag waiter_codes; the
+# place's scan token is the key, as on every service door.
+[functions.service-bill-code]
+verify_jwt = false
+
 [functions.service-bill-get]
 verify_jwt = false
 
