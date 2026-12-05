@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
+import { voucherParts } from "@/generated/shared/lib/offers";
 import type { TicketStatus } from "@/components/status-box";
 import { callEdge } from "@/lib/edge";
 import { catalogStatus } from "@/lib/ticket-status";
@@ -62,8 +63,10 @@ export type Credit = {
   purchase: string | null;
   canPay: boolean;
   canGift: boolean;
-  /** MESITA-5145: the paid part is ready at once; the bonus lands later. */
-  bonusStep: { pay: string; waiting: boolean; bonus: string; bonusCents: number; currency: string; ready: string | null; timeZone: string | null } | null;
+  /** THE TWO PARTS (MESITA-5602), the web ticket's: what was paid, available
+   *  at once, and the bonus with its release time, from the shared rule. Null
+   *  when the purchase came with no bonus or was refunded. */
+  parts: ReturnType<typeof voucherParts>;
   refundCard: {
     bought: { when: string; value: string } | null;
     refundedOn: string;
@@ -98,7 +101,7 @@ function labelOf(entry: Entry): string {
 }
 
 /** One credit line, the same wallet read the web ticket uses. */
-export function getCredit(placeId: string, entryKey: string, signal?: AbortSignal): Promise<Credit | null> {
+export function getCredit(placeId: string, entryKey: string, signal?: AbortSignal, now: number = Date.now()): Promise<Credit | null> {
   return callEdge(
     "consumer-wallet-get",
     {},
@@ -160,7 +163,7 @@ export function getCredit(placeId: string, entryKey: string, signal?: AbortSigna
         purchase: pid.slice(0, 8).toUpperCase(),
         canPay: false,
         canGift: false,
-        bonusStep: null,
+        parts: null,
         refundCard: {
           bought: original ? { when: when(original.at), value: moneyLabel(Math.abs(original.amount_cents), currency) } : null,
           refundedOn: when(refund.at),
@@ -224,16 +227,18 @@ export function getCredit(placeId: string, entryKey: string, signal?: AbortSigna
       purchase: entry.purchase_id ? entry.purchase_id.slice(0, 8).toUpperCase() : null,
       canPay: !given && balance.spendable_cents > 0,
       canGift: wallet.can_send && balance.spendable_cents > 0,
-      bonusStep: bought && bonus && !refund
-        ? {
-            pay: moneyLabel(amount, currency),
-            waiting: bonus.pending,
-            bonus: `+${moneyLabel(bonus.amount_cents, currency)}`,
-            bonusCents: bonus.amount_cents,
-            currency,
-            ready: bonus.pending && bonus.available_at ? bonus.available_at : null,
-            timeZone: balance.place?.timezone ?? null,
-          }
+      parts: bought && bonus && !refund
+        ? voucherParts(
+            {
+              paidCents: amount,
+              paidPending: entry.pending,
+              bonusCents: bonus.amount_cents,
+              bonusPending: bonus.pending,
+              bonusAt: bonus.available_at,
+              currency,
+            },
+            { timeZone: balance.place?.timezone ?? null, now: new Date(now) },
+          )
         : null,
       refundCard: null,
     };

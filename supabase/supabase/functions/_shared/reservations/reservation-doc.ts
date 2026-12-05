@@ -1099,7 +1099,17 @@ export type WaitingTicket = SweepRow & {
   modification_of: string | null;
   attempts_state: string;
   call_attempts: number;
+  next_attempt_at: string | null;
 };
+
+const WAITING_COLUMNS =
+  "id, consumer_id, reference_code, place_id, state, reserved_at, modification_of, attempts_state, call_attempts, next_attempt_at";
+/** A ticket still waiting on a retry, both immediate tries rung. */
+const WAITING_GUARDS: FlatGuard[] = [
+  { field: "state", op: "eq", v: "pending" },
+  { field: "attempts_state", op: "eq", v: "scheduled" },
+  { field: "call_attempts", op: "not_in", v: [0, 1] },
+];
 
 /**
  * Cron 1: pending tickets parked for a retry whose table is before `line`
@@ -1120,16 +1130,11 @@ export async function expireUnconfirmed(
   const waiting = await readTicketsAmong<WaitingTicket>(
     admin,
     ids,
-    "id, consumer_id, reference_code, place_id, state, reserved_at, modification_of, attempts_state, call_attempts",
+    WAITING_COLUMNS,
     (q) => q.eq("status", "pending").lt("reserved_at", line),
   );
   const due = waiting.filter(past);
-  const guards: FlatGuard[] = [
-    { field: "state", op: "eq", v: "pending" },
-    { field: "reserved_at", op: "lt", v: line },
-    { field: "attempts_state", op: "eq", v: "scheduled" },
-    { field: "call_attempts", op: "not_in", v: [0, 1] },
-  ];
+  const guards: FlatGuard[] = [...WAITING_GUARDS, { field: "reserved_at", op: "lt", v: line }];
   const plain = await sweepWrite(admin, due.filter((t) => !t.modification_of), patch, guards);
   const moved = await sweepWrite(
     admin,
@@ -1138,6 +1143,40 @@ export async function expireUnconfirmed(
     guards,
   );
   return { data: [...plain.data, ...moved.data] as WaitingTicket[], error: plain.error ?? moved.error };
+}
+
+/**
+ * Cron 1: pending tickets parked on a try that `late` says can no longer ring
+ * in time (parkedOutOfTime: the try falls past the expiry line) → `patch`,
+ * now and not when the line comes (MESITA-5640). `release` as above. The
+ * guards repeat the rule under the row lock: a ticket whose call started, or
+ * whose table the guest moved later, between the read and the write is left
+ * alone.
+ */
+export async function expireParkedOutOfTime(
+  admin: SupabaseClient,
+  patch: Record<string, unknown>,
+  release: Record<string, unknown>,
+  late: (t: WaitingTicket) => boolean,
+) {
+  const ids = await callTicketIds(admin, "attempt", ["scheduled"]);
+  const waiting = await readTicketsAmong<WaitingTicket>(
+    admin,
+    ids,
+    WAITING_COLUMNS,
+    (q) => q.eq("status", "pending"),
+  );
+  const data: WaitingTicket[] = [];
+  let error: string | null = null;
+  for (const t of waiting.filter(late)) {
+    const res = await sweepWrite(admin, [t], t.modification_of ? { ...patch, ...release } : patch, [
+      ...WAITING_GUARDS,
+      { field: "reserved_at", op: "lte", v: t.reserved_at },
+    ]);
+    data.push(...(res.data as WaitingTicket[]));
+    error ??= res.error;
+  }
+  return { data, error };
 }
 
 /** Cron 2: owed notices whose slot passed the expiry floor → `patch`. */

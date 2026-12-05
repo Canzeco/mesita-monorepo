@@ -23,6 +23,9 @@
 //
 // The other switches keep their own keys (how a guest pays the bill):
 //   - Mesita Payments (pay_cards) On needs the Stripe account charging.
+//   - Pay Bill (cash_payments, MESITA-5605: the Visit Checkout switch) Off
+//     refuses a new bill at the place (service-bill-open, 409 pay_off); On is
+//     refused while Mesita holds Pay Bill off there (409 pay_off_by_mesita).
 //   - Accept Stripe Payments (stripe_payments) Off is refused while any offer
 //     is on (409 offers_on: offers need card payments).
 //
@@ -33,7 +36,7 @@
 // Body: { place_id: uuid, key: voucher_welcome|voucher_200|voucher_1000|voucher_5000|stripe_payments|cash_payments|pay_cards|guest_check, enabled: boolean }
 // Response: { ok: true, settings: { ...every setting } }
 //   400 { code: unknown_switch | invalid }
-//   409 { code: needs_contract | needs_stripe | offers_on | cashback_off }
+//   409 { code: needs_contract | needs_stripe | offers_on | cashback_off | pay_off_by_mesita }
 //   500 { code: internal, request_id } (the real error is logged under the id)
 // Every refusal is { ok: false, code, error } with `error` shown as is.
 

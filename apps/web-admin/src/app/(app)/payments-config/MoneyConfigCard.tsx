@@ -29,7 +29,7 @@ import { Button, Notice, NumberField, ReadField, SectionCard, SwitchRow } from "
 import { KnobState, SaveRow } from "@/components/admin-ui/config";
 import { useConfigEditor } from "@/components/admin-ui/use-config-editor";
 import { formatShortDate } from "@/lib/format";
-import { getMoneyConfig, updateMoneyConfig } from "./money-config";
+import { getMoneyConfig, updateMoneyConfig, type MoneyRead } from "./money-config";
 import {
   EXPRESS_WALLETS,
   moneyChanges,
@@ -93,14 +93,22 @@ export function MoneyConfigCard({
   const [limits, setLimits] = useState<MoneyLimits | null>(initialLimits);
   const [fx, setFx] = useState<MoneyFxRow[] | null>(initialFx);
   const [conflict, setConflict] = useState(false);
+  // ONE READ PER LOAD (MESITA-5657). The page already read the section on the
+  // server; when that read succeeded the editor's mount load is answered from
+  // it, with no second call. Only a failed server read is fetched again, to
+  // unblock Save. A seed that went stale is caught where it matters: the save
+  // carries its `updatedAt`, and a 409 re-reads the section then.
+  const seed = initialConfig;
+  const seededRead: MoneyRead | null =
+    seed && !loadError ? { ok: true, config: seed, updatedAt: initialUpdatedAt, limits: initialLimits, fx: initialFx } : null;
   const { cfg, setCfg, saved, setOk, pending, error, loadBlocked, ok, updatedAt, saveWith } = useConfigEditor<
     MoneyConfig | null,
-    Awaited<ReturnType<typeof getMoneyConfig>>
+    MoneyRead
   >({
     initialConfig,
     initialUpdatedAt,
     loadError,
-    load: getMoneyConfig,
+    load: seededRead ? () => Promise.resolve(seededRead) : getMoneyConfig,
     onLoaded: (r) => {
       setLimits(r.limits);
       setFx(r.fx);
@@ -205,9 +213,10 @@ export function MoneyConfigCard({
 
           <div className="flex flex-col gap-3" data-admin-money-fx>
             <div>
-              <p className="text-sm font-semibold">Exchange rate today</p>
+              <p className="text-sm font-semibold">Exchange rate</p>
               <p className="text-muted-foreground text-sm">
-                Read-only: the European Central Bank&apos;s reference rate, the one a credit line signed today is frozen at. It cannot be edited.
+                Read-only: the newest European Central Bank reference rate on file, under the day it was published. A credit line freezes the rate of the
+                day it is signed. It cannot be edited.
               </p>
             </div>
             {fx === null ? (

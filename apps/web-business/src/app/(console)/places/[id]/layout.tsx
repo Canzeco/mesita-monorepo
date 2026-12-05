@@ -6,7 +6,6 @@
 // the Preview button.
 import { notFound } from "next/navigation";
 import { getManagePlace } from "@/lib/place-view";
-import { flagOn } from "@/lib/identity";
 import { PlaceManageShell } from "@/components/place-manage/PlaceManageShell";
 import { PlaceScroll } from "@/components/place-manage/PlaceScroll";
 import { PlaceTabTitle } from "@/components/shell/PlaceTabTitle";
@@ -25,7 +24,7 @@ export default async function PlaceLayout({
   children: React.ReactNode;
 }) {
   const { id } = await params;
-  const [manage, onboard] = await Promise.all([getManagePlace(id), flagOn("genesis_onboard")]);
+  const manage = await getManagePlace(id);
   if (!manage) notFound();
 
   return (
@@ -37,7 +36,7 @@ export default async function PlaceLayout({
         connectStripe={manage.canSell === false}
       />
       {/* Mesita is filling in the profile (MESITA-3140). */}
-      <PlaceTabTitle onboard={onboard} right={enrichmentView(manage.place).enriching ? <EnrichingTag /> : null} />
+      <PlaceTabTitle right={enrichmentView(manage.place).enriching ? <EnrichingTag /> : null} />
       <div className="flex min-h-0 flex-1 flex-col gap-4">
         <PreviewButton />
         <PlaceScroll staff={manage.role === "superadmin"}>{children}</PlaceScroll>

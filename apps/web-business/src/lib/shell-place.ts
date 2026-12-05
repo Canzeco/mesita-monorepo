@@ -20,6 +20,13 @@ export type NamedPlace = { id: string; name: string | null; photo: string | null
  *  draws one quiet dot on Payments. Set only by the place layout, which read
  *  it from the server; never remembered across reloads. */
 let connectStripeFor: string | null = null;
+/** MESITA-5661: the place whose Stripe account the server said charges, asked
+ *  AFTER the layout's read. The layout reads the stored Stripe snapshot before
+ *  business-payments-get refreshes it, so on the load that follows Stripe's
+ *  setup it can still say "connect Stripe"; Offers and Onboard ask again after
+ *  the refresh and say so here. It wins over the layout's older answer until
+ *  the layout itself says the account charges. */
+let stripeReadyFor: string | null = null;
 
 const STORE_KEY = "mesita.business.selected-place";
 
@@ -120,15 +127,41 @@ export function useTrustedShellPlace(isSuperAdmin: boolean, runIds: readonly str
 
 /** Whether the menu shows the Connect Stripe dot on this place's Payments. */
 export function needsStripeConnect(placeId: string | null): boolean {
-  return !!placeId && connectStripeFor === placeId;
+  return !!placeId && connectStripeFor === placeId && stripeReadyFor !== placeId;
+}
+
+/** The server said, after the Stripe refresh, that this place's account
+ *  charges: the dot goes away now (MESITA-5661). */
+export function markStripeReady(id: string) {
+  if (stripeReadyFor === id) return;
+  stripeReadyFor = id;
+  // A fresh object, so the menu's snapshot changes and it draws again.
+  if (current) current = { ...current };
+  for (const fn of listeners) fn();
+}
+
+/** What the place layout read from the server: the place it names, and
+ *  whether its Stripe account cannot charge yet. When the layout itself says
+ *  the account charges it has caught up with the mark, so the mark is dropped
+ *  and a later "connect Stripe" from the layout is believed. */
+export function nameShellPlace(place: NamedPlace, connectStripe: boolean) {
+  if (!connectStripe && stripeReadyFor === place.id) stripeReadyFor = null;
+  set(place, connectStripe);
+  // The place layout read it from the server: it opens.
+  confirm(place.id);
+}
+
+/** Rendered by Offers and Onboard when their read after the Stripe refresh
+ *  says the account charges. */
+export function ShellStripeReady({ id }: { id: string }) {
+  useEffect(() => markStripeReady(id), [id]);
+  return null;
 }
 
 /** Rendered by the place layout: names its place in the side menu. */
 export function ShellPlaceName({ id, name, photo, connectStripe = false }: NamedPlace & { connectStripe?: boolean }) {
   useEffect(() => {
-    set({ id, name, photo }, connectStripe);
-    // The place layout read it from the server: it opens.
-    confirm(id);
+    nameShellPlace({ id, name, photo }, connectStripe);
   }, [id, name, photo, connectStripe]);
   return null;
 }

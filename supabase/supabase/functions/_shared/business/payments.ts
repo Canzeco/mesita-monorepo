@@ -30,8 +30,10 @@ import { paymentsLivemode, type StripeCall } from "../integrations/stripe/stripe
  *  `pay_cards` is Mesita Payments (MESITA-3396; the key is never renamed:
  *  renaming resets live config). `loyalty_cards` is Loyalty Cards (On only
  *  while a signed Loyalty Cards Agreement exists: SQL refuses otherwise).
- *  `cash_payments` is Cash Payments (the waiter's Received; the set EF
- *  refuses On without the place code). `prepayments` is Mesita Prepayments
+ *  `cash_payments` is the owner's Pay Bill switch (MESITA-5605; Business ›
+ *  Offers, Visit Checkout): on at every place since MESITA-4752, and Off
+ *  refuses a new bill at the place (readPayBillOff, _shared/bills/pay-bill.ts).
+ *  The key keeps its old name: renaming resets live config. `prepayments` is Mesita Prepayments
  *  (MESITA-3597): its own On/Off, needing Loyalty Cards (SQL) and a Stripe
  *  Account taking cards (the set EF). The six vouchers are its sub-switches
  *  (which vouchers it sells) and need Loyalty Cards On (SQL refuses
