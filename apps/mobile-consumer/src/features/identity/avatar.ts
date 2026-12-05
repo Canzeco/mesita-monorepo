@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { report } from "@/lib/report";
 
 import { saveAvatar } from "./api";
+import i18n from "@/lib/i18n/config";
 
 // One tap to a profile photo (MESITA-5382, the web's MESITA-4888/4960): the
 // Me hub's avatar opens the native picker, uploads to the same Storage
@@ -53,10 +54,8 @@ async function pick(source: "camera" | "library"): Promise<ImagePicker.ImagePick
       : await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!permission.granted) {
     Alert.alert(
-      "Mesita needs permission",
-      source === "camera"
-        ? "Allow camera access in Settings to take a photo."
-        : "Allow photo access in Settings to choose a photo.",
+      i18n.t("me.photo.permissionTitle"),
+      source === "camera" ? i18n.t("me.photo.allowCamera") : i18n.t("me.photo.allowLibrary"),
     );
     return null;
   }
@@ -74,7 +73,7 @@ async function pick(source: "camera" | "library"): Promise<ImagePicker.ImagePick
 /** Take Photo / Choose Photo / Cancel — the native picker's entry point. */
 function pickSource(): Promise<"camera" | "library" | null> {
   return new Promise((resolve) => {
-    Alert.alert("Add a profile photo", undefined, [
+    Alert.alert(i18n.t("welcome.photo"), undefined, [
       { text: "Take Photo", onPress: () => resolve("camera") },
       { text: "Choose Photo", onPress: () => resolve("library") },
       { text: "Cancel", style: "cancel", onPress: () => resolve(null) },
@@ -90,10 +89,10 @@ async function shrink(asset: ImagePicker.ImagePickerAsset): Promise<{ bytes: Uin
     [{ resize: { width: AVATAR_EDGE, height: AVATAR_EDGE } }],
     { compress: 0.85, format: ImageManipulator.SaveFormat.JPEG, base64: true },
   );
-  if (!result.base64) throw new Error("Couldn't prepare that photo.");
+  if (!result.base64) throw new Error(i18n.t("me.photo.prepareFailed"));
   const bytes = base64ToBytes(result.base64);
   if (bytes.byteLength > MAX_AVATAR_BYTES) {
-    throw new Error(`Photo is too large (${formatBytes(bytes.byteLength)}). Max ${formatBytes(MAX_AVATAR_BYTES)}.`);
+    throw new Error(i18n.t("me.photo.tooLarge", { size: formatBytes(bytes.byteLength), max: formatBytes(MAX_AVATAR_BYTES) }));
   }
   return { bytes, ext: "jpg" };
 }
@@ -106,9 +105,9 @@ async function uploadAvatar(userId: string, shrunk: { bytes: Uint8Array; ext: "j
     contentType: "image/jpeg",
     cacheControl: "31536000",
   });
-  if (error) throw new Error(`Couldn't upload photo: ${error.message}`);
+  if (error) throw new Error(i18n.t("me.photo.uploadFailedWith", { reason: error.message }));
   const { data } = supabase.storage.from(AVATAR_BUCKET).getPublicUrl(path);
-  if (!data?.publicUrl) throw new Error("Couldn't resolve the uploaded photo URL.");
+  if (!data?.publicUrl) throw new Error(i18n.t("me.photo.urlFailed"));
   return data.publicUrl;
 }
 
@@ -127,7 +126,7 @@ export function useAvatarUpload() {
     if (!asset) return;
     const { data } = await supabase.auth.getUser();
     if (!data.user) {
-      Alert.alert("Sign in again to change your photo.");
+      Alert.alert(i18n.t("me.photo.signInAgain"));
       return;
     }
     setPreviewUrl(asset.uri);
@@ -138,7 +137,7 @@ export function useAvatarUpload() {
       setMyProfile(await saveAvatar(publicUrl));
     } catch (err) {
       report(err, { fn: "avatar_upload" });
-      Alert.alert(err instanceof Error ? err.message : "Couldn't upload your photo.");
+      Alert.alert(err instanceof Error ? err.message : i18n.t("me.photo.uploadFailed"));
     } finally {
       setPreviewUrl(null);
       setUploading(false);

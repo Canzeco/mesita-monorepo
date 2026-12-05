@@ -11,6 +11,7 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { colors, radius, space } from "@/theme";
 
 import { getVisit } from "../visit";
+import { useT } from "@/lib/i18n/useT";
 
 function when(iso: string | null): string {
   if (!iso) return "";
@@ -42,48 +43,49 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
 
 /** One visit: the receipt, how it was paid, and the details. */
 export function VisitScreen({ id }: { id: string }) {
+  const t = useT();
   const router = useRouter();
   const query = useQuery({ queryKey: ["visit", id], queryFn: ({ signal }) => getVisit(id, signal) });
   const copy = useErrorCopy(query.error);
   if (query.isPending) return <Skeleton style={styles.fill} />;
   if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
   const visit = query.data;
-  if (!visit) return <Text role="body">{"Couldn't load this visit"}</Text>;
+  if (!visit) return <Text role="body">{t("tickets.visit.loadFailed")}</Text>;
   // The catalog status alone (MESITA-5804), never the older tab word.
   const paid = visit.state.key === "completed";
   const open = visit.state.key === "in_progress";
   const unpaid = !paid && !open;
   const showReceipt = visit.bill != null || !unpaid;
-  const typedBy = visit.guestTyped ? null : "The waiter";
-  const tipValue = visit.tipCents > 0 ? visit.tip : "No tip";
+  const typedBy = visit.guestTyped ? null : t("tickets.visit.theWaiter");
+  const tipValue = visit.tipCents > 0 ? visit.tip : t("tickets.visit.noTip");
   return (
     <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
-      {visit.testMode ? <Text role="small">Test mode. No real money is moving, and the offers are fake.</Text> : null}
-      <Text role="title">{visit.billCents == null && visit.tipCents === 0 && visit.creditCents === 0 ? "No bill" : visit.total}</Text>
+      {visit.testMode ? <Text role="small">{t("tickets.testModeLine")}</Text> : null}
+      <Text role="title">{visit.billCents == null && visit.tipCents === 0 && visit.creditCents === 0 ? t("tickets.visit.noBill") : visit.total}</Text>
       {/* The row's one status, word and colour, from the catalog (MESITA-5580). */}
       <View style={styles.status}><StatusBox status={visit.state} /></View>
       <Text role="body">{visit.place}</Text>
       <Text role="caption" tone="muted">{when(visit.paidAt ?? visit.openedAt ?? visit.billedAt)}</Text>
-      {visit.stateNote ? <Text role="small" tone="muted">{visit.stateNote}</Text> : showReceipt ? null : <Text role="small" tone="muted">Nothing was charged.</Text>}
+      {visit.stateNote ? <Text role="small" tone="muted">{visit.stateNote}</Text> : showReceipt ? null : <Text role="small" tone="muted">{t("tickets.visit.nothingCharged")}</Text>}
       {showReceipt && visit.bill ? (
-        <Panel title={unpaid ? "The bill" : "Receipt"}>
+        <Panel title={unpaid ? t("tickets.visit.theBill") : "Receipt"}>
           <Line label="Bill" value={visit.bill} />
-          <Line label="Tip" value={tipValue} sub={visit.suggestedTip ? `The waiter suggested ${visit.suggestedTip}` : null} />
-          <Line label="Total" value={visit.total} />
+          <Line label="Tip" value={tipValue} sub={visit.suggestedTip ? t("tickets.visit.waiterSuggested", { amount: visit.suggestedTip }) : null} />
+          <Line label={t("tickets.visit.total")} value={visit.total} />
         </Panel>
       ) : null}
       {showReceipt && !unpaid ? (
         <Panel title="Paid with">
-          {visit.creditCents > 0 ? <Line label="Credits" value={visit.credit} sub={`Your credit at ${visit.place} · bill only`} /> : null}
-          {visit.cardCents > 0 ? <Line label="Card" value={visit.card} /> : null}
-          {visit.cashCents > 0 ? <Line label="Cash or card" value={visit.cash} sub="Paid to the waiter" /> : null}
-          {visit.creditCents === 0 && visit.cardCents === 0 && visit.cashCents === 0 ? <Line label="No payment method chosen yet" value="" /> : null}
+          {visit.creditCents > 0 ? <Line label="Credits" value={visit.credit} sub={t("tickets.visit.creditAt", { place: visit.place })} /> : null}
+          {visit.cardCents > 0 ? <Line label={t("tickets.visit.partCard")} value={visit.card} /> : null}
+          {visit.cashCents > 0 ? <Line label={t("pay.code.cashOrCard")} value={visit.cash} sub={t("pay.guest.paidWaiter")} /> : null}
+          {visit.creditCents === 0 && visit.cardCents === 0 && visit.cashCents === 0 ? <Line label={t("tickets.visit.noMethod")} value="" /> : null}
         </Panel>
       ) : null}
       <Panel title="Details">
-        {visit.bill && typedBy ? <Line label="Bill typed by" value={typedBy} /> : null}
+        {visit.bill && typedBy ? <Line label={t("tickets.visit.typedBy")} value={typedBy} /> : null}
         {visit.ticket ? <Line label="Ticket" value={`#${visit.ticket}`} /> : null}
-        <Line label="Visit number" value={visit.id.slice(0, 8).toUpperCase()} />
+        <Line label={t("tickets.visit.number")} value={visit.id.slice(0, 8).toUpperCase()} />
       </Panel>
       {/* Only while the bill is open (MESITA-5309): a paid visit has nothing to pay. */}
       {open ? (

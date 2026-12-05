@@ -5,6 +5,7 @@ import type { TicketStatus } from "@/components/status-box";
 import { callEdge } from "@/lib/edge";
 
 import { giftStatus } from "./hub";
+import i18n from "@/lib/i18n/config";
 
 const person = z.object({
   name: z.string().catch(""),
@@ -62,7 +63,7 @@ export function getGift(id: string, signal?: AbortSignal): Promise<Gift | null> 
     return {
       id: gift.gift_id,
       placeId: gift.place_id,
-      place: gift.place?.name ?? "A Mesita place",
+      place: gift.place?.name ?? i18n.t("pay.code.aPlace"),
       amountCents: gift.amount_cents,
       currency: gift.currency,
       status: gift.status,
@@ -72,7 +73,7 @@ export function getGift(id: string, signal?: AbortSignal): Promise<Gift | null> 
       availableAt: gift.entry?.kind === "gift_in" ? gift.entry.available_at ?? null : null,
       claimedAt: gift.claimed_at ?? null,
       takenBackAt: gift.taken_back_at ?? null,
-      sender: gift.sender ?? { name: "Someone", you: false },
+      sender: gift.sender ?? { name: i18n.t("tickets.gift.someone"), you: false },
       recipient: gift.recipient ?? null,
     };
   });
@@ -80,24 +81,27 @@ export function getGift(id: string, signal?: AbortSignal): Promise<Gift | null> 
 
 function who(person: { name: string; you: boolean } | null, none: string): string {
   if (!person) return none;
-  return person.you ? "You" : person.name || none;
+  return person.you ? i18n.t("tickets.gift.you") : person.name || none;
 }
 
+// In the guest's language (MESITA-5833, the web's tickets.gift); read at render.
 export function giftSentence(gift: Gift): string {
   const amount = moneyLabel(gift.amountCents, gift.currency);
-  if (gift.sender.you) return `You sent ${amount}`;
-  if (gift.recipient?.you) return `${gift.sender.name} sent you ${amount}`;
-  return `${gift.sender.name} sent ${amount}`;
+  if (gift.sender.you) return i18n.t("tickets.gift.youSent", { amount });
+  if (gift.recipient?.you) return i18n.t("tickets.gift.sentYou", { name: gift.sender.name, amount });
+  return i18n.t("tickets.gift.theySent", { name: gift.sender.name, amount });
 }
 
 export function giftOutcome(gift: Gift): string {
   const amount = moneyLabel(gift.amountCents, gift.currency);
-  if (gift.status === "open") return "Waiting for a friend to take it.";
+  if (gift.status === "open") return i18n.t("tickets.gift.waitingTake");
   if (gift.status === "taken_back") {
-    return gift.sender.you ? `You took it back. ${amount} is in your balance again.` : `${gift.sender.name} took it back.`;
+    return gift.sender.you
+      ? i18n.t("tickets.gift.youTookBack", { amount })
+      : i18n.t("tickets.gift.theyTookBack", { name: gift.sender.name });
   }
-  if (gift.recipient?.you) return `You took ${amount} from ${gift.sender.name}.`;
-  return `${who(gift.recipient, "A friend")} took ${amount}.`;
+  if (gift.recipient?.you) return i18n.t("tickets.gift.youTook", { amount, name: gift.sender.name });
+  return i18n.t("tickets.gift.theyTook", { name: who(gift.recipient, i18n.t("tickets.gift.aFriend")), amount });
 }
 
 /** A waiting gift stands on Receive. A taken or taken-back gift stands on Receipt. */

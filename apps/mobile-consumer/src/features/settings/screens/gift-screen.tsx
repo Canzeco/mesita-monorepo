@@ -15,6 +15,7 @@ import { colors, space } from "@/theme";
 
 import { backToTickets } from "../back-to-tickets";
 import { getGift, giftOutcome, giftSentence, giftStep, readyIn, takeBackGift, type Gift } from "../gift";
+import { useT } from "@/lib/i18n/useT";
 
 const STEPS = ["Send", "Receive", "Receipt"] as const;
 
@@ -36,9 +37,10 @@ function Line({ label, value }: { label: string; value: string }) {
 }
 
 function Body({ gift, step, now }: { gift: Gift; step: number; now: number }) {
+  const t = useT();
   const amount = moneyLabel(gift.amountCents, gift.currency);
-  const from = gift.sender.you ? "You" : gift.sender.name || "Someone";
-  const to = gift.recipient ? (gift.recipient.you ? "You" : gift.recipient.name || "A friend") : "Nobody";
+  const from = gift.sender.you ? t("tickets.gift.you") : gift.sender.name || t("tickets.gift.someone");
+  const to = gift.recipient ? (gift.recipient.you ? t("tickets.gift.you") : gift.recipient.name || t("tickets.gift.aFriend")) : t("tickets.gift.nobody");
   return (
     <View style={styles.body}>
       <Text role="title">{giftSentence(gift)}</Text>
@@ -49,26 +51,26 @@ function Body({ gift, step, now }: { gift: Gift; step: number; now: number }) {
       {step === 0 ? (
         <View style={styles.panel}>
           <Text role="strong">Sent</Text>
-          <Line label="From" value={from} />
-          <Line label="When" value={when(gift.createdAt)} />
-          <Line label="Amount" value={amount} />
+          <Line label={t("tickets.gift.from")} value={from} />
+          <Line label={t("tickets.gift.when")} value={when(gift.createdAt)} />
+          <Line label={t("tickets.gift.amount")} value={amount} />
         </View>
       ) : null}
       {step === 1 ? (
         <View style={styles.panel}>
           <Text role="strong">Received</Text>
-          {gift.status === "open" ? <Line label="Taken by" value="Nobody yet" /> : null}
+          {gift.status === "open" ? <Line label={t("tickets.gift.takenBy")} value={t("tickets.gift.nobodyYet")} /> : null}
           {gift.status === "taken_back" ? (
             <>
-              <Line label="Taken by" value="Nobody" />
-              {gift.takenBackAt ? <Line label="Taken back" value={when(gift.takenBackAt)} /> : null}
+              <Line label={t("tickets.gift.takenBy")} value={t("tickets.gift.nobody")} />
+              {gift.takenBackAt ? <Line label={t("tickets.gift.takenBack")} value={when(gift.takenBackAt)} /> : null}
             </>
           ) : null}
           {gift.status !== "open" && gift.status !== "taken_back" ? (
             <>
-              <Line label="Taken by" value={to} />
-              {gift.claimedAt ? <Line label="When" value={when(gift.claimedAt)} /> : null}
-              {gift.availableAt && Date.parse(gift.availableAt) > now ? <Line label="Ready to spend" value={`in ${readyIn(gift.availableAt, now)}`} /> : null}
+              <Line label={t("tickets.gift.takenBy")} value={to} />
+              {gift.claimedAt ? <Line label={t("tickets.gift.when")} value={when(gift.claimedAt)} /> : null}
+              {gift.availableAt && Date.parse(gift.availableAt) > now ? <Line label={t("tickets.gift.readyToSpend")} value={t("tickets.gift.inTime", { time: readyIn(gift.availableAt, now) })} /> : null}
             </>
           ) : null}
         </View>
@@ -77,10 +79,10 @@ function Body({ gift, step, now }: { gift: Gift; step: number; now: number }) {
         <>
           <Text role="strong">{giftOutcome(gift)}</Text>
           <View style={styles.panel}>
-            <Text role="strong">Details</Text>
-            <Line label="From" value={from} />
-            <Line label="To" value={to} />
-            <Line label="Amount" value={amount} />
+            <Text role="strong">{t("tickets.gift.details")}</Text>
+            <Line label={t("tickets.gift.from")} value={from} />
+            <Line label={t("tickets.gift.to")} value={to} />
+            <Line label={t("tickets.gift.amount")} value={amount} />
           </View>
         </>
       ) : null}
@@ -89,13 +91,15 @@ function Body({ gift, step, now }: { gift: Gift; step: number; now: number }) {
 }
 
 /** Send, Receive, and Receipt. Taking a gift back stays on the web. */
+// Catalog keys (MESITA-5833), the web's pay.giftRefusal.
 const REFUSAL: Record<string, string> = {
-  claimed: "Someone already took this credit.",
-  taken_back: "Your friend took this credit back.",
-  gone: "That link isn't here.",
+  claimed: "pay.giftRefusal.claimed",
+  taken_back: "pay.giftRefusal.taken_back",
+  gone: "pay.giftRefusal.gone",
 };
 
 export function GiftScreen({ id }: { id: string }) {
+  const t = useT();
   const router = useRouter();
   const [now] = useState(() => Date.now());
   const [picked, setPicked] = useState<{ status: string; view: number } | null>(null);
@@ -106,13 +110,13 @@ export function GiftScreen({ id }: { id: string }) {
   if (query.isPending) return <Skeleton style={styles.fill} />;
   if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
   const gift = query.data;
-  if (!gift) return <View style={styles.missing}><Text role="body">{"This gift isn't here."}</Text></View>;
+  if (!gift) return <View style={styles.missing}><Text role="body">{t("tickets.gift.goneDot")}</Text></View>;
   const at = giftStep(gift);
   const step = picked && picked.status === gift.status ? picked.view : at;
   const go = (view: number) => setPicked({ status: gift.status, view });
   const takeBack = () => {
     const amount = moneyLabel(gift.amountCents, gift.currency);
-    Alert.alert(`Take back ${amount}?`, `The link stops working and the credit is back in your balance at ${gift.place}.`, [
+    Alert.alert(t("tickets.gift.takeBackAmount", { amount }), t("tickets.gift.takeBackBody", { place: gift.place }), [
       { text: "Keep it open", style: "cancel" },
       {
         text: "Take it back",
@@ -121,12 +125,12 @@ export function GiftScreen({ id }: { id: string }) {
           setSaid(null);
           void takeBackGift(gift.id)
             .then((row) => {
-              setSaid(`${moneyLabel(row.amountCents, row.currency)} is back in your balance.`);
+              setSaid(t("pay.send.backInBalance", { amount: moneyLabel(row.amountCents, row.currency) }));
               void query.refetch();
             })
             .catch((err: unknown) => {
               const code = err instanceof EdgeError ? err.code : "";
-              setSaid(REFUSAL[code] ?? "Couldn't take it back. Try again.");
+              setSaid(t(REFUSAL[code] ?? "pay.send.takeBackFailed"));
               void query.refetch();
             })
             .finally(() => setBusy(false));

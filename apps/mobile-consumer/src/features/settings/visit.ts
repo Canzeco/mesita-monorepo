@@ -19,10 +19,11 @@ export function visitNote(
   v: { state?: string | null; cancel_reason?: string | null; guestTyped: boolean; verified: boolean },
   language: string = i18n.language,
 ): string | null {
-  if (key === "completed") return v.guestTyped && !v.verified ? "Waiting for the waiter's signature." : null;
+  const t = (k: string) => i18n.t(k, { lng: language });
+  if (key === "completed") return v.guestTyped && !v.verified ? t("tickets.visit.waitingSignature") : null;
   if (key === "cancelled") return visitCancelGuestSentence(v.cancel_reason, v.state ?? "", language);
-  if (v.state === "open") return "Waiting for the bill.";
-  return v.state === "sent" || v.state === "declined" ? "Not paid yet." : null;
+  if (v.state === "open") return t("tickets.step.open");
+  return v.state === "sent" || v.state === "declined" ? t("tickets.step.sent") : null;
 }
 
 export type Visit = {
@@ -106,7 +107,7 @@ export function getVisit(id: string, signal?: AbortSignal): Promise<Visit | null
       state,
       stateNote: visitNote(state.key, { state: tab.state, cancel_reason: tab.cancel_reason, guestTyped, verified }),
       placeId: tab.place?.id ?? null,
-      place: tab.place?.name ?? "A Mesita place",
+      place: tab.place?.name ?? i18n.t("pay.code.aPlace"),
       currency: tab.currency,
       bill: tab.bill_cents == null ? null : moneyLabel(tab.bill_cents, tab.currency),
       billCents: tab.bill_cents ?? null,

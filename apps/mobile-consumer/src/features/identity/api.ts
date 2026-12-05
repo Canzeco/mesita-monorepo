@@ -3,7 +3,7 @@ import { z } from "zod";
 import { consumerSchema, type Profile } from "@/features/auth";
 import { callEdge } from "@/lib/edge";
 
-import { INSTAGRAM_PHOTO_NOT_SAVED } from "./instagram-photo-copy";
+import { instagramPhotoNotSaved } from "./instagram-photo-copy";
 import type { Details } from "./model";
 
 /** A mutation with no request id: it writes the same values again, so a
@@ -61,7 +61,7 @@ export async function saveInstagram(handle: string, show: boolean, usePhoto?: bo
     z.object({ handle: z.string(), photo_saved: z.boolean().nullish().catch(null) }),
     { mutation: true },
   );
-  if (answer.photo_saved === false) throw new Error(INSTAGRAM_PHOTO_NOT_SAVED);
+  if (answer.photo_saved === false) throw new Error(instagramPhotoNotSaved());
 }
 
 /** Is the photo copy live (DM channel on and the server flag on)? */

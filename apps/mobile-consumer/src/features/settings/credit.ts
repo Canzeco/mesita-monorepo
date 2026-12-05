@@ -8,6 +8,7 @@ import { callEdge } from "@/lib/edge";
 import { catalogStatus } from "@/lib/ticket-status";
 
 import { creditEntryStatus } from "./hub";
+import i18n from "@/lib/i18n/config";
 
 const entrySchema = z.object({
   kind: z.string().catch(""),
@@ -149,7 +150,7 @@ export function getCredit(placeId: string, entryKey: string, signal?: AbortSigna
       const refunded = reversals.find((row) => row.refunded_cents != null)?.refunded_cents ?? Math.abs(reversals.reduce((n, row) => n + row.amount_cents, 0));
       const taken = reversals.reduce((n, row) => n + Math.abs(row.amount_cents), 0);
       const original = balance.entries.find((row) => BOUGHT.has(row.kind) && row.purchase_id === pid);
-      const place = balance.place?.name ?? "A Mesita place";
+      const place = balance.place?.name ?? i18n.t("pay.code.aPlace");
       return {
         place,
         placeId,
@@ -157,7 +158,7 @@ export function getCredit(placeId: string, entryKey: string, signal?: AbortSigna
         state: catalogStatus("voucher", "refunded"),
         hold: null,
         when: when(refund.at),
-        note: "Refunded to the card you paid with.",
+        note: i18n.t("tickets.credit.refundedToCard"),
         testMode: wallet.test_mode,
         bought: null,
         bonus: null,
@@ -196,18 +197,18 @@ export function getCredit(placeId: string, entryKey: string, signal?: AbortSigna
     const out = entry.kind === "gift_out" || entry.kind === "reversal";
     const received = entry.kind === "gift_in";
     const given = entry.kind === "gift_out" || entry.kind === "gift_back";
-    const place = balance.place?.name ?? "A Mesita place";
+    const place = balance.place?.name ?? i18n.t("pay.code.aPlace");
     const headline = out
       ? `−${moneyLabel(amount, currency)}`
       : (bought && !refund) || entry.kind === "bonus" || entry.kind === "gift_in"
         ? `+${moneyLabel(amount, currency)}`
         : moneyLabel(amount, currency);
     const note = received
-      ? `A friend sent you credit at ${place}.`
+      ? i18n.t("tickets.credit.friendSent", { place })
       : given
         ? entry.kind === "gift_back"
-          ? `You took back ${moneyLabel(amount, currency)} you had sent. It is in your balance at ${place}.`
-          : `You sent ${moneyLabel(amount, currency)} of your credit at ${place} to a friend.`
+          ? i18n.t("tickets.credit.tookBack", { amount: moneyLabel(amount, currency), place })
+          : i18n.t("tickets.credit.youSent", { amount: moneyLabel(amount, currency), place })
         : null;
     return {
       place,

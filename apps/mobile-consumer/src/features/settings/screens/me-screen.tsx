@@ -39,6 +39,7 @@ export type MeNav = {
   onSettings: () => void;
 };
 
+/** summary is a catalog key (MESITA-5833); label stays English (glossary). */
 type Tile = { key: keyof MeNav; label: string; icon: IconName; summary?: string };
 
 /** WELCOME (Genesis C2, MESITA-5748, the web's meHubGrid): a cell of the
@@ -63,7 +64,7 @@ const SETTINGS: Tile = { key: "onSettings", label: "Settings", icon: "settings" 
 /** PARTNERS (Genesis I4, MESITA-5790, the web's ME_HUB_PARTNERS): a row
  *  across both columns, under the pair that holds Instagram, shown only
  *  while the server's genesis_partners is on. "Partners" stays English. */
-export const PARTNERS: Tile = { key: "onPartners", label: "Partners", icon: "hand-coins", summary: "Earn 30% commission" };
+export const PARTNERS: Tile = { key: "onPartners", label: "Partners", icon: "hand-coins", summary: "mePartners.hubSummary" };
 
 /** The grid in the order this guest sees; with Partners, the row sits
  *  after Instagram's pair so every other row stays a pair (the web's
@@ -166,7 +167,7 @@ export function MeView({
               </View>
             </Pressable>
             <View style={styles.nameBar}>
-              <Text role="strong">{state.profile.firstName?.trim() || state.profile.fullName?.trim() || "Mesita member"}</Text>
+              <Text role="strong">{state.profile.firstName?.trim() || state.profile.fullName?.trim() || t("me.identity.memberFallback")}</Text>
             </View>
             {/* INSTAGRAM UNDER THE NAME (MESITA-5223), the web's line: the
                 guest's own handle or Connect Instagram; it opens Instagram. */}
@@ -208,7 +209,7 @@ export function MeView({
                 {tile.summary ? (
                   <View style={styles.tileLabel}>
                     <Text role="label" numberOfLines={1}>{tile.label}</Text>
-                    <Text role="caption" tone="muted" numberOfLines={1}>{tile.summary}</Text>
+                    <Text role="caption" tone="muted" numberOfLines={1}>{tile.summary ? t(tile.summary) : null}</Text>
                   </View>
                 ) : (
                   <Text role="label" numberOfLines={1} style={styles.tileLabel}>{tile.label}</Text>

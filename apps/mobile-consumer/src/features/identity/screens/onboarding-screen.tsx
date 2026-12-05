@@ -14,6 +14,7 @@ import { colors, disabledOpacity, maxFontSizeMultiplier, pressedStyle, radius, t
 
 import { birthYears, checkDraft, draftOf, SEXES, type Draft } from "../model";
 import { InstagramNotSaved, useCreateAccount, type InstagramChoice } from "../queries";
+import { useT } from "@/lib/i18n/useT";
 
 // FOUR STEPS, LIKE TYPEFORM (Pato, 2026-11-30, MESITA-5299), the web's
 // OnboardForm: Name · You (sex + year of birth) · Phone · Instagram, one per
@@ -33,22 +34,20 @@ function adultBy(year: string): boolean {
 }
 
 // ─── Copy, one block, the same order as the web ────────────────────────────
+// Catalog keys (MESITA-5833), read with t().
 const STEPS = [
-  { title: "What's your name?", line: "As it shows on a reservation." },
-  {
-    title: "A bit about you",
-    line: "Your sex and the year you were born. It confirms you're old enough for Mesita; on a public profile, guests see your age.",
-  },
-  { title: "Your phone number", line: "Optional. Places call you back on it about a reservation." },
+  { title: "me.onboarding.nameTitle", line: "me.onboarding.nameLine" },
+  { title: "me.onboarding.aboutTitle", line: "me.onboarding.aboutLine" },
+  { title: "me.onboarding.phoneTitle", line: "me.onboarding.phoneLine" },
   // FIND FRIENDS, NOT BE FOUND (Pato, MESITA-5322, the web's: "humans like to observe
   // but don't love to be observed"): the line says what the guest gets.
-  { title: "Your Instagram", line: "Optional. Find your friends on Mesita and see where they go." },
+  { title: "me.onboarding.instagramTitle", line: "me.onboarding.instagramLine" },
 ] as const;
-const PHONE_SIGNED_IN_LINE = "Verified when you signed in.";
-const PHONE_MISSING_LINE = "Add it later in Me.";
-const UNDER_18_NOTE = "Profiles of guests under 18 are always private, so your Instagram won't show.";
-const INSTAGRAM_FAILED = "Couldn't save your Instagram.";
-const INSTAGRAM_LATER = "You can add it later in Me.";
+const PHONE_SIGNED_IN_LINE = "me.onboarding.phoneSignedIn";
+const PHONE_MISSING_LINE = "me.onboarding.phoneMissing";
+const UNDER_18_NOTE = "me.onboarding.under18";
+const INSTAGRAM_FAILED = "me.onboarding.instagramFailed";
+const INSTAGRAM_LATER = "me.onboarding.instagramLater";
 const COUNT = STEPS.length;
 
 const MOTION = { duration: 400, easing: Easing.bezier(0.215, 0.61, 0.355, 1) };
@@ -56,6 +55,7 @@ const MOTION = { duration: 400, easing: Easing.bezier(0.215, 0.61, 0.355, 1) };
 type Phase = "steps" | "a1";
 
 export function OnboardingScreen() {
+  const t = useT();
   const profile = useMyProfile().data;
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
@@ -103,20 +103,20 @@ export function OnboardingScreen() {
 
   function stepError(): string | null {
     if (step === 0) {
-      if (errors?.firstName) return "Tell us your first name.";
-      if (errors?.lastName) return "Add your last name too.";
+      if (errors?.firstName) return t("me.profile.needFirst");
+      if (errors?.lastName) return t("me.profile.needLast");
     }
     if (step === 1) {
-      if (errors?.sex) return "Pick one to continue.";
-      if (errors?.birthYear) return draft.birthYear ? errors.birthYear : "Pick your year of birth.";
+      if (errors?.sex) return t("me.onboarding.pickOne");
+      if (errors?.birthYear) return draft.birthYear ? errors.birthYear : t("me.onboarding.pickYear");
     }
     return null;
   }
 
   function failureLine(err: unknown): string {
-    if (err instanceof InstagramNotSaved) return `${err.message || INSTAGRAM_FAILED} ${INSTAGRAM_LATER}`;
-    if (isOutcomeUnknown(err)) return "We could not confirm this was saved. Try again.";
-    return copy.offline ? "No connection." : copy.message;
+    if (err instanceof InstagramNotSaved) return `${err.message || t(INSTAGRAM_FAILED)} ${t(INSTAGRAM_LATER)}`;
+    if (isOutcomeUnknown(err)) return t("me.onboarding.unconfirmed");
+    return copy.offline ? t("app.error.offline") : copy.message;
   }
 
   function next() {
@@ -172,17 +172,17 @@ export function OnboardingScreen() {
             </Text>
           </View>
           <Text role="title" tone="onPhoto" accessibilityRole="header" style={styles.title}>
-            {meta.title}
+            {t(meta.title)}
           </Text>
           <Text tone="onInkSoft" style={styles.line}>
-            {step === 2 ? (phone ? PHONE_SIGNED_IN_LINE : PHONE_MISSING_LINE) : meta.line}
+            {t(step === 2 ? (phone ? PHONE_SIGNED_IN_LINE : PHONE_MISSING_LINE) : meta.line)}
           </Text>
 
           <View style={styles.answers}>
             {step === 0 ? (
               <>
                 <Underline
-                  label="First name"
+                  label={t("me.profile.field.firstName")}
                   value={draft.firstName}
                   onChangeText={set("firstName")}
                   placeholder="e.g. Ana"
@@ -198,7 +198,7 @@ export function OnboardingScreen() {
                 />
                 <Underline
                   ref={lastName}
-                  label="Last name"
+                  label={t("me.profile.field.lastName")}
                   value={draft.lastName}
                   onChangeText={set("lastName")}
                   placeholder="e.g. García"
@@ -220,7 +220,8 @@ export function OnboardingScreen() {
                     Sex
                   </Text>
                   <View style={styles.rows} accessibilityRole="radiogroup" accessibilityLabel="Sex">
-                    {SEXES.map(({ value, label: text }, i) => {
+                    {SEXES.map(({ value }, i) => {
+                      const text = t(`me.profile.sex.${value}`);
                       const on = draft.sex === value;
                       return (
                         <Pressable
@@ -244,7 +245,7 @@ export function OnboardingScreen() {
                 </View>
                 <View style={styles.field}>
                   <Text role="label" tone="onInkSoft">
-                    Year of birth
+                    {t("me.profile.field.birthYear")}
                   </Text>
                   <View style={styles.year}>
                     <Text role="answer" tone={draft.birthYear ? "onPhoto" : "onPhotoPlaceholder"} style={styles.yearText}>
@@ -309,7 +310,7 @@ export function OnboardingScreen() {
                 </View>
                 {handle && !adult ? (
                   <Text role="small" tone="onInkSoft">
-                    {UNDER_18_NOTE}
+                    {t(UNDER_18_NOTE)}
                   </Text>
                 ) : null}
               </View>

@@ -8,11 +8,14 @@ import { EdgeError } from "@/lib/edge";
 import { colors, space } from "@/theme";
 
 import { FEEDBACK_MAX, sendFeedback } from "../hub";
+import { useT } from "@/lib/i18n/useT";
 
 /** The web feedback page: one note, then it is stored. */
 export function FeedbackScreen() {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const t = useT();
+  // A catalog key (MESITA-5833), read on screen.
   const [said, setSaid] = useState<string | null>(null);
   const trimmed = note.trim();
   const send = () => {
@@ -22,18 +25,18 @@ export function FeedbackScreen() {
     void sendFeedback(trimmed)
       .then(() => {
         setNote("");
-        setSaid("Thanks for your feedback");
+        setSaid("me.feedback.thanks");
       })
       .catch((err: unknown) => {
         const status = err instanceof EdgeError ? err.status : null;
-        setSaid(status === 429 ? "You've sent a lot of feedback. Try again later." : "Couldn't send your feedback. Try again.");
+        setSaid(status === 429 ? "me.feedback.tooMuch" : "me.feedback.failed");
       })
       .finally(() => setBusy(false));
   };
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content}>
-      <Field label="Your feedback" placeholder="Tell us about the app" value={note} onChangeText={setNote} multiline maxLength={FEEDBACK_MAX} style={styles.note} />
-      {said ? <Text role="small">{said}</Text> : null}
+      <Field label="Your feedback" placeholder={t("me.feedback.placeholder")} value={note} onChangeText={setNote} multiline maxLength={FEEDBACK_MAX} style={styles.note} />
+      {said ? <Text role="small">{t(said)}</Text> : null}
       <Button label={busy ? "Sending…" : "Send"} busy={busy} disabled={trimmed.length < 1} onPress={send} />
     </ScrollView>
   );

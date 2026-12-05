@@ -11,9 +11,11 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { colors, space } from "@/theme";
 
 import { listCards, removeCard } from "../hub";
+import { useT } from "@/lib/i18n/useT";
 
 /** One saved card. Removing it detaches it. A card a pledge uses stays. */
 export function SavedCardScreen({ id, onRemoved }: { id: string; onRemoved: () => void }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["cards"], queryFn: ({ signal }) => listCards(signal) });
   const copy = useErrorCopy(query.error);
@@ -22,10 +24,10 @@ export function SavedCardScreen({ id, onRemoved }: { id: string; onRemoved: () =
   if (query.isPending) return <Skeleton style={styles.fill} />;
   if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
   const card = query.data.cards.find((row) => row.id === id);
-  if (!card) return <Text role="body">That card is already gone.</Text>;
+  if (!card) return <Text role="body">{t("me.methods.refusal.not_found")}</Text>;
   const brand = card.brand ? card.brand.charAt(0).toUpperCase() + card.brand.slice(1) : "Card";
   const remove = () => {
-    Alert.alert(`Remove ${brand} ···· ${card.last4}?`, "You can add it again any time.", [
+    Alert.alert(t("me.methods.removeTitle", { card: `${brand} ···· ${card.last4}` }), t("me.methods.addAgain"), [
       { text: "Cancel", style: "cancel" },
       {
         text: "Remove",
@@ -40,7 +42,7 @@ export function SavedCardScreen({ id, onRemoved }: { id: string; onRemoved: () =
             })
             .catch((err: unknown) => {
               const code = err instanceof EdgeError ? err.code : "";
-              setSaid(code === "in_use" ? "This card pays your Premier plan. Change it there first." : "Couldn't remove the card. Try again.");
+              setSaid(t(code === "in_use" ? "me.methods.refusal.in_use" : "me.methods.removeFailed"));
               setBusy(false);
             });
         },
@@ -50,9 +52,9 @@ export function SavedCardScreen({ id, onRemoved }: { id: string; onRemoved: () =
   return (
     <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
       <Text role="title">{`${brand} ···· ${card.last4}`}</Text>
-      {card.exp ? <Text role="body">{`Expires ${card.exp}`}</Text> : null}
-      <Text role="small" tone="muted">Saved on your Mesita account. Stripe keeps the card number; Mesita only sees the last four digits.</Text>
-      {card.inUse ? <Text role="small">{"This card pays your Premier plan. To remove it, change the plan's card first."}</Text> : null}
+      {card.exp ? <Text role="body">{t("me.methods.expires", { date: card.exp })}</Text> : null}
+      <Text role="small" tone="muted">{t("me.methods.savedOn")}</Text>
+      {card.inUse ? <Text role="small">{t("me.methods.inUseLine")}</Text> : null}
       {said ? <Text role="small">{said}</Text> : null}
       {card.inUse ? null : <Button label={busy ? "Removing…" : "Remove card"} kind="danger" busy={busy} onPress={remove} />}
     </ScrollView>

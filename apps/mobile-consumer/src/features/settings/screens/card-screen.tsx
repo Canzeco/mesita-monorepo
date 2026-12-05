@@ -13,6 +13,7 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { colors, space } from "@/theme";
 
 import { CARD_REFUSAL, listCards, MAX_SAVED_CARDS, setPayMethod, type PayMethod } from "../hub";
+import { useT } from "@/lib/i18n/useT";
 
 // PAYMENT METHODS (MESITA-5399, the web's PaymentMethodsPage, MESITA-4526):
 // one list of rows — the saved card(s), Apple Pay, Google Pay — each with a
@@ -36,6 +37,7 @@ function useWalletSupport(testMode: boolean) {
 }
 
 export function CardScreen({ onOpen, onAddCard }: { onOpen: (id: string) => void; onAddCard: () => void }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["cards"], queryFn: ({ signal }) => listCards(signal) });
   const copy = useErrorCopy(query.error);
@@ -47,7 +49,7 @@ export function CardScreen({ onOpen, onAddCard }: { onOpen: (id: string) => void
   const [said, setSaid] = useState<string | null>(null);
 
   if (query.isPending) return <Skeleton style={styles.fill} />;
-  if (query.isError) return <ErrorState title="Couldn't load your cards." message="Check your connection and try again." offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
+  if (query.isError) return <ErrorState title={t("me.methods.cardsFailed")} message={t("bookings.list.checkConnection")} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
 
   const { cards, testMode, payMethod } = query.data;
   const checked = picked ?? payMethod;
@@ -63,18 +65,24 @@ export function CardScreen({ onOpen, onAddCard }: { onOpen: (id: string) => void
       .catch((err: unknown) => {
         setPicked(before);
         const code = err instanceof EdgeError ? err.code : "";
-        setSaid((code && CARD_REFUSAL[code]) || "Couldn't save your default. Try again.");
+        setSaid(t((code && CARD_REFUSAL[code]) || "me.methods.defaultFailed"));
       })
       .finally(() => setSaving(false));
   };
 
   return (
     <ScrollView contentContainerStyle={styles.page}>
-      {testMode ? <Text role="small" tone="muted">Test mode. No real money is moving.</Text> : null}
-      {cards.length === 0 ? <Text role="body">No card saved</Text> : null}
+      {testMode ? <Text role="small" tone="muted">{t("me.methods.testMode")}</Text> : null}
+      {cards.length === 0 ? <Text role="body">{t("me.methods.noCard")}</Text> : null}
       {cards.map((card) => {
         const brand = card.brand ? card.brand.charAt(0).toUpperCase() + card.brand.slice(1) : "Card";
-        const exp = card.expired ? "Expired" : card.inUse ? `Expires ${card.exp} · Pays your Premier plan` : card.exp ? `Expires ${card.exp}` : "";
+        const exp = card.expired
+          ? t("me.methods.expired")
+          : card.inUse
+            ? t("me.methods.expiresPremier", { date: card.exp })
+            : card.exp
+              ? t("me.methods.expires", { date: card.exp })
+              : "";
         const on = checked === "card" && !card.expired;
         return (
           <Pressable key={card.id} accessibilityRole="button" onPress={() => onOpen(card.id)} style={styles.row}>
@@ -110,7 +118,7 @@ export function CardScreen({ onOpen, onAddCard }: { onOpen: (id: string) => void
           <Text role="strong">Add card</Text>
         </Pressable>
       ) : null}
-      <Text role="small" tone="muted">Your default is picked for you when you pay. Stripe keeps the card number; Mesita only sees the last four digits.</Text>
+      <Text role="small" tone="muted">{t("me.methods.explain")}</Text>
     </ScrollView>
   );
 }
