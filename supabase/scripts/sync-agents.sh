@@ -7,8 +7,10 @@
 #   2. Wait until the DEPLOYED sync function answers the same hash: the
 #      Supabase integration deploys a few minutes after the push to main.
 #   3. Run the sync: fleet → phones → knowledge → workflows → tests →
-#      inspect (phones binds every line to the inbound agent). Any
-#      failure, or inspect not in sync, fails the script.
+#      inspect → webhook (phones binds every line to the inbound agent;
+#      webhook points the workspace post-call webhook at this project,
+#      MESITA-5565). Any failure, inspect not in sync, or webhook drift
+#      fails the script.
 #   4. Run ONLY the simulated calls named in AGENT_TESTS (one label per
 #      line, or "all"), one call at a time, and stop at the first failure
 #      or the first "Insufficient credits". Empty = no call runs. Every
@@ -93,7 +95,7 @@ done
   echo "| Step | Result |"
   echo "|---|---|"
 } >>"$SUMMARY"
-for mode in fleet phones knowledge workflows tests inspect; do
+for mode in fleet phones knowledge workflows tests inspect webhook; do
   out=$(call "{\"mode\":\"$mode\"}")
   ok=$(printf '%s' "$out" | jq -r '.ok // false' 2>/dev/null || echo false)
   if [ "$mode" = "inspect" ]; then

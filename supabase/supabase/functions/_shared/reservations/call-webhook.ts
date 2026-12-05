@@ -1,17 +1,81 @@
 // webhook-elevenlabs-post-call · applying a finished call (MESITA-5448): the
 // outcome through reservation-call-outcome.ts, then the place-notes rewrite
 // past the response.
+//
+// Before that, the gate (MESITA-5565): the signature is checked against
+// ELEVENLABS_WEBHOOK_SECRET and against the secret the sync saved when it
+// created the workspace webhook (agents_config.postCallWebhook.secret), and
+// every request is counted in webhook_receipts as accepted or by the reason
+// it was refused, which is what Admin › API health reads.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import type { EFEnv } from "../core/auth.ts";
 import { runInBackground } from "../core/background.ts";
-import { applyCallResult, type CallResult, supabaseOutcomeStore } from "./reservation-call-outcome.ts";
+import {
+  applyCallResult,
+  type CallResult,
+  type SignatureVerdict,
+  supabaseOutcomeStore,
+  verifyElevenSignature,
+} from "./reservation-call-outcome.ts";
+import { storedPostCallWebhook } from "./reservationist/post-call-webhook.ts";
 import { phoneTail, placesByCallerLine } from "./agent-tools.ts";
 import { callerNumber, placeCallKind, updatePlaceNotes } from "../places/place-notes.ts";
 import { rowPlaceId } from "../places/place-id.ts";
 
 const FN = "webhook-elevenlabs-post-call";
+
+export type PostCallGate = SignatureVerdict | { ok: false; code: "not_configured" };
+
+/**
+ * Is this request signed by ElevenLabs? `secrets` are tried in order; blanks
+ * and repeats are skipped. None at all is `not_configured`. A signature that
+ * matches a secret but is too old is `stale_event`, not `bad_signature`.
+ */
+export async function checkPostCallSignature(
+  raw: string,
+  header: string | null,
+  secrets: string[],
+  nowSec: number,
+): Promise<PostCallGate> {
+  const known = [...new Set(secrets.map((s) => s.trim()).filter(Boolean))];
+  if (known.length === 0) return { ok: false, code: "not_configured" };
+  let stale = false;
+  for (const secret of known) {
+    const verdict = await verifyElevenSignature(raw, header, secret, nowSec);
+    if (verdict.ok) return verdict;
+    if (verdict.code === "stale_event") stale = true;
+  }
+  return { ok: false, code: stale ? "stale_event" : "bad_signature" };
+}
+
+/** The gate against the live secrets: the env one first, and the saved one
+ *  (one read) only when that did not open it. */
+export async function postCallGate(
+  admin: SupabaseClient,
+  raw: string,
+  header: string | null,
+  nowSec: number,
+): Promise<PostCallGate> {
+  const envSecret = (Deno.env.get("ELEVENLABS_WEBHOOK_SECRET") ?? "").trim();
+  if (envSecret) {
+    const first = await checkPostCallSignature(raw, header, [envSecret], nowSec);
+    if (first.ok) return first;
+  }
+  const { data } = await admin.from("app_config").select("agents_config").eq("id", 1).maybeSingle();
+  const saved = storedPostCallWebhook(data?.agents_config).secret ?? "";
+  return checkPostCallSignature(raw, header, [envSecret, saved], nowSec);
+}
+
+/** Count one request in webhook_receipts, past the response. Never changes
+ *  the answer: a failed count is a log line. */
+export function recordReceipt(admin: SupabaseClient, outcome: string): void {
+  runInBackground((async () => {
+    const { error } = await admin.rpc("webhook_receipt_record", { p_webhook: FN, p_outcome: outcome });
+    if (error) console.error(`[${FN}] receipt ${outcome} not recorded: ${error.message}`);
+  })());
+}
 
 /**
  * Place notes (MESITA-3955): a finished call WITH A PLACE (a1 out; a3 in when

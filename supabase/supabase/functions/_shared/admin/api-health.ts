@@ -9,6 +9,7 @@ import {
   firstKey,
   firstKeyedSecret,
   PROBE_TIMEOUT_MS,
+  type ProbeCtx,
   type ProbeResult,
   type ProbeSpec,
 } from "./api-health-kit.ts";
@@ -16,6 +17,7 @@ import {
 async function runProbe(
   spec: ProbeSpec,
   keys: Record<string, string | undefined>,
+  ctx: ProbeCtx,
 ): Promise<ProbeResult> {
   const base = {
     id: spec.id,
@@ -38,6 +40,7 @@ async function runProbe(
   try {
     const { res, detail, verdict: verdictOf, failDetail } = await spec.run(
       keys,
+      ctx,
     );
     const latencyMs = Date.now() - started;
     const raw = await res.text();
@@ -134,7 +137,8 @@ export async function checkApiHealth(
 
   // Probes are mutually independent by construction — run them concurrently so
   // one slow vendor cannot stretch the whole sweep.
-  const results = await Promise.all(selected.map((p) => runProbe(p, keys)));
+  const ctx: ProbeCtx = { admin, supabaseUrl: Deno.env.get("SUPABASE_URL") ?? "" };
+  const results = await Promise.all(selected.map((p) => runProbe(p, keys, ctx)));
 
   return json({
     ok: true,

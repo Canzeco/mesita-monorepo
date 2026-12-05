@@ -6,7 +6,7 @@
 // SQL access) can wire everything without touching the console.
 //
 // Body: { mode?: "inspect" | "fleet" | "prune" | "workflows" | "knowledge"
-//          | "phones" }
+//          | "phones" | "webhook" | … }
 //
 //   inspect    read-only: each agent read back and compared with the repo
 //              (prompt hash, tools, knowledge doc, end_call, workflow).
@@ -34,6 +34,10 @@
 //              the evaluator's reason.
 //   version    The spec hash of the deployed code (agents-deploy.yml waits
 //              until it equals main's before syncing).
+//   webhook    Make the workspace post-call webhook post to this project's
+//              webhook-elevenlabs-post-call with the events `transcript` and
+//              `call_initiation_failure`; a 502 names any drift left
+//              (MESITA-5565). { recreate: true } makes a new webhook and secret.
 //   knowledge  Push knowledgeFor(agent) as ONE KB text doc PER AGENT
 //              (a1-kb-v9 …); each agent ends with exactly that doc attached
 //              on Main (usage_mode=prompt). Docs are renamed in place.

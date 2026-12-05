@@ -2,6 +2,8 @@
 // secret cleaning, body readers, the timed fetch and the error line every
 // per-provider probe in api-health-probes.ts shares.
 
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+
 // How long any single probe may take before we call it dead. Vendors that are
 // merely slow are still a problem worth surfacing, so this is deliberately
 // tighter than the EF's own wall-clock budget.
@@ -23,6 +25,9 @@ export type ProbeResult = {
   detail: string;
 };
 
+/** What a probe that reads Mesita's own state is handed (MESITA-5565). */
+export type ProbeCtx = { admin: SupabaseClient; supabaseUrl: string };
+
 export type ProbeSpec = {
   id: string;
   label: string;
@@ -30,6 +35,7 @@ export type ProbeSpec = {
   envKeys: string[];
   run: (
     keys: Record<string, string | undefined>,
+    ctx: ProbeCtx,
   ) => Promise<{
     res: Response;
     detail: (body: unknown) => string;
