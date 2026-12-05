@@ -12,7 +12,7 @@ import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { CREDITS_FOOTER, IN_PERSON } from "@/generated/shared/lib/credits-help";
-import { ALWAYS_SHOWN, offerLockWord, OFFERS_PAGE_TONE, prepayRowWords } from "@/generated/shared/lib/offers";
+import { ALWAYS_SHOWN, offerLockWord, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords } from "@/generated/shared/lib/offers";
 import type { PlaceDetail, PlaceMoney, VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
 import { useRequireAccount } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
@@ -143,6 +143,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
   const moneyBox = place?.money;
   const sell = moneyBox?.sell ?? [];
   const currency = moneyBox?.currency ?? "mxn";
+  const creditLine = placeCreditWords(moneyBox?.place_credit, currency);
   const asked = isVoucherKey(offerKey) ? offerKey : null;
   const want = picked !== undefined ? picked : asked;
   // Only a voucher this guest can buy now, with a price, is ever the pick.
@@ -159,6 +160,10 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
       <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
       {moneyBox?.test_mode ? <Text role="small">Test mode. No real money is moving, and the offers are fake.</Text> : null}
       {moneyBox?.vouchers_on_sale === false && moneyBox?.vouchers_paused === "limit" ? <Text role="strong">This place has sold all its credit for now.</Text> : null}
+      {/* THE PLACE'S CREDIT, ONE THIN LINE (MESITA-5599, the web's):
+          "MX$4,000 of MX$6,000 credits available" above the rows; no line
+          when the read carries no amounts. */}
+      {creditLine ? <Text style={styles.credit} testID="offers-place-credit">{creditLine}</Text> : null}
       {/* ROWS (MESITA-5584, the web's): one column in the server's order.
           Left, the offer's colour with its name and "+N%". Middle, "Pay
           MX$1,000 · Get MX$1,150" and under it "MX$1,000 now · +MX$150 in
@@ -258,6 +263,7 @@ const styles = StyleSheet.create({
   headerPill: { backgroundColor: colors.onInk, borderRadius: radius.full, paddingHorizontal: space.sm, paddingVertical: 4 },
   // A row per offer, one column (MESITA-5584): the colour block, the words,
   // the pick mark. The picked row wears an ink edge.
+  credit: { ...text.xs, color: colors.muted, fontVariant: ["tabular-nums"], paddingHorizontal: space.xs },
   list: { gap: space.sm },
   row: { flexDirection: "row", alignItems: "stretch", gap: 10, minHeight: 64, backgroundColor: colors.paper, borderRadius: radius["2xl"], borderWidth: 3, borderColor: colors.paper, overflow: "hidden" },
   rowOn: { borderColor: colors.ink },
