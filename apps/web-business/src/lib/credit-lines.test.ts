@@ -140,6 +140,16 @@ describe("creditLineCase", () => {
     expect(creditLineCase(base({ lines: [line({}), fresh] })).line).toContain("MX$180,000 added 2026-12-01");
     expect(creditLineCase(base({ catalog: catalog({ blocked_by: "not_owner" }) }))).toMatchObject({ case: 8, action: "none" });
   });
+  it("a rejected last request carries Mesita's note; a newer pending or approved line carries none (MESITA-5604)", () => {
+    const rejected = line({ id: "r1", seq: null, state: "rejected", kind: "signed", usd_cents: 1_000_000, signed_at: "2026-12-01T10:00:00Z", decided_at: "2026-12-01T12:00:00Z", decision_note: "  Not enough sales yet. " });
+    const seven = creditLineCase(base({ lines: [rejected] }));
+    expect(seven).toMatchObject({ case: 7, action: "request", reason: "Not enough sales yet." });
+    expect(seven.line).toContain("Last request not approved");
+    expect(creditLineCase(base({ lines: [line({}), rejected] }))).toMatchObject({ case: 8, reason: "Not enough sales yet." });
+    expect(creditLineCase(base({ lines: [line({}), rejected, pending] })).reason).toBeUndefined();
+    expect(creditLineCase(base({ lines: [{ ...rejected, decision_note: null }] })).reason).toBeNull();
+    expect(creditLineCase(base({ lines: [] })).reason).toBeUndefined();
+  });
 });
 
 describe("termsChangedSinceLastLine (MESITA-5849)", () => {
