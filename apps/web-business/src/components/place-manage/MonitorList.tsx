@@ -22,6 +22,7 @@ import {
   linkKindPage,
   linkLabel,
   NOUN,
+  refundNote,
   rowAmount,
   rowDetail,
   rowStatus,
@@ -128,12 +129,16 @@ export function MonitorRowModal({
   kind,
   row,
   timezone,
+  note = null,
   onClose,
 }: {
   placeId: string;
   kind: MonitorKind;
   row: MonitorRow;
   timezone: string;
+  /** A voucher row: the line where a refund would be (MESITA-5649). A voucher
+   *  row has no refund button; only Mesita staff refund a voucher purchase. */
+  note?: string | null;
   onClose: () => void;
 }) {
   const name = row.guest ?? "Deleted guest";
@@ -162,6 +167,7 @@ export function MonitorRowModal({
       onClose={onClose}
     >
       <dl className="flex flex-col">{lines}</dl>
+      {kind === "vouchers" && note ? <p className="text-muted-foreground border-border mt-2 border-t pt-3 text-sm">{note}</p> : null}
     </RowModal>
   );
 }
@@ -307,7 +313,17 @@ export function MonitorList({
           {busy ? "Loading…" : "Older"}
         </button>
       ) : null}
-      {openRow ? <MonitorRowModal placeId={placeId} kind={kind} row={openRow} timezone={page.timezone} onClose={modal.close} /> : null}
+      {openRow ? (
+        <MonitorRowModal
+          placeId={placeId}
+          kind={kind}
+          row={openRow}
+          timezone={page.timezone}
+          // The modal opens on a click, so the browser's language is there to read.
+          note={refundNote(page, typeof navigator === "undefined" ? null : navigator.language)}
+          onClose={modal.close}
+        />
+      ) : null}
     </div>
   );
 }
