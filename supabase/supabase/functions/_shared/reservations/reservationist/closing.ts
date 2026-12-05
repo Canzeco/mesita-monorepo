@@ -27,10 +27,10 @@ const CANCEL_REFUSED = (fallback: string) =>
 
 /** a2's and a3's guest lanes, after a refused cancel. */
 export const CANCEL_REFUSED_GUEST = CANCEL_REFUSED(
-  "No pude cancelarla en este momento; puede cancelarla desde la app de Mesita.",
+  "No pude hacer esa cancelación en esta llamada; puede revisarlo desde la app de Mesita.",
 );
 
 /** a3's place lane, after a refused cancel. */
 export const CANCEL_REFUSED_PLACE = CANCEL_REFUSED(
-  "No pude cancelarla en este momento; por favor vuelva a llamar en unos minutos.",
+  "No pude hacer esa cancelación en esta llamada; por favor vuelva a llamar en unos minutos.",
 );

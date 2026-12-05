@@ -311,7 +311,7 @@
           "x": 1300,
           "y": 300
         },
-        "additional_prompt": "La cancelación no se hizo. Si la herramienta regresó un campo say, di exactamente esa frase. Si no lo regresó: con code final di «Esa reservación ya terminó, así que no hay nada que cancelar.»; con code passed di «La hora de esa reservación ya pasó, así que ya no se puede cancelar.»; con otro error di «No pude cancelarla en este momento; puede cancelarla desde la app de Mesita.» Nunca leas el texto del error ni digas que quedó cancelada, y no intentes cancelar de nuevo. Luego despídete en una frase y cuelga con end_call.",
+        "additional_prompt": "La cancelación no se hizo. Si la herramienta regresó un campo say, di exactamente esa frase. Si no lo regresó: con code final di «Esa reservación ya terminó, así que no hay nada que cancelar.»; con code passed di «La hora de esa reservación ya pasó, así que ya no se puede cancelar.»; con otro error di «No pude hacer esa cancelación en esta llamada; puede revisarlo desde la app de Mesita.» Nunca leas el texto del error ni digas que quedó cancelada, y no intentes cancelar de nuevo. Luego despídete en una frase y cuelga con end_call.",
         "entry_behavior": "generate_immediately",
         "conversation_config": {
           "agent": {
