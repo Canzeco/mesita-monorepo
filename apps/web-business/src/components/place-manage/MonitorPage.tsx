@@ -97,7 +97,7 @@ export async function PayoutsPage({ placeId }: { placeId: string }) {
         </MonitorToolbar>
       ) : null}
       {off ? <CapabilityNote placeId={placeId} off={off} /> : null}
-      <Payouts placeId={placeId} currency={r.data.currency} />
+      <Payouts placeId={placeId} />
     </div>
   );
 }

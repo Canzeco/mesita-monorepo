@@ -10,7 +10,8 @@ import { cn } from "@/lib/utils";
 // divides by 3 (Views, Visits) or 4 (Vouchers). Each cell draws its right and
 // bottom hairline; the grid's -mr-px -mb-px lets the card's rounded edge clip
 // the outer ones, so a short last row leaves blank card, not a border strip.
-// A wide (money) cell takes a full row on a phone so an amount never wraps.
+// A wide (money) cell takes a full row on a phone so an amount never wraps;
+// a total in two currencies is two lines in one cell (MESITA-5868).
 
 export type AnalyticsRow = [label: string, value: string, wide?: "wide"];
 
@@ -34,7 +35,7 @@ export function AnalyticsCard({ rows }: { rows: AnalyticsRow[] }) {
             )}
           >
             <dt className="text-muted-foreground text-sm">{label}</dt>
-            <dd className="font-display mt-1 text-2xl font-semibold break-words tabular-nums">{value}</dd>
+            <dd className="font-display mt-1 text-2xl font-semibold break-words whitespace-pre-line tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>
