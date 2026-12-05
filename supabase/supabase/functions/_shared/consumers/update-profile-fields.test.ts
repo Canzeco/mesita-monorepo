@@ -5,9 +5,12 @@ import {
   parseBirthYear,
   privacyRefusal,
   parseFollowersEmulated,
+  parseLocale,
   parseName,
   removedFieldResponse,
 } from "./update-profile-fields.ts";
+import { updateProfile } from "./profile-update.ts";
+import type { UserRequest } from "../core/request.ts";
 
 // Each half of the name is written independently (MESITA-1806): onboarding
 // sends the first name, the reservation sheet sends the last. What the EF
@@ -265,4 +268,57 @@ Deno.test("parseAvatarUrl: instagram- names are the server's copies, any case or
     assertEquals(res.ok, false, name);
   }
   assertEquals(parseAvatarUrl(base + "avatar-1.jpg", USER_ID, SUPABASE_URL).ok, true);
+});
+
+// MESITA-5707: the guest's language. One of the three catalog codes, or null
+// to follow the device again; nothing else is guessed or normalized.
+const REFUSED_LOCALES: unknown[] = ["fr", "es", "", 5, "EN", "pt-br", " en", true, {}, ["en"]];
+
+Deno.test("parseLocale: the three codes and null pass; absent is untouched", () => {
+  for (const code of ["en", "es-MX", "pt-BR"] as const) {
+    assertEquals(parseLocale(code), { ok: true, locale: code });
+  }
+  assertEquals(parseLocale(null), { ok: true, locale: null });
+  assertEquals(parseLocale(undefined), { ok: true, locale: undefined });
+});
+
+Deno.test("parseLocale: fr, es, an empty string and a number are a 400 bad_locale", async () => {
+  for (const raw of REFUSED_LOCALES) {
+    const res = parseLocale(raw);
+    assertEquals(res.ok, false, JSON.stringify(raw));
+    if (res.ok) continue;
+    assertEquals(res.response.status, 400);
+    assertEquals((await res.response.json()).code, "bad_locale");
+  }
+});
+
+Deno.test("buildProfilePatch: a language alone is a patch; null clears it; absent leaves it", () => {
+  const none = { firstName: null, lastName: null, fullName: null, sex: null, birthday: null };
+  const set = buildProfilePatch({ locale: "pt-BR" }, { ...none, locale: "pt-BR" });
+  assertEquals(set.ok && set.patch, { locale: "pt-BR" });
+  const cleared = buildProfilePatch({ locale: null }, { ...none, locale: null });
+  assertEquals(cleared.ok && cleared.patch, { locale: null });
+  const other = buildProfilePatch({ sex: "female" }, { ...none, sex: "female" });
+  assertEquals(other.ok && other.patch, { sex: "female" });
+});
+
+Deno.test("updateProfile: a refused language answers 400 and never reaches the database", async () => {
+  const ctx = {
+    env: { url: SUPABASE_URL },
+    user: { id: USER_ID },
+    admin: {
+      from() {
+        throw new Error("a refused locale must not reach the database");
+      },
+      rpc() {
+        throw new Error("a refused locale must not reach the database");
+      },
+    },
+  } as unknown as UserRequest;
+  for (const raw of REFUSED_LOCALES) {
+    // A valid field rides along: the whole write is refused, not just the key.
+    const res = await updateProfile(ctx, { locale: raw, first_name: "Ana" });
+    assertEquals(res.status, 400, JSON.stringify(raw));
+    assertEquals((await res.json()).code, "bad_locale");
+  }
 });

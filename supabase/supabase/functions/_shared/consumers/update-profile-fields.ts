@@ -4,7 +4,10 @@ import { signInPhone } from "./sign-in-code.ts";
 import { isSocialLevel, levelPatch, type SocialFacts, socialLevel, socialLock } from "../social/social-level.ts";
 import {
   EMULATED_FOLLOWERS_MAX,
+  GUEST_LOCALES,
+  type GuestLocale,
   isEmulatedFollowers,
+  isGuestLocale,
   REMOVED_FIELD_APPEAR_ANONYMOUS,
 } from "./consumer-doc.ts";
 
@@ -67,6 +70,9 @@ export type UpdateProfileBody = {
   // Not verified; null or "" removes it. Verified is never written: it is
   // read from Auth (the guest typed an SMS code for this number).
   phone?: string | null;
+  // MESITA-5707: the guest's language, en | es-MX | pt-BR. null goes back to
+  // the device's language; anything else is refused.
+  locale?: unknown;
 };
 
 export const AVATAR_BUCKET = "consumer-avatars";
@@ -366,6 +372,8 @@ export type ProfileFieldValues = {
   followersEmulated?: number | null;
   // undefined = not in this patch; null = removed; "+52…" = set (MESITA-5295).
   phone?: string | null;
+  // undefined = not in this patch; null = follow the device (MESITA-5707).
+  locale?: GuestLocale | null;
 };
 
 export type ProfilePatchResult =
@@ -417,6 +425,7 @@ export function buildProfilePatch(
     patch.instagram_followers_emulated = fields.followersEmulated;
   }
   if (fields.phone !== undefined) patch.phone = fields.phone;
+  if (fields.locale !== undefined) patch.locale = fields.locale;
 
   if (Object.keys(patch).length === 0) {
     return {
@@ -443,4 +452,25 @@ export function parseProfilePhone(
     };
   }
   return { ok: true, phone };
+}
+
+/** MESITA-5707: the guest's language. Absent = untouched; null = back to the
+ *  device's language; else exactly one of GUEST_LOCALES. "es", "fr", "", a
+ *  number and a differently cased code are refused: nothing is guessed. */
+export function parseLocale(
+  raw: unknown,
+): { ok: true; locale: GuestLocale | null | undefined } | { ok: false; response: Response } {
+  if (raw === undefined) return { ok: true, locale: undefined };
+  if (raw === null) return { ok: true, locale: null };
+  if (!isGuestLocale(raw)) {
+    return {
+      ok: false,
+      response: json({
+        ok: false,
+        code: "bad_locale",
+        error: `locale must be ${GUEST_LOCALES.join(", ")} or null`,
+      }, 400),
+    };
+  }
+  return { ok: true, locale: raw };
 }
