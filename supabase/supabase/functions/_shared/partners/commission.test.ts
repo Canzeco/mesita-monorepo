@@ -88,20 +88,35 @@ function store(opts: { flag?: boolean; partner?: Partial<Partner>; refills?: Pur
  *  `charged` in `currency`; one transfer per idempotency key (a second POST
  *  under the same key answers the first transfer), listed by transfer_group.
  *  `refuse`: every transfer POST fails as Stripe would for a balance short. */
-function fakeStripe(opts: { charged: number; currency?: string; refuse?: boolean } = { charged: 89910 }) {
+function fakeStripe(
+  opts: { charged: number; currency?: string; refuse?: boolean; settle?: { currency: string; rate: number }; refunded?: number } = { charged: 89910 },
+) {
   const calls: Array<{ method: string; path: string; params?: Record<string, unknown>; key?: string }> = [];
   const byKey = new Map<string, Record<string, unknown>>();
   const transfers: Array<Record<string, unknown>> = [];
   const currency = opts.currency ?? "usd";
+  // The charge with its balance transaction expanded: what Mesita's balance
+  // received, in the currency the charge settled in.
+  const charge = (id: string) => ({
+    id,
+    paid: true,
+    status: "succeeded",
+    amount: opts.charged,
+    amount_captured: opts.charged,
+    amount_refunded: opts.refunded ?? 0,
+    currency,
+    balance_transaction: {
+      amount: Math.round(opts.charged * (opts.settle?.rate ?? 1)),
+      currency: opts.settle?.currency ?? currency,
+    },
+  });
   const stripe: StripeCall = async (method, path, params, o) => {
     calls.push({ method, path, params, key: o?.idempotencyKey });
     await new Promise((r) => setTimeout(r, 0));
     if (method === "GET" && path.startsWith("payment_intents/")) {
-      return { id: path.split("/")[1], status: "succeeded", latest_charge: "ch_paid", amount_received: opts.charged, currency };
+      return { id: path.split("/")[1], status: "succeeded", latest_charge: charge("ch_paid"), amount_received: opts.charged, currency };
     }
-    if (method === "GET" && path.startsWith("charges/")) {
-      return { id: path.split("/")[1], paid: true, status: "succeeded", amount: opts.charged, amount_captured: opts.charged, currency };
-    }
+    if (method === "GET" && path.startsWith("charges/")) return charge(path.split("/")[1]);
     if (method === "GET" && path === "transfers") {
       return { data: transfers.filter((t) => t.transfer_group === params?.transfer_group) };
     }
@@ -118,7 +133,7 @@ function fakeStripe(opts: { charged: number; currency?: string; refuse?: boolean
     }
     throw new Error(`unexpected ${method} ${path}`);
   };
-  return { stripe, calls, transfers, setRefuse: (v: boolean) => (opts.refuse = v) };
+  return { stripe, calls, transfers, setRefuse: (v: boolean) => (opts.refuse = v), setRefunded: (v: number) => (opts.refunded = v) };
 }
 
 const premier = (over: Partial<Purchase> = {}): Purchase => ({
@@ -156,6 +171,9 @@ Deno.test("commission: when each purchase is due, waits or is void", () => {
   assertEquals(purchaseStage("premier", "paid"), "wait");
   for (const s of ["refunded", "refund_needed", "disputed", "expired"]) assertEquals(purchaseStage("premier", s), "void");
   assertEquals(purchaseStage("place_create", "created"), "due");
+  for (const plan of ["none", "granted", "refunded"]) assertEquals(purchaseStage("place_create", "created", plan), "due");
+  for (const plan of ["pending", "refund_pending"]) assertEquals(purchaseStage("place_create", "created", plan), "wait");
+  assertEquals(purchaseStage("place_create", "created", "disputed"), "void");
   for (const s of ["paid", "creating", "open"]) assertEquals(purchaseStage("place_create", s), "wait");
   for (const s of ["refund_pending", "refunded", "disputed", "expired"]) assertEquals(purchaseStage("place_create", s), "void");
 });
@@ -316,6 +334,34 @@ Deno.test("commission: a created place transfers its commission", async () => {
   await commissionStep(s.fake.client, st.stripe, fromPlaceCreate(placeRow({ status: "created" }) as never));
   assertEquals(s.commissions[0].status, "transferred");
   assertEquals(st.transfers[0].amount, 26973);
+});
+
+Deno.test("commission: a USD charge that settled in MXN transfers 30% of the MXN it put in the balance, in MXN", async () => {
+  const s = store();
+  const st = fakeStripe({ charged: 89910, currency: "usd", settle: { currency: "mxn", rate: 17.5 } });
+  await commissionStep(s.fake.client, st.stripe, fromRefillPurchase(premier() as never));
+  const c = s.commissions[0];
+  // 89910 × 17.5 = 1573425; 30% = 472027.5 → 472028.
+  assertEquals([c.amount_paid_cents, c.commission_cents, c.currency, c.status], [1573425, 472028, "mxn", "transferred"]);
+  assertEquals([st.transfers[0].amount, st.transfers[0].currency], [472028, "mxn"]);
+});
+
+Deno.test("commission: a place paid with its plan waits while the plan starts, and a plan refunded leaves 30% of the place alone", async () => {
+  const row = placeRow({ status: "created", plan_status: "pending" });
+  const s = store({ places: [row] });
+  const st = fakeStripe({ charged: 90810 }); // place 900 + plan 89910
+  await commissionStep(s.fake.client, st.stripe, fromPlaceCreate(row as never));
+  assertEquals([s.commissions[0].status, s.commissions[0].commission_cents], ["pending", 27243]);
+  assertEquals(st.transfers.length, 0);
+
+  // The plan could not start: its 89910 went back to the payer.
+  row.plan_status = "refunded";
+  st.setRefunded(89910);
+  await syncPartnerCommissions(s.fake.client, st.stripe, { livemode: false, limit: 10 });
+  const c = s.commissions[0];
+  assertEquals([c.status, c.amount_paid_cents, c.commission_cents], ["transferred", 900, 270]);
+  assertEquals(st.transfers.length, 1);
+  assertEquals(st.transfers[0].amount, 270);
 });
 
 Deno.test("commission: the cron records a coded purchase a settle path missed", async () => {

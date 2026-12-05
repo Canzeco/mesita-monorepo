@@ -10,17 +10,26 @@
 // (partner_commissions_one_per_purchase), one transfer per row.
 //
 //   recordCommission   one partner_commissions row for a purchase that
-//                      carries a code: amount_paid_cents = what Stripe
-//                      charged (read from Stripe, never from a client),
-//                      commission_cents = 30% of it rounded half up, the
-//                      charge's currency, status pending. A second call
-//                      finds the row and writes nothing.
+//                      carries a code: amount_paid_cents = what the charge
+//                      put in Mesita's balance (read from Stripe, never from
+//                      a client), commission_cents = 30% of it rounded half
+//                      up, status pending. A second call finds the row and
+//                      writes nothing.
 //   sendCommission     pending → transferred: one transfer under the key
 //                      partner-commission-<row id>. Before it asks Stripe
 //                      for a transfer it looks for one already made for the
 //                      row (its transfer_group), so a run past Stripe's 24 h
-//                      key window still makes one transfer. pending → void
-//                      when the purchase was refunded before any transfer.
+//                      key window still makes one transfer; then it reads
+//                      the charge again, so a part refunded before the
+//                      transfer (a place's plan that could not start) is
+//                      left out. pending → void when the purchase was
+//                      refunded before any transfer.
+//
+// The currency is the charge's balance transaction's, not the charge's: a
+// transfer with `source_transaction` must be in the currency the charge
+// settled in (Stripe), and Mesita's account (MX) may settle a USD charge in
+// MXN. The amount is that balance transaction's gross, in the ledger's
+// hundredths (wallet/money.ts converts at the Stripe boundary).
 //   commissionStep     what each settle path calls: record if missing, then
 //                      send, wait or void by where the purchase stands.
 //                      Never throws; a failure is logged and left pending.
@@ -30,7 +39,8 @@
 //                      row.
 //
 // When the transfer is made (purchaseStage): a Premier purchase once its days
-// are granted; a place-creation payment once the place is created. A
+// are granted; a place-creation payment once the place is created and the
+// plan bought with it is granted or refunded (30% of what was kept). A
 // place-creation payment that refunds because the create failed voids its
 // commission before any transfer. A partner whose account is not ready (no
 // account in this Stripe mode, payouts not ready, or left the program) keeps
@@ -44,6 +54,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { flagOn } from "../core/flags.ts";
 import { errorMessage } from "../core/errors.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
+import { fromStripeAmount, toStripeAmount } from "../wallet/money.ts";
 import { PARTNER_COMMISSION_PERCENT } from "./code.ts";
 import type { PartnerCommissionStatus, PartnerPurchaseKind } from "./admin.ts";
 
@@ -91,6 +102,8 @@ export type CommissionPurchase = {
   charge_id: string | null;
   /** The purchase's own status, as read now. */
   status: string;
+  /** A place-creation payment's plan_status (none for Premier). */
+  plan_status: string | null;
 };
 
 /** A premier_refill_purchases row → CommissionPurchase. */
@@ -109,6 +122,7 @@ export function fromRefillPurchase(p: {
     payment_intent_id: p.stripe_payment_intent_id,
     charge_id: null,
     status: p.status,
+    plan_status: null,
   };
 }
 
@@ -120,6 +134,7 @@ export function fromPlaceCreate(p: {
   payment_intent_id: string | null;
   stripe_charge_id: string | null;
   status: string;
+  plan_status?: string | null;
 }): CommissionPurchase {
   return {
     kind: "place_create",
@@ -129,26 +144,33 @@ export function fromPlaceCreate(p: {
     payment_intent_id: p.payment_intent_id,
     charge_id: p.stripe_charge_id,
     status: p.status,
+    plan_status: p.plan_status ?? null,
   };
 }
 
 const REFILL_TABLE = "premier_refill_purchases";
 const REFILL_COLUMNS = "id, partner_code, livemode, stripe_payment_intent_id, status";
 const PLACE_TABLE = "place_creation_payments";
-const PLACE_COLUMNS = "id, partner_code, livemode, payment_intent_id, stripe_charge_id, status";
+const PLACE_COLUMNS = "id, partner_code, livemode, payment_intent_id, stripe_charge_id, status, plan_status";
 
 /** Where a purchase stands for its commission. Pure.
  *    due   the purchase is final: the transfer is made
  *    wait  paid, the thing bought not given yet: record, do not transfer
- *    void  refunded, refused, disputed or never paid: nothing is due */
+ *    void  refunded, refused, disputed or never paid: nothing is due
+ *  A created place whose plan is still starting (pending) or being refunded
+ *  (refund_pending) waits: the plan's part may yet go back to the payer. */
 export type PurchaseStage = "due" | "wait" | "void";
-export function purchaseStage(kind: PartnerPurchaseKind, status: string): PurchaseStage {
+export function purchaseStage(kind: PartnerPurchaseKind, status: string, planStatus: string | null = null): PurchaseStage {
   if (kind === "premier") {
     if (status === "granted") return "due";
     if (status === "open" || status === "paid") return "wait";
     return "void"; // expired, refunded, refund_needed, disputed
   }
-  if (status === "created") return "due";
+  if (status === "created") {
+    if (planStatus === "pending" || planStatus === "refund_pending") return "wait";
+    if (planStatus === "disputed") return "void";
+    return "due"; // none, granted, refunded (the kept part)
+  }
   if (status === "open" || status === "paid" || status === "creating") return "wait";
   return "void"; // expired, refund_pending, refunded, disputed
 }
@@ -171,27 +193,49 @@ async function readCommission(admin: SupabaseClient, kind: PartnerPurchaseKind, 
 
 // ── What Stripe charged ────────────────────────────────────────────────────
 
+/** What a charge put in Mesita's balance and kept: `amountCents` in the
+ *  ledger's hundredths, in `currency`, the charge's settlement currency. */
 export type ChargeFacts = { chargeId: string; amountCents: number; currency: string };
 
-/** The charge that paid the purchase, as Stripe says it now: its id, what
- *  was received and the currency. Throws when Stripe does not say paid. */
+/** A charge (its balance_transaction expanded) → ChargeFacts. The amount is
+ *  the balance transaction's gross, less the part refunded (pro rata, in the
+ *  settlement currency). Throws when the charge is not paid or has no
+ *  balance transaction yet (the cron tries again). Pure. */
+export function factsOfCharge(ch: Record<string, unknown>): ChargeFacts {
+  const chargeId = typeof ch.id === "string" ? ch.id : "";
+  if (!chargeId || ch.paid !== true || ch.status !== "succeeded") throw new Error(`charge ${chargeId} is not paid`);
+  const charged = Number(ch.amount_captured ?? ch.amount);
+  const refunded = Number(ch.amount_refunded ?? 0);
+  if (!Number.isSafeInteger(charged) || charged <= 0 || !Number.isSafeInteger(refunded)) throw new Error(`charge ${chargeId}: no amount`);
+  const bt = ch.balance_transaction;
+  if (!bt || typeof bt !== "object") throw new Error(`charge ${chargeId}: no balance transaction yet`);
+  const btAmount = Number((bt as Record<string, unknown>).amount);
+  const currency = String((bt as Record<string, unknown>).currency ?? "").toLowerCase();
+  if (!Number.isSafeInteger(btAmount) || btAmount <= 0 || !/^[a-z]{3}$/.test(currency)) {
+    throw new Error(`charge ${chargeId}: balance transaction ${btAmount} ${currency}`);
+  }
+  const settled = fromStripeAmount(btAmount, currency);
+  const kept = refunded <= 0 ? settled : refunded >= charged ? 0 : Math.round((settled * (charged - refunded)) / charged);
+  return { chargeId, amountCents: kept, currency };
+}
+
+const EXPAND_BALANCE = { expand: ["balance_transaction"] };
+
+/** The charge that paid the purchase, as Stripe says it now. Throws when
+ *  Stripe does not say paid. */
 export async function chargeFacts(stripe: StripeCall, p: CommissionPurchase): Promise<ChargeFacts> {
   if (p.payment_intent_id) {
-    const pi = await stripe("GET", `payment_intents/${encodeURIComponent(p.payment_intent_id)}`);
+    const pi = await stripe("GET", `payment_intents/${encodeURIComponent(p.payment_intent_id)}`, {
+      expand: ["latest_charge.balance_transaction"],
+    });
     if (pi.status !== "succeeded") throw new Error(`payment_intent ${p.payment_intent_id} is ${String(pi.status)}`);
     const latest = pi.latest_charge;
-    const chargeId = typeof latest === "string" ? latest : (latest as { id?: string } | null)?.id ?? p.charge_id;
-    const amount = Number(pi.amount_received);
-    if (!chargeId || !Number.isSafeInteger(amount) || amount <= 0) throw new Error(`payment_intent ${p.payment_intent_id}: no charge`);
-    return { chargeId, amountCents: amount, currency: String(pi.currency ?? "").toLowerCase() };
+    if (latest && typeof latest === "object") return factsOfCharge(latest as Record<string, unknown>);
+    const chargeId = typeof latest === "string" ? latest : p.charge_id;
+    if (!chargeId) throw new Error(`payment_intent ${p.payment_intent_id}: no charge`);
+    return factsOfCharge(await stripe("GET", `charges/${encodeURIComponent(chargeId)}`, EXPAND_BALANCE));
   }
-  if (p.charge_id) {
-    const ch = await stripe("GET", `charges/${encodeURIComponent(p.charge_id)}`);
-    if (ch.paid !== true || ch.status !== "succeeded") throw new Error(`charge ${p.charge_id} is not paid`);
-    const amount = Number(ch.amount_captured ?? ch.amount);
-    if (!Number.isSafeInteger(amount) || amount <= 0) throw new Error(`charge ${p.charge_id}: no amount`);
-    return { chargeId: p.charge_id, amountCents: amount, currency: String(ch.currency ?? "").toLowerCase() };
-  }
+  if (p.charge_id) return factsOfCharge(await stripe("GET", `charges/${encodeURIComponent(p.charge_id)}`, EXPAND_BALANCE));
   throw new Error("no payment to read");
 }
 
@@ -225,7 +269,6 @@ export async function recordCommission(
   }
 
   const charge = await chargeFacts(stripe, p);
-  if (!/^[a-z]{3}$/.test(charge.currency)) throw new Error(`charge ${charge.chargeId}: currency ${charge.currency}`);
   const { error } = await admin.from("partner_commissions").upsert({
     partner_id: partnerId,
     code: p.partner_code,
@@ -327,22 +370,27 @@ export async function sendCommission(
 
   let transfer: Record<string, unknown>;
   try {
-    transfer = (await findTransfer(stripe, row)) ?? await stripe("POST", "transfers", {
-      amount: row.commission_cents,
-      currency: row.currency,
-      destination: partner.stripe_account_id,
-      source_transaction: row.stripe_charge_id,
-      transfer_group: transferKey(row.id),
-      description: `Mesita partner commission · ${row.code}`,
-      metadata: {
-        mesita_kind: "partner_commission",
-        commission_id: row.id,
-        partner_id: row.partner_id,
-        code: row.code,
-        purchase_kind: row.purchase_kind,
-        purchase_id: row.purchase_id,
-      },
-    }, { idempotencyKey: transferKey(row.id) });
+    const found = await findTransfer(stripe, row);
+    if (found) {
+      transfer = found;
+    } else {
+      // The charge as it stands now: a part refunded since the row was
+      // written (a place's plan that could not start) is not commissioned.
+      const now = factsOfCharge(await stripe("GET", `charges/${encodeURIComponent(row.stripe_charge_id)}`, EXPAND_BALANCE));
+      const owed = commissionCents(now.amountCents);
+      if (now.amountCents !== row.amount_paid_cents || now.currency !== row.currency || owed !== row.commission_cents) {
+        if (owed <= 0) {
+          const voided = await movePending(admin, row.id, { status: "void" });
+          if (voided) logEvent("void", { commission_id: row.id, purchase_kind: row.purchase_kind, purchase_id: row.purchase_id, via: "refunded" });
+          return voided ?? (await readCommission(admin, row.purchase_kind, row.purchase_id)) ?? row;
+        }
+        const moved = await movePending(admin, row.id, { amount_paid_cents: now.amountCents, commission_cents: owed, currency: now.currency });
+        if (!moved) return (await readCommission(admin, row.purchase_kind, row.purchase_id)) ?? row;
+        logEvent("restated", { commission_id: row.id, from_cents: row.commission_cents, to_cents: owed, currency: now.currency });
+        row = moved;
+      }
+      transfer = await postTransfer(stripe, row, partner.stripe_account_id);
+    }
   } catch (err) {
     const fields = {
       commission_id: row.id,
@@ -369,6 +417,27 @@ export async function sendCommission(
   return done ?? (await readCommission(admin, row.purchase_kind, row.purchase_id)) ?? row;
 }
 
+/** The one transfer of a commission row, from Mesita's balance to the
+ *  partner's account, drawn on the row's charge. */
+function postTransfer(stripe: StripeCall, row: CommissionRow, destination: string): Promise<Record<string, unknown>> {
+  return stripe("POST", "transfers", {
+    amount: toStripeAmount(row.commission_cents, row.currency),
+    currency: row.currency,
+    destination,
+    source_transaction: row.stripe_charge_id,
+    transfer_group: transferKey(row.id),
+    description: `Mesita partner commission · ${row.code}`,
+    metadata: {
+      mesita_kind: "partner_commission",
+      commission_id: row.id,
+      partner_id: row.partner_id,
+      code: row.code,
+      purchase_kind: row.purchase_kind,
+      purchase_id: row.purchase_id,
+    },
+  }, { idempotencyKey: transferKey(row.id) });
+}
+
 // ── One purchase, from a settle path ───────────────────────────────────────
 
 /** What each settle path calls once a purchase moved: with a code and the
@@ -384,7 +453,7 @@ export async function commissionStep(
   if (!p.partner_code) return null;
   try {
     if (!(await flagOn(admin, "genesis_partners"))) return null;
-    const stage = purchaseStage(p.kind, p.status);
+    const stage = purchaseStage(p.kind, p.status, p.plan_status);
     const row = stage === "void" ? await readCommission(admin, p.kind, p.id) : await recordCommission(admin, stripe, p);
     if (!row) return null;
     return await sendCommission(admin, stripe, row, stage);
@@ -414,17 +483,18 @@ async function readPurchase(admin: SupabaseClient, kind: PartnerPurchaseKind, id
   return data ? fromPlaceCreate(data as Parameters<typeof fromPlaceCreate>[0]) : null;
 }
 
-/** Purchases of the last BACKFILL_DAYS with a code, in a state that owes a
+/** Purchases of the last BACKFILL_DAYS with a code (newest first, so a
+ *  purchase a settle path just missed is read first), in a state that owes a
  *  commission row, that have none. */
 async function missingCommissions(admin: SupabaseClient, livemode: boolean, limit: number, nowMs: number): Promise<CommissionPurchase[]> {
   const since = new Date(nowMs - BACKFILL_DAYS * 86_400_000).toISOString();
   const [refills, places] = await Promise.all([
     admin.from(REFILL_TABLE).select(REFILL_COLUMNS)
       .not("partner_code", "is", null).eq("livemode", livemode).in("status", ["granted"])
-      .gte("created_at", since).order("created_at", { ascending: true }).limit(limit),
+      .gte("created_at", since).order("created_at", { ascending: false }).limit(limit),
     admin.from(PLACE_TABLE).select(PLACE_COLUMNS)
       .not("partner_code", "is", null).eq("livemode", livemode).in("status", ["paid", "creating", "created"])
-      .gte("created_at", since).order("created_at", { ascending: true }).limit(limit),
+      .gte("created_at", since).order("created_at", { ascending: false }).limit(limit),
   ]);
   if (refills.error) throw new Error(`${REFILL_TABLE} read: ${refills.error.message}`);
   if (places.error) throw new Error(`${PLACE_TABLE} read: ${places.error.message}`);
@@ -473,7 +543,7 @@ export async function syncPartnerCommissions(
   const stepped = new Set<string>();
   for (const p of missing) {
     try {
-      const stage = purchaseStage(p.kind, p.status);
+      const stage = purchaseStage(p.kind, p.status, p.plan_status);
       const row = await recordCommission(admin, stripe, p);
       if (!row) continue;
       stepped.add(row.id);
@@ -501,7 +571,7 @@ export async function syncPartnerCommissions(
     if (stepped.has(row.id)) continue;
     try {
       const purchase = await readPurchase(admin, row.purchase_kind, row.purchase_id);
-      const stage: PurchaseStage = purchase ? purchaseStage(purchase.kind, purchase.status) : "void";
+      const stage: PurchaseStage = purchase ? purchaseStage(purchase.kind, purchase.status, purchase.plan_status) : "void";
       tally(row.status, await sendCommission(admin, stripe, row, stage));
     } catch (err) {
       counts.failed++;

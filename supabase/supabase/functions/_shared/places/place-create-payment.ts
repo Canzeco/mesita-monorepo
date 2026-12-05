@@ -753,8 +753,7 @@ export async function runCreate(
     if (found.creation_payment_id === row.id) {
       const done = await finishCreated(db, row, found.id);
       if (done) logEvent("created", { row_id: row.id, place_id: found.id, via: "found_own" });
-      await stepCommission(db, stripe, done);
-      return await startPlanAfterCreate(db, stripe, places, done ?? (await db.get(row.id)) ?? row);
+      return await createdThenCommission(db, stripe, places, done ?? (await db.get(row.id)) ?? row);
     }
     const pending = await toRefundPending(db, row, "already_exists", { place_id: found.id });
     if (!pending) return (await db.get(row.id)) ?? row;
@@ -774,8 +773,7 @@ export async function runCreate(
   if (outcome.ok) {
     const done = await finishCreated(db, row, outcome.place.id);
     logEvent("created", { row_id: row.id, place_id: outcome.place.id, ms: Date.now() - started });
-    await stepCommission(db, stripe, done);
-    return await startPlanAfterCreate(db, stripe, places, done ?? (await db.get(row.id)) ?? row);
+    return await createdThenCommission(db, stripe, places, done ?? (await db.get(row.id)) ?? row);
   }
 
   // Lost the unique-index race (H3): whose place is it?
@@ -825,6 +823,21 @@ export async function claimAndCreate(
 }
 
 // ── The plan bought with the place (MESITA-5712) ─────────────────────────
+
+/** A created row: its plan starts, then the partner's commission steps on
+ *  the row as the plan left it. A plan still pending or refunding keeps the
+ *  commission waiting (the cron transfers 30% of what was kept once the
+ *  plan is final), so a plan refunded here is never commissioned. */
+async function createdThenCommission(
+  db: PlaceCreateDb,
+  stripe: StripeCall,
+  places: PlaceDeps,
+  row: PlaceCreateRow,
+): Promise<PlaceCreateRow> {
+  const after = await startPlanAfterCreate(db, stripe, places, row);
+  await stepCommission(db, stripe, after);
+  return after;
+}
 
 /** Right after the create: the plan starts now if the row owes one. Never
  *  throws: an error leaves the plan pending for the next runner. */
