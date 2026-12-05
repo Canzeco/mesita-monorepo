@@ -9,7 +9,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(33);
+select plan(35);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a3302'),
@@ -228,10 +228,24 @@ select is(
   'the first partial event, arriving late with a smaller cumulative amount, changes nothing'
 );
 
+-- MESITA-5548: the refunded share of Mesita's fee is recorded on the row
+-- (15,000 of 20,000 refunded, a fee of 1,000).
+select is(
+  (select fee_refunded_cents from public.wallet_purchases where id = '00000000-0000-4000-8000-0000000d3302'),
+  750,
+  'a partial refund records the refunded share of the fee'
+);
+
 select is(
   wallet_refund_purchase('00000000-0000-4000-8000-0000000d3302', 20000) ->> 'status',
   'refunded',
   'the full refund applies only the difference and the purchase reads refunded'
+);
+
+select is(
+  (select fee_refunded_cents from public.wallet_purchases where id = '00000000-0000-4000-8000-0000000d3302'),
+  1000,
+  'a full refund records the whole fee as refunded'
 );
 
 select is(

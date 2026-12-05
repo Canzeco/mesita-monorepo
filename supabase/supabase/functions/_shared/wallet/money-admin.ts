@@ -10,9 +10,10 @@
 //
 // Every Stripe refund starts as a wallet_refund_attempts row whose id is the
 // Idempotency-Key, carries Stripe-Account, and returns Mesita's fee with the
-// money (refund_application_fee) only on a charge from before MESITA-3461
-// that carried one (fee_collected = application_fee); since then the refund
-// RPC writes the refunded share of the fee, so it is never billed. The ledger is
+// money (refund_application_fee) only on a charge that carried one
+// (fee_collected = application_fee: fee.ts, MESITA-5548; none while
+// money_config.collect_fee is off). The refund RPC writes the refunded share
+// of the fee on the row either way (fee_refunded_cents). The ledger is
 // written by the same RPCs the Connect receiver calls, with the cumulative
 // amount, so the receiver's later delivery of the same refund is a no-op.
 
@@ -22,6 +23,7 @@ import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { errorMessage } from "../core/errors.ts";
 import { toStripeAmount } from "./money.ts";
 import { purchasesByPaymentIntent, spreadGone } from "./purchase-pi.ts";
+import { feeAtCharge } from "./fee.ts";
 
 // ── Masking ───────────────────────────────────────────────────────────────
 
@@ -106,11 +108,6 @@ export type RefundResult =
   | { ok: true; card_refunded_cents: number; credit_refunded_cents: number; status: string | null }
   | { ok: false; code: "nothing_to_refund" | "refund_failed"; stripe_code?: string; error: string };
 
-/** Only a charge from before MESITA-3461 carried Stripe's application fee. */
-export function withApplicationFee(row: { application_fee_cents: number; fee_collected: string }): boolean {
-  return row.fee_collected === "application_fee" && row.application_fee_cents > 0;
-}
-
 /** One Stripe refund of a direct charge, keyed by a fresh attempt row. */
 async function stripeRefund(
   deps: RefundDeps,
@@ -181,7 +178,7 @@ export async function refundPurchase(deps: RefundDeps, row: PurchaseRow, amount?
     paymentIntent: row.stripe_payment_intent_id,
     account: row.stripe_account_id,
     amount: want,
-    withFee: withApplicationFee(row),
+    withFee: feeAtCharge(row),
     currency: row.currency,
   });
   if (!r.ok) return { ok: false, code: "refund_failed", stripe_code: r.stripe_code, error: r.error };
@@ -202,7 +199,7 @@ async function refundBasket(deps: RefundDeps, row: PurchaseRow, rows: PurchaseRo
     paymentIntent: row.stripe_payment_intent_id,
     account: row.stripe_account_id,
     amount: want,
-    withFee: rows.some(withApplicationFee),
+    withFee: rows.some(feeAtCharge),
     currency: row.currency,
   });
   if (!r.ok) return { ok: false, code: "refund_failed", stripe_code: r.stripe_code, error: r.error };
@@ -262,7 +259,7 @@ export async function refundPayment(deps: RefundDeps, row: PaymentRow, amount?: 
       paymentIntent: row.stripe_payment_intent_id,
       account: row.stripe_account_id,
       amount: card,
-      withFee: withApplicationFee(row),
+      withFee: feeAtCharge(row),
       currency: row.currency,
     });
     if (!r.ok) return { ok: false, code: "refund_failed", stripe_code: r.stripe_code, error: r.error };

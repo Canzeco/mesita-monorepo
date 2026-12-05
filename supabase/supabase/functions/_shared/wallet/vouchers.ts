@@ -1,7 +1,8 @@
 // Selling vouchers (MESITA-3303, W1b). What a place offers a guest right now,
 // and the one Checkout that buys a voucher on the place's own Stripe Connect
-// account: a direct charge with no application fee (charge model d5a,
-// MESITA-3461); Mesita's fee is stored on the row and billed to the place apart.
+// account: a direct charge (charge model d5a, MESITA-3461). Mesita's fee is
+// stored on the row; the charge carries it as Stripe's application fee only
+// when money_config.collect_fee is on (fee.ts, MESITA-5548; off by default).
 //
 // The ledger is W1a's (wallet_purchases, wallet_balance); the gate is
 // moneyState; the catalog and the rates are money.ts. Nothing here computes

@@ -42,6 +42,17 @@ export async function openPurchasePi(admin: SupabaseClient, id: string, pi: stri
     .select("id");
 }
 
+/** MESITA-5548: the charge about to be created carries Mesita's fee
+ *  (fee.ts): fee_collected = application_fee on the row and every basket
+ *  follower of it, only while none of them names a PaymentIntent. */
+export async function markPurchaseFeeAtCharge(admin: SupabaseClient, id: string) {
+  return await admin.from("wallet_purchases")
+    .update({ fee_collected: "application_fee", updated_at: new Date().toISOString() })
+    .or(`id.eq.${id},basket_lead_id.eq.${id}`).eq("status", "opening")
+    .is("stripe_payment_intent_id", null)
+    .select("id");
+}
+
 /** opening/open → failed with the Stripe code; a paid row is left alone. */
 export async function releasePurchase(admin: SupabaseClient, id: string, stripeError: string) {
   return await admin.from("wallet_purchases")

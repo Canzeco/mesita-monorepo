@@ -23,7 +23,8 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
-import { openPurchasePi, releasePurchase, setPurchasePayWith } from "./purchases.ts";
+import { markPurchaseFeeAtCharge, openPurchasePi, releasePurchase, setPurchasePayWith } from "./purchases.ts";
+import { FEE_AT_CHARGE } from "./fee.ts";
 
 /** How long an in-app voucher PaymentIntent may sit unfinished (a 3-D
  *  Secure check the guest left) before it is cancelled and the row
@@ -49,10 +50,14 @@ export type PurchaseCardRow = {
   pay_source?: string | null;
   /** MESITA-4384: express | apple_pay | google_pay on an express purchase. */
   pay_with?: string | null;
+  /** MESITA-5548: Mesita's stored fee, and whether the charge carries it
+   *  (application_fee) or not (invoice, the default). fee.ts reads both. */
+  application_fee_cents?: number | null;
+  fee_collected?: string | null;
 };
 
 const COLUMNS =
-  "id, status, consumer_id, place_id, voucher, amount_cents, bonus_cents, stripe_account_id, stripe_checkout_session_id, stripe_payment_intent_id, created_at, basket_lead_id, pay_source, pay_with";
+  "id, status, consumer_id, place_id, voucher, amount_cents, bonus_cents, stripe_account_id, stripe_checkout_session_id, stripe_payment_intent_id, created_at, basket_lead_id, pay_source, pay_with, application_fee_cents, fee_collected";
 
 /** The purchase row's writes, behind one seam so the money tests can fake it. */
 export type PurchaseStore = {
@@ -73,6 +78,10 @@ export type PurchaseStore = {
   /** MESITA-4384: the wallet that paid an express purchase, on the row and
    *  every follower of it; only rows whose pay_source is express. */
   payWith?(id: string, wallet: "apple_pay" | "google_pay"): Promise<void>;
+  /** MESITA-5548: fee_collected = application_fee on the row and every
+   *  follower of it, before their PaymentIntent exists; true when they all
+   *  read so afterwards (also when a twin request already marked them). */
+  markFee?(id: string): Promise<boolean>;
 };
 
 export function purchaseStore(admin: SupabaseClient): PurchaseStore {
@@ -120,6 +129,15 @@ export function purchaseStore(admin: SupabaseClient): PurchaseStore {
     async payWith(id, wallet) {
       const { error } = await setPurchasePayWith(admin, id, wallet);
       if (error) throw new Error(`purchase_pay_with: ${error.message}`);
+    },
+    async markFee(id) {
+      const { error } = await markPurchaseFeeAtCharge(admin, id);
+      if (error) {
+        console.error("[purchase-pi] mark_fee", JSON.stringify({ purchase_id: id, error: error.message }));
+        return false;
+      }
+      const [row, rest] = await Promise.all([read(id), followers(id)]);
+      return row?.fee_collected === FEE_AT_CHARGE && rest.every((f) => f.fee_collected === FEE_AT_CHARGE);
     },
   };
 }
