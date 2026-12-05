@@ -831,6 +831,9 @@
       "vouchers": "Aún no hay vouchers"
     },
     "moved": "Puede que haya cambiado desde que se cargó la lista.",
+    "days": "{{n}} días",
+    "minutes": "{{n}} min",
+    "hours": "{{n}} h",
     "row": {
       "waitingBill": "Esperando la cuenta"
     },

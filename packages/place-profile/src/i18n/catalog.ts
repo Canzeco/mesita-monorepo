@@ -25,6 +25,10 @@ export type PlaceProfileLocale = "en" | "es-MX" | "pt-BR";
 // unlock". One phrase per requirement, the word that joins the last two,
 // and the sentence around them (`{items}`); lib/offers.ts welcomeMissingWords
 // composes it, web and phone alike (this file travels to the phone with it).
+// PREPAY'S WAIT SCENE (MESITA-5951): its title (`prepaySceneWait`, the wait
+// in braces) and the bare wait the clock shows (`waitSpan*`, "3 hours" with
+// no "in"; lib/offers.ts bonusWaitSpan). The other scenes' Pay and Get and
+// the Credits label are glossary words and stay English.
 export type PlaceProfileCatalogKey =
   | "selectOffer"
   | "payGet"
@@ -72,6 +76,11 @@ export type PlaceProfileCatalogKey =
   | "prepayStepGet"
   | "prepayStepWait"
   | "prepayStepBonus"
+  | "prepaySceneWait"
+  | "waitSpanHour"
+  | "waitSpanHours"
+  | "waitSpanMinute"
+  | "waitSpanMinutes"
   | "prepayHowNote"
   | "welcomeFirst"
   | "welcomeFirstBonus"
@@ -204,6 +213,11 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     prepayStepGet: "What you paid is in your Wallet right away, as credits to spend here.",
     prepayStepWait: "Nothing to do. Your bonus lands by itself.",
     prepayStepBonus: "Your bonus is added: {get} in credits from the {pay} you paid.",
+    prepaySceneWait: "Wait {wait}",
+    waitSpanHour: "1 hour",
+    waitSpanHours: "{n} hours",
+    waitSpanMinute: "1 minute",
+    waitSpanMinutes: "{n} minutes",
     prepayHowNote:
       "Welcome is only one per place, your first time here. Small, Medium and Big you can buy again, while the place has credit left to sell. To spend your credit, open Pay and show your QR to your waiter: it pays any bill at this place, never the tip, and never expires. You can also send it to a friend as a gift.",
     welcomeFirst: "Your first one here is Welcome.",
@@ -333,6 +347,11 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     prepayStepGet: "Lo que pagaste queda en tu Wallet al instante, como créditos para gastar aquí.",
     prepayStepWait: "No tienes que hacer nada. Tu bono llega solo.",
     prepayStepBonus: "Se suma tu bono: {get} en créditos por los {pay} que pagaste.",
+    prepaySceneWait: "Espera {wait}",
+    waitSpanHour: "1 hora",
+    waitSpanHours: "{n} horas",
+    waitSpanMinute: "1 minuto",
+    waitSpanMinutes: "{n} minutos",
     prepayHowNote:
       "Welcome es solo uno por lugar, tu primera vez aquí. Small, Medium y Big los puedes volver a comprar mientras el lugar tenga crédito para vender. Para usar tu crédito, abre Pay y muestra tu QR a tu mesero: paga cualquier cuenta en este lugar, nunca la propina, y nunca vence. También puedes enviarlo a un amigo como regalo.",
     welcomeFirst: "Tu primera compra aquí es Welcome.",
@@ -462,6 +481,11 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     prepayStepGet: "O que você pagou já fica na sua Wallet, como créditos para gastar aqui.",
     prepayStepWait: "Você não precisa fazer nada. Seu bônus chega sozinho.",
     prepayStepBonus: "Seu bônus é somado: {get} em créditos pelos {pay} que você pagou.",
+    prepaySceneWait: "Aguarde {wait}",
+    waitSpanHour: "1 hora",
+    waitSpanHours: "{n} horas",
+    waitSpanMinute: "1 minuto",
+    waitSpanMinutes: "{n} minutos",
     prepayHowNote:
       "Welcome é só um por lugar, na sua primeira vez aqui. Small, Medium e Big você pode comprar de novo, enquanto o lugar tiver crédito para vender. Para usar seu crédito, abra Pay e mostre seu QR ao garçom: ele paga qualquer conta neste lugar, nunca a gorjeta, e nunca expira. Você também pode enviá-lo a um amigo como presente.",
     welcomeFirst: "Sua primeira compra aqui é Welcome.",

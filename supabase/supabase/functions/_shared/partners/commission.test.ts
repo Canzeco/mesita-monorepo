@@ -12,6 +12,7 @@ import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { fakeAdmin, type FakeOp, type FakeResult } from "../testing/fake-admin.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import {
+  clampTakeBack,
   type CommissionRow,
   commissionCents,
   commissionStep,
@@ -871,27 +872,152 @@ Deno.test("5935 reversed_at: written once; a redelivery keeps the first time", a
   assertEquals(st.reversals.length, 1);
 });
 
-Deno.test("5935 refusal: any standing 400/402 on a reversal is owed back; transient failures are retried", async () => {
+// ── Never misfiled (MESITA-5950) ───────────────────────────────────────────
+
+/** console.error lines while `run` runs. */
+async function errorsDuring<T>(run: () => Promise<T>): Promise<{ result: T | Error; errors: string[] }> {
+  const errors: string[] = [];
+  const was = console.error;
+  console.error = (...args: unknown[]) => void errors.push(args.map(String).join(" "));
+  try {
+    return { result: await run().catch((e: Error) => e), errors };
+  } finally {
+    console.error = was;
+  }
+}
+
+Deno.test("5950 refusal: only Stripe's balance codes are a balance refusal; any other 4xx, 5xx or network failure is not", () => {
   const e = (type: string, code: string, status: number) => new StripeError("transfers/tr_1/reversals", type, code, status, "x");
   assert(isBalanceRefusal(e("invalid_request_error", "balance_insufficient", 400)));
-  assert(isBalanceRefusal(e("invalid_request_error", "insufficient_funds", 400)));
-  assert(isBalanceRefusal(e("invalid_request_error", "transfer_reversal_failed", 400)));
-  assert(isBalanceRefusal(e("invalid_request_error", "", 400)));
-  assert(isBalanceRefusal(e("card_error", "", 402)));
+  assert(isBalanceRefusal(e("invalid_request_error", "insufficient_funds", 402)));
+  assert(!isBalanceRefusal(e("invalid_request_error", "transfer_reversal_failed", 400)));
+  assert(!isBalanceRefusal(e("invalid_request_error", "parameter_invalid_integer", 400)));
+  assert(!isBalanceRefusal(e("invalid_request_error", "", 400)));
+  assert(!isBalanceRefusal(e("card_error", "", 402)));
   assert(!isBalanceRefusal(e("idempotency_error", "", 400)));
-  assert(!isBalanceRefusal(e("invalid_request_error", "lock_timeout", 400)));
   assert(!isBalanceRefusal(e("api_error", "", 500)));
   assert(!isBalanceRefusal(e("rate_limit_error", "rate_limit", 429)));
   assert(!isBalanceRefusal(new Error("network")));
+});
 
-  // An unknown refusal shape ends owed back, not retried for ever.
+Deno.test("5950 refusal: a 400 with a non-balance code makes no owed_back, is logged as an error, and the sweep reverses it once Stripe takes it", async () => {
   const { s, st, c } = await transferredRow();
   st.setRefunded(89910);
-  const odd: StripeCall = async (method, path, params, o) => {
-    if (method === "POST" && path.endsWith("/reversals")) throw e("invalid_request_error", "transfer_reversal_failed", 400);
+  const ours: StripeCall = async (method, path, params, o) => {
+    if (method === "POST" && path.endsWith("/reversals")) {
+      throw new StripeError(path, "invalid_request_error", "parameter_invalid_integer", 400, "Invalid integer: 26973.0");
+    }
     return await st.stripe(method, path, params, o);
   };
-  const out = await takeBackCommission(s.fake.client, odd, "premier", PURCHASE, "refund");
-  assertEquals(out.outcome, "owed_back");
+  const { result, errors } = await errorsDuring(() => takeBackCommission(s.fake.client, ours, "premier", PURCHASE, "refund"));
+  assert(result instanceof StripeError, "the event answers 5xx and Stripe delivers it again");
+  assertEquals([c.status, c.taken_back_cents, c.reversed_cents, c.owed_back_cents], ["transferred", 26973, 0, 0]);
+  assert(errors.some((l) => l.includes("reversal_rejected") && l.includes("parameter_invalid_integer")), errors.join("\n"));
+  assertEquals(st.reversals.length, 0);
+
+  // The sweep's retry, with the same bad answer: still no debt.
+  await errorsDuring(() => syncPartnerCommissions(s.fake.client, ours, { livemode: false, limit: 10 }));
+  assertEquals([c.reversed_cents, c.owed_back_cents], [0, 0]);
+
+  // Fixed: the next sweep reverses it on Stripe.
+  await syncPartnerCommissions(s.fake.client, st.stripe, { livemode: false, limit: 10 });
+  assertEquals(st.reversals.map((r) => r.amount), [26973]);
+  assertEquals([c.status, c.reversed_cents, c.owed_back_cents], ["reversed", 26973, 0]);
+});
+
+Deno.test("5950 refusal: a balance_insufficient reversal is still owed back, and logged as a refusal", async () => {
+  const { s, st, c } = await transferredRow({ refuseReversal: true });
+  st.setRefunded(89910);
+  const { result, errors } = await errorsDuring(() => takeBackCommission(s.fake.client, st.stripe, "premier", PURCHASE, "refund"));
+  assertEquals((result as { outcome: string }).outcome, "owed_back");
   assertEquals([c.reversed_cents, c.owed_back_cents], [0, 26973]);
+  assert(errors.some((l) => l.includes("reversal_refused") && l.includes("balance_insufficient")), errors.join("\n"));
+  assert(!errors.some((l) => l.includes("reversal_rejected")));
+});
+
+Deno.test("5950 restate: the take-back split is clamped under a lowered commission", () => {
+  const z = { taken_back_cents: 0, reversed_cents: 0, owed_back_cents: 0, recovered_cents: 0 };
+  assertEquals(clampTakeBack(z, 270), z);
+  assertEquals(clampTakeBack({ ...z, taken_back_cents: 27243 }, 270), { ...z, taken_back_cents: 270 });
+  assertEquals(clampTakeBack({ ...z, taken_back_cents: 100 }, 270), { ...z, taken_back_cents: 100 });
+  assertEquals(
+    clampTakeBack({ taken_back_cents: 1000, reversed_cents: 200, owed_back_cents: 800, recovered_cents: 500 }, 300),
+    { taken_back_cents: 300, reversed_cents: 200, owed_back_cents: 100, recovered_cents: 100 },
+  );
+  assertEquals(clampTakeBack({ ...z, taken_back_cents: 50 }, 0), z);
+});
+
+Deno.test("5950 restate: a whole take-back landing while the charge is read is clamped to the lowered commission in the restate write, and the row ends void, never transferred", async () => {
+  const row = placeRow({ status: "created", plan_status: "pending" });
+  const s = store({ places: [row] });
+  const st = fakeStripe({ charged: 90810 }); // place 900 + plan 89910
+  await commissionStep(s.fake.client, st.stripe, fromPlaceCreate(row as never));
+  const c = s.commissions[0];
+  assertEquals([c.status, c.commission_cents], ["pending", 27243]);
+
+  // The plan could not start: its 89910 went back. While the sweep reads the
+  // charge, a dispute records the whole take-back of the old commission
+  // (recordTakeBack needs no lease).
+  row.plan_status = "refunded";
+  st.setRefunded(89910);
+  let raced = false;
+  const racing: StripeCall = async (method, path, params, o) => {
+    const out = await st.stripe(method, path, params, o);
+    if (!raced && method === "GET" && path.startsWith("charges/")) {
+      raced = true;
+      c.taken_back_cents = c.commission_cents; // 27243
+    }
+    return out;
+  };
+  // The fake refuses any write that breaks partner_commissions_clawback_chk
+  // (checkRow): before the clamp, this restate failed on every run.
+  const counts = await syncPartnerCommissions(s.fake.client, racing, { livemode: false, limit: 10 });
+  assert(raced);
+  assertEquals(counts.failed, 0);
+  assertEquals([c.status, c.amount_paid_cents, c.commission_cents, c.taken_back_cents, c.reversed_cents, c.owed_back_cents], ["void", 900, 270, 270, 0, 0]);
+  assertEquals(st.transfers.length, 0);
+  assert(c.working_until === null, "the lease is handed back");
+});
+
+Deno.test("5950 budget: a sweep with more rows than its time budget stops before it, leaves the rest untouched, and the next run finishes them once", async () => {
+  const all = Array.from({ length: 20 }, (_, i) => premier({ id: id(i + 1, "9"), created_at: at(i), stripe_payment_intent_id: `pi_b${i}` }));
+  const s = store({ refills: all });
+  const st = fakeStripe({ charged: 900 });
+  // Every Stripe call takes one second of the fake clock.
+  let now = 0;
+  const starts: number[] = [];
+  const slow: StripeCall = async (method, path, params, o) => {
+    if (method === "GET" && path.startsWith("payment_intents/")) starts.push(now);
+    now += 1000;
+    return await st.stripe(method, path, params, o);
+  };
+  const first = await syncPartnerCommissions(s.fake.client, slow, { livemode: false, limit: 100, clock: () => now, budgetMs: 10_000 });
+  assertEquals(first.stopped, "time_budget");
+  assert(first.recorded > 0 && first.recorded < 20, `recorded ${first.recorded}`);
+  assert(starts.every((t) => t < 10_000), `a row started past the budget: ${starts.join(",")}`);
+  assertEquals(s.commissions.length, first.recorded);
+  assert(s.commissions.every((c) => c.status === "transferred" && c.working_until === null));
+  assertEquals(st.transfers.length, first.recorded);
+
+  const second = await syncPartnerCommissions(s.fake.client, slow, { livemode: false, limit: 100, clock: () => now, budgetMs: 1_000_000 });
+  assertEquals(second.stopped, undefined);
+  assertEquals(first.recorded + second.recorded, 20);
+  assertEquals(s.commissions.length, 20);
+  assert(s.commissions.every((c) => c.status === "transferred"));
+  assertEquals(st.transfers.length, 20);
+  assertEquals(new Set(st.transfers.map((t) => t.transfer_group)).size, 20);
+});
+
+Deno.test("5950 budget: open take-backs run before the transfers, so a backlog never starves them", async () => {
+  const { s, st, c } = await transferredRow();
+  Object.assign(c, { taken_back_cents: 26973 });
+  s.refills.push(...Array.from({ length: 5 }, (_, i) => premier({ id: id(i + 1, "8"), stripe_payment_intent_id: `pi_s${i}` })));
+  let now = 0;
+  const slow: StripeCall = async (method, path, params, o) => {
+    now += 1000;
+    return await st.stripe(method, path, params, o);
+  };
+  const counts = await syncPartnerCommissions(s.fake.client, slow, { livemode: false, limit: 100, clock: () => now, budgetMs: 2_000 });
+  assertEquals([counts.taken_back, counts.stopped], [1, "time_budget"]);
+  assertEquals([c.status, c.reversed_cents], ["reversed", 26973]);
 });

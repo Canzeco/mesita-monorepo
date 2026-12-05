@@ -48,8 +48,10 @@ import { useLocale, useT } from "@/i18n/useT";
 import { say } from "@/i18n/say";
 
 // The date is already here: clockTime against its own day is the time alone.
-const when = (iso: string) =>
-  `${new Date(iso).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} · ${clockTime(iso, new Date(iso))}`;
+// The date reads in the screen's language (MESITA-5951): "Sat, Dec 5",
+// "sáb, 5 dic", "sáb., 5 de dez.".
+const when = (iso: string, lng: string) =>
+  `${new Date(iso).toLocaleDateString(lng === "en" ? "en-US" : lng, { weekday: "short", month: "short", day: "numeric" })} · ${clockTime(iso, new Date(iso))}`;
 
 const nameOf = (p: GiftPerson | null, none: string, lng?: string) => (p ? (p.you ? say("pay.code.you", undefined, lng) : p.name) : none);
 
@@ -98,7 +100,7 @@ function StepView({ g, view }: { g: GiftTicket; view: 1 | 2 | 3 }) {
         <GiftHero g={g} />
         <TicketPanel title="Sent">
           <TicketLine label={t("tickets.gift.from")} value={nameOf(g.sender, t("tickets.gift.someone"), locale)} />
-          <TicketLine label={t("tickets.gift.when")} value={when(g.created_at)} />
+          <TicketLine label={t("tickets.gift.when")} value={when(g.created_at, locale)} />
           <TicketLine label={t("tickets.gift.amount")} value={amount} strong />
         </TicketPanel>
       </>
@@ -115,12 +117,12 @@ function StepView({ g, view }: { g: GiftTicket; view: 1 | 2 | 3 }) {
           ) : g.status === "taken_back" ? (
             <>
               <TicketLine label={t("tickets.gift.takenBy")} value={t("tickets.gift.nobody")} />
-              {g.taken_back_at ? <TicketLine label={t("tickets.gift.takenBack")} value={when(g.taken_back_at)} /> : null}
+              {g.taken_back_at ? <TicketLine label={t("tickets.gift.takenBack")} value={when(g.taken_back_at, locale)} /> : null}
             </>
           ) : (
             <>
               <TicketLine label={t("tickets.gift.takenBy")} value={nameOf(g.recipient, t("tickets.gift.aFriend"), locale)} />
-              {g.claimed_at ? <TicketLine label={t("tickets.gift.when")} value={when(g.claimed_at)} /> : null}
+              {g.claimed_at ? <TicketLine label={t("tickets.gift.when")} value={when(g.claimed_at, locale)} /> : null}
               {hold ? <TicketLine label={t("tickets.gift.readyToSpend")} value={t("tickets.gift.inTime", { time: readyIn(hold, undefined, locale) })} /> : null}
             </>
           )}
