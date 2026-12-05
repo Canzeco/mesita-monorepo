@@ -1,5 +1,8 @@
+import { EmptyState } from "@/components/admin-ui";
 import { formatAbsoluteUtc } from "@/lib/format";
 
+// One feed row: the time over the line on a phone, side by side from sm. A
+// long machine string breaks inside the row instead of widening the card.
 export function ActivityFeedList({
   items,
   emptyLabel = "No recent activity in this window.",
@@ -8,19 +11,19 @@ export function ActivityFeedList({
   emptyLabel?: string;
 }) {
   if (items.length === 0) {
-    return <p className="text-muted-foreground px-4 py-8 text-sm">{emptyLabel}</p>;
+    return <EmptyState className="px-4">{emptyLabel}</EmptyState>;
   }
   return (
     <ol className="max-h-[50vh] overflow-y-auto">
       {items.map((item) => (
         <li
           key={item.id}
-          className="border-border/60 grid gap-2 border-b px-4 py-2.5 last:border-b-0 sm:grid-cols-[9.5rem_1fr] sm:items-start sm:gap-3"
+          className="border-border/60 grid gap-1 border-b px-4 py-3 last:border-b-0 sm:grid-cols-[9.5rem_1fr] sm:items-baseline sm:gap-3 sm:py-2.5"
         >
-          <time className="text-muted-foreground font-mono type-meta" dateTime={item.at}>
+          <time className="text-muted-foreground font-mono tabular-nums type-meta" dateTime={item.at}>
             {formatAbsoluteUtc(item.at)}
           </time>
-          <p className="font-mono text-xs leading-relaxed break-all">{item.line}</p>
+          <p className="min-w-0 text-sm leading-relaxed wrap-anywhere">{item.line}</p>
         </li>
       ))}
     </ol>

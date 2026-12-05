@@ -59,13 +59,16 @@ function codeWhen(c: AdminPartnerCode): string {
 function CodeRow({ c, onDeactivate }: { c: AdminPartnerCode; onDeactivate: (c: AdminPartnerCode) => void }) {
   const s = CODE_LABEL[c.status];
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5" data-admin-partner-code={c.status}>
-      <span className="font-mono text-sm font-semibold">{c.code}</span>
-      <Chip tone={s.tone}>{s.label}</Chip>
-      <span className="text-muted-foreground type-meta">{codeWhen(c)}</span>
-      <span className="text-muted-foreground type-meta">{count(c.purchases, "purchase", "purchases")}</span>
+    <li className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3" data-admin-partner-code={c.status}>
+      <span className="flex min-w-0 flex-wrap items-center gap-2">
+        <span className="font-mono text-sm font-semibold break-all">{c.code}</span>
+        <Chip tone={s.tone}>{s.label}</Chip>
+      </span>
+      <span className="text-muted-foreground type-label">
+        {codeWhen(c)} · {count(c.purchases, "purchase", "purchases")}
+      </span>
       {c.status === "active" ? (
-        <Button tone="danger-ghost" size="sm" className="ml-auto" onClick={() => onDeactivate(c)}>
+        <Button tone="danger-ghost" size="sm" className="w-fit sm:ml-auto" onClick={() => onDeactivate(c)}>
           Deactivate
         </Button>
       ) : null}
@@ -77,40 +80,70 @@ function Commissions({ p }: { p: AdminPartner }) {
   const rows = p.commissions ?? [];
   if (rows.length === 0) return <EmptyState>No purchases have used this partner&apos;s codes yet.</EmptyState>;
   return (
-    <div className="-mx-1 overflow-x-auto px-1">
-      <Table className="min-w-[560px]">
-        <THead>
-          <Tr>
-            <Th>Date</Th>
-            <Th>Bought</Th>
-            <Th numeric>Paid</Th>
-            <Th numeric>Commission</Th>
-            <Th>Transfer</Th>
-          </Tr>
-        </THead>
-        <TBody>
-          {rows.map((r) => {
-            const s = commissionStatus(r.status);
-            return (
-              <Tr key={r.id}>
-                <Td className="whitespace-nowrap">{formatShortDate(r.created_at)}</Td>
-                <Td>
-                  {PURCHASE_LABEL[r.purchase_kind] ?? "Other"} <span className="text-muted-foreground font-mono text-xs">{r.code}</span>
-                </Td>
-                <Td numeric>{money(r.amount_paid_cents, r.currency)}</Td>
-                <Td numeric>{money(r.commission_cents, r.currency)}</Td>
-                <Td className="whitespace-nowrap">
-                  <Chip tone={s.tone}>
-                    {s.label}
-                    {r.status === "transferred" && r.transferred_at ? ` ${formatShortDate(r.transferred_at)}` : ""}
-                  </Chip>
-                </Td>
-              </Tr>
-            );
-          })}
-        </TBody>
-      </Table>
-    </div>
+    <>
+      {/* Below sm: one stacked row per purchase, so nothing scrolls sideways
+          at 375 px (MESITA-5751). From sm: the table. */}
+      <ul className="flex flex-col sm:hidden">
+        {rows.map((r) => {
+          const s = commissionStatus(r.status);
+          return (
+            <li key={r.id} className="border-border flex flex-col gap-1.5 border-t py-3 first:border-t-0 first:pt-0">
+              <div className="flex items-start justify-between gap-3">
+                <span className="min-w-0 text-sm">
+                  {PURCHASE_LABEL[r.purchase_kind] ?? "Other"}{" "}
+                  <span className="text-muted-foreground font-mono text-xs break-all">{r.code}</span>
+                </span>
+                <span className="text-muted-foreground type-label shrink-0 whitespace-nowrap">{formatShortDate(r.created_at)}</span>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+                <span className="text-sm tabular-nums">
+                  {money(r.amount_paid_cents, r.currency)} paid ·{" "}
+                  <span className="font-semibold">{money(r.commission_cents, r.currency)}</span> commission
+                </span>
+                <Chip tone={s.tone}>
+                  {s.label}
+                  {r.status === "transferred" && r.transferred_at ? ` ${formatShortDate(r.transferred_at)}` : ""}
+                </Chip>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="-mx-1 hidden overflow-x-auto px-1 sm:block">
+        <Table className="min-w-[560px]">
+          <THead>
+            <Tr>
+              <Th>Date</Th>
+              <Th>Bought</Th>
+              <Th numeric>Paid</Th>
+              <Th numeric>Commission</Th>
+              <Th>Transfer</Th>
+            </Tr>
+          </THead>
+          <TBody>
+            {rows.map((r) => {
+              const s = commissionStatus(r.status);
+              return (
+                <Tr key={r.id}>
+                  <Td className="whitespace-nowrap">{formatShortDate(r.created_at)}</Td>
+                  <Td>
+                    {PURCHASE_LABEL[r.purchase_kind] ?? "Other"} <span className="text-muted-foreground font-mono text-xs">{r.code}</span>
+                  </Td>
+                  <Td numeric>{money(r.amount_paid_cents, r.currency)}</Td>
+                  <Td numeric>{money(r.commission_cents, r.currency)}</Td>
+                  <Td className="whitespace-nowrap">
+                    <Chip tone={s.tone}>
+                      {s.label}
+                      {r.status === "transferred" && r.transferred_at ? ` ${formatShortDate(r.transferred_at)}` : ""}
+                    </Chip>
+                  </Td>
+                </Tr>
+              );
+            })}
+          </TBody>
+        </Table>
+      </div>
+    </>
   );
 }
 

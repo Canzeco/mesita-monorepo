@@ -38,6 +38,7 @@ export function RetriesCard({
           value={cfg.retry.maxAttempts}
           disabled={pending}
           onChange={set("maxAttempts")}
+          unit="calls"
           reason="internal-reservation-call-place stops after this many"
         />
         <RetryField
@@ -46,6 +47,7 @@ export function RetriesCard({
           value={cfg.retry.expireBeforeMinutes}
           disabled={pending}
           onChange={set("expireBeforeMinutes")}
+          unit="min"
           reason="cron-reservations-retry ends it as Expired and tells the guest"
         />
       </div>
@@ -65,6 +67,7 @@ function RetryField({
   value,
   disabled,
   onChange,
+  unit,
   reason,
 }: {
   name: RetryKey;
@@ -72,6 +75,8 @@ function RetryField({
   value: number;
   disabled: boolean;
   onChange: (v: number) => void;
+  /** The number's unit, read beside its range: "1–20 calls". */
+  unit: string;
   reason: string;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -83,7 +88,7 @@ function RetryField({
       label={label}
       labelRight={
         <span className="text-muted-foreground type-meta shrink-0 tabular-nums">
-          {bounds.min}–{bounds.max}
+          {bounds.min}–{bounds.max} {unit}
         </span>
       }
       type="text"
@@ -110,7 +115,11 @@ function RetryField({
         error ? (
           <span className="text-warning">{error}</span>
         ) : (
-          <KnobState kind="enforced" reason={reason} />
+          // The reason names an Edge Function, one long word: it breaks
+          // inside the field at 375 px instead of widening the card.
+          <span className="min-w-0 break-words">
+            <KnobState kind="enforced" reason={reason} />
+          </span>
         )
       }
     />

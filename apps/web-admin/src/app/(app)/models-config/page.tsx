@@ -15,13 +15,13 @@ export default async function ModelsConfigPage() {
     getEnricherModelSettings(),
   ]);
   return (
-    <div className="flex flex-col gap-6">
-    <ModelsConfigClient
-      initialConfig={models.ok ? models.data : null}
-      initialEnricher={enricher.ok ? enricher.data : null}
-      loadError={!models.ok ? models.error : !enricher.ok ? enricher.error : null}
-    />
-    <FaqCard items={MODELS_FAQS} />
+    <div className="flex flex-col gap-6 sm:gap-8">
+      <ModelsConfigClient
+        initialConfig={models.ok ? models.data : null}
+        initialEnricher={enricher.ok ? enricher.data : null}
+        loadError={!models.ok ? models.error : !enricher.ok ? enricher.error : null}
+      />
+      <FaqCard items={MODELS_FAQS} />
     </div>
   );
 }

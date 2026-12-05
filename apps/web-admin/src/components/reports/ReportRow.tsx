@@ -4,13 +4,16 @@ import { businessPlaceHref } from "@/lib/business-url";
 import { PlaceDoor } from "@/components/PlaceDoor";
 import { formatAbsoluteUtc } from "@/lib/format";
 import { reportReasonLabel } from "@/lib/report-reasons";
+import { WhoWhen } from "@/components/reports/WhoWhen";
 
-// ONE GUEST REPORT, read-only (MESITA-3024). Activity › Feedback and Single
-// Place › Admin › Reports draw the same row:
-//   line 1  the place (a link to its Admin tab, where Reports lives; left out
-//           inside a place's own card) and the reason as a small chip
-//   line 2  the note, wrapped, never cut (at most 500 characters)
-//   line 3  who and when, muted
+// ONE GUEST REPORT, read-only (MESITA-3024). Every feedback row reads the
+// same three lines (design pass, MESITA-5738):
+//   line 1  what it is about: the place (a link to its Admin tab, where
+//           Reports lives; left out when `showPlace` is false) and the reason
+//           as a neutral chip. A long place name wraps, never widens the row.
+//   line 2  what they wrote, wrapped, never cut (at most 500 characters); a
+//           report sent without a note says so, muted
+//   line 3  who and when, muted; the time never breaks across lines
 // The note is plain text: React escapes it.
 
 function guestLine(r: AdminPlaceReport): string {
@@ -26,12 +29,12 @@ export function ReportRow({
   showPlace: boolean;
 }) {
   return (
-    <li className="border-border flex flex-col gap-1 border-t py-3 first:border-t-0 first:pt-0">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+    <li className="border-border flex min-w-0 flex-col gap-1.5 border-t py-4 first:border-t-0 first:pt-0 last:pb-0">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         {showPlace ? (
           <PlaceDoor
             href={businessPlaceHref(report.place_id, "admin")}
-            className={`rounded-full text-sm font-semibold underline-offset-2 hover:underline ${FOCUS_RING_CLASS}`}
+            className={`min-w-0 rounded-full text-sm font-semibold break-words underline-offset-2 hover:underline ${FOCUS_RING_CLASS}`}
           >
             {report.place_name}
           </PlaceDoor>
@@ -40,10 +43,10 @@ export function ReportRow({
       </div>
       {report.note ? (
         <p className="text-sm leading-relaxed break-words whitespace-pre-line">{report.note}</p>
-      ) : null}
-      <span className="text-muted-foreground type-meta">
-        {guestLine(report)} · {formatAbsoluteUtc(report.created_at)}
-      </span>
+      ) : (
+        <p className="text-muted-foreground text-sm italic">No note.</p>
+      )}
+      <WhoWhen who={guestLine(report)} at={report.created_at} when={formatAbsoluteUtc(report.created_at)} />
     </li>
   );
 }

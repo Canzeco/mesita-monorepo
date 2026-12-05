@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { ConfigPageLayout } from "@/components/admin-ui";
+import { ConfigPageLayout, Spinner } from "@/components/admin-ui";
 import { getReservationsConfig } from "./actions";
 import { CallCostCard, CallCostShell } from "./CallCostCard";
 import { ReservationsConfigClient } from "./ReservationsConfigClient";
@@ -26,8 +26,11 @@ export default async function ReservationsConfigPage() {
       >
         <Suspense
           fallback={
+            // Bones while ElevenLabs is read, the kit's loading form.
             <CallCostShell>
-              <p className="text-muted-foreground mt-5 text-sm">Reading ElevenLabs…</p>
+              <div className="mt-2">
+                <Spinner label="Reading ElevenLabs" />
+              </div>
             </CallCostShell>
           }
         >

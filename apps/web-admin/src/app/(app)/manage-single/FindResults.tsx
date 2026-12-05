@@ -32,6 +32,7 @@ import {
 import {
   Button,
   Chip,
+  EmptyState,
   FOCUS_RING_CLASS,
   Table,
   TBody,
@@ -67,10 +68,11 @@ const PIN_PLACE_HEAD = `sticky left-0 sm:left-36 ${PIN_HEAD_BG}`;
 const PIN_HELD_CELL = `hidden sticky left-0 w-36 min-w-36 max-w-36 sm:table-cell ${PIN_CELL_BG}`;
 const PIN_PLACE_CELL = `sticky left-0 sm:left-36 ${PIN_CELL_BG}`;
 
-/** The table's card: bled to the pane's edges on a phone, a rounded card
- *  from 640px. */
+/** The table's card: bled to the Find card's edges on a phone (exactly its
+ *  `p-4`, so nothing pokes past the card at 375 px), a rounded card from
+ *  640px. */
 const FIND_TABLE_FRAME =
-  "border-border bg-card -mx-5 mt-5 overflow-hidden border-y sm:mx-0 sm:rounded-2xl sm:border";
+  "border-border bg-card -mx-4 mt-5 overflow-hidden border-y sm:mx-0 sm:rounded-2xl sm:border";
 
 export const rowNameId = (i: number) => `find-row-name-${i}`;
 
@@ -142,19 +144,21 @@ export function FindResults({
 
   if (rows.length === 0) {
     const allFailed = ranks && WORD_RANK_COLUMNS.every((s) => failed.has(s.key));
+    // "No place found": the kit's EmptyState, the lead line in ink and the
+    // way out under it. When every source failed, the notes say why instead.
     return (
       <div className="mt-5">
         {allFailed ? null : ranks ? (
-          <>
-            <p className="text-sm">Nothing on Mesita or Google matches “{query}”.</p>
-            <p className="text-muted-foreground mt-1 text-sm">
-              Paste its Google Place ID (ChIJ…) to look it up directly.
-            </p>
-          </>
+          <EmptyState className="py-4">
+            <span className="text-foreground block break-words">
+              Nothing on Mesita or Google matches “{query}”.
+            </span>
+            <span className="mt-1 block">Paste its Google Place ID (ChIJ…) to look it up directly.</span>
+          </EmptyState>
         ) : (
-          <p className="text-sm">
+          <EmptyState className="py-4">
             Mesita has no places yet. Paste a Google Place ID (ChIJ…) to create the first.
-          </p>
+          </EmptyState>
         )}
         <NoteLines notes={result.notes} />
       </div>
@@ -315,7 +319,9 @@ function Pager({
   onPage: (page: number) => void;
 }) {
   return (
-    <nav aria-label="Pages" className="flex items-center gap-4">
+    // Pinned to the frame's left edge, so on a phone the pager stays in view
+    // however far the state columns have scrolled.
+    <nav aria-label="Pages" className="sticky left-0 flex w-fit items-center gap-4">
       <Button tone="ghost" size="sm" disabled={page === 0} onClick={() => onPage(page - 1)}>
         Previous
       </Button>
@@ -628,7 +634,7 @@ function ActionCell({
           {adding ? "Creating…" : "Create"}
         </Button>
       ) : null}
-      <span aria-live="polite" className="max-w-56">
+      <span aria-live="polite" className="max-w-56 break-words">
         {phase === "idle" && enrichError ? (
           <span className="inline-flex items-center gap-1.5 text-left type-label text-destructive">
             <StateIcon state="error" />
@@ -654,7 +660,7 @@ function ActionCell({
 function NoteLines({ notes }: { notes: FindResult["notes"] }) {
   if (notes.length === 0) return null;
   return (
-    <ul className="mt-3 space-y-1">
+    <ul className="mt-3 space-y-1 break-words">
       {notes.map((n) => (
         <li
           key={n.text}

@@ -251,9 +251,12 @@ export function WriteBox({
               {labelled ? (
                 <p className="type-eyebrow mb-2">{group.label}</p>
               ) : null}
-              <div className="flex flex-wrap items-start gap-3">
+              {/* One action per row on a phone, each with its note under it,
+                  so a long note never squeezes its neighbour; side by side
+                  from sm. */}
+              <div className="grid gap-3 sm:flex sm:flex-wrap sm:items-start">
                 {group.actions.map((action) => (
-                  <div key={action} className="flex flex-col gap-1">
+                  <div key={action} className="flex flex-col items-start gap-1">
                     <ActionButton
                       label={BUTTONS[action].label}
                       variant={BUTTONS[action].variant}
@@ -275,7 +278,9 @@ export function WriteBox({
         {done > 0 || (failed > 0 && !running) ? (
           <div className="mt-3 flex flex-wrap items-center gap-3">
             {done > 0 ? (
-              <span className="text-muted-foreground text-xs tabular-nums">{summary}</span>
+              <span className="text-foreground text-sm font-medium tabular-nums" aria-live="polite">
+                {summary}
+              </span>
             ) : null}
             {failed > 0 && !running ? (
               <Button tone="ghost" size="sm" onClick={() => copyIds("error")}>
@@ -306,21 +311,26 @@ function ResultList({
           const r = results[id];
           if (!r) return null;
           return (
-            <li key={id} className="flex items-center gap-3 px-4 py-3 text-sm">
-              <StateIcon state={r.state} />
+            <li key={id} className="flex items-start gap-3 px-3 py-3 text-sm sm:px-4">
+              {/* mt-0.5 sets the 16px glyph on the first line's centre. */}
+              <span className="mt-0.5">
+                <StateIcon state={r.state} />
+              </span>
               <div className="min-w-0 flex-1">
+                {/* A name truncates on one line; a bare Google Place ID
+                    breaks inside the row instead of widening it at 375px. */}
                 {r.name ? (
-                  <span className="truncate font-medium">{r.name}</span>
+                  <p className="truncate font-medium">{r.name}</p>
                 ) : (
-                  <span className="text-muted-foreground font-mono text-xs">
+                  <p className="text-muted-foreground font-mono text-xs break-all">
                     {id}
-                  </span>
+                  </p>
                 )}
                 {r.detail ? (
                   <p className="text-muted-foreground type-label">{r.detail}</p>
                 ) : null}
                 {r.error ? (
-                  <p className="text-destructive type-label">{r.error}</p>
+                  <p className="text-destructive type-label break-words">{r.error}</p>
                 ) : null}
               </div>
             </li>

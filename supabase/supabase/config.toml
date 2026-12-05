@@ -961,3 +961,11 @@ verify_jwt = true
 
 [functions.admin-partner-code-deactivate]
 verify_jwt = true
+
+# MESITA-5736: Admin › Limits reads every limit with its recent hits and
+# changes one limit's number or switches it on or off.
+[functions.admin-limits-list]
+verify_jwt = true
+
+[functions.admin-limit-set]
+verify_jwt = true

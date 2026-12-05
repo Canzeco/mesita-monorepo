@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Play } from "lucide-react";
 import { Button, Chip, type ChipTone, Notice, SectionCard } from "@/components/admin-ui";
+import { formatDateTime } from "@/lib/format";
 import { runApiHealthProbes } from "./actions";
 import { ALL_PROBE_IDS, KNOWN_PROBES, type ProbeResult, type Verdict } from "./catalog";
 
@@ -47,13 +48,13 @@ function ProbeCard({
     >
       <div className="mt-4 flex flex-col gap-3">
         {result ? (
-          <div className="border-border/60 bg-muted/30 rounded-xl border p-3">
-            <p className="text-foreground text-xs leading-relaxed">{result.detail}</p>
+          <div className="border-border/60 bg-muted/30 rounded-xl border p-3 sm:p-4">
+            <p className="text-foreground text-sm leading-relaxed break-words">{result.detail}</p>
             <div className="text-muted-foreground mt-2 flex flex-wrap gap-x-3 gap-y-1 type-meta">
               {result.httpStatus !== null ? <span>HTTP {result.httpStatus}</span> : null}
               {result.latencyMs !== null ? <span>{result.latencyMs} ms</span> : null}
               {result.envKeys.length > 0 ? (
-                <span className="font-mono">{result.envKeys.join(" / ")}</span>
+                <span className="font-mono break-all">{result.envKeys.join(" / ")}</span>
               ) : null}
             </div>
           </div>
@@ -62,6 +63,7 @@ function ProbeCard({
         <Button
           tone="secondary"
           size="sm"
+          className="self-start"
           pending={busy}
           icon={<Play className="h-3 w-3" />}
           onClick={onRun}
@@ -117,7 +119,7 @@ export function BillingTestClient() {
             Google Places) bill a token per run — pennies against not knowing
             who went dark.
             {checkedAt
-              ? ` Last sweep ${new Date(checkedAt).toLocaleString()}.`
+              ? ` Last sweep ${formatDateTime(checkedAt)}.`
               : ""}
           </>
         }

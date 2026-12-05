@@ -29,20 +29,38 @@ function levelTone(level: string | null): ChipTone {
   return "neutral";
 }
 
+// An error or warning line wears its tone across the whole row, not only on
+// its chip, so it stands out while scrolling. The time and the level share one
+// line on a phone; from sm they are columns.
+const ROW_TONE: Record<ChipTone, string> = {
+  danger: "bg-destructive/5",
+  warning: "bg-warning-subtle/40",
+  success: "",
+  neutral: "",
+};
+
 function RenderLine({ line }: { line: LogLine }) {
+  const tone = levelTone(line.level);
   return (
-    <li className="border-border/60 grid gap-2 border-b px-4 py-2.5 last:border-b-0 sm:grid-cols-[9.5rem_4.5rem_1fr] sm:items-start sm:gap-3">
-      <time className="text-muted-foreground font-mono type-meta" dateTime={line.timestamp}>
-        {formatAbsoluteUtc(line.timestamp)}
-      </time>
-      <Chip tone={levelTone(line.level)} className="w-fit">
-        {line.level ?? "line"}
-      </Chip>
+    <li
+      className={[
+        "border-border/60 grid gap-1.5 border-b px-4 py-3 last:border-b-0 sm:grid-cols-[9.5rem_5rem_1fr] sm:items-baseline sm:gap-3 sm:py-2.5",
+        ROW_TONE[tone],
+      ].join(" ")}
+    >
+      <div className="flex items-center gap-2 sm:contents">
+        <time className="text-muted-foreground font-mono tabular-nums type-meta" dateTime={line.timestamp}>
+          {formatAbsoluteUtc(line.timestamp)}
+        </time>
+        <Chip tone={tone} className="w-fit">
+          {line.level ?? "line"}
+        </Chip>
+      </div>
       <div className="min-w-0">
         {line.task ? (
-          <p className="text-muted-foreground mb-0.5 type-meta">{line.task}</p>
+          <p className="text-muted-foreground mb-0.5 type-meta wrap-anywhere">{line.task}</p>
         ) : null}
-        <p className="font-mono text-xs leading-relaxed break-all whitespace-pre-wrap">
+        <p className="font-mono text-xs leading-relaxed whitespace-pre-wrap wrap-anywhere">
           {line.message || "—"}
         </p>
       </div>
@@ -109,10 +127,12 @@ export function LogsClient({
   const shown = useMemo(() => filterLines(lines, query), [lines, query]);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
+    <div className="flex flex-col gap-4 sm:gap-6">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-muted-foreground type-meta">Updates every minute.</span>
         <Button
           tone="secondary"
+          size="sm"
           pending={refreshing}
           onClick={() => void refresh()}
           icon={<RefreshCw className="h-3.5 w-3.5" />}
@@ -121,47 +141,60 @@ export function LogsClient({
         </Button>
       </div>
 
-      {summaryError ? <Notice>{summaryError}</Notice> : null}
       <SectionCard
         title="Recent activity"
-        right={<span className="text-muted-foreground type-meta">{summary?.recentFeed.length ?? 0} items</span>}
+        right={
+          summary ? (
+            <span className="text-muted-foreground tabular-nums type-meta">
+              {summary.recentFeed.length} {summary.recentFeed.length === 1 ? "item" : "items"}
+            </span>
+          ) : null
+        }
       >
-        <div className="border-border mt-4 overflow-hidden rounded-xl border">
-          <ActivityFeedList items={summary?.recentFeed ?? []} />
-        </div>
+        {summaryError ? <Notice className="mt-4">{summaryError}</Notice> : null}
+        {summary ? (
+          <div className="border-border mt-4 overflow-hidden rounded-xl border">
+            <ActivityFeedList items={summary.recentFeed} />
+          </div>
+        ) : null}
       </SectionCard>
 
-      <Collapsible summary="Enrichment workflow">
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+      <SectionCard
+        title="Enrichment workflow"
+        subtitle="Raw lines from the last day, for deep debugging."
+      >
+        <Collapsible summary="Show lines">
           <SearchField
             value={query}
             onChange={setQuery}
             placeholder="Filter lines"
             aria-label="Filter lines"
-            className="min-w-0 flex-1"
+            className="mb-4 w-full"
           />
-        </div>
-        {logsError ? <Notice className="mb-4">{logsError}</Notice> : null}
-        <div className="text-muted-foreground mb-2 flex items-center justify-between type-meta">
-          <span>
-            {shown.length} {shown.length === 1 ? "line" : "lines"}
-          </span>
-          {hasMore ? <span>Newest 100. Older lines were left off.</span> : null}
-        </div>
-        {shown.length === 0 ? (
-          logsError ? null : (
-            <EmptyState>
-              {lines.length === 0
-                ? "No lines in the last day."
-                : "No lines match that filter."}
-            </EmptyState>
-          )
-        ) : (
-          <ol className="border-border bg-card max-h-[50vh] overflow-y-auto rounded-xl border">
-            {shown.map((line) => <RenderLine key={line.id} line={line} />)}
-          </ol>
-        )}
-      </Collapsible>
+          {logsError ? <Notice className="mb-4">{logsError}</Notice> : null}
+          {logsError && lines.length === 0 ? null : (
+            <div className="text-muted-foreground mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 type-meta">
+              <span className="tabular-nums">
+                {shown.length} {shown.length === 1 ? "line" : "lines"}
+              </span>
+              {hasMore ? <span>Newest 100. Older lines were left off.</span> : null}
+            </div>
+          )}
+          {shown.length === 0 ? (
+            logsError ? null : (
+              <EmptyState>
+                {lines.length === 0
+                  ? "No lines in the last day."
+                  : "No lines match that filter."}
+              </EmptyState>
+            )
+          ) : (
+            <ol className="border-border bg-card max-h-[60vh] overflow-y-auto rounded-xl border">
+              {shown.map((line) => <RenderLine key={line.id} line={line} />)}
+            </ol>
+          )}
+        </Collapsible>
+      </SectionCard>
     </div>
   );
 }
