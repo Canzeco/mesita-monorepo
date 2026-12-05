@@ -1,5 +1,6 @@
 import { ShieldWarningIcon } from "@phosphor-icons/react/dist/ssr";
 
-// Security › Suspensions (MESITA-4899): the rules on closed tickets, and the
-// guests they suspended.
-export const SECURITY_PARENT = { href: "/security", label: "Suspensions", Icon: ShieldWarningIcon } as const;
+// Security › Limits (MESITA-5756, was Suspensions since MESITA-4899): every
+// limit with its number and hits, and suspension as the strictest limit. The
+// route stays /security.
+export const SECURITY_PARENT = { href: "/security", label: "Limits", Icon: ShieldWarningIcon } as const;
