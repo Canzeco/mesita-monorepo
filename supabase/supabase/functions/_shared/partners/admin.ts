@@ -43,8 +43,13 @@ export type PartnerCodeStatus = "active" | "expired" | "deactivated";
 export type PartnerStripeStatus = "none" | "onboarding" | "ready";
 
 /** One currency's figures. paid_cents: what payers were charged with the
- *  code. commission_cents: what the partner earns and keeps (pending or
- *  transferred). transferred_cents: the part already sent to Stripe. */
+ *  code. commission_cents: what the partner earns and keeps: pending or
+ *  transferred commissions, less what a refund or a dispute took back of
+ *  them (the partner console's rule, reads.ts foldPurchases and the web
+ *  app's commissionTotals). transferred_cents: of that, what Mesita's
+ *  transfers moved to the partner's Stripe account and Stripe did not
+ *  reverse: the commission less a debt netted out of it before its
+ *  transfer, less what was reversed (MESITA-5935). */
 export type CurrencyTotals = {
   currency: string;
   purchases: number;
@@ -124,6 +129,9 @@ type CommissionAmounts = {
   commission_cents: number;
   currency: string;
   status: string;
+  taken_back_cents?: number | null;
+  reversed_cents?: number | null;
+  netted_cents?: number | null;
 };
 
 type CommissionRow = CommissionAmounts & {
@@ -165,6 +173,19 @@ export function partnerStripeStatus(
 /** Commissions the partner keeps: recorded and not reversed, owed back or void. */
 const KEPT = new Set(["pending", "transferred"]);
 
+/** What the partner keeps of one commission: less what was taken back. Pure. */
+export function keptCents(r: Pick<CommissionAmounts, "commission_cents" | "taken_back_cents">): number {
+  return Math.max(0, r.commission_cents - (r.taken_back_cents ?? 0));
+}
+
+/** What one transferred commission's transfer left in the partner's
+ *  account: what it moved (the commission less a debt netted out of it;
+ *  nothing when a debt consumed it whole and no transfer was made) less what
+ *  Stripe reversed. Pure. */
+export function sentCents(r: Pick<CommissionAmounts, "commission_cents" | "netted_cents" | "reversed_cents">): number {
+  return Math.max(0, r.commission_cents - (r.netted_cents ?? 0) - (r.reversed_cents ?? 0));
+}
+
 /** Sums commission rows per currency, currencies in alphabetical order. Pure. */
 export function totalsByCurrency(rows: CommissionAmounts[]): CurrencyTotals[] {
   const by = new Map<string, CurrencyTotals>();
@@ -173,8 +194,8 @@ export function totalsByCurrency(rows: CommissionAmounts[]): CurrencyTotals[] {
       { currency: r.currency, purchases: 0, paid_cents: 0, commission_cents: 0, transferred_cents: 0 };
     t.purchases += 1;
     t.paid_cents += r.amount_paid_cents;
-    if (KEPT.has(r.status)) t.commission_cents += r.commission_cents;
-    if (r.status === "transferred") t.transferred_cents += r.commission_cents;
+    if (KEPT.has(r.status)) t.commission_cents += keptCents(r);
+    if (r.status === "transferred") t.transferred_cents += sentCents(r);
     by.set(r.currency, t);
   }
   return [...by.values()].sort((a, b) => a.currency.localeCompare(b.currency));
@@ -268,7 +289,7 @@ export async function listPartnersForAdmin(
       ),
       readAllPages<CommissionRow>((from, to) =>
         admin.from("partner_commissions")
-          .select("id, partner_id, code, purchase_kind, amount_paid_cents, commission_cents, currency, status, created_at, transferred_at")
+          .select("id, partner_id, code, purchase_kind, amount_paid_cents, commission_cents, currency, status, created_at, transferred_at, taken_back_cents, reversed_cents, netted_cents")
           .eq("livemode", opts.livemode)
           .order("created_at", { ascending: false }).order("id").range(from, to) as unknown as Page<CommissionRow>
       ),

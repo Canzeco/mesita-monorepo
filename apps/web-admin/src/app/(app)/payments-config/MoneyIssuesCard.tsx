@@ -28,6 +28,9 @@ const CHECK_NAMES: Record<string, string> = {
   duplicate_intent: "One Stripe charge on two rows",
   refund_over_charge: "Refunded more than was charged",
   stripe_event_unfinished: "A Stripe event never finished",
+  // MESITA-5935: Partners.
+  partner_debt_other_currency: "A partner owes a take-back in a currency their later commissions aren't in",
+  partner_commission_held: "A commission waits for a partner who left the program",
   // MESITA-5839: written by the refund paths, not the nightly run.
   fee_currency_mismatch: "Mesita's fee at Stripe is in another currency than its purchase",
   fee_returned_failed: "Couldn't read from Stripe how much of Mesita's fee a refund returned",

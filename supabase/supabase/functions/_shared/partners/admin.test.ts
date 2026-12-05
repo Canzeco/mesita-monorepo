@@ -12,6 +12,7 @@ import { requireSuperAdmin } from "../core/auth-super-admin.ts";
 import { fakeAdmin, type FakeOp, type FakeResult } from "../testing/fake-admin.ts";
 import { checkPartnerCode } from "./code.ts";
 import { deactivatePartnerCode, foldPartners, listPartnersForAdmin, partnerCodeStatus, totalsByCurrency } from "./admin.ts";
+import { foldPurchases } from "./reads.ts";
 
 const NOW = Date.parse("2026-12-05T12:00:00Z");
 const ADMIN = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -87,6 +88,33 @@ Deno.test("totals are per currency in minor units; a reversed, owed-back or void
     { currency: "usd", purchases: 1, paid_cents: 4500, commission_cents: 0, transferred_cents: 0 },
   ]);
   for (const row of t) for (const v of [row.paid_cents, row.commission_cents, row.transferred_cents]) assert(Number.isInteger(v));
+});
+
+Deno.test("MESITA-5935: Admin's kept total is the partner console's for the same rows (less what was taken back); transferred is what the transfers left", () => {
+  const rows = [
+    // Transferred, a debt of 3000 netted out first: the transfer moved 24000.
+    commission({ status: "transferred", netted_cents: 3000 }),
+    // Transferred, then half refunded: 13500 taken back and reversed.
+    commission({ status: "transferred", taken_back_cents: 13500, reversed_cents: 13500 }),
+    // Transferred for zero: a debt consumed it whole.
+    commission({ status: "transferred", netted_cents: 27000 }),
+    // Pending; and one reversed in full, one void.
+    commission(),
+    commission({ status: "reversed", taken_back_cents: 27000, reversed_cents: 27000 }),
+    commission({ status: "void" }),
+  ];
+  const [mxn] = totalsByCurrency(rows);
+  // The partner console: purchases' commission_cents (reads.ts, less what was
+  // taken back) summed over pending and transferred (web app commissionTotals).
+  const consoleTotal = foldPurchases(
+    rows.map((r) => ({ ...r, purchase_id: r.id, stripe_transfer_id: null, reversed_at: null })) as never,
+    new Map(),
+    new Map(),
+    new Map(),
+  ).filter((p) => p.status === "pending" || p.status === "transferred").reduce((t, p) => t + p.commission_cents, 0);
+  assertEquals(mxn.commission_cents, consoleTotal);
+  assertEquals(mxn.commission_cents, 27000 + 13500 + 27000 + 27000);
+  assertEquals(mxn.transferred_cents, 24000 + 13500 + 0);
 });
 
 Deno.test("the list returns each partner with their codes, statuses and totals", async () => {

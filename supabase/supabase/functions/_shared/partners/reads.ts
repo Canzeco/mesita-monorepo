@@ -44,6 +44,7 @@ import { readAllPages } from "../admin/people.ts";
 import { readPlaces } from "../places/place-read.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
 import {
+  keptCents,
   partnerCodeOf,
   type PartnerCodeStatus,
   partnerCodeStatus,
@@ -261,7 +262,8 @@ export function foldPurchases(
       ...boughtOf(r, p, c),
       place_name,
       amount_paid_cents: r.amount_paid_cents,
-      commission_cents: Math.max(0, r.commission_cents - (r.taken_back_cents ?? 0)),
+      // The one rule Admin › Partners sums too (admin.ts keptCents).
+      commission_cents: keptCents(r),
       taken_back_cents: r.taken_back_cents ?? 0,
       owed_back_cents: Math.max(0, (r.owed_back_cents ?? 0) - (r.recovered_cents ?? 0)),
       netted_cents: r.netted_cents ?? 0,
