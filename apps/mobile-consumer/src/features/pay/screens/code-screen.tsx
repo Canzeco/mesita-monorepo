@@ -1,13 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigation } from "expo-router";
 import { type ComponentRef, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { AccessibilityInfo, AppState, findNodeHandle, Modal, Pressable, StyleSheet, View } from "react-native";
+import { AccessibilityInfo, AppState, findNodeHandle, Pressable, StyleSheet, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { Button } from "@/components/button";
 import { Icon } from "@/components/icon";
 import { Screen } from "@/components/screen";
+import { Sheet } from "@/components/sheet";
 import { StatusBox, type TicketStatus } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
@@ -523,20 +524,18 @@ function Handshake({ you, waiter }: { you: boolean; waiter: boolean }) {
 function Why({ open, bill, onClose }: { open: boolean; bill: GuestBill | null; onClose: () => void }) {
   const quote = bill?.quote;
   return (
-    <Modal visible={open} animationType="slide" onRequestClose={onClose}>
-      <View style={styles.sheet}>
-        <Text role="title">Why?</Text>
-        {bill && quote ? (
-          <View style={styles.lines}>
-            <Line label="Bill" value={moneyLabel(bill.billCents ?? 0, bill.currency)} />
-            {quote.creditCents > 0 ? <Line label="Your credits" value={`−${moneyLabel(quote.creditCents, bill.currency)}`} /> : null}
-            {bill.tipCents > 0 ? <Line label={bill.billCents ? `Tip · ${Math.round((bill.tipCents * 100) / bill.billCents)}%` : "Tip"} value={moneyLabel(bill.tipCents, bill.currency)} /> : null}
-            {/* No cashback line: cashback is off in the MVP (MESITA-5145). */}
-          </View>
-        ) : null}
-        <Button label="Close" kind="secondary" onPress={onClose} />
-      </View>
-    </Modal>
+    <Sheet open={open} onClose={onClose}>
+      <Text role="title">Why?</Text>
+      {bill && quote ? (
+        <View style={styles.lines}>
+          <Line label="Bill" value={moneyLabel(bill.billCents ?? 0, bill.currency)} />
+          {quote.creditCents > 0 ? <Line label="Your credits" value={`−${moneyLabel(quote.creditCents, bill.currency)}`} /> : null}
+          {bill.tipCents > 0 ? <Line label={bill.billCents ? `Tip · ${Math.round((bill.tipCents * 100) / bill.billCents)}%` : "Tip"} value={moneyLabel(bill.tipCents, bill.currency)} /> : null}
+          {/* No cashback line: cashback is off in the MVP (MESITA-5145). */}
+        </View>
+      ) : null}
+      <Button label="Close" kind="secondary" onPress={onClose} />
+    </Sheet>
   );
 }
 
@@ -552,14 +551,12 @@ function Line({ label, value }: { label: string; value: string }) {
 /** The ✕'s confirm (the web's LocalDialog): it ends the ticket for both sides. */
 function Cancel({ open, accepted, busy, onKeep, onCancel }: { open: boolean; accepted: boolean; busy: boolean; onKeep: () => void; onCancel: () => void }) {
   return (
-    <Modal visible={open} animationType="slide" onRequestClose={onKeep}>
-      <View style={styles.sheet}>
-        <Text role="title">Cancel this ticket?</Text>
-        <Text role="body" tone="muted">{`It ends for you and the waiter.${accepted ? " Your held credits come back to your Wallet." : ""}`}</Text>
-        <Button label="Keep ticket" kind="secondary" onPress={onKeep} />
-        <Button label="Cancel ticket" kind="danger" busy={busy} disabled={busy} onPress={onCancel} />
-      </View>
-    </Modal>
+    <Sheet open={open} onClose={onKeep}>
+      <Text role="title">Cancel this ticket?</Text>
+      <Text role="body" tone="muted">{`It ends for you and the waiter.${accepted ? " Your held credits come back to your Wallet." : ""}`}</Text>
+      <Button label="Keep ticket" kind="secondary" onPress={onKeep} />
+      <Button label="Cancel ticket" kind="danger" busy={busy} disabled={busy} onPress={onCancel} />
+    </Sheet>
   );
 }
 
@@ -605,7 +602,6 @@ const styles = StyleSheet.create({
   notMine: { minHeight: 44, justifyContent: "center" },
   clock: { textAlign: "center" },
   close: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.lg },
-  sheet: { flex: 1, backgroundColor: colors.paper, padding: space.lg, gap: space.md },
   lines: { gap: space.sm },
   line: { flexDirection: "row", justifyContent: "space-between", gap: space.md },
 });

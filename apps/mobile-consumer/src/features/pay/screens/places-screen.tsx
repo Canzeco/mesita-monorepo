@@ -1,9 +1,9 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { FlatList, Modal, Pressable, StyleSheet, TextInput, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { Icon } from "@/components/icon";
+import { Sheet } from "@/components/sheet";
 import { Text } from "@/components/text";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { useT } from "@/lib/i18n/useT";
@@ -39,7 +39,6 @@ export function PlacesSheet({
   door: PayDoor;
 }) {
   const t = useT();
-  const insets = useSafeAreaInsets();
   const [query, setQuery] = useState("");
   // The search asks the server a moment after typing stops.
   const [q, setQ] = useState("");
@@ -66,47 +65,45 @@ export function PlacesSheet({
   const onRetry = () => void pages.refetch();
 
   return (
-    <Modal visible={open} animationType="slide" onRequestClose={onClose}>
-      <View style={[styles.sheet, { paddingTop: insets.top }]}>
-        <View style={styles.head}>
-          <Text role="title" style={styles.title}>{door === "prepay" ? "Buy Credits" : t("pay.payBill")}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.close}>
-            <Icon strokeWidth={2.25} name="x" size={24} />
+    <Sheet open={open} onClose={onClose} flush>
+      <View style={styles.head}>
+        <Text role="title" style={styles.title}>{door === "prepay" ? "Buy Credits" : t("pay.payBill")}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.close}>
+          <Icon strokeWidth={2.25} name="x" size={24} />
+        </Pressable>
+      </View>
+      <TextInput
+        value={query}
+        onChangeText={setQuery}
+        placeholder="Search a place"
+        placeholderTextColor={colors.muted}
+        style={styles.search}
+        autoCorrect={false}
+      />
+      <View style={styles.banner}>
+        <Text role="small" style={{ color: colors.testBannerInk }}>Tip: Buy credits before paying bill to get bonus.</Text>
+      </View>
+      {failed ? (
+        <View style={styles.note}>
+          <Text role="label">{"Couldn't load the places"}</Text>
+          <Text role="small" tone="muted">Check your connection and try again.</Text>
+          <Pressable accessibilityRole="button" onPress={onRetry}>
+            <Text role="label">Try again</Text>
           </Pressable>
         </View>
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search a place"
-          placeholderTextColor={colors.muted}
-          style={styles.search}
-          autoCorrect={false}
-        />
-        <View style={styles.banner}>
-          <Text role="small" style={{ color: colors.testBannerInk }}>Tip: Buy credits before paying bill to get bonus.</Text>
-        </View>
-        {failed ? (
-          <View style={styles.note}>
-            <Text role="label">{"Couldn't load the places"}</Text>
-            <Text role="small" tone="muted">Check your connection and try again.</Text>
-            <Pressable accessibilityRole="button" onPress={onRetry}>
-              <Text role="label">Try again</Text>
-            </Pressable>
-          </View>
-        ) : null}
-        {loading ? <Text role="body" tone="muted" style={styles.note}>Loading places.</Text> : null}
-        <FlatList
-          data={shown}
-          onEndReached={pages.hasNextPage && !pages.isFetchingNextPage ? () => void pages.fetchNextPage() : undefined}
-          onEndReachedThreshold={0.5}
-          keyExtractor={(p) => p.place_id}
-          // White cards on a grey ground, both lists (MESITA-5249, the web's).
-          style={styles.groundGrey}
-          contentContainerStyle={styles.list}
-          renderItem={({ item }) => <PlaceCard place={item} door={door} onPick={onPick} onPay={onPay} />}
-        />
-      </View>
-    </Modal>
+      ) : null}
+      {loading ? <Text role="body" tone="muted" style={styles.note}>Loading places.</Text> : null}
+      <FlatList
+        data={shown}
+        onEndReached={pages.hasNextPage && !pages.isFetchingNextPage ? () => void pages.fetchNextPage() : undefined}
+        onEndReachedThreshold={0.5}
+        keyExtractor={(p) => p.place_id}
+        // White cards on a grey ground, both lists (MESITA-5249, the web's).
+        style={styles.groundGrey}
+        contentContainerStyle={styles.list}
+        renderItem={({ item }) => <PlaceCard place={item} door={door} onPick={onPick} onPay={onPay} />}
+      />
+    </Sheet>
   );
 }
 
@@ -205,7 +202,6 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
 }
 
 const styles = StyleSheet.create({
-  sheet: { flex: 1, backgroundColor: colors.paper },
   head: { height: 56, flexDirection: "row", alignItems: "center", paddingLeft: space.lg },
   title: { flex: 1 },
   close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },

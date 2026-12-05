@@ -81,6 +81,23 @@ function zones(src) {
 const COLOR = "/^(#[0-9a-fA-F]{3,8}|(rgb|hsl|hwb|lab|lch|oklab|oklch)a?\\(.*)$/";
 const COLOR_MESSAGE = "A color literal lives only in src/theme.ts: use a token from @/theme.";
 const SIZE_MESSAGE = "A raw font size lives only in src/theme.ts: spread a type role from @/theme.";
+const TOKENS = [
+  { selector: `Literal[value=${COLOR}]`, message: COLOR_MESSAGE },
+  { selector: `TemplateElement[value.raw=${COLOR}]`, message: COLOR_MESSAGE },
+  { selector: "Property[key.name=/[cC]olor$/] > Literal[value=/^(?!transparent$)[a-z]+$/]", message: COLOR_MESSAGE },
+  { selector: "JSXAttribute[name.name=/[cC]olor$/] > Literal[value=/^(?!transparent$)[a-z]+$/]", message: COLOR_MESSAGE },
+  { selector: "Property[key.name=/^(fontSize|lineHeight)$/] > Literal", message: SIZE_MESSAGE },
+];
+
+// THE STATUS BAR (MESITA-5540). A Modal that is not `transparent` covers the
+// whole screen, the clock and the battery included; three of them drew their
+// title behind the clock. components/sheet.tsx pads it once, for all of them.
+const SHEET = "components/sheet.tsx";
+const FULL_MODAL = {
+  selector: "JSXOpeningElement[name.name='Modal']:not(:has(JSXAttribute[name.name='transparent']))",
+  message:
+    "A full-screen Modal starts behind the status bar: use <Sheet> from @/components/sheet, which pads it. A card over the dimmed screen says `transparent`.",
+};
 
 /** The flat-config entries that enforce the layer rule under `src`. */
 export function layers(src) {
@@ -103,24 +120,11 @@ export function layers(src) {
     },
     {
       files: [`${src}/**/*.ts`, `${src}/**/*.tsx`],
-      ignores: [`${src}/theme.ts`],
-      rules: {
-        "no-restricted-syntax": [
-          "error",
-          { selector: `Literal[value=${COLOR}]`, message: COLOR_MESSAGE },
-          { selector: `TemplateElement[value.raw=${COLOR}]`, message: COLOR_MESSAGE },
-          {
-            selector: "Property[key.name=/[cC]olor$/] > Literal[value=/^(?!transparent$)[a-z]+$/]",
-            message: COLOR_MESSAGE,
-          },
-          {
-            selector: "JSXAttribute[name.name=/[cC]olor$/] > Literal[value=/^(?!transparent$)[a-z]+$/]",
-            message: COLOR_MESSAGE,
-          },
-          { selector: "Property[key.name=/^(fontSize|lineHeight)$/] > Literal", message: SIZE_MESSAGE },
-        ],
-      },
+      ignores: [`${src}/theme.ts`, `${src}/${SHEET}`],
+      rules: { "no-restricted-syntax": ["error", ...TOKENS, FULL_MODAL] },
     },
+    // The one file that writes a full-screen Modal: it pads the status bar.
+    { files: [`${src}/${SHEET}`], rules: { "no-restricted-syntax": ["error", ...TOKENS] } },
     // Another feature, only through its index.ts (the alias form; the zones
     // above hold the relative form).
     ...FEATURES.map((name) => ({
