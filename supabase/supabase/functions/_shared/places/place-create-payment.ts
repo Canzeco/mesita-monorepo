@@ -61,6 +61,15 @@ import { readOutcome } from "../core/rpc-outcome.ts";
 import type { LimitTake } from "../core/limits.ts";
 import { DAILY_ADD_REFUSAL } from "./create-quota.ts";
 import { REFILL_PACK_CENTS, REFILL_PACK_DAYS, refillLabel, refillPerk } from "../premier/premier-purchase.ts";
+import { MIN_CHARGE_CENTS } from "../wallet/money.ts";
+import {
+  discountedLines,
+  partnerAnswerFields,
+  partnerCodeRefusalBody,
+  partnerCodeSent,
+  partnerPrice,
+  type StartPartnerCode,
+} from "../partners/code.ts";
 
 export const PLACE_CREATE_CURRENCY = "usd";
 /** At most this many open Checkouts per guest (spec review 2). */
@@ -172,10 +181,16 @@ export type PlaceCreateRow = {
   plan_refund_code: string | null;
   plan_refund_id: string | null;
   plan_refunded_at: string | null;
+  /** MESITA-5752: the partner code the payment used, null without one. With
+   *  a code, amount_cents = list_amount_cents − discount_cents, and the two
+   *  parts above are the discounted parts Stripe charged. */
+  partner_code?: string | null;
+  list_amount_cents?: number | null;
+  discount_cents?: number;
 };
 
 export const ROW_COLUMNS =
-  "id, consumer_id, google_place_id, name, amount_cents, currency, livemode, status, checkout_session_id, payment_intent_id, stripe_charge_id, stripe_refund_id, expires_at, paid_at, claimed_at, create_attempts, refund_attempts, refund_reason, refunded_at, place_id, created_at, plan_tier, place_amount_cents, plan_amount_cents, plan_status, plan_grant_attempts, plan_granted_at, plan_refund_code, plan_refund_id, plan_refunded_at";
+  "id, consumer_id, google_place_id, name, amount_cents, currency, livemode, status, checkout_session_id, payment_intent_id, stripe_charge_id, stripe_refund_id, expires_at, paid_at, claimed_at, create_attempts, refund_attempts, refund_reason, refunded_at, place_id, created_at, plan_tier, place_amount_cents, plan_amount_cents, plan_status, plan_grant_attempts, plan_granted_at, plan_refund_code, plan_refund_id, plan_refunded_at, partner_code, list_amount_cents, discount_cents";
 
 /** One structured log line per event: `[place-create] <event> {json}`. */
 export function logEvent(event: string, fields: Record<string, unknown>, level: "log" | "error" = "log"): void {
@@ -225,12 +240,17 @@ export type OpenArgs = {
   consumerId: string;
   googlePlaceId: string;
   name: string | null;
-  /** The total: placeCents + planCents. */
+  /** The total charged: placeCents + planCents. */
   amountCents: number;
   livemode: boolean;
   planTier: PlanTier;
+  /** The parts as charged (discounted when a partner code applies). */
   placeCents: number;
   planCents: number;
+  /** MESITA-5752: the code, the list total and the discount; none without a code. */
+  partnerCode?: string | null;
+  listCents?: number | null;
+  discountCents?: number;
 };
 
 const TABLE = "place_creation_payments";
@@ -288,6 +308,11 @@ export function supabasePlaceCreateDb(admin: SupabaseClient): PlaceCreateDb {
         p_plan_tier: args.planTier,
         p_place_amount_cents: args.placeCents,
         p_plan_amount_cents: args.planCents,
+        // Sent only with a code, so a start without one calls the function
+        // exactly as before (MESITA-5752).
+        ...(args.partnerCode
+          ? { p_partner_code: args.partnerCode, p_list_amount_cents: args.listCents, p_discount_cents: args.discountCents ?? 0 }
+          : {}),
       });
       if (error) throw new Error(`place_create_open: ${error.message}`);
       const res = (data ?? {}) as { outcome?: string; row?: PlaceCreateRow };
@@ -435,6 +460,8 @@ export function placeCreateCheckoutParams(args: {
     consumer_id: row.consumer_id,
     google_place_id: row.google_place_id,
   };
+  // The code rides on the session so settle can match it (MESITA-5752).
+  if (row.partner_code) metadata.partner_code = row.partner_code;
   const lineItems: Record<string, unknown>[] = [{
     quantity: 1,
     price_data: {
@@ -490,6 +517,15 @@ export function classifyPlaceCreateSession(session: Record<string, unknown>, row
     return { kind: "mismatch", why: "parts" };
   }
   if ((meta.plan_tier ?? "0") !== String(row.plan_tier ?? 0)) return { kind: "mismatch", why: "plan" };
+  // A discounted row: its total is the list less the discount, and the
+  // session names the same code (MESITA-5752). A session for the list price
+  // already failed the amount above.
+  if (row.partner_code) {
+    if (row.list_amount_cents == null || row.list_amount_cents - (row.discount_cents ?? 0) !== row.amount_cents) {
+      return { kind: "mismatch", why: "discount" };
+    }
+  }
+  if ((meta.partner_code ?? "") !== (row.partner_code ?? "")) return { kind: "mismatch", why: "partner_code" };
   if (String(session.currency ?? "").toLowerCase() !== row.currency) return { kind: "mismatch", why: "currency" };
   if (session.livemode !== row.livemode) return { kind: "mismatch", why: "livemode" };
   if (session.payment_status === "paid") {
@@ -1095,6 +1131,10 @@ export type PlaceCreateView = {
   place: { id: string; slug: string } | null;
   /** Only on a row that bought a plan (MESITA-5712). */
   plan?: { tier: 1 | 2; status: PlanStatus; place_cents: number; plan_cents: number };
+  /** Only on a row paid with a partner code (MESITA-5752). */
+  partner_code?: string;
+  list_cents?: number;
+  discount_cents?: number;
 };
 
 export async function viewOf(places: PlaceDeps, row: PlaceCreateRow): Promise<PlaceCreateView> {
@@ -1119,6 +1159,11 @@ export async function viewOf(places: PlaceDeps, row: PlaceCreateRow): Promise<Pl
       plan_cents: row.plan_amount_cents,
     };
   }
+  if (row.partner_code && row.list_amount_cents != null) {
+    view.partner_code = row.partner_code;
+    view.list_cents = row.list_amount_cents;
+    view.discount_cents = row.discount_cents ?? 0;
+  }
   return view;
 }
 
@@ -1136,6 +1181,9 @@ export type StartDeps = {
   ensureCustomer: () => Promise<string>;
   /** One slot of the account's daily add limit (create-quota.ts). */
   takeAddSlot: () => Promise<LimitTake>;
+  /** The start's own check of a sent partner code (code.ts
+   *  partnerCodeForStart); absent, a sent code is not available. */
+  checkPartnerCode?: (raw: unknown) => Promise<StartPartnerCode>;
   config: {
     createOnOpen: boolean;
     paid: boolean;
@@ -1155,7 +1203,12 @@ export type StartInput = {
   returnUrl: string;
   /** The plan bought with the place; missing is 0, the place only. */
   plan?: PlanTier;
+  /** MESITA-5752: the `partner_code` the body sent, unchecked. */
+  partnerCode?: unknown;
 };
+
+/** The start once its code was checked: the stored code, or null. */
+type CheckedInput = StartInput & { code: string | null };
 
 /** The start's success answer for a row: its total, and its plan when it has one. */
 function startBody(row: PlaceCreateRow, url: string): Record<string, unknown> {
@@ -1165,6 +1218,12 @@ function startBody(row: PlaceCreateRow, url: string): Record<string, unknown> {
     body.place_cents = row.place_amount_cents;
     body.plan_cents = row.plan_amount_cents;
   }
+  if (row.partner_code && row.list_amount_cents != null) {
+    Object.assign(body, partnerAnswerFields({ status: "ok", code: row.partner_code }, {
+      list_cents: row.list_amount_cents,
+      discount_cents: row.discount_cents ?? 0,
+    }));
+  }
   return body;
 }
 
@@ -1172,8 +1231,9 @@ const refuse = (code: string, error: string, status = 200): StartAnswer => ({ st
 const STRIPE_DOWN = "Payments are not available right now.";
 
 /** consumer-place-create-start, past auth and parsing. */
-export async function startPlaceCreate(deps: StartDeps, input: StartInput): Promise<StartAnswer> {
+export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promise<StartAnswer> {
   const { db, config } = deps;
+  const input: CheckedInput = { ...raw, code: null };
   if (!config.createOnOpen) return refuse("create_off", "Adding places to Mesita is off right now.");
 
   // F4: a place Mesita holds opens, no Checkout and no row.
@@ -1193,18 +1253,53 @@ export async function startPlaceCreate(deps: StartDeps, input: StartInput): Prom
   const stripe = deps.stripe;
   if (!stripe) return refuse("stripe_unavailable", STRIPE_DOWN, 503);
 
-  // The server prices both parts; the client only names the plan.
+  // The partner code (MESITA-5752), checked here again: a refused one stops
+  // the start, never a silent full price. After the address limit, so
+  // guessing codes here costs starts.
+  let code: StartPartnerCode = { status: "none" };
+  if (partnerCodeSent(raw.partnerCode)) {
+    try {
+      code = deps.checkPartnerCode ? await deps.checkPartnerCode(raw.partnerCode) : { status: "not_available" };
+    } catch (err) {
+      logEvent("partner_code_failed", { consumer_id: input.consumerId, error: String(err) }, "error");
+      return refuse("partner_code_unavailable", "The code could not be checked. Try again.", 503);
+    }
+  }
+  if (code.status === "not_found" || code.status === "expired" || code.status === "own_code") {
+    logEvent("partner_code_refused", { consumer_id: input.consumerId, code: code.status });
+    return { status: 200, body: partnerCodeRefusalBody(code.status) };
+  }
+  if (code.status === "ok") input.code = code.code;
+
+  // The server prices both parts; the client only names the plan. A code
+  // takes its share off the whole payment, spread over the two lines.
   const parts = placeCreateParts(config.priceCents, plan);
+  const price = partnerPrice(parts.totalCents, input.code);
+  const [placeCharge, planCharge] = discountedLines([parts.placeCents, parts.planCents], price.discount_cents);
+  if (input.code && price.charge_cents < MIN_CHARGE_CENTS[PLACE_CREATE_CURRENCY]) {
+    return refuse("below_minimum", "This amount is below Stripe's minimum charge.");
+  }
   const openArgs: OpenArgs = {
     consumerId: input.consumerId,
     googlePlaceId: input.googlePlaceId,
     name: input.name,
-    amountCents: parts.totalCents,
+    amountCents: price.charge_cents,
     livemode: deps.livemode,
     planTier: plan,
-    placeCents: parts.placeCents,
-    planCents: parts.planCents,
+    placeCents: placeCharge,
+    planCents: planCharge,
+    ...(input.code ? { partnerCode: input.code, listCents: price.list_cents, discountCents: price.discount_cents } : {}),
   };
+  const answer = await openAndCheckout(deps, stripe, openArgs, input);
+  // Flag off: the code was ignored, and the answer says so.
+  if (code.status === "not_available" && answer.body.ok === true) {
+    return { status: answer.status, body: { ...answer.body, ...partnerAnswerFields(code, { list_cents: 0, discount_cents: 0 }) } };
+  }
+  return answer;
+}
+
+async function openAndCheckout(deps: StartDeps, stripe: StripeCall, openArgs: OpenArgs, input: CheckedInput): Promise<StartAnswer> {
+  const { db } = deps;
   let opened = await db.open(openArgs);
   // A reused row is kept only while its own Checkout still takes payment.
   for (let pass = 0; pass < 2 && opened.outcome === "reused"; pass++) {
@@ -1247,11 +1342,15 @@ async function reuseOpen(
   deps: StartDeps,
   stripe: StripeCall,
   row: PlaceCreateRow,
-  input: StartInput,
+  input: CheckedInput,
 ): Promise<StartAnswer | null> {
   const back = returnUrls(input.returnUrl, row.id).success;
   const ok = (url: string): StartAnswer => ({ status: 200, body: startBody(row, url) });
-  if ((row.plan_tier ?? 0) !== (input.plan ?? 0)) return await closeForPlanChange(deps, stripe, row, back);
+  // Another plan, or another code (or a code now and none then): the open
+  // row's price is not this start's, so it closes first.
+  if ((row.plan_tier ?? 0) !== (input.plan ?? 0) || (row.partner_code ?? null) !== input.code) {
+    return await closeForPlanChange(deps, stripe, row, back);
+  }
   if (!row.checkout_session_id) {
     // Another start is opening this row's Checkout right now: the same
     // idempotency key and parameters give back the same session.
@@ -1311,7 +1410,7 @@ async function openCheckout(
   deps: StartDeps,
   stripe: StripeCall,
   row: PlaceCreateRow,
-  input: StartInput,
+  input: CheckedInput,
 ): Promise<StartAnswer> {
   let sessionId = "";
   try {

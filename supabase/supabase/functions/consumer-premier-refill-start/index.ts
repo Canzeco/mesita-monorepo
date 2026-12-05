@@ -8,7 +8,7 @@
 // Nothing is granted here: the days land when consumer-premier-refill-get
 // (Checkout's return) or cron-premier-sync sees the Checkout paid.
 //
-// Body: { place_id: uuid, tier: 1 | 2, return_url: string }
+// Body: { place_id: uuid, tier: 1 | 2, return_url: string, partner_code?: string }
 // Response: { ok: true, url: string, notice?: string }
 //         | { ok: false, code: "not_found" | "archived" | "unlisted" | "paid_higher"
 //                              | "cap_reached", error }  (HTTP 200)
@@ -28,6 +28,14 @@
 // again ({ ok: true, url, resumed: true }); another's is
 // 409 { ok: false, code: "in_progress", error }. A quote that cannot be made
 // (the Pro days ended) answers code "no_pro".
+//
+// partner_code?: string (MESITA-5752, behind genesis_partners): a partner's
+// code takes 10% off the amount the server named, rounded half up, checked
+// again here (the place's own owner's code is own_code). Refused:
+// { ok: false, code: "not_found" | "expired" | "own_code", error, message: { en, es } },
+// no purchase, no Checkout. Applied: the answer adds partner_code, list_cents,
+// discount_cents. Flag off: ignored, the answer adds partner_code: "not_available".
+// A discounted amount under Stripe's minimum: { ok: false, code: "below_minimum" }.
 //
 // Stripe stays in test mode until Pato flips STRIPE_MODE and STRIPE_ALLOW_LIVE.
 

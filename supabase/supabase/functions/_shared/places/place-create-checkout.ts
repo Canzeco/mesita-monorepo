@@ -11,6 +11,7 @@ import { ensureCustomer } from "../premier/boost-writes.ts";
 import { loadEnrichmentConfig } from "../enrich/enrichment-config.ts";
 import { readPlaceNoRefund } from "../wallet/money-config.ts";
 import { takePlaceAddSlot } from "./create-quota.ts";
+import { partnerCodeForStart } from "../partners/code.ts";
 import {
   clientIp,
   ipKeyOf,
@@ -25,10 +26,10 @@ import {
 /** The paid add's answer; `headers` are the request's (the caller's address). */
 export async function startPlaceCreateCheckout(
   ctx: UserRequest & { headers: Headers },
-  input: { googlePlaceId: string; name: string | null; returnUrl: string; plan: PlanTier },
+  input: { googlePlaceId: string; name: string | null; returnUrl: string; plan: PlanTier; partnerCode?: unknown },
 ): Promise<Response> {
   const { admin, user, env, headers } = ctx;
-  const { googlePlaceId, name, returnUrl, plan } = input;
+  const { googlePlaceId, name, returnUrl, plan, partnerCode } = input;
 
   const [config, plansOn] = await Promise.all([loadEnrichmentConfig(admin), flagOn(admin, "genesis_premier_plans")]);
   const key = boostStripeKey();
@@ -44,6 +45,8 @@ export async function startPlaceCreateCheckout(
       return ensureCustomer(admin, stripe, user.id, user.email ?? null, livemode);
     },
     takeAddSlot: () => takePlaceAddSlot(admin, user.id),
+    // The place does not exist yet: only the payer can be the code's partner.
+    checkPartnerCode: (raw) => partnerCodeForStart(admin, { raw, payerId: user.id }),
     config: {
       createOnOpen: config.enrichCreateOnOpenConsumer,
       paid: config.enrichConsumerCreatePaid,
@@ -53,7 +56,7 @@ export async function startPlaceCreateCheckout(
     },
     ipKey: await ipKeyOf(env.serviceKey, clientIp(headers)),
     nowMs: Date.now(),
-  }, { consumerId: user.id, googlePlaceId, name, returnUrl, plan });
+  }, { consumerId: user.id, googlePlaceId, name, returnUrl, plan, partnerCode });
   return json(answer.body, answer.status);
 }
 

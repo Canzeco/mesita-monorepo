@@ -59,7 +59,8 @@ export const refillLabel = (tier: number): string => (tier === 2 ? "Mesita Max" 
 /** What the plan gives, in the guest's words (MESITA-3906). */
 export const refillPerk = (tier: number): string => (tier === 2 ? "Max visibility boost" : "High visibility boost");
 
-export type RefillStart = { placeId: string; tier: RefillTier; returnUrl: string };
+/** `partnerCode` is the body's `partner_code`, unchecked (MESITA-5752). */
+export type RefillStart = { placeId: string; tier: RefillTier; returnUrl: string; partnerCode?: unknown };
 
 export function parseRefillStart(body: Record<string, unknown>): { ok: true; start: RefillStart } | { ok: false; code: string; error: string } {
   const placeId = body.place_id;
@@ -70,7 +71,10 @@ export function parseRefillStart(body: Record<string, unknown>): { ok: true; sta
   if (typeof returnUrl !== "string" || !isAllowedReturnUrl(returnUrl)) {
     return { ok: false, code: "return_url_invalid", error: "return_url is not a Mesita address" };
   }
-  return { ok: true, start: { placeId, tier, returnUrl } };
+  return {
+    ok: true,
+    start: { placeId, tier, returnUrl, ...(body.partner_code !== undefined ? { partnerCode: body.partner_code } : {}) },
+  };
 }
 
 // ── The check before a sale (premier_refill_check) ─────────────────────────
@@ -199,10 +203,13 @@ export function refillCheckoutParams(args: {
   nowSec: number;
   /** The server's offer (genesis_premier_plans on); absent, the full pack. */
   offer?: RefillOffer;
+  /** MESITA-5752: a partner code's price; Stripe charges its charge_cents. */
+  price?: { partner_code: string | null; charge_cents: number };
 }): Record<string, unknown> {
   const sep = args.returnUrl.includes("?") ? "&" : "?";
   const offer = args.offer;
-  const amount = offer ? offer.amount_cents : REFILL_PACK_CENTS[args.tier];
+  const code = args.price?.partner_code ?? null;
+  const amount = code && args.price ? args.price.charge_cents : offer ? offer.amount_cents : REFILL_PACK_CENTS[args.tier];
   const metadata = {
     mesita_kind: "premier_refill",
     purchase_id: args.purchaseId,
@@ -211,6 +218,7 @@ export function refillCheckoutParams(args: {
     tier: String(args.tier),
     days: String(offer ? offer.days : REFILL_PACK_DAYS),
     ...(offer ? { purchase_kind: offer.kind } : {}),
+    ...(code ? { partner_code: code } : {}),
   };
   const price = moneyLabel(amount, PREMIER_CURRENCY);
   const name = offer?.kind === "upgrade"
@@ -256,10 +264,14 @@ export type RefillPurchase = {
   refusal_code: string | null;
   ends_at: string | null;
   created_at: string;
+  /** MESITA-5752: the partner code paid with; then amount_cents = list − discount. */
+  partner_code?: string | null;
+  list_amount_cents?: number | null;
+  discount_cents?: number;
 };
 
 export const PURCHASE_COLUMNS =
-  "id, place_id, tier, amount_cents, currency, livemode, status, stripe_checkout_session_id, stripe_payment_intent_id, refusal_code, ends_at, created_at";
+  "id, place_id, tier, amount_cents, currency, livemode, status, stripe_checkout_session_id, stripe_payment_intent_id, refusal_code, ends_at, created_at, partner_code, list_amount_cents, discount_cents";
 
 /** One line per status, for the guest. */
 export function purchaseLine(p: { status: PurchaseStatus; tier: number; ends_at: string | null }): string {
@@ -307,6 +319,15 @@ export async function settleRefillPurchase(
       if (nowMs - Date.parse(purchase.created_at) > CHECKOUT_TTL_SEC * 1000) {
         return await expire(admin, purchase.id) ? "expired" : "open";
       }
+      return "open";
+    }
+    // A discounted row must add up: the list less the discount is what it
+    // stored, and the session must charge exactly that (MESITA-5752).
+    if (
+      purchase.partner_code &&
+      (purchase.list_amount_cents == null || purchase.list_amount_cents - (purchase.discount_cents ?? 0) !== purchase.amount_cents)
+    ) {
+      console.error("[premier-refill] session_mismatch", JSON.stringify({ purchase_id: purchase.id, why: "discount" }));
       return "open";
     }
     const verdict = await readCheckoutSession(stripe, sessionId, purchase.id, {

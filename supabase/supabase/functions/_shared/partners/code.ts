@@ -152,8 +152,102 @@ export async function answerPartnerCodeCheck(
 }
 
 function refusal(word: PartnerCodeRefusal): Response {
+  return json(partnerCodeRefusalBody(word));
+}
+
+/** A refused code's answer body, the same one the check functions send. */
+export function partnerCodeRefusalBody(word: PartnerCodeRefusal): Record<string, unknown> {
   const { en, es } = PARTNER_CODE_SENTENCES[word];
-  return json({ ok: false, code: word, error: en, message: { en, es } });
+  return { ok: false, code: word, error: en, message: { en, es } };
+}
+
+// ── The discount at a start (MESITA-5752; Genesis I1, I2, point 20) ─────────
+//
+// Three starts sell what a place pays Mesita: consumer-place-create-start
+// (the place, with or without a year of Premier), consumer-premier-refill-start
+// and business-premier-start (a plan, an upgrade, a renewal). Each takes an
+// optional `partner_code` and checks it again here: a check the screen made
+// is never trusted. A refused code stops the start with the check's own word;
+// it never charges the full price instead. Voucher sales take no code.
+//
+// The discount is PARTNER_DISCOUNT_PERCENT of the whole payment, rounded half
+// up to the minor unit: floor((list × 10 + 50) / 100). The charge is list −
+// discount; Stripe's lines carry the discounted amounts and no Stripe coupon
+// is used. The purchase row stores the code, the list amount and the
+// discount; settle trusts only a session for the stored (discounted) amount.
+
+/** What a start does with the `partner_code` it was sent. */
+export type StartPartnerCode =
+  /** No code sent (missing, null or blank). */
+  | { status: "none" }
+  /** genesis_partners is off: the code is ignored and the answer says so. */
+  | { status: "not_available" }
+  | { status: "ok"; code: string }
+  | { status: PartnerCodeRefusal };
+
+/** Was a code sent at all? Missing, null and a blank string are no code. */
+export function partnerCodeSent(raw: unknown): boolean {
+  if (raw === undefined || raw === null) return false;
+  return !(typeof raw === "string" && raw.trim() === "");
+}
+
+/** The start's own check of the code it was sent. Reads only; throws on a
+ *  failed read. `placeId` is the place being paid for, when one exists. */
+export async function partnerCodeForStart(
+  admin: SupabaseClient,
+  input: { raw: unknown; payerId: string; placeId?: string | null },
+  now: number = Date.now(),
+): Promise<StartPartnerCode> {
+  if (!partnerCodeSent(input.raw)) return { status: "none" };
+  if (!(await flagOn(admin, "genesis_partners"))) return { status: "not_available" };
+  const check = await checkPartnerCode(admin, { code: input.raw, payerId: input.payerId, placeId: input.placeId ?? null }, now);
+  return check.status === "ok" ? { status: "ok", code: check.code } : { status: check.status };
+}
+
+/** PARTNER_DISCOUNT_PERCENT of a list amount in minor units, rounded half
+ *  up. 99900 → 9990, 49315 → 4932, 1000 → 100. Pure. */
+export function partnerDiscountCents(listCents: number): number {
+  if (!Number.isSafeInteger(listCents) || listCents <= 0) return 0;
+  return Math.floor((listCents * PARTNER_DISCOUNT_PERCENT + 50) / 100);
+}
+
+/** What one payment costs with a code (or without one: discount 0). */
+export type PartnerPrice = {
+  partner_code: string | null;
+  list_cents: number;
+  discount_cents: number;
+  /** What Stripe charges: list − discount. */
+  charge_cents: number;
+};
+
+/** The price of a payment listed at `listCents`, with this code or none. Pure. */
+export function partnerPrice(listCents: number, code: string | null): PartnerPrice {
+  const discount = code ? partnerDiscountCents(listCents) : 0;
+  return { partner_code: code, list_cents: listCents, discount_cents: discount, charge_cents: listCents - discount };
+}
+
+/** A payment's discount spread over its lines, so the discounted lines add
+ *  up to the discounted total to the cent: each line but the last takes its
+ *  own rounded share, the last takes what is left. Answers each line's
+ *  charge. Pure. */
+export function discountedLines(lines: readonly number[], discountCents: number): number[] {
+  let left = discountCents;
+  return lines.map((cents, i) => {
+    const share = i === lines.length - 1 ? left : Math.min(left, partnerDiscountCents(cents));
+    left -= share;
+    return cents - share;
+  });
+}
+
+/** A start's answer fields for its code: the code, list and discount when
+ *  one was applied; `partner_code: "not_available"` when the flag is off. */
+export function partnerAnswerFields(
+  code: StartPartnerCode,
+  price: { list_cents: number; discount_cents: number },
+): Record<string, unknown> {
+  if (code.status === "not_available") return { partner_code: "not_available" };
+  if (code.status !== "ok") return {};
+  return { partner_code: code.code, list_cents: price.list_cents, discount_cents: price.discount_cents };
 }
 
 // ── A partner creates their code (MESITA-5743; Genesis I2, I4) ─────────────
