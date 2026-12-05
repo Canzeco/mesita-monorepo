@@ -6,7 +6,7 @@ export default function ManageDatabasePage() {
     <PageContainer className="flex flex-col gap-6 sm:gap-8">
       <PageHeader
         title="Database"
-        description="Database-wide operator actions. Handle with care — these run against the live singleton backend. Super-admins only."
+        description="Actions on the whole live backend. Super-admins only."
       />
       <ManageDatabaseClient />
     </PageContainer>

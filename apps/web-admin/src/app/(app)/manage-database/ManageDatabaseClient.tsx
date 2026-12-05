@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Loader2, Store, UserX } from "lucide-react";
+import { AlertTriangle, Store, UserX } from "lucide-react";
 import { Button, Chip, ConfirmDialog, Notice, SectionCard, TextField } from "@/components/admin-ui";
 import { continueStoragePurge, resetDatabase } from "./actions";
 
@@ -18,20 +18,30 @@ const CONFIRM_PHRASE = "RESET";
 // catalog, and it means a bucket that somehow refills can't spin forever.
 const MAX_PURGE_PASSES = 60;
 
+// The page's hierarchy: the one live action (Reset, the danger card) leads;
+// the two actions that are not built yet sit under their own label below it,
+// side by side from md, so they never read as part of the reset.
 export function ManageDatabaseClient() {
   return (
     <>
       <ResetCard />
-      <SoonCard
-        icon={UserX}
-        title="Delete consumer"
-        line="Remove one guest and everything that is theirs, without resetting the rest."
-      />
-      <SoonCard
-        icon={Store}
-        title="Delete place"
-        line="Remove one place and everything that hangs off it, without resetting the rest."
-      />
+      <section aria-labelledby="db-coming-later" className="flex flex-col gap-3">
+        <h2 id="db-coming-later" className="type-eyebrow text-muted-foreground">
+          Coming later
+        </h2>
+        <div className="grid gap-4 md:grid-cols-2">
+          <SoonCard
+            icon={UserX}
+            title="Delete consumer"
+            line="Remove one guest and everything that is theirs, without resetting the rest."
+          />
+          <SoonCard
+            icon={Store}
+            title="Delete place"
+            line="Remove one place and everything that hangs off it, without resetting the rest."
+          />
+        </div>
+      </section>
     </>
   );
 }
@@ -47,7 +57,9 @@ export function ManageDatabaseClient() {
 // Reset's, ef-caller-acl and dropped-table guards, and CI pipeline work to
 // test it on a live-shaped database. Far too much for what the buttons buy
 // today; Reset database above covers the operator's need. The buttons render,
-// disabled, so the page says what is coming. Wire nothing to them.
+// disabled, so the page says what is coming. Wire nothing to them. They wear
+// the secondary tone and say their verb: on this page only the live reset is
+// red, so a disabled button never reads as a destructive one that works.
 function SoonCard({
   icon: Icon,
   title,
@@ -60,11 +72,25 @@ function SoonCard({
   return (
     <SectionCard icon={<Icon />} title={title} subtitle={line} right={<Chip>Soon</Chip>}>
       <div className="mt-4">
-        <Button tone="danger" disabled>
-          Soon
+        <Button tone="secondary" disabled className="w-full sm:w-auto">
+          Delete
         </Button>
       </div>
     </SectionCard>
+  );
+}
+
+// One inner well of the reset card: a group label over a short list.
+function ScopeList({ label, items }: { label: string; items: string[] }) {
+  return (
+    <div className="border-border bg-background flex min-w-0 flex-col gap-2 rounded-xl border p-4">
+      <h3 className="type-eyebrow text-muted-foreground">{label}</h3>
+      <ul className="text-muted-foreground flex list-disc flex-col gap-1 pl-4 text-sm leading-relaxed">
+        {items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -234,67 +260,87 @@ function ResetCard() {
       subtitle="Irreversible. Wipes operational data — admin configs stay."
     >
       <div className="mt-4 flex flex-col gap-4">
-        <p className="text-muted-foreground text-sm leading-relaxed">
-          Permanently empties every operational table — places, reservations,
-          consumers, enrichment — deletes every stored image and menu file, and
-          removes every auth account that isn&apos;t an admin.{" "}
-          <strong>Preserved:</strong> admin allowlist, every admin console
-          config, and the category / tag / family vocabularies. This cannot be
-          undone.
+        {/* What goes and what stays, side by side from sm: the operator
+            reads both before typing the phrase. */}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <ScopeList
+            label="Deleted"
+            items={[
+              "Every operational table: places, reservations, consumers, enrichment",
+              "Every stored image and menu file",
+              "Every auth account that isn't an admin",
+            ]}
+          />
+          <ScopeList
+            label="Kept"
+            items={[
+              "The admin allowlist",
+              "Every admin console config",
+              "The category, tag and family vocabularies",
+            ]}
+          />
+        </div>
+        <p className="text-foreground text-sm leading-relaxed font-medium">
+          This cannot be undone.
         </p>
 
-        <label className="flex flex-col gap-1.5">
-          <span className="text-foreground text-sm font-medium">
-            Type{" "}
-            <span className="text-destructive font-mono font-semibold">
-              {CONFIRM_PHRASE}
-            </span>{" "}
-            to confirm
-          </span>
-          <TextField
-            value={confirm}
-            onChange={setConfirm}
-            placeholder={CONFIRM_PHRASE}
-            autoComplete="off"
-            spellCheck={false}
-            className="font-mono"
-          />
-        </label>
+        {/* The phrase and the button share one row from sm; on a phone the
+            button takes the full width under the field. */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <label className="flex min-w-0 flex-col gap-1.5 sm:w-64">
+            <span className="text-foreground text-sm font-medium">
+              Type{" "}
+              <span className="text-destructive font-mono font-semibold">
+                {CONFIRM_PHRASE}
+              </span>{" "}
+              to confirm
+            </span>
+            <TextField
+              value={confirm}
+              onChange={setConfirm}
+              placeholder={CONFIRM_PHRASE}
+              autoComplete="off"
+              spellCheck={false}
+              className="font-mono"
+            />
+          </label>
 
-        {filesPending ? (
-          <Button
-            tone="danger"
-            pending={busy}
-            disabled={!armed}
-            onClick={onFinishFiles}
-          >
-            {busy ? "Clearing files…" : "Finish clearing files"}
-          </Button>
-        ) : (
-          <Button
-            tone="danger"
-            pending={busy}
-            disabled={!armed}
-            onClick={() => setAskReset(true)}
-          >
-            {busy ? "Resetting…" : "Reset database"}
-          </Button>
-        )}
+          {filesPending ? (
+            <Button
+              tone="danger"
+              size="field"
+              pending={busy}
+              disabled={!armed}
+              onClick={onFinishFiles}
+              className="w-full sm:w-auto"
+            >
+              {busy ? "Clearing files…" : "Finish clearing files"}
+            </Button>
+          ) : (
+            <Button
+              tone="danger"
+              size="field"
+              pending={busy}
+              disabled={!armed}
+              onClick={() => setAskReset(true)}
+              className="w-full sm:w-auto"
+            >
+              {busy ? "Resetting…" : "Reset database"}
+            </Button>
+          )}
+        </div>
 
-        {progress && (
-          <p className="text-muted-foreground bg-muted inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm">
-            <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
-            {progress}
-          </p>
-        )}
+        {/* Outcomes, most urgent first. */}
+        {error && <Notice tone="error">{error}</Notice>}
+        {warning && <Notice tone="warning">{warning}</Notice>}
+        {progress && <Notice tone="info">{progress}</Notice>}
         {result && <Notice tone="success">{result}</Notice>}
         {stripeLeft.length > 0 && (
-          <p className="text-muted-foreground bg-muted rounded-xl px-3 py-2 text-sm break-all">
-            Left in Stripe (test mode), safe to delete there: {stripeLeft.join(", ")}
-          </p>
+          <Notice tone="info">
+            Left in Stripe (test mode), safe to delete there:{" "}
+            <span className="font-mono break-all">{stripeLeft.join(", ")}</span>
+          </Notice>
         )}
-        {warning && <Notice tone="warning">{warning}</Notice>}
-        {error && <Notice tone="error">{error}</Notice>}
       </div>
       <ConfirmDialog
         open={askReset}
