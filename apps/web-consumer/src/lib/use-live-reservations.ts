@@ -10,8 +10,8 @@
 import { useMemo } from "react";
 import { apiListReservations } from "@/lib/api/reservations";
 import { useViewer } from "@/lib/identity-context";
+import { reservationStatus, type ReservationStatusKey } from "@/lib/reservation-status";
 import { whenLine } from "@/lib/reservation-when";
-import { toReservationItem } from "@/lib/reservations-adapter";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { useCachedQuery } from "@/lib/use-cached-query";
 
@@ -21,7 +21,9 @@ export const LIVE_RESERVATIONS_KEY = "live-reservations";
 export type LiveTable = {
   /** "Thu 19 · 20:00" on the place's clock. */
   when: string;
-  confirmed: boolean;
+  /** The reservation's catalog status (MESITA-5642): the card says its label. */
+  status: ReservationStatusKey;
+  label: string;
 };
 
 export function useLiveReservations(): ReadonlyMap<string, LiveTable> {
@@ -43,9 +45,11 @@ export function useLiveReservations(): ReadonlyMap<string, LiveTable> {
       // "Thu 19 Nov · 20:00" → "Thu 19 · 20:00": half a phone card is narrow.
       const [day = "", time = ""] = whenLine(row.reserved_at, row.place?.timezone || null).split(" · ");
       const short = day.split(" ").slice(0, 2).join(" ");
+      const status = reservationStatus(row);
       byPlace.set(placeId, {
         when: time ? `${short} · ${time}` : short,
-        confirmed: toReservationItem(row).state === "confirmed",
+        status: status.key,
+        label: status.label,
       });
     }
     return byPlace;
