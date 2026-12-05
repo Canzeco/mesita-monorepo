@@ -43,7 +43,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { EFEnv } from "../core/auth.ts";
 import { invokeInternalCaller } from "../core/internal.ts";
-import { ATTEMPTS } from "./reservations-config.ts";
+import { RETRY_SEED } from "./reservations-config.ts";
 import { nextAttemptAt } from "./reservation-retry.ts";
 import { PLACE_ZONE_COLUMNS, placeZone } from "../core/local-time.ts";
 import { deferToCallableHour, nextGuestCallAt, spentLadderPatch } from "./reservation-callback.ts";
@@ -577,7 +577,8 @@ function decideBooking(
 ): LegDecision {
   const zone = placeZone(place);
   const n = num(t.call_attempts);
-  const planned = num(t.attempts_planned) || ATTEMPTS;
+  // What the launch stamped from Admin › Reservations (retry.maxAttempts).
+  const planned = num(t.attempts_planned) || RETRY_SEED.maxAttempts;
   const attempts: ReservationAttempt[] = Array.isArray(t.attempts)
     ? (t.attempts as ReservationAttempt[]).map((a) => ({ ...a }))
     : [];
@@ -625,7 +626,7 @@ function decideBooking(
 
   if (!reported && r.final && !r.answered) {
     setResult("no_answer");
-    const next = n < planned ? nextAttemptAt(place?.hours ?? null, zone, now) : null;
+    const next = n < planned ? nextAttemptAt(place?.hours ?? null, zone, n, now) : null;
     // Never ring the place at or after the table's time (MESITA-3958).
     if (next && beforeTable(next.at, t.reserved_at)) {
       // The place's own hours decide when we try again; the cron wakes it.
@@ -660,7 +661,7 @@ function decideBooking(
   // Null = no retry is left: the caller ends the ticket.
   const retryUnread = (result: string, why: string): LegDecision | null => {
     setResult(result);
-    const next = n < planned ? nextAttemptAt(place?.hours ?? null, zone, now) : null;
+    const next = n < planned ? nextAttemptAt(place?.hours ?? null, zone, n, now) : null;
     if (!next || !beforeTable(next.at, t.reserved_at)) return null;
     return {
       patch: {
@@ -716,7 +717,7 @@ function decideBooking(
   }
   if (verdict === "unreachable") {
     setResult("unreachable");
-    const next = n < planned ? nextAttemptAt(place?.hours ?? null, zone, now) : null;
+    const next = n < planned ? nextAttemptAt(place?.hours ?? null, zone, n, now) : null;
     if (next && beforeTable(next.at, t.reserved_at)) {
       return {
         patch: {

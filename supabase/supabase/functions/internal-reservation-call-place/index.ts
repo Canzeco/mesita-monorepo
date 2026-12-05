@@ -20,7 +20,8 @@
 // _shared/reservations/reservation-call-outcome.ts applies it — so a crash mid-call can
 // neither lose a yes nor redial the place.
 //
-//   Leg 1 · consumer → business  up to ATTEMPTS (fixed 2) call intents — the
+//   Leg 1 · consumer → business  up to retry.maxAttempts call intents, on the
+//     retry protocol's clock (_shared/reservations/reservation-retry.ts) — the
 //     agent calls the place ON BEHALF OF the guest; no answer → next intent.
 //     Once answered, the verdict: what a1 RECORDED via a1_report_outcome
 //     (confirmed / counter_offer + alternatives / declined) outranks the

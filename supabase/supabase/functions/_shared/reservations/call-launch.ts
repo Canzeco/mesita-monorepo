@@ -8,7 +8,6 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { runInBackground } from "../core/background.ts";
 import {
-  ATTEMPTS,
   coerceReservationsCallConfig,
   type ReservationsCallConfig,
 } from "./reservations-config.ts";
@@ -395,7 +394,9 @@ async function launchBook(ctx: LaunchCtx): Promise<Response> {
     run_id: runId,
     claimed_at: new Date().toISOString(),
     next_attempt_at: null,
-    attempts_planned: ATTEMPTS,
+    // The protocol's maximum, read at every wake: a ticket parked before the
+    // number changed follows the new one (MESITA-5563).
+    attempts_planned: cfg.retry.maxAttempts,
     place_phone: businessNumber,
     consumer_phone: consumerNumber || null,
     // A stale verdict from a previous negotiation round must never be read
@@ -426,7 +427,7 @@ async function launchBook(ctx: LaunchCtx): Promise<Response> {
     runIntents({
       admin,
       reservationId,
-      attemptsPlanned: ATTEMPTS,
+      attemptsPlanned: cfg.retry.maxAttempts,
       attemptsDone: typeof r.call_attempts === "number" ? r.call_attempts : 0,
       priorAttempts: Array.isArray(r.attempts) ? (r.attempts as ReservationAttempt[]) : [],
       placeHours: place?.hours ?? null,

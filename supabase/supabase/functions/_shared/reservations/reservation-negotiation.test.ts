@@ -22,7 +22,7 @@ import {
   readConversation,
 } from "./reservation-call-outcome.ts";
 import { validateReservationPatch } from "./reservation-doc.ts";
-import { ATTEMPTS } from "./reservations-config.ts";
+import { RETRY_SEED } from "./reservations-config.ts";
 import { staleRunReply } from "./agent-tools.ts";
 import type { ReservationOutcome } from "./reservation-notification.ts";
 
@@ -91,10 +91,10 @@ Deno.test("round 2 starts fresh place attempts, so the engine dials instead of e
   assertEquals(patch.state, "pending");
   assertEquals(patch.reserved_at, next.toISOString());
   assertEquals(patch.negotiation_rounds, 2);
-  // The engine's loop runs intents attemptsDone+1 … ATTEMPTS: round 1 left
-  // 2 of 2, so without the reset round 2 placed no call at all.
+  // The engine's loop runs intents attemptsDone+1 … the maximum: a round
+  // that used them all would, without the reset, place no call in round 2.
   const t = { ...afterRound1(), ...patch } as OutcomeTicket;
-  assert(Number(t.call_attempts) < ATTEMPTS, "round 2 has attempts left");
+  assert(Number(t.call_attempts) < RETRY_SEED.maxAttempts, "round 2 has attempts left");
 
   // Round 2's first call rings out → the ticket is retried, not ended.
   const placed: OutcomeTicket = {

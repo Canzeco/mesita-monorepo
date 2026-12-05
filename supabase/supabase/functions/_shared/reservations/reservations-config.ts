@@ -1,5 +1,5 @@
 // EF-side reader for the reservation-agent knobs on app_config.reservations_config
-// (Test mode number, limits, reminder). Mirrors the coerce in
+// (Test mode number, limits, reminder, the retry protocol's numbers). Mirrors the coerce in
 // apps/web-admin/src/app/(app)/reservations-config/catalog.ts so the admin page and
 // the calling EF agree on the shape.
 
@@ -45,17 +45,35 @@ export type ReminderConfig = {
   enabled: boolean;
 };
 
+/**
+ * The retry protocol's two numbers (Genesis K2, MESITA-5563; the schedule
+ * itself is reservation-retry.ts). Tunable on Admin › Reservations. The old
+ * stored `attempts` key stays unread (MESITA-2144).
+ */
+export type RetryConfig = {
+  /** Booking calls one ticket may ring: now, 5 minutes later, then by the
+   *  place's opening hours. Each one is a metered call. */
+  maxAttempts: number;
+  /** A ticket still unconfirmed this many minutes before the table's time
+   *  ends as expired and the guest is told. */
+  expireBeforeMinutes: number;
+};
+// decision (MESITA-5563): 6 tries = now, 5 minutes later, then four
+// half-hour tries while the place is open. The spec fixes the 2 hours and
+// leaves the count to configuration.
+export const RETRY_SEED: RetryConfig = { maxAttempts: 6, expireBeforeMinutes: 120 };
+/** The bounds Admin › Reservations and the save gate accept. */
+export const RETRY_BOUNDS = {
+  maxAttempts: { min: 1, max: 20 },
+  expireBeforeMinutes: { min: 0, max: 1440 },
+} as const;
+
 export type ReservationsCallConfig = {
   testCall: TestCall;
   limits: ReservationLimits;
   reminder: ReminderConfig;
+  retry: RetryConfig;
 };
-
-// FIXED at 2 by protocol — not configurable. Attempt 1 fires immediately;
-// attempt 2 fires 5 minutes later if the place is open, else 30 minutes after
-// it next opens (that scheduler is the production follow-up). Callers import
-// this constant; a stored `attempts` key is never read (MESITA-2144).
-export const ATTEMPTS = 2;
 
 // Current testing seed — while under test the agent dials this ONE number for
 // EVERY reservation instead of any real place. Ships ENABLED so a config row that
@@ -67,7 +85,7 @@ export const TEST_CALL_SEED: TestCall = { enabled: true, number: "+524445499597"
  * Coerce the stored reservations_config jsonb into the agent-runtime knobs.
  * Anything missing/malformed resolves to the safe default (test mode on, the test
  * line) — the calling path must never crash on a bad row, and must never default
- * into ringing a real place. Attempts are not a knob: callers read ATTEMPTS.
+ * into ringing a real place.
  */
 export function coerceReservationsCallConfig(raw: unknown): ReservationsCallConfig {
   const c = raw && typeof raw === "object" && !Array.isArray(raw)
@@ -86,6 +104,25 @@ export function coerceReservationsCallConfig(raw: unknown): ReservationsCallConf
     },
     limits: coerceLimits(c.limits),
     reminder: coerceReminder(c.reminder),
+    retry: coerceRetry(c.retry),
+  };
+}
+
+/** A stored `retry` as the protocol's numbers; anything missing, malformed or
+ *  outside RETRY_BOUNDS reads as the seed. */
+export function coerceRetry(raw: unknown): RetryConfig {
+  const r = raw && typeof raw === "object" && !Array.isArray(raw)
+    ? raw as Record<string, unknown>
+    : {};
+  const within = (v: unknown, b: { min: number; max: number }, seed: number) =>
+    typeof v === "number" && Number.isInteger(v) && v >= b.min && v <= b.max ? v : seed;
+  return {
+    maxAttempts: within(r.maxAttempts, RETRY_BOUNDS.maxAttempts, RETRY_SEED.maxAttempts),
+    expireBeforeMinutes: within(
+      r.expireBeforeMinutes,
+      RETRY_BOUNDS.expireBeforeMinutes,
+      RETRY_SEED.expireBeforeMinutes,
+    ),
   };
 }
 

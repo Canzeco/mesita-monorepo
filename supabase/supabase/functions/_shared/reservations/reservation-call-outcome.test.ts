@@ -215,6 +215,24 @@ Deno.test("apply: no answer on intent 1 of 2 parks the ticket; on 2 of 2 it is u
   assertEquals(two.notified, ["unreachable"]);
 });
 
+Deno.test("no answer on intent 2 of 6 at a closed place parks until 30 min after it opens (MESITA-5563)", () => {
+  // Monday 2026-08-10, 09:00 in Mexico City; the place opens at 13:00.
+  const now = new Date(Date.UTC(2026, 7, 10, 15, 0));
+  const place = { name: "Lugar", hours: { monday: [{ open: "13:00", close: "22:00" }] }, lng: -99.1 };
+  const ticket = (reservedAt: string) =>
+    placedBooking({ call_attempts: 2, attempts_planned: 6, reserved_at: reservedAt });
+
+  const tonight = decideLegOutcome("book", ticket("2026-08-11T02:00:00.000Z"), INITIATION_FAILURE, place, now);
+  assertEquals(tonight.patch.attempts_state, "scheduled");
+  assertEquals(tonight.patch.next_attempt_at, "2026-08-10T19:30:00.000Z"); // 13:30 local
+  assertEquals(tonight.patch.state, undefined);
+
+  // A noon table is over before the place opens: nothing is left to try.
+  const noon = decideLegOutcome("book", ticket("2026-08-10T18:00:00.000Z"), INITIATION_FAILURE, place, now);
+  assertEquals(noon.patch.state, "unreachable");
+  assertEquals(noon.notify, "unreachable");
+});
+
 Deno.test("apply: a guest call that was answered closes the callback leg", async () => {
   const { store, table } = memoryStore(placedBooking({
     state: "confirmed",

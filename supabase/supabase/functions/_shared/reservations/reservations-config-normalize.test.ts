@@ -129,3 +129,30 @@ Deno.test("normalizeConfig: reminder defaults OFF when omitted, and refuses a ba
   bad.reminder = true;
   assert(!normalizeConfig(bad).ok);
 });
+
+// MESITA-5563: the retry protocol's two numbers are a live save. Each try is
+// a metered call to a real place, so a typo must 400 rather than be clamped.
+Deno.test("normalizeConfig: retry defaults to 6 tries and 120 minutes when omitted; a bad number is refused", () => {
+  const omitted = normalizeConfig(consoleBlob());
+  assert(omitted.ok);
+  assertEquals(omitted.value.retry, { maxAttempts: 6, expireBeforeMinutes: 120 });
+
+  const set = normalizeConfig({ ...consoleBlob(), retry: { maxAttempts: 4, expireBeforeMinutes: 90 } });
+  assert(set.ok);
+  assertEquals(set.value.retry, { maxAttempts: 4, expireBeforeMinutes: 90 });
+
+  for (
+    const retry of [
+      { maxAttempts: 0, expireBeforeMinutes: 120 },
+      { maxAttempts: 21, expireBeforeMinutes: 120 },
+      { maxAttempts: 2.5, expireBeforeMinutes: 120 },
+      { maxAttempts: 6, expireBeforeMinutes: -1 },
+      { maxAttempts: 6, expireBeforeMinutes: 1441 },
+      { maxAttempts: "6", expireBeforeMinutes: 120 },
+      { maxAttempts: 6 },
+      [],
+    ]
+  ) {
+    assert(!normalizeConfig({ ...consoleBlob(), retry }).ok, JSON.stringify(retry));
+  }
+});

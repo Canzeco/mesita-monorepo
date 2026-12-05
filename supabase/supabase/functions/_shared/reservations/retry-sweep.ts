@@ -12,6 +12,7 @@ import {
   closeUnansweredChanges,
   expireStalePending,
   expireUnansweredChanges,
+  expireUnconfirmed,
   hasLiveWork,
   reapUnplacedClaims,
   readTicketsAmong,
@@ -22,6 +23,7 @@ import {
   writeReservation,
 } from "./reservation-doc.ts";
 import { deadEndPatch, deadEndOutcome } from "./reservation-dead-end.ts";
+import { pastExpiryLine } from "./reservation-retry.ts";
 import {
   OPEN_OFFER_MATCH,
   type OfferTicket,
@@ -57,7 +59,9 @@ function validated(patch: Record<string, unknown>): Record<string, unknown> {
   return res.patch;
 }
 
-const EXPIRE_AFTER_MS = 4 * 3600_000; // mirrors the app's passed-grace window
+// The backstop only (step 1): the protocol's own line is before the table's
+// time, retry.expireBeforeMinutes. Mirrors the app's passed-grace window.
+const EXPIRE_AFTER_MS = 4 * 3600_000;
 
 /** One sweep over every parked leg, at most `limit` rows per step. */
 export async function sweepReservations(
@@ -165,8 +169,28 @@ export async function sweepReservations(
     nowIso,
   );
 
-  // ── 1 · Expiry: bury stuck pending tickets FIRST ───────────────────────────
-  const { data: expRows } = await expireStalePending(
+  // ── 1 · Expiry: end the tickets the protocol stops trying, FIRST ───────────
+  // The retry protocol's last line (reservation-retry.ts, MESITA-5563): a
+  // ticket still waiting on a retry `expireBeforeMinutes` before the table's
+  // time ends as expired, before the wakes below can ring it again. A table
+  // the place still holds from before a move is released by its notice.
+  const cfg = await loadReservationsConfig(admin);
+  const lead = cfg.retry.expireBeforeMinutes;
+  const now = new Date(nowIso);
+  const { data: unconfirmedRows, error: unconfirmedErr } = await expireUnconfirmed(
+    admin,
+    validated(deadEndPatch(
+      "expired",
+      `expired: not confirmed ${lead} min before the table's time`,
+    )),
+    validated({ notice_kind: "place_cancel", notice_state: "pending", notice_attempts: 0, notice_next_at: null }),
+    new Date(now.getTime() + lead * 60_000).toISOString(),
+    (t) => pastExpiryLine(t, lead, now),
+  );
+  if (unconfirmedErr) failed.push({ id: "*", intent: "expire_unconfirmed", error: unconfirmedErr });
+  // The backstop: any pending ticket with no call on the line whose table's
+  // time passed 4 h ago (parked on an outage clock, never launched).
+  const { data: staleRows } = await expireStalePending(
     admin,
     validated(deadEndPatch(
       "expired",
@@ -174,8 +198,9 @@ export async function sweepReservations(
     )),
     expiryFloor,
   );
+  const expRows = [...(unconfirmedRows ?? []), ...(staleRows ?? [])];
   // A dead end tells the guest (_shared/reservations/reservation-dead-end.ts).
-  const expired = (expRows ?? []) as Array<
+  const expired = expRows as Array<
     { id: string; consumer_id: string; reference_code: string | null; place_id: string | null }
   >;
   for (const t of expired) {
@@ -332,7 +357,7 @@ export async function sweepReservations(
   const notices = { due: ntIds.length, woken: 0 };
   notices.woken = await wake(ntIds, "cancel_notice");
 
-  const reminderOn = (await loadReservationsConfig(admin)).reminder.enabled;
+  const reminderOn = cfg.reminder.enabled;
   const reminders = { due: 0, woken: 0, skipped_knob: !reminderOn };
   if (reminderOn) {
     const rmIds = await dueTickets(
@@ -348,7 +373,8 @@ export async function sweepReservations(
     ok: true,
     offers_released: offersReleased,
     changes_expired: (changeRows ?? []).length + (changeClosedRows ?? []).length,
-    expired: (expRows ?? []).length,
+    expired: expRows.length,
+    expired_unconfirmed: (unconfirmedRows ?? []).length,
     moot_notices: (mootRows ?? []).length,
     moot_reminders: (mootReminderRows ?? []).length,
     reaped,
