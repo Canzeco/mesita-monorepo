@@ -280,6 +280,8 @@
     "needAgreement": "Primero firma el Credits Agreement",
     "pausedLimit": "La venta de vouchers se detuvo: los clientes tienen {{amount}} de tu crédito. La venta sigue cuando lo gasten, o",
     "pausedLimitLink": "solicita una línea de crédito",
+    "pausedNoLine": "La venta de vouchers empieza cuando Mesita apruebe una línea de crédito para este lugar.",
+    "pausedNoLineLink": "Solicita una línea de crédito",
     "pausedMesita": "Mesita pausó la venta de vouchers por un momento. El crédito que ya tienen sigue funcionando.",
     "pausedStripe": "La venta de vouchers está en pausa: Stripe no está aceptando cobros. El crédito que ya tienen sigue funcionando.",
     "pausedStripeLink": "Abre el paso de Stripe",

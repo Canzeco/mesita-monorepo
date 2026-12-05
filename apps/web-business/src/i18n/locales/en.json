@@ -280,6 +280,8 @@
     "needAgreement": "Sign the Credits Agreement first",
     "pausedLimit": "Voucher sales stopped: guests hold {{amount}} of your credit. Sales resume as they spend it, or",
     "pausedLimitLink": "request a credit line",
+    "pausedNoLine": "Voucher sales start once Mesita approves a credit line for this place.",
+    "pausedNoLineLink": "Request a credit line",
     "pausedMesita": "Mesita paused voucher sales for a moment. Held credit still works.",
     "pausedStripe": "Voucher sales are paused: Stripe isn't accepting charges. Held credit still works.",
     "pausedStripeLink": "Open the Stripe step",
