@@ -116,9 +116,11 @@ type LaunchCtx = {
 /**
  * The place's offers the guest did NOT take (MESITA-5918): the chosen one is
  * the ticket's own time now (the pick moved reserved_at onto it). An offer
- * with no date is on the day the ticket had when it was offered; after the
- * pick that day is only known when the chosen offer carried none, so a
- * dateless offer is read on the chosen day.
+ * with no date is on the day the ticket had when it was offered, which the
+ * pick overwrote. So a dated offer is the taken one when its date and time
+ * are the ticket's; a dateless one at the ticket's time is the taken one
+ * only when no dated offer was (MESITA-5944): taking a dated D2 20:00 leaves
+ * a dateless D1 20:00 untaken, and a1 tells the place to release it.
  */
 export function offersNotTaken(
   alternatives: unknown,
@@ -127,8 +129,10 @@ export function offersNotTaken(
 ): PlaceAlternative[] {
   const day = placeLocalDate(reservedAtIso, zone);
   const time = placeLocalTime(reservedAtIso, zone);
-  return normalizeAlternatives(alternatives).filter((a) =>
-    !(a.time === time && (a.date ?? day) === day)
+  const offers = normalizeAlternatives(alternatives);
+  const datedTaken = offers.some((a) => a.date === day && a.time === time);
+  return offers.filter((a) =>
+    a.time !== time || (a.date ? a.date !== day : datedTaken)
   );
 }
 

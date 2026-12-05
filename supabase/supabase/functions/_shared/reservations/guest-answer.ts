@@ -18,7 +18,11 @@ import {
   staleRunReply,
   ticketByCode,
 } from "./agent-tools.ts";
-import { type ReservationPatch, writeReservation } from "./reservation-doc.ts";
+import {
+  type ReservationPatch,
+  type ReservationWriteResult,
+  writeReservation,
+} from "./reservation-doc.ts";
 import {
   offerTakenNoticePatch,
   onTheSpotConfirmPatch,
@@ -42,6 +46,16 @@ export type GuestAnswerBody = {
   note?: unknown;
   run_id?: unknown;
 };
+
+/** a2's line when the place's offers were released before the guest's pick landed. */
+export const OFFERS_GONE_SAY =
+  "Esas opciones ya no están apartadas en el restaurante. Puede pedir una nueva reservación desde la app de Mesita.";
+
+/** A guarded write whose guards no longer held (MESITA-5944): with `select`,
+ *  writeReservation answers ok:false code PGRST116 rather than a null row. */
+export function lostRace(write: ReservationWriteResult): boolean {
+  return (!write.ok && write.code === "PGRST116") || (write.ok && !write.row);
+}
 
 /** The guest's answer on a2's call: accept, take an offer, or ask for a new slot. */
 export async function recordGuestAnswer(
@@ -143,17 +157,18 @@ export async function recordGuestAnswer(
       match: { state: "pending" },
       select: "id",
     });
-    if (!confirm.ok) return json({ ok: false, error: confirm.error }, 500);
-    if (!confirm.row) {
+    // A lost compare-and-swap answers PGRST116 (writeReservation with
+    // `select`), never a null row: that is the gone line, not a 500.
+    if (lostRace(confirm)) {
       return json({
         ok: false,
         changed: false,
         reference_code: ticket.reference_code,
         error: "the place's options are no longer held",
-        say:
-          "Esas opciones ya no están apartadas en el restaurante. Puede pedir una nueva reservación desde la app de Mesita.",
+        say: OFFERS_GONE_SAY,
       }, 409);
     }
+    if (!confirm.ok) return json({ ok: false, error: confirm.error }, 500);
     await fireCancelNotice(env, "agent-confirmer-reservation-confirm", ticket.id);
     return json({
       ok: true,
@@ -227,8 +242,7 @@ export async function recordGuestAnswer(
     match: { state: ticket.state },
     select: "id",
   });
-  if (!write.ok) return json({ ok: false, error: write.error }, 500);
-  if (!write.row) {
+  if (lostRace(write)) {
     return json({
       ok: false,
       changed: false,
@@ -238,6 +252,7 @@ export async function recordGuestAnswer(
         "Esa reservación acaba de cambiar; Mesita le avisa por la app cómo quedó.",
     }, 409);
   }
+  if (!write.ok) return json({ ok: false, error: write.error }, 500);
 
   // The double call: fire the Booker at the place with the new terms. The
   // engine acks early; its run updates the ticket as it goes.

@@ -8,7 +8,7 @@ import {
   normalizeAlternatives,
 } from "./reservation-alternatives.ts";
 import { fireCancelNotice, placeLocalDate } from "./agent-tools.ts";
-import { writeReservation } from "./reservation-doc.ts";
+import { readTicket, writeReservation } from "./reservation-doc.ts";
 import {
   offerTakenNoticePatch,
   onTheSpotConfirmPatch,
@@ -45,6 +45,25 @@ export type AnswerTicket = {
 
 export const ANSWER_COLUMNS =
   "id, state, reserved_at, alternatives, consumer_confirmed_at, consumer_id, is_test, place_id, consumer_notify, party_size, notice_state, change_state, change_reserved_at, change_party_size, change_expires_at";
+
+/** A repeat pick of the time already confirmed (MESITA-5944). The apps
+ *  (web-consumer lib/api/reservations.ts, mobile-consumer features/
+ *  reservations/api.ts) read this code as done: change them together. */
+export const ALREADY_CONFIRMED_CODE = "already_confirmed";
+/** The offers were released before the pick landed. */
+export const OFFERS_GONE_CODE = "offers_gone";
+
+function sameInstant(a: string, b: Date): boolean {
+  return Date.parse(a) === b.getTime();
+}
+
+function alreadyConfirmed(): Response {
+  return json({
+    ok: false,
+    code: ALREADY_CONFIRMED_CODE,
+    error: "this time is already confirmed",
+  }, 409);
+}
 
 /** Applies the guest's answer to their own ticket. */
 export async function answerReservation(
@@ -123,7 +142,7 @@ export async function answerReservation(
   }
 
   // Pick a place alternative — only when the ticket is still pending with offers.
-  if (ticket.state !== "pending") {
+  if (ticket.state !== "pending" && ticket.state !== "confirmed") {
     return json({
       ok: false,
       error: "alternatives can only be accepted on a pending counter-offer",
@@ -144,6 +163,16 @@ export async function answerReservation(
       ok: false,
       error: "new_date must be YYYY-MM-DD and new_time HH:mm (place-local)",
     }, 400);
+  }
+
+  // A second tap on the time the first tap already confirmed (MESITA-5944):
+  // the table is there, so the app shows it confirmed, not an error.
+  if (ticket.state === "confirmed") {
+    if (sameInstant(ticket.reserved_at, next)) return alreadyConfirmed();
+    return json({
+      ok: false,
+      error: "alternatives can only be accepted on a pending counter-offer",
+    }, 409);
   }
 
   const offered = normalizeAlternatives(ticket.alternatives);
@@ -178,7 +207,12 @@ export async function answerReservation(
   if (!confirm.ok) {
     // No pending row: a second tap, or the cron released the offer meanwhile.
     if (confirm.code === "PGRST116") {
-      return json({ ok: false, error: "the place's options are no longer held" }, 409);
+      // Two taps in flight at once: the loser finds the winner's table.
+      const now = await readTicket<{ state: string; reserved_at: string }>(admin, ticket.id, "state, reserved_at");
+      if (now.row?.state === "confirmed" && sameInstant(now.row.reserved_at, next)) {
+        return alreadyConfirmed();
+      }
+      return json({ ok: false, code: OFFERS_GONE_CODE, error: "the place's options are no longer held" }, 409);
     }
     return json({ ok: false, error: confirm.error }, 500);
   }
