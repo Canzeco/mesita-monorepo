@@ -11,7 +11,7 @@ import { cn } from "../../lib/cn";
 import { limitReopenLine } from "../../lib/limit-reopen";
 import { moneyLabel } from "../../lib/money";
 import { checkoutLines, creditsHelp } from "../../lib/credits-help";
-import { ALWAYS_SHOWN, bonusAfterSec, bonusLandsWords, bonusWaitWords, offerLockWord, offerReasonWord, offerWelcomeMissing, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords, VOUCHER_TONE, welcomeMissingWords } from "../../lib/offers";
+import { ALWAYS_SHOWN, bonusAfterSec, bonusLandsWords, bonusWaitSec, bonusWaitWords, offerLockWord, offerReasonWord, offerWelcomeMissing, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords, VOUCHER_TONE, welcomeMissingWords } from "../../lib/offers";
 import { MONEY_VOUCHER_KEYS, moneyState, type MoneyVoucherKey, NOT_YET_SELLABLE, type VoucherReason } from "../../money-state";
 import type { PlaceDetail, VoucherCatalogLine } from "../../place-detail";
 
@@ -1242,7 +1242,10 @@ function ConfirmPay({
     return () => window.removeEventListener("keydown", onKey);
   }, [onCancel]);
   const host = document.getElementById("mesita-app-card");
-  const at = wait > 0 ? new Date(Date.now() + wait * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
+  // The rounded wait decides "lands …" or "now" (MESITA-5937): under half a
+  // second is now, never "Bonus, lands now".
+  const waitSec = bonusWaitSec(wait);
+  const at = waitSec > 0 ? new Date(Date.now() + waitSec * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
   const row = "flex items-baseline justify-between gap-3 py-2.5";
   return createPortal(
     <div className={cn(host ? "absolute" : "fixed", "inset-0 z-[135] flex items-center justify-center bg-black/40 p-6")} onClick={onCancel} data-offer-confirm>
@@ -1268,7 +1271,7 @@ function ConfirmPay({
           {bonus ? (
             <div className={row} data-offer-confirm-bonus>
               <dt className="text-muted-foreground">
-                {wait > 0 ? t("confirmBonusLands", { wait: bonusWaitWords(wait, locale) }) : t("confirmBonusNow")}
+                {waitSec > 0 ? t("confirmBonusLands", { wait: bonusWaitWords(waitSec, locale) }) : t("confirmBonusNow")}
                 {at ? <span className="block text-sm">{t("confirmBonusAt", { time: at })}</span> : null}
               </dt>
               <dd className="font-semibold text-[#00A85A]">+{bonus}</dd>
