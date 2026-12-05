@@ -402,12 +402,12 @@ export function SinglePlaceClient({
         </form>
 
         {error ? (
-          <Notice tone="error" className="mt-4">
-            {error}
+          <Notice tone="error" className="mt-5">
+            <span className="break-words">{error}</span>
           </Notice>
         ) : null}
 
-        {view == null && (listing || busy === "find") ? <Skeleton variant="table" label="Loading Mesita places" className="mt-4" /> : null}
+        {view == null && (listing || busy === "find") ? <Skeleton variant="table" label="Loading Mesita places" className="mt-5" /> : null}
 
         {view?.kind === "matches" ? (
           <FindResults
@@ -522,18 +522,29 @@ export function AbsentCard({
             </span>
           }
         >
-          <span className="truncate font-mono text-xs">{view.googleId}</span>
+          {/* Breaks instead of an ellipsis, so the ID you copy is the ID you see. */}
+          <span className="font-mono text-xs break-all">{view.googleId}</span>
         </ReadField>
       </div>
-      <p className="text-muted-foreground mt-4 text-xs">
+      <p className="text-muted-foreground mt-5 text-sm leading-relaxed">
         Create mints the place from its Google Place ID and opens it. Enrich and
         the rest live on the place.
-        {view.note ? ` ${view.note}` : ""}
       </p>
+      {/* Why Google said nothing (a failed lookup, or Discovery's rules). */}
+      {view.note ? (
+        <Notice tone="warning" className="mt-4">
+          <span className="break-words">{view.note}</span>
+        </Notice>
+      ) : null}
       {note ? (
-        <p className="mt-3 inline-flex items-center gap-2 text-xs">
+        <p aria-live="polite" className="mt-4 flex items-start gap-2 text-sm">
           <StateIcon state={note.state} />
-          <span className={note.state === "error" ? "text-destructive" : "text-muted-foreground"}>
+          <span
+            className={
+              "min-w-0 break-words " +
+              (note.state === "error" ? "text-destructive" : "text-muted-foreground")
+            }
+          >
             {note.text}
           </span>
         </p>

@@ -31,7 +31,7 @@ export default async function ManageSinglePlacePage() {
     <PageContainer className="pb-16 sm:pb-24">
       <PageHeader
         title="Single Place"
-        description="Every place Mesita holds. Press Enter to search."
+        description="Find one place by name or Google Place ID, then open it."
       />
       <div className="mt-6 sm:mt-8">
         <SinglePlaceClient createOnOpen={createOnOpen} find={find} />
