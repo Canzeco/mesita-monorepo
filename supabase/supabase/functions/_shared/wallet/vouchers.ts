@@ -90,14 +90,14 @@ export type OfferStock = Partial<Record<MoneyVoucherKey, { state: StockWord; max
 /** The place's credit as the guest reads it (MESITA-5583). */
 export type PlaceCredit = { available_cents: number; limit_cents: number };
 
-/** Available = limit − outstanding, never below zero: the same room the buy
- *  door counts (overCreditLimit, wallet_open_purchase) and the Business
- *  Credit page's headline. A null limit issues nothing (the buy door refuses
- *  every buy): 0 of 0. A null room is unknown. Pure. */
+/** Available = limit − outstanding, never below zero nor above the limit:
+ *  the same room the buy door counts (overCreditLimit, wallet_open_purchase)
+ *  and the Business Credit page's headline. A null limit issues nothing (the
+ *  buy door refuses every buy): 0 of 0. A null room is unknown. Pure. */
 export function placeCredit(room: CreditRoom): PlaceCredit | null {
   if (!room) return null;
   const limit = room.limitCents === null ? 0 : Math.max(room.limitCents, 0);
-  return { available_cents: Math.max(limit - room.outstandingCents, 0), limit_cents: limit };
+  return { available_cents: Math.min(Math.max(limit - room.outstandingCents, 0), limit), limit_cents: limit };
 }
 
 /** How many of each voucher fit in the room, each bought alone (MESITA-5300):

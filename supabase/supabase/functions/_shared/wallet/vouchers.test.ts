@@ -514,6 +514,8 @@ Deno.test("place credit: available = limit − outstanding, never below zero; nu
   assertEquals(placeCredit({ outstandingCents: 0, limitCents: 600_000 }), { available_cents: 600_000, limit_cents: 600_000 });
   // Over the limit (a limit lowered after the sales): nothing left, not a negative.
   assertEquals(placeCredit({ outstandingCents: 700_000, limitCents: 600_000 }), { available_cents: 0, limit_cents: 600_000 });
+  // A net-negative ledger never answers more than the limit.
+  assertEquals(placeCredit({ outstandingCents: -5_000, limitCents: 600_000 }), { available_cents: 600_000, limit_cents: 600_000 });
   // No limit issues nothing, as the buy door: 0 of 0.
   assertEquals(placeCredit({ outstandingCents: 5_000, limitCents: null }), { available_cents: 0, limit_cents: 0 });
   assertEquals(placeCredit(null), null);

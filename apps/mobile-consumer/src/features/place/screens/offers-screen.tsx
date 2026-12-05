@@ -42,11 +42,10 @@ const RULE: Partial<Record<VoucherKey, string>> = {
 };
 
 /** The stock word, the server's; none when the room is unknown. */
-function stockWord(box: PlaceMoney | undefined, key: VoucherKey): { text: string; tone: "muted" | "wait" } | null {
+function stockWord(box: PlaceMoney | undefined, key: VoucherKey): string | null {
   const soldOutAll = box?.vouchers_on_sale === false && box?.vouchers_paused === "limit";
   const s = soldOutAll ? "sold_out" : box?.stock?.[key]?.state;
-  if (s === "sold_out") return { text: "Sold out", tone: "muted" };
-  return null;
+  return s === "sold_out" ? "Sold out" : null;
 }
 
 /** How it works, said once: the web's four steps and its closing line (MESITA-5254). */
@@ -249,7 +248,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
                   ) : (
                     <>
                       {RULE[key] ? <Text style={styles.foot}>{RULE[key]}</Text> : null}
-                      {stock ? <Text style={[styles.foot, stock.tone === "wait" && styles.few]}>{stock.text}</Text> : null}
+                      {stock ? <Text style={styles.foot}>{stock}</Text> : null}
                     </>
                   )}
                 </View>
