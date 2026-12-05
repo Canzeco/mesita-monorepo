@@ -6,8 +6,12 @@
 // Signed at an older terms version reads unsigned, "A new version is ready
 // to sign". The owner and Mesita staff sign; the server refuses anyone else,
 // and refuses a signature before Stripe takes payments (MESITA-5577).
+//
+// MESITA-5895: both dialogs keep Tab and Escape inside the box
+// (useModalKeys), and a signature Mesita made for the place reads "by Mesita",
+// never a staff member's email.
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { SignatureIcon } from "@phosphor-icons/react/dist/ssr";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { useT } from "@/i18n/useT";
@@ -17,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { day } from "@/lib/format";
 import { type LoyaltyCardsContract, signLoyaltyCardsContract } from "@/lib/business-api";
 import { attempt } from "@/lib/attempt";
+import { useModalKeys } from "@/lib/use-modal-keys";
 
 /** The currency's name in the plural (MESITA-3913). */
 const CURRENCY_NAME: Record<string, string> = {
@@ -134,10 +139,13 @@ export function AgreementRow({
 }
 
 export function AgreementDialog({ contract, currency, flow }: { contract: LoyaltyCardsContract; currency: string; flow: UseAgreement }) {
+  const box = useRef<HTMLDivElement>(null);
+  useModalKeys(box, flow.agreeing, flow.cancel);
   if (!flow.agreeing) return null;
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onClick={flow.cancel} onKeyDown={(e) => e.key === "Escape" && flow.cancel()}>
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onClick={flow.cancel}>
       <div
+        ref={box}
         role="dialog"
         aria-modal="true"
         aria-labelledby="hc-agreement-title"
@@ -171,11 +179,15 @@ export function AgreementDialog({ contract, currency, flow }: { contract: Loyalt
  *  its date, signer and version, and the text whose hash it stored. Never a
  *  newer text: with no matching text it says so instead. */
 export function SignedAgreementDialog({ contract, open, onClose }: { contract: LoyaltyCardsContract; open: boolean; onClose: () => void }) {
-  if (!open || !hasSignature(contract)) return null;
-  const by = contract.signed_by_email ? ` by ${contract.signed_by_email}` : "";
+  const box = useRef<HTMLDivElement>(null);
+  const shown = open && hasSignature(contract);
+  useModalKeys(box, shown, onClose);
+  if (!shown) return null;
+  const by = contract.signed_by_mesita ? " by Mesita" : contract.signed_by_email ? ` by ${contract.signed_by_email}` : "";
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onClick={onClose} onKeyDown={(e) => e.key === "Escape" && onClose()}>
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onClick={onClose}>
       <div
+        ref={box}
         role="dialog"
         aria-modal="true"
         aria-labelledby="hc-signed-agreement-title"

@@ -23,8 +23,9 @@
 // share and Mesita's fee only: Stripe's processing fee and Mesita's net are
 // Admin's (MESITA-5603). Escape, the backdrop or Close shuts it and focus goes
 // back to its "?". The sentences read from the console's catalogs (`offers.*`).
+// MESITA-5895: Tab stays inside the panel while it is open (useModalKeys).
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { QuestionIcon } from "@phosphor-icons/react/dist/ssr";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import type { TFunction } from "i18next";
@@ -34,6 +35,7 @@ import { SplitBarView } from "@/components/place-manage/RowModal";
 import { useT } from "@/i18n/useT";
 import { FOCUS_RING_CLASS, PILL_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
+import { useModalKeys } from "@/lib/use-modal-keys";
 import { QUIET, WAITING } from "./rows";
 
 const pct = (bps: number) => `${bps / 100}%`;
@@ -58,17 +60,8 @@ export function VoucherSplit({ name, line, feeBps, currency }: { name: string; l
     button.current?.focus();
   }
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.stopPropagation();
-      setOpen(false);
-      button.current?.focus();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open]);
+  const panel = useRef<HTMLDivElement>(null);
+  useModalKeys(panel, open, close);
 
   const split = feeBps !== null && line.place_cents !== null && line.fee_cents !== null && line.price_cents > 0
     ? { place: line.place_cents, fee: line.fee_cents, bps: feeBps }
@@ -130,6 +123,7 @@ export function VoucherSplit({ name, line, feeBps, currency }: { name: string; l
       {open ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onClick={close}>
           <div
+            ref={panel}
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
