@@ -21,7 +21,7 @@ select plan(13);
 create temp table announced (place_id uuid) on commit drop;
 grant insert, select on announced to public;
 
-create or replace function public.realtime_feed_send(p_place_id uuid)
+create or replace function internal.realtime_feed_send(p_place_id uuid)
 returns void language sql security definer set search_path = public as $$
   insert into announced (place_id) values (p_place_id);
 $$;

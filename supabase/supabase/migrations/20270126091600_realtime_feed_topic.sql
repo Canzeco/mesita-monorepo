@@ -10,7 +10,7 @@
 -- reloads, and that read applies every rule (blocks, the Area circle, the
 -- privacy gate). The event names no person.
 --
---   · public.place_activity_announce_feed(): AFTER INSERT OR UPDATE trigger on
+--   · internal.place_activity_announce_feed(): AFTER INSERT OR UPDATE trigger on
 --     place_activity. It announces only what place_activity_feed would show
 --     as a new row: kind 'saved', not quiet, by a member who is not deleted
 --     and whose consumer_social_level is not 'private'. An update announces
@@ -35,7 +35,7 @@
 -- under the event name every topic carries ("change", USER_EVENT in
 -- _shared/core/realtime.ts). Its own function so the trigger's rules can be
 -- tested without a realtime.messages partition for today.
-create or replace function public.realtime_feed_send(p_place_id uuid)
+create or replace function internal.realtime_feed_send(p_place_id uuid)
 returns void
 language plpgsql
 security definer
@@ -51,12 +51,12 @@ begin
 end
 $function$;
 
-comment on function public.realtime_feed_send(uuid) is
+comment on function internal.realtime_feed_send(uuid) is
   'MESITA-5798: announce { kind: feed, id: place } on the Realtime topic feed:all. Called only by place_activity_announce_feed.';
 
-revoke execute on function public.realtime_feed_send(uuid) from public, anon, authenticated;
+revoke execute on function internal.realtime_feed_send(uuid) from public, anon, authenticated;
 
-create or replace function public.place_activity_announce_feed()
+create or replace function internal.place_activity_announce_feed()
 returns trigger
 language plpgsql
 security definer
@@ -95,7 +95,7 @@ begin
       return null;
     end if;
 
-    perform public.realtime_feed_send(new.place_id);
+    perform internal.realtime_feed_send(new.place_id);
   exception when others then
     raise warning '[realtime] feed not announced: %', sqlerrm;
   end;
@@ -103,16 +103,16 @@ begin
 end
 $function$;
 
-comment on function public.place_activity_announce_feed() is
+comment on function internal.place_activity_announce_feed() is
   'MESITA-5798: a like the Social feed shows (saved, not quiet, by a member who is not deleted or private) announces { kind: feed, id: place } on the Realtime topic feed:all, only while the realtime flag is on. Never fails the write.';
 
-revoke execute on function public.place_activity_announce_feed() from public, anon, authenticated;
+revoke execute on function internal.place_activity_announce_feed() from public, anon, authenticated;
 
 drop trigger if exists place_activity_to_feed on public.place_activity;
 create trigger place_activity_to_feed
   after insert or update on public.place_activity
   for each row
-  execute function public.place_activity_announce_feed();
+  execute function internal.place_activity_announce_feed();
 
 do $$
 begin
