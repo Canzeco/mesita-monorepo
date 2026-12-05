@@ -150,6 +150,23 @@ Deno.test("a new request_id while the purchase is under review and never paid an
   assertEquals(s.log, []);
 });
 
+Deno.test("a twin still opening with no PaymentIntent is charged by this tap: its answer is not `earlier`", async () => {
+  const { admin } = fakeAdmin(TWIN_ANSWER);
+  const s = fakeStore(twinRow({ status: "opening", stripe_payment_intent_id: null }));
+  s.store.openPi = (id, pi) => {
+    s.log.push(`openPi:${id}:${pi}`);
+    return Promise.resolve(true);
+  };
+  const { stripe, calls } = fakeStripe((_m, path) =>
+    path === "payment_methods" ? { id: "pm_clone" } : { id: "pi_new", status: "succeeded", client_secret: "pi_new_secret" }
+  );
+  const res = await tap(admin, stripe, s.store);
+  assert(calls.includes("POST payment_intents"), `this tap creates the PaymentIntent: ${calls.join(", ")}`);
+  assert(res.ok, JSON.stringify(res));
+  assertEquals(res.purchase_id, TWIN);
+  assertEquals(res.earlier, undefined);
+});
+
 Deno.test("an open purchase paid another way (express) is not this card tap's to continue: in_progress, nothing written", async () => {
   const { admin } = fakeAdmin(TWIN_ANSWER);
   const s = fakeStore(twinRow({ pay_source: "express" }));

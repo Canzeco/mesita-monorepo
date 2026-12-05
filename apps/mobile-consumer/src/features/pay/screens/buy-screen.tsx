@@ -19,7 +19,7 @@ import { colors, radius, space } from "@/theme";
 
 import { BUY_REFUSAL, buyVoucher, payCard, readPrepayStatus } from "../api";
 import { runBankCheck } from "../bank-check";
-import { buyAttemptClosed, buyAttemptKey, buyAttempts, EARLIER_WENT_THROUGH, STILL_CONFIRMING, waitForPurchase } from "../buy-attempt";
+import { buyAnswerEarlier, buyAttemptClosed, buyAttemptKey, buyAttempts, EARLIER_WENT_THROUGH, STILL_CONFIRMING, waitForPurchase } from "../buy-attempt";
 
 // BUY CREDITS WITH A SAVED CARD (MESITA-5430; the web's Offers checkout,
 // MESITA-4065: "the Offers page is the checkout ... a guest with no card adds
@@ -109,8 +109,9 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
       everyMs: POLL_MS,
       forMs: POLL_FOR_MS,
     });
-    // The screen went away: the attempt keeps its request id; nothing else.
-    if (end === "left") return;
+    // The screen went away: the attempt keeps its request id, held as
+    // undecided; nothing else.
+    if (end === "left") return buyAttempts.hold(key);
     if (end === "bought") {
       buyAttempts.end(key);
       return done(earlier);
@@ -125,6 +126,7 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
     // or the purchase is under review and was never paid. The screen stays
     // and says so; the attempt keeps its request id, so Pay reads this same
     // purchase again and cannot start a second one.
+    buyAttempts.hold(key);
     setNotice(STILL_CONFIRMING);
     setPhase("idle");
   };
@@ -136,6 +138,7 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
     const key = buyAttemptKey({ placeId, voucher, cardId: card.data.id, priceCents: line.price_cents });
     const attempt = buyAttempts.take(key, () => Crypto.randomUUID());
     const firstTry = attempt.tries === 1;
+    const heldAtTap = attempt.held;
     setError(null);
     setNotice(null);
     setPhase("paying");
@@ -148,9 +151,10 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
         priceCents: line.price_cents,
         creditCents: line.credit_cents,
       });
-      // A held attempt (an earlier tap left it undecided) or the server's
+      // A held attempt (an earlier try left it undecided) or the server's
       // resume of an open purchase is an earlier purchase, never this tap's.
-      const earlier = resumed || !firstTry;
+      // A retry after a refusal is not held: its success is this tap's charge.
+      const earlier = buyAnswerEarlier(resumed, heldAtTap);
       if (step.status === "succeeded") {
         buyAttempts.end(key);
         return done(earlier);

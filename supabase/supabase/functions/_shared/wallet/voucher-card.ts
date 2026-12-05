@@ -678,6 +678,7 @@ export async function openVoucherCard(
   if (!opened.ok) return opened;
   let purchaseId: string;
   let earlier = false;
+  let leadVoucher: MoneyVoucherKey = args.voucher;
   if (opened.duplicate && opened.twinId) {
     // MESITA-5848: the guest's open purchase of these same vouchers here,
     // under another request_id. It is resumed, never opened again: no second
@@ -691,7 +692,12 @@ export async function openVoucherCard(
       return refuse(409, "in_progress", "Your earlier purchase of this voucher is still on its way.");
     }
     purchaseId = twin.id;
-    earlier = true;
+    // The twin's own lead voucher names its PaymentIntent, whatever order
+    // this tap listed the basket in.
+    leadVoucher = (twin.voucher as MoneyVoucherKey | null) ?? args.voucher;
+    // `earlier` only when the twin already has its PaymentIntent: a twin
+    // still opening without one is charged by this tap, so it is not earlier.
+    earlier = !!twin.stripe_payment_intent_id;
   } else if (opened.duplicate) {
     const row = await readRequestRow(admin, args.consumerId, args.requestId);
     if (!row) {
@@ -721,7 +727,7 @@ export async function openVoucherCard(
     placeId: args.place.id,
     placeName: args.place.name ?? null,
     consumerId: args.consumerId,
-    voucher: args.voucher,
+    voucher: leadVoucher,
     publishableKey: args.publishableKey,
     nowMs: args.nowMs,
     collectFee: args.collectFee,

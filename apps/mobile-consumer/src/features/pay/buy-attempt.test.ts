@@ -1,5 +1,5 @@
 import type { PrepayStatus } from "./api";
-import { buyAttemptClosed, buyAttemptKey, buyAttempts, buyStatusEnd, waitForPurchase } from "./buy-attempt";
+import { buyAnswerEarlier, buyAttemptClosed, buyAttemptKey, buyAttempts, buyStatusEnd, waitForPurchase } from "./buy-attempt";
 
 // MESITA-5645 (money): "processing" is not bought. An undecided purchase
 // keeps its request id, so a second tap, also after the buy screen was left,
@@ -92,4 +92,28 @@ test("leaving the buy screen stops the status reads: no read after it, and the e
   };
   expect(await waitForPurchase({ read, alive: () => alive, everyMs: 2_000, forMs: 60_000, ...c })).toBe("left");
   expect(reads).toBe(2);
+});
+
+// MESITA-5848 (money): "Nothing new was charged" only about a purchase an
+// earlier try left undecided, or one the server resumed.
+test("a kept place_cap retry that succeeds is this tap's charge, not an earlier purchase", () => {
+  const first = buyAttempts.take(KEY, newId);
+  // 409 place_cap: no row, the attempt is kept but not held.
+  if (buyAttemptClosed("place_cap", first.tries === 1)) buyAttempts.end(KEY);
+  const second = buyAttempts.take(KEY, newId);
+  expect(second.id).toBe(first.id);
+  expect(second.tries).toBe(2);
+  expect(buyAnswerEarlier(false, second.held)).toBe(false);
+  // The server's resume of an open twin is earlier.
+  expect(buyAnswerEarlier(true, second.held)).toBe(true);
+});
+
+test("a try that ended undecided holds the attempt: the next tap's success is the earlier purchase", () => {
+  buyAttempts.take(KEY, newId);
+  buyAttempts.hold(KEY);
+  const next = buyAttempts.take(KEY, newId);
+  expect(buyAnswerEarlier(false, next.held)).toBe(true);
+  // A new attempt after the end starts unheld.
+  buyAttempts.end(KEY);
+  expect(buyAttempts.take(KEY, newId).held).toBe(false);
 });

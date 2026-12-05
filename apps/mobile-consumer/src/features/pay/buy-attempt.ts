@@ -10,7 +10,9 @@ import type { PrepayStatus } from "./api";
 // its page. Then the server itself answers the next tap with the guest's
 // open purchase (one per guest, place and voucher).
 
-export type BuyAttempt = { id: string; tries: number };
+/** `held`: a try under this id ended undecided (its status reads ran out, or
+ *  the screen was left while they ran), so a purchase may exist under it. */
+export type BuyAttempt = { id: string; tries: number; held: boolean };
 
 const open = new Map<string, BuyAttempt>();
 
@@ -23,7 +25,7 @@ export const buyAttempts = {
   /** The attempt this tap sends: the open one for the key, counted once
    *  more, else a new one with a request id from `newId`. */
   take(key: string, newId: () => string): BuyAttempt {
-    const attempt = open.get(key) ?? { id: newId(), tries: 0 };
+    const attempt = open.get(key) ?? { id: newId(), tries: 0, held: false };
     attempt.tries += 1;
     open.set(key, attempt);
     return attempt;
@@ -31,6 +33,11 @@ export const buyAttempts = {
   /** The purchase ended (paid, failed, expired, or closed): the next tap is
    *  a new purchase. */
   end: (key: string) => void open.delete(key),
+  /** A try ended undecided: the next tap's success is that earlier purchase. */
+  hold(key: string) {
+    const attempt = open.get(key);
+    if (attempt) attempt.held = true;
+  },
   has: (key: string) => open.has(key),
 };
 
@@ -65,6 +72,15 @@ export const EARLIER_WENT_THROUGH = {
   title: "Your earlier purchase went through",
   message: "Nothing new was charged. Its credit is on your card at this place.",
 };
+
+/** Whether a succeeded tap is an earlier purchase, not this tap's charge
+ *  (MESITA-5848): the server resumed the guest's open twin, or an earlier try
+ *  under this request id ended undecided (`heldAtTap`, read when the tap
+ *  started). A kept attempt after a refusal (place_cap, welcome_used, a
+ *  lost answer) is not held: its next success is this tap's charge. */
+export function buyAnswerEarlier(resumed: boolean, heldAtTap: boolean): boolean {
+  return resumed || heldAtTap;
+}
 
 /** How a purchase's status reads ended: bought, failed (or expired), still
  *  waiting when the time ran out, or `left`: the screen went away. */
