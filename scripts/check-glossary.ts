@@ -11,7 +11,8 @@
 // status added there is covered with no edit to the glossary.
 //
 // THE CATALOGS. Every `locales/` directory under apps/*/src and
-// packages/*/src that holds an en.json: en.json is English and every other
+// packages/*/src, or folder inside one (a namespace's own, MESITA-5898), that
+// holds an en.json: en.json is English and every other
 // .json beside it is one language. And place-profile's flat map
 // (packages/place-profile/src/i18n/catalog.ts). And the server's push
 // sentences (supabase/supabase/functions/_shared/notifications/push-text.ts,
@@ -164,14 +165,21 @@ export function glossaryProblems(sets: CatalogSet[], glossary: Glossary, terms: 
   return problems;
 }
 
-/** Every `locales/` directory with an en.json under the catalog roots. */
+/** A `locales/` directory, or a folder inside one: the Business Console keeps
+ *  one folder per namespace, locales/<namespace>/en.json (MESITA-5898). */
+export function inLocales(dir: string): boolean {
+  return /\/locales(\/|$)/.test(dir.replaceAll("\\", "/"));
+}
+
+/** Every `locales/` directory, or folder inside one, with an en.json under
+ *  the catalog roots. */
 export async function jsonCatalogSets(repoRoot: string): Promise<CatalogSet[]> {
   const sets: CatalogSet[] = [];
   const skip = new Set(["node_modules", ".next", ".expo", "dist", "build", "generated"]);
   async function walk(dir: string): Promise<void> {
     const entries: Deno.DirEntry[] = [];
     for await (const e of Deno.readDir(dir)) entries.push(e);
-    if (dir.endsWith("/locales") && entries.some((e) => e.isFile && e.name === "en.json")) {
+    if (inLocales(dir) && entries.some((e) => e.isFile && e.name === "en.json")) {
       const read = async (name: string): Promise<Catalog> => ({
         file: relative(repoRoot, join(dir, name)),
         entries: flatten(JSON.parse(await Deno.readTextFile(join(dir, name)))),

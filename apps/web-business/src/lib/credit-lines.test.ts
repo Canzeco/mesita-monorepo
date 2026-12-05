@@ -4,9 +4,9 @@
 // signed request.
 import { describe, expect, it } from "vitest";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
-import en from "@/i18n/locales/en.json";
-import esMX from "@/i18n/locales/es-MX.json";
-import ptBR from "@/i18n/locales/pt-BR.json";
+import en from "@/i18n/locales/credit/en.json";
+import esMX from "@/i18n/locales/credit/es-MX.json";
+import ptBR from "@/i18n/locales/credit/pt-BR.json";
 import { afterSend, blockSentence, creditLineCase, money, REQUEST_LIMIT, retryDay, TERMS_CHANGED, termsChangedSinceLastLine, type CreditLineCaseInputs, type CreditLineCatalog, type CreditLineView } from "./credit-lines";
 
 describe("money", () => {
@@ -78,8 +78,8 @@ describe("afterSend", () => {
   });
   it("the limit sentence is one catalog key in all three languages, each naming the day (MESITA-5895)", () => {
     for (const catalog of [en, esMX, ptBR]) {
-      expect(catalog.credit.requestLimit).toContain("{{date}}");
-      expect(catalog.credit.requestLimitSoon).not.toContain("{{date}}");
+      expect(catalog.requestLimit).toContain("{{date}}");
+      expect(catalog.requestLimitSoon).not.toContain("{{date}}");
     }
     expect(REQUEST_LIMIT).toBe("credit.requestLimit");
     expect(retryDay("2027-01-03T12:00:00Z", "en-GB")).toBe("3 January 2027");

@@ -1,0 +1,10 @@
+{
+  "count_one": "{{n}} cliente",
+  "count_other": "{{n}} clientes",
+  "owe": "Você deve {{amount}}",
+  "empty": "Ainda não há clientes. Um cliente aparece aqui quando salva o seu lugar, visita ou compra aqui.",
+  "guestEmpty": "Este cliente ainda não salvou, visitou nem comprou nada aqui.",
+  "showing": "Mostrando {{guest}}",
+  "oneGuest": "um cliente",
+  "lastSeen": "Visto pela última vez {{when}}"
+}

@@ -1,0 +1,39 @@
+{
+  "progress": "Paso {{n}} de 3",
+  "progressDone": "Los tres pasos están listos",
+  "next": {
+    "stripe": "Sigue: conecta Stripe para que tu lugar pueda recibir pagos.",
+    "account": "Sigue: firma la Credit Account.",
+    "line": "Sigue: solicita tu primera línea de crédito.",
+    "review": "Mesita está revisando tu solicitud de línea de crédito. No tienes que hacer nada hasta que responda.",
+    "rejected": "Mesita no aprobó tu última solicitud. Puedes enviar otra.",
+    "unknown": "No pudimos revisar en qué paso va tu lugar. Recarga la página.",
+    "done": "Tu línea de crédito está aprobada. Activa las ofertas que quieras que compren los clientes."
+  },
+  "stripe": {
+    "open": "Tu propia cuenta de Stripe, donde llegan las ventas de vouchers. Nada más se abre hasta que pueda recibir pagos.",
+    "done": "Stripe puede recibir pagos para tu lugar.",
+    "unknown": "No pudimos revisar Stripe. Recarga la página."
+  },
+  "account": {
+    "open": "Tu acuerdo con Mesita para operar créditos. Se firma una vez por lugar.",
+    "done": "Tu acuerdo con Mesita para operar créditos está firmado.",
+    "locked": "Se abre cuando Stripe pueda recibir pagos.",
+    "unknown": "No pudimos revisar este paso. Recarga la página."
+  },
+  "line": {
+    "open": "Elige un tamaño: es cuánto crédito pueden tener los clientes aquí. Mesita revisa cada solicitud.",
+    "done": "Mesita aprobó tu línea de crédito.",
+    "locked": "Se abre cuando la Credit Account esté firmada.",
+    "lockedBoth": "Se abre cuando Stripe pueda recibir pagos y la Credit Account esté firmada.",
+    "review": "Mesita está revisando tu solicitud. Su respuesta aparece en esta página.",
+    "rejected": "Mesita no aprobó tu última solicitud. Puedes enviar otra.",
+    "unknown": "No pudimos revisar este paso. Recarga la página."
+  },
+  "completeTitle": "Ya quedó todo listo",
+  "stripeExpired": "El enlace de configuración de Stripe expiró. Ábrelo de nuevo.",
+  "stripeChecking": "Stripe sigue revisando tus datos. Recarga esta página en un momento.",
+  "ownerOnly": "Solo el dueño puede conectar Stripe, firmar o solicitar crédito. Puedes ver en qué paso va tu lugar.",
+  "loadFailed": "Onboard no cargó.",
+  "loadFailedHint": "Recarga la página. Si sigue fallando, tus pasos están a salvo: nada cambió."
+}
