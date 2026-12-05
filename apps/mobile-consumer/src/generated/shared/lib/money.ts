@@ -41,7 +41,9 @@ export function moneyLabel(cents: number, currency: string): string {
   const amount = Math.abs(c) / 100;
   const fraction = { minimumFractionDigits: digits, maximumFractionDigits: digits };
   try {
-    const prefix = PREFIX[code];
+    // Own keys only (MESITA-5630): the code can come from outside (Twilio's
+    // balance currency), and a plain lookup would find Object.prototype's.
+    const prefix = Object.hasOwn(PREFIX, code) ? PREFIX[code] : undefined;
     if (prefix) return `${sign}${prefix}${new Intl.NumberFormat("en-US", fraction).format(amount)}`;
     return `${sign}${new Intl.NumberFormat("en-US", { style: "currency", currency: code, ...fraction }).format(amount)}`;
   } catch {
