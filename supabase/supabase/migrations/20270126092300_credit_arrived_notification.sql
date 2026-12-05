@@ -205,7 +205,8 @@ create or replace function public.wallet_notify_ready_credit_rows(
   p_livemode boolean,
   p_now timestamptz default now(),
   p_window interval default interval '1 day')
- returns table (notification_id uuid, consumer_id uuid, place_id uuid, place_name text)
+ returns table (notification_id uuid, consumer_id uuid, place_id uuid, place_name text,
+                amount_cents integer, currency text)
  language plpgsql
  security definer
  set search_path to 'public'
@@ -257,7 +258,8 @@ begin
     on conflict ((payload ->> 'key')) where kind = 'credit_ready' do nothing
     returning cn.id, cn.consumer_id, cn.payload
   )
-  select ins.id, ins.consumer_id, (ins.payload ->> 'place_id')::uuid, ins.payload ->> 'place_name'
+  select ins.id, ins.consumer_id, (ins.payload ->> 'place_id')::uuid, ins.payload ->> 'place_name',
+         (ins.payload ->> 'amount_cents')::integer, ins.payload ->> 'currency'
     from ins;
 end;
 $function$;
@@ -266,7 +268,7 @@ revoke all on function public.wallet_notify_ready_credit_rows(boolean, timestamp
 grant execute on function public.wallet_notify_ready_credit_rows(boolean, timestamptz, interval) to service_role;
 
 comment on function public.wallet_notify_ready_credit_rows(boolean, timestamptz, interval) is
-  'MESITA-3293, MESITA-5757: one consumer_notifications credit_ready row per (guest, place, currency, ready time) for positive entries that were Pending and turned Available inside p_window, sized to the smaller of that credit and the place''s Available balance now, never twice (consumer_notifications_credit_ready_key). Answers the rows written, for the push. Called once a tick by supabase-cron-settle-wallet. Service role only.';
+  'MESITA-3293, MESITA-5757: one consumer_notifications credit_ready row per (guest, place, currency, ready time) for positive entries that were Pending and turned Available inside p_window, sized to the smaller of that credit and the place''s Available balance now, never twice (consumer_notifications_credit_ready_key). Answers the rows written (with the amount and currency the push names), for the push. Called once a tick by supabase-cron-settle-wallet. Service role only.';
 
 create or replace function public.wallet_notify_ready_credit(
   p_livemode boolean,

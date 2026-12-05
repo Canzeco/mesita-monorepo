@@ -14,12 +14,19 @@
 //     (wallet_notify_ready_credit_rows) and pushes each. Switch:
 //     bonus_credited.
 //
-// The rows carry the amounts; the push never does (the sender's rule): the
-// locked screen says the place and that the credit or the bonus is ready.
+// The words are ../notifications/push-text.ts (MESITA-5826), in the device's
+// language: the place's name is the title ("Mesita" when it has none) and the
+// sentence names the amount as moneyLabel writes it, read from the row SQL
+// wrote: credit.paid, credit.paid_with_bonus (a purchase with a bonus), and
+// credit.bonus. The push's `data` never carries an amount (the sender's rule).
+// A row that does not name its amount is not pushed: a guessed or blank
+// number is worse than none.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { DEFAULT_CURRENCY, moneyLabel } from "../core/money-label.ts";
 import { type CatchUpSource, expoPost, type Post, type PushEvent, type PushMessage, sendPush } from "../notifications/push.ts";
 import type { PushEventType } from "../notifications/policy.ts";
+import { type PushLocale, pushText } from "../notifications/push-text.ts";
 
 export const CREDIT_ARRIVED_KIND = "credit_arrived";
 export const CREDIT_READY_KIND = "credit_ready";
@@ -37,27 +44,59 @@ export function creditEventType(kind: CreditKind): PushEventType {
   return kind === CREDIT_ARRIVED_KIND ? "voucher_principal_credited" : "bonus_credited";
 }
 
-/** The locked-screen text: the place's name over what arrived. No amount. */
-export function creditPushMessage(kind: CreditKind, placeName: string | null): PushMessage {
+/** Whole positive cents, or null. */
+function cents(value: unknown): number | null {
+  const n = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+  return typeof n === "number" && Number.isInteger(n) && n > 0 ? n : null;
+}
+
+/** What a credit push says: the amount (the credit, or the bonus that
+ *  landed), the bonus still to come (credit_arrived only), the currency. */
+export type CreditAmounts = { amountCents: number; bonusCents: number | null; currency: string };
+
+/** The amounts a row's payload (or the bonus writer's answer) names; null
+ *  when it names no amount. */
+export function creditAmounts(source: Record<string, unknown>): CreditAmounts | null {
+  const amountCents = cents(source.amount_cents);
+  if (amountCents === null) return null;
+  const currency = text(source.currency) || DEFAULT_CURRENCY;
+  return { amountCents, bonusCents: cents(source.bonus_cents), currency };
+}
+
+/** The locked-screen text in one language: the place's name over what
+ *  arrived, the amount as moneyLabel writes it. `data` names no amount. */
+export function creditPushMessage(
+  kind: CreditKind,
+  placeName: string | null,
+  amounts: CreditAmounts,
+  locale: PushLocale = "en",
+): PushMessage {
   const name = (placeName ?? "").trim().slice(0, 80);
   const data: Record<string, string> = { kind };
   if (name && name !== "(unnamed)") data.place_name = name;
-  const body = kind === CREDIT_ARRIVED_KIND ? "Your credits are ready to spend." : "Your bonus is ready to spend.";
+  const amount = moneyLabel(amounts.amountCents, amounts.currency);
+  const body = kind === CREDIT_READY_KIND
+    ? pushText(locale, "credit.bonus", { amount })
+    : amounts.bonusCents
+    ? pushText(locale, "credit.paid_with_bonus", { amount, bonus: moneyLabel(amounts.bonusCents, amounts.currency) })
+    : pushText(locale, "credit.paid", { amount });
   return { title: data.place_name ?? "Mesita", body, data };
 }
 
 /** One credit row as a push. Null when the row does not name what it needs. */
 export function creditPushEvent(
   kind: CreditKind,
-  row: { notificationId: string; consumerId: string; subjectId: string; placeName: string | null },
+  row: { notificationId: string; consumerId: string; subjectId: string; placeName: string | null; amounts: CreditAmounts | null },
 ): PushEvent | null {
   if (!UUID.test(row.notificationId) || !UUID.test(row.consumerId) || !UUID.test(row.subjectId)) return null;
+  const amounts = row.amounts;
+  if (!amounts) return null;
   return {
     notificationId: row.notificationId,
     consumerId: row.consumerId,
     eventType: creditEventType(kind),
     subjectId: row.subjectId,
-    message: creditPushMessage(kind, row.placeName),
+    message: (locale) => creditPushMessage(kind, row.placeName, amounts, locale),
   };
 }
 
@@ -86,6 +125,7 @@ export async function sendCreditArrivedPush(
       consumerId,
       subjectId: text(payload.key),
       placeName: text(payload.place_name) || null,
+      amounts: creditAmounts(payload),
     });
     if (event) await sendPush(admin, event, post);
   } catch {
@@ -94,7 +134,14 @@ export async function sendCreditArrivedPush(
 }
 
 /** A row wallet_notify_ready_credit_rows wrote. */
-export type ReadyRow = { notification_id?: unknown; consumer_id?: unknown; place_id?: unknown; place_name?: unknown };
+export type ReadyRow = {
+  notification_id?: unknown;
+  consumer_id?: unknown;
+  place_id?: unknown;
+  place_name?: unknown;
+  amount_cents?: unknown;
+  currency?: unknown;
+};
 
 /** The settle cron pushes each bonus row it wrote this tick. Answers how
  *  many were offered. Never throws. */
@@ -110,6 +157,7 @@ export async function sendBonusReadyPushes(
       consumerId: text(row.consumer_id),
       subjectId: text(row.place_id),
       placeName: text(row.place_name) || null,
+      amounts: creditAmounts(row as Record<string, unknown>),
     });
     if (!event) continue;
     await sendPush(admin, event, post);
@@ -134,6 +182,7 @@ function creditCatchUp(kind: CreditKind): CatchUpSource {
           consumerId,
           subjectId: kind === CREDIT_ARRIVED_KIND ? text(row.payload.key) : text(row.payload.place_id),
           placeName: text(row.payload.place_name) || null,
+          amounts: creditAmounts(row.payload),
         });
         if (event) owed.push(event);
       }

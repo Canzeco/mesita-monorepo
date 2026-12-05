@@ -117,9 +117,9 @@ create temp table ready1 as
 select is((select count(*)::integer from ready1), 1,
   'the bonuses that land together write one credit_ready row');
 select is(
-  (select concat_ws('|', n.payload ->> 'amount_cents', n.payload ->> 'currency', r.place_name, r.place_id)
+  (select concat_ws('|', n.payload ->> 'amount_cents', n.payload ->> 'currency', r.place_name, r.place_id, r.amount_cents, r.currency)
      from ready1 r join public.consumer_notifications n on n.id = r.notification_id),
-  '37000|mxn|Arrival Probe|00000000-0000-4000-8000-000000015757',
+  '37000|mxn|Arrival Probe|00000000-0000-4000-8000-000000015757|37000|mxn',
   'it names the bonus (MX$150 + MX$20 + MX$200) and the place, and the answer names the row for the push');
 select is(
   (select count(*)::integer from public.wallet_notify_ready_credit_rows(false, now() + interval '3 hours 2 minutes')

@@ -1,5 +1,6 @@
 // MESITA-5757: each credit row produces one push when its switch is on and
-// none when it is off; the push never carries an amount.
+// none when it is off; the sentence names the amount, the push's data never
+// does, and a row with no amount is not pushed.
 
 import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -32,7 +33,14 @@ function newState(switches: Record<string, boolean> = {}): State {
   return {
     switches,
     tokens: ["ExponentPushToken[x]"],
-    rows: new Map([[ROW, { key: PURCHASE, place_id: PLACE, place_name: "Arrival Probe", amount_cents: 100000 }]]),
+    rows: new Map([[ROW, {
+      key: PURCHASE,
+      place_id: PLACE,
+      place_name: "Arrival Probe",
+      amount_cents: 100000,
+      bonus_cents: 15000,
+      currency: "mxn",
+    }]]),
     sent: new Set(),
     claims: [],
     reads: [],
@@ -99,7 +107,7 @@ function poster() {
 
 const CREDITED = { ok: true, outcome: "credited", notification_id: ROW, consumer_id: GUEST, place_id: PLACE };
 
-Deno.test("credit arrived: one push with the place, no amount; a second settler's call sends nothing", async () => {
+Deno.test("credit arrived: one push with the place and the amount; a second settler's call sends nothing", async () => {
   const state = newState();
   const admin = fakeAdmin(state);
   const { post, bodies } = poster();
@@ -109,7 +117,7 @@ Deno.test("credit arrived: one push with the place, no amount; a second settler'
   assertEquals(JSON.parse(bodies[0]), [{
     to: "ExponentPushToken[x]",
     title: "Arrival Probe",
-    body: "Your credits are ready to spend.",
+    body: "MX$1,000 in credits arrived. Bonus of MX$150 in 3 hours.",
     data: { kind: "credit_arrived", place_name: "Arrival Probe" },
   }]);
   assertEquals(state.claims, [{ notification: ROW, eventType: "voucher_principal_credited", subject: PURCHASE }]);
@@ -133,11 +141,18 @@ Deno.test("credit arrived: an answer with no notification (already_paid, an olde
 Deno.test("bonus ready: each row the tick wrote is one push behind bonus_credited", async () => {
   const state = newState();
   const { post, bodies } = poster();
-  const rows = [{ notification_id: BONUS_ROW, consumer_id: GUEST, place_id: PLACE, place_name: "Arrival Probe" }];
+  const rows = [{
+    notification_id: BONUS_ROW,
+    consumer_id: GUEST,
+    place_id: PLACE,
+    place_name: "Arrival Probe",
+    amount_cents: 15000,
+    currency: "mxn",
+  }];
   assertEquals(await sendBonusReadyPushes(fakeAdmin(state), rows, post), 1);
   assertEquals(await sendBonusReadyPushes(fakeAdmin(state), rows, post), 1);
   assertEquals(bodies.length, 1, "the claim keeps it to one push");
-  assertEquals(JSON.parse(bodies[0])[0].body, "Your bonus is ready to spend.");
+  assertEquals(JSON.parse(bodies[0])[0].body, "Your bonus of MX$150 in credits arrived.");
   assertEquals(state.claims, [{ notification: BONUS_ROW, eventType: "bonus_credited", subject: PLACE }]);
 
   const off = newState({ bonus_credited: false });
@@ -146,18 +161,29 @@ Deno.test("bonus ready: each row the tick wrote is one push behind bonus_credite
   assertEquals([quiet.bodies.length, off.claims.length], [0, 0]);
 });
 
-Deno.test("the push words carry no amount, and a place with no name reads Mesita", () => {
+Deno.test("the push data carries no amount, a place with no name reads Mesita, a purchase with no bonus says one sentence", () => {
+  const amounts = { amountCents: 100000, bonusCents: null, currency: "mxn" };
   for (const kind of ["credit_arrived", "credit_ready"] as const) {
-    const m = creditPushMessage(kind, null);
+    const m = creditPushMessage(kind, null, amounts);
     assertEquals(m.title, "Mesita");
-    assertEquals(/\d/.test(m.body + JSON.stringify(m.data)), false);
+    assertEquals(/\d/.test(JSON.stringify(m.data)), false);
   }
+  assertEquals(creditPushMessage("credit_arrived", "Arrival Probe", amounts).body, "MX$1,000 in credits arrived.");
+  assertEquals(creditPushMessage("credit_arrived", "Arrival Probe", amounts, "es-MX").body, "Llegaron MX$1,000 en créditos.");
+});
+
+Deno.test("a credit row that names no amount is not pushed", async () => {
+  const state = newState();
+  state.rows.set(ROW, { key: PURCHASE, place_id: PLACE, place_name: "Arrival Probe" });
+  const { post, bodies } = poster();
+  await sendCreditArrivedPush(fakeAdmin(state), CREDITED, post);
+  assertEquals([bodies.length, state.claims.length], [0, 0]);
 });
 
 Deno.test("catch-up: credit rows are offered newest first behind their switch", async () => {
   const admin = fakeAdmin(newState());
   const rows = [
-    { id: ROW, payload: { key: PURCHASE, place_name: "Arrival Probe" }, createdAt: "2026-12-04T10:00:00Z" },
+    { id: ROW, payload: { key: PURCHASE, place_name: "Arrival Probe", amount_cents: 100000 }, createdAt: "2026-12-04T10:00:00Z" },
     { id: "not-a-uuid", payload: { key: PURCHASE }, createdAt: "2026-12-04T09:00:00Z" },
   ];
   const on = await creditArrivedCatchUp.pick(admin, GUEST, rows, new Date(), () => true, 5);
@@ -167,7 +193,7 @@ Deno.test("catch-up: credit rows are offered newest first behind their switch", 
   const bonus = await bonusReadyCatchUp.pick(
     admin,
     GUEST,
-    [{ id: BONUS_ROW, payload: { place_id: PLACE }, createdAt: "2026-12-04T10:00:00Z" }],
+    [{ id: BONUS_ROW, payload: { place_id: PLACE, amount_cents: 15000 }, createdAt: "2026-12-04T10:00:00Z" }],
     new Date(),
     () => true,
     5,
