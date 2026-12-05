@@ -336,14 +336,22 @@ Deno.test("MESITA-5613: the pins cover every stored status, every ending and eve
   const listed = pins.filter((p) => p.want !== "not listed");
   const sorted = (xs: Iterable<string>) => [...new Set(xs)].sort();
   assertEquals(sorted(pins.map((p) => p.status)), [...STORED_STATUSES.visit].sort());
-  // The branches of the SQL copy: paid, a payment going through, accepted and ended, ended before Pay.
+  // The branches of the SQL copy: paid, accepted and ended, ended before Pay.
+  // A payment going through is never ended: the table refuses that row
+  // (MESITA-5632, pay_bills_charging_not_ended), so the Monitor never lists one.
   const accepted = listed.filter((p) => p.status === "accepted");
-  assertEquals(accepted.some((p) => p.charging), true);
+  assertEquals(accepted.some((p) => p.charging), false);
+  assertEquals(pins.some((p) => p.status === "accepted" && p.charging && p.want === "not listed"), true);
   for (const group of [accepted.filter((p) => !p.charging), listed.filter((p) => p.status !== "accepted" && p.status !== "paid")]) {
     assertEquals(sorted(group.flatMap((p) => (p.ended_by ? [p.ended_by] : []))), ["guest", "timer", "waiter"]);
     assertEquals(sorted(group.flatMap((p) => (p.left_by ? [p.left_by] : []))), ["guest", "waiter"]);
   }
-  assertEquals(sorted(listed.map((p) => p.want.split("/")[0])), ticketStatuses("visit").map((s) => s.key).sort());
+  // In progress is the bill the Monitor leaves out; a listed one is Completed or Cancelled.
+  assertEquals(
+    sorted(pins.map((p) => (p.want === "not listed" ? "in_progress" : p.want.split("/")[0]))),
+    ticketStatuses("visit").map((s) => s.key).sort(),
+  );
+  assertEquals(listed.some((p) => p.want.startsWith("in_progress")), false);
   assertEquals(
     sorted(listed.map((p) => p.want.split("/")[1]).filter((r) => r !== "none")),
     Object.keys(VISIT_CANCEL_REASONS).sort(),
