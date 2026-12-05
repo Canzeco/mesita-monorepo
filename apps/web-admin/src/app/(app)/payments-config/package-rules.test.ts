@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { readPriceConfig, readPriceLimits, samePrices, voucherPriceErrors, type VoucherPriceConfig, type VoucherPriceLimits } from "./package-rules";
 
-const LIMITS: VoucherPriceLimits = { base_min_cents: 100, base_max_cents: 1_000_000, mult_max: 1000, price_max_cents: 99_999_999 };
+const LIMITS: VoucherPriceLimits = { base_min_cents: 100, base_max_cents: 1_000_000, mult_max: 1000, price_max_cents: 99_999_999, base_floor_cents: { mxn: 1000, usd: 50, cad: 50 } };
 const SEED: VoucherPriceConfig = {
   voucher_base_cents: { mxn: 10000, usd: 500, cad: 500 },
   welcome_price_mult: 1,
@@ -53,7 +53,19 @@ describe("voucher price rules (MESITA-5586)", () => {
     expect(readPriceConfig({ ...SEED, voucher_base_cents: { mxn: "10000" } })).toBeNull();
     expect(readPriceLimits(LIMITS)).toEqual(LIMITS);
     expect(readPriceLimits({ ...LIMITS, price_max_cents: undefined })).toBeNull();
+    // MESITA-5634: an older server sends no floor; the range's minimum stands.
+    expect(readPriceLimits({ ...LIMITS, base_floor_cents: undefined })).toEqual({ ...LIMITS, base_floor_cents: {} });
     expect(readPriceLimits(undefined)).toBeNull();
+  });
+
+  it("a base below Stripe's minimum charge is named beside its currency; the minimum itself saves (MESITA-5634)", () => {
+    const mxn = (cents: number) => ({ ...SEED, voucher_base_cents: { ...SEED.voucher_base_cents, mxn: cents } });
+    expect(voucherPriceErrors(mxn(999), LIMITS)).toEqual({ "base:mxn": "The MXN base price must be at least 10.00, the least Stripe charges." });
+    expect(voucherPriceErrors(mxn(1000), LIMITS)).toEqual({});
+    // USD's minimum charge (0.50) is under the range's 1.00: the range speaks.
+    expect(voucherPriceErrors({ ...SEED, voucher_base_cents: { ...SEED.voucher_base_cents, usd: 99 } }, LIMITS)).toEqual({
+      "base:usd": "The USD base price must be between 1.00 and 10,000.00.",
+    });
   });
 
   it("an answer that does not carry the prices sent is not a save", () => {
