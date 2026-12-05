@@ -12,6 +12,29 @@ import { readMoneyConfig } from "./money-config.ts";
 import { purchaseStore } from "./purchase-pi.ts";
 import { basketUnits, type BasketItem, buyRefusal, priceChanged, type PurchaseOrigin, sameUnits, voucherOffer } from "./vouchers.ts";
 import { paymentsLivemode, paymentsPublishableKey, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
+import { limitSubjectId, limitTake } from "../core/limits.ts";
+
+/** MESITA-5760: what the guest reads when today's purchases are used up.
+ *  No number: the limit is Pato's to change (app_limits). */
+export const DAILY_LIMIT_ERROR = "You've reached today's limit. You can buy again tomorrow.";
+
+/** MESITA-5760 (Genesis M3, point 24): one slot of the guest's daily voucher
+ *  purchases (app_limits voucher_buys_per_guest_day, limit_take). Null when
+ *  the buy may go on; otherwise the answer to send, and nothing was written
+ *  beyond limit_take's own take or hit. A refusal is 429 `daily_limit` with
+ *  `retry_at` (when a slot frees); limit_take logs it in app_limit_hits. A
+ *  take that could not be asked refuses too (500): a money door never sells
+ *  past a limit it could not read. */
+export async function takeVoucherBuySlot(admin: SupabaseClient, userId: string): Promise<Response | null> {
+  const take = await limitTake(admin, "voucher_buys_per_guest_day", limitSubjectId(userId));
+  if (take.status === "allowed") return null;
+  if (take.status === "refused") {
+    console.log("[consumer-voucher-buy]", JSON.stringify({ outcome: "daily_limit", retry_at: take.retryAt }));
+    return json({ ok: false, code: "daily_limit", error: DAILY_LIMIT_ERROR, retry_at: take.retryAt }, 429);
+  }
+  console.error("[consumer-voucher-buy]", JSON.stringify({ outcome: "limit_failed", error: take.error }));
+  return json({ ok: false, error: "Couldn't start the purchase. Try again." }, 500);
+}
 
 /** The buy past the body gates: `cardPmId` is "" when `express`. */
 export async function buyVoucher(
@@ -112,6 +135,13 @@ export async function buyVoucher(
   if (!account) return json({ ok: false, code: "no_account", error: "This place has not connected payments yet" }, 409);
   const key = paymentsStripeKey();
   if (!key) return json({ ok: false, error: "Payments are not available right now" }, 503);
+
+  // MESITA-5760: the guest's daily purchases, after every gate of this buy
+  // and before Stripe is asked (the card check included) or any row or
+  // capacity hold opens. The replay above (the same request_id: a retried
+  // tap) returned already, so it takes no second slot.
+  const overLimit = await takeVoucherBuySlot(admin, userId);
+  if (overLimit) return overLimit;
 
   const stripe = stripeClient(key);
 
