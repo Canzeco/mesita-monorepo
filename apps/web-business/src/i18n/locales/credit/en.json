@@ -19,7 +19,7 @@
   "signingAs": "Signing as {{name}}. If Mesita approves, it's live at once.",
   "termsChangedOpen": "The terms changed while this was open. Read them below and tap Sign and send again.",
   "savedReload": "Saved. Reload the page to see it.",
-  "agreementLoadFailed": "Couldn't load the agreement. Reload the page.",
+  "agreementLoadFailed": "The agreement didn't load.",
   "agreementTextMissing": "The text of this version isn't available here. Ask Mesita for a copy.",
   "fxError": "Exchange rate unavailable, try again later",
   "block": {
@@ -32,13 +32,13 @@
     "closed": "Requests are closed right now. Reload the page."
   },
   "row": {
-    "limitUnread": "Couldn't read your limit. Reload the page.",
+    "limitUnread": "Couldn't read your limit.",
     "currencyUnsupported": "Credit lines aren't available in {{currency}} yet.",
     "ownerStripe": "The owner needs to connect Stripe.",
     "fee": "Mesita fee {{pct}}",
     "used": "{{used}} of {{limit}} used",
     "reloadMore": "Reload to request more",
-    "optionsFailed": "Couldn't load credit line options. Reload the page.",
+    "optionsFailed": "Couldn't load credit line options.",
     "pendingSent": "{{amount}} sent {{date}} · waiting for Mesita",
     "noLineOwner": "No credit line yet. Request one to start selling vouchers.",
     "noLineEditor": "No credit line yet. The owner can request one.",

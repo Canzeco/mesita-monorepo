@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { day } from "@/lib/format";
 import { type LoyaltyCardsContract, signLoyaltyCardsContract } from "@/lib/business-api";
 import { attempt } from "@/lib/attempt";
+import { LoadFailed } from "@/components/shell/Page";
 import { useModalKeys } from "@/lib/use-modal-keys";
 
 /** The currency's name in the plural (MESITA-3913). */
@@ -156,9 +157,17 @@ export function AgreementDialog({ contract, currency, flow }: { contract: Loyalt
         <h2 id="hc-agreement-title" className="text-base font-semibold">
           Credits Agreement
         </h2>
-        <div className="text-muted-foreground mt-2 max-h-80 overflow-y-auto whitespace-pre-line" data-agreement-text>
-          {contract.text ?? t("credit.agreementLoadFailed")}
-        </div>
+        {/* MESITA-5948: no text is the shell's failure, inline; Try again
+            reads the page afresh (the dialog lives on Credit and Onboard). */}
+        {contract.text ? (
+          <div className="text-muted-foreground mt-2 max-h-80 overflow-y-auto whitespace-pre-line" data-agreement-text>
+            {contract.text}
+          </div>
+        ) : (
+          <div className="mt-2" data-agreement-text-failed>
+            <LoadFailed inline title={t("credit.agreementLoadFailed")} onRetry={() => window.location.reload()} />
+          </div>
+        )}
         {/* MESITA-3923: the currency is agreed here, and fixed by the signature. */}
         <p className="mt-2 font-medium" data-agreement-currency>
           Your credits run in {currency} ({CURRENCY_NAME[currency] ?? currency}). Signing fixes it.
@@ -167,7 +176,8 @@ export function AgreementDialog({ contract, currency, flow }: { contract: Loyalt
           <button type="button" className={cn(PILL_BUTTON_CLASS, QUIET)} autoFocus disabled={flow.signing} onClick={flow.cancel}>
             Cancel
           </button>
-          <button type="button" className={PILL_BUTTON_CLASS} disabled={flow.signing} onClick={() => void flow.agree()}>
+          {/* No Agree to a text the owner could not read. */}
+          <button type="button" className={PILL_BUTTON_CLASS} disabled={flow.signing || !contract.text} onClick={() => void flow.agree()}>
             {flow.signing ? "Signing…" : "Agree"}
           </button>
         </div>
