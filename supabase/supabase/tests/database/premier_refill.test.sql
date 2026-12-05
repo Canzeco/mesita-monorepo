@@ -10,7 +10,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(46);
+select plan(47);
 
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000163000', 'mesita-163000-probe', 'active', 'ready', 'USD', 'Refill Stack'),
@@ -70,9 +70,15 @@ select is(
 );
 
 select is(
-  (premier_add_days('00000000-0000-4000-8000-000000163000', 1::smallint, 5, 'purchase', null, 'a3') ->> 'ends_at_2x')::timestamptz,
+  (premier_add_days('00000000-0000-4000-8000-000000163000', 1::smallint, 5, 'code', 'probe-code', 'a3') ->> 'ends_at_2x')::timestamptz,
   now() + interval '45 days',
-  'a bought 2X pack queues after the admin 2X'
+  'a code-given 2X pack queues after the admin 2X'
+);
+
+select is(
+  premier_add_days('00000000-0000-4000-8000-000000163000', 1::smallint, 5, 'purchase', null, 'a3p') ->> 'code',
+  'downgrade',
+  'MESITA-5893: a bought 2X while 5X days are left is refused downgrade: a paid Pro never queues behind Max'
 );
 
 select is(
