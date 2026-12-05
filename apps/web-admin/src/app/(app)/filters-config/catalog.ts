@@ -188,11 +188,54 @@ export type DiscoveryConfig = {
   social: SocialConfig;
 };
 
-/** Mirrors SocialConfig and its bounds in _shared/discovery-config.ts. */
-export type SocialConfig = { latestEvents: number };
+/** Mirrors SocialConfig and its bounds in _shared/discovery/discovery-config.ts.
+ *  `latestEvents` is the Social feed's length. The other three rank who shows
+ *  in a place's likes preview (MESITA-5588, edited here since MESITA-5693):
+ *  score = (1/2)^(ageHours / halfLifeHours) × log10(1 + min(followers, followerCap)),
+ *  and a liker whose follower count was never read counts as `unknownFollowers`. */
+export type SocialConfig = {
+  latestEvents: number;
+  halfLifeHours: number;
+  followerCap: number;
+  unknownFollowers: number;
+};
 export const SOCIAL_LATEST_EVENTS_MIN = 1;
 export const SOCIAL_LATEST_EVENTS_MAX = 500;
-export const DEFAULT_SOCIAL: SocialConfig = { latestEvents: 100 };
+/** Whole numbers; the server's `SOCIAL_LIKES_BOUNDS`. */
+export const SOCIAL_LIKES_BOUNDS = {
+  halfLifeHours: { min: 1, max: 8760 },
+  followerCap: { min: 1, max: 10_000_000 },
+  unknownFollowers: { min: 0, max: 100_000 },
+} as const;
+export type SocialLikesKey = keyof typeof SOCIAL_LIKES_BOUNDS;
+export const SOCIAL_LIKES_KEYS = Object.keys(SOCIAL_LIKES_BOUNDS) as SocialLikesKey[];
+/** The Social box's field labels, and the names its refusals use. */
+export const SOCIAL_LIKES_LABELS: Record<SocialLikesKey, string> = {
+  halfLifeHours: "Half-life (hours)",
+  followerCap: "Follower cap",
+  unknownFollowers: "Followers when unknown",
+};
+export const DEFAULT_SOCIAL: SocialConfig = {
+  latestEvents: 100,
+  halfLifeHours: 48,
+  followerCap: 10_000,
+  unknownFollowers: 100,
+};
+
+/** Why a Social save is refused before it is sent, or null: each likes
+ *  parameter must be a whole number inside its bounds. The server refuses
+ *  the same values (`socialLikesError`); this one names the field as the
+ *  box does. A loaded value is clamped by `coerceConfig` instead. */
+export function socialLikesError(social: SocialConfig): string | null {
+  for (const k of SOCIAL_LIKES_KEYS) {
+    const { min, max } = SOCIAL_LIKES_BOUNDS[k];
+    const v: unknown = social?.[k];
+    if (typeof v !== "number" || !Number.isInteger(v) || v < min || v > max) {
+      return `${SOCIAL_LIKES_LABELS[k]} must be a whole number from ${min} to ${max}`;
+    }
+  }
+  return null;
+}
 
 /** Mirrors DeepConfig in _shared/discovery/discovery-config.ts (MESITA-2327). */
 export type DeepConfig = { limit: number; minSimilarity: number };
@@ -557,13 +600,22 @@ export function coerceConfig(raw: unknown): DiscoveryConfig {
         ? (r.chat as { prompt: string }).prompt.slice(0, CHAT_PROMPT_MAX)
         : DEFAULT_CONFIG.chat.prompt,
     },
-    social: {
-      latestEvents: bounds((r.social as { latestEvents?: unknown } | undefined)?.latestEvents, DEFAULT_SOCIAL.latestEvents, {
-        min: SOCIAL_LATEST_EVENTS_MIN,
-        max: SOCIAL_LATEST_EVENTS_MAX,
-        decimals: 0,
-      }),
-    },
+    social: coerceSocial(r.social),
+  };
+}
+
+function coerceSocial(raw: unknown): SocialConfig {
+  const s = asRecord(raw);
+  const likes = (k: SocialLikesKey) => bounds(s[k], DEFAULT_SOCIAL[k], { ...SOCIAL_LIKES_BOUNDS[k], decimals: 0 });
+  return {
+    latestEvents: bounds(s.latestEvents, DEFAULT_SOCIAL.latestEvents, {
+      min: SOCIAL_LATEST_EVENTS_MIN,
+      max: SOCIAL_LATEST_EVENTS_MAX,
+      decimals: 0,
+    }),
+    halfLifeHours: likes("halfLifeHours"),
+    followerCap: likes("followerCap"),
+    unknownFollowers: likes("unknownFollowers"),
   };
 }
 

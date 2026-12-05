@@ -28,6 +28,7 @@ import {
   type Recipes,
   RECIPE_ROWS,
   type RecipeRow,
+  socialLikesError,
 } from "./catalog";
 
 type GetDiscoveryConfigResult = ActionResult<{
@@ -76,7 +77,8 @@ export type DiscoverySlice =
   // moved to Lanes, MESITA-5262). `map.catalogPageSize` stays unwritten (MESITA-4517).
   | "feeds"
   | "deep"
-  // The Social discovery card (MESITA-4572): `social`, sent whole.
+  // The Social card (MESITA-4572): `social`, sent whole: the feed's length
+  // and the three likes ranking parameters (MESITA-5693).
   | "social"
   // Name's Locations switch (MESITA-2319).
   | "nameLocations"
@@ -160,9 +162,15 @@ export async function updateDiscoveryConfig(
   slices: DiscoverySlice[],
   expectedUpdatedAt: string | null,
 ): Promise<UpdateDiscoveryConfigResult> {
+  const keys = new Set(slices);
+  // Refused here, before any read or write, with the field's name and range
+  // (MESITA-5693). The server refuses the same values with its own message.
+  if (keys.has("social")) {
+    const refused = socialLikesError(config.social);
+    if (refused) return { ok: false, error: refused };
+  }
   const live = await getDiscoveryConfig();
   if (!live.ok) return live;
-  const keys = new Set(slices);
   const next: DiscoveryConfig = {
     ...live.config,
     general: {

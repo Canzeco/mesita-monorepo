@@ -16,10 +16,11 @@ const SECTIONS: readonly (readonly [string, string])[] = [
   ["s-lanes", "Lanes"],
   ["s-timing", "Timing"],
   ["s-feeds", "Feeds"],
-  ["s-social", "Social"],
   ["s-map", "Map"],
   // `s-name` is frozen: Crenup, Multiple Places and Single Place link to it.
   ["s-name", "Search bars"],
+  // The last box on the page (MESITA-5693).
+  ["s-social", "Social"],
 ];
 
 export function JumpRow() {

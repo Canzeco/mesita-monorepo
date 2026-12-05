@@ -7,10 +7,10 @@
 //
 //   Ranking             the lane rows, each with its batch → `params.recipes`
 //   Mixing              Home's shuffle and the Inorganic lane → `params.mix`
-//   Social              Home › Social's length → `social`
 //   Score overlay       Home's score numbers on the photos → `general.showScores`
 //   Map                 reload timing → two `map` keys (pins and dots: Feeds › Map)
 //   Search bars         the guest bar and the Admin & Business bar, one Save
+//   Social              Home › Social's length and the likes ranking → `social`
 //   (How ranking works is the FAQs' first questions since MESITA-5280.)
 //
 // Each card saves only its own slices (BOX_SLICES, pinned by actions.test.ts),
@@ -52,6 +52,9 @@ import {
   MAP_DOTS_SHOWN_MAX,
   SOCIAL_LATEST_EVENTS_MAX,
   SOCIAL_LATEST_EVENTS_MIN,
+  SOCIAL_LIKES_BOUNDS,
+  SOCIAL_LIKES_LABELS,
+  type SocialLikesKey,
   MAP_DOTS_SHOWN_MIN,
   MAP_PLACES_SHOWN_MAX,
   MAP_PLACES_SHOWN_MIN,
@@ -712,20 +715,34 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
   );
 }
 
-// Social discovery ─────────────────────────────────────────────────────
-// Home › Social (MESITA-4572, Pato: "display number of latest events. easy
-// peasy. nothing else").
+// Social ───────────────────────────────────────────────────────────────
+// Home › Social's length (MESITA-4572) and how a place's likers are ranked
+// for the Home preview (MESITA-5588; edited here since MESITA-5693, Pato:
+// the box states how likes are ranked and lets him change the parameters).
+// One Save sends `social` whole; the server merges it and refuses a likes
+// parameter outside its bounds.
+const LIKES_HINTS: Record<SocialLikesKey, string> = {
+  halfLifeHours: "H: a like this many hours old counts half as much as a new one.",
+  followerCap: "F max: followers above this count no further. Applied in the backend only, never shown to guests.",
+  unknownFollowers: "The follower count used for a liker whose followers were never read.",
+};
+const LIKES_FIELDS = ["halfLifeHours", "followerCap", "unknownFollowers"] as const satisfies readonly SocialLikesKey[];
+
 export function SocialDiscoveryBox(seed: ConfigSeed<DiscoveryConfig>) {
   const editor = useDiscoveryEditor(seed);
   const { cfg, setCfg, saved, setOk, pending, loadBlocked } = editor;
   const off = pending || loadBlocked;
-  const dirty = cfg.social.latestEvents !== saved.social.latestEvents;
+  const dirty = !same(cfg.social, saved.social);
+  const set = (patch: Partial<DiscoveryConfig["social"]>) => {
+    setOk(false);
+    setCfg((c) => ({ ...c, social: { ...c.social, ...patch } }));
+  };
   return (
     <SectionCard
       id="s-social"
       icon={<Users />}
       title="Social"
-      subtitle="Home › Social: everyone's newest events near the guest."
+      subtitle="Home › Social's length, and how a place's likes are ranked for the Home preview."
       right={unsaved(dirty)}
       className="scroll-mt-20"
     >
@@ -737,11 +754,34 @@ export function SocialDiscoveryBox(seed: ConfigSeed<DiscoveryConfig>) {
           max={SOCIAL_LATEST_EVENTS_MAX}
           disabled={off}
           hint="How many of the newest events the Social feed shows, then it ends."
-          onChange={(latestEvents) => {
-            setOk(false);
-            setCfg((c) => ({ ...c, social: { latestEvents } }));
-          }}
+          onChange={(latestEvents) => set({ latestEvents })}
         />
+      </div>
+      <div className="mt-6">
+        <Group title="Likes ranking">
+          <Meta>
+            The Home preview names a place&apos;s top three likes. A newer like ranks higher, and so does a
+            like from someone with more followers, up to the cap:{" "}
+            <span className="text-foreground tabular-nums">
+              score = (1/2)^(age hours / H) × log10(1 + min(followers, F max))
+            </span>
+            .
+          </Meta>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {LIKES_FIELDS.map((k) => (
+              <NumberField
+                key={k}
+                label={SOCIAL_LIKES_LABELS[k]}
+                value={cfg.social[k]}
+                min={SOCIAL_LIKES_BOUNDS[k].min}
+                max={SOCIAL_LIKES_BOUNDS[k].max}
+                disabled={off}
+                hint={LIKES_HINTS[k]}
+                onChange={(v) => set({ [k]: v })}
+              />
+            ))}
+          </div>
+        </Group>
       </div>
       <Save editor={editor} dirty={dirty} slices={BOX_SLICES.social} />
     </SectionCard>
