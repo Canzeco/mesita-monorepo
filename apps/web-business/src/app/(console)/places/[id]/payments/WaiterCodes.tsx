@@ -9,8 +9,10 @@
 //   rows      name · Active or Disabled · bills the code handled in the last
 //             30 days. Never the code: the server keeps only a keyed hash.
 //   Add       a name, then the server's answer shows the new code ONCE in the
-//             dialog, with Copy. Closing the dialog drops it from memory for
-//             good; "New code" on the row issues other digits.
+//             dialog, with Copy. Only Done or Escape close that step, never a
+//             click outside it (MESITA-5897): closing drops the digits from
+//             memory for good; "New code" on an active row issues other
+//             digits. A disabled row offers no new code: enable it first.
 //   Rename    in place; Disable asks once; Enable does not.
 //   read-only a member who cannot manage the place sees names and states and
 //             no button; the server refuses them anyway (403 owner_only).
@@ -31,8 +33,11 @@ import { cn } from "@/lib/utils";
 import { ACTION, QUIET, ROW, ROWS, STACK, STACK_TEXT } from "./rows";
 
 const FIELD = "border-border bg-card focus:border-foreground h-10 w-full rounded-lg border px-3 text-sm outline-none disabled:opacity-50";
-/** The server's limit on a name (NAME_MAX in _shared/business/waiter-codes.ts). */
+/** The server's limit on a name (NAME_MAX in _shared/business/waiter-codes.ts),
+ *  in characters (code points), as the server counts: an input's maxLength
+ *  counts UTF-16 units, so an emoji would count twice. */
 const NAME_MAX = 40;
+const clipName = (v: string) => (v.length <= NAME_MAX ? v : Array.from(v).slice(0, NAME_MAX).join(""));
 
 type Load = { state: "loading" } | { state: "error"; error: string } | { state: "ready"; codes: WaiterCode[] };
 
@@ -206,10 +211,9 @@ export function WaiterCodes({ placeId, canEdit, payBillOn }: { placeId: string; 
                         className={FIELD}
                         aria-label={t("waiterCodes.nameLabel")}
                         autoFocus
-                        maxLength={NAME_MAX}
                         value={renaming.name}
                         disabled={rowBusy}
-                        onChange={(e) => setRenaming({ id: row.id, name: e.target.value })}
+                        onChange={(e) => setRenaming({ id: row.id, name: clipName(e.target.value) })}
                         onKeyDown={(e) => e.key === "Escape" && setRenaming(null)}
                       />
                     </form>
@@ -244,9 +248,11 @@ export function WaiterCodes({ placeId, canEdit, payBillOn }: { placeId: string; 
                         >
                           Rename
                         </button>
-                        <button type="button" className={cn(ACTION, QUIET)} disabled={busy !== null} onClick={() => void newCode(row)}>
-                          New code
-                        </button>
+                        {row.disabled ? null : (
+                          <button type="button" className={cn(ACTION, QUIET)} disabled={busy !== null} onClick={() => void newCode(row)}>
+                            New code
+                          </button>
+                        )}
                         <button
                           type="button"
                           className={cn(ACTION, row.disabled ? undefined : QUIET)}
@@ -281,7 +287,9 @@ export function WaiterCodes({ placeId, canEdit, payBillOn }: { placeId: string; 
         <div
           className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
           role="presentation"
-          onClick={() => busy === null && close()}
+          // A click outside closes the name step; the code step closes only on
+          // Done or Escape, so one stray click never loses the digits.
+          onClick={() => busy === null && dialog?.step === "name" && close()}
           onKeyDown={(e) => e.key === "Escape" && busy === null && close()}
         >
           <div
@@ -307,10 +315,9 @@ export function WaiterCodes({ placeId, canEdit, payBillOn }: { placeId: string; 
                     className={FIELD}
                     autoFocus
                     autoComplete="off"
-                    maxLength={NAME_MAX}
                     value={name}
                     disabled={busy !== null}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => setName(clipName(e.target.value))}
                   />
                 </label>
                 {error ? (
