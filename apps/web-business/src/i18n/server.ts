@@ -3,40 +3,24 @@ import { cookies, headers } from "next/headers";
 import type { TFunction } from "i18next";
 import { flagOn } from "@/lib/identity";
 import { createConsoleI18n } from "./config";
-import { acceptLanguageTags, browserLanguage, type ConsoleLanguage, LANGUAGE_COOKIE, readChoice } from "./languages";
+import { acceptLanguageTags, browserLanguage, type ConsoleLanguageAnswer, LANGUAGE_COOKIE, readChoice } from "./languages";
 
-export type ConsoleLanguageAnswer = {
-  enabled: boolean;
-  language: ConsoleLanguage;
-  choice: ConsoleLanguage | null;
-};
+export type { ConsoleLanguageAnswer };
 
-const ENGLISH: ConsoleLanguageAnswer = { enabled: false, language: "en", choice: null };
-
-/** Whether this request carries a Supabase session cookie at all. Without
- *  one there is no identity to ask for the flag, so the page is English
- *  with no Edge Function call (the landing, the auth routes). */
-function hasSession(names: string[]): boolean {
-  return names.some((n) => n.startsWith("sb-") && n.includes("-auth-token"));
-}
+// Read only under the (console) layout and its pages (MESITA-5898): it reads
+// cookies and asks business-identity-get for the flag, so a public route
+// that called it would render on every request. The landing and /auth/*
+// read the saved choice in the browser instead (PublicI18n).
 
 /** The request's language (MESITA-5825), once per request: English unless
  *  the server says `business_language` is on; then the saved choice, else
  *  the browser's first language with a catalog, else English. */
 export const getConsoleLanguage = cache(async (): Promise<ConsoleLanguageAnswer> => {
-  const jar = await cookies();
-  if (!hasSession(jar.getAll().map((c) => c.name))) {
-    // Signed out (the sign-in page, MESITA-5769): there is no identity to
-    // ask for the flag, but a choice saved on this browser was saved while
-    // the flag was on (Account's row only writes it then), so it still holds
-    // after a sign-out. No cookie, English.
-    const saved = readChoice(jar.get(LANGUAGE_COOKIE)?.value);
-    return saved ? { enabled: true, language: saved, choice: saved } : ENGLISH;
-  }
-  if (!(await flagOn("business_language"))) return ENGLISH;
+  const [jar, head, on] = await Promise.all([cookies(), headers(), flagOn("business_language")]);
+  const browser = browserLanguage(acceptLanguageTags(head.get("accept-language")));
+  if (!on) return { enabled: false, language: "en", choice: null, browser };
   const choice = readChoice(jar.get(LANGUAGE_COOKIE)?.value);
-  const language = choice ?? browserLanguage(acceptLanguageTags((await headers()).get("accept-language")));
-  return { enabled: true, language, choice };
+  return { enabled: true, language: choice ?? browser, choice, browser };
 });
 
 /** The catalogs' `t` for a server component (MESITA-5769), in the request's

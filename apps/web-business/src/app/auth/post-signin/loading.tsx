@@ -8,9 +8,20 @@
 import { Loader2 } from "lucide-react";
 import { MesitaMark } from "@/components/brand/MesitaMark";
 import { OnboardingSteps } from "@/components/claim/OnboardingSteps";
+import { PublicI18n } from "@/i18n/I18nProvider";
 import { useT } from "@/i18n/useT";
 
-export default function SigningIn() {
+// /auth/* has no console layout (MESITA-5898), so the hop brings its own
+// language provider: the choice saved on this browser.
+export default function SigningInPage() {
+  return (
+    <PublicI18n>
+      <SigningIn />
+    </PublicI18n>
+  );
+}
+
+function SigningIn() {
   const t = useT();
   return (
     <main className="bg-background text-foreground flex min-h-dvh items-center justify-center px-5">
