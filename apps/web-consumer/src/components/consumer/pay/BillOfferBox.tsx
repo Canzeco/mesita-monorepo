@@ -36,6 +36,7 @@ import {
 import { PURCHASE_EVENT } from "@/lib/realtime/use-balance-live";
 import { useLiveConnected, useLiveEvent } from "@/lib/realtime/use-live-event";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
+import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 
 // PREPAY INSIDE PAY BILL (Pato, 2026-11-28, MESITA-5145, item 4). On the
@@ -68,6 +69,7 @@ export function useBillOffer(bill: GuestBill | null, refresh: () => Promise<void
   // MESITA-5760: today's limit reads in the guest's language (the Offers
   // page's own line); the box's other lines are English.
   const t = usePlaceProfileT();
+  const tr = useT();
   const locale = usePlaceProfileLocale();
   // MESITA-5896: a daily_limit refusal's line, built at the refusal from
   // its retry_at, so it says when buying opens again.
@@ -337,7 +339,7 @@ export function useBillOffer(bill: GuestBill | null, refresh: () => Promise<void
   const owed = bill?.quote?.outside_cents ?? 0;
   const label = payLabel({ processing, bought: phase === "bought", owedCents: owed, currency });
 
-  const place = bill?.place.name ?? "this place";
+  const place = bill?.place.name ?? tr("pay.offer.thisPlace");
   let box: ReactNode = null;
   if (!bill || (!active && !processing)) box = null;
   else if (processing) {
@@ -348,7 +350,7 @@ export function useBillOffer(bill: GuestBill | null, refresh: () => Promise<void
       <div className={BOX} data-bill-offer="processing">
         <p className="flex items-center gap-2" role="status">
           <Spinner size="sm" label="Confirming" />
-          Confirming with your bank…
+          {tr("pay.offer.confirmingBank")}
         </p>
         {billGone ? <p className="text-destructive">{billOfferErrorLine("bill_expired")}</p> : null}
         <button

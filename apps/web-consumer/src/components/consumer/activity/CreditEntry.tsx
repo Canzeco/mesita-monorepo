@@ -84,6 +84,7 @@ import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { useBalanceLive } from "@/lib/realtime/use-balance-live";
 import { toast } from "@/lib/toast";
 import { useCachedQuery } from "@/lib/use-cached-query";
+import { say } from "@/i18n/say";
 
 // The date is already here: clockTime against its own day is the time alone.
 const when = (iso: string) =>
@@ -141,16 +142,17 @@ function statusOfEntry(
 
 /** The purchase number's copy button: the full id goes to the clipboard. */
 function CopyPurchaseId({ id }: { id: string }) {
+  const t = useT();
   return (
     <button
       type="button"
-      aria-label="Copy the purchase number"
+      aria-label={t("tickets.credit.copyNumber")}
       className="text-muted-foreground hover:bg-muted/60 -mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition"
       onClick={() => {
         void navigator.clipboard
           .writeText(id)
-          .then(() => toast("Copied"))
-          .catch(() => toast.error("Couldn't copy"));
+          .then(() => toast(say("tickets.copied")))
+          .catch(() => toast.error(say("tickets.copyFailed")));
       }}
     >
       <Copy className="h-4 w-4" aria-hidden />
@@ -188,8 +190,8 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
       return wallet.error ? (
         <EmptyState
           icon={BadgeDollarSign}
-          title="Couldn't load this credit"
-          description="Check your connection and try again."
+          title={t("tickets.credit.loadFailed")}
+          description={t("pay.checkConnection")}
           action={{ label: "Try again", onClick: () => wallet.reload() }}
         />
       ) : (
@@ -201,13 +203,13 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
       return (
         <EmptyState
           icon={BadgeDollarSign}
-          title="This credit isn't here any more"
-          description="It may have moved since the list loaded."
+          title={t("tickets.credit.gone")}
+          description={t("tickets.moved")}
           action={{ label: "Back to Tickets", href: ticketsHref() }}
         />
       );
     }
-    const place = b.place?.name ?? "A Mesita place";
+    const place = b.place?.name ?? t("pay.code.aPlace");
     const m = (c: number) => money(c, b.currency);
     const amount = Math.abs(e.amount_cents);
 
@@ -235,29 +237,29 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
             place={place}
             placeHref={b.place?.id ? href("place", { id: b.place.id }) : undefined}
             when={when(refund.at)}
-            note="Refunded to the card you paid with."
+            note={t("tickets.credit.refundedToCard")}
             test={wallet.data.test_mode}
           />
           <TimelinePanel
             steps={[
-              ...(original ? [{ label: "Bought", when: when(original.at), value: m(Math.abs(original.amount_cents)) }] : []),
+              ...(original ? [{ label: t("tickets.credit.bought"), when: when(original.at), value: m(Math.abs(original.amount_cents)) }] : []),
               { label: "Refunded", when: when(refund.at), value: m(refunded) },
             ]}
           />
           <TicketPanel title="Refund">
-            <TicketLine label="Refunded amount" value={m(refunded)} />
-            {taken !== refunded ? <TicketLine label="Credit taken back" value={m(taken)} /> : null}
-            <TicketLine label="Refunded on" value={entryDate(refund.at)} />
+            <TicketLine label={t("tickets.credit.refundedAmount")} value={m(refunded)} />
+            {taken !== refunded ? <TicketLine label={t("tickets.credit.takenBack")} value={m(taken)} /> : null}
+            <TicketLine label={t("tickets.credit.refundedOn")} value={entryDate(refund.at)} />
             {original ? (
               <TicketLine
-                label="Original purchase"
+                label={t("tickets.credit.original")}
                 sub={when(original.at)}
                 value={m(Math.abs(original.amount_cents))}
                 href={creditEntryHref(placeId, original)}
               />
             ) : null}
             <TicketLine
-              label="Purchase number"
+              label={t("tickets.credit.number")}
               value={pid.slice(0, 8).toUpperCase()}
               trailing={<CopyPurchaseId id={pid} />}
             />
@@ -317,11 +319,11 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
           when={when(e.at)}
           note={
             received
-              ? `A friend sent you credit at ${place}.`
+              ? t("tickets.credit.friendSent", { place })
               : given
                 ? e.kind === "gift_back"
-                  ? `You took back ${m(amount)} you had sent. It is in your balance at ${place}.`
-                  : `You sent ${m(amount)} of your credit at ${place} to a friend.`
+                  ? t("tickets.credit.tookBack", { amount: m(amount), place })
+                  : t("tickets.credit.youSent", { amount: m(amount), place })
                 : null
           }
           test={wallet.data.test_mode}
@@ -340,7 +342,7 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
             which part could be spent. A refunded purchase has no parts: its
             credit was taken back, and the receipt below says what it was. */}
         {parts ? (
-          <TicketPanel title="Your credit">
+          <TicketPanel title={t("tickets.credit.yourCredit")}>
             {parts.parts.map((p) => (
               <TicketLine
                 key={p.key}
@@ -353,7 +355,7 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
                 tone={p.available ? "ink" : "grey"}
               />
             ))}
-            <TicketLine label="Total credit" value={parts.total} strong />
+            <TicketLine label={t("tickets.credit.total")} value={parts.total} strong />
           </TicketPanel>
         ) : null}
 
@@ -368,14 +370,14 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
               <>
                 <TicketLine label="Paid" value={m(amount)} />
                 {bonus ? <TicketLine label="Bonus" value={`+${m(bonus.amount_cents)}`} /> : null}
-                {bonus ? <TicketLine label="Total credit" value={m(amount + bonus.amount_cents)} strong /> : null}
+                {bonus ? <TicketLine label={t("tickets.credit.total")} value={m(amount + bonus.amount_cents)} strong /> : null}
               </>
             ) : (
-              <TicketLine label="Type" value={entryLabel(e)} />
+              <TicketLine label={t("tickets.credit.type")} value={entryLabel(e)} />
             )}
             {refund ? (
               <TicketLine
-                label="Refund ticket"
+                label={t("tickets.credit.refundTicket")}
                 sub={when(refund.at)}
                 value={m(refund.refunded_cents ?? Math.abs(refund.amount_cents))}
                 href={creditEntryHref(placeId, refund)}
@@ -383,14 +385,14 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
             ) : null}
             {e.purchase_id ? (
               <TicketLine
-                label="Purchase number"
+                label={t("tickets.credit.number")}
                 value={e.purchase_id.slice(0, 8).toUpperCase()}
                 trailing={<CopyPurchaseId id={e.purchase_id} />}
               />
             ) : null}
             <TicketLine
-              label={`Your balance at ${place}`}
-              sub={b.pending_cents > 0 ? `+${m(b.pending_cents)} still landing` : null}
+              label={t("tickets.credit.balanceAt", { place })}
+              sub={b.pending_cents > 0 ? t("tickets.credit.landing", { amount: `+${m(b.pending_cents)}` }) : null}
               value={m(b.spendable_cents)}
             />
           </TicketPanel>

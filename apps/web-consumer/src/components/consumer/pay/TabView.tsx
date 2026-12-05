@@ -8,6 +8,7 @@ import { EFError } from "@/lib/api/_invoke";
 import { apiGetTab, type GuestTab, type TabRead, tabOutcome } from "@/lib/api/tab";
 import { money, type PayPlace } from "@/lib/api/wallet";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
 import { GuestPayLoading } from "./GuestPayLoading";
 import { GuestTabView } from "./GuestTabView";
 import { LiveClock } from "./LiveClock";
@@ -54,6 +55,7 @@ export function TabView({
   /** The header's X in place of Back (MESITA-3880, the guest's Confirm). */
   registerClose?: (close: (() => void) | null) => void;
 }) {
+  const t = useT();
   const tabId = start.tabId;
   const [tab, setTab] = useState<GuestTab | null>(null);
   const [gone, setGone] = useState(false);
@@ -137,7 +139,7 @@ export function TabView({
     return (
       <Shell>
         <p className="border-border bg-card rounded-2xl border px-4 py-4 text-base font-semibold" role="status">
-          This bill isn&apos;t on your account
+          {t("pay.tab.notYours")}
         </p>
         <Button size="lg" className="mt-auto w-full text-base font-semibold" onClick={onDone}>
           Done
@@ -150,7 +152,7 @@ export function TabView({
     return (
       <Shell>
         <p className="border-border bg-card rounded-2xl border px-4 py-4 text-base font-semibold" role="status">
-          Couldn&apos;t open your bill. Check your connection.
+          {t("pay.tab.openFailed")}
         </p>
         <Button
           size="lg"
@@ -192,12 +194,12 @@ export function TabView({
   if (outcome === "paid") return <PaidScreen tab={tab} onDone={onDone} />;
 
   // An old waiter tab that never closed.
-  const placeName = tab.place.name ?? "this place";
+  const placeName = tab.place.name ?? t("pay.offer.thisPlace");
   return (
     <Shell>
       <div className="border-border bg-card rounded-2xl border px-4 py-4" role="status">
-        <p className="text-base font-semibold">{outcome === "expired" ? "This bill expired" : "This bill was cancelled"}</p>
-        <p className="text-muted-foreground mt-1 text-sm">Nothing was paid at {placeName}.</p>
+        <p className="text-base font-semibold">{outcome === "expired" ? t("pay.tab.expired") : t("pay.tab.cancelled")}</p>
+        <p className="text-muted-foreground mt-1 text-sm">{t("pay.tab.nothingPaidAt", { place: placeName })}</p>
       </div>
       <button type="button" className={cn(QUIET_BUTTON_CLASS, "mt-auto")} onClick={onDone}>
         Done
@@ -217,13 +219,14 @@ function Shell({ children }: { children: React.ReactNode }) {
 // ── 4. Paid ──────────────────────────────────────────────────────────────────
 
 function PaidScreen({ tab, onDone }: { tab: GuestTab; onDone: () => void }) {
+  const t = useT();
   const m = (c: number) => money(c, tab.currency);
   const cash = tab.cash_bill_cents + tab.cash_tip_cents;
   const tip = tab.cash_tip_cents;
   const total = tab.credit_cents + cash;
   const how = [
-    tab.credit_cents > 0 ? `${m(tab.credit_cents)} credit` : null,
-    cash > 0 ? `${m(cash)} cash` : null,
+    tab.credit_cents > 0 ? t("pay.tab.inCredit", { amount: m(tab.credit_cents) }) : null,
+    cash > 0 ? t("pay.tab.inCash", { amount: m(cash) }) : null,
   ].filter(Boolean).join(" · ");
   return (
     <div
@@ -236,11 +239,11 @@ function PaidScreen({ tab, onDone }: { tab: GuestTab; onDone: () => void }) {
       <p className="mt-2 text-4xl font-semibold tabular-nums">{m(total)}</p>
       {tip > 0 ? (
         <p className="mt-1 text-sm text-white/80 tabular-nums">
-          {m(total - tip)} + {m(tip)} tip
+          {t("pay.tab.plusTip", { bill: m(total - tip), tip: m(tip) })}
         </p>
       ) : null}
       {how ? <p className="mt-0.5 text-sm text-white/80 tabular-nums">{how}</p> : null}
-      <p className="mt-4 text-base font-semibold">{tab.place.name ?? "A Mesita place"}</p>
+      <p className="mt-4 text-base font-semibold">{tab.place.name ?? t("pay.code.aPlace")}</p>
       {tab.ticket ? <p className="mt-1 text-sm text-white/80">Ticket {tab.ticket}</p> : null}
       <LiveClock />
       <button

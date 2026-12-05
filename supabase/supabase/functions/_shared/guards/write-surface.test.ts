@@ -217,6 +217,8 @@ const ONE_WRITER: Record<string, string> = {
   app_limit_hits: "_shared/core/limits.ts",
   // MESITA-5736: Admin › Limits changes a limit's number or switches it.
   app_limits: "_shared/admin/limits.ts",
+  // MESITA-5855: one row per accepted sign-in text (its status moves by RPC).
+  sign_in_sms_deliveries: "_shared/consumers/sign-in-code.ts",
   wallet_payments: "_shared/bills/pay.ts",
   place_credit_lines: "_shared/business/credit-lines.ts",
   fx_daily_rates: "_shared/business/fx.ts",
@@ -239,6 +241,8 @@ const ONE_WRITER: Record<string, string> = {
   partner_codes: "_shared/partners/admin.ts",
   // MESITA-5722: a guest becomes a partner; Stripe's account state lands here.
   partners: "_shared/partners/connect.ts",
+  // MESITA-5768: a coded purchase's commission and its transfer.
+  partner_commissions: "_shared/partners/commission.ts",
   place_creation_attempts: "_shared/places/create-quota.ts",
   place_creation_payments: "_shared/places/place-create-payment.ts",
   place_google: "_shared/places/place-doc.ts",

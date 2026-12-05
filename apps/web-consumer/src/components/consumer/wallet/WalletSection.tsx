@@ -17,6 +17,8 @@ import { GiftClaimSheet } from "./SendCredit";
 import { cn } from "@/lib/utils";
 import { useWallet } from "./use-wallet";
 import { money } from "@/lib/api/wallet";
+import { useT } from "@/i18n/useT";
+import { say } from "@/i18n/say";
 
 // ONE PANEL, EACH PLACE ONCE (Pato, 2026-11-20, MESITA-4497, after a
 // /plan-design-review of MESITA-4485/4492): Pay hands this its place rows
@@ -148,6 +150,7 @@ export function WalletSection({
   /** Told once the Wallet has painted (MESITA-4376): /pay keeps its buttons in bones until then. */
   onReady?: () => void;
 }) {
+  const t = useT();
   const router = useRouter();
   const { wallet, failed, credits, reread } = useWallet({ withCards: true });
   // The saved-card failure toast fires at most once per mount.
@@ -166,7 +169,7 @@ export function WalletSection({
   useEffect(() => {
     if (cardsFailed && !cardsToasted.current) {
       cardsToasted.current = true;
-      toast.error("Couldn't load your saved cards");
+      toast.error(say("pay.wallet.cardsFailed"));
       // One more read: the card tile stays a placeholder meanwhile, never
       // a false "Add a card" (MESITA-4373).
       const id = setTimeout(reread, 2_000);
@@ -200,7 +203,7 @@ export function WalletSection({
 
   if (gift) {
     return (
-      <Screen title="Credit from a friend" paper scrolls>
+      <Screen title={t("pay.send.creditFromFriend")} paper scrolls>
         <GiftClaimSheet
           token={gift}
           onClose={closeGift}
@@ -222,7 +225,7 @@ export function WalletSection({
     <div className="flex flex-col" data-wallet>
       {wallet?.settling ? (
         <p className="text-muted-foreground px-3 py-2 text-sm" role="status">
-          Confirming a payment…
+          {t("pay.card.confirming")}
         </p>
       ) : null}
 
@@ -231,14 +234,14 @@ export function WalletSection({
         {creditsState === "rows"
           ? cards.map((row) => {
               const gone = row.balance.place === null;
-              const name = row.card.name || "A Mesita place";
+              const name = row.card.name || t("pay.code.aPlace");
               return (
                 <PlaceActionRow
                   key={row.card.key}
                   name={name}
                   photo={row.card.photo}
                   amount={money(Math.max(row.card.available_cents, 0), row.card.currency)}
-                  subtitle={gone ? "Ask Mesita support to use it." : null}
+                  subtitle={gone ? t("pay.row.askSupport") : null}
                   pending={!gone && row.balance.pending_cents > 0 ? money(row.balance.pending_cents, row.card.currency) : null}
                   disabled={gone}
                   placeId={row.placeId}
@@ -275,8 +278,8 @@ export function WalletSection({
           <EmptyState
             inline
             icon={WalletIcon}
-            title="Couldn't load your credits"
-            description="Check your connection and try again."
+            title={t("pay.wallet.creditsFailed")}
+            description={t("pay.checkConnection")}
             action={{ label: "Try again", onClick: reread }}
           />
         </div>

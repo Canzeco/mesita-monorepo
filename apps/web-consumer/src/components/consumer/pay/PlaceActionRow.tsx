@@ -4,6 +4,7 @@ import { ChevronRight, Gift } from "lucide-react";
 import { PushLink } from "@/components/consumer/nav/PushLink";
 import { cn } from "@/lib/utils";
 import { PlacePhoto } from "./pay-common";
+import { useT } from "@/i18n/useT";
 
 // THE CARD AT THE LEFT, ITS GIFT BOX AT THE RIGHT (Pato, 2026-11-24,
 // MESITA-4851: "left pp, name, credits two lines, right gift box"; "don't mention gift, just a gift box and an
@@ -41,12 +42,13 @@ export function PlaceActionRow({
   giftHref?: string | null;
   onOpen?: () => void;
 }) {
+  const t = useT();
   return (
     <div className={cn("flex items-stretch gap-2", disabled && "opacity-60 grayscale")} data-wallet-row data-place-id={placeId}>
       <button
         type="button"
         disabled={disabled}
-        aria-label={disabled ? `${name}. ${subtitle ?? "Ask Mesita support to use it."}` : `${name}, ${amount} in credits`}
+        aria-label={disabled ? `${name}. ${subtitle ?? t("pay.row.askSupport")}` : `${name}, ${t("pay.code.inCredits", { amount })}`}
         onClick={() => onOpen?.()}
         className="bg-card border-border hover:bg-muted border flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl px-3 max-[429px]:gap-2 max-[429px]:px-2 py-1.5 text-left transition disabled:cursor-default"
         data-loyalty-card
@@ -65,7 +67,7 @@ export function PlaceActionRow({
           )}
           {pending && !disabled ? (
             <span className="block text-xs leading-tight font-semibold text-emerald-700 tabular-nums" data-wallet-pending>
-              +{pending} pending
+              {t("pay.row.pending", { amount: `+${pending}` })}
             </span>
           ) : null}
         </span>
@@ -74,7 +76,7 @@ export function PlaceActionRow({
       {giftHref ? (
         <PushLink
           href={giftHref}
-          aria-label={`Send a gift from ${name}`}
+          aria-label={t("pay.row.sendGift", { place: name })}
           className="bg-foreground text-background hover:bg-foreground/85 flex min-h-14 w-[4.5rem] max-[429px]:w-14 shrink-0 items-center justify-center gap-1 rounded-xl transition"
           data-card-gift
         >

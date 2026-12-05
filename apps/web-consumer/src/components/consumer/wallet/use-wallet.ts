@@ -8,6 +8,7 @@ import { href } from "@/lib/routes/href";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
 import type { WalletCardModel } from "./WalletCard";
+import { say } from "@/i18n/say";
 
 // ONE READ, ONE PAINT (MESITA-3814): /wallet asks `withCards`, so its saved
 // cards ride this same read and the page draws once.
@@ -75,13 +76,13 @@ function sayOutcome(w: Wallet) {
   switch (w.outcome) {
     case "credited":
     case "already_paid":
-      toast.success("Added to your balance.");
+      toast.success(say("pay.wallet.added"));
       return;
     case "expired":
-      toast("Checkout cancelled. Nothing was charged.");
+      toast(say("pay.wallet.checkoutCancelled"));
       return;
     case "pending":
-      toast("Confirming your payment…");
+      toast(say("pay.wallet.confirmingPayment"));
       return;
     default:
       return;

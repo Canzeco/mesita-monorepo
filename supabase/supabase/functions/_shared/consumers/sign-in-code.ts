@@ -1,12 +1,21 @@
 // Phone sign-in by SMS (MESITA-3405). Supabase Auth makes the code and
 // checks it; its Send SMS hook (webhook-auth-sms-send) hands us the code
 // and we text it (MESITA-4318: the call path is gone). Pure helpers plus
-// the one Twilio Messages call. MESITA-5758: each code first takes a slot of
-// the per-number limit (deliverSignInCode).
+// the one Twilio send. MESITA-5758: each code first takes a slot of the
+// per-number limit (deliverSignInCode).
+//
+// MESITA-5855: two senders. With TWILIO_VERIFY_SERVICE_SID set, the code
+// Auth made goes through that Twilio Verify Service as a custom code, and
+// Twilio picks the sender for each country. Without it, the Messaging
+// Service texts it as before. Either way Auth still checks the code, and
+// each accepted text is one row of sign_in_sms_deliveries (sid, sender,
+// country calling code, never the number) whose status Twilio reports to
+// webhook-twilio-sms-status.
 
 import { timingSafeEqual } from "../core/timing-safe-equal.ts";
 import { phoneDigits } from "../core/phone.ts";
 import type { LimitKey, LimitTake } from "../core/limits.ts";
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 /** The Messaging Service Supabase Auth sent through before the hook. */
 const DEFAULT_MESSAGING_SERVICE = "MG7e48a98519ee7d81d7cf1e49bb167b61";
@@ -60,10 +69,16 @@ export function signInLimitMessage(retryAt: string | null, nowMs = Date.now()): 
   return `${SIGN_IN_LIMIT_MESSAGE} Try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`;
 }
 
+/** One accepted text, as sign_in_sms_deliveries keeps it (MESITA-5855). */
+export type SignInDelivery = { sid: string; sender: SmsSender; countryCode: string };
+
 export type SignInCodeDeps = {
   /** One take of SIGN_IN_LIMIT_KEY for this number (hashing is the caller's). */
   take: (phone: string) => Promise<LimitTake>;
   send: (phone: string, code: string) => Promise<SmsResult>;
+  /** Keeps the accepted text's row (MESITA-5855). A failure is logged and
+   *  the guest still signs in: the code already went out. */
+  record?: (delivery: SignInDelivery) => Promise<void>;
   /** One JSON log line; never given the number or the code. */
   log: (line: Record<string, unknown>) => void;
   nowMs?: () => number;
@@ -95,8 +110,46 @@ export async function deliverSignInCode(phone: string, code: string, deps: SignI
     deps.log({ fn, outcome: "sms_failed", error: sms.error });
     return { ok: false, status: sms.status >= 400 && sms.status < 500 ? 422 : 502, message: sms.error };
   }
-  deps.log({ fn, outcome: "sent", message_sid: sms.sid });
+  const sender = sms.sender ?? "messaging";
+  const countryCode = callingCode(phone);
+  deps.log({ fn, outcome: "sent", sender, message_sid: sms.sid, country_code: countryCode });
+  if (deps.record && sms.sid && countryCode) {
+    try {
+      await deps.record({ sid: sms.sid, sender, countryCode });
+    } catch (err) {
+      deps.log({ fn, outcome: "delivery_record_failed", sender, message_sid: sms.sid, error: String(err) });
+    }
+  }
   return { ok: true, sid: sms.sid };
+}
+
+// ITU-T E.164 country calling codes of one and two digits; every other code
+// has three. Enough to group deliveries by country without the number.
+const CALLING_CODES_1 = new Set(["1", "7"]);
+const CALLING_CODES_2 = new Set([
+  "20", "27", "30", "31", "32", "33", "34", "36", "39", "40", "41", "43", "44", "45", "46", "47", "48", "49",
+  "51", "52", "53", "54", "55", "56", "57", "58", "60", "61", "62", "63", "64", "65", "66", "81", "82", "84",
+  "86", "90", "91", "92", "93", "94", "95", "98",
+]);
+
+/** Keeps one accepted text's row of sign_in_sms_deliveries, the table's one
+ *  writer (its status is moved by sign_in_sms_delivery_status). A second
+ *  send with the same SID (Verify resending a pending verification) keeps
+ *  the first row. */
+export async function recordSignInDelivery(admin: SupabaseClient, d: SignInDelivery): Promise<void> {
+  const { error } = await admin
+    .from("sign_in_sms_deliveries")
+    .upsert({ sid: d.sid, sender: d.sender, country_code: d.countryCode }, { onConflict: "sid", ignoreDuplicates: true });
+  if (error) throw new Error(`sign_in_sms_deliveries: ${error.message}`);
+}
+
+/** The country calling code of an E.164 number ("+52…" → "52"), or null. */
+export function callingCode(e164: string): string | null {
+  const digits = signInPhone(e164)?.slice(1);
+  if (!digits) return null;
+  if (CALLING_CODES_1.has(digits.slice(0, 1))) return digits.slice(0, 1);
+  if (CALLING_CODES_2.has(digits.slice(0, 2))) return digits.slice(0, 2);
+  return digits.slice(0, 3);
 }
 
 /** MESITA-5295: the profile's phone is Verified when it is the number on the
@@ -152,32 +205,76 @@ export async function verifyHookSignature(
   });
 }
 
-export type SmsResult = { ok: true; sid: string | null } | { ok: false; status: number; error: string };
+export type SmsSender = "messaging" | "verify";
 
-/** Texts the code through the Twilio Messaging Service. A refusal keeps
- *  Twilio's error link in the message: the sign-in form maps its number
- *  (web-consumer lib/phone-otp.ts) to words a guest can act on. */
-export async function sendSignInSms(to: string, code: string): Promise<SmsResult> {
-  const sid = Deno.env.get("TWILIO_ACCOUNT_SID")?.trim();
-  const token = Deno.env.get("TWILIO_AUTH_TOKEN")?.trim();
-  if (!sid || !token) return { ok: false, status: 500, error: "Twilio is not configured" };
-  const service = Deno.env.get("TWILIO_MESSAGE_SERVICE_SID")?.trim() || DEFAULT_MESSAGING_SERVICE;
-  const form = new URLSearchParams({ To: to, MessagingServiceSid: service, Body: signInSmsBody(code) });
-  let r: Response;
+export type SmsResult =
+  | { ok: true; sid: string | null; sender?: SmsSender }
+  | { ok: false; status: number; error: string };
+
+/** What a send reads: the environment and the network (tests pass stubs). */
+export type TwilioSendDeps = {
+  env: (name: string) => string | undefined;
+  fetch: typeof fetch;
+};
+
+const LIVE_TWILIO: TwilioSendDeps = { env: (name) => Deno.env.get(name), fetch: (input, init) => fetch(input, init) };
+
+/** Where Twilio reports each Messaging text's status (MESITA-5855). The
+ *  Verify Service reports through its Event Streams sink, pointed at the
+ *  same function. */
+export function smsStatusCallbackUrl(supabaseUrl: string | undefined): string | null {
+  const base = supabaseUrl?.trim().replace(/\/+$/, "");
+  return base ? `${base}/functions/v1/webhook-twilio-sms-status` : null;
+}
+
+/** Twilio's refusal, keeping its error link: the sign-in form maps its
+ *  number (web-consumer lib/phone-otp.ts) to words a guest can act on. */
+async function twilioRefusal(r: Response, fallback: string): Promise<SmsResult> {
+  const body = await r.json().catch(() => ({})) as { code?: number; message?: string; more_info?: string };
+  const more = body.more_info ?? (body.code ? `https://www.twilio.com/docs/errors/${body.code}` : "");
+  return { ok: false, status: r.status, error: `${body.message ?? fallback}${more ? ` More information: ${more}` : ""}` };
+}
+
+async function twilioPost(deps: TwilioSendDeps, url: string, auth: string, form: URLSearchParams): Promise<Response | SmsResult> {
   try {
-    r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(sid)}/Messages.json`, {
+    return await deps.fetch(url, {
       method: "POST",
-      headers: { Authorization: `Basic ${btoa(`${sid}:${token}`)}`, "Content-Type": "application/x-www-form-urlencoded" },
+      headers: { Authorization: `Basic ${auth}`, "Content-Type": "application/x-www-form-urlencoded" },
       body: form,
       signal: AbortSignal.timeout(10_000),
     });
   } catch (err) {
     return { ok: false, status: 502, error: String(err) };
   }
-  const body = await r.json().catch(() => ({})) as { sid?: string; code?: number; message?: string; more_info?: string };
-  if (!r.ok) {
-    const more = body.more_info ?? (body.code ? `https://www.twilio.com/docs/errors/${body.code}` : "");
-    return { ok: false, status: r.status, error: `${body.message ?? "Twilio refused the SMS"}${more ? ` More information: ${more}` : ""}` };
+}
+
+/** Sends the code Auth made: through the Verify Service when
+ *  TWILIO_VERIFY_SERVICE_SID is set (a custom code, so Auth still checks
+ *  it; Twilio picks the sender per country), else texted through the
+ *  Messaging Service. */
+export async function sendSignInSms(to: string, code: string, deps: TwilioSendDeps = LIVE_TWILIO): Promise<SmsResult> {
+  const sid = deps.env("TWILIO_ACCOUNT_SID")?.trim();
+  const token = deps.env("TWILIO_AUTH_TOKEN")?.trim();
+  if (!sid || !token) return { ok: false, status: 500, error: "Twilio is not configured" };
+  const auth = btoa(`${sid}:${token}`);
+
+  const verifyService = deps.env("TWILIO_VERIFY_SERVICE_SID")?.trim();
+  if (verifyService) {
+    const form = new URLSearchParams({ To: to, Channel: "sms", CustomCode: code });
+    const r = await twilioPost(deps, `https://verify.twilio.com/v2/Services/${encodeURIComponent(verifyService)}/Verifications`, auth, form);
+    if (!(r instanceof Response)) return r;
+    if (!r.ok) return twilioRefusal(r, "Twilio Verify refused the code");
+    const body = await r.json().catch(() => ({})) as { sid?: string };
+    return { ok: true, sid: body.sid ?? null, sender: "verify" };
   }
-  return { ok: true, sid: body.sid ?? null };
+
+  const service = deps.env("TWILIO_MESSAGE_SERVICE_SID")?.trim() || DEFAULT_MESSAGING_SERVICE;
+  const form = new URLSearchParams({ To: to, MessagingServiceSid: service, Body: signInSmsBody(code) });
+  const callback = smsStatusCallbackUrl(deps.env("SUPABASE_URL"));
+  if (callback) form.set("StatusCallback", callback);
+  const r = await twilioPost(deps, `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(sid)}/Messages.json`, auth, form);
+  if (!(r instanceof Response)) return r;
+  if (!r.ok) return twilioRefusal(r, "Twilio refused the SMS");
+  const body = await r.json().catch(() => ({})) as { sid?: string };
+  return { ok: true, sid: body.sid ?? null, sender: "messaging" };
 }

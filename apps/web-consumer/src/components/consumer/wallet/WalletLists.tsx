@@ -14,6 +14,9 @@ import { cardAmount } from "@/lib/wallet-card";
 import { cn } from "@/lib/utils";
 import { Panel } from "@/components/shared/Panel";
 import { type WalletCardModel, walletCardLabel } from "./WalletCard";
+import { useT } from "@/i18n/useT";
+import { say } from "@/i18n/say";
+import type { TFunction } from "i18next";
 
 // The lists' parts: every row of both lists.
 //
@@ -122,10 +125,11 @@ export function AddRow({
   /** Opening the next page: the row reads "Opening…". */
   busy?: boolean;
 }) {
+  const t = useT();
   const inner = (
     <>
       <AddChip />
-      <RowText title={busy ? "Opening…" : line} />
+      <RowText title={busy ? t("pay.card.opening") : line} />
     </>
   );
   return href ? (
@@ -192,7 +196,7 @@ const Chevron = () => <ChevronRight className="text-muted-foreground h-4 w-4 shr
  *  (Pato: "must display current balance. and also if pending"), which
  *  reverses MESITA-4059 there; other lists still never say it. */
 function creditsLine(gone: boolean): string | null {
-  return gone ? "Ask Mesita support to use it" : null;
+  return gone ? say("pay.row.askSupportShort") : null;
 }
 
 /** A place's Credits Card (MESITA-3741): a row like a saved card's. The
@@ -324,6 +328,7 @@ function TileText({ title, line }: { title: string; line: string }) {
 }
 
 export function CardTile({ card, onOpen }: { card: SavedCard; onOpen: () => void }) {
+  const t = useT();
   const brand = brandLabel(card.brand);
   return (
     <button
@@ -334,23 +339,24 @@ export function CardTile({ card, onOpen }: { card: SavedCard; onOpen: () => void
       data-wallet-method="saved-card"
     >
       <SavedCardChip brand={card.brand} last4={card.last4} />
-      <TileText title={`${brand} •• ${card.last4}`} line={isExpired(card) ? "Expired" : "In the app"} />
+      <TileText title={`${brand} •• ${card.last4}`} line={isExpired(card) ? "Expired" : t("pay.card.inApp")} />
     </button>
   );
 }
 
 /** Opens the Add a card modal (MESITA-4398; a page until then). */
 export function AddCardTile({ onClick }: { onClick: () => void }) {
+  const t = useT();
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label="Add a payment card"
+      aria-label={t("pay.card.addLabel")}
       className={cn(TILE, "w-full text-left")}
       data-wallet-add
     >
       <AddChip />
-      <TileText title="Add a card" line="In the app" />
+      <TileText title="Add a card" line={t("pay.card.inApp")} />
     </button>
   );
 }
@@ -390,11 +396,11 @@ export function untilLabel(ms: number): string {
 
 /** One pending amount's words, the Wallet and the Loyalty Card page alike
  *  (MESITA-4360/4362): "MX$1,500 bonus pending · ready in 2 h 14 min". */
-export function pendingWords(amountCents: number, currency: string, kind: string, availableAt: string | null | undefined, now: number): string {
-  const what = `${money(amountCents, currency)} ${kind === "bonus" ? "bonus pending" : "pending"}`;
+export function pendingWords(amountCents: number, currency: string, kind: string, availableAt: string | null | undefined, now: number, tr: TFunction): string {
+  const what = tr(kind === "bonus" ? "pay.card.bonusPending" : "pay.row.pending", { amount: money(amountCents, currency) });
   const t = availableAt ? Date.parse(availableAt) : Number.NaN;
   if (!Number.isFinite(t)) return what;
-  return t > now ? `${what} · ready in ${untilLabel(t - now)}` : `${what} · ready soon`;
+  return `${what} · ${t > now ? tr("pay.guest.readyIn", { time: untilLabel(t - now) }) : tr("pay.guest.readySoon")}`;
 }
 
 /** Money on its way (MESITA-4260): a soft blue box under a Loyalty Card. */

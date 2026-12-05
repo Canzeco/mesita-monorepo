@@ -33,6 +33,8 @@ import { timeAgo } from "@/lib/time-ago";
 import { cn } from "@/lib/utils";
 import { ActivityRows } from "./ActivityRow";
 import { TakeBack } from "./GiftTakeBack";
+import { useT } from "@/i18n/useT";
+import { say } from "@/i18n/say";
 
 /** When the gift last moved: taken, taken back, or sent. */
 export function movedAt(g: GiftTicket): string {
@@ -116,9 +118,9 @@ export function GiftFaces({ g, size = "row" }: { g: GiftTicket; size?: keyof typ
 /** "You sent MX$3", "Ana sent you MX$150", "Ana sent MX$20". */
 export function giftSentence(g: GiftTicket): string {
   const amount = money(g.amount_cents, g.currency);
-  if (g.sender.you) return `You sent ${amount}`;
-  if (g.recipient?.you) return `${g.sender.name} sent you ${amount}`;
-  return `${g.sender.name} sent ${amount}`;
+  if (g.sender.you) return say("tickets.gift.youSent", { amount });
+  if (g.recipient?.you) return say("tickets.gift.sentYou", { name: g.sender.name, amount });
+  return say("tickets.gift.theySent", { name: g.sender.name, amount });
 }
 
 /** The other person, from where the guest stands: null while nobody is. */
@@ -129,9 +131,9 @@ function otherPerson(g: GiftTicket): GiftPerson | null {
 
 /** "To Ana", "From Ana", "Waiting for a friend", "Sent" (taken back). */
 function whoLine(g: GiftTicket): string {
-  if (!g.sender.you) return `From ${g.sender.name}`;
-  if (g.status === "open") return "Waiting for a friend";
-  return g.recipient && g.status === "claimed" ? `To ${g.recipient.name}` : "Sent";
+  if (!g.sender.you) return say("tickets.gift.fromName", { name: g.sender.name });
+  if (g.status === "open") return say("pay.send.waitingFriend");
+  return g.recipient && g.status === "claimed" ? say("tickets.gift.toName", { name: g.recipient.name }) : "Sent";
 }
 
 /** On a place's own card the title says it is a gift (MESITA-5215): "Gift to
@@ -139,7 +141,8 @@ function whoLine(g: GiftTicket): string {
 function giftTitle(g: GiftTicket, who: string): string {
   if (g.status === "open" && g.sender.you) return who;
   if (who === "Sent") return "Gift sent";
-  return `Gift ${who.charAt(0).toLowerCase()}${who.slice(1)}`;
+  if (!g.sender.you) return say("tickets.gift.giftFrom", { name: g.sender.name });
+  return g.recipient ? say("tickets.gift.giftTo", { name: g.recipient.name }) : who;
 }
 
 const MARK = "bg-muted text-foreground flex h-12 w-12 items-center justify-center rounded-full object-cover";
@@ -193,16 +196,17 @@ export function GiftTicketRow({
   /** Read the wallet again after a Take back from the row. */
   onChanged?: () => void;
 }) {
+  const t = useT();
   // The one status, from the catalog (MESITA-5580): Sent · Received · Taken back.
   const status = giftStatus(g);
-  const place = g.place?.name ?? "A Mesita place";
+  const place = g.place?.name ?? t("pay.code.aPlace");
   const back = g.status === "taken_back";
   const who = whoLine(g);
   const ago = timeAgo(movedAt(g));
   // The receiver's credit still on hold is a fact on the grey line, never a
   // status: "Ready in 1 hr".
   const hold = giftHoldUntil(g);
-  const facts = [showPlace ? who : "", hold ? `Ready in ${readyIn(hold)}` : "", ago];
+  const facts = [showPlace ? who : "", hold ? t("tickets.gift.readyIn", { time: readyIn(hold) }) : "", ago];
   const sign =
     g.status !== "claimed" ? "" : g.sender.you ? "−" : g.recipient?.you ? "+" : "";
   // TAKE BACK ON THE ROW (MESITA-4324, Pato: "remove the waiting for a
@@ -274,11 +278,12 @@ export function GiftTickets({
   showPlace?: boolean;
   onChanged?: () => void;
 }) {
+  const t = useT();
   if (gifts.length === 0) {
     return (
       <EmptyState
         icon={Gift}
-        title="No gifts yet"
+        title={t("tickets.empty.gifts")}
         action={{ label: "Send Gift", href: href("meGift") }}
       />
     );

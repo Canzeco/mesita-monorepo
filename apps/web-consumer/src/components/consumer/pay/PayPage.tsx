@@ -24,6 +24,7 @@ import { PlaceList, prepayPath } from "./PayPick";
 import { TicketsShortcut } from "./TicketsShortcut";
 import { type PayModal, payModalPath, readPayModal, SECTION_CARD, SECTION_ROWS, SECTION_TITLE } from "./pay-sections";
 import { WalletSection } from "@/components/consumer/wallet/WalletSection";
+import { useT } from "@/i18n/useT";
 
 // THE WALLET, /pay (Pato, 2026-11-24, MESITA-4846, /plan-design-review: "Build
 // A, full page"):
@@ -49,6 +50,7 @@ export function PayPage({
   /** /wallet/gift/<token>: a friend's credit link opens over Credits. */
   giftToken?: string | null;
 } = {}) {
+  const t = useT();
   const router = useRouter();
   const modal = readPayModal(useSearchParams().get("tab"));
   // The last tile opened: the list keeps its title and order while it slides away.
@@ -109,7 +111,7 @@ export function PayPage({
         ) : null}
         <div className="mt-2 grid shrink-0 grid-cols-2 gap-2" data-pay-tiles>
           <Tile id="prepay" onClick={() => openModal("prepay")} />
-          <Tile id="pay" line={bill ? "See your bill" : undefined} onClick={bill ? openQr : () => openModal("pay")} />
+          <Tile id="pay" line={bill ? t("pay.tile.seeBill") : undefined} onClick={bill ? openQr : () => openModal("pay")} />
         </div>
         {/* ONE BORDER, black, its title on it; 8px off every side, the tiles'
             corners (Pato, MESITA-4848: "i don't like the credits box without
@@ -184,20 +186,21 @@ function PlaceModal({
 /** The open bill on /pay (MESITA-4086, MESITA-4823): one row of Pending
  *  Tickets: the place, what it waits for with the time left, the amount. */
 function OpenBillPanel({ bill }: { bill: GuestBill }) {
+  const t = useT();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
   const secs = Math.max(0, Math.ceil((Date.parse(bill.expires_at) - now) / 1000));
-  const left = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")} left`;
-  const line = `${bill.state === "sent" ? "Bill to review" : "Pay at the place"} · ${left}`;
+  const left = t("pay.code.clockLeft", { time: `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}` });
+  const line = `${bill.state === "sent" ? t("pay.pending.review") : t("pay.pending.atPlace")} · ${left}`;
   const amount = bill.quote ? bill.quote.outside_cents : (bill.bill_cents ?? 0) + bill.tip_cents;
   return (
     <Link href={hrefTo("payCode")} className={PENDING_ROW} data-pay-open-bill>
       <PlacePhoto place={{ photo: bill.place.photo_url, name: bill.place.name }} className="h-8 w-8" />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-base font-semibold">{bill.place.name ?? "Your bill"}</span>
+        <span className="block truncate text-base font-semibold">{bill.place.name ?? t("pay.pending.yourBill")}</span>
         <span className={PENDING_LINE} role="timer" aria-live="off" data-pay-open-bill-timer>
           {line}
         </span>

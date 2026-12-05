@@ -5,6 +5,12 @@
 // Twilio Messaging Service Auth used (MESITA-4318: the call path is gone).
 // Auth still checks the code. Test OTP numbers never reach the hook.
 //
+// MESITA-5855: with TWILIO_VERIFY_SERVICE_SID set, the code goes through that
+// Twilio Verify Service as a custom code (Twilio picks the sender per
+// country); without it, the Messaging Service texts it. Each accepted text
+// is one row of sign_in_sms_deliveries, whose status Twilio then reports to
+// webhook-twilio-sms-status.
+//
 // Caller: Supabase Auth only, signed with SEND_SMS_HOOK_SECRET (Standard
 // Webhooks). Body: { user: { phone, phone_change }, sms: { otp, sms_type } }.
 // A phone being added or changed (MESITA-5295: a Google or email guest
@@ -22,6 +28,7 @@ import { limitSubjectHash, limitTake } from "../_shared/core/limits.ts";
 import {
   deliverSignInCode,
   hookTargetPhone,
+  recordSignInDelivery,
   sendSignInSms,
   SIGN_IN_LIMIT_KEY,
   verifyHookSignature,
@@ -64,7 +71,8 @@ serveJson("webhook-auth-sms-send", async (req) => {
   const admin = adminClient(envRes.env);
   const outcome = await deliverSignInCode(phone, code, {
     take: async (to) => limitTake(admin, SIGN_IN_LIMIT_KEY, await limitSubjectHash(envRes.env.serviceKey, to)),
-    send: sendSignInSms,
+    send: (to, otp) => sendSignInSms(to, otp),
+    record: (delivery) => recordSignInDelivery(admin, delivery),
     log: (line) => (line.outcome === "sent" ? console.log : console.error)(JSON.stringify(line)),
   });
   if (!outcome.ok) return hookError(outcome.status, outcome.message);

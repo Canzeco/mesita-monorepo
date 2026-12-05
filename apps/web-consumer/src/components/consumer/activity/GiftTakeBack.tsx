@@ -15,6 +15,8 @@ import { apiTakeBackCredit, GIFT_REFUSAL, money, type GiftTicket } from "@/lib/a
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
 import { ERROR_BOX_CLASS, SHEET_TITLE_CLASS } from "@/lib/ui-classes";
+import { useT } from "@/i18n/useT";
+import { say } from "@/i18n/say";
 
 const FILLED =
   "bg-foreground text-background flex h-11 w-full items-center justify-center gap-2 rounded-full text-sm font-semibold transition hover:opacity-90 disabled:opacity-60";
@@ -39,6 +41,7 @@ export function TakeBack({
    *  button (MESITA-4637). */
   trigger?: (open: () => void) => ReactNode;
 }) {
+  const t = useT();
   const getSupabase = useLazyBrowserSupabase();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -51,14 +54,14 @@ export function TakeBack({
     setError(null);
     try {
       const r = await apiTakeBackCredit(getSupabase(), g.gift_id);
-      toast.success(`${money(r.amount_cents, r.currency)} is back in your balance.`);
+      toast.success(say("pay.send.backInBalance", { amount: money(r.amount_cents, r.currency) }));
       setOpen(false);
       onDone();
     } catch (err) {
       setError(
         err instanceof EFError && err.code && GIFT_REFUSAL[err.code]
           ? GIFT_REFUSAL[err.code]
-          : "Couldn't take it back. Try again.",
+          : say("pay.send.takeBackFailed"),
       );
       // A friend may have taken it meanwhile: read again either way.
       onDone();
@@ -80,11 +83,11 @@ export function TakeBack({
         Take back
       </button>
       )}
-      <LocalDialog open={open} onClose={() => (busy ? undefined : setOpen(false))} ariaLabel="Take back this gift">
+      <LocalDialog open={open} onClose={() => (busy ? undefined : setOpen(false))} ariaLabel={t("tickets.gift.takeBackTitle")}>
         <div className="flex flex-col gap-3 p-5 text-center">
-          <h2 className={SHEET_TITLE_CLASS}>Take back {amount}?</h2>
+          <h2 className={SHEET_TITLE_CLASS}>{t("tickets.gift.takeBackAmount", { amount })}</h2>
           <p className="text-muted-foreground type-body leading-relaxed">
-            The link stops working and the credit is back in your balance at {place}.
+            {t("tickets.gift.takeBackBody", { place })}
           </p>
           {error ? <p className={ERROR_BOX_CLASS}>{error}</p> : null}
           <div className="mt-1 flex flex-col gap-2">
