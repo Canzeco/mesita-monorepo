@@ -31,7 +31,7 @@ type Params = { searchParams: Promise<{ next?: string }> };
 // /wallet/gift/<token> lands here with `?next=`, and so does the crawler
 // that draws the link's card in WhatsApp. Both used to see "Restaurants,
 // from your phone", which reads as an ad; now the page and the card say what
-// the link holds: "$200.00MX of credit at Orinoco. Sign in to take it." One
+// the link holds: "MX$200 of credit at Orinoco. Sign in to take it." One
 // read per request (cache) serves the page and its metadata; any failure,
 // or no answer in 1.5s, is today's plain sign-in.
 const readGift = cache(async (next: string | undefined) => {

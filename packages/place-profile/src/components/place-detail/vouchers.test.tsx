@@ -79,12 +79,20 @@ describe("Vouchers tab", () => {
   });
 
   it("formats cents and never adds", () => {
-    expect(pesos(22000, "mxn")).toBe("$220.00MX");
-    expect(pesos(120000, "mxn")).toBe("$1,200.00MX");
-    expect(pesos(1050, "mxn")).toBe("$10.50MX");
-    expect(row(render(OFFER), "voucher_1000").replace(/<[^>]+>/g, "")).toContain("Get $1,150Pay $1,000");
+    expect(pesos(22000, "mxn")).toBe("MX$220");
+    expect(pesos(120000, "mxn")).toBe("MX$1,200");
+    expect(pesos(1050, "mxn")).toBe("MX$10.50");
+    expect(row(render(OFFER), "voucher_1000").replace(/<[^>]+>/g, "")).toContain("Get MX$1,150Pay MX$1,000");
     expect(row(render(OFFER), "voucher_1000")).toContain("+15%");
-    expect(row(render(OFFER), "voucher_200").replace(/<[^>]+>/g, "")).toContain("Get $110Pay $100");
+    expect(row(render(OFFER), "voucher_200").replace(/<[^>]+>/g, "")).toContain("Get MX$110Pay MX$100");
+  });
+
+  it("no amount on the page reads without its currency (MESITA-5559)", () => {
+    const text = render(OFFER).replace(/<[^>]+>/g, " ");
+    expect(text).toMatch(/MX\$\d/);
+    // A "$" with a digit after it always follows MX or US.
+    expect(text.match(/(?<!MX|US)\$\d[\d,.]*/g) ?? []).toEqual([]);
+    expect(text).not.toMatch(/\d(?:\.\d\d)?MX\b/);
   });
 
   it("the pending time is the server's; a bad one is no time (MESITA-4224)", () => {

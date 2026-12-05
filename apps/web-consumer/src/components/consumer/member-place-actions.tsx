@@ -153,7 +153,7 @@ export function useMemberPlaceActions(place: PlaceDetail): {
   // The Wallet tile's credit (MESITA-3574) and the guest's table here
   // (MESITA-3640) are asked together when the screen opens; the place's
   // skeleton stays until both answered or failed, so the profile lands
-  // whole instead of the Wallet flipping Off → $0.00MX and the reservation
+  // whole instead of the Wallet flipping Off → MX$0 and the reservation
   // button popping in under it. A stuck read gives up the wait after
   // FIRST_READS_CAP_MS. State is set in callbacks only (Next 16 lint).
   const loadVouchers = vouchers.load;

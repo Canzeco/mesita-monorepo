@@ -32,7 +32,7 @@ import { buildDirectionsUrl } from "../../lib/maps-link";
 // credits) / reserve offers"):
 //
 //   [ Save ] [ Maps ] [ Contact ] [ Share ] [ Upgrade ]   dark grey, glyph over label
-//   [            Credits            $120.00MX ]           pinned, only with credit here
+//   [            Credits            MX$120 ]           pinned, only with credit here
 //   [ Reserve  TODAY 20:00 ] [ Offers  PREPAY +50% ]      pinned, halves
 //
 // EVERY ROW THE SAME HEIGHT, RESERVE AND OFFERS SIDEWAYS (Pato, 2026-11-29,
@@ -56,7 +56,7 @@ import { buildDirectionsUrl } from "../../lib/maps-link";
 // each box stacks: the glyph and word on top in white, the value under them
 // in its own small inner box the box's width. Reserve's is red (the next
 // times, or the guest's table), Credits' white with the guest's spendable
-// credit here ("$0.00MX" signed out), Offers' the slide's own colour with
+// credit here ("MX$0" signed out), Offers' the slide's own colour with
 // the words alone. Credits opens the guest's Loyalty Card at this place.
 // It was two halves, Reserve · Offers, from MESITA-4159 to MESITA-5141.
 //
@@ -67,7 +67,7 @@ import { buildDirectionsUrl } from "../../lib/maps-link";
 // black ink tile, always drawn (MESITA-3078): live where the place takes
 // bookings, an "Off" pill and the Off sheet where it doesn't. Offers is
 // a black tile whose words rotate through every offer the place sells, whole
-// (MESITA-4155): "Prepay $200MX, Get $220MX" for each voucher, sizes first,
+// (MESITA-4155): "Prepay MX$200, Get MX$220" for each voucher, sizes first,
 // then "Pay with Mesita, Get 5% Back"; a slide every 2s on Home's beat.
 // The slide under the finger is the door: a voucher opens the Offers page at
 // its section, Pay opens Pay. With no offer here it is the grey Off tile (MESITA-4205)
@@ -498,7 +498,7 @@ export function OffersTile({
   const wide = label !== "Offers";
   // THE AMOUNT IN THE CAPTION (Pato, 2026-11-29, MESITA-5168: "in prepay
   // mention the amounts … prepay 200 or prepay x"): each slide's own lead,
-  // "PREPAY $200MX", small over "+50% Bonus"; "PREPAY" alone from MESITA-5157.
+  // "PREPAY MX$200", small over "+50% Bonus"; "PREPAY" alone from MESITA-5157.
   const shown = slides;
   void placeRow;
   const live = useOfferSlide(slides, ROW_TICK_MS, { every: ROW_TICKS_PER_CHANGE, phase: 1 });

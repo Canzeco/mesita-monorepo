@@ -79,7 +79,7 @@ describe("rowOfferSlides", () => {
         cashback: { welcome_bps: 1000, returning_bps: 500, line: "returning" },
       },
     }).offers.slides;
-    expect(slides.map((s) => `${s.lead} / ${s.pillShort}`)).toEqual(["Prepay $1,000MX / +40% Bonus", "Prepay $200MX / +10% Bonus"]);
+    expect(slides.map((s) => `${s.lead} / ${s.pillShort}`)).toEqual(["Prepay MX$1,000 / +40% Bonus", "Prepay MX$200 / +10% Bonus"]);
     expect(slides.map((s) => s.voucher ?? null)).toEqual(["voucher_1000", "voucher_200"]);
   });
 });
@@ -134,9 +134,9 @@ describe("the Prepay preview", () => {
   });
 
   it("shows every voucher at its catalog price, the preview's first, Big at MX$10,000", () => {
-    expect(slides({ sell: ["voucher_200", "voucher_1000", "voucher_5000"] })).toEqual(["Prepay $1,000MX / +15% Bonus", "Prepay $100MX / +10% Bonus", "Prepay $10,000MX / +50% Bonus"]);
-    expect(slides({ sell: ["voucher_5000"] })).toEqual(["Prepay $10,000MX / +50% Bonus"]);
-    expect(slides({ sell: ["voucher_welcome", "voucher_200"] })).toEqual(["Prepay $100MX / +50% Bonus"]);
+    expect(slides({ sell: ["voucher_200", "voucher_1000", "voucher_5000"] })).toEqual(["Prepay MX$1,000 / +15% Bonus", "Prepay MX$100 / +10% Bonus", "Prepay MX$10,000 / +50% Bonus"]);
+    expect(slides({ sell: ["voucher_5000"] })).toEqual(["Prepay MX$10,000 / +50% Bonus"]);
+    expect(slides({ sell: ["voucher_welcome", "voucher_200"] })).toEqual(["Prepay MX$100 / +50% Bonus"]);
   });
 
   it("shows no voucher without a catalog line (no price from a key name)", () => {

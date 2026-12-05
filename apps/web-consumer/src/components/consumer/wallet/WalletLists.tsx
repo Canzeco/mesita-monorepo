@@ -218,7 +218,7 @@ export function CreditsRow({
    *  the same chip and name size as Cash, Visa and Add. */
   ready?: boolean;
   /** One blue box per pending amount under the row (MESITA-4260; one each
-   *  since MESITA-4360): "$1,500.00MX bonus pending · ready in 2 h 14 min". */
+   *  since MESITA-4360): "MX$1,500 bonus pending · ready in 2 h 14 min". */
   pendingLines?: string[];
   /** Its Loyalty Card page. Absent on a page that IS this place's (the
    *  Offers page's balance, MESITA-4060): a plain row, no chevron. */
@@ -389,7 +389,7 @@ export function untilLabel(ms: number): string {
 }
 
 /** One pending amount's words, the Wallet and the Loyalty Card page alike
- *  (MESITA-4360/4362): "$1,500.00MX bonus pending · ready in 2 h 14 min". */
+ *  (MESITA-4360/4362): "MX$1,500 bonus pending · ready in 2 h 14 min". */
 export function pendingWords(amountCents: number, currency: string, kind: string, availableAt: string | null | undefined, now: number): string {
   const what = `${money(amountCents, currency)} ${kind === "bonus" ? "bonus pending" : "pending"}`;
   const t = availableAt ? Date.parse(availableAt) : Number.NaN;

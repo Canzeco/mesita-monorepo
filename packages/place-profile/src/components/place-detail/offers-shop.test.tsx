@@ -93,7 +93,7 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
     expect(q('[data-voucher="voucher_5000"] [data-offer-plus]')!.disabled).toBe(true);
     plus("voucher_5000");
     plus("voucher_200");
-    expect(q("[data-offer-pay]")!.textContent).toContain("$10,100");
+    expect(q("[data-offer-pay]")!.textContent).toContain("MX$10,100");
     // CONFIRM FIRST (MESITA-5354): Pay opens the confirmation and charges
     // nothing; Cancel keeps the basket and charges nothing.
     act(() => {
@@ -119,8 +119,8 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
     const receipt = document.querySelector("[data-offer-receipt]")!;
     expect(receipt.getAttribute("data-offer-receipt")).toBe("paid");
     expect(receipt.textContent).toContain("1 × Big");
-    expect(receipt.textContent).toContain("$10,100");
-    expect(receipt.textContent).toContain("$15,110");
+    expect(receipt.textContent).toContain("MX$10,100");
+    expect(receipt.textContent).toContain("MX$15,110");
   });
 
   it("locks the steppers while the charge is out", async () => {
@@ -222,8 +222,8 @@ describe("Welcome and Small (MESITA-5336)", () => {
     expect(document.querySelector('[data-voucher="voucher_200"]')).not.toBeNull();
     const welcome = document.querySelector('[data-voucher="voucher_welcome"]')!;
     expect(welcome.textContent).toContain("Only one per guest");
-    expect(welcome.textContent).toContain("Get $150");
-    expect(welcome.textContent).toContain("Pay $100");
+    expect(welcome.textContent).toContain("Get MX$150");
+    expect(welcome.textContent).toContain("Pay MX$100");
     // The row explains itself (MESITA-5206, MESITA-5291): what is usable now
     // and when the bonus lands; the box reads the name over the bonus (MESITA-5234).
     // One card of rows (MESITA-5340); the name over the bonus in its box (MESITA-5352).
@@ -237,8 +237,8 @@ describe("Welcome and Small (MESITA-5336)", () => {
     expect(welcome.textContent).toContain("You had yours here");
     expect(welcome.querySelector("[data-voucher-locked]")).not.toBeNull();
     const small = document.querySelector('[data-voucher="voucher_200"]')!;
-    expect(small.textContent).toContain("Get $110");
-    expect(small.textContent).toContain("Pay $100");
+    expect(small.textContent).toContain("Get MX$110");
+    expect(small.textContent).toContain("Pay MX$100");
     expect(small.textContent).not.toContain("Welcome used");
   });
 

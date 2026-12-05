@@ -11,7 +11,7 @@
 // the Gift ticket's shape: a centred top box, then each section its own panel.
 //
 //   [photo+badge]                         the top box:
-//   $230.00MX                             the total
+//   MX$230                             the total
 //   Paid · 22:51                          the state, coloured
 //   Taquería Orinoco ›                    the place, a link to it
 //   Wed, Nov 11 · 22:34                   when; the Test chip

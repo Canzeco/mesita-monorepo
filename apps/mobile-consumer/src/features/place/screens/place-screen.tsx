@@ -152,7 +152,7 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
             scrolling away. Credits is one long row, drawn only with credit
             here; Reserve and Offers are halves, every tile the web's 52pt
             dark grey (MESITA-5157, MESITA-5163, MESITA-5111). Offers' box:
-            "PREPAY $200MX" small over "+20% Bonus", turning through every
+            "PREPAY MX$200" small over "+20% Bonus", turning through every
             voucher (MESITA-5168). The web's selected tab is blue, with a
             3px underline (tabs.tsx). */}
         <View style={styles.sticky}>
