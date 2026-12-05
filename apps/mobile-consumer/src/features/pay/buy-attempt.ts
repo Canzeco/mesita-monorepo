@@ -102,11 +102,13 @@ export type BuyWaitEnd = "bought" | "failed" | "waiting" | "left";
 /** The buy screen's status reads (MESITA-5848): every `everyMs` for
  *  `forMs`, stopping at once when `alive()` turns false, so a screen the
  *  guest left never navigates or sets state. A failed read is processing:
- *  it never throws. */
+ *  it never throws. `everyMs` may be asked each wait (MESITA-5814: longer
+ *  while the guest's channel is joined), and no wait runs past `forMs`
+ *  (MESITA-5936), so "still confirming" shows on time. */
 export async function waitForPurchase(o: {
   read: () => Promise<PrepayStatus>;
   alive: () => boolean;
-  everyMs: number;
+  everyMs: number | (() => number);
   forMs: number;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
@@ -120,7 +122,10 @@ export async function waitForPurchase(o: {
     if (!o.alive()) return "left";
     const end = buyStatusEnd(status);
     if (end !== "waiting") return end;
-    await sleep(o.everyMs);
+    const every = typeof o.everyMs === "function" ? o.everyMs() : o.everyMs;
+    const left = until - now();
+    if (left <= 0) break;
+    await sleep(Math.min(every, left));
   }
   return o.alive() ? "waiting" : "left";
 }

@@ -181,9 +181,10 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
     const end = await waitForPurchase({
       read: () => readPrepayStatus(purchaseId),
       alive: () => alive.current,
-      everyMs: POLL_MS,
+      // Asked each wait; the loop caps each at the time left (MESITA-5936).
+      everyMs: () => (liveRef.current ? LIVE_POLL_MS : POLL_MS),
       forMs: POLL_FOR_MS,
-      sleep: (ms) => waker.sleep(liveRef.current ? LIVE_POLL_MS : ms),
+      sleep: waker.sleep,
     }).finally(() => {
       if (waitingId.current === purchaseId.toLowerCase()) waitingId.current = null;
     });

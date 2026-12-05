@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import { LIVE, useLiveEvent } from "@/lib/realtime";
@@ -32,16 +32,27 @@ export function isUnseen(at: string, seenAt: string | null): boolean {
 const noticesKey = ["notices"] as const;
 /** Events this close together are one re-read (a booking and its notice). */
 const FOLD_MS = 300;
-let fold: ReturnType<typeof setTimeout> | null = null;
+/** The fold running per query client (MESITA-5936): every reader of one
+ *  client shares it, so a burst is one re-read; another client (a test, a
+ *  signed-out reset) never waits on this one's. */
+const folds = new WeakMap<QueryClient, ReturnType<typeof setTimeout>>();
+
+/** Re-read the notices once for a burst of events on this client. */
+function foldNoticeRead(client: QueryClient, foldMs: number = FOLD_MS): void {
+  if (folds.has(client)) return;
+  folds.set(
+    client,
+    setTimeout(() => {
+      folds.delete(client);
+      void client.invalidateQueries({ queryKey: noticesKey });
+    }, foldMs),
+  );
+}
 
 export function useUnseenCount(enabled: boolean): number {
   const client = useQueryClient();
   useLiveEvent(LIVE.notification, () => {
-    if (!enabled || fold) return;
-    fold = setTimeout(() => {
-      fold = null;
-      void client.invalidateQueries({ queryKey: noticesKey });
-    }, FOLD_MS);
+    if (enabled) foldNoticeRead(client);
   });
   const notices = useQuery({ queryKey: noticesKey, queryFn: ({ signal }) => listNotices(signal), enabled });
   const seen = useQuery({ queryKey: seenKey, queryFn: () => plain.get(KEY), enabled });
