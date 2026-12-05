@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { useQuery } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { checkoutLines, CREDITS_FOOTER, IN_PERSON } from "@/generated/shared/lib/credits-help";
 import { useLocale } from "@/lib/i18n/useT";
-import { ALWAYS_SHOWN, offerLockWord, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords } from "@/generated/shared/lib/offers";
+import { ALWAYS_SHOWN, offerLockWord, offerWelcomeMissing, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords, welcomeMissingWords } from "@/generated/shared/lib/offers";
 import type { PlaceDetail, PlaceMoney, VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
 import { useRequireAccount } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
@@ -135,6 +135,17 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
   const back = () => router.back();
   const query = useQuery({ queryKey: ["place-detail", id], queryFn: ({ signal }) => getPlaceDetail(id, signal) });
   const copy = useErrorCopy(query.error);
+  // BACK FROM ME › WELCOME (MESITA-5785): the offer is read again when the
+  // screen regains focus, so a requirement just finished puts Welcome on
+  // sale without an app reload. The first focus is the mount's own read.
+  const reread = query.refetch;
+  const focused = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (focused.current) void reread();
+      focused.current = true;
+    }, [reread]),
+  );
   if (query.isPending) {
     return (
       <View style={styles.screen}>
@@ -198,18 +209,25 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
           const words = line ? prepayRowWords(line, currency) : null;
           const fill = toneFill(OFFERS_PAGE_TONE[key]);
           const stock = stockWord(moneyBox, key);
-          const lock = offerLockWord(moneyBox, key);
+          // WELCOME NAMES WHAT IS MISSING (MESITA-5785, the web's): in the
+          // guest's language, and the row opens Me › Welcome.
+          const missing = offerWelcomeMissing(moneyBox, key);
+          const lock = missing ? welcomeMissingWords(missing, locale) : offerLockWord(moneyBox, key);
           const blocked = lock !== null;
           const on = selected === key;
           const left = blocked ? { bg: colors.bone, ink: colors.muted } : fill;
           return (
             <Pressable
               key={key}
-              accessibilityRole="button"
+              accessibilityRole={missing ? "link" : "button"}
               accessibilityLabel={blocked ? `${SHORT[key]}, ${lock}` : words ? `${SHORT[key]}, ${words.title}` : SHORT[key]}
-              accessibilityState={{ disabled: blocked || !line, selected: on }}
-              disabled={blocked || !line}
+              accessibilityState={{ disabled: missing ? false : blocked || !line, selected: on }}
+              disabled={missing ? false : blocked || !line}
               onPress={() => {
+                if (missing) {
+                  router.push("/me/welcome");
+                  return;
+                }
                 setPicked(key);
                 setCreditAtCheckout(null);
               }}
@@ -227,7 +245,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
                 {/* Now and in 3 h, on every voucher before the purchase (B5). */}
                 {words ? <Text style={styles.foot}>{words.split}</Text> : null}
                 {blocked ? (
-                  <Text style={[styles.foot, styles.few]}>{lock}</Text>
+                  <Text style={[styles.foot, styles.few, missing && styles.link]} testID={missing ? "voucher-welcome-missing" : undefined}>{lock}</Text>
                 ) : (
                   <>
                     {RULE[key] ? <Text style={styles.foot}>{RULE[key]}</Text> : null}
@@ -308,6 +326,7 @@ const styles = StyleSheet.create({
   dealOff: { color: colors.muted },
   foot: { ...text.xs, color: colors.muted, fontVariant: ["tabular-nums"] },
   few: { fontWeight: weight.bold, color: colors.ink },
+  link: { textDecorationLine: "underline" },
   rowMark: { width: 28, alignItems: "flex-start", justifyContent: "center" },
   radio: { width: 20, height: 20, borderRadius: radius.full, borderWidth: 2, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
   radioOn: { borderColor: colors.ink, backgroundColor: colors.ink },

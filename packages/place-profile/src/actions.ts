@@ -109,6 +109,11 @@ export type PlaceActions = {
    *  place; signed out, the host's sign gate. Absent, the box is inert
    *  (admin's preview). */
   onOpenCredits?: () => void;
+  /** The grey Welcome row that names what the guest still lacks
+   *  (MESITA-5785): opens the host's Me › Welcome list (web `/me/welcome`,
+   *  the phone's Welcome screen). The package knows no route. Absent, the
+   *  row says the same words and is not a link. */
+  onOpenWelcome?: () => void;
   /** The Offers tile's Pay slide (MESITA-3352, MESITA-4151): opens the
    *  host's Pay page. Absent, that slide is inert (admin's preview). */
   onPay?: () => void;

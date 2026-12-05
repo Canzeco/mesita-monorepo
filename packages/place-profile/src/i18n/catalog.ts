@@ -16,7 +16,23 @@ export type PlaceProfileLocale = "en" | "es-MX" | "pt-BR";
 // first key (MESITA-5148), lost its caller with MESITA-5584 and went.
 // TODAY'S LIMIT (MESITA-5760): the line a buy refused with `daily_limit`
 // leaves under the basket. It names no number: the number is Pato's to edit.
-export type PlaceProfileCatalogKey = "selectOffer" | "payGet" | "pay" | "paying" | "addCard" | "dailyLimit";
+// WELCOME'S MISSING REQUIREMENTS (MESITA-5785): the grey Welcome row names
+// what the server lists as missing, "Verify your phone and add a photo to
+// unlock". One phrase per requirement, the word that joins the last two,
+// and the sentence around them (`{items}`); lib/offers.ts welcomeMissingWords
+// composes it, web and phone alike (this file travels to the phone with it).
+export type PlaceProfileCatalogKey =
+  | "selectOffer"
+  | "payGet"
+  | "pay"
+  | "paying"
+  | "addCard"
+  | "dailyLimit"
+  | "welcomeNeedsPhone"
+  | "welcomeNeedsInstagram"
+  | "welcomeNeedsPhoto"
+  | "listAnd"
+  | "welcomeUnlock";
 
 export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonly<Record<PlaceProfileCatalogKey, string>>>> = {
   en: {
@@ -26,6 +42,11 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     paying: "Paying…",
     addCard: "Add a card",
     dailyLimit: "You've reached today's limit. You can buy again tomorrow.",
+    welcomeNeedsPhone: "verify your phone",
+    welcomeNeedsInstagram: "add your Instagram",
+    welcomeNeedsPhoto: "add a photo",
+    listAnd: "and",
+    welcomeUnlock: "{items} to unlock",
   },
   "es-MX": {
     selectOffer: "Elige una oferta",
@@ -34,6 +55,11 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     paying: "Pagando…",
     addCard: "Agrega una tarjeta",
     dailyLimit: "Llegaste al límite de hoy. Puedes volver a comprar mañana.",
+    welcomeNeedsPhone: "verifica tu teléfono",
+    welcomeNeedsInstagram: "agrega tu Instagram",
+    welcomeNeedsPhoto: "agrega una foto",
+    listAnd: "y",
+    welcomeUnlock: "{items} para desbloquear",
   },
   "pt-BR": {
     selectOffer: "Escolha uma oferta",
@@ -42,5 +68,10 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     paying: "Pagando…",
     addCard: "Adicione um cartão",
     dailyLimit: "Você atingiu o limite de hoje. Pode comprar de novo amanhã.",
+    welcomeNeedsPhone: "verifique seu telefone",
+    welcomeNeedsInstagram: "adicione seu Instagram",
+    welcomeNeedsPhoto: "adicione uma foto",
+    listAnd: "e",
+    welcomeUnlock: "{items} para desbloquear",
   },
 };

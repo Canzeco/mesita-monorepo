@@ -142,6 +142,9 @@ export function OffersPageBody({ place: fetched }: { place: PlaceDetail }) {
     onRetryPayCards: () => void vouchers.loadCards(),
     onLoadVouchers: vouchers.load,
     vouchersLoading: vouchers.loading,
+    // MESITA-5785: the grey Welcome row that names what is missing opens
+    // Me › Welcome; Back returns here and the offer is read again on mount.
+    onOpenWelcome: () => navigateTo(router, href("meWelcome"), { motion: "drill" }),
   };
 
   return (

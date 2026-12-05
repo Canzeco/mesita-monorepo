@@ -8,7 +8,7 @@
 // client-side later.
 
 import { googleTypeEmoji } from "./lib/google-type-emoji";
-import { VOUCHER_KEYS, type PlaceBalance, type PlaceDetail, type PlaceMoney, type VoucherKey } from "./place-detail";
+import { VOUCHER_KEYS, WELCOME_REQUIREMENTS, type PlaceBalance, type PlaceDetail, type PlaceMoney, type VoucherKey } from "./place-detail";
 import type { VoucherReason } from "./money-state";
 import { detectMenuKind } from "./lib/menu-url";
 import { parseMenuNutrition } from "./lib/nutrition";
@@ -94,6 +94,10 @@ export function placeMoneyFrom(raw: unknown): PlaceDetail["money"] {
   const unavailable: PlaceMoney["unavailable"] = {};
   const u = (m.unavailable && typeof m.unavailable === "object" ? m.unavailable : {}) as Record<string, unknown>;
   for (const k of VOUCHER_KEYS) if (typeof u[k] === "string") unavailable[k] = u[k] as VoucherReason;
+  // MESITA-5785: Welcome's missing requirements, the known names only, in
+  // the fixed order; absent when the answer has none.
+  const wm = Array.isArray(m.welcome_missing) ? m.welcome_missing : null;
+  const welcomeMissing = wm ? WELCOME_REQUIREMENTS.filter((r) => wm.includes(r)) : undefined;
   const n = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x : null);
   const catalog: PlaceMoney["catalog"] = {};
   const c = (m.catalog && typeof m.catalog === "object" ? m.catalog : {}) as Record<string, unknown>;
@@ -150,6 +154,7 @@ export function placeMoneyFrom(raw: unknown): PlaceDetail["money"] {
     ...(placeCredit !== undefined ? { place_credit: placeCredit } : {}),
     ...(checkoutCopy ? { checkout_copy: checkoutCopy } : {}),
     unavailable,
+    ...(welcomeMissing !== undefined ? { welcome_missing: welcomeMissing } : {}),
     catalog,
     balance,
   };
