@@ -56,6 +56,11 @@ describe("moneyLabel", () => {
   it("names an unknown currency by its code", () => {
     expect(moneyLabel(2000, "zz")).toMatch(/ZZ/);
   });
+  it("never prints a function's source for a code that names an Object member (MESITA-5630)", () => {
+    expect(moneyLabel(100, "constructor")).toBe("1 CONSTRUCTOR");
+    expect(moneyLabel(100, "toString")).toBe("1 TOSTRING");
+    expect(moneyLabel(100, "__proto__")).toBe("1 __PROTO__");
+  });
 });
 
 describe("clockTime", () => {
