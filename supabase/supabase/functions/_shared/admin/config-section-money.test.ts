@@ -150,6 +150,11 @@ Deno.test("money: the grace keys read today's Pay Bill constants until saved", a
     const s = moneySectionFrom(stored);
     assertEquals([s.guest_grace_seconds, s.waiter_grace_seconds], [180, 60]);
   }
+  // MESITA-5715: the card shows what the checkout obeys. A blob still holding
+  // a grace under the floor reads the floor on both, never 180 on the card
+  // and 20 at the table.
+  const low = moneySectionFrom({ guest_grace_seconds: 5, waiter_grace_seconds: 19 });
+  assertEquals([low.guest_grace_seconds, low.waiter_grace_seconds], [GRACE_FLOOR_SECONDS, GRACE_FLOOR_SECONDS]);
   const res = await readConfigSection(fakeAdmin({ money_config: null, updated_at: stamp(0) }), "money");
   assertEquals(res.status, 200);
   const body = await res.json();

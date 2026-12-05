@@ -4,15 +4,22 @@
 // business and the bank account; these are Mesita's own questions.
 //
 // THE LIST IS EDITED HERE AND ONLY HERE. business-payments-get sends it to
-// the request dialog, business-credit-line-request checks the answers against
-// it, and each request stores what was asked next to what was answered
-// (place_credit_lines.questionnaire), so a request sent before an edit still
-// reads as it was sent. A stored questionnaire is frozen with the other
-// signed terms (trigger place_credit_lines_guard).
+// the request dialog, business-credit-line-request checks a new request's
+// answers against it, and each request stores what was asked next to what
+// was answered (place_credit_lines.questionnaire), so a request sent before
+// an edit still reads as it was sent. A stored questionnaire is frozen with
+// the other signed terms (trigger place_credit_lines_guard).
 //
-// To edit: change a label, a limit or the options below; add or remove a
-// question. Never reuse a key for a different question: the key is what
-// pre-fills the next request from the last one.
+// MESITA-5651: every request carries its answers (none is refused); a retry
+// of a stored request is compared with what was stored, never with today's
+// list (sameAnswers); and the sales ranges read in the place's currency
+// (creditQuestionnaire; credit-lines.ts' creditQuestions names the currency).
+//
+// To edit: change a label, a limit, the options or the sales ranges below;
+// add or remove a question. Never reuse a key for a different question: the
+// key is what pre-fills the next request from the last one.
+//
+// This module imports nothing: web-business's test reads it from source.
 
 export type Question =
   /** One line of text; `max` is the most characters after trimming. */
@@ -24,36 +31,56 @@ export type Question =
   /** Yes or no. */
   | { key: string; label: string; kind: "boolean"; hint?: string };
 
-export const CREDIT_QUESTIONNAIRE: readonly Question[] = [
-  { key: "legal_name", label: "Legal name of the business", kind: "text", max: 200 },
-  { key: "tax_id", label: "Tax ID (RFC)", kind: "text", max: 20 },
-  { key: "years_operating", label: "Years in operation", kind: "integer", min: 0, max: 200 },
-  { key: "locations", label: "Number of locations", kind: "integer", min: 1, max: 10_000 },
-  {
-    key: "monthly_sales",
-    label: "Average monthly sales",
-    kind: "choice",
-    options: [
-      { value: "under_100k", label: "Under MX$100,000" },
-      { value: "100k_500k", label: "MX$100,000 to MX$500,000" },
-      { value: "500k_1m", label: "MX$500,000 to MX$1,000,000" },
-      { value: "1m_5m", label: "MX$1,000,000 to MX$5,000,000" },
-      { value: "over_5m", label: "Over MX$5,000,000" },
-    ],
-  },
-  {
-    key: "average_bill",
-    label: "Average bill per table",
-    kind: "integer",
-    min: 1,
-    max: 10_000_000,
-    hint: "In your currency, no cents",
-  },
-  { key: "issues_invoices", label: "Does the business issue invoices (CFDI)?", kind: "boolean" },
-  { key: "signer", label: "Name and role of the person signing", kind: "text", max: 120 },
-  { key: "contact_phone", label: "Contact phone, preferably WhatsApp", kind: "text", max: 30 },
-  { key: "use_of_line", label: "What the credit line will be used for, in one sentence", kind: "text", max: 300 },
+/** The monthly sales ranges, in whole units of the place's currency: the
+ *  same numbers for every place, each read with its own currency in front. */
+const SALES_RANGES: readonly { value: string; from: number | null; to: number | null }[] = [
+  { value: "under_100k", from: null, to: 100_000 },
+  { value: "100k_500k", from: 100_000, to: 500_000 },
+  { value: "500k_1m", from: 500_000, to: 1_000_000 },
+  { value: "1m_5m", from: 1_000_000, to: 5_000_000 },
+  { value: "over_5m", from: 5_000_000, to: null },
 ];
+
+/** The list as one place reads it. `money` writes a whole amount in the
+ *  place's currency ("MX$100,000", "US$100,000"); credit-lines.ts'
+ *  creditQuestions passes the one money format for a currency code. */
+export function creditQuestionnaire(money: (wholeUnits: number) => string): readonly Question[] {
+  const range = (r: (typeof SALES_RANGES)[number]): string => {
+    if (r.from === null) return `Under ${money(r.to ?? 0)}`;
+    if (r.to === null) return `Over ${money(r.from)}`;
+    return `${money(r.from)} to ${money(r.to)}`;
+  };
+  return [
+    { key: "legal_name", label: "Legal name of the business", kind: "text", max: 200 },
+    { key: "tax_id", label: "Tax ID (RFC)", kind: "text", max: 20 },
+    { key: "years_operating", label: "Years in operation", kind: "integer", min: 0, max: 200 },
+    { key: "locations", label: "Number of locations", kind: "integer", min: 1, max: 10_000 },
+    {
+      key: "monthly_sales",
+      label: "Average monthly sales",
+      kind: "choice",
+      options: SALES_RANGES.map((r) => ({ value: r.value, label: range(r) })),
+    },
+    {
+      key: "average_bill",
+      label: "Average bill per table",
+      kind: "integer",
+      min: 1,
+      max: 10_000_000,
+      hint: "In your currency, no cents",
+    },
+    { key: "issues_invoices", label: "Does the business issue invoices (CFDI)?", kind: "boolean" },
+    { key: "signer", label: "Name and role of the person signing", kind: "text", max: 120 },
+    { key: "contact_phone", label: "Contact phone, preferably WhatsApp", kind: "text", max: 30 },
+    { key: "use_of_line", label: "What the credit line will be used for, in one sentence", kind: "text", max: 300 },
+  ];
+}
+
+/** The list as a place that sells in MXN reads it: the default of the check
+ *  and the pre-fill, and what a test reads. A door always passes the place's
+ *  own list. credit-questionnaire.test.ts pins it equal to
+ *  creditQuestions("MXN"), so this prefix never drifts from the money format. */
+export const CREDIT_QUESTIONNAIRE: readonly Question[] = creditQuestionnaire((n) => `MX$${n.toLocaleString("en-US")}`);
 
 export type AnswerValue = string | number | boolean;
 
@@ -97,8 +124,10 @@ function checkOne(q: Question, raw: unknown): StoredAnswer | QuestionnaireError 
     if (typeof raw !== "string") return refuse(q.key, "wrong_type", `"${q.label}" must be text`);
     const text = raw.trim();
     if (!text) return refuse(q.key, "empty", `Answer "${q.label}"`);
-    // Counted in characters, as the dialog's input counts them.
-    if ([...text].length > q.max) return refuse(q.key, "too_long", `"${q.label}" can have at most ${q.max} characters`);
+    // Counted in characters, as the dialog's input counts them. A character
+    // is at most two UTF-16 units, so a text over twice the limit is refused
+    // on its length alone, without being expanded (MESITA-5651).
+    if (text.length > q.max * 2 || [...text].length > q.max) return refuse(q.key, "too_long", `"${q.label}" can have at most ${q.max} characters`);
     if (CONTROL.test(text)) return refuse(q.key, "wrong_type", `"${q.label}" must be one line of text`);
     return stored(text, text);
   }
@@ -117,14 +146,18 @@ function checkOne(q: Question, raw: unknown): StoredAnswer | QuestionnaireError 
   return stored(option.value, option.label);
 }
 
-/** The answers a request carries, checked against the list: an object with
- *  one answer per question and nothing else. The first problem, in the
- *  list's order, is the one answered (unknown keys first). */
+/** The answers a new request carries, checked against the list: an object
+ *  with one answer per question and nothing else. A request with none is
+ *  refused (MESITA-5651). The first problem, in the list's order, is the one
+ *  answered (unknown keys first). */
 export function checkQuestionnaire(
   raw: unknown,
   questions: readonly Question[] = CREDIT_QUESTIONNAIRE,
 ): { ok: true; questionnaire: StoredQuestionnaire } | QuestionnaireError {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+  if (raw === undefined || raw === null) {
+    return refuse(null, "missing", "Answer the questions to send the request. Reload the page if you see none");
+  }
+  if (typeof raw !== "object" || Array.isArray(raw)) {
     return refuse(null, "not_an_object", "questionnaire must be an object of answers by question key");
   }
   const answers = raw as Record<string, unknown>;
@@ -142,13 +175,22 @@ export function checkQuestionnaire(
   return { ok: true, questionnaire };
 }
 
-/** Whether two requests carry the same answers (the request_id replay): the
- *  same keys with the same values. Labels are not compared. */
-export function sameQuestionnaire(a: StoredQuestionnaire | null | undefined, b: StoredQuestionnaire | null | undefined): boolean {
-  if (!a || !b) return !a && !b;
-  if (a.length !== b.length) return false;
-  const values = new Map(a.map((x) => [x.key, x.value]));
-  return b.every((x) => values.has(x.key) && values.get(x.key) === x.value);
+/** Whether a request's answers, as its body carried them, are the ones a
+ *  stored request holds (the request_id replay): the same keys with the same
+ *  values, text trimmed as the check stores it. Today's list is not read, so
+ *  a retry of a request stored before an edit of the list still answers its
+ *  stored line (MESITA-5651). None against none is the same: a line stored
+ *  before the answers were required. */
+export function sameAnswers(stored: StoredQuestionnaire | null, raw: unknown): boolean {
+  if (raw === undefined || raw === null) return stored === null;
+  if (stored === null || typeof raw !== "object" || Array.isArray(raw)) return false;
+  const answers = raw as Record<string, unknown>;
+  if (Object.keys(answers).length !== stored.length) return false;
+  return stored.every((a) => {
+    if (!Object.hasOwn(answers, a.key)) return false;
+    const sent = answers[a.key];
+    return (typeof sent === "string" ? sent.trim() : sent) === a.value;
+  });
 }
 
 /** What place_credit_lines.questionnaire holds, read back; null when the

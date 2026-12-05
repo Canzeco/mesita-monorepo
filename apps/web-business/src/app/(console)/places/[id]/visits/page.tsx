@@ -25,7 +25,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <MonitorToolbar>
         <ExportButton placeId={id} kind="visits" filter={filter} name="visits" />
       </MonitorToolbar>
-      {analytics ? <MonitorAnalytics analytics={analytics} /> : null}
+      {analytics ? <MonitorAnalytics analytics={analytics} currency={r.data.currency} /> : null}
       <MonitorCard>
         <VisitRows
           key={`${filter.id ?? ""}|${filter.customer ?? ""}`}

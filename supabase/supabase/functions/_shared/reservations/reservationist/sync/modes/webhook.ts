@@ -1,4 +1,4 @@
-// internal-reservationist-sync · mode "webhook" (MESITA-5565, MESITA-5620, MESITA-5623, MESITA-5639).
+// internal-reservationist-sync · mode "webhook" (MESITA-5565, MESITA-5620, MESITA-5623, MESITA-5639, MESITA-5852).
 //
 // Make the workspace post-call webhook match post-call-webhook.ts: it posts
 // to THIS project's webhook-elevenlabs-post-call, signed, enabled, with
@@ -16,13 +16,19 @@
 //      read again: while ElevenLabs still signs with the webhook whose secret
 //      was saved before, that secret is put back and the new webhook is
 //      deleted, so the door keeps accepting what ElevenLabs sends (MESITA-5639).
+//      If the workspace cannot be read then, nobody knows which webhook
+//      signs: nothing is put back and nothing is deleted. The new secret
+//      stays saved, the old webhook stays as it was, and the next run reads
+//      the workspace first and selects the new webhook if it is not selected
+//      (MESITA-5852).
 //   { recreate: true } forces 2: the way out when the door refuses every
 //   event as bad_signature, or when ElevenLabs keeps a webhook disabled.
 //
 // Then it reads everything back. Any drift left, or a selected webhook whose
 // secret is not the saved one, is a 502: the deploy fails and says why.
 // A replaced webhook is left in the workspace, unselected; only a webhook
-// this run created and could not keep the secret of is deleted.
+// this run created and could not keep the secret of is deleted, and it is
+// called deleted only when ElevenLabs answered so (MESITA-5852).
 //
 // Last, when all of it is right: whatever app_config.agents_config still
 // holds of the two agent secrets in plain text leaves it (Vault has them).
@@ -63,6 +69,13 @@ export async function webhook(ctx: WorkspaceCtx): Promise<Response> {
   // What was saved before this run created a webhook; null while it created none.
   let replaced: { id: string; secret: string } | null = null;
 
+  // Deletes a webhook this run created. Null once it is gone (a 2xx, or a 404:
+  // it was gone already); otherwise what ElevenLabs answered.
+  const dropCreated = async (id: string): Promise<string | null> => {
+    const gone = await elFetch(key, `/v1/workspace/webhooks/${encodeURIComponent(id)}`, { method: "DELETE" });
+    return gone.ok || gone.error.includes(" → HTTP 404: ") ? null : gone.error;
+  };
+
   // 1 · A webhook that already posts here, kept only if its secret is the saved one.
   let target: WorkspaceWebhook | null = ctx.body.recreate === true ? null : webhookAtUrl(state, url, stored.id);
   if (target && !(stored.secret && stored.id === target.webhook_id)) {
@@ -84,27 +97,39 @@ export async function webhook(ctx: WorkspaceCtx): Promise<Response> {
     const { error: saveErr } = await secrets.savePostCall(id, secret);
     if (saveErr) {
       // A webhook whose secret nobody holds must not stay in the workspace.
-      await elFetch(key, `/v1/workspace/webhooks/${encodeURIComponent(id)}`, { method: "DELETE" });
-      return fail(`secret_save: ${saveErr.message}`, 500);
+      const left = await dropCreated(id);
+      return fail(
+        `secret_save: ${saveErr.message}` +
+          (left ? `. The new webhook ${id}, whose secret nobody holds, could not be deleted (${left})` : ""),
+        500,
+      );
     }
     replaced = stored;
     stored = { id, secret };
-    target ={ webhook_id: id, name: POST_CALL_WEBHOOK.name, webhook_url: url, auth_type: "hmac" };
+    target = { webhook_id: id, name: POST_CALL_WEBHOOK.name, webhook_url: url, auth_type: "hmac" };
     actions.push(`created webhook ${id} and saved its secret`);
   }
   const targetId = target.webhook_id!;
 
   // The PATCH that selects a webhook created in this run failed. A failed
   // PATCH may still have been applied, so the workspace says which webhook
-  // signs now (unreadable: the one selected when the run began). If that is
-  // the webhook whose secret was saved before, the secret goes back and the
-  // new webhook, whose secret nobody would hold, is deleted. Otherwise the new
-  // secret stays saved: the old one opened nothing, and the next run selects
-  // the new webhook. Answers what to add to the error, or null.
+  // signs now. If that is the webhook whose secret was saved before, the
+  // secret goes back and the new webhook, whose secret nobody would hold, is
+  // deleted. Otherwise the new secret stays saved: the old one opened nothing,
+  // and the next run selects the new webhook. A workspace that cannot be read
+  // is no ground for either: nothing is put back and nothing is deleted
+  // (MESITA-5852). Answers what to add to the error, or null.
   const keepSignedBy = async (): Promise<string | null> => {
     if (!replaced) return null;
     const now = await readPostCallState(key);
-    const selectedNow = now.ok ? now.state.selectedId : state.selectedId;
+    if (!now.ok) {
+      return `the workspace could not be read after it (${now.error}), so which webhook ElevenLabs signs with is unknown: ` +
+        `nothing was put back and nothing was deleted. The saved secret is the new webhook ${targetId}'s` +
+        (replaced.id ? `, and ${replaced.id} is left as it was` : "") +
+        `. Run mode "webhook" again, without recreate: it reads the workspace first and selects ${targetId} if it is not selected; ` +
+        "until then events signed by another webhook are refused and the minute cron reads each call";
+    }
+    const selectedNow = now.state.selectedId;
     if (selectedNow === targetId) return `ElevenLabs selected ${targetId} all the same; its secret is the saved one`;
     if (!replaced.secret || replaced.id !== selectedNow) return null;
     const { error } = await secrets.savePostCall(replaced.id, replaced.secret);
@@ -113,7 +138,12 @@ export async function webhook(ctx: WorkspaceCtx): Promise<Response> {
         "its events are refused until this mode runs again";
     }
     stored = replaced;
-    await elFetch(key, `/v1/workspace/webhooks/${encodeURIComponent(targetId)}`, { method: "DELETE" });
+    const left = await dropCreated(targetId);
+    if (left) {
+      actions.push(`put back the secret of ${stored.id}, still selected; the new webhook ${targetId} was not deleted`);
+      return `the saved secret is still ${stored.id}'s, the webhook ElevenLabs signs with. ` +
+        `The new webhook ${targetId} could not be deleted (${left}): it stays in the workspace, unselected, with a secret nobody holds`;
+    }
     actions.push(`put back the secret of ${stored.id}, still selected, and deleted the new webhook ${targetId}`);
     return `the saved secret is still ${stored.id}'s, the webhook ElevenLabs signs with`;
   };
@@ -141,7 +171,9 @@ export async function webhook(ctx: WorkspaceCtx): Promise<Response> {
     }
     if (state.selectedId !== targetId) {
       const was = selectedWebhook(state);
-      actions.push(`selected ${targetId} (was ${state.selectedId ?? "none"}${was?.webhook_url ? ` → ${was.webhook_url}` : ""})`);
+      actions.push(
+        `selected ${targetId} (was ${state.selectedId ?? "none"}${was?.webhook_url ? ` → ${was.webhook_url}` : ""})`,
+      );
     }
     if (!sameSet(state.events, POST_CALL_WEBHOOK.events)) {
       actions.push(`events ${JSON.stringify(state.events)} → ${JSON.stringify(POST_CALL_WEBHOOK.events)}`);

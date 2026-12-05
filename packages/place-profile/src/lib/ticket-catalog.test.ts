@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import {
   canMove,
   giftTicketStatus,
+  LOST_DISPUTE_STATUS,
   OPEN_DISPUTE_STATUSES,
   reservationTicketStatus,
   STATUS_COLORS,
@@ -17,6 +18,7 @@ import {
   ticketStatuses,
   visitCancelReason,
   visitTicketStatus,
+  voucherRefundedLabel,
   voucherTicketStatus,
   type TicketType,
 } from "./ticket-catalog";
@@ -200,7 +202,7 @@ describe("today's stored values", () => {
     expect(voucherTicketStatus({ status: "paid", bonus_available_at: null }, NOW)).toBe("completed");
   });
 
-  it("reads a voucher as Disputed only while the bank has not decided, for every dispute status", () => {
+  it("reads a paid voucher as Disputed until the dispute is over, for every dispute status", () => {
     const want: Record<string, string> = {
       warning_needs_response: "disputed",
       warning_under_review: "disputed",
@@ -209,16 +211,56 @@ describe("today's stored values", () => {
       warning_closed: "completed",
       charge_refunded: "completed",
       won: "completed",
-      lost: "completed",
+      // The bank took the money and the credit is still with the guest.
+      lost: "disputed",
     };
     for (const [dispute_status, status] of Object.entries(want)) {
       expect(voucherTicketStatus({ status: "paid", dispute_status }, NOW), dispute_status).toBe(status);
     }
-    expect(Object.keys(want).filter((d) => want[d] === "disputed")).toEqual([...OPEN_DISPUTE_STATUSES]);
-    // An open dispute outranks the bonus clock; a refund outranks the dispute.
+    expect(Object.keys(want).filter((d) => want[d] === "disputed").sort()).toEqual([...OPEN_DISPUTE_STATUSES, LOST_DISPUTE_STATUS].sort());
+    // An open dispute outranks the bonus clock.
     expect(voucherTicketStatus({ status: "paid", dispute_status: "needs_response", bonus_available_at: hours(3) }, NOW)).toBe("disputed");
-    expect(voucherTicketStatus({ status: "refunded", dispute_status: "lost" }, NOW)).toBe("refunded");
-    expect(voucherTicketStatus({ status: "partly_refunded", dispute_status: "needs_response" }, NOW)).toBe("refunded");
+  });
+
+  // MESITA-5643, money: the bank ruled against the place and the reversal is
+  // not written (the refund RPC threw, or the charge matched no purchase).
+  // The stored status is still `paid`; the word must not say the sale stands.
+  it("never reads a paid voucher with a lost dispute as Completed or Paid, bonus pending", () => {
+    for (const bonus_available_at of [null, hours(-1), hours(3)]) {
+      const read = voucherTicketStatus({ status: "paid", paid_at: hours(-24), dispute_status: "lost", bonus_available_at }, NOW);
+      expect(read, String(bonus_available_at)).toBe("disputed");
+    }
+    // The reversal written: the row left `paid` and reads Refunded.
+    for (const status of ["refunded", "partly_refunded", "needs_review"]) {
+      expect(voucherTicketStatus({ status, paid_at: hours(-24), dispute_status: "lost" }, NOW), status).toBe("refunded");
+    }
+  });
+
+  it("reads a part refunded voucher as Disputed while the bank decides on the rest", () => {
+    for (const dispute_status of OPEN_DISPUTE_STATUSES) {
+      expect(voucherTicketStatus({ status: "needs_review", paid_at: hours(-24), dispute_status }, NOW), dispute_status).toBe("disputed");
+      expect(voucherTicketStatus({ status: "partly_refunded", paid_at: hours(-24), dispute_status }, NOW), dispute_status).toBe("disputed");
+    }
+    // The bank decided, or the inquiry closed: the refund reads again.
+    for (const dispute_status of ["won", "warning_closed", "charge_refunded", "lost"]) {
+      expect(voucherTicketStatus({ status: "needs_review", paid_at: hours(-24), dispute_status }, NOW), dispute_status).toBe("refunded");
+      expect(voucherTicketStatus({ status: "partly_refunded", paid_at: hours(-24), dispute_status }, NOW), dispute_status).toBe("refunded");
+    }
+    // Never paid: nothing to dispute, still waiting. A whole refund: nothing left to contest.
+    expect(voucherTicketStatus({ status: "needs_review", paid_at: null, dispute_status: "needs_response" }, NOW)).toBe("processing");
+    expect(voucherTicketStatus({ status: "refunded", paid_at: hours(-24), dispute_status: "needs_response" }, NOW)).toBe("refunded");
+  });
+
+  it("says the part of a part refund, never the bare word", () => {
+    const money = (cents: number) => `MX$${(cents / 100).toLocaleString("en-US")}`;
+    expect(voucherRefundedLabel({ amount_cents: 100000, refunded_cents: 20000 }, money)).toBe("Refunded MX$200 of MX$1,000");
+    expect(voucherRefundedLabel({ amount_cents: 100000, refunded_cents: 99999 }, money)).toBe("Refunded MX$999.99 of MX$1,000");
+    expect(voucherRefundedLabel({ amount_cents: 100000, refunded_cents: 100000 }, money)).toBe("Refunded");
+    // A row that does not say how much went back keeps the catalog's word.
+    expect(voucherRefundedLabel({ amount_cents: 100000, refunded_cents: 0 }, money)).toBe("Refunded");
+    expect(voucherRefundedLabel({ amount_cents: 100000 }, money)).toBe("Refunded");
+    expect(voucherRefundedLabel({}, money)).toBe("Refunded");
+    expect(ticketStatus("voucher", "refunded")?.label).toBe("Refunded");
   });
 
   it("reads every wallet_gifts.status", () => {

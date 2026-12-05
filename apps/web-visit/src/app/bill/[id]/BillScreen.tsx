@@ -514,6 +514,7 @@ export function BillScreen({ billId }: { billId: string }) {
   return (
     <>
     <BillEntry
+      currency={bill.currency}
       key={bill.state === "declined" ? `declined-${bill.version}` : "type"}
       start={bill.bill_cents ? { bill: bill.bill_cents, tip: bill.tip_cents } : undefined}
       busy={busy === "send"}

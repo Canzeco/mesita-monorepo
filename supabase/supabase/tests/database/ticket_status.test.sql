@@ -14,7 +14,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(52);
+select plan(64);
 
 -- ── Nobody but the service role runs them ───────────────────────────────────
 select ok(
@@ -76,6 +76,17 @@ select is(public.ticket_voucher_status('refunded', 'lost', '2026-12-04T10:00:00Z
 select is(public.ticket_voucher_status('partly_refunded', null, '2026-12-04T10:00:00Z', '2026-12-04T13:00:00Z', '2026-12-04T12:00:00Z'), 'refunded', 'voucher: a part refund is Refunded');
 select is(public.ticket_voucher_status('needs_review', null, '2026-12-04T10:00:00Z', null, '2026-12-04T12:00:00Z'), 'refunded', 'voucher: needs_review after payment is a refund');
 select is(public.ticket_voucher_status('needs_review', null, null, null, '2026-12-04T12:00:00Z'), 'processing', 'voucher: needs_review never paid is still Processing');
+-- MESITA-5643, money: a lost dispute never reads as a sale that stands, and an
+-- open dispute wins on every purchase that still holds money.
+select is(public.ticket_voucher_status('paid', 'lost', '2026-12-04T10:00:00Z', '2026-12-04T13:00:00Z', '2026-12-04T12:00:00Z'), 'disputed', 'voucher: paid with a lost dispute is never Paid, bonus pending');
+select is(public.ticket_voucher_status('paid', 'lost', '2026-12-04T10:00:00Z', '2026-12-04T11:00:00Z', '2026-12-04T12:00:00Z'), 'disputed', 'voucher: paid with a lost dispute is never Completed');
+select is(public.ticket_voucher_status('paid', 'lost', '2026-12-04T10:00:00Z', null, '2026-12-04T12:00:00Z'), 'disputed', 'voucher: paid with a lost dispute and no bonus is Disputed');
+select is(public.ticket_voucher_status('needs_review', 'needs_response', '2026-12-04T10:00:00Z', null, '2026-12-04T12:00:00Z'), 'disputed', 'voucher: needs_review after payment with an open dispute is Disputed');
+select is(public.ticket_voucher_status('needs_review', 'lost', '2026-12-04T10:00:00Z', null, '2026-12-04T12:00:00Z'), 'refunded', 'voucher: needs_review after a lost dispute is the refund');
+select is(public.ticket_voucher_status('needs_review', 'needs_response', null, null, '2026-12-04T12:00:00Z'), 'processing', 'voucher: needs_review never paid is Processing, whatever the dispute says');
+select is(public.ticket_voucher_status('partly_refunded', 'under_review', '2026-12-04T10:00:00Z', null, '2026-12-04T12:00:00Z'), 'disputed', 'voucher: a part refund with an open dispute is Disputed');
+select is(public.ticket_voucher_status('partly_refunded', 'lost', '2026-12-04T10:00:00Z', null, '2026-12-04T12:00:00Z'), 'refunded', 'voucher: a part refund after a lost dispute is Refunded');
+select is(public.ticket_voucher_status('refunded', 'needs_response', '2026-12-04T10:00:00Z', null, '2026-12-04T12:00:00Z'), 'refunded', 'voucher: a whole refund outranks an open dispute');
 select is(public.ticket_voucher_status('available', null, null, null, '2026-12-04T12:00:00Z'), null::text, 'voucher: a screen word is no status');
 
 -- ── Gift: wallet_gifts.status ───────────────────────────────────────────────
@@ -140,6 +151,53 @@ select is(
     where r ->> 'id' = '00000000-0000-4000-8000-000000135544'),
   'paid/disputed',
   'Monitor voucher: an open dispute reads Disputed');
+
+-- MESITA-5643. Three more of Ana's purchases: one the bank ruled against
+-- whose reversal was never written (still stored paid, its bonus still
+-- ahead), one refunded in part that the bank is now deciding on, and one
+-- refunded in part with no dispute.
+insert into public.wallet_purchases (id, consumer_id, place_id, amount_cents, currency, status, stripe_account_id,
+                                     voucher, bonus_cents, refunded_cents, paid_at, created_at)
+values
+  ('00000000-0000-4000-8000-000000145544', '00000000-0000-4000-8000-0000000b5544',
+   '00000000-0000-4000-8000-000000015544', 20000, 'mxn', 'paid', 'acct_test_5544',
+   'voucher_200', 2000, 0, now() - interval '1 hour', now() - interval '1 hour'),
+  ('00000000-0000-4000-8000-000000155544', '00000000-0000-4000-8000-0000000b5544',
+   '00000000-0000-4000-8000-000000015544', 20000, 'mxn', 'needs_review', 'acct_test_5544',
+   'voucher_200', 2000, 5000, now() - interval '4 days', now() - interval '4 days'),
+  ('00000000-0000-4000-8000-000000165544', '00000000-0000-4000-8000-0000000b5544',
+   '00000000-0000-4000-8000-000000015544', 20000, 'mxn', 'partly_refunded', 'acct_test_5544',
+   'voucher_200', 2000, 5000, now() - interval '5 days', now() - interval '5 days');
+update public.wallet_purchases set dispute_status = 'lost', disputed_at = now()
+ where id = '00000000-0000-4000-8000-000000145544';
+update public.wallet_purchases set dispute_status = 'under_review', disputed_at = now()
+ where id = '00000000-0000-4000-8000-000000155544';
+insert into public.wallet_entries (consumer_id, place_id, kind, amount_cents, currency, purchase_id, livemode, available_at)
+values
+  ('00000000-0000-4000-8000-0000000b5544', '00000000-0000-4000-8000-000000015544', 'voucher', 20000, 'mxn',
+   '00000000-0000-4000-8000-000000145544', false, now() - interval '1 hour'),
+  ('00000000-0000-4000-8000-0000000b5544', '00000000-0000-4000-8000-000000015544', 'bonus', 2000, 'mxn',
+   '00000000-0000-4000-8000-000000145544', false, now() + interval '2 hours');
+
+select is(
+  (select r -> 'payload' ->> 'status' || '/' || (r -> 'payload' ->> 'ticket_status')
+     from jsonb_array_elements(public.place_monitor_list('00000000-0000-4000-8000-000000015544', false, 'vouchers') -> 'rows') r
+    where r ->> 'id' = '00000000-0000-4000-8000-000000145544'),
+  'paid/disputed',
+  'Monitor voucher: a lost dispute on a purchase still stored paid reads Disputed, not Paid, bonus pending');
+select is(
+  (select r -> 'payload' ->> 'status' || '/' || (r -> 'payload' ->> 'ticket_status')
+     from jsonb_array_elements(public.place_monitor_list('00000000-0000-4000-8000-000000015544', false, 'vouchers') -> 'rows') r
+    where r ->> 'id' = '00000000-0000-4000-8000-000000155544'),
+  'needs_review/disputed',
+  'Monitor voucher: a part refund the bank is deciding on reads Disputed');
+select is(
+  (select r -> 'payload' ->> 'status' || '/' || (r -> 'payload' ->> 'ticket_status') || '/'
+          || (r -> 'payload' ->> 'refunded_cents') || ' of ' || (r -> 'payload' ->> 'amount_cents')
+     from jsonb_array_elements(public.place_monitor_list('00000000-0000-4000-8000-000000015544', false, 'vouchers') -> 'rows') r
+    where r ->> 'id' = '00000000-0000-4000-8000-000000165544'),
+  'partly_refunded/refunded/5000 of 20000',
+  'Monitor voucher: a part refund reads Refunded and carries the part, 5000 of 20000');
 
 -- Visits: Maria's paid bill, the bill her waiter cancelled, and Ana's that
 -- ran out of time.
