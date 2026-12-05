@@ -1,0 +1,113 @@
+{
+  "common": {
+    "unreachableTap": "No se pudo conectar con Mesita. Toca de nuevo.",
+    "unreachableTry": "No se pudo conectar con Mesita. Inténtalo de nuevo.",
+    "opening": "Abriendo la cuenta",
+    "reconnecting": "Reconectando…",
+    "guest": "Cliente",
+    "theGuest": "El cliente",
+    "aPlace": "Un lugar de Mesita",
+    "checkoutLimit": "Este cliente no puede iniciar otro checkout por ahora. Inténtalo más tarde."
+  },
+  "scan": {
+    "noBill": "No hay cuenta aquí",
+    "scanAgain": "Escanea de nuevo el QR del cliente."
+  },
+  "guest": {
+    "title": "¿Es tu cliente?",
+    "anon": "Un cliente de Mesita",
+    "noPhoto": "Sin foto, pregúntale su nombre",
+    "codeAsk": "Escribe tu código de mesero",
+    "checking": "Revisando…",
+    "noCodes": "Este lugar aún no tiene códigos de mesero. Pídele al dueño que los cree.",
+    "wrongRetry": "Código incorrecto. Inténtalo de nuevo.",
+    "wrong_one": "Código incorrecto. Queda 1 intento.",
+    "wrong_many": "Código incorrecto. Quedan {{count}} intentos.",
+    "wrong_other": "Código incorrecto. Quedan {{count}} intentos.",
+    "waiter": "Mesero: {{name}}"
+  },
+  "ended": {
+    "title": "Checkout terminado",
+    "notGuest": "Dijiste que no es tu cliente. No se envió nada.",
+    "locked": "Demasiados códigos incorrectos. No se envió nada.",
+    "plain": "No se envió nada.",
+    "scanQr": "Escanea el QR de tu cliente.",
+    "nothingCharged": "No se cobró nada. Los créditos del cliente siguen intactos.",
+    "nothingChargedTook": "No se cobró nada en Mesita. Devuelve lo que recibiste o envía la cuenta de nuevo.",
+    "took": "Recibiste {{amount}}, devuélveselo al cliente",
+    "scanAgain": "Escanea de nuevo",
+    "why": {
+      "youCancelled": "Cancelaste",
+      "guestCancelled": "El cliente canceló",
+      "timeRanOut": "Se acabó el tiempo",
+      "guestLeft": "El cliente se fue",
+      "youLeft": "Saliste de esta pantalla",
+      "notMine": "El cliente dijo que no es su cuenta",
+      "closed": "Este ticket se cerró"
+    }
+  },
+  "reason": {
+    "not_my_bill": "No era la cuenta del cliente",
+    "guest_cancelled": "El cliente canceló",
+    "waiter_cancelled": "El mesero canceló",
+    "timed_out": "Se acabó el tiempo",
+    "guest_disconnected": "El cliente se desconectó",
+    "waiter_disconnected": "El mesero se desconectó",
+    "closed": "Cerrada antes de pagarse",
+    "not_same_person": "No es la misma persona",
+    "wrong_amount": "Monto incorrecto",
+    "guest_left": "El cliente se fue",
+    "technical_problem": "Problema técnico",
+    "guest_asked": "El cliente pidió cancelar",
+    "other": "Otro",
+    "wrong_code_limit": "Demasiados códigos de mesero incorrectos"
+  },
+  "cancel": {
+    "title": "¿Por qué cancelas?",
+    "sub": "El checkout termina para ti y para el cliente.",
+    "note": "Agrega una nota (opcional)",
+    "failed": "No se pudo cancelar. Inténtalo de nuevo."
+  },
+  "clock": {
+    "left": "Quedan {{time}}",
+    "lastMinute": "Quedan {{time}} · termina antes de que acabe",
+    "ending": "Terminando…",
+    "endingCheck": "Terminando… revisa tu conexión"
+  },
+  "live": {
+    "closesIn": "cierra en unos {{time}}",
+    "mayClose": "Reconectando… este checkout podría cerrarse pronto.",
+    "quiet": "El teléfono de {{name}} no responde · cierra en unos {{time}}",
+    "quietNow": "El teléfono de {{name}} no responde · cerrando ahora"
+  },
+  "entry": {
+    "billAsk": "¿Cuánto es la cuenta?",
+    "tipAsk": "¿Propina? Pregúntale al cliente",
+    "beforeTip": "Antes de propina",
+    "billTotal": "Cuenta {{bill}} · Total {{total}}",
+    "tipHigh": "La propina es más de la mitad de la cuenta. Revísala.",
+    "declined": "El cliente rechazó {{amount}}. Corrígela y envíala de nuevo.",
+    "declinedTook": "Recibiste {{amount}}: devuélvelo o cobra la diferencia."
+  },
+  "ticket": {
+    "bill": "Cuenta",
+    "tip": "Propina",
+    "credits": "Pagado con créditos",
+    "you": "Tú",
+    "waitingFor": "Esperando a {{name}}",
+    "collect": "Cobra esto, en efectivo o con tarjeta",
+    "nothing": "Nada que cobrar",
+    "changed": "La cuenta cambió. Recibiste {{took}}; ahora es {{due}}.",
+    "notDone": "Aún no termina. No dejes que {{name}} se vaya hasta que toque I paid.",
+    "checking": "Mesita está revisando este pago. No le cobres otro al cliente.",
+    "inProgress": "Pago en proceso. Puede tardar unos segundos."
+  },
+  "done": {
+    "title": "Listo",
+    "close": "Puedes cerrar esta página. Para otro cliente, escanea su QR.",
+    "another": "¿Otro cliente? Escanea su QR."
+  },
+  "gone": {
+    "title": "Esta cuenta ya no existe"
+  }
+}

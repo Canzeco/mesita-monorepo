@@ -8,7 +8,9 @@ import { TEST_BAND_TEXT } from "@mesita/place-profile/lib/test-band";
 import { type CancelWhy, closeBill, getBill, keepBillStaff, openBill, readBillStaff, receiveBill, SCAN_NEEDED, sendBill, unreceiveBill, signIn as signInBy, type BillRead, type BillState, type Refused, type Staff } from "@/lib/bill-api";
 import { BillEntry, TimerOutcome, WaiterSteps } from "@/components/BillEntry";
 import { Bones } from "@/components/Bones";
-import { CANCEL_FAILED, CANCEL_WAIT_MS, CancelPicker, CancelX, liveWords, reasonLabel, ReconnectingLine, type Clock, clockOf, TicketTimer, withinMs } from "@/components/TicketClock";
+import { CANCEL_WAIT_MS, CancelPicker, CancelX, ReconnectingLine, type Clock, clockOf, TicketTimer, withinMs } from "@/components/TicketClock";
+import { useT } from "@/i18n/I18nProvider";
+import { mmss, reasonLabel, refusalText } from "@/i18n/words";
 import { billTopicOrNull, LISTEN_READ_MS, useBillLive } from "@/lib/bill-live";
 import { UserIcon, XIcon } from "@/components/icons";
 
@@ -33,10 +35,15 @@ import { UserIcon, XIcon } from "@/components/icons";
 //
 // The tip is never picked for the guest: None until the waiter asks. The
 // waiter never reads the guest's name or balance. Every peso is the server's.
+//
+// WORDS (MESITA-5845): explanations read from the catalogs in the waiter's
+// language; buttons, the step bar and the statuses (Paid, Ready, Waiting,
+// Confirming…) stay English in every language.
 
 const DONE: BillState[] = ["paid", "cancelled", "expired"];
 export function BillScreen({ billId }: { billId: string }) {
   const router = useRouter();
+  const t = useT();
   const [read, setRead] = useState<BillRead | null>(null);
   const [gone, setGone] = useState(false);
   const [misses, setMisses] = useState(0);
@@ -155,7 +162,7 @@ export function BillScreen({ billId }: { billId: string }) {
     try {
       const s = staff() ?? (await signIn());
       if (!s) {
-        setError("Couldn't reach Mesita. Tap again.");
+        setError(t("common.unreachableTap"));
         return false;
       }
       let r = await call(s);
@@ -165,11 +172,11 @@ export function BillScreen({ billId }: { billId: string }) {
         r = await call(again);
       }
       if (r === "failed") {
-        setError("Couldn't reach Mesita. Tap again.");
+        setError(t("common.unreachableTap"));
         return false;
       }
       if ("refused" in r) {
-        setError((r as Refused).error);
+        setError(refusalText(r as Refused, t));
         await refresh();
         return false;
       }
@@ -198,8 +205,8 @@ export function BillScreen({ billId }: { billId: string }) {
     const r = await withinMs(cancel(), CANCEL_WAIT_MS);
     setBusy(null);
     setCancelling(false);
-    if (r === "late" || r === "failed") return setError(CANCEL_FAILED);
-    if ("refused" in r && !["paid", "confirming", "ended", "gone"].includes(r.code)) setError(r.error);
+    if (r === "late" || r === "failed") return setError(t("cancel.failed"));
+    if ("refused" in r && !["paid", "confirming", "ended", "gone"].includes(r.code)) setError(refusalText(r, t));
     await refresh();
   }
   const keepTicket = useCallback(() => setCancelling(false), []);
@@ -207,23 +214,23 @@ export function BillScreen({ billId }: { billId: string }) {
   if (gone) {
     return (
       <main className="proof pay-end" data-bill="gone">
-        <h1>This bill is gone</h1>
-        <p className="proof-line">Scan the guest&apos;s QR again.</p>
+        <h1>{t("gone.title")}</h1>
+        <p className="proof-line">{t("scan.scanAgain")}</p>
       </main>
     );
   }
   if (!read) {
     return (
       <main className="proof" data-bill="loading">
-        {misses >= 2 ? <p className="proof-status">Reconnecting…</p> : null}
-        <Bones label="Opening the bill" />
+        {misses >= 2 ? <p className="proof-status">{t("common.reconnecting")}</p> : null}
+        <Bones label={t("common.opening")} />
       </main>
     );
   }
 
   const { bill, place, guest_photo: photo, guest_name: guestName } = read;
   const m = (c: number) => moneyLabel(c, bill.currency);
-  const placeName = place.name ?? "A Mesita place";
+  const placeName = place.name ?? t("common.aPlace");
   const total = (bill.bill_cents ?? 0) + bill.tip_cents;
   const band = bill.test_mode ? (
     <p className="test-band" role="status" data-test-band>
@@ -239,11 +246,11 @@ export function BillScreen({ billId }: { billId: string }) {
   const reconnecting = onTopic ? (
     live.guestAway || q || misses >= 1 ? <ReconnectingLine closesInS={q?.closes_in_s ?? null} readAtMs={readAt} /> : null
   ) : misses >= 2 ? (
-    <p className="proof-status" role="status">Reconnecting… this checkout may close soon.</p>
+    <p className="proof-status" role="status">{t("live.mayClose")}</p>
   ) : null;
   const quiet = q && !onTopic ? (
     <p className="proof-status warn" role="status" data-other-quiet>
-      {`${guestName ?? "The guest"}'s phone isn't answering · ${q.closes_in_s > 0 ? `closes in about ${Math.floor(q.closes_in_s / 60)}:${String(q.closes_in_s % 60).padStart(2, "0")}` : "closing now"}`}
+      {q.closes_in_s > 0 ? t("live.quiet", { name: guestName ?? t("common.theGuest"), time: mmss(q.closes_in_s) }) : t("live.quietNow", { name: guestName ?? t("common.theGuest") })}
     </p>
   ) : null;
   const alert = error ? (
@@ -262,7 +269,7 @@ export function BillScreen({ billId }: { billId: string }) {
             {photo ? <img src={photo} alt="" /> : <UserIcon className="pay-icon" />}
           </span>
           <span className="tk-names">
-            <b>{guestName ?? "Guest"}</b>
+            <b>{guestName ?? t("common.guest")}</b>
             <span>{placeName}</span>
           </span>
         </div>
@@ -289,10 +296,10 @@ export function BillScreen({ billId }: { billId: string }) {
     </span>
   );
   const took = bill.took_cents ?? null;
-  const billLine = { label: "Bill", value: m(bill.bill_cents ?? 0) };
-  const tipLine = bill.tip_cents > 0 ? [{ label: "Tip", value: m(bill.tip_cents) }] : [];
+  const billLine = { label: t("ticket.bill"), value: m(bill.bill_cents ?? 0) };
+  const tipLine = bill.tip_cents > 0 ? [{ label: t("ticket.tip"), value: m(bill.tip_cents) }] : [];
   const offLines = [
-    ...(bill.credit_cents > 0 ? [{ label: "Paid with credits", value: `−${m(bill.credit_cents)}`, good: true }] : []),
+    ...(bill.credit_cents > 0 ? [{ label: t("ticket.credits"), value: `−${m(bill.credit_cents)}`, good: true }] : []),
   ];
   const detailLines: { label: string; value: string; good?: boolean }[] = [billLine, ...offLines, ...tipLine];
   const sendAgain = () =>
@@ -310,8 +317,8 @@ export function BillScreen({ billId }: { billId: string }) {
   if (bill.state === "paid" && finished) {
     return (
       <main className="proof pay-end" data-bill="done">
-        <h1>All done</h1>
-        <p className="proof-line">You can close this page. For another guest, scan their QR.</p>
+        <h1>{t("done.title")}</h1>
+        <p className="proof-line">{t("done.close")}</p>
       </main>
     );
   }
@@ -328,7 +335,7 @@ export function BillScreen({ billId }: { billId: string }) {
           ...detailLines,
         ])}
         {/* Friends who split: each shows their own QR. */}
-        <p className="wp-line wp-center">Another guest? Scan their QR.</p>
+        <p className="wp-line wp-center">{t("done.another")}</p>
         <div className="wp-space" />
         <button
           type="button"
@@ -350,39 +357,38 @@ export function BillScreen({ billId }: { billId: string }) {
   // reason's staff label), then Scan again, and Send again (a new ticket, a
   // new 10 minutes). It stays until Send again or the page is left.
   if (bill.state === "cancelled" || bill.state === "expired") {
-    const w = liveWords();
     const why =
-      reasonLabel(bill.cancel_reason) ??
-      (bill.ended_by === "waiter" ? "You cancelled"
-        : bill.ended_by === "guest" ? "The guest cancelled"
-        : bill.ended_by === "timer" || bill.state === "expired" ? "Time ran out"
-        : bill.left_by === "guest" ? "The guest left"
-        : bill.left_by === "waiter" ? "You left this screen"
-        : bill.not_mine ? "The guest said this isn't their bill"
-        : "This ticket was closed");
+      reasonLabel(bill.cancel_reason, t) ??
+      t(bill.ended_by === "waiter" ? "ended.why.youCancelled"
+        : bill.ended_by === "guest" ? "ended.why.guestCancelled"
+        : bill.ended_by === "timer" || bill.state === "expired" ? "ended.why.timeRanOut"
+        : bill.left_by === "guest" ? "ended.why.guestLeft"
+        : bill.left_by === "waiter" ? "ended.why.youLeft"
+        : bill.not_mine ? "ended.why.notMine"
+        : "ended.why.closed");
     return (
       <main className="proof pay-end pay-red" data-bill={bill.state} data-ended-reason={bill.cancel_reason ?? undefined}>
         {band}
         {/* Cash may already have changed hands: that comes first. */}
         {took !== null && took > 0 ? (
           <p className="proof-status warn" role="alert" data-took>
-            {w.took(m(took))}
+            {t("ended.took", { amount: m(took) })}
           </p>
         ) : null}
-        <h1>{w.ended}</h1>
+        <h1>{t("ended.title")}</h1>
         <p className="proof-line pay-red-reason" data-ended-why>
           {why}
         </p>
         {/* Nothing is charged on a ticket that ended. */}
         <p className="proof-line" data-ended-money>
-          {took !== null && took > 0 ? w.nothingChargedTook : w.nothingCharged}
+          {took !== null && took > 0 ? t("ended.nothingChargedTook") : t("ended.nothingCharged")}
         </p>
         <p className="proof-line pay-red-scan">
-          {w.scanAgain}
+          {t("ended.scanAgain")}
         </p>
         {alert}
         <button type="button" style={{ marginTop: 16, alignSelf: "stretch" }} disabled={busy !== null} onClick={() => void sendAgain()}>
-          {busy === "again" ? w.opening : w.sendAgain}
+          {busy === "again" ? "Opening…" : "Send again"}
         </button>
       </main>
     );
@@ -397,7 +403,7 @@ export function BillScreen({ billId }: { billId: string }) {
   // The other person's tap is the second check: nothing is asked twice.
   if ((bill.state === "sent" && !editing) || bill.state === "accepted" || bill.state === "confirming") {
     const due = bill.outside_cents ?? 0;
-    const guest = guestName ?? "The guest";
+    const guest = guestName ?? t("common.theGuest");
     const guestReady = bill.state !== "sent";
     const ready = bill.waiter_ready === true || bill.state === "confirming";
     const changed = took !== null && !ready && took !== due;
@@ -430,12 +436,12 @@ export function BillScreen({ billId }: { billId: string }) {
               {photo ? <img src={photo} alt="" /> : <UserIcon className="pay-icon" />}
             </span>
             <span className="tk-names">
-              <b>{guestName ?? "Guest"}</b>
+              <b>{guestName ?? t("common.guest")}</b>
               <span>{placeName}</span>
             </span>
           </div>
           <p className="tk-say" role="status">
-            {waiting ? <>Waiting for {guest} {dots}</> : due > 0 ? "Collect this, cash or card" : "Nothing to collect"}
+            {waiting ? <>{t("ticket.waitingFor", { name: guest })} {dots}</> : due > 0 ? t("ticket.collect") : t("ticket.nothing")}
           </p>
           <div className="tk-box">
             <p className="tk-amount">{m(due)}</p>
@@ -469,23 +475,23 @@ export function BillScreen({ billId }: { billId: string }) {
             : null}
         </section>
         <div className="hs" role="status">
-          {side("You", ready)}
+          {side(t("ticket.you"), ready)}
           <span className={`hs-line${ready || guestReady ? " hs-on" : ""}`} aria-hidden />
           {side(guest, guestReady)}
         </div>
         {changed ? (
           <p className="proof-status warn" role="status">
-            The bill changed. You took {m(took)}; now it is {m(due)}.
+            {t("ticket.changed", { took: m(took), due: m(due) })}
           </p>
         ) : null}
         {alert}
         <div className="wp-space" />
-        {waiting ? <p className="wp-line wp-center hs-warn">Not done yet. Don&apos;t let {guest} leave until they tap I paid.</p> : null}
+        {waiting ? <p className="wp-line wp-center hs-warn">{t("ticket.notDone", { name: guest })}</p> : null}
         {confirm}
         {confirming ? (
           <p className="wp-line wp-center">
             {/* Past the review cap Mesita settles it by hand (MESITA-5274). */}
-            {bill.checking ? "Mesita is checking this payment. Don't take another one from the guest." : "Payment in progress. This can take a few seconds."}
+            {bill.checking ? t("ticket.checking") : t("ticket.inProgress")}
           </p>
         ) : null}
         {waiting ? (
@@ -543,8 +549,8 @@ export function BillScreen({ billId }: { billId: string }) {
           {reconnecting}
           {bill.state === "declined" ? (
             <p className="proof-status warn" role="status">
-              The guest declined {m(total)}. Fix it and send again.
-              {took !== null && took > 0 ? ` You took ${m(took)}: give it back or collect the difference.` : ""}
+              {t("entry.declined", { amount: m(total) })}
+              {took !== null && took > 0 ? ` ${t("entry.declinedTook", { amount: m(took) })}` : ""}
             </p>
           ) : null}
         </>

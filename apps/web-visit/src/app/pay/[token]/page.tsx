@@ -2,9 +2,11 @@
 
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { BillEntry, GuestCheck, guestWords } from "@/components/BillEntry";
+import { BillEntry, GuestCheck } from "@/components/BillEntry";
 import { Bones } from "@/components/Bones";
-import { CANCEL_FAILED, CANCEL_WAIT_MS, CancelPicker, CancelX, type Clock, clockOf, ReconnectingLine, TicketTimer, withinMs } from "@/components/TicketClock";
+import { useT } from "@/i18n/I18nProvider";
+import { refusalText, wrongCodeText } from "@/i18n/words";
+import { CANCEL_WAIT_MS, CancelPicker, CancelX, type Clock, clockOf, ReconnectingLine, TicketTimer, withinMs } from "@/components/TicketClock";
 import { LISTEN_READ_MS, useBillLive } from "@/lib/bill-live";
 import { type CancelWhy, checkCode, closeBill, type CodeStep, getBill, keepBillDraft, keepBillStaff, openBill, readBillDraft, SCAN_NEEDED, sendBill, signIn, type Staff, type Typing } from "@/lib/bill-api";
 
@@ -32,6 +34,7 @@ type EndedWhy = "not_guest" | "locked" | "plain";
 export default function ScanPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
   const router = useRouter();
+  const t = useT();
   const [start, setStart] = useState<{ bill: number; tip: number } | undefined>();
   const [view, setView] = useState<"start" | "refused" | "guest" | "type" | "ended">("start");
   const [found, setFound] = useState<Found | null>(null);
@@ -136,7 +139,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     };
   }, [polled, go]);
   const say = (r: "failed" | { error: string }) => {
-    setError(r === "failed" ? "Couldn't reach Mesita. Tap again." : r.error);
+    setError(r === "failed" ? t("common.unreachableTap") : refusalText(r, t));
     setBusy(null);
   };
 
@@ -146,8 +149,8 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
   const begin = useCallback(async () => {
     const fail = (r: "failed" | { error: string }) => {
       setBusy(null);
-      if (r === "failed") return setError("Couldn't reach Mesita. Try again.");
-      setError(r.error);
+      if (r === "failed") return setError(t("common.unreachableTry"));
+      setError(refusalText(r, t));
       setView("refused");
     };
     const key = await signIn({ token });
@@ -173,7 +176,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
       setStart(readBillDraft(opened.bill_id));
       setView("type");
     }
-  }, [token, go]);
+  }, [token, go, t]);
   const begun = useRef(false);
   useEffect(() => {
     if (begun.current) return;
@@ -229,7 +232,6 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
    *  once, and nowhere else. Right: the amount, with the waiter's name. */
   async function enterCode(code: string) {
     if (!found || busy) return;
-    const w = guestWords();
     setBusy("code");
     setError(null);
     const r = await checkCode(found.staff, found.billId, code);
@@ -239,9 +241,9 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
       setPadClear((n) => n + 1);
       setError(text);
     };
-    if (r === "failed") return clear(false, w.failed);
+    if (r === "failed") return clear(false, t("common.unreachableTap"));
     if ("refused" in r) {
-      if (r.code === "wrong_code") return clear(true, w.wrong(r.tries_left ?? null));
+      if (r.code === "wrong_code") return clear(true, wrongCodeText(r.tries_left ?? null, t));
       if (r.code === "wrong_code_limit") {
         setEndedWhy("locked");
         return setView("ended");
@@ -251,7 +253,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
       if (r.code === "not_available") return setFound({ ...found, codeStep: "off" });
       // Over, or a new key is needed: the bill's own screen says it.
       if (["ended", "accepted", "gone", "forbidden", SCAN_NEEDED].includes(r.code)) return go(found.billId, found.staff);
-      return clear(false, r.error);
+      return clear(false, refusalText(r, t));
     }
     setFound({ ...found, codeStep: "done", waiter: r.waiter_name });
     setStart(readBillDraft(found.billId));
@@ -267,7 +269,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     const r = await closeBill(found.staff, found.billId, { reason: "not_same_person" });
     if (r === "failed") {
       setBusy(null);
-      return setError(guestWords().failed);
+      return setError(t("common.unreachableTap"));
     }
     // Not cancelled (already paid, or over): the bill's own screen says which.
     if ("refused" in r) return go(found.billId, found.staff);
@@ -286,7 +288,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     const r = await withinMs(closeBill(found.staff, found.billId, why), CANCEL_WAIT_MS);
     setBusy(null);
     setCancelling(false);
-    if (r === "late" || r === "failed") return setError(CANCEL_FAILED);
+    if (r === "late" || r === "failed") return setError(t("cancel.failed"));
     // Cancelled, or paid, confirming, ended: the bill's own screen says which.
     go(found.billId, found.staff);
   }
@@ -295,20 +297,20 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
   if (view === "refused") {
     return (
       <main className="proof pay-end" data-scan="refused">
-        <h1>No bill here</h1>
-        <p className="proof-line">{error ?? "Scan the guest's QR again."}</p>
+        <h1>{t("scan.noBill")}</h1>
+        <p className="proof-line">{error ?? t("scan.scanAgain")}</p>
       </main>
     );
   }
   if (view === "start") {
     return busy === "start" ? (
       <main className="proof" data-scan="start">
-        <Bones label="Opening the bill" />
+        <Bones label={t("common.opening")} />
       </main>
     ) : (
       <main className="proof" data-scan="start">
         <p className="proof-status" role="alert">
-          {error ?? "Couldn't reach Mesita. Try again."}
+          {error ?? t("common.unreachableTry")}
         </p>
         <button type="button" onClick={retry}>
           Try again
@@ -317,12 +319,11 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     );
   }
   if (view === "ended") {
-    const w = guestWords();
     return (
       <main className="proof pay-end pay-red" data-scan="ended" data-ended={endedWhy}>
-        <h1>{w.ended}</h1>
-        <p className="proof-line">{endedWhy === "not_guest" ? w.endedNotGuest : endedWhy === "locked" ? w.endedLocked : w.endedPlain}</p>
-        <p className="proof-line">{w.scanAgain}</p>
+        <h1>{t("ended.title")}</h1>
+        <p className="proof-line">{endedWhy === "not_guest" ? t("ended.notGuest") : endedWhy === "locked" ? t("ended.locked") : t("ended.plain")}</p>
+        <p className="proof-line">{t("ended.scanQr")}</p>
       </main>
     );
   }

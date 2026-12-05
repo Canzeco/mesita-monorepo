@@ -1,0 +1,113 @@
+{
+  "common": {
+    "unreachableTap": "Não foi possível conectar ao Mesita. Toque de novo.",
+    "unreachableTry": "Não foi possível conectar ao Mesita. Tente de novo.",
+    "opening": "Abrindo a conta",
+    "reconnecting": "Reconectando…",
+    "guest": "Cliente",
+    "theGuest": "O cliente",
+    "aPlace": "Um lugar Mesita",
+    "checkoutLimit": "Este cliente não pode iniciar outro checkout agora. Tente mais tarde."
+  },
+  "scan": {
+    "noBill": "Nenhuma conta aqui",
+    "scanAgain": "Escaneie o QR do cliente de novo."
+  },
+  "guest": {
+    "title": "É seu cliente?",
+    "anon": "Um cliente Mesita",
+    "noPhoto": "Sem foto, pergunte o nome",
+    "codeAsk": "Digite seu código de garçom",
+    "checking": "Verificando…",
+    "noCodes": "Este lugar ainda não tem códigos de garçom. Peça ao dono para criá-los.",
+    "wrongRetry": "Código errado. Tente de novo.",
+    "wrong_one": "Código errado. Resta 1 tentativa.",
+    "wrong_many": "Código errado. Restam {{count}} tentativas.",
+    "wrong_other": "Código errado. Restam {{count}} tentativas.",
+    "waiter": "Garçom: {{name}}"
+  },
+  "ended": {
+    "title": "Checkout encerrado",
+    "notGuest": "Você disse que não é seu cliente. Nada foi enviado.",
+    "locked": "Códigos errados demais. Nada foi enviado.",
+    "plain": "Nada foi enviado.",
+    "scanQr": "Escaneie o QR do seu cliente.",
+    "nothingCharged": "Nada foi cobrado. Os créditos do cliente estão intactos.",
+    "nothingChargedTook": "Nada foi cobrado no Mesita. Devolva o que você recebeu ou envie a conta de novo.",
+    "took": "Você recebeu {{amount}}, devolva ao cliente",
+    "scanAgain": "Escaneie de novo",
+    "why": {
+      "youCancelled": "Você cancelou",
+      "guestCancelled": "O cliente cancelou",
+      "timeRanOut": "O tempo acabou",
+      "guestLeft": "O cliente saiu",
+      "youLeft": "Você saiu desta tela",
+      "notMine": "O cliente disse que esta conta não é dele",
+      "closed": "Este ticket foi fechado"
+    }
+  },
+  "reason": {
+    "not_my_bill": "Não era a conta do cliente",
+    "guest_cancelled": "O cliente cancelou",
+    "waiter_cancelled": "O garçom cancelou",
+    "timed_out": "O tempo acabou",
+    "guest_disconnected": "O cliente se desconectou",
+    "waiter_disconnected": "O garçom se desconectou",
+    "closed": "Fechada antes de ser paga",
+    "not_same_person": "Não é a mesma pessoa",
+    "wrong_amount": "Valor errado",
+    "guest_left": "O cliente foi embora",
+    "technical_problem": "Problema técnico",
+    "guest_asked": "O cliente pediu para cancelar",
+    "other": "Outro",
+    "wrong_code_limit": "Códigos de garçom errados demais"
+  },
+  "cancel": {
+    "title": "Por que você está cancelando?",
+    "sub": "O checkout termina para você e para o cliente.",
+    "note": "Adicione uma nota (opcional)",
+    "failed": "Não foi possível cancelar. Tente de novo."
+  },
+  "clock": {
+    "left": "Faltam {{time}}",
+    "lastMinute": "Faltam {{time}} · termine antes que acabe",
+    "ending": "Encerrando…",
+    "endingCheck": "Encerrando… verifique sua conexão"
+  },
+  "live": {
+    "closesIn": "fecha em cerca de {{time}}",
+    "mayClose": "Reconectando… este checkout pode fechar em breve.",
+    "quiet": "O celular de {{name}} não responde · fecha em cerca de {{time}}",
+    "quietNow": "O celular de {{name}} não responde · fechando agora"
+  },
+  "entry": {
+    "billAsk": "Qual é o valor da conta?",
+    "tipAsk": "Gorjeta? Pergunte ao cliente",
+    "beforeTip": "Antes da gorjeta",
+    "billTotal": "Conta {{bill}} · Total {{total}}",
+    "tipHigh": "A gorjeta é mais da metade da conta. Confira.",
+    "declined": "O cliente recusou {{amount}}. Corrija e envie de novo.",
+    "declinedTook": "Você recebeu {{amount}}: devolva ou cobre a diferença."
+  },
+  "ticket": {
+    "bill": "Conta",
+    "tip": "Gorjeta",
+    "credits": "Pago com créditos",
+    "you": "Você",
+    "waitingFor": "Esperando {{name}}",
+    "collect": "Cobre isto, em dinheiro ou cartão",
+    "nothing": "Nada a cobrar",
+    "changed": "A conta mudou. Você recebeu {{took}}; agora é {{due}}.",
+    "notDone": "Ainda não acabou. Não deixe {{name}} sair até tocar em I paid.",
+    "checking": "O Mesita está verificando este pagamento. Não cobre outro do cliente.",
+    "inProgress": "Pagamento em andamento. Pode levar alguns segundos."
+  },
+  "done": {
+    "title": "Tudo pronto",
+    "close": "Você pode fechar esta página. Para outro cliente, escaneie o QR dele.",
+    "another": "Outro cliente? Escaneie o QR dele."
+  },
+  "gone": {
+    "title": "Esta conta não existe mais"
+  }
+}

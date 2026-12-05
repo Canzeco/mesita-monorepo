@@ -131,6 +131,8 @@ Deno.test("the repo's catalogs are found, and they hold the glossary", async () 
   assert(files.includes("apps/mobile-consumer/src/lib/i18n/locales/en.json"), files.join(", "));
   // The Business Console's catalogs are one folder per namespace (MESITA-5898).
   assert(files.includes("apps/web-business/src/i18n/locales/account/en.json"), files.join(", "));
+  // The waiter page's catalogs (MESITA-5845).
+  assert(files.includes("apps/web-visit/src/i18n/locales/en.json"), files.join(", "));
   for (const s of found) assert(s.others.length > 0, `${s.en.file} has no translation beside it`);
   assert(placeProfileSet().others.length > 0);
   // The server's push sentences (MESITA-5826) are checked beside the apps'.

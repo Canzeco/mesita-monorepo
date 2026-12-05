@@ -1,0 +1,112 @@
+{
+  "common": {
+    "unreachableTap": "Couldn't reach Mesita. Tap again.",
+    "unreachableTry": "Couldn't reach Mesita. Try again.",
+    "opening": "Opening the bill",
+    "reconnecting": "Reconnecting…",
+    "guest": "Guest",
+    "theGuest": "The guest",
+    "aPlace": "A Mesita place",
+    "checkoutLimit": "This guest can't start another checkout right now. Try again later."
+  },
+  "scan": {
+    "noBill": "No bill here",
+    "scanAgain": "Scan the guest's QR again."
+  },
+  "guest": {
+    "title": "Is this your guest?",
+    "anon": "A Mesita guest",
+    "noPhoto": "No photo, ask their name",
+    "codeAsk": "Type your waiter code",
+    "checking": "Checking…",
+    "noCodes": "This place has no waiter codes yet. Ask the owner to create them.",
+    "wrongRetry": "Wrong code. Try again.",
+    "wrong_one": "Wrong code. 1 try left.",
+    "wrong_other": "Wrong code. {{count}} tries left.",
+    "waiter": "Waiter: {{name}}"
+  },
+  "ended": {
+    "title": "Checkout ended",
+    "notGuest": "You said this is not your guest. Nothing was sent.",
+    "locked": "Too many wrong codes. Nothing was sent.",
+    "plain": "Nothing was sent.",
+    "scanQr": "Scan your guest's QR.",
+    "nothingCharged": "Nothing was charged. The guest's credits are untouched.",
+    "nothingChargedTook": "Nothing was charged in Mesita. Give back what you took, or send the bill again.",
+    "took": "You took {{amount}}, give it back to the guest",
+    "scanAgain": "Scan again",
+    "why": {
+      "youCancelled": "You cancelled",
+      "guestCancelled": "The guest cancelled",
+      "timeRanOut": "Time ran out",
+      "guestLeft": "The guest left",
+      "youLeft": "You left this screen",
+      "notMine": "The guest said this isn't their bill",
+      "closed": "This ticket was closed"
+    }
+  },
+  "reason": {
+    "not_my_bill": "Not the guest's bill",
+    "guest_cancelled": "Guest cancelled",
+    "waiter_cancelled": "Waiter cancelled",
+    "timed_out": "Timed out",
+    "guest_disconnected": "Guest disconnected",
+    "waiter_disconnected": "Waiter disconnected",
+    "closed": "Closed before it was paid",
+    "not_same_person": "Not the same person",
+    "wrong_amount": "Wrong amount",
+    "guest_left": "Guest left",
+    "technical_problem": "Technical problem",
+    "guest_asked": "Guest asked to cancel",
+    "other": "Other",
+    "wrong_code_limit": "Too many wrong waiter codes"
+  },
+  "cancel": {
+    "title": "Why are you cancelling?",
+    "sub": "The checkout ends for you and the guest.",
+    "note": "Add a note (optional)",
+    "failed": "Couldn't cancel. Try again."
+  },
+  "clock": {
+    "left": "{{time}} left",
+    "lastMinute": "{{time}} left · finish before it ends",
+    "ending": "Ending…",
+    "endingCheck": "Ending… check your connection"
+  },
+  "live": {
+    "closesIn": "closes in about {{time}}",
+    "mayClose": "Reconnecting… this checkout may close soon.",
+    "quiet": "{{name}}'s phone isn't answering · closes in about {{time}}",
+    "quietNow": "{{name}}'s phone isn't answering · closing now"
+  },
+  "entry": {
+    "billAsk": "How much is the bill?",
+    "tipAsk": "Tip? Ask the guest",
+    "beforeTip": "Before tip",
+    "billTotal": "Bill {{bill}} · Total {{total}}",
+    "tipHigh": "Tip is more than half the bill. Check it.",
+    "declined": "The guest declined {{amount}}. Fix it and send again.",
+    "declinedTook": "You took {{amount}}: give it back or collect the difference."
+  },
+  "ticket": {
+    "bill": "Bill",
+    "tip": "Tip",
+    "credits": "Paid with credits",
+    "you": "You",
+    "waitingFor": "Waiting for {{name}}",
+    "collect": "Collect this, cash or card",
+    "nothing": "Nothing to collect",
+    "changed": "The bill changed. You took {{took}}; now it is {{due}}.",
+    "notDone": "Not done yet. Don't let {{name}} leave until they tap I paid.",
+    "checking": "Mesita is checking this payment. Don't take another one from the guest.",
+    "inProgress": "Payment in progress. This can take a few seconds."
+  },
+  "done": {
+    "title": "All done",
+    "close": "You can close this page. For another guest, scan their QR.",
+    "another": "Another guest? Scan their QR."
+  },
+  "gone": {
+    "title": "This bill is gone"
+  }
+}
