@@ -102,11 +102,11 @@ Deno.test("a failed parts read fails the whole call", async () => {
   assertEquals(res.ok ? null : res.error, "parts: boom");
 });
 
-Deno.test("an open tab past its time reads expired", async () => {
+Deno.test("an accepted bill past its time reads the step expired", async () => {
   const past = new Date(Date.now() - 60_000).toISOString();
   const { client } = stub({ tabs: [tab(1, { status: "accepted", paid_at: null, charging_at: null, deadline_at: past })], parts: [] });
   const res = await listVisits(client, ME, false, Date.now());
-  assertEquals(res.ok ? res.visits[0].status : null, "expired");
+  assertEquals(res.ok ? res.visits[0].state : null, "expired");
 });
 
 Deno.test("MESITA-3772: the app's origin and verified_at keep their shape (verified = paid)", async () => {
@@ -134,9 +134,10 @@ Deno.test("MESITA-4595: `before` pages the visits back from that instant", async
   assertEquals(first.calls.flatMap((c) => c.filters).filter((f) => f[0] === "lt"), []);
 });
 
-Deno.test("MESITA-5543: a visit carries the catalog status beside the older word; a paid bill is Completed with no reason", async () => {
+Deno.test("MESITA-5810: a visit carries the catalog status and the handshake step, no older tab word; a paid bill is Completed with no reason", async () => {
   const { client } = stub({ tabs: [tab(1)], parts: [] });
   const res = await listVisits(client, ME, false, Date.now());
   assert(res.ok);
-  assertEquals([res.visits[0].status, res.visits[0].ticket_status, res.visits[0].cancel_reason], ["paid", "completed", null]);
+  assertEquals([res.visits[0].state, res.visits[0].ticket_status, res.visits[0].cancel_reason], ["paid", "completed", null]);
+  assertEquals("status" in res.visits[0], false);
 });

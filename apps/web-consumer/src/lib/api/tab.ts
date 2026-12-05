@@ -11,25 +11,33 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { SIGN } from "@mesita/place-profile/lib/pay-steps";
 import { invokeEF } from "./_invoke";
 
-/** The older tab word a bill read still sends beside its catalog status. No
- *  guest screen decides a visit's state from it (MESITA-5804): a visit reads
- *  `ticket_status`, and its handshake step `state`. The server stops sending
- *  it (MESITA-5810). */
+/** A stored status on the older table shape (`table`, always null since
+ *  MESITA-5456). A bill read sends no tab word (MESITA-5810): its state is
+ *  `ticket_status` (the catalog) and `state` (the handshake's step). */
 export type TabStatus = string;
+
+/** How a bill read by the pay screen ended, from its catalog status
+ *  (MESITA-5810: no older tab word): paid (Completed), expired (Cancelled,
+ *  time ran out) or cancelled; null while it is still In progress. */
+export function tabOutcome(
+  tab: Pick<GuestTab, "ticket_status" | "state" | "end_reason">,
+): "paid" | "expired" | "cancelled" | null {
+  if (tab.ticket_status === "completed") return "paid";
+  if (tab.ticket_status !== "cancelled") return null;
+  return tab.state === "expired" || tab.end_reason === "expired" ? "expired" : "cancelled";
+}
 
 /** What consumer-bill-get answers. */
 export type GuestTab = {
   tab_id: string;
   place: { id: string; name: string | null };
-  /** The older tab word; optional and unread by Visits (MESITA-5804). */
-  status?: TabStatus;
   /** The bill's status from the ticket catalog and, on a Cancelled one, why
    *  (MESITA-5543). Absent from an older answer. */
   ticket_status?: string | null;
   cancel_reason?: string | null;
   /** The handshake's step (open · sent · declined · accepted · paid ·
-   *  cancelled · expired), a step and not a status. Absent from an answer
-   *  before MESITA-5810. */
+   *  cancelled · expired, and confirming while the payment goes through), a
+   *  step and not a status. Absent from an answer before MESITA-5810. */
   state?: string | null;
   currency: string;
   bill_cents: number | null;
@@ -212,8 +220,7 @@ export const TAB_REFUSAL: Record<string, string> = {
 };
 
 /** One of the guest's visits, as consumer-visits-list answers it
- *  (MESITA-3688, Activity › Visits). `status` is already the effective one
- *  (an open tab past its time reads expired). */
+ *  (MESITA-3688, Activity › Visits). */
 export type GuestVisit = {
   tab_id: string;
   place: {
@@ -222,8 +229,6 @@ export type GuestVisit = {
     slug: string | null;
     photo_url: string | null;
   };
-  /** The older tab word; optional and unread (MESITA-5804). */
-  status?: TabStatus;
   /** The handshake's step; absent before MESITA-5810. */
   state?: string | null;
   currency: string;

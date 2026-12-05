@@ -2,11 +2,13 @@
 // screens read (MESITA-3559, MESITA-3695), its tokens, callTabRpc and the
 // refusals that the bill and service-* doors answer with. MESITA-5452: the
 // tab is the pay_bills row itself (billAsTab), its parts the wallet_payments
-// rows with its bill_id.
+// rows with its bill_id. MESITA-5810: a read answers the bill's state as the
+// catalog's `ticket_status` (with `cancel_reason`) and the handshake step
+// `state`; the older tab vocabulary is gone.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { mintProofToken, tabUrl } from "./proof.ts";
-import type { BillRow, BillTicket } from "./pay-bill.ts";
+import type { BillRow, BillState, BillTicket } from "./pay-bill.ts";
 
 export const WAITER_NAME_MAX = 40;
 
@@ -51,7 +53,8 @@ const REFUSALS: Record<string, [number, string]> = {
   expired: [409, "This tab expired. Open a new one."],
   cancelled: [409, "The guest cancelled this tab"],
   not_billed: [409, "The waiter has not sent the bill yet"],
-  paying: [409, "The guest is already paying this tab"],
+  // MESITA-5810: refusals named after the older tab words, renamed.
+  guest_paying: [409, "The guest is already paying this tab"],
   paid: [409, "This tab is paid"],
   stale: [409, "The bill changed. Check it and try again."],
   parts: [409, "The parts must add up to the bill"],
@@ -63,13 +66,12 @@ const REFUSALS: Record<string, [number, string]> = {
   staff_key: [403, "Type the place code"],
   short: [409, "Not enough cash yet"],
   no_cash: [409, "There is no cash to collect on this tab"],
-  billed: [409, "The waiter already sent the bill"],
-  waiting_bill: [409, "The waiter has not sent the bill yet"],
+  bill_sent: [409, "The waiter already sent the bill"],
   amount_required: [400, "Type an amount"],
   // MESITA-3707: guest pays, waiter verifies.
   forbidden: [403, "This payment is for another place"],
   verified: [409, "The waiter already verified this payment"],
-  not_paid: [409, "This payment is not paid yet"],
+  unpaid: [409, "This payment is not paid yet"],
   guest_tab: [409, "This payment can only be cancelled"],
   // MESITA-3772: one open guest payment at a time; the detail names it
   // (open_tab_id, open_place_id).
@@ -95,7 +97,8 @@ export type TabRow = {
   id: string;
   place_id: string;
   consumer_id: string | null;
-  status: string;
+  /** The bill's stored status (pay_bills.status), never an older tab word. */
+  status: BillRow["status"];
   currency: string;
   livemode: boolean;
   bill_cents: number | null;
@@ -148,15 +151,6 @@ const PART_COLUMNS =
  *  `proof_token`, which PART_COLUMNS carries. */
 export const LIST_PART_COLUMNS = "id, bill_id, status, paid_at";
 
-/** A tab past its time reads expired before any sweep writes it, unless a
- *  part is still in flight. */
-export function effectiveStatus(t: TabRow, parts: TabPartRow[], nowMs: number): string {
-  if (!["waiting_bill", "billed", "paying"].includes(t.status)) return t.status;
-  if (Date.parse(t.expires_at) > nowMs) return t.status;
-  if (parts.some((p) => p.status === "open" || p.status === "opening")) return t.status;
-  return parts.some((p) => p.paid_at) ? "paid" : "expired";
-}
-
 /** The amounts both screens show, from the tab's split. */
 export function tabMoney(t: TabRow) {
   return {
@@ -175,19 +169,20 @@ export function guestTabView(t: TabRow, parts: TabPartRow[], extra: {
   spendableCents: number;
   /** Cash Payments is on here (MESITA-3589): a cash part is allowed. */
   cashOk: boolean;
-  nowMs: number;
   /** The bill's catalog status and cancel reason (billTicket, MESITA-5543). */
   ticket: BillTicket;
+  /** The handshake's step (billState), a step and not a status. */
+  state: BillState;
 }) {
   const money = tabMoney(t);
   return {
     tab_id: t.id,
     place: { id: t.place_id, name: extra.placeName },
-    // The older tab word, kept for installed builds; `ticket_status` is the
-    // catalog's (MESITA-5543), the one a new screen reads.
-    status: effectiveStatus(t, parts, extra.nowMs),
+    // MESITA-5810: the catalog's status (MESITA-5543), why a cancelled one
+    // ended, and the handshake's step. No older tab word.
     ticket_status: extra.ticket.ticket_status,
     cancel_reason: extra.ticket.cancel_reason,
+    state: extra.state,
     currency: t.currency,
     bill_cents: t.bill_cents,
     tip_suggested_cents: t.tip_cents,
@@ -253,18 +248,11 @@ const TAB_END_REASON: Record<NonNullable<BillRow["end_reason"]>, string> = {
 export function billAsTab(b: BillRow): TabRow {
   const cash = b.tender === "cash" ? (b.cash_cents ?? 0) - b.tip_cents : 0;
   const card = b.tender === "card" ? (b.card_cents ?? 0) - b.tip_cents : 0;
-  const status = b.status === "paid"
-    ? "paid"
-    : b.status === "accepted"
-    ? "paying"
-    : b.status === "expired" || b.end_reason === "expired"
-    ? "expired"
-    : "cancelled";
   return {
     id: b.id,
     place_id: b.place_id,
     consumer_id: b.consumer_id,
-    status,
+    status: b.status,
     currency: b.currency,
     livemode: b.livemode,
     bill_cents: b.bill_cents,

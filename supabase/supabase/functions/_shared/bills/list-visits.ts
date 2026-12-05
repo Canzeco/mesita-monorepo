@@ -9,16 +9,17 @@
 //
 //   pay_bills (this guest, this money mode, paid, newest first, 51)
 //     └─ wallet_payments where bill_id in those bills (LIST_PART_COLUMNS)
-//          → effectiveStatus per tab, part_payment_ids per tab
+//          → part_payment_ids per tab
 //     └─ profiles (name, slug, round photo) for the places
 //
-// A failed parts read fails the whole call: a status worked out without its
-// parts could say Expired for a tab that was paid. Hashes and proof tokens
-// never leave: each row is mapped field by field.
+// A failed parts read fails the whole call: a visit without its parts would
+// leave them in Payments. Hashes and proof tokens never leave: each row is
+// mapped field by field. MESITA-5810: a visit's state is `ticket_status`
+// (catalog) and `state` (the handshake's step); no older tab word.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { billAsTab, effectiveStatus, LIST_PART_COLUMNS, type TabPartRow } from "./tab.ts";
-import { type BillRow, type BillTicket, billTicket } from "./pay-bill.ts";
+import { billAsTab, LIST_PART_COLUMNS } from "./tab.ts";
+import { type BillRow, billState, type BillState, type BillTicket, billTicket } from "./pay-bill.ts";
 import { readWalletPlaces } from "../wallet/wallet.ts";
 
 export const VISITS_LIMIT = 50;
@@ -29,12 +30,12 @@ const LIST_BILL_COLUMNS =
 export type GuestVisit = {
   tab_id: string;
   place: { id: string; name: string | null; slug: string | null; photo_url: string | null };
-  /** The older tab word, kept for installed builds. */
-  status: string;
   /** MESITA-5543: the catalog's status (always Completed here: a visit is a
    *  paid bill) and the reason of a Cancelled one (so always null). */
   ticket_status: BillTicket["ticket_status"];
   cancel_reason: BillTicket["cancel_reason"];
+  /** MESITA-5810: the handshake's step (billState; always paid here). */
+  state: BillState;
   currency: string;
   bill_cents: number | null;
   /** MESITA-4893: the cashback this bill earned (0 = none). */
@@ -44,7 +45,7 @@ export type GuestVisit = {
   created_at: string;
   paid_at: string | null;
   expires_at: string;
-  /** MESITA-3772: a guest's open payment is verified_at null, status paying
+  /** MESITA-3772: a guest's open payment is verified_at null, accepted
    *  or paid, expires_at in the future (any device finds it). Every tab is a
    *  guest's since MESITA-5456: `origin` is always "guest", kept for the app. */
   origin: "guest";
@@ -79,7 +80,7 @@ export async function listVisits(
     .limit(VISITS_LIMIT + 1);
   if (tabError) return { ok: false, error: `tabs: ${tabError.message}` };
   const bills = (tabData ?? []) as BillRow[];
-  const ticketByTab = new Map(bills.map((b) => [b.id, billTicket(b, nowMs)]));
+  const ticketByTab = new Map(bills.map((b) => [b.id, { ...billTicket(b, nowMs), state: billState(b, nowMs) }]));
   const all = bills.map(billAsTab);
   const truncated = all.length > VISITS_LIMIT;
   const tabs = all.slice(0, VISITS_LIMIT);
@@ -113,7 +114,6 @@ export async function listVisits(
     return {
       tab_id: t.id,
       place: { id: t.place_id, name: place?.name ?? null, slug: place?.slug ?? null, photo_url: place?.photo ?? null },
-      status: effectiveStatus(t, parts as unknown as TabPartRow[], nowMs),
       ...ticketByTab.get(t.id)!,
       currency: t.currency,
       bill_cents: t.bill_cents,

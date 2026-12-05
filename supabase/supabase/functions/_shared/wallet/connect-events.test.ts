@@ -735,7 +735,7 @@ Deno.test("dispute: a Stripe read failure answers 500 and forgets the event, so 
 });
 
 Deno.test("dispute: an RPC refusal answers 500 too", async () => {
-  const fake = fakeAdmin({ table: ledgerTable, rpc: () => ({ data: { ok: false, code: "not_paid" } }) });
+  const fake = fakeAdmin({ table: ledgerTable, rpc: () => ({ data: { ok: false, code: "refused" } }) });
   const stripe = disputeStripe({ id: "ch_d", amount: 10000, amount_refunded: 0, payment_intent: "pi_d" });
   const r = await handleConnectEvent({ admin: fake.client, stripe, livemode: false }, event("charge.dispute.closed", dispute("lost")));
   assertEquals(r.status, 500);
