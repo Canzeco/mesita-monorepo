@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Chip, SearchField, SectionCard } from "@/components/admin-ui";
+import { Chip, EmptyState, SearchField, SectionCard } from "@/components/admin-ui";
 import type { FamiliesMap, FamilyRow, GoogleCategoryRow, TagRow } from "./highlight";
 
 export type TagGroup = {
@@ -43,7 +43,7 @@ export function FamiliesExplorer({ map }: { map: FamiliesMap }) {
   const tagGroups = useMemo(() => groupTags(map.tags, tagQuery), [map.tags, tagQuery]);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6 sm:gap-8">
       <FamiliesList families={map.families} />
       <SectionCard
         title="Google categories"
@@ -97,15 +97,21 @@ function FamiliesList({ families }: { families: FamilyRow[] }) {
       right={<Count n={families.length} />}
       subtitle="What the Description step picks from, carefully, within the Limits above. Each family's meaning is what the model reads."
     >
-      <ul className="mt-4 divide-y divide-border">
+      {/* A phone stacks the meaning under its chip; from sm they share a line. */}
+      <ul className="divide-border mt-4 divide-y">
         {families.map((family) => (
-          <li key={family.slug} className="flex items-baseline gap-3 py-2">
+          <li
+            key={family.slug}
+            className="flex min-w-0 flex-col items-start gap-1.5 py-3 sm:flex-row sm:items-baseline sm:gap-3 sm:py-2.5"
+          >
             <Chip title={family.slug}>
               {family.emoji ? `${family.emoji} ` : ""}
               {family.label}
             </Chip>
             {family.meaning ? (
-              <span className="text-muted-foreground text-sm">{family.meaning}</span>
+              <span className="text-muted-foreground min-w-0 text-sm leading-relaxed break-words">
+                {family.meaning}
+              </span>
             ) : null}
           </li>
         ))}
@@ -124,21 +130,25 @@ function CategoryList({
   query: string;
 }) {
   const visible = rows.filter((row) => matchesCategory(row, query));
+  const filtered = visible.length !== rows.length;
   return (
     <div className="border-border min-w-0 rounded-xl border">
-      <h3 className="border-border border-b px-3 py-2 text-sm font-medium">
-        {title}
-        <span className="text-muted-foreground ml-2 font-normal">{rows.length}</span>
+      <h3 className="border-border flex items-baseline justify-between gap-3 border-b px-3 py-2.5">
+        <span className="type-eyebrow text-muted-foreground">{title}</span>
+        <span className="text-muted-foreground type-label tabular-nums">
+          {filtered ? `${visible.length} of ${rows.length}` : rows.length}
+        </span>
       </h3>
       {visible.length === 0 ? (
-        <p className="text-muted-foreground px-3 py-3 text-sm">No matching categories.</p>
+        <EmptyState className="px-3">{rows.length === 0 ? "None." : "No matching categories."}</EmptyState>
       ) : (
-        <ul className="max-h-[32rem] overflow-y-auto">
+        // Shorter on a phone, where the two lists stack, so the page still scrolls past them.
+        <ul className="max-h-80 overflow-y-auto md:max-h-[32rem]">
           {visible.map((row, index) => (
             <li
               key={row.slug}
               title={row.slug}
-              className={`truncate px-3 py-1.5 text-sm ${index % 2 === 1 ? "bg-muted/30" : ""}`}
+              className={`px-3 py-2 text-sm break-words ${index % 2 === 1 ? "bg-muted/30" : ""}`}
             >
               {row.label}
             </li>
@@ -173,19 +183,22 @@ function TagsList({
         aria-label="Search Mesita Tags"
         className="mt-4"
       />
-      <div className="mt-4 max-h-[32rem] space-y-4 overflow-y-auto">
+      <div className="mt-4 max-h-96 space-y-5 overflow-y-auto md:max-h-[32rem]">
         {groups.length === 0 ? (
-          <p className="text-muted-foreground text-sm">No matching tags.</p>
+          <EmptyState>{count === 0 ? "No tags yet." : "No matching tags."}</EmptyState>
         ) : (
           groups.map((group) => (
             <div key={group.key}>
               <h3 className="text-muted-foreground type-eyebrow">
                 {group.title}
+                <span className="type-label ml-2 tabular-nums">{group.rows.length}</span>
               </h3>
-              <ul className="mt-2 flex flex-wrap gap-2">
+              <ul className="mt-2 flex min-w-0 flex-wrap gap-2">
                 {group.rows.map((row) => (
-                  <li key={row.slug}>
-                    <Chip>{row.label}</Chip>
+                  <li key={row.slug} className="max-w-full">
+                    <Chip title={row.slug} className="max-w-full">
+                      <span className="min-w-0 truncate">{row.label}</span>
+                    </Chip>
                   </li>
                 ))}
               </ul>
