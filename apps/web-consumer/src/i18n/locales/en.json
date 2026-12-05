@@ -1086,6 +1086,10 @@
         "amount": "<place>{{place}}</place> · {{amount}} is ready to spend.",
         "noAmount": "<place>{{place}}</place> · Your credit is ready to spend."
       },
+      "paid": {
+        "amount": "<place>{{place}}</place> · {{amount}} paid.",
+        "noAmount": "<place>{{place}}</place> · Your bill is paid."
+      },
       "outcome": {
         "made": "<place>{{place}}</place> is being asked for your table.",
         "confirmed": "<place>{{place}}</place> confirmed your table.",
