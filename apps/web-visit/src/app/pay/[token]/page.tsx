@@ -4,8 +4,8 @@ import { use, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BillEntry, GuestCheck, guestWords } from "@/components/BillEntry";
 import { Bones } from "@/components/Bones";
-import { CANCEL_FAILED, CANCEL_WAIT_MS, CancelConfirm, CancelX, type Clock, clockOf, TicketTimer, withinMs } from "@/components/TicketClock";
-import { checkCode, closeBill, type CodeStep, getBill, keepBillDraft, keepBillStaff, openBill, readBillDraft, SCAN_NEEDED, sendBill, signIn, type Staff, typeBill, type Typing } from "@/lib/bill-api";
+import { CANCEL_FAILED, CANCEL_WAIT_MS, CancelPicker, CancelX, type Clock, clockOf, TicketTimer, withinMs } from "@/components/TicketClock";
+import { type CancelWhy, checkCode, closeBill, type CodeStep, getBill, keepBillDraft, keepBillStaff, openBill, readBillDraft, SCAN_NEEDED, sendBill, signIn, type Staff, typeBill, type Typing } from "@/lib/bill-api";
 
 // /pay/<token> — the waiter scanned a guest's Mesita QR: the scan is the key
 // (MESITA-5464): the page signs in by the QR on load. Then ONE SCREEN
@@ -245,7 +245,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     if (!found || busy) return;
     setBusy("no");
     setError(null);
-    const r = await closeBill(found.staff, found.billId, "cancel", "not_same_person");
+    const r = await closeBill(found.staff, found.billId, { reason: "not_same_person" });
     if (r === "failed") {
       setBusy(null);
       return setError(guestWords().failed);
@@ -257,13 +257,14 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     setView("ended");
   }
 
-  /** The ✕: ends the ticket for both sides; the bill's screen says so.
-   *  No answer in 5 s: back to the keys, "Couldn't cancel", ✕ enabled. */
-  async function cancelTicket() {
+  /** The ✕'s reason (MESITA-5808): ends the ticket for both sides with
+   *  why; the bill's screen says so and names the reason. No answer in 5 s:
+   *  back to the keys, "Couldn't cancel", ✕ enabled. */
+  async function cancelTicket(why: CancelWhy) {
     if (!found || busy) return;
     setBusy("cancel");
     setError(null);
-    const r = await withinMs(closeBill(found.staff, found.billId, "cancel"), CANCEL_WAIT_MS);
+    const r = await withinMs(closeBill(found.staff, found.billId, why), CANCEL_WAIT_MS);
     setBusy(null);
     setCancelling(false);
     if (r === "late" || r === "failed") return setError(CANCEL_FAILED);
@@ -308,7 +309,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
   }
   const timer = <TicketTimer clock={clock} />;
   const cancelX = <CancelX disabled={busy !== null} onOpen={() => setCancelling(true)} />;
-  const confirm = <CancelConfirm open={cancelling} waiting={busy === "cancel"} onKeep={keepTicket} onCancel={() => void cancelTicket()} />;
+  const confirm = <CancelPicker open={cancelling} waiting={busy === "cancel"} onKeep={keepTicket} onCancel={(why) => void cancelTicket(why)} />;
   if (view === "guest" && found) {
     return (
       <>
