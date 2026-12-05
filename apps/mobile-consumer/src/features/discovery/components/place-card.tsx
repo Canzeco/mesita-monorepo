@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.offerBox,
     borderRadius: radius.lg,
-    backgroundColor: colors.vip,
+    backgroundColor: colors.premierGold,
   },
   premierWord: { ...text.sm, fontWeight: weight.semibold, color: colors.onPremier },
   // Reserve's box (styles.reserve), black (MESITA-5144).
