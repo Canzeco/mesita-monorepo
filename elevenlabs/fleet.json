@@ -1,6 +1,6 @@
 {
   "generated": "by `deno task sync-elevenlabs` from supabase/supabase/functions/_shared/reservations/reservationist/ — never edit",
-  "spec_hash": "4bfbff0a9bb84f980045ee00951b468c32331e1bd422c20b4edfddae9d856495",
+  "spec_hash": "c3ad58ab60a3444120696bc5ac7db3532b8b70dfadac9d149328b3ab798d0ae0",
   "knowledge_version": 14,
   "deploy": ".github/workflows/agents-deploy.yml on every merge to main (supabase/scripts/sync-agents.sh)",
   "agents": [

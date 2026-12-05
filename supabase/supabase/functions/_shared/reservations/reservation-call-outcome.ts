@@ -26,8 +26,10 @@
 // The outcome rules are the ones the poller applied (same codes, same
 // patches): a1's reported_verdict (agent-booker-outcome-report, mid-call)
 // outranks the post-call analysis; a platform kill (error 1002) parks on the
-// outage clock without charging the attempt; a guest-side voicemail on a
-// cancel notice earns one more rung. With no verdict from a1, a booking call
+// outage clock without charging the attempt; a voicemail on a cancel notice,
+// either side, earns one more rung, and a notice nobody spoke on or a1
+// reported as `machine` is not delivered (MESITA-5890). With no verdict from
+// a1, a booking call
 // ends one of two ways, and both use one try while attempts remain and the
 // table's time has not passed:
 //   - unread: never final, no conversation id, or answered with a callee turn
@@ -193,10 +195,18 @@ export type CallResult = {
   errorCode: number | null;
   voicemail: boolean;
   /** Picked up, and the transcript holds no callee turn with text
-   *  (MESITA-5622, MESITA-5858): nobody could have said yes. A booking call
-   *  like that is no answer; a voicemail flag alone is not enough. Absent
+   *  (MESITA-5622, MESITA-5858): nobody could have said yes, and nobody heard
+   *  a notice. A booking call like that is no answer, and so is a cancel
+   *  notice (MESITA-5890); a voicemail flag alone is not enough. Absent
    *  reads as false. */
   machine?: boolean;
+  /** a1 itself reported `machine` in this call's transcript (its
+   *  a1_report_outcome tool call): a phone menu or a recording talked and no
+   *  person came on (MESITA-5859). The notice leg reads it here, because a
+   *  notice call writes no verdict on the ticket (place-call-report.ts);
+   *  the booking leg reads the ticket's reported_verdict. Absent reads as
+   *  false. */
+  machineReported?: boolean;
   /** Why the result was never read (the cron's give-up only): the read
    *  failed, or the status never became final. Goes on the ticket's note. */
   unread?: string;
@@ -245,8 +255,28 @@ export function readConversation(conv: unknown): CallResult {
       : null,
     errorCode: err && typeof err.code === "number" ? err.code : null,
     voicemail,
+    machineReported: transcript.some((t) =>
+      Array.isArray(t?.tool_calls) &&
+      (t.tool_calls as Array<Record<string, unknown>>).some(reportsMachine)
+    ),
     facts: callFacts(conv),
   };
+}
+
+/** a1's a1_report_outcome tool call with verdict `machine`. The platform
+ *  logs the call's arguments as a JSON string (params_as_json). */
+function reportsMachine(c: Record<string, unknown> | null): boolean {
+  if (c?.tool_name !== "a1_report_outcome") return false;
+  let params: unknown = c.params ?? null;
+  if (typeof c.params_as_json === "string") {
+    try {
+      params = JSON.parse(c.params_as_json);
+    } catch {
+      return false;
+    }
+  }
+  return !!params && typeof params === "object" &&
+    (params as Record<string, unknown>).verdict === "machine";
 }
 
 /** call_initiation_failure: busy / no-answer / unknown — never connected. */
@@ -499,7 +529,7 @@ export function decideLegOutcome(
     patch: {
       ...d.patch,
       [field]: closeEntry(log, conv, {
-        result: leg === "book" ? undefined : guestCallResult(r),
+        result: leg === "book" ? undefined : guestCallResult(r, leg),
         outcome: typeof patch.last_call_state === "string"
           ? patch.last_call_state
           : null,
@@ -510,9 +540,16 @@ export function decideLegOutcome(
   };
 }
 
-/** A guest call's, notice's or reminder's result code. */
-function guestCallResult(r: CallResult): string {
-  if (r.answered) return r.voicemail ? "voicemail" : "answered";
+/** A guest call's, notice's or reminder's result code. A notice nobody
+ *  heard (decideLeg's notice rule) closes its row as no answer. */
+function guestCallResult(r: CallResult, leg: Leg): string {
+  if (r.answered) {
+    if (r.voicemail) return "voicemail";
+    if (leg === "notice" && (r.machineReported === true || r.machine === true)) {
+      return "no_answer";
+    }
+    return "answered";
+  }
   if (
     r.final && r.status === "failed" &&
     classifyFailedConversation(r.errorCode) === "platform"
@@ -683,8 +720,11 @@ function decideLeg(
     };
   };
   if (r.answered) {
-    // A message on a guest's machine is not a told guest: one more rung.
-    if (!isPlaceSide && r.voicemail) {
+    // A message on a machine is not a told guest or a told place, on either
+    // side (MESITA-5890): a place that hears "drop the old table" only from
+    // its voicemail may keep holding it. One more rung; the last rung counts
+    // the message as delivered.
+    if (r.voicemail) {
       const next = noticeNextAt(
         kind,
         n,
@@ -701,7 +741,7 @@ function decideLeg(
             notice_next_at: next.at.toISOString(),
             outage_retries: 0,
             last_call_state: cut(
-              `cancel notice (guest) — voicemail answered; message left, retrying live — ${next.reason}`,
+              `cancel notice (${who}) — voicemail answered; message left, retrying live — ${next.reason}`,
             ),
           }
           : {
@@ -709,9 +749,20 @@ function decideLeg(
             notice_state: "done",
             notice_next_at: null,
             outage_retries: 0,
-            last_call_state: "cancel notice (guest) delivered — voicemail only",
+            last_call_state: `cancel notice (${who}) delivered — voicemail only`,
           },
       };
+    }
+    // A pickup nobody spoke on, or a phone menu or recording a1 reported as
+    // `machine`, told no one: the notice is not delivered and is retried
+    // like a call nobody answered (the same reading as the booking leg,
+    // MESITA-5622 / MESITA-5859).
+    if (r.machineReported === true || r.machine === true) {
+      return park(
+        r.machineReported === true
+          ? "no answer (phone menu or recording)"
+          : "no answer (nobody spoke)",
+      );
     }
     return {
       patch: {
@@ -915,7 +966,11 @@ function decideBooking(
   // noted. A voicemail flag over a callee who spoke is not this case: it falls
   // to "answered, no verdict" below and keeps the question (MESITA-5858). a1
   // reporting `machine` is the same pickup, whatever the platform read
-  // (MESITA-5859).
+  // (MESITA-5859). That report decides even when r.final is false, on
+  // purpose: a1 said it mid-call, so the cron's give-up on a result it never
+  // read (GIVE_UP) still ends the try as no answer, not as "outcome unknown"
+  // with its "already noted?" opening, as any other verdict a1 reported
+  // outranks an unread end.
   const machine = machineReported || (r.answered && r.machine === true);
   if (
     !reported && (machineReported || (r.final && (!r.answered || machine)))
@@ -1153,11 +1208,16 @@ function decideBooking(
     })`;
   const retry = retryUnread("no_verdict", silent);
   if (retry) return retry;
+  // The spent end: the ticket ends unresolved, and so does this call's row.
+  // retryUnread wrote no_verdict on it; that result only matters to a next
+  // call's "already noted?" opening, and there is no next call.
   setResult("unresolved");
   return {
     patch: {
       attempts,
-      // The last try was not read: ended like the spent unknown end above.
+      // The ticket's fields end like the spent unknown end above (exhausted,
+      // no next try); only the row's result differs (unresolved, not
+      // unknown).
       attempts_state: "exhausted",
       next_attempt_at: null,
       state: "unresolved",
