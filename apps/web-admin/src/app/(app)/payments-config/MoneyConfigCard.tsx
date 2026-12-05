@@ -1,0 +1,267 @@
+"use client";
+
+// Admin › Offers › Money (MESITA-5595, Pato 2026-12-04, Genesis M, Global
+// configuration: "checkout grace periods and the money switches are global
+// configuration, edited in the admin console"). The `money` section of
+// admin-config-get / admin-config-update, for every place at once:
+//
+//   the buying pause   the kill switch on every voucher sale
+//   the wallets        which express wallets checkout may offer
+//   the pay window     the TICKET's clock: how long a guest pay ticket lives
+//   the two graces     the DISCONNECT tolerance: how long a silent guest or
+//                      waiter is waited for mid-ticket
+//
+// The window and the graces are different things and sit apart. Each knob
+// says beside itself whether anything reads it (KnobState): the graces are
+// stored, not enforced, until the Pay Bill reader ships.
+//
+// Every rule is the server's. The ranges printed are the ones it sent
+// (`limits`), a refusal is shown in its own words, and Save sends only the
+// keys that changed with the `updatedAt` this page loaded. The exchange
+// rates are read-only: the ECB's, by the day they were published.
+
+import { useMemo, useState } from "react";
+import { BankIcon } from "@phosphor-icons/react";
+import { Button, Notice, NumberField, ReadField, SectionCard, SwitchRow } from "@/components/admin-ui";
+import { KnobState, SaveRow } from "@/components/admin-ui/config";
+import { useConfigEditor } from "@/components/admin-ui/use-config-editor";
+import { formatShortDate } from "@/lib/format";
+import { getMoneyConfig, updateMoneyConfig } from "./money-config";
+import {
+  EXPRESS_WALLETS,
+  moneyChanges,
+  type ExpressWallet,
+  type MoneyConfig,
+  type MoneyFxRow,
+  type MoneyLimits,
+  type MoneyNumberKey,
+} from "./money-rules";
+
+const NOT_ENFORCED = "Stored, not enforced until the Pay Bill reader ships.";
+
+const NUMBERS: Record<MoneyNumberKey, { label: string; hint: string; state: React.ReactNode }> = {
+  guest_pay_window_minutes: {
+    label: "Pay window (minutes)",
+    hint: "The ticket's clock: how long a guest's pay ticket stays live before it expires.",
+    state: <KnobState kind="not-wired" reason="Stored; no ticket reads it yet." />,
+  },
+  guest_grace_seconds: {
+    label: "Guest grace (seconds)",
+    hint: "How long a guest who went silent is waited for before the ticket ends.",
+    state: <KnobState kind="not-wired" reason={NOT_ENFORCED} />,
+  },
+  waiter_grace_seconds: {
+    label: "Waiter grace (seconds)",
+    hint: "How long a waiter who went silent is waited for before the ticket ends.",
+    state: <KnobState kind="not-wired" reason={NOT_ENFORCED} />,
+  },
+};
+
+function RateRow({ row }: { row: MoneyFxRow }) {
+  return (
+    <ReadField label={`US$1 in ${row.quote}`} boxed>
+      {row.rate !== null ? (
+        <span className="tabular-nums" data-money-fx={row.quote}>
+          {row.rate} {row.quote}
+          <span className="text-muted-foreground"> · ECB rate of {formatShortDate(`${row.rate_date}T12:00:00Z`)}</span>
+        </span>
+      ) : (
+        <span className="text-muted-foreground" data-money-fx={row.quote}>
+          {row.error}
+        </span>
+      )}
+    </ReadField>
+  );
+}
+
+export function MoneyConfigCard({
+  initialConfig,
+  initialUpdatedAt,
+  initialLimits,
+  initialFx,
+  loadError,
+}: {
+  initialConfig: MoneyConfig | null;
+  initialUpdatedAt: string | null;
+  initialLimits: MoneyLimits | null;
+  initialFx: MoneyFxRow[] | null;
+  loadError: string | null;
+}) {
+  const [limits, setLimits] = useState<MoneyLimits | null>(initialLimits);
+  const [fx, setFx] = useState<MoneyFxRow[] | null>(initialFx);
+  const [conflict, setConflict] = useState(false);
+  const { cfg, setCfg, saved, setOk, pending, error, loadBlocked, ok, updatedAt, saveWith } = useConfigEditor<
+    MoneyConfig | null,
+    Awaited<ReturnType<typeof getMoneyConfig>>
+  >({
+    initialConfig,
+    initialUpdatedAt,
+    loadError,
+    load: getMoneyConfig,
+    onLoaded: (r) => {
+      setLimits(r.limits);
+      setFx(r.fx);
+    },
+  });
+
+  const dirty = useMemo(() => !!cfg && !!saved && Object.keys(moneyChanges(cfg, saved)).length > 0, [cfg, saved]);
+
+  const set = (patch: Partial<MoneyConfig>) => {
+    setCfg((c) => (c ? { ...c, ...patch } : c));
+    setOk(false);
+  };
+  const setWallet = (key: ExpressWallet, on: boolean) => {
+    if (!cfg) return;
+    const next = EXPRESS_WALLETS.map((w) => w.key).filter((k) => (k === key ? on : cfg.express_wallets.includes(k)));
+    set({ express_wallets: next });
+  };
+
+  const save = () =>
+    saveWith(async (draft) => {
+      if (!draft || !saved) return { ok: false, error: "The settings did not load. Reload." };
+      const r = await updateMoneyConfig(moneyChanges(draft, saved), updatedAt, saved);
+      setConflict(!r.ok && r.code === "config_conflict");
+      if (r.ok && r.limits) setLimits(r.limits);
+      return r;
+    });
+
+  return (
+    <SectionCard
+      icon={<BankIcon aria-hidden />}
+      title="Money"
+      subtitle="The same for every place. A saved change applies from the next request."
+      id="money"
+    >
+      {!cfg ? (
+        <Notice className="mt-4">{error ?? "Couldn't load the money settings. Reload to edit them."}</Notice>
+      ) : (
+        <div className="mt-5 flex flex-col gap-6" data-admin-money>
+          <div className="flex flex-col gap-3">
+            <SwitchRow
+              label="Pause buying"
+              hint="On: no voucher can be bought at any place, and the offers leave every list. Credit already bought still pays bills."
+              state={<KnobState kind="enforced" reason="A voucher buy answers paused." />}
+              checked={cfg.buying_paused}
+              pending={pending}
+              onCheckedChange={(on) => set({ buying_paused: on })}
+            />
+            {EXPRESS_WALLETS.map((w) => (
+              <SwitchRow
+                key={w.key}
+                label={w.name}
+                hint="Offered at checkout where the device has it. Both off turns express pay off."
+                state={<KnobState kind="enforced" reason="Express pay offers only the wallets switched on." />}
+                checked={cfg.express_wallets.includes(w.key)}
+                pending={pending}
+                onCheckedChange={(on) => setWallet(w.key, on)}
+              />
+            ))}
+          </div>
+
+          <div className="flex flex-col gap-3" data-admin-money-window>
+            <p className="text-sm font-semibold">Ticket window</p>
+            <MoneyNumber name="guest_pay_window_minutes" cfg={cfg} limits={limits} pending={pending} onChange={set} />
+          </div>
+
+          <div className="flex flex-col gap-3" data-admin-money-grace>
+            <div>
+              <p className="text-sm font-semibold">Pay Bill disconnect tolerance</p>
+              <p className="text-muted-foreground text-sm">
+                Not the ticket window: how long one side may go silent while a bill is being paid. Not enforced until the Pay Bill reader ships; until then
+                Pay Bill waits its built-in times.
+              </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <MoneyNumber name="guest_grace_seconds" cfg={cfg} limits={limits} pending={pending} onChange={set} />
+              <MoneyNumber name="waiter_grace_seconds" cfg={cfg} limits={limits} pending={pending} onChange={set} />
+            </div>
+          </div>
+          {!limits ? <Notice>The server sent no ranges, so the numbers are read-only. Reload in a few minutes.</Notice> : null}
+
+          <div>
+            <SaveRow
+              pending={pending}
+              dirty={dirty}
+              ok={ok}
+              onClick={save}
+              loadError={loadBlocked ? (error ?? "Failed to load the money settings") : null}
+            />
+            {error ? (
+              <Notice className="mt-4">
+                <span className="flex flex-wrap items-center justify-between gap-3">
+                  <span>{error}</span>
+                  {conflict ? (
+                    <Button size="sm" tone="secondary" onClick={() => window.location.reload()}>
+                      Reload
+                    </Button>
+                  ) : null}
+                </span>
+              </Notice>
+            ) : null}
+          </div>
+
+          <div className="flex flex-col gap-3" data-admin-money-fx>
+            <div>
+              <p className="text-sm font-semibold">Exchange rate today</p>
+              <p className="text-muted-foreground text-sm">
+                Read-only: the European Central Bank&apos;s reference rate, the one a credit line signed today is frozen at. It cannot be edited.
+              </p>
+            </div>
+            {fx === null ? (
+              <Notice>The server sent no exchange rate. Reload in a few minutes.</Notice>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {fx.map((row) => (
+                  <RateRow key={row.quote} row={row} />
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </SectionCard>
+  );
+}
+
+function MoneyNumber({
+  name,
+  cfg,
+  limits,
+  pending,
+  onChange,
+}: {
+  name: MoneyNumberKey;
+  cfg: MoneyConfig;
+  limits: MoneyLimits | null;
+  pending: boolean;
+  onChange: (patch: Partial<MoneyConfig>) => void;
+}) {
+  const { label, hint, state } = NUMBERS[name];
+  const body = (
+    <span className="flex flex-col gap-1">
+      <span>{hint}</span>
+      {state}
+    </span>
+  );
+  if (!limits) {
+    return (
+      <div className="flex flex-col gap-1.5">
+        <ReadField label={label} boxed>
+          <span className="tabular-nums">{cfg[name]}</span>
+        </ReadField>
+        <span className="text-muted-foreground type-meta">{body}</span>
+      </div>
+    );
+  }
+  return (
+    <NumberField
+      label={label}
+      value={cfg[name]}
+      min={limits[name].min}
+      max={limits[name].max}
+      disabled={pending}
+      hint={body}
+      onChange={(v) => onChange({ [name]: Math.round(v) })}
+    />
+  );
+}

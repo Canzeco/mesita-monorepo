@@ -1,0 +1,112 @@
+// The `money` section as Admin › Offers holds it (MESITA-5556, MESITA-5595):
+// the five keys, what a save sends, and what the server's answer is read
+// into. Pure, so the save's payload is pinned by a test: a save of live
+// config sends the keys that changed and nothing else.
+//
+// The rules stay on the server. `limits` are the ranges it refuses by and
+// `fx` the rates it read; this file only reads them, it holds no copy.
+
+export type ExpressWallet = "apple_pay" | "google_pay";
+
+export type MoneyConfig = {
+  buying_paused: boolean;
+  /** How long a guest pay ticket stays live, in minutes. */
+  guest_pay_window_minutes: number;
+  express_wallets: ExpressWallet[];
+  /** How long a silent guest is tolerated mid-ticket, in seconds. */
+  guest_grace_seconds: number;
+  /** How long a silent waiter is tolerated mid-ticket, in seconds. */
+  waiter_grace_seconds: number;
+};
+
+/** The section's keys. A save's payload is built from this list, so a
+ *  misspelt key (which the server ignores and answers 200) cannot be sent:
+ *  the type refuses a name that is not a key, and one that is missing. */
+export const MONEY_KEYS = [
+  "buying_paused",
+  "guest_pay_window_minutes",
+  "express_wallets",
+  "guest_grace_seconds",
+  "waiter_grace_seconds",
+] as const satisfies readonly (keyof MoneyConfig)[];
+type Missing = Exclude<keyof MoneyConfig, (typeof MONEY_KEYS)[number]>;
+const _everyKeyListed: Missing extends never ? true : never = true;
+void _everyKeyListed;
+
+export const EXPRESS_WALLETS: readonly { key: ExpressWallet; name: string }[] = [
+  { key: "apple_pay", name: "Apple Pay" },
+  { key: "google_pay", name: "Google Pay" },
+];
+
+/** The three numbers and the range the server refuses each by. */
+export const MONEY_NUMBER_KEYS = ["guest_pay_window_minutes", "guest_grace_seconds", "waiter_grace_seconds"] as const;
+export type MoneyNumberKey = (typeof MONEY_NUMBER_KEYS)[number];
+export type MoneyRange = { min: number; max: number };
+export type MoneyLimits = Record<MoneyNumberKey, MoneyRange>;
+
+/** Today's USD → `quote` rate, 4 decimals, with the ECB day it was published. */
+export type MoneyFxRow =
+  | { quote: string; rate: string; rate_date: string }
+  | { quote: string; rate: null; rate_date: null; error: string };
+
+const sameValue = (a: unknown, b: unknown) =>
+  Array.isArray(a) && Array.isArray(b) ? a.length === b.length && a.every((v, i) => v === b[i]) : a === b;
+
+/** The keys whose value differs from what is stored: what a save sends. */
+export function moneyChanges(draft: MoneyConfig, saved: MoneyConfig): Partial<MoneyConfig> {
+  const out: Partial<MoneyConfig> = {};
+  for (const k of MONEY_KEYS) {
+    if (!sameValue(draft[k], saved[k])) Object.assign(out, { [k]: draft[k] });
+  }
+  return out;
+}
+
+/** Only the section's own keys of whatever was passed, in the list's order. */
+export function moneyPayload(changes: Partial<MoneyConfig>): Partial<MoneyConfig> {
+  const out: Partial<MoneyConfig> = {};
+  for (const k of MONEY_KEYS) {
+    if (Object.hasOwn(changes, k) && changes[k] !== undefined) Object.assign(out, { [k]: changes[k] });
+  }
+  return out;
+}
+
+/** True when none of `keys` moved between what the page loaded and what is
+ *  stored now: a 409 from someone else's save of other keys, or of another
+ *  config section (`updated_at` is the whole row's), is then safe to retry. */
+export function untouchedSince(keys: readonly string[], loaded: Partial<MoneyConfig>, fresh: MoneyConfig): boolean {
+  return MONEY_KEYS.filter((k) => keys.includes(k)).every((k) => Object.hasOwn(loaded, k) && sameValue(loaded[k], fresh[k]));
+}
+
+const isRange = (v: unknown): v is MoneyRange => {
+  if (!v || typeof v !== "object") return false;
+  const { min, max } = v as { min?: unknown; max?: unknown };
+  return Number.isInteger(min) && Number.isInteger(max) && (min as number) <= (max as number);
+};
+
+/** The server's ranges; null from a server that sent none (an older build),
+ *  so the numbers stay read-only rather than edited against a guess. */
+export function readMoneyLimits(v: unknown): MoneyLimits | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  const out = {} as MoneyLimits;
+  for (const k of MONEY_NUMBER_KEYS) {
+    const r = o[k];
+    if (!isRange(r)) return null;
+    out[k] = { min: r.min, max: r.max };
+  }
+  return out;
+}
+
+/** The server's rates; null when it sent no list (an older build). */
+export function readMoneyFx(v: unknown): MoneyFxRow[] | null {
+  if (!Array.isArray(v)) return null;
+  return v.flatMap((row): MoneyFxRow[] => {
+    if (!row || typeof row !== "object") return [];
+    const r = row as Record<string, unknown>;
+    if (typeof r.quote !== "string") return [];
+    if (typeof r.rate === "string" && typeof r.rate_date === "string") {
+      return [{ quote: r.quote, rate: r.rate, rate_date: r.rate_date }];
+    }
+    return [{ quote: r.quote, rate: null, rate_date: null, error: typeof r.error === "string" ? r.error : "Exchange rate unavailable" }];
+  });
+}

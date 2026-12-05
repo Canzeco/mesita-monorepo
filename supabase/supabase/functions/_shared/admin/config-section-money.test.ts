@@ -6,8 +6,14 @@ import { assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { GONE_SECONDS, GUEST_GONE_SECONDS } from "../bills/pay-bill.ts";
 import { moneyConfigFrom } from "../wallet/money-config.ts";
-import { moneySectionFrom, validateMoneyChanges } from "./config-section-money.ts";
-import { readConfigSection, writeConfigSection } from "./config-sections.ts";
+import {
+  MONEY_LIMITS,
+  type MoneyFxRow,
+  moneySectionFrom,
+  readMoneySection,
+  validateMoneyChanges,
+} from "./config-section-money.ts";
+import { CONFIG_SECTIONS, readConfigSection, writeConfigSection } from "./config-sections.ts";
 
 type Row = Record<string, unknown>;
 const USER = "11111111-2222-3333-4444-555555555555";
@@ -137,17 +143,59 @@ Deno.test("money: the grace keys read today's Pay Bill constants until saved", a
   }
   const res = await readConfigSection(fakeAdmin({ money_config: null, updated_at: stamp(0) }), "money");
   assertEquals(res.status, 200);
-  assertEquals(await res.json(), {
-    ok: true,
-    config: {
-      buying_paused: false,
-      guest_pay_window_minutes: 5,
-      express_wallets: ["apple_pay", "google_pay"],
-      guest_grace_seconds: 180,
-      waiter_grace_seconds: 60,
-    },
-    updatedAt: stamp(0),
+  const body = await res.json();
+  assertEquals(body.ok, true);
+  assertEquals(body.config, {
+    buying_paused: false,
+    guest_pay_window_minutes: 5,
+    express_wallets: ["apple_pay", "google_pay"],
+    guest_grace_seconds: 180,
+    waiter_grace_seconds: 60,
   });
+  assertEquals(body.updatedAt, stamp(0));
+});
+
+// ── What the card on Admin › Offers is told (MESITA-5595) ───────────────────
+
+Deno.test("money: the ranges an answer carries are the ranges a save is refused by", async () => {
+  const row: Row = { money_config: null, updated_at: stamp(0), updated_by: null };
+  const read = await readMoneySection(fakeAdmin(row), CONFIG_SECTIONS.money, () => Promise.resolve([]));
+  const { limits } = await read.json();
+  assertEquals(limits, MONEY_LIMITS);
+  assertEquals(Object.keys(limits).sort(), ["guest_grace_seconds", "guest_pay_window_minutes", "waiter_grace_seconds"]);
+  // Each end of each range saves; one step outside is refused. Read from the
+  // answer, so a range that moves moves the screen with it.
+  for (const [key, { min, max }] of Object.entries(limits as Record<string, { min: number; max: number }>)) {
+    for (const inside of [min, max]) assertEquals(validateMoneyChanges({ [key]: inside }).ok, true, `${key} ${inside}`);
+    for (const outside of [min - 1, max + 1]) assertEquals(validateMoneyChanges({ [key]: outside }).ok, false, `${key} ${outside}`);
+  }
+  // A save answers the ranges too, and no rate: the card keeps the one it read.
+  const saved = await (await save(fakeAdmin(row), { config: { buying_paused: true } })).json();
+  assertEquals(saved.limits, MONEY_LIMITS);
+  assertEquals("fx" in saved, false);
+});
+
+Deno.test("money: the read carries each rate with its date, and a rate that cannot be read never fails it", async () => {
+  const row: Row = { money_config: { buying_paused: true }, updated_at: stamp(0), updated_by: null };
+  const rates: MoneyFxRow[] = [
+    { quote: "MXN", rate: "18.4213", rate_date: "2026-12-04" },
+    { quote: "CAD", rate: null, rate_date: null, error: "Exchange rate unavailable, try again later" },
+  ];
+  const res = await readMoneySection(fakeAdmin(row), CONFIG_SECTIONS.money, () => Promise.resolve(rates));
+  assertEquals(res.status, 200);
+  const body = await res.json();
+  assertEquals(body.fx, rates);
+  assertEquals(body.config.buying_paused, true);
+  // The door's own reader, on a database that cannot answer: one row per
+  // voucher currency but the dollar, each without a rate, and still a 200.
+  // The read of fx_daily_rates fails before any fetch, so nothing leaves.
+  const real = await readConfigSection(fakeAdmin(row), "money");
+  assertEquals(real.status, 200);
+  const fx = (await real.json()).fx as MoneyFxRow[];
+  assertEquals(fx.map((r) => r.quote), ["MXN", "CAD"]);
+  for (const r of fx) assertEquals([r.rate, r.rate_date], [null, null]);
+  // Nothing was written by a read.
+  assertEquals(row, { money_config: { buying_paused: true }, updated_at: stamp(0), updated_by: null });
 });
 
 Deno.test("money: the section and the wallet's reader agree on the keys they share", () => {
