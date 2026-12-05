@@ -54,6 +54,7 @@ function deps(over: Partial<RequestDeps> = {}): RequestDeps & { inserted: NewLin
     pending: () => Promise.resolve(null),
     approvedLines: () => Promise.resolve([]),
     rate: () => Promise.resolve({ ok: true, quote: "MXN", rate: "18.00000000", rate_date: "2026-12-02", source: "ecb" }),
+    takeSlot: () => Promise.resolve({ status: "allowed" }),
     insert: (r) => {
       inserted.push(r);
       return Promise.resolve(row({ ...r, fx_rate: r.fx_rate, id: "44444444-4444-4444-8444-444444444444" }));
@@ -552,4 +553,47 @@ Deno.test("sizes: the catalog marks each size by the same rule, with the sentenc
     [false, "Couldn't read your credit lines. Reload the page."],
   ]);
   assertEquals(markCatalogOptions(options, [])[0].local_cents, 1_800_000, "the preview amount is kept");
+});
+
+// MESITA-5766: the monthly request limit is the last step before the write.
+Deno.test("limit: a request past the month's number is request_limit with retry_at; nothing stored", async () => {
+  const d = deps({ takeSlot: () => Promise.resolve({ status: "refused", retryAt: "2027-01-03T12:00:00Z" }) });
+  const r = await requestCreditLine(d, ask);
+  assertEquals(r.ok ? null : [r.code, r.extra], ["request_limit", { retry_at: "2027-01-03T12:00:00Z" }]);
+  assertEquals(d.inserted.length, 0);
+  assertEquals(CREDIT_LINE_ERRORS.request_limit, { status: 429, retryable: false });
+});
+
+Deno.test("limit: taken after every other guard, so a refused request spends no slot; a replay takes none", async () => {
+  let taken = 0;
+  const takeSlot = () => (taken++, Promise.resolve({ status: "allowed" as const }));
+  // Each guard before it refuses with the slot untouched.
+  for (const over of [
+    { isOwner: false },
+    { pending: () => Promise.resolve(row()) },
+    { rate: () => Promise.resolve({ ok: true as const, quote: "MXN", rate: "18.5", rate_date: "2026-12-03", source: "ecb" as const }) },
+  ] as Partial<RequestDeps>[]) {
+    const r = await requestCreditLine(deps({ ...over, takeSlot }), ask);
+    assertEquals(r.ok, false);
+  }
+  assertEquals((await requestCreditLine(deps({ takeSlot }), { ...ask, terms_version: null })).ok, false);
+  assertEquals(taken, 0);
+  // A replay of a stored request answers it with no slot taken.
+  const stored = row({ questionnaire: answered() });
+  const replay = await requestCreditLine(deps({ takeSlot, byRequestId: () => Promise.resolve(stored) }), ask);
+  assertEquals([replay.ok && replay.replay, taken], [true, 0]);
+  // A new request in order takes exactly one.
+  assertEquals((await requestCreditLine(deps({ takeSlot }), ask)).ok, true);
+  assertEquals(taken, 1);
+});
+
+Deno.test("limit: a take that could not be asked throws and stores nothing", async () => {
+  const d = deps({ takeSlot: () => Promise.resolve({ status: "failed", error: "limit_take: boom" }) });
+  let threw = false;
+  try {
+    await requestCreditLine(d, ask);
+  } catch {
+    threw = true;
+  }
+  assertEquals([threw, d.inserted.length], [true, 0]);
 });

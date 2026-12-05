@@ -12,6 +12,7 @@ import { Sheet } from "@/components/sheet";
 import { StatusBox, type TicketStatus } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
+import { useT } from "@/lib/i18n/useT";
 import { colors, disabledOpacity, radius, space } from "@/theme";
 
 import { answerBill, listPayPlaces, readPayCode, type PayCode, type PayCodeRead } from "../api";
@@ -42,6 +43,7 @@ export function CodeScreen({
   onClose: () => void;
   initialBillId?: string | null;
 }) {
+  const t = useT();
   const [read, setRead] = useState<PayCodeRead | null>(null);
   const [kept, setKept] = useState<PayCode | null>(null);
   const [misses, setMisses] = useState(0);
@@ -314,6 +316,9 @@ export function CodeScreen({
       {stale ? <Text role="small" tone="muted">{connectionLine(bill)}</Text> : null}
       {phase === "writing" && read?.typing ? <Writing typing={read.typing} currency={bill?.currency ?? "usd"} /> : null}
       {phase === "qr" ? <Qr code={code} failed={failed && !code} open={bill?.state === "open"} onRetry={() => void mint()} /> : null}
+      {phase === "qr" && read?.checkoutLimit && bill?.state !== "open" ? (
+        <Text role="body" tone="danger" accessibilityLiveRegion="polite">{t("pay.checkoutLimit")}</Text>
+      ) : null}
       {phase === "qr" && placeId === "" ? <YourCredits places={places.data ?? []} /> : null}
       {phase === "declined" && bill ? <Declined bill={bill} /> : null}
       {phase === "over" && bill ? <Over bill={bill} back={held.includes(bill.id)} heading={endedHeading} /> : null}

@@ -232,6 +232,9 @@ export type OfferInput = {
   /** MESITA-5746: the account requirements this guest lacks. Absent while
    *  the Welcome rules are off or the guest is anonymous: no such gate. */
   welcomeMissing?: readonly WelcomeRequirement[];
+  /** MESITA-5875: under the Welcome rules a read of the guest's facts
+   *  failed; Welcome alone reads `paused` (a moment, not a verdict). */
+  welcomeUnread?: boolean;
   /** The package's voucher bonuses (MESITA-5134) and stored prices
    *  (MESITA-5551); absent reads the fallbacks. */
   voucherBonus?: VoucherBonusBps;
@@ -285,8 +288,11 @@ export function welcomeRequirementsError(missing: readonly WelcomeRequirement[])
  *  screen's offer (offerFrom) and the list rows (guestSell, MESITA-4207).
  *  MESITA-5746: "used" comes first (nothing the guest completes brings a
  *  first time back), then the account requirements. */
-export function guestReason(k: MoneyVoucherKey, g: GuestBlocks): "used" | "requirements_missing" | null {
+export function guestReason(k: MoneyVoucherKey, g: GuestBlocks): "used" | "requirements_missing" | "paused" | null {
   if (k !== "voucher_welcome") return null;
+  // MESITA-5875: the facts were not read, so Welcome is neither sold nor
+  // refused on them; "paused" is the guest's "for a moment".
+  if (g.welcomeUnread) return "paused";
   if (g.welcomeUsed) return "used";
   if (g.welcomeMissing && g.welcomeMissing.length > 0) return "requirements_missing";
   return null;
@@ -382,8 +388,9 @@ export async function readWelcomeUsed(admin: SupabaseClient, consumerId: string 
 }
 
 /** One guest's blocks at one place, as offerFrom reads them. `welcomeMissing`
- *  is set only while the Welcome rules are on (MESITA-5746). */
-export type GuestBlocks = { welcomeUsed: boolean; welcomeMissing?: readonly WelcomeRequirement[] };
+ *  is set only while the Welcome rules are on (MESITA-5746); `welcomeUnread`
+ *  only when, under them, a read failed (MESITA-5875). */
+export type GuestBlocks = { welcomeUsed: boolean; welcomeMissing?: readonly WelcomeRequirement[]; welcomeUnread?: boolean };
 
 /** Whether the Welcome rules (MESITA-5746, flag `welcome_rules`) are on,
  *  read now. Off, every answer here is the rule from before them. Never
@@ -460,6 +467,25 @@ export async function readWelcomeBlocks(
   return welcomeBlocksFrom(placeIds, missing, notFirstTime);
 }
 
+/** MESITA-5875: one guest's Welcome blocks at one place, as voucherOffer
+ *  reads them. The flag first, then only the rule it names: under the
+ *  Welcome rules the four facts and never readWelcomeUsed; off, the one
+ *  Welcome purchase read, as before. A failed read under the rules is logged
+ *  and reads `welcomeUnread`: Welcome alone is off the offer, the other
+ *  vouchers sell. Off, a failed read still throws, as before. */
+export async function readOfferWelcome(admin: SupabaseClient, consumerId: string | null, placeId: string): Promise<GuestBlocks> {
+  // An anonymous guest: sign-in comes first, no rule to read.
+  if (!consumerId) return { welcomeUsed: false };
+  try {
+    const ruled = await readWelcomeBlocks(admin, consumerId, [placeId]);
+    if (ruled) return ruled.get(placeId) ?? { welcomeUsed: false };
+  } catch (err) {
+    console.error("[vouchers] welcome_read_failed", JSON.stringify({ place_id: placeId, message: err instanceof Error ? err.message : String(err) }));
+    return { welcomeUsed: false, welcomeUnread: true };
+  }
+  return { welcomeUsed: await readWelcomeUsed(admin, consumerId, placeId) };
+}
+
 /** The vouchers a place's list row sells, minus this guest's own blocks
  *  (MESITA-4207): Home's and Search's chips agree with the place screen's
  *  Offers. No blocks (anonymous, or a place the guest never bought at)
@@ -529,23 +555,22 @@ export async function voucherOffer(
   livemode: boolean,
 ): Promise<VoucherOffer> {
   const currency = String(place.currency ?? MONEY_CURRENCY).toLowerCase();
-  const [settings, account, config, balance, welcomeUsed, rates, prices, room, previewOrder, ruled] = await Promise.all([
+  const [settings, account, config, balance, welcome, rates, prices, room, previewOrder] = await Promise.all([
     readSettings(admin, place.id),
     readAccount(admin, place.id),
     readMoneyConfig(admin),
     readPlaceBalance(admin, consumerId, place.id, currency, livemode),
-    readWelcomeUsed(admin, consumerId, place.id),
+    // MESITA-5746/5875: the four facts while the Welcome rules are on, the
+    // Welcome purchase while they are off; under the rules a failed read
+    // takes Welcome alone off the offer.
+    readOfferWelcome(admin, consumerId, place.id),
     readCashbackRates(admin, place.id),
     // MESITA-5551: the stored prices, fresh at every read.
     readVoucherPrices(admin),
     readCreditRoom(admin, place.id, currency, livemode),
     // Never throws: a failed read is the fixed order (MESITA-5158).
     readPreviewOrder(admin),
-    // MESITA-5746: the four facts while the Welcome rules are on; null while
-    // they are off, and for an anonymous guest (sign-in comes first).
-    consumerId ? readWelcomeBlocks(admin, consumerId, [place.id]) : null,
   ]);
-  const welcome: GuestBlocks = ruled?.get(place.id) ?? { welcomeUsed };
   const offer = offerFrom({
     settings,
     account,

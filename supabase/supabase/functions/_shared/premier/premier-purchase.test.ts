@@ -17,6 +17,8 @@ import {
   settleRefillPurchase,
 } from "./premier-purchase.ts";
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
+import type { AuthedUser } from "../core/auth.ts";
+import { startRefill } from "./refill-checkout.ts";
 
 type Result = { data?: unknown; error: { message: string } | null };
 
@@ -202,4 +204,271 @@ Deno.test("settle: a refund Stripe refuses leaves refund_needed", async () => {
   });
   const { stripe } = fakeStripe({ "GET checkout/sessions/cs_1": PAID_SESSION, "POST refunds": new Error("boom") });
   assertEquals(await settleRefillPurchase(admin, stripe, OPEN, T0), "refund_needed");
+});
+
+// ── MESITA-5703: the server names the purchase (genesis_premier_plans) ──────
+// A small in-memory database: premier_refill_purchases keeps its rows and
+// answers the filters startRefill uses; the RPCs answer the place's state
+// from `place`; app_config holds the flag. Stripe records every call and
+// answers each Checkout session from `sessions`.
+
+type Row = Record<string, unknown> & { id: string; status: string; created_at: string };
+type Place = { kind: "new" | "upgrade" | "renew"; refused?: string; proDaysLeft: number; proEnds: string; until: string };
+
+function shop(place: Place, opts: { flag: boolean }) {
+  const rows: Row[] = [];
+  const rpcs: Array<{ name: string; args: Record<string, unknown> }> = [];
+  const applied = new Set<string>(); // the replay keys the settle wrote
+  let seq = 0;
+  const admin = {
+    rpc: async (name: string, args: Record<string, unknown>) => {
+      rpcs.push({ name, args });
+      await Promise.resolve();
+      if (name === "premier_refill_check") {
+        const tier = args.p_tier as number;
+        if (place.refused && (tier === 1 || place.refused !== "downgrade")) {
+          return { data: { result: "refused", code: place.refused, kind: place.kind, level: 2, name: "Bar", already: true, until: place.until }, error: null };
+        }
+        if (place.kind === "upgrade" && !args.p_upgrade_ok) {
+          return { data: { result: "refused", code: "upgrade_needed", kind: "upgrade", level: 1, name: "Bar", already: false, until: place.proEnds }, error: null };
+        }
+        return { data: { result: "ok", kind: place.kind, level: place.kind === "new" ? 0 : tier, name: "Bar", already: place.kind === "renew", until: place.kind === "upgrade" ? place.proEnds : place.until }, error: null };
+      }
+      if (name === "premier_upgrade_quote") {
+        // The database's formula (MESITA-5677): (Max − Pro) × days left ÷ 365, half up.
+        const diff = (args.p_max_cents as number) - (args.p_pro_cents as number);
+        return { data: { result: "ok", days_left: place.proDaysLeft, ends_at: place.proEnds, amount_cents: Math.round(diff * place.proDaysLeft / 365) }, error: null };
+      }
+      if (name === "premier_refill_settle") {
+        const row = rows.find((r) => r.id === args.p_purchase_id)!;
+        if (row.status === "granted") return { data: { outcome: "granted", replayed: true }, error: null };
+        const key = `purchase:${row.id}`;
+        const replayed = applied.has(key);
+        applied.add(key);
+        row.status = "granted";
+        row.ends_at = row.kind === "upgrade" ? place.proEnds : place.until;
+        return { data: { outcome: "granted", replayed, via: row.kind === "upgrade" ? "premier_upgrade_apply" : "premier_add_days" }, error: null };
+      }
+      throw new Error(`unexpected rpc ${name}`);
+    },
+    from: (table: string) => {
+      const filters: Array<[string, unknown]> = [];
+      let insert: Record<string, unknown> | null = null;
+      let patch: Record<string, unknown> | null = null;
+      const matching = () => rows.filter((r) => filters.every(([k, v]) => r[k] === v));
+      const run = async () => {
+        await Promise.resolve();
+        if (table === "app_config") return { data: { feature_flags: { genesis_premier_plans: opts.flag } }, error: null };
+        if (table !== "premier_refill_purchases") return { data: table === "place_members" ? [] : null, error: null };
+        if (insert) {
+          const row = { id: `pur-${++seq}`, status: "open", stripe_checkout_session_id: null, created_at: new Date(Date.now() + seq).toISOString(), ...insert } as Row;
+          rows.push(row);
+          return { data: { id: row.id }, error: null };
+        }
+        if (patch) {
+          const hit = matching();
+          for (const r of hit) Object.assign(r, patch);
+          return { data: hit.map((r) => ({ id: r.id, status: r.status })), error: null };
+        }
+        return { data: matching().map((r) => ({ ...r })), error: null };
+      };
+      const c: Record<string, unknown> = {};
+      for (const m of ["select", "order", "limit", "is", "in", "gt", "lt"]) c[m] = () => c;
+      c.eq = (k: string, v: unknown) => (filters.push([k, v]), c);
+      c.insert = (row: Record<string, unknown>) => ((insert = row), c);
+      c.update = (p: Record<string, unknown>) => ((patch = p), c);
+      c.upsert = () => c;
+      c.single = run;
+      c.maybeSingle = async () => {
+        const r = await run();
+        return { ...r, data: Array.isArray(r.data) ? (r.data[0] ?? null) : r.data };
+      };
+      c.then = (ok: (v: unknown) => unknown, no?: (e: unknown) => unknown) => run().then(ok, no);
+      return c;
+    },
+  } as unknown as SupabaseClient;
+
+  const calls: string[] = [];
+  const params: Record<string, unknown>[] = [];
+  const sessions: Record<string, Record<string, unknown>> = {};
+  let cs = 0;
+  const stripe: StripeCall = async (method, path, body) => {
+    calls.push(`${method} ${path}`);
+    await Promise.resolve();
+    if (path === "customers") return { id: "cus_1" };
+    if (method === "POST" && path === "checkout/sessions") {
+      const id = `cs_${++cs}`;
+      const p = body as Record<string, unknown> & { metadata: Record<string, string>; line_items: Array<{ price_data: { unit_amount: number } }> };
+      params.push(p);
+      sessions[id] = {
+        id,
+        url: `https://checkout.stripe.com/c/pay/${id}`,
+        status: "open",
+        payment_status: "unpaid",
+        metadata: p.metadata,
+        amount_total: p.line_items[0].price_data.unit_amount,
+        currency: "usd",
+        livemode: false,
+      };
+      return sessions[id];
+    }
+    if (method === "GET" && path.startsWith("checkout/sessions/")) return sessions[decodeURIComponent(path.split("/")[2])] ?? {};
+    return {};
+  };
+  return { admin, rows, rpcs, applied, stripe, calls, params, sessions };
+}
+
+const PLACE_ID = "00000000-0000-4000-8000-0000000000aa";
+const GUEST_A = "00000000-0000-4000-8000-00000000c001";
+const GUEST_B = "00000000-0000-4000-8000-00000000c002";
+const PRO_ENDS = "2027-06-22T12:00:00Z";
+const PRO_200: Place = { kind: "upgrade", proDaysLeft: 200, proEnds: PRO_ENDS, until: PRO_ENDS };
+
+async function buy(s: ReturnType<typeof shop>, tier: 1 | 2, who = GUEST_A) {
+  const user = { id: who, email: null } as unknown as AuthedUser;
+  const res = await startRefill({ admin: s.admin, user }, { placeId: PLACE_ID, tier, returnUrl: "https://mesita.ai/p" }, { stripe: s.stripe, livemode: false });
+  return { status: res.status, body: await res.json() as Record<string, unknown> };
+}
+
+const asPurchase = (r: Row) => r as unknown as RefillPurchase;
+const paid = (s: ReturnType<typeof shop>, id: string) => Object.assign(s.sessions[id], { status: "complete", payment_status: "paid", payment_intent: `pi_${id}` });
+
+Deno.test("plans on: a Pro place with 200 days left buying Max pays 49315 cents once and stays Max to the same day", async () => {
+  const s = shop(PRO_200, { flag: true });
+  const { status, body } = await buy(s, 2);
+  assertEquals(status, 200);
+  assertEquals(body.url, "https://checkout.stripe.com/c/pay/cs_1");
+  assertEquals(body.notice, "Mesita Pro becomes Mesita Max until Jun 22; you pay only the difference");
+  const check = s.rpcs.find((r) => r.name === "premier_refill_check")!;
+  assertEquals(check.args.p_upgrade_ok, true);
+  assertEquals(s.rpcs.find((r) => r.name === "premier_upgrade_quote")!.args, { p_place_id: PLACE_ID, p_pro_cents: 9900, p_max_cents: 99900 });
+
+  const line = (s.params[0] as { line_items: Array<{ price_data: { unit_amount: number; currency: string; product_data: { name: string } } }> }).line_items[0];
+  assertEquals(line.price_data.unit_amount, 49315);
+  assertEquals(line.price_data.currency, "usd");
+  assertEquals(line.price_data.product_data.name, "Upgrade · Mesita Pro to Mesita Max · Max visibility boost · US$493.15 until Jun 22 · Bar");
+  assertEquals((s.params[0] as { metadata: Record<string, string> }).metadata.purchase_kind, "upgrade");
+  assertEquals(s.rows.length, 1);
+  assertEquals([s.rows[0].kind, s.rows[0].tier, s.rows[0].days, s.rows[0].amount_cents], ["upgrade", 2, 200, 49315]);
+
+  // Paid: the poll and the cron settle at once, then the poll again.
+  paid(s, "cs_1");
+  const row = asPurchase({ ...s.rows[0], stripe_checkout_session_id: "cs_1" });
+  s.rows[0].stripe_checkout_session_id = "cs_1";
+  const [poll, cron] = await Promise.all([
+    settleRefillPurchase(s.admin, s.stripe, row, Date.now()),
+    settleRefillPurchase(s.admin, s.stripe, row, Date.now()),
+  ]);
+  assertEquals([poll, cron], ["granted", "granted"]);
+  assertEquals([...s.applied], [`purchase:${s.rows[0].id}`]);
+  assertEquals(s.rows[0].ends_at, PRO_ENDS, "the end date does not move");
+  const before = s.calls.length;
+  assertEquals(await settleRefillPurchase(s.admin, s.stripe, asPurchase(s.rows[0]), Date.now()), "granted");
+  assertEquals(s.calls.length, before, "a granted purchase calls nothing");
+  assertEquals(s.calls.filter((c) => c === "POST refunds"), []);
+});
+
+Deno.test("plans on: a session whose amount differs from the stored quote is never settled", async () => {
+  const s = shop(PRO_200, { flag: true });
+  await buy(s, 2);
+  s.rows[0].stripe_checkout_session_id = "cs_1";
+  paid(s, "cs_1").amount_total = 99900; // the full Max price, not the quote
+  assertEquals(await settleRefillPurchase(s.admin, s.stripe, asPurchase(s.rows[0]), Date.now()), "open");
+  assertEquals(s.rpcs.some((r) => r.name === "premier_refill_settle"), false);
+  assertEquals(s.applied.size, 0);
+});
+
+Deno.test("plans on: renewing a running Pro year charges the full price once, queued after the year", async () => {
+  const until = "2028-06-22T12:00:00Z";
+  const s = shop({ kind: "renew", proDaysLeft: 200, proEnds: PRO_ENDS, until }, { flag: true });
+  const { status } = await buy(s, 1);
+  assertEquals(status, 200);
+  assertEquals(s.rpcs.some((r) => r.name === "premier_upgrade_quote"), false);
+  const line = (s.params[0] as { line_items: Array<{ price_data: { unit_amount: number; product_data: { name: string } } }> }).line_items[0];
+  assertEquals(line.price_data.unit_amount, 9900);
+  assertEquals(line.price_data.product_data.name, "Renewal · Mesita Pro · High visibility boost · US$99 for one more year · Bar");
+  assertEquals([s.rows[0].kind, s.rows[0].days, s.rows[0].amount_cents], ["renew", 365, 9900]);
+
+  // A second press while the first Checkout is open answers that Checkout.
+  const again = await buy(s, 1);
+  assertEquals(again.body, { ok: true, url: "https://checkout.stripe.com/c/pay/cs_1", resumed: true });
+  assertEquals(s.calls.filter((c) => c === "POST checkout/sessions").length, 1);
+  assertEquals(s.rows.length, 1);
+
+  s.rows[0].stripe_checkout_session_id = "cs_1";
+  paid(s, "cs_1");
+  assertEquals(await settleRefillPurchase(s.admin, s.stripe, asPurchase(s.rows[0]), Date.now()), "granted");
+  assertEquals(s.rows[0].ends_at, until, "the renewal ends a year after the running one");
+});
+
+Deno.test("plans on: Pro for a Max place is refused downgrade before any row or Stripe call", async () => {
+  const s = shop({ kind: "renew", refused: "downgrade", proDaysLeft: 0, proEnds: PRO_ENDS, until: PRO_ENDS }, { flag: true });
+  const { status, body } = await buy(s, 1);
+  assertEquals(status, 200);
+  assertEquals(body.code, "downgrade");
+  assertEquals(s.rows.length, 0);
+  assertEquals(s.calls, []);
+});
+
+Deno.test("plans on: another guest's open Checkout for the tier answers in_progress; an expired one clears the way", async () => {
+  const s = shop({ kind: "new", proDaysLeft: 0, proEnds: PRO_ENDS, until: "2027-12-04T00:00:00Z" }, { flag: true });
+  assertEquals((await buy(s, 2, GUEST_A)).status, 200);
+  const other = await buy(s, 2, GUEST_B);
+  assertEquals([other.status, other.body.code], [409, "in_progress"]);
+  assertEquals(s.rows.length, 1);
+
+  s.sessions.cs_1.status = "expired";
+  const next = await buy(s, 2, GUEST_B);
+  assertEquals(next.status, 200);
+  assertEquals(next.body.url, "https://checkout.stripe.com/c/pay/cs_2");
+  assertEquals(s.rows.map((r) => r.status), ["expired", "open"]);
+});
+
+Deno.test("plans on: two starts at once never open two Checkouts for one place and tier", async () => {
+  for (const who of [[GUEST_A, GUEST_A], [GUEST_A, GUEST_B]]) {
+    const s = shop(PRO_200, { flag: true });
+    const answers = await Promise.all(who.map((g) => buy(s, 2, g)));
+    const sessions = s.calls.filter((c) => c === "POST checkout/sessions").length;
+    assertEquals(sessions <= 1, true, `${sessions} Checkouts`);
+    for (const a of answers) {
+      assertEquals(a.status === 200 ? typeof a.body.url : a.body.code, a.status === 200 ? "string" : "in_progress");
+    }
+    assertEquals(s.rows.filter((r) => r.status === "open").length, sessions);
+    // Whoever stepped back closed its own row: the next press opens one.
+    if (sessions === 0) {
+      const retry = await buy(s, 2, who[0]);
+      assertEquals(retry.status, 200);
+      assertEquals(s.calls.filter((c) => c === "POST checkout/sessions").length, 1);
+    }
+  }
+});
+
+Deno.test("a purchase another start expired while Stripe was slow hands out no url and closes its Checkout", async () => {
+  const s = shop(PRO_200, { flag: true });
+  const inner = s.stripe;
+  s.stripe = async (method, path, body, opts) => {
+    const out = await inner(method, path, body, opts);
+    if (method === "POST" && path === "checkout/sessions") for (const r of s.rows) r.status = "expired";
+    return out;
+  };
+  const { status, body } = await buy(s, 2);
+  assertEquals(status, 502);
+  assertEquals(body.url, undefined);
+  assertEquals(s.calls.includes("POST checkout/sessions/cs_1/expire"), true);
+  assertEquals(s.rows[0].stripe_checkout_session_id, null);
+});
+
+Deno.test("plans off: the sale is today's full pack, the check never sells an upgrade", async () => {
+  const fresh = shop({ kind: "new", proDaysLeft: 0, proEnds: PRO_ENDS, until: "2027-12-04T00:00:00Z" }, { flag: false });
+  assertEquals((await buy(fresh, 2)).status, 200);
+  assertEquals("p_upgrade_ok" in fresh.rpcs[0].args, false);
+  assertEquals("kind" in fresh.rows[0], false, "the column's default, new");
+  assertEquals([fresh.rows[0].days, fresh.rows[0].amount_cents], [365, 99900]);
+  assertEquals("purchase_kind" in (fresh.params[0] as { metadata: Record<string, string> }).metadata, false);
+
+  const pro = shop(PRO_200, { flag: false });
+  const { body } = await buy(pro, 2);
+  assertEquals(body.code, "upgrade_needed");
+  assertEquals(pro.calls, []);
+  assertEquals(pro.rows.length, 0);
 });

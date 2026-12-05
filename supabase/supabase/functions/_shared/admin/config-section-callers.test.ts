@@ -94,10 +94,7 @@ Deno.test("every section the admin console sends exists in the registry", async 
  * the test below fails the moment the console sends the key, so an entry
  * cannot outlive its page.
  */
-const PAGE_PENDING: Record<string, string> = {
-  // The push switches (MESITA-5697); the page is Admin › Manage › Notifications.
-  notifications: "MESITA-5728",
-};
+const PAGE_PENDING: Record<string, string> = {};
 
 Deno.test("every registry section is reachable from the admin console", async () => {
   const sent = new Set(await sectionsTheConsoleSends());

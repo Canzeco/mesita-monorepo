@@ -287,11 +287,95 @@ Deno.test("fee: a lost dispute returns no application fee; the row keeps what St
     { admin: fake2.client, stripe: feeStripe(250, { ...charge, amount_refunded: 5000 }), livemode: false },
     event("charge.dispute.closed", dispute("lost", { charge: "ch_f", payment_intent: "pi_f", amount: 15000 })),
   );
+  // MESITA-5839: the hold ends before the fee is read.
   assertEquals(fake2.rpcs.map((c) => [c.name, c.args.p_amount_refunded ?? c.args.p_fee_returned ?? null]), [
     ["wallet_refund_purchase", 20000],
-    ["wallet_fee_returned", 250],
     ["wallet_dispute_hold_close", null],
+    ["wallet_fee_returned", 250],
   ]);
+});
+
+// ── MESITA-5839 (money): on a lost dispute the fee is read only after the
+//    hold has ended, so a fee read that fails never keeps the guest's credit
+//    held. The event still answers 500; the retry reverses and ends nothing
+//    twice (both RPCs are replay-safe, modelled here as SQL answers them) and
+//    records the fee. ──────────────────────────────────────────────────────────
+
+Deno.test("fee: lost dispute with the fee read failing ends the hold, answers 500; the retry records the fee and reverses or ends nothing twice", async () => {
+  const ledger = { reversed: 0, holdEnded: 0, feeReturned: null as number | null };
+  const store = eventRows(feeChargeTable);
+  const fake = fakeAdmin({
+    table: store.table,
+    rpc: (name, args) => {
+      if (name === "wallet_refund_purchase") {
+        if (ledger.reversed > 0) return { data: { ok: true, outcome: "already_applied", status: "refunded" } };
+        ledger.reversed++;
+        return refundOk();
+      }
+      if (name === "wallet_dispute_hold_close") {
+        if (ledger.holdEnded > 0) return { data: { ok: true, outcome: "already_closed", freed_cents: 0 } };
+        ledger.holdEnded++;
+        return { data: { ok: true, outcome: "ended", freed_cents: 20000 } };
+      }
+      if (name === "wallet_fee_returned") {
+        ledger.feeReturned = Math.max(ledger.feeReturned ?? 0, args.p_fee_returned as number);
+        return { data: { ok: true } };
+      }
+      return { data: { ok: true } };
+    },
+  });
+  let feeDown = true;
+  const charge = { id: "ch_f", amount: 20000, amount_refunded: 5000, currency: "mxn", payment_intent: "pi_f", application_fee: "fee_f" };
+  const stripe: StripeCall = (_m, path) => {
+    if (path === "application_fees/fee_f") {
+      return feeDown ? Promise.reject(new Error("stripe down")) : Promise.resolve({ id: "fee_f", amount: 1000, amount_refunded: 250, currency: "mxn" });
+    }
+    if (path === "charges/ch_f") return Promise.resolve(charge);
+    return Promise.reject(new Error(`unexpected ${path}`));
+  };
+  const e = event("charge.dispute.closed", dispute("lost", { charge: "ch_f", payment_intent: "pi_f", amount: 15000 }));
+
+  const first = await handleConnectEvent({ admin: fake.client, stripe, livemode: false }, e);
+  assertEquals(first.status, 500);
+  assertEquals([ledger.reversed, ledger.holdEnded, ledger.feeReturned], [1, 1, null]);
+  assertEquals(fake.rpcs.map((c) => c.name), ["wallet_refund_purchase", "wallet_dispute_hold_close"]);
+  assertEquals(store.rows.has(e.id), false);
+
+  feeDown = false;
+  const retry = await handleConnectEvent({ admin: fake.client, stripe, livemode: false }, e);
+  assertEquals(retry.status, 200);
+  assertEquals(retry.body.fee_returned_cents, 250);
+  assertEquals([ledger.reversed, ledger.holdEnded, ledger.feeReturned], [1, 1, 250]);
+  assertEquals(typeof store.rows.get(e.id)?.processed_at, "string");
+});
+
+Deno.test("fee: a fee in another currency than its rows records nothing and leaves a finding on Money issues", async () => {
+  const fake = fakeAdmin({ table: feeChargeTable, rpc: refundOk });
+  const stripe: StripeCall = (_m, path) =>
+    path === "application_fees/fee_f"
+      ? Promise.resolve({ id: "fee_f", amount: 50, amount_refunded: 50, currency: "usd" })
+      : Promise.reject(new Error(`unexpected ${path}`));
+  const r = await handleConnectEvent(
+    { admin: fake.client, stripe, livemode: false },
+    event("charge.refunded", { id: "ch_f", payment_intent: "pi_f", amount: 20000, amount_refunded: 20000, currency: "mxn", application_fee: "fee_f" }),
+  );
+  assertEquals(r.status, 200);
+  assertEquals(r.body.fee_returned_cents, undefined);
+  assertEquals(fake.rpcs.map((c) => c.name), ["wallet_refund_purchase"]);
+  const finding = fake.ops.find((o) => o.table === "wallet_reconcile_findings" && o.kind === "insert");
+  const p = finding?.payload as Record<string, unknown>;
+  assertEquals([p.check_key, p.subject_kind, p.subject_id], ["fee_currency_mismatch", "purchase", PURCHASE]);
+  assertEquals((p.detail as Record<string, unknown>).fee_currency, "usd");
+});
+
+Deno.test("fee: once Stripe's number is written, a fee_returned_failed finding on the row is cleared", async () => {
+  const fake = fakeAdmin({ table: feeChargeTable, rpc: refundOk });
+  await handleConnectEvent(
+    { admin: fake.client, stripe: feeStripe(250), livemode: false },
+    event("charge.refunded", { id: "ch_f", payment_intent: "pi_f", amount: 20000, amount_refunded: 5000, currency: "mxn", application_fee: "fee_f" }),
+  );
+  const cleared = fake.ops.find((o) => o.table === "wallet_reconcile_findings" && o.kind === "delete");
+  assertEquals(cleared?.filters, { check_key: "fee_returned_failed", subject_kind: "purchase", subject_id: PURCHASE });
 });
 
 Deno.test("fee: a fee read that fails answers 500 and forgets the event; Stripe's retry records it though the refund is already applied", async () => {

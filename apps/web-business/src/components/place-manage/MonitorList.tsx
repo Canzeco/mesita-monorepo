@@ -20,6 +20,7 @@ import {
   customerHref,
   customerListHref,
   EMPTY,
+  invoiceLine,
   linkHref,
   linkKindPage,
   linkLabel,
@@ -134,6 +135,7 @@ export function MonitorRowModal({
   row,
   timezone,
   note = null,
+  invoice = VOUCHER_INVOICE_LINE,
   onClose,
 }: {
   placeId: string;
@@ -143,6 +145,9 @@ export function MonitorRowModal({
   /** A voucher row: the line where a refund would be (MESITA-5649). A voucher
    *  row has no refund button; only Mesita staff refund a voucher purchase. */
   note?: string | null;
+  /** A voucher ticket's invoice line (MESITA-5876): the stored wording, in
+   *  the owner's language; the default when the page carried none. */
+  invoice?: string;
   onClose: () => void;
 }) {
   const name = row.guest ?? "Deleted guest";
@@ -181,7 +186,7 @@ export function MonitorRowModal({
       {voucher?.credits ? <SplitBarView bar={voucher.credits} /> : null}
       <dl className={cn("flex flex-col", (voucher?.paid || voucher?.credits) && "border-border mt-1 border-t pt-1")}>{lines}</dl>
       {kind === "vouchers" && note ? <p className="text-muted-foreground border-border mt-2 border-t pt-3 text-sm">{note}</p> : null}
-      {voucher ? <p className="text-muted-foreground pt-2 text-sm">{VOUCHER_INVOICE_LINE}</p> : null}
+      {voucher ? <p className="text-muted-foreground pt-2 text-sm">{invoice}</p> : null}
     </RowModal>
   );
 }
@@ -357,6 +362,7 @@ export function MonitorList({
           timezone={page.timezone}
           // The modal opens on a click, so the browser's language is there to read.
           note={refundNote(page, typeof navigator === "undefined" ? null : navigator.language)}
+          invoice={invoiceLine(page, typeof navigator === "undefined" ? null : navigator.language)}
           onClose={modal.close}
         />
       ) : null}

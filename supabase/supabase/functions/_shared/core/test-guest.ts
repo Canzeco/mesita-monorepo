@@ -50,6 +50,8 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-premier-refill-get": "open",
   // MESITA-5180: a paid place add; the test guest pays for none.
   "consumer-place-create-get": "open",
+  // MESITA-5716: a partner-code check reads and writes nothing to a purchase.
+  "consumer-partner-code-check": "open",
   "consumer-profile-get": "open",
   "consumer-bill-get": "open",
   "consumer-voucher-purchase-get": "open",

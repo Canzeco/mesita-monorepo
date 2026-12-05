@@ -47,7 +47,11 @@
 //                     of the fee is read from Stripe and written on the rows
 //                     (fee.ts recordFeeReturned). A refund the place made on
 //                     its own Stripe account and a lost dispute return none,
-//                     so none is recorded; a charge with no fee reads nothing
+//                     so none is recorded; a charge with no fee reads nothing.
+//                     On a lost dispute the fee is read last, after the hold
+//                     ended (MESITA-5839). A fee returned by hand in Stripe's
+//                     dashboard is Mesita's own webhook's to record
+//                     (premier/platform-events.ts, application_fee.refunded)
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { tellPlace } from "../business/place-live.ts";
@@ -593,15 +597,19 @@ async function dispatch(
       }
       const refunded = typeof charge.amount_refunded === "number" ? charge.amount_refunded : 0;
       const res = await refundGone(admin, row, pi as string, goneCents(charge, refunded, disputed), "dispute_lost");
-      // MESITA-5609: a lost dispute returns no application fee; the ledger
-      // keeps what Stripe says it returned (an earlier refund's share, or 0).
-      const fee = await feeReturned(deps, row, pi as string, charge.application_fee);
       // MESITA-5578: the reversal first (it reads Available, which a hold
       // does not lower), then the hold ends: the held credit is never
       // spendable in between, and the guest never loses it twice.
       // MESITA-5644: a death between the two freezes nothing (the reversal
       // lowered what the hold covers) and Stripe's retry ends the hold.
       if (disputeId && row.kind === "purchase") await disputeHold(admin, disputeId, pi as string, "ended");
+      // MESITA-5609: a lost dispute returns no application fee; the ledger
+      // keeps what Stripe says it returned (an earlier refund's share, or 0).
+      // MESITA-5839: read only after the hold has ended, so a failed fee read
+      // never keeps the guest's credit held. It still answers 500; Stripe's
+      // retry runs the reversal and the end of the hold again (both
+      // replay-safe: no-ops the second time) and records the fee.
+      const fee = await feeReturned(deps, row, pi as string, charge.application_fee);
       return {
         status: 200,
         body: {

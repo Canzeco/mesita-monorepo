@@ -3,7 +3,8 @@
     "prepay": "Prepay",
     "payBill": "Pay Bill",
     "payBillWithAmount": "Pay Bill: use {{amount}} na mesa",
-    "noCheckout": "Sem checkout aqui"
+    "noCheckout": "Sem checkout aqui",
+    "checkoutLimit": "Você atingiu o limite de checkouts do Pay Bill nesta hora. Tente de novo mais tarde."
   },
   "welcome": {
     "unlocks": "Complete estes três para desbloquear o voucher Welcome em todos os lugares.",
@@ -92,7 +93,7 @@
       "title": "Mude sua mesa",
       "now": "{{place}} · agora {{when}}",
       "explain": "Escolha um novo horário e o Mesita liga de novo para {{place}} para confirmar. Sua mesa só muda quando eles disserem sim.",
-      "sent": "Novo horário enviado. O Mesita liga para o lugar assim que ele abrir.",
+      "sent": "Novo horário enviado. O Mesita está ligando para o lugar agora.",
       "failed": "Não foi possível atualizar a reserva.",
       "loading": "Carregando…",
       "loadFailed": "Não foi possível carregar esta reserva. Volte e tente novamente.",
@@ -161,8 +162,8 @@
       "doneWhen": "Quando",
       "donePeople": "Pessoas",
       "callsTest": "O Mesita liga para o seu número, não para {{place}}. Atenda como o garçom.",
-      "callsPlace": "O Mesita liga para {{place}} assim que abrir",
-      "callsPlaceMove": "O Mesita liga para {{place}} assim que abrir para mudar sua mesa",
+      "callsPlace": "O Mesita está ligando para {{place}} agora",
+      "callsPlaceMove": "O Mesita está ligando para {{place}} agora para mudar sua mesa",
       "willUpdate": "Vamos atualizar esta reserva quando o lugar responder.",
       "leftThisMonth": "Restam {{left}} de {{cap}} reservas este mês.",
       "usedCap": "Você já usou suas {{cap}} reservas deste mês.",
@@ -173,5 +174,10 @@
       "paymentFailed": "Seu pagamento não foi aprovado. Tente novamente.",
       "paymentCheckFailed": "Não foi possível verificar seu pagamento. Tente novamente."
     }
+  },
+  "signIn": {
+    "tooManyCodes_one": "Você pediu códigos demais para este número. Tente de novo em {{count}} minuto.",
+    "tooManyCodes_other": "Você pediu códigos demais para este número. Tente de novo em {{count}} minutos.",
+    "tooManyCodesLater": "Você pediu códigos demais para este número. Tente de novo em uma hora."
   }
 }

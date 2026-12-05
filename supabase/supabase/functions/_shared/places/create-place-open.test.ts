@@ -51,7 +51,7 @@ Deno.test("consumer-place-create looks the id up before the quota and never 409s
     await Deno.readTextFile(new URL("./create-place-gates.ts", import.meta.url));
   const lookup = src.indexOf("findPlaceByGooglePlaceId(admin, googlePlaceId)");
   const gate = src.indexOf("enrichCreateOnOpenConsumer");
-  const quota = src.indexOf("consumeConsumerCreateQuota(");
+  const quota = src.indexOf("consumeDailyAddSlot(");
   // Lookup, then the operator's Create-on-open switch, then the quota: an
   // existing row opens whatever the switch says, and a switched-off open
   // spends nothing (MESITA-2298).

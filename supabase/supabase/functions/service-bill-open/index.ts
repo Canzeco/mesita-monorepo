@@ -9,6 +9,10 @@
 //   400 bad_request · 403 scan_needed · 404 code_gone ·
 //   409 too_many | not_over | pay_off (Pay Bill is off here: Mesita's
 //   switch, MESITA-5557, or the owner's on Business › Offers, MESITA-5605)
+//   429 checkout_limit, retry_at (MESITA-5762): the guest started as many new
+//   checkouts this hour as pay_bill_checkouts_per_guest_hour allows. Taken
+//   inside pay_bill_open, so a rescan of a live bill takes no slot; no bill
+//   is written and the hit is logged in app_limit_hits.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";

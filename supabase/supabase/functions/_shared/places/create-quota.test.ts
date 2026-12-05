@@ -1,53 +1,68 @@
 // _shared/places/create-quota.test.ts
 //
-// Guard test 5, create-quota concurrency (MESITA-1247). Mocks
-// place_creation_attempts against consumeConsumerCreateQuota's real
-// algorithm — insert-then-count-then-maybe-delete (create-quota.ts, read in
-// full). The file's own header claims parallel bursts are "self-limiting"
-// because "each request in an N-wide burst sees the whole burst" — that
-// claim is stronger than what insert-then-count actually guarantees under
-// Postgres READ COMMITTED semantics for a truly simultaneous flood.
+// The daily add limit (MESITA-5764): every add door asks limit_take for
+// `places_added_per_account_day` with the account's id, and answers the one
+// `create_quota_exceeded` refusal past it, fail-closed when the take cannot
+// be asked. limit_take's own count, window, hit log and race are pinned by
+// pgTAP (MESITA-5708); the paid door's money cases are in
+// place-create-payment.test.ts.
 //
-// REVIEW FINDING, fixed by rescoping rather than by a cleverer mock
-// (MESITA-1247): an earlier version of this file had a test named
-// "concurrent burst: the cap is never EXCEEDED", built on `Promise.all` over
-// this same in-memory mock, asserting that claim. It was provably unable to
-// exercise the property its name claimed. Why: this mock's `insert()` writes
-// to `store` SYNCHRONOUSLY, inside the promise executor, before the first
-// `await` in consumeConsumerCreateQuota ever suspends. `Array.from({length:
-// N}, fn)` inside `Promise.all` invokes all N calls synchronously up to
-// their first `await` — so all N inserts land in `store` before ANY call's
-// `count()` runs. Every call then sees the SAME final count. There is no JS
-// microtask reordering that changes this: with a synchronous, single
-// shared-array mock, "N calls via Promise.all" and "N calls sequentially"
-// are the same trace. Proven, not asserted: instrumenting the old test
-// printed 0 successes of 25 on every run (every call saw the full 25 and
-// rejected) — the exact degenerate case the reviewer identified, and the
-// reason `successes <= 20` passed regardless of whether the underlying
-// algorithm's window check was broken.
-//
-// The REAL race the header comment gestures at — two genuinely concurrent
-// Postgres connections each committing an INSERT and then reading a COUNT
-// whose MVCC snapshot was taken before the other's commit — has no
-// faithful analog in a single-threaded interpreter: JS never gives two
-// calls a mutually-exclusive view of shared state the way two DB
-// transactions can. Modeling that honestly would mean re-implementing
-// snapshot isolation in the mock (each call gets its own frozen view of
-// `store`, current as of some deliberately-earlier point) — a materially
-// different, higher-stakes piece of test infrastructure than this guard
-// suite's scope, and still wouldn't validate anything about the REAL
-// algorithm (whose fix, if the race is judged worth closing, is a database
-// change — an atomic constraint or advisory lock — not a test change).
-//
-// What stays: the three tests below that provably hold given the mock's
-// real semantics (sequential exactly-20-of-25, rejected-attempt cleanup,
-// per-consumer isolation) — including a `Promise.all` smoke test that
-// concurrent JS invocation doesn't crash or corrupt the store, honestly
-// scoped to what it can show.
-import { assert, assertEquals } from "jsr:@std/assert@1";
-import { consumeConsumerCreateQuota } from "./create-quota.ts";
+// The preview meter (consumer-places-suggest) keeps its insert-then-count
+// over place_creation_attempts. This mock's insert is synchronous, so a
+// Promise.all here is the same trace as a sequential loop: the tests below
+// pin the count, the cleanup and per-consumer isolation, not a DB race.
 
-type Row = { id: string; consumer_id: string; created_at: string };
+import { assert, assertEquals } from "jsr:@std/assert@1";
+import { consumeDailyAddSlot, consumePreviewQuota, PLACES_ADDED_LIMIT, takePlaceAddSlot } from "./create-quota.ts";
+
+const ACCOUNT = "00000000-0000-4000-8000-00000000b001";
+
+// deno-lint-ignore no-explicit-any
+function rpcAdmin(answer: { data?: unknown; error?: { message: string } | null }, seen: unknown[] = []): any {
+  return {
+    rpc(fn: string, args: unknown) {
+      seen.push({ fn, args });
+      return Promise.resolve({ data: answer.data ?? null, error: answer.error ?? null });
+    },
+  };
+}
+
+Deno.test("an add takes one slot of places_added_per_account_day for the account's id", async () => {
+  const seen: unknown[] = [];
+  const take = await takePlaceAddSlot(rpcAdmin({ data: { ok: true } }, seen), ACCOUNT.toUpperCase());
+  assertEquals(take, { status: "allowed" });
+  assertEquals(seen, [{ fn: "limit_take", args: { p_key: PLACES_ADDED_LIMIT, p_subject: ACCOUNT } }]);
+  assertEquals(await consumeDailyAddSlot(rpcAdmin({ data: { ok: true } }), ACCOUNT), { ok: true });
+});
+
+Deno.test("past the limit the door answers 429 create_quota_exceeded with when a slot frees", async () => {
+  const retry = "2026-12-05T12:00:00.000Z";
+  const slot = await consumeDailyAddSlot(rpcAdmin({ data: { ok: false, code: "limit", retry_at: retry } }), ACCOUNT);
+  assert(!slot.ok);
+  assertEquals(slot.refused, true);
+  assertEquals(slot.response.status, 429);
+  assertEquals(await slot.response.json(), {
+    ok: false,
+    code: "create_quota_exceeded",
+    error: "You've reached the daily limit for adding new places. Try again tomorrow.",
+    retry_at: retry,
+  });
+});
+
+Deno.test("a take that cannot be asked refuses the add (fail closed)", async () => {
+  for (const admin of [rpcAdmin({ error: { message: "down" } }), rpcAdmin({ data: "?" })]) {
+    const slot = await consumeDailyAddSlot(admin, ACCOUNT);
+    assert(!slot.ok);
+    assertEquals(slot.refused, false);
+    assertEquals(slot.response.status, 500);
+  }
+  // Not a uuid: never sent, never allowed.
+  assertEquals((await takePlaceAddSlot(rpcAdmin({ data: { ok: true } }), "not-a-uuid")).status, "failed");
+});
+
+// ── The preview meter ────────────────────────────────────────────────────
+
+type Row = { id: string; consumer_id: string; caller: string; created_at: string };
 
 // deno-lint-ignore no-explicit-any
 function makeFakeAdmin(store: Row[]): any {
@@ -56,8 +71,8 @@ function makeFakeAdmin(store: Row[]): any {
     from(table: string) {
       if (table !== "place_creation_attempts") throw new Error(`unexpected table ${table}`);
       return {
-        insert(row: { consumer_id: string }) {
-          const created = { id: String(++n), consumer_id: row.consumer_id, created_at: new Date().toISOString() };
+        insert(row: { consumer_id: string; caller: string }) {
+          const created = { id: String(++n), consumer_id: row.consumer_id, caller: row.caller, created_at: new Date().toISOString() };
           return {
             select: () => ({
               single: () => {
@@ -68,14 +83,16 @@ function makeFakeAdmin(store: Row[]): any {
           };
         },
         select() {
-          let consumerId: string | undefined;
+          const where: Record<string, string> = {};
           const builder = {
             eq(col: string, val: string) {
-              if (col === "consumer_id") consumerId = val;
+              where[col] = val;
               return builder;
             },
             gte() {
-              const count = store.filter((r) => r.consumer_id === consumerId).length;
+              const count = store.filter((r) =>
+                Object.entries(where).every(([k, v]) => (r as Record<string, unknown>)[k] === v)
+              ).length;
               return Promise.resolve({ count, error: null });
             },
           };
@@ -95,51 +112,23 @@ function makeFakeAdmin(store: Row[]): any {
   };
 }
 
-Deno.test("sequential bursts: exactly 20 of 25 succeed, cap holds", async () => {
+Deno.test("preview meter: exactly 20 of 25 previews pass, refused ones leave no row", async () => {
   const store: Row[] = [];
   const admin = makeFakeAdmin(store);
-  let successes = 0;
+  let passed = 0;
   for (let i = 0; i < 25; i++) {
-    const r = await consumeConsumerCreateQuota(admin, "consumer-1", `place-${i}`, "test", 20);
-    if (r.ok) successes++;
+    if ((await consumePreviewQuota(admin, "consumer-1", `place-${i}`, 20)).ok) passed++;
   }
-  assertEquals(successes, 20);
-  assertEquals(store.length, 20); // rejected attempts cleaned up after themselves
+  assertEquals(passed, 20);
+  assertEquals(store.length, 20);
 });
 
-Deno.test("a rejected attempt does not extend the window (net-zero row count)", async () => {
-  const store: Row[] = [];
+Deno.test("preview meter: counts only previews, per consumer", async () => {
+  const store: Row[] = [
+    { id: "old", consumer_id: "consumer-1", caller: "consumer-place-create", created_at: new Date().toISOString() },
+  ];
   const admin = makeFakeAdmin(store);
-  for (let i = 0; i < 20; i++) await consumeConsumerCreateQuota(admin, "consumer-1", `place-${i}`, "test", 20);
-  const before = store.length;
-  const r = await consumeConsumerCreateQuota(admin, "consumer-1", "place-reject", "test", 20);
-  assert(!r.ok);
-  assertEquals(store.length, before);
-});
-
-Deno.test("Promise.all of 25 calls doesn't crash or corrupt the store (smoke test, not a concurrency proof — see file header)", async () => {
-  const store: Row[] = [];
-  const admin = makeFakeAdmin(store);
-  const results = await Promise.all(
-    Array.from({ length: 25 }, (_, i) => consumeConsumerCreateQuota(admin, "consumer-1", `place-${i}`, "test", 20)),
-  );
-  // Given this mock's synchronous insert(), Promise.all here is provably
-  // equivalent to the sequential loop above: every call's count() sees all
-  // 25 rows regardless of submission order, so either every call rejects
-  // (today: 0 successes, all read count=25 > cap=20) or, if a future change
-  // ever widened the cap past 25, every call would succeed. What this DOES
-  // prove: no crash, no store corruption, and the store's row count always
-  // matches the number of calls that actually got an `ok: true` back —
-  // i.e., no accounting drift under concurrent invocation.
-  const successes = results.filter((r) => r.ok).length;
-  assertEquals(successes, 0, "with 25 truly-simultaneous inserts landing before any count runs, every call sees count=25 > cap=20");
-  assertEquals(store.length, successes, "every rejected attempt cleaned up its own row — no orphaned rows");
-});
-
-Deno.test("different consumers do not share a window", async () => {
-  const store: Row[] = [];
-  const admin = makeFakeAdmin(store);
-  for (let i = 0; i < 20; i++) await consumeConsumerCreateQuota(admin, "consumer-A", `place-${i}`, "test", 20);
-  const r = await consumeConsumerCreateQuota(admin, "consumer-B", "place-first", "test", 20);
-  assert(r.ok);
+  assert((await consumePreviewQuota(admin, "consumer-1", "place-a", 1)).ok, "an old add row is not a preview");
+  assert(!(await consumePreviewQuota(admin, "consumer-1", "place-b", 1)).ok);
+  assert((await consumePreviewQuota(admin, "consumer-2", "place-a", 1)).ok);
 });

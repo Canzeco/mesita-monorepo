@@ -14,8 +14,20 @@
 //                              | "cap_reached", error }  (HTTP 200)
 //         | 403 { ok: false, code: "owner_only", error }  (claimed, caller is not the owner)
 //         | 503 { ok: false, code: "stripe_unavailable", error }
-// `notice`: the place already runs at or above the tier ("This place is
+// `notice`: the place already runs at or above the tier ("This place
 // already has Mesita Max; your Upgrade keeps Mesita Max until Dec 3").
+//
+// With genesis_premier_plans on (MESITA-5703) the server names the purchase
+// from the place's days; the body stays { place_id, tier, return_url }, never
+// a price or a kind. new: no days of the plan, full price. renew: the same
+// plan runs, full price, the year queued behind it. upgrade: Pro days left
+// and tier 2, premier_upgrade_quote's amount for the difference, the end
+// date unchanged (notice: "Mesita Pro becomes Mesita Max until Dec 3; you pay
+// only the difference"). Pro while Max runs: code "downgrade". One open
+// purchase per place and tier: the same guest's open Checkout is answered
+// again ({ ok: true, url, resumed: true }); another's is
+// 409 { ok: false, code: "in_progress", error }. A quote that cannot be made
+// (the Pro days ended) answers code "no_pro".
 //
 // Stripe stays in test mode until Pato flips STRIPE_MODE and STRIPE_ALLOW_LIVE.
 
