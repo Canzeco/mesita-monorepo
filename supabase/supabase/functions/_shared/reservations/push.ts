@@ -139,10 +139,20 @@ async function sendClaimed(
   const sent = await deliverPush(tokens, reservationPushMessage(n.placeName, n.outcome), post);
   // Sent: closed for good. Refused: the claim is given back, so the next offer
   // (a device registering) can take the next try without waiting it out.
-  await admin.from("consumer_push_sends")
+  const written = await admin.from("consumer_push_sends")
     .update(sent ? { sent_at: new Date().toISOString() } : { claimed_at: null })
     .eq("reservation_id", n.reservationId)
     .eq("outcome", n.outcome);
+  // A sent push whose sent_at was not written can go out once more when a
+  // device registers after the claim is void: say so in the logs.
+  if (written?.error) {
+    console.error("reservation push: the send was not written down", {
+      reservationId: n.reservationId,
+      outcome: n.outcome,
+      sent,
+      error: written.error.message,
+    });
+  }
   return sent;
 }
 
