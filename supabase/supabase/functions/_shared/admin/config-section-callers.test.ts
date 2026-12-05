@@ -88,9 +88,28 @@ Deno.test("every section the admin console sends exists in the registry", async 
   );
 });
 
+/**
+ * A section whose page is its own open issue: the section lands first, the
+ * page that names it next. Each entry names that issue and leaves with it:
+ * the test below fails the moment the console sends the key, so an entry
+ * cannot outlive its page.
+ */
+const PAGE_PENDING: Record<string, string> = {
+  // The push switches (MESITA-5697); the page is Admin › Manage › Notifications.
+  notifications: "MESITA-5728",
+};
+
 Deno.test("every registry section is reachable from the admin console", async () => {
   const sent = new Set(await sectionsTheConsoleSends());
-  const unreachable = CONFIG_SECTION_KEYS.filter((k) => !sent.has(k));
+  const settled = Object.keys(PAGE_PENDING).filter((k) => sent.has(k) || !CONFIG_SECTION_KEYS.includes(k));
+  assertEquals(
+    settled,
+    [],
+    `PAGE_PENDING still lists section(s) the console now sends, or that left the registry: ${
+      settled.join(", ")
+    }. Delete the entry.`,
+  );
+  const unreachable = CONFIG_SECTION_KEYS.filter((k) => !sent.has(k) && !Object.hasOwn(PAGE_PENDING, k));
   assertEquals(
     unreachable,
     [],

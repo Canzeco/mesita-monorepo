@@ -8,8 +8,11 @@
 // guest paid) is refunded in TEST; in live, or when the refund fails, the
 // purchase waits as refund_needed for Pato to refund in Stripe (I-7).
 //
-// No webhook: consumer-premier-refill-get settles on Checkout's return
-// and cron-premier-sync sweeps what nobody came back for.
+// Three runners settle one purchase through settleRefillPurchase: Stripe's
+// webhook on Mesita's own account (webhook-stripe-platform-event,
+// MESITA-5672), consumer-premier-refill-get on Checkout's return, and
+// cron-premier-sync for what neither reached. A refund or a dispute made in
+// Stripe stamps the row (stampRefillPurchase); the days stay as they are.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { CHECKOUT_TTL_SEC, PREMIER_CURRENCY } from "./boost.ts";
@@ -26,8 +29,10 @@ export type RefillTier = 1 | 2;
  *  yearly-only Subscription is the same 99 / 999 (MESITA-3285, boost.ts), so a
  *  pack never undercuts subscribing.
  *  A purchase keeps the days it stored when it opened. A price change is a
- *  PR. The 366-day queue cap in premier_refill_check means one pack at a
- *  time per place. */
+ *  PR. The 731-day queue cap in premier_refill_check (MESITA-5677) is a
+ *  running year and one renewal per place; this door does not pass
+ *  p_upgrade_ok, so Max over Pro is refused upgrade_needed until it sells the
+ *  upgrade for the difference. */
 export const REFILL_PACK_DAYS = 365;
 export const REFILL_PACK_CENTS: Record<RefillTier, number> = { 1: 99_00, 2: 999_00 };
 
@@ -91,6 +96,8 @@ export const REFILL_REFUSED: Record<string, string> = {
   unlisted: "This place is hidden on Mesita right now.",
   paid_higher: "This place's own plan is already higher.",
   cap_reached: "This place has a year of Upgrades queued already.",
+  downgrade: "This place has Mesita Max running; Mesita Pro can't replace it.",
+  upgrade_needed: "This place has Mesita Pro running; moving it to Mesita Max isn't open yet.",
   stripe_unavailable: "Payments are not available right now.",
 };
 
@@ -136,7 +143,7 @@ export function refillCheckoutParams(args: {
 
 // ── Settling ───────────────────────────────────────────────────────────────
 
-export type PurchaseStatus = "open" | "expired" | "paid" | "granted" | "refunded" | "refund_needed";
+export type PurchaseStatus = "open" | "expired" | "paid" | "granted" | "refunded" | "refund_needed" | "disputed";
 
 export type RefillPurchase = {
   id: string;
@@ -171,6 +178,8 @@ export function purchaseLine(p: { status: PurchaseStatus; tier: number; ends_at:
       return "Refunded";
     case "refund_needed":
       return "Paid — we will refund you";
+    case "disputed":
+      return "Payment disputed";
   }
 }
 
@@ -239,6 +248,51 @@ export async function settleRefillPurchase(
     return await moveFromPaid(admin, purchase.id, "refund_needed");
   }
   return await moveFromPaid(admin, purchase.id, "refunded");
+}
+
+// ── What Stripe says after the sale (MESITA-5672) ──────────────────────────
+
+/** One purchase by its id, or by the PaymentIntent that paid it. */
+export async function readRefillPurchase(
+  admin: SupabaseClient,
+  by: { id: string } | { paymentIntent: string },
+): Promise<RefillPurchase | null> {
+  const q = admin.from("premier_refill_purchases").select(PURCHASE_COLUMNS);
+  const { data, error } = await ("id" in by ? q.eq("id", by.id) : q.eq("stripe_payment_intent_id", by.paymentIntent)).maybeSingle();
+  if (error) throw new Error(`refill_read: ${error.message}`);
+  return (data as RefillPurchase | null) ?? null;
+}
+
+/** Why a row reads refunded when Stripe, not a refusal at settle, said so. */
+export const REFUNDED_IN_STRIPE = "refunded_in_stripe";
+
+/** The statuses a refund or a dispute made in Stripe may stamp over: the
+ *  money was charged. An open row is not settled yet (the caller retries);
+ *  expired never charged. A dispute also lands on a refunded row. */
+export const REFILL_STAMP_FROM: Record<"refunded" | "disputed", readonly PurchaseStatus[]> = {
+  refunded: ["paid", "granted", "refund_needed"],
+  disputed: ["paid", "granted", "refund_needed", "refunded"],
+};
+
+/** `purchase.status` → refunded | disputed, one conditional UPDATE; false
+ *  when the row had moved. A refunded row needs a refusal_code (the table's
+ *  check): the one a refusal left is kept, else REFUNDED_IN_STRIPE. The days
+ *  a granted pack wrote are not taken back here. */
+export async function stampRefillPurchase(
+  admin: SupabaseClient,
+  purchase: Pick<RefillPurchase, "id" | "status" | "refusal_code">,
+  to: "refunded" | "disputed",
+): Promise<boolean> {
+  const patch: Record<string, unknown> = { status: to, updated_at: new Date().toISOString() };
+  if (to === "refunded" && !purchase.refusal_code) patch.refusal_code = REFUNDED_IN_STRIPE;
+  const { data, error } = await admin
+    .from("premier_refill_purchases")
+    .update(patch)
+    .eq("id", purchase.id)
+    .eq("status", purchase.status)
+    .select("id");
+  if (error) throw new Error(`refill_${to}: ${error.message}`);
+  return (data ?? []).length > 0;
 }
 
 /** A new refill purchase row; answers its id. */

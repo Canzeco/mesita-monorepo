@@ -40,6 +40,11 @@ export const FLAGS = {
     about: "Business app: the credits agreement document in Onboard step 2.",
     reader: null,
   },
+  // Spec C1 (MESITA-5746): who can buy a Welcome voucher.
+  welcome_rules: {
+    about: "Guest app: Welcome needs a verified phone, an Instagram handle, a profile photo and a first purchase at the place.",
+    reader: "consumer-voucher-buy, consumer-vouchers-list and every guest offer read (_shared/wallet/vouchers.ts readWelcomeRules)",
+  },
   // Spec H and I: add-a-place sells the place only, + Pro or + Max; Premier
   // quotes upgrades and renewals; the owner buys from the Business app.
   genesis_premier_plans: {
@@ -56,6 +61,11 @@ export const FLAGS = {
   claim_calls_live: {
     about: "Claims: a claim phones the place for real instead of accepting the test code.",
     reader: null,
+  },
+  // Spec L1: Supabase Realtime, one private topic per signed-in guest.
+  realtime: {
+    about: "Every app: live updates over Supabase Realtime. Off, nothing is published.",
+    reader: "publishToUser (_shared/core/realtime.ts): publishes to the guest's topic only when on (MESITA-5700)",
   },
 } as const satisfies Record<string, FlagInfo>;
 
