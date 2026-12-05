@@ -859,6 +859,14 @@ button.wp-back {
   font-variant-numeric: tabular-nums;
 }
 
+/* The currency before the typed amount (MESITA-5860): at half size, so
+   "MX$12,345.00" still fits a 375 px screen. */
+.wp-cur {
+  margin-right: 0.08em;
+  font-size: 0.5em;
+  vertical-align: 0.6em;
+}
+
 .wp-ghost {
   color: #c4c4c4;
 }
