@@ -9,11 +9,14 @@
 //
 // Body: {} (ignored)
 // Response: { ok: true, capped, reservations: AdminReservation[] }
-//   AdminReservation = { id, reserved_at, party_size, state, passed,
-//     reference_code, notes, guest_first_name, guest_last_name, is_test,
+//   AdminReservation = { id, reserved_at, party_size, state, ticket_status,
+//     passed, reference_code, notes, guest_first_name, guest_last_name, is_test,
 //     attempts_state, created_at, confirmed_at, cancelled_at,
 //     consumer_id, consumer_first_name, member_number,
 //     place: { id, slug, name, timezone } | null }
+//   ticket_status is the ticket's one status from the catalog
+//   (_shared/tickets/catalog.ts): pending | calling | confirmed | declined |
+//   cancelled | expired | completed.
 //   capped is true only when more than ROW_CAP rows exist.
 // Auth: caller's JWT email must be in public.super_admins.
 
