@@ -2,5 +2,6 @@
   "pageTitle": "Esta página no cargó",
   "pageBody": "Mesita no respondió. Revisa tu conexión e inténtalo de nuevo.",
   "notYoursTitle": "Este lugar no es tuyo para abrirlo",
-  "notYoursBody": "O no existe, o todavía no lo manejas en Mesita."
+  "notYoursBody": "O no existe, o todavía no lo manejas en Mesita.",
+  "noAnswer": "Mesita no respondió. Revisa tu conexión y recarga la página antes de intentarlo de nuevo."
 }

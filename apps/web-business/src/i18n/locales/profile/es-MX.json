@@ -23,5 +23,13 @@
   "unsavedTitleOne": "Cambios sin guardar en {{section}}",
   "unsavedBody": "Tienes cambios sin guardar. Descártalos para salir de esta página, o cancela y guarda primero.",
   "unsavedBodyOne": "Tienes cambios sin guardar en {{section}}. Descártalos para salir de esta página, o cancela y guarda primero.",
-  "unsavedBodyMany": "Tienes cambios sin guardar en {{sections}}. Descártalos para salir de esta página, o cancela y guarda primero."
+  "unsavedBodyMany": "Tienes cambios sin guardar en {{sections}}. Descártalos para salir de esta página, o cancela y guarda primero.",
+  "photoType": "Usa una foto JPG, PNG o WEBP.",
+  "photoTooLarge": "Esa foto es demasiado grande. Prueba con una más pequeña.",
+  "photoFailed": "La foto no se subió. Inténtalo de nuevo.",
+  "hoursBothTimes": "Pon las dos horas para {{day}}, o márcalo cerrado.",
+  "aboutSubtitle": "Qué es este lugar.",
+  "locationSubtitle": "Dónde está.",
+  "galleryMax": "Una galería guarda hasta {{max}} fotos.",
+  "pictureSubtitle": "La foto redonda que los clientes ven junto a tu nombre. Hasta que elijas una, es tu foto de portada."
 }
