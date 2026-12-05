@@ -1,4 +1,4 @@
--- MESITA-5621 — two senders at once for one reservation outcome: one takes the
+-- MESITA-5621 — two senders at once for one notification row: one takes the
 -- try, the other takes nothing. The outcome's own run and a device registering
 -- at the same moment are two such senders; before this the second one read
 -- "not sent" and pushed again. This file runs the race for real: two more
@@ -6,11 +6,16 @@
 -- starts. Once for the first try (no row yet) and once for a later try (the
 -- row exists and its claim was given back).
 --
+-- MESITA-5638 — the send is keyed by the notification, not by the reservation
+-- and outcome: two senders at once for two notifications of one reservation
+-- (two counter-offers) both take their try, and neither waits for the other.
+--
 -- NOT wrapped in begin/rollback like its neighbours: the other two sessions
 -- only see committed rows, so what they write is committed and deleted at the
 -- end (and at the start, for a run that died halfway). The one reservation id
--- is 00000000-0000-4000-8003-000000005621; consumer_push_sends has no foreign
--- key, so no other fixture exists.
+-- is 00000000-0000-4000-8003-000000005621 and its notifications are
+-- 00000000-0000-4000-8013-000000015621 and …25621; consumer_push_sends has no
+-- foreign key, so no other fixture exists.
 
 -- ── Local stack only (MESITA-5593) ──
 -- This file commits rows, so it must never run on production. It stops here,
@@ -57,9 +62,15 @@ create function pg_temp.conn() returns text language sql as $$
                 current_database(), current_user);
 $$;
 
--- One sender asking for the try, as text.
+-- One sender asking for the try for the first notification, as text.
 create function pg_temp.claim() returns text language sql as $$
-  select $q$select public.consumer_push_send_claim('00000000-0000-4000-8003-000000005621', 'confirmed')$q$;
+  select $q$select public.consumer_push_send_claim('00000000-0000-4000-8013-000000015621', '00000000-0000-4000-8003-000000005621', 'counter_offer')$q$;
+$$;
+
+-- A sender asking for the try for a second notification with the same outcome
+-- on the same reservation.
+create function pg_temp.claim_second() returns text language sql as $$
+  select $q$select public.consumer_push_send_claim('00000000-0000-4000-8013-000000025621', '00000000-0000-4000-8003-000000005621', 'counter_offer')$q$;
 $$;
 
 -- True once the session p_pid is waiting for a lock.
@@ -79,10 +90,10 @@ $$;
 
 create function pg_temp.tries() returns integer language sql as $$
   select coalesce((select attempts from public.consumer_push_sends
-                    where reservation_id = '00000000-0000-4000-8003-000000005621' and outcome = 'confirmed'), 0);
+                    where notification_id = '00000000-0000-4000-8013-000000015621'), 0);
 $$;
 
-select plan(10);
+select plan(14);
 
 select pg_temp.sweep();
 
@@ -107,7 +118,7 @@ select is(pg_temp.tries(), 0,
 
 do $$ begin perform extensions.dblink_send_query('race_b', pg_temp.claim()); end; $$;
 select ok(pg_temp.waits_for_lock((select pid from race_b)),
-  'the second sender, started while the first is in flight, waits on the same outcome');
+  'the second sender, started while the first is in flight, waits on the same notification');
 
 do $$ begin perform extensions.dblink_exec('race_a', 'commit'); end; $$;
 
@@ -119,7 +130,7 @@ select is(pg_temp.tries(), 1, 'and one try was used, not two');
 -- ━━━ A later try: Expo refused the first, the claim was given back ━━━━━━━━━━━━
 
 update public.consumer_push_sends set claimed_at = null
- where reservation_id = '00000000-0000-4000-8003-000000005621' and outcome = 'confirmed';
+ where notification_id = '00000000-0000-4000-8013-000000015621';
 -- A fresh session for B: the old one still holds the first answer's tail.
 do $$
 begin
@@ -147,8 +158,42 @@ select is(
 select is(pg_temp.tries(), 2, 'the second try was counted once');
 select ok(
   (select claimed_at is not null and sent_at is null from public.consumer_push_sends
-    where reservation_id = '00000000-0000-4000-8003-000000005621' and outcome = 'confirmed'),
-  'and the outcome is held by the sender that took it');
+    where notification_id = '00000000-0000-4000-8013-000000015621'),
+  'and the row is held by the sender that took it');
+
+-- ━━━ Two counter-offers on one reservation, two senders at once (MESITA-5638) ━
+
+update public.consumer_push_sends set claimed_at = null
+ where notification_id = '00000000-0000-4000-8013-000000015621';
+do $$
+begin
+  perform extensions.dblink_disconnect('race_b');
+  perform extensions.dblink_connect('race_b', pg_temp.conn());
+end;
+$$;
+
+do $$ begin perform extensions.dblink_exec('race_a', 'begin'); end; $$;
+select is(
+  (select r from extensions.dblink('race_a', pg_temp.claim()) as t(r boolean)),
+  true, 'the sender of the first counter-offer takes its try and has not committed');
+-- Asked and answered in one call: had it waited on the first sender's row,
+-- this would hang until the statement timeout.
+do $$ begin perform extensions.dblink_exec('race_b', $q$set statement_timeout = '10s'$q$); end; $$;
+select is(
+  (select r from extensions.dblink('race_b', pg_temp.claim_second()) as t(r boolean)),
+  true, 'the sender of the second counter-offer takes its own try without waiting for the first');
+
+do $$ begin perform extensions.dblink_exec('race_a', 'commit'); end; $$;
+
+select is(
+  (select count(*)::integer from public.consumer_push_sends
+    where reservation_id = '00000000-0000-4000-8003-000000005621' and outcome = 'counter_offer'
+      and claimed_at is not null),
+  2, 'two sends for the two offers, each held by its sender');
+select is(
+  (select attempts from public.consumer_push_sends
+    where notification_id = '00000000-0000-4000-8013-000000025621'),
+  1, 'and the second used one try');
 
 -- ━━━ Leave nothing behind ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

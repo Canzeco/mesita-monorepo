@@ -11,6 +11,7 @@ import {
   GIVE_UP,
   giveUp,
   hadUnreadCall,
+  inFlightStep,
   INITIATION_FAILURE,
   type OutcomeStore,
   type OutcomeTicket,
@@ -350,8 +351,101 @@ Deno.test("unread: a verdict a1 reported outranks the give-up", async () => {
 
 Deno.test("no redial: the cron reads a fresh owed call and gives up only after 30 min", () => {
   const now = Date.now();
+  // Read from the first sweep after the call is placed, not after 10 min.
+  assertEquals(owedCallStep(new Date(now - 20_000).toISOString(), now), "read");
   assertEquals(owedCallStep(new Date(now - 12 * 60_000).toISOString(), now), "read");
   assertEquals(owedCallStep(new Date(now - 31 * 60_000).toISOString(), now), "read_or_give_up");
+});
+
+// ── Calling ends with the call; no pending ticket waits forever (MESITA-5564) ─
+
+Deno.test("no way out: a pending ticket with a running attempt always gets a sweep step", () => {
+  const now = Date.now();
+  const ago = (min: number) => new Date(now - min * 60_000).toISOString();
+  const running = (over: Partial<OutcomeTicket>) => inFlightStep("book", placedBooking(over), now);
+
+  // Never placed: reaped once its claim is stale, and at once with no claim
+  // time; only a fresh claim waits, because its worker is still dialing.
+  assertEquals(running({ last_conversation_id: null, claimed_at: ago(1) }), "dialing");
+  assertEquals(running({ last_conversation_id: null, claimed_at: ago(11) }), "reap");
+  assertEquals(running({ last_conversation_id: null, claimed_at: null }), "reap");
+
+  // Placed: read from the first sweep; given up 30 min after the claim.
+  assertEquals(running({ claimed_at: ago(0.5) }), "read");
+  assertEquals(running({ claimed_at: ago(31) }), "read_or_give_up");
+
+  // Placed with no claim time: the clock is the call's own log row; with no
+  // row either, it is read once and given up at that read.
+  const row = (min: number) => [{ n: 1, started_at: ago(min), conversation_id: "conv_1", result: "ringing" }];
+  assertEquals(running({ claimed_at: null, attempts: row(2) }), "read");
+  assertEquals(running({ claimed_at: null, attempts: row(31) }), "read_or_give_up");
+  assertEquals(running({ claimed_at: null, attempts: [] }), "read_or_give_up");
+
+  // Every shape above is a step, never "nothing": no running attempt is left
+  // without a way out. A leg that is not in flight is not the sweep's.
+  assertEquals(inFlightStep("book", placedBooking({ attempts_state: "scheduled" }), now), null);
+});
+
+Deno.test("no way out: a placed call with no claim time and no readable result is given up, not left running", async () => {
+  const stuck = memoryStore(placedBooking({ claimed_at: null, attempts: [] }));
+  assertEquals(inFlightStep("book", stuck.table.row as unknown as OutcomeTicket, Date.now()), "read_or_give_up");
+  const res = await applyCallResult(stuck.store, "conv_1", giveUp("status initiated never final"));
+  assertEquals(res.applied && res.state, "scheduled");
+  assertEquals(stuck.table.row.attempts_state, "scheduled");
+  assertEquals(inFlightStep("book", stuck.table.row as unknown as OutcomeTicket, Date.now()), null);
+});
+
+Deno.test("claim: every finished call releases the claim, on every leg", async () => {
+  const yes = memoryStore(placedBooking({ reported_verdict: "confirmed", consumer_notify: "app" }));
+  await applyCallResult(yes.store, "conv_1", DONE_SUCCESS);
+  assertEquals(yes.table.row.state, "confirmed");
+  assertEquals(yes.table.row.claimed_at, null);
+
+  const no = memoryStore(placedBooking({ reported_verdict: "declined", consumer_notify: "app" }));
+  await applyCallResult(no.store, "conv_1", DONE_SUCCESS);
+  assertEquals(no.table.row.state, "declined");
+  assertEquals(no.table.row.claimed_at, null);
+
+  const silent = memoryStore(placedBooking());
+  await applyCallResult(silent.store, "conv_1", INITIATION_FAILURE);
+  assertEquals(silent.table.row.attempts_state, "scheduled");
+  assertEquals(silent.table.row.claimed_at, null);
+
+  const guest = memoryStore(placedBooking({
+    state: "confirmed",
+    attempts_state: "answered",
+    callback_state: "ringing",
+    callback_conversation_id: "conv_g",
+  }));
+  await applyCallResult(guest.store, "conv_g", DONE_SUCCESS);
+  assertEquals(guest.table.row.claimed_at, null);
+
+  const notice = memoryStore(placedBooking({
+    state: "cancelled",
+    attempts_state: "cancelled",
+    notice_kind: "place_cancel",
+    notice_state: "running",
+    notice_conversation_id: "conv_n",
+  }));
+  await applyCallResult(notice.store, "conv_n", DONE_SUCCESS);
+  assertEquals(notice.table.row.notice_state, "done");
+  assertEquals(notice.table.row.claimed_at, null);
+});
+
+Deno.test("claim: a finished call leaves the claim of another call still dialing or on the line", async () => {
+  const claimedAt = new Date(Date.now() - 60_000).toISOString();
+  const both = memoryStore(placedBooking({
+    state: "cancelled",
+    attempts_state: "cancelled",
+    claimed_at: claimedAt,
+    notice_kind: "place_cancel",
+    notice_state: "running",
+    notice_conversation_id: "conv_n",
+    reminder_state: "calling",
+  }));
+  await applyCallResult(both.store, "conv_n", DONE_SUCCESS);
+  assertEquals(both.table.row.notice_state, "done");
+  assertEquals(both.table.row.claimed_at, claimedAt);
 });
 
 // ── Reading a conversation ─────────────────────────────────────────────────
