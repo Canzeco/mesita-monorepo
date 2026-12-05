@@ -17,6 +17,7 @@ on:
       - "supabase/supabase/functions/_shared/wallet/money-codes.ts"
       - "supabase/supabase/functions/_shared/bills/bill-offer.ts"
       - "supabase/supabase/functions/_shared/tickets/catalog.ts"
+      - "supabase/supabase/functions/_shared/core/money-label.ts"
       - "packages/place-profile/src/**"
       - "apps/mobile-consumer/src/generated/**"
       - "scripts/sync-shared.ts"
@@ -47,6 +48,7 @@ jobs:
               - 'supabase/supabase/functions/_shared/wallet/money-codes.ts'
               - 'supabase/supabase/functions/_shared/bills/bill-offer.ts'
               - 'supabase/supabase/functions/_shared/tickets/catalog.ts'
+              - 'supabase/supabase/functions/_shared/core/money-label.ts'
               - 'packages/place-profile/src/**'
               - 'apps/mobile-consumer/src/generated/**'
               - 'scripts/sync-shared.ts'
