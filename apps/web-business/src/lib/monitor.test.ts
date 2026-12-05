@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TICKET_CATALOG, VISIT_CANCEL_REASONS } from "@mesita/place-profile/lib/ticket-catalog";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
+import { CHECKOUT_COPY_DEFAULTS } from "../../../../supabase/supabase/functions/_shared/wallet/checkout-copy";
 import { cancelNote, cancelReason, creditLabel, invoiceLine, money, namesCurrency, payoutStatus, rowAmount, rowDetail, rowStatus, rowTicket, signedMoney, statusWorthShowing, VOUCHER_INVOICE_LINE, voucherTicket, waiterName, type CustomerRow, type MonitorRow } from "@/lib/monitor";
 import { CUSTOMER_COLUMNS, MONITOR_COLUMNS } from "@/lib/monitor-columns";
 
@@ -216,7 +217,6 @@ describe("The voucher ticket reads the row's breakdown", () => {
     expect(value(t, "Payment method")).toBe("Apple Pay");
     expect(t.fields.find((f) => f.label === "Status")).toMatchObject({ value: "Paid, bonus pending", status: "blue" });
     expect(value(t, "Purchase number")).toBe("#0B6F8A");
-    expect(VOUCHER_INVOICE_LINE).toBe("Need an invoice? Ask the restaurant directly.");
   });
 
   it("a purchase with no stored fee has no money bar and no share lines, and keeps the rest", () => {
@@ -350,8 +350,14 @@ describe("invoiceLine", () => {
     expect(invoiceLine({ invoice_note: stored }, null)).toBe(stored.en);
   });
   it("an answer without it, or with a blank line, prints the default wording", () => {
-    expect(invoiceLine({}, "en")).toBe(VOUCHER_INVOICE_LINE);
-    expect(invoiceLine({ invoice_note: null }, "es")).toBe(VOUCHER_INVOICE_LINE);
-    expect(invoiceLine({ invoice_note: { en: "  ", es: "" } }, "es")).toBe(VOUCHER_INVOICE_LINE);
+    expect(invoiceLine({}, "en")).toBe(VOUCHER_INVOICE_LINE.en);
+    expect(invoiceLine({ invoice_note: null }, "en-US")).toBe(VOUCHER_INVOICE_LINE.en);
+    expect(invoiceLine({ invoice_note: null }, null)).toBe(VOUCHER_INVOICE_LINE.en);
+    // A Spanish reader gets the Spanish default, never the English one (MESITA-5887).
+    expect(invoiceLine({ invoice_note: null }, "es")).toBe(VOUCHER_INVOICE_LINE.es);
+    expect(invoiceLine({ invoice_note: { en: "  ", es: "" } }, "es-MX")).toBe(VOUCHER_INVOICE_LINE.es);
+  });
+  it("the default is the server's own default, in English and Spanish, read from its source (MESITA-5887)", () => {
+    expect(VOUCHER_INVOICE_LINE).toEqual(CHECKOUT_COPY_DEFAULTS.invoice);
   });
 });

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { formatPlacePriceChip, moneyPrefix } from "./place-price";
+import { currencyPrefix } from "./money";
+import { formatPlacePriceChip } from "./place-price";
 
 // The place price names its currency in the one money format (MESITA-5615,
 // Genesis Rule 4): a bare "$" reads as pesos or dollars, whichever the
@@ -21,7 +22,7 @@ describe("formatPlacePriceChip", () => {
   });
 
   it("gives the prefix an amount being typed reads with", () => {
-    expect(moneyPrefix("mxn")).toBe("MX$");
-    expect(moneyPrefix("usd")).toBe("US$");
+    expect(currencyPrefix("mxn")).toBe("MX$");
+    expect(currencyPrefix("usd")).toBe("US$");
   });
 });

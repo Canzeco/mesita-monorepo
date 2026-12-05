@@ -1,4 +1,4 @@
-import { moneyLabel } from "@mesita/place-profile/lib/money";
+import { moneyLabel, moneyParts } from "@mesita/place-profile/lib/money";
 
 /** Every amount the console prints (MESITA-5829, Genesis Rule 4): the shared
  *  one format, "MX$1,150", "US$29", "MX$170.50", never a bare "$"; an unknown
@@ -9,10 +9,10 @@ import { moneyLabel } from "@mesita/place-profile/lib/money";
 export function money(cents: number | null | undefined, currency: string, opts: { digits?: number } = {}): string {
   if (cents == null || !Number.isFinite(cents)) return "—";
   if (opts.digits === undefined) return moneyLabel(cents, currency);
-  // The label of one unit is the currency's mark around a lone "1"
-  // ("US$1", "€1", "XYZ 1", "1 X1"); the amount takes the first "1"'s place.
-  const amount = (Math.abs(cents) / 100).toLocaleString("en-US", { minimumFractionDigits: opts.digits, maximumFractionDigits: opts.digits });
-  return `${cents < 0 ? "-" : ""}${moneyLabel(100, currency).replace("1", amount)}`;
+  // The marks come from the one format's own pieces (MESITA-5889), never cut
+  // out of a label, so "US$0.004" and "US$29" always agree.
+  const p = moneyParts(cents, currency, { digits: opts.digits });
+  return `${p.sign}${p.prefix}${p.amount}${p.suffix}`;
 }
 
 export function formatShortDate(iso: string): string {

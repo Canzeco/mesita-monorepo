@@ -36,11 +36,6 @@ export const colors = {
   dangerSoft: "rgba(230, 0, 12, 0.1)",
   /** The Premier gold (the web's --premier): the Premier pill's fill. */
   premierGold: WEB_COLORS.premier,
-  /** Mesita One's card on the reserve flow's hidden Pro step (MESITA-4393/
-   *  5383): the web's pink-600 (ProOffer.tsx's gradient, flattened — no
-   *  gradient library on mobile). */
-  pro: "#db2777",
-  onPro: "#ffffff",
   /** The handle's mark (MESITA-5296, 5341): a white ✓ on black verified,
    *  a white ? on grey (the web's neutral-400) not verified. */
   instagramVerified: "#000000",

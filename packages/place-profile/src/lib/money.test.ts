@@ -1,6 +1,6 @@
 // MESITA-3304: a typed amount is money; a misread peso pays the wrong sum.
 import { describe, expect, it } from "vitest";
-import { amountText, clockTime, moneyLabel, readAmount } from "./money";
+import { amountText, clockTime, currencyPrefix, isZeroDecimalCurrency, moneyLabel, moneyParts, readAmount } from "./money";
 
 describe("readAmount", () => {
   it("reads pesos and centavos on the digits", () => {
@@ -60,6 +60,49 @@ describe("moneyLabel", () => {
     expect(moneyLabel(100, "constructor")).toBe("1 CONSTRUCTOR");
     expect(moneyLabel(100, "toString")).toBe("1 TOSTRING");
     expect(moneyLabel(100, "__proto__")).toBe("1 __PROTO__");
+  });
+});
+
+// MESITA-5889: every currency reads right, and no screen cuts a symbol out of
+// a label. Amounts are hundredths in every currency (MESITA-3923), yen too.
+describe("zero-decimal currencies", () => {
+  it("reads ¥1,000 from the ledger's 100000 and never shows yen cents", () => {
+    expect(moneyLabel(100000, "JPY")).toBe("¥1,000");
+    expect(moneyLabel(100050, "jpy")).toBe("¥1,001");
+    expect(moneyLabel(5000000, "CLP")).toBe("CLP\u00a050,000");
+    expect(moneyLabel(2000000, "krw")).toBe("₩20,000");
+  });
+  it("knows Stripe's list, and leaves out what Stripe still writes in hundredths", () => {
+    for (const code of ["JPY", "clp", "KRW", "VND", "XOF"]) expect(isZeroDecimalCurrency(code), code).toBe(true);
+    for (const code of ["MXN", "usd", "EUR", "ISK", "UGX", "", null, undefined, "constructor"]) expect(isZeroDecimalCurrency(code), String(code)).toBe(false);
+  });
+  it("leaves MXN and USD as they were", () => {
+    expect(moneyLabel(115000, "MXN")).toBe("MX$1,150");
+    expect(moneyLabel(17050, "MXN")).toBe("MX$170.50");
+    expect(moneyLabel(2900, "USD")).toBe("US$29");
+  });
+});
+
+describe("currencyPrefix and moneyParts", () => {
+  it("gives the mark before the digits, from the one format's own pieces", () => {
+    expect(currencyPrefix("mxn")).toBe("MX$");
+    expect(currencyPrefix("usd")).toBe("US$");
+    expect(currencyPrefix("cad")).toBe("CA$");
+    expect(currencyPrefix("eur")).toBe("€");
+    expect(currencyPrefix("jpy")).toBe("¥");
+    expect(currencyPrefix("zz")).toBe("");
+  });
+  it("joins back into moneyLabel for every amount and currency", () => {
+    for (const code of ["mxn", "usd", "cad", "eur", "jpy", "clp", "xyz", "zz", "constructor"]) {
+      for (const cents of [0, 5, 100, -250, 17050, 115000]) {
+        const p = moneyParts(cents, code);
+        expect(`${p.sign}${p.prefix}${p.amount}${p.suffix}`, `${cents} ${code}`).toBe(moneyLabel(cents, code));
+      }
+    }
+  });
+  it("sets the amount apart from a code that follows it", () => {
+    expect(moneyParts(100, "zz")).toEqual({ sign: "", prefix: "", amount: "1", suffix: " ZZ" });
+    expect(moneyParts(-0.4, "usd", { digits: 3 })).toEqual({ sign: "-", prefix: "US$", amount: "0.004", suffix: "" });
   });
 });
 

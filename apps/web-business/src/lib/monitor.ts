@@ -142,9 +142,10 @@ export function refundNote(page: Pick<MonitorPage, "refund_note">, language: str
 }
 
 /** The voucher ticket's invoice line in the reader's language: the stored
- *  wording, else VOUCHER_INVOICE_LINE for an answer without it. */
+ *  wording, else VOUCHER_INVOICE_LINE in that language for an answer without
+ *  it. */
 export function invoiceLine(page: Pick<MonitorPage, "invoice_note">, language: string | null | undefined): string {
-  return noteIn(page.invoice_note, language) ?? VOUCHER_INVOICE_LINE;
+  return noteIn(page.invoice_note, language) ?? noteIn(VOUCHER_INVOICE_LINE, language) ?? VOUCHER_INVOICE_LINE.en;
 }
 
 export type MonitorFilter = { id?: string | null; customer?: string | null };
@@ -454,8 +455,14 @@ export type TicketField = { label: string; value: string; status?: StatusColor }
 export type VoucherTicket = { paid: SplitBar | null; credits: SplitBar | null; fields: TicketField[] };
 
 /** B6 (Genesis): the invoice is the restaurant's to give, never Mesita's.
- *  The default wording, for a page that carries no `invoice_note`. */
-export const VOUCHER_INVOICE_LINE = "Need an invoice? Ask the restaurant directly.";
+ *  The default wording in both languages, for a page that carries no
+ *  `invoice_note`: CHECKOUT_COPY_DEFAULTS.invoice of
+ *  _shared/wallet/checkout-copy.ts, which monitor.test.ts reads from its
+ *  source so the two never part (MESITA-5887). */
+export const VOUCHER_INVOICE_LINE: { en: string; es: string } = {
+  en: "Need an invoice? Ask the restaurant directly.",
+  es: "¿Necesitas factura? Pídela directamente al restaurante.",
+};
 
 const PAYMENT_METHOD: Record<string, string> = {
   card: "Card",

@@ -257,7 +257,9 @@ export const CARD_REFUSAL: Record<string, string> = {
   remove_failed: "Couldn't remove the card. Try again.",
 };
 
-export type Plan = { name: string; used: number; cap: number; price: string };
+/** The plan you are on. No price: the store builds sell nothing digital
+ *  (MESITA-5870, MESITA-5885), so the app never reads what Mesita One costs. */
+export type Plan = { name: string; used: number; cap: number };
 
 export function getPlan(signal?: AbortSignal): Promise<Plan> {
   return callEdge(
@@ -267,16 +269,12 @@ export function getPlan(signal?: AbortSignal): Promise<Plan> {
       plan: z.enum(["free", "premium"]).catch("free"),
       used: z.number().catch(0),
       cap: z.number().catch(0),
-      price_cents: z.number().catch(0),
-      currency: z.string().catch("usd"),
     }),
     { signal },
   ).then((row) => ({
     name: row.plan === "premium" ? "Mesita One" : "Free",
     used: row.used,
     cap: row.cap,
-    // The one money format, as the web's dollars() (me/plan-words.ts): "US$1".
-    price: moneyLabel(row.price_cents, row.currency),
   }));
 }
 

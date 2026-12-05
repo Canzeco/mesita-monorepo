@@ -51,10 +51,19 @@ export async function answerBill(
     const refusal = billRefusal(r);
     return json(refusal.body, refusal.status);
   }
-  // MESITA-5806: an accept that came second paid the bill (status closed);
-  // the place's open Monitor shows the visit. A cancel told it in endTicket.
-  if (action === "accept" && r.outcome === "accepted" && r.status === "closed") await tellPlace(admin, "bill", billId);
+  // MESITA-5806, MESITA-5892: a fresh answer moves the visit's status, the
+  // bill left open (due, opening) or paid by an accept that came second;
+  // the place's open Monitor re-reads it. A replay ("already") moved
+  // nothing. A cancel told it in endTicket.
+  if (placeHears(action, r)) await tellPlace(admin, "bill", billId);
   return json({ ok: true, outcome: r.outcome, attempt_id: r.attempt_id ?? null, tab_id: r.tab_id ?? null, status: r.status ?? null });
+}
+
+/** Whether the guest's answer changed the bill the place sees: a fresh
+ *  accept, whatever status it leaves, or a fresh decline. Pure. */
+export function placeHears(action: unknown, r: Record<string, unknown>): boolean {
+  if (r.ok !== true) return false;
+  return (action === "accept" && r.outcome === "accepted") || ((action === "decline" || action === "not_mine") && r.outcome === "declined");
 }
 
 /** How long the QR screen says a refused scan (MESITA-5762). */

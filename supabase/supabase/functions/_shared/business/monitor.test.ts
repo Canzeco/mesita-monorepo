@@ -125,3 +125,10 @@ Deno.test("payouts read on the connected account with the bank expanded", async 
   assertEquals(r.state === "ok" && r.next, "po_1");
   assertEquals(payoutBank(null), null);
 });
+
+Deno.test("a yen payout from Stripe reads in hundredths like every amount, so ¥2,500 is 250000", async () => {
+  const stripe: StripeCall = () =>
+    Promise.resolve({ has_more: false, data: [{ id: "po_jp", amount: 2500, currency: "jpy", status: "paid" }, { id: "po_mx", amount: 18066, currency: "mxn", status: "paid" }] });
+  const r = await readPayouts(stripe, "acct_1", null);
+  assertEquals(r.state === "ok" && r.payouts.map((p) => p.amount_cents), [250000, 18066]);
+});

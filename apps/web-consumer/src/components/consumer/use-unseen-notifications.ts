@@ -23,7 +23,7 @@ import { NOTIFICATIONS_KEY } from "@/lib/api/reservations";
 import { fetchConsumerNotifications } from "@/lib/api/notifications";
 import { hasUnseen, useNotificationsSeenAt } from "@/lib/notifications-seen";
 import { useLiveConnected, useLiveEvent } from "@/lib/realtime/use-live-event";
-import { invalidateCached, readCachedEntry } from "@/lib/screen-cache";
+import { invalidateCached, readCachedEntry, screenCacheEpoch } from "@/lib/screen-cache";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { useCachedQuery } from "@/lib/use-cached-query";
 import { NOTIFICATION_KINDS } from "./notification-row";
@@ -45,6 +45,14 @@ const FOLD_MS = 300;
 
 /** When the last event (or resync) was heard, 0 for never. */
 let heardAt = 0;
+/** The account it was heard for (MESITA-5891): the screen cache's epoch,
+ *  which an account change (sign-out, another guest) moves. Module memory
+ *  survives a sign-out, so a stamp from an older epoch reads as never. */
+let heardEpoch = 0;
+/** heardAt for the account signed in now. */
+function heardSince(): number {
+  return heardEpoch === screenCacheEpoch() ? heardAt : 0;
+}
 let foldTimer: ReturnType<typeof setTimeout> | null = null;
 const heardListeners = new Set<() => void>();
 
@@ -57,6 +65,7 @@ function subscribeHeard(onChange: () => void): () => void {
  *  again a moment later, once for a burst. */
 function onNotificationHeard(): void {
   heardAt = Date.now();
+  heardEpoch = screenCacheEpoch();
   for (const l of heardListeners) l();
   if (foldTimer) return;
   foldTimer = setTimeout(() => {
@@ -114,7 +123,7 @@ export function useUnseenNotificationCount(): number {
   const read = () => fetchConsumerNotifications(getSupabase());
 
   useLiveEvent(NOTIFICATION_EVENT, onNotificationHeard);
-  const heard = useSyncExternalStore(subscribeHeard, () => heardAt > 0, () => false);
+  const heard = useSyncExternalStore(subscribeHeard, () => heardSince() > 0, () => false);
 
   const list = useCachedQuery(NOTIFICATIONS_KEY, read, { ttl });
   const badge = useCachedQuery(heard ? NOTIFICATION_BADGE_KEY : null, read, { ttl });
@@ -129,6 +138,6 @@ export function useNotificationsFreshOnOpen(): void {
   // useLayoutEffect: before the kept rows paint. Mount only, on purpose.
   useLayoutEffect(() => {
     const kept = readCachedEntry(NOTIFICATIONS_KEY);
-    if (kept && heardAt > kept.at) invalidateCached(NOTIFICATIONS_KEY);
+    if (kept && heardSince() > kept.at) invalidateCached(NOTIFICATIONS_KEY);
   }, []);
 }

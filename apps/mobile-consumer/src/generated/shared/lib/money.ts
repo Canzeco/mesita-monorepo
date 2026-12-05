@@ -26,6 +26,50 @@ export function amountText(cents: number): string {
  *  symbol, which already names it ("CA$", "€"). */
 const PREFIX: Record<string, string> = { MXN: "MX$", USD: "US$" };
 
+/** Stripe's zero-decimal currencies (MESITA-5889): no cents to show, and
+ *  Stripe's `amount` is whole units. ISK and UGX are left out on purpose:
+ *  Stripe's API still writes them as two-decimal amounts. Every amount Mesita
+ *  holds is in hundredths even here (MESITA-3923: ¥1,000 is 100000), so the
+ *  label divides by 100 for these too and only shows no cents; Stripe's
+ *  whole units become hundredths at the boundary (fromStripeAmount). */
+export const ZERO_DECIMAL_CURRENCIES: ReadonlySet<string> = new Set([
+  "BIF", "CLP", "DJF", "GNF", "JPY", "KMF", "KRW", "MGA", "PYG", "RWF", "VND", "VUV", "XAF", "XOF", "XPF",
+]);
+export function isZeroDecimalCurrency(currency: string | null | undefined): boolean {
+  return ZERO_DECIMAL_CURRENCIES.has((currency ?? "").toUpperCase());
+}
+
+/** One amount's label in pieces (MESITA-5889): the sign, the currency's mark
+ *  before the digits, the digits, and the mark after them (an unknown code:
+ *  " ZZ"). moneyLabel joins them; a screen that sets the digits apart (the
+ *  amount being typed, a price range, a sub-cent cost) takes the marks from
+ *  here, so no caller cuts a symbol out of a label. `digits` fixes the
+ *  decimals (a provider cost below a cent); by default a whole amount has
+ *  none and an amount with cents has two. */
+export type MoneyParts = { sign: "" | "-"; prefix: string; amount: string; suffix: string };
+export function moneyParts(cents: number, currency: string, opts: { digits?: number } = {}): MoneyParts {
+  const code = currency.toUpperCase();
+  const c = opts.digits === undefined ? Math.round(cents) : cents;
+  const digits = opts.digits ?? (isZeroDecimalCurrency(code) || c % 100 === 0 ? 0 : 2);
+  const sign = c < 0 ? "-" : "";
+  const value = Math.abs(c) / 100;
+  const fraction = { minimumFractionDigits: digits, maximumFractionDigits: digits };
+  try {
+    // Own keys only (MESITA-5630): the code can come from outside (Twilio's
+    // balance currency), and a plain lookup would find Object.prototype's.
+    const prefix = Object.hasOwn(PREFIX, code) ? PREFIX[code] : undefined;
+    if (prefix) return { sign, prefix, amount: new Intl.NumberFormat("en-US", fraction).format(value), suffix: "" };
+    const parts = new Intl.NumberFormat("en-US", { style: "currency", currency: code, ...fraction }).formatToParts(value);
+    const numeric = (t: string) => t === "integer" || t === "group" || t === "decimal" || t === "fraction";
+    const first = parts.findIndex((p) => numeric(p.type));
+    const last = parts.length - 1 - [...parts].reverse().findIndex((p) => numeric(p.type));
+    const text = (xs: Intl.NumberFormatPart[]) => xs.map((p) => p.value).join("");
+    return { sign, prefix: text(parts.slice(0, first)), amount: text(parts.slice(first, last + 1)), suffix: text(parts.slice(last + 1)) };
+  } catch {
+    return { sign, prefix: "", amount: value.toFixed(digits), suffix: ` ${code}` };
+  }
+}
+
 /** THE ONE MONEY FORMAT (MESITA-5559, Genesis Rule 4): "MX$1,150",
  *  "MX$170.50", "US$29". The currency goes first, a whole amount has no
  *  cents, and an amount with cents shows both. Every amount a guest reads
@@ -33,22 +77,15 @@ const PREFIX: Record<string, string> = { MXN: "MX$", USD: "US$" };
  *  everywhere: a non-integer here is a bug upstream, so it is rounded to the
  *  cent rather than shown with stray digits. */
 export function moneyLabel(cents: number, currency: string): string {
-  const code = currency.toUpperCase();
-  const c = Math.round(cents);
-  // Yen and Chilean pesos have no cents (MESITA-3923).
-  const digits = code === "JPY" || code === "CLP" || c % 100 === 0 ? 0 : 2;
-  const sign = c < 0 ? "-" : "";
-  const amount = Math.abs(c) / 100;
-  const fraction = { minimumFractionDigits: digits, maximumFractionDigits: digits };
-  try {
-    // Own keys only (MESITA-5630): the code can come from outside (Twilio's
-    // balance currency), and a plain lookup would find Object.prototype's.
-    const prefix = Object.hasOwn(PREFIX, code) ? PREFIX[code] : undefined;
-    if (prefix) return `${sign}${prefix}${new Intl.NumberFormat("en-US", fraction).format(amount)}`;
-    return `${sign}${new Intl.NumberFormat("en-US", { style: "currency", currency: code, ...fraction }).format(amount)}`;
-  } catch {
-    return `${sign}${amount.toFixed(digits)} ${code}`;
-  }
+  const p = moneyParts(cents, currency);
+  return `${p.sign}${p.prefix}${p.amount}${p.suffix}`;
+}
+
+/** What the one format writes before the digits: "MX$", "US$", "CA$", "€";
+ *  "" for a code with no symbol of its own. For an amount still being typed
+ *  and a price range, so neither builds its own "$". */
+export function currencyPrefix(currency: string): string {
+  return moneyParts(0, currency).prefix;
 }
 
 /** The device's local time, 24-hour: "12:04" today, "7 Nov · 12:04" on any

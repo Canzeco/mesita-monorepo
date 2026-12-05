@@ -46,8 +46,8 @@ function readPins(sql: string): { checks: CheckPin[]; finals: FinalPin[] } {
         return q[1];
       });
       checks.push({ table: m[1], values, line });
-    } else if (line.startsWith("select is(public.ticket_stored_final(")) {
-      const m = /^select is\(public\.ticket_stored_final\('(\w+)', '(\w+)'\), (true|false|null::boolean), '/.exec(line);
+    } else if (line.startsWith("select is(internal.ticket_stored_final(")) {
+      const m = /^select is\(internal\.ticket_stored_final\('(\w+)', '(\w+)'\), (true|false|null::boolean), '/.exec(line);
       assert(m, `a final pin line this test cannot read: ${line}`);
       finals.push({ type: m[1], status: m[2], want: m[3] === "true" ? true : m[3] === "false" ? false : null, line });
     }

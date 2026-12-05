@@ -441,6 +441,9 @@ export type LoyaltyCardsContract = {
    *  (matched by its stored hash); null when unknown, never a newer text. */
   signed_by_email?: string | null;
   signed_text?: string | null;
+  /** MESITA-5895: Mesita staff signed for the place; the email is then null
+   *  and the page says "by Mesita". */
+  signed_by_mesita?: boolean;
 };
 /** The Stripe Account's seven values (Main §10). */
 export type StripeStage = "none" | "onboarding" | "in_review" | "connected" | "action_needed" | "payouts_paused" | "restricted";

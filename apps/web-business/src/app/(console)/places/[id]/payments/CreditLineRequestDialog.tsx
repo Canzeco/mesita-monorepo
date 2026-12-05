@@ -19,6 +19,10 @@
 // in Admin). Past it the server answers request_limit and the dialog says so
 // in the owner's language.
 //
+// MESITA-5895: the sentence names the day a slot frees (the server's
+// retry_at), from one catalog key in the three languages; Tab and Escape stay
+// inside the box (useModalKeys).
+//
 // MESITA-5802 (design pass): at 375 px the box keeps 20 px of padding, the
 // fields take 16 px text (no zoom on focus), a block or a refusal is a tinted
 // box (amber for a step to take, red for an error), and Cancel and Sign and
@@ -27,9 +31,10 @@
 import { useEffect, useRef, useState } from "react";
 import { ERROR_BOX_CLASS, FOCUS_RING_CLASS, PILL_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
-import { blockSentence, bpsPct, money, REQUEST_LIMIT, shortDay, sizeOpen, type CreditLineCatalog } from "@/lib/credit-lines";
+import { blockSentence, bpsPct, money, REQUEST_LIMIT, REQUEST_LIMIT_SOON, retryDay, shortDay, sizeOpen, type CreditLineCatalog } from "@/lib/credit-lines";
 import { digitsOnly, isMoneyQuestion, type Question } from "@/lib/credit-questionnaire";
-import { useT } from "@/i18n/useT";
+import { useLanguage, useT } from "@/i18n/useT";
+import { useModalKeys } from "@/lib/use-modal-keys";
 import { QUIET } from "./rows";
 import type { UseCreditLines } from "./CreditLineRow";
 
@@ -137,6 +142,8 @@ export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: 
   // MESITA-5849: open from the start when the terms changed since the
   // place's last signed line.
   const t = useT();
+  const { language } = useLanguage();
+  const box = useRef<HTMLDivElement>(null);
   const [showTerms, setShowTerms] = useState(flow.termsChanged);
   const firstChip = useRef<HTMLButtonElement>(null);
   const sending = flow.busy === "send";
@@ -175,16 +182,20 @@ export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: 
   const close = () => {
     if (!sending) flow.cancel();
   };
+  useModalKeys(box, true, close);
+
+  const limitDay = retryDay(flow.limitRetryAt, language);
+  const limitSentence = limitDay ? t(REQUEST_LIMIT, { date: limitDay }) : t(REQUEST_LIMIT_SOON);
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onClick={close}>
       <div
+        ref={box}
         role="dialog"
         aria-modal="true"
         aria-labelledby="credit-request-title"
         className="bg-background flex max-h-[90dvh] w-full max-w-md flex-col gap-4 rounded-2xl p-5 text-sm shadow-xl sm:p-6"
         onClick={(e) => e.stopPropagation()}
-        onKeyDown={(e) => e.key === "Escape" && close()}
         data-credit-request-box
       >
         <h2 id="credit-request-title" className="text-base font-semibold">
@@ -271,7 +282,7 @@ export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: 
         ) : null}
         {flow.dialogError ? (
           <p role="alert" className={cn(ERROR_BOX_CLASS, "text-sm break-words")} data-credit-request-limit={flow.dialogError === REQUEST_LIMIT || undefined}>
-            {flow.dialogError === REQUEST_LIMIT ? t("credit.requestLimit") : flow.dialogError}
+            {flow.dialogError === REQUEST_LIMIT ? limitSentence : flow.dialogError}
           </p>
         ) : null}
         {/* The foot: a rule above, and two buttons that share the width on a phone. */}

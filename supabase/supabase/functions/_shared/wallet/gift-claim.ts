@@ -5,6 +5,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { GIFT_MISS_CAP, giftGuardMiss, giftGuardOpen, giftRefusalStatus, hashGiftToken } from "./gift.ts";
 import { readWalletPlaces } from "./wallet.ts";
+import { tellPlace } from "../business/place-live.ts";
 
 const REFUSAL: Record<string, string> = {
   gone: "That link isn't here.",
@@ -65,6 +66,12 @@ export async function claimCredit(
     p_livemode: livemode,
   });
   if (!error && (data as { code?: string } | null)?.code === "gone") await giftGuardMiss(admin, bucket);
+  // MESITA-5892: a link taken now moves the gift's status on the place's
+  // Gifts page; a second tap (already_claimed) moved nothing.
+  const took = data as { ok?: boolean; outcome?: string; gift_id?: unknown; place_id?: unknown } | null;
+  if (!error && took?.ok === true && took.outcome === "claimed" && typeof took.gift_id === "string") {
+    await tellPlace(admin, "gift", took.gift_id, typeof took.place_id === "string" ? took.place_id : null);
+  }
   return answer(data, error, livemode);
 }
 

@@ -484,6 +484,9 @@ export function sizeOpening(lines: readonly SizeHistoryLine[], usdCents: number)
   const i = (CREDIT_LINE_CATALOG_USD_CENTS as readonly number[]).indexOf(usdCents);
   if (i <= 0) return { open: true };
   const below = CREDIT_LINE_CATALOG_USD_CENTS[i - 1];
+  // On purpose, an ended line counts as held (MESITA-5895 note): ending a line
+  // sets ended_at and leaves status approved, and a place that once held the
+  // smaller size has shown it can carry it. Do not add an ended_at filter.
   const held = lines.some((l) =>
     l.status === "approved" && (l.fx_source === "ecb" || l.fx_source === "identity") && Number(l.usd_cents) === below
   );

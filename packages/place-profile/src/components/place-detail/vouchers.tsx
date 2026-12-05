@@ -160,12 +160,15 @@ function creditValue(line: VoucherCatalogLine | undefined, currency: string): st
 function bonusValue(line: VoucherCatalogLine | undefined): string {
   return line && line.price_cents > 0 ? `+${Math.round((line.bonus_cents * 100) / line.price_cents)}%` : UNREAD;
 }
-/** The pay button's two amounts (MESITA-5650): the row's own, read from the
- *  row's words (prepayRowWords) without their English verbs, so the button
- *  and the row never show different money. */
-function payGetAmounts(line: VoucherCatalogLine, currency: string): { pay: string; get: string } {
-  const words = prepayRowWords(line, currency);
-  return { pay: words.tiles.now, get: words.get.replace(/^Get /, "") };
+/** The pay button's two amounts (MESITA-5650): bare money from the catalog
+ *  line, the same sums prepayRowWords writes into the row (price; price plus
+ *  bonus), so the button and the row never show different money. No words
+ *  are parsed: the verbs come from the guest's catalog (MESITA-5886). */
+export function payGetAmounts(line: Pick<VoucherCatalogLine, "price_cents" | "bonus_cents">, currency: string): { pay: string; get: string } {
+  return {
+    pay: pesos(line.price_cents, currency),
+    get: pesos(line.price_cents + Math.max(0, line.bonus_cents), currency),
+  };
 }
 /** What a guest pays: the server's catalog line only (MESITA-5134). */
 function priceValue(line: VoucherCatalogLine | undefined, currency: string): string {

@@ -24,6 +24,7 @@
 // or the flags in between answers 409. Nothing was written; the card reads
 // the section again, shows what is stored in the boxes the admin did not
 // touch, keeps the text the admin typed, and says to check and save again.
+// A card that holds no stamp sends nothing: it says to reload (MESITA-5887).
 
 import { useState, useTransition } from "react";
 import { ScalesIcon } from "@phosphor-icons/react";
@@ -36,6 +37,7 @@ import {
   afterConflict,
   checkoutCopyChanges,
   copyLength,
+  noStampRefusal,
   refusedField,
   type CheckoutCopy,
   type CopyField,
@@ -111,6 +113,14 @@ export function CheckoutCopyCard({ initial, loadError }: { initial: CheckoutCopy
       setConflict(false);
       setRefused(null);
       setDone(false);
+      // No stamp, no save (MESITA-5887): sent without one it would land
+      // unguarded over whatever is stored.
+      const noStamp = noStampRefusal(stamp);
+      if (noStamp) {
+        setConflict(true);
+        setError(noStamp);
+        return;
+      }
       const r = await updateCheckoutCopy(checkoutCopyChanges(draft, saved), stamp);
       if (r.ok) {
         adopt(r);

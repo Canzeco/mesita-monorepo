@@ -11,7 +11,6 @@ import { Pulse, Skeleton } from "@/components/skeleton";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useGate } from "@/features/auth";
-import { openWebAdd, useAddOnWeb } from "@/features/place";
 import { colors, radius, searchMapStyle, shadow, text, weight } from "@/theme";
 
 import type { MapAnswer, MapBounds, Suggestion } from "../api";
@@ -81,7 +80,6 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
   const { location, mapChip, selectMapChip } = useActiveLocation();
   const member = useGate().member;
   // Adding a new place is paid: Add opens mesita.ai, never an in-app payment (MESITA-5180).
-  const addOnWeb = useAddOnWeb();
   const saved = useSaved();
   const toggle = useToggleSaved();
   const shareCode = useShareCode();
@@ -434,8 +432,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
 
   const add = () => {
     const at = loadAt?.point ?? null;
-    if (addOnWeb) openWebAdd(at);
-    else if (onAdd) onAdd(at);
+    if (onAdd) onAdd(at);
     else onSignIn();
   };
 
@@ -535,11 +532,9 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
                 renew();
               }}
               // The black Add row, always last (MESITA-5258), with the typed text.
-              addOnWeb={addOnWeb}
               onAddPlace={() => {
                 const at = loadAt?.point ?? null;
-                if (addOnWeb) openWebAdd(at, term);
-                else if (onAdd) onAdd(at, term.trim());
+                if (onAdd) onAdd(at, term.trim());
               }}
             />
           ) : null}
@@ -584,7 +579,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
           ) : places.length === 0 ? (
             <View style={styles.pagesCentred}>
               <View style={[styles.pageBox, { width: page }]}>
-                <EmptyAddCard width={card} empty={!failed} filterLabel={filterLabel} web={addOnWeb} onAdd={add} />
+                <EmptyAddCard width={card} empty={!failed} filterLabel={filterLabel} onAdd={add} />
               </View>
             </View>
           ) : (
@@ -613,7 +608,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
             >
               {/* Page 0: the Add card, off-screen left while the rail rests on place one. */}
               <View style={[styles.pageBox, { width: page }]}>
-                <AddCard width={card} empty={false} filterLabel={null} web={addOnWeb} onAdd={add} />
+                <AddCard width={card} empty={false} filterLabel={null} onAdd={add} />
               </View>
               {places.map((place) => (
                 <View key={place.id} style={[styles.pageBox, { width: page }, map.isFetching && styles.dimmed]}>

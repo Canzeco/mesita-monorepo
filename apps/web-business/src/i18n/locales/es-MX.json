@@ -34,7 +34,8 @@
     "browser": "Idioma del navegador"
   },
   "credit": {
-    "requestLimit": "Tu lugar llegó al límite de solicitudes de crédito de este mes. Puedes volver a pedir el próximo mes.",
+    "requestLimit": "Tu lugar llegó a su límite de solicitudes de crédito. Puedes volver a pedir el {{date}}.",
+    "requestLimitSoon": "Tu lugar llegó a su límite de solicitudes de crédito. Puedes volver a pedir en unos días.",
     "decisionApproved": "Mesita aprobó tu línea de crédito de {{amount}}.",
     "decisionRejected": "Mesita no aprobó tu solicitud de una línea de crédito de {{amount}}.",
     "decisionReason": "El motivo de Mesita: {{reason}}",
