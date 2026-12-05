@@ -1,4 +1,4 @@
-// internal-reservationist-sync · mode "webhook" (MESITA-5565, MESITA-5620, MESITA-5623, MESITA-5639, MESITA-5852, MESITA-5624).
+// internal-reservationist-sync · mode "webhook" (MESITA-5565, MESITA-5620, MESITA-5623, MESITA-5639, MESITA-5852, MESITA-5624, MESITA-5932).
 //
 // Make the workspace post-call webhook match post-call-webhook.ts: it posts
 // to THIS project's webhook-elevenlabs-post-call, signed, enabled, with
@@ -34,7 +34,13 @@
 // workspace webhook at a retired door URL of this project
 // (POST_CALL_WEBHOOK.retired) posts to nothing and is deleted, never the
 // selected or the saved one, and the workspace is read again to show none is
-// left. One that stays is a 502 that names it (MESITA-5624).
+// left. One that stays is a 502 that names it (MESITA-5624). A retired door
+// is matched under any host form of this project (projectFunctionAt).
+//
+// Every answer, a failure too, carries `webhooks`: each workspace webhook the
+// run saw (URL without its query string, never a secret) and whether it ends
+// selected, kept, deleted by this run, or gone. sync-agents.sh prints it, with
+// the actions and the drift, into the agents deploy log (MESITA-5932).
 //
 // Last, when all of it is right: whatever app_config.agents_config still
 // holds of the two agent secrets in plain text leaves it (Vault has them).
@@ -47,6 +53,7 @@ import type { WorkspaceCtx } from "./context.ts";
 import { elFetch } from "../el-client.ts";
 import { json } from "../../../../core/http.ts";
 import {
+  logUrl,
   POST_CALL_WEBHOOK,
   postCallDrift,
   postCallWebhookUrl,
@@ -54,6 +61,7 @@ import {
   retiredWebhooks,
   selectedWebhook,
   webhookAtUrl,
+  webhookLog,
   type WorkspaceWebhook,
 } from "../../post-call-webhook.ts";
 
@@ -65,9 +73,38 @@ export async function webhook(ctx: WorkspaceCtx): Promise<Response> {
   const { key, mode, env, secrets } = ctx;
   const url = postCallWebhookUrl(env.url);
   const actions: string[] = [];
-  const fail = (error: string, status = 502) => json({ ok: false, mode, url, error, actions }, status);
 
-  const before = await readPostCallState(key);
+  // What the deploy log shows (MESITA-5932): every workspace webhook this run
+  // saw, and whether it ends selected, kept, deleted by this run, or gone.
+  const seen = new Map<string, WorkspaceWebhook>();
+  const present = new Set<string>();
+  const deleted = new Set<string>();
+  const madeHere = new Set<string>();
+  let lastSelected: string | null = null;
+  const see = (w: WorkspaceWebhook) => {
+    if (w.webhook_id) seen.set(w.webhook_id, { ...seen.get(w.webhook_id), ...w });
+  };
+  const read = async () => {
+    const r = await readPostCallState(key);
+    if (r.ok) {
+      present.clear();
+      for (const w of r.state.webhooks) {
+        see(w);
+        if (!w.webhook_id) continue;
+        present.add(w.webhook_id);
+        // A DELETE answered 200 and the webhook still listed: not deleted.
+        deleted.delete(w.webhook_id);
+      }
+      lastSelected = r.state.selectedId;
+    }
+    return r;
+  };
+  const webhooks = () =>
+    webhookLog(seen.values(), { selectedId: lastSelected, present, deleted, created: madeHere });
+  const fail = (error: string, status = 502) =>
+    json({ ok: false, mode, url, error, actions, webhooks: webhooks() }, status);
+
+  const before = await read();
   if (!before.ok) return fail(before.error);
   const state = before.state;
   const saved = await secrets.readPostCall();
@@ -79,9 +116,12 @@ export async function webhook(ctx: WorkspaceCtx): Promise<Response> {
   // Deletes a webhook this run created, or one at a retired door URL. Null once
   // it is gone (a 2xx, or a 404: it was gone already); otherwise what
   // ElevenLabs answered.
-  const dropWebhook =async (id: string): Promise<string | null> => {
+  const dropWebhook = async (id: string): Promise<string | null> => {
     const gone = await elFetch(key, `/v1/workspace/webhooks/${encodeURIComponent(id)}`, { method: "DELETE" });
-    return gone.ok || gone.error.includes(" → HTTP 404: ") ? null : gone.error;
+    if (!gone.ok && !gone.error.includes(" → HTTP 404: ")) return gone.error;
+    deleted.add(id);
+    present.delete(id);
+    return null;
   };
 
   // 1 · A webhook that already posts here, kept only if its secret is the saved one.
@@ -102,6 +142,9 @@ export async function webhook(ctx: WorkspaceCtx): Promise<Response> {
     const id = made?.webhook_id?.trim() ?? "";
     const secret = made?.webhook_secret?.trim() ?? "";
     if (!id || !secret) return fail("create webhook: ElevenLabs answered no webhook_id or no webhook_secret");
+    see({ webhook_id: id, name: POST_CALL_WEBHOOK.name, webhook_url: url, auth_type: "hmac" });
+    present.add(id);
+    madeHere.add(id);
     const { error: saveErr } = await secrets.savePostCall(id, secret);
     if (saveErr) {
       // A webhook whose secret nobody holds must not stay in the workspace.
@@ -129,7 +172,7 @@ export async function webhook(ctx: WorkspaceCtx): Promise<Response> {
   // (MESITA-5852). Answers what to add to the error, or null.
   const keepSignedBy = async (): Promise<string | null> => {
     if (!replaced) return null;
-    const now = await readPostCallState(key);
+    const now = await read();
     if (!now.ok) {
       return `the workspace could not be read after it (${now.error}), so which webhook ElevenLabs signs with is unknown: ` +
         `nothing was put back and nothing was deleted. The saved secret is the new webhook ${targetId}'s` +
@@ -180,7 +223,7 @@ export async function webhook(ctx: WorkspaceCtx): Promise<Response> {
     if (state.selectedId !== targetId) {
       const was = selectedWebhook(state);
       actions.push(
-        `selected ${targetId} (was ${state.selectedId ?? "none"}${was?.webhook_url ? ` → ${was.webhook_url}` : ""})`,
+        `selected ${targetId} (was ${state.selectedId ?? "none"}${was?.webhook_url ? ` → ${logUrl(was.webhook_url)}` : ""})`,
       );
     }
     if (!sameSet(state.events, POST_CALL_WEBHOOK.events)) {
@@ -189,7 +232,7 @@ export async function webhook(ctx: WorkspaceCtx): Promise<Response> {
   }
 
   // Read back: what the workspace says now is the answer.
-  const after = await readPostCallState(key);
+  const after = await read();
   if (!after.ok) return fail(`read back: ${after.error}`);
   const drift = postCallDrift(after.state, url);
   const live = selectedWebhook(after.state);
@@ -215,16 +258,16 @@ export async function webhook(ctx: WorkspaceCtx): Promise<Response> {
     for (const w of old) {
       const id = w.webhook_id!;
       const left = await dropWebhook(id);
-      if (left) drift.push(`webhook ${id} at the retired ${w.webhook_url} could not be deleted (${left})`);
-      else actions.push(`deleted webhook ${id} at the retired ${w.webhook_url}`);
+      if (left) drift.push(`webhook ${id} at the retired ${logUrl(w.webhook_url)} could not be deleted (${left})`);
+      else actions.push(`deleted webhook ${id} at the retired ${logUrl(w.webhook_url)}`);
     }
     if (old.length) {
-      const reread = await readPostCallState(key);
+      const reread = await read();
       if (!reread.ok) drift.push(`read back after deleting retired webhooks: ${reread.error}`);
       else {
         for (const w of retiredWebhooks(reread.state, env.url)) {
           if (!drift.some((d) => d.startsWith(`webhook ${w.webhook_id} `))) {
-            drift.push(`webhook ${w.webhook_id} at the retired ${w.webhook_url} is still in the workspace`);
+            drift.push(`webhook ${w.webhook_id} at the retired ${logUrl(w.webhook_url)} is still in the workspace`);
           }
         }
       }
@@ -247,6 +290,7 @@ export async function webhook(ctx: WorkspaceCtx): Promise<Response> {
     webhook_id: after.state.selectedId,
     secret,
     actions: actions.length ? actions : ["already correct"],
+    webhooks: webhooks(),
     drift,
     ...(ok ? {} : { error: `post-call webhook drift: ${drift.join("; ")}` }),
   }, ok ? 200 : 502);

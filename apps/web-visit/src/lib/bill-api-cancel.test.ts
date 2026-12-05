@@ -10,7 +10,8 @@ vi.mock("./visit-api", () => ({
   },
 }));
 
-const { closeBill } = await import("./bill-api");
+const { clipNote, closeBill } = await import("./bill-api");
+const { WAITER_CANCEL_NOTE_MAX } = await import("@mesita/place-profile/lib/ticket-catalog");
 const staff = { place_id: "p", staff_token: "t" };
 
 describe("closeBill", () => {
@@ -27,6 +28,17 @@ describe("closeBill", () => {
     await closeBill(staff, "b", { reason: "other", note: "  card  machine down " });
     await closeBill(staff, "b", { reason: "other", note: "   " });
     expect(sent.map((b) => [b.reason, b.note])).toEqual([["other", "card machine down"], ["other", undefined]]);
+  });
+
+  // MESITA-5938: the field counts as the server does (code points), so a
+  // note at the limit is sent whole and none past it is typed.
+  it("takes a note of the server's limit in characters, emoji included", async () => {
+    const full = "😀".repeat(WAITER_CANCEL_NOTE_MAX);
+    expect(clipNote(full)).toBe(full);
+    expect(clipNote(full + "é")).toBe(full);
+    expect([...clipNote("é".repeat(WAITER_CANCEL_NOTE_MAX + 5))].length).toBe(WAITER_CANCEL_NOTE_MAX);
+    await closeBill(staff, "b", { reason: "other", note: full });
+    expect(sent[0].note).toBe(full);
   });
 
   it("drops a note on any reason but other", async () => {

@@ -7,7 +7,7 @@
 // apps/mobile-consumer/src/features/pay/bill-offer.ts.
 
 import { moneyLabel } from "@mesita/place-profile/lib/money";
-import { BONUS_WAIT_SEC_DEFAULT } from "@mesita/place-profile/lib/offers";
+import { bonusWaitSec } from "@mesita/place-profile/lib/offers";
 import { say } from "@/i18n/say";
 import type { BillOffer } from "@mesita/place-profile";
 
@@ -19,56 +19,56 @@ export function billLeftCents(bill: { bill_cents: number | null; quote: { credit
 }
 
 /** "The bonus lands in 3 hours.": bonusWaitWords' rule, in the guest's language. */
-function bonusWhenLine(sec: number | null | undefined): string {
-  const s = Math.max(0, Math.round(sec ?? BONUS_WAIT_SEC_DEFAULT));
-  if (s === 0) return say("pay.offer.bonusNow");
-  if (s % 3600 === 0) return say("pay.offer.bonusHours", { count: s / 3600 });
-  return say("pay.offer.bonusMinutes", { count: Math.round(s / 60) });
+function bonusWhenLine(sec: number | null | undefined, lng?: string): string {
+  const s = bonusWaitSec(sec);
+  if (s === 0) return say("pay.offer.bonusNow", undefined, lng);
+  if (s % 3600 === 0) return say("pay.offer.bonusHours", { count: s / 3600 }, lng);
+  return say("pay.offer.bonusMinutes", { count: Math.round(s / 60) }, lng);
 }
 
 /** The box's three rows, its button and its bought row (Design decisions).
- *  The rows read in the guest's language (pay.offer.*, MESITA-5821); the
- *  button stays English. */
-export function billOfferWords(offer: BillOffer, currency: string, place: string) {
+ *  The rows read in the guest's language (pay.offer.*, MESITA-5821), `lng`
+ *  the screen's (MESITA-5937); the button stays English. */
+export function billOfferWords(offer: BillOffer, currency: string, place: string, lng?: string) {
   const price = moneyLabel(offer.price_cents, currency);
   const part = moneyLabel(offer.to_bill_cents, currency);
   return {
-    heading: say("pay.offer.heading", { price }),
-    pays: say("pay.offer.pays", { amount: part }),
-    stays: say("pay.offer.stays", { left: moneyLabel(offer.left_cents, currency), bonus: moneyLabel(offer.bonus_cents, currency), place }),
-    bonusWhen: bonusWhenLine(offer.bonus_after_sec),
-    button: `Prepay ${price}`,
+    heading: say("pay.offer.heading", { price }, lng),
+    pays: say("pay.offer.pays", { amount: part }, lng),
+    stays: say("pay.offer.stays", { left: moneyLabel(offer.left_cents, currency), bonus: moneyLabel(offer.bonus_cents, currency), place }, lng),
+    bonusWhen: bonusWhenLine(offer.bonus_after_sec, lng),
+    button: `Buy Credits ${price}`,
   };
 }
 
-/** "✓ Prepay bought · MX$500 applied to this bill". */
-export function boughtWords(partCents: number, currency: string): string {
-  return say("pay.offer.bought", { amount: moneyLabel(partCents, currency) });
+/** "✓ Credits bought · MX$500 applied to this bill". */
+export function boughtWords(partCents: number, currency: string, lng?: string): string {
+  return say("pay.offer.bought", { amount: moneyLabel(partCents, currency) }, lng);
 }
 
 export type BillOfferError = "place_cap" | "welcome_first" | "price_changed" | "declined" | "expired" | "credited" | "bill_expired" | "daily_limit";
 
 /** The one-line reasons, verbatim from the plan's Design decisions. */
-export function billOfferErrorLine(error: BillOfferError, newPrice?: string | null): string {
+export function billOfferErrorLine(error: BillOfferError, newPrice?: string | null, lng?: string): string {
   switch (error) {
     case "place_cap":
-      return say("pay.offer.placeCap");
+      return say("pay.offer.placeCap", undefined, lng);
     case "welcome_first":
-      return say("pay.offer.welcomeFirst");
+      return say("pay.offer.welcomeFirst", undefined, lng);
     case "price_changed":
-      return newPrice ? say("pay.offer.priceChangedTo", { price: newPrice }) : say("pay.offer.priceChanged");
+      return newPrice ? say("pay.offer.priceChangedTo", { price: newPrice }, lng) : say("pay.offer.priceChanged", undefined, lng);
     case "declined":
-      return say("pay.offer.declined");
+      return say("pay.offer.declined", undefined, lng);
     case "expired":
-      return say("pay.offer.expired");
+      return say("pay.offer.expired", undefined, lng);
     case "credited":
-      return say("pay.offer.credited");
+      return say("pay.offer.credited", undefined, lng);
     case "bill_expired":
-      return say("pay.offer.billExpired");
-    // MESITA-5760: the guest's voucher purchases reached the limit (the box
+      return say("pay.offer.billExpired", undefined, lng);
+    // MESITA-5760: the guest's credit purchases reached the limit (the box
     // says when it opens again from retry_at, MESITA-5896).
     case "daily_limit":
-      return say("pay.offer.dailyLimit");
+      return say("pay.offer.dailyLimit", undefined, lng);
   }
 }
 
@@ -103,12 +103,12 @@ export const POLL_MS = 5_000;
  *  waiting on a Prepay must never wait forever. */
 export const LIVE_SAFETY_POLL_MS = 15_000;
 
-/** The Payment view's one filled button while the box matters: "Your Prepay is
- *  processing" (card pay locked), then after a Prepay "Confirm" when nothing is
- *  left, else "Pay {what is left, the tip at least}". Null: the screen keeps its
+/** The Payment view's one filled button while the box matters: "Your credit
+ *  purchase is processing" (card pay locked), then after the purchase
+ *  "Confirm" when nothing is left, else "Pay {what is left, the tip at least}". Null: the screen keeps its
  *  own label. */
 export function payLabel(state: { processing: boolean; bought: boolean; owedCents: number; currency: string }): string | null {
-  if (state.processing) return "Your Prepay is processing";
+  if (state.processing) return "Your credit purchase is processing";
   if (!state.bought) return null;
   return state.owedCents === 0 ? "Confirm" : `Pay ${moneyLabel(state.owedCents, state.currency)}`;
 }

@@ -214,33 +214,6 @@ export const VISIT_CANCEL_REASONS = {
 
 export type VisitCancelReason = keyof typeof VISIT_CANCEL_REASONS;
 
-/** The same staff labels in Spanish, for the waiter's page (MESITA-5808),
- *  which reads English or Spanish by the browser's language. */
-export const VISIT_CANCEL_REASONS_ES = {
-  not_my_bill: "No era la cuenta del cliente",
-  guest_cancelled: "El cliente canceló",
-  waiter_cancelled: "El mesero canceló",
-  timed_out: "Se acabó el tiempo",
-  guest_disconnected: "El cliente se desconectó",
-  waiter_disconnected: "El mesero se desconectó",
-  closed: "Cerrada antes de pagarse",
-  not_same_person: "No es la misma persona",
-  wrong_amount: "Monto incorrecto",
-  guest_left: "El cliente se fue",
-  technical_problem: "Problema técnico",
-  guest_asked: "El cliente pidió cancelar",
-  other: "Otro",
-  wrong_code_limit: "Demasiados códigos de mesero incorrectos",
-} as const satisfies Record<VisitCancelReason, string>;
-
-/** A reason's staff label: Spanish for a language that starts with `es`,
- *  else English. Null for a key outside the catalog. */
-export function visitCancelStaffLabel(reason: string | null | undefined, language: string | null | undefined): string | null {
-  if (reason == null || !Object.prototype.hasOwnProperty.call(VISIT_CANCEL_REASONS, reason)) return null;
-  const labels = (language ?? "").toLowerCase().startsWith("es") ? VISIT_CANCEL_REASONS_ES : VISIT_CANCEL_REASONS;
-  return labels[reason as VisitCancelReason];
-}
-
 /** The reasons a waiter picks when they cancel a checkout (MESITA-5777), in
  *  the order the waiter's page offers them (MESITA-5808). The system's
  *  reasons (timed_out, wrong_code_limit, …) are never the waiter's to send;

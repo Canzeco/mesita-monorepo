@@ -13,10 +13,7 @@ import { WAITER_CANCEL_NOTE_MAX, WAITER_CANCEL_REASONS, type WaiterCancelReason 
 
 /** The reasons a waiter picks when they cancel a checkout (MESITA-5777): the
  *  catalog's, the same list the waiter's page offers (MESITA-5808). */
-export { WAITER_CANCEL_REASONS, type WaiterCancelReason };
-
-/** The longest note a waiter may add, in characters (pay_bills.cancel_note). */
-export const CANCEL_NOTE_MAX = WAITER_CANCEL_NOTE_MAX;
+export { WAITER_CANCEL_NOTE_MAX, WAITER_CANCEL_REASONS, type WaiterCancelReason };
 
 /** A cancel's `reason` and `note`, read from the body (MESITA-5777). Both are
  *  optional: a cancel with neither stores waiter_cancelled. The note is plain
@@ -37,7 +34,9 @@ export function cancelWhy(
   if (note === null) return { ok: true, reason, note: null };
   // deno-lint-ignore no-control-regex
   if (/[\u0000-\u001f\u007f-\u009f]/.test(note)) return { ok: false, error: "The note must be plain text" };
-  if ([...note].length > CANCEL_NOTE_MAX) return { ok: false, error: `Keep the note under ${CANCEL_NOTE_MAX} characters` };
+  // Characters are code points, as pay_bills.cancel_note's char_length and
+  // the waiter's field count them (MESITA-5938).
+  if ([...note].length > WAITER_CANCEL_NOTE_MAX) return { ok: false, error: `Keep the note under ${WAITER_CANCEL_NOTE_MAX} characters` };
   if (reason === null) return { ok: false, error: "Pick a reason for the note" };
   return { ok: true, reason, note };
 }

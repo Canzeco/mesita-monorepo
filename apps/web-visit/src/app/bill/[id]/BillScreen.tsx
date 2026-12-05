@@ -354,7 +354,7 @@ export function BillScreen({ billId }: { billId: string }) {
 
   // CHECKOUT ENDED (MESITA-5812, over MESITA-5236): the whole screen in the
   // catalog's red: money first, then "Checkout ended" and why (the stored
-  // reason's staff label), then Scan again, and Send again (a new ticket, a
+  // reason's staff label), then the line to scan the QR again, and Send again (a new ticket, a
   // new 10 minutes). It stays until Send again or the page is left.
   if (bill.state === "cancelled" || bill.state === "expired") {
     const why =
@@ -383,8 +383,10 @@ export function BillScreen({ billId }: { billId: string }) {
         <p className="proof-line" data-ended-money>
           {took !== null && took > 0 ? t("ended.nothingChargedTook") : t("ended.nothingCharged")}
         </p>
+        {/* A line, not a button (MESITA-5938): the page cannot open the
+            camera; the phone's own camera scans the guest's QR. */}
         <p className="proof-line pay-red-scan">
-          {t("ended.scanAgain")}
+          {t("scan.scanAgain")}
         </p>
         {alert}
         <button type="button" style={{ marginTop: 16, alignSelf: "stretch" }} disabled={busy !== null} onClick={() => void sendAgain()}>

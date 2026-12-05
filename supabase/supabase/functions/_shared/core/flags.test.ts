@@ -3,9 +3,9 @@
 // Everything else is off, because an "on" by accident shows a half-built
 // feature in production, the only environment there is.
 
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { FLAG_NAMES, type FlagName, flagOn, FLAGS, flagsFrom, type FlagStates, readFlags } from "./flags.ts";
+import { FLAG_NAMES, type FlagName, flagOn, flagOnOrThrow, FLAGS, flagsFrom, type FlagStates, readFlags } from "./flags.ts";
 
 /** Every flag off, with `on` laid over it. */
 function states(on: Partial<FlagStates> = {}): FlagStates {
@@ -74,4 +74,12 @@ Deno.test("a failed read and a missing row read as all off", async () => {
   assertEquals(await readFlags(failed), states());
   const missing = fakeAdmin(() => ({ data: null, error: null }));
   assertEquals(await flagOn(missing, "genesis_onboard"), false);
+});
+
+Deno.test("the fail-closed read throws on a failed read, and reads like flagOn otherwise (MESITA-5933)", async () => {
+  const failed = fakeAdmin(() => ({ data: null, error: { message: "timeout" } }));
+  await assertRejects(() => flagOnOrThrow(failed, "waiter_codes"), Error, "app_config: timeout");
+  assertEquals(await flagOnOrThrow(fakeAdmin(() => ({ data: { feature_flags: { waiter_codes: true } }, error: null })), "waiter_codes"), true);
+  assertEquals(await flagOnOrThrow(fakeAdmin(() => ({ data: { feature_flags: { waiter_codes: "true" } }, error: null })), "waiter_codes"), false);
+  assertEquals(await flagOnOrThrow(fakeAdmin(() => ({ data: null, error: null })), "waiter_codes"), false);
 });

@@ -1,6 +1,6 @@
 {
   "pay": {
-    "prepay": "Prepay",
+    "prepay": "Buy Credits",
     "payBill": "Pay Bill",
     "payBillWithAmount": "Pay Bill: use {{amount}} na mesa",
     "noCheckout": "Sem checkout aqui",
@@ -65,18 +65,18 @@
       "bonusHours_other": "O bônus cai em {{count}} horas.",
       "bonusMinutes_one": "O bônus cai em {{count}} minuto.",
       "bonusMinutes_other": "O bônus cai em {{count}} minutos.",
-      "heading": "Prepay {{price}} aqui e pague esta conta com isso",
+      "heading": "Compre créditos por {{price}} aqui e pague esta conta com eles",
       "pays": "{{amount}} paga esta conta",
       "stays": "{{left}} + {{bonus}} de bônus ficam em {{place}} para sua próxima visita",
-      "bought": "✓ Prepay comprado · {{amount}} aplicado a esta conta",
-      "placeCap": "Este lugar atingiu o limite de Prepay.",
+      "bought": "✓ Credits comprados · {{amount}} aplicado a esta conta",
+      "placeCap": "Este lugar atingiu o limite de crédito.",
       "welcomeFirst": "Compre o Welcome primeiro.",
       "priceChangedTo": "O preço mudou: {{price}}.",
       "priceChanged": "O preço mudou.",
       "declined": "Seu cartão foi recusado. Pague esta conta com cartão.",
-      "expired": "Não conseguimos confirmar seu Prepay. Pague com cartão; se ele cair, fica como créditos.",
-      "credited": "Seu Prepay foi concluído; créditos aplicados.",
-      "billExpired": "Esta conta expirou; seu garçom vai reenviá-la. Seu Prepay está seguro.",
+      "expired": "Não conseguimos confirmar sua compra de créditos. Pague com cartão; se ela cair, fica como créditos.",
+      "credited": "Sua compra de créditos foi concluída; créditos aplicados.",
+      "billExpired": "Esta conta expirou; seu garçom vai reenviá-la. Sua compra de créditos está segura.",
       "dailyLimit": "Você atingiu o limite de compras por enquanto. Tente mais tarde.",
       "confirmingBank": "Confirmando com seu banco…",
       "thisPlace": "este lugar"
@@ -123,7 +123,7 @@
       "readyIn": "disponível em {{time}}",
       "readySoon": "disponível em breve",
       "confirmedByStaff": "Confirmado pela equipe",
-      "prepaySaved": "Com Prepay você teria economizado {{amount}}",
+      "prepaySaved": "Comprando créditos você teria economizado {{amount}}",
       "prepayDeal": "{{name}}: pague {{price}} e receba {{credit}} para suas próximas visitas.",
       "notConfirmed": "O garçom não confirmou seu pagamento. Se você já pagou, mostre esta tela à equipe.",
       "nothingPaid": "Nada foi pago",
@@ -393,6 +393,19 @@
       "youLine": "Abra no Mesita Business.",
       "noneTitle": "Este negócio é seu?",
       "noneLine": "Faça o Claim no Mesita Business para editar a página, as avaliações e o plano."
+    },
+    "partnerCode": {
+      "label": "Código de partner (opcional)",
+      "checking": "Verificando o código…",
+      "off": "{{pct}}% de desconto",
+      "failed": "Não foi possível verificar este código. Tente de novo.",
+      "refused": {
+        "not_found": "Este código não existe",
+        "expired": "Este código expirou",
+        "own_code": "Você não pode usar o seu próprio código",
+        "limit": "Muitos códigos tentados. Tente mais tarde",
+        "partner_codes_off": "Os códigos de partner não estão disponíveis agora. Remova o código para pagar o preço cheio"
+      }
     }
   },
   "bookings": {
@@ -989,7 +1002,9 @@
       "readyIn": "Disponível em {{time}}",
       "takeBackTitle": "Pegar este presente de volta",
       "takeBackAmount": "Pegar {{amount}} de volta?",
-      "takeBackBody": "O link para de funcionar e o crédito volta para o seu saldo em {{place}}."
+      "takeBackBody": "O link para de funcionar e o crédito volta para o seu saldo em {{place}}.",
+      "sent": "Sent",
+      "giftSent": "Presente enviado"
     },
     "loadFailed": {
       "all": "Não foi possível carregar seus tickets",
@@ -1191,7 +1206,7 @@
       "reservationsPerMonthRest_many": "reservas por mês",
       "soon": {
         "prepayBig": "Melhores",
-        "prepayRest": "tarifas de pré-pagamento",
+        "prepayRest": "tarifas de voucher",
         "mcpBig": "MCP",
         "mcpRest": "conector"
       },
@@ -1277,6 +1292,9 @@
       "cardFailed": "Não conseguimos carregar seu cartão.",
       "opening": "Abrindo seu cartão…",
       "saved": "Cartão salvo."
+    },
+    "gift": {
+      "nothingYet": "Ainda não há nada para presentear"
     }
   }
 }

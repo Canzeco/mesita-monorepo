@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { callEdge } from "@/lib/edge";
+import { callEdge, EdgeError } from "@/lib/edge";
 
 import type { GuestPlanView } from "./reserve-plan";
 
@@ -194,17 +194,29 @@ export async function cancelReservation(id: string): Promise<void> {
  *  app" ack — no a2 call needed (MESITA-787, the web's apiConfirmReservation).
  *  newDate/newTime pick one of `alternatives`; omitted, this is the ack. */
 export async function confirmReservation(id: string, args: { newDate?: string; newTime?: string } = {}): Promise<void> {
-  await callEdge(
-    "consumer-reservation-confirm",
-    {
-      reservation_id: id,
-      ...(args.newDate ? { new_date: args.newDate } : {}),
-      ...(args.newTime ? { new_time: args.newTime } : {}),
-    },
-    z.object({}),
-    { mutation: true },
-  );
+  try {
+    await callEdge(
+      "consumer-reservation-confirm",
+      {
+        reservation_id: id,
+        ...(args.newDate ? { new_date: args.newDate } : {}),
+        ...(args.newTime ? { new_time: args.newTime } : {}),
+      },
+      z.object({}),
+      { mutation: true },
+    );
+  } catch (err) {
+    // A second tap on the time the first tap confirmed: the table is there,
+    // so the guest sees it confirmed, not an error (MESITA-5944).
+    if (err instanceof EdgeError && err.code === ALREADY_CONFIRMED_CODE) return;
+    throw err;
+  }
 }
+
+/** consumer-reservation-confirm's answer to a repeat pick of the time
+ *  already confirmed (supabase/.../reservations/reservation-answer.ts
+ *  ALREADY_CONFIRMED_CODE; change them together). */
+export const ALREADY_CONFIRMED_CODE = "already_confirmed";
 
 /** Accept or decline the change the place asked for (MESITA-4073, the
  *  web's apiAnswerReservationChange). A decline keeps the original table

@@ -3,12 +3,14 @@ import { Modal, Pressable, StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
-import { PHOTO_ASK_ACKNOWLEDGE, PHOTO_ASK_POINTS } from "@/features/identity";
 import { colors, radius, space } from "@/theme";
 import { useT } from "@/lib/i18n/useT";
 
 /** The web's Use-your-Instagram-photo ask (MESITA-5342): what happens, then
- *  the guest ticks that the account is theirs; Use photo waits for the tick. */
+ *  the guest ticks that the account is theirs; Use photo waits for the tick.
+ *  Every word is the catalogs' me.instagram (MESITA-5941). */
+const ASK_POINTS = ["me.instagram.ask.0", "me.instagram.ask.1", "me.instagram.ask.2", "me.instagram.ask.3"] as const;
+
 export function InstagramPhotoAsk({
   handle,
   open,
@@ -50,7 +52,7 @@ function AskCard({
     <View style={styles.scrim}>
       <View style={styles.card} testID="instagram-photo-ask">
         <Text role="heading">{t("me.instagram.askTitle")}</Text>
-        {PHOTO_ASK_POINTS(handle).map((point) => (
+        {ASK_POINTS.map((key) => t(key, { handle })).map((point) => (
           <Text key={point} role="small" tone="muted">{`• ${point}`}</Text>
         ))}
         <Pressable
@@ -71,7 +73,7 @@ function AskCard({
             ) : null}
           </View>
           <Text role="small" style={styles.ownText}>
-            {PHOTO_ASK_ACKNOWLEDGE(handle)}
+            {t("me.instagram.acknowledge", { handle })}
           </Text>
         </Pressable>
         <View style={styles.row}>
@@ -80,7 +82,7 @@ function AskCard({
             onPress={onCancel}
             style={styles.cancel}
           >
-            <Text role="strong">Cancel</Text>
+            <Text role="strong">{t("me.instagram.cancel")}</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -91,7 +93,7 @@ function AskCard({
             testID="instagram-photo-confirm"
           >
             <Text role="strong" tone="onInk">
-              Use photo
+              {t("me.instagram.usePhoto")}
             </Text>
           </Pressable>
         </View>

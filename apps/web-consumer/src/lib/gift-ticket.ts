@@ -45,11 +45,11 @@ const MIN = 60_000;
 const HOUR = 60 * MIN;
 
 /** How long until `iso`: "5 min", "1 hr", "3 days". */
-export function readyIn(iso: string, nowMs: number = Date.now()): string {
+export function readyIn(iso: string, nowMs: number = Date.now(), lng?: string): string {
   const left = Math.max(Date.parse(iso) - nowMs, 0);
   if (left < HOUR) return `${Math.max(Math.ceil(left / MIN), 1)} min`;
   if (left < 48 * HOUR) return `${Math.round(left / HOUR)} hr`;
-  return say("tickets.days", { n: Math.round(left / (24 * HOUR)) });
+  return say("tickets.days", { n: Math.round(left / (24 * HOUR)) }, lng);
 }
 
 /** When the receiver's credit from this gift is still on hold, the moment it

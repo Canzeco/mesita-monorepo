@@ -110,7 +110,7 @@ const SPECS: ToolSpec[] = [
   {
     name: "a2_cancel_reservation",
     ef: "agent-confirmer-reservation-cancel",
-    description: "Cancela la reservación porque el comensal ya no la quiere.",
+    description: "Cancela la reservación porque el comensal ya no la quiere. Si no se puede cancelar (la reservación ya terminó o su hora ya pasó) falla con code final o passed y say: la frase que dices tal cual.",
     schema: body("Cancelación pedida por el comensal.", ["reference_code"], {
       reference_code: REFERENCE_CODE_BOUND,
       run_id: RUN_ID,
@@ -144,7 +144,7 @@ const SPECS: ToolSpec[] = [
     name: "a3_cancel_reservation",
     ef: "agent-guest-reservation-cancel",
     description:
-      "Cancela una reservación del comensal verificado. Ubícala por lugar y fecha en la conversación y toma su código de las reservaciones de la verificación; el comensal no tiene que decir ningún código.",
+      "Cancela una reservación del comensal verificado. Ubícala por lugar y fecha en la conversación y toma su código de las reservaciones de la verificación; el comensal no tiene que decir ningún código. Si no se puede cancelar (la reservación ya terminó o su hora ya pasó) falla con code final o passed y say: la frase que dices tal cual.",
     schema: body("Cancelación de una reservación propia.", ["caller_phone", "reference_code"], {
       caller_phone: CALLER_PHONE,
       reference_code: REFERENCE_CODE_FROM_RESULTS,
@@ -182,7 +182,7 @@ const SPECS: ToolSpec[] = [
     name: "a4_cancel_reservation",
     ef: "agent-place-reservation-cancel",
     description:
-      "Cancela una reservación del lugar verificado porque ya no pueden recibirla. Toma su código de las reservaciones que regresó la verificación o la búsqueda; el lugar no tiene que decir ningún código. Mesita le avisa al comensal.",
+      "Cancela una reservación del lugar verificado porque ya no pueden recibirla. Toma su código de las reservaciones que regresó la verificación o la búsqueda; el lugar no tiene que decir ningún código. Mesita le avisa al comensal. Si no se puede cancelar (la reservación ya terminó o su hora ya pasó) falla con code final o passed y say: la frase que dices tal cual.",
     schema: body("Cancelación desde el lugar.", ["caller_phone", "reference_code"], {
       caller_phone: CALLER_PHONE,
       reference_code: REFERENCE_CODE_FROM_RESULTS,

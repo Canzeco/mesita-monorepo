@@ -15,7 +15,6 @@ import { cn } from "@/lib/utils";
 import { Panel } from "@/components/shared/Panel";
 import { type WalletCardModel, walletCardLabel } from "./WalletCard";
 import { useT } from "@/i18n/useT";
-import { say } from "@/i18n/say";
 import type { TFunction } from "i18next";
 
 // The lists' parts: every row of both lists.
@@ -195,8 +194,10 @@ const Chevron = () => <ChevronRight className="text-muted-foreground h-4 w-4 shr
  *  Loyalty Cards say pending in their own amber line since MESITA-4232
  *  (Pato: "must display current balance. and also if pending"), which
  *  reverses MESITA-4059 there; other lists still never say it. */
-function creditsLine(gone: boolean): string | null {
-  return gone ? say("pay.row.askSupportShort") : null;
+function useCreditsLine(gone: boolean): string | null {
+  // useT, so the first frame reads the guest's language (MESITA-5937).
+  const t = useT();
+  return gone ? t("pay.row.askSupportShort") : null;
 }
 
 /** A place's Credits Card (MESITA-3741): a row like a saved card's. The
@@ -232,7 +233,7 @@ export function CreditsRow({
   eager?: boolean;
 }) {
   const amount = ready ? { cents: Math.max(0, card.available_cents), pending: false } : cardAmount(card);
-  const line = creditsLine(gone);
+  const line = useCreditsLine(gone);
   const body = (
     <>
       <CreditsCardChip photo={card.photo} name={card.name} eager={eager} />

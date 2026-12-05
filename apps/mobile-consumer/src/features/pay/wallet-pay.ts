@@ -32,26 +32,47 @@ export function walletAmountText(stripeAmount: number, currency: string): string
   return (Math.round(stripeAmount) / 100).toFixed(2);
 }
 
-/** The wallet sheet's answer: paid, closed by the guest, or refused. */
-export type SheetEnd = { end: "confirmed" } | { end: "cancelled" } | { end: "failed"; code: string | null };
+/** The wallet sheet's answer: paid, closed by the guest, or refused.
+ *  `decline`: the bank refused the wallet's card; any other failure (the
+ *  SDK, the merchant id, the device) is the app's, not the guest's card. */
+export type SheetEnd = { end: "confirmed" } | { end: "cancelled" } | { end: "failed"; decline: boolean; code: string | null };
 
-/** How one wallet tap ended. `waiting`: the bank has not decided; the screen
- *  reads the purchase's status. `cancelled`: the guest closed the sheet and
- *  nothing was charged. */
+/** The Stripe SDK error fields that tell a bank's refusal apart (MESITA-5929). */
+export type SheetError = { code?: string | null; declineCode?: string | null; stripeErrorCode?: string | null; type?: string | null };
+
+const DECLINE_CODES = new Set(["card_declined", "expired_card", "incorrect_cvc", "insufficient_funds", "incorrect_number", "invalid_expiry_month", "invalid_expiry_year"]);
+
+/** What a failed wallet sheet means: only a real card decline (Stripe's
+ *  card_error, a decline code) is "declined"; the SDK not initialised, a
+ *  merchant id mismatch, an unknown error read as the generic failure. */
+export function sheetFailure(error: SheetError): SheetEnd {
+  if (error.code === "Canceled") return { end: "cancelled" };
+  const decline = error.type === "card_error" || !!error.declineCode || (!!error.stripeErrorCode && DECLINE_CODES.has(error.stripeErrorCode));
+  return { end: "failed", decline, code: error.code ?? null };
+}
+
+/** How one wallet tap ended. `waiting`: the bank has not decided, or the
+ *  settle's answer was lost after the sheet confirmed; the screen reads the
+ *  purchase's status. `cancelled` (the guest closed the sheet), `declined`
+ *  (the bank refused the wallet's card) and `failed` (the sheet itself broke)
+ *  charged nothing; `released` says the server cancelled the PaymentIntent
+ *  and freed its place_cap hold, so the purchase is closed. */
 export type WalletPayEnd =
   | { end: "paid"; purchaseId: string; earlier: boolean }
   | { end: "waiting"; purchaseId: string; earlier: boolean }
-  | { end: "cancelled"; purchaseId: string }
-  | { end: "declined"; purchaseId: string };
+  | { end: "cancelled" | "declined" | "failed"; purchaseId: string; released: boolean };
 
 /** One wallet tap: open (or replay) the purchase, show the sheet on the
  *  server's PaymentIntent, then settle under the same request id. `open` is
  *  consumer-voucher-buy with `express: true` and the attempt's request id;
  *  it throws the server's refusals (place_cap, daily_limit …), which the
- *  screen says. */
+ *  screen says. `cancel` is consumer-voucher-cancel: every tap that ends
+ *  unpaid before the settle releases the PaymentIntent and its hold, so the
+ *  card path is free at once (MESITA-5929). */
 export async function payWithWallet(deps: {
   open: () => Promise<{ purchaseId: string; step: ExpressStep; earlier: boolean }>;
   sheet: (step: ExpressStep & { client_secret: string; publishable_key: string; amount_cents: number }) => Promise<SheetEnd>;
+  cancel: (purchaseId: string) => Promise<"cancelled" | "credited">;
 }): Promise<WalletPayEnd> {
   const first = await deps.open();
   const settled = readStep(first);
@@ -60,15 +81,38 @@ export async function payWithWallet(deps: {
   if (!step.client_secret || !step.publishable_key || typeof step.amount_cents !== "number") {
     return { end: "waiting", purchaseId: first.purchaseId, earlier: first.earlier };
   }
-  const sheet = await deps.sheet({ ...step, client_secret: step.client_secret, publishable_key: step.publishable_key, amount_cents: step.amount_cents });
-  if (sheet.end === "cancelled") return { end: "cancelled", purchaseId: first.purchaseId };
-  if (sheet.end === "failed") return { end: "declined", purchaseId: first.purchaseId };
+  // A sheet that throws (the SDK, its init) charged nothing the app knows of:
+  // released like a failed sheet, never left open until the server's timeout.
+  const sheet: SheetEnd = await deps
+    .sheet({ ...step, client_secret: step.client_secret, publishable_key: step.publishable_key, amount_cents: step.amount_cents })
+    .catch((): SheetEnd => ({ end: "failed", decline: false, code: null }));
+  if (sheet.end === "cancelled") return release(deps, first.purchaseId, "cancelled");
+  if (sheet.end === "failed") return release(deps, first.purchaseId, sheet.decline ? "declined" : "failed");
   // The same request id again: the server reads the PaymentIntent and settles.
   // A PaymentIntent back at requires_payment_method was declined; anything
-  // else undecided is read until the bank answers.
-  const again = await deps.open();
-  if (again.step.status === "requires_payment_method") return { end: "declined", purchaseId: again.purchaseId };
+  // else undecided is read until the bank answers. The sheet confirmed, so the
+  // guest may already be charged: a settle with no answer (the network, a
+  // 5xx, any refusal) waits on the purchase's own status, never "failed".
+  let again: Awaited<ReturnType<typeof deps.open>>;
+  try {
+    again = await deps.open();
+  } catch {
+    return { end: "waiting", purchaseId: first.purchaseId, earlier: first.earlier };
+  }
+  if (again.step.status === "requires_payment_method") return release(deps, again.purchaseId, "declined");
   return readStep(again) ?? { end: "waiting", purchaseId: again.purchaseId, earlier: again.earlier || first.earlier };
+}
+
+/** Cancels the unpaid purchase. "credited": it went through meanwhile, so it
+ *  is paid (an earlier purchase, not this tap's). No answer keeps it open. */
+async function release(
+  deps: { cancel: (purchaseId: string) => Promise<"cancelled" | "credited"> },
+  purchaseId: string,
+  end: "cancelled" | "declined" | "failed",
+): Promise<WalletPayEnd> {
+  const result = await deps.cancel(purchaseId).catch(() => null);
+  if (result === "credited") return { end: "paid", purchaseId, earlier: true };
+  return { end, purchaseId, released: result === "cancelled" };
 }
 
 function readStep(r: { purchaseId: string; step: ExpressStep; earlier: boolean }): WalletPayEnd | null {

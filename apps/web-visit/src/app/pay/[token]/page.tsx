@@ -344,7 +344,13 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
         error={error}
         clear={padClear}
         shake={padShake}
-        onCode={(code) => void enterCode(code)}
+        onCode={(code) => {
+          // Another call in flight (a cancel, Not this guest): the pad clears
+          // and the waiter types the code again (MESITA-5938).
+          if (busy) return false;
+          void enterCode(code);
+          return true;
+        }}
         onYes={() => {
           setError(null);
           setStart(readBillDraft(found.billId));

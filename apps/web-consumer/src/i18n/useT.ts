@@ -1,9 +1,10 @@
 "use client";
 
 import "./config";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useGuestLanguage } from "./GuestLanguageProvider";
+import { say } from "./say";
 
 /** The hook a component calls instead of writing the English word in
  *  place (MESITA-5148): `const t = useT(); t("pay.payBill")`. Importing
@@ -28,6 +29,16 @@ export function useT() {
 export function useSayLanguage(): string {
   const { i18n } = useTranslation();
   return i18n.language;
+}
+
+/** say() bound to the active language (MESITA-5937), for a lib line a
+ *  component shows while it renders: `const s = useSay(); s("pay.x")`. The
+ *  server render and the first frame read the guest's language, as useT()
+ *  does, with no English frame before the shell switches the shared
+ *  instance. */
+export function useSay(): (key: string, vars?: Record<string, string | number>) => string {
+  const locale = useLocale();
+  return useCallback((key, vars) => say(key, vars, locale), [locale]);
 }
 
 /** The active language ("en", "es-MX", "pt-BR"), for words the server sends

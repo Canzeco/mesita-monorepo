@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/shared/Panel";
 import { Spinner } from "@/components/shared/Spinner";
 import { cn } from "@/lib/utils";
-import { sayMap } from "@/i18n/say";
+import { say, sayCode } from "@/i18n/say";
 
 // THE GUEST-LEAD PAY FLOW'S SHARED PIECES (MESITA-3861, Pato's "14. Payments
 // Flow Guest-Lead"): the rows card, the three state colours, the Not paid reasons, the header
@@ -28,8 +28,12 @@ export const BAD = "text-status-red-foreground";
 export const BOX_TINT = { prepay: "bg-[#00D66F]/15", cashback: "bg-[#00D66F]/15" } as const;
 
 /** Why a bill ended unpaid, in one line (money rules, Not paid copy), in the
- *  guest's language (pay.notPaid.*, MESITA-5821). */
-export const NOT_PAID_REASON: Record<string, string> = sayMap("pay.notPaid", ["card_declined", "bank_check_failed", "card_needs_auth", "rejected", "capture_failed", "expired", "hold_released", "cancelled"]);
+ *  guest's language (pay.notPaid.*, MESITA-5821): the server's end reason,
+ *  else the outcome's own line. `lng` is the screen's language, so the
+ *  server render and the first frame read it too (MESITA-5937). */
+export function notPaidReason(endReason: string | null | undefined, outcome: "expired" | "cancelled", lng?: string): string {
+  return sayCode("pay.notPaid", endReason, lng) ?? say(`pay.notPaid.${outcome}`, undefined, lng);
+}
 
 /** One row of a rows card: an icon, a label, the amount on the right. */
 export function MoneyRow({

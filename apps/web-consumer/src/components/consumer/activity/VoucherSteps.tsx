@@ -37,12 +37,12 @@ export type VoucherStep = {
 
 /** A wait step's line (MESITA-4747): "ready in 9 h 41 min", "ready in
  *  2 min", "ready in under a minute". */
-export function readyIn(atMs: number, nowMs: number): string {
+export function readyIn(atMs: number, nowMs: number, lng?: string): string {
   const mins = Math.ceil((atMs - nowMs) / 60_000);
-  if (mins <= 1) return say("tickets.readyInstant");
+  if (mins <= 1) return say("tickets.readyInstant", undefined, lng);
   const h = Math.floor(mins / 60);
   const m = mins % 60;
-  return say("pay.guest.readyIn", { time: h > 0 ? `${h} h${m > 0 ? ` ${m} min` : ""}` : `${m} min` });
+  return say("pay.guest.readyIn", { time: h > 0 ? `${h} h${m > 0 ? ` ${m} min` : ""}` : `${m} min` }, lng);
 }
 
 export function VoucherSteps({ steps }: { steps: VoucherStep[] }) {

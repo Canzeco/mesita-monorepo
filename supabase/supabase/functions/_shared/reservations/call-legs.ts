@@ -40,6 +40,7 @@ import {
 import { legDynamicVariables, type ReservationLegVars } from "./reservation-legs.ts";
 import {
   type NoticeKind,
+  owedNotice,
   type ReservationAttempt,
   type ReservationPatch,
   writeReservation,
@@ -666,7 +667,7 @@ export async function runIntents(input: {
   // old hold must be released (leg 5 through the reschedule door). The cron
   // sweeps the owed notice within a minute.
   const releaseOldHold = input.modificationOfIso
-    ? { notice_kind: "place_cancel", notice_state: "pending", notice_attempts: 0, notice_next_at: null }
+    ? owedNotice("place_cancel")
     : {};
   // Every dead end ends the ticket and tells the guest (MESITA-3619,
   // _shared/reservations/reservation-dead-end.ts) — never 'error' on a still-pending row.

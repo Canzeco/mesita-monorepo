@@ -109,9 +109,10 @@ export function PlaceSaveBar() {
 
       {saveError ? (
         <div className="pointer-events-auto absolute inset-x-4 bottom-full mb-2 flex justify-center">
-          {/* One box: ErrorNote's own, on an opaque card so the form
-              underneath never reads through it. */}
-          <div role="alert" className="bg-card shadow-card w-full max-w-2xl rounded-xl [&>div]:mt-0">
+          {/* One box: ErrorNote's own (the shell's LoadFailed, which is the
+              alert), on an opaque card so the form underneath never reads
+              through it. */}
+          <div className="bg-card shadow-card w-full max-w-2xl rounded-xl [&>div]:mt-0">
             <ErrorNote message={saveError} />
           </div>
         </div>

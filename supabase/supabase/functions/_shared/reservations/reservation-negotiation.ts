@@ -28,7 +28,7 @@
 // (reservation-call-outcome.ts).
 
 import type { ReservationPatch } from "./reservation-doc.ts";
-import { PASSED_GRACE_MS } from "./reservation-doc.ts";
+import { owedNotice, PASSED_GRACE_MS } from "./reservation-doc.ts";
 import { normalizeAlternatives } from "./reservation-alternatives.ts";
 import { zoneDay, zonedInstant } from "../core/local-time.ts";
 import { CUTOFF_BEFORE_SLOT_MS } from "./reservation-callback.ts";
@@ -141,12 +141,7 @@ export function pendingUntil(t: OfferTicket, zone: string): Date {
 }
 
 /** What releasing the place adds to the dead end: the a1 place notice. */
-export const RELEASE_PLACE: ReservationPatch = {
-  notice_kind: "place_cancel",
-  notice_state: "pending",
-  notice_attempts: 0,
-  notice_next_at: null,
-};
+export const RELEASE_PLACE: ReservationPatch = owedNotice("place_cancel");
 
 /**
  * End an unanswered offer: the place is told to free what it held, the

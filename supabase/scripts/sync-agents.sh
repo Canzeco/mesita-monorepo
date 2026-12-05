@@ -17,7 +17,10 @@
 #      inspect → webhook (phones binds every line to the inbound agent;
 #      webhook points the workspace post-call webhook at this project,
 #      MESITA-5565). Any failure, inspect not in sync, or webhook drift
-#      fails the script.
+#      fails the script. Mode webhook's answer is printed into the log and
+#      the step summary, ok or not: each workspace webhook (no query string,
+#      no secret) and whether it was selected, kept or deleted, then its
+#      actions and drift (MESITA-5932).
 #   4. Run ONLY the simulated calls named in AGENT_TESTS (one label per
 #      line, or "all"), one call at a time, and stop at the first failure
 #      or the first "Insufficient credits". Empty = no call runs. Every
@@ -162,6 +165,25 @@ for mode in fleet phones knowledge workflows tests inspect webhook; do
     ok=$(printf '%s' "$out" | jq -r '.in_sync // false' 2>/dev/null || echo false)
   fi
   echo "| $mode | $([ "$ok" = "true" ] && echo ok || echo FAILED) |" >>"$SUMMARY"
+  if [ "$mode" = "webhook" ]; then
+    # What the webhook sync did, failed or not (MESITA-5932): each workspace
+    # webhook (URL without its query string, never a secret) and its fate,
+    # then the actions and the drift. An older sync function answers no
+    # `webhooks`: the list is then empty.
+    report=$(printf '%s' "$out" | jq -r '
+      ((.webhooks // [])[] | "webhook \(.webhook_id) \(.did)\(if .created then " (created by this run)" else "" end): \(.url)\(if (.name // "") != "" then " · \(.name)" else "" end)"),
+      ((.actions // [])[] | "action: \(.)"),
+      ((.drift // [])[] | "drift: \(.)")' 2>/dev/null || true)
+    if [ -n "$report" ]; then
+      printf '%s\n' "$report" | sed 's/^/  /'
+      {
+        echo
+        echo "### Post-call webhook"
+        echo
+        printf '%s\n' "$report" | sed 's/^/- /'
+      } >>"$SUMMARY"
+    fi
+  fi
   if [ "$ok" != "true" ]; then
     echo "::error::sync mode $mode failed"
     printf '%s' "$out" | head -c 3000
