@@ -5,17 +5,27 @@
 // closes the request in one call; Reject keeps a note the guest sees. The
 // owner and editors (and Revoke) live in Settings' Team
 // (MESITA-3157).
+//
+// The design pass (MESITA-5807): each request is one card that reads the same
+// at 375 px and on a desktop: who asked and their role, when, how to reach
+// them, their note in a quiet well, then the note to the guest and the kit's
+// Approve (the main action) and Reject. No requests is the Monitor frame's
+// empty line; a failed decision is an alert under the list.
 
+import { WarningCircleIcon, WhatsappLogoIcon } from "@phosphor-icons/react/dist/ssr";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { decideVerification, type PendingRequest } from "@/lib/business-api";
+import { MonitorEmpty } from "@/components/place-manage/MonitorList";
+import { Button } from "@/components/ui/config";
 import { INPUT_BASE } from "@/components/ui/manage";
 import { day } from "@/lib/format";
 import { attempt } from "@/lib/attempt";
+import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 
 function Who({ name, phone, handle, member }: { name: string | null; phone: string | null; handle: string | null; member: string | null }) {
   return (
-    <span className="text-muted-foreground text-sm">
+    <span className="text-muted-foreground text-sm break-words">
       {[name, phone, handle ? `@${handle}` : null, member ? `Member ${member}` : null].filter(Boolean).join(" · ") || "Unknown guest"}
     </span>
   );
@@ -38,28 +48,34 @@ export function VerificationQueue({ pending }: { pending: PendingRequest[] }) {
     router.refresh();
   }
 
+  if (pending.length === 0) return <MonitorEmpty text="No requests waiting." />;
+
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-2">
-        {pending.length === 0 ? <p className="text-muted-foreground text-sm">No requests waiting.</p> : null}
+    <div className="flex min-w-0 flex-col gap-3">
+      <ul className="flex flex-col gap-3">
         {pending.map((r) => (
-          <div key={r.id} className="border-border flex flex-col gap-3 rounded-xl border px-4 py-3">
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <span className="font-medium">
-                {r.name}, {r.role} · asked {day(r.created_at)}
-              </span>
+          <li key={r.id} className="border-border flex min-w-0 flex-col gap-3 rounded-xl border p-4">
+            <div className="flex min-w-0 flex-col gap-1">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="font-semibold break-words">{r.name}</span>
+                <span className="bg-muted text-muted-foreground inline-flex items-center rounded-md px-2 py-1 text-xs leading-none font-semibold whitespace-nowrap">
+                  {r.role}
+                </span>
+              </div>
+              <span className="text-muted-foreground text-xs">Asked {day(r.created_at)}</span>
               <Who name={null} phone={r.phone} handle={r.instagram_handle} member={r.member_number} />
               {r.contact ? (
                 <a
                   href={`https://wa.me/${r.contact.replace(/\D/g, "")}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="w-fit text-sm font-semibold underline underline-offset-4"
+                  className={`inline-flex min-h-11 w-fit max-w-full items-center gap-1.5 rounded-md text-sm font-semibold break-all underline underline-offset-4 ${FOCUS_RING_CLASS}`}
                 >
+                  <WhatsappLogoIcon size={16} weight="fill" aria-hidden className="shrink-0" />
                   WhatsApp {r.contact}
                 </a>
               ) : null}
-              {r.note ? <p className="text-sm">&ldquo;{r.note}&rdquo;</p> : null}
+              {r.note ? <p className="bg-muted/60 rounded-lg px-3 py-2 text-sm break-words">&ldquo;{r.note}&rdquo;</p> : null}
             </div>
             <input
               value={notes[r.id] ?? ""}
@@ -67,30 +83,34 @@ export function VerificationQueue({ pending }: { pending: PendingRequest[] }) {
               maxLength={500}
               aria-label="Note to the guest"
               placeholder="Note to the guest (shown if you reject)"
-              className={`${INPUT_BASE} h-9 px-3`}
+              className={`${INPUT_BASE} h-10 w-full min-w-0 px-3`}
             />
-            <div className="flex gap-2">
-              <button
-                type="button"
+            <div className="flex flex-wrap gap-2">
+              <Button
                 disabled={busy !== null}
-                onClick={() => void act(r.id, () => decideVerification({ requestId: r.id, decision: "approve", note: notes[r.id] }))}
-                className="bg-foreground text-background h-9 rounded-full px-4 text-sm font-semibold disabled:opacity-60"
+                pending={busy === `${r.id}:approve`}
+                onClick={() => void act(`${r.id}:approve`, () => decideVerification({ requestId: r.id, decision: "approve", note: notes[r.id] }))}
               >
                 Approve
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                tone="secondary"
                 disabled={busy !== null}
-                onClick={() => void act(r.id, () => decideVerification({ requestId: r.id, decision: "reject", note: notes[r.id] }))}
-                className="border-border hover:bg-muted h-9 rounded-full border px-4 text-sm font-semibold disabled:opacity-60"
+                pending={busy === `${r.id}:reject`}
+                onClick={() => void act(`${r.id}:reject`, () => decideVerification({ requestId: r.id, decision: "reject", note: notes[r.id] }))}
               >
                 Reject
-              </button>
+              </Button>
             </div>
-          </div>
+          </li>
         ))}
-      </div>
-      {error ? <p className="text-destructive text-sm">{error}</p> : null}
+      </ul>
+      {error ? (
+        <p role="alert" className="bg-destructive/10 text-destructive flex items-start gap-2 rounded-lg px-3 py-2 text-sm break-words">
+          <WarningCircleIcon size={16} weight="fill" aria-hidden className="mt-0.5 shrink-0" />
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }
