@@ -2,7 +2,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Crypto from "expo-crypto";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Pressable, StyleSheet, View } from "react-native";
+import { Alert, Platform, Pressable, StyleSheet, View } from "react-native";
+import { PlatformPay, PlatformPayButton } from "@stripe/stripe-react-native";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { prepaySplitWords } from "@/generated/shared/lib/offers";
@@ -15,11 +16,12 @@ import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { getPlaceDetail, paidPurchases } from "@/features/place";
 import { EdgeError } from "@/lib/edge";
+import { env } from "@/lib/env";
 import { useLocale, useT } from "@/lib/i18n/useT";
 import { limitReopenLine } from "@/generated/shared/lib/limit-reopen";
 import { colors, radius, space } from "@/theme";
 
-import { BUY_REFUSAL, buyVoucher, type ChargedCard, payCard, readPrepayStatus } from "../api";
+import { BUY_REFUSAL, buyVoucher, buyVoucherExpress, cancelPrepay, type ChargedCard, expressSetup, payCard, readPrepayStatus } from "../api";
 import { runBankCheck } from "../bank-check";
 import {
   buyAnswerEarlier,
@@ -31,6 +33,8 @@ import {
   STILL_CONFIRMING,
   waitForPurchase,
 } from "../buy-attempt";
+import { payWithWallet, phoneWallet } from "../wallet-pay";
+import { showWalletSheet, walletReady } from "../wallet-sheet";
 
 // BUY CREDITS WITH A SAVED CARD (MESITA-5430; the web's Offers checkout,
 // MESITA-4065: "the Offers page is the checkout ... a guest with no card adds
@@ -40,6 +44,12 @@ import {
 // as `expected_cents` so a moved price is refused before any charge. Only a
 // paid purchase leaves for the Loyalty Card (MESITA-5645): one still
 // undecided keeps the screen, and its request id.
+//
+// APPLE PAY / GOOGLE PAY (MESITA-5842): when this phone's wallet is ready and
+// the server says yes (consumer-express-pay-setup: Admin › Offers' switch and
+// the voucher's gates), the wallet button pays the same voucher on ONE
+// PaymentIntent the server opens for its own amount (wallet-pay.ts). Apple
+// Pay also needs the build's merchant id (MESITA-5914). The saved card stays.
 
 /** How long a processing purchase is read before the screen stops waiting. */
 const POLL_MS = 2_000;
@@ -89,6 +99,21 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
   const line = money?.catalog[voucher as VoucherKey];
   const currency = money?.currency ?? "mxn";
   const onSale = !!money && money.sell.includes(voucher as VoucherKey) && money.vouchers_on_sale !== false;
+  const testMode = money?.test_mode === true;
+  // Apple Pay is never asked of the phone without the build's merchant id.
+  const canAskWallet = Platform.OS === "android" || (Platform.OS === "ios" && !!env.appleMerchantId);
+  const deviceWallet = useQuery({
+    queryKey: ["wallet-ready", testMode],
+    queryFn: () => walletReady(testMode),
+    enabled: canAskWallet && !!money,
+    staleTime: Infinity,
+  });
+  const setup = useQuery({
+    queryKey: ["express-setup", placeId, voucher],
+    queryFn: ({ signal }) => expressSetup({ placeId, voucher }, signal).catch(() => null),
+    enabled: deviceWallet.data === true && onSale && !!line,
+  });
+  const wallet = phoneWallet({ os: Platform.OS, appleMerchantId: env.appleMerchantId, deviceReady: deviceWallet.data === true, setup: setup.data });
 
   if (detail.isError && !detail.data) {
     return (
@@ -199,12 +224,73 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
     }
   };
 
+  const payWallet = async () => {
+    if (!line || !wallet || !setup.data?.available || phase !== "idle" || paying.current) return;
+    paying.current = true;
+    const how = setup.data;
+    // Its own attempt: a wallet purchase never shares a card's request id.
+    const key = buyAttemptKey({ placeId, voucher, cardId: `wallet:${wallet}`, priceCents: line.price_cents });
+    const attempt = buyAttempts.take(key, () => Crypto.randomUUID());
+    const firstTry = attempt.tries === 1;
+    const heldAtTap = attempt.held;
+    setError(null);
+    setNotice(null);
+    setPhase("paying");
+    try {
+      const end = await payWithWallet({
+        open: () => buyVoucherExpress({ placeId, requestId: attempt.id, voucher, priceCents: line.price_cents, creditCents: line.credit_cents }),
+        sheet: (step) => showWalletSheet(step, { country: how.country, currency: how.currency, label: how.label, testEnv: testMode }),
+      });
+      if (end.end === "paid") {
+        buyAttempts.end(key);
+        return done(end.purchaseId, buyAnswerEarlier(end.earlier, heldAtTap));
+      }
+      if (end.end === "waiting") return await waitFor(end.purchaseId, key, buyAnswerEarlier(end.earlier, heldAtTap));
+      // The sheet closed or the wallet's card was declined: the server's
+      // PaymentIntent is cancelled and its hold released, so the card path is
+      // free at once. If it went through meanwhile, it is credited.
+      const result = await cancelPrepay(end.purchaseId).catch(() => null);
+      if (result === "credited") {
+        buyAttempts.end(key);
+        return done(end.purchaseId, true);
+      }
+      if (result === "cancelled") buyAttempts.end(key);
+      if (!alive.current) return;
+      if (end.end === "declined") setError(BUY_REFUSAL.wallet_declined);
+      setPhase("idle");
+    } catch (err) {
+      const code = err instanceof EdgeError ? err.code : null;
+      if (buyAttemptClosed(code, firstTry)) buyAttempts.end(key);
+      if (code === "price_changed") void detail.refetch();
+      if (code === "disabled") void setup.refetch();
+      if (!alive.current) return;
+      setError(code === "daily_limit" ? dailyLimitLine(err) : (code && BUY_REFUSAL[code]) || BUY_REFUSAL.failed);
+      setPhase("idle");
+    } finally {
+      paying.current = false;
+    }
+  };
+
   const busy = phase !== "idle";
+  // The wallet's own button (Apple's and Google's rules: their mark, their
+  // words), above the saved card.
+  const walletButton =
+    wallet && line && onSale ? (
+      <PlatformPayButton
+        type={PlatformPay.ButtonType.Buy}
+        borderRadius={radius.lg}
+        disabled={busy}
+        accessibilityLabel={`${wallet === "apple_pay" ? "Apple Pay" : "Google Pay"}, ${moneyLabel(line.price_cents, currency)}`}
+        onPress={() => void payWallet()}
+        style={styles.wallet}
+      />
+    ) : null;
   return (
     <Screen
       footer={
         card.data ? (
           <>
+            {walletButton}
             <Button
               label={phase === "waiting" ? "Confirming…" : line ? `Pay ${moneyLabel(line.price_cents, currency)}` : "Pay"}
               busy={busy}
@@ -214,7 +300,10 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
             <Text role="caption" tone="muted" style={styles.center}>Credits are spent in person at this place.</Text>
           </>
         ) : (
-          <Button label="Add a card" onPress={() => router.push("/me/add-card")} />
+          <>
+            {walletButton}
+            <Button label="Add a card" onPress={() => router.push("/me/add-card")} />
+          </>
         )
       }
     >
@@ -276,6 +365,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", justifyContent: "space-between" },
   change: { minHeight: 44, justifyContent: "center", paddingHorizontal: space.sm },
   cardRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  wallet: { height: 48 },
   bone: { height: 160, borderRadius: radius.panel },
   cardBone: { height: 88, borderRadius: radius.panel },
 });

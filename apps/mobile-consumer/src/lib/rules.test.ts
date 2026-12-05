@@ -8,7 +8,7 @@ import { secret } from "@/lib/storage";
 
 test("a missing variable fails with its name", () => {
   const vars = { EXPO_PUBLIC_SUPABASE_URL: "u", EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "k" };
-  expect(readEnv(vars)).toEqual({ supabaseUrl: "u", supabaseKey: "k", sentryDsn: null });
+  expect(readEnv(vars)).toEqual({ supabaseUrl: "u", supabaseKey: "k", sentryDsn: null, appleMerchantId: null });
   for (const name of Object.keys(vars)) {
     expect(() => readEnv({ ...vars, [name]: " " })).toThrow(name);
   }
