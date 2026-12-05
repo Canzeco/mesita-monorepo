@@ -21,8 +21,8 @@
 -- A charge that carried no fee (fee_collected = 'invoice': every row while
 -- money_config.collect_fee is off) keeps the share rule, byte for byte.
 --
--- No row is rewritten: the switch has never been on, so no row is marked
--- 'application_fee'. Additive and idempotent: one function replaced with the
+-- No row is rewritten: production holds no row marked 'application_fee'
+-- (read 2026-12-04; the switch has never been on there). Additive and idempotent: one function replaced with the
 -- same signature (the body is 20261129010000's but for the fee rule), one
 -- new function.
 
