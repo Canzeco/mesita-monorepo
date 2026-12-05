@@ -114,6 +114,7 @@ import {
 } from "../places/place-id.ts";
 import { isNullableString } from "../core/doc-schema.ts";
 import { publishToPlace, publishToUser } from "../core/realtime.ts";
+import { runInBackground } from "../core/background.ts";
 import {
   CALL_COLUMNS,
   CALL_FIELDS,
@@ -935,6 +936,11 @@ export type ReservationWriteArgs =
 // nothing is sent. MESITA-5892: the same write tells the reservation's place
 // (place:<id>, publishToPlace) the same nudge, so the Business Console's open
 // pages see a new reservation and a status change without a reload.
+//
+// The nudge runs past the write's answer (tellGuestSoon, MESITA-5890): its
+// guest read, flag read and broadcast (up to 2 s) never hold up the caller,
+// an agent's tool call or a cron sweep's next ticket. The edge runtime keeps
+// the isolate alive for it (runInBackground).
 
 /** The flat fields whose change can move what the guest's Bookings and the
  *  reservation page show: the stored status, the booking call starting or
@@ -984,11 +990,35 @@ export async function tellGuest(admin: SupabaseClient, id: string): Promise<{ gu
   }
 }
 
+/** Nudges still on their way; tests wait for them (guestTellsSettled). */
+const pendingTells = new Set<Promise<unknown>>();
+
+/**
+ * Tell the guest's screens past the caller's answer. With `consumerId` (a
+ * writer that already knows the guest) the guest is not read again.
+ */
+export function tellGuestSoon(
+  admin: SupabaseClient,
+  id: string,
+  consumerId?: string,
+): void {
+  const task: Promise<unknown> = (consumerId
+    ? publishToUser(admin, consumerId, { kind: "reservation", id })
+    : tellGuest(admin, id)).finally(() => pendingTells.delete(task));
+  pendingTells.add(task);
+  runInBackground(task);
+}
+
+/** Resolves once every nudge sent so far has finished (tests). */
+export async function guestTellsSettled(): Promise<void> {
+  while (pendingTells.size > 0) await Promise.allSettled([...pendingTells]);
+}
+
 /** The SQL write: one ticket across its three tables, every guard checked
  *  under the ticket's row lock (reservation_write). False = a guard failed
  *  or the ticket is gone. A landed write that can move what the guest sees
- *  tells the guest's screens (tellGuest), after the commit, so their re-read
- *  sees it. */
+ *  tells the guest's screens (tellGuestSoon), after the commit, so their
+ *  re-read sees it, and past the answer, so the write waits on no nudge. */
 async function applyWrite(
   admin: SupabaseClient,
   id: string,
@@ -996,7 +1026,7 @@ async function applyWrite(
   guards: FlatGuard[],
 ): Promise<{ ok: true; applied: boolean } | { ok: false; error: string; code?: string }> {
   const res = await applySqlWrite(admin, id, patch, guards);
-  if (res.ok && res.applied && touchesGuestView(patch)) await tellGuest(admin, id);
+  if (res.ok && res.applied && touchesGuestView(patch)) tellGuestSoon(admin, id);
   return res;
 }
 
@@ -1067,7 +1097,7 @@ export async function writeReservation(
       if (!res.ok) return res;
     }
     // A new ticket is new on the guest's Bookings: told once, legs and all.
-    await tellGuest(admin, id);
+    tellGuestSoon(admin, id);
     return await reread(admin, id, args.select);
   }
 

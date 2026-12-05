@@ -1415,3 +1415,133 @@ Deno.test("park: a platform kill whose retry falls past the give-up line ends th
   assertEquals(early.table.row.attempts_state, "scheduled");
   assertEquals(early.notified, []);
 });
+
+// ── A cancel notice nobody heard (MESITA-5890) ─────────────────────────────
+// A place told only by a machine may keep the old table: a change whose new
+// terms failed owes "drop the old table" (releaseOldHold), and a phone menu or
+// a voicemail did not hear it.
+
+function owedNotice(over: Partial<OutcomeTicket> = {}): OutcomeTicket {
+  return placedBooking({
+    state: "unreachable",
+    attempts_state: "exhausted",
+    last_conversation_id: null,
+    claimed_at: null,
+    notice_kind: "place_cancel",
+    notice_state: "running",
+    notice_attempts: 0,
+    notice_conversation_id: "conv_n",
+    ...over,
+  });
+}
+
+// a1 at a talking menu: the callee has turns, and a1 reported `machine` with
+// its own tool call (the report itself is ignored on a notice call).
+const MENU_ON_NOTICE = readConversation({
+  status: "done",
+  transcript: [
+    {
+      role: "user",
+      message: "Gracias por llamar a Lugar. Para reservaciones, marque 1.",
+    },
+    {
+      role: "agent",
+      tool_calls: [{
+        tool_name: "a1_report_outcome",
+        params_as_json: JSON.stringify({
+          reference_code: "12345678",
+          verdict: "machine",
+          call_context: "cancellation",
+        }),
+      }],
+    },
+  ],
+  metadata: { call_duration_secs: 35 },
+});
+
+Deno.test("a1's own machine report is read from its tool call, and only for machine", () => {
+  assert(MENU_ON_NOTICE.answered && MENU_ON_NOTICE.machineReported);
+  assertEquals(MENU_ON_NOTICE.machine, false);
+  assertEquals(TALKING_MENU.machineReported, false);
+  assertEquals(DONE_SUCCESS.machineReported, false);
+  const declined = readConversation({
+    status: "done",
+    transcript: [{
+      role: "agent",
+      tool_calls: [{
+        tool_name: "a1_report_outcome",
+        params_as_json: '{"verdict":"declined"}',
+      }],
+    }],
+  });
+  assertEquals(declined.machineReported, false);
+  const broken = readConversation({
+    status: "done",
+    transcript: [{
+      role: "agent",
+      tool_calls: [{ tool_name: "a1_report_outcome", params_as_json: "{" }],
+    }],
+  });
+  assertEquals(broken.machineReported, false);
+});
+
+Deno.test("a place cancel notice answered by a voicemail, a menu or nobody is retried, not done (MESITA-5890)", async () => {
+  const cases = [
+    [VOICEMAIL, "voicemail answered"],
+    [SILENT_VOICEMAIL, "voicemail answered"],
+    [MENU_ON_NOTICE, "phone menu or recording"],
+    [NOBODY_SPOKE, "nobody spoke"],
+  ] as const;
+  for (const [r, why] of cases) {
+    const { store, table } = memoryStore(owedNotice());
+    const out = await applyCallResult(store, "conv_n", r);
+    assert(out.applied, why);
+    assertEquals(table.row.notice_state, "scheduled", why);
+    assertEquals(table.row.notice_attempts, 1, why);
+    assert(typeof table.row.notice_next_at === "string", why);
+    assert(String(table.row.last_call_state).includes(why), why);
+    const [row] = table.row.notice_log as Array<{ result: string }>;
+    assertEquals(row.result, r.voicemail ? "voicemail" : "no_answer", why);
+  }
+  // A person who heard it: delivered, as before.
+  const heard = memoryStore(owedNotice());
+  await applyCallResult(heard.store, "conv_n", DONE_SUCCESS);
+  assertEquals(heard.table.row.notice_state, "done");
+});
+
+Deno.test("the last rung: a message on the place's voicemail is delivered, a menu is not (MESITA-5890)", async () => {
+  // PLACE_NOTICE_ATTEMPTS is 2: this call is the second and last.
+  const lastRung = { notice_attempts: 1 };
+  const vm = memoryStore(owedNotice(lastRung));
+  await applyCallResult(vm.store, "conv_n", VOICEMAIL);
+  assertEquals(vm.table.row.notice_state, "done");
+  assertEquals(
+    vm.table.row.last_call_state,
+    "cancel notice (place) delivered — voicemail only",
+  );
+
+  const menu = memoryStore(owedNotice(lastRung));
+  await applyCallResult(menu.store, "conv_n", MENU_ON_NOTICE);
+  assertEquals(menu.table.row.notice_state, "failed");
+  assert(String(menu.table.row.last_call_state).includes("NOT delivered"));
+});
+
+Deno.test("a guest cancel notice nobody spoke on is retried too; the guest's voicemail keeps its rung (MESITA-5890)", async () => {
+  const guest = (over: Partial<OutcomeTicket> = {}) =>
+    owedNotice({
+      state: "cancelled",
+      attempts_state: "cancelled",
+      notice_kind: "guest_cancel",
+      ...over,
+    });
+  const silent = memoryStore(guest());
+  await applyCallResult(silent.store, "conv_n", NOBODY_SPOKE);
+  assertEquals(silent.table.row.notice_state, "scheduled");
+
+  const vm = memoryStore(guest());
+  await applyCallResult(vm.store, "conv_n", VOICEMAIL);
+  assertEquals(vm.table.row.notice_state, "scheduled");
+  assert(
+    String(vm.table.row.last_call_state).includes("cancel notice (guest)"),
+  );
+});

@@ -32,6 +32,9 @@ const ANSWERED: ReservationAttempt = {
   summary: null,
 };
 
+/** reservations_config.limits.reschedulesPerTicketPerDay in these tests. */
+const LIMIT = 3;
+
 function row(over: Partial<RescheduleRow> = {}): RescheduleRow {
   return {
     id: "t1",
@@ -121,6 +124,9 @@ function fakeTicket(read: RescheduleRow) {
         if (calls.attempt && "log" in calls.attempt) db.log = structuredClone(calls.attempt.log);
         const r = args.p_row as Record<string, unknown>;
         if ("status" in r) db.ticket.state = r.status;
+        for (const k of ["reschedules_today", "reschedules_day"]) {
+          if (k in r) db.ticket[k] = r[k];
+        }
       }
       return Promise.resolve({ data: ok, error: null });
     },
@@ -133,7 +139,7 @@ Deno.test("reschedule: a call result written between the read and the write stay
   const t = fakeTicket(read);
   // The place's answer lands after the guest's read, before the write.
   t.landMidway(() => (t.db.log = [ANSWERED]));
-  const res = await writeRescheduled(t.admin, "t1", read, { party_size: 4 }, 0, "2026-12-04");
+  const res = await writeRescheduled(t.admin, "t1", read, { party_size: 4 }, LIMIT, "2026-12-04");
   assert(res.ok);
   // The first write lost its compare-and-swap; the second carried the result.
   assertEquals(t.writes.length, 2);
@@ -148,7 +154,7 @@ Deno.test("reschedule: a call result written between the read and the write stay
 Deno.test("reschedule: with nothing landing in between it writes once, and the open call is closed as superseded", async () => {
   const read = row();
   const t = fakeTicket(read);
-  const res = await writeRescheduled(t.admin, "t1", read, { party_size: 4 }, 0, "2026-12-04");
+  const res = await writeRescheduled(t.admin, "t1", read, { party_size: 4 }, LIMIT, "2026-12-04");
   assert(res.ok);
   assertEquals(t.writes.length, 1);
   assertEquals((t.db.log as ReservationAttempt[])[0].result, "superseded");
@@ -161,9 +167,46 @@ Deno.test("reschedule: a ticket that ended between the read and the write is ref
     t.db.log = [{ ...ANSWERED, result: "declined" }];
     t.db.ticket.state = "declined";
   });
-  const res = await writeRescheduled(t.admin, "t1", read, { party_size: 4 }, 0, "2026-12-04");
+  const res = await writeRescheduled(t.admin, "t1", read, { party_size: 4 }, LIMIT, "2026-12-04");
   assert(!res.ok);
   assertEquals(res.status, 409);
   assertEquals(t.db.ticket.state, "declined");
   assertEquals((t.db.log as ReservationAttempt[])[0].result, "declined");
+});
+
+// MESITA-5890: the daily cap is checked under the same compare-and-swap. Two
+// reschedules that read the ticket at once both see one left; the log and the
+// state they read do not change, so only the count can tell them apart.
+Deno.test("reschedule: two at once cannot pass the daily cap; the second is refused with 429", async () => {
+  const today = "2026-12-04";
+  const read = row({ attempts: [], reschedules_today: LIMIT - 1, reschedules_day: today });
+  const t = fakeTicket(read);
+  const [a, b] = await Promise.all([
+    writeRescheduled(t.admin, "t1", read, { party_size: 4 }, LIMIT, today),
+    writeRescheduled(t.admin, "t1", read, { party_size: 5 }, LIMIT, today),
+  ]);
+  const results = [a, b];
+  assertEquals(results.filter((r) => r.ok).length, 1);
+  const refused = results.find((r) => !r.ok);
+  assert(refused && !refused.ok);
+  assertEquals(refused.status, 429);
+  assertEquals(t.db.ticket.reschedules_today, LIMIT);
+  // The guard names the count and its day as read.
+  const guards = t.writes[0].p_guards as SqlGuard[];
+  assert(guards.some((g) => g.c === "reschedules_today" && g.v === LIMIT - 1));
+  assert(guards.some((g) => g.c === "reschedules_day" && g.v === today));
+});
+
+Deno.test("reschedule: a count left from an earlier day starts over at one, and still guards its day", async () => {
+  const read = row({ attempts: [], reschedules_today: LIMIT, reschedules_day: "2026-12-03" });
+  const t = fakeTicket(read);
+  const first = await writeRescheduled(t.admin, "t1", read, { party_size: 4 }, LIMIT, "2026-12-04");
+  assert(first.ok);
+  assertEquals(t.db.ticket.reschedules_today, 1);
+  assertEquals(t.db.ticket.reschedules_day, "2026-12-04");
+  // A second one that read the same stale row fails its guard, re-reads, and
+  // counts as today's second.
+  const second = await writeRescheduled(t.admin, "t1", read, { party_size: 5 }, LIMIT, "2026-12-04");
+  assert(second.ok);
+  assertEquals(t.db.ticket.reschedules_today, 2);
 });
