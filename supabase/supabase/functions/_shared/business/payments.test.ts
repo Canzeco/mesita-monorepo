@@ -10,12 +10,18 @@ import {
   CONNECT_CONTROLLER,
   CONNECT_CONTROLLER_NO_DASHBOARD,
   connectApiVersion,
+  contractViewOf,
   type CreditRoomRow,
   creditRoomByPlace,
   isDashboardPairRefusal,
   isPaymentKey,
   listRowMoney,
+  LOYALTY_CARDS_SIGNED_TEXTS,
+  LOYALTY_CARDS_TERMS_TEXT,
+  LOYALTY_CARDS_TERMS_VERSION,
   settingsFromRow,
+  sha256Hex,
+  signedTextOf,
   snapshotFromStripe,
   stripeStateByPlace,
   vouchersFitRoom,
@@ -242,4 +248,28 @@ Deno.test("creditRoomByPlace: no ids reads nothing; a failed call is null, never
   assertEquals(await creditRoomByPlace(erroredClient, ["a"], false), null);
   const throwingClient = { rpc: () => { throw new Error("boom"); } } as unknown as SupabaseClient;
   assertEquals(await creditRoomByPlace(throwingClient, ["a"], false), null);
+});
+
+// MESITA-5604 (legal): "View agreement" shows the text that was signed, never
+// a newer one. Each archived text hashes to its key, the current text is
+// archived, and a signature whose hash or version is unknown reads no text.
+Deno.test("the signed text is the one whose hash the signature stored, never another", async () => {
+  for (const [sha, { version, text }] of Object.entries(LOYALTY_CARDS_SIGNED_TEXTS)) {
+    assertEquals(await sha256Hex(text), sha, version);
+  }
+  const current = await sha256Hex(LOYALTY_CARDS_TERMS_TEXT);
+  assertEquals(LOYALTY_CARDS_SIGNED_TEXTS[current]?.version, LOYALTY_CARDS_TERMS_VERSION, "the text to sign is archived");
+
+  const v2 = "8451cba5116c385a189889f9c6ad3ce563b1e9e891b163096222d4e61d191b2f";
+  const old = contractViewOf({ signed_at: "2026-11-20T00:00:00Z", terms_version: "package-2026-11", signed_by_email: "owner@example.com", text_sha256: v2 });
+  assertEquals([old.outdated, old.signed_by_email, old.signed_text], [true, "owner@example.com", LOYALTY_CARDS_SIGNED_TEXTS[v2].text]);
+  assertEquals(old.signed_text === LOYALTY_CARDS_TERMS_TEXT, false, "an outdated signature never reads today's text");
+
+  const now = contractViewOf({ signed_at: "2026-12-04T00:00:00Z", terms_version: LOYALTY_CARDS_TERMS_VERSION, text_sha256: current });
+  assertEquals([now.signed, now.signed_text, now.signed_by_email], [true, LOYALTY_CARDS_TERMS_TEXT, null]);
+
+  assertEquals(signedTextOf({ terms_version: LOYALTY_CARDS_TERMS_VERSION, text_sha256: "0".repeat(64) }), null, "unknown hash");
+  assertEquals(signedTextOf({ terms_version: "package-2026-11", text_sha256: current }), null, "hash and version disagree");
+  assertEquals(signedTextOf({ terms_version: LOYALTY_CARDS_TERMS_VERSION, text_sha256: null }), null, "no hash");
+  assertEquals(contractViewOf(null).signed_text, null);
 });

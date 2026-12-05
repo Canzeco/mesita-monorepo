@@ -181,7 +181,7 @@ Deno.test("only the steps asked for are read; rows the caller holds are not read
     env: TEST_MODE,
     steps: ["stripe_ready", "credit_account_signed"],
     account: Promise.resolve({ charges_enabled: true, livemode: false }),
-    contract: Promise.resolve({ signed: false, outdated: true, signed_at: "2026-11-01T00:00:00Z", terms_version: "an-older-version" }),
+    contract: Promise.resolve({ signed: false, outdated: true, signed_at: "2026-11-01T00:00:00Z", terms_version: "an-older-version", signed_by_email: null, signed_text: null }),
   });
   assertEquals(state, { stripe_ready: true, credit_account_signed: false });
 

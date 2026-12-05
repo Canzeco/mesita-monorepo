@@ -66,24 +66,40 @@ export function useAgreement({
   return { agreeing, signing, open: () => setAgreeing(true), cancel: () => !signing && setAgreeing(false), agree };
 }
 
+/** MESITA-5604: there is a stored signature to open (current or older). */
+export const hasSignature = (c: LoyaltyCardsContract) => !!c.signed_at && !!c.terms_version;
+
 export function AgreementRow({
   contract,
   canEdit,
   next,
   flow,
+  onView,
 }: {
   contract: LoyaltyCardsContract;
   canEdit: boolean;
   /** Signing is the next step (Stripe takes cards): the button is ink, grey before. */
   next: boolean;
   flow: UseAgreement;
+  /** MESITA-5604: opens the signed text; the link shows only with a signature. */
+  onView?: () => void;
 }) {
   const resign = needsResign(contract);
   return (
     <li id="loyalty-cards-agreement" className={cn(ROW, STACK)} data-place-state="loyalty_cards_contract">
       <div className={STACK_TEXT}>
         <p className="font-medium">Agreement</p>
-        <p className="text-muted-foreground">{resign ? "A new version is ready to sign." : "Your agreement with Mesita to run credits."}</p>
+        <p className="text-muted-foreground">
+          {resign ? "A new version is ready to sign." : "Your agreement with Mesita to run credits."}
+          {onView && hasSignature(contract) ? (
+            <>
+              {" "}
+              <button type="button" className="underline underline-offset-2" onClick={onView} data-agreement-view>
+                View agreement
+              </button>
+            </>
+          ) : null}
+        </p>
       </div>
       <div className={CONTROLS}>
         <p className={cn(VALUE, !contract.signed && "text-muted-foreground")}>
@@ -126,6 +142,40 @@ export function AgreementDialog({ contract, currency, flow }: { contract: Loyalt
           </button>
           <button type="button" className={PILL_BUTTON_CLASS} disabled={flow.signing} onClick={() => void flow.agree()}>
             {flow.signing ? "Signing…" : "Agree"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** MESITA-5604: the agreement as it was signed, from the stored signature:
+ *  its date, signer and version, and the text whose hash it stored. Never a
+ *  newer text: with no matching text it says so instead. */
+export function SignedAgreementDialog({ contract, open, onClose }: { contract: LoyaltyCardsContract; open: boolean; onClose: () => void }) {
+  if (!open || !hasSignature(contract)) return null;
+  const by = contract.signed_by_email ? ` by ${contract.signed_by_email}` : "";
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onClick={onClose} onKeyDown={(e) => e.key === "Escape" && onClose()}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="hc-signed-agreement-title"
+        className="bg-background w-full max-w-sm rounded-2xl p-6 text-sm shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h2 id="hc-signed-agreement-title" className="text-base font-semibold">
+          Credits Agreement
+        </h2>
+        <p className="text-muted-foreground mt-1 text-xs break-words" data-signed-agreement-meta>
+          {`${signedOn(contract)}${by} · Version ${contract.terms_version}`}
+        </p>
+        <div className="text-muted-foreground mt-3 max-h-80 overflow-y-auto whitespace-pre-line" data-signed-agreement-text>
+          {contract.signed_text ?? "The text of this version isn't available here. Ask Mesita for a copy."}
+        </div>
+        <div className="mt-6 flex justify-end">
+          <button type="button" className={PILL_BUTTON_CLASS} autoFocus onClick={onClose}>
+            Close
           </button>
         </div>
       </div>
