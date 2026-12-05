@@ -35,6 +35,8 @@ export type CreditLineView = {
 export type CreditLineBlock =
   | "not_owner"
   | "stripe_not_charging"
+  /** The Credit Account is not signed at the current version (MESITA-5577). */
+  | "needs_contract"
   | "currency_unsupported"
   | "pending_exists"
   | "fx_unavailable"

@@ -33,7 +33,7 @@ export const FLAGS = {
   // Account, first credit line).
   genesis_onboard: {
     about: "Business app: the Onboard page.",
-    reader: null,
+    reader: "business-identity-get: the Business app's Onboard row and page (MESITA-5597)",
   },
   // Spec A1 step 2, open question 15: the credits agreement's document.
   credit_account_document: {

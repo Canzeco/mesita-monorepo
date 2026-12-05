@@ -8,6 +8,7 @@ import {
   CalendarCheckIcon,
   GaugeIcon,
   CreditCardIcon,
+  ListChecksIcon,
   DotsThreeCircleIcon,
   EyeIcon,
   GearIcon,
@@ -47,6 +48,9 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon; sub: 
   customers: { label: "Customers", icon: UsersThreeIcon, sub: "Guests who saved, visited or hold credit here." },
   profile: { label: "Profile", icon: StorefrontIcon, sub: "What guests read about your place." },
   premier: { label: "Premier", icon: MegaphoneIcon, sub: "Ad spots on Home and the Map. Marked as an ad." },
+  // Onboard (MESITA-5597, Genesis A1): the three steps before a place sells
+  // credits, in order. Behind the `genesis_onboard` flag.
+  onboard: { label: "Onboard", icon: ListChecksIcon, sub: "Three steps before guests can prepay here: Stripe, your Credit Account, your first credit line." },
   // Offers (MESITA-4530, Pato: "rename payment pages to offers"); the URL stays
   // /payments, where Stripe returns.
   payments: { label: "Offers", icon: TagIcon, sub: "Set up once, then turn on the offers you want." },

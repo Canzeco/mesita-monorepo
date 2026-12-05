@@ -9,9 +9,11 @@ import { PageHeader } from "./Page";
 import { HEADER_ACTIONS_ID } from "./HeaderActions";
 import { PLACE_TAB_META } from "./place-tab-meta";
 
-export function PlaceTabTitle({ right }: { right?: React.ReactNode }) {
+export function PlaceTabTitle({ right, onboard = false }: { right?: React.ReactNode; onboard?: boolean }) {
   const tab = placeTabFromPathname(usePathname());
-  if (!tab) return null;
+  // Onboard is a page only while its flag is on (MESITA-5597): off, its
+  // address is a 404 like any unknown one, with no header.
+  if (!tab || (tab === "onboard" && !onboard)) return null;
   const { label, sub } = PLACE_TAB_META[tab];
   // The slot a page portals its actions into (HeaderActions, MESITA-4555).
   return (

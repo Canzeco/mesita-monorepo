@@ -36,37 +36,28 @@ import { useState } from "react";
 import Link from "next/link";
 import { moneyState, TestBand } from "@mesita/place-profile";
 import type { Icon } from "@phosphor-icons/react";
-import {
-  ArrowSquareOutIcon,
-  GaugeIcon,
-  ReceiptIcon,
-  StripeLogoIcon,
-  TicketIcon,
-} from "@phosphor-icons/react/dist/ssr";
+import { GaugeIcon, ReceiptIcon, TicketIcon } from "@phosphor-icons/react/dist/ssr";
 import { Card } from "@/components/shell/Page";
 import { ACTION, CONTROLS, QUIET, ROW, ROWS, STACK, STACK_TEXT, TEXT, VALUE } from "./rows";
+import { openStripe, StripeRow } from "./StripeRow";
 import { headline, money, type CreditLineView } from "@/lib/credit-lines";
 import { Switch } from "@/components/ui/config";
 import { ERROR_BOX_CLASS, PILL_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
-import { placeTabHref, returnUrl } from "@/lib/routes";
+import { placeTabHref } from "@/lib/routes";
 import { OFFER_KEYS, type OfferKey, PACKAGE_SEED, stripeTakesCards } from "@/lib/offers-state";
 import { ticketWhen } from "@/lib/ticket-desk";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import {
-  openPaymentDashboard,
   type CreditLimit,
   getPlacePayments,
   type LoyaltyCardsContract,
   type OffersPackage,
-  type PaymentAccount,
   type PaymentKey,
   type PaymentSettings,
   type PlacePayments,
-  type StripeStage,
   receiveGuestCash,
   setPlacePayment,
-  startPaymentOnboarding,
 } from "@/lib/business-api";
 import { attempt } from "@/lib/attempt";
 
@@ -110,41 +101,8 @@ function wholeMoney(cents: number, currency: string): string {
 
 const pct = (bps: number) => `${bps / 100}%`;
 
-/** The Stripe Account's seven values, in the owner's words. */
-const STAGE_LABEL: Record<StripeStage, string> = {
-  none: "Not connected",
-  onboarding: "Onboarding",
-  in_review: "In review",
-  connected: "Connected",
-  action_needed: "Action needed",
-  payouts_paused: "Payouts paused",
-  restricted: "Restricted",
-};
-
-const COUNTRY: Record<string, string> = {
-  MX: "Mexico", US: "United States", CA: "Canada", GB: "United Kingdom", BR: "Brazil", JP: "Japan",
-  ES: "Spain", FR: "France", DE: "Germany", IT: "Italy", NL: "Netherlands", PT: "Portugal", IE: "Ireland", BE: "Belgium", AT: "Austria",
-};
-
 /** The quiet grey pill (Cancel in the dialogs). */
 const QUIET_PILL_CLASS = QUIET;
-
-function accountCopy(a: PaymentAccount): { line: string; button: string | null; open: boolean } {
-  switch (a.state) {
-    case "none":
-      return { line: "Your own account, where voucher sales land. Offers need it.", button: "Connect Stripe", open: false };
-    case "onboarding":
-      return { line: "Setup not finished.", button: "Continue setup", open: false };
-    case "restricted":
-      return {
-        line: a.requirements_due > 0 ? `Stripe needs ${a.requirements_due} more ${a.requirements_due === 1 ? "thing" : "things"} from you.` : "Stripe is reviewing your account.",
-        button: "Finish setup",
-        open: false,
-      };
-    case "ready":
-      return { line: a.payouts_enabled ? "Payments and payouts on" : "Payouts still being set up", button: "Open Stripe", open: true };
-  }
-}
 
 /** A refusal is the server's answer (it holds a code); no code, or 500
  *  `internal`, leaves the outcome unknown. */
@@ -176,9 +134,6 @@ export function PaymentsPanel({
   // limit, the stock, the lines and the request catalog together.
   const [stock, setStock] = useState(initial.stock ?? null);
   const [lines, setLines] = useState<CreditLineView[]>(initial.credit_lines ?? []);
-  const copy = accountCopy(account);
-  const ready = account.state === "ready";
-  const stage: StripeStage = account.stage ?? (ready ? "connected" : account.state === "none" ? "none" : "onboarding");
   const pending = !canEdit || busy !== null;
   // Step 1: the Stripe Account takes cards in the server's mode (the door
   // checks that mode; the database guard accepts either).
@@ -246,7 +201,7 @@ export function PaymentsPanel({
   async function stripe() {
     setBusy("stripe");
     setError(null);
-    const r = await attempt(copy.open ? openPaymentDashboard(placeId) : startPaymentOnboarding(placeId, returnUrl(placeTabHref(placeId, "payments"))));
+    const r = await openStripe(placeId, account, "payments");
     if (!r.ok) {
       setBusy(null);
       return setError(r.error);
@@ -285,39 +240,11 @@ export function PaymentsPanel({
 
       {/* STRIPE (MESITA-5440, Pato 2026-12-02: "one for stripe other for
           credits"; reverses MESITA-5146's one box). Its own card: getting
-          paid, for offers and for card payments in Visit Checkout. */}
+          paid, for offers and for card payments in Visit Checkout. The row
+          is ./StripeRow, shared with Onboard's first step (MESITA-5597). */}
       <div id="stripe-account" className="scroll-mt-24">
         <Card className={SECTION}>
-          <header className={cn("flex scroll-mt-24 items-center gap-4 px-5 py-4 text-sm sm:px-6", STACK)} data-place-state="stripe">
-            <div className={cn("flex items-center gap-4", STACK_TEXT)}>
-              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#635BFF] text-white">
-                <StripeLogoIcon size={20} weight="bold" aria-hidden />
-              </span>
-              <div className="min-w-0">
-                <h2 className="font-sans text-base font-semibold">Stripe</h2>
-                <p className="text-muted-foreground sm:truncate">
-                  {ready
-                    ? [account.country ? COUNTRY[account.country] ?? account.country : null, copy.line].filter(Boolean).join(" · ")
-                    : copy.line}
-                </p>
-              </div>
-            </div>
-            <div className={CONTROLS}>
-              <p className={cn(VALUE, !ready && "text-muted-foreground")}>{STAGE_LABEL[stage]}</p>
-              {copy.button ? (
-                // Stripe's purple in every state (Pato, 2026-11-24, MESITA-4885).
-                <button
-                  type="button"
-                  className={cn(ACTION, "bg-[#635BFF] text-white hover:bg-[#5249e6] hover:opacity-100")}
-                  disabled={pending}
-                  onClick={() => void stripe()}
-                >
-                  {busy === "stripe" ? "Opening…" : copy.button}
-                  {ready && busy !== "stripe" ? <ArrowSquareOutIcon size={16} weight="bold" aria-hidden /> : null}
-                </button>
-              ) : null}
-            </div>
-          </header>
+          <StripeRow account={account} opening={busy === "stripe"} disabled={pending} onOpen={() => void stripe()} />
         </Card>
       </div>
 

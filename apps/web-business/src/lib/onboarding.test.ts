@@ -1,0 +1,61 @@
+// Onboard's locks (MESITA-5597): a place sells credits only after Stripe, a
+// signed Credit Account and an approved line, in that order. The page may
+// never draw a step open that the server has not said is reachable: an
+// unread step is unknown, not open.
+import { describe, expect, it } from "vitest";
+import type { CreditLineView } from "./credit-lines";
+import { onboardSteps, readOnboarding } from "./onboarding";
+
+const line = (o: Partial<CreditLineView>): CreditLineView => ({
+  id: "l1", seq: null, state: "pending", kind: "signed", usd_cents: 100_000, currency: "MXN", local_cents: 1_800_000,
+  fx_rate: "18.0000", fx_date: "2026-12-01", fx_source: "ecb", fee_min_bps: 0, fee_max_bps: 0, fee_bps: 0,
+  terms_version: "v1", signed_at: "2026-12-01T10:00:00Z", signed_by_email: null, decided_at: null, decision_note: null,
+  ended_at: null, end_note: null, used_cents: 0, remaining_cents: 0, ...o,
+});
+const state = (stripe: boolean | null, signed: boolean | null, approved: boolean | null) => ({
+  stripe_ready: stripe, credit_account_signed: signed, has_approved_line: approved,
+});
+
+describe("readOnboarding", () => {
+  it("keeps booleans and reads anything else as unknown", () => {
+    expect(readOnboarding({ stripe_ready: true, credit_account_signed: false, has_approved_line: "yes" })).toEqual(state(true, false, null));
+    expect(readOnboarding(undefined)).toEqual(state(null, null, null));
+  });
+});
+
+describe("onboardSteps", () => {
+  it("a new place: step 1 open, steps 2 and 3 locked", () => {
+    expect(onboardSteps(state(false, false, false), [])).toMatchObject({ stripe: "open", account: "locked", line: "locked", complete: false });
+  });
+  it("Stripe ready opens step 2 only", () => {
+    expect(onboardSteps(state(true, false, false), [])).toMatchObject({ stripe: "done", account: "open", line: "locked" });
+  });
+  it("a signature opens step 3", () => {
+    expect(onboardSteps(state(true, true, false), [])).toMatchObject({ account: "done", line: "open", rejection: null });
+  });
+  it("a signature without Stripe keeps step 3 locked", () => {
+    expect(onboardSteps(state(false, true, false), [])).toMatchObject({ account: "done", line: "locked" });
+  });
+  it("an unread step is unknown and opens nothing after it", () => {
+    expect(onboardSteps(state(null, false, false), [])).toMatchObject({ stripe: "unknown", account: "unknown", line: "locked" });
+    expect(onboardSteps(state(true, null, false), [])).toMatchObject({ account: "unknown", line: "unknown" });
+    expect(onboardSteps(state(true, true, null), [])).toMatchObject({ line: "unknown", complete: false });
+  });
+  it("a waiting request reads In review", () => {
+    expect(onboardSteps(state(true, true, false), [line({})]).line).toBe("review");
+  });
+  it("the last request rejected shows Mesita's reason", () => {
+    const lines = [
+      line({ id: "old", state: "withdrawn", signed_at: "2026-11-20T10:00:00Z" }),
+      line({ id: "new", state: "rejected", decision_note: " Too new on Stripe. " }),
+    ];
+    expect(onboardSteps(state(true, true, false), lines)).toMatchObject({ line: "rejected", rejection: "Too new on Stripe." });
+  });
+  it("a request sent after a rejection reads In review again", () => {
+    const lines = [line({ id: "old", state: "rejected", decision_note: "No", signed_at: "2026-11-20T10:00:00Z" }), line({ id: "new" })];
+    expect(onboardSteps(state(true, true, false), lines)).toMatchObject({ line: "review", rejection: null });
+  });
+  it("an approved line finishes Onboard, whatever the lines list says", () => {
+    expect(onboardSteps(state(true, true, true), [line({})])).toMatchObject({ line: "done", complete: true });
+  });
+});
