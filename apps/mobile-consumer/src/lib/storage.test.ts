@@ -30,9 +30,18 @@ test("a value that cannot be decrypted is no value", async () => {
 test("a sealed value that was changed is no value", async () => {
   await secret.set("s", "Ana");
   const sealed = raw.get("s")!;
-  const flipped = sealed.slice(0, -2) + (sealed.endsWith("A=") ? "B=" : "A=");
-  raw.set("s", flipped);
-  expect(await secret.get("s")).toBeNull();
+  expect(sealed.startsWith("g1:")).toBe(true);
+  const bytes = Buffer.from(sealed.slice(3), "base64");
+  // g1: is base64(nonce 12 | text | tag 16): flip one bit of a text byte, then of a tag byte.
+  for (const at of [12, bytes.length - 1]) {
+    const changed = Buffer.from(bytes);
+    changed[at] ^= 0x01;
+    expect(changed.length).toBe(bytes.length);
+    raw.set("s", "g1:" + changed.toString("base64"));
+    expect(await secret.get("s")).toBeNull();
+  }
+  raw.set("s", sealed);
+  expect(await secret.get("s")).toBe("Ana");
   raw.set("s", "g1:garbage");
   expect(await secret.get("s")).toBeNull();
 });
