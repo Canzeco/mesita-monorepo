@@ -1,7 +1,8 @@
 // Mesita Premier on the place screen (MESITA-3168; Premier MESITA-2925,
 // Boost MESITA-2789, Spotlight MESITA-1998): any signed-in guest buys an
-// Upgrade for a place (Refill until MESITA-3175, Boost until MESITA-3199) — one year of Premier 2X or
-// Premier 5X (MESITA-3386; 3 months until then), paid once, no renewal and no owner check. The recurring Premier
+// Upgrade for an unclaimed place, and only its owner for a claimed one (MESITA-5668:
+// everyone else is refused `owner_only`) (Refill until MESITA-3175, Boost until MESITA-3199) — one year of Premier 2X or
+// Premier 5X (MESITA-3386; 3 months until then), paid once, no renewal. The recurring Premier
 // Subscription is the Business app's. Every amount, date and line here comes
 // from the server (consumer-premier-refill-get): this file never
 // computes money. Tier on the wire is the integer 1 = 2X, 2 = 5X.
@@ -106,6 +107,9 @@ export const START_REFUSED: Record<string, string> = {
   paid_higher: "This place's own plan is already higher.",
   cap_reached: "This place has a year of Upgrades queued already.",
   stripe_unavailable: "Payments are not available right now.",
+  // MESITA-5668's refusal, in the words of the Upgrade page's owner state
+  // (MESITA-5730).
+  owner_only: "The owner manages this place's plan from the Business Console.",
 };
 
 export async function apiGetBoost(

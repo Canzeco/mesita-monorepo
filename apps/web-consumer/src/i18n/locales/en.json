@@ -22,5 +22,11 @@
     "language": "Language",
     "deviceLanguage": "Device language",
     "languageNotSaved": "Couldn't save your language"
+  },
+  "upgrade": {
+    "lead": "Move this place up on Mesita.",
+    "anyone": "Anyone can buy this for it.",
+    "ownerManagesTitle": "The owner manages this plan",
+    "ownerManagesLine": "This place has an owner, who manages its plan from the Business Console."
   }
 }
