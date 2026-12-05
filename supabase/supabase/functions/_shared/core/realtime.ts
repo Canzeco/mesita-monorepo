@@ -106,8 +106,11 @@ export function billTopic(channelKey: unknown): string | null {
 const BILL_CHANNEL_KEY = /^[0-9a-f]{32}$/;
 
 /** What a place's channel hears: the same nudge, { kind, id? }. Kinds in
- *  use: "voucher" (a purchase credited or refunded), "bill" (a bill opened,
- *  paid or ended), "payment" (a card payment refunded). */
+ *  use (_shared/business/place-live.ts): "voucher" (a purchase credited or
+ *  refunded), "bill" (a bill opened, answered, paid or ended; no id when a
+ *  sweep ended several), "payment" (a card payment paid or refunded),
+ *  "gift" (a credit link sent or claimed), "reservation" (created, or its
+ *  status changed). */
 export type PlaceEvent = UserEvent;
 
 /** The event as it is sent: kind and id only, or null when it is not one. */

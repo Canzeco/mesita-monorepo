@@ -23,6 +23,7 @@ import {
   TIME_WINDOW_VALUES,
 } from "./reservation-doc.ts";
 import { isBeyondBookingHorizon } from "./reservation-bounds.ts";
+import { tellPlace } from "../business/place-live.ts";
 import { DEFAULT_ZONE, zoneMonthStart } from "../core/local-time.ts";
 import {
   PLACE_CLOSED_CODE,
@@ -430,6 +431,11 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
   if (!reservation) {
     return json({ ok: false, error: insertError }, 500);
   }
+
+  // MESITA-5892: a fresh booking reaches the place's open Business Console.
+  // reservation_insert_capped writes outside writeReservation, so the door's
+  // nudge never runs here; a replay returned above and moved nothing.
+  await tellPlace(admin, "reservation", reservation.id, placeId);
 
   // Same flat `place` shape the clients already speak.
   const [withPlace] = await attachPlaces(admin, [
