@@ -234,13 +234,118 @@ Deno.test("MESITA-5543: both screens' reads carry the two fields, and `state` is
   assertEquals([w.state, w.ticket_status, w.cancel_reason], ["expired", "cancelled", "timed_out"]);
 });
 
-Deno.test("MESITA-5543: the catalog's visit mappers are called in pay-bill.ts and nowhere else in the bill code", async () => {
-  const dir = new URL(".", import.meta.url);
-  const callers: string[] = [];
+// ── MESITA-5613: one status catalog, used by every surface ──
+
+/** Every non-test .ts file under `dir`, as a path from `root`. */
+async function sourceFiles(dir: URL, root: URL = dir): Promise<string[]> {
+  const out: string[] = [];
   for await (const f of Deno.readDir(dir)) {
-    if (!f.isFile || !f.name.endsWith(".ts") || f.name.endsWith(".test.ts")) continue;
-    const code = await Deno.readTextFile(new URL(f.name, dir));
-    if (/visitTicketStatus|visitCancelReason/.test(code)) callers.push(f.name);
+    if (f.isDirectory) {
+      if (f.name !== "node_modules") out.push(...await sourceFiles(new URL(`${f.name}/`, dir), root));
+    } else if (f.isFile && f.name.endsWith(".ts") && !f.name.endsWith(".test.ts")) {
+      out.push(new URL(f.name, dir).pathname.slice(root.pathname.length));
+    }
   }
-  assertEquals(callers, ["pay-bill.ts"]);
+  return out;
+}
+
+Deno.test("MESITA-5543: the catalog's visit mappers are called in pay-bill.ts and nowhere else in the functions", async () => {
+  // All of supabase/supabase/functions, every folder deep (MESITA-5613): an
+  // index.ts or another _shared module mapping a bill itself is a second rule.
+  const root = new URL("../../", import.meta.url);
+  const files = await sourceFiles(root);
+  assertEquals(files.includes("_shared/bills/pay-bill.ts"), true);
+  assertEquals(files.some((f) => !f.startsWith("_shared/") && f.endsWith("/index.ts")), true);
+  const callers: string[] = [];
+  for (const f of files) {
+    const code = await Deno.readTextFile(new URL(f, root));
+    if (/visitTicketStatus|visitCancelReason/.test(code)) callers.push(f);
+  }
+  // The catalog defines them; pay-bill.ts is the one caller.
+  assertEquals(callers.sort(), ["_shared/bills/pay-bill.ts", "_shared/tickets/catalog.ts"]);
+});
+
+// The Monitor's Visits list is built in SQL (place_visit_rows and the lateral
+// in place_monitor_list), a second copy of billState(). pgTAP
+// (tests/database/monitor_bill_status.test.sql) pins what the SQL says for one
+// bill per line; this reads those same lines, builds the same bill and
+// refuses an answer billTicket() does not give.
+type MonitorPin = {
+  status: BillRow["status"];
+  charging: boolean;
+  ended_by: BillRow["ended_by"];
+  left_by: BillRow["left_by"];
+  not_mine: boolean;
+  want: string;
+  line: string;
+};
+
+async function monitorPins(): Promise<MonitorPin[]> {
+  const sql = await Deno.readTextFile(new URL("../../../tests/database/monitor_bill_status.test.sql", import.meta.url));
+  const pins: MonitorPin[] = [];
+  const word = (s: string) => (s === "null" ? null : s.slice(1, -1));
+  for (const line of sql.split("\n")) {
+    if (!line.startsWith("select is(pg_temp.monitor_visit(")) continue;
+    const m = /^select is\(pg_temp\.monitor_visit\('(\w+)', (true|false), ('\w+'|null), ('\w+'|null), (true|false)\), '([\w/ ]+)', '/.exec(line);
+    if (!m) throw new Error(`a pin line this test cannot read: ${line}`);
+    pins.push({
+      status: m[1] as BillRow["status"],
+      charging: m[2] === "true",
+      ended_by: word(m[3]) as BillRow["ended_by"],
+      left_by: word(m[4]) as BillRow["left_by"],
+      not_mine: m[5] === "true",
+      want: m[6],
+      line,
+    });
+  }
+  return pins;
+}
+
+Deno.test("MESITA-5613: the Monitor's SQL says for each bill what billState() says", async () => {
+  const pins = await monitorPins();
+  assertEquals(pins.length > 0, true, "no pin lines found in monitor_bill_status.test.sql");
+  for (const p of pins) {
+    const paid = p.status === "paid";
+    const row: BillRow = {
+      ...(p.status === "accepted" || paid ? acc : bill),
+      status: p.status,
+      charging_at: p.charging ? before : null,
+      paid_at: paid ? before : null,
+      ended_by: p.ended_by,
+      left_by: p.left_by,
+      not_mine: p.not_mine,
+    };
+    const read = (deadline_at: string) => {
+      const t = billTicket({ ...row, deadline_at }, NOW);
+      return `${t.ticket_status}/${t.cancel_reason ?? "none"}`;
+    };
+    if (p.want === "not listed") {
+      // The Monitor lists a bill once it is paid or over: one it leaves out is still running.
+      assertEquals(read(later), "in_progress/none", `the Monitor leaves out a bill the reads do not call In progress: ${p.line}`);
+      continue;
+    }
+    // A listed bill reads the same on either side of its clock: the SQL has no clock.
+    for (const deadline_at of [later, before]) {
+      assertEquals(p.want, read(deadline_at), `pgTAP pins the Monitor to an answer billState() does not give: ${p.line}`);
+    }
+  }
+});
+
+Deno.test("MESITA-5613: the pins cover every stored status, every ending and every answer", async () => {
+  const pins = await monitorPins();
+  const listed = pins.filter((p) => p.want !== "not listed");
+  const sorted = (xs: Iterable<string>) => [...new Set(xs)].sort();
+  assertEquals(sorted(pins.map((p) => p.status)), [...STORED_STATUSES.visit].sort());
+  // The branches of the SQL copy: paid, a payment going through, accepted and ended, ended before Pay.
+  const accepted = listed.filter((p) => p.status === "accepted");
+  assertEquals(accepted.some((p) => p.charging), true);
+  for (const group of [accepted.filter((p) => !p.charging), listed.filter((p) => p.status !== "accepted" && p.status !== "paid")]) {
+    assertEquals(sorted(group.flatMap((p) => (p.ended_by ? [p.ended_by] : []))), ["guest", "timer", "waiter"]);
+    assertEquals(sorted(group.flatMap((p) => (p.left_by ? [p.left_by] : []))), ["guest", "waiter"]);
+  }
+  assertEquals(sorted(listed.map((p) => p.want.split("/")[0])), ticketStatuses("visit").map((s) => s.key).sort());
+  assertEquals(
+    sorted(listed.map((p) => p.want.split("/")[1]).filter((r) => r !== "none")),
+    Object.keys(VISIT_CANCEL_REASONS).sort(),
+  );
 });
