@@ -708,3 +708,32 @@ Deno.test("log: a call the platform killed keeps its row, uncharged", async () =
   assertEquals(row.result, "platform_killed");
   assert(row.outcome?.includes("platform killed the call"));
 });
+
+// MESITA-5654: a call whose row is missing used to close as "unknown", which
+// reads as "Mesita never learned how it ended".
+Deno.test("log: a call closed without its row keeps its real result, and the next call is not opened as after an unread one", async () => {
+  const lost = () => memoryStore(placedBooking({ attempts: [] }));
+
+  const noAnswer = lost();
+  await applyCallResult(noAnswer.store, "conv_1", INITIATION_FAILURE);
+  const [row] = noAnswer.table.row.attempts as LogRow[];
+  assertEquals([row.n, row.conversation_id, row.result], [1, "conv_1", "no_answer"]);
+  assert(row.ended_at);
+  assert(row.outcome?.startsWith("intent 1: no answer"), row.outcome ?? "");
+  assertEquals(noAnswer.table.row.attempts_state, "scheduled");
+  assertEquals(hadUnreadCall(noAnswer.table.row.attempts as LogRow[]), false);
+
+  const yes = memoryStore(placedBooking({ attempts: [], reported_verdict: "confirmed" }));
+  await applyCallResult(yes.store, "conv_1", DONE_SUCCESS);
+  assertEquals((yes.table.row.attempts as LogRow[]).map((a) => a.result), ["confirmed"]);
+
+  const killed = lost();
+  await applyCallResult(killed.store, "conv_1", readConversation({ status: "failed", metadata: { error: { code: 1002 } } }));
+  assertEquals((killed.table.row.attempts as LogRow[]).map((a) => a.result), ["platform_killed"]);
+
+  // A call that really was not read still says so.
+  const unread = lost();
+  await applyCallResult(unread.store, "conv_1", giveUp("status in-progress never final"));
+  assertEquals((unread.table.row.attempts as LogRow[]).map((a) => a.result), ["unknown"]);
+  assert(hadUnreadCall(unread.table.row.attempts as LogRow[]));
+});

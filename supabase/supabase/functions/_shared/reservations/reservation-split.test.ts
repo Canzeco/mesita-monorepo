@@ -54,10 +54,39 @@ Deno.test("split: a ticket with no rows reads the old defaults; the newest chang
     [change("c1", "replaced", "2026-09-01T09:00:00Z", 3), change("c2", "proposed", "2026-09-01T12:00:00Z", 4)],
   );
   assertEquals(row.attempts_state, "answered");
-  assertEquals(row.last_call_state, "newer");
+  // The booking call's note is the ticket's line, even when another call's
+  // note is newer (MESITA-5654).
+  assertEquals(row.last_call_state, "older");
   assertEquals(row.change_state, "proposed");
   assertEquals(row.change_party_size, 4);
   assertEquals(row.id, "a");
+});
+
+Deno.test("split: Needs attention reads the booking's line, not a newer reminder or notice skip (MESITA-5654)", () => {
+  const call = (kind: string, note: string | null, at: string): CallRow => ({
+    reservation_id: "a", kind, subkind: null, status: "exhausted",
+    attempts: 2, planned: 2, next_at: null, last_at: null, conversation_id: null, log: [], note, updated_at: at,
+  });
+  const read = (calls: CallRow[]) =>
+    flattenLegs<Record<string, unknown>>([{ id: "a" }], "last_call_state", calls, [])[0].last_call_state;
+  const booking = call("attempt", "no answer after 2 intents", "2026-09-01T10:00:00Z");
+  assertEquals(
+    read([
+      booking,
+      call("reminder", "reminder skipped — the slot already passed", "2026-09-02T10:00:00Z"),
+      call("notice", "cancel notice skipped — the slot already passed", "2026-09-03T10:00:00Z"),
+    ]),
+    "no answer after 2 intents",
+  );
+  // A booking call with no note of its own: the newest note there is.
+  assertEquals(
+    read([
+      call("attempt", null, "2026-09-04T10:00:00Z"),
+      call("callback", "older", "2026-09-01T10:00:00Z"),
+      call("notice", "newest", "2026-09-03T10:00:00Z"),
+    ]),
+    "newest",
+  );
 });
 
 Deno.test("split: a change is never un-proposed", () => {

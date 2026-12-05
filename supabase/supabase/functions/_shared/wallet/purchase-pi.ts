@@ -28,8 +28,29 @@ import { FEE_AT_CHARGE } from "./fee.ts";
 
 /** How long an in-app voucher PaymentIntent may sit unfinished (a 3-D
  *  Secure check the guest left) before it is cancelled and the row
- *  released. The same ten minutes as the bill's card part (PI_TTL_MS). */
+ *  released, ON A ROW THAT STORES NO WINDOW: one opened before MESITA-5659.
+ *  Every purchase since carries its own (pay_window_minutes); read it with
+ *  purchasePayWindowMs, never this constant alone. */
 export const PURCHASE_PI_TTL_MS = 10 * 60_000;
+
+/** The shortest window a purchase can hold (the key's lower bound,
+ *  money-config.ts): a purchase younger than this is inside its window
+ *  whatever its row says, so no read is needed to know it. */
+export const PURCHASE_PAY_WINDOW_MIN_MS = 5 * 60_000;
+
+/** THE TIME A GUEST HAS TO PAY (MESITA-5659), from the purchase's own row:
+ *  wallet_purchases.pay_window_minutes is money_config's
+ *  guest_pay_window_minutes as it read when the purchase opened
+ *  (wallet_open_purchase writes it once), so a save in Admin › Offers moves
+ *  only the purchases opened after it. Absent or out of range reads the ten
+ *  minutes a row had before the key was read. Counted from created_at.
+ *  wallet_place_outstanding holds the place's room for this window plus 20
+ *  minutes, so the hold outlives the payment. Pure. */
+export function purchasePayWindowMs(minutes: unknown): number {
+  return typeof minutes === "number" && Number.isInteger(minutes) && minutes >= 5 && minutes <= 120
+    ? minutes * 60_000
+    : PURCHASE_PI_TTL_MS;
+}
 
 export type PurchaseCardRow = {
   id: string;
@@ -58,10 +79,13 @@ export type PurchaseCardRow = {
    *  (absent on an older read: never). Tells a `needs_review` row the settle
    *  gave up on from one a refund left behind. */
   paid_at?: string | null;
+  /** MESITA-5659: the minutes the guest has to pay, kept from the open
+   *  (null or absent: ten, purchasePayWindowMs). */
+  pay_window_minutes?: number | null;
 };
 
 const COLUMNS =
-  "id, status, consumer_id, place_id, voucher, amount_cents, bonus_cents, stripe_account_id, stripe_checkout_session_id, stripe_payment_intent_id, created_at, basket_lead_id, pay_source, pay_with, application_fee_cents, fee_collected, paid_at";
+  "id, status, consumer_id, place_id, voucher, amount_cents, bonus_cents, stripe_account_id, stripe_checkout_session_id, stripe_payment_intent_id, created_at, basket_lead_id, pay_source, pay_with, application_fee_cents, fee_collected, paid_at, pay_window_minutes";
 
 /** The purchase row's writes, behind one seam so the money tests can fake it. */
 export type PurchaseStore = {
@@ -190,9 +214,10 @@ export type PurchasePiOutcome = "credited" | "already_paid" | "pending" | "expir
 
 /** Settles one purchase paid inside the app by reading its PaymentIntent on
  *  the connected account. succeeded → credit; canceled → release; still in
- *  flight → pending for PURCHASE_PI_TTL_MS, then cancel it FIRST and release
- *  only when Stripe answers canceled (a PI that succeeded meanwhile is
- *  credited, never failed). Replay-safe: the credit RPC writes once. */
+ *  flight → pending for the purchase's own pay window (MESITA-5659,
+ *  purchasePayWindowMs), then cancel it FIRST and release only when Stripe
+ *  answers canceled (a PI that succeeded meanwhile is credited, never
+ *  failed). Replay-safe: the credit RPC writes once. */
 export async function settlePurchaseByPaymentIntent(
   store: PurchaseStore,
   stripe: StripeCall,
@@ -208,6 +233,9 @@ export async function settlePurchaseByPaymentIntent(
     basket_lead_id?: string | null;
     /** MESITA-4384: when known; otherwise read when the PI succeeded. */
     pay_source?: string | null;
+    /** MESITA-5659: when known; otherwise read once the purchase is older
+     *  than the shortest window, so no caller can settle by a wrong clock. */
+    pay_window_minutes?: number | null;
   },
   nowMs: number,
   opts?: { signal?: AbortSignal },
@@ -245,7 +273,17 @@ export async function settlePurchaseByPaymentIntent(
   };
   const first = await decide(pi.status, pi);
   if (first) return first;
-  if (pi.status === "processing" || nowMs - Date.parse(purchase.created_at) < PURCHASE_PI_TTL_MS) return "pending";
+  const ageMs = nowMs - Date.parse(purchase.created_at);
+  if (pi.status === "processing" || ageMs < PURCHASE_PAY_WINDOW_MIN_MS) return "pending";
+  // MESITA-5659: the window the purchase opened with, from its row. A row
+  // that cannot be read is not cancelled this time: pending, read again.
+  let minutes = purchase.pay_window_minutes;
+  if (minutes === undefined) {
+    const stored = await store.read(purchase.id);
+    if (!stored) return "pending";
+    minutes = stored.pay_window_minutes ?? null;
+  }
+  if (ageMs < purchasePayWindowMs(minutes)) return "pending";
 
   let after: Record<string, unknown>;
   try {
