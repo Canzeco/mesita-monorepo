@@ -16,7 +16,7 @@ import { closeBill, getBill, keepBillDraft, keepBillStaff, openBill, readBillDra
 // only where the place asks for it (MESITA-5271, Off by default): otherwise the
 // scan goes straight to the bill.
 
-type Found = { billId: string; staff: Staff; version: number; name: string | null; photo: string | null; age: number | null; sex: "female" | "male" | null; guestCheck: boolean };
+type Found = { billId: string; staff: Staff; version: number; currency: string; name: string | null; photo: string | null; age: number | null; sex: "female" | "male" | null; guestCheck: boolean };
 
 export default function ScanPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
@@ -137,7 +137,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     // A bill already sent, accepted or over: its own screen, never typed again.
     if (now.bill.state !== "open") return go(opened.bill_id, staff);
     const guestCheck = now.guest_check === true;
-    setFound({ billId: opened.bill_id, staff, version: now.bill.version, name: now.guest_name ?? null, photo: now.guest_photo, age: now.guest_age ?? null, sex: now.guest_sex ?? null, guestCheck });
+    setFound({ billId: opened.bill_id, staff, version: now.bill.version, currency: now.bill.currency, name: now.guest_name ?? null, photo: now.guest_photo, age: now.guest_age ?? null, sex: now.guest_sex ?? null, guestCheck });
     if (guestCheck) {
       setView("guest");
     } else {
@@ -277,6 +277,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
   return (
     <>
       <BillEntry
+        currency={found?.currency ?? null}
         start={start}
         onTyping={onType}
         busy={busy === "send"}
