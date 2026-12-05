@@ -10,7 +10,10 @@ import { readVoucherPrices } from "./cashback.ts";
 import type { AccountRow, PaymentSettings } from "../business/payments.ts";
 import { PREVIEW_ORDER, previewVoucher } from "./money-state.ts";
 import { moneyConfigFrom } from "./money-config.ts";
-import { readGuestBlocks, readOfferWelcome, readWelcomeBlocks, welcomeMissing, welcomeRequirementsError, type WelcomeRequirement } from "./vouchers.ts";
+import { readGuestBlocks, readOfferWelcome, readWelcomeBlocks, readWelcomeFacts, welcomeMissing, welcomePhoneHash, welcomeRequirementsError, type WelcomeRequirement } from "./vouchers.ts";
+
+// MESITA-5783: welcomePhoneHash's key, as every Edge Function has it.
+if (!Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "test-service-key-5783");
 import { basketUnits, buyRefusal, guestReason, CATALOG_LINES, guestBlocksFrom, guestSell, offerFrom, openPurchaseRow, overCreditLimit, parseBasket, priceChanged, settledOverLimit, sameUnits, voucherMetadata, voucherName, catalogLines, vouchersLeft, offerStock, placeCredit, BASKET_MAX_QTY } from "./vouchers.ts";
 
 const PLACE = "00000000-0000-4000-8000-0000000a3303";
@@ -172,11 +175,20 @@ function fakeAdmin(opts: {
   openError?: { code: string; message: string };
   /** The feature flag `welcome_rules` (MESITA-5746); undefined = off. */
   welcomeRules?: boolean;
+  /** MESITA-5783: the buyer's Auth phone as the buy reads it; undefined =
+   *  a verified +52 81 2568 0835 with a handle and a photo. */
+  authPhone?: string | null;
 }): Fake {
   const inserts: Fake["inserts"] = [];
   const updates: Fake["updates"] = [];
   const opens: Fake["opens"] = [];
   const admin = {
+    auth: {
+      admin: {
+        getUserById: (id: string) =>
+          Promise.resolve({ data: { user: { id, phone: opts.authPhone === undefined ? "528125680835" : opts.authPhone } }, error: null }),
+      },
+    },
     rpc: (name: string, args: Record<string, unknown>) => {
       if (name === "place_credit_limit_info") {
         assertEquals(typeof args.p_livemode, "boolean");
@@ -218,6 +230,18 @@ function fakeAdmin(opts: {
           select: () => chain,
           eq: () => chain,
           maybeSingle: () => Promise.resolve({ data: { feature_flags: opts.welcomeRules ? { welcome_rules: true } : {} }, error: null }),
+        };
+        return chain;
+      }
+      if (table === "consumers") {
+        const chain = {
+          select: () => chain,
+          eq: () => chain,
+          maybeSingle: () =>
+            Promise.resolve({
+              data: { phone: "+528125680835", avatar_url: "https://cdn.mesita.ai/a.jpg", consumer_instagram: { instagram_handle: "ana" } },
+              error: null,
+            }),
         };
         return chain;
       }
@@ -692,11 +716,15 @@ function welcomeAdmin(o: {
   rules: boolean;
   profile?: { phone?: string | null; instagram_handle?: string | null; avatar_url?: string | null };
   authPhone?: string | null;
-  purchases?: Array<{ place_id: string; voucher: string; status: string }>;
+  /** A row without consumer_id is the guest's own (MESITA-5783: another
+   *  account's Welcome names its consumer_id and its welcome_phone_hash). */
+  purchases?: Array<{ place_id: string; voucher: string; status: string; consumer_id?: string; welcome_phone_hash?: string | null }>;
   bills?: Array<{ place_id: string; status: string }>;
   failing?: string;
 }) {
   const touched: string[] = [];
+  /** Every `or` filter the reads sent (MESITA-5783). */
+  const ors: string[] = [];
   const rowsOf = (table: string): Array<Record<string, unknown>> =>
     table === "wallet_purchases" ? o.purchases ?? [] : table === "pay_bills" ? o.bills ?? [] : [];
   const admin = {
@@ -722,6 +750,16 @@ function welcomeAdmin(o: {
           rows = rows.filter((r) => vs.includes(r[k]));
           return chain;
         },
+        // PostgREST's `or=(a.eq.x,b.eq.y)`; a row with no consumer_id is the guest's own.
+        or: (expr: string) => {
+          ors.push(expr);
+          const clauses = expr.split(",").map((c) => {
+            const [k, _op, ...v] = c.split(".");
+            return [k, v.join(".")] as const;
+          });
+          rows = rows.filter((r) => clauses.some(([k, v]) => (k in r ? r[k] === v : k === "consumer_id")));
+          return chain;
+        },
         not: (k: string, _op: string, list: string) => {
           const out = list.replace(/[()]/g, "").split(",");
           rows = rows.filter((r) => !out.includes(String(r[k])));
@@ -743,7 +781,7 @@ function welcomeAdmin(o: {
       return chain;
     },
   } as unknown as SupabaseClient;
-  return { admin, touched };
+  return { admin, touched, ors };
 }
 
 /** The offer and the buy door for one guest under the Welcome rules. */
@@ -956,4 +994,133 @@ Deno.test("MESITA-5746: with the flag on a Welcome buy asks the locked call for 
   assertEquals((on.opens[0].p_lead as Record<string, unknown>).welcome_rules, true);
   const raced = await openPurchaseRow(fakeAdmin({ welcomeRules: true, open: { ok: false, code: "welcome_used" } }).admin, { ...BUY, voucher: "voucher_welcome" });
   assertEquals(raced.ok === false && [raced.status, raced.code], [409, "welcome_used"]);
+});
+
+// ── MESITA-5783: one Welcome per verified phone number per place ───────────
+
+const ACCOUNT_A = "00000000-0000-4000-8000-0000000a5783";
+
+Deno.test("MESITA-5783: the phone hash is 64 hex of the E.164 number, keyed; never the number; one number in any spelling is one hash", async () => {
+  const h = await welcomePhoneHash("528125680835", "k1");
+  assertEquals(/^[0-9a-f]{64}$/.test(h), true);
+  assertEquals(await welcomePhoneHash("+52 81 2568 0835", "k1"), h);
+  assertEquals(await welcomePhoneHash("+52 (81) 2568-0835", "k1"), h);
+  assertEquals(h === (await welcomePhoneHash("528199999999", "k1")), false, "another number, another hash");
+  assertEquals(h === (await welcomePhoneHash("528125680835", "k2")), false, "another key, another hash");
+  assertEquals(h.includes("8125680835"), false);
+  // The default key is the server's service key.
+  assertEquals(await welcomePhoneHash("528125680835"), await welcomePhoneHash("528125680835", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!));
+  await assertRejects(() => welcomePhoneHash("528125680835", ""), Error, "service key");
+  await assertRejects(() => welcomePhoneHash("", "k1"), Error, "not a phone number");
+  await assertRejects(() => welcomePhoneHash(null, "k1"), Error, "not a phone number");
+});
+
+Deno.test("MESITA-5783: the account facts carry the verified phone's hash; an unverified phone carries none", async () => {
+  const verified = await readWelcomeFacts(welcomeAdmin({ rules: true }).admin, GUEST);
+  assertEquals(verified, { missing: [], phoneHash: await welcomePhoneHash(COMPLETE.authPhone) });
+  // A typed number the Auth account does not hold: not verified, no hash.
+  assertEquals(await readWelcomeFacts(welcomeAdmin({ rules: true, authPhone: "528199999999" }).admin, GUEST), { missing: ["phone"], phoneHash: null });
+  assertEquals(await readWelcomeFacts(welcomeAdmin({ rules: true, authPhone: null }).admin, GUEST), { missing: ["phone"], phoneHash: null });
+});
+
+Deno.test("MESITA-5783 (money): A buys Welcome at a place and removes the phone; B verifies the same number: B is refused Welcome there and offered it at another place", async () => {
+  const hash = await welcomePhoneHash(COMPLETE.authPhone);
+  // A's Welcome, bought while the number was A's; B (GUEST) never bought anywhere.
+  const fake = welcomeAdmin({
+    rules: true,
+    purchases: [{ consumer_id: ACCOUNT_A, place_id: PLACE, voucher: "voucher_welcome", status: "paid", welcome_phone_hash: hash }],
+  });
+  const blocks = await readWelcomeBlocks(fake.admin, GUEST, [PLACE, PLACE_2]);
+  assertEquals(blocks!.get(PLACE), { welcomeUsed: true, welcomeMissing: [] });
+  assertEquals(blocks!.get(PLACE_2), { welcomeUsed: false, welcomeMissing: [] });
+  // One purchase read: the guest's own rows or this phone's Welcomes.
+  assertEquals(fake.ors, [`consumer_id.eq.${GUEST},welcome_phone_hash.eq.${hash}`]);
+  assertEquals(fake.touched.filter((t) => t === "wallet_purchases").length, 1);
+  const here = offerFrom({ ...base, ...blocks!.get(PLACE)! });
+  assertEquals(here.unavailable.voucher_welcome, "used");
+  assertEquals(buyRefusal(here, "voucher_welcome", ACCOUNT), { ok: false, status: 409, code: "welcome_used", error: "You already had your Welcome voucher here" });
+  const there = offerFrom({ ...base, ...blocks!.get(PLACE_2)! });
+  assertEquals(there.sell.includes("voucher_welcome"), true);
+  assertEquals(buyRefusal(there, "voucher_welcome", ACCOUNT), null);
+  // The place screen and the list rows read the same.
+  assertEquals(await readOfferWelcome(welcomeAdmin({ rules: true, purchases: [{ consumer_id: ACCOUNT_A, place_id: PLACE, voucher: "voucher_welcome", status: "open", welcome_phone_hash: hash }] }).admin, GUEST, PLACE), { welcomeUsed: true, welcomeMissing: [] });
+  const list = await readGuestBlocks(welcomeAdmin({ rules: true, purchases: [{ consumer_id: ACCOUNT_A, place_id: PLACE, voucher: "voucher_welcome", status: "paid", welcome_phone_hash: hash }] }).admin, GUEST, [PLACE, PLACE_2]);
+  assertEquals(guestSell(["voucher_welcome", "voucher_200"], list!.get(PLACE)), ["voucher_200"]);
+  assertEquals(guestSell(["voucher_welcome", "voucher_200"], list!.get(PLACE_2)), ["voucher_welcome", "voucher_200"]);
+  // The buy door: the locked call is asked with B's phone hash, and its welcome_used refuses.
+  const buy = fakeAdmin({ welcomeRules: true, open: { ok: false, code: "welcome_used" } });
+  const refused = await openPurchaseRow(buy.admin, { ...BUY, voucher: "voucher_welcome" });
+  assertEquals(refused.ok === false && [refused.status, refused.code], [409, "welcome_used"]);
+  assertEquals((buy.opens[0].p_lead as Record<string, unknown>).welcome_phone_hash, hash);
+});
+
+Deno.test("MESITA-5783: an expired or failed Welcome on the phone frees it; another account's other vouchers, or another phone's Welcome, never count", async () => {
+  const hash = await welcomePhoneHash(COMPLETE.authPhone);
+  const other = await welcomePhoneHash("528199999999");
+  for (const status of ["expired", "failed"]) {
+    const blocks = await readWelcomeBlocks(
+      welcomeAdmin({ rules: true, purchases: [{ consumer_id: ACCOUNT_A, place_id: PLACE, voucher: "voucher_welcome", status, welcome_phone_hash: hash }] }).admin,
+      GUEST,
+      [PLACE],
+    );
+    assertEquals(blocks!.get(PLACE), { welcomeUsed: false, welcomeMissing: [] }, status);
+  }
+  const blocks = await readWelcomeBlocks(
+    welcomeAdmin({
+      rules: true,
+      purchases: [
+        { consumer_id: ACCOUNT_A, place_id: PLACE, voucher: "voucher_200", status: "paid", welcome_phone_hash: null },
+        { consumer_id: ACCOUNT_A, place_id: PLACE, voucher: "voucher_welcome", status: "paid", welcome_phone_hash: other },
+        // A Welcome from before MESITA-5783: no hash, so it is A's alone.
+        { consumer_id: ACCOUNT_A, place_id: PLACE, voucher: "voucher_welcome", status: "paid", welcome_phone_hash: null },
+      ],
+    }).admin,
+    GUEST,
+    [PLACE],
+  );
+  assertEquals(blocks!.get(PLACE), { welcomeUsed: false, welcomeMissing: [] });
+});
+
+Deno.test("MESITA-5783: a guest whose phone is not verified reads no phone's Welcomes (no hash, the guest's own rows only)", async () => {
+  const fake = welcomeAdmin({
+    rules: true,
+    authPhone: "",
+    purchases: [{ consumer_id: ACCOUNT_A, place_id: PLACE, voucher: "voucher_welcome", status: "paid", welcome_phone_hash: await welcomePhoneHash(COMPLETE.authPhone) }],
+  });
+  const blocks = await readWelcomeBlocks(fake.admin, GUEST, [PLACE]);
+  assertEquals(blocks!.get(PLACE), { welcomeUsed: false, welcomeMissing: ["phone"] });
+  assertEquals(fake.ors, []);
+});
+
+Deno.test("MESITA-5783: the buy stores the hash of the phone at that moment on the Welcome lead, never the number; no other basket and no flag-off buy carries one", async () => {
+  const hash = await welcomePhoneHash("528125680835");
+  const on = fakeAdmin({ welcomeRules: true });
+  assertEquals(await openPurchaseRow(on.admin, { ...BUY, voucher: "voucher_welcome", followers: ["voucher_200"] }), { ok: true, duplicate: false, purchaseId: ROW });
+  const lead = on.opens[0].p_lead as Record<string, unknown>;
+  assertEquals([lead.welcome_rules, lead.welcome_phone_hash], [true, hash]);
+  const sent = JSON.stringify(on.opens[0]);
+  for (const digits of ["8125680835", "2568"]) assertEquals(sent.includes(digits), false, `the call carries no phone digits (${digits})`);
+  // The phone of this moment: a number changed since the offer gives its own hash.
+  const moved = fakeAdmin({ welcomeRules: true, authPhone: "528199999999" });
+  const r = await openPurchaseRow(moved.admin, { ...BUY, voucher: "voucher_welcome" });
+  // The profile still holds the old number, so the new one is not verified: refused, nothing opened.
+  assertEquals(r.ok === false && [r.status, r.code, r.detail], [409, "requirements_missing", { missing: ["phone"] }]);
+  assertEquals(moved.opens.length, 0);
+  // Small alone, under the rules: no account read, no hash.
+  const small = fakeAdmin({ welcomeRules: true });
+  await openPurchaseRow(small.admin, BUY);
+  assertEquals("welcome_phone_hash" in (small.opens[0].p_lead as Record<string, unknown>), false);
+  // Welcome with the flag off: no hash.
+  const off = fakeAdmin({});
+  await openPurchaseRow(off.admin, { ...BUY, voucher: "voucher_welcome" });
+  assertEquals("welcome_phone_hash" in (off.opens[0].p_lead as Record<string, unknown>), false);
+});
+
+Deno.test("MESITA-5783: no log line in the voucher buy names a phone", async () => {
+  for (const file of ["./vouchers.ts", "./voucher-buy.ts", "./voucher-card.ts"]) {
+    const text = await Deno.readTextFile(new URL(file, import.meta.url));
+    for (const line of text.split("\n").filter((l) => l.includes("console."))) {
+      assertEquals(/phone/i.test(line), false, `${file}: ${line.trim()}`);
+    }
+  }
 });
