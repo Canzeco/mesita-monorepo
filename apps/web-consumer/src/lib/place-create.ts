@@ -4,7 +4,9 @@
 // each payment status. Never the word "fee".
 
 import type {
+  PlaceCreateOption,
   PlaceCreatePayment,
+  PlaceCreatePlan,
   StartPlaceCreateAnswer,
 } from "@/lib/api/place-create";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
@@ -31,6 +33,7 @@ export const START_REFUSED: Record<string, string> = {
   stripe_unavailable: "Payments aren't available right now. Try again soon.",
   limit_unavailable: "Couldn't start this payment. Try again soon.",
   network: "Couldn't reach Mesita. Check your connection and try again.",
+  plans_off: "Plans aren't on sale with a new place right now. Close this and try again.",
 };
 
 /** Refusals a second tap may fix; the rest keep Pay off. */
@@ -68,6 +71,92 @@ export function paidConfirmStep(answer: StartPlaceCreateAnswer): PaidConfirmStep
       return { go: "message", text, retry: RETRYABLE.has(answer.code) };
     }
   }
+}
+
+// THREE PRODUCTS, ONE PAYMENT (Genesis H1, MESITA-5745). With the server's
+// three options the card lists them as rows to pick one from, Pro picked
+// and marked recommended; the pay button carries the picked total and the
+// start sends the picked plan. Words in English and Spanish: "es…" reads
+// Spanish, any other language English.
+
+/** The option the card picks first: the server's recommended one, else
+ *  Pro, else the first. */
+export function defaultPlaceCreatePlan(options: readonly PlaceCreateOption[]): PlaceCreatePlan {
+  const rec = options.find((o) => o.recommended);
+  if (rec) return rec.plan;
+  return options.some((o) => o.plan === 1) ? 1 : (options[0]?.plan ?? 0);
+}
+
+/** The picked option; a plan the list lacks falls back to the default. */
+export function pickedPlaceCreateOption(
+  options: readonly PlaceCreateOption[],
+  plan: PlaceCreatePlan,
+): PlaceCreateOption | null {
+  return (
+    options.find((o) => o.plan === plan) ??
+    options.find((o) => o.plan === defaultPlaceCreatePlan(options)) ??
+    null
+  );
+}
+
+type CardLang = "en" | "es";
+
+const cardLang = (locale: string | null | undefined): CardLang =>
+  (locale ?? "").toLowerCase().startsWith("es") ? "es" : "en";
+
+const CARD_WORDS = {
+  en: {
+    title: (name: string) => `Add ${name} to Mesita`,
+    line: "Pick one. One payment.",
+    recommended: "Recommended",
+    pay: (price: string) => `Pay ${price} · Add to Mesita`,
+    cancel: "Cancel",
+    opening: "Opening checkout…",
+    options: "What to buy",
+    plan: {
+      0: ["The place", "An AI builds its profile; everyone on Mesita sees it"],
+      1: ["The place + Premier Pro", "Its profile and a year of high visibility"],
+      2: ["The place + Premier Max", "Its profile and a year of max visibility"],
+    },
+  },
+  es: {
+    title: (name: string) => `Agrega ${name} a Mesita`,
+    line: "Elige una opción. Un solo pago.",
+    recommended: "Recomendado",
+    pay: (price: string) => `Paga ${price} · Agregar a Mesita`,
+    cancel: "Cancelar",
+    opening: "Abriendo el pago…",
+    options: "Qué comprar",
+    plan: {
+      0: ["El lugar", "Una IA crea su perfil y todos en Mesita lo ven"],
+      1: ["El lugar + Premier Pro", "Su perfil y un año de alta visibilidad"],
+      2: ["El lugar + Premier Max", "Su perfil y un año de máxima visibilidad"],
+    },
+  },
+} as const;
+
+/** The three-option card's words in the guest's language. */
+export function placeCreateCardWords(locale: string | null | undefined) {
+  const w = CARD_WORDS[cardLang(locale)];
+  return {
+    title: w.title,
+    line: w.line,
+    recommended: w.recommended,
+    pay: w.pay,
+    cancel: w.cancel,
+    opening: w.opening,
+    options: w.options,
+  };
+}
+
+/** One option's row: its name, what it includes in one line, its total in
+ *  the shared money format (never a bare "$"). */
+export function placeCreateOptionRow(
+  option: PlaceCreateOption,
+  locale: string | null | undefined,
+): { title: string; line: string; total: string } {
+  const [title, line] = CARD_WORDS[cardLang(locale)].plan[option.plan];
+  return { title, line, total: placeCreatePrice(option.total_cents) };
 }
 
 /** Where Stripe returns: Add a place's done page; the server appends
