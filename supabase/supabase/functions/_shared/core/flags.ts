@@ -79,7 +79,8 @@ export const FLAGS = {
   // Spec L1: Supabase Realtime, one private topic per signed-in guest.
   realtime: {
     about: "Every app: live updates over Supabase Realtime. Off, nothing is published.",
-    reader: "publishToUser (_shared/core/realtime.ts): publishes to the guest's topic only when on (MESITA-5700)",
+    reader:
+      "publishToUser (_shared/core/realtime.ts): publishes to the guest's topic only when on (MESITA-5700); consumer-profile-get: flags.realtime, read by the web guest app's shell to open the guest's channel (MESITA-5731)",
   },
   // Spec C4 and G point 7: no Instagram account is verified in Genesis. The
   // DM proof stays built behind this switch for the day it comes back.
