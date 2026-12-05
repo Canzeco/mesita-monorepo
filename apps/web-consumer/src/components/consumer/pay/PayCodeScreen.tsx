@@ -12,6 +12,7 @@ import { EFError } from "@/lib/api/_invoke";
 import {
   apiAnswerBill,
   apiGetPayCode,
+  apiPayAway,
   awayCountdown,
   billCanCancel,
   billEnded,
@@ -199,6 +200,8 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   const lastEnded = useRef<string | null>(null);
   const endedHeading = useRef<HTMLHeadingElement>(null);
   const following = useRef<string | null>(null);
+  // MESITA-5940: the bill on screen still runs, so leaving the screen says so.
+  const liveNow = useRef(false);
   const seen = useRef("");
   const changedAt = useRef(0);
   // Joined to the bill's topic: a read with no draft keeps the QR the guest asked for.
@@ -227,6 +230,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
       const shown = b;
       // A live ticket is followed, so when it ends it stays on screen.
       if (billIsLive(shown)) following.current = shown.id;
+      liveNow.current = billIsLive(shown);
       if (shown && (shown.state === "accepted" || shown.state === "confirming")) setHeld((h) => (h.includes(shown.id) ? h : [...h, shown.id]));
       if (billIsLive(shown) && lastEnded.current && lastEnded.current !== shown.id) {
         lastEnded.current = null;
@@ -346,15 +350,22 @@ export function PayCodeScreen({ from }: { from: string | null }) {
       if (alive.current && !opened.current) timer = setTimeout(() => void loop(), following.current ? LISTEN_MS : idle > 120_000 ? SLOW_MS : LIVE_MS);
     };
     timer = setTimeout(() => void loop(), LIVE_MS);
+    // A LOCKED PHONE DOES NOT END A CHECKOUT (MESITA-5940): the loop reads
+    // only on screen, so leaving it with a live bill sends one away read and
+    // the server excuses the guest for its lock allowance before the grace.
     const onVisible = () => {
-      if (document.visibilityState === "visible" && !opened.current) void refresh();
+      if (document.visibilityState === "hidden") {
+        if (liveNow.current && following.current && !opened.current) void apiPayAway(getSupabase(), following.current).catch(() => {});
+        return;
+      }
+      if (!opened.current) void refresh();
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [refresh]);
+  }, [refresh, getSupabase]);
 
   // The countdown, and Accept's one-second re-arm.
   useEffect(() => {

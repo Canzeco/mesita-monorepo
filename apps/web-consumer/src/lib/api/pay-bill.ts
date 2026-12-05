@@ -74,6 +74,13 @@ export async function apiGetPayCode(
   return await invokeEF<PayCodeRead>(client, "consumer-pay-code-get", args);
 }
 
+/** THE AWAY READ (MESITA-5940): the screen is leaving (a locked phone,
+ *  another app) with `billId` live. The server stamps the guest seen and
+ *  excuses their silence for its lock allowance; it ends nothing. */
+export async function apiPayAway(client: SupabaseClient, billId: string): Promise<{ away_until: string | null }> {
+  return await invokeEF<{ away_until: string | null }>(client, "consumer-pay-code-get", { away: true, bill_id: billId });
+}
+
 /** One read of the QR and the ticket; `server_time` sets the clock's skew. */
 export type PayCodeRead = {
   code: PayCode | null;
