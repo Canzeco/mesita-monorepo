@@ -61,11 +61,18 @@ export function returnUrl(path: string): string {
   return `${window.location.origin}${path}`;
 }
 
-/** Which view a place pathname shows, or null. `/places/<id>/<tab>`. */
-export function placeTabFromPathname(pathname: string): PlaceTab | null {
+/** The server's flags a place address depends on (business-identity-get). */
+export type PlaceTabFlags = { onboard: boolean };
+
+/** Which view a place pathname shows, or null. `/places/<id>/<tab>`.
+ *  THE ONE GUARD (MESITA-5661): with `genesis_onboard` off, `/onboard` is no
+ *  tab, as any unknown address; no caller checks the flag again. Components
+ *  ask through `usePlaceTab()` (lib/place-tab), which supplies the flag. */
+export function placeTabFromPathname(pathname: string, flags: PlaceTabFlags): PlaceTab | null {
   const parts = pathname.split("/");
   if (parts[1] !== "places") return null;
   const seg = parts[3];
+  if (seg === "onboard" && !flags.onboard) return null;
   return (PLACE_TABS as readonly string[]).includes(seg ?? "") ? (seg as PlaceTab) : null;
 }
 

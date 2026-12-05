@@ -175,7 +175,8 @@ export function visitTicketStatus(b: { status: string }): TicketStatusKey<"visit
   }
 }
 
-/** Why a visit ended without payment, in English. */
+/** Why a visit ended without payment, in English, as staff read it (Monitor,
+ *  the admin console, the waiter). The guest reads VISIT_CANCEL_GUEST. */
 export const VISIT_CANCEL_REASONS = {
   not_my_bill: "Not the guest's bill",
   guest_cancelled: "Guest cancelled",
@@ -187,6 +188,43 @@ export const VISIT_CANCEL_REASONS = {
 } as const;
 
 export type VisitCancelReason = keyof typeof VISIT_CANCEL_REASONS;
+
+/** The same reasons as the guest reads them on their own visit (MESITA-5642):
+ *  one whole sentence each, said to the guest, in English and Spanish. */
+export const VISIT_CANCEL_GUEST = {
+  en: {
+    not_my_bill: "You said this was not your bill. Nothing was paid.",
+    guest_cancelled: "You cancelled this visit. Nothing was paid.",
+    waiter_cancelled: "The waiter cancelled this visit. Nothing was paid.",
+    timed_out: "This visit ran out of time. Nothing was paid.",
+    guest_disconnected: "You left before the bill was paid. Nothing was paid.",
+    waiter_disconnected: "The waiter left before the bill was paid. Nothing was paid.",
+    closed: "This visit was closed before it was paid. Nothing was paid.",
+  },
+  es: {
+    not_my_bill: "Dijiste que esta cuenta no era tuya. No se pagó nada.",
+    guest_cancelled: "Cancelaste esta visita. No se pagó nada.",
+    waiter_cancelled: "El mesero canceló esta visita. No se pagó nada.",
+    timed_out: "Se acabó el tiempo de esta visita. No se pagó nada.",
+    guest_disconnected: "Saliste antes de que se pagara la cuenta. No se pagó nada.",
+    waiter_disconnected: "El mesero salió antes de que se pagara la cuenta. No se pagó nada.",
+    closed: "Esta visita se cerró antes de pagarse. No se pagó nada.",
+  },
+} as const satisfies Record<string, Record<VisitCancelReason, string>>;
+
+/** The guest's sentence for a Cancelled visit. `reason` is the answer's
+ *  `cancel_reason`; an older answer carries none, so the stored status
+ *  decides: `expired` timed out, anything else was closed. `language` is the
+ *  app's (i18next's `en`, `es-MX`): Spanish for `es`, else English. */
+export function visitCancelGuestSentence(
+  reason: string | null | undefined,
+  storedStatus: string,
+  language: string | null | undefined,
+): string {
+  const sentences = VISIT_CANCEL_GUEST[(language ?? "").toLowerCase().startsWith("es") ? "es" : "en"];
+  const known = reason != null && Object.prototype.hasOwnProperty.call(sentences, reason);
+  return sentences[known ? (reason as VisitCancelReason) : storedStatus === "expired" ? "timed_out" : "closed"];
+}
 
 /** The reason a Cancelled visit carries, from the bill's own record; null on
  *  a visit that is not Cancelled. */

@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type { Icon } from "@phosphor-icons/react";
 import { XIcon } from "@phosphor-icons/react/dist/ssr";
+import type { SplitBar, SplitTone } from "@/lib/monitor";
 import { cn } from "@/lib/utils";
 
 /** Which row is open: ?open=<id>, else the ?id= deep link's row until closed. */
@@ -89,6 +90,47 @@ export function Line({
       <dt className={cn("text-muted-foreground", strong && "text-foreground font-semibold")}>{label}</dt>
       <dd className={cn("text-right tabular-nums", strong && "font-semibold", muted && "text-muted-foreground")}>{value}</dd>
     </div>
+  );
+}
+
+/** A split bar's colours (MESITA-5606): the place's part green, Mesita's the
+ *  brand's pink, the bonus amber. Colour is never the only sign: every part
+ *  is named with its amount under the bar. */
+const SPLIT_TONE: Record<SplitTone, string> = {
+  place: "bg-green-600",
+  mesita: "bg-primary",
+  now: "bg-green-600",
+  bonus: "bg-amber-400",
+};
+
+/** One amount drawn as a bar split into its parts, then each part by name.
+ *  The only arithmetic is the width: each part grows by its cents. */
+export function SplitBarView({ bar }: { bar: SplitBar }) {
+  const drawn = bar.parts.filter((p) => p.cents > 0);
+  return (
+    <section className="py-2">
+      <div className="flex items-baseline justify-between gap-4 text-sm">
+        <h3 className="font-semibold">{bar.title}</h3>
+        <span className="font-semibold tabular-nums">{bar.total}</span>
+      </div>
+      <div className="bg-muted mt-2 flex h-3 gap-0.5 overflow-hidden rounded-full" aria-hidden>
+        {drawn.map((p) => (
+          <span key={p.key} className={cn("min-w-1.5", SPLIT_TONE[p.key])} style={{ flexGrow: p.cents, flexBasis: 0 }} />
+        ))}
+      </div>
+      <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
+        {bar.parts.map((p) => (
+          <li key={p.key} className="flex min-w-0 items-start gap-2">
+            <span className={cn("mt-1.5 size-2.5 shrink-0 rounded-full", SPLIT_TONE[p.key])} aria-hidden />
+            <span className="min-w-0">
+              <span className="text-muted-foreground">{p.label}</span> <span className="font-semibold tabular-nums">{p.amount}</span>
+              {p.note ? <span className="text-muted-foreground block text-xs">{p.note}</span> : null}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {bar.caption ? <p className="text-muted-foreground mt-1.5 text-xs">{bar.caption}</p> : null}
+    </section>
   );
 }
 

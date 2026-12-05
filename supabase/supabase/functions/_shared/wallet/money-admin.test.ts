@@ -91,6 +91,56 @@ Deno.test("refundPurchase: a billed-fee charge (MESITA-3461) asks Stripe for no 
   assertEquals(calls.some((c) => c.fn === "wallet_note_fee_refund"), false);
 });
 
+// MESITA-5609 (money): Mesita's own refund returns its share of the fee, and
+// the row records what Stripe says it returned, never a share worked out here.
+function feeRefundStripe(seen: { path: string; account: unknown }[], feeReturned: number | Error): StripeCall {
+  return (_m, path, _p, opts) => {
+    seen.push({ path, account: opts?.stripeAccount });
+    if (path === "refunds") return Promise.resolve({ id: "re_f", charge: "ch_1" });
+    if (path === "charges/ch_1") return Promise.resolve({ id: "ch_1", application_fee: "fee_1" });
+    if (path === "application_fees/fee_1") {
+      return feeReturned instanceof Error
+        ? Promise.reject(feeReturned)
+        : Promise.resolve({ id: "fee_1", amount: 1000, amount_refunded: feeReturned, currency: "mxn" });
+    }
+    return Promise.reject(new Error(`unexpected ${path}`));
+  };
+}
+
+Deno.test("refundPurchase: after its own refund the row records the fee Stripe returned, read from the charge's application fee", async () => {
+  const calls: Call[] = [];
+  const seen: { path: string; account: unknown }[] = [];
+  const r = await refundPurchase({ admin: fakeAdmin(calls), stripe: feeRefundStripe(seen, 250), actor: "op" }, PURCHASE, 5000);
+  assertEquals(r.ok, true);
+  // The refund and the charge on the place's account; the fee on Mesita's own.
+  assertEquals(seen, [
+    { path: "refunds", account: "acct_place" },
+    { path: "charges/ch_1", account: "acct_place" },
+    { path: "application_fees/fee_1", account: undefined },
+  ]);
+  assertEquals(calls.filter((c) => c.fn.startsWith("wallet_")).map((c) => [c.fn, c.args]), [
+    ["wallet_refund_purchase", { p_purchase_id: "pu-1", p_amount_refunded: 5000 }],
+    ["wallet_fee_returned", { p_purchase_id: "pu-1", p_fee_returned: 250 }],
+  ]);
+});
+
+Deno.test("refundPurchase: a fee read that fails after the refund never fails the refund; the Connect receiver records it later", async () => {
+  const calls: Call[] = [];
+  const r = await refundPurchase({ admin: fakeAdmin(calls), stripe: feeRefundStripe([], new Error("stripe down")), actor: "op" }, PURCHASE, 5000);
+  assertEquals(r, { ok: true, card_refunded_cents: 5000, credit_refunded_cents: 0, status: "refunded" });
+  assertEquals(calls.some((c) => c.fn === "wallet_refund_purchase"), true);
+  assertEquals(calls.some((c) => c.fn === "wallet_fee_returned"), false);
+});
+
+Deno.test("refundPurchase: a charge that carried no fee (collect_fee off) makes the one refund call and no fee read or write", async () => {
+  const calls: Call[] = [];
+  const seen: { path: string; account: unknown }[] = [];
+  const r = await refundPurchase({ admin: fakeAdmin(calls), stripe: feeRefundStripe(seen, 250), actor: "op" }, { ...PURCHASE, fee_collected: "invoice" }, 5000);
+  assertEquals(r.ok, true);
+  assertEquals(seen.map((s) => s.path), ["refunds"]);
+  assertEquals(calls.some((c) => c.fn === "wallet_fee_returned"), false);
+});
+
 Deno.test("refundPayment: a credit-only payment makes no Stripe call and goes through wallet_refund_credit", async () => {
   const calls: Call[] = [];
   let stripeCalls = 0;

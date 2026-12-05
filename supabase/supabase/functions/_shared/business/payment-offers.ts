@@ -7,7 +7,25 @@ export const NEEDS_STRIPE = { ok: false, code: "needs_stripe", error: "Connect S
 export const NEEDS_CONTRACT = { ok: false, code: "needs_contract", error: "Sign the credits agreement first." };
 export const NEEDS_NEW_CONTRACT = { ok: false, code: "needs_contract", error: "The credits agreement changed: sign the new version." };
 /** MESITA-5145: the loyalty_cards guard's `cashback_off:` (the old door during the deploy window). */
+export const OFFERS_ON = { ok: false, code: "offers_on", error: "Turn the offers off first: they need card payments." };
 export const CASHBACK_OFF = { ok: false, code: "cashback_off", error: "Cashback is off in the MVP." };
+
+/** The owner's Pay Bill switch, Business › Offers, Visit Checkout
+ *  (MESITA-5605): the stored key that already meant "a bill can be paid
+ *  here". Off refuses a new bill (readPayBillOff in _shared/bills/pay-bill.ts). */
+export const PAY_BILL_KEY = "cash_payments";
+/** That switch On while Mesita holds Pay Bill off at the place
+ *  (`admin_pay_off`, MESITA-5557). */
+export const PAY_OFF_BY_MESITA = { ok: false, code: "pay_off_by_mesita", error: "Mesita switched Pay Bill off at this place." };
+
+/** The refusal of one plain (non-offer) switch that needs no account read,
+ *  or null: Accept Stripe Payments Off while an offer is on, and Pay Bill On
+ *  under Mesita's switch (Off is always allowed). Pure. */
+export function plainSwitchRefusal(current: PaymentSettings, key: string, on: boolean): Record<string, unknown> | null {
+  if (key === "stripe_payments" && !on && anyOfferOn(current)) return OFFERS_ON;
+  if (key === PAY_BILL_KEY && on && current.admin_pay_off === true) return PAY_OFF_BY_MESITA;
+  return null;
+}
 
 /** A key this door no longer takes (400 unknown_switch, "This page
  *  changed"): `prepayments` is derived from the vouchers and

@@ -131,6 +131,38 @@ describe("the Money card's save", () => {
     if (r.ok) expect(r.config.guest_pay_window_minutes).toBe(30);
   });
 
+  it("the same wallets stored in another order are unchanged: nothing to send, and not a conflict on the re-read", async () => {
+    // MESITA-5657. No writer stores [google, apple] today; a row that held it
+    // must not read as an edit the operator never made, nor block their save.
+    const swapped: MoneyConfig = { ...STORED, express_wallets: ["google_pay", "apple_pay"] };
+    expect(moneyChanges(STORED, swapped)).toEqual({});
+    expect(moneyChanges(swapped, STORED)).toEqual({});
+    // A real change of the set is still one, either way round.
+    expect(moneyChanges({ ...STORED, express_wallets: ["google_pay"] }, swapped)).toEqual({ express_wallets: ["google_pay"] });
+    expect(moneyChanges({ ...STORED, express_wallets: [] }, swapped)).toEqual({ express_wallets: [] });
+    expect(moneyChanges(swapped, { ...STORED, express_wallets: ["apple_pay"] })).toEqual({ express_wallets: swapped.express_wallets });
+
+    // The page loaded [apple, google]; the row holds the same two the other
+    // way round, and another section's save moved the stamp. The wallets save
+    // is retried on the fresh stamp and lands.
+    const s = server(swapped);
+    s.state.beforeNextWrite = () => s.otherSave();
+    const r = await updateMoneyConfig({ express_wallets: ["apple_pay"] }, "stamp-0", STORED);
+    expect(r.ok).toBe(true);
+    expect(s.writes().map((c) => c.body.expectedUpdatedAt)).toEqual(["stamp-0", "stamp-1"]);
+    expect(s.state.config.express_wallets).toEqual(["apple_pay"]);
+    // One re-read, on the 409 and nowhere else.
+    expect(s.state.calls.filter((c) => c.fn === "admin-config-get")).toHaveLength(1);
+  });
+
+  it("a save that meets no conflict reads nothing", async () => {
+    const s = server();
+    const r = await updateMoneyConfig({ buying_paused: true, guest_pay_window_minutes: 30, guest_grace_seconds: 60 }, "stamp-0", STORED);
+    expect(r.ok).toBe(true);
+    expect(s.state.calls.map((c) => c.fn)).toEqual(["admin-config-update"]);
+    expect(s.state.config).toEqual({ ...STORED, buying_paused: true, guest_pay_window_minutes: 30, guest_grace_seconds: 60 });
+  });
+
   it("a second 409 in a row is a conflict, never a loop", async () => {
     const s = server();
     s.state.beforeNextWrite = () => {

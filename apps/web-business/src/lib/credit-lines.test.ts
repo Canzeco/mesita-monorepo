@@ -42,6 +42,14 @@ describe("afterSend", () => {
   it("request_id_conflict renews the id so the next send is not refused again", () => {
     expect(afterSend({ ok: false, error: "Conflict", code: "request_id_conflict" })).toMatchObject({ newRequestId: true, refresh: true, close: false });
   });
+  it("a refused answer keeps the dialog, the id and the page as they are; a changed question list refetches it", () => {
+    expect(afterSend({ ok: false, error: '"Number of locations" must be between 1 and 10000', code: "bad_questionnaire", extra: { field: "locations", reason: "out_of_range" } })).toEqual({
+      close: false, newRequestId: false, refresh: false, dialogError: '"Number of locations" must be between 1 and 10000', pageError: null,
+    });
+    expect(afterSend({ ok: false, error: "The questions changed.", code: "bad_questionnaire", extra: { field: "gone", reason: "unknown_question" } })).toMatchObject({
+      close: false, newRequestId: false, refresh: true, dialogError: "The questions changed.",
+    });
+  });
   it("any other refusal keeps the id and stays open", () => {
     expect(afterSend({ ok: false, error: "No", code: "amount_not_in_catalog" })).toEqual({
       close: false, newRequestId: false, refresh: false, dialogError: "No", pageError: null,

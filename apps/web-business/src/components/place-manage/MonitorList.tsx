@@ -22,12 +22,15 @@ import {
   linkKindPage,
   linkLabel,
   NOUN,
+  refundNote,
   rowAmount,
   rowDetail,
   rowStatus,
   rowTicket,
   shortId,
   statusWorthShowing,
+  VOUCHER_INVOICE_LINE,
+  voucherTicket,
   when,
   type LinkKind,
   type MonitorFilter,
@@ -44,7 +47,7 @@ import { MONITOR_COLUMNS, TABLE_KINDS, type TableKind } from "@/lib/monitor-colu
 import { CardBadge, CashBadge, CreditBadge, StatusBox, VisitBadge, VoucherBadge } from "./VoucherBadge";
 import type { Icon } from "@phosphor-icons/react";
 import { CoinsIcon, CreditCardIcon, ReceiptIcon, TicketIcon, UserCircleIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
-import { Line, OPENS, RowModal, useOpenRow, type ModalAction } from "./RowModal";
+import { Line, OPENS, RowModal, SplitBarView, useOpenRow, type ModalAction } from "./RowModal";
 import { attempt } from "@/lib/attempt";
 
 /** The row grid every Monitor list shares: face · text · amount. */
@@ -128,17 +131,28 @@ export function MonitorRowModal({
   kind,
   row,
   timezone,
+  note = null,
   onClose,
 }: {
   placeId: string;
   kind: MonitorKind;
   row: MonitorRow;
   timezone: string;
+  /** A voucher row: the line where a refund would be (MESITA-5649). A voucher
+   *  row has no refund button; only Mesita staff refund a voucher purchase. */
+  note?: string | null;
   onClose: () => void;
 }) {
   const name = row.guest ?? "Deleted guest";
   const title = kind === "gifts" ? `${name} → ${row.other ?? (row.payload.status === "open" ? "not taken yet" : "—")}` : name;
-  const lines = TABLE_KINDS.includes(kind)
+  // A voucher is a ticket with a money split (MESITA-5606): two bars, then
+  // every field. A row without the breakdown keeps the table's own lines.
+  const voucher = kind === "vouchers" ? voucherTicket(row, timezone) : null;
+  const lines = voucher
+    ? voucher.fields.map((f) => (
+        <Line key={f.label} label={f.label} value={f.status ? <StatusBox label={f.value} color={f.status} /> : f.value} />
+      ))
+    : TABLE_KINDS.includes(kind)
     ? MONITOR_COLUMNS[kind as TableKind]
         .filter((c) => c.label !== "When" && c.label !== "ID" && !(kind === "gifts" && c.label === "To"))
         .map((c) => {
@@ -161,7 +175,11 @@ export function MonitorRowModal({
       id={shortId(row.id)}
       onClose={onClose}
     >
-      <dl className="flex flex-col">{lines}</dl>
+      {voucher?.paid ? <SplitBarView bar={voucher.paid} /> : null}
+      {voucher?.credits ? <SplitBarView bar={voucher.credits} /> : null}
+      <dl className={cn("flex flex-col", (voucher?.paid || voucher?.credits) && "border-border mt-1 border-t pt-1")}>{lines}</dl>
+      {kind === "vouchers" && note ? <p className="text-muted-foreground border-border mt-2 border-t pt-3 text-sm">{note}</p> : null}
+      {voucher ? <p className="text-muted-foreground pt-2 text-sm">{VOUCHER_INVOICE_LINE}</p> : null}
     </RowModal>
   );
 }
@@ -307,7 +325,17 @@ export function MonitorList({
           {busy ? "Loading…" : "Older"}
         </button>
       ) : null}
-      {openRow ? <MonitorRowModal placeId={placeId} kind={kind} row={openRow} timezone={page.timezone} onClose={modal.close} /> : null}
+      {openRow ? (
+        <MonitorRowModal
+          placeId={placeId}
+          kind={kind}
+          row={openRow}
+          timezone={page.timezone}
+          // The modal opens on a click, so the browser's language is there to read.
+          note={refundNote(page, typeof navigator === "undefined" ? null : navigator.language)}
+          onClose={modal.close}
+        />
+      ) : null}
     </div>
   );
 }

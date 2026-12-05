@@ -107,7 +107,20 @@ export type MonitorPage = {
   next: MonitorCursor;
   /** Visits, Vouchers and Gifts, first unfiltered page only. */
   analytics?: VisitsAnalytics | VouchersAnalytics | GiftsAnalytics;
+  /** Vouchers only (MESITA-5649): the line drawn where a refund would be,
+   *  from Mesita's configuration. Only Mesita staff refund a voucher purchase. */
+  refund_note?: { en: string; es: string } | null;
 };
+
+/** A voucher row's refund line in the reader's language: Spanish for a
+ *  browser set to Spanish, else English; null when the server sent none. The
+ *  console has no language setting yet, so the browser's is the owner's. */
+export function refundNote(page: Pick<MonitorPage, "refund_note">, language: string | null | undefined): string | null {
+  const note = page.refund_note;
+  if (!note) return null;
+  const text = (language ?? "").toLowerCase().startsWith("es") ? note.es : note.en;
+  return typeof text === "string" && text.trim() ? text : null;
+}
 
 export type MonitorFilter = { id?: string | null; customer?: string | null };
 
@@ -344,6 +357,106 @@ export function rowAmount(kind: MonitorKind, row: MonitorRow): string {
   if (kind === "payments") return money(n("amount_cents") + n("tip_cents") + n("outside_cents"));
   if (kind === "gifts") return money(n("amount_cents"), String(p.currency ?? "mxn"));
   return signedMoney(n("amount_cents"), String(p.currency ?? "mxn"));
+}
+
+// ── The voucher ticket ──────────────────────────────────────────────────
+// Genesis D3 (MESITA-5606, Pato: "clear and graphic"): a voucher row's modal
+// draws two bars, what the guest paid split place / Mesita and what the place
+// issued split credits now / bonus, then every field. Every figure is one the
+// server sent in the row's breakdown (MESITA-5585); nothing here adds,
+// subtracts or applies a rate. The modal turns `cents` into a bar width and
+// nothing else. Stripe's fee and Mesita's net are not here: admin only.
+
+export type SplitTone = "place" | "mesita" | "now" | "bonus";
+export type SplitPart = { key: SplitTone; label: string; cents: number; amount: string; note?: string };
+export type SplitBar = { title: string; total: string; parts: SplitPart[]; caption?: string };
+export type TicketField = { label: string; value: string; status?: StatusColor };
+export type VoucherTicket = { paid: SplitBar | null; credits: SplitBar | null; fields: TicketField[] };
+
+/** B6 (Genesis): the invoice is the restaurant's to give, never Mesita's. */
+export const VOUCHER_INVOICE_LINE = "Need an invoice? Ask the restaurant directly.";
+
+const PAYMENT_METHOD: Record<string, string> = {
+  card: "Card",
+  apple_pay: "Apple Pay",
+  google_pay: "Google Pay",
+  // An express purchase that has not settled: the wallet is not known yet.
+  express: "Apple Pay or Google Pay",
+};
+
+/** A whole, non-negative number of cents the server sent; else null. */
+function sentCents(v: unknown): number | null {
+  return typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null;
+}
+
+/** A Vouchers row as its ticket; null for a row that came without the
+ *  breakdown (a purchase the server's second read did not find, or an older
+ *  function), which the modal then draws as it always did. */
+export function voucherTicket(row: MonitorRow, timezone: string): VoucherTicket | null {
+  const p = row.payload;
+  const paidCents = sentCents(p.paid_cents);
+  if (paidCents === null) return null;
+  const place = sentCents(p.place_share_cents);
+  const mesita = sentCents(p.mesita_share_cents);
+  const now = sentCents(p.credits_now_cents);
+  const bonus = sentCents(p.bonus_cents);
+  const line = sentCents(p.credit_line_cents);
+  const refunded = sentCents(p.refunded_cents) ?? 0;
+  const lands = typeof p.bonus_available_at === "string" ? p.bonus_available_at : null;
+  const shares = place !== null && mesita !== null;
+
+  // A purchase with no stored fee has no shares: no bar and no share lines.
+  // The shares are the purchase's originals, recorded on the sale and not
+  // taken from the charge, so they read "accrued" and never net of a refund.
+  const paid: SplitBar | null =
+    shares && paidCents > 0
+      ? {
+          title: "What the guest paid",
+          total: money(paidCents),
+          parts: [
+            { key: "place", label: "Place", cents: place, amount: money(place) },
+            { key: "mesita", label: "Mesita", cents: mesita, amount: money(mesita) },
+          ],
+          caption: refunded > 0 ? "The split as recorded at purchase, before the refund." : "The split as recorded at purchase.",
+        }
+      : null;
+
+  // A bonus the ledger never wrote (an old purchase) has no time to show.
+  const hasBonus = bonus !== null && bonus > 0;
+  const bonusNote = hasBonus ? (lands ? `Available from ${when(lands, timezone)}` : "Release time not recorded") : undefined;
+  const credits: SplitBar | null =
+    now !== null && bonus !== null && line !== null && line > 0
+      ? {
+          title: "Credits the place issued",
+          total: money(line),
+          parts: [
+            { key: "now", label: "Credits now", cents: now, amount: money(now) },
+            ...(hasBonus ? [{ key: "bonus" as const, label: "Bonus", cents: bonus, amount: money(bonus), note: bonusNote }] : []),
+          ],
+        }
+      : null;
+
+  const ticket = rowTicket("vouchers", row);
+  const method = typeof p.payment_method === "string" ? (PAYMENT_METHOD[p.payment_method] ?? raw(p.payment_method)) : null;
+  const fields: TicketField[] = [
+    { label: "Guest", value: row.guest ?? "Deleted guest" },
+    { label: "Amount paid", value: money(paidCents) },
+    ...(shares
+      ? [
+          { label: "Place share (accrued)", value: money(place) },
+          { label: "Mesita share (accrued)", value: money(mesita) },
+        ]
+      : []),
+    ...(now !== null ? [{ label: "Credits now", value: money(now) }] : []),
+    ...(hasBonus ? [{ label: "Bonus", value: `${money(bonus)} · ${bonusNote}` }] : []),
+    ...(line !== null ? [{ label: "Credit line drawn", value: money(line) }] : []),
+    ...(refunded > 0 ? [{ label: "Refunded", value: money(refunded) }] : []),
+    ...(method ? [{ label: "Payment method", value: method }] : []),
+    ...(ticket ? [{ label: "Status", value: ticket.label, status: ticket.color }] : []),
+    { label: "Date", value: when(row.at, timezone) },
+    { label: "Purchase number", value: shortId(row.id) },
+  ];
+  return { paid, credits, fields };
 }
 
 // ── Links ───────────────────────────────────────────────────────────────

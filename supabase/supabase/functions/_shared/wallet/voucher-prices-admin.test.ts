@@ -55,7 +55,16 @@ Deno.test("with today's stored values the answer is exactly today's prices, and 
     for (const cur of ["mxn", "usd", "cad"]) assertEquals(v.prices[cur.toUpperCase()].price_cents, VOUCHER_PRICE_CENTS[cur][v.key], `${v.key} ${cur}`);
   }
   assertEquals(Object.fromEntries(out.vouchers.map((v) => [v.key, v.multiplier])), { voucher_welcome: 1, voucher_200: 1, voucher_1000: 10, voucher_5000: 100 });
-  assertEquals(out.price_limits, { base_min_cents: 100, base_max_cents: 1_000_000, mult_max: 1000, price_max_cents: VOUCHER_PRICE_MAX_CENTS });
+  assertEquals(out.price_limits, {
+    base_min_cents: 100,
+    base_max_cents: 1_000_000,
+    mult_max: 1000,
+    price_max_cents: VOUCHER_PRICE_MAX_CENTS,
+    // MESITA-5634: Stripe's minimum charge per selling currency.
+    base_floor_cents: { mxn: 1000, usd: 50, cad: 50 },
+  });
+  // MESITA-5634: the stamp a price save sends back.
+  assertEquals(out.price_stamp, "v1:mxn=10000,usd=500,cad=500:1,1,10,100");
 });
 
 Deno.test("a saved base and saved multipliers are answered as stored; each voucher's multiplier is its own, never one derived from MXN prices (MESITA-5586)", async () => {

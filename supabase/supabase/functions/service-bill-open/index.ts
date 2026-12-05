@@ -7,8 +7,8 @@
 // Body: { place_id, staff_token, token | again_bill_id }
 // Response: { ok: true, bill_id, outcome: opened | reused }
 //   400 bad_request · 403 scan_needed · 404 code_gone ·
-//   409 too_many | not_over | pay_off (Mesita switched Pay Bill off here,
-//   MESITA-5557)
+//   409 too_many | not_over | pay_off (Pay Bill is off here: Mesita's
+//   switch, MESITA-5557, or the owner's on Business › Offers, MESITA-5605)
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
@@ -17,7 +17,7 @@ import { MONEY_CURRENCY } from "../_shared/wallet/money.ts";
 import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
 import { callTabRpc } from "../_shared/bills/tab.ts";
-import { billRefusal, billStaff, hashPayCode, payBillOff, readOpenBy } from "../_shared/bills/pay-bill.ts";
+import { billRefusal, billStaff, hashPayCode, readOpenBy, readPayBillOff } from "../_shared/bills/pay-bill.ts";
 
 serveJson("service-bill-open", async (req) => {
   const ctx = openRequest(req);
@@ -38,8 +38,9 @@ serveJson("service-bill-open", async (req) => {
     if (!place || place.state !== "active") {
       return json({ ok: false, code: "gone", error: "This place can't take payments" }, 404);
     }
-    if (await payBillOff(admin, staff.placeId)) {
-      console.log("[service-bill-open]", JSON.stringify({ place_id: staff.placeId, by: by.kind, outcome: "pay_off" }));
+    const offBy = await readPayBillOff(admin, staff.placeId);
+    if (offBy) {
+      console.log("[service-bill-open]", JSON.stringify({ place_id: staff.placeId, by: by.kind, outcome: "pay_off", off_by: offBy }));
       const refusal = billRefusal({ code: "pay_off" });
       return json(refusal.body, refusal.status);
     }
