@@ -210,6 +210,8 @@ const ACCOUNT_DELETION_TABLES = new Set(DISPATCH[ACCOUNT_DELETION]);
 
 const ONE_WRITER: Record<string, string> = {
   app_config: "_shared/admin/write-config.ts",
+  // MESITA-5760: limitGiveBack; takes are otherwise written by limit_take.
+  app_limit_takes: "_shared/core/limits.ts",
   wallet_payments: "_shared/bills/pay.ts",
   place_credit_lines: "_shared/business/credit-lines.ts",
   fx_daily_rates: "_shared/business/fx.ts",
