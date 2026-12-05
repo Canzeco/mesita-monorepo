@@ -11,7 +11,10 @@
 //             manager: { method, expires_at, role } | null,
 //             can_sell: boolean | null,
 //             onboarding: { stripe_ready, credit_account_signed,
-//                           has_approved_line }, each boolean | null }
+//                           has_approved_line, ever_approved_line },
+//                           each boolean | null }
+//   ever_approved_line (MESITA-5865): a line was ever approved in this mode,
+//               ended or not; the Business menu's gate is one-way and reads it.
 //   place.scores is null for anyone but Mesita staff (MESITA-5466): only the
 //   staff Admin page draws the Scores card, so owners no longer pay its reads.
 //   onboarding (MESITA-5549): the three steps before a place sells credits,

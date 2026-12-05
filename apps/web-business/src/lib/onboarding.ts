@@ -13,6 +13,9 @@ export type OnboardingState = {
   stripe_ready: boolean | null;
   credit_account_signed: boolean | null;
   has_approved_line: boolean | null;
+  /** MESITA-5865: a line was ever approved, ended or not. Business's place
+   *  list sends this step alone; the others then read as unknown. */
+  ever_approved_line: boolean | null;
 };
 
 const step = (v: unknown): boolean | null => (typeof v === "boolean" ? v : null);
@@ -25,6 +28,7 @@ export function readOnboarding(v: unknown): OnboardingState {
     stripe_ready: step(o.stripe_ready),
     credit_account_signed: step(o.credit_account_signed),
     has_approved_line: step(o.has_approved_line),
+    ever_approved_line: step(o.ever_approved_line),
   };
 }
 
@@ -81,16 +85,21 @@ export function onboardSteps(o: OnboardingState, lines: readonly CreditLineView[
 }
 
 /** Whether the place has its Manage pages Offers and Credit, or Onboard in
- *  their place (MESITA-5683, Genesis A1 point 33): a Stripe account that
- *  charges and one approved credit line. The one rule for the side menu and
- *  for the three addresses; derived on each read, never stored.
- *  A step the server could not read is unknown, never "no": it counts as it
- *  would if true, so a failed read cannot lock an owner out of Offers. */
-export function placeOnboarded(o: OnboardingState): boolean {
-  return o.stripe_ready !== false && o.has_approved_line !== false;
+ *  their place (MESITA-5683, Genesis A1 point 33): Onboard until the first
+ *  credit line is approved (which needs a Stripe account that charges and
+ *  the signed Credit Account first), Offers and Credit after.
+ *  ONE-WAY (MESITA-5865): a place that has ever held an approved line keeps
+ *  Offers and Credit; a line ended since, or a Stripe account that stopped
+ *  charging, shows on those pages (Credit's request button, the Connect
+ *  Stripe dot), never as a way back to Onboard. The one rule for the side
+ *  menu and for the three addresses; derived on each read, never stored.
+ *  An unread step is unknown, never "no": it counts as onboarded, so a
+ *  failed read cannot lock an owner out of Offers. */
+export function placeOnboarded(o: Pick<OnboardingState, "ever_approved_line">): boolean {
+  return o.ever_approved_line !== false;
 }
 
-/** The read of a step `placeOnboarded` uses failed: the caller logs it. */
-export function onboardGateUnread(o: OnboardingState): boolean {
-  return o.stripe_ready === null || o.has_approved_line === null;
+/** The read `placeOnboarded` uses failed: the caller logs it. */
+export function onboardGateUnread(o: Pick<OnboardingState, "ever_approved_line">): boolean {
+  return o.ever_approved_line === null;
 }

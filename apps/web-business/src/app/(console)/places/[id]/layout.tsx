@@ -42,7 +42,8 @@ export default async function PlaceLayout({
         photo={manage.place.profile_photo ?? manage.place.photos?.[0] ?? null}
         connectStripe={manage.canSell === false}
         // MESITA-5683: with `genesis_onboard` on, the menu lists Onboard in
-        // place of Offers and Credit until this says yes.
+        // place of Offers and Credit until this says yes; it wins over the
+        // console layout's answer from the place list (MESITA-5865).
         onboarded={placeOnboarded(manage.onboarding)}
       />
       {/* Mesita is filling in the profile (MESITA-3140). */}

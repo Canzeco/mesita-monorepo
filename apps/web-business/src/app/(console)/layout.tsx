@@ -24,7 +24,11 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
 
   if (!identity.ok && identity.code === "google_only") redirect("/auth/signout?error=google_only");
   const places = identity.ok
-    ? identity.data.places.filter((p) => p.state === "owner").map((p) => ({ id: p.place_id, name: p.name, photo: p.photo, role: p.role }))
+    ? identity.data.places
+      .filter((p) => p.state === "owner")
+      // MESITA-5865: each place's Manage gate, so the menu lists Onboard or
+      // Offers and Credit from the first frame and on /places and /account.
+      .map((p) => ({ id: p.place_id, name: p.name, photo: p.photo, role: p.role, onboarded: p.onboarded }))
     : [];
   const isSuperAdmin = identity.ok && identity.data.isSuperAdmin;
 

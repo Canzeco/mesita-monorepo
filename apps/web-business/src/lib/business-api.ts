@@ -11,6 +11,7 @@ import type { CustomerCursor, CustomersPage, MonitorCursor, MonitorFilter, Monit
 
 import { type CreditLineCatalog, type CreditLineView, readCreditLineCatalog, readCreditLines } from "@/lib/credit-lines";
 import { type AnswerValue, readCreditQuestionnaire } from "@/lib/credit-questionnaire";
+import { placeOnboarded, readOnboarding } from "@/lib/onboarding";
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: string; code?: string | null };
 
@@ -32,6 +33,10 @@ export type MyPlace = {
   method: string | null;
   expires_at: string | null;
   decision_note: string | null;
+  /** MESITA-5865: the Manage gate (placeOnboarded) from the server's
+   *  `onboarding.ever_approved_line`, so the menu knows Onboard from Offers
+   *  and Credit from the first frame. A failed or missing read is true. */
+  onboarded: boolean;
 };
 
 export type Identity = {
@@ -53,10 +58,14 @@ function readFlags(v: unknown): Record<string, boolean> {
 }
 
 export async function getIdentity(): Promise<Result<Identity>> {
-  const r = await efInvoke<Identity & { ok: true }>("business-identity-get", {});
+  const r = await efInvoke<Omit<Identity, "places"> & { ok: true; places?: Array<Omit<MyPlace, "onboarded"> & { onboarding?: unknown }> }>(
+    "business-identity-get",
+    {},
+  );
   if (!r.ok) return fail(r);
-  const { email, phone, isSuperAdmin, hasAccount, places } = r.data;
-  return { ok: true, data: { email, phone, isSuperAdmin, hasAccount, places: places ?? [], flags: readFlags(r.data.flags) } };
+  const { email, phone, isSuperAdmin, hasAccount } = r.data;
+  const places = (r.data.places ?? []).map(({ onboarding, ...p }) => ({ ...p, onboarded: placeOnboarded(readOnboarding(onboarding)) }));
+  return { ok: true, data: { email, phone, isSuperAdmin, hasAccount, places, flags: readFlags(r.data.flags) } };
 }
 
 // ── Claim ───────────────────────────────────────────────────────────────

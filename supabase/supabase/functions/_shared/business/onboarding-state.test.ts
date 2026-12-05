@@ -1,11 +1,12 @@
 // A place's onboarding state (MESITA-5549): three steps, each derived from
-// the place's own rows in the payments Stripe mode. Money gate, so pinned.
+// the place's own rows in the payments Stripe mode, and whether a line was
+// ever approved (MESITA-5865). Money gate, so pinned.
 
 import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { ReadEnv } from "../integrations/stripe/stripe.ts";
 import { LOYALTY_CARDS_TERMS_VERSION } from "./payments.ts";
-import { readOnboardingState } from "./onboarding-state.ts";
+import { everApprovedLineByPlace, readOnboardingState } from "./onboarding-state.ts";
 
 type Err = { message: string } | null;
 type Rows = {
@@ -16,6 +17,10 @@ type Rows = {
   /** Approved, not-ended lines in the place's currency, by livemode. */
   lines?: { livemode: boolean }[];
   linesError?: Err;
+  /** Every approved line, ended or not, by place and livemode (MESITA-5865).
+   *  Default: the live `lines` above, on PLACE. */
+  approved?: { place_id?: string; livemode: boolean }[];
+  approvedError?: Err;
 };
 
 const PLACE = "11111111-1111-4111-8111-111111111111";
@@ -23,9 +28,25 @@ const PLACE = "11111111-1111-4111-8111-111111111111";
 /** A chain fake for the three reads; `seen` records the livemode the credit
  *  line read asked for. */
 function fake(rows: Rows) {
-  const seen: { lineLivemode: boolean[] } = { lineLivemode: [] };
+  const seen: { lineLivemode: boolean[]; everLivemode: boolean[] } = { lineLivemode: [], everLivemode: [] };
   const client = {
     from: (table: string) => {
+      if (table === "place_credit_lines") {
+        return {
+          select: () => ({
+            in: (_col: string, ids: string[]) => ({
+              eq: (_c1: string, livemode: boolean) => ({
+                eq: (_c2: string, status: string) => {
+                  seen.everLivemode.push(livemode);
+                  const all = (rows.approved ?? rows.lines ?? []).map((l) => ({ place_id: PLACE, ...l }));
+                  const data = all.filter((l) => status === "approved" && l.livemode === livemode && ids.includes(l.place_id));
+                  return Promise.resolve({ data: rows.approvedError ? null : data, error: rows.approvedError ?? null });
+                },
+              }),
+            }),
+          }),
+        };
+      }
       if (table === "place_payment_accounts") {
         return {
           select: () => ({
@@ -62,6 +83,7 @@ Deno.test("a new place has done none of the three steps", async () => {
     stripe_ready: false,
     credit_account_signed: false,
     has_approved_line: false,
+    ever_approved_line: false,
   });
 });
 
@@ -71,12 +93,14 @@ Deno.test("each step reads its own rows", async () => {
     stripe_ready: true,
     credit_account_signed: false,
     has_approved_line: false,
+    ever_approved_line: false,
   });
   const all = fake({ account: { charges_enabled: true, livemode: false }, contract: signed, lines: [{ livemode: false }] });
   assertEquals(await readOnboardingState(all.client, PLACE, { env: TEST_MODE }), {
     stripe_ready: true,
     credit_account_signed: true,
     has_approved_line: true,
+    ever_approved_line: true,
   });
 });
 
@@ -102,6 +126,7 @@ Deno.test("the state follows the payments mode, not Premier's", async () => {
     stripe_ready: true,
     credit_account_signed: true,
     has_approved_line: true,
+    ever_approved_line: true,
   });
   assertEquals(a.seen.lineLivemode, [false]);
 
@@ -111,7 +136,9 @@ Deno.test("the state follows the payments mode, not Premier's", async () => {
   const state = await readOnboardingState(b.client, PLACE, { env: paymentsLive });
   assertEquals(state.stripe_ready, false);
   assertEquals(state.has_approved_line, false);
+  assertEquals(state.ever_approved_line, false);
   assertEquals(b.seen.lineLivemode, [true]);
+  assertEquals(b.seen.everLivemode, [true]);
 });
 
 Deno.test("a failed read is unknown (null) for its own step only, never thrown", async () => {
@@ -121,18 +148,21 @@ Deno.test("a failed read is unknown (null) for its own step only, never thrown",
     stripe_ready: null,
     credit_account_signed: true,
     has_approved_line: true,
+    ever_approved_line: true,
   });
   const contract = fake({ account: { charges_enabled: true, livemode: false }, contractError: boom });
   assertEquals(await readOnboardingState(contract.client, PLACE, { env: TEST_MODE }), {
     stripe_ready: true,
     credit_account_signed: null,
     has_approved_line: false,
+    ever_approved_line: false,
   });
   const lines = fake({ account: { charges_enabled: true, livemode: false }, linesError: boom });
   assertEquals(await readOnboardingState(lines.client, PLACE, { env: TEST_MODE }), {
     stripe_ready: true,
     credit_account_signed: false,
     has_approved_line: null,
+    ever_approved_line: false,
   });
 });
 
@@ -172,4 +202,34 @@ Deno.test("business-place-get reads the mode through this module, never Premier'
   assertEquals(source.includes("readOnboardingState(admin, placeId)"), true);
   assertEquals(/boostLivemode\s*\(|import[^;]*boostLivemode/.test(source), false);
   assertEquals(source.includes("can_sell: onboarding.stripe_ready"), true);
+});
+
+// MESITA-5865: the Business menu's gate is one-way. A place whose only line
+// was approved and later ended has no live line, but it held one: it keeps
+// Offers and Credit. A request still pending, or one rejected, never counts.
+Deno.test("a line approved and later ended still counts as ever approved; a live line is not needed", async () => {
+  const ended = fake({ account: { charges_enabled: false, livemode: false }, contract: signed, lines: [], approved: [{ livemode: false }] });
+  assertEquals(await readOnboardingState(ended.client, PLACE, { env: TEST_MODE }), {
+    stripe_ready: false,
+    credit_account_signed: true,
+    has_approved_line: false,
+    ever_approved_line: true,
+  });
+  // Approved only in the other Stripe mode: not this universe's line.
+  const other = fake({ lines: [], approved: [{ livemode: true }] });
+  assertEquals((await readOnboardingState(other.client, PLACE, { env: TEST_MODE })).ever_approved_line, false);
+  // A failed read is unknown, never a false "never approved".
+  const failed = fake({ approvedError: { message: "boom" } });
+  assertEquals((await readOnboardingState(failed.client, PLACE, { env: TEST_MODE })).ever_approved_line, null);
+});
+
+Deno.test("everApprovedLineByPlace answers every place asked, in one read", async () => {
+  const OTHER = "22222222-2222-4222-8222-222222222222";
+  const { client, seen } = fake({ approved: [{ livemode: false }] });
+  const map = await everApprovedLineByPlace(client, [PLACE, OTHER], false);
+  assertEquals(map && Object.fromEntries(map), { [PLACE]: true, [OTHER]: false });
+  assertEquals(seen.everLivemode, [false]);
+  assertEquals(Object.fromEntries((await everApprovedLineByPlace(client, [], false)) ?? []), {});
+  const failed = fake({ approvedError: { message: "boom" } });
+  assertEquals(await everApprovedLineByPlace(failed.client, [PLACE], false), null);
 });
