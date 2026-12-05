@@ -1,6 +1,5 @@
 import { Suspense } from "react";
-import { ConfigPageLayout, FaqCard } from "@/components/admin-ui";
-import { RESERVATIONS_FAQS } from "./faqs";
+import { ConfigPageLayout } from "@/components/admin-ui";
 import { getReservationsConfig } from "./actions";
 import { CallCostCard, CallCostShell } from "./CallCostCard";
 import { ReservationsConfigClient } from "./ReservationsConfigClient";
@@ -19,11 +18,12 @@ export default async function ReservationsConfigPage() {
       title="Reservations"
       description="Mesita's voice agent books tables by phone. Keep it on the test number until a real run."
     >
-      <div className="flex flex-col gap-4">
-        <ReservationsConfigClient
-          initialConfig={res.ok ? res.config : DEFAULT_CONFIG}
-          loadError={res.ok ? null : res.error}
-        />
+      {/* The client renders the FAQs last, after Call cost: its Give up
+          sentence reads the config as saved (MESITA-5641). */}
+      <ReservationsConfigClient
+        initialConfig={res.ok ? res.config : DEFAULT_CONFIG}
+        loadError={res.ok ? null : res.error}
+      >
         <Suspense
           fallback={
             <CallCostShell>
@@ -33,8 +33,7 @@ export default async function ReservationsConfigPage() {
         >
           <CallCostCard />
         </Suspense>
-        <FaqCard items={RESERVATIONS_FAQS} />
-      </div>
+      </ReservationsConfigClient>
     </ConfigPageLayout>
   );
 }

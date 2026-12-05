@@ -162,3 +162,33 @@ Deno.test("probe: ElevenLabs sends its headers and stalls the body: the card ans
     done();
   }
 });
+
+// MESITA-5852: the two reads run together, each with its own timeout flag.
+
+Deno.test("probe: a fast 401 on settings beside a stalled webhooks read is reported as the 401; the stalled read alone is the timeout", async () => {
+  const one401 = (stalls: string) =>
+    ((input: string | URL | Request) =>
+      new URL(String(input)).pathname === stalls
+        ? new Promise<Response>(() => {})
+        : Promise.resolve(new Response(JSON.stringify({ detail: "invalid_api_key" }), { status: 401 }))) as typeof fetch;
+  const fast = probeWith(one401("/v1/workspace/webhooks"));
+  try {
+    await fast.time.tickAsync(PROBE_TIMEOUT_MS);
+    const out = await fast.running;
+    const detail = out.detail(await out.res.json());
+    assertStringIncludes(detail, "registration UNVERIFIED (GET /v1/convai/settings → HTTP 401");
+    assertEquals(detail.includes("did not answer within"), false);
+  } finally {
+    fast.done();
+  }
+  // The other way round, the read that is shown is the one that timed out.
+  const slow = probeWith(one401("/v1/convai/settings"));
+  try {
+    await slow.time.tickAsync(PROBE_TIMEOUT_MS);
+    const out = await slow.running;
+    const detail = out.detail(await out.res.json());
+    assertStringIncludes(detail, `registration UNVERIFIED (ElevenLabs did not answer within ${PROBE_TIMEOUT_MS / 1000}s)`);
+  } finally {
+    slow.done();
+  }
+});

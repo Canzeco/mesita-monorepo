@@ -10,7 +10,11 @@
 //   the replay guard  stripe_connect_events: inserted first with
 //                     processed_at null, set when the work committed; a
 //                     duplicate id is a replay (200, ignored); on a 5xx the
-//                     row is deleted, so Stripe's retry runs the work
+//                     row is deleted, so Stripe's retry runs the work.
+//                     A charge.dispute.closed whose row is still unprocessed
+//                     is no replay (MESITA-5644): the delivery before it died
+//                     part-way, so the retry runs the work again and finishes
+//                     the half that is missing (every RPC is replay-safe)
 //   the answers       200 {ok, ignored: unknown_account | livemode | replay |
 //                     unhandled}; 500 settle_failed {code, event_id, account,
 //                     error} when an RPC or the database failed, so Stripe
@@ -28,7 +32,10 @@
 //                     releases it, lost ends it after the refund RPC's
 //                     reversal (wallet_dispute_hold_close). A balance hold,
 //                     one row per dispute id, never lot tracking; both RPCs
-//                     are replay-safe and a failure answers 500
+//                     are replay-safe and a failure answers 500. The held
+//                     amount is worked out by wallet_balance at read time
+//                     (MESITA-5644), so the reversal itself lowers it: a
+//                     lost dispute freezes nothing between its two RPCs
 //   every log line    carries event.id and event.account
 //   a basket          (MESITA-3841) several purchase rows on one PaymentIntent:
 //                     payment_intent.* credits or releases every row; what a
@@ -193,12 +200,23 @@ export async function handleConnectEvent(deps: EventDeps, event: ConnectEvent): 
     created: event.created ?? Math.floor(Date.now() / 1000),
   });
   if (insErr) {
-    if (insErr.code === "23505") {
+    if (insErr.code !== "23505") {
+      console.error("[connect-events] event_insert", tag, insErr.message);
+      return failed(event, "event_insert", insErr.message);
+    }
+    // MESITA-5644: a dispute's close that died between its writes (a lost
+    // one: the reversal, then the end of the hold) left its row unprocessed.
+    // Stripe's retry is then no replay: it runs the work again.
+    const unfinished = event.type === "charge.dispute.closed" ? await unfinishedEvent(deps.admin, event.id) : false;
+    if (unfinished === null) {
+      console.error("[connect-events] event_read", tag);
+      return failed(event, "event_read", "the event's row could not be read");
+    }
+    if (!unfinished) {
       console.log("[connect-events] replay", tag);
       return ignored("replay");
     }
-    console.error("[connect-events] event_insert", tag, insErr.message);
-    return failed(event, "event_insert", insErr.message);
+    console.log("[connect-events] replay_unfinished", tag);
   }
 
   let answer: EventAnswer;
@@ -218,6 +236,16 @@ export async function handleConnectEvent(deps: EventDeps, event: ConnectEvent): 
   if (doneErr) console.error("[connect-events] processed_at", tag, doneErr.message);
   console.log("[connect-events] done", tag, JSON.stringify(answer.body));
   return answer;
+}
+
+/** Whether an event already in stripe_connect_events never finished its work
+ *  (processed_at still null). null: the row could not be read, or is gone (a
+ *  failed delivery deleted it this moment); the caller answers 500 and Stripe
+ *  retries. */
+async function unfinishedEvent(admin: SupabaseClient, eventId: string): Promise<boolean | null> {
+  const { data, error } = await admin.from("stripe_connect_events").select("processed_at").eq("id", eventId).maybeSingle();
+  if (error || !data) return null;
+  return (data as { processed_at: string | null }).processed_at === null;
 }
 
 async function forget(admin: SupabaseClient, eventId: string): Promise<void> {
@@ -566,6 +594,8 @@ async function dispatch(
       // MESITA-5578: the reversal first (it reads Available, which a hold
       // does not lower), then the hold ends: the held credit is never
       // spendable in between, and the guest never loses it twice.
+      // MESITA-5644: a death between the two freezes nothing (the reversal
+      // lowered what the hold covers) and Stripe's retry ends the hold.
       if (disputeId && row.kind === "purchase") await disputeHold(admin, disputeId, pi as string, "ended");
       return {
         status: 200,

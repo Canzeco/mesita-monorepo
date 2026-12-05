@@ -12,6 +12,8 @@ import type { ReadEnv, StripeCall } from "../integrations/stripe/stripe.ts";
 import { LOYALTY_CARDS_TERMS_VERSION } from "./payments.ts";
 import { CREDIT_TERMS_VERSION } from "./credit-lines.ts";
 import { sendCreditLineRequest } from "./credit-line-send.ts";
+import { checkQuestionnaire } from "./credit-questionnaire.ts";
+import { ANSWERS } from "./credit-questionnaire.test.ts";
 
 const PLACE = "33333333-3333-4333-8333-333333333333";
 const REQ = "11111111-1111-4111-8111-111111111111";
@@ -40,6 +42,8 @@ function fake(world: World) {
     account: world.account ?? null,
     lines: [...(world.lines ?? [])],
     inserts: [] as Line[],
+    /** Inserts the unique key on request_id refused. */
+    refused: 0,
     onboardingReads: 0,
   };
   const client = {
@@ -69,6 +73,11 @@ function fake(world: World) {
           case "place_credit_lines": {
             if (insert && world.racer && !state.lines.includes(world.racer)) {
               state.lines.push(world.racer);
+              const error = { code: "23505", message: 'duplicate key value violates unique constraint "place_credit_lines_request_id_key"' };
+              return { data: null, error };
+            }
+            if (insert && state.lines.some((l) => l.request_id === insert?.request_id)) {
+              state.refused++;
               const error = { code: "23505", message: 'duplicate key value violates unique constraint "place_credit_lines_request_id_key"' };
               return { data: null, error };
             }
@@ -119,9 +128,9 @@ function stripe(charges: boolean) {
   return { call, calls };
 }
 
-const ASK = { request_id: REQ, usd_cents: 100_000, fx_date: null };
-const send = (client: SupabaseClient, call: StripeCall = stripe(false).call, isOwner = true) =>
-  sendCreditLineRequest(client, { placeId: PLACE, user: USER, isOwner }, ASK, { env: TEST_MODE, stripe: call });
+const ASK = { request_id: REQ, usd_cents: 100_000, fx_date: null, answers: ANSWERS as unknown };
+const send = (client: SupabaseClient, call: StripeCall = stripe(false).call, isOwner = true, ask: typeof ASK = ASK) =>
+  sendCreditLineRequest(client, { placeId: PLACE, user: USER, isOwner }, ask, { env: TEST_MODE, stripe: call });
 
 Deno.test("request door: with Stripe charging and a current signature the line is stored", async () => {
   const { client, state } = fake({ account: CHARGING, contract: SIGNED });
@@ -132,6 +141,25 @@ Deno.test("request door: with Stripe charging and a current signature the line i
   assertEquals([state.inserts[0].request_id, state.inserts[0].livemode, state.inserts[0].local_cents, state.inserts[0].signed_by], [
     REQ, false, 100_000, USER.id,
   ]);
+  // The answers are stored as the place read the questions: a USD place.
+  const stored = state.inserts[0].questionnaire as { key: string; display: string }[];
+  assertEquals(stored.length, 10);
+  assertEquals(stored.find((a) => a.key === "monthly_sales")?.display, "US$500,000 to US$1,000,000");
+});
+
+// MESITA-5651, money path: a signed line always carries what the owner answered.
+Deno.test("request door: a new request with no answers is bad_questionnaire and writes no line", async () => {
+  for (const answers of [undefined, null, {}, { ...ANSWERS, locations: 0 }]) {
+    // Everything else is in order: only the answers stop it.
+    const { client, state } = fake({ account: CHARGING, contract: SIGNED });
+    const res = await send(client, stripe(true).call, true, { ...ASK, answers });
+    const body = await res.json();
+    assertEquals([res.status, body.ok, body.code, body.retryable], [400, false, "bad_questionnaire", false]);
+    assertEquals([state.inserts.length, state.lines.length], [0, 0]);
+  }
+  const { client } = fake({ account: CHARGING, contract: SIGNED });
+  const none = await (await send(client, stripe(true).call, true, { ...ASK, answers: null })).json();
+  assertEquals([none.field, none.reason, typeof none.error], [null, "missing", "string"]);
 });
 
 Deno.test("request door: no current signature answers needs_contract and writes no line", async () => {
@@ -177,6 +205,8 @@ Deno.test("request door: an onboarding step that cannot be read is a 500 and wri
 
 /** This request, as the place already stored it. */
 function storedLine(): Line {
+  const checked = checkQuestionnaire(ANSWERS);
+  if (!checked.ok) throw new Error(`fixture: ${checked.error}`);
   const line: Line = {
     id: "22222222-2222-4222-8222-222222222222",
     place_id: PLACE,
@@ -199,7 +229,8 @@ function storedLine(): Line {
     decision_note: null,
     ended_at: null,
     end_note: null,
-    questionnaire: null,
+    // As the row reads back from jsonb.
+    questionnaire: JSON.parse(JSON.stringify(checked.questionnaire)),
   };
   return line;
 }
@@ -217,15 +248,64 @@ Deno.test("request door: a replayed request_id answers the stored request before
   // The same id for another amount is still the conflict, not a second line.
   const other = await sendCreditLineRequest(client, { placeId: PLACE, user: USER, isOwner: true }, { ...ASK, usd_cents: 1_000_000 }, { env: TEST_MODE, stripe: null });
   assertEquals([other.status, (await other.json()).code, state.inserts.length], [409, "request_id_conflict", 0]);
+  // And so is the same id with other answers.
+  const answers = await send(client, stripe(false).call, true, { ...ASK, answers: { ...ANSWERS, locations: 4 } });
+  const refused = await answers.json();
+  assertEquals([answers.status, refused.code, refused.error, state.inserts.length], [409, "request_id_conflict", "This request was already sent with other answers", 0]);
 });
 
-// The concurrent case: both sends pass the lookup, the unique index lets one
-// insert through, and the loser reads the winner's line again.
-Deno.test("request door: two sends of one request at once store one line, the loser answers it as a replay", async () => {
+// MESITA-5651: the stored request is what a retry is compared with. Its
+// answers here are ones today's list refuses (a question since retired).
+Deno.test("request door: a replay of a request stored under an earlier question list answers the stored line", async () => {
+  const stored = storedLine();
+  stored.questionnaire = [
+    { key: "legal_name", label: "Legal name of the business", value: "Probe LLC", display: "Probe LLC" },
+    { key: "retired_question", label: "A question since retired", value: 7, display: "7" },
+  ];
+  const sent = { legal_name: "Probe LLC", retired_question: 7 };
+  const { client, state } = fake({ accountError: true, contractError: true, lines: [stored] });
+  const res = await send(client, stripe(false).call, true, { ...ASK, answers: sent });
+  const body = await res.json();
+  assertEquals([res.status, body.ok, body.replay, body.line.id], [200, true, true, stored.id]);
+  assertEquals([state.onboardingReads, state.inserts.length], [0, 0]);
+  // As a new request the same answers are refused: the list is today's.
+  const fresh = fake({ account: CHARGING, contract: SIGNED });
+  const no = await send(fresh.client, stripe(true).call, true, { ...ASK, answers: sent });
+  assertEquals([no.status, (await no.json()).reason, fresh.state.inserts.length], [400, "unknown_question", 0]);
+});
+
+// One call, not two: the fake stores the other send's line between this
+// call's lookup and its insert, and refuses the insert as the unique index
+// would. What is pinned is the door's wiring of that refusal. Two real
+// transactions on one request_id are the database's
+// (tests/database/credit_line_questionnaire.test.sql pins the unique key).
+Deno.test("request door: an insert refused because the request_id is already stored answers the stored line as a replay", async () => {
   const winner = storedLine();
   const { client, state } = fake({ account: CHARGING, contract: SIGNED, racer: winner });
   const res = await send(client);
   const body = await res.json();
   assertEquals([res.status, body.ok, body.replay, body.line.id], [200, true, true, winner.id]);
   assertEquals([state.inserts.length, state.lines.length], [0, 1]);
+});
+
+// The concurrent case at the door: two calls of one request run interleaved
+// over one store whose insert keeps request_id unique, as the table's key
+// does. Both read no stored line, both reach the insert, one is refused.
+// The calls overlap in this process; they are not two database transactions.
+Deno.test("request door: two overlapping sends of one request store one line, and the other answers it as a replay or a conflict", async () => {
+  const same = fake({ account: CHARGING, contract: SIGNED });
+  const both = await Promise.all([send(same.client, stripe(true).call), send(same.client, stripe(true).call)]);
+  const bodies = await Promise.all(both.map((r) => r.json()));
+  assertEquals(both.map((r) => r.status), [200, 200]);
+  assertEquals(bodies.map((b) => b.replay).sort(), [false, true], "one stored it, the other replays it");
+  assertEquals(bodies[0].line.id, bodies[1].line.id);
+  assertEquals([same.state.inserts.length, same.state.refused, same.state.lines.length], [1, 1, 1], "both reached the insert; the key let one in");
+
+  // The same id with other answers, overlapping: one line, and the loser is told.
+  const differ = fake({ account: CHARGING, contract: SIGNED });
+  const other = { ...ASK, answers: { ...ANSWERS, locations: 4 } };
+  const pair = await Promise.all([send(differ.client, stripe(true).call), send(differ.client, stripe(true).call, true, other)]);
+  const codes = (await Promise.all(pair.map((r) => r.json()))).map((b) => (b.ok ? "stored" : b.code)).sort();
+  assertEquals(codes, ["request_id_conflict", "stored"]);
+  assertEquals([differ.state.inserts.length, differ.state.refused, differ.state.lines.length], [1, 1, 1]);
 });

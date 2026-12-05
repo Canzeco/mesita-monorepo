@@ -20,9 +20,14 @@ export function PlaceProfileI18nProvider({ locale, children }: { locale: PlacePr
 }
 
 /** The hook every component in this package calls instead of writing the
- *  English word in place: `t("prepay")` reads the active locale's catalog,
- *  falling back to English for a key a locale hasn't got yet. */
-export function usePlaceProfileT(): (key: PlaceProfileCatalogKey) => string {
+ *  English word in place: `t("pay")` reads the active locale's catalog,
+ *  falling back to English for a key a locale hasn't got yet. A sentence
+ *  with amounts names them in braces and the caller hands them over:
+ *  `t("payGet", { pay: "MX$100", get: "MX$110" })` (MESITA-5650). */
+export function usePlaceProfileT(): (key: PlaceProfileCatalogKey, values?: Readonly<Record<string, string>>) => string {
   const locale = useContext(PlaceProfileLocaleContext);
-  return (key) => PLACE_PROFILE_CATALOGS[locale][key] ?? PLACE_PROFILE_CATALOGS.en[key];
+  return (key, values) => {
+    const words = PLACE_PROFILE_CATALOGS[locale][key] ?? PLACE_PROFILE_CATALOGS.en[key];
+    return values ? words.replace(/\{(\w+)\}/g, (slot, name: string) => values[name] ?? slot) : words;
+  };
 }

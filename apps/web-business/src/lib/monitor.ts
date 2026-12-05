@@ -8,6 +8,7 @@ import {
   giftTicketStatus,
   ticketStatus,
   VISIT_CANCEL_REASONS,
+  voucherRefundedLabel,
   type StatusColor,
   type TicketType,
 } from "@mesita/place-profile/lib/ticket-catalog";
@@ -31,6 +32,10 @@ export type MonitorRow = {
   /** The guest's photo and Instagram mark (MESITA-4554). */
   face?: { avatar_url: string | null; instagram: boolean } | null;
   other_face?: { avatar_url: string | null; instagram: boolean } | null;
+  /** The currency of every amount on the row, upper case (MESITA-5850): the
+   *  row's own, or the place's when it has none (a visit). The server says
+   *  it; nothing here guesses one. */
+  currency: string;
   payload: Record<string, unknown>;
   links: MonitorLink[];
 };
@@ -103,6 +108,8 @@ export type MonitorPage = {
   test_mode: boolean;
   kind: MonitorKind;
   timezone: string;
+  /** The place's currency, upper case, for the page's totals (MESITA-5850). */
+  currency: string;
   rows: MonitorRow[];
   next: MonitorCursor;
   /** Visits, Vouchers and Gifts, first unfiltered page only. */
@@ -136,11 +143,15 @@ export type CustomerRow = {
   /** Paid bills and tips, less what was refunded. */
   spent_cents: number;
   vouchers: number;
+  /** The place's currency, upper case: what Spent and Credit are in. */
+  currency: string;
 };
 export type CustomerCursor = { owed: number; last_seen: string; key: string } | null;
 export type CustomersPage = {
   test_mode: boolean;
   timezone: string;
+  /** The place's currency, upper case (MESITA-5850). */
+  currency: string;
   count: number;
   owed_cents: number;
   rows: CustomerRow[];
@@ -166,13 +177,25 @@ export type PayoutsAnswer =
 
 // ── Formats ─────────────────────────────────────────────────────────────
 
-/** "MX$1,200", "MX$170.50". Every place is MXN today. */
-export function money(cents: number, currency = "MXN"): string {
-  return moneyLabel(cents, currency.toUpperCase());
+/** "MX$1,200", "US$170.50": the one money format, in the currency given.
+ *  There is no default (MESITA-5850): a caller passes the row's currency, or
+ *  the place's for a total, and one that has neither does not compile. */
+export function money(cents: number, currency: string): string {
+  return moneyLabel(cents, currency);
 }
 
+/** Whether a list answer names its currency, on the page and on every row.
+ *  One that does not (a server from before MESITA-5850, for the minutes a
+ *  deploy takes) is not shown: no screen guesses a currency. */
+export function namesCurrency(page: { currency?: unknown; rows?: Array<{ currency?: unknown }> | null }): boolean {
+  const named = (v: unknown) => typeof v === "string" && v.trim() !== "";
+  return named(page.currency) && (page.rows ?? []).every((r) => named(r.currency));
+}
+
+export const CURRENCY_MISSING = "This list is being updated. Reload in a minute.";
+
 /** "+MX$50" / "−MX$50" for the credit ledger, in normal ink. */
-export function signedMoney(cents: number, currency = "MXN"): string {
+export function signedMoney(cents: number, currency: string): string {
   if (cents === 0) return money(0, currency);
   return `${cents > 0 ? "+" : "−"}${money(Math.abs(cents), currency)}`;
 }
@@ -216,13 +239,26 @@ export type RowTicket = { label: string; color: StatusColor };
 
 /** The catalog status of a Visits, Vouchers or Gifts row; null on a kind that
  *  is not a ticket. A key the catalog does not hold (a server older or newer
- *  than this app) reads as its raw word in grey, never blank. */
+ *  than this app) reads as its raw word in grey, never blank. A voucher
+ *  refunded in part says the part, "Refunded MX$200 of MX$1,000", on the
+ *  screen and in the CSV alike (MESITA-5643): a part refund never reads as a
+ *  whole one. */
 export function rowTicket(kind: MonitorKind, row: MonitorRow): RowTicket | null {
   const type = TICKET_TYPE[kind];
   if (!type) return null;
-  const key = row.payload.ticket_status;
+  const p = row.payload;
+  const key = p.ticket_status;
   const status = typeof key === "string" ? ticketStatus(type, key) : null;
-  return status ? { label: status.label, color: status.color } : { label: raw(key ?? row.payload.status), color: "grey" };
+  if (!status) return { label: raw(key ?? p.status), color: "grey" };
+  if (type === "voucher" && status.key === "refunded") {
+    const cents = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+    const label = voucherRefundedLabel(
+      { amount_cents: cents(p.amount_cents), refunded_cents: cents(p.refunded_cents) },
+      (c) => money(c, row.currency),
+    );
+    return { label, color: status.color };
+  }
+  return { label: status.label, color: status.color };
 }
 
 /** Why a visit ended Cancelled, in the catalog's words; null on any other
@@ -333,30 +369,30 @@ export function rowDetail(kind: MonitorKind, row: MonitorRow): string | null {
   }
   if (kind === "vouchers") {
     // The voucher's name is its badge (VoucherBadge); the line keeps the bonus.
-    return n("bonus_cents") > 0 ? `+${money(n("bonus_cents"))} bonus` : null;
+    return n("bonus_cents") > 0 ? `+${money(n("bonus_cents"), row.currency)} bonus` : null;
   }
   if (kind === "payments") {
     const parts = [
-      n("card_cents") > 0 ? `Card ${money(n("card_cents"))}` : null,
-      n("credit_cents") > 0 ? `Credit ${money(n("credit_cents"))}` : null,
-      n("outside_cents") > 0 ? `Cash ${money(n("outside_cents"))}` : null,
-      n("tip_cents") > 0 ? `Tip ${money(n("tip_cents"))}` : null,
-      n("refunded_cents") + n("credit_refunded_cents") > 0 ? `${money(n("refunded_cents") + n("credit_refunded_cents"))} refunded` : null,
+      n("card_cents") > 0 ? `Card ${money(n("card_cents"), row.currency)}` : null,
+      n("credit_cents") > 0 ? `Credit ${money(n("credit_cents"), row.currency)}` : null,
+      n("outside_cents") > 0 ? `Cash ${money(n("outside_cents"), row.currency)}` : null,
+      n("tip_cents") > 0 ? `Tip ${money(n("tip_cents"), row.currency)}` : null,
+      n("refunded_cents") + n("credit_refunded_cents") > 0 ? `${money(n("refunded_cents") + n("credit_refunded_cents"), row.currency)} refunded` : null,
     ].filter(Boolean);
     return parts.join(" · ") || null;
   }
   return null;
 }
 
-/** The row's amount on the right. */
+/** The row's amount on the right, in the row's currency. */
 export function rowAmount(kind: MonitorKind, row: MonitorRow): string {
   const p = row.payload;
   const n = (k: string) => Number(p[k] ?? 0);
-  if (kind === "visits") return p.bill_cents == null ? "Waiting for the bill" : money(n("bill_cents") + n("tip_cents"));
-  if (kind === "vouchers") return money(n("amount_cents"));
-  if (kind === "payments") return money(n("amount_cents") + n("tip_cents") + n("outside_cents"));
-  if (kind === "gifts") return money(n("amount_cents"), String(p.currency ?? "mxn"));
-  return signedMoney(n("amount_cents"), String(p.currency ?? "mxn"));
+  if (kind === "visits") return p.bill_cents == null ? "Waiting for the bill" : money(n("bill_cents") + n("tip_cents"), row.currency);
+  if (kind === "vouchers") return money(n("amount_cents"), row.currency);
+  if (kind === "payments") return money(n("amount_cents") + n("tip_cents") + n("outside_cents"), row.currency);
+  if (kind === "gifts") return money(n("amount_cents"), row.currency);
+  return signedMoney(n("amount_cents"), row.currency);
 }
 
 // ── The voucher ticket ──────────────────────────────────────────────────
@@ -366,6 +402,7 @@ export function rowAmount(kind: MonitorKind, row: MonitorRow): string {
 // server sent in the row's breakdown (MESITA-5585); nothing here adds,
 // subtracts or applies a rate. The modal turns `cents` into a bar width and
 // nothing else. Stripe's fee and Mesita's net are not here: admin only.
+// Every amount reads in the purchase's own currency (MESITA-5850).
 
 export type SplitTone = "place" | "mesita" | "now" | "bonus";
 export type SplitPart = { key: SplitTone; label: string; cents: number; amount: string; note?: string };
@@ -412,10 +449,10 @@ export function voucherTicket(row: MonitorRow, timezone: string): VoucherTicket 
     shares && paidCents > 0
       ? {
           title: "What the guest paid",
-          total: money(paidCents),
+          total: money(paidCents, row.currency),
           parts: [
-            { key: "place", label: "Place", cents: place, amount: money(place) },
-            { key: "mesita", label: "Mesita", cents: mesita, amount: money(mesita) },
+            { key: "place", label: "Place", cents: place, amount: money(place, row.currency) },
+            { key: "mesita", label: "Mesita", cents: mesita, amount: money(mesita, row.currency) },
           ],
           caption: refunded > 0 ? "The split as recorded at purchase, before the refund." : "The split as recorded at purchase.",
         }
@@ -428,10 +465,10 @@ export function voucherTicket(row: MonitorRow, timezone: string): VoucherTicket 
     now !== null && bonus !== null && line !== null && line > 0
       ? {
           title: "Credits the place issued",
-          total: money(line),
+          total: money(line, row.currency),
           parts: [
-            { key: "now", label: "Credits now", cents: now, amount: money(now) },
-            ...(hasBonus ? [{ key: "bonus" as const, label: "Bonus", cents: bonus, amount: money(bonus), note: bonusNote }] : []),
+            { key: "now", label: "Credits now", cents: now, amount: money(now, row.currency) },
+            ...(hasBonus ? [{ key: "bonus" as const, label: "Bonus", cents: bonus, amount: money(bonus, row.currency), note: bonusNote }] : []),
           ],
         }
       : null;
@@ -440,17 +477,17 @@ export function voucherTicket(row: MonitorRow, timezone: string): VoucherTicket 
   const method = typeof p.payment_method === "string" ? (PAYMENT_METHOD[p.payment_method] ?? raw(p.payment_method)) : null;
   const fields: TicketField[] = [
     { label: "Guest", value: row.guest ?? "Deleted guest" },
-    { label: "Amount paid", value: money(paidCents) },
+    { label: "Amount paid", value: money(paidCents, row.currency) },
     ...(shares
       ? [
-          { label: "Place share (accrued)", value: money(place) },
-          { label: "Mesita share (accrued)", value: money(mesita) },
+          { label: "Place share (accrued)", value: money(place, row.currency) },
+          { label: "Mesita share (accrued)", value: money(mesita, row.currency) },
         ]
       : []),
-    ...(now !== null ? [{ label: "Credits now", value: money(now) }] : []),
-    ...(hasBonus ? [{ label: "Bonus", value: `${money(bonus)} · ${bonusNote}` }] : []),
-    ...(line !== null ? [{ label: "Credit line drawn", value: money(line) }] : []),
-    ...(refunded > 0 ? [{ label: "Refunded", value: money(refunded) }] : []),
+    ...(now !== null ? [{ label: "Credits now", value: money(now, row.currency) }] : []),
+    ...(hasBonus ? [{ label: "Bonus", value: `${money(bonus, row.currency)} · ${bonusNote}` }] : []),
+    ...(line !== null ? [{ label: "Credit line drawn", value: money(line, row.currency) }] : []),
+    ...(refunded > 0 ? [{ label: "Refunded", value: money(refunded, row.currency) }] : []),
     ...(method ? [{ label: "Payment method", value: method }] : []),
     ...(ticket ? [{ label: "Status", value: ticket.label, status: ticket.color }] : []),
     { label: "Date", value: when(row.at, timezone) },
