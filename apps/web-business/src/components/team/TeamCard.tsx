@@ -8,46 +8,73 @@
 // email, remove them, cancel invites and hand the place to an editor. Staff
 // alone can revoke the owner (business-verification-decide), the door
 // Admin's owner list had. The server enforces every rule; this only draws.
+//
+// Design pass (MESITA-5805): each person is an initial, their name and email,
+// then chips for role, You and an ended verification; their actions drop under
+// them on a phone so a long email is never cut to make room. A two-tap action
+// wears its consequence while armed: Remove and Revoke turn destructive, Make
+// owner turns the near-black of the owner's main action. The invite field and
+// its Invite button share one row at every width.
 
 import { useCallback, useEffect, useState } from "react";
 import { Card } from "@/components/shell/Page";
+import { Button } from "@/components/ui/config";
 import { INPUT_BASE } from "@/components/ui/manage";
+import { useT } from "@/i18n/useT";
 import { decideVerification, getTeam, inviteEditor, removeMember, transferOwner, type Team, type TeamMember } from "@/lib/business-api";
 import { day } from "@/lib/format";
 import { attempt } from "@/lib/attempt";
+import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
+import { cn } from "@/lib/utils";
 
-const ERRORS: Record<string, string> = {
-  already_invited: "That email is already invited.",
-  bad_email: "Enter a valid email.",
-  self: "You are already on this place's team.",
-  owner_only: "Only the owner can manage the team.",
-  cannot_remove_owner: "Make an editor the owner first.",
-  not_an_editor: "Only a current editor can become the owner.",
-};
+const ERROR_CODES = new Set(["already_invited", "bad_email", "self", "owner_only", "cannot_remove_owner", "not_an_editor"]);
 
-const ROW = "flex min-h-14 items-center gap-3 px-5 py-3 text-sm sm:px-6";
-const QUIET = "border-border hover:bg-muted h-9 shrink-0 rounded-full border px-4 text-sm font-semibold transition-colors disabled:opacity-50";
+const ROW = "flex flex-col gap-3 px-5 py-3 text-sm sm:flex-row sm:items-center sm:px-6";
+const ACTIONS = "flex shrink-0 flex-wrap items-center gap-2 pl-12 sm:pl-0";
+const QUIET = cn(
+  "border-border hover:bg-muted inline-flex h-10 shrink-0 items-center justify-center rounded-full border px-4 text-sm font-semibold transition-colors disabled:opacity-50",
+  FOCUS_RING_CLASS,
+);
+/** An armed two-tap button: the second tap takes access away. */
+const ARMED_DANGER = "border-destructive bg-destructive text-destructive-foreground hover:bg-destructive hover:opacity-90";
+/** An armed two-tap button: the second tap hands the place over. */
+const ARMED_MAIN = "border-action-business bg-action-business text-action-business-foreground hover:bg-action-business hover:opacity-90";
+const CHIP = "inline-flex items-center rounded-md px-2 py-1 text-xs leading-none font-semibold whitespace-nowrap";
 
 const ROLE: Record<TeamMember["role"], string> = { owner: "Owner", editor: "Editor" };
+
+/** A person's initial in a grey disc, the place every row's face sits. */
+function Initial({ text }: { text: string }) {
+  return (
+    <span aria-hidden className="bg-muted text-muted-foreground grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold uppercase">
+      {text.trim().charAt(0) || "?"}
+    </span>
+  );
+}
 
 function Person({ m, children }: { m: TeamMember; children?: React.ReactNode }) {
   const label = m.name ?? m.email ?? "Unnamed";
   return (
     <li className={ROW}>
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-medium">{label}</p>
-        <p className="text-muted-foreground truncate">
-          {[ROLE[m.role], m.me ? "you" : null, m.email && m.email !== label ? m.email : null, m.live ? null : "verification ended"]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
+      <div className="flex min-w-0 flex-1 items-start gap-3">
+        <Initial text={label} />
+        <div className="min-w-0 flex-1">
+          <p className="font-medium break-words">{label}</p>
+          {m.email && m.email !== label ? <p className="text-muted-foreground break-all">{m.email}</p> : null}
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <span className={cn(CHIP, "bg-muted text-foreground")}>{ROLE[m.role]}</span>
+            {m.me ? <span className={cn(CHIP, "border-border text-muted-foreground border")}>You</span> : null}
+            {m.live ? null : <span className={cn(CHIP, "bg-status-amber text-status-amber-foreground")}>Verification ended</span>}
+          </div>
+        </div>
       </div>
-      {children}
+      {children ? <div className={ACTIONS}>{children}</div> : null}
     </li>
   );
 }
 
 export function TeamCard({ placeId }: { placeId: string }) {
+  const t = useT();
   const [team, setTeam] = useState<Team | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [email, setEmail] = useState("");
@@ -79,7 +106,7 @@ export function TeamCard({ placeId }: { placeId: string }) {
     setBusy(null);
     setConfirm(null);
     if (!r.ok) {
-      setError((r.code && ERRORS[r.code]) || r.error || "Something went wrong");
+      setError((r.code && ERROR_CODES.has(r.code) ? t(`general.teamError_${r.code}`) : null) || r.error || "Something went wrong");
       return false;
     }
     await load();
@@ -97,17 +124,24 @@ export function TeamCard({ placeId }: { placeId: string }) {
 
   return (
     <Card className="flex flex-col p-0 sm:p-0">
-      <h2 className="px-5 pt-4 pb-2 font-semibold sm:px-6">Team</h2>
-      <ul className="divide-border divide-y">
+      <div className="px-5 pt-4 pb-3 text-sm sm:px-6">
+        <h2 className="text-base font-semibold">Team</h2>
+        <p className="text-muted-foreground mt-0.5">{t("general.teamAbout")}</p>
+      </div>
+      <ul className="divide-border border-border divide-y border-t">
         {team === null && !error
           ? [0, 1].map((i) => (
-              <li key={i} className={`${ROW} flex items-center gap-3`} aria-busy="true">
+              <li key={i} className="flex min-h-16 items-center gap-3 px-5 py-3 sm:px-6" aria-busy="true">
                 <div className="bg-muted size-9 shrink-0 animate-pulse rounded-full" />
-                <div className="bg-muted h-3.5 w-40 animate-pulse rounded" />
+                <div className="flex flex-1 flex-col gap-1.5">
+                  <div className="bg-muted h-3.5 w-40 max-w-full animate-pulse rounded" />
+                  <div className="bg-muted h-3 w-24 animate-pulse rounded" />
+                </div>
               </li>
             ))
           : null}
-        {team && !owner ? <li className={`${ROW} text-muted-foreground`}>Nobody owns this place on Mesita yet.</li> : null}
+        {team === null && error ? <li className="text-muted-foreground px-5 py-3 text-sm sm:px-6">{t("general.teamLoadFailed")}</li> : null}
+        {team && !owner ? <li className="text-muted-foreground px-5 py-3 text-sm sm:px-6">{t("general.teamNobody")}</li> : null}
         {owner ? (
           <Person m={owner}>
             {staff ? (
@@ -115,7 +149,7 @@ export function TeamCard({ placeId }: { placeId: string }) {
                 type="button"
                 disabled={busy !== null}
                 onClick={() => twoTap(`revoke:${owner.id}`, () => decideVerification({ managerId: owner.id, decision: "revoke" }))}
-                className={QUIET}
+                className={cn(QUIET, confirm === `revoke:${owner.id}` && ARMED_DANGER)}
               >
                 {confirm === `revoke:${owner.id}` ? "Tap to confirm" : "Revoke"}
               </button>
@@ -130,7 +164,7 @@ export function TeamCard({ placeId }: { placeId: string }) {
                   type="button"
                   disabled={busy !== null || !m.live}
                   onClick={() => twoTap(`own:${m.id}`, () => transferOwner(placeId, m.id))}
-                  className={QUIET}
+                  className={cn(QUIET, confirm === `own:${m.id}` && ARMED_MAIN)}
                 >
                   {confirm === `own:${m.id}` ? "Tap to confirm" : "Make owner"}
                 </button>
@@ -139,7 +173,7 @@ export function TeamCard({ placeId }: { placeId: string }) {
                   aria-label={`Remove ${m.name ?? m.email ?? "editor"}`}
                   disabled={busy !== null}
                   onClick={() => twoTap(`rm:${m.id}`, () => removeMember(placeId, { managerId: m.id }))}
-                  className={QUIET}
+                  className={cn(QUIET, confirm === `rm:${m.id}` && ARMED_DANGER)}
                 >
                   {confirm === `rm:${m.id}` ? "Tap to confirm" : "Remove"}
                 </button>
@@ -149,35 +183,43 @@ export function TeamCard({ placeId }: { placeId: string }) {
         ))}
         {team?.invites.map((i) => (
           <li key={i.id} className={ROW}>
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-medium">{i.email}</p>
-              <p className="text-muted-foreground truncate">Invited {day(i.created_at)} · joins when they sign in with Google</p>
+            <div className="flex min-w-0 flex-1 items-start gap-3">
+              <Initial text={i.email} />
+              <div className="min-w-0 flex-1">
+                <p className="font-medium break-all">{i.email}</p>
+                <p className="text-muted-foreground">{t("general.teamInvited", { date: day(i.created_at) })}</p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  <span className={cn(CHIP, "bg-status-amber text-status-amber-foreground")}>Invited</span>
+                </div>
+              </div>
             </div>
             {manage ? (
-              <button
-                type="button"
-                aria-label={`Cancel the invite for ${i.email}`}
-                disabled={busy !== null}
-                onClick={() => run(`inv:${i.id}`, () => removeMember(placeId, { inviteId: i.id }))}
-                className={QUIET}
-              >
-                Cancel
-              </button>
+              <div className={ACTIONS}>
+                <button
+                  type="button"
+                  aria-label={`Cancel the invite for ${i.email}`}
+                  disabled={busy !== null}
+                  onClick={() => run(`inv:${i.id}`, () => removeMember(placeId, { inviteId: i.id }))}
+                  className={QUIET}
+                >
+                  Cancel
+                </button>
+              </div>
             ) : null}
           </li>
         ))}
-        {team && !manage && editors.length === 0 && team.invites.length === 0 ? (
-          <li className={`${ROW} text-muted-foreground`}>No editors yet.</li>
+        {team && editors.length === 0 && team.invites.length === 0 ? (
+          <li className="text-muted-foreground px-5 py-3 text-sm sm:px-6">{t("general.teamNoEditors")}</li>
         ) : null}
         {manage ? (
-          <li className="flex flex-col gap-2 px-5 py-3 text-sm sm:px-6">
+          <li className="px-5 py-4 text-sm sm:px-6">
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (!email.trim()) return;
                 if (await run("invite", () => inviteEditor(placeId, email.trim()))) setEmail("");
               }}
-              className="flex items-center gap-3"
+              className="flex items-center gap-2"
             >
               <input
                 type="email"
@@ -185,17 +227,21 @@ export function TeamCard({ placeId }: { placeId: string }) {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Editor's Google email"
                 aria-label="Editor's Google email"
-                className={`${INPUT_BASE} bg-card h-9 rounded-full px-4`}
+                // 16 px on a phone, so iOS does not zoom into the field.
+                className={cn(INPUT_BASE, "h-10 min-w-0 flex-1 px-4 text-base sm:text-sm")}
               />
-              <button type="submit" disabled={busy !== null || !email.trim()} className={QUIET}>
+              <Button type="submit" pending={busy === "invite"} disabled={busy !== null || !email.trim()}>
                 {busy === "invite" ? "Inviting…" : "Invite"}
-              </button>
+              </Button>
             </form>
-            <p className="text-muted-foreground">Editors change the profile. The owner also runs the team.</p>
           </li>
         ) : null}
-        {error ? <li className={`${ROW} text-destructive`}>{error}</li> : null}
       </ul>
+      {error ? (
+        <p role="alert" className={cn(ERROR_BOX_CLASS, "mx-5 mb-4 sm:mx-6")}>
+          {error}
+        </p>
+      ) : null}
     </Card>
   );
 }

@@ -14,7 +14,8 @@ export const metadata = { title: "General" };
 // fucking logs nor weird sections in general"): Reservations, Place, Team,
 // then a button to All (Reports, a Soon card since MESITA-4686, left under
 // MESITA-5219: "remove reports"). Each card keeps its old address as an anchor
-// (#reservations, #settings), where /places/<id>/<tab> redirects.
+// (#reservations, #settings), where /places/<id>/<tab> redirects. The design
+// pass (MESITA-5805) ends Settings with Leave place in its own card.
 export default async function GeneralPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   return (
@@ -28,7 +29,7 @@ export default async function GeneralPage({ params }: { params: Promise<{ id: st
       <Link
         href={placeTabHref(id, "all")}
         className={cn(
-          "border-border bg-card hover:bg-muted/60 inline-flex h-10 items-center gap-2 self-start rounded-lg border px-4 text-sm font-medium transition-colors",
+          "border-border bg-card hover:bg-muted/60 inline-flex h-11 items-center gap-2 self-start rounded-full border px-5 text-sm font-medium transition-colors",
           FOCUS_RING_CLASS,
         )}
       >
