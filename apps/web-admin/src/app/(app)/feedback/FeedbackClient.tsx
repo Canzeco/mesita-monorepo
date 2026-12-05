@@ -36,17 +36,28 @@ export function FeedbackClient({
   ].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
   const errors = [loadError, appLoadError].filter((e): e is string => e !== null);
 
+  // Design pass (MESITA-5738): the count sits in the card's right slot, an
+  // error is an explicit error Notice, and the list starts below the header.
   return (
-    <SectionCard title="All feedback">
+    <SectionCard
+      title="All feedback"
+      right={
+        items.length > 0 ? (
+          <span className="text-muted-foreground type-meta tabular-nums">
+            {items.length === 1 ? "1 item" : `${items.length} items`}
+          </span>
+        ) : undefined
+      }
+    >
       {errors.map((e) => (
-        <Notice key={e} className="mt-4">
+        <Notice key={e} tone="error" className="mt-4">
           Couldn&apos;t load feedback: {e}
         </Notice>
       ))}
       {items.length === 0 ? (
         errors.length === 0 ? <EmptyState>No feedback yet.</EmptyState> : null
       ) : (
-        <ul className="mt-4 flex flex-col">
+        <ul className="mt-4 flex min-w-0 flex-col" aria-label="Feedback, newest first">
           {items.map((item) =>
             item.kind === "report" ? (
               <ReportRow key={`r-${item.report.id}`} report={item.report} showPlace />
