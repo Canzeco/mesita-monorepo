@@ -311,7 +311,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   // not be frozen"): while a waiter is typing before the bill opens, the scan's clock.
   const scanDeadline = !bill && typing?.deadline_at ? typing.deadline_at : null;
   const canCancel = billCanCancel(bill);
-  const clock = canCancel && skew !== null ? ticketClock(bill.deadline_at ?? bill.expires_at, skew, now, bill.state) : null;
+  const clock = canCancel && skew !== null ? ticketClock(bill.deadline_at ?? bill.expires_at, skew, now, bill.state, locale) : null;
   const ending = clock?.ending === true;
   const endedId = billEnded(bill) ? bill.id : null;
   const rescan = showAgain && bill?.state === "accepted";
@@ -444,7 +444,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   // THE COUNTER, ON TOP OF THE STEP BAR (Pato, MESITA-5290). Before a scan a
   // grey label; from the scan the live count (black, amber in its last
   // minute); once the clock no longer matters, the outcome in its box.
-  const scanClock = scanDeadline && skew !== null ? ticketClock(scanDeadline, skew, now, "open") : null;
+  const scanClock = scanDeadline && skew !== null ? ticketClock(scanDeadline, skew, now, "open", locale) : null;
   const shownClock = clock ?? scanClock;
   const outcome: { label: string; tone: StatusTone } | null =
     bill?.state === "confirming" ? { label: "Confirming…", tone: "amber" }
@@ -515,9 +515,9 @@ export function PayCodeScreen({ from }: { from: string | null }) {
         </StepBody>
         <div className="border-border -mx-4 mt-3 flex shrink-0 flex-col gap-3 border-t px-4 pt-3">
           {footer}
-          {ticket && !bill?.topic && quietLine(bill?.other_quiet) ? (
+          {ticket && !bill?.topic && quietLine(bill?.other_quiet, locale) ? (
             <p className={cn("text-center text-sm font-semibold", WAIT)} role="status" data-other-quiet>
-              {quietLine(bill?.other_quiet)}
+              {quietLine(bill?.other_quiet, locale)}
             </p>
           ) : null}
         </div>
