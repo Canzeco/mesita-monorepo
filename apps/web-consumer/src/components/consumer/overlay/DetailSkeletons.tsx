@@ -14,7 +14,7 @@ import { ReservationDetailModalShell } from "@/components/consumer/ReservationDe
 import { ReservationPageFrame } from "@/components/consumer/ReservationPageFrame";
 import { useSlideOverClose } from "@/components/consumer/overlay/SlideOverShell";
 import { rollHomePath } from "@/lib/routes/map";
-import { RESERVATION_FLOW } from "@/lib/reservation-state";
+import { RESERVATION_FLOW } from "@/lib/reservation-status";
 import { cn } from "@/lib/utils";
 
 // The loading states of the detail screens, for their loading.tsx files.

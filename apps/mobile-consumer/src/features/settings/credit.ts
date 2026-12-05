@@ -1,7 +1,11 @@
 import { z } from "zod";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
+import type { TicketStatus } from "@/components/status-box";
 import { callEdge } from "@/lib/edge";
+import { catalogStatus } from "@/lib/ticket-status";
+
+import { creditEntryStatus } from "./hub";
 
 const entrySchema = z.object({
   kind: z.string().catch(""),
@@ -11,6 +15,8 @@ const entrySchema = z.object({
   available_at: z.string().nullish().catch(null),
   purchase_id: z.string().nullish().catch(null),
   payment_id: z.string().nullish().catch(null),
+  gift_id: z.string().nullish().catch(null),
+  ticket_status: z.string().nullish().catch(null),
   refunded_cents: z.number().nullish().catch(null),
   reason: z.string().nullish().catch(null),
 });
@@ -37,7 +43,10 @@ export type Credit = {
   place: string;
   placeId: string;
   headline: string;
-  state: string;
+  /** The line's one status, from the catalog (MESITA-5580): the box its row wears. */
+  state: TicketStatus;
+  /** Credit still on hold: the day it turns spendable, else null. */
+  hold: string | null;
   when: string;
   note: string | null;
   testMode: boolean;
@@ -88,18 +97,6 @@ function labelOf(entry: Entry): string {
   return LABEL[entry.kind] ?? entry.kind;
 }
 
-function stateOf(entry: Entry, refund: Entry | undefined): string {
-  if (entry.kind === "reversal") return `Refunded ${dated(entry.at)}`;
-  if (refund) return `Refunded ${dated(refund.at)}`;
-  if (entry.kind === "gift_out") return entry.pending ? "Sent · pending" : "Sent";
-  if (entry.kind === "gift_back") return "Back in your balance";
-  if (entry.kind === "gift_in") {
-    return entry.pending ? (entry.available_at ? `Pending · Available on ${dated(entry.available_at)}` : "Pending") : "Received";
-  }
-  if (entry.pending) return entry.available_at ? `Pending · available ${dated(entry.available_at)}` : "Pending";
-  return "Available";
-}
-
 /** One credit line, the same wallet read the web ticket uses. */
 export function getCredit(placeId: string, entryKey: string, signal?: AbortSignal): Promise<Credit | null> {
   return callEdge(
@@ -116,6 +113,11 @@ export function getCredit(placeId: string, entryKey: string, signal?: AbortSigna
         spendable_cents: z.number().catch(0),
         place: z.object({ name: z.string().nullish().catch(null), timezone: z.string().nullish().catch(null) }).nullish().catch(null),
         entries: z.array(entrySchema).catch([]),
+      })).catch([]),
+      gifts: z.array(z.object({
+        gift_id: z.string(),
+        status: z.string().catch(""),
+        ticket_status: z.string().nullish().catch(null),
       })).catch([]),
     }),
     { signal },
@@ -141,7 +143,8 @@ export function getCredit(placeId: string, entryKey: string, signal?: AbortSigna
         place,
         placeId,
         headline: moneyLabel(refunded, currency),
-        state: "Refunded",
+        state: catalogStatus("voucher", "refunded"),
+        hold: null,
         when: when(refund.at),
         note: "Refunded to the card you paid with.",
         testMode: wallet.test_mode,
@@ -198,7 +201,14 @@ export function getCredit(placeId: string, entryKey: string, signal?: AbortSigna
       place,
       placeId,
       headline,
-      state: stateOf(entry, refund),
+      state: creditEntryStatus(entry, {
+        gift: entry.gift_id ? wallet.gifts.find((row) => row.gift_id === entry.gift_id) ?? null : null,
+        refunded: refund !== undefined,
+        bonusPending: bonus?.pending === true,
+      }),
+      // The bonus step says when a bonus lands; any other credit on hold
+      // says its day here, a fact beside the status, never in it.
+      hold: entry.pending && entry.available_at && !refund && !(bought && bonus) ? dated(entry.available_at) : null,
       when: when(entry.at),
       note,
       testMode: wallet.test_mode,

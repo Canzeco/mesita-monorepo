@@ -39,8 +39,8 @@ import { cn } from "@/lib/utils";
 import type { TicketRowKind } from "./ActivityRow";
 import { KindBadge } from "./KindBadge";
 
-/** A state's colour (MESITA-5279): the four of lib/ticket-status.ts, and
- *  "ink" for a plain line that is no ticket's status. */
+/** A state's colour (MESITA-5279): the catalog's five (lib/ticket-status.ts,
+ *  MESITA-5580), and "ink" for a plain line that is no ticket's status. */
 export type TicketTone = StatusTone | "ink";
 
 const TONE: Record<TicketTone, string> = {
@@ -49,6 +49,7 @@ const TONE: Record<TicketTone, string> = {
   blue: "text-blue-700",
   ink: "text-foreground",
   grey: "text-muted-foreground",
+  red: "text-status-red-foreground",
 };
 
 /** THE TICKET'S ONE STATUS, THE ROW'S BOX (Pato, MESITA-5282): the page says

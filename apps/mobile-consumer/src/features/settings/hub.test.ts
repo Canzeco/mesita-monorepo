@@ -3,7 +3,7 @@ import { voucherLines } from "./hub";
 const at = "2026-11-30T12:00:00.000Z";
 const place = { place_id: "p1", place: { name: "Casa" }, currency: "mxn" };
 
-test("a bonus folds into its voucher and a refunded voucher reads Refunded", () => {
+test("a bonus folds into its voucher and a refunded voucher reads Refunded, in the catalog's words", () => {
   const lines = voucherLines([
     {
       ...place,
@@ -16,7 +16,7 @@ test("a bonus folds into its voucher and a refunded voucher reads Refunded", () 
     },
   ]);
   expect(lines.map((l) => [l.entryKey.split(".")[0], l.state.label])).toEqual([
-    ["voucher", "Bonus pending"],
+    ["voucher", "Paid, bonus pending"],
     ["voucher", "Refunded"],
   ]);
 });

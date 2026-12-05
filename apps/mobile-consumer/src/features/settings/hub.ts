@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
 import type { TicketStatus } from "@/components/status-box";
+import { catalogStatus, statusFrom, type CatalogTicketStatus } from "@/lib/ticket-status";
+import { giftTicketStatus, visitTicketStatus, voucherTicketStatus } from "@/generated/shared/lib/ticket-catalog";
 import { callEdge } from "@/lib/edge";
 
 export const FEEDBACK_MAX = 1000;
@@ -53,29 +55,62 @@ export function listRefunds(signal?: AbortSignal): Promise<Refund[]> {
 
 export type Ticket = { id: string; place: string; photo: string | null; status: string; mark: string; headline: string; amount: string | null; state: TicketStatus };
 
-/** A visit's one status (MESITA-5279), the web's VISIT_PILL. */
-export function visitStatus(status: string): TicketStatus {
-  if (status === "waiting_bill") return { label: "Open", tone: "amber" };
-  if (status === "billed") return { label: "Billed", tone: "amber" };
-  if (status === "paying") return { label: "Paying", tone: "amber" };
-  return { label: "Paid", tone: "green" };
+/** The stored bill status behind each word the bill reads still answer in
+ *  `status`, so the catalog's mapper can read an older answer. */
+const TAB_AS_BILL: Record<string, string> = { waiting_bill: "open", billed: "sent", paying: "accepted", paid: "paid", cancelled: "cancelled", expired: "expired" };
+
+/** A visit's one status, from the catalog (MESITA-5580), the web's
+ *  visitStatus: the server's `ticket_status`, else the catalog's mapper. */
+export function visitStatus(v: { status: string; ticket_status?: string | null }): CatalogTicketStatus<"visit"> {
+  return statusFrom("visit", v.ticket_status, () => visitTicketStatus({ status: TAB_AS_BILL[v.status] ?? v.status }) ?? "in_progress");
 }
 
-/** A voucher line's one status, the web's (ticket-rows.ts walletRows):
- *  refunded, its card still going through, its bonus still landing, or
- *  credit to spend. */
-export function voucherStatus(v: { refunded: boolean; pending: boolean; bonusPending: boolean }): TicketStatus {
-  if (v.refunded) return { label: "Refunded", tone: "grey" };
-  if (v.pending) return { label: "Pending", tone: "amber" };
-  if (v.bonusPending) return { label: "Bonus pending", tone: "blue" };
-  return { label: "Available", tone: "green" };
+/** A voucher line's one status, from the catalog, the web's voucherStatus
+ *  (ticket-rows.ts): the server's `ticket_status`, else the catalog's mapper
+ *  on what the wallet lines say: refunded, its card still going through, its
+ *  bonus still on hold. */
+export function voucherStatus(
+  v: { ticket_status?: string | null; refunded: boolean; pending: boolean; bonusPending: boolean },
+  nowMs: number = Date.now(),
+): TicketStatus {
+  return statusFrom("voucher", v.ticket_status, () => {
+    const stored = v.refunded ? "refunded" : v.pending ? "open" : "paid";
+    const bonusAt = v.bonusPending ? new Date(nowMs + 60_000).toISOString() : null;
+    return voucherTicketStatus({ status: stored, bonus_available_at: bonusAt }, nowMs) ?? "completed";
+  });
 }
 
-/** A gift's one status: Waiting · Taken · Taken back. */
-export function giftStatus(status: string): TicketStatus {
-  if (status === "open") return { label: "Waiting", tone: "amber" };
-  if (status === "taken_back") return { label: "Taken back", tone: "grey" };
-  return { label: "Taken", tone: "green" };
+/** The stored gift status a gift's ledger line implies, when the read holds
+ *  no gift for it (the web's LINE_AS_GIFT). */
+const LINE_AS_GIFT: Record<string, string> = { gift_in: "claimed", gift_back: "taken_back", gift_out: "open" };
+
+const GIFT_KINDS = new Set(["gift_out", "gift_in", "gift_back"]);
+
+/** A credit line's one status on its page, the row's, from the catalog (the
+ *  web's CreditEntry statusOfEntry): a gift line wears its gift's status
+ *  (else the line's own `ticket_status`, else what its kind implies), a
+ *  refund reads Refunded, every other line its purchase's voucher status. */
+export function creditEntryStatus(
+  e: { kind: string; pending: boolean; ticket_status?: string | null },
+  facts: { gift?: { status: string; ticket_status?: string | null } | null; refunded: boolean; bonusPending: boolean },
+): TicketStatus {
+  if (GIFT_KINDS.has(e.kind)) {
+    if (facts.gift) return giftStatus(facts.gift);
+    return statusFrom("gift", e.ticket_status, () => giftTicketStatus({ status: LINE_AS_GIFT[e.kind] ?? "open" }) ?? "sent");
+  }
+  if (e.kind === "reversal") return catalogStatus("voucher", "refunded");
+  const isBonus = e.kind === "bonus";
+  return voucherStatus({
+    ticket_status: e.ticket_status,
+    refunded: facts.refunded,
+    pending: !isBonus && e.pending,
+    bonusPending: isBonus ? e.pending : facts.bonusPending,
+  });
+}
+
+/** A gift's one status, from the catalog: Sent · Received · Taken back. */
+export function giftStatus(g: { status: string; ticket_status?: string | null }): TicketStatus {
+  return statusFrom("gift", g.ticket_status, () => giftTicketStatus(g) ?? "sent");
 }
 
 export function listTickets(signal?: AbortSignal): Promise<Ticket[]> {
@@ -88,6 +123,7 @@ export function listTickets(signal?: AbortSignal): Promise<Ticket[]> {
           z.object({
             tab_id: z.string(),
             status: z.string().catch(""),
+            ticket_status: z.string().nullish().catch(null),
             currency: z.string().catch("mxn"),
             bill_cents: z.number().nullish().catch(null),
             tip_cents: z.number().nullish().catch(null),
@@ -105,14 +141,15 @@ export function listTickets(signal?: AbortSignal): Promise<Ticket[]> {
       const tip = row.tip_cents ?? 0;
       const total = row.bill_cents == null ? null : (row.bill_cents + tip);
       const open = row.status === "waiting_bill" || row.status === "billed" || row.status === "paying";
-      const mark = row.status === "waiting_bill" ? "Open" : row.status === "billed" ? "Billed" : row.status === "paying" ? "Paying" : "";
+      const state = visitStatus(row);
+      const mark = open ? state.label : "";
       return {
         id: row.tab_id,
         place: row.place?.name ?? "A Mesita place",
         photo: row.place?.photo_url ?? null,
         status: row.status,
         mark,
-        state: visitStatus(row.status),
+        state,
         headline: total == null ? (open ? "Waiting for the bill" : "") : (money(total, row.currency) ?? ""),
         amount: money(row.bill_cents ?? null, row.currency),
       };
@@ -246,7 +283,7 @@ export type WalletLine = { id: string; place: string; placeId: string; entryKey:
 
 const BOUGHT = new Set(["prepay", "voucher"]);
 
-type WalletEntry = { kind: string; amount_cents: number; at: string; pending: boolean; purchase_id?: string | null; payment_id?: string | null };
+type WalletEntry = { kind: string; amount_cents: number; at: string; pending: boolean; purchase_id?: string | null; payment_id?: string | null; ticket_status?: string | null };
 type WalletBalance = { place_id: string; place?: { id?: string | null; name?: string | null } | null; currency: string; entries: WalletEntry[] };
 
 /** One line per voucher bought, as the web's Tickets › Vouchers: its bonus
@@ -280,12 +317,12 @@ export function voucherLines(balances: WalletBalance[]): WalletLine[] {
       const words = [money(Math.abs(entry.amount_cents), cur), bonus ? `+${money(bonus.amount_cents, cur)} bonus` : null]
         .filter(Boolean)
         .join(" · ");
-      out.push(line(entry, index, words, voucherStatus({ refunded, pending: entry.pending, bonusPending: !!bonus?.pending })));
+      out.push(line(entry, index, words, voucherStatus({ ticket_status: entry.ticket_status, refunded, pending: entry.pending, bonusPending: !!bonus?.pending })));
     });
     bonuses.forEach((entry, index) => {
       if (used.has(entry)) return;
       const words = [money(entry.amount_cents, cur), "Bonus"].join(" · ");
-      out.push(line(entry, index, words, voucherStatus({ refunded: false, pending: false, bonusPending: entry.pending })));
+      out.push(line(entry, index, words, voucherStatus({ ticket_status: entry.ticket_status, refunded: false, pending: false, bonusPending: entry.pending })));
     });
   }
   return out;
@@ -315,6 +352,7 @@ function walletLines(signal?: AbortSignal): Promise<{ vouchers: WalletLine[]; gi
           pending: z.boolean().catch(false),
           purchase_id: z.string().nullish().catch(null),
           payment_id: z.string().nullish().catch(null),
+          ticket_status: z.string().nullish().catch(null),
         })).catch([]),
       })).catch([]),
       gifts: z.array(z.object({
@@ -322,6 +360,7 @@ function walletLines(signal?: AbortSignal): Promise<{ vouchers: WalletLine[]; gi
         amount_cents: z.number().catch(0),
         currency: z.string().catch("mxn"),
         status: z.string().catch(""),
+        ticket_status: z.string().nullish().catch(null),
         role: z.string().catch(""),
         place: z.object({ name: z.string().nullish().catch(null) }).nullish().catch(null),
         sender: z.object({ name: z.string().catch("") }).catch({ name: "" }),
@@ -336,7 +375,7 @@ function walletLines(signal?: AbortSignal): Promise<{ vouchers: WalletLine[]; gi
       placeId: "",
       entryKey: "",
       line: [gift.role === "sender" ? "Sent" : `From ${gift.sender.name}`, money(gift.amount_cents, gift.currency) ?? ""].filter(Boolean).join(" · "),
-      state: giftStatus(gift.status),
+      state: giftStatus(gift),
     }));
     return { vouchers, gifts };
   });

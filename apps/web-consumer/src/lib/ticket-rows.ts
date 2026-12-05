@@ -9,10 +9,11 @@ import type { GuestVisit } from "@/lib/api/tab";
 import { href as hrefTo, creditEntryHref } from "@/lib/routes/href";
 import { visitMoment } from "@/lib/time-ago";
 import { bonusLandsWords } from "@mesita/place-profile/lib/offers";
+import { visitTicketStatus, voucherTicketStatus } from "@mesita/place-profile/lib/ticket-catalog";
 import type { TicketKind } from "@/lib/ticket-kinds";
+import { catalogStatus, statusFrom, type TicketStatus } from "@/lib/ticket-status";
 import type {
   ActivityItem,
-  StatusTone,
   TicketRowKind,
 } from "@/components/consumer/activity/ActivityRow";
 
@@ -84,12 +85,53 @@ export const join = (...parts: Array<string | null | false | undefined>) =>
 
 // ─── Visits ─────────────────────────────────────────────────────────────────
 
-const VISIT_PILL: Record<string, [string, StatusTone]> = {
-  waiting_bill: ["Open", "amber"],
-  billed: ["Billed", "amber"],
-  paying: ["Paying", "amber"],
-  paid: ["Paid", "green"],
+/** The stored bill status behind each word the bill reads still answer in
+ *  `status` (billAsTab), so the catalog's mapper can read an older answer. */
+const TAB_AS_BILL: Record<string, string> = {
+  waiting_bill: "open",
+  billed: "sent",
+  paying: "accepted",
+  paid: "paid",
+  cancelled: "cancelled",
+  expired: "expired",
 };
+
+/** A VISIT'S ONE STATUS, FROM THE CATALOG (MESITA-5580): the server's
+ *  `ticket_status`; an answer from before MESITA-5543 is read by the
+ *  catalog's mapper. In progress · Completed · Cancelled. */
+export function visitStatus(v: { status: string; ticket_status?: string | null }): TicketStatus<"visit"> {
+  return statusFrom(
+    "visit",
+    v.ticket_status,
+    () => visitTicketStatus({ status: TAB_AS_BILL[v.status] ?? v.status }) ?? "in_progress",
+  );
+}
+
+/** A VOUCHER'S ONE STATUS, FROM THE CATALOG (MESITA-5580): the server's
+ *  `ticket_status` on the purchase's line; an answer from before MESITA-5545
+ *  is read by the catalog's mapper from what the wallet lines say: refunded
+ *  (a reversal on the purchase), the card still going through (`paying`),
+ *  and when its bonus lands. Processing · Paid, bonus pending · Completed ·
+ *  Failed · Disputed · Refunded. */
+export function voucherStatus(
+  v: {
+    ticket_status?: string | null;
+    refunded: boolean;
+    paying: boolean;
+    bonus?: Pick<WalletEntry, "pending" | "available_at"> | null;
+  },
+  nowMs: number = Date.now(),
+): TicketStatus<"voucher"> {
+  return statusFrom("voucher", v.ticket_status, () => {
+    // The line's own `pending` says the bonus is still on hold, whatever
+    // this phone's clock reads: the mapper is given a time still ahead.
+    const bonusAt = v.bonus?.pending
+      ? new Date(Math.max(Date.parse(v.bonus.available_at ?? "") || 0, nowMs + 60_000)).toISOString()
+      : null;
+    const stored = v.refunded ? "refunded" : v.paying ? "open" : "paid";
+    return voucherTicketStatus({ status: stored, bonus_available_at: bonusAt }, nowMs) ?? "completed";
+  });
+}
 
 /** `notes`: each payment's few words by its id, written on the Visit it
  *  paid (MESITA-3697: the payment lives on its Visit's card). */
@@ -146,10 +188,6 @@ export function visitRows(
   facts: Map<string, PayFacts>,
 ): Row[] {
   return visits.filter(isTicketVisit).map((v) => {
-    const [label, tone] = VISIT_PILL[v.status] ?? [
-      v.status,
-      "grey" as StatusTone,
-    ];
     const open = isOpenVisit(v);
     const at = v.paid_at ?? v.created_at;
     const back = v.cashback_cents ?? 0;
@@ -174,15 +212,11 @@ export function visitRows(
       pending: open,
       place: v.place.name ?? "A Mesita place",
       photo: v.place.photo_url,
-      // ONE STATUS ON EVERY TICKET (Pato, MESITA-5279): a paid visit says
-      // Paid, in green (it said what it earned, or nothing, under
-      // MESITA-4893); an old visit's cashback moved to its line.
-      status:
-        v.status !== "paid"
-          ? { label, tone }
-          : f && f.takenBack > 0
-            ? { label: "Refunded", tone: "grey" }
-            : { label: "Paid", tone: "green" },
+      // ONE STATUS ON EVERY TICKET (Pato, MESITA-5279), FROM THE CATALOG
+      // (MESITA-5580): In progress while the bill is open, Completed once
+      // paid. A visit has no Refunded status: credit the place took back or
+      // gave back is words on its line (foldedNotes).
+      status: visitStatus(v),
       plain: true,
       big: total ?? "Waiting for the bill",
       money: total != null,
@@ -293,18 +327,11 @@ export function walletRows(w: Wallet): Row[] {
           upcoming: false,
           place,
           photo,
-          // ONE GREEN PER ROW (MESITA-5215) gave way to the status box
-          // (MESITA-5279): credit you can spend reads Available in green.
-          // A BONUS YOU WAIT FOR SAYS SO (MESITA-5229): the voucher is
-          // spendable, only its bonus is on hold, so the state names the
-          // bonus, in the landing blue, and the line says when it lands.
-          status: refunded
-            ? { label: "Refunded", tone: "grey" }
-            : e.pending
-              ? { label: "Pending", tone: "amber" }
-              : bonus?.pending
-                ? { label: "Bonus pending", tone: "blue" }
-                : { label: "Available", tone: "green" },
+          // THE STATUS BOX (MESITA-5279), FROM THE CATALOG (MESITA-5580):
+          // Processing while the card goes through, Paid, bonus pending
+          // while only its bonus is on hold (MESITA-5229; the line says when
+          // it lands), Completed once all of it is spendable, Refunded.
+          status: voucherStatus({ ticket_status: e.ticket_status, refunded, paying: e.pending, bonus }),
           // STILL LANDING IS BLUE (Pato, 2026-11-21, MESITA-4625).
           landing: pending,
           big: money(e.amount_cents, cur),
@@ -336,7 +363,7 @@ export function walletRows(w: Wallet): Row[] {
           upcoming: false,
           place,
           photo,
-          status: { label: "Refunded", tone: "grey" },
+          status: catalogStatus("voucher", "refunded"),
           big: money(backToCard(all), cur),
           money: true,
           line: "Back to your card",
@@ -359,9 +386,7 @@ export function walletRows(w: Wallet): Row[] {
         upcoming: false,
         place,
         photo,
-        status: e.pending
-          ? { label: "Bonus pending", tone: "blue" }
-          : { label: "Available", tone: "green" },
+        status: voucherStatus({ ticket_status: e.ticket_status, refunded: false, paying: false, bonus: e }),
         landing: e.pending,
         big: money(e.amount_cents, cur),
         money: true,
@@ -383,7 +408,7 @@ export function walletRows(w: Wallet): Row[] {
 /** One payment that paid no Visit (MESITA-4001): credits spent read
  *  "−$X" (credit went out), legacy extra credit alone "+$X" (credit came
  *  in), cash or card with neither has no sign. Refunds folded into it are
- *  words on its line, and it reads Refunded once any was. */
+ *  words on its line. */
 export function paymentRow(
   key: string,
   place: string,
@@ -402,7 +427,6 @@ export function paymentRow(
     givenBack: total("refund"),
   };
   const at = g.map((e) => e.at).sort()[0]!;
-  const refunded = facts.takenBack > 0 || facts.givenBack > 0;
   const spent = facts.credits > 0;
   return {
     key,
@@ -415,9 +439,9 @@ export function paymentRow(
     upcoming: false,
     place,
     photo,
-    status: refunded
-      ? { label: "Refunded", tone: "grey" }
-      : { label: "Paid", tone: "green" },
+    // A payment is a paid bill: Completed. What was refunded on it is words
+    // on its line (foldedNotes), never a status of its own (MESITA-5580).
+    status: catalogStatus("visit", "completed"),
     big: spent ? money(facts.credits, cur) : "Paid in cash",
     money: true,
     line: join(

@@ -6,12 +6,14 @@
 //                 the line. Never paired by amount or order (the credit page
 //                 did that until MESITA-4066 and could swap two same-amount
 //                 gifts).
-//   giftState     the state word and tone: Waiting for a friend · Taken ·
-//                 Taken · ready in 1 hr (the receiver's credit still on hold)
-//                 · Taken back.
+//   giftStatus    the gift's one status, from the ticket catalog
+//                 (MESITA-5580): Sent · Received · Taken back. The gift has
+//                 no words of its own any more.
+
+import { giftTicketStatus } from "@mesita/place-profile/lib/ticket-catalog";
 
 import type { GiftTicket, Wallet, WalletEntry } from "./api/wallet";
-import type { TicketStatus } from "./ticket-status";
+import { statusFrom, type TicketStatus } from "./ticket-status";
 
 export const GIFT_KINDS = new Set(["gift_out", "gift_in", "gift_back"]);
 
@@ -24,8 +26,6 @@ export const GIFT_STEPS = ["Send", "Receive", "Receipt"] as const;
 export function giftStep(g: Pick<GiftTicket, "status">): 2 | 3 {
   return g.status === "open" ? 2 : 3;
 }
-
-export type GiftTone = "green" | "ink" | "grey";
 
 /** The gift a ledger line belongs to, when the wallet read holds it. Null for
  *  a line that is not a gift's, a line from a server before MESITA-4066 (no
@@ -58,21 +58,28 @@ export function giftHoldUntil(g: GiftTicket, nowMs: number = Date.now()): string
   return at && Date.parse(at) > nowMs ? at : null;
 }
 
-/** THE ROW'S ONE STATUS BOX (MESITA-5279), short enough for the right
- *  column: Waiting (amber) · On hold (blue: taken, the receiver's credit
- *  still landing) · Taken (green) · Taken back (grey). giftState keeps the
- *  long words for the gift's own page. */
-export function giftStatus(g: GiftTicket, nowMs: number = Date.now()): TicketStatus {
-  if (g.status === "open") return { label: "Waiting", tone: "amber" };
-  if (g.status === "taken_back") return { label: "Taken back", tone: "grey" };
-  return giftHoldUntil(g, nowMs) ? { label: "On hold", tone: "blue" } : { label: "Taken", tone: "green" };
+/** THE GIFT'S ONE STATUS, FROM THE CATALOG (MESITA-5580), on its row and
+ *  its page: the server's `ticket_status`; an answer from before MESITA-5545
+ *  is read by the catalog's mapper. Sent (amber) · Received (green) · Taken
+ *  back (grey). A received gift whose credit is still on hold is Received:
+ *  the hold is a fact on its line (giftHoldUntil), never a status. */
+export function giftStatus(g: Pick<GiftTicket, "status" | "ticket_status">): TicketStatus<"gift"> {
+  return statusFrom("gift", g.ticket_status, () => giftTicketStatus(g) ?? "sent");
 }
 
-export function giftState(g: GiftTicket, nowMs: number = Date.now()): { label: string; tone: GiftTone } {
-  if (g.status === "open") return { label: "Waiting for a friend", tone: "ink" };
-  if (g.status === "taken_back") return { label: "Taken back", tone: "grey" };
-  const hold = giftHoldUntil(g, nowMs);
-  return hold
-    ? { label: `Taken · ready in ${readyIn(hold, nowMs)}`, tone: "ink" }
-    : { label: "Taken", tone: "green" };
+/** The stored gift status a gift's ledger line implies, when the read holds
+ *  no gift for it: credit that came in was claimed, credit that came back was
+ *  taken back, credit that went out is still open. */
+const LINE_AS_GIFT: Record<string, string> = { gift_in: "claimed", gift_back: "taken_back", gift_out: "open" };
+
+/** A gift line's status on its credit page: its gift's, else the server's
+ *  `ticket_status` on the line, else what the line's kind implies, read by
+ *  the catalog's mapper. */
+export function giftEntryStatus(
+  wallet: Pick<Wallet, "gifts">,
+  e: Pick<WalletEntry, "kind" | "gift_id" | "ticket_status">,
+): TicketStatus<"gift"> {
+  const gift = giftOfEntry(wallet, e);
+  if (gift) return giftStatus(gift);
+  return statusFrom("gift", e.ticket_status, () => giftTicketStatus({ status: LINE_AS_GIFT[e.kind] ?? "open" }) ?? "sent");
 }

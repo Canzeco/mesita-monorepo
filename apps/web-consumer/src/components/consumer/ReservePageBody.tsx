@@ -17,27 +17,20 @@ import {
 import { href } from "@/lib/routes/href";
 import { goBack } from "@/lib/navigate";
 import { toReservationItem } from "@/lib/reservations-adapter";
-import { statusLabel, whenLine } from "@/lib/reservation-when";
+import { whenLine } from "@/lib/reservation-when";
+import { reservationStatus } from "@/lib/reservation-status";
+import { STATUS_BOX_CLASS, STATUS_TONE_CLASS } from "@/lib/ticket-status";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { isAwaitingPlace, usePollWhile } from "@/lib/use-poll-while";
 import { cn, guestNoun } from "@/lib/utils";
 
-/** Confirmed wears the green; Booking… and Created grey; the rest plain. */
+/** The reservation's one status box, word and colour from the catalog
+ *  (MESITA-5580): the box its row wears on Tickets. */
 function StatusPill({ row }: { row: EFReservationRow }) {
-  const phase = toReservationItem(row).state;
-  const label = statusLabel(row);
+  const status = reservationStatus(row);
   return (
-    <span
-      className={cn(
-        "shrink-0 rounded-full px-2.5 py-1 text-base font-semibold whitespace-nowrap",
-        phase === "confirmed"
-          ? "bg-green-400 text-neutral-950"
-          : phase === "booking" || phase === "created"
-            ? "bg-muted text-muted-foreground"
-            : "border-border text-foreground border",
-      )}
-    >
-      {label}
+    <span className={cn("shrink-0", STATUS_BOX_CLASS, STATUS_TONE_CLASS[status.tone])} data-ticket-status={status.tone}>
+      {status.label}
     </span>
   );
 }

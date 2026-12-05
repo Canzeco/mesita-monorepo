@@ -36,7 +36,7 @@ import {
   type Wallet,
 } from "@/lib/api/wallet";
 import { href } from "@/lib/routes/href";
-import { findGift, GIFT_STEPS, giftHoldUntil, giftState, giftStatus, giftStep, readyIn } from "@/lib/gift-ticket";
+import { findGift, GIFT_STEPS, giftHoldUntil, giftStatus, giftStep, readyIn } from "@/lib/gift-ticket";
 import { goBack, navigateTo } from "@/lib/navigate";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { ticketsHref } from "@/lib/ticket-kinds";
@@ -61,9 +61,8 @@ export function giftOutcome(g: GiftTicket): string {
 }
 
 function GiftHero({ g }: { g: GiftTicket }) {
-  const state = giftState(g);
-  // The long words, the row's colour (MESITA-5282).
-  const tone = giftStatus(g).tone;
+  // The row's one status, word and colour, from the catalog (MESITA-5580).
+  const status = giftStatus(g);
   return (
     <TicketHero
       data-gift-page={g.status}
@@ -74,8 +73,8 @@ function GiftHero({ g }: { g: GiftTicket }) {
         </>
       }
       headline={giftSentence(g)}
-      state={state.label}
-      tone={tone}
+      state={status.label}
+      tone={status.tone}
       place={g.place?.name ?? "A Mesita place"}
       placeHref={href("walletPlace", { placeId: g.place_id })}
     />
@@ -104,10 +103,10 @@ function StepView({ g, view }: { g: GiftTicket; view: 1 | 2 | 3 }) {
         <GiftHero g={g} />
         <TicketPanel title="Received">
           {g.status === "open" ? (
-            <TicketLine label="Status" value="Waiting for a friend" />
+            <TicketLine label="Taken by" value="Nobody yet" />
           ) : g.status === "taken_back" ? (
             <>
-              <TicketLine label="Status" value="Nobody took it" />
+              <TicketLine label="Taken by" value="Nobody" />
               {g.taken_back_at ? <TicketLine label="Taken back" value={when(g.taken_back_at)} /> : null}
             </>
           ) : (

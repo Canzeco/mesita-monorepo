@@ -12,7 +12,7 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { colors, radius, space } from "@/theme";
 
 import { answerReservationChange, cancelReservation, confirmReservation, listReservations, type Reservation } from "../api";
-import { isLive, PHASE_LABEL, RESERVATION_FLOW, reservationPhase, reservationStatus, type ReservationPhase } from "../status";
+import { isLive, RESERVATION_FLOW, reservationStatus, stepLabel, type ReservationStatusKey } from "../status";
 import { whenLine } from "../when";
 import { KeepInCalendar } from "./keep-in-calendar";
 
@@ -37,11 +37,12 @@ function TicketHeader({ photo, place, when, time, status }: { photo: string | nu
   );
 }
 
-/** The happy path as a stepper: created → booking → confirmed → passed. A
- *  reservation off that path (cancelled/failed) draws nothing — the banner
+/** The happy path as a stepper, in the catalog's words (MESITA-5580):
+ *  Pending → Calling → Confirmed → Completed. A reservation off that path
+ *  (cancelled, declined, expired) draws nothing — the banner
  *  below says why instead (the web's ReservationDetailBody LifecycleStepper:
  *  a half-lit ladder for a dead one reads as "still going"). */
-function LifecycleStepper({ phase }: { phase: ReservationPhase }) {
+function LifecycleStepper({ phase }: { phase: ReservationStatusKey }) {
   const index = RESERVATION_FLOW.indexOf(phase);
   if (index < 0) return null;
   return (
@@ -52,7 +53,7 @@ function LifecycleStepper({ phase }: { phase: ReservationPhase }) {
           <View key={step} style={styles.flowStep}>
             <View style={[styles.flowBar, done && styles.flowBarOn]} />
             <Text role="label" tone={i === index ? "ink" : done ? "muted" : "border"} numberOfLines={1}>
-              {PHASE_LABEL[step]}
+              {stepLabel(step)}
             </Text>
           </View>
         );
@@ -169,7 +170,8 @@ export function ReservationScreen({
     );
   }
   const when = whenLine(row.when, row.timezone);
-  const phase = reservationPhase(row);
+  const status = reservationStatus(row, now);
+  const phase = status.key;
   // "Fri Nov 13 · 9:00 PM": the time is the large line, the day (plus the
   // table's size) sits under the place (the web's ReservationDetailBody).
   const parts = when.split(" · ");
@@ -191,7 +193,7 @@ export function ReservationScreen({
   };
   // The place offered other times while booking (MESITA-5385, the web's
   // showOffers): one tap confirms it, no a2 call needed.
-  const showOffers = phase === "booking" && row.alternatives.some((alt) => alt.time);
+  const showOffers = (phase === "pending" || phase === "calling") && row.alternatives.some((alt) => alt.time);
   // A change the place asked for on a confirmed table (MESITA-4073, the
   // web's pendingChangeOf): the table stays as it is until answered.
   const changeExpires = row.changeExpiresAt ? Date.parse(row.changeExpiresAt) : NaN;
@@ -250,7 +252,7 @@ export function ReservationScreen({
           place={row.placeName || "Reservation"}
           when={dayLine}
           time={time ?? when}
-          status={reservationStatus(row, now)}
+          status={status}
         />
         {RESERVATION_FLOW.includes(phase) ? <LifecycleStepper phase={phase} /> : null}
         {row.reference ? (

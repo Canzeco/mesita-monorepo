@@ -4,18 +4,21 @@ import { colors, radius, space } from "@/theme";
 
 import { Text } from "./text";
 
-/** ONE STATUS, ONE COLOUR, ON EVERY TICKET (Pato, MESITA-5279), the web's
- *  lib/ticket-status.ts: green done · amber waiting · blue on its way ·
- *  grey over. */
-export type StatusTone = "green" | "amber" | "blue" | "grey";
-export type TicketStatus = { label: string; tone: StatusTone };
-
+/** ONE STATUS, ONE COLOUR, ON EVERY TICKET (Pato, MESITA-5279): the box
+ *  paints the ticket catalog's five colour names (MESITA-5580): green it
+ *  worked · amber waiting · blue under way · grey over · red it did not go
+ *  through. The word and which colour a status wears come from the catalog
+ *  (lib/ticket-status.ts), never from here. */
 const FILL = {
   green: { bg: colors.statusGreen, ink: "statusGreenInk" },
   amber: { bg: colors.statusAmber, ink: "statusAmberInk" },
   blue: { bg: colors.statusBlue, ink: "statusBlueInk" },
   grey: { bg: colors.fill, ink: "muted" },
+  red: { bg: colors.statusRed, ink: "statusRedInk" },
 } as const;
+
+export type StatusTone = keyof typeof FILL;
+export type TicketStatus = { label: string; tone: StatusTone };
 
 export function StatusBox({ status }: { status: TicketStatus }) {
   const fill = FILL[status.tone];

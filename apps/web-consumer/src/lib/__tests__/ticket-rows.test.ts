@@ -43,7 +43,7 @@ describe("payment rows (Visits tab)", () => {
     expect(r.kind).toBe("payment");
     expect(KIND_WORD[r.kind!]).toBe("Payment");
     expect(r.sign).toBe("−");
-    expect(r.status.label).toBe("Paid");
+    expect(r.status.label).toBe("Completed");
   });
 
   it("a cash payment with no credits has no sign", () => {
@@ -51,12 +51,13 @@ describe("payment rows (Visits tab)", () => {
     expect(r.sign).toBeNull();
   });
 
-  it("a credit reversal folds into its payment, which reads Refunded", () => {
+  it("a credit reversal folds into its payment, as words on its line", () => {
     const r = only(
       walletRows(wallet([e("spend", -300, { payment_id: "p1" }), e("reversal", -300, { payment_id: "p1" })])),
     );
     expect(r.type).toBe("visits");
-    expect(r.status.label).toBe("Refunded");
+    expect(r.status.label).toBe("Completed");
+    expect(r.line).toContain("Credit taken back");
     expect(r.payFacts?.takenBack).toBe(300);
   });
 
@@ -66,7 +67,7 @@ describe("payment rows (Visits tab)", () => {
     );
     expect(r.kind).toBe("payment");
     expect(r.payFacts?.givenBack).toBe(5000);
-    expect(r.status.label).toBe("Refunded");
+    expect(r.line).toContain("Credit given back");
   });
 });
 
@@ -166,7 +167,7 @@ describe("an old Story purchase", () => {
     const buy = e("voucher", 10000, { purchase_id: "p1" });
     const bonus = e("bonus", 5000, { purchase_id: "p1", at: LATER, pending: true });
     const r = only(walletRows(wallet([bonus, buy])));
-    expect([r.type, r.kind, r.status.label]).toEqual(["vouchers", "voucher", "Bonus pending"]);
+    expect([r.type, r.kind, r.status.label]).toEqual(["vouchers", "voucher", "Paid, bonus pending"]);
     expect(r.line).toContain(money(5000, "MXN"));
   });
 });
@@ -176,7 +177,7 @@ describe("an old Story purchase", () => {
 // money is spendable that is not.
 describe("a voucher whose bonus is still on hold", () => {
   const LATER = new Date(Date.parse(AT) + 3 * 86400_000).toISOString();
-  it("reads Bonus pending, in blue, with when it lands", () => {
+  it("reads Paid, bonus pending, in blue, with when it lands", () => {
     const r = only(
       walletRows(
         wallet([
@@ -185,14 +186,14 @@ describe("a voucher whose bonus is still on hold", () => {
         ]),
       ),
     );
-    expect(r.status).toEqual({ label: "Bonus pending", tone: "blue" });
+    expect(r.status).toEqual({ key: "paid_bonus_pending", label: "Paid, bonus pending", tone: "blue" });
     expect(r.line).toBe(`Voucher · +${money(20000, "MXN")} bonus ${landsWhen(LATER)}`);
   });
-  it("reads Available once the bonus landed", () => {
+  it("reads Completed once the bonus landed", () => {
     const r = only(
       walletRows(wallet([e("voucher", 100000, { purchase_id: "p1" }), e("bonus", 20000, { purchase_id: "p1" })])),
     );
-    expect(r.status.label).toBe("Available");
+    expect(r.status.label).toBe("Completed");
     expect(r.line).toBe(`Voucher · +${money(20000, "MXN")} bonus`);
   });
   it("says soon when the read carries no time", () => {

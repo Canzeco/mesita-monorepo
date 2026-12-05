@@ -7,13 +7,14 @@ import { moneyLabel } from "@/generated/shared/lib/money";
 import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
+import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, space } from "@/theme";
 
 import { backToTickets } from "../back-to-tickets";
-import { getGift, giftOutcome, giftSentence, giftState, giftStep, readyIn, takeBackGift, type Gift } from "../gift";
+import { getGift, giftOutcome, giftSentence, giftStep, readyIn, takeBackGift, type Gift } from "../gift";
 
 const STEPS = ["Send", "Receive", "Receipt"] as const;
 
@@ -41,7 +42,9 @@ function Body({ gift, step, now }: { gift: Gift; step: number; now: number }) {
   return (
     <View style={styles.body}>
       <Text role="title">{giftSentence(gift)}</Text>
-      <Text role="label">{giftState(gift, now)}</Text>
+      {/* The row's one status, word and colour, from the catalog (MESITA-5580).
+          A hold on the credit is a fact on the Received panel, never a status. */}
+      <View style={styles.status}><StatusBox status={gift.state} /></View>
       <Text role="small" tone="muted">{gift.place}</Text>
       {step === 0 ? (
         <View style={styles.panel}>
@@ -54,10 +57,10 @@ function Body({ gift, step, now }: { gift: Gift; step: number; now: number }) {
       {step === 1 ? (
         <View style={styles.panel}>
           <Text role="strong">Received</Text>
-          {gift.status === "open" ? <Line label="Status" value="Waiting for a friend" /> : null}
+          {gift.status === "open" ? <Line label="Taken by" value="Nobody yet" /> : null}
           {gift.status === "taken_back" ? (
             <>
-              <Line label="Status" value="Nobody took it" />
+              <Line label="Taken by" value="Nobody" />
               {gift.takenBackAt ? <Line label="Taken back" value={when(gift.takenBackAt)} /> : null}
             </>
           ) : null}
@@ -160,6 +163,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.page },
   page: { padding: space.lg, gap: space.md },
   body: { gap: space.sm },
+  status: { flexDirection: "row" },
   panel: { backgroundColor: colors.paper, borderRadius: 16, padding: space.md, gap: space.sm },
   line: { gap: 2 },
   missing: { flex: 1, alignItems: "center", justifyContent: "center", padding: space.lg },
