@@ -14,7 +14,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(64);
+select plan(76);
 
 -- ── Nobody but the service role runs them ───────────────────────────────────
 select ok(
@@ -27,6 +27,12 @@ select ok(
   and not has_function_privilege('anon', 'public.ticket_gift_status(text)', 'execute')
   and not has_function_privilege('authenticated', 'public.ticket_gift_status(text)', 'execute'),
   'the four ticket status helpers are service-role only');
+select ok(
+  not has_function_privilege('anon', 'public.ticket_visit_cancel_reason(text,text,text,boolean,text)', 'execute')
+  and not has_function_privilege('authenticated', 'public.ticket_visit_cancel_reason(text,text,text,boolean,text)', 'execute')
+  and not has_function_privilege('anon', 'public.ticket_visit_cancel_reasons()', 'execute')
+  and not has_function_privilege('authenticated', 'public.ticket_visit_cancel_reasons()', 'execute'),
+  'MESITA-5702: the stored-reason helper and the reason list are service-role only');
 select ok(
   not has_function_privilege('anon', 'public.place_visit_rows(uuid,boolean)', 'execute')
   and not has_function_privilege('authenticated', 'public.place_visit_rows(uuid,boolean)', 'execute')
@@ -55,6 +61,24 @@ select is(public.ticket_visit_cancel_reason('cancelled', null, null, false), 'cl
 select is(public.ticket_visit_cancel_reason('cancelled', null, null, null), 'closed', 'reason: a missing not_mine reads as false');
 select is(public.ticket_visit_cancel_reason('paid', 'guest', null, false), null::text, 'reason: a paid visit carries none');
 select is(public.ticket_visit_cancel_reason('accepted', null, 'waiter', false), null::text, 'reason: a live visit carries none');
+
+-- ── Visit: the reason the bill stored (MESITA-5702) ─────────────────────────
+-- Arguments: status, ended_by, left_by, not_mine, pay_bills.cancel_reason.
+-- The stored reason wins; with none, or one that is not a key, it derives.
+select is(public.ticket_visit_cancel_reason('cancelled', 'waiter', null, false, 'not_same_person'), 'not_same_person', 'stored: the waiter picked not the same person');
+select is(public.ticket_visit_cancel_reason('cancelled', 'waiter', null, false, 'wrong_amount'), 'wrong_amount', 'stored: the waiter picked wrong amount');
+select is(public.ticket_visit_cancel_reason('cancelled', 'waiter', null, false, 'guest_left'), 'guest_left', 'stored: the waiter picked guest left');
+select is(public.ticket_visit_cancel_reason('cancelled', 'waiter', null, false, 'technical_problem'), 'technical_problem', 'stored: the waiter picked technical problem');
+select is(public.ticket_visit_cancel_reason('cancelled', 'waiter', null, false, 'guest_asked'), 'guest_asked', 'stored: the waiter picked guest asked');
+select is(public.ticket_visit_cancel_reason('cancelled', 'waiter', null, false, 'other'), 'other', 'stored: the waiter picked other');
+select is(public.ticket_visit_cancel_reason('cancelled', 'waiter', null, false, 'wrong_code_limit'), 'wrong_code_limit', 'stored: too many wrong waiter codes');
+select is(public.ticket_visit_cancel_reason('cancelled', 'waiter', null, false, null), 'waiter_cancelled', 'stored: none, so derived');
+select is(public.ticket_visit_cancel_reason('expired', 'timer', null, false, 'no_such_reason'), 'timed_out', 'stored: a word that is not a key is derived over');
+select is(public.ticket_visit_cancel_reason('paid', null, null, false, 'wrong_amount'), null::text, 'stored: a paid visit carries none');
+
+-- The SQL list of reasons, one line, read by ticket-status-sql.test.ts and
+-- held to the catalog's VISIT_CANCEL_REASONS keys, in its order.
+select is(public.ticket_visit_cancel_reasons(), array['not_my_bill', 'guest_cancelled', 'waiter_cancelled', 'timed_out', 'guest_disconnected', 'waiter_disconnected', 'closed', 'not_same_person', 'wrong_amount', 'guest_left', 'technical_problem', 'guest_asked', 'other', 'wrong_code_limit']::text[], 'reasons: the catalog''s keys');
 
 -- ── Voucher: wallet_purchases.status ────────────────────────────────────────
 -- Arguments: status, dispute_status, paid_at, when the bonus lands, now.

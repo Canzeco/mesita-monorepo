@@ -6,11 +6,15 @@
 //              the guest already paid, waits for them when not
 //   unreceive  takes that tap back, until the guest pays
 //   cancel     the waiter's ✕ (MESITA-5236): ends the ticket for both sides
-//              in any live state, before Send too, through endTicket
+//              in any live state, before Send too, through endTicket, with
+//              the reason the waiter picked and a short note (MESITA-5777)
 //   received   an open page from before the handshake: accepted bills only
 //
 // Body: { bill_id, place_id, staff_token, action: receive | unreceive | cancel |
-//         received, version? (receive) }
+//         received, version? (receive), reason? note? (cancel) }
+//   reason: not_same_person | wrong_amount | guest_left | technical_problem |
+//           guest_asked | other; none stores waiter_cancelled
+//   note:   plain text, trimmed, at most 140 characters; only with a reason
 // Response: { ok: true, outcome: paid | ready | undone | cancelled | received |
 //             already | confirming }
 //   400 bad_request · 403 scan_needed | forbidden · 404 gone ·
@@ -22,7 +26,7 @@ import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/ht
 import { openRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { billStaff, readBill } from "../_shared/bills/pay-bill.ts";
-import { closeBillAction } from "../_shared/bills/close-bill.ts";
+import { cancelWhy, closeBillAction } from "../_shared/bills/close-bill.ts";
 
 serveJson("service-bill-close", async (req) => {
   const ctx = openRequest(req);
@@ -36,6 +40,10 @@ serveJson("service-bill-close", async (req) => {
     (body.action === "receive" && !Number.isInteger(body.version))
   ) {
     return json({ ok: false, code: "bad_request", error: "That is not a bill" }, 400);
+  }
+  if (body.action === "cancel") {
+    const why = cancelWhy(body);
+    if (!why.ok) return json({ ok: false, code: "bad_request", error: why.error }, 400);
   }
 
   try {

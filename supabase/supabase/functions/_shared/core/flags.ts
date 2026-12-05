@@ -50,7 +50,7 @@ export const FLAGS = {
   genesis_premier_plans: {
     about: "Premier plans: the add-a-place bundles, upgrades and renewals, and the owner's purchase in the Business app.",
     reader:
-      "consumer-premier-refill-start and consumer-premier-refill-get (_shared/premier/refill-checkout.ts, refill-read.ts): on, the server names each purchase new, upgrade for the difference or renew, and a place holds one open purchase per tier (MESITA-5703)",
+      "consumer-premier-refill-start and consumer-premier-refill-get (_shared/premier/refill-checkout.ts, refill-read.ts): on, the server names each purchase new, upgrade for the difference or renew, and a place holds one open purchase per tier (MESITA-5703); consumer-place-create-get and consumer-place-create-start (_shared/places/place-create-checkout.ts): on, the add-a-place checkout sells the place only, + a year of Pro or + a year of Max in one payment (MESITA-5712)",
   },
   // Spec M2: partner codes, commissions, the partners site, Me › Partners.
   genesis_partners: {
@@ -82,7 +82,7 @@ export const FLAGS = {
   realtime: {
     about: "Every app: live updates over Supabase Realtime. Off, nothing is published.",
     reader:
-      "publishToUser and publishToPlace (_shared/core/realtime.ts): publish to the guest's and the place's topic only when on (MESITA-5700, MESITA-5806); consumer-profile-get: flags.realtime, read by the web guest app's shell to open the guest's channel (MESITA-5731); business-identity-get: web-business opens the place's channel only when on",
+      "publishToUser and publishToPlace (_shared/core/realtime.ts): publish to the guest's and the place's topic only when on (MESITA-5700, MESITA-5806); the place_activity trigger place_activity_announce_feed announces a new post on feed:all only when on (MESITA-5798); consumer-profile-get: flags.realtime, read by the web guest app's shell to open the guest's channel (MESITA-5731); business-identity-get: web-business opens the place's channel only when on",
   },
   // Spec C4 and G point 7: no Instagram account is verified in Genesis. The
   // DM proof stays built behind this switch for the day it comes back.

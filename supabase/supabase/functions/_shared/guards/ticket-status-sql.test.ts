@@ -9,6 +9,10 @@
 // It also refuses a stored value with no line, and an answer the catalog does
 // not hold. A status added to the catalog, or a stored value added to
 // STORED_STATUSES, fails here until the SQL and its pin lines follow.
+// MESITA-5702: ticket_visit_cancel_reason also has a five-argument form whose
+// last argument is the stored pay_bills.cancel_reason, and the SQL list of
+// reasons (ticket_visit_cancel_reasons, the column's CHECK) is held to
+// VISIT_CANCEL_REASONS here too.
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import {
@@ -40,6 +44,7 @@ function readPins(sql: string): Pin[] {
   const pins: Pin[] = [];
   for (const line of sql.split("\n")) {
     if (!line.startsWith("select is(public.ticket_")) continue;
+    if (line.startsWith("select is(public.ticket_visit_cancel_reasons()")) continue;
     const m = /^select is\(public\.(ticket_\w+)\(([^()]*)\), ('(\w+)'|null::text), '/.exec(line);
     assert(m, `a pin line this test cannot read: ${line}`);
     pins.push({ fn: m[1], args: m[2].split(",").map((a) => literal(a, line)), want: m[4] ?? null, line });
@@ -58,7 +63,14 @@ function catalogAnswer(p: Pin): string | null {
     case "ticket_visit_status":
       return visitTicketStatus({ status: String(a) });
     case "ticket_visit_cancel_reason":
-      return visitCancelReason({ status: String(a), ended_by: text(b), left_by: text(c), not_mine: d === null ? null : d === true });
+      assert(p.args.length === 4 || p.args.length === 5, `four or five arguments: ${p.line}`);
+      return visitCancelReason({
+        status: String(a),
+        ended_by: text(b),
+        left_by: text(c),
+        not_mine: d === null ? null : d === true,
+        cancel_reason: p.args.length === 5 ? text(e) : undefined,
+      });
     case "ticket_voucher_status":
       return voucherTicketStatus(
         { status: String(a), dispute_status: text(b), paid_at: text(c), bonus_available_at: text(d) },
@@ -101,4 +113,14 @@ Deno.test("ticket status SQL: a value no table holds is pinned to no status", ()
   for (const fn of ["ticket_visit_status", "ticket_voucher_status", "ticket_gift_status"]) {
     assert(of(fn).some((p) => p.want === null), `${fn} has no pin line for an unknown value`);
   }
+});
+
+Deno.test("ticket status SQL: the SQL list of cancel reasons is the catalog's, in its order (MESITA-5702)", async () => {
+  const sql = await Deno.readTextFile(PGTAP);
+  const line = sql.split("\n").find((l) => l.startsWith("select is(public.ticket_visit_cancel_reasons()"));
+  assert(line, "no pin line for ticket_visit_cancel_reasons() in ticket_status.test.sql");
+  const m = /array\[([^\]]*)\]::text\[\]/.exec(line);
+  assert(m, `a reasons line this test cannot read: ${line}`);
+  const keys = m[1].split(",").map((k) => literal(k, line));
+  assertEquals(keys, Object.keys(VISIT_CANCEL_REASONS));
 });

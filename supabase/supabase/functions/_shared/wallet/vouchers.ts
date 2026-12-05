@@ -20,7 +20,7 @@ import { readMoneyConfig } from "./money-config.ts";
 import { type GuestCheckoutCopy, guestCheckoutCopy } from "./checkout-copy.ts";
 import { readVoucherPlace, type VoucherPlace } from "./wallet.ts";
 import { flagOn } from "../core/flags.ts";
-import { phoneVerified } from "../consumers/sign-in-code.ts";
+import { phoneVerified, signInPhone } from "../consumers/sign-in-code.ts";
 import { readWelcomeAccount } from "../consumers/consumer-doc.ts";
 
 export type PlaceBalance = {
@@ -403,23 +403,49 @@ export async function readWelcomeRules(admin: SupabaseClient): Promise<boolean> 
   }
 }
 
-/** The three account requirements this guest lacks now (MESITA-5746). The
- *  Auth phone is the Auth account's own, read by id: the caller's session
- *  is not needed, so every offer read gives the same answer. Throws on a
- *  failed read: Welcome is never sold on a fact that was not read. */
-export async function readWelcomeMissing(admin: SupabaseClient, consumerId: string): Promise<WelcomeRequirement[]> {
+/** MESITA-5783: the keyed hash a Welcome purchase stores of the buyer's
+ *  verified phone (wallet_purchases.welcome_phone_hash): HMAC-SHA256 of the
+ *  E.164 number, 64 lowercase hex. The same number always gives the same
+ *  hash, so a second account on that phone finds the first one's Welcome;
+ *  the table alone cannot give the number back. The key is derived from the
+ *  server's service key under its own label (limitSubjectHash's scheme,
+ *  core/limits.ts), so no new secret is needed and no other hash shares it.
+ *  Throws without a number or a key; never logs the number. */
+export async function welcomePhoneHash(phone: unknown, secret: string = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""): Promise<string> {
+  const e164 = signInPhone(phone);
+  if (!e164) throw new Error("welcomePhoneHash: not a phone number");
+  if (!secret) throw new Error("welcomePhoneHash: the service key is required");
+  const enc = new TextEncoder();
+  const keyBytes = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(`welcome-phone:${secret}`)));
+  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(e164)));
+  return Array.from(sig, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** What Welcome reads of the guest's own account (MESITA-5746): the
+ *  requirements it lacks now, and (MESITA-5783) the keyed hash of its
+ *  verified phone, null while the phone is not verified. */
+export type WelcomeFacts = { missing: WelcomeRequirement[]; phoneHash: string | null };
+
+/** The account facts Welcome reads now. The Auth phone is the Auth
+ *  account's own, read by id: the caller's session is not needed, so every
+ *  offer read gives the same answer. Throws on a failed read: Welcome is
+ *  never sold on a fact that was not read. */
+export async function readWelcomeFacts(admin: SupabaseClient, consumerId: string): Promise<WelcomeFacts> {
   const [profile, auth] = await Promise.all([
     readWelcomeAccount(admin, consumerId),
     admin.auth.admin.getUserById(consumerId),
   ]);
   if (!profile.ok) throw new Error(`consumers: ${profile.error}`);
   if (auth.error) throw new Error(`auth user: ${auth.error.message}`);
-  return welcomeMissing({
+  const authPhone = auth.data?.user?.phone;
+  const missing = welcomeMissing({
     phone: profile.phone,
-    authPhone: auth.data?.user?.phone,
+    authPhone,
     instagramHandle: profile.instagramHandle,
     avatarUrl: profile.avatarUrl,
   });
+  return { missing, phoneHash: missing.includes("phone") ? null : await welcomePhoneHash(authPhone) };
 }
 
 /** The places, of these, where this guest is no longer a first-timer
@@ -427,12 +453,23 @@ export async function readWelcomeMissing(admin: SupabaseClient, consumerId: stri
  *  or still being paid (not expired or failed: the definition Welcome's
  *  once-per-place index has always used, now for every voucher), or a bill
  *  paid there. A gift received is neither, so it never counts.
+ *  MESITA-5783: with `phoneHash`, also a live Welcome there under that hash
+ *  on ANY account (only a Welcome row carries one), in the same read.
  *  wallet_open_purchase repeats this under the place's lock. Throws on a
  *  failed read. */
-export async function readNotFirstTime(admin: SupabaseClient, consumerId: string, placeIds: readonly string[]): Promise<Set<string>> {
+export async function readNotFirstTime(
+  admin: SupabaseClient,
+  consumerId: string,
+  placeIds: readonly string[],
+  phoneHash: string | null = null,
+): Promise<Set<string>> {
   const ids = [...new Set(placeIds)];
+  const purchases = admin.from("wallet_purchases").select("place_id");
+  const whose = phoneHash
+    ? purchases.or(`consumer_id.eq.${consumerId},welcome_phone_hash.eq.${phoneHash}`)
+    : purchases.eq("consumer_id", consumerId);
   const [bought, paid] = await Promise.all([
-    admin.from("wallet_purchases").select("place_id").eq("consumer_id", consumerId).in("place_id", ids).not("status", "in", "(expired,failed)"),
+    whose.in("place_id", ids).not("status", "in", "(expired,failed)"),
     admin.from("pay_bills").select("place_id").eq("consumer_id", consumerId).in("place_id", ids).eq("status", "paid"),
   ]);
   if (bought.error) throw new Error(`wallet_purchases: ${bought.error.message}`);
@@ -452,19 +489,18 @@ export function welcomeBlocksFrom(
 
 /** MESITA-5746: this guest's Welcome blocks at these places under the
  *  Welcome rules, or null while the rules are off (the caller keeps the rule
- *  from before them). One flag read, then the account and the two ledgers
- *  together. Throws on a failed read. */
+ *  from before them). One flag read, the account, then the two ledgers
+ *  together (MESITA-5783: the purchases read needs the account's phone
+ *  hash). Throws on a failed read. */
 export async function readWelcomeBlocks(
   admin: SupabaseClient,
   consumerId: string,
   placeIds: readonly string[],
 ): Promise<Map<string, GuestBlocks> | null> {
   if (!(await readWelcomeRules(admin))) return null;
-  const [missing, notFirstTime] = await Promise.all([
-    readWelcomeMissing(admin, consumerId),
-    readNotFirstTime(admin, consumerId, placeIds),
-  ]);
-  return welcomeBlocksFrom(placeIds, missing, notFirstTime);
+  const facts = await readWelcomeFacts(admin, consumerId);
+  const notFirstTime = await readNotFirstTime(admin, consumerId, placeIds, facts.phoneHash);
+  return welcomeBlocksFrom(placeIds, facts.missing, notFirstTime);
 }
 
 /** MESITA-5875: one guest's Welcome blocks at one place, as voucherOffer
@@ -958,6 +994,20 @@ export async function openPurchaseRow(
   // MESITA-5300: the basket as a whole does not fit the place's room.
   const capped = { ok: false as const, status: 409, code: "place_cap" as const, error: "Not that many left. Try fewer." };
   if (overCreditLimit(outstanding, [args.voucher, ...followers], limit, args.currency, bonus)) return capped;
+  // MESITA-5783: under the Welcome rules a Welcome purchase carries the
+  // keyed hash of the buyer's verified phone as it is at this moment; the
+  // locked call refuses a second live Welcome here on that phone (any
+  // account) and writes the hash on the Welcome row. A phone no longer
+  // verified since the offer refuses as the door would have.
+  let phoneHash: string | null = null;
+  if (welcomeRules) {
+    const facts = await readWelcomeFacts(admin, args.consumerId);
+    if (facts.missing.length > 0 || !facts.phoneHash) {
+      const missing = facts.missing.length > 0 ? facts.missing : (["phone"] as WelcomeRequirement[]);
+      return { ok: false, status: 409, code: REFUSAL_FOR.requirements_missing.code, error: welcomeRequirementsError(missing), detail: { missing } };
+    }
+    phoneHash = facts.phoneHash;
+  }
   const row = (k: MoneyVoucherKey) => ({
     consumer_id: args.consumerId,
     place_id: args.place.id,
@@ -982,6 +1032,8 @@ export async function openPurchaseRow(
       // MESITA-5746: asks the function to repeat the first-timer check for
       // the basket's Welcome inside the place's lock.
       ...(welcomeRules ? { welcome_rules: true } : {}),
+      // MESITA-5783: the phone's hash, never the number.
+      ...(phoneHash ? { welcome_phone_hash: phoneHash } : {}),
     },
     p_followers: followers.map(row),
     p_limit_cents: limit,
@@ -994,7 +1046,8 @@ export async function openPurchaseRow(
   if (res.code === "place_cap") return capped;
   // Welcome's once-per-guest index on a follower (another tap bought it
   // meanwhile); under the Welcome rules (MESITA-5746), a guest who bought
-  // or paid here between the offer and the lock.
+  // or paid here between the offer and the lock, or (MESITA-5783) whose
+  // phone already holds this place's Welcome on another account.
   if (res.code === "welcome_used") return { ok: false, status: 409, ...REFUSAL_FOR.used };
   throw new Error(`wallet_open_purchase: ${res.code ?? "unknown"}`);
 }
