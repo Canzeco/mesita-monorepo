@@ -185,8 +185,13 @@ export type NoticeState =
 
 /** place_cancel: a1 releases the place's table · guest_cancel: a2 tells the
  *  guest the place cancelled · change_declined: a1 tells the place the guest
- *  kept the original table (MESITA-4073). */
-export type NoticeKind = "place_cancel" | "guest_cancel" | "change_declined";
+ *  kept the original table (MESITA-4073) · offer_taken: a1 tells the place
+ *  which of its offered times the guest took, and that the others are free
+ *  (MESITA-5918). */
+export type NoticeKind = "place_cancel" | "guest_cancel" | "change_declined" | "offer_taken";
+
+/** Every notice kind, in the order the sweep wakes them (retry-sweep.ts). */
+export const NOTICE_KINDS: readonly NoticeKind[] = ["place_cancel", "guest_cancel", "change_declined", "offer_taken"];
 
 /** A change the place asked for on a3's line (MESITA-4073). */
 export type ChangeState = "none" | "proposed" | "accepted" | "declined" | "expired";
@@ -471,7 +476,7 @@ const NOTICE_STATE_VALUES = new Set<string>([
   "failed",
   "skipped",
 ]);
-const NOTICE_KIND_VALUES = new Set<string>(["place_cancel", "guest_cancel", "change_declined"]);
+const NOTICE_KIND_VALUES = new Set<string>(NOTICE_KINDS);
 const CHANGE_STATE_VALUES = new Set<string>(["none", "proposed", "accepted", "declined", "expired"]);
 const REMINDER_STATE_VALUES = new Set<string>([
   "idle",

@@ -1,7 +1,8 @@
 // The guest takes one of the place's OWN offers — the on-the-spot confirm
 // that agent-confirmer-reservation-confirm (on the phone) and
 // consumer-reservation-confirm (in the app) share. The place already
-// said that slot is free, so the ticket confirms without another place call.
+// said that slot is free, so the ticket confirms at once; the place then
+// hears which time the guest took in one notice call (offerTakenNoticePatch).
 // What differs per door stays a parameter: the date/time trim, the guest's
 // notify mode, the last_call_state wording, and the write's match guard
 // (the caller passes that to writeReservation).
@@ -45,6 +46,23 @@ export async function placeZoneOf(
     .eq("id", placeId)
     .maybeSingle();
   return placeZone(error ? null : (data as { timezone?: unknown; lng?: unknown } | null));
+}
+
+/**
+ * The notice a guest's pick owes the place (MESITA-5918). a1's counter-offer
+ * close asked the place to hold every offered time and promised "Mesita les
+ * confirma en unos minutos": a1 now calls to say which time the guest took
+ * and that the others can be released. It rides the same write as the
+ * confirm, so one pick queues exactly one notice; the caller kicks the engine
+ * and the minute sweep wakes it if the kick is lost.
+ */
+export function offerTakenNoticePatch(): ReservationPatch {
+  return {
+    notice_kind: "offer_taken",
+    notice_state: "pending",
+    notice_attempts: 0,
+    notice_next_at: null,
+  };
 }
 
 /** The confirm-on-the-spot write: both sides agree, nothing left to call about. */

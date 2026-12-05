@@ -50,6 +50,8 @@ export type LegCallContext =
   | "offer_release"
   /** a1 tells the place the guest kept the original table (MESITA-4073). */
   | "change_declined"
+  /** a1 tells the place which offered time the guest took (MESITA-5918). */
+  | "offer_taken"
   | "confirmation"
   | "counter_offer"
   /** a2 tells the guest Mesita couldn't get the table (MESITA-4188). */

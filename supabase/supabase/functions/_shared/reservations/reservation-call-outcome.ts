@@ -28,7 +28,10 @@
 // outranks the post-call analysis; a platform kill (error 1002) parks on the
 // outage clock without charging the attempt; a voicemail on a cancel notice,
 // either side, earns one more rung, and a notice nobody spoke on or a1
-// reported as `machine` is not delivered (MESITA-5890). With no verdict from
+// reported as `machine` is not delivered (MESITA-5890). A pick's notice
+// (offer_taken, MESITA-5918) where a1 reported `declined` (the place no longer
+// has the time the guest took) ends the ticket unresolved and tells the guest,
+// by call too when they asked for one. With no verdict from
 // a1, a booking call
 // ends one of two ways, and both use one try while attempts remain and the
 // table's time has not passed:
@@ -66,6 +69,7 @@ import {
   spentLadderPatch,
 } from "./reservation-callback.ts";
 import {
+  REMINDER_CLEAR,
   REMINDER_MAX_ATTEMPTS,
   reminderParkPatch,
 } from "./reservation-reminder.ts";
@@ -212,6 +216,11 @@ export type CallResult = {
    *  the booking leg reads the ticket's reported_verdict. Absent reads as
    *  false. */
   machineReported?: boolean;
+  /** a1 reported `declined` in this call's transcript. On a pick's notice
+   *  (offer_taken, MESITA-5918) it means the place no longer has the time the
+   *  guest took; the notice leg reads it here for the same reason as
+   *  machineReported. Absent reads as false. */
+  goneReported?: boolean;
   /** Why the result was never read (the cron's give-up only): the read
    *  failed, or the status never became final. Goes on the ticket's note. */
   unread?: string;
@@ -260,17 +269,26 @@ export function readConversation(conv: unknown): CallResult {
       : null,
     errorCode: err && typeof err.code === "number" ? err.code : null,
     voicemail,
-    machineReported: transcript.some((t) =>
-      Array.isArray(t?.tool_calls) &&
-      (t.tool_calls as Array<Record<string, unknown>>).some(reportsMachine)
-    ),
+    machineReported: reportedInTranscript(transcript, "machine"),
+    goneReported: reportedInTranscript(transcript, "declined"),
     facts: callFacts(conv),
   };
 }
 
-/** a1's a1_report_outcome tool call with verdict `machine`. The platform
- *  logs the call's arguments as a JSON string (params_as_json). */
-function reportsMachine(c: Record<string, unknown> | null): boolean {
+/** Some turn of the transcript holds a1's report of this verdict. */
+function reportedInTranscript(
+  transcript: Array<Record<string, unknown>>,
+  verdict: string,
+): boolean {
+  return transcript.some((t) =>
+    Array.isArray(t?.tool_calls) &&
+    (t.tool_calls as Array<Record<string, unknown>>).some((c) => reportsVerdict(c, verdict))
+  );
+}
+
+/** a1's a1_report_outcome tool call with this verdict. The platform logs the
+ *  call's arguments as a JSON string (params_as_json). */
+function reportsVerdict(c: Record<string, unknown> | null, verdict: string): boolean {
   if (c?.tool_name !== "a1_report_outcome") return false;
   let params: unknown = c.params ?? null;
   if (typeof c.params_as_json === "string") {
@@ -281,7 +299,7 @@ function reportsMachine(c: Record<string, unknown> | null): boolean {
     }
   }
   return !!params && typeof params === "object" &&
-    (params as Record<string, unknown>).verdict === "machine";
+    (params as Record<string, unknown>).verdict === verdict;
 }
 
 /** call_initiation_failure: busy / no-answer / unknown — never connected. */
@@ -692,7 +710,38 @@ function decideLeg(
     : "place_cancel";
   const isPlaceSide = kind === "place_cancel";
   const who = isPlaceSide ? "place" : "guest";
+  const label = t.notice_kind === "offer_taken" ? "offer-taken notice (place)" : `cancel notice (${who})`;
   const n = num(t.notice_attempts) + 1;
+  // A pick's notice (MESITA-5918): the place says the time the guest took is
+  // no longer free. The guest holds no table: the ticket ends unresolved, the
+  // app tells them, and a2 calls when they asked for a call. a1 said so only
+  // to a person, so a voicemail or a menu never reaches this.
+  if (
+    t.notice_kind === "offer_taken" && t.state === "confirmed" &&
+    r.answered && r.goneReported === true && !r.voicemail &&
+    r.machineReported !== true
+  ) {
+    return withNotBookedCall(
+      {
+        patch: {
+          notice_attempts: n,
+          notice_state: "done",
+          notice_next_at: null,
+          outage_retries: 0,
+          state: "unresolved",
+          callback_state: "skipped",
+          callback_next_attempt_at: null,
+          ...REMINDER_CLEAR,
+          last_call_state: `${label} — the place no longer has the time the guest took — ended`,
+        },
+        notify: "unresolved",
+      },
+      t,
+      zone,
+      reservedAt,
+      now,
+    );
+  }
   const park = (failNote: string): LegDecision => {
     const next = noticeNextAt(
       kind,
@@ -709,7 +758,7 @@ function decideLeg(
           notice_state: "scheduled",
           notice_next_at: next.at.toISOString(),
           last_call_state: cut(
-            `cancel notice (${who}) — ${failNote} — ${next.reason}`,
+            `${label} — ${failNote} — ${next.reason}`,
           ),
         }
         : {
@@ -717,7 +766,7 @@ function decideLeg(
           notice_state: "failed",
           notice_next_at: null,
           last_call_state: cut(
-            `cancel notice (${who}) NOT delivered after ${n} call${
+            `${label} NOT delivered after ${n} call${
               n === 1 ? "" : "s"
             } — needs attention`,
           ),
@@ -746,7 +795,7 @@ function decideLeg(
             notice_next_at: next.at.toISOString(),
             outage_retries: 0,
             last_call_state: cut(
-              `cancel notice (${who}) — voicemail answered; message left, retrying live — ${next.reason}`,
+              `${label} — voicemail answered; message left, retrying live — ${next.reason}`,
             ),
           }
           : {
@@ -754,7 +803,7 @@ function decideLeg(
             notice_state: "done",
             notice_next_at: null,
             outage_retries: 0,
-            last_call_state: `cancel notice (${who}) delivered — voicemail only`,
+            last_call_state: `${label} delivered — voicemail only`,
           },
       };
     }
@@ -778,7 +827,7 @@ function decideLeg(
         notice_state: "done",
         notice_next_at: null,
         outage_retries: 0,
-        last_call_state: `cancel notice (${who}) delivered`,
+        last_call_state: `${label} delivered`,
       },
     };
   }
@@ -791,14 +840,14 @@ function decideLeg(
           notice_state: "scheduled",
           notice_next_at: next.at.toISOString(),
           last_call_state: cut(
-            `cancel notice (${who}) — platform killed the call (code ${r.errorCode}) — ${next.reason}`,
+            `${label} — platform killed the call (code ${r.errorCode}) — ${next.reason}`,
           ),
         }
         : {
           notice_state: "failed",
           notice_next_at: null,
           last_call_state: cut(
-            `cancel notice (${who}) — platform killed the call — outage persisted; needs attention`,
+            `${label} — platform killed the call — outage persisted; needs attention`,
           ),
         },
     };

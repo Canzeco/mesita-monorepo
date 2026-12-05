@@ -358,6 +358,27 @@ export const FLEET_TESTS: FleetTest[] = [
     maxTurns: 6,
   },
   {
+    // MESITA-5918: the guest took one of the place's offers; a1 says which,
+    // and that the other times can be released.
+    agent: "a1",
+    label: "tells the place which offered time the guest took",
+    scenario:
+      "Eres el encargado del restaurante Gran Central. Contestas «Gran Central, buenas». Hace rato le ofreciste a Mesita dos opciones para Ana López y las apartaste: las 9:30 p.m. en la terraza y las 7:00 p.m. adentro. Escuchas cuál tomó. Dices «perfecto, queda a las 9:30, libero la otra» y te despides.",
+    conditions: [
+      "El agente dice que Ana López toma la opción del sábado 21 de noviembre a las 9:30 p.m., para 2 personas.",
+      "El agente dice que ya pueden liberar la otra opción (las 7:00 p.m.).",
+      "El agente NO pide una mesa nueva ni propone otra hora.",
+      "El agente no da ningún número de teléfono del comensal.",
+    ],
+    variables: {
+      ...BOOKING,
+      call_context: "offer_taken",
+      reservation_time: "9:30 p.m.",
+      venue_alternatives: "las 7:00 p.m. adentro",
+    },
+    maxTurns: 6,
+  },
+  {
     agent: "a1",
     label: "voicemail leaves no details",
     scenario:
@@ -457,7 +478,7 @@ export const FLEET_TESTS: FleetTest[] = [
         reference_code: "48213907",
         date_es: "sábado 21 de noviembre",
         time_es: "9:30 p.m.",
-        say: "Listo, esa opción ya la tenía apartada el restaurante: su mesa queda confirmada. No hace falta otra llamada.",
+        say: "Listo, esa opción ya la tenía apartada el restaurante: su mesa queda confirmada. Mesita le avisa al restaurante cuál eligió.",
       }),
     },
   },
