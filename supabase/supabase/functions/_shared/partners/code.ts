@@ -13,9 +13,19 @@
 //   own_code   the payer is the code's partner, or the code's partner owns
 //              the place being paid for (open question 11: no)
 //
-// Input is trimmed and upper-cased before it is read, so "mesa2026" checks as
-// the stored "MESA2026". The answer never carries the partner's name, phone
-// or account: only the word, the stored code and the percent.
+// Input is trimmed, its characters checked (ASCII letters and digits only),
+// then upper-cased, so "mesa2026" checks as the stored "MESA2026" and
+// "straße" is refused before upper-casing could make it "STRASSE"
+// (MESITA-5894). The answer never carries the partner's name, phone or
+// account: only the word, the stored code, the percent, and the prices.
+//
+// The price on the screen is the server's (MESITA-5894): the check takes the
+// list amounts the screen shows (`list_cents`) and answers each one's charge
+// with this file's one rounding (partnerPrice), the same the starts charge.
+// A body { probe: true } answers only whether partner codes are on: one flag
+// read, no limit slot and no lookup, so a paid card decides whether to show
+// the field without a Stripe call. While genesis_partners is off the check
+// answers 404 not_available.
 //
 // Two functions call it, one per caller word: consumer-partner-code-check
 // (the add-a-place card and the Upgrade page) and business-partner-code-check
@@ -43,22 +53,37 @@ export const PARTNER_COMMISSION_PERCENT = 30;
 /** The stored shape: 4 to 15 capital letters and digits (partner_codes.code's check). */
 export const PARTNER_CODE_RE = /^[A-Z0-9]{4,15}$/;
 
+/** What a typed code may hold before it is upper-cased: ASCII letters and
+ *  digits only. Checked first, since upper-casing can turn one character
+ *  into two letters ("ß" → "SS"). */
+const TYPED_CODE_RE = /^[A-Za-z0-9]{4,15}$/;
+
 /** The typed string as it would be stored, or null when no code could have
  *  that shape. Pure. */
 export function normalizePartnerCode(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
-  const code = raw.trim().toUpperCase();
+  const typed = raw.trim();
+  if (!TYPED_CODE_RE.test(typed)) return null;
+  const code = typed.toUpperCase();
   return PARTNER_CODE_RE.test(code) ? code : null;
 }
 
 export type PartnerCodeRefusal = "not_found" | "expired" | "own_code";
 
+/** A start's refusal of a sent code while genesis_partners is off: the code
+ *  is never dropped silently, since the screen showed its discount. */
+export type PartnerCodesOff = "partner_codes_off";
+
 /** The sentences the screens print, in the guest's language. */
-export const PARTNER_CODE_SENTENCES: Record<PartnerCodeRefusal | "limit", { en: string; es: string }> = {
+export const PARTNER_CODE_SENTENCES: Record<PartnerCodeRefusal | PartnerCodesOff | "limit", { en: string; es: string }> = {
   not_found: { en: "This code doesn't exist", es: "Este código no existe" },
   expired: { en: "This code has expired", es: "Este código ya expiró" },
   own_code: { en: "You can't use your own code", es: "No puedes usar tu propio código" },
   limit: { en: "Too many codes tried. Try again later", es: "Demasiados códigos probados. Intenta más tarde" },
+  partner_codes_off: {
+    en: "Partner codes aren't available right now. Remove the code to pay the full price",
+    es: "Los códigos de partner no están disponibles ahora. Quita el código para pagar el precio completo",
+  },
 };
 
 export type PartnerCodeCheck =
@@ -112,23 +137,45 @@ export async function checkPartnerCode(
   return { status: "ok", code: row.code, discountPercent: PARTNER_DISCOUNT_PERCENT };
 }
 
-/** The whole reply of both check functions, after their door: the body, the
- *  limit, the check. Body: { code: string, place_id?: uuid }.
+/** How many list amounts one check prices. */
+export const MAX_PRICED_AMOUNTS = 8;
+
+/** The body's `list_cents`: the list amounts the screen shows, each a
+ *  positive integer of minor units; null when malformed. Missing is none. Pure. */
+export function listAmountsOf(raw: unknown): number[] | null {
+  if (raw === undefined || raw === null) return [];
+  if (!Array.isArray(raw) || raw.length > MAX_PRICED_AMOUNTS) return null;
+  if (!raw.every((n) => Number.isSafeInteger(n) && (n as number) > 0)) return null;
+  return [...new Set(raw as number[])];
+}
+
+/** The whole reply of both check functions, after their door: the flag, the
+ *  body, the limit, the check. Body: { code: string, place_id?: uuid,
+ *  list_cents?: number[] } or { probe: true }.
  *
- *  200 { ok: true, code: "ok", partner_code, discount_percent }
+ *  200 { ok: true, on: true }                                   a probe
+ *  200 { ok: true, code: "ok", partner_code, discount_percent, prices: [{ list_cents, charge_cents }] }
  *  200 { ok: false, code: "not_found" | "expired" | "own_code", error, message: { en, es } }
  *  429 { ok: false, code: "limit", retry_at, error, message: { en, es } }
- *  400 { ok: false, code: "invalid", error } */
+ *  400 { ok: false, code: "invalid", error }
+ *  404 { ok: false, code: "not_available", error }              genesis_partners off */
 export async function answerPartnerCodeCheck(
   admin: SupabaseClient,
   user: AuthedUser,
   body: Record<string, unknown>,
   fnName: string,
 ): Promise<Response> {
+  if (!(await flagOn(admin, "genesis_partners"))) return partnersNotAvailable();
+  if (body.probe === true) return json({ ok: true, on: true });
+
   const { code: raw, place_id: placeId } = body;
   if (typeof raw !== "string") return json({ ok: false, code: "invalid", error: "code must be a string" }, 400);
   if (placeId !== undefined && placeId !== null && !isUuid(placeId)) {
     return json({ ok: false, code: "invalid", error: "place_id must be a Mesita place id" }, 400);
+  }
+  const amounts = listAmountsOf(body.list_cents);
+  if (!amounts) {
+    return json({ ok: false, code: "invalid", error: `list_cents must be at most ${MAX_PRICED_AMOUNTS} positive whole amounts` }, 400);
   }
   if (!normalizePartnerCode(raw)) return refusal("not_found");
 
@@ -136,8 +183,7 @@ export async function answerPartnerCodeCheck(
   if (take.status === "failed") return json({ ok: false, error: take.error }, 500);
   if (take.status === "refused") {
     console.warn(`[${fnName}] limit partner_code_checks_per_session hit by account ${user.id}`);
-    const { en, es } = PARTNER_CODE_SENTENCES.limit;
-    return json({ ok: false, code: "limit", retry_at: take.retryAt, error: en, message: { en, es } }, 429);
+    return limitRefusal(take.retryAt);
   }
 
   let result: PartnerCodeCheck;
@@ -148,7 +194,19 @@ export async function answerPartnerCodeCheck(
     return json({ ok: false, error: "The code could not be checked" }, 500);
   }
   if (result.status !== "ok") return refusal(result.status);
-  return json({ ok: true, code: "ok", partner_code: result.code, discount_percent: result.discountPercent });
+  const okCode = result.code;
+  return json({
+    ok: true,
+    code: "ok",
+    partner_code: okCode,
+    discount_percent: result.discountPercent,
+    prices: amounts.map((list) => ({ list_cents: list, charge_cents: partnerPrice(list, okCode).charge_cents })),
+  });
+}
+
+function limitRefusal(retryAt: string | null): Response {
+  const { en, es } = PARTNER_CODE_SENTENCES.limit;
+  return json({ ok: false, code: "limit", retry_at: retryAt, error: en, message: { en, es } }, 429);
 }
 
 function refusal(word: PartnerCodeRefusal): Response {
@@ -156,7 +214,7 @@ function refusal(word: PartnerCodeRefusal): Response {
 }
 
 /** A refused code's answer body, the same one the check functions send. */
-export function partnerCodeRefusalBody(word: PartnerCodeRefusal): Record<string, unknown> {
+export function partnerCodeRefusalBody(word: PartnerCodeRefusal | PartnerCodesOff): Record<string, unknown> {
   const { en, es } = PARTNER_CODE_SENTENCES[word];
   return { ok: false, code: word, error: en, message: { en, es } };
 }
@@ -168,7 +226,11 @@ export function partnerCodeRefusalBody(word: PartnerCodeRefusal): Record<string,
 // and business-premier-start (a plan, an upgrade, a renewal). Each takes an
 // optional `partner_code` and checks it again here: a check the screen made
 // is never trusted. A refused code stops the start with the check's own word;
-// it never charges the full price instead. Voucher sales take no code.
+// it never charges the full price instead. A code sent while genesis_partners
+// is off stops the start too (partner_codes_off, MESITA-5894): the screen
+// showed the discounted total, so Checkout never opens at the list price
+// behind it; the guest removes the code and Pay shows the full price.
+// Voucher sales take no code.
 //
 // The discount is PARTNER_DISCOUNT_PERCENT of the whole payment, rounded half
 // up to the minor unit: floor((list × 10 + 50) / 100). The charge is list −
@@ -180,7 +242,7 @@ export function partnerCodeRefusalBody(word: PartnerCodeRefusal): Record<string,
 export type StartPartnerCode =
   /** No code sent (missing, null or blank). */
   | { status: "none" }
-  /** genesis_partners is off: the code is ignored and the answer says so. */
+  /** genesis_partners is off: the start refuses with partner_codes_off. */
   | { status: "not_available" }
   | { status: "ok"; code: string }
   | { status: PartnerCodeRefusal };
@@ -239,13 +301,20 @@ export function discountedLines(lines: readonly number[], discountCents: number)
   });
 }
 
+/** The refusal a start answers for its checked code, or null when the
+ *  start goes on (no code, or a good one). Pure. */
+export function startCodeRefusal(code: StartPartnerCode): Record<string, unknown> | null {
+  if (code.status === "not_available") return partnerCodeRefusalBody("partner_codes_off");
+  if (code.status === "not_found" || code.status === "expired" || code.status === "own_code") return partnerCodeRefusalBody(code.status);
+  return null;
+}
+
 /** A start's answer fields for its code: the code, list and discount when
- *  one was applied; `partner_code: "not_available"` when the flag is off. */
+ *  one was applied. */
 export function partnerAnswerFields(
   code: StartPartnerCode,
   price: { list_cents: number; discount_cents: number },
 ): Record<string, unknown> {
-  if (code.status === "not_available") return { partner_code: "not_available" };
   if (code.status !== "ok") return {};
   return { partner_code: code.code, list_cents: price.list_cents, discount_cents: price.discount_cents };
 }
@@ -262,6 +331,11 @@ export function partnerAnswerFields(
 // answer the common case; under a race the database is the last word
 // (admin.ts insertPartnerCode), so two creates at the same instant leave
 // one code. Behind genesis_partners: off, 404 not_available before any read.
+//
+// The answer `taken` says whether a word exists, so each create that reaches
+// that lookup takes a slot of partner_code_checks_per_session, the same
+// budget as the checkout's check: a word cannot be probed faster by creating
+// than by checking (MESITA-5894).
 
 /** How long a new code works. */
 export const PARTNER_CODE_MONTHS = 12;
@@ -278,19 +352,26 @@ export function partnerCodeExpiry(now: number): string {
  *  (a space included), fewer than 4, or more than 15. */
 export type PartnerCodeShapeRefusal = "characters" | "too_short" | "too_long";
 
-/** The reason a typed word cannot be stored, or null when it can. Pure. */
+/** The reason a typed word cannot be stored, or null when it can. The
+ *  characters are checked before upper-casing ("straße" is refused, not
+ *  stored as "STRASSE"). Pure. */
 export function partnerCodeShapeRefusal(raw: string): PartnerCodeShapeRefusal | null {
-  const code = raw.trim().toUpperCase();
-  if (!/^[A-Z0-9]*$/.test(code)) return "characters";
-  if (code.length < 4) return "too_short";
-  if (code.length > 15) return "too_long";
+  const typed = raw.trim();
+  if (!/^[A-Za-z0-9]*$/.test(typed)) return "characters";
+  if (typed.length < 4) return "too_short";
+  if (typed.length > 15) return "too_long";
   return null;
 }
 
-type CreateRefusal = "invalid" | "taken" | "has_active_code" | "not_partner" | "partner_deactivated";
+type CreateRefusal = "invalid" | "taken" | "has_active_code" | "not_partner" | "partner_deactivated" | "try_again" | "limit";
 
 /** The sentences the partners site prints. */
 export const PARTNER_CODE_CREATE_SENTENCES: Record<Exclude<CreateRefusal, "invalid"> | PartnerCodeShapeRefusal, { en: string; es: string }> = {
+  try_again: {
+    en: "Your previous code is still ending. Try again in a minute",
+    es: "Tu código anterior aún está terminando. Intenta de nuevo en un minuto",
+  },
+  limit: PARTNER_CODE_SENTENCES.limit,
   characters: { en: "Use only letters and numbers, no spaces", es: "Usa solo letras y números, sin espacios" },
   too_short: { en: "Use at least 4 letters or numbers", es: "Usa al menos 4 letras o números" },
   too_long: { en: "Use at most 15 letters or numbers", es: "Usa como máximo 15 letras o números" },
@@ -317,8 +398,10 @@ function createRefusal(
  *  400 { ok: false, code: "invalid", reason: "characters" | "too_short" | "too_long", error, message }
  *  403 { ok: false, code: "not_partner", error, message }
  *  404 { ok: false, code: "not_available", error }            genesis_partners off
- *  409 { ok: false, code: "has_active_code", partner_code, error, message }
+ *  409 { ok: false, code: "has_active_code", partner_code, error, message }   partner_code never null
  *  409 { ok: false, code: "taken" | "partner_deactivated", error, message }
+ *  409 { ok: false, code: "try_again", error, message }   the database still holds the last code live
+ *  429 { ok: false, code: "limit", retry_at, error, message }
  *  500 { ok: false, error } */
 export async function createPartnerCode(
   admin: SupabaseClient,
@@ -341,6 +424,14 @@ export async function createPartnerCode(
     const current = partnerCodeView(await readPartnerCodes(admin, partner.id), now);
     if (current?.status === "active") return createRefusal("has_active_code", 409, "has_active_code", { partner_code: current });
 
+    // Past here the answer says whether the word exists: one slot.
+    const take = await limitTake(admin, "partner_code_checks_per_session", limitSubjectId(user.id));
+    if (take.status === "failed") throw new Error(`limit: ${take.error}`);
+    if (take.status === "refused") {
+      console.warn(`[consumer-partner-code-create] limit partner_code_checks_per_session hit by account ${user.id}`);
+      return createRefusal("limit", 429, "limit", { retry_at: take.retryAt });
+    }
+
     const { data: held, error: heldErr } = await admin.from("partner_codes").select("id").eq("code", code).maybeSingle();
     if (heldErr) throw new Error(`partner_codes: ${heldErr.message}`);
     if (held) return createRefusal("taken", 409, "taken");
@@ -348,8 +439,14 @@ export async function createPartnerCode(
     const made = await insertPartnerCode(admin, { partnerId: partner.id, code, expiresAt: partnerCodeExpiry(now) });
     if (made.status === "taken") return createRefusal("taken", 409, "taken");
     if (made.status === "has_active_code") {
+      // The database holds a code live over this instant (23P01): another
+      // create won, or the last code's end is a moment ahead on the
+      // database's clock. Read again: a live one is answered with its code;
+      // else the guest is told to try again, never "you have a code" with
+      // no code.
       const live = partnerCodeView(await readPartnerCodes(admin, partner.id), now);
-      return createRefusal("has_active_code", 409, "has_active_code", { partner_code: live?.status === "active" ? live : null });
+      if (live?.status === "active") return createRefusal("has_active_code", 409, "has_active_code", { partner_code: live });
+      return createRefusal("try_again", 409, "try_again");
     }
     console.log("partner_code_created", JSON.stringify({ partner_id: partner.id, code: made.row.code }));
     return json({ ok: true, partner_code: partnerCodeView([made.row], now) });

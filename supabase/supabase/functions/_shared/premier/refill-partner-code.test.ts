@@ -3,7 +3,8 @@
 // database and a recording Stripe: 10% off the amount the server named,
 // rounded half up (a year of Max 99900 → 89910; the upgrade quote 49315 →
 // 44383); the row stores code, list and discount; a refused code opens no
-// row and no Checkout; flag off ignores the code and says not_available; a
+// row and no Checkout; flag off refuses a sent code (partner_codes_off,
+// MESITA-5894) and opens nothing; a
 // session paid at the list price for a discounted row is never settled; the
 // same guest's open Checkout at another price is closed, not resumed.
 
@@ -202,7 +203,7 @@ Deno.test("money: an unknown, expired, deactivated or own code refuses the start
   }
 });
 
-Deno.test("no code: the purchase is exactly as before; flag off: a sent code is ignored and the answer says not_available", async () => {
+Deno.test("money: no code, the purchase is exactly as before; flag off, a sent code is refused and nothing opens (never the list price behind a discounted button)", async () => {
   const w = world({ kind: "new", level: 0 }, { partners: true });
   const plain = await start(w);
   assertEquals(Object.keys(plain.body).sort(), ["ok", "url"]);
@@ -211,9 +212,14 @@ Deno.test("no code: the purchase is exactly as before; flag off: a sent code is 
   assert(!("partner_code" in w.params[0].metadata));
 
   const off = world({ kind: "new", level: 0 }, { partners: false });
-  const ignored = await start(off, { partner_code: "MESA2026" });
-  assertEquals([ignored.body.ok, ignored.body.partner_code], [true, "not_available"]);
-  assertEquals(off.tables.premier_refill_purchases[0].amount_cents, 99900);
+  const refused = await start(off, { partner_code: "MESA2026" });
+  assertEquals([refused.body.ok, refused.body.code], [false, "partner_codes_off"]);
+  assertEquals(off.tables.premier_refill_purchases.length, 0, "no row");
+  assertEquals(checkouts(off), 0, "no Checkout");
+
+  // Without the code the guest pays the list price, which Pay then shows.
+  const listed = await start(off);
+  assertEquals(listed.body.ok, true);
   assertEquals(off.params[0].line_items[0].price_data.unit_amount, 99900);
 });
 

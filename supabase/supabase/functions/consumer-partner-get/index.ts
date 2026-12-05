@@ -7,7 +7,7 @@
 // not_available and no Stripe call.
 //
 // Body: {}
-// Response: 200 { ok: true, partner: boolean, stripe_status: "none" | "onboarding" | "ready" }
+// Response: 200 { ok: true, partner: boolean, deactivated: boolean, stripe_status: "none" | "onboarding" | "ready", partner_code }
 //         | 404 not_available | 500 | 401 signed out
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

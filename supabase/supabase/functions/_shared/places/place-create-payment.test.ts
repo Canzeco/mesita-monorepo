@@ -1208,7 +1208,7 @@ Deno.test("partner code: a check that cannot run refuses the start (fail closed)
   assertEquals(checkoutsOpened(s), 0);
 });
 
-Deno.test("partner code: no code answers and stores exactly as before; flag off ignores a sent code and says not_available", async () => {
+Deno.test("partner code (money): no code answers and stores exactly as before; flag off refuses a sent code (partner_codes_off) and opens nothing, so the list price is never charged behind a discounted button", async () => {
   const m = memoryDb();
   const s = fakeStripe();
   const p = fakePlaces();
@@ -1223,9 +1223,15 @@ Deno.test("partner code: no code answers and stores exactly as before; flag off 
   const m2 = memoryDb();
   const s2 = fakeStripe();
   const off = await startPlaceCreate(withCodes(startDeps(m2, s2, p.places, PLANS_ON), fakeCodes(false)), { ...START, plan: 1, partnerCode: "MESA2026" });
-  assertEquals([off.body.ok, off.body.amount_cents, off.body.partner_code], [true, 10900, "not_available"]);
-  const offRow = m2.rows.get(String(off.body.row_id))!;
-  assertEquals(offRow.partner_code, undefined);
+  assertEquals([off.status, off.body.ok, off.body.code], [200, false, "partner_codes_off"]);
+  const msg = off.body.message as { en: string; es: string };
+  assert(msg.en && msg.es, "the field prints its sentence");
+  assertEquals(m2.rows.size, 0, "no row");
+  assertEquals(checkoutsOpened(s2), 0, "no Checkout at the list price");
+
+  // The guest removes the code: Pay shows the list price and Checkout charges it.
+  const again = await startPlaceCreate(withCodes(startDeps(m2, s2, p.places, PLANS_ON), fakeCodes(false)), { ...START, plan: 1, partnerCode: null });
+  assertEquals([again.body.ok, again.body.amount_cents], [true, 10900]);
 });
 
 Deno.test("partner code (money): a session paid at the list price for a row that stored a discount is never settled", async () => {

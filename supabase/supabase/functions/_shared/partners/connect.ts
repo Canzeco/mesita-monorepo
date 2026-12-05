@@ -32,6 +32,15 @@
 // out to yet; ready = Stripe says the account's transfers capability is
 // active and it can pay out (partners.payouts_ready).
 //
+// One account per partner and Stripe mode (MESITA-5894). The create carries
+// an idempotency key, so two taps inside Stripe's 24 h window get one
+// account; a second tap while the first is still talking to Stripe (409
+// idempotency_key_in_use) waits a moment and asks once more under the same
+// key. Past the window the key is forgotten, so before any create the
+// accounts made since the partner joined are read and one whose
+// metadata.mesita_partner_id is this partner is taken instead: a create that
+// reached Stripe but whose row write failed is found, never doubled.
+//
 // Everything here is behind the genesis_partners flag: off, both functions
 // answer 404 not_available before any read of partners or any Stripe call.
 // The Connect webhook's account.updated for a partner account
@@ -120,7 +129,50 @@ export type PartnerDeps = {
   stripe: StripeCall | null;
   /** The key's universe. */
   livemode: boolean;
+  /** Waits before the one retry of a create Stripe says is still running
+   *  (tests pass an instant one). */
+  wait?: (ms: number) => Promise<void>;
 };
+
+/** How long a second tap waits for the first tap's create to finish. */
+export const ACCOUNT_KEY_IN_USE_WAIT_MS = 1500;
+/** How many pages of 100 accounts the lookup reads before it gives up and
+ *  creates (the idempotency key still guards the 24 h window). */
+export const ACCOUNT_LOOKUP_PAGES = 10;
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Stripe answers 409 idempotency_key_in_use while a twin request with the
+ *  same key is still running. Pure. */
+export function keyInUse(err: unknown): boolean {
+  return err instanceof StripeError && (err.code === "idempotency_key_in_use" || err.httpStatus === 409);
+}
+
+/** The partner's account already on Stripe in this key's mode, found by its
+ *  metadata among the accounts made since the partner joined (a minute of
+ *  slack for the two clocks), or null. Throws on a failed Stripe read. */
+export async function findPartnerAccount(
+  stripe: StripeCall,
+  partner: { id: string; created_at?: string | null },
+): Promise<Record<string, unknown> | null> {
+  const joined = partner.created_at ? Date.parse(partner.created_at) : NaN;
+  const since = Number.isFinite(joined) ? Math.floor(joined / 1000) - 60 : null;
+  let after: string | null = null;
+  for (let page = 0; page < ACCOUNT_LOOKUP_PAGES; page++) {
+    const list = await stripe("GET", "accounts", {
+      limit: 100,
+      ...(since !== null ? { created: { gte: since } } : {}),
+      ...(after ? { starting_after: after } : {}),
+    });
+    const data = Array.isArray(list.data) ? (list.data as Array<Record<string, unknown>>) : [];
+    const mine = data.find((a) => (a.metadata as Record<string, unknown> | undefined)?.mesita_partner_id === partner.id);
+    if (mine) return mine;
+    if (list.has_more !== true || data.length === 0) return null;
+    after = String(data[data.length - 1].id);
+  }
+  console.warn(`[consumer-partner-onboarding-start] partner ${partner.id}: account lookup stopped after ${ACCOUNT_LOOKUP_PAGES} pages`);
+  return null;
+}
 
 /** consumer-partner-onboarding-start's whole reply, after its door.
  *  Body: { return_url: string }. The first call makes the partners row and
@@ -131,8 +183,10 @@ export type PartnerDeps = {
  *  400 { ok: false, code: "invalid", error }         return_url not Mesita's
  *  404 { ok: false, code: "not_available", error }   genesis_partners off
  *  409 { ok: false, code: "partner_deactivated", error }
+ *  409 { ok: false, code: "no_profile", error }      the guest has no consumers row
  *  502 { ok: false, code: "stripe", error }          Stripe refused or failed
- *  503 { ok: false, code: "stripe_off", error }      no payments key */
+ *  503 { ok: false, code: "stripe_off", error }      no payments key
+ *  500 { ok: false, code: "failed", error }          the row could not be read or written */
 export async function startPartnerOnboarding(deps: PartnerDeps, user: AuthedUser, body: Record<string, unknown>): Promise<Response> {
   const { admin, livemode } = deps;
   if (!(await flagOn(admin, "genesis_partners"))) return partnersNotAvailable();
@@ -150,7 +204,14 @@ export async function startPartnerOnboarding(deps: PartnerDeps, user: AuthedUser
       // Two first taps at once: the unique consumer_id keeps one row, and
       // both read it back.
       const { error } = await admin.from("partners").upsert({ consumer_id: user.id }, { onConflict: "consumer_id", ignoreDuplicates: true });
-      if (error) throw new Error(`partners insert: ${error.message}`);
+      if (error) {
+        // partners.consumer_id points at public.consumers: a guest whose
+        // profile row is missing cannot join until it exists.
+        if ((error as { code?: string }).code === "23503") {
+          return json({ ok: false, code: "no_profile", error: "Finish setting up your Mesita account first" }, 409);
+        }
+        throw new Error(`partners insert: ${error.message}`);
+      }
       partner = await readPartner(admin, user.id);
       if (!partner) throw new Error("partners: the row just written could not be read");
     }
@@ -161,13 +222,11 @@ export async function startPartnerOnboarding(deps: PartnerDeps, user: AuthedUser
     let accountId = partner.stripe_account_id;
     let ready = partner.payouts_ready;
     // None yet, or one from the other Stripe mode (unreachable with this
-    // key): open one. The idempotency key gives two taps at once one account.
+    // key): find the one Stripe already holds for this partner, else open one.
     if (!accountId || partner.stripe_livemode !== livemode) {
-      const created = await stripe("POST", "accounts", partnerAccountParams({ partnerId: partner.id, consumerId: user.id, email: user.emailLower }), {
-        idempotencyKey: partnerAccountKey(partner.id, livemode),
-      });
-      const newId = String(created.id);
-      ready = payoutsReadyFrom(created);
+      const account = await findOrCreateAccount(deps, stripe, partner, user);
+      const newId = String(account.id);
+      ready = payoutsReadyFrom(account);
       let write = admin
         .from("partners")
         .update({ stripe_account_id: newId, stripe_livemode: livemode, payouts_ready: ready })
@@ -206,7 +265,32 @@ export async function startPartnerOnboarding(deps: PartnerDeps, user: AuthedUser
     if (err instanceof StripeError) {
       return json({ ok: false, code: "stripe", error: "Stripe couldn't open the setup right now. Try again in a minute." }, 502);
     }
-    return json({ ok: false, error: "The setup could not be started" }, 500);
+    return json({ ok: false, code: "failed", error: "The setup could not be started" }, 500);
+  }
+}
+
+/** The partner's account in this Stripe mode: the one Stripe already holds
+ *  (findPartnerAccount), else a new one under the idempotency key. A create
+ *  Stripe says is still running under that key (a second tap) waits once and
+ *  asks again under the same key, which answers the first tap's account. */
+async function findOrCreateAccount(
+  deps: PartnerDeps,
+  stripe: StripeCall,
+  partner: PartnerRow,
+  user: AuthedUser,
+): Promise<Record<string, unknown>> {
+  const found = await findPartnerAccount(stripe, partner);
+  if (found) return found;
+  const create = () =>
+    stripe("POST", "accounts", partnerAccountParams({ partnerId: partner.id, consumerId: user.id, email: user.emailLower }), {
+      idempotencyKey: partnerAccountKey(partner.id, deps.livemode),
+    });
+  try {
+    return await create();
+  } catch (err) {
+    if (!keyInUse(err)) throw err;
+    await (deps.wait ?? sleep)(ACCOUNT_KEY_IN_USE_WAIT_MS);
+    return await create();
   }
 }
 
@@ -219,7 +303,11 @@ export async function startPartnerOnboarding(deps: PartnerDeps, user: AuthedUser
  *  its expiry, or else the last one with why it ended (status expired or
  *  deactivated, ended_at); null when the guest never had one.
  *
- *  200 { ok: true, partner: boolean, stripe_status: "none" | "onboarding" | "ready",
+ *  partner is true while the guest is in the program; deactivated is true
+ *  when they were in it and left (or were removed), so the console says so
+ *  (MESITA-5894). A partner who left reads their last code as deactivated.
+ *
+ *  200 { ok: true, partner: boolean, deactivated: boolean, stripe_status: "none" | "onboarding" | "ready",
  *        partner_code: { code, status, created_at, expires_at, ended_at } | null }
  *  404 { ok: false, code: "not_available", error }   genesis_partners off
  *  500 { ok: false, error }                          the row could not be read */
@@ -231,12 +319,12 @@ export async function answerPartnerGet(deps: PartnerDeps, user: AuthedUser, now:
   let code: PartnerCodeView | null = null;
   try {
     partner = await readPartner(admin, user.id);
-    if (partner) code = partnerCodeView(await readPartnerCodes(admin, partner.id), now);
+    if (partner) code = partnerCodeView(await readPartnerCodes(admin, partner.id), now, partner.deactivated_at);
   } catch (err) {
     console.error(`[consumer-partner-get] ${user.id}: ${errorMessage(err)}`);
     return json({ ok: false, error: "Partners could not be read" }, 500);
   }
-  if (partner && partner.stripe_account_id && partner.stripe_livemode === livemode && !partner.payouts_ready && deps.stripe) {
+  if (partner && !partner.deactivated_at && partner.stripe_account_id && partner.stripe_livemode === livemode && !partner.payouts_ready && deps.stripe) {
     try {
       partner = await refreshPartnerAccount(admin, deps.stripe, partner);
     } catch (err) {
@@ -246,25 +334,34 @@ export async function answerPartnerGet(deps: PartnerDeps, user: AuthedUser, now:
   return json({
     ok: true,
     partner: !!partner && !partner.deactivated_at,
+    deactivated: !!partner?.deactivated_at,
     stripe_status: partnerStatus(partner, livemode),
     partner_code: code,
   });
 }
 
-/** Re-reads the partner's account from Stripe and stores payouts_ready when
- *  it changed. Throws on a failed Stripe call or write. */
+/** Re-reads the partner's account from Stripe and writes payouts_ready from
+ *  it, every time (MESITA-5894: a row another writer changed since the read
+ *  is not compared against a stale snapshot). The write holds only while the
+ *  row still names this account; when it no longer does (onboarding replaced
+ *  it meanwhile) nothing is written and the row as it is now is answered.
+ *  Throws on a failed Stripe call, write or read. */
 export async function refreshPartnerAccount(admin: SupabaseClient, stripe: StripeCall, partner: PartnerRow): Promise<PartnerRow> {
   if (!partner.stripe_account_id) return partner;
   const account = await stripe("GET", `accounts/${partner.stripe_account_id}`);
   const ready = payoutsReadyFrom(account);
-  if (ready === partner.payouts_ready) return partner;
-  const { error } = await admin
+  const { data, error } = await admin
     .from("partners")
     .update({ payouts_ready: ready })
     .eq("id", partner.id)
-    .eq("stripe_account_id", partner.stripe_account_id);
+    .eq("stripe_account_id", partner.stripe_account_id)
+    .select(PARTNER_COLUMNS);
   if (error) throw new Error(`partners update: ${error.message}`);
-  return { ...partner, payouts_ready: ready };
+  const row = Array.isArray(data) ? (data[0] as PartnerRow | undefined) : undefined;
+  if (row) return { ...partner, ...row };
+  // 0 rows: the row no longer names this account. Answer it as it is.
+  if (!partner.consumer_id) return partner;
+  return (await readPartner(admin, partner.consumer_id)) ?? partner;
 }
 
 /** The Connect webhook's account.updated for a partner's account. Stripe
