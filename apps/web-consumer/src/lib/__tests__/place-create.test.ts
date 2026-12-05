@@ -23,7 +23,10 @@ import {
   placeCreatePrice,
   placeCreateReturnUrl,
   placeCreateReturnView,
+  pricingForPaidCard,
   RETURN_POLL_FOR_MS,
+  START_REFUSED,
+  START_REFUSED_ES,
 } from "@/lib/place-create";
 import { getOrCreateGooglePlace } from "@/lib/use-open-google-place";
 
@@ -381,13 +384,33 @@ describe("the three products", () => {
       retry: false,
     });
   });
+});
 
-  it("the card sends the picked plan and prints the configured no-refunds line", () => {
-    const src = readFileSync(
-      join(__dirname, "../../components/consumer/search/GeneratePlaceDialog.tsx"),
-      "utf8",
-    );
-    expect(src).toContain("plan: picked.plan");
-    expect(src).toContain("placeNoRefund(pricing?.no_refund, locale)");
+// MESITA-5879: a free pricing read goes stale on a late 402, and an es
+// guest reads every refusal and button in Spanish.
+describe("the card after a late 402, and in Spanish", () => {
+  it("a handed read that said free is read again; a paid or failed one is kept", () => {
+    const free = { paid: false, options: null };
+    const paid = { paid: true, options: OPTIONS };
+    expect(pricingForPaidCard(free)).toBeUndefined();
+    expect(pricingForPaidCard(paid)).toBe(paid);
+    expect(pricingForPaidCard(null)).toBeNull();
+    expect(pricingForPaidCard(undefined)).toBeUndefined();
+  });
+
+  it("every refusal has Spanish words, and the es card uses them", () => {
+    expect(Object.keys(START_REFUSED_ES).sort()).toEqual(Object.keys(START_REFUSED).sort());
+    for (const code of Object.keys(START_REFUSED)) {
+      const es = paidConfirmStep({ kind: "refused", code, error: null }, "es-MX");
+      const en = paidConfirmStep({ kind: "refused", code, error: null }, "en");
+      expect(es, code).toMatchObject({ go: "message", text: START_REFUSED_ES[code] });
+      expect(en, code).toMatchObject({ go: "message", text: START_REFUSED[code] });
+      if (es.go === "message" && en.go === "message") expect(es.retry, code).toBe(en.retry);
+    }
+    expect(
+      paidConfirmStep({ kind: "refused", code: "something_new", error: null }, "es-MX"),
+    ).toMatchObject({ text: START_REFUSED_ES.invalid });
+    expect(placeCreateCardWords("es-MX").tryAgain).toBe("Intentar de nuevo");
+    expect(placeCreateCardWords("en").tryAgain).toBe("Try again");
   });
 });

@@ -102,6 +102,7 @@ import {
   placeCreateOptionRow,
   placeCreatePrice,
   placeCreateReturnUrl,
+  pricingForPaidCard,
 } from "@/lib/place-create";
 import {
   getOrCreateGooglePlace,
@@ -251,9 +252,10 @@ function GenerateBody({
   const handedPreview = target.preview !== undefined;
   // The pricing read (its three options and the no-refunds line): handed by
   // Add a place, else read once when the card turns paid. undefined: not
-  // read yet; null: the read failed (the one-price card).
+  // read yet; null: the read failed (the one-price card). A handed read that
+  // said free (paid:false) is read again once the card is paid (MESITA-5879).
   const [pricing, setPricing] = useState<PlaceCreatePricing | null | undefined>(
-    target.pricing,
+    target.priceCents != null ? pricingForPaidCard(target.pricing) : target.pricing,
   );
   const [plan, setPlan] = useState<PlaceCreatePlan | null>(null);
   const locale = useLocale();
@@ -319,6 +321,9 @@ function GenerateBody({
       const cents = paymentRequiredCents(err);
       if (cents !== null) {
         setPaidCents(cents);
+        // Charging turned on since the pricing read: read it again so the
+        // card offers the options (MESITA-5879).
+        setPricing(pricingForPaidCard);
         setPhase("confirm");
         onBusy(false);
         return;
@@ -356,7 +361,7 @@ function GenerateBody({
         return;
       }
     }
-    const step = paidConfirmStep(answer);
+    const step = paidConfirmStep(answer, locale);
     if (step.go === "checkout") {
       // The page leaves; the card holds "Opening checkout…" until it does.
       window.location.assign(step.url);
@@ -410,7 +415,10 @@ function GenerateBody({
   const picked = options
     ? pickedPlaceCreateOption(options, plan ?? defaultPlaceCreatePlan(options))
     : null;
-  const words = options ? placeCreateCardWords(locale) : null;
+  // The card's buttons read the guest's language; the option words only on
+  // the three-option card (MESITA-5879).
+  const cardWords = placeCreateCardWords(locale);
+  const words = options ? cardWords : null;
   // What the card sells, at its list price; a partner code charges less.
   const listCents = picked ? picked.total_cents : paidCents;
   const price =
@@ -595,19 +603,17 @@ function GenerateBody({
                 <Sparkles className="h-4 w-4" aria-hidden />
               )}
               {failed
-                ? "Try again"
+                ? cardWords.tryAgain
                 : price
-                  ? words
-                    ? words.pay(price)
-                    : `Pay ${price} · Add to Mesita`
-                  : "Add"}
+                  ? cardWords.pay(price)
+                  : cardWords.add}
             </button>
             <button
               type="button"
               onClick={cancel}
               className="text-muted-foreground hover:text-foreground h-10 w-full rounded-xl text-sm font-semibold transition"
             >
-              {words ? words.cancel : "Cancel"}
+              {cardWords.cancel}
             </button>
           </div>
           <div
