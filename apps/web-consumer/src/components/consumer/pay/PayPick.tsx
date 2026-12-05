@@ -325,8 +325,10 @@ function SearchHit({
   const t = useT();
   // ASK BEFORE PAY (Pato, 2026-12-04, MESITA-5782): a hit is not in the
   // loaded list, so on Pay Bill its flag is read first. Loading or a failed
-  // read: no button; false: "No checkout here"; true: Pay.
-  const checkout = usePayPlaceCheckout(id && door === "pay" ? id : null);
+  // read: no button; false: "No checkout here"; true: Pay. A FAILED READ
+  // SAYS SO (MESITA-5908): a gray note under the name and a Try again that
+  // asks once more; an answer is kept per place, so typing never re-asks.
+  const { ok: checkout, failed: checkoutFailed, retry: retryCheckout } = usePayPlaceCheckout(id && door === "pay" ? id : null);
   return (
     <article className={CARD} data-pay-search-hit>
       <div className="flex min-h-12 min-w-0 items-center gap-3">
@@ -336,6 +338,9 @@ function SearchHit({
           {hit.secondaryText ? <span className="text-muted-foreground block truncate text-sm">{hit.secondaryText}</span> : null}
           {id && door === "pay" && checkout === false ? (
             <span className="text-muted-foreground block text-sm leading-tight" data-pay-no-checkout>{t("pay.noCheckout")}</span>
+          ) : null}
+          {id && door === "pay" && checkoutFailed ? (
+            <span className="text-muted-foreground block text-sm leading-tight" data-pay-checkout-failed>{t("pay.checkoutReadFailed")}</span>
           ) : null}
         </span>
         {id ? null : (
@@ -352,6 +357,10 @@ function SearchHit({
             <div className="flex">
               <PayBox name={hit.mainText} onPay={() => onPay(id)} />
             </div>
+          ) : checkoutFailed ? (
+            <button type="button" onClick={retryCheckout} className={cn(BTN, "bg-muted text-foreground w-full")} data-pay-checkout-retry>
+              {t("pay.checkoutRetry")}
+            </button>
           ) : null
         ) : (
           <BuyCredits name={hit.mainText} onBuy={() => onPick(id, null)} />

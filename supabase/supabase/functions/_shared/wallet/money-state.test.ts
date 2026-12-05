@@ -123,6 +123,19 @@ Deno.test("Mesita's vouchers switch (MESITA-5557) is above the owner's: every vo
   assertEquals(moneyState({ ...allOn, voucher_200: false, admin_vouchers_off: false }, can, null).sell, ["voucher_welcome", "voucher_1000", "voucher_5000"]);
 });
 
+Deno.test("the owner's Pay Bill switch off (MESITA-5908): a guest holding credit is not offered a credit Pay; absent reads on, as the bill-open gate", () => {
+  // Credit held, no account: was "credit" while the owner's switch was off.
+  const held = { spendable_cents: 500 };
+  assertEquals(moneyState({ ...allOn, cash_payments: false }, cannot, held).pay, "none");
+  assertEquals(moneyState({ ...allOn, cash_payments: false }, can, held).pay, "none");
+  assertEquals(moneyState({ ...allOn, cash_payments: false }, can, null).pay, "none");
+  // The switch on, or the column absent: the guest pays with credit.
+  assertEquals(moneyState({ ...allOn, cash_payments: true }, cannot, held).pay, "credit");
+  assertEquals(moneyState(off, cannot, held).pay, "credit");
+  // Vouchers are not its business.
+  assertEquals(moneyState({ ...allOn, cash_payments: false }, can, held).sell.length, 4);
+});
+
 Deno.test("Mesita's Pay Bill switch (MESITA-5557): no way to pay here, cash and credit included; vouchers are not its business", () => {
   const stopped = moneyState({ ...allOn, admin_pay_off: true }, can, { spendable_cents: 500 });
   assertEquals(stopped.pay, "none");
