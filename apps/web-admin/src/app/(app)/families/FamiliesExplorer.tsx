@@ -97,7 +97,10 @@ function FamiliesList({ families }: { families: FamilyRow[] }) {
       right={<Count n={families.length} />}
       subtitle="What the Description step picks from, carefully, within the Limits above. Each family's meaning is what the model reads."
     >
-      {/* A phone stacks the meaning under its chip; from sm they share a line. */}
+      {families.length === 0 ? (
+        <EmptyState className="mt-4">No families loaded.</EmptyState>
+      ) : (
+      /* A phone stacks the meaning under its chip; from sm they share a line. */
       <ul className="divide-border mt-4 divide-y">
         {families.map((family) => (
           <li
@@ -116,6 +119,7 @@ function FamiliesList({ families }: { families: FamilyRow[] }) {
           </li>
         ))}
       </ul>
+      )}
     </SectionCard>
   );
 }

@@ -187,7 +187,7 @@ export function MoneyConfigCard({
               <MoneyNumber name="waiter_grace_seconds" cfg={cfg} limits={limits} pending={pending} onChange={set} />
             </div>
           </div>
-          {!limits ? <Notice>The server sent no ranges, so the numbers are read-only. Reload in a few minutes.</Notice> : null}
+          {!limits ? <Notice tone="warning">The server sent no ranges, so the numbers are read-only. Reload in a few minutes.</Notice> : null}
 
           <div>
             <SaveRow
@@ -220,7 +220,7 @@ export function MoneyConfigCard({
               </p>
             </div>
             {fx === null ? (
-              <Notice>The server sent no exchange rate. Reload in a few minutes.</Notice>
+              <Notice tone="warning">The server sent no exchange rate. Reload in a few minutes.</Notice>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
                 {fx.map((row) => (

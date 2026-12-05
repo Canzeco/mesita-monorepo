@@ -87,7 +87,7 @@ export default function CostPage() {
             ))}
           </section>
         ))}
-        <Notice>
+        <Notice tone="info">
           A page load pays nothing. Over the first 300 unique viewers the variable side is about{" "}
           {usd(window.fast)} of Fast Update, {usd(window.deepUpdate)} of Deep Update, and one Enrich at{" "}
           {usd(window.enrich)}. Create stays in Fixed.

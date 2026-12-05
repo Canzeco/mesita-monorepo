@@ -165,7 +165,7 @@ export function MoneyIssuesCard({ initial, loadError }: { initial: MoneyIssues |
     >
       <div className="mt-4 flex flex-col gap-6" data-admin-money-issues-card>
         {loadError ? <Notice>{`Couldn't load money issues: ${loadError}`}</Notice> : null}
-        {done ? <Notice>{done}</Notice> : null}
+        {done ? <Notice tone="success">{done}</Notice> : null}
 
         <Part icon={<WarningIcon aria-hidden />} title="Nightly money check" subtitle="Runs every night at 3:00 Monterrey time. A finding stays here until a later check no longer sees it, or you mark it resolved.">
           {failedChecks.map((c) => (

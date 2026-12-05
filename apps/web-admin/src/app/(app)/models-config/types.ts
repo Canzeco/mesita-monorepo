@@ -20,6 +20,7 @@
 
 import type { PerplexityPreset } from "../enricher-config/actions";
 import { COST_RATES } from "../enricher-config/cost-model";
+import { money } from "@/lib/format";
 import {
   ENRICHER_TIER_MODELS,
   type SynthesisQuality,
@@ -122,10 +123,11 @@ export function changedEnricherFields(
   return patch;
 }
 
-// What the one tier costs, from Creation's cost model (one rate card, not two).
+// What the one tier costs, from Creation's cost model (one rate card, not two),
+// in the console's one money format: "~US$0.0015", never a bare "$" (MESITA-5759).
 const TIER_PRICE: Record<"writing" | "photos", string> = {
-  writing: `~$${COST_RATES.synthEfficient} per place`,
-  photos: `~$${COST_RATES.visionEfficient} per photo`,
+  writing: `~${money(COST_RATES.synthEfficient * 100, "USD", { digits: 4 })} per place`,
+  photos: `~${money(COST_RATES.visionEfficient * 100, "USD", { digits: 4 })} per photo`,
 };
 
 /** The model a tier row runs and what it costs (one tier since MESITA-3966). */
