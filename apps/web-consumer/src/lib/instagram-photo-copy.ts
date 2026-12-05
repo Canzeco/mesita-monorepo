@@ -1,6 +1,5 @@
 // The Instagram photo switch's states and button (MESITA-5233). The phone app
-// holds its table in
-// apps/mobile-consumer/src/features/identity/instagram-photo-copy.ts: change
+// reads the same lines from its own me.instagram catalog (MESITA-5941): change
 // both together. The server decides the state (consumer-profile-get's
 // instagram_photo_state, _shared/social/instagram-photo.ts photoState).
 //

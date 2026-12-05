@@ -463,6 +463,9 @@
     "instagram": {
       "dmOff": "La verificación por DM está apagada por ahora. Tu usuario quedó guardado.",
       "photoNotSaved": "No pudimos guardar tu elección de foto. Inténtalo de nuevo, o Skip y elígela en Me › Instagram.",
+      "useButton": "Usar mi foto de Instagram",
+      "usePhoto": "Usar foto",
+      "cancel": "Cancelar",
       "acknowledge": "@{{handle}} es mi propia cuenta de Instagram y acepto que Mesita use su foto de perfil como mi foto.",
       "addLine": "Agrega tu usuario de Instagram. Solo aparece en Social si eliges Public + Instagram.",
       "ask": {

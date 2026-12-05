@@ -40,16 +40,34 @@ function routeId(payload: Record<string, unknown> | null, key: string): string |
   return value && UUID.test(value) ? value : null;
 }
 
+/** Where a notice's View goes: read from the payload once, when the list is
+ *  read; it does not depend on the language. */
+export function noticeView(kind: string, payload: Record<string, unknown> | null): NoticeView | null {
+  if (kind === "credit_ready" || kind === "credit_arrived") {
+    const placeId = routeId(payload, "place_id");
+    return placeId ? { placeId } : null;
+  }
+  if (kind === "bill_paid") {
+    // MESITA-5809: it opens the visit's ticket (the visit is the bill).
+    const visitId = routeId(payload, "key");
+    return visitId ? { visitId } : null;
+  }
+  // A ticket that ended (MESITA-5236): Pay's QR, as on the web.
+  if (kind === "ticket_ended") return { payCode: true };
+  const reservationId = routeId(payload, "reservation_id");
+  return reservationId ? { reservationId } : null;
+}
+
 /** The sentence Me › Notifications shows, the same words as the web's
- *  me.notifications lines (MESITA-5833), read when the list is read. */
-export function noticeSentence(kind: string, payload: Record<string, unknown> | null): { sentence: string; view: NoticeView | null } {
+ *  me.notifications lines (MESITA-5833). Read when the row is drawn
+ *  (MESITA-5941), so a language switch in Settings rewrites every row
+ *  without a refetch. */
+export function noticeSentence(kind: string, payload: Record<string, unknown> | null): string {
   const place = text(payload, "place_name") ?? "Mesita";
   if (kind === "credit_ready") {
     const amount = cents(payload);
     const currency = text(payload, "currency");
-    const sentence = amount !== null && amount > 0 && currency ? say("me.notifications.ready.amount", { place, amount: moneyLabel(amount, currency) }) : say("me.notifications.ready.noAmount", { place });
-    const placeId = routeId(payload, "place_id");
-    return { sentence, view: placeId ? { placeId } : null };
+    return amount !== null && amount > 0 && currency ? say("me.notifications.ready.amount", { place, amount: moneyLabel(amount, currency) }) : say("me.notifications.ready.noAmount", { place });
   }
   if (kind === "credit_arrived") {
     // MESITA-5757, the web's creditArrivedWords: "MX$1,000 in credits at
@@ -59,29 +77,26 @@ export function noticeSentence(kind: string, payload: Record<string, unknown> | 
     const currency = text(payload, "currency");
     const arrived = amount !== null && amount > 0 && currency ? say("me.notifications.arrived.amount", { place, amount: moneyLabel(amount, currency) }) : say("me.notifications.arrived.noAmount", { place });
     const extra = bonus !== null && bonus > 0 && currency ? ` ${say("me.notifications.arrived.bonus", { bonus: moneyLabel(bonus, currency), wait: bonusWait(num(payload, "bonus_wait_minutes")) })}` : "";
-    const placeId = routeId(payload, "place_id");
-    return { sentence: `${arrived}${extra}`, view: placeId ? { placeId } : null };
+    return `${arrived}${extra}`;
   }
   if (kind === "bill_paid") {
     // MESITA-5809, the web's bill_paid row: "{place} · MX$1,150 paid." in the
-    // app's language; it opens the visit's ticket (the visit is the bill).
+    // app's language.
     const amount = cents(payload);
     const currency = text(payload, "currency");
     const line = amount !== null && amount > 0 && currency
       ? i18n.t("notifications.billPaid", { amount: moneyLabel(amount, currency) })
       : i18n.t("notifications.billPaidNoAmount");
-    const visitId = routeId(payload, "key");
-    return { sentence: `${place} · ${line}`, view: visitId ? { visitId } : null };
+    return `${place} · ${line}`;
   }
   if (kind === "ticket_ended") {
     // MESITA-5236, the web's ticketEndedReason: "Your ticket at {place} ended:
     // …". Rows from before it carry only `left`.
     const ended = text(payload, "ended");
     const why = ended === "waiter" ? "waiter" : ended === "timer" ? "timer" : text(payload, "left") === "guest" ? "guestLeft" : "waiterLeft";
-    return { sentence: say("me.notifications.ticketEnded", { place, reason: i18n.t(`me.notifications.ended.${why}`) }), view: { payCode: true } };
+    return say("me.notifications.ticketEnded", { place, reason: i18n.t(`me.notifications.ended.${why}`) });
   }
-  const reservationId = routeId(payload, "reservation_id");
   const outcome = text(payload, "outcome");
   const key = outcome && OUTCOMES.has(outcome) ? outcome : "other";
-  return { sentence: say(`me.notifications.outcome.${key}`, { place }), view: reservationId ? { reservationId } : null };
+  return say(`me.notifications.outcome.${key}`, { place });
 }
