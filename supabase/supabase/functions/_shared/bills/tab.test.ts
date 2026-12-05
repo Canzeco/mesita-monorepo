@@ -2,7 +2,7 @@
 // that live doors still use (MESITA-5239 removed the guest-led tab doors).
 
 import { assertEquals } from "jsr:@std/assert@1";
-import { callTabRpc, effectiveStatus, guestTabView, guestRefusal, hashTabToken, rpcRefusal, type TabPartRow, type TabRow, tabMoney } from "./tab.ts";
+import { callTabRpc, guestTabView, guestRefusal, hashTabToken, rpcRefusal, type TabPartRow, type TabRow, tabMoney } from "./tab.ts";
 
 const TOKEN = "AbCdEfGhIjKlMnOpQrStUv";
 const TAB = "00000000-0000-4000-8000-000000003562";
@@ -20,7 +20,7 @@ Deno.test("the token is stored as a 64-character hash", async () => {
 
 function tab(over: Partial<TabRow> = {}): TabRow {
   return {
-    id: TAB, place_id: TAB, consumer_id: REQ, status: "paying", currency: "mxn", livemode: false,
+    id: TAB, place_id: TAB, consumer_id: REQ, status: "accepted", currency: "mxn", livemode: false,
     bill_cents: 32000, tip_cents: 4500, ticket: null, bill_version: 2, staff_key_hash: "x".repeat(64),
     credit_cents: 22000, cash_bill_cents: 10000, cash_tip_cents: 4500, card_bill_cents: 0, card_tip_cents: 0,
     cash_received_cents: null, billed_at: null, paying_at: null, paid_at: null,
@@ -39,12 +39,23 @@ Deno.test("tabMoney: the cash due is the cash bill part plus the cash tip", () =
   assertEquals(tabMoney(tab()).cash_due_cents, 14500);
 });
 
-Deno.test("a stale tab reads expired, unless a part is in flight or paid", () => {
-  const late = Date.parse("2026-11-09T11:00:00Z");
-  assertEquals(effectiveStatus(tab({ status: "billed" }), [], late), "expired");
-  assertEquals(effectiveStatus(tab(), [part()], late), "paying");
-  assertEquals(effectiveStatus(tab(), [part({ status: "paid", paid_at: "2026-11-09T10:10:00Z" })], late), "paid");
-  assertEquals(effectiveStatus(tab({ status: "billed" }), [], Date.parse("2026-11-09T10:10:00Z")), "billed");
+// MESITA-5810: the refusals once named after the older tab words keep their
+// sentence and HTTP status under their new names; the old names are no
+// refusal of their own.
+Deno.test("a refusal renamed from a tab word answers the same sentence and status", () => {
+  const same: Array<[string, number, string]> = [
+    ["not_billed", 409, "The waiter has not sent the bill yet"],
+    ["bill_sent", 409, "The waiter already sent the bill"],
+    ["guest_paying", 409, "The guest is already paying this tab"],
+    ["unpaid", 409, "This payment is not paid yet"],
+  ];
+  for (const [code, status, error] of same) {
+    const r = rpcRefusal({ ok: false, code });
+    assertEquals([r.status, r.code, r.error], [status, code, error]);
+  }
+  for (const old of ["waiting" + "_bill", "billed", "paying", "not" + "_paid"]) {
+    assertEquals(rpcRefusal({ ok: false, code: old }).error, "That did not go through");
+  }
 });
 
 Deno.test("an RPC error that is no refusal throws", async () => {
@@ -73,7 +84,6 @@ Deno.test("a guest's refused tap reads back as its refusal", async () => {
 
 // ━━━ MESITA-3772: guest tabs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-const NOW = Date.parse("2026-11-09T10:10:00Z");
 
 function guestTab(over: Partial<TabRow> = {}): TabRow {
   return tab({ verified_at: null, credit_cents: 0, cash_bill_cents: 10000, cash_tip_cents: 0, card_bill_cents: 20000, ...over });
@@ -103,7 +113,7 @@ Deno.test("a ticket already paid reads back as its refusal: another guest's, or 
 });
 
 Deno.test("guest view: each part says what it charged, and the timeline is there (MESITA-3780)", () => {
-  const extra = { placeName: null, spendableCents: 0, cashOk: true, nowMs: NOW, ticket: { ticket_status: "in_progress" as const, cancel_reason: null } };
+  const extra = { placeName: null, spendableCents: 0, cashOk: true, ticket: { ticket_status: "in_progress" as const, cancel_reason: null }, state: "accepted" as const };
   const v = guestTabView(guestTab({ created_at: "2026-11-09T09:30:00Z", billed_at: "2026-11-09T09:40:00Z" }),
     [cardPart({ tip_cents: 1500 }), cashPart({ id: "cash", part: "outside" })], extra);
   const [card, cash] = v.parts;
@@ -114,10 +124,11 @@ Deno.test("guest view: each part says what it charged, and the timeline is there
   assertEquals(JSON.stringify(v).includes("proof_token"), false);
 });
 
-Deno.test("MESITA-5543: the guest's tab carries the bill's catalog status and cancel reason beside the older word", () => {
-  const extra = { placeName: null, spendableCents: 0, cashOk: true, nowMs: Date.parse("2026-11-09T10:10:00Z") };
-  const live = guestTabView(tab(), [], { ...extra, ticket: { ticket_status: "in_progress", cancel_reason: null } });
-  assertEquals([live.status, live.ticket_status, live.cancel_reason], ["paying", "in_progress", null]);
-  const ended = guestTabView(tab({ status: "cancelled" }), [], { ...extra, ticket: { ticket_status: "cancelled", cancel_reason: "waiter_cancelled" } });
-  assertEquals([ended.status, ended.ticket_status, ended.cancel_reason], ["cancelled", "cancelled", "waiter_cancelled"]);
+Deno.test("MESITA-5810: the guest's tab carries the catalog status, cancel reason and handshake step, no older tab word", () => {
+  const extra = { placeName: null, spendableCents: 0, cashOk: true };
+  const live = guestTabView(tab(), [], { ...extra, ticket: { ticket_status: "in_progress", cancel_reason: null }, state: "accepted" });
+  assertEquals([live.state, live.ticket_status, live.cancel_reason], ["accepted", "in_progress", null]);
+  assertEquals("status" in live, false);
+  const ended = guestTabView(tab({ status: "cancelled" }), [], { ...extra, ticket: { ticket_status: "cancelled", cancel_reason: "waiter_cancelled" }, state: "cancelled" });
+  assertEquals([ended.state, ended.ticket_status, ended.cancel_reason], ["cancelled", "cancelled", "waiter_cancelled"]);
 });

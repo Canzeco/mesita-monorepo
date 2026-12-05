@@ -5,7 +5,7 @@ import { CheckCircle2 } from "lucide-react";
 import { clockTime } from "@mesita/place-profile/lib/money";
 import { Button } from "@/components/ui/button";
 import { EFError } from "@/lib/api/_invoke";
-import { apiGetTab, type GuestTab, type TabRead } from "@/lib/api/tab";
+import { apiGetTab, type GuestTab, type TabRead, tabOutcome } from "@/lib/api/tab";
 import { money, type PayPlace } from "@/lib/api/wallet";
 import { cn } from "@/lib/utils";
 import { GuestPayLoading } from "./GuestPayLoading";
@@ -30,7 +30,6 @@ import { QUIET_BUTTON_CLASS } from "./pay-common";
 const FAST_MS = 1_500;
 const MID_MS = 5_000;
 const SLOW_MS = 10_000;
-const FINAL = new Set(["paid", "expired", "cancelled"]);
 
 export type TabStart = { kind: "tab"; tabId: string };
 
@@ -82,7 +81,8 @@ export function TabView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const final = tab !== null && FINAL.has(tab.status ?? "");
+  const outcome = tab === null ? null : tabOutcome(tab);
+  const final = outcome !== null;
 
   // The poll: a setTimeout chain, fast while things move, slower when they
   // don't; paused while hidden; stopped when the tab is final.
@@ -95,7 +95,7 @@ export function TabView({
       apiGetTab(getSupabase(), tabId)
         .then((r) => {
           if (cancelled) return;
-          const key = `${r.tab.status}|${r.tab.updated_at}`;
+          const key = `${r.tab.ticket_status}|${r.tab.state}|${r.tab.updated_at}`;
           if (key !== lastChange.current.key) lastChange.current = { at: Date.now(), key };
           take(r);
         })
@@ -189,14 +189,14 @@ export function TabView({
     );
   }
 
-  if (tab.status === "paid") return <PaidScreen tab={tab} onDone={onDone} />;
+  if (outcome === "paid") return <PaidScreen tab={tab} onDone={onDone} />;
 
   // An old waiter tab that never closed.
   const placeName = tab.place.name ?? "this place";
   return (
     <Shell>
       <div className="border-border bg-card rounded-2xl border px-4 py-4" role="status">
-        <p className="text-base font-semibold">{tab.status === "expired" ? "This bill expired" : "This bill was cancelled"}</p>
+        <p className="text-base font-semibold">{outcome === "expired" ? "This bill expired" : "This bill was cancelled"}</p>
         <p className="text-muted-foreground mt-1 text-sm">Nothing was paid at {placeName}.</p>
       </div>
       <button type="button" className={cn(QUIET_BUTTON_CLASS, "mt-auto")} onClick={onDone}>

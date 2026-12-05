@@ -4,7 +4,7 @@
 // tab. One tab row, its payment rows, the guest's spendable credit here and
 // the place's Cash Payments switch. Cheap on purpose: the Pay screen polls it
 // about every 1.5 s while waiting for the bill, backing off, and stops when
-// hidden or the tab is final (paid, expired, cancelled).
+// hidden or the ticket is final (ticket_status completed or cancelled).
 //
 // MESITA-4708: no card part for a bill. `rates` is cash_available only; the
 // saved cards (`with_cards`), the card part's poll (`card_action`,
@@ -21,7 +21,8 @@
 // (sent only when the phone lost it) answers `token` and `qr_url` for the
 // guest's own guest tab before its window ends, and the older QR stops
 // working. A plain read never re-mints.
-// Response: { ok: true, tab: { tab_id, place, status, currency, bill_cents,
+// Response: { ok: true, tab: { tab_id, place, ticket_status, cancel_reason,
+//             state, currency, bill_cents,
 //             tip_suggested_cents, bill_version, ticket,
 //             spendable_cents, rates: { cash_available }, credit_cents,
 //             cash_bill_cents, cash_tip_cents, cash_due_cents,
@@ -31,7 +32,9 @@
 //   MESITA-5543: `tab.ticket_status` (in_progress | completed | cancelled) is
 //   the bill's status in the ticket catalog and `tab.cancel_reason` why a
 //   cancelled one ended (the catalog's VISIT_CANCEL_REASONS key; else null).
-//   `tab.status` stays the older tab word for installed builds.
+//   MESITA-5810: `tab.state` is the handshake's step (billState: open, sent,
+//   accepted, confirming, declined, paid, cancelled, expired), a step and
+//   not a status. No older tab word is sent.
 //   `tab.table` and `tab.my_share_tab_id` are always null and `tab.origin`
 //   always "guest" since split bills and waiter tabs went (MESITA-5456).
 //   MESITA-4747: `back` is the Back this paid bill earned (Pato: "Visit

@@ -11,7 +11,7 @@ import { readVoucherPlace } from "../wallet/wallet.ts";
 import { readPlaceBalance, voucherOffer } from "../wallet/vouchers.ts";
 import { prepayTip } from "./prepay-tip.ts";
 import { billAsTab, callTabRpc, guestTabView, hashTabToken, mintTabToken, readBillParts, tabUrl } from "./tab.ts";
-import { billTicket, endTicket, readBill } from "./pay-bill.ts";
+import { billState, billTicket, endTicket, readBill } from "./pay-bill.ts";
 
 /** Cash Payments as a bill that is already open reads it (MESITA-5647).
  *  Mesita's Pay Bill switch (`admin_pay_off`, MESITA-5557) stops a bill being
@@ -99,8 +99,8 @@ export async function pollGuestTab(
       // Cash Payments (MESITA-3589), Mesita's Pay Bill switch aside: this
       // bill is open, and the server still takes its payment (MESITA-5647).
       cashOk: openBillCashOk(settings),
-      nowMs,
       ticket: billTicket(bill, nowMs),
+      state: billState(bill, nowMs),
     }),
     back,
     prepay_tip: tip,
