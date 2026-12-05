@@ -118,32 +118,61 @@ export type AfterSend = {
   newRequestId: boolean;
   /** Refetch the page's payments. */
   refresh: boolean;
+  /** Open "Read terms" (MESITA-5849: the text changed under the dialog). */
+  openTerms: boolean;
   /** Shown inside the dialog. */
   dialogError: string | null;
   /** Shown in the page's sticky alert. */
   pageError: string | null;
 };
 
-export function afterSend(r: SendResult): AfterSend {
-  if (r.ok) return { close: true, newRequestId: true, refresh: true, dialogError: null, pageError: null };
+/** MESITA-5849: what the dialog says when the server answers terms_changed.
+ *  The server's own sentence says "Reload the page" for a console too old to
+ *  refetch; this one refetches the text itself and opens it. */
+export const TERMS_CHANGED = "The terms changed while this was open. Read them below and tap Sign and send again.";
+
+const stay = { close: false, openTerms: false, pageError: null } as const;
+
+/** `shown`: the keys of the questions the dialog draws. A refused answer
+ *  for a question that is not drawn means the list changed under the dialog. */
+export function afterSend(r: SendResult, shown: readonly string[] = []): AfterSend {
+  if (r.ok) return { close: true, newRequestId: true, refresh: true, openTerms: false, dialogError: null, pageError: null };
   if (r.code === "rate_changed" && r.extra) {
-    return { close: false, newRequestId: true, refresh: true, dialogError: r.error, pageError: null };
+    return { ...stay, newRequestId: true, refresh: true, dialogError: r.error };
+  }
+  // MESITA-5849: the text signed is the text shown. Refetch the terms, open
+  // them, and wait for a new tap: nothing is sent again by itself.
+  if (r.code === "terms_changed") {
+    return { ...stay, newRequestId: true, refresh: true, openTerms: true, dialogError: TERMS_CHANGED };
   }
   if (r.code === "pending_exists") {
-    return { close: true, newRequestId: false, refresh: true, dialogError: null, pageError: r.error };
+    return { close: true, newRequestId: false, refresh: true, openTerms: false, dialogError: null, pageError: r.error };
   }
   if (r.code === "request_id_conflict") {
-    return { close: false, newRequestId: true, refresh: true, dialogError: r.error, pageError: null };
+    return { ...stay, newRequestId: true, refresh: true, dialogError: r.error };
   }
   // MESITA-5646: the question list changed under an open dialog. Refetch it
   // so the dialog draws today's questions; what was typed stays, by key.
-  if (r.code === "bad_questionnaire" && r.extra?.reason === "unknown_question") {
-    return { close: false, newRequestId: false, refresh: true, dialogError: r.error, pageError: null };
+  // MESITA-5849: so does a refusal naming a question the dialog does not draw.
+  const field = r.extra?.field;
+  if (r.code === "bad_questionnaire" && (r.extra?.reason === "unknown_question" || (typeof field === "string" && !shown.includes(field)))) {
+    return { ...stay, newRequestId: false, refresh: true, dialogError: r.error };
   }
   if (r.code === null) {
-    return { close: false, newRequestId: false, refresh: true, dialogError: r.error, pageError: null };
+    return { ...stay, newRequestId: false, refresh: true, dialogError: r.error };
   }
-  return { close: false, newRequestId: false, refresh: false, dialogError: r.error, pageError: null };
+  return { ...stay, newRequestId: false, refresh: false, dialogError: r.error };
+}
+
+/** MESITA-5849: the terms changed since the place's last signed line, so the
+ *  dialog says so and opens the text. False with no signed line, or when the
+ *  last one was signed at the version the dialog shows. */
+export function termsChangedSinceLastLine(lines: readonly CreditLineView[], catalog: Pick<CreditLineCatalog, "terms"> | null): boolean {
+  if (!catalog) return false;
+  const last = lines
+    .filter((l) => l.kind === "signed")
+    .sort((a, b) => Date.parse(b.signed_at) - Date.parse(a.signed_at))[0];
+  return !!last && last.terms_version !== catalog.terms.version;
 }
 
 // ── The Credit line row (MESITA-5432) ──────────────────────────────────
