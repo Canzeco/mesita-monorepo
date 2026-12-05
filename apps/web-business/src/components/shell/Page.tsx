@@ -58,21 +58,25 @@ export const QUIET_PILL_CLASS = cn(
  * A page's read failed (MESITA-5811, the Business sweep): one shape on every
  * page — the destructive card, the page's own sentence in the owner's
  * language, an optional hint, the server's words, and Try again. Try again is
- * a plain link, so it is a full fresh read of the page. `inline` drops the
- * card's outer border for a failure inside another card (Admin's
- * Verification).
+ * a plain link, so it is a full fresh read of the page; `onRetry` makes it a
+ * button instead, for a read that must not reload the page under an open
+ * modal or a draft (the Preview, the Team box, older payouts; MESITA-5946).
+ * `inline` drops the card's outer padding for a failure inside another card
+ * (Admin's Verification, Payouts, Team).
  */
 export function LoadFailed({
   title,
   hint,
   message,
   retryHref,
+  onRetry,
   inline = false,
 }: {
   title: string;
   hint?: string;
   message?: string | null;
   retryHref?: string;
+  onRetry?: () => void;
   inline?: boolean;
 }) {
   return (
@@ -88,7 +92,11 @@ export function LoadFailed({
         <p className="text-destructive font-semibold">{title}</p>
         {hint ? <p className="text-muted-foreground mt-1 text-sm text-pretty">{hint}</p> : null}
         {message ? <p className="text-muted-foreground mt-1 text-sm break-words">{message}</p> : null}
-        {retryHref ? (
+        {onRetry ? (
+          <button type="button" onClick={onRetry} className={cn(QUIET_PILL_CLASS, "mt-4")}>
+            Try again
+          </button>
+        ) : retryHref ? (
           <a href={retryHref} className={cn(QUIET_PILL_CLASS, "mt-4")}>
             Try again
           </a>

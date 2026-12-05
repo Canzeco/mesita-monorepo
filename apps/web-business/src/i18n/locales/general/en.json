@@ -16,7 +16,7 @@
   "teamNobody": "Nobody owns this place on Mesita yet.",
   "teamNoEditors": "No editors yet.",
   "teamInvited": "Invited {{date}} · joins when they sign in with Google",
-  "teamLoadFailed": "The team didn't load. Reload the page to try again.",
+  "teamLoadFailed": "The team didn't load.",
   "teamError_already_invited": "That email is already invited.",
   "teamError_bad_email": "Enter a valid email.",
   "teamError_self": "You are already on this place's team.",

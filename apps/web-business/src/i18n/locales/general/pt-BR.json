@@ -16,7 +16,7 @@
   "teamNobody": "Ninguém é dono deste lugar na Mesita ainda.",
   "teamNoEditors": "Ainda não há editores.",
   "teamInvited": "Convidado em {{date}} · entra quando fizer login com o Google",
-  "teamLoadFailed": "A equipe não carregou. Recarregue a página para tentar de novo.",
+  "teamLoadFailed": "A equipe não carregou.",
   "teamError_already_invited": "Esse e-mail já foi convidado.",
   "teamError_bad_email": "Digite um e-mail válido.",
   "teamError_self": "Você já está na equipe deste lugar.",

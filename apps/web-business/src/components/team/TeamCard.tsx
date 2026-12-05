@@ -18,7 +18,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { StatusBox, TagBox } from "@/components/place-manage/VoucherBadge";
-import { Card } from "@/components/shell/Page";
+import { Card, LoadFailed } from "@/components/shell/Page";
 import { Button } from "@/components/ui/config";
 import { INPUT_BASE } from "@/components/ui/manage";
 import { useT } from "@/i18n/useT";
@@ -140,7 +140,22 @@ export function TeamCard({ placeId }: { placeId: string }) {
               </li>
             ))
           : null}
-        {team === null && error ? <li className="text-muted-foreground px-5 py-3 text-sm sm:px-6">{t("general.teamLoadFailed")}</li> : null}
+        {/* The read failed: the shell's LoadFailed, inline, with the
+            server's words; Try again reads the team again in place, so a
+            draft elsewhere on the page survives (MESITA-5946). */}
+        {team === null && error ? (
+          <li className="px-5 py-4 sm:px-6">
+            <LoadFailed
+              inline
+              title={t("general.teamLoadFailed")}
+              message={error}
+              onRetry={() => {
+                setError(null);
+                void load();
+              }}
+            />
+          </li>
+        ) : null}
         {team && !owner ? <li className="text-muted-foreground px-5 py-3 text-sm sm:px-6">{t("general.teamNobody")}</li> : null}
         {owner ? (
           <Person m={owner}>
@@ -237,7 +252,7 @@ export function TeamCard({ placeId }: { placeId: string }) {
           </li>
         ) : null}
       </ul>
-      {error ? (
+      {team && error ? (
         <p role="alert" className={cn(ERROR_BOX_CLASS, "mx-5 mb-4 sm:mx-6")}>
           {error}
         </p>
