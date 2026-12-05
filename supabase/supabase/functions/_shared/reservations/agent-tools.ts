@@ -386,7 +386,7 @@ const REFUSED_PASSED = {
 
 /**
  * The read-side gate every cancel door shares: a cancelled ticket answers
- * `already`, a final one (declined, unreachable, unresolved, expired) and one
+ * `already`, a final one (declined, unreachable, unresolved) and one
  * whose time has passed are refused. null = live, go on to the write, which
  * judges the state again under the row lock.
  */

@@ -176,8 +176,8 @@ export async function cancelForPlaceLine(
       error: "caller number does not match this reservation's place",
     }, 403);
   }
-  // Only a live table is called off (MESITA-5919): a declined, unreachable,
-  // unresolved or expired ticket was never the place's to hold, and a past
+  // Only a live table is called off (MESITA-5919): a declined, unreachable
+  // or unresolved ticket was never the place's to hold, and a past
   // one is a no-show, not a cancel (a3's search reads the book from six
   // hours ago). Refused before any write, notification, push or call — and
   // again under the write, which lands only on a live ticket.
