@@ -14,7 +14,8 @@ import {
   Tr,
 } from "@/components/admin-ui";
 import { getBillOfferStats, getVoucherPrices, getVoucherSales, type VoucherPriceRow } from "./actions";
-import { CashbackDefaultsCard } from "./CashbackDefaultsCard";
+import { CashbackDefaultsCard, type PackagePriceLabels } from "./CashbackDefaultsCard";
+import { VoucherPricesCard } from "./VoucherPricesCard";
 import { FeeRangeCard } from "./FeeRangeCard";
 import { PreviewOrderCard } from "./PreviewOrderCard";
 import { BillOfferStatsCard } from "./BillOfferStatsCard";
@@ -23,11 +24,14 @@ import { VoucherDisputeAlertCard } from "./VoucherDisputeAlertCard";
 import { voucherCostLines } from "./package-rules";
 import { OFFERS_FAQS } from "./faqs";
 
-// ADMIN › PAYMENTS (Pato, 2026-11-14, MESITA-3918: "create a new page in
-// Admin called Payments, there create a subsection called Vouchers ... must
-// not be directly configurable but must be visible. like a table for each
-// value"). Every number comes from the server's catalog (_shared/wallet/money.ts);
-// nothing here writes.
+// ADMIN › OFFERS (Pato, 2026-11-14, MESITA-3918: "create a new page in
+// Admin called Payments, there create a subsection called Vouchers ... like a
+// table for each value"). Every number comes from the server
+// (admin-voucher-prices-get); the cards save through
+// admin-cashback-defaults-save. MESITA-5586 (Pato, 2026-12-04, Genesis B1:
+// "the four prices are global configuration, editable without a deploy"):
+// the voucher prices are edited here too, a base per currency and a
+// multiplier per voucher (VoucherPricesCard).
 export const dynamic = "force-dynamic";
 
 const NAME: Record<string, string> = {
@@ -45,6 +49,24 @@ const WHO: Record<string, string> = {
   voucher_5000: "One per purchase",
 };
 
+const BONUS_FIELD = {
+  voucher_welcome: "welcome_bonus_bps",
+  voucher_200: "small_bonus_bps",
+  voucher_1000: "medium_bonus_bps",
+  voucher_5000: "big_bonus_bps",
+} as const;
+
+/** Each voucher's price in every selling currency, for the package card. */
+function priceLabelsOf(rows: readonly VoucherPriceRow[], currencies: readonly string[]): PackagePriceLabels {
+  const out: PackagePriceLabels = {};
+  for (const v of rows) {
+    const field = BONUS_FIELD[v.key as keyof typeof BONUS_FIELD];
+    if (!field) continue;
+    out[field] = currencies.flatMap((c) => (v.prices[c] ? [moneyLabel(v.prices[c].price_cents, c)] : [])).join(" · ");
+  }
+  return out;
+}
+
 const wait = (sec: number) => (sec <= 0 ? "At once" : sec % 3600 === 0 ? `${sec / 3600} h` : `${Math.round(sec / 60)} min`);
 
 export default async function PaymentsConfigPage() {
@@ -57,13 +79,16 @@ export default async function PaymentsConfigPage() {
     : [];
   return (
     <PageContainer className="flex flex-col gap-6 sm:gap-8">
-      <PageHeader title="Offers" description="The same rates at every place: four vouchers, each switched on or off by the place. Cashback is off in the MVP. The voucher prices change only in code." />
+      <PageHeader title="Offers" description="The same rates at every place: four vouchers, each switched on or off by the place. Cashback is off in the MVP. The voucher prices are set here too, for every place." />
       {/* MESITA-5138: the chargeback alert, first — Big ($MX10,000 at +50%) first within it. */}
       {sales.ok ? <VoucherDisputeAlertCard disputes={sales.disputes} /> : <Notice>Couldn&apos;t load voucher disputes: {sales.error}</Notice>}
       {/* MESITA-5409: Mesita's fee range (Credits Limit is now Manage › Credit lines). */}
       <FeeRangeCard initial={res.ok ? res.fee_range : null} />
       {/* MESITA-4698: Stage 1 of a place's Offers; editable since MESITA-4700. */}
-      <CashbackDefaultsCard initial={res.ok ? res.cashback_defaults : null} />
+      <CashbackDefaultsCard initial={res.ok ? res.cashback_defaults : null} priceLabels={res.ok ? priceLabelsOf(rows, res.currencies) : {}} />
+      {/* MESITA-5586: the voucher prices, a base per currency and a
+          multiplier per voucher; a save is the price at the next read. */}
+      <VoucherPricesCard initial={res.ok ? res.price_config : null} limits={res.ok ? res.price_limits : null} />
       {/* THE PREVIEW ORDER (MESITA-5134; editable since MESITA-5158): Home's
           card, Search, the Wallet and the place screen show one voucher. */}
       <PreviewOrderCard

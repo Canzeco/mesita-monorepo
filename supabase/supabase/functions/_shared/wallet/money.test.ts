@@ -162,7 +162,7 @@ Deno.test("a number the row should never hold reads the code's, one number at a 
 
 // ── MESITA-5586: no price passes Stripe's charge limit ────────────────────
 
-const CAP_MIGRATION = new URL("../../../migrations/20261206110000_voucher_price_cap.sql", import.meta.url);
+const CAP_MIGRATION = new URL("../../../migrations/20261206120000_voucher_price_cap.sql", import.meta.url);
 const SEED_CONFIG = { voucher_base_cents: { mxn: 10000, usd: 500, cad: 500 }, welcome_price_mult: 1, small_price_mult: 1, medium_price_mult: 10, big_price_mult: 100 };
 
 Deno.test("the stored configuration reads back as stored; no row is the code's base and multipliers (MESITA-5586)", () => {
