@@ -1,7 +1,7 @@
 // Waiter-led pay (MESITA-4823), the waiter's calls. Every rule and peso is
 // the server's; nothing here names the guest.
 
-import type { WaiterCancelReason } from "@mesita/place-profile/lib/ticket-catalog";
+import { WAITER_CANCEL_NOTE_MAX, type WaiterCancelReason } from "@mesita/place-profile/lib/ticket-catalog";
 import { post } from "./visit-api";
 
 export type BillState = "open" | "sent" | "accepted" | "confirming" | "paid" | "declined" | "cancelled" | "expired";
@@ -145,6 +145,14 @@ export const sendBill = (staff: Staff, args: { bill_id: string; version: number;
 
 export const getBill = (staff: Staff, bill_id: string) => call<BillRead>("service-bill-get", { ...keyed(staff), bill_id }, "Couldn't read the bill.");
 
+/** THE AWAY READ (MESITA-5940): the page is leaving the screen (a locked
+ *  phone) with `bill_id` live. The server stamps the waiter seen and excuses
+ *  their silence for its lock allowance; it ends nothing. Fire and forget:
+ *  kept alive past the page, never retried. */
+export function awayBill(staff: Staff, bill_id: string): void {
+  void post("service-bill-get", { ...keyed(staff), bill_id, away: true }, { keepalive: true });
+}
+
 /** The waiter's side of the handshake (MESITA-4889): `paid` when the guest
  *  already paid, `ready` when not. */
 export const receiveBill = (staff: Staff, bill_id: string, version: number) =>
@@ -159,6 +167,14 @@ export const unreceiveBill = (staff: Staff, bill_id: string) =>
  *  page without a reason. 409 paid | confirming | ended; 503 try_again reads
  *  as "failed". */
 export type CancelWhy = { reason: WaiterCancelReason; note?: string | null };
+
+/** The note as typed, cut at WAITER_CANCEL_NOTE_MAX characters counted as
+ *  the server counts them (code points, MESITA-5938): an emoji is one, so a
+ *  note the field takes is a note service-bill-close takes. */
+export const clipNote = (text: string): string => {
+  const chars = [...text];
+  return chars.length > WAITER_CANCEL_NOTE_MAX ? chars.slice(0, WAITER_CANCEL_NOTE_MAX).join("") : text;
+};
 export const closeBill = (staff: Staff, bill_id: string, why: CancelWhy) => {
   const note = why.reason === "other" ? (why.note ?? "").replace(/\s+/g, " ").trim() : "";
   return call<{ outcome: string }>("service-bill-close", { ...keyed(staff), bill_id, action: "cancel", reason: why.reason, ...(note ? { note } : {}) }, "Couldn't reach Mesita. Tap again.");

@@ -1,9 +1,10 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { STORED_STATUSES, ticketStatuses, VISIT_CANCEL_REASONS } from "../tickets/catalog.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { BILL_POLL_SECONDS, GRACE_FLOOR_SECONDS, PAY_BILL_GRACE_DEFAULT, payBillGraceFrom, readPayBillGrace, SEEN_STAMP_SECONDS } from "../wallet/money-config.ts";
-import { billRefusal, billState, type BillRow, billTicket, endedOf, endTicket, GONE_SECONDS, goneSeconds, GUEST_GONE_SECONDS, guestBillView, isLive, otherQuiet, readCents, silentSide, readOpenBy, readSignInBy, staffBillView, sweepSilentBills } from "./pay-bill.ts";
-import { billCodeRefusal, checkBillCode, CODE_OFF, isWaiterCode, readBillCode, waiterCodeTries } from "./pay-bill.ts";
+import { AWAY_SECONDS, BILL_POLL_SECONDS, GRACE_FLOOR_SECONDS, PAY_BILL_GRACE_DEFAULT, payBillGraceFrom, readPayBillGrace, SEEN_STAMP_SECONDS } from "../wallet/money-config.ts";
+import { billDueMs, billRefusal, billState, type BillRow, billTicket, endedOf, endTicket, GONE_SECONDS, goneSeconds, GUEST_GONE_SECONDS, guestBillView, isLive, otherQuiet, quietSince, readCents, silentSide, readOpenBy, readSignInBy, staffBillView, sweepSilentBills } from "./pay-bill.ts";
+import { billCodeDoor, billCodeRefusal, checkBillCode, CODE_OFF, isWaiterCode, readBillCode, waiterCodeTries } from "./pay-bill.ts";
+import { mintScanToken } from "./scan-token.ts";
 import { waiterCodeHash } from "../business/waiter-codes.ts";
 import { LIMIT_CEILINGS } from "../admin/limits.ts";
 
@@ -322,6 +323,60 @@ Deno.test("MESITA-5823: with nothing saved, a waiter quiet 15 s is gone and 14 s
   assertEquals(otherQuiet(quietFor({ guest: 1, waiter: 14, status: "accepted" }), "guest", NOW, DEFAULT), null);
 });
 
+// ── MESITA-5940: a locked phone does not end a checkout; a quiet side ends on time ──
+// Data loss: an unwanted cancel frees the guest's hold and drops the waiter's bill.
+
+const inS = (s: number) => new Date(NOW + s * 1000).toISOString();
+const agoS = (s: number) => new Date(NOW - s * 1000).toISOString();
+
+Deno.test("MESITA-5940: a waiter who locked the phone 20 s ago during a sent bill is still there", () => {
+  // Locked at -20 s: the away read stamped seen and an allowance to -20 + 45 = +25 s.
+  const locked = { ...quietFor({ guest: 1, waiter: 20 }), waiter_away_until: inS(AWAY_SECONDS - 20) };
+  assertEquals(silentSide(locked, NOW, DEFAULT), null);
+  assertEquals(otherQuiet(locked, "guest", NOW, DEFAULT), null);
+  // Without the away read the same 20 s is past the waiter's 15.
+  assertEquals(silentSide(quietFor({ guest: 1, waiter: 20 }), NOW, DEFAULT), "waiter");
+});
+
+Deno.test("MESITA-5940: a locked side ends at its allowance plus its grace, to the second", () => {
+  // The waiter: away 45 s, then 15 s of grace = 60 s after the lock.
+  const waiter = (since: number) => ({ ...quietFor({ guest: 1, waiter: since, status: "accepted" }), waiter_away_until: agoS(since - AWAY_SECONDS) });
+  assertEquals(silentSide(waiter(AWAY_SECONDS + 14), NOW, DEFAULT), null);
+  assertEquals(silentSide(waiter(AWAY_SECONDS + 15), NOW, DEFAULT), "waiter");
+  // The guest: 45 + 30 = 75 s.
+  const guest = (since: number) => ({ ...quietFor({ guest: since, waiter: 1, received: true }), guest_away_until: agoS(since - AWAY_SECONDS) });
+  assertEquals(silentSide(guest(AWAY_SECONDS + 29), NOW, DEFAULT), null);
+  assertEquals(silentSide(guest(AWAY_SECONDS + 30), NOW, DEFAULT), "guest");
+});
+
+Deno.test("MESITA-5940: an allowance never shortens a silence, and a side not watched is never due", () => {
+  // An old allowance (ran out before the last read) changes nothing.
+  const old = { ...quietFor({ guest: 1, waiter: 14 }), waiter_away_until: agoS(100) };
+  assertEquals(quietSince(old, "guest"), NOW - 14_000);
+  // Before Send only the waiter is watched: an away guest is never due.
+  const open = { ...bill, status: "open" as const, updated_at: agoS(5), waiter_seen_at: agoS(5), guest_away_until: agoS(1000) };
+  assertEquals(quietSince(open, "waiter"), null);
+});
+
+Deno.test("MESITA-5940: billDueMs is the first moment silentSide answers, or the clock", () => {
+  const sent = { ...quietFor({ guest: 3, waiter: 2 }), deadline_at: inS(400) };
+  // Both watched: the waiter (15 s grace) from -2 s is due at +13 s; the guest at +27.
+  const due = billDueMs(sent, DEFAULT)!;
+  assertEquals(due, NOW + 13_000);
+  assertEquals(silentSide(sent, due - 1, DEFAULT), null);
+  assertEquals(silentSide(sent, due, DEFAULT), "waiter");
+  // A locked waiter (excused to +40 s, due +55 s): the guest's +27 s comes first;
+  // with the guest locked too (to +40 s, due +70 s), the waiter's +55 s.
+  assertEquals(billDueMs({ ...sent, waiter_away_until: inS(40) }, DEFAULT), NOW + 27_000);
+  assertEquals(billDueMs({ ...sent, waiter_away_until: inS(40), guest_away_until: inS(40) }, DEFAULT), NOW + 55_000);
+  // The clock comes first when it is sooner.
+  assertEquals(billDueMs({ ...sent, deadline_at: inS(5) }, DEFAULT), NOW + 5_000);
+  // MONEY: a payment going through, a paid or an ended bill is never due.
+  assertEquals(billDueMs({ ...sent, status: "accepted", charging_at: agoS(1) }, DEFAULT), null);
+  assertEquals(billDueMs({ ...sent, status: "paid" }, DEFAULT), null);
+  assertEquals(billDueMs({ ...sent, ended_by: "waiter" }, DEFAULT), null);
+});
+
 Deno.test("MESITA-5823: one missed heartbeat cancels nothing", () => {
   // A stamp up to the 5 s throttle old, plus one 5 s heartbeat missed: 10 s.
   const gap = SEEN_STAMP_SECONDS + BILL_POLL_SECONDS;
@@ -619,7 +674,8 @@ type LimitRow = { max: number; enabled: boolean } | null | "error";
  *  as the migrations write them (MESITA-5710, MESITA-5702). Records every
  *  rpc, every hit and every console line. */
 async function codeDb(o: {
-  flag: boolean;
+  /** waiter_codes; "error" is a failed app_config read. */
+  flag: boolean | "error";
   limit?: LimitRow;
   codes?: Array<{ name: string; digits: string; place?: string; disabled?: boolean }>;
   bill?: Partial<BillRow> & { code_tries?: number };
@@ -634,10 +690,16 @@ async function codeDb(o: {
   const rpcs: Array<{ fn: string; args: Record<string, unknown> }> = [];
   const hits: Array<Record<string, unknown>> = [];
   const lines: string[] = [];
+  const reads: string[] = [];
+  const published: Array<{ topic: string; payload: unknown }> = [];
   const chain = (table: string) => {
+    reads.push(table);
     const filters: Record<string, unknown> = {};
     const answer = () => {
-      if (table === "app_config") return { data: { feature_flags: { waiter_codes: o.flag } }, error: null };
+      if (table === "app_config") {
+        if (o.flag === "error") return { data: null, error: { message: "app_config down" } };
+        return { data: { feature_flags: { waiter_codes: o.flag, realtime: true } }, error: null };
+      }
       if (table === "app_limits") {
         if (o.limit === "error") return { data: null, error: { message: "down" } };
         return { data: o.limit === undefined ? { max: 5, enabled: true } : o.limit, error: null };
@@ -701,8 +763,17 @@ async function codeDb(o: {
     if (fn === "pay_bill_end") return Promise.resolve({ data: end(args), error: null });
     throw new Error(`unexpected rpc ${fn}`);
   };
-  const admin = { from: chain, rpc } as unknown as SupabaseClient;
-  return { admin, row, rpcs, hits, lines };
+  // publishToPlace's three calls (core/realtime.ts): each place event is kept.
+  const channel = (topic: string) => ({
+    httpSend: (_event: string, payload: unknown) => {
+      published.push({ topic, payload });
+      return Promise.resolve({ success: true });
+    },
+  });
+  const realtime = { setAuth: () => Promise.resolve() };
+  const removeChannel = () => Promise.resolve("ok");
+  const admin = { from: chain, rpc, channel, realtime, removeChannel } as unknown as SupabaseClient;
+  return { admin, row, rpcs, hits, lines, reads, published };
 }
 
 /** Runs `f` with console.log and console.error captured into `lines`. */
@@ -858,4 +929,69 @@ Deno.test("MESITA-5773: the code never appears in a log line, an answer or an er
   const text = JSON.stringify([db.lines, answers]);
   for (const secret of ["8642", "9753", "4321", ...hashes]) assertEquals(text.includes(secret), false, secret);
   assertEquals(db.lines.length > 0, true);
+});
+
+// ── MESITA-5933: the code holds before the switch goes on ──────────────────
+
+Deno.test("MESITA-5933: flag unread, Send is refused 503 code_unchecked and nothing is sent (money, fail closed)", async () => {
+  const db = await codeDb({ flag: "error", codes: [{ name: "Beto", digits: "1234" }] });
+  const r = await captured(db.lines, () => billCodeRefusal(db.admin, BILL_ID, PLACE));
+  assertEquals(r, { status: 503, body: { ok: false, code: "code_unchecked", error: "Couldn't check the waiter code. Try again." } });
+  // Not one read past the flag, no rpc: the door returns before pay_bill_send.
+  assertEquals(db.reads, ["app_config"]);
+  assertEquals(db.rpcs, []);
+  // Even a bill that already holds its code waits for a readable flag.
+  const done = await codeDb({ flag: "error", codes: [{ name: "Beto", digits: "1234" }], bill: { waiter_code_id: "c0" } });
+  assertEquals((await captured(done.lines, () => billCodeRefusal(done.admin, BILL_ID, PLACE)))?.body.code, "code_unchecked");
+  // Two Sends at once while the flag is unread: both refused, neither sends.
+  const both = await captured(db.lines, () => Promise.all([billCodeRefusal(db.admin, BILL_ID, PLACE), billCodeRefusal(db.admin, BILL_ID, PLACE)]));
+  assertEquals(both.map((x) => x?.body.code), ["code_unchecked", "code_unchecked"]);
+  assertEquals(db.rpcs, []);
+});
+
+Deno.test("MESITA-5933: with no valid scan token the code door answers the same whatever the flag, and reads nothing (auth)", async () => {
+  const stale = await mintScanToken(KEY, PLACE, NOW - 24 * 3600_000);
+  const elsewhere = await mintScanToken(KEY, OTHER, NOW);
+  const bodies = [
+    { bill_id: BILL_ID, place_id: PLACE, code: "1234" },
+    { bill_id: BILL_ID, place_id: PLACE, code: "1234", staff_token: "s1.nope" },
+    { bill_id: BILL_ID, place_id: PLACE, code: "1234", staff_token: stale },
+    { bill_id: BILL_ID, place_id: PLACE, code: "1234", staff_token: elsewhere },
+    { bill_id: BILL_ID, place_id: PLACE, code: "1234", staff_token: await mintScanToken("another-key", PLACE, NOW) },
+  ];
+  const answers = [];
+  for (const flag of [true, false, "error"] as const) {
+    const db = await codeDb({ flag, codes: [{ name: "Beto", digits: "1234" }] });
+    for (const body of bodies) answers.push(await captured(db.lines, () => billCodeDoor(db.admin, KEY, body, NOW)));
+    assertEquals(db.reads, [], `flag ${flag}: nothing read before the token`);
+    assertEquals(db.row.code_tries, 0);
+  }
+  for (const a of answers) assertEquals(a, { status: 403, body: { ok: false, code: "scan_needed", error: "Scan the guest's QR again" } });
+});
+
+Deno.test("MESITA-5933: with a valid token the door reads the flag: off not_available, unread throws, on checks the code", async () => {
+  const body = { bill_id: BILL_ID, place_id: PLACE, code: "1234", staff_token: await mintScanToken(KEY, PLACE, NOW) };
+  const off = await codeDb({ flag: false, codes: [{ name: "Beto", digits: "1234" }] });
+  assertEquals(await billCodeDoor(off.admin, KEY, body, NOW), { status: 404, body: { ok: false, code: "not_available", error: "Waiter codes are not on yet" } });
+  assertEquals(off.rpcs, []);
+  const unread = await codeDb({ flag: "error", codes: [{ name: "Beto", digits: "1234" }] });
+  await assertRejects(() => billCodeDoor(unread.admin, KEY, body, NOW), Error, "app_config");
+  assertEquals(unread.rpcs, []);
+  const on = await codeDb({ flag: true, codes: [{ name: "Beto", digits: "1234" }] });
+  const r = await captured(on.lines, () => billCodeDoor(on.admin, KEY, body, NOW));
+  assertEquals([r.status, r.body.outcome, r.body.waiter_name], [200, "matched", "Beto"]);
+  // The body's shape is refused before the token, the same for every flag.
+  assertEquals((await billCodeDoor(on.admin, KEY, { ...body, code: "12" }, NOW)).body.code, "bad_request");
+  assertEquals((await billCodeDoor(on.admin, KEY, { ...body, bill_id: "x" }, NOW)).body.code, "bad_request");
+});
+
+Deno.test("MESITA-5933: a matched code tells the place once; a replay or a wrong code tells nothing", async () => {
+  const db = await codeDb({ flag: true, codes: [{ name: "Beto", digits: "1234" }] });
+  await captured(db.lines, () => checkBillCode(db.admin, KEY, BILL_ID, PLACE, "0000", NOW));
+  assertEquals(db.published, []);
+  await captured(db.lines, () => checkBillCode(db.admin, KEY, BILL_ID, PLACE, "1234", NOW));
+  assertEquals(db.published, [{ topic: `place:${PLACE}`, payload: { kind: "bill", id: BILL_ID } }]);
+  const again = await captured(db.lines, () => checkBillCode(db.admin, KEY, BILL_ID, PLACE, "1234", NOW));
+  assertEquals(again.body.outcome, "already");
+  assertEquals(db.published.length, 1);
 });

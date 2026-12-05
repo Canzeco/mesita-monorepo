@@ -1,11 +1,12 @@
 import { cache } from "react";
 import type { Metadata, ResolvingMetadata } from "next";
-import { GIFT_PREVIEW_PAGE_TIMEOUT_MS, giftLine, giftMetadata, giftSignTitle } from "@/lib/gift-link-card";
+import { GIFT_PREVIEW_PAGE_TIMEOUT_MS, giftLine, giftMetadata } from "@/lib/gift-link-card";
 import { redirect } from "next/navigation";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { PhoneOtpForm } from "@/components/auth/PhoneOtpForm";
 import { CoverAuthLayout } from "@/components/auth/CoverAuthLayout";
+import { SignWords } from "@/components/auth/SignWords";
 import {
   consumerAuthDestination,
   giftTokenFromNext,
@@ -42,6 +43,10 @@ const readGift = cache(async (next: string | undefined) => {
   const amount = moneyLabel(preview.amount_cents, preview.currency);
   return {
     line: giftLine(amount, preview.placeName, preview.claimed),
+    // The line's parts, for the page to say in the sign-in language, as
+    // /sign does (MESITA-5937); `line` stays English, the link card's.
+    amount,
+    placeName: preview.placeName,
     // A claimed link says so (MESITA-4367).
     claimed: preview.claimed,
     // The link's card (MESITA-4363): the gift's token and its sender.
@@ -88,26 +93,28 @@ export default async function ConsumerRootPage({
 
   return (
     <CoverAuthLayout
+      // IN THE SIGN-IN LANGUAGE (MESITA-5937): the keys /sign reads
+      // (MESITA-5819), through the same SignWords. "Pay" stays English.
       headline={
-        payPlaceName
-          ? `Pay at ${payPlaceName}`
-          : gift
-            ? "Credit from a friend"
-            : "Discover your next favorite place."
+        payPlaceName ? (
+          <SignWords k="signIn.payHeadline" values={{ place: payPlaceName }} />
+        ) : gift ? (
+          <SignWords k="signIn.gift.headline" />
+        ) : (
+          <SignWords k="signIn.intent.plain.headline" />
+        )
       }
       title={
-        payPlaceName
-          ? `Sign in to pay at ${payPlaceName}`
-          : gift
-            ? giftSignTitle(gift)
-            : undefined
+        payPlaceName ? (
+          <SignWords k="signIn.payTitle" values={{ place: payPlaceName }} />
+        ) : gift ? (
+          <SignWords
+            k={`signIn.gift.${gift.claimed ? "claimed" : "open"}${gift.placeName ? "" : "NoPlace"}`}
+            values={{ amount: gift.amount, place: gift.placeName ?? "" }}
+          />
+        ) : undefined
       }
-      footer={
-        <>
-          By continuing you accept the Terms and Privacy Policy. SMS rates may
-          apply.
-        </>
-      }
+      footer={<SignWords k="signIn.terms" />}
     >
       <PhoneOtpForm redirectAfter={afterAuth} />
     </CoverAuthLayout>

@@ -1,5 +1,6 @@
 import { SealCheckIcon } from "@phosphor-icons/react/dist/ssr";
 import {
+  buttonClass,
   Chip,
   EmptyState,
   FOCUS_RING_CLASS,
@@ -13,6 +14,7 @@ import { PlaceDoor } from "@/components/PlaceDoor";
 import { businessPlaceHref } from "@/lib/business-url";
 import { formatAbsoluteUtc } from "@/lib/format";
 import { listVerifications, type PendingVerification } from "./actions";
+import { VERIFICATIONS_PARENT } from "./nav";
 
 // MANAGE › VERIFICATIONS (MESITA-5699; Pato, 2026-12-04, Genesis M2): "Places
 // that could not be verified automatically, each with a contact number. Pato
@@ -94,7 +96,16 @@ export default async function VerificationsPage() {
         description="Everyone waiting to be confirmed as the person who runs a place, oldest first. Write to them on WhatsApp, then open the place to approve or reject with a note."
       />
       {!res.ok ? (
-        <Notice>Couldn&apos;t load the verifications: {res.error}. Reload the page to try again.</Notice>
+        // Try again is a plain link, a full fresh read, as Partners' button
+        // and Business' LoadFailed offer it (MESITA-5943).
+        <Notice>
+          <span className="flex flex-col items-start gap-3">
+            <span>Couldn&apos;t load the verifications: {res.error}.</span>
+            <a href={VERIFICATIONS_PARENT.href} className={buttonClass({ tone: "secondary", size: "sm" })}>
+              Try again
+            </a>
+          </span>
+        </Notice>
       ) : (
         <SectionCard
           icon={<SealCheckIcon aria-hidden />}

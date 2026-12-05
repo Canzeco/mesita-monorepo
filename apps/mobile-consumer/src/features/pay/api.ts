@@ -227,6 +227,7 @@ const billSchema = z
     ended_by: z.enum(["guest", "waiter", "timer"]).nullish().catch(null),
     not_mine: z.boolean().optional().catch(false),
     cancel_reason: z.string().nullish().catch(null),
+    topic: z.string().nullish().catch(null),
     place: z
       .object({
         id: z.string().nullish().catch(null),
@@ -255,6 +256,7 @@ const billSchema = z
       endedBy: bill.ended_by ?? null,
       notMine: bill.not_mine === true,
       cancelReason: bill.cancel_reason ?? null,
+      topic: bill.topic ?? null,
       place: { id: bill.place.id ?? null, name: bill.place.name ?? null, photo: bill.place.photo_url ?? null },
       quote: bill.quote
         ? {
@@ -313,6 +315,14 @@ export function readPayCode(
     readAt: Math.round((sent + Date.now()) / 2),
     checkoutLimit: answer.checkout_limit === true,
   }));
+}
+
+/** THE AWAY READ (MESITA-5940): the app is leaving the screen (a locked
+ *  phone, another app) with `billId` live. The server stamps the guest seen
+ *  and excuses their silence for its lock allowance; it ends nothing. Fire
+ *  and forget. */
+export function awayPayBill(billId: string): void {
+  void callEdge("consumer-pay-code-get", { away: true, bill_id: billId }, z.object({ away_until: z.string().nullish() }).passthrough(), {}).catch(() => undefined);
 }
 
 export function answerBill(
@@ -463,7 +473,9 @@ export type ExpressSetup =
 export function expressSetup(args: { placeId: string; voucher: string }, signal?: AbortSignal): Promise<ExpressSetup> {
   return callEdge(
     "consumer-express-pay-setup",
-    { place_id: args.placeId, items: [{ voucher: args.voucher, qty: 1 }] },
+    // `native`: the phone's own wallet sheet needs no web payment method
+    // domain, so the server skips that check (MESITA-5929).
+    { place_id: args.placeId, items: [{ voucher: args.voucher, qty: 1 }], native: true },
     z.object({
       available: z.boolean().catch(false),
       code: z.string().nullish().catch(null),

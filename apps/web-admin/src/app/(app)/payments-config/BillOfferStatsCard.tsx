@@ -4,7 +4,7 @@ import type { ActionResult } from "@/lib/action-result";
 import type { BillOfferStats } from "./actions";
 
 // THE PAY BILL OFFER, MEASURED (MESITA-5145): the last 30 days of the box
-// that offers a Prepay on the guest's bill, read through
+// that offers Buy Credits on the guest's bill, read through
 // admin-bill-offer-stats-get. Nothing here writes. The leftover share
 // shows only once the oldest bill-offer purchase is 30 days old, so a young
 // number never reads as a verdict.
@@ -20,7 +20,7 @@ export function leftoverShareReady(oldest: string | null, now: Date = new Date()
 
 export function BillOfferStatsCard({ stats }: { stats: ActionResult<{ stats: BillOfferStats }> }) {
   return (
-    <SectionCard icon={<ChartBarIcon aria-hidden />} title="Pay Bill offer" subtitle="The Prepay box on a guest's bill, last 30 days." id="bill-offer-stats">
+    <SectionCard icon={<ChartBarIcon aria-hidden />} title="Pay Bill offer" subtitle="The Buy Credits box on a guest's bill, last 30 days." id="bill-offer-stats">
       {!stats.ok ? (
         <Notice className="mt-4">Couldn&apos;t load the bill-offer numbers: {stats.error}</Notice>
       ) : (

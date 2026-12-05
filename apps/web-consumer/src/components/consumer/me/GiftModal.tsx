@@ -14,8 +14,12 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { CreditsRow, RowsSkeleton, WalletPanelList } from "@/components/consumer/wallet/WalletLists";
 import { useWallet } from "@/components/consumer/wallet/use-wallet";
 import { href } from "@/lib/routes/href";
+import { useT } from "@/i18n/useT";
 
 export function GiftModal() {
+  // The sentences in the guest's language (MESITA-5937); the screen's name
+  // and the buttons stay English.
+  const t = useT();
   const { credits, failed, reread } = useWallet();
   const giftable = credits?.filter((r) => (r.balance?.spendable_cents ?? 0) > 0) ?? null;
   return (
@@ -23,22 +27,22 @@ export function GiftModal() {
       {giftable === null && failed ? (
         <EmptyState
           icon={Gift}
-          title="Couldn't load your credit"
-          description="Check your connection and try again."
+          title={t("pay.wallet.creditFailed")}
+          description={t("me.checkConnection")}
           action={{ label: "Try again", onClick: reread }}
         />
       ) : giftable === null ? (
-        <WalletPanelList title="Your credit">
+        <WalletPanelList title={t("tickets.credit.yourCredit")}>
           <RowsSkeleton count={2} />
         </WalletPanelList>
       ) : giftable.length === 0 ? (
         <EmptyState
           icon={Gift}
-          title="Nothing to gift yet"
+          title={t("me.gift.nothingYet")}
           action={{ label: "Find a place", href: href("search") }}
         />
       ) : (
-        <WalletPanelList title="Your credit">
+        <WalletPanelList title={t("tickets.credit.yourCredit")}>
           {giftable.map((r, i) => (
             <CreditsRow
               key={r.placeId}

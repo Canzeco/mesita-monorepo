@@ -10,7 +10,7 @@ import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readWalletPlaces } from "../wallet/wallet.ts";
 import { readPayBillGrace } from "../wallet/money-config.ts";
 import { limitHitSince, limitSubjectId } from "../core/limits.ts";
-import { BILL_PAY_MIN, type BillRow, billRefusal, billState, endTicket, guestBillView, hashPayCode, liveBillTopic, mintPayCode, readBill, readGuestActiveBill, readTyping, seeBill } from "./pay-bill.ts";
+import { awayBill, BILL_PAY_MIN, type BillRow, billRefusal, billState, endTicket, guestBillView, hashPayCode, liveBillTopic, mintPayCode, readBill, readGuestActiveBill, readTyping, seeBill } from "./pay-bill.ts";
 import { tellPlace } from "../business/place-live.ts";
 import { runInBackground } from "../core/background.ts";
 import { billPaidBy, sendBillPaidPush } from "./bill-paid-push.ts";
@@ -69,6 +69,17 @@ export async function answerBill(
 export function placeHears(action: unknown, r: Record<string, unknown>): boolean {
   if (r.ok !== true) return false;
   return (action === "accept" && r.outcome === "accepted") || ((action === "decline" || action === "not_mine") && r.outcome === "declined");
+}
+
+/** THE AWAY READ (MESITA-5940): the guest's screen is leaving with `billId`
+ *  live (a locked phone, another app). Their own bill only; stamps them seen
+ *  and excuses their silence for the lock allowance (awayBill). Answers the
+ *  allowance's end, null when the bill is not theirs or no longer runs. */
+export async function guestAway(admin: SupabaseClient, user: { id: string }, billId: unknown): Promise<Response> {
+  if (!isUuid(billId)) return json({ ok: false, code: "bad_request", error: "That is not a bill" }, 400);
+  const bill = await readBill(admin, billId);
+  const awayUntil = bill && bill.consumer_id === user.id ? await awayBill(admin, bill.id, "guest") : null;
+  return json({ ok: true, away_until: awayUntil });
 }
 
 /** How long the QR screen says a refused scan (MESITA-5762). */

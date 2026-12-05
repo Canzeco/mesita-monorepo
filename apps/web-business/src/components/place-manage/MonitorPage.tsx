@@ -3,7 +3,7 @@
 // card. The server is the door: an editor gets the owner-only card. Live
 // since MESITA-5806: an event on the place's channel re-reads it in place.
 import { listMonitor } from "@/lib/business-api";
-import { customerParam, uuidParam, type MonitorKind } from "@/lib/monitor";
+import { customerParam, monitorPageHref, uuidParam, type MonitorKind } from "@/lib/monitor";
 import { getPlacePayments } from "@/lib/business-api";
 import { MonitorCard, MonitorError, MonitorList } from "./MonitorList";
 import { OpenStripeButton } from "./OpenStripeButton";
@@ -33,7 +33,7 @@ export async function MonitorPage({
   // Vouchers says when its capability is off (MESITA-4732).
   const capKind = kind === "vouchers" ? kind : null;
   const [r, payments] = await Promise.all([listMonitor(placeId, kind, filter), capKind ? getPlacePayments(placeId) : null]);
-  if (!r.ok) return <MonitorError code={r.code} error={r.error} />;
+  if (!r.ok) return <MonitorError code={r.code} error={r.error} retryHref={monitorPageHref(placeId, page, filter)} />;
   const off = capKind && payments?.ok ? monitorCapabilityOff(capKind, payments.data) : null;
   const filtered = Boolean(filter.id || filter.customer);
   if (off && !filtered && r.data.rows.length === 0) {
@@ -81,7 +81,7 @@ export async function MonitorPage({
  *  the owner-only card) and gives the place's timezone. */
 export async function PayoutsPage({ placeId }: { placeId: string }) {
   const [r, payments] = await Promise.all([listMonitor(placeId, "payments"), getPlacePayments(placeId)]);
-  if (!r.ok) return <MonitorError code={r.code} error={r.error} />;
+  if (!r.ok) return <MonitorError code={r.code} error={r.error} retryHref={monitorPageHref(placeId, "payouts")} />;
   // Open Stripe only with a connected account (the dashboard needs one).
   const stripe = payments.ok && payments.data.account.state !== "none";
   // MESITA-4732: no Stripe account that can charge. With no account at all

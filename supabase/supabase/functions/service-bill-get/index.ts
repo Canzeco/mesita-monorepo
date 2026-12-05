@@ -24,6 +24,10 @@
 //   off while the flag waiter_codes is off; on, needed (type the code before
 //   Send), done (with the code's name in waiter_name) or no_codes (the place
 //   holds no active code: ask the owner to create waiter codes).
+//   away (MESITA-5940): { away: true } with the key is the waiter's screen
+//   leaving (a locked phone) with the bill live: the waiter is stamped seen and
+//   their silence excused for the lock allowance (pay_bill_away). Answers
+//   { ok: true, away_until } and nothing else.
 //   403 scan_needed · 404 gone
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -32,7 +36,7 @@ import { openRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
 import { readPayBillGrace } from "../_shared/wallet/money-config.ts";
-import { billStaff, liveBillTopic, readBill, readBillCode, seeBill, staffBillView } from "../_shared/bills/pay-bill.ts";
+import { awayBill, billStaff, liveBillTopic, readBill, readBillCode, seeBill, staffBillView } from "../_shared/bills/pay-bill.ts";
 
 serveJson("service-bill-get", async (req) => {
   const ctx = openRequest(req);
@@ -48,6 +52,7 @@ serveJson("service-bill-get", async (req) => {
     if (!staff) return json({ ok: false, code: "scan_needed", error: "Scan the guest's QR again" }, 403);
     let bill = await readBill(admin, body.bill_id);
     if (!bill || bill.place_id !== staff.placeId) return json({ ok: false, code: "gone", error: "This bill is gone" }, 404);
+    if (body.away === true) return json({ ok: true, away_until: await awayBill(admin, bill.id, "waiter") });
     // MESITA-5230: this poll is the waiter being here; a guest gone a minute ends it.
     // MESITA-5236: and a ticket past its clock ends here too.
     // MESITA-5715: the grace is the one saved on Admin › Offers, read once for this poll.

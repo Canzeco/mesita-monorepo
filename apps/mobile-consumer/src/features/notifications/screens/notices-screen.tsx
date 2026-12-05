@@ -10,10 +10,10 @@ import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
-import { report } from "@/lib/report";
 import { colors, space } from "@/theme";
 
 import { listNotices, type Notice } from "../api";
+import { noticeSentence } from "../copy";
 import { askForPush, usePhoneLanguages } from "../push";
 import { useMarkSeen } from "../seen";
 import { shortAgo } from "../when";
@@ -33,8 +33,9 @@ export function NoticesScreen() {
   const t = useT();
   const router = useRouter();
   const languages = usePhoneLanguages();
-  // The one place the app asks for notifications (MESITA-5626, ../push.ts).
-  const allow = () => void askForPush(languages).catch((err) => report(err, { name: "push_register" }));
+  // The one place the app asks for notifications (MESITA-5626, ../push.ts),
+  // which reports its own failure with a code.
+  const allow = () => void askForPush(languages);
   const [now] = useState(() => Date.now());
   const query = useQuery({ queryKey: ["notices"], queryFn: ({ signal }) => listNotices(signal) });
   useMarkSeen(query.data);
@@ -67,7 +68,7 @@ export function NoticesScreen() {
         <View key={row.id} style={styles.row}>
           {row.photo ? <Image source={row.photo} style={styles.photo} contentFit="cover" /> : <View style={styles.photo} />}
           <View style={styles.words}>
-            <Text role="body">{[row.sentence, shortAgo(row.when, now)].filter(Boolean).join(" ")}</Text>
+            <Text role="body">{[noticeSentence(row.kind, row.payload), shortAgo(row.when, now)].filter(Boolean).join(" ")}</Text>
           </View>
           {row.view ? (
             <Pressable accessibilityRole="button" onPress={() => openNotice(router, row)} style={styles.view}>

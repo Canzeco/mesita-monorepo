@@ -95,6 +95,15 @@ export const GRACE_FLOOR_SECONDS = SEEN_STAMP_SECONDS + 2 * BILL_POLL_SECONDS;
  *  most pay windows. */
 export const GRACE_SECONDS = { min: GRACE_FLOOR_SECONDS, max: 600 } as const;
 
+/** THE LOCK ALLOWANCE (MESITA-5940). The screens read only while they are on
+ *  screen; when one leaves it with a live bill (the phone locks, the guest
+ *  opens another app) it sends one away read, and pay_bill_away excuses that
+ *  side's silence until now + AWAY_SECONDS. Its grace then runs from there: a
+ *  locked waiter's phone ends the ticket after 45 + 15 = 60 s, a guest's after
+ *  45 + 30 = 75 s. A phone that dies without an away read has only its grace.
+ *  pay_bill_away refuses more than 120. */
+export const AWAY_SECONDS = 45;
+
 /** The two tolerances, each named for the side that went SILENT. */
 export type PayBillGrace = {
   /** How long a silent guest is tolerated (guest_grace_seconds). */

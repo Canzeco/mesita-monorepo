@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { invokeEF } from "./_invoke";
+import { EFError, invokeEF } from "./_invoke";
 import { invalidateCached } from "@/lib/screen-cache";
 
 // The kept lists a reservation write makes stale (MESITA-3014).
@@ -96,6 +96,11 @@ export function apiCreateReservation(
   );
 }
 
+/** consumer-reservation-confirm's answer to a repeat pick of the time
+ *  already confirmed (supabase/.../reservations/reservation-answer.ts
+ *  ALREADY_CONFIRMED_CODE; change them together). */
+const ALREADY_CONFIRMED_CODE = "already_confirmed";
+
 /** Accept confirmation or a place alternative without an a2 call (MESITA-787). */
 export function apiConfirmReservation(
   client: SupabaseClient,
@@ -115,7 +120,14 @@ export function apiConfirmReservation(
         ...(args.newTime ? { new_time: args.newTime } : {}),
       },
       "Couldn't confirm the reservation",
-    ),
+    ).catch((e: unknown) => {
+      // A second tap on the time the first tap confirmed: the table is
+      // there, so the guest sees it confirmed, not an error (MESITA-5944).
+      if (e instanceof EFError && e.code === ALREADY_CONFIRMED_CODE) {
+        return { guest_confirmed: true, confirmed_on_the_spot: true };
+      }
+      throw e;
+    }),
   );
 }
 

@@ -7,7 +7,9 @@ import { VISIT_CANCEL_REASONS } from "@mesita/place-profile/lib/ticket-catalog";
 import { EN_T } from "./config";
 
 /** A stored cancel reason's staff label (the catalog's `reason.*`, the same
- *  keys as VISIT_CANCEL_REASONS); null for a key outside the catalog. */
+ *  keys as VISIT_CANCEL_REASONS); null for a key outside the catalog. The
+ *  waiter page's one source of a reason's words in every language
+ *  (MESITA-5938); English reads as VISIT_CANCEL_REASONS, held by a test. */
 export function reasonLabel(reason: string | null | undefined, t: TFunction = EN_T): string | null {
   if (reason == null || !Object.prototype.hasOwnProperty.call(VISIT_CANCEL_REASONS, reason)) return null;
   return t(`reason.${reason}`);

@@ -24,7 +24,7 @@ import { invokeInternalCaller } from "../core/internal.ts";
 import { phoneDigits } from "../core/phone.ts";
 import { esDate, esTime } from "./es-speak.ts";
 import { PLACE_ZONE_COLUMNS, placeZone, zoneDay, zonedInstant, zoneTime } from "../core/local-time.ts";
-import { type ReservationPatch, readTicket, ticketSelect, withLegs, writeReservation } from "./reservation-doc.ts";
+import { owedNotice, type ReservationPatch, readTicket, ticketSelect, withLegs, writeReservation } from "./reservation-doc.ts";
 import { slotHasPassed } from "./reservation-bounds.ts";
 import { fromPlaceIdRow } from "../places/place-id.ts";
 import { REMINDER_CLEAR } from "./reservation-reminder.ts";
@@ -399,6 +399,13 @@ export function cancelGate(state: string, reservedAt: string, nowMs: number): Ca
   return null;
 }
 
+/** The line an agent says on a refused cancel (MESITA-5945), never the raw
+ *  error: a2, a3 and the place lane read it from the 409's `say`. */
+export const REFUSED_SAY: Record<"final" | "passed", string> = {
+  final: "Esa reservación ya terminó, así que no hay nada que cancelar.",
+  passed: "La hora de esa reservación ya pasó, así que ya no se puede cancelar.",
+};
+
 /** A door's reply for every outcome but `cancelled`, which each door shapes. */
 export function cancelRefusalReply(res: CancelOutcome, alreadyFields: Record<string, unknown>): Response | null {
   switch (res.kind) {
@@ -407,7 +414,7 @@ export function cancelRefusalReply(res: CancelOutcome, alreadyFields: Record<str
     case "already":
       return json({ ok: true, already: true, ...alreadyFields });
     case "refused":
-      return json({ ok: false, code: res.code, error: res.error }, 409);
+      return json({ ok: false, code: res.code, error: res.error, say: REFUSED_SAY[res.code] }, 409);
     case "error":
       return json({ ok: false, error: res.error }, 500);
   }
@@ -463,7 +470,7 @@ export async function cancelTicket(
     const armed = await writeReservation(admin, {
       mode: "update",
       id,
-      patch: { ...cancel, notice_kind: notice, notice_state: "pending", notice_attempts: 0, notice_next_at: null },
+      patch: { ...cancel, ...owedNotice(notice) },
       guards: [live, { field: "notice_state", op: "not_in", v: NOTICE_DIALING }],
       select: "id",
     });

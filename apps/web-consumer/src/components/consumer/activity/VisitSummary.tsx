@@ -43,8 +43,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { BadgeDollarSign, Banknote, Clock3, Copy, CreditCard, Undo2, UtensilsCrossed, WalletCards } from "lucide-react";
 import { clockTime } from "@mesita/place-profile/lib/money";
-import { useT } from "@/i18n/useT";
-import { useTranslation } from "react-i18next";
+import { useLocale, useT } from "@/i18n/useT";
 import { MeScreen } from "@/components/consumer/me/MeScreen";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { apiGetTab, type GuestTab, type GuestVisit, type TabRead } from "@/lib/api/tab";
@@ -183,7 +182,8 @@ const PART_NAME: Record<string, string> = { card: "tickets.visit.partCard", outs
 
 function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["back"]> | null }) {
   const t = useT();
-  const { language } = useTranslation().i18n;
+  // The screen's language from the first frame (MESITA-5937).
+  const language = useLocale();
   const m = (c: number) => money(c, tab.currency);
   // THE CATALOG STATUS ALONE (MESITA-5804): never the older tab word.
   const status = visitStatus(tab);
@@ -222,7 +222,7 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
         : null
       : status.key === "cancelled"
         ? visitCancelGuestSentence(tab.cancel_reason, tab.state ?? "", language)
-        : visitStepNote(tab.state);
+        : visitStepNote(tab.state, language);
 
   // ── How it was (or would have been) paid ──
   const creditState: [string | null, TicketTone] = paid
@@ -408,6 +408,7 @@ function BackSteps({
   m: (c: number) => string;
 }) {
   const t = useT();
+  const locale = useLocale();
   const [now] = useState(() => Date.now());
   const waiting = back.pending && back.available_at != null && Date.parse(back.available_at) > now;
   return (
@@ -418,7 +419,7 @@ function BackSteps({
           key: "wait",
           Icon: Clock3,
           title: t("tickets.visit.waitHour"),
-          sub: waiting && back.available_at ? readyIn(Date.parse(back.available_at), now) : null,
+          sub: waiting && back.available_at ? readyIn(Date.parse(back.available_at), now, locale) : null,
           state: waiting ? "current" : "done",
         },
         {

@@ -34,7 +34,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { MAX_PAYMENT_INPUT_CENTS } from "../wallet/money.ts";
-import { type PayBillGrace, readPayBillGrace } from "../wallet/money-config.ts";
+import { AWAY_SECONDS, type PayBillGrace, readPayBillGrace } from "../wallet/money-config.ts";
 import { isUuid } from "../places/place-id.ts";
 import { isProofToken, mintProofToken, payCodeUrl } from "./proof.ts";
 import { callTabRpc } from "./tab.ts";
@@ -44,7 +44,7 @@ import { checkScanToken } from "./scan-token.ts";
 import { insertConsumerNotification } from "../reservations/reservation-notification.ts";
 import { type TicketStatusKey, visitCancelReason, type VisitCancelReason, visitTicketStatus } from "../tickets/catalog.ts";
 import { tellPlace, tellPlaces } from "../business/place-live.ts";
-import { flagOn } from "../core/flags.ts";
+import { flagOn, flagOnOrThrow } from "../core/flags.ts";
 import { billTopic } from "../core/realtime.ts";
 import { limitHit, limitSubjectId, readLimit } from "../core/limits.ts";
 import { waiterCodeHash, WAITER_CODE_DIGITS } from "../business/waiter-codes.ts";
@@ -101,6 +101,10 @@ export type BillRow = {
   /** MESITA-5230: each side's last read (stamped at most every 5 s, MESITA-5823). */
   guest_seen_at?: string | null;
   waiter_seen_at?: string | null;
+  /** MESITA-5940: each side's lock allowance (pay_bill_away): its silence
+   *  counts from no earlier than this. */
+  guest_away_until?: string | null;
+  waiter_away_until?: string | null;
   // ── The payment (MESITA-5452), from the guest's Pay on ──
   tender: "credits" | "card" | "cash" | null;
   credit_cents: number | null;
@@ -128,7 +132,7 @@ export type EndedBy = "guest" | "waiter" | "timer";
 export type EndBy = EndedBy | "left:guest" | "left:waiter";
 
 export const BILL_COLUMNS =
-  "id, consumer_id, place_id, livemode, currency, status, version, bill_cents, tip_cents, quote, expires_at, created_at, updated_at, received_version, took_cents, left_by, deadline_at, ended_by, not_mine, guest_seen_at, waiter_seen_at, tender, credit_cents, cash_cents, card_cents, held_at, charging_at, paid_at, needs_review_at, ending_at, end_reason, ticket, cancel_reason, waiter_code_id";
+  "id, consumer_id, place_id, livemode, currency, status, version, bill_cents, tip_cents, quote, expires_at, created_at, updated_at, received_version, took_cents, left_by, deadline_at, ended_by, not_mine, guest_seen_at, waiter_seen_at, guest_away_until, waiter_away_until, tender, credit_cents, cash_cents, card_cents, held_at, charging_at, paid_at, needs_review_at, ending_at, end_reason, ticket, cancel_reason, waiter_code_id";
 
 type StateFacts = Pick<BillRow, "status" | "deadline_at"> &
   Partial<Pick<BillRow, "ended_by" | "left_by" | "not_mine" | "charging_at" | "ending_at" | "paid_at" | "end_reason" | "cancel_reason">>;
@@ -207,6 +211,28 @@ const view = (b: BillRow, nowMs: number) => ({
 /** Quiet this long and the other phone gets a line (MESITA-5271). */
 export const QUIET_SHOWN_SECONDS = 20;
 
+type QuietBill =
+  & Pick<BillRow, "status" | "version" | "received_version" | "updated_at" | "deadline_at" | "ended_by" | "left_by" | "guest_seen_at" | "waiter_seen_at">
+  & Partial<Pick<BillRow, "charging_at" | "ending_at" | "guest_away_until" | "waiter_away_until">>;
+
+/** When the OTHER side's silence started, as `viewer` judges it, in ms; null
+ *  when that side is not watched now (pay_bill_seen's turn rules). Its last
+ *  read, the bill's last change or the end of its lock allowance (MESITA-5940),
+ *  whichever is latest: an allowance puts it in the future. Pure. */
+export function quietSince(b: QuietBill, viewer: "guest" | "waiter"): number | null {
+  if (!["open", "sent", "declined", "accepted"].includes(b.status) || b.ended_by || b.left_by) return null;
+  if (b.status === "accepted" && (b.charging_at || b.ending_at)) return null;
+  // Before Send (and while a decline is fixed) only the waiter is watched.
+  if (viewer === "waiter" && (b.status === "open" || b.status === "declined")) return null;
+  // A side that gave its half may put the phone away.
+  if (viewer === "waiter" && b.status === "accepted") return null;
+  if (viewer === "guest" && b.received_version !== null && b.received_version === b.version) return null;
+  const seen = viewer === "guest" ? b.waiter_seen_at : b.guest_seen_at;
+  const away = viewer === "guest" ? b.waiter_away_until : b.guest_away_until;
+  const changed = Date.parse(b.updated_at);
+  return Math.max(seen ? Date.parse(seen) : changed, changed, away ? Date.parse(away) : changed);
+}
+
 /** THE OTHER PHONE IS QUIET (Pato, MESITA-5271: both screens say it before the
  *  kill). The twin of pay_bill_seen's rules, read from the viewer's side: the
  *  viewer's own poll is what ends the ticket for the other side, so it is the
@@ -218,22 +244,13 @@ export const QUIET_SHOWN_SECONDS = 20;
  *  can be up to 5 s early (stamps are throttled), so the screens say "about".
  *  It counts down to the configured grace (MESITA-5715). Pure. */
 export function otherQuiet(
-  b: Pick<BillRow, "status" | "version" | "received_version" | "updated_at" | "deadline_at" | "ended_by" | "left_by" | "guest_seen_at" | "waiter_seen_at"> &
-    Partial<Pick<BillRow, "charging_at" | "ending_at">>,
+  b: QuietBill,
   viewer: "guest" | "waiter",
   nowMs: number,
   grace: PayBillGrace,
 ): { quiet_s: number; closes_in_s: number } | null {
-  if (!["open", "sent", "declined", "accepted"].includes(b.status) || b.ended_by || b.left_by) return null;
-  if (b.status === "accepted" && (b.charging_at || b.ending_at)) return null;
-  // Before Send (and while a decline is fixed) only the waiter is watched.
-  if (viewer === "waiter" && (b.status === "open" || b.status === "declined")) return null;
-  // A side that gave its half may put the phone away.
-  if (viewer === "waiter" && b.status === "accepted") return null;
-  if (viewer === "guest" && b.received_version !== null && b.received_version === b.version) return null;
-  const seen = viewer === "guest" ? b.waiter_seen_at : b.guest_seen_at;
-  const changed = Date.parse(b.updated_at);
-  const otherAt = Math.max(seen ? Date.parse(seen) : changed, changed);
+  const otherAt = quietSince(b, viewer);
+  if (otherAt === null) return null;
   const quiet = Math.floor((nowMs - otherAt) / 1000);
   const gone = goneSeconds(viewer, grace);
   if (!Number.isFinite(quiet) || quiet < Math.min(QUIET_SHOWN_SECONDS, gone)) return null;
@@ -438,6 +455,17 @@ export async function seeBill(admin: SupabaseClient, b: BillRow, side: "guest" |
   return (await readBill(admin, b.id)) ?? b;
 }
 
+/** THE AWAY READ (MESITA-5940): `side`'s screen is leaving (a locked phone,
+ *  another app) with this bill live. pay_bill_away stamps it seen and excuses
+ *  its silence for AWAY_SECONDS more, so its grace runs from there. Ends
+ *  nothing and judges nothing: the next read does. Returns the allowance's
+ *  end, or null when the bill no longer runs. */
+export async function awayBill(admin: SupabaseClient, billId: string, side: "guest" | "waiter"): Promise<string | null> {
+  const r = await callTabRpc(admin, "pay_bill_away", { p_bill_id: billId, p_side: side, p_seconds: AWAY_SECONDS });
+  if (r.ok !== true) throw new Error(`pay_bill_away: ${String(r.code ?? "refused")}`);
+  return typeof r.away_until === "string" ? r.away_until : null;
+}
+
 export type EndResult =
   | { ok: true; outcome: "ended" | "already"; endedBy: EndedBy | null; leftBy: "guest" | "waiter" | null }
   | { ok: false; code: "paid" | "confirming" | "live" | "forbidden" | "gone" | "try_again" | "bad_request"; tabId?: string | null };
@@ -528,6 +556,42 @@ export function silentSide(b: Parameters<typeof otherQuiet>[0], nowMs: number, g
   if (otherQuiet(b, "guest", nowMs, grace)?.closes_in_s === 0) return "waiter";
   if (otherQuiet(b, "waiter", nowMs, grace)?.closes_in_s === 0) return "guest";
   return null;
+}
+
+/** THE EXACT END (MESITA-5940): the moment, in ms, a running ticket is due to
+ *  end with nobody reading it: its clock, or a watched side's silence start
+ *  (quietSince) plus that side's grace, whichever comes first. From that
+ *  moment on silentSide (or the timer sweep) answers. Null when nothing can
+ *  end it now. Pure. */
+export function billDueMs(b: QuietBill, grace: PayBillGrace): number | null {
+  if (!["open", "sent", "declined", "accepted"].includes(b.status) || b.ended_by || b.left_by) return null;
+  if (b.status === "accepted" && (b.charging_at || b.ending_at)) return null;
+  const dues = [Date.parse(b.deadline_at)];
+  for (const viewer of ["guest", "waiter"] as const) {
+    const since = quietSince(b, viewer);
+    if (since !== null) dues.push(since + goneSeconds(viewer, grace) * 1000);
+  }
+  const due = Math.min(...dues.filter(Number.isFinite));
+  return Number.isFinite(due) ? due : null;
+}
+
+/** The next moment after `nowMs` one of this universe's running tickets is
+ *  due to end (billDueMs), or null. The bill sweep waits for it inside its
+ *  minute instead of ending it up to a minute late (sweep-cron.ts). */
+export async function nextBillDueMs(admin: SupabaseClient, livemode: boolean, nowMs = Date.now()): Promise<number | null> {
+  const grace = await readPayBillGrace(admin);
+  const { data, error } = await admin.from("pay_bills").select(BILL_COLUMNS)
+    .eq("livemode", livemode).in("status", ["open", "sent", "declined", "accepted"])
+    .is("ended_by", null).is("left_by", null)
+    .gt("deadline_at", new Date(nowMs).toISOString())
+    .order("deadline_at", { ascending: true }).limit(200);
+  if (error) throw new Error(`pay_bills_next_due: ${error.message}`);
+  let next: number | null = null;
+  for (const b of (data ?? []) as BillRow[]) {
+    const due = billDueMs(b, grace);
+    if (due !== null && due > nowMs && (next === null || due < next)) next = due;
+  }
+  return next;
 }
 
 /** THE SILENT SWEEP (MESITA-5273): with both phones gone nobody polls, so a
@@ -653,6 +717,9 @@ const REFUSALS: Record<string, [number, string]> = {
   wrong_code: [409, "That code didn't work. Check it and try again."],
   wrong_code_limit: [409, "Too many wrong codes. This checkout ended."],
   not_available: [404, "Waiter codes are not on yet"],
+  // MESITA-5933: the flag waiter_codes could not be read, so Send cannot know
+  // whether a code is needed and sends nothing (fail closed).
+  code_unchecked: [503, "Couldn't check the waiter code. Try again."],
 };
 
 export function billRefusal(r: Record<string, unknown>): { status: number; body: Record<string, unknown> } {
@@ -738,15 +805,43 @@ export async function readBillCode(admin: SupabaseClient, b: Pick<BillRow, "plac
 
 /** service-bill-send's gate: the refusal for a bill whose code step is
  *  needed or no_codes, else null (flag off, a code on the bill, or a bill
- *  this place cannot see, which pay_bill_send refuses as before). */
+ *  this place cannot see, which pay_bill_send refuses as before). Fails
+ *  closed (MESITA-5933): when the flag cannot be read, the refusal is 503
+ *  code_unchecked and nothing is sent, never a bill with no code. */
 export async function billCodeRefusal(admin: SupabaseClient, billId: string, placeId: string): Promise<{ status: number; body: Record<string, unknown> } | null> {
-  if (!(await flagOn(admin, "waiter_codes"))) return null;
+  let on: boolean;
+  try {
+    on = await flagOnOrThrow(admin, "waiter_codes");
+  } catch (e) {
+    console.error("[pay-bill] waiter_codes not read; the send is refused:", JSON.stringify({ bill_id: billId, place_id: placeId, error: e instanceof Error ? e.message : String(e) }));
+    return billRefusal({ code: "code_unchecked" });
+  }
+  if (!on) return null;
   const bill = await readBill(admin, billId);
   if (!bill || bill.place_id !== placeId || bill.waiter_code_id) return null;
   const step = (await placeHasActiveCode(admin, placeId)) ? "needed" : "no_codes";
   const r = billRefusal({ code: "code_needed", code_step: step });
   if (step === "no_codes") r.body.error = REFUSALS.no_codes[1];
   return r;
+}
+
+/** service-bill-code's door (MESITA-5933): the body's shape, then the scan
+ *  token, then the flag, then the code. The token comes before the flag, so
+ *  a caller with no valid token hears scan_needed whether waiter_codes is on
+ *  or off and learns nothing about it. A failed flag read throws: the door
+ *  answers 500 and checks nothing. */
+export async function billCodeDoor(
+  admin: SupabaseClient,
+  serviceKey: string,
+  body: Record<string, unknown>,
+  nowMs: number,
+): Promise<{ status: number; body: Record<string, unknown> }> {
+  if (!isUuid(body.bill_id)) return { status: 400, body: { ok: false, code: "bad_request", error: "That is not a bill" } };
+  if (!isWaiterCode(body.code)) return { status: 400, body: { ok: false, code: "bad_request", error: "Type the 4-digit code" } };
+  const staff = await billStaff(serviceKey, body, nowMs);
+  if (!staff) return { status: 403, body: { ok: false, code: "scan_needed", error: "Scan the guest's QR again" } };
+  if (!(await flagOnOrThrow(admin, "waiter_codes"))) return billRefusal({ code: "not_available" });
+  return await checkBillCode(admin, serviceKey, body.bill_id, staff.placeId, body.code, nowMs);
 }
 
 /** service-bill-code: checks the typed code on the bill. The caller has
@@ -775,6 +870,9 @@ export async function checkBillCode(
   // Which bill and how it went; never the code or its hash.
   console.log("[service-bill-code]", JSON.stringify({ bill_id: bill.id, place_id: placeId, outcome: r.ok === true ? r.outcome : r.code, tries_left: r.tries_left ?? null }));
   if (r.ok === true) {
+    // MESITA-5933: the bill now holds its waiter; an open Monitor shows them
+    // at once, not at its next poll. A replay (already) changed nothing.
+    if (r.outcome === "matched") await tellPlace(admin, "bill", bill.id, placeId);
     return { status: 200, body: { ok: true, outcome: r.outcome, code_step: "done", waiter_name: typeof r.name === "string" ? r.name : null } };
   }
   if (r.code === "locked") {

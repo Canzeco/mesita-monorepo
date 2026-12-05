@@ -74,6 +74,13 @@ export async function apiGetPayCode(
   return await invokeEF<PayCodeRead>(client, "consumer-pay-code-get", args);
 }
 
+/** THE AWAY READ (MESITA-5940): the screen is leaving (a locked phone,
+ *  another app) with `billId` live. The server stamps the guest seen and
+ *  excuses their silence for its lock allowance; it ends nothing. */
+export async function apiPayAway(client: SupabaseClient, billId: string): Promise<{ away_until: string | null }> {
+  return await invokeEF<{ away_until: string | null }>(client, "consumer-pay-code-get", { away: true, bill_id: billId });
+}
+
 /** One read of the QR and the ticket; `server_time` sets the clock's skew. */
 export type PayCodeRead = {
   code: PayCode | null;
@@ -137,10 +144,10 @@ export function awayCountdown(q: { closes_in_s: number } | null | undefined, rea
 }
 
 /** "Your waiter's phone isn't answering · closes in about 0:42" (MESITA-5271). */
-export function quietLine(q: { closes_in_s: number } | null | undefined): string | null {
+export function quietLine(q: { closes_in_s: number } | null | undefined, lng?: string): string | null {
   if (!q) return null;
   const s = Math.max(q.closes_in_s, 0);
-  return s === 0 ? say("pay.code.quietNow") : say("pay.code.quietIn", { time: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` });
+  return s === 0 ? say("pay.code.quietNow", undefined, lng) : say("pay.code.quietIn", { time: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` }, lng);
 }
 
 /** Every ticket's whole life, the server's TICKET_MIN (MESITA-5236). */
@@ -156,14 +163,15 @@ export function clockSkew(serverTime: string | undefined, readAtMs: number): num
 /** The ticket's small line (D-A1, D-A7, D-A4): "9:41 left"; under a minute
  *  on the Bill and Payment steps "0:45 left · pay before it ends" in amber;
  *  at 0 "Ending…" until the server answers, "Ending… check your connection"
- *  five seconds on. Never a local verdict. */
-export function ticketClock(deadlineAt: string, skewMs: number, nowMs: number, state: BillState): { text: string; warn: boolean; ending: boolean } | null {
+ *  five seconds on. Never a local verdict. `lng`: the screen's language
+ *  (MESITA-5937). */
+export function ticketClock(deadlineAt: string, skewMs: number, nowMs: number, state: BillState, lng?: string): { text: string; warn: boolean; ending: boolean } | null {
   const end = Date.parse(deadlineAt);
   if (!Number.isFinite(end)) return null;
   const leftMs = end - (nowMs + skewMs);
-  if (leftMs <= 0) return { text: say(leftMs <= -5000 ? "pay.code.clockLate" : "pay.code.clockEnding"), warn: false, ending: true };
+  if (leftMs <= 0) return { text: say(leftMs <= -5000 ? "pay.code.clockLate" : "pay.code.clockEnding", undefined, lng), warn: false, ending: true };
   const secs = Math.ceil(leftMs / 1000);
   const shown = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
   const warn = secs < 60 && (state === "sent" || state === "accepted");
-  return { text: say(warn ? "pay.code.clockWarn" : "pay.code.clockLeft", { time: shown }), warn, ending: false };
+  return { text: say(warn ? "pay.code.clockWarn" : "pay.code.clockLeft", { time: shown }, lng), warn, ending: false };
 }

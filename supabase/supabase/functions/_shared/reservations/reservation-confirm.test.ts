@@ -133,3 +133,19 @@ Deno.test("the offer_taken call names only the offers the guest did not take", (
     { time: "20:00", date: "2026-08-11" },
   ]);
 });
+
+// MESITA-5944: the pick overwrote the day a dateless offer was on, so a dated
+// pick at the same clock time must not swallow it.
+Deno.test("taking a dated offer leaves a dateless one at the same time untaken", () => {
+  // The ticket was on 2026-08-09; the place offered 20:00 that night (no
+  // date) and 20:00 on 2026-08-10. The guest took the dated one.
+  const alts = [
+    { time: "20:00", note: "esta noche" },
+    { time: "20:00", date: "2026-08-10" },
+    { time: "21:00", date: "2026-08-10" },
+  ];
+  assertEquals(offersNotTaken(alts, NEXT.toISOString(), ZONE), [
+    { time: "20:00", note: "esta noche" },
+    { time: "21:00", date: "2026-08-10" },
+  ]);
+});

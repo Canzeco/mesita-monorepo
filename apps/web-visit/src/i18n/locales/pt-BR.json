@@ -22,7 +22,6 @@
     "noCodes": "Este lugar ainda não tem códigos de garçom. Peça ao dono para criá-los.",
     "wrongRetry": "Código errado. Tente de novo.",
     "wrong_one": "Código errado. Resta 1 tentativa.",
-    "wrong_many": "Código errado. Restam {{count}} tentativas.",
     "wrong_other": "Código errado. Restam {{count}} tentativas.",
     "waiter": "Garçom: {{name}}"
   },
@@ -35,7 +34,6 @@
     "nothingCharged": "Nada foi cobrado. Os créditos do cliente estão intactos.",
     "nothingChargedTook": "Nada foi cobrado no Mesita. Devolva o que você recebeu ou envie a conta de novo.",
     "took": "Você recebeu {{amount}}, devolva ao cliente",
-    "scanAgain": "Escaneie de novo",
     "why": {
       "youCancelled": "Você cancelou",
       "guestCancelled": "O cliente cancelou",
@@ -66,7 +64,8 @@
     "title": "Por que você está cancelando?",
     "sub": "O checkout termina para você e para o cliente.",
     "note": "Adicione uma nota (opcional)",
-    "failed": "Não foi possível cancelar. Tente de novo."
+    "failed": "Não foi possível cancelar. Tente de novo.",
+    "dropNote": "Descartar a nota que você digitou?"
   },
   "clock": {
     "left": "Faltam {{time}}",
@@ -139,5 +138,15 @@
     "wrong_code_limit": "Códigos errados demais. Este checkout terminou.",
     "not_available": "Os códigos de garçom ainda não estão ativos",
     "refused": "Não deu certo. Tente de novo."
+  },
+  "home": {
+    "line": "Escaneie o QR Mesita de um cliente para enviar a conta. Você digita a conta e a gorjeta."
+  },
+  "proof": {
+    "checking": "Verificando o pagamento",
+    "invalid": "Este comprovante não é válido. Peça ao cliente para mostrá-lo de novo.",
+    "failed": "Não foi possível verificar este comprovante. Tente de novo.",
+    "alreadySeen": "Já visto · {{time}}",
+    "now": "agora {{time}}"
   }
 }

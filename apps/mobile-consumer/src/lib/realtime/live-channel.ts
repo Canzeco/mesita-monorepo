@@ -162,10 +162,19 @@ function call(handler: LiveHandler, event: LiveEvent) {
 // would join the dying channel and hear nothing. Every channel a stop()
 // removes is remembered here (weakly), with its removal while it runs.
 
-const removed = new WeakSet<ChannelLike>();
-const removing = new WeakMap<ChannelLike, Promise<unknown>>();
+const removed = new WeakSet<object>();
+const removing = new WeakMap<object, Promise<unknown>>();
 
-function removeNow(client: RealtimeClientLike, channel: ChannelLike): void {
+/** A channel a stop() removed: never joined again. While its removal runs,
+ *  the promise that settles when it is done; once done, "gone" (ask later).
+ *  Null for a live channel. The bill's channel shares this (MESITA-5939). */
+export function removalOf(channel: object): Promise<unknown> | "gone" | null {
+  if (!removed.has(channel)) return null;
+  return removing.get(channel) ?? "gone";
+}
+
+/** Remove a channel now and remember it as dead (see removalOf). */
+export function removeNow<C extends object>(client: { removeChannel(channel: C): unknown }, channel: C): void {
   removed.add(channel);
   let done: Promise<unknown>;
   try {
@@ -235,9 +244,9 @@ export class LiveChannel {
     // A channel a stop() removed is dead even while realtime-js still hands
     // it back: never join it. Wait for its removal, then ask again; one still
     // handed back after its removal finished is asked for later, with backoff.
-    if (removed.has(channel)) {
-      const leaving = removing.get(channel);
-      if (!leaving) {
+    const leaving = removalOf(channel);
+    if (leaving) {
+      if (leaving === "gone") {
         this.scheduleRetry();
         return;
       }

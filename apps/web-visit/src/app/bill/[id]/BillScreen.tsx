@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { TEST_BAND_TEXT } from "@mesita/place-profile/lib/test-band";
-import { type CancelWhy, closeBill, getBill, keepBillStaff, openBill, readBillStaff, receiveBill, SCAN_NEEDED, sendBill, unreceiveBill, signIn as signInBy, type BillRead, type BillState, type Refused, type Staff } from "@/lib/bill-api";
+import { awayBill, type CancelWhy, closeBill, getBill, keepBillStaff, openBill, readBillStaff, receiveBill, SCAN_NEEDED, sendBill, unreceiveBill, signIn as signInBy, type BillRead, type BillState, type Refused, type Staff } from "@/lib/bill-api";
 import { BillEntry, TimerOutcome, WaiterSteps } from "@/components/BillEntry";
 import { Bones } from "@/components/Bones";
 import { CANCEL_WAIT_MS, CancelPicker, CancelX, ReconnectingLine, type Clock, clockOf, TicketTimer, withinMs } from "@/components/TicketClock";
@@ -142,8 +142,13 @@ export function BillScreen({ billId }: { billId: string }) {
       if (alive) timer = setTimeout(() => void loop(), LISTEN_READ_MS);
     };
     void loop();
+    // A LOCKED PHONE DOES NOT END A CHECKOUT (MESITA-5940): the loop reads
+    // only on screen, so locking the phone with the bill running sends one
+    // away read and the server excuses the waiter for its lock allowance.
     const onShow = () => {
-      if (document.visibilityState === "visible") void refresh();
+      if (document.visibilityState === "visible") return void refresh();
+      const s = staff();
+      if (s) awayBill(s, billId);
     };
     document.addEventListener("visibilitychange", onShow);
     return () => {
@@ -151,7 +156,7 @@ export function BillScreen({ billId }: { billId: string }) {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onShow);
     };
-  }, [refresh, stopped]);
+  }, [refresh, stopped, staff, billId]);
 
   /** One call at a time; whatever it answers, the screen reads the truth. A
    *  403 scan_needed signs in again and tries once more. */
@@ -354,7 +359,7 @@ export function BillScreen({ billId }: { billId: string }) {
 
   // CHECKOUT ENDED (MESITA-5812, over MESITA-5236): the whole screen in the
   // catalog's red: money first, then "Checkout ended" and why (the stored
-  // reason's staff label), then Scan again, and Send again (a new ticket, a
+  // reason's staff label), then the line to scan the QR again, and Send again (a new ticket, a
   // new 10 minutes). It stays until Send again or the page is left.
   if (bill.state === "cancelled" || bill.state === "expired") {
     const why =
@@ -383,8 +388,10 @@ export function BillScreen({ billId }: { billId: string }) {
         <p className="proof-line" data-ended-money>
           {took !== null && took > 0 ? t("ended.nothingChargedTook") : t("ended.nothingCharged")}
         </p>
+        {/* A line, not a button (MESITA-5938): the page cannot open the
+            camera; the phone's own camera scans the guest's QR. */}
         <p className="proof-line pay-red-scan">
-          {t("ended.scanAgain")}
+          {t("scan.scanAgain")}
         </p>
         {alert}
         <button type="button" style={{ marginTop: 16, alignSelf: "stretch" }} disabled={busy !== null} onClick={() => void sendAgain()}>

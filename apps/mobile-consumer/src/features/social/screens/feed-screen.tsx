@@ -1,5 +1,6 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
+import { useIsFocused } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
@@ -16,6 +17,7 @@ import { flagEmoji, placeCountry } from "@/lib/place-country";
 import { colors, radius, space, type as typeRoles } from "@/theme";
 
 import { listFeed, type FeedItem } from "../api";
+import { countsAsNew } from "../new-posts";
 
 // The title and body are catalog keys (MESITA-5833), the web's
 // home.social.blocked.<reason>; the button stays English.
@@ -190,12 +192,20 @@ export function FeedScreen({
   // never moves by itself until the guest taps the strip, comes back to the
   // top or pulls. The count is a hint: the load applies the real rules. After
   // time away (`resync`) the list reads again once.
+  //
+  // ONLY WHAT IS ON SCREEN (MESITA-5936): Home stays mounted under the other
+  // tabs, so the channel is held only while this screen is focused; a return
+  // rejoins and reads once. feed:all is every place's likes: with a circle
+  // (the guest has a point) a like counts only at a place this list already
+  // shows, so a like the feed would not show never moves the count.
+  const focused = useIsFocused();
   const [held, setHeld] = useState(0);
   const resynced = useRef<(() => void) | null>(null);
+  const shownPlaces = useRef<{ circle: boolean; ids: ReadonlySet<string> }>({ circle: false, ids: new Set() });
   const feedJoined = useLiveFeed((event) => {
     if (event.resync) resynced.current?.();
-    else setHeld((n) => n + 1);
-  });
+    else if (countsAsNew(event.id, shownPlaces.current)) setHeld((n) => n + 1);
+  }, focused);
   const query = useInfiniteQuery({
     queryKey: ["social", point?.lat ?? null, point?.lng ?? null],
     queryFn: ({ pageParam, signal }) => listFeed(point, pageParam, signal),
@@ -203,8 +213,9 @@ export function FeedScreen({
     getNextPageParam: (page) => page.next ?? undefined,
     enabled: location !== undefined,
     // Live, as the web (MESITA-2532): new events land at the top. Only while
-    // the feed's channel is not joined (MESITA-5814).
-    refetchInterval: feedJoined ? false : LIVE_MS,
+    // the feed's channel is not joined (MESITA-5814), and only on screen
+    // (MESITA-5936).
+    refetchInterval: focused && !feedJoined ? LIVE_MS : false,
   });
   // Coming back to the top reads again (MESITA-5204); never while resting there.
   const away = useRef(false);
@@ -220,6 +231,9 @@ export function FeedScreen({
   const copy = useErrorCopy(query.error);
   const blocked = query.data?.pages[0]?.blocked ?? null;
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
+  useEffect(() => {
+    shownPlaces.current = { circle: point !== null, ids: new Set(items.map((item) => item.placeId.toLowerCase())) };
+  });
   const notice = blocked ? (BLOCKED[blocked] ?? { title: "home.social.unavailable", body: "", fix: null }) : null;
   return (
     <View style={styles.page}>

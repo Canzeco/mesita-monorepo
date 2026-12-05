@@ -3,7 +3,7 @@ import { confirmPlatformPayPayment, initStripe, isPlatformPaySupported, Platform
 import { env } from "@/lib/env";
 
 import type { ExpressStep } from "./api";
-import { type SheetEnd, walletAmountText } from "./wallet-pay";
+import { type SheetEnd, sheetFailure, walletAmountText } from "./wallet-pay";
 
 // The native wallet sheet (Stripe's platform pay) on the place's connected
 // account: the PaymentIntent the server opened, for its own amount.
@@ -33,6 +33,7 @@ export async function showWalletSheet(
     googlePay: { testEnv: o.testEnv, merchantCountryCode, currencyCode, merchantName: o.label },
   });
   if (!error) return { end: "confirmed" };
-  if (error.code === "Canceled") return { end: "cancelled" };
-  return { end: "failed", code: error.code ?? null };
+  // Only a real card decline reads "declined" (MESITA-5929). A throw from
+  // initStripe or the sheet reaches payWithWallet, which releases the hold.
+  return sheetFailure(error);
 }

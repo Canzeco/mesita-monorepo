@@ -7,8 +7,11 @@
 // domain check; writes NO purchase rows (only the account's domain stamps).
 // The buy itself is consumer-voucher-buy with `express: true`.
 //
-// Body: { place_id: uuid, voucher | items: [{ voucher, qty }] }
+// Body: { place_id: uuid, voucher | items: [{ voucher, qty }], native?: true }
 //   Example: { "place_id": "…", "items": [{ "voucher": "voucher_1000", "qty": 1 }] }
+//   `native: true` (the phone app, MESITA-5929): the wallet sheet is the
+//   phone's own, so the payment method domain check is skipped and
+//   domains_inactive is never the answer.
 // Response 200:
 //   { ok: true, available: true, wallets: ["apple_pay", "google_pay"],
 //     publishable_key, stripe_account, amount_cents (Stripe's units, the
@@ -20,7 +23,7 @@
 //     welcome_used, below_minimum, voucher_retired) plus disabled (the kill switch
 //     app_config.money_config.express_wallets is []) and domains_inactive
 //     (mesita.ai is not an active wallet domain on the place's account, or
-//     the 1.5 s check timed out).
+//     the 1.5 s check timed out; web callers only).
 // Misuse: 400 bad_body (+field) · 401 sign_in · 404 place · 503 payments not
 //   configured.
 //
@@ -51,5 +54,5 @@ serveJson("consumer-express-pay-setup", async (req) => {
     return json({ ok: false, code: "bad_body", field: "items", error: basket.error }, 400);
   }
 
-  return await expressPaySetup(admin, user, { placeId, items: basket.items });
+  return await expressPaySetup(admin, user, { placeId, items: basket.items, native: bodyRes.body.native === true });
 });

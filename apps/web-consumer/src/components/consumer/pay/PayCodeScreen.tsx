@@ -12,6 +12,7 @@ import { EFError } from "@/lib/api/_invoke";
 import {
   apiAnswerBill,
   apiGetPayCode,
+  apiPayAway,
   awayCountdown,
   billCanCancel,
   billEnded,
@@ -74,10 +75,15 @@ import { usePayPlaces } from "./use-pay-places";
 // THE SCREEN LISTENS (MESITA-5780): when the read answers the bill's Realtime
 // `topic` (MESITA-5740, flag bill_realtime) and the channel is joined, every
 // { version } on it re-reads and the waiter's digits arrive as a preview.
-// NO FAST LOOP (MESITA-5824): with a bill, the only timed read is LISTEN_MS,
-// joined or not: the safety net for a blocked WebSocket and the guest's
-// heartbeat (it stamps guest_seen_at). Before a bill there is no topic yet,
-// so the QR is read every LIVE_MS until the waiter scans it.
+// NO FAST LOOP (MESITA-5824): with a live bill, the only timed read is
+// LISTEN_MS, joined or not: the safety net for a blocked WebSocket and the
+// guest's heartbeat (it stamps guest_seen_at). Before a bill there is no topic
+// yet, so the QR is read every LIVE_MS until the waiter scans it; an ended
+// ticket has no topic either and reads every ENDED_MS for the waiter's next.
+//
+// OFF THE TOPIC (MESITA-5939): the waiter's digits travel only on the topic,
+// so a guest whose join failed sees the QR and "waiting for your waiter"
+// while the waiter types, then the bill at the next read once it is sent.
 
 /** The QR waits for the scan: no bill, so no topic to hear it on. */
 const LIVE_MS = 1000;
@@ -86,6 +92,9 @@ const SLOW_MS = 5000;
 /** With a bill, joined to its topic or not: one read every 5 s, whatever the
  *  step. Under the grace floor (config-section-money.test.ts pins it). */
 const LISTEN_MS = 5000;
+/** An ended ticket: still followed (the server shows an ended bill only to a
+ *  read that names it), read as often as the phone's QR (MESITA-5939). */
+const ENDED_MS = 3000;
 /** A new QR this long before the old one ends. */
 const RENEW_MS = 60_000;
 /** A bill that just changed can't be accepted by a tap already on its way. */
@@ -179,8 +188,9 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   const [typing, setTyping] = useState<BillTyping | null>(null);
   // MESITA-5762: the waiter's scan was refused for the hourly checkout limit.
   const [limited, setLimited] = useState(false);
-  // The guest wants the QR back while the waiter types.
-  const [qrOver, setQrOver] = useState(false);
+  // The guest wants the QR back while the waiter types: kept for the change
+  // on screen when it was asked, so the next change brings the bill back.
+  const [qrAt, setQrAt] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   // When the last read landed: the server's away countdown counts from it.
   const [readAt, setReadAt] = useState(() => Date.now());
@@ -199,10 +209,10 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   const lastEnded = useRef<string | null>(null);
   const endedHeading = useRef<HTMLHeadingElement>(null);
   const following = useRef<string | null>(null);
+  // The followed bill still runs: an ended one is read at ENDED_MS.
+  const followingLive = useRef(false);
   const seen = useRef("");
   const changedAt = useRef(0);
-  // Joined to the bill's topic: a read with no draft keeps the QR the guest asked for.
-  const listening = useRef(false);
   const alive = useRef(true);
   const reads = useRef(0);
   // The receipt is opened once: a second replace starts it over (MESITA-4891).
@@ -220,13 +230,12 @@ export function PayCodeScreen({ from }: { from: string | null }) {
       if (k !== null) setSkew(k);
       setMisses(0);
       setTyping(t);
-      // Listening, the read carries no draft: the QR the guest asked for stays.
-      if (!t && !listening.current) setQrOver(false);
       setNow(Date.now());
       setReadAt(Date.now());
       const shown = b;
       // A live ticket is followed, so when it ends it stays on screen.
       if (billIsLive(shown)) following.current = shown.id;
+      followingLive.current = billIsLive(shown);
       if (shown && (shown.state === "accepted" || shown.state === "confirming")) setHeld((h) => (h.includes(shown.id) ? h : [...h, shown.id]));
       if (billIsLive(shown) && lastEnded.current && lastEnded.current !== shown.id) {
         lastEnded.current = null;
@@ -276,9 +285,6 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   // waiter's digits arrive as a preview; the waiter gone from the topic is
   // the amber "Reconnecting…". Null topic: nothing opens, the loop polls.
   const liveBill = useLiveBill(billIsLive(bill) ? bill.topic : null, () => void refresh());
-  useEffect(() => {
-    listening.current = liveBill.joined;
-  }, [liveBill.joined]);
 
   const mint = useCallback(async () => {
     try {
@@ -311,7 +317,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   // not be frozen"): while a waiter is typing before the bill opens, the scan's clock.
   const scanDeadline = !bill && typing?.deadline_at ? typing.deadline_at : null;
   const canCancel = billCanCancel(bill);
-  const clock = canCancel && skew !== null ? ticketClock(bill.deadline_at ?? bill.expires_at, skew, now, bill.state) : null;
+  const clock = canCancel && skew !== null ? ticketClock(bill.deadline_at ?? bill.expires_at, skew, now, bill.state, locale) : null;
   const ending = clock?.ending === true;
   const endedId = billEnded(bill) ? bill.id : null;
   const rescan = showAgain && bill?.state === "accepted";
@@ -343,18 +349,25 @@ export function PayCodeScreen({ from }: { from: string | null }) {
       if (opened.current) return;
       if (document.visibilityState === "visible") await refresh();
       const idle = Date.now() - changedAt.current;
-      if (alive.current && !opened.current) timer = setTimeout(() => void loop(), following.current ? LISTEN_MS : idle > 120_000 ? SLOW_MS : LIVE_MS);
+      if (alive.current && !opened.current) timer = setTimeout(() => void loop(), following.current ? (followingLive.current ? LISTEN_MS : ENDED_MS) : idle > 120_000 ? SLOW_MS : LIVE_MS);
     };
     timer = setTimeout(() => void loop(), LIVE_MS);
+    // A LOCKED PHONE DOES NOT END A CHECKOUT (MESITA-5940): the loop reads
+    // only on screen, so leaving it with a live bill sends one away read and
+    // the server excuses the guest for its lock allowance before the grace.
     const onVisible = () => {
-      if (document.visibilityState === "visible" && !opened.current) void refresh();
+      if (document.visibilityState === "hidden") {
+        if (followingLive.current && following.current && !opened.current) void apiPayAway(getSupabase(), following.current).catch(() => {});
+        return;
+      }
+      if (!opened.current) void refresh();
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [refresh]);
+  }, [refresh, getSupabase]);
 
   // The countdown, and Accept's one-second re-arm.
   useEffect(() => {
@@ -444,7 +457,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   // THE COUNTER, ON TOP OF THE STEP BAR (Pato, MESITA-5290). Before a scan a
   // grey label; from the scan the live count (black, amber in its last
   // minute); once the clock no longer matters, the outcome in its box.
-  const scanClock = scanDeadline && skew !== null ? ticketClock(scanDeadline, skew, now, "open") : null;
+  const scanClock = scanDeadline && skew !== null ? ticketClock(scanDeadline, skew, now, "open", locale) : null;
   const shownClock = clock ?? scanClock;
   const outcome: { label: string; tone: StatusTone } | null =
     bill?.state === "confirming" ? { label: "Confirming…", tone: "amber" }
@@ -515,9 +528,9 @@ export function PayCodeScreen({ from }: { from: string | null }) {
         </StepBody>
         <div className="border-border -mx-4 mt-3 flex shrink-0 flex-col gap-3 border-t px-4 pt-3">
           {footer}
-          {ticket && !bill?.topic && quietLine(bill?.other_quiet) ? (
+          {ticket && !bill?.topic && quietLine(bill?.other_quiet, locale) ? (
             <p className={cn("text-center text-sm font-semibold", WAIT)} role="status" data-other-quiet>
-              {quietLine(bill?.other_quiet)}
+              {quietLine(bill?.other_quiet, locale)}
             </p>
           ) : null}
         </div>
@@ -552,7 +565,9 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   // The waiter's broadcast digits first (MESITA-5780), else the read's draft.
   // A preview only: the bill is what the read answers once it is sent.
   const preview: BillTyping | null = bill?.state === "open" && liveBill.typing ? { ...liveBill.typing, deadline_at: typing?.deadline_at ?? null } : typing;
-  const writing = !rescan && (!bill || bill.state === "open") && !qrOver && preview !== null;
+  // "Show my QR" lasts until the next change: new digits or a new version.
+  const changeKey = `${bill ? `${bill.id}:${bill.version}` : ""}:${preview ? `${preview.step}:${preview.bill_cents}:${preview.tip_cents}` : ""}`;
+  const writing = !rescan && (!bill || bill.state === "open") && qrAt !== changeKey && preview !== null;
   if (writing) {
     const shown = (c: number) => money(c, here?.currency ?? "mxn");
     const t = preview;
@@ -590,7 +605,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
         </dl>
         <p className="text-muted-foreground text-center text-sm">{tr("pay.code.checkNext")}</p>
       </section>,
-      <button type="button" className={QUIET_BUTTON_CLASS} onClick={() => setQrOver(true)}>
+      <button type="button" className={QUIET_BUTTON_CLASS} onClick={() => setQrAt(changeKey)}>
         Show my QR
       </button>,
       2,

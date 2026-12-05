@@ -8,7 +8,7 @@ import { useT } from "@/i18n/I18nProvider";
 import { refusalText, wrongCodeText } from "@/i18n/words";
 import { CANCEL_WAIT_MS, CancelPicker, CancelX, type Clock, clockOf, ReconnectingLine, TicketTimer, withinMs } from "@/components/TicketClock";
 import { LISTEN_READ_MS, useBillLive } from "@/lib/bill-live";
-import { type CancelWhy, checkCode, closeBill, type CodeStep, getBill, keepBillDraft, keepBillStaff, openBill, readBillDraft, SCAN_NEEDED, sendBill, signIn, type Staff, type Typing } from "@/lib/bill-api";
+import { awayBill, type CancelWhy, checkCode, closeBill, type CodeStep, getBill, keepBillDraft, keepBillStaff, openBill, readBillDraft, SCAN_NEEDED, sendBill, signIn, type Staff, type Typing } from "@/lib/bill-api";
 
 // /pay/<token> — the waiter scanned a guest's Mesita QR: the scan is the key
 // (MESITA-5464): the page signs in by the QR on load. Then ONE SCREEN
@@ -132,10 +132,20 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     const now = () => void loop();
     kick.current = now;
     timer = setTimeout(now, 500);
+    // A LOCKED PHONE DOES NOT END A CHECKOUT (MESITA-5940): the waiter is
+    // watched while typing, and the loop reads only on screen, so locking the
+    // phone sends one away read: the server excuses the waiter for its lock
+    // allowance. Back on screen, read at once.
+    const onShow = () => {
+      if (document.visibilityState === "visible") return now();
+      awayBill(polled.staff, polled.billId);
+    };
+    document.addEventListener("visibilitychange", onShow);
     return () => {
       alive = false;
       clearTimeout(timer);
       if (kick.current === now) kick.current = null;
+      document.removeEventListener("visibilitychange", onShow);
     };
   }, [polled, go]);
   const say = (r: "failed" | { error: string }) => {
@@ -344,7 +354,13 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
         error={error}
         clear={padClear}
         shake={padShake}
-        onCode={(code) => void enterCode(code)}
+        onCode={(code) => {
+          // Another call in flight (a cancel, Not this guest): the pad clears
+          // and the waiter types the code again (MESITA-5938).
+          if (busy) return false;
+          void enterCode(code);
+          return true;
+        }}
         onYes={() => {
           setError(null);
           setStart(readBillDraft(found.billId));

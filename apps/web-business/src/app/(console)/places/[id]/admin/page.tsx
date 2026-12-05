@@ -54,7 +54,7 @@ export default async function AdminPage({ params }: { params: Promise<{ id: stri
           {queue.ok ? (
             <VerificationQueue pending={queue.data.pending} />
           ) : (
-            <LoadFailed inline title="Requests didn’t load." message={queue.error} />
+            <LoadFailed inline title="Requests didn’t load." message={queue.error} retryHref={placeTabHref(id, "admin")} />
           )}
         </div>
       </SectionCard>

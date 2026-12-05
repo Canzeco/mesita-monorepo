@@ -600,6 +600,15 @@ export function customerListHref(placeId: string, page: "views" | "visits" | "vo
   return `${base(placeId)}/${page}?customer=${encodeURIComponent(customer)}`;
 }
 
+/** A Monitor page with the filters it was read with: its Try again after a
+ *  failed read is the same read again (MESITA-5943). */
+export function monitorPageHref(placeId: string, page: string, query: Record<string, string | null | undefined> = {}): string {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(query)) if (v) q.set(k, v);
+  const s = q.toString();
+  return `${base(placeId)}/${page}${s ? `?${s}` : ""}`;
+}
+
 /** A link kind's page, for "+N" overflow: the parent's guest filter there. */
 export function linkKindPage(kind: LinkKind): "visits" | "money" | "vouchers" | null {
   if (kind === "visit") return "visits";

@@ -86,6 +86,7 @@ import type {
   ReservationPatch,
 } from "./reservation-doc.ts";
 import {
+  owedNotice,
   readTicket,
   ticketIdByConversation,
   writeReservation,
@@ -285,13 +286,18 @@ function reportedInTranscript(
 ): boolean {
   return transcript.some((t) =>
     Array.isArray(t?.tool_calls) &&
-    (t.tool_calls as Array<Record<string, unknown>>).some((c) => reportsVerdict(c, verdict))
+    (t.tool_calls as Array<Record<string, unknown>>).some((c) =>
+      reportsVerdict(c, verdict)
+    )
   );
 }
 
 /** a1's a1_report_outcome tool call with this verdict. The platform logs the
  *  call's arguments as a JSON string (params_as_json). */
-function reportsVerdict(c: Record<string, unknown> | null, verdict: string): boolean {
+function reportsVerdict(
+  c: Record<string, unknown> | null,
+  verdict: string,
+): boolean {
   if (c?.tool_name !== "a1_report_outcome") return false;
   let params: unknown = c.params ?? null;
   if (typeof c.params_as_json === "string") {
@@ -573,7 +579,9 @@ export function decideLegOutcome(
 function guestCallResult(r: CallResult, leg: Leg): string {
   if (r.answered) {
     if (r.voicemail) return "voicemail";
-    if (leg === "notice" && (r.machineReported === true || r.machine === true)) {
+    if (
+      leg === "notice" && (r.machineReported === true || r.machine === true)
+    ) {
       return "no_answer";
     }
     return "answered";
@@ -715,7 +723,9 @@ function decideLeg(
     : "place_cancel";
   const isPlaceSide = kind === "place_cancel";
   const who = isPlaceSide ? "place" : "guest";
-  const label = t.notice_kind === "offer_taken" ? "offer-taken notice (place)" : `cancel notice (${who})`;
+  const label = t.notice_kind === "offer_taken"
+    ? "offer-taken notice (place)"
+    : `cancel notice (${who})`;
   const n = num(t.notice_attempts) + 1;
   // A cancel that landed while a notice about the live table was dialing
   // (MESITA-5925): the cancel could not re-arm a notice on the line
@@ -730,12 +740,18 @@ function decideLeg(
       r.machine !== true;
     return {
       patch: {
-        notice_kind: owed,
-        notice_state: "pending",
-        notice_attempts: 0,
-        notice_next_at: null,
+        ...owedNotice(owed),
+        // A pick's notice nobody heard (MESITA-5945): the place still holds
+        // every time it offered, the one the guest took included, so the
+        // owed call frees them all (offer_release, call-launch.ts) rather
+        // than cancelling only the taken time.
+        ...(t.notice_kind === "offer_taken" && !heard && owed === "place_cancel"
+          ? { reported_verdict: "counter_offer" as const }
+          : {}),
         last_call_state: cut(
-          `${label} ${heard ? "delivered" : "not delivered"} — the table was cancelled during the call; ${
+          `${label} ${
+            heard ? "delivered" : "not delivered"
+          } — the table was cancelled during the call; ${
             owed === "place_cancel" ? "the place" : "the guest"
           } is owed the cancel notice`,
         ),
@@ -762,7 +778,8 @@ function decideLeg(
           callback_state: "skipped",
           callback_next_attempt_at: null,
           ...REMINDER_CLEAR,
-          last_call_state: `${label} — the place no longer has the time the guest took — ended`,
+          last_call_state:
+            `${label} — the place no longer has the time the guest took — ended`,
         },
         notify: "unresolved",
       },
@@ -895,7 +912,11 @@ const LIVE_TABLE_NOTICES = ["change_declined", "offer_taken"];
  *  reads it too, for such a notice the reaper put back unplaced
  *  (MESITA-5927, call-launch.ts). */
 export function cancelOwedAfter(
-  t: { state: string; notice_kind: string | null; cancelled_by?: string | null },
+  t: {
+    state: string;
+    notice_kind: string | null;
+    cancelled_by?: string | null;
+  },
 ): "place_cancel" | "guest_cancel" | null {
   if (t.state !== "cancelled") return null;
   if (!LIVE_TABLE_NOTICES.includes(String(t.notice_kind))) return null;
@@ -981,12 +1002,7 @@ function decideBooking(
   // Failed to book new terms while the place still HOLDS the old slot → the
   // old hold must be released (leg 5); the cron sweeps the owed notice.
   const releaseOldHold: ReservationPatch = t.modification_of
-    ? {
-      notice_kind: "place_cancel",
-      notice_state: "pending",
-      notice_attempts: 0,
-      notice_next_at: null,
-    }
+    ? owedNotice("place_cancel")
     : {};
   const verdictReported =
     t.reported_verdict && REPORTABLE.includes(t.reported_verdict)
@@ -1008,7 +1024,9 @@ function decideBooking(
     // A retry that would ring past the give-up line is not parked: the
     // ticket ends now, as the sweep would end it at its next minute
     // (MESITA-5851). The killed call was not charged, so n - 1 tries rang.
-    if (next && !tryInTime(next.at, t.reserved_at, n - 1, expireBeforeMinutes)) {
+    if (
+      next && !tryInTime(next.at, t.reserved_at, n - 1, expireBeforeMinutes)
+    ) {
       return {
         patch: deadEndPatch(
           "expired",

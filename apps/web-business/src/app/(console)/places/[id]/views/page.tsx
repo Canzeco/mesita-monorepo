@@ -1,5 +1,5 @@
 import { getPlaceViews, listPlaceViewsLog } from "@/lib/business-api";
-import { customerParam } from "@/lib/monitor";
+import { customerParam, monitorPageHref } from "@/lib/monitor";
 import { MonitorError } from "@/components/place-manage/MonitorList";
 import type { SearchParams } from "@/components/place-manage/MonitorPage";
 import { ViewsLog, ViewsSummaryMissing } from "./ViewsLog";
@@ -19,7 +19,7 @@ export default async function ViewsPage({ params, searchParams }: { params: Prom
   const { id } = await params;
   const customer = customerParam((await searchParams).customer);
   const [views, log] = await Promise.all([getPlaceViews(id), listPlaceViewsLog(id, undefined, customer)]);
-  if (!log.ok) return <MonitorError code={log.code} error={log.error} />;
+  if (!log.ok) return <MonitorError code={log.code} error={log.error} retryHref={monitorPageHref(id, "views", { customer })} />;
   return (
     <div className="flex flex-col gap-4 pb-8">
       <MonitorToolbar>

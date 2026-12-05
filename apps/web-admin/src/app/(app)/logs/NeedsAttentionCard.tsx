@@ -6,9 +6,18 @@ import type { NeedsAttentionRow } from "../reservations-config/catalog";
 
 function whyAttention(row: NeedsAttentionRow): string {
   if (row.notice_state === "failed") {
-    return row.notice_kind === "place_cancel"
-      ? "Place never told the table was cancelled"
-      : "Guest never told the table was cancelled";
+    // Who the failed notice was for (MESITA-5944): only guest_cancel is the
+    // guest's; the other three ring the place.
+    switch (row.notice_kind) {
+      case "place_cancel":
+        return "Place never told the table was cancelled";
+      case "offer_taken":
+        return "Place never told which offered time the guest took";
+      case "change_declined":
+        return "Place never told the guest kept the original table";
+      default:
+        return "Guest never told the table was cancelled";
+    }
   }
   if (row.attempts_state === "error") return "Booking run died";
   if (row.callback_state === "failed") return "Guest call could not be placed";

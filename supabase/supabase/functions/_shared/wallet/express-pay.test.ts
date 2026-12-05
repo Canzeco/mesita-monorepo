@@ -311,6 +311,10 @@ Deno.test("kill switch: absent → both wallets; [] → off; a list narrows; jun
   assertEquals(moneyConfigFrom({ express_wallets: "all" }).express_wallets, ["apple_pay", "google_pay"]);
   assertEquals(expressWalletsFor(["apple_pay", "google_pay"], { apple_pay: false, google_pay: true }), ["google_pay"]);
   assertEquals(expressWalletsFor([], { apple_pay: true, google_pay: true }), []);
+  // MESITA-5929: a native caller needs no web domain; the switch still binds.
+  assertEquals(expressWalletsFor(["apple_pay", "google_pay"], null), ["apple_pay", "google_pay"]);
+  assertEquals(expressWalletsFor(["google_pay"], null), ["google_pay"]);
+  assertEquals(expressWalletsFor([], null), []);
 });
 
 Deno.test("wallet label: '<voucher> · <place>', control characters stripped, trimmed, capped at 60", () => {
