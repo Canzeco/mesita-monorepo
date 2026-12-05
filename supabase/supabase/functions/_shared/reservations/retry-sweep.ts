@@ -15,6 +15,7 @@ import {
   expireParkedOutOfTime,
   expireUnconfirmed,
   hasLiveWork,
+  NOTICE_KINDS,
   reapUnplacedClaims,
   readTicketsAmong,
   releaseIdleClaims,
@@ -450,10 +451,11 @@ export async function sweepReservations(
 
   // Notices ride on their own columns, not on one state: 'cancelled' is the
   // normal owner, and a failed modification owes a release from 'unreachable'
-  // / 'unresolved'. Live tickets are excluded by the engine's gate.
+  // / 'unresolved'; change_declined and offer_taken (MESITA-5918) ride a
+  // confirmed table. The engine's gate decides which are still owed.
   const ntIds = (await dueIds(
     callsOfKind(admin, "notice")
-      .in("subkind", ["place_cancel", "guest_cancel", "change_declined"])
+      .in("subkind", [...NOTICE_KINDS])
       .or(`status.eq.pending,and(status.eq.scheduled,next_at.lte.${nowIso})`)
       .limit(limit),
   ));

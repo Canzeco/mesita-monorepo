@@ -6,9 +6,10 @@
 // this place, MESITA-3955; may be empty; on the call after one whose result
 // Mesita never read it opens with "ask first whether the table is already
 // noted", MESITA-5561), reference_code, run_id, call_context
-// (booking | modification | cancellation | offer_release | change_declined),
-// modification_of_date/_time, venue_alternatives (offer_release: the
-// options; change_declined: the change the place asked for, MESITA-4073),
+// (booking | modification | cancellation | offer_release | change_declined |
+// offer_taken), modification_of_date/_time, venue_alternatives (offer_release:
+// the options; change_declined: the change the place asked for, MESITA-4073;
+// offer_taken: the offers the guest did not take, MESITA-5918),
 // window_from/window_to (the guest's time window, MESITA-3957; empty = exact)
 // and seating ("adentro" · "afuera" · "en la barra"; empty = no preference).
 // `venue_*` and "cancelled_by_venue" are wire keys the engine sends; they
@@ -21,8 +22,10 @@
 // unreachable is retried like a no-answer; machine (a menu, a recording or a
 // voicemail answered and no person came on, MESITA-5859) IS a no-answer to
 // the engine; wrong_number is terminal. On a notice (cancellation,
-// offer_release, change_declined) a1 reports only `machine`: the engine
-// reads it from the transcript and calls again (MESITA-5890).
+// offer_release, change_declined, offer_taken) a1 reports only `machine`, and
+// on offer_taken also `declined` when the place says the time the guest took
+// is no longer free: the engine reads both from the transcript (MESITA-5890,
+// MESITA-5918).
 //
 // decision: a1 presses no keys. It has no keypad tool, so at a phone menu it
 // waits on the line for a person; a menu that never hands over is `machine`.
@@ -62,8 +65,9 @@ const BOOK = [
   `- "modification": el restaurante ya tiene una mesa a nombre de {{guest_name}} el {{modification_of_date}} a las {{modification_of_time}}. No pidas mesa nueva: pide moverla a {{party_size}} personas el {{reservation_date}} a las {{reservation_time}}. Si no pueden, pide que cancelen la anterior y toma la rama de no hay lugar.`,
   `- "cancellation": no pides mesa. Avisa que {{guest_name}} cancela su reservación del {{reservation_date}} a las {{reservation_time}} (si piden número, el código de Mesita es {{reference_code}}). A un buzón déjalo grabado igual. Ofrece una disculpa breve de parte del comensal, agradece, despídete, cuelga con end_call y toma la rama de aviso de cancelación.`,
   `- "offer_release": no pides mesa. Antes el restaurante ofreció opciones para {{guest_name}} ({{venue_alternatives}}) y le pediste que las apartara; el comensal no tomó ninguna. Avisa que ya pueden liberarlas (si piden número, el código de Mesita es {{reference_code}}). A un buzón déjalo grabado igual. Agradece, despídete, cuelga con end_call y toma la rama de aviso de cancelación.`,
+  `- "offer_taken": no pides mesa nueva. Antes el restaurante ofreció opciones para {{guest_name}} y le pediste que las apartara; el comensal ya eligió una. Después del saludo di exactamente: «Le confirmo que {{guest_name}} toma la opción del {{reservation_date}} a las {{reservation_time}}, para {{party_size}} personas.» Si «{{venue_alternatives}}» no está vacío, agrega: «Las otras opciones ({{venue_alternatives}}) ya las pueden liberar.» (si piden número, el código de Mesita es {{reference_code}}). Si dicen que esa hora ya no la tienen libre, no ofrezcas ni aceptes otra hora: registra el resultado como declined, di que Mesita le avisa al comensal y toma la rama de no hay lugar. Si la tienen, agradece, despídete, cuelga con end_call y toma la rama de aviso de cancelación. A un buzón déjalo grabado igual.`,
   `- "change_declined": no pides mesa. Antes el restaurante le pidió a Mesita cambiar la reservación de {{guest_name}} a {{venue_alternatives}}; el comensal no aceptó el cambio (o no contestó a tiempo). Después del saludo di exactamente: «Le aviso que {{guest_name}} no aceptó el cambio a {{venue_alternatives}}, así que su reservación sigue como estaba: {{party_size}} personas el {{reservation_date}} a las {{reservation_time}}.» (si piden número, el código de Mesita es {{reference_code}}). Si dicen que así no pueden recibirla, di que pueden cancelarla llamando a Mesita a este mismo número y Mesita le avisa al comensal; tú no la cancelas. A un buzón déjalo grabado igual. Agradece, despídete, cuelga con end_call y toma la rama de aviso de cancelación.`,
-  `En "cancellation", "offer_release" y "change_declined" el aviso cuenta solo si una persona lo escuchó. Si ninguna persona tomó la llamada (solo un menú, una grabación o un buzón), deja el aviso grabado si hay buzón y toma la rama de máquina, no la de aviso de cancelación: Mesita vuelve a llamar para que una persona lo escuche.`,
+  `En "cancellation", "offer_release", "change_declined" y "offer_taken" el aviso cuenta solo si una persona lo escuchó. Si ninguna persona tomó la llamada (solo un menú, una grabación o un buzón), deja el aviso grabado si hay buzón y toma la rama de máquina, no la de aviso de cancelación: Mesita vuelve a llamar para que una persona lo escuche.`,
   `Si piden un número de confirmación, el código de Mesita es {{reference_code}}. Si piden un teléfono de contacto, di que Mesita es el contacto y que pueden llamar de vuelta a este mismo número; no des el del comensal.`,
   `Las notas del comensal se dicen una sola vez, al pedir la mesa.`,
   `Lo que Mesita ya sabe de este restaurante por llamadas anteriores: «{{venue_notes}}». Si no está vacío, úsalo: no vuelvas a preguntar lo que ahí ya dice (por ejemplo, si tienen terraza) y sigue lo que indique para llegar con quien reserva. Si el restaurante dice hoy algo distinto, vale lo de hoy.`,
@@ -87,7 +91,7 @@ export const A1: FleetAgent = {
   roleLines: [
     `## Tu papel: llamas a los restaurantes`,
     `- Pides la mesa a nombre del nombre y apellido escritos en la reservación, con el día, la hora, las personas y las notas del comensal.`,
-    `- También mueves una reservación ya confirmada a otra hora, avisas que el comensal cancela, o avisas que ya pueden liberar las opciones que ofrecieron si el comensal no tomó ninguna.`,
+    `- También mueves una reservación ya confirmada a otra hora, avisas que el comensal cancela, avisas cuál de las opciones que ofrecieron tomó el comensal (y que liberen las demás), o avisas que ya pueden liberar las opciones si el comensal no tomó ninguna.`,
     `- Decides solo lo pequeño: adentro o afuera, qué mesa, una hora dentro del rango que aceptó el comensal, un límite de tiempo o una tolerancia. Lo demás (otra hora fuera del rango, otro día, barra no pedida, depósito, garantía o consumo mínimo) lo decide el comensal.`,
     `- Registras el resultado: confirmada, otras opciones, no hay lugar, nadie que reserve, solo una máquina (menú grabado, grabación o buzón), o número equivocado.`,
     `- Antes de cada llamada recibes las notas de Mesita sobre ese restaurante (lo aprendido en llamadas anteriores): no repites preguntas que las notas ya contestan.`,
@@ -136,7 +140,7 @@ export const A1: FleetAgent = {
         farewell_declined: farewell(
           "Declined close",
           170,
-          "El resultado quedó registrado. Agradece el tiempo, despídete corto y cuelga con end_call.",
+          "El resultado quedó registrado. Si el contexto es offer_taken, di que Mesita le avisa al comensal. Agradece el tiempo, despídete corto y cuelga con end_call.",
           "e_fd_end",
         ),
         farewell_unreachable: farewell(
@@ -168,7 +172,7 @@ export const A1: FleetAgent = {
         e_book_cancel_done: edge(
           "book",
           "end_node",
-          llm("El contexto era cancellation, offer_release o change_declined: una persona escuchó el aviso, te despediste y colgaste.", "cancel notice done"),
+          llm("El contexto era cancellation, offer_release, change_declined u offer_taken: una persona escuchó el aviso (en offer_taken, sin decir que la hora elegida ya no está libre), te despediste y colgaste.", "cancel notice done"),
         ),
         e_book_confirmed: edge("book", "report_confirmed", llm("El restaurante confirmó la mesa tal como se pidió, o a una hora dentro del rango que aceptó el comensal, SIN condiciones de pago. Si para esa mesa pide un depósito, una garantía con tarjeta o un consumo mínimo, NO es confirmada: es una opción para el comensal.", "confirmed"), RESULT_FAIL),
         e_book_counter: edge(
@@ -177,7 +181,12 @@ export const A1: FleetAgent = {
           llm("El restaurante no puede tal cual y ofreció opciones concretas (otra hora u otra área), o solo da la mesa con un depósito, una garantía con tarjeta o un consumo mínimo (esa condición va en la nota de la opción).", "counter-offer"),
           RESULT_FAIL,
         ),
-        e_book_declined: edge("book", "report_declined", llm("El restaurante dijo que no hay lugar ni opciones.", "declined"), RESULT_FAIL),
+        e_book_declined: edge(
+          "book",
+          "report_declined",
+          llm("El restaurante dijo que no hay lugar ni opciones, o (en offer_taken) que la hora que eligió el comensal ya no está libre.", "declined"),
+          RESULT_FAIL,
+        ),
         e_book_unreachable: edge(
           "book",
           "report_unreachable",

@@ -12,6 +12,7 @@ import {
 import {
   cleanNote,
   esDate,
+  fireCancelNotice,
   esTime,
   placeLocalDate,
   staleRunReply,
@@ -19,6 +20,7 @@ import {
 } from "./agent-tools.ts";
 import { type ReservationPatch, writeReservation } from "./reservation-doc.ts";
 import {
+  offerTakenNoticePatch,
   onTheSpotConfirmPatch,
   placeZoneOf,
   resolveRequestedSlot,
@@ -114,19 +116,24 @@ export async function recordGuestAnswer(
   // If so the place has already said that slot is free — re-calling it to ask
   // for a slot it volunteered is a question that was answered a minute ago,
   // and calling the guest back afterwards reports news they gave us
-  // themselves. That was 4 calls for one booking; this makes it 2. a1's
-  // counter-offer close asks the place to hold what it offered, so acting on
-  // it here is a promise the place already made, not an assumption.
+  // themselves. a1's counter-offer close asks the place to hold what it
+  // offered, so acting on it here is a promise the place already made, not an
+  // assumption. The place still hears which time the guest took, and that the
+  // others are free, in one notice call (offer_taken, MESITA-5918).
   const offered = normalizeAlternatives(ticket.alternatives);
   if (matchesOffer(offered, date, time, placeLocalDate(ticket.reserved_at, zone))) {
     // a2 is ON the phone with the guest right now — there is nothing left
     // to call them back about.
-    const patch = onTheSpotConfirmPatch({
-      next,
-      zone,
-      notify: "call",
-      lastCallState: `guest took the place's own ${date} ${time} offer — confirmed on the spot`,
-    });
+    const patch: ReservationPatch = {
+      ...onTheSpotConfirmPatch({
+        next,
+        zone,
+        notify: "call",
+        lastCallState: `guest took the place's own ${date} ${time} offer — confirmed on the spot; a1 tells the place`,
+      }),
+      // Same write as the confirm: one pick, one notice.
+      ...offerTakenNoticePatch(),
+    };
     if (note) patch.outcome_note = note;
     // Still pending: the cron may have just released an unanswered offer.
     const confirm = await writeReservation(admin, {
@@ -147,6 +154,7 @@ export async function recordGuestAnswer(
           "Esas opciones ya no están apartadas en el restaurante. Puede pedir una nueva reservación desde la app de Mesita.",
       }, 409);
     }
+    await fireCancelNotice(env, "agent-confirmer-reservation-confirm", ticket.id);
     return json({
       ok: true,
       guest_confirmed: true,
@@ -158,7 +166,7 @@ export async function recordGuestAnswer(
       date_es: esDate(next.toISOString(), zone),
       time_es: esTime(next.toISOString(), zone),
       say:
-        "Listo, esa opción ya la tenía apartada el restaurante: su mesa queda confirmada. No hace falta otra llamada.",
+        "Listo, esa opción ya la tenía apartada el restaurante: su mesa queda confirmada. Mesita le avisa al restaurante cuál eligió.",
     });
   }
 

@@ -12,11 +12,17 @@ import {
   type ReservationsCallConfig,
 } from "./reservations-config.ts";
 import { reservationAgentId, resolveElevenLabsKey } from "../integrations/elevenlabs/elevenlabs.ts";
-import { alternativesToSpeech, normalizeAlternatives } from "./reservation-alternatives.ts";
+import {
+  alternativesToSpeech,
+  normalizeAlternatives,
+  type PlaceAlternative,
+} from "./reservation-alternatives.ts";
+import { placeLocalDate, placeLocalTime } from "./agent-tools.ts";
 import { type ReservationLegVars, seatingEs, windowEdges } from "./reservation-legs.ts";
 import {
   claimBookingLeg,
   claimNoticeLeg,
+  type NoticeKind,
   type ReservationAttempt,
   readTicket,
   type ReservationPatch,
@@ -104,6 +110,48 @@ type LaunchCtx = {
   legVars: ReservationLegVars;
 };
 
+/**
+ * The place's offers the guest did NOT take (MESITA-5918): the chosen one is
+ * the ticket's own time now (the pick moved reserved_at onto it). An offer
+ * with no date is on the day the ticket had when it was offered; after the
+ * pick that day is only known when the chosen offer carried none, so a
+ * dateless offer is read on the chosen day.
+ */
+export function offersNotTaken(
+  alternatives: unknown,
+  reservedAtIso: string,
+  zone: string,
+): PlaceAlternative[] {
+  const day = placeLocalDate(reservedAtIso, zone);
+  const time = placeLocalTime(reservedAtIso, zone);
+  return normalizeAlternatives(alternatives).filter((a) =>
+    !(a.time === time && (a.date ?? day) === day)
+  );
+}
+
+/** Whether the engine rings the owed notice now, or why not (the gate the
+ *  cancel_notice intent applies before it claims the notice). */
+export function noticeGate(
+  state: string,
+  noticeKind: string | null,
+): { ring: true } | { ring: false; why: string; moot?: boolean } {
+  // The two notices about a LIVE table: the guest kept the original
+  // (change_declined, MESITA-4073) or took one of the place's offered times
+  // (offer_taken, MESITA-5918). Moot once the table is no longer confirmed.
+  if (noticeKind === "change_declined" || noticeKind === "offer_taken") {
+    return state === "confirmed"
+      ? { ring: true }
+      : { ring: false, why: `reservation is ${state} — the ${noticeKind} notice is moot`, moot: noticeKind === "offer_taken" };
+  }
+  if (state === "pending" || state === "confirmed") {
+    return { ring: false, why: `reservation is ${state} — no notice while live` };
+  }
+  if (noticeKind !== "place_cancel" && noticeKind !== "guest_cancel") {
+    return { ring: false, why: "no cancellation notice owed" };
+  }
+  return { ring: true };
+}
+
 // Legs 5/6 · claim the owed cancellation notice, then ring the side that
 // didn't cancel in the background.
 async function launchCancelNotice(ctx: LaunchCtx): Promise<Response> {
@@ -126,9 +174,10 @@ async function launchCancelNotice(ctx: LaunchCtx): Promise<Response> {
     modificationOfIso,
     legVars,
   } = ctx;
-  const kind = r.notice_kind as "place_cancel" | "guest_cancel" | "change_declined";
+  const kind = r.notice_kind as NoticeKind;
   // change_declined tells the PLACE the guest kept the original table
-  // (MESITA-4073); only guest_cancel rings the guest.
+  // (MESITA-4073), offer_taken which offered time the guest took
+  // (MESITA-5918); only guest_cancel rings the guest.
   const placeSide = kind !== "guest_cancel";
   const toNumber = placeSide ? businessNumber : consumerNumber;
   if (!toNumber) {
@@ -196,10 +245,20 @@ async function launchCancelNotice(ctx: LaunchCtx): Promise<Response> {
       projectId: placeId,
       placeCallCap: cfg.limits.placeCallsPerPlacePerDay,
       guestNotify,
-      placeContext: kind === "change_declined" ? "change_declined" : offerRelease ? "offer_release" : "cancellation",
-      // The change the guest did not take rides venue_alternatives, spoken.
+      placeContext: kind === "change_declined"
+        ? "change_declined"
+        : kind === "offer_taken"
+        ? "offer_taken"
+        : offerRelease
+        ? "offer_release"
+        : "cancellation",
+      // The change the guest did not take rides venue_alternatives, spoken;
+      // after a pick, the offers the guest left (the taken one is the
+      // ticket's own date and time).
       alternativesText: kind === "change_declined"
         ? changeToSpeech(r, placeTz)
+        : kind === "offer_taken"
+        ? alternativesToSpeech(offersNotTaken(r.alternatives, r.reserved_at, placeTz))
         : offerRelease
         ? alternativesToSpeech(normalizeAlternatives(r.alternatives))
         : "",
@@ -509,21 +568,22 @@ export async function launchReservationCall(
   } else if (intent === "cancel_notice") {
     // A notice is owed by its columns, not by one state: 'cancelled' is the
     // normal case, and a failed MODIFICATION leaves the ticket unreachable/
-    // unresolved while the place still holds the OLD slot. A live ticket
-    // never owes one.
-    if (r.notice_kind === "change_declined") {
-      // The one notice about a LIVE table: the guest kept the original
-      // (MESITA-4073). Gone if the table is no longer confirmed.
-      if (r.state !== "confirmed") {
-        return json({ ok: true, skipped: `reservation is ${r.state} — the kept-table notice is moot` });
+    // unresolved while the place still holds the OLD slot. Only the two
+    // notices about a live table ring a confirmed one (noticeGate).
+    const gate = noticeGate(r.state, r.notice_kind);
+    if (!gate.ring) {
+      // A pick's notice on a table that left 'confirmed' (the guest moved
+      // or cancelled it; that call speaks to the place instead) is closed,
+      // so the minute sweep stops waking it.
+      if (gate.moot) {
+        await writeReservation(admin, {
+          mode: "update",
+          id: reservationId,
+          patch: { notice_state: "skipped", notice_next_at: null, last_call_state: gate.why },
+          match: { notice_kind: "offer_taken" },
+        });
       }
-    } else {
-      if (r.state === "pending" || r.state === "confirmed") {
-        return json({ ok: true, skipped: `reservation is ${r.state} — no notice while live` });
-      }
-      if (r.notice_kind !== "place_cancel" && r.notice_kind !== "guest_cancel") {
-        return json({ ok: true, skipped: "no cancellation notice owed" });
-      }
+      return json({ ok: true, skipped: gate.why });
     }
   } else if (intent === "reminder") {
     if (r.state !== "confirmed") {
@@ -641,7 +701,7 @@ export async function launchReservationCall(
     place,
   });
   const dialsPlace = intent === "book" ||
-    (intent === "cancel_notice" && (r.notice_kind === "place_cancel" || r.notice_kind === "change_declined"));
+    (intent === "cancel_notice" && r.notice_kind !== "guest_cancel" && r.notice_kind !== null);
   if (!businessNumber && dialsPlace) {
     // Only a place-dialing errand dies on a missing place number — and a
     // cancel notice must never corrupt attempts_state (it's 'cancelled').

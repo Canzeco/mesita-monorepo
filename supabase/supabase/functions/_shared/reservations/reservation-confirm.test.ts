@@ -3,8 +3,10 @@
 // consumer-reservation-confirm in the app. The literals below are the
 // patches each door wrote before the shared builder (MESITA-2981).
 
-import { assertEquals } from "jsr:@std/assert@1";
-import { onTheSpotConfirmPatch, resolveRequestedSlot } from "./reservation-confirm.ts";
+import { assert, assertEquals } from "jsr:@std/assert@1";
+import { offerTakenNoticePatch, onTheSpotConfirmPatch, resolveRequestedSlot } from "./reservation-confirm.ts";
+import { NOTICE_KINDS, validateReservationPatch } from "./reservation-doc.ts";
+import { noticeGate, offersNotTaken } from "./call-launch.ts";
 
 const ZONE = "America/Mexico_City";
 // 2026-08-10 12:00 CDMX (UTC-6).
@@ -88,4 +90,46 @@ Deno.test("requested slot: a missing half defaults from the current reservation"
   const s = resolveRequestedSlot("2026-08-10T01:00:00.000Z", "2026-08-12", "  ", { trim: false }, "America/Mexico_City");
   assertEquals([s.date, s.time], ["2026-08-12", "19:00"]);
   assertEquals(resolveRequestedSlot("2026-08-10T01:00:00.000Z", "12/08", "x", { trim: true }, "America/Mexico_City").next, null);
+});
+
+// MESITA-5918: the pick owes the place one notice, queued in the confirm's own
+// write (one pick, one notice), and woken by the sweep when the kick is lost.
+Deno.test("a pick queues one offer_taken notice the sweep wakes and the engine rings", () => {
+  const notice = offerTakenNoticePatch();
+  assertEquals(notice, {
+    notice_kind: "offer_taken",
+    notice_state: "pending",
+    notice_attempts: 0,
+    notice_next_at: null,
+  });
+  // The write the doors send passes the door's validator whole.
+  const patch = {
+    ...onTheSpotConfirmPatch({ next: NEXT, zone: ZONE, notify: "app", lastCallState: "pick", now: NOW }),
+    ...notice,
+  };
+  assert(validateReservationPatch(patch).ok);
+  // The minute sweep wakes every kind in NOTICE_KINDS (retry-sweep.ts step 4).
+  assert(NOTICE_KINDS.includes("offer_taken"));
+  // The engine rings it on the confirmed table the pick made, and on nothing else.
+  assertEquals(noticeGate(String(patch.state), "offer_taken"), { ring: true });
+  const moved = noticeGate("pending", "offer_taken");
+  assert(!moved.ring && moved.moot);
+  assert(!noticeGate("cancelled", "offer_taken").ring);
+  // The other kinds keep their gate.
+  assertEquals(noticeGate("cancelled", "place_cancel"), { ring: true });
+  assert(!noticeGate("confirmed", "place_cancel").ring);
+  assertEquals(noticeGate("confirmed", "change_declined"), { ring: true });
+});
+
+Deno.test("the offer_taken call names only the offers the guest did not take", () => {
+  // The guest took 20:00 (place-local) on 2026-08-10; reserved_at is on it.
+  const alts = [
+    { time: "20:00", note: "en la terraza" },
+    { time: "19:00", note: "adentro" },
+    { time: "20:00", date: "2026-08-11" },
+  ];
+  assertEquals(offersNotTaken(alts, NEXT.toISOString(), ZONE), [
+    { time: "19:00", note: "adentro" },
+    { time: "20:00", date: "2026-08-11" },
+  ]);
 });

@@ -10,6 +10,7 @@ import {
 import { fireCancelNotice, placeLocalDate } from "./agent-tools.ts";
 import { writeReservation } from "./reservation-doc.ts";
 import {
+  offerTakenNoticePatch,
   onTheSpotConfirmPatch,
   placeZoneOf,
   resolveRequestedSlot,
@@ -155,19 +156,33 @@ export async function answerReservation(
 
   const guestNotify: "call" | "app" = ticket.consumer_notify === "app" ? "app" : "call";
 
+  // The place hears which time was taken (MESITA-5918): the notice rides the
+  // confirm's own write, so a double tap (the second finds no pending row)
+  // queues it once.
   const confirm = await writeReservation(admin, {
     mode: "update",
     id: ticket.id,
     match: { consumer_id: consumerId, state: "pending" },
-    patch: onTheSpotConfirmPatch({
-      next,
-      zone,
-      notify: guestNotify,
-      lastCallState:
-        `guest took the place's own ${date} ${time} offer in the app — confirmed on the spot`,
-    }),
+    patch: {
+      ...onTheSpotConfirmPatch({
+        next,
+        zone,
+        notify: guestNotify,
+        lastCallState:
+          `guest took the place's own ${date} ${time} offer in the app — confirmed on the spot; a1 tells the place`,
+      }),
+      ...offerTakenNoticePatch(),
+    },
+    select: "id",
   });
-  if (!confirm.ok) return json({ ok: false, error: confirm.error }, 500);
+  if (!confirm.ok) {
+    // No pending row: a second tap, or the cron released the offer meanwhile.
+    if (confirm.code === "PGRST116") {
+      return json({ ok: false, error: "the place's options are no longer held" }, 409);
+    }
+    return json({ ok: false, error: confirm.error }, 500);
+  }
+  await fireCancelNotice(env, "consumer-reservation-confirm", ticket.id);
 
   return json({
     ok: true,

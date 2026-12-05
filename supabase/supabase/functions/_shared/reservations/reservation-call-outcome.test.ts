@@ -1581,6 +1581,91 @@ Deno.test("the last rung: a message on the place's voicemail is delivered, a men
   assert(String(menu.table.row.last_call_state).includes("NOT delivered"));
 });
 
+// MESITA-5918: the guest took one of the place's offered times; a1 tells the
+// place on a confirmed table.
+const pickNotice = (over: Partial<OutcomeTicket> = {}) =>
+  owedNotice({
+    state: "confirmed",
+    attempts_state: "answered",
+    reported_verdict: "confirmed",
+    notice_kind: "offer_taken",
+    ...over,
+  });
+
+/** A person at the place says the time the guest took is gone; a1 reports
+ *  `declined` (the report itself is ignored on a notice call). */
+const PICK_GONE = readConversation({
+  status: "done",
+  transcript: [
+    { role: "user", message: "Uy, esa hora ya la dimos, perdón." },
+    {
+      role: "agent",
+      tool_calls: [{
+        tool_name: "a1_report_outcome",
+        params_as_json: JSON.stringify({ verdict: "declined", call_context: "offer_taken" }),
+      }],
+    },
+  ],
+  metadata: { call_duration_secs: 30 },
+});
+
+Deno.test("a pick's notice a person heard is delivered; the table stays confirmed", async () => {
+  const { store, table, notified } = memoryStore(pickNotice());
+  await applyCallResult(store, "conv_n", DONE_SUCCESS);
+  assertEquals(table.row.notice_state, "done");
+  assertEquals(table.row.state, "confirmed");
+  assertEquals(table.row.last_call_state, "offer-taken notice (place) delivered");
+  assertEquals(notified, []);
+});
+
+Deno.test("a place that no longer has the picked time ends the ticket, tells the guest and calls the one who asked", async () => {
+  assert(PICK_GONE.goneReported && !PICK_GONE.machineReported);
+  const { store, table, notified, kicked } = memoryStore(pickNotice({ consumer_notify: "call" }));
+  const out = await applyCallResult(store, "conv_n", PICK_GONE);
+  assert(out.applied);
+  assertEquals(table.row.state, "unresolved");
+  assertEquals(table.row.notice_state, "done");
+  assertEquals(table.row.reminder_state, "skipped");
+  assertEquals(notified, ["unresolved"]);
+  // a2's not-booked call, when inside the guest's hours; held otherwise.
+  assertEquals(table.row.callback_state, "scheduled");
+  assertEquals(table.row.callback_attempts, 0);
+  assertEquals(kicked.length <= 1, true);
+
+  const app = memoryStore(pickNotice({ consumer_notify: "app" }));
+  await applyCallResult(app.store, "conv_n", PICK_GONE);
+  assertEquals(app.table.row.state, "unresolved");
+  assertEquals(app.table.row.callback_state, "skipped");
+  assertEquals(app.notified, ["unresolved"]);
+  assertEquals(app.kicked, []);
+
+  // The same report on a cancellation notice changes nothing about the
+  // ticket: only a pick's notice reads it.
+  const release = memoryStore(owedNotice());
+  await applyCallResult(release.store, "conv_n", PICK_GONE);
+  assertEquals(release.table.row.state, "unreachable");
+  assertEquals(release.table.row.notice_state, "done");
+  assertEquals(release.notified, []);
+});
+
+Deno.test("a pick's notice rides the cancel-notice ladder: voicemail or a menu retries, the last rung's voicemail counts, a menu fails to Needs attention", async () => {
+  const vm = memoryStore(pickNotice());
+  await applyCallResult(vm.store, "conv_n", VOICEMAIL);
+  assertEquals(vm.table.row.notice_state, "scheduled");
+  assertEquals(vm.table.row.state, "confirmed");
+
+  const lastVm = memoryStore(pickNotice({ notice_attempts: 1 }));
+  await applyCallResult(lastVm.store, "conv_n", VOICEMAIL);
+  assertEquals(lastVm.table.row.notice_state, "done");
+  assertEquals(lastVm.table.row.last_call_state, "offer-taken notice (place) delivered — voicemail only");
+
+  const lastMenu = memoryStore(pickNotice({ notice_attempts: 1 }));
+  await applyCallResult(lastMenu.store, "conv_n", MENU_ON_NOTICE);
+  assertEquals(lastMenu.table.row.notice_state, "failed");
+  assertEquals(lastMenu.table.row.state, "confirmed");
+  assert(String(lastMenu.table.row.last_call_state).startsWith("offer-taken notice (place) NOT delivered"));
+});
+
 Deno.test("a guest cancel notice nobody spoke on is retried too; the guest's voicemail keeps its rung (MESITA-5890)", async () => {
   const guest = (over: Partial<OutcomeTicket> = {}) =>
     owedNotice({

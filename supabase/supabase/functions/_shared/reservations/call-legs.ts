@@ -39,6 +39,7 @@ import {
 } from "./reservation-run.ts";
 import { legDynamicVariables, type ReservationLegVars } from "./reservation-legs.ts";
 import {
+  type NoticeKind,
   type ReservationAttempt,
   type ReservationPatch,
   writeReservation,
@@ -451,7 +452,7 @@ export async function runCancelNotice(input: {
   reservationId: string;
   runId: string;
   key: string;
-  kind: "place_cancel" | "guest_cancel" | "change_declined";
+  kind: NoticeKind;
   attemptsDone: number;
   /** The notice's log so far; this call adds its row. */
   priorLog: ReservationAttempt[];
@@ -466,19 +467,24 @@ export async function runCancelNotice(input: {
   placeCallCap: number;
   guestNotify: "call" | "app";
   /** Place side only: "offer_release" frees the options the place held
-   *  for an offer nobody took (MESITA-3630); else "cancellation". */
-  placeContext?: "cancellation" | "offer_release" | "change_declined";
-  /** The offers, spoken — for "offer_release". */
+   *  for an offer nobody took (MESITA-3630); "offer_taken" says which one
+   *  the guest took and frees the rest (MESITA-5918); else "cancellation". */
+  placeContext?: "cancellation" | "offer_release" | "change_declined" | "offer_taken";
+  /** The offers, spoken — for "offer_release"; the ones left, for
+   *  "offer_taken". */
   alternativesText?: string;
 }): Promise<void> {
   const { admin, reservationId } = input;
   const record = (patch: Record<string, unknown>) =>
     guardedRecord(admin, reservationId, input.runId, patch);
-  // change_declined is place-side too: a1 tells the place the guest kept the
-  // original table (MESITA-4073), paced like a release.
+  // change_declined and offer_taken are place-side too: a1 tells the place
+  // the guest kept the original table (MESITA-4073) or which offered time
+  // the guest took (MESITA-5918), paced like a release.
   const isPlaceSide = input.kind !== "guest_cancel";
   const paceKind = isPlaceSide ? "place_cancel" : "guest_cancel";
   const who = isPlaceSide ? "place" : "guest";
+  // The note every step of this leg writes; a pick's notice says what it is.
+  const label = input.kind === "offer_taken" ? "offer-taken notice (place)" : `cancel notice (${who})`;
   // guest_cancel wire kind = tell the GUEST the place cancelled (leg 6).
   if (!isPlaceSide && input.guestNotify === "app") {
     await record({
@@ -498,19 +504,19 @@ export async function runCancelNotice(input: {
         notice_attempts: n,
         notice_state: "scheduled",
         notice_next_at: next.at.toISOString(),
-        last_call_state: `cancel notice (${who}) — ${failNote} — ${next.reason}`.slice(0, 200),
+        last_call_state: `${label} — ${failNote} — ${next.reason}`.slice(0, 200),
       }
       : {
         notice_attempts: n,
         notice_state: "failed",
         notice_next_at: null,
         last_call_state:
-          `cancel notice (${who}) NOT delivered after ${n} call${n === 1 ? "" : "s"} — needs attention`
+          `${label} NOT delivered after ${n} call${n === 1 ? "" : "s"} — needs attention`
             .slice(0, 200),
       };
     await record(
       result
-        ? { ...patch, notice_log: failedEntry(input.priorLog, result, `cancel notice (${who}) — ${failNote}`) }
+        ? { ...patch, notice_log: failedEntry(input.priorLog, result, `${label} — ${failNote}`) }
         : patch,
     );
   };
@@ -524,13 +530,13 @@ export async function runCancelNotice(input: {
         outage_retries: input.outageRetries + 1,
         notice_state: "scheduled",
         notice_next_at: next.at.toISOString(),
-        last_call_state: `cancel notice (${who}) — ${why} — ${next.reason}`.slice(0, 200),
+        last_call_state: `${label} — ${why} — ${next.reason}`.slice(0, 200),
       });
     } else {
       await record({
         notice_state: "failed",
         notice_next_at: null,
-        last_call_state: `cancel notice (${who}) — ${why} — outage persisted; needs attention`
+        last_call_state: `${label} — ${why} — outage persisted; needs attention`
           .slice(0, 200),
       });
     }
@@ -557,7 +563,7 @@ export async function runCancelNotice(input: {
           notice_state: "scheduled",
           notice_next_at: new Date(Date.now() + 6 * 3600_000).toISOString(),
           last_call_state:
-            `cancel notice (place) — daily place-call cap (${input.placeCallCap}) reached — deferred`
+            `${label} — daily place-call cap (${input.placeCallCap}) reached — deferred`
               .slice(0, 200),
         });
         return;
@@ -596,7 +602,7 @@ export async function runCancelNotice(input: {
     await record({
       notice_conversation_id: call.conversationId,
       notice_log: openEntry(input.priorLog, call.conversationId),
-      last_call_state: `cancel notice (${who}) — ringing`,
+      last_call_state: `${label} — ringing`,
     });
   } catch (e) {
     if (e instanceof OrphanedRunError) return; // ticket moved on — stop quietly
@@ -606,7 +612,7 @@ export async function runCancelNotice(input: {
       patch: {
         notice_state: "failed",
         notice_next_at: null,
-        last_call_state: `cancel notice (${who}) crashed: ${
+        last_call_state: `${label} crashed: ${
           e instanceof Error ? e.message : "run crashed"
         }`.slice(0, 200),
       },
