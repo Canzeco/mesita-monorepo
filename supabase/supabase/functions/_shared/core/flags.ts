@@ -41,9 +41,9 @@ export const FLAGS = {
     reader: null,
   },
   // Spec H and I: add-a-place sells the place only, + Pro or + Max; Premier
-  // quotes upgrades and renewals; the owner buys from the Business Console.
+  // quotes upgrades and renewals; the owner buys from the Business app.
   genesis_premier_plans: {
-    about: "Premier plans: the add-a-place bundles, upgrades and renewals, and the owner's purchase in the Business Console.",
+    about: "Premier plans: the add-a-place bundles, upgrades and renewals, and the owner's purchase in the Business app.",
     reader: null,
   },
   // Spec M2: partner codes, commissions, the partners site, Me › Partners.
