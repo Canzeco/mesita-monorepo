@@ -305,7 +305,8 @@ for (const [type, status] of [["charge.dispute.created", "needs_response"], ["ch
       event(type, dispute(status, { charge: "ch_v", payment_intent: "pi_v" })),
     );
     assertEquals(r.body.outcome, "dispute_logged");
-    assertEquals(fake.rpcs, []);
+    // MESITA-5578: no refund RPC; only the hold's own (pinned below).
+    assertEquals(fake.rpcs.filter((c) => !c.name.startsWith("wallet_dispute_hold_")), []);
     const upd = fake.ops.find((o) => o.table === "wallet_purchases" && o.kind === "update");
     assertEquals(upd?.filters, { "id:in": [PURCHASE] });
     assertEquals(upd?.payload, { dispute_status: status, disputed_at: new Date(1_800_000_000 * 1000).toISOString() });
@@ -320,7 +321,7 @@ Deno.test("dispute: lost on a voucher purchase flags dispute_status 'lost' too, 
     event("charge.dispute.closed", dispute("lost", { charge: "ch_v", payment_intent: "pi_v", amount: 20000 })),
   );
   assertEquals(r.body.purchase_id, PURCHASE);
-  assertEquals(fake.rpcs, [{ name: "wallet_refund_purchase", args: { p_purchase_id: PURCHASE, p_amount_refunded: 20000, p_reason: "dispute_lost" } }]);
+  assertEquals(fake.rpcs[0], { name: "wallet_refund_purchase", args: { p_purchase_id: PURCHASE, p_amount_refunded: 20000, p_reason: "dispute_lost" } });
   const upd = fake.ops.find((o) => o.table === "wallet_purchases" && o.kind === "update" && "dispute_status" in (o.payload as object));
   assertEquals(upd?.payload, { dispute_status: "lost", disputed_at: new Date(1_800_000_000 * 1000).toISOString() });
 });
@@ -333,6 +334,101 @@ Deno.test("dispute: a dispute with no payment_intent and no status is never flag
   );
   assertEquals(r.body.outcome, "dispute_logged");
   assertEquals(fake.ops.some((o) => o.table === "wallet_purchases" && o.kind === "update"), false);
+  assertEquals(fake.rpcs, []);
+});
+
+// ── MESITA-5578: while a voucher purchase is disputed, the guest's credit at
+//    the place is held. The receiver only says which dispute and which
+//    PaymentIntent; the amount and the lock are SQL's (pgTAP:
+//    wallet_dispute_hold.test.sql and wallet_dispute_hold_concurrent.test.sql).
+
+const holdRpc = (name: string) => {
+  if (name === "wallet_dispute_hold_open") return { data: { ok: true, outcome: "held", held_cents: 22000, face_cents: 22000 } };
+  if (name === "wallet_dispute_hold_close") return { data: { ok: true, outcome: "released", freed_cents: 22000 } };
+  return refundOk();
+};
+const voucherDispute = (status: string) => dispute(status, { charge: "ch_v", payment_intent: "pi_v", amount: 20000 });
+
+Deno.test("dispute hold: created on a voucher purchase opens the hold by the dispute's id and says what it held", async () => {
+  const fake = fakeAdmin({ table: voucherListTable, rpc: holdRpc });
+  const r = await handleConnectEvent({ admin: fake.client, stripe: noStripe, livemode: false }, event("charge.dispute.created", voucherDispute("needs_response")));
+  assertEquals(r, { status: 200, body: { ok: true, outcome: "dispute_logged", dispute_status: "needs_response", hold: "held", held_cents: 22000 } });
+  assertEquals(fake.rpcs, [{ name: "wallet_dispute_hold_open", args: { p_dispute_id: "dp_1", p_payment_intent: "pi_v" } }]);
+});
+
+for (const status of ["won", "warning_closed", "charge_refunded"]) {
+  Deno.test(`dispute hold: closed ${status} releases the hold and moves no credit`, async () => {
+    const fake = fakeAdmin({ table: voucherListTable, rpc: holdRpc });
+    const r = await handleConnectEvent({ admin: fake.client, stripe: noStripe, livemode: false }, event("charge.dispute.closed", voucherDispute(status)));
+    assertEquals(r.body.hold, "released");
+    assertEquals(fake.rpcs, [{ name: "wallet_dispute_hold_close", args: { p_dispute_id: "dp_1", p_payment_intent: "pi_v", p_outcome: "released" } }]);
+  });
+}
+
+Deno.test("dispute hold: lost runs the reversal first, then ends the hold", async () => {
+  const fake = fakeAdmin({ table: voucherListTable, rpc: holdRpc });
+  const stripe = disputeStripe({ id: "ch_v", amount: 20000, amount_refunded: 0, payment_intent: "pi_v" });
+  const r = await handleConnectEvent({ admin: fake.client, stripe, livemode: false }, event("charge.dispute.closed", voucherDispute("lost")));
+  assertEquals(r.status, 200);
+  assertEquals(fake.rpcs, [
+    { name: "wallet_refund_purchase", args: { p_purchase_id: PURCHASE, p_amount_refunded: 20000, p_reason: "dispute_lost" } },
+    { name: "wallet_dispute_hold_close", args: { p_dispute_id: "dp_1", p_payment_intent: "pi_v", p_outcome: "ended" } },
+  ]);
+});
+
+Deno.test("dispute hold: a dispute on a bill's payment holds nothing", async () => {
+  for (const [type, status] of [["charge.dispute.created", "needs_response"], ["charge.dispute.closed", "won"]]) {
+    const fake = fakeAdmin({ table: ledgerTable, rpc: holdRpc });
+    const r = await handleConnectEvent({ admin: fake.client, stripe: noStripe, livemode: false }, event(type, dispute(status)));
+    assertEquals(r.body, { ok: true, outcome: "dispute_logged", dispute_status: status });
+    assertEquals(fake.rpcs, []);
+  }
+  const fake = fakeAdmin({ table: ledgerTable, rpc: holdRpc });
+  const stripe = disputeStripe({ id: "ch_d", amount: 10000, amount_refunded: 0, payment_intent: "pi_d" });
+  await handleConnectEvent({ admin: fake.client, stripe, livemode: false }, event("charge.dispute.closed", dispute("lost")));
+  assertEquals(fake.rpcs.map((c) => c.name), ["wallet_refund_payment"]);
+});
+
+Deno.test("dispute hold: the same created event twice opens the hold once (the replay guard)", async () => {
+  const seen = new Set<string>();
+  const fake = fakeAdmin({
+    table: (op) => {
+      if (op.table === "stripe_connect_events" && op.kind === "insert") {
+        const id = (op.payload as { id: string }).id;
+        if (seen.has(id)) return { error: { code: "23505", message: "duplicate key" } };
+        seen.add(id);
+        return { data: null };
+      }
+      return voucherListTable(op);
+    },
+    rpc: holdRpc,
+  });
+  const e = event("charge.dispute.created", voucherDispute("needs_response"));
+  await handleConnectEvent({ admin: fake.client, stripe: noStripe, livemode: false }, e);
+  const again = await handleConnectEvent({ admin: fake.client, stripe: noStripe, livemode: false }, e);
+  assertEquals(again.body.ignored, "replay");
+  assertEquals(fake.rpcs.length, 1);
+});
+
+Deno.test("dispute hold: a hold that cannot be written answers 500 and forgets the event, so Stripe retries", async () => {
+  for (const rpc of [() => ({ error: { message: "deadlock detected" } }), () => ({ data: { ok: false, code: "bad_request" } })]) {
+    const fake = fakeAdmin({ table: voucherListTable, rpc });
+    const e = event("charge.dispute.created", voucherDispute("needs_response"));
+    const r = await handleConnectEvent({ admin: fake.client, stripe: noStripe, livemode: false }, e);
+    assertEquals(r.status, 500);
+    assertEquals(fake.ops.find((o) => o.table === "stripe_connect_events" && o.kind === "delete")?.filters, { id: e.id });
+  }
+});
+
+Deno.test("dispute hold: a lost dispute whose hold cannot be ended answers 500 after the reversal; the retry is safe", async () => {
+  const fake = fakeAdmin({
+    table: voucherListTable,
+    rpc: (name) => name === "wallet_dispute_hold_close" ? { error: { message: "timeout" } } : refundOk(),
+  });
+  const stripe = disputeStripe({ id: "ch_v", amount: 20000, amount_refunded: 0, payment_intent: "pi_v" });
+  const r = await handleConnectEvent({ admin: fake.client, stripe, livemode: false }, event("charge.dispute.closed", voucherDispute("lost")));
+  assertEquals(r.status, 500);
+  assertEquals(fake.rpcs.map((c) => c.name), ["wallet_refund_purchase", "wallet_dispute_hold_close"]);
 });
 
 Deno.test("dispute: lost on a payment reads the charge on the place's account and refunds the whole charge as dispute_lost", async () => {
@@ -350,7 +446,11 @@ Deno.test("dispute: lost on a voucher purchase goes to wallet_refund_purchase", 
   const stripe = disputeStripe({ id: "ch_v", amount: 20000, amount_refunded: 0, payment_intent: "pi_v" });
   const r = await handleConnectEvent({ admin: fake.client, stripe, livemode: false }, event("charge.dispute.closed", dispute("lost", { charge: "ch_v", payment_intent: "pi_v", amount: 20000 })));
   assertEquals(r.body.purchase_id, PURCHASE);
-  assertEquals(fake.rpcs, [{ name: "wallet_refund_purchase", args: { p_purchase_id: PURCHASE, p_amount_refunded: 20000, p_reason: "dispute_lost" } }]);
+  assertEquals(fake.rpcs, [
+    { name: "wallet_refund_purchase", args: { p_purchase_id: PURCHASE, p_amount_refunded: 20000, p_reason: "dispute_lost" } },
+    // MESITA-5578: a purchase's lost dispute ends its hold after the reversal.
+    { name: "wallet_dispute_hold_close", args: { p_dispute_id: "dp_1", p_payment_intent: "pi_v", p_outcome: "ended" } },
+  ]);
 });
 
 Deno.test("dispute: lost after a partial refund adds the disputed amount to Stripe's current amount_refunded, capped at the charge", async () => {
@@ -663,5 +763,7 @@ Deno.test("basket refund: a partial refund fills the rows in order; a lost dispu
     { p_purchase_id: PURCHASE, p_amount_refunded: 20000, p_reason: "dispute_lost" },
     { p_purchase_id: F1, p_amount_refunded: 20000, p_reason: "dispute_lost" },
     { p_purchase_id: F2, p_amount_refunded: 100000, p_reason: "dispute_lost" },
+    // MESITA-5578: one hold per dispute, ended once after every row's reversal.
+    { p_dispute_id: "dp_1", p_payment_intent: "pi_b", p_outcome: "ended" },
   ]);
 });
