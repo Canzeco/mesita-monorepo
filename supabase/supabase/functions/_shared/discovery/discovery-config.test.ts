@@ -23,6 +23,10 @@ import {
   normalizeSignalParams,
   recipeFor,
   SIGNAL_PARAM_BOUNDS,
+  DEFAULT_SOCIAL,
+  SOCIAL_LIKES_BOUNDS,
+  SOCIAL_LIKES_KEYS,
+  socialLikesError,
 } from "./discovery-config.ts";
 import { PREMIER_FACTOR } from "../premier/boost.ts";
 
@@ -283,12 +287,13 @@ Deno.test("the deck's param bags and numbers are not typed params", () => {
 
 // The tentative Social engine's box had no reader (MESITA-2144): its knobs
 // never survive a normalize. `social` is back since MESITA-4572 with one
-// setting, latestEvents (1–500, default 100).
-Deno.test("social keeps only latestEvents; the retired engine's knobs drop", () => {
+// setting, latestEvents (1–500, default 100), and since MESITA-5588 the three
+// likes ranking parameters beside it.
+Deno.test("social keeps latestEvents and the likes parameters; the retired engine's knobs drop", () => {
   const cfg = normalizeDiscoveryConfig({
     social: { seedCount: 6, generatedCount: 6, eventsPerRail: 8, minSeedEvents: 1, horizonDays: 14 },
   });
-  assertEquals(cfg.social, { latestEvents: 100 });
+  assertEquals(cfg.social, { latestEvents: 100, halfLifeHours: 48, followerCap: 10_000, unknownFollowers: 100 });
   assertEquals(normalizeDiscoveryConfig({ social: { latestEvents: 0 } }).social.latestEvents, 1);
   assertEquals(normalizeDiscoveryConfig({ social: { latestEvents: 30.4 } }).social.latestEvents, 30);
 });
@@ -561,4 +566,44 @@ Deno.test("unknown keys under params and map survive a normalize and a round tri
     // Top-level keys are still rebuilt.
     assertEquals("future" in cfg, false);
   }
+});
+
+// MESITA-5588: the likes preview's ranking parameters live beside
+// latestEvents. A stored config from before them reads the defaults.
+Deno.test("social: a config with no likes keys reads 48, 10000 and 100; latestEvents is untouched", () => {
+  for (const stored of [null, {}, { social: null }, { social: { latestEvents: 30 } }]) {
+    const s = normalizeDiscoveryConfig(stored).social;
+    assertEquals([s.halfLifeHours, s.followerCap, s.unknownFollowers], [48, 10_000, 100]);
+  }
+  assertEquals(normalizeDiscoveryConfig({ social: { latestEvents: 30 } }).social.latestEvents, 30);
+  assertEquals(
+    normalizeDiscoveryConfig({ social: { latestEvents: 30, halfLifeHours: 24, followerCap: 5000, unknownFollowers: 0 } }).social,
+    { latestEvents: 30, halfLifeHours: 24, followerCap: 5000, unknownFollowers: 0 },
+  );
+});
+
+Deno.test("social: a stored likes value outside its bounds reads clamped, a non-number reads the default", () => {
+  const read = (social: unknown) => normalizeDiscoveryConfig({ social }).social;
+  for (const k of SOCIAL_LIKES_KEYS) {
+    const { min, max } = SOCIAL_LIKES_BOUNDS[k];
+    assertEquals(read({ [k]: min - 1 })[k], min);
+    assertEquals(read({ [k]: max + 1 })[k], max);
+    assertEquals(read({ [k]: "many" })[k], DEFAULT_SOCIAL[k]);
+    assertEquals(read({ [k]: min + 0.4 })[k], min);
+  }
+});
+
+Deno.test("social: a save's likes keys are refused outside their bounds, and only when sent", () => {
+  assertEquals(socialLikesError(undefined), null);
+  assertEquals(socialLikesError({ latestEvents: 9999 }), null);
+  assertEquals(socialLikesError({ halfLifeHours: 1, followerCap: 10_000_000, unknownFollowers: 0 }), null);
+  assertEquals(socialLikesError({ halfLifeHours: 0 }), "social.halfLifeHours must be an integer 1-8760");
+  assertEquals(socialLikesError({ halfLifeHours: 8761 }), "social.halfLifeHours must be an integer 1-8760");
+  assertEquals(socialLikesError({ followerCap: 0 }), "social.followerCap must be an integer 1-10000000");
+  assertEquals(socialLikesError({ unknownFollowers: -1 }), "social.unknownFollowers must be an integer 0-100000");
+  assertEquals(socialLikesError({ unknownFollowers: 100_001 }), "social.unknownFollowers must be an integer 0-100000");
+  // Not a whole number, not a number, null: all refused.
+  assertEquals(socialLikesError({ halfLifeHours: 1.5 }) !== null, true);
+  assertEquals(socialLikesError({ followerCap: "10000" }) !== null, true);
+  assertEquals(socialLikesError({ unknownFollowers: null }) !== null, true);
 });
