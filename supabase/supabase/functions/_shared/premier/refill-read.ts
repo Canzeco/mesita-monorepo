@@ -130,6 +130,10 @@ export async function readRefill(
   return json({
     ok: true,
     level: checks[0].level,
+    // The Upgrade page lays out the plan rows (MESITA-5747) only on this
+    // word: a read whose packs are all refused carries no `kind`, so the
+    // flag itself is said.
+    plans,
     signed_in: user != null,
     owner,
     refill,
