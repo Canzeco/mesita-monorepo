@@ -18,19 +18,27 @@ export default async function AccountPage() {
       title="Account"
       description="Signed-in operator for this admin console."
     >
-      <SectionCard icon={<UserRound />} title="Session">
-        <dl className="mt-5 space-y-4 text-sm">
-          <div>
+      {/* One card at reading width: label over value on a phone, label beside
+          value from sm, the long values wrap instead of pushing the page
+          sideways, and Sign out sits apart under a hairline. */}
+      <SectionCard icon={<UserRound />} title="Session" className="max-w-2xl">
+        <dl className="divide-border mt-4 divide-y text-sm">
+          <div className="flex flex-col gap-1 py-3 sm:grid sm:grid-cols-[8rem_1fr] sm:items-baseline sm:gap-4">
             <dt className="text-muted-foreground type-eyebrow">Email</dt>
-            <dd className="mt-1 font-medium">{user.email ?? "(no email on file)"}</dd>
+            <dd className="min-w-0 font-medium break-words">{user.email ?? "(no email on file)"}</dd>
           </div>
-          <div>
+          <div className="flex flex-col gap-1 py-3 sm:grid sm:grid-cols-[8rem_1fr] sm:items-baseline sm:gap-4">
             <dt className="text-muted-foreground type-eyebrow">User id</dt>
-            <dd className="mt-1 font-mono text-xs break-all">{user.id}</dd>
+            <dd className="text-muted-foreground min-w-0 font-mono text-xs break-all">{user.id}</dd>
           </div>
         </dl>
-        <form action={authSignOut} className="mt-6">
-          <Button type="submit" tone="secondary" icon={<LogOut className="h-4 w-4" />}>
+        <form action={authSignOut} className="border-border mt-2 border-t pt-5">
+          <Button
+            type="submit"
+            tone="secondary"
+            icon={<LogOut className="h-4 w-4" />}
+            className="w-full sm:w-auto"
+          >
             Sign out
           </Button>
         </form>
