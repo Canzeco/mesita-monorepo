@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { apiListPayPlacesBatched, apiListPayPlacesPage, apiPayPlaceCheckout, PAY_BATCH_DEFAULT, type PayDoor, type PayPlace } from "@/lib/api/wallet";
+import { useBalanceLive } from "@/lib/realtime/use-balance-live";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 
 /** The places the guest can pay at now (consumer-pay-places-list,
  *  nearest first when `at` is known). Read at once, again when `at` arrives,
- *  and on `refresh`. */
+ *  on `refresh`, and when the guest's balance changes anywhere (MESITA-5803:
+ *  the list keeps drawing while the new answer comes). */
 export function usePayPlaces(at: { lat: number; lng: number } | null): {
   places: PayPlace[] | null;
   /** How many the list shows at once (the Paypage lane's Batch size, MESITA-5263). */
@@ -49,6 +51,7 @@ export function usePayPlaces(at: { lat: number; lng: number } | null): {
   }, [nonce, atKey]);
 
   const refresh = useCallback(() => setNonce((n) => n + 1), []);
+  useBalanceLive(refresh);
   return { places, batch, failed, loading, refresh };
 }
 
@@ -100,6 +103,38 @@ export function usePayPlacePages(
     // getSupabase is a new function each render; `at` is keyed by listKey.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listKey, offset]);
+
+  // LIVE BALANCES (MESITA-5803): a balance event re-reads every page held,
+  // from the first, and swaps the list in one piece, so the rows keep their
+  // place and nothing blanks while it reads.
+  const [quiet, setQuiet] = useState(0);
+  useBalanceLive(useCallback(() => setQuiet((n) => n + 1), []));
+  useEffect(() => {
+    if (!door || quiet === 0) return;
+    let cancelled = false;
+    void (async () => {
+      const held: PayPlace[] = [];
+      let from = 0;
+      let next: number | null = null;
+      // Up to and including the page that starts at `offset`.
+      for (;;) {
+        const r = await apiListPayPlacesPage(getSupabase(), at, door, from);
+        held.push(...r.places);
+        next = r.nextOffset;
+        if (next === null || next > offset || next <= from) break;
+        from = next;
+      }
+      if (cancelled) return;
+      const seen = new Set<string>();
+      const places = held.filter((p) => (seen.has(p.place_id) ? false : (seen.add(p.place_id), true)));
+      setState((prev) => (prev?.key === listKey ? { key: listKey, places, next, failed: false } : prev));
+    })().catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+    // Only the event starts it; the list it belongs to is read inside.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quiet]);
 
   const next = mine?.next ?? null;
   const more = useCallback(() => {

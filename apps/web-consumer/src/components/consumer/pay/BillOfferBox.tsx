@@ -31,6 +31,8 @@ import {
   type BillOfferError,
   type BillOfferKey,
 } from "@/lib/bill-offer";
+import { PURCHASE_EVENT } from "@/lib/realtime/use-balance-live";
+import { useLiveConnected, useLiveEvent } from "@/lib/realtime/use-live-event";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { cn } from "@/lib/utils";
 
@@ -142,26 +144,83 @@ export function useBillOffer(bill: GuestBill | null, refresh: () => Promise<void
     [placeId, refresh],
   );
 
-  // While a Prepay processes: the clock for "Pay by card instead" and the
-  // status read every 5 seconds (never a replay of the buy).
+  // THE STATUS READ (never a replay of the buy). The server decides: only
+  // paid, failed or expired end the wait; a purchase under review reads
+  // `processing` and stays waiting (MESITA-5645). One read at a time; an
+  // event that lands during a read asks once more after it, so the newest
+  // state is never missed. A Prepay ends once: a late answer for a purchase
+  // already ended does nothing.
+  const reading = useRef(false);
+  const readAgain = useRef(false);
+  const settle = useCallback(
+    (purchaseId: string) => {
+      if (reading.current) {
+        readAgain.current = true;
+        return;
+      }
+      reading.current = true;
+      void (async () => {
+        do {
+          readAgain.current = false;
+          const status = await apiGetVoucherPurchase(getSupabase(), purchaseId).catch(() => null);
+          if (openPrepays.get(placeId)?.purchaseId !== purchaseId) return;
+          if (status === "paid" || status === "failed" || status === "expired") {
+            await finish(status);
+            return;
+          }
+        } while (readAgain.current);
+      })().finally(() => {
+        reading.current = false;
+      });
+    },
+    [placeId, finish, getSupabase],
+  );
+
+  // LIVE (MESITA-5803): while the guest's channel is joined the screen waits
+  // for the `purchase` event of this Prepay and then reads it once; no timer
+  // asks. An event that arrives before the buy has answered (the card
+  // charged at once and the webhook beat the response) is remembered and
+  // read as soon as the purchase id is known.
+  const live = useLiveConnected();
+  const missed = useRef(false);
+  // The latest settle, so the timers below do not restart when the screen's
+  // refresh changes identity.
+  const settleNow = useRef(settle);
+  useEffect(() => {
+    settleNow.current = settle;
+  }, [settle]);
+  const processingNow = phase === "processing";
+  useLiveEvent(PURCHASE_EVENT, (event) => {
+    if (!processingNow) return;
+    const open = openPrepays.get(placeId);
+    if (!open) {
+      missed.current = true;
+      return;
+    }
+    if (event.resync || event.id === open.purchaseId.toLowerCase()) settle(open.purchaseId);
+  });
+
+  // While a Prepay processes: the clock for "Pay by card instead", and the
+  // timed read only as the fallback when no event can come (the flag off,
+  // the socket away), every POLL_MS. Joining while it processes
+  // reads once, since an event sent before the join is lost.
   useEffect(() => {
     if (phase !== "processing") return;
-    const client = getSupabase();
     const tick = setInterval(() => setNow(Date.now()), 1000);
+    if (live) {
+      const open = openPrepays.get(placeId);
+      if (open) settleNow.current(open.purchaseId);
+      return () => clearInterval(tick);
+    }
     const poll = setInterval(() => {
       const open = openPrepays.get(placeId);
-      if (!open) return;
-      void apiGetVoucherPurchase(client, open.purchaseId)
-        .then((status) => {
-          if (status === "paid" || status === "failed" || status === "expired") void finish(status);
-        })
-        .catch(() => undefined);
+      if (open) settleNow.current(open.purchaseId);
     }, POLL_MS);
     return () => {
       clearInterval(tick);
       clearInterval(poll);
     };
-  }, [phase, placeId, finish, getSupabase]);
+  }, [phase, placeId, live]);
 
   const buy = async () => {
     if (!bill || !offer || !card || phase !== "idle") return;
@@ -173,6 +232,7 @@ export function useBillOffer(bill: GuestBill | null, refresh: () => Promise<void
     setNow(started);
     setStartedAt(started);
     setPhase("processing");
+    missed.current = false;
     try {
       const r = await apiBuyBillPrepay(client, {
         placeId,
@@ -183,6 +243,11 @@ export function useBillOffer(bill: GuestBill | null, refresh: () => Promise<void
         creditCents: offer.price_cents + offer.bonus_cents,
       });
       openPrepays.set(placeId, { purchaseId: r.purchase_id, startedAt: started, voucher: offer.voucher, partCents: part });
+      // An event heard before the id was known: read it now.
+      if (missed.current && r.card.status === "processing") {
+        missed.current = false;
+        settle(r.purchase_id);
+      }
       if (r.card.status === "succeeded") {
         const status = await apiGetVoucherPurchase(client, r.purchase_id).catch(() => "processing" as const);
         if (status === "paid" || status === "failed" || status === "expired") await finish(status);

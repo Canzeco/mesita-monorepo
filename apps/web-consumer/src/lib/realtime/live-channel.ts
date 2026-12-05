@@ -101,6 +101,30 @@ export function liveEventFrom(payload: unknown): LiveEvent | null {
 /** Listeners by kind. Lives as long as the provider, across channels. */
 export class LiveListeners {
   private byKind = new Map<string, Set<LiveHandler>>();
+  private joined = false;
+  private liveWatchers = new Set<() => void>();
+
+  /** Whether the guest's channel is joined right now: events arrive. A
+   *  screen that polls only as a fallback polls while this is false
+   *  (MESITA-5803). */
+  get live(): boolean {
+    return this.joined;
+  }
+
+  /** Called by the channel when it joins or leaves. */
+  setLive(joined: boolean): void {
+    if (this.joined === joined) return;
+    this.joined = joined;
+    for (const watcher of [...this.liveWatchers]) watcher();
+  }
+
+  /** Hear every change of `live`; returns the unsubscribe. */
+  watchLive(watcher: () => void): () => void {
+    this.liveWatchers.add(watcher);
+    return () => {
+      this.liveWatchers.delete(watcher);
+    };
+  }
 
   add(kind: string, handler: LiveHandler): () => void {
     let set = this.byKind.get(kind);
@@ -176,6 +200,7 @@ export class LiveChannel {
     const channel = this.channel;
     this.channel = null;
     this.subscribed = false;
+    this.listeners.setLive(false);
     // Removing the last channel also closes the socket (realtime-js).
     if (channel) {
       void Promise.resolve()
@@ -250,12 +275,14 @@ export class LiveChannel {
       if (this.stopped || this.channel !== channel) return;
       if (status === "SUBSCRIBED") {
         this.subscribed = true;
+        this.listeners.setLive(true);
         this.retryMs = RETRY_FIRST_MS;
         if (this.everSubscribed) this.listeners.resync();
         this.everSubscribed = true;
         return;
       }
       this.subscribed = false;
+      this.listeners.setLive(false);
       if (status === "CLOSED") {
         // The server closed it and realtime-js already dropped it: a fresh
         // channel, after a wait.

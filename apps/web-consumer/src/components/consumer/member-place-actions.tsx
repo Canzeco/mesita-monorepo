@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { readCachedEntry, writeCached } from "@/lib/screen-cache";
+import { useBalanceLive } from "@/lib/realtime/use-balance-live";
 import {
   useCallback,
   useEffect,
@@ -447,6 +448,13 @@ export function usePlaceVouchers(
     // getSupabase is a stable lazy getter (MESITA-3207).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mesita, placeId]);
+  // LIVE (MESITA-5803): the guest's balance here changed (a voucher
+  // credited, a gift, a refund, a bonus turned Available): read the offer and
+  // the credit again, the same read as on open.
+  useBalanceLive(
+    useCallback(() => void load(), [load]),
+    { placeId: mesita ? placeId : null, purchases: false },
+  );
 
   // THE CHECKOUT IS THE OFFERS PAGE (MESITA-4065, Pato: "you simply select
   // the item and select the payment method and click the button to pay …
