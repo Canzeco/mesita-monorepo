@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Bug, RefreshCw } from "lucide-react";
-import { Button, ChoicePill, Notice, SectionCard, Stat } from "@/components/admin-ui";
+import { Button, ChoicePill, EmptyState, Notice, SectionCard, Stat } from "@/components/admin-ui";
 import type { ActionResult } from "@/lib/action-result";
 import { formatDateTime, money } from "@/lib/format";
 import { getApifyUsage } from "./actions";
@@ -51,18 +51,20 @@ function DailyBars({ daily }: { daily: ApifyUsage["month"]["daily"] }) {
 function ScraperCard({ s }: { s: ApifyScraper }) {
   const problems = s.failed + s.timedOut + s.aborted;
   return (
-    <div className="border-border flex flex-col gap-3 rounded-xl border p-4">
+    // A container: its four stats sit in one row only when the card itself is
+    // wide enough, so a half-width card on a laptop never squeezes the numerals.
+    <div className="border-border @container flex min-w-0 flex-col gap-3 rounded-xl border p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="font-display truncate text-sm font-semibold tracking-tight">{s.label}</h3>
+          <h3 className="font-display truncate text-sm font-semibold">{s.label}</h3>
           <p className="text-muted-foreground mt-1 text-xs leading-relaxed">{s.use}</p>
-          <p className="text-muted-foreground/80 type-meta mt-1 font-mono">{s.actor}</p>
+          <p className="text-muted-foreground/80 type-meta mt-1 font-mono break-all">{s.actor}</p>
         </div>
         <span className={`font-display shrink-0 text-lg font-semibold tabular-nums ${rateTone(s.successRate)}`}>
           {pct(s.successRate)}
         </span>
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-4 @lg:grid-cols-4">
         <Stat label="Runs" value={String(s.runs)} hint={s.running ? `${s.running} running` : undefined} />
         <Stat label="Spend" value={usd(s.spendUsd)} />
         <Stat label="Per run" value={usd(s.avgCostUsd, 4)} />
@@ -125,7 +127,7 @@ export function ApifyUsagePanel({ initial }: { initial: ActionResult<{ usage: Ap
         </Button>
       }
     >
-      <div className="mt-4 flex flex-col gap-4">
+      <div className="mt-4 flex flex-col gap-4" aria-busy={loading}>
         {error ? <Notice tone="error">{error}</Notice> : null}
 
         {m ? (
@@ -162,9 +164,13 @@ export function ApifyUsagePanel({ initial }: { initial: ActionResult<{ usage: Ap
 
         {usage ? (
           <>
-            <div className="grid gap-3 md:grid-cols-2">
-              {usage.scrapers.map((s) => <ScraperCard key={s.key} s={s} />)}
-            </div>
+            {usage.scrapers.length > 0 ? (
+              <div className={`grid gap-3 transition-opacity md:grid-cols-2 ${loading ? "opacity-60" : ""}`}>
+                {usage.scrapers.map((s) => <ScraperCard key={s.key} s={s} />)}
+              </div>
+            ) : (
+              <EmptyState>No Apify scraper ran in this window.</EmptyState>
+            )}
             <p className="text-muted-foreground type-meta">
               {usd(scraperSpend)} across these scrapers in the window
               {usage.other.runs > 0
