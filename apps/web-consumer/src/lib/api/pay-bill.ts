@@ -6,7 +6,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { visitCancelGuestSentence, visitCancelReason } from "@mesita/place-profile/lib/ticket-catalog";
 import { say } from "@/i18n/say";
-import { invokeEF } from "./_invoke";
+import { FUNCTION_REGION, invokeEF } from "./_invoke";
 
 export type BillState = "open" | "sent" | "accepted" | "confirming" | "paid" | "declined" | "cancelled" | "expired";
 
@@ -76,9 +76,32 @@ export async function apiGetPayCode(
 
 /** THE AWAY READ (MESITA-5940): the screen is leaving (a locked phone,
  *  another app) with `billId` live. The server stamps the guest seen and
- *  excuses their silence for its lock allowance; it ends nothing. */
+ *  excuses their silence for its lock allowance; it ends nothing.
+ *  A `keepalive` fetch (MESITA-5949), as the waiter's awayBill: iOS Safari
+ *  can drop a plain request from a page being hidden, and then the guest gets
+ *  only the plain grace. supabase.functions.invoke has no keepalive, so this
+ *  is the one call here that posts itself, with the session's own token.
+ *  Fire and forget: no session or any failure is `away_until: null`. */
 export async function apiPayAway(client: SupabaseClient, billId: string): Promise<{ away_until: string | null }> {
-  return await invokeEF<{ away_until: string | null }>(client, "consumer-pay-code-get", { away: true, bill_id: billId });
+  try {
+    const token = (await client.auth.getSession()).data.session?.access_token;
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    if (!token || !url) return { away_until: null };
+    const res = await fetch(`${url}/functions/v1/consumer-pay-code-get?${new URLSearchParams({ forceFunctionRegion: FUNCTION_REGION })}`, {
+      method: "POST",
+      keepalive: true,
+      headers: {
+        "Content-Type": "application/json",
+        apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ away: true, bill_id: billId }),
+    });
+    const data = (await res.json().catch(() => null)) as { ok?: boolean; away_until?: unknown } | null;
+    return { away_until: res.ok && data?.ok === true && typeof data.away_until === "string" ? data.away_until : null };
+  } catch {
+    return { away_until: null };
+  }
 }
 
 /** One read of the QR and the ticket; `server_time` sets the clock's skew. */

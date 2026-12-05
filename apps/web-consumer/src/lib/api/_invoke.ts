@@ -28,7 +28,7 @@ import {
 // 277 ms in the West (function_edge_logs, 2026-10-28). The query parameter,
 // not the `x-region` header, because the functions' CORS allow-list does not
 // name that header and the browser would refuse the call.
-const FUNCTION_REGION = "us-west-2";
+export const FUNCTION_REGION = "us-west-2";
 
 // The shape every EF returns. Discriminated on `ok` so TypeScript narrows
 // correctly after the helper's success check.
