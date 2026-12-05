@@ -6,7 +6,10 @@
 // is the ONLY place in the web guest app that opens a channel: every screen
 // listens through `useLiveEvent(kind, handler)`, so a guest holds one socket
 // with one channel on it whatever screens are open. A test over the source
-// (no-other-channel.test.ts) holds that.
+// (no-other-channel.test.ts) holds that. While a Social feed is open, a
+// second channel on the same socket joins the shared `feed:all`
+// (MESITA-5798): the provider opens it for useLiveFeed and closes it when the
+// last feed leaves.
 //
 // An event is a nudge, never data: `{ kind, id? }` says "something of this
 // kind changed" and the screen re-reads through its Edge Function. Anything
@@ -85,6 +88,14 @@ const KIND = /^[a-z][a-z0-9_]{0,39}$/;
 export function userTopic(userId: string): string {
   return `user:${userId.toLowerCase()}`;
 }
+
+/** The Social feeds' one shared topic (MESITA-5798; server: FEED_TOPIC). The
+ *  database announces `{ kind: "feed", id: <place id> }` here when a like the
+ *  feed shows is written; any signed-in guest may join. */
+export const FEED_TOPIC = "feed:all";
+
+/** The kind every feed:all event carries (server: FEED_KIND). */
+export const FEED_KIND = "feed";
 
 /** A Broadcast payload as an event, or null when it is not `{ kind, id? }`. */
 export function liveEventFrom(payload: unknown): LiveEvent | null {
@@ -165,8 +176,8 @@ function call(handler: LiveHandler, event: LiveEvent) {
 }
 
 /**
- * The guest's channel: joins `user:<id>` privately and hands each event to
- * its listeners. realtime-js reconnects a dropped socket and rejoins a refused
+ * One private channel: joins its topic (the guest's `user:<id>`, or the
+ * shared `feed:all`) and hands each event to its listeners. realtime-js reconnects a dropped socket and rejoins a refused
  * or timed-out join by itself (with its own backoff), and reports each rejoin
  * as SUBSCRIBED again: every SUBSCRIBED after the first tells every listener
  * to re-read once. A channel the server closes is not rejoined by the
@@ -183,9 +194,12 @@ export class LiveChannel {
 
   constructor(
     private readonly client: RealtimeClientLike,
-    private readonly userId: string,
+    /** The private topic: userTopic(id), or FEED_TOPIC. */
+    private readonly topic: string,
     private readonly listeners: LiveListeners,
     private readonly clock: Clock = realClock,
+    /** Told each time the channel becomes joined or stops being joined. */
+    private readonly onJoined: (joined: boolean) => void = () => {},
   ) {}
 
   /** Open the channel. Call once. */
@@ -199,8 +213,7 @@ export class LiveChannel {
     this.cancelRetry();
     const channel = this.channel;
     this.channel = null;
-    this.subscribed = false;
-    this.listeners.setLive(false);
+    this.setSubscribed(false);
     // Removing the last channel also closes the socket (realtime-js).
     if (channel) {
       void Promise.resolve()
@@ -251,7 +264,7 @@ export class LiveChannel {
   private open() {
     if (this.stopped || this.channel) return;
     const channel = this.client
-      .channel(userTopic(this.userId), { config: { private: true } })
+      .channel(this.topic, { config: { private: true } })
       .on("broadcast", { event: USER_EVENT }, (message) => {
         if (this.channel !== channel) return;
         const event = liveEventFrom(message?.payload);
@@ -274,15 +287,13 @@ export class LiveChannel {
     channel.subscribe((status, err) => {
       if (this.stopped || this.channel !== channel) return;
       if (status === "SUBSCRIBED") {
-        this.subscribed = true;
-        this.listeners.setLive(true);
+        this.setSubscribed(true);
         this.retryMs = RETRY_FIRST_MS;
         if (this.everSubscribed) this.listeners.resync();
         this.everSubscribed = true;
         return;
       }
-      this.subscribed = false;
-      this.listeners.setLive(false);
+      this.setSubscribed(false);
       if (status === "CLOSED") {
         // The server closed it and realtime-js already dropped it: a fresh
         // channel, after a wait.
@@ -293,6 +304,19 @@ export class LiveChannel {
       // CHANNEL_ERROR or TIMED_OUT: realtime-js rejoins on its own.
       console.warn(`[realtime] ${status}`, err ?? "");
     });
+  }
+
+  private setSubscribed(joined: boolean) {
+    if (this.subscribed === joined) return;
+    this.subscribed = joined;
+    // The guest's screens read this to poll only while events cannot arrive
+    // (useLiveConnected, MESITA-5803).
+    this.listeners.setLive(joined);
+    try {
+      this.onJoined(joined);
+    } catch (err) {
+      console.error("[realtime] onJoined threw:", err);
+    }
   }
 
   private scheduleRetry() {

@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { apiListActivityFeed, SOCIAL_BLOCKED, type ActivityFeedItem, type SocialBlocked } from "@/lib/api/activity";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { Face, VERB, feedWho, shortAgo } from "@/components/consumer/home/SocialFeed";
+import { useLiveFeed } from "@/lib/realtime/use-live-feed";
+import { useT } from "@/i18n/useT";
 
 // THE PLACE'S SOCIAL TAB (Pato, MESITA-3417: "social is just the
 // notifications for one given place. easy peasy. like all the people that saw
@@ -15,6 +17,10 @@ import { Face, VERB, feedWho, shortAgo } from "@/components/consumer/home/Social
 // IN A CARD LIKE REVIEWS (Pato, MESITA-3418: "put social in a box, same as
 // with google review"): a white rounded card on the page's grey, rows split
 // by hairlines, Show more its last row; every state sits in the same card.
+// NEW POSTS COUNT LIVE (MESITA-5798): while the tab is open, each like of
+// this place on the shared feed channel raises "N new posts" as the card's
+// first row; a tap reads the list again. The list never moves by itself, and
+// nothing polls.
 
 const CARD = "bg-card border-border divide-border flex flex-col divide-y overflow-hidden rounded-xl border";
 
@@ -29,12 +35,19 @@ export function PlaceSocialList({ placeId }: { placeId: string }) {
   const [state, setState] = useState<State>({ status: "loading" });
   // Bumped by Try again: the read below runs once more.
   const [tries, setTries] = useState(0);
+  // New posts of this place heard since the list was read.
+  const [newCount, setNewCount] = useState(0);
+  const t = useT();
+  useLiveFeed((event) => {
+    if (!event.resync && event.id === placeId) setNewCount((n) => n + 1);
+  });
 
   useEffect(() => {
     let live = true;
     apiListActivityFeed(supabase, null, undefined, placeId)
       .then((page) => {
         if (!live) return;
+        setNewCount(0);
         setState(
           page.blocked
             ? { status: "blocked", why: page.blocked }
@@ -59,6 +72,19 @@ export function PlaceSocialList({ placeId }: { placeId: string }) {
       )
       .catch(() => setState({ ...shown, more: false }));
   };
+
+  const newPosts =
+    newCount > 0 ? (
+      <button
+        type="button"
+        onClick={() => setTries((n) => n + 1)}
+        aria-live="polite"
+        className="bg-muted/60 text-foreground type-meta h-9 w-full font-semibold"
+        data-place-social-new
+      >
+        {t("social.newPosts", { count: newCount })}
+      </button>
+    ) : null;
 
   if (state.status === "loading") {
     return (
@@ -106,6 +132,7 @@ export function PlaceSocialList({ placeId }: { placeId: string }) {
   if (state.items.length === 0 && !state.next) {
     return (
       <div className={CARD}>
+        {newPosts}
         <p className="text-muted-foreground p-6 text-center text-sm" data-place-social="empty">
           No one has viewed or liked this place yet.
         </p>
@@ -114,6 +141,7 @@ export function PlaceSocialList({ placeId }: { placeId: string }) {
   }
   return (
     <div className={CARD} data-place-social="list">
+      {newPosts}
       <ul className="divide-border flex flex-col divide-y">
         {state.items.map((item) => (
           <li key={`${item.at}-${item.kind}-${feedWho(item.person)}`} className="flex items-center gap-3 p-4">

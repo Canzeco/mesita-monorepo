@@ -1,7 +1,7 @@
 // _shared/core/realtime.ts — the server side of Supabase Realtime
 // (MESITA-5700; spec L1).
 //
-// Two kinds of private Broadcast topic:
+// Three kinds of private Broadcast topic:
 //
 //   user:<auth user id>   one per signed-in guest. Every screen of an app
 //                         listens on that one channel, so a guest holds one
@@ -13,13 +13,23 @@
 //                         Monitor re-reads its list on an event. Only a live
 //                         member of the place in place_members, or Mesita
 //                         staff, can join it (the place-topic migration).
+//   feed:all              one for everyone (MESITA-5798). Any signed-in guest
+//                         may join it; the web app does while a Social feed
+//                         is open, and counts "N new posts". The DATABASE
+//                         publishes here, not this file: a trigger on
+//                         place_activity announces { kind: "feed", id:
+//                         <place id> } when a like the feed shows is written
+//                         (migration 20270126091800_realtime_feed_topic.sql),
+//                         under the same flag. One shared topic, not a
+//                         publish per guest: a like is one message.
 //
 // Clients never send: there is no INSERT policy. The publishers are this
-// file, with the service key, and the database itself for money: triggers on
-// wallet_entries, wallet_purchases and the credit_ready notification send
-// { kind: "balance", id: <place id> } and { kind: "purchase", id } to the
-// guest's topic through realtime.send, in the writer's transaction, with the
-// same shape and the same flag (public.realtime_tell_guest, MESITA-5803).
+// file, with the service key, and the database itself: the feed's trigger,
+// and for money, triggers on wallet_entries, wallet_purchases and the
+// credit_ready notification send { kind: "balance", id: <place id> } and
+// { kind: "purchase", id } to the guest's topic through realtime.send, in the
+// writer's transaction, with the same shape and the same flag
+// (public.realtime_tell_guest, MESITA-5803).
 //
 // The event is a nudge, never data: { kind, id? } says "something of this
 // kind changed", and the screen re-reads through its Edge Function. It never
@@ -68,6 +78,14 @@ export function userTopic(userId: string): string {
 export function placeTopic(placeId: string): string {
   return `place:${placeId.toLowerCase()}`;
 }
+
+/** The one shared topic of the Social feeds (MESITA-5798). Published only by
+ *  the database (place_activity_announce_feed), as { kind: FEED_KIND, id:
+ *  <place id> }; the web app's live-channel.ts names the same string. */
+export const FEED_TOPIC = "feed:all";
+
+/** The kind every feed:all event carries. */
+export const FEED_KIND = "feed";
 
 /** What a place's channel hears: the same nudge, { kind, id? }. Kinds in
  *  use: "voucher" (a purchase credited or refunded), "bill" (a bill opened,
