@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import type { LucideIcon } from "lucide-react";
+import { Check, type LucideIcon } from "lucide-react";
 import { PushLink } from "@/components/consumer/nav/PushLink";
 import { Skeleton } from "@/components/shared";
 import { ICON_CHIP_CLASS } from "@/components/consumer/me/settings-rows";
@@ -120,6 +120,9 @@ export type TileState = {
   count?: number;
   /** Red when something waits for the guest, ink for a plain count. */
   countTone?: "red" | "ink";
+  /** Nothing left to do (Welcome, MESITA-5748): an ink check where the
+   *  count sits, the same 20px pill. */
+  done?: boolean;
   label?: string;
 };
 
@@ -183,6 +186,13 @@ export function DestTile({
         {state?.count ? (
           <span className="absolute -top-2 -right-2 flex">
             <CountBubble count={state.count} tone={state.countTone} />
+          </span>
+        ) : state?.done ? (
+          <span
+            className="bg-foreground text-paper animate-in fade-in absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full duration-150"
+            data-done-bubble
+          >
+            <Check className="h-3 w-3" strokeWidth={3} />
           </span>
         ) : null}
       </span>

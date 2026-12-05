@@ -11,6 +11,8 @@ import {
   useVisits,
 } from "@/components/consumer/activity/MeLists";
 import { isOpenVisit, isTicketVisit } from "@/lib/ticket-rows";
+import { welcomeMissing } from "@/lib/welcome-list";
+import { useT } from "@/i18n/useT";
 
 // The Me surface — the identity header, then nine cells in Pato's order
 // (MESITA-3855):
@@ -55,11 +57,17 @@ import { isOpenVisit, isTicketVisit } from "@/lib/ticket-rows";
 // Until MESITA-3996 Tickets, Profile and a pick waiting wore a 10px dot.
 // The reads are the ones Me's own pages make, by the same keys, so a box and
 // its page share one read.
+//
+// WELCOME SAYS A FACT (Genesis C2, MESITA-5748), the one box that does: red
+// count of its three items still to do (phone verified, Instagram, photo),
+// or an ink check once all are done, when it also leaves the first place
+// for the last before Settings. Read from the profile row the page holds.
 
 export function ProfileClient() {
   // The row the shell already read (MESITA-3014): Me paints the guest's name
   // and photo on its first frame, and revalidates in the background.
   const { data: profile, loading } = useConsumerProfile();
+  const t = useT();
   const unseen = useUnseenNotificationCount();
   const reservations = useReservations();
   const visits = useVisits();
@@ -77,7 +85,20 @@ export function ProfileClient() {
   // Only a bill Tickets shows (MESITA-3997): the guest's own lives on Pay.
   const billsOpen = (visits.data?.visits ?? []).filter((v) => isOpenVisit(v) && isTicketVisit(v)).length;
   const noLastName = !!profile && !profile.last_name?.trim();
+  // Until the profile lands the box is plain and first (the fallback's order).
+  const welcomeLeft = profile ? welcomeMissing(profile) : null;
   const states: Record<string, TileState> = {
+    ...(welcomeLeft == null
+      ? {}
+      : {
+          [href("meWelcome")]: welcomeLeft
+            ? {
+                count: welcomeLeft,
+                countTone: "red",
+                label: t("welcome.left", { count: welcomeLeft }),
+              }
+            : { done: true, label: t("welcome.complete") },
+        }),
     [href("meNotifications")]: {
       count: unseen,
       countTone: "red",
@@ -109,6 +130,7 @@ export function ProfileClient() {
 
   return (
     <MeHubFrame
+      welcomeDone={welcomeLeft === 0}
       bar={
         <IdentityBar
           profile={profile}
