@@ -12,8 +12,8 @@
 //
 // With genesis_partners on too (MESITA-5763) the read says `partner_codes:
 // true` and each pack carries `with_code_cents`: what a valid partner code
-// would make it cost (code.ts partnerPrice, the amount business-premier-start
-// charges with a code). The page shows the field only on that word and swaps
+// would make it cost (list − code.ts partnerDiscountCents, the amount
+// business-premier-start charges with a code). The read only quotes. The page shows the field only on that word and swaps
 // in that amount once the typed code checks.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -27,7 +27,7 @@ import { mayBuyRefill, type RefillStripe, refillSeats } from "./refill-checkout.
 import { type PurchaseState, quotePacks, settleOwnPurchases } from "./refill-read.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 import { readPlaceNoRefund } from "../wallet/money-config.ts";
-import { partnerPrice } from "../partners/code.ts";
+import { partnerDiscountCents } from "../partners/code.ts";
 
 /** The plan running now: its tier and the end of its days, the renewals
  *  queued right behind it counted. Null when no day of the current level
@@ -119,7 +119,8 @@ export async function readPlacePremier(
       refillSeats(admin, placeId),
       // MESITA-5670: the no-refunds line; never fails.
       readPlaceNoRefund(admin),
-      flagOn(admin, "genesis_partners"),
+      // A failed flag read means no code field, never a failed page.
+      flagOn(admin, "genesis_partners").catch(() => false),
     ]);
   } catch (err) {
     return json({ ok: false, error: err instanceof Error ? err.message : String(err) }, 500);
@@ -129,7 +130,7 @@ export async function readPlacePremier(
   const mayBuy = canManage(role) && opts.user != null && mayBuyRefill(seats, opts.user.id);
   const quoted = await quotePacks(admin, placeId, true, checks, mayBuy);
   // The code's price is any code's: the discount is one percent for all.
-  const packs = partners ? quoted.map((p) => ({ ...p, with_code_cents: partnerPrice(p.price_cents, "CODE").charge_cents })) : quoted;
+  const packs = partners ? quoted.map((p) => ({ ...p, with_code_cents: p.price_cents - partnerDiscountCents(p.price_cents) })) : quoted;
 
   return json({
     ...base,

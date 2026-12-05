@@ -305,7 +305,12 @@ function PlanActions({
     if (!typed) return;
     let stale = false;
     const timer = setTimeout(async () => {
-      const res = await checkPartnerCode(placeId, typed);
+      let res: Awaited<ReturnType<typeof checkPartnerCode>>;
+      try {
+        res = await checkPartnerCode(placeId, typed);
+      } catch {
+        res = { ok: false, error: "The code could not be checked", code: null };
+      }
       if (stale) return;
       setCodeState(
         res.ok
