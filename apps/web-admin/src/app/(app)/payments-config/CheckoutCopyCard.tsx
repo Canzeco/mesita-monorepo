@@ -9,6 +9,8 @@
 //   invoice        the invoice line
 //   staff_refund   what a place's owner reads where a refund of a voucher
 //                  purchase would be (MESITA-5649)
+//   place_no_refund   the no-refunds line for what a place pays Mesita:
+//                     adding a place, Premier (MESITA-5670)
 //
 // each in English and Spanish. Every rule about a line is the server's: the
 // length bound printed is the one it sent (`maxChars`), and a refusal (an
@@ -58,6 +60,16 @@ const LINES: Record<CopyLine, { title: string; where: string; state: React.React
     title: "Owner's refund line",
     where: "What a place's owner reads where a refund of a voucher purchase would be: Mesita makes those.",
     state: <KnobState kind="enforced" reason="The Business app's voucher row and its refund refusal read it." />,
+  },
+  place_no_refund: {
+    title: "No-refund line for places",
+    where: "Says there are no refunds once a place is added or a Premier plan starts. For the add-a-place checkout and the Upgrade page.",
+    state: (
+      <KnobState
+        kind="not-wired"
+        reason="The add-a-place pricing read and the Premier read answer it; no screen prints it until those checkouts read it."
+      />
+    ),
   },
 };
 
