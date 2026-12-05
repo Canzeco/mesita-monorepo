@@ -75,7 +75,7 @@ describe("visit rows", () => {
   const visit = (over: Partial<GuestVisit> = {}): GuestVisit => ({
     tab_id: "22222222-2222-4222-8222-222222222222",
     place: { id: "p", name: "Orinoco", slug: null, photo_url: null },
-    status: "paid",
+    ticket_status: "completed",
     currency: "MXN",
     bill_cents: 10000,
     tip_cents: 1000,
@@ -97,6 +97,38 @@ describe("visit rows", () => {
     expect(r.kind).toBe("visit");
     expect(KIND_WORD[r.kind!]).toBe("Visit");
     expect(r.sign).toBeNull();
+  });
+
+  // MESITA-5804: a visit's state is its catalog status alone; the older tab
+  // word in `status` is never read, and a read without it renders the same.
+  const facts = new Map([["p1", { currency: "MXN", credits: 0, takenBack: 0, givenBack: 0 }]]);
+  const shape = (r: Row) => [r.status.label, r.upcoming, r.pending, r.href, r.action?.label ?? null];
+
+  it("an open visit is In progress, the live pay screen", () => {
+    const r = only(visitRows([visit({ ticket_status: "in_progress", paid_at: null })], facts));
+    expect(r.status.label).toBe("In progress");
+    expect(r.upcoming).toBe(true);
+    expect(r.action?.label).toBe("Continue paying");
+  });
+
+  it("a paid visit is Completed, its summary", () => {
+    const r = only(visitRows([visit({ cashback_cents: 500 })], facts));
+    expect(r.status.label).toBe("Completed");
+    expect(r.upcoming).toBe(false);
+    expect(r.action).toBeUndefined();
+    expect(r.line).toContain("cashback");
+  });
+
+  it("a cancelled visit is not a ticket", () => {
+    expect(visitRows([visit({ ticket_status: "cancelled", paid_at: null })], facts)).toHaveLength(0);
+  });
+
+  it("a read with status missing, or an old word in it, renders the same", () => {
+    for (const ticket_status of ["in_progress", "completed"]) {
+      const bare = only(visitRows([visit({ ticket_status })], facts));
+      const worded = only(visitRows([visit({ ticket_status, status: "paying" })], facts));
+      expect(shape(worded)).toEqual(shape(bare));
+    }
   });
 });
 

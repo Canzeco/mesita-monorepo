@@ -84,11 +84,10 @@ export function MeScreen({ signIn, nav }: { signIn: ReactNode; nav: MeNav }) {
   // bills; Profile: 1 while Last name is empty (reservations need it).
   // A read not landed yet, or failed, leaves its box plain.
   // Welcome: its items still to do (MESITA-5748); none left draws a check.
-  const open = new Set(["waiting_bill", "billed", "paying"]);
   const welcomeLeft = profile.data ? welcomeMissing(profile.data) : null;
   const badges: Partial<Record<keyof MeNav, number>> = {
     onNotifications: unseen,
-    onTickets: tickets.data?.filter((t) => open.has(t.status)).length ?? 0,
+    onTickets: tickets.data?.filter((t) => t.state.key === "in_progress").length ?? 0,
     onProfile: profile.data && !profile.data.lastName?.trim() ? 1 : 0,
     onWelcome: welcomeLeft ?? 0,
   };
