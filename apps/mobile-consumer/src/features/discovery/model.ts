@@ -172,15 +172,19 @@ export function placeholderOf(p: Pick<CatalogPlace, "name" | "googleType">): Pla
 /** `words` is the whole label (spoken); `word` and `pct` its two halves. */
 export type CardOffer = { key: "prepay"; words: string; word: string; pct: number };
 
-/** The card's one offer (MESITA-5145): "Prepay N%", N the bonus of the first
- *  voucher this guest can buy here in the order Welcome → Medium → Small →
- *  Big (the server's per-guest `sell` already drops a used Welcome). Cashback
- *  is off in the MVP: no Pay box. None for a Google-only row. */
+/** The card's word (MESITA-5539, the web's CARD_OFFER_WORD): "Buy Credits"
+ *  in every language; "Prepay" before. The key stays `prepay`. */
+const CARD_OFFER_WORD = "Buy Credits";
+
+/** The card's one offer (MESITA-5145): "Buy Credits +N%", N the bonus of the
+ *  first voucher this guest can buy here in the order Welcome → Medium →
+ *  Small → Big (the server's per-guest `sell` already drops a used Welcome).
+ *  Cashback is off in the MVP: no Pay box. None for a Google-only row. */
 export function cardOffers(p: Pick<CatalogPlace, "offers" | "googleOnly">): CardOffer[] {
   const offers = p.googleOnly ? null : p.offers;
   if (!offers) return [];
   const prepay = prepayPreviewPct(offers);
-  return prepay > 0 ? [{ key: "prepay", words: `Prepay +${prepay}%`, word: "Prepay", pct: prepay }] : [];
+  return prepay > 0 ? [{ key: "prepay", words: `${CARD_OFFER_WORD} +${prepay}%`, word: CARD_OFFER_WORD, pct: prepay }] : [];
 }
 
 /** `code`: the guest's share code (MESITA-5060), so the opens and new guests

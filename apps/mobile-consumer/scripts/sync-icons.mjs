@@ -19,7 +19,10 @@ const TONES = { "#FBBC05": "googleYellow", "#EA4335": "googleRed", "#34A853": "g
 
 function attrs(text) {
   const out = {};
-  for (const [, key, value] of text.matchAll(/([a-zA-Z:-]+)="([^"]*)"/g)) out[key] = value;
+  // Digits in a name too (MESITA-5539): without them a <line>'s x1, x2, y1
+  // and y2 were dropped, so the percent's stroke and six other icons' lines
+  // were never drawn.
+  for (const [, key, value] of text.matchAll(/([a-zA-Z][a-zA-Z0-9:-]*)="([^"]*)"/g)) out[key] = value;
   return out;
 }
 

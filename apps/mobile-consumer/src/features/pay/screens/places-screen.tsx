@@ -158,12 +158,15 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
         <Who place={place} name={name} note={payable ? null : "No Pay Bill"} />
         <View style={styles.acts}>
           {sellsAny ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={`Buy credits at ${name}`} onPress={() => onPick(place.place_id)} style={[styles.btn, styles.buySide]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Buy credits at ${name}`} onPress={() => onPick(place.place_id)} style={[styles.btn, styles.buySide, payable ? null : styles.buyAlone]}>
+              {/* The percent, as Pay has its QR (Pato, 2026-12-04, MESITA-5539,
+                  the web's BuyCredits): the Pay page's Buy Credits mark, Pay's size. */}
+              <Icon strokeWidth={2.25} name="percent" size={20} color={colors.onPrepay} />
               <Text role="strong" style={{ color: colors.onPrepay }}>Buy Credits</Text>
             </Pressable>
           ) : null}
           {payable ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={`Pay bill at ${name}`} onPress={() => onPay(place.place_id)} style={[styles.btn, sellsAny ? styles.payShare : styles.pay]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Pay bill at ${name}`} onPress={() => onPay(place.place_id)} style={[styles.btn, styles.pay]}>
               <Icon strokeWidth={2.25} name="qr" size={20} color={colors.onPayBill} />
               <Text role="strong" style={{ color: colors.onPayBill }}>Pay</Text>
             </Pressable>
@@ -229,12 +232,16 @@ const styles = StyleSheet.create({
   btn: { height: 44, borderRadius: radius.xl, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm },
   // Black on Buy Credits, so green means a tier (MESITA-5251).
   buy: { backgroundColor: colors.ink },
-  // The smaller one, at Pay's left (MESITA-5249): one third of the row to
-  // Pay's two (MESITA-5293: "make buy credits 33% and pay bill 66%").
+  // The smaller one, at Pay's left (MESITA-5249). AS WIDE AS ITS MARK AND
+  // WORDS (MESITA-5539): with the percent it needs 134 pt and a third of the
+  // row is 106 pt on a 375 pt phone, so it takes what it needs and Pay the
+  // rest (the web's `min-w-max`); about the third MESITA-5293 asked for
+  // ("make buy credits 33% and pay bill 66%") on a 430 pt phone.
   // The Pay page's Buy Credits tile, the same green (MESITA-5251).
-  buySide: { flex: 1, backgroundColor: colors.prepay },
+  buySide: { paddingHorizontal: space.sm, backgroundColor: colors.prepay },
+  // No Pay beside it ("No Pay Bill", MESITA-5327): the full row, as before.
+  buyAlone: { flex: 1 },
   // Pay, the big one: the Pay Bill tile's sky, no ring (MESITA-5251, the web's).
   pay: { flex: 1, backgroundColor: colors.payBill },
-  payShare: { flex: 2, backgroundColor: colors.payBill },
   note: { padding: space.lg },
 });
