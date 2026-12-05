@@ -63,7 +63,7 @@ export function ProOffer({
           <span className="text-xl font-bold tabular-nums">
             {dollars(PRO_PRICE_CENTS)}
           </span>{" "}
-          <span className="type-label text-white/85">USD a month</span>
+          <span className="type-label text-white/85">a month</span>
         </p>
       </div>
       <div className="bg-card flex flex-col gap-3 p-4">

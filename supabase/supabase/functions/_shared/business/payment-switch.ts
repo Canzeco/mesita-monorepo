@@ -6,10 +6,8 @@ import { json } from "../core/http.ts";
 import { isOfferSwitchKey, needsStripe, type PaymentKey, readAccount, readContract, readSettings, stripeStateOf } from "./payments.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { errorMessage } from "../core/errors.ts";
-import { anyOfferOn, guardRefusal, NEEDS_STRIPE, offerGate, offerPatch } from "./payment-offers.ts";
+import { guardRefusal, NEEDS_STRIPE, offerGate, offerPatch, plainSwitchRefusal } from "./payment-offers.ts";
 import { writePlaceSwitches } from "../places/place-doc.ts";
-
-const OFFERS_ON = { ok: false, code: "offers_on", error: "Turn the offers off first: they need card payments." };
 
 /** 500 with an id the owner can send; the Postgres text stays in the log. */
 function internal(where: string, err: unknown): Response {
@@ -43,7 +41,10 @@ export async function setPaymentSwitch(
       }
       patch = offerPatch(current, key, on);
     } else {
-      if (key === "stripe_payments" && !on && anyOfferOn(current)) return json(OFFERS_ON, 409);
+      // Offers need card payments; Mesita's Pay Bill switch is above the
+      // owner's (MESITA-5605).
+      const refused = plainSwitchRefusal(current, key, on);
+      if (refused) return json(refused, 409);
       if (on && needsStripe(key)) {
         const account = await readAccount(admin, placeId);
         if (stripeStateOf(account, paymentsLivemode()) !== "charging") return json(NEEDS_STRIPE, 409);

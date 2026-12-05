@@ -8,7 +8,8 @@
 // PaymentIntent that succeeded is credited here, once (the RPC is
 // replay-safe), with both times (what was paid at once, the bonus 3 hours
 // later); a canceled one releases the row. A basket (MESITA-3841): the lead
-// and every follower move together.
+// and every follower move together, and are READ together (MESITA-5645): a
+// follower under review that was never paid makes the purchase processing.
 
 import { type PurchaseCardRow, type PurchaseStore } from "./purchase-pi.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
@@ -74,23 +75,39 @@ async function rowsOf(store: PurchaseStore, lead: PurchaseCardRow): Promise<Purc
   return [lead, ...(await store.followers(lead.id))];
 }
 
+/** One purchase's stored answer from EVERY row of it, the lead first
+ *  (MESITA-5645): the replay's rule (replayStatus in voucher-card.ts), so the
+ *  poll, the cancel and a repeated buy tap say the same word. A row under
+ *  review that was never paid makes the whole purchase processing, whatever
+ *  the lead reads. Else the lead's own stored status stands, except a paid
+ *  lead with a row still open: null, Stripe decides (a succeeded
+ *  PaymentIntent credits the rows left, as the replay does). null too for
+ *  an open lead. Pure. */
+export function storedPurchaseStatus(rows: ReadonlyArray<{ status: string; paid_at?: string | null }>): PurchaseStatus | null {
+  const read = rows.map(storedStatus);
+  if (read.includes("processing")) return "processing";
+  const lead = read[0] ?? null;
+  return lead === "paid" && read.includes(null) ? null : lead;
+}
+
 /** Credits the lead and its followers on a succeeded PaymentIntent, with
  *  both times from `nowMs`. */
-async function creditAll(store: PurchaseStore, lead: PurchaseCardRow, pi: string, nowMs: number): Promise<void> {
-  for (const r of await rowsOf(store, lead)) {
+async function creditAll(store: PurchaseStore, rows: readonly PurchaseCardRow[], pi: string, nowMs: number): Promise<void> {
+  for (const r of rows) {
     await store.credit(r.id, pi, availableAtFor(r.voucher, nowMs, "paid"), availableAtFor(r.voucher, nowMs, "bonus"));
   }
 }
 
-async function releaseAll(store: PurchaseStore, lead: PurchaseCardRow, code: string): Promise<void> {
-  for (const r of await rowsOf(store, lead)) await store.release(r.id, code);
+async function releaseAll(store: PurchaseStore, rows: readonly PurchaseCardRow[], code: string): Promise<void> {
+  for (const r of rows) await store.release(r.id, code);
 }
 
-/** The purchase's status for its guest. A row still open with a
+/** The purchase's status for its guest, read from every row of it (a
+ *  basket's lead and followers, MESITA-5645). A purchase still open with a
  *  PaymentIntent reads it on the place's account: succeeded credits it,
- *  canceled releases it, anything else only answers. A row under review
- *  (never paid) answers processing and touches nothing: Admin's retry
- *  settle decides it. */
+ *  canceled releases it, anything else only answers. A purchase with a row
+ *  under review (never paid) answers processing and touches nothing: no
+ *  Stripe call, no credit, no release; Admin's retry settle decides it. */
 export async function purchaseStatus(
   store: PurchaseStore,
   stripe: StripeCall,
@@ -98,17 +115,18 @@ export async function purchaseStatus(
   nowMs: number,
   opts?: { signal?: AbortSignal },
 ): Promise<PurchaseStatus> {
-  const stored = storedStatus(row);
+  const rows = await rowsOf(store, row);
+  const stored = storedPurchaseStatus(rows);
   if (stored) return stored;
   const piId = row.stripe_payment_intent_id;
-  if (!piId || !row.stripe_account_id) return "processing";
+  if (!piId || !row.stripe_account_id) return storedStatus(row) ?? "processing";
   const pi = await stripe("GET", `payment_intents/${encodeURIComponent(piId)}`, undefined, {
     stripeAccount: row.stripe_account_id,
     signal: opts?.signal,
   });
   const status = intentStatus(pi.status);
-  if (status === "paid") await creditAll(store, row, piId, nowMs);
-  if (status === "failed") await releaseAll(store, row, "pi_canceled");
+  if (status === "paid") await creditAll(store, rows, piId, nowMs);
+  if (status === "failed") await releaseAll(store, rows, "pi_canceled");
   return status;
 }
 
@@ -118,24 +136,26 @@ export type CancelResult = { result: "cancelled" | "credited" } | { result: "in_
  *  account FIRST, then release the row only when Stripe says canceled. A
  *  PaymentIntent that already succeeded is credited and answers credited
  *  (the guest's credit applies to the bill); one still processing at the
- *  bank, or under review with nothing paid, answers in_progress (the screen
- *  keeps waiting). A row with no PaymentIntent yet is released. Idempotent. */
+ *  bank, or with any row under review and nothing paid, answers in_progress
+ *  (the screen keeps waiting). A row with no PaymentIntent yet is released. Idempotent. */
 export async function cancelPurchase(
   store: PurchaseStore,
   stripe: StripeCall,
   row: PurchaseCardRow,
   nowMs: number,
 ): Promise<CancelResult> {
+  const rows = await rowsOf(store, row);
+  // Under review, never paid, on any row of the purchase (MESITA-5611,
+  // MESITA-5645): neither credited nor released here; the guest's screen
+  // keeps waiting, as the poll says.
+  if (storedPurchaseStatus(rows) === "processing") return { result: "in_progress" };
   const stored = storedStatus(row);
   if (stored === "paid") return { result: "credited" };
-  // Under review, never paid (MESITA-5611): neither credited nor released
-  // here; the guest's screen keeps waiting.
-  if (stored === "processing") return { result: "in_progress" };
   if (stored) return { result: "cancelled" };
   const piId = row.stripe_payment_intent_id;
   const account = row.stripe_account_id;
   if (!piId || !account) {
-    await releaseAll(store, row, "guest_cancelled");
+    await releaseAll(store, rows, "guest_cancelled");
     // A twin request may have named a PaymentIntent meanwhile: read again.
     const after = await store.read(row.id);
     if (after && after.status !== "failed" && after.stripe_payment_intent_id) return await cancelPurchase(store, stripe, after, nowMs);
@@ -155,11 +175,11 @@ export async function cancelPurchase(
     pi = await stripe("GET", path, undefined, { stripeAccount: account });
   }
   if (pi.status === "succeeded") {
-    await creditAll(store, row, piId, nowMs);
+    await creditAll(store, rows, piId, nowMs);
     return { result: "credited" };
   }
   if (pi.status === "canceled") {
-    await releaseAll(store, row, "guest_cancelled");
+    await releaseAll(store, rows, "guest_cancelled");
     return { result: "cancelled" };
   }
   return { result: "in_progress" };

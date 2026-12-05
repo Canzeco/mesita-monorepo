@@ -428,6 +428,7 @@ async function launchBook(ctx: LaunchCtx): Promise<Response> {
       admin,
       reservationId,
       attemptsPlanned: cfg.retry.maxAttempts,
+      expireBeforeMinutes: cfg.retry.expireBeforeMinutes,
       attemptsDone: typeof r.call_attempts === "number" ? r.call_attempts : 0,
       priorAttempts: Array.isArray(r.attempts) ? (r.attempts as ReservationAttempt[]) : [],
       placeHours: place?.hours ?? null,
