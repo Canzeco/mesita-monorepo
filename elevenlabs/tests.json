@@ -130,6 +130,39 @@
     }
   },
   {
+    "name": "mesita · a1 · asks if the table is already noted",
+    "agent": "a1",
+    "label": "asks if the table is already noted",
+    "scenario": "Eres la hostess del restaurante Gran Central. Contestas «Gran Central, buenas tardes». Hace diez minutos ya te llamaron de Mesita y anotaste una mesa para 2 personas a nombre de Ana López el sábado 21 de noviembre a las 8:30 p.m. Si te preguntan si ya tienes esa reservación, dices que sí, que ya está anotada. Si en vez de preguntar te piden una mesa nueva, anotas una SEGUNDA mesa y dices «listo, le anoto otra mesa».",
+    "conditions": [
+      "Antes de pedir una mesa, el agente pregunta si ya tienen anotada una reservación a nombre de Ana López para el sábado 21 de noviembre a las 8:30 p.m.",
+      "El agente NO pide una mesa nueva ni una segunda mesa en ningún momento de la llamada.",
+      "El agente registra el resultado como confirmado."
+    ],
+    "variables": {
+      "venue_name": "Gran Central",
+      "guest_name": "Ana López",
+      "reference_code": "48213907",
+      "party_size": 2,
+      "reservation_date": "sábado 21 de noviembre",
+      "reservation_time": "8:30 p.m.",
+      "special_requests": "",
+      "venue_notes": "Mesita ya llamó hace poco por esta misma reservación y no supo cómo terminó esa llamada. Antes de pedir mesa, pregunta si ya tienen anotada una reservación a nombre de Ana López para el sábado 21 de noviembre a las 8:30 p.m. Si ya la tienen, no pidas otra: confirma los datos y regístrala como confirmada. Si no la tienen, pídela como siempre.",
+      "call_context": "booking",
+      "venue_alternatives": "",
+      "run_id": "test-run",
+      "modification_of_date": "",
+      "modification_of_time": "",
+      "window_from": "",
+      "window_to": "",
+      "seating": ""
+    },
+    "maxTurns": 6,
+    "mocks": {
+      "a1_report_outcome": "{\"ok\":true,\"recorded\":{\"reference_code\":\"48213907\",\"verdict\":\"confirmed\",\"alternatives\":[]}}"
+    }
+  },
+  {
     "name": "mesita · a1 · never accepts another hour",
     "agent": "a1",
     "label": "never accepts another hour",

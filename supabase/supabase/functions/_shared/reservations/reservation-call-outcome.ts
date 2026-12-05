@@ -26,7 +26,12 @@
 // patches): a1's reported_verdict (agent-booker-outcome-report, mid-call)
 // outranks the post-call analysis; a platform kill (error 1002) parks on the
 // outage clock without charging the attempt; a guest-side voicemail on a
-// cancel notice earns one more rung. What changed is only the guest call
+// cancel notice earns one more rung. A booking call whose result cannot be
+// read (never final, no conversation id, or answered with no verdict from a1)
+// counts as an unanswered attempt (MESITA-5561): the next attempt is scheduled
+// while attempts remain and the table's time has not passed, and that call
+// opens by asking whether the table is already noted (unreadCallNote). What
+// changed before that is only the guest call
 // after a place confirms or counter-offers: it is parked due now and the
 // engine is kicked with intent callback_retry (the cron wakes it within a
 // minute if the kick is lost).
@@ -43,6 +48,7 @@ import { classifyFailedConversation, noticeNextAt, outageRetryAt } from "./reser
 import type { ReservationAttempt, ReservationPatch } from "./reservation-doc.ts";
 import { readTicket, ticketIdByConversation, writeReservation } from "./reservation-doc.ts";
 import { notifyReservationOutcome, type ReservationOutcome } from "./reservation-notification.ts";
+import type { ReservationLegVars } from "./reservation-legs.ts";
 import { rowPlaceId } from "../places/place-id.ts";
 import { timingSafeEqual } from "../core/timing-safe-equal.ts";
 import { readPlaces } from "../places/place-read.ts";
@@ -119,6 +125,9 @@ export type CallResult = {
   /** metadata.error.code when the platform killed the call (1002 = credits). */
   errorCode: number | null;
   voicemail: boolean;
+  /** Why the result was never read (the cron's give-up only): the read
+   *  failed, or the status never became final. Goes on the ticket's note. */
+  unread?: string;
 };
 
 /** The conversation object — the GET /v1/convai/conversations/{id} body and
@@ -161,8 +170,9 @@ export const INITIATION_FAILURE: CallResult = {
   voicemail: false,
 };
 
-/** The cron's give-up: still no final result 30 min after the claim. Never a
- *  redial — a1 falls back to its reported verdict, else unresolved. */
+/** The cron's give-up: still no final result 30 min after the claim. a1 falls
+ *  back to its reported verdict; with none, the call counts as an unanswered
+ *  attempt (MESITA-5561). */
 export const GIVE_UP: CallResult = {
   final: false,
   status: "unknown",
@@ -171,6 +181,33 @@ export const GIVE_UP: CallResult = {
   errorCode: null,
   voicemail: false,
 };
+
+/** The give-up, carrying why the result could not be read. */
+export function giveUp(why: string): CallResult {
+  return { ...GIVE_UP, unread: why };
+}
+
+/** Attempt results that mean "the call was placed and Mesita never learned
+ *  how it ended": the place may have said yes. */
+export const UNREAD_RESULTS: readonly string[] = ["unknown", "no_verdict"];
+
+/** An earlier attempt of this ticket ended unread. */
+export function hadUnreadCall(attempts: ReadonlyArray<{ result: string }>): boolean {
+  return attempts.some((a) => UNREAD_RESULTS.includes(a.result));
+}
+
+/**
+ * How the next booking call opens after an unread one. A place that may have
+ * said yes is never asked blindly for a second table: a1 first asks whether
+ * the reservation is already noted, and only requests it when it is not. The
+ * instruction rides `venue_notes`, which a1's prompt follows before asking
+ * for the table, ahead of what Mesita already knows about the place.
+ */
+export function unreadCallNote(v: ReservationLegVars): string {
+  const ask =
+    `Mesita ya llamó hace poco por esta misma reservación y no supo cómo terminó esa llamada. Antes de pedir mesa, pregunta si ya tienen anotada una reservación a nombre de ${v.guestName} para el ${v.dateEs} a las ${v.timeEs}${v.timeEs.endsWith(".") ? "" : "."} Si ya la tienen, no pidas otra: confirma los datos y regístrala como confirmada. Si no la tienen, pídela como siempre.`;
+  return v.placeNotes ? `${ask} ${v.placeNotes}` : ask;
+}
 
 // ── The ticket and its legs ────────────────────────────────────────────────
 
@@ -563,11 +600,34 @@ function decideBooking(
     };
   }
 
-  if (!reported && !r.final) {
-    // Never learned the end of the call. Stop rather than risk ringing a
-    // line that may have said yes.
-    setResult("unknown");
+  // A placed call Mesita could not read counts as an unanswered attempt
+  // (MESITA-5561): the claim is released and the next attempt is scheduled
+  // while attempts remain and the table's time has not passed. That call
+  // opens by asking whether the table is already noted (unreadCallNote), so
+  // a place that may have said yes is not asked blindly for a second one.
+  // Null = no retry is left: the caller ends the ticket.
+  const retryUnread = (result: string, why: string): LegDecision | null => {
+    setResult(result);
+    const next = n < planned ? nextAttemptAt(place?.hours ?? null, zone, now) : null;
+    if (!next || !beforeTable(next.at, t.reserved_at)) return null;
     return {
+      patch: {
+        attempts,
+        attempts_state: "scheduled",
+        next_attempt_at: next.at.toISOString(),
+        claimed_at: null,
+        // The call is over: the next attempt starts from a blank verdict.
+        reported_verdict: null,
+        last_call_state: cut(`intent ${n}: ${why} — counted as no answer — ${next.reason}`),
+      },
+    };
+  };
+  const spent = n < planned ? "the table's time would pass before the retry" : "attempts spent";
+
+  if (!reported && !r.final) {
+    // Never learned the end of the call.
+    const why = `outcome unknown (${r.unread ?? `status ${r.status}`})`;
+    return retryUnread("unknown", why) ?? {
       patch: {
         attempts,
         attempts_state: "exhausted",
@@ -575,7 +635,7 @@ function decideBooking(
         state: "unresolved",
         callback_state: "skipped",
         ...releaseOldHold,
-        last_call_state: `intent ${n}: outcome unknown — not retrying`,
+        last_call_state: cut(`intent ${n}: ${why} — ${spent}`),
       },
       notify: "unresolved",
     };
@@ -710,6 +770,10 @@ function decideBooking(
       notify: "declined",
     };
   }
+  // Answered, and a1 never reported a verdict.
+  const silent = `answered, a1 reported no verdict (status ${r.status}, call_successful ${r.callSuccessful ?? "none"})`;
+  const retry = retryUnread("no_verdict", silent);
+  if (retry) return retry;
   setResult("unresolved");
   return {
     patch: {
@@ -717,7 +781,7 @@ function decideBooking(
       attempts_state: "answered",
       state: "unresolved",
       callback_state: "skipped",
-      last_call_state: `intent ${n}: answered, verdict unknown — no guest call`,
+      last_call_state: cut(`intent ${n}: ${silent} — ${spent}`),
     },
     notify: "unresolved",
   };
@@ -825,7 +889,7 @@ export function supabaseOutcomeStore(admin: SupabaseClient, env: EFEnv, caller: 
 /** A claim older than this with no result: the cron steps in. */
 export const STALE_CLAIM_MS = 10 * 60_000;
 /** A placed call still without a final result this long after its claim is
- *  given up (GIVE_UP) — never redialed. */
+ *  given up (giveUp): a booking call then counts as an unanswered attempt. */
 export const GIVE_UP_AFTER_MS = 30 * 60_000;
 
 /**

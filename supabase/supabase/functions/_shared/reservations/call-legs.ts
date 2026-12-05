@@ -23,7 +23,7 @@ import {
 } from "../integrations/elevenlabs/elevenlabs.ts";
 import { firstCallPlan, nextAttemptAt } from "./reservation-retry.ts";
 import { deferToCallableHour, nextGuestCallAt, spentLadderPatch } from "./reservation-callback.ts";
-import { beforeTable } from "./reservation-call-outcome.ts";
+import { beforeTable, hadUnreadCall, unreadCallNote } from "./reservation-call-outcome.ts";
 import { readReservable } from "./place-reservable.ts";
 import { REMINDER_MAX_ATTEMPTS, reminderParkPatch } from "./reservation-reminder.ts";
 import {
@@ -696,6 +696,9 @@ export async function runIntents(input: {
 
     // Leg 1 · consumer → business — the booking intents.
     for (let n = input.attemptsDone + 1; n <= attemptsPlanned; n++) {
+      // An earlier call was placed and never read: this one asks first
+      // whether the table is already noted (MESITA-5561).
+      const afterUnread = hadUnreadCall(attempts);
       const entry: ReservationAttempt = {
         n,
         started_at: new Date().toISOString(),
@@ -736,9 +739,10 @@ export async function runIntents(input: {
         agentId: input.bookerAgentId,
         agentPhoneNumberId: lines.placeLineId,
         toNumber: input.businessNumber,
-        dynamicVariables: legDynamicVariables(legVars, {
-          callContext: input.modificationOfIso ? "modification" : "booking",
-        }),
+        dynamicVariables: legDynamicVariables(
+          afterUnread ? { ...legVars, placeNotes: unreadCallNote(legVars) } : legVars,
+          { callContext: input.modificationOfIso ? "modification" : "booking" },
+        ),
       });
 
       if (!call.ok) {
@@ -791,9 +795,25 @@ export async function runIntents(input: {
       }
 
       if (!call.conversationId) {
-        // No id = no way to learn how it ended — and no way to tell whether
-        // the place picked up. Stop rather than risk ringing a live line.
+        // No id = no way to learn how it ended, or whether the place picked
+        // up. It counts as an unanswered attempt (MESITA-5561): the next one
+        // is scheduled while attempts remain and the table's time has not
+        // passed, and opens by asking whether the table is already noted.
         entry.result = "unknown";
+        console.error(`[reservation-call] ${reservationId} intent ${n}: placed without a conversation id`);
+        const next = n < attemptsPlanned ? nextAttemptAt(input.placeHours, input.placeTz) : null;
+        if (next && beforeTable(next.at, input.reservedAtIso)) {
+          await record({
+            attempts,
+            attempts_state: "scheduled",
+            next_attempt_at: next.at.toISOString(),
+            claimed_at: null,
+            last_call_state:
+              `intent ${n}: placed without a conversation id — counted as no answer — ${next.reason}`
+                .slice(0, 200),
+          });
+          return;
+        }
         await record({
           attempts,
           attempts_state: "exhausted",
@@ -801,7 +821,9 @@ export async function runIntents(input: {
           state: "unresolved",
           callback_state: "skipped",
           ...releaseOldHold,
-          last_call_state: `intent ${n}: placed without a conversation id — not retrying`,
+          last_call_state: `intent ${n}: placed without a conversation id — ${
+            n < attemptsPlanned ? "the table's time would pass before the retry" : "attempts spent"
+          }`,
         });
         await notify("unresolved");
         return;
@@ -810,7 +832,7 @@ export async function runIntents(input: {
       // Placed. attempts_state stays 'running' and the conversation id is the
       // join key: the outcome arrives by message (webhook-elevenlabs-post-call,
       // or the cron's one read after 10 min) and
-      // _shared/reservations/reservation-call-outcome.ts applies it. Never redialed.
+      // _shared/reservations/reservation-call-outcome.ts applies it.
       entry.conversation_id = call.conversationId;
       entry.result = "ringing";
       await record({

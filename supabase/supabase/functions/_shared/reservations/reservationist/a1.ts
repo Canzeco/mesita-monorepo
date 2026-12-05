@@ -3,7 +3,9 @@
 // Call variables: venue_name, guest_name (the name typed on the reservation),
 // party_size, reservation_date, reservation_time, special_requests (the
 // guest's notes), venue_notes (place notes: what earlier calls taught about
-// this place, MESITA-3955; may be empty), reference_code, run_id, call_context
+// this place, MESITA-3955; may be empty; on the call after one whose result
+// Mesita never read it opens with "ask first whether the table is already
+// noted", MESITA-5561), reference_code, run_id, call_context
 // (booking | modification | cancellation | offer_release | change_declined),
 // modification_of_date/_time, venue_alternatives (offer_release: the
 // options; change_declined: the change the place asked for, MESITA-4073),
@@ -13,8 +15,9 @@
 // change only together with the engine (internal-reservation-call-place).
 //
 // Engine truth this graph encodes: an ANSWERED call that ends without
-// a1_report_outcome goes terminal on an analysis guess, so every spoken
-// booking path funnels through exactly one report node before the farewell.
+// a1_report_outcome is unread: the engine counts it as no answer and calls
+// again while attempts remain (MESITA-5561), so every spoken booking path
+// funnels through exactly one report node before the farewell.
 // unreachable is retried like a no-answer; wrong_number is terminal.
 //
 // decision: a1 never gives the guest's phone to the place — Mesita relays,
@@ -45,6 +48,7 @@ const PROMPT = [
 
 const BOOK = [
   `La llamada ya está conectada con el restaurante y tu encargo ya está decidido ({{call_context}}): no lo preguntes ni lo anuncies. Lo primero que dices, en cuanto contesten, es exactamente: «¡Hola, buenas! Le llamo de ${AGENT_NAME} por una reservación a nombre de {{guest_name}}.» Nada antes de esa frase. Si quien contesta no toma reservaciones o es un conmutador, pide con cortesía que te pasen con quien sí; acepta esperas cortas.`,
+  `Antes de tu encargo, lee las notas del restaurante («{{venue_notes}}»). Si dicen que Mesita ya llamó por esta misma reservación y no supo cómo terminó esa llamada, después del saludo NO pidas mesa todavía: pregunta primero si ya tienen anotada una reservación a nombre de {{guest_name}} para el {{reservation_date}} a las {{reservation_time}}. Si ya la tienen, no pidas otra mesa: confirma en una frase personas, día y hora, y toma la rama de confirmada. Solo si no la tienen sigue con tu encargo como siempre.`,
   `Según {{call_context}}:`,
   `- "booking": pide una mesa para {{party_size}} personas el {{reservation_date}} a las {{reservation_time}}, a nombre de {{guest_name}}. Si el comensal eligió dónde sentarse («{{seating}}») o sus notas ({{special_requests}}) piden un área o algo concreto (terraza, interior, barra, una silla para bebé), pídelo en esa misma frase: nunca digas que no hay preferencia si piden algo.`,
   `- "modification": el restaurante ya tiene una mesa a nombre de {{guest_name}} el {{modification_of_date}} a las {{modification_of_time}}. No pidas mesa nueva: pide moverla a {{party_size}} personas el {{reservation_date}} a las {{reservation_time}}. Si no pueden, pide que cancelen la anterior y toma la rama de no hay lugar.`,
