@@ -3,6 +3,7 @@
 
 import { renderWorkspaceName } from "./api-health-render-owners.ts";
 import { inactiveAccountLine, twilioFailureDetail } from "./api-health-twilio-failure.ts";
+import { postCallWebhookProbe } from "./api-health-post-call-webhook.ts";
 import {
   errorLine,
   firstKey,
@@ -353,6 +354,8 @@ export const PROBES: ProbeSpec[] = [
       };
     },
   },
+  // The way back from a call (MESITA-5565): secret, registration, receipts.
+  postCallWebhookProbe,
   {
     id: "openai",
     label: "OpenAI",

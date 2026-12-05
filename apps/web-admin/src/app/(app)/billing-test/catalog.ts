@@ -52,6 +52,11 @@ export const KNOWN_PROBES: ReadonlyArray<{
     impact: "Reservationist voice agents (a1–a4)",
   },
   {
+    id: "elevenlabs-post-call-webhook",
+    label: "ElevenLabs post-call webhook",
+    impact: "How a reservation call ends. Without it a finished call waits up to 30 minutes for the cron",
+  },
+  {
     id: "openai",
     label: "OpenAI",
     impact: "Enricher text, vision and embeddings, and Memo",
