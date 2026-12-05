@@ -58,10 +58,227 @@
       "noName_other": "like this",
       "label_one": "Liked by {{count}} person",
       "label_other": "Liked by {{count}} people"
+    },
+    "catalog": {
+      "refreshFailed": "Couldn't refresh. Pull to try again.",
+      "emptyLine": "Check back soon.",
+      "emptyTitle": "No places yet",
+      "failedLine": "Tonight's places didn't come back. Try again in a moment.",
+      "failedTitle": "Couldn't load the catalog",
+      "familyEmptyLine": "Try another family, or another location.",
+      "familyEmptyTitle": "Nothing in {{family}} here yet",
+      "loadingMore": "Loading more places",
+      "loadingNew": "Loading new places",
+      "savedEmptyLine": "Tap the heart on a place and it lands here.",
+      "savedEmptyTitle": "Nothing saved yet"
+    },
+    "location": {
+      "deniedHint": "Location is off for Mesita. Tap to open Settings.",
+      "failedHint": "Your device couldn't find you. Turn on Location Services, then tap Use my location.",
+      "searchPlaceholder": "Search a city, neighborhood or address",
+      "pinHint": "Pan the map to place it exactly",
+      "addHint": "Home, work — any spot on the map",
+      "listFull": "8 saved · remove one first",
+      "noMatches": "No matches yet",
+      "searching": "Searching…",
+      "shareHint": "Tap to share where you are",
+      "signInLine": "Then search a city or save a spot",
+      "signInTitle": "Sign in to search any place"
+    },
+    "social": {
+      "unavailable": "Social is not available.",
+      "blockTitle": "Block this person?",
+      "blockLine": "They disappear from your feed.",
+      "moreFailed": "Couldn't load more — try again",
+      "reportNeedNote": "Tell us what's wrong",
+      "reportNote": "Anything to add? (optional)",
+      "reportFailed": "Couldn't send that. Try again.",
+      "blocked": {
+        "minor": {
+          "description": "Your profile is always private.",
+          "title": "Social is for guests over 18"
+        },
+        "no_birth_year": {
+          "description": "Then you can see what other guests view and like.",
+          "title": "Add your year of birth"
+        },
+        "private": {
+          "description": "Make it public to see what other guests view and like.",
+          "title": "Your profile is private"
+        }
+      },
+      "emptyLikes": "No likes yet",
+      "emptyLine": "When members like or view a place, it shows up here.",
+      "emptyTitle": "No activity yet",
+      "emptyViews": "No views yet",
+      "profileGone": "This profile isn't available",
+      "profileOf": "{{name}}'s profile"
+    },
+    "addPlace": {
+      "aiBuilds": "Add it, and an AI builds its profile",
+      "notYet": "Not on Mesita yet?"
+    },
+    "pin": {
+      "adjust": "Move the map to adjust the pin",
+      "finding": "Finding the address…"
     }
   },
   "social": {
     "newPosts_one": "{{count}} new post",
     "newPosts_other": "{{count}} new posts"
+  },
+  "bookings": {
+    "reserve": {
+      "discardTitle": "Discard this reservation?",
+      "needWhen": "Add a date, a time, and a party of 1 to 10.",
+      "note": "Note",
+      "thePlace": "the place",
+      "windowOnly": "We ask for {{range}} only.",
+      "windowTry": "We try for {{time}} first. If it's taken, we book {{range}} without asking.",
+      "callsPlace": "Mesita is calling {{place}} now",
+      "callsTest": "Mesita calls your number, not {{place}}. Answer as the waiter.",
+      "date": "Date",
+      "donePeople": "People",
+      "donePlace": "Place",
+      "doneRequested": "Reservation requested",
+      "doneWhen": "When",
+      "duplicateLine": "One table per place. Change it, or cancel it to book another.",
+      "duplicateTitle": "You already have a table here",
+      "firstName": "First name",
+      "howFlexible": "How flexible?",
+      "howTell": "How should we tell you?",
+      "lastName": "Last name",
+      "leftThisMonth": "{{left}} of {{cap}} reservations left this month.",
+      "moreOn": "More on {{date}}.",
+      "noTimes": "No times left on this day. Pick another date.",
+      "notesPlaceholder": "Birthday, high chair, window table…",
+      "people": "People",
+      "tellConfirmed": "Reservation confirmed",
+      "tellNotPossible": "Reservation not possible",
+      "testLine": "This is a test. Mesita will call your number instead of {{place}}, so you can see how that call works.",
+      "testTitle": "Test mode",
+      "testWaiter": "When your phone rings, pretend you are the waiter.",
+      "time": "Time",
+      "usedCap": "You've used your {{cap}} reservations this month.",
+      "willUpdate": "We'll update this reservation once the place answers.",
+      "alreadyReserved": "You already have a reservation here. Change or cancel it first.",
+      "limitReached": "You've reached this month's reservation limit.",
+      "needName": "Add the first and last name the table is under.",
+      "requestFailed": "Couldn't request the reservation."
+    },
+    "detail": {
+      "notOnAccount": "That reservation is not on this account.",
+      "acceptFailed": "Couldn't accept the change.",
+      "declineFailed": "Couldn't decline the change.",
+      "confirmFailedDot": "Couldn't confirm.",
+      "changeTableFor": "Table for",
+      "changeTime": "Time",
+      "pickOffered": "Pick an offered time",
+      "placeAsksChange": "The place asks to change your table",
+      "progress": "Reservation progress",
+      "reference": "Reference",
+      "tableFor": "Table for {{count}}",
+      "yourReservation": "your reservation"
+    },
+    "reschedule": {
+      "needWhen": "Add a date, a time, and a party.",
+      "cantMove": "This table can't be moved.",
+      "explain": "Pick a new slot and Mesita calls {{place}} again to confirm it. Your table isn't moved until they say yes.",
+      "now": "{{place}} · now {{when}}",
+      "title": "Move your table",
+      "failed": "Couldn't update the reservation.",
+      "loading": "Loading…"
+    },
+    "calendar": {
+      "loadFailedTitle": "Couldn't load your calendars.",
+      "tryAgainLine": "Try again.",
+      "finish": "Finish in {{app}}; it shows here once connected",
+      "finishOnce": "Finish in {{app}}; it shows here once connected.",
+      "inYour": "In your {{app}}",
+      "keepExplain": "Your confirmed tables, kept up to date when you move or cancel one.",
+      "keepTitle": "Keep in your calendar",
+      "linksBody": "Every calendar using the old links stops updating. Add your calendars again after.",
+      "linksTitle": "Make new links?",
+      "notConnected": "Not connected",
+      "off": "Off · your tables leave {{app}} on its next sync",
+      "turnOffBody": "Your Mesita tables are removed from {{app}} on its next sync.",
+      "turnOffTitle": "Turn off {{app}}?",
+      "updatesThere": "Moves and cancellations update there on their own.",
+      "yours": "Your calendars",
+      "changeFailed": "Couldn't change it.",
+      "isOff": "{{app}} is off. Your tables are removed on its next sync.",
+      "isOn": "{{app}} is on.",
+      "linksFailed": "Couldn't make new links.",
+      "linksMade": "New links made. Add your calendars again."
+    },
+    "actions": {
+      "cancelBody": "{{place}} · {{when}}. We'll stop calling and let the place know. You can always book again.",
+      "cancelFailed": "Couldn't cancel the reservation.",
+      "cancelTitle": "Cancel this reservation?"
+    },
+    "list": {
+      "emptyPast": "No past reservations",
+      "emptyUpcoming": "No upcoming reservations",
+      "people_one": "{{count}} person",
+      "people_other": "{{count}} people",
+      "checkConnection": "Check your connection and try again."
+    }
+  },
+  "me": {
+    "saved": {
+      "loadFailed": "Couldn't load your saved places"
+    }
+  },
+  "app": {
+    "error": {
+      "offline": "No connection.",
+      "generic": "Something went wrong.",
+      "newerVersion": "This screen needs the newer version of Mesita.",
+      "changed": "Something changed on our side. Try again in a moment."
+    }
+  },
+  "search": {
+    "generate": {
+      "closedLine": "Adding places isn't available in the app.",
+      "notYetTitle": "Not on Mesita yet",
+      "signInToAdd": "Sign in to add a place.",
+      "addFailed": "Could not add that place.",
+      "addThis": "Add this place?",
+      "adding": "Adding…",
+      "failedTitle": "Couldn't add this place",
+      "fromGoogle": "We'll build its profile from Google.",
+      "openingProfile": "Opening profile…",
+      "perkAiLine": "It searches the web for the place's details",
+      "perkAiTitle": "An AI builds its profile",
+      "perkPhotosLine": "What it serves, its prices, where it is",
+      "perkPhotosTitle": "Photos, hours and more",
+      "perkSeenLine": "On Home, Search and the map, for every guest",
+      "perkSeenTitle": "Seen by everyone on Mesita",
+      "refusedTitle": "Can't add this place"
+    },
+    "add": {
+      "placeholder": "Search a restaurant, café, bar…",
+      "findLine": "Not on Mesita yet? Add it.",
+      "findTitle": "Find any place on Google",
+      "notYet": "Not on Mesita yet? Takes under 10 seconds.",
+      "nothing": "Nothing here yet. Takes under 10 seconds.",
+      "nothingFor": "Nothing here for {{family}} yet. Takes under 10 seconds."
+    },
+    "locationOffTitle": "Location is off for Mesita",
+    "locationOffLine": "Allow location for Mesita in Settings, then tap again.",
+    "locateFailedTitle": "Couldn't find you",
+    "locateFailedLine": "Turn on Location Services, then tap again.",
+    "areaFailed": "Couldn't load places in this area.",
+    "askAiSoon": "We're adding Ask AI in the next version of Mesita.",
+    "failed": "Search failed — try again.",
+    "results": {
+      "basicProfile": "Basic Mesita profile",
+      "noMatches": "No matches found",
+      "noProfile": "No profile yet",
+      "signInLine": "Or clear the search to browse the map.",
+      "signInTitle": "Sign in to search by name",
+      "tryFullName": "Try the full name, or clear the search to browse the map."
+    },
+    "unavailable": "Search is unavailable right now. Try again."
   }
 }

@@ -188,8 +188,9 @@ export async function createPlace(googlePlaceId: string): Promise<CreatePlaceRes
 }
 
 /** What the app says while adding a place is paid (MESITA-5885): a dead end,
- *  with no link to, and no mention of, anywhere that sells it. */
-export const ADD_CLOSED_LINE = "Adding places isn't available in the app.";
+ *  with no link to, and no mention of, anywhere that sells it. A catalog key
+ *  (MESITA-5833): the screen reads it with t(). */
+export const ADD_CLOSED_LINE = "search.generate.closedLine";
 
 const MESITA_PLACE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

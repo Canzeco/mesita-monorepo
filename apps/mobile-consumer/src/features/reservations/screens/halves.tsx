@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { StatusBox } from "@/components/status-box";
 import type { CatalogTicketStatus } from "@/lib/ticket-status";
 import { Text } from "@/components/text";
+import { useT } from "@/lib/i18n/useT";
 import { colors, radius, space } from "@/theme";
 
 import type { Reservation } from "../api";
@@ -16,8 +17,8 @@ export function statusOf(row: Reservation, nowMs: number): CatalogTicketStatus<"
   return reservationStatus(row, nowMs);
 }
 
-export function lineOf(row: Reservation): string {
-  const people = row.party == null ? "" : `${row.party} ${row.party === 1 ? "person" : "people"}`;
+export function lineOf(row: Reservation, t: ReturnType<typeof useT>): string {
+  const people = row.party == null ? "" : t("bookings.list.people", { count: row.party });
   return [people, row.reference ? `#${row.reference}` : ""].filter(Boolean).join(" · ");
 }
 
@@ -40,6 +41,7 @@ export function halvesOf(rows: Reservation[], nowMs: number): Record<Reservation
 }
 
 export function ReservationRows({ rows, empty, action, onOpen }: { rows: Reservation[]; empty: string; action?: { label: string; onPress: () => void }; onOpen: (id: string) => void }) {
+  const t = useT();
   const nowMs = useNow();
   if (rows.length === 0) {
     return (
@@ -69,7 +71,7 @@ export function ReservationRows({ rows, empty, action, onOpen }: { rows: Reserva
               {row.id === nextUpId ? <Text role="caption" tone="good">Next up</Text> : null}
               <Text role="label" tone={dim ? "muted" : "ink"}>{row.placeName || "Place"}</Text>
               <Text role="body">{whenLine(row.when, row.timezone)}</Text>
-              {lineOf(row) ? <Text role="small" tone="muted">{lineOf(row)}</Text> : null}
+              {lineOf(row, t) ? <Text role="small" tone="muted">{lineOf(row, t)}</Text> : null}
             </View>
             {/* ONE STATUS BOX AT THE RIGHT (MESITA-5282). */}
             <StatusBox status={status} />

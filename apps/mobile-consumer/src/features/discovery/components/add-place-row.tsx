@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { colors, radius, text, weight } from "@/theme";
+import { useT } from "@/lib/i18n/useT";
 
 /** The web's HomeAddPlaceRow (MESITA-5257): one slim black row between
  *  Home's batches of places; it left the Categories window (MESITA-5240).
@@ -15,6 +16,7 @@ export function AddPlaceRow({
   onPress: () => void;
   tall?: boolean;
 }) {
+  const t = useT();
   return (
     <Pressable
       accessibilityRole="button"
@@ -28,15 +30,15 @@ export function AddPlaceRow({
           {tall ? (
             <View style={styles.words}>
               <Text style={styles.tallLine} numberOfLines={1}>
-                Not on Mesita yet?
+                {t("home.addPlace.notYet")}
               </Text>
               <Text style={styles.sub} numberOfLines={2}>
-                Add it, and an AI builds its profile
+                {t("home.addPlace.aiBuilds")}
               </Text>
             </View>
           ) : (
             <Text style={styles.line} numberOfLines={1}>
-              Not on Mesita yet?
+              {t("home.addPlace.notYet")}
             </Text>
           )}
           <View style={[styles.cta, pressed && styles.pressed]}>

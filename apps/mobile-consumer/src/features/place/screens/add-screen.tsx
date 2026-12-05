@@ -10,6 +10,7 @@ import { colors, maxFontSizeMultiplier, radius, space, type } from "@/theme";
 
 import { ADD_CLOSED_LINE, createPlace, suggestPlaces } from "../api";
 import { useAddPaid } from "../queries";
+import { useT } from "@/lib/i18n/useT";
 
 /** Members add a Google place Mesita does not have yet. A guest is sent to sign in. */
 export function AddPlaceScreen({
@@ -25,6 +26,7 @@ export function AddPlaceScreen({
   /** What the guest typed in Search before tapping Add (MESITA-5258). */
   initialTerm?: string;
 }) {
+  const t = useT();
   const member = useGate().member;
   const [term, setTerm] = useState(initialTerm);
   const [token] = useState(() => Crypto.randomUUID());
@@ -36,14 +38,14 @@ export function AddPlaceScreen({
   if (member && (paid || refused)) {
     return (
       <View style={styles.page}>
-        <Text role="body">{ADD_CLOSED_LINE}</Text>
+        <Text role="body">{t(ADD_CLOSED_LINE)}</Text>
       </View>
     );
   }
   if (!member) {
     return (
       <View style={styles.page}>
-        <Text role="body">Sign in to add a place.</Text>
+        <Text role="body">{t("search.generate.signInToAdd")}</Text>
         <Pressable onPress={onSignIn}>
           <Text role="label">Sign in</Text>
         </Pressable>
@@ -69,7 +71,7 @@ export function AddPlaceScreen({
       }
       onCreated(place.id);
     } catch {
-      setError("Could not add that place.");
+      setError("search.generate.addFailed");
     }
   };
   // The web's Add a place (MESITA-5203): Pay's grey 48px field, an empty
@@ -79,7 +81,7 @@ export function AddPlaceScreen({
       <TextInput
         value={term}
         onChangeText={(value) => void look(value)}
-        placeholder="Search a restaurant, café, bar…"
+        placeholder={t("search.add.placeholder")}
         placeholderTextColor={colors.muted}
         accessibilityLabel="Search a place to add"
         autoCapitalize="none"
@@ -89,9 +91,9 @@ export function AddPlaceScreen({
         maxFontSizeMultiplier={maxFontSizeMultiplier}
         style={styles.field}
       />
-      {error ? <Text role="small" tone="danger">{error}</Text> : null}
+      {error ? <Text role="small" tone="danger">{t(error)}</Text> : null}
       {term.trim().length < 2 ? (
-        <EmptyState icon="map-pin" title="Find any place on Google" message="Not on Mesita yet? Add it." />
+        <EmptyState icon="map-pin" title={t("search.add.findTitle")} message={t("search.add.findLine")} />
       ) : (
         <View>
           {rows.map((row, i) => (

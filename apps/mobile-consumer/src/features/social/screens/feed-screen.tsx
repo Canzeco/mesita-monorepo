@@ -17,19 +17,38 @@ import { colors, radius, space, type as typeRoles } from "@/theme";
 
 import { listFeed, type FeedItem } from "../api";
 
+// The title and body are catalog keys (MESITA-5833), the web's
+// home.social.blocked.<reason>; the button stays English.
 const BLOCKED: Record<string, { title: string; body: string; fix: string | null }> = {
   private: {
-    title: "Your profile is private",
-    body: "Make it public to see what other guests view and like.",
+    title: "home.social.blocked.private.title",
+    body: "home.social.blocked.private.description",
     fix: "Change privacy",
   },
-  minor: { title: "Social is for guests over 18", body: "Your profile is always private.", fix: null },
+  minor: { title: "home.social.blocked.minor.title", body: "home.social.blocked.minor.description", fix: null },
   no_birth_year: {
-    title: "Add your year of birth",
-    body: "Then you can see what other guests view and like.",
+    title: "home.social.blocked.no_birth_year.title",
+    body: "home.social.blocked.no_birth_year.description",
     fix: "Open Profile",
   },
 };
+
+// Two private-use characters hold the names' places while the sentence is split.
+const WHO = "\ue000";
+const PLACE = "\ue001";
+
+/** "Ana liked Cosmo" in the guest's language (MESITA-5833, the web's
+ *  SocialRowSentence): one catalog sentence, `home.social.row.<kind>`, whose
+ *  two marked words are the name and the place, in the language's order ("A
+ *  Ana le gustó Cosmo"). The names go in after the sentence is split, so a
+ *  name is only ever text. */
+function rowParts(sentence: string): { kind: "who" | "place" | "text"; text: string }[] {
+  return sentence
+    .replace(/<\/?(who|place)>/g, "")
+    .split(/([\ue000\ue001])/)
+    .filter((part) => part.length > 0)
+    .map((part) => ({ kind: part === WHO ? "who" : part === PLACE ? "place" : "text", text: part }));
+}
 
 const SEX = { female: colors.faceFemale, male: colors.faceMale, other: colors.faceOther } as const;
 
@@ -106,16 +125,23 @@ function CountryFlag({ address }: { address: string | null }) {
 }
 
 function Row({ item, onPerson, onPlace }: { item: FeedItem; onPerson: () => void; onPlace: () => void }) {
-  const verb = item.kind === "saved" ? "liked" : "viewed";
+  const t = useT();
+  const sentence = t(`home.social.row.${item.kind === "saved" ? "saved" : "viewed"}`, { who: WHO, place: PLACE });
   return (
     <View style={styles.row}>
-      <Pressable accessibilityLabel={`${item.name}'s profile`} onPress={onPerson} style={styles.person}>
+      <Pressable accessibilityLabel={t("home.social.profileOf", { name: item.name })} onPress={onPerson} style={styles.person}>
         <Face item={item} />
         <View style={styles.sentence}>
           <Text role="small">
-            <Text role="label" style={styles.link}>{item.name}</Text>
-            {` ${verb} `}
-            <Text role="label" style={styles.link}>{item.placeName}</Text>
+            {rowParts(sentence).map((part, i) =>
+              part.kind === "who" ? (
+                <Text key={i} role="label" style={styles.link}>{item.name}</Text>
+              ) : part.kind === "place" ? (
+                <Text key={i} role="label" style={styles.link}>{item.placeName}</Text>
+              ) : (
+                part.text
+              ),
+            )}
           </Text>
           <View style={styles.quiet}>
             {item.handle ? (
@@ -156,6 +182,7 @@ export function FeedScreen({
   onOpenPlace: (placeId: string) => void;
   onFix: () => void;
 }) {
+  const t = useT();
   const location = useActiveLocation().location;
   const point = location ? { lat: location.lat, lng: location.lng } : null;
   // NEW POSTS COUNT LIVE, AND LOAD WHEN THE GUEST ASKS (MESITA-5814, the
@@ -193,7 +220,7 @@ export function FeedScreen({
   const copy = useErrorCopy(query.error);
   const blocked = query.data?.pages[0]?.blocked ?? null;
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
-  const notice = blocked ? (BLOCKED[blocked] ?? { title: "Social is not available.", body: "", fix: null }) : null;
+  const notice = blocked ? (BLOCKED[blocked] ?? { title: "home.social.unavailable", body: "", fix: null }) : null;
   return (
     <View style={styles.page}>
       {onPlaces ? <Switch onPlaces={onPlaces} social /> : null}
@@ -201,8 +228,8 @@ export function FeedScreen({
       {query.isError ? <ErrorState message={copy.message} offline={copy.offline} onRetry={() => void query.refetch()} /> : null}
       {notice ? (
         <View style={styles.pad}>
-          <Text role="heading">{notice.title}</Text>
-          {notice.body ? <Text role="body">{notice.body}</Text> : null}
+          <Text role="heading">{t(notice.title)}</Text>
+          {notice.body ? <Text role="body">{t(notice.body)}</Text> : null}
           {notice.fix ? <Button label={notice.fix} kind="secondary" onPress={onFix} /> : null}
         </View>
       ) : null}
@@ -224,8 +251,8 @@ export function FeedScreen({
           <Strip busy={busy} held={held} onPress={reread} />
           {items.length === 0 ? (
             <View style={styles.pad}>
-              <Text role="heading">No activity yet</Text>
-              <Text role="body" tone="muted">When members like or view a place, it shows up here.</Text>
+              <Text role="heading">{t("home.social.emptyTitle")}</Text>
+              <Text role="body" tone="muted">{t("home.social.emptyLine")}</Text>
             </View>
           ) : null}
           {items.map((item) => (

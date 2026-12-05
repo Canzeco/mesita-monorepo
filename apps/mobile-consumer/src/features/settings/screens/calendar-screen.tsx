@@ -7,6 +7,7 @@ import { SettingsGroup, SettingsRow } from "@/components/settings-row";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
+import { useT } from "@/lib/i18n/useT";
 import { queryClient } from "@/lib/query";
 import { colors, space } from "@/theme";
 
@@ -14,13 +15,15 @@ import { CALENDARS_KEY, type Feed, type Kind, loadCalendars, ROWS, subscribeUrl,
 
 /** Google, Apple, and Outlook. A calendar that has read its link switches on and off. */
 export function CalendarScreen() {
+  const t = useT();
   const query = useQuery({ queryKey: CALENDARS_KEY, queryFn: ({ signal }) => loadCalendars({}, signal) });
   const copy = useErrorCopy(query.error);
   const [added, setAdded] = useState<Partial<Record<Kind, boolean>>>({});
   const [pending, setPending] = useState<Kind | null>(null);
-  const [said, setSaid] = useState<string | null>(null);
+  // A catalog key and its values (MESITA-5833), read on screen.
+  const [said, setSaid] = useState<{ key: string; app?: string } | null>(null);
   if (query.isPending) return <Skeleton style={styles.fill} />;
-  if (query.isError) return <ErrorState title="Couldn't load your calendars." message="Try again." offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
+  if (query.isError) return <ErrorState title={t("bookings.calendar.loadFailedTitle")} message={t("bookings.calendar.tryAgainLine")} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
   const rows = query.data.calendars;
 
   const refresh = async (body: Record<string, unknown>) => {
@@ -33,20 +36,20 @@ export function CalendarScreen() {
     setPending(kind);
     setSaid(null);
     void refresh({ calendar: kind, on })
-      .then(() => setSaid(on ? `${app} is on.` : `${app} is off. Your tables are removed on its next sync.`))
-      .catch(() => setSaid("Couldn't change it."))
+      .then(() => setSaid({ key: on ? "bookings.calendar.isOn" : "bookings.calendar.isOff", app }))
+      .catch(() => setSaid({ key: "bookings.calendar.changeFailed" }))
       .finally(() => setPending(null));
   };
 
   const askOff = (kind: Kind, app: string) => {
-    Alert.alert(`Turn off ${app}?`, `Your Mesita tables are removed from ${app} on its next sync.`, [
+    Alert.alert(t("bookings.calendar.turnOffTitle", { app }), t("bookings.calendar.turnOffBody", { app }), [
       { text: "Cancel", style: "cancel" },
       { text: "Turn off", onPress: () => flip(kind, app, false) },
     ]);
   };
 
   const reset = () => {
-    Alert.alert("Make new links?", "Every calendar using the old links stops updating. Add your calendars again after.", [
+    Alert.alert(t("bookings.calendar.linksTitle"), t("bookings.calendar.linksBody"), [
       { text: "Cancel", style: "cancel" },
       {
         text: "Make new links",
@@ -55,9 +58,9 @@ export function CalendarScreen() {
           void refresh({ reset: true })
             .then(() => {
               setAdded({});
-              setSaid("New links made. Add your calendars again.");
+              setSaid({ key: "bookings.calendar.linksMade" });
             })
-            .catch(() => setSaid("Couldn't make new links."));
+            .catch(() => setSaid({ key: "bookings.calendar.linksFailed" }));
         },
       },
     ]);
@@ -65,7 +68,7 @@ export function CalendarScreen() {
 
   return (
     <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
-      <SettingsGroup title="Your calendars">
+      <SettingsGroup title={t("bookings.calendar.yours")}>
         {ROWS.map((row) => (
           <CalendarRow
             key={row.kind}
@@ -85,7 +88,7 @@ export function CalendarScreen() {
       <Pressable accessibilityRole="button" onPress={reset} style={styles.reset}>
         <Text role="caption" tone="muted">Make new links</Text>
       </Pressable>
-      {said ? <Text role="small">{said}</Text> : null}
+      {said ? <Text role="small">{t(said.key, { app: said.app })}</Text> : null}
     </ScrollView>
   );
 }
@@ -105,8 +108,9 @@ function CalendarRow({
   onAdd: () => void;
   onSwitch: (on: boolean) => void;
 }) {
+  const t = useT();
   if (feed.last_read_at) {
-    const sub = feed.on ? synced(feed.last_read_at) : `Off · your tables leave ${row.app} on its next sync`;
+    const sub = feed.on ? synced(feed.last_read_at) : t("bookings.calendar.off", { app: row.app });
     return (
       <View style={styles.row}>
         <View style={styles.words}>
@@ -127,7 +131,7 @@ function CalendarRow({
     <SettingsRow
       icon="calendar"
       label={row.label}
-      sub={added ? `Finish in ${row.app}; it shows here once connected` : "Not connected"}
+      sub={added ? t("bookings.calendar.finish", { app: row.app }) : t("bookings.calendar.notConnected")}
       onPress={onAdd}
     />
   );

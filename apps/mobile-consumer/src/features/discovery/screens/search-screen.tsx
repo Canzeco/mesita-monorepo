@@ -48,6 +48,7 @@ import {
   type Box,
   type Region,
 } from "../search-map";
+import { useT } from "@/lib/i18n/useT";
 
 type Nav = {
   onChooseLocation: () => void;
@@ -72,11 +73,13 @@ const RAIL_BOTTOM = 12;
 /** One card page is the screen less 48; each card 3 in from its page (the web's RAIL_PAGE). */
 const PAGE_INSET = 48;
 
-const SEARCH_FAILED = "Search failed — try again.";
-const SEARCH_UNAVAILABLE = "Search is unavailable right now. Try again.";
+// Catalog keys (MESITA-5833).
+const SEARCH_FAILED = "search.failed";
+const SEARCH_UNAVAILABLE = "search.unavailable";
 
 /** The web's Search: the map is the page; the bar, chips, ring and cards float on it. */
 export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOffers, onAdd, onSignIn, initialGid = null }: Nav) {
+  const t = useT();
   const { location, mapChip, selectMapChip } = useActiveLocation();
   const member = useGate().member;
   // Adding a new place is paid: Add opens mesita.ai, never an in-app payment (MESITA-5180).
@@ -231,7 +234,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
       const perm = await Location.requestForegroundPermissionsAsync();
       if (perm.status !== "granted") {
         setLocate("blocked");
-        if (recentre) Alert.alert("Location is off for Mesita", "Allow location for Mesita in Settings, then tap again.");
+        if (recentre) Alert.alert(t("search.locationOffTitle"), t("search.locationOffLine"));
         return;
       }
       const pos = await Location.getCurrentPositionAsync({});
@@ -243,7 +246,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
       if (recentre) moveTo(p, now.region, !now.loadAt || km(now.loadAt.point, p) >= STALE_KM);
     } catch {
       setLocate("blocked");
-      if (recentre) Alert.alert("Couldn't find you", "Turn on Location Services, then tap again.");
+      if (recentre) Alert.alert(t("search.locateFailedTitle"), t("search.locateFailedLine"));
     }
   };
   const firstFix = useEffectEvent(() => void findMe(false));
@@ -426,8 +429,8 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
 
   const searchError = suggestions.isError
     ? (suggestions.error as { status?: number } | null)?.status === 502
-      ? SEARCH_UNAVAILABLE
-      : SEARCH_FAILED
+      ? t(SEARCH_UNAVAILABLE)
+      : t(SEARCH_FAILED)
     : null;
 
   const add = () => {
@@ -542,7 +545,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
             <View style={styles.failed}>
               <View style={styles.errorBox}>
                 <Text role="caption" tone="danger">
-                  {"Couldn't load places in this area."}
+                  {t("search.areaFailed")}
                 </Text>
               </View>
               <SmallButton label="Try again" icon="rotate-cw" filled onPress={() => void map.refetch()} />

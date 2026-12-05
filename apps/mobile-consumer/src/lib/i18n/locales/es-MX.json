@@ -57,12 +57,232 @@
       "noName_one": "le gusta esto",
       "noName_other": "les gusta esto",
       "label_one": "A {{count}} persona le gusta esto",
-      "label_other": "A {{count}} personas les gusta esto"
+      "label_other": "A {{count}} personas les gusta esto",
+      "label_many": "A {{count}} personas les gusta esto",
+      "noName_many": "les gusta esto"
+    },
+    "catalog": {
+      "refreshFailed": "No pudimos actualizar. Desliza hacia abajo para intentarlo de nuevo.",
+      "emptyLine": "Vuelve pronto.",
+      "emptyTitle": "Aún no hay lugares",
+      "failedLine": "Los lugares de hoy no llegaron. Inténtalo de nuevo en un momento.",
+      "failedTitle": "No pudimos cargar el catálogo",
+      "familyEmptyLine": "Prueba otra familia u otra ubicación.",
+      "familyEmptyTitle": "Aún no hay nada de {{family}} aquí",
+      "loadingMore": "Cargando más lugares",
+      "loadingNew": "Cargando lugares nuevos",
+      "savedEmptyLine": "Toca el corazón de un lugar y aparecerá aquí.",
+      "savedEmptyTitle": "Aún no guardas nada"
+    },
+    "location": {
+      "deniedHint": "La ubicación está apagada para Mesita. Toca para abrir Ajustes.",
+      "failedHint": "Tu dispositivo no pudo encontrarte. Activa la Localización y luego toca Use my location.",
+      "searchPlaceholder": "Busca una ciudad, colonia o dirección",
+      "pinHint": "Mueve el mapa para colocarlo con precisión",
+      "addHint": "Home, Work o cualquier punto del mapa",
+      "listFull": "8 guardados · borra uno primero",
+      "noMatches": "Aún no hay resultados",
+      "searching": "Buscando…",
+      "shareHint": "Toca para compartir dónde estás",
+      "signInLine": "Luego busca una ciudad o guarda un punto",
+      "signInTitle": "Inicia sesión para buscar cualquier lugar"
+    },
+    "social": {
+      "unavailable": "Social no está disponible.",
+      "blockTitle": "¿Bloquear a esta persona?",
+      "blockLine": "Desaparece de tu feed.",
+      "moreFailed": "No pudimos cargar más; inténtalo de nuevo",
+      "reportNeedNote": "Cuéntanos qué pasa",
+      "reportNote": "¿Algo que agregar? (opcional)",
+      "reportFailed": "No pudimos enviarlo. Inténtalo de nuevo.",
+      "blocked": {
+        "minor": {
+          "description": "Tu perfil siempre es privado.",
+          "title": "Social es para mayores de 18"
+        },
+        "no_birth_year": {
+          "description": "Así podrás ver lo que otras personas ven y les gusta.",
+          "title": "Agrega tu año de nacimiento"
+        },
+        "private": {
+          "description": "Hazlo público para ver lo que otras personas ven y les gusta.",
+          "title": "Tu perfil es privado"
+        }
+      },
+      "emptyLikes": "Aún no hay me gusta",
+      "emptyLine": "Cuando alguien dé me gusta o vea un lugar, aparecerá aquí.",
+      "emptyTitle": "Aún no hay actividad",
+      "emptyViews": "Aún no hay vistas",
+      "profileGone": "Este perfil no está disponible",
+      "profileOf": "Perfil de {{name}}"
+    },
+    "addPlace": {
+      "aiBuilds": "Agrégalo y una IA arma su perfil",
+      "notYet": "¿Aún no está en Mesita?"
+    },
+    "pin": {
+      "adjust": "Mueve el mapa para ajustar el pin",
+      "finding": "Buscando la dirección…"
     }
   },
   "social": {
     "newPosts_one": "{{count}} publicación nueva",
     "newPosts_many": "{{count}} publicaciones nuevas",
     "newPosts_other": "{{count}} publicaciones nuevas"
+  },
+  "bookings": {
+    "reserve": {
+      "discardTitle": "¿Descartar esta reserva?",
+      "needWhen": "Agrega una fecha, una hora y de 1 a 10 personas.",
+      "note": "Nota",
+      "thePlace": "el lugar",
+      "windowOnly": "Pedimos solo {{range}}.",
+      "windowTry": "Primero intentamos a las {{time}}. Si está ocupado, reservamos entre {{range}} sin preguntarte.",
+      "callsPlace": "Mesita está llamando a {{place}} ahora",
+      "callsTest": "Mesita llama a tu número, no a {{place}}. Contesta como el mesero.",
+      "date": "Fecha",
+      "donePeople": "Personas",
+      "donePlace": "Lugar",
+      "doneRequested": "Reserva solicitada",
+      "doneWhen": "Cuándo",
+      "duplicateLine": "Una mesa por lugar. Cámbiala o cancélala para reservar otra.",
+      "duplicateTitle": "Ya tienes una mesa aquí",
+      "firstName": "Nombre",
+      "howFlexible": "¿Qué tan flexible?",
+      "howTell": "¿Cómo te avisamos?",
+      "lastName": "Apellido",
+      "leftThisMonth": "Te quedan {{left}} de {{cap}} reservas este mes.",
+      "moreOn": "Más el {{date}}.",
+      "noTimes": "Ya no hay horarios este día. Elige otra fecha.",
+      "notesPlaceholder": "Cumpleaños, silla para bebé, mesa junto a la ventana…",
+      "people": "Personas",
+      "tellConfirmed": "Reserva confirmada",
+      "tellNotPossible": "Reserva no posible",
+      "testLine": "Esto es una prueba. Mesita llamará a tu número en lugar de a {{place}}, para que veas cómo es esa llamada.",
+      "testTitle": "Modo de prueba",
+      "testWaiter": "Cuando suene tu teléfono, haz como que eres el mesero.",
+      "time": "Hora",
+      "usedCap": "Ya usaste tus {{cap}} reservas de este mes.",
+      "willUpdate": "Actualizaremos esta reserva cuando el lugar responda.",
+      "alreadyReserved": "Ya tienes una reserva aquí. Cámbiala o cancélala primero.",
+      "limitReached": "Llegaste al límite de reservas de este mes.",
+      "needName": "Agrega el nombre y apellido de la reserva.",
+      "requestFailed": "No pudimos pedir la reserva."
+    },
+    "detail": {
+      "notOnAccount": "Esa reserva no está en esta cuenta.",
+      "acceptFailed": "No pudimos aceptar el cambio.",
+      "declineFailed": "No pudimos rechazar el cambio.",
+      "confirmFailedDot": "No pudimos confirmar.",
+      "changeTableFor": "Mesa para",
+      "changeTime": "Hora",
+      "pickOffered": "Elige un horario ofrecido",
+      "placeAsksChange": "El lugar pide cambiar tu mesa",
+      "progress": "Progreso de la reserva",
+      "reference": "Referencia",
+      "tableFor": "Mesa para {{count}}",
+      "yourReservation": "tu reserva"
+    },
+    "reschedule": {
+      "needWhen": "Agrega una fecha, una hora y cuántas personas.",
+      "cantMove": "Esta mesa no se puede mover.",
+      "explain": "Elige un nuevo horario y Mesita vuelve a llamar a {{place}} para confirmarlo. Tu mesa no se mueve hasta que digan que sí.",
+      "now": "{{place}} · ahora {{when}}",
+      "title": "Mueve tu mesa",
+      "failed": "No pudimos actualizar la reserva.",
+      "loading": "Cargando…"
+    },
+    "calendar": {
+      "loadFailedTitle": "No pudimos cargar tus calendarios.",
+      "tryAgainLine": "Inténtalo de nuevo.",
+      "finish": "Termina en {{app}}; aparece aquí cuando se conecte",
+      "finishOnce": "Termina en {{app}}; aparece aquí cuando se conecte.",
+      "inYour": "En tu {{app}}",
+      "keepExplain": "Tus mesas confirmadas, al día cuando mueves o cancelas una.",
+      "keepTitle": "Guárdala en tu calendario",
+      "linksBody": "Todo calendario con los enlaces viejos deja de actualizarse. Después vuelve a agregar tus calendarios.",
+      "linksTitle": "¿Crear enlaces nuevos?",
+      "notConnected": "Sin conectar",
+      "off": "Apagado · tus mesas salen de {{app}} en su próxima sincronización",
+      "turnOffBody": "Tus mesas de Mesita se quitan de {{app}} en su próxima sincronización.",
+      "turnOffTitle": "¿Apagar {{app}}?",
+      "updatesThere": "Los cambios y cancelaciones se actualizan ahí solos.",
+      "yours": "Tus calendarios",
+      "changeFailed": "No pudimos cambiarlo.",
+      "isOff": "{{app}} está apagado. Tus mesas se quitan en su próxima sincronización.",
+      "isOn": "{{app}} está encendido.",
+      "linksFailed": "No pudimos crear enlaces nuevos.",
+      "linksMade": "Enlaces nuevos listos. Vuelve a agregar tus calendarios."
+    },
+    "actions": {
+      "cancelBody": "{{place}} · {{when}}. Dejaremos de llamar y le avisaremos al lugar. Siempre puedes reservar de nuevo.",
+      "cancelFailed": "No pudimos cancelar la reserva.",
+      "cancelTitle": "¿Cancelar esta reserva?"
+    },
+    "list": {
+      "emptyPast": "No tienes reservas pasadas",
+      "emptyUpcoming": "No tienes reservas próximas",
+      "people_one": "{{count}} persona",
+      "people_other": "{{count}} personas",
+      "people_many": "{{count}} personas",
+      "checkConnection": "Revisa tu conexión e inténtalo de nuevo."
+    }
+  },
+  "me": {
+    "saved": {
+      "loadFailed": "No pudimos cargar tus lugares guardados"
+    }
+  },
+  "app": {
+    "error": {
+      "offline": "Sin conexión.",
+      "generic": "Algo salió mal.",
+      "newerVersion": "Esta pantalla necesita la versión más nueva de Mesita.",
+      "changed": "Algo cambió de nuestro lado. Inténtalo de nuevo en un momento."
+    }
+  },
+  "search": {
+    "generate": {
+      "closedLine": "Agregar lugares no está disponible en la app.",
+      "notYetTitle": "Aún no está en Mesita",
+      "signInToAdd": "Inicia sesión para agregar un lugar.",
+      "addFailed": "No pudimos agregar ese lugar.",
+      "addThis": "¿Agregar este lugar?",
+      "adding": "Agregando…",
+      "failedTitle": "No pudimos agregar este lugar",
+      "fromGoogle": "Armaremos su perfil con datos de Google.",
+      "openingProfile": "Abriendo el perfil…",
+      "perkAiLine": "Busca en la web los datos del lugar",
+      "perkAiTitle": "Una IA arma su perfil",
+      "perkPhotosLine": "Qué sirve, sus precios, dónde está",
+      "perkPhotosTitle": "Fotos, horarios y más",
+      "perkSeenLine": "En Home, Search y el mapa, para todos",
+      "perkSeenTitle": "Visible para todos en Mesita",
+      "refusedTitle": "No se puede agregar este lugar"
+    },
+    "add": {
+      "placeholder": "Busca un restaurante, café, bar…",
+      "findLine": "¿Aún no está en Mesita? Agrégalo.",
+      "findTitle": "Encuentra cualquier lugar en Google",
+      "notYet": "¿Aún no está en Mesita? Toma menos de 10 segundos.",
+      "nothing": "Aún no hay nada aquí. Toma menos de 10 segundos.",
+      "nothingFor": "Aún no hay nada de {{family}} aquí. Toma menos de 10 segundos."
+    },
+    "locationOffTitle": "La ubicación está apagada para Mesita",
+    "locationOffLine": "Permite la ubicación para Mesita en Ajustes y vuelve a tocar.",
+    "locateFailedTitle": "No pudimos encontrarte",
+    "locateFailedLine": "Activa la Localización y vuelve a tocar.",
+    "areaFailed": "No pudimos cargar los lugares de esta zona.",
+    "askAiSoon": "Estamos agregando Ask AI en la próxima versión de Mesita.",
+    "failed": "Search falló; inténtalo de nuevo.",
+    "results": {
+      "basicProfile": "Perfil básico de Mesita",
+      "noMatches": "No encontramos resultados",
+      "noProfile": "Aún sin perfil",
+      "signInLine": "O borra la búsqueda para explorar el mapa.",
+      "signInTitle": "Inicia sesión para buscar por nombre",
+      "tryFullName": "Prueba con el nombre completo o borra la búsqueda para explorar el mapa."
+    },
+    "unavailable": "Search no está disponible ahora. Inténtalo de nuevo."
   }
 }

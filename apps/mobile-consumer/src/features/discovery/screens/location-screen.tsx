@@ -15,6 +15,7 @@ import { PinPicker } from "../components/pin-picker";
 import { useActiveLocation } from "../location-context";
 import { DISTRITO_TEC, type Point } from "../model";
 import { useLocationSearch, useResolveLocation, useSavePin, useSavedPins } from "../queries";
+import { useT } from "@/lib/i18n/useT";
 
 const FIX_MS = 10_000;
 
@@ -44,13 +45,15 @@ function firstOf<T>(pending: Promise<T | null>, ms: number): Promise<T | null> {
 const HERE = "Current location";
 
 type Device = "idle" | "asking" | "denied" | "failed";
+// Catalog keys (MESITA-5833).
 const HELP: Partial<Record<Device, string>> = {
-  denied: "Location is off for Mesita. Tap to open Settings.",
-  failed: "Your device couldn't find you. Turn on Location Services, then tap Use my location.",
+  denied: "home.location.deniedHint",
+  failed: "home.location.failedHint",
 };
 
 /** Where Home looks from: the phone's own place, or one typed in. */
 export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSignIn: () => void }) {
+  const t = useT();
   const member = useGate().member;
   const { location, choose } = useActiveLocation();
   const [device, setDevice] = useState<Device>("idle");
@@ -106,7 +109,7 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
               <Icon strokeWidth={2.25} name="search" size={16} color={colors.muted} />
               <TextInput
                 accessibilityLabel="Search a location"
-                placeholder="Search a city, neighborhood or address"
+                placeholder={t("home.location.searchPlaceholder")}
                 placeholderTextColor={colors.muted}
                 maxFontSizeMultiplier={maxFontSizeMultiplier}
                 value={input}
@@ -120,7 +123,7 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
         ) : null}
         {input.trim().length >= 3 ? (
           (search.data ?? []).length === 0 ? (
-            <Text role="body" tone="muted" style={styles.error}>{search.isFetching ? "Searching…" : "No matches yet"}</Text>
+            <Text role="body" tone="muted" style={styles.error}>{search.isFetching ? t("home.location.searching") : t("home.location.noMatches")}</Text>
           ) : (search.data ?? []).map((s) => (
             <LocationRow
               key={s.placeId}
@@ -150,7 +153,7 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
             <LocationRow
               icon="navigation"
               title={device === "asking" ? "Locating…" : here ? HERE : "Use my location"}
-              line={HELP[device] ?? "Tap to share where you are"}
+              line={t(HELP[device] ?? "home.location.shareHint")}
               alert={HELP[device] !== undefined}
               busy={device === "asking"}
               chosen={here}
@@ -179,7 +182,7 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
               <LocationRow
                 icon="mark"
                 title="Add a location"
-                line={listFull ? "8 saved · remove one first" : "Home, work — any spot on the map"}
+                line={listFull ? t("home.location.listFull") : t("home.location.addHint")}
                 onPress={() => setAdding(true)}
                 testID="add-location"
               />
@@ -188,7 +191,7 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
               <LocationRow
                 icon="map-pin"
                 title="Drop a pin on the map"
-                line={listFull ? "8 saved · remove one first" : "Pan the map to place it exactly"}
+                line={listFull ? t("home.location.listFull") : t("home.location.pinHint")}
                 onPress={() => setPinMode(true)}
                 testID="add-location-pin"
               />
@@ -196,8 +199,8 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
             {member ? null : (
               <LocationRow
                 icon="log-in"
-                title="Sign in to search any place"
-                line="Then search a city or save a spot"
+                title={t("home.location.signInTitle")}
+                line={t("home.location.signInLine")}
                 onPress={onSignIn}
               />
             )}
@@ -205,7 +208,7 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
         )}
         {failed ? (
           <Text role="caption" tone="danger" style={styles.error}>
-            {copy.offline ? "No connection." : copy.message}
+            {copy.offline ? t("app.error.offline") : copy.message}
           </Text>
         ) : null}
       </ScrollView>
