@@ -95,20 +95,24 @@ const REARM_MS = 1000;
 const CODE_KEY = "mesita.pay.code";
 /** The ✕'s answer, or the screen gives the ✕ back (D-A4). */
 const CANCEL_WAIT_MS = 5000;
-const CANCEL_FAILED = "Couldn't cancel. Try again.";
-const CONFIRMING_LINE = "Payment in progress. This can take a few seconds.";
+// The lines below are the catalog's (pay.code.*, MESITA-5821): the screen's
+// explanations read in the guest's language; buttons, titles and statuses
+// stay English.
+const CANCEL_FAILED = "pay.code.cancelFailed";
+const CONFIRMING_LINE = "pay.code.confirming";
 /** A payment stuck past the review cap (MESITA-5274): never a spinner forever. */
-const CHECKING_LINE = "Mesita is checking this payment. Don't pay again: you'll see the result here.";
+const CHECKING_LINE = "pay.code.checking";
 
 /** One side of the handshake: a word and an icon, never colour alone. */
 function HandshakeSide({ who, ready }: { who: string; ready: boolean }) {
+  const t = useT();
   return (
     <span className="flex w-20 flex-col items-center gap-1 text-center" data-handshake-side={who} data-ready={ready}>
       <span className={cn("flex h-11 w-11 items-center justify-center rounded-full border-2 transition-all duration-300", ready ? "border-[#00D66F] bg-[#00D66F] text-neutral-950" : "border-border text-muted-foreground border-dashed")} aria-hidden>
         {ready ? <Check className="h-6 w-6" strokeWidth={3} /> : <Loader2 className="h-5 w-5 animate-spin motion-reduce:animate-none" />}
       </span>
       <span className="text-sm font-semibold">{who}</span>
-      <span className={cn("text-xs", ready ? "font-semibold text-green-700" : "text-muted-foreground")}>{ready ? "Ready" : "Waiting"}</span>
+      <span className={cn("text-xs", ready ? "font-semibold text-green-700" : "text-muted-foreground")}>{ready ? t("pay.code.ready") : t("pay.code.waiting")}</span>
     </span>
   );
 }
@@ -423,7 +427,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
       if (!alive.current || cancelSeq.current !== n) return;
       cancelSeq.current++;
       setCancelling(false);
-      setError(CANCEL_FAILED);
+      setError(tr(CANCEL_FAILED));
     }, CANCEL_WAIT_MS);
     try {
       await apiAnswerBill(getSupabase(), { bill_id: bill.id, action: "cancel" });
@@ -431,8 +435,8 @@ export function PayCodeScreen({ from }: { from: string | null }) {
       if (alive.current && cancelSeq.current === n) {
         const code = e instanceof EFError ? e.code : null;
         // Paid opens the receipt and ended shows who ended it, on the read below.
-        if (code === "confirming") setError(CONFIRMING_LINE);
-        else if (code !== "paid" && code !== "ended") setError(e instanceof EFError && e.status !== null && e.status < 500 && e.code !== "try_again" ? e.message : CANCEL_FAILED);
+        if (code === "confirming") setError(tr(CONFIRMING_LINE));
+        else if (code !== "paid" && code !== "ended") setError(e instanceof EFError && e.status !== null && e.status < 500 && e.code !== "try_again" ? e.message : tr(CANCEL_FAILED));
       }
     } finally {
       clearTimeout(late);
@@ -460,7 +464,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
     </span>
   ) : cancelling ? (
     <p className="text-muted-foreground text-sm" role="status" data-ticket-clock="cancelling">
-      Cancelling…
+      {tr("pay.code.cancelling")}
     </p>
   ) : shownClock ? (
     <p role="timer" aria-live="off" className={cn("text-base font-semibold tabular-nums", shownClock.warn ? WAIT : "text-foreground")} data-ticket-clock={shownClock.ending ? "ending" : shownClock.warn ? "warn" : "on"}>
@@ -468,7 +472,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
     </p>
   ) : !bill ? (
     <p className="text-muted-foreground text-sm tabular-nums" data-ticket-clock="ready">
-      {TICKET_MINUTES} min to check out
+      {tr("pay.code.minutesToCheckOut", { minutes: TICKET_MINUTES })}
     </p>
   ) : null;
   // RECONNECTING (MESITA-5780): on a bill with a topic, the waiter gone from
@@ -506,7 +510,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
         <StepBody className="min-h-0 flex-1">
           {misses >= 2 ? (
             <p className="text-muted-foreground text-sm" role="status">
-              {bill?.state === "accepted" || bill?.state === "confirming" || bill?.waiter_ready ? "Checking… Don't pay again. Ask your waiter if it went through." : "No connection. If it stays, pay normally: nothing was used."}
+              {bill?.state === "accepted" || bill?.state === "confirming" || bill?.waiter_ready ? tr("pay.code.offlineHeld") : tr("pay.code.offline")}
             </p>
           ) : null}
           {body}
@@ -526,11 +530,11 @@ export function PayCodeScreen({ from }: { from: string | null }) {
         </div>
       </div>
       {ticket && canCancel ? (
-        <LocalDialog open={confirmCancel} onClose={() => setConfirmCancel(false)} ariaLabel="Cancel this ticket?">
+        <LocalDialog open={confirmCancel} onClose={() => setConfirmCancel(false)} ariaLabel={tr("pay.code.cancelTitle")}>
           <div className="p-5">
-            <p className="text-base font-semibold">Cancel this ticket?</p>
+            <p className="text-base font-semibold">{tr("pay.code.cancelTitle")}</p>
             <p className="text-muted-foreground mt-2 text-sm">
-              It ends for you and the waiter.{accepted ? " Your held credits come back to your Wallet." : ""}
+              {accepted ? tr("pay.code.cancelBodyHeld") : tr("pay.code.cancelBody")}
             </p>
             <div className="mt-4 flex gap-2">
               <button
@@ -561,7 +565,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
     const t = preview;
     const row = (label: string, cents: number, on: boolean, empty: string) => (
       <div className={cn("flex items-center justify-between gap-3 rounded-2xl border-2 px-4 py-4 transition-all duration-300", on ? "border-[#00D66F] bg-[#00D66F]/10" : "border-border")} data-write-bill-row={label}>
-        <dt className={cn("text-base font-semibold", !on && "text-muted-foreground")}>{label}</dt>
+        <dt className={cn("text-base font-semibold", !on && "text-muted-foreground")}>{tr(label === "Bill" ? "pay.code.rowBill" : "pay.code.rowTip")}</dt>
         <dd className={cn("flex items-center gap-1 text-2xl font-bold tabular-nums", cents === 0 && "text-muted-foreground")}>
           <LiveAmount text={cents > 0 ? shown(cents) : empty} />
           {on ? <span className="h-7 w-0.5 animate-pulse rounded-full bg-[#00A85A] motion-reduce:animate-none" aria-hidden /> : null}
@@ -580,7 +584,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
             Live
           </p>
           <p className="text-muted-foreground text-base" role="status">
-            {t.step === "bill" ? "Your waiter is writing your bill" : "Your waiter is writing the tip"}
+            {t.step === "bill" ? tr("pay.code.writingBill") : tr("pay.code.writingTip")}
             <LiveDots />
           </p>
           <p className={cn("leading-tight font-bold tracking-tight tabular-nums", shown(t.bill_cents + t.tip_cents).length > 10 ? "text-4xl" : "text-5xl")}>
@@ -591,7 +595,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
           {row("Bill", t.bill_cents, t.step === "bill", shown(0))}
           {row("Tip", t.tip_cents, t.step === "tip", shown(0))}
         </dl>
-        <p className="text-muted-foreground text-center text-sm">You check it and pay next. Nothing is paid yet.</p>
+        <p className="text-muted-foreground text-center text-sm">{tr("pay.code.checkNext")}</p>
       </section>,
       <button type="button" className={QUIET_BUTTON_CLASS} onClick={() => setQrOver(true)}>
         Show my QR
@@ -612,15 +616,15 @@ export function PayCodeScreen({ from }: { from: string | null }) {
             <PlacePhoto place={here} className="h-10 w-10" />
             <span className="min-w-0 flex-1 text-left">
               <span className="block truncate text-base font-semibold">{here.name}</span>
-              <span className="text-muted-foreground block truncate text-sm">{money(credits, here.currency)} in credits</span>
+              <span className="text-muted-foreground block truncate text-sm">{tr("pay.code.inCredits", { amount: money(credits, here.currency) })}</span>
             </span>
           </PaySection>
         ) : null}
         <PaySection className="flex min-h-0 flex-1 flex-col items-center gap-3 p-4 text-center">
           <h2 className="text-base font-semibold" role="status">
-            Show this to your waiter
+            {tr("pay.code.showWaiter")}
           </h2>
-          {bill?.state === "open" ? <p className="text-muted-foreground text-sm">Waiting for your waiter</p> : null}
+          {bill?.state === "open" ? <p className="text-muted-foreground text-sm">{tr("pay.code.waitingWaiter")}</p> : null}
           {limited && bill?.state !== "open" ? (
             <p className="text-destructive text-sm" role="alert" data-pay-checkout-limit>
               {tr("pay.checkoutLimit")}
@@ -633,7 +637,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
               ) : codeFailed ? (
                 <div className="flex flex-col items-center gap-3">
                   <p className="text-muted-foreground text-sm" role="alert">
-                    The QR didn&apos;t load.
+                    {tr("pay.code.qrFailed")}
                   </p>
                   <button
                     type="button"
@@ -665,7 +669,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
 
   const m = (c: number) => money(c, bill.currency);
   const q = bill.quote;
-  const placeName = bill.place.name ?? "A Mesita place";
+  const placeName = bill.place.name ?? tr("pay.code.aPlace");
   const took = bill.took_cents ?? null;
   // DECLINED IS LIVE (MESITA-5236): the waiter fixes it and sends it again;
   // the guest waits on the Bill step, ✕ and clock as any ticket.
@@ -675,10 +679,10 @@ export function PayCodeScreen({ from }: { from: string | null }) {
       <PaySection className="flex flex-col items-center p-4 text-center" data-pay-declined>
         <Loader2 className="text-muted-foreground h-8 w-8 animate-spin motion-reduce:animate-none" aria-hidden />
         <h2 className="mt-2 text-base font-semibold" role="status">
-          You declined · waiting for your waiter
+          {tr("pay.code.declined")}
         </h2>
         <p className="text-muted-foreground mt-1 max-w-xs text-sm">
-          Your waiter can fix it and send it again. It shows up here.{took !== null && took > 0 ? ` If you paid ${m(took)}, ask for it back.` : ""}
+          {took !== null && took > 0 ? tr("pay.code.declinedTook", { amount: m(took) }) : tr("pay.code.declinedBody")}
         </p>
       </PaySection>,
       null,
@@ -707,20 +711,20 @@ export function PayCodeScreen({ from }: { from: string | null }) {
           <dl className="mt-5 w-full max-w-sm divide-y divide-current/15 border-t border-current/15 text-left text-sm" data-pay-ended-facts>
             {bill.bill_cents ? (
               <div className="flex min-h-11 items-center justify-between gap-3">
-                <dt>Bill</dt>
+                <dt>{tr("pay.code.rowBill")}</dt>
                 <dd className="font-semibold tabular-nums">{money(bill.bill_cents + bill.tip_cents, bill.currency)}</dd>
               </div>
             ) : null}
             <div className="flex min-h-11 items-center justify-between gap-3">
-              <dt>Your credits</dt>
-              <dd className="font-semibold">{back ? "Back in your Wallet" : "Not used"}</dd>
+              <dt>{tr("pay.code.yourCredits")}</dt>
+              <dd className="font-semibold">{back ? tr("pay.code.creditsBack") : tr("pay.code.creditsUnused")}</dd>
             </div>
             <div className="flex min-h-11 items-center justify-between gap-3">
-              <dt>Cash or card</dt>
-              <dd className="text-right font-semibold">{bill.took_cents ? `Waiter took ${money(bill.took_cents, bill.currency)}` : "Nothing recorded"}</dd>
+              <dt>{tr("pay.code.cashOrCard")}</dt>
+              <dd className="text-right font-semibold">{bill.took_cents ? tr("pay.code.waiterTook", { amount: money(bill.took_cents, bill.currency) }) : tr("pay.code.nothingRecorded")}</dd>
             </div>
           </dl>
-          {bill.took_cents ? <p className="mt-3 max-w-xs text-sm">Show your waiter this screen and ask for it back.</p> : null}
+          {bill.took_cents ? <p className="mt-3 max-w-xs text-sm">{tr("pay.code.askBack")}</p> : null}
         </div>
         <div className="flex shrink-0 flex-col gap-3 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
           {/* A Prepay still running when the bill window ended: it stays safe. */}
@@ -750,7 +754,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   // (MESITA-4962). Every number is the server's.
   const nothingOwed = q.outside_cents === 0;
   const big = m(q.outside_cents);
-  const say = "Pay this to waiter, in cash or card";
+  const say = tr("pay.code.payWaiter");
   const line = (label: string, value: string, good = false) => (
     <div className={cn("flex min-h-11 items-center justify-between gap-3", good && "font-semibold text-green-700")}>
       <dt className={cn("truncate", !good && "text-muted-foreground")}>{label}</dt>
@@ -763,7 +767,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
         <PlacePhoto place={{ photo: bill.place.photo_url, name: placeName }} className="h-11 w-11" />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-base font-semibold">{placeName}</span>
-          {from && from !== bill.place.id ? <span className="block truncate text-sm text-muted-foreground">Not the place you opened</span> : null}
+          {from && from !== bill.place.id ? <span className="block truncate text-sm text-muted-foreground">{tr("pay.code.otherPlace")}</span> : null}
         </span>
       </div>
       <p className="mt-4 text-2xl font-semibold leading-tight">{say}</p>
@@ -789,10 +793,10 @@ export function PayCodeScreen({ from }: { from: string | null }) {
           </button>
         </div>
         <dl className="divide-border divide-y px-5 pt-2 pb-5 text-base tabular-nums" data-pay-bill-rows>
-          {line("Bill", m(bill.bill_cents ?? 0))}
-          {q.credit_cents > 0 ? line("Your credits", `−${m(q.credit_cents)}`, true) : null}
+          {line(tr("pay.code.rowBill"), m(bill.bill_cents ?? 0))}
+          {q.credit_cents > 0 ? line(tr("pay.code.yourCredits"), `−${m(q.credit_cents)}`, true) : null}
           {bill.tip_cents > 0
-            ? line(bill.bill_cents ? `Tip · ${Math.round((bill.tip_cents * 100) / bill.bill_cents)}%` : "Tip", m(bill.tip_cents))
+            ? line(bill.bill_cents ? tr("pay.code.tipPercent", { percent: Math.round((bill.tip_cents * 100) / bill.bill_cents) }) : tr("pay.code.rowTip"), m(bill.tip_cents))
             : null}
           {/* No cashback row: cashback is off in the MVP (MESITA-5145). */}
         </dl>
@@ -805,14 +809,14 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   const changed = took !== null && !bill.waiter_ready && took !== q.outside_cents;
   const changedLine = changed ? (
     <p className={cn("shrink-0 text-center text-sm font-semibold", WAIT)} role="status">
-      The bill changed. Your waiter took {m(took)}; now it is {m(q.outside_cents)}.
+      {tr("pay.code.changed", { took: m(took), now: m(q.outside_cents) })}
     </p>
   ) : null;
   const handshake = (
     <div className="border-border flex shrink-0 items-center rounded-2xl border px-4 py-3" role="status" data-handshake>
-      <HandshakeSide who="You" ready={bill.state === "accepted"} />
+      <HandshakeSide who={tr("pay.code.you")} ready={bill.state === "accepted"} />
       <span className={cn("h-0.5 flex-1 rounded-full", bill.state === "accepted" || bill.waiter_ready ? "bg-[#00D66F]" : "bg-border")} aria-hidden />
-      <HandshakeSide who="Waiter" ready={bill.waiter_ready === true} />
+      <HandshakeSide who={tr("pay.code.waiter")} ready={bill.waiter_ready === true} />
     </div>
   );
 
@@ -823,9 +827,9 @@ export function PayCodeScreen({ from }: { from: string | null }) {
       <PaySection className="flex flex-col items-center p-4 text-center">
         <Loader2 className="h-10 w-10 animate-spin motion-reduce:animate-none" aria-hidden />
         <h2 className="mt-2 text-xl font-semibold" role="status">
-          {bill.state === "paid" ? "Paid. Opening your receipt…" : "Confirming…"}
+          {bill.state === "paid" ? tr("pay.code.paidOpening") : "Confirming…"}
         </h2>
-        {bill.state === "confirming" ? <p className="text-muted-foreground mt-1 text-sm">{bill.checking ? CHECKING_LINE : CONFIRMING_LINE}</p> : null}
+        {bill.state === "confirming" ? <p className="text-muted-foreground mt-1 text-sm">{tr(bill.checking ? CHECKING_LINE : CONFIRMING_LINE)}</p> : null}
       </PaySection>,
       bill.state === "paid" && bill.attempt_id ? (
         <button type="button" className={QUIET_BUTTON_CLASS} onClick={() => navigateTo(router, href("payBill", { billId: bill.attempt_id ?? "" }), { replace: true })}>
@@ -848,7 +852,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
             {changedLine}
             <p className="text-muted-foreground flex items-center justify-center gap-2 text-sm">
               <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
-              Waiting for your waiter
+              {tr("pay.code.waitingWaiter")}
             </p>
           </>,
           <div className="flex flex-wrap items-center justify-center gap-3">
@@ -878,7 +882,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
       {changedLine}
       {newTicket === bill.id ? (
         <p className="shrink-0 text-center text-sm font-semibold" role="status" data-new-ticket>
-          New ticket from your waiter
+          {tr("pay.code.newTicket")}
         </p>
       ) : null}
       <p className="text-muted-foreground flex shrink-0 items-center justify-center text-sm">
@@ -914,18 +918,19 @@ export function PayCodeScreen({ from }: { from: string | null }) {
  *  holds credits at shows here, most first; the waiter's code names the
  *  place and its credits go first. Nothing while they load or with none. */
 function YourCredits({ places }: { places: PayPlace[] | null }) {
+  const t = useT();
   const held = (places ?? []).filter((p) => p.available_cents > 0).sort((a, b) => b.available_cents - a.available_cents);
   if (held.length === 0) return null;
   return (
     <section className="bg-foreground mt-3 flex max-h-48 shrink-0 flex-col rounded-2xl px-1.5 pb-1.5" aria-labelledby="pay-code-credits" data-pay-code-credits>
       <h2 id="pay-code-credits" className="text-background flex h-11 shrink-0 items-center px-2.5 text-base font-semibold">
-        Your credits
+        {t("pay.code.yourCredits")}
       </h2>
       <div className="bg-card divide-border min-h-0 divide-y overflow-y-auto rounded-xl">
         {held.map((p) => (
           <div key={p.place_id} className="flex min-h-12 items-center gap-3 px-3 py-2">
             <PlacePhoto place={p} className="h-8 w-8" />
-            <span className="min-w-0 flex-1 truncate text-base font-semibold">{p.name ?? "A Mesita place"}</span>
+            <span className="min-w-0 flex-1 truncate text-base font-semibold">{p.name ?? t("pay.code.aPlace")}</span>
             <span className="shrink-0 text-base font-semibold tabular-nums">{money(p.available_cents, p.currency)}</span>
           </div>
         ))}
