@@ -7,19 +7,23 @@
 // A member (an account past onboarding; one mid-onboarding is anonymous to
 // the server, MESITA-5522) whose phone already allows notifications sends
 // this install's token to consumer-push-register without a tap: when the app
-// starts or the member signs in, when the phone's languages change (the
-// token carries the language, MESITA-5826), and when the push service rolls
-// the token. The same token and languages are sent once per run. Sign-out
-// unregisters the install (../auth/session.ts); the next member registers
-// again.
+// starts or the member signs in, when the app comes back to the front (a
+// guest who turned notifications on in the phone's Settings, MESITA-5928),
+// when the phone's languages change (the token carries the language,
+// MESITA-5826), and when the push service rolls the token. The same token and
+// languages are sent once per run. Sign-out unregisters the install
+// (../auth/session.ts) after any registration already sent, and drops the
+// ones still waiting (@/lib/push); the next member registers again.
 //
-// A failed registration is reported (Sentry, name push_register) with its
-// reason in `code`: the server's code, or the token call's own.
+// A failed registration, or a failed "Allow notifications", is reported
+// (Sentry, name push_register) with its reason in `code`: the server's code,
+// or the token call's own.
 
 import { useLocales } from "expo-localization";
 import { useEffect } from "react";
+import { AppState } from "react-native";
 
-import { registerPush } from "@/lib/push";
+import { pushEpoch, registerPush } from "@/lib/push";
 import { report } from "@/lib/report";
 
 type Notifications = typeof import("expo-notifications");
@@ -29,6 +33,9 @@ const load: Load = () => import("expo-notifications");
 
 /** The token and languages last sent in this run. Cleared when the member leaves. */
 let sent: string | null = null;
+/** Moves on each forgetSentPush: a registration asked for before it neither
+ *  runs nor marks itself sent. */
+let generation = 0;
 /** One registration at a time, in order. */
 let running: Promise<void> = Promise.resolve();
 
@@ -45,15 +52,18 @@ function failed(err: unknown): void {
  *  Never asks. `languages` is the phone's list, so a change sends again.
  *  A failure is reported and does not throw. */
 export function syncPush(languages: string, notifications: Load = load): Promise<void> {
+  const asked = generation;
+  const since = pushEpoch();
   running = running.then(async () => {
     try {
+      if (asked !== generation) return;
       const Notifications = await notifications();
       if (!(await Notifications.getPermissionsAsync()).granted) return;
       const { data } = await Notifications.getExpoPushTokenAsync();
       const key = `${data}|${languages}`;
       if (key === sent) return;
-      await registerPush(data);
-      sent = key;
+      const taken = await registerPush(data, since);
+      if (taken && asked === generation) sent = key;
     } catch (err) {
       failed(err);
     }
@@ -61,18 +71,26 @@ export function syncPush(languages: string, notifications: Load = load): Promise
   return running;
 }
 
-/** "Allow notifications": the one place the system's prompt is shown. */
+/** "Allow notifications": the one place the system's prompt is shown. A
+ *  failure is reported and does not throw. */
 export async function askForPush(languages: string, notifications: Load = load): Promise<void> {
-  const Notifications = await notifications();
-  const current = await Notifications.getPermissionsAsync();
-  const next = current.granted ? current : await Notifications.requestPermissionsAsync();
-  if (!next.granted) return;
+  try {
+    const Notifications = await notifications();
+    const current = await Notifications.getPermissionsAsync();
+    const next = current.granted ? current : await Notifications.requestPermissionsAsync();
+    if (!next.granted) return;
+  } catch (err) {
+    failed(err);
+    return;
+  }
   sent = null;
   await syncPush(languages, notifications);
 }
 
-/** The member left: the next member registers afresh. */
+/** The member left: the next member registers afresh, and a registration
+ *  still waiting from before cannot mark the next one as sent. */
 export function forgetSentPush(): void {
+  generation += 1;
   sent = null;
 }
 
@@ -89,6 +107,16 @@ export function useRegisterPush(member: boolean): void {
   useEffect(() => {
     if (!member) forgetSentPush();
     else void syncPush(languages);
+  }, [member, languages]);
+
+  // Back from the phone's Settings with notifications turned on: registered
+  // now, not at the next launch.
+  useEffect(() => {
+    if (!member) return;
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") void syncPush(languages);
+    });
+    return () => sub.remove();
   }, [member, languages]);
 
   useEffect(() => {
