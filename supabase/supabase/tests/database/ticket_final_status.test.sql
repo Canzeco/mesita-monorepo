@@ -5,7 +5,7 @@
 --
 -- THE PIN LINES ARE READ BY A SECOND TEST. Each
 -- `select is(pg_temp.check_values(` line and each
--- `select is(public.ticket_stored_final(` line below is also parsed by
+-- `select is(internal.ticket_stored_final(` line below is also parsed by
 -- _shared/guards/ticket-final-sql.test.ts, which holds the CHECKs to the
 -- catalog's STORED_STATUSES and the final flags to the catalog's own, and
 -- refuses a stored value with no line. Keep one call per line, literals only.
@@ -20,9 +20,9 @@ select plan(62);
 
 -- ── Nobody but the service role runs the helper ─────────────────────────────
 select ok(
-  not has_function_privilege('anon', 'public.ticket_stored_final(text,text)', 'execute')
-  and not has_function_privilege('authenticated', 'public.ticket_stored_final(text,text)', 'execute')
-  and has_function_privilege('service_role', 'public.ticket_stored_final(text,text)', 'execute'),
+  not has_function_privilege('anon', 'internal.ticket_stored_final(text,text)', 'execute')
+  and not has_function_privilege('authenticated', 'internal.ticket_stored_final(text,text)', 'execute')
+  and has_function_privilege('service_role', 'internal.ticket_stored_final(text,text)', 'execute'),
   'ticket_stored_final is service-role only, and the service role, which writes these tables, can run it');
 
 -- ── One trigger per table, on every update of status ────────────────────────
@@ -50,25 +50,25 @@ select is(pg_temp.check_values('wallet_purchases', 'wallet_purchases_status_chk'
 select is(pg_temp.check_values('wallet_gifts', 'wallet_gifts_status_check'), array['claimed', 'open', 'taken_back'], 'gift: wallet_gifts.status holds the three stored values and no other');
 
 -- ── Which stored values are final ───────────────────────────────────────────
-select is(public.ticket_stored_final('visit', 'open'), false, 'visit: open is not final');
-select is(public.ticket_stored_final('visit', 'sent'), false, 'visit: sent is not final');
-select is(public.ticket_stored_final('visit', 'accepted'), false, 'visit: accepted is not final');
-select is(public.ticket_stored_final('visit', 'declined'), false, 'visit: a declined bill can be sent again');
-select is(public.ticket_stored_final('visit', 'paid'), true, 'visit: paid is final');
-select is(public.ticket_stored_final('visit', 'cancelled'), true, 'visit: cancelled is final');
-select is(public.ticket_stored_final('visit', 'expired'), true, 'visit: expired is final');
-select is(public.ticket_stored_final('voucher', 'opening'), false, 'voucher: opening is not final');
-select is(public.ticket_stored_final('voucher', 'open'), false, 'voucher: open is not final');
-select is(public.ticket_stored_final('voucher', 'paid'), false, 'voucher: paid is not final, a refund or the bank can reach it');
-select is(public.ticket_stored_final('voucher', 'partly_refunded'), false, 'voucher: a part refund is not final, a second refund moves it');
-select is(public.ticket_stored_final('voucher', 'needs_review'), false, 'voucher: needs_review is not final');
-select is(public.ticket_stored_final('voucher', 'failed'), true, 'voucher: failed is final');
-select is(public.ticket_stored_final('voucher', 'expired'), true, 'voucher: expired is final');
-select is(public.ticket_stored_final('voucher', 'refunded'), true, 'voucher: refunded is final');
-select is(public.ticket_stored_final('gift', 'open'), false, 'gift: open is not final');
-select is(public.ticket_stored_final('gift', 'claimed'), true, 'gift: claimed is final');
-select is(public.ticket_stored_final('gift', 'taken_back'), true, 'gift: taken back is final');
-select is(public.ticket_stored_final('reservation', 'declined'), null::boolean, 'a ticket type with no table here has no answer');
+select is(internal.ticket_stored_final('visit', 'open'), false, 'visit: open is not final');
+select is(internal.ticket_stored_final('visit', 'sent'), false, 'visit: sent is not final');
+select is(internal.ticket_stored_final('visit', 'accepted'), false, 'visit: accepted is not final');
+select is(internal.ticket_stored_final('visit', 'declined'), false, 'visit: a declined bill can be sent again');
+select is(internal.ticket_stored_final('visit', 'paid'), true, 'visit: paid is final');
+select is(internal.ticket_stored_final('visit', 'cancelled'), true, 'visit: cancelled is final');
+select is(internal.ticket_stored_final('visit', 'expired'), true, 'visit: expired is final');
+select is(internal.ticket_stored_final('voucher', 'opening'), false, 'voucher: opening is not final');
+select is(internal.ticket_stored_final('voucher', 'open'), false, 'voucher: open is not final');
+select is(internal.ticket_stored_final('voucher', 'paid'), false, 'voucher: paid is not final, a refund or the bank can reach it');
+select is(internal.ticket_stored_final('voucher', 'partly_refunded'), false, 'voucher: a part refund is not final, a second refund moves it');
+select is(internal.ticket_stored_final('voucher', 'needs_review'), false, 'voucher: needs_review is not final');
+select is(internal.ticket_stored_final('voucher', 'failed'), true, 'voucher: failed is final');
+select is(internal.ticket_stored_final('voucher', 'expired'), true, 'voucher: expired is final');
+select is(internal.ticket_stored_final('voucher', 'refunded'), true, 'voucher: refunded is final');
+select is(internal.ticket_stored_final('gift', 'open'), false, 'gift: open is not final');
+select is(internal.ticket_stored_final('gift', 'claimed'), true, 'gift: claimed is final');
+select is(internal.ticket_stored_final('gift', 'taken_back'), true, 'gift: taken back is final');
+select is(internal.ticket_stored_final('reservation', 'declined'), null::boolean, 'a ticket type with no table here has no answer');
 
 -- ── Fixtures ────────────────────────────────────────────────────────────────
 insert into auth.users (id, email) values
