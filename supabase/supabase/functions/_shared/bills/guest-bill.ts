@@ -10,7 +10,7 @@ import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readWalletPlaces } from "../wallet/wallet.ts";
 import { readPayBillGrace } from "../wallet/money-config.ts";
 import { limitHitSince, limitSubjectId } from "../core/limits.ts";
-import { BILL_PAY_MIN, type BillRow, billRefusal, billState, endTicket, guestBillView, hashPayCode, mintPayCode, readBill, readGuestActiveBill, readTyping, seeBill } from "./pay-bill.ts";
+import { BILL_PAY_MIN, type BillRow, billRefusal, billState, endTicket, guestBillView, hashPayCode, liveBillTopic, mintPayCode, readBill, readGuestActiveBill, readTyping, seeBill } from "./pay-bill.ts";
 import { tellPlace } from "../business/place-live.ts";
 
 /** The guest's `action` on `billId`; `version` is the one on screen. */
@@ -98,12 +98,17 @@ export async function readGuestPayCode(
   }
   let bill = null;
   if (found && grace) {
-    const placesRes = await readWalletPlaces(admin, [found.place_id]);
+    const [placesRes, topic] = await Promise.all([
+      readWalletPlaces(admin, [found.place_id]),
+      // MESITA-5740: the bill's Realtime topic while it runs and the flag is on.
+      liveBillTopic(admin, found, nowMs),
+    ]);
     if (!placesRes.ok) throw new Error(placesRes.error);
     const place = placesRes.places.get(found.place_id);
     bill = {
       ...guestBillView(found, nowMs, grace),
       place: { id: found.place_id, name: place?.name ?? null, photo_url: place?.photo ?? null },
+      topic,
     };
   }
   const waiting = !bill || bill.state === "open" || bill.state === "cancelled" || bill.state === "expired" || bill.state === "paid";

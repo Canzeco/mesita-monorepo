@@ -17,6 +17,9 @@
 //   bill.left_by (MESITA-5230): guest | waiter, the side that left mid-handshake.
 //   bill.deadline_at, bill.ended_by (MESITA-5236): the ticket's clock (also
 //   expires_at) and who ended it: guest | waiter | timer.
+//   bill.topic (MESITA-5740): the bill's public Realtime topic
+//   bill:<channel_key> while the bill runs and the flag bill_realtime is on,
+//   else null. An event on it means "read me again"; this read decides.
 //   bill.ticket_status, bill.cancel_reason (MESITA-5543): the bill's status in
 //   the ticket catalog (in_progress | completed | cancelled) and, on a
 //   cancelled one, why (not_my_bill | guest_cancelled | waiter_cancelled |

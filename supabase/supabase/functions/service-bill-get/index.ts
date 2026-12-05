@@ -10,6 +10,9 @@
 //             expires_at, deadline_at, test_mode, waiter_ready, took_cents, left_by, ended_by },
 //             place: { id, name }, guest_photo, guest_name, guest_check, server_time }
 //   deadline_at / ended_by (MESITA-5236): the ticket's 10-minute clock and who ended it.
+//   bill.topic (MESITA-5740): the bill's public Realtime topic
+//   bill:<channel_key> while the bill runs and the flag bill_realtime is on,
+//   else null. An event on it means "read me again"; this read decides.
 //   bill.ticket_status, bill.cancel_reason (MESITA-5543): the bill's status in
 //   the ticket catalog (in_progress | completed | cancelled) and, on a
 //   cancelled one, why (the catalog's VISIT_CANCEL_REASONS key); else null.
@@ -25,7 +28,7 @@ import { openRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
 import { readPayBillGrace } from "../_shared/wallet/money-config.ts";
-import { billStaff, readBill, seeBill, staffBillView } from "../_shared/bills/pay-bill.ts";
+import { billStaff, liveBillTopic, readBill, seeBill, staffBillView } from "../_shared/bills/pay-bill.ts";
 
 serveJson("service-bill-get", async (req) => {
   const ctx = openRequest(req);
@@ -46,9 +49,11 @@ serveJson("service-bill-get", async (req) => {
     // MESITA-5715: the grace is the one saved on Admin › Offers, read once for this poll.
     const grace = await readPayBillGrace(admin);
     if (!bill.ended_by && !bill.left_by && ["open", "sent", "declined", "accepted"].includes(bill.status)) bill = await seeBill(admin, bill, "waiter", grace);
-    const [placeRes, guest] = await Promise.all([
+    const [placeRes, guest, topic] = await Promise.all([
       readVoucherPlace(admin, bill.place_id),
       admin.from("consumers").select("avatar_url, first_name").eq("id", bill.consumer_id).maybeSingle(),
+      // MESITA-5740: the bill's Realtime topic while it runs and the flag is on.
+      liveBillTopic(admin, bill, Date.now()),
     ]);
     if (!placeRes.ok) throw new Error(placeRes.error);
     const g = guest.data as { avatar_url: string | null; first_name: string | null } | null;
@@ -56,7 +61,7 @@ serveJson("service-bill-get", async (req) => {
     return json({
       ok: true,
       server_time: new Date().toISOString(),
-      bill: staffBillView(bill, Date.now(), grace),
+      bill: staffBillView(bill, Date.now(), grace, topic),
       place: { id: bill.place_id, name: placeRes.place?.name ?? null },
       guest_photo: typeof photo === "string" && photo.startsWith("https://") ? photo : null,
       guest_name: g?.first_name?.trim() || null,
