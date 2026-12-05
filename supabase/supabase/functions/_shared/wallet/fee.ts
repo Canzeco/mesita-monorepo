@@ -76,6 +76,11 @@ export function controllerFees(collecting: boolean): { payer: FeePayer } {
  *  (purchases.ts, markPurchaseFeeAtCharge) import it. */
 export const FEE_AT_CHARGE = "application_fee";
 
+/** Stripe's name for Mesita's fee among a balance transaction's fee_details
+ *  lines (`type`). It is the word the mark borrows, so it is spelled here
+ *  too: stripe-fee.ts skips that line when it adds up Stripe's own fee. */
+export const STRIPE_FEE_LINE_OF_MESITA = FEE_AT_CHARGE;
+
 /** Mesita's fee on one voucher: floor(price × fee_bps / 10000), the price
  *  only, never the bonus. MESITA-5409: fee_bps is the place's
  *  (place_credit_limit_info.fee_bps); the constant is only the fallback.
