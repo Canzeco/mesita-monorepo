@@ -1,0 +1,34 @@
+// MESITA-5602: the voucher ticket says which credit can be spent now. A part
+// read as available while the server still holds it is a wrong balance.
+import { describe, expect, it } from "vitest";
+import { voucherParts } from "./offers";
+
+const now = new Date("2026-12-04T21:40:00.000Z");
+const base = { paidCents: 100_000, paidPending: false, bonusCents: 15_000, currency: "mxn" };
+
+describe("voucherParts", () => {
+  it("paid is available now; the bonus waits for its release time", () => {
+    const v = voucherParts({ ...base, bonusPending: true, bonusAt: "2026-12-05T00:40:00.000Z" }, { now, timeZone: "America/Mexico_City" });
+    expect(v?.parts.map((p) => [p.amount, p.words, p.available])).toEqual([
+      ["MX$1,000", "Available now", true],
+      ["+MX$150", "Available at 18:40", false],
+    ]);
+    expect(v?.parts[1].releaseAt).toBe("2026-12-05T00:40:00.000Z");
+    expect(v?.total).toBe("MX$1,150");
+  });
+
+  it("the bonus reads available once the server released it", () => {
+    const v = voucherParts({ ...base, bonusPending: false, bonusAt: "2026-12-05T00:40:00.000Z" }, { now });
+    expect(v?.parts[1]).toMatchObject({ words: "Available", available: true, releaseAt: null });
+  });
+
+  it("a bonus still held after its time is not called available", () => {
+    const v = voucherParts({ ...base, bonusPending: true, bonusAt: "2026-12-04T21:00:00.000Z" }, { now });
+    expect(v?.parts[1]).toMatchObject({ words: "Available soon", available: false, releaseAt: null });
+  });
+
+  it("a card still going through is not available; no bonus, no parts", () => {
+    expect(voucherParts({ ...base, paidPending: true, bonusPending: true }, { now })?.parts[0]).toMatchObject({ words: "Processing", available: false });
+    expect(voucherParts({ ...base, bonusCents: 0, bonusPending: false }, { now })).toBeNull();
+  });
+});

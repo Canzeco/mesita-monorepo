@@ -6,14 +6,15 @@
 // MESITA-4118 (the Gift ticket's shape): a centred top box, then each
 // section its own panel:
 //
-//   TicketHero       photo + badge, "+MX$500", its state (Available,
-//                    Pending · available <date>, Refunded <date>), the place,
+//   TicketHero       photo + badge, "+MX$500", its one status from the catalog
+//                    (Paid, bonus pending · Completed · Refunded), the place,
 //                    when, the Test chip
-//   Your credit      Bought · Bonus · Extra credit · Total credit (a gift or a
-//                    refund: its Type)
-//   Refund           the Refund ticket, when this purchase was refunded
-//   At <place>       Available · Pending · You can spend now
-//   Purchase         the purchase number with copy
+//   Your credit      a purchase with a bonus, its two parts (MESITA-5602):
+//                    Paid · Available now, Bonus · Available at 18:40 (then
+//                    Available), Total credit
+//   Receipt          Paid · Bonus · Total credit when there are no parts (a
+//                    gift or a refund: its Type), the Refund ticket, the
+//                    purchase number with copy, the balance at the place
 //   Pay here (filled, when spendable) · Open the Loyalty Card (outline)
 //   Gift credit      a quiet text link, when sending is allowed
 //
@@ -46,10 +47,10 @@ import { creditEntryTitle } from "@/lib/credit-entry-title";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BadgeDollarSign, Clock3, Copy, Gift } from "lucide-react";
-import { readyIn, VoucherSteps } from "./VoucherSteps";
+import { BadgeDollarSign, Copy } from "lucide-react";
+import { readyIn } from "./VoucherSteps";
 import { clockTime } from "@mesita/place-profile/lib/money";
-import { placeClock } from "@mesita/place-profile/lib/offers";
+import { voucherParts } from "@mesita/place-profile/lib/offers";
 import { useT } from "@/i18n/useT";
 import { MeScreen } from "@/components/consumer/me/MeScreen";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -278,6 +279,20 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
           .sort((x, y) => Math.abs(y.amount_cents) - Math.abs(x.amount_cents))[0]
       : undefined;
     const status = statusOfEntry(wallet.data, e, refund, bought ? bonus : undefined);
+    // The purchase's two parts, when it came with a bonus and still stands.
+    const parts = bought && bonus && !refund
+      ? voucherParts(
+          {
+            paidCents: amount,
+            paidPending: e.pending,
+            bonusCents: bonus.amount_cents,
+            bonusPending: bonus.pending,
+            bonusAt: bonus.available_at,
+            currency: b.currency,
+          },
+          { now: new Date(now) },
+        )
+      : null;
     const out = e.kind === "gift_out" || e.kind === "reversal";
     const canGift = wallet.data.can_send === true && b.spendable_cents > 0;
     const loyaltyCard = { label: "Open the Loyalty Card", href: href("walletPlace", { placeId: placeId }) };
@@ -306,46 +321,41 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
           dim={e.kind === "reversal" || refund !== undefined}
         />
 
-        {/* THE PREPAY'S STEPS (MESITA-4717, MESITA-4747): only when the
-            purchase came with a bonus; a refunded one has none to wait for.
-            PAID NOW, BONUS IN 3 HOURS (Pato, 2026-11-28, MESITA-5145): what
-            was paid is "Ready now"; the bonus "lands at 18:40", then
-            "landed". "Pay · Wait 3 hours · Get Bonus" before. */}
-        {/* THE PREPAY'S STEPS (MESITA-4717, MESITA-4747), ONLY WHILE SOMETHING
-            IS STILL LANDING (MESITA-5215, Pato 2026-11-29: "better design those
-            ugly ass tickets"): once the bonus landed the receipt says it all,
-            and the steps only said it twice. PAID NOW, BONUS IN 3 HOURS (Pato,
-            2026-11-28, MESITA-5145): what was paid is "Ready now"; the bonus
-            "lands at 18:40". */}
-        {bought && bonus && !refund && (e.pending || bonus.pending) ? (
-          <VoucherSteps
-            steps={[
-              { key: "pay", Icon: BadgeDollarSign, title: "Ready now", amount: m(amount), state: e.pending ? "current" : "done" },
-              {
-                key: "wait",
-                Icon: Clock3,
-                title: bonus.available_at ? `Bonus lands at ${placeClock(bonus.available_at)}` : "Bonus in 3 hours",
-                sub: bonus.available_at ? readyIn(Date.parse(bonus.available_at), now) : null,
-                state: "current",
-              },
-              {
-                key: "receive",
-                Icon: Gift,
-                title: "Bonus",
-                amount: `+${m(bonus.amount_cents)}`,
-                state: undefined,
-              },
-            ]}
-          />
+        {/* THE TWO PARTS (Pato, 2026-12-04, MESITA-5602): what was paid is
+            credit at once, the bonus 3 hours later, and the ticket says so for
+            each, before and after the release: "Paid MX$1,000 · Available
+            now", "Bonus +MX$150 · Available at 18:40" with the wait under it,
+            then "Available". Their sum is the Total credit at the foot. The
+            words are the shared rule (place-profile lib/offers.ts
+            voucherParts), the phone's too; whether a part is on hold is the
+            wallet line's own `pending`. The three steps (MESITA-4717,
+            MESITA-5145) said this only while the bonus waited, and never
+            which part could be spent. A refunded purchase has no parts: its
+            credit was taken back, and the receipt below says what it was. */}
+        {parts ? (
+          <TicketPanel title="Your credit">
+            {parts.parts.map((p) => (
+              <TicketLine
+                key={p.key}
+                label={p.label}
+                sub={p.releaseAt ? readyIn(Date.parse(p.releaseAt), now) : null}
+                value={p.amount}
+                state={p.words}
+                tone={p.available ? "green" : p.key === "paid" ? "amber" : "blue"}
+              />
+            ))}
+            <TicketLine label="Total credit" value={parts.total} strong />
+          </TicketPanel>
         ) : null}
 
         {/* ONE RECEIPT (MESITA-5215): what it was, what it came to, the
             refund, the purchase number and the balance at its foot, in one
             box. "Your credit", "Refund", "At <place>" and "Purchase" were four
-            boxes, the balance written twice. */}
+            boxes, the balance written twice. With the two parts above
+            (MESITA-5602) the amounts are theirs alone. */}
         {received || given ? null : (
           <TicketPanel title="Receipt">
-            {bought ? (
+            {parts ? null : bought ? (
               <>
                 <TicketLine label="Paid" value={m(amount)} />
                 {bonus ? <TicketLine label="Bonus" value={`+${m(bonus.amount_cents)}`} /> : null}
