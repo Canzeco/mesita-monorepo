@@ -58,6 +58,7 @@ import { releasePayment, settlePaidPayment } from "../bills/settle-payment.ts";
 import { timingSafeEqual } from "../core/timing-safe-equal.ts";
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
 import { fromStripeAmount } from "./money.ts";
+import { recordStripeFee, stripeFeeStore } from "./stripe-fee.ts";
 import { type FeeLedgerRow, recordFeeReturned } from "./fee.ts";
 import { availableAtFor, type CreditPart } from "./wallet.ts";
 import { recheckLimitAtSettle } from "./vouchers.ts";
@@ -479,6 +480,8 @@ async function dispatch(
       if (error) throw new Error(`wallet_credit_purchase: ${error.message}`);
       const res = data as { ok?: boolean; outcome?: string; code?: string } | null;
       if (!res?.ok) throw new Error(`wallet_credit_purchase: ${res?.code ?? "unknown"}`);
+      // MESITA-5603: Stripe's own fee on the charge, by the one writer.
+      if (pi) await recordStripeFee(stripeFeeStore(admin), deps.stripe, { paymentIntent: pi, account: event.account as string });
       return { status: 200, body: { ok: true, purchase_id: row.id, outcome: res.outcome ?? "credited" } };
     }
 
@@ -733,6 +736,8 @@ async function voucherIntent(
     }
     // MESITA-4384: an express purchase's wallet, by the one writer.
     if (row.pay_source === "express") await recordPayWith(store, stripe, { leadId: row.id, account: event.account as string, pi: obj });
+    // MESITA-5603: Stripe's own fee on the charge, by the one writer.
+    await recordStripeFee(stripeFeeStore(admin), stripe, { paymentIntent: piId, account: event.account as string });
     // MESITA-5134: the Credits Limit again at settlement. Over it, the
     // payment is kept (the guest paid) and logged; the next sale is refused.
     if (outcome === "credited") await recheckLimitAtSettle(admin, row.id);
