@@ -3,9 +3,10 @@
 // Server actions for Configurations › Flags (MESITA-5537). Thin wrappers over
 // the `flags` section of admin-config-get / admin-config-update, which read
 // and write app_config.feature_flags. The server owns the list of flags and
-// who reads each; no client touches the DB. A save carries the `updatedAt`
-// the page last saw, so a page someone saved under is refused with 409
-// instead of writing over that save (MESITA-5569).
+// who reads each; no client touches the DB. A save must carry the `updatedAt`
+// the page last saw: a page someone saved under, or one that holds no stamp,
+// is refused with 409 instead of writing over that save (MESITA-5569,
+// MESITA-5617).
 
 import type { ActionResult } from "@/lib/action-result";
 import { efInvoke } from "@/lib/supabase-ef";
@@ -21,12 +22,15 @@ export async function getFlags(): Promise<FlagsResult> {
   return { ok: true, config: flagRows(r.data), updatedAt: r.data.updatedAt ?? null };
 }
 
-/** Shown when the save was refused: someone saved since this page loaded. */
+/** Shown when the save was refused: someone saved since this page loaded,
+ *  or the page holds no stamp to save against. */
 const CONFLICT = "Config changed, reload";
 
 /**
  * Saves only the flags named in `changes`; the server keeps the rest as stored.
- * `expectedUpdatedAt` is the stamp the page last saw: a stale one is refused.
+ * `expectedUpdatedAt` is the stamp the page last saw and is required: it is
+ * always sent, null when the page holds none, and the server refuses a stale
+ * or missing one with 409 and writes nothing (MESITA-5617, MESITA-5631).
  */
 export async function updateFlags(
   changes: Record<string, boolean>,
@@ -35,7 +39,7 @@ export async function updateFlags(
   const r = await efInvoke<FlagsAnswer>("admin-config-update", {
     section: "flags",
     config: changes,
-    ...(expectedUpdatedAt ? { expectedUpdatedAt } : null),
+    expectedUpdatedAt: expectedUpdatedAt || null,
   });
   if (!r.ok) {
     if (r.status === 409 || r.code === "config_conflict") return { ok: false, error: CONFLICT };

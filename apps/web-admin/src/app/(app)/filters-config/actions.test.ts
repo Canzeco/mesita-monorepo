@@ -9,8 +9,9 @@
 //
 // `server` below stands in for admin-config-update: it lays the sent
 // blob over the stored one the way `mergeDiscoveryWrite` does (top-level keys
-// replace, `params` and `map` merge one level down), refuses a stale
-// `expectedUpdatedAt` with 409 `config_conflict`, and stamps every write.
+// replace, `params` and `map` merge one level down), refuses a stale or
+// missing `expectedUpdatedAt` with 409 `config_conflict` (MESITA-5631), and
+// stamps every write. So every save here sends the stamp the page holds.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -55,9 +56,9 @@ function server(initial: Blob, opts: { olderBuild?: boolean; oldLanes?: boolean 
     if (fn === "admin-config-get") {
       return { ok: true, status: 200, data: { config: state.stored, updatedAt: state.updatedAt } };
     }
-    const b = body as { config: Blob; expectedUpdatedAt?: string };
+    const b = body as { config: Blob; expectedUpdatedAt?: string | null };
     state.sent.push(b.config);
-    if (b.expectedUpdatedAt !== undefined && b.expectedUpdatedAt !== state.updatedAt) {
+    if (b.expectedUpdatedAt !== state.updatedAt) {
       return {
         ok: false,
         status: 409,
@@ -151,7 +152,7 @@ describe("no Save sends a retired top-level key (MESITA-2328, MESITA-2337, MESIT
   it.each(ALL_BOX_SLICES)("saving %s sends none of them", async (...slices) => {
     const srv = server(storedBlob());
     const live = coerceConfig(srv.stored);
-    await updateDiscoveryConfig(editedEverywhere(live), slices);
+    await updateDiscoveryConfig(editedEverywhere(live), slices, srv.updatedAt);
     const sent = srv.sent[0];
     expect(sent).toBeDefined();
     for (const dead of ["swipe", "engines", "weights", "weightsByMode", "filters", "catalog"]) {
@@ -165,7 +166,7 @@ describe("each card writes its own slice and nothing else (MESITA-4454)", () => 
     const srv = server(storedBlob());
     const before = coerceConfig(srv.stored);
     const edited = editedEverywhere(before);
-    const r = await updateDiscoveryConfig(edited, [...BOX_SLICES.lanes]);
+    const r = await updateDiscoveryConfig(edited, [...BOX_SLICES.lanes], srv.updatedAt);
     expect(r.ok).toBe(true);
     const after = coerceConfig(srv.stored);
     for (const row of RECIPE_ROWS) {
@@ -185,7 +186,7 @@ describe("each card writes its own slice and nothing else (MESITA-4454)", () => 
     const srv = server(storedBlob());
     const before = coerceConfig(srv.stored);
     const edited = editedEverywhere(before);
-    const r = await updateDiscoveryConfig(edited, [...BOX_SLICES.feeds]);
+    const r = await updateDiscoveryConfig(edited, [...BOX_SLICES.feeds], srv.updatedAt);
     expect(r.ok).toBe(true);
     const after = coerceConfig(srv.stored);
     for (const row of RECIPE_ROWS) {
@@ -223,7 +224,7 @@ describe("each card writes its own slice and nothing else (MESITA-4454)", () => 
   it("Map display writes the reload timing only, never the pins, the page size, the floors or the root (MESITA-5267)", async () => {
     const srv = server(storedBlob());
     const before = coerceConfig(srv.stored);
-    await updateDiscoveryConfig(editedEverywhere(before), [...BOX_SLICES.mapDisplay]);
+    await updateDiscoveryConfig(editedEverywhere(before), [...BOX_SLICES.mapDisplay], srv.updatedAt);
     const after = coerceConfig(srv.stored);
     expect(after.map).toEqual({
       ...before.map,
@@ -265,7 +266,7 @@ describe("unknown and retired keys survive every Save (H-2)", () => {
     // An old-shape console copy: built before recipes and mix existed.
     const { recipes: _r, mix: _m, ...oldParams } = coerceConfig(srv.stored).params;
     const old = { ...editedEverywhere(coerceConfig(srv.stored)), params: oldParams } as unknown as DiscoveryConfig;
-    const r = await updateDiscoveryConfig(old, slices);
+    const r = await updateDiscoveryConfig(old, slices, srv.updatedAt);
     expect(r.ok).toBe(true);
     expect(params(srv.stored).recipes).toEqual(DEFAULT_RECIPES);
     expect(params(srv.stored).mix).toEqual(DEFAULT_CONFIG.params.mix);
@@ -277,7 +278,7 @@ describe("unknown and retired keys survive every Save (H-2)", () => {
 
   it("the sent blob carries the unknown keys too, so an older server keeps them", async () => {
     const srv = server(storedBlob());
-    await updateDiscoveryConfig(editedEverywhere(coerceConfig(srv.stored)), [...BOX_SLICES.mapDisplay]);
+    await updateDiscoveryConfig(editedEverywhere(coerceConfig(srv.stored)), [...BOX_SLICES.mapDisplay], srv.updatedAt);
     expect(params(srv.sent[0]).future).toEqual({ knob: 1 });
     expect(map(srv.sent[0]).futureMap).toBe(true);
     expect(params(srv.sent[0]).recipes).toEqual(DEFAULT_RECIPES);
@@ -298,26 +299,40 @@ describe("a stale page and an older server are refused aloud (H-2, H-3)", () => 
     expect(coerceConfig(srv.stored).params.recipes).toEqual(DEFAULT_RECIPES);
   });
 
+  it("a page that holds no stamp still sends the field, is told to reload, and nothing is written (MESITA-5631)", async () => {
+    const srv = server(storedBlob());
+    const before = structuredClone(srv.stored);
+    const edited = editedEverywhere(coerceConfig(srv.stored));
+    for (const none of [null, ""]) {
+      const r = await updateDiscoveryConfig(edited, [...BOX_SLICES.lanes], none);
+      const sent = mockInvoke.mock.calls.at(-1);
+      expect(sent?.[0]).toBe("admin-config-update");
+      expect(sent?.[1]).toHaveProperty("expectedUpdatedAt", null);
+      expect(r).toEqual({ ok: false, error: "Config changed, reload" });
+    }
+    expect(srv.stored).toEqual(before);
+  });
+
   it("an answer without the written slice reads Saved by an older server, retry", async () => {
-    server(storedBlob(), { olderBuild: true });
+    const srv = server(storedBlob(), { olderBuild: true });
     const live = coerceConfig(storedBlob());
     for (const slices of [BOX_SLICES.lanes, BOX_SLICES.feeds]) {
-      const r = await updateDiscoveryConfig(editedEverywhere(live), [...slices]);
+      const r = await updateDiscoveryConfig(editedEverywhere(live), [...slices], srv.updatedAt);
       expect(r).toEqual({ ok: false, error: "Saved by an older server, retry" });
     }
-    const r = await updateDiscoveryConfig(editedEverywhere(live), [...BOX_SLICES.mapDisplay]);
+    const r = await updateDiscoveryConfig(editedEverywhere(live), [...BOX_SLICES.mapDisplay], srv.updatedAt);
     expect(r.ok).toBe(true);
   });
 
   it("a Lanes or Feeds save answered without the three lanes says they need the new server (MESITA-5162)", async () => {
-    server(storedBlob(), { oldLanes: true });
+    const srv = server(storedBlob(), { oldLanes: true });
     const live = coerceConfig(storedBlob());
     const error = "The three lanes need the new server; retry in a few minutes";
     for (const slices of [BOX_SLICES.feeds, BOX_SLICES.lanes]) {
-      expect(await updateDiscoveryConfig(editedEverywhere(live), [...slices])).toEqual({ ok: false, error });
+      expect(await updateDiscoveryConfig(editedEverywhere(live), [...slices], srv.updatedAt)).toEqual({ ok: false, error });
     }
     // The Map box writes no lane, so the same server takes it.
-    const m = await updateDiscoveryConfig(editedEverywhere(live), [...BOX_SLICES.mapDisplay]);
+    const m = await updateDiscoveryConfig(editedEverywhere(live), [...BOX_SLICES.mapDisplay], srv.updatedAt);
     expect(m.ok).toBe(true);
   });
 });
@@ -326,7 +341,7 @@ describe("the Name boxes", () => {
   it("nameLocations writes the switch and leaves the caps", async () => {
     const srv = server(storedBlob());
     const live = coerceConfig(srv.stored);
-    await updateDiscoveryConfig(editedEverywhere(live), ["nameLocations"]);
+    await updateDiscoveryConfig(editedEverywhere(live), ["nameLocations"], srv.updatedAt);
     const after = coerceConfig(srv.stored);
     expect(after.name.locations).toBe(!live.name.locations);
     expect(after.name.deep).toEqual(live.name.deep);
@@ -336,7 +351,7 @@ describe("the Name boxes", () => {
   it("the Searchbars card writes both bars and not general, map or params (MESITA-4463)", async () => {
     const srv = server(storedBlob());
     const live = coerceConfig(srv.stored);
-    await updateDiscoveryConfig(editedEverywhere(live), [...BOX_SLICES.searchbars]);
+    await updateDiscoveryConfig(editedEverywhere(live), [...BOX_SLICES.searchbars], srv.updatedAt);
     const after = coerceConfig(srv.stored);
     expect(after.name.idleSec).toBe(2.5);
     expect(after.name.deep.autoCount).toBe(9);
@@ -349,7 +364,7 @@ describe("the Name boxes", () => {
   it("Name by Admin writes its caps and nothing the guest's bar reads", async () => {
     const srv = server(storedBlob());
     const live = coerceConfig(srv.stored);
-    await updateDiscoveryConfig(editedEverywhere(live), ["nameAdmin"]);
+    await updateDiscoveryConfig(editedEverywhere(live), ["nameAdmin"], srv.updatedAt);
     const after = coerceConfig(srv.stored);
     expect(after.name.admin.textCount).toBe(3);
     expect(after.name.deep).toEqual(live.name.deep);
@@ -360,7 +375,7 @@ describe("the Name boxes", () => {
   it("the Score overlay card writes general.showScores and never requireActive (MESITA-4757)", async () => {
     const srv = server(storedBlob());
     const live = coerceConfig(srv.stored);
-    await updateDiscoveryConfig(editedEverywhere(live), [...BOX_SLICES.scoreOverlay]);
+    await updateDiscoveryConfig(editedEverywhere(live), [...BOX_SLICES.scoreOverlay], srv.updatedAt);
     const after = coerceConfig(srv.stored);
     expect(after.general.showScores).toBe(!live.general.showScores);
     expect(after.general.requireActive).toBe(live.general.requireActive);
@@ -372,7 +387,7 @@ describe("the Name boxes", () => {
   it("Deep and the Chat prompt write only themselves", async () => {
     const srv = server(storedBlob());
     const live = coerceConfig(srv.stored);
-    await updateDiscoveryConfig(editedEverywhere(live), ["deep"]);
+    await updateDiscoveryConfig(editedEverywhere(live), ["deep"], srv.updatedAt);
     expect(coerceConfig(srv.stored).deep.limit).toBe(9);
     expect(coerceConfig(srv.stored).chat).toEqual(live.chat);
   });
@@ -392,7 +407,7 @@ describe("Minimum Popularity lives on Name and only the Searchbars card writes i
   it.each(Object.entries(BOX_SLICES))("the %s card", async (box, slices) => {
     const srv = server(storedBlob());
     const live = coerceConfig(srv.stored);
-    await updateDiscoveryConfig(editedEverywhere(live), [...slices]);
+    await updateDiscoveryConfig(editedEverywhere(live), [...slices], srv.updatedAt);
     const want = box === "searchbars" ? 6 : live.name.popularityFloor;
     expect(coerceConfig(srv.stored).name.popularityFloor).toBe(want);
     // No card writes the Map's retired root any more.

@@ -63,7 +63,6 @@ import {
   TicketPanel,
   TicketSkeleton,
   TimelinePanel,
-  type TicketTone,
 } from "./TicketParts";
 import { ticketsHref } from "@/lib/ticket-kinds";
 import {
@@ -76,8 +75,9 @@ import {
   type WalletEntry,
 } from "@/lib/api/wallet";
 import { href, creditEntryHref } from "@/lib/routes/href";
-import { backToCard } from "@/lib/ticket-rows";
-import { giftOfEntry } from "@/lib/gift-ticket";
+import { backToCard, voucherStatus } from "@/lib/ticket-rows";
+import { GIFT_KINDS, giftEntryStatus, giftOfEntry } from "@/lib/gift-ticket";
+import { catalogStatus, type TicketStatus } from "@/lib/ticket-status";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
 import { useCachedQuery } from "@/lib/use-cached-query";
@@ -115,23 +115,25 @@ function badgeOf(e: WalletEntry): TicketRowKind {
   }
 }
 
-/** The state word and its tone. A purchase with a refund on it reads
- *  Refunded <date>, never as money on its way (MESITA-3753). */
-function stateOf(e: WalletEntry, refund: WalletEntry | undefined, bonus?: WalletEntry): [string, TicketTone] {
-  if (e.kind === "reversal") return [`Refunded ${entryDate(e.at)}`, "grey"];
-  if (refund) return [`Refunded ${entryDate(refund.at)}`, "grey"];
-  if (e.kind === "gift_out") return [e.pending ? "Sent · pending" : "Sent", e.pending ? "amber" : "green"];
-  if (e.kind === "gift_back") return ["Back in your balance", "green"];
-  if (e.kind === "gift_in")
-    return e.pending
-      ? [e.available_at ? `Pending · Available on ${entryDate(e.available_at)}` : "Pending", e.available_at ? "blue" : "amber"]
-      : ["Received", "green"];
-  // THE ROW'S WORDS (tickets audit #3, MESITA-5314): a voucher's page wears
-  // the status its Tickets row wears (ticket-rows.ts): Pending while the card
-  // goes through, Bonus pending while its bonus lands, else Available.
-  if (e.pending) return e.kind === "bonus" ? ["Bonus pending", "blue"] : ["Pending", "amber"];
-  if (bonus?.pending) return ["Bonus pending", "blue"];
-  return ["Available", "green"];
+/** THE PAGE'S ONE STATUS, THE ROW'S (MESITA-5314), FROM THE CATALOG
+ *  (MESITA-5580): a gift line wears its gift's status, every other credit
+ *  line its purchase's voucher status. A refund reads Refunded; its date is
+ *  on the receipt, never in the status. */
+function statusOfEntry(
+  wallet: Wallet,
+  e: WalletEntry,
+  refund: WalletEntry | undefined,
+  bonus: WalletEntry | undefined,
+): TicketStatus {
+  if (GIFT_KINDS.has(e.kind)) return giftEntryStatus(wallet, e);
+  if (e.kind === "reversal") return catalogStatus("voucher", "refunded");
+  const isBonus = e.kind === "bonus";
+  return voucherStatus({
+    ticket_status: e.ticket_status,
+    refunded: refund !== undefined,
+    paying: !isBonus && e.pending,
+    bonus: isBonus ? e : bonus,
+  });
 }
 
 /** The purchase number's copy button: the full id goes to the clipboard. */
@@ -221,8 +223,8 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
           <TicketHero
             marks={<PlaceMark photo={b.place?.photo} kind="refund" />}
             headline={m(refunded)}
-            state="Refunded"
-            tone="grey"
+            state={catalogStatus("voucher", "refunded").label}
+            tone={catalogStatus("voucher", "refunded").tone}
             place={place}
             placeHref={b.place?.id ? href("place", { id: b.place.id }) : undefined}
             when={when(refund.at)}
@@ -275,7 +277,7 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
           .filter((x) => x.kind === "reversal" && x.purchase_id === e.purchase_id)
           .sort((x, y) => Math.abs(y.amount_cents) - Math.abs(x.amount_cents))[0]
       : undefined;
-    const [state, tone] = stateOf(e, refund, bought ? bonus : undefined);
+    const status = statusOfEntry(wallet.data, e, refund, bought ? bonus : undefined);
     const out = e.kind === "gift_out" || e.kind === "reversal";
     const canGift = wallet.data.can_send === true && b.spendable_cents > 0;
     const loyaltyCard = { label: "Open the Loyalty Card", href: href("walletPlace", { placeId: placeId }) };
@@ -286,8 +288,8 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
         <TicketHero
           marks={<PlaceMark photo={b.place?.photo} kind={badgeOf(e)} />}
           headline={out ? `−${m(amount)}` : (bought && !refund) || e.kind === "bonus" || e.kind === "gift_in" ? `+${m(amount)}` : m(amount)}
-          state={state}
-          tone={tone}
+          state={status.label}
+          tone={status.tone}
           place={place}
           placeHref={b.place?.id ? href("place", { id: b.place.id }) : undefined}
           when={when(e.at)}

@@ -22,6 +22,9 @@ export type Reservation = {
   placePhoto: string | null;
   timezone: string | null;
   reference: string | null;
+  /** The status key from the ticket catalog (MESITA-5546); null from an
+   *  older answer, which status.ts reads through the catalog's mapper. */
+  ticketStatus: string | null;
   /** MESITA-5282: what the one status reads (status.ts). */
   attemptsState: string | null;
   offers: number;
@@ -75,6 +78,7 @@ const rowSchema = z
     notes: text,
     reference_code: text,
     attempts_state: text,
+    ticket_status: text,
     alternatives: z.array(z.unknown()).nullish().catch(null),
     change_state: text,
     change_expires_at: text,
@@ -107,6 +111,7 @@ const rowSchema = z
       placePhoto: row.place?.photos?.[0] ?? null,
       timezone: row.place?.timezone ?? null,
       reference: row.reference_code ?? null,
+      ticketStatus: row.ticket_status ?? null,
       attemptsState: row.attempts_state ?? null,
       offers: row.alternatives?.length ?? 0,
       changeState: row.change_state ?? null,

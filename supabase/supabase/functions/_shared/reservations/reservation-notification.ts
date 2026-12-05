@@ -20,7 +20,8 @@
 //
 // Best-effort: the row is a courtesy copy of state reservations
 // already holds, so a failed insert is logged and swallowed — it never fails
-// the run that recorded the outcome.
+// the run that recorded the outcome. A row that was not written is not pushed
+// either: the push only ever repeats a row the list holds (MESITA-5621).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { errorMessage } from "../core/errors.ts";
@@ -96,9 +97,13 @@ export async function notifyReservationOutcome(
   try {
     const { error } = await insertConsumerNotification(admin, reservationNotificationRow(n));
     if (error) {
+      // No row, no push (MESITA-5621): the push is the phone's copy of the
+      // row, and the phone never shows an outcome Me › Notifications does not
+      // hold. The reservation itself still says what happened (Bookings).
       console.error(
-        `[reservation-notification] ${n.outcome} for ${n.reservationId} not written: ${error.message}`,
+        `[reservation-notification] ${n.outcome} for ${n.reservationId} not written, so not pushed: ${error.message}`,
       );
+      return;
     }
     await sendReservationPush(admin, n);
   } catch (err) {

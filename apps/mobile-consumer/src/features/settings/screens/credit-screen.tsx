@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
+import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, radius, space } from "@/theme";
@@ -45,7 +46,7 @@ function RefundBody({ credit }: { credit: Credit }) {
     <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
       {credit.testMode ? <Text role="small">Test mode. No real money is moving, and the offers are fake.</Text> : null}
       <Text role="title">{credit.headline}</Text>
-      <Text role="label">{credit.state}</Text>
+      <View style={styles.status}><StatusBox status={credit.state} /></View>
       <Text role="body">{credit.place}</Text>
       <Text role="caption" tone="muted">{credit.when}</Text>
       {credit.note ? <Text role="small" tone="muted">{credit.note}</Text> : null}
@@ -75,10 +76,11 @@ function Body({ credit, now }: { credit: Credit; now: number }) {
     <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
       {credit.testMode ? <Text role="small">Test mode. No real money is moving, and the offers are fake.</Text> : null}
       <Text role="title">{credit.headline}</Text>
-      <Text role="label">{credit.state}</Text>
+      <View style={styles.status}><StatusBox status={credit.state} /></View>
       <Text role="body">{credit.place}</Text>
       <Text role="caption" tone="muted">{credit.when}</Text>
       {credit.note ? <Text role="small" tone="muted">{credit.note}</Text> : null}
+      {credit.hold ? <Text role="small" tone="muted">{`Available on ${credit.hold}.`}</Text> : null}
       {step ? (
         // PAID NOW, BONUS IN 3 HOURS (MESITA-5145): "$1,000 ready now.
         // +$150 lands at 18:40.", the bonus time in the place's timezone.
@@ -177,6 +179,7 @@ export function CreditScreen({ placeId, entryKey }: { placeId: string; entryKey:
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.page },
   page: { padding: space.lg, gap: space.md },
+  status: { flexDirection: "row" },
   panel: { backgroundColor: colors.paper, borderRadius: radius["2xl"], padding: space.md, gap: space.sm },
   line: { flexDirection: "row", justifyContent: "space-between", gap: space.md },
   words: { flex: 1, gap: 2 },

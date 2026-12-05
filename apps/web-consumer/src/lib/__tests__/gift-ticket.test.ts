@@ -3,7 +3,7 @@
 // place can never swap pages; the receiver's held credit reads "ready in".
 import { describe, expect, it } from "vitest";
 import type { GiftTicket } from "@/lib/api/wallet";
-import { findGift, giftOfEntry, giftState } from "@/lib/gift-ticket";
+import { findGift, giftHoldUntil, giftOfEntry, giftStatus } from "@/lib/gift-ticket";
 
 const NOW = Date.parse("2026-11-15T12:00:00Z");
 const person = (name: string, you = false) => ({ name, photo: null, you });
@@ -47,22 +47,30 @@ describe("giftOfEntry", () => {
   });
 });
 
-describe("giftState", () => {
-  it("reads each status", () => {
-    expect(giftState(gift({ gift_id: "a" }), NOW).label).toBe("Waiting for a friend");
-    expect(giftState(gift({ gift_id: "a", status: "taken_back" }), NOW).label).toBe("Taken back");
-    expect(giftState(gift({ gift_id: "a", status: "claimed" }), NOW)).toEqual({ label: "Taken", tone: "green" });
+// The gift's one status is the catalog's (MESITA-5580): the server's key, or
+// the catalog's mapper on an answer from before it sent one.
+describe("giftStatus", () => {
+  it("reads each stored status through the catalog when the answer has no ticket_status", () => {
+    expect(giftStatus(gift({ gift_id: "a" }))).toEqual({ key: "sent", label: "Sent", tone: "amber" });
+    expect(giftStatus(gift({ gift_id: "a", status: "claimed" }))).toEqual({ key: "received", label: "Received", tone: "green" });
+    expect(giftStatus(gift({ gift_id: "a", status: "taken_back" }))).toEqual({ key: "taken_back", label: "Taken back", tone: "grey" });
   });
 
-  it("a receiver's credit still on hold reads Taken · ready in 1 hr; once it lands, Taken", () => {
+  it("the server's ticket_status wins; one the catalog does not hold falls back to the row", () => {
+    expect(giftStatus(gift({ gift_id: "a", status: "open", ticket_status: "received" })).label).toBe("Received");
+    expect(giftStatus(gift({ gift_id: "a", status: "claimed", ticket_status: "nonsense" })).label).toBe("Received");
+  });
+
+  it("a receiver's credit still on hold is a fact beside the status, never a status", () => {
     const g = gift({
       gift_id: "a",
       status: "claimed",
       role: "recipient",
       entry: { kind: "gift_in", at: "2026-11-15T12:00:00Z", available_at: "2026-11-15T13:00:00Z" },
     });
-    expect(giftState(g, NOW)).toEqual({ label: "Taken · ready in 1 hr", tone: "ink" });
-    expect(giftState(g, Date.parse("2026-11-15T13:00:01Z")).label).toBe("Taken");
+    expect(giftStatus(g).label).toBe("Received");
+    expect(giftHoldUntil(g, NOW)).toBe("2026-11-15T13:00:00Z");
+    expect(giftHoldUntil(g, Date.parse("2026-11-15T13:00:01Z"))).toBeNull();
   });
 
   it("the sender's lines never read a hold", () => {
@@ -71,6 +79,6 @@ describe("giftState", () => {
       status: "claimed",
       entry: { kind: "gift_out", at: "2026-11-15T10:00:00Z", available_at: "2026-11-15T13:00:00Z" },
     });
-    expect(giftState(g, NOW).label).toBe("Taken");
+    expect(giftHoldUntil(g, NOW)).toBeNull();
   });
 });

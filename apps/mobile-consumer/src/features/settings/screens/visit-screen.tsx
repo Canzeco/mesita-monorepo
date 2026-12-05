@@ -5,29 +5,18 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
+import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, radius, space } from "@/theme";
 
-import { getVisit, type Visit } from "../visit";
+import { getVisit } from "../visit";
 
 function when(iso: string | null): string {
   if (!iso) return "";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
   return `${date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} · ${date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
-}
-
-function stateOf(visit: Visit): string {
-  if (visit.status === "paid") {
-    if (visit.guestTyped && !visit.verified) return "Paid · waiting for the waiter's signature";
-    return visit.paidAt ? `Paid · ${new Date(visit.paidAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : "Paid";
-  }
-  if (visit.status === "expired") return "Expired · nothing was paid";
-  if (visit.status === "cancelled") return "Cancelled · nothing was paid";
-  if (visit.status === "paying") return "Paying";
-  if (visit.status === "billed") return "Billed · not paid yet";
-  return "Waiting for the bill";
 }
 
 function Line({ label, value, sub }: { label: string; value: string; sub?: string | null }) {
@@ -70,10 +59,11 @@ export function VisitScreen({ id }: { id: string }) {
     <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
       {visit.testMode ? <Text role="small">Test mode. No real money is moving, and the offers are fake.</Text> : null}
       <Text role="title">{visit.billCents == null && visit.tipCents === 0 && visit.creditCents === 0 ? "No bill" : visit.total}</Text>
-      <Text role="label">{stateOf(visit)}</Text>
+      {/* The row's one status, word and colour, from the catalog (MESITA-5580). */}
+      <View style={styles.status}><StatusBox status={visit.state} /></View>
       <Text role="body">{visit.place}</Text>
       <Text role="caption" tone="muted">{when(visit.paidAt ?? visit.openedAt ?? visit.billedAt)}</Text>
-      {showReceipt ? null : <Text role="small" tone="muted">Nothing was charged.</Text>}
+      {visit.stateNote ? <Text role="small" tone="muted">{visit.stateNote}</Text> : showReceipt ? null : <Text role="small" tone="muted">Nothing was charged.</Text>}
       {showReceipt && visit.bill ? (
         <Panel title={unpaid ? "The bill" : "Receipt"}>
           <Line label="Bill" value={visit.bill} />
@@ -112,6 +102,7 @@ export function VisitScreen({ id }: { id: string }) {
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.page },
   page: { padding: space.lg, gap: space.md },
+  status: { flexDirection: "row" },
   panel: { backgroundColor: colors.paper, borderRadius: radius["2xl"], padding: space.md, gap: space.sm },
   line: { flexDirection: "row", justifyContent: "space-between", gap: space.md },
   words: { flex: 1, gap: 2 },

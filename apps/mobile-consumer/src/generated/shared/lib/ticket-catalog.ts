@@ -1,0 +1,260 @@
+// THE TICKET STATUS CATALOG (MESITA-5538; Pato, 2026-12-04, Genesis point 17).
+// Mesita has four ticket types: reservation, visit, voucher, gift. Each has a
+// fixed list of statuses, a ticket stands on exactly one of them, and no
+// status exists outside this file. A status is a key, an English label (the
+// same word in every language), a colour, whether it is final, and the
+// statuses it may move to.
+//
+// ONE source, TWO copies: packages/place-profile/src/lib/ticket-catalog.ts is
+// the source and supabase/supabase/functions/_shared/tickets/catalog.ts is its
+// byte-identical copy. `deno task sync-shared` copies; `sync-shared:check` and
+// _shared/guards/ticket-catalog-twin.test.ts refuse drift. It imports nothing,
+// so the same bytes compile under Deno and under the package's TypeScript.
+//
+// FIVE COLOURS. Red joined green, amber, blue and grey with this catalog
+// (Genesis F and E3, 2026-12-04), reversing "No red" (MESITA-5279).
+//
+// FINAL means nothing leaves it: `canMove` refuses every move out of a final
+// status. So a voucher's Completed is not final: a refund or the cardholder's
+// bank can still reach it.
+//
+// THE DATABASE STORES OLDER WORDS. Until each emitter moves (F2 to F9) the
+// four mappers below read today's stored values into a catalog status, so no
+// screen and no function keeps a vocabulary of its own.
+
+export type StatusColor = "green" | "amber" | "blue" | "grey" | "red";
+
+export const STATUS_COLORS: readonly StatusColor[] = ["green", "amber", "blue", "grey", "red"];
+
+/** One row of the catalog. `to`: the statuses of the same type it may move to. */
+export type CatalogStatus = {
+  key: string;
+  label: string;
+  color: StatusColor;
+  final: boolean;
+  to: readonly string[];
+};
+
+export const TICKET_CATALOG = {
+  reservation: [
+    // Requested; no call in progress.
+    { key: "pending", label: "Pending", color: "amber", final: false, to: ["calling", "confirmed", "declined", "cancelled", "expired"] },
+    // An agent is on the phone with the place now; back to Pending when the call ends with no answer.
+    { key: "calling", label: "Calling", color: "blue", final: false, to: ["pending", "confirmed", "declined", "cancelled", "expired"] },
+    // The place accepted. A guest who moves the table sends it back to Pending.
+    { key: "confirmed", label: "Confirmed", color: "green", final: false, to: ["pending", "cancelled", "completed"] },
+    // The place said no.
+    { key: "declined", label: "Declined", color: "red", final: true, to: [] },
+    // The guest cancelled, or the place cancelled a confirmed table.
+    { key: "cancelled", label: "Cancelled", color: "grey", final: true, to: [] },
+    // Nobody answered in time, or its time came with no table booked.
+    { key: "expired", label: "Expired", color: "grey", final: true, to: [] },
+    // The reservation's time passed after confirmation.
+    { key: "completed", label: "Completed", color: "green", final: true, to: [] },
+  ],
+  visit: [
+    // A live checkout.
+    { key: "in_progress", label: "In progress", color: "amber", final: false, to: ["completed", "cancelled"] },
+    // The bill was paid.
+    { key: "completed", label: "Completed", color: "green", final: true, to: [] },
+    // Ended without payment; carries a reason (VISIT_CANCEL_REASONS).
+    { key: "cancelled", label: "Cancelled", color: "red", final: true, to: [] },
+  ],
+  voucher: [
+    // Payment submitted, waiting for Stripe.
+    { key: "processing", label: "Processing", color: "amber", final: false, to: ["paid_bonus_pending", "completed", "failed"] },
+    // What was paid is credited; the bonus is scheduled.
+    { key: "paid_bonus_pending", label: "Paid, bonus pending", color: "blue", final: false, to: ["completed", "disputed", "refunded"] },
+    // Everything is credited.
+    { key: "completed", label: "Completed", color: "green", final: false, to: ["disputed", "refunded"] },
+    // The payment did not go through; nothing was issued.
+    { key: "failed", label: "Failed", color: "red", final: true, to: [] },
+    // The cardholder's bank opened a chargeback: won goes back, lost is Refunded.
+    { key: "disputed", label: "Disputed", color: "red", final: false, to: ["paid_bonus_pending", "completed", "refunded"] },
+    // The money went back to the card and the credit was removed.
+    { key: "refunded", label: "Refunded", color: "grey", final: true, to: [] },
+  ],
+  gift: [
+    // The credit left the sender; no friend has taken it yet.
+    { key: "sent", label: "Sent", color: "amber", final: false, to: ["received", "taken_back"] },
+    // The friend has the credit.
+    { key: "received", label: "Received", color: "green", final: true, to: [] },
+    // The sender took it back; the credit returned to them.
+    { key: "taken_back", label: "Taken back", color: "grey", final: true, to: [] },
+  ],
+} as const satisfies Record<string, readonly CatalogStatus[]>;
+
+export type TicketType = keyof typeof TICKET_CATALOG;
+
+export const TICKET_TYPES: readonly TicketType[] = ["reservation", "visit", "voucher", "gift"];
+
+/** A status key of one ticket type. */
+export type TicketStatusKey<T extends TicketType = TicketType> = (typeof TICKET_CATALOG)[T][number]["key"];
+
+/** Every status of a type, in catalog order. */
+export function ticketStatuses(type: TicketType): readonly CatalogStatus[] {
+  return TICKET_CATALOG[type];
+}
+
+/** The catalog row for a key, or null when the type has no such status. */
+export function ticketStatus(type: TicketType, key: string): CatalogStatus | null {
+  return ticketStatuses(type).find((s) => s.key === key) ?? null;
+}
+
+/** May a ticket of this type move from one status to another? Never out of a
+ *  final status, never to or from a status the catalog does not hold, and a
+ *  status to itself is not a move. */
+export function canMove(type: TicketType, from: string, to: string): boolean {
+  const row = ticketStatus(type, from);
+  return row !== null && !row.final && row.to.includes(to);
+}
+
+// ── Today's stored values ───────────────────────────────────────────────────
+
+/** Every value the status column of each ticket's table can hold today:
+ *  reservations.status (the enum reservation_state), pay_bills.status,
+ *  wallet_purchases.status, wallet_gifts.status. */
+export const STORED_STATUSES = {
+  reservation: ["pending", "confirmed", "declined", "cancelled", "unreachable", "unresolved"],
+  visit: ["open", "sent", "accepted", "declined", "paid", "cancelled", "expired"],
+  voucher: ["opening", "open", "paid", "failed", "expired", "refunded", "partly_refunded", "needs_review"],
+  gift: ["open", "claimed", "taken_back"],
+} as const satisfies Record<TicketType, readonly string[]>;
+
+/** A confirmed table reads Completed this long after its time: the guest may
+ *  still be sitting at it. The reservation functions' PASSED_GRACE_MS. */
+export const RESERVATION_COMPLETED_AFTER_MS = 4 * 3600_000;
+
+/** A reservation row as a catalog status; null for a status the table does
+ *  not hold. `attempts_state` is the booking call's own state
+ *  (reservation_calls, kind attempt): `running` is a call on the line now. */
+export function reservationTicketStatus(
+  r: { status: string; attempts_state?: string | null; reserved_at: string },
+  nowMs: number,
+): TicketStatusKey<"reservation"> | null {
+  const at = Date.parse(r.reserved_at);
+  const passed = (graceMs: number) => Number.isFinite(at) && at + graceMs < nowMs;
+  switch (r.status) {
+    case "pending":
+      // Nothing rings after the table's time.
+      if (passed(0)) return "expired";
+      return r.attempts_state === "running" ? "calling" : "pending";
+    case "confirmed":
+      return passed(RESERVATION_COMPLETED_AFTER_MS) ? "completed" : "confirmed";
+    case "declined":
+      return "declined";
+    case "cancelled":
+      return "cancelled";
+    // Every try rang out, or the call ended with no table: an unclear answer,
+    // a wrong number, an outage, offers nobody picked, a failed move.
+    case "unreachable":
+    case "unresolved":
+      return "expired";
+    default:
+      return null;
+  }
+}
+
+/** A pay_bills row as a catalog status; null for a status the table does not
+ *  hold. The handshake's steps (open, sent, declined, accepted) are one
+ *  In progress. */
+export function visitTicketStatus(b: { status: string }): TicketStatusKey<"visit"> | null {
+  switch (b.status) {
+    case "open":
+    case "sent":
+    case "accepted":
+    case "declined":
+      return "in_progress";
+    case "paid":
+      return "completed";
+    case "cancelled":
+    case "expired":
+      return "cancelled";
+    default:
+      return null;
+  }
+}
+
+/** Why a visit ended without payment, in English. */
+export const VISIT_CANCEL_REASONS = {
+  not_my_bill: "Not the guest's bill",
+  guest_cancelled: "Guest cancelled",
+  waiter_cancelled: "Waiter cancelled",
+  timed_out: "Timed out",
+  guest_disconnected: "Guest disconnected",
+  waiter_disconnected: "Waiter disconnected",
+  closed: "Closed before it was paid",
+} as const;
+
+export type VisitCancelReason = keyof typeof VISIT_CANCEL_REASONS;
+
+/** The reason a Cancelled visit carries, from the bill's own record; null on
+ *  a visit that is not Cancelled. */
+export function visitCancelReason(
+  b: { status: string; ended_by?: string | null; left_by?: string | null; not_mine?: boolean | null },
+): VisitCancelReason | null {
+  if (visitTicketStatus(b) !== "cancelled") return null;
+  if (b.not_mine === true) return "not_my_bill";
+  if (b.ended_by === "guest") return "guest_cancelled";
+  if (b.ended_by === "waiter") return "waiter_cancelled";
+  if (b.ended_by === "timer" || b.status === "expired") return "timed_out";
+  if (b.left_by === "guest") return "guest_disconnected";
+  if (b.left_by === "waiter") return "waiter_disconnected";
+  return "closed";
+}
+
+/** Stripe's dispute statuses while the bank has not decided. */
+export const OPEN_DISPUTE_STATUSES: readonly string[] = [
+  "warning_needs_response",
+  "warning_under_review",
+  "needs_response",
+  "under_review",
+];
+
+/** A wallet_purchases row as a catalog status; null for a status the table
+ *  does not hold. `bonus_available_at` is when the purchase's bonus entry
+ *  lands (null with no bonus). A refund reads Refunded whether whole or in
+ *  part, and whatever a dispute says after it. `needs_review` is two stored
+ *  cases: never paid (the settle gave up, the payment's fate unknown) is
+ *  still Processing; paid is a refund the credit could not fully cover. */
+export function voucherTicketStatus(
+  p: { status: string; dispute_status?: string | null; paid_at?: string | null; bonus_available_at?: string | null },
+  nowMs: number,
+): TicketStatusKey<"voucher"> | null {
+  switch (p.status) {
+    case "opening":
+    case "open":
+      return "processing";
+    case "failed":
+    case "expired":
+      return "failed";
+    case "refunded":
+    case "partly_refunded":
+      return "refunded";
+    case "needs_review":
+      return p.paid_at ? "refunded" : "processing";
+    case "paid": {
+      if (p.dispute_status && OPEN_DISPUTE_STATUSES.includes(p.dispute_status)) return "disputed";
+      const bonusAt = p.bonus_available_at ? Date.parse(p.bonus_available_at) : NaN;
+      return Number.isFinite(bonusAt) && bonusAt > nowMs ? "paid_bonus_pending" : "completed";
+    }
+    default:
+      return null;
+  }
+}
+
+/** A wallet_gifts row as a catalog status; null for a status the table does
+ *  not hold. The friend's credit lands the moment they take the gift, so a
+ *  gift has no hold of its own. */
+export function giftTicketStatus(g: { status: string }): TicketStatusKey<"gift"> | null {
+  switch (g.status) {
+    case "open":
+      return "sent";
+    case "claimed":
+      return "received";
+    case "taken_back":
+      return "taken_back";
+    default:
+      return null;
+  }
+}

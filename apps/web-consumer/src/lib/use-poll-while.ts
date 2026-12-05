@@ -2,19 +2,14 @@
 
 import { useEffect } from "react";
 
-import type { ReservationState } from "@/lib/reservation-types";
+export { isAwaitingPlace } from "@/lib/reservation-status";
 
 /** Every 10 s while a reservation on screen is still waiting for the place. */
 export const BOOKING_POLL_MS = 10_000;
 
-/** The phases that end on their own: the answer arrives server-side. */
-export function isAwaitingPlace(phase: ReservationState): boolean {
-  return phase === "created" || phase === "booking";
-}
-
 /**
  * Calls `tick` every `ms` while `active`, and stops the moment it is not
- * (MESITA-3619: a reservation page refreshes while Booking). The state change
+ * (MESITA-3619: a reservation page refreshes while Pending or Calling). The state change
  * happens in the interval's callback, never in the effect body, so it passes
  * Next 16's set-state-in-effect rule. A hidden tab skips its ticks.
  */

@@ -1,17 +1,8 @@
 // Reservation entity. Booking metadata only — no money fields.
 
-import type { TicketStatus } from "@/lib/ticket-status";
+import type { TicketStatusKey } from "@mesita/place-profile/lib/ticket-catalog";
 
-// The booking lifecycle the app renders. Derived from the DB row in
-// lib/reservations-adapter.ts (reservationPhase) — never stored as-is:
-//   created → booking → confirmed → passed, with cancelled / failed as exits.
-export type ReservationState =
-  | "created"
-  | "booking"
-  | "confirmed"
-  | "passed"
-  | "cancelled"
-  | "failed";
+import type { TicketStatus } from "@/lib/ticket-status";
 
 type ReservationAlternative = {
   time: string;
@@ -26,9 +17,13 @@ export type ReservationItem = {
   placePhoto: string | null;
   when: string;
   partySize: number;
-  state: ReservationState;
-  /** The ONE status the row and the page show (MESITA-5282). */
-  status: TicketStatus;
+  /** The reservation's status key in the ticket catalog (MESITA-5580):
+   *  pending · calling · confirmed · declined · cancelled · expired ·
+   *  completed. `status.key`, kept beside it for the screens' branches. */
+  state: TicketStatusKey<"reservation">;
+  /** The ONE status the row and the page show (MESITA-5282), from the
+   *  catalog: its label and its colour. */
+  status: TicketStatus<"reservation">;
   stateNote?: string;
   /** The 8-digit code the Reservationist speaks on calls (live rows only). */
   referenceCode?: string;

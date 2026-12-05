@@ -65,7 +65,7 @@ import { href } from "@/lib/routes/href";
 import { ticketsHref, type TicketKind } from "@/lib/ticket-kinds";
 import { reportError } from "@/lib/report-error";
 import { toReservationItem } from "@/lib/reservations-adapter";
-import { reservationStatus } from "@/lib/reservation-status";
+import { isOver } from "@/lib/reservation-status";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { useCachedQuery } from "@/lib/use-cached-query";
 import {
@@ -80,7 +80,6 @@ import {
   ActivityRow,
   ActivityRows,
   ActivityRowsSkeleton,
-  type StatusTone,
 } from "./ActivityRow";
 
 /** Each reservations read brings at most this many (the EF's cap). */
@@ -93,21 +92,16 @@ type ReservationsRead = { rows: EFReservationRow[]; full: boolean };
 
 function reservationRows(rows: EFReservationRow[], nowMs: number): Row[] {
   return rows.map((row) => {
-    const item = toReservationItem(row);
-    const live =
-      item.state === "created" ||
-      item.state === "booking" ||
-      item.state === "confirmed";
+    const item = toReservationItem(row, nowMs);
     const at = item.reservedAt ?? row.reserved_at;
-    // ONE STATUS, ROW AND PAGE ALIKE (MESITA-5282, tickets audit #4,
-    // MESITA-5314): the row wears the page's status at this instant, so a
-    // confirmed table stays Confirmed and Upcoming for the 4 hours after its
-    // time (you're still at the table) and reads Passed after, as its page
-    // does. A live booking whose time came reads Not booked there.
-    const status: { label: string; tone: StatusTone } = reservationStatus(row, nowMs);
-    const upcoming = live && status.tone !== "grey";
-    // PASSED, SAID LIKE CANCELLED (MESITA-4125): over, dimmed like cancelled.
-    const passed = item.state === "passed" || (live && !upcoming);
+    // ONE STATUS, ROW AND PAGE ALIKE, FROM THE CATALOG (MESITA-5282,
+    // MESITA-5314, MESITA-5580): the row wears the page's status. A confirmed
+    // table stays Confirmed and Upcoming for the 4 hours after its time
+    // (you're still at the table) and reads Completed after; a booking whose
+    // time came reads Expired.
+    const status = item.status;
+    // Upcoming until the catalog says nothing more happens to it.
+    const upcoming = !isOver(status.key);
     return {
       key: `r-${row.id}`,
       type: "reservations",
@@ -122,7 +116,8 @@ function reservationRows(rows: EFReservationRow[], nowMs: number): Row[] {
       // reference number lives on the reservation's own page.
       big: "",
       line: join(item.when, `${item.partySize} ${item.partySize === 1 ? "person" : "people"}`),
-      dim: passed || item.state === "cancelled" || item.state === "failed",
+      // OVER, SAID LIKE CANCELLED (MESITA-4125): dimmed.
+      dim: !upcoming,
       href: href("reservation", { id: row.id }),
     };
   });

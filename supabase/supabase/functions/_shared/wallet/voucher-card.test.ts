@@ -8,7 +8,7 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { type PurchaseCardRow, type PurchaseStore, settlePurchaseByPaymentIntent } from "./purchase-pi.ts";
 import { ownCard } from "../bills/tab-card.ts";
-import { runVoucherCard, threeDSecureFor, voucherBuyGate } from "./voucher-card.ts";
+import { replayStatus, runVoucherCard, threeDSecureFor, voucherBuyGate } from "./voucher-card.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 
 type Call = { method: string; path: string; params?: Record<string, unknown>; opts?: Record<string, unknown> };
@@ -188,6 +188,90 @@ Deno.test("voucher card: a double tap (the same row again) only reads its PI: no
   const again = await runVoucherCard(paid.store, none.stripe, ARGS);
   assert(again.ok);
   assertEquals(none.calls.length, 0);
+});
+
+// MESITA-5629 (money): the same tap again on a purchase under review. A
+// `needs_review` row with `paid_at` null was never paid: the step answers
+// processing, never succeeded, and only answers.
+const noStripe = () =>
+  fakeStripe(() => {
+    throw new Error("no stripe call expected");
+  });
+
+Deno.test("replay under review: needs_review with paid_at null answers processing on the card path and the express path; nothing charged, credited or released", async () => {
+  const card = fakeStore(row({ status: "needs_review", paid_at: null, stripe_payment_intent_id: "pi_r" }));
+  const none = noStripe();
+  const res = await runVoucherCard(card.store, none.stripe, ARGS);
+  assert(res.ok && "card" in res);
+  assertEquals(res.card, { status: "processing", payment_intent_id: "pi_r" });
+
+  const express = fakeStore(row({ status: "needs_review", paid_at: null, stripe_payment_intent_id: "pi_r", pay_source: "express", pay_with: "apple_pay" }));
+  const ex = await runVoucherCard(express.store, none.stripe, ARGS);
+  assert(ex.ok && "express" in ex);
+  assertEquals(ex.express, { status: "processing", payment_intent_id: "pi_r" });
+
+  assertEquals(none.calls.length, 0);
+  assertEquals([...card.log, ...express.log], []);
+  assertEquals(card.now().status, "needs_review");
+  assertEquals(express.now().status, "needs_review");
+});
+
+Deno.test("replay under review: two taps at once both answer processing and write nothing", async () => {
+  const s = fakeStore(row({ status: "needs_review", stripe_payment_intent_id: "pi_r" }));
+  const none = noStripe();
+  const both = await Promise.all([runVoucherCard(s.store, none.stripe, ARGS), runVoucherCard(s.store, none.stripe, ARGS)]);
+  for (const res of both) {
+    assert(res.ok && "card" in res);
+    assertEquals(res.card.status, "processing");
+  }
+  assertEquals(none.calls.length, 0);
+  assertEquals(s.log, []);
+  assertEquals(s.now().status, "needs_review");
+});
+
+Deno.test("replay: paid, refunded, partly refunded, and needs_review with paid_at set still answer succeeded, on both paths, with no Stripe call", async () => {
+  const paidAt = new Date(NOW).toISOString();
+  const none = noStripe();
+  for (const status of ["paid", "refunded", "partly_refunded", "needs_review"]) {
+    const s = fakeStore(row({ status, paid_at: paidAt, stripe_payment_intent_id: "pi_p" }));
+    const res = await runVoucherCard(s.store, none.stripe, ARGS);
+    assert(res.ok && "card" in res);
+    assertEquals(res.card, { status: "succeeded", payment_intent_id: "pi_p" });
+    assertEquals(s.log, []);
+  }
+  const e = fakeStore(row({ status: "needs_review", paid_at: paidAt, stripe_payment_intent_id: "pi_p", pay_source: "express", pay_with: "google_pay" }));
+  const ex = await runVoucherCard(e.store, none.stripe, ARGS);
+  assert(ex.ok && "express" in ex);
+  assertEquals(ex.express, { status: "succeeded", payment_intent_id: "pi_p", pay_with: "google_pay" });
+  assertEquals(none.calls.length, 0);
+});
+
+Deno.test("replay under review, basket: one row never paid makes the whole purchase processing, whatever the others say", async () => {
+  const paidAt = new Date(NOW).toISOString();
+  const follower = (id: string, over: Partial<PurchaseCardRow>) => row({ id, voucher: "voucher_200", amount_cents: 10000, bonus_cents: 1000, stripe_payment_intent_id: "pi_b", ...over });
+  const none = noStripe();
+  // The lead paid, a follower under review.
+  const a = fakeStore(row({ status: "paid", paid_at: paidAt, stripe_payment_intent_id: "pi_b" }), [follower(F1, { status: "paid", paid_at: paidAt }), follower(F2, { status: "needs_review", paid_at: null })]);
+  // The lead under review, a follower still open: no Stripe read either.
+  const b = fakeStore(row({ status: "needs_review", paid_at: null, stripe_payment_intent_id: "pi_b" }), [follower(F1, { status: "open" })]);
+  for (const s of [a, b]) {
+    const res = await runVoucherCard(s.store, none.stripe, ARGS);
+    assert(res.ok && "card" in res);
+    assertEquals(res.card, { status: "processing", payment_intent_id: "pi_b" });
+    assertEquals(s.log, []);
+  }
+  assertEquals(none.calls.length, 0);
+});
+
+Deno.test("replayStatus: the stored rows of one purchase, by the poll's rule", () => {
+  assertEquals(replayStatus([{ status: "paid" }, { status: "refunded" }, { status: "partly_refunded" }]), "paid");
+  assertEquals(replayStatus([{ status: "needs_review", paid_at: "2026-11-09T20:00:00Z" }]), "paid");
+  assertEquals(replayStatus([{ status: "needs_review", paid_at: null }]), "processing");
+  assertEquals(replayStatus([{ status: "needs_review" }]), "processing");
+  assertEquals(replayStatus([{ status: "paid" }, { status: "needs_review", paid_at: null }]), "processing");
+  assertEquals(replayStatus([{ status: "open" }]), null);
+  assertEquals(replayStatus([{ status: "paid" }, { status: "open" }]), null);
+  assertEquals(replayStatus([{ status: "paid" }, { status: "failed" }]), null);
 });
 
 Deno.test("voucher card: the twin request still talking to Stripe answers in_progress and never releases the row", async () => {

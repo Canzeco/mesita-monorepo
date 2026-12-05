@@ -12,6 +12,10 @@ import { readConfigSection, writeConfigSection } from "./config-sections.ts";
 type Row = Record<string, unknown>;
 const USER = "11111111-2222-3333-4444-555555555555";
 
+/** The row's nth updated_at: a real timestamp, as Postgres stamps it. A stamp
+ *  that is not one never reaches the write (MESITA-5631). */
+const stamp = (n: number) => `2026-12-04T10:00:${String(n).padStart(2, "0")}.000Z`;
+
 /** The one app_config chain, with a real `where updated_at = $expected`: a
  *  filter that does not match writes nothing. `beforeWrite` runs between a
  *  handler's read and its write, where a racing save lands. */
@@ -33,7 +37,7 @@ function fakeAdmin(row: Row, hooks: { beforeWrite?: () => void } = {}): Supabase
           const land = () => {
             hooks.beforeWrite?.();
             const match = filters.every(([c, v]) => c === "id" || row[c] === v);
-            if (match) Object.assign(row, patch, { updated_at: `stamp-${++writes}` });
+            if (match) Object.assign(row, patch, { updated_at: stamp(++writes) });
             return match;
           };
           // deno-lint-ignore no-explicit-any
@@ -131,7 +135,7 @@ Deno.test("money: the grace keys read today's Pay Bill constants until saved", a
     const s = moneySectionFrom(stored);
     assertEquals([s.guest_grace_seconds, s.waiter_grace_seconds], [180, 60]);
   }
-  const res = await readConfigSection(fakeAdmin({ money_config: null, updated_at: "stamp-0" }), "money");
+  const res = await readConfigSection(fakeAdmin({ money_config: null, updated_at: stamp(0) }), "money");
   assertEquals(res.status, 200);
   assertEquals(await res.json(), {
     ok: true,
@@ -142,7 +146,7 @@ Deno.test("money: the grace keys read today's Pay Bill constants until saved", a
       guest_grace_seconds: 180,
       waiter_grace_seconds: 60,
     },
-    updatedAt: "stamp-0",
+    updatedAt: stamp(0),
   });
 });
 
@@ -161,7 +165,7 @@ Deno.test("money: the section and the wallet's reader agree on the keys they sha
 Deno.test("money: a save leaves the blob's other keys as they were", async () => {
   const row: Row = {
     money_config: { buying_paused: true, sending_live: true, settle_rows: 20, settle_give_up_ticks: 12, express_wallets: ["apple_pay"] },
-    updated_at: "stamp-0",
+    updated_at: stamp(0),
     updated_by: null,
   };
   const res = await save(fakeAdmin(row), {
@@ -187,23 +191,23 @@ Deno.test("money: a save leaves the blob's other keys as they were", async () =>
     guest_grace_seconds: 30,
     waiter_grace_seconds: 15,
   });
-  assertEquals(payload.updatedAt, "stamp-1");
+  assertEquals(payload.updatedAt, stamp(1));
 });
 
 Deno.test("money: a refused save writes nothing", async () => {
-  const row: Row = { money_config: { buying_paused: true }, updated_at: "stamp-0", updated_by: null };
+  const row: Row = { money_config: { buying_paused: true }, updated_at: stamp(0), updated_by: null };
   for (const config of [{ guest_pay_window_minutes: 121 }, { express_wallets: ["paypal"] }, { waiter_grace_seconds: -1 }, "x"]) {
     const res = await save(fakeAdmin(row), { config });
     assertEquals(res.status, 400);
     assertEquals((await res.json()).ok, false);
   }
-  assertEquals(row, { money_config: { buying_paused: true }, updated_at: "stamp-0", updated_by: null });
+  assertEquals(row, { money_config: { buying_paused: true }, updated_at: stamp(0), updated_by: null });
 });
 
 // ── Two saves at once ───────────────────────────────────────────────────────
 
 Deno.test("money: a save that lands between another's read and write is not overwritten", async () => {
-  const row: Row = { money_config: { buying_paused: false }, updated_at: "stamp-0", updated_by: null };
+  const row: Row = { money_config: { buying_paused: false }, updated_at: stamp(0), updated_by: null };
   // The racing save: someone pauses buying after this handler read the blob
   // and before it wrote. Without the condition on updated_at the handler
   // would write its stale copy back and un-pause buying.
@@ -213,7 +217,7 @@ Deno.test("money: a save that lands between another's read and write is not over
       if (raced) return;
       raced = true;
       row.money_config = { buying_paused: true };
-      row.updated_at = "stamp-racer";
+      row.updated_at = stamp(59);
     },
   });
   const res = await save(admin, { config: { guest_pay_window_minutes: 30 } });
@@ -227,7 +231,7 @@ Deno.test("money: a save that lands between another's read and write is not over
 });
 
 Deno.test("money: two saves fired together, one lands and one is told to reload", async () => {
-  const row: Row = { money_config: { sending_live: true }, updated_at: "stamp-0", updated_by: null };
+  const row: Row = { money_config: { sending_live: true }, updated_at: stamp(0), updated_by: null };
   const admin = fakeAdmin(row);
   const [a, b] = await Promise.all([
     save(admin, { config: { buying_paused: true } }),
@@ -242,11 +246,11 @@ Deno.test("money: two saves fired together, one lands and one is told to reload"
 });
 
 Deno.test("money: a stale page's expectedUpdatedAt is refused, a fresh one lands", async () => {
-  const row: Row = { money_config: null, updated_at: "stamp-0", updated_by: null };
+  const row: Row = { money_config: null, updated_at: stamp(0), updated_by: null };
   const admin = fakeAdmin(row);
-  const first = await save(admin, { config: { buying_paused: true }, expectedUpdatedAt: "stamp-0" });
+  const first = await save(admin, { config: { buying_paused: true }, expectedUpdatedAt: stamp(0) });
   assertEquals(first.status, 200);
-  const stale = await save(admin, { config: { buying_paused: false }, expectedUpdatedAt: "stamp-0" });
+  const stale = await save(admin, { config: { buying_paused: false }, expectedUpdatedAt: stamp(0) });
   assertEquals(stale.status, 409);
   assertEquals((row.money_config as Row).buying_paused, true);
   const fresh = await save(admin, { config: { buying_paused: false }, expectedUpdatedAt: (await first.json()).updatedAt });

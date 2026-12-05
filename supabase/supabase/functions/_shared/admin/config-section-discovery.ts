@@ -9,11 +9,13 @@
 //    `params.mix`) or a card that sends one slice never deletes another
 //    card's keys. The normalizer then rebuilds the typed keys and keeps the
 //    rest (`normalizeDiscoveryConfig`).
-// 2. A STALE PAGE CANNOT OVERWRITE A NEWER SAVE (H-3, DX-g). With
-//    `expectedUpdatedAt` (the `updatedAt` the page loaded) the write is
-//    `update … where id = 1 and updated_at = $expected`; zero rows is 409
+// 2. A STALE PAGE CANNOT OVERWRITE A NEWER SAVE (H-3, DX-g). The write is
+//    always `update … where id = 1 and updated_at = $expected`, with
+//    `expectedUpdatedAt` the `updatedAt` the page loaded; zero rows is 409
 //    `{ ok: false, code: "config_conflict", error: "config changed, reload" }`.
-//    Without it the write is unconditional, as before (older consoles).
+//    A save that sends no stamp gets the same 409 and writes nothing
+//    (MESITA-5631): written blind it would land over another admin's save. A
+//    stamp that is not a timestamp is 400.
 //
 // 3. THE LIKES RANKING PARAMETERS ARE REFUSED, NOT CLAMPED (MESITA-5588).
 //    `social` merges one level down like `params` and `map`, so the Social
@@ -25,7 +27,12 @@
 import { asRecord } from "../core/config-coerce.ts";
 import { socialLikesError } from "../discovery/discovery-config.ts";
 import { jsonError, jsonOk } from "../core/http.ts";
-import { readAppConfig, writeAppConfig } from "./write-config.ts";
+import {
+  readAppConfig,
+  readExpectedUpdatedAt,
+  stampRequired,
+  writeAppConfig,
+} from "./write-config.ts";
 import {
   appConfigMissing,
   type ConfigSection,
@@ -50,10 +57,9 @@ export async function writeDiscoverySection(
   ctx: SectionWriteContext,
   section: ConfigSection,
 ): Promise<Response> {
-  const expected = ctx.body.expectedUpdatedAt;
-  if (expected !== undefined && expected !== null && typeof expected !== "string") {
-    return jsonError("expectedUpdatedAt must be the updatedAt string the page loaded", 400);
-  }
+  const expected = readExpectedUpdatedAt(ctx.body.expectedUpdatedAt);
+  if (!expected.ok) return expected.response;
+  if (expected.stamp === null) return stampRequired();
   const refused = socialLikesError(asRecord(ctx.body.config).social);
   if (refused) return jsonError(refused, 400);
   const cur = await readAppConfig(ctx.admin, `${section.column}, updated_at`, `${section.column}_read`);
@@ -65,7 +71,7 @@ export async function writeDiscoverySection(
     { [section.column]: next, updated_by: ctx.userId },
     `${section.column}, updated_at`,
     `${section.column}_update`,
-    typeof expected === "string" ? { expectedUpdatedAt: expected } : {},
+    { expectedUpdatedAt: expected.stamp },
   );
   if (!res.ok) return res.response;
   return jsonOk({

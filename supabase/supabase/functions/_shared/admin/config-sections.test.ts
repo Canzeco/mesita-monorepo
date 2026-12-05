@@ -28,9 +28,14 @@ import {
   readConfigSection,
   writeConfigSection,
 } from "./config-sections.ts";
+import { isIsoTimestamp, writeAppConfig } from "./write-config.ts";
 
 const STAMP = "2026-09-09T00:00:00.000Z";
 const USER = "11111111-2222-3333-4444-555555555555";
+
+/** The row's updated_at after its nth write: a real timestamp, one second
+ *  on per write, as the row's trigger stamps it. */
+const stampAfter = (n: number) => new Date(Date.parse(STAMP) + n * 1000).toISOString();
 
 type Row = Record<string, unknown>;
 
@@ -84,7 +89,7 @@ function fakeAdmin(row: Row): SupabaseClient {
           const filters: Array<[string, unknown]> = [];
           const land = () => {
             const match = filters.every(([c, v]) => c === "id" || row[c] === v);
-            if (match) Object.assign(row, patch, { updated_at: `${STAMP}+${++writes}` });
+            if (match) Object.assign(row, patch, { updated_at: stampAfter(++writes) });
             return match;
           };
           // deno-lint-ignore no-explicit-any
@@ -125,12 +130,15 @@ type SectionCase = {
 const CASES: Record<string, SectionCase> = {
   discovery: {
     // The Catalog box's Save (MESITA-2909, MESITA-3083): the half distance,
-    // the exponent, the Popularity root and the page size.
+    // the exponent, the Popularity root and the page size. The stamp the
+    // page loaded rides along: discovery refuses a save without it
+    // (MESITA-5631).
     valid: {
       config: {
         params: { proximity: { halfKm: 3, exponent: 2 }, popularity: { root: 0.5 } },
         map: { catalogPageSize: 30 },
       },
+      expectedUpdatedAt: STAMP,
     },
     assertSaved: (saved) => {
       const c = saved.config as Row;
@@ -154,6 +162,7 @@ const CASES: Record<string, SectionCase> = {
         },
         balance: { proximity: 2 },
       },
+      expectedUpdatedAt: STAMP,
     },
     refuse: {
       clamped: (saved) => {
@@ -419,7 +428,10 @@ Deno.test("discovery: an old-shape save keeps params.recipes, params.mix and ret
     {
       admin: fakeAdmin(row),
       userId: USER,
-      body: { config: { params: { proximity: { halfKm: 2, exponent: 1 }, popularity: { root: 0.5 } }, map: { placesShown: 30 } } },
+      body: {
+        config: { params: { proximity: { halfKm: 2, exponent: 1 }, popularity: { root: 0.5 } }, map: { placesShown: 30 } },
+        expectedUpdatedAt: STAMP,
+      },
     },
     "discovery",
   );
@@ -446,7 +458,11 @@ Deno.test("discovery: saving one card never drops another's keys, in either orde
   for (const order of [[mixing, mapCard], [mapCard, mixing]]) {
     row.discovery_config = null;
     for (const b of order) {
-      const res = await writeConfigSection({ admin, userId: USER, body: b }, "discovery");
+      // One page, two cards: each save carries the stamp the one before left.
+      const res = await writeConfigSection(
+        { admin, userId: USER, body: { ...b, expectedUpdatedAt: row.updated_at } },
+        "discovery",
+      );
       assertEquals(res.status, 200);
     }
     const c = row.discovery_config as Row;
@@ -564,6 +580,121 @@ Deno.test("flags: a save with no expectedUpdatedAt gets 409 config_conflict and 
   assertEquals(row.feature_flags, { credit_account_document: false, genesis_onboard: false });
 });
 
+// ── MESITA-5631: a discovery save with no stamp is refused, never written
+// blind; a stamp that is not a timestamp is 400 on every section that takes one
+
+Deno.test("discovery: a save with no expectedUpdatedAt gets 409 config_conflict and writes nothing", async () => {
+  const row = seedRow();
+  row.discovery_config = { params: { mix: { adEvery: 3 } } };
+  const admin = fakeAdmin(row);
+  const before = structuredClone(row);
+  for (const stamp of [{}, { expectedUpdatedAt: null }, { expectedUpdatedAt: "" }]) {
+    const res = await writeConfigSection(
+      { admin, userId: USER, body: { config: { params: { mix: { adEvery: 9 } } }, ...stamp } },
+      "discovery",
+    );
+    assertEquals(res.status, 409, `a save with ${JSON.stringify(stamp)} was not refused`);
+    const refused = await body(res);
+    assertEquals([refused.ok, refused.code], [false, "config_conflict"]);
+    assertEquals(row, before, `a save with ${JSON.stringify(stamp)} still wrote`);
+  }
+  // The same save with the stamp the page loaded lands.
+  const ok = await writeConfigSection(
+    { admin, userId: USER, body: { config: { params: { mix: { adEvery: 9 } } }, expectedUpdatedAt: STAMP } },
+    "discovery",
+  );
+  assertEquals(ok.status, 200);
+  assertEquals((((row.discovery_config as Row).params as Row).mix as Row).adEvery, 9);
+});
+
+/** A save each stamped section takes when its stamp is the row's. */
+const STAMPED_SAVES: Record<string, Row> = {
+  flags: { genesis_onboard: true },
+  discovery: { params: { mix: { adEvery: 9 } } },
+  money: { buying_paused: true },
+  checkout_copy: { invoice: { en: "Ask the restaurant." } },
+};
+
+for (const [key, config] of Object.entries(STAMPED_SAVES)) {
+  Deno.test(`${key}: a stamp that is not a timestamp is 400 and writes nothing; the row's own stamp lands`, async () => {
+    const row = seedRow();
+    const admin = fakeAdmin(row);
+    const before = structuredClone(row);
+    for (
+      const bad of [
+        " ",
+        "abc",
+        "2026-09-09",
+        "2026-09-09T00:00:00",
+        "2026-02-30T00:00:00.000Z",
+        "2026-09-09T25:00:00.000Z",
+        ` ${STAMP}`,
+        `${STAMP}; drop table app_config`,
+        12,
+        true,
+        { at: STAMP },
+      ]
+    ) {
+      const res = await writeConfigSection(
+        { admin, userId: USER, body: { config, expectedUpdatedAt: bad } },
+        key,
+      );
+      const refused = await body(res);
+      assertEquals(res.status, 400, `${key} answered ${res.status} to ${JSON.stringify(bad)}: ${JSON.stringify(refused)}`);
+      assertEquals(refused.ok, false);
+      assertStringIncludes(String(refused.error), "expectedUpdatedAt");
+      assertEquals(row, before, `${key} wrote on the stamp ${JSON.stringify(bad)}`);
+    }
+    // A stale stamp, well formed, is still the 409.
+    const stale = await writeConfigSection(
+      { admin, userId: USER, body: { config, expectedUpdatedAt: "2026-09-08T00:00:00.000Z" } },
+      key,
+    );
+    assertEquals(stale.status, 409);
+    assertEquals((await body(stale)).code, "config_conflict");
+    assertEquals(row, before);
+    // The current one lands.
+    const ok = await writeConfigSection(
+      { admin, userId: USER, body: { config, expectedUpdatedAt: STAMP } },
+      key,
+    );
+    assertEquals(ok.status, 200);
+    assert(row.updated_at !== STAMP, "the save did not move updatedAt");
+  });
+}
+
+Deno.test("the stamp check takes updated_at as Postgres and the console hand it back", () => {
+  for (
+    const good of [
+      "2026-12-04T10:00:00.123456+00:00",
+      "2026-12-04T10:00:00+00:00",
+      "2026-12-04T10:00:00.000Z",
+      "2026-12-04 10:00:00.123456+00",
+      "2024-02-29T23:59:59.9-06:00",
+    ]
+  ) {
+    assert(isIsoTimestamp(good), `${good} was refused`);
+  }
+  for (const bad of ["", " ", "abc", "2026-12-04", "2026-12-04T10:00:00", "2025-02-29T00:00:00Z", "2026-13-01T00:00:00Z"]) {
+    assert(!isIsoTimestamp(bad), `${JSON.stringify(bad)} was taken`);
+  }
+});
+
+Deno.test("the door itself refuses a stamp that is not a timestamp before any write", async () => {
+  const row = seedRow();
+  const before = structuredClone(row);
+  const res = await writeAppConfig(
+    fakeAdmin(row),
+    { feature_flags: { genesis_onboard: true } },
+    "feature_flags, updated_at",
+    "feature_flags_update",
+    { expectedUpdatedAt: "abc" },
+  );
+  assert(!res.ok);
+  assertEquals(res.response.status, 400);
+  assertEquals(row, before);
+});
+
 // ── MESITA-5588: the likes ranking parameters are saved or refused, and the
 // Social box's latestEvents save and theirs never erase each other ──────────
 
@@ -571,7 +702,11 @@ Deno.test("discovery: valid likes parameters land, an out-of-range one is 400 an
   const row = seedRow();
   row.discovery_config = { social: { latestEvents: 30 } };
   const admin = fakeAdmin(row);
-  const save = (social: Row) => writeConfigSection({ admin, userId: USER, body: { config: { social } } }, "discovery");
+  const save = (social: Row) =>
+    writeConfigSection(
+      { admin, userId: USER, body: { config: { social }, expectedUpdatedAt: row.updated_at } },
+      "discovery",
+    );
 
   const ok = await save({ halfLifeHours: 24, followerCap: 5000, unknownFollowers: 50 });
   assertEquals(ok.status, 200);

@@ -1,0 +1,168 @@
+-- MESITA-5621 — two senders at once for one reservation outcome: one takes the
+-- try, the other takes nothing. The outcome's own run and a device registering
+-- at the same moment are two such senders; before this the second one read
+-- "not sent" and pushed again. This file runs the race for real: two more
+-- database sessions (dblink), the first left uncommitted while the second
+-- starts. Once for the first try (no row yet) and once for a later try (the
+-- row exists and its claim was given back).
+--
+-- NOT wrapped in begin/rollback like its neighbours: the other two sessions
+-- only see committed rows, so what they write is committed and deleted at the
+-- end (and at the start, for a run that died halfway). The one reservation id
+-- is 00000000-0000-4000-8003-000000005621; consumer_push_sends has no foreign
+-- key, so no other fixture exists.
+
+-- ── Local stack only (MESITA-5593) ──
+-- This file commits rows, so it must never run on production. It stops here,
+-- before it creates anything, unless BOTH are true of the server:
+--   · it does not serve TLS (`ssl` is off). The local stack's Postgres has no
+--     certificate; the cloud project's always has one, and `ssl` is a server
+--     setting no session or role can change;
+--   · it answers on a socket, loopback or a private address (Docker's).
+-- psql keeps going after an error unless told to stop; pg_prove tells it, a
+-- bare `psql -f` does not, so the file says it too.
+\set ON_ERROR_STOP on
+do $guard$
+declare
+  v_addr inet := inet_server_addr();  -- null over a unix socket
+  v_private boolean;
+begin
+  v_private := v_addr is null
+    or v_addr <<= any (array['127.0.0.0/8', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16',
+                             '::1/128', 'fc00::/7', 'fe80::/10']::inet[]);
+  if current_setting('ssl') is distinct from 'off' or not v_private then
+    raise exception 'consumer_push_send_claim_concurrent.test.sql refuses to run: this server is not the local stack (ssl=%, server address %). It commits its fixtures, so it only runs with `supabase test db --local`.',
+      current_setting('ssl'), coalesce(host(v_addr), 'unix socket');
+  end if;
+end
+$guard$;
+
+create extension if not exists pgtap with schema public;
+
+-- dblink lives only in this throwaway database: no migration installs it.
+create temp table race_ext as
+  select exists (select 1 from pg_extension where extname = 'dblink') as was_installed;
+create extension if not exists dblink with schema extensions;
+
+create function pg_temp.sweep() returns void language sql as $$
+  delete from public.consumer_push_sends where reservation_id = '00000000-0000-4000-8003-000000005621';
+$$;
+
+-- The other sessions reach this same server by the address this one came in
+-- on (never loopback: a role that is not a superuser may only open a dblink
+-- that the server asks a password for). postgres/postgres is the local stack.
+create function pg_temp.conn() returns text language sql as $$
+  select format('host=%s port=%s dbname=%s user=%s password=postgres',
+                coalesce(host(inet_server_addr()), '127.0.0.1'), coalesce(inet_server_port(), 5432),
+                current_database(), current_user);
+$$;
+
+-- One sender asking for the try, as text.
+create function pg_temp.claim() returns text language sql as $$
+  select $q$select public.consumer_push_send_claim('00000000-0000-4000-8003-000000005621', 'confirmed')$q$;
+$$;
+
+-- True once the session p_pid is waiting for a lock.
+create function pg_temp.waits_for_lock(p_pid integer) returns boolean language plpgsql as $$
+declare
+  v_until timestamptz := clock_timestamp() + interval '15 seconds';
+begin
+  loop
+    if exists (select 1 from pg_locks where pid = p_pid and not granted) then
+      return true;
+    end if;
+    if clock_timestamp() > v_until then return false; end if;
+    perform pg_sleep(0.02);
+  end loop;
+end;
+$$;
+
+create function pg_temp.tries() returns integer language sql as $$
+  select coalesce((select attempts from public.consumer_push_sends
+                    where reservation_id = '00000000-0000-4000-8003-000000005621' and outcome = 'confirmed'), 0);
+$$;
+
+select plan(10);
+
+select pg_temp.sweep();
+
+-- (dblink's own answers, OK and BEGIN, stay out of the TAP stream: perform.)
+do $$
+begin
+  perform extensions.dblink_connect('race_a', pg_temp.conn());
+  perform extensions.dblink_connect('race_b', pg_temp.conn());
+end;
+$$;
+create temp table race_b as
+  select pid from extensions.dblink('race_b', 'select pg_backend_pid()') as t(pid integer);
+
+-- ━━━ The first try: A claims and has not committed; B claims ━━━━━━━━━━━━━━━━━
+
+do $$ begin perform extensions.dblink_exec('race_a', 'begin'); end; $$;
+select is(
+  (select r from extensions.dblink('race_a', pg_temp.claim()) as t(r boolean)),
+  true, 'the first sender takes the try');
+select is(pg_temp.tries(), 0,
+  'no other session sees it yet: a sender that read the row and then wrote it would send too');
+
+do $$ begin perform extensions.dblink_send_query('race_b', pg_temp.claim()); end; $$;
+select ok(pg_temp.waits_for_lock((select pid from race_b)),
+  'the second sender, started while the first is in flight, waits on the same outcome');
+
+do $$ begin perform extensions.dblink_exec('race_a', 'commit'); end; $$;
+
+select is(
+  (select r from extensions.dblink_get_result('race_b') as t(r boolean)),
+  false, 'once the first commits, the second takes nothing: it sends no push');
+select is(pg_temp.tries(), 1, 'and one try was used, not two');
+
+-- ━━━ A later try: Expo refused the first, the claim was given back ━━━━━━━━━━━━
+
+update public.consumer_push_sends set claimed_at = null
+ where reservation_id = '00000000-0000-4000-8003-000000005621' and outcome = 'confirmed';
+-- A fresh session for B: the old one still holds the first answer's tail.
+do $$
+begin
+  perform extensions.dblink_disconnect('race_b');
+  perform extensions.dblink_connect('race_b', pg_temp.conn());
+end;
+$$;
+truncate race_b;
+insert into race_b select pid from extensions.dblink('race_b', 'select pg_backend_pid()') as t(pid integer);
+
+do $$ begin perform extensions.dblink_exec('race_a', 'begin'); end; $$;
+select is(
+  (select r from extensions.dblink('race_a', pg_temp.claim()) as t(r boolean)),
+  true, 'the claim given back is taken by the next sender');
+
+do $$ begin perform extensions.dblink_send_query('race_b', pg_temp.claim()); end; $$;
+select ok(pg_temp.waits_for_lock((select pid from race_b)),
+  'a sender started while that one is in flight waits on the row');
+
+do $$ begin perform extensions.dblink_exec('race_a', 'commit'); end; $$;
+
+select is(
+  (select r from extensions.dblink_get_result('race_b') as t(r boolean)),
+  false, 'and takes nothing once it sees the claim');
+select is(pg_temp.tries(), 2, 'the second try was counted once');
+select ok(
+  (select claimed_at is not null and sent_at is null from public.consumer_push_sends
+    where reservation_id = '00000000-0000-4000-8003-000000005621' and outcome = 'confirmed'),
+  'and the outcome is held by the sender that took it');
+
+-- ━━━ Leave nothing behind ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+do $$
+begin
+  perform extensions.dblink_disconnect('race_a');
+  perform extensions.dblink_disconnect('race_b');
+end;
+$$;
+select pg_temp.sweep();
+do $$
+begin
+  if not (select was_installed from race_ext) then drop extension dblink; end if;
+end;
+$$;
+
+select * from finish();

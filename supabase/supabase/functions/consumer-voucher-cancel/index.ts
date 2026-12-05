@@ -5,15 +5,17 @@
 // the place's account FIRST and releases the row only when Stripe says
 // canceled, so the guest never pays the bill twice. A PaymentIntent that
 // already succeeded answers credited (the credit is written now, once, and
-// applies to the bill, re-priced at once, MESITA-5422); one the bank is
-// still processing answers 409
-// in_progress. Only the signed-in guest's own purchase. Money code: pinned
-// by _shared/voucher-purchase.test.ts.
+// applies to the bill, re-priced at once, MESITA-5422). Two cases answer
+// 409 in_progress, and neither cancels, credits nor releases anything: a
+// PaymentIntent the bank is still processing, and a purchase under review
+// that was never paid (`needs_review`, `paid_at` null, MESITA-5611), which
+// Admin's retry settle decides. Only the signed-in guest's own purchase.
+// Money code: pinned by _shared/wallet/voucher-purchase.test.ts.
 //
 // Body: { purchase_id: uuid }
 // Response: { ok: true, purchase_id, result: cancelled | credited }
 // Refusals: 400 bad_body (field=purchase_id) · 401 sign_in · 404 not_found ·
-//   409 in_progress · 503 payments not configured · 502 stripe_unreachable
+//   409 in_progress (the bank is still processing, or under review) · 503 payments not configured · 502 stripe_unreachable
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
@@ -53,7 +55,7 @@ serveJson("consumer-voucher-cancel", async (req) => {
   }
   console.log("[consumer-voucher-cancel]", JSON.stringify({ purchase_id: lead.id, result: res.result }));
   if (res.result === "in_progress") {
-    return json({ ok: false, code: "in_progress", error: "Your bank is still confirming. Wait a moment." }, 409);
+    return json({ ok: false, code: "in_progress", error: "This payment is still being confirmed. Wait a moment." }, 409);
   }
   // MESITA-5422: credited applies to the bill now, on both screens.
   if (res.result === "credited") await requoteLiveBill(admin, user.id, lead.place_id);
