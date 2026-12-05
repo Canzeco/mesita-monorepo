@@ -1,6 +1,6 @@
 import { Platform } from "react-native";
 
-import { BRAND, BRAND_TYPE } from "@/generated/brand";
+import { BRAND, BRAND_BETA_TAG, BRAND_TYPE } from "@/generated/brand";
 import { WEB_COLORS, WEB_RADII } from "@/generated/design-tokens";
 
 // Tokens, light only, named by meaning. Values are the web guest app's
@@ -313,6 +313,11 @@ export const type = {
   /** The cover's wordmark: text-2xl leading-none tracking-[-0.03em]. */
   coverWordmark: { ...BRAND_TYPE.wordmark, fontSize: 24, lineHeight: 24, letterSpacing: -0.72 },
 } as const;
+
+/** The Beta tag beside the wordmark (MESITA-5739): GENERATED
+ *  (assets/brand/brand.json art.betaTag), passed through so components
+ *  read it from the theme. BetaTag (components/beta-tag.tsx) draws it. */
+export const betaTag = BRAND_BETA_TAG;
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 
