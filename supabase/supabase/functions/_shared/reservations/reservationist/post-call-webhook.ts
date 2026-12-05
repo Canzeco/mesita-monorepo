@@ -23,6 +23,10 @@ export const POST_CALL_WEBHOOK = {
   events: ["transcript", "call_initiation_failure"],
   /** The event types the function then receives. */
   delivers: ["post_call_transcription", "call_initiation_failure"],
+  /** Names the door had before. A workspace webhook at one of these URLs of
+   *  this project posts to nothing: mode "webhook" deletes it (MESITA-5624).
+   *  A rename of `function` adds the old name here. */
+  retired: ["eleven-webhook-post-call"],
 } as const;
 
 /**
@@ -70,6 +74,16 @@ export function webhookAtUrl(state: PostCallState, url: string, preferId?: strin
   const hits = state.webhooks.filter((w) => w.webhook_id && w.auth_type === "hmac" && sameUrl(w.webhook_url, url));
   return hits.find((w) => w.webhook_id === preferId) ?? hits.find((w) => w.webhook_id === state.selectedId) ??
     hits[0] ?? null;
+}
+
+/** Workspace webhooks at a retired door URL of this project, never the
+ *  selected one (MESITA-5624). Another project's webhooks are not ours to judge. */
+export function retiredWebhooks(state: PostCallState, supabaseUrl: string): WorkspaceWebhook[] {
+  const base = supabaseUrl.replace(/\/+$/, "");
+  const urls = POST_CALL_WEBHOOK.retired.map((fn) => `${base}/functions/v1/${fn}`);
+  return state.webhooks.filter((w) =>
+    w.webhook_id && w.webhook_id !== state.selectedId && urls.some((u) => sameUrl(w.webhook_url, u))
+  );
 }
 
 /** Every way the live registration differs from the spec; empty = in sync. */
