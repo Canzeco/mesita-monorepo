@@ -17,6 +17,7 @@ import { json } from "../core/http.ts";
 import { MESITA_FEE_BPS_VOUCHER } from "../wallet/money.ts";
 import { type FxError, type FxRate, fxStore, fxSupported, localCents, rate4, usdRate } from "./fx.ts";
 import type { NewLine } from "./credit-line-request.ts";
+import { checkQuestionnaire, type StoredQuestionnaire } from "./credit-questionnaire.ts";
 
 /** US$1,000 · US$10,000 · US$100,000, in cents. Nothing else is requestable. */
 export const CREDIT_LINE_CATALOG_USD_CENTS = [100_000, 1_000_000, 10_000_000] as const;
@@ -34,6 +35,7 @@ export type CreditLineErrorCode =
   | "fx_stale"
   | "rate_changed"
   | "request_id_conflict"
+  | "bad_questionnaire"
   | "not_pending"
   | "not_approved"
   | "currency_mismatch"
@@ -55,6 +57,8 @@ export const CREDIT_LINE_ERRORS: Record<CreditLineErrorCode, { status: number; r
   fx_stale: { status: 503, retryable: true },
   rate_changed: { status: 409, retryable: true },
   request_id_conflict: { status: 409, retryable: false },
+  // MESITA-5598: an answer the questionnaire refuses; answers { field, reason }.
+  bad_questionnaire: { status: 400, retryable: false },
   not_pending: { status: 409, retryable: false },
   not_approved: { status: 409, retryable: false },
   currency_mismatch: { status: 409, retryable: false },
@@ -94,10 +98,14 @@ export type CreditLineRow = {
   decision_note: string | null;
   ended_at: string | null;
   end_note: string | null;
+  /** MESITA-5598: the request's questionnaire as it was asked and answered
+   *  (StoredQuestionnaire, read through storedQuestionnaire); null on a line
+   *  sent without one. Never part of a CreditLineView. */
+  questionnaire?: unknown;
 };
 
 export const CREDIT_LINE_COLUMNS =
-  "id, place_id, livemode, request_id, usd_cents, currency, fx_rate, fx_date, fx_source, local_cents, fee_min_bps, fee_max_bps, fee_bps, terms_version, status, signed_by_email, signed_at, decided_at, decision_note, ended_at, end_note";
+  "id, place_id, livemode, request_id, usd_cents, currency, fx_rate, fx_date, fx_source, local_cents, fee_min_bps, fee_max_bps, fee_bps, terms_version, status, signed_by_email, signed_at, decided_at, decision_note, ended_at, end_note, questionnaire";
 
 /** pending · live (approved, not ended) · rejected · withdrawn · ended */
 export type CreditLineState = "pending" | "live" | "rejected" | "withdrawn" | "ended";
@@ -270,12 +278,22 @@ export async function readCatalog(admin: SupabaseClient, currency: string): Prom
   };
 }
 
-/** A request's body, checked: { place_id, request_id, usd_cents, fx_date }. */
-export type CreditLineRequest = { request_id: string; usd_cents: number; fx_date: string | null };
+/** A request's body, checked: { place_id, request_id, usd_cents, fx_date,
+ *  questionnaire }. `questionnaire` is the answers checked against
+ *  credit-questionnaire.ts, or null when the body carried none (allowed until
+ *  the Business dialog sends them, MESITA-5598). */
+export type CreditLineRequest = {
+  request_id: string;
+  usd_cents: number;
+  fx_date: string | null;
+  questionnaire?: StoredQuestionnaire | null;
+};
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function parseCreditLineRequest(body: Record<string, unknown>): CreditLineRequest | { code: CreditLineErrorCode; error: string } {
+export function parseCreditLineRequest(
+  body: Record<string, unknown>,
+): CreditLineRequest | { code: CreditLineErrorCode; error: string; extra?: Record<string, unknown> } {
   const requestId = body.request_id;
   if (typeof requestId !== "string" || !UUID.test(requestId)) return { code: "bad_request", error: "request_id must be a uuid" };
   const usd = body.usd_cents;
@@ -284,7 +302,13 @@ export function parseCreditLineRequest(body: Record<string, unknown>): CreditLin
   if (fxDate !== undefined && fxDate !== null && (typeof fxDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(fxDate))) {
     return { code: "bad_request", error: "fx_date must be YYYY-MM-DD" };
   }
-  return { request_id: requestId.toLowerCase(), usd_cents: usd, fx_date: (fxDate as string | null | undefined) ?? null };
+  let questionnaire: StoredQuestionnaire | null = null;
+  if (body.questionnaire !== undefined && body.questionnaire !== null) {
+    const checked = checkQuestionnaire(body.questionnaire);
+    if (!checked.ok) return { code: checked.code, error: checked.error, extra: { field: checked.field, reason: checked.reason } };
+    questionnaire = checked.questionnaire;
+  }
+  return { request_id: requestId.toLowerCase(), usd_cents: usd, fx_date: (fxDate as string | null | undefined) ?? null, questionnaire };
 }
 
 export function inCatalog(usdCents: number): boolean {

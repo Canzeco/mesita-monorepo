@@ -12,15 +12,24 @@
 // onboarding state, _shared/business/onboarding-state.ts); US$1,000 · 10,000
 // · 100,000 only; one pending request per place per mode.
 //
-// Body: { place_id, request_id: uuid, usd_cents, fx_date?: "YYYY-MM-DD" }
+// Body: { place_id, request_id: uuid, usd_cents, fx_date?: "YYYY-MM-DD",
+//         questionnaire?: { <question key>: answer } }
 //   fx_date is the rate date the box previewed; a different server rate date
 //   answers rate_changed with the new rate so the box refreshes.
+//   questionnaire (MESITA-5598) is the credit request questionnaire's answers,
+//   one per question of _shared/business/credit-questionnaire.ts (the list
+//   business-payments-get sends). They are stored on the row as asked and
+//   answered, frozen with the signed terms. Optional until the Business
+//   dialog sends them; a request without them stores none.
 // Response: { ok: true, replay, line: CreditLineView }
 // Errors (code · HTTP): bad_request 400 · not_owner 403 · stripe_not_charging
 //   409 · needs_contract 409 · amount_not_in_catalog 400 · currency_unsupported 409 ·
 //   pending_exists 409 (line_id) · fx_unavailable 503 (retry_after_s) ·
 //   fx_stale 503 · rate_changed 409 (fx_rate, fx_date, local_cents) ·
-//   request_id_conflict 409 (line_id, usd_cents)
+//   request_id_conflict 409 (line_id, usd_cents; another amount or other
+//   answers) · bad_questionnaire 400 (field = the question's key, reason =
+//   not_an_object | unknown_question | missing | wrong_type | empty |
+//   too_long | out_of_range | not_an_option)
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJson, serveJson } from "../_shared/core/http.ts";
@@ -40,7 +49,7 @@ serveJson("business-credit-line-request", async (req) => {
   const placeId = bodyRes.body.place_id;
   if (!isUuid(placeId)) return creditLineError("bad_request", "place_id must be a Mesita place id");
   const parsed = parseCreditLineRequest(bodyRes.body);
-  if ("code" in parsed) return creditLineError(parsed.code, parsed.error);
+  if ("code" in parsed) return creditLineError(parsed.code, parsed.error, parsed.extra);
 
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;
