@@ -130,26 +130,226 @@ json_escape() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\n' ' '; }
 # Prints one target path per line and returns 0 when the command writes. Returns 1 when it
 # does not: the lobby still runs git status, deno task boot, and deno task worktree add.
 
+# The gate's reading from before it knew a quote may span lines: the fallback for a command shell_code cannot follow.
 strip_quotes() { printf '%s' "$1" | sed -E "s/'[^']*'//g; s/\"[^\"]*\"//g"; }
 
+# shell_code <command> strip|keep: the text of a command that the shell runs as commands.
+#   strip  drops what the shell only passes along: quoted strings (on one line or many), comments
+#          and heredoc bodies (a `<<` inside parentheses, such as $((1<<2)), opens none). A $(…) or `…` inside double quotes or an unquoted heredoc body is
+#          still a command and stays. A quoted word right after `>` is that redirect's target and stays.
+#   keep   keeps quoted strings and heredoc bodies too, each from the start of a line: for a
+#          command that hands its text to a shell (bash -c '…', eval "…", bash <<'EOF').
+# Returns 1 when the command ends inside a quote, a $(…) or a heredoc: the caller then reads it the old way.
+shell_code() {
+  local cmd=$1 mode=$2 out="" line rest lo chunk ch nx top prev word delim q tabs
+  local -a st dp kq hd hq ht
+  local n=0 hi=0 hn=0 cont=0
+  local sq="'" dq='"' tab=$'\t'
+  local re_c='^[^'"'"'"\$`()<#]+' re_d='^[^"\$`]+' re_h='^[^\$`]+' re_a='^([^'"'"'\]|\\.)*'"'" re_gt='>[[:space:]]*$'
+  st[0]=C; dp[0]=0; kq[0]=1
+  while IFS= read -r line || [ -n "$line" ]; do
+    lo=""; rest=$line; prev=""; cont=0
+    top=${st[$n]}
+    if [ "$top" = Q ] || [ "$top" = H ]; then
+      word=$line
+      if [ "${ht[$hi]}" = 1 ]; then while [ "${word#"$tab"}" != "$word" ]; do word=${word#"$tab"}; done; fi
+      if [ "$word" = "${hd[$hi]}" ]; then
+        n=$((n - 1)); hi=$((hi + 1))
+        if [ "$hi" -lt "$hn" ]; then
+          n=$((n + 1)); dp[$n]=0; kq[$n]=0
+          if [ "${hq[$hi]}" = 1 ]; then st[$n]=Q; else st[$n]=H; fi
+        fi
+        out+=$'\n'
+        continue
+      fi
+      if [ "$top" = Q ] || [ "$mode" = keep ]; then
+        [ "$mode" = keep ] && out+=$line
+        out+=$'\n'
+        continue
+      fi
+    fi
+    while [ -n "$rest" ]; do
+      top=${st[$n]}
+      case $top in
+        C | B)
+          if [[ $rest =~ $re_c ]]; then
+            chunk=${BASH_REMATCH[0]}; lo+=$chunk; rest=${rest:${#chunk}}; prev=${chunk:$((${#chunk} - 1))}
+            continue
+          fi
+          ch=${rest:0:1}; nx=${rest:1:1}
+          case $ch in
+            "$sq" | "$dq")
+              rest=${rest:1}; n=$((n + 1)); dp[$n]=0; kq[$n]=0
+              if [ "$ch" = "$dq" ]; then st[$n]=D; elif [ "$prev" = '$' ]; then st[$n]=A; else st[$n]=S; fi
+              if [[ $lo =~ $re_gt ]]; then kq[$n]=1; elif [ "$mode" = keep ]; then kq[$n]=1; lo+=$'\n'; fi
+              ;;
+            \\)
+              if [ -z "$nx" ]; then cont=1; rest=""; else
+                case $nx in "$sq" | "$dq" | '`') ;; *) lo+=$ch$nx ;; esac
+                rest=${rest:2}; prev=$nx
+              fi
+              ;;
+            '$')
+              if [ "$nx" = "(" ]; then lo+='$('; rest=${rest:2}; n=$((n + 1)); st[$n]=C; dp[$n]=0; kq[$n]=1; prev='('
+              else lo+='$'; rest=${rest:1}; prev='$'; fi
+              ;;
+            '`')
+              lo+='`'; rest=${rest:1}; prev='`'
+              if [ "$top" = B ]; then n=$((n - 1)); else n=$((n + 1)); st[$n]=B; dp[$n]=0; kq[$n]=1; fi
+              ;;
+            '(') lo+='('; rest=${rest:1}; prev='('; dp[$n]=$((${dp[$n]} + 1)) ;;
+            ')')
+              lo+=')'; rest=${rest:1}; prev=')'
+              if [ "${dp[$n]}" -gt 0 ]; then dp[$n]=$((${dp[$n]} - 1)); elif [ "$top" = C ] && [ "$n" -gt 0 ]; then n=$((n - 1)); fi
+              ;;
+            '#')
+              case $prev in
+                "" | ' ' | "$tab" | ';' | '&' | '|' | '(') rest="" ;;
+                *) lo+='#'; rest=${rest:1}; prev='#' ;;
+              esac
+              ;;
+            '<')
+              if [ "${rest:0:3}" = '<<<' ]; then lo+='<<<'; rest=${rest:3}; prev='<'
+              elif [ "${rest:0:2}" = '<<' ] && [ "${dp[$n]}" -eq 0 ]; then
+                rest=${rest:2}; tabs=0; delim=""; q=0
+                if [ "${rest:0:1}" = '-' ]; then tabs=1; rest=${rest:1}; fi
+                while [ "${rest:0:1}" = ' ' ] || [ "${rest:0:1}" = "$tab" ]; do rest=${rest:1}; done
+                while [ -n "$rest" ]; do
+                  ch=${rest:0:1}
+                  case $ch in
+                    "$sq" | "$dq")
+                      q=1; rest=${rest:1}
+                      if [[ $rest == *"$ch"* ]]; then delim+=${rest%%"$ch"*}; rest=${rest#*"$ch"}; else delim+=$rest; rest=""; fi
+                      ;;
+                    \\) q=1; delim+=${rest:1:1}; rest=${rest:2} ;;
+                    ' ' | "$tab" | ';' | '&' | '|' | '<' | '>' | '(' | ')') break ;;
+                    *) delim+=$ch; rest=${rest:1} ;;
+                  esac
+                done
+                if [ -n "$delim" ]; then hd[$hn]=$delim; hq[$hn]=$q; ht[$hn]=$tabs; hn=$((hn + 1)); fi
+                lo+="<<$delim"; prev=x
+              else lo+='<'; rest=${rest:1}; prev='<'; fi
+              ;;
+          esac
+          ;;
+        S)
+          if [[ $rest == *"$sq"* ]]; then
+            [ "${kq[$n]}" = 1 ] && lo+=${rest%%"$sq"*}
+            rest=${rest#*"$sq"}; n=$((n - 1)); prev=x
+          else
+            [ "${kq[$n]}" = 1 ] && lo+=$rest
+            rest=""
+          fi
+          ;;
+        A)
+          if [[ $rest =~ $re_a ]]; then
+            chunk=${BASH_REMATCH[0]}
+            [ "${kq[$n]}" = 1 ] && lo+=${chunk%"$sq"}
+            rest=${rest:${#chunk}}; n=$((n - 1)); prev=x
+          else
+            [ "${kq[$n]}" = 1 ] && lo+=$rest
+            rest=""
+          fi
+          ;;
+        D | H)
+          if [ "$top" = D ]; then chunk=$re_d; else chunk=$re_h; fi
+          if [[ $rest =~ $chunk ]]; then
+            chunk=${BASH_REMATCH[0]}
+            [ "${kq[$n]}" = 1 ] && lo+=$chunk
+            rest=${rest:${#chunk}}
+            continue
+          fi
+          ch=${rest:0:1}; nx=${rest:1:1}
+          case $ch in
+            "$dq") rest=${rest:1}; n=$((n - 1)); prev=x ;;
+            \\)
+              [ "${kq[$n]}" = 1 ] && lo+=$ch$nx
+              rest=${rest:2}
+              ;;
+            '$')
+              if [ "$nx" = "(" ]; then lo+=' $('; rest=${rest:2}; n=$((n + 1)); st[$n]=C; dp[$n]=0; kq[$n]=1; prev='('
+              else
+                [ "${kq[$n]}" = 1 ] && lo+='$'
+                rest=${rest:1}
+              fi
+              ;;
+            '`') lo+=' `'; rest=${rest:1}; prev='`'; n=$((n + 1)); st[$n]=B; dp[$n]=0; kq[$n]=1 ;;
+          esac
+          ;;
+      esac
+    done
+    top=${st[$n]}
+    out+=$lo
+    case $top in
+      S | A | D) [ "${kq[$n]}" = 1 ] && out+=$'\n' ;;
+      *)
+        [ "$cont" = 1 ] || out+=$'\n'
+        if [ "$hi" -lt "$hn" ] && [ "$top" != H ] && [ "$top" != Q ]; then
+          n=$((n + 1)); dp[$n]=0; kq[$n]=0
+          if [ "${hq[$hi]}" = 1 ]; then st[$n]=Q; else st[$n]=H; fi
+        fi
+        ;;
+    esac
+  done <<EOF
+$cmd
+EOF
+  printf '%s' "$out"
+  [ "$n" -eq 0 ] && [ "$hi" -eq "$hn" ]
+}
+
+# A command that hands text to a shell: what it quotes, or feeds through a heredoc, runs. It fails
+# closed: a shell word anywhere outside quotes counts, bare or by path (/bin/bash) and behind any
+# wrapper (env, timeout 60, sudo -u x, nohup); so do eval and source; `.` counts at a command's
+# start or behind a wrapper.
+RUNS_TEXT='(^|[^[:alnum:]_.-])((ba|z|da|k|fi)?sh|eval|source)([[:space:]]|$)|(^|[;&|`(]|&&|\|\|)[[:space:]]*((sudo|doas|env|nice|nohup|command|builtin|exec|time|timeout|stdbuf|xargs)([[:space:]]+[^[:space:];&|]+)*[[:space:]]+)?\.([[:space:]]|$)'
+
+# The command as the gate reads it: shell_code's strip, its keep when the command runs text, and
+# the old line-by-line strip when shell_code could not follow the command to its end.
+shell_text() {
+  local cmd=$1 text
+  text=$(shell_code "$cmd" strip) || { strip_quotes "$cmd"; return 0; }
+  if printf '%s' "$text" | grep -qE "$RUNS_TEXT"; then text=$(shell_code "$cmd" keep); fi
+  printf '%s' "$text"
+}
+
+# shell_cwd <command> <cwd>: the directory the command's writes land in. A command that opens
+# with `cd <dir> &&` (or `;`, or a newline), once or in a row, runs the rest there, so a relative
+# target is judged there and not in the session's cwd. Only a literal, existing directory counts;
+# any later cd, pushd or popd makes the place unknown, and the session's cwd is judged as before.
+shell_cwd() {
+  local cmd=$1 cwd=$2 at=$2 rest=$1 dir next
+  local c='[:space:];&|<>()'"'"'"$`\*?~{}'
+  local re='^[[:space:]]*cd[[:space:]]+(--[[:space:]]+)?("([^"$`\]+)"|'"'"'([^'"'"']+)'"'"'|([^-'"$c"']['"^$c"']*))[[:space:]]*(&&|;|'$'\n'')'
+  while [[ $rest =~ $re ]]; do
+    dir=${BASH_REMATCH[3]}${BASH_REMATCH[4]}${BASH_REMATCH[5]}
+    case "$dir" in /*) ;; *) dir="$at/$dir" ;; esac
+    next=$(physical "$dir") || break
+    [ -n "$next" ] || break
+    at=$next
+    rest=${rest:${#BASH_REMATCH[0]}}
+  done
+  if [ "$at" != "$cwd" ] && shell_text "$rest" | grep -qE '(^|[^[:alnum:]_./-])(cd|pushd|popd)([[:space:]]|$)'; then at=$cwd; fi
+  printf '%s' "$at"
+}
+
 shell_targets() {
-  local cmd=$1 stripped redir writes=1
-  stripped=$(strip_quotes "$cmd")
+  local cmd=$1 stripped redir writes=1 verb=1
+  stripped=$(shell_text "$cmd")
   if printf '%s' "$cmd" | grep -qE '(^|[;&|`(]|&&|\|\|)[[:space:]]*(sudo[[:space:]]+)?(python3?|node|deno|ruby)([[:space:]]|$)' \
     && printf '%s' "$cmd" | grep -qE 'writeFile|writeFileSync|write_text|writeTextFile|Deno\.write|fs\.writeFile|os\.WriteFile|open\([^)]*['\''\"][wa]'; then
-    writes=0
+    writes=0; verb=0
   fi
   if printf '%s' "$stripped" | grep -qE '(^|[;&|`(]|&&|\|\|)[[:space:]]*(sudo[[:space:]]+)?(rm|mv|cp|mkdir|touch|truncate|chmod|chown|ln|install|tee|dd|patch)([[:space:]]|$)'; then
-    writes=0
+    writes=0; verb=0
   fi
   if printf '%s' "$stripped" | grep -qE '(^|[;&|`(]|&&|\|\|)[[:space:]]*(sudo[[:space:]]+)?git[[:space:]]+(commit|push|merge|rebase|cherry-pick|revert|am|add|checkout|switch|reset|clean|stash|mv|rm|apply|restore)([[:space:]]|$)'; then
-    writes=0
+    writes=0; verb=0
   fi
-  if printf '%s' "$stripped" | grep -qE '(^|[;&|`(]|&&|\|\|)[[:space:]]*(sudo[[:space:]]+)?(sed|perl)[[:space:]]+[^;&|]*-[^[:space:];|&]*i'; then
-    writes=0
+  if printf '%s' "$stripped" | grep -qE '(^|[;&|`(]|&&|\|\|)[[:space:]]*(sudo[[:space:]]+)?(sed|perl)([[:space:]]+[^;&|]*)?[[:space:]](-[A-Za-z]*i|--in-place)'; then
+    writes=0; verb=0
   fi
   if printf '%s' "$stripped" | grep -qiE '(^|[;&|`(]|&&|\|\|)[[:space:]]*(Set-Content|Add-Content|Out-File|Remove-Item|Move-Item|Copy-Item|New-Item|Clear-Content)([[:space:]]|$)'; then
-    writes=0
+    writes=0; verb=0
   fi
   redir=$(printf '%s' "$stripped" | sed -E 's/[0-9]*>>?[[:space:]]*\/dev\/null//g; s/[0-9]*>>?&[0-9]//g; s/&>>?[[:space:]]*\/dev\/null//g')
   if printf '%s' "$redir" | grep -qE '(^|[^>=])[0-9]*>>?[[:space:]]*[^>&[:space:]]'; then
@@ -166,6 +366,12 @@ shell_targets() {
       *) printf '%s\n' "$t" ;;
     esac
   done
+  # A verb that names no absolute path writes where the command runs. A path in the middle of a
+  # word (apps/x.ts, origin/main) is not one, and neither is a redirect's target. A path from ~,
+  # $HOME or $TMPDIR is one.
+  if [ "$verb" -eq 0 ] && ! printf '%s\n' "$redir" | sed -E 's/[0-9]*>>?[[:space:]]*[^[:space:];&|]+//g' | grep -qE '(^|[[:space:]=])(~|\$\{?(HOME|TMPDIR)\}?)?/[^[:space:];|&<>'\''"`]'; then
+    printf '.\n'
+  fi
   return 0
 }
 
@@ -189,6 +395,11 @@ judge_targets() {
     saw=0
     case "$t" in
       /*) target=$t ;;
+      '~' | '~/'*) target="$HOME${t#\~}" ;;
+      '$HOME' | '$HOME/'*) target="$HOME${t#\$HOME}" ;;
+      '${HOME}' | '${HOME}/'*) target="$HOME${t#\$\{HOME\}}" ;;
+      '$TMPDIR'*) target="${TMPDIR:-/tmp}/${t#\$TMPDIR}" ;;
+      '${TMPDIR}'*) target="${TMPDIR:-/tmp}/${t#\$\{TMPDIR\}}" ;;
       *) target="$cwd/$t" ;;
     esac
     verdict "$target" || return 1
@@ -196,6 +407,17 @@ judge_targets() {
 $targets
 EOF
   [ "$saw" -eq 0 ] || verdict "$cwd"
+}
+
+# 0 when a shell command may run: it does not write, or every place it writes may take one. A
+# command that opens with `cd <dir> &&` is judged in <dir>, and <dir> is itself a target.
+judge_shell() {
+  local cmd=$1 cwd=$2 targets at
+  [ -n "$cwd" ] || cwd=$PWD
+  targets=$(shell_targets "$cmd") || return 0
+  at=$(shell_cwd "$cmd" "$cwd")
+  [ "$at" = "$cwd" ] || targets=$(printf '%s\n%s' "$at" "$targets")
+  judge_targets "$targets" "$at"
 }
 
 # ── the verdict ──────────────────────────────────────────────────────────────
@@ -329,8 +551,7 @@ mode_claude() {
   [ -n "$cmd" ] || cmd=$(jget "$input" command)
   case "$tool" in
     Bash | PowerShell | Shell)
-      targets=$(shell_targets "$cmd") || exit 0
-      judge_targets "$targets" "$cwd" || claude_refuse "$tool → $cwd" "$V_MSG"
+      judge_shell "$cmd" "$cwd" || claude_refuse "$tool → $cwd" "$V_MSG"
       exit 0
       ;;
     apply_patch)
@@ -376,9 +597,8 @@ cursor_deny() {
 cursor_allow() { printf '{"permission":"allow"}\n'; exit 0; }
 
 cursor_shell() {
-  local cmd=$1 cwd=$2 targets
-  targets=$(shell_targets "$cmd") || cursor_allow
-  judge_targets "$targets" "$cwd" || cursor_deny "$V_MSG"
+  local cmd=$1 cwd=$2
+  judge_shell "$cmd" "$cwd" || cursor_deny "$V_MSG"
   cursor_allow
 }
 
