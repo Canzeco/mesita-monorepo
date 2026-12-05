@@ -12,6 +12,8 @@
 // `owner` (MESITA-3203) is who runs the place, for the sheet's ownership box:
 // "you" (the caller holds a live seat), "other" (someone else owns it), "none".
 // Never who: every guest reads this, so no name or email leaves here.
+// A claimed place sells only to its owner (MESITA-5668): for everyone else
+// both packs answer `available: false, code: "owner_only"`.
 //
 // Body: { place_id: uuid, session_id?: string }
 // Response: { ok: true, level: 0 | 1 | 2, signed_in: boolean,

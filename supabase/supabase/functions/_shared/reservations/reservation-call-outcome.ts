@@ -29,7 +29,9 @@
 // outage clock without charging the attempt; a guest-side voicemail on a
 // cancel notice earns one more rung. A booking call whose result cannot be
 // read (never final, no conversation id, or answered with no verdict from a1)
-// counts as an unanswered attempt (MESITA-5561): the next attempt is scheduled
+// counts as an unanswered attempt (MESITA-5561), and so does one a machine
+// picked up with no verdict from a1 (MESITA-5622: a voicemail, or a line where
+// the callee never said a word): the next attempt is scheduled
 // while attempts remain and the table's time has not passed, and that call
 // opens by asking whether the table is already noted (unreadCallNote). What
 // changed before that is only the guest call
@@ -136,6 +138,10 @@ export type CallResult = {
   /** metadata.error.code when the platform killed the call (1002 = credits). */
   errorCode: number | null;
   voicemail: boolean;
+  /** Picked up, and no person was on the line (MESITA-5622): the platform
+   *  detected a voicemail, or the callee never said a word. A booking call
+   *  like that is no answer; absent reads as false. */
+  machine?: boolean;
   /** Why the result was never read (the cron's give-up only): the read
    *  failed, or the status never became final. Goes on the ticket's note. */
   unread?: string;
@@ -161,10 +167,13 @@ export function readConversation(conv: unknown): CallResult {
     (typeof meta?.termination_reason === "string" &&
       meta.termination_reason.toLowerCase().includes("voicemail"));
   const final = status === "done" || status === "failed";
+  const answered = status === "done" || (status === "failed" && calleeSpoke);
   return {
     final,
     status,
-    answered: status === "done" || (status === "failed" && calleeSpoke),
+    answered,
+    // A transcript that is missing says nothing about who spoke.
+    machine: answered && (voicemail || (Array.isArray(b.transcript) && !calleeSpoke)),
     callSuccessful: analysis && typeof analysis.call_successful === "string"
       ? analysis.call_successful
       : null,
@@ -702,7 +711,12 @@ function decideBooking(
     };
   }
 
-  if (!reported && r.final && !r.answered) {
+  // A machine that picked up is nobody (MESITA-5622): with no verdict from a1
+  // the call is no answer, not "answered, no verdict", so the next call does
+  // not open by asking whether the table is already noted.
+  const machine = r.answered && r.machine === true;
+  if (!reported && r.final && (!r.answered || machine)) {
+    const noAnswer = machine ? `no answer (${r.voicemail ? "voicemail" : "nobody spoke"})` : "no answer";
     setResult("no_answer");
     if (next) {
       // The place's own hours decide when we try again; the cron wakes it.
@@ -711,7 +725,7 @@ function decideBooking(
           attempts,
           attempts_state: "scheduled",
           next_attempt_at: next.at.toISOString(),
-          last_call_state: cut(`intent ${n}: no answer — ${next.reason}`),
+          last_call_state: cut(`intent ${n}: ${noAnswer} — ${next.reason}`),
         },
       };
     }
@@ -907,6 +921,8 @@ function decideBooking(
       attempts_state: "answered",
       state: "unresolved",
       callback_state: "skipped",
+      // The change was not made and the place still holds the old table.
+      ...releaseOldHold,
       last_call_state: cut(`intent ${n}: ${silent} — ${spent}`),
     },
     notify: "unresolved",
