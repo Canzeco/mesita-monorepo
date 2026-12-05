@@ -327,7 +327,18 @@ export type PaymentSettings = Record<PaymentKey, boolean> & { admin_vouchers_off
 /** The Loyalty Cards Agreement (MESITA-3589), independent of Stripe. */
 /** `signed` only at the current terms version (MESITA-5134); `outdated`: an
  *  older version is live, so the place signs the new one. */
-export type LoyaltyCardsContract = { signed: boolean; outdated?: boolean; signed_at: string | null; terms_version: string | null; text?: string };
+export type LoyaltyCardsContract = {
+  signed: boolean;
+  outdated?: boolean;
+  signed_at: string | null;
+  terms_version: string | null;
+  /** The text to sign: the current version. */
+  text?: string;
+  /** MESITA-5604: the live signature's signer and the exact text it signed
+   *  (matched by its stored hash); null when unknown, never a newer text. */
+  signed_by_email?: string | null;
+  signed_text?: string | null;
+};
 /** The Stripe Account's seven values (Main §10). */
 export type StripeStage = "none" | "onboarding" | "in_review" | "connected" | "action_needed" | "payouts_paused" | "restricted";
 export type PaymentAccount = {

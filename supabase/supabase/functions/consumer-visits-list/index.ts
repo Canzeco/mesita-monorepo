@@ -8,20 +8,22 @@
 // Body: { before?: ISO timestamp } (MESITA-4595: Load more asks for the
 //   visits created before the oldest one it holds; absent, the newest)
 // Response: { ok: true, visits: [{ tab_id, place: { id, name, slug,
-//             photo_url }, status, currency, bill_cents, tip_cents, ticket,
+//             photo_url }, ticket_status, cancel_reason, state, currency,
+//             bill_cents, tip_cents, ticket,
 //             cashback_cents,
 //             created_at, paid_at, expires_at,
 //             part_payment_ids }], truncated }
 //   `ticket_status` (MESITA-5543): the visit's status in the ticket catalog,
 //   always "completed" (a visit is a paid bill), with `cancel_reason` null.
+//   `state` (MESITA-5810): the handshake's step, always "paid" here; a step,
+//   not a status. No older tab word is sent.
 //   `truncated`: more than 50 tabs exist (the app shows "50+").
 //   `part_payment_ids`: every payment of that tab, any status; the app keeps
 //   them out of Payments (one meal, one ticket).
 //   401 sign_in · 500 { ok: false, error: "Couldn't load your visits",
 //   request_id } (the log line carries the same request_id and the cause)
 //
-// A card part still settling keeps its tab "paying" here until the tab
-// screen's own read or the sweep settles it; this list never asks Stripe.
+// Only paid bills are listed; this list never asks Stripe.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJsonOr, serveJson } from "../_shared/core/http.ts";

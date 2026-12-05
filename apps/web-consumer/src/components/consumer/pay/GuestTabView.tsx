@@ -11,7 +11,7 @@ import { SizedImg } from "@mesita/place-profile";
 import { Button } from "@/components/ui/button";
 import { LocalDialog } from "@/components/consumer/overlay/LocalOverlay";
 import { EFError } from "@/lib/api/_invoke";
-import { apiCancelTab, apiGetTab, type GuestTab, TAB_REFUSAL, type TabRead } from "@/lib/api/tab";
+import { apiCancelTab, apiGetTab, type GuestTab, TAB_REFUSAL, type TabRead, tabOutcome } from "@/lib/api/tab";
 import { money, type PayPlace } from "@/lib/api/wallet";
 import { billCreditLines } from "@/lib/ticket-rows";
 import { untilLabel } from "@/components/consumer/wallet/WalletLists";
@@ -89,7 +89,8 @@ export function GuestTabView({
   const tip = tab.cash_tip_cents;
   const total = tab.credit_cents + cash;
   // No "You get X Cashback" while it waits: cashback is off in the MVP (MESITA-5145).
-  const signed = tab.status === "paid" && !!tab.verified_at;
+  const outcome = tabOutcome(tab);
+  const signed = outcome === "paid" && !!tab.verified_at;
   // The receipt's credit lines (MESITA-5145): what credit paid, and what stays.
   const creditLines = billCreditLines({
     creditCents: tab.credit_cents,
@@ -98,7 +99,7 @@ export function GuestTabView({
     leftCents: place ? place.available_cents : null,
     pendingCents: place?.pending_cents ?? 0,
   });
-  const ended = tab.status === "cancelled" || tab.status === "expired";
+  const ended = outcome === "cancelled" || outcome === "expired";
   useEffect(() => {
     if (ended) return;
     trackEvent(getSupabase(), "pay_step_view", { step: signed ? "receipt" : "sign" });
@@ -342,7 +343,7 @@ export function GuestTabView({
   if (ended) {
     const reason =
       NOT_PAID_REASON[tab.end_reason ?? ""] ??
-      (tab.status === "expired" ? NOT_PAID_REASON.expired : NOT_PAID_REASON.cancelled);
+      (outcome === "expired" ? NOT_PAID_REASON.expired : NOT_PAID_REASON.cancelled);
     return (
       <div className="flex min-h-0 flex-1 flex-col" data-guest-tab="not-paid">
         <PayTitle title="Not paid" />

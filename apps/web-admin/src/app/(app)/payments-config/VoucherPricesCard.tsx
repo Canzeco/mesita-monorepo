@@ -21,15 +21,15 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { TagIcon } from "@phosphor-icons/react";
-import { moneyLabel } from "@mesita/place-profile/lib/money";
+import { money } from "@/lib/format";
 import { Button, ConfirmDialog, Notice, NumberCell, SectionCard, Switch, TBody, THead, Table, Td, Th, Tr } from "@/components/admin-ui";
 import { saveVoucherPrices } from "./actions";
 import {
   PRICE_MULT_FIELDS,
   PRICE_MULT_NAME,
-  amountText,
   baseMinCents,
   priceCurrencies,
+  priceLimitsText,
   samePrices,
   voucherPriceErrors,
   type VoucherPriceConfig,
@@ -97,9 +97,7 @@ export function VoucherPricesCard({ initial, limits, stamp: initialStamp }: { in
             <THead>
               <Tr>
                 <Th>Currency</Th>
-                <Th numeric>
-                  Base price ({amountText(limits.base_min_cents)}–{amountText(limits.base_max_cents)})
-                </Th>
+                <Th numeric>Base price</Th>
                 {PRICE_MULT_FIELDS.map((f) => (
                   <Th key={f} numeric>
                     {PRICE_MULT_NAME[f]}
@@ -137,7 +135,7 @@ export function VoucherPricesCard({ initial, limits, stamp: initialStamp }: { in
                     const cents = draft.voucher_base_cents[cur] * draft[f];
                     return (
                       <Td key={f} numeric className={cents > limits.price_max_cents ? "text-destructive whitespace-nowrap" : "whitespace-nowrap"} data-price={`${cur}:${f}`}>
-                        {moneyLabel(cents, cur)}
+                        {money(cents, cur)}
                       </Td>
                     );
                   })}
@@ -183,7 +181,7 @@ export function VoucherPricesCard({ initial, limits, stamp: initialStamp }: { in
               ))}
             </TBody>
           </Table>
-          <p className="text-muted-foreground text-sm">No price may pass {amountText(limits.price_max_cents)}, the most Stripe charges.</p>
+          <p className="text-muted-foreground text-sm">{priceLimitsText(priceCurrencies(draft), limits)}</p>
           <div className="flex items-center justify-end gap-3">
             {done && !dirty ? <span className="text-muted-foreground text-sm">Saved. Every place sells at these prices now.</span> : null}
             <Button
@@ -220,8 +218,8 @@ export function VoucherPricesCard({ initial, limits, stamp: initialStamp }: { in
                     .filter(({ next, prev }) => !prev || prev.cents !== next.cents)
                     .map(({ next, prev }) => (
                       <li key={next.key} className="tabular-nums">
-                        <span className="text-foreground font-semibold">{next.label}</span>: {prev ? moneyLabel(prev.cents, prev.currency) : "—"} →{" "}
-                        {moneyLabel(next.cents, next.currency)}
+                        <span className="text-foreground font-semibold">{next.label}</span>: {prev ? money(prev.cents, prev.currency) : "—"} →{" "}
+                        {money(next.cents, next.currency)}
                       </li>
                     ))}
                 </ul>

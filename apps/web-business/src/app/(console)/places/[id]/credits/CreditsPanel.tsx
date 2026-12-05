@@ -6,7 +6,10 @@
 // the request dialog. Offers keeps one shortcut row here. Anchors:
 //   #loyalty-cards-agreement · signed at an older terms version reads
 //                              unsigned, "A new version is ready to sign"
-//   #credit-lines            · the limit is the sum of the live lines
+//                              "View agreement" opens the text as signed,
+//                              its date, signer and version (MESITA-5604)
+//   #credit-lines            · the limit is the sum of the live lines;
+//                              a rejected last request shows Mesita's reason
 // The owner and Mesita staff sign and request; the server refuses anyone else.
 
 import { useState } from "react";
@@ -15,7 +18,7 @@ import { Card } from "@/components/shell/Page";
 import { CreditLineRow, useCreditLines } from "../payments/CreditLineRow";
 import { CreditLinesTable } from "../payments/CreditLinesTable";
 import { CreditLineRequestDialog } from "../payments/CreditLineRequestDialog";
-import { AgreementDialog, AgreementRow, useAgreement } from "./AgreementRow";
+import { AgreementDialog, AgreementRow, SignedAgreementDialog, useAgreement } from "./AgreementRow";
 import { creditLineCase, headline, type CreditLineCatalog, type CreditLineView } from "@/lib/credit-lines";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
@@ -32,6 +35,8 @@ export function CreditsPanel({ placeId, initial }: { placeId: string; initial: P
   const { can_edit: canEdit, test_mode: testMode } = initial;
   const [contract, setContract] = useState<LoyaltyCardsContract>(initial.contract ?? { signed: false, signed_at: null, terms_version: null });
   const [error, setError] = useState<string | null>(null);
+  // MESITA-5604: "View agreement" opens the text as it was signed.
+  const [viewing, setViewing] = useState(false);
   // One owner for the server snapshot (MESITA-5432): refetch() moves the
   // limit, the lines and the request catalog together.
   const [creditLimit, setCreditLimit] = useState<CreditLimit | null>(initial.credit_limit ?? null);
@@ -82,7 +87,7 @@ export function CreditsPanel({ placeId, initial }: { placeId: string; initial: P
       <Card className="flex flex-col overflow-hidden p-0 sm:p-0">
         {/* No card header since MESITA-5465: the page title says Credit. */}
         <ul className="divide-border divide-y">
-          <AgreementRow contract={contract} canEdit={canEdit} next={takesCards} flow={agreement} />
+          <AgreementRow contract={contract} canEdit={canEdit} next={takesCards} flow={agreement} onView={() => setViewing(true)} />
           <CreditLineRow rowCase={rowCase} lines={lines} limit={creditLimit} room={room} currency={currency} flow={flow} mark={false} />
         </ul>
         <CreditLinesTable lines={lines} />
@@ -92,6 +97,7 @@ export function CreditsPanel({ placeId, initial }: { placeId: string; initial: P
       </Card>
 
       <AgreementDialog contract={contract} currency={currency} flow={agreement} />
+      <SignedAgreementDialog contract={contract} open={viewing} onClose={() => setViewing(false)} />
       {flow.open && catalog ? <CreditLineRequestDialog catalog={catalog} currency={currency} flow={flow} /> : null}
       {error ? (
         <p role="alert" className={cn(ERROR_BOX_CLASS, "bg-card sticky bottom-4 z-40")}>

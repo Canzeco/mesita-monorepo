@@ -1,6 +1,7 @@
 import type { SynthesisQuality } from "@/lib/synthesis-quality";
 import { apifyMapsUsd, FACEBOOK_PAGE_USD } from "@/app/(app)/cost/prices";
 import type { CrenupSettings } from "./crenup-guards";
+import { money as moneyText } from "@/lib/format";
 
 // Cost estimate — the pure model behind the calculator + the inline cost card.
 //
@@ -75,7 +76,8 @@ const TIME_RATES = {
 // ≈ one describe (or two), not N of them.
 const VISION_CONCURRENCY = 40;
 
-export const money = (n: number) => `$${n.toFixed(3)}`;
+/** A dollar estimate with its currency, three decimals: "US$0.004" (MESITA-5829). */
+export const money = (n: number) => moneyText(n * 100, "USD", { digits: 3 });
 
 // Compact duration: 45s · 1m 20s · 2h 5m.
 export const fmtTime = (secs: number) => {

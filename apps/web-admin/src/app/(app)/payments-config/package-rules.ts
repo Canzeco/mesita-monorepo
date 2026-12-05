@@ -5,6 +5,8 @@
 // Save is not a guess. A plain module: actions.ts is "use server" and may
 // export only async functions.
 
+import { money } from "@/lib/format";
+
 /** The five numbers, in basis points. Stored as `returning_bps` for the
  *  cashback (a renamed key resets live config). */
 export type CashbackDefaults = {
@@ -62,12 +64,6 @@ const BONUS_FIELD: Record<string, PackageField> = {
 };
 const COST_NAME: Record<string, string> = { voucher_welcome: "Welcome", voucher_200: "Small", voucher_1000: "Medium", voucher_5000: "Big" };
 
-/** "MX$10,000": whole pesos as the cost line prints them. */
-function wholeMx(cents: number): string {
-  const n = (Math.round(cents) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
-  return `MX$${n}`;
-}
-
 /** WHAT A VOUCHER COSTS THE PLACE (MESITA-5145), from the one global row:
  *  "Big: the guest pays MX$10,000 and gets MX$15,000 to spend. The bonus
  *  costs the place MX$5,000 at menu prices." Prices are the catalog's MXN
@@ -83,7 +79,7 @@ export function voucherCostLines(
     const bonus = Math.floor((price * d[field]) / 10000);
     return [{
       key: v.key,
-      text: `${COST_NAME[v.key]}: the guest pays ${wholeMx(price)} and gets ${wholeMx(price + bonus)} to spend. The bonus costs the place ${wholeMx(bonus)} at menu prices.`,
+      text: `${COST_NAME[v.key]}: the guest pays ${money(price, "MXN")} and gets ${money(price + bonus, "MXN")} to spend. The bonus costs the place ${money(bonus, "MXN")} at menu prices.`,
     }];
   });
 }
@@ -179,9 +175,15 @@ export function readPriceLimits(v: unknown): VoucherPriceLimits | null {
   };
 }
 
-/** "999,999.99": cents as a plain amount. */
-export function amountText(cents: number): string {
-  return (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** The limits under the price table, each in its own currency (MESITA-5829,
+ *  no amount without one): "Base prices: MX$10 to MX$10,000, US$1 to
+ *  US$10,000. No price may pass MX$999,999.99 or US$999,999.99, the most
+ *  Stripe charges." A base's floor is the higher of the limit and Stripe's
+ *  least charge in that currency. */
+export function priceLimitsText(currencies: readonly string[], l: VoucherPriceLimits): string {
+  const ranges = currencies.map((cur) => `${money(baseMinCents(cur, l), cur)} to ${money(l.base_max_cents, cur)}`).join(", ");
+  const caps = currencies.map((cur) => money(l.price_max_cents, cur)).join(" or ");
+  return currencies.length ? `Base prices: ${ranges}. No price may pass ${caps}, the most Stripe charges.` : "";
 }
 
 /** True when the two configurations hold the same numbers. */
@@ -199,9 +201,9 @@ export function voucherPriceErrors(c: VoucherPriceConfig, l: VoucherPriceLimits)
   for (const [cur, b] of Object.entries(c.voucher_base_cents)) {
     if (!whole(b)) out[`base:${cur}`] = `The ${cur.toUpperCase()} base price must be a whole number of cents.`;
     else if (b < l.base_min_cents || b > l.base_max_cents) {
-      out[`base:${cur}`] = `The ${cur.toUpperCase()} base price must be between ${amountText(l.base_min_cents)} and ${amountText(l.base_max_cents)}.`;
+      out[`base:${cur}`] = `The ${cur.toUpperCase()} base price must be between ${money(l.base_min_cents, cur)} and ${money(l.base_max_cents, cur)}.`;
     } else if (b < baseMinCents(cur, l)) {
-      out[`base:${cur}`] = `The ${cur.toUpperCase()} base price must be at least ${amountText(baseMinCents(cur, l))}, the least Stripe charges.`;
+      out[`base:${cur}`] = `The ${cur.toUpperCase()} base price must be at least ${money(baseMinCents(cur, l), cur)}, the least Stripe charges.`;
     }
   }
   for (const f of PRICE_MULT_FIELDS) {
@@ -215,7 +217,7 @@ export function voucherPriceErrors(c: VoucherPriceConfig, l: VoucherPriceLimits)
       if (out[`base:${cur}`]) continue;
       const price = b * c[f];
       if (price > l.price_max_cents) {
-        out[f] = `${PRICE_MULT_NAME[f]} in ${cur.toUpperCase()} would cost ${amountText(price)}: a price must be at most ${amountText(l.price_max_cents)}, the most Stripe charges.`;
+        out[f] = `${PRICE_MULT_NAME[f]} in ${cur.toUpperCase()} would cost ${money(price, cur)}: a price must be at most ${money(l.price_max_cents, cur)}, the most Stripe charges.`;
         break;
       }
     }

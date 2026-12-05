@@ -13,7 +13,11 @@
 //             contract: { signed, outdated, signed_at, terms_version, text },
 //                          the credits agreement (MESITA-3589), independent of
 //                          Stripe; signed only at the current version, outdated
-//                          when an older version is live (MESITA-5134)
+//                          when an older version is live (MESITA-5134);
+//                          text is the version to sign. signed_by_email and
+//                          signed_text (MESITA-5604): the live signature's
+//                          signer and the exact text it signed (by its stored
+//                          sha256), null when unknown, never a newer text
 //             account.stage: none|onboarding|in_review|connected|action_needed|
 //                          payouts_paused|restricted (Main §10's Place Stripe)
 //             cashback: { returning_bps, welcome_bonus_bps, small_bonus_bps, … }
