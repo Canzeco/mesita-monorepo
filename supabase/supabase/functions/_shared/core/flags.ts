@@ -1,0 +1,73 @@
+// Feature flags (MESITA-5537; Genesis Rule 3, O1): there is only production,
+// so unfinished work ships dark behind a flag.
+//
+// THE one reader of public.app_config.feature_flags. The stored blob is
+// { "<flag>": true }; a flag is on only when its key holds the boolean true.
+// A missing key, false, a non-boolean, a missing row and a failed read all
+// read as off: a flag never turns a half-built feature on by accident.
+//
+// The server decides. A client never reads the column or guesses: the
+// Business app gets the answers from business-identity-get, the admin console
+// flips them through the `flags` section of admin-config-update
+// (_shared/admin/config-section-flags.ts). Nothing is cached, so a saved flag
+// reads on at the next request.
+//
+// Adding a flag: one entry in FLAGS, `reader: null` until a server path
+// calls flagOn for it. Removing a flag: delete the entry and its flagOn calls
+// in the named follow-up issue once the feature is on for good; the next
+// console save drops the stored key.
+
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+
+export type FlagInfo = {
+  /** What turning it on shows, in the console's words. */
+  about: string;
+  /** The server path that reads it, or null while nothing does yet. The
+   *  console shows Enforced with this text, or Not wired. */
+  reader: string | null;
+};
+
+/** Every flag that exists. A name that is not here is not a flag. */
+export const FLAGS = {
+  // Spec A1: the Business app's Onboard page (Connect Stripe, Credit
+  // Account, first credit line).
+  genesis_onboard: {
+    about: "Business app: the Onboard page.",
+    reader: null,
+  },
+  // Spec A1 step 2, open question 15: the credits agreement's document.
+  credit_account_document: {
+    about: "Business app: the credits agreement document in Onboard step 2.",
+    reader: null,
+  },
+} as const satisfies Record<string, FlagInfo>;
+
+export type FlagName = keyof typeof FLAGS;
+
+export const FLAG_NAMES = Object.keys(FLAGS).sort() as FlagName[];
+
+export type FlagStates = Record<FlagName, boolean>;
+
+/** The stored blob as every known flag's state: on only for the boolean true. */
+export function flagsFrom(raw: unknown): FlagStates {
+  const stored = (raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}) as Record<string, unknown>;
+  const out = {} as FlagStates;
+  for (const name of FLAG_NAMES) out[name] = Object.hasOwn(stored, name) && stored[name] === true;
+  return out;
+}
+
+/** Every known flag's state, read now. A failed read reads as all off. */
+export async function readFlags(admin: SupabaseClient): Promise<FlagStates> {
+  const { data, error } = await admin
+    .from("app_config")
+    .select("feature_flags")
+    .eq("id", 1)
+    .maybeSingle();
+  if (error) console.error("[flags] read failed; every flag reads as off:", error.message);
+  return flagsFrom(error ? null : data?.feature_flags);
+}
+
+/** Whether one flag is on, read now. An unknown name reads as off. */
+export async function flagOn(admin: SupabaseClient, name: FlagName): Promise<boolean> {
+  return (await readFlags(admin))[name] === true;
+}

@@ -42,6 +42,7 @@ function seedRow(): Row {
     enrichment_triggers: null,
     models_config: null,
     reservations_config: null,
+    feature_flags: null,
     updated_at: STAMP,
     updated_by: null,
   };
@@ -222,6 +223,19 @@ const CASES: Record<string, SectionCase> = {
     refuse: { status: 400, contains: "testCall must be an object" },
   },
 
+  flags: {
+    // One flag flipped on. A name that is not a flag (retired, or a typo) is
+    // dropped, and the flag the save did not send stays off.
+    valid: { config: { genesis_onboard: true, retired_flag: true } },
+    assertSaved: (saved, row) => {
+      assertEquals(saved.config, { credit_account_document: false, genesis_onboard: true });
+      assertEquals(row.feature_flags, { credit_account_document: false, genesis_onboard: true });
+    },
+    // Refused, never read as off: "yes" is not a switch position.
+    invalid: { config: { genesis_onboard: "yes" } },
+    refuse: { status: 400, contains: "genesis_onboard must be true or false" },
+  },
+
 
 };
 
@@ -338,7 +352,8 @@ Deno.test("every section declares an app_config column and a normalizer", () => 
   for (const key of CONFIG_SECTION_KEYS) {
     const section = CONFIG_SECTIONS[key];
     assert(
-      section.column.endsWith("_config") || section.column.endsWith("_triggers"),
+      section.column.endsWith("_config") || section.column.endsWith("_triggers") ||
+        section.column === "feature_flags",
       `${key} names a column that is not an app_config jsonb: ${section.column}`,
     );
     assertEquals(typeof section.normalize, "function", `${key} has no normalizer`);
