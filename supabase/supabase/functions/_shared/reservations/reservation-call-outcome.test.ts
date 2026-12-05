@@ -856,3 +856,40 @@ Deno.test("log: a call closed without its row keeps its real result, and the nex
   assertEquals((unread.table.row.attempts as LogRow[]).map((a) => a.result), ["unknown"]);
   assert(hadUnreadCall(unread.table.row.attempts as LogRow[]));
 });
+
+// MESITA-5851: the platform-kill park answers to the give-up line like every
+// other park. A late retry used to be written as scheduled and ended by the
+// next sweep within a minute.
+Deno.test("park: a platform kill whose retry falls past the give-up line ends the reservation at once", async () => {
+  const KILLED = readConversation({ status: "failed", metadata: { error: { code: 1002 } } });
+  // Three tries made, so the line holds; the table is 2 h 5 min away and the
+  // lead is 120 min: the outage retry (12–18 min) falls past the line.
+  const late = memoryStore(
+    placedBooking({
+      call_attempts: 3,
+      attempts_planned: 6,
+      consumer_notify: "app",
+      reserved_at: new Date(Date.now() + 125 * 60_000).toISOString(),
+    }),
+  );
+  const res = await applyCallResult(late.store, "conv_1", KILLED);
+  assertEquals(res.applied, true);
+  assertEquals(late.table.row.state, "unresolved");
+  assertEquals(late.table.row.attempts_state, "exhausted");
+  assertEquals(late.table.row.next_attempt_at, null);
+  // The killed call was not charged.
+  assertEquals(late.table.row.call_attempts, 2);
+  assertEquals(late.notified, ["unresolved"]);
+  assert(
+    String(late.table.row.last_call_state).startsWith("intent 3: platform killed the call (code 1002) — the next try"),
+    String(late.table.row.last_call_state),
+  );
+  assertEquals((late.table.row.attempts as LogRow[]).map((a) => a.result), ["platform_killed"]);
+
+  // The same kill with the table a day away parks on the outage clock.
+  const early = memoryStore(placedBooking({ call_attempts: 3, attempts_planned: 6 }));
+  await applyCallResult(early.store, "conv_1", KILLED);
+  assertEquals(early.table.row.state, "pending");
+  assertEquals(early.table.row.attempts_state, "scheduled");
+  assertEquals(early.notified, []);
+});

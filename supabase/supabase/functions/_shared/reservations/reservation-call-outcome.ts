@@ -65,6 +65,7 @@ import { rowPlaceId } from "../places/place-id.ts";
 import { timingSafeEqual } from "../core/timing-safe-equal.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { asLog, type CallFacts, callFacts, closeEntry, LOG_FIELD, NO_FACTS, withEntry } from "./call-log.ts";
+import { deadEndOutcome, deadEndPatch } from "./reservation-dead-end.ts";
 
 // ── The signature ──────────────────────────────────────────────────────────
 
@@ -687,6 +688,21 @@ function decideBooking(
     // next row number (MESITA-5654).
     setResult("platform_killed");
     const next = outageRetryAt(num(t.outage_retries), now);
+    // A retry that would ring past the give-up line is not parked: the
+    // ticket ends now, as the sweep would end it at its next minute
+    // (MESITA-5851). The killed call was not charged, so n - 1 tries rang.
+    if (next && !tryInTime(next.at, t.reserved_at, n - 1, expireBeforeMinutes)) {
+      return {
+        patch: deadEndPatch(
+          "expired",
+          `intent ${n}: platform killed the call (code ${r.errorCode}) — ${
+            lateTryNote(next.at, t.reserved_at, expireBeforeMinutes)
+          }`,
+          { attempts, call_attempts: n - 1, ...releaseOldHold },
+        ) as ReservationPatch,
+        notify: deadEndOutcome("expired"),
+      };
+    }
     return {
       patch: next
         ? {
@@ -707,7 +723,8 @@ function decideBooking(
           ...releaseOldHold,
           last_call_state: cut(`intent ${n}: platform outage persisted — ended`),
         },
-      notify: "unresolved",
+      // Only an end tells the guest: a parked retry is still Pending.
+      ...(next ? {} : { notify: "unresolved" as const }),
     };
   }
 
