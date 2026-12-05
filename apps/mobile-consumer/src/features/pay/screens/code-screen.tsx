@@ -12,6 +12,7 @@ import { Sheet } from "@/components/sheet";
 import { StatusBox, type TicketStatus } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
+import { useLiveBill } from "@/lib/realtime";
 import { useLocale, useT } from "@/lib/i18n/useT";
 import { colors, disabledOpacity, radius, space } from "@/theme";
 
@@ -56,7 +57,9 @@ export function CodeScreen({
   const [busy, setBusy] = useState<"accept" | "decline" | "cancel" | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [showQr, setShowQr] = useState(false);
-  const [hideWriting, setHideWriting] = useState(false);
+  // "Show my QR" over the waiter's digits, for the change on screen when it
+  // was tapped: the next change (digits, a version) brings the bill back.
+  const [qrAt, setQrAt] = useState<string | null>(null);
   const [why, setWhy] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -81,7 +84,6 @@ export function CodeScreen({
     setMisses(0);
     setFailed(false);
     if (next.code) setKept(next.code);
-    if (!next.typing) setHideWriting(false);
     const b = next.bill;
     // A live ticket is followed, so when it ends it stays on screen.
     if (isLive(b)) following.current = b.id;
@@ -142,9 +144,10 @@ export function CodeScreen({
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
     // NO FAST LOOP (MESITA-5824), as the web: with a live bill one read every
-    // BILL_READ_MS, the guest's heartbeat and, until this app has its own
-    // Realtime channel (the Native parent's), how a change reaches it. The QR
-    // waiting for its scan, every 3 s. One call at a time.
+    // BILL_READ_MS, the guest's heartbeat and the fallback when the bill's
+    // topic is not joined (MESITA-5939). The QR waiting for its scan, and an
+    // ended ticket waiting for the waiter's next one, every 3 s. One call at a
+    // time.
     const wait = () => (billLive ? BILL_READ_MS : 3000);
     const tick = (ms: number) => {
       timer = setTimeout(async () => {
@@ -171,9 +174,18 @@ export function CodeScreen({
   const bill = read?.bill ?? null;
   const live = isLive(bill);
   const cancellable = canCancel(bill);
+  // THE BILL'S TOPIC (MESITA-5939, the web's MESITA-5780): a { version } or a
+  // rejoin re-reads; the waiter's digits arrive as a preview, the only way
+  // they reach the guest; the waiter gone from it is the amber below. A null
+  // topic opens nothing and the timed read carries the screen.
+  const liveBill = useLiveBill(live ? bill.topic : null, () => void refresh());
+  // WRITE BILL: the waiter's broadcast digits on an open bill, else the read's
+  // draft. A preview only: the bill is what the read answers once it is sent.
+  const preview = bill?.state === "open" && liveBill.typing ? { ...liveBill.typing, deadlineAt: read?.typing?.deadlineAt ?? null } : (read?.typing ?? null);
+  const changeKey = `${bill ? `${bill.id}:${bill.version}` : ""}:${preview ? `${preview.step}:${preview.billCents}:${preview.tipCents}` : ""}`;
   // THE CLOCK STARTS AT THE SCAN (Pato, MESITA-5290): before the code, the
   // scan's clock while a waiter is typing.
-  const scanDeadline = !bill && read?.typing?.deadlineAt ? read.typing.deadlineAt : null;
+  const scanDeadline = !bill && preview?.deadlineAt ? preview.deadlineAt : null;
   const ticket = cancellable && skew !== null
     ? ticketClock(bill.deadlineAt, skew, now, bill.state)
     : scanDeadline && skew !== null ? ticketClock(scanDeadline, skew, now, "open") : null;
@@ -215,9 +227,9 @@ export function CodeScreen({
   const code = read?.code ?? kept;
   const phase = codePhase({
     bill,
-    typing: read?.typing ?? null,
+    typing: preview,
     showQr,
-    hideWriting,
+    hideWriting: qrAt === changeKey,
   });
   const stale = hidePayable(misses);
 
@@ -296,11 +308,11 @@ export function CodeScreen({
   ) : !bill ? (
     <Text role="small" tone="muted" style={styles.clock}>{TICKET_MINUTES} min to check out</Text>
   ) : null;
-  // RECONNECTING (MESITA-5780), the web's amber from the same server field:
-  // the waiter's phone quiet (`other_quiet`) or this phone's reads failing.
-  // The phone keeps its own poll (its Realtime client is Native work). It
-  // never ends anything: only the server's read does.
-  const away = live && (bill.otherQuietS !== null || stale);
+  // RECONNECTING (MESITA-5780), the web's amber: the waiter gone from the
+  // bill's topic, the server saying the waiter's phone is quiet
+  // (`other_quiet`), or this phone's reads failing. It never ends anything:
+  // only the server's read does.
+  const away = live && (liveBill.waiterAway || bill.otherQuietS !== null || stale);
   const awayLeft = away && read ? awayCountdown(bill.otherQuietS, read.readAt, now) : null;
   const awayBox = away ? (
     <View style={styles.away} accessibilityLiveRegion="polite">
@@ -314,7 +326,7 @@ export function CodeScreen({
     <Screen
       tint={over ? colors.statusRed : undefined}
       footer={
-        <Footer phase={phase} bill={bill} busy={busy} stale={stale} armed={now < armedAt} prepay={{ processing: offer.processing, bought: offer.bought }} onAnswer={(action) => void answer(action)} onQr={() => { setShowQr(true); void mint(); }} onHideQr={() => setShowQr(false)} onWriting={() => setHideWriting(true)} onBack={onClose} onClose={onClose} backLabel={t("pay.backToPay")} />
+        <Footer phase={phase} bill={bill} busy={busy} stale={stale} armed={now < armedAt} prepay={{ processing: offer.processing, bought: offer.bought }} onAnswer={(action) => void answer(action)} onQr={() => { setShowQr(true); void mint(); }} onHideQr={() => setShowQr(false)} onWriting={() => setQrAt(changeKey)} onBack={onClose} onClose={onClose} backLabel={t("pay.backToPay")} />
       }
     >
       {/* ONE STRIP AT THE TOP (MESITA-5290): the counter, then the step bar;
@@ -327,7 +339,7 @@ export function CodeScreen({
         </View>
       )}
       {stale && !over ? <Text role="small" tone="muted">{connectionLine(bill)}</Text> : null}
-      {phase === "writing" && read?.typing ? <Writing typing={read.typing} currency={bill?.currency ?? "usd"} /> : null}
+      {phase === "writing" && preview ? <Writing typing={preview} currency={bill?.currency ?? "usd"} /> : null}
       {phase === "qr" ? <Qr code={code} failed={failed && !code} open={bill?.state === "open"} onRetry={() => void mint()} /> : null}
       {phase === "qr" && read?.checkoutLimit && bill?.state !== "open" ? (
         <Text role="body" tone="danger" accessibilityLiveRegion="polite">{t("pay.checkoutLimit")}</Text>

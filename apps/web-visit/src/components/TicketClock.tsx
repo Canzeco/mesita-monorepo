@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { WAITER_CANCEL_NOTE_MAX, WAITER_CANCEL_REASONS, type WaiterCancelReason } from "@mesita/place-profile/lib/ticket-catalog";
-import type { CancelWhy } from "@/lib/bill-api";
+import { WAITER_CANCEL_REASONS, type WaiterCancelReason } from "@mesita/place-profile/lib/ticket-catalog";
+import { type CancelWhy, clipNote } from "@/lib/bill-api";
 import { useT } from "@/i18n/I18nProvider";
 import { mmss, reasonLabel } from "@/i18n/words";
 
@@ -114,7 +114,9 @@ export function CancelX({ disabled, onOpen }: { disabled?: boolean; onOpen: () =
 /** THE ✕ ASKS WHY (MESITA-5808), over the whole page, the same on
  *  /pay/<token> and /bill/<id>: the catalog's six waiter reasons as six large
  *  buttons, one tap each, which cancels at once. "Other" opens one short note
- *  (optional) and Cancel checkout. "Keep going" cancels nothing. The
+ *  (optional, at most WAITER_CANCEL_NOTE_MAX characters as the server counts
+ *  them) and Cancel checkout. "Keep going", the backdrop and Escape cancel
+ *  nothing, and ask first when a note is typed (MESITA-5938). The
  *  question, its line and the reasons read in the waiter's language; Keep
  *  going and Cancel checkout are buttons, English in every language
  *  (MESITA-5845). */
@@ -129,30 +131,46 @@ function PickerCard({ waiting, onKeep, onCancel }: { waiting: boolean; onKeep: (
   const [other, setOther] = useState(false);
   const [note, setNote] = useState("");
   const [picked, setPicked] = useState<WaiterCancelReason | null>(null);
+  // ONE CANCEL PER CHECKOUT (MESITA-5938): the first pick sends; a second tap
+  // before `waiting` reaches this card sends nothing. The card mounts fresh
+  // on the next ✕, so a cancel that failed can be picked again.
+  const sent = useRef(false);
   const t = useT();
   const title = t("cancel.title");
   useEffect(() => {
     keep.current?.focus();
   }, []);
+  // A typed note is never dropped without asking (MESITA-5938).
+  const latest = useRef({ note, waiting, onKeep, t });
+  useEffect(() => {
+    latest.current = { note, waiting, onKeep, t };
+  });
+  const leave = useCallback(() => {
+    const { note, waiting, onKeep, t } = latest.current;
+    if (waiting || sent.current) return;
+    if (note.trim() && !window.confirm(t("cancel.dropNote"))) return;
+    onKeep();
+  }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !waiting) onKeep();
+      if (e.key === "Escape") leave();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [waiting, onKeep]);
+  }, [leave]);
   useEffect(() => {
     if (other) noteRef.current?.focus();
   }, [other]);
   const pick = (reason: WaiterCancelReason) => {
-    if (waiting) return;
+    if (waiting || sent.current) return;
     if (reason === "other" && !other) return setOther(true);
+    sent.current = true;
     setPicked(reason);
     onCancel(reason === "other" ? { reason, note } : { reason });
   };
   return createPortal(
     <div className="why-modal" role="dialog" aria-modal="true" aria-label={title} data-cancel-picker>
-      <button type="button" className="why-back" aria-label="Keep going" disabled={waiting} onClick={onKeep} />
+      <button type="button" className="why-back" aria-label="Keep going" disabled={waiting} onClick={leave} />
       <div className="why-card tc-card pay-reject-confirm">
         <p className="proof-line pay-reject-title">{title}</p>
         <p className="pay-final-line">{t("cancel.sub")}</p>
@@ -171,10 +189,9 @@ function PickerCard({ waiting, onKeep, onCancel }: { waiting: boolean; onKeep: (
               className="cx-note"
               aria-label={t("cancel.note")}
               placeholder={t("cancel.note")}
-              maxLength={WAITER_CANCEL_NOTE_MAX}
               value={note}
               disabled={waiting}
-              onChange={(e) => setNote(e.target.value)}
+              onChange={(e) => setNote(clipNote(e.target.value))}
             />
             <button type="submit" className="verify-reject" disabled={waiting}>
               {waiting ? "Cancelling…" : "Cancel checkout"}
@@ -189,7 +206,7 @@ function PickerCard({ waiting, onKeep, onCancel }: { waiting: boolean; onKeep: (
             ))}
           </div>
         )}
-        <button ref={keep} type="button" className="quiet cx-keep" disabled={waiting} onClick={onKeep}>
+        <button ref={keep} type="button" className="quiet cx-keep" disabled={waiting} onClick={leave}>
           Keep going
         </button>
       </div>

@@ -7,7 +7,7 @@ import { InstagramMark } from "@/components/instagram-mark";
 import { Field } from "@/components/field";
 import { Text } from "@/components/text";
 import { rereadMyProfile, setMyProfile, useMyProfile, useSession, type Profile } from "@/features/auth";
-import { INSTAGRAM_PHOTO_LABEL, INSTAGRAM_PHOTO_LINE, saveUsePhoto } from "@/features/identity";
+import { saveUsePhoto } from "@/features/identity";
 import { EdgeError } from "@/lib/edge";
 import { InstagramPhotoAsk } from "../components/instagram-photo-ask";
 import { colors, radius, space } from "@/theme";
@@ -229,7 +229,10 @@ function PhotoButton({ state, handle }: { state: Profile["instagramPhotoState"];
   const t = useT();
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
-  const line = INSTAGRAM_PHOTO_LINE[state ?? "not_live"];
+  // The line under the button is the catalogs' me.instagram.photoLine, one
+  // per state the server sends (MESITA-5941); "off" has none.
+  const shown = state ?? "not_live";
+  const line = shown === "off" ? null : t(`me.instagram.photoLine.${shown}`);
   const save = () => {
     setAsking(false);
     setBusy(true);
@@ -245,8 +248,8 @@ function PhotoButton({ state, handle }: { state: Profile["instagramPhotoState"];
   };
   return (
     <View style={styles.photo} testID="instagram-photo">
-      <Button kind="secondary" label={INSTAGRAM_PHOTO_LABEL} busy={busy} onPress={() => !busy && setAsking(true)} />
-      {line ? <Text role="note" tone="muted">{t(line)}</Text> : null}
+      <Button kind="secondary" label={t("me.instagram.useButton")} busy={busy} onPress={() => !busy && setAsking(true)} />
+      {line ? <Text role="note" tone="muted">{line}</Text> : null}
       <InstagramPhotoAsk handle={handle} open={asking} onConfirm={save} onCancel={() => setAsking(false)} />
     </View>
   );

@@ -2,10 +2,11 @@
 
 // Place States (MESITA-3588): what the business decides, read-only, beside
 // Profile States (what comes from Google or Mesita). The list and its words
-// are Main §10 (MESITA-3586): Owned · Stripe · Reservations · Credits
-// Agreement · Cash Payments · Prepayments (MESITA-3597; Loyalty Cards and App
-// Payments left, MESITA-5347; Plan and Billing left, MESITA-5423: Mesita
-// never bills a place).
+// are Main §10 (MESITA-3586): Owned · Stripe Account · Reservations · Credit
+// Account · Pay Bill · Vouchers (MESITA-3597; Loyalty Cards and App Payments
+// left, MESITA-5347; Plan and Billing left, MESITA-5423: Mesita never bills a
+// place). The names are PLACE_STATE_ROWS' labels, the admin console's too
+// (MESITA-5942: Docs › Vocabulary's words), so the two consoles never differ.
 // A failed read shows "?", never a false no.
 
 import { useEffect, useState } from "react";
@@ -14,7 +15,10 @@ import type { AdminPlace } from "../actions";
 import { SectionCard } from "@/components/ui/manage";
 import { getPlacePayments, getTeam, listVerifications, type PlacePayments, type TeamMember } from "@/lib/business-api";
 import { StateRow } from "./StateCard";
-import { moneyPlaceStates, ownedChip, ownedState, type StripeState } from "./place-states";
+import { moneyPlaceStates, ownedChip, ownedState, PLACE_STATE_ROWS, type PlaceStateKey, type StripeState } from "./place-states";
+
+/** A row's printed name, from the one list both consoles read. */
+const rowName = (key: PlaceStateKey): string => PLACE_STATE_ROWS.find((r) => r.key === key)?.label ?? key;
 
 type Read<T> = T | null | undefined; // undefined = reading, null = failed
 
@@ -86,36 +90,36 @@ export function PlaceStatesCard({ place }: { place: AdminPlace }) {
   return (
     <SectionCard icon={<StorefrontIcon size={20} />} title="Place States">
       <div className="mt-5 flex flex-col">
-        <StateRow name="Owned" on={owned.on} chip={chipOf(ownedRead, owned.chip)} detail={ownedDetail} />
+        <StateRow name={rowName("owned")} on={owned.on} chip={chipOf(ownedRead, owned.chip)} detail={ownedDetail} />
         <StateRow
-          name="Stripe Account"
+          name={rowName("stripe")}
           on={m.stripe.on}
           chip={money(m.stripe.chip)}
           detail={payments === null ? "Couldn't read the Stripe Account." : STRIPE_DETAIL[m.stripe.chip as StripeState] ?? ""}
         />
         <StateRow
-          name="Reservations"
+          name={rowName("reservations")}
           on={m.reservations.on}
           chip={m.reservations.chip}
           detail="Takes bookings through Mesita. Staff switch it in Settings."
         />
         <StateRow
-          name="Credits Agreement"
+          name={rowName("loyaltyCardsContract")}
           on={m.loyaltyCardsContract.on}
           chip={money(m.loyaltyCardsContract.chip)}
           detail="The owner's agreement with Mesita to sell credits (vouchers). Separate from Stripe."
         />
         <StateRow
-          name="Cash Payments"
+          name={rowName("cashPayments")}
           on={m.cashPayments.on}
           chip={money(m.cashPayments.chip)}
           detail="Staff confirm a bill paid in cash or on the place's own terminal. Needs the switch and the waiter's code."
         />
         <StateRow
-          name="Prepayments"
+          name={rowName("mesitaPrepayments")}
           on={m.mesitaPrepayments.on}
           chip={money(m.mesitaPrepayments.chip)}
-          detail="Guests can buy prepaid vouchers here now. Needs a voucher switched on and the Stripe Account taking cards."
+          detail="Guests can buy vouchers here now. Needs a voucher switched on and the Stripe Account taking cards."
         />
       </div>
     </SectionCard>

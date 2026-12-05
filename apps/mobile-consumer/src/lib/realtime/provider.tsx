@@ -16,8 +16,10 @@
 // purpose: events are the freshness source.
 //
 // THE FEED'S CHANNEL (MESITA-5798): `feed:all` is joined on the same socket
-// only while a Social feed is open (useLiveFeed holds it), so a guest on any
-// other screen hears no one's likes. Its listeners are their own registry.
+// only while a Social feed is on screen (useLiveFeed holds it while its
+// screen is focused, MESITA-5936: Home stays mounted under the other tabs),
+// so a guest on any other screen hears no one's likes. Its listeners are
+// their own registry; a return re-reads once, as after any time away.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AppState } from "react-native";

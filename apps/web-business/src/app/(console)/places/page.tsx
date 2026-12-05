@@ -13,10 +13,10 @@ export default async function PlacesPage() {
   const [identity, t] = await Promise.all([getIdentityCached(), getServerT()]);
   if (!identity.ok) {
     // The header stays and the body is the kit's LoadFailed, as on every
-    // other console page (MESITA-5811).
+    // other console page (MESITA-5811), under the same sub line (MESITA-5943).
     return (
       <>
-        <PageHeader title="Places" />
+        <PageHeader title="Places" sub={t("places.sub")} />
         <LoadFailed title={t("places.loadError")} message={identity.error} retryHref={PLACES} />
       </>
     );
