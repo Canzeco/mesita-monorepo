@@ -17,6 +17,10 @@
 // All places carries Mesita's two switches per place, Vouchers and Pay Bill
 // (MESITA-5724, PlaceActions.tsx), Close place and the Statement of what
 // it owes, guest by guest, with a CSV (MESITA-5735).
+//
+// The design pass (MESITA-5696): stacked rows below md, tables from md; each
+// line's state as a chip; the confirmation of a decision reads as success;
+// the page loads in bones (loading.tsx) and a failed read offers Reload.
 
 import { Fragment, useState } from "react";
 import { ClockIcon, HandCoinsIcon, ListChecksIcon, PlusCircleIcon, StorefrontIcon } from "@phosphor-icons/react";
@@ -39,7 +43,7 @@ import {
   Tr,
 } from "@/components/admin-ui";
 import { formatDateTime, formatShortDate, money } from "@/lib/format";
-import { decideCreditLine, grantCreditLine, listCreditLines, type AdminCreditLine, type CreditLinesData } from "./actions";
+import { decideCreditLine, grantCreditLine, listCreditLines, type AdminCreditLine, type AdminCreditPlace, type CreditLinesData } from "./actions";
 import { ClosePlace, PlaceActions, PlaceStatement } from "./PlaceActions";
 
 /**
@@ -198,44 +202,51 @@ export function CreditLinesClient({
     }
   };
 
+  // The design pass (MESITA-5696): below md each request, line and place is
+  // one stacked row, so nothing scrolls sideways at 375 px; from md the wide
+  // tables scroll inside their card. Both read the same parts below.
+
+  const group = (title: string, children: React.ReactNode) => (
+    <div className="border-border mt-4 border-t pt-3 text-sm">
+      <div className="type-eyebrow text-muted-foreground">{title}</div>
+      {children}
+    </div>
+  );
+
   // Read only: nothing here edits an answer, and the table refuses an edit
   // anyway (trigger place_credit_lines_guard).
   const answers = (l: AdminCreditLine) => {
     const list = answersOf(l.questionnaire, l.currency);
-    return (
-      <div className="border-border mt-4 border-t pt-3 text-sm">
-        <div className="font-semibold">Questionnaire answers</div>
-        {list ? (
-          <dl className="mt-2 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
-            {list.map((a) => (
-              <div key={a.key}>
-                <dt className="text-muted-foreground">{a.label}</dt>
-                <dd className="break-words">{a.answer}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : (
-          <p className="text-muted-foreground mt-1">No answers</p>
-        )}
-      </div>
+    return group(
+      "Questionnaire answers",
+      list ? (
+        <dl className="mt-2 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+          {list.map((a) => (
+            <div key={a.key} className="min-w-0">
+              <dt className="text-muted-foreground">{a.label}</dt>
+              <dd className="break-words">{a.answer}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className="text-muted-foreground mt-1">No answers</p>
+      ),
     );
   };
 
   const decisions = (l: AdminCreditLine) => {
     const log = decisionLog(l);
     if (log.length === 0) return null;
-    return (
-      <div className="border-border mt-4 border-t pt-3 text-sm">
-        <div className="font-semibold">Decisions</div>
-        <ul className="mt-2 flex flex-col gap-2">
-          {log.map((e) => (
-            <li key={e.word}>
-              <div>{logText(e)}</div>
-              {e.note ? <div className="text-muted-foreground break-words">{e.note}</div> : null}
-            </li>
-          ))}
-        </ul>
-      </div>
+    return group(
+      "Decisions",
+      <ul className="mt-2 flex flex-col gap-2">
+        {log.map((e) => (
+          <li key={e.word} className="min-w-0">
+            <div className="break-words">{logText(e)}</div>
+            {e.note ? <div className="text-muted-foreground break-words">{e.note}</div> : null}
+          </li>
+        ))}
+      </ul>,
     );
   };
 
@@ -243,136 +254,232 @@ export function CreditLinesClient({
   // and what it holds now (place_credit_line_chain, per live line).
   const earlier = (l: AdminCreditLine) => {
     const list = earlierLines(lines, l);
-    return (
-      <div className="border-border mt-4 border-t pt-3 text-sm">
-        <div className="font-semibold">Earlier lines</div>
-        {list.length === 0 ? (
-          <p className="text-muted-foreground mt-1">First request</p>
-        ) : (
-          <Table className="mt-2 min-w-[640px]">
-            <THead>
-              <Tr>
-                <Th numeric>Size</Th>
-                <Th numeric>Local limit</Th>
-                <Th>Approved on</Th>
-                <Th numeric>Used</Th>
-                <Th numeric>Remaining</Th>
-                <Th>State</Th>
-              </Tr>
-            </THead>
-            <TBody>
-              {list.map((x) => (
-                <Tr key={x.id}>
-                  <Td numeric>{x.usd_cents === null ? source(x) : money(x.usd_cents, "USD")}</Td>
-                  <Td numeric>{money(x.local_cents, x.currency)}</Td>
-                  <Td className="whitespace-nowrap">{x.decided_at ? formatDateTime(x.decided_at) : "—"}</Td>
-                  <Td numeric>{money(x.used_cents ?? null, x.currency)}</Td>
-                  <Td numeric>{money(x.remaining_cents ?? null, x.currency)}</Td>
-                  <Td className="whitespace-nowrap">{x.ended_at ? `Ended ${formatShortDate(x.ended_at)}` : "Live"}</Td>
+    const size = (x: AdminCreditLine) => (x.usd_cents === null ? source(x) : money(x.usd_cents, "USD"));
+    const state = (x: AdminCreditLine) =>
+      x.ended_at ? <Chip>{`Ended ${formatShortDate(x.ended_at)}`}</Chip> : <Chip tone="success">Live</Chip>;
+    return group(
+      "Earlier lines",
+      list.length === 0 ? (
+        <p className="text-muted-foreground mt-1">First request</p>
+      ) : (
+        <>
+          <ul className="divide-border mt-2 flex flex-col divide-y md:hidden">
+            {list.map((x) => (
+              <li key={x.id} className="flex flex-col gap-1 py-2">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-semibold tabular-nums">{`${size(x)} · ${money(x.local_cents, x.currency)}`}</span>
+                  {state(x)}
+                </div>
+                <div className="text-muted-foreground">{x.decided_at ? `Approved ${formatDateTime(x.decided_at)}` : "Approved"}</div>
+                <div className="text-muted-foreground tabular-nums">{`Used ${money(x.used_cents ?? null, x.currency)} · Remaining ${money(x.remaining_cents ?? null, x.currency)}`}</div>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-2 hidden md:block">
+            <Table className="min-w-[640px]">
+              <THead>
+                <Tr>
+                  <Th numeric>Size</Th>
+                  <Th numeric>Local limit</Th>
+                  <Th>Approved on</Th>
+                  <Th numeric>Used</Th>
+                  <Th numeric>Remaining</Th>
+                  <Th>State</Th>
                 </Tr>
-              ))}
-            </TBody>
-          </Table>
+              </THead>
+              <TBody>
+                {list.map((x) => (
+                  <Tr key={x.id}>
+                    <Td numeric>{size(x)}</Td>
+                    <Td numeric>{money(x.local_cents, x.currency)}</Td>
+                    <Td className="whitespace-nowrap">{x.decided_at ? formatDateTime(x.decided_at) : "—"}</Td>
+                    <Td numeric>{money(x.used_cents ?? null, x.currency)}</Td>
+                    <Td numeric>{money(x.remaining_cents ?? null, x.currency)}</Td>
+                    <Td className="whitespace-nowrap">{state(x)}</Td>
+                  </Tr>
+                ))}
+              </TBody>
+            </Table>
+          </div>
+        </>
+      ),
+    );
+  };
+
+  // The risk signals, then the earlier lines (a request) or the decisions (a
+  // decided line), then the answers.
+  const detailsBody = (l: AdminCreditLine) => {
+    const signals: [string, string][] = [
+      ["Account age", ageDays(l.place_created_at)],
+      ["Voucher sales, 30 days", money(l.sales_30d_cents, l.place_currency)],
+      ["Outstanding / limit", `${money(l.outstanding_cents, l.place_currency)} / ${money(l.limit_cents, l.place_currency)}`],
+      ["Refunds · disputes, 90 days", `${l.refunds_90d} · ${l.disputes_90d}`],
+      ["Fee disclosed", `${pct(l.fee_min_bps)}–${pct(l.fee_max_bps)}, ${pct(l.fee_bps)} at signing`],
+      ["Terms", l.terms_version],
+      ["Signed by", l.signed_by_email ?? "—"],
+    ];
+    return (
+      <>
+        <div className="type-eyebrow text-muted-foreground">Risk</div>
+        <dl className="mt-2 grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2 xl:grid-cols-4">
+          {signals.map(([k, v]) => (
+            <div key={k} className="min-w-0">
+              <dt className="text-muted-foreground">{k}</dt>
+              <dd className="break-words tabular-nums">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        {l.status === "pending" ? earlier(l) : decisions(l)}
+        {answers(l)}
+      </>
+    );
+  };
+
+  const toggle = (l: AdminCreditLine) => setOpen(open === l.id ? null : l.id);
+
+  /** The line's state as a chip: a request, a live line, or the last decision. */
+  const stateChip = (l: AdminCreditLine, kind: "pending" | "live" | "history") => {
+    if (kind === "pending") return <Chip tone="warning">Pending</Chip>;
+    if (kind === "live") return <Chip tone="success">Live</Chip>;
+    const word = decisionLog(l).at(-1)?.word ?? "—";
+    return <Chip tone={word === "Rejected" ? "danger" : "neutral"}>{word}</Chip>;
+  };
+
+  const stripeChip = (l: AdminCreditLine) =>
+    l.stripe_charging ? <Chip tone="success">Charging</Chip> : <Chip tone="warning">Not charging</Chip>;
+
+  const usedOf = (l: AdminCreditLine) => (l.limit_cents ? `${Math.round((l.outstanding_cents / l.limit_cents) * 100)}%` : "—");
+
+  /** Approve · Reject (a request), End (a live line); with the answers beside them. */
+  const decide = (l: AdminCreditLine, kind: "pending" | "live" | "history") => {
+    if (kind === "pending") {
+      const block = approveBlock(l);
+      return (
+        <div className="flex flex-col gap-1">
+          <div className="flex flex-wrap gap-2 md:justify-end">
+            <Button tone="ghost" size="sm" onClick={() => toggle(l)}>
+              {open === l.id ? "Hide answers" : "Answers"}
+            </Button>
+            <Button size="sm" disabled={!!block} title={block ?? undefined} onClick={() => { setError(null); setNote(""); setAsking({ action: "approve", line: l }); }}>Approve</Button>
+            <Button tone="secondary" size="sm" onClick={() => { setError(null); setNote(""); setAsking({ action: "reject", line: l }); }}>Reject</Button>
+          </div>
+          {block ? <div className="text-muted-foreground text-xs">{block}</div> : null}
+        </div>
+      );
+    }
+    const last = decisionLog(l).at(-1);
+    return (
+      <div className="flex flex-col gap-1 md:items-end">
+        {kind === "live" ? (
+          <Button tone="secondary" size="sm" onClick={() => { setError(null); setNote(""); setAsking({ action: "end", line: l }); }}>End</Button>
+        ) : (
+          <span className="hidden md:inline-flex">{stateChip(l, kind)}</span>
         )}
+        {last ? (
+          <div className="text-muted-foreground text-xs break-words">
+            <div>{logText(last)}</div>
+            {last.note ? <div>{last.note}</div> : null}
+          </div>
+        ) : null}
       </div>
     );
   };
 
-  const details = (l: AdminCreditLine) => (
-    <Tr>
-      <Td colSpan={8} className="bg-muted/40">
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4">
-          <dt className="text-muted-foreground">Account age</dt>
-          <dd>{ageDays(l.place_created_at)}</dd>
-          <dt className="text-muted-foreground">Voucher sales, 30 days</dt>
-          <dd>{money(l.sales_30d_cents, l.place_currency)}</dd>
-          <dt className="text-muted-foreground">Outstanding / limit</dt>
-          <dd>{`${money(l.outstanding_cents, l.place_currency)} / ${money(l.limit_cents, l.place_currency)}`}</dd>
-          <dt className="text-muted-foreground">Refunds · disputes, 90 days</dt>
-          <dd>{`${l.refunds_90d} · ${l.disputes_90d}`}</dd>
-          <dt className="text-muted-foreground">Fee disclosed</dt>
-          <dd>{`${pct(l.fee_min_bps)}–${pct(l.fee_max_bps)}, ${pct(l.fee_bps)} at signing`}</dd>
-          <dt className="text-muted-foreground">Terms</dt>
-          <dd>{l.terms_version}</dd>
-          <dt className="text-muted-foreground">Signed by</dt>
-          <dd>{l.signed_by_email ?? "—"}</dd>
-        </dl>
-        {l.status === "pending" ? earlier(l) : decisions(l)}
-        {answers(l)}
-      </Td>
-    </Tr>
+  const meta = (pairs: [string, React.ReactNode][]) => (
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+      {pairs.map(([k, v]) => (
+        <div key={k} className="min-w-0">
+          <dt className="type-label text-muted-foreground">{k}</dt>
+          <dd className="break-words tabular-nums">{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+
+  /** One line as a stacked row, below md. */
+  const lineRow = (l: AdminCreditLine, kind: "pending" | "live" | "history") => (
+    <li key={l.id} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="font-semibold break-words">{l.place_name || l.place_id}</div>
+          <div className="tabular-nums">
+            {l.usd_cents === null ? null : <span className="font-semibold">{`${money(l.usd_cents, "USD")} · `}</span>}
+            <span className={l.usd_cents === null ? "font-semibold" : "text-muted-foreground"}>{money(l.local_cents, l.currency)}</span>
+          </div>
+        </div>
+        {stateChip(l, kind)}
+      </div>
+      {meta([
+        ["Rate (date)", source(l)],
+        ["Signed", formatDateTime(l.signed_at)],
+        ["Current limit", money(l.limit_cents, l.place_currency)],
+        ["Used", usedOf(l)],
+        ["Stripe", stripeChip(l)],
+      ])}
+      {decide(l, kind)}
+      {kind === "pending" ? null : (
+        <Button tone="ghost" size="sm" className="-ml-3 self-start" onClick={() => toggle(l)}>
+          {open === l.id ? "Hide details" : "Risk, answers and details"}
+        </Button>
+      )}
+      {open === l.id ? <div className="bg-muted/40 rounded-xl p-4">{detailsBody(l)}</div> : null}
+    </li>
   );
 
   const table = (list: AdminCreditLine[], kind: "pending" | "live" | "history") =>
     list.length === 0 ? (
       <EmptyState>{kind === "pending" ? "No requests waiting." : kind === "live" ? "No live credit lines." : "Nothing yet."}</EmptyState>
     ) : (
-      <Table className="min-w-[900px]">
-        <THead>
-          <Tr>
-            <Th>Place</Th>
-            <Th numeric>US$ / local</Th>
-            <Th>Rate (date)</Th>
-            <Th>Signed</Th>
-            <Th>Stripe</Th>
-            <Th numeric>Current limit</Th>
-            <Th numeric>Outstanding / limit</Th>
-            <Th numeric>{kind === "history" ? "Status" : "Decide"}</Th>
-          </Tr>
-        </THead>
-        <TBody>
-          {list.map((l) => {
-            const block = approveBlock(l);
-            const last = decisionLog(l).at(-1);
-            return (
-              <Fragment key={l.id}>
-                <Tr>
-                  <Td className="font-semibold">
-                    <div>{l.place_name || l.place_id}</div>
-                    <Button tone="ghost" size="sm" className="-ml-3" onClick={() => setOpen(open === l.id ? null : l.id)}>
-                      {open === l.id ? "Hide details" : "Risk, answers and details"}
-                    </Button>
-                  </Td>
-                  <Td numeric>
-                    <div>{l.usd_cents === null ? "—" : money(l.usd_cents, "USD")}</div>
-                    <div className="text-muted-foreground text-xs">{money(l.local_cents, l.currency)}</div>
-                  </Td>
-                  <Td className="whitespace-nowrap">{source(l)}</Td>
-                  <Td className="whitespace-nowrap">{formatDateTime(l.signed_at)}</Td>
-                  <Td>{l.stripe_charging ? <Chip tone="success">Charging</Chip> : <Chip tone="warning">Not charging</Chip>}</Td>
-                  <Td numeric>{money(l.limit_cents, l.place_currency)}</Td>
-                  <Td numeric className="whitespace-nowrap">
-                    {l.limit_cents ? `${Math.round((l.outstanding_cents / l.limit_cents) * 100)}%` : "—"}
-                  </Td>
-                  <Td numeric>
-                    {kind === "pending" ? (
-                      <div className="flex justify-end gap-2">
-                        <Button tone="ghost" size="sm" onClick={() => setOpen(open === l.id ? null : l.id)}>
-                          {open === l.id ? "Hide answers" : "Answers"}
+      <>
+        <ul className="divide-border flex flex-col divide-y md:hidden">{list.map((l) => lineRow(l, kind))}</ul>
+        <div className="hidden md:block">
+          <Table className="min-w-[900px]">
+            <THead>
+              <Tr>
+                <Th>Place</Th>
+                <Th numeric>US$ / local</Th>
+                <Th>Rate (date)</Th>
+                <Th>Signed</Th>
+                <Th>Stripe</Th>
+                <Th numeric>Current limit</Th>
+                <Th numeric>Used</Th>
+                <Th numeric>{kind === "history" ? "Status" : "Decide"}</Th>
+              </Tr>
+            </THead>
+            <TBody>
+              {list.map((l) => (
+                <Fragment key={l.id}>
+                  <Tr>
+                    <Td className="align-top font-semibold">
+                      <div className="break-words">{l.place_name || l.place_id}</div>
+                      {kind === "pending" ? null : (
+                        <Button tone="ghost" size="sm" className="-ml-3" onClick={() => toggle(l)}>
+                          {open === l.id ? "Hide details" : "Risk, answers and details"}
                         </Button>
-                        <Button size="sm" disabled={!!block} title={block ?? undefined} onClick={() => { setError(null); setNote(""); setAsking({ action: "approve", line: l }); }}>Approve</Button>
-                        <Button tone="secondary" size="sm" onClick={() => { setError(null); setNote(""); setAsking({ action: "reject", line: l }); }}>Reject</Button>
-                      </div>
-                    ) : kind === "live" ? (
-                      <Button tone="secondary" size="sm" onClick={() => { setError(null); setNote(""); setAsking({ action: "end", line: l }); }}>End</Button>
-                    ) : (
-                      <Chip tone="neutral">{last?.word ?? "—"}</Chip>
-                    )}
-                    {kind !== "pending" && last ? (
-                      <div className="text-muted-foreground mt-1 text-xs">
-                        <div>{logText(last)}</div>
-                        {last.note ? <div className="break-words">{last.note}</div> : null}
-                      </div>
-                    ) : null}
-                    {kind === "pending" && block ? <div className="text-muted-foreground mt-1 text-xs">{block}</div> : null}
-                  </Td>
-                </Tr>
-                {open === l.id ? details(l) : null}
-              </Fragment>
-            );
-          })}
-        </TBody>
-      </Table>
+                      )}
+                    </Td>
+                    <Td numeric className="align-top">
+                      <div>{l.usd_cents === null ? "—" : money(l.usd_cents, "USD")}</div>
+                      <div className="text-muted-foreground text-xs">{money(l.local_cents, l.currency)}</div>
+                    </Td>
+                    <Td className="align-top whitespace-nowrap">{source(l)}</Td>
+                    <Td className="align-top whitespace-nowrap">{formatDateTime(l.signed_at)}</Td>
+                    <Td className="align-top">{stripeChip(l)}</Td>
+                    <Td numeric className="align-top">{money(l.limit_cents, l.place_currency)}</Td>
+                    <Td numeric className="align-top whitespace-nowrap">{usedOf(l)}</Td>
+                    <Td numeric className="align-top">{decide(l, kind)}</Td>
+                  </Tr>
+                  {open === l.id ? (
+                    <Tr>
+                      <Td colSpan={8} className="bg-muted/40">{detailsBody(l)}</Td>
+                    </Tr>
+                  ) : null}
+                </Fragment>
+              ))}
+            </TBody>
+          </Table>
+        </div>
+      </>
     );
 
   const grantTarget = data?.places.find((p) => p.place_id === grantPlace) ?? null;
@@ -395,7 +502,7 @@ export function CreditLinesClient({
       const moves = newest && (newest.fee_min_bps !== l.fee_min_bps || newest.fee_max_bps !== l.fee_max_bps);
       return (
         <div className="flex flex-col gap-2 text-sm">
-          <p>{`${l.place_name}: ${money(l.local_cents, l.currency)} (${l.usd_cents === null ? "" : `${money(l.usd_cents, "USD")} at ${l.fx_rate}`}), live at once. New total limit: ${money((l.limit_cents ?? 0) + l.local_cents, l.currency)}. Fee range ${pct(l.fee_min_bps)}–${pct(l.fee_max_bps)}.`}</p>
+          <p>{`${l.place_name}: ${money(l.local_cents, l.currency)}${l.usd_cents === null ? "" : ` (${money(l.usd_cents, "USD")} at ${l.fx_rate})`}, live at once. New total limit: ${money((l.limit_cents ?? 0) + l.local_cents, l.currency)}. Fee range ${pct(l.fee_min_bps)}–${pct(l.fee_max_bps)}.`}</p>
           {moves ? <Notice tone="warning">{`This line moves the place's fee range from ${pct(newest.fee_min_bps)}–${pct(newest.fee_max_bps)} to ${pct(l.fee_min_bps)}–${pct(l.fee_max_bps)}.`}</Notice> : null}
         </div>
       );
@@ -417,32 +524,77 @@ export function CreditLinesClient({
     );
   };
 
+  const places = [...(data?.places ?? [])].sort((a, b) => b.outstanding_cents - a.outstanding_cents);
+  const usedChip = (p: AdminCreditPlace) => {
+    const used = p.limit_cents ? Math.round((p.outstanding_cents / p.limit_cents) * 100) : null;
+    return used === null
+      ? (p.outstanding_cents > 0 ? <Chip tone="danger">Over</Chip> : "—")
+      : used >= 80 ? <Chip tone={used > 100 ? "danger" : "warning"}>{`${used}%`}</Chip> : `${used}%`;
+  };
+  const changed = async (message: string) => { setDone(message); await reload(); };
+  const allows = (p: AdminCreditPlace) =>
+    p.offers ? (
+      <PlaceActions placeId={p.place_id} placeName={p.place_name || p.place_id} offers={p.offers} onChanged={changed} />
+    ) : (
+      <span className="text-muted-foreground text-sm">Not read</span>
+    );
+  const closure = (p: AdminCreditPlace) => (
+    <div className="flex flex-wrap items-start gap-2 md:flex-col">
+      {p.closed === undefined ? null : (
+        <ClosePlace
+          placeId={p.place_id}
+          placeName={p.place_name || p.place_id}
+          outstandingCents={p.outstanding_cents}
+          currency={p.currency}
+          closed={p.closed}
+          onChanged={changed}
+        />
+      )}
+      <Button tone="ghost" size="sm" className="md:-ml-3" onClick={() => setStatementOf(statementOf === p.place_id ? null : p.place_id)}>
+        {statementOf === p.place_id ? "Hide statement" : "Statement"}
+      </Button>
+    </div>
+  );
+  const statement = (p: AdminCreditPlace) => (
+    <PlaceStatement key={`${p.place_id}:${p.closed?.at ?? "open"}:${p.outstanding_cents}`} placeId={p.place_id} />
+  );
+
+  if (!data) {
+    return (
+      <>
+        <Notice>{`Couldn't load credit lines: ${loadError ?? "unknown error"}`}</Notice>
+        <EmptyState action={<Button tone="secondary" onClick={() => window.location.reload()}>Reload</Button>}>
+          Nothing here can be decided until the list loads.
+        </EmptyState>
+      </>
+    );
+  }
+
   return (
     <>
-      {loadError ? <Notice>{`Couldn't load credit lines: ${loadError}`}</Notice> : null}
-      {done ? <Notice>{done}</Notice> : null}
+      {done ? <Notice tone="success">{done}</Notice> : null}
       <div className="flex flex-wrap items-center gap-2">
         <ChoicePill active={tab === "lines"} onClick={() => setTab("lines")}>Credit lines</ChoicePill>
         <ChoicePill active={tab === "all"} onClick={() => setTab("all")}>All places</ChoicePill>
-        {data?.test_mode ? <Chip tone="neutral">Test mode</Chip> : null}
+        {data.test_mode ? <Chip tone="warning">Test mode</Chip> : null}
       </div>
 
       {tab === "lines" ? (
         <>
           <SectionCard icon={<ClockIcon aria-hidden />} title="Pending" subtitle="Approve is live at once. Approve re-checks that the place's Stripe account charges and its currency is the line's.">
-            <div className="mt-4">{data ? table(pending, "pending") : <EmptyState>{"Couldn't load the list. Reload the page."}</EmptyState>}</div>
+            <div className="mt-4">{table(pending, "pending")}</div>
           </SectionCard>
           <SectionCard icon={<HandCoinsIcon aria-hidden />} title="Live" subtitle="Each place's lines fill oldest first. Ending one drops the limit at once.">
-            <div className="mt-4">{data ? table(live, "live") : null}</div>
+            <div className="mt-4">{table(live, "live")}</div>
           </SectionCard>
           <SectionCard icon={<ListChecksIcon aria-hidden />} title="History" subtitle="Rejected, withdrawn and ended lines.">
-            <div className="mt-4">{data ? table(history, "history") : null}</div>
+            <div className="mt-4">{table(history, "history")}</div>
           </SectionCard>
           <SectionCard icon={<PlusCircleIcon aria-hidden />} title="Grant credit line" subtitle="Any amount in the place's own currency, live at once. It never changes the place's fee. A note is required.">
             <div className="mt-4 grid gap-4 sm:grid-cols-3">
               <SelectField label="Place" value={grantPlace} onChange={setGrantPlace}>
                 <option value="">Choose a place</option>
-                {(data?.places ?? []).map((p) => (
+                {data.places.map((p) => (
                   <option key={p.place_id} value={p.place_id}>{`${p.place_name || p.place_id} (${p.currency})`}</option>
                 ))}
               </SelectField>
@@ -466,79 +618,68 @@ export function CreditLinesClient({
       ) : (
         <SectionCard icon={<StorefrontIcon aria-hidden />} title="All places" subtitle="Every place with a Stripe account in this mode: its limit (the sum of its live lines), the credit its guests hold (what it owes Mesita if it closes), Mesita's switches over its vouchers and Pay Bill (off stops new sales whatever the owner set; credit already sold stays honoured), Close place and its statement.">
           <div className="mt-4">
-            {(data?.places ?? []).length === 0 ? (
+            {places.length === 0 ? (
               <EmptyState>No place has a Stripe account in this mode.</EmptyState>
             ) : (
-              <Table className="min-w-[900px]">
-                <THead>
-                  <Tr>
-                    <Th>Place</Th>
-                    <Th>Currency</Th>
-                    <Th numeric>Limit</Th>
-                    <Th numeric>Outstanding</Th>
-                    <Th numeric>Used</Th>
-                    <Th>Mesita allows</Th>
-                    <Th>Closure</Th>
-                  </Tr>
-                </THead>
-                <TBody>
-                  {[...(data?.places ?? [])]
-                    .sort((a, b) => b.outstanding_cents - a.outstanding_cents)
-                    .map((p) => {
-                      const used = p.limit_cents ? Math.round((p.outstanding_cents / p.limit_cents) * 100) : null;
-                      const name = p.place_name || p.place_id;
-                      return (
+              <>
+                <ul className="divide-border flex flex-col divide-y md:hidden">
+                  {places.map((p) => (
+                    <li key={p.place_id} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 font-semibold break-words">{p.place_name || p.place_id}</div>
+                        <span className="text-sm tabular-nums">{usedChip(p)}</span>
+                      </div>
+                      {meta([
+                        ["Limit", money(p.limit_cents, p.currency)],
+                        ["Outstanding", money(p.outstanding_cents, p.currency)],
+                      ])}
+                      <div>
+                        <div className="type-label text-muted-foreground mb-1">Mesita allows</div>
+                        {allows(p)}
+                      </div>
+                      {closure(p)}
+                      {statementOf === p.place_id ? <div className="bg-muted/40 rounded-xl p-4">{statement(p)}</div> : null}
+                    </li>
+                  ))}
+                </ul>
+                <div className="hidden md:block">
+                  <Table className="min-w-[900px]">
+                    <THead>
+                      <Tr>
+                        <Th>Place</Th>
+                        <Th>Currency</Th>
+                        <Th numeric>Limit</Th>
+                        <Th numeric>Outstanding</Th>
+                        <Th numeric>Used</Th>
+                        <Th>Mesita allows</Th>
+                        <Th>Closure</Th>
+                      </Tr>
+                    </THead>
+                    <TBody>
+                      {places.map((p) => (
                         <Fragment key={p.place_id}>
-                        <Tr>
-                          <Td className="font-semibold">{p.place_name || p.place_id}</Td>
-                          <Td>{p.currency}</Td>
-                          <Td numeric>{money(p.limit_cents, p.currency)}</Td>
-                          <Td numeric>{money(p.outstanding_cents, p.currency)}</Td>
-                          <Td numeric>{used === null ? (p.outstanding_cents > 0 ? <Chip tone="danger">Over</Chip> : "—") : used >= 80 ? <Chip tone={used > 100 ? "danger" : "warning"}>{`${used}%`}</Chip> : `${used}%`}</Td>
-                          <Td>
-                            {p.offers ? (
-                              <PlaceActions
-                                placeId={p.place_id}
-                                placeName={p.place_name || p.place_id}
-                                offers={p.offers}
-                                onChanged={async (message) => { setDone(message); await reload(); }}
-                              />
-                            ) : (
-                              <span className="text-muted-foreground text-sm">Not read</span>
-                            )}
-                          </Td>
-                          <Td>
-                            <div className="flex flex-col items-start gap-2">
-                              {p.closed === undefined ? null : (
-                                <ClosePlace
-                                  placeId={p.place_id}
-                                  placeName={name}
-                                  outstandingCents={p.outstanding_cents}
-                                  currency={p.currency}
-                                  closed={p.closed}
-                                  onChanged={async (message) => { setDone(message); await reload(); }}
-                                />
-                              )}
-                              <Button tone="ghost" size="sm" className="-ml-3" onClick={() => setStatementOf(statementOf === p.place_id ? null : p.place_id)}>
-                                {statementOf === p.place_id ? "Hide statement" : "Statement"}
-                              </Button>
-                            </div>
-                          </Td>
-                        </Tr>
-                        {statementOf === p.place_id ? (
                           <Tr>
-                            <Td colSpan={7} className="bg-muted/40">
-                              <div className="max-w-[560px]">
-                                <PlaceStatement key={`${p.place_id}:${p.closed?.at ?? "open"}:${p.outstanding_cents}`} placeId={p.place_id} />
-                              </div>
-                            </Td>
+                            <Td className="align-top font-semibold break-words">{p.place_name || p.place_id}</Td>
+                            <Td className="align-top">{p.currency}</Td>
+                            <Td numeric className="align-top">{money(p.limit_cents, p.currency)}</Td>
+                            <Td numeric className="align-top">{money(p.outstanding_cents, p.currency)}</Td>
+                            <Td numeric className="align-top">{usedChip(p)}</Td>
+                            <Td className="align-top">{allows(p)}</Td>
+                            <Td className="align-top">{closure(p)}</Td>
                           </Tr>
-                        ) : null}
+                          {statementOf === p.place_id ? (
+                            <Tr>
+                              <Td colSpan={7} className="bg-muted/40">
+                                <div className="max-w-[560px]">{statement(p)}</div>
+                              </Td>
+                            </Tr>
+                          ) : null}
                         </Fragment>
-                      );
-                    })}
-                </TBody>
-              </Table>
+                      ))}
+                    </TBody>
+                  </Table>
+                </div>
+              </>
             )}
           </div>
         </SectionCard>
