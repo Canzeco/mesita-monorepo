@@ -4,7 +4,8 @@
 
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { MIN_CHARGE_CENTS, VOUCHER_CATALOG, voucherFeeCents, voucherPricesFrom } from "./money.ts";
+import { MIN_CHARGE_CENTS, VOUCHER_CATALOG, voucherPricesFrom } from "./money.ts";
+import { voucherFeeCents } from "./fee.ts";
 import { readVoucherPrices } from "./cashback.ts";
 import type { AccountRow, PaymentSettings } from "../business/payments.ts";
 import { PREVIEW_ORDER, previewVoucher } from "./money-state.ts";

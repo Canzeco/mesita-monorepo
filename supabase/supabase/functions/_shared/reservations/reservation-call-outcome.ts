@@ -205,9 +205,25 @@ export function giveUp(why: string): CallResult {
  *  how it ended": the place may have said yes. */
 export const UNREAD_RESULTS: readonly string[] = ["unknown", "no_verdict"];
 
-/** An earlier attempt of this ticket ended unread. */
+/** Attempt results that mean "the place gave a1 its answer about this table":
+ *  whatever an earlier unread call left open is settled by it. */
+export const ANSWERED_RESULTS: readonly string[] = ["confirmed", "counter_offer", "declined"];
+
+/**
+ * The last call that says anything about the table ended unread: no call
+ * since has brought the place's answer (MESITA-5619). Once a later call is
+ * read (a counter-offer round, say) the place has answered and the question
+ * stops. What lies between does not settle it: a call that never rang (a
+ * placement failure), one nobody picked up, one the platform killed, or one
+ * that never reached someone who books.
+ */
 export function hadUnreadCall(attempts: ReadonlyArray<{ result: string }>): boolean {
-  return attempts.some((a) => UNREAD_RESULTS.includes(a.result));
+  for (let i = attempts.length - 1; i >= 0; i--) {
+    const result = attempts[i].result;
+    if (UNREAD_RESULTS.includes(result)) return true;
+    if (ANSWERED_RESULTS.includes(result)) return false;
+  }
+  return false;
 }
 
 /**
@@ -216,10 +232,17 @@ export function hadUnreadCall(attempts: ReadonlyArray<{ result: string }>): bool
  * the reservation is already noted, and only requests it when it is not. The
  * instruction rides `venue_notes`, which a1's prompt follows before asking
  * for the table, ahead of what Mesita already knows about the place.
+ *
+ * A call that MOVES a table (modificationOf) asks about the new terms: the
+ * place may already have moved it, and is then not asked to move it again.
  */
 export function unreadCallNote(v: ReservationLegVars): string {
-  const ask =
-    `Mesita ya llamó hace poco por esta misma reservación y no supo cómo terminó esa llamada. Antes de pedir mesa, pregunta si ya tienen anotada una reservación a nombre de ${v.guestName} para el ${v.dateEs} a las ${v.timeEs}${v.timeEs.endsWith(".") ? "" : "."} Si ya la tienen, no pidas otra: confirma los datos y regístrala como confirmada. Si no la tienen, pídela como siempre.`;
+  const open =
+    `Mesita ya llamó hace poco por esta misma reservación y no supo cómo terminó esa llamada. Antes de pedir mesa, pregunta si ya tienen anotada una reservación a nombre de ${v.guestName} para el ${v.dateEs} a las ${v.timeEs}${v.timeEs.endsWith(".") ? "" : "."}`;
+  const then = v.modificationOf
+    ? `Si ya la tienen, el cambio ya quedó hecho: no pidas moverla ni pidas otra mesa, confirma los datos y regístrala como confirmada. Si no la tienen, pide el cambio como siempre.`
+    : `Si ya la tienen, no pidas otra: confirma los datos y regístrala como confirmada. Si no la tienen, pídela como siempre.`;
+  const ask = `${open} ${then}`;
   return v.placeNotes ? `${ask} ${v.placeNotes}` : ask;
 }
 
