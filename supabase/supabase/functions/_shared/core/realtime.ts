@@ -19,7 +19,7 @@
 //                         publishes here, not this file: a trigger on
 //                         place_activity announces { kind: "feed", id:
 //                         <place id> } when a like the feed shows is written
-//                         (migration 20270126091600_realtime_feed_topic.sql),
+//                         (migration 20270126091700_realtime_feed_topic.sql),
 //                         under the same flag. One shared topic, not a
 //                         publish per guest: a like is one message.
 //

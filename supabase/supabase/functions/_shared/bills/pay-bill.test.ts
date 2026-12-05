@@ -2,7 +2,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 import { STORED_STATUSES, ticketStatuses, VISIT_CANCEL_REASONS } from "../tickets/catalog.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { GRACE_FLOOR_SECONDS, PAY_BILL_GRACE_DEFAULT, payBillGraceFrom, readPayBillGrace } from "../wallet/money-config.ts";
-import { billRefusal, billState, type BillRow, billTicket, endedOf, GONE_SECONDS, goneSeconds, GUEST_GONE_SECONDS, guestBillView, isLive, otherQuiet, readCents, silentSide, readOpenBy, readSignInBy, staffBillView, sweepSilentBills } from "./pay-bill.ts";
+import { billRefusal, billState, type BillRow, billTicket, endedOf, endTicket, GONE_SECONDS, goneSeconds, GUEST_GONE_SECONDS, guestBillView, isLive, otherQuiet, readCents, silentSide, readOpenBy, readSignInBy, staffBillView, sweepSilentBills } from "./pay-bill.ts";
 
 const NOW = Date.parse("2026-11-24T12:00:00Z");
 /** Nothing saved on Admin › Offers: 180 s for a silent guest, 60 for a waiter. */
@@ -310,6 +310,24 @@ Deno.test("MESITA-5543: a cancelled bill carries the reason the server already h
   assertEquals(reason({ end_reason: "declined" }), "closed");
   // An accepted bill mid-ending is Cancelled already.
   assertEquals(billTicket({ ...acc, ending_at: before }, NOW), { ticket_status: "cancelled", cancel_reason: "closed" });
+  // MESITA-5702: the reason the bill stored wins over who ended it.
+  assertEquals(reason({ ended_by: "waiter", cancel_reason: "wrong_amount" }), "wrong_amount");
+  assertEquals(reason({ status: "expired", ended_by: "waiter", cancel_reason: "wrong_code_limit" }), "wrong_code_limit");
+  assertEquals(reason({ ended_by: "waiter", cancel_reason: null }), "waiter_cancelled");
+});
+
+Deno.test("MESITA-5702: endTicket sends the reason and note only when set", async () => {
+  const sent: Record<string, unknown>[] = [];
+  const admin = {
+    rpc: (_fn: string, args: Record<string, unknown>) => {
+      sent.push(args);
+      return Promise.resolve({ data: { ok: true, outcome: "already", ended_by: "guest", left_by: null }, error: null });
+    },
+  } as unknown as SupabaseClient;
+  await endTicket(admin, bill, "guest");
+  await endTicket(admin, bill, "guest", {}, { reason: "guest_asked", note: "Paying at the bar" });
+  assertEquals(["p_reason" in sent[0], "p_note" in sent[0]], [false, false]);
+  assertEquals([sent[1].p_reason, sent[1].p_note], ["guest_asked", "Paying at the bar"]);
 });
 
 Deno.test("MESITA-5543: every stored status and ending reads a catalog key; only Cancelled carries a reason", () => {
@@ -403,6 +421,8 @@ type MonitorPin = {
   ended_by: BillRow["ended_by"];
   left_by: BillRow["left_by"];
   not_mine: boolean;
+  /** MESITA-5702: the stored pay_bills.cancel_reason, when the line gives one. */
+  cancel_reason: string | null;
   want: string;
   line: string;
 };
@@ -413,7 +433,7 @@ async function monitorPins(): Promise<MonitorPin[]> {
   const word = (s: string) => (s === "null" ? null : s.slice(1, -1));
   for (const line of sql.split("\n")) {
     if (!line.startsWith("select is(pg_temp.monitor_visit(")) continue;
-    const m = /^select is\(pg_temp\.monitor_visit\('(\w+)', (true|false), ('\w+'|null), ('\w+'|null), (true|false)\), '([\w/ ]+)', '/.exec(line);
+    const m = /^select is\(pg_temp\.monitor_visit\('(\w+)', (true|false), ('\w+'|null), ('\w+'|null), (true|false)(?:, ('\w+'|null))?\), '([\w/ ]+)', '/.exec(line);
     if (!m) throw new Error(`a pin line this test cannot read: ${line}`);
     pins.push({
       status: m[1] as BillRow["status"],
@@ -421,7 +441,8 @@ async function monitorPins(): Promise<MonitorPin[]> {
       ended_by: word(m[3]) as BillRow["ended_by"],
       left_by: word(m[4]) as BillRow["left_by"],
       not_mine: m[5] === "true",
-      want: m[6],
+      cancel_reason: m[6] ? word(m[6]) : null,
+      want: m[7],
       line,
     });
   }
@@ -441,6 +462,7 @@ Deno.test("MESITA-5613: the Monitor's SQL says for each bill what billState() sa
       ended_by: p.ended_by,
       left_by: p.left_by,
       not_mine: p.not_mine,
+      cancel_reason: p.cancel_reason,
     };
     const read = (deadline_at: string) => {
       const t = billTicket({ ...row, deadline_at }, NOW);

@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { Outfit } from "next/font/google";
+import { MesitaBetaTag } from "@/components/brand/MesitaBetaTag";
 import { MesitaMark } from "@/components/brand/MesitaMark";
 import { VALUE_LINE } from "@/lib/value-line";
 
@@ -90,10 +91,16 @@ export function CoverAuthLayout({
       <div className="scrollbar-thin-dark relative flex min-h-0 flex-1 flex-col overflow-y-auto">
         <span className="flex shrink-0 items-center gap-2 self-start p-5 select-none">
           <MesitaMark className="h-7 w-7" />
+          {/* The generated Beta tag inside the word's span (MESITA-5739): a
+              screen reader hears "Mesita Beta". */}
           <span
-            className={`${wordmarkFont.className} text-2xl leading-none tracking-[-0.03em]`}
+            className={`${wordmarkFont.className} text-2xl leading-none tracking-[-0.03em] whitespace-nowrap`}
           >
-            Mesita
+            <span aria-hidden="true">
+              Mesita
+              <MesitaBetaTag />
+            </span>
+            <span className="sr-only">Mesita Beta</span>
           </span>
         </span>
 

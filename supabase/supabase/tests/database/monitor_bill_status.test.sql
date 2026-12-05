@@ -11,7 +11,8 @@
 -- the same bill, asks billTicket() and refuses a different answer. Keep one
 -- call per line, literals only.
 --
--- Arguments: pay_bills.status, charging_at set, ended_by, left_by, not_mine.
+-- Arguments: pay_bills.status, charging_at set, ended_by, left_by, not_mine,
+-- and optionally the stored pay_bills.cancel_reason (MESITA-5702).
 -- Answer: what the Monitor's Visits list says for that bill, as
 -- `ticket_status/cancel_reason` ('none' with no reason), or 'not listed'.
 -- 'not listed' is a bill still In progress: the Monitor lists a bill once it
@@ -33,7 +34,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(43);
+select plan(67);
 
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000015613', 'mesita-5613-monitor', 'active', 'generating', 'MXN', 'Bill Status Probe');
@@ -42,7 +43,7 @@ update public.place_google set google_name = 'Bill Status Probe' where place_id 
 -- One bill of a new guest at the probe place. A new guest each time: a guest
 -- holds one accepted bill (pay_bills_one_accepted).
 create function pg_temp.bill(p_status text, p_charging boolean, p_ended_by text, p_left_by text, p_not_mine boolean,
-                             p_ending boolean default false)
+                             p_ending boolean default false, p_reason text default null)
 returns uuid language plpgsql as $$
 declare
   v_place constant uuid := '00000000-0000-4000-8000-000000015613';
@@ -54,7 +55,7 @@ begin
   insert into public.consumers (id, full_name) values (v_consumer, 'Guest ' || left(v_consumer::text, 8));
   insert into public.pay_bills (id, consumer_id, place_id, livemode, currency, status, version, bill_cents, tip_cents, quote,
                                 staff_key_hash, deadline_at, expires_at, tender, credit_cents, cash_cents, card_cents,
-                                held_at, charging_at, paid_at, ended_by, left_by, not_mine, ending_at)
+                                held_at, charging_at, paid_at, ended_by, left_by, not_mine, ending_at, cancel_reason)
   values (v_bill, v_consumer, v_place, false, 'mxn', p_status, 1, 15000, 0, '{}'::jsonb,
           repeat('d', 64), now() + interval '10 minutes', now() + interval '10 minutes',
           case when v_paying then 'cash' end,
@@ -65,15 +66,16 @@ begin
           case when p_charging then now() end,
           case when p_status = 'paid' then now() end,
           p_ended_by, p_left_by, p_not_mine,
-          case when p_ending then now() end);
+          case when p_ending then now() end, p_reason);
   return v_bill;
 end $$;
 
 -- That bill, then what the Monitor's Visits list says about it.
-create function pg_temp.monitor_visit(p_status text, p_charging boolean, p_ended_by text, p_left_by text, p_not_mine boolean)
+create function pg_temp.monitor_visit(p_status text, p_charging boolean, p_ended_by text, p_left_by text, p_not_mine boolean,
+                                      p_reason text default null)
 returns text language plpgsql as $$
 declare
-  v_bill uuid := pg_temp.bill(p_status, p_charging, p_ended_by, p_left_by, p_not_mine);
+  v_bill uuid := pg_temp.bill(p_status, p_charging, p_ended_by, p_left_by, p_not_mine, false, p_reason);
   v_out text;
 begin
   select coalesce(
@@ -122,6 +124,17 @@ select is(pg_temp.monitor_visit('cancelled', false, null, null, false), 'cancell
 select is(pg_temp.monitor_visit('expired', false, null, null, false), 'cancelled/timed_out', 'expired with no record of who');
 select is(pg_temp.monitor_visit('expired', false, 'timer', null, false), 'cancelled/timed_out', 'expired by the clock');
 select is(pg_temp.monitor_visit('expired', false, 'guest', null, false), 'cancelled/guest_cancelled', 'expired after the guest ended it');
+
+-- ── The reason the bill stored (MESITA-5702) ────────────────────────────────
+-- The stored reason wins over the derived one; every reason a waiter can
+-- pick, and the system's wrong-code closure, reads on the Monitor.
+select is(pg_temp.monitor_visit('cancelled', false, 'waiter', null, false, 'not_same_person'), 'cancelled/not_same_person', 'stored: not the same person');
+select is(pg_temp.monitor_visit('cancelled', false, 'waiter', null, false, 'wrong_amount'), 'cancelled/wrong_amount', 'stored: wrong amount');
+select is(pg_temp.monitor_visit('cancelled', false, 'waiter', null, false, 'guest_left'), 'cancelled/guest_left', 'stored: guest left');
+select is(pg_temp.monitor_visit('cancelled', false, 'waiter', null, false, 'technical_problem'), 'cancelled/technical_problem', 'stored: technical problem');
+select is(pg_temp.monitor_visit('cancelled', false, 'waiter', null, false, 'guest_asked'), 'cancelled/guest_asked', 'stored: guest asked');
+select is(pg_temp.monitor_visit('cancelled', false, 'waiter', null, false, 'other'), 'cancelled/other', 'stored: other');
+select is(pg_temp.monitor_visit('expired', false, 'waiter', null, false, 'wrong_code_limit'), 'cancelled/wrong_code_limit', 'stored: too many wrong waiter codes');
 
 -- ── Refused by the table (MESITA-5632) ──────────────────────────────────────
 -- Each row breaks one constraint only, named in the error.
@@ -179,6 +192,80 @@ select throws_ok($$update public.pay_bills set ending_at = now()
                                  where place_id = '00000000-0000-4000-8000-000000015613' and status = 'accepted' and charging_at is null and ended_by is null and left_by is null)$$, '23514',
   'new row for relation "pay_bills" violates check constraint "pay_bills_ending_has_who"',
   'refused: an ending on an accepted bill with no record of who');
+
+-- ── pay_bill_end stores the reason (MESITA-5702) ────────────────────────────
+-- One running bill, ended by p_by with an optional reason and note, then
+-- `outcome or code | status | cancel_reason | cancel_note` as stored.
+create function pg_temp.end_with(p_by text, p_reason text default null, p_note text default null,
+                                 p_status text default 'sent', p_late boolean default false)
+returns text language plpgsql as $$
+declare
+  v_place constant uuid := '00000000-0000-4000-8000-000000015613';
+  v_bill uuid := pg_temp.bill(p_status, false, null, null, false);
+  v_consumer uuid := (select consumer_id from public.pay_bills where id = v_bill);
+  r jsonb;
+  b public.pay_bills;
+begin
+  r := public.pay_bill_end(v_bill, p_by,
+         case when p_by = 'guest' then null else v_place end,
+         case when p_by = 'guest' then v_consumer end,
+         now() + case when p_late then interval '11 minutes' else interval '0' end,
+         p_reason, p_note);
+  select * into b from public.pay_bills where id = v_bill;
+  return coalesce(r ->> 'outcome', r ->> 'code') || '|' || b.status || '|'
+         || coalesce(b.cancel_reason, 'null') || '|' || coalesce(b.cancel_note, 'null');
+end $$;
+
+-- With no reason it stores what the bill read answered before: the key who
+-- ended it gives.
+select is(pg_temp.end_with('guest'), 'ended|cancelled|guest_cancelled|null', 'no reason: the guest''s ✕ stores guest_cancelled');
+select is(pg_temp.end_with('waiter'), 'ended|cancelled|waiter_cancelled|null', 'no reason: the waiter''s ✕ stores waiter_cancelled');
+select is(pg_temp.end_with('timer', p_late => true), 'ended|cancelled|timed_out|null', 'no reason: the clock stores timed_out');
+select is(pg_temp.end_with('left:guest'), 'ended|cancelled|guest_disconnected|null', 'no reason: a silent guest stores guest_disconnected');
+select is(pg_temp.end_with('left:waiter'), 'ended|cancelled|waiter_disconnected|null', 'no reason: a silent waiter stores waiter_disconnected');
+select is(pg_temp.end_with('timer', p_status => 'accepted', p_late => true), 'ended|expired|timed_out|null', 'no reason: an accepted bill the clock ended stores timed_out');
+
+-- A reason and a note are stored with the ending.
+select is(pg_temp.end_with('waiter', 'wrong_amount', 'Showed 1,500, the check says 1,250'),
+  'ended|cancelled|wrong_amount|Showed 1,500, the check says 1,250', 'the waiter''s reason and note are stored');
+select is(pg_temp.end_with('waiter', 'guest_left', null, 'accepted'), 'ended|cancelled|guest_left|null', 'an accepted bill stores the waiter''s reason');
+select is(pg_temp.end_with('waiter', 'other', '   '), 'ended|cancelled|other|null', 'a blank note is none');
+
+-- Data loss: a reason outside the list, or a note too long, ends nothing.
+select is(pg_temp.end_with('waiter', 'bogus'), 'bad_request|sent|null|null', 'a reason outside the list is refused and the bill runs on');
+select is(pg_temp.end_with('waiter', 'wrong_amount', repeat('x', 141)), 'bad_request|sent|null|null', 'a note over 140 characters is refused and the bill runs on');
+select is(pg_temp.end_with('waiter', 'wrong_amount', repeat('x', 140)), 'ended|cancelled|wrong_amount|' || repeat('x', 140), 'a note of 140 characters is stored');
+
+-- The guest's "not my bill" stores not_my_bill (pay_bill_decline).
+create function pg_temp.not_mine() returns text language plpgsql as $$
+declare
+  v_bill uuid := pg_temp.bill('sent', false, null, null, false);
+  r jsonb;
+begin
+  r := public.pay_bill_decline(v_bill, (select consumer_id from public.pay_bills where id = v_bill), 1, true);
+  return (r ->> 'outcome') || '|' || (select cancel_reason from public.pay_bills where id = v_bill);
+end $$;
+select is(pg_temp.not_mine(), 'declined|not_my_bill', 'not my bill stores not_my_bill');
+
+-- The table refuses a reason that is not a key, a reason on a running bill,
+-- and a note too long.
+select throws_ok($$select pg_temp.bill('cancelled', false, 'waiter', null, false, false, 'bogus')$$, '23514',
+  'new row for relation "pay_bills" violates check constraint "pay_bills_cancel_reason_known"',
+  'refused: a reason that is not a key');
+select throws_ok($$select pg_temp.bill('sent', false, null, null, false, false, 'wrong_amount')$$, '23514',
+  'new row for relation "pay_bills" violates check constraint "pay_bills_cancel_reason_ended"',
+  'refused: a reason on a bill still running');
+select throws_ok($$update public.pay_bills set cancel_note = repeat('x', 141)
+                    where id = (select id from public.pay_bills
+                                 where place_id = '00000000-0000-4000-8000-000000015613' and cancel_reason = 'wrong_amount' limit 1)$$, '23514',
+  'new row for relation "pay_bills" violates check constraint "pay_bills_cancel_note_short"',
+  'refused: a note over 140 characters');
+
+-- Whoever wrote it, no ended bill is left without a reason.
+select is(
+  (select count(*)::integer from public.pay_bills where status in ('cancelled', 'expired') and cancel_reason is null),
+  0,
+  'every cancelled or expired bill carries a reason');
 
 -- ── place_visit_rows: the paid bills, and only them ─────────────────────────
 select is(
