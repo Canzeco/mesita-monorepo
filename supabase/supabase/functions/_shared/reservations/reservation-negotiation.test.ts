@@ -271,3 +271,35 @@ Deno.test("round 1's place call can't land between a2's write and the claim", as
   assertEquals(m.table.row.state, "pending");
   assertEquals(m.notified, []);
 });
+
+// MESITA-5920: a lapsed offer rings a guest who asked to hear it by phone,
+// while their table is still ahead; an app guest is told in the app only.
+Deno.test("a lapsed offer schedules a2's not_booked call for an App + call guest, none for an app guest", async () => {
+  // The place offered 18:00 and 18:30 for a 20:00 table: the offer lapses at
+  // 18:00 local, before the table.
+  const earlier = [{ time: "18:00" }, { time: "18:30" }];
+  const at = new Date("2026-11-11T00:00:00Z"); // 18:00 local
+  const f = fakeIo();
+  assertEquals(
+    await releaseUnansweredOffer(f.io(), afterRound1({ alternatives: earlier }), ZONE, at),
+    true,
+  );
+  const p = f.writes[0];
+  assertEquals(validateReservationPatch(p).ok, true);
+  assertEquals(p.state, "unresolved");
+  assertEquals(p.notice_kind, "place_cancel");
+  assertEquals(p.callback_state, "scheduled");
+  assertEquals(p.callback_attempts, 0);
+  assertEquals(p.callback_next_attempt_at, at.toISOString());
+  assertEquals(f.told, ["unresolved"]);
+
+  const g = fakeIo();
+  await releaseUnansweredOffer(
+    g.io(),
+    afterRound1({ alternatives: earlier, consumer_notify: "app" } as never),
+    ZONE,
+    at,
+  );
+  assertEquals(g.writes[0].callback_state, "skipped");
+  assertEquals(g.writes[0].callback_next_attempt_at, null);
+});

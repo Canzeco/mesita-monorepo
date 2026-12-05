@@ -100,7 +100,12 @@ import {
   NO_FACTS,
   withEntry,
 } from "./call-log.ts";
-import { deadEndOutcome, deadEndPatch } from "./reservation-dead-end.ts";
+import {
+  deadEndOutcome,
+  deadEndPatch,
+  NOT_BOOKED_STATES,
+  notBookedCall,
+} from "./reservation-dead-end.ts";
 
 // ── The signature ──────────────────────────────────────────────────────────
 
@@ -805,15 +810,11 @@ function decideLeg(
 // Pato: "On Rejection (app + call me) (if the reservation is canceled or
 // rejected or the request doesn't fit)". A run that ends without a table —
 // the place said no, nobody who books answered, or the answer was unclear —
-// rings the guest who asked for a call: a2's `not_booked` call, inside the
-// guest politeness window (09:00–22:00 place-local; held to 09:00 outside
-// it), never after the table's time. The app is told either way.
+// rings the guest who asked for a call. One rule for every end, this one and
+// the sweep's and the launch's (notBookedCall, reservation-dead-end.ts,
+// MESITA-5920).
 
-export const NOT_BOOKED_STATES: readonly string[] = [
-  "declined",
-  "unreachable",
-  "unresolved",
-];
+export { NOT_BOOKED_STATES };
 
 function withNotBookedCall(
   d: LegDecision,
@@ -822,29 +823,18 @@ function withNotBookedCall(
   reservedAt: Date | null,
   now: Date,
 ): LegDecision {
-  const state = (d.patch as Record<string, unknown>).state;
-  if (typeof state !== "string" || !NOT_BOOKED_STATES.includes(state)) return d;
-  if (t.consumer_notify !== "call") return d;
-  const { at, deferred } = deferToCallableHour(now, zone);
-  if (reservedAt && at.getTime() >= reservedAt.getTime()) return d;
-  const last = (d.patch as Record<string, unknown>).last_call_state;
+  const patch = d.patch as Record<string, unknown>;
+  const call = notBookedCall(
+    patch.state,
+    { consumerNotify: t.consumer_notify, zone, reservedAt, now },
+    patch.last_call_state,
+  );
+  if (!call) return d;
   return {
     ...d,
-    patch: {
-      ...d.patch,
-      callback_state: "scheduled",
-      callback_at: now.toISOString(),
-      callback_next_attempt_at: at.toISOString(),
-      // A new errand: the guest ladder starts over.
-      callback_attempts: 0,
-      last_call_state: cut(
-        `${typeof last === "string" ? last : state} — a2 tells the guest${
-          deferred ? " at 09:00" : ""
-        }`,
-      ),
-    },
+    patch: { ...d.patch, ...call.patch },
     // Inside the window it rings now; held calls wait for the minute cron.
-    kickCallback: !deferred,
+    kickCallback: !call.deferred,
   };
 }
 

@@ -74,6 +74,8 @@ type TicketRow = {
   reported_verdict: string | null;
   /** "When you're booked: App + call me" (MESITA-4187). */
   confirm_notify?: string | null;
+  /** "If we can't book you: App + call me" (MESITA-4188, MESITA-5920). */
+  consumer_notify?: string | null;
   /** A change the place asked for and the guest did not take (MESITA-4073). */
   change_reserved_at: string | null;
   change_party_size: number | null;
@@ -442,6 +444,7 @@ async function launchBook(ctx: LaunchCtx): Promise<Response> {
       outageRetries: typeof r.outage_retries === "number" ? r.outage_retries : 0,
       placeCallCap: cfg.limits.placeCallsPerPlacePerDay,
       modificationOfIso,
+      consumerNotify: typeof r.consumer_notify === "string" ? r.consumer_notify : null,
       notify: (outcome) =>
         notifyReservationOutcome(admin, {
           consumerId: r.consumer_id,
@@ -669,6 +672,9 @@ export async function launchReservationCall(
         },
         "no_number",
         `no number to dial (${via})`,
+        {},
+        // An App + call guest hears it from a2 (MESITA-5920).
+        { consumerNotify: r.consumer_notify, zone: placeZone(place), reservedAt: r.reserved_at },
       );
     } else {
       await writeReservation(admin, {

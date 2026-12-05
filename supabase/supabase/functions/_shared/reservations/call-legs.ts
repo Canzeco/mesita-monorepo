@@ -44,7 +44,13 @@ import {
   writeReservation,
 } from "./reservation-doc.ts";
 import type { ReservationOutcome } from "./reservation-notification.ts";
-import { type DeadEnd, type DeadEndIo, endAtDeadEnd } from "./reservation-dead-end.ts";
+import {
+  type DeadEnd,
+  type DeadEndIo,
+  endAtDeadEnd,
+  notBookedCall,
+  type NotBookedGuest,
+} from "./reservation-dead-end.ts";
 import { capInPlace, failedEntry, nextRowNumber, openEntry, thisRound } from "./call-log.ts";
 
 /** Closes a booking row that ended where it was placed. */
@@ -639,6 +645,9 @@ export async function runIntents(input: {
   placeCallCap: number;
   /** Old reserved_at when this run MODIFIES a confirmed booking (T3/eng-review). */
   modificationOfIso: string | null;
+  /** "Reservation not possible": `call` is rung on an end without a table
+   *  (a2's not_booked call, MESITA-5920). */
+  consumerNotify: string | null;
   /** Writes the guest's Me › Notifications row; never throws. */
   notify: (outcome: ReservationOutcome) => Promise<void>;
 }): Promise<void> {
@@ -667,8 +676,15 @@ export async function runIntents(input: {
     },
     notify,
   };
+  // Every end without a table rings a guest who asked for a call (MESITA-5920);
+  // `now` is read when each end is written.
+  const guest = (): NotBookedGuest => ({
+    consumerNotify: input.consumerNotify,
+    zone: input.placeTz,
+    reservedAt: input.reservedAtIso,
+  });
   const end = (d: DeadEnd, reason: string, extra: Record<string, unknown> = {}) =>
-    endAtDeadEnd(deadEndIo, d, reason, { ...releaseOldHold, ...extra });
+    endAtDeadEnd(deadEndIo, d, reason, { ...releaseOldHold, ...extra }, guest());
   const lead = input.expireBeforeMinutes;
   // Tries that rang or were placed, for the end note (MESITA-5640).
   let made = input.attemptsDone;
@@ -886,7 +902,7 @@ export async function runIntents(input: {
           });
           return;
         }
-        await record({
+        const ended: Record<string, unknown> = {
           attempts,
           attempts_state: "exhausted",
           next_attempt_at: null,
@@ -896,7 +912,9 @@ export async function runIntents(input: {
           last_call_state: `intent ${n}: placed without a conversation id — ${
             next ? lateTryNote(next.at, input.reservedAtIso, lead) : "attempts spent"
           }`.slice(0, 200),
-        });
+        };
+        const call = notBookedCall(ended.state, guest(), ended.last_call_state);
+        await record(call ? { ...ended, ...call.patch } : ended);
         await notify("unresolved");
         return;
       }
@@ -940,6 +958,7 @@ export async function runIntents(input: {
       "crash",
       `failed: ${e instanceof Error ? e.message : "run crashed"}`,
       releaseOldHold,
+      guest(),
     );
   }
 }
