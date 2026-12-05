@@ -20,7 +20,7 @@ import {
   apiListReservations,
   apiUpdateReservation,
 } from "@/lib/api/reservations";
-import { toReservationItem } from "@/lib/reservations-adapter";
+import { reservationWhenIn, toReservationItem } from "@/lib/reservations-adapter";
 import type { ReservationItem } from "@/lib/reservation-types";
 import { placeHref } from "@/lib/place-route";
 import { href } from "@/lib/routes/href";
@@ -33,7 +33,7 @@ import {
   SHEET_TITLE_CLASS,
 } from "@/lib/ui-classes";
 import { cn, errMsg, guestNoun } from "@/lib/utils";
-import { useT } from "@/i18n/useT";
+import { useLocale, useT } from "@/i18n/useT";
 import {
   placeDateTime,
   placeInstantIso,
@@ -66,6 +66,7 @@ export function ReservationActions({
   onChanged?: () => void;
 }) {
   const t = useT();
+  const locale = useLocale();
   const supabase = useBrowserSupabase();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -181,7 +182,7 @@ export function ReservationActions({
           </span>
           <h2 className={SHEET_TITLE_CLASS}>{t("bookings.actions.cancelTitle")}</h2>
           <p className="text-muted-foreground type-body leading-relaxed">
-            {t("bookings.actions.cancelBody", { place: r.placeName, when: r.when })}
+            {t("bookings.actions.cancelBody", { place: r.placeName, when: reservationWhenIn(r, locale) })}
           </p>
 
           {error && <p className={ERROR_BOX_CLASS}>{error}</p>}
@@ -214,6 +215,7 @@ export function ReservationActions({
 // Move your table, on its own page (MESITA-4113). Same EF as the old sheet.
 export function RescheduleForm({ r }: { r: ReservationItem }) {
   const t = useT();
+  const locale = useLocale();
   const supabase = useBrowserSupabase();
   const router = useRouter();
   const tz = r.placeTimezone || null;
@@ -267,7 +269,7 @@ export function RescheduleForm({ r }: { r: ReservationItem }) {
           <div className="min-w-0">
             <h2 className={SHEET_TITLE_CLASS}>{t("bookings.reschedule.title")}</h2>
             <p className="text-muted-foreground truncate text-xs">
-              {t("bookings.reschedule.now", { place: r.placeName, when: r.when })}
+              {t("bookings.reschedule.now", { place: r.placeName, when: reservationWhenIn(r, locale) })}
             </p>
           </div>
         </div>

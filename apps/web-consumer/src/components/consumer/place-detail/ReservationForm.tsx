@@ -30,7 +30,7 @@ import {
 import { EFError } from "@/lib/api/_invoke";
 import { apiFetchConsumerProfile } from "@/lib/api/profile";
 import { parseHoursTable, resolveSlot } from "@/lib/reservation-slots";
-import { toReservationItem } from "@/lib/reservations-adapter";
+import { noteValues, toReservationItem } from "@/lib/reservations-adapter";
 import { Panel } from "@/components/shared/Panel";
 import { PushLink } from "@/components/consumer/nav/PushLink";
 import { PlacePhotoMark } from "@/components/consumer/wallet/PlaceCredit";
@@ -43,7 +43,7 @@ import { left as leftOf, offerPro, type ReserveDraft } from "@/lib/reserve-plan"
 import { resetDay } from "@/lib/reset-day";
 import { ReserveProStep } from "./ReserveProStep";
 import { useReservePlan } from "./useReservePlan";
-import { useT } from "@/i18n/useT";
+import { useLocale, useT } from "@/i18n/useT";
 
 const DEFAULT_PARTY = 2;
 
@@ -113,6 +113,9 @@ function resolveSubmitLabel(args: {
  * of the guest's tables here and hands the first one in as `existing` for
  * the duplicate guard (reschedule vs another).
  */
+/** The monthly cap's refusal, the one error that offers Mesita One. */
+const LIMIT_KEY = "bookings.reserve.limitReached";
+
 export function ReservationForm({
   place,
   existing,
@@ -137,8 +140,8 @@ export function ReservationForm({
   onExit: () => void;
 }) {
   const t = useT();
+  const locale = useLocale();
   const supabase = useBrowserSupabase();
-  const limitMessage = t("bookings.reserve.limitReached");
 
   // Null when the place has no usable hours — the grid falls back to the
   // baseline window.
@@ -172,7 +175,11 @@ export function ReservationForm({
   const [stepAt, setStepAt] = useState(0);
   const [timeWindow, setTimeWindow] = useState<ReservationTimeWindow>(DEFAULT_TIME_WINDOW);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // THE ERROR'S KIND, NOT ITS WORDS (MESITA-5899): a catalog key is read
+  // at render, so the line follows a language change and the limit's
+  // "See Mesita One" link knows its refusal by the key; the server's own
+  // sentence stays as it came.
+  const [error, setError] = useState<{ key: string } | { text: string } | null>(null);
   const [done, setDone] = useState(false);
   // The table the request made or moved, for the done screen's View
   // reservation (MESITA-4671 D5).
@@ -322,12 +329,12 @@ export function ReservationForm({
     // Rescheduling moves a table that is already booked under a name, so it
     // never asks for one.
     if (!rescheduling && (!firstName.trim() || !lastName.trim())) {
-      setError(t("bookings.reserve.needName"));
+      setError({ key: "bookings.reserve.needName" });
       return;
     }
     const callbackPhone = callbackNumber(phone);
     if (callbackPhone === null) {
-      setError(t("bookings.reserve.phoneFormat"));
+      setError({ key: "bookings.reserve.phoneFormat" });
       return;
     }
     setSubmitting(true);
@@ -377,16 +384,17 @@ export function ReservationForm({
           plan.setPro(true);
           return;
         }
-        setError(limitMessage);
+        setError({ key: LIMIT_KEY });
         return;
       }
       if (e instanceof EFError && e.code === ALREADY_RESERVED_CODE) {
-        setError(errMsg(e, t("bookings.reserve.alreadyReserved")));
+        const said = errMsg(e, "");
+        setError(said ? { text: said } : { key: "bookings.reserve.alreadyReserved" });
         onBooked(); // re-read the list: the table opens as its own step
         return;
       }
       const msg = errMsg(e, "");
-      setError(msg || t("bookings.reserve.requestFailed"));
+      setError(msg ? { text: msg } : { key: "bookings.reserve.requestFailed" });
     } finally {
       setSubmitting(false);
     }
@@ -472,7 +480,7 @@ export function ReservationForm({
                 <span className="bg-reserve h-2 w-2 shrink-0 rounded-full" aria-hidden />
                 <span className="font-semibold">
                   {parked
-                    ? t(parked.key, parked.values ?? {})
+                    ? t(parked.key, noteValues(parked, locale))
                     : plan.view?.test_call === true && !rescheduling
                       ? t("bookings.reserve.callsTest", { place: place.name })
                       : rescheduling
@@ -714,10 +722,10 @@ export function ReservationForm({
         )}
         {!plan.pro && error && last && (
           <p className="text-base bg-destructive/10 text-destructive mb-3 rounded-xl px-3 py-2 font-semibold">
-            {error}
+            {"key" in error ? t(error.key) : error.text}
             {/* The cap's refusal leads to Plan, where Pro lifts it
                 (MESITA-4359, 5A): the moment of need, one tap away. */}
-            {error === limitMessage && (
+            {"key" in error && error.key === LIMIT_KEY && (
               <>
                 {" "}
                 <PushLink

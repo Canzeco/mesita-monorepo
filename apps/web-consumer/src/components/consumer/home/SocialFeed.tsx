@@ -143,7 +143,7 @@ import { openSignGate } from "@/lib/anonymous";
 import { href as hrefTo } from "@/lib/routes/href";
 import { useLiveFeed } from "@/lib/realtime/use-live-feed";
 import { useT } from "@/i18n/useT";
-import { Trans } from "react-i18next";
+import { SocialRowSentence } from "./SocialRowSentence";
 
 // Re-exported: the rounding lives with the identity model (MESITA-2574).
 export { approxFollowers };
@@ -195,12 +195,6 @@ export const LIVE_MS = 30_000;
  *  nothing (the database drops an event when realtime.messages has no
  *  partition for today). Slow on purpose: events are the freshness source. */
 export const LIVE_SAFETY_MS = 120_000;
-
-/** A word in the sentence that names a door (MESITA-2608): bold and
- *  underlined, the underline thin and a step down so it reads as a link, not
- *  a strike. */
-const LINK_WORD_CLASS =
-  "font-semibold underline decoration-1 underline-offset-2 decoration-foreground/40";
 
 /** One mark on the face (MESITA-2608): the 20px ringed bubble MESITA-2525's
  *  verb badge was, now saying what KIND of member this is. */
@@ -330,18 +324,7 @@ function FeedRow({
             things a row opens, the person and the place, so they read as
             links. The verb between them stays plain. */}
         <span className="text-foreground line-clamp-2 text-sm leading-snug">
-          {/* IN THE GUEST'S LANGUAGE (MESITA-5818): one sentence of the
-              catalogs, `home.social.row.<kind>`, the name and the place its
-              two marked words, since a language may put them in another
-              order ("A Ana le gustó Cosmo"). */}
-          <Trans
-            i18nKey={`home.social.row.${item.kind}`}
-            values={{ who, place: item.place.name }}
-            components={{
-              who: <span className={LINK_WORD_CLASS} />,
-              place: <span className={LINK_WORD_CLASS} />,
-            }}
-          />
+          <SocialRowSentence kind={item.kind} who={who} place={item.place.name} />
         </span>
         <span
           className="text-muted-foreground mt-0.5 flex min-w-0 items-center gap-1 text-xs"

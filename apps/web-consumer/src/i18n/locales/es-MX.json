@@ -103,7 +103,8 @@
       "loadFailed": "No pudimos cargar tus reservas",
       "checkConnection": "Revisa tu conexión e inténtalo de nuevo.",
       "people_one": "{{count}} persona",
-      "people_other": "{{count}} personas"
+      "people_other": "{{count}} personas",
+      "people_many": "{{count}} personas"
     },
     "note": {
       "retryAt": "El lugar no contestó. Mesita vuelve a intentar {{when}}.",
@@ -197,7 +198,9 @@
       "optional": "Opcional",
       "noTimes": "Ya no hay horarios este día. Elige otra fecha.",
       "notesPlaceholder": "Cumpleaños, silla para bebé, mesa junto a la ventana…",
-      "charsLeft": "quedan {{count}}",
+      "charsLeft_one": "queda {{count}}",
+      "charsLeft_other": "quedan {{count}}",
+      "charsLeft_many": "quedan {{count}}",
       "howFlexible": "¿Qué tan flexible?",
       "onlyRange": "Solo {{range}}",
       "ifTaken": "Si {{time}} está ocupado: {{range}}",
@@ -243,11 +246,13 @@
   "signIn": {
     "tooManyCodes_one": "Pediste demasiados códigos para este número. Intenta de nuevo en {{count}} minuto.",
     "tooManyCodes_other": "Pediste demasiados códigos para este número. Intenta de nuevo en {{count}} minutos.",
+    "tooManyCodes_many": "Pediste demasiados códigos para este número. Intenta de nuevo en {{count}} minutos.",
     "tooManyCodesLater": "Pediste demasiados códigos para este número. Intenta de nuevo en una hora."
   },
   "social": {
     "newPosts_one": "{{count}} publicación nueva",
     "newPosts_other": "{{count}} publicaciones nuevas",
+    "newPosts_many": "{{count}} publicaciones nuevas",
     "checking": "Buscando publicaciones nuevas",
     "upToDate": "Al día"
   },
@@ -256,10 +261,13 @@
       "one": "A {{name}} le gusta esto",
       "others_one": "A {{name}} y {{others}} más les gusta esto",
       "others_other": "A {{name}} y {{others}} más les gusta esto",
+      "others_many": "A {{name}} y {{others}} más les gusta esto",
       "noName_one": "le gusta esto",
       "noName_other": "les gusta esto",
+      "noName_many": "les gusta esto",
       "label_one": "A {{count}} persona le gusta esto",
-      "label_other": "A {{count}} personas les gusta esto"
+      "label_other": "A {{count}} personas les gusta esto",
+      "label_many": "A {{count}} personas les gusta esto"
     },
     "addPlace": {
       "notYet": "¿Aún no está en Mesita?",

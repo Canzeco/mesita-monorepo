@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Spinner } from "@/components/shared";
 import { PhoneInputWithCountry } from "@/components/auth/PhoneInputWithCountry";
 import { apiUpdateConsumerProfile, type ConsumerProfile } from "@/lib/api/profile";
-import { parsePhone } from "@/lib/phone-otp";
+import { parsePhone } from "@/lib/phone-number";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { ChevronRight } from "lucide-react";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";

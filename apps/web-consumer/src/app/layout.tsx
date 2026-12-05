@@ -119,8 +119,9 @@ export default async function RootLayout({
   const body = preShell ? <MobileFrame>{children}</MobileFrame> : children;
   // <html lang> is English as served. Inside the shell, while the
   // guest_language flag is on, GuestLanguageProvider sets it to the
-  // guest's language on the first paint (MESITA-5734): this root layout
-  // reads no profile, so only the client knows it.
+  // guest's language before the first paint (MESITA-5734) and back to
+  // English when the shell unmounts (MESITA-5899): this root layout reads
+  // no profile; the shell's text is already rendered in the language.
   return (
     <html
       lang="en"

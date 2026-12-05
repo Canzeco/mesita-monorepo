@@ -18,10 +18,36 @@ import type { ReservationItem, ReservationNote } from "@/lib/reservation-types";
 
 // IN THE GUEST'S LANGUAGE (MESITA-5816): each note is a `bookings.note.*`
 // key of the catalogs with its values; the screen reads it through useT.
+// A moment in a note (`{{when}}`) travels as its instant and the place's
+// zone, and is written in the guest's language when read (noteValues,
+// MESITA-5899); `values.when` keeps the English words for any other reader.
 const note = (
   key: string,
   values?: Record<string, string>,
-): ReservationNote => ({ key: `bookings.note.${key}`, ...(values ? { values } : {}) });
+  dates?: ReservationNote["dates"],
+): ReservationNote => ({
+  key: `bookings.note.${key}`,
+  ...(values ? { values } : {}),
+  ...(dates ? { dates } : {}),
+});
+
+/** A note's values for t(), its moments in `locale` (MESITA-5899). */
+export function noteValues(n: ReservationNote, locale: string): Record<string, string> {
+  const out: Record<string, string> = { ...(n.values ?? {}) };
+  for (const [name, at] of Object.entries(n.dates ?? {})) {
+    const words = formatReservationWhen(at.iso, at.tz, locale);
+    if (words) out[name] = words;
+  }
+  return out;
+}
+
+/** A booking's own time in `locale`, else the item's English words. */
+export function reservationWhenIn(
+  r: { when: string; reservedAt?: string; placeTimezone?: string | null },
+  locale: string,
+): string {
+  return (r.reservedAt && formatReservationWhen(r.reservedAt, r.placeTimezone, locale)) || r.when;
+}
 
 function noteFor(
   status: ReservationStatusKey,
@@ -35,7 +61,9 @@ function noteFor(
         const when = row.next_attempt_at
           ? formatReservationWhen(row.next_attempt_at, row.place?.timezone)
           : "";
-        return when ? note("retryAt", { when }) : note("retrySoon");
+        return when
+          ? note("retryAt", { when }, { when: { iso: row.next_attempt_at!, tz: row.place?.timezone ?? null } })
+          : note("retrySoon");
       }
       if (row.modification_of) return note("asking");
       // The first call waits until the place opens (MESITA-3626): a ticket
@@ -44,7 +72,11 @@ function noteFor(
         ? new Date(row.next_attempt_at).getTime()
         : NaN;
       if (Number.isFinite(at) && at > Date.now() + 60_000) {
-        return note("callsAt", { when: formatReservationWhen(row.next_attempt_at!, row.place?.timezone) });
+        return note(
+          "callsAt",
+          { when: formatReservationWhen(row.next_attempt_at!, row.place?.timezone) },
+          { when: { iso: row.next_attempt_at!, tz: row.place?.timezone ?? null } },
+        );
       }
       // A call ended and the next step is not set yet.
       if ((row.call_attempts ?? 0) > 0) return note("working");
@@ -86,20 +118,27 @@ function noteFor(
   }
 }
 
-function formatReservationWhen(iso: string, tz: string | null | undefined): string {
+/** "Fri Dec 5 · 7:30 PM" on the place's clock; another locale writes its
+ *  own words ("vie 5 dic · 7:30 p.m.", MESITA-5899). */
+function formatReservationWhen(
+  iso: string,
+  tz: string | null | undefined,
+  locale: string = "en-US",
+): string {
   const TZ = placeTz(tz);
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  const weekday = d.toLocaleDateString("en-US", {
+  const lang = locale === "en" ? "en-US" : locale;
+  const weekday = d.toLocaleDateString(lang, {
     weekday: "short",
     timeZone: TZ,
   });
-  const monthDay = d.toLocaleDateString("en-US", {
+  const monthDay = d.toLocaleDateString(lang, {
     month: "short",
     day: "numeric",
     timeZone: TZ,
   });
-  const time = d.toLocaleTimeString("en-US", {
+  const time = d.toLocaleTimeString(lang, {
     hour: "numeric",
     minute: "2-digit",
     timeZone: TZ,

@@ -27,6 +27,7 @@ import {
 } from "@/lib/api/profile";
 import { ConsumerIdentityProvider } from "@/lib/identity-context";
 import { GuestLanguageProvider } from "@/i18n/GuestLanguageProvider";
+import { acceptLanguage } from "@/i18n/language";
 import { RealtimeProvider } from "@/lib/realtime/RealtimeProvider";
 import { ReservationEventsProvider } from "@/lib/use-live-reservations";
 import { ShareLinkTracker } from "@/components/consumer/share/ShareLinkTracker";
@@ -214,8 +215,13 @@ export default async function ConsumerShellLayout({
         viewer={viewer}
       >
         {/* The guest's language (MESITA-5734): i18next, the place screen's
-            catalog and <html lang>; English while the flag is off. */}
-        <GuestLanguageProvider enabled={guestLanguage && viewer === "member"}>
+            catalog and <html lang>; English while the flag is off. The
+            browser's language rides in from Accept-Language so the server
+            render already reads a guest with no saved choice (MESITA-5899). */}
+        <GuestLanguageProvider
+          enabled={guestLanguage && viewer === "member"}
+          device={acceptLanguage(requestHeaders.get("accept-language"))}
+        >
           {/* The guest's one Realtime channel (MESITA-5731): a member only,
               behind the flag; screens listen with useLiveEvent. */}
           <RealtimeProvider

@@ -11,21 +11,13 @@ import {
   OTP_LENGTH,
   RESEND_COOLDOWN_SECONDS,
   otpErrorMessage,
-  parsePhone,
 } from "@/lib/phone-otp";
+import { parsePhone } from "@/lib/phone-number";
 import { INPUT_CLASS, PRIMARY_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { AUTH_BUTTON_SIZE, AUTH_ERROR_ON_PHOTO } from "./auth-ui";
 import { rememberSignWay } from "./last-sign-in";
-import { deviceLanguage } from "@/i18n/language";
-
-// MESITA-5758: a signed-out guest has no saved language, so the per-number
-// refusal ("too many codes") reads in the browser's language.
-function browserLanguage() {
-  return deviceLanguage(
-    navigator.languages?.length ? navigator.languages : [navigator.language],
-  );
-}
+import { useSignInLanguage } from "@/i18n/GuestLanguageProvider";
 
 // GREEN FOR THE PHONE (Pato, 2026-11-17, MESITA-4286: "use a more standard
 // login button. and since its phone registration maybe a green box
@@ -58,6 +50,9 @@ type Step = "phone" | "code";
 export function PhoneOtpForm({ redirectAfter, autoFocus = false }: { redirectAfter: string; autoFocus?: boolean }) {
   const router = useRouter();
   const supabase = useBrowserSupabase();
+  // MESITA-5758 / MESITA-5899: the per-number refusal ("too many codes")
+  // reads in the guest's language inside the shell, else the browser's.
+  const language = useSignInLanguage();
 
   const [step, setStep] = useState<Step>("phone");
   const [countryCode, setCountryCode] = useState("MX");
@@ -102,7 +97,7 @@ export function PhoneOtpForm({ redirectAfter, autoFocus = false }: { redirectAft
     });
     setLoading(false);
     if (sendError) {
-      setError(otpErrorMessage(sendError, OTP_LENGTH, browserLanguage()));
+      setError(otpErrorMessage(sendError, OTP_LENGTH, language));
       return false;
     }
     setCooldown(RESEND_COOLDOWN_SECONDS);
