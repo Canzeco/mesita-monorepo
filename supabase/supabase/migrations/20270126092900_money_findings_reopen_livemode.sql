@@ -28,9 +28,9 @@ alter table public.wallet_reconcile_findings
   add column if not exists livemode boolean;
 
 comment on column public.wallet_reconcile_findings.livemode is
-  'MESITA-5888: the Stripe mode of the subject (wallet_purchases / wallet_payments .livemode), filled on insert by wallet_reconcile_findings_livemode. Null = the subject has no mode of its own; Admin › Money issues lists it in either mode.';
+  'MESITA-5888: the Stripe mode of the subject (wallet_purchases / wallet_payments .livemode), filled on insert by trigger function internal.wallet_reconcile_findings_livemode. Null = the subject has no mode of its own; Admin › Money issues lists it in either mode.';
 
-create or replace function public.wallet_reconcile_findings_livemode()
+create or replace function internal.wallet_reconcile_findings_livemode()
 returns trigger
 language plpgsql
 set search_path to 'public'
@@ -50,9 +50,9 @@ $$;
 drop trigger if exists wallet_reconcile_findings_livemode on public.wallet_reconcile_findings;
 create trigger wallet_reconcile_findings_livemode
   before insert on public.wallet_reconcile_findings
-  for each row execute function public.wallet_reconcile_findings_livemode();
+  for each row execute function internal.wallet_reconcile_findings_livemode();
 
-revoke all on function public.wallet_reconcile_findings_livemode() from public, anon, authenticated;
+revoke all on function internal.wallet_reconcile_findings_livemode() from public, anon, authenticated;
 
 update public.wallet_reconcile_findings f
    set livemode = p.livemode
