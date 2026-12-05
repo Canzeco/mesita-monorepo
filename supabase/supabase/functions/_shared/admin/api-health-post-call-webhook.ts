@@ -4,6 +4,7 @@
 // way back: is webhook-elevenlabs-post-call accepting signed events? Three
 // facts, each from where it lives:
 //   · the secret      env ELEVENLABS_WEBHOOK_SECRET, or the one the sync saved
+//                     in Vault (read here only to say it is there, MESITA-5623)
 //   · the registration  read live from ElevenLabs and compared with the spec
 //                     (URL, signed, enabled, both events), plus ElevenLabs'
 //                     own record of its last failed delivery. The reads end
@@ -21,8 +22,8 @@ import {
   postCallWebhookUrl,
   readPostCallState,
   selectedWebhook,
-  storedPostCallWebhook,
 } from "../reservations/reservationist/post-call-webhook.ts";
+import { AGENT_SECRET, readAgentSecret } from "../core/agent-secrets.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -139,8 +140,9 @@ export const postCallWebhookProbe: ProbeSpec = {
   envKeys: ["ELEVENLABS_WEBHOOK_SECRET", "ELEVENLABS_KEY", "ELEVEN_KEY"],
   run: async (keys, ctx) => {
     const now = Date.now();
-    const { data: settings } = await ctx.admin.from("app_config").select("agents_config").eq("id", 1).maybeSingle();
-    const stored = storedPostCallWebhook(settings?.agents_config);
+    // A read that fails counts as no saved secret: the card must not say one is there.
+    const saved = await readAgentSecret(ctx.admin, AGENT_SECRET.postCall);
+    const stored = saved.ok ? { id: saved.ref, secret: saved.secret } : { id: "", secret: "" };
 
     const registration: PostCallHealthInput["registration"] = { drift: null, lastFailure: null };
     let selectedId: string | null = null;

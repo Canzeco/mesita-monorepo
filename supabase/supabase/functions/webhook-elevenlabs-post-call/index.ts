@@ -7,13 +7,14 @@
 // conversation id; this door finds the ticket and leg by that id — the place
 // call (a1), the guest call (a2), the cancellation notice or the reminder —
 // and applies the outcome through _shared/reservations/reservation-call-outcome.ts, the
-// same door the retry cron uses for a call still owed after 10 min.
+// same door the retry cron uses for a call still owed, read once per sweep.
 //
 // Auth: verify_jwt = false — ElevenLabs holds no Supabase JWT. The gate is
 // ElevenLabs' HMAC: `ElevenLabs-Signature: t=<secs>,v0=<hex>` over
 // `${t}.${rawBody}`; older than 30 min is refused. The secret is the
 // workspace webhook's: ELEVENLABS_WEBHOOK_SECRET, or the one the sync saved
-// when it created the webhook (agents_config.postCallWebhook, MESITA-5565).
+// when it created the webhook (MESITA-5565), kept in Vault as
+// elevenlabs_post_call_webhook_secret (MESITA-5623).
 // With neither this door answers 503 and changes nothing — the cron's one
 // read per owed call settles everything meanwhile. A request with no
 // readable signature header is refused before the database is read

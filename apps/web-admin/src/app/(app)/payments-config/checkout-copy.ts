@@ -2,7 +2,8 @@
 
 // Server actions for the `checkout_copy` section of admin-config-get /
 // admin-config-update (MESITA-5600): the no-refund statement and the invoice
-// line on Buy Credits, each in English and Spanish, stored under
+// line on Buy Credits, and the owner's voucher-refund line (MESITA-5649),
+// each in English and Spanish, stored under
 // app_config.money_config.checkout_copy. The server validates and merges; a
 // save sends only the lines it changes. The card that calls these is a later
 // issue; until then the lines read their defaults.
@@ -16,6 +17,10 @@ export type CheckoutCopy = {
   no_refund: Line;
   /** "Need an invoice? Ask the restaurant directly." */
   invoice: Line;
+  /** MESITA-5649: what a place's owner reads where a refund of a voucher
+   *  purchase would be (the Business Console's voucher row, and the 403
+   *  staff_only refusal): Mesita makes those. */
+  staff_refund: Line;
 };
 export type CheckoutCopyChanges = { [K in keyof CheckoutCopy]?: Partial<Line> };
 

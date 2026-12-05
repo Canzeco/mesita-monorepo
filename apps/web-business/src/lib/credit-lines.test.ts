@@ -3,7 +3,20 @@
 // action a place is offered, and whether a retry replays or renews the
 // signed request.
 import { describe, expect, it } from "vitest";
-import { afterSend, blockSentence, creditLineCase, type CreditLineCaseInputs, type CreditLineCatalog, type CreditLineView } from "./credit-lines";
+import { moneyLabel } from "@mesita/place-profile/lib/money";
+import { afterSend, blockSentence, creditLineCase, money, type CreditLineCaseInputs, type CreditLineCatalog, type CreditLineView } from "./credit-lines";
+
+describe("money", () => {
+  it("reads every amount in the one format, the consumer app's", () => {
+    expect(money(115_000, "MXN")).toBe("MX$1,150");
+    expect(money(17_050, "mxn")).toBe("MX$170.50");
+    expect(money(100_000, "USD")).toBe("US$1,000");
+    expect(money(2_999, "usd")).toBe("US$29.99");
+    for (const [cents, currency] of [[0, "MXN"], [1_800_000, "MXN"], [12_345, "USD"], [500, "CAD"], [900, "EUR"]] as const) {
+      expect(money(cents, currency)).toBe(moneyLabel(cents, currency));
+    }
+  });
+});
 
 describe("afterSend", () => {
   it("success closes, refreshes and takes a new request id", () => {

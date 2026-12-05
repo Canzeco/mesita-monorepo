@@ -31,7 +31,10 @@ concurrency:
   # which is exactly the "nothing ran and nobody noticed" failure above.
   # PR-to-PR cancellation is unchanged: same ref, same event.
   group: supabase-ci-${{ github.ref }}-${{ github.event_name }}
-  cancel-in-progress: true
+  # On main a running run finishes and only a waiting one gives way to a newer
+  # push. Cancelling there left pgTAP, which no PR without a migration runs,
+  # cancelled on every commit of a wave of merges (MESITA-5656).
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 defaults:
   run:
