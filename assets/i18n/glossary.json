@@ -1,0 +1,29 @@
+{
+  "terms": [
+    "Home",
+    "Search",
+    "Pay",
+    "Bookings",
+    "Me",
+    "Tickets",
+    "Offers",
+    "Credits",
+    "Buy Credits",
+    "Pay Bill",
+    "Prepay",
+    "Checkout",
+    "Welcome",
+    "Small",
+    "Medium",
+    "Big",
+    "Sold out",
+    "Premier Pro",
+    "Premier Max",
+    "Upgrade",
+    "Claim",
+    "Partners",
+    "Onboard"
+  ],
+  "ticketStatusLabels": "packages/place-profile/src/lib/ticket-catalog.ts",
+  "exceptions": []
+}

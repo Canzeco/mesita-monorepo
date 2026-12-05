@@ -1,7 +1,7 @@
 {
   "pay": {
-    "prepay": "Prepagar",
-    "payBill": "Pagar cuenta",
-    "payBillWithAmount": "Pagar cuenta: usa {{amount}} en la mesa"
+    "prepay": "Prepay",
+    "payBill": "Pay Bill",
+    "payBillWithAmount": "Pay Bill: usa {{amount}} en la mesa"
   }
 }

@@ -15,6 +15,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     prepay: "Prepay",
   },
   "es-MX": {
-    prepay: "Prepagar",
+    prepay: "Prepay",
   },
 };
