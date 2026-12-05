@@ -2,7 +2,8 @@
 // code is shown once and never again, and that rename, disable, re-enable
 // and new digits do to waiter_code_check what the owner expects. The table's
 // own rules are pgTAP place_waiter_codes; this fake keeps the two that
-// matter here: one active row per place and hash, and `gone` off the place.
+// matter here: one active row per place and hash, and `gone` off the place,
+// and the cap of 50 active codes the RPC counts under its lock (MESITA-5897).
 
 import { assert, assertEquals, assertMatch, assertNotEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -27,7 +28,7 @@ const STRANGER = { id: "55555555-5555-4555-8555-555555555555", email: "x@example
 type Row = { id: string; place_id: string; name: string; code_hash: string; disabled_at: string | null; created_by: string | null; created_at: string };
 type Bill = { id: string; place_id: string; waiter_code_id: string | null; created_at: string };
 
-type Db = { codes: Row[]; bills: Bill[]; members: { place_id: string; consumer_id: string; role: string }[]; seq: number };
+type Db = { codes: Row[]; bills: Bill[]; members: { place_id: string; consumer_id: string; role: string }[]; seq: number; calls: string[] };
 
 function db(): Db {
   return {
@@ -38,6 +39,7 @@ function db(): Db {
       { place_id: PLACE, consumer_id: EDITOR.id, role: "editor" },
     ],
     seq: 0,
+    calls: [],
   };
 }
 
@@ -66,14 +68,10 @@ function fake(d: Db): SupabaseClient {
       const pick = (r: Row) => Object.fromEntries(cols.split(",").map((c) => c.trim()).map((c) => [c, (r as Record<string, unknown>)[c]]));
       return single ? { data: rows[0] ? pick(rows[0]) : null, error: null } : { data: rows.map(pick), error: null };
     }
-    if (table === "pay_bills") {
-      const since = ops.find((o) => o[0] === "gte")?.[1][1] as string;
-      const n = d.bills.filter((b) => b.waiter_code_id === eq("waiter_code_id") && b.place_id === eq("place_id") && b.created_at >= since).length;
-      return { count: n, data: null, error: null };
-    }
     throw new Error(`unexpected table ${table}`);
   };
   const chain = (table: string) => {
+    d.calls.push(table);
     let cols = "*";
     let opts: { head?: boolean } | undefined;
     const ops: Op[] = [];
@@ -98,16 +96,33 @@ function fake(d: Db): SupabaseClient {
   return {
     from: chain,
     rpc(name: string, a: Record<string, unknown>) {
+      d.calls.push(name);
+      if (name === "waiter_code_bills") return Promise.resolve().then(() => ({ data: rpcBills(d, a), error: null }));
       assertEquals(name, "waiter_code_save");
       return Promise.resolve().then(() => ({ data: rpcSave(d, a), error: null }));
     },
   } as unknown as SupabaseClient;
 }
 
+/** waiter_code_bills over the fake table: {code id: bills since}, absent when none. */
+function rpcBills(d: Db, a: Record<string, unknown>) {
+  const out: Record<string, number> = {};
+  for (const b of d.bills) {
+    if (b.place_id !== a.p_place_id || !b.waiter_code_id || !(a.p_ids as string[]).includes(b.waiter_code_id)) continue;
+    if (b.created_at < (a.p_since as string)) continue;
+    out[b.waiter_code_id] = (out[b.waiter_code_id] ?? 0) + 1;
+  }
+  return out;
+}
+
 /** waiter_code_save over the fake table. */
 function rpcSave(d: Db, a: Record<string, unknown>) {
   const taken = (hash: string, except?: string) =>
     d.codes.some((r) => r.place_id === a.p_place_id && r.code_hash === hash && r.disabled_at === null && r.id !== except);
+  const active = () => d.codes.filter((r) => r.place_id === a.p_place_id && r.disabled_at === null).length;
+  const cur = a.p_id === null ? null : d.codes.find((x) => x.id === a.p_id && x.place_id === a.p_place_id);
+  const adds = a.p_id === null ? a.p_disabled !== true : !!cur && cur.disabled_at !== null && a.p_disabled === false;
+  if (adds && active() >= WAITER_CODES_MAX) return { ok: false, code: "too_many", max: WAITER_CODES_MAX };
   if (a.p_id === null) {
     if (taken(a.p_code_hash as string)) return { ok: false, code: "code_taken" };
     const r: Row = {
@@ -324,6 +339,57 @@ Deno.test("a missing key answers 500 and creates nothing", async () => {
   assertEquals(d.codes.length, 0);
 });
 
+Deno.test("the list reads every code's bills in one request, however many codes", async () => {
+  const d = db();
+  const admin = fake(d);
+  let n = 0;
+  const next = () => String(n++).padStart(4, "0");
+  for (let i = 0; i < 30; i++) {
+    const made = await saveWaiterCode(admin, KEY, PLACE, OWNER.id, { id: null, name: `W${i}`, disabled: null, newCode: false }, next);
+    assert(made.ok);
+    if (i % 3 === 0) d.bills.push({ id: `b${i}`, place_id: PLACE, waiter_code_id: made.code.id, created_at: new Date().toISOString() });
+  }
+  d.calls = [];
+  const listed = await body(await waiterCodesListDoor(admin, OWNER, { place_id: PLACE }));
+  assertEquals(listed.body.codes.length, 30);
+  assertEquals(listed.body.codes.filter((c: { bills_30d: number }) => c.bills_30d === 1).length, 10);
+  assertEquals(d.calls.filter((c) => c === "waiter_code_bills").length, 1, "one count for all codes");
+  assertEquals(d.calls.filter((c) => c === "place_waiter_codes").length, 1, "one read of the codes");
+  const few = d.calls.length;
+
+  d.calls = [];
+  await waiterCodesListDoor(admin, OWNER, { place_id: PLACE });
+  assertEquals(d.calls.length, few, "the same requests on every call");
+});
+
+Deno.test("when every draw is taken the caller is told to try again (500), not to issue a new code", async () => {
+  const d = db();
+  const admin = fake(d);
+  assert((await saveWaiterCode(admin, KEY, PLACE, OWNER.id, { id: null, name: "Ana", disabled: null, newCode: false }, draws("1111"))).ok);
+  const always = () => "1111";
+  const made = await saveWaiterCode(admin, KEY, PLACE, OWNER.id, { id: null, name: "Beto", disabled: null, newCode: false }, always);
+  assertEquals(made.ok ? [] : [made.status, made.code], [500, "draws_exhausted"]);
+  const ana = d.codes[0].id;
+  d.codes.push({ ...d.codes[0], id: "00000000-0000-4000-8000-0000000000ff", name: "Caro", code_hash: await waiterCodeHash(KEY, PLACE, "2222") });
+  const fresh = await saveWaiterCode(admin, KEY, PLACE, OWNER.id, { id: ana, name: null, disabled: null, newCode: true }, () => "2222");
+  assertEquals(fresh.ok ? [] : [fresh.status, fresh.code], [500, "draws_exhausted"]);
+  assertEquals(d.codes.length, 2, "nothing was created");
+});
+
+Deno.test("two creates at 49 active codes: one is made, the other is refused too_many", async () => {
+  const d = db();
+  const admin = fake(d);
+  let n = 0;
+  const next = () => String(n++).padStart(4, "0");
+  for (let i = 0; i < WAITER_CODES_MAX - 1; i++) {
+    assert((await saveWaiterCode(admin, KEY, PLACE, OWNER.id, { id: null, name: `W${i}`, disabled: null, newCode: false }, next)).ok);
+  }
+  const both = await Promise.all(["X", "Y"].map((name) => waiterCodeSaveDoor(admin, KEY, OWNER, { place_id: PLACE, name }).then(body)));
+  assertEquals(both.map((b) => b.status).sort(), [200, 409]);
+  assertEquals(both.find((b) => b.status === 409)?.body.code, "too_many");
+  assertEquals(d.codes.filter((r) => r.disabled_at === null).length, WAITER_CODES_MAX);
+});
+
 Deno.test("the body is read strictly", () => {
   const code = (b: Record<string, unknown>) => {
     const r = readSaveInput(b);
@@ -333,6 +399,7 @@ Deno.test("the body is read strictly", () => {
   assertEquals(code({}), 400);
   assertEquals(code({ name: "   " }), 400);
   assertEquals(code({ name: "x".repeat(41) }), 400);
+  assertEquals(code({ name: "🙂".repeat(40) }), "ok", "a name is counted in characters, not UTF-16 units");
   assertEquals(code({ id: "nope", name: "Ana" }), 400);
   assertEquals(code({ id: PLACE }), 400);
   assertEquals(code({ id: PLACE, disabled: "yes" }), 400);

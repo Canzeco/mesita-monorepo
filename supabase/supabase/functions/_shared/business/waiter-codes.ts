@@ -77,16 +77,14 @@ export async function listWaiterCodes(admin: SupabaseClient, placeId: string, no
     .eq("place_id", placeId).order("created_at", { ascending: false }).limit(LIST_MAX);
   if (error) throw new Error(`place_waiter_codes: ${error.message}`);
   const rows = (data ?? []) as DbRow[];
+  if (rows.length === 0) return [];
   const since = new Date(nowMs - COUNT_DAYS * 86_400_000).toISOString();
-  // One head count per code: pay_bills_waiter_code_idx answers each, and a
-  // count never meets the 1000-row cap a plain select would.
-  const counts = await Promise.all(rows.map(async (r) => {
-    const c = await admin.from("pay_bills").select("id", { count: "exact", head: true })
-      .eq("waiter_code_id", r.id).eq("place_id", placeId).gte("created_at", since);
-    if (c.error) throw new Error(`pay_bills: ${c.error.message}`);
-    return c.count ?? 0;
-  }));
-  return rows.map((r, i) => ({ ...shape(r), bills_30d: counts[i] }));
+  // Every code's count in one read: one grouped query, one jsonb answer
+  // (MESITA-5897), never one request per code.
+  const c = await admin.rpc("waiter_code_bills", { p_place_id: placeId, p_ids: rows.map((r) => r.id), p_since: since });
+  if (c.error) throw new Error(`waiter_code_bills: ${c.error.message}`);
+  const counts = (c.data ?? {}) as Record<string, number>;
+  return rows.map((r) => ({ ...shape(r), bills_30d: Number(counts[r.id] ?? 0) }));
 }
 
 /** business-waiter-codes-list: access, then the list. */
@@ -145,13 +143,6 @@ async function rpcSave(
   return data as RpcAnswer;
 }
 
-async function activeCount(admin: SupabaseClient, placeId: string): Promise<number> {
-  const { count, error } = await admin.from("place_waiter_codes").select("id", { count: "exact", head: true })
-    .eq("place_id", placeId).is("disabled_at", null);
-  if (error) throw new Error(`place_waiter_codes: ${error.message}`);
-  return count ?? 0;
-}
-
 export type SaveResult =
   | { ok: true; outcome: "created" | "saved"; code: WaiterCodeRow; digits: string | null }
   | { ok: false; status: number; code: string; error: string };
@@ -162,6 +153,8 @@ const REFUSALS: Record<string, [number, string]> = {
   name_too_long: [400, `A name is at most ${NAME_MAX} characters`],
   code_taken: [409, "Another active code now has these digits. Issue a new code for this name."],
   code_required: [500, "The code could not be made"],
+  too_many: [409, `A place holds at most ${WAITER_CODES_MAX} active codes. Disable one first.`],
+  draws_exhausted: [500, "No free digits came up this time. Try again."],
 };
 
 /** Create or change one code. `digits` is the clear code on create and on
@@ -180,19 +173,8 @@ export async function saveWaiterCode(
     return { ok: false, status, code, error };
   };
 
-  // Does this save leave one more active code? Then the cap applies.
-  let addsActive = input.id === null && input.disabled !== true;
-  if (input.id !== null) {
-    const cur = await admin.from("place_waiter_codes").select("disabled_at")
-      .eq("id", input.id).eq("place_id", placeId).maybeSingle();
-    if (cur.error) throw new Error(`place_waiter_codes: ${cur.error.message}`);
-    if (!cur.data) return refuse("gone");
-    addsActive = (cur.data as { disabled_at: string | null }).disabled_at !== null && input.disabled === false;
-  }
-  if (addsActive && (await activeCount(admin, placeId)) >= WAITER_CODES_MAX) {
-    return { ok: false, status: 409, code: "too_many", error: `A place holds at most ${WAITER_CODES_MAX} active codes. Disable one first.` };
-  }
-
+  // The cap of WAITER_CODES_MAX active codes is the RPC's: it counts under
+  // its per-place lock, so two saves at once never both slip under it.
   const makesDigits = input.id === null || input.newCode;
   let answer: RpcAnswer | null = null;
   let digits: string | null = null;
@@ -203,6 +185,9 @@ export async function saveWaiterCode(
     // Fresh digits that an active code holds are drawn again, never refused.
     if (!(makesDigits && answer.ok === false && answer.code === "code_taken")) break;
   }
+  // Every draw hit digits an active code holds: the caller's own digits were
+  // never the problem, so this is a retry, not the re-enable refusal.
+  if (makesDigits && answer?.ok === false && answer.code === "code_taken") return refuse("draws_exhausted");
   if (!answer || !answer.ok || !answer.id) return refuse(answer?.code ?? "unknown");
 
   const row = await admin.from("place_waiter_codes").select(COLUMNS).eq("id", answer.id).maybeSingle();

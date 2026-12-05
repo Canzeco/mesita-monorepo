@@ -2,10 +2,13 @@
 -- keeps: EF-only; one active code per place and digits; a disabled code frees
 -- its digits and matches nothing; a wrong try is counted on the bill and the
 -- limit locks it, after which not even the right code is stamped.
--- The concurrent orders are in place_waiter_codes_concurrent.test.sql.
+-- The concurrent orders are in place_waiter_codes_concurrent.test.sql; the
+-- cap under concurrent creates in place_waiter_codes_cap_concurrent.test.sql.
+-- MESITA-5897: the cap of 50 active codes is the RPC's, and waiter_code_bills
+-- counts every code's bills in one read.
 begin;
 create extension if not exists pgtap with schema public;
-select plan(38);
+select plan(45);
 
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000015710', 'mesita-5710-a', 'active', 'generating', 'MXN', 'Code Place'),
@@ -141,6 +144,40 @@ select is(
     || (public.waiter_code_check((select id from t where k = 'late'), pg_temp.a(), pg_temp.h('0000'), 3, now() + interval '11 minutes')->>'code') || ' '
     || pg_temp.stands((select id from t where k = 'ended')) || ' ' || pg_temp.stands((select id from t where k = 'late')),
   'ended ended none|0 none|0', 'an ended bill and one past its clock take no code and count no try');
+
+-- ── Each code's bills, in one read (MESITA-5897) ──
+select ok(
+  not has_function_privilege('anon', 'public.waiter_code_bills(uuid, uuid[], timestamptz)', 'EXECUTE')
+    and not has_function_privilege('authenticated', 'public.waiter_code_bills(uuid, uuid[], timestamptz)', 'EXECUTE')
+    and has_function_privilege('service_role', 'public.waiter_code_bills(uuid, uuid[], timestamptz)', 'EXECUTE'),
+  'only the service role runs waiter_code_bills');
+select is(
+  public.waiter_code_bills(pg_temp.a(),
+    array[(select (v->>'id')::uuid from r where k = 'beto'), (select (v->>'id')::uuid from r where k = 'ana')], now() - interval '30 days'),
+  jsonb_build_object((select v->>'id' from r where k = 'beto'), 1),
+  'one object: Beto handled one bill; Ana, with none, is absent');
+select is(
+  public.waiter_code_bills(pg_temp.b(), array[(select (v->>'id')::uuid from r where k = 'beto')], now() - interval '30 days')
+  || public.waiter_code_bills(pg_temp.a(), array[(select (v->>'id')::uuid from r where k = 'beto')], now() + interval '1 minute'),
+  '{}'::jsonb, 'another place''s bills, and bills before the window, are not counted');
+
+-- ── The cap: 50 active codes a place (MESITA-5897) ──
+-- Other Place holds Ana and Caro, active; 48 more make 50.
+select is(
+  (select count(*)::integer from generate_series(1, 48) n
+    where public.waiter_code_save(pg_temp.b(), null, 'W' || n, pg_temp.h('cap' || n), null, null)->>'ok' = 'true'),
+  48, 'a place fills up to 50 active codes');
+select is(public.waiter_code_save(pg_temp.b(), null, 'One more', pg_temp.h('cap99'), null, null)->>'code', 'too_many',
+  'the 51st active code is refused');
+-- Two statements: one statement's snapshot does not see the row its own call made.
+insert into r values ('off', public.waiter_code_save(pg_temp.b(), null, 'Kept off', pg_temp.h('cap98'), true, null));
+select is(
+  pg_temp.said((select v from r where k = 'off')) || ' · '
+  || (public.waiter_code_save(pg_temp.b(), (select (v->>'id')::uuid from r where k = 'off'), null, null, false, null)->>'code'),
+  'created Kept off · too_many', 'a disabled code can still be made; enabling it would be the 51st: refused');
+select is(
+  (select count(*)::integer from public.place_waiter_codes where place_id = pg_temp.b() and disabled_at is null), 50,
+  'never more than 50 active');
 
 select * from finish();
 rollback;

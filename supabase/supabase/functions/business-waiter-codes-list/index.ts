@@ -7,7 +7,8 @@
 //
 // Body: { place_id }
 // Response: { ok: true, codes: [{ id, name, disabled, created_at, bills_30d }] }
-//           newest first; bills_30d = bills the code handled in the last 30 days
+//           newest first; bills_30d = bills the code handled in the last 30 days,
+//           every code's count in one read (waiter_code_bills, MESITA-5897)
 // Errors: bad_request 400 · not_found 404 (no such place for you)
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
