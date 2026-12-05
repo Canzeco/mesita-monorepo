@@ -9,6 +9,12 @@
 // answers), the no-refunds line, and with `session_id` what became of that
 // Checkout. Only the owner may buy: an editor reads every plan with
 // `available: false, code: "owner_only"`.
+//
+// With genesis_partners on too (MESITA-5763) the read says `partner_codes:
+// true` and each pack carries `with_code_cents`: what a valid partner code
+// would make it cost (list − code.ts partnerDiscountCents, the amount
+// business-premier-start charges with a code). The read only quotes. The page shows the field only on that word and swaps
+// in that amount once the typed code checks.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -21,6 +27,7 @@ import { mayBuyRefill, type RefillStripe, refillSeats } from "./refill-checkout.
 import { type PurchaseState, quotePacks, settleOwnPurchases } from "./refill-read.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 import { readPlaceNoRefund } from "../wallet/money-config.ts";
+import { partnerDiscountCents } from "../partners/code.ts";
 
 /** The plan running now: its tier and the end of its days, the renewals
  *  queued right behind it counted. Null when no day of the current level
@@ -105,13 +112,15 @@ export async function readPlacePremier(
   if (!plans) return json(base);
 
   // ── The shop (MESITA-5733) ──────────────────────────────────────────────
-  let checks, seats, noRefund;
+  let checks, seats, noRefund, partners;
   try {
-    [checks, seats, noRefund] = await Promise.all([
+    [checks, seats, noRefund, partners] = await Promise.all([
       Promise.all(([1, 2] as RefillTier[]).map((t) => checkRefill(admin, placeId, t, { upgradeOk: true }))),
       refillSeats(admin, placeId),
       // MESITA-5670: the no-refunds line; never fails.
       readPlaceNoRefund(admin),
+      // A failed flag read means no code field, never a failed page.
+      flagOn(admin, "genesis_partners").catch(() => false),
     ]);
   } catch (err) {
     return json({ ok: false, error: err instanceof Error ? err.message : String(err) }, 500);
@@ -119,11 +128,14 @@ export async function readPlacePremier(
   // The rule business-premier-start enforces: the owner (canManage), and
   // only where consumer-premier-refill-start would sell to them too.
   const mayBuy = canManage(role) && opts.user != null && mayBuyRefill(seats, opts.user.id);
-  const packs = await quotePacks(admin, placeId, true, checks, mayBuy);
+  const quoted = await quotePacks(admin, placeId, true, checks, mayBuy);
+  // The code's price is any code's: the discount is one percent for all.
+  const packs = partners ? quoted.map((p) => ({ ...p, with_code_cents: p.price_cents - partnerDiscountCents(p.price_cents) })) : quoted;
 
   return json({
     ...base,
     plans: true,
+    partner_codes: partners,
     plan: currentPlan(level, days),
     packs,
     no_refund: noRefund,
