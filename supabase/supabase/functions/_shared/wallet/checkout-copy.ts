@@ -11,8 +11,9 @@
 // offer read carries it to the page and the ticket. A leaf with no imports:
 // the section module validates with it and the wallet's reader reads with it.
 //
-// READ never refuses: a line that is missing, not text, empty or over-long
-// reads its default, so the checkout always has a sentence to print.
+// READ never refuses: a line that is missing, not text, empty, over-long or
+// holding a character a line may not hold (lineProblem) reads its default, so
+// the checkout always has a sentence to print.
 // WRITE never coerces: validateCheckoutCopyChanges refuses the same values.
 
 export const CHECKOUT_COPY_LINES = ["no_refund", "invoice", "staff_refund"] as const;
@@ -61,22 +62,38 @@ export function checkoutCopyLang(lang: unknown, acceptLanguage?: string | null):
   return "en";
 }
 
-/** A C0 control character (tab and the line breaks among them), DEL, or one
- *  of Unicode's two line separators. */
-function isBreakOrControl(ch: string): boolean {
-  const c = ch.codePointAt(0) ?? 0;
-  return c <= 0x1f || c === 0x7f || c === 0x2028 || c === 0x2029;
+/** A character that breaks the line or sits in it unprinted: a C0 control
+ *  (tab and the line breaks among them), DEL, a C1 control (U+0085, the
+ *  "next line" break, among them), or one of Unicode's two line separators. */
+function isBreakOrControl(c: number): boolean {
+  return c <= 0x1f || (c >= 0x7f && c <= 0x9f) || c === 0x2028 || c === 0x2029;
+}
+
+/** A character nobody sees that changes what a reader sees (MESITA-5653): a
+ *  bidi control (the embeddings, overrides and isolates U+202A to U+202E and
+ *  U+2066 to U+2069, the marks U+200E, U+200F and U+061C), which can print a
+ *  sentence in another order than it was typed, or a zero-width character
+ *  (U+200B to U+200D, U+2060, U+FEFF), which is text in the line that no one
+ *  reads. The sentence that states the refund rule carries neither. */
+function isHiddenOrDirectional(c: number): boolean {
+  return (c >= 0x202a && c <= 0x202e) || (c >= 0x2066 && c <= 0x2069) ||
+    c === 0x200e || c === 0x200f || c === 0x061c ||
+    (c >= 0x200b && c <= 0x200d) || c === 0x2060 || c === 0xfeff;
 }
 
 /** Why a value cannot be a line, or null when it can. Counts characters the
- *  way a reader does (code points), after trimming. */
+ *  way a reader does (code points), after trimming. The trim drops the white
+ *  space around the text (a pasted trailing break, a leading byte-order
+ *  mark); what is left is refused if it holds any of the characters above. */
 function lineProblem(v: unknown): string | null {
   if (typeof v !== "string") return "must be text";
   const text = v.trim();
   if (text.length === 0) return "must not be empty";
-  if ([...text].length > CHECKOUT_COPY_MAX_CHARS) return `must be at most ${CHECKOUT_COPY_MAX_CHARS} characters`;
+  const points = [...text].map((ch) => ch.codePointAt(0) ?? 0);
+  if (points.length > CHECKOUT_COPY_MAX_CHARS) return `must be at most ${CHECKOUT_COPY_MAX_CHARS} characters`;
   // One line each: a break would be the page's layout decided in a config box.
-  if ([...text].some(isBreakOrControl)) return "must be one line, with no line breaks or control characters";
+  if (points.some(isBreakOrControl)) return "must be one line, with no line breaks or control characters";
+  if (points.some(isHiddenOrDirectional)) return "must not hold invisible or text-direction characters";
   return null;
 }
 

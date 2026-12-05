@@ -149,8 +149,23 @@ export function GuestCheck({ name, photo, age, sex, busy, error, onYes, onNo, ti
   );
 }
 
+/** THE MONEY THE TIP STEP PRINTS (MESITA-5830, Genesis Rule 4): the "Bill ·
+ *  Total" line and each percent's chip, in the bill's own currency. No
+ *  currency, no amounts: a guessed one reads US$ at a place that charges
+ *  pesos. */
+export function entryMoney(currency: string | null, billCents: number, tipCents: number): { line: string; chips: string[] } | null {
+  if (!currency) return null;
+  const m = (c: number) => moneyLabel(c, currency);
+  return {
+    line: `Bill ${m(billCents)} · Total ${m(billCents + tipCents)}`,
+    chips: TIP_PCTS.map((p) => m(percentTip(billCents, p))),
+  };
+}
+
 export type BillEntryProps = {
-  /** This place asks for the waiter's name. */
+  /** The bill's currency (ISO 4217, any case), from the server's bill. Null
+   *  while the caller has not read it: then no amount is printed. */
+  currency: string | null;
   /** Cents to start from, on an edit. */
   start?: { bill: number; tip: number };
   busy: boolean;
@@ -170,7 +185,7 @@ export type BillEntryProps = {
   guest?: boolean;
 };
 
-export function BillEntry({ start, busy, error, top, onTyping, onSend, onLeave, timer, cancel, guest }: BillEntryProps) {
+export function BillEntry({ currency, start, busy, error, top, onTyping, onSend, onLeave, timer, cancel, guest }: BillEntryProps) {
   const [step, setStep] = useState(0);
   const [bill, setBill] = useState(start?.bill ? amountText(start.bill) : "");
   // A tip is a picked percent, which follows the bill, or typed.
@@ -183,8 +198,7 @@ export function BillEntry({ start, busy, error, top, onTyping, onSend, onLeave, 
   const billCents = readAmount(bill);
   const tipCents = tipFor(billCents, picked, typed);
   const tip = picked === null ? typed : tipCents > 0 ? amountText(tipCents) : "";
-  const m = (c: number) => moneyLabel(c, "USD");
-  const pct = (p: number) => percentTip(billCents, p);
+  const money = entryMoney(currency, billCents ?? 0, tipCents);
   const typing = other || (tipCents > 0 && picked === null);
   const ready = !busy && billCents !== null;
 
@@ -217,9 +231,9 @@ export function BillEntry({ start, busy, error, top, onTyping, onSend, onLeave, 
         ) : (
           <>
             <Amount text={tip} label="Tip" />
-            <p className="wp-line">Bill {m(billCents ?? 0)} · Total {m((billCents ?? 0) + tipCents)}</p>
+            {money ? <p className="wp-line">{money.line}</p> : null}
             <div className="wp-tips" role="group" aria-label="Tip">
-              {TIP_PCTS.map((p) => (
+              {TIP_PCTS.map((p, i) => (
                 <button
                   key={p}
                   type="button"
@@ -231,7 +245,7 @@ export function BillEntry({ start, busy, error, top, onTyping, onSend, onLeave, 
                   }}
                 >
                   <b>{p}%</b>
-                  {m(pct(p))}
+                  {money?.chips[i]}
                 </button>
               ))}
               {/* OTHER (Pato, MESITA-4878: "10 15 20 other"): typed on the keys. */}

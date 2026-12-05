@@ -16,8 +16,15 @@
 // only those within NEAR_RADIUS_M. The guest's location is never stored and
 // never logged.
 //
+// CHECKOUT (MESITA-5732): `checkout_ok` says Pay Bill is on at the place, by
+// the rule service-bill-open opens a bill by (checkoutOk below). It is not
+// `outside_ok`, which older clients still read. From Pay Bill the places with
+// checkout lead the list (orderForDoor).
+//
 // The tunables live here, one file for the server side; the client's twins
 // (the 3-decimal rounding, the 12-hour "Paid" line) live in PayPage.
+
+import type { PayBillOffBy } from "./pay-bill.ts";
 
 /** Outside places listed past this many: only those within NEAR_RADIUS_M. */
 export const OPEN_ALL_BELOW = 20;
@@ -31,6 +38,16 @@ export const PAID_RECENT_HOURS = 12;
 // The client rounds a location to 3 decimals (~110 m) before it asks.
 
 export type Coords = { lat: number; lng: number };
+
+/** CHECKOUT IS ON AT A PLACE (MESITA-5732): a waiter can open a bill there,
+ *  so the guest's Pay button is true. One rule, service-bill-open's own: the
+ *  place is active and nobody switched Pay Bill off. `offBy` is the bill-open
+ *  gate's answer for the place's place_settings row (`payBillOffBy`: Mesita's
+ *  `admin_pay_off` first, then the owner's Pay Bill switch, `cash_payments`
+ *  explicitly false; no row reads on). */
+export function checkoutOk(active: boolean, offBy: PayBillOffBy | null): boolean {
+  return active && offBy === null;
+}
 
 /** `{lat, lng}` from the body: both or neither. A malformed one is a 400
  *  `bad_location` naming the field; the client then asks without one. */
@@ -73,6 +90,8 @@ export type PayPlaceInput = {
   /** A place code is set: the waiter's charge can open here, so the guest
    *  can pay outside (MESITA-3545). */
   outside_ok: boolean;
+  /** MESITA-5732: Pay Bill is on here (checkoutOk): the list shows Pay. */
+  checkout_ok: boolean;
   /** MESITA-4698: Loyalty Cards is On, so the place has offers (cashback,
    *  and vouchers where it sells them): Pay's Get Offers lists it. */
   offers_ok: boolean;
@@ -116,6 +135,7 @@ export function payPlaces(
       available_cents: r.available_cents,
       pending_cents: r.pending_cents,
       outside_ok: r.outside_ok,
+      checkout_ok: r.checkout_ok,
       offers_ok: r.offers_ok,
       // Kept for the EF's Prepay flag (MESITA-5245): dropped here, every
       // place read as not on Mesita, so vouchers_on_sale was always false.
@@ -175,11 +195,13 @@ export function matchingName<T extends { name: string | null }>(list: T[], q: st
 }
 
 /** THE DOOR SETS THE ORDER (MESITA-5207, moved from the web list so a page
- *  of it is stable): from Pay Bill the places the guest holds credit at
- *  lead; from Buy Credits the places that sell credits. Then the list's own
+ *  of it is stable): from Pay Bill the places with checkout lead
+ *  (MESITA-5732), and inside each group the places the guest holds credit
+ *  at; from Buy Credits the places that sell credits. Then the list's own
  *  order (nearest, then by name). Stable. */
 export function orderForDoor(list: PayPlace[], door: PayDoor, sellers: ReadonlySet<string>): PayPlace[] {
-  const lead = (p: PayPlace) => (door === "pay" ? p.available_cents > 0 : sellers.has(p.place_id)) ? 0 : 1;
+  const lead = (p: PayPlace) =>
+    door === "pay" ? (p.checkout_ok ? 0 : 2) + (p.available_cents > 0 ? 0 : 1) : sellers.has(p.place_id) ? 0 : 1;
   return list.map((p, i) => ({ p, i })).sort((a, b) => lead(a.p) - lead(b.p) || a.i - b.i).map(({ p }) => p);
 }
 

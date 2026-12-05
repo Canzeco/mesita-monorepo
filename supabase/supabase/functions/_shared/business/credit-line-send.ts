@@ -99,8 +99,6 @@ export async function sendCreditLineRequest(
     console.log("[business-credit-line-request]", JSON.stringify({
       place_id: placeId, line_id: outcome.line.id, usd_cents: outcome.line.usd_cents,
       local_cents: outcome.line.local_cents, fx_date: outcome.line.fx_date, livemode, by: user.id,
-      // MESITA-5598: whether it carried the questionnaire, never the answers.
-      questionnaire: parsed.questionnaire != null,
     }));
   }
   const [view] = lineViews([outcome.line], currency, new Map());

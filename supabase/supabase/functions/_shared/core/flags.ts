@@ -40,6 +40,23 @@ export const FLAGS = {
     about: "Business app: the credits agreement document in Onboard step 2.",
     reader: null,
   },
+  // Spec H and I: add-a-place sells the place only, + Pro or + Max; Premier
+  // quotes upgrades and renewals; the owner buys from the Business app.
+  genesis_premier_plans: {
+    about: "Premier plans: the add-a-place bundles, upgrades and renewals, and the owner's purchase in the Business app.",
+    reader: null,
+  },
+  // Spec M2: partner codes, commissions, the partners site, Me › Partners.
+  genesis_partners: {
+    about: "Partners: partner codes in the checkouts, commissions, the partners site and the Me › Partners box.",
+    reader: null,
+  },
+  // Off, a claim accepts the test code (CALLS_LIVE in
+  // _shared/business/place-call-code.ts); on, it phones the place.
+  claim_calls_live: {
+    about: "Claims: a claim phones the place for real instead of accepting the test code.",
+    reader: null,
+  },
   // Spec L1: Supabase Realtime, one private topic per signed-in guest.
   realtime: {
     about: "Every app: live updates over Supabase Realtime. Off, nothing is published.",

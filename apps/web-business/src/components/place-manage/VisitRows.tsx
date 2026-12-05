@@ -40,10 +40,10 @@ const isSplit = (row: MonitorRow) => row.payload.split === true;
 /** The closed row's total: the bill plus the tip, or the shares' sum on a
  *  split bill; nothing yet while the bill is not in. */
 function total(row: MonitorRow): string {
-  if (isSplit(row)) return money(n(row, "shares_total_cents"));
+  if (isSplit(row)) return money(n(row, "shares_total_cents"), row.currency);
   // Cancelled (MESITA-5275): the bill it was for, said as nothing collected.
-  if (cancelReason(row)) return row.payload.bill_cents == null ? "No bill" : money(collectedCents(row));
-  return row.payload.bill_cents == null ? "No bill yet" : money(collectedCents(row));
+  if (cancelReason(row)) return row.payload.bill_cents == null ? "No bill" : money(collectedCents(row), row.currency);
+  return row.payload.bill_cents == null ? "No bill yet" : money(collectedCents(row), row.currency);
 }
 
 function status(row: MonitorRow): string {
@@ -52,14 +52,14 @@ function status(row: MonitorRow): string {
 
 /** The bill's breakdown, every part the server sent; a zero part reads "—". */
 function Breakdown({ row }: { row: MonitorRow }) {
-  const part = (k: string) => (n(row, k) > 0 ? money(n(row, k)) : "—");
+  const part = (k: string) => (n(row, k) > 0 ? money(n(row, k), row.currency) : "—");
   if (isSplit(row)) {
     return (
       <dl className="flex flex-col">
         <Line label="Shares" value={String(n(row, "shares"))} />
         <Line label="Tip" value={part("tip_cents")} />
         <Line label="Cashback earned" value={part("cashback_cents")} muted />
-        <Line label="Total" value={money(n(row, "shares_total_cents"))} strong top />
+        <Line label="Total" value={money(n(row, "shares_total_cents"), row.currency)} strong top />
       </dl>
     );
   }
@@ -69,7 +69,7 @@ function Breakdown({ row }: { row: MonitorRow }) {
     return (
       <dl className="flex flex-col">
         <Line label="Why" value={why} />
-        <Line label="Bill" value={billed ? money(n(row, "bill_cents")) : "—"} />
+        <Line label="Bill" value={billed ? money(n(row, "bill_cents"), row.currency) : "—"} />
         <Line label="Tip" value={part("tip_cents")} />
         <Line label="Collected" value="Nothing" strong top />
       </dl>
@@ -77,13 +77,13 @@ function Breakdown({ row }: { row: MonitorRow }) {
   }
   return (
     <dl className="flex flex-col">
-      <Line label="Bill" value={billed ? money(n(row, "bill_cents")) : "—"} />
+      <Line label="Bill" value={billed ? money(n(row, "bill_cents"), row.currency) : "—"} />
       <Line label="Tip" value={part("tip_cents")} />
       {n(row, "card_cents") > 0 ? <Line label="Card" value={part("card_cents")} /> : null}
       <Line label="Cash" value={part("outside_cents")} />
       <Line label="Credit" value={part("credit_cents")} />
       <Line label="Cashback earned" value={part("cashback_cents")} muted />
-      <Line label="Total" value={billed ? money(collectedCents(row)) : "—"} strong top />
+      <Line label="Total" value={billed ? money(collectedCents(row), row.currency) : "—"} strong top />
     </dl>
   );
 }
@@ -109,7 +109,7 @@ function VisitRow({ row, timezone, onOpen }: { row: MonitorRow; timezone: string
         </span>
         <span className="flex flex-col items-end">
           <span className={cn("font-semibold whitespace-nowrap tabular-nums", why && "text-muted-foreground line-through")}>{total(row)}</span>
-          {credit > 0 ? <span className="text-muted-foreground text-xs whitespace-nowrap tabular-nums">{money(credit)} in credit</span> : null}
+          {credit > 0 ? <span className="text-muted-foreground text-xs whitespace-nowrap tabular-nums">{money(credit, row.currency)} in credit</span> : null}
         </span>
       </button>
     </li>

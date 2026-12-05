@@ -5,7 +5,20 @@
 
 import { assertEquals } from "jsr:@std/assert@1";
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { type FlagName, flagOn, flagsFrom, readFlags } from "./flags.ts";
+import { FLAG_NAMES, type FlagName, flagOn, FLAGS, flagsFrom, type FlagStates, readFlags } from "./flags.ts";
+
+/** Every flag off, with `on` laid over it. */
+function states(on: Partial<FlagStates> = {}): FlagStates {
+  return {
+    claim_calls_live: false,
+    credit_account_document: false,
+    genesis_onboard: false,
+    genesis_partners: false,
+    genesis_premier_plans: false,
+    realtime: false,
+    ...on,
+  };
+}
 
 /** The one chain flags.ts runs, answering with whatever `row` holds now. */
 function fakeAdmin(row: () => { data: unknown; error: { message: string } | null }): SupabaseClient {
@@ -16,10 +29,20 @@ function fakeAdmin(row: () => { data: unknown; error: { message: string } | null
 }
 
 Deno.test("a missing key, false and every non-boolean read as off", () => {
-  for (const raw of [null, undefined, {}, [], "genesis_onboard", { genesis_onboard: false }, { genesis_onboard: "true" }, { genesis_onboard: 1 }]) {
-    assertEquals(flagsFrom(raw).genesis_onboard, false, JSON.stringify(raw));
+  for (const name of FLAG_NAMES) {
+    for (const raw of [null, undefined, {}, [], name, { [name]: false }, { [name]: "true" }, { [name]: 1 }, { [name]: null }]) {
+      assertEquals(flagsFrom(raw)[name], false, `${name} ${JSON.stringify(raw)}`);
+    }
+    // On for the boolean true, and only for the flag that holds it.
+    assertEquals(flagsFrom({ [name]: true }), states({ [name]: true }));
   }
-  assertEquals(flagsFrom({ genesis_onboard: true }), { credit_account_document: false, genesis_onboard: true, realtime: false });
+});
+
+Deno.test("the Growth switches exist and nothing reads them yet (MESITA-5666)", () => {
+  for (const name of ["genesis_premier_plans", "genesis_partners", "claim_calls_live"] as const) {
+    assertEquals(FLAG_NAMES.includes(name), true, name);
+    assertEquals(FLAGS[name].reader, null, name);
+  }
 });
 
 Deno.test("a name that is not a flag reads as off, even when the blob holds it", async () => {
@@ -42,7 +65,7 @@ Deno.test("a saved flag reads on at the next request, with nothing cached", asyn
 
 Deno.test("a failed read and a missing row read as all off", async () => {
   const failed = fakeAdmin(() => ({ data: { feature_flags: { genesis_onboard: true } }, error: { message: "42703" } }));
-  assertEquals(await readFlags(failed), { credit_account_document: false, genesis_onboard: false, realtime: false });
+  assertEquals(await readFlags(failed), states());
   const missing = fakeAdmin(() => ({ data: null, error: null }));
   assertEquals(await flagOn(missing, "genesis_onboard"), false);
 });
