@@ -36,16 +36,21 @@ export function Chip({
  * ticket reads the same word here, in the Business Monitor and in the
  * consumer app. `status` is a catalog key (the server's `ticket_status`); a
  * key the catalog does not hold, or none, reads Unknown, never the raw
- * string. `dot` marks a status that is running now.
+ * string. `dot` marks a status that is running now. `label` is the catalog's
+ * own longer wording for this row, never a word of the page's: a voucher
+ * refunded in part reads "Refunded MX$200 of MX$1,000" (the catalog's
+ * `voucherRefundedLabel`, MESITA-5643).
  */
 export function StatusChip({
   type,
   status,
+  label,
   dot = false,
   className,
 }: {
   type: TicketType;
   status: string | null | undefined;
+  label?: string;
   dot?: boolean;
   /** Layout only (margin). */
   className?: string;
@@ -55,7 +60,7 @@ export function StatusChip({
   return (
     <StatusBadge color={row.color} className={className} data-ticket-status={row.key}>
       {dot ? <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" /> : null}
-      {row.label}
+      {label ?? row.label}
     </StatusBadge>
   );
 }

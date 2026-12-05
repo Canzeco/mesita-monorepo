@@ -125,6 +125,8 @@ Deno.test("disputes: each row carries the purchase's status from the ticket cata
       disputeRow({ id: "lost_partly", status: "partly_refunded", dispute_status: "lost" }),
       disputeRow({ id: "lost_uncovered", status: "needs_review", dispute_status: "lost" }),
       disputeRow({ id: "refunded_first", status: "refunded", dispute_status: "needs_response" }),
+      disputeRow({ id: "part_then_open", status: "partly_refunded", dispute_status: "needs_response" }),
+      disputeRow({ id: "uncovered_then_open", status: "needs_review", dispute_status: "under_review" }),
       disputeRow({ id: "off_catalog", status: "something_new", dispute_status: "lost" }),
     ],
     nameOf,
@@ -141,8 +143,43 @@ Deno.test("disputes: each row carries the purchase's status from the ticket cata
     lost_partly: "refunded",
     lost_uncovered: "refunded",
     refunded_first: "refunded",
+    part_then_open: "disputed",
+    uncovered_then_open: "disputed",
     off_catalog: null,
   });
+});
+
+// MESITA-5643, money: the bank ruled against the place, and the purchase is
+// still stored `paid` because the reversal was never written (the refund RPC
+// threw, or the charge matched no purchase). The alert must not say the sale
+// stands, whatever the bonus clock says.
+Deno.test("disputes: a lost dispute on a purchase still stored paid reads Disputed, never Completed or Paid, bonus pending", () => {
+  const bonusAt: Record<string, string> = { lost_bonus_ahead: "2026-12-30T00:00:00Z", lost_bonus_landed: "2026-11-21T00:00:00Z" };
+  const rows = voucherDisputes(
+    [
+      disputeRow({ id: "lost_bonus_ahead", status: "paid", dispute_status: "lost" }),
+      disputeRow({ id: "lost_bonus_landed", status: "paid", dispute_status: "lost" }),
+      disputeRow({ id: "lost_no_bonus", status: "paid", dispute_status: "lost" }),
+    ],
+    nameOf,
+    NOW,
+    (id) => bonusAt[id] ?? null,
+  );
+  assertEquals(rows.length, 3);
+  for (const r of rows) assertEquals(r.ticket_status, "disputed", r.id);
+});
+
+Deno.test("disputes: each row carries how much went back, so a part refund is told from a whole one", () => {
+  const rows = voucherDisputes(
+    [
+      disputeRow({ id: "part", status: "partly_refunded", dispute_status: "lost", refunded_cents: 200000 }),
+      disputeRow({ id: "whole", status: "refunded", dispute_status: "lost", refunded_cents: 1000000 }),
+      disputeRow({ id: "none", status: "paid", dispute_status: "needs_response" }),
+    ],
+    nameOf,
+    NOW,
+  );
+  assertEquals(Object.fromEntries(rows.map((r) => [r.id, r.refunded_cents])), { part: 200000, whole: 1000000, none: 0 });
 });
 
 Deno.test("disputes: with no bonus time given, a won dispute reads Completed", () => {

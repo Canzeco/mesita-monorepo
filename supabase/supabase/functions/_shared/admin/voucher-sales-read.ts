@@ -32,7 +32,9 @@ async function readAll<T>(where: string, page: (from: number, to: number) => Pro
 }
 
 const SALES_COLUMNS = "id, place_id, voucher, amount_cents, bonus_cents, currency, paid_at";
-const DISPUTE_COLUMNS = `${SALES_COLUMNS}, status, dispute_status, disputed_at`;
+/** `refunded_cents`: how much of the price went back, so a part refund is
+ *  never shown as a whole one (MESITA-5643). */
+const DISPUTE_COLUMNS = `${SALES_COLUMNS}, status, dispute_status, disputed_at, refunded_cents`;
 
 async function readPlaceNames(admin: SupabaseClient, placeIds: readonly string[]): Promise<Map<string, string>> {
   const names = new Map<string, string>();

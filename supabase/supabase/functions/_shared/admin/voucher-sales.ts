@@ -135,12 +135,20 @@ export type DisputedVoucher = {
    *  processing | paid_bonus_pending | completed | failed | disputed |
    *  refunded. Null only for a stored status the catalog does not know. */
   ticket_status: TicketStatusKey<"voucher"> | null;
+  /** How much of `amount_cents` went back to the card, by a refund or a lost
+   *  dispute; less than the amount on a part refund (MESITA-5643). */
+  refunded_cents: number;
   dispute_status: string;
   disputed_at: string;
   paid_at: string | null;
 };
 
-export type DisputeInput = SoldVoucher & { status: string; dispute_status: string | null; disputed_at: string | null };
+export type DisputeInput = SoldVoucher & {
+  status: string;
+  dispute_status: string | null;
+  disputed_at: string | null;
+  refunded_cents?: number | null;
+};
 
 /** Every voucher purchase Stripe has ever disputed, newest first — the
  *  alert (MESITA-5138). `lost` and a Big voucher sort first within a tie on
@@ -149,7 +157,9 @@ export type DisputeInput = SoldVoucher & { status: string; dispute_status: strin
  *  `bonusAvailableAtOf` answers when a purchase's bonus lands (its bonus
  *  entry's `available_at`; null with no bonus), which only the catalog's
  *  mapper reads: a paid purchase whose bonus is still ahead of `nowMs` is
- *  Paid, bonus pending. Pure. */
+ *  Paid, bonus pending. A lost dispute on a purchase still stored `paid`
+ *  (the reversal is not written) reads Disputed, never Completed
+ *  (MESITA-5643). Pure. */
 export function voucherDisputes(
   purchases: readonly DisputeInput[],
   placeNameOf: (placeId: string) => string,
@@ -171,6 +181,7 @@ export function voucherDisputes(
       currency: p.currency.toLowerCase(),
       status: p.status,
       ticket_status: voucherTicketStatus({ ...p, bonus_available_at: bonusAvailableAtOf(p.id) }, nowMs),
+      refunded_cents: p.refunded_cents ?? 0,
       dispute_status: p.dispute_status,
       disputed_at: p.disputed_at,
       paid_at: p.paid_at,
