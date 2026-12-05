@@ -23,7 +23,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
-import { markPurchaseFeeAtCharge, openPurchasePi, releasePurchase, setPurchasePayWith } from "./purchases.ts";
+import { markPurchaseFeeAtCharge, markPurchaseFeeNotTaken, openPurchasePi, releasePurchase, setPurchasePayWith } from "./purchases.ts";
 import { FEE_AT_CHARGE } from "./fee.ts";
 
 /** How long an in-app voucher PaymentIntent may sit unfinished (a 3-D
@@ -110,6 +110,11 @@ export type PurchaseStore = {
    *  follower of it, before their PaymentIntent exists; true when they all
    *  read so afterwards (also when a twin request already marked them). */
   markFee?(id: string): Promise<boolean>;
+  /** MESITA-5838: the PaymentIntent `pi` took (or is taking) money without
+   *  the fee over rows marked application_fee: the mark goes back to
+   *  'invoice' on the row and every follower that names `pi`. Throws on a
+   *  failed write. */
+  unmarkFee?(id: string, pi: string): Promise<void>;
 };
 
 export function purchaseStore(admin: SupabaseClient): PurchaseStore {
@@ -166,6 +171,10 @@ export function purchaseStore(admin: SupabaseClient): PurchaseStore {
       }
       const [row, rest] = await Promise.all([read(id), followers(id)]);
       return row?.fee_collected === FEE_AT_CHARGE && rest.every((f) => f.fee_collected === FEE_AT_CHARGE);
+    },
+    async unmarkFee(id, pi) {
+      const { error } = await markPurchaseFeeNotTaken(admin, id, pi);
+      if (error) throw new Error(`purchase_unmark_fee: ${error.message}`);
     },
   };
 }
