@@ -16,7 +16,7 @@
 // place, and a CSV of the same rows. No money moves.
 
 import { useEffect, useState } from "react";
-import { Button, ConfirmDialog, EmptyState, Notice, Switch, TBody, THead, Table, Td, TextAreaField, Th, Tr } from "@/components/admin-ui";
+import { Button, ConfirmDialog, EmptyState, Notice, Spinner, Switch, TBody, THead, Table, Td, TextAreaField, Th, Tr } from "@/components/admin-ui";
 import { formatDateTime, formatShortDate, money } from "@/lib/format";
 import {
   closePlace,
@@ -162,7 +162,7 @@ export function PlaceStatement({ placeId }: { placeId: string }) {
     return () => { live = false; };
   }, [placeId]);
 
-  if (!state) return <p className="text-muted-foreground text-sm">Reading the statement…</p>;
+  if (!state) return <Spinner label="Reading the statement" />;
   if ("error" in state) return <Notice>{`Couldn't read the statement: ${state.error}`}</Notice>;
   const s = state.statement;
   return (
@@ -180,7 +180,7 @@ export function PlaceStatement({ placeId }: { placeId: string }) {
       {s.guests.length === 0 ? (
         <EmptyState>No guest holds credit here.</EmptyState>
       ) : (
-        <Table className="min-w-[320px]">
+        <Table>
           <THead>
             <Tr>
               <Th>Guest</Th>
