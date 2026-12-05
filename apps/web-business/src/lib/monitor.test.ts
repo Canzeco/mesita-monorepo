@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TICKET_CATALOG, VISIT_CANCEL_REASONS } from "@mesita/place-profile/lib/ticket-catalog";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
-import { cancelReason, creditLabel, money, namesCurrency, payoutStatus, rowAmount, rowDetail, rowStatus, rowTicket, signedMoney, statusWorthShowing, VOUCHER_INVOICE_LINE, voucherTicket, type CustomerRow, type MonitorRow } from "@/lib/monitor";
+import { cancelReason, creditLabel, invoiceLine, money, namesCurrency, payoutStatus, rowAmount, rowDetail, rowStatus, rowTicket, signedMoney, statusWorthShowing, VOUCHER_INVOICE_LINE, voucherTicket, type CustomerRow, type MonitorRow } from "@/lib/monitor";
 import { CUSTOMER_COLUMNS, MONITOR_COLUMNS } from "@/lib/monitor-columns";
 
 const row = (payload: Record<string, unknown>, over: Partial<MonitorRow> = {}): MonitorRow => ({
@@ -317,5 +317,21 @@ describe("Monitor amounts read in the row's currency", () => {
     expect(namesCurrency({ rows: [{ currency: "USD" }] })).toBe(false);
     expect(namesCurrency({ currency: "USD", rows: [{ currency: "USD" }, {}] })).toBe(false);
     expect(namesCurrency({ currency: "", rows: [] })).toBe(false);
+  });
+});
+
+// B6 (legal): the invoice is the restaurant's to give. MESITA-5876: the line
+// is the stored wording, the guest's own; the constant only when none came.
+describe("invoiceLine", () => {
+  const stored = { en: "Invoices come from the restaurant.", es: "La factura la da el restaurante." };
+  it("prints the stored line in the owner's language", () => {
+    expect(invoiceLine({ invoice_note: stored }, "en-US")).toBe(stored.en);
+    expect(invoiceLine({ invoice_note: stored }, "es-MX")).toBe(stored.es);
+    expect(invoiceLine({ invoice_note: stored }, null)).toBe(stored.en);
+  });
+  it("an answer without it, or with a blank line, prints the default wording", () => {
+    expect(invoiceLine({}, "en")).toBe(VOUCHER_INVOICE_LINE);
+    expect(invoiceLine({ invoice_note: null }, "es")).toBe(VOUCHER_INVOICE_LINE);
+    expect(invoiceLine({ invoice_note: { en: "  ", es: "" } }, "es")).toBe(VOUCHER_INVOICE_LINE);
   });
 });
