@@ -34,7 +34,10 @@ export const ACCOUNT = "/account";
 // General (MESITA-4528) gathers the pages the rail no longer lists.
 // No Stories since MESITA-4766 (Instagram Stories removed); /stories
 // redirects to Offers.
-export const PLACE_TABS = ["views", "visits", "vouchers", "gifts", "money", "payouts", "credits", "customers", "profile", "premier", "payments", "general", "reservations", "all", "settings", "admin"] as const;
+// Onboard (MESITA-5597, Genesis A1): Stripe, the Credit Account and the first
+// credit line as three steps. It exists only while the `genesis_onboard` flag
+// is on: off, the menu has no row for it and its page answers 404.
+export const PLACE_TABS = ["views", "visits", "vouchers", "gifts", "money", "payouts", "credits", "customers", "profile", "premier", "onboard", "payments", "general", "reservations", "all", "settings", "admin"] as const;
 export type PlaceTab = (typeof PLACE_TABS)[number];
 
 /** The Monitor pages: records, not configuration. Full width (MESITA-4926). */

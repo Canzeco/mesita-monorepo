@@ -38,13 +38,23 @@ export type Identity = {
   isSuperAdmin: boolean;
   hasAccount: boolean;
   places: MyPlace[];
+  /** MESITA-5537: every feature flag's state, the server's answer on each
+   *  read. A flag the server did not send (an older server, a failed read)
+   *  is absent, and absent reads as off: the client never decides. */
+  flags: Record<string, boolean>;
 };
+
+/** The flags as sent: only a real boolean true is on. */
+function readFlags(v: unknown): Record<string, boolean> {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+  return Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([name, on]) => [name, on === true]));
+}
 
 export async function getIdentity(): Promise<Result<Identity>> {
   const r = await efInvoke<Identity & { ok: true }>("business-identity-get", {});
   if (!r.ok) return fail(r);
   const { email, phone, isSuperAdmin, hasAccount, places } = r.data;
-  return { ok: true, data: { email, phone, isSuperAdmin, hasAccount, places: places ?? [] } };
+  return { ok: true, data: { email, phone, isSuperAdmin, hasAccount, places: places ?? [], flags: readFlags(r.data.flags) } };
 }
 
 // ── Claim ───────────────────────────────────────────────────────────────

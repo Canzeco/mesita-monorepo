@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { PILL_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
-import { bpsPct, money, shortDay, type CreditLineCatalog } from "@/lib/credit-lines";
+import { blockSentence, bpsPct, money, shortDay, type CreditLineCatalog } from "@/lib/credit-lines";
 import { QUIET } from "./rows";
 import type { UseCreditLines } from "./CreditLineRow";
 
@@ -84,6 +84,12 @@ export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: 
           </div>
         ) : null}
         <p className="text-muted-foreground">{`Signing as ${catalog.signer.name ?? catalog.signer.email ?? "the owner"}. If Mesita approves, it's live at once.`}</p>
+        {/* The send button is off whenever the server would refuse: say why. */}
+        {!catalog.can_request ? (
+          <p className="text-destructive" data-credit-blocked={catalog.blocked_by ?? "unknown"}>
+            {blockSentence(catalog.blocked_by) ?? "Requests are closed right now. Reload the page."}
+          </p>
+        ) : null}
         {flow.dialogError ? (
           <p role="alert" className="text-destructive">
             {flow.dialogError}

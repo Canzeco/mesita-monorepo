@@ -68,6 +68,7 @@ function menu(
   place: { name: string | null; photo: string | null; role: ShellPlace["role"] } | null,
   isSuperAdmin: boolean,
   connectStripe: boolean,
+  onboard: boolean,
 ): { account: Row; switcher: Switcher; place: PlaceMenu } {
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const account: Row = { key: "account", label: "Account", icon: UserCircleIcon, href: ACCOUNT, active: pathname === ACCOUNT };
@@ -108,6 +109,11 @@ function menu(
         // Reviews lives inside Profile (MESITA-3393).
         tab("profile"),
         tab("premier"),
+        // The three steps before a place sells credits (MESITA-5597, Genesis
+        // A1), over the two pages they unlock; only while `genesis_onboard`
+        // is on. Offers and Credit stay listed: the sidebar gate is its own
+        // issue.
+        ...(onboard ? [tab("onboard")] : []),
         // One quiet dot until the place's Stripe account can charge
         // (MESITA-3384); Payments leads with the Connect card meanwhile.
         { ...tab("payments"), ...(connectStripe ? { dot: "Connect Stripe" } : {}) },
@@ -222,10 +228,13 @@ function RailRow({ row }: { row: Row }) {
 export function BusinessShell({
   places,
   isSuperAdmin,
+  onboard = false,
   children,
 }: {
   places: ShellPlace[];
   isSuperAdmin: boolean;
+  /** The `genesis_onboard` flag, as the server answered (MESITA-5597). */
+  onboard?: boolean;
   email: string | null;
   children: React.ReactNode;
 }) {
@@ -239,7 +248,7 @@ export function BusinessShell({
   const mine = places.find((p) => p.id === placeId) ?? null;
   const shown = named?.id === placeId ? named : null;
   const current = mine || shown ? { name: shown?.name ?? mine?.name ?? null, photo: shown?.photo ?? mine?.photo ?? null, role: mine?.role ?? null } : null;
-  const { account, switcher, place } = menu(pathname, placeId, current, isSuperAdmin, needsStripeConnect(placeId));
+  const { account, switcher, place } = menu(pathname, placeId, current, isSuperAdmin, needsStripeConnect(placeId), onboard);
 
   // Desktop web (Pato, 2026-11-02, MESITA-3119): one side menu at every
   // width, no bottom bar; below lg it narrows to an icon rail.

@@ -15,36 +15,22 @@ import { Card } from "@/components/shell/Page";
 import { CreditLineRow, useCreditLines } from "../payments/CreditLineRow";
 import { CreditLinesTable } from "../payments/CreditLinesTable";
 import { CreditLineRequestDialog } from "../payments/CreditLineRequestDialog";
-import { ACTION, CONTROLS, QUIET, ROW, STACK, STACK_TEXT, VALUE } from "../payments/rows";
+import { AgreementDialog, AgreementRow, useAgreement } from "./AgreementRow";
 import { creditLineCase, headline, type CreditLineCatalog, type CreditLineView } from "@/lib/credit-lines";
-import { ERROR_BOX_CLASS, PILL_BUTTON_CLASS } from "@/lib/ui-classes";
+import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { placeTabHref } from "@/lib/routes";
 import { stripeTakesCards } from "@/lib/offers-state";
 import { day } from "@/lib/format";
-import { getPlacePayments, type CreditLimit, type LoyaltyCardsContract, type PlacePayments, signLoyaltyCardsContract } from "@/lib/business-api";
+import { getPlacePayments, type CreditLimit, type LoyaltyCardsContract, type PlacePayments } from "@/lib/business-api";
 import { attempt } from "@/lib/attempt";
 
 const FOOT = "border-border bg-muted/40 text-muted-foreground space-y-1 border-t px-5 py-3 text-xs sm:px-6";
-
-/** The currency's name in the plural (MESITA-3913). */
-const CURRENCY_NAME: Record<string, string> = {
-  MXN: "Mexican pesos", USD: "US dollars", CAD: "Canadian dollars", EUR: "euros", GBP: "pounds sterling",
-  BRL: "Brazilian reais", COP: "Colombian pesos", CLP: "Chilean pesos", PEN: "Peruvian soles", JPY: "Japanese yen",
-};
-
-export function signedOn(c: LoyaltyCardsContract): string {
-  if (!c.signed_at) return "Signed";
-  // One fixed zone: the server and the browser print the same day.
-  return `Signed ${day(c.signed_at)}`;
-}
 
 export function CreditsPanel({ placeId, initial }: { placeId: string; initial: PlacePayments }) {
   const currency = initial.currency ?? "MXN";
   const { can_edit: canEdit, test_mode: testMode } = initial;
   const [contract, setContract] = useState<LoyaltyCardsContract>(initial.contract ?? { signed: false, signed_at: null, terms_version: null });
-  const [agreeing, setAgreeing] = useState(false);
-  const [signing, setSigning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // One owner for the server snapshot (MESITA-5432): refetch() moves the
   // limit, the lines and the request catalog together.
@@ -53,8 +39,6 @@ export function CreditsPanel({ placeId, initial }: { placeId: string; initial: P
   const [catalog, setCatalog] = useState<CreditLineCatalog | null>(initial.credit_line_catalog);
   // Step 1 lives on Offers: the Stripe Account takes cards in the server's mode.
   const takesCards = stripeTakesCards(initial);
-  // Signed at the current terms version (an older signature reads unsigned).
-  const resign = !contract.signed && (contract.outdated ?? !!contract.terms_version);
 
   async function refetch(): Promise<PlacePayments | null> {
     const r = await attempt(getPlacePayments(placeId));
@@ -81,16 +65,15 @@ export function CreditsPanel({ placeId, initial }: { placeId: string; initial: P
     stripeHref: `${placeTabHref(placeId, "payments")}#stripe-account`,
   });
 
-  async function agree() {
-    setSigning(true);
-    setError(null);
-    const r = await attempt(signLoyaltyCardsContract(placeId));
-    setSigning(false);
-    setAgreeing(false);
-    if (!r.ok) return setError(r.error);
-    setContract(r.data);
-    void refetch();
-  }
+  // Signing (./AgreementRow, shared with Onboard's second step, MESITA-5597).
+  const agreement = useAgreement({
+    placeId,
+    onError: setError,
+    onSigned: (signed) => {
+      setContract(signed);
+      void refetch();
+    },
+  });
 
   return (
     <>
@@ -99,23 +82,7 @@ export function CreditsPanel({ placeId, initial }: { placeId: string; initial: P
       <Card className="flex flex-col overflow-hidden p-0 sm:p-0">
         {/* No card header since MESITA-5465: the page title says Credit. */}
         <ul className="divide-border divide-y">
-          <li id="loyalty-cards-agreement" className={cn(ROW, STACK)} data-place-state="loyalty_cards_contract">
-            <div className={STACK_TEXT}>
-              <p className="font-medium">Agreement</p>
-              <p className="text-muted-foreground">{resign ? "A new version is ready to sign." : "Your agreement with Mesita to run credits."}</p>
-            </div>
-            <div className={CONTROLS}>
-              <p className={cn(VALUE, !contract.signed && "text-muted-foreground")}>
-                {contract.signed ? signedOn(contract) : resign && contract.signed_at ? signedOn(contract) : "Not signed"}
-              </p>
-              {contract.signed ? null : (
-                // Ink only when it is the next step (Stripe first), grey before.
-                <button type="button" className={cn(ACTION, !takesCards && QUIET)} disabled={!canEdit || signing} onClick={() => setAgreeing(true)}>
-                  Sign
-                </button>
-              )}
-            </div>
-          </li>
+          <AgreementRow contract={contract} canEdit={canEdit} next={takesCards} flow={agreement} />
           <CreditLineRow rowCase={rowCase} lines={lines} limit={creditLimit} room={room} currency={currency} flow={flow} mark={false} />
         </ul>
         <CreditLinesTable lines={lines} />
@@ -124,36 +91,7 @@ export function CreditsPanel({ placeId, initial }: { placeId: string; initial: P
         </footer>
       </Card>
 
-      {agreeing ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onClick={() => !signing && setAgreeing(false)} onKeyDown={(e) => e.key === "Escape" && !signing && setAgreeing(false)}>
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="hc-agreement-title"
-            className="bg-background w-full max-w-sm rounded-2xl p-6 text-sm shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 id="hc-agreement-title" className="text-base font-semibold">
-              Credits Agreement
-            </h2>
-            <div className="text-muted-foreground mt-2 max-h-80 overflow-y-auto whitespace-pre-line" data-agreement-text>
-              {contract.text ?? "Couldn't load the agreement. Reload the page."}
-            </div>
-            {/* MESITA-3923: the currency is agreed here, and fixed by the signature. */}
-            <p className="mt-2 font-medium" data-agreement-currency>
-              Your credits run in {currency} ({CURRENCY_NAME[currency] ?? currency}). Signing fixes it.
-            </p>
-            <div className="mt-6 flex justify-end gap-2">
-              <button type="button" className={cn(PILL_BUTTON_CLASS, QUIET)} autoFocus disabled={signing} onClick={() => setAgreeing(false)}>
-                Cancel
-              </button>
-              <button type="button" className={PILL_BUTTON_CLASS} disabled={signing} onClick={() => void agree()}>
-                {signing ? "Signing…" : "Agree"}
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <AgreementDialog contract={contract} currency={currency} flow={agreement} />
       {flow.open && catalog ? <CreditLineRequestDialog catalog={catalog} currency={currency} flow={flow} /> : null}
       {error ? (
         <p role="alert" className={cn(ERROR_BOX_CLASS, "bg-card sticky bottom-4 z-40")}>

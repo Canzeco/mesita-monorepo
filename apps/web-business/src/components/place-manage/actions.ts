@@ -1,6 +1,7 @@
 "use server";
 
 import { efInvoke } from "@/lib/supabase-ef";
+import { type OnboardingState, readOnboarding } from "@/lib/onboarding";
 
 // ════════════════════════════════════════════════════════════════════════
 // The profile editor's two server actions (MESITA-3103). The editor moved
@@ -198,6 +199,9 @@ export async function getPlaceAndRole(
   /** MESITA-3384: the Stripe account charges in the server's mode; null when
    *  unknown (the read failed, or an older EF), so no nudge is drawn. */
   canSell: boolean | null;
+  /** MESITA-5549: the three steps before a place sells credits, as the
+   *  server derived them; a step is null when its read failed. */
+  onboarding: OnboardingState;
 }>> {
   const r = await efInvoke<{
     place: AdminPlace | null;
@@ -205,6 +209,7 @@ export async function getPlaceAndRole(
     profile?: unknown;
     manager?: { method: string; expires_at: string; role: "owner" | "editor" } | null;
     can_sell?: boolean | null;
+    onboarding?: Partial<OnboardingState> | null;
   }>("business-place-get", { place_id: placeId });
   if (!r.ok) return { ok: false, error: r.error, code: r.code, status: r.status };
   const place = r.data.place ?? null;
@@ -224,6 +229,7 @@ export async function getPlaceAndRole(
       profile,
       manager: r.data.manager ?? null,
       canSell: typeof r.data.can_sell === "boolean" ? r.data.can_sell : null,
+      onboarding: readOnboarding(r.data.onboarding),
     },
   };
 }
