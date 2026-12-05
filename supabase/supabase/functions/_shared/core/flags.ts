@@ -40,6 +40,11 @@ export const FLAGS = {
     about: "Business app: the credits agreement document in Onboard step 2.",
     reader: null,
   },
+  // Spec C1 (MESITA-5746): who can buy a Welcome voucher.
+  welcome_rules: {
+    about: "Guest app: Welcome needs a verified phone, an Instagram handle, a profile photo and a first purchase at the place.",
+    reader: "consumer-voucher-buy, consumer-vouchers-list and every guest offer read (_shared/wallet/vouchers.ts readWelcomeRules)",
+  },
 } as const satisfies Record<string, FlagInfo>;
 
 export type FlagName = keyof typeof FLAGS;

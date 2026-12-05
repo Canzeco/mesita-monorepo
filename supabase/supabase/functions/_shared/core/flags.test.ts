@@ -19,7 +19,7 @@ Deno.test("a missing key, false and every non-boolean read as off", () => {
   for (const raw of [null, undefined, {}, [], "genesis_onboard", { genesis_onboard: false }, { genesis_onboard: "true" }, { genesis_onboard: 1 }]) {
     assertEquals(flagsFrom(raw).genesis_onboard, false, JSON.stringify(raw));
   }
-  assertEquals(flagsFrom({ genesis_onboard: true }), { credit_account_document: false, genesis_onboard: true });
+  assertEquals(flagsFrom({ genesis_onboard: true }), { credit_account_document: false, genesis_onboard: true, welcome_rules: false });
 });
 
 Deno.test("a name that is not a flag reads as off, even when the blob holds it", async () => {
@@ -42,7 +42,7 @@ Deno.test("a saved flag reads on at the next request, with nothing cached", asyn
 
 Deno.test("a failed read and a missing row read as all off", async () => {
   const failed = fakeAdmin(() => ({ data: { feature_flags: { genesis_onboard: true } }, error: { message: "42703" } }));
-  assertEquals(await readFlags(failed), { credit_account_document: false, genesis_onboard: false });
+  assertEquals(await readFlags(failed), { credit_account_document: false, genesis_onboard: false, welcome_rules: false });
   const missing = fakeAdmin(() => ({ data: null, error: null }));
   assertEquals(await flagOn(missing, "genesis_onboard"), false);
 });

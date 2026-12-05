@@ -101,7 +101,7 @@ export async function buyVoucher(
   // Every voucher in the basket passes its own gates (MESITA-3841).
   for (const k of kinds) {
     const refusal = buyRefusal(offer, k, account);
-    if (refusal) return json({ ok: false, code: refusal.code, error: refusal.error }, refusal.status);
+    if (refusal) return json({ ok: false, code: refusal.code, error: refusal.error, ...(refusal.detail ?? {}) }, refusal.status);
   }
   // MESITA-5134: never charge an amount the guest did not see. Every line's
   // expected_cents must be today's price and credit for one unit.
