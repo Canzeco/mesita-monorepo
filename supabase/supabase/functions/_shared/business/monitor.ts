@@ -35,6 +35,84 @@ export function maskMonitorRow(row: RawRow): Record<string, unknown> {
   };
 }
 
+// ── A voucher's money breakdown (MESITA-5585, Genesis D3) ─────────────────
+// Pato: "Mesita's 5% fee and the split are clear and graphic in the voucher
+// ticket in Monitor". Every number is read from the purchase row and its
+// bonus entry; nothing is computed from a rate. Mesita's share is the stored
+// application_fee_cents and the place's share is what is left of the amount
+// paid, so the two always add up to it.
+
+/** The purchase columns the breakdown reads. */
+export type VoucherMoneyRow = {
+  id: string;
+  amount_cents: number;
+  bonus_cents: number;
+  application_fee_cents: number;
+  pay_source: string | null;
+  pay_with: string | null;
+};
+
+export type VoucherBreakdown = {
+  /** What the guest paid: the voucher's price. */
+  paid_cents: number;
+  /** Null on a purchase stored before fees were recorded. */
+  place_share_cents: number | null;
+  mesita_share_cents: number | null;
+  /** Spendable at once: the price, as credit. */
+  credits_now_cents: number;
+  bonus_cents: number;
+  /** When the bonus lands; null with no bonus. */
+  bonus_available_at: string | null;
+  /** The face value drawn from the place's credit line: price plus bonus. */
+  credit_line_cents: number;
+  /** card | express | apple_pay | google_pay. */
+  payment_method: string;
+};
+
+/** Pure: one purchase's breakdown. A paid row with no stored fee predates
+ *  fee recording (a recorded fee is never 0: the lowest rate is 2%), so its
+ *  two shares are unknown, not zero. */
+export function voucherBreakdown(p: VoucherMoneyRow, bonusAvailableAt: string | null): VoucherBreakdown {
+  const paid = Number(p.amount_cents);
+  const bonus = Number(p.bonus_cents ?? 0);
+  const fee = Number(p.application_fee_cents ?? 0);
+  const feeRecorded = fee > 0 && fee <= paid;
+  return {
+    paid_cents: paid,
+    place_share_cents: feeRecorded ? paid - fee : null,
+    mesita_share_cents: feeRecorded ? fee : null,
+    credits_now_cents: paid,
+    bonus_cents: bonus,
+    bonus_available_at: bonus > 0 ? bonusAvailableAt : null,
+    credit_line_cents: paid + bonus,
+    payment_method: p.pay_with ?? p.pay_source ?? "card",
+  };
+}
+
+/** Pure: the Vouchers rows with each breakdown added to its payload. The
+ *  keys the list already reads stay as they are. `bonusAt` is each
+ *  purchase's bonus entries' available_at; the latest one is when the bonus
+ *  lands, as ticket_voucher_status reads it. */
+export function withVoucherBreakdown<R extends { id?: unknown; payload?: unknown }>(
+  rows: R[],
+  purchases: VoucherMoneyRow[],
+  bonusAt: Array<{ purchase_id: string | null; available_at: string }>,
+): R[] {
+  const byId = new Map(purchases.map((p) => [p.id, p]));
+  const landsAt = new Map<string, string>();
+  for (const e of bonusAt) {
+    if (!e.purchase_id) continue;
+    const seen = landsAt.get(e.purchase_id);
+    if (!seen || Date.parse(e.available_at) > Date.parse(seen)) landsAt.set(e.purchase_id, e.available_at);
+  }
+  return rows.map((row) => {
+    const p = byId.get(String(row.id));
+    if (!p) return row;
+    const payload = (row.payload ?? {}) as Record<string, unknown>;
+    return { ...row, payload: { ...payload, ...voucherBreakdown(p, landsAt.get(p.id) ?? null) } };
+  });
+}
+
 // ── Payouts ───────────────────────────────────────────────────────────────
 
 export type Payout = {

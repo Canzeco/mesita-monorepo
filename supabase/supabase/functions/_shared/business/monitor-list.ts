@@ -5,7 +5,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { readBoostPlace } from "../premier/boost.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
-import { maskMonitorRow } from "./monitor.ts";
+import { maskMonitorRow, type VoucherMoneyRow, withVoucherBreakdown } from "./monitor.ts";
 import { synthesizeGifts, synthesizeVisits, synthesizeVouchers, type GiftRow, type VisitRow, type VoucherRow } from "./monitor-analytics.ts";
 
 const DEFAULT_TIMEZONE = "America/Mexico_City";
@@ -60,15 +60,56 @@ export async function listMonitor(
   }
 
   const s = (data ?? {}) as { rows?: Array<Record<string, unknown>>; next?: unknown };
+  let rows = s.rows ?? [];
+  // MESITA-5585: a voucher row also answers its money breakdown.
+  if (b.kind === "vouchers" && rows.length) {
+    const money = await readVoucherMoney(admin, b.place_id, livemode, rows.map((r) => String(r.id)));
+    if ("error" in money) {
+      console.error(`[monitor] breakdown place=${b.place_id} error=${money.error}`);
+      return json({ ok: false, error: `voucher breakdown: ${money.error}` }, 500);
+    }
+    rows = withVoucherBreakdown(rows, money.purchases, money.bonusAt);
+  }
   return json({
     ok: true,
     test_mode: !livemode,
     kind: b.kind,
     timezone: usableTimezone(placeRes.place?.timezone),
-    rows: (s.rows ?? []).map(maskMonitorRow),
+    rows: rows.map(maskMonitorRow),
     next: s.next ?? null,
     ...(analytics ? { analytics: analytics.value } : {}),
   });
+}
+
+/** The money columns of one page of voucher purchases and when each bonus
+ *  lands (MESITA-5585): the stored fee, the payment method, the bonus entry. */
+async function readVoucherMoney(
+  admin: SupabaseClient,
+  placeId: string,
+  livemode: boolean,
+  ids: string[],
+): Promise<{ purchases: VoucherMoneyRow[]; bonusAt: Array<{ purchase_id: string | null; available_at: string }> } | { error: string }> {
+  const [purchases, bonus] = await Promise.all([
+    admin
+      .from("wallet_purchases")
+      .select("id, amount_cents, bonus_cents, application_fee_cents, pay_source, pay_with")
+      .eq("place_id", placeId)
+      .eq("livemode", livemode)
+      .in("id", ids),
+    admin
+      .from("wallet_entries")
+      .select("purchase_id, available_at")
+      .eq("place_id", placeId)
+      .eq("livemode", livemode)
+      .eq("kind", "bonus")
+      .in("purchase_id", ids),
+  ]);
+  if (purchases.error) return { error: `wallet_purchases: ${purchases.error.message}` };
+  if (bonus.error) return { error: `wallet_entries: ${bonus.error.message}` };
+  return {
+    purchases: (purchases.data ?? []) as VoucherMoneyRow[],
+    bonusAt: (bonus.data ?? []) as Array<{ purchase_id: string | null; available_at: string }>,
+  };
 }
 
 /** Every raw row the list shows, in pages. Same filters as place_monitor_list. */
