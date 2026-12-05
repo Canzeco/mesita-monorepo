@@ -8,6 +8,7 @@ import { Icon, type IconName } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
+import { useT } from "@/lib/i18n/useT";
 import { colors, radius, text } from "@/theme";
 
 import { listReservations } from "../api";
@@ -22,6 +23,7 @@ export type BookingsTab = ReservationHalf | "calendar";
 
 export function ReservationsScreen({ onOpen, onFind, half, onHalf, calendar }: { onOpen: (id: string) => void; onFind?: () => void; half: BookingsTab; onHalf: (half: BookingsTab) => void; calendar: ReactNode }) {
   // Live: useReservationsLive (root layout) reads it again on a reservation event.
+  const t = useT();
   const query = useQuery({ queryKey: ["reservations"], queryFn: ({ signal }) => listReservations(signal) });
   const copy = useErrorCopy(query.error);
   const now = useNow();
@@ -38,7 +40,7 @@ export function ReservationsScreen({ onOpen, onFind, half, onHalf, calendar }: {
       ) : (
         <ReservationRows
           rows={halvesOf(query.data, now)[half]}
-          empty={half === "past" ? "No past reservations" : "No upcoming reservations"}
+          empty={half === "past" ? t("bookings.list.emptyPast") : t("bookings.list.emptyUpcoming")}
           action={half === "upcoming" && onFind ? { label: "Find a place", onPress: onFind } : undefined}
           onOpen={onOpen}
         />

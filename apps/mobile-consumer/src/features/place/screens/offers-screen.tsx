@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import { usePlaceT } from "@/lib/i18n/place-catalog";
 import { useQuery } from "@tanstack/react-query";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -12,7 +13,7 @@ import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { checkoutLines, CREDITS_FOOTER, IN_PERSON } from "@/generated/shared/lib/credits-help";
-import { useLocale } from "@/lib/i18n/useT";
+import { useLocale, useT } from "@/lib/i18n/useT";
 import { ALWAYS_SHOWN, offerLockWord, offerWelcomeMissing, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords, welcomeMissingWords } from "@/generated/shared/lib/offers";
 import type { PlaceDetail, PlaceMoney, VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
 import { useRequireAccount } from "@/features/auth";
@@ -41,7 +42,7 @@ const SHORT: Record<VoucherKey, string> = {
  *  their stock (MESITA-5300, the web's: Sold out; plenty says nothing,
  *  MESITA-5362; "Few left" left the server's answer with MESITA-5583). */
 const RULE: Partial<Record<VoucherKey, string>> = {
-  voucher_welcome: "Only one per guest",
+  voucher_welcome: "place.offers.onePerGuest",
 };
 
 /** The stock word, the server's; none when the room is unknown. */
@@ -119,6 +120,8 @@ function Header({ onBack, place, moneyBox }: { onBack: () => void; place?: Place
  *  when it can be bought; its own page between the list and the checkout
  *  went. */
 export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: string }) {
+  const pt = usePlaceT();
+  const t = useT();
   const router = useRouter();
   const requireAccount = useRequireAccount();
   const insets = useSafeAreaInsets();
@@ -194,8 +197,8 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
     <View style={styles.screen}>
       <Header onBack={back} place={place} moneyBox={moneyBox} />
       <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
-      {moneyBox?.test_mode ? <Text role="small">Test mode. No real money is moving, and the offers are fake.</Text> : null}
-      {moneyBox?.vouchers_on_sale === false && moneyBox?.vouchers_paused === "limit" ? <Text role="strong">This place has sold all its credit for now.</Text> : null}
+      {moneyBox?.test_mode ? <Text role="small">{t("tickets.testModeLine")}</Text> : null}
+      {moneyBox?.vouchers_on_sale === false && moneyBox?.vouchers_paused === "limit" ? <Text role="strong">{pt("soldOutAll")}</Text> : null}
       {/* THE PLACE'S CREDIT, ONE THIN LINE (MESITA-5599, the web's):
           "MX$4,000 of MX$6,000 credits available" above the rows; no line
           when the read carries no amounts. */}
@@ -252,7 +255,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
                   <Text style={[styles.foot, styles.few, missing && styles.link]} testID={missing ? "voucher-welcome-missing" : undefined}>{lock}</Text>
                 ) : (
                   <>
-                    {RULE[key] ? <Text style={styles.foot}>{RULE[key]}</Text> : null}
+                    {RULE[key] ? <Text style={styles.foot}>{t(RULE[key])}</Text> : null}
                     {stock ? <Text style={styles.foot}>{stock}</Text> : null}
                   </>
                 )}

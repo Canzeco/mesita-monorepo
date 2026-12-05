@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useT } from "@/lib/i18n/useT";
 import { Alert, Linking, Pressable, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
@@ -12,6 +13,7 @@ import { deleteAccount, signOut } from "../session";
 const SUPPORT = "support@mesita.ai";
 
 export function SuspendedScreen() {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -25,7 +27,7 @@ export function SuspendedScreen() {
   };
 
   const ask = () =>
-    Alert.alert("Delete your account?", "This can't be undone.", [
+    Alert.alert(t("me.delete.askTitle"), t("app.suspended.deleteBody"), [
       { text: "Cancel", style: "cancel" },
       { text: "Delete", style: "destructive", onPress: () => void remove() },
     ]);
@@ -34,10 +36,10 @@ export function SuspendedScreen() {
     <View style={styles.page}>
       <Icon strokeWidth={2.25} name="shield-alert" size={48} color={colors.closed} />
       <Text role="heading" style={styles.center}>
-        Your account is suspended
+        {t("app.suspended.title")}
       </Text>
       <Text tone="muted" style={styles.words}>
-        Too many of your tickets were closed. Your credits are safe.
+        {t("app.suspended.line")}
       </Text>
       <Pressable
         accessibilityRole="link"

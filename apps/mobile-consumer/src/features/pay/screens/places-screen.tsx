@@ -75,24 +75,24 @@ export function PlacesSheet({
       <TextInput
         value={query}
         onChangeText={setQuery}
-        placeholder="Search a place"
+        placeholder={t("pay.pick.searchPlace")}
         placeholderTextColor={colors.muted}
         style={styles.search}
         autoCorrect={false}
       />
       <View style={styles.banner}>
-        <Text role="small" style={{ color: colors.testBannerInk }}>Tip: Buy credits before paying bill to get bonus.</Text>
+        <Text role="small" style={{ color: colors.testBannerInk }}>{t("pay.pick.tip")}</Text>
       </View>
       {failed ? (
         <View style={styles.note}>
-          <Text role="label">{"Couldn't load the places"}</Text>
-          <Text role="small" tone="muted">Check your connection and try again.</Text>
+          <Text role="label">{t("pay.pick.loadFailed")}</Text>
+          <Text role="small" tone="muted">{t("pay.checkConnection")}</Text>
           <Pressable accessibilityRole="button" onPress={onRetry}>
-            <Text role="label">Try again</Text>
+            <Text role="label">{t("pay.checkoutRetry")}</Text>
           </Pressable>
         </View>
       ) : null}
-      {loading ? <Text role="body" tone="muted" style={styles.note}>Loading places.</Text> : null}
+      {loading ? <Text role="body" tone="muted" style={styles.note}>{t("pay.pick.loading")}</Text> : null}
       <FlatList
         data={shown}
         onEndReached={pages.hasNextPage && !pages.isFetchingNextPage ? () => void pages.fetchNextPage() : undefined}
@@ -158,7 +158,7 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
         <Who place={place} name={name} note={noCheckout} />
         <View style={styles.acts}>
           {sellsAny ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={`Buy credits at ${name}`} onPress={() => onPick(place.place_id)} style={[styles.btn, styles.buySide, payable ? null : styles.buyAlone]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("pay.pick.buyAt", { place: name })} onPress={() => onPick(place.place_id)} style={[styles.btn, styles.buySide, payable ? null : styles.buyAlone]}>
               {/* The percent, as Pay has its QR (Pato, 2026-12-04, MESITA-5539,
                   the web's BuyCredits): the Pay page's Buy Credits mark, Pay's size. */}
               <Icon strokeWidth={2.25} name="percent" size={20} color={colors.onPrepay} />
@@ -166,7 +166,7 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
             </Pressable>
           ) : null}
           {payable ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={`Pay bill at ${name}`} onPress={() => onPay(place.place_id)} style={[styles.btn, styles.pay]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("pay.pick.payAt", { place: name })} onPress={() => onPay(place.place_id)} style={[styles.btn, styles.pay]}>
               <Icon strokeWidth={2.25} name="qr" size={20} color={colors.onPayBill} />
               <Text role="strong" style={{ color: colors.onPayBill }}>Pay</Text>
             </Pressable>
@@ -177,13 +177,13 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
   }
   return (
     <View style={styles.card} accessibilityLabel={name}>
-      <Who place={place} name={name} note={sellsAny ? null : "No offers"} />
+      <Who place={place} name={name} note={sellsAny ? null : t("pay.pick.noOffers")} />
       {/* THE TIERS, SUPER VISIBLE (MESITA-5251, the web's): each one it
           sells is a solid green box with the percent big and bold; one it
           does not sell is a grey box with a dash (MESITA-5255). The button is black. */}
       {sellsAny ? (
         <View style={styles.grid}>
-          <View style={styles.rates} accessibilityLabel={`Bonus at ${name}`}>
+          <View style={styles.rates} accessibilityLabel={t("pay.pick.bonusAt", { place: name })}>
             {PREPAY_TILES.map((key, i) => {
               const pct = bonuses[i];
               const off = pct === null || pct === undefined;
@@ -195,7 +195,7 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
               );
             })}
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Buy credits at ${name}`} onPress={() => onPick(place.place_id)} style={[styles.btn, styles.buy]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("pay.pick.buyAt", { place: name })} onPress={() => onPick(place.place_id)} style={[styles.btn, styles.buy]}>
             <Text role="strong" style={{ color: colors.onInk }}>Buy Credits</Text>
           </Pressable>
         </View>

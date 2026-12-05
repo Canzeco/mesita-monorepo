@@ -58,8 +58,16 @@ const config: ExpoConfig = {
       ITSAppUsesNonExemptEncryption: false,
       UIViewControllerBasedStatusBarAppearance: true,
       NSCameraUsageDescription: "Mesita uses the camera to scan a payment card or take your profile photo.",
+      // MESITA-5833: the system's permission prompts follow the phone's
+      // language from ./locales (below), not only the English above.
+      CFBundleAllowMixedLocalizations: true,
     },
   },
+  // MESITA-5833: the camera, location and photo-library purpose strings in
+  // Spanish (every Spanish phone, es-MX's words) and Brazilian Portuguese;
+  // English stays the strings above and in the plugins. Android's own
+  // permission dialogs carry no app text.
+  locales: { es: "./locales/es.json", "pt-BR": "./locales/pt-BR.json" },
   android: {
     package: variant.id,
     adaptiveIcon: {

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { usePlaceT } from "@/lib/i18n/place-catalog";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/text";
@@ -45,6 +46,7 @@ function stars(rating: number): string {
 
 /** Google's reviews: stars, when, and the comment. No names. */
 export function Reviews({ place }: { place: PlaceDetail }) {
+  const pt = usePlaceT();
   const [now] = useState(() => Date.now());
   const [shown, setShown] = useState(PAGE);
   const [sort, setSort] = useState<Sort>("newest");
@@ -62,8 +64,8 @@ export function Reviews({ place }: { place: PlaceDetail }) {
   if (reviews.length === 0) {
     return (
       <View style={styles.box}>
-        <Text role="body">No reviews yet</Text>
-        <Text role="caption" tone="muted">Reviews of this place will show up here.</Text>
+        <Text role="body">{pt("noReviewsTitle")}</Text>
+        <Text role="caption" tone="muted">{pt("noReviewsLine")}</Text>
         {url ? <Leave url={url} /> : null}
       </View>
     );
@@ -71,7 +73,7 @@ export function Reviews({ place }: { place: PlaceDetail }) {
   return (
     <View style={styles.box}>
       <View style={styles.head}>
-        <Text role="caption" tone="muted" style={styles.privacy}>Names hidden for privacy</Text>
+        <Text role="caption" tone="muted" style={styles.privacy}>{pt("reviewsNamesHidden")}</Text>
         {sorted.length > 1 ? (
           <View style={styles.sorts}>
             {SORTS.map((option) => (

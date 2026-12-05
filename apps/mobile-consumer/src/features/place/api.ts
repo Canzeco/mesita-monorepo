@@ -104,15 +104,16 @@ export async function getPlaceDetail(id: string, signal?: AbortSignal): Promise<
   }
 }
 
-/** The reasons the web sheet offers, in its order. The keys are the server's. */
+/** The reasons the web sheet offers, in its order. The keys are the server's;
+ *  label and prompt are catalog keys (MESITA-5833). */
 export const REPORT_REASONS = [
-  { key: "closed", label: "Permanently closed", prompt: "Anything to add? (optional)" },
-  { key: "wrong_info", label: "Wrong information", prompt: "What's wrong? (optional)" },
-  { key: "wrong_links", label: "Wrong or broken link", prompt: "Which link? Instagram, Facebook, website, menu…" },
-  { key: "wrong_location", label: "Wrong location", prompt: "Anything to add? (optional)" },
-  { key: "inappropriate_photos", label: "Inappropriate photos", prompt: "Anything to add? (optional)" },
-  { key: "duplicate", label: "Duplicate place", prompt: "Anything to add? (optional)" },
-  { key: "other", label: "Something else", prompt: "Tell us what's wrong" },
+  { key: "closed", label: "place.report.reason.closed", prompt: "place.report.prompt.closed" },
+  { key: "wrong_info", label: "place.report.reason.wrong_info", prompt: "place.report.prompt.wrong_info" },
+  { key: "wrong_links", label: "place.report.reason.wrong_links", prompt: "place.report.prompt.wrong_links" },
+  { key: "wrong_location", label: "place.report.reason.wrong_location", prompt: "place.report.prompt.wrong_location" },
+  { key: "inappropriate_photos", label: "place.report.reason.inappropriate_photos", prompt: "place.report.prompt.inappropriate_photos" },
+  { key: "duplicate", label: "place.report.reason.duplicate", prompt: "place.report.prompt.duplicate" },
+  { key: "other", label: "place.report.reason.other", prompt: "place.report.prompt.other" },
 ] as const;
 
 export type ReportReason = (typeof REPORT_REASONS)[number]["key"];
@@ -188,8 +189,9 @@ export async function createPlace(googlePlaceId: string): Promise<CreatePlaceRes
 }
 
 /** What the app says while adding a place is paid (MESITA-5885): a dead end,
- *  with no link to, and no mention of, anywhere that sells it. */
-export const ADD_CLOSED_LINE = "Adding places isn't available in the app.";
+ *  with no link to, and no mention of, anywhere that sells it. A catalog key
+ *  (MESITA-5833): the screen reads it with t(). */
+export const ADD_CLOSED_LINE = "search.generate.closedLine";
 
 const MESITA_PLACE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

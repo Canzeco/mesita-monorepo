@@ -1,4 +1,5 @@
 import { Host, Picker } from "@expo/ui";
+import { useT } from "@/lib/i18n/useT";
 import { useState } from "react";
 import { Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 
@@ -13,7 +14,7 @@ import { authMessage, toE164 } from "../model";
 import { sendCode, signInWithApple, signInWithGoogle, type ProviderOutcome } from "../session";
 import { useSession } from "../store";
 
-const TERMS = "By continuing you accept the Terms and Privacy Policy. SMS rates may apply.";
+const TERMS = "signIn.terms";
 
 type Props = { onSent: (phone: string) => void; onClose?: () => void };
 
@@ -25,6 +26,7 @@ type Props = { onSent: (phone: string) => void; onClose?: () => void };
 // sheet and sign in from there. Signing in closes this task: the root
 // layout's guard drops the route.
 export function PhoneScreen({ onSent, onClose }: Props) {
+  const t = useT();
   const { notice } = useSession();
   const [way, setWay] = useState<"choose" | "phone">("choose");
   const [leaving, setLeaving] = useState<"apple" | "google" | null>(null);
@@ -45,7 +47,7 @@ export function PhoneScreen({ onSent, onClose }: Props) {
   }
 
   return (
-    <CoverPage footer={TERMS} onClose={onClose} aboveBar={!onClose}>
+    <CoverPage footer={t(TERMS)} onClose={onClose} aboveBar={!onClose}>
       {notice ? <CoverNote>{notice}</CoverNote> : null}
       {error ? <CoverNote error>{error}</CoverNote> : null}
       {Platform.OS === "ios" ? (
@@ -72,6 +74,7 @@ export function PhoneScreen({ onSent, onClose }: Props) {
 }
 
 function PhoneStep({ onSent, onClose, onOtherWays }: Props & { onOtherWays: () => void }) {
+  const t = useT();
   const { notice } = useSession();
   const [code, setCode] = useState<CountryCode>("MX");
   const [typed, setTyped] = useState("");
@@ -81,7 +84,7 @@ function PhoneStep({ onSent, onClose, onOtherWays }: Props & { onOtherWays: () =
 
   const send = async () => {
     const number = toE164(typed.trim().startsWith("+") ? typed : `+${country.dial}${typed}`);
-    if (!number) return setError("Enter your full phone number.");
+    if (!number) return setError(t("signIn.phone.enterFull"));
     setError(null);
     setBusy(true);
     const refused = await sendCode(number).catch((err: Error) => err);
@@ -91,10 +94,10 @@ function PhoneStep({ onSent, onClose, onOtherWays }: Props & { onOtherWays: () =
   };
 
   return (
-    <CoverPage footer={TERMS} onClose={onClose} aboveBar={!onClose}>
+    <CoverPage footer={t(TERMS)} onClose={onClose} aboveBar={!onClose}>
       {notice ? <CoverNote>{notice}</CoverNote> : null}
       {/* A visible label, as the web (MESITA-5298). */}
-      <Text role="label" style={styles.label}>Phone number</Text>
+      <Text role="label" style={styles.label}>{t("signIn.phoneLabel")}</Text>
       <View style={styles.field}>
         <View style={styles.country}>
           <Text>{country.flag}</Text>
@@ -113,7 +116,7 @@ function PhoneStep({ onSent, onClose, onOtherWays }: Props & { onOtherWays: () =
           </View>
         </View>
         <TextInput
-          accessibilityLabel="Phone number"
+          accessibilityLabel={t("signIn.phoneLabel")}
           value={typed}
           onChangeText={setTyped}
           placeholder="55 1234 5678"

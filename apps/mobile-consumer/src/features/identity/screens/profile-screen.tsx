@@ -19,15 +19,19 @@ import { saveSocialLevel } from "../api";
 import { useAvatarUpload } from "../avatar";
 import { birthYears, checkDraft, draftOf, SEXES, type Draft } from "../model";
 import { useSaveDetails } from "../queries";
+import { useT } from "@/lib/i18n/useT";
 
+// `sub` is a catalog key (MESITA-5833), the web's me.privacy.<level>; the
+// level's name stays English.
 const LEVELS = [
-  { level: "private" as const, title: "Private", sub: "Other guests never see you or your activity, and you don't see theirs." },
-  { level: "public" as const, title: "Public", sub: "Your activity shows with your first name, age and sex. No photo, no Instagram." },
-  { level: "instagram" as const, title: "Public + Instagram", sub: "Your photo shows too, and a link to your Instagram. Your Instagram may show your full name." },
+  { level: "private" as const, title: "Private", sub: "me.privacy.private" },
+  { level: "public" as const, title: "Public", sub: "me.privacy.public" },
+  { level: "instagram" as const, title: "Public + Instagram", sub: "me.privacy.instagram" },
 ];
 
 /** First name, last name, sex, and year of birth. The same fields as the web. */
 export function ProfileScreen() {
+  const t = useT();
   const profile = useMyProfile().data;
   const [typed, setTyped] = useState<Partial<Draft>>({});
   const [savedUntil, setSavedUntil] = useState(0);
@@ -80,16 +84,16 @@ export function ProfileScreen() {
           <Text role="label">{addPhoto.uploading ? "Uploading…" : "Change photo"}</Text>
         </Pressable>
       </View>
-      <Field label="First name" value={draft.firstName} onChangeText={set("firstName")} autoCapitalize="words" textContentType="givenName" />
-      <Field label="Last name" value={draft.lastName} onChangeText={set("lastName")} autoCapitalize="words" textContentType="familyName" />
+      <Field label={t("me.profile.field.firstName")} value={draft.firstName} onChangeText={set("firstName")} autoCapitalize="words" textContentType="givenName" />
+      <Field label={t("me.profile.field.lastName")} value={draft.lastName} onChangeText={set("lastName")} autoCapitalize="words" textContentType="familyName" />
       <View style={styles.field}>
-        <Text role="tag" tone="muted">Sex</Text>
+        <Text role="tag" tone="muted">{t("me.profile.field.sex")}</Text>
         <View style={styles.chips} accessibilityRole="radiogroup">
-          {SEXES.map(({ value, label }) => {
+          {SEXES.map(({ value }) => {
             const on = draft.sex === value;
             return (
               <Pressable key={value} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => set("sex")(value)} style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && pressedStyle]}>
-                <Text role="label" tone={on ? "onInk" : "ink"}>{label}</Text>
+                <Text role="label" tone={on ? "onInk" : "ink"}>{t(`me.profile.sex.${value}`)}</Text>
               </Pressable>
             );
           })}
@@ -97,35 +101,35 @@ export function ProfileScreen() {
         {errors?.sex ? <FieldError>{errors.sex}</FieldError> : null}
       </View>
       <View style={styles.field}>
-        <Text role="tag" tone="muted">Year of birth</Text>
+        <Text role="tag" tone="muted">{t("me.profile.field.birthYear")}</Text>
         <View style={styles.year}>
-          <Text role="small" tone={draft.birthYear ? "ink" : "muted"}>{draft.birthYear || "Year"}</Text>
+          <Text role="small" tone={draft.birthYear ? "ink" : "muted"}>{draft.birthYear || t("me.profile.year")}</Text>
           <Icon strokeWidth={2.25} name="chevron-down" size={16} color={colors.muted} />
           <View style={styles.picker}>
             <Host style={styles.host} colorScheme="light" seedColor={colors.ink}>
-              <Picker selectedValue={draft.birthYear} onValueChange={set("birthYear")} accessibilityLabel="Year of birth">
+              <Picker selectedValue={draft.birthYear} onValueChange={set("birthYear")} accessibilityLabel={t("me.profile.field.birthYear")}>
                 <Picker.Item label="Year" value="" />
                 {birthYears().map((year) => <Picker.Item key={year} label={year} value={year} />)}
               </Picker>
             </Host>
           </View>
         </View>
-        <Text role="note" tone="muted">{"It confirms you're old enough for Mesita. On a public profile, guests see your age."}</Text>
+        <Text role="note" tone="muted">{t("me.profile.ageNote")}</Text>
         {errors?.birthYear ? <FieldError>{errors.birthYear}</FieldError> : null}
       </View>
       {profile?.socialLevel ? (
         <Pressable accessibilityRole="button" onPress={() => setPrivacyOpen(true)} style={styles.privacy}>
-          <Text role="tag" tone="muted">Privacy</Text>
+          <Text role="tag" tone="muted">{t("me.profile.field.privacy")}</Text>
           <Text role="label">{LEVELS.find((row) => row.level === (privacy.isPending ? privacy.variables : profile.socialLevel))?.title}</Text>
         </Pressable>
       ) : null}
       <Sheet open={privacyOpen} onClose={() => setPrivacyOpen(false)}>
-        <Text role="title">Privacy</Text>
+        <Text role="title">{t("me.profile.field.privacy")}</Text>
         {profile?.socialLock ? (
           <Text role="body" tone="muted">
             {profile.socialLock === "minor"
-              ? "Profiles of guests under 18 are always private and don't see Social. This can't be changed."
-              : "Save your year of birth to choose who sees you and to see Social."}
+              ? t("me.privacy.minor")
+              : t("me.privacy.noBirthYear")}
           </Text>
         ) : LEVELS.map((row) => (
           <Pressable
@@ -140,13 +144,13 @@ export function ProfileScreen() {
             }}
           >
             <Text role="label">{row.title}</Text>
-            <Text role="small" tone="muted">{row.level === "instagram" && !profile?.instagramHandle ? `Add your Instagram first. ${row.sub}` : row.sub}</Text>
+            <Text role="small" tone="muted">{row.level === "instagram" && !profile?.instagramHandle ? `${t("me.privacy.instagramFirst")} ${t(row.sub)}` : t(row.sub)}</Text>
           </Pressable>
         ))}
         <Button label="Close" kind="secondary" onPress={() => setPrivacyOpen(false)} />
       </Sheet>
       {save.error ? (
-        <FieldError>{isOutcomeUnknown(save.error) ? "We could not confirm this was saved. Try again." : copy.offline ? "No connection." : copy.message}</FieldError>
+        <FieldError>{isOutcomeUnknown(save.error) ? t("me.onboarding.unconfirmed") : copy.offline ? t("app.error.offline") : copy.message}</FieldError>
       ) : null}
       <Button
         label={save.isPending ? "Saving…" : now < savedUntil && !dirty ? "Saved" : "Save"}

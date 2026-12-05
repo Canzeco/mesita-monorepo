@@ -1,4 +1,5 @@
 import type { PrepayStatus } from "./api";
+import i18n from "@/lib/i18n/config";
 
 // THE BUY SCREEN'S OPEN ATTEMPTS (MESITA-5645). "Processing" is not bought: a
 // purchase the bank has not decided, or one under review that was never paid,
@@ -49,8 +50,8 @@ export function buyStatusEnd(status: PrepayStatus): "bought" | "failed" | "waiti
   return "waiting";
 }
 
-/** Said when the status reads run out with the purchase still undecided. */
-export const STILL_CONFIRMING = "Your payment is still being confirmed. Nothing was added yet. Tap Pay to check again: you won't be charged twice.";
+/** Said when the status reads run out with the purchase still undecided (a catalog key). */
+export const STILL_CONFIRMING = "pay.buy.stillConfirming";
 
 /** Whether a refused buy frees the attempt's request id (MESITA-5848): only
  *  when the server says the purchase under it is closed. `closed` (a replay
@@ -69,8 +70,12 @@ export function buyAttemptClosed(code: string | null, firstTry: boolean): boolea
 /** Said when a tap is answered by an earlier purchase of this voucher that
  *  went through meanwhile (MESITA-5848): not a fresh charge. */
 export const EARLIER_WENT_THROUGH = {
-  title: "Your earlier purchase went through",
-  message: "Nothing new was charged. Its credit is on your card at this place.",
+  get title(): string {
+    return i18n.t("pay.buy.earlierTitle");
+  },
+  get message(): string {
+    return i18n.t("pay.buy.earlierLine");
+  },
 };
 
 /** The same, naming the card the earlier purchase charged when the server
@@ -78,7 +83,7 @@ export const EARLIER_WENT_THROUGH = {
  *  charged on the card it opened with. */
 export function earlierWentThroughMessage(card: { brand: string; last4: string } | null): string {
   if (!card) return EARLIER_WENT_THROUGH.message;
-  return `It was charged to ${card.brand.toUpperCase()} •••• ${card.last4}. Nothing new was charged. Its credit is on your card at this place.`;
+  return i18n.t("pay.buy.earlierLineOn", { card: `${card.brand.toUpperCase()} •••• ${card.last4}` });
 }
 
 /** Whether a succeeded tap is an earlier purchase, not this tap's charge

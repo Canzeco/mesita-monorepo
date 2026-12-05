@@ -244,7 +244,7 @@ export function useBillOffer({ bill, active, refresh }: { bill: GuestBill | null
       <View style={styles.box} testID="bill-offer">
         <View style={styles.processing}>
           <Spinner />
-          <Text role="small">Confirming with your bank…</Text>
+          <Text role="small">{t("pay.offer.confirmingBank")}</Text>
         </View>
         {billGone || error ? <Text role="small" tone="danger">{billOfferErrorLine(billGone ? "bill_expired" : (error ?? "bill_expired"))}</Text> : null}
         <Pressable accessibilityRole="button" accessibilityState={{ disabled: !armed }} disabled={!armed} onPress={() => void cardInstead()}>

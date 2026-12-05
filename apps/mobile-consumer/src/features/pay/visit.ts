@@ -1,6 +1,7 @@
 /** Which Pay code screen is on, from the server's bill. The screen never works a total out. */
 
 import { visitCancelGuestSentence, visitCancelReason } from "@/generated/shared/lib/ticket-catalog";
+import i18n from "@/lib/i18n/config";
 
 export type BillTyping = {
   billCents: number;
@@ -91,7 +92,7 @@ export function awayCountdown(closesInS: number | null, readAtMs: number, nowMs:
 export function quietLine(closesInS: number | null): string | null {
   if (closesInS === null) return null;
   const s = Math.max(closesInS, 0);
-  return s === 0 ? "Your waiter's phone isn't answering · closing now" : `Your waiter's phone isn't answering · closes in about ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  return s === 0 ? i18n.t("pay.code.quietNow") : i18n.t("pay.code.quietIn", { time: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` });
 }
 
 /** The server's clock minus this phone's, at a read; null without one. */
@@ -107,11 +108,11 @@ export function ticketClock(deadlineAt: string, skewMs: number, nowMs: number, s
   const end = Date.parse(deadlineAt);
   if (!Number.isFinite(end)) return null;
   const leftMs = end - (nowMs + skewMs);
-  if (leftMs <= 0) return { text: leftMs <= -5000 ? "Ending… check your connection" : "Ending…", warn: false, ending: true };
+  if (leftMs <= 0) return { text: leftMs <= -5000 ? i18n.t("pay.code.clockLate") : i18n.t("pay.code.clockEnding"), warn: false, ending: true };
   const secs = Math.ceil(leftMs / 1000);
   const shown = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
   const warn = secs < 60 && (state === "sent" || state === "accepted");
-  return { text: warn ? `${shown} left · pay before it ends` : `${shown} left`, warn, ending: false };
+  return { text: i18n.t(warn ? "pay.code.clockWarn" : "pay.code.clockLeft", { time: shown }), warn, ending: false };
 }
 
 export function codePhase(input: {
@@ -141,9 +142,9 @@ export function hidePayable(misses: number): boolean {
 
 export function connectionLine(bill: GuestBill | null): string {
   if (bill?.state === "accepted" || bill?.state === "confirming" || bill?.waiterReady) {
-    return "Checking… Don't pay again. Ask your waiter if it went through.";
+    return i18n.t("pay.code.offlineHeld");
   }
-  return "No connection. If it stays, pay normally: nothing was used.";
+  return i18n.t("pay.code.offline");
 }
 
 export function clock(expiresAt: string, now: number): string {

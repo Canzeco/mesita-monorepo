@@ -14,6 +14,7 @@ import { colors, space } from "@/theme";
 
 import { blockPerson, getPerson, getPersonCards, HISTORY_BATCH } from "../api";
 import { historyEntries, historyPage, type FilledCards } from "../history";
+import { useT } from "@/lib/i18n/useT";
 
 const SEX = { female: colors.faceFemale, male: colors.faceMale, other: colors.faceOther } as const;
 
@@ -28,6 +29,7 @@ export function PersonScreen({
   onBlocked: () => void;
   onOpenPlace: (placeId: string) => void;
 }) {
+  const t = useT();
   const member = useGate().member;
   const queryClient = useQueryClient();
   const query = useQuery({
@@ -52,13 +54,13 @@ export function PersonScreen({
   if (!query.data) {
     return (
       <ScrollView contentContainerStyle={styles.page}>
-        <Text role="body">{"This profile isn't available"}</Text>
+        <Text role="body">{t("home.social.profileGone")}</Text>
       </ScrollView>
     );
   }
   const person = query.data;
   const block = () => {
-    Alert.alert("Block this person?", "They disappear from your feed.", [
+    Alert.alert(t("home.social.blockTitle"), t("home.social.blockLine"), [
       { text: "Cancel", style: "cancel" },
       {
         text: "Block",
@@ -127,7 +129,7 @@ export function PersonScreen({
           <>
             <View style={styles.grid}>
               {tiles.length === 0 && !more ? (
-                <Text role="body" tone="muted">{tab === "viewed" ? "No views yet" : "No likes yet"}</Text>
+                <Text role="body" tone="muted">{tab === "viewed" ? t("home.social.emptyViews") : t("home.social.emptyLikes")}</Text>
               ) : (
                 tiles.map((item) => (
                   <Pressable key={item.placeId} accessibilityRole="button" accessibilityLabel={item.placeName} onPress={() => onOpenPlace(item.placeId)} style={{ width: tile, height: tile }}>
@@ -139,7 +141,7 @@ export function PersonScreen({
             </View>
             {more ? (
               <Pressable accessibilityRole="button" disabled={fill.filling} onPress={loadMore} style={styles.more}>
-                <Text role="label">{fill.filling ? "Loading…" : fill.failed ? "Couldn't load more — try again" : "Show more"}</Text>
+                <Text role="label">{fill.filling ? t("bookings.reschedule.loading") : fill.failed ? t("home.social.moreFailed") : "Show more"}</Text>
               </Pressable>
             ) : null}
           </>

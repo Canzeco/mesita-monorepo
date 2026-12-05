@@ -2,17 +2,19 @@ import { StyleSheet, View } from "react-native";
 
 import { EmptyState } from "@/components/empty-state";
 import { Text } from "@/components/text";
+import { useWords } from "@/components/words";
 import { space } from "@/theme";
 
 type Props = { title?: string; message: string; offline?: boolean; requestId?: string | null; onRetry?: () => void };
 
 /** What failed and Try again. The request id ties the screen to a log line. */
-export function ErrorState({ title = "Something went wrong", message, offline = false, requestId, onRetry }: Props) {
+export function ErrorState({ title, message, offline = false, requestId, onRetry }: Props) {
+  const words = useWords();
   return (
     <View style={styles.page}>
       <EmptyState
         icon={offline ? "rotate-cw" : "compass"}
-        title={offline ? "No connection" : title}
+        title={offline ? words.noConnection : (title ?? words.somethingWrong)}
         message={offline ? undefined : message}
         action={onRetry ? { label: "Try again", onPress: onRetry } : undefined}
         testID={offline ? "offline-state" : "error-state"}

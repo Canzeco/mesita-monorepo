@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Mesita usa la cámara para escanear una tarjeta de pago o tomar tu foto de perfil.",
+    "NSLocationWhenInUseUsageDescription": "Mesita usa tu ubicación para mostrarte los lugares cerca de ti.",
+    "NSPhotoLibraryUsageDescription": "Mesita usa tus fotos para poner tu foto de perfil."
+  }
+}

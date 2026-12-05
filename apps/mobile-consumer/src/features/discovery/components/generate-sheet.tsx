@@ -9,6 +9,7 @@ import { ADD_CLOSED_LINE, createPlace, useAddPaid } from "@/features/place";
 import { colors, radius, space } from "@/theme";
 
 import { previewGooglePlace } from "../api";
+import { useT } from "@/lib/i18n/useT";
 
 export type GenerateTarget = { gid: string; name: string; address: string | null };
 
@@ -22,6 +23,7 @@ export function GenerateSheet({
   onClose: () => void;
   onOpen: (id: string) => void;
 }) {
+  const t = useT();
   const preview = useQuery({
     queryKey: ["place-preview", target?.gid],
     enabled: target !== null,
@@ -54,8 +56,24 @@ export function GenerateSheet({
   const refused = facts !== undefined && !facts.canAdd;
   const name = facts?.name || target?.name || "";
   const address = facts?.address || target?.address;
-  const title = openingId ? "Opening profile…" : create.isPending ? "Adding…" : create.isError ? "Couldn't add this place" : refused ? "Can't add this place" : closed ? "Not on Mesita yet" : "Add this place?";
-  const body = create.isError ? "Try again." : refused ? facts?.message || "Can't add this place" : closed ? ADD_CLOSED_LINE : "We'll build its profile from Google.";
+  const title = openingId
+    ? t("search.generate.openingProfile")
+    : create.isPending
+      ? t("search.generate.adding")
+      : create.isError
+        ? t("search.generate.failedTitle")
+        : refused
+          ? t("search.generate.refusedTitle")
+          : closed
+            ? t("search.generate.notYetTitle")
+            : t("search.generate.addThis");
+  const body = create.isError
+    ? t("bookings.calendar.tryAgainLine")
+    : refused
+      ? facts?.message || t("search.generate.refusedTitle")
+      : closed
+        ? t(ADD_CLOSED_LINE)
+        : t("search.generate.fromGoogle");
   return (
     <Modal visible={target !== null} transparent animationType="fade" onRequestClose={() => { if (!create.isPending) onClose(); }}>
       <View style={styles.scrim}>
@@ -80,9 +98,9 @@ export function GenerateSheet({
           {!create.isError && !refused && !closed && !create.isPending && !openingId ? (
             <View style={styles.perks}>
               {/* No network names (MESITA-5265: "more subtle … an AI generates your profile"). */}
-              <Perk icon="sparkles" title="An AI builds its profile" line="It searches the web for the place's details" />
-              <Perk icon="camera" title="Photos, hours and more" line="What it serves, its prices, where it is" />
-              <Perk icon="users" title="Seen by everyone on Mesita" line="On Home, Search and the map, for every guest" />
+              <Perk icon="sparkles" title={t("search.generate.perkAiTitle")} line={t("search.generate.perkAiLine")} />
+              <Perk icon="camera" title={t("search.generate.perkPhotosTitle")} line={t("search.generate.perkPhotosLine")} />
+              <Perk icon="users" title={t("search.generate.perkSeenTitle")} line={t("search.generate.perkSeenLine")} />
             </View>
           ) : null}
           {create.isPending || openingId ? null : (

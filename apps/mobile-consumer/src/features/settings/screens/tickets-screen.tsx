@@ -11,11 +11,12 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { colors, radius, space } from "@/theme";
 
 import { listGiftTickets, listTickets, listVoucherTickets } from "../hub";
+import { useT } from "@/lib/i18n/useT";
 
 const TABS = [
-  { id: "vouchers", label: "Vouchers", empty: "No vouchers yet", action: "Find a place" },
-  { id: "visits", label: "Visits", empty: "No visits yet", action: "Pay" },
-  { id: "gifts", label: "Gifts", empty: "No gifts yet", action: "Send Gift" },
+  { id: "vouchers", label: "Vouchers", empty: "tickets.empty.vouchers", action: "Find a place" },
+  { id: "visits", label: "Visits", empty: "tickets.empty.visits", action: "Pay" },
+  { id: "gifts", label: "Gifts", empty: "tickets.empty.gifts", action: "Send Gift" },
 ] as const;
 
 export type TicketsTab = (typeof TABS)[number]["id"];
@@ -41,6 +42,7 @@ export function TicketsScreen({
   onEmpty: (tab: Tab) => void;
   initialTab?: Tab;
 }) {
+  const t = useT();
   const [tab, setTab] = useState<Tab>(initialTab);
   const visits = useQuery({ queryKey: ["tickets"], queryFn: ({ signal }) => listTickets(signal) });
   const vouchers = useQuery({ queryKey: ["voucher-tickets"], queryFn: ({ signal }) => listVoucherTickets(signal) });
@@ -62,7 +64,7 @@ export function TicketsScreen({
       {query.isError ? <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} /> : null}
       {query.isSuccess && query.data.length === 0 ? (
         <ScrollView contentContainerStyle={styles.page}>
-          <Text role="body">{emptyTab?.empty}</Text>
+          <Text role="body">{emptyTab ? t(emptyTab.empty) : null}</Text>
           {emptyTab ? (
             <Pressable accessibilityRole="button" onPress={() => onEmpty(tab)}>
               <Text role="label">{emptyTab.action}</Text>

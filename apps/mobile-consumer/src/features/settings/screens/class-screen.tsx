@@ -5,6 +5,7 @@ import { SettingsGroup, SettingsRow } from "@/components/settings-row";
 import { Text } from "@/components/text";
 import { useMyProfile } from "@/features/auth";
 import { colors, radius, space } from "@/theme";
+import { useT } from "@/lib/i18n/useT";
 
 export type ClassNav = {
   onInstagram: () => void;
@@ -15,25 +16,26 @@ export type ClassNav = {
 
 /** The web Class page: the gold card, then the three ways in. */
 export function ClassScreen({ nav }: { nav: ClassNav }) {
+  const t = useT();
   const profile = useMyProfile().data;
   const vip = profile?.isVip === true;
-  const name = profile?.firstName?.trim() || "Guest";
+  const name = profile?.firstName?.trim() || t("me.class.guest");
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content}>
       <View style={styles.card}>
         <Text role="tag" tone="onPhoto">{vip ? "VIP" : "CLASS"}</Text>
-        <Text role="title" tone="onPhoto">{vip ? `${name}, VIP` : name}</Text>
+        <Text role="title" tone="onPhoto">{vip ? t("me.class.vipName", { name }) : name}</Text>
         <Text role="small" tone="onPhotoSoft">
-          {vip ? "You get each place's VIP rate on every bill." : "A better rate on every bill, at places with VIP offers."}
+          {vip ? t("me.class.vipLine") : t("me.class.regularLine")}
         </Text>
       </View>
       {profile && !vip ? (
         <View style={styles.upgrade}>
-          <Text role="small" tone="muted">{"You're Regular now"}</Text>
-          <Text role="strong">Upgrade to VIP</Text>
+          <Text role="small" tone="muted">{t("me.class.regularNow")}</Text>
+          <Text role="strong">{t("me.class.upgrade")}</Text>
           <SettingsGroup>
-            <SettingsRow icon="sparkles" label="Instagram" sub="More than 5,000 followers" onPress={nav.onInstagram} />
-            <SettingsRow icon="ticket" label="Invitation code" sub="12 digits" onPress={nav.onCode} />
+            <SettingsRow icon="sparkles" label="Instagram" sub={t("me.class.instagramSub")} onPress={nav.onInstagram} />
+            <SettingsRow icon="ticket" label="Invitation code" sub={t("me.class.codeSub")} onPress={nav.onCode} />
           </SettingsGroup>
         </View>
       ) : null}
@@ -48,7 +50,7 @@ export function ClassScreen({ nav }: { nav: ClassNav }) {
         </View>
       ) : null}
       <SettingsGroup>
-        <SettingsRow icon="user" label="Bring your people" sub="Agencies, creators, promoters, hotels" onPress={nav.onAgency} />
+        <SettingsRow icon="user" label="Bring your people" sub={t("me.class.agencySub")} onPress={nav.onAgency} />
       </SettingsGroup>
     </ScrollView>
   );

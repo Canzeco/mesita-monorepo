@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import { useT } from "@/lib/i18n/useT";
 import { useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
@@ -12,6 +13,7 @@ type Menu = PlaceDetail["products"]["menu"][number];
 
 /** One stored menu: its name, the place, and the file. */
 export function MenuViewer({ menu, placeName }: { menu: Menu; placeName: string }) {
+  const t = useT();
   const [zoom, setZoom] = useState(1);
   const [failed, setFailed] = useState(false);
   const nutrition = nutritionLine(menu.nutrition);
@@ -40,7 +42,7 @@ export function MenuViewer({ menu, placeName }: { menu: Menu; placeName: string 
         </ScrollView>
       ) : (
         <View style={styles.missing}>
-          <Text role="body" tone="muted">{"Prices may differ at the place."}</Text>
+          <Text role="body" tone="muted">{t("place.menu.pricesDiffer")}</Text>
           <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(menu.url)}>
             <Text role="label">Open full</Text>
           </Pressable>

@@ -11,6 +11,7 @@ import { Window } from "@/components/window";
 import { colors, disabledOpacity, maxFontSizeMultiplier, radius, shadow, text, weight } from "@/theme";
 
 import { isSpecial, type Chip, type ChipKey } from "../families";
+import { useT } from "@/lib/i18n/useT";
 
 export type Locate = "idle" | "locating" | "located" | "blocked";
 
@@ -34,6 +35,7 @@ type Props = {
 /** The web's SearchHeader: the floating bar (locate · the field · Ask AI),
  *  then Menu pinned and the chips sliding beside it. */
 export function SearchHeader({ field, ...props }: Props) {
+  const t = useT();
   const [ask, setAsk] = useState(false);
   const [focused, setFocused] = useState(false);
   const filtered = !isSpecial(props.chosen);
@@ -166,7 +168,7 @@ export function SearchHeader({ field, ...props }: Props) {
             <EmptyState
               icon="bot-message-square"
               title="Ask AI is coming soon"
-              message="We're adding Ask AI in the next version of Mesita."
+              message={t("search.askAiSoon")}
             />
           </View>
         </Window>

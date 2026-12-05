@@ -14,6 +14,7 @@ import type { SavedPin } from "../api";
 import { START_ZOOM, type Region } from "../search-map";
 import type { Point } from "../model";
 import { useReverseGeocodePin, useSavePin } from "../queries";
+import { useT } from "@/lib/i18n/useT";
 
 /** The guest places a pin by panning the map under it, instead of only
  *  searching an address (MESITA-5388, web's PinPicker: drop or drag a pin
@@ -32,6 +33,7 @@ export function PinPicker({
   onBack: () => void;
   onSaved: (point: Point, name: string) => void;
 }) {
+  const t = useT();
   const mapRef = useRef<ComponentRef<typeof MapView>>(null);
   const [moving, setMoving] = useState(false);
   const [point, setPoint] = useState<Point>(camera);
@@ -44,7 +46,7 @@ export function PinPicker({
   const suggestedName = geocode.data?.suggestedName ?? null;
   const formattedAddress = geocode.data?.formattedAddress ?? null;
   const shownName = nameEdited ? name : suggestedName ?? "";
-  const street = moving ? null : formattedAddress ?? (geocode.isFetching ? null : "Finding the address…");
+  const street = moving ? null : formattedAddress ?? (geocode.isFetching ? null : t("home.pin.finding"));
 
   const findMe = async () => {
     setLocating(true);
@@ -116,10 +118,10 @@ export function PinPicker({
           </View>
           <View style={styles.addressWords}>
             <Text role="label" numberOfLines={1}>
-              {street ?? "Finding the address…"}
+              {street ?? t("home.pin.finding")}
             </Text>
             <Text role="caption" tone="muted" numberOfLines={1}>
-              Move the map to adjust the pin
+              {t("home.pin.adjust")}
             </Text>
           </View>
         </View>

@@ -10,6 +10,7 @@ import { EdgeError } from "@/lib/edge";
 import { colors, radius, space } from "@/theme";
 
 import { CARD_REFUSAL, startCardSetup } from "../hub";
+import { useT } from "@/lib/i18n/useT";
 
 // ADD A CARD, NATIVELY (MESITA-5399, the web's AddCardSheet/useAddCard):
 // one SetupIntent on the guest's platform customer (consumer-card-add),
@@ -25,6 +26,7 @@ function refusalLine(err: unknown): string {
 }
 
 export function AddCardScreen({ onSaved }: { onSaved: (paymentMethodId: string) => void }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const [complete, setComplete] = useState(false);
@@ -59,7 +61,7 @@ export function AddCardScreen({ onSaved }: { onSaved: (paymentMethodId: string) 
     try {
       const { setupIntent, error } = await confirmSetupIntent(secret, { paymentMethodType: "Card" });
       if (error) {
-        setInlineError(error.message ?? "Your bank didn't confirm this card.");
+        setInlineError(error.message ?? t("me.methods.bankDeclined"));
         setPhase({ kind: "ready" });
         return;
       }
@@ -68,7 +70,7 @@ export function AddCardScreen({ onSaved }: { onSaved: (paymentMethodId: string) 
       await queryClient.invalidateQueries({ queryKey: ["cards"] });
       onSaved(id);
     } catch {
-      setInlineError("Couldn't save the card. Try again.");
+      setInlineError(t("me.methods.saveFailed"));
       setPhase({ kind: "ready" });
     }
   };
@@ -78,7 +80,7 @@ export function AddCardScreen({ onSaved }: { onSaved: (paymentMethodId: string) 
       {phase.kind === "loading" ? <Skeleton style={styles.field} /> : null}
       {phase.kind === "failed" ? (
         <>
-          <Text role="body">{phase.line}</Text>
+          <Text role="body">{t(phase.line)}</Text>
           <Button
             label="Retry"
             kind="secondary"
@@ -105,7 +107,7 @@ export function AddCardScreen({ onSaved }: { onSaved: (paymentMethodId: string) 
         busy={phase.kind === "saving"}
         disabled={phase.kind !== "ready" || !complete}
       />
-      <Text role="small" tone="muted">Your card is kept by Stripe. Mesita never sees the number.</Text>
+      <Text role="small" tone="muted">{t("me.methods.keptByStripe")}</Text>
     </ScrollView>
   );
 }

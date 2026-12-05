@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useT } from "@/lib/i18n/useT";
 import { Image } from "expo-image";
 import { useState } from "react";
 import { useRouter } from "expo-router";
@@ -29,6 +30,7 @@ function openNotice(router: ReturnType<typeof useRouter>, row: Notice) {
 }
 
 export function NoticesScreen() {
+  const t = useT();
   const router = useRouter();
   const languages = usePhoneLanguages();
   // The one place the app asks for notifications (MESITA-5626, ../push.ts).
@@ -41,8 +43,8 @@ export function NoticesScreen() {
   if (query.isError) {
     return (
       <ErrorState
-        title="Couldn't load notifications."
-        message="Check your connection and try again."
+        title={t("me.notifications.loadFailed")}
+        message={t("pay.checkConnection")}
         offline={copy.offline}
         requestId={copy.requestId}
         onRetry={() => void query.refetch()}
@@ -52,7 +54,7 @@ export function NoticesScreen() {
   if (query.data.length === 0) {
     return (
       <ScrollView contentContainerStyle={styles.page}>
-        <Text role="body">Nothing new yet</Text>
+        <Text role="body">{t("me.notifications.empty")}</Text>
         <Button label="Find a place" onPress={() => router.push("/")} />
         <Button kind="secondary" label="Allow notifications" onPress={allow} />
       </ScrollView>
@@ -65,7 +67,7 @@ export function NoticesScreen() {
         <View key={row.id} style={styles.row}>
           {row.photo ? <Image source={row.photo} style={styles.photo} contentFit="cover" /> : <View style={styles.photo} />}
           <View style={styles.words}>
-            <Text role="body">{[row.place, row.sentence, shortAgo(row.when, now)].filter(Boolean).join(" ")}</Text>
+            <Text role="body">{[row.sentence, shortAgo(row.when, now)].filter(Boolean).join(" ")}</Text>
           </View>
           {row.view ? (
             <Pressable accessibilityRole="button" onPress={() => openNotice(router, row)} style={styles.view}>
@@ -74,7 +76,7 @@ export function NoticesScreen() {
           ) : null}
         </View>
       ))}
-      {query.data.length >= 40 ? <Text role="caption" tone="muted" style={styles.older}>{"Older notifications aren't shown"}</Text> : null}
+      {query.data.length >= 40 ? <Text role="caption" tone="muted" style={styles.older}>{t("me.notifications.older")}</Text> : null}
     </ScrollView>
   );
 }

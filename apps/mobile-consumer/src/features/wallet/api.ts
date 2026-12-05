@@ -1,7 +1,9 @@
+import { catalogMap } from "@/lib/i18n/catalog-map";
 import { z } from "zod";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { callEdge, EdgeError } from "@/lib/edge";
+import i18n from "@/lib/i18n/config";
 
 // THE WALLET (MESITA-5428): the web's lib/api/wallet.ts for the three native
 // pages it serves — a place's Loyalty Card (/wallet/place/<id>), Send Gift
@@ -123,8 +125,9 @@ export function removeLoyaltyCard(placeId: string): Promise<void> {
   }).then(() => undefined);
 }
 
-export const GIFT_PENDING = "Credit becomes giftable once it's available";
-const GIFT_EMPTY = "No credit here to send yet";
+/** Catalog keys (MESITA-5833); the screen reads them. */
+export const GIFT_PENDING = "pay.gift.pending";
+const GIFT_EMPTY = "pay.gift.emptyHere";
 
 /** The web's giftAction: hidden when sending is closed, open with something
  *  spendable, else a dimmed button that says why. */
@@ -181,21 +184,21 @@ export function takeBackCredit(giftId: string): Promise<{ amountCents: number; c
 }
 
 /** The web's GIFT_REFUSAL, the sending side. */
-const GIFT_REFUSAL: Record<string, string> = {
-  not_live: "Sending credit isn't open yet.",
-  amount_required: "Type an amount to send.",
-  above_cap: "That's more than one link can carry.",
-  insufficient: "That's more than you can send here.",
-  too_many_open: "You have 10 links waiting here. Take one back first.",
-  gone: "That gift isn't here.",
-  claimed: "Someone already took this credit.",
-  taken_back: "This gift was already taken back.",
-};
+const GIFT_REFUSAL: Record<string, string> = catalogMap({
+  not_live: "pay.giftRefusal.not_live",
+  amount_required: "pay.giftRefusal.amount_required",
+  above_cap: "pay.giftRefusal.above_cap",
+  insufficient: "pay.giftRefusal.insufficient",
+  too_many_open: "pay.giftRefusal.too_many_open",
+  gone: "pay.giftRefusal.giftGone",
+  claimed: "pay.giftRefusal.claimed",
+  taken_back: "pay.giftRefusal.alreadyBack",
+});
 
 export function giftRefusal(err: unknown, fallback: string, currency = "mxn"): string {
   if (err instanceof EdgeError) {
     const max = err.body.spendable_cents;
-    if (err.code === "insufficient" && typeof max === "number") return `You can send up to ${moneyLabel(max, currency)} here.`;
+    if (err.code === "insufficient" && typeof max === "number") return i18n.t("pay.send.upTo", { amount: moneyLabel(max, currency) });
     if (GIFT_REFUSAL[err.code]) return GIFT_REFUSAL[err.code];
   }
   return fallback;

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useT } from "@/lib/i18n/useT";
 import { Pressable, ScrollView, StyleSheet, TextInput } from "react-native";
 
 import { Button } from "@/components/button";
@@ -12,6 +13,7 @@ import { REPORT_REASONS, reportPlace, type ReportReason } from "../api";
 const NOTE_MAX = 500;
 
 export function ReportScreen({ id, onSent }: { id: string; onSent: () => void }) {
+  const t = useT();
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -28,26 +30,26 @@ export function ReportScreen({ id, onSent }: { id: string; onSent: () => void })
       setSent(true);
     } catch (err) {
       const status = err instanceof EdgeError ? err.status : null;
-      setError(status === 429 ? "You've sent a lot of reports. Try again later." : "Couldn't send your report. Try again.");
+      setError(t(status === 429 ? "place.report.tooMany" : "place.report.failed"));
       setBusy(false);
     }
   };
   if (sent) {
     return (
       <ScrollView contentContainerStyle={styles.page}>
-        <Text role="body">Thanks for letting us know</Text>
+        <Text role="body">{t("place.report.thanks")}</Text>
         <Button label="Done" onPress={onSent} />
       </ScrollView>
     );
   }
   return (
     <ScrollView contentContainerStyle={styles.page}>
-      <Text role="label">Why are you reporting this place?</Text>
+      <Text role="label">{t("place.report.why")}</Text>
       {REPORT_REASONS.map((row) => (
         <Pressable key={row.key} accessibilityRole="radio" accessibilityState={{ checked: reason === row.key }} onPress={() => setReason(row.key)} style={styles.row}>
           <Text role="body" tone={reason === row.key ? "ink" : "muted"}>
             {reason === row.key ? "● " : "○ "}
-            {row.label}
+            {t(row.label)}
           </Text>
         </Pressable>
       ))}
@@ -55,7 +57,7 @@ export function ReportScreen({ id, onSent }: { id: string; onSent: () => void })
         <TextInput
           value={note}
           onChangeText={setNote}
-          placeholder={chosen.prompt}
+          placeholder={t(chosen.prompt)}
           placeholderTextColor={colors.muted}
           maxFontSizeMultiplier={maxFontSizeMultiplier}
           maxLength={NOTE_MAX}

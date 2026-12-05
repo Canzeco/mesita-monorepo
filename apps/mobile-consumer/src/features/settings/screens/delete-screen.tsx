@@ -11,15 +11,17 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { space } from "@/theme";
 
 import { creditsHeld, deleteAccount } from "../account";
+import { useT } from "@/lib/i18n/useT";
 
 /** Shows the credits still held, then asks, then closes the account. */
 export function DeleteScreen() {
+  const t = useT();
   const query = useQuery({ queryKey: ["credits-held"], queryFn: ({ signal }) => creditsHeld(signal) });
   const copy = useErrorCopy(query.error);
   if (query.isPending) return <Skeleton style={styles.fill} />;
   if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} onRetry={() => void query.refetch()} />;
   const ask = () =>
-    Alert.alert("Delete your account?", `You hold ${moneyLabel(query.data, DEFAULT_CURRENCY)} in credits. This cannot be undone.`, [
+    Alert.alert(t("me.delete.askTitle"), t("me.delete.askBody", { amount: moneyLabel(query.data, DEFAULT_CURRENCY) }), [
       { text: "Keep my account", style: "cancel" },
       {
         text: "Delete account",
@@ -32,7 +34,7 @@ export function DeleteScreen() {
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <Text role="title">{moneyLabel(query.data, DEFAULT_CURRENCY)}</Text>
-      <Text role="body">This is the credit still on your account. Deleting the account does not pay it out.</Text>
+      <Text role="body">{t("me.delete.body")}</Text>
       <Button label="Delete account" kind="danger" onPress={ask} />
     </ScrollView>
   );

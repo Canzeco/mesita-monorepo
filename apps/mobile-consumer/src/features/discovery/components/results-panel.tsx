@@ -7,6 +7,7 @@ import { colors, radius, shadow } from "@/theme";
 
 import type { Suggestion } from "../api";
 import { AddPlaceRow } from "./add-place-row";
+import { useT } from "@/lib/i18n/useT";
 
 type Props = {
   rows: Suggestion[];
@@ -27,6 +28,7 @@ type Props = {
 /** The bar's results (the web's SearchResultsPanel in its box): as tall as
  *  its rows, never taller than the cap. */
 export function ResultsPanel(props: Props) {
+  const t = useT();
   const { rows, searching, error } = props;
   const settled = !searching && !error;
   return (
@@ -36,7 +38,7 @@ export function ResultsPanel(props: Props) {
           <View style={styles.searching}>
             <Spinner size="sm" />
             <Text role="caption" tone="muted">
-              Searching…
+              {t("home.location.searching")}
             </Text>
           </View>
         ) : null}
@@ -51,13 +53,13 @@ export function ResultsPanel(props: Props) {
           </View>
         ) : null}
         {settled && rows.length === 0 && props.onSignIn ? (
-          <Notice icon="log-in" title="Sign in to search by name" line="Or clear the search to browse the map." button="Sign in" onPress={props.onSignIn} />
+          <Notice icon="log-in" title={t("search.results.signInTitle")} line={t("search.results.signInLine")} button="Sign in" onPress={props.onSignIn} />
         ) : null}
         {settled && rows.length === 0 && !props.onSignIn ? (
           <Notice
             icon="search-x"
-            title="No matches found"
-            line="Try the full name, or clear the search to browse the map."
+            title={t("search.results.noMatches")}
+            line={t("search.results.tryFullName")}
             button="Clear search"
             onPress={props.onClear}
           />
@@ -101,6 +103,7 @@ function locationTypeLabel(type: string | null): string {
 
 /** One result: the web's PlaceActionRow. A place has Open or Generate on its right. */
 function Line({ row, first, onPick, onAction }: { row: Suggestion; first: boolean; onPick: () => void; onAction: () => void }) {
+  const t = useT();
   const spoken = `${row.mainText}${row.secondaryText ? `, ${row.secondaryText}` : ""}`;
   const location = row.kind === "location";
   const tone = location
@@ -108,8 +111,8 @@ function Line({ row, first, onPick, onAction }: { row: Suggestion; first: boolea
     : row.premier
       ? (row.premierName ?? "Mesita Premier")
       : row.onMesita
-        ? "Basic Mesita profile"
-        : "No profile yet";
+        ? t("search.results.basicProfile")
+        : t("search.results.noProfile");
   return (
     <View style={[styles.row, !first && styles.divided]}>
       <Pressable
