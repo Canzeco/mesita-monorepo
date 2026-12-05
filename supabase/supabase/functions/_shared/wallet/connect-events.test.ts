@@ -13,6 +13,7 @@ import {
 } from "./connect-events.ts";
 import { type FakeOp, fakeAdmin, type FakeResult } from "../testing/fake-admin.ts";
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
+import { FEE_AT_CHARGE } from "./fee.ts";
 
 const SECRET = "whsec_test_3305";
 const ACCT = "acct_place_3305";
@@ -223,7 +224,7 @@ function feeChargeTable(op: FakeOp): FakeResult {
   if (op.table === "wallet_purchases" && op.kind === "select" && op.filters.stripe_payment_intent_id === "pi_f") {
     return op.single
       ? { data: { id: PURCHASE } }
-      : { data: [{ id: PURCHASE, amount_cents: 20000, voucher: "voucher_200", application_fee_cents: 1000, fee_collected: "application_fee", currency: "mxn" }] };
+      : { data: [{ id: PURCHASE, amount_cents: 20000, voucher: "voucher_200", application_fee_cents: 1000, fee_collected: FEE_AT_CHARGE, currency: "mxn" }] };
   }
   if (op.table === "wallet_payments" && op.kind === "select") return { data: null };
   return accountTable(true)(op);
