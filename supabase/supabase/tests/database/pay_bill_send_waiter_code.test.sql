@@ -39,7 +39,7 @@ create function pg_temp.said(p jsonb) returns text language sql as $$
   select concat_ws(' ', coalesce(p->>'outcome', p->>'code'), p->>'code_step', p->>'version'); $$;
 -- How the bill stands: status|version|whether it holds a quote.
 create function pg_temp.stands(p_bill uuid) returns text language sql as $$
-  select concat_ws('|', status, version, quote is not null) from public.pay_bills where id = p_bill; $$;
+  select concat_ws('|', status, version, (quote is not null)::text) from public.pay_bills where id = p_bill; $$;
 create function pg_temp.flag(p_value jsonb) returns void language sql as $$
   update public.app_config
      set feature_flags = case when p_value is null then coalesce(feature_flags, '{}'::jsonb) - 'waiter_codes'
