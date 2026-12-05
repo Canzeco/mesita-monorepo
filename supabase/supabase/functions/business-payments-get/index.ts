@@ -46,6 +46,15 @@
 //                          version, MESITA-5577) | currency_unsupported |
 //                          pending_exists | fx_unavailable | fx_stale | null,
 //                          the first missing step in the request's own order
+//             credit_questionnaire: { questions: Question[], last_answers:
+//                          { <question key>: answer } | null }  MESITA-5598:
+//                          the credit request questionnaire
+//                          (_shared/business/credit-questionnaire.ts, the one
+//                          place its list is edited) and the answers of the
+//                          place's newest request that carried any, to
+//                          pre-fill the next one; last_answers is null with
+//                          none, on a failed read of the lines, and for a
+//                          reader who cannot edit
 //             instagram_url: the place profile's Instagram link, or null
 //             came_back: { guests, spent_cents, days } | null  MESITA-5069:
 //                          guests who paid with credit here after earning

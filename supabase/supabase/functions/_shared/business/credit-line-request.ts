@@ -9,10 +9,17 @@
 // MESITA-5577 (Genesis A1): the onboarding order is the server's. Stripe and
 // the Credit Account are the place's onboarding state (onboarding-state.ts),
 // read by the caller; a request before the signature is needs_contract.
+//
+// MESITA-5598 (Genesis A3): a request carries the questionnaire's answers,
+// already checked by the door (parseCreditLineRequest), and stores them on
+// its row with the other signed terms. They are part of the payload: a
+// replayed request_id with other answers is request_id_conflict. A request
+// with none stores null until the Business dialog sends them.
 
 import { type CreditLineErrorCode, type CreditLineRequest, type CreditLineRow, inCatalog } from "./credit-lines.ts";
 import { moneyLabel } from "../core/money-label.ts";
 import { type FxError, type FxRate, fxSupported, localCents, rate4 } from "./fx.ts";
+import { sameQuestionnaire, storedQuestionnaire, type StoredQuestionnaire } from "./credit-questionnaire.ts";
 
 export type RequestDeps = {
   /** The line this place already stored under request_id, if any. */
@@ -54,6 +61,8 @@ export type NewLine = {
   status: "pending";
   signed_by: string;
   signed_by_email: string | null;
+  /** The answers as asked and answered; null when the request carried none. */
+  questionnaire: StoredQuestionnaire | null;
 };
 
 export type RequestOutcome =
@@ -63,13 +72,25 @@ export type RequestOutcome =
 const fail = (code: CreditLineErrorCode, error: string, extra?: Record<string, unknown>): RequestOutcome =>
   ({ ok: false, code, error, ...(extra ? { extra } : {}) });
 
+/** Whether a stored line is this same request sent again: the amount and
+ *  the questionnaire's answers (none on both counts as the same). */
+function samePayload(stored: CreditLineRow, req: CreditLineRequest): "same" | "amount" | "answers" {
+  if (stored.usd_cents !== req.usd_cents) return "amount";
+  return sameQuestionnaire(storedQuestionnaire(stored.questionnaire), req.questionnaire ?? null) ? "same" : "answers";
+}
+
 export async function requestCreditLine(deps: RequestDeps, req: CreditLineRequest): Promise<RequestOutcome> {
   const stored = await deps.byRequestId(req.request_id);
   if (stored) {
-    if (stored.usd_cents === req.usd_cents && stored.livemode === deps.livemode) return { ok: true, replay: true, line: stored };
-    return fail("request_id_conflict", `This request was already sent for ${stored.usd_cents === null ? "another amount" : moneyLabel(stored.usd_cents, "USD")}`, {
-      line_id: stored.id, usd_cents: stored.usd_cents,
-    });
+    const payload = samePayload(stored, req);
+    if (payload === "same" && stored.livemode === deps.livemode) return { ok: true, replay: true, line: stored };
+    return fail(
+      "request_id_conflict",
+      payload === "answers"
+        ? "This request was already sent with other answers"
+        : `This request was already sent for ${stored.usd_cents === null ? "another amount" : moneyLabel(stored.usd_cents, "USD")}`,
+      { line_id: stored.id, usd_cents: stored.usd_cents },
+    );
   }
   if (!deps.isOwner) return fail("not_owner", "Only the owner can request a credit line");
   if (!deps.stripeCharging) return fail("stripe_not_charging", "Connect Stripe first");
@@ -105,6 +126,7 @@ export async function requestCreditLine(deps: RequestDeps, req: CreditLineReques
     status: "pending",
     signed_by: deps.signer.id,
     signed_by_email: deps.signer.email,
+    questionnaire: req.questionnaire ?? null,
   };
   const inserted = await deps.insert(row);
   if (inserted === "pending_exists") {
@@ -113,8 +135,13 @@ export async function requestCreditLine(deps: RequestDeps, req: CreditLineReques
   }
   if (inserted === "replay") {
     const again = await deps.byRequestId(req.request_id);
-    if (again && again.usd_cents === req.usd_cents) return { ok: true, replay: true, line: again };
-    return fail("request_id_conflict", "This request was already sent for another amount", again ? { line_id: again.id } : undefined);
+    const payload = again ? samePayload(again, req) : "amount";
+    if (again && payload === "same") return { ok: true, replay: true, line: again };
+    return fail(
+      "request_id_conflict",
+      payload === "answers" ? "This request was already sent with other answers" : "This request was already sent for another amount",
+      again ? { line_id: again.id } : undefined,
+    );
   }
   return { ok: true, replay: false, line: inserted };
 }

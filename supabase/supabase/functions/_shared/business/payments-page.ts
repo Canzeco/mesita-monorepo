@@ -16,7 +16,8 @@ import { moneyState } from "../wallet/money-state.ts";
 import { readMoneyConfig } from "../wallet/money-config.ts";
 import { stripeStateOf } from "./payments.ts";
 import { readCameBack } from "./came-back.ts";
-import { type CreditLineView, lineViews, readCatalog, readLineUse, readPlaceLines } from "./credit-lines.ts";
+import { type CreditLineRow, type CreditLineView, lineViews, readCatalog, readLineUse, readPlaceLines } from "./credit-lines.ts";
+import { type AnswerValue, CREDIT_QUESTIONNAIRE, prefillAnswers, type Question, storedQuestionnaire } from "./credit-questionnaire.ts";
 import { readPlaces } from "../places/place-read.ts";
 
 type CreditLimitStep = { step: "credits" | "stripe"; limit_cents: number };
@@ -72,6 +73,27 @@ export function creditLineBlock(i: {
   if (i.supported === false) return "currency_unsupported";
   if (i.pending) return "pending_exists";
   return i.fxError;
+}
+
+/** MESITA-5598: the credit request questionnaire as the request dialog reads
+ *  it: today's questions and, for whoever may send a request, the answers of
+ *  the place's newest request that carried any (whatever became of it), to
+ *  pre-fill the next one. `last_answers` is null when there are none, when
+ *  the lines could not be read, or for a reader who cannot send a request:
+ *  the answers name the business's tax ID and sales. */
+export function creditQuestionnaireView(
+  rows: readonly CreditLineRow[] | null,
+  canEdit: boolean,
+): { questions: readonly Question[]; last_answers: Record<string, AnswerValue> | null } {
+  let last: ReturnType<typeof storedQuestionnaire> = null;
+  let lastAt = "";
+  if (canEdit) {
+    for (const r of rows ?? []) {
+      const q = storedQuestionnaire(r.questionnaire);
+      if (q && q.length > 0 && r.signed_at >= lastAt) [last, lastAt] = [q, r.signed_at];
+    }
+  }
+  return { questions: CREDIT_QUESTIONNAIRE, last_answers: last ? prefillAnswers(last) : null };
 }
 
 /** MESITA-5409: "Signing as <owner name>": the Google profile's name. */
@@ -261,6 +283,7 @@ export async function readPaymentsPage(
     credit_limit,
     credit_lines,
     credit_line_catalog,
+    credit_questionnaire: creditQuestionnaireView(lineRows ? lineRows[0] : null, canEdit),
     stock,
     instagram_url,
     contract: { ...contract, text: LOYALTY_CARDS_TERMS_TEXT },
