@@ -30,6 +30,7 @@ import {
   type LoyaltyCard,
 } from "../api";
 import { Mark } from "./loyalty-card-screen";
+import { useT } from "@/lib/i18n/useT";
 
 // SEND GIFT (the web's /wallet/place/<id>/send, SendCreditPage, MESITA-5428).
 // Open gifts first (MESITA-4390), then the amount on the twelve-key pad
@@ -43,6 +44,7 @@ import { Mark } from "./loyalty-card-screen";
 type Packed = { card: LoyaltyCard; url: string; cents: number; giftId: string | null; reopened: boolean };
 
 export function SendGiftScreen({ placeId }: { placeId: string }) {
+  const t = useT();
   const router = useRouter();
   const client = useQueryClient();
   const wallet = useQuery({ queryKey: WALLET_KEY, queryFn: ({ signal }) => getWallet(signal) });
@@ -69,7 +71,7 @@ export function SendGiftScreen({ placeId }: { placeId: string }) {
   if (wallet.isError && !wallet.data) {
     return (
       <Screen center>
-        <ErrorState title="Couldn't load your credit" message="Check your connection and try again." onRetry={() => void wallet.refetch()} />
+        <ErrorState title={t("pay.wallet.creditFailed")} message={t("pay.checkConnection")} onRetry={() => void wallet.refetch()} />
       </Screen>
     );
   }
@@ -93,7 +95,7 @@ export function SendGiftScreen({ placeId }: { placeId: string }) {
   async function pack() {
     const cents = readAmount(amount);
     if (!cents) {
-      setError("Type an amount to send.");
+      setError(t("pay.giftRefusal.amount_required"));
       return;
     }
     if (!attempt.current || attempt.current.cents !== cents) attempt.current = { id: Crypto.randomUUID(), cents };
@@ -106,12 +108,12 @@ export function SendGiftScreen({ placeId }: { placeId: string }) {
       if (r.token) setPacked({ card: shown, url: giftLink(r.token), cents: r.amountCents, giftId: r.giftId || null, reopened: false });
       else {
         // A replay: the link went out on the first answer, which was lost.
-        Alert.alert("Packed", "It's waiting under Send Gift's open gifts.");
+        Alert.alert(t("pay.send.packedTitle"), t("pay.send.packedWaiting"));
         router.back();
       }
     } catch (err) {
       if (isRefusal(err)) attempt.current = null;
-      setError(giftRefusal(err, "Couldn't send. Try again.", currency));
+      setError(giftRefusal(err, t("pay.send.failed"), currency));
     } finally {
       setBusy(false);
     }
@@ -122,9 +124,9 @@ export function SendGiftScreen({ placeId }: { placeId: string }) {
     try {
       const token = await getGiftLink(giftId);
       if (token) setPacked({ card: shown, url: giftLink(token), cents, giftId, reopened: true });
-      else Alert.alert("This gift's link can't be shown again. Take it back and pack a new one.");
+      else Alert.alert(t("pay.send.linkGone"));
     } catch (err) {
-      Alert.alert(giftRefusal(err, "Couldn't open this gift. Try again."));
+      Alert.alert(giftRefusal(err, t("pay.send.openFailed")));
       reread();
     } finally {
       setOpening(null);
@@ -139,7 +141,7 @@ export function SendGiftScreen({ placeId }: { placeId: string }) {
       if (live) setPacked(null);
       else router.back();
     } catch (err) {
-      Alert.alert(giftRefusal(err, "Couldn't take it back. Try again."));
+      Alert.alert(giftRefusal(err, t("pay.send.takeBackFailed")));
     } finally {
       setOpening(null);
       reread();
@@ -154,9 +156,9 @@ export function SendGiftScreen({ placeId }: { placeId: string }) {
     <View style={styles.place}>
       <Mark card={card} />
       <View style={styles.flex}>
-        <Text role="small" tone="muted">Send a gift at</Text>
+        <Text role="small" tone="muted">{t("pay.send.giftAt")}</Text>
         <Text role="strong" numberOfLines={1}>{card.name}</Text>
-        <Text role="small" tone="muted">{`Up to ${moneyLabel(spendable, currency)}`}</Text>
+        <Text role="small" tone="muted">{t("pay.send.upToAmount", { amount: moneyLabel(spendable, currency) })}</Text>
       </View>
     </View>
   );
@@ -168,12 +170,12 @@ export function SendGiftScreen({ placeId }: { placeId: string }) {
         footer={
           <>
             <Button label="New gift" onPress={() => setFresh(true)} />
-            <Text role="caption" tone="muted" style={styles.center}>{"Or view one that's waiting."}</Text>
+            <Text role="caption" tone="muted" style={styles.center}>{t("pay.send.orView")}</Text>
           </>
         }
       >
         {placePanel}
-        <Text role="heading">Waiting for a friend</Text>
+        <Text role="heading">{t("pay.send.waitingFriend")}</Text>
         {openHere.map((l) => {
           const shareable = l.can_share !== false;
           return (
@@ -189,7 +191,7 @@ export function SendGiftScreen({ placeId }: { placeId: string }) {
               </View>
               <View style={styles.flex}>
                 <Text role="numeric">{moneyLabel(l.amount_cents, currency)}</Text>
-                <Text role="small" tone="muted">{`Packed ${entryDate(l.created_at)}${shareable ? "" : " · link not saved"}`}</Text>
+                <Text role="small" tone="muted">{`${t("pay.send.packedOn", { date: entryDate(l.created_at) })}${shareable ? "" : ` · ${t("pay.send.linkNotSaved")}`}`}</Text>
               </View>
               <View style={[styles.pill, shareable ? styles.pillInk : styles.pillQuiet]}>
                 <Text role="label" tone={shareable ? "onInk" : "ink"}>{opening === l.gift_id ? "…" : shareable ? "View" : "Take back"}</Text>
@@ -207,11 +209,11 @@ export function SendGiftScreen({ placeId }: { placeId: string }) {
         <Text role="small" tone="muted" style={styles.center}>
           {!canSend
             ? card.gone
-              ? "This place left Mesita, so its credit can't be sent."
-              : "Sending credit isn't open yet."
+              ? t("pay.send.placeLeft")
+              : t("pay.giftRefusal.not_live")
             : card.pendingCents > 0
               ? GIFT_PENDING
-              : `No credit at ${card.name} to send yet.`}
+              : t("pay.send.noCredit", { place: card.name })}
         </Text>
         {canSend && buy ? <Button label="Buy Credits" onPress={buy} /> : null}
       </Screen>
@@ -225,7 +227,7 @@ export function SendGiftScreen({ placeId }: { placeId: string }) {
         <>
           {over && buy ? <Button label="Buy Credits" kind="secondary" onPress={buy} /> : null}
           <Button label={busy ? "Packing…" : cents > 0 ? `Pack ${moneyLabel(cents, currency)}` : "Pack"} busy={busy} disabled={over || cents <= 0} onPress={() => void pack()} />
-          <Text role="caption" tone="muted" style={styles.center}>Into a gift card for one friend.</Text>
+          <Text role="caption" tone="muted" style={styles.center}>{t("pay.send.intoCard")}</Text>
         </>
       }
     >
@@ -235,7 +237,7 @@ export function SendGiftScreen({ placeId }: { placeId: string }) {
         <Text role="hero" style={styles.center} accessibilityLabel={`Gift ${amount || "0"}`}>{`${currencyPrefix(currency)}${(amount || "0").replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`}</Text>
         {error || over ? (
           <Text role="small" tone="danger" style={styles.center} accessibilityRole="alert">
-            {error ?? `You can send up to ${moneyLabel(spendable, currency)} here.`}
+            {error ?? t("pay.send.upTo", { amount: moneyLabel(spendable, currency) })}
           </Text>
         ) : null}
         <AmountKeypad
@@ -262,21 +264,22 @@ function PackedGift({
   onDone: () => void;
   onTakeBack: (giftId: string) => void;
 }) {
+  const t = useT();
   const [said, setSaid] = useState<string | null>(null);
   const amount = moneyLabel(packed.cents, card.currency);
   const url = `https://${packed.url}`;
-  const message = `A ${amount} gift card for ${card.name} on Mesita: ${url}`;
+  const message = t("pay.send.message", { amount, place: card.name, url });
   // Instagram cannot be prefilled from a link: the phone's share sheet
   // carries the message, Instagram is in it (the web's MESITA-4392).
   const instagram = () =>
     void Share.share({ message }).catch(() => {
-      void Clipboard.setStringAsync(message).then(() => setSaid("Copied: paste it in an Instagram chat"));
+      void Clipboard.setStringAsync(message).then(() => setSaid(t("pay.send.copiedInstagram")));
       void Linking.openURL("https://www.instagram.com/direct/inbox/");
     });
   const copy = () =>
     void Clipboard.setStringAsync(url)
-      .then(() => setSaid("Link copied"))
-      .catch(() => setSaid("Couldn't copy the link"));
+      .then(() => setSaid(t("pay.send.copied")))
+      .catch(() => setSaid(t("pay.send.copyFailed")));
   return (
     <Screen
       footer={
@@ -286,7 +289,7 @@ function PackedGift({
         </>
       }
     >
-      <View style={styles.giftCard} accessibilityRole="image" accessibilityLabel={`Gift card, ${amount} at ${card.name}`}>
+      <View style={styles.giftCard} accessibilityRole="image" accessibilityLabel={t("pay.gift.cardLabel", { amount, place: card.name })}>
         <View style={styles.cardTop}>
           <Mark card={card} size={28} />
           <Text role="label" tone="onInk" numberOfLines={2} style={styles.flex}>{card.name}</Text>
@@ -294,8 +297,8 @@ function PackedGift({
         </View>
         <Text role="cover" tone="onInk">{amount}</Text>
       </View>
-      <Text role="title" style={styles.center}>{packed.reopened ? "Send it to one friend." : "Packed! Send it to one friend."}</Text>
-      <Text role="small" tone="muted" style={styles.center}>The first to open it gets it. Until then you can take it back.</Text>
+      <Text role="title" style={styles.center}>{t(packed.reopened ? "pay.send.toOneFriend" : "pay.send.packed")}</Text>
+      <Text role="small" tone="muted" style={styles.center}>{t("pay.send.firstGetsIt")}</Text>
       <View style={styles.channels}>
         <Channel label="WhatsApp" face={colors.paper} onPress={() => void Linking.openURL(`https://wa.me/?text=${encodeURIComponent(message)}`)}>
           <WhatsAppChannelMark size={24} />
@@ -316,8 +319,9 @@ function PackedGift({
 }
 
 function Channel({ label, face, onPress, children }: { label: string; face: string; onPress: () => void; children: ReactNode }) {
+  const t = useT();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Send by ${label}`} onPress={onPress} style={({ pressed }) => [styles.channel, pressed && pressedStyle]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t("pay.send.sendBy", { channel: label })} onPress={onPress} style={({ pressed }) => [styles.channel, pressed && pressedStyle]}>
       <View style={[styles.channelFace, { backgroundColor: face }]}>{children}</View>
       <Text role="label">{label}</Text>
     </Pressable>

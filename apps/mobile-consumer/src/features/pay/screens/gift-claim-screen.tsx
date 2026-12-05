@@ -15,6 +15,8 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { colors, radius, space } from "@/theme";
 
 import { claimGiftLink, GIFT_LINK_REFUSAL, lookGiftLink } from "../api";
+import { useT } from "@/lib/i18n/useT";
+import i18n from "@/lib/i18n/config";
 
 /** A friend's link, opened at /pay/gift/<token> — the native door to the
  *  web's /wallet/gift/<token> and its short /g/<token> (MESITA-5387): what it
@@ -22,6 +24,7 @@ import { claimGiftLink, GIFT_LINK_REFUSAL, lookGiftLink } from "../api";
  *  not, so a signed-out friend still sees what they were sent before being
  *  asked to sign in. */
 export function GiftClaimScreen({ token }: { token: string }) {
+  const t = useT();
   const router = useRouter();
   const queryClient = useQueryClient();
   const requireAccount = useRequireAccount();
@@ -38,7 +41,7 @@ export function GiftClaimScreen({ token }: { token: string }) {
   if (!token) {
     return (
       <View style={styles.missing}>
-        <Text role="body">{"This link isn't here."}</Text>
+        <Text role="body">{t("pay.giftRefusal.gone")}</Text>
       </View>
     );
   }
@@ -46,7 +49,7 @@ export function GiftClaimScreen({ token }: { token: string }) {
   if (look.isError) {
     return (
       <ErrorState
-        title="Couldn't open this link"
+        title={t("pay.claim.openFailed")}
         message={copy.message}
         offline={copy.offline}
         requestId={copy.requestId}
@@ -69,7 +72,7 @@ export function GiftClaimScreen({ token }: { token: string }) {
       })
       .catch((err: unknown) => {
         const code = err instanceof EdgeError ? err.code : "";
-        setClaimError(GIFT_LINK_REFUSAL[code] ?? "Couldn't take the credit. Try again.");
+        setClaimError(GIFT_LINK_REFUSAL[code] ?? i18n.t("pay.send.takeFailed"));
       })
       .finally(() => setBusy(false));
   };
@@ -79,7 +82,7 @@ export function GiftClaimScreen({ token }: { token: string }) {
     body = (
       <>
         <Text role="title">{moneyLabel(claimed.amountCents, claimed.currency)} is yours</Text>
-        <Text role="small" tone="muted">{`It's in your Wallet at ${name} now. Spend it there with Pay.`}</Text>
+        <Text role="small" tone="muted">{t("pay.claim.taken", { place: name })}</Text>
       </>
     );
   } else if (claimError) {
@@ -87,7 +90,7 @@ export function GiftClaimScreen({ token }: { token: string }) {
   } else if (gift.yours || gift.status === "claimed") {
     body = (
       <Text role="small">
-        {gift.yours ? `This credit is already in your Wallet at ${name}.` : GIFT_LINK_REFUSAL.claimed}
+        {gift.yours ? t("pay.send.alreadyYours", { place: name }) : GIFT_LINK_REFUSAL.claimed}
       </Text>
     );
   } else if (gift.status === "taken_back") {
@@ -109,7 +112,7 @@ export function GiftClaimScreen({ token }: { token: string }) {
       <View style={styles.badge}>
         <Icon strokeWidth={2} name="gift" size={20} />
       </View>
-      <Text role="heading">Credit from a friend</Text>
+      <Text role="heading">{t("pay.send.creditFromFriend")}</Text>
       {body}
       {placeId ? (
         <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/place/[id]", params: { id: placeId } })}>

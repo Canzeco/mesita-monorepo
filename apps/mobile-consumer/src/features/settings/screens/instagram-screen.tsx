@@ -82,7 +82,7 @@ export function InstagramScreen() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [claim, sent, guestId, refetchChannel]);
+  }, [claim, sent, guestId, refetchChannel, t]);
 
   const save = () => {
     const trimmed = handle.trim().replace(/^@/, "");
