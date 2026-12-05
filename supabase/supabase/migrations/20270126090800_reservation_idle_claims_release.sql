@@ -56,7 +56,7 @@ create trigger reservations_set_updated_at
   before update on public.reservations
   for each row
   when (current_setting('mesita.keep_updated_at', true) is distinct from 'on')
-  execute function public.set_updated_at();
+  execute function internal.set_updated_at();
 
 create or replace function public.reservation_release_idle_claims(p_limit integer, p_in_flight jsonb)
 returns setof uuid
