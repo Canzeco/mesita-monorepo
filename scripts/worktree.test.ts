@@ -760,6 +760,54 @@ Deno.test("quoted text, a heredoc body and a comment are not a write; the real w
   assertStringIncludes(await cursor(`git commit -m "${message}" && echo hi > apps/x.ts`, f.main), '"permission":"deny"');
 });
 
+Deno.test("the gate judges the real target: a relative path that climbs with .. and an unquoted ~, $HOME or ${HOME} into the lobby are refused", async () => {
+  const f = await makeFixture();
+  await add(makeEnv(f), { id: "MESITA-75", slug: "real-target" });
+  const ws = await Deno.realPath(join(platformDirOf(f.main, "claude-code"), "MESITA-75-real-target"));
+  await Deno.mkdir(join(ws, "apps"), { recursive: true });
+  // HOME and TMPDIR point into the fixture, so the lobby (f.tmp/main) sits under $HOME.
+  const env = { HOME: f.tmp, TMPDIR: `${f.tmp}/` };
+  const run = (cwd: string, command: string) => claudeHook({ cwd, tool_name: "Bash", tool_input: { command } }, env);
+  const passes = async (cwd: string, command: string, why: string) => {
+    const r = await run(cwd, command);
+    assertEquals(r.code, 0, `${why}\n${command}\n${r.stderr}`);
+  };
+  const refused = async (cwd: string, command: string, why: string) => {
+    const r = await run(cwd, command);
+    assertEquals(r.code, 2, `${why}\n${command}`);
+    assertStringIncludes(r.stderr, "SHARED CHECKOUT", why);
+  };
+  const up = relative(ws, f.main);
+  assert(up.startsWith(".."), up);
+
+  // A relative path that climbs out of the workspace into the lobby.
+  await refused(ws, `touch ${up}/x`, "touch through ..");
+  await refused(ws, `rm -rf ${up}/apps`, "rm -rf through ..");
+  await refused(ws, `git -C ${up} commit -m x`, "git -C through ..");
+  await refused(ws, `echo hi > ${up}/x`, "a redirect through ..");
+  await refused(ws, `cp a.ts --target-directory=${up}/apps`, "an option's value through ..");
+  await refused(ws, `touch apps/../${up}/x`, "a .. after a real directory");
+  await refused(ws, `mkdir -p no-such/../${up}/apps/new`, "a .. out of a directory mkdir -p makes");
+  await refused(ws, `touch ${ws}/${up}/x`, "an absolute path that climbs with ..");
+
+  // An unquoted ~, $HOME or ${HOME} is where the shell puts it, not its tail.
+  await refused(ws, `touch $HOME/main/x`, "an unquoted $HOME");
+  await refused(ws, `touch \${HOME}/main/x`, "an unquoted ${HOME}");
+  await refused(ws, `touch ~/main/x`, "an unquoted ~");
+  await refused(ws, `echo hi >$HOME/main/x`, "a redirect glued to $HOME");
+  await refused(ws, `git -C $HOME/main commit -m x`, "git -C $HOME");
+
+  // Writes inside the workspace, outside the repository and to $TMPDIR still pass.
+  await passes(ws, `touch apps/../x.ts`, "a .. that stays in the workspace");
+  await passes(ws, `touch apps/x.ts && mv apps/x.ts ./apps/../y.ts`, "relative paths inside the workspace");
+  await passes(ws, `echo hi > ../scratch.txt`, "a .. out of the workspace into the fleet folder, outside the repository");
+  await passes(ws, `touch $TMPDIR/x \${TMPDIR}y`, "$TMPDIR");
+  await passes(ws, `touch ~/x $HOME/y`, "$HOME outside the repository");
+  await passes(f.main, `touch $HOME/main/../x`, "$HOME/main/.. climbs back out of the lobby");
+  await passes(f.main, `git -C $HOME/main/../${relative(f.tmp, ws)} commit -m x`, "a commit into the workspace spelled through $HOME and ..");
+  await passes(f.main, `git log HEAD..origin/main && git diff main...HEAD`, "a revision range is not a path");
+});
+
 // ── classifyLanded (I-10) ───────────────────────────────────────────────────
 
 Deno.test("classifyLanded: on-main, exact, ahead, tree-equal, merge-tree and unlanded", async () => {

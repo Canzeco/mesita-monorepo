@@ -90,9 +90,29 @@ export function toE164(typed: string): string | null {
   return `+${digits}`;
 }
 
-/** A wrong and an expired code share one message: Auth answers the same. */
+/** The SMS hook's per-number refusal (MESITA-5758): its first words, the
+ *  server's SIGN_IN_LIMIT_MESSAGE, and the minutes it names. */
+const SIGN_IN_LIMIT = /^Too many codes for this number\./i;
+
+/** The minutes the hook's refusal names; null when it named none ("in an
+ *  hour"); undefined when this is not that refusal. The web's
+ *  signInLimitWait. */
+export function signInLimitWait(message: string): number | null | undefined {
+  if (!SIGN_IN_LIMIT.test(message.trim())) return undefined;
+  const minutes = Number(message.match(/in (\d+) minutes?/i)?.[1]);
+  return Number.isFinite(minutes) && minutes > 0 ? minutes : null;
+}
+
+/** A wrong and an expired code share one message: Auth answers the same.
+ *  The per-number refusal says when to try again, the server's minutes
+ *  (MESITA-5910). */
 export function authMessage(err: { code?: string; status?: number; message?: string; name?: string }): string {
   const text = err.message ?? "";
+  const wait = signInLimitWait(text);
+  if (wait !== undefined) {
+    if (wait === null) return "Too many codes for this number. Try again in an hour.";
+    return `Too many codes for this number. Try again in ${wait} ${wait === 1 ? "minute" : "minutes"}.`;
+  }
   if (err.code === "over_sms_send_rate_limit") return "A code was just sent. Wait a minute and ask again.";
   if (err.code === "over_request_rate_limit" || err.status === 429) {
     return "Too many tries. Wait a few minutes and try again.";

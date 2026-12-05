@@ -24,6 +24,23 @@
     "Partners",
     "Onboard"
   ],
+  "productNouns": [
+    "Credits",
+    "Voucher",
+    "Buy Credits",
+    "Pay Bill",
+    "Credit Account",
+    "Credit line",
+    "Ticket",
+    "Premier",
+    "Partner"
+  ],
+  "actionNames": {
+    "buy-credits": "Buy Credits",
+    "pay-bill": "Pay Bill",
+    "reserve": "Reserve",
+    "business": "Mesita Business"
+  },
   "ticketStatusLabels": "packages/place-profile/src/lib/ticket-catalog.ts",
   "exceptions": [
     {

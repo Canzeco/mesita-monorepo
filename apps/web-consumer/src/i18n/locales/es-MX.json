@@ -4,6 +4,8 @@
     "payBill": "Pay Bill",
     "payBillWithAmount": "Pay Bill: usa {{amount}} en la mesa",
     "noCheckout": "Sin checkout aquí",
+    "checkoutReadFailed": "No pudimos revisar Pay aquí",
+    "checkoutRetry": "Reintentar",
     "checkoutLimit": "Llegaste al límite de checkouts de Pay Bill de esta hora. Inténtalo más tarde.",
     "reconnecting": "Reconectando…",
     "closesIn": "Se cierra en unos {{time}}",
@@ -61,7 +63,36 @@
       "no_pro": "El Mesita Pro de este lugar terminó; recarga para ver los planes.",
       "in_progress": "Ya hay un pago abierto para este plan. Intenta de nuevo en unos minutos.",
       "stripe_unavailable": "Los pagos no están disponibles por ahora.",
-      "other": "No está a la venta aquí por ahora."
+      "other": "No está a la venta aquí por ahora.",
+      "not_found": "Este lugar aún no está en Mesita.",
+      "paid_higher": "El plan propio de este lugar ya es mayor.",
+      "downgrade": "Este lugar tiene Mesita Max activo; Mesita Pro no puede reemplazarlo.",
+      "upgrade_needed": "Este lugar tiene Mesita Pro activo; pasarlo a Mesita Max aún no está disponible.",
+      "partner_code_unavailable": "No pudimos revisar el código. Intenta de nuevo."
+    },
+    "loadFailed": "No pudimos cargar los planes de este lugar.",
+    "tryAgain": "Intentar de nuevo",
+    "startFailed": "No pudimos abrir el pago. Intenta de nuevo.",
+    "priceChanged": "El monto ahora es {{price}}. Revísalo y presiona de nuevo.",
+    "unknownTitle": "No podemos mostrar los planes ahora",
+    "unknownLine": "No pudimos revisar quién administra este lugar. Intenta de nuevo en un momento.",
+    "unavailableTitle": "Premier aún no está disponible aquí",
+    "unavailableLine": "Podrás hacer Premier este lugar cuando tenga su perfil de Mesita.",
+    "yearTerms": "Un año. Un solo cargo con Stripe, en dólares estadounidenses. Nada se renueva. Empieza después de los días que ya corren.",
+    "buyLabel": "Comprar un año de {{plan}}, {{perk}}, por {{price}}",
+    "statusUntil": "{{plan}} hasta el {{date}}.",
+    "subscriptionPlan": "{{plan}} es el plan de este lugar.",
+    "origin": {
+      "admin": "Agregado por Mesita",
+      "purchase": "Comprado por un cliente"
+    },
+    "ownerBox": {
+      "otherTitle": "Este negocio tiene dueño",
+      "otherLine": "¿Crees que es un error? Llama a Mesita al {{phone}}",
+      "youTitle": "Tú administras este negocio",
+      "youLine": "Ábrelo en Mesita Business.",
+      "noneTitle": "¿Este negocio es tuyo?",
+      "noneLine": "Haz Claim en Mesita Business para editar su página, reseñas y plan."
     }
   },
   "bookings": {

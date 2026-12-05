@@ -48,5 +48,16 @@
     "errorTitle": "No pudimos cargar Partners",
     "errorLine": "Revisa tu conexión e inténtalo de nuevo.",
     "retry": "Reintentar"
+  },
+  "home": {
+    "likes": {
+      "one": "A {{name}} le gusta esto",
+      "others_one": "A {{name}} y {{others}} más les gusta esto",
+      "others_other": "A {{name}} y {{others}} más les gusta esto",
+      "noName_one": "le gusta esto",
+      "noName_other": "les gusta esto",
+      "label_one": "A {{count}} persona le gusta esto",
+      "label_other": "A {{count}} personas les gusta esto"
+    }
   }
 }

@@ -1,0 +1,18 @@
+{
+  "allSub": "Every place on Mesita and on Google Maps. Type its name as Google Maps writes it; add the city if the name is common.",
+  "findTitle": "Find your place",
+  "findSub": "Type its name as Google Maps writes it; add the city if the name is common. A place that isn't on Mesita yet, you add in one tap.",
+  "placeholder": "The name on Google Maps, e.g. Cuerno Calzada",
+  "aria": "Your place's name",
+  "onMesita": "On Mesita",
+  "searching": "Looking on Mesita and Google Maps…",
+  "empty": "Google Maps doesn't know that name either. Check the spelling, or add the city.",
+  "failed": "The search didn't answer.",
+  "mineOwner": "You run this place",
+  "minePending": "Mesita is checking your claim",
+  "mineExpired": "Your verification ended",
+  "claimedBy": "Run on Mesita by {{who}}",
+  "notOnMesita": "Not on Mesita yet",
+  "quotaExceeded": "You've added the most places allowed today. Try again tomorrow.",
+  "accountDeleted": "This account was deleted."
+}

@@ -37,15 +37,37 @@ say() { V_MSG=$1; }
 
 # ── helpers ──────────────────────────────────────────────────────────────────
 
-# The nearest existing directory of a path that may not exist yet (Write creates files), physical.
-existing_dir() {
-  local p=$1
-  [ -d "$p" ] || p=$(dirname "$p")
-  while [ ! -d "$p" ] && [ "$p" != "/" ] && [ "$p" != "." ]; do p=$(dirname "$p"); done
-  (cd "$p" 2>/dev/null && pwd -P)
+# The place a path reaches, the way the kernel walks it: a relative path starts at $PWD, each
+# existing directory is taken physically (a symlink is followed), `..` climbs out of where the walk
+# stands, and a part that does not exist yet is kept as written (mkdir -p creates it, and a later
+# `..` climbs back out of it). So ws/../../lobby/x is judged in the lobby, not by its spelling.
+resolve_path() {
+  local p=$1 at=/ part next
+  local -a parts
+  case "$p" in /*) ;; *) p="$PWD/$p" ;; esac
+  IFS=/ read -r -a parts <<<"$p"
+  for part in "${parts[@]}"; do
+    case "$part" in
+      "" | .) ;;
+      ..) at=${at%/*}; [ -n "$at" ] || at=/ ;;
+      *)
+        next=${at%/}/$part
+        if [ -L "$next" ] && [ -d "$next" ]; then at=$(physical "$next") || at=$next; else at=$next; fi
+        ;;
+    esac
+  done
+  printf '%s' "$at"
 }
 
-physical() { (cd "$1" 2>/dev/null && pwd -P); }
+# The nearest existing directory of a path that may not exist yet (Write creates files), physical.
+existing_dir() {
+  local p
+  p=$(resolve_path "$1")
+  while [ ! -d "$p" ] && [ "$p" != "/" ]; do p=${p%/*}; [ -n "$p" ] || p=/; done
+  (cd -P "$p" 2>/dev/null && pwd -P)
+}
+
+physical() { (cd -P "$1" 2>/dev/null && pwd -P); }
 
 common_dir() { # the repository identity: every worktree of one repo shares it
   local c
@@ -332,9 +354,29 @@ shell_cwd() {
   printf '%s' "$at"
 }
 
+# sed_escape <text>: <text> as a literal sed replacement (with # as the delimiter).
+sed_escape() { printf '%s' "$1" | sed 's/[\\&#]/\\&/g'; }
+
+# expand_home <text>: ~, $HOME, ${HOME}, $TMPDIR and ${TMPDIR} at the start of a word replaced by
+# what the shell puts there, so $HOME/x is judged at the real place and not by its tail (/x).
+# Each expression runs twice: one match eats the blank after it, which the next word needs.
+expand_home() {
+  local b='(^|[[:space:]=>;&|(`])' home tmp script=""
+  home=$(sed_escape "${HOME:-}")
+  tmp=$(sed_escape "${TMPDIR:-/tmp}")
+  if [ -n "$home" ]; then
+    script+='s#'"$b"'~(/|[[:space:];&|)`]|$)#\1'"$home"'\2#g;'
+    script+='s#'"$b"'\$\{HOME\}#\1'"$home"'#g;'
+    script+='s#'"$b"'\$HOME([^[:alnum:]_]|$)#\1'"$home"'\2#g;'
+  fi
+  script+='s#'"$b"'\$\{TMPDIR\}#\1'"$tmp"'#g;'
+  script+='s#'"$b"'\$TMPDIR([^[:alnum:]_]|$)#\1'"$tmp"'\2#g;'
+  printf '%s' "$1" | sed -E "$script$script"
+}
+
 shell_targets() {
   local cmd=$1 stripped redir writes=1 verb=1
-  stripped=$(shell_text "$cmd")
+  stripped=$(expand_home "$(shell_text "$cmd")")
   if printf '%s' "$cmd" | grep -qE '(^|[;&|`(]|&&|\|\|)[[:space:]]*(sudo[[:space:]]+)?(python3?|node|deno|ruby)([[:space:]]|$)' \
     && printf '%s' "$cmd" | grep -qE 'writeFile|writeFileSync|write_text|writeTextFile|Deno\.write|fs\.writeFile|os\.WriteFile|open\([^)]*['\''\"][wa]'; then
     writes=0; verb=0
@@ -342,7 +384,8 @@ shell_targets() {
   if printf '%s' "$stripped" | grep -qE '(^|[;&|`(]|&&|\|\|)[[:space:]]*(sudo[[:space:]]+)?(rm|mv|cp|mkdir|touch|truncate|chmod|chown|ln|install|tee|dd|patch)([[:space:]]|$)'; then
     writes=0; verb=0
   fi
-  if printf '%s' "$stripped" | grep -qE '(^|[;&|`(]|&&|\|\|)[[:space:]]*(sudo[[:space:]]+)?git[[:space:]]+(commit|push|merge|rebase|cherry-pick|revert|am|add|checkout|switch|reset|clean|stash|mv|rm|apply|restore)([[:space:]]|$)'; then
+  # git's own options may stand before the subcommand: git -C <dir> commit writes in <dir>.
+  if printf '%s' "$stripped" | grep -qE '(^|[;&|`(]|&&|\|\|)[[:space:]]*(sudo[[:space:]]+)?git([[:space:]]+(-[Cc]|--git-dir|--work-tree|--namespace)[[:space:]]+[^[:space:];&|]+|[[:space:]]+-[^[:space:];&|]*)*[[:space:]]+(commit|push|merge|rebase|cherry-pick|revert|am|add|checkout|switch|reset|clean|stash|mv|rm|apply|restore)([[:space:]]|$)'; then
     writes=0; verb=0
   fi
   if printf '%s' "$stripped" | grep -qE '(^|[;&|`(]|&&|\|\|)[[:space:]]*(sudo[[:space:]]+)?(sed|perl)([[:space:]]+[^;&|]*)?[[:space:]](-[A-Za-z]*i|--in-place)'; then
@@ -359,6 +402,9 @@ shell_targets() {
   {
     printf '%s\n' "$redir" | grep -oE '[0-9]*>>?[[:space:]]*[^[:space:];&|]+' | sed -E 's/^[0-9]*>>?[[:space:]]*//' || true
     printf '%s\n' "$stripped" | grep -oE '/[^[:space:];|&<>'\''"`]+' || true
+    # A relative path that climbs with `..` can leave the place the command runs: it is judged
+    # whole, from there (judge_targets), and not by the tail the line above pulls out of it.
+    printf '%s\n' "$stripped" | grep -oE '[^[:space:];|&<>()'\''"`]+' | sed -E 's/^.*=//' | grep -E '(^|/)\.\.(/|$)' | grep -v '^/' || true
   } | while IFS= read -r t; do
     [ -n "$t" ] || continue
     case "$t" in
@@ -368,7 +414,7 @@ shell_targets() {
   done
   # A verb that names no absolute path writes where the command runs. A path in the middle of a
   # word (apps/x.ts, origin/main) is not one, and neither is a redirect's target. A path from ~,
-  # $HOME or $TMPDIR is one.
+  # $HOME or $TMPDIR is one (expand_home has already put the real place there).
   if [ "$verb" -eq 0 ] && ! printf '%s\n' "$redir" | sed -E 's/[0-9]*>>?[[:space:]]*[^[:space:];&|]+//g' | grep -qE '(^|[[:space:]=])(~|\$\{?(HOME|TMPDIR)\}?)?/[^[:space:];|&<>'\''"`]'; then
     printf '.\n'
   fi

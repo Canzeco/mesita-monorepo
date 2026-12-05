@@ -118,14 +118,12 @@ function TokenLine({ token, value }: { token: string; value: string }) {
   );
 }
 
-// The action colours carry no display name in brand.json; these are the
-// product nouns of the four actions (Docs › Vocabulary), keyed by token.
-const ACTION_NAMES: Record<string, string> = {
-  "--action-buy-credits": "Buy Credits",
-  "--action-pay-bill": "Pay Bill",
-  "--action-reserve": "Reserve",
-  "--action-business": "Mesita Business",
-};
+// The action colours carry no display name in brand.json; their names are
+// glossary.json's actionNames, keyed by the action's brand.json key, as the
+// product nouns below are its productNouns (MESITA-5902): one file, which a
+// glossary-only commit rebuilds Admin for (apps/web-admin/vercel.json).
+const ACTION_NAMES: Record<string, string> = glossary.actionNames;
+const actionName = (token: string) => ACTION_NAMES[token.replace(/^--action-/, "")] ?? token;
 
 /** Every catalog status drawn in one colour, once per label, with the ticket type that holds it. */
 function statusesOf(color: string): { type: TicketType; key: string; label: string }[] {
@@ -192,17 +190,7 @@ const VOICE: { rule: string; detail: string }[] = [
   },
 ];
 
-const PRODUCT_NOUNS = [
-  "Credits",
-  "Voucher",
-  "Buy Credits",
-  "Pay Bill",
-  "Credit Account",
-  "Credit line",
-  "Ticket",
-  "Premier",
-  "Partner",
-] as const;
+const PRODUCT_NOUNS: readonly string[] = glossary.productNouns;
 
 export default function BrandPage() {
   return (
@@ -399,7 +387,7 @@ export default function BrandPage() {
                   className="flex min-h-24 items-center justify-center p-5"
                   style={{ background: `var(${a.token})`, color: `var(${a.onToken})` }}
                 >
-                  <span className="text-base font-semibold">{ACTION_NAMES[a.token] ?? a.token}</span>
+                  <span className="text-base font-semibold">{actionName(a.token)}</span>
                 </div>
                 <div className="border-border flex flex-col gap-2 border-t p-4">
                   <div className="flex flex-wrap items-center gap-2">
@@ -650,7 +638,7 @@ export default function BrandPage() {
                 <Chip key={n}>{n}</Chip>
               ))}
             </div>
-            <p className="text-muted-foreground mt-2 font-mono type-label">Docs › Vocabulary</p>
+            <p className="text-muted-foreground mt-2 font-mono type-label">assets/i18n/glossary.json · Docs › Vocabulary</p>
           </div>
         </div>
       </Section>

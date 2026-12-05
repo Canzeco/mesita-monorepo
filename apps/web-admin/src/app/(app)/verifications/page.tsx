@@ -23,9 +23,6 @@ import { listVerifications, type PendingVerification } from "./actions";
 // with a note already live. A decided request is gone on the next load.
 export const dynamic = "force-dynamic";
 
-/** admin-verifications-list returns the oldest 200 and no "more" marker. */
-const CAP = 200;
-
 /** How long a request has waited: "12m", "5h", "3d". */
 function waited(iso: string, now: number): string {
   const mins = Math.max(0, Math.floor((now - Date.parse(iso)) / 60_000));
@@ -44,7 +41,6 @@ const LINK_CLASS = `w-fit rounded-sm text-sm font-semibold underline underline-o
 // waited, who is asking, what they wrote, then the two things to do.
 function Row({ r, now }: { r: PendingVerification; now: number }) {
   const href = businessPlaceHref(r.place_id, "admin");
-  const digits = r.contact?.replace(/\D/g, "") ?? "";
   const who = [r.name, r.phone, r.instagram_handle ? `@${r.instagram_handle}` : null, r.member_number ? `Member ${r.member_number}` : null]
     .filter(Boolean)
     .join(" · ");
@@ -67,10 +63,14 @@ function Row({ r, now }: { r: PendingVerification; now: number }) {
         <p className="border-border text-sm leading-relaxed break-words whitespace-pre-line border-l-2 pl-3">&ldquo;{r.note}&rdquo;</p>
       ) : null}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-1">
-        {digits ? (
-          <a href={`https://wa.me/${digits}`} target="_blank" rel="noreferrer" className={`${LINK_CLASS} break-all`}>
+        {/* The link is the server's, built from the E.164 contact (MESITA-5909):
+            an older request typed without its country shows the number and no link. */}
+        {r.whatsapp_url ? (
+          <a href={r.whatsapp_url} target="_blank" rel="noreferrer" className={`${LINK_CLASS} break-all`}>
             WhatsApp {r.contact}
           </a>
+        ) : r.contact ? (
+          <span className="text-muted-foreground text-sm break-all">WhatsApp {r.contact} (no country code, so no link)</span>
         ) : (
           <span className="text-muted-foreground text-sm">No WhatsApp number on this request</span>
         )}
@@ -99,7 +99,11 @@ export default async function VerificationsPage() {
         <SectionCard
           icon={<SealCheckIcon aria-hidden />}
           title="Waiting"
-          subtitle={n >= CAP ? `${CAP} shown, more waiting` : `${n.toLocaleString("en-US")} ${n === 1 ? "request" : "requests"}`}
+          subtitle={
+            res.ok && res.more
+              ? `${n.toLocaleString("en-US")} shown, more waiting`
+              : `${n.toLocaleString("en-US")} ${n === 1 ? "request" : "requests"}`
+          }
         >
           <div className="mt-4">
             {n === 0 ? (

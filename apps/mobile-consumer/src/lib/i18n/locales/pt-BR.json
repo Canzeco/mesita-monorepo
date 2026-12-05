@@ -48,5 +48,16 @@
     "errorTitle": "Não foi possível carregar Partners",
     "errorLine": "Verifique sua conexão e tente novamente.",
     "retry": "Tentar novamente"
+  },
+  "home": {
+    "likes": {
+      "one": "{{name}} curte isto",
+      "others_one": "{{name}} e mais {{others}} curtem isto",
+      "others_other": "{{name}} e mais {{others}} curtem isto",
+      "noName_one": "curte isto",
+      "noName_other": "curtem isto",
+      "label_one": "Curtido por {{count}} pessoa",
+      "label_other": "Curtido por {{count}} pessoas"
+    }
   }
 }

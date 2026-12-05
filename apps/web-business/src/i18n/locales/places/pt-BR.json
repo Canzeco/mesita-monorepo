@@ -1,0 +1,13 @@
+{
+  "subNew": "Encontre seu lugar e prove que é seu. Depois você abre o perfil e define como os clientes pagam antes.",
+  "sub": "Os lugares que você cuida, e uma busca para encontrar outro.",
+  "loadError": "Não foi possível carregar seus lugares",
+  "selectedSub": "O lugar com que o menu trabalha. Abra para editar o perfil e definir como os clientes pagam antes.",
+  "yoursSub": "Os lugares que você cuida ou pediu para cuidar. Selecione um para trabalhar nele.",
+  "unnamed": "Lugar sem nome",
+  "stateOwner": "Você cuida deste lugar",
+  "statePending": "A Mesita está conferindo seu pedido. Vamos escrever para você no WhatsApp, normalmente em menos de um dia.",
+  "stateExpired": "Sua verificação terminou. Prove de novo que é seu para continuar cuidando dele.",
+  "stateRejected": "A Mesita não aprovou este pedido.",
+  "rejectedNote": "A nota da Mesita: {{note}}"
+}

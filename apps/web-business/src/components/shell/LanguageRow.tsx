@@ -2,7 +2,7 @@
 
 import { Card } from "@/components/shell/Page";
 import { useLanguage, useT } from "@/i18n/useT";
-import { CONSOLE_LANGUAGES, type ConsoleLanguage, LANGUAGE_NAMES, readChoice } from "@/i18n/languages";
+import { CONSOLE_LANGUAGES, LANGUAGE_NAMES, readChoice } from "@/i18n/languages";
 
 const BROWSER = "browser";
 
@@ -25,7 +25,9 @@ export function LanguageRow() {
         id="console-language"
         className="border-border bg-card h-10 w-full max-w-xs rounded-lg border px-3 text-sm"
         value={choice ?? BROWSER}
-        onChange={(e) => choose(e.target.value === BROWSER ? null : (readChoice(e.target.value) as ConsoleLanguage))}
+        // "browser" is no language, so readChoice answers null: Browser
+        // language (MESITA-5898: the guard, no cast).
+        onChange={(e) => choose(readChoice(e.target.value))}
       >
         <option value={BROWSER}>{t("language.browser")}</option>
         {CONSOLE_LANGUAGES.map((lang) => (

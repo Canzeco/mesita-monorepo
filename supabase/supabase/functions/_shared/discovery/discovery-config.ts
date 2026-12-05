@@ -409,7 +409,9 @@ export type DiscoveryConfig = {
  *  shows in a place's likes preview (MESITA-5588):
  *  score = (1/2)^(ageHours / halfLifeHours) × log10(1 + min(followers, followerCap)),
  *  and a liker whose follower count was never read counts as
- *  `unknownFollowers`. Nothing reads the three yet. */
+ *  `unknownFollowers`. The database reads the three through
+ *  internal.place_like_ranking_params() when it ranks a place's likers
+ *  (MESITA-5601). */
 export type SocialConfig = {
   latestEvents: number;
   halfLifeHours: number;

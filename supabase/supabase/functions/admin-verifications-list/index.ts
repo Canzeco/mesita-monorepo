@@ -6,10 +6,11 @@
 // decided in business-verification-decide.
 //
 // Body: none
-// Response: { ok: true, pending: PendingVerification[] }
-//   PendingVerification = { id, place_id, place_name, consumer_id, name, role,
-//                           contact, note, created_at, phone, instagram_handle,
-//                           member_number }
+// Response: { ok: true, pending: PendingVerification[], more: boolean }
+//   PendingVerification: _shared/business/pending-verification.ts, the one
+//   type the admin console imports (MESITA-5909). `contact` is E.164 and
+//   `whatsapp_url` the wa.me link built from it; `more` is true only when a
+//   request past the 200 shown is waiting.
 // Auth: caller's JWT email must be in public.super_admins (403 otherwise).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
