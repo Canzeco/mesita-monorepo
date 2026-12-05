@@ -246,6 +246,7 @@ const ONE_WRITER: Record<string, string> = {
   share_codes: "_shared/social/share-codes.ts",
   share_signups: "_shared/social/share-codes.ts",
   stripe_connect_events: "_shared/wallet/connect-events.ts",
+  stripe_platform_events: "_shared/premier/platform-events.ts",
   wallet_loyalty_cards: "_shared/wallet/loyalty-cards.ts",
   wallet_refund_attempts: "_shared/wallet/money-admin.ts",
   wallet_purchases: "_shared/wallet/purchases.ts",

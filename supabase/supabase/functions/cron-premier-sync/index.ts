@@ -10,8 +10,9 @@
 // The business plan's steps (left Checkouts, charges in flight, renewals)
 // left with the plans (MESITA-5423): Mesita never bills a place.
 //
-// There is no Stripe webhook: the EF name is the ACL and no caller prefix is
-// Stripe's (Rules §2), so Mesita polls.
+// Stripe's webhook on Mesita's own account (webhook-stripe-platform-event,
+// MESITA-5672) settles a pack the moment it is paid; this sweep is the net
+// under it, for an event that never came.
 //
 // Body: { limit?: number }  (default 100, max 500)
 // Auth: verify_jwt = true + requireInternalRequest (the pg_cron vault key).
