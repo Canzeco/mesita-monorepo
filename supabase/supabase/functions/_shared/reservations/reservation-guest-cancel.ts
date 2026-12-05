@@ -4,7 +4,11 @@
 import { json } from "../core/http.ts";
 import type { OpenRequest } from "../core/request.ts";
 import { cancelAsGuest, cancelRefusalReply } from "./agent-tools.ts";
-import { offerOpen, pendingUntil } from "./reservation-negotiation.ts";
+import {
+  offerOpen,
+  type OfferTicket,
+  pendingUntil,
+} from "./reservation-negotiation.ts";
 import { placeZoneOf } from "./reservation-confirm.ts";
 import { placeZone } from "../core/local-time.ts";
 
@@ -29,10 +33,25 @@ export const GUEST_CANCEL_COLUMNS =
  *  place's counter-offer is open, at that offer's deadline when it is later
  *  (MESITA-5917): the place still holds the times it offered, and the cancel
  *  tells it to free them. The list reads the same line as Pending. */
-export function guestCancelUntil(row: GuestCancelRow, zone: string): string {
+export function guestCancelUntil(row: OfferTicket, zone: string): string {
   if (!offerOpen(row)) return row.reserved_at;
   const until = pendingUntil(row, zone);
-  return Number.isFinite(until.getTime()) ? until.toISOString() : row.reserved_at;
+  return Number.isFinite(until.getTime())
+    ? until.toISOString()
+    : row.reserved_at;
+}
+
+/** guestCancelUntil for any guest door, app or voice (a2/a3): only an open
+ *  counter-offer needs the place's zone, so only it reads it. */
+export async function guestCancelUntilOf(
+  admin: OpenRequest["admin"],
+  row: OfferTicket & { place_id: string | null },
+): Promise<string> {
+  if (!offerOpen(row)) return row.reserved_at;
+  const zone = row.place_id
+    ? await placeZoneOf(admin, row.place_id)
+    : placeZone(null);
+  return guestCancelUntil(row, zone);
 }
 
 /** Cancels the guest's own ticket; idempotent on a cancelled one, 409 on a
@@ -46,9 +65,7 @@ export async function cancelOwnReservation(
   const { env, admin } = ctx;
   // An open counter-offer keeps the door open until its deadline
   // (MESITA-5917); only it needs the place's zone.
-  const cancel_until = offerOpen(row)
-    ? guestCancelUntil(row, row.place_id ? await placeZoneOf(admin, row.place_id) : placeZone(null))
-    : row.reserved_at;
+  const cancel_until = await guestCancelUntilOf(admin, row);
   // A CONFIRMED table means the place is holding it — it must HEAR about the
   // cancel or this becomes a Mesita-made no-show (Docs › Reservations §B
   // leg 5). So does an open counter-offer: the place is holding its options
