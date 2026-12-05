@@ -416,8 +416,9 @@ export function cancelRefusalReply(res: CancelOutcome, alreadyFields: Record<str
 /** A notice that is dialing now: re-arming it would ring a second call and
  *  break the running call's outcome guard. A parked one (`scheduled`) or one
  *  not yet claimed (`pending`) is replaced: on a live ticket that can only
- *  be the kept-table notice (change_declined), which the engine skips as
- *  moot once the ticket is cancelled. */
+ *  be the kept-table notice (change_declined). A dialing one owes the cancel
+ *  from its outcome (MESITA-5925), or, put back unplaced by the reaper, from
+ *  the engine, which turns it into the cancel notice (MESITA-5927). */
 const NOTICE_DIALING = ["running"];
 
 /**

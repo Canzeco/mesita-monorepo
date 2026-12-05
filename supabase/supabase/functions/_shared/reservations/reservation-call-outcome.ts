@@ -891,9 +891,11 @@ const LIVE_TABLE_NOTICES = ["change_declined", "offer_taken"];
 /** The cancel notice owed when a notice about a live table ends on a ticket
  *  that was cancelled while it dialed (MESITA-5925), or null. The side that
  *  did not cancel hears it, as cancelTicket arms it: a place's cancel
- *  (cancelled_by business) owes the guest, any other the place. */
-function cancelOwedAfter(
-  t: OutcomeTicket,
+ *  (cancelled_by business) owes the guest, any other the place. The engine
+ *  reads it too, for such a notice the reaper put back unplaced
+ *  (MESITA-5927, call-launch.ts). */
+export function cancelOwedAfter(
+  t: { state: string; notice_kind: string | null; cancelled_by?: string | null },
 ): "place_cancel" | "guest_cancel" | null {
   if (t.state !== "cancelled") return null;
   if (!LIVE_TABLE_NOTICES.includes(String(t.notice_kind))) return null;
