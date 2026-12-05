@@ -17,13 +17,14 @@ import { cn } from "@/lib/utils";
 import { day } from "@/lib/format";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { useT } from "@/i18n/useT";
+import type { TFunction } from "i18next";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import type { StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
 import { bpsPct, money, shortDay, type CreditLineView } from "@/lib/credit-lines";
 
-function lineLabel(l: CreditLineView): string {
-  if (l.kind === "legacy") return `Carried over · ${money(l.local_cents, l.currency)}`;
-  if (l.kind === "manual") return `Granted by Mesita · ${money(l.local_cents, l.currency)}`;
+function lineLabel(l: CreditLineView, t: TFunction): string {
+  if (l.kind === "legacy") return t("credit.table.legacy", { amount: money(l.local_cents, l.currency) });
+  if (l.kind === "manual") return t("credit.table.manual", { amount: money(l.local_cents, l.currency) });
   return `${l.usd_cents !== null ? `${money(l.usd_cents, "USD")} = ` : ""}${money(l.local_cents, l.currency)}`;
 }
 
@@ -55,8 +56,8 @@ export function CreditLinesTable({ lines }: { lines: CreditLineView[] }) {
     const note = l.state === "ended" ? l.end_note : l.decision_note;
     const box = stateBox(l);
     const detail = inHistory
-      ? `Signed ${day(l.signed_at)} · ${statusOf(l)}`
-      : `Signed ${day(l.signed_at)} · ${money(l.used_cents, l.currency)} used`;
+      ? t("credit.table.signedStatus", { date: day(l.signed_at), status: statusOf(l) })
+      : t("credit.table.signedUsed", { date: day(l.signed_at), amount: money(l.used_cents, l.currency) });
     return (
       <li key={l.id} data-credit-line={l.state}>
         <button
@@ -68,7 +69,7 @@ export function CreditLinesTable({ lines }: { lines: CreditLineView[] }) {
           <span className="text-muted-foreground w-5 shrink-0 tabular-nums">{l.seq ?? "—"}</span>
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className={cn("tabular-nums break-words", inHistory ? "text-muted-foreground" : "font-medium")}>{lineLabel(l)}</span>
+              <span className={cn("tabular-nums break-words", inHistory ? "text-muted-foreground" : "font-medium")}>{lineLabel(l, t)}</span>
               <StatusBox label={box.label} color={box.color} />
             </span>
             <span className="text-muted-foreground mt-1 block text-xs break-words">{detail}</span>

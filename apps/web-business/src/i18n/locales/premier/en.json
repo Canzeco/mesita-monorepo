@@ -34,5 +34,6 @@
     "not_available": "Buying Premier here isn't available yet.",
     "owner_only": "Only the owner manages the plan.",
     "below_minimum": "This amount is too small to pay by card with a code."
-  }
+  },
+  "codeUnchecked": "The code could not be checked"
 }

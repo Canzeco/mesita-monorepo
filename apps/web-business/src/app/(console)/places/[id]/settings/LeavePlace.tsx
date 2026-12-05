@@ -63,7 +63,7 @@ export function LeavePlace({ placeId, owner }: { placeId: string; owner: boolean
       <ConfirmDialog
         open={asking}
         danger
-        title="Leave this place?"
+        title={t("general.leaveTitle")}
         body={t("general.leaveConfirm")}
         confirmLabel="Leave place"
         busy={busy}

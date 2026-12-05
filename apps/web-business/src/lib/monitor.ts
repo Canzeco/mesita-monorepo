@@ -12,6 +12,8 @@ import {
   type StatusColor,
   type TicketType,
 } from "@mesita/place-profile/lib/ticket-catalog";
+import type { TFunction } from "i18next";
+import { EN_T } from "@/i18n/english";
 
 export const MONITOR_KINDS = ["visits", "vouchers", "gifts", "payments", "credits"] as const;
 export type MonitorKind = (typeof MONITOR_KINDS)[number];
@@ -217,7 +219,9 @@ export function namesCurrency(page: { currency?: unknown; rows?: Array<{ currenc
   return named(page.currency) && (page.rows ?? []).every((r) => named(r.currency));
 }
 
-export const CURRENCY_MISSING = "This list is being updated. Reload in a minute.";
+/** MESITA-5832: a list read with no currency named answers this code; the
+ *  page says `monitor.currencyMissing` in the owner's language. */
+export const CURRENCY_MISSING = "currency_missing";
 
 /** "+MX$50" / "−MX$50" for the credit ledger, in normal ink. */
 export function signedMoney(cents: number, currency: string): string {
@@ -429,10 +433,10 @@ export function rowDetail(kind: MonitorKind, row: MonitorRow): string | null {
 }
 
 /** The row's amount on the right, in the row's currency. */
-export function rowAmount(kind: MonitorKind, row: MonitorRow): string {
+export function rowAmount(kind: MonitorKind, row: MonitorRow, t: TFunction = EN_T): string {
   const p = row.payload;
   const n = (k: string) => Number(p[k] ?? 0);
-  if (kind === "visits") return p.bill_cents == null ? "Waiting for the bill" : money(n("bill_cents") + n("tip_cents"), row.currency);
+  if (kind === "visits") return p.bill_cents == null ? t("monitor.waitingBill") : money(n("bill_cents") + n("tip_cents"), row.currency);
   if (kind === "vouchers") return money(n("amount_cents"), row.currency);
   if (kind === "payments") return money(n("amount_cents") + n("tip_cents") + n("outside_cents"), row.currency);
   if (kind === "gifts") return money(n("amount_cents"), row.currency);
@@ -480,7 +484,7 @@ function sentCents(v: unknown): number | null {
 /** A Vouchers row as its ticket; null for a row that came without the
  *  breakdown (a purchase the server's second read did not find, or an older
  *  function), which the modal then draws as it always did. */
-export function voucherTicket(row: MonitorRow, timezone: string): VoucherTicket | null {
+export function voucherTicket(row: MonitorRow, timezone: string, t: TFunction = EN_T): VoucherTicket | null {
   const p = row.payload;
   const paidCents = sentCents(p.paid_cents);
   if (paidCents === null) return null;
@@ -505,13 +509,13 @@ export function voucherTicket(row: MonitorRow, timezone: string): VoucherTicket 
             { key: "place", label: "Place", cents: place, amount: money(place, row.currency) },
             { key: "mesita", label: "Mesita", cents: mesita, amount: money(mesita, row.currency) },
           ],
-          caption: refunded > 0 ? "The split as recorded at purchase, before the refund." : "The split as recorded at purchase.",
+          caption: refunded > 0 ? t("monitor.splitCaptionRefunded") : t("monitor.splitCaption"),
         }
       : null;
 
   // A bonus the ledger never wrote (an old purchase) has no time to show.
   const hasBonus = bonus !== null && bonus > 0;
-  const bonusNote = hasBonus ? (lands ? `Available from ${when(lands, timezone)}` : "Release time not recorded") : undefined;
+  const bonusNote = hasBonus ? (lands ? t("monitor.bonusFrom", { when: when(lands, timezone) }) : t("monitor.bonusUnrecorded")) : undefined;
   const credits: SplitBar | null =
     now !== null && bonus !== null && line !== null && line > 0
       ? {
@@ -616,16 +620,6 @@ export function customerParam(v: string | string[] | undefined): string | null {
   const s = Array.isArray(v) ? v[0] : v;
   return s && /^[0-9a-f]{32}$/.test(s) ? s : null;
 }
-
-export const EMPTY: Record<MonitorKind | "customers" | "views", string> = {
-  visits: "No visits yet.",
-  vouchers: "No vouchers yet.",
-  payments: "No payments yet.",
-  credits: "No credit movements yet.",
-  gifts: "No gifts claimed yet.",
-  customers: "No customers yet.",
-  views: "No views yet.",
-};
 
 export const NOUN: Record<MonitorKind, { one: string; many: string }> = {
   visits: { one: "visit", many: "visits" },

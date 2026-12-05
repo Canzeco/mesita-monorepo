@@ -28,6 +28,7 @@ import {
 } from "./historyGuard";
 import { ConfirmDialog } from "@/components/ui/manage";
 import { attempt } from "@/lib/attempt";
+import { useT } from "@/i18n/useT";
 
 /** Something that would throw away unsaved edits if it ran right now. */
 type GuardedIntent = {
@@ -130,6 +131,7 @@ export function PlaceProvider({
   setProfile: (profile: ProfileRead) => void;
   children: ReactNode;
 }) {
+  const t = useT();
   const [dirtyMap, setDirtyMap] = useState<Record<string, boolean>>({});
   const discardHandlers = useRef<Record<string, () => void>>({});
   const savers = useRef<Record<string, SectionSaver>>({});
@@ -356,11 +358,11 @@ export function PlaceProvider({
     ],
   );
 
-  const title = dirtyDialogTitle(dirtyLabels);
+  const title = dirtyDialogTitle(dirtyLabels, t);
   const bodyText =
     pending?.kind === "reenrich"
       ? dirtyDialogReenrichBody(dirtyLabels)
-      : dirtyDialogNavBody(dirtyLabels);
+      : dirtyDialogNavBody(dirtyLabels, t);
 
   return (
     <PlaceContext.Provider value={value}>

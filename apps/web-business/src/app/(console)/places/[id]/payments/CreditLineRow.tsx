@@ -8,6 +8,7 @@
 // server snapshot (limit, lines, catalog) and refetches it as one.
 
 import { useState } from "react";
+import { useT } from "@/i18n/useT";
 import { GaugeIcon } from "@phosphor-icons/react/dist/ssr";
 import { cn } from "@/lib/utils";
 import { attempt } from "@/lib/attempt";
@@ -67,6 +68,7 @@ export function useCreditLines({
   refetch: () => Promise<unknown | null>;
   onPageError: (message: string) => void;
 }): UseCreditLines {
+  const t = useT();
   const [openedAt] = useState(() => Date.now());
   const [busy, setBusy] = useState<"send" | "withdraw" | null>(null);
   const [usd, setUsd] = useState<number | null>(null);
@@ -160,7 +162,7 @@ export function useCreditLines({
     if (next.pageError) onPageError(traced(next.pageError));
     if (next.refresh) {
       const now = await refetch();
-      if (!now && r.ok) onPageError("Saved. Reload the page to see it.");
+      if (!now && r.ok) onPageError(t("credit.savedReload"));
     }
   }
 
@@ -172,7 +174,7 @@ export function useCreditLines({
     // The outcome of a failed withdraw is unknown: show what the server holds first.
     const now = await refetch();
     if (!r.ok) return onPageError(!r.code || !KNOWN.has(r.code) ? `${r.error} (line ${pendingLine.id.slice(0, 8)})` : r.error);
-    if (!now) onPageError("Saved. Reload the page to see it.");
+    if (!now) onPageError(t("credit.savedReload"));
   }
 
   return {
@@ -239,7 +241,8 @@ export function CreditLineRow({
   /** The 36px tile; off when the row sits in the Credits card under its own header. */
   mark?: boolean;
 }) {
-  const value = room ? (room.over ? `Over by ${money(room.cents, currency)}` : `${money(room.cents, currency)} left`) : null;
+  const t = useT();
+  const value = room ? (room.over ? t("offers.creditOver", { amount: money(room.cents, currency) }) : t("offers.creditLeft", { amount: money(room.cents, currency) })) : null;
   const state = rowState(rowCase, lines);
   const button =
     rowCase.action === "request" ? (

@@ -18,8 +18,8 @@ import { Card } from "@/components/shell/Page";
 import { listMonitor } from "@/lib/business-api";
 import {
   customerHref,
+  CURRENCY_MISSING,
   customerListHref,
-  EMPTY,
   invoiceLine,
   linkHref,
   linkKindPage,
@@ -52,6 +52,8 @@ import type { Icon } from "@phosphor-icons/react";
 import { CoinsIcon, CreditCardIcon, ReceiptIcon, TicketIcon, TrayIcon, UserCircleIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
 import { Line, OPENS, RowModal, SplitBarView, useOpenRow, type ModalAction } from "./RowModal";
 import { attempt } from "@/lib/attempt";
+import { useT } from "@/i18n/useT";
+import type { TFunction } from "i18next";
 
 /** The row grid every Monitor list shares: face · text · amount. */
 export const ROW = "grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-2.5 text-sm sm:px-5";
@@ -150,11 +152,12 @@ export function MonitorRowModal({
   invoice?: string;
   onClose: () => void;
 }) {
+  const t = useT();
   const name = row.guest ?? "Deleted guest";
   const title = kind === "gifts" ? `${name} → ${row.other ?? (row.payload.status === "open" ? "not taken yet" : "—")}` : name;
   // A voucher is a ticket with a money split (MESITA-5606): two bars, then
   // every field. A row without the breakdown keeps the table's own lines.
-  const voucher = kind === "vouchers" ? voucherTicket(row, timezone) : null;
+  const voucher = kind === "vouchers" ? voucherTicket(row, timezone, t) : null;
   const lines = voucher
     ? voucher.fields.map((f) => (
         <Line key={f.label} label={f.label} value={f.status ? <StatusBox label={f.value} color={f.status} /> : f.value} />
@@ -177,7 +180,7 @@ export function MonitorRowModal({
       title={title}
       badge={<RowBadge kind={kind} row={row} />}
       sub={when(row.at, timezone)}
-      big={rowAmount(kind, row)}
+      big={rowAmount(kind, row, t)}
       actions={rowActions(placeId, kind, row)}
       id={shortId(row.id)}
       onClose={onClose}
@@ -207,6 +210,7 @@ export function MonitorRowItem({
   /** Just arrived over Realtime (MESITA-5806): marked for a moment. */
   fresh?: boolean;
 }) {
+  const t = useT();
   const detail = rowDetail(kind, row);
   const lead = statusWorthShowing(kind, row) ? rowStatus(kind, row) : null;
   const name = row.guest ?? "Deleted guest";
@@ -221,7 +225,7 @@ export function MonitorRowItem({
           <span className={META}>{[kind === "visits" ? null : lead, detail, when(row.at, timezone)].filter(Boolean).join(" · ")}</span>
         </span>
         <span className="text-right">
-          <span className="block font-semibold whitespace-nowrap tabular-nums">{rowAmount(kind, row)}</span>
+          <span className="block font-semibold whitespace-nowrap tabular-nums">{rowAmount(kind, row, t)}</span>
           <span className="text-muted-foreground/70 block font-mono text-xs tabular-nums">{shortId(row.id)}</span>
         </span>
       </button>
@@ -288,11 +292,11 @@ export function MonitorList({
 }) {
   // MESITA-5806: the server's re-read on a place event lands here in place.
   const { page, setPage, fresh } = useLivePage(initial, rowKeyOf);
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const filtered = Boolean(filter.id || filter.customer);
-  const guest = filter.customer ? (page.rows.find((r) => r.customer === filter.customer)?.guest ?? "this guest") : null;
-  const noun = NOUN[kind];
+  const guest = filter.customer ? (page.rows.find((r) => r.customer === filter.customer)?.guest ?? t("monitor.thisGuest")) : null;
   // A ?id= deep link opens its row: the row's own id, or the one row a linked id found.
   const wanted = filter.id?.toLowerCase() ?? null;
   const deep = wanted ? (initial.rows.find((r) => r.id.toLowerCase() === wanted) ?? (initial.rows.length === 1 ? initial.rows[0] : null)) : null;
@@ -305,7 +309,7 @@ export function MonitorList({
     setError(null);
     const r = await attempt(listMonitor(placeId, kind, filter, page.next));
     setBusy(false);
-    if (!r.ok) return setError(r.error);
+    if (!r.ok) return setError(monitorErrorText(t, r));
     setPage({ ...r.data, rows: [...page.rows, ...r.data.rows] });
   }
 
@@ -313,12 +317,12 @@ export function MonitorList({
     <div className="flex min-w-0 flex-col">
       {filtered ? (
         <FilterBanner
-          text={filter.id ? `Showing ${noun.one} ${shortId(filter.id)}` : `Showing ${guest}'s ${noun.many}`}
+          text={filter.id ? t(`monitor.showingId.${kind}`, { id: shortId(filter.id) }) : t(`monitor.showingGuest.${kind}`, { guest })}
           clearHref={clearHref}
         />
       ) : null}
       {page.rows.length === 0 ? (
-        <MonitorEmpty text={filtered ? "Nothing matches this filter." : EMPTY[kind]} />
+        <MonitorEmpty text={filtered ? t("monitor.emptyFiltered") : t(`monitor.empty.${kind}`)} />
       ) : TABLE_KINDS.includes(kind) ? (
         <MonitorTable
           placeId={placeId}
@@ -373,6 +377,13 @@ export function MonitorList({
   );
 }
 
+/** A failed list read in the owner's language: the missing-currency answer
+ *  is the console's own sentence (MESITA-5832); anything else is the
+ *  server's. */
+export function monitorErrorText(t: TFunction, r: { error: string; code?: string | null }): string {
+  return r.code === CURRENCY_MISSING ? t("monitor.currencyMissing") : r.error;
+}
+
 /** A Monitor row's key, for merging a re-read. */
 function rowKeyOf(row: MonitorRow): string {
   return row.id;
@@ -400,14 +411,15 @@ export function MonitorEmpty({ text }: { text: string }) {
  *  refusal is not an error, so it stays quiet; a failure wears the
  *  destructive tone (MESITA-5673). */
 export function MonitorError({ code, error }: { code?: string | null; error: string }) {
+  const t = useT();
   const owner = code === "owner_only" || code === "forbidden";
   return (
     <div className="flex flex-col gap-4 pb-8">
       <Card className={cn("flex items-start gap-3", !owner && "border-destructive/40 bg-destructive/5")}>
         {owner ? null : <WarningCircleIcon size={20} weight="fill" className="text-destructive mt-0.5 shrink-0" aria-hidden />}
         <div className="min-w-0">
-          <p className={cn("font-semibold", !owner && "text-destructive")}>{owner ? "Only the owner sees these." : "These didn't load."}</p>
-          <p className="text-muted-foreground mt-1 text-sm">{owner ? "Money at this place is the owner's to read." : error}</p>
+          <p className={cn("font-semibold", !owner && "text-destructive")}>{owner ? t("monitor.ownerOnlyTitle") : t("monitor.failedTitle")}</p>
+          <p className="text-muted-foreground mt-1 text-sm">{owner ? t("monitor.ownerOnlyBody") : monitorErrorText(t, { error, code })}</p>
         </div>
       </Card>
     </div>

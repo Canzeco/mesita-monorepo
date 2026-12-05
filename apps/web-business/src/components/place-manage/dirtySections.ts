@@ -1,3 +1,6 @@
+import type { TFunction } from "i18next";
+import { EN_T } from "@/i18n/english";
+
 /** Stable keys registered via PlaceContext.setSectionDirty. */
 const DIRTY_SECTION_ORDER = ["place", "photos", "profile_photo", "products"] as const;
 
@@ -31,19 +34,17 @@ export function dirtySectionLabels(
   return labels;
 }
 
-export function dirtyDialogTitle(labels: string[]): string {
-  if (labels.length === 1) return `Unsaved ${labels[0]} edits`;
-  return "Unsaved edits";
+// The owner's words come from the catalogs (MESITA-5832): the caller's `t`,
+// English by default. The section names stay English, as the editor shows them.
+export function dirtyDialogTitle(labels: string[], t: TFunction = EN_T): string {
+  if (labels.length === 1) return t("profile.unsavedTitleOne", { section: labels[0] });
+  return t("profile.unsavedTitle");
 }
 
-export function dirtyDialogNavBody(labels: string[]): string {
-  if (labels.length === 0) {
-    return "You have unsaved edits. Discard them to leave this page, or cancel and save first.";
-  }
-  if (labels.length === 1) {
-    return `You have unsaved ${labels[0]} edits. Discard them to leave this page, or cancel and save first.`;
-  }
-  return `You have unsaved edits in ${labels.join(", ")}. Discard them to leave this page, or cancel and save first.`;
+export function dirtyDialogNavBody(labels: string[], t: TFunction = EN_T): string {
+  if (labels.length === 0) return t("profile.unsavedBody");
+  if (labels.length === 1) return t("profile.unsavedBodyOne", { section: labels[0] });
+  return t("profile.unsavedBodyMany", { sections: labels.join(", ") });
 }
 
 export function dirtyDialogReenrichBody(labels: string[]): string {

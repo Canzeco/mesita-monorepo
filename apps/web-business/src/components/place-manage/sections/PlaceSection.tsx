@@ -33,6 +33,7 @@ import {
   priceLevelName,
 } from "../place-price";
 import { attempt } from "@/lib/attempt";
+import { useLanguage, useT } from "@/i18n/useT";
 
 const DAYS = [
   "monday",
@@ -44,6 +45,13 @@ const DAYS = [
   "sunday",
 ] as const;
 type Day = (typeof DAYS)[number];
+
+/** A day's name in the console's language, capitalised ("Monday", "Lunes",
+ *  "Segunda-feira"): 2024-01-01 was a Monday. */
+function weekdayName(day: Day, language: string): string {
+  const name = new Date(Date.UTC(2024, 0, 1 + DAYS.indexOf(day))).toLocaleDateString(language, { weekday: "long", timeZone: "UTC" });
+  return name.charAt(0).toLocaleUpperCase(language) + name.slice(1);
+}
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
@@ -389,6 +397,8 @@ function sliceEqual(a: unknown, b: unknown): boolean {
 /** `staff`: read by the Google Reviews card (Google's id is staff-only). */
 export function PlaceSection({ place, staff = false }: { place: AdminPlace; staff?: boolean }) {
   const { savePending, profile, setPlace } = usePlaceContext();
+  const t = useT();
+  const { language } = useLanguage();
   // Basics' Reset (MESITA-2829): hand an operator-owned field back to Enrich.
   const [resetting, setResetting] = useState<string | null>(null);
   const [resetError, setResetError] = useState<string | null>(null);
@@ -475,7 +485,7 @@ export function PlaceSection({ place, staff = false }: { place: AdminPlace; staf
         ? DAYS.find((d) => !form.hours[d].closed && [form.hours[d], ...form.hours[d].more].some((r) => !r.open || !r.close))
         : undefined;
       if (half) {
-        return { kind: "invalid" as const, error: `Set both times for ${half[0].toUpperCase()}${half.slice(1)}, or mark it closed.` };
+        return { kind: "invalid" as const, error: t("profile.hoursBothTimes", { day: weekdayName(half, language) }) };
       }
       if (dirtyBasics) parts.push(boxToPatch("basics", form, place.id, limits, { familiesChanged }));
       if (dirtyTime) parts.push(boxToPatch("time", form, place.id, limits));
@@ -533,7 +543,7 @@ export function PlaceSection({ place, staff = false }: { place: AdminPlace; staf
       <SectionCard
         icon={<StorefrontIcon size={20} />}
         title="Basics"
-        subtitle="What this place is."
+        subtitle={t("profile.aboutSubtitle")}
       >
         {/* The seven Basics rows, in Pato's order (2026-10-27, "things to
             save": Google Name · Google Price · Google Category · Mesita Name ·
@@ -612,7 +622,7 @@ export function PlaceSection({ place, staff = false }: { place: AdminPlace; staf
       <SectionCard
         icon={<MapPinIcon size={20} />}
         title="Location"
-        subtitle="Where it is."
+        subtitle={t("profile.locationSubtitle")}
       >
         <div className="mt-5 grid gap-4">
           <ReadField label="Google Place ID" auto boxed>
