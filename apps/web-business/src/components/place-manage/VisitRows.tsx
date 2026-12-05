@@ -21,6 +21,7 @@ import {
   rowTicket,
   shortId,
   when,
+  waiterName,
   type MonitorFilter,
   type MonitorPage,
   type MonitorRow,
@@ -31,7 +32,8 @@ import { cn } from "@/lib/utils";
 import { GuestAvatar } from "./GuestAvatar";
 import { FilterBanner, rowActions } from "./MonitorList";
 import { VisitBadge } from "./VoucherBadge";
-import { Line, OPENS, RowModal, useOpenRow } from "./RowModal";
+import { OPENS, RowModal, useOpenRow } from "./RowModal";
+import { VisitBreakdown } from "./VisitBreakdown";
 import { attempt } from "@/lib/attempt";
 import { useLivePage } from "@/lib/realtime/live-page";
 import { FRESH_ROW } from "@/lib/realtime/live-merge";
@@ -52,44 +54,6 @@ function status(row: MonitorRow): string {
   return isSplit(row) ? `Split · ${n(row, "shares")}` : rowStatus("visits", row);
 }
 
-/** The bill's breakdown, every part the server sent; a zero part reads "—". */
-function Breakdown({ row }: { row: MonitorRow }) {
-  const part = (k: string) => (n(row, k) > 0 ? money(n(row, k), row.currency) : "—");
-  if (isSplit(row)) {
-    return (
-      <dl className="flex flex-col">
-        <Line label="Shares" value={String(n(row, "shares"))} />
-        <Line label="Tip" value={part("tip_cents")} />
-        <Line label="Cashback earned" value={part("cashback_cents")} muted />
-        <Line label="Total" value={money(n(row, "shares_total_cents"), row.currency)} strong top />
-      </dl>
-    );
-  }
-  const billed = row.payload.bill_cents != null;
-  const why = cancelReason(row);
-  if (why) {
-    return (
-      <dl className="flex flex-col">
-        <Line label="Why" value={why} />
-        <Line label="Bill" value={billed ? money(n(row, "bill_cents"), row.currency) : "—"} />
-        <Line label="Tip" value={part("tip_cents")} />
-        <Line label="Collected" value="Nothing" strong top />
-      </dl>
-    );
-  }
-  return (
-    <dl className="flex flex-col">
-      <Line label="Bill" value={billed ? money(n(row, "bill_cents"), row.currency) : "—"} />
-      <Line label="Tip" value={part("tip_cents")} />
-      {n(row, "card_cents") > 0 ? <Line label="Card" value={part("card_cents")} /> : null}
-      <Line label="Cash" value={part("outside_cents")} />
-      <Line label="Credit" value={part("credit_cents")} />
-      <Line label="Cashback earned" value={part("cashback_cents")} muted />
-      <Line label="Total" value={billed ? money(collectedCents(row), row.currency) : "—"} strong top />
-    </dl>
-  );
-}
-
 function VisitRow({ row, timezone, onOpen, fresh }: { row: MonitorRow; timezone: string; onOpen: () => void; fresh: boolean }) {
   const name = row.guest ?? "Deleted guest";
   const credit = isSplit(row) ? 0 : n(row, "credit_cents");
@@ -107,7 +71,8 @@ function VisitRow({ row, timezone, onOpen, fresh }: { row: MonitorRow; timezone:
             <span className={cn("truncate font-medium", !row.customer && "text-muted-foreground")}>{name}</span>
             <VisitBadge status={status(row)} color={rowTicket("visits", row)?.color ?? "grey"} />
           </span>
-          <span className="text-muted-foreground text-sm">{why ? `${when(row.at, timezone)} · ${why}` : when(row.at, timezone)}</span>
+          {/* MESITA-5799: the waiter who handled it, when a code was entered. */}
+          <span className="text-muted-foreground text-sm">{[when(row.at, timezone), why, waiterName(row)].filter(Boolean).join(" · ")}</span>
         </span>
         <span className="flex flex-col items-end">
           <span className={cn("font-semibold whitespace-nowrap tabular-nums", why && "text-muted-foreground line-through")}>{total(row)}</span>
@@ -134,7 +99,7 @@ function VisitModal({ placeId, row, timezone, onClose }: { placeId: string; row:
       id={`Visit ${shortId(row.id)}`}
       onClose={onClose}
     >
-      <Breakdown row={row} />
+      <VisitBreakdown row={row} />
     </RowModal>
   );
 }
