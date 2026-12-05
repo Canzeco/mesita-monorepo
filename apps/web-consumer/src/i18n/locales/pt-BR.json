@@ -416,7 +416,7 @@
     "bankNeedsStripe": "Termine de conectar o Stripe para ver seu painel do Stripe.",
     "openStripe": "Abrir painel do Stripe",
     "openStripeFailed": "O Stripe não conseguiu abrir seu painel agora. Tente de novo em um minuto.",
-    "transfersTitle": "Enviado ao seu Stripe",
+    "transfersTitle": "Transferências para o seu Stripe",
     "transfersEmpty": "Cada comissão que a Mesita envia para sua conta Stripe aparece aqui."
   }
 }

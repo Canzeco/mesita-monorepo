@@ -416,7 +416,7 @@
     "bankNeedsStripe": "Finish connecting Stripe to see your Stripe dashboard.",
     "openStripe": "Open Stripe dashboard",
     "openStripeFailed": "Stripe couldn't open your dashboard right now. Try again in a minute.",
-    "transfersTitle": "Sent to your Stripe",
+    "transfersTitle": "Transfers to your Stripe",
     "transfersEmpty": "Each commission Mesita sends to your Stripe account appears here."
   }
 }

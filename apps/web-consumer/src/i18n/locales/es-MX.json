@@ -403,7 +403,7 @@
     "paid": "Pagó {{amount}}",
     "boughtPlace": "Lugar agregado",
     "boughtPlaceWith": "Lugar agregado con {{plan}}",
-    "boughtUpgrade": "Mejora a Max",
+    "boughtUpgrade": "Upgrade a Max",
     "boughtRenewal": "Renovación",
     "boughtRenewalOf": "Renovación de {{plan}}",
     "statusPending": "En camino",
@@ -416,7 +416,7 @@
     "bankNeedsStripe": "Termina de conectar Stripe para ver tu panel de Stripe.",
     "openStripe": "Abrir panel de Stripe",
     "openStripeFailed": "Stripe no pudo abrir tu panel ahora. Inténtalo en un minuto.",
-    "transfersTitle": "Enviado a tu Stripe",
+    "transfersTitle": "Transferencias a tu Stripe",
     "transfersEmpty": "Cada comisión que Mesita envía a tu cuenta de Stripe aparece aquí."
   }
 }
