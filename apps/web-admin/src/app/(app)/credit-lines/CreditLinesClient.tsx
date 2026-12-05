@@ -4,7 +4,7 @@
 // credit line once Stripe charges; Mesita approves or rejects it here, with
 // no second signature).
 //
-// Lines tab: Pending first (Answers · Approve · Reject, a row expands to the
+// Lines tab: Pending first (Details · Approve · Reject, a row expands to the
 // risk signals and the request's questionnaire answers, read only,
 // MESITA-5648; Reject, reason required), then Live lines (End, note required), then History (rejected,
 // withdrawn, ended), then Grant credit line, the escape hatch. All places tab:
@@ -12,7 +12,8 @@
 //
 // The decision log (MESITA-5690): Live and History say who decided each line
 // and when, with the note; a pending request's details list the place's
-// earlier lines with what each one holds. Read only.
+// earlier lines with what each one holds, and what no live line holds, so
+// they add up to the place's outstanding (MESITA-5906). Read only.
 //
 // All places carries Mesita's two switches per place, Vouchers and Pay Bill
 // (MESITA-5724, PlaceActions.tsx), Close place and the Statement of what
@@ -109,9 +110,10 @@ export function logText(e: LogEntry): string {
 }
 
 /**
- * The lines the place was approved for before this request, oldest first
- * (MESITA-5690): live and ended ones. A rejected or withdrawn request was
- * never a line. Empty = this is the place's first request.
+ * Every line the place holds or held, oldest first (MESITA-5690): each
+ * approved line, live or ended, other than the request itself. A rejected or
+ * withdrawn request was never a line. Empty = this is the place's first
+ * request.
  */
 export function earlierLines<T extends Pick<AdminCreditLine, "id" | "place_id" | "status" | "signed_at">>(lines: T[], request: Pick<AdminCreditLine, "id" | "place_id">): T[] {
   return lines
@@ -251,10 +253,14 @@ export function CreditLinesClient({
   };
 
   // What Pato decides a new request with: each line the place already had,
-  // and what it holds now (place_credit_line_chain, per live line).
+  // and what it holds now (place_credit_line_chain, per live line), then
+  // what no live line holds (MESITA-5906): the Used column plus that row is
+  // the place's outstanding. A granted or carried-over line has no US$ size.
   const earlier = (l: AdminCreditLine) => {
     const list = earlierLines(lines, l);
-    const size = (x: AdminCreditLine) => (x.usd_cents === null ? source(x) : money(x.usd_cents, "USD"));
+    const size = (x: AdminCreditLine) => (x.usd_cents === null ? "—" : money(x.usd_cents, "USD"));
+    const unlined = l.unlined_cents ?? 0;
+    const unlinedText = "Held by no live line (an ended line's balance)";
     const state = (x: AdminCreditLine) =>
       x.ended_at ? <Chip>{`Ended ${formatShortDate(x.ended_at)}`}</Chip> : <Chip tone="success">Live</Chip>;
     return group(
@@ -267,13 +273,19 @@ export function CreditLinesClient({
             {list.map((x) => (
               <li key={x.id} className="flex flex-col gap-1 py-2">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="font-semibold tabular-nums">{`${size(x)} · ${money(x.local_cents, x.currency)}`}</span>
+                  <span className="font-semibold tabular-nums">{x.usd_cents === null ? money(x.local_cents, x.currency) : `${size(x)} · ${money(x.local_cents, x.currency)}`}</span>
                   {state(x)}
                 </div>
                 <div className="text-muted-foreground">{x.decided_at ? `Approved ${formatDateTime(x.decided_at)}` : "Approved"}</div>
                 <div className="text-muted-foreground tabular-nums">{`Used ${money(x.used_cents ?? null, x.currency)} · Remaining ${money(x.remaining_cents ?? null, x.currency)}`}</div>
               </li>
             ))}
+            {unlined > 0 ? (
+              <li className="flex justify-between gap-3 py-2">
+                <span className="text-muted-foreground">{unlinedText}</span>
+                <span className="tabular-nums">{money(unlined, l.place_currency)}</span>
+              </li>
+            ) : null}
           </ul>
           <div className="mt-2 hidden md:block">
             <Table className="min-w-[640px]">
@@ -298,6 +310,14 @@ export function CreditLinesClient({
                     <Td className="whitespace-nowrap">{state(x)}</Td>
                   </Tr>
                 ))}
+                {unlined > 0 ? (
+                  <Tr>
+                    <Td className="text-muted-foreground" colSpan={3}>{unlinedText}</Td>
+                    <Td numeric>{money(unlined, l.place_currency)}</Td>
+                    <Td numeric>—</Td>
+                    <Td>{null}</Td>
+                  </Tr>
+                ) : null}
               </TBody>
             </Table>
           </div>
@@ -358,7 +378,7 @@ export function CreditLinesClient({
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap gap-2 md:justify-end">
             <Button tone="ghost" size="sm" onClick={() => toggle(l)}>
-              {open === l.id ? "Hide answers" : "Answers"}
+              {open === l.id ? "Hide details" : "Details"}
             </Button>
             <Button size="sm" disabled={!!block} title={block ?? undefined} onClick={() => { setError(null); setNote(""); setAsking({ action: "approve", line: l }); }}>Approve</Button>
             <Button tone="secondary" size="sm" onClick={() => { setError(null); setNote(""); setAsking({ action: "reject", line: l }); }}>Reject</Button>
@@ -534,7 +554,7 @@ export function CreditLinesClient({
   const changed = async (message: string) => { setDone(message); await reload(); };
   const allows = (p: AdminCreditPlace) =>
     p.offers ? (
-      <PlaceActions placeId={p.place_id} placeName={p.place_name || p.place_id} offers={p.offers} onChanged={changed} />
+      <PlaceActions placeId={p.place_id} placeName={p.place_name || p.place_id} offers={p.offers} closed={!!p.closed} onChanged={changed} />
     ) : (
       <span className="text-muted-foreground text-sm">Not read</span>
     );

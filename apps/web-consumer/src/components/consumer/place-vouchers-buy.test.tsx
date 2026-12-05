@@ -206,4 +206,11 @@ describe("the Offers checkout while a purchase is processing (MESITA-5645)", () 
     expect(await tap(SMALL)).toBe("paid");
     expect(api.toast).toHaveBeenCalledWith(BUY_REFUSAL.earlier_paid);
   });
+
+  it("MESITA-5906: a resumed purchase charged on another card names that card", async () => {
+    api.buy.mockResolvedValueOnce({ ...step("succeeded", true), charged_card: { brand: "visa", last4: "4242" } });
+    expect(await tap(SMALL)).toBe("paid");
+    expect(api.toast).toHaveBeenCalledWith("Your earlier purchase went through on visa ending in 4242. Nothing new was charged.");
+    expect(api.toast).not.toHaveBeenCalledWith(BUY_REFUSAL.earlier_paid);
+  });
 });

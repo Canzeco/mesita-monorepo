@@ -73,6 +73,14 @@ export const EARLIER_WENT_THROUGH = {
   message: "Nothing new was charged. Its credit is on your card at this place.",
 };
 
+/** The same, naming the card the earlier purchase charged when the server
+ *  named it (MESITA-5906): a purchase resumed from another card is still
+ *  charged on the card it opened with. */
+export function earlierWentThroughMessage(card: { brand: string; last4: string } | null): string {
+  if (!card) return EARLIER_WENT_THROUGH.message;
+  return `It was charged to ${card.brand.toUpperCase()} •••• ${card.last4}. Nothing new was charged. Its credit is on your card at this place.`;
+}
+
 /** Whether a succeeded tap is an earlier purchase, not this tap's charge
  *  (MESITA-5848): the server resumed the guest's open twin, or an earlier try
  *  under this request id ended undecided (`heldAtTap`, read when the tap

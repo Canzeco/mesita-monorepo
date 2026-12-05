@@ -9,7 +9,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { placeMoneyFrom, type PlaceMoney, type VoucherKey } from "@mesita/place-profile";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { invokeEF } from "./_invoke";
-import type { PayMethod, SavedCard } from "./cards";
+import { brandLabel, type PayMethod, type SavedCard } from "./cards";
 
 /** The screen cache's key for the Wallet read (lib/screen-cache.ts): Me ›
  *  Tickets, a credit movement's page and the Loyalty Card share one answer, so
@@ -187,10 +187,37 @@ export async function apiBuyVoucher(
     request_id: string;
     card_pm_id: string;
   } & { items: Array<{ voucher: VoucherKey; qty: number; expected_cents?: { price_cents: number; credit_cents: number } }> },
-): Promise<{ purchase_id: string; card: VoucherCardStep; earlier?: boolean }> {
+): Promise<{ purchase_id: string; card: VoucherCardStep; earlier?: boolean; charged_card?: ChargedCard }> {
   // `earlier` (MESITA-5848): the server resumed the guest's open purchase of
-  // the same vouchers instead of opening a second one.
-  return await invokeEF<{ purchase_id: string; card: VoucherCardStep; earlier?: boolean }>(client, "consumer-voucher-buy", args);
+  // the same vouchers instead of opening a second one; `charged_card`
+  // (MESITA-5906): the card that purchase charges, which may not be the one
+  // this tap chose.
+  return await invokeEF<{ purchase_id: string; card: VoucherCardStep; earlier?: boolean; charged_card?: ChargedCard }>(
+    client,
+    "consumer-voucher-buy",
+    args,
+  );
+}
+
+/** MESITA-5906: the card a resumed purchase is charged on. */
+export type ChargedCard = { brand: string; last4: string };
+
+/** "Visa ending in 4242", or null when the server named no card. */
+export function chargedCardLabel(card: ChargedCard | null | undefined): string | null {
+  return card && /^\d{4}$/.test(card.last4) ? `${brandLabel(card.brand)} ending in ${card.last4}` : null;
+}
+
+/** The line a tap answered by its earlier purchase says once it went
+ *  through: with the card that purchase charged when the server named it. */
+export function earlierPaidLine(card: ChargedCard | null | undefined): string {
+  const name = chargedCardLabel(card);
+  return name ? `Your earlier purchase went through on ${name}. Nothing new was charged.` : BUY_REFUSAL.earlier_paid;
+}
+
+/** Before the bank check of a resumed purchase: whose card it checks. */
+export function earlierCheckLine(card: ChargedCard | null | undefined): string | null {
+  const name = chargedCardLabel(card);
+  return name ? `Finishing your earlier purchase on ${name}.` : null;
 }
 
 /** MESITA-4384: what the Apple Pay / Google Pay button needs, or why it

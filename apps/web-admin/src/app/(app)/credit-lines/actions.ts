@@ -46,6 +46,10 @@ export type AdminCreditLine = {
    *  that is not live (pending, rejected, withdrawn, ended). */
   used_cents?: number | null;
   remaining_cents?: number | null;
+  /** MESITA-5906: what the place owes that no live line holds (an ended
+   *  line's balance beyond the live lines' room); the live lines' used plus
+   *  this is outstanding_cents. Absent from a server older than this read. */
+  unlined_cents?: number | null;
 };
 
 /** One stored answer (`StoredAnswer` in _shared/business/credit-questionnaire.ts):
@@ -162,6 +166,17 @@ export async function setPlaceOffer(
  */
 export async function closePlace(placeId: string, note: string): Promise<Result<Record<never, never>>> {
   const r = await efInvoke<unknown>("admin-place-close", { place_id: placeId, note });
+  return r.ok ? { ok: true } : { ok: false, error: r.error, code: r.code };
+}
+
+/**
+ * Mesita reopens a closed place (MESITA-5906) through admin-place-reopen:
+ * the closure cleared, a note required. Mesita's two switches stay off; each
+ * is turned back on afterwards with setPlaceOffer. An open place answers
+ * not_closed.
+ */
+export async function reopenPlace(placeId: string, note: string): Promise<Result<Record<never, never>>> {
+  const r = await efInvoke<unknown>("admin-place-reopen", { place_id: placeId, note });
   return r.ok ? { ok: true } : { ok: false, error: r.error, code: r.code };
 }
 

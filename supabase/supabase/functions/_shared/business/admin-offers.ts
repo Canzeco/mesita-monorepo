@@ -8,12 +8,18 @@
 //
 // The body behind admin-place-offers-set, its one writer. The write reaches
 // place_settings through place-doc.ts (writePlaceSwitches), the table's door.
+//
+// MESITA-5906: a closed place (places.closed_at, admin_close_place) is
+// refused, place_closed 409: its switches stay as the close left them until
+// admin-place-reopen clears the closure. The database holds the same rule
+// for every writer (trigger place_settings_closed_guard), so a close that
+// commits between this read and the write is refused there too.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { isUuid } from "../places/place-id.ts";
 import { writePlaceSwitches } from "../places/place-doc.ts";
-import { readVoucherPlace } from "../wallet/wallet.ts";
+import { readPlaces } from "../places/place-read.ts";
 import { recordAdminOperatorEvent } from "../places/admin-operator-events.ts";
 
 export const ADMIN_OFFERS_NOTE_MAX = 500;
@@ -22,6 +28,15 @@ export const ADMIN_OFFERS_COLUMNS = "admin_vouchers_off, admin_pay_off, admin_of
 /** What one write asks for: either switch or both, and the note. */
 export type AdminOffersWrite = { placeId: string; vouchersOff?: boolean; payOff?: boolean; note: string | null };
 export type AdminOffersRefusal = { code: "bad_request" | "note_required"; error: string };
+
+/** MESITA-5906: what a closed place's refusal says. */
+export const PLACE_CLOSED_ERROR = "This place is closed. Reopen it before changing its sales.";
+
+/** Pure: true when a database error is the closed-place guard's refusal
+ *  (internal.place_settings_closed_guard raises "place_closed: ..."). */
+export function isPlaceClosedError(message: string | null | undefined): boolean {
+  return typeof message === "string" && message.startsWith("place_closed");
+}
 
 /** The two switches and their stamp, as the admin console reads them. */
 export type AdminOffersView = {
@@ -93,11 +108,16 @@ export async function setAdminOffers(
   const w = parseAdminOffers(body);
   if ("code" in w) return json({ ok: false, code: w.code, error: w.error }, 400);
 
-  const place = await readVoucherPlace(admin, w.placeId);
-  if (!place.ok) return json({ ok: false, error: place.error }, 500);
-  if (!place.place) return json({ ok: false, code: "not_found", error: "Place not found" }, 404);
+  const place = await readPlaces(admin, "id, closed_at", { raw: true }).eq("id", w.placeId).maybeSingle();
+  if (place.error) return json({ ok: false, error: `place_read: ${place.error.message}` }, 500);
+  if (!place.data) return json({ ok: false, code: "not_found", error: "Place not found" }, 404);
+  // MESITA-5906: a closed place stays closed until it is reopened.
+  if (typeof (place.data as { closed_at?: unknown }).closed_at === "string") {
+    return json({ ok: false, code: "place_closed", error: PLACE_CLOSED_ERROR }, 409);
+  }
 
   const { error } = await writePlaceSwitches(admin, w.placeId, adminOffersStamp(w, adminUser.id, nowIso));
+  if (error && isPlaceClosedError(error.message)) return json({ ok: false, code: "place_closed", error: PLACE_CLOSED_ERROR }, 409);
   if (error) return json({ ok: false, error: `place_settings: ${error.message}` }, 500);
 
   const read = await admin.from("place_settings").select(ADMIN_OFFERS_COLUMNS).eq("place_id", w.placeId).maybeSingle();

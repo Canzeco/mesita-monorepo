@@ -19,9 +19,18 @@ import { useLocale, useT } from "@/lib/i18n/useT";
 import { limitReopenLine } from "@/generated/shared/lib/limit-reopen";
 import { colors, radius, space } from "@/theme";
 
-import { BUY_REFUSAL, buyVoucher, payCard, readPrepayStatus } from "../api";
+import { BUY_REFUSAL, buyVoucher, type ChargedCard, payCard, readPrepayStatus } from "../api";
 import { runBankCheck } from "../bank-check";
-import { buyAnswerEarlier, buyAttemptClosed, buyAttemptKey, buyAttempts, EARLIER_WENT_THROUGH, STILL_CONFIRMING, waitForPurchase } from "../buy-attempt";
+import {
+  buyAnswerEarlier,
+  buyAttemptClosed,
+  buyAttemptKey,
+  buyAttempts,
+  EARLIER_WENT_THROUGH,
+  earlierWentThroughMessage,
+  STILL_CONFIRMING,
+  waitForPurchase,
+} from "../buy-attempt";
 
 // BUY CREDITS WITH A SAVED CARD (MESITA-5430; the web's Offers checkout,
 // MESITA-4065: "the Offers page is the checkout ... a guest with no card adds
@@ -102,17 +111,18 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
   // after a restart) that went through meanwhile: not a fresh "Paid". Its
   // credit shows on the place's card, where the screen goes. The paid id is
   // noted for the Offers screen, which clears its pick on it (MESITA-5886).
-  const done = (purchaseId: string, earlier: boolean) => {
+  // MESITA-5906: `charged` names the card an earlier purchase charged.
+  const done = (purchaseId: string, earlier: boolean, charged: ChargedCard | null = null) => {
     paidPurchases.note(placeId, purchaseId);
     void client.invalidateQueries({ queryKey: ["wallet"] });
     void client.invalidateQueries({ queryKey: ["pay-credits"] });
     void client.invalidateQueries({ queryKey: ["place-detail", placeId] });
     if (!alive.current) return;
-    if (earlier) Alert.alert(EARLIER_WENT_THROUGH.title, EARLIER_WENT_THROUGH.message);
+    if (earlier) Alert.alert(EARLIER_WENT_THROUGH.title, earlierWentThroughMessage(charged));
     router.replace({ pathname: "/wallet/place/[id]", params: { id: placeId } });
   };
 
-  const waitFor = async (purchaseId: string, key: string, earlier: boolean) => {
+  const waitFor = async (purchaseId: string, key: string, earlier: boolean, charged: ChargedCard | null = null) => {
     setPhase("waiting");
     const end = await waitForPurchase({
       read: () => readPrepayStatus(purchaseId),
@@ -125,7 +135,7 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
     if (end === "left") return buyAttempts.hold(key);
     if (end === "bought") {
       buyAttempts.end(key);
-      return done(purchaseId, earlier);
+      return done(purchaseId, earlier, charged);
     }
     if (end === "failed") {
       buyAttempts.end(key);
@@ -154,7 +164,7 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
     setNotice(null);
     setPhase("paying");
     try {
-      const { purchaseId, card: step, earlier: resumed } = await buyVoucher({
+      const { purchaseId, card: step, earlier: resumed, chargedCard } = await buyVoucher({
         placeId,
         requestId: attempt.id,
         cardId: card.data.id,
@@ -168,10 +178,10 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
       const earlier = buyAnswerEarlier(resumed, heldAtTap);
       if (step.status === "succeeded") {
         buyAttempts.end(key);
-        return done(purchaseId, earlier);
+        return done(purchaseId, earlier, chargedCard);
       }
       if (step.status === "requires_action") await runBankCheck(step).catch(() => undefined);
-      await waitFor(purchaseId, key, earlier);
+      await waitFor(purchaseId, key, earlier, chargedCard);
     } catch (err) {
       const code = err instanceof EdgeError ? err.code : null;
       // MESITA-5848: only a closed purchase frees the request id; any other

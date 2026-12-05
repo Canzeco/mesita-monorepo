@@ -688,6 +688,11 @@ verify_jwt = true
 [functions.admin-place-closure-statement-get]
 verify_jwt = true
 
+# MESITA-5906: Mesita reopens a closed place (the closure cleared; the two
+# switches stay off until Admin turns them on). super_admins only.
+[functions.admin-place-reopen]
+verify_jwt = true
+
 [functions.admin-credit-line-grant]
 verify_jwt = true
 

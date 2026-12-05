@@ -69,7 +69,37 @@ export type CardBuyRefusal = { ok: false; status: number; code: string; error: s
 /** `earlier` (MESITA-5848): the answer is about the guest's earlier
  *  purchase of the same vouchers, still open under another request_id, which
  *  this tap resumed instead of opening a second one. */
-export type CardBuyOk = { ok: true; purchase_id: string; card: CardStep; earlier?: true };
+export type CardBuyOk = { ok: true; purchase_id: string; card: CardStep; earlier?: true; charged_card?: ChargedCard };
+
+/** MESITA-5906: the card a resumed purchase is charged on, as the guest
+ *  reads it (the brand and the last four digits). A twin opened with one
+ *  saved card and resumed by a tap with another is still charged on the
+ *  first: the answer names it. */
+export type ChargedCard = { brand: string; last4: string };
+
+/** Pure: the card a PaymentIntent read with `expand: ["payment_method"]`
+ *  charges, or null (not expanded, not a card, or no digits). */
+export function chargedCardOf(pi: Record<string, unknown> | null | undefined): ChargedCard | null {
+  const pm = pi?.payment_method;
+  if (!pm || typeof pm !== "object") return null;
+  const card = (pm as { card?: unknown }).card;
+  if (!card || typeof card !== "object") return null;
+  const { brand, last4 } = card as { brand?: unknown; last4?: unknown };
+  if (typeof last4 !== "string" || !/^\d{4}$/.test(last4)) return null;
+  return { brand: typeof brand === "string" && brand ? brand : "card", last4 };
+}
+
+/** The card a resumed twin's PaymentIntent charges, best effort: a failed
+ *  read names no card and changes nothing else. */
+async function readChargedCard(stripe: StripeCall, account: string, piId: string, purchaseId: string): Promise<ChargedCard | null> {
+  try {
+    const pi = await stripe("GET", `payment_intents/${encodeURIComponent(piId)}`, { expand: ["payment_method"] }, { stripeAccount: account });
+    return chargedCardOf(pi);
+  } catch (err) {
+    console.error("[voucher-card] charged_card_read_failed", JSON.stringify({ purchase_id: purchaseId, code: stripeCode(err) }));
+    return null;
+  }
+}
 
 /** MESITA-4384: express pay's step. The browser confirms the PaymentIntent
  *  (Stripe's Express Checkout Element: Apple Pay / Google Pay), so an open
@@ -679,6 +709,7 @@ export async function openVoucherCard(
   let purchaseId: string;
   let earlier = false;
   let leadVoucher: MoneyVoucherKey = args.voucher;
+  let twinAccount: string | null = null;
   if (opened.duplicate && opened.twinId) {
     // MESITA-5848: the guest's open purchase of these same vouchers here,
     // under another request_id. It is resumed, never opened again: no second
@@ -698,6 +729,7 @@ export async function openVoucherCard(
     // `earlier` only when the twin already has its PaymentIntent: a twin
     // still opening without one is charged by this tap, so it is not earlier.
     earlier = !!twin.stripe_payment_intent_id;
+    twinAccount = twin.stripe_account_id ?? null;
   } else if (opened.duplicate) {
     const row = await readRequestRow(admin, args.consumerId, args.requestId);
     if (!row) {
@@ -732,5 +764,12 @@ export async function openVoucherCard(
     nowMs: args.nowMs,
     collectFee: args.collectFee,
   });
-  return res.ok && earlier ? { ...res, earlier: true } : res;
+  if (!res.ok || !earlier) return res;
+  // MESITA-5906: a card tap that resumed the twin names the card the twin
+  // charges, which may not be the card this tap chose.
+  if ("card" in res && twinAccount) {
+    const card = await readChargedCard(stripe, twinAccount, res.card.payment_intent_id, purchaseId);
+    if (card) return { ...res, earlier: true, charged_card: card };
+  }
+  return { ...res, earlier: true };
 }

@@ -10,10 +10,14 @@
 // Close place and the statement (MESITA-5735, Pato 2026-12-04, Genesis A5
 // point 25): Close place, behind a confirm that names the amount owed and
 // needs a note, calls admin-place-close (MESITA-5579): the closed stamp and
-// both switches off in one transaction. There is no reopen here; reopening is
-// the two switches, by hand. Statement reads admin-place-closure-statement-get
+// both switches off in one transaction. Statement reads admin-place-closure-statement-get
 // for any place, closed or not: the total once, each guest's balance at the
 // place, and a CSV of the same rows. No money moves.
+//
+// Reopen (MESITA-5906): a closed place stays closed. Its switches are off and
+// cannot be turned on (the server refuses place_closed) until Reopen, behind a
+// confirm with a required note, calls admin-place-reopen: the closure is
+// cleared and both switches stay off; Admin turns each back on afterwards.
 
 import { useEffect, useState } from "react";
 import { Button, ConfirmDialog, EmptyState, Notice, Spinner, Switch, TBody, THead, Table, Td, TextAreaField, Th, Tr } from "@/components/admin-ui";
@@ -21,6 +25,7 @@ import { formatDateTime, formatShortDate, money } from "@/lib/format";
 import {
   closePlace,
   readClosureStatement,
+  reopenPlace,
   setPlaceOffer,
   type ClosureStatement,
   type PlaceClosed,
@@ -89,6 +94,21 @@ export function closeOwesText(placeName: string, outstandingCents: number, curre
  *  a note (note_required), and this says so before the click reaches it. */
 export function closeNoteRefusal(note: string): string | null {
   return note.trim() ? null : "Write a note saying why the place is closed.";
+}
+
+/** What reopening does, as the confirm says it (MESITA-5906). */
+export const REOPEN_DOES = "The place is no longer closed. Voucher sales and Pay Bill stay off: switch each back on afterwards.";
+
+/** Why the reopen cannot be sent yet, or null: the server refuses one
+ *  without a note (note_required). */
+export function reopenNoteRefusal(note: string): string | null {
+  return note.trim() ? null : "Write a note saying why the place reopens.";
+}
+
+/** Why a switch cannot be turned on, or null: a closed place's switches stay
+ *  off until it is reopened (the server refuses place_closed). */
+export function switchBlock(closed: boolean, off: boolean): string | null {
+  return closed && off ? "Reopen the place to switch this back on." : null;
 }
 
 /** "Closed Dec 4, 2026 by pato@mesita.app": the closer only where stored. */
@@ -240,10 +260,45 @@ export function ClosePlace({
   const [error, setError] = useState<string | null>(null);
 
   if (closed) {
+    const reopen = async () => {
+      const refusal = reopenNoteRefusal(note);
+      if (refusal) return setError(refusal);
+      setError(null);
+      setBusy(true);
+      try {
+        const r = await reopenPlace(placeId, note.trim());
+        if (!r.ok) return setError(r.error);
+        setAsking(false);
+        setNote("");
+        await onChanged(`${placeName} is reopened. Voucher sales and Pay Bill are still off: switch each back on when ready.`);
+      } finally {
+        setBusy(false);
+      }
+    };
     return (
-      <div className="text-muted-foreground max-w-[260px] text-xs break-words">
-        <div className="text-foreground font-semibold">{closedStampText(closed)}</div>
-        {closed.note ? <div>{closed.note}</div> : null}
+      <div className="flex flex-col gap-2">
+        <div className="text-muted-foreground max-w-[260px] text-xs break-words">
+          <div className="text-foreground font-semibold">{closedStampText(closed)}</div>
+          {closed.note ? <div>{closed.note}</div> : null}
+        </div>
+        <div>
+          <Button tone="secondary" size="sm" onClick={() => { setError(null); setNote(""); setAsking(true); }}>Reopen</Button>
+        </div>
+        <ConfirmDialog
+          open={asking}
+          busy={busy}
+          error={error}
+          title={`Reopen ${placeName}?`}
+          body={
+            <div className="flex flex-col gap-2 text-sm">
+              <p>{REOPEN_DOES}</p>
+              <TextAreaField label="Note (why Mesita reopens the place)" rows={3} maxLength={500} value={note} onChange={setNote} />
+            </div>
+          }
+          confirmLabel="Reopen"
+          onConfirm={reopen}
+          onCancel={() => setAsking(false)}
+        />
       </div>
     );
   }
@@ -292,11 +347,14 @@ export function PlaceActions({
   placeId,
   placeName,
   offers,
+  closed = false,
   onChanged,
 }: {
   placeId: string;
   placeName: string;
   offers: PlaceOffers;
+  /** MESITA-5906: the place is closed; its switches stay off until Reopen. */
+  closed?: boolean;
   onChanged: (message: string) => Promise<void>;
 }) {
   const [asking, setAsking] = useState<{ which: OfferSwitch; off: boolean } | null>(null);
@@ -330,16 +388,18 @@ export function PlaceActions({
 
   const one = (which: OfferSwitch) => {
     const off = which === "vouchers" ? offers.vouchers_off : offers.pay_off;
+    const block = switchBlock(closed, off);
     return (
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex items-center gap-2">
-          <Switch checked={!off} pending={busy} label={`${NAME[which]} at ${placeName}`} onCheckedChange={(on) => ask(which, on)} />
+          <Switch checked={!off} pending={busy} disabled={!!block} label={`${NAME[which]} at ${placeName}`} onCheckedChange={(on) => ask(which, on)} />
           <span className="text-sm">{NAME[which]}</span>
         </div>
         {off ? (
           <div className="text-muted-foreground max-w-[260px] text-xs break-words">
             <div>{offStampText(offers)}</div>
             {offers.note ? <div>{offers.note}</div> : null}
+            {block ? <div>{block}</div> : null}
           </div>
         ) : null}
       </div>
