@@ -57,6 +57,9 @@ const styles = StyleSheet.create({
   location: {
     height: HEADER_CONTROL,
     maxWidth: "65%",
+    // The word and its Beta tag never shrink, so a long place name gives way: the pill shrinks and its label truncates.
+    flexShrink: 1,
+    minWidth: 0,
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
