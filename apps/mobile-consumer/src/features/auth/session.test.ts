@@ -71,12 +71,15 @@ test("sign-out during a registration unregisters after it lands, and drops the o
   expect(order).toEqual(["consumer-push-register"]);
   const out = signOut();
   const waiting = registerPush("ExponentPushToken[a]", before);
+  // Asked for while the sign-out runs (a foreground, a token roll): not sent either.
+  const during = registerPush("ExponentPushToken[a]", pushEpoch());
   await new Promise((r) => setTimeout(r, 0));
   expect(order).toEqual(["consumer-push-register"]);
   land();
   await out;
   await expect(onTheWire).resolves.toBe(true);
   await expect(waiting).resolves.toBe(false);
+  await expect(during).resolves.toBe(false);
   expect(order).toEqual(["consumer-push-register", "consumer-push-unregister"]);
   // The next member registers in the new epoch.
   await expect(registerPush("ExponentPushToken[a]", pushEpoch())).resolves.toBe(true);

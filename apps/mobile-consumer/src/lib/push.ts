@@ -14,8 +14,11 @@ const none = z.object({}).passthrough();
 // the registration already on the wire, so that registration can never land
 // after it and leave the signed-out member's token on the server. Each
 // unregister also starts a new epoch: a registration asked for in an earlier
-// epoch is dropped unsent.
+// epoch is dropped unsent. From the unregister until the sign-out has dropped
+// the session (resumePush), no registration is sent at all, so one asked for
+// while the unregister is on the wire cannot land after it.
 let epoch = 0;
+let held = false;
 let turn: Promise<unknown> = Promise.resolve();
 
 function inTurn<T>(job: () => Promise<T>): Promise<T> {
@@ -34,6 +37,7 @@ export function pushEpoch(): number {
  *  not stop sign-out. */
 export function dropPushInstall(): Promise<void> {
   epoch += 1;
+  held = true;
   return inTurn(async () => {
     const id = await installId();
     try {
@@ -43,6 +47,13 @@ export function dropPushInstall(): Promise<void> {
       await plain.set(PENDING, id);
     }
   });
+}
+
+/** The sign-out has dropped the session: registrations are sent again, in a
+ *  new epoch, so none asked for during the sign-out is. */
+export function resumePush(): void {
+  epoch += 1;
+  held = false;
 }
 
 /** The retry for the install whose unregister failed. No other install. */
@@ -65,7 +76,7 @@ export async function retryDropPush(): Promise<void> {
 export function registerPush(token: string, since: number = epoch): Promise<boolean> {
   return inTurn(async () => {
     const trimmed = token.trim();
-    if (!trimmed || since !== epoch) return false;
+    if (!trimmed || held || since !== epoch) return false;
     await callEdge(
       "consumer-push-register",
       {
