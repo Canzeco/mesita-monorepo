@@ -25,7 +25,9 @@ export type VoucherBasketItem = {
  *  here is unused), `price_changed` (the catalog moved since the page drew
  *  it) and `bank_declined` (the bank check failed or was abandoned) keep the
  *  basket and leave one line on the page; the host reloads the offer. */
-export type VoucherBuyOutcome = "paid" | "processing" | "failed" | "full" | "welcome_first" | "price_changed" | "bank_declined";
+/** MESITA-5760: `daily_limit` (the guest's voucher purchases today reached
+ *  the limit; nothing was charged) leaves the catalog's `dailyLimit` line. */
+export type VoucherBuyOutcome = "paid" | "processing" | "failed" | "full" | "welcome_first" | "price_changed" | "bank_declined" | "daily_limit";
 
 /** The profile is on screen before Mesita holds it — a Google-only card the
  *  guest opened (MESITA-2307). While the create runs a Creating fact leads

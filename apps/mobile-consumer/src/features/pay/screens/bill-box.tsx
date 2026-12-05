@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/skeleton";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
+import { useT } from "@/lib/i18n/useT";
 import { colors, radius, space, weight } from "@/theme";
 
 import { buyBillPrepay, cancelPrepay, firstSavedCard, readPrepayStatus, trackBillOffer } from "../api";
@@ -47,6 +48,10 @@ export function useBillOffer({ bill, active, refresh }: { bill: GuestBill | null
 } {
   const billId = bill?.id ?? "";
   const placeId = bill?.place.id ?? "";
+  // MESITA-5760: today's limit reads in the guest's language (pay.dailyLimit);
+  // the box's other lines are English.
+  const t = useT();
+  const line = (e: BillOfferError, price?: string | null) => (e === "daily_limit" ? t("pay.dailyLimit") : billOfferErrorLine(e, price));
   const [phase, setPhase] = useState<Phase>(() => (placeId && openPrepays.get(placeId) ? "processing" : "idle"));
   const [error, setError] = useState<BillOfferError | null>(null);
   const [newPrice, setNewPrice] = useState<string | null>(null);
@@ -246,7 +251,7 @@ export function useBillOffer({ bill, active, refresh }: { bill: GuestBill | null
       </View>
     );
   } else if (phase === "card" || (phase === "idle" && !offer && error)) {
-    box = error ? <Text role="small" tone="danger" testID="bill-offer-line">{billOfferErrorLine(error, newPrice)}</Text> : null;
+    box = error ? <Text role="small" tone="danger" testID="bill-offer-line">{line(error, newPrice)}</Text> : null;
   } else if (phase === "idle" && context.isPending) {
     // Holds the box's space while the place's offer loads.
     box = <Skeleton style={styles.skeleton} />;
@@ -258,7 +263,7 @@ export function useBillOffer({ bill, active, refresh }: { bill: GuestBill | null
         <Text role="small">{words.pays}</Text>
         <Text role="small">{words.stays}</Text>
         <Text role="caption" tone="muted">{words.bonusWhen}</Text>
-        {error ? <Text role="small" tone="danger">{billOfferErrorLine(error, newPrice)}</Text> : null}
+        {error ? <Text role="small" tone="danger">{line(error, newPrice)}</Text> : null}
         <View style={styles.buttons}>
           <Pressable accessibilityRole="button" accessibilityLabel={words.button} onPress={() => void buy()} style={({ pressed }) => [styles.outline, pressed && styles.pressed]}>
             <Text role="label">{words.button}</Text>

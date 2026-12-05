@@ -1044,9 +1044,10 @@ export function VouchersPane({
   // THE TWO LEGAL LINES (MESITA-5655): the stored wording, in the guest's
   // language; the fallback only for an answer without them.
   const legal = checkoutLines(place.money?.checkout_copy, usePlaceProfileLocale());
+  const t = usePlaceProfileT();
   const { loading, buyable, catalog, currency } = co;
   // The one line a refused buy leaves on the list (welcome_first,
-  // price_changed, a bank that said no); the basket stays.
+  // price_changed, a bank that said no, today's limit); the basket stays.
   const [notice, setNotice] = useState<string | null>(null);
   // ONE ROW AT A TIME (MESITA-5584): the guest's own pick; until the first
   // tap (undefined), an asked voucher is the pick. Null after a purchase.
@@ -1106,6 +1107,8 @@ export function VouchersPane({
       if (out === "welcome_first") setNotice(welcomeFirst(catalog.voucher_welcome));
       if (out === "price_changed") setNotice(PRICE_CHANGED);
       if (out === "bank_declined") setNotice(BANK_DECLINED);
+      // MESITA-5760: the guest's purchases today reached the limit.
+      if (out === "daily_limit") setNotice(t("dailyLimit"));
       if (out !== "paid" && out !== "processing") return;
       setReceipt({
         outcome: out,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import type { PlaceMoney, VoucherKey } from "@mesita/place-profile";
+import { usePlaceProfileT, type PlaceMoney, type VoucherKey } from "@mesita/place-profile";
 import { prepayOnSale } from "@mesita/place-profile/lib/offers";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { Skeleton } from "@/components/shared/Skeleton";
@@ -61,6 +61,9 @@ export type BillOfferState = {
  *  the bill so the new quote applies the credit. */
 export function useBillOffer(bill: GuestBill | null, refresh: () => Promise<void>): BillOfferState {
   const getSupabase = useLazyBrowserSupabase();
+  // MESITA-5760: today's limit reads in the guest's language (the Offers
+  // page's own line); the box's other lines are English.
+  const t = usePlaceProfileT();
   const placeId = bill?.place.id ?? "";
   const billId = bill?.id ?? "";
   const active = bill?.state === "sent" && !!bill.quote;
@@ -293,7 +296,7 @@ export function useBillOffer(bill: GuestBill | null, refresh: () => Promise<void
     box =
       error && phase !== "dismissed" ? (
         <p className="text-destructive shrink-0 text-sm" role="alert" data-bill-offer="error">
-          {billOfferErrorLine(error, newPrice)}
+          {error === "daily_limit" ? t("dailyLimit") : billOfferErrorLine(error, newPrice)}
         </p>
       ) : null;
   } else if (phase === "idle" && !loaded) {

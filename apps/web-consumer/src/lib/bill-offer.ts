@@ -35,7 +35,7 @@ export function boughtWords(partCents: number, currency: string): string {
   return `✓ Prepay bought · ${moneyLabel(partCents, currency)} applied to this bill`;
 }
 
-export type BillOfferError = "place_cap" | "welcome_first" | "price_changed" | "declined" | "expired" | "credited" | "bill_expired";
+export type BillOfferError = "place_cap" | "welcome_first" | "price_changed" | "declined" | "expired" | "credited" | "bill_expired" | "daily_limit";
 
 /** The one-line reasons, verbatim from the plan's Design decisions. */
 export function billOfferErrorLine(error: BillOfferError, newPrice?: string | null): string {
@@ -54,12 +54,15 @@ export function billOfferErrorLine(error: BillOfferError, newPrice?: string | nu
       return "Your Prepay went through; credits applied.";
     case "bill_expired":
       return "This bill expired; your waiter will resend it. Your Prepay is safe.";
+    // MESITA-5760: the guest's voucher purchases today reached the limit.
+    case "daily_limit":
+      return "You've reached today's limit. You can buy again tomorrow.";
   }
 }
 
 /** The buy door's refusals and the status door's ends, as the box's errors. */
 export function errorOfCode(code: string | null | undefined): BillOfferError {
-  if (code === "place_cap" || code === "welcome_first" || code === "price_changed" || code === "expired") return code;
+  if (code === "place_cap" || code === "welcome_first" || code === "price_changed" || code === "expired" || code === "daily_limit") return code;
   return "declined";
 }
 
