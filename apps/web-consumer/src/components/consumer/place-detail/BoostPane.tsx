@@ -6,6 +6,11 @@ import { BadgeCheck, ChevronRight, Loader2, Phone, Rocket } from "lucide-react";
 import { EFError } from "@/lib/api/_invoke";
 import {
   apiStartRefill,
+  currentPlan,
+  packPrice,
+  placeNoRefund,
+  planDate,
+  planRows,
   suitePlanName,
   BOOST_TIERS,
   shortDate,
@@ -20,7 +25,7 @@ import { businessClaimHref } from "@/lib/business-url";
 import { MESITA_PHONE, MESITA_PHONE_TEL } from "@/lib/mesita-contact";
 import type { PlaceDetail } from "@/lib/place-detail";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
-import { useT } from "@/i18n/useT";
+import { useLocale, useT } from "@/i18n/useT";
 import {
   ERROR_BOX_CLASS,
   INFO_BOX_CLASS,
@@ -51,6 +56,11 @@ import { cn, errMsg } from "@/lib/utils";
 // left with the plan's level as a badge (grey rocket for Free, the red Premier
 // rosette on red for Pro and Max), the name, the perk line, and the price in
 // bold, since the price is what a guest decides on; the button at the right.
+//
+// THE PLAN ROWS (MESITA-5747, behind genesis_premier_plans: the read's
+// `plans`). The place's current plan with its end date, then only what the
+// server sells next: a year of Pro or Max on Free, Max for the difference
+// (same end date) and Renew on Pro, Renew on Max. Off, the three rows below.
 //
 // PREMIER COLOURS (Pato, MESITA-5166: "upgrade the colors of premier"): the
 // page read grey and Pro and Max looked the same. The paid rows wear the
@@ -120,8 +130,11 @@ export function BoostPane({
   const claimed = boost?.owner === "you" || boost?.owner === "other";
   const packs = boost?.packs ?? [];
   const level = loading || !boost ? null : boost.level;
-  const messages = loading ? [] : statusLines(boost);
-  if (boost && !boost.signed_in) messages.push("Sign in to upgrade this place.");
+  // genesis_premier_plans on (MESITA-5747): the current plan and only what
+  // can be bought next. Off, or before the first read, the page from before.
+  const plans = boost?.plans === true;
+  const messages = loading || plans ? [] : statusLines(boost);
+  if (boost && !boost.signed_in) messages.push(t("upgrade.signIn"));
 
   async function start(tier: TierRank) {
     if (starting) return;
@@ -145,19 +158,27 @@ export function BoostPane({
       {/* "Anyone can buy this" only while nobody owns the place: on a
           claimed one the owner reads the first sentence alone. */}
       <p className="text-muted-foreground text-sm">
-        {claimed ? t("upgrade.lead") : `${t("upgrade.lead")} ${t("upgrade.anyone")}`}
+        {claimed
+          ? t("upgrade.lead")
+          : `${t("upgrade.lead")} ${t("upgrade.anyone")}`}
       </p>
 
       <div className="flex flex-col gap-2 empty:hidden" aria-live="polite">
         {failed && (
           <div className={cn(ERROR_BOX_CLASS, "text-sm")} role="alert">
             Couldn&apos;t load the plans for this place.{" "}
-            <button type="button" onClick={onRetry} className="font-semibold underline">
+            <button
+              type="button"
+              onClick={onRetry}
+              className="font-semibold underline"
+            >
               Try again
             </button>
           </div>
         )}
-        {startError ? <p className={cn(ERROR_BOX_CLASS, "text-sm")}>{startError}</p> : null}
+        {startError ? (
+          <p className={cn(ERROR_BOX_CLASS, "text-sm")}>{startError}</p>
+        ) : null}
         {messages.map((line) => (
           <p
             key={line}
@@ -172,67 +193,100 @@ export function BoostPane({
         ))}
       </div>
 
-      <div className={cn(BOX_CLASS, "divide-border divide-y")}>
-        <div className={ROW_CLASS}>
-          <PlanFace rank={0} />
-          <div className="min-w-0 flex-1 text-sm">
-            <p className="font-semibold">{suitePlanName(0)}</p>
-            <p className="text-muted-foreground">{VISIBILITY[0]}</p>
-            <p className="font-semibold tabular-nums">{usd(0)}</p>
-          </div>
-          {level === 0 ? (
-            <span
-              className={cn(
-                SLOT_CLASS,
-                "bg-muted text-muted-foreground flex h-11 items-center justify-center rounded-lg text-sm font-semibold",
-              )}
-            >
-              Now
-            </span>
-          ) : null}
-        </div>
-        {BOOST_TIERS.map((t) => {
-          const p = packs.find((x) => x.tier === t.rank);
-          const off = !loading && !!p && !p.available;
-          const reason = loading ? null : packReason(p);
-          const name = suitePlanName(t.rank);
-          return (
-            <div key={t.rank} className={ROW_CLASS}>
-              <PlanFace rank={t.rank} />
+      {plans && boost ? (
+        <PlanRows
+          boost={boost}
+          disabled={loading || starting !== null || !boost.signed_in}
+          starting={starting}
+          onStart={(tier) => void start(tier)}
+        />
+      ) : (
+        <>
+          <div className={cn(BOX_CLASS, "divide-border divide-y")}>
+            <div className={ROW_CLASS}>
+              <PlanFace rank={0} />
               <div className="min-w-0 flex-1 text-sm">
-                <p className="font-semibold">{name}</p>
-                {/* Words alone (MESITA-3374): the face already wears the
-                    rosette, so the line does not repeat it. */}
-                <p className="text-muted-foreground">{VISIBILITY[t.rank]}, Premier yellow tag</p>
-                <p className="font-semibold tabular-nums">
-                  {p ? (
-                    `${usd(p.price_cents)} for one year`
-                  ) : (
-                    <span className="bg-muted inline-block h-3.5 w-24 rounded align-middle" />
-                  )}
-                </p>
-                {reason ? <p className="text-foreground mt-1">{reason}</p> : null}
+                <p className="font-semibold">{suitePlanName(0)}</p>
+                <p className="text-muted-foreground">{VISIBILITY[0]}</p>
+                <p className="font-semibold tabular-nums">{usd(0)}</p>
               </div>
-              <button
-                type="button"
-                onClick={() => void start(t.rank)}
-                disabled={loading || !p || off || starting !== null || !boost?.signed_in}
-                aria-label={p ? `Buy one year of ${name}, ${VISIBILITY[t.rank]}, for ${usd(p.price_cents)}` : undefined}
-                className={cn(
-                  PRIMARY_BUTTON_CLASS,
-                  SLOT_CLASS,
-                  "h-11",
-                  off ? "bg-muted text-muted-foreground" : BUY_CLASS[t.rank],
-                )}
-              >
-                {starting === t.rank ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : "Buy"}
-              </button>
+              {level === 0 ? (
+                <span
+                  className={cn(
+                    SLOT_CLASS,
+                    "bg-muted text-muted-foreground flex h-11 items-center justify-center rounded-lg text-sm font-semibold",
+                  )}
+                >
+                  Now
+                </span>
+              ) : null}
             </div>
-          );
-        })}
-      </div>
+            {BOOST_TIERS.map((t) => {
+              const p = packs.find((x) => x.tier === t.rank);
+              const off = !loading && !!p && !p.available;
+              const reason = loading ? null : packReason(p);
+              const name = suitePlanName(t.rank);
+              return (
+                <div key={t.rank} className={ROW_CLASS}>
+                  <PlanFace rank={t.rank} />
+                  <div className="min-w-0 flex-1 text-sm">
+                    <p className="font-semibold">{name}</p>
+                    {/* Words alone (MESITA-3374): the face already wears the
+                    rosette, so the line does not repeat it. */}
+                    <p className="text-muted-foreground">
+                      {VISIBILITY[t.rank]}, Premier yellow tag
+                    </p>
+                    <p className="font-semibold tabular-nums">
+                      {p ? (
+                        `${usd(p.price_cents)} for one year`
+                      ) : (
+                        <span className="bg-muted inline-block h-3.5 w-24 rounded align-middle" />
+                      )}
+                    </p>
+                    {reason ? (
+                      <p className="text-foreground mt-1">{reason}</p>
+                    ) : null}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void start(t.rank)}
+                    disabled={
+                      loading ||
+                      !p ||
+                      off ||
+                      starting !== null ||
+                      !boost?.signed_in
+                    }
+                    aria-label={
+                      p
+                        ? `Buy one year of ${name}, ${VISIBILITY[t.rank]}, for ${usd(p.price_cents)}`
+                        : undefined
+                    }
+                    className={cn(
+                      PRIMARY_BUTTON_CLASS,
+                      SLOT_CLASS,
+                      "h-11",
+                      off
+                        ? "bg-muted text-muted-foreground"
+                        : BUY_CLASS[t.rank],
+                    )}
+                  >
+                    {starting === t.rank ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                    ) : (
+                      "Buy"
+                    )}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
 
-      <p className="text-muted-foreground text-xs leading-relaxed">{TERMS}</p>
+          <p className="text-muted-foreground text-xs leading-relaxed">
+            {TERMS}
+          </p>
+        </>
+      )}
 
       {boost ? <OwnerBox place={place} owner={boost.owner ?? "none"} /> : null}
     </section>
@@ -269,10 +323,154 @@ function PlanFace({ rank }: { rank: number }) {
   );
 }
 
+/** THE PLAN ROWS (Pato, 2026-12-04, MESITA-5747: "no friction and no way to
+ *  pay twice for the same thing"). The place's plan first, with its end
+ *  date; then only what the server sells next (planRows): Pro and Max for a
+ *  year on Free, Max for the difference and a renewal on Pro, a renewal on
+ *  Max. A pack the server refuses is its row with one line saying why and
+ *  no button. Every amount, currency and date is the server's; the terms are
+ *  the no-refunds line from configuration (MESITA-5670) and the two fixed
+ *  facts, in the guest's language. */
+function PlanRows({
+  boost,
+  disabled,
+  starting,
+  onStart,
+}: {
+  boost: PlaceBoost;
+  disabled: boolean;
+  starting: TierRank | null;
+  onStart: (tier: TierRank) => void;
+}) {
+  const t = useT();
+  const locale = useLocale();
+  const current = currentPlan(boost);
+  const level = current?.tier ?? boost.level;
+  const rows = planRows(boost);
+  const perk = (rank: number) =>
+    t(`upgrade.perk.${rank}`, { defaultValue: VISIBILITY[rank] });
+  return (
+    <>
+      <div className={cn(BOX_CLASS, "divide-border divide-y")}>
+        <div className={ROW_CLASS}>
+          <PlanFace rank={level} />
+          <div className="min-w-0 flex-1 text-sm">
+            <p className="font-semibold">{suitePlanName(level)}</p>
+            <p className="text-muted-foreground">
+              {level === 0
+                ? perk(0)
+                : `${t("upgrade.yourPlan")} · ${perk(level)}`}
+            </p>
+            <p className="font-semibold tabular-nums">
+              {current
+                ? t("upgrade.until", {
+                    date: planDate(current.ends_at, locale),
+                  })
+                : level === 0
+                  ? usd(0)
+                  : null}
+            </p>
+          </div>
+          <span
+            className={cn(
+              SLOT_CLASS,
+              "bg-muted text-muted-foreground flex h-11 items-center justify-center rounded-lg text-sm font-semibold",
+            )}
+          >
+            {t("upgrade.now")}
+          </span>
+        </div>
+        {rows.map((row) => {
+          const { tier, kind, pack } = row;
+          const name = suitePlanName(tier);
+          const price = packPrice(pack);
+          const ends = pack.ends_at ? planDate(pack.ends_at, locale) : null;
+          const title =
+            kind === "upgrade"
+              ? t("upgrade.upgradeTo", { plan: name })
+              : kind === "renew"
+                ? t("upgrade.renew", { plan: name })
+                : name;
+          const detail =
+            kind === "upgrade"
+              ? `${perk(tier)}. ${t("upgrade.differenceOnly")}`
+              : kind === "renew"
+                ? t("upgrade.renewAfter")
+                : `${perk(tier)}, ${t("upgrade.yellowTag")}`;
+          const amount = !row.buyable
+            ? null
+            : kind === "new"
+              ? t("upgrade.forOneYear", { price })
+              : ends
+                ? t("upgrade.priceEnds", { price, date: ends })
+                : price;
+          const reason = row.buyable ? null : refusedLine(t, pack.code);
+          const action =
+            kind === "upgrade"
+              ? t("upgrade.upgrade")
+              : kind === "renew"
+                ? t("upgrade.renewButton")
+                : t("upgrade.buy");
+          return (
+            <div key={tier} className={ROW_CLASS}>
+              <PlanFace rank={tier} />
+              <div className="min-w-0 flex-1 text-sm">
+                <p className="font-semibold">{title}</p>
+                <p className="text-muted-foreground">{detail}</p>
+                {amount ? (
+                  <p className="font-semibold tabular-nums">{amount}</p>
+                ) : null}
+                {reason ? (
+                  <p className="text-foreground mt-1">{reason}</p>
+                ) : null}
+              </div>
+              {row.buyable ? (
+                <button
+                  type="button"
+                  onClick={() => onStart(tier)}
+                  disabled={disabled}
+                  aria-label={`${title}, ${amount ?? price}`}
+                  className={cn(
+                    PRIMARY_BUTTON_CLASS,
+                    SLOT_CLASS,
+                    "h-11",
+                    BUY_CLASS[tier],
+                  )}
+                >
+                  {starting === tier ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                  ) : (
+                    action
+                  )}
+                </button>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+
+      <p className="text-muted-foreground text-xs leading-relaxed">
+        {placeNoRefund(boost.no_refund, locale)} {t("upgrade.terms")}
+      </p>
+    </>
+  );
+}
+
+/** A refused pack's one line, in the guest's language; English is the
+ *  server's word (START_REFUSED). */
+function refusedLine(
+  t: ReturnType<typeof useT>,
+  code: string | undefined,
+): string {
+  const english = (code && START_REFUSED[code]) ?? "Not for sale here now.";
+  return t(`upgrade.refused.${code ?? "other"}`, { defaultValue: english });
+}
+
 /** Why this plan can't be bought, or what buying it will do: the server's words. */
 function packReason(p: RefillPack | undefined): string | null {
   if (!p) return null;
-  if (!p.available) return (p.code && START_REFUSED[p.code]) ?? "Not for sale here now.";
+  if (!p.available)
+    return (p.code && START_REFUSED[p.code]) ?? "Not for sale here now.";
   return p.notice ? `${p.notice}.` : null;
 }
 
@@ -291,11 +489,7 @@ function OwnerBox({
   const Icon = other ? Phone : ChevronRight;
   return (
     <a
-      href={
-        other
-          ? MESITA_PHONE_TEL
-          : businessClaimHref(place.id)
-      }
+      href={other ? MESITA_PHONE_TEL : businessClaimHref(place.id)}
       {...(other ? {} : { target: "_blank", rel: "noopener" })}
       className={cn(BOX_CLASS, "flex items-center gap-3 px-3 py-2.5")}
     >
@@ -347,7 +541,10 @@ function statusLines(boost: PlaceBoost | null): string[] {
   }
   const sub = boost.subscription;
   if (sub) {
-    lines.push({ tier: sub.tier, text: `${suitePlanName(sub.tier)} is this place's plan.` });
+    lines.push({
+      tier: sub.tier,
+      text: `${suitePlanName(sub.tier)} is this place's plan.`,
+    });
   }
   return lines.sort((x, y) => y.tier - x.tier).map((l) => l.text);
 }
@@ -362,7 +559,9 @@ function OwnerManaged() {
       <span className="bg-muted text-foreground flex h-14 w-14 items-center justify-center rounded-xl">
         <BadgeCheck className="h-7 w-7" aria-hidden />
       </span>
-      <h3 className={cn(SHEET_TITLE_CLASS, "mt-4")}>{t("upgrade.ownerManagesTitle")}</h3>
+      <h3 className={cn(SHEET_TITLE_CLASS, "mt-4")}>
+        {t("upgrade.ownerManagesTitle")}
+      </h3>
       <p className="text-muted-foreground mt-1.5 max-w-[30ch] text-sm leading-relaxed">
         {t("upgrade.ownerManagesLine")}
       </p>

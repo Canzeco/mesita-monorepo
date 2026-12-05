@@ -26,6 +26,7 @@
 
 import type { ReactNode } from "react";
 import { HOME_WORDMARK_CLASS } from "@/components/brand/home-wordmark";
+import { MesitaBetaTag } from "@/components/brand/MesitaBetaTag";
 import { HEADER_BAND_HEIGHT } from "@/components/consumer/nav/header-size";
 import { cn } from "@/lib/utils";
 import { LocationPicker } from "@/components/consumer/home/LocationPicker";
@@ -45,11 +46,18 @@ export function BrandHeader({ children }: { children?: ReactNode }) {
       {/* The location box's right margin is its 8px top and bottom (Pato,
           2026-11-24, MESITA-4847); 16px before. */}
       <div className={cn(HEADER_BAND_HEIGHT, "flex items-center gap-3 pr-2 pl-4")} data-home-header>
+        {/* MESITA BETA (Pato, Genesis L4, MESITA-5739): the generated Beta
+            tag inside the wordmark's span, so it takes the word's size and
+            colour; a screen reader hears "Mesita Beta". */}
         <span
           className={HOME_WORDMARK_CLASS}
           data-home-wordmark
         >
-          Mesita
+          <span aria-hidden="true">
+            Mesita
+            <MesitaBetaTag />
+          </span>
+          <span className="sr-only">Mesita Beta</span>
         </span>
         {children}
       </div>

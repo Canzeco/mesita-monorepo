@@ -2,9 +2,10 @@ import { Image } from "expo-image";
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 
+import { BetaTag } from "@/components/beta-tag";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
-import { cardVeil, colors, photoVeil } from "@/theme";
+import { cardVeil, colors, photoVeil, type as roles } from "@/theme";
 
 const TERRACE = require("../../assets/auth/terrace.jpg");
 
@@ -24,13 +25,18 @@ export function PhotoCover({ veil = photoVeil, children }: { veil?: Veil; childr
   );
 }
 
+/** The mark, the word and its generated Beta tag (MESITA-5739); a screen
+ *  reader hears "Mesita Beta". */
 export function CoverWordmark() {
   return (
-    <View style={styles.wordmark}>
+    <View style={styles.wordmark} accessible accessibilityLabel="Mesita Beta">
       <Icon strokeWidth={2.25} name="mark" size={28} color={colors.onPhoto} />
-      <Text role="coverWordmark" tone="onPhoto">
-        Mesita
-      </Text>
+      <View style={styles.word}>
+        <Text role="coverWordmark" tone="onPhoto">
+          Mesita
+        </Text>
+        <BetaTag wordmarkSize={roles.coverWordmark.fontSize} color={colors.onPhoto} />
+      </View>
     </View>
   );
 }
@@ -38,4 +44,6 @@ export function CoverWordmark() {
 const styles = StyleSheet.create({
   cover: { flex: 1, overflow: "hidden", backgroundColor: colors.photo },
   wordmark: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 8 },
+  // No gap of its own: the Beta tag carries its gap to the word.
+  word: { flexDirection: "row", alignItems: "center" },
 });

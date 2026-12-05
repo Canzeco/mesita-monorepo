@@ -183,8 +183,8 @@ select is(
 select is(pg_temp.spendable((select b from s where k = 'ch')), 12000, 'and its hold is kept for the payment');
 
 -- ── Only the service role ends a ticket ──
-select ok(not has_function_privilege('anon', 'public.pay_bill_end(uuid, text, uuid, uuid, timestamptz)', 'execute')
-  and not has_function_privilege('authenticated', 'public.pay_bill_end(uuid, text, uuid, uuid, timestamptz)', 'execute')
+select ok(not has_function_privilege('anon', 'public.pay_bill_end(uuid, text, uuid, uuid, timestamptz, text, text)', 'execute')
+  and not has_function_privilege('authenticated', 'public.pay_bill_end(uuid, text, uuid, uuid, timestamptz, text, text)', 'execute')
   and not has_function_privilege('authenticated', 'public.pay_bill_seen(uuid, text, integer, timestamptz)', 'execute')
   and not has_function_privilege('authenticated', 'public.pay_bill_open(text, uuid, uuid, text, boolean, text, timestamptz)', 'execute'),
   'no client role calls the ticket functions');

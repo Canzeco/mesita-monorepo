@@ -64,7 +64,15 @@ export type RefillPack = {
   code?: string;
   /** The place already runs at or above this tier: buying keeps it there. */
   notice?: string;
+  /** What the server would sell now (genesis_premier_plans, MESITA-5703):
+   *  a first year, Pro to Max for the difference, or one more year. With it
+   *  `price_cents` is what Checkout charges and `ends_at` the plan's end
+   *  date after paying. Absent on a refused pack and with the flag off. */
+  kind?: RefillKind;
+  ends_at?: string;
 };
+
+export type RefillKind = "new" | "upgrade" | "renew";
 
 /** Refill days running or queued: who gave them (Mesita, a code, a guest). */
 export type RefillDays = {
@@ -88,6 +96,13 @@ export type RefillPurchase = {
 
 export type PlaceBoost = {
   level: 0 | 1 | 2;
+  /** genesis_premier_plans is on (MESITA-5747): the page shows the current
+   *  plan and only what can be bought next. Absent or false: the page from
+   *  before. */
+  plans?: boolean;
+  /** The no-refunds line for what a place pays Mesita (MESITA-5670),
+   *  { en, es }; read it with placeNoRefund. */
+  no_refund?: unknown;
   signed_in: boolean;
   /** Who runs the place (MESITA-3203), never their name or email. Absent on a
    *  read kept from before it shipped. */
@@ -106,6 +121,13 @@ export const START_REFUSED: Record<string, string> = {
   unlisted: "This place is hidden on Mesita right now.",
   paid_higher: "This place's own plan is already higher.",
   cap_reached: "This place has a year of Upgrades queued already.",
+  // MESITA-5703's refusals (the server's REFILL_REFUSED words).
+  downgrade: "This place has Mesita Max running; Mesita Pro can't replace it.",
+  upgrade_needed:
+    "This place has Mesita Pro running; moving it to Mesita Max isn't open yet.",
+  no_pro: "This place's Mesita Pro has ended; reload to see the plans.",
+  in_progress:
+    "A payment for this plan at this place is already open. Try again in a few minutes.",
   stripe_unavailable: "Payments are not available right now.",
   // MESITA-5668's refusal, in the words of the Upgrade page's owner state
   // (MESITA-5730).
@@ -149,6 +171,53 @@ export function usd(cents: number): string {
   return moneyLabel(cents, "USD");
 }
 
+/** One row the Upgrade page may sell (MESITA-5747). `kind` is the server's;
+ *  on a refused pack, which carries none, it is what the row would have
+ *  been, so the row still says "Renew Mesita Max" beside why it can't. */
+export type PlanRow = {
+  tier: TierRank;
+  kind: RefillKind;
+  pack: RefillPack;
+  /** A button shows only on a pack the server sells now. */
+  buyable: boolean;
+};
+
+/** What the page offers after the current plan, decided by the server's
+ *  packs alone: never a tier below the plan running (Pato, 2026-12-04:
+ *  "upgrades only go up"), so a Max place shows no Pro row, and a refused
+ *  pack (a renewal already queued: cap_reached) is a row with no button,
+ *  so nothing is paid twice. No plan: Pro, then Max. A plan: the upgrade
+ *  first, then the renewal. */
+export function planRows(
+  boost: Pick<PlaceBoost, "level" | "refill" | "packs">,
+): PlanRow[] {
+  const current = currentPlan(boost);
+  const level = current?.tier ?? boost.level;
+  const rows: PlanRow[] = [];
+  for (const tier of [1, 2] as const) {
+    const pack = boost.packs.find((p) => p.tier === tier);
+    if (!pack) continue;
+    if (tier < level || pack.code === "downgrade") continue;
+    const kind: RefillKind =
+      pack.kind ??
+      (level === tier
+        ? "renew"
+        : level === 1 && tier === 2
+          ? "upgrade"
+          : "new");
+    rows.push({ tier, kind, pack, buyable: pack.available && !!pack.kind });
+  }
+  const order: Record<RefillKind, number> = { new: 0, upgrade: 1, renew: 2 };
+  return rows.sort((a, b) => order[a.kind] - order[b.kind] || a.tier - b.tier);
+}
+
+/** An amount in the one money format with the server's currency. */
+export function packPrice(
+  p: Pick<RefillPack, "price_cents" | "currency">,
+): string {
+  return moneyLabel(p.price_cents, p.currency || "USD");
+}
+
 /** "Nov 14". */
 export function shortDate(iso: string | null): string {
   if (!iso) return "soon";
@@ -156,4 +225,61 @@ export function shortDate(iso: string | null): string {
     month: "short",
     day: "numeric",
   });
+}
+
+/** A plan's end date with its year, in the guest's language and in UTC like
+ *  the server's Checkout line: "Dec 3, 2027", "3 dic 2027". */
+export function planDate(iso: string, locale: string): string {
+  return new Date(iso).toLocaleDateString(
+    isSpanish(locale) ? "es-MX" : "en-US",
+    {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      timeZone: "UTC",
+    },
+  );
+}
+
+const isSpanish = (locale: string | null | undefined) =>
+  (locale ?? "").toLowerCase().startsWith("es");
+
+/** Only for a read that lacks the line (an older server): the server's
+ *  default (_shared/wallet/checkout-copy.ts `place_no_refund`), never the
+ *  live wording, which Admin › Offers edits. */
+const PLACE_NO_REFUND_FALLBACK = {
+  en: "No refunds once the place is added or the plan starts.",
+  es: "No hay reembolsos una vez agregado el lugar o iniciado el plan.",
+} as const;
+
+/** The read's `no_refund` in the guest's language ("es…" reads Spanish, any
+ *  other English), else the default. */
+export function placeNoRefund(
+  raw: unknown,
+  locale: string | null | undefined,
+): string {
+  const lang = isSpanish(locale) ? "es" : "en";
+  const w =
+    raw && typeof raw === "object"
+      ? (raw as Record<string, unknown>)[lang]
+      : undefined;
+  return typeof w === "string" && w.trim() !== ""
+    ? w.trim()
+    : PLACE_NO_REFUND_FALLBACK[lang];
+}
+
+/** The tier the place runs now and the day it ends: the latest end among its
+ *  running days of that tier. Null on Free or with no row of that tier (a
+ *  read from before the days). */
+export function currentPlan(
+  boost: Pick<PlaceBoost, "level" | "refill">,
+): { tier: 1 | 2; ends_at: string } | null {
+  if (boost.level !== 1 && boost.level !== 2) return null;
+  const rows = boost.refill.filter((r) => r.tier === boost.level);
+  if (rows.length === 0) return null;
+  const ends_at = rows.reduce(
+    (max, r) => (r.ends_at > max ? r.ends_at : max),
+    rows[0].ends_at,
+  );
+  return { tier: boost.level, ends_at };
 }
