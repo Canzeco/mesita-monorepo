@@ -724,7 +724,11 @@ const REFUSALS: Record<string, [number, string]> = {
 
 export function billRefusal(r: Record<string, unknown>): { status: number; body: Record<string, unknown> } {
   const code = typeof r.code === "string" ? r.code : "refused";
-  const [status, error] = REFUSALS[code] ?? [409, "That did not go through. Try again."];
+  // MESITA-5949: pay_bill_send answers code_needed itself; with code_step
+  // no_codes the sentence says why no code can be typed.
+  const [status, error] = code === "code_needed" && r.code_step === "no_codes"
+    ? [REFUSALS.code_needed[0], REFUSALS.no_codes[1]]
+    : REFUSALS[code] ?? [409, "That did not go through. Try again."];
   const { ok: _ok, ...detail } = r;
   return { status, body: { ...detail, ok: false, code, error } };
 }
@@ -807,7 +811,10 @@ export async function readBillCode(admin: SupabaseClient, b: Pick<BillRow, "plac
  *  needed or no_codes, else null (flag off, a code on the bill, or a bill
  *  this place cannot see, which pay_bill_send refuses as before). Fails
  *  closed (MESITA-5933): when the flag cannot be read, the refusal is 503
- *  code_unchecked and nothing is sent, never a bill with no code. */
+ *  code_unchecked and nothing is sent, never a bill with no code.
+ *  The early answer only: pay_bill_send checks the code again under the
+ *  bill's lock and refuses code_needed itself (MESITA-5949), so a direct
+ *  call, or a code check racing this read, never sends a bill with no code. */
 export async function billCodeRefusal(admin: SupabaseClient, billId: string, placeId: string): Promise<{ status: number; body: Record<string, unknown> } | null> {
   let on: boolean;
   try {
@@ -820,9 +827,7 @@ export async function billCodeRefusal(admin: SupabaseClient, billId: string, pla
   const bill = await readBill(admin, billId);
   if (!bill || bill.place_id !== placeId || bill.waiter_code_id) return null;
   const step = (await placeHasActiveCode(admin, placeId)) ? "needed" : "no_codes";
-  const r = billRefusal({ code: "code_needed", code_step: step });
-  if (step === "no_codes") r.body.error = REFUSALS.no_codes[1];
-  return r;
+  return billRefusal({ code: "code_needed", code_step: step });
 }
 
 /** service-bill-code's door (MESITA-5933): the body's shape, then the scan

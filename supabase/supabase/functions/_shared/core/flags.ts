@@ -104,7 +104,7 @@ export const FLAGS = {
   waiter_codes: {
     about: "Pay Bill: the waiter types their waiter code on each bill before it is sent; too many wrong codes end the checkout.",
     reader:
-      "service-bill-code (_shared/bills/pay-bill.ts billCodeDoor): off, 404 not_available, after the scan token; service-bill-get (readBillCode): code_step off | needed | done | no_codes and the waiter's name; service-bill-send (billCodeRefusal): on, a bill with no code is refused code_needed; the flag unread, refused 503 code_unchecked (MESITA-5773, MESITA-5933)",
+      "service-bill-code (_shared/bills/pay-bill.ts billCodeDoor): off, 404 not_available, after the scan token; service-bill-get (readBillCode): code_step off | needed | done | no_codes and the waiter's name; service-bill-send (billCodeRefusal): on, a bill with no code is refused code_needed; the flag unread, refused 503 code_unchecked (MESITA-5773, MESITA-5933); pay_bill_send in the database (internal.waiter_codes_on()): on, a bill with no code of its own place is refused code_needed under the bill's lock, and a failed flag read aborts the send (MESITA-5949)",
   },
   // Spec C4 and G point 7: no Instagram account is verified in Genesis. The
   // DM proof stays built behind this switch for the day it comes back.

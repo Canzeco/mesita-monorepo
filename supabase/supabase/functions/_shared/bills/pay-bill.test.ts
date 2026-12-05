@@ -921,14 +921,41 @@ Deno.test("MESITA-5773: flag off, the read is code_step off and Send reads nothi
   assertEquals([v.code_step, v.waiter_name], ["off", null]);
 });
 
+/** Runs `f` with Date.now() at NOW. MESITA-5949: endTicket's log line counts
+ *  secs_since_created from the wall clock, so on a run whose clock made that
+ *  number contain a typed code (8642 one day) the secrecy check below failed.
+ *  At NOW the line reads the same on every run. */
+async function atNow<T>(f: () => Promise<T>): Promise<T> {
+  const real = Date.now;
+  Date.now = () => NOW;
+  try {
+    return await f();
+  } finally {
+    Date.now = real;
+  }
+}
+
 Deno.test("MESITA-5773: the code never appears in a log line, an answer or an error", async () => {
   const db = await codeDb({ flag: true, limit: { max: 2, enabled: true }, codes: [{ name: "Beto", digits: "4321" }] });
   const answers = [];
-  for (const typed of ["8642", "9753", "4321"]) answers.push(await captured(db.lines, () => checkBillCode(db.admin, KEY, BILL_ID, PLACE, typed, NOW)));
+  for (const typed of ["8642", "9753", "4321"]) answers.push(await atNow(() => captured(db.lines, () => checkBillCode(db.admin, KEY, BILL_ID, PLACE, typed, NOW))));
   const hashes = await Promise.all(["8642", "9753", "4321"].map((d) => waiterCodeHash(KEY, PLACE, d)));
   const text = JSON.stringify([db.lines, answers]);
   for (const secret of ["8642", "9753", "4321", ...hashes]) assertEquals(text.includes(secret), false, secret);
   assertEquals(db.lines.length > 0, true);
+  // The ending's line is the clock-free one: the bill ended 0 s after it opened.
+  assertEquals(db.lines.some((l) => l.includes('"secs_since_created":0')), true);
+});
+
+Deno.test("MESITA-5949: pay_bill_send's own code_needed reads as the Edge Function's, step and sentence (auth)", () => {
+  assertEquals(billRefusal({ ok: false, code: "code_needed", code_step: "needed" }), {
+    status: 409,
+    body: { code_step: "needed", ok: false, code: "code_needed", error: "Type your waiter code first" },
+  });
+  assertEquals(billRefusal({ ok: false, code: "code_needed", code_step: "no_codes" }), {
+    status: 409,
+    body: { code_step: "no_codes", ok: false, code: "code_needed", error: "This place has no waiter codes yet. Ask the owner to create them." },
+  });
 });
 
 // ── MESITA-5933: the code holds before the switch goes on ──────────────────
