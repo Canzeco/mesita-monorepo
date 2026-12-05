@@ -11,16 +11,20 @@
 // writes the cached profile first, so the app switches on the tap, then
 // saves `locale` through consumer-profile-update (Device language saves
 // null). Saves run one after the other, so the server ends on the last tap;
-// a refused save puts the previous choice back, and only the last tap's
+// a refused save puts back the locale the server last kept, and only the last tap's
 // failure may do so.
 
 import { useLocales } from "expo-localization";
 import { useCallback, useEffect, useMemo } from "react";
 import { Alert } from "react-native";
 
-import { setMyProfile, useMyProfile } from "@/features/auth";
+import { patchMyProfile, setMyProfile, useMyProfile } from "@/features/auth";
 import i18n from "@/lib/i18n/config";
-import { activeLanguage, deviceLanguage, type AppLanguage } from "@/lib/i18n/language";
+import {
+  activeLanguage,
+  deviceLanguage,
+  type AppLanguage,
+} from "@/lib/i18n/language";
 
 import { saveLanguage } from "./hub";
 
@@ -44,8 +48,11 @@ function usePhoneLanguage(): AppLanguage {
 }
 
 // Module state, not a ref: the root layout and the Settings row are two
-// readers of one queue.
+// readers of one queue. `confirmed` is the locale the server last kept: a
+// refused last save puts it back, not the previous tap's unsaved choice.
 let latest = 0;
+let pending = 0;
+let confirmed: AppLanguage | null = null;
 let saving: Promise<unknown> = Promise.resolve();
 
 export function useGuestLanguage(): GuestLanguage {
@@ -58,26 +65,36 @@ export function useGuestLanguage(): GuestLanguage {
   const choose = useCallback(
     (next: AppLanguage | null) => {
       if (!profile) return;
-      const before = profile.locale ?? null;
+      const guestId = profile.id;
+      if (pending === 0) confirmed = profile.locale ?? null;
+      pending += 1;
       const turn = ++latest;
-      setMyProfile({ ...profile, locale: next });
+      patchMyProfile(guestId, { locale: next });
       const save = saving.then(() => saveLanguage(next));
       saving = save.catch(() => undefined);
-      save.then(
-        (saved) => {
-          if (turn === latest) setMyProfile(saved);
-        },
-        () => {
-          if (turn !== latest) return;
-          setMyProfile({ ...profile, locale: before });
-          Alert.alert(i18n.t("settings.languageNotSaved"));
-        },
-      );
+      save
+        .then(
+          (saved) => {
+            confirmed = saved.locale ?? null;
+            if (turn === latest) setMyProfile(saved);
+          },
+          () => {
+            if (turn !== latest) return;
+            patchMyProfile(guestId, { locale: confirmed });
+            Alert.alert(i18n.t("settings.languageNotSaved"));
+          },
+        )
+        .finally(() => {
+          pending -= 1;
+        });
     },
     [profile],
   );
 
-  return useMemo(() => ({ enabled, active, device, choice, choose }), [enabled, active, device, choice, choose]);
+  return useMemo(
+    () => ({ enabled, active, device, choice, choose }),
+    [enabled, active, device, choice, choose],
+  );
 }
 
 /** Mounted once by the root layout: i18next follows the guest's language. */
