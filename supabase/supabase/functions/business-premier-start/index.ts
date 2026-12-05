@@ -15,7 +15,7 @@
 // (Checkout's return, `session_id`), consumer-premier-refill-get, Stripe's
 // webhook or cron-premier-sync sees the Checkout paid.
 //
-// Body: { place_id: uuid, tier: 1 | 2, return_url: string }
+// Body: { place_id: uuid, tier: 1 | 2, return_url: string, partner_code?: string }
 //   return_url is the place's Premier page: https://<host>.mesita.ai/places/<place_id>/premier
 // Response: { ok: true, url: string, notice?: string, resumed?: true }
 //         | { ok: false, code: "not_found" | "archived" | "unlisted" | "paid_higher" | "cap_reached"
@@ -26,6 +26,14 @@
 //         | 404 { ok: false, code: "not_available", error } (genesis_premier_plans off)
 //         | 409 { ok: false, code: "in_progress", error }
 //         | 503 { ok: false, code: "stripe_unavailable", error }
+//
+// partner_code?: string (MESITA-5752, behind genesis_partners): a partner's
+// code takes 10% off the amount the server named, rounded half up, checked
+// again here (the place's own owner's code is own_code). Refused:
+// { ok: false, code: "not_found" | "expired" | "own_code", error, message: { en, es } },
+// no purchase, no Checkout. Applied: the answer adds partner_code, list_cents,
+// discount_cents. Flag off: ignored, the answer adds partner_code: "not_available".
+// A discounted amount under Stripe's minimum: { ok: false, code: "below_minimum" }.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJson, serveJson } from "../_shared/core/http.ts";

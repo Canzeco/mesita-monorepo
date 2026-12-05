@@ -15,6 +15,15 @@
 // (startOwnerRefill: the owner, the Business Console's Premier page). Kind,
 // amount, refusals, the purchase row (consumer_id is the buyer) and settling
 // are the same for both.
+//
+// A partner code (MESITA-5752, behind genesis_partners): the body's optional
+// `partner_code` is checked here again (code.ts partnerCodeForStart, the
+// place being paid for named, so its owner's own code is refused). A refused
+// code answers its word and opens nothing. A valid one takes 10% off the
+// amount the server named (pack, upgrade difference or renewal), rounded
+// half up; the row stores the code, the list amount and the discount, and
+// Stripe charges the rest. Flag off: the code is ignored and the answer
+// carries partner_code: "not_available".
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -44,6 +53,8 @@ import {
 import { boostLivemode, boostStripeKey, isAllowedReturnUrl, type StripeCall, stripeClient } from "../integrations/stripe/stripe.ts";
 import { ensureCustomer } from "./boost-writes.ts";
 import { flagOn } from "../core/flags.ts";
+import { MIN_CHARGE_CENTS } from "../wallet/money.ts";
+import { partnerAnswerFields, partnerCodeForStart, partnerCodeRefusalBody, partnerPrice, type StartPartnerCode } from "../partners/code.ts";
 
 type Seat = Pick<ManagerRow, "consumer_id" | "role" | "revoked_at" | "expires_at">;
 
@@ -113,6 +124,9 @@ async function twinAnswer(
   userId: string,
   nowMs: number,
   mayClear: boolean,
+  /** The code this start pays with; the same guest's open Checkout at another
+   *  price (another code, or none) is closed, not resumed (MESITA-5752). */
+  code: string | null = null,
 ): Promise<"clear" | Response> {
   const sessionId = twin.stripe_checkout_session_id;
   if (!sessionId) {
@@ -124,6 +138,16 @@ async function twinAnswer(
   }
   const session = await stripe("GET", `checkout/sessions/${encodeURIComponent(sessionId)}`);
   if (session.status === "open" && session.payment_status !== "paid") {
+    if (twin.consumer_id === userId && mayClear && (twin.partner_code ?? null) !== code) {
+      try {
+        await stripe("POST", `checkout/sessions/${encodeURIComponent(sessionId)}/expire`);
+      } catch {
+        // Paid or closed meanwhile: Stripe's word stands, this start waits.
+        return refused("in_progress", 409);
+      }
+      await expireOpenRefill(admin, twin.id);
+      return "clear";
+    }
     if (twin.consumer_id === userId && typeof session.url === "string") {
       return json({ ok: true, url: session.url, resumed: true });
     }
@@ -160,13 +184,27 @@ export async function startRefill(
   const { stripe, livemode } = money;
   if (!stripe) return json({ ok: false, code: "stripe_unavailable", error: REFILL_REFUSED.stripe_unavailable }, 503);
 
+  // The partner code, checked again here (MESITA-5752). A refused code opens
+  // nothing; it never falls back to the full price.
+  let partner: StartPartnerCode;
+  try {
+    partner = await partnerCodeForStart(admin, { raw: start.partnerCode, payerId: userId, placeId: start.placeId });
+  } catch (err) {
+    console.error(`[${door}] partner_code_failed`, err);
+    return json({ ok: false, code: "partner_code_unavailable", error: "The code could not be checked. Try again." }, 503);
+  }
+  if (partner.status === "not_found" || partner.status === "expired" || partner.status === "own_code") {
+    return json(partnerCodeRefusalBody(partner.status));
+  }
+  const code = partner.status === "ok" ? partner.code : null;
+
   let offer: RefillOffer | undefined;
   if (plans) {
     // One open purchase per place and tier: an earlier one is resumed,
     // waited for, or cleared when it ended.
     const nowMs = Date.now();
     for (const twin of await openPurchases(admin, start.placeId, start.tier, livemode)) {
-      const answer = await twinAnswer(admin, stripe, twin, userId, nowMs, true);
+      const answer = await twinAnswer(admin, stripe, twin, userId, nowMs, true, code);
       if (answer !== "clear") return answer;
     }
     const priced = await refillOffer(admin, start.placeId, start.tier, check);
@@ -174,15 +212,22 @@ export async function startRefill(
     offer = priced.offer;
   }
 
+  // 10% off what the server named, the whole payment (MESITA-5752).
+  const price = partnerPrice(offer ? offer.amount_cents : REFILL_PACK_CENTS[start.tier], code);
+  if (code && price.charge_cents < (MIN_CHARGE_CENTS[PREMIER_CURRENCY] ?? 0)) {
+    return json({ ok: false, code: "below_minimum", error: "This amount is below Stripe's minimum charge." });
+  }
+
   const { data: row, error: insertErr } = await insertRefillPurchase(admin, {
     consumer_id: userId,
     place_id: start.placeId,
     tier: start.tier,
     days: offer ? offer.days : REFILL_PACK_DAYS,
-    amount_cents: offer ? offer.amount_cents : REFILL_PACK_CENTS[start.tier],
+    amount_cents: price.charge_cents,
     currency: PREMIER_CURRENCY,
     livemode,
     ...(offer ? { kind: offer.kind } : {}),
+    ...(code ? { partner_code: code, list_amount_cents: price.list_cents, discount_cents: price.discount_cents } : {}),
   });
   if (insertErr || !row) return json({ ok: false, error: `purchase_insert: ${insertErr?.message ?? "no row"}` }, 500);
   const purchaseId = row.id as string;
@@ -216,6 +261,7 @@ export async function startRefill(
         returnUrl: start.returnUrl,
         nowSec: Math.floor(Date.now() / 1000),
         ...(offer ? { offer } : {}),
+        ...(code ? { price } : {}),
       }),
       { idempotencyKey: `refill-checkout:${purchaseId}` },
     );
@@ -228,7 +274,7 @@ export async function startRefill(
       const { error, written } = await setRefillSession(admin, purchaseId, sessionId);
       if (!error && written) {
         const notice = (offer && upgradeNotice(offer)) ?? refillNotice(check, start.tier);
-        return json({ ok: true, url: session.url, ...(notice ? { notice } : {}) });
+        return json({ ok: true, url: session.url, ...(notice ? { notice } : {}), ...partnerAnswerFields(partner, price) });
       }
       if (!error) {
         // Another start expired this purchase while Stripe was slow: a payment

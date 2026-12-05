@@ -10,6 +10,11 @@ import { fakeAdmin, type FakeOp, type FakeResult } from "../testing/fake-admin.t
 import {
   answerPartnerCodeCheck,
   checkPartnerCode,
+  discountedLines,
+  partnerAnswerFields,
+  partnerCodeForStart,
+  partnerDiscountCents,
+  partnerPrice,
   normalizePartnerCode,
   PARTNER_COMMISSION_PERCENT,
   PARTNER_DISCOUNT_PERCENT,
@@ -210,4 +215,89 @@ Deno.test("each check asks the limit for its own slot; a refused slot answers 42
     console.warn = warn;
   }
   assertEquals(rpcs.length, 2);
+});
+
+// ── The discount at a start (MESITA-5752) ──────────────────────────────────
+
+Deno.test("money: 10% off rounded half up in minor units: 99900 → 89910, 1000 → 900, 49315 → 44383", () => {
+  assertEquals(partnerPrice(99900, "MESA2026"), { partner_code: "MESA2026", list_cents: 99900, discount_cents: 9990, charge_cents: 89910 });
+  assertEquals(partnerPrice(1000, "MESA2026").charge_cents, 900);
+  assertEquals(partnerPrice(1_000_000, "MESA2026").charge_cents, 900_000, "MX$10,000 costs MX$9,000");
+  // The upgrade quote: 4931.5 rounds half up to 4932.
+  assertEquals(partnerDiscountCents(49315), 4932);
+  assertEquals(partnerPrice(49315, "MESA2026").charge_cents, 44383);
+  assertEquals(partnerDiscountCents(5), 1, "0.5 rounds up");
+  assertEquals(partnerDiscountCents(4), 0, "0.4 rounds down");
+});
+
+Deno.test("money: no code is no discount, the list is the charge", () => {
+  assertEquals(partnerPrice(10900, null), { partner_code: null, list_cents: 10900, discount_cents: 0, charge_cents: 10900 });
+});
+
+Deno.test("money: the discount spread over a payment's lines adds up to the discounted total, to the cent", () => {
+  for (const [place, plan] of [[1000, 9900], [1000, 99900], [100, 9900], [55, 9900], [1000, 0], [1, 49315]]) {
+    const list = place + plan;
+    const price = partnerPrice(list, "MESA2026");
+    const lines = discountedLines([place, plan], price.discount_cents);
+    assertEquals(lines[0] + lines[1], price.charge_cents, `${place}+${plan}`);
+    assert(lines[0] <= place && lines[1] <= plan && lines.every((l) => l >= 0), `${place}+${plan}`);
+  }
+  assertEquals(discountedLines([1000, 9900], 1090), [900, 8910]);
+});
+
+function startDb(codes: Row[], opts: { flag: boolean }, owners: Array<{ place_id: string; consumer_id: string }> = []) {
+  const inner = db(codes, owners);
+  return (op: FakeOp): FakeResult => {
+    if (op.table === "app_config") return { data: { feature_flags: { genesis_partners: opts.flag } } };
+    return inner(op);
+  };
+}
+
+Deno.test("start: no code sent reads nothing; flag off ignores a sent code as not_available", async () => {
+  for (const raw of [undefined, null, "", "   "]) {
+    const { client, ops } = fakeAdmin({ table: startDb([codeRow()], { flag: true }) });
+    assertEquals(await partnerCodeForStart(client, { raw, payerId: PAYER }, NOW), { status: "none" });
+    assertEquals(ops.length, 0, "no read without a code");
+  }
+  const { client, ops } = fakeAdmin({ table: startDb([codeRow()], { flag: false }) });
+  assertEquals(await partnerCodeForStart(client, { raw: "MESA2026", payerId: PAYER }, NOW), { status: "not_available" });
+  assert(ops.every((o) => o.table !== "partner_codes"), "the flag off never reads a code");
+  assertEquals(partnerAnswerFields({ status: "not_available" }, { list_cents: 0, discount_cents: 0 }), { partner_code: "not_available" });
+});
+
+Deno.test("start: a code is checked again on the server: ok, not_found, expired, deactivated, own code, the place's owner", async () => {
+  const check = (rows: Row[], raw: unknown, payerId = PAYER, placeId: string | null = null, owners: Array<{ place_id: string; consumer_id: string }> = []) =>
+    partnerCodeForStart(fakeAdmin({ table: startDb(rows, { flag: true }, owners) }).client, { raw, payerId, placeId }, NOW);
+  assertEquals(await check([codeRow()], "mesa2026"), { status: "ok", code: "MESA2026" });
+  assertEquals(await check([codeRow()], "NOPE2026"), { status: "not_found" });
+  assertEquals(await check([codeRow()], 42), { status: "not_found" });
+  assertEquals(await check([codeRow({ expires_at: "2026-12-01T00:00:00Z" })], "MESA2026"), { status: "expired" });
+  assertEquals(await check([codeRow({ deactivated_at: "2026-12-02T00:00:00Z" })], "MESA2026"), { status: "not_found" });
+  assertEquals(await check([codeRow()], "MESA2026", PARTNER_ACCOUNT), { status: "own_code" });
+  assertEquals(await check([codeRow()], "MESA2026", PAYER, PLACE, [{ place_id: PLACE, consumer_id: PARTNER_ACCOUNT }]), { status: "own_code" });
+});
+
+Deno.test("the discount reaches only what a place pays Mesita: the three starts call it, no voucher path does", async () => {
+  const root = new URL("../../", import.meta.url);
+  const callers: string[] = [];
+  const walk = async (dir: URL, rel: string) => {
+    for await (const e of Deno.readDir(dir)) {
+      const path = `${rel}${e.name}`;
+      if (e.isDirectory) await walk(new URL(`${e.name}/`, dir), `${path}/`);
+      else if (e.name.endsWith(".ts") && !e.name.endsWith(".test.ts") && path !== "_shared/partners/code.ts") {
+        const text = await Deno.readTextFile(new URL(e.name, dir));
+        if (/partnerCodeForStart\(|partnerPrice\(/.test(text)) callers.push(path);
+      }
+    }
+  };
+  await walk(root, "");
+  assertEquals(callers.sort(), [
+    "_shared/places/place-create-checkout.ts",
+    "_shared/places/place-create-payment.ts",
+    "_shared/premier/refill-checkout.ts",
+  ]);
+  for (const f of ["consumer-voucher-buy/index.ts", "_shared/wallet/vouchers.ts"]) {
+    const text = await Deno.readTextFile(new URL(f, root));
+    assert(!/partner_code|partnerCode/.test(text), `${f} takes no partner code`);
+  }
 });

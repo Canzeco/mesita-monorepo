@@ -18,14 +18,22 @@
 //         of Premier Pro (1) or Max (2), one payment (MESITA-5712); the
 //         server prices both parts, the client never sends a price. A plan
 //         while genesis_premier_plans is off answers `plans_off`.
+//       partner_code?: string  (MESITA-5752, behind genesis_partners) a
+//         partner's code: 10% off the whole payment, rounded half up, checked
+//         again here. Refused: not_found · expired · own_code, no Checkout.
+//         Flag off: ignored, and the answer carries partner_code: "not_available".
 // Response (HTTP 200 unless noted):
 //   { ok: true, exists: true, place: { id, slug } }
 //   { ok: true, url, row_id, amount_cents, currency: "usd" }
-//     (+ plan, place_cents, plan_cents when a plan was bought)
+//     (+ plan, place_cents, plan_cents when a plan was bought; amount_cents
+//      and the parts are what Stripe charges)
+//     (+ partner_code, list_cents, discount_cents when a code applied)
+//   { ok: false, code: "not_found" | "expired" | "own_code", error, message: { en, es } }
+//   { ok: false, code: "below_minimum", error }
 //   { ok: false, code: "free_mode" | "sign_in" | "create_off" | "too_many_open"
 //                    | "slow_down" | "invalid" | "plans_off", error }
 //   { ok: false, code: "create_quota_exceeded", error, retry_at }
-//   503 { ok: false, code: "stripe_unavailable" | "limit_unavailable", error }
+//   503 { ok: false, code: "stripe_unavailable" | "limit_unavailable" | "partner_code_unavailable", error }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
@@ -57,5 +65,11 @@ serveJson("consumer-place-create-start", async (req) => {
   const plan = parsePlan(body.plan);
   if (plan === null) return json({ ok: false, code: "invalid", error: "plan must be 0, 1 or 2" });
 
-  return await startPlaceCreateCheckout({ ...ctx, headers: req.headers }, { googlePlaceId, name, returnUrl, plan });
+  return await startPlaceCreateCheckout({ ...ctx, headers: req.headers }, {
+    googlePlaceId,
+    name,
+    returnUrl,
+    plan,
+    partnerCode: body.partner_code,
+  });
 });

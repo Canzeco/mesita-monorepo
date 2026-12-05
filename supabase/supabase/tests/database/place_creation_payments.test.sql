@@ -40,11 +40,11 @@ select ok(
   'place_create_ip_hits is EF-only'
 );
 select ok(
-  not has_function_privilege('anon', 'public.place_create_open(uuid, text, text, integer, boolean, integer, smallint, integer, integer)', 'EXECUTE')
-    and not has_function_privilege('authenticated', 'public.place_create_open(uuid, text, text, integer, boolean, integer, smallint, integer, integer)', 'EXECUTE')
+  not has_function_privilege('anon', 'public.place_create_open(uuid, text, text, integer, boolean, integer, smallint, integer, integer, text, integer, integer)', 'EXECUTE')
+    and not has_function_privilege('authenticated', 'public.place_create_open(uuid, text, text, integer, boolean, integer, smallint, integer, integer, text, integer, integer)', 'EXECUTE')
     and not has_function_privilege('anon', 'public.place_create_ip_take(text, integer)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.place_create_ip_take(text, integer)', 'EXECUTE')
-    and has_function_privilege('service_role', 'public.place_create_open(uuid, text, text, integer, boolean, integer, smallint, integer, integer)', 'EXECUTE')
+    and has_function_privilege('service_role', 'public.place_create_open(uuid, text, text, integer, boolean, integer, smallint, integer, integer, text, integer, integer)', 'EXECUTE')
     and has_function_privilege('service_role', 'public.place_create_ip_take(text, integer)', 'EXECUTE'),
   'the open and the IP take are service-role only'
 );
@@ -120,7 +120,7 @@ select is(
 );
 select ok(
   (select prosecdef and proconfig @> array['search_path=public']
-     from pg_proc where oid = 'public.place_create_open(uuid, text, text, integer, boolean, integer, smallint, integer, integer)'::regprocedure),
+     from pg_proc where oid = 'public.place_create_open(uuid, text, text, integer, boolean, integer, smallint, integer, integer, text, integer, integer)'::regprocedure),
   'place_create_open is security definer with a pinned search_path'
 );
 select is(

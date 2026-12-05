@@ -1,0 +1,268 @@
+// MESITA-5752 — a partner code on the Premier starts (consumer-premier-refill-start
+// and business-premier-start share startRefill). Against an in-memory
+// database and a recording Stripe: 10% off the amount the server named,
+// rounded half up (a year of Max 99900 → 89910; the upgrade quote 49315 →
+// 44383); the row stores code, list and discount; a refused code opens no
+// row and no Checkout; flag off ignores the code and says not_available; a
+// session paid at the list price for a discounted row is never settled; the
+// same guest's open Checkout at another price is closed, not resumed.
+
+import { assert, assertEquals } from "jsr:@std/assert@1";
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import type { AuthedUser } from "../core/auth.ts";
+import type { StripeCall } from "../integrations/stripe/stripe.ts";
+import { startOwnerRefill, startRefill } from "./refill-checkout.ts";
+import { parseRefillStart, type RefillPurchase, settleRefillPurchase } from "./premier-purchase.ts";
+
+const PLACE = "00000000-0000-4000-8000-0000000000aa";
+const OWNER = "00000000-0000-4000-8000-00000000d001";
+const PARTNER = "00000000-0000-4000-8000-00000000d009";
+const RETURN = `https://business.mesita.ai/places/${PLACE}/premier`;
+const PRO_ENDS = "2027-06-22T12:00:00Z";
+const YEAR_ON = "2027-12-05T12:00:00Z";
+
+type Row = Record<string, unknown> & { id: string };
+type Place = { kind: "new" | "upgrade" | "renew"; level: 0 | 1 | 2 };
+
+function codeRow(code: string, over: Partial<{ expires_at: string; deactivated_at: string | null; consumer_id: string }> = {}): Row {
+  return {
+    id: code,
+    code,
+    expires_at: over.expires_at ?? "2027-11-01T00:00:00Z",
+    deactivated_at: over.deactivated_at ?? null,
+    partner: { consumer_id: over.consumer_id ?? PARTNER, deactivated_at: null },
+  };
+}
+
+function world(place: Place, opts: { partners: boolean }) {
+  const tables: Record<string, Row[]> = {
+    place_members: [
+      { id: "m1", place_id: PLACE, consumer_id: OWNER, method: "google", role: "owner", verified_at: "2026-11-01T00:00:00Z", expires_at: "infinity", revoked_at: null },
+    ],
+    premier_refill_purchases: [],
+    partner_codes: [
+      codeRow("MESA2026"),
+      codeRow("OLD2025", { expires_at: "2026-01-01T00:00:00Z" }),
+      codeRow("OFF2026", { deactivated_at: "2026-11-30T00:00:00Z" }),
+      codeRow("MINE2026", { consumer_id: OWNER }),
+    ],
+  };
+  const rpcs: string[] = [];
+  let seq = 0;
+  const admin = {
+    rpc: async (name: string, args: Record<string, unknown>) => {
+      rpcs.push(name);
+      await Promise.resolve();
+      if (name === "premier_refill_check") {
+        const tier = args.p_tier as number;
+        const kind = place.kind === "upgrade" && tier === 1 ? "renew" : place.kind;
+        return {
+          data: { result: "ok", kind, level: place.level, name: "Bar", already: kind === "renew", until: kind === "upgrade" ? PRO_ENDS : YEAR_ON },
+          error: null,
+        };
+      }
+      if (name === "premier_upgrade_quote") {
+        return { data: { result: "ok", days_left: 200, ends_at: PRO_ENDS, amount_cents: 49315 }, error: null };
+      }
+      if (name === "premier_refill_settle") {
+        const row = tables.premier_refill_purchases.find((r) => r.id === args.p_purchase_id)!;
+        row.status = "granted";
+        row.ends_at = YEAR_ON;
+        return { data: { outcome: "granted", replayed: false }, error: null };
+      }
+      throw new Error(`unexpected rpc ${name}`);
+    },
+    from: (table: string) => {
+      const filters: Array<(r: Row) => boolean> = [];
+      let insert: Record<string, unknown> | null = null;
+      let patch: Record<string, unknown> | null = null;
+      const matching = () => (tables[table] ?? []).filter((r) => filters.every((f) => f(r)));
+      const run = async () => {
+        await Promise.resolve();
+        if (table === "app_config") {
+          return { data: { feature_flags: { genesis_premier_plans: true, genesis_partners: opts.partners }, money_config: null }, error: null };
+        }
+        if (!(table in tables)) return { data: null, error: null };
+        if (insert) {
+          const row = {
+            id: `pur-${++seq}`,
+            status: "open",
+            stripe_checkout_session_id: null,
+            stripe_payment_intent_id: null,
+            refusal_code: null,
+            ends_at: null,
+            partner_code: null,
+            list_amount_cents: null,
+            discount_cents: 0,
+            created_at: new Date(Date.now() + seq).toISOString(),
+            ...insert,
+          } as Row;
+          tables[table].push(row);
+          return { data: { id: row.id }, error: null };
+        }
+        if (patch) {
+          const hit = matching();
+          for (const r of hit) Object.assign(r, patch);
+          return { data: hit.map((r) => ({ id: r.id, status: r.status })), error: null };
+        }
+        return { data: matching().map((r) => ({ ...r })), error: null };
+      };
+      const c: Record<string, unknown> = {};
+      for (const m of ["select", "order", "limit", "gt", "lt", "upsert"]) c[m] = () => c;
+      c.eq = (k: string, v: unknown) => (filters.push((r) => r[k] === v), c);
+      c.is = (k: string, v: unknown) => (filters.push((r) => r[k] === v), c);
+      c.in = (k: string, vs: unknown[]) => (filters.push((r) => vs.includes(r[k])), c);
+      c.insert = (row: Record<string, unknown>) => ((insert = row), c);
+      c.update = (p: Record<string, unknown>) => ((patch = p), c);
+      c.single = run;
+      c.maybeSingle = async () => {
+        const r = await run();
+        return { ...r, data: Array.isArray(r.data) ? (r.data[0] ?? null) : r.data };
+      };
+      c.then = (ok: (v: unknown) => unknown, no?: (e: unknown) => unknown) => run().then(ok, no);
+      return c;
+    },
+  } as unknown as SupabaseClient;
+
+  const calls: string[] = [];
+  const params: Array<Record<string, unknown> & { metadata: Record<string, string>; line_items: Array<{ price_data: { unit_amount: number } }> }> = [];
+  const sessions: Record<string, Record<string, unknown>> = {};
+  let cs = 0;
+  const stripe: StripeCall = async (method, path, body) => {
+    calls.push(`${method} ${path}`);
+    await Promise.resolve();
+    if (path === "customers") return { id: "cus_1" };
+    if (method === "POST" && path === "checkout/sessions") {
+      const id = `cs_${++cs}`;
+      const p = body as (typeof params)[number];
+      params.push(p);
+      sessions[id] = {
+        id,
+        url: `https://checkout.stripe.com/c/pay/${id}`,
+        status: "open",
+        payment_status: "unpaid",
+        metadata: p.metadata,
+        amount_total: p.line_items[0].price_data.unit_amount,
+        currency: "usd",
+        livemode: false,
+      };
+      return sessions[id];
+    }
+    const exp = path.match(/^checkout\/sessions\/(.+)\/expire$/);
+    if (method === "POST" && exp) {
+      const s = sessions[decodeURIComponent(exp[1])];
+      if (s.status !== "open") throw new Error("not open");
+      s.status = "expired";
+      return s;
+    }
+    if (method === "GET" && path.startsWith("checkout/sessions/")) return sessions[decodeURIComponent(path.split("/")[2])] ?? {};
+    return {};
+  };
+  return { admin, tables, rpcs, money: { stripe, livemode: false }, calls, params, sessions };
+}
+
+const google = (id: string) => ({ id, email: `${id}@gmail.com`, emailLower: `${id}@gmail.com`, phone: null }) as unknown as AuthedUser;
+
+async function start(w: ReturnType<typeof world>, body: Record<string, unknown> = {}) {
+  const res = await startOwnerRefill({ admin: w.admin, user: google(OWNER) }, { place_id: PLACE, tier: 2, return_url: RETURN, ...body }, w.money);
+  return { status: res.status, body: await res.json() as Record<string, unknown> };
+}
+
+const checkouts = (w: ReturnType<typeof world>) => w.calls.filter((c) => c === "POST checkout/sessions").length;
+
+Deno.test("money: a year of Max listed 99900 charges 89910 with a code; the row stores code, list 99900 and discount 9990", async () => {
+  const w = world({ kind: "new", level: 0 }, { partners: true });
+  const { status, body } = await start(w, { partner_code: "mesa2026" });
+  assertEquals(status, 200);
+  assertEquals([body.ok, body.partner_code, body.list_cents, body.discount_cents], [true, "MESA2026", 99900, 9990]);
+  const [row] = w.tables.premier_refill_purchases;
+  assertEquals([row.amount_cents, row.partner_code, row.list_amount_cents, row.discount_cents], [89910, "MESA2026", 99900, 9990]);
+  const p = w.params[0];
+  assertEquals(p.line_items[0].price_data.unit_amount, 89910, "Stripe is charged the discounted amount");
+  assertEquals(p.metadata.partner_code, "MESA2026");
+  assert(!("discounts" in p), "no Stripe coupon");
+});
+
+Deno.test("money: the upgrade quoted at 49315 charges 44383 with a code (4932 off, half up)", async () => {
+  const w = world({ kind: "upgrade", level: 1 }, { partners: true });
+  const { body } = await start(w, { partner_code: "MESA2026" });
+  assertEquals(body.ok, true);
+  const [row] = w.tables.premier_refill_purchases;
+  assertEquals([row.kind, row.amount_cents, row.list_amount_cents, row.discount_cents], ["upgrade", 44383, 49315, 4932]);
+  assertEquals(w.params[0].line_items[0].price_data.unit_amount, 44383);
+});
+
+Deno.test("money: an unknown, expired, deactivated or own code refuses the start: no row, no Checkout", async () => {
+  for (const [typed, word] of [["NOPE2026", "not_found"], ["OLD2025", "expired"], ["OFF2026", "not_found"], ["MINE2026", "own_code"]] as const) {
+    const w = world({ kind: "new", level: 0 }, { partners: true });
+    const { status, body } = await start(w, { partner_code: typed });
+    assertEquals([status, body.ok, body.code], [200, false, word], typed);
+    assertEquals(w.tables.premier_refill_purchases.length, 0, typed);
+    assertEquals(w.calls, [], typed);
+  }
+});
+
+Deno.test("no code: the purchase is exactly as before; flag off: a sent code is ignored and the answer says not_available", async () => {
+  const w = world({ kind: "new", level: 0 }, { partners: true });
+  const plain = await start(w);
+  assertEquals(Object.keys(plain.body).sort(), ["ok", "url"]);
+  const [row] = w.tables.premier_refill_purchases;
+  assertEquals([row.amount_cents, row.partner_code, row.list_amount_cents, row.discount_cents], [99900, null, null, 0]);
+  assert(!("partner_code" in w.params[0].metadata));
+
+  const off = world({ kind: "new", level: 0 }, { partners: false });
+  const ignored = await start(off, { partner_code: "MESA2026" });
+  assertEquals([ignored.body.ok, ignored.body.partner_code], [true, "not_available"]);
+  assertEquals(off.tables.premier_refill_purchases[0].amount_cents, 99900);
+  assertEquals(off.params[0].line_items[0].price_data.unit_amount, 99900);
+});
+
+Deno.test("money: a session paid at the list price for a row that stored a discount is not settled; the discounted one is", async () => {
+  const w = world({ kind: "new", level: 0 }, { partners: true });
+  await start(w, { partner_code: "MESA2026" });
+  const row = w.tables.premier_refill_purchases[0];
+  const session = w.sessions.cs_1;
+  Object.assign(session, { status: "complete", payment_status: "paid", payment_intent: "pi_1", amount_total: 99900 });
+  const purchase = () => ({ ...row }) as unknown as RefillPurchase;
+  assertEquals(await settleRefillPurchase(w.admin, w.money.stripe, purchase(), Date.now()), "open");
+  assertEquals(w.rpcs.filter((n) => n === "premier_refill_settle").length, 0, "nothing granted");
+  // A row whose list less discount is not its charge is never trusted.
+  session.amount_total = 89910;
+  assertEquals(await settleRefillPurchase(w.admin, w.money.stripe, { ...purchase(), discount_cents: 9000 }, Date.now()), "open");
+  assertEquals(await settleRefillPurchase(w.admin, w.money.stripe, purchase(), Date.now()), "granted");
+});
+
+Deno.test("money: the guest's open Checkout at the full price is closed, not resumed, when they come back with a code", async () => {
+  const w = world({ kind: "new", level: 0 }, { partners: true });
+  const full = await start(w);
+  assertEquals(full.body.ok, true);
+  const coded = await start(w, { partner_code: "MESA2026" });
+  assertEquals([coded.body.ok, coded.body.url], [true, "https://checkout.stripe.com/c/pay/cs_2"]);
+  assertEquals(w.sessions.cs_1.status, "expired");
+  assertEquals(w.tables.premier_refill_purchases.map((r) => [r.status, r.amount_cents]), [["expired", 99900], ["open", 89910]]);
+  // The same code again resumes the discounted Checkout.
+  const again = await start(w, { partner_code: "MESA2026" });
+  assertEquals([again.body.url, again.body.resumed], ["https://checkout.stripe.com/c/pay/cs_2", true]);
+  assertEquals(checkouts(w), 2);
+});
+
+Deno.test("money: two starts with a code at once never open two Checkouts for the place and tier", async () => {
+  const w = world({ kind: "new", level: 0 }, { partners: true });
+  await Promise.all([start(w, { partner_code: "MESA2026" }), start(w, { partner_code: "MESA2026" })]);
+  const live = Object.values(w.sessions).filter((s) => s.status === "open");
+  assert(live.length <= 1, `${live.length} live Checkouts`);
+  const open = w.tables.premier_refill_purchases.filter((r) => r.status === "open");
+  assert(open.length <= 1);
+  for (const r of open) assertEquals(r.amount_cents, 89910);
+});
+
+Deno.test("the guest's door takes the code too (consumer-premier-refill-start parses partner_code)", async () => {
+  const parsed = parseRefillStart({ place_id: PLACE, tier: 2, return_url: "https://mesita.ai/place/x", partner_code: "MESA2026" });
+  assert(parsed.ok);
+  assertEquals(parsed.start.partnerCode, "MESA2026");
+  const w = world({ kind: "new", level: 0 }, { partners: true });
+  const res = await startRefill({ admin: w.admin, user: google(OWNER) }, parsed.start, w.money);
+  const body = await res.json() as Record<string, unknown>;
+  assertEquals([body.ok, body.partner_code], [true, "MESA2026"]);
+  assertEquals(w.tables.premier_refill_purchases[0].amount_cents, 89910);
+});
