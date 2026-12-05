@@ -21,6 +21,7 @@ import {
   parseBirthday,
   parseBirthYear,
   parseFollowersEmulated,
+  parseLocale,
   parseName,
   parseProfilePhone,
   parseSex,
@@ -36,7 +37,7 @@ const EXISTING_SELECT =
   "id, code, deleted_at, first_name, last_name, avatar_url, birth_year, social_private, instagram_handle, instagram_verified_at, instagram_handle_shown, instagram_photo_asked_at";
 
 const CONSUMER_PROFILE_SELECT =
-  "id, code, full_name, first_name, last_name, sex, birthday, birth_year, phone, avatar_url, use_instagram_photo, instagram_handle_shown, instagram_handle, instagram_followers_count, instagram_verified_at, instagram_proved_at, instagram_synced_at, social_private, instagram_followers_emulated, plan";
+  "id, code, full_name, first_name, last_name, sex, birthday, birth_year, phone, avatar_url, use_instagram_photo, instagram_handle_shown, instagram_handle, instagram_followers_count, instagram_verified_at, instagram_proved_at, instagram_synced_at, social_private, instagram_followers_emulated, locale, plan";
 
 /** The whole update for the signed-in guest; `body` is the parsed JSON. */
 export async function updateProfile(ctx: UserRequest, body: UpdateProfileBody): Promise<Response> {
@@ -84,6 +85,11 @@ export async function updateProfile(ctx: UserRequest, body: UpdateProfileBody): 
 
   const phoneRes = parseProfilePhone(body.phone);
   if (!phoneRes.ok) return phoneRes.response;
+
+  // MESITA-5707: checked here, before the row is read or created, so a
+  // refused language writes nothing.
+  const localeRes = parseLocale(body.locale);
+  if (!localeRes.ok) return localeRes.response;
 
   const avatarRes = parseAvatarUrl(body.avatar_url, userId, env.url);
   if (!avatarRes.ok) return avatarRes.response;
@@ -149,6 +155,7 @@ export async function updateProfile(ctx: UserRequest, body: UpdateProfileBody): 
     avatarUrl,
     followersEmulated: emulatedRes.followersEmulated,
     phone: phoneRes.phone,
+    locale: localeRes.locale,
   });
   if (!built.ok) return built.response;
   const patch = built.patch;

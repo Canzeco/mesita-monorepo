@@ -1,5 +1,16 @@
 {
   "pay": {
     "payBill": "Pay Bill"
+  },
+  "welcome": {
+    "unlocks": "Completa estos tres para desbloquear el voucher Welcome en cada lugar.",
+    "phone": "Verifica tu teléfono",
+    "instagram": "Agrega tu Instagram",
+    "photo": "Agrega una foto de perfil",
+    "done": "Listo",
+    "todo": "Pendiente",
+    "left": "{{count}} por completar",
+    "complete": "completo",
+    "errorTitle": "No pudimos cargar tu lista"
   }
 }

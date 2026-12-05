@@ -8,7 +8,7 @@
 // unset in the parent environment (a cloud session runs it too): mode is always passed explicitly.
 
 import { assert, assertEquals, assertRejects, assertStringIncludes } from "@std/assert";
-import { join } from "@std/path";
+import { join, relative } from "@std/path";
 import {
   add,
   AUDIT_TIMEOUT_MS,
@@ -666,6 +666,98 @@ Deno.test("a shell write and a patch are refused outside a claimed workspace, an
   const okWrite = await cursor({ tool_name: "Write", cwd: lane.path, tool_input: { path: "apps/new.ts" }, workspace_roots: [lane.path] });
   assertStringIncludes(okWrite, '"permission":"allow"');
   assertEquals(await cursor({ command: "git status", cwd: f.main, workspace_roots: [f.main] }), '{"permission":"allow"}');
+});
+
+Deno.test("quoted text, a heredoc body and a comment are not a write; the real write beside each one is still refused", async () => {
+  const f = await makeFixture();
+  await add(makeEnv(f), { id: "MESITA-74", slug: "quoted" });
+  const ws = await Deno.realPath(join(platformDirOf(f.main, "claude-code"), "MESITA-74-quoted"));
+  const run = (cwd: string, command: string) => claudeHook({ cwd, tool_name: "Bash", tool_input: { command } });
+  const passes = async (cwd: string, command: string, why: string) => {
+    const r = await run(cwd, command);
+    assertEquals(r.code, 0, `${why}\n${command}\n${r.stderr}`);
+  };
+  const refused = async (cwd: string, command: string, why: string) => {
+    const r = await run(cwd, command);
+    assertEquals(r.code, 2, `${why}\n${command}`);
+    assertStringIncludes(r.stderr, "SHARED CHECKOUT", why);
+  };
+  const message = "Title\n\nreads a > b and x >> y, not a write\n\nCo-Authored-By: An Agent <agent@example.com>";
+
+  // A quoted message on several lines, with > and < in it.
+  await passes(ws, `git commit -m "${message}"`, "a multi-line message, from the workspace");
+  await passes(f.main, `git -C ${ws} commit -m "${message}"`, "a multi-line message, from the lobby into the workspace");
+  await passes(f.main, `cd ${ws} && git commit -m '${message}'`, "single quotes, after cd");
+  await passes(f.main, `cd ${ws} && git commit -m "it's \\"quoted\\" > here\nand > there"`, "an escaped quote does not end the string");
+  await refused(f.main, `git commit -m "${message}"`, "the same commit in the lobby is a real write");
+  await refused(f.main, `git -C ${ws} commit -m "${message}" && echo done > apps/x.ts`, "a redirect after a multi-line quoted string");
+  await refused(ws, `git commit -m "${message}"; echo done > ${f.main}/apps/x.ts`, "a redirect into the lobby after a quoted string, from the workspace");
+  await refused(f.main, `echo "one\ntwo" > apps/x.ts`, "a multi-line string redirected into the lobby");
+  await refused(f.main, `echo hi > "apps/x.ts"`, "a quoted redirect target is still the target");
+  await refused(ws, `echo hi > "${f.main}/apps/x.ts"`, "a quoted absolute redirect target");
+
+  // A heredoc body is data, whatever it holds.
+  const body = "/**\n * The gate's own doc: a > b, Promise<void>, x => y\n */\nexport const a = 1 > 0;";
+  await passes(f.main, `cat > ${ws}/a.ts <<'EOF'\n${body}\nEOF`, "a quoted heredoc written into the workspace");
+  await passes(f.main, `cat <<"EOF" > ${ws}/a.ts\n${body}\nEOF`, "the redirect after the heredoc word");
+  await passes(f.main, `cd ${ws} && git commit -m "$(cat <<'EOF'\n${message}\nEOF\n)"`, "a message through $(cat <<'EOF')");
+  await passes(f.main, `git -C ${ws} commit -F - <<EOF\n${message}\nEOF`, "an unquoted heredoc body is data too");
+  await passes(f.main, `cat <<'EOF'\n${body}\nEOF`, "a heredoc that writes nowhere is a read");
+  await refused(f.main, `cat > ${f.main}/a.ts <<'EOF'\n${body}\nEOF`, "a heredoc written into the lobby");
+  await refused(f.main, `cat > a.ts <<'EOF'\n${body}\nEOF`, "a heredoc written to a relative path in the lobby");
+  await refused(f.main, `cat <<'EOF'\n${body}\nEOF\necho hi > apps/x.ts`, "a redirect after the heredoc ends");
+  await refused(f.main, `cat <<-'EOF' | tee apps/x.ts\n\t${body}\n\tEOF`, "tee fed by a heredoc");
+  await refused(f.main, `git -C ${ws} commit -F - <<EOF\n$(echo hi > apps/x.ts)\nEOF`, "a $(…) inside an unquoted heredoc body runs");
+  await refused(f.main, `git -C ${ws} commit -m "$(echo hi > apps/x.ts)"`, "a $(…) inside double quotes runs");
+  await refused(f.main, `bash <<'EOF'\necho hi > apps/x.ts\nEOF`, "a heredoc fed to a shell is a script");
+  await refused(f.main, `bash -c '\necho hi > apps/x.ts\n'`, "a string handed to bash -c is a script");
+  await refused(f.main, `bash -c 'echo hi > apps/x.ts'`, "bash -c on one line");
+  await refused(ws, `/bin/bash <<'EOF'\ntouch ${f.main}/apps/x.ts\nEOF`, "a shell called by its path");
+  await refused(ws, `env bash <<'EOF'\necho hi > ${f.main}/apps/x.ts\nEOF`, "a shell behind env");
+  await refused(ws, `timeout 60 bash <<'EOF'\nrm -rf ${f.main}/apps\nEOF`, "a shell behind timeout");
+  await refused(ws, `sudo -u nobody bash <<'EOF'\ntouch ${f.main}/apps/x.ts\nEOF`, "a shell behind sudo with options");
+  await refused(ws, `/bin/bash -c '\ntouch ${f.main}/apps/x.ts\n'`, "a -c string after a shell's path");
+  await refused(ws, `nohup . <<'EOF'\ntouch ${f.main}/apps/x.ts\nEOF`, "a dot behind a wrapper");
+  await refused(f.main, `echo $((1<<2))\necho hi > apps/x.ts\n2`, "a shift in $(( )) opens no heredoc");
+  await refused(f.main, `# don't stop reading here\necho hi > apps/x.ts`, "an apostrophe in a comment opens no quote");
+  await refused(f.main, `echo it\\'s; echo hi > apps/x.ts`, "an escaped apostrophe opens no quote");
+
+  // A command that does not write, with > in its text.
+  await passes(f.main, `gh pr merge 12 --squash --body "Closes MESITA-74\n\nCo-Authored-By: An Agent <agent@example.com>" 2>&1`, "gh pr merge with an address in its body");
+  await passes(f.main, `cd ${ws} && gh pr merge 12 --squash --subject 'a > b' 2>&1 | tail -5`, "gh pr merge after cd");
+  await passes(f.main, `grep -rn "/**" scripts | head -3`, "a JSDoc opener in a search");
+
+  // A path from ~, $HOME or $TMPDIR is outside the lobby.
+  await passes(f.main, `mkdir -p ~/tmp/x`, "mkdir under ~");
+  await passes(f.main, `rm -rf $TMPDIR/x`, "rm under $TMPDIR");
+  await passes(f.main, `echo hi > "$HOME/x"`, "a quoted redirect under $HOME");
+  await passes(f.main, `echo hi > "\${TMPDIR}x"`, "a quoted redirect under \${TMPDIR}");
+
+  // sed -n is a read, even on a path that holds -…i.
+  await passes(f.main, `sed -n '1,5p' ${f.main}/mesita-monorepo/scripts/a-file.txt`, "sed -n on a path with -…i");
+  await passes(f.main, `sed -n 1,5p scripts/pre-flight.sh`, "sed -n on a relative path with -…i");
+  await refused(f.main, `sed -E -i.bak 's/a/b/' CLAUDE.md`, "sed -i with a suffix");
+  await refused(f.main, `sed -n -i 's/a/b/' CLAUDE.md`, "sed -i after another option");
+  await refused(f.main, `sed --in-place 's/a/b/' CLAUDE.md`, "sed --in-place");
+  await refused(f.main, `perl -pi -e 's/a/b/' CLAUDE.md`, "perl -pi");
+
+  // A relative target is judged where the command's own leading cd puts it.
+  await passes(f.main, `cd ${ws} && echo hi > apps/x.ts`, "cd into the workspace, then a relative redirect");
+  await passes(f.main, `cd "${ws}" && git commit -m x`, "a quoted cd, then a commit");
+  await passes(f.main, `cd ${ws} && printf '%s\\n' "/** doc */" > doc.ts`, "a JSDoc opener written after cd");
+  await refused(f.main, `printf '%s\\n' "/** doc */" > doc.ts`, "the same write without the cd");
+  await refused(ws, `cd ${f.main} && echo hi > x.ts`, "cd into the lobby from the workspace");
+  await refused(ws, `cd ${relative(ws, f.main)} && git add x.ts`, "a relative cd into the lobby");
+  await refused(f.main, `cd ${ws} && cd ${f.main} && echo hi > x.ts`, "cd in, then back out");
+  await refused(f.main, `cd ${ws} && true && cd - && echo hi > x.ts`, "a later cd makes the place unknown");
+  await refused(f.main, `(cd ${ws}) && echo hi > x.ts`, "a cd in a subshell moves nothing");
+  await refused(f.main, `cd ${ws} || echo hi > x.ts`, "the branch that runs when cd fails");
+  await refused(f.main, `cd ${ws}/no-such-dir; echo hi > x.ts`, "a cd that fails leaves the command in the lobby");
+
+  // Cursor reads the same text the same way.
+  const cursor = async (command: string, cwd: string) => (await gate("cursor", JSON.stringify({ command, cwd, workspace_roots: [cwd] }))).stdout.trim();
+  assertEquals(await cursor(`cd ${ws} && git commit -m "${message}"`, f.main), '{"permission":"allow"}');
+  assertStringIncludes(await cursor(`git commit -m "${message}" && echo hi > apps/x.ts`, f.main), '"permission":"deny"');
 });
 
 // ── classifyLanded (I-10) ───────────────────────────────────────────────────
