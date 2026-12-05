@@ -27,13 +27,19 @@
 //       amount_refunded (wallet/fee.ts recordFeeReturned). It runs in the
 //       PAYMENTS universe (PAYMENTS_STRIPE_MODE), not Premier's.
 //   the replay guard  stripe_platform_events: the event id is inserted
-//       before the work and marked processed after it; a duplicate id is a
-//       replay (200, ignored); on a 5xx the row is deleted so Stripe's retry
-//       runs the work.
+//       before the work and marked processed after it; a duplicate id whose
+//       work finished is a replay (200, ignored). On a 5xx the row stays
+//       unprocessed with last_error, and the next delivery runs the work
+//       again; so does a delivery after one that died part-way, once its
+//       row is older than EVENT_STALE_MS. A fresh unprocessed row is a
+//       delivery working now: 409, Stripe comes back (duplicateVerdict,
+//       MESITA-5874). A row still unprocessed a day on is a finding of the
+//       nightly money check (stripe_event_unfinished).
 //   the answers       503 not_configured · 400 bad_signature | stale_event ·
 //       200 {ok, ignored: livemode | unhandled | replay | not_mesita |
 //       unknown_row | dispute_unmatched | fee_shape | unknown_account |
 //       fee_unmatched | no_marked_row} · 200 {ok, kind, outcome} ·
+//       409 replay_in_progress ·
 //       500 settle_failed (Stripe retries; the two crons are the net)
 //
 // The dispatch is by event type, one handler each: a handler reads whatever
@@ -41,7 +47,14 @@
 // refunded) is one more entry in HANDLERS.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { type ConnectEvent, type EventAnswer, isConnectEvent, verifyStripeSignature } from "../wallet/connect-events.ts";
+import {
+  type ConnectEvent,
+  duplicateVerdict,
+  type EventAnswer,
+  inProgress,
+  isConnectEvent,
+  verifyStripeSignature,
+} from "../wallet/connect-events.ts";
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
 import { errorMessage } from "../core/errors.ts";
 import { isUuid } from "../places/place-id.ts";
@@ -162,19 +175,33 @@ export async function handlePlatformEvent(deps: PlatformDeps, event: PlatformEve
     return ignored("unhandled");
   }
 
-  // The replay guard: inserted before the work, deleted on a failure.
+  // The replay guard: inserted before the work; a failure stays, noted.
   const { error: insErr } = await deps.admin.from("stripe_platform_events").insert({
     id: event.id,
     type: event.type,
     created: event.created ?? Math.floor(deps.nowMs / 1000),
   });
   if (insErr) {
-    if (insErr.code === "23505") {
+    if (insErr.code !== "23505") {
+      console.error("[platform-events] event_insert", tag, insErr.message);
+      return failed(event, "event_insert", insErr.message);
+    }
+    // MESITA-5874: a delivery that died part-way, or failed, left its row
+    // unprocessed. Stripe's retry is then no replay: it runs the work again.
+    const verdict = await duplicateVerdict(deps.admin, "stripe_platform_events", event.id, deps.nowMs);
+    if (verdict === "unreadable") {
+      console.error("[platform-events] event_read", tag);
+      return failed(event, "event_read", "the event's row could not be read");
+    }
+    if (verdict === "replay") {
       console.log("[platform-events] replay", tag);
       return ignored("replay");
     }
-    console.error("[platform-events] event_insert", tag, insErr.message);
-    return failed(event, "event_insert", insErr.message);
+    if (verdict === "in_progress") {
+      console.log("[platform-events] replay_in_progress", tag);
+      return inProgress(event.id);
+    }
+    console.log("[platform-events] replay_unfinished", tag);
   }
 
   let answer: EventAnswer;
@@ -183,11 +210,11 @@ export async function handlePlatformEvent(deps: PlatformDeps, event: PlatformEve
   } catch (err) {
     const message = errorMessage(err);
     console.error("[platform-events] settle_failed", tag, message);
-    await forget(deps.admin, event.id);
+    await noteFailure(deps.admin, event.id, message);
     return failed(event, "settle_failed", message);
   }
   if (answer.status >= 500) {
-    await forget(deps.admin, event.id);
+    await noteFailure(deps.admin, event.id, String(answer.body.error ?? answer.body.reason ?? "failed"));
     return answer;
   }
   const { error: doneErr } = await deps.admin.from("stripe_platform_events").update({ processed_at: new Date().toISOString() }).eq("id", event.id);
@@ -196,9 +223,15 @@ export async function handlePlatformEvent(deps: PlatformDeps, event: PlatformEve
   return answer;
 }
 
-async function forget(admin: SupabaseClient, eventId: string): Promise<void> {
-  const { error } = await admin.from("stripe_platform_events").delete().eq("id", eventId);
-  if (error) console.error("[platform-events] event_delete", eventId, error.message);
+/** A failed attempt keeps its row, unprocessed, with why (MESITA-5874): the
+ *  next delivery reruns it at once (duplicateVerdict), and a row still
+ *  unprocessed a day later is a finding of the nightly money check
+ *  (wallet_reconcile_run, stripe_event_unfinished): an event Stripe gave up
+ *  on is never silent. A note that cannot be written leaves the row
+ *  unprocessed all the same; the next delivery past the window reruns it. */
+async function noteFailure(admin: SupabaseClient, eventId: string, why: string): Promise<void> {
+  const { error } = await admin.from("stripe_platform_events").update({ last_error: why.slice(0, 500) }).eq("id", eventId).is("processed_at", null);
+  if (error) console.error("[platform-events] event_note", eventId, error.message);
 }
 
 // ── The row an event names ─────────────────────────────────────────────────
@@ -383,9 +416,19 @@ function idOf(target: Target): Record<string, string> {
   return target.kind === "place_create" ? { row_id: target.row.id } : { purchase_id: target.purchase.id };
 }
 
+/** A refund or a dispute on a row a runner holds: logged at error level and
+ *  thrown, so the event answers 5xx and its row stays unprocessed with this
+ *  note (noteFailure). Stripe delivers it again after the runner let go; if
+ *  the row never settles before Stripe gives up (about 3 days), the nightly
+ *  money check shows the event, to be stamped by hand (MESITA-5874). */
+function busy(event: PlatformEvent, to: "refunded" | "disputed", what: string): never {
+  console.error("[platform-events] stamp_waiting", JSON.stringify({ event_id: event.id, type: event.type, to, row: what }));
+  throw new Error(`row_busy: ${what}`);
+}
+
 /** Stamps the row refunded or disputed with one conditional UPDATE from the
  *  status it was read in. A row that moved meanwhile is read again once. A
- *  row a runner holds (open, creating) throws: the event answers 5xx and
+ *  row a runner holds (open, creating) is busy(): the event answers 5xx and
  *  Stripe delivers it again after the runner let go. Any other status is
  *  left as it is. */
 async function stamp(
@@ -404,7 +447,7 @@ async function stamp(
   if (target.kind === "place_create") {
     let row = target.row;
     for (let pass = 0; pass < 2; pass++) {
-      if (row.status === "open" || row.status === "creating") throw new Error(`row_busy: place_create ${row.id} is ${row.status}`);
+      if (row.status === "open" || row.status === "creating") busy(event, to, `place_create ${row.id} is ${row.status}`);
       if (!PLACE_CREATE_STAMP_FROM[to].includes(row.status)) return answer("unchanged", row.status);
       if (await stampFromStripe(deps.placeDb, row, to)) {
         logEvent(to, { row_id: row.id, via: "stripe_event", event_id: event.id, from: row.status, dispute_id: disputeId }, level);
@@ -417,7 +460,7 @@ async function stamp(
 
   let purchase = target.purchase;
   for (let pass = 0; pass < 2; pass++) {
-    if (purchase.status === "open") throw new Error(`row_busy: premier_refill ${purchase.id} is open`);
+    if (purchase.status === "open") busy(event, to, `premier_refill ${purchase.id} is open`);
     if (!REFILL_STAMP_FROM[to].includes(purchase.status)) return answer("unchanged", purchase.status);
     if (await stampRefillPurchase(deps.admin, purchase, to)) {
       console[level](
