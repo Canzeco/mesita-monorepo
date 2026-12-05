@@ -35,6 +35,7 @@ import { dialNumber } from "./place-reservable.ts";
 import { loadPlaceNotes, notesForCall } from "../places/place-notes.ts";
 import { type GuestCallContext, runCallbackRetry, runCancelNotice, runIntents, runReminder } from "./call-legs.ts";
 import { NOT_BOOKED_STATES } from "./reservation-call-outcome.ts";
+import { asLog } from "./call-log.ts";
 import { readPlaces } from "../places/place-read.ts";
 
 // intent: "book" (default) = the two-leg booking run · "callback_retry" =
@@ -66,6 +67,10 @@ type TicketRow = {
   call_attempts: unknown;
   outage_retries: unknown;
   attempts: unknown;
+  /** The guest call's, the notice's and the reminder's logs (MESITA-5562). */
+  callback_log?: unknown;
+  notice_log?: unknown;
+  reminder_log?: unknown;
   alternatives: unknown;
   reported_verdict: string | null;
   /** "When you're booked: App + call me" (MESITA-4187). */
@@ -179,6 +184,7 @@ async function launchCancelNotice(ctx: LaunchCtx): Promise<Response> {
       key: elevenKey,
       kind,
       attemptsDone: typeof r.notice_attempts === "number" ? r.notice_attempts : 0,
+      priorLog: asLog(r.notice_log),
       outageRetries: typeof r.outage_retries === "number" ? r.outage_retries : 0,
       toNumber,
       agentId: placeSide ? bookerAgentId : confirmerAgentId,
@@ -284,6 +290,7 @@ async function launchCallbackRetry(ctx: LaunchCtx): Promise<Response> {
       confirmerAgentId,
       legVars,
       attemptsDone: typeof r.callback_attempts === "number" ? r.callback_attempts : 0,
+      priorLog: asLog(r.callback_log),
       outageRetries: typeof r.outage_retries === "number" ? r.outage_retries : 0,
       placeTz,
       reservedAtIso: r.reserved_at,
@@ -346,6 +353,7 @@ async function launchReminder(ctx: LaunchCtx): Promise<Response> {
       consumerNumber,
       confirmerAgentId,
       legVars,
+      priorLog: asLog(r.reminder_log),
       outageRetries: typeof r.outage_retries === "number" ? r.outage_retries : 0,
       reservedAtIso: r.reserved_at,
       placeTz,
@@ -478,7 +486,7 @@ export async function launchReservationCall(
   const { row: r, error: rErr } = await readTicket<TicketRow & { place_id: string | null } & Record<string, any>>(
     admin,
     reservationId,
-    "id, consumer_id, reference_code, reserved_at, party_size, notes, state, place_id, is_test, place_phone, consumer_phone, attempts_state, attempts, call_attempts, callback_attempts, consumer_confirmed_at, consumer_notify, confirm_notify, alternatives, notice_kind, notice_state, notice_attempts, reminder_state, reminder_attempts, outage_retries, modification_of, reported_verdict, guest_first_name, guest_last_name, time_window_minutes, seating, change_reserved_at, change_party_size, consumer:consumers(full_name, first_name, last_name, phone)",
+    "id, consumer_id, reference_code, reserved_at, party_size, notes, state, place_id, is_test, place_phone, consumer_phone, attempts_state, attempts, callback_log, notice_log, reminder_log, call_attempts, callback_attempts, consumer_confirmed_at, consumer_notify, confirm_notify, alternatives, notice_kind, notice_state, notice_attempts, reminder_state, reminder_attempts, outage_retries, modification_of, reported_verdict, guest_first_name, guest_last_name, time_window_minutes, seating, change_reserved_at, change_party_size, consumer:consumers(full_name, first_name, last_name, phone)",
   );
   if (rErr) return json({ ok: false, error: rErr }, 500);
   if (!r) return json({ ok: false, error: "reservation not found" }, 404);

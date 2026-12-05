@@ -12,6 +12,11 @@
 // arrives by message — webhook-elevenlabs-post-call, or the cron's one read of a
 // call still owed after 10 min — and _shared/reservations/reservation-call-outcome.ts
 // applies it. A placed call is never redialed by a crash.
+//
+// Every leg keeps one log row per call (MESITA-5562, call-log.ts): a placed
+// call opens a row here and the outcome door closes it; a call the provider
+// refused, or one placed with no id to follow, is one closed row. A call our
+// own outage kept from being placed never rang and leaves no row.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import {
@@ -40,6 +45,15 @@ import {
 } from "./reservation-doc.ts";
 import type { ReservationOutcome } from "./reservation-notification.ts";
 import { type DeadEnd, type DeadEndIo, endAtDeadEnd } from "./reservation-dead-end.ts";
+import { failedEntry, openEntry } from "./call-log.ts";
+
+/** Closes a booking row that ended where it was placed. */
+function closeAtPlacement(entry: ReservationAttempt, outcome: string): void {
+  entry.ended_at = new Date().toISOString();
+  entry.duration_secs = null;
+  entry.outcome = outcome.slice(0, 200);
+  entry.summary = null;
+}
 
 // Thrown by a guarded write whose run was orphaned (reschedule / cancel /
 // console action rotated run_id). The runner must STOP — its ticket moved on,
@@ -141,6 +155,8 @@ async function callGuest(input: {
   legVars: ReservationLegVars;
   /** Guest calls already placed for this errand (ladder position). */
   attemptsDone: number;
+  /** The guest call's log so far; this call adds its row. */
+  priorLog: ReservationAttempt[];
   outageRetries: number;
   placeTz: string;
   reservedAtIso: string;
@@ -178,23 +194,26 @@ async function callGuest(input: {
   }
   const n = input.attemptsDone + 1;
   // Park the next ladder rung, or go quiet for good once the ladder is spent.
-  const parkOrGiveUp = async (failNote: string) => {
+  // `result` is the log row's code for the call that just failed.
+  const parkOrGiveUp = async (failNote: string, result: string) => {
     const next = nextGuestCallAt(
       n,
       input.placeTz,
       input.reservedAtIso ? new Date(input.reservedAtIso) : null,
     );
-    if (next) {
-      await record({
+    // Spent ladder: terminal `failed`, the reason rides in last_call_state.
+    const patch: Record<string, unknown> = next
+      ? {
         callback_attempts: n,
         callback_state: "scheduled",
         callback_next_attempt_at: next.at.toISOString(),
         last_call_state: `${label} — ${failNote} — ${next.reason}`.slice(0, 200),
-      });
-    } else {
-      // Spent ladder: terminal `failed`, the reason rides in last_call_state.
-      await record(spentLadderPatch(n, label, failNote));
-    }
+      }
+      : { ...spentLadderPatch(n, label, failNote) };
+    await record({
+      ...patch,
+      callback_log: failedEntry(input.priorLog, result, String(patch.last_call_state ?? failNote)),
+    });
   };
   // A platform failure (quota, 5xx) parks on the OUTAGE clock and does NOT
   // consume a ladder rung — the guest never even heard a ring.
@@ -229,19 +248,20 @@ async function callGuest(input: {
     if (classifyPlacementFailure(call.httpStatus) === "platform") {
       await outagePark(`guest call not placed (HTTP ${call.httpStatus ?? "network"})`);
     } else {
-      await parkOrGiveUp(`guest call failed: ${call.error}`);
+      await parkOrGiveUp(`guest call failed: ${call.error}`, `placement failed: ${call.error}`);
     }
     return;
   }
   if (!call.conversationId) {
     // No id = no way to learn how it ended; count it as a missed rung.
-    await parkOrGiveUp("guest call placed without a conversation id");
+    await parkOrGiveUp("guest call placed without a conversation id", "unknown");
     return;
   }
   // Placed. How it ended arrives by message (_shared/reservations/reservation-call-outcome.ts).
   await record({
     callback_state: "ringing",
     callback_conversation_id: call.conversationId,
+    callback_log: openEntry(input.priorLog, call.conversationId),
     last_call_state: `${label} — calling the guest`,
   });
 }
@@ -258,6 +278,7 @@ export async function runCallbackRetry(input: {
   confirmerAgentId: string;
   legVars: ReservationLegVars;
   attemptsDone: number;
+  priorLog: ReservationAttempt[];
   outageRetries: number;
   placeTz: string;
   reservedAtIso: string;
@@ -291,6 +312,8 @@ export async function runReminder(input: {
   consumerNumber: string;
   confirmerAgentId: string;
   legVars: ReservationLegVars;
+  /** The reminder's log so far; this call adds its row. */
+  priorLog: ReservationAttempt[];
   outageRetries: number;
   reservedAtIso: string;
   placeTz: string;
@@ -374,21 +397,25 @@ export async function runReminder(input: {
       if (classifyPlacementFailure(call.httpStatus) === "platform") {
         await outagePark(`not placed (HTTP ${call.httpStatus ?? "network"})`);
       } else {
+        const note = `reminder failed: ${call.error} — app is the fallback`.slice(0, 200);
         await record({
           reminder_attempts: REMINDER_MAX_ATTEMPTS,
           reminder_state: "skipped",
           reminder_at: null,
-          last_call_state: `reminder failed: ${call.error} — app is the fallback`.slice(0, 200),
+          reminder_log: failedEntry(input.priorLog, `placement failed: ${call.error}`, note),
+          last_call_state: note,
         });
       }
       return;
     }
     if (!call.conversationId) {
+      const note = "reminder placed without a conversation id — app is the fallback";
       await record({
         reminder_attempts: REMINDER_MAX_ATTEMPTS,
         reminder_state: "skipped",
         reminder_at: null,
-        last_call_state: "reminder placed without a conversation id — app is the fallback",
+        reminder_log: failedEntry(input.priorLog, "unknown", note),
+        last_call_state: note,
       });
       return;
     }
@@ -396,6 +423,7 @@ export async function runReminder(input: {
     await record({
       reminder_state: "ringing",
       reminder_conversation_id: call.conversationId,
+      reminder_log: openEntry(input.priorLog, call.conversationId),
       last_call_state: "reminder — calling the guest",
     });
   } catch (e) {
@@ -419,6 +447,8 @@ export async function runCancelNotice(input: {
   key: string;
   kind: "place_cancel" | "guest_cancel" | "change_declined";
   attemptsDone: number;
+  /** The notice's log so far; this call adds its row. */
+  priorLog: ReservationAttempt[];
   outageRetries: number;
   toNumber: string;
   agentId: string;
@@ -454,25 +484,29 @@ export async function runCancelNotice(input: {
   }
   const n = input.attemptsDone + 1;
   const reservedAt = input.reservedAtIso ? new Date(input.reservedAtIso) : null;
-  const park = async (failNote: string) => {
+  // `result`, when a call was actually attempted, is its log row's code.
+  const park = async (failNote: string, result?: string) => {
     const next = noticeNextAt(paceKind, n, input.placeHours, input.placeTz, reservedAt);
-    if (next) {
-      await record({
+    const patch: Record<string, unknown> = next
+      ? {
         notice_attempts: n,
         notice_state: "scheduled",
         notice_next_at: next.at.toISOString(),
         last_call_state: `cancel notice (${who}) — ${failNote} — ${next.reason}`.slice(0, 200),
-      });
-    } else {
-      await record({
+      }
+      : {
         notice_attempts: n,
         notice_state: "failed",
         notice_next_at: null,
         last_call_state:
           `cancel notice (${who}) NOT delivered after ${n} call${n === 1 ? "" : "s"} — needs attention`
             .slice(0, 200),
-      });
-    }
+      };
+    await record(
+      result
+        ? { ...patch, notice_log: failedEntry(input.priorLog, result, `cancel notice (${who}) — ${failNote}`) }
+        : patch,
+    );
   };
   // Platform outage: the other side never heard a ring — retry on the outage
   // clock, attempt NOT charged. Budget spent → failed (badge-visible); a
@@ -552,18 +586,19 @@ export async function runCancelNotice(input: {
       if (classifyPlacementFailure(call.httpStatus) === "platform") {
         await outagePark(`not placed (HTTP ${call.httpStatus ?? "network"})`);
       } else {
-        await park(`call failed: ${call.error}`);
+        await park(`call failed: ${call.error}`, `placement failed: ${call.error}`);
       }
       return;
     }
     if (!call.conversationId) {
-      await park("call placed without a conversation id");
+      await park("call placed without a conversation id", "unknown");
       return;
     }
     // Placed; notice_state stays 'running' until the outcome arrives by
     // message (_shared/reservations/reservation-call-outcome.ts).
     await record({
       notice_conversation_id: call.conversationId,
+      notice_log: openEntry(input.priorLog, call.conversationId),
       last_call_state: `cancel notice (${who}) — ringing`,
     });
   } catch (e) {
@@ -773,6 +808,7 @@ export async function runIntents(input: {
           return;
         }
         entry.result = `placement failed: ${call.error}`.slice(0, 160);
+        closeAtPlacement(entry, `intent ${n} failed: ${call.error}`);
         if (n < attemptsPlanned) {
           const next = nextAttemptAt(input.placeHours, input.placeTz);
           if (!beforeTable(next.at, input.reservedAtIso)) {
@@ -800,6 +836,7 @@ export async function runIntents(input: {
         // is scheduled while attempts remain and the table's time has not
         // passed, and opens by asking whether the table is already noted.
         entry.result = "unknown";
+        closeAtPlacement(entry, `intent ${n}: placed without a conversation id`);
         console.error(`[reservation-call] ${reservationId} intent ${n}: placed without a conversation id`);
         const next = n < attemptsPlanned ? nextAttemptAt(input.placeHours, input.placeTz) : null;
         if (next && beforeTable(next.at, input.reservedAtIso)) {
