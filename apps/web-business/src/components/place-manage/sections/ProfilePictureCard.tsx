@@ -143,7 +143,7 @@ export function ProfilePictureCard({ place }: { place: AdminPlace }) {
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium">{pick ? "Your pick" : shown ? "Your cover photo" : "No photo yet"}</p>
           <p className="text-muted-foreground text-xs">
-            {pick ? "Stays when the gallery changes." : "Changes when the cover changes."} Tap the photo to change it.
+            {pick ? t("profile.pictureKeeps") : t("profile.pictureFollows")}
           </p>
         </div>
       </div>

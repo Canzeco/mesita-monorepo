@@ -262,7 +262,7 @@ export function PremierPanel({
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="font-semibold">{LEVEL_NAME[levelOf(u.tier)]}</span>
                     <span className="text-muted-foreground min-w-0 text-right text-sm">
-                      {REFILL_ORIGIN[u.origin] ?? REFILL_ORIGIN.mesita}
+                      {t(`premier.origin.${u.origin in REFILL_ORIGIN ? u.origin : "mesita"}`)}
                     </span>
                   </div>
                   <p className="text-muted-foreground mt-0.5 text-sm tabular-nums">
@@ -288,7 +288,7 @@ export function PremierPanel({
                     <td className="px-3 py-3 tabular-nums">{day(u.ends_at, undefined, language)}</td>
                     <td className="px-6 py-3">
                       {/* The read tells the owner's purchase from a guest's (MESITA-5893). */}
-                      {REFILL_ORIGIN[u.origin] ?? REFILL_ORIGIN.mesita}
+                      {t(`premier.origin.${u.origin in REFILL_ORIGIN ? u.origin : "mesita"}`)}
                     </td>
                   </tr>
                 ))}

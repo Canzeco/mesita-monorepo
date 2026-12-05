@@ -35,5 +35,10 @@
     "owner_only": "Only the owner manages the plan.",
     "below_minimum": "This amount is too small to pay by card with a code."
   },
-  "codeUnchecked": "The code could not be checked"
+  "codeUnchecked": "The code could not be checked",
+  "origin": {
+    "mesita": "Given by Mesita",
+    "guest": "Bought by a guest",
+    "owner": "Bought by the owner"
+  }
 }

@@ -31,5 +31,10 @@
   "aboutSubtitle": "What this place is.",
   "locationSubtitle": "Where it is.",
   "galleryMax": "A gallery holds up to {{max}} photos.",
-  "pictureSubtitle": "The round photo guests see beside your name. Until you pick one, it is your cover photo."
+  "pictureSubtitle": "The round photo guests see beside your name. Until you pick one, it is your cover photo.",
+  "photosLine": "What guests swipe through, in this order. The first is the cover. Drag or use the arrows to reorder; tap a photo to see it big. Up to {{max}}.",
+  "photosNone": "No photos yet. Guests see a plain card until you add one.",
+  "photoNoDescription": "No description yet. Enrich writes one for every photo it keeps; photos uploaded here, or kept from Create, have none.",
+  "pictureKeeps": "Stays when the gallery changes. Tap the photo to change it.",
+  "pictureFollows": "Changes when the cover changes. Tap the photo to change it."
 }

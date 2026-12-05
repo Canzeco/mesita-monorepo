@@ -35,5 +35,10 @@
     "owner_only": "Solo el dueño administra el plan.",
     "below_minimum": "Este monto es muy pequeño para pagar con tarjeta usando un código."
   },
-  "codeUnchecked": "No pudimos revisar el código"
+  "codeUnchecked": "No pudimos revisar el código",
+  "origin": {
+    "mesita": "Regalado por Mesita",
+    "guest": "Comprado por un cliente",
+    "owner": "Comprado por el dueño"
+  }
 }

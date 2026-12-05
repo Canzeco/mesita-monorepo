@@ -31,5 +31,10 @@
   "aboutSubtitle": "O que é este lugar.",
   "locationSubtitle": "Onde fica.",
   "galleryMax": "Uma galeria guarda até {{max}} fotos.",
-  "pictureSubtitle": "A foto redonda que os clientes veem ao lado do seu nome. Até você escolher uma, é a sua foto de capa."
+  "pictureSubtitle": "A foto redonda que os clientes veem ao lado do seu nome. Até você escolher uma, é a sua foto de capa.",
+  "photosLine": "O que os clientes deslizam, nesta ordem. A primeira é a capa. Arraste ou use as setas para reordenar; toque numa foto para vê-la em tamanho grande. Até {{max}}.",
+  "photosNone": "Ainda não há fotos. Os clientes veem um cartão simples até você adicionar uma.",
+  "photoNoDescription": "Ainda não há descrição. O Enrich escreve uma para cada foto que mantém; fotos enviadas aqui, ou mantidas do Create, não têm.",
+  "pictureKeeps": "Fica quando a galeria muda. Toque na foto para trocá-la.",
+  "pictureFollows": "Muda quando a capa muda. Toque na foto para trocá-la."
 }

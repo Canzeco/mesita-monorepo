@@ -137,7 +137,7 @@ export function PhotosCard({ place, staff = false }: { place: AdminPlace; staff?
     <SectionCard
       icon={<ImagesIcon size={20} />}
       title="Photos"
-      subtitle={`What guests swipe through, in this order. The first is the cover. Drag or use the arrows to reorder; tap a photo to see it big. Up to ${max}.`}
+      subtitle={t("profile.photosLine", { max })}
       action={
         <span className="inline-flex items-center gap-3">
           {owned ? (
@@ -293,7 +293,7 @@ export function PhotosCard({ place, staff = false }: { place: AdminPlace; staff?
       </div>
 
       {photos.length === 0 && uploading === 0 ? (
-        <p className="text-muted-foreground mt-3 text-sm">No photos yet. Guests see a plain card until you add one.</p>
+        <p className="text-muted-foreground mt-3 text-sm">{t("profile.photosNone")}</p>
       ) : null}
       {error ? (
         <p role="alert" className="text-destructive mt-3 text-sm">
@@ -359,6 +359,7 @@ function PhotoDialog({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose, onStep]);
 
+  const t = useT();
   const description = place.photo_analysis?.[url]?.trim() ?? "";
   const prompts = place.photo_prompts;
   const navButton =
@@ -410,8 +411,7 @@ function PhotoDialog({
           <section>
             <p className="text-muted-foreground type-eyebrow">What Enrich saw</p>
             <p className="mt-1.5 text-sm leading-relaxed whitespace-pre-line">
-              {description ||
-                "No description yet. Enrich writes one for every photo it keeps; photos uploaded here, or kept from Create, have none."}
+              {description || t("profile.photoNoDescription")}
             </p>
           </section>
 

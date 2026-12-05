@@ -35,5 +35,10 @@
     "owner_only": "Só o dono gerencia o plano.",
     "below_minimum": "Este valor é pequeno demais para pagar com cartão usando um código."
   },
-  "codeUnchecked": "Não foi possível verificar o código"
+  "codeUnchecked": "Não foi possível verificar o código",
+  "origin": {
+    "mesita": "Dado pela Mesita",
+    "guest": "Comprado por um cliente",
+    "owner": "Comprado pelo dono"
+  }
 }

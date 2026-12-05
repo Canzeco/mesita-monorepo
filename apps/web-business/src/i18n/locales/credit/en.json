@@ -67,5 +67,7 @@
     "byMesita": "by Mesita",
     "by": "by {{email}}",
     "version": "Version {{version}}"
-  }
+  },
+  "sizeClosed": "{{amount}} isn't open to your place yet",
+  "pickOne": "Pick one"
 }
