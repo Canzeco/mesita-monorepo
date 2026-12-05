@@ -6,6 +6,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { readCashbackDefaults, readPreviewOrder } from "./cashback.ts";
 import { errorMessage } from "../core/errors.ts";
+import { chunked, ID_CHUNK } from "../core/postgrest.ts";
 import { cashbackOffer, chargesEnabledByPlace, listRowMoney, type PaymentKey, SETTINGS_COLUMNS, settingsFromRow } from "../business/payments.ts";
 import { readMoneyConfig, sendingOn } from "./money-config.ts";
 import { readPins, withPins } from "./loyalty-cards.ts";
@@ -46,12 +47,46 @@ function readLedger(admin: SupabaseClient, userId: string, livemode: boolean) {
     // and what its catalog status is read from (MESITA-5545).
     admin
       .from("wallet_purchases")
-      .select("id, refunded_cents, status, dispute_status, paid_at")
+      .select(PURCHASE_COLUMNS)
       .eq("consumer_id", userId)
       .eq("livemode", livemode)
       .order("created_at", { ascending: false })
-      .limit(1000),
+      .limit(1000), // newest 1000, abandoned ones included; an older purchase a shown line belongs to is read by id (readShownPurchases, MESITA-5612)
   ]);
+}
+
+const PURCHASE_COLUMNS = "id, refunded_cents, status, dispute_status, paid_at";
+
+/** A wallet_purchases row as the Wallet reads it. */
+export type PurchaseRow = PurchaseStatusRow & { refunded_cents: number | null };
+
+type Rows<T> = { data: T[]; error: { message: string } | null };
+
+/** Rows of `table` by id, never more than ID_CHUNK ids in one request (an
+ *  `in` list rides in the URL: 1,000 uuids are about 37 KB, refused for its
+ *  length). The requests run side by side; no ids, no request; one failed
+ *  request fails the read (MESITA-5612). */
+export async function readByIds<T>(admin: SupabaseClient, table: string, columns: string, ids: string[]): Promise<Rows<T>> {
+  const results = await Promise.all(chunked(ids, ID_CHUNK).map((some) => admin.from(table).select(columns).in("id", some)));
+  const failed = results.find((r) => r.error);
+  if (failed?.error) return { data: [], error: { message: failed.error.message } };
+  return { data: results.flatMap((r) => (r.data ?? []) as T[]), error: null };
+}
+
+/** Every purchase a shown line belongs to (MESITA-5612). `newest` is the
+ *  ledger read's page, which stops at 1000 rows and counts abandoned
+ *  purchases; a line whose purchase is older than that page has it read by
+ *  id here, so it keeps its `refunded_cents` and its catalog status. An
+ *  ordinary guest has none and makes no request. */
+export async function readShownPurchases(
+  admin: SupabaseClient,
+  entries: Array<Pick<Entry, "purchase_id">>,
+  newest: PurchaseRow[],
+): Promise<Rows<PurchaseRow>> {
+  const have = new Set(newest.map((p) => p.id));
+  const older = [...new Set(entries.flatMap((e) => (e.purchase_id && !have.has(e.purchase_id) ? [e.purchase_id] : [])))];
+  const rest = await readByIds<PurchaseRow>(admin, "wallet_purchases", PURCHASE_COLUMNS, older);
+  return rest.error ? rest : { data: [...newest, ...rest.data], error: null };
 }
 
 /** The Wallet's one answer for `userId`; `sessionId` is Checkout's return.
@@ -133,7 +168,9 @@ export async function readWallet(
     spendable.set(balanceKey(r.place_id, r.currency), r.spendable_cents);
   }
   const entries = (entriesRes.data ?? []) as Entry[];
-  const purchaseRows = (refundRes.data ?? []) as Array<PurchaseStatusRow & { refunded_cents: number | null }>;
+  const shownRes = await readShownPurchases(admin, entries, (refundRes.data ?? []) as PurchaseRow[]);
+  if (shownRes.error) return json({ ok: false, error: `refunds: ${shownRes.error.message}` }, 500);
+  const purchaseRows = shownRes.data;
   const refunded = new Map(
     purchaseRows.filter((r) => (r.refunded_cents ?? 0) > 0).map((r) => [r.id, r.refunded_cents as number]),
   );
@@ -176,7 +213,7 @@ export async function readWallet(
     sessionId && outcome === "none"
       ? admin.from("wallet_purchases").select("status").eq("consumer_id", userId).eq("stripe_checkout_session_id", sessionId).maybeSingle()
       : null,
-    olderGiftIds.length === 0 ? empty : admin.from("wallet_gifts").select("id, status").in("id", olderGiftIds),
+    readByIds<{ id: string; status: string }>(admin, "wallet_gifts", "id, status", olderGiftIds),
   ]);
   if (doneRes?.data?.status === "paid") outcome = "already_paid";
   else if (doneRes?.data?.status === "expired") outcome = "expired";
@@ -194,7 +231,7 @@ export async function readWallet(
   // ticket catalog's mappers only. A failed older-gifts read leaves those
   // lines' status null; the money is unaffected.
   if (olderGiftsRes.error) console.error(`[consumer-wallet-get] older gifts read: ${olderGiftsRes.error.message}`);
-  const olderGifts = ((olderGiftsRes.error ? [] : olderGiftsRes.data) ?? []) as Array<{ id: string; status: string }>;
+  const olderGifts = olderGiftsRes.error ? [] : olderGiftsRes.data;
   const ticketStatuses = ticketStatusesOf(purchaseRows, [...gifts, ...olderGifts], entries, Date.now());
 
   if (!placesRes.ok) return json({ ok: false, error: placesRes.error }, 500);
