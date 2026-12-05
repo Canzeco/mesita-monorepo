@@ -33,10 +33,14 @@ describe("the waiter page's language", () => {
     expect(reasonLabel("not_a_reason")).toBeNull();
   });
 
-  it("says the checkout limit in the waiter's language, and any other refusal in the server's words", () => {
+  it("says a refusal in the waiter's language, and an unknown code in the server's words", () => {
     const t = createWaiterI18n("es-MX").t;
     expect(refusalText({ code: "checkout_limit", error: "x" }, t)).toBe(WAITER_CATALOGS["es-MX"].common.checkoutLimit);
-    expect(refusalText({ code: "stale", error: "The bill changed." }, t)).toBe("The bill changed.");
+    expect(refusalText({ code: "guest_busy", error: "x" }, t)).toBe(WAITER_CATALOGS["es-MX"].refusal.guest_busy);
+    expect(refusalText({ code: "not_a_code", error: "Server words." }, t)).toBe("Server words.");
+    for (const lang of ["es-MX", "pt-BR"] as const) {
+      expect(Object.keys(WAITER_CATALOGS[lang].refusal).sort()).toEqual(Object.keys(WAITER_CATALOGS.en.refusal).sort());
+    }
   });
 
   it("keeps the one money format in every language", () => {

@@ -108,5 +108,35 @@
   },
   "gone": {
     "title": "This bill is gone"
+  },
+  "refusal": {
+    "pay_off": "Pay Bill is off at this place",
+    "code_gone": "That code expired. Ask the guest to show their QR again.",
+    "gone": "This bill is gone",
+    "forbidden": "This bill is for another place",
+    "too_many": "Too many bills for this guest. Wait a while.",
+    "guest_busy": "This guest has another bill open. Ask them to finish it first.",
+    "not_over": "This bill is still open",
+    "amount_required": "Type the bill",
+    "stale": "The bill changed on another phone. Check it and try again.",
+    "accepted": "The guest already accepted this bill",
+    "expired": "This bill expired",
+    "ended": "This ticket ended",
+    "paid": "This bill is already paid",
+    "confirming": "Payment in progress. This can take a few seconds.",
+    "live": "This ticket is still running",
+    "try_again": "Couldn't cancel. Try again.",
+    "cancelled": "This bill was cancelled",
+    "declined": "You declined this bill",
+    "open": "The waiter is still typing the bill",
+    "quote_changed": "The bill changed. Check it again.",
+    "too_many_open": "You have another bill open. Finish it first.",
+    "already_final": "This bill is no longer open",
+    "code_needed": "Type your waiter code first",
+    "no_codes": "This place has no waiter codes yet. Ask the owner to create them.",
+    "wrong_code": "That code didn't work. Check it and try again.",
+    "wrong_code_limit": "Too many wrong codes. This checkout ended.",
+    "not_available": "Waiter codes are not on yet",
+    "refused": "That did not go through. Try again."
   }
 }

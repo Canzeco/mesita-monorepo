@@ -13,10 +13,13 @@ export function reasonLabel(reason: string | null | undefined, t: TFunction = EN
   return t(`reason.${reason}`);
 }
 
-/** A refusal's words: the checkout limit (MESITA-5762) in the waiter's
- *  language; any other refusal is the server's own sentence. */
+/** A refusal's words in the waiter's language: the checkout limit
+ *  (MESITA-5762) and every code of the server's REFUSALS (`refusal.*`); a
+ *  code the catalogs lack reads as the server's own sentence. */
 export function refusalText(r: { code?: string; error: string }, t: TFunction = EN_T): string {
-  return r.code === "checkout_limit" ? t("common.checkoutLimit") : r.error;
+  if (r.code === "checkout_limit") return t("common.checkoutLimit");
+  if (!r.code || !/^[a-z_]+$/.test(r.code)) return r.error;
+  return t(`refusal.${r.code}`, { defaultValue: r.error });
 }
 
 /** A wrong waiter code, with the tries left when the server gives them. */

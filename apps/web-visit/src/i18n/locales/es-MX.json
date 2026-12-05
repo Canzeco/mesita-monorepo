@@ -109,5 +109,35 @@
   },
   "gone": {
     "title": "Esta cuenta ya no existe"
+  },
+  "refusal": {
+    "pay_off": "Pay Bill está apagado en este lugar",
+    "code_gone": "Ese código expiró. Pídele al cliente que muestre su QR de nuevo.",
+    "gone": "Esta cuenta ya no existe",
+    "forbidden": "Esta cuenta es de otro lugar",
+    "too_many": "Demasiadas cuentas para este cliente. Espera un rato.",
+    "guest_busy": "Este cliente tiene otra cuenta abierta. Pídele que la termine primero.",
+    "not_over": "Esta cuenta sigue abierta",
+    "amount_required": "Escribe la cuenta",
+    "stale": "La cuenta cambió en otro teléfono. Revísala e inténtalo de nuevo.",
+    "accepted": "El cliente ya aceptó esta cuenta",
+    "expired": "Esta cuenta expiró",
+    "ended": "Este ticket terminó",
+    "paid": "Esta cuenta ya está pagada",
+    "confirming": "Pago en proceso. Puede tardar unos segundos.",
+    "live": "Este ticket sigue abierto",
+    "try_again": "No se pudo cancelar. Inténtalo de nuevo.",
+    "cancelled": "Esta cuenta se canceló",
+    "declined": "Rechazaste esta cuenta",
+    "open": "El mesero todavía está escribiendo la cuenta",
+    "quote_changed": "La cuenta cambió. Revísala de nuevo.",
+    "too_many_open": "Tienes otra cuenta abierta. Termínala primero.",
+    "already_final": "Esta cuenta ya no está abierta",
+    "code_needed": "Primero escribe tu código de mesero",
+    "no_codes": "Este lugar aún no tiene códigos de mesero. Pídele al dueño que los cree.",
+    "wrong_code": "Ese código no funcionó. Revísalo e inténtalo de nuevo.",
+    "wrong_code_limit": "Demasiados códigos incorrectos. Este checkout terminó.",
+    "not_available": "Los códigos de mesero aún no están activos",
+    "refused": "No se pudo completar. Inténtalo de nuevo."
   }
 }

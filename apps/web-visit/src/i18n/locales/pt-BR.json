@@ -109,5 +109,35 @@
   },
   "gone": {
     "title": "Esta conta não existe mais"
+  },
+  "refusal": {
+    "pay_off": "O Pay Bill está desligado neste lugar",
+    "code_gone": "Esse código expirou. Peça ao cliente para mostrar o QR de novo.",
+    "gone": "Esta conta não existe mais",
+    "forbidden": "Esta conta é de outro lugar",
+    "too_many": "Contas demais para este cliente. Espere um pouco.",
+    "guest_busy": "Este cliente tem outra conta aberta. Peça para ele terminá-la primeiro.",
+    "not_over": "Esta conta ainda está aberta",
+    "amount_required": "Digite a conta",
+    "stale": "A conta mudou em outro celular. Confira e tente de novo.",
+    "accepted": "O cliente já aceitou esta conta",
+    "expired": "Esta conta expirou",
+    "ended": "Este ticket terminou",
+    "paid": "Esta conta já está paga",
+    "confirming": "Pagamento em andamento. Pode levar alguns segundos.",
+    "live": "Este ticket ainda está aberto",
+    "try_again": "Não foi possível cancelar. Tente de novo.",
+    "cancelled": "Esta conta foi cancelada",
+    "declined": "Você recusou esta conta",
+    "open": "O garçom ainda está digitando a conta",
+    "quote_changed": "A conta mudou. Confira de novo.",
+    "too_many_open": "Você tem outra conta aberta. Termine-a primeiro.",
+    "already_final": "Esta conta não está mais aberta",
+    "code_needed": "Primeiro digite seu código de garçom",
+    "no_codes": "Este lugar ainda não tem códigos de garçom. Peça ao dono para criá-los.",
+    "wrong_code": "Esse código não funcionou. Confira e tente de novo.",
+    "wrong_code_limit": "Códigos errados demais. Este checkout terminou.",
+    "not_available": "Os códigos de garçom ainda não estão ativos",
+    "refused": "Não deu certo. Tente de novo."
   }
 }

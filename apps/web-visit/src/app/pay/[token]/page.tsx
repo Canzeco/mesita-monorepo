@@ -216,7 +216,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
       // Codes were switched on since the read (MESITA-5773): back to the guest screen's pad.
       setFound({ ...at, codeStep: r.code_step ?? "needed" });
       setBusy(null);
-      setError(r.code_step === "no_codes" ? null : r.error);
+      setError(r.code_step === "no_codes" ? null : refusalText(r, t));
       return setView("guest");
     }
     if ("refused" in r) {
