@@ -1,7 +1,7 @@
 // _shared/core/realtime.ts — the server side of Supabase Realtime
 // (MESITA-5700; spec L1).
 //
-// Three kinds of private Broadcast topic:
+// Three kinds of private Broadcast topic, and one public:
 //
 //   user:<auth user id>   one per signed-in guest. Every screen of an app
 //                         listens on that one channel, so a guest holds one
@@ -13,6 +13,8 @@
 //                         Monitor re-reads its list on an event. Only a live
 //                         member of the place in place_members, or Mesita
 //                         staff, can join it (the place-topic migration).
+//   bill:<channel_key>    one PUBLIC topic per bill (MESITA-5740), see
+//                         billTopic below.
 //   feed:all              one for everyone (MESITA-5798). Any signed-in guest
 //                         may join it; the web app does while a Social feed
 //                         is open, and counts "N new posts". The DATABASE
@@ -89,6 +91,19 @@ export const FEED_TOPIC = "feed:all";
 
 /** The kind every feed:all event carries. */
 export const FEED_KIND = "feed";
+
+/** One PUBLIC topic per bill (MESITA-5740): `bill:<pay_bills.channel_key>`,
+ *  128 random bits in hex. Public because the waiter's page has no Supabase
+ *  session; the key is unguessable and only the two live doors
+ *  (consumer-pay-code-get, service-bill-get) answer it. Published only by
+ *  the database (internal.pay_bills_announce, at commit, under the flag
+ *  `bill_realtime`), as { version } and nothing else: the screens re-read
+ *  through their door on every event. Null for anything that is not a key. */
+export function billTopic(channelKey: unknown): string | null {
+  return typeof channelKey === "string" && BILL_CHANNEL_KEY.test(channelKey) ? `bill:${channelKey}` : null;
+}
+
+const BILL_CHANNEL_KEY = /^[0-9a-f]{32}$/;
 
 /** What a place's channel hears: the same nudge, { kind, id? }. Kinds in
  *  use: "voucher" (a purchase credited or refunded), "bill" (a bill opened,

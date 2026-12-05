@@ -43,6 +43,8 @@ import { checkScanToken } from "./scan-token.ts";
 import { insertConsumerNotification } from "../reservations/reservation-notification.ts";
 import { type TicketStatusKey, visitCancelReason, type VisitCancelReason, visitTicketStatus } from "../tickets/catalog.ts";
 import { tellPlace } from "../business/place-live.ts";
+import { flagOn } from "../core/flags.ts";
+import { billTopic } from "../core/realtime.ts";
 
 /** A ticket's whole life (MESITA-5236). The older names stay for callers
  *  that still pass a window; the database ignores it now. */
@@ -244,8 +246,9 @@ export function guestBillView(b: BillRow, nowMs: number, grace: PayBillGrace) {
 }
 
 /** The waiter's read: what to collect and why, from the moment it is sent
- *  (MESITA-4889). Never the cashback. Pure. */
-export function staffBillView(b: BillRow, nowMs: number, grace: PayBillGrace) {
+ *  (MESITA-4889). Never the cashback. `topic` is liveBillTopic's answer
+ *  (MESITA-5740): the bill's Realtime topic, or null. Pure. */
+export function staffBillView(b: BillRow, nowMs: number, grace: PayBillGrace, topic: string | null = null) {
   const q = b.status === "accepted" || b.status === "paid" || b.status === "sent" ? b.quote : null;
   return {
     ...view(b, nowMs),
@@ -253,6 +256,7 @@ export function staffBillView(b: BillRow, nowMs: number, grace: PayBillGrace) {
     outside_bill_cents: q?.outside_bill_cents ?? null,
     outside_cents: q?.outside_cents ?? null,
     other_quiet: otherQuiet(b, "waiter", nowMs, grace),
+    topic,
   };
 }
 
@@ -343,6 +347,27 @@ export async function readBill(admin: SupabaseClient, id: string): Promise<BillR
   const { data, error } = await admin.from("pay_bills").select(BILL_COLUMNS).eq("id", id).maybeSingle();
   if (error) throw new Error(`pay_bills_read: ${error.message}`);
   return (data as BillRow | null) ?? null;
+}
+
+/**
+ * The bill's Realtime topic, `bill:<channel_key>` (MESITA-5740), for the two
+ * live doors only: consumer-pay-code-get (the bill's guest) and
+ * service-bill-get (the waiter holding the place's scan). Null while the flag
+ * `bill_realtime` is off, once the bill is over, or when the read fails: the
+ * screens then poll as before, so a failure here never fails the read.
+ * channel_key is never in BILL_COLUMNS: no other read can carry it out.
+ */
+export async function liveBillTopic(admin: SupabaseClient, b: Pick<BillRow, "id"> & StateFacts, nowMs: number): Promise<string | null> {
+  if (!isLive(billState(b, nowMs))) return null;
+  try {
+    if (!(await flagOn(admin, "bill_realtime"))) return null;
+    const { data, error } = await admin.from("pay_bills").select("channel_key").eq("id", b.id).maybeSingle();
+    if (error) throw new Error(error.message);
+    return billTopic((data as { channel_key?: unknown } | null)?.channel_key);
+  } catch (e) {
+    console.error("[pay-bill] bill topic not read; the screens poll:", e instanceof Error ? e.message : e);
+    return null;
+  }
 }
 
 /** The bill a guest's screen should show: the newest that is not over. */
