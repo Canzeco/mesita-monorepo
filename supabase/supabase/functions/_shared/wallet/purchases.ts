@@ -73,6 +73,18 @@ export async function setPurchasePayWith(admin: SupabaseClient, id: string, wall
     .or(`id.eq.${id},basket_lead_id.eq.${id}`).eq("pay_source", "express");
 }
 
+/** MESITA-5603: Stripe's own fee on the row's charge, as Stripe reported it
+ *  (stripe-fee.ts). Written once: a row that already holds one is left alone. */
+export async function setPurchaseStripeFee(
+  admin: SupabaseClient,
+  id: string,
+  fee: { cents: number; currency: string; payer: "account" | "application" },
+) {
+  return await admin.from("wallet_purchases")
+    .update({ stripe_fee_cents: fee.cents, stripe_fee_currency: fee.currency, stripe_fee_payer: fee.payer })
+    .eq("id", id).is("stripe_fee_cents", null);
+}
+
 /** Admin › Money issues "Retry settle": needs_review → open with its tries
  *  reset, only while never paid. */
 export async function reopenPurchaseForRetry(admin: SupabaseClient, id: string) {
