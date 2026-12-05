@@ -2,3 +2,4 @@ export { listReservations, createReservation, updateReservation, cancelReservati
 export type { Reservation, ReserveInput } from "./api";
 export { CALENDARS_KEY, loadCalendars, ROWS, subscribeUrl, synced } from "./calendar";
 export type { Feed, Kind } from "./calendar";
+export { useReservationsLive } from "./live";

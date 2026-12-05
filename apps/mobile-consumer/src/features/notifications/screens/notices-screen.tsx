@@ -9,11 +9,11 @@ import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
-import { registerPush } from "@/lib/push";
 import { report } from "@/lib/report";
 import { colors, space } from "@/theme";
 
 import { listNotices, type Notice } from "../api";
+import { askForPush, usePhoneLanguages } from "../push";
 import { useMarkSeen } from "../seen";
 import { shortAgo } from "../when";
 
@@ -28,17 +28,11 @@ function openNotice(router: ReturnType<typeof useRouter>, row: Notice) {
   else router.push({ pathname: "/wallet/place/[id]", params: { id: view.placeId } });
 }
 
-async function allowNotices(): Promise<void> {
-  const Notifications = await import("expo-notifications");
-  const current = await Notifications.getPermissionsAsync();
-  const next = current.granted ? current : await Notifications.requestPermissionsAsync();
-  if (!next.granted) return;
-  const token = await Notifications.getExpoPushTokenAsync();
-  await registerPush(token.data);
-}
-
 export function NoticesScreen() {
   const router = useRouter();
+  const languages = usePhoneLanguages();
+  // The one place the app asks for notifications (MESITA-5626, ../push.ts).
+  const allow = () => void askForPush(languages).catch((err) => report(err, { name: "push_register" }));
   const [now] = useState(() => Date.now());
   const query = useQuery({ queryKey: ["notices"], queryFn: ({ signal }) => listNotices(signal) });
   useMarkSeen(query.data);
@@ -60,13 +54,13 @@ export function NoticesScreen() {
       <ScrollView contentContainerStyle={styles.page}>
         <Text role="body">Nothing new yet</Text>
         <Button label="Find a place" onPress={() => router.push("/")} />
-        <Button kind="secondary" label="Allow notifications" onPress={() => void allowNotices().catch((err) => report(err))} />
+        <Button kind="secondary" label="Allow notifications" onPress={allow} />
       </ScrollView>
     );
   }
   return (
     <ScrollView contentContainerStyle={styles.page}>
-      <Button kind="secondary" label="Allow notifications" onPress={() => void allowNotices().catch((err) => report(err))} />
+      <Button kind="secondary" label="Allow notifications" onPress={allow} />
       {query.data.map((row) => (
         <View key={row.id} style={styles.row}>
           {row.photo ? <Image source={row.photo} style={styles.photo} contentFit="cover" /> : <View style={styles.photo} />}

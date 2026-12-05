@@ -6,14 +6,17 @@
 // Body: { bill_id, place_id, staff_token, version, bill_cents, tip_cents }
 // Response: { ok: true, outcome: sent | replayed, version }
 //   400 bad_request | amount_required · 403 scan_needed | forbidden ·
-//   404 gone · 409 stale (+version) | accepted | expired | guest_busy | too_many
+//   404 gone · 409 stale (+version) | accepted | expired | guest_busy | too_many |
+//   code_needed (+code_step needed | no_codes; MESITA-5773, only while the
+//   flag waiter_codes is on: no amount reaches the guest before the waiter's
+//   code is on the bill)
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { callTabRpc } from "../_shared/bills/tab.ts";
-import { BILL_ANSWER_MIN, billRefusal, billStaff, readCents } from "../_shared/bills/pay-bill.ts";
+import { BILL_ANSWER_MIN, billCodeRefusal, billRefusal, billStaff, readCents } from "../_shared/bills/pay-bill.ts";
 
 serveJson("service-bill-send", async (req) => {
   const ctx = openRequest(req);
@@ -33,6 +36,8 @@ serveJson("service-bill-send", async (req) => {
   try {
     const staff = await billStaff(env.serviceKey, body, Date.now());
     if (!staff) return json({ ok: false, code: "scan_needed", error: "Scan the guest's QR again" }, 403);
+    const noCode = await billCodeRefusal(admin, body.bill_id, staff.placeId);
+    if (noCode) return json(noCode.body, noCode.status);
     const r = await callTabRpc(admin, "pay_bill_send", {
       p_bill_id: body.bill_id,
       p_place_id: staff.placeId,

@@ -9,7 +9,8 @@
 //   ok         the code works: the code as stored and the discount percent
 //   not_found  "This code doesn't exist": unknown, malformed, deactivated by
 //              Pato or the partner, or its partner left the program
-//   expired    "This code has expired": past expires_at
+//   expired    "This code has expired": past expires_at, unless it is less
+//              than a day past and renews at the next daily roll (MESITA-5784)
 //   own_code   the payer is the code's partner, or the code's partner owns
 //              the place being paid for (open question 11: no)
 //
@@ -117,7 +118,8 @@ export async function checkPartnerCode(
   if (!row || row.deactivated_at || !row.partner || row.partner.deactivated_at) return { status: "not_found" };
 
   const expires = Date.parse(row.expires_at);
-  if (!Number.isFinite(expires) || expires <= now) return { status: "expired" };
+  if (!Number.isFinite(expires)) return { status: "expired" };
+  if (expires <= now && !(await renewsInGrace(admin, row.code, expires, now))) return { status: "expired" };
 
   const partnerAccount = row.partner.consumer_id;
   if (partnerAccount && partnerAccount === input.payerId) return { status: "own_code" };
@@ -135,6 +137,26 @@ export async function checkPartnerCode(
   }
 
   return { status: "ok", code: row.code, discountPercent: PARTNER_DISCOUNT_PERCENT };
+}
+
+// ── Renewal (MESITA-5784; Genesis I2, point 20, open question 12) ──────────
+//
+// A code that earned in its 12 months (a paid purchase used it) renews for 12
+// more: the daily pg_cron job partner-codes-roll moves its expires_at. Between
+// its date and that run the code would read expired, so for less than a day
+// past expires_at the check asks the same SQL rule the roll uses
+// (partner_code_renews) and, if it renews, treats the code as live.
+
+/** How long past expires_at a code that will renew still works. */
+export const PARTNER_CODE_RENEWAL_GRACE_MS = 24 * 60 * 60 * 1000;
+
+/** Whether a code past its date by less than the grace renews at the next
+ *  roll. Throws on a failed read. */
+async function renewsInGrace(admin: SupabaseClient, code: string, expires: number, now: number): Promise<boolean> {
+  if (now - expires >= PARTNER_CODE_RENEWAL_GRACE_MS) return false;
+  const { data, error } = await admin.rpc("partner_code_renews", { p_code: code });
+  if (error) throw new Error(`partner_code_renews: ${error.message}`);
+  return data === true;
 }
 
 /** How many list amounts one check prices. */

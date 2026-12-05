@@ -497,5 +497,44 @@
   "notifications": {
     "billPaid": "{{amount}} pagos.",
     "billPaidNoAmount": "Sua conta está paga."
+  },
+  "place": {
+    "claimSub": "Este lugar é seu? Gerencie no Mesita",
+    "reportSub": "Algo errado com este lugar",
+    "contact": {
+      "whatsappSub": "Converse pelo WhatsApp",
+      "instagramSub": "Envie uma mensagem direta",
+      "websiteSub": "Visite o site",
+      "none": "Ainda não há dados de contato."
+    },
+    "menu": {
+      "unavailable": "Este cardápio não está disponível.",
+      "pricesDiffer": "Os preços podem ser diferentes no lugar."
+    },
+    "report": {
+      "nothing": "Ainda não há nada para denunciar neste lugar.",
+      "why": "Por que você está denunciando este lugar?",
+      "thanks": "Obrigado por avisar",
+      "tooMany": "Você enviou muitas denúncias. Tente de novo mais tarde.",
+      "failed": "Não foi possível enviar sua denúncia. Tente de novo.",
+      "reason": {
+        "closed": "Fechou definitivamente",
+        "wrong_info": "Informação errada",
+        "wrong_links": "Link errado ou quebrado",
+        "wrong_location": "Localização errada",
+        "inappropriate_photos": "Fotos impróprias",
+        "duplicate": "Lugar duplicado",
+        "other": "Outra coisa"
+      },
+      "prompt": {
+        "closed": "Algo a acrescentar? (opcional)",
+        "wrong_info": "O que está errado? (opcional)",
+        "wrong_links": "Qual link? Instagram, Facebook, site, cardápio…",
+        "wrong_location": "Algo a acrescentar? (opcional)",
+        "inappropriate_photos": "Algo a acrescentar? (opcional)",
+        "duplicate": "Algo a acrescentar? (opcional)",
+        "other": "Conte o que está errado"
+      }
+    }
   }
 }

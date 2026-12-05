@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
+import { LIVE, useLiveEvent } from "@/lib/realtime";
 import { plain } from "@/lib/storage";
 
 import { listNotices, type Notice } from "./api";
@@ -21,8 +22,28 @@ export function isUnseen(at: string, seenAt: string | null): boolean {
   return !Number.isFinite(s) || n > s;
 }
 
+// THE BUBBLE IS LIVE (MESITA-5814, the web's MESITA-5794): every
+// consumer_notifications row tells the guest's Realtime channel `{ kind:
+// "notification", id }`. The event only says a row exists: the notices are
+// read again (once for a burst, however many readers hear it) and counted
+// as before. With the flag off, signed out or the socket away nothing is
+// heard and the read stays what it was.
+
+const noticesKey = ["notices"] as const;
+/** Events this close together are one re-read (a booking and its notice). */
+const FOLD_MS = 300;
+let fold: ReturnType<typeof setTimeout> | null = null;
+
 export function useUnseenCount(enabled: boolean): number {
-  const notices = useQuery({ queryKey: ["notices"], queryFn: ({ signal }) => listNotices(signal), enabled });
+  const client = useQueryClient();
+  useLiveEvent(LIVE.notification, () => {
+    if (!enabled || fold) return;
+    fold = setTimeout(() => {
+      fold = null;
+      void client.invalidateQueries({ queryKey: noticesKey });
+    }, FOLD_MS);
+  });
+  const notices = useQuery({ queryKey: noticesKey, queryFn: ({ signal }) => listNotices(signal), enabled });
   const seen = useQuery({ queryKey: seenKey, queryFn: () => plain.get(KEY), enabled });
   if (!enabled || !notices.data || seen.isPending) return 0;
   return notices.data.filter((row) => isUnseen(row.when, seen.data ?? null)).length;

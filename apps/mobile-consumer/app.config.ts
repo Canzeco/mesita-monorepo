@@ -24,6 +24,11 @@ const mapsKeys = {
   androidGoogleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY || gmpKey || "unset",
 };
 
+// Apple Pay's merchant id (MESITA-5842), the same name src/lib/env.ts reads.
+// Empty until Pato creates it and its Stripe certificate (MESITA-5914): then
+// the build carries the Apple Pay entitlement and the app offers Apple Pay.
+const appleMerchantId = process.env.EXPO_PUBLIC_APPLE_MERCHANT_ID?.trim() ?? "";
+
 const PROJECT_ID = "e1be2458-e8f7-4626-9828-51eee49bc592";
 
 const config: ExpoConfig = {
@@ -105,8 +110,8 @@ const config: ExpoConfig = {
         android: { extraProguardRules: "-dontwarn com.stripe.android.pushProvisioning.**" },
       },
     ],
-    // The Apple Pay merchant id arrives with the Wallet step.
-    ["@stripe/stripe-react-native", { merchantIdentifier: [], enableGooglePay: true }],
+    // Apple Pay's merchant id from configuration (above); Google Pay is on.
+    ["@stripe/stripe-react-native", { merchantIdentifier: appleMerchantId ? [appleMerchantId] : [], enableGooglePay: true }],
     "./plugins/with-stripe-release-lint.js",
     "expo-notifications",
     "expo-secure-store",

@@ -1,4 +1,6 @@
 import type { PrepayStatus } from "./api";
+import { wakeableSleep } from "@/lib/realtime";
+
 import { buyAnswerEarlier, buyAttemptClosed, buyAttemptKey, buyAttempts, buyStatusEnd, EARLIER_WENT_THROUGH, earlierWentThroughMessage, waitForPurchase } from "./buy-attempt";
 
 // MESITA-5645 (money): "processing" is not bought. An undecided purchase
@@ -123,4 +125,45 @@ test("a try that ended undecided holds the attempt: the next tap's success is th
 test("an earlier purchase names the card it charged, when the server named it", () => {
   expect(earlierWentThroughMessage({ brand: "visa", last4: "4242" })).toContain("VISA •••• 4242");
   expect(earlierWentThroughMessage(null)).toBe(EARLIER_WENT_THROUGH.message);
+});
+
+// MESITA-5814: with the guest's channel joined, the wait between status reads
+// is long and the purchase's event ends it.
+test("money: the purchase's event reads its status at once, and a read in flight is not doubled", async () => {
+  const timers: (() => void)[] = [];
+  const clock = {
+    setTimeout: (fn: () => void) => (timers.push(fn), fn),
+    clearTimeout: (h: unknown) => {
+      const i = timers.indexOf(h as () => void);
+      if (i >= 0) timers.splice(i, 1);
+    },
+  };
+  const { sleep, wake } = wakeableSleep(clock);
+  let status: "processing" | "paid" = "processing";
+  let reads = 0;
+  const read = jest.fn(async () => {
+    reads += 1;
+    return status;
+  });
+  const end = waitForPurchase({
+    read,
+    alive: () => true,
+    everyMs: 2_000,
+    forMs: 60_000,
+    // Live: the long wait; the event ends it.
+    sleep: () => sleep(10_000),
+  });
+  await new Promise((r) => setImmediate(r));
+  expect(reads).toBe(1);
+  // The bank answers; the database tells the channel. Two events arrive at
+  // once (the purchase and its balance): one more read, not two.
+  status = "paid";
+  wake();
+  wake();
+  await expect(end).resolves.toBe("bought");
+  expect(reads).toBe(2);
+  // Nothing is left asleep to read again later.
+  for (const fn of timers.splice(0)) fn();
+  await new Promise((r) => setImmediate(r));
+  expect(reads).toBe(2);
 });

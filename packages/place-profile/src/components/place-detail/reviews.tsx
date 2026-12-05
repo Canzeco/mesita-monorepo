@@ -9,6 +9,7 @@ import { GoogleLogo } from "../BrandLogos";
 import { ReviewCard } from "../ReviewCard";
 import type { PlaceActions } from "../../actions";
 import type { PlaceDetail } from "../../place-detail";
+import { usePlaceProfileT } from "../../i18n";
 import { PlaceEmptyScreen } from "./empty-screen";
 import { OutboundLink } from "./location-hours";
 
@@ -103,6 +104,7 @@ export function GoogleReviewsBox({
   place: PlaceDetail;
   onOpenLink?: PlaceActions["onOpenLink"];
 }) {
+  const t = usePlaceProfileT();
   const reviewUrl = place.reviews_maps.google_review_url;
   const [shown, setShown] = useState(REVIEW_PAGE);
   const [sort, setSort] = useState<ReviewSort>("newest");
@@ -127,8 +129,8 @@ export function GoogleReviewsBox({
       <div className="flex flex-col pb-4">
         <PlaceEmptyScreen
           icon={MessageSquare}
-          title="No reviews yet"
-          line="Reviews of this place will show up here."
+          title={t("noReviewsTitle")}
+          line={t("noReviewsLine")}
         />
         <LeaveGoogleReview url={reviewUrl} onOpenLink={onOpenLink} />
       </div>
@@ -140,7 +142,7 @@ export function GoogleReviewsBox({
           strip's mb-1, MESITA-3379); this row sat 32px down until then. */}
       <div className="text-muted-foreground flex items-center gap-1.5 text-xs">
         <GoogleLogo tiny />
-        <span className="flex-1">Names hidden for privacy</span>
+        <span className="flex-1">{t("reviewsNamesHidden")}</span>
         {sorted.length > 1 && (
           // A 44px hit area on a 16px row: the select is pulled 14px above
           // and below. At rest its top reaches 2px under the strip's

@@ -39,7 +39,61 @@ export type PlaceProfileCatalogKey =
   | "welcomeNeedsInstagram"
   | "welcomeNeedsPhoto"
   | "listAnd"
-  | "welcomeUnlock";
+  | "welcomeUnlock"
+  // THE PLACE SCREEN (MESITA-5822): its explanations, hints, empty states
+  // and errors. Buttons, tiles, tab names, box titles and product names stay
+  // English words in the components (Pato, 2026-12-04: only explanations and
+  // longer text are translated); the place's own data (name, menu, reviews,
+  // description) is never translated. A key missing in one locale fails
+  // `place-profile · typecheck`, the Record below being total.
+  | "noOverviewTitle"
+  | "noOverviewLine"
+  | "noActivityTitle"
+  | "noActivityLine"
+  | "noReviewsTitle"
+  | "noReviewsLine"
+  | "reviewsNamesHidden"
+  | "offReserve"
+  | "offOffers"
+  | "prepayPaused"
+  | "createFailedTitle"
+  | "soonLead"
+  | "soonWhere"
+  | "soonMenu"
+  | "soonComing"
+  | "noMenuTitle"
+  | "noMenuLine"
+  | "menuReference"
+  | "creditsHowTitle"
+  | "creditsHowLead"
+  | "prepayHowTitle"
+  | "prepayHowLead"
+  | "prepayStepPay"
+  | "prepayStepGet"
+  | "prepayStepWait"
+  | "prepayStepBonus"
+  | "prepayHowNote"
+  | "welcomeFirst"
+  | "welcomeFirstBonus"
+  | "priceChanged"
+  | "bankDeclined"
+  | "soldOutAll"
+  | "noPrepayOffers"
+  | "cardsLoadFailed"
+  | "confirmTitle"
+  | "confirmPayNow"
+  | "confirmCreditNow"
+  | "placeFullTitle"
+  | "placeFullLine"
+  | "receiptConfirmingTitle"
+  | "receiptConfirmingLine"
+  | "receiptYouPaid"
+  | "receiptCard"
+  | "receiptDate"
+  | "receiptReadyNow"
+  | "receiptYouGet"
+  | "receiptBonusAt"
+  | "receiptBonusLater";
 
 export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonly<Record<PlaceProfileCatalogKey, string>>>> = {
   en: {
@@ -57,6 +111,55 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     welcomeNeedsPhoto: "add a photo",
     listAnd: "and",
     welcomeUnlock: "{items} to unlock",
+    noOverviewTitle: "No overview yet",
+    noOverviewLine: "The overview of this place will show up here.",
+    noActivityTitle: "No activity here",
+    noActivityLine: "Who viewed and saved this place shows here.",
+    noReviewsTitle: "No reviews yet",
+    noReviewsLine: "Reviews of this place will show up here.",
+    reviewsNamesHidden: "Names hidden for privacy",
+    offReserve: "This place doesn't offer reservations.",
+    offOffers: "This place has no offers right now.",
+    prepayPaused: "Prepay is paused for a moment. Try again soon.",
+    createFailedTitle: "Couldn't create this profile",
+    soonLead: "Order and pay from your phone.",
+    soonWhere: "At your table or for takeaway.",
+    soonMenu: "See photos and videos of every dish, and ask AI about ingredients, calories and more.",
+    soonComing: "Coming soon",
+    noMenuTitle: "No menu available yet",
+    noMenuLine: "This place hasn't uploaded a menu yet.",
+    menuReference: "Reference only — current product prices may differ at the place.",
+    creditsHowTitle: "How credits work",
+    creditsHowLead: "Prepay at this place and get a bonus to spend on your visits here.",
+    prepayHowTitle: "How Prepay works",
+    prepayHowLead: "Prepay now and get a bonus to spend here on your next visits.",
+    prepayStepPay: "Tap it, then pay with your card.",
+    prepayStepGet: "What you paid is in your Wallet right away, as credits to spend here.",
+    prepayStepWait: "Nothing to do. Your bonus lands by itself.",
+    prepayStepBonus: "Your bonus is added: {get} in credits from the {pay} you paid.",
+    prepayHowNote:
+      "Welcome is only one per place, your first time here. Small, Medium and Big you can buy again, while the place has credit left to sell. To spend your credit, open Pay and show your QR to your waiter: it pays any bill at this place, never the tip, and never expires. You can also send it to a friend as a gift.",
+    welcomeFirst: "Your first one here is Welcome.",
+    welcomeFirstBonus: "Your first one here is {bonus}.",
+    priceChanged: "Prices here changed. Check the new amounts.",
+    bankDeclined: "Your bank didn't approve the payment.",
+    soldOutAll: "This place has sold all its credit for now.",
+    noPrepayOffers: "No Prepay offers yet.",
+    cardsLoadFailed: "Couldn't load your cards",
+    confirmTitle: "Confirm your purchase",
+    confirmPayNow: "You pay now",
+    confirmCreditNow: "Credit, ready now",
+    placeFullTitle: "Full for now",
+    placeFullLine: "{name} can't give out this much credit right now. You weren't charged. Try fewer bonuses, or come back later.",
+    receiptConfirmingTitle: "Confirming your payment",
+    receiptConfirmingLine: "Your bank is confirming it. Your credits show once it does.",
+    receiptYouPaid: "You paid",
+    receiptCard: "Card",
+    receiptDate: "Date",
+    receiptReadyNow: "Ready now",
+    receiptYouGet: "You get",
+    receiptBonusAt: "Bonus lands at {time}",
+    receiptBonusLater: "Bonus in 3 hours",
   },
   "es-MX": {
     selectOffer: "Elige una oferta",
@@ -73,6 +176,55 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     welcomeNeedsPhoto: "agrega una foto",
     listAnd: "y",
     welcomeUnlock: "{items} para desbloquear",
+    noOverviewTitle: "Aún no hay resumen",
+    noOverviewLine: "El resumen de este lugar aparecerá aquí.",
+    noActivityTitle: "Aún no hay actividad",
+    noActivityLine: "Aquí aparece quién vio y guardó este lugar.",
+    noReviewsTitle: "Aún no hay reseñas",
+    noReviewsLine: "Las reseñas de este lugar aparecerán aquí.",
+    reviewsNamesHidden: "Nombres ocultos por privacidad",
+    offReserve: "Este lugar no acepta reservaciones.",
+    offOffers: "Este lugar no tiene ofertas por ahora.",
+    prepayPaused: "Prepay está en pausa por un momento. Inténtalo de nuevo pronto.",
+    createFailedTitle: "No se pudo crear este perfil",
+    soonLead: "Ordena y paga desde tu teléfono.",
+    soonWhere: "En tu mesa o para llevar.",
+    soonMenu: "Mira fotos y videos de cada platillo, y pregúntale a la IA por ingredientes, calorías y más.",
+    soonComing: "Muy pronto",
+    noMenuTitle: "Aún no hay menú",
+    noMenuLine: "Este lugar todavía no ha subido su menú.",
+    menuReference: "Solo de referencia — los precios actuales pueden variar en el lugar.",
+    creditsHowTitle: "Cómo funcionan los créditos",
+    creditsHowLead: "Haz Prepay en este lugar y recibe un bono para gastar en tus visitas aquí.",
+    prepayHowTitle: "Cómo funciona Prepay",
+    prepayHowLead: "Haz Prepay ahora y recibe un bono para gastar aquí en tus próximas visitas.",
+    prepayStepPay: "Tócala y paga con tu tarjeta.",
+    prepayStepGet: "Lo que pagaste queda en tu Wallet al instante, como créditos para gastar aquí.",
+    prepayStepWait: "No tienes que hacer nada. Tu bono llega solo.",
+    prepayStepBonus: "Se suma tu bono: {get} en créditos por los {pay} que pagaste.",
+    prepayHowNote:
+      "Welcome es solo uno por lugar, tu primera vez aquí. Small, Medium y Big los puedes volver a comprar mientras el lugar tenga crédito para vender. Para usar tu crédito, abre Pay y muestra tu QR a tu mesero: paga cualquier cuenta en este lugar, nunca la propina, y nunca vence. También puedes enviarlo a un amigo como regalo.",
+    welcomeFirst: "Tu primera compra aquí es Welcome.",
+    welcomeFirstBonus: "Tu primera compra aquí es {bonus}.",
+    priceChanged: "Los precios aquí cambiaron. Revisa los nuevos montos.",
+    bankDeclined: "Tu banco no aprobó el pago.",
+    soldOutAll: "Este lugar vendió todo su crédito por ahora.",
+    noPrepayOffers: "Aún no hay ofertas de Prepay.",
+    cardsLoadFailed: "No se pudieron cargar tus tarjetas",
+    confirmTitle: "Confirma tu compra",
+    confirmPayNow: "Pagas ahora",
+    confirmCreditNow: "Crédito, listo ya",
+    placeFullTitle: "Lleno por ahora",
+    placeFullLine: "{name} no puede dar tanto crédito en este momento. No se te cobró. Prueba con menos bonos o vuelve más tarde.",
+    receiptConfirmingTitle: "Confirmando tu pago",
+    receiptConfirmingLine: "Tu banco lo está confirmando. Tus créditos aparecen en cuanto lo haga.",
+    receiptYouPaid: "Pagaste",
+    receiptCard: "Tarjeta",
+    receiptDate: "Fecha",
+    receiptReadyNow: "Listo ya",
+    receiptYouGet: "Recibes",
+    receiptBonusAt: "El bono llega a las {time}",
+    receiptBonusLater: "Bono en 3 horas",
   },
   "pt-BR": {
     selectOffer: "Escolha uma oferta",
@@ -89,5 +241,54 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     welcomeNeedsPhoto: "adicione uma foto",
     listAnd: "e",
     welcomeUnlock: "{items} para desbloquear",
+    noOverviewTitle: "Ainda não há resumo",
+    noOverviewLine: "O resumo deste lugar vai aparecer aqui.",
+    noActivityTitle: "Ainda não há atividade",
+    noActivityLine: "Aqui aparece quem viu e salvou este lugar.",
+    noReviewsTitle: "Ainda não há avaliações",
+    noReviewsLine: "As avaliações deste lugar vão aparecer aqui.",
+    reviewsNamesHidden: "Nomes ocultos por privacidade",
+    offReserve: "Este lugar não aceita reservas.",
+    offOffers: "Este lugar não tem ofertas no momento.",
+    prepayPaused: "Prepay está pausado por um momento. Tente de novo em breve.",
+    createFailedTitle: "Não foi possível criar este perfil",
+    soonLead: "Peça e pague pelo celular.",
+    soonWhere: "Na sua mesa ou para viagem.",
+    soonMenu: "Veja fotos e vídeos de cada prato, e pergunte à IA sobre ingredientes, calorias e mais.",
+    soonComing: "Em breve",
+    noMenuTitle: "Ainda não há cardápio",
+    noMenuLine: "Este lugar ainda não enviou um cardápio.",
+    menuReference: "Apenas referência — os preços atuais podem ser diferentes no lugar.",
+    creditsHowTitle: "Como funcionam os créditos",
+    creditsHowLead: "Faça Prepay neste lugar e ganhe um bônus para gastar nas suas visitas aqui.",
+    prepayHowTitle: "Como funciona o Prepay",
+    prepayHowLead: "Faça Prepay agora e ganhe um bônus para gastar aqui nas próximas visitas.",
+    prepayStepPay: "Toque nela e pague com seu cartão.",
+    prepayStepGet: "O que você pagou já fica na sua Wallet, como créditos para gastar aqui.",
+    prepayStepWait: "Você não precisa fazer nada. Seu bônus chega sozinho.",
+    prepayStepBonus: "Seu bônus é somado: {get} em créditos pelos {pay} que você pagou.",
+    prepayHowNote:
+      "Welcome é só um por lugar, na sua primeira vez aqui. Small, Medium e Big você pode comprar de novo, enquanto o lugar tiver crédito para vender. Para usar seu crédito, abra Pay e mostre seu QR ao garçom: ele paga qualquer conta neste lugar, nunca a gorjeta, e nunca expira. Você também pode enviá-lo a um amigo como presente.",
+    welcomeFirst: "Sua primeira compra aqui é Welcome.",
+    welcomeFirstBonus: "Sua primeira compra aqui é {bonus}.",
+    priceChanged: "Os preços aqui mudaram. Confira os novos valores.",
+    bankDeclined: "Seu banco não aprovou o pagamento.",
+    soldOutAll: "Este lugar vendeu todo o seu crédito por enquanto.",
+    noPrepayOffers: "Ainda não há ofertas de Prepay.",
+    cardsLoadFailed: "Não foi possível carregar seus cartões",
+    confirmTitle: "Confirme sua compra",
+    confirmPayNow: "Você paga agora",
+    confirmCreditNow: "Crédito, pronto agora",
+    placeFullTitle: "Lotado por enquanto",
+    placeFullLine: "{name} não pode dar tanto crédito agora. Você não foi cobrado. Tente menos bônus ou volte mais tarde.",
+    receiptConfirmingTitle: "Confirmando seu pagamento",
+    receiptConfirmingLine: "Seu banco está confirmando. Seus créditos aparecem assim que ele confirmar.",
+    receiptYouPaid: "Você pagou",
+    receiptCard: "Cartão",
+    receiptDate: "Data",
+    receiptReadyNow: "Pronto agora",
+    receiptYouGet: "Você recebe",
+    receiptBonusAt: "O bônus chega às {time}",
+    receiptBonusLater: "Bônus em 3 horas",
   },
 };
