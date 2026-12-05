@@ -23,6 +23,8 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { tellPlace } from "../business/place-live.ts";
+import { runInBackground } from "../core/background.ts";
+import { sendCreditArrivedPush } from "./credit-push.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { markPurchaseFeeAtCharge, markPurchaseFeeNotTaken, openPurchasePi, releasePurchase, setPurchasePayWith } from "./purchases.ts";
 import { FEE_AT_CHARGE } from "./fee.ts";
@@ -161,6 +163,8 @@ export function purchaseStore(admin: SupabaseClient): PurchaseStore {
       if (res.outcome === "already_paid") return "already_paid";
       // MESITA-5806: the place's open Monitor shows the new voucher.
       await tellPlace(admin, "voucher", id);
+      // MESITA-5757: the guest's phone hears that the credit arrived.
+      runInBackground(sendCreditArrivedPush(admin, res));
       return "credited";
     },
     async payWith(id, wallet) {
