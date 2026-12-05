@@ -17,6 +17,14 @@
 //                is written BEFORE the PaymentIntent is created, so a charge
 //                with a fee always has rows that say so, and a retry of the
 //                same tap follows the row, not a switch that moved meanwhile.
+//   The key      of the PaymentIntent is the purchase's alone, whatever the
+//                switch says (MESITA-5608): one purchase, one PaymentIntent.
+//                Two tries of one tap that read the switch differently send
+//                two bodies under it; Stripe refuses the second (400
+//                idempotency_error) and voucher-card.ts reads that as "in
+//                progress", releasing nothing. The try that owns the
+//                PaymentIntent checks it against the rows once they name it
+//                (chargeFollowsRows) and before it can take money.
 //   The refund   of a row marked 'application_fee' asks Stripe to return the
 //                fee's share with the money (refund_application_fee; Stripe
 //                returns it in proportion). The ledger's share is
@@ -71,6 +79,29 @@ export function storedFeeCents(rows: readonly FeeRow[]): number {
  *  'application_fee' while none has a PaymentIntent; true when they all read
  *  so afterwards. */
 export type FeeStore = { markFee?(leadId: string): Promise<boolean> };
+
+/** Whether the PaymentIntent this try created still says what the rows say,
+ *  read AFTER the rows name it (MESITA-5608). From then on no mark can land
+ *  (markFee writes only rows with no PaymentIntent), so the answer is final.
+ *
+ *  A try that sent the fee marked its rows first and a mark is never undone:
+ *  true. A try that sent none can have been overtaken: a twin that read the
+ *  switch on marked the rows between this try's read and its PaymentIntent.
+ *  The twin's own create was refused by Stripe (same key, other body), so
+ *  this PaymentIntent, with no fee, is the only one. False then: the caller
+ *  cancels it and fails the rows before anything is confirmed, so no row
+ *  says "fee taken at the charge" over a charge that took none. */
+export async function chargeFollowsRows(
+  store: { read(id: string): Promise<FeeRow | null> },
+  leadId: string,
+  rows: readonly FeeRow[],
+  sent: { application_fee_amount?: number },
+): Promise<boolean> {
+  if (sent.application_fee_amount !== undefined) return true;
+  if (storedFeeCents(rows) <= 0) return true;
+  const lead = await store.read(leadId);
+  return lead !== null && lead.fee_collected !== FEE_AT_CHARGE;
+}
 
 /** The fee part of a voucher PaymentIntent's create params: `{}` (today's
  *  charge, byte for byte) or `{ application_fee_amount }`.

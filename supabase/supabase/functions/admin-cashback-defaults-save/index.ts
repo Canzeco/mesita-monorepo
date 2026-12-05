@@ -29,20 +29,31 @@
 // is sent is merged over the saved prices and the whole is checked: base
 // 1.00..10,000.00 for exactly the selling currencies, multiplier 1..1000,
 // Small ≤ Medium ≤ Big, and NO base × multiplier above 99,999,999 centavos,
-// the most Stripe charges (the row's CHECK is the last word when two saves
-// meet). A save with no price key writes no price column. A new price is the
+// the most Stripe charges. A save with no price key writes no price column.
+// MESITA-5634: no base below Stripe's minimum charge for its currency
+// (MIN_CHARGE_CENTS: MX$10.00, US$0.50, CA$0.50). A price save MUST carry
+// `expected_price_stamp`, the `price_stamp` admin-voucher-prices-get answered:
+// absent, or no longer the stored prices' stamp, answers 409 config_conflict
+// and writes nothing. The prices are written as an UPDATE of the stored row,
+// only if no save landed since this one read it (else 409), so the CHECKs
+// judge the stored row with the sent keys laid over it, and each broken rule
+// answers its own sentence. A new price is the
 // price at the next read; a purchase already opened keeps its own, and an
 // open page gets 409 price_changed from the buy.
 //
 // Body: { returning_bps?, welcome_bonus_bps?, small_bonus_bps?, medium_bonus_bps?, big_bonus_bps?,
 //         preview_order?, voucher_fee_min_bps?, voucher_fee_max_bps?, voucher_fee_bps?,
 //         voucher_base_cents?: { mxn?, usd?, cad? }, welcome_price_mult?, small_price_mult?,
-//         medium_price_mult?, big_price_mult? }
+//         medium_price_mult?, big_price_mult?, expected_price_stamp? }
+//         (expected_price_stamp is required with any price key)
 //         (MESITA-5158: the four voucher keys once each; absent keeps the saved order)
-// Response: { ok: true, cashback_defaults } (the row: rates, order, fee and the five price columns)
+// Response: { ok: true, cashback_defaults, price_stamp } (the row: rates, order, fee and the five
+//           price columns; price_stamp is the next price save's expected_price_stamp)
 //   400 { code: invalid_package, error } (the sentence names the rule, shown as is)
 //   400 { code: invalid_prices, error } (the sentence names the price rule, shown as is)
 //   400 { code: out_of_range, field, min, max, error } (the fee inputs)
+//   409 { code: config_conflict, error } (a price save with no stamp, a stale one, or one
+//       another save landed under)
 //   500 { code: internal, request_id }
 // Super-admins only.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

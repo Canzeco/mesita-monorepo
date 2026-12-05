@@ -100,7 +100,7 @@ export default async function PaymentsConfigPage() {
       <CashbackDefaultsCard initial={res.ok ? res.cashback_defaults : null} priceLabels={res.ok ? priceLabelsOf(rows, res.currencies) : {}} />
       {/* MESITA-5586: the voucher prices, a base per currency and a
           multiplier per voucher; a save is the price at the next read. */}
-      <VoucherPricesCard initial={res.ok ? res.price_config : null} limits={res.ok ? res.price_limits : null} />
+      <VoucherPricesCard initial={res.ok ? res.price_config : null} limits={res.ok ? res.price_limits : null} stamp={res.ok ? res.price_stamp : null} />
       {/* THE PREVIEW ORDER (MESITA-5134; editable since MESITA-5158): Home's
           card, Search, the Wallet and the place screen show one voucher. */}
       <PreviewOrderCard

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TICKET_CATALOG, VISIT_CANCEL_REASONS } from "@mesita/place-profile/lib/ticket-catalog";
-import { cancelReason, creditLabel, payoutStatus, rowStatus, rowTicket, statusWorthShowing, type MonitorRow } from "@/lib/monitor";
+import { moneyLabel } from "@mesita/place-profile/lib/money";
+import { cancelReason, creditLabel, money, payoutStatus, rowAmount, rowDetail, rowStatus, rowTicket, signedMoney, statusWorthShowing, type MonitorRow } from "@/lib/monitor";
 import { MONITOR_COLUMNS } from "@/lib/monitor-columns";
 
 const row = (payload: Record<string, unknown>, over: Partial<MonitorRow> = {}): MonitorRow => ({
@@ -68,6 +69,33 @@ describe("Monitor rows read the ticket status catalog", () => {
     const r = row({ status: "paid", ticket_status: "completed", split: true, shares: 3 });
     expect(statusColumn("visits").text(r, "America/Mexico_City")).toBe("Split · 3");
     expect(statusColumn("visits").tone?.(r)).toBe("green");
+  });
+});
+
+describe("Monitor amounts read in the one money format", () => {
+  it("names the currency on every amount, whole when whole and with cents when it has them", () => {
+    expect(money(115_000)).toBe("MX$1,150");
+    expect(money(17_050)).toBe("MX$170.50");
+    expect(money(2_900, "usd")).toBe("US$29");
+    expect(money(115_000)).toBe(moneyLabel(115_000, "MXN"));
+    expect(rowAmount("visits", row({ bill_cents: 100_000, tip_cents: 15_000 }))).toBe("MX$1,150");
+    expect(rowAmount("vouchers", row({ amount_cents: 100_000 }))).toBe("MX$1,000");
+    expect(rowAmount("payments", row({ amount_cents: 10_000, tip_cents: 1_050, outside_cents: 0 }))).toBe("MX$110.50");
+    expect(rowAmount("gifts", row({ amount_cents: 2_000, currency: "usd" }))).toBe("US$20");
+    expect(rowDetail("vouchers", row({ bonus_cents: 10_000 }))).toBe("+MX$100 bonus");
+    expect(rowDetail("payments", row({ card_cents: 50_000, credit_cents: 20_050, tip_cents: 5_000 }))).toBe("Card MX$500 · Credit MX$200.50 · Tip MX$50");
+    const amount = (kind: "vouchers" | "gifts" | "payments") => MONITOR_COLUMNS[kind].find((c) => c.label === "Paid" || c.label === "Amount")!;
+    expect(amount("vouchers").text(row({ amount_cents: 100_000 }), "America/Mexico_City")).toBe("MX$1,000");
+    expect(amount("gifts").text(row({ amount_cents: 2_000, currency: "usd" }), "America/Mexico_City")).toBe("US$20");
+  });
+
+  it("keeps the + and the − on the credit ledger", () => {
+    expect(signedMoney(5_000)).toBe("+MX$50");
+    expect(signedMoney(-5_000)).toBe("−MX$50");
+    expect(signedMoney(-1_250, "usd")).toBe("−US$12.50");
+    expect(signedMoney(0)).toBe("MX$0");
+    expect(rowAmount("credits", row({ kind: "spend", amount_cents: -115_000, currency: "mxn" }))).toBe("−MX$1,150");
+    expect(rowAmount("credits", row({ kind: "bonus", amount_cents: 10_000 }))).toBe("+MX$100");
   });
 });
 

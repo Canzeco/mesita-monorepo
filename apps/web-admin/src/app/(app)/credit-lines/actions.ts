@@ -34,7 +34,14 @@ export type AdminCreditLine = {
   sales_30d_cents: number;
   refunds_90d: number;
   disputes_90d: number;
+  /** MESITA-5598: the request's questionnaire as it was asked and answered,
+   *  frozen with the signed terms; null on a line sent without one. */
+  questionnaire: CreditLineAnswer[] | null;
 };
+
+/** One stored answer (`StoredAnswer` in _shared/business/credit-questionnaire.ts):
+ *  the question's label as it was asked, the value, and the value as read. */
+export type CreditLineAnswer = { key: string; label: string; value: string | number | boolean; display: string };
 
 export type AdminCreditPlace = {
   place_id: string;

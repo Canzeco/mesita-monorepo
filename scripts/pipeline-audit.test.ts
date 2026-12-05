@@ -72,6 +72,8 @@ function world() {
     workflows: {
       "web.yml": { main: [run("cancelled", "User", "push"), run("success", "User", "push")], prs: [...Array(5)].map(() => run("success")).concat([run("failure", "Bot"), run("failure", "Bot")]) },
       // Dependabot fails the closes check by design: 13 of the 20 newest runs on 2026-10-18.
+      // The nightly lane: two pushes of a wave cancelled, the run before them finished.
+      "supabase.yml": { main: [run("cancelled", "User", "push", "2026-10-19"), run("cancelled", "User", "push", "2026-10-19"), run("success", "User", "push")], prs: [] as Run[] },
       "closes.yml": { main: [] as Run[], prs: [...Array(13)].map(() => run("failure", "Bot")).concat([...Array(7)].map(() => run("success"))) },
     } as Record<string, { main: Run[]; prs: Run[] }>,
     folders: ["admin-config-get", "internal-enricher-sources-sync"],
@@ -233,6 +235,9 @@ const CASES: [string, (w: World) => void, string][] = [
   ["a merge whose required check's latest run failed", (w) => w.merges[0].runs.push(check(99, "PR closes its issue", "failure")), "PA-MERGED-WITHOUT:PR closes its issue"],
   ["a commit on main with no PR", (w) => (w.merges[1].pr = null), "PA-NO-PR:ff84fcf"],
   ["a workflow red on main", (w) => w.workflows["web.yml"].main.splice(1, 0, run("failure", "User", "push")), "PA-RED-MAIN:web"],
+  // MESITA-5656: every push of a wave cancelled the one before, and nothing finished after.
+  ["a nightly workflow with only cancelled runs on main for a day", (w) => (w.workflows["supabase.yml"].main[2] = run("success", "User", "schedule", "2026-10-17")), "PA-STALE-MAIN:supabase"],
+  ["a nightly workflow that never finished on main", (w) => (w.workflows["supabase.yml"].main = [run("cancelled", "User", "push")]), "PA-STALE-MAIN:supabase"],
   ["a workflow red on half its human PR runs", (w) => w.workflows["web.yml"].prs.splice(0, 3, run("failure"), run("timed_out"), run("failure")), "PA-RED-PR:web"],
   ["a deployed function main never had", (w) => w.cloud.push({ slug: "admin-web-ghost", version: 1, updated_at: T, status: "ACTIVE" }), "PA-EF-DRIFT:admin-web-ghost"],
   ["a retired function the cleanup never deleted", (w) => {
@@ -568,4 +573,22 @@ Deno.test("the workflow runs weekly and on dispatch, on main only, with its perm
   const tasks = JSON.parse(await Deno.readTextFile(join(repoRoot, "deno.json"))).tasks;
   assertStringIncludes(tasks["pipeline-audit"], "scripts/pipeline-audit.ts");
   assertStringIncludes(tasks["test:rules"], "scripts/pipeline-audit.test.ts");
+});
+
+// MESITA-5656: `cancel-in-progress: true` on a workflow that also runs on a push to main lets
+// each merge of a wave cancel the run before it, and main ends the wave with no finished run.
+Deno.test("a workflow that runs on PRs and on a push to main cancels a superseded run on PRs only", async () => {
+  const dir = join(repoRoot, ".github", "workflows");
+  const seen: string[] = [];
+  for await (const entry of Deno.readDir(dir)) {
+    if (!/\.ya?ml$/.test(entry.name)) continue;
+    const doc = parseYaml(await Deno.readTextFile(join(dir, entry.name))) as {
+      on?: { push?: { branches?: string[] }; pull_request?: unknown };
+      concurrency?: { "cancel-in-progress"?: unknown };
+    };
+    if (!doc.on?.push?.branches?.includes("main") || !("pull_request" in doc.on)) continue;
+    seen.push(entry.name);
+    assertEquals(doc.concurrency?.["cancel-in-progress"], "${{ github.ref != 'refs/heads/main' }}", entry.name);
+  }
+  assert(seen.includes("supabase.yml") && seen.includes("web.yml") && seen.includes("rules.yml"), `read only ${seen.join(", ")}`);
 });
