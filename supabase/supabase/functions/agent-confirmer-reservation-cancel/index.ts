@@ -15,6 +15,7 @@ import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireAgentRequest } from "../_shared/core/request.ts";
 import {
   cancelAsGuest,
+  cancelRefusalReply,
   cleanNote,
   staleRunReply,
   ticketByCode,
@@ -36,10 +37,6 @@ serveJson("agent-confirmer-reservation-cancel", async (req) => {
   const stale = staleRunReply(body, ticket);
   if (stale) return stale;
 
-  if (ticket.state === "cancelled") {
-    return json({ ok: true, already: true, reference_code: ticket.reference_code });
-  }
-
   // A CONFIRMED table is being walked away from — the place is holding it and
   // must hear (Docs › Reservations §B leg 5), as does an open counter-offer
   // (MESITA-3630). Other pending tickets owe nothing.
@@ -50,12 +47,14 @@ serveJson("agent-confirmer-reservation-cancel", async (req) => {
     ticket,
     cleanNote(body.reason),
   );
-  if (!res.ok) return json({ ok: false, error: res.error }, 500);
+  if (res.kind !== "cancelled") {
+    return cancelRefusalReply(res, { reference_code: ticket.reference_code })!;
+  }
 
   return json({
     ok: true,
     cancelled: true,
     reference_code: ticket.reference_code,
-    place_notified: res.placeNotified,
+    place_notified: res.noticeArmed,
   });
 });

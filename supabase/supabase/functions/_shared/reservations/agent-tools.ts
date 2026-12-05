@@ -24,7 +24,8 @@ import { invokeInternalCaller } from "../core/internal.ts";
 import { phoneDigits } from "../core/phone.ts";
 import { esDate, esTime } from "./es-speak.ts";
 import { PLACE_ZONE_COLUMNS, placeZone, zoneDay, zonedInstant, zoneTime } from "../core/local-time.ts";
-import { ticketSelect, withLegs, writeReservation } from "./reservation-doc.ts";
+import { type ReservationPatch, readTicket, ticketSelect, withLegs, writeReservation } from "./reservation-doc.ts";
+import { slotHasPassed } from "./reservation-bounds.ts";
 import { fromPlaceIdRow } from "../places/place-id.ts";
 import { REMINDER_CLEAR } from "./reservation-reminder.ts";
 import { guestName, ticketGuestName } from "./reservation-guest-name.ts";
@@ -362,13 +363,75 @@ export async function ticketsOfPlace(
 
 // ── Mutations ────────────────────────────────────────────────────────────────
 
+/** The states a cancel can end: a table still being booked or held. */
+export const LIVE_STATES = ["pending", "confirmed"] as const;
+
+/** What a cancel door answers, before or after its write (MESITA-5919). */
+export type CancelOutcome =
+  | { kind: "cancelled"; noticeArmed: boolean }
+  | { kind: "already" }
+  | { kind: "refused"; code: "final" | "passed"; error: string }
+  | { kind: "error"; error: string };
+
+const REFUSED_FINAL = {
+  kind: "refused",
+  code: "final",
+  error: "This reservation has already ended; there is nothing to cancel.",
+} as const;
+const REFUSED_PASSED = {
+  kind: "refused",
+  code: "passed",
+  error: "This reservation already happened.",
+} as const;
+
 /**
- * Cancel + owe the notice. `notice` names the side that must HEAR about it
- * (Docs › Reservations §B legs 5/6): 'place_cancel' when the guest walks
- * away from a table the place is holding, 'guest_cancel' when the place calls
- * it off. null = nobody to tell (the ticket never got confirmed). The caller
- * then fires the engine with intent 'cancel_notice'; the retry cron is the
- * safety net for a notice left 'pending'.
+ * The read-side gate every cancel door shares: a cancelled ticket answers
+ * `already`, a final one (declined, unreachable, unresolved, expired) and one
+ * whose time has passed are refused. null = live, go on to the write, which
+ * judges the state again under the row lock.
+ */
+export function cancelGate(state: string, reservedAt: string, nowMs: number): CancelOutcome | null {
+  if (state === "cancelled") return { kind: "already" };
+  if (!(LIVE_STATES as readonly string[]).includes(state)) return REFUSED_FINAL;
+  // Once the slot's time has passed the call was spent (MESITA-4139); a
+  // place's "cancel" of a past table is a no-show, not a cancel.
+  if (slotHasPassed(reservedAt, nowMs)) return REFUSED_PASSED;
+  return null;
+}
+
+/** A door's reply for every outcome but `cancelled`, which each door shapes. */
+export function cancelRefusalReply(res: CancelOutcome, alreadyFields: Record<string, unknown>): Response | null {
+  switch (res.kind) {
+    case "cancelled":
+      return null;
+    case "already":
+      return json({ ok: true, already: true, ...alreadyFields });
+    case "refused":
+      return json({ ok: false, code: res.code, error: res.error }, 409);
+    case "error":
+      return json({ ok: false, error: res.error }, 500);
+  }
+}
+
+/** A notice that is dialing now: re-arming it would ring a second call and
+ *  break the running call's outcome guard. A parked one (`scheduled`) or one
+ *  not yet claimed (`pending`) is replaced: on a live ticket that can only
+ *  be the kept-table notice (change_declined), which the engine skips as
+ *  moot once the ticket is cancelled. */
+const NOTICE_DIALING = ["running"];
+
+/**
+ * Cancel + owe the notice, as a compare-and-swap (MESITA-5919): the write
+ * lands only while the ticket is live (pending or confirmed), under
+ * reservation_write's row lock, so of two cancels at once exactly one lands.
+ * `notice` names the side that must HEAR about it (Docs › Reservations §B
+ * legs 5/6): 'place_cancel' when the guest walks away from a table the place
+ * is holding, 'guest_cancel' when the place calls it off. null = nobody to
+ * tell (the ticket never got confirmed). The notice is armed only when no
+ * notice is dialing; the cancel itself lands either way. When `noticeArmed`,
+ * the caller fires the engine with intent 'cancel_notice'; the retry cron is
+ * the safety net for a notice left 'pending'. A write that lost answers
+ * `already` (another cancel won) or `refused` (the ticket ended otherwise).
  */
 export async function cancelTicket(
   admin: SupabaseClient,
@@ -376,31 +439,46 @@ export async function cancelTicket(
   by: "consumer" | "business" | "agent",
   reason: string,
   notice: "place_cancel" | "guest_cancel" | null = null,
-): Promise<string | null> {
-  const res = await writeReservation(admin, {
-    mode: "update",
-    id,
-    patch: {
-      state: "cancelled",
-      cancelled_at: new Date().toISOString(),
-      cancelled_by: by,
-      outcome_note: reason ? reason.slice(0, 300) : null,
-      // A cancelled ticket must never wake again as a booking or a callback —
-      // and rotating run_id ORPHANS any runner mid-flight: its guarded writes
-      // die on the spot instead of racing this cancel (eng-review 2026-08-04).
-      attempts_state: "cancelled",
-      next_attempt_at: null,
-      callback_state: "skipped",
-      callback_next_attempt_at: null,
-      ...REMINDER_CLEAR,
-      run_id: crypto.randomUUID(),
-      claimed_at: null,
-      ...(notice
-        ? { notice_kind: notice, notice_state: "pending", notice_attempts: 0, notice_next_at: null }
-        : {}),
-    },
-  });
-  return res.ok ? null : res.error;
+): Promise<CancelOutcome> {
+  const live = { field: "state", op: "in" as const, v: [...LIVE_STATES] };
+  const cancel = {
+    state: "cancelled",
+    cancelled_at: new Date().toISOString(),
+    cancelled_by: by,
+    outcome_note: reason ? reason.slice(0, 300) : null,
+    // A cancelled ticket must never wake again as a booking or a callback —
+    // and rotating run_id ORPHANS any runner mid-flight: its guarded writes
+    // die on the spot instead of racing this cancel (eng-review 2026-08-04).
+    attempts_state: "cancelled",
+    next_attempt_at: null,
+    callback_state: "skipped",
+    callback_next_attempt_at: null,
+    ...REMINDER_CLEAR,
+    run_id: crypto.randomUUID(),
+    claimed_at: null,
+  } satisfies ReservationPatch;
+
+  if (notice) {
+    const armed = await writeReservation(admin, {
+      mode: "update",
+      id,
+      patch: { ...cancel, notice_kind: notice, notice_state: "pending", notice_attempts: 0, notice_next_at: null },
+      guards: [live, { field: "notice_state", op: "not_in", v: NOTICE_DIALING }],
+      select: "id",
+    });
+    if (armed.ok) return { kind: "cancelled", noticeArmed: true };
+    if (armed.code !== "PGRST116") return { kind: "error", error: armed.error };
+  }
+  const plain = await writeReservation(admin, { mode: "update", id, patch: cancel, guards: [live], select: "id" });
+  if (plain.ok) return { kind: "cancelled", noticeArmed: false };
+  if (plain.code !== "PGRST116") return { kind: "error", error: plain.error };
+
+  // Lost: the ticket stopped being live between the door's read and this
+  // write. Answer by what it is now.
+  const now = await readTicket<{ state: string }>(admin, id, "state");
+  if (now.error) return { kind: "error", error: now.error };
+  if (!now.row) return { kind: "error", error: "reservation not found" };
+  return now.row.state === "cancelled" ? { kind: "already" } : REFUSED_FINAL;
 }
 
 /**
@@ -409,8 +487,10 @@ export async function cancelTicket(
  * the place is holding it and must hear (Docs › Reservations §B leg 5); so
  * does an open counter-offer — a1 asked the place to hold its options
  * (MESITA-3630; the engine speaks it as an "offer_release"). Other pending
- * tickets owe nothing. Fires the notice hop when one is owed. Each caller
- * shapes its own response from the result.
+ * tickets owe nothing. A cancelled ticket answers `already`; a final one or
+ * one whose time has passed is refused, before and under the write
+ * (MESITA-5919). Fires the notice hop only when this cancel armed one. Each
+ * caller shapes its own response from the result (cancelRefusalReply).
  */
 export async function cancelAsGuest(
   admin: SupabaseClient,
@@ -419,11 +499,14 @@ export async function cancelAsGuest(
   ticket: {
     id: string;
     state: string;
+    reserved_at: string;
     reported_verdict?: string | null;
     modification_of?: string | null;
   },
   reason: string,
-): Promise<{ ok: true; placeNotified: boolean } | { ok: false; error: string }> {
+): Promise<CancelOutcome> {
+  const gate = cancelGate(ticket.state, ticket.reserved_at, Date.now());
+  if (gate) return gate;
   // The place is holding a table when the ticket is confirmed, when a1 already
   // reported a yes or a counter-offer (the post-call flip to confirmed can
   // still be in flight), or when a pending move still remembers the old slot
@@ -434,13 +517,12 @@ export async function cancelAsGuest(
         ticket.reported_verdict === "confirmed" ||
         !!ticket.modification_of));
   const notice = placeHolds ? "place_cancel" as const : null;
-  const err = await cancelTicket(admin, ticket.id, "consumer", reason, notice);
-  if (err) return { ok: false, error: err };
+  const res = await cancelTicket(admin, ticket.id, "consumer", reason, notice);
 
   // Fire-and-forget: the engine acks early; a lost invoke is caught by the
   // retry cron, which sweeps notice_state='pending'.
-  if (notice) await fireCancelNotice(env, callerName, ticket.id);
-  return { ok: true, placeNotified: notice !== null };
+  if (res.kind === "cancelled" && res.noticeArmed) await fireCancelNotice(env, callerName, ticket.id);
+  return res;
 }
 
 export function cleanNote(v: unknown, max = 300): string {

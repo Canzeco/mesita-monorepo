@@ -3,8 +3,7 @@
 
 import { json } from "../core/http.ts";
 import type { OpenRequest } from "../core/request.ts";
-import { cancelAsGuest } from "./agent-tools.ts";
-import { slotHasPassed } from "./reservation-bounds.ts";
+import { cancelAsGuest, cancelRefusalReply } from "./agent-tools.ts";
 
 /** The owned ticket's columns a cancel reads. */
 export type GuestCancelRow = {
@@ -20,7 +19,8 @@ export type GuestCancelRow = {
 export const GUEST_CANCEL_COLUMNS =
   "id, state, reserved_at, consumer_id, reference_code, reported_verdict, modification_of";
 
-/** Cancels the guest's own ticket; idempotent on a cancelled one. */
+/** Cancels the guest's own ticket; idempotent on a cancelled one, 409 on a
+ *  final one or one whose time has passed (MESITA-5919). */
 export async function cancelOwnReservation(
   ctx: OpenRequest,
   id: string,
@@ -28,15 +28,6 @@ export async function cancelOwnReservation(
   row: GuestCancelRow,
 ): Promise<Response> {
   const { env, admin } = ctx;
-  if (row.state === "cancelled") {
-    return json({ ok: true, already: true, reservation_id: id, state: "cancelled" });
-  }
-  // Once the slot's time has passed the call was spent (MESITA-4139). The
-  // 4h list grace must not refund the ticket.
-  if (slotHasPassed(row.reserved_at, Date.now())) {
-    return json({ ok: false, error: "This reservation already happened." }, 409);
-  }
-
   // A CONFIRMED table means the place is holding it — it must HEAR about the
   // cancel or this becomes a Mesita-made no-show (Docs › Reservations §B
   // leg 5). So does an open counter-offer: the place is holding its options
@@ -44,16 +35,27 @@ export async function cancelOwnReservation(
   // cancel what it never agreed to.
   // ONE cancel write-shape for all four doors (app + a2/a3/a4 voice) —
   // cancelTicket owns it, including the run_id rotation that orphans any
-  // mid-flight engine run. The cancel itself is done and instant; the
-  // courtesy call is a background consequence.
+  // mid-flight engine run, and the compare-and-swap that lands only on a
+  // live ticket. The gate (cancelled → already; final or past → 409; the
+  // 4h list grace never refunds a spent ticket, MESITA-4139) is
+  // cancelAsGuest's. The cancel itself is done and instant; the courtesy
+  // call is a background consequence.
   const res = await cancelAsGuest(
     admin,
     env,
     "consumer-reservation-cancel",
-    { id, state: row.state, reported_verdict: row.reported_verdict, modification_of: row.modification_of },
+    {
+      id,
+      state: row.state,
+      reserved_at: row.reserved_at,
+      reported_verdict: row.reported_verdict,
+      modification_of: row.modification_of,
+    },
     reason,
   );
-  if (!res.ok) return json({ ok: false, error: res.error }, 500);
+  if (res.kind !== "cancelled") {
+    return cancelRefusalReply(res, { reservation_id: id, state: "cancelled" })!;
+  }
 
   return json({
     ok: true,
@@ -61,6 +63,6 @@ export async function cancelOwnReservation(
     reservation_id: id,
     state: "cancelled",
     reference_code: row.reference_code ?? null,
-    place_notified: res.placeNotified,
+    place_notified: res.noticeArmed,
   });
 }
