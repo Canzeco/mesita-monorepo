@@ -1,6 +1,6 @@
 import { Platform } from "react-native";
 
-import { BRAND } from "@/generated/brand";
+import { BRAND, BRAND_TYPE } from "@/generated/brand";
 import { WEB_COLORS, WEB_RADII } from "@/generated/design-tokens";
 
 // Tokens, light only, named by meaning. Values are the web guest app's
@@ -247,13 +247,15 @@ export const searchMapStyle = [
   { featureType: "administrative.neighborhood", stylers: [{ visibility: "off" }] },
 ];
 
-const fontFamily = "Inter";
+// The families, the scale and the weights are the brand's one decision
+// (assets/brand/brand.json `type`), GENERATED into BRAND_TYPE by sync-brand.ts.
+const fontFamily = BRAND_TYPE.body.fontFamily;
 
 /** The web's font-mono: the system's monospace face. */
 export const fontMono = Platform.select({ ios: "Menlo", default: "monospace" });
 
 /** The web's weights: font-normal, font-semibold, font-bold. No medium. */
-export const weight = { normal: "400", semibold: "600", bold: "700" } as const;
+export const weight = BRAND_TYPE.weight;
 
 /** The web's leading classes, as a ratio: multiply by the font size. */
 export const leading = { tight: 1.25, snug: 1.375, relaxed: 1.625 } as const;
@@ -264,24 +266,11 @@ export const tracking = { tight: -0.025, eyebrow: 0.14 } as const;
 /** The web's text classes in use: Tailwind's text-xs to text-5xl, then the
  *  type-* roles of globals.css. Size and line height, in points. */
 export const text = {
-  xs: { fontFamily, fontSize: 12, lineHeight: 16 },
-  sm: { fontFamily, fontSize: 14, lineHeight: 20 },
-  base: { fontFamily, fontSize: 16, lineHeight: 24 },
-  lg: { fontFamily, fontSize: 18, lineHeight: 28 },
-  xl: { fontFamily, fontSize: 20, lineHeight: 28 },
-  "2xl": { fontFamily, fontSize: 24, lineHeight: 32 },
-  "3xl": { fontFamily, fontSize: 30, lineHeight: 36 },
-  "4xl": { fontFamily, fontSize: 36, lineHeight: 40 },
-  "5xl": { fontFamily, fontSize: 48, lineHeight: 48 },
-  meta: { fontFamily, fontSize: 10, lineHeight: 14 },
-  label: { fontFamily, fontSize: 11, lineHeight: 15.4 },
-  body: { fontFamily, fontSize: 13, lineHeight: 19.5 },
+  ...BRAND_TYPE.scale,
   eyebrow: {
-    fontFamily,
-    fontSize: 12,
-    lineHeight: 15.6,
+    ...BRAND_TYPE.scale.eyebrow,
     fontWeight: weight.semibold,
-    letterSpacing: 12 * tracking.eyebrow,
+    letterSpacing: BRAND_TYPE.scale.eyebrow.fontSize * tracking.eyebrow,
     textTransform: "uppercase",
   },
 } as const;
@@ -313,9 +302,9 @@ export const type = {
   tileLabel: { fontFamily, fontSize: 12, lineHeight: 14, fontWeight: weight.semibold },
   tileValue: { fontFamily, fontSize: 16, lineHeight: 18, fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
   /** The word Mesita. */
-  wordmark: { fontFamily: "Outfit", fontSize: 30, lineHeight: 30, fontWeight: "700", letterSpacing: -0.9 },
+  wordmark: { ...BRAND_TYPE.wordmark, fontSize: 30, lineHeight: 30, letterSpacing: -0.9 },
   /** The cover's wordmark: text-2xl leading-none tracking-[-0.03em]. */
-  coverWordmark: { fontFamily: "Outfit", fontSize: 24, lineHeight: 24, fontWeight: "700", letterSpacing: -0.72 },
+  coverWordmark: { ...BRAND_TYPE.wordmark, fontSize: 24, lineHeight: 24, letterSpacing: -0.72 },
 } as const;
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;

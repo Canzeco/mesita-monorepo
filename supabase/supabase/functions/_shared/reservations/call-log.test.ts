@@ -8,11 +8,16 @@ import {
   callLegViews,
   closeEntry,
   failedEntry,
+  keepForNewRound,
   LOG_CAP,
   MOOT_NOTICE_PATCH,
   MOOT_REMINDER_PATCH,
+  nextRowNumber,
   openEntry,
+  SUPERSEDED_OUTCOME,
+  thisRound,
 } from "./call-log.ts";
+import { hadUnreadCall } from "./reservation-call-outcome.ts";
 import { splitPatch } from "./reservation-split.ts";
 import { validateReservationPatch } from "./reservation-doc.ts";
 
@@ -98,4 +103,58 @@ Deno.test("admin read: four legs in call order, each with its own note and rows"
   assertEquals(legs[0].entries.length, 1);
   assertEquals(legs[1], { leg: "guest_call", subkind: null, status: "none", note: null, entries: [] });
   assertEquals(legs[3].note, MOOT_REMINDER_PATCH.last_call_state);
+});
+
+// MESITA-5654: a lost log is data loss. A reschedule used to write
+// `attempts: []` and erase what the place had already been asked.
+Deno.test("reschedule: the earlier booking rows stay, closed, and the new round starts after them", () => {
+  const read = closeEntry(openEntry([], "conv_1", T0), "conv_1", {
+    result: "unknown",
+    outcome: "intent 1: outcome unknown — counted as no answer — retrying in 10 min",
+    now: T0,
+  });
+  const before = openEntry(read, "conv_2", T1);
+  const kept = keepForNewRound(before, new Date(T1.getTime() + 60_000));
+
+  assertEquals(kept.length, 2);
+  // A closed row keeps every fact it had.
+  assertEquals(kept[0], { ...read[0], earlier_round: true });
+  // A call still on the line is closed where it stands: its run is orphaned.
+  assertEquals(kept[1].conversation_id, "conv_2");
+  assertEquals(kept[1].result, "superseded");
+  assertEquals(kept[1].ended_at, new Date(T1.getTime() + 60_000).toISOString());
+  assertEquals(kept[1].outcome, SUPERSEDED_OUTCOME);
+  assertEquals(validateReservationPatch({ attempts: kept }).ok, true);
+
+  // A row closed before `ended_at` existed keeps its result.
+  const legacy = [{ n: 1, started_at: T0.toISOString(), conversation_id: "conv_old", result: "confirmed" }];
+  assertEquals(keepForNewRound(legacy, T1), [{ ...legacy[0], earlier_round: true }]);
+
+  // The new round: its rows take the next numbers, and an unread call of the
+  // old terms does not make its first call ask "already noted?".
+  assertEquals(nextRowNumber(kept), 3);
+  assertEquals(hadUnreadCall(kept), true);
+  assertEquals(hadUnreadCall(thisRound(kept)), false);
+  const next = openEntry(kept, "conv_3", T1);
+  assertEquals(next.map((e) => e.n), [1, 2, 3]);
+  assertEquals(thisRound(next).map((e) => e.conversation_id), ["conv_3"]);
+
+  // Rescheduled again: still every row, and the cap is the only thing that drops one.
+  assertEquals(keepForNewRound(next, T1).length, 3);
+  let long = next;
+  for (let i = 0; i < LOG_CAP; i++) long = openEntry(long, `conv_x${i}`, T1);
+  assertEquals(keepForNewRound(long, T1).length, LOG_CAP);
+});
+
+Deno.test("numbering: no two rows of a leg share a number, whatever the log already holds", () => {
+  // A log written before MESITA-5654: the retry after a killed call repeated n.
+  const old = [
+    { n: 1, started_at: T0.toISOString(), conversation_id: "conv_1", result: "platform_killed" },
+    { n: 2, started_at: T0.toISOString(), conversation_id: "conv_2", result: "no_answer" },
+    { n: 1, started_at: T1.toISOString(), conversation_id: "conv_3", result: "no_answer" },
+  ];
+  assertEquals(nextRowNumber(old), 3);
+  assertEquals(nextRowNumber([]), 1);
+  const log = failedEntry(openEntry(old, "conv_4", T1), "placement failed: HTTP 422", "call failed", T1);
+  assertEquals(log.slice(3).map((e) => e.n), [3, 4]);
 });
