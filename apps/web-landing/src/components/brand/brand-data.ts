@@ -40,6 +40,55 @@ export const BRAND_ROLES = [
   },
 ] as const;
 
+// One colour per thing a person does. `contrast` is `on` over `hex`,
+// measured; `value` and `onValue` are what the CSS tokens hold.
+export const BRAND_ACTIONS = [
+  {
+    token: "--action-buy-credits",
+    value: "#00d66f",
+    hex: "#00d66f",
+    onToken: "--action-buy-credits-foreground",
+    onValue: "#0a0a0a",
+    on: "#0a0a0a",
+    contrast: 10.23,
+    means: "Money that works for the guest: buying credits ahead and the bonus that comes with them.",
+    use: "The Buy Credits tile, its modal, its button on a place row and the offer boxes that sell credits. Ink words on it, never white.",
+  },
+  {
+    token: "--action-pay-bill",
+    value: "#38bdf8",
+    hex: "#38bdf8",
+    onToken: "--action-pay-bill-foreground",
+    onValue: "#0a0a0a",
+    on: "#0a0a0a",
+    contrast: 9.24,
+    means: "Paying at the table: the bill of a visit that is happening now.",
+    use: "The Pay Bill tile, its modal and the Pay button on a place row. Ink words on it, never white.",
+  },
+  {
+    token: "--action-reserve",
+    value: "#da3743",
+    hex: "#da3743",
+    onToken: "--action-reserve-foreground",
+    onValue: "#ffffff",
+    on: "#ffffff",
+    contrast: 4.56,
+    means: "Booking a table for later.",
+    use: "The Reserve button, the reservation pickers and the Reserve page's step bar. White words on it. Never an error: that is each app's --destructive.",
+  },
+  {
+    token: "--action-business",
+    value: "oklch(0.16 0.035 15)",
+    hex: "#1a0708",
+    onToken: "--action-business-foreground",
+    onValue: "oklch(0.978 0.005 15)",
+    on: "#fbf6f7",
+    contrast: 18.21,
+    means: "The owner's side: the main action of a Mesita Business page.",
+    use: "The primary buttons of Mesita Business (Save, Continue, sign in) and its ON switches. Its page-ground colour for the words on it.",
+  },
+] as const;
+
 export const BRAND_GEOMETRY = {
   clearSpace: 0.35,
   minSize: {

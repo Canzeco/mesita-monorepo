@@ -28,6 +28,21 @@
   /* Pressed states, pink on tinted surfaces. */
   --brand-pink-deep: var(--brand-pink-700);
 
+  /* ACTION COLOURS: one per thing a person does. Never a status, never
+     an error. The ratio is the words on the fill, measured. */
+  /* Money that works for the guest: buying credits ahead and the bonus that comes with them. The Buy Credits tile, its modal, its button on a place row and the offer boxes that sell credits. Ink words on it, never white. (10.23:1) */
+  --action-buy-credits: #00d66f;
+  --action-buy-credits-foreground: #0a0a0a;
+  /* Paying at the table: the bill of a visit that is happening now. The Pay Bill tile, its modal and the Pay button on a place row. Ink words on it, never white. (9.24:1) */
+  --action-pay-bill: #38bdf8;
+  --action-pay-bill-foreground: #0a0a0a;
+  /* Booking a table for later. The Reserve button, the reservation pickers and the Reserve page's step bar. White words on it. Never an error: that is each app's --destructive. (4.56:1) */
+  --action-reserve: #da3743;
+  --action-reserve-foreground: #ffffff;
+  /* The owner's side: the main action of a Mesita Business page. The primary buttons of Mesita Business (Save, Continue, sign in) and its ON switches. Its page-ground colour for the words on it. (18.21:1) */
+  --action-business: oklch(0.16 0.035 15);
+  --action-business-foreground: oklch(0.978 0.005 15);
+
   /* Both endpoints were outside sRGB and silently clipped by the browser,
      so the ramp rendered differently per display. Snapped to the in-gamut
      chroma ceiling at each lightness. */
