@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { visitCancelStaffLabel, WAITER_CANCEL_NOTE_MAX, WAITER_CANCEL_REASONS, type WaiterCancelReason } from "@mesita/place-profile/lib/ticket-catalog";
+import { WAITER_CANCEL_NOTE_MAX, WAITER_CANCEL_REASONS, type WaiterCancelReason } from "@mesita/place-profile/lib/ticket-catalog";
 import type { CancelWhy } from "@/lib/bill-api";
+import { useT } from "@/i18n/I18nProvider";
+import { mmss, reasonLabel } from "@/i18n/words";
 
 // THE TICKET'S CLOCK AND ITS ✕ (MESITA-5236). One clock per ticket: it starts
 // at the scan (MESITA-5464) and never moves (deadline_at). The phone counts it on
@@ -42,11 +44,11 @@ export function withinMs<T>(p: Promise<T>, ms: number): Promise<T | "late"> {
 }
 
 export const CANCEL_WAIT_MS = 5000;
-export const CANCEL_FAILED = "Couldn't cancel. Try again.";
 
 /** "9:41 left"; amber under a minute; at 0 "Ending…" until the server answers,
  *  and "check your connection" when it has not in 5 s. */
 export function TicketTimer({ clock }: { clock: Clock | null }) {
+  const t = useT();
   const [now, setNow] = useState(0);
   const deadlineMs = clock?.deadlineMs ?? null;
   const skewMs = clock?.skewMs ?? 0;
@@ -63,46 +65,14 @@ export function TicketTimer({ clock }: { clock: Clock | null }) {
   if (deadlineMs === null || now === 0) return null;
   const left = deadlineMs - now;
   const secs = Math.ceil(left / 1000);
-  const clockText = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")} left`;
   // THE LAST MINUTE SAYS SO (Pato, MESITA-5290): amber, bold, and why.
-  const text = left > 0 ? (left < 60_000 ? `${clockText} · finish before it ends` : clockText) : left > -CANCEL_WAIT_MS ? "Ending…" : "Ending… check your connection";
+  const text =
+    left > 0 ? t(left < 60_000 ? "clock.lastMinute" : "clock.left", { time: mmss(secs) }) : left > -CANCEL_WAIT_MS ? t("clock.ending") : t("clock.endingCheck");
   return (
     <span className={`wp-timer${left < 60_000 ? " hs-warn" : ""}`} role="timer" aria-live="off">
       {text}
     </span>
   );
-}
-
-/** THE LIVE PAGE'S WORDS (MESITA-5812), English or Spanish by the waiter's
- *  browser language: the amber "Reconnecting…" and the red "Checkout ended". */
-export const LIVE_WORDS = {
-  en: {
-    reconnecting: "Reconnecting…",
-    closesIn: (time: string) => `closes in about ${time}`,
-    ended: "Checkout ended",
-    nothingCharged: "Nothing was charged. The guest's credits are untouched.",
-    nothingChargedTook: "Nothing was charged in Mesita. Give back what you took, or send the bill again.",
-    took: (amount: string) => `You took ${amount}, give it back to the guest`,
-    scanAgain: "Scan again",
-    sendAgain: "Send again",
-    opening: "Opening…",
-  },
-  es: {
-    reconnecting: "Reconectando…",
-    closesIn: (time: string) => `cierra en unos ${time}`,
-    ended: "Checkout terminado",
-    nothingCharged: "No se cobró nada. Los créditos del cliente siguen intactos.",
-    nothingChargedTook: "No se cobró nada en Mesita. Devuelve lo que recibiste o envía la cuenta de nuevo.",
-    took: (amount: string) => `Recibiste ${amount}, devuélveselo al cliente`,
-    scanAgain: "Escanea de nuevo",
-    sendAgain: "Enviar de nuevo",
-    opening: "Abriendo…",
-  },
-} as const;
-export type LiveWords = (typeof LIVE_WORDS)["en" | "es"];
-export function liveWords(language?: string): LiveWords {
-  const lang = language ?? (typeof navigator === "undefined" ? undefined : navigator.language);
-  return lang?.toLowerCase().startsWith("es") ? LIVE_WORDS.es : LIVE_WORDS.en;
 }
 
 /** "Reconnecting… · closes in about 0:42" in the catalog's amber
@@ -122,12 +92,12 @@ export function ReconnectingLine({ closesInS, readAtMs }: { closesInS: number | 
       clearInterval(id);
     };
   }, [closesInS, readAtMs]);
-  const w = liveWords();
+  const t = useT();
   const left = closesInS === null || now === 0 ? null : Math.max(closesInS - Math.floor(Math.max(now - readAtMs, 0) / 1000), 0);
   return (
     <p className="proof-status live-away" role="status" data-reconnecting>
-      {w.reconnecting}
-      {left !== null ? ` · ${w.closesIn(`${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`)}` : ""}
+      {t("common.reconnecting")}
+      {left !== null ? ` · ${t("live.closesIn", { time: mmss(left) })}` : ""}
     </p>
   );
 }
@@ -141,43 +111,13 @@ export function CancelX({ disabled, onOpen }: { disabled?: boolean; onOpen: () =
   );
 }
 
-/** THE PICKER'S WORDS (MESITA-5808), English or Spanish by the waiter's
- *  browser language, as GUEST_WORDS in BillEntry.tsx. The reasons' own
- *  labels are the catalog's (visitCancelStaffLabel). */
-export const CANCEL_WORDS = {
-  en: {
-    title: "Why are you cancelling?",
-    sub: "The checkout ends for you and the guest.",
-    keep: "Keep going",
-    note: "Add a note (optional)",
-    cancel: "Cancel checkout",
-    cancelling: "Cancelling…",
-    reason: "Reason",
-  },
-  es: {
-    title: "¿Por qué cancelas?",
-    sub: "El checkout termina para ti y para el cliente.",
-    keep: "Seguir",
-    note: "Agrega una nota (opcional)",
-    cancel: "Cancelar checkout",
-    cancelling: "Cancelando…",
-    reason: "Motivo",
-  },
-} as const;
-export type CancelWords = (typeof CANCEL_WORDS)["en" | "es"];
-export function cancelWords(language?: string): CancelWords {
-  const lang = language ?? (typeof navigator === "undefined" ? undefined : navigator.language);
-  return lang?.toLowerCase().startsWith("es") ? CANCEL_WORDS.es : CANCEL_WORDS.en;
-}
-/** A reason's label in the waiter's browser language. */
-export function reasonLabel(reason: string | null | undefined, language?: string): string | null {
-  return visitCancelStaffLabel(reason, language ?? (typeof navigator === "undefined" ? undefined : navigator.language));
-}
-
 /** THE ✕ ASKS WHY (MESITA-5808), over the whole page, the same on
  *  /pay/<token> and /bill/<id>: the catalog's six waiter reasons as six large
  *  buttons, one tap each, which cancels at once. "Other" opens one short note
- *  (optional) and Cancel checkout. "Keep going" cancels nothing. */
+ *  (optional) and Cancel checkout. "Keep going" cancels nothing. The
+ *  question, its line and the reasons read in the waiter's language; Keep
+ *  going and Cancel checkout are buttons, English in every language
+ *  (MESITA-5845). */
 export function CancelPicker({ open, ...card }: { open: boolean; waiting: boolean; onKeep: () => void; onCancel: (why: CancelWhy) => void }) {
   // Mounted only while open: the next ✕ starts clean.
   return open ? <PickerCard {...card} /> : null;
@@ -189,7 +129,8 @@ function PickerCard({ waiting, onKeep, onCancel }: { waiting: boolean; onKeep: (
   const [other, setOther] = useState(false);
   const [note, setNote] = useState("");
   const [picked, setPicked] = useState<WaiterCancelReason | null>(null);
-  const w = cancelWords();
+  const t = useT();
+  const title = t("cancel.title");
   useEffect(() => {
     keep.current?.focus();
   }, []);
@@ -210,11 +151,11 @@ function PickerCard({ waiting, onKeep, onCancel }: { waiting: boolean; onKeep: (
     onCancel(reason === "other" ? { reason, note } : { reason });
   };
   return createPortal(
-    <div className="why-modal" role="dialog" aria-modal="true" aria-label={w.title} data-cancel-picker>
-      <button type="button" className="why-back" aria-label={w.keep} disabled={waiting} onClick={onKeep} />
+    <div className="why-modal" role="dialog" aria-modal="true" aria-label={title} data-cancel-picker>
+      <button type="button" className="why-back" aria-label="Keep going" disabled={waiting} onClick={onKeep} />
       <div className="why-card tc-card pay-reject-confirm">
-        <p className="proof-line pay-reject-title">{w.title}</p>
-        <p className="pay-final-line">{w.sub}</p>
+        <p className="proof-line pay-reject-title">{title}</p>
+        <p className="pay-final-line">{t("cancel.sub")}</p>
         {other ? (
           <form
             className="cx-other"
@@ -223,33 +164,33 @@ function PickerCard({ waiting, onKeep, onCancel }: { waiting: boolean; onKeep: (
               pick("other");
             }}
           >
-            <p className="cx-picked">{reasonLabel("other")}</p>
+            <p className="cx-picked">{reasonLabel("other", t)}</p>
             <input
               ref={noteRef}
               type="text"
               className="cx-note"
-              aria-label={w.note}
-              placeholder={w.note}
+              aria-label={t("cancel.note")}
+              placeholder={t("cancel.note")}
               maxLength={WAITER_CANCEL_NOTE_MAX}
               value={note}
               disabled={waiting}
               onChange={(e) => setNote(e.target.value)}
             />
             <button type="submit" className="verify-reject" disabled={waiting}>
-              {waiting ? w.cancelling : w.cancel}
+              {waiting ? "Cancelling…" : "Cancel checkout"}
             </button>
           </form>
         ) : (
           <div className="cx-reasons">
             {WAITER_CANCEL_REASONS.map((r) => (
               <button key={r} type="button" className="cx-reason" data-reason={r} disabled={waiting} onClick={() => pick(r)}>
-                {waiting && picked === r ? w.cancelling : reasonLabel(r)}
+                {waiting && picked === r ? "Cancelling…" : reasonLabel(r, t)}
               </button>
             ))}
           </div>
         )}
         <button ref={keep} type="button" className="quiet cx-keep" disabled={waiting} onClick={onKeep}>
-          {w.keep}
+          Keep going
         </button>
       </div>
     </div>,

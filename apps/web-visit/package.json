@@ -17,9 +17,11 @@
   "dependencies": {
     "@mesita/place-profile": "file:../../packages/place-profile",
     "@supabase/supabase-js": "^2.120.0",
+    "i18next": "^27.2.10",
     "next": "16.4.6",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "react-i18next": "^18.0.3"
   },
   "devDependencies": {
     "@types/node": "^26",

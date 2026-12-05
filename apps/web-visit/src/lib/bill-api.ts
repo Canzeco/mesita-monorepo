@@ -63,21 +63,11 @@ export type BillRead = { bill: Bill; place: { id: string; name: string | null };
 /** `tries_left` on a wrong code (MESITA-5773); `code_step` on code_needed. */
 export type Refused = { refused: true; code: string; error: string; tries_left?: number | null; code_step?: CodeStep };
 
-/** MESITA-5762: the guest started as many checkouts this hour as the limit
- *  allows. Said in the waiter's browser language, English or Spanish. */
-export const CHECKOUT_LIMIT_WORDS = {
-  en: "This guest can't start another checkout right now. Try again later.",
-  es: "Este cliente no puede iniciar otro checkout por ahora. Inténtalo más tarde.",
-} as const;
-export function checkoutLimitWords(language: string | undefined): string {
-  return language?.toLowerCase().startsWith("es") ? CHECKOUT_LIMIT_WORDS.es : CHECKOUT_LIMIT_WORDS.en;
-}
-
+/** A refusal keeps the server's code and sentence. The screens say it in the
+ *  waiter's language where the catalog has the code: MESITA-5762's
+ *  checkout_limit (refusalText in src/i18n/words.ts, MESITA-5845). */
 const refused = (data: Record<string, unknown>, fallback: string): Refused => {
   const code = typeof data.code === "string" ? data.code : "refused";
-  if (code === "checkout_limit") {
-    return { refused: true, code, error: checkoutLimitWords(typeof navigator === "undefined" ? undefined : navigator.language) };
-  }
   const r: Refused = { refused: true, code, error: typeof data.error === "string" ? data.error : fallback };
   if (typeof data.tries_left === "number") r.tries_left = data.tries_left;
   if (typeof data.code_step === "string") r.code_step = data.code_step as CodeStep;
