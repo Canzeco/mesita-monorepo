@@ -16,8 +16,10 @@
 //             waiter_code: { id, name, disabled, created_at }, digits? }
 // Errors: bad_request · name_required · name_too_long 400 · owner_only 403 ·
 //         not_found 404 (no such place for you) · gone 404 (no such code) ·
-//         too_many 409 (50 active codes) · code_taken 409 (re-enabling into
-//         digits another active code took meanwhile: issue a new code)
+//         too_many 409 (50 active codes; waiter_code_save counts them under
+//         its per-place lock, MESITA-5897) · code_taken 409 (re-enabling into
+//         digits another active code took meanwhile: issue a new code) ·
+//         draws_exhausted 500 (every draw of fresh digits was taken: try again)
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJson, serveJson } from "../_shared/core/http.ts";
