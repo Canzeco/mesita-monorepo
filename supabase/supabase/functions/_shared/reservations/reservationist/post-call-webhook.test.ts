@@ -3,7 +3,9 @@ import {
   POST_CALL_WEBHOOK,
   postCallDrift,
   type PostCallState,
+  logUrl,
   postCallWebhookUrl,
+  projectFunctionAt,
   retiredWebhooks,
 } from "./post-call-webhook.ts";
 import { webhook } from "./sync/modes/webhook.ts";
@@ -687,6 +689,108 @@ Deno.test("webhook mode: a retired webhook ElevenLabs would not delete, or kept 
     const out = await res.json();
     assertEquals([res.status, out.ok], [502, false]);
     assertEquals(String(out.error).includes(`webhook wh_old at the retired ${RETIRED} is still in the workspace`), true);
+  } finally {
+    kept.restore();
+  }
+});
+
+// MESITA-5932: a retired door is found under any host form of this project,
+// and the deploy log names each workspace webhook and what the sync did to it.
+
+const hook = (webhook_id: string, webhook_url: string) => ({ webhook_id, webhook_url, auth_type: "hmac" });
+
+Deno.test("retiredWebhooks: the functions.supabase.co host and a query string are retired; another project's never", () => {
+  const hooks = [
+    hook("wh_1", URL_WANT),
+    hook("wh_fnhost", "https://proj.functions.supabase.co/eleven-webhook-post-call"),
+    hook("wh_query", `${RETIRED}?token=abc#x`),
+    hook("wh_case", "HTTPS://PROJ.SUPABASE.CO/functions/v1/eleven-webhook-post-call/"),
+    OTHER(),
+    hook("wh_other_fn", "https://other.functions.supabase.co/eleven-webhook-post-call?x=1"),
+    hook("wh_lookalike", "https://proj.supabase.co.evil.example/functions/v1/eleven-webhook-post-call"),
+    hook("wh_deeper", "https://proj.supabase.co/functions/v1/eleven-webhook-post-call/extra"),
+    hook("wh_bad", "not a url"),
+  ];
+  assertEquals(
+    retiredWebhooks(state({ webhooks: hooks }), "https://proj.supabase.co").map((w) => w.webhook_id),
+    ["wh_fnhost", "wh_query", "wh_case"],
+  );
+  // The live door under the other host form is this project's live door, never retired.
+  assertEquals(
+    projectFunctionAt("https://proj.functions.supabase.co/webhook-elevenlabs-post-call", "https://proj.supabase.co"),
+    "webhook-elevenlabs-post-call",
+  );
+  // A project on its own domain has one host form: the /functions/v1/ path.
+  assertEquals(
+    projectFunctionAt("https://api.example.com/functions/v1/eleven-webhook-post-call?a=1", "https://api.example.com/"),
+    "eleven-webhook-post-call",
+  );
+  assertEquals(
+    projectFunctionAt("https://example.functions.supabase.co/eleven-webhook-post-call", "https://api.example.com"),
+    null,
+  );
+});
+
+Deno.test("logUrl: scheme, host and path only; a query string or user info never prints", () => {
+  assertEquals(logUrl(`${RETIRED}?token=abc`), `${RETIRED} (query hidden)`);
+  assertEquals(logUrl("https://user:pw@proj.supabase.co/x"), "https://proj.supabase.co/x (query hidden)");
+  assertEquals(logUrl(URL_WANT), URL_WANT);
+  assertEquals([logUrl(undefined), logUrl("nope")], ["(no url)", "(not a url)"]);
+});
+
+type LogLine = { webhook_id: string; did: string; url: string; created: boolean };
+
+Deno.test("webhook mode: the answer names each workspace webhook and what the run did to it, and carries no secret", async () => {
+  Deno.env.delete("ELEVENLABS_WEBHOOK_SECRET");
+  const FN_HOST = "https://proj.functions.supabase.co/eleven-webhook-post-call?token=tok_hidden";
+  const { ws, restore } = fakeWorkspace({
+    selectedId: "wh_ours",
+    events: ["transcript", "call_initiation_failure"],
+    hooks: [hook("wh_ours", URL_WANT), hook("wh_fnhost", FN_HOST), OTHER()],
+  });
+  try {
+    const res = await webhook(ctx(store({ ...OURS })));
+    const text = await res.text();
+    const out = JSON.parse(text);
+    assertEquals([res.status, out.ok], [200, true]);
+    assertEquals(ws.hooks.map((h) => h.webhook_id), ["wh_ours", "wh_other"]);
+    assertEquals(out.webhooks.map((w: LogLine) => [w.webhook_id, w.did, w.url]), [
+      ["wh_ours", "selected", URL_WANT],
+      ["wh_fnhost", "deleted", "https://proj.functions.supabase.co/eleven-webhook-post-call (query hidden)"],
+      ["wh_other", "kept", OTHER().webhook_url],
+    ]);
+    assertEquals([text.includes("tok_hidden"), text.includes("wsec_ours")], [false, false], "no secret in the answer");
+  } finally {
+    restore();
+  }
+});
+
+Deno.test("webhook mode: a failed run still names the webhooks: one created and deleted, one a 200 DELETE left", async () => {
+  Deno.env.delete("ELEVENLABS_WEBHOOK_SECRET");
+  // Recreate, the select refused: the new webhook is deleted, the old one stays selected.
+  const refused = fakeWorkspace(OURS_LIVE(), { refuses: [SELECT] });
+  try {
+    const res = await webhook(ctx(store({ ...OURS }), {}, { recreate: true }));
+    const out = await res.json();
+    assertEquals(res.status, 502);
+    assertEquals(out.webhooks.map((w: LogLine) => [w.webhook_id, w.did, w.created]), [
+      ["wh_ours", "selected", false],
+      ["wh_new", "deleted", true],
+    ]);
+  } finally {
+    refused.restore();
+  }
+  // ElevenLabs answers the DELETE 200 and still lists the webhook: the log says kept, not deleted.
+  const kept = fakeWorkspace({
+    selectedId: "wh_ours",
+    events: ["transcript", "call_initiation_failure"],
+    hooks: [hook("wh_ours", URL_WANT), OLD()],
+  }, { deleteAnswers: 200 });
+  try {
+    const res = await webhook(ctx(store({ ...OURS })));
+    const out = await res.json();
+    assertEquals(res.status, 502);
+    assertEquals(out.webhooks.map((w: LogLine) => [w.webhook_id, w.did]), [["wh_ours", "selected"], ["wh_old", "kept"]]);
   } finally {
     kept.restore();
   }
