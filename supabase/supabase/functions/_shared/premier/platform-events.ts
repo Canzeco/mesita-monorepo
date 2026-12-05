@@ -19,24 +19,34 @@
 //   charge.refunded · charge.dispute.created
 //       the row is stamped refunded (a full refund only) or disputed, and
 //       logged. Days a pack wrote and a place a payment made stay.
+//   application_fee.refunded  (MESITA-5839)
+//       Mesita's fee on a voucher charge is an ApplicationFee on Mesita's
+//       own account, so its events reach this endpoint, never the Connect
+//       one. Whoever returned it (Mesita's refund, or a hand refund in the
+//       dashboard), the purchase rows of the fee's charge take Stripe's
+//       amount_refunded (wallet/fee.ts recordFeeReturned). It runs in the
+//       PAYMENTS universe (PAYMENTS_STRIPE_MODE), not Premier's.
 //   the replay guard  stripe_platform_events: the event id is inserted
 //       before the work and marked processed after it; a duplicate id is a
 //       replay (200, ignored); on a 5xx the row is deleted so Stripe's retry
 //       runs the work.
 //   the answers       503 not_configured · 400 bad_signature | stale_event ·
 //       200 {ok, ignored: livemode | unhandled | replay | not_mesita |
-//       unknown_row | dispute_unmatched} · 200 {ok, kind, outcome} ·
+//       unknown_row | dispute_unmatched | fee_shape | unknown_account |
+//       fee_unmatched | no_marked_row} · 200 {ok, kind, outcome} ·
 //       500 settle_failed (Stripe retries; the two crons are the net)
 //
 // The dispatch is by event type, one handler each: a handler reads whatever
 // its object carries, so an event with no mesita_kind (application_fee.
-// refunded, MESITA-5839) is one more entry in HANDLERS.
+// refunded) is one more entry in HANDLERS.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type ConnectEvent, type EventAnswer, isConnectEvent, verifyStripeSignature } from "../wallet/connect-events.ts";
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
 import { errorMessage } from "../core/errors.ts";
 import { isUuid } from "../places/place-id.ts";
+import { feeAtCharge, type FeeLedgerRow, recordFeeReturned } from "../wallet/fee.ts";
+import { purchasesByPaymentIntent } from "../wallet/purchase-pi.ts";
 import {
   advanceForPoll,
   logEvent,
@@ -69,6 +79,10 @@ export type PlatformDeps = {
   places: PlaceDeps;
   /** Runs a place's create past the answer, as the return poll does. */
   background: (p: Promise<unknown>) => void;
+  /** Mesita's own account in the payments universe (PAYMENTS_STRIPE_MODE),
+   *  where a voucher charge's ApplicationFee lives (MESITA-5839). null or
+   *  absent: that key is not set, and a payments event answers 503. */
+  payments?: { stripe: StripeCall; livemode: boolean } | null;
 };
 
 // ── The door ───────────────────────────────────────────────────────────────
@@ -120,14 +134,25 @@ const HANDLERS: Record<string, Handler> = {
   "checkout.session.expired": sessionEvent,
   "charge.refunded": chargeRefunded,
   "charge.dispute.created": disputeCreated,
+  "application_fee.refunded": applicationFeeRefunded,
 };
 
 export const PLATFORM_EVENT_TYPES = Object.keys(HANDLERS);
 
+/** The events of the payments universe: compared with deps.payments, not
+ *  Premier's mode. */
+const PAYMENTS_EVENT_TYPES: ReadonlySet<string> = new Set(["application_fee.refunded"]);
+
 /** The whole decision for one verified event. */
 export async function handlePlatformEvent(deps: PlatformDeps, event: PlatformEvent): Promise<EventAnswer> {
   const tag = JSON.stringify({ event_id: event.id, type: event.type });
-  if (typeof event.livemode === "boolean" && event.livemode !== deps.livemode) {
+  const payments = PAYMENTS_EVENT_TYPES.has(event.type);
+  if (payments && !deps.payments) {
+    console.error("[platform-events] not_configured", tag);
+    return { status: 503, body: { ok: false, code: "not_configured", error: "Payments Stripe isn't set up on this server" } };
+  }
+  const universe = payments ? deps.payments!.livemode : deps.livemode;
+  if (typeof event.livemode === "boolean" && event.livemode !== universe) {
     console.log("[platform-events] livemode", tag);
     return ignored("livemode");
   }
@@ -296,6 +321,62 @@ async function disputeCreated(deps: PlatformDeps, event: PlatformEvent, tag: str
     return ignored("dispute_unmatched");
   }
   return await stamp(deps, event, target, "disputed", typeof dispute.id === "string" ? dispute.id : null);
+}
+
+// ── application_fee.refunded ───────────────────────────────────────────────
+
+function idOfField(v: unknown): string | null {
+  if (typeof v === "string") return v || null;
+  if (v && typeof v === "object") return String((v as { id?: unknown }).id ?? "") || null;
+  return null;
+}
+
+/** Mesita's fee on a voucher charge came back, in part or whole, by
+ *  Mesita's refund or by hand in Stripe's dashboard. The fee names its
+ *  charge and the place's account; the charge (read on that account) names
+ *  the PaymentIntent, and the PaymentIntent the purchase rows. Only rows
+ *  marked 'application_fee' take a number, and it is Stripe's cumulative
+ *  amount_refunded read now (recordFeeReturned), so a replay, a late
+ *  delivery or the Connect receiver landing first all end on one number.
+ *  A fee of an account or a charge that is not one of ours, or of rows not
+ *  marked, is acknowledged and ignored. */
+async function applicationFeeRefunded(deps: PlatformDeps, event: PlatformEvent, tag: string): Promise<EventAnswer> {
+  const fee = event.data?.object ?? {};
+  const feeId = typeof fee.id === "string" && fee.id.startsWith("fee_") ? fee.id : null;
+  const chargeId = idOfField(fee.charge);
+  const account = idOfField(fee.account);
+  if (!feeId || !chargeId || !account) {
+    console.log("[platform-events] fee_shape", tag);
+    return ignored("fee_shape");
+  }
+  const { data: acct, error: acctErr } = await deps.admin.from("place_payment_accounts").select("stripe_account_id")
+    .eq("stripe_account_id", account).maybeSingle();
+  if (acctErr) throw new Error(`account_read: ${acctErr.message}`);
+  if (!acct) {
+    console.log("[platform-events] unknown_account", tag, account);
+    return ignored("unknown_account");
+  }
+  const stripe = deps.payments!.stripe;
+  const charge = await stripe("GET", `charges/${encodeURIComponent(chargeId)}`, undefined, { stripeAccount: account });
+  const pi = paymentIntentOf(charge);
+  if (!pi || idOfField(charge.application_fee) !== feeId) {
+    console.log("[platform-events] fee_unmatched", tag, chargeId);
+    return ignored("fee_unmatched");
+  }
+  const rows = await purchasesByPaymentIntent<FeeLedgerRow & { amount_cents: number }>(
+    deps.admin,
+    pi,
+    "id, amount_cents, application_fee_cents, fee_collected, currency",
+  );
+  if (!rows.some(feeAtCharge)) {
+    console.log("[platform-events] fee_no_marked_row", tag, pi);
+    return ignored("no_marked_row");
+  }
+  const cents = await recordFeeReturned(deps.admin, stripe, feeId, rows);
+  return {
+    status: 200,
+    body: { ok: true, kind: "voucher_fee", purchase_id: rows[0].id, outcome: cents === null ? "not_recorded" : "fee_returned", fee_returned_cents: cents },
+  };
 }
 
 function idOf(target: Target): Record<string, string> {
