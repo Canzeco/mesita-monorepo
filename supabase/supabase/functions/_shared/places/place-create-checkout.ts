@@ -6,6 +6,7 @@ import type { UserRequest } from "../core/request.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 import { ensureCustomer } from "../premier/boost-writes.ts";
 import { loadEnrichmentConfig } from "../enrich/enrichment-config.ts";
+import { takePlaceAddSlot } from "./create-quota.ts";
 import {
   clientIp,
   ipKeyOf,
@@ -35,6 +36,7 @@ export async function startPlaceCreateCheckout(
       if (!stripe) throw new Error("stripe_unavailable");
       return ensureCustomer(admin, stripe, user.id, user.email ?? null, livemode);
     },
+    takeAddSlot: () => takePlaceAddSlot(admin, user.id),
     config: {
       createOnOpen: config.enrichCreateOnOpenConsumer,
       paid: config.enrichConsumerCreatePaid,

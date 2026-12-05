@@ -21,7 +21,7 @@ Deno.test("an existing place answers before the quota; the quota runs before the
   assert(gate < create, "the quota is metered before any Google spend");
   assert(INDEX.includes('lookup: "await"'), "business looks the id up first");
   assert(INDEX.includes("gate: () => businessCreateGate("), "business's gate is the quota gate");
-  assert(GATE.includes("consumeConsumerCreateQuota(admin"), "the gate meters the quota");
+  assert(GATE.includes("consumeDailyAddSlot(admin, user.id)"), "the gate takes the daily add limit");
 });
 
 Deno.test("a create never writes place_members", () => {

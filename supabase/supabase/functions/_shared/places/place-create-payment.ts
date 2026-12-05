@@ -23,7 +23,10 @@
 // dispute made in Stripe stamps a paid or created row (stampFromStripe).
 //
 // Paid adds never write place_open_events or place_creation_attempts, so the
-// free path's monthly cap and 24 h quota count only free creates (M2).
+// free path's monthly cap counts only free creates (M2). The account's daily
+// add limit (places_added_per_account_day, create-quota.ts) is one count
+// across every door: a paid start takes its slot on a fresh row, before
+// Stripe is asked (MESITA-5764).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { CHECKOUT_TTL_SEC } from "../premier/boost.ts";
@@ -37,6 +40,8 @@ import {
 } from "./create-place.ts";
 import { loadEnrichmentConfig } from "../enrich/enrichment-config.ts";
 import { readOutcome } from "../core/rpc-outcome.ts";
+import type { LimitTake } from "../core/limits.ts";
+import { DAILY_ADD_REFUSAL } from "./create-quota.ts";
 
 export const PLACE_CREATE_CURRENCY = "usd";
 /** At most this many open Checkouts per guest (spec review 2). */
@@ -815,6 +820,8 @@ export type StartDeps = {
   stripe: StripeCall | null;
   livemode: boolean;
   ensureCustomer: () => Promise<string>;
+  /** One slot of the account's daily add limit (create-quota.ts). */
+  takeAddSlot: () => Promise<LimitTake>;
   config: {
     createOnOpen: boolean;
     paid: boolean;
@@ -867,6 +874,25 @@ export async function startPlaceCreate(deps: StartDeps, input: StartInput): Prom
     return refuse("too_many_open", "You have 3 adds waiting for payment. Finish or cancel one first.");
   }
   if (opened.outcome === "reused") return refuse("stripe_unavailable", STRIPE_DOWN, 503);
+
+  // The daily add limit, once per fresh row (a second tap on the same open
+  // add reuses its row above and takes nothing), before Stripe is asked. A
+  // refused or failed take closes the fresh row: no row stays open, no
+  // Checkout exists.
+  const take = await deps.takeAddSlot();
+  if (take.status !== "allowed") {
+    try {
+      await db.move(opened.row.id, { status: "open", checkout_session_id: null }, { status: "expired" });
+    } catch (err) {
+      logEvent("expire_row_failed", { row_id: opened.row.id, error: String(err) }, "error");
+    }
+    if (take.status === "refused") {
+      logEvent("daily_limit", { consumer_id: input.consumerId, retry_at: take.retryAt });
+      return { status: 200, body: { ok: false, ...DAILY_ADD_REFUSAL, retry_at: take.retryAt } };
+    }
+    logEvent("daily_limit_failed", { consumer_id: input.consumerId, error: take.error }, "error");
+    return refuse("limit_unavailable", "Couldn't start this payment. Try again.", 503);
+  }
   return await openCheckout(deps, stripe, opened.row, input);
 }
 
