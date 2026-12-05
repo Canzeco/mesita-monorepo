@@ -91,7 +91,7 @@ export function ImageFunnel({
         />
       </SourceRow>
 
-      <div className="border-border bg-background flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border px-4 py-3">
+      <div className="border-border bg-background flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border p-4">
         <FunnelNum
           label="Keep"
           suffix="on profile"
@@ -141,7 +141,7 @@ function SourceRow({
   children: ReactNode;
 }) {
   return (
-    <div className="border-border bg-background rounded-xl border px-4 py-3">
+    <div className="border-border bg-background rounded-xl border p-4">
       <p className="flex items-center gap-2 text-sm font-semibold">
         <span className="text-muted-foreground">{icon}</span>
         {name}

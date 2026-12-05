@@ -13,6 +13,7 @@ import {
 import Link from "next/link";
 import {
   Chip,
+  Notice,
   NumberField,
   SaveBar,
   SectionCard,
@@ -138,6 +139,14 @@ export function CrenupClient({
 
       {/* pb-24 keeps the last module clear of the sticky SaveBar. */}
       <div className="flex flex-col gap-4 pb-24">
+        {/* The error state says why at the top, not only in the SaveBar's
+            one line at the bottom: the values below are the defaults. */}
+        {blocked ? (
+          <Notice tone="error">
+            The settings did not load, so the values below are defaults and Save
+            is off. {blocked}
+          </Notice>
+        ) : null}
         {view === "creation" && (
         <>
         <div id="s-models" className="scroll-mt-16">
@@ -162,7 +171,7 @@ export function CrenupClient({
             icon={<Sparkles />}
             title="Create"
             subtitle="One function. It awaits steps 0, 1, 7 and 8."
-            right={<Chip>$ · one Google call</Chip>}
+            right={<Chip>Low cost · one Google call</Chip>}
           >
             <FlowPanel
               facts={[

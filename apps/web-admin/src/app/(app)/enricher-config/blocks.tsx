@@ -1,7 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { Chip, Collapsible } from "@/components/admin-ui";
+import {
+  Chip,
+  Collapsible,
+  FOCUS_RING_CLASS,
+  TOUCH_TARGET_CLASS,
+} from "@/components/admin-ui";
+import { cn } from "@/components/admin-ui/cn";
 import {
   fmtTime,
   money,
@@ -24,12 +30,16 @@ function StepChips({
   steps: { href: string; number: number; name: string }[];
 }) {
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap gap-x-1.5 gap-y-3">
       {steps.map((s) => (
         <Link
           key={s.href}
           href={s.href}
-          className="bg-muted hover:bg-foreground hover:text-card focus-visible:ring-ring inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap transition focus-visible:ring-2 focus-visible:outline-none"
+          className={cn(
+            "bg-muted hover:bg-foreground hover:text-background inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap transition",
+            FOCUS_RING_CLASS,
+            TOUCH_TARGET_CLASS,
+          )}
         >
           <span className="text-muted-foreground tabular-nums">{s.number}</span>
           <span>{s.name}</span>
@@ -59,7 +69,7 @@ export function FlowPanel({
       <dl className="m-0 grid gap-3 sm:grid-cols-2">
         {facts.map((f) => (
           <div key={f.term}>
-            <dt className="text-muted-foreground type-meta font-bold tracking-wider uppercase">
+            <dt className="text-muted-foreground type-eyebrow">
               {f.term}
             </dt>
             <dd className="m-0 mt-1 text-sm leading-snug">{f.detail}</dd>
@@ -79,11 +89,9 @@ export function FlowEstimate({
   estimate: CostEstimate;
 }) {
   return (
-    <div className="border-border rounded-xl border px-3 py-2.5">
-      <p className="text-muted-foreground type-meta font-bold tracking-wider uppercase">
-        Estimate
-      </p>
-      <p className="mt-1 font-mono text-sm font-semibold tabular-nums">
+    <div className="border-border rounded-xl border p-4">
+      <p className="text-muted-foreground type-eyebrow">Estimate</p>
+      <p className="mt-1 text-sm font-semibold tabular-nums">
         {money(estimate.perPlace)} / place · {fmtTime(estimate.perPlaceSecs)}
       </p>
       {estimate.active.length > 0 ? (
@@ -94,8 +102,8 @@ export function FlowEstimate({
                 key={l.label}
                 className="text-muted-foreground flex justify-between gap-3 type-label leading-snug"
               >
-                <span>{l.label}</span>
-                <span className="shrink-0 font-mono tabular-nums">
+                <span className="min-w-0">{l.label}</span>
+                <span className="shrink-0 tabular-nums">
                   {money(l.cost)}
                 </span>
               </li>
@@ -186,7 +194,9 @@ function PromptBlock({
       <p className="text-muted-foreground m-0 mb-1.5 type-label">{label}</p>
       {/* text-xs, not an arbitrary px: this is a block to READ, and a frozen
           px size ignores the operator's own browser font-size setting. */}
-      <pre className="bg-muted/40 text-foreground/90 m-0 max-h-80 overflow-auto rounded-xl border border-border p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap">
+      {/* break-words: a long URL or token wraps inside the block, so the
+          block never scrolls sideways at 375 px. */}
+      <pre className="bg-muted/40 text-foreground/90 m-0 max-h-80 overflow-auto rounded-xl border border-border p-3 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap">
         {children}
       </pre>
     </div>
