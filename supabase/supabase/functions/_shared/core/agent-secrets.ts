@@ -5,7 +5,7 @@
 //             workspace webhook ElevenLabs minted it for
 //
 // The service role reads and writes them through three SQL functions
-// (migration 20261218090000). Nothing here logs a value or puts one in an
+// (migration 20261218130000). Nothing here logs a value or puts one in an
 // error: a caller answers with the name of what failed, never with what it read.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
