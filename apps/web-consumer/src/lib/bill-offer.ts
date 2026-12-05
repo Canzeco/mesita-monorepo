@@ -85,6 +85,11 @@ export const CARD_INSTEAD_AFTER_MS = 60_000;
  *  (MESITA-5803). The money guard pins this number to BILL_POLL_SECONDS
  *  (config-section-money.test.ts, MESITA-5614), so it does not move here. */
 export const POLL_MS = 5_000;
+/** While the channel IS joined, the purchase is still read this often
+ *  (MESITA-5891): joined is not proof that events arrive (the database drops
+ *  an event when realtime.messages has no partition for today), and a guest
+ *  waiting on a Prepay must never wait forever. */
+export const LIVE_SAFETY_POLL_MS = 15_000;
 
 /** The Payment view's one filled button while the box matters: "Your Prepay is
  *  processing" (card pay locked), then after a Prepay "Confirm" when nothing is
