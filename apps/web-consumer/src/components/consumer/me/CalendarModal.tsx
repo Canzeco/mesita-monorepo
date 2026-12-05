@@ -42,6 +42,7 @@ import {
 } from "@/lib/ui-classes";
 import { syncedLabel, useCalendarFeeds } from "@/lib/use-calendar-feeds";
 import { errMsg } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
 
 const KEY = CALENDAR_FEEDS_KEY;
 const ROW_CLASS = "flex w-full items-center gap-3 px-4 py-3 text-left";
@@ -88,12 +89,13 @@ function CalendarRow({
   onAdd: () => void;
   onSwitch: (on: boolean) => void;
 }) {
+  const t = useT();
   // Still loading: the row, dimmed, with nothing to press.
   if (!feed) {
     return (
       <div className={`${ROW_CLASS} opacity-60`} aria-busy>
         <Mark kind={kind} />
-        <Text label={label} sub="Checking…" />
+        <Text label={label} sub={t("bookings.calendar.checking")} />
       </div>
     );
   }
@@ -113,7 +115,7 @@ function CalendarRow({
         <Mark kind={kind} />
         <Text
           label={label}
-          sub={feed.on ? syncedLabel(feed.last_read_at) : `Off · your tables leave ${app} on its next sync`}
+          sub={feed.on ? syncedLabel(feed.last_read_at) : t("bookings.calendar.off", { app })}
         />
         <Switch on={feed.on} />
       </button>
@@ -125,7 +127,7 @@ function CalendarRow({
   return (
     <div className={ROW_CLASS} data-calendar-add={kind}>
       <Mark kind={kind} />
-      <Text label={label} sub={added ? `Finish in ${app}; it shows here once connected` : "Not connected"} />
+      <Text label={label} sub={added ? t("bookings.calendar.finish", { app }) : t("bookings.calendar.notConnected")} />
       <a
         href={subscribeUrl(kind, feed.url)}
         target="_blank"
@@ -145,6 +147,7 @@ const serverAgent = () => "";
 
 /** The calendars and their dialogs, drawn in Bookings' body under its bar. */
 export function CalendarPanel() {
+  const t = useT();
   // The phone's own calendar first (MESITA-4355): Apple on an iPhone, iPad
   // or Mac, Google elsewhere; Outlook last.
   const ua = useSyncExternalStore(noSubscribe, userAgent, serverAgent);
@@ -165,10 +168,10 @@ export function CalendarPanel() {
     writeCached(KEY, { ...data, [kind]: { ...data[kind], on } });
     try {
       writeCached(KEY, await apiGetCalendarFeeds(getSupabase(), { set: { calendar: kind, on } }));
-      toast.success(on ? `${app} is on.` : `${app} is off. Your tables are removed on its next sync.`);
+      toast.success(on ? t("bookings.calendar.isOn", { app }) : t("bookings.calendar.isOff", { app }));
     } catch (e) {
       writeCached(KEY, data);
-      toast.error(errMsg(e, "Couldn't change it."));
+      toast.error(errMsg(e, t("bookings.calendar.changeFailed")));
     } finally {
       setPending(null);
     }
@@ -180,9 +183,9 @@ export function CalendarPanel() {
       writeCached(KEY, await apiGetCalendarFeeds(getSupabase(), { reset: true }));
       setAdded({});
       setConfirm(false);
-      toast.success("New links made. Add your calendars again.");
+      toast.success(t("bookings.calendar.linksMade"));
     } catch (e) {
-      toast.error(errMsg(e, "Couldn't make new links."));
+      toast.error(errMsg(e, t("bookings.calendar.linksFailed")));
     } finally {
       setBusy(false);
     }
@@ -193,7 +196,7 @@ export function CalendarPanel() {
       <div className="flex flex-col gap-4 p-4">
         {/* Google, Apple and Outlook only (MESITA-3964, Pato: "No other
             calendar must be enabled"): no copy-the-link row for other apps. */}
-        <SettingsGroup title="Your calendars">
+        <SettingsGroup title={t("bookings.calendar.yours")}>
           {calendars.map(({ kind, label, app }, i) => (
             <div key={kind}>
               {i > 0 && <RowDivider />}
@@ -220,15 +223,15 @@ export function CalendarPanel() {
         </button>
         {feeds.error && (
           <button type="button" onClick={reload} className="text-muted-foreground type-label underline">
-            Couldn&apos;t load your calendars. Try again
+            {t("bookings.calendar.loadFailed")}
           </button>
         )}
       </div>
       <LocalDialog open={confirm} onClose={() => setConfirm(false)} ariaLabel="Make new links">
         <div className={SHEET_BODY_CLASS}>
-          <h2 className={SHEET_TITLE_CLASS}>Make new links?</h2>
+          <h2 className={SHEET_TITLE_CLASS}>{t("bookings.calendar.linksTitle")}</h2>
           <p className="text-muted-foreground type-body mt-2 leading-snug">
-            Every calendar using the old links stops updating. Add your calendars again after.
+            {t("bookings.calendar.linksBody")}
           </p>
           <div className="mt-4 flex gap-2">
             <button type="button" onClick={() => setConfirm(false)} className={SHEET_CANCEL_BUTTON_CLASS}>
@@ -245,11 +248,11 @@ export function CalendarPanel() {
           </div>
         </div>
       </LocalDialog>
-      <LocalDialog open={turnOff !== null} onClose={() => setTurnOff(null)} ariaLabel="Turn off calendar">
+      <LocalDialog open={turnOff !== null} onClose={() => setTurnOff(null)} ariaLabel={t("bookings.calendar.turnOffLabel")}>
         <div className={SHEET_BODY_CLASS}>
-          <h2 className={SHEET_TITLE_CLASS}>Turn off {turnOff?.app}?</h2>
+          <h2 className={SHEET_TITLE_CLASS}>{t("bookings.calendar.turnOffTitle", { app: turnOff?.app ?? "" })}</h2>
           <p className="text-muted-foreground type-body mt-2 leading-snug">
-            Your Mesita tables are removed from {turnOff?.app} on its next sync.
+            {t("bookings.calendar.turnOffBody", { app: turnOff?.app ?? "" })}
           </p>
           <div className="mt-4 flex gap-2">
             <button type="button" onClick={() => setTurnOff(null)} className={SHEET_CANCEL_BUTTON_CLASS}>

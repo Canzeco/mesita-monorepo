@@ -43,15 +43,14 @@ import { left as leftOf, offerPro, type ReserveDraft } from "@/lib/reserve-plan"
 import { resetDay } from "@/lib/reset-day";
 import { ReserveProStep } from "./ReserveProStep";
 import { useReservePlan } from "./useReservePlan";
+import { useT } from "@/i18n/useT";
 
 const DEFAULT_PARTY = 2;
 
 // consumer-reservation-create refuses a booking past the guest's monthly
-// cap with this code and this message (_shared/reservations/reservation-cap.ts); change the
-// two together.
+// cap with this code (_shared/reservations/reservation-cap.ts); the form
+// says it in the guest's language (bookings.reserve.limitReached).
 const RESERVATION_LIMIT_CODE = "reservation_limit_reached";
-const RESERVATION_LIMIT_MESSAGE =
-  "You've reached this month's reservation limit.";
 
 // The guest already holds a live table here, at any time: one live table per
 // place (MESITA-3640, _shared/reservations/reservation-create.ts); the server's message is
@@ -137,7 +136,9 @@ export function ReservationForm({
   /** Back from the first step: leave the page. */
   onExit: () => void;
 }) {
+  const t = useT();
   const supabase = useBrowserSupabase();
+  const limitMessage = t("bookings.reserve.limitReached");
 
   // Null when the place has no usable hours — the grid falls back to the
   // baseline window.
@@ -321,12 +322,12 @@ export function ReservationForm({
     // Rescheduling moves a table that is already booked under a name, so it
     // never asks for one.
     if (!rescheduling && (!firstName.trim() || !lastName.trim())) {
-      setError("Add the first and last name the table is under.");
+      setError(t("bookings.reserve.needName"));
       return;
     }
     const callbackPhone = callbackNumber(phone);
     if (callbackPhone === null) {
-      setError("Write the phone with + and its country code, e.g. +52 81 1234 5678.");
+      setError(t("bookings.reserve.phoneFormat"));
       return;
     }
     setSubmitting(true);
@@ -376,16 +377,16 @@ export function ReservationForm({
           plan.setPro(true);
           return;
         }
-        setError(RESERVATION_LIMIT_MESSAGE);
+        setError(limitMessage);
         return;
       }
       if (e instanceof EFError && e.code === ALREADY_RESERVED_CODE) {
-        setError(errMsg(e, "You already have a reservation here. Change or cancel it first."));
+        setError(errMsg(e, t("bookings.reserve.alreadyReserved")));
         onBooked(); // re-read the list: the table opens as its own step
         return;
       }
       const msg = errMsg(e, "");
-      setError(msg || "Couldn't request the reservation.");
+      setError(msg || t("bookings.reserve.requestFailed"));
     } finally {
       setSubmitting(false);
     }
@@ -432,11 +433,11 @@ export function ReservationForm({
     // The place is closed: the re-read row is parked until it opens.
     const parked =
       existing?.id === doneId && existing?.attempts_state === "scheduled"
-        ? toReservationItem(existing).stateNote
+        ? toReservationItem(existing).stateNote ?? null
         : null;
     const rows: Array<[string, React.ReactNode]> = [
       [
-        "Place",
+        t("bookings.reserve.donePlace"),
         <span key="p" className="flex min-w-0 items-center gap-2">
           <span className="shrink-0 [&>span]:h-7 [&>span]:w-7 [&>span]:text-xs">
             <PlacePhotoMark photo={place.photo ?? null} name={place.name} />
@@ -444,14 +445,14 @@ export function ReservationForm({
           <span className="truncate">{place.name}</span>
         </span>,
       ],
-      ["When", `${dayLabel ? `${dayLabel} ` : ""}${time ?? "—"}`],
-      ["People", `${party} ${guestNoun(party)}`],
+      [t("bookings.reserve.doneWhen"), `${dayLabel ? `${dayLabel} ` : ""}${time ?? "—"}`],
+      [t("bookings.reserve.donePeople"), t("bookings.list.people", { count: party })],
     ];
     return (
       <div className="flex min-h-0 flex-1 flex-col px-4" data-reserve-done="">
         <div className="scrollbar-thin-dark -mx-4 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-6">
           <h2 className="text-base font-semibold">
-            {rescheduling ? "Reservation updated" : "Reservation requested"}
+            {rescheduling ? t("bookings.reserve.doneUpdated") : t("bookings.reserve.doneRequested")}
           </h2>
           <Panel>
             <dl>
@@ -470,17 +471,20 @@ export function ReservationForm({
               <div className="border-border text-base flex items-center gap-2.5 border-t px-4 py-3" aria-live="polite">
                 <span className="bg-reserve h-2 w-2 shrink-0 rounded-full" aria-hidden />
                 <span className="font-semibold">
-                  {parked ??
-                    (plan.view?.test_call === true && !rescheduling
-                      ? `Mesita calls your number, not ${place.name}. Answer as the waiter.`
-                      : `Mesita calls ${place.name} as soon as it is open${rescheduling ? " to move your table" : ""}`)}
+                  {parked
+                    ? t(parked.key, parked.values ?? {})
+                    : plan.view?.test_call === true && !rescheduling
+                      ? t("bookings.reserve.callsTest", { place: place.name })
+                      : rescheduling
+                        ? t("bookings.reserve.callsPlaceMove", { place: place.name })
+                        : t("bookings.reserve.callsPlace", { place: place.name })}
                 </span>
               </div>
             </dl>
           </Panel>
           <p className="text-muted-foreground text-base">
-            We&apos;ll update this reservation once the place answers.
-            {doneLeft && ` ${doneLeft.left} of ${doneLeft.cap} reservations left this month.`}
+            {t("bookings.reserve.willUpdate")}
+            {doneLeft && ` ${t("bookings.reserve.leftThisMonth", { left: doneLeft.left, cap: doneLeft.cap })}`}
           </p>
         </div>
         <div className="border-border -mx-4 flex shrink-0 flex-col gap-2 border-t px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
@@ -594,7 +598,7 @@ export function ReservationForm({
         )}
         {!plan.pro && plan.paid && step === "when" && (
           <p className="text-base rounded-xl bg-emerald-500/10 px-3 py-2 font-semibold text-emerald-700">
-            You&apos;re on Mesita One.
+            {t("bookings.reserve.onMesitaOne")}
           </p>
         )}
         {!plan.pro && step === "table" && existing && (
@@ -625,10 +629,10 @@ export function ReservationForm({
         {!plan.pro && step === "you" && (
           <>
             {!rescheduling && (
-              <ReservationSection title="Your details">
+              <ReservationSection title={t("bookings.reserve.yourDetails")}>
                 <div className="grid grid-cols-2 gap-2">
                   <ReservationField
-                    label="First name"
+                    label={t("bookings.reserve.firstName")}
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
                     maxLength={60}
@@ -636,7 +640,7 @@ export function ReservationForm({
                     required
                   />
                   <ReservationField
-                    label="Last name"
+                    label={t("bookings.reserve.lastName")}
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
                     maxLength={60}
@@ -649,7 +653,7 @@ export function ReservationForm({
                     Empty sends the request with no call to the guest. */}
                 <div className="mt-3" data-reserve-phone="">
                   <ReservationField
-                    label="Call me back at"
+                    label={t("bookings.reserve.callMeBack")}
                     type="tel"
                     inputMode="tel"
                     value={phone}
@@ -660,7 +664,7 @@ export function ReservationForm({
                   />
                   {!phone.trim() && (
                     <p className="text-muted-foreground text-base mt-2">
-                      Add a phone if you want us to call you back. Without one, answers come in the app.
+                      {t("bookings.reserve.phoneHint")}
                     </p>
                   )}
                 </div>
@@ -682,14 +686,14 @@ export function ReservationForm({
           <Panel className="border-amber-400 bg-amber-200 text-amber-950" data-reserve-test-step="">
             <div className="flex items-center gap-2 px-4 pt-4">
               <TriangleAlert className="h-5 w-5 shrink-0" strokeWidth={2.25} aria-hidden />
-              <h2 className="text-base font-semibold tracking-tight">Test mode</h2>
+              <h2 className="text-base font-semibold tracking-tight">{t("bookings.reserve.testTitle")}</h2>
             </div>
             <div className="flex flex-col gap-2 px-4 pt-3 pb-4">
               <p className="text-base font-semibold">
-                This is a test. Mesita will call your number instead of {place.name}, so you can see how that call works.
+                {t("bookings.reserve.testLine", { place: place.name })}
               </p>
               <p className="text-base text-amber-900">
-                When your phone rings, pretend you are the waiter.
+                {t("bookings.reserve.testWaiter")}
               </p>
             </div>
           </Panel>
@@ -705,7 +709,7 @@ export function ReservationForm({
         )}
         {!plan.pro && plan.paid && last && (
           <p className="text-base mb-2 text-center font-semibold text-emerald-700">
-            You&apos;re on Mesita One.
+            {t("bookings.reserve.onMesitaOne")}
           </p>
         )}
         {!plan.pro && error && last && (
@@ -713,7 +717,7 @@ export function ReservationForm({
             {error}
             {/* The cap's refusal leads to Plan, where Pro lifts it
                 (MESITA-4359, 5A): the moment of need, one tap away. */}
-            {error === RESERVATION_LIMIT_MESSAGE && (
+            {error === limitMessage && (
               <>
                 {" "}
                 <PushLink
@@ -729,7 +733,7 @@ export function ReservationForm({
         )}
         {promisesACall && (
           <p className="text-muted-foreground text-base mb-2 text-center">
-            Our AI agent will call this place to request the table.
+            {t("bookings.reserve.agentCalls")}
           </p>
         )}
         {plan.pro ? null : step === "table" && existing ? (
@@ -811,6 +815,7 @@ export function ReservationForm({
  * live table per place, so there is no second one to make (MESITA-4138).
  */
 function DuplicateBanner() {
+  const t = useT();
   return (
     <div className="border-border bg-card shrink-0 rounded-2xl border p-4">
       <div className="flex items-start gap-2.5">
@@ -819,10 +824,10 @@ function DuplicateBanner() {
         </span>
         <div className="min-w-0">
           <p className="text-foreground text-base font-semibold">
-            You already have a table here
+            {t("bookings.reserve.duplicateTitle")}
           </p>
           <p className="text-muted-foreground mt-0.5 text-base">
-            One table per place. Change it, or cancel it to book another.
+            {t("bookings.reserve.duplicateLine")}
           </p>
         </div>
       </div>

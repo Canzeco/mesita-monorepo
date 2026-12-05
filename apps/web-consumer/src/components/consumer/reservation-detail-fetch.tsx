@@ -13,6 +13,7 @@ import { toReservationItem } from "@/lib/reservations-adapter";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { isAwaitingPlace, usePollWhile } from "@/lib/use-poll-while";
 import { SHEET_TITLE_CLASS } from "@/lib/ui-classes";
+import { useT } from "@/i18n/useT";
 
 type State =
   | { state: "loading" }
@@ -78,16 +79,16 @@ function useReservationById(id: string): {
 }
 
 function ReservationNotFound() {
+  const t = useT();
   return (
     <div className="flex min-h-full flex-col items-center justify-center gap-4 px-6 py-16 text-center">
       <span className="bg-muted text-muted-foreground flex h-16 w-16 items-center justify-center rounded-2xl">
         <CalendarX className="h-7 w-7" strokeWidth={2} />
       </span>
       <div className="flex flex-col items-center gap-1.5">
-        <h2 className={SHEET_TITLE_CLASS}>Reservation not found</h2>
+        <h2 className={SHEET_TITLE_CLASS}>{t("bookings.detail.notFoundTitle")}</h2>
         <p className="text-muted-foreground max-w-xs text-sm leading-snug">
-          This reservation isn&apos;t on your account anymore. It may have been
-          cancelled or booked from another number.
+          {t("bookings.detail.notFoundLine")}
         </p>
       </div>
     </div>
@@ -96,11 +97,12 @@ function ReservationNotFound() {
 
 // The read failed: nothing is known about the reservation, so never "not found".
 function ReservationLoadFailed({ onRetry }: { onRetry: () => void }) {
+  const t = useT();
   return (
     <EmptyState
       icon={RotateCw}
-      title="Couldn't load this reservation"
-      description="Check your connection and try again."
+      title={t("bookings.detail.loadFailed")}
+      description={t("bookings.list.checkConnection")}
       action={{ label: "Try again", onClick: onRetry }}
       className="min-h-full"
     />
@@ -129,12 +131,13 @@ export function ReservationDetailFetcher({ id }: { id: string }) {
 // name is null and the share square waits, as it does in the segment's
 // loading.tsx (ReservationSlideOverSkeleton), so the two are one frame.
 export function ReservationDetailModalClient({ id }: { id: string }) {
+  const t = useT();
   const { state, reload, retry } = useReservationById(id);
   const placeName =
     state.state === "found"
       ? state.r.placeName
       : state.state === "missing" || state.state === "failed"
-        ? "your reservation"
+        ? t("bookings.detail.yourReservation")
         : null;
   return (
     <ReservationDetailModalShell placeName={placeName}>

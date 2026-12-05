@@ -68,6 +68,8 @@ import { toReservationItem } from "@/lib/reservations-adapter";
 import { isOver } from "@/lib/reservation-status";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { useCachedQuery } from "@/lib/use-cached-query";
+import { useT } from "@/i18n/useT";
+import type { TFunction } from "i18next";
 import {
   join,
   SCOPED_TITLE,
@@ -90,7 +92,7 @@ const TTL = 2 * 60 * 1000;
 
 type ReservationsRead = { rows: EFReservationRow[]; full: boolean };
 
-function reservationRows(rows: EFReservationRow[], nowMs: number): Row[] {
+function reservationRows(rows: EFReservationRow[], nowMs: number, t: TFunction): Row[] {
   return rows.map((row) => {
     const item = toReservationItem(row, nowMs);
     const at = item.reservedAt ?? row.reserved_at;
@@ -115,7 +117,7 @@ function reservationRows(rows: EFReservationRow[], nowMs: number): Row[] {
       // here too. more modular"): when and how many, under the place; the
       // reference number lives on the reservation's own page.
       big: "",
-      line: join(item.when, `${item.partySize} ${item.partySize === 1 ? "person" : "people"}`),
+      line: join(item.when, t("bookings.list.people", { count: item.partySize })),
       // OVER, SAID LIKE CANCELLED (MESITA-4125): dimmed.
       dim: !upcoming,
       href: href("reservation", { id: row.id }),
@@ -140,6 +142,7 @@ function ordered(rows: Row[]): { upcoming: Row[]; past: Row[] } {
 /** Me › Reservations' read, shared by key with Me's Reservations box
  *  (MESITA-3885). */
 export function useReservations() {
+  const t = useT();
   const getSupabase = useLazyBrowserSupabase();
   const reservations = useCachedQuery<ReservationsRead>(
     RESERVATIONS_KEY,
@@ -172,8 +175,8 @@ export function useReservations() {
   const [nowMs] = useState(() => Date.now());
   const rows = useMemo(
     () =>
-      reservations.data ? reservationRows(reservations.data.rows, nowMs) : null,
-    [reservations.data, nowMs],
+      reservations.data ? reservationRows(reservations.data.rows, nowMs, t) : null,
+    [reservations.data, nowMs, t],
   );
   return { ...reservations, rows, nowMs };
 }
@@ -288,21 +291,23 @@ const BOOKINGS_TABS: ReadonlyArray<{
 
 /** Each half's empty words: an empty Past is a fact, not an invitation to
  *  book; an empty Upcoming keeps "Find a place" (MESITA-3889: it read "No
- *  reservations yet" beside four past ones). */
+ *  reservations yet" beside four past ones). The title is a catalog key
+ *  (MESITA-5816); the button stays English. */
 const EMPTY_HALF: Record<
   ReservationHalf,
   { title: string; action?: { label: string; href: string } }
 > = {
   upcoming: {
-    title: "No upcoming reservations",
+    title: "bookings.list.emptyUpcoming",
     action: { label: "Find a place", href: href("home") },
   },
   past: {
-    title: "No past reservations",
+    title: "bookings.list.emptyPast",
   },
 };
 
 export function ReservationsPage() {
+  const t = useT();
   const reservations = useReservations();
   // THE CHIP IS THE PATH, as Tickets' is (MESITA-3811).
   const pathname = usePathname() ?? href("reservationsUpcoming");
@@ -343,7 +348,7 @@ export function ReservationsPage() {
           retry={reservations.reload}
           note={null}
           edge
-          empty={EMPTY_HALF[half]}
+          empty={{ ...EMPTY_HALF[half], title: t(EMPTY_HALF[half].title) }}
         />
         )}
       </div>
@@ -381,6 +386,7 @@ function BookingsBar({
   on: BookingsTab | null;
   onPick?: (k: BookingsTab) => void;
 }) {
+  const t = useT();
   const segment = (chosen: boolean) =>
     cn(
       "flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border px-2 text-sm font-semibold transition active:scale-[0.98]",
@@ -390,7 +396,7 @@ function BookingsBar({
     );
   return (
     <nav
-      aria-label="Calendar, upcoming or past reservations"
+      aria-label={t("bookings.list.nav")}
       className="bg-card border-border flex shrink-0 gap-2 border-b px-2 py-2"
       data-top-menu
     >
@@ -717,6 +723,7 @@ function TicketList({
   // mroe … from 10 to 10 until complete"): the newest 10 past rows, then
   // Load more adds 10, fetching older visits when the held ones run out.
   const [limit, setLimit] = useState(PAGE);
+  const t = useT();
   const Icon = ICON[type];
   // An edge list's words keep the page's 20px and fill the height, so the
   // empty state stays centred on a flush page (MESITA-4608).
@@ -729,8 +736,18 @@ function TicketList({
       <div className={pad}>
       <EmptyState
         icon={Icon}
-        title={`Couldn't load your ${type === "all" ? "tickets" : type.replace("-", " ")}`}
-        description="Check your connection and try again."
+        // Bookings' words come from the catalogs (MESITA-5816); Tickets'
+        // follow with Me's own issue.
+        title={
+          type === "reservations"
+            ? t("bookings.list.loadFailed")
+            : `Couldn't load your ${type === "all" ? "tickets" : type.replace("-", " ")}`
+        }
+        description={
+          type === "reservations"
+            ? t("bookings.list.checkConnection")
+            : "Check your connection and try again."
+        }
         action={{ label: "Try again", onClick: retry }}
       />
       </div>

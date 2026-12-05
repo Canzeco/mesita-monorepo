@@ -18,6 +18,7 @@
 import { ProOffer, UpgradeAction } from "@/components/consumer/me/ProOffer";
 import type { GuestPlanView } from "@/lib/api/plan";
 import { resetDay } from "@/lib/reset-day";
+import { useT } from "@/i18n/useT";
 
 export function ReserveProStep({
   view,
@@ -38,25 +39,26 @@ export function ReserveProStep({
   onRetry: () => void;
   onNotNow: () => void;
 }) {
+  const t = useT();
   const checking = pending || checkFailed;
   return (
     <div className="flex flex-col gap-4" data-reserve-pro-step="">
       <div>
         <p className="text-base text-foreground font-semibold">
           {view
-            ? `You've used your ${view.cap} reservations this month.`
-            : "You've used this month's reservations."}
+            ? t("bookings.reserve.usedCap", { cap: view.cap })
+            : t("bookings.reserve.usedAll")}
         </p>
         <p className="text-muted-foreground text-base mt-0.5">
-          More on {resetDay()}.
+          {t("bookings.reserve.moreOn", { date: resetDay() })}
         </p>
       </div>
       <ProOffer current={false}>
         {checking ? (
           <p className="text-muted-foreground text-base" aria-live="polite">
             {pending
-              ? "Your payment is still processing. Check back in a minute."
-              : "We couldn't check your payment yet."}{" "}
+              ? t("bookings.reserve.paymentProcessing")
+              : t("bookings.reserve.paymentNotChecked")}{" "}
             <button
               type="button"
               onClick={onRetry}

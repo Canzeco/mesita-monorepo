@@ -25,6 +25,7 @@ import { writeCached } from "@/lib/screen-cache";
 import { toast } from "@/lib/toast";
 import { syncedLabel, useCalendarFeeds } from "@/lib/use-calendar-feeds";
 import { cn, errMsg } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
 
 const APP: Record<CalendarKind, string> = {
   google: "Google Calendar",
@@ -46,6 +47,7 @@ const BUTTON_CLASS =
   "border-foreground/20 hover:bg-muted flex flex-col items-center gap-2 rounded-xl border px-2 py-3 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-60";
 
 export function KeepInCalendar() {
+  const t = useT();
   const ua = useSyncExternalStore(noSubscribe, userAgent, serverAgent);
   const feeds = useCalendarFeeds();
   const { data, getSupabase } = feeds;
@@ -65,9 +67,9 @@ export function KeepInCalendar() {
         CALENDAR_FEEDS_KEY,
         await apiGetCalendarFeeds(getSupabase(), { set: { calendar: kind, on: true } }),
       );
-      toast.success(`${APP[kind]} is on.`);
+      toast.success(t("bookings.calendar.isOn", { app: APP[kind] }));
     } catch (e) {
-      toast.error(errMsg(e, "Couldn't change it."));
+      toast.error(errMsg(e, t("bookings.calendar.changeFailed")));
     } finally {
       setPending(null);
     }
@@ -75,14 +77,14 @@ export function KeepInCalendar() {
 
   return (
     <section className={cn(PANEL_CLASS, "p-4")} data-keep-in-calendar>
-      <PanelHeading>Keep in your calendar</PanelHeading>
+      <PanelHeading>{t("bookings.calendar.keepTitle")}</PanelHeading>
       {live.length > 0 ? (
         <div className="mt-3 flex flex-col gap-3">
           {live.map((kind) => (
             <div key={kind} className="flex items-center gap-3" data-calendar-live={kind}>
               <CalendarMark kind={kind} size={32} />
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold">In your {APP[kind]}</span>
+                <span className="block text-sm font-semibold">{t("bookings.calendar.inYour", { app: APP[kind] })}</span>
                 <span className="text-muted-foreground type-label block truncate">
                   {syncedLabel(data![kind].last_read_at!)}
                 </span>
@@ -90,7 +92,7 @@ export function KeepInCalendar() {
             </div>
           ))}
           <p className="text-muted-foreground type-label">
-            Moves and cancellations update there on their own.{" "}
+            {t("bookings.calendar.updatesThere")}{" "}
             <PushLink href={href("reservationsCalendar")} className="underline underline-offset-2">
               Calendars
             </PushLink>
@@ -100,8 +102,8 @@ export function KeepInCalendar() {
         <>
           <p className="text-muted-foreground type-label mt-1">
             {added
-              ? `Finish in ${APP[added]}; it shows here once connected.`
-              : "Your confirmed tables, kept up to date when you move or cancel one."}
+              ? t("bookings.calendar.finishOnce", { app: APP[added] })
+              : t("bookings.calendar.keepExplain")}
           </p>
           <div className="mt-3 grid grid-cols-3 gap-2">
             {order.map((kind) => {
@@ -144,7 +146,7 @@ export function KeepInCalendar() {
           </div>
           {feeds.error && (
             <button type="button" onClick={feeds.reload} className="text-muted-foreground type-label mt-2 underline">
-              Couldn&apos;t load your calendars. Try again
+              {t("bookings.calendar.loadFailed")}
             </button>
           )}
         </>

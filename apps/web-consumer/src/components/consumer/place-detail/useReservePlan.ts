@@ -30,11 +30,15 @@ import {
   type ReserveDraft,
 } from "@/lib/reserve-plan";
 import { startUpgrade } from "@/lib/start-upgrade";
+import { useT } from "@/i18n/useT";
 
 /** How long the You step waits for the plan before Reserve works anyway. */
 const FAIL_OPEN_MS = 3000;
 
-const NOT_PAID = "Your payment didn't go through. Try again.";
+// The refusals are catalog keys (MESITA-5816), read in the guest's language
+// when they are set.
+const NOT_PAID = "bookings.reserve.paymentFailed";
+const CHECK_FAILED = "bookings.reserve.paymentCheckFailed";
 
 type Marker = { pro: boolean; sessionId: string | null };
 
@@ -85,6 +89,11 @@ export function useReservePlan(args: {
   useEffect(() => {
     applyRef.current = applyDraft;
   }, [applyDraft]);
+  const t = useT();
+  const tRef = useRef(t);
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
 
   const read = useCallback(
     async (sessionId: string | null): Promise<GuestPlanView | null> => {
@@ -140,10 +149,10 @@ export function useReservePlan(args: {
         setPro(true);
       } else if (outcome.kind === "failed") {
         sessionRef.current = null;
-        setError(NOT_PAID);
+        setError(tRef.current(NOT_PAID));
         setPro(true);
       } else if (outcome.kind === "check_failed") {
-        setError("Couldn't check your payment. Try again.");
+        setError(tRef.current(CHECK_FAILED));
         setCheckFailed(true);
         setPro(true);
       } else if (outcome.kind === "offer") {
@@ -182,14 +191,14 @@ export function useReservePlan(args: {
     setError(null);
     const v = await reread();
     if (!v) {
-      setError("Couldn't check your payment. Try again.");
+      setError(tRef.current(CHECK_FAILED));
       return;
     }
     setCheckFailed(false);
     if (v.confirmed === "failed") sessionRef.current = null;
     if (v.confirmed === "failed" && v.plan !== "premium") {
       setPending(false);
-      setError(NOT_PAID);
+      setError(tRef.current(NOT_PAID));
       return;
     }
     if (v.confirmed === "paid" || (v.confirmed !== "pending" && v.plan === "premium")) {
