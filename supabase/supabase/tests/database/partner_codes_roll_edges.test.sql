@@ -29,8 +29,8 @@ insert into auth.users (id) select pg_temp.guest(g) from generate_series(1, 5) g
 insert into public.consumers (id) select pg_temp.guest(g) from generate_series(1, 5) g on conflict do nothing;
 insert into public.partners (id, consumer_id) select pg_temp.partner(g), pg_temp.guest(g) from generate_series(1, 5) g;
 
-select pg_temp.earned(1, 'FIRST5934', interval '1 hour');
-select pg_temp.earned(2, 'BOOM5934', interval '1 hour');
+select pg_temp.earned(1, 'FIRST5934', interval '3 hours');
+select pg_temp.earned(2, 'BOOM5934', interval '2 hours');
 select pg_temp.earned(3, 'LAST5934', interval '1 hour');
 select pg_temp.earned(4, 'LATE5934', interval '29 days');
 select pg_temp.earned(5, 'TOOLATE5934', interval '31 days');
