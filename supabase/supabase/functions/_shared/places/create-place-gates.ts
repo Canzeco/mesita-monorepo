@@ -7,7 +7,7 @@ import { json } from "../core/http.ts";
 import { normalizeEnrichmentConfig } from "../enrich/enrichment-config.ts";
 import { readAppConfig } from "../admin/write-config.ts";
 import { recordAdminOperatorEvent } from "./admin-operator-events.ts";
-import { consumeConsumerCreateQuota } from "./create-quota.ts";
+import { consumeDailyAddSlot } from "./create-quota.ts";
 import { addVerdict, placesAddedThisMonth } from "./consumer-create-verdict.ts";
 import { paymentRequired } from "./place-create-payment.ts";
 import type { CreatedOk, OpenLog } from "./create-place-handler.ts";
@@ -93,12 +93,11 @@ export function adminCreateReply(admin: SupabaseClient, actorUserId: string, pla
 // ── consumer-place-create ───────────────────────────────────────────
 
 /** The consumer app's gates after the lookup, in order: Create on open,
- *  payment, the guest's month, the 24 h quota. Returns the minimum Google
+ *  payment, the guest's month, the daily add limit. Returns the minimum Google
  *  reviews createMinimalPlace checks. */
 export async function consumerCreateGate(
   admin: SupabaseClient,
   userId: string,
-  googlePlaceId: string,
   log: OpenLog,
 ): Promise<Response | { minGoogleReviews: number }> {
   // The operator's switch, read before any spend: off means a Google-only
@@ -156,19 +155,13 @@ export async function consumerCreateGate(
     return json({ ok: false, code: month.code, error: month.message }, 429);
   }
 
-  // Per-consumer rolling 24 h quota — every CREATE attempt is metered BEFORE
-  // any Google spend (create-quota.ts has the abuse rationale).
-  const quota = await consumeConsumerCreateQuota(
-    admin,
-    userId,
-    googlePlaceId,
-    "consumer-place-create",
-    creationConfig.enrichConsumerCreatesPerDay,
-    { ownCallerOnly: true },
-  );
-  if (!quota.ok) {
-    await log({ outcome: "refused", code: "quota" });
-    return quota.response;
+  // The account's daily add limit (places_added_per_account_day, shared with
+  // the paid and Business doors), taken BEFORE any Google spend.
+  const slot = await consumeDailyAddSlot(admin, userId);
+  if (!slot.ok) {
+    if (slot.refused) await log({ outcome: "refused", code: "quota" });
+    else await log({ outcome: "failed", code: "quota_unavailable" });
+    return slot.response;
   }
   return { minGoogleReviews: creationConfig.enrichConsumerMinGoogleReviews };
 }

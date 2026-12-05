@@ -3,14 +3,14 @@
 // The signed-in consumer opens a Google-only result's full profile and
 // passes its `googlePlaceId`. This is GET-OR-CREATE (MESITA-2298): a
 // google_place_id Mesita already holds answers 200 with that row and
-// `created: false`, before the quota and before any Google spend; a new one
+// `created: false`, before any limit and before any Google spend; a new one
 // runs the shared core and answers 201 with `created: true`:
 //   1. authenticate the consumer; an anonymous session is refused 401
 //      `sign_in` before anything (MESITA-4681: anonymous visitors never add
 //      a place),
 //   2. look the id up; an existing row opens at once,
 //   2b. Configurations › Creation › "Create the profile on open · consumer
-//       app" must be on, else 403 `create_on_open_off` (no quota, no Google),
+//       app" must be on, else 403 `create_on_open_off` (no slot taken, no Google),
 //   2c. the guest's month (MESITA-4681): at most Creation's places per
 //       month, else 429 `monthly_limit`; after Google's Details the minimum
 //       Google reviews and the Atlas category are checked by the same
@@ -18,8 +18,11 @@
 //   2b'. MESITA-5180: while Creation charges (`enrichConsumerCreatePaid`), a
 //       NEW place answers 402 `payment_required` with the price; the paid
 //       create runs only from a paid place_creation_payments row
-//       (_shared/places/place-create-payment.ts). The monthly cap and the 24 h
-//       quota below count free creates only: paid adds write neither ledger.
+//       (_shared/places/place-create-payment.ts). The monthly cap counts
+//       free creates only: paid adds never write its ledger.
+//   2d. the account's daily add limit (places_added_per_account_day, one
+//       count with the paid and Business adds), else 429
+//       `create_quota_exceeded` (_shared/places/create-quota.ts),
 //   3. createMinimalPlace (_shared/places/create-place.ts): dedupe → Google spine →
 //      save ready + enriched_at null. Does NOT seed Enricher. Guests vote
 //      on the Enrich tab; the Crenup threshold queues Enricher 1–8.
@@ -64,7 +67,7 @@ serveJson("consumer-place-create", async (req) => {
     callerName: "consumer-place-create",
     lookup: "background",
     log,
-    gate: () => consumerCreateGate(admin, user.id, googlePlaceId, log),
+    gate: () => consumerCreateGate(admin, user.id, log),
     minGoogleReviews: (s) => s.minGoogleReviews,
     reply: consumerCreateReply,
   });
