@@ -310,9 +310,7 @@ export type PaymentKey =
   | "voucher_welcome"
   | "voucher_200"
   | "voucher_1000"
-  | "voucher_5000"
-  /** MESITA-5271: "Is this your guest?" before the bill; Off by default. */
-  | "guest_check";
+  | "voucher_5000";
 /** `admin_vouchers_off` and `admin_pay_off` are Mesita's switches above the
  *  owner's (MESITA-5557): read-only here, never a key this app sets; absent
  *  from an older server. */
@@ -502,18 +500,22 @@ function catalogWithQuestionnaire(data: unknown): CreditLineCatalog | null {
 
 /** MESITA-5409: sends (signs) a credit line request. Idempotent on
  *  requestId. A refusal keeps the server's code and its extra fields
- *  (rate_changed carries fx_rate, fx_date and local_cents). */
+ *  (rate_changed carries fx_rate, fx_date and local_cents; terms_changed
+ *  the current terms_version). */
 export async function requestCreditLine(
   placeId: string,
   requestId: string,
   usdCents: number,
   fxDate: string | null,
+  /** MESITA-5849: the version of the terms text the dialog showed; the
+   *  server stores the line only at that version (terms_changed otherwise). */
+  termsVersion: string,
   /** MESITA-5646: the questionnaire's answers by question key; null only
    *  when the server sent no questions. */
   questionnaire: Record<string, AnswerValue> | null = null,
 ): Promise<{ ok: true; data: CreditLineView } | { ok: false; error: string; code: string | null; extra: Record<string, unknown> | null }> {
   const r = await efInvoke<{ line: CreditLineView }>("business-credit-line-request", {
-    place_id: placeId, request_id: requestId, usd_cents: usdCents, fx_date: fxDate,
+    place_id: placeId, request_id: requestId, usd_cents: usdCents, fx_date: fxDate, terms_version: termsVersion,
     ...(questionnaire ? { questionnaire } : {}),
   });
   if (!r.ok) return { ok: false, error: r.error, code: r.code, extra: r.data && typeof r.data === "object" ? (r.data as Record<string, unknown>) : null };

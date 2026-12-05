@@ -33,12 +33,36 @@ export type Area = {
   timingX?: number | null;
 };
 
-/** Home's like bar (MESITA-5226): newest likers first; a face is the photo,
- *  else age and sex. No id, no name. */
+/** Home's likes preview (MESITA-5226; named since MESITA-5687, the phone's
+ *  MESITA-5717): the server's top three likers in its order, the stored
+ *  total, and the first name of the first face. A face is the photo, else its
+ *  initials. `sex` and `age` still ride the wire; the bar does not draw them.
+ *  No id, no other name. */
 export type PlaceLikes = {
   total: number;
-  faces: { avatarUrl: string | null; sex: "female" | "male" | "other" | null; age: number | null; guestClass: "regular" | "vip" }[];
+  faces: {
+    avatarUrl: string | null;
+    sex: "female" | "male" | "other" | null;
+    age: number | null;
+    guestClass: "regular" | "vip";
+    /** One or two capitals for a face with no photo; null on an older answer. */
+    initials: string | null;
+  }[];
+  /** Null when the lead gave no first name, or on an older answer. */
+  lead: { name: string } | null;
 };
+
+/** The sentence beside the faces, and the bar's accessible label, the web's
+ *  likesSentence (MESITA-5687): "Ana likes this" · "Ana and 1 other like
+ *  this" · "Ana and 7,012 others like this". Null when the answer names no
+ *  lead: the bar then reads as it did before the name. */
+export function likesSentence(likes: PlaceLikes): string | null {
+  const name = likes.lead?.name?.trim();
+  if (!name) return null;
+  const others = Math.max(0, Math.trunc(likes.total) - 1);
+  if (others === 0) return `${name} likes this`;
+  return `${name} and ${others.toLocaleString("en-US")} ${others === 1 ? "other" : "others"} like this`;
+}
 
 export type CatalogPlace = {
   id: string;

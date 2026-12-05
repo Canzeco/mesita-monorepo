@@ -58,7 +58,7 @@ function deps(over: Partial<RequestDeps> = {}): RequestDeps & { inserted: NewLin
 
 /** A request as sent before the answers were required: what a line stored
  *  without a questionnaire replays as. */
-const bare = { request_id: REQ, usd_cents: 100_000, fx_date: "2026-12-02" };
+const bare = { request_id: REQ, usd_cents: 100_000, fx_date: "2026-12-02", terms_version: CREDIT_TERMS_VERSION as string | null };
 const ask = { ...bare, answers: ANSWERS as unknown };
 
 function answered(over: Record<string, unknown> = {}, questions?: readonly Question[]): StoredQuestionnaire {
@@ -133,6 +133,50 @@ Deno.test("terms: the next request signs the current version whatever the place'
   const again = deps({ byRequestId: () => Promise.resolve(before) });
   assertEquals(await requestCreditLine(again, bare), { ok: true, replay: true, line: before });
   assertEquals(again.inserted.length, 0, "nothing is signed again under the new text");
+});
+
+// ── MESITA-5849: a request names the terms the owner read ──
+// Legal path: a stored line's terms_version is the text the owner was shown,
+// never a text bumped under an open dialog.
+
+Deno.test("terms: a request that names an older version, or none, is terms_changed with the current version; nothing is read after it or stored", async () => {
+  for (const terms_version of ["credit-2026-12", null, "credit-2099-01"]) {
+    let rateReads = 0;
+    const d = deps({ rate: () => (rateReads++, Promise.resolve({ ok: true, quote: "MXN", rate: "18.00000000", rate_date: "2026-12-02", source: "ecb" })) });
+    const r = await requestCreditLine(d, { ...ask, terms_version });
+    assertEquals(r, {
+      ok: false, code: "terms_changed",
+      error: "The credit line terms changed. Reload the page to read them and sign again",
+      extra: { terms_version: CREDIT_TERMS_VERSION },
+    });
+    assertEquals([d.inserted.length, rateReads], [0, 0]);
+  }
+  assertEquals(CREDIT_LINE_ERRORS.terms_changed, { status: 409, retryable: true });
+});
+
+Deno.test("terms: the stored line's terms_version is always the version the request named", async () => {
+  // Whatever version is current, a line is stored only when the request named
+  // it, and it carries that same version and that text's sha256.
+  for (const current of [CREDIT_TERMS_VERSION, "credit-2027-01"]) {
+    for (const named of [CREDIT_TERMS_VERSION, "credit-2026-12", "credit-2027-01"]) {
+      const d = deps({ terms: { version: current, sha256: "b".repeat(64) } });
+      const r = await requestCreditLine(d, { ...ask, terms_version: named });
+      if (named === current) {
+        assertEquals([r.ok, d.inserted.length, d.inserted[0].terms_version, d.inserted[0].text_sha256], [true, 1, named, "b".repeat(64)]);
+      } else {
+        assertEquals([r.ok ? null : r.code, d.inserted.length], ["terms_changed", 0]);
+      }
+    }
+  }
+});
+
+Deno.test("terms: a replayed request_id of a stored request answers the stored line, whatever version the retry names", async () => {
+  const stored = row({ terms_version: "credit-2026-12", questionnaire: answered() });
+  for (const terms_version of [CREDIT_TERMS_VERSION, "credit-2026-12", null]) {
+    const d = deps({ byRequestId: () => Promise.resolve(stored) });
+    assertEquals(await requestCreditLine(d, { ...ask, terms_version }), { ok: true, replay: true, line: stored });
+    assertEquals(d.inserted.length, 0);
+  }
 });
 
 // ── MESITA-5598: the questionnaire's answers travel with the request ──
@@ -332,11 +376,16 @@ Deno.test("request: USD places sign at the identity rate even without a preview 
 Deno.test("request body: request_id uuid, integer usd_cents, optional fx_date", () => {
   assertEquals(parseCreditLineRequest({ request_id: "x", usd_cents: 100_000 }), { code: "bad_request", error: "request_id must be a uuid" });
   assertEquals("code" in (parseCreditLineRequest({ request_id: REQ, usd_cents: "100000" }) as object), true);
-  assertEquals(parseCreditLineRequest({ request_id: REQ, usd_cents: 100_000 }), { request_id: REQ, usd_cents: 100_000, fx_date: null, answers: null });
+  assertEquals(parseCreditLineRequest({ request_id: REQ, usd_cents: 100_000 }), { request_id: REQ, usd_cents: 100_000, fx_date: null, terms_version: null, answers: null });
   // The answers pass through as sent: requestCreditLine compares a replay
   // with the stored row before it checks a new request against the list.
   const odd = { retired_question: "x" };
-  assertEquals(parseCreditLineRequest({ request_id: REQ, usd_cents: 100_000, questionnaire: odd }), { request_id: REQ, usd_cents: 100_000, fx_date: null, answers: odd });
+  assertEquals(parseCreditLineRequest({ request_id: REQ, usd_cents: 100_000, questionnaire: odd }), { request_id: REQ, usd_cents: 100_000, fx_date: null, terms_version: null, answers: odd });
+  // MESITA-5849: the terms version the box showed, as sent; a non-string is bad_request.
+  assertEquals(parseCreditLineRequest({ request_id: REQ, usd_cents: 100_000, terms_version: "credit-2026-12" }), { request_id: REQ, usd_cents: 100_000, fx_date: null, terms_version: "credit-2026-12", answers: null });
+  for (const bad of [7, "", "x".repeat(65), {}]) {
+    assertEquals(parseCreditLineRequest({ request_id: REQ, usd_cents: 100_000, terms_version: bad }), { code: "bad_request", error: "terms_version must be a terms version" });
+  }
 });
 
 Deno.test("chain: only live lines in the place's currency are in the chain, in signed order, each with the use SQL read", () => {

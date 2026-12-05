@@ -100,12 +100,21 @@ function Keypad({ onKey, dot, onEnter }: { onKey: (k: Key) => void; dot?: boolea
   );
 }
 
-function Amount({ text, label }: { text: string; label: string }) {
+/** The prefix the typed amount reads with (MESITA-5860, Genesis Rule 4):
+ *  "MX$", "US$", "CA$", "€", the one money format's own, so the big amount
+ *  and the line under it never disagree. No currency, no prefix: a guessed
+ *  "$" reads as pesos in Mexico and as dollars everywhere else. */
+export function amountPrefix(currency: string | null): string {
+  return currency ? moneyLabel(0, currency).replace("0", "").trim() : "";
+}
+
+function Amount({ text, label, currency }: { text: string; label: string; currency: string | null }) {
   const { typed, ghost } = amountParts(text);
+  const prefix = amountPrefix(currency);
   return (
-    <div className="wp-amount" role="status" aria-label={`${label} ${text || "0"}`}>
+    <div className="wp-amount" role="status" aria-label={`${label} ${text || "0"}${currency ? ` ${currency.toUpperCase()}` : ""}`}>
       <span aria-hidden>
-        <span className={text === "" ? "wp-ghost" : undefined}>$</span>
+        {prefix ? <span className={text === "" ? "wp-cur wp-ghost" : "wp-cur"}>{prefix}</span> : null}
         {typed}
         <span className="wp-ghost">{ghost}</span>
       </span>
@@ -225,12 +234,12 @@ export function BillEntry({ currency, start, busy, error, top, onTyping, onSend,
         <h1 className="wp-title">{step === 0 ? "How much is the bill?" : "Tip? Ask the guest"}</h1>
         {step === 0 ? (
           <>
-            <Amount text={bill} label="Bill" />
+            <Amount text={bill} label="Bill" currency={currency} />
             <p className="wp-line">Before tip</p>
           </>
         ) : (
           <>
-            <Amount text={tip} label="Tip" />
+            <Amount text={tip} label="Tip" currency={currency} />
             {money ? <p className="wp-line">{money.line}</p> : null}
             <div className="wp-tips" role="group" aria-label="Tip">
               {TIP_PCTS.map((p, i) => (

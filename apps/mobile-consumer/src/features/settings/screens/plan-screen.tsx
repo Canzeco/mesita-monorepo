@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { ScrollView, StyleSheet, View } from "react-native";
 
 import { ErrorState } from "@/components/error-state";
-import { moneyLabel } from "@/generated/shared/lib/money";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
@@ -14,7 +13,10 @@ function usedLine(used: number, cap: number): string {
   return used > cap ? `${used} reservations used · limit ${cap}` : `${used} of ${cap} reservations used`;
 }
 
-/** Status only. Subscribing stays on the web: the iOS binary has no checkout. */
+/** Status only (MESITA-5870): the guest's own plan and its perks. No price,
+ *  no other plan, no buy button and no word on where a plan is bought: the
+ *  App Store and Google Play require their own billing for a digital
+ *  subscription, and the app builds neither (Docs › Apps, A2 part 12). */
 export function PlanScreen() {
   const query = useQuery({ queryKey: ["plan"], queryFn: ({ signal }) => getPlan(signal) });
   const copy = useErrorCopy(query.error);
@@ -34,24 +36,23 @@ export function PlanScreen() {
           <View style={[styles.fillBar, { width: `${ratio * 100}%` }, full && styles.fillFull]} />
         </View>
       </View>
-      {/* Free 3, Pro 10, Pro US$1 (MESITA-5135); web's plan-perks.ts holds the same numbers. */}
-      <PlanRow title="Free" perk="3 reservations per month" price={moneyLabel(0, "USD")} current={plan.name === "Free"} />
-      <PlanRow title="Mesita One" perk="10 reservations per month" soon={["Better prepay rates", "MCP connector"]} price={`${plan.price} a month`} current={plan.name === "Mesita One"} />
-      {plan.name === "Free" ? <Text role="caption" tone="muted">Mesita One is on the web.</Text> : null}
+      {/* Free 3, Pro 10 (MESITA-5135); web's plan-perks.ts holds the same numbers. */}
+      {plan.name === "Mesita One" ? (
+        <PlanRow title="Mesita One" perk="10 reservations per month" soon={["Better prepay rates", "MCP connector"]} />
+      ) : (
+        <PlanRow title="Free" perk="3 reservations per month" />
+      )}
     </ScrollView>
   );
 }
 
-function PlanRow({ title, perk, soon, price, current }: { title: string; perk: string; soon?: string[]; price: string; current: boolean }) {
+function PlanRow({ title, perk, soon }: { title: string; perk: string; soon?: string[] }) {
   return (
-    <View style={styles.card} accessibilityLabel={title}>
-      <View style={styles.row}>
-        <View style={styles.words}>
-          <Text role="heading">{current ? `${title} · Current` : title}</Text>
-          <Text role="small" tone="muted">{perk}</Text>
-          {soon?.map((s) => <Text key={s} role="caption" tone="muted">{`${s} · Soon`}</Text>)}
-        </View>
-        <Text role="label">{price}</Text>
+    <View style={styles.card} accessibilityLabel={`${title}, your plan`}>
+      <View style={styles.words}>
+        <Text role="heading">{`${title} · Current`}</Text>
+        <Text role="small" tone="muted">{perk}</Text>
+        {soon?.map((s) => <Text key={s} role="caption" tone="muted">{`${s} · Soon`}</Text>)}
       </View>
     </View>
   );

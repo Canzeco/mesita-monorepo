@@ -1,4 +1,4 @@
-import { money, type CustomersAnalytics, type MonitorAnalytics as Analytics, type PayoutsAnalytics } from "@/lib/monitor";
+import { money, moneyLines, type CustomersAnalytics, type MonitorAnalytics as Analytics, type PayoutsAnalytics } from "@/lib/monitor";
 import { AnalyticsCard, count, type AnalyticsRow } from "./AnalyticsCard";
 
 // Visits and Vouchers analytics (MESITA-4677, Pato: "add analytics to visits
@@ -29,8 +29,9 @@ export function MonitorAnalytics({ analytics, currency }: { analytics: Analytics
       ["Guests who gave", count(a.senders)],
       ["Friends reached", count(a.friends)],
       ["Last 30 days", count(a.gifts30d)],
-      ["Claimed value", money(a.claimed_cents, currency), "wide"],
-      ["Waiting value", money(a.waiting_cents, currency), "wide"],
+      // Each total in its own currency, never the place's (MESITA-5868).
+      ["Claimed value", moneyLines(a.claimed_value), "wide"],
+      ["Waiting value", moneyLines(a.waiting_value), "wide"],
     ];
   } else {
     const a = analytics;
@@ -66,18 +67,20 @@ export function CustomersAnalyticsCard({ a, currency }: { a: CustomersAnalytics;
   );
 }
 
-export function PayoutsAnalyticsCard({ a, currency }: { a: PayoutsAnalytics; currency: string }) {
+// Every amount in the Stripe account's own currency, one line per currency
+// (MESITA-5868): the place's currency is no input here.
+export function PayoutsAnalyticsCard({ a }: { a: PayoutsAnalytics }) {
   return (
     <AnalyticsCard
       rows={[
-        ["Available", money(a.available_cents, currency), "wide"],
-        ["Pending", money(a.pending_cents, currency), "wide"],
-        ["On the way", money(a.in_transit_cents, currency), "wide"],
-        ["Paid out", money(a.paid_cents, currency), "wide"],
+        ["Available", moneyLines(a.available), "wide"],
+        ["Pending", moneyLines(a.pending), "wide"],
+        ["On the way", moneyLines(a.in_transit), "wide"],
+        ["Paid out", moneyLines(a.paid), "wide"],
         ["Payouts", count(a.payouts)],
         ["Failed", count(a.failed)],
-        ["Last 7 days", money(a.paid7d_cents, currency), "wide"],
-        ["Last 30 days", money(a.paid30d_cents, currency), "wide"],
+        ["Last 7 days", moneyLines(a.paid7d), "wide"],
+        ["Last 30 days", moneyLines(a.paid30d), "wide"],
       ]}
     />
   );

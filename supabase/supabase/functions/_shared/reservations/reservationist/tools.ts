@@ -53,7 +53,7 @@ const SPECS: ToolSpec[] = [
     name: "a1_report_outcome",
     ef: "agent-booker-outcome-report",
     description:
-      "Registra el resultado de esta llamada con el restaurante, una sola vez, antes de despedirte. declined: el restaurante te dijo que no hay lugar. unreachable: nunca llegaste con alguien que pueda reservar (buzón, conmutador sin salida, «llame más tarde»); Mesita reintenta. wrong_number: contestaron y no es este restaurante.",
+      "Registra el resultado de esta llamada con el restaurante, una sola vez, antes de despedirte. declined: el restaurante te dijo que no hay lugar. unreachable: te contestó una persona pero nunca llegaste con alguien que pueda reservar (conmutador sin salida, «llame más tarde»); Mesita reintenta. machine: solo contestó una máquina (un menú grabado como «marque 1 para…», una grabación o un buzón) y ninguna persona tomó la llamada; Mesita lo cuenta como que no contestaron y reintenta. wrong_number: contestaron y no es este restaurante.",
     schema: body("Resultado de la llamada con el restaurante.", ["reference_code", "verdict"], {
       reference_code: REFERENCE_CODE_BOUND,
       run_id: RUN_ID,
@@ -61,8 +61,8 @@ const SPECS: ToolSpec[] = [
       verdict: {
         type: "string",
         description:
-          "confirmed (aceptaron tal cual o a una hora dentro del rango) · counter_offer (ofrecieron otras opciones) · declined (no hay lugar) · unreachable (nadie que reserve) · wrong_number (no es este restaurante).",
-        enum: ["confirmed", "counter_offer", "declined", "unreachable", "wrong_number"],
+          "confirmed (aceptaron tal cual o a una hora dentro del rango) · counter_offer (ofrecieron otras opciones) · declined (no hay lugar) · unreachable (una persona, pero nadie que reserve) · machine (solo un menú grabado, una grabación o un buzón; ninguna persona) · wrong_number (no es este restaurante).",
+        enum: ["confirmed", "counter_offer", "declined", "unreachable", "machine", "wrong_number"],
       },
       // Structured, not prose: the guest's later pick is compared against
       // these, so taking an offered option confirms without a second call.

@@ -497,6 +497,81 @@ Deno.test("a person who answered, or a call with no transcript, still reads no_v
   assertEquals(guest.table.row.callback_state, "answered");
 });
 
+// A phone menu that talks (MESITA-5859): the callee has turns and no voicemail
+// flag, so only a1's own `machine` report says nobody came on.
+const TALKING_MENU = readConversation({
+  status: "done",
+  transcript: [
+    { role: "user", message: "Gracias por llamar a Lugar. Para reservaciones, marque 1." },
+    { role: "agent", tool_calls: [{ tool_name: "a1_report_outcome" }] },
+    { role: "user", message: "Ninguna opción seleccionada. Hasta luego." },
+  ],
+  analysis: { call_successful: "failure" },
+  metadata: { call_duration_secs: 40 },
+});
+
+Deno.test("a1 reporting machine on a talking menu is no answer, retried by the no-answer rule (MESITA-5859)", async () => {
+  assert(TALKING_MENU.answered && !TALKING_MENU.machine);
+  const { store, table, notified } = memoryStore(placedBooking({ reported_verdict: "machine" }));
+  // The webhook and the cron's read of the same call arrive together.
+  const both = await Promise.all([
+    applyCallResult(store, "conv_1", TALKING_MENU),
+    applyCallResult(store, "conv_1", TALKING_MENU),
+  ]);
+  assertEquals(both.filter((r) => r.applied).length, 1);
+  const row = table.row;
+  assertEquals(row.state, "pending");
+  assertEquals(row.attempts_state, "scheduled");
+  assertEquals(row.call_attempts, 1);
+  assertEquals(row.reported_verdict, null);
+  assert(typeof row.next_attempt_at === "string" && Date.parse(row.next_attempt_at) > Date.now());
+  const log = row.attempts as Array<{ result: string; outcome?: string | null }>;
+  assertEquals(log.length, 1);
+  assertEquals(log[0].result, "no_answer");
+  assert(String(row.last_call_state).includes("no answer (phone menu or recording)"));
+  assert(!String(row.last_call_state).includes("answered"));
+  // Nobody could have said yes: the next call opens plainly.
+  assertEquals(hadUnreadCall(log), false);
+  assertEquals(notified, []);
+
+  // The same report on a call whose end was never read is still no answer.
+  const unread = memoryStore(placedBooking({ reported_verdict: "machine" }));
+  await applyCallResult(unread.store, "conv_1", giveUp("status initiated never final"));
+  assertEquals((unread.table.row.attempts as Array<{ result: string }>)[0].result, "no_answer");
+  assertEquals(unread.table.row.attempts_state, "scheduled");
+});
+
+// A stuck hold is data loss: the place keeps a table nobody will sit at.
+Deno.test("a change whose last try a1 reports as machine frees the original table, once (MESITA-5859)", async () => {
+  const { store, table, notified } = memoryStore(
+    placedBooking({ call_attempts: 2, modification_of: "t0", reported_verdict: "machine" }),
+  );
+  const both = await Promise.all([
+    applyCallResult(store, "conv_1", TALKING_MENU),
+    applyCallResult(store, "conv_1", TALKING_MENU),
+  ]);
+  assertEquals(both.filter((r) => r.applied).length, 1);
+  assertEquals(table.row.state, "unreachable");
+  assertEquals(table.row.attempts_state, "exhausted");
+  assertEquals(table.row.notice_kind, "place_cancel");
+  assertEquals(table.row.notice_state, "pending");
+  assertEquals(table.row.notice_attempts, 0);
+  assertEquals((table.row.attempts as Array<{ result: string }>)[0].result, "no_answer");
+  assertEquals(notified, ["unreachable"]);
+});
+
+Deno.test("a person who answered with nothing reported still reads no_verdict; a person's verdict outranks a menu", async () => {
+  // Callee turns, no report from a1: answered, no verdict (MESITA-5561).
+  const { store, table } = memoryStore(placedBooking());
+  await applyCallResult(store, "conv_1", TALKING_MENU);
+  assertEquals((table.row.attempts as Array<{ result: string }>)[0].result, "no_verdict");
+
+  // a1 got through the menu to a person, who said yes.
+  const yes = memoryStore(placedBooking({ reported_verdict: "confirmed" }));
+  await applyCallResult(yes.store, "conv_1", TALKING_MENU);
+  assertEquals(yes.table.row.state, "confirmed");
+});
+
 Deno.test("unread: the give-up racing a late webhook schedules exactly one next attempt", async () => {
   const { store, table, notified } = memoryStore(placedBooking());
   const both = await Promise.all([

@@ -186,7 +186,7 @@ Deno.test("no base × multiplier above 99,999,999 saves; the sentence names the 
     assertEquals(out.error.includes("999,999.99"), true, out.error);
   }
   const big = await (await save(f, { voucher_base_cents: { mxn: 1_000_000 } })).json();
-  assertEquals(big.error, "Big in MXN would cost 1,000,000.00: a price must be at most 999,999.99, the most Stripe charges.");
+  assertEquals(big.error, "Big in MXN would cost MX$1,000,000: a price must be at most MX$999,999.99, the most Stripe charges.");
   assertEquals(f.state.writes.length, 0);
 });
 
@@ -221,8 +221,8 @@ Deno.test("a broken ladder, an out-of-range multiplier, an out-of-range base and
   assertEquals(await sentence({ small_price_mult: 11 }), "Small's multiplier must be at most Medium's.");
   assertEquals(await sentence({ medium_price_mult: 101 }), "Medium's multiplier must be at most Big's.");
   assertEquals(await sentence({ big_price_mult: 1001 }), "Big's multiplier must be a whole number between 1 and 1000.");
-  assertEquals(await sentence({ voucher_base_cents: { usd: 1_000_001 } }), "The USD base price must be between 1.00 and 10,000.00.");
-  assertEquals(await sentence({ voucher_base_cents: { usd: 1_000_000 } }), "Big in USD would cost 1,000,000.00: a price must be at most 999,999.99, the most Stripe charges.");
+  assertEquals(await sentence({ voucher_base_cents: { usd: 1_000_001 } }), "The USD base price must be between US$1 and US$10,000.");
+  assertEquals(await sentence({ voucher_base_cents: { usd: 1_000_000 } }), "Big in USD would cost US$1,000,000: a price must be at most US$999,999.99, the most Stripe charges.");
   assertEquals(f.state.writes.length, 0);
 });
 

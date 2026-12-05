@@ -12,7 +12,6 @@ import { useGate, useMyProfile } from "@/features/auth";
 import { getPlaceDetail } from "@/features/place";
 import { pad, placeInstantIso, slotMinutes } from "@/generated/shared/lib/place-time";
 import { EdgeError } from "@/lib/edge";
-import { openWebFlow } from "@/lib/open-web-flow";
 import { colors, maxFontSizeMultiplier, pressedStyle, radius, space, type } from "@/theme";
 
 import {
@@ -23,12 +22,10 @@ import {
   listReservations,
   RESERVATION_LIMIT_CODE,
   RESERVATION_LIMIT_MESSAGE,
-  startPlan,
-  webReserveProUrl,
   type ReserveNotify,
   type ReserveWindow,
 } from "../api";
-import { blocked, capApplies, left, offerPro, resetDay } from "../reserve-plan";
+import { blocked, capApplies, left, resetDay } from "../reserve-plan";
 import { buildDateOptions, openSlots, parseHoursTable, resolveSlot, WEEK_HEAD } from "../slots";
 import { isLive } from "../status";
 
@@ -43,12 +40,11 @@ const MAX_PARTY = 10;
 //   test   the server's test_call flag (MESITA-5000): an extra last step,
 //          warning Mesita calls the guest's own number instead of the
 //          place's.
-//   pro    the hidden step (MESITA-4393): drawn in place of whichever step's
-//          body, not counted in the bar, while the reservation cap blocks
-//          this guest and Mesita One would unblock them. Not a route: the
-//          Stripe Checkout itself has no native screen here, so Upgrade
-//          opens it in the in-app browser sheet (lib/open-web-flow.ts) and
-//          the screen re-reads the plan once that sheet closes.
+// The web's hidden Pro step (MESITA-4393) is not drawn here (MESITA-5870):
+// Mesita One is a digital subscription, the App Store and Google Play
+// require their own billing for it, and the app builds neither. A guest at
+// the cap reads that the limit is reached and when more come, with no price,
+// no checkout and no word on buying elsewhere (Docs › Apps, A2 part 12).
 const STEPS = ["when", "party", "you"] as const;
 type Step = "table" | (typeof STEPS)[number] | "test";
 // Plain names that match the boxes on screen (the web's MESITA-5311 D7).
@@ -138,8 +134,9 @@ export function ReserveScreen({
   /** "Cancel it": the existing reservation's own page, where it is
    *  cancelled — this form never cancels directly. */
   onOpenReservation: (id: string) => void;
-  /** The Pro step's "See Mesita One" when the server itself refuses the
-   *  booking after this screen's own cap check already passed. */
+  /** "See your plan" when the server itself refuses the booking after
+   *  this screen's own cap check already passed: the Plan screen, status
+   *  only. */
   onSeePlan: () => void;
 }) {
   const member = useGate().member;
@@ -162,11 +159,6 @@ export function ReserveScreen({
   const [onConfirm, setOnConfirm] = useState<ReserveNotify>("app");
   const [onReject, setOnReject] = useState<ReserveNotify>("app");
   const [windowMinutes, setWindowMinutes] = useState<ReserveWindow>(30);
-  // THE HIDDEN PRO STEP (MESITA-4393/5383): not in `steps`, drawn in place
-  // of whichever step's body while open.
-  const [pro, setPro] = useState(false);
-  const [proBusy, setProBusy] = useState(false);
-  const [proError, setProError] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
   const place = useQuery({
     queryKey: ["place-detail", draft.placeId],
@@ -193,7 +185,6 @@ export function ReserveScreen({
   const planView = plan.data ?? null;
   const capApplied = capApplies({ view: planView, checking: member && plan.isPending, hasLiveTable: awaitingChoice });
   const isBlocked = capApplied && blocked(planView);
-  const canOfferPro = capApplied && offerPro(planView);
   // THE TEST-CALL STEP (MESITA-5000/5383): only a brand-new booking, and
   // only while the server's testing switch points this guest's calls at
   // their own number instead of the place's.
@@ -287,41 +278,11 @@ export function ReserveScreen({
         return;
       }
       if (err instanceof EdgeError && err.code === RESERVATION_LIMIT_CODE) {
-        const fresh = await plan.refetch();
-        if (fresh.data && offerPro(fresh.data)) {
-          setPro(true);
-        } else {
-          setError(RESERVATION_LIMIT_MESSAGE);
-        }
+        setError(RESERVATION_LIMIT_MESSAGE);
+        await plan.refetch();
         return;
       }
       setError("Couldn't request the reservation.");
-    }
-  };
-
-  /** Upgrade: Stripe Checkout has no native screen here, so it opens in the
-   *  in-app browser sheet and this re-reads the plan once that sheet
-   *  closes (MESITA-5383; lib/open-web-flow.ts, the pattern MESITA-5112/
-   *  5113 already use for every other Stripe-touching action on mobile). */
-  const upgrade = async () => {
-    if (proBusy) return;
-    setProBusy(true);
-    setProError(null);
-    try {
-      const res = await startPlan(webReserveProUrl(draft.placeId));
-      if (res.url) {
-        await openWebFlow(res.url, () => plan.refetch());
-      }
-      const fresh = await plan.refetch();
-      if (fresh.data && !offerPro(fresh.data)) {
-        setPro(false);
-      } else {
-        setProError("We couldn't confirm your upgrade yet. Try again in a minute.");
-      }
-    } catch {
-      setProError("Couldn't open checkout. Try again.");
-    } finally {
-      setProBusy(false);
     }
   };
 
@@ -333,10 +294,6 @@ export function ReserveScreen({
     if (!nextBlocked) setStepAt(at + 1);
   };
   const back = () => {
-    if (pro) {
-      setPro(false);
-      return;
-    }
     if (at > 0) setStepAt(at - 1);
     else navigation.goBack();
   };
@@ -411,41 +368,6 @@ export function ReserveScreen({
             </View>
             <Text role="heading">You already have a table here</Text>
             <Text role="body" tone="muted">One table per place. Change it, or cancel it to book another.</Text>
-          </View>
-        ) : pro ? (
-          // THE HIDDEN PRO STEP (MESITA-4393/5383, the web's
-          // ReserveProStep): drawn in place of the current step's body.
-          <View style={styles.proStep}>
-            <View>
-              <Text role="heading">
-                {planView ? `You've used your ${planView.cap} reservations this month.` : "You've used this month's reservations."}
-              </Text>
-              <Text role="body" tone="muted" style={styles.proResetDay}>{`More on ${resetDay()}.`}</Text>
-            </View>
-            <View style={styles.proCard}>
-              <View style={styles.proCardHead}>
-                <Icon name="crown" size={20} color={colors.onPro} />
-                <Text role="strong" tone="onPro">Mesita One</Text>
-              </View>
-              <Text role="body" tone="onPro">
-                {planView ? `${planView.cap >= 0 ? `Up to ${Math.max(planView.cap, 10)}` : "More"} reservations a month.` : "More reservations a month."}
-              </Text>
-              {proError ? (
-                <Text role="small" tone="onPro" style={styles.proError}>{proError}</Text>
-              ) : null}
-              <Button label="Upgrade to Pro" busy={proBusy} onPress={() => void upgrade()} />
-              <Text role="caption" tone="onPro" style={styles.proCaption}>Billed monthly in USD · Cancel anytime</Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                setPro(false);
-                setProError(null);
-              }}
-              style={styles.proNotNow}
-            >
-              <Text role="label" tone="muted">Not now</Text>
-            </Pressable>
           </View>
         ) : (
           <>
@@ -576,17 +498,20 @@ export function ReserveScreen({
           <Button label="Change it" onPress={() => onReschedule(existing.id)} />
           <Button label="Cancel it" kind="secondary" onPress={() => onOpenReservation(existing.id)} />
         </View>
-      ) : pro ? null : (
+      ) : (
         <View style={styles.footer}>
           {error && last ? <Text role="small" tone="danger" style={styles.footerError}>{error}</Text> : null}
           {error === RESERVATION_LIMIT_MESSAGE && last ? (
             <Pressable accessibilityRole="button" onPress={onSeePlan} style={styles.seePlan}>
-              <Text role="label" tone="ink" style={styles.seePlanLink}>See Mesita One</Text>
+              <Text role="label" tone="ink" style={styles.seePlanLink}>See your plan</Text>
             </Pressable>
           ) : null}
-          {last && canOfferPro && !busy ? (
-            <PressableButton label="Get more reservations" onPress={() => setPro(true)} />
-          ) : last && isBlocked && !busy ? (
+          {last && isBlocked && !busy && planView ? (
+            <Text role="small" tone="muted" style={styles.footerError}>
+              {`You've used your ${planView.cap} reservations this month. More on ${resetDay()}.`}
+            </Text>
+          ) : null}
+          {last && isBlocked && !busy ? (
             <PressableButton label="No reservations left this month" disabled onPress={() => undefined} />
           ) : last ? (
             <PressableButton
@@ -796,14 +721,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.fill,
     marginBottom: space.xs,
   },
-  // THE HIDDEN PRO STEP (the web's ReserveProStep/ProOffer, flattened).
-  proStep: { gap: space.lg },
-  proResetDay: { marginTop: 2 },
-  proCard: { gap: space.sm, borderRadius: radius["2xl"], padding: space.lg, backgroundColor: colors.pro },
-  proCardHead: { flexDirection: "row", alignItems: "center", gap: space.xs },
-  proError: { marginBottom: space.xs },
-  proCaption: { textAlign: "center" },
-  proNotNow: { alignSelf: "center", minHeight: 44, alignItems: "center", justifyContent: "center", paddingHorizontal: space.md },
   // THE TEST-CALL STEP (the web's amber Panel).
   testPanel: { gap: space.xs, borderRadius: radius.lg, padding: space.lg, backgroundColor: colors.testBanner },
   seePlan: { alignSelf: "center", minHeight: 44, alignItems: "center", justifyContent: "center", paddingHorizontal: space.md },
