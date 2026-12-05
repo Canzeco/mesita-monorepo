@@ -43,7 +43,7 @@ export type { FleetAgent, FleetAgentKey, FleetWorkflow } from "./graph.ts";
 export { TOOL_NAMES, toolConfigs, type ToolName } from "./tools.ts";
 import { TOOL_NAMES, toolConfigs } from "./tools.ts";
 import { FLEET_TESTS } from "./tests.ts";
-import { POST_CALL_WEBHOOK } from "./post-call-webhook.ts";
+import { POST_CALL_DOOR_VERSION, POST_CALL_WEBHOOK } from "./post-call-webhook.ts";
 
 export const FLEET: FleetAgent[] = [A1, A2, A3];
 
@@ -148,6 +148,10 @@ export async function specHash(): Promise<string> {
     tools: toolConfigs("SUPABASE_URL", "ANON_KEY", "TOOL_SECRET"),
     tests: FLEET_TESTS,
     postCallWebhook: POST_CALL_WEBHOOK,
+    // Where the sync saves the post-call secret and where the door reads it change
+    // together (MESITA-5623): a new door version is a new hash, so the agents deploy
+    // waits for the sync function of the same merge, not only for the door.
+    postCallDoor: POST_CALL_DOOR_VERSION,
   };
   const bytes = new TextEncoder().encode(JSON.stringify(spec));
   const digest = await crypto.subtle.digest("SHA-256", bytes);
