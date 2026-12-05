@@ -52,7 +52,8 @@ import { usePayPlaces } from "./use-pay-places";
 //                 credits there and nothing more (MESITA-4881, Pato: "don't
 //                 overexplain here"; no cashback since MESITA-5145)
 //   2 Bill      the bill and the tip as the waiter types them (no waiter
-//                 code since MESITA-5464), read every 250 ms; shown, never paid
+//                 code since MESITA-5464), heard live on the bill's topic;
+//                 shown, never paid
 //   3 Payment     what it comes to and the handshake: the guest's Pay and the
 //                 waiter's Receive, in any order, then the receipt by itself;
 //                 before Pay, the optional Prepay box (BillOfferBox, MESITA-5145)
@@ -72,21 +73,18 @@ import { usePayPlaces } from "./use-pay-places";
 
 // THE SCREEN LISTENS (MESITA-5780): when the read answers the bill's Realtime
 // `topic` (MESITA-5740, flag bill_realtime) and the channel is joined, every
-// { version } on it re-reads, and the only timed read is LISTEN_MS: the
-// safety net and the guest's heartbeat (it stamps guest_seen_at). The loops
-// below run only with no topic, or while the channel is away.
+// { version } on it re-reads and the waiter's digits arrive as a preview.
+// NO FAST LOOP (MESITA-5824): with a bill, the only timed read is LISTEN_MS,
+// joined or not: the safety net for a blocked WebSocket and the guest's
+// heartbeat (it stamps guest_seen_at). Before a bill there is no topic yet,
+// so the QR is read every LIVE_MS until the waiter scans it.
 
-/** While the waiter types (Pato, MESITA-4890: "every 250 ms is okey"; the read's
- *  own time counts in it), while the QR waits, then with a bill. */
-const TYPING_MS = 250;
+/** The QR waits for the scan: no bill, so no topic to hear it on. */
 const LIVE_MS = 1000;
-/** A bill waiting on the handshake, for 30 s after it last changed (MESITA-5230,
- *  Pato: "every 200ms"): the gap after each answer, one call at a time, so the
- *  read's own ~300 ms sets the real pace. */
-const HANDSHAKE_MS = 200;
-const FAST_MS = 3000;
+/** The QR untouched for two minutes. */
 const SLOW_MS = 5000;
-/** Joined to the bill's topic: one read every 5 s, whatever the step. */
+/** With a bill, joined to its topic or not: one read every 5 s, whatever the
+ *  step. Under the grace floor (config-section-money.test.ts pins it). */
 const LISTEN_MS = 5000;
 /** A new QR this long before the old one ends. */
 const RENEW_MS = 60_000;
@@ -199,13 +197,11 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   // Bills seen accepted here: ending one released held credits (D-A3).
   const [held, setHeld] = useState<readonly string[]>([]);
   const lastEnded = useRef<string | null>(null);
-  const openNow = useRef(false);
   const endedHeading = useRef<HTMLHeadingElement>(null);
   const following = useRef<string | null>(null);
   const seen = useRef("");
   const changedAt = useRef(0);
-  const typingNow = useRef(false);
-  // Joined to the bill's topic: the loop reads only every LISTEN_MS.
+  // Joined to the bill's topic: a read with no draft keeps the QR the guest asked for.
   const listening = useRef(false);
   const alive = useRef(true);
   const reads = useRef(0);
@@ -224,7 +220,6 @@ export function PayCodeScreen({ from }: { from: string | null }) {
       if (k !== null) setSkew(k);
       setMisses(0);
       setTyping(t);
-      typingNow.current = t !== null;
       // Listening, the read carries no draft: the QR the guest asked for stays.
       if (!t && !listening.current) setQrOver(false);
       setNow(Date.now());
@@ -232,7 +227,6 @@ export function PayCodeScreen({ from }: { from: string | null }) {
       const shown = b;
       // A live ticket is followed, so when it ends it stays on screen.
       if (billIsLive(shown)) following.current = shown.id;
-      openNow.current = shown?.state === "open";
       if (shown && (shown.state === "accepted" || shown.state === "confirming")) setHeld((h) => (h.includes(shown.id) ? h : [...h, shown.id]));
       if (billIsLive(shown) && lastEnded.current && lastEnded.current !== shown.id) {
         lastEnded.current = null;
@@ -346,11 +340,10 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     const loop = async () => {
-      const started = Date.now();
       if (opened.current) return;
       if (document.visibilityState === "visible") await refresh();
       const idle = Date.now() - changedAt.current;
-      if (alive.current && !opened.current) timer = setTimeout(() => void loop(), listening.current ? LISTEN_MS : idle > 120_000 ? SLOW_MS : typingNow.current ? Math.max(TYPING_MS - (Date.now() - started), 0) : following.current && !openNow.current ? (idle < 30_000 ? HANDSHAKE_MS : FAST_MS) : LIVE_MS);
+      if (alive.current && !opened.current) timer = setTimeout(() => void loop(), following.current ? LISTEN_MS : idle > 120_000 ? SLOW_MS : LIVE_MS);
     };
     timer = setTimeout(() => void loop(), LIVE_MS);
     const onVisible = () => {

@@ -12,7 +12,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(26);
+select plan(27);
 
 -- realtime.messages is partitioned by day and Realtime makes the partitions;
 -- realtime.send stamps now(). A partition for today, if Realtime has not made
@@ -50,6 +50,8 @@ select ok(
     and not has_function_privilege('authenticated', 'internal.bill_realtime_on()', 'execute'),
   'client roles cannot publish through the bill sender or read the flag'
 );
+-- MESITA-5824: the screens lost their fast loops, so the flag ships on.
+select ok(internal.bill_realtime_on(), 'the migrations leave bill_realtime on: every bill has its topic');
 
 -- ━━━ A place, guests, tickets ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
