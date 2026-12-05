@@ -81,6 +81,7 @@ import { backToCard, voucherStatus } from "@/lib/ticket-rows";
 import { GIFT_KINDS, giftEntryStatus, giftOfEntry } from "@/lib/gift-ticket";
 import { catalogStatus, type TicketStatus } from "@/lib/ticket-status";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
+import { useBalanceLive } from "@/lib/realtime/use-balance-live";
 import { toast } from "@/lib/toast";
 import { useCachedQuery } from "@/lib/use-cached-query";
 
@@ -165,6 +166,9 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
   const wallet = useCachedQuery<Wallet>(WALLET_CACHE_KEY, () => apiGetWallet(getSupabase()), {
     ttl: 2 * 60 * 1000,
   });
+  // LIVE (MESITA-5803): the ticket follows the server: a bonus turned
+  // Available or a refund at this place re-reads it.
+  useBalanceLive(wallet.reload, { placeId, purchases: true });
 
   // A gift line whose gift the read holds is that gift's page (MESITA-4066).
   const router = useRouter();

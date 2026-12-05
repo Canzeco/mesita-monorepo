@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiGetWallet, WALLET_CACHE_KEY, type Wallet, type WalletBalance } from "@/lib/api/wallet";
+import { useBalanceLive } from "@/lib/realtime/use-balance-live";
 import { writeCached } from "@/lib/screen-cache";
 import { href } from "@/lib/routes/href";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
@@ -25,6 +26,11 @@ import type { WalletCardModel } from "./WalletCard";
 // 2026-11-08): a card per balance row, no catalog read. A $0 balance shows
 // only while its place takes Mesita Payments (or the guest pinned it,
 // MESITA-3611); money held never hides.
+//
+// LIVE (MESITA-5803): a balance or purchase event on the guest's channel
+// re-reads at once (a gift received, a bonus turned Available, a voucher
+// credited), so an open Wallet follows the server without a timer. The
+// settling retry below stays: it is the fallback when no event comes.
 
 const PREPAY_PARAM = "prepay";
 /** A purchase the server is still confirming is asked about again. */
@@ -152,5 +158,6 @@ export function useWallet({ withCards = false }: { withCards?: boolean } = {}): 
   }, [wallet]);
 
   const reread = useCallback(() => setNonce((n) => n + 1), []);
+  useBalanceLive(reread, { purchases: true });
   return { wallet, failed, credits, reread, confirming: awaiting };
 }

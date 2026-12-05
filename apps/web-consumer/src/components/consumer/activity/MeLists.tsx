@@ -61,6 +61,7 @@ import {
 } from "@/lib/api/reservations";
 import { apiListVisits, type GuestVisit } from "@/lib/api/tab";
 import { apiGetWallet, WALLET_CACHE_KEY, type Wallet } from "@/lib/api/wallet";
+import { useBalanceLive } from "@/lib/realtime/use-balance-live";
 import { href } from "@/lib/routes/href";
 import { ticketsHref, type TicketKind } from "@/lib/ticket-kinds";
 import { reportError } from "@/lib/report-error";
@@ -441,6 +442,8 @@ export function RefundsPage() {
     () => apiGetWallet(getSupabase()),
     { ttl: TTL },
   );
+  // LIVE (MESITA-5803): a refund lands on an open list without a reload.
+  useBalanceLive(wallet.reload, { purchases: true });
   useEffect(() => {
     if (wallet.error) reportError("me refunds wallet failed", wallet.error);
   }, [wallet.error]);
@@ -523,6 +526,9 @@ export function TicketsBoard({
     () => apiGetWallet(getSupabase()),
     { ttl: TTL },
   );
+  // LIVE (MESITA-5803): a credited voucher, a gift or a refund moves the
+  // rows of an open list; the read is the server's, as on open.
+  useBalanceLive(wallet.reload, { placeId, purchases: true });
   const visits = useVisits();
   useEffect(() => {
     if (visits.error) reportError("me tickets visits failed", visits.error);

@@ -24,7 +24,12 @@
 //                         publish per guest: a like is one message.
 //
 // Clients never send: there is no INSERT policy. The publishers are this
-// file, with the service key, and the feed's trigger.
+// file, with the service key, and the database itself: the feed's trigger,
+// and for money, triggers on wallet_entries, wallet_purchases and the
+// credit_ready notification send { kind: "balance", id: <place id> } and
+// { kind: "purchase", id } to the guest's topic through realtime.send, in the
+// writer's transaction, with the same shape and the same flag
+// (public.realtime_tell_guest, MESITA-5803).
 //
 // The event is a nudge, never data: { kind, id? } says "something of this
 // kind changed", and the screen re-reads through its Edge Function. It never
@@ -54,7 +59,8 @@ const PUBLISH_TIMEOUT_MS = 2000;
 
 /** What a guest's channel hears: what kind of thing changed, and which row. */
 export type UserEvent = {
-  /** A short lowercase word: "notification", "reservation", "credit". */
+  /** A short lowercase word: "notification", "reservation", "balance",
+   *  "purchase". */
   kind: string;
   /** The changed row's uuid, when one row changed. */
   id?: string;

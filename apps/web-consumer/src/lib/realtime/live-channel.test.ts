@@ -148,6 +148,22 @@ describe("the guest's channel", () => {
     expect(other).toEqual([]);
   });
 
+  it("says when it is joined, so a screen polls only while it is not (MESITA-5803)", async () => {
+    const { channels, listeners, live } = await started();
+    const changes = vi.fn();
+    listeners.watchLive(changes);
+    expect(listeners.live).toBe(false);
+    channels[0].status("SUBSCRIBED");
+    expect(listeners.live).toBe(true);
+    channels[0].status("TIMED_OUT");
+    expect(listeners.live).toBe(false);
+    channels[0].status("SUBSCRIBED");
+    expect(listeners.live).toBe(true);
+    live.stop();
+    expect(listeners.live).toBe(false);
+    expect(changes).toHaveBeenCalledTimes(4);
+  });
+
   it("drops anything that is not { kind, id? }", async () => {
     const { channels, listeners } = await started();
     const heard = vi.fn();

@@ -79,7 +79,11 @@ export function newPriceOf(body: Record<string, unknown> | null | undefined): nu
 
 /** "Pay by card instead" wakes 60 seconds into a purchase. */
 export const CARD_INSTEAD_AFTER_MS = 60_000;
-/** The purchase's status is read this often while it processes. */
+/** The purchase's status is read this often while it processes, ONLY when
+ *  the guest's Realtime channel is not joined (the flag off, the socket
+ *  away). Joined, the screen waits for the `purchase` event and reads once
+ *  (MESITA-5803). The money guard pins this number to BILL_POLL_SECONDS
+ *  (config-section-money.test.ts, MESITA-5614), so it does not move here. */
 export const POLL_MS = 5_000;
 
 /** The Payment view's one filled button while the box matters: "Your Prepay is

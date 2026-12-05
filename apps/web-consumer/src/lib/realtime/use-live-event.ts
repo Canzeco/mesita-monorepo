@@ -8,7 +8,7 @@
 // Outside the provider, with the flag off or signed out, the handler is
 // simply never called, so a screen keeps reading the way it does today.
 
-import { useContext, useEffect, useRef } from "react";
+import { useCallback, useContext, useEffect, useRef, useSyncExternalStore } from "react";
 import { LiveListenersContext } from "./RealtimeProvider";
 import type { LiveHandler } from "./live-channel";
 
@@ -26,4 +26,22 @@ export function useLiveEvent(kind: string, handler: LiveHandler): void {
     if (!listeners) return;
     return listeners.add(kind, (event) => latest.current(event));
   }, [listeners, kind]);
+}
+
+/**
+ * Whether the guest's channel is joined right now (MESITA-5803). False
+ * outside the provider, with the flag off, signed out, or while the socket is
+ * away: a screen that keeps a timed read only as a fallback runs it then.
+ */
+export function useLiveConnected(): boolean {
+  const listeners = useContext(LiveListenersContext);
+  const subscribe = useCallback(
+    (onChange: () => void) => (listeners ? listeners.watchLive(onChange) : () => {}),
+    [listeners],
+  );
+  return useSyncExternalStore(
+    subscribe,
+    () => listeners?.live ?? false,
+    () => false,
+  );
 }

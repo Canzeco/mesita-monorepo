@@ -34,7 +34,9 @@ vi.mock("@/lib/api/tab", () => ({ runBankCheck: (s: unknown) => api.bank(s) }));
 
 import type { GuestBill } from "@/lib/api/pay-bill";
 import { EFError } from "@/lib/api/_invoke";
-import { billOfferRequestId, openPrepays } from "@/lib/bill-offer";
+import { billOfferRequestId, openPrepays, POLL_MS } from "@/lib/bill-offer";
+import { LiveListenersContext } from "@/lib/realtime/RealtimeProvider";
+import { LiveListeners } from "@/lib/realtime/live-channel";
 import { useBillOffer } from "./BillOfferBox";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -85,11 +87,21 @@ const flush = async () => {
     for (let i = 0; i < 5; i++) await Promise.resolve();
   });
 };
+// The guest's channel (MESITA-5803): null mounts with no provider, the flag
+// off; a LiveListeners mounts inside one, joined when `live` is set.
+let channel: LiveListeners | null = null;
 async function mount(b: GuestBill, refresh = vi.fn(async () => {})) {
-  await act(async () => root.render(<Harness b={b} refresh={refresh} />));
+  const harness = <Harness b={b} refresh={refresh} />;
+  await act(async () =>
+    root.render(channel ? <LiveListenersContext.Provider value={channel}>{harness}</LiveListenersContext.Provider> : harness),
+  );
   await flush();
   return refresh;
 }
+const hear = async (kind: string, id?: string, resync = false) => {
+  await act(async () => channel!.emit({ kind, id, resync }));
+  await flush();
+};
 const q = (sel: string) => host.querySelector(sel) as HTMLElement | null;
 const click = async (sel: string) => {
   await act(async () => q(sel)!.click());
@@ -97,6 +109,7 @@ const click = async (sel: string) => {
 };
 
 beforeEach(() => {
+  channel = null;
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
   vi.setSystemTime(new Date("2026-11-28T18:00:00Z"));
   for (const f of Object.values(api)) f.mockReset();
@@ -158,7 +171,7 @@ describe("the Pay Bill box (MESITA-5145)", () => {
     expect(q("[data-pay]")!.textContent).toBe("Your Prepay is processing");
     expect(q('[data-bill-offer="processing"]')!.textContent).toContain("Confirming with your bank…");
     api.status.mockResolvedValue("paid");
-    await act(async () => vi.advanceTimersByTime(5_000));
+    await act(async () => vi.advanceTimersByTime(POLL_MS));
     await flush();
     expect(refresh).toHaveBeenCalled();
     // The server's re-quote: the credit paid the bill, only the tip is left.
@@ -188,7 +201,7 @@ describe("the Pay Bill box (MESITA-5145)", () => {
     expect(api.bank).toHaveBeenCalledWith(expect.objectContaining({ client_secret: "s" }));
     expect(q("[data-pay]")!.hasAttribute("disabled")).toBe(true);
     api.status.mockResolvedValue("failed");
-    await act(async () => vi.advanceTimersByTime(5_000));
+    await act(async () => vi.advanceTimersByTime(POLL_MS));
     await flush();
     // A final failure re-enables card pay with its line.
     expect(q("[data-pay]")!.hasAttribute("disabled")).toBe(false);
@@ -200,7 +213,7 @@ describe("the Pay Bill box (MESITA-5145)", () => {
     await mount(bill());
     await click("[data-bill-offer-prepay]");
     api.status.mockResolvedValue("expired");
-    await act(async () => vi.advanceTimersByTime(5_000));
+    await act(async () => vi.advanceTimersByTime(POLL_MS));
     await flush();
     expect(q("[data-pay]")!.hasAttribute("disabled")).toBe(false);
     expect(q('[data-bill-offer="error"]')!.textContent).toBe("We couldn't confirm your Prepay. Pay by card; if it lands, it stays as credits.");
@@ -255,5 +268,119 @@ describe("the Pay Bill box (MESITA-5145)", () => {
     await mount(bill({ id: "resent", place: { id: placeId, name: "Probe", photo_url: null } }));
     expect(q("[data-pay]")!.hasAttribute("disabled")).toBe(true);
     openPrepays.clear(placeId);
+  });
+});
+
+describe("the Prepay waits for the server's event (MESITA-5803)", () => {
+  const processingBuy = (id: string) => api.buy.mockResolvedValue({ purchase_id: id, card: { status: "processing", payment_intent_id: "pi" } });
+
+  beforeEach(() => {
+    channel = new LiveListeners();
+    channel.setLive(true);
+  });
+
+  it("asks nothing on a timer while the channel is joined, and reads once on its purchase's event", async () => {
+    processingBuy("pu_live_1");
+    const refresh = await mount(bill());
+    await click("[data-bill-offer-prepay]");
+    await act(async () => vi.advanceTimersByTime(POLL_MS * 6));
+    await flush();
+    expect(api.status).not.toHaveBeenCalled();
+    expect(q("[data-pay]")!.hasAttribute("disabled")).toBe(true);
+
+    api.status.mockResolvedValue("paid");
+    await hear("purchase", "pu_live_1");
+    expect(api.status).toHaveBeenCalledTimes(1);
+    expect(api.status).toHaveBeenCalledWith("pu_live_1");
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(q('[data-bill-offer="bought"]')).not.toBeNull();
+  });
+
+  it("ignores another purchase's event", async () => {
+    processingBuy("pu_live_2");
+    await mount(bill());
+    await click("[data-bill-offer-prepay]");
+    await hear("purchase", "pu_other");
+    await hear("balance", "pu_live_2");
+    expect(api.status).not.toHaveBeenCalled();
+  });
+
+  it("never shows a purchase under review as bought, with or without the event (money)", async () => {
+    processingBuy("pu_review");
+    // The server reads a purchase under review as processing (MESITA-5645).
+    api.status.mockResolvedValue("processing");
+    const refresh = await mount(bill());
+    await click("[data-bill-offer-prepay]");
+    await hear("purchase", "pu_review");
+    expect(api.status).toHaveBeenCalledTimes(1);
+    expect(q('[data-bill-offer="bought"]')).toBeNull();
+    expect(q('[data-bill-offer="processing"]')).not.toBeNull();
+    expect(q("[data-pay]")!.hasAttribute("disabled")).toBe(true);
+    expect(refresh).not.toHaveBeenCalled();
+
+    // Without the event: the fallback poll (channel away) reads the same.
+    await act(async () => channel!.setLive(false));
+    await flush();
+    await act(async () => vi.advanceTimersByTime(POLL_MS * 3));
+    await flush();
+    expect(api.status.mock.calls.length).toBeGreaterThanOrEqual(3);
+    expect(q('[data-bill-offer="bought"]')).toBeNull();
+    expect(q("[data-pay]")!.hasAttribute("disabled")).toBe(true);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("ends a Prepay once when events and reads race (concurrent)", async () => {
+    processingBuy("pu_race");
+    let answer: (s: string) => void = () => {};
+    api.status.mockImplementation(() => new Promise((r) => (answer = r)));
+    const refresh = await mount(bill());
+    await click("[data-bill-offer-prepay]");
+    // Three events at once (the voucher, its bonus, the status): one read out,
+    // one more asked after it, never three at a time.
+    await hear("purchase", "pu_race");
+    await hear("purchase", "pu_race");
+    await hear("purchase", "pu_race", true);
+    expect(api.status).toHaveBeenCalledTimes(1);
+    api.status.mockResolvedValue("paid");
+    await act(async () => answer("paid"));
+    await flush();
+    expect(api.status.mock.calls.length).toBeLessThanOrEqual(2);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(q('[data-bill-offer="bought"]')).not.toBeNull();
+  });
+
+  it("reads an event that beat the buy's answer as soon as the purchase id is known", async () => {
+    let answerBuy: (v: unknown) => void = () => {};
+    api.buy.mockReturnValue(new Promise((r) => (answerBuy = r)));
+    api.status.mockResolvedValue("paid");
+    const refresh = await mount(bill());
+    await click("[data-bill-offer-prepay]");
+    await hear("purchase", "pu_early");
+    expect(api.status).not.toHaveBeenCalled();
+    await act(async () => answerBuy({ purchase_id: "pu_early", card: { status: "processing", payment_intent_id: "pi" } }));
+    await flush();
+    expect(api.status).toHaveBeenCalledWith("pu_early");
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("polls every POLL_MS only while the socket is away, as with the flag off", async () => {
+    processingBuy("pu_away");
+    api.status.mockResolvedValue("processing");
+    await mount(bill());
+    await click("[data-bill-offer-prepay]");
+    await act(async () => channel!.setLive(false));
+    await flush();
+    await act(async () => vi.advanceTimersByTime(POLL_MS - 1));
+    expect(api.status).not.toHaveBeenCalled();
+    await act(async () => vi.advanceTimersByTime(1));
+    await flush();
+    expect(api.status).toHaveBeenCalledTimes(1);
+    // Back: one read for what may have been missed, then no timer.
+    await act(async () => channel!.setLive(true));
+    await flush();
+    expect(api.status).toHaveBeenCalledTimes(2);
+    await act(async () => vi.advanceTimersByTime(POLL_MS * 3));
+    await flush();
+    expect(api.status).toHaveBeenCalledTimes(2);
   });
 });

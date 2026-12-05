@@ -112,6 +112,30 @@ export function liveEventFrom(payload: unknown): LiveEvent | null {
 /** Listeners by kind. Lives as long as the provider, across channels. */
 export class LiveListeners {
   private byKind = new Map<string, Set<LiveHandler>>();
+  private joined = false;
+  private liveWatchers = new Set<() => void>();
+
+  /** Whether the guest's channel is joined right now: events arrive. A
+   *  screen that polls only as a fallback polls while this is false
+   *  (MESITA-5803). */
+  get live(): boolean {
+    return this.joined;
+  }
+
+  /** Called by the channel when it joins or leaves. */
+  setLive(joined: boolean): void {
+    if (this.joined === joined) return;
+    this.joined = joined;
+    for (const watcher of [...this.liveWatchers]) watcher();
+  }
+
+  /** Hear every change of `live`; returns the unsubscribe. */
+  watchLive(watcher: () => void): () => void {
+    this.liveWatchers.add(watcher);
+    return () => {
+      this.liveWatchers.delete(watcher);
+    };
+  }
 
   add(kind: string, handler: LiveHandler): () => void {
     let set = this.byKind.get(kind);
@@ -285,6 +309,9 @@ export class LiveChannel {
   private setSubscribed(joined: boolean) {
     if (this.subscribed === joined) return;
     this.subscribed = joined;
+    // The guest's screens read this to poll only while events cannot arrive
+    // (useLiveConnected, MESITA-5803).
+    this.listeners.setLive(joined);
     try {
       this.onJoined(joined);
     } catch (err) {
