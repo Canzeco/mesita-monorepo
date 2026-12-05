@@ -13,8 +13,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessSuperAdmin } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { listPlaceOwners, shapeOwners } from "../_shared/business/place-access.ts";
-import { readPlaces } from "../_shared/places/place-read.ts";
+import { listPlaceOwners } from "../_shared/business/place-access.ts";
+import { listPendingVerifications, withPlaceNames } from "../_shared/business/place-verification.ts";
 
 serveJson("business-verifications-list", async (req) => {
   const ctx = await requireBusinessSuperAdmin(req);
@@ -22,31 +22,11 @@ serveJson("business-verifications-list", async (req) => {
   const { admin } = ctx;
 
   const body = await readJsonOr<{ place_id?: unknown }>(req, {});
-  let result;
   if (isUuid(body.place_id)) {
-    result = await listPlaceOwners(admin, body.place_id);
-  } else {
-    const { data, error } = await admin
-      .from("place_verification_requests")
-      .select("id, place_id, consumer_id, name, role, contact, note, created_at")
-      .eq("status", "pending")
-      .order("created_at", { ascending: true })
-      .limit(200);
-    if (error) return json({ ok: false, error: error.message }, 500);
-    result = await shapeOwners(admin, [], (data ?? []) as Parameters<typeof shapeOwners>[2]);
+    const { owners, pending } = await listPlaceOwners(admin, body.place_id);
+    return json({ ok: true, owners, pending: await withPlaceNames(admin, pending, "business-verifications-list") });
   }
-
-  const placeIds = [...new Set(result.pending.map((p) => p.place_id))];
-  const names = new Map<string, string | null>();
-  if (placeIds.length > 0) {
-    const { data, error } = await readPlaces(admin, "id, name").in("id", placeIds);
-    if (error) console.error("[business-verifications-list] place names:", error.message);
-    for (const r of (data ?? []) as Array<{ id: string; name: string | null }>) names.set(r.id, r.name);
-  }
-
-  return json({
-    ok: true,
-    owners: result.owners,
-    pending: result.pending.map((p) => ({ ...p, place_name: names.get(p.place_id) ?? null })),
-  });
+  const result = await listPendingVerifications(admin, "business-verifications-list");
+  if ("error" in result) return json({ ok: false, error: result.error }, 500);
+  return json({ ok: true, owners: [], pending: result.pending });
 });

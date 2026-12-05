@@ -1,0 +1,99 @@
+// admin-verifications-list (MESITA-5674) hands the admin console every pending
+// ownership request, with a guest's WhatsApp number in each. Auth: only a
+// super-admin may read it, and nothing is read for anyone else.
+//
+// No network: global fetch is stubbed, so the session lookup, the
+// super_admins read and the three PostgREST reads answer from here.
+
+import { assertEquals } from "jsr:@std/assert@1";
+import { handleAdminVerificationsList } from "./place-verification.ts";
+
+const ENV = {
+  SUPABASE_URL: "https://stub.supabase.co",
+  SUPABASE_ANON_KEY: "anon-key",
+  SUPABASE_SERVICE_ROLE_KEY: "service-key",
+};
+const USER = {
+  id: "00000000-0000-4000-8000-000000000001",
+  aud: "authenticated",
+  role: "authenticated",
+  email: "ops@example.com",
+  phone: "",
+  app_metadata: {},
+  user_metadata: {},
+  created_at: "2026-01-01T00:00:00Z",
+};
+const PLACE = "00000000-0000-4000-8000-0000000000a1";
+const GUEST = "00000000-0000-4000-8000-0000000000c1";
+const REQUESTS = [
+  { id: "r1", place_id: PLACE, consumer_id: GUEST, name: "Ana", role: "Owner", contact: "+52 55 1234 5678", note: null, created_at: "2026-12-01T10:00:00Z" },
+  { id: "r2", place_id: PLACE, consumer_id: GUEST, name: "Ana", role: "Manager", contact: "+52 55 8765 4321", note: "evenings", created_at: "2026-12-02T10:00:00Z" },
+];
+
+async function call(stub: { session: boolean; superAdmin: boolean }): Promise<{ res: Response; calls: URL[] }> {
+  const saved = Object.fromEntries(Object.keys(ENV).map((k) => [k, Deno.env.get(k)]));
+  for (const [k, v] of Object.entries(ENV)) Deno.env.set(k, v);
+  const calls: URL[] = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (input: string | URL | Request) => {
+    const url = new URL(input instanceof Request ? input.url : String(input));
+    calls.push(url);
+    const reply = (body: unknown, status = 200) =>
+      Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
+    switch (url.pathname) {
+      case "/auth/v1/user":
+        return stub.session ? reply(USER) : reply({ code: 401, error_code: "bad_jwt", msg: "invalid JWT" }, 401);
+      case "/rest/v1/super_admins":
+        return reply(stub.superAdmin ? [{ email: USER.email, user_id: USER.id }] : []);
+      case "/rest/v1/place_verification_requests":
+        return reply(REQUESTS);
+      case "/rest/v1/consumers":
+        return reply([{ id: GUEST, first_name: "Ana", last_name: "Ruiz", phone: "+525512345678", code: "M-7" }]);
+      case "/rest/v1/places":
+        return reply([{ id: PLACE, name: "Casa Ana" }]);
+    }
+    throw new Error(`unexpected fetch ${url}`);
+  };
+  try {
+    const req = new Request("https://ef.test/admin-verifications-list", { method: "POST", headers: { Authorization: "Bearer jwt" } });
+    return { res: await handleAdminVerificationsList(req), calls };
+  } finally {
+    globalThis.fetch = realFetch;
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) Deno.env.delete(k);
+      else Deno.env.set(k, v);
+    }
+  }
+}
+
+Deno.test("a signed-in caller who is not a super-admin gets 403 and no request is read", async () => {
+  const { res, calls } = await call({ session: true, superAdmin: false });
+  assertEquals(res.status, 403);
+  assertEquals(await res.json(), { ok: false, error: "Not a super-admin" });
+  assertEquals(calls.map((u) => u.pathname), ["/auth/v1/user", "/rest/v1/super_admins"]);
+});
+
+Deno.test("a rejected session gets 401 and no request is read", async () => {
+  const { res, calls } = await call({ session: false, superAdmin: true });
+  assertEquals(res.status, 401);
+  await res.body?.cancel();
+  assertEquals(calls.map((u) => u.pathname), ["/auth/v1/user"]);
+});
+
+Deno.test("a super-admin reads the pending requests oldest first, each with place name and contact number", async () => {
+  const { res, calls } = await call({ session: true, superAdmin: true });
+  assertEquals(res.status, 200);
+  const body = await res.json();
+  assertEquals(body.ok, true);
+  assertEquals(
+    body.pending.map((p: Record<string, unknown>) => [p.id, p.place_id, p.place_name, p.name, p.role, p.contact, p.note, p.created_at]),
+    [
+      ["r1", PLACE, "Casa Ana", "Ana", "Owner", "+52 55 1234 5678", null, "2026-12-01T10:00:00Z"],
+      ["r2", PLACE, "Casa Ana", "Ana", "Manager", "+52 55 8765 4321", "evenings", "2026-12-02T10:00:00Z"],
+    ],
+  );
+  const read = calls.find((u) => u.pathname === "/rest/v1/place_verification_requests")!;
+  assertEquals(read.searchParams.get("status"), "eq.pending");
+  assertEquals(read.searchParams.get("order"), "created_at.asc");
+  assertEquals(read.searchParams.get("limit"), "200");
+});

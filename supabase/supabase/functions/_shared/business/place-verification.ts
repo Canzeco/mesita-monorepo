@@ -12,8 +12,51 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { phoneDigits } from "../core/phone.ts";
 import { json } from "../core/http.ts";
-import { isLiveManager, managerRow } from "./place-access.ts";
+import { requireAdminRequest } from "../core/request.ts";
+import { isLiveManager, managerRow, type PendingRequestView, shapeOwners } from "./place-access.ts";
 import { readPlaces } from "../places/place-read.ts";
+
+export type PendingVerification = PendingRequestView & { place_name: string | null };
+
+/** Each pending request with its place's name; null when the place cannot be read. */
+export async function withPlaceNames(admin: SupabaseClient, pending: PendingRequestView[], source: string): Promise<PendingVerification[]> {
+  const placeIds = [...new Set(pending.map((p) => p.place_id))];
+  const names = new Map<string, string | null>();
+  if (placeIds.length > 0) {
+    const { data, error } = await readPlaces(admin, "id, name").in("id", placeIds);
+    if (error) console.error(`[${source}] place names:`, error.message);
+    for (const r of (data ?? []) as Array<{ id: string; name: string | null }>) names.set(r.id, r.name);
+  }
+  return pending.map((p) => ({ ...p, place_name: names.get(p.place_id) ?? null }));
+}
+
+/** Every pending request across places, oldest first, 200 at most, each with
+ *  its place's name, the WhatsApp number and the guest's own facts: the queue
+ *  behind business-verifications-list and admin-verifications-list. */
+export async function listPendingVerifications(
+  admin: SupabaseClient,
+  source: string,
+): Promise<{ pending: PendingVerification[] } | { error: string }> {
+  const { data, error } = await admin
+    .from("place_verification_requests")
+    .select("id, place_id, consumer_id, name, role, contact, note, created_at")
+    .eq("status", "pending")
+    .order("created_at", { ascending: true })
+    .limit(200);
+  if (error) return { error: error.message };
+  const { pending } = await shapeOwners(admin, [], (data ?? []) as Parameters<typeof shapeOwners>[2]);
+  return { pending: await withPlaceNames(admin, pending, source) };
+}
+
+/** admin-verifications-list (MESITA-5674): the queue for the admin console,
+ *  super-admin only. It lists; deciding stays in business-verification-decide. */
+export async function handleAdminVerificationsList(req: Request): Promise<Response> {
+  const ctx = await requireAdminRequest(req);
+  if (ctx instanceof Response) return ctx;
+  const result = await listPendingVerifications(ctx.admin, "admin-verifications-list");
+  if ("error" in result) return json({ ok: false, error: result.error }, 500);
+  return json({ ok: true, pending: result.pending });
+}
 
 /** How long a verification lasts before the guest proves it again. */
 export const VERIFICATION_DAYS = 365;
