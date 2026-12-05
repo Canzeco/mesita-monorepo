@@ -43,6 +43,13 @@
 // logged in app_limit_hits. A replay is answered before it and takes no slot.
 // A take that could not be asked throws (a 500): a request is never stored
 // uncounted.
+//
+// MESITA-5895: a slot is spent only by a stored line. When the insert after
+// the take stores nothing (the one-pending index refuses it, the same
+// request_id won a race, or the write fails), the slot is given back
+// (giveBackSlot, limitGiveBack) before the answer, so a refusal, a replay or
+// an error never costs the place one of its requests. The refusal names the
+// day a slot frees: the window is rolling, so "next month" was wrong.
 
 import {
   type CreditLineErrorCode,
@@ -80,6 +87,9 @@ export type RequestDeps = {
   /** MESITA-5766: takes one of the place's monthly request slots
    *  (limit_take('credit_requests_per_place_month', place id)). */
   takeSlot(): Promise<LimitTake>;
+  /** MESITA-5895: gives the slot back when the insert stored nothing. Never
+   *  throws: a slot that could not be given back errs toward fewer requests. */
+  giveBackSlot(): Promise<void>;
   /** Inserts the pending line; "pending_exists" / "replay" when a unique index refuses it. */
   insert(row: NewLine): Promise<CreditLineRow | "pending_exists" | "replay">;
   terms: { version: string; sha256: string };
@@ -113,8 +123,18 @@ export type RequestOutcome =
   | { ok: true; replay: boolean; line: CreditLineRow }
   | { ok: false; code: CreditLineErrorCode; error: string; extra?: Record<string, unknown> };
 
-/** MESITA-5766: what request_limit says (the console reads its own catalog). */
-export const REQUEST_LIMIT_SENTENCE = "Your place has reached this month's limit of credit requests. You can ask again next month";
+/** MESITA-5766, MESITA-5895: what request_limit says, with the day a slot
+ *  frees (retry_at, UTC). The console says it in the owner's language from
+ *  its own catalog (credit.requestLimit) and the same retry_at. */
+export function requestLimitSentence(retryAt: string | null): string {
+  const t = retryAt ? new Date(retryAt) : null;
+  const day = t && !Number.isNaN(t.getTime())
+    ? t.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
+    : null;
+  return day
+    ? `Your place has reached its limit of credit requests. You can ask again on ${day}.`
+    : "Your place has reached its limit of credit requests. You can ask again in a few days.";
+}
 
 const fail = (code: CreditLineErrorCode, error: string, extra?: Record<string, unknown>): RequestOutcome =>
   ({ ok: false, code, error, ...(extra ? { extra } : {}) });
@@ -173,7 +193,7 @@ export async function requestCreditLine(deps: RequestDeps, req: CreditLineReques
   const take = await deps.takeSlot();
   if (take.status === "failed") throw new Error(`credit request limit: ${take.error}`);
   if (take.status === "refused") {
-    return fail("request_limit", REQUEST_LIMIT_SENTENCE, { retry_at: take.retryAt });
+    return fail("request_limit", requestLimitSentence(take.retryAt), { retry_at: take.retryAt });
   }
 
   const row: NewLine = {
@@ -195,7 +215,15 @@ export async function requestCreditLine(deps: RequestDeps, req: CreditLineReques
     signed_by_email: deps.signer.email,
     questionnaire: checked.questionnaire,
   };
-  const inserted = await deps.insert(row);
+  // MESITA-5895: only a stored line keeps the slot just taken.
+  let inserted: Awaited<ReturnType<RequestDeps["insert"]>>;
+  try {
+    inserted = await deps.insert(row);
+  } catch (e) {
+    await deps.giveBackSlot();
+    throw e;
+  }
+  if (inserted === "pending_exists" || inserted === "replay") await deps.giveBackSlot();
   if (inserted === "pending_exists") {
     const now = await deps.pending();
     return fail("pending_exists", "A request is already waiting for Mesita", now ? { line_id: now.id } : undefined);

@@ -53,7 +53,6 @@ export type CreditLineOption = {
   usd_cents: number;
   local_cents: number;
   open?: boolean;
-  needs_usd_cents?: number | null;
   closed_reason?: string | null;
 };
 
@@ -139,6 +138,9 @@ export type AfterSend = {
   dialogError: string | null;
   /** Shown in the page's sticky alert. */
   pageError: string | null;
+  /** MESITA-5895: on request_limit only, when a slot frees (the server's
+   *  retry_at, ISO), null when it sent none. */
+  limitRetryAt?: string | null;
 };
 
 /** MESITA-5849: what the dialog says when the server answers terms_changed.
@@ -146,9 +148,21 @@ export type AfterSend = {
  *  refetch; this one refetches the text itself and opens it. */
 export const TERMS_CHANGED = "The terms changed while this was open. Read them below and tap Sign and send again.";
 
-/** MESITA-5766: what the dialog says when the server answers request_limit.
- *  The dialog reads it in the owner's language (credit.requestLimit). */
-export const REQUEST_LIMIT = "Your place has reached this month's limit of credit requests. You can ask again next month.";
+/** MESITA-5766, MESITA-5895: the dialog's marker for request_limit, and the
+ *  catalog key of its sentence: the one source of the words in en, es-MX and
+ *  pt-BR, which name the day from `limitRetryAt` (`credit.requestLimit`, or
+ *  `credit.requestLimitSoon` when the server sent no day). */
+export const REQUEST_LIMIT = "credit.requestLimit";
+export const REQUEST_LIMIT_SOON = "credit.requestLimitSoon";
+
+/** MESITA-5895: the day a request slot frees, in the owner's language and
+ *  zone ("3 January 2027", "3 de enero de 2027"); null when unreadable. */
+export function retryDay(retryAt: string | null | undefined, language: string): string | null {
+  if (!retryAt) return null;
+  const d = new Date(retryAt);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleDateString(language, { day: "numeric", month: "long", year: "numeric" });
+}
 
 const stay = { close: false, openTerms: false, pageError: null } as const;
 
@@ -175,7 +189,8 @@ export function afterSend(r: SendResult, shown: readonly string[] = []): AfterSe
   // MESITA-5766: the month's requests are used. Nothing was stored; the
   // dialog stays open with the sentence.
   if (r.code === "request_limit") {
-    return { ...stay, newRequestId: false, refresh: false, dialogError: REQUEST_LIMIT };
+    const retryAt = r.extra?.retry_at;
+    return { ...stay, newRequestId: false, refresh: false, dialogError: REQUEST_LIMIT, limitRetryAt: typeof retryAt === "string" ? retryAt : null };
   }
   if (r.code === "request_id_conflict") {
     return { ...stay, newRequestId: true, refresh: true, dialogError: r.error };
@@ -290,8 +305,10 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
       ? { case: 3, line: "", link: { href: i.stripeHref ?? "#stripe-account", label: "Connect Stripe first" }, action: "none" }
       : { case: 3, line: "The owner needs to connect Stripe.", link: null, action: "none" };
   }
+  // MESITA-5895: Mesita's reason stays on the row while the place re-signs.
+  const keepReason = !pending && lastRejected ? { reason } : {};
   if (!i.agreementSigned && !live) {
-    return { case: 4, line: "", link: { href: i.agreementHref ?? "#loyalty-cards-agreement", label: "Sign the Credits Agreement first" }, action: "none" };
+    return { case: 4, line: "", link: { href: i.agreementHref ?? "#loyalty-cards-agreement", label: "Sign the Credits Agreement first" }, action: "none", ...keepReason };
   }
 
   const fee = i.limit.fee_bps != null ? ` · Mesita fee ${bpsPct(i.limit.fee_bps)}` : "";
@@ -318,7 +335,7 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
   // The signature is missing or older than the current terms (MESITA-5577):
   // the server refuses a request, so the row offers the signature instead.
   if (owner && !pending && i.catalog.blocked_by === "needs_contract") {
-    return { case: 8, line: usage, link: { href: i.agreementHref ?? "#loyalty-cards-agreement", label: "Sign the Credits Agreement to request more" }, action: "none" };
+    return { case: 8, line: usage, link: { href: i.agreementHref ?? "#loyalty-cards-agreement", label: "Sign the Credits Agreement to request more" }, action: "none", ...(approved ? {} : keepReason) };
   }
   const rejectedSuffix = !pending && !approved && lastRejected;
   const suffix = pending

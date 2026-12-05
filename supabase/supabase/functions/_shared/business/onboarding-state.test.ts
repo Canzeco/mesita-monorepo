@@ -22,8 +22,11 @@ type Rows = {
   linesError?: Err;
   /** Every approved line, ended or not, by place and livemode (MESITA-5865).
    *  Default: the live `lines` above, on PLACE. */
-  approved?: { place_id?: string; livemode: boolean }[];
+  approved?: { place_id?: string; livemode: boolean; currency?: string }[];
   approvedError?: Err;
+  /** places.currency by place (MESITA-5895); default "mxn" for every place. */
+  currencies?: Record<string, string | null>;
+  placesError?: Err;
 };
 
 const PLACE = "11111111-1111-4111-8111-111111111111";
@@ -42,12 +45,23 @@ function fake(rows: Rows) {
               eq: (_c1: string, livemode: boolean) => ({
                 eq: (_c2: string, status: string) => {
                   seen.everLivemode.push(livemode);
-                  const all = (rows.approved ?? rows.lines ?? []).map((l) => ({ place_id: PLACE, ...l }));
+                  const all = (rows.approved ?? rows.lines ?? []).map((l) => ({ place_id: PLACE, currency: "MXN", ...l }));
                   const data = all.filter((l) => status === "approved" && l.livemode === livemode && ids.includes(l.place_id));
                   return Promise.resolve({ data: rows.approvedError ? null : data, error: rows.approvedError ?? null });
                 },
               }),
             }),
+          }),
+        };
+      }
+      if (table === "places") {
+        return {
+          select: () => ({
+            in: (_col: string, ids: string[]) =>
+              Promise.resolve({
+                data: rows.placesError ? null : ids.map((id) => ({ id, currency: rows.currencies && id in rows.currencies ? rows.currencies[id] : "mxn" })),
+                error: rows.placesError ?? null,
+              }),
           }),
         };
       }
@@ -201,6 +215,7 @@ Deno.test("only the steps asked for are read; rows the caller holds are not read
       signed_at: "2026-11-01T00:00:00Z",
       terms_version: "an-older-version",
       signed_by_email: null,
+      signed_by_mesita: false,
       signed_text: null,
       current_version: LOYALTY_CARDS_TERMS_VERSION,
     }),
@@ -253,5 +268,20 @@ Deno.test("everApprovedLineByPlace answers every place asked, in one read", asyn
   assertEquals(seen.everLivemode, [false]);
   assertEquals(Object.fromEntries((await everApprovedLineByPlace(client, [], false)) ?? []), {});
   const failed = fake({ approvedError: { message: "boom" } });
+  assertEquals(await everApprovedLineByPlace(failed.client, [PLACE], false), null);
+});
+
+// MESITA-5895: the gate reads the place's currency, as has_approved_line does.
+Deno.test("everApprovedLineByPlace counts only lines in the place's currency; a failed place read is unknown", async () => {
+  const OTHER = "22222222-2222-4222-8222-222222222222";
+  // PLACE moved from MXN to USD after its line was approved: it opens nothing.
+  const moved = fake({ approved: [{ livemode: false, currency: "MXN" }, { place_id: OTHER, livemode: false, currency: "USD" }], currencies: { [PLACE]: "usd", [OTHER]: "usd" } });
+  const map = await everApprovedLineByPlace(moved.client, [PLACE, OTHER], false);
+  assertEquals(map && Object.fromEntries(map), { [PLACE]: false, [OTHER]: true });
+  assertEquals((await readOnboardingState(moved.client, PLACE, { env: TEST_MODE, steps: ["ever_approved_line"] })).ever_approved_line, false);
+  // A place with no currency matches nothing.
+  const none = fake({ approved: [{ livemode: false, currency: "MXN" }], currencies: { [PLACE]: null } });
+  assertEquals(Object.fromEntries((await everApprovedLineByPlace(none.client, [PLACE], false)) ?? []), { [PLACE]: false });
+  const failed = fake({ approved: [{ livemode: false }], placesError: { message: "boom" } });
   assertEquals(await everApprovedLineByPlace(failed.client, [PLACE], false), null);
 });

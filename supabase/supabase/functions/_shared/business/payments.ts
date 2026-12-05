@@ -149,7 +149,14 @@ export async function readSettings(admin: SupabaseClient, placeId: string): Prom
  *  credit-account-terms.test.ts. No reader compares against them: a new
  *  version is a new row and goes live without a deploy. */
 export const LOYALTY_CARDS_TERMS_VERSION = "package-2026-12";
-/** The seed text of `package-2026-12`, byte for byte. */
+/** The seed text of `package-2026-12`, byte for byte.
+ *
+ *  MESITA-5895: never edit this text. Places signed its sha256, and
+ *  LOYALTY_CARDS_SIGNED_TEXTS shows a signature only the text that hash was
+ *  made from. A new agreement is a new version: a new credit_account_terms
+ *  row (and version string), with this text left as it is; once a newer
+ *  version replaces the current one, add the replaced text to
+ *  LOYALTY_CARDS_SIGNED_TEXTS under its sha256 so its signatures still open. */
 export const LOYALTY_CARDS_TERMS_TEXT = [
   "Mesita credits agreement (version package-2026-12).",
   "1. Offers. Mesita sets one package of offers for every place on Mesita, within these ceilings: any voucher bonus at most +50%, cashback at most 10%. A change applies to vouchers bought after it, never to credit guests already hold. You turn each offer on or off.",
@@ -208,18 +215,28 @@ export async function readCurrentTerms(admin: SupabaseClient): Promise<CreditAcc
  *  MESITA-5604: `signed_by_email` and `signed_text` are the live signature's
  *  own: its signer and the exact text whose hash it stored, null when no
  *  known text has that hash (the page then shows no text, never another).
- *  `current_version` is the stored current version it was read against. */
+ *  `current_version` is the stored current version it was read against.
+ *  MESITA-5895: a signature Mesita staff made for the place (signer_role
+ *  superadmin) reads `signed_by_mesita` and no email: the page says "by
+ *  Mesita", never a staff member's address. */
 export type ContractView = {
   signed: boolean;
   outdated: boolean;
   signed_at: string | null;
   terms_version: string | null;
   signed_by_email: string | null;
+  signed_by_mesita: boolean;
   signed_text: string | null;
   current_version: string;
 };
 
-type ContractRow = { signed_at?: string | null; terms_version?: string | null; signed_by_email?: string | null; text_sha256?: string | null };
+type ContractRow = {
+  signed_at?: string | null;
+  terms_version?: string | null;
+  signed_by_email?: string | null;
+  signer_role?: string | null;
+  text_sha256?: string | null;
+};
 
 /** The text a signature stored the hash of, when its version agrees: the
  *  stored current version's text when it is that one, else a known older
@@ -241,12 +258,14 @@ export function contractViewOf(
   terms?: CreditAccountTerms | null,
 ): ContractView {
   const current = !!row && row.terms_version === currentVersion;
+  const mesita = row?.signer_role === "superadmin";
   return {
     signed: current,
     outdated: !!row && !current,
     signed_at: row?.signed_at ?? null,
     terms_version: row?.terms_version ?? null,
-    signed_by_email: row?.signed_by_email ?? null,
+    signed_by_email: mesita ? null : row?.signed_by_email ?? null,
+    signed_by_mesita: mesita,
     signed_text: signedTextOf(row, terms),
     current_version: currentVersion,
   };
@@ -262,7 +281,7 @@ export async function readContract(
 ): Promise<ContractView> {
   const [current, { data, error }] = await Promise.all([
     terms ?? readCurrentTerms(admin),
-    admin.from("loyalty_cards_contracts").select("signed_at, terms_version, signed_by_email, text_sha256")
+    admin.from("loyalty_cards_contracts").select("signed_at, terms_version, signed_by_email, signer_role, text_sha256")
       .eq("place_id", placeId).is("ended_at", null).maybeSingle(),
   ]);
   if (error) throw new Error(`loyalty_cards_contracts: ${error.message}`);

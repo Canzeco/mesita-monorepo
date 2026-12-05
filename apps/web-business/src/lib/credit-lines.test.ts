@@ -4,7 +4,10 @@
 // signed request.
 import { describe, expect, it } from "vitest";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
-import { afterSend, blockSentence, creditLineCase, money, REQUEST_LIMIT, TERMS_CHANGED, termsChangedSinceLastLine, type CreditLineCaseInputs, type CreditLineCatalog, type CreditLineView } from "./credit-lines";
+import en from "@/i18n/locales/en.json";
+import esMX from "@/i18n/locales/es-MX.json";
+import ptBR from "@/i18n/locales/pt-BR.json";
+import { afterSend, blockSentence, creditLineCase, money, REQUEST_LIMIT, retryDay, TERMS_CHANGED, termsChangedSinceLastLine, type CreditLineCaseInputs, type CreditLineCatalog, type CreditLineView } from "./credit-lines";
 
 describe("money", () => {
   it("reads every amount in the one format, the consumer app's", () => {
@@ -67,10 +70,21 @@ describe("afterSend", () => {
       close: false, newRequestId: false, refresh: true, openTerms: false, dialogError: "US$10,000 opens once Mesita approves a US$1,000 line", pageError: null,
     });
   });
-  it("request_limit stays open with the month's sentence, nothing refetched (MESITA-5766)", () => {
+  it("request_limit stays open with the limit sentence and the day a slot frees, nothing refetched (MESITA-5766, MESITA-5895)", () => {
     expect(afterSend({ ok: false, error: "server text", code: "request_limit", extra: { retry_at: "2027-01-03T12:00:00Z" } })).toEqual({
-      close: false, newRequestId: false, refresh: false, openTerms: false, dialogError: REQUEST_LIMIT, pageError: null,
+      close: false, newRequestId: false, refresh: false, openTerms: false, dialogError: REQUEST_LIMIT, pageError: null, limitRetryAt: "2027-01-03T12:00:00Z",
     });
+    expect(afterSend({ ok: false, error: "server text", code: "request_limit", extra: null }).limitRetryAt).toBeNull();
+  });
+  it("the limit sentence is one catalog key in all three languages, each naming the day (MESITA-5895)", () => {
+    for (const catalog of [en, esMX, ptBR]) {
+      expect(catalog.credit.requestLimit).toContain("{{date}}");
+      expect(catalog.credit.requestLimitSoon).not.toContain("{{date}}");
+    }
+    expect(REQUEST_LIMIT).toBe("credit.requestLimit");
+    expect(retryDay("2027-01-03T12:00:00Z", "en-GB")).toBe("3 January 2027");
+    expect(retryDay(null, "en")).toBeNull();
+    expect(retryDay("nope", "en")).toBeNull();
   });
   it("any other refusal keeps the id and stays open", () => {
     expect(afterSend({ ok: false, error: "No", code: "amount_not_in_catalog" })).toEqual({
@@ -159,6 +173,13 @@ describe("creditLineCase", () => {
     expect(creditLineCase(base({ lines: [line({}), rejected, pending] })).reason).toBeUndefined();
     expect(creditLineCase(base({ lines: [{ ...rejected, decision_note: null }] })).reason).toBeNull();
     expect(creditLineCase(base({ lines: [] })).reason).toBeUndefined();
+  });
+  it("the reason stays on the row while the server asks for a new signature (MESITA-5895)", () => {
+    const rejected = line({ id: "r1", seq: null, state: "rejected", kind: "signed", usd_cents: 1_000_000, signed_at: "2026-12-01T10:00:00Z", decided_at: "2026-12-01T12:00:00Z", decision_note: "Not enough sales yet." });
+    const blocked = catalog({ can_request: false, blocked_by: "needs_contract" });
+    expect(creditLineCase(base({ agreementSigned: false, lines: [line({}), rejected], catalog: blocked }))).toMatchObject({ case: 8, action: "none", reason: "Not enough sales yet." });
+    expect(creditLineCase(base({ agreementSigned: false, lines: [rejected], catalog: blocked }))).toMatchObject({ case: 4, reason: "Not enough sales yet." });
+    expect(creditLineCase(base({ agreementSigned: false, lines: [line({})], catalog: blocked })).reason).toBeUndefined();
   });
 });
 
