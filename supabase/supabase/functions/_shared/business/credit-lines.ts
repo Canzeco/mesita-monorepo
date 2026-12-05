@@ -39,6 +39,7 @@ export type CreditLineErrorCode =
   | "fx_unavailable"
   | "fx_stale"
   | "rate_changed"
+  | "terms_changed"
   | "request_id_conflict"
   | "bad_questionnaire"
   | "not_pending"
@@ -61,6 +62,9 @@ export const CREDIT_LINE_ERRORS: Record<CreditLineErrorCode, { status: number; r
   fx_unavailable: { status: 503, retryable: true },
   fx_stale: { status: 503, retryable: true },
   rate_changed: { status: 409, retryable: true },
+  // MESITA-5849: the request names terms other than the current version (or
+  // none); answers { terms_version: the current version }.
+  terms_changed: { status: 409, retryable: true },
   request_id_conflict: { status: 409, retryable: false },
   // MESITA-5598: an answer the questionnaire refuses, or a new request with
   // no answers (MESITA-5651); answers { field, reason }.
@@ -293,14 +297,17 @@ export function creditQuestions(currency: string): readonly Question[] {
 }
 
 /** A request's body, read: { place_id, request_id, usd_cents, fx_date,
- *  questionnaire }. `answers` is the body's `questionnaire` as it came (null
- *  with none), unchecked: requestCreditLine compares a replay with the
- *  stored row first and checks only a new request against the list
- *  (MESITA-5651). */
+ *  terms_version, questionnaire }. `answers` is the body's `questionnaire` as
+ *  it came (null with none), unchecked: requestCreditLine compares a replay
+ *  with the stored row first and checks only a new request against the list
+ *  (MESITA-5651). `terms_version` is the version of the text the owner was
+ *  shown (MESITA-5849), null when the body names none: a new request is
+ *  stored only when it names the current version. */
 export type CreditLineRequest = {
   request_id: string;
   usd_cents: number;
   fx_date: string | null;
+  terms_version: string | null;
   answers?: unknown;
 };
 
@@ -317,7 +324,17 @@ export function parseCreditLineRequest(
   if (fxDate !== undefined && fxDate !== null && (typeof fxDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(fxDate))) {
     return { code: "bad_request", error: "fx_date must be YYYY-MM-DD" };
   }
-  return { request_id: requestId.toLowerCase(), usd_cents: usd, fx_date: (fxDate as string | null | undefined) ?? null, answers: body.questionnaire ?? null };
+  const terms = body.terms_version;
+  if (terms !== undefined && terms !== null && (typeof terms !== "string" || terms.length === 0 || terms.length > 64)) {
+    return { code: "bad_request", error: "terms_version must be a terms version" };
+  }
+  return {
+    request_id: requestId.toLowerCase(),
+    usd_cents: usd,
+    fx_date: (fxDate as string | null | undefined) ?? null,
+    terms_version: (terms as string | null | undefined) ?? null,
+    answers: body.questionnaire ?? null,
+  };
 }
 
 export function inCatalog(usdCents: number): boolean {
