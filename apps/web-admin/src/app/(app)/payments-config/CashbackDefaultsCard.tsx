@@ -32,7 +32,7 @@ const LINES: { key: PackageField; name: string; who: string; plus: boolean }[] =
   { key: "big_bonus_bps", name: "Big", who: "", plus: true },
 ];
 
-/** Each voucher's price in every selling currency ("$100.00MX · $5.00"),
+/** Each voucher's price in every selling currency ("MX$100 · US$5"),
  *  from the server's catalog: the prices are configuration (MESITA-5586), so
  *  none is written in this file. */
 export type PackagePriceLabels = Partial<Record<PackageField, string>>;

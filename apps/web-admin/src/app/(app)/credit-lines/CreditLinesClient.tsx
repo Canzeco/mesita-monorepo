@@ -37,19 +37,9 @@ import {
   Th,
   Tr,
 } from "@/components/admin-ui";
-import { formatDateTime, formatShortDate } from "@/lib/format";
+import { formatDateTime, formatShortDate, money } from "@/lib/format";
 import { decideCreditLine, grantCreditLine, listCreditLines, type AdminCreditLine, type CreditLinesData } from "./actions";
 import { PlaceActions } from "./PlaceActions";
-
-function money(cents: number | null, currency: string, whole = false): string {
-  if (cents === null) return "—";
-  try {
-    return new Intl.NumberFormat("en-US", { style: "currency", currency: currency.toUpperCase(), currencyDisplay: "narrowSymbol", ...(whole ? { maximumFractionDigits: 0 } : {}) }).format(cents / 100)
-      .replace(/^\$/, currency.toUpperCase() === "USD" ? "US$" : currency.toUpperCase() === "MXN" ? "MX$" : "$");
-  } catch {
-    return `${(cents / 100).toFixed(whole ? 0 : 2)} ${currency.toUpperCase()}`;
-  }
-}
 
 /**
  * A request's questionnaire answers as the row reads them (MESITA-5648): each
@@ -66,7 +56,7 @@ export function answersOf(raw: unknown, currency: string): { key: string; label:
     const a = (item ?? {}) as { key?: unknown; label?: unknown; value?: unknown; display?: unknown };
     if (typeof a.key !== "string" || !["string", "number", "boolean"].includes(typeof a.value)) continue;
     const answer = a.key === "average_bill" && typeof a.value === "number"
-      ? money(a.value * 100, currency, true)
+      ? money(a.value * 100, currency)
       : typeof a.display === "string" && a.display ? a.display : typeof a.value === "boolean" ? (a.value ? "Yes" : "No") : String(a.value);
     out.push({ key: a.key, label: typeof a.label === "string" && a.label ? a.label : a.key, answer });
   }
