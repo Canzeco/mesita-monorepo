@@ -298,7 +298,7 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
     const out = e.kind === "gift_out" || e.kind === "reversal";
     const canGift = wallet.data.can_send === true && b.spendable_cents > 0;
     const loyaltyCard = { label: "Open the Loyalty Card", href: href("walletPlace", { placeId: placeId }) };
-    const legal = bought ? checkoutLines(checkoutCopyFrom(wallet.data.checkout_copy), locale) : null;
+    const legal = bought && !refund ? checkoutLines(checkoutCopyFrom(wallet.data.checkout_copy), locale) : null;
     const received = e.kind === "gift_in";
     const given = e.kind === "gift_out" || e.kind === "gift_back";
     return (

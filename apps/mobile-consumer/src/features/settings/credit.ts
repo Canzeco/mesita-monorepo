@@ -249,7 +249,7 @@ export function getCredit(placeId: string, entryKey: string, signal?: AbortSigna
             { timeZone: balance.place?.timezone ?? null, now: new Date(now) },
           )
         : null,
-      legal: bought ? { copy: checkoutCopyFrom(wallet.checkout_copy) } : null,
+      legal: bought && !refund ? { copy: checkoutCopyFrom(wallet.checkout_copy) } : null,
       refundCard: null,
     };
   });
