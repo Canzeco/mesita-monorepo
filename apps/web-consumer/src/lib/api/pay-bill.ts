@@ -5,6 +5,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { visitCancelGuestSentence, visitCancelReason } from "@mesita/place-profile/lib/ticket-catalog";
+import { say } from "@/i18n/say";
 import { invokeEF } from "./_invoke";
 
 export type BillState = "open" | "sent" | "accepted" | "confirming" | "paid" | "declined" | "cancelled" | "expired";
@@ -139,7 +140,7 @@ export function awayCountdown(q: { closes_in_s: number } | null | undefined, rea
 export function quietLine(q: { closes_in_s: number } | null | undefined): string | null {
   if (!q) return null;
   const s = Math.max(q.closes_in_s, 0);
-  return s === 0 ? "Your waiter's phone isn't answering · closing now" : `Your waiter's phone isn't answering · closes in about ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  return s === 0 ? say("pay.code.quietNow") : say("pay.code.quietIn", { time: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` });
 }
 
 /** Every ticket's whole life, the server's TICKET_MIN (MESITA-5236). */
@@ -160,9 +161,9 @@ export function ticketClock(deadlineAt: string, skewMs: number, nowMs: number, s
   const end = Date.parse(deadlineAt);
   if (!Number.isFinite(end)) return null;
   const leftMs = end - (nowMs + skewMs);
-  if (leftMs <= 0) return { text: leftMs <= -5000 ? "Ending… check your connection" : "Ending…", warn: false, ending: true };
+  if (leftMs <= 0) return { text: say(leftMs <= -5000 ? "pay.code.clockLate" : "pay.code.clockEnding"), warn: false, ending: true };
   const secs = Math.ceil(leftMs / 1000);
   const shown = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
   const warn = secs < 60 && (state === "sent" || state === "accepted");
-  return { text: warn ? `${shown} left · pay before it ends` : `${shown} left`, warn, ending: false };
+  return { text: say(warn ? "pay.code.clockWarn" : "pay.code.clockLeft", { time: shown }), warn, ending: false };
 }

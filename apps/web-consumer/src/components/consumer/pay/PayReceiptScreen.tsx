@@ -11,8 +11,10 @@ import { href } from "@/lib/routes/href";
 import { goBack, replaceAddress } from "@/lib/navigate";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
-import { isGone, NETWORK_FAILURE } from "./pay-common";
+import { isGone, networkFailure } from "./pay-common";
 import { ProofSkeleton, ProofView } from "./ProofView";
+import { useT } from "@/i18n/useT";
+import { say } from "@/i18n/say";
 
 // A PAID BILL'S PROOF, /pay/receipt/<paymentId> (MESITA-3459; its own
 // address since MESITA-3614). Reached from the bill or the form when the
@@ -27,6 +29,7 @@ import { ProofSkeleton, ProofView } from "./ProofView";
 const CHECKOUT_PARAM = "checkout";
 
 export function PayReceiptScreen({ paymentId }: { paymentId: string }) {
+  const t = useT();
   const router = useRouter();
   const getSupabase = useLazyBrowserSupabase();
   const [proof, setProof] = useState<PayProof | null>(null);
@@ -46,9 +49,9 @@ export function PayReceiptScreen({ paymentId }: { paymentId: string }) {
       })
       .catch((e) => {
         if (cancelled) return;
-        if (isGone(e)) toast("This payment isn't on your account", { tone: "error" });
-        else if (e instanceof EFError && e.code) toast("That payment isn't here.", { tone: "error" });
-        else toast(NETWORK_FAILURE, { tone: "error" });
+        if (isGone(e)) toast(say("pay.proof.notYours"), { tone: "error" });
+        else if (e instanceof EFError && e.code) toast(say("pay.proof.notHere"), { tone: "error" });
+        else toast(networkFailure(), { tone: "error" });
         setFailed(true);
       });
     return () => {
@@ -65,8 +68,8 @@ export function PayReceiptScreen({ paymentId }: { paymentId: string }) {
         ) : failed ? (
           <EmptyState
             icon={ReceiptText}
-            title="Couldn't open this payment"
-            description="Check your connection and try again."
+            title={t("pay.proof.openFailed")}
+            description={t("pay.checkConnection")}
             action={{ label: "Back to Pay", onClick: leave }}
           />
         ) : (

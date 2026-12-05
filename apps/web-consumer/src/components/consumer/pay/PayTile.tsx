@@ -31,7 +31,7 @@ export function Tile({ id, line: own, onClick }: { id: PayModal; line?: string; 
         <span className={MARK_WORD}>{word}</span>
         {/* BIGGER (Pato, 2026-11-29, MESITA-5224: "make the subtitles bigger"):
             14px, 16 from 430px wide; 13 (type-body) before. */}
-        <span className="text-sm leading-none whitespace-nowrap max-[374px]:text-xs min-[430px]:text-base">{own ?? line}</span>
+        <span className="text-sm leading-none whitespace-nowrap max-[374px]:text-xs min-[430px]:text-base">{own ?? t(`pay.tile.${id}`, { defaultValue: line })}</span>
       </span>
     </Box>
   );

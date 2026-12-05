@@ -9,6 +9,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { SIGN } from "@mesita/place-profile/lib/pay-steps";
+import { say, sayMap } from "@/i18n/say";
 import { invokeEF } from "./_invoke";
 
 /** A stored status on the older table shape (`table`, always null since
@@ -188,36 +189,14 @@ export async function apiCancelTab(
   return await invokeEF<{ outcome?: "cancelled" | "closed" }>(client, "consumer-bill-cancel", { tab_id: tabId, mode });
 }
 
-/** What the guest reads when a tap is refused, by the server's code. */
-export const TAB_REFUSAL: Record<string, string> = {
-  // MESITA-3695: friends split one bill.
-  split_locked: "Friends are splitting this bill. Pay your share.",
-  share_too_big: "That's more than what's left of the bill.",
-  nothing_left: "Nothing is left to pay on this bill.",
-  table_closed: "This bill is closed. Ask the waiter.",
-  paid_part: "A friend already paid part of this bill.",
-  stale: "The bill changed. Check it and pay again.",
-  insufficient: "Your credit changed. Check it and pay again.",
-  outside_limit:
-    "You've paid the waiter in cash here enough times today. Use your credit instead.",
-  not_billed: "The waiter hasn't sent the bill yet.",
-  paying: "You're already paying this bill.",
-  paid: "This bill is paid.",
-  expired: "This bill expired. Open a new one.",
-  cancelled: "This bill was cancelled.",
-  // MESITA-4708: a bill has no card part.
-  cards_off: "Pay the rest with cash or the place's own terminal.",
-  closed: "That payment was cancelled. Tap again to start over.",
-  // MESITA-3709: guest pays, waiter verifies.
-  // MESITA-3772: one open payment per guest, across every place.
-  too_many_open: "Get your open payment signed or close it before paying again.",
-  amount_required: "Type the amount you're paying.",
-  cash_off: "This place doesn't take cash through Mesita. Pay with credit.",
-  above_cap: "That's more than Mesita takes in one payment.",
-  verified: SIGN.alreadySigned,
-  guest_tab: "This payment can only be cancelled.",
-  parts: "The amounts don't add up to the bill. Check it and pay again.",
-};
+/** What the guest reads when a tap is refused, by the server's code, in the
+ *  guest's language (pay.tabRefusal.*, MESITA-5821). `verified` is the
+ *  place-profile package's own line. */
+export const TAB_REFUSAL: Record<string, string> = Object.defineProperty(
+  sayMap("pay.tabRefusal", ["split_locked", "share_too_big", "nothing_left", "table_closed", "paid_part", "stale", "insufficient", "outside_limit", "not_billed", "paying", "paid", "expired", "cancelled", "cards_off", "closed", "too_many_open", "amount_required", "cash_off", "above_cap", "guest_tab", "parts"]),
+  "verified",
+  { enumerable: true, get: () => SIGN.alreadySigned },
+);
 
 /** One of the guest's visits, as consumer-visits-list answers it
  *  (MESITA-3688, Activity › Visits). */
@@ -262,6 +241,6 @@ export async function apiListVisits(
     client,
     "consumer-visits-list",
     before ? { before } : {},
-    "Couldn't load your visits",
+    say("tickets.loadFailed.visits"),
   );
 }

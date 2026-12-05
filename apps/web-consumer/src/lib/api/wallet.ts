@@ -10,6 +10,7 @@ import { placeMoneyFrom, type PlaceMoney, type VoucherKey } from "@mesita/place-
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { invokeEF } from "./_invoke";
 import { brandLabel, type PayMethod, type SavedCard } from "./cards";
+import { say, sayMap } from "@/i18n/say";
 
 /** The screen cache's key for the Wallet read (lib/screen-cache.ts): Me ›
  *  Tickets, a credit movement's page and the Loyalty Card share one answer, so
@@ -204,20 +205,20 @@ export type ChargedCard = { brand: string; last4: string };
 
 /** "Visa ending in 4242", or null when the server named no card. */
 export function chargedCardLabel(card: ChargedCard | null | undefined): string | null {
-  return card && /^\d{4}$/.test(card.last4) ? `${brandLabel(card.brand)} ending in ${card.last4}` : null;
+  return card && /^\d{4}$/.test(card.last4) ? say("pay.buy.cardEnding", { brand: brandLabel(card.brand), last4: card.last4 }) : null;
 }
 
 /** The line a tap answered by its earlier purchase says once it went
  *  through: with the card that purchase charged when the server named it. */
 export function earlierPaidLine(card: ChargedCard | null | undefined): string {
   const name = chargedCardLabel(card);
-  return name ? `Your earlier purchase went through on ${name}. Nothing new was charged.` : BUY_REFUSAL.earlier_paid;
+  return name ? say("pay.buy.earlierPaidOn", { card: name }) : BUY_REFUSAL.earlier_paid;
 }
 
 /** Before the bank check of a resumed purchase: whose card it checks. */
 export function earlierCheckLine(card: ChargedCard | null | undefined): string | null {
   const name = chargedCardLabel(card);
-  return name ? `Finishing your earlier purchase on ${name}.` : null;
+  return name ? say("pay.buy.earlierCheckOn", { card: name }) : null;
 }
 
 /** MESITA-4384: what the Apple Pay / Google Pay button needs, or why it
@@ -274,49 +275,9 @@ export async function apiBuyVoucherExpress(
 }
 
 /** What the guest reads when the buy is refused, by the server's code. */
-export const BUY_REFUSAL: Record<string, string> = {
-  sign_in: "Sign in to buy a voucher.",
-  no_account: "This place isn't taking payments yet.",
-  currency_mismatch: "This place can't sell vouchers in its currency yet.",
-  paused: "Voucher sales are paused for a moment. Try again later.",
-  not_available: "This place doesn't sell that voucher.",
-  not_yet: "This voucher isn't on sale yet.",
-  needs_card_payments: "This voucher arrives with card payments.",
-  welcome_used: "You already had your Welcome voucher here.",
-  // MESITA-5134: Small while Welcome is unbought here; a price that moved
-  // since the page drew it (the offer reloads with the new lines).
-  welcome_first: "Your first one here is Welcome: +50%.",
-  price_changed: "Prices here changed. Check the new amounts.",
-  needs_visit: "One per visit. Pay a bill here by card to buy another.",
-  // MESITA-4641: a voucher no longer sold; nothing was charged.
-  voucher_retired: "This voucher isn't sold any more.",
-  below_minimum: "This amount is below the card minimum.",
-  place_cap: "This place can't take more credit for now. Try again later.",
-  // MESITA-5760: the guest's voucher purchases reached the limit. The
-  // screens say when it opens again from retry_at (MESITA-5896); this is
-  // the line with no time.
-  daily_limit: "You've reached the purchase limit for now. Try again later.",
-  in_progress: "Your purchase is already on its way.",
-  // A saved card (MESITA-3552; required since MESITA-4065)
-  card_required: "Add a card to buy credit.",
-  card_not_found: "That card was removed. Choose another card.",
-  card_declined: "Your card was declined. Nothing was charged. Try another card.",
-  card_needs_auth: "This card needs a bank check we can't show. Try another card.",
-  card_failed: "Couldn't charge the card. Nothing was charged. Try again.",
-  stripe_unreachable: "We couldn't reach the bank. Try again.",
-  // Retries after an unknown outcome ran out (MESITA-4065).
-  unconfirmed: "We couldn't confirm the payment. Check Wallet before trying again.",
-  // MESITA-4647: the basket changed while the last payment is unconfirmed.
-  unconfirmedChanged: "We're still checking your last payment. Pay the same vouchers again, or check Wallet.",
-  failed: "Couldn't complete the purchase. Try again.",
-  closed: "That purchase was cancelled. Tap Pay to start over.",
-  // MESITA-5848: a tap answered by the guest's earlier purchase of the same
-  // vouchers, which went through meanwhile. Said beside its receipt.
-  earlier_paid: "Your earlier purchase went through. Nothing new was charged.",
-  // MESITA-4384: express pay's kill switch, flipped while the sheet was open.
-  disabled: "Apple Pay and Google Pay are off right now. Pay with a card.",
-  payments_unavailable: "Payments aren't available right now. Try again later.",
-};
+// The lines live in the catalog (pay.buyRefusal.*, MESITA-5821) and read in
+// the guest's language at the moment they are said.
+export const BUY_REFUSAL: Record<string, string> = sayMap("pay.buyRefusal", ["sign_in", "no_account", "currency_mismatch", "paused", "not_available", "not_yet", "needs_card_payments", "welcome_used", "welcome_first", "price_changed", "needs_visit", "voucher_retired", "below_minimum", "place_cap", "daily_limit", "in_progress", "card_required", "card_not_found", "card_declined", "card_needs_auth", "card_failed", "stripe_unreachable", "unconfirmed", "unconfirmedChanged", "failed", "closed", "earlier_paid", "disabled", "payments_unavailable"]);
 
 /** What a refused buy does (MESITA-3549; MESITA-4065). card_required opens
  *  the card sheet; card_not_found lists the cards again and asks for another;
@@ -764,17 +725,5 @@ export async function apiClaimGift(
 }
 
 /** What the guest reads when sending or taking credit is refused. */
-export const GIFT_REFUSAL: Record<string, string> = {
-  sign_in: "Sign in first.",
-  not_live: "Sending credit isn't open yet.",
-  amount_required: "Type an amount to send.",
-  above_cap: "That's more than one link can carry.",
-  insufficient: "That's more than you can send here.",
-  too_many_open: "You have 10 links waiting here. Take one back first.",
-  taken: "That link was already sent.",
-  gone: "That link isn't here.",
-  claimed: "Someone already took this credit.",
-  taken_back: "Your friend took this credit back.",
-  own_gift: "This is your own link. Send it to a friend.",
-  too_many_tries: "Too many wrong links. Try again in an hour.",
-};
+// In the guest's language (pay.giftRefusal.*, MESITA-5821).
+export const GIFT_REFUSAL: Record<string, string> = sayMap("pay.giftRefusal", ["sign_in", "not_live", "amount_required", "above_cap", "insufficient", "too_many_open", "taken", "gone", "claimed", "taken_back", "own_gift", "too_many_tries"]);

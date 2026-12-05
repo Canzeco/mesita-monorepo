@@ -16,10 +16,12 @@ import { money, type PayPlace } from "@/lib/api/wallet";
 import { billCreditLines } from "@/lib/ticket-rows";
 import { untilLabel } from "@/components/consumer/wallet/WalletLists";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
+import type { TFunction } from "i18next";
 import { useWakeLock } from "@/lib/use-wake-lock";
 import { trackEvent } from "@/lib/analytics/track";
 import { BAD, BOX_TINT, GOOD, MoneyRow, NOT_PAID_REASON, PaySection, PayTitle, StepBody, StepFooter, StepStrip, WAIT } from "./pay-flow";
-import { forgetGuestTab, NETWORK_FAILURE, QUIET_BUTTON_CLASS, readGuestQr, rememberGuestTab, CancelBillButtons } from "./pay-common";
+import { forgetGuestTab, networkFailure, QUIET_BUTTON_CLASS, readGuestQr, rememberGuestTab, CancelBillButtons } from "./pay-common";
 
 // THE GUEST'S BILL (MESITA-3861), at /pay/bill/<id>, after "Show the waiter".
 // MESITA-4813's steps 2 and 3:
@@ -40,6 +42,7 @@ import { forgetGuestTab, NETWORK_FAILURE, QUIET_BUTTON_CLASS, readGuestQr, remem
 // The page reads the bill every two seconds while it's open.
 
 const POLL_MS = 2000;
+/** Product names: English in every language (MESITA-5821). */
 const PREPAY_NAME: Record<string, string> = {
   voucher_200: "Small Bonus",
   voucher_1000: "Medium Bonus",
@@ -68,6 +71,7 @@ export function GuestTabView({
   /** The header's ← (MESITA-4618): while the bill waits, back to Bill. */
   registerBack?: (back: (() => boolean) | null) => void;
 }) {
+  const t = useT();
   const [tab, setTab] = useState(first);
   // MESITA-4813: the Cashback the paid bill earned; undefined = not read yet.
   const [back, setBack] = useState<TabRead["back"]>(undefined);
@@ -219,7 +223,7 @@ export function GuestTabView({
       onPayAgain(tab.place.id);
     } catch (e) {
       const code = e instanceof EFError ? e.code : null;
-      setError((code && TAB_REFUSAL[code]) || NETWORK_FAILURE);
+      setError((code && TAB_REFUSAL[code]) || networkFailure());
       setBusy(false);
     }
   }
@@ -247,13 +251,13 @@ export function GuestTabView({
       onDone();
     } catch (e) {
       const code = e instanceof EFError ? e.code : null;
-      setError((code && TAB_REFUSAL[code]) || NETWORK_FAILURE);
+      setError((code && TAB_REFUSAL[code]) || networkFailure());
       setBusy(false);
       setConfirmCancel(false);
     }
   }
 
-  const placeName = tab.place.name ?? "A Mesita place";
+  const placeName = tab.place.name ?? t("pay.code.aPlace");
   if (live) return <Skeleton className="my-4 min-h-0 w-full flex-1 rounded-2xl" aria-hidden />;
 
   // 7 RECEIPT (MESITA-4135, Pato: "a better design when the tickets are gone
@@ -283,9 +287,9 @@ export function GuestTabView({
               </span>
               <span className="min-w-0 flex-1 truncate text-base font-semibold">{placeName}</span>
             </div>
-            {tab.credit_cents > 0 ? <MoneyRow icon={<Wallet />} label="Paid with your credits" value={m(tab.credit_cents)} /> : null}
-            {tab.cash_bill_cents > 0 ? <MoneyRow icon={<Banknote />} label="Paid to the waiter" value={m(tab.cash_bill_cents)} /> : null}
-            {tip > 0 ? <MoneyRow icon={<HandCoins />} label="Tip" value={m(tip)} /> : null}
+            {tab.credit_cents > 0 ? <MoneyRow icon={<Wallet />} label={t("pay.guest.paidCredits")} value={m(tab.credit_cents)} /> : null}
+            {tab.cash_bill_cents > 0 ? <MoneyRow icon={<Banknote />} label={t("pay.guest.paidWaiter")} value={m(tab.cash_bill_cents)} /> : null}
+            {tip > 0 ? <MoneyRow icon={<HandCoins />} label={t("pay.code.rowTip")} value={m(tip)} /> : null}
             <MoneyRow label="Total" value={m(total)} strong />
             {/* HISTORY IS HISTORY (MESITA-5145): cashback is off in the MVP, so
                 only a bill accepted before the switch, with its frozen rate,
@@ -294,7 +298,7 @@ export function GuestTabView({
               <MoneyRow
                 className={BOX_TINT.cashback}
                 icon={<BadgePercent />}
-                label={`Cashback · ${readyWords(back, now)}`}
+                label={t("pay.guest.cashback", { when: readyWords(back, now, t) })}
                 value={`+${money(back.amount_cents, back.currency)}`}
               />
             ) : null}
@@ -305,7 +309,7 @@ export function GuestTabView({
             ) : null}
             <MoneyRow
               icon={<PenLine />}
-              label="Confirmed by staff"
+              label={t("pay.guest.confirmedByStaff")}
               value={<CircleCheck className={cn("h-5 w-5", GOOD)} aria-label="Confirmed" />}
             />
           </PaySection>
@@ -319,9 +323,9 @@ export function GuestTabView({
               data-guest-prepay-tip
             >
               <span className="min-w-0 flex-1">
-                <span className="block text-base font-semibold tabular-nums">Prepay would have saved you {m(prepay.saving_cents)}</span>
+                <span className="block text-base font-semibold tabular-nums">{t("pay.guest.prepaySaved", { amount: m(prepay.saving_cents) })}</span>
                 <span className="block text-sm tabular-nums">
-                  {PREPAY_NAME[prepay.voucher]}: pay {m(prepay.price_cents)}, get {m(prepay.credit_cents)} for your next visits.
+                  {t("pay.guest.prepayDeal", { name: PREPAY_NAME[prepay.voucher], price: m(prepay.price_cents), credit: m(prepay.credit_cents) })}
                 </span>
               </span>
               <ChevronRight className="h-5 w-5 shrink-0" strokeWidth={2.25} aria-hidden />
@@ -354,8 +358,8 @@ export function GuestTabView({
             <p className="text-muted-foreground mt-1 max-w-xs text-sm">
               {/* MESITA-4524: never "Nothing was charged" on cash the guest may have handed over. */}
               {cash > 0
-                ? "The waiter didn't confirm your payment. If you already paid, show this screen to the staff."
-                : "Nothing was paid"}
+                ? t("pay.guest.notConfirmed")
+                : t("pay.guest.nothingPaid")}
             </p>
           </PaySection>
         </StepBody>
@@ -395,7 +399,7 @@ export function GuestTabView({
               {/* MESITA-4524: past 20 s the guest may leave; the ticket still ends on its own. */}
               {tab.signing && now - Date.parse(tab.updated_at) > 20_000 ? (
                 <p className="text-muted-foreground mt-2 max-w-xs text-sm">
-                  This is taking longer than usual. You can go; your receipt will appear in Tickets.
+                  {t("pay.guest.slow")}
                 </p>
               ) : null}
             </div>
@@ -433,7 +437,7 @@ export function GuestTabView({
             {/* CLEARER (Pato, 2026-11-22, MESITA-4660: "make this clearer"):
                 one instruction, the amount first, then the QR; no numbers of
                 its own inside the ticket's strip. */}
-            <h2 className="w-full shrink-0 text-center text-base font-semibold">Show this to your waiter</h2>
+            <h2 className="w-full shrink-0 text-center text-base font-semibold">{t("pay.code.showWaiter")}</h2>
             {/* The whole bill, never one part of it. */}
             <p className="shrink-0 text-2xl font-semibold tabular-nums" data-guest-sign-total>
               {m(total)}
@@ -441,7 +445,7 @@ export function GuestTabView({
             {/* The part not in cash, under the total: the cash has its own step. */}
             {tab.credit_cents > 0 ? (
               <p className="text-muted-foreground shrink-0 text-sm tabular-nums" data-guest-sign-parts>
-                {m(tab.credit_cents)} from your credits
+                {t("pay.guest.fromCredits", { amount: m(tab.credit_cents) })}
               </p>
             ) : null}
             <div className="flex min-h-[80px] w-full flex-1 items-center justify-center">
@@ -451,7 +455,7 @@ export function GuestTabView({
                 ) : qrFailed ? (
                   <div className="flex flex-col items-center gap-3" data-guest-sign-qr-failed>
                     <p className="text-muted-foreground text-sm" role="alert">
-                      The QR didn&apos;t load.
+                      {t("pay.code.qrFailed")}
                     </p>
                     <button
                       type="button"
@@ -483,12 +487,12 @@ export function GuestTabView({
         {cash > 0 ? (
           <section
             className="flex shrink-0 items-center gap-3 rounded-2xl bg-[#00D66F] px-4 py-3 text-neutral-950"
-            aria-label={`Pay the waiter ${m(cash)}, cash or card`}
+            aria-label={t("pay.guest.payWaiterLabel", { amount: m(cash) })}
             data-guest-sign-cash
           >
             <span className="min-w-0 flex-1 text-left">
-              <span className="block text-base leading-tight font-semibold">Pay the waiter</span>
-              <span className="block text-sm leading-tight">Cash or card</span>
+              <span className="block text-base leading-tight font-semibold">{t("pay.guest.payWaiter")}</span>
+              <span className="block text-sm leading-tight">{t("pay.code.cashOrCard")}</span>
             </span>
             <span className="shrink-0 text-2xl font-semibold tabular-nums">{m(cash)}</span>
           </section>
@@ -496,14 +500,14 @@ export function GuestTabView({
         {/* LAST: THE WAITER CONFIRMS (MESITA-4521: Confirm, never Sign). The
             time left lives here; an unconfirmed bill cancels with nothing
             charged. Reads failing twice: "Reconnecting…". */}
-        <p className="text-muted-foreground flex shrink-0 items-center justify-center gap-2 py-1 text-sm tabular-nums" aria-label="The waiter confirms" data-guest-sign-confirm>
+        <p className="text-muted-foreground flex shrink-0 items-center justify-center gap-2 py-1 text-sm tabular-nums" aria-label={t("pay.guest.waiterConfirms")} data-guest-sign-confirm>
           <Loader2 className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
           <span role="timer" aria-live="off" data-guest-sign-timer>
             {reconnecting ? (
-              "Reconnecting…"
+              t("pay.reconnecting")
             ) : (
               <>
-                Waiting for the waiter to confirm · <span className={cn("font-semibold", closing && WAIT)}>{countdown}</span>
+                {t("pay.guest.waitingConfirm")} · <span className={cn("font-semibold", closing && WAIT)}>{countdown}</span>
               </>
             )}
           </span>
@@ -511,9 +515,9 @@ export function GuestTabView({
       </StepBody>
       <StepFooter strip={3} onCancel={() => setConfirmCancel(true)} cancelDisabled={busy} />
 
-      <LocalDialog open={confirmCancel} onClose={() => setConfirmCancel(false)} ariaLabel="Cancel this bill">
+      <LocalDialog open={confirmCancel} onClose={() => setConfirmCancel(false)} ariaLabel={t("pay.guest.cancelTitle")}>
         <div className="p-5">
-          <p className="text-base font-semibold">Cancel this bill?</p>
+          <p className="text-base font-semibold">{t("pay.guest.cancelTitle")}</p>
           {/* WHAT COMES BACK, PART BY PART (MESITA-4106, Pato: "mention that
               you can get your credits back, but that if you paid with money
               ... your money is gone"). Cancel (consumer-bill-cancel mode
@@ -521,14 +525,14 @@ export function GuestTabView({
               outside Mesita, the one loss. */}
           <ul className="mt-2 flex flex-col gap-1.5 text-sm" data-guest-cancel-parts>
             {tab.credit_cents > 0 ? (
-              <li className="text-muted-foreground">Your {m(tab.credit_cents)} of credits stay in your Wallet.</li>
+              <li className="text-muted-foreground">{t("pay.guest.creditsStay", { amount: m(tab.credit_cents) })}</li>
             ) : null}
             {cash > 0 ? (
               <li className="text-destructive font-semibold">
-                Money you already gave the waiter is not returned by Mesita. Ask the place for it.
+                {t("pay.guest.cashGone")}
               </li>
             ) : null}
-            {tab.credit_cents === 0 && cash === 0 ? <li className="text-muted-foreground">Nothing is paid.</li> : null}
+            {tab.credit_cents === 0 && cash === 0 ? <li className="text-muted-foreground">{t("pay.guest.nothingIsPaid")}</li> : null}
           </ul>
           <CancelBillButtons busy={busy} disabled={busy} onCancel={() => void cancel()} onKeep={() => setConfirmCancel(false)} />
         </div>
@@ -539,8 +543,8 @@ export function GuestTabView({
 
 
 /** When the Cashback can be spent: "ready in 58 min", "ready" once due. */
-function readyWords(back: NonNullable<TabRead["back"]>, now: number): string {
+function readyWords(back: NonNullable<TabRead["back"]>, now: number, tr: TFunction): string {
   const t = back.available_at ? Date.parse(back.available_at) : Number.NaN;
-  if (!back.pending || !Number.isFinite(t)) return "ready";
-  return t > now ? `ready in ${untilLabel(t - now)}` : "ready soon";
+  if (!back.pending || !Number.isFinite(t)) return tr("pay.guest.ready");
+  return t > now ? tr("pay.guest.readyIn", { time: untilLabel(t - now) }) : tr("pay.guest.readySoon");
 }

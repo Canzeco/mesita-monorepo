@@ -41,6 +41,8 @@ import { GiftCardFace, GiftCardMini } from "./GiftCardFace";
 import { PlacePhotoMark } from "./PlaceCredit";
 import { type CreditRow, useWallet } from "./use-wallet";
 import { prepayReturnHref } from "./WalletPickers";
+import { useT } from "@/i18n/useT";
+import { say } from "@/i18n/say";
 
 // SENDING CREDIT TO A FRIEND (MESITA-3292; Pato, 2026-11-06: "word of mouth
 // with value attached … same place only"). A guest sends some of their
@@ -59,7 +61,7 @@ const SECONDARY =
 function refusal(err: unknown, fallback: string, currency = "mxn"): string {
   if (err instanceof EFError) {
     if (err.code === "insufficient" && typeof err.body?.spendable_cents === "number") {
-      return `You can send up to ${money(err.body.spendable_cents, currency)} here.`;
+      return say("pay.send.upTo", { amount: money(err.body.spendable_cents, currency) });
     }
     if (err.code && GIFT_REFUSAL[err.code]) return GIFT_REFUSAL[err.code];
   }
@@ -73,6 +75,7 @@ function refusal(err: unknown, fallback: string, currency = "mxn"): string {
  *  page (Pato: "if not enough money, add shortcut button to redirect to
  *  prepay"). */
 export function SendCreditPage({ placeId }: { placeId: string }) {
+  const t = useT();
   const getSupabase = useLazyBrowserSupabase();
   const router = useRouter();
   const { wallet, credits, failed, reread } = useWallet();
@@ -104,8 +107,8 @@ export function SendCreditPage({ placeId }: { placeId: string }) {
       <Screen title="Send Gift" paper>
         <EmptyState
           icon={Gift}
-          title="Couldn't load your credit"
-          description="Check your connection and try again."
+          title={t("pay.wallet.creditFailed")}
+          description={t("pay.checkConnection")}
           action={{ label: "Try again", onClick: reread }}
         />
       </Screen>
@@ -173,13 +176,13 @@ export function SendCreditPage({ placeId }: { placeId: string }) {
       if (r.token) setLink({ url: giftLink(r.token), cents: r.amount_cents, row: card, giftId: r.gift_id });
       else {
         // A replay: the link went out on the first answer, which was lost.
-        toast("Packed. It's waiting under Send Gift's open gifts.");
+        toast(say("pay.send.replayed"));
         done();
       }
     } catch (err) {
       if (err instanceof EFError && err.code) attempt.current = null;
       setShort(err instanceof EFError && err.code === "insufficient");
-      setError(refusal(err, "Couldn't send. Try again.", currency));
+      setError(refusal(err, say("pay.send.failed"), currency));
     } finally {
       setBusy(false);
     }
@@ -193,9 +196,9 @@ export function SendCreditPage({ placeId }: { placeId: string }) {
     try {
       const r = await apiGetGiftLink(getSupabase(), giftId);
       if (r.token) setLink({ url: giftLink(r.token), cents, row: card, giftId, reopened: true });
-      else toast("This gift's link can't be shown again. Take it back and pack a new one.");
+      else toast(say("pay.send.linkGone"));
     } catch (err) {
-      toast.error(refusal(err, "Couldn't open this gift. Try again."));
+      toast.error(refusal(err, say("pay.send.openFailed")));
       invalidateCached(WALLET_CACHE_KEY);
       reread();
     } finally {
@@ -207,12 +210,12 @@ export function SendCreditPage({ placeId }: { placeId: string }) {
     setOpening(giftId);
     try {
       const r = await apiTakeBackCredit(getSupabase(), giftId);
-      toast.success(`${money(r.amount_cents, r.currency)} is back in your balance.`);
+      toast.success(say("pay.send.backInBalance", { amount: money(r.amount_cents, r.currency) }));
       // Its card left the last read: back to the Loyalty Card, not the keypad.
       if (live) setLink(null);
       else done();
     } catch (err) {
-      toast.error(refusal(err, "Couldn't take it back. Try again."));
+      toast.error(refusal(err, say("pay.send.takeBackFailed")));
     } finally {
       setOpening(null);
       invalidateCached(WALLET_CACHE_KEY);
@@ -221,8 +224,8 @@ export function SendCreditPage({ placeId }: { placeId: string }) {
   }
 
   const copyLink = async (url: string) => {
-    if (await copyToClipboard(url)) toast.success("Link copied");
-    else toast.error("Couldn't copy the link");
+    if (await copyToClipboard(url)) toast.success(say("pay.send.copied"));
+    else toast.error(say("pay.send.copyFailed"));
   };
 
   // THE BRAND'S OWN COLOUR (MESITA-4368, Pato: "buttons of the colour of the
@@ -242,7 +245,7 @@ export function SendCreditPage({ placeId }: { placeId: string }) {
   // Take it back under Done.
   if (link) {
     const amountText = money(link.cents, currency);
-    const message = `A ${amountText} gift card for ${placeName} on Mesita: ${link.url}`;
+    const message = t("pay.send.message", { amount: amountText, place: placeName, url: link.url });
     // Instagram cannot be prefilled from the web. ON A PHONE (MESITA-4392,
     // Pato: "the instagram button must work") the button opens the phone's
     // share sheet with the message: Instagram is in it and sends straight to
@@ -250,8 +253,8 @@ export function SendCreditPage({ placeId }: { placeId: string }) {
     // message while the page has focus, then the link opens the inbox (as
     // /share does) to paste it.
     const copyForInstagram = () => {
-      if (copyWithTextarea(message)) toast.success("Copied: paste it in an Instagram chat");
-      else void copyToClipboard(message).then((ok) => (ok ? toast.success("Copied: paste it in an Instagram chat") : toast.error("Couldn't copy: paste the link yourself")));
+      if (copyWithTextarea(message)) toast.success(say("pay.send.copiedInstagram"));
+      else void copyToClipboard(message).then((ok) => (ok ? toast.success(say("pay.send.copiedInstagram")) : toast.error(say("pay.send.copyYourself"))));
     };
     const shareToInstagram = (e: MouseEvent<HTMLAnchorElement>) => {
       const data = { text: message };
@@ -273,10 +276,10 @@ export function SendCreditPage({ placeId }: { placeId: string }) {
         <div className="flex flex-col items-center pt-6 text-center" data-send-credit-packed>
           <GiftCardFace name={placeName} photo={row.card.photo} amount={amountText} />
           <h2 className="mt-8 text-2xl font-semibold tracking-tight">
-            {link.reopened ? "Send it to one friend." : "Packed! Send it to one friend."}
+            {link.reopened ? t("pay.send.toOneFriend") : t("pay.send.packed")}
           </h2>
           <p className="text-muted-foreground mt-2 max-w-xs text-sm leading-relaxed">
-            The first to open it gets it. Until then you can take it back.
+            {t("pay.send.firstGetsIt")}
           </p>
           {/* ONE TAP PER CHANNEL (MESITA-4352, Pato: "add the shortcuts to
               share with WhatsApp or Instagram or just copy links … include
@@ -307,7 +310,7 @@ export function SendCreditPage({ placeId }: { placeId: string }) {
                   rel="noopener noreferrer"
                   onClick={"onClick" in c ? c.onClick : undefined}
                   className={cls}
-                  aria-label={`Send by ${c.label}`}
+                  aria-label={t("pay.send.sendBy", { channel: c.label })}
                 >
                   {face}
                 </a>
@@ -348,9 +351,9 @@ export function SendCreditPage({ placeId }: { placeId: string }) {
     <PaySection className="flex items-center gap-3 px-4 py-3" data-send-credit-place>
       <PlacePhotoMark photo={row.card.photo} name={placeName} />
       <span className="min-w-0">
-        <span className="text-muted-foreground block text-sm">Send a gift at</span>
+        <span className="text-muted-foreground block text-sm">{t("pay.send.giftAt")}</span>
         <span className="block truncate text-base font-semibold">{placeName}</span>
-        <span className="text-muted-foreground block text-sm tabular-nums">Up to {money(spendableCents, currency)}</span>
+        <span className="text-muted-foreground block text-sm tabular-nums">{t("pay.send.upToAmount", { amount: money(spendableCents, currency) })}</span>
       </span>
     </PaySection>
   );
@@ -369,7 +372,7 @@ export function SendCreditPage({ placeId }: { placeId: string }) {
             <button type="button" className={PRIMARY} onClick={() => setFresh(true)} data-send-credit-new>
               New gift
             </button>
-            <p className="text-muted-foreground text-center text-xs">Or view one that&apos;s waiting.</p>
+            <p className="text-muted-foreground text-center text-xs">{t("pay.send.orView")}</p>
           </div>
         }
       >
@@ -379,7 +382,7 @@ export function SendCreditPage({ placeId }: { placeId: string }) {
               like notifications"; picked A of three): a mini of the wine
               card, the amount and when it was packed, a pill button. The
               whole box is the tap. */}
-          <h2 className="mt-1 px-1 text-lg font-semibold">Waiting for a friend</h2>
+          <h2 className="mt-1 px-1 text-lg font-semibold">{t("pay.send.waitingFriend")}</h2>
           <ul className="flex flex-col gap-3" data-send-credit-open-list>
             {openHere.map((l) => {
               const shareable = l.can_share !== false;
@@ -395,8 +398,8 @@ export function SendCreditPage({ placeId }: { placeId: string }) {
                     <span className="min-w-0 flex-1">
                       <span className="block text-base font-bold tabular-nums">{money(l.amount_cents, currency)}</span>
                       <span className="text-muted-foreground block text-sm">
-                        Packed {entryDate(l.created_at)}
-                        {shareable ? "" : " · link not saved"}
+                        {t("pay.send.packedOn", { date: entryDate(l.created_at) })}
+                        {shareable ? "" : ` · ${t("pay.send.linkNotSaved")}`}
                       </span>
                     </span>
                     <span
@@ -422,13 +425,13 @@ export function SendCreditPage({ placeId }: { placeId: string }) {
         <div className="flex flex-col pt-4" data-send-credit>
           {!canSend ? (
             <p className="text-muted-foreground pt-2 text-center text-sm">
-              {gone ? "This place left Mesita, so its credit can't be sent." : "Sending credit isn't open yet."}
+              {gone ? t("pay.send.placeLeft") : t("pay.giftRefusal.not_live")}
             </p>
           ) : (
             /* Nothing to send yet: say why, and the way to get some. */
             <>
               <p className="text-muted-foreground pt-2 text-center text-sm" data-send-credit-empty>
-                {row.card.pending_cents > 0 ? GIFT_PENDING : `No credit at ${placeName} to send yet.`}
+                {row.card.pending_cents > 0 ? t(GIFT_PENDING) : t("pay.send.noCredit", { place: placeName })}
               </p>
               {buy ? (
                 <PushLink href={buy} className={`${PREPAY} mt-6`} data-send-credit-buy>
@@ -462,7 +465,7 @@ export function SendCreditPage({ placeId }: { placeId: string }) {
           <button type="button" className={PRIMARY} disabled={busy || over || packCents <= 0} onClick={() => void send()}>
             {busy ? "Packing…" : packCents > 0 ? `Pack ${money(packCents, currency)}` : "Pack"}
           </button>
-          <p className="text-muted-foreground text-center text-xs">Into a gift card for one friend.</p>
+          <p className="text-muted-foreground text-center text-xs">{t("pay.send.intoCard")}</p>
         </div>
       }
     >
@@ -473,7 +476,7 @@ export function SendCreditPage({ placeId }: { placeId: string }) {
             <AmountDisplay text={amount} currency={currency} label="Gift" className="mt-1 shrink-0" />
             {error || over ? (
               <p className="text-destructive text-center text-sm" role="alert">
-                {error ?? `You can send up to ${money(spendableCents, currency)} here.`}
+                {error ?? t("pay.send.upTo", { amount: money(spendableCents, currency) })}
               </p>
             ) : null}
             <div className="mt-2 flex h-64 min-h-44 shrink flex-col">
@@ -495,6 +498,7 @@ export function SendCreditPage({ placeId }: { placeId: string }) {
 
 /** A friend's link, opened at /wallet/gift/<token>: what it holds, then Take. */
 export function GiftClaimSheet({ token, onClose, onClaimed }: { token: string | null; onClose: () => void; onClaimed: () => void }) {
+  const t = useT();
   const getSupabase = useLazyBrowserSupabase();
   const [look, setLook] = useState<GiftLook | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -523,7 +527,7 @@ export function GiftClaimSheet({ token, onClose, onClaimed }: { token: string | 
         if (!cancelled) setLook(g);
       })
       .catch((err) => {
-        if (!cancelled) fail(err, "Couldn't open this link. Try again.");
+        if (!cancelled) fail(err, say("pay.send.linkFailed"));
       });
     return () => {
       cancelled = true;
@@ -536,16 +540,16 @@ export function GiftClaimSheet({ token, onClose, onClaimed }: { token: string | 
     setBusy(true);
     try {
       const r = await apiClaimGift(getSupabase(), token);
-      toast.success(`${money(r.amount_cents, r.currency)} of credit is yours.`);
+      toast.success(say("pay.send.yours", { amount: money(r.amount_cents, r.currency) }));
       onClaimed();
     } catch (err) {
-      fail(err, "Couldn't take the credit. Try again.");
+      fail(err, say("pay.send.takeFailed"));
     } finally {
       setBusy(false);
     }
   }
 
-  const name = look?.place?.name ?? "this place";
+  const name = look?.place?.name ?? t("pay.offer.thisPlace");
   let body: ReactNode;
   if (error) {
     body = (
@@ -558,16 +562,16 @@ export function GiftClaimSheet({ token, onClose, onClaimed }: { token: string | 
         ) : null}
       </>
     );
-  } else if (!look) body = <p className="text-muted-foreground text-sm">Opening your link…</p>;
+  } else if (!look) body = <p className="text-muted-foreground text-sm">{t("pay.send.opening")}</p>;
   else if (look.yours || look.status === "claimed") {
-    body = <p className="text-sm">{look.yours ? `This credit is already in your Wallet at ${name}.` : GIFT_REFUSAL.claimed}</p>;
+    body = <p className="text-sm">{look.yours ? t("pay.send.alreadyYours", { place: name }) : GIFT_REFUSAL.claimed}</p>;
   } else if (look.status === "taken_back") body = <p className="text-sm">{GIFT_REFUSAL.taken_back}</p>;
   else if (look.mine) body = <p className="text-sm">{GIFT_REFUSAL.own_gift}</p>;
   else {
     body = (
       <>
         <p className="text-3xl font-semibold tabular-nums">{money(look.amount_cents, look.currency)}</p>
-        <p className="text-muted-foreground mt-1 text-sm">of credit at {name}, from a friend. Spend it there with Pay.</p>
+        <p className="text-muted-foreground mt-1 text-sm">{t("pay.send.fromFriend", { place: name })}</p>
         <button type="button" className={`${PRIMARY} mt-6`} disabled={busy} onClick={() => void take()}>
           {busy ? "Taking…" : "Take the credit"}
         </button>
@@ -580,7 +584,7 @@ export function GiftClaimSheet({ token, onClose, onClaimed }: { token: string | 
       <span className="bg-muted flex h-10 w-10 items-center justify-center rounded-full" aria-hidden>
         <Gift className="h-5 w-5" />
       </span>
-      <h2 className="mt-3 mb-3 text-xl font-semibold">Credit from a friend</h2>
+      <h2 className="mt-3 mb-3 text-xl font-semibold">{t("pay.send.creditFromFriend")}</h2>
       {body}
       {look?.place?.slug ? (
         <Link href={placeHref(look.place.slug)} className="mt-4 block py-2 text-sm font-semibold underline-offset-4 hover:underline">

@@ -242,7 +242,7 @@ export function PlaceCredit({
   // land, just pending"): money still landing here (the server's pending,
   // a bonus's 3 hours).
   const comingCents = Math.max(0, balance?.pending_cents ?? 0);
-  const coming = comingCents > 0 ? `+${money(comingCents, card.currency)} pending` : null;
+  const coming = comingCents > 0 ? t("pay.row.pending", { amount: `+${money(comingCents, card.currency)}` }) : null;
   const removable = onRemove !== undefined && canRemoveLoyaltyCard(balance);
   const pendingKeys = groupKeys(pending);
   return (
@@ -270,7 +270,7 @@ export function PlaceCredit({
           "Loyalty Card" stacked at the bottom left; 80% of the box. */}
       <div
         role="img"
-        aria-label={`Loyalty Card, ${card.name}, ${amount} available${coming ? `, ${coming}` : ""}`}
+        aria-label={`Loyalty Card, ${card.name}, ${t("pay.card.available", { amount })}${coming ? `, ${coming}` : ""}`}
         className="relative mx-auto flex aspect-[1.586] w-4/5 shrink-0 flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-[var(--brand-pink-500)] to-[var(--brand-pink-800)] p-4 text-white shadow-lg"
         data-loyalty-card-amounts
       >
@@ -303,7 +303,7 @@ export function PlaceCredit({
       </div>
       {gone ? (
         <p className="mt-4 text-sm text-white/70" data-loyalty-card-gone>
-          Your credit here stays yours; ask Mesita support to use it.
+          {t("pay.card.gone")}
         </p>
       ) : (
         /* THE ACTIONS, IN THE PAGE (MESITA-3868): under the card, scrolling
@@ -370,8 +370,8 @@ export function PlaceCredit({
             <button
               type="button"
               className={cn(ROUND, "opacity-50")}
-              onClick={() => toast(gift.blocked)}
-              aria-label={`Send Gift: ${gift.blocked}`}
+              onClick={() => toast(t(gift.blocked))}
+              aria-label={`Send Gift: ${t(gift.blocked)}`}
               data-send-credit-open
             >
               <span className={cn(ROUND_FACE, "text-foreground bg-white")}>
@@ -384,13 +384,13 @@ export function PlaceCredit({
       )}
       {held ? (
         <p className="text-muted-foreground mt-4 text-sm" data-loyalty-card-held>
-          Some credit is held by an open payment. It returns when that payment finishes or expires.
+          {t("pay.card.held")}
         </p>
       ) : null}
       </Panel>
       {confirming ? (
         <p className="text-muted-foreground mt-4 text-sm" role="status" data-loyalty-card-confirming>
-          Confirming a payment…
+          {t("pay.card.confirming")}
         </p>
       ) : null}
 
@@ -411,7 +411,7 @@ export function PlaceCredit({
         <Panel title="Pending Bonuses" className="mt-4">
         <div className="flex flex-col gap-2 p-4" data-loyalty-card-pending-boxes>
           {pending.map((g, i) => {
-            const words = pendingWords(g.amount_cents, card.currency, g.kind, g.available_at, now);
+            const words = pendingWords(g.amount_cents, card.currency, g.kind, g.available_at, now, t);
             const to = entryHref(row.placeId, g);
             const box = (
               <PendingBox icon={Clock3}>
@@ -465,10 +465,10 @@ export function PlaceCredit({
       ) : null}
 
       {removable ? (
-        <LocalDialog open={removeOpen} onClose={() => (removing ? undefined : setRemoveOpen(false))} ariaLabel="Remove this Loyalty Card">
+        <LocalDialog open={removeOpen} onClose={() => (removing ? undefined : setRemoveOpen(false))} ariaLabel={t("pay.card.removeTitle")}>
           <div className="flex flex-col px-4 pt-5 pb-8" data-loyalty-card-remove-confirm>
-            <h2 className="text-xl font-semibold">Remove this Loyalty Card?</h2>
-            <p className="text-muted-foreground mt-1 text-sm leading-relaxed">You can add it again any time.</p>
+            <h2 className="text-xl font-semibold">{t("pay.card.removeTitle")}</h2>
+            <p className="text-muted-foreground mt-1 text-sm leading-relaxed">{t("pay.card.removeBody")}</p>
             <div className="mt-4 flex flex-col gap-2">
               <button
                 type="button"

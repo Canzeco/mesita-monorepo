@@ -10,8 +10,9 @@ import { apiGetPayment, money, type PayProof } from "@/lib/api/wallet";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
 import { LiveClock } from "./LiveClock";
-import { isGone, isOpen, NETWORK_FAILURE, QUIET_BUTTON_CLASS } from "./pay-common";
+import { isGone, isOpen, networkFailure, QUIET_BUTTON_CLASS } from "./pay-common";
 
 // THE PROOF (MESITA-3459): the big figure is amount + tip ("MX$300 + MX$30
 // tip" under it), then the place, "Paid · HH:mm", a live clock
@@ -40,6 +41,7 @@ export function ProofView({
   onChange: (p: PayProof) => void;
   onDone: () => void;
 }) {
+  const tr = useT();
   const getSupabase = useLazyBrowserSupabase();
   const refunded = proof.status === "refunded";
   const partly = proof.status === "partly_refunded";
@@ -71,7 +73,7 @@ export function ProofView({
     setRefreshing(true);
     void apiGetPayment(getSupabase(), proof.payment_id)
       .then(onChange)
-      .catch((e) => (isGone(e) ? setGone(true) : toast(NETWORK_FAILURE, { tone: "error" })))
+      .catch((e) => (isGone(e) ? setGone(true) : toast(networkFailure(), { tone: "error" })))
       .finally(() => setRefreshing(false));
   }
 
@@ -145,7 +147,7 @@ export function ProofView({
     return (
       <div className="flex flex-col items-center text-center">
         <div className="border-border bg-card flex w-full flex-col items-center rounded-2xl border px-6 py-6">
-          <p className="text-sm font-semibold" role="status">This payment isn&apos;t on your account</p>
+          <p className="text-sm font-semibold" role="status">{tr("pay.proof.notYours")}</p>
         </div>
         <Button size="lg" className="mt-6 w-full text-base font-semibold" onClick={onDone}>
           Done
@@ -172,36 +174,36 @@ export function ProofView({
         {open ? (
           slow ? (
             <>
-              <p className="text-sm font-semibold" role="status">Still confirming</p>
-              <p className="text-muted-foreground mt-1 text-sm">We&apos;ll show the proof as soon as Stripe answers.</p>
+              <p className="text-sm font-semibold" role="status">{tr("pay.proof.stillConfirming")}</p>
+              <p className="text-muted-foreground mt-1 text-sm">{tr("pay.proof.stripeSlow")}</p>
             </>
           ) : (
             <p className="text-sm font-semibold" role="status">Confirming…</p>
           )
         ) : closed ? (
-          <p className="text-sm font-semibold" role="status">Payment didn&apos;t go through</p>
+          <p className="text-sm font-semibold" role="status">{tr("pay.proof.failed")}</p>
         ) : review ? (
-          <p className="text-sm font-semibold" role="status">We&apos;re checking this payment.</p>
+          <p className="text-sm font-semibold" role="status">{tr("pay.proof.review")}</p>
         ) : !refunded && !seen ? (
-          <p className="text-muted-foreground text-sm font-semibold">Show this to the staff</p>
+          <p className="text-muted-foreground text-sm font-semibold">{tr("pay.proof.showStaff")}</p>
         ) : null}
         <p className="mt-2 text-4xl font-semibold tabular-nums" data-proof-total>
           {m(proof.amount_cents + tip)}
         </p>
         {tip > 0 ? (
           <p className="text-muted-foreground mt-1 text-sm tabular-nums">
-            {m(proof.amount_cents)} + {m(tip)} tip
+            {tr("pay.tab.plusTip", { bill: m(proof.amount_cents), tip: m(tip) })}
           </p>
         ) : null}
         {/* An older receipt may carry a card part (none since MESITA-4708). */}
         {proof.card_cents && proof.credit_cents ? (
           <p className="text-muted-foreground mt-0.5 text-xs tabular-nums">
-            {m(proof.credit_cents)} from credit · {m(proof.card_cents)} by card
+            {tr("pay.proof.parts", { credit: m(proof.credit_cents), card: m(proof.card_cents) })}
           </p>
         ) : null}
         {refundLine ? <p className="text-muted-foreground mt-1 text-sm font-semibold">{refundLine}</p> : null}
         <p className="mt-3 flex items-center justify-center gap-1.5 text-base font-semibold">
-          <span className="min-w-0 truncate">{proof.place_name ?? "A Mesita place"}</span>
+          <span className="min-w-0 truncate">{proof.place_name ?? tr("pay.code.aPlace")}</span>
         </p>
         {paid ? (
           <p
@@ -211,7 +213,7 @@ export function ProofView({
           >
             {seen ? <CheckCircle2 className="h-4 w-4" aria-hidden /> : null}
             {seen ? `Seen · ${clockTime(seen)}` : `Paid · ${clockTime(proof.paid_at as string)}`}
-            {reconnecting && !seen ? <span> · Reconnecting</span> : null}
+            {reconnecting && !seen ? <span> · {tr("pay.proof.reconnecting")}</span> : null}
           </p>
         ) : null}
         {paid && !refunded ? <LiveClock className="mt-1 text-xl" /> : null}
@@ -222,7 +224,7 @@ export function ProofView({
               className={cn("size-40 rounded-xl bg-white p-2 transition", seen && "opacity-40")}
               style={{ width: "max(140px, min(100cqh, 100cqw, 240px))", height: "max(140px, min(100cqh, 100cqw, 240px))" }}
             >
-              <QRCodeSVG value={proof.proof.url} size={240} marginSize={0} style={{ width: "100%", height: "100%" }} aria-label="Payment proof" />
+              <QRCodeSVG value={proof.proof.url} size={240} marginSize={0} style={{ width: "100%", height: "100%" }} aria-label={tr("pay.proof.qrLabel")} />
             </div>
           </div>
         ) : null}
