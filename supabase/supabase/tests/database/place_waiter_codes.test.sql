@@ -169,10 +169,11 @@ select is(
   48, 'a place fills up to 50 active codes');
 select is(public.waiter_code_save(pg_temp.b(), null, 'One more', pg_temp.h('cap99'), null, null)->>'code', 'too_many',
   'the 51st active code is refused');
+-- Two statements: one statement's snapshot does not see the row its own call made.
+insert into r values ('off', public.waiter_code_save(pg_temp.b(), null, 'Kept off', pg_temp.h('cap98'), true, null));
 select is(
-  pg_temp.said(public.waiter_code_save(pg_temp.b(), null, 'Kept off', pg_temp.h('cap98'), true, null)) || ' · '
-  || (public.waiter_code_save(pg_temp.b(), (select id from public.place_waiter_codes where place_id = pg_temp.b() and name = 'Kept off'),
-        null, null, false, null)->>'code'),
+  pg_temp.said((select v from r where k = 'off')) || ' · '
+  || (public.waiter_code_save(pg_temp.b(), (select (v->>'id')::uuid from r where k = 'off'), null, null, false, null)->>'code'),
   'created Kept off · too_many', 'a disabled code can still be made; enabling it would be the 51st: refused');
 select is(
   (select count(*)::integer from public.place_waiter_codes where place_id = pg_temp.b() and disabled_at is null), 50,
