@@ -14,6 +14,7 @@
     "left": "{{count}} to finish",
     "complete": "complete",
     "errorTitle": "Couldn't load your list",
-    "errorLine": "Check your connection and try again."
+    "errorLine": "Check your connection and try again.",
+    "retry": "Try again"
   }
 }

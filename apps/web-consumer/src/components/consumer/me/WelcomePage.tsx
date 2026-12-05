@@ -55,7 +55,7 @@ export function WelcomePage() {
           icon={CircleCheck}
           title={t("welcome.errorTitle")}
           description={t("welcome.errorLine")}
-          action={{ label: "Try again", onClick: reload }}
+          action={{ label: t("welcome.retry"), onClick: reload }}
         />
       ) : (
         <WelcomeListSkeleton />

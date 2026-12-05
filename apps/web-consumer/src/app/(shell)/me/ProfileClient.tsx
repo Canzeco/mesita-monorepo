@@ -14,10 +14,11 @@ import { isOpenVisit, isTicketVisit } from "@/lib/ticket-rows";
 import { welcomeMissing } from "@/lib/welcome-list";
 import { useT } from "@/i18n/useT";
 
-// The Me surface — the identity header, then nine cells in Pato's order
-// (MESITA-3855):
+// The Me surface — the identity header, then ten cells in Pato's order
+// (MESITA-3855; Welcome, MESITA-5748):
 //
 //   header         name and Class; no Instagram (MESITA-4863)
+//   Welcome        first while an item is open, else last before Settings
 //   2              Profile · Class
 //   2              Notifications · Reservations
 //   2              Tickets · Share (MESITA-3885; Share for Gift, MESITA-3940)
@@ -26,7 +27,7 @@ import { useT } from "@/i18n/useT";
 // THE CELLS LIVE IN hub-tiles.tsx, rows and words, with the scroller they sit
 // in: (hub)/loading.tsx draws the same rows while this page loads (Pato,
 // MESITA-2701: "the placeholders must be similar to the page you are
-// loading, like the sizes"). NINE CELLS, AND THAT IS THE WHOLE PAGE.
+// loading, like the sizes"). TEN CELLS, AND THAT IS THE WHOLE PAGE.
 // route-structure T8 pins them.
 //
 // EVERY CELL IS A ROUTE (Pato, MESITA-1789), or Soon and opens nothing

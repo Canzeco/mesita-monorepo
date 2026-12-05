@@ -14,6 +14,7 @@
     "left": "{{count}} por completar",
     "complete": "completo",
     "errorTitle": "No pudimos cargar tu lista",
-    "errorLine": "Revisa tu conexión e inténtalo de nuevo."
+    "errorLine": "Revisa tu conexión e inténtalo de nuevo.",
+    "retry": "Reintentar"
   }
 }
