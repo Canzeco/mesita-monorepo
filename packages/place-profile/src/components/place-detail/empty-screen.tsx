@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Store, type LucideIcon } from "lucide-react";
+import { usePlaceProfileT } from "../../i18n";
 import { cn } from "../../lib/cn";
 import {
   PLACE_EMPTY_ICON_CLASS,
@@ -22,11 +23,11 @@ type PlaceEmptyScreenProps = {
  *  the words whose wrap sets its height are one (Pato, MESITA-2701: "the
  *  placeholders must be similar to the page you are loading, like the
  *  sizes"). */
-export const NO_OVERVIEW: PlaceEmptyScreenProps = {
-  icon: Store,
-  title: "No overview yet",
-  line: "The overview of this place will show up here.",
-};
+// In the guest's language from the place screen's catalog (MESITA-5822).
+export function NoOverviewScreen() {
+  const t = usePlaceProfileT();
+  return <PlaceEmptyScreen icon={Store} title={t("noOverviewTitle")} line={t("noOverviewLine")} />;
+}
 
 // A tab with nothing to show draws this one screen: the Soon tab (Products), a place with no reviews yet (MESITA-2682) and Overview while the
 // profile is created (NO_OVERVIEW). The place scale (MESITA-2636): a grey

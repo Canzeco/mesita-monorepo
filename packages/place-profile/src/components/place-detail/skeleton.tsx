@@ -13,7 +13,7 @@ import {
 import { PlaceTopBar } from "../PlaceTopBar";
 
 import { Box } from "./box";
-import { NO_OVERVIEW, PlaceEmptyScreen } from "./empty-screen";
+import { NoOverviewScreen } from "./empty-screen";
 import {
   PROFILE_ACTIONS_CLASS,
   PLACE_STICKY_BLOCK_CLASS,
@@ -219,7 +219,7 @@ function OverviewSkeleton() {
 /** PlaceDetailBody while it loads: the summary band, the real tab strip
  *  (inert, Overview selected as it opens), then Overview. `creating` is
  *  the opening screen of a Google-only place, whose Overview is the empty
- *  screen: drawn as itself (NO_OVERVIEW, the words PlaceDetailBody shows),
+ *  screen: drawn as itself (NoOverviewScreen, the words PlaceDetailBody shows),
  *  since its two lines are fixed and their wrap sets its height (Pato,
  *  MESITA-2701: "the placeholders must be similar to the page you are
  *  loading, like the sizes"). Callers draw their own top bar and scroller,
@@ -245,7 +245,7 @@ export function PlaceDetailBodySkeleton({
           </div>
           <PlaceTabBar tab="place" onChange={noop} />
         </div>
-        {creating ? <PlaceEmptyScreen {...NO_OVERVIEW} /> : <OverviewSkeleton />}
+        {creating ? <NoOverviewScreen /> : <OverviewSkeleton />}
       </div>
     </div>
   );

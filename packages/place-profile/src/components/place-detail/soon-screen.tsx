@@ -2,6 +2,7 @@
 
 import { BookOpen } from "lucide-react";
 
+import { usePlaceProfileT } from "../../i18n";
 import { PlaceEmptyScreen } from "./empty-screen";
 
 // The Menu tab's Soon screen (Pato, MESITA-2861); Vouchers has its own
@@ -35,22 +36,24 @@ import { PlaceEmptyScreen } from "./empty-screen";
 // "Mesita focuses on table orders or takeaway orders. order and pay,
 // clearer description"): order and pay leads, table or takeaway, then the
 // menu and the asking, then Coming soon.
+// In the guest's language since MESITA-5822; "Smart Menu" stays English,
+// a product name.
 export function SoonScreen() {
+  const t = usePlaceProfileT();
   return (
     <PlaceEmptyScreen
       icon={BookOpen}
       title="Smart Menu"
       items={[
         <span key="lead" className="text-foreground font-semibold">
-          Order and pay from your phone.
+          {t("soonLead")}
         </span>,
-        "At your table or for takeaway.",
+        t("soonWhere"),
         <span key="menu" className="mt-3 block">
-          See photos and videos of every dish, and ask AI about ingredients,
-          calories and more.
+          {t("soonMenu")}
         </span>,
         <span key="soon" className="mt-3 block">
-          Coming soon
+          {t("soonComing")}
         </span>,
       ]}
     />
