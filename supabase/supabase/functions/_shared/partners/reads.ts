@@ -16,10 +16,12 @@
 //                       commission and where it stands
 //   listPartnerPayouts  consumer-partner-payouts-list: the transfers Mesita
 //                       made to the partner's account (the commission rows
-//                       with a transfer id), and a one-time link into
-//                       Stripe's Express dashboard, where the bank payouts
-//                       live. It lists what Mesita knows; it does not copy
-//                       Stripe's payout schedule.
+//                       with a transfer id), and whether Stripe's Express
+//                       dashboard (where the bank payouts live) can be
+//                       opened. The one-time login link is made only when
+//                       the button is tapped (body { dashboard_link: true }),
+//                       never on a read (MESITA-5894). It lists what Mesita
+//                       knows; it does not copy Stripe's payout schedule.
 //
 // Only the caller's own partner row is ever read: every read filters on the
 // partner id that readPartner found for the signed-in guest. No payer name
@@ -41,6 +43,7 @@ import { readAllPages } from "../admin/people.ts";
 import { readPlaces } from "../places/place-read.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
 import {
+  partnerCodeOf,
   type PartnerCodeStatus,
   partnerCodeStatus,
   type PartnerCommissionStatus,
@@ -56,9 +59,11 @@ export type PartnerRow = {
   stripe_livemode: boolean;
   payouts_ready: boolean;
   deactivated_at: string | null;
+  /** When the guest joined; bounds the Stripe account lookup (connect.ts). */
+  created_at?: string | null;
 };
 
-export const PARTNER_COLUMNS = "id, consumer_id, stripe_account_id, stripe_livemode, payouts_ready, deactivated_at";
+export const PARTNER_COLUMNS = "id, consumer_id, stripe_account_id, stripe_livemode, payouts_ready, deactivated_at, created_at";
 
 /** The guest's partner row, or null. Throws on a failed read. */
 export async function readPartner(admin: SupabaseClient, consumerId: string): Promise<PartnerRow | null> {
@@ -103,11 +108,14 @@ export async function readPartnerCodes(admin: SupabaseClient, partnerId: string)
 }
 
 /** The live code, or else the newest one with why it ended; null when the
- *  partner never had one. Pure. */
-export function partnerCodeView(rows: PartnerCodeRow[], now: number): PartnerCodeView | null {
+ *  partner never had one. `partnerLeftAt`: the partner's own deactivated_at;
+ *  a partner who left has no live code (the check refuses it), so their
+ *  code reads deactivated from the earlier of the two ends. Pure. */
+export function partnerCodeView(rows: PartnerCodeRow[], now: number, partnerLeftAt: string | null = null): PartnerCodeView | null {
   const sorted = [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at));
-  const live = sorted.find((r) => partnerCodeStatus(r, now) === "active");
-  const row = live ?? sorted[0];
+  const seen = sorted.map((r) => partnerCodeOf(r, partnerLeftAt));
+  const live = seen.find((r) => partnerCodeStatus(r, now) === "active");
+  const row = live ?? seen[0];
   if (!row) return null;
   const status = partnerCodeStatus(row, now);
   return {
@@ -330,14 +338,23 @@ export function foldTransfers(rows: CommissionRow[]): PartnerTransfer[] {
     );
 }
 
+/** Can the partner open Stripe's Express dashboard? An account in this
+ *  Stripe mode that Stripe says can pay out (a login link is refused to an
+ *  account still onboarding), and a payments key. Pure. */
+export function partnerHasDashboard(partner: PartnerRow, deps: { stripe: StripeCall | null; livemode: boolean }): boolean {
+  return !!deps.stripe && !!partner.stripe_account_id && partner.stripe_livemode === deps.livemode && partner.payouts_ready;
+}
+
 /** consumer-partner-payouts-list's whole reply, after its door.
- *  dashboard_url is a one-time Stripe login link into the Express dashboard
- *  (bank payouts live there), or null when the partner has no account in
- *  this Stripe mode, no payments key is set, or Stripe refuses one (an
- *  account still onboarding).
- *  200 { ok: true, test_mode, transfers: PartnerTransfer[], dashboard_url }
+ *  Body: {} for the read; { dashboard_link: true } when the button is tapped.
+ *
+ *  dashboard says whether the Express dashboard can be opened (no Stripe
+ *  call is made to say it). dashboard_url is a one-time Stripe login link,
+ *  made only on { dashboard_link: true } (a POST to Stripe), else null; null
+ *  too when Stripe refuses one.
+ *  200 { ok: true, test_mode, transfers: PartnerTransfer[], dashboard, dashboard_url }
  *  403 not_partner · 404 not_available · 500 */
-export async function listPartnerPayouts(deps: PartnerReadDeps, user: AuthedUser): Promise<Response> {
+export async function listPartnerPayouts(deps: PartnerReadDeps, user: AuthedUser, body: Record<string, unknown> = {}): Promise<Response> {
   const fn = "consumer-partner-payouts-list";
   const partner = await partnerOrRefusal(deps.admin, user, fn);
   if (partner instanceof Response) return partner;
@@ -348,8 +365,9 @@ export async function listPartnerPayouts(deps: PartnerReadDeps, user: AuthedUser
     console.error(`[${fn}] ${user.id}: ${errorMessage(err)}`);
     return json({ ok: false, error: "The payouts could not be read" }, 500);
   }
+  const dashboard = partnerHasDashboard(partner, deps);
   let dashboardUrl: string | null = null;
-  if (deps.stripe && partner.stripe_account_id && partner.stripe_livemode === deps.livemode) {
+  if (body.dashboard_link === true && dashboard && deps.stripe) {
     try {
       const link = await deps.stripe("POST", `accounts/${partner.stripe_account_id}/login_links`);
       dashboardUrl = typeof link.url === "string" ? link.url : null;
@@ -357,5 +375,5 @@ export async function listPartnerPayouts(deps: PartnerReadDeps, user: AuthedUser
       console.warn(`[${fn}] ${user.id}: login link ${errorMessage(err)}`);
     }
   }
-  return json({ ok: true, test_mode: !deps.livemode, transfers, dashboard_url: dashboardUrl });
+  return json({ ok: true, test_mode: !deps.livemode, transfers, dashboard, dashboard_url: dashboardUrl });
 }

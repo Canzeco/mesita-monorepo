@@ -95,6 +95,7 @@ Deno.test("the list returns each partner with their codes, statuses and totals",
       id: PARTNER,
       consumer_id: PARTNER_ACCOUNT,
       stripe_account_id: "acct_1",
+      stripe_livemode: false,
       payouts_ready: true,
       created_at: "2026-11-01T00:00:00Z",
       deactivated_at: null,
@@ -104,6 +105,7 @@ Deno.test("the list returns each partner with their codes, statuses and totals",
       id: "66666666-6666-4666-8666-666666666666",
       consumer_id: null,
       stripe_account_id: null,
+      stripe_livemode: false,
       payouts_ready: false,
       created_at: "2026-10-01T00:00:00Z",
       deactivated_at: null,
@@ -153,7 +155,7 @@ Deno.test("the list returns each partner with their codes, statuses and totals",
 
 Deno.test("a commission is counted on its own partner's code only", () => {
   const out = foldPartners(
-    [{ id: PARTNER, consumer_id: null, stripe_account_id: "acct_2", payouts_ready: false, created_at: "2026-11-01T00:00:00Z", deactivated_at: null, consumer: null }],
+    [{ id: PARTNER, consumer_id: null, stripe_account_id: "acct_2", stripe_livemode: false, payouts_ready: false, created_at: "2026-11-01T00:00:00Z", deactivated_at: null, consumer: null }],
     [{ id: CODE_ID, code: "MESA2026", partner_id: PARTNER, created_at: "2026-11-01T00:00:00Z", expires_at: "2027-11-01T00:00:00Z", deactivated_at: null, deactivated_by: null }],
     [commission({ partner_id: "77777777-7777-4777-8777-777777777777" })],
     NOW,
@@ -161,6 +163,32 @@ Deno.test("a commission is counted on its own partner's code only", () => {
   assertEquals(out[0].stripe_status, "onboarding");
   assertEquals(out[0].purchases, 0);
   assertEquals(out[0].commissions, [], "another partner's commission is never listed here");
+});
+
+Deno.test("a partner who left: their live code reads deactivated from when they left; an account of the other Stripe mode reads none", () => {
+  const LEFT = "2026-12-01T00:00:00Z";
+  const out = foldPartners(
+    [{ id: PARTNER, consumer_id: PARTNER_ACCOUNT, stripe_account_id: "acct_live", stripe_livemode: true, payouts_ready: true, created_at: "2026-11-01T00:00:00Z", deactivated_at: LEFT, consumer: null }],
+    [
+      { id: CODE_ID, code: "MESA2026", partner_id: PARTNER, created_at: "2026-11-15T00:00:00Z", expires_at: "2027-11-15T00:00:00Z", deactivated_at: null, deactivated_by: null },
+      { id: OTHER_CODE_ID, code: "OLD2026", partner_id: PARTNER, created_at: "2026-11-01T00:00:00Z", expires_at: "2027-11-01T00:00:00Z", deactivated_at: "2026-11-10T00:00:00Z", deactivated_by: "admin" },
+    ],
+    [],
+    NOW,
+    false,
+  );
+  const [live, old] = out[0].codes;
+  assertEquals([live.code, live.status, live.deactivated_at, live.deactivated_by], ["MESA2026", "deactivated", LEFT, null]);
+  assertEquals([old.code, old.status, old.deactivated_at, old.deactivated_by], ["OLD2026", "deactivated", "2026-11-10T00:00:00Z", "admin"], "an earlier deactivation stays");
+  assertEquals(out[0].stripe_status, "none", "a live account read by a test-mode server");
+  const live2 = foldPartners(
+    [{ id: PARTNER, consumer_id: null, stripe_account_id: "acct_live", stripe_livemode: true, payouts_ready: true, created_at: "2026-11-01T00:00:00Z", deactivated_at: null, consumer: null }],
+    [],
+    [],
+    NOW,
+    true,
+  );
+  assertEquals(live2[0].stripe_status, "ready");
 });
 
 Deno.test("a failed read is a 500, never a partial list", async () => {
@@ -183,6 +211,10 @@ type StoredCode = {
   deactivated_by: string | null;
 };
 
+/** The database's clock, a few seconds behind the function's: the stamp a
+ *  deactivate stores is this one, never the function's (MESITA-5894). */
+const DB_CLOCK = "2026-12-05T11:59:57.000Z";
+
 /** A database with one live code; updates and ledger inserts change it. */
 function liveDb() {
   const code: StoredCode = {
@@ -195,6 +227,7 @@ function liveDb() {
     deactivated_by: null,
   };
   const events: Array<Record<string, unknown>> = [];
+  const sent: Array<Record<string, unknown>> = [];
   const table = (op: FakeOp): FakeResult => {
     if (op.table === "admin_operator_events" && op.kind === "insert") {
       events.push(op.payload as Record<string, unknown>);
@@ -204,24 +237,28 @@ function liveDb() {
     const hit = op.filters.id === code.id || op.filters.code === code.code;
     if (op.kind === "update") {
       if (!hit || (op.filters["deactivated_at:is"] === null && code.deactivated_at !== null)) return { data: null };
-      Object.assign(code, op.payload);
+      sent.push(op.payload as Record<string, unknown>);
+      // Postgres reads the input 'now' as its own clock.
+      const p = op.payload as Record<string, unknown>;
+      Object.assign(code, p, p.deactivated_at === "now" ? { deactivated_at: DB_CLOCK } : {});
       return { data: { ...code } };
     }
     if (!hit) return { data: null };
     return { data: { ...code, partner: { consumer_id: PARTNER_ACCOUNT, deactivated_at: null } } };
   };
-  return { code, events, ...fakeAdmin({ table }) };
+  return { code, events, sent, ...fakeAdmin({ table }) };
 }
 
 Deno.test("after a deactivate the code check answers not_found, and the partner can make a new code from that moment", async () => {
   const db = liveDb();
   assertEquals((await checkPartnerCode(db.client, { code: "MESA2026", payerId: PAYER }, NOW)).status, "ok");
 
-  const res = await deactivatePartnerCode(db.client, { id: ADMIN }, { code_id: CODE_ID }, NOW);
+  const res = await deactivatePartnerCode(db.client, { id: ADMIN }, { code_id: CODE_ID });
   assertEquals(res.status, 200);
   const body = await res.json();
-  assertEquals(body, { ok: true, code_id: CODE_ID, code: "MESA2026", deactivated_at: new Date(NOW).toISOString(), already: false });
+  assertEquals(body, { ok: true, code_id: CODE_ID, code: "MESA2026", deactivated_at: DB_CLOCK, already: false });
   assertEquals(db.code.deactivated_by, "admin");
+  assertEquals(db.sent[0].deactivated_at, "now", "the database stamps the time, not the function");
 
   assertEquals(await checkPartnerCode(db.client, { code: "mesa2026", payerId: PAYER }, NOW + 1), { status: "not_found" });
 
@@ -234,7 +271,7 @@ Deno.test("after a deactivate the code check answers not_found, and the partner 
 
 Deno.test("a deactivate writes one admin_operator_events row naming the admin and the code", async () => {
   const db = liveDb();
-  await deactivatePartnerCode(db.client, { id: ADMIN }, { code_id: CODE_ID }, NOW);
+  await deactivatePartnerCode(db.client, { id: ADMIN }, { code_id: CODE_ID });
   assertEquals(db.events.length, 1);
   assertEquals(db.events[0].actor_user_id, ADMIN);
   assertEquals(db.events[0].verb, "update");
@@ -245,21 +282,21 @@ Deno.test("a deactivate writes one admin_operator_events row naming the admin an
 
 Deno.test("deactivating twice is harmless: the first time stays, nothing more is logged", async () => {
   const db = liveDb();
-  await deactivatePartnerCode(db.client, { id: ADMIN }, { code_id: CODE_ID }, NOW);
-  const again = await deactivatePartnerCode(db.client, { id: ADMIN }, { code_id: CODE_ID }, NOW + 60_000);
+  await deactivatePartnerCode(db.client, { id: ADMIN }, { code_id: CODE_ID });
+  const again = await deactivatePartnerCode(db.client, { id: ADMIN }, { code_id: CODE_ID });
   assertEquals(again.status, 200);
   const body = await again.json();
   assertEquals(body.already, true);
-  assertEquals(body.deactivated_at, new Date(NOW).toISOString());
-  assertEquals(db.code.deactivated_at, new Date(NOW).toISOString());
+  assertEquals(body.deactivated_at, DB_CLOCK);
+  assertEquals(db.code.deactivated_at, DB_CLOCK);
   assertEquals(db.events.length, 1);
 });
 
 Deno.test("two deactivates at once: one changes the code and logs, the other answers already", async () => {
   const db = liveDb();
   const answers = await Promise.all([
-    deactivatePartnerCode(db.client, { id: ADMIN }, { code_id: CODE_ID }, NOW),
-    deactivatePartnerCode(db.client, { id: ADMIN }, { code_id: CODE_ID }, NOW + 1),
+    deactivatePartnerCode(db.client, { id: ADMIN }, { code_id: CODE_ID }),
+    deactivatePartnerCode(db.client, { id: ADMIN }, { code_id: CODE_ID }),
   ]);
   const bodies = await Promise.all(answers.map((r) => r.json()));
   assertEquals(bodies.map((b) => b.already).sort(), [false, true]);
@@ -268,10 +305,10 @@ Deno.test("two deactivates at once: one changes the code and logs, the other ans
 
 Deno.test("an unknown code id answers 404; a malformed one 400; neither logs", async () => {
   const db = liveDb();
-  const unknown = await deactivatePartnerCode(db.client, { id: ADMIN }, { code_id: OTHER_CODE_ID }, NOW);
+  const unknown = await deactivatePartnerCode(db.client, { id: ADMIN }, { code_id: OTHER_CODE_ID });
   assertEquals(unknown.status, 404);
   assertEquals((await unknown.json()).code, "not_found");
-  const bad = await deactivatePartnerCode(db.client, { id: ADMIN }, { code_id: "MESA2026" }, NOW);
+  const bad = await deactivatePartnerCode(db.client, { id: ADMIN }, { code_id: "MESA2026" });
   assertEquals(bad.status, 400);
   assertEquals(db.events.length, 0);
   assertEquals(db.code.deactivated_at, null);
