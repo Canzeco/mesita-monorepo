@@ -946,6 +946,14 @@ verify_jwt = true
 [functions.business-partner-code-check]
 verify_jwt = true
 
+# MESITA-5722: the partners site connects the guest's Stripe account (transfers
+# only) and reads whether their payouts are ready.
+[functions.consumer-partner-onboarding-start]
+verify_jwt = true
+
+[functions.consumer-partner-get]
+verify_jwt = true
+
 # MESITA-5726: Admin › Manage › Partners reads every partner, code and
 # commission, and turns a code off.
 [functions.admin-partners-list]
