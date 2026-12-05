@@ -61,16 +61,43 @@ export type CreditLineOption = {
    *  not be read. The dialog says why in the owner's language from it
    *  (MESITA-5955); closed_reason is the server's English. */
   needs_usd_cents?: number | null;
+  /** Why the size is closed, as a code (MESITA-5956): `needs_smaller` (the
+   *  size in needs_usd_cents first) or `lines_unread`; absent from an older
+   *  server. */
+  closed_code?: "needs_smaller" | "lines_unread" | null;
 };
 
-/** Why a closed size is closed, as a catalog key and its values (MESITA-5955):
- *  the size below it to be approved first, else the lines that could not be
- *  read (a closed size with no size named), else the plain "not open yet". */
+/** The sentence a size the place cannot request yet reads, in the owner's
+ *  language (MESITA-5956): the dialog's closed sizes and the size_locked
+ *  refusal both say it from the two amounts. */
+function sizeOpensOnce(usdCents: number, needsUsdCents: number): { key: string; values: Record<string, string> } {
+  return { key: "credit.sizeOpensOnce", values: { amount: money(usdCents, "USD"), needs: money(needsUsdCents, "USD") } };
+}
+
+/** Why a closed size is closed, as a catalog key and its values (MESITA-5955),
+ *  read by the server's code (MESITA-5956): the size below it to be approved
+ *  first, the lines that could not be read, else the plain "not open yet".
+ *  An older server sends no code: a size named reads as needs_smaller, a
+ *  sentence with no size as lines_unread. */
 export function closedReason(o: CreditLineOption): { key: string; values: Record<string, string> } {
-  const amount = money(o.usd_cents, "USD");
-  if (typeof o.needs_usd_cents === "number") return { key: "credit.sizeOpensOnce", values: { amount, needs: money(o.needs_usd_cents, "USD") } };
-  if (o.closed_reason) return { key: "credit.linesUnread", values: {} };
-  return { key: "credit.sizeClosed", values: { amount } };
+  const code = o.closed_code ?? (typeof o.needs_usd_cents === "number" ? "needs_smaller" : o.closed_reason ? "lines_unread" : null);
+  if (code === "needs_smaller" && typeof o.needs_usd_cents === "number") return sizeOpensOnce(o.usd_cents, o.needs_usd_cents);
+  if (code === "lines_unread") return { key: "credit.linesUnread", values: {} };
+  return { key: "credit.sizeClosed", values: { amount: money(o.usd_cents, "USD") } };
+}
+
+/** The size_locked refusal in the owner's language (MESITA-5956): the server
+ *  names the size to hold first (`needs_usd_cents`); the server's English
+ *  sentence only when it names none. */
+export function sizeLockedSentence(
+  r: { error: string; extra?: Record<string, unknown> | null },
+  usdCents: number | null,
+  t: TFunction = EN_T,
+): string {
+  const needs = r.extra?.needs_usd_cents;
+  if (typeof needs !== "number" || usdCents === null) return r.error;
+  const s = sizeOpensOnce(usdCents, needs);
+  return t(s.key, s.values);
 }
 
 /** Whether the dialog offers this size (MESITA-5686). */
@@ -186,8 +213,14 @@ export function retryDay(retryAt: string | null | undefined, language: string): 
 const stay = { close: false, openTerms: false, pageError: null } as const;
 
 /** `shown`: the keys of the questions the dialog draws. A refused answer
- *  for a question that is not drawn means the list changed under the dialog. */
-export function afterSend(r: SendResult, shown: readonly string[] = []): AfterSend {
+ *  for a question that is not drawn means the list changed under the dialog.
+ *  `sent`: the size sent and the caller's `t`, so a size_locked refusal reads
+ *  in the owner's language (MESITA-5956). */
+export function afterSend(
+  r: SendResult,
+  shown: readonly string[] = [],
+  sent: { usdCents: number | null; t?: TFunction } = { usdCents: null },
+): AfterSend {
   if (r.ok) return { close: true, newRequestId: true, refresh: true, openTerms: false, dialogError: null, pageError: null };
   if (r.code === "rate_changed" && r.extra) {
     return { ...stay, newRequestId: true, refresh: true, dialogError: r.error };
@@ -203,7 +236,7 @@ export function afterSend(r: SendResult, shown: readonly string[] = []): AfterSe
   // MESITA-5686: the size is not open to this place (the page was older than
   // a decision). Refetch so the dialog greys it; nothing was stored.
   if (r.code === "size_locked") {
-    return { ...stay, newRequestId: false, refresh: true, dialogError: r.error };
+    return { ...stay, newRequestId: false, refresh: true, dialogError: sizeLockedSentence(r, sent.usdCents, sent.t) };
   }
   // MESITA-5766: the month's requests are used. Nothing was stored; the
   // dialog stays open with the sentence.

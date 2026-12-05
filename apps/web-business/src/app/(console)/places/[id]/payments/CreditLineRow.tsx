@@ -152,6 +152,7 @@ export function useCreditLines({
     const next = afterSend(
       r.ok ? { ok: true } : { ok: false, error: r.error, code: r.code, extra: "extra" in r ? r.extra : null },
       questions.map((q) => q.key),
+      { usdCents: option.usd_cents, t },
     );
     if (next.openTerms) setTermsRefusedTick((n) => n + 1);
     const traced = (msg: string) => (!r.ok && (r.code === null || !KNOWN.has(r.code)) ? `${msg} (request ${requestId.slice(0, 8)})` : msg);
