@@ -72,5 +72,8 @@
   "testBand": "Sandbox de Stripe: los clientes pagan con tarjetas de prueba.",
   "inCredits": "{{amount}} en crédito",
   "markReceived": "¿Marcar {{amount}} como recibido?",
-  "loadError": "Offers no cargó."
+  "loadError": "Offers no cargó.",
+  "storyLine": "Un cliente que publica una Historia pública etiquetando al lugar y se la muestra al mesero recibe este crédito aquí, 3 horas después de cerrar la cuenta. Una vez al día por cliente.",
+  "storyFoot": "El mesero marca Publicó una Historia en la cuenta pagada. El crédito es del lugar y sale de su línea de crédito como cualquier otro.",
+  "storyOff": "Apagado"
 }

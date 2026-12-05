@@ -501,7 +501,23 @@ export type PlacePayments = {
   credit_lines: CreditLineView[] | null;
   /** MESITA-5409: the request box (today's rate, the catalog, the fee, the terms). */
   credit_line_catalog: CreditLineCatalog | null;
+  /** MESITA-5960: the Story Reward (Off or one of `options`, centavos of
+   *  MXN); null while the server has it off or the place is not in MXN
+   *  (the card hides). */
+  post_reward: StoryReward | null;
 };
+
+/** MESITA-5960: the place's Story Reward and the amounts it may pick. */
+export type StoryReward = { cents: number | null; options: number[] };
+
+function readStoryReward(v: unknown): StoryReward | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as { cents?: unknown; options?: unknown };
+  if (!Array.isArray(o.options)) return null;
+  const options = o.options.filter((n): n is number => typeof n === "number");
+  if (options.length === 0) return null;
+  return { cents: typeof o.cents === "number" && options.includes(o.cents) ? o.cents : null, options };
+}
 
 /** MESITA-5134: the one package, in basis points. `returning_bps` is the
  *  cashback (a renamed key resets live config). */
@@ -619,6 +635,7 @@ export async function getPlacePayments(placeId: string, lang?: ConsoleLanguage):
       credit_limit: readCreditLimit(r.data.credit_limit),
       credit_lines: readCreditLines((r.data as { credit_lines?: unknown }).credit_lines),
       credit_line_catalog: catalogWithQuestionnaire(r.data),
+      post_reward: readStoryReward((r.data as { post_reward?: unknown }).post_reward),
     },
   };
 }
@@ -768,6 +785,15 @@ export async function setPlacePayment(placeId: string, key: PaymentKey, enabled:
   const r = await efInvoke<{ settings: PaymentSettings }>("business-payment-set", { place_id: placeId, key, enabled });
   if (!r.ok) return fail(r);
   return { ok: true, data: r.data.settings };
+}
+
+/** MESITA-5960: the Story Reward, Off (null) or one of its options. Only who
+ *  manages the place; 404 `not_available` while the server has it off. */
+export async function setStoryReward(placeId: string, cents: number | null): Promise<Result<StoryReward>> {
+  const r = await efInvoke<{ post_reward: unknown }>("business-payment-set", { place_id: placeId, key: "post_reward", cents });
+  if (!r.ok) return fail(r);
+  const view = readStoryReward(r.data.post_reward);
+  return view ? { ok: true, data: view } : { ok: false, error: "Couldn't save the Story Reward. Try again.", code: "internal" };
 }
 
 // ── Waiter codes (MESITA-5767 doors, MESITA-5796 list) ──────────────────

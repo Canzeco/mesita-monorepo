@@ -72,5 +72,8 @@
   "testBand": "Sandbox do Stripe: os clientes pagam com cartões de teste.",
   "inCredits": "{{amount}} em crédito",
   "markReceived": "Marcar {{amount}} como recebido?",
-  "loadError": "Offers não carregou."
+  "loadError": "Offers não carregou.",
+  "storyLine": "Um cliente que publica um Story público marcando o lugar e mostra ao garçom recebe este crédito aqui, 3 horas depois de fechar a conta. Uma vez por dia por cliente.",
+  "storyFoot": "O garçom marca Publicou um Story na conta paga. O crédito é do lugar e sai da sua linha de crédito como qualquer outro.",
+  "storyOff": "Desligado"
 }

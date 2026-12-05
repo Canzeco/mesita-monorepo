@@ -72,5 +72,8 @@
   "testBand": "Stripe sandbox: guests pay with test cards.",
   "inCredits": "{{amount}} in credits",
   "markReceived": "Mark {{amount}} received?",
-  "loadError": "Offers didn't load."
+  "loadError": "Offers didn't load.",
+  "storyLine": "A guest who posts a public Story tagging the place and shows the waiter gets this credit here, 3 hours after the bill closes. Once a day per guest.",
+  "storyFoot": "The waiter ticks Posted a Story on the paid bill. The credit is the place's, drawn on its credit line like any other.",
+  "storyOff": "Off"
 }

@@ -41,6 +41,8 @@
 //                                            cash waiting for Received, then
 //                                            the waiter codes (./WaiterCodes,
 //                                            MESITA-5796)
+//   Story Reward       #story-reward       · ./StoryRewardCard (MESITA-5960),
+//                                            only while the server sends it
 // A SWITCH SAVES AT ONCE (business-payment-set, one key a call): pending
 // while it saves; a refusal (a code from the server) leaves it where it was
 // and shows the server's sentence; an unknown outcome (no answer, or 500
@@ -63,6 +65,7 @@ import { CheckCircleIcon, CircleIcon, CoinsIcon, ConfettiIcon, GaugeIcon, Receip
 import { Card } from "@/components/shell/Page";
 import { ACTION, BUY_CREDITS, BUY_CREDITS_TINT, PAY_BILL, QUIET, STRIPE_BAR, TEXT, VALUE, WAITING } from "./rows";
 import { openStripe, StripeRow } from "./StripeRow";
+import { StoryRewardCard } from "./StoryRewardCard";
 import { VoucherSplit } from "./VoucherSplit";
 import { WaiterCodes } from "./WaiterCodes";
 import { headline, type CreditLineView } from "@/lib/credit-lines";
@@ -505,6 +508,9 @@ export function PaymentsPanel({
           </footer>
         </Card>
       </div>
+
+      {/* STORY REWARD (MESITA-5960): only while the server offers it. */}
+      {initial.post_reward ? <StoryRewardCard placeId={placeId} initial={initial.post_reward} canEdit={canEdit} onError={setError} /> : null}
 
       {askingOff ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onClick={() => setAskingOff(null)} onKeyDown={(e) => e.key === "Escape" && setAskingOff(null)}>
