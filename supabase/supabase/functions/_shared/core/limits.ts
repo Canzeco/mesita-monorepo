@@ -26,19 +26,21 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 export type LimitInfo = {
   /** What one take is, in the console's words. */
   counts: string;
-  /** What the subject is: whose count it is. */
+  /** What the subject is: whose count it is. Never the window: the window
+   *  is the row's (app_limits.window_seconds, Pato's to edit) and the
+   *  console says it beside the number (MESITA-5896). */
   per: string;
 };
 
 /** Every limit that exists. A name that is not here is not a limit. */
 export const LIMITS = {
-  voucher_buys_per_guest_day: { counts: "Voucher purchases", per: "guest, a day" },
-  pay_bill_checkouts_per_guest_hour: { counts: "Pay Bill checkouts", per: "guest, an hour" },
+  voucher_buys_per_guest_day: { counts: "Voucher purchases", per: "guest" },
+  pay_bill_checkouts_per_guest_hour: { counts: "Pay Bill checkouts", per: "guest" },
   waiter_code_wrong_tries_per_checkout: { counts: "Wrong waiter-code tries", per: "checkout" },
-  sign_in_codes_per_phone_hour: { counts: "Sign-in code requests", per: "phone number, an hour" },
+  sign_in_codes_per_phone_hour: { counts: "Sign-in code requests", per: "phone number" },
   partner_code_checks_per_session: { counts: "Partner-code checks", per: "session" },
-  places_added_per_account_day: { counts: "Places added", per: "account, a day" },
-  credit_requests_per_place_month: { counts: "Credit requests", per: "place, a month" },
+  places_added_per_account_day: { counts: "Places added", per: "account" },
+  credit_requests_per_place_month: { counts: "Credit requests", per: "place" },
 } as const satisfies Record<string, LimitInfo>;
 
 export type LimitKey = keyof typeof LIMITS;

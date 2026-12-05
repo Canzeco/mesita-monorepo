@@ -15,9 +15,20 @@
 // scrolling table at 375 px. Below md the hits, the suspended guests and the
 // closed tickets are stacked rows; from md they are the kit Table. A failed
 // read shows only its notice with Reload, never a notice and an empty state.
+//
+// MESITA-5896: each limit's name says what it counts and whose count it is
+// ("Voucher purchases per guest"); its window is said once, beside the
+// number. The limits grid is an ARIA table, its column labels read by a
+// screen reader. A reinstatement whose re-read fails marks that guest
+// reinstated on the page and says the list may be out of date, with Reload.
 
 import { useState } from "react";
-import { ClockCounterClockwiseIcon, GaugeIcon, ProhibitIcon, UserMinusIcon } from "@phosphor-icons/react";
+import {
+  ClockCounterClockwiseIcon,
+  GaugeIcon,
+  ProhibitIcon,
+  UserMinusIcon,
+} from "@phosphor-icons/react";
 import {
   Button,
   Chip,
@@ -77,11 +88,20 @@ function count(n: number, one: string, many: string): string {
 
 /** The phone list frame the hits, suspensions and closures share below md. */
 const STACK_CLASS = "divide-border flex flex-col divide-y md:hidden";
-const STACK_ROW_CLASS = "flex min-w-0 flex-col gap-1 py-3 text-sm first:pt-0 last:pb-0";
+const STACK_ROW_CLASS =
+  "flex min-w-0 flex-col gap-1 py-3 text-sm first:pt-0 last:pb-0";
 
-function LimitsCard({ initial, loadError }: { initial: Limits | null; loadError: string | null }) {
+function LimitsCard({
+  initial,
+  loadError,
+}: {
+  initial: Limits | null;
+  loadError: string | null;
+}) {
   const [data, setData] = useState(initial);
-  const [error, setError] = useState<string | null>(loadError ? `Couldn't load the limits: ${loadError}` : null);
+  const [error, setError] = useState<string | null>(
+    loadError ? `Couldn't load the limits: ${loadError}` : null,
+  );
   const [stale, setStale] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, number>>({});
   const [pending, setPending] = useState<string | null>(null);
@@ -98,7 +118,10 @@ function LimitsCard({ initial, loadError }: { initial: Limits | null; loadError:
     setError(null);
   };
 
-  const save = async (limit: AdminLimit, change: { max?: number; enabled?: boolean }) => {
+  const save = async (
+    limit: AdminLimit,
+    change: { max?: number; enabled?: boolean },
+  ) => {
     if (!limit.updated_at) return;
     setPending(limit.key);
     setError(null);
@@ -114,17 +137,26 @@ function LimitsCard({ initial, loadError }: { initial: Limits | null; loadError:
         ? {
             ...d,
             limits: d.limits.map((l) =>
-              l.key === limit.key ? { ...l, max: r.limit.max, enabled: r.limit.enabled, updated_at: r.limit.updated_at } : l,
+              l.key === limit.key
+                ? {
+                    ...l,
+                    max: r.limit.max,
+                    enabled: r.limit.enabled,
+                    updated_at: r.limit.updated_at,
+                  }
+                : l,
             ),
           }
         : d,
     );
     // A switch save leaves an unsaved number in place; only a number save clears it.
-    if (change.max !== undefined) setDrafts(({ [limit.key]: _done, ...rest }) => rest);
+    if (change.max !== undefined)
+      setDrafts(({ [limit.key]: _done, ...rest }) => rest);
     setSaved(limit.key);
   };
 
-  const nameOf = (key: string) => data?.limits.find((l) => l.key === key)?.name ?? key;
+  const nameOf = (key: string) =>
+    data?.limits.find((l) => l.key === key)?.name ?? key;
   const busy = pending !== null;
 
   return (
@@ -133,14 +165,23 @@ function LimitsCard({ initial, loadError }: { initial: Limits | null; loadError:
         icon={<GaugeIcon aria-hidden />}
         title="Limits"
         subtitle="Each one counts an action inside its window. Past the number, the app refuses the action and logs a hit. A saved number counts from the next action."
-        right={data && data.limits.length > 0 ? <Chip>{count(data.limits.length, "limit", "limits")}</Chip> : null}
+        right={
+          data && data.limits.length > 0 ? (
+            <Chip>{count(data.limits.length, "limit", "limits")}</Chip>
+          ) : null
+        }
       >
         {error ? (
           <Notice tone={stale ? "warning" : "error"} className="mt-4">
             <span className="flex flex-wrap items-center gap-3">
               <span className="min-w-0 break-words">{error}</span>
               {stale || !data ? (
-                <Button tone="secondary" size="sm" onClick={reload} disabled={pending === "reload"}>
+                <Button
+                  tone="secondary"
+                  size="sm"
+                  onClick={reload}
+                  disabled={pending === "reload"}
+                >
                   Reload
                 </Button>
               ) : null}
@@ -151,96 +192,128 @@ function LimitsCard({ initial, loadError }: { initial: Limits | null; loadError:
           <EmptyState className="mt-4">No limit is defined.</EmptyState>
         ) : (
           <div className="mt-4">
-            <div
-              aria-hidden
-              className="text-muted-foreground type-label border-border hidden gap-4 border-b pb-2 font-semibold lg:grid lg:grid-cols-[minmax(0,1fr)_18rem_7rem_9rem]"
-            >
-              <span>Limit</span>
-              <span>Number</span>
-              <span>On</span>
-              <span className="text-right">Hits</span>
+            <div role="table" aria-label="Limits">
+              <div role="rowgroup">
+                <div
+                  role="row"
+                  className="text-muted-foreground type-label border-border hidden gap-4 border-b pb-2 font-semibold lg:grid lg:grid-cols-[minmax(0,1fr)_18rem_7rem_9rem]"
+                >
+                  <span role="columnheader">Limit</span>
+                  <span role="columnheader">Number</span>
+                  <span role="columnheader">On</span>
+                  <span role="columnheader" className="text-right">
+                    Hits
+                  </span>
+                </div>
+              </div>
+              <div
+                role="rowgroup"
+                className="divide-border flex flex-col divide-y"
+              >
+                {data.limits.map((l) => {
+                  const draft = drafts[l.key];
+                  const dirty = draft !== undefined && draft !== l.max;
+                  return (
+                    <div
+                      role="row"
+                      key={l.key}
+                      data-limit={l.key}
+                      className="grid min-w-0 grid-cols-1 gap-3 py-4 text-sm first:pt-3 last:pb-0 lg:grid-cols-[minmax(0,1fr)_18rem_7rem_9rem] lg:items-center lg:gap-4"
+                    >
+                      <div role="cell" className="min-w-0">
+                        <p className="font-semibold break-words">{l.name}</p>
+                        {/* A set number already says its window beside it ("per 1 hour"); say it here only when it cannot. */}
+                        {l.max == null ? (
+                          <p className="text-muted-foreground type-meta">
+                            {l.window_seconds == null
+                              ? "No window yet"
+                              : `Counted per ${windowLabel(l.window_seconds)}`}
+                          </p>
+                        ) : null}
+                      </div>
+
+                      <div
+                        role="cell"
+                        className="flex flex-wrap items-center gap-2"
+                      >
+                        {l.max == null ? (
+                          <Chip tone="warning">Not set up</Chip>
+                        ) : (
+                          <>
+                            <NumberCell
+                              ariaLabel={`${l.name}, number`}
+                              value={draft ?? l.max}
+                              min={1}
+                              max={l.ceiling}
+                              onChange={(v) => {
+                                setSaved(null);
+                                setDrafts((d) => ({ ...d, [l.key]: v }));
+                              }}
+                              disabled={busy}
+                            />
+                            <span className="text-muted-foreground whitespace-nowrap">
+                              {l.window_seconds == null
+                                ? "No window yet"
+                                : `per ${windowLabel(l.window_seconds)}`}
+                            </span>
+                            {dirty ? (
+                              <Button
+                                size="sm"
+                                onClick={() => save(l, { max: draft })}
+                                disabled={busy}
+                              >
+                                Save
+                              </Button>
+                            ) : saved === l.key ? (
+                              <Chip tone="success">Saved</Chip>
+                            ) : null}
+                          </>
+                        )}
+                      </div>
+
+                      <div role="cell" className="flex items-center gap-2">
+                        {l.enabled == null ? (
+                          <span className="text-muted-foreground">—</span>
+                        ) : (
+                          <>
+                            <Switch
+                              label={`${l.name}, on`}
+                              checked={l.enabled}
+                              onCheckedChange={(next) =>
+                                save(l, { enabled: next })
+                              }
+                              pending={pending === l.key}
+                              disabled={busy}
+                            />
+                            {l.enabled ? (
+                              <Chip tone="success" dot>
+                                On
+                              </Chip>
+                            ) : (
+                              <Chip>Off</Chip>
+                            )}
+                          </>
+                        )}
+                      </div>
+
+                      <p
+                        role="cell"
+                        className="text-muted-foreground tabular-nums lg:text-right"
+                      >
+                        <span className="text-foreground font-semibold">
+                          {l.hits_24h}
+                        </span>{" "}
+                        in 24 h ·{" "}
+                        <span className="text-foreground font-semibold">
+                          {l.hits_7d}
+                        </span>{" "}
+                        in 7 days
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-            <ul className="divide-border flex flex-col divide-y">
-              {data.limits.map((l) => {
-                const draft = drafts[l.key];
-                const dirty = draft !== undefined && draft !== l.max;
-                return (
-                  <li
-                    key={l.key}
-                    data-limit={l.key}
-                    className="grid min-w-0 grid-cols-1 gap-3 py-4 text-sm first:pt-3 last:pb-0 lg:grid-cols-[minmax(0,1fr)_18rem_7rem_9rem] lg:items-center lg:gap-4"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-semibold break-words">{l.name}</p>
-                      {/* A set number already says its window beside it ("per 1 hour"); say it here only when it cannot. */}
-                      {l.max == null ? (
-                        <p className="text-muted-foreground type-meta">
-                          {l.window_seconds == null ? "No window yet" : `Counted per ${windowLabel(l.window_seconds)}`}
-                        </p>
-                      ) : null}
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      {l.max == null ? (
-                        <Chip tone="warning">Not set up</Chip>
-                      ) : (
-                        <>
-                          <NumberCell
-                            ariaLabel={`${l.name}, number`}
-                            value={draft ?? l.max}
-                            min={1}
-                            max={l.ceiling}
-                            onChange={(v) => {
-                              setSaved(null);
-                              setDrafts((d) => ({ ...d, [l.key]: v }));
-                            }}
-                            disabled={busy}
-                          />
-                          <span className="text-muted-foreground whitespace-nowrap">
-                            {l.window_seconds == null ? "No window yet" : `per ${windowLabel(l.window_seconds)}`}
-                          </span>
-                          {dirty ? (
-                            <Button size="sm" onClick={() => save(l, { max: draft })} disabled={busy}>
-                              Save
-                            </Button>
-                          ) : saved === l.key ? (
-                            <Chip tone="success">Saved</Chip>
-                          ) : null}
-                        </>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      {l.enabled == null ? (
-                        <span className="text-muted-foreground">—</span>
-                      ) : (
-                        <>
-                          <Switch
-                            label={`${l.name}, on`}
-                            checked={l.enabled}
-                            onCheckedChange={(next) => save(l, { enabled: next })}
-                            pending={pending === l.key}
-                            disabled={busy}
-                          />
-                          {l.enabled ? (
-                            <Chip tone="success" dot>
-                              On
-                            </Chip>
-                          ) : (
-                            <Chip>Off</Chip>
-                          )}
-                        </>
-                      )}
-                    </div>
-
-                    <p className="text-muted-foreground tabular-nums lg:text-right">
-                      <span className="text-foreground font-semibold">{l.hits_24h}</span> in 24 h ·{" "}
-                      <span className="text-foreground font-semibold">{l.hits_7d}</span> in 7 days
-                    </p>
-                  </li>
-                );
-              })}
-            </ul>
           </div>
         )}
       </SectionCard>
@@ -249,22 +322,38 @@ function LimitsCard({ initial, loadError }: { initial: Limits | null; loadError:
         icon={<ProhibitIcon aria-hidden />}
         title="Recent hits"
         subtitle="The last 50 actions a limit refused. The subject is an id or a hash, never a phone number."
-        right={data && data.hits.length > 0 ? <Chip>{count(data.hits.length, "hit", "hits")}</Chip> : null}
+        right={
+          data && data.hits.length > 0 ? (
+            <Chip>{count(data.hits.length, "hit", "hits")}</Chip>
+          ) : null
+        }
       >
         {!data ? (
-          <p className="text-muted-foreground mt-4 text-sm">The hits load with the limits above.</p>
+          <p className="text-muted-foreground mt-4 text-sm">
+            The hits load with the limits above.
+          </p>
         ) : data.hits.length === 0 ? (
           <EmptyState className="mt-4">No limit has been hit.</EmptyState>
         ) : (
           <div className="mt-4">
             <ul className={STACK_CLASS}>
               {data.hits.map((h, i) => (
-                <li key={`${h.at}-${h.subject}-${i}`} className={STACK_ROW_CLASS}>
+                <li
+                  key={`${h.at}-${h.subject}-${i}`}
+                  className={STACK_ROW_CLASS}
+                >
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                    <span className="min-w-0 font-semibold break-words">{nameOf(h.key)}</span>
-                    <span className="text-muted-foreground whitespace-nowrap">{formatDateTime(h.at)}</span>
+                    <span className="min-w-0 font-semibold break-words">
+                      {nameOf(h.key)}
+                    </span>
+                    <span className="text-muted-foreground whitespace-nowrap">
+                      {formatDateTime(h.at)}
+                    </span>
                   </div>
-                  <span className="text-muted-foreground font-mono text-xs" title={h.subject}>
+                  <span
+                    className="text-muted-foreground font-mono text-xs"
+                    title={h.subject}
+                  >
                     {shortSubject(h.subject)}
                   </span>
                 </li>
@@ -283,7 +372,9 @@ function LimitsCard({ initial, loadError }: { initial: Limits | null; loadError:
                   {data.hits.map((h, i) => (
                     <Tr key={`${h.at}-${h.subject}-${i}`}>
                       <Td className="font-semibold">{nameOf(h.key)}</Td>
-                      <Td className="whitespace-nowrap">{formatDateTime(h.at)}</Td>
+                      <Td className="whitespace-nowrap">
+                        {formatDateTime(h.at)}
+                      </Td>
                       <Td className="font-mono text-xs" title={h.subject}>
                         {shortSubject(h.subject)}
                       </Td>
@@ -311,7 +402,9 @@ export function SecurityClient({
   limitsError: string | null;
 }) {
   const [data, setData] = useState(initial);
-  const [readError, setReadError] = useState<string | null>(loadError);
+  const [readError, setReadError] = useState<string | null>(
+    loadError ? `Couldn't load the suspended guests: ${loadError}` : null,
+  );
   const [reloading, setReloading] = useState(false);
   const [asking, setAsking] = useState<Suspension | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -321,7 +414,8 @@ export function SecurityClient({
     setReloading(true);
     const next = await listSecurity();
     setReloading(false);
-    if (!next.ok) return setReadError(next.error);
+    if (!next.ok)
+      return setReadError(`Couldn't load the suspended guests: ${next.error}`);
     setData(next);
     setReadError(null);
   };
@@ -332,7 +426,30 @@ export function SecurityClient({
     const r = await reinstateGuest(asking.id);
     if (!r.ok) return setError(r.error);
     const next = await listSecurity();
-    if (next.ok) setData(next);
+    if (next.ok) {
+      setData(next);
+      setReadError(null);
+    } else {
+      // The reinstatement saved; only the re-read failed. The row says so
+      // itself instead of still offering Reinstate, and the list says it may
+      // be out of date (MESITA-5896).
+      const at = new Date().toISOString();
+      setData((d) =>
+        d
+          ? {
+              ...d,
+              suspensions: d.suspensions.map((s) =>
+                s.id === asking.id
+                  ? { ...s, reinstated_at: s.reinstated_at ?? at }
+                  : s,
+              ),
+            }
+          : d,
+      );
+      setReadError(
+        `This list may be out of date: couldn't reload it (${next.error}).`,
+      );
+    }
     setDone(`${asking.guest} is reinstated.`);
     setAsking(null);
   };
@@ -343,7 +460,9 @@ export function SecurityClient({
     setAsking(s);
   };
 
-  const active = data ? data.suspensions.filter((s) => !s.reinstated_at).length : 0;
+  const active = data
+    ? data.suspensions.filter((s) => !s.reinstated_at).length
+    : 0;
 
   const action = (s: Suspension) =>
     s.reinstated_at ? (
@@ -362,13 +481,22 @@ export function SecurityClient({
         icon={<UserMinusIcon aria-hidden />}
         title="Suspended guests"
         subtitle="The strictest limit: a suspended guest keeps their credits but can't use the app until reinstated here."
-        right={data && active > 0 ? <Chip tone="danger">{`${active} suspended`}</Chip> : null}
+        right={
+          data && active > 0 ? (
+            <Chip tone="danger">{`${active} suspended`}</Chip>
+          ) : null
+        }
       >
         {readError ? (
           <Notice className="mt-4">
             <span className="flex flex-wrap items-center gap-3">
-              <span className="min-w-0 break-words">{`Couldn't load the suspended guests: ${readError}`}</span>
-              <Button tone="secondary" size="sm" onClick={reload} disabled={reloading}>
+              <span className="min-w-0 break-words">{readError}</span>
+              <Button
+                tone="secondary"
+                size="sm"
+                onClick={reload}
+                disabled={reloading}
+              >
                 Reload
               </Button>
             </span>
@@ -387,7 +515,9 @@ export function SecurityClient({
               {data.suspensions.map((s) => (
                 <li key={s.id} className={STACK_ROW_CLASS}>
                   <span className="font-semibold break-words">{s.guest}</span>
-                  <span className="text-muted-foreground break-words">{s.place ?? "No restaurant"}</span>
+                  <span className="text-muted-foreground break-words">
+                    {s.place ?? "No restaurant"}
+                  </span>
                   <span className="text-muted-foreground tabular-nums">
                     {`${count(s.closures, "ticket", "tickets")} closed · suspended ${formatShortDate(s.suspended_at)}`}
                   </span>
@@ -412,7 +542,9 @@ export function SecurityClient({
                       <Td className="font-semibold">{s.guest}</Td>
                       <Td>{s.place ?? "—"}</Td>
                       <Td numeric>{s.closures}</Td>
-                      <Td className="whitespace-nowrap">{formatShortDate(s.suspended_at)}</Td>
+                      <Td className="whitespace-nowrap">
+                        {formatShortDate(s.suspended_at)}
+                      </Td>
                       <Td numeric>{action(s)}</Td>
                     </Tr>
                   ))}
@@ -428,17 +560,25 @@ export function SecurityClient({
           icon={<ClockCounterClockwiseIcon aria-hidden />}
           title="Closed tickets"
           subtitle="The last 50 closed tickets."
-          right={<Chip>{count(data.closures.length, "ticket", "tickets")}</Chip>}
+          right={
+            <Chip>{count(data.closures.length, "ticket", "tickets")}</Chip>
+          }
         >
           <div className="mt-4">
             <ul className={STACK_CLASS}>
               {data.closures.map((c) => (
                 <li key={c.id} className={STACK_ROW_CLASS}>
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                    <span className="min-w-0 font-semibold break-words">{c.guest}</span>
-                    <span className="text-muted-foreground whitespace-nowrap">{formatShortDate(c.created_at)}</span>
+                    <span className="min-w-0 font-semibold break-words">
+                      {c.guest}
+                    </span>
+                    <span className="text-muted-foreground whitespace-nowrap">
+                      {formatShortDate(c.created_at)}
+                    </span>
                   </div>
-                  <span className="text-muted-foreground break-words">{c.place ?? "No restaurant"}</span>
+                  <span className="text-muted-foreground break-words">
+                    {c.place ?? "No restaurant"}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -456,7 +596,9 @@ export function SecurityClient({
                     <Tr key={c.id}>
                       <Td className="font-semibold">{c.guest}</Td>
                       <Td>{c.place ?? "—"}</Td>
-                      <Td className="whitespace-nowrap">{formatShortDate(c.created_at)}</Td>
+                      <Td className="whitespace-nowrap">
+                        {formatShortDate(c.created_at)}
+                      </Td>
                     </Tr>
                   ))}
                 </TBody>
@@ -470,7 +612,14 @@ export function SecurityClient({
         open={asking !== null}
         error={error}
         title="Reinstate this guest?"
-        body={asking ? <p className="text-sm">{asking.guest} can use Mesita again, and their closed tickets count from zero.</p> : null}
+        body={
+          asking ? (
+            <p className="text-sm">
+              {asking.guest} can use Mesita again, and their closed tickets
+              count from zero.
+            </p>
+          ) : null
+        }
         confirmLabel="Reinstate"
         onConfirm={reinstate}
         onCancel={() => setAsking(null)}
