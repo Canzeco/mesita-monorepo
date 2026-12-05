@@ -16,8 +16,10 @@ import { cn } from "@/lib/utils";
 /** State colours, used only for state, always with an icon and words. */
 export const GOOD = "text-green-700";
 export const GOOD_TINT = "bg-green-50";
-export const WAIT = "text-amber-700";
-export const BAD = "text-red-700";
+/** Amber and red are the catalog's status tokens (MESITA-5780), the same
+ *  ink the status boxes and the Pay Bill amber and red screens use. */
+export const WAIT = "text-status-amber-foreground";
+export const BAD = "text-status-red-foreground";
 
 /** An offer's tint under black ink: one green since MESITA-5145 (Prepay
  *  purple, Cashback green under MESITA-5088); offers.ts holds the solid

@@ -1,5 +1,7 @@
 /** Which Pay code screen is on, from the server's bill. The screen never works a total out. */
 
+import { visitCancelGuestSentence, visitCancelReason } from "@/generated/shared/lib/ticket-catalog";
+
 export type BillTyping = {
   billCents: number;
   tipCents: number;
@@ -37,6 +39,8 @@ export type GuestBill = {
   deadlineAt: string;
   endedBy: "guest" | "waiter" | "timer" | null;
   notMine: boolean;
+  /** MESITA-5702/5543: why a cancelled ticket ended, a VISIT_CANCEL_REASONS key. */
+  cancelReason: string | null;
   place: { id: string | null; name: string | null; photo: string | null };
   quote: BillQuote | null;
 };
@@ -67,15 +71,20 @@ export function isEnded(bill: GuestBill | null): bill is GuestBill {
   return !!bill && (bill.state === "cancelled" || bill.state === "expired");
 }
 
-/** The ended ticket's one line. */
-export function endedLine(bill: Pick<GuestBill, "state" | "endedBy" | "leftBy" | "notMine">): string {
-  if (bill.endedBy === "guest") return "You cancelled";
-  if (bill.endedBy === "waiter") return "Your waiter cancelled";
-  if (bill.endedBy === "timer" || bill.state === "expired") return "Time ran out";
-  if (bill.leftBy === "waiter") return "Your waiter left";
-  if (bill.leftBy === "guest") return "You left this screen";
-  if (bill.notMine) return "Not your bill";
-  return "This ticket was closed";
+/** THE RED SCREEN'S REASON (MESITA-5780), the web's ticketEndedSentence: the
+ *  stored reason in the guest's words (VISIT_CANCEL_GUEST), English or
+ *  Spanish; a read without one is derived from who ended it. */
+export function endedSentence(bill: Pick<GuestBill, "state" | "endedBy" | "leftBy" | "notMine" | "cancelReason">, language: string | null | undefined): string {
+  const reason = visitCancelReason({ status: bill.state, ended_by: bill.endedBy, left_by: bill.leftBy, not_mine: bill.notMine, cancel_reason: bill.cancelReason });
+  return visitCancelGuestSentence(reason, bill.state, language);
+}
+
+/** The server's countdown while the waiter is away (`other_quiet`), `m:ss`,
+ *  counted down from the read to now; null with none (MESITA-5780). */
+export function awayCountdown(closesInS: number | null, readAtMs: number, nowMs: number): string | null {
+  if (closesInS === null) return null;
+  const s = Math.max(closesInS - Math.floor(Math.max(nowMs - readAtMs, 0) / 1000), 0);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
 /** "Your waiter's phone isn't answering · closes in about 0:42" (MESITA-5271), the web's quietLine. */
@@ -83,17 +92,6 @@ export function quietLine(closesInS: number | null): string | null {
   if (closesInS === null) return null;
   const s = Math.max(closesInS, 0);
   return s === 0 ? "Your waiter's phone isn't answering · closing now" : `Your waiter's phone isn't answering · closes in about ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-}
-
-/** One sentence on why a ticket ended unpaid (MESITA-5271), under the line. */
-export function endedWhy(bill: Pick<GuestBill, "state" | "endedBy" | "leftBy" | "notMine">): string {
-  if (bill.endedBy === "guest") return "You ended this checkout.";
-  if (bill.endedBy === "waiter") return "Your waiter ended this checkout.";
-  if (bill.endedBy === "timer" || bill.state === "expired") return `A checkout has ${TICKET_MINUTES} minutes. This one ran out.`;
-  if (bill.leftBy === "waiter") return "Your waiter's phone stopped answering, so the checkout closed.";
-  if (bill.leftBy === "guest") return "Your phone stopped answering, so the checkout closed.";
-  if (bill.notMine) return "You said this bill wasn't yours.";
-  return "This checkout was closed.";
 }
 
 /** The server's clock minus this phone's, at a read; null without one. */

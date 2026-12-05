@@ -4,6 +4,7 @@
 // is the server's: the screen never works one out.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { visitCancelGuestSentence, visitCancelReason } from "@mesita/place-profile/lib/ticket-catalog";
 import { invokeEF } from "./_invoke";
 
 export type BillState = "open" | "sent" | "accepted" | "confirming" | "paid" | "declined" | "cancelled" | "expired";
@@ -35,6 +36,11 @@ export type GuestBill = {
   ended_by?: "guest" | "waiter" | "timer" | null;
   /** MESITA-5236: the guest said "Not my bill". */
   not_mine?: boolean;
+  /** MESITA-5702/5543: why a cancelled ticket ended, a VISIT_CANCEL_REASONS key. */
+  cancel_reason?: string | null;
+  /** MESITA-5740: the bill's public Realtime topic `bill:<key>` while it runs
+   *  and the flag bill_realtime is on; null polls as before (MESITA-5780). */
+  topic?: string | null;
   place: { id: string; name: string | null; photo_url: string | null };
   quote: {
     credit_cents: number;
@@ -109,15 +115,24 @@ export function billEnded(b: GuestBill | null): b is GuestBill {
   return !!b && (b.state === "cancelled" || b.state === "expired");
 }
 
-/** The ended ticket's one line (D-A2). */
-export function ticketEndedLine(b: Pick<GuestBill, "state" | "ended_by" | "left_by" | "not_mine">): string {
-  if (b.ended_by === "guest") return "You cancelled";
-  if (b.ended_by === "waiter") return "Your waiter cancelled";
-  if (b.ended_by === "timer" || b.state === "expired") return "Time ran out";
-  if (b.left_by === "waiter") return "Your waiter left";
-  if (b.left_by === "guest") return "You left this screen";
-  if (b.not_mine) return "Not your bill";
-  return "This ticket was closed";
+/** THE RED SCREEN'S REASON (MESITA-5780): the stored `cancel_reason` in the
+ *  guest's words (the catalog's VISIT_CANCEL_GUEST, MESITA-5642), English or
+ *  Spanish by the app's language. A read without one is derived from who
+ *  ended it, the way the catalog does. Every sentence says nothing was paid. */
+export function ticketEndedSentence(
+  b: Pick<GuestBill, "state" | "ended_by" | "left_by" | "not_mine" | "cancel_reason">,
+  language: string | null | undefined,
+): string {
+  const reason = visitCancelReason({ status: b.state, ended_by: b.ended_by, left_by: b.left_by, not_mine: b.not_mine, cancel_reason: b.cancel_reason });
+  return visitCancelGuestSentence(reason, b.state, language);
+}
+
+/** The server's countdown while the other side is away, `m:ss`, counted down
+ *  from the read (`readAtMs`) to now; null with none. */
+export function awayCountdown(q: { closes_in_s: number } | null | undefined, readAtMs: number, nowMs: number): string | null {
+  if (!q) return null;
+  const s = Math.max(q.closes_in_s - Math.floor(Math.max(nowMs - readAtMs, 0) / 1000), 0);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
 /** "Your waiter's phone isn't answering · closes in about 0:42" (MESITA-5271). */
@@ -129,17 +144,6 @@ export function quietLine(q: { closes_in_s: number } | null | undefined): string
 
 /** Every ticket's whole life, the server's TICKET_MIN (MESITA-5236). */
 export const TICKET_MINUTES = 10;
-
-/** One sentence on why a ticket ended unpaid (MESITA-5271), under the line. */
-export function ticketEndedWhy(b: Pick<GuestBill, "state" | "ended_by" | "left_by" | "not_mine">): string {
-  if (b.ended_by === "guest") return "You ended this checkout.";
-  if (b.ended_by === "waiter") return "Your waiter ended this checkout.";
-  if (b.ended_by === "timer" || b.state === "expired") return `A checkout has ${TICKET_MINUTES} minutes. This one ran out.`;
-  if (b.left_by === "waiter") return "Your waiter's phone stopped answering, so the checkout closed.";
-  if (b.left_by === "guest") return "Your phone stopped answering, so the checkout closed.";
-  if (b.not_mine) return "You said this bill wasn't yours.";
-  return "This checkout was closed.";
-}
 
 /** What the server's clock reads now: `skewMs` is server_time minus the
  *  device's clock at the read (C15). */

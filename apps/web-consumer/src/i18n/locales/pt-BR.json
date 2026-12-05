@@ -4,7 +4,11 @@
     "payBill": "Pay Bill",
     "payBillWithAmount": "Pay Bill: use {{amount}} na mesa",
     "noCheckout": "Sem checkout aqui",
-    "checkoutLimit": "Você atingiu o limite de checkouts do Pay Bill nesta hora. Tente de novo mais tarde."
+    "checkoutLimit": "Você atingiu o limite de checkouts do Pay Bill nesta hora. Tente de novo mais tarde.",
+    "reconnecting": "Reconectando…",
+    "closesIn": "Fecha em cerca de {{time}}",
+    "checkoutEnded": "Checkout encerrado",
+    "backToPay": "Voltar para Pay"
   },
   "welcome": {
     "unlocks": "Complete estes três para desbloquear o voucher Welcome em todos os lugares.",

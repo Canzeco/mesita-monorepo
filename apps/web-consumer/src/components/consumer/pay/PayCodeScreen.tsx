@@ -12,6 +12,7 @@ import { EFError } from "@/lib/api/_invoke";
 import {
   apiAnswerBill,
   apiGetPayCode,
+  awayCountdown,
   billCanCancel,
   billEnded,
   billIsLive,
@@ -20,8 +21,7 @@ import {
   type GuestBill,
   type PayCode,
   ticketClock,
-  ticketEndedLine,
-  ticketEndedWhy,
+  ticketEndedSentence,
   quietLine,
   TICKET_MINUTES,
 } from "@/lib/api/pay-bill";
@@ -31,11 +31,12 @@ import { href } from "@/lib/routes/href";
 import { navigateTo } from "@/lib/navigate";
 import { fetchCached, invalidateCached } from "@/lib/screen-cache";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
-import { useT } from "@/i18n/useT";
+import { useLocale, useT } from "@/i18n/useT";
+import { useLiveBill } from "@/lib/realtime/use-live-bill";
 import { useWakeLock } from "@/lib/use-wake-lock";
 import { cn } from "@/lib/utils";
 import { useBillOffer } from "./BillOfferBox";
-import { BAD, PaySection, StepBody, StepStrip, TicketHeader, WAIT } from "./pay-flow";
+import { PaySection, StepBody, StepStrip, TicketHeader, WAIT } from "./pay-flow";
 import { NETWORK_FAILURE, PlacePhoto, QUIET_BUTTON_CLASS } from "./pay-common";
 import { STATUS_BOX_CLASS, STATUS_TONE_CLASS, type StatusTone } from "@/lib/ticket-status";
 import { usePayPlaces } from "./use-pay-places";
@@ -56,7 +57,8 @@ import { usePayPlaces } from "./use-pay-places";
 //                 waiter's Receive, in any order, then the receipt by itself;
 //                 before Pay, the optional Prepay box (BillOfferBox, MESITA-5145)
 //   4 Receipt   /pay/bill/<id>
-//   over       cancelled or expired: who ended it, and the QR again
+//   over       cancelled or expired: the red screen, "Checkout ended" and why
+//              in the guest's words, then Back to Pay (MESITA-5780)
 //
 // TEN MINUTES (MESITA-5236): every ticket step (open, sent, declined,
 // accepted) shows one small line, "9:41 left", from the server's deadline_at
@@ -68,6 +70,12 @@ import { usePayPlaces } from "./use-pay-places";
 // and never pay the tip; the server works every number out, and Pay names
 // the version on screen.
 
+// THE SCREEN LISTENS (MESITA-5780): when the read answers the bill's Realtime
+// `topic` (MESITA-5740, flag bill_realtime) and the channel is joined, every
+// { version } on it re-reads, and the only timed read is LISTEN_MS: the
+// safety net and the guest's heartbeat (it stamps guest_seen_at). The loops
+// below run only with no topic, or while the channel is away.
+
 /** While the waiter types (Pato, MESITA-4890: "every 250 ms is okey"; the read's
  *  own time counts in it), while the QR waits, then with a bill. */
 const TYPING_MS = 250;
@@ -78,6 +86,8 @@ const LIVE_MS = 1000;
 const HANDSHAKE_MS = 200;
 const FAST_MS = 3000;
 const SLOW_MS = 5000;
+/** Joined to the bill's topic: one read every 5 s, whatever the step. */
+const LISTEN_MS = 5000;
 /** A new QR this long before the old one ends. */
 const RENEW_MS = 60_000;
 /** A bill that just changed can't be accepted by a tap already on its way. */
@@ -150,6 +160,7 @@ function dropKeptCode() {
 export function PayCodeScreen({ from }: { from: string | null }) {
   const router = useRouter();
   const tr = useT();
+  const locale = useLocale();
   const getSupabase = useLazyBrowserSupabase();
   const { places } = usePayPlaces(null);
   const here = from ? (places?.find((p) => p.place_id === from) ?? null) : null;
@@ -169,6 +180,8 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   // The guest wants the QR back while the waiter types.
   const [qrOver, setQrOver] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  // When the last read landed: the server's away countdown counts from it.
+  const [readAt, setReadAt] = useState(() => Date.now());
   const [armedAt, setArmedAt] = useState(0);
   // The itemized bill stays behind Why until the guest asks (MESITA-4955).
   const [whyOpen, setWhyOpen] = useState(false);
@@ -188,6 +201,8 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   const seen = useRef("");
   const changedAt = useRef(0);
   const typingNow = useRef(false);
+  // Joined to the bill's topic: the loop reads only every LISTEN_MS.
+  const listening = useRef(false);
   const alive = useRef(true);
   const reads = useRef(0);
   // The receipt is opened once: a second replace starts it over (MESITA-4891).
@@ -206,8 +221,10 @@ export function PayCodeScreen({ from }: { from: string | null }) {
       setMisses(0);
       setTyping(t);
       typingNow.current = t !== null;
-      if (!t) setQrOver(false);
+      // Listening, the read carries no draft: the QR the guest asked for stays.
+      if (!t && !listening.current) setQrOver(false);
       setNow(Date.now());
+      setReadAt(Date.now());
       const shown = b;
       // A live ticket is followed, so when it ends it stays on screen.
       if (billIsLive(shown)) following.current = shown.id;
@@ -256,6 +273,14 @@ export function PayCodeScreen({ from }: { from: string | null }) {
 
   // PREPAY INSIDE PAY BILL (MESITA-5145): the one optional box before Pay.
   const offerBox = useBillOffer(bill, refresh);
+
+  // THE BILL'S TOPIC (MESITA-5780): a { version } or a rejoin re-reads; the
+  // waiter's digits arrive as a preview; the waiter gone from the topic is
+  // the amber "Reconnecting…". Null topic: nothing opens, the loop polls.
+  const liveBill = useLiveBill(billIsLive(bill) ? bill.topic : null, () => void refresh());
+  useEffect(() => {
+    listening.current = liveBill.joined;
+  }, [liveBill.joined]);
 
   const mint = useCallback(async () => {
     try {
@@ -321,7 +346,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
       if (opened.current) return;
       if (document.visibilityState === "visible") await refresh();
       const idle = Date.now() - changedAt.current;
-      if (alive.current && !opened.current) timer = setTimeout(() => void loop(), idle > 120_000 ? SLOW_MS : typingNow.current ? Math.max(TYPING_MS - (Date.now() - started), 0) : following.current && !openNow.current ? (idle < 30_000 ? HANDSHAKE_MS : FAST_MS) : LIVE_MS);
+      if (alive.current && !opened.current) timer = setTimeout(() => void loop(), listening.current ? LISTEN_MS : idle > 120_000 ? SLOW_MS : typingNow.current ? Math.max(TYPING_MS - (Date.now() - started), 0) : following.current && !openNow.current ? (idle < 30_000 ? HANDSHAKE_MS : FAST_MS) : LIVE_MS);
     };
     timer = setTimeout(() => void loop(), LIVE_MS);
     const onVisible = () => {
@@ -416,17 +441,6 @@ export function PayCodeScreen({ from }: { from: string | null }) {
     if (alive.current && cancelSeq.current === n) setCancelling(false);
   }
 
-  function again() {
-    // A declined bill the waiter sends again comes back by itself.
-    reads.current++;
-    following.current = null;
-    lastEnded.current = null;
-    setNewTicket(null);
-    setError(null);
-    setBill(null);
-    void mint();
-  }
-
   // CLOSE LANDS ON PAY (Pato, 2026-11-26, MESITA-5033). Picking a place
   // replaces the consumer page under this screen, so Back can miss it.
   const leave = () => navigateTo(router, href("pay"), { replace: true, motion: "pop" });
@@ -457,6 +471,21 @@ export function PayCodeScreen({ from }: { from: string | null }) {
       {TICKET_MINUTES} min to check out
     </p>
   ) : null;
+  // RECONNECTING (MESITA-5780): on a bill with a topic, the waiter gone from
+  // it, the server saying the waiter's phone is quiet, or this phone's own
+  // reads failing: amber, with the server's countdown when it gives one.
+  // It never ends anything: only the server's read does.
+  const away = live && !!bill?.topic && (liveBill.waiterAway || !!bill.other_quiet || misses >= 1);
+  const awayLeft = away ? awayCountdown(bill?.other_quiet, readAt, now) : null;
+  const awayLine = away ? (
+    <p className={cn("flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-center text-sm font-semibold", STATUS_TONE_CLASS.amber)} role="status" data-reconnecting>
+      <Loader2 className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
+      <span>
+        {tr("pay.reconnecting")}
+        {awayLeft ? ` · ${tr("pay.closesIn", { time: awayLeft })}` : ""}
+      </span>
+    </p>
+  ) : null;
   const accepted = bill?.state === "accepted";
   const frame = (title: string, body: React.ReactNode, footer: React.ReactNode, step: number | "done", ticket = true) => (
     <div className="bg-card flex h-full min-h-0 flex-1 flex-col" data-pay-code={bill?.state ?? "qr"}>
@@ -470,6 +499,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
       {/* ONE STRIP AT THE TOP (MESITA-5290): the counter, then the step bar. */}
       <div className="border-border flex shrink-0 flex-col items-center gap-2 border-b px-4 py-3" data-pay-top>
         {ticket ? clockLine : null}
+        {ticket ? awayLine : null}
         <StepStrip at={step} className="w-full" />
       </div>
       <div className="flex min-h-0 flex-1 flex-col px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
@@ -488,7 +518,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
         </StepBody>
         <div className="border-border -mx-4 mt-3 flex shrink-0 flex-col gap-3 border-t px-4 pt-3">
           {footer}
-          {ticket && quietLine(bill?.other_quiet) ? (
+          {ticket && !bill?.topic && quietLine(bill?.other_quiet) ? (
             <p className={cn("text-center text-sm font-semibold", WAIT)} role="status" data-other-quiet>
               {quietLine(bill?.other_quiet)}
             </p>
@@ -522,10 +552,13 @@ export function PayCodeScreen({ from }: { from: string | null }) {
 
   // WRITE BILL: the waiter scanned and is typing. An open bill nobody types on
   // was left: the QR again, never $0.00.
-  const writing = !rescan && (!bill || bill.state === "open") && !qrOver && typing !== null;
+  // The waiter's broadcast digits first (MESITA-5780), else the read's draft.
+  // A preview only: the bill is what the read answers once it is sent.
+  const preview: BillTyping | null = bill?.state === "open" && liveBill.typing ? { ...liveBill.typing, deadline_at: typing?.deadline_at ?? null } : typing;
+  const writing = !rescan && (!bill || bill.state === "open") && !qrOver && preview !== null;
   if (writing) {
     const shown = (c: number) => money(c, here?.currency ?? "mxn");
-    const t = typing;
+    const t = preview;
     const row = (label: string, cents: number, on: boolean, empty: string) => (
       <div className={cn("flex items-center justify-between gap-3 rounded-2xl border-2 px-4 py-4 transition-all duration-300", on ? "border-[#00D66F] bg-[#00D66F]/10" : "border-border")} data-write-bill-row={label}>
         <dt className={cn("text-base font-semibold", !on && "text-muted-foreground")}>{label}</dt>
@@ -652,48 +685,63 @@ export function PayCodeScreen({ from }: { from: string | null }) {
       2,
     );
   }
-  // OVER (D-A3): who ended it, the credits a hold gave back, the QR again.
-  if (bill.state === "cancelled" || bill.state === "expired" || !q) {
-    const back = billEnded(bill) && held.includes(bill.id);
-    return frame(
-      "Not paid",
-      <PaySection className="flex flex-col items-center p-4 text-center" data-pay-ended={bill.ended_by ?? bill.left_by ?? bill.state}>
-        <XCircle className={cn("h-10 w-10", BAD)} aria-hidden />
-        <h2 ref={endedHeading} tabIndex={-1} className="mt-2 text-base font-semibold outline-none" role="status">
-          {ticketEndedLine(bill)}
-        </h2>
-        <p className="text-muted-foreground mt-1 max-w-xs text-sm">{ticketEndedWhy(bill)}</p>
-        {/* A FAILED CHECKOUT, IN FULL (Pato, MESITA-5271): what the bill was,
-            where the credits are, the cash or card already handed over, and
-            that paying means a new one. */}
-        <dl className="border-border mt-4 w-full divide-border divide-y border-t text-left text-sm" data-pay-ended-facts>
-          {bill.bill_cents ? (
+  // CHECKOUT ENDED (MESITA-5780; D-A3): the whole screen in the catalog's red,
+  // "Checkout ended" and the stored reason in the guest's words (every one
+  // says nothing was paid), the credits a hold gave back, the cash or card
+  // the waiter recorded, then one way out: Back to Pay.
+  if (bill.state === "cancelled" || bill.state === "expired") {
+    const back = held.includes(bill.id);
+    return (
+      <div className={cn("flex h-full min-h-0 flex-1 flex-col", STATUS_TONE_CLASS.red)} data-pay-code={bill.state} data-pay-ended={bill.cancel_reason ?? bill.ended_by ?? bill.left_by ?? bill.state}>
+        <TicketHeader title={tr("pay.checkoutEnded")} onClose={leave} closeLabel="Close" />
+        <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-5 py-6 text-center">
+          <XCircle className="h-14 w-14 shrink-0" strokeWidth={1.75} aria-hidden />
+          <h2 ref={endedHeading} tabIndex={-1} className="mt-3 text-2xl font-bold tracking-tight outline-none" role="status">
+            {tr("pay.checkoutEnded")}
+          </h2>
+          <p className="mt-2 max-w-xs text-base" data-pay-ended-why>
+            {ticketEndedSentence(bill, locale)}
+          </p>
+          {/* A FAILED CHECKOUT, IN FULL (Pato, MESITA-5271): what the bill was,
+              where the credits are, the cash or card already handed over. */}
+          <dl className="mt-5 w-full max-w-sm divide-y divide-current/15 border-t border-current/15 text-left text-sm" data-pay-ended-facts>
+            {bill.bill_cents ? (
+              <div className="flex min-h-11 items-center justify-between gap-3">
+                <dt>Bill</dt>
+                <dd className="font-semibold tabular-nums">{money(bill.bill_cents + bill.tip_cents, bill.currency)}</dd>
+              </div>
+            ) : null}
             <div className="flex min-h-11 items-center justify-between gap-3">
-              <dt className="text-muted-foreground">Bill</dt>
-              <dd className="font-semibold tabular-nums">{m(bill.bill_cents + bill.tip_cents)}</dd>
+              <dt>Your credits</dt>
+              <dd className="font-semibold">{back ? "Back in your Wallet" : "Not used"}</dd>
             </div>
-          ) : null}
-          <div className="flex min-h-11 items-center justify-between gap-3">
-            <dt className="text-muted-foreground">Your credits</dt>
-            <dd className={cn("font-semibold", back && "text-green-700")}>{back ? "Back in your Wallet" : "Not used"}</dd>
-          </div>
-          <div className="flex min-h-11 items-center justify-between gap-3">
-            <dt className="text-muted-foreground">Cash or card</dt>
-            <dd className="text-right font-semibold">{took !== null && took > 0 ? `Waiter took ${m(took)}` : "Nothing recorded"}</dd>
-          </div>
-        </dl>
-        <p className="text-muted-foreground mt-3 max-w-xs text-sm">
-          {took !== null && took > 0 ? "Show your waiter this screen and ask for it back, or pay again with a new checkout." : "If you already paid, show this screen to the staff. To pay with Mesita, start a new checkout."}
-        </p>
+            <div className="flex min-h-11 items-center justify-between gap-3">
+              <dt>Cash or card</dt>
+              <dd className="text-right font-semibold">{bill.took_cents ? `Waiter took ${money(bill.took_cents, bill.currency)}` : "Nothing recorded"}</dd>
+            </div>
+          </dl>
+          {bill.took_cents ? <p className="mt-3 max-w-xs text-sm">Show your waiter this screen and ask for it back.</p> : null}
+        </div>
+        <div className="flex shrink-0 flex-col gap-3 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          {/* A Prepay still running when the bill window ended: it stays safe. */}
+          {offerBox.locked ? offerBox.box : null}
+          <Button size="lg" className="min-h-12 w-full text-base font-semibold" onClick={leave} data-pay-ended-back>
+            {tr("pay.backToPay")}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  // A live bill read without its quote: wait for the next read.
+  if (!q) {
+    return frame(
+      "Payment",
+      <PaySection className="flex flex-col items-center p-4 text-center">
+        <Loader2 className="text-muted-foreground h-8 w-8 animate-spin motion-reduce:animate-none" aria-hidden />
       </PaySection>,
-      <>
-        {/* A Prepay still running when the bill window ended: it stays safe. */}
-        {offerBox.locked ? offerBox.box : null}
-        <Button size="lg" className="min-h-12 w-full text-base font-semibold" onClick={again}>
-          Start a new checkout
-        </Button>
-      </>,
-      1,
+      null,
+      3,
     );
   }
 
@@ -756,7 +804,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   // sides to confirm, not sequential order, but just both sides to coincide").
   const changed = took !== null && !bill.waiter_ready && took !== q.outside_cents;
   const changedLine = changed ? (
-    <p className="shrink-0 text-center text-sm font-semibold text-amber-700" role="status">
+    <p className={cn("shrink-0 text-center text-sm font-semibold", WAIT)} role="status">
       The bill changed. Your waiter took {m(took)}; now it is {m(q.outside_cents)}.
     </p>
   ) : null;

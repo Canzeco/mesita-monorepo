@@ -4,7 +4,11 @@
     "payBill": "Pay Bill",
     "payBillWithAmount": "Pay Bill: use {{amount}} at the table",
     "noCheckout": "No checkout here",
-    "checkoutLimit": "You've reached the Pay Bill checkout limit for this hour. Try again later."
+    "checkoutLimit": "You've reached the Pay Bill checkout limit for this hour. Try again later.",
+    "reconnecting": "Reconnecting…",
+    "closesIn": "Closes in about {{time}}",
+    "checkoutEnded": "Checkout ended",
+    "backToPay": "Back to Pay"
   },
   "welcome": {
     "unlocks": "Finish these three to unlock the Welcome voucher at every place.",
