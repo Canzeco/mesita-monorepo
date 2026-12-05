@@ -8,7 +8,7 @@
 # Google Calendar subscriptions hold this feed URL (Google-Calendar-Importer).
 consumer-web-get-calendar-feed
 
-# Phone builds 11 to 15 of apps/mobile-consumer, made before the renames
+# Phone builds 11, 14 and 15 of apps/mobile-consumer, made before the renames
 # (6d9ff9aed), call these names (user agent Mesita/<build>).
 consumer-web-add-card
 consumer-web-answer-bill
