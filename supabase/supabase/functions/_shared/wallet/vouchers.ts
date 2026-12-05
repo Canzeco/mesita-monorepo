@@ -19,6 +19,9 @@ import { type AccountRow, type PaymentSettings, readAccount, readSettings } from
 import { readMoneyConfig } from "./money-config.ts";
 import { type GuestCheckoutCopy, guestCheckoutCopy } from "./checkout-copy.ts";
 import { readVoucherPlace, type VoucherPlace } from "./wallet.ts";
+import { flagOn } from "../core/flags.ts";
+import { phoneVerified } from "../consumers/sign-in-code.ts";
+import { readWelcomeAccount } from "../consumers/consumer-doc.ts";
 
 export type PlaceBalance = {
   available_cents: number;
@@ -81,6 +84,12 @@ export type VoucherOffer = {
    *  "never money"): what the place can still issue and its limit, centavos
    *  of `currency`. Null when the room is unknown. */
   place_credit: PlaceCredit | null;
+  /** MESITA-5746 (Genesis C1), only while the Welcome rules are on and the
+   *  guest is signed in: which of Welcome's three account requirements this
+   *  guest lacks (empty = none), so a screen can name them. Welcome reads
+   *  `requirements_missing` in `unavailable` while this is not empty and the
+   *  guest is still a first-timer here. */
+  welcome_missing?: WelcomeRequirement[];
   /** MESITA-5600 (Genesis B6): the no-refund statement and the invoice line,
    *  each in English and Spanish, from money_config.checkout_copy (defaults
    *  where nothing is saved). voucherOffer sets it; the page and the ticket
@@ -211,8 +220,13 @@ export type OfferInput = {
   currency: string;
   paused: boolean;
   balance: PlaceBalance | null;
-  /** Welcome once: this guest already bought one here (MESITA-3854). */
+  /** Welcome once: this guest already bought one here (MESITA-3854). With
+   *  the Welcome rules on (MESITA-5746): bought any credit or paid a bill
+   *  here before. */
   welcomeUsed: boolean;
+  /** MESITA-5746: the account requirements this guest lacks. Absent while
+   *  the Welcome rules are off or the guest is anonymous: no such gate. */
+  welcomeMissing?: readonly WelcomeRequirement[];
   /** The package's voucher bonuses (MESITA-5134) and stored prices
    *  (MESITA-5551); absent reads the fallbacks. */
   voucherBonus?: VoucherBonusBps;
@@ -223,11 +237,53 @@ export type OfferInput = {
   previewOrder?: PreviewOrderKey[];
 };
 
+/** Welcome's three account requirements (Genesis C1, MESITA-5746), in the
+ *  order a screen lists them. The fourth, a first time at the place, is
+ *  `welcomeUsed`. */
+export const WELCOME_REQUIREMENTS = ["phone", "instagram", "photo"] as const;
+export type WelcomeRequirement = (typeof WELCOME_REQUIREMENTS)[number];
+
+/** The account facts Welcome reads: the profile's phone and the Auth
+ *  account's (verified = the same number, phoneVerified, the answer
+ *  consumer-profile-get gives), the typed Instagram handle (nothing verifies
+ *  it in Genesis) and the profile photo. */
+export type WelcomeAccount = { phone: unknown; authPhone: unknown; instagramHandle: unknown; avatarUrl: unknown };
+
+const filled = (v: unknown): boolean => typeof v === "string" && v.trim().length > 0;
+
+/** Which of the three this account lacks, in WELCOME_REQUIREMENTS' order. Pure. */
+export function welcomeMissing(a: WelcomeAccount): WelcomeRequirement[] {
+  const has: Record<WelcomeRequirement, boolean> = {
+    phone: phoneVerified(a.phone, a.authPhone),
+    instagram: filled(a.instagramHandle),
+    photo: filled(a.avatarUrl),
+  };
+  return WELCOME_REQUIREMENTS.filter((k) => !has[k]);
+}
+
+const WELCOME_REQUIREMENT_WORDS: Record<WelcomeRequirement, string> = {
+  phone: "a verified phone number",
+  instagram: "an Instagram handle",
+  photo: "a profile photo",
+};
+
+/** "Welcome needs a verified phone number and a profile photo": the buy
+ *  door's sentence, naming exactly what is missing. Pure. */
+export function welcomeRequirementsError(missing: readonly WelcomeRequirement[]): string {
+  const words = missing.map((k) => WELCOME_REQUIREMENT_WORDS[k]);
+  const list = words.length <= 1 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
+  return `Welcome needs ${list}`;
+}
+
 /** This guest's own block on one voucher at one place, or null: Welcome
  *  once per place ("used", back since MESITA-4645). One rule for the place
- *  screen's offer (offerFrom) and the list rows (guestSell, MESITA-4207). */
-export function guestReason(k: MoneyVoucherKey, g: { welcomeUsed: boolean }): "used" | null {
-  if (k === "voucher_welcome" && g.welcomeUsed) return "used";
+ *  screen's offer (offerFrom) and the list rows (guestSell, MESITA-4207).
+ *  MESITA-5746: "used" comes first (nothing the guest completes brings a
+ *  first time back), then the account requirements. */
+export function guestReason(k: MoneyVoucherKey, g: GuestBlocks): "used" | "requirements_missing" | null {
+  if (k !== "voucher_welcome") return null;
+  if (g.welcomeUsed) return "used";
+  if (g.welcomeMissing && g.welcomeMissing.length > 0) return "requirements_missing";
   return null;
 }
 
@@ -275,6 +331,7 @@ export function offerFrom(i: OfferInput): VoucherOffer {
     ...(i.previewOrder ? { preview_order: i.previewOrder } : {}),
     stock: offerStock(i.room ?? null, catalog),
     place_credit: placeCredit(i.room ?? null),
+    ...(i.welcomeMissing ? { welcome_missing: [...i.welcomeMissing] } : {}),
   };
 }
 
@@ -319,8 +376,84 @@ export async function readWelcomeUsed(admin: SupabaseClient, consumerId: string 
   return (data ?? []).length > 0;
 }
 
-/** One guest's blocks at one place, as offerFrom reads them. */
-export type GuestBlocks = { welcomeUsed: boolean };
+/** One guest's blocks at one place, as offerFrom reads them. `welcomeMissing`
+ *  is set only while the Welcome rules are on (MESITA-5746). */
+export type GuestBlocks = { welcomeUsed: boolean; welcomeMissing?: readonly WelcomeRequirement[] };
+
+/** Whether the Welcome rules (MESITA-5746, flag `welcome_rules`) are on,
+ *  read now. Off, every answer here is the rule from before them. Never
+ *  throws: a read that fails reads off, like every flag. */
+export async function readWelcomeRules(admin: SupabaseClient): Promise<boolean> {
+  try {
+    return await flagOn(admin, "welcome_rules");
+  } catch {
+    return false;
+  }
+}
+
+/** The three account requirements this guest lacks now (MESITA-5746). The
+ *  Auth phone is the Auth account's own, read by id: the caller's session
+ *  is not needed, so every offer read gives the same answer. Throws on a
+ *  failed read: Welcome is never sold on a fact that was not read. */
+export async function readWelcomeMissing(admin: SupabaseClient, consumerId: string): Promise<WelcomeRequirement[]> {
+  const [profile, auth] = await Promise.all([
+    readWelcomeAccount(admin, consumerId),
+    admin.auth.admin.getUserById(consumerId),
+  ]);
+  if (!profile.ok) throw new Error(`consumers: ${profile.error}`);
+  if (auth.error) throw new Error(`auth user: ${auth.error.message}`);
+  return welcomeMissing({
+    phone: profile.phone,
+    authPhone: auth.data?.user?.phone,
+    instagramHandle: profile.instagramHandle,
+    avatarUrl: profile.avatarUrl,
+  });
+}
+
+/** The places, of these, where this guest is no longer a first-timer
+ *  (MESITA-5746, Genesis C1): a purchase of any voucher there that is paid
+ *  or still being paid (not expired or failed: the definition Welcome's
+ *  once-per-place index has always used, now for every voucher), or a bill
+ *  paid there. A gift received is neither, so it never counts.
+ *  wallet_open_purchase repeats this under the place's lock. Throws on a
+ *  failed read. */
+export async function readNotFirstTime(admin: SupabaseClient, consumerId: string, placeIds: readonly string[]): Promise<Set<string>> {
+  const ids = [...new Set(placeIds)];
+  const [bought, paid] = await Promise.all([
+    admin.from("wallet_purchases").select("place_id").eq("consumer_id", consumerId).in("place_id", ids).not("status", "in", "(expired,failed)"),
+    admin.from("pay_bills").select("place_id").eq("consumer_id", consumerId).in("place_id", ids).eq("status", "paid"),
+  ]);
+  if (bought.error) throw new Error(`wallet_purchases: ${bought.error.message}`);
+  if (paid.error) throw new Error(`pay_bills: ${paid.error.message}`);
+  return new Set([...(bought.data ?? []), ...(paid.data ?? [])].map((r) => (r as { place_id: string }).place_id));
+}
+
+/** The pure half of readWelcomeBlocks: every place of the page gets an
+ *  entry, because a missing requirement blocks Welcome everywhere. */
+export function welcomeBlocksFrom(
+  placeIds: readonly string[],
+  missing: readonly WelcomeRequirement[],
+  notFirstTime: ReadonlySet<string>,
+): Map<string, GuestBlocks> {
+  return new Map(placeIds.map((id) => [id, { welcomeUsed: notFirstTime.has(id), welcomeMissing: missing }]));
+}
+
+/** MESITA-5746: this guest's Welcome blocks at these places under the
+ *  Welcome rules, or null while the rules are off (the caller keeps the rule
+ *  from before them). One flag read, then the account and the two ledgers
+ *  together. Throws on a failed read. */
+export async function readWelcomeBlocks(
+  admin: SupabaseClient,
+  consumerId: string,
+  placeIds: readonly string[],
+): Promise<Map<string, GuestBlocks> | null> {
+  if (!(await readWelcomeRules(admin))) return null;
+  const [missing, notFirstTime] = await Promise.all([
+    readWelcomeMissing(admin, consumerId),
+    readNotFirstTime(admin, consumerId, placeIds),
+  ]);
+  return welcomeBlocksFrom(placeIds, missing, notFirstTime);
+}
 
 /** The vouchers a place's list row sells, minus this guest's own blocks
  *  (MESITA-4207): Home's and Search's chips agree with the place screen's
@@ -354,6 +487,14 @@ export async function readGuestBlocks(
 ): Promise<Map<string, GuestBlocks> | null> {
   if (!consumerId || placeIds.length === 0) return null;
   const ids = [...new Set(placeIds)];
+  // MESITA-5746: under the Welcome rules the blocks are the four facts.
+  try {
+    const ruled = await readWelcomeBlocks(admin, consumerId, ids);
+    if (ruled) return ruled;
+  } catch (err) {
+    console.error("[vouchers] guest_blocks_read_failed", JSON.stringify({ message: err instanceof Error ? err.message : String(err), places: ids.length }));
+    return null;
+  }
   const bought = await admin.from("wallet_purchases").select("id, place_id, voucher").eq("consumer_id", consumerId).in("place_id", ids)
     .eq("voucher", "voucher_welcome").not("status", "in", "(expired,failed)");
   if (bought.error) {
@@ -383,7 +524,7 @@ export async function voucherOffer(
   livemode: boolean,
 ): Promise<VoucherOffer> {
   const currency = String(place.currency ?? MONEY_CURRENCY).toLowerCase();
-  const [settings, account, config, balance, welcomeUsed, rates, prices, room, previewOrder] = await Promise.all([
+  const [settings, account, config, balance, welcomeUsed, rates, prices, room, previewOrder, ruled] = await Promise.all([
     readSettings(admin, place.id),
     readAccount(admin, place.id),
     readMoneyConfig(admin),
@@ -395,7 +536,11 @@ export async function voucherOffer(
     readCreditRoom(admin, place.id, currency, livemode),
     // Never throws: a failed read is the fixed order (MESITA-5158).
     readPreviewOrder(admin),
+    // MESITA-5746: the four facts while the Welcome rules are on; null while
+    // they are off, and for an anonymous guest (sign-in comes first).
+    consumerId ? readWelcomeBlocks(admin, consumerId, [place.id]) : null,
   ]);
+  const welcome: GuestBlocks = ruled?.get(place.id) ?? { welcomeUsed };
   const offer = offerFrom({
     settings,
     account,
@@ -403,7 +548,7 @@ export async function voucherOffer(
     currency,
     paused: config.buying_paused,
     balance,
-    welcomeUsed,
+    ...welcome,
     voucherBonus: voucherBonusFrom(rates, prices),
     room,
     previewOrder,
@@ -440,6 +585,8 @@ export const REFUSAL_FOR: Record<VoucherReason, { code: MoneyCode; error: string
   needs_instagram: { code: "needs_instagram", error: "This voucher needs the Instagram connection, which is not on yet" },
   paused: { code: "paused", error: "Voucher sales are paused for a moment" },
   used: { code: "welcome_used", error: "You already had your Welcome voucher here" },
+  // MESITA-5746: buyRefusal names what is missing (welcomeRequirementsError).
+  requirements_missing: { code: "requirements_missing", error: "Welcome needs a verified phone number, an Instagram handle and a profile photo" },
   welcome_first: { code: "welcome_first", error: "Your first one here is Welcome: +50%." },
   needs_visit: { code: "needs_visit", error: "One each visit: pay a bill here by card to buy it again" },
 };
@@ -455,6 +602,16 @@ export function buyRefusal(offer: VoucherOffer, voucher: MoneyVoucherKey, accoun
   }
   if (!offer.sell.includes(voucher)) {
     const reason = offer.unavailable[voucher] ?? "off";
+    // MESITA-5746: one code, and the answer names what is missing.
+    if (reason === "requirements_missing" && offer.welcome_missing && offer.welcome_missing.length > 0) {
+      return {
+        ok: false,
+        status: 409,
+        code: REFUSAL_FOR.requirements_missing.code,
+        error: welcomeRequirementsError(offer.welcome_missing),
+        detail: { missing: [...offer.welcome_missing] },
+      };
+    }
     return { ok: false, status: 409, ...REFUSAL_FOR[reason] };
   }
   const min = MIN_CHARGE_CENTS[offer.currency] ?? 0;
@@ -743,12 +900,14 @@ export async function openPurchaseRow(
   },
 ): Promise<{ ok: true; duplicate: false; purchaseId: string } | { ok: true; duplicate: true } | BuyRefusal> {
   const followers = args.followers ?? [];
-  const [outstanding, terms, rates, prices] = await Promise.all([
+  const [outstanding, terms, rates, prices, welcomeRules] = await Promise.all([
     readPlaceOutstanding(admin, args.place.id, args.currency, args.livemode),
     readPlaceCreditTerms(admin, args.place.id, args.livemode),
     readCashbackRates(admin, args.place.id),
     // MESITA-5551: the stored prices; a failed read refuses the buy.
     readVoucherPrices(admin),
+    // MESITA-5746: only a basket with a Welcome asks.
+    [args.voucher, ...followers].includes("voucher_welcome") ? readWelcomeRules(admin) : false,
   ]);
   const limit = terms.limitCents;
   const bonus = voucherBonusFrom(rates, prices);
@@ -787,6 +946,9 @@ export async function openPurchaseRow(
       ...(args.origin ? { origin: args.origin } : {}),
       // MESITA-5659: the lead's window is every row's (one PaymentIntent).
       ...(args.payWindowMinutes !== undefined ? { pay_window_minutes: args.payWindowMinutes } : {}),
+      // MESITA-5746: asks the function to repeat the first-timer check for
+      // the basket's Welcome inside the place's lock.
+      ...(welcomeRules ? { welcome_rules: true } : {}),
     },
     p_followers: followers.map(row),
     p_limit_cents: limit,
@@ -796,7 +958,9 @@ export async function openPurchaseRow(
   if (res.ok && typeof res.purchase_id === "string") return { ok: true, duplicate: false, purchaseId: res.purchase_id };
   if (res.code === "duplicate") return { ok: true, duplicate: true };
   if (res.code === "place_cap") return capped;
-  // Welcome's once-per-guest index on a follower (another tap bought it meanwhile).
+  // Welcome's once-per-guest index on a follower (another tap bought it
+  // meanwhile); under the Welcome rules (MESITA-5746), a guest who bought
+  // or paid here between the offer and the lock.
   if (res.code === "welcome_used") return { ok: false, status: 409, ...REFUSAL_FOR.used };
   throw new Error(`wallet_open_purchase: ${res.code ?? "unknown"}`);
 }

@@ -90,8 +90,14 @@ export type VoucherReason =
   | "needs_instagram"
   /** Selling is paused for every place (the admin console's kill switch). */
   | "paused"
-  /** Welcome: this guest already had theirs here, or has paid here before. */
+  /** Welcome: this guest already had theirs here, or has paid here before.
+   *  With the Welcome rules (MESITA-5746) "paid here before" is any credit
+   *  bought here or any bill paid here; a gift received never counts. */
   | "used"
+  /** Welcome (MESITA-5746, Genesis C1): the guest's account lacks a verified
+   *  phone, an Instagram handle or a profile photo; the offer's
+   *  `welcome_missing` names which. */
+  | "requirements_missing"
   /** Small, while this guest's Welcome here is still unbought (MESITA-5134):
    *  Welcome is the first Small, so it shows and sells in Small's place. */
   | "welcome_first"
