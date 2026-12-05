@@ -16,7 +16,7 @@ import { moneyState } from "../wallet/money-state.ts";
 import { readMoneyConfig } from "../wallet/money-config.ts";
 import { stripeStateOf } from "./payments.ts";
 import { readCameBack } from "./came-back.ts";
-import { type CreditLineView, lineViews, readCatalog, readPlaceLines } from "./credit-lines.ts";
+import { type CreditLineView, lineViews, readCatalog, readLineUse, readPlaceLines } from "./credit-lines.ts";
 import { readPlaces } from "../places/place-read.ts";
 
 type CreditLimitStep = { step: "credits" | "stripe"; limit_cents: number };
@@ -183,8 +183,9 @@ export async function readPaymentsPage(
       return null;
     }),
     readMoneyConfig(admin),
-    // MESITA-5409: the credit lines and the request box.
-    readPlaceLines(admin, placeId, livemode).catch((err) => {
+    // MESITA-5409: the credit lines and the request box. MESITA-5590: with
+    // what each line holds, read from the ledger's links.
+    Promise.all([readPlaceLines(admin, placeId, livemode), readLineUse(admin, placeId, livemode)]).catch((err) => {
       console.error(`[business-payments-get] place_credit_lines: ${errorMessage(err)}`);
       return null;
     }),
@@ -231,7 +232,7 @@ export async function readPaymentsPage(
   const stock = left && credit_limit?.limit_cents != null
     ? { room_cents: Math.max(credit_limit.limit_cents - credit_limit.outstanding_cents, 0), left }
     : null;
-  const credit_lines: CreditLineView[] | null = lineRows ? lineViews(lineRows, currency, credit_limit?.outstanding_cents ?? 0) : null;
+  const credit_lines: CreditLineView[] | null = lineRows ? lineViews(lineRows[0], currency, lineRows[1]) : null;
   const pendingLine = credit_lines?.find((l) => l.state === "pending") ?? null;
   const blocked_by = creditLineBlock({
     canEdit,
