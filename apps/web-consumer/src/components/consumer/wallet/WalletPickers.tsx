@@ -77,7 +77,7 @@ export function SendGiftPage() {
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-neutral-950" aria-hidden>
           <Gift className="h-4 w-4" strokeWidth={2.5} />
         </span>
-        <span className="min-w-0">Choose a card to send from</span>
+        <span className="min-w-0">{t("pay.send.chooseCard")}</span>
       </p>
       {credits === null && failed ? (
         <div className="px-5 py-5">

@@ -351,9 +351,9 @@ export function SendCreditPage({ placeId }: { placeId: string }) {
     <PaySection className="flex items-center gap-3 px-4 py-3" data-send-credit-place>
       <PlacePhotoMark photo={row.card.photo} name={placeName} />
       <span className="min-w-0">
-        <span className="text-muted-foreground block text-sm">Send a gift at</span>
+        <span className="text-muted-foreground block text-sm">{t("pay.send.giftAt")}</span>
         <span className="block truncate text-base font-semibold">{placeName}</span>
-        <span className="text-muted-foreground block text-sm tabular-nums">Up to {money(spendableCents, currency)}</span>
+        <span className="text-muted-foreground block text-sm tabular-nums">{t("pay.send.upToAmount", { amount: money(spendableCents, currency) })}</span>
       </span>
     </PaySection>
   );

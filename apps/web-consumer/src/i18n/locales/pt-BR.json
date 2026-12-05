@@ -306,7 +306,10 @@
       "opening": "Abrindo seu link…",
       "alreadyYours": "Este crédito já está na sua Wallet em {{place}}.",
       "fromFriend": "de crédito em {{place}}, de um amigo. Use lá com Pay.",
-      "creditFromFriend": "Crédito de um amigo"
+      "creditFromFriend": "Crédito de um amigo",
+      "chooseCard": "Escolha um cartão para enviar",
+      "giftAt": "Envie um presente em",
+      "upToAmount": "Até {{amount}}"
     }
   },
   "welcome": {
