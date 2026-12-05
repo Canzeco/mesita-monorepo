@@ -230,6 +230,8 @@ const ONE_WRITER: Record<string, string> = {
   place_enrichment_events: "_shared/enrich/crenup-report.ts",
   google_review_observations: "_shared/places/admin-google-place-update.ts",
   admin_operator_events: "_shared/places/admin-operator-events.ts",
+  // MESITA-5726: Admin turns a partner code off.
+  partner_codes: "_shared/partners/admin.ts",
   place_creation_attempts: "_shared/places/create-quota.ts",
   place_creation_payments: "_shared/places/place-create-payment.ts",
   place_google: "_shared/places/place-doc.ts",
