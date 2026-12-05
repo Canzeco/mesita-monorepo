@@ -8,6 +8,7 @@ import { GONE_SECONDS, GUEST_GONE_SECONDS } from "../bills/pay-bill.ts";
 import { moneyConfigFrom } from "../wallet/money-config.ts";
 import {
   BILL_POLL_SECONDS,
+  FX_NONE_STORED,
   GRACE_FLOOR_SECONDS,
   GRACE_SECONDS,
   MONEY_LIMITS,
@@ -196,7 +197,6 @@ Deno.test("money: the read carries each rate with its date, and a rate that cann
   assertEquals(body.config.buying_paused, true);
   // The door's own reader, on a database that cannot answer: one row per
   // voucher currency but the dollar, each without a rate, and still a 200.
-  // The read of fx_daily_rates fails before any fetch, so nothing leaves.
   const real = await readConfigSection(fakeAdmin(row), "money");
   assertEquals(real.status, 200);
   const fx = (await real.json()).fx as MoneyFxRow[];
@@ -204,6 +204,107 @@ Deno.test("money: the read carries each rate with its date, and a rate that cann
   for (const r of fx) assertEquals([r.rate, r.rate_date], [null, null]);
   // Nothing was written by a read.
   assertEquals(row, { money_config: { buying_paused: true }, updated_at: stamp(0), updated_by: null });
+});
+
+// ── MESITA-5657: the read of the section only reads ─────────────────────────
+
+type RateRow = { rate_date: string; quote: string; rate: string };
+
+/** fakeAdmin plus fx_daily_rates as fxStore reads it. Anything but that one
+ *  select chain on the rates table is recorded in `writes`. */
+function fxAdmin(row: Row, rates: RateRow[]) {
+  const writes: string[] = [];
+  const base = fakeAdmin(row);
+  const wrote = (verb: string) => () => (writes.push(verb), Promise.resolve({ data: null, error: null }));
+  const table = {
+    select: () => ({
+      eq: (_c: string, quote: string) => ({
+        order: () => ({
+          limit: () => ({
+            maybeSingle: () => {
+              const newest = rates.filter((r) => r.quote === quote).sort((a, b) => b.rate_date.localeCompare(a.rate_date))[0];
+              return Promise.resolve({
+                data: newest ? { ...newest, source: "ecb", fetched_at: `${newest.rate_date}T16:00:00Z` } : null,
+                error: null,
+              });
+            },
+          }),
+        }),
+      }),
+    }),
+    insert: wrote("insert"),
+    upsert: wrote("upsert"),
+    update: wrote("update"),
+    delete: wrote("delete"),
+  };
+  const admin = {
+    // deno-lint-ignore no-explicit-any
+    from: (name: string) => (name === "fx_daily_rates" ? table : (base as any).from(name)),
+    rpc: wrote("rpc"),
+    // deno-lint-ignore no-explicit-any
+  } as any as SupabaseClient;
+  return { admin, writes };
+}
+
+Deno.test("money: a read of the section calls no provider and writes no row, whatever rate is stored", async () => {
+  const today = new Date().toISOString().slice(0, 10);
+  const stores: Record<"fresh" | "old" | "none", RateRow[]> = {
+    // Fresh: today's rate is stored.
+    fresh: [{ rate_date: today, quote: "MXN", rate: "18.42130000" }, { rate_date: today, quote: "CAD", rate: "1.39876543" }],
+    // Old: the newest rows are years behind, a case that used to fetch and insert.
+    old: [
+      { rate_date: "2020-01-02", quote: "MXN", rate: "18.90000000" },
+      { rate_date: "2020-01-03", quote: "MXN", rate: "18.87654321" },
+      { rate_date: "2020-01-03", quote: "CAD", rate: "1.30000000" },
+    ],
+    // None at all: the other case that used to fetch and insert.
+    none: [],
+  };
+  const expected: Record<keyof typeof stores, MoneyFxRow[]> = {
+    fresh: [{ quote: "MXN", rate: "18.4213", rate_date: today }, { quote: "CAD", rate: "1.3988", rate_date: today }],
+    // The newest stored one, under its own date.
+    old: [{ quote: "MXN", rate: "18.8765", rate_date: "2020-01-03" }, { quote: "CAD", rate: "1.3000", rate_date: "2020-01-03" }],
+    none: [
+      { quote: "MXN", rate: null, rate_date: null, error: FX_NONE_STORED },
+      { quote: "CAD", rate: null, rate_date: null, error: FX_NONE_STORED },
+    ],
+  };
+
+  const realFetch = globalThis.fetch;
+  const fetched: string[] = [];
+  globalThis.fetch = ((input: unknown) => {
+    fetched.push(String(input));
+    return Promise.reject(new Error("the money read must not fetch"));
+  }) as typeof fetch;
+  try {
+    for (const key of ["fresh", "old", "none"] as const) {
+      const row: Row = { money_config: { buying_paused: true, sending_live: true }, updated_at: stamp(0), updated_by: null };
+      const rates = structuredClone(stores[key]);
+      const { admin, writes } = fxAdmin(row, rates);
+      // The door's own reader, twice: the second read finds what the first did.
+      for (let i = 0; i < 2; i++) {
+        const res = await readConfigSection(admin, "money");
+        assertEquals(res.status, 200, key);
+        const body = await res.json();
+        assertEquals(body.fx, expected[key], key);
+        // The switches load whatever the rates say.
+        assertEquals(body.config.buying_paused, true, key);
+        assertEquals(body.limits, MONEY_LIMITS, key);
+      }
+      assertEquals(fetched, [], `${key}: the read called out`);
+      assertEquals(writes, [], `${key}: the read wrote`);
+      assertEquals(rates, stores[key], `${key}: a rate row changed`);
+      assertEquals(row, { money_config: { buying_paused: true, sending_live: true }, updated_at: stamp(0), updated_by: null }, key);
+      // And the switches still save, with a rate or with none.
+      const saved = await save(admin, { config: { buying_paused: false }, expectedUpdatedAt: stamp(0) });
+      assertEquals(saved.status, 200, key);
+      assertEquals(row.money_config, { buying_paused: false, sending_live: true }, key);
+      assertEquals(fetched, [], `${key}: the save called out`);
+      assertEquals(writes, [], `${key}: the save wrote a rate`);
+    }
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });
 
 Deno.test("money: the section and the wallet's reader agree on the keys they share", () => {

@@ -13,7 +13,14 @@
 // touched them and the save is sent once more on the fresh stamp (the server
 // merges per key, so the other save stays). When one of them moved, the save
 // is refused with the code, and the page reloads before it can write over
-// someone's change.
+// someone's change. The wallets compare as a set there (money-rules.ts), so
+// the same wallets stored in another order are not a conflict.
+//
+// READS (MESITA-5657). One per page load: the page's server render calls
+// getMoneyConfig and the card is seeded from it, with no second read on
+// mount. The 409 re-read above is the only other one, and only on a 409. The
+// section's read asks no rate provider and writes nothing, so neither waits
+// on anything but app_config and the stored rates.
 
 import { efInvoke } from "@/lib/supabase-ef";
 import {

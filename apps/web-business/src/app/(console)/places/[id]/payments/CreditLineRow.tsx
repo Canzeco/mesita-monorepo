@@ -13,12 +13,13 @@ import { cn } from "@/lib/utils";
 import { attempt } from "@/lib/attempt";
 import { requestCreditLine, withdrawCreditLine } from "@/lib/business-api";
 import { afterSend, money, type CreditLineCatalog, type CreditLineRowCase, type CreditLineView } from "@/lib/credit-lines";
+import { answersFromDraft, draftFromLast, refusedField, type AnswerDraft, type AnswerValue } from "@/lib/credit-questionnaire";
 import { ACTION, CONTROLS, MARK, QUIET, ROW, STACK, STACK_TEXT, VALUE } from "./rows";
 
 const newRequestId = () => crypto.randomUUID();
 /** The codes the dialog and page already explain; anything else gets an id
  *  so a report can be traced. */
-const KNOWN = new Set(["rate_changed", "pending_exists", "request_id_conflict", "amount_not_in_catalog", "fx_unavailable", "fx_stale", "not_owner", "stripe_not_charging", "needs_contract", "currency_unsupported"]);
+const KNOWN = new Set(["rate_changed", "pending_exists", "request_id_conflict", "amount_not_in_catalog", "fx_unavailable", "fx_stale", "not_owner", "stripe_not_charging", "needs_contract", "currency_unsupported", "bad_questionnaire"]);
 
 export type UseCreditLines = {
   /** The page's open time: "recent" is measured against it, never the clock. */
@@ -30,6 +31,11 @@ export type UseCreditLines = {
   openDialog: () => void;
   cancel: () => void;
   dialogError: string | null;
+  /** MESITA-5646: the questionnaire as typed so far, by question key. */
+  answers: AnswerDraft;
+  answer: (key: string, value: string | boolean) => void;
+  /** The question the last refusal points at; cleared when it is edited. */
+  badField: string | null;
   send: () => Promise<void>;
   withdraw: () => Promise<void>;
 };
@@ -54,6 +60,12 @@ export function useCreditLines({
   const [open, setOpen] = useState(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [requestId, setRequestId] = useState(newRequestId);
+  // MESITA-5646: null until the dialog first opens; then what the owner
+  // typed, kept through a close so a stray click outside the box loses
+  // nothing. A sent request clears it: the next one opens on the answers
+  // just stored.
+  const [draft, setDraft] = useState<AnswerDraft | null>(null);
+  const [badField, setBadField] = useState<string | null>(null);
   const pendingLine = lines.find((l) => l.state === "pending") ?? null;
 
   // A kept request id never meets a different amount (request_id_conflict).
@@ -62,8 +74,21 @@ export function useCreditLines({
     setUsd(usdCents);
   }
 
+  // Nor a different answer: the answers are part of the signed request.
+  function answer(key: string, value: string | boolean) {
+    if ((draft ?? {})[key] === value) return;
+    setDraft({ ...(draft ?? {}), [key]: value });
+    setRequestId(newRequestId());
+    if (badField === key) {
+      setBadField(null);
+      setDialogError(null);
+    }
+  }
+
   function openDialog() {
     setDialogError(null);
+    setBadField(null);
+    if (draft === null && catalog?.questionnaire) setDraft(draftFromLast(catalog.questionnaire));
     setOpen(true);
   }
 
@@ -76,10 +101,24 @@ export function useCreditLines({
   async function send() {
     const option = catalog?.options.find((o) => o.usd_cents === usd) ?? null;
     if (!catalog || !option) return;
+    // The questions the server sent, answered; none from an older server.
+    const questions = catalog.questionnaire?.questions ?? [];
+    let questionnaire: Record<string, AnswerValue> | null = null;
+    if (questions.length > 0) {
+      const built = answersFromDraft(questions, draft ?? {});
+      if (!built.ok) {
+        setBadField(built.field);
+        setDialogError(built.error);
+        return;
+      }
+      questionnaire = built.answers;
+    }
     setBusy("send");
     setDialogError(null);
-    const r = await attempt(requestCreditLine(placeId, requestId, option.usd_cents, catalog.fx?.rate_date ?? null));
+    setBadField(null);
+    const r = await attempt(requestCreditLine(placeId, requestId, option.usd_cents, catalog.fx?.rate_date ?? null, questionnaire));
     setBusy(null);
+    if (!r.ok && r.code === "bad_questionnaire") setBadField(refusedField("extra" in r ? r.extra : null, questions));
     const next = afterSend(r.ok ? { ok: true } : { ok: false, error: r.error, code: r.code, extra: "extra" in r ? r.extra : null });
     const traced = (msg: string) => (!r.ok && (r.code === null || !KNOWN.has(r.code)) ? `${msg} (request ${requestId.slice(0, 8)})` : msg);
     if (next.newRequestId) setRequestId(newRequestId());
@@ -87,6 +126,7 @@ export function useCreditLines({
       setOpen(false);
       setUsd(null);
     }
+    if (r.ok) setDraft(null);
     if (next.dialogError) setDialogError(traced(next.dialogError));
     if (next.pageError) onPageError(traced(next.pageError));
     if (next.refresh) {
@@ -106,7 +146,7 @@ export function useCreditLines({
     if (!now) onPageError("Saved. Reload the page to see it.");
   }
 
-  return { openedAt, busy, usd, pick, open, openDialog, cancel, dialogError, send, withdraw };
+  return { openedAt, busy, usd, pick, open, openDialog, cancel, dialogError, answers: draft ?? {}, answer, badField, send, withdraw };
 }
 
 /** One bar across the whole limit: a segment per live line, oldest first,

@@ -12,10 +12,12 @@
 // Idempotency-Key, carries Stripe-Account, and returns Mesita's fee with the
 // money (refund_application_fee) only on a charge that carried one
 // (fee_collected = application_fee: fee.ts, MESITA-5548; none while
-// money_config.collect_fee is off). The refund RPC writes the refunded share
-// of the fee on the row either way (fee_refunded_cents). The ledger is
-// written by the same RPCs the Connect receiver calls, with the cumulative
-// amount, so the receiver's later delivery of the same refund is a no-op.
+// money_config.collect_fee is off). On such a charge the fee the row records
+// as returned (fee_refunded_cents) is what Stripe says it returned, read
+// after the refund (MESITA-5609, fee.ts recordFeeReturned); on any other
+// charge the refund RPC writes the refunded share. The ledger is written by
+// the same RPCs the Connect receiver calls, with the cumulative amount, so
+// the receiver's later delivery of the same refund is a no-op.
 
 import { TOMBSTONE_EMAIL_DOMAIN } from "../consumers/tombstone-email.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -23,7 +25,7 @@ import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { errorMessage } from "../core/errors.ts";
 import { toStripeAmount } from "./money.ts";
 import { purchasesByPaymentIntent, spreadGone } from "./purchase-pi.ts";
-import { feeAtCharge } from "./fee.ts";
+import { feeAtCharge, recordFeeReturned } from "./fee.ts";
 
 // ── Masking ───────────────────────────────────────────────────────────────
 
@@ -113,7 +115,7 @@ async function stripeRefund(
   deps: RefundDeps,
   target: { purchase_id?: string; payment_id?: string },
   args: { paymentIntent: string; account: string; amount: number; withFee: boolean; currency?: string | null },
-): Promise<{ ok: true } | { ok: false; stripe_code: string; error: string }> {
+): Promise<{ ok: true; chargeId: string | null } | { ok: false; stripe_code: string; error: string }> {
   const { data, error } = await deps.admin
     .from("wallet_refund_attempts")
     .insert({ ...target, amount_cents: args.amount, created_by: deps.actor })
@@ -137,7 +139,9 @@ async function stripeRefund(
       .from("wallet_refund_attempts")
       .update({ status: "done", stripe_refund_id: String(refund.id ?? ""), updated_at: new Date().toISOString() })
       .eq("id", attemptId);
-    return { ok: true };
+    const charge = refund.charge;
+    const chargeId = typeof charge === "string" ? charge : String((charge as { id?: unknown } | null)?.id ?? "");
+    return { ok: true, chargeId: chargeId || null };
   } catch (err) {
     const code = err instanceof StripeError ? (err.code || err.type || String(err.httpStatus)) : "network";
     await deps.admin
@@ -145,6 +149,21 @@ async function stripeRefund(
       .update({ status: "failed", error_code: code, updated_at: new Date().toISOString() })
       .eq("id", attemptId);
     return { ok: false, stripe_code: code, error: errorMessage(err) };
+  }
+}
+
+/** After Mesita's own refund of a charge that carried the fee: what Stripe
+ *  returned of it, read from Stripe and written on the rows (MESITA-5609,
+ *  fee.ts). The refund is made and the ledger written by now, so a failure
+ *  here is logged, never thrown: the Connect receiver's charge.refunded for
+ *  this same refund reads Stripe again and records it. */
+async function noteFeeReturned(deps: RefundDeps, account: string, chargeId: string | null, rows: PurchaseRow[]): Promise<void> {
+  if (!chargeId || !rows.some(feeAtCharge)) return;
+  try {
+    const charge = await deps.stripe("GET", `charges/${encodeURIComponent(chargeId)}`, undefined, { stripeAccount: account });
+    await recordFeeReturned(deps.admin, deps.stripe, charge.application_fee, rows);
+  } catch (err) {
+    console.error("[money-admin] fee_returned_failed", JSON.stringify({ charge: chargeId, error: errorMessage(err).slice(0, 200) }));
   }
 }
 
@@ -184,6 +203,7 @@ export async function refundPurchase(deps: RefundDeps, row: PurchaseRow, amount?
   if (!r.ok) return { ok: false, code: "refund_failed", stripe_code: r.stripe_code, error: r.error };
   const total = row.refunded_cents + want;
   const res = await rpcOk(deps.admin, "wallet_refund_purchase", { p_purchase_id: row.id, p_amount_refunded: total });
+  await noteFeeReturned(deps, row.stripe_account_id, r.chargeId, [row]);
   return { ok: true, card_refunded_cents: want, credit_refunded_cents: 0, status: (res.status as string) ?? null };
 }
 
@@ -210,6 +230,7 @@ async function refundBasket(deps: RefundDeps, row: PurchaseRow, rows: PurchaseRo
     const res = await rpcOk(deps.admin, "wallet_refund_purchase", { p_purchase_id: share.id, p_amount_refunded: share.cents });
     if (share.id === row.id || status === null) status = (res.status as string) ?? status;
   }
+  await noteFeeReturned(deps, row.stripe_account_id, r.chargeId, rows);
   console.log("[money-admin] refund_basket", JSON.stringify({ purchase_id: row.id, rows: rows.length, refunded_cents: want }));
   return { ok: true, card_refunded_cents: want, credit_refunded_cents: 0, status };
 }
