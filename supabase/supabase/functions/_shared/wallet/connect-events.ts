@@ -66,7 +66,7 @@ import { tellPlace } from "../business/place-live.ts";
 import { runInBackground } from "../core/background.ts";
 import { sendCreditArrivedPush } from "./credit-push.ts";
 import { snapshotFromStripe, updateAccountByStripeId } from "../business/payments.ts";
-import { purchasesByPaymentIntent, purchaseStore, recordPayWith, spreadGone } from "./purchase-pi.ts";
+import { correctFeeMark, purchasesByPaymentIntent, purchaseStore, recordPayWith, spreadGone } from "./purchase-pi.ts";
 import { expireOpenPurchase, flagPurchaseDispute } from "./purchases.ts";
 import { registerAndStamp } from "../business/pm-domains.ts";
 import { releasePayment, settlePaidPayment } from "../bills/settle-payment.ts";
@@ -825,6 +825,8 @@ async function voucherIntent(
   const followers = await store.followers(row.id);
   const basket = followers.length > 0 ? { basket: followers.length + 1 } : {};
   if (event.type === "payment_intent.succeeded") {
+    // MESITA-5888: the fee check of every settle path, before the credit.
+    await correctFeeMark(store, { leadId: row.id, piId, rows: [row, ...followers], pi: { ...obj, status: "succeeded" } });
     const outcome = await store.credit(
       row.id,
       piId,

@@ -11,6 +11,20 @@ import { readPlaces } from "../places/place-read.ts";
 const LIMIT = 200;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** MESITA-5888: findings are read with no age bound, so one nothing touches
+ *  again (a fee_returned_failed on a purchase never refunded again) stays
+ *  until it is resolved or a later successful run of its check clears it
+ *  (findingState). The rows that are not shown (resolved, old) are dropped
+ *  after the read, so the read takes more of them than the page shows. */
+const FINDINGS_READ_LIMIT = 1000;
+
+/** MESITA-5888: a finding lists in its subject's Stripe mode only; one whose
+ *  subject has no mode of its own (a guest's balance, a Stripe event) has
+ *  none (null) and lists in either. */
+export function findingModeFilter(livemode: boolean): string {
+  return `livemode.eq.${livemode},livemode.is.null`;
+}
+
 const PURCHASE_FIELDS =
   "id, consumer_id, place_id, amount_cents, bonus_cents, refunded_cents, uncovered_cents, currency, status, voucher, stripe_payment_intent_id, stripe_error, settle_tries, dispute_status, paid_at, created_at";
 const PAYMENT_FIELDS =
@@ -40,11 +54,17 @@ async function names(admin: SupabaseClient, ids: string[]): Promise<Map<string, 
   return out;
 }
 
+/** Ids read in chunks: a long `in` list would overflow the request URL. */
 async function resolvedIds(admin: SupabaseClient, kind: string, ids: string[]): Promise<Set<string>> {
-  if (ids.length === 0) return new Set();
-  const { data, error } = await admin.from("wallet_money_issue_resolutions").select("subject_id").eq("subject_kind", kind).in("subject_id", ids);
-  if (error) throw new Error(`resolutions: ${error.message}`);
-  return new Set(((data ?? []) as { subject_id: string }[]).map((r) => r.subject_id));
+  const out = new Set<string>();
+  const unique = [...new Set(ids)];
+  for (let i = 0; i < unique.length; i += 200) {
+    const { data, error } = await admin.from("wallet_money_issue_resolutions").select("subject_id").eq("subject_kind", kind)
+      .in("subject_id", unique.slice(i, i + 200));
+    if (error) throw new Error(`resolutions: ${error.message}`);
+    for (const r of (data ?? []) as { subject_id: string }[]) out.add(r.subject_id);
+  }
+  return out;
 }
 
 /** A finding's amounts are minor units with no currency of their own
@@ -71,7 +91,7 @@ export async function listMoneyIssues(admin: SupabaseClient): Promise<Response> 
       admin.from("wallet_payments").select(PAYMENT_FIELDS).eq("livemode", livemode).or(issueFilter(nowMs))
         .order("created_at", { ascending: false }).limit(LIMIT),
       admin.from("wallet_reconcile_findings").select("id, check_key, subject_kind, subject_id, detail, first_seen_at, last_seen_at")
-        .gte("last_seen_at", new Date(nowMs - 30 * DAY_MS).toISOString()).order("last_seen_at", { ascending: false }).limit(LIMIT),
+        .or(findingModeFilter(livemode)).order("last_seen_at", { ascending: false }).limit(FINDINGS_READ_LIMIT),
       admin.from("wallet_reconcile_runs").select("check_key, ran_at, ok, found, error")
         .order("ran_at", { ascending: false }).limit(100),
     ]);
@@ -110,9 +130,10 @@ export async function listMoneyIssues(admin: SupabaseClient): Promise<Response> 
       purchases: purchases.filter((r) => !doneP.has(r.id)).map(place),
       payments: payments.filter((r) => !doneW.has(r.id)).map(place),
       findings: findings
-        .map((f) => ({ ...f, currency: currencyOf(f), state:findingState(f, lastOk.get(f.check_key) ?? null, doneF.has(f.id), nowMs) }))
+        .map((f) => ({ ...f, currency: currencyOf(f), state: findingState(f, lastOk.get(f.check_key) ?? null, doneF.has(f.id), nowMs) }))
         .filter((f) => f.state === "open" || f.state === "cleared")
-        .sort((a, b) => (a.state === b.state ? 0 : a.state === "open" ? -1 : 1)),
+        .sort((a, b) => (a.state === b.state ? 0 : a.state === "open" ? -1 : 1))
+        .slice(0, LIMIT),
       checks: [...latest.values()],
     });
   } catch (e) {

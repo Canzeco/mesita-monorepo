@@ -145,18 +145,18 @@ Deno.test("refundPurchase: a fee read that fails after the refund never fails th
   assertEquals(calls.some((c) => c.fn === "wallet_refund_purchase"), true);
   assertEquals(calls.some((c) => c.fn === "wallet_fee_returned"), false);
   // MESITA-5839: and Pato sees it on Money issues, not only in a log line.
-  const finding = calls.find((c) => c.fn === "upsert:wallet_reconcile_findings");
+  const finding = calls.find((c) => c.fn === "wallet_note_finding");
   assertEquals(
-    [finding?.args.check_key, finding?.args.subject_kind, finding?.args.subject_id, finding?.args.on_conflict],
-    ["fee_returned_failed", "purchase", "pu-1", "check_key,subject_kind,subject_id"],
+    [finding?.args.p_check, finding?.args.p_subject_kind, finding?.args.p_subject_id],
+    ["fee_returned_failed", "purchase", "pu-1"],
   );
-  assertEquals((finding?.args.detail as Record<string, unknown>).charge, "ch_1");
+  assertEquals((finding?.args.p_detail as Record<string, unknown>).charge, "ch_1");
 });
 
 Deno.test("refundPurchase: a fee read that succeeds clears an earlier fee_returned_failed finding and writes none", async () => {
   const calls: Call[] = [];
   await refundPurchase({ admin: fakeAdmin(calls), stripe: feeRefundStripe([], 250), actor: "op" }, PURCHASE, 5000);
-  assertEquals(calls.some((c) => c.fn === "upsert:wallet_reconcile_findings"), false);
+  assertEquals(calls.some((c) => c.fn === "wallet_note_finding"), false);
   assertEquals(calls.find((c) => c.fn === "delete:wallet_reconcile_findings")?.args, {
     check_key: "fee_returned_failed",
     subject_kind: "purchase",
@@ -171,7 +171,7 @@ Deno.test("refundPurchase: a charge that carried no fee (collect_fee off) makes 
   assertEquals(r.ok, true);
   assertEquals(seen.map((s) => s.path), ["refunds"]);
   assertEquals(calls.some((c) => c.fn === "wallet_fee_returned"), false);
-  assertEquals(calls.some((c) => c.fn.endsWith(":wallet_reconcile_findings")), false);
+  assertEquals(calls.some((c) => c.fn.endsWith(":wallet_reconcile_findings") || c.fn === "wallet_note_finding"), false);
 });
 
 Deno.test("refundPayment: a credit-only payment makes no Stripe call and goes through wallet_refund_credit", async () => {

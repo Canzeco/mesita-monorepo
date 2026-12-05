@@ -430,11 +430,10 @@ Deno.test("fee: a fee in another currency than its rows records nothing and leav
   );
   assertEquals(r.status, 200);
   assertEquals(r.body.fee_returned_cents, undefined);
-  assertEquals(fake.rpcs.map((c) => c.name), ["wallet_refund_purchase"]);
-  const finding = fake.ops.find((o) => o.table === "wallet_reconcile_findings" && o.kind === "insert");
-  const p = finding?.payload as Record<string, unknown>;
-  assertEquals([p.check_key, p.subject_kind, p.subject_id], ["fee_currency_mismatch", "purchase", PURCHASE]);
-  assertEquals((p.detail as Record<string, unknown>).fee_currency, "usd");
+  assertEquals(fake.rpcs.map((c) => c.name), ["wallet_refund_purchase", "wallet_note_finding"]);
+  const p = fake.rpcs.find((c) => c.name === "wallet_note_finding")?.args as Record<string, unknown>;
+  assertEquals([p.p_check, p.p_subject_kind, p.p_subject_id], ["fee_currency_mismatch", "purchase", PURCHASE]);
+  assertEquals((p.p_detail as Record<string, unknown>).fee_currency, "usd");
 });
 
 Deno.test("fee: once Stripe's number is written, a fee_returned_failed finding on the row is cleared", async () => {
