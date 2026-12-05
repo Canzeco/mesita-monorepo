@@ -238,8 +238,8 @@ const CASES: Record<string, SectionCase> = {
     // The stamp the page loaded rides along: flags refuse a save without it.
     valid: { config: { genesis_onboard: true, retired_flag: true }, expectedUpdatedAt: STAMP },
     assertSaved: (saved, row) => {
-      assertEquals(saved.config, { credit_account_document: false, genesis_onboard: true });
-      assertEquals(row.feature_flags, { credit_account_document: false, genesis_onboard: true });
+      assertEquals(saved.config, { credit_account_document: false, genesis_onboard: true, realtime: false });
+      assertEquals(row.feature_flags, { credit_account_document: false, genesis_onboard: true, realtime: false });
     },
     // Refused, never read as off: "yes" is not a switch position.
     invalid: { config: { genesis_onboard: "yes" }, expectedUpdatedAt: STAMP },
@@ -547,15 +547,15 @@ Deno.test("flags: expectedUpdatedAt makes the write conditional; a stale page ge
     "flags",
   );
   assertEquals(third.status, 200);
-  assertEquals((await body(third)).config, { credit_account_document: true, genesis_onboard: true });
-  assertEquals(row.feature_flags, { credit_account_document: true, genesis_onboard: true });
+  assertEquals((await body(third)).config, { credit_account_document: true, genesis_onboard: true, realtime: false });
+  assertEquals(row.feature_flags, { credit_account_document: true, genesis_onboard: true, realtime: false });
   // A non-string precondition is refused before any write.
   const bad = await writeConfigSection(
     { admin, userId: USER, body: { config: { genesis_onboard: false }, expectedUpdatedAt: 12 } },
     "flags",
   );
   assertEquals(bad.status, 400);
-  assertEquals(row.feature_flags, { credit_account_document: true, genesis_onboard: true });
+  assertEquals(row.feature_flags, { credit_account_document: true, genesis_onboard: true, realtime: false });
 });
 
 // ── MESITA-5617: a flags save with no stamp is refused, never written blind ──
@@ -581,7 +581,7 @@ Deno.test("flags: a save with no expectedUpdatedAt gets 409 config_conflict and 
     "flags",
   );
   assertEquals(ok.status, 200);
-  assertEquals(row.feature_flags, { credit_account_document: false, genesis_onboard: false });
+  assertEquals(row.feature_flags, { credit_account_document: false, genesis_onboard: false, realtime: false });
 });
 
 // ── MESITA-5631: a discovery save with no stamp is refused, never written
