@@ -10,6 +10,12 @@
 // Counts and money are gross, as sold: a later refund or a lost dispute
 // does not shrink a week's numbers (disputes already have their own alert
 // list below). Tested by voucher-sales.test.ts.
+//
+// Each disputed purchase carries `ticket_status`, its one status from the
+// ticket catalog (MESITA-5582): the page prints the catalog's word and
+// colour for it, never a word of its own.
+
+import { type TicketStatusKey, voucherTicketStatus } from "../tickets/catalog.ts";
 
 /** The four sizes the Offers page sells (MESITA-5134); any other key is
  *  never counted here. */
@@ -125,6 +131,10 @@ export type DisputedVoucher = {
   bonus_cents: number;
   currency: string;
   status: string;
+  /** The purchase's status from the ticket catalog (_shared/tickets/catalog.ts):
+   *  processing | paid_bonus_pending | completed | failed | disputed |
+   *  refunded. Null only for a stored status the catalog does not know. */
+  ticket_status: TicketStatusKey<"voucher"> | null;
   dispute_status: string;
   disputed_at: string;
   paid_at: string | null;
@@ -135,8 +145,17 @@ export type DisputeInput = SoldVoucher & { status: string; dispute_status: strin
 /** Every voucher purchase Stripe has ever disputed, newest first — the
  *  alert (MESITA-5138). `lost` and a Big voucher sort first within a tie on
  *  age, so the one the team most needs to see (money actually gone, or the
- *  MX$10,000 +50% size named in the issue) never scrolls off a short list. */
-export function voucherDisputes(purchases: readonly DisputeInput[], placeNameOf: (placeId: string) => string): DisputedVoucher[] {
+ *  MX$10,000 +50% size named in the issue) never scrolls off a short list.
+ *  `bonusAvailableAtOf` answers when a purchase's bonus lands (its bonus
+ *  entry's `available_at`; null with no bonus), which only the catalog's
+ *  mapper reads: a paid purchase whose bonus is still ahead of `nowMs` is
+ *  Paid, bonus pending. Pure. */
+export function voucherDisputes(
+  purchases: readonly DisputeInput[],
+  placeNameOf: (placeId: string) => string,
+  nowMs: number,
+  bonusAvailableAtOf: (purchaseId: string) => string | null = () => null,
+): DisputedVoucher[] {
   const rows: DisputedVoucher[] = [];
   for (const p of purchases) {
     const size = p.voucher ? VOUCHER_SIZE_OF[p.voucher] : undefined;
@@ -151,6 +170,7 @@ export function voucherDisputes(purchases: readonly DisputeInput[], placeNameOf:
       bonus_cents: p.bonus_cents,
       currency: p.currency.toLowerCase(),
       status: p.status,
+      ticket_status: voucherTicketStatus({ ...p, bonus_available_at: bonusAvailableAtOf(p.id) }, nowMs),
       dispute_status: p.dispute_status,
       disputed_at: p.disputed_at,
       paid_at: p.paid_at,
