@@ -18,13 +18,20 @@
 // typed it shows preliminary results (MESITA-3147, as admin's Find opens):
 // Mesita places, most reviewed first, when Discovery's Admin & Business
 // Searchbar box has "Show results on an empty query" on.
+//
+// MESITA-5769: a new owner's Places is this box alone, titled "Find your
+// place" (`title="find"`); beside Selected and Yours it keeps Pato's "All".
+// While a search runs the list says so; a failed search keeps the field and
+// offers Try again. Sentences come from the catalogs (search.*, add.*);
+// buttons stay English.
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Plus, Search } from "lucide-react";
+import { Loader2, Plus, Search } from "lucide-react";
 import { createPlace, findPlaces, type ClaimablePlace, type FoundPlace } from "@/lib/business-api";
 import { Card } from "@/components/shell/Page";
+import { useT } from "@/i18n/useT";
 import { AddPlaceDialog } from "./AddPlaceDialog";
 import { ClaimDialog } from "./ClaimDialog";
 import { INPUT_BASE } from "@/components/ui/manage";
@@ -34,15 +41,15 @@ import { attempt } from "@/lib/attempt";
 const MIN_QUERY = 2;
 const SEARCH_DELAY_MS = 400;
 
-const MINE_COPY: Record<NonNullable<FoundPlace["mine"]>, string> = {
-  owner: "You run this place",
-  pending: "Your request is in review",
-  expired: "Your verification ended",
+const MINE_KEY: Record<NonNullable<FoundPlace["mine"]>, string> = {
+  owner: "search.mineOwner",
+  pending: "search.minePending",
+  expired: "search.mineExpired",
 };
 
-const CREATE_ERRORS: Record<string, string> = {
-  create_quota_exceeded: "You've added the most places allowed today. Try again tomorrow.",
-  account_deleted: "This account was deleted.",
+const CREATE_ERROR_KEY: Record<string, string> = {
+  create_quota_exceeded: "search.quotaExceeded",
+  account_deleted: "search.accountDeleted",
 };
 
 function newSessionToken(): string {
@@ -59,7 +66,8 @@ function Thumb({ photo }: { photo: string | null }) {
   return <span className="bg-muted size-12 shrink-0 rounded-xl" />;
 }
 
-export function ClaimSearch() {
+export function ClaimSearch({ title = "all" }: { title?: "all" | "find" }) {
+  const t = useT();
   const router = useRouter();
   const [q, setQ] = useState("");
   const [rows, setRows] = useState<FoundPlace[] | null>(null);
@@ -115,7 +123,7 @@ export function ClaimSearch() {
     const r = await attempt(createPlace(p.google_place_id));
     if (!r.ok) {
       setAdding(null);
-      setAddError((r.code && CREATE_ERRORS[r.code]) || r.error);
+      setAddError(r.code && CREATE_ERROR_KEY[r.code] ? t(CREATE_ERROR_KEY[r.code]) : r.error);
       return;
     }
     session.current = null;
@@ -132,6 +140,7 @@ export function ClaimSearch() {
   const empty = typed && rows !== null && rows.length === 0 && !busy;
   // Until a search runs, the list is the preliminary results.
   const shown = typed && rows !== null ? rows : preliminary;
+  const unnamed = t("places.unnamed");
 
   return (
     <Card className="flex flex-col gap-4">
@@ -139,8 +148,8 @@ export function ClaimSearch() {
           what to type (MESITA-3149): the search finds places by their Google
           name, not by what the owner calls them. */}
       <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold tracking-tight">All</h2>
-        <p className="text-muted-foreground text-sm">Every place on Mesita and Google. Type its name as it appears on Google Maps; add the city if it&apos;s common.</p>
+        <h2 className="text-lg font-semibold tracking-tight">{title === "find" ? t("search.findTitle") : "All"}</h2>
+        <p className="text-muted-foreground text-sm">{title === "find" ? t("search.findSub") : t("search.allSub")}</p>
       </div>
       <form
         onSubmit={(e) => {
@@ -152,22 +161,40 @@ export function ClaimSearch() {
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="The name on Google Maps, e.g. Cuerno Calzada"
-          className={`${INPUT_BASE} h-11 px-3`}
-          aria-label="Search for your place"
+          placeholder={t("search.placeholder")}
+          className={`${INPUT_BASE} h-11 min-w-0 px-3`}
+          aria-label={t("search.aria")}
+          enterKeyHint="search"
+          autoFocus={title === "find"}
         />
-        <button type="submit" disabled={busy} className="bg-foreground text-background inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-5 text-sm font-semibold disabled:opacity-60">
-          <Search className="size-4" aria-hidden /> {busy ? "Searching…" : "Search"}
+        <button
+          type="submit"
+          disabled={busy}
+          aria-label="Search"
+          className="bg-foreground text-background inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold disabled:opacity-60 sm:px-5"
+        >
+          {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Search className="size-4" aria-hidden />}
+          <span className="hidden sm:inline">{busy ? "Searching…" : "Search"}</span>
         </button>
       </form>
-      {error ? <p className="text-destructive text-sm">{error}</p> : null}
-      {empty ? (
-        <p className="text-muted-foreground text-sm">
-          Google doesn&apos;t know that name either. Check the spelling, or add the city.
+      {busy && typed ? (
+        <p role="status" className="text-muted-foreground inline-flex items-center gap-2 text-sm">
+          <Loader2 className="size-3.5 animate-spin" aria-hidden /> {t("search.searching")}
         </p>
       ) : null}
+      {error ? (
+        <div role="alert" className="bg-destructive/5 flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3">
+          <p className="text-destructive text-sm">
+            {t("search.failed")} {error}
+          </p>
+          <button type="button" onClick={() => void search(q)} className="border-border hover:bg-muted/60 rounded-full border px-3 py-1.5 text-sm font-semibold">
+            Try again
+          </button>
+        </div>
+      ) : null}
+      {empty ? <p className="text-muted-foreground text-sm">{t("search.empty")}</p> : null}
       {!typed && shown && shown.length > 0 ? (
-        <p className="type-eyebrow text-muted-foreground -mb-2">On Mesita</p>
+        <p className="type-eyebrow text-muted-foreground -mb-2">{t("search.onMesita")}</p>
       ) : null}
       {shown && shown.length > 0 && !empty ? (
         <ul className="divide-border divide-y">
@@ -178,8 +205,8 @@ export function ClaimSearch() {
                   <Link href={placeTabHref(p.id, "profile")} className="hover:bg-muted/50 flex items-center gap-4 px-1 py-3">
                     <Thumb photo={p.photo} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">{p.name ?? "Unnamed place"}</span>
-                      <span className="text-muted-foreground block truncate text-sm">{p.mine ? MINE_COPY[p.mine] : (p.address ?? "")}</span>
+                      <span className="block truncate font-medium">{p.name ?? unnamed}</span>
+                      <span className="text-muted-foreground block truncate text-sm">{p.mine ? t(MINE_KEY[p.mine]) : (p.address ?? "")}</span>
                     </span>
                     <span className="border-border shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold">Open</span>
                   </Link>
@@ -191,9 +218,9 @@ export function ClaimSearch() {
                   >
                     <Thumb photo={p.photo} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">{p.name ?? "Unnamed place"}</span>
+                      <span className="block truncate font-medium">{p.name ?? unnamed}</span>
                       <span className="text-muted-foreground block truncate text-sm">
-                        {p.mine ? MINE_COPY[p.mine] : p.claimed_by ? `Claimed by ${p.claimed_by}` : (p.address ?? "")}
+                        {p.mine ? t(MINE_KEY[p.mine]) : p.claimed_by ? t("search.claimedBy", { who: p.claimed_by }) : (p.address ?? "")}
                       </span>
                     </span>
                     <span className="border-border shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold">{p.claimed_by && !p.mine ? "Claimed" : "Claim"}</span>
@@ -212,9 +239,10 @@ export function ClaimSearch() {
                 >
                   <Thumb photo={null} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium">{p.name ?? "Unnamed place"}</span>
+                    <span className="block truncate font-medium">{p.name ?? unnamed}</span>
                     <span className="text-muted-foreground block truncate text-sm">
-                      Not on Mesita yet{p.address ? ` · ${p.address}` : ""}
+                      {t("search.notOnMesita")}
+                      {p.address ? ` · ${p.address}` : ""}
                     </span>
                   </span>
                   <span className="bg-foreground text-background inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold">
