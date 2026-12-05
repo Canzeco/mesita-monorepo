@@ -20,8 +20,13 @@ name: migration versions
 # closes the minute is not here: a PR that adds a migration names it on the
 # one line of supabase/supabase/migrations.newest (the same step refuses it
 # otherwise), so two such PRs conflict and GitHub refuses the second at the
-# merge itself. This workflow is what says so in words, and what catches a PR
-# whose green is older than that rule.
+# merge itself. This workflow is what says so in words.
+#
+# That rule binds a PR from its first check on a merge commit that holds it. A
+# re-run runs the commit it first ran on, with that commit's script, so a PR
+# whose green is older than the rule cannot be made red for not naming itself:
+# `open-prs` names it and re-runs nothing. Until it takes main in, only the
+# re-run above guards it, minute included.
 #
 # NO concurrency group, on purpose: `supabase CI` cancels its push run when
 # the next push arrives, so its version check often never finished on a merge
@@ -126,6 +131,15 @@ jobs:
               echo "$out" | grep -v '^::error'
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
+
+            # Refused only for the line in migrations.newest, with a usable
+            # merge ref: its check ran before that rule, or is red already. A
+            # re-run would run the old commit's script and pass again.
+            codes=$(echo "$out" | grep -oE '^MIGRATION_[A-Z_]+' | sort -u | tr '\n' ' ')
+            if [ "$codes" = "MIGRATION_NEWEST_UNNAMED " ]; then
+              echo "#$pr: not re-run; it must take main in and name its migration before it merges"
+              continue
+            fi
 
             run=$(gh run list --workflow supabase.yml --event pull_request --commit "$sha" --limit 1 \
               --json databaseId,status --jq '.[0] | select(. != null) | "\(.databaseId) \(.status)"')

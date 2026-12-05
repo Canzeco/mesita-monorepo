@@ -114,7 +114,9 @@ async function run(argv: string[]): Promise<number> {
       if (!(e instanceof Deno.errors.NotFound)) throw e;
     }
     const newest = newestOf(tree);
-    if (write && newest) {
+    // A branch that adds no migration leaves the line alone: touching it would conflict with every migration PR.
+    if (write && added.length === 0) console.log(`no new migration on this branch; ${NEWEST_FILE} is left as it is`);
+    if (write && newest && added.length) {
       newestText = withNewest(newestText, newest);
       await Deno.writeTextFile(path, newestText);
       console.log(`wrote ${newest} into ${NEWEST_FILE}; commit it`);
