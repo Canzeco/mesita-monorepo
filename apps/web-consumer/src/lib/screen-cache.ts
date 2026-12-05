@@ -87,6 +87,13 @@ export function clearScreenCache(): void {
   inflight.clear();
 }
 
+/** Changes on every clearScreenCache (an account change): module state kept
+ *  beside the cache stamps it and drops what an older epoch wrote
+ *  (MESITA-5891). */
+export function screenCacheEpoch(): number {
+  return epoch;
+}
+
 /** One request per key at a time; the answer is kept. */
 export function fetchCached<T>(
   key: string,

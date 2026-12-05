@@ -31,7 +31,7 @@
 // credit_ready notification send { kind: "balance", id: <place id> } and
 // { kind: "purchase", id } to the guest's topic through realtime.send, in the
 // writer's transaction, with the same shape and the same flag
-// (public.realtime_tell_guest, MESITA-5803). Every consumer_notifications
+// (internal.realtime_tell_guest, MESITA-5803, MESITA-5891). Every consumer_notifications
 // row, whoever writes it (a TypeScript writer or a SQL one), sends
 // { kind: "notification", id } the same way, from one trigger on that table
 // (MESITA-5794): no writer here publishes it, so none can forget to.

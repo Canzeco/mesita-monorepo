@@ -175,6 +175,39 @@ function call(handler: LiveHandler, event: LiveEvent) {
   }
 }
 
+// ── Removed channels (MESITA-5891) ──────────────────────────────────────────
+//
+// realtime-js keeps a removed channel in its list until the server answers
+// the leave, and its channel(topic) hands that same channel back meanwhile.
+// A provider that remounts in one commit (a guest_language flip) stops its
+// channel and opens a new one for the same topic at once: without this, the
+// new LiveChannel would join the dying channel and the guest would hear
+// nothing until a reload. Every channel a stop() removes is remembered here
+// (weakly), with the removal while it runs, across LiveChannel instances.
+
+/** Every channel a stop() removed: never joined again. */
+const removed = new WeakSet<ChannelLike>();
+/** The removals still running, by channel. */
+const removing = new WeakMap<ChannelLike, Promise<unknown>>();
+
+function removeNow(client: RealtimeClientLike, channel: ChannelLike): void {
+  removed.add(channel);
+  let done: Promise<unknown>;
+  try {
+    done = Promise.resolve(client.removeChannel(channel));
+  } catch (err) {
+    done = Promise.reject(err);
+  }
+  const settled = done
+    .catch((err: unknown) => {
+      console.error("[realtime] removeChannel failed:", err);
+    })
+    .finally(() => {
+      removing.delete(channel);
+    });
+  removing.set(channel, settled);
+}
+
 /**
  * One private channel: joins its topic (the guest's `user:<id>`, or the
  * shared `feed:all`) and hands each event to its listeners. realtime-js reconnects a dropped socket and rejoins a refused
@@ -191,6 +224,8 @@ export class LiveChannel {
   private retryMs = RETRY_FIRST_MS;
   private retryTimer: unknown = null;
   private hiddenAt: number | null = null;
+  /** The removal of a dead channel of this topic, waited on before opening. */
+  private waitingFor: Promise<unknown> | null = null;
 
   constructor(
     private readonly client: RealtimeClientLike,
@@ -210,18 +245,14 @@ export class LiveChannel {
   /** Close the channel for good (sign-out, flag off, unmount). */
   stop(): void {
     this.stopped = true;
+    this.waitingFor = null;
     this.cancelRetry();
     const channel = this.channel;
     this.channel = null;
     this.setSubscribed(false);
-    // Removing the last channel also closes the socket (realtime-js).
-    if (channel) {
-      void Promise.resolve()
-        .then(() => this.client.removeChannel(channel))
-        .catch((err: unknown) => {
-          console.error("[realtime] removeChannel failed:", err);
-        });
-    }
+    // Removed now, not a tick later (MESITA-5891). Removing the last channel
+    // also closes the socket (realtime-js).
+    if (channel) removeNow(this.client, channel);
   }
 
   /** Whether the channel is joined right now. */
@@ -262,14 +293,34 @@ export class LiveChannel {
   }
 
   private open() {
-    if (this.stopped || this.channel) return;
-    const channel = this.client
-      .channel(this.topic, { config: { private: true } })
-      .on("broadcast", { event: USER_EVENT }, (message) => {
-        if (this.channel !== channel) return;
-        const event = liveEventFrom(message?.payload);
-        if (event) this.listeners.emit(event);
+    if (this.stopped || this.channel || this.waitingFor) return;
+    const channel = this.client.channel(this.topic, {
+      config: { private: true },
+    });
+    // A channel a stop() removed is dead even while realtime-js still hands
+    // it back for its topic (until the server answers the leave): never join
+    // it (MESITA-5891). Wait for the removal, then ask for a fresh one; one
+    // that is still handed back after its removal finished is asked for
+    // again later, with backoff.
+    if (removed.has(channel)) {
+      const leaving = removing.get(channel);
+      if (!leaving) {
+        this.scheduleRetry();
+        return;
+      }
+      this.waitingFor = leaving;
+      void leaving.then(() => {
+        if (this.waitingFor !== leaving) return;
+        this.waitingFor = null;
+        this.open();
       });
+      return;
+    }
+    channel.on("broadcast", { event: USER_EVENT }, (message) => {
+      if (this.channel !== channel) return;
+      const event = liveEventFrom(message?.payload);
+      if (event) this.listeners.emit(event);
+    });
     this.channel = channel;
     // A private join carries the guest's token: hand Realtime the current
     // session's before the join goes out (supabase-js keeps it fresh after).
