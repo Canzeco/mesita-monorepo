@@ -3,7 +3,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, Pencil, Plus, Search, X } from "lucide-react";
 import { usePlaceContext } from "./PlaceContext";
+import { FOCUS_RING_CLASS, TOUCH_TARGET_CLASS } from "@/lib/ui-classes";
 import type { PlaceTagFacet, PlaceTagOption } from "./actions";
+import { useLanguage, useT } from "@/i18n/useT";
+
+/** A tag as the console's language names it: Spanish when the catalog has
+ *  it, else English. Display only; the picker stores the slug. */
+function tagLabel(tag: PlaceTagOption, language: string): string {
+  return language === "es-MX" && tag.label_es ? tag.label_es : tag.label_en;
+}
 
 // Atlas-catalog multi-select for place tags. The catalog arrives on the
 // profile read. Opening the picker does not fetch.
@@ -18,6 +26,7 @@ export function PlaceTagsPicker({
   disabled?: boolean;
 }) {
   const { profile } = usePlaceContext();
+  const { language } = useLanguage();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const facets = profile.facets;
@@ -76,8 +85,11 @@ export function PlaceTagsPicker({
     }
   };
 
-  const labelFor = (slug: string) =>
-    bySlug.get(slug)?.label_en ?? slug.replace(/_/g, " ");
+  // The chip reads in the console's language; the saved value is the slug.
+  const labelFor = (slug: string) => {
+    const tag = bySlug.get(slug);
+    return tag ? tagLabel(tag, language) : slug.replace(/_/g, " ");
+  };
 
   return (
     <div className="-mx-1.5 flex-1 py-2">
@@ -95,7 +107,7 @@ export function PlaceTagsPicker({
             type="button"
             disabled={disabled}
             onClick={openModal}
-            className="inline-flex items-center gap-1 rounded-full border border-dashed border-border px-2.5 py-1 text-xs font-medium text-muted-foreground transition hover:border-foreground/40 hover:text-foreground disabled:opacity-50"
+            className={`inline-flex items-center gap-1 rounded-full border border-dashed border-border px-2.5 py-1 text-xs font-medium text-muted-foreground transition hover:border-foreground/40 hover:text-foreground disabled:opacity-50 ${FOCUS_RING_CLASS} ${TOUCH_TARGET_CLASS}`}
           >
             {value.length > 0 ? <Pencil className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
             {value.length > 0 ? "Edit" : "Add tags"}
@@ -144,6 +156,8 @@ function TagsModal({
   onToggle: (slug: string) => void;
   onClose: () => void;
 }) {
+  const t = useT();
+  const { language } = useLanguage();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -154,55 +168,55 @@ function TagsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
-        className="border-border/70 bg-card shadow-elev flex max-h-[85dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border"
+        className="border-border bg-card shadow-elev flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border sm:max-h-[85dvh] sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label="Select tags"
+        aria-label={t("profile.tagsTitle")}
       >
         <div className="border-border flex items-center justify-between gap-3 border-b px-4 py-3">
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold">Select tags</h3>
-            <p className="text-muted-foreground text-xs tabular-nums">
-              Atlas catalog · {valueCount}/{max} selected
+            <h3 className="text-sm font-semibold">{t("profile.tagsTitle")}</h3>
+            <p className="text-muted-foreground text-xs tabular-nums" aria-live="polite">
+              {t("profile.tagsLine", { count: valueCount, max })}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-muted-foreground hover:text-foreground hover:bg-muted/60 inline-flex h-7 w-7 items-center justify-center rounded-md transition"
+            className={`text-muted-foreground hover:text-foreground hover:bg-muted -mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full transition ${FOCUS_RING_CLASS}`}
             aria-label="Close"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="border-border flex items-center gap-2 border-b px-4 py-2.5">
+        <div className="border-border flex items-center gap-2 border-b px-4 sm:py-2.5">
           <Search className="text-muted-foreground h-3.5 w-3.5 shrink-0" />
           <input
             autoFocus
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
-            aria-label="Search tags"
-            placeholder="Search tags…"
-            className="placeholder:text-muted-foreground flex-1 bg-transparent text-sm outline-none"
+            aria-label={t("profile.tagsSearch")}
+            placeholder={t("profile.tagsSearch")}
+            className="placeholder:text-muted-foreground min-h-11 min-w-0 flex-1 bg-transparent text-base outline-none sm:min-h-0 sm:text-sm"
           />
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto">
           {visibleGroups.length === 0 ? (
             <p className="text-muted-foreground px-4 py-10 text-center text-sm">
-              No matching tags.
+              {t("profile.tagsNoMatch")}
             </p>
           ) : (
             visibleGroups.map((group) => (
               <div key={group.facet.slug} className="border-border border-b last:border-b-0">
-                <p className="text-muted-foreground bg-muted/30 sticky top-0 px-4 py-2 type-label font-semibold tracking-[0.12em] uppercase">
-                  {group.facet.emoji} {group.facet.label_en}
+                <p className="text-muted-foreground bg-muted sticky top-0 z-10 px-4 py-2 type-label font-semibold tracking-[0.12em] uppercase">
+                  {group.facet.emoji} {language === "es-MX" && group.facet.label_es ? group.facet.label_es : group.facet.label_en}
                 </p>
                 <div className="grid grid-cols-1 gap-0.5 px-2 py-1 sm:grid-cols-2 lg:grid-cols-3">
                   {group.rows.map((tag) => {
@@ -211,11 +225,12 @@ function TagsModal({
                       <button
                         key={tag.slug}
                         type="button"
+                        aria-pressed={isOn}
                         disabled={!isOn && atLimit}
                         onClick={() => onToggle(tag.slug)}
                         title={tag.slug}
                         className={
-                          "hover:bg-muted/60 flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition " +
+                          `hover:bg-muted/60 flex min-h-11 min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition sm:min-h-0 ${FOCUS_RING_CLASS} ` +
                           (isOn ? "bg-muted/40" : "") +
                           (!isOn && atLimit ? " cursor-not-allowed opacity-40" : "")
                         }
@@ -224,13 +239,13 @@ function TagsModal({
                           className={
                             "border-border flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] border " +
                             (isOn
-                              ? "bg-pink-gradient border-transparent text-white"
+                              ? "bg-action-business text-action-business-foreground border-transparent"
                               : "bg-card")
                           }
                         >
                           {isOn ? <Check className="h-3 w-3" /> : null}
                         </span>
-                        <span className="min-w-0 flex-1 truncate">{tag.label_en}</span>
+                        <span className="min-w-0 flex-1 truncate">{tagLabel(tag, language)}</span>
                       </button>
                     );
                   })}
@@ -240,11 +255,11 @@ function TagsModal({
           )}
         </div>
 
-        <div className="border-border flex items-center justify-end border-t px-4 py-3">
+        <div className="border-border flex items-center justify-end border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3">
           <button
             type="button"
             onClick={onClose}
-            className="bg-pink-gradient shadow-save inline-flex h-9 items-center rounded-full px-5 text-sm font-semibold text-white transition hover:brightness-105 active:scale-[0.98]"
+            className={`bg-action-business text-action-business-foreground inline-flex h-11 w-full items-center justify-center rounded-full px-5 text-sm font-semibold transition hover:opacity-90 active:scale-[0.98] sm:w-auto ${FOCUS_RING_CLASS}`}
           >
             Done
           </button>

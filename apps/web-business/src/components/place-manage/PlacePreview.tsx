@@ -5,26 +5,24 @@
 // opens in a modal from Profile's Preview button.
 
 import { Component, type ReactNode } from "react";
+import { Info } from "lucide-react";
+import { useT } from "@/i18n/useT";
+import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { PlaceProfile } from "@mesita/place-profile";
 import { usePlaceContext } from "@/components/place-manage/PlaceContext";
 import { memberPreviewDetail } from "./member-preview";
 
 export function PlacePreview() {
   const { place, profile, isDirty } = usePlaceContext();
+  const t = useT();
   const enriched =
     place.enriched === true ||
     (typeof place.enriched_at === "string" && place.enriched_at.trim() !== "");
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
-      {enriched ? null : (
-        <p className="text-muted-foreground shrink-0 text-sm">
-          Mesita is still filling in this profile from public sources. Guests see it as it is now.
-        </p>
-      )}
-      {isDirty ? (
-        <p className="text-muted-foreground shrink-0 text-sm">Showing the saved profile. Your unsaved edits show here once you Save.</p>
-      ) : null}
+      {enriched ? null : <PreviewNote tone="info">{t("profile.previewEnriching")}</PreviewNote>}
+      {isDirty ? <PreviewNote tone="warning">{t("profile.previewUnsaved")}</PreviewNote> : null}
       <PreviewBoundary name={place.name}>
         <MemberPhone
           place={place}
@@ -32,6 +30,21 @@ export function PlacePreview() {
         />
       </PreviewBoundary>
     </div>
+  );
+}
+
+/** A line above the phone, in its status box: blue says how the profile is
+ *  made, amber that the draft is not in it yet. */
+function PreviewNote({ tone, children }: { tone: "info" | "warning"; children: ReactNode }) {
+  const box =
+    tone === "info"
+      ? "bg-status-blue text-status-blue-foreground"
+      : "bg-status-amber text-status-amber-foreground";
+  return (
+    <p className={`${box} flex shrink-0 items-start gap-2 rounded-xl px-3 py-2 text-sm`}>
+      <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <span className="min-w-0">{children}</span>
+    </p>
   );
 }
 
@@ -60,14 +73,18 @@ function PreviewFallback({
   name: string;
   onRetry: () => void;
 }) {
+  const t = useT();
   return (
-    <div className="border-border mx-auto flex w-full max-w-md flex-col gap-3 rounded-3xl border px-6 py-10 text-center">
-      {name ? <p className="font-display text-lg font-semibold">{name}</p> : null}
-      <p>This profile didn&apos;t load.</p>
+    <div
+      role="alert"
+      className="border-destructive/30 bg-destructive/5 mx-auto flex w-full max-w-md flex-col gap-3 rounded-3xl border px-6 py-10 text-center"
+    >
+      {name ? <p className="font-display min-w-0 text-lg font-semibold break-words">{name}</p> : null}
+      <p className="text-destructive">{t("profile.previewFailed")}</p>
       <button
         type="button"
         onClick={onRetry}
-        className="border-border mx-auto rounded-full border px-4 py-2 text-sm font-semibold"
+        className={`border-border bg-card hover:bg-muted mx-auto inline-flex h-11 items-center rounded-full border px-5 text-sm font-semibold transition ${FOCUS_RING_CLASS}`}
       >
         Try again
       </button>

@@ -362,5 +362,27 @@
     "totalsLoading": "Carregando os totais",
     "totalsError": "Os totais não carregaram.",
     "summaryError": "O resumo não carregou. A lista abaixo sim."
+  },
+  "profile": {
+    "previewTitle": "Veja seu perfil como os clientes veem",
+    "previewLine": "O perfil salvo, exatamente como aparece no app da Mesita.",
+    "previewHeading": "Como os clientes veem",
+    "previewEnriching": "A Mesita ainda está completando este perfil com fontes públicas. Os clientes o veem como está agora.",
+    "previewUnsaved": "Mostrando o perfil salvo. Suas alterações não salvas aparecem aqui depois que você salvar.",
+    "previewFailed": "Este perfil não carregou.",
+    "familiesTitle": "Escolha famílias",
+    "familiesLine": "As vinte e cinco famílias da Mesita · {{count}} de {{max}} escolhidas",
+    "familiesNone": "Nenhuma ainda: o lugar aparece como Undefined e fica fora das listas dos clientes.",
+    "familiesSearch": "Encontre uma família…",
+    "familiesNoMatch": "Nenhuma família corresponde a essa busca.",
+    "tagsTitle": "Escolha tags",
+    "tagsLine": "O catálogo de tags da Mesita · {{count}} de {{max}} escolhidas",
+    "tagsSearch": "Encontre uma tag…",
+    "tagsNoMatch": "Nenhuma tag corresponde a essa busca.",
+    "generateReading": "Lendo a ficha do Google",
+    "generateWriting": "Escrevendo o perfil",
+    "generateAlmost": "Quase pronto",
+    "generateAbout": "Cerca de 10 segundos",
+    "enriching": "Completando"
   }
 }

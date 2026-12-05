@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, Pencil, Plus, Search, X } from "lucide-react";
 import { usePlaceContext } from "./PlaceContext";
+import { FOCUS_RING_CLASS, TOUCH_TARGET_CLASS } from "@/lib/ui-classes";
 import type { PlaceFamilyOption } from "./actions";
+import { useT } from "@/i18n/useT";
 
 // The twenty-five Mesita Families as a multi-select (MESITA-2893), the Tags picker's
 // shape: chips for the picked ones, a modal with search to change them, the
@@ -22,6 +24,7 @@ export function PlaceFamilyPicker({
   disabled?: boolean;
 }) {
   const { profile } = usePlaceContext();
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const families = profile.families;
@@ -84,7 +87,7 @@ export function PlaceFamilyPicker({
               setOpen(true);
               setQuery("");
             }}
-            className="inline-flex items-center gap-1 rounded-full border border-dashed border-border px-2.5 py-1 text-xs font-medium text-muted-foreground transition hover:border-foreground/40 hover:text-foreground disabled:opacity-50"
+            className={`inline-flex items-center gap-1 rounded-full border border-dashed border-border px-2.5 py-1 text-xs font-medium text-muted-foreground transition hover:border-foreground/40 hover:text-foreground disabled:opacity-50 ${FOCUS_RING_CLASS} ${TOUCH_TARGET_CLASS}`}
           >
             {value.length > 0 ? <Pencil className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
             {value.length > 0 ? "Edit" : "Add families"}
@@ -92,7 +95,7 @@ export function PlaceFamilyPicker({
         </li>
         {ordered.length === 0 ? (
           <li className="text-muted-foreground text-xs">
-            None yet: the place reads Undefined and stays off the guest rails.
+            {t("profile.familiesNone")}
           </li>
         ) : null}
       </ul>
@@ -138,6 +141,7 @@ function FamiliesModal({
   onToggle: (slug: string) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -148,49 +152,49 @@ function FamiliesModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
-        className="border-border/70 bg-card shadow-elev flex max-h-[85dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border"
+        className="border-border bg-card shadow-elev flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border sm:max-h-[85dvh] sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label="Select families"
+        aria-label={t("profile.familiesTitle")}
       >
         <div className="border-border flex items-center justify-between gap-3 border-b px-4 py-3">
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold">Select families</h3>
+            <h3 className="text-sm font-semibold">{t("profile.familiesTitle")}</h3>
             <p className="text-muted-foreground text-xs tabular-nums" aria-live="polite">
-              The twenty-five Mesita Families · {valueCount}/{max} selected
+              {t("profile.familiesLine", { count: valueCount, max })}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-muted-foreground hover:text-foreground hover:bg-muted/60 inline-flex h-7 w-7 items-center justify-center rounded-md transition"
+            className={`text-muted-foreground hover:text-foreground hover:bg-muted -mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full transition ${FOCUS_RING_CLASS}`}
             aria-label="Close"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="border-border flex items-center gap-2 border-b px-4 py-2.5">
+        <div className="border-border flex items-center gap-2 border-b px-4 sm:py-2.5">
           <Search className="text-muted-foreground h-3.5 w-3.5 shrink-0" />
           <input
             autoFocus
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
-            aria-label="Search families"
-            placeholder="Search families…"
-            className="placeholder:text-muted-foreground flex-1 bg-transparent text-sm outline-none"
+            aria-label={t("profile.familiesSearch")}
+            placeholder={t("profile.familiesSearch")}
+            className="placeholder:text-muted-foreground min-h-11 min-w-0 flex-1 bg-transparent text-base outline-none sm:min-h-0 sm:text-sm"
           />
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto">
           {visible.length === 0 ? (
             <p className="text-muted-foreground px-4 py-10 text-center text-sm">
-              No matching families.
+              {t("profile.familiesNoMatch")}
             </p>
           ) : (
             <div className="grid grid-cols-2 gap-0.5 px-2 py-1 sm:grid-cols-3 lg:grid-cols-4">
@@ -205,7 +209,7 @@ function FamiliesModal({
                     onClick={() => onToggle(f.slug)}
                     title={f.slug}
                     className={
-                      "hover:bg-muted/60 flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition " +
+                      `hover:bg-muted/60 flex min-h-11 min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition sm:min-h-0 ${FOCUS_RING_CLASS} ` +
                       (isOn ? "bg-muted/40" : "") +
                       (!isOn && atLimit ? " cursor-not-allowed opacity-40" : "")
                     }
@@ -213,7 +217,7 @@ function FamiliesModal({
                     <span
                       className={
                         "border-border flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] border " +
-                        (isOn ? "bg-pink-gradient border-transparent text-white" : "bg-card")
+                        (isOn ? "bg-action-business text-action-business-foreground border-transparent" : "bg-card")
                       }
                     >
                       {isOn ? <Check className="h-3 w-3" /> : null}
@@ -228,11 +232,11 @@ function FamiliesModal({
           )}
         </div>
 
-        <div className="border-border flex items-center justify-end border-t px-4 py-3">
+        <div className="border-border flex items-center justify-end border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3">
           <button
             type="button"
             onClick={onClose}
-            className="bg-pink-gradient shadow-save inline-flex h-9 items-center rounded-full px-5 text-sm font-semibold text-white transition hover:brightness-105 active:scale-[0.98]"
+            className={`bg-action-business text-action-business-foreground inline-flex h-11 w-full items-center justify-center rounded-full px-5 text-sm font-semibold transition hover:opacity-90 active:scale-[0.98] sm:w-auto ${FOCUS_RING_CLASS}`}
           >
             Done
           </button>
