@@ -28,8 +28,9 @@
 -- The clock's sweep ends a bill through pay_bill_end. So each rule below is
 -- what its one writer already does, and no writer needs a change.
 --
--- Added NOT VALID, then validated: the short lock first, the scan under a
--- lock that lets readers and writers through. Safe to run again.
+-- Added NOT VALID, then validated, in the one transaction of this file: the
+-- table is locked until it commits, a moment at the size of pay_bills. Safe
+-- to run again.
 
 alter table public.pay_bills drop constraint if exists pay_bills_paid_not_ended;
 alter table public.pay_bills add constraint pay_bills_paid_not_ended

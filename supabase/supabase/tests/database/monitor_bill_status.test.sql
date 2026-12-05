@@ -19,7 +19,7 @@
 --
 -- REFUSED BY THE TABLE (MESITA-5632). Four rows on which the two rules would
 -- disagree, or the Monitor would list a bill wrongly, cannot be stored; the
--- CHECK constraints of 20261216090000_pay_bills_state_checks.sql refuse them,
+-- CHECK constraints of 20261216100000_pay_bills_state_checks.sql refuse them,
 -- and the last section but one here pins each refusal on INSERT and on UPDATE:
 --   a paid bill with ended_by or left_by (the Monitor would list it twice);
 --   an accepted bill with a payment going through and ended_by or left_by
