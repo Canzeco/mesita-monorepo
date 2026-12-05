@@ -236,9 +236,9 @@ describe("the return screen maps every status", () => {
     expect(doors).toEqual(["window.location.assign"]);
     const door = src.indexOf("window.location.assign(step.url)");
     expect(door).toBeGreaterThan(-1);
-    expect(src.lastIndexOf('if (step.go === "checkout")', door)).toBeGreaterThan(
-      src.indexOf("const step = paidConfirmStep(answer)"),
-    );
+    const stepAt = src.indexOf("const step = paidConfirmStep(answer");
+    expect(stepAt).toBeGreaterThan(-1);
+    expect(src.lastIndexOf('if (step.go === "checkout")', door)).toBeGreaterThan(stepAt);
   });
 
   it("names a disputed payment, and never says fee", () => {
