@@ -540,7 +540,7 @@ function GenerateBody({
               ref={primaryRef}
               type="button"
               onClick={primary}
-              disabled={(refused && !failed) || (failed && !canRetry)}
+              disabled={(refused && !failed) || (failed && !canRetry) || needsPricing}
               className={cn(
                 PRIMARY_BUTTON_CLASS,
                 "h-12 w-full rounded-xl disabled:pointer-events-none disabled:opacity-40",
