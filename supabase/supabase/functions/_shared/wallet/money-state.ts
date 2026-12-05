@@ -9,9 +9,9 @@
 // never settling: credit lands whenever Stripe says a session is paid,
 // whatever the switches read by then.
 //
-// Credit is the place's debt (MESITA-3408): no owner switch stops a guest
-// spending it. `pay` is credit or both whenever spendable > 0, except where
-// Pay Bill is off: Mesita's `admin_pay_off` (MESITA-5557) or the owner's
+// Credit is the place's debt (MESITA-3408): the owner's selling switches
+// never stop a guest spending it. `pay` is credit or both whenever
+// spendable > 0, except where Pay Bill is off: Mesita's `admin_pay_off` (MESITA-5557) or the owner's
 // switch (`cash_payments` explicitly false, MESITA-5908) reads `none`, the
 // bill-open gate's own rule (payBillOffBy), so no surface offers a Pay that
 // no waiter can open.

@@ -162,8 +162,9 @@ export function usePayPlacePages(
 }
 
 /** ONE READ PER PLACE (MESITA-5908): a hit remounts on every key the guest
- *  types, so the answers are kept by place_id for the page's life (this
- *  module's), and a read in flight is shared, never repeated. Only an answer
+ *  types, so the answers are kept by place_id for the browser session (this
+ *  module lives until a full reload; the bill-open gate still refuses
+ *  server-side if a switch moved since), and a read in flight is shared, never repeated. Only an answer
  *  is kept: a failed read is forgotten, so its retry asks again. */
 const checkoutAnswers = new Map<string, boolean>();
 const checkoutReads = new Map<string, Promise<boolean>>();
