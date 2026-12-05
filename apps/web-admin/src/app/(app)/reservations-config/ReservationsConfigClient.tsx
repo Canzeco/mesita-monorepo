@@ -88,6 +88,7 @@ export function ReservationsConfigClient({
     <div className="flex flex-col gap-4">
       <TestingCard
         cfg={cfg}
+        live={loadBlocked ? null : saved}
         pending={pending}
         testInvalid={testInvalid}
         patch={patch}
@@ -102,7 +103,8 @@ export function ReservationsConfigClient({
           loadBlocked ? (error ?? "Failed to load Reservations config") : null
         }
       />
-      {error && <Notice className="mt-4">{error}</Notice>}
+      {/* The column's gap spaces it; a margin of its own doubled the gap. */}
+      {error && <Notice>{error}</Notice>}
       {children}
       {/* The Give up sentence states the number as saved, not as typed. */}
       <FaqCard

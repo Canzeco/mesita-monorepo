@@ -2,6 +2,7 @@
 
 import { FlaskConical } from "lucide-react";
 import {
+  Chip,
   ChoicePill,
   SectionCard,
   SwitchRow,
@@ -30,13 +31,42 @@ const MODE_HINT: Record<CallMode, string> = {
   production: "The agent is calling real businesses.",
 };
 
+/**
+ * What the saved config does right now, in the card's header: test mode
+ * reads amber at a glance, Production reads live. It shows the SAVED config,
+ * never the unsaved pills, so the chip never claims a mode nobody saved.
+ * The card shows no chip when the config did not load.
+ */
+function LiveState({ live }: { live: ReservationsConfig }) {
+  const mode = callMode(live.testCall);
+  return (
+    <>
+      {mode === "production" ? (
+        <Chip tone="success" dot>
+          Calling places
+        </Chip>
+      ) : (
+        <Chip tone="warning">
+          Test mode · {mode === "number" ? "test number" : "guest's phone"}
+        </Chip>
+      )}
+      {live.unlimitedReservations ? (
+        <Chip tone="warning">No monthly cap</Chip>
+      ) : null}
+    </>
+  );
+}
+
 export function TestingCard({
   cfg,
+  live,
   pending,
   testInvalid,
   patch,
 }: {
   cfg: ReservationsConfig;
+  /** The config as saved; null when it did not load. */
+  live: ReservationsConfig | null;
   pending: boolean;
   testInvalid: boolean;
   patch: (next: Partial<ReservationsConfig>) => void;
@@ -47,6 +77,7 @@ export function TestingCard({
       icon={<FlaskConical />}
       title="Testing"
       subtitle="Stay off Production until a real run."
+      right={live ? <LiveState live={live} /> : undefined}
     >
       <div className="border-border bg-background mt-5 rounded-xl border p-4">
         <div className="flex min-w-0 flex-col gap-1">
