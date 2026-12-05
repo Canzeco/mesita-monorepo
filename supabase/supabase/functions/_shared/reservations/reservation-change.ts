@@ -196,6 +196,9 @@ const NOTICE_BUSY = new Set(["pending", "scheduled", "running"]);
  * The guest declines (or never answers): the original table stands and a1
  * owes the place one call to say so. `noticeState` is the ticket's own; a
  * notice already owed is never overwritten (the place then hears that one).
+ * A new notice starts with a full outage budget, like owedNotice
+ * (MESITA-5947): one that inherited a spent budget failed on its first
+ * platform failure, so the place was never told the original table stands.
  */
 export function keepOriginalPatch(
   how: "declined" | "expired",
@@ -210,7 +213,13 @@ export function keepOriginalPatch(
       ? "guest declined the place's change in the app — the original table stands"
       : "the place's change expired unanswered — the original table stands",
     ...(tellPlace
-      ? { notice_kind: "change_declined", notice_state: "pending", notice_attempts: 0, notice_next_at: null }
+      ? {
+        notice_kind: "change_declined",
+        notice_state: "pending",
+        notice_attempts: 0,
+        notice_next_at: null,
+        outage_retries: 0,
+      }
       : {}),
   };
 }
