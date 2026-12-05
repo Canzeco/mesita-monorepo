@@ -29,7 +29,9 @@
 // outage clock without charging the attempt; a guest-side voicemail on a
 // cancel notice earns one more rung. A booking call whose result cannot be
 // read (never final, no conversation id, or answered with no verdict from a1)
-// counts as an unanswered attempt (MESITA-5561): the next attempt is scheduled
+// counts as an unanswered attempt (MESITA-5561), and so does one a machine
+// picked up with no verdict from a1 (MESITA-5622: a voicemail, or a line where
+// the callee never said a word): the next attempt is scheduled
 // while attempts remain and the table's time has not passed, and that call
 // opens by asking whether the table is already noted (unreadCallNote). What
 // changed before that is only the guest call
@@ -136,6 +138,10 @@ export type CallResult = {
   /** metadata.error.code when the platform killed the call (1002 = credits). */
   errorCode: number | null;
   voicemail: boolean;
+  /** Picked up, and no person was on the line (MESITA-5622): the platform
+   *  detected a voicemail, or the callee never said a word. A booking call
+   *  like that is no answer; absent reads as false. */
+  machine?: boolean;
   /** Why the result was never read (the cron's give-up only): the read
    *  failed, or the status never became final. Goes on the ticket's note. */
   unread?: string;
@@ -161,10 +167,13 @@ export function readConversation(conv: unknown): CallResult {
     (typeof meta?.termination_reason === "string" &&
       meta.termination_reason.toLowerCase().includes("voicemail"));
   const final = status === "done" || status === "failed";
+  const answered = status === "done" || (status === "failed" && calleeSpoke);
   return {
     final,
     status,
-    answered: status === "done" || (status === "failed" && calleeSpoke),
+    answered,
+    // A transcript that is missing says nothing about who spoke.
+    machine: answered && (voicemail || (Array.isArray(b.transcript) && !calleeSpoke)),
     callSuccessful: analysis && typeof analysis.call_successful === "string"
       ? analysis.call_successful
       : null,
@@ -205,9 +214,25 @@ export function giveUp(why: string): CallResult {
  *  how it ended": the place may have said yes. */
 export const UNREAD_RESULTS: readonly string[] = ["unknown", "no_verdict"];
 
-/** An earlier attempt of this ticket ended unread. */
+/** Attempt results that mean "the place gave a1 its answer about this table":
+ *  whatever an earlier unread call left open is settled by it. */
+export const ANSWERED_RESULTS: readonly string[] = ["confirmed", "counter_offer", "declined"];
+
+/**
+ * The last call that says anything about the table ended unread: no call
+ * since has brought the place's answer (MESITA-5619). Once a later call is
+ * read (a counter-offer round, say) the place has answered and the question
+ * stops. What lies between does not settle it: a call that never rang (a
+ * placement failure), one nobody picked up, one the platform killed, or one
+ * that never reached someone who books.
+ */
 export function hadUnreadCall(attempts: ReadonlyArray<{ result: string }>): boolean {
-  return attempts.some((a) => UNREAD_RESULTS.includes(a.result));
+  for (let i = attempts.length - 1; i >= 0; i--) {
+    const result = attempts[i].result;
+    if (UNREAD_RESULTS.includes(result)) return true;
+    if (ANSWERED_RESULTS.includes(result)) return false;
+  }
+  return false;
 }
 
 /**
@@ -216,10 +241,17 @@ export function hadUnreadCall(attempts: ReadonlyArray<{ result: string }>): bool
  * the reservation is already noted, and only requests it when it is not. The
  * instruction rides `venue_notes`, which a1's prompt follows before asking
  * for the table, ahead of what Mesita already knows about the place.
+ *
+ * A call that MOVES a table (modificationOf) asks about the new terms: the
+ * place may already have moved it, and is then not asked to move it again.
  */
 export function unreadCallNote(v: ReservationLegVars): string {
-  const ask =
-    `Mesita ya llamó hace poco por esta misma reservación y no supo cómo terminó esa llamada. Antes de pedir mesa, pregunta si ya tienen anotada una reservación a nombre de ${v.guestName} para el ${v.dateEs} a las ${v.timeEs}${v.timeEs.endsWith(".") ? "" : "."} Si ya la tienen, no pidas otra: confirma los datos y regístrala como confirmada. Si no la tienen, pídela como siempre.`;
+  const open =
+    `Mesita ya llamó hace poco por esta misma reservación y no supo cómo terminó esa llamada. Antes de pedir mesa, pregunta si ya tienen anotada una reservación a nombre de ${v.guestName} para el ${v.dateEs} a las ${v.timeEs}${v.timeEs.endsWith(".") ? "" : "."}`;
+  const then = v.modificationOf
+    ? `Si ya la tienen, el cambio ya quedó hecho: no pidas moverla ni pidas otra mesa, confirma los datos y regístrala como confirmada. Si no la tienen, pide el cambio como siempre.`
+    : `Si ya la tienen, no pidas otra: confirma los datos y regístrala como confirmada. Si no la tienen, pídela como siempre.`;
+  const ask = `${open} ${then}`;
   return v.placeNotes ? `${ask} ${v.placeNotes}` : ask;
 }
 
@@ -679,7 +711,12 @@ function decideBooking(
     };
   }
 
-  if (!reported && r.final && !r.answered) {
+  // A machine that picked up is nobody (MESITA-5622): with no verdict from a1
+  // the call is no answer, not "answered, no verdict", so the next call does
+  // not open by asking whether the table is already noted.
+  const machine = r.answered && r.machine === true;
+  if (!reported && r.final && (!r.answered || machine)) {
+    const noAnswer = machine ? `no answer (${r.voicemail ? "voicemail" : "nobody spoke"})` : "no answer";
     setResult("no_answer");
     if (next) {
       // The place's own hours decide when we try again; the cron wakes it.
@@ -688,7 +725,7 @@ function decideBooking(
           attempts,
           attempts_state: "scheduled",
           next_attempt_at: next.at.toISOString(),
-          last_call_state: cut(`intent ${n}: no answer — ${next.reason}`),
+          last_call_state: cut(`intent ${n}: ${noAnswer} — ${next.reason}`),
         },
       };
     }
@@ -884,6 +921,8 @@ function decideBooking(
       attempts_state: "answered",
       state: "unresolved",
       callback_state: "skipped",
+      // The change was not made and the place still holds the old table.
+      ...releaseOldHold,
       last_call_state: cut(`intent ${n}: ${silent} — ${spent}`),
     },
     notify: "unresolved",

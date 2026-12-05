@@ -220,6 +220,10 @@ Deno.test("purchaseTicketStatus: the stored row read after the poll decides, thr
   assertEquals(purchaseTicketStatus("paid", { ...paid, dispute_status: "needs_response" }, BONUS_AT, NOW), "disputed");
   assertEquals(purchaseTicketStatus("paid", { status: "refunded", paid_at: PAID_AT, dispute_status: "lost" }, null, NOW), "refunded");
   assertEquals(purchaseTicketStatus("paid", { status: "partly_refunded", paid_at: PAID_AT }, null, NOW), "refunded");
+  // MESITA-5643: the bank ruled against a purchase still stored paid: never Completed or Paid, bonus pending.
+  assertEquals(purchaseTicketStatus("paid", { ...paid, dispute_status: "lost" }, BONUS_AT, NOW), "disputed");
+  assertEquals(purchaseTicketStatus("paid", { ...paid, dispute_status: "lost" }, null, NOW), "disputed");
+  assertEquals(purchaseTicketStatus("paid", { status: "needs_review", paid_at: PAID_AT, dispute_status: "needs_response" }, null, NOW), "disputed");
   // Still at the bank, or waiting on the guest's bank check.
   assertEquals(purchaseTicketStatus("processing", { status: "open" }, null, NOW), "processing");
   assertEquals(purchaseTicketStatus("requires_action", { status: "open" }, null, NOW), "processing");

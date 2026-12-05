@@ -213,6 +213,9 @@ export type VoucherDispute = {
   /** The purchase's one status, a voucher key of the ticket status catalog
    *  (MESITA-5582). Null only for a stored status the catalog does not know. */
   ticket_status: string | null;
+  /** How much of the price went back to the card; less than `amount_cents`
+   *  on a part refund (MESITA-5643). 0 from a server that does not send it. */
+  refunded_cents: number;
   dispute_status: string;
   disputed_at: string;
   paid_at: string | null;
@@ -313,6 +316,7 @@ export async function getVoucherSales(): Promise<ActionResult<VoucherSales>> {
     currency: String(p.currency ?? "mxn").toUpperCase(),
     status: String(p.status ?? ""),
     ticket_status: voucherCatalogStatus(p, nowMs),
+    refunded_cents: typeof p.refunded_cents === "number" ? p.refunded_cents : 0,
     dispute_status: String(p.dispute_status ?? ""),
     disputed_at: String(p.disputed_at ?? ""),
     paid_at: typeof p.paid_at === "string" ? p.paid_at : null,

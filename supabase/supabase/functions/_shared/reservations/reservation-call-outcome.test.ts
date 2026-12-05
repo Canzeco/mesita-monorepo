@@ -397,6 +397,106 @@ Deno.test("unread: an answered call with no verdict from a1 goes to attempt 2; o
   assertEquals(two.notified, ["unresolved"]);
 });
 
+// A stuck hold is data loss (MESITA-5622): the place keeps a table nobody
+// will sit at. The sweep rings the release notice a pending notice owes.
+Deno.test("a change whose last call ends with no verdict owes the place the old table's release, once", async () => {
+  const moving = () => placedBooking({ call_attempts: 2, modification_of: "t0" });
+  const { store, table, notified } = memoryStore(moving());
+  // The webhook and the cron's read of the same call arrive together.
+  const both = await Promise.all([
+    applyCallResult(store, "conv_1", DONE_SUCCESS),
+    applyCallResult(store, "conv_1", DONE_SUCCESS),
+  ]);
+  assertEquals(both.filter((r) => r.applied).length, 1);
+  assertEquals(table.row.state, "unresolved");
+  assertEquals(table.row.notice_kind, "place_cancel");
+  assertEquals(table.row.notice_state, "pending");
+  assertEquals(table.row.notice_attempts, 0);
+  assertEquals(notified, ["unresolved"]);
+
+  // With a try left nothing is released: the change may still be made.
+  const early = memoryStore(placedBooking({ modification_of: "t0" }));
+  await applyCallResult(early.store, "conv_1", DONE_SUCCESS);
+  assertEquals(early.table.row.attempts_state, "scheduled");
+  assertEquals(early.table.row.notice_state, "none");
+
+  // A new booking holds no old table.
+  const fresh = memoryStore(placedBooking({ call_attempts: 2 }));
+  await applyCallResult(fresh.store, "conv_1", DONE_SUCCESS);
+  assertEquals(fresh.table.row.notice_state, "none");
+});
+
+const VOICEMAIL = readConversation({
+  status: "done",
+  transcript: [
+    { role: "user", message: "Ha llamado a Lugar. Deje su mensaje después del tono." },
+    { role: "agent", tool_calls: [{ tool_name: "voicemail_detection" }] },
+  ],
+  analysis: { call_successful: "failure" },
+  metadata: { call_duration_secs: 12 },
+});
+// An IVR that played hold music, or a pickup with nobody there.
+const NOBODY_SPOKE = readConversation({
+  status: "done",
+  transcript: [{ role: "agent", message: "Hola, buenas tardes" }],
+  metadata: { termination_reason: "Client disconnected" },
+});
+
+Deno.test("a machine that picked up with no verdict from a1 is no answer, retried by the no-answer rule (MESITA-5622)", async () => {
+  for (const machine of [VOICEMAIL, NOBODY_SPOKE]) {
+    assert(machine.answered && machine.machine);
+    const one = memoryStore(placedBooking());
+    await applyCallResult(one.store, "conv_1", machine);
+    const row = one.table.row;
+    assertEquals(row.state, "pending");
+    assertEquals(row.attempts_state, "scheduled");
+    assert(typeof row.next_attempt_at === "string" && Date.parse(row.next_attempt_at) > Date.now());
+    const log = row.attempts as Array<{ result: string; outcome?: string | null }>;
+    assertEquals(log[0].result, "no_answer");
+    assert(String(log[0].outcome).includes("no answer"));
+    assert(!String(row.last_call_state).includes("answered"));
+    // Nobody could have said yes: the next call does not ask "already noted?".
+    assertEquals(hadUnreadCall(log), false);
+
+    // On the last try it ends as every unanswered booking does, and a change
+    // frees the old table.
+    const last = memoryStore(placedBooking({ call_attempts: 2, modification_of: "t0" }));
+    await applyCallResult(last.store, "conv_1", machine);
+    assertEquals(last.table.row.state, "unreachable");
+    assertEquals(last.table.row.attempts_state, "exhausted");
+    assertEquals(last.table.row.notice_state, "pending");
+    assertEquals(last.notified, ["unreachable"]);
+  }
+  const byReason = readConversation({ status: "done", metadata: { termination_reason: "Voicemail detected" } });
+  assertEquals(byReason.machine, true);
+});
+
+Deno.test("a person who answered, or a call with no transcript, still reads no_verdict; a1's verdict outranks a machine", async () => {
+  assertEquals(DONE_SUCCESS.machine, false);
+  // No transcript says nothing about who spoke.
+  const bare = readConversation({ status: "done" });
+  assertEquals(bare.machine, false);
+  const { store, table } = memoryStore(placedBooking());
+  await applyCallResult(store, "conv_1", bare);
+  assertEquals((table.row.attempts as Array<{ result: string }>)[0].result, "no_verdict");
+
+  // a1 reported the yes before the line went to a machine.
+  const yes = memoryStore(placedBooking({ reported_verdict: "confirmed" }));
+  await applyCallResult(yes.store, "conv_1", VOICEMAIL);
+  assertEquals(yes.table.row.state, "confirmed");
+
+  // The other legs keep their own rule: a guest's voicemail is a told guest.
+  const guest = memoryStore(placedBooking({
+    state: "confirmed",
+    attempts_state: "answered",
+    last_conversation_id: null,
+    callback_state: "ringing",
+    callback_conversation_id: "conv_1",
+  }));
+  await applyCallResult(guest.store, "conv_1", VOICEMAIL);
+  assertEquals(guest.table.row.callback_state, "answered");
+});
+
 Deno.test("unread: the give-up racing a late webhook schedules exactly one next attempt", async () => {
   const { store, table, notified } = memoryStore(placedBooking());
   const both = await Promise.all([
@@ -427,6 +527,25 @@ Deno.test("unread: the call after an unread one asks first whether the table is 
   assertEquals(hadUnreadCall([{ result: "no_answer" }, { result: "placement failed: 400" }]), false);
   assertEquals(hadUnreadCall([{ result: "unknown" }]), true);
   assertEquals(hadUnreadCall([{ result: "no_verdict" }]), true);
+  // Unread, then read (MESITA-5619): the place has answered since, so the
+  // next call does not carry the note.
+  assertEquals(hadUnreadCall([{ result: "unknown" }, { result: "counter_offer" }, { result: "dialing" }]), false);
+  assertEquals(hadUnreadCall([{ result: "no_verdict" }, { result: "counter_offer" }]), false);
+  // Unread, then a call that never rang: the doubt stands.
+  assertEquals(hadUnreadCall([{ result: "unknown" }, { result: "placement failed: 400" }]), true);
+  // Nor does a call nobody picked up, one the platform killed, or one that
+  // reached no one who books: the place still has not answered.
+  assertEquals(hadUnreadCall([{ result: "unknown" }, { result: "no_answer" }]), true);
+  assertEquals(hadUnreadCall([{ result: "no_verdict" }, { result: "platform_killed" }]), true);
+  assertEquals(hadUnreadCall([{ result: "unknown" }, { result: "unreachable" }]), true);
+  // Read, then unread again: it asks again.
+  assertEquals(hadUnreadCall([{ result: "unknown" }, { result: "counter_offer" }, { result: "no_verdict" }]), true);
+  // A call that moves a table asks about the new terms, and is told not to
+  // move it twice.
+  const move = unreadCallNote({ ...vars, modificationOf: { dateEs: "sábado 2 de agosto", timeEs: "7:00 p.m." } });
+  assert(move.includes("pregunta si ya tienen anotada una reservación a nombre de Ana Ruiz para el sábado 2 de agosto a las 8:30 p.m."));
+  assert(move.includes("no pidas moverla ni pidas otra mesa"));
+  assert(move.endsWith("Reservan por teléfono."));
   const note = unreadCallNote(vars);
   assert(note.includes("Antes de pedir mesa, pregunta si ya tienen anotada una reservación a nombre de Ana Ruiz"));
   assert(note.includes("sábado 2 de agosto a las 8:30 p.m."));
