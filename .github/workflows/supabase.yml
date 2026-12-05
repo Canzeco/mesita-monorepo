@@ -150,7 +150,13 @@ jobs:
       # refuses an added migration whose version main holds, or one older than
       # main's newest. When main gains a migration, migration-versions.yml
       # re-runs this job on every open PR that would now be refused, which
-      # turns its required check red before it can merge on the old green.
+      # turns its required check red, about a minute after the push.
+      #
+      # A PR merged inside that minute used its old green (MESITA-5840), so
+      # the step also refuses a PR that adds a migration without naming the
+      # newest one on the line of supabase/supabase/migrations.newest. Two PRs
+      # that each add a migration then change the same line: the moment one
+      # lands, the other conflicts with main and GitHub refuses the merge.
       - name: New migrations are later than everything on main now (MESITA-5636)
         if: github.event_name == 'pull_request'
         working-directory: ${{ github.workspace }}/supabase

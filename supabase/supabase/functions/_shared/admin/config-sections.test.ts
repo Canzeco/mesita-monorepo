@@ -29,6 +29,9 @@ import {
   writeConfigSection,
 } from "./config-sections.ts";
 import { isIsoTimestamp, writeAppConfig } from "./write-config.ts";
+// The saved blob holds every known flag; flagsFrom fills the ones a case
+// does not name with off, so a new flag does not rewrite these cases.
+import { flagsFrom } from "../core/flags.ts";
 
 const STAMP = "2026-09-09T00:00:00.000Z";
 const USER = "11111111-2222-3333-4444-555555555555";
@@ -250,8 +253,8 @@ const CASES: Record<string, SectionCase> = {
     // The stamp the page loaded rides along: flags refuse a save without it.
     valid: { config: { genesis_onboard: true, retired_flag: true }, expectedUpdatedAt: STAMP },
     assertSaved: (saved, row) => {
-      assertEquals(saved.config, { credit_account_document: false, genesis_onboard: true });
-      assertEquals(row.feature_flags, { credit_account_document: false, genesis_onboard: true });
+      assertEquals(saved.config, flagsFrom({ credit_account_document: false, genesis_onboard: true }));
+      assertEquals(row.feature_flags, flagsFrom({ credit_account_document: false, genesis_onboard: true }));
     },
     // Refused, never read as off: "yes" is not a switch position.
     invalid: { config: { genesis_onboard: "yes" }, expectedUpdatedAt: STAMP },
@@ -572,15 +575,15 @@ Deno.test("flags: expectedUpdatedAt makes the write conditional; a stale page ge
     "flags",
   );
   assertEquals(third.status, 200);
-  assertEquals((await body(third)).config, { credit_account_document: true, genesis_onboard: true });
-  assertEquals(row.feature_flags, { credit_account_document: true, genesis_onboard: true });
+  assertEquals((await body(third)).config, flagsFrom({ credit_account_document: true, genesis_onboard: true }));
+  assertEquals(row.feature_flags, flagsFrom({ credit_account_document: true, genesis_onboard: true }));
   // A non-string precondition is refused before any write.
   const bad = await writeConfigSection(
     { admin, userId: USER, body: { config: { genesis_onboard: false }, expectedUpdatedAt: 12 } },
     "flags",
   );
   assertEquals(bad.status, 400);
-  assertEquals(row.feature_flags, { credit_account_document: true, genesis_onboard: true });
+  assertEquals(row.feature_flags, flagsFrom({ credit_account_document: true, genesis_onboard: true }));
 });
 
 // ── MESITA-5617: a flags save with no stamp is refused, never written blind ──
@@ -606,7 +609,7 @@ Deno.test("flags: a save with no expectedUpdatedAt gets 409 config_conflict and 
     "flags",
   );
   assertEquals(ok.status, 200);
-  assertEquals(row.feature_flags, { credit_account_document: false, genesis_onboard: false });
+  assertEquals(row.feature_flags, flagsFrom({ credit_account_document: false, genesis_onboard: false }));
 });
 
 // ── MESITA-5697: the push switches ──────────────────────────────────────────

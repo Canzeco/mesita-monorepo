@@ -43,7 +43,7 @@ export type Column<R> = {
 };
 
 const n = (row: MonitorRow, k: string) => Number(row.payload[k] ?? 0);
-const dash = (cents: number) => (cents > 0 ? money(cents) : "—");
+const dash = (cents: number, currency: string) => (cents > 0 ? money(cents, currency) : "—");
 const isSplit = (row: MonitorRow) => row.payload.split === true;
 /** The Status cell of a ticket table: the catalog's colour for the row. */
 const tone = (kind: TableKind) => (row: MonitorRow) => rowTicket(kind, row)?.color ?? null;
@@ -64,37 +64,37 @@ export const MONITOR_COLUMNS: Record<TableKind, Column<MonitorRow>[]> = {
     // CREDIT OR CASH, NEVER CARD (Pato, 2026-11-22, MESITA-4703: "credits or
     // cash, but never mesita pay, mesita pay only for vouchers"): no Card
     // column; Cash is what was paid outside (cash or the place's terminal).
-    { label: "Cash", group: "Bill", numeric: true, text: (r) => (isSplit(r) ? "—" : dash(n(r, "outside_cents"))) },
-    { label: "Credit", group: "Bill", numeric: true, text: (r) => (isSplit(r) ? "—" : dash(n(r, "credit_cents"))) },
-    { label: "Tip", numeric: true, text: (r) => dash(n(r, "tip_cents")) },
+    { label: "Cash", group: "Bill", numeric: true, text: (r) => (isSplit(r) ? "—" : dash(n(r, "outside_cents"), r.currency)) },
+    { label: "Credit", group: "Bill", numeric: true, text: (r) => (isSplit(r) ? "—" : dash(n(r, "credit_cents"), r.currency)) },
+    { label: "Tip", numeric: true, text: (r) => dash(n(r, "tip_cents"), r.currency) },
     {
       label: "Total",
       numeric: true,
       text: (r) =>
         isSplit(r)
-          ? money(n(r, "shares_total_cents"))
+          ? money(n(r, "shares_total_cents"), r.currency)
           : r.payload.bill_cents == null
             ? "—"
-            : money(collectedCents(r)),
+            : money(collectedCents(r), r.currency),
     },
     // The credit this bill earned (MESITA-4698), from the bill's cashback entry.
-    { label: "Cashback", numeric: true, text: (r) => dash(n(r, "cashback_cents")) },
+    { label: "Cashback", numeric: true, text: (r) => dash(n(r, "cashback_cents"), r.currency) },
     { label: "Ticket", text: (r) => (r.payload.ticket ? String(r.payload.ticket) : "—") },
     { label: "ID", text: (r) => shortId(r.id) },
   ],
   vouchers: [
     { label: "Voucher", text: (r) => voucherName((r.payload.voucher as string | null) ?? null) },
     { label: "When", text: (r, tz) => when(r.at, tz) },
-    { label: "Paid", numeric: true, text: (r) => money(n(r, "amount_cents")) },
-    { label: "Bonus", numeric: true, text: (r) => dash(n(r, "bonus_cents")) },
-    { label: "Refunded", numeric: true, text: (r) => dash(n(r, "refunded_cents")) },
+    { label: "Paid", numeric: true, text: (r) => money(n(r, "amount_cents"), r.currency) },
+    { label: "Bonus", numeric: true, text: (r) => dash(n(r, "bonus_cents"), r.currency) },
+    { label: "Refunded", numeric: true, text: (r) => dash(n(r, "refunded_cents"), r.currency) },
     { label: "Status", text: (r) => rowStatus("vouchers", r), tone: tone("vouchers") },
     { label: "ID", text: (r) => shortId(r.id) },
   ],
   gifts: [
     { label: "To", text: (r) => r.other ?? (r.payload.status === "open" ? "Not taken yet" : "—") },
     { label: "When", text: (r, tz) => when(r.at, tz) },
-    { label: "Amount", numeric: true, text: (r) => money(n(r, "amount_cents"), String(r.payload.currency ?? "mxn")) },
+    { label: "Amount", numeric: true, text: (r) => money(n(r, "amount_cents"), r.currency) },
     { label: "Status", text: (r) => rowStatus("gifts", r), tone: tone("gifts") },
     { label: "ID", text: (r) => shortId(r.id) },
   ],
@@ -102,7 +102,7 @@ export const MONITOR_COLUMNS: Record<TableKind, Column<MonitorRow>[]> = {
   // Payments events"): no refund columns.
   payments: [
     { label: "When", text: (r, tz) => when(r.at, tz) },
-    { label: "Amount", numeric: true, text: (r) => money(n(r, "card_cents") + n(r, "tip_cents")) },
+    { label: "Amount", numeric: true, text: (r) => money(n(r, "card_cents") + n(r, "tip_cents"), r.currency) },
     { label: "Status", text: (r) => (r.payload.status === "paid" ? "Paid" : rowStatus("payments", r)) },
     {
       label: "Visit",
@@ -119,8 +119,8 @@ export const MONITOR_COLUMNS: Record<TableKind, Column<MonitorRow>[]> = {
 export const CUSTOMER_COLUMNS: Column<CustomerRow>[] = [
   { label: "Saved", text: (c) => (c.saved ? "Yes" : "—") },
   { label: "Visits", numeric: true, text: (c) => String(c.visits), href: (c, placeId) => (c.visits > 0 ? customerListHref(placeId, "visits", c.customer) : null) },
-  { label: "Spent", numeric: true, text: (c) => money(c.spent_cents) },
-  { label: "Credit", numeric: true, text: (c) => money(c.owed_cents) },
+  { label: "Spent", numeric: true, text: (c) => money(c.spent_cents, c.currency) },
+  { label: "Credit", numeric: true, text: (c) => money(c.owed_cents, c.currency) },
   { label: "Vouchers", numeric: true, text: (c) => String(c.vouchers), href: (c, placeId) => (c.vouchers > 0 ? customerListHref(placeId, "vouchers", c.customer) : null) },
   { label: "Last seen", text: (c, tz) => when(c.last_seen, tz) },
 ];
