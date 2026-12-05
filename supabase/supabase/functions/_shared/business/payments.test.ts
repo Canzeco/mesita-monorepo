@@ -99,7 +99,13 @@ Deno.test("settings: no row is everything Off, App Payments included; unknown ke
   // left (MESITA-4642); ten with Welcome back (MESITA-4645); eleven with
   // Check the guest (MESITA-5271), Off with no row; ten since VIP was
   // deleted (MESITA-5455).
-  assertEquals(Object.keys(off).length, 10);
+  // Twelve keys with Mesita's two switches above them (MESITA-5557): not set
+  // with no row, set only by an outright true, and never an owner's key.
+  assertEquals(Object.keys(off).length, 12);
+  assertEquals([off.admin_vouchers_off, off.admin_pay_off], [false, false]);
+  assertEquals(settingsFromRow({ admin_vouchers_off: true }).admin_vouchers_off, true);
+  assertEquals(settingsFromRow({ admin_pay_off: "yes" } as Record<string, unknown>).admin_pay_off, false);
+  assertEquals(isPaymentKey("admin_vouchers_off") || isPaymentKey("admin_pay_off"), false);
   assertEquals(off.guest_check, false);
   assertEquals(off.stripe_payments, true);
   assertEquals(settingsFromRow({ stripe_payments: false }).stripe_payments, false);

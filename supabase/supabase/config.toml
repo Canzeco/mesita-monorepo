@@ -661,6 +661,11 @@ verify_jwt = true
 [functions.admin-credit-line-decide]
 verify_jwt = true
 
+# MESITA-5557: Mesita's offers override. Switches a place's vouchers and Pay
+# Bill off above the owner's switches, or clears that. super_admins only.
+[functions.admin-place-offers-set]
+verify_jwt = true
+
 [functions.admin-credit-line-grant]
 verify_jwt = true
 

@@ -9,8 +9,9 @@
 // never settling: credit lands whenever Stripe says a session is paid,
 // whatever the switches read by then.
 //
-// Credit is the place's debt (MESITA-3408): no switch stops a guest spending
-// it. `pay` is credit or both whenever spendable > 0.
+// Credit is the place's debt (MESITA-3408): no owner switch stops a guest
+// spending it. `pay` is credit or both whenever spendable > 0. Mesita's
+// `admin_pay_off` (MESITA-5557) is the one exception: it reads `none`.
 //
 // `mesita_pay` is the green mark (the key keeps its old name: renaming a key
 // breaks readers; the products are Mesita Payments and Mesita Prepayments,
@@ -63,6 +64,13 @@ export type MoneySettings = {
   prepayments?: boolean;
   loyalty_cards?: boolean;
   cash_payments?: boolean;
+  /** MESITA-5557: Mesita's own switches, above the owner's (the admin
+   *  console writes them, never the owner). `admin_vouchers_off` stops every
+   *  voucher sale here; `admin_pay_off` stops Pay Bill (no bill is opened,
+   *  none is confirmed paid outside). Absent reads not set; clearing one
+   *  returns the place to the owner's switches, which it never touches. */
+  admin_vouchers_off?: boolean;
+  admin_pay_off?: boolean;
 } & Record<MoneyVoucherKey, boolean>;
 
 /** The place's connected account as the ledger last saw it; null = none. */
@@ -165,7 +173,10 @@ export function moneyState(settings: MoneySettings, account: MoneyAccount, balan
   const stripe = settings.stripe_payments !== false;
   const cards = charges && stripe && settings.pay_cards !== false;
   const loyaltyCards = settings.loyalty_cards === true;
-  const cash = settings.cash_payments === true;
+  // MESITA-5557: Mesita's switches sit above every owner switch below.
+  const adminVouchersOff = settings.admin_vouchers_off === true;
+  const adminPayOff = settings.admin_pay_off === true;
+  const cash = !adminPayOff && settings.cash_payments === true;
   // Mesita Prepayments (MESITA-3597). Absent means on, as pay_cards.
   const prepayments = stripe && settings.prepayments !== false;
   const sell: MoneyVoucherKey[] = [];
@@ -173,13 +184,15 @@ export function moneyState(settings: MoneySettings, account: MoneyAccount, balan
   // MESITA-5134: each voucher is its own switch; Cashback (loyalty_cards)
   // no longer gates them.
   for (const key of MONEY_VOUCHER_KEYS) {
-    if (settings[key] !== true || !prepayments) unavailable[key] = "off";
+    if (adminVouchersOff || settings[key] !== true || !prepayments) unavailable[key] = "off";
     else if (!charges) unavailable[key] = "needs_account";
     else if (NOT_YET_SELLABLE[key]) unavailable[key] = NOT_YET_SELLABLE[key];
     else sell.push(key);
   }
   const credit = (balance?.spendable_cents ?? 0) > 0;
-  const pay: PayWay = credit && cards ? "both" : credit ? "credit" : cards ? "card" : "none";
+  // Pay Bill switched off by Mesita: no way to pay here, credit included
+  // (the credit stays the place's debt; it is not spent while this is set).
+  const pay: PayWay = adminPayOff ? "none" : credit && cards ? "both" : credit ? "credit" : cards ? "card" : "none";
   const mesita_pay = sell.length > 0;
   return {
     sell,

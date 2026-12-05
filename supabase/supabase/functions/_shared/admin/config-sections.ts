@@ -1,7 +1,7 @@
 // _shared/admin/config-sections.ts — THE registry of admin config sections.
 //
-// Six jsonb columns on the public.app_config singleton, one per admin console
-// page, reached through exactly two edge functions (MESITA-1724):
+// Six jsonb columns on the public.app_config singleton (money_config holds
+// two sections, `money` and `checkout_copy`), reached through exactly two edge functions (MESITA-1724):
 //
 //   POST admin-config-get     { }                  -> the Crenup payload
 //                                 { section: "<key>" } -> that section
@@ -29,6 +29,11 @@ import { normalizeDiscoveryConfig } from "../discovery/discovery-config.ts";
 import { writeDiscoverySection } from "./config-section-discovery.ts";
 import { normalizeEnrichmentConfig } from "../enrich/enrichment-config.ts";
 import { writeEnricherSection } from "./config-section-enricher.ts";
+import {
+  checkoutCopySectionFrom,
+  readCheckoutCopySection,
+  writeCheckoutCopySection,
+} from "./config-section-checkout-copy.ts";
 import { flagsFrom } from "../core/flags.ts";
 import { readFlagsSection, writeFlagsSection } from "./config-section-flags.ts";
 import {
@@ -111,6 +116,16 @@ export const CONFIG_SECTIONS: Record<string, ConfigSection> = {
     normalize: moneySectionFrom,
     read: readMoneySection,
     write: writeMoneySection,
+  },
+  // The no-refund statement and the invoice line on Buy Credits, in English
+  // and Spanish (MESITA-5600): one key of money_config, `checkout_copy`.
+  // Write merges per line and language, refuses empty or over-long text and
+  // leaves every other key of the blob as stored.
+  checkout_copy: {
+    column: "money_config",
+    normalize: checkoutCopySectionFrom,
+    read: readCheckoutCopySection,
+    write: writeCheckoutCopySection,
   },
 };
 

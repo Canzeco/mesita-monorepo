@@ -94,18 +94,29 @@ export function isPaymentKey(v: unknown): v is PaymentKey {
   return typeof v === "string" && (PAYMENT_KEYS as readonly string[]).includes(v);
 }
 
-/** Every column a settings read selects. */
-export const SETTINGS_COLUMNS = [...PAYMENT_KEYS].join(", ");
+/** MESITA-5557: Mesita's switches above the owner's, columns of the same
+ *  row. Never a PAYMENT_KEY: the owner's set door (business-payment-set)
+ *  cannot write them; admin-place-offers-set is their one writer. Every
+ *  settings read carries them, so moneyState applies them on every surface. */
+export const ADMIN_OFF_KEYS = ["admin_vouchers_off", "admin_pay_off"] as const;
+export type AdminOffKey = (typeof ADMIN_OFF_KEYS)[number];
 
-export type PaymentSettings = Record<PaymentKey, boolean>;
+/** Every column a settings read selects. */
+export const SETTINGS_COLUMNS = [...PAYMENT_KEYS, ...ADMIN_OFF_KEYS].join(", ");
+
+/** The admin pair is optional in the type (a hand-built settings object
+ *  need not name it; absent reads not set); settingsFromRow always sets it. */
+export type PaymentSettings = Record<PaymentKey, boolean> & Partial<Record<AdminOffKey, boolean>>;
 
 /** No row = everything Off (MESITA-3599, Pato: "neither Mesita Pay nor
  *  Mesita Payments can be enabled without the Stripe Account"): Mesita Payments
  *  is On only when the row says `true`, which the set EF and SQL allow only
  *  once the place's Stripe account takes cards. */
-export function settingsFromRow(row: Partial<Record<PaymentKey, unknown>> | null): PaymentSettings {
+export function settingsFromRow(row: Partial<Record<PaymentKey | AdminOffKey, unknown>> | null): PaymentSettings {
   const out = {} as PaymentSettings;
   for (const k of PAYMENT_KEYS) out[k] = row?.[k] === true;
+  // Mesita's switches (MESITA-5557): set only by an explicit true.
+  for (const k of ADMIN_OFF_KEYS) out[k] = row?.[k] === true;
   // Accept Stripe Payments defaults On, as its column (MESITA-3946): only an
   // explicit false turns it off. The card switches under it still read Off.
   out.stripe_payments = row?.stripe_payments !== false;
