@@ -1,8 +1,13 @@
 // admin-voucher-prices-get — the voucher catalog, read-only, for Admin ›
-// Payments › Vouchers (MESITA-3918, Pato: "must not be directly configurable
-// but must be visible"). One row per voucher: its bonus, its wait, whether it
-// is on sale, and its price in every currency that sells vouchers
-// (VOUCHER_PRICE_CENTS, MESITA-3917). The prices change only in code.
+// Payments › Vouchers (MESITA-3918). One row per voucher: its bonus, its
+// wait, whether it is on sale, and its price in every currency that sells
+// vouchers (MESITA-3917).
+// MESITA-5551 (Pato, 2026-12-04, reversing MESITA-3918's "must not be
+// directly configurable"): THE PRICES ARE CONFIGURATION, the package row's
+// base per currency and multiplier per voucher (readVoucherPrices);
+// VOUCHER_PRICE_CENTS is only their seed and fallback. This door still only
+// reads; `prices_stored` is false when the read failed and the answer shows
+// the code's prices.
 // MESITA-5134: the bonuses are THE PACKAGE, the cashback_defaults row that
 // Admin › Offers edits for every place (admin-cashback-defaults-save);
 // each voucher also names its size and its price multiplier
@@ -10,9 +15,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
-import { UNSUPPORTED_COUNTRIES, VOUCHER_CATALOG, VOUCHER_CURRENCY_LIST, VOUCHER_PRICE_CENTS, VOUCHER_SIZES, voucherBonusBps, voucherBonusCents } from "../_shared/wallet/money.ts";
+import { UNSUPPORTED_COUNTRIES, VOUCHER_CATALOG, VOUCHER_CURRENCY_LIST, VOUCHER_SIZES, voucherBonusBps, voucherBonusCents, voucherPricesFrom } from "../_shared/wallet/money.ts";
 import { MONEY_VOUCHER_KEYS, NOT_YET_SELLABLE } from "../_shared/wallet/money-state.ts";
-import { readCashbackDefaults, readPreviewOrder, voucherBonusFrom } from "../_shared/wallet/cashback.ts";
+import { readCashbackDefaults, readPreviewOrder, readVoucherPrices, voucherBonusFrom } from "../_shared/wallet/cashback.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
 import { readFeeTerms } from "../_shared/business/credit-lines.ts";
 
@@ -25,14 +30,21 @@ serveJson("admin-voucher-prices-get", async (req) => {
     console.error("[admin-voucher-prices-get] cashback_defaults", errorMessage(err));
     return null;
   });
-  const bonus = voucherBonusFrom(cashback_defaults);
+  // MESITA-5551: the stored prices; the code's when the read fails.
+  const stored = await readVoucherPrices(ctx.admin).catch((err) => {
+    console.error("[admin-voucher-prices-get] voucher_prices", errorMessage(err));
+    return null;
+  });
+  const table = stored ?? voucherPricesFrom(null);
+  const bonus = voucherBonusFrom(cashback_defaults, table);
   // MESITA-5158: the Prepay preview's order (Admin › Offers edits it).
   const preview_order = await readPreviewOrder(ctx.admin);
-  const currencies = Object.keys(VOUCHER_PRICE_CENTS).map((c) => c.toUpperCase());
+  const currencies = Object.keys(table).map((c) => c.toUpperCase());
   const vouchers = MONEY_VOUCHER_KEYS.map((key) => ({
     key,
     size: VOUCHER_SIZES[key].size,
-    multiplier: VOUCHER_SIZES[key].multiplier,
+    // The stored multiplier: this voucher's price over Small's, the base.
+    multiplier: table.mxn[key] / table.mxn.voucher_200,
     kind: VOUCHER_CATALOG[key].kind,
     bonus_bps: voucherBonusBps(key, bonus),
     available_after_sec: VOUCHER_CATALOG[key].available_after_sec,
@@ -40,22 +52,25 @@ serveJson("admin-voucher-prices-get", async (req) => {
     bonus_after_sec: VOUCHER_CATALOG[key].bonus_after_sec,
     on_sale: !NOT_YET_SELLABLE[key],
     prices: Object.fromEntries(
-      Object.entries(VOUCHER_PRICE_CENTS).map(([cur, table]) => [
+      Object.entries(table).map(([cur, row]) => [
         cur.toUpperCase(),
-        { price_cents: table[key], credit_cents: table[key] + voucherBonusCents(key, cur, bonus) },
+        { price_cents: row[key], credit_cents: row[key] + voucherBonusCents(key, cur, bonus) },
       ]),
     ),
   }));
   // MESITA-3919: the currencies, and which of them sell today. `small` is
-  // the base (Welcome's and Small's price), `big` Big's (×100).
-  const currency_list = VOUCHER_CURRENCY_LIST.map((r) => ({
-    code: r.code,
-    country: r.country,
-    small: r.small,
-    big: r.small * VOUCHER_SIZES.voucher_5000.multiplier,
-    selling: r.code.toLowerCase() in VOUCHER_PRICE_CENTS,
-  }));
+  // Small's price in whole units, `big` Big's (the stored ones, MESITA-5551).
+  const currency_list = VOUCHER_CURRENCY_LIST.map((r) => {
+    const row = table[r.code.toLowerCase()];
+    return {
+      code: r.code,
+      country: r.country,
+      small: row ? row.voucher_200 / 100 : r.small,
+      big: row ? row.voucher_5000 / 100 : r.small * VOUCHER_SIZES.voucher_5000.multiplier,
+      selling: !!row,
+    };
+  });
   // MESITA-5409: Mesita's fee today and its range (Admin › Offers edits them).
   const fee = await readFeeTerms(ctx.admin);
-  return json({ ok: true, currencies, fee_bps: fee.fee_bps, fee_range: fee, vouchers, currency_list, unsupported: UNSUPPORTED_COUNTRIES, cashback_defaults, preview_order });
+  return json({ ok: true, currencies, fee_bps: fee.fee_bps, fee_range: fee, vouchers, currency_list, unsupported: UNSUPPORTED_COUNTRIES, cashback_defaults, preview_order, prices_stored: stored !== null });
 });

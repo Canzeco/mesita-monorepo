@@ -10,7 +10,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { moneyText } from "../bills/pay.ts";
 import { MESITA_FEE_BPS_VOUCHER, MIN_CHARGE_CENTS, MONEY_CURRENCY, VOUCHER_CATALOG, type VoucherBonusBps, voucherBonusCents, voucherFeeCents, currencyForCountry, voucherPriceCents } from "./money.ts";
-import { type PreviewOrderKey, readCashbackRates, readPreviewOrder, voucherBonusFrom } from "./cashback.ts";
+import { type PreviewOrderKey, readCashbackRates, readPreviewOrder, readVoucherPrices, voucherBonusFrom } from "./cashback.ts";
 import type { MoneyCode } from "./money-codes.ts";
 import { MONEY_VOUCHER_KEYS, type MoneyVoucherKey, moneyState, previewVoucher, type VoucherReason } from "./money-state.ts";
 import { type AccountRow, type PaymentSettings, readAccount, readSettings } from "../business/payments.ts";
@@ -153,12 +153,13 @@ const SELLING_VOUCHERS: readonly MoneyVoucherKey[] = ["voucher_welcome", "vouche
 /** The catalog in one currency (MESITA-3914); a currency without voucher
  *  prices gets the pesos' lines, and buyRefusal refuses every buy there.
  *  `bonus`: the package's bonus per voucher (the cashback_defaults row,
- *  MESITA-5134); absent, the catalog's fallbacks. */
+ *  MESITA-5134) and, in its `prices`, the stored prices (MESITA-5551);
+ *  absent, the catalog's fallbacks, the code's seed prices. */
 export function catalogLines(currency: string = MONEY_CURRENCY, bonus?: VoucherBonusBps | null): Record<MoneyVoucherKey, VoucherCatalogLine> {
   const cur = voucherPriceCents("voucher_200", currency) === null ? MONEY_CURRENCY : currency;
   return Object.fromEntries(
     MONEY_VOUCHER_KEYS.map((k) => {
-      const price = voucherPriceCents(k, cur) ?? 0;
+      const price = voucherPriceCents(k, cur, bonus?.prices) ?? 0;
       return [k, {
         price_cents: price,
         bonus_cents: voucherBonusCents(k, cur, bonus),
@@ -170,7 +171,7 @@ export function catalogLines(currency: string = MONEY_CURRENCY, bonus?: VoucherB
   ) as Record<MoneyVoucherKey, VoucherCatalogLine>;
 }
 
-/** The pesos' catalog (the default currency). */
+/** The pesos' catalog (the default currency) at the code's seed prices. */
 export const CATALOG_LINES = catalogLines(MONEY_CURRENCY);
 
 /** The connected account's currency, from its country: Stripe's default
@@ -189,7 +190,8 @@ export type OfferInput = {
   balance: PlaceBalance | null;
   /** Welcome once: this guest already bought one here (MESITA-3854). */
   welcomeUsed: boolean;
-  /** The package's voucher bonuses (MESITA-5134); absent reads the fallbacks. */
+  /** The package's voucher bonuses (MESITA-5134) and stored prices
+   *  (MESITA-5551); absent reads the fallbacks. */
   voucherBonus?: VoucherBonusBps;
   /** Room under the place's Credits Limit (MESITA-5134); absent or null
    *  reads as room enough. */
@@ -357,13 +359,15 @@ export async function voucherOffer(
   livemode: boolean,
 ): Promise<VoucherOffer> {
   const currency = String(place.currency ?? MONEY_CURRENCY).toLowerCase();
-  const [settings, account, config, balance, welcomeUsed, rates, room, previewOrder] = await Promise.all([
+  const [settings, account, config, balance, welcomeUsed, rates, prices, room, previewOrder] = await Promise.all([
     readSettings(admin, place.id),
     readAccount(admin, place.id),
     readMoneyConfig(admin),
     readPlaceBalance(admin, consumerId, place.id, currency, livemode),
     readWelcomeUsed(admin, consumerId, place.id),
     readCashbackRates(admin, place.id),
+    // MESITA-5551: the stored prices, fresh at every read.
+    readVoucherPrices(admin),
     readCreditRoom(admin, place.id, currency, livemode),
     // Never throws: a failed read is the fixed order (MESITA-5158).
     readPreviewOrder(admin),
@@ -376,7 +380,7 @@ export async function voucherOffer(
     paused: config.buying_paused,
     balance,
     welcomeUsed,
-    voucherBonus: voucherBonusFrom(rates),
+    voucherBonus: voucherBonusFrom(rates, prices),
     room,
     previewOrder,
   });
@@ -399,7 +403,7 @@ export async function readCreditRoom(admin: SupabaseClient, placeId: string, cur
 
 // ── Buying ─────────────────────────────────────────────────────────────────
 
-export type BuyRefusal = { ok: false; status: number; code: MoneyCode; error: string; url?: string };
+export type BuyRefusal = { ok: false; status: number; code: MoneyCode; error: string; url?: string; detail?: Record<string, unknown> };
 export type BuyOk = { ok: true; url: string; purchase_id: string };
 
 export const REFUSAL_FOR: Record<VoucherReason, { code: MoneyCode; error: string }> = {
@@ -429,7 +433,8 @@ export function buyRefusal(offer: VoucherOffer, voucher: MoneyVoucherKey, accoun
     return { ok: false, status: 409, ...REFUSAL_FOR[reason] };
   }
   const min = MIN_CHARGE_CENTS[offer.currency] ?? 0;
-  if (catalogLines(offer.currency)[voucher].price_cents < min) {
+  // MESITA-5551: the offer's own line, the stored price.
+  if (offer.catalog[voucher].price_cents < min) {
     return { ok: false, status: 409, code: "below_minimum", error: "This amount is below Stripe's minimum charge" };
   }
   return null;
@@ -451,6 +456,9 @@ export function voucherMetadata(args: {
   /** The rows' stored bonus in total (the place's pick, MESITA-4764); absent,
    *  the catalog's defaults. */
   bonusCents?: number;
+  /** The rows' stored price in total (MESITA-5551: prices are configuration,
+   *  a purchase keeps its own); absent, the code's seed prices. */
+  amountCents?: number;
 }): Record<string, string> {
   const units = [args.voucher, ...(args.followers ?? [])];
   const lines = catalogLines(args.currency);
@@ -460,7 +468,7 @@ export function voucherMetadata(args: {
     place_id: args.placeId,
     consumer_id: args.consumerId,
     voucher: args.voucher,
-    amount_cents: String(units.reduce((sum, k) => sum + lines[k].price_cents, 0)),
+    amount_cents: String(args.amountCents ?? units.reduce((sum, k) => sum + lines[k].price_cents, 0)),
     bonus_cents: String(args.bonusCents ?? units.reduce((sum, k) => sum + lines[k].bonus_cents, 0)),
   };
   if (units.length > 1) {
@@ -604,13 +612,15 @@ export function sameUnits(a: readonly (string | null)[], b: readonly (string | n
 }
 
 /** "$100.00MX voucher" / "$10.00 voucher" for the open ones, in the
- *  place's currency (MESITA-3914); the earned ones by name. */
-export function voucherName(k: MoneyVoucherKey, currency: string = MONEY_CURRENCY): string {
+ *  place's currency (MESITA-3914); the earned ones by name. `priceCents` is
+ *  the price this purchase was opened at (MESITA-5551); absent, the code's
+ *  seed price. */
+export function voucherName(k: MoneyVoucherKey, currency: string = MONEY_CURRENCY, priceCents?: number): string {
   switch (k) {
     case "voucher_200":
     case "voucher_1000":
     case "voucher_5000":
-      return `${moneyText(catalogLines(currency)[k].price_cents, currency)} voucher`;
+      return `${moneyText(priceCents ?? catalogLines(currency)[k].price_cents, currency)} voucher`;
     case "voucher_welcome": return "Welcome voucher";
   }
 }
@@ -676,7 +686,8 @@ export async function readPlaceOutstanding(admin: SupabaseClient, placeId: strin
  *  (opening or open, last 30 minutes), so two buys at once can never both
  *  pass the limit. A quick read here first answers the common refusal
  *  without the lock. The bonus is the package's now, stored on the row, so a
- *  later change never moves a bought voucher. */
+ *  later change never moves a bought voucher; the price too (MESITA-5551:
+ *  the stored price of this moment, kept on the row). */
 export async function openPurchaseRow(
   admin: SupabaseClient,
   args: {
@@ -692,17 +703,34 @@ export async function openPurchaseRow(
     paySource?: "card" | "express";
     /** MESITA-5145: where the buy started (pay_bill = the Pay Bill offer). */
     origin?: PurchaseOrigin | null;
+    /** MESITA-5551: the catalog the guest's expected_cents were checked
+     *  against (the offer's). The prices are read again here, for the rows;
+     *  a save between the two reads answers 409 price_changed, so a row is
+     *  never opened at a price the guest did not see. Absent: no check. */
+    seen?: Record<MoneyVoucherKey, Pick<VoucherCatalogLine, "price_cents" | "credit_cents">>;
   },
 ): Promise<{ ok: true; duplicate: false; purchaseId: string } | { ok: true; duplicate: true } | BuyRefusal> {
   const followers = args.followers ?? [];
-  const [outstanding, terms, rates] = await Promise.all([
+  const [outstanding, terms, rates, prices] = await Promise.all([
     readPlaceOutstanding(admin, args.place.id, args.currency, args.livemode),
     readPlaceCreditTerms(admin, args.place.id, args.livemode),
     readCashbackRates(admin, args.place.id),
+    // MESITA-5551: the stored prices; a failed read refuses the buy.
+    readVoucherPrices(admin),
   ]);
   const limit = terms.limitCents;
-  const bonus = voucherBonusFrom(rates);
+  const bonus = voucherBonusFrom(rates, prices);
   const lines = catalogLines(args.currency, bonus);
+  if (args.seen) {
+    const seen = args.seen;
+    const moved = priceChanged(
+      basketItems([args.voucher, ...followers]).map((i) => ({ ...i, expected: seen[i.voucher] })),
+      lines,
+    );
+    if (moved) {
+      return { ok: false, status: 409, code: "price_changed", error: "Prices here changed. Check the new amounts.", detail: { lines: moved } };
+    }
+  }
   // MESITA-5300: the basket as a whole does not fit the place's room.
   const capped = { ok: false as const, status: 409, code: "place_cap" as const, error: "Not that many left. Try fewer." };
   if (overCreditLimit(outstanding, [args.voucher, ...followers], limit, args.currency, bonus)) return capped;
@@ -716,7 +744,7 @@ export async function openPurchaseRow(
     voucher: k,
     bonus_cents: lines[k].bonus_cents,
     // MESITA-5409: the place's fee, priced before the lock (the limit is re-read inside it).
-    application_fee_cents: voucherFeeCents(k, args.currency, terms.feeBps),
+    application_fee_cents: voucherFeeCents(k, args.currency, terms.feeBps, prices),
     pay_source: args.paySource === "express" ? "express" : "card",
     pay_with: args.paySource === "express" ? "express" : null,
   });

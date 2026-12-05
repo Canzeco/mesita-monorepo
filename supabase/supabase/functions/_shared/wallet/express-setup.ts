@@ -7,7 +7,7 @@ import { json } from "../core/http.ts";
 import { readAccount } from "../business/payments.ts";
 import { readVoucherPlace } from "./wallet.ts";
 import { readMoneyConfig } from "./money-config.ts";
-import { basketUnits, type BasketItem, buyRefusal, catalogLines, voucherName, voucherOffer } from "./vouchers.ts";
+import { basketUnits, type BasketItem, buyRefusal, voucherName, voucherOffer } from "./vouchers.ts";
 import { toStripeAmount } from "./money.ts";
 import { walletDomainsForSetup } from "../business/pm-domains.ts";
 import { expressLabel, expressWalletsFor } from "./express-pay.ts";
@@ -54,7 +54,8 @@ export async function expressPaySetup(
   const wallets = expressWalletsFor(config.express_wallets, domains);
   if (wallets.length === 0) return no("domains_inactive");
 
-  const lines = catalogLines(offer.currency);
+  // MESITA-5551: the offer's own lines, the stored prices.
+  const lines = offer.catalog;
   const totalCents = units.reduce((sum, k) => sum + lines[k].price_cents, 0);
   const country = (account.account_country ?? "MX").toUpperCase();
   return json({
@@ -66,6 +67,6 @@ export async function expressPaySetup(
     amount_cents: toStripeAmount(totalCents, offer.currency),
     currency: offer.currency,
     country,
-    label: expressLabel(units.length > 1 ? `${units.length} vouchers` : voucherName(units[0], offer.currency), place.name ?? null),
+    label: expressLabel(units.length > 1 ? `${units.length} vouchers` : voucherName(units[0], offer.currency, lines[units[0]].price_cents), place.name ?? null),
   });
 }

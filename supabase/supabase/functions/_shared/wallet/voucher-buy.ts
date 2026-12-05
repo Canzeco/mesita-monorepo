@@ -134,6 +134,9 @@ export async function buyVoucher(
       publishableKey: paymentsPublishableKey(livemode),
       nowMs: Date.now(),
       origin: input.origin,
+      // MESITA-5551: the lines priceChanged just passed; the row's own price
+      // read must still agree.
+      seen: offer.catalog,
     });
     if (!card.ok) {
       const detail = "detail" in card && card.detail ? card.detail : {};
