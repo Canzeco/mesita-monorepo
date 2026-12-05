@@ -240,7 +240,7 @@ const ONE_WRITER: Record<string, string> = {
   consumer_stripe_customers: "_shared/premier/boost-writes.ts",
   premier_refill_purchases: "_shared/premier/premier-purchase.ts",
   consumer_calendar_feeds: "_shared/reservations/calendar-feeds.ts",
-  consumer_push_sends: "_shared/reservations/push.ts",
+  consumer_push_sends: "_shared/notifications/push.ts",
   reservations: "_shared/reservations/reservation-doc.ts",
   consumer_notifications: "_shared/reservations/reservation-notification.ts",
   share_codes: "_shared/social/share-codes.ts",

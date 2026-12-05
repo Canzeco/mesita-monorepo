@@ -6,6 +6,9 @@
 -- starts. Once for the first try (no row yet) and once for a later try (the
 -- row exists and its claim was given back).
 --
+-- MESITA-5723 — the senders call the one claim for every event,
+-- consumer_push_event_claim(notification, event type, subject).
+--
 -- MESITA-5638 — the send is keyed by the notification, not by the reservation
 -- and outcome: two senders at once for two notifications of one reservation
 -- (two counter-offers) both take their try, and neither waits for the other.
@@ -52,7 +55,9 @@ create extension if not exists dblink with schema extensions;
 
 -- The guest goes, and with them their notification rows and those rows' sends.
 create function pg_temp.sweep() returns void language sql as $$
-  delete from public.consumer_push_sends where reservation_id = '00000000-0000-4000-8003-000000005621';
+  delete from public.consumer_push_sends
+   where reservation_id = '00000000-0000-4000-8003-000000005621'
+      or subject_id = '00000000-0000-4000-8003-000000005621';
   delete from auth.users where id = '00000000-0000-4000-8000-0000000a5621';
 $$;
 
@@ -67,13 +72,13 @@ $$;
 
 -- One sender asking for the try for the first notification, as text.
 create function pg_temp.claim() returns text language sql as $$
-  select $q$select public.consumer_push_send_claim('00000000-0000-4000-8013-000000015621', '00000000-0000-4000-8003-000000005621', 'counter_offer')$q$;
+  select $q$select public.consumer_push_event_claim('00000000-0000-4000-8013-000000015621'::uuid, 'reservation_needs_answer', '00000000-0000-4000-8003-000000005621'::uuid)$q$;
 $$;
 
 -- A sender asking for the try for a second notification with the same outcome
 -- on the same reservation.
 create function pg_temp.claim_second() returns text language sql as $$
-  select $q$select public.consumer_push_send_claim('00000000-0000-4000-8013-000000025621', '00000000-0000-4000-8003-000000005621', 'counter_offer')$q$;
+  select $q$select public.consumer_push_event_claim('00000000-0000-4000-8013-000000025621'::uuid, 'reservation_needs_answer', '00000000-0000-4000-8003-000000005621'::uuid)$q$;
 $$;
 
 -- True once the session p_pid is waiting for a lock.
@@ -201,7 +206,7 @@ do $$ begin perform extensions.dblink_exec('race_a', 'commit'); end; $$;
 
 select is(
   (select count(*)::integer from public.consumer_push_sends
-    where reservation_id = '00000000-0000-4000-8003-000000005621' and outcome = 'counter_offer'
+    where subject_id = '00000000-0000-4000-8003-000000005621' and event_type = 'reservation_needs_answer'
       and claimed_at is not null),
   2, 'two sends for the two offers, each held by its sender');
 select is(
