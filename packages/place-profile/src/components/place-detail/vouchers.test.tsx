@@ -142,4 +142,20 @@ describe("placeMoneyFrom", () => {
     expect(m?.test_mode).toBe(false);
     expect(placeMoneyFrom(null)).toBeUndefined();
   });
+
+  // MESITA-5583 (Genesis B4): the place's credit, in money.
+  it("reads the place's credit available and limit; null stays null, an older read has none", () => {
+    expect(placeMoneyFrom({ place_credit: { available_cents: 400000, limit_cents: 600000 } })?.place_credit).toEqual({ available_cents: 400000, limit_cents: 600000 });
+    expect(placeMoneyFrom({ place_credit: null })?.place_credit).toBeNull();
+    expect("place_credit" in placeMoneyFrom({ charges_enabled: true })!).toBe(false);
+    // A bad number is no answer, never a wrong one; available never reads above the limit.
+    expect("place_credit" in placeMoneyFrom({ place_credit: { available_cents: "4", limit_cents: 600000 } })!).toBe(false);
+    expect("place_credit" in placeMoneyFrom({ place_credit: { available_cents: -1, limit_cents: 600000 } })!).toBe(false);
+    expect(placeMoneyFrom({ place_credit: { available_cents: 700000, limit_cents: 600000 } })?.place_credit).toEqual({ available_cents: 600000, limit_cents: 600000 });
+  });
+
+  it("reads no 'few': an older answer's few is plenty, with its max_qty", () => {
+    const m = placeMoneyFrom({ stock: { voucher_200: { state: "few", max_qty: 2 }, voucher_1000: { state: "sold_out", max_qty: 0 }, voucher_5000: { state: "plenty", max_qty: 1 } } });
+    expect(m?.stock).toEqual({ voucher_200: { state: "plenty", max_qty: 2 }, voucher_1000: { state: "sold_out", max_qty: 0 }, voucher_5000: { state: "plenty", max_qty: 1 } });
+  });
 });

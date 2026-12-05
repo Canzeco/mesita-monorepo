@@ -35,8 +35,8 @@ const SHORT: Record<VoucherKey, string> = {
 };
 
 /** The row's rule (the web's Product.brief): Welcome's alone; the others say
- *  their stock (MESITA-5300, the web's: Few left · Sold out; plenty says
- *  nothing, MESITA-5362). */
+ *  their stock (MESITA-5300, the web's: Sold out; plenty says nothing,
+ *  MESITA-5362; "Few left" left the server's answer with MESITA-5583). */
 const RULE: Partial<Record<VoucherKey, string>> = {
   voucher_welcome: "Only one per guest",
 };
@@ -46,8 +46,6 @@ function stockWord(box: PlaceMoney | undefined, key: VoucherKey): { text: string
   const soldOutAll = box?.vouchers_on_sale === false && box?.vouchers_paused === "limit";
   const s = soldOutAll ? "sold_out" : box?.stock?.[key]?.state;
   if (s === "sold_out") return { text: "Sold out", tone: "muted" };
-  if (key === "voucher_welcome") return null;
-  if (s === "few") return { text: "Few left", tone: "wait" };
   return null;
 }
 

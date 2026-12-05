@@ -8,7 +8,7 @@ import { MIN_CHARGE_CENTS, VOUCHER_CATALOG, voucherFeeCents, voucherPricesFrom }
 import { readVoucherPrices } from "./cashback.ts";
 import type { AccountRow, PaymentSettings } from "../business/payments.ts";
 import { PREVIEW_ORDER, previewVoucher } from "./money-state.ts";
-import { basketUnits, buyRefusal, guestReason, CATALOG_LINES, guestBlocksFrom, guestSell, offerFrom, openPurchaseRow, overCreditLimit, parseBasket, priceChanged, settledOverLimit, sameUnits, voucherMetadata, voucherName, catalogLines, vouchersLeft, offerStock, BASKET_MAX_QTY } from "./vouchers.ts";
+import { basketUnits, buyRefusal, guestReason, CATALOG_LINES, guestBlocksFrom, guestSell, offerFrom, openPurchaseRow, overCreditLimit, parseBasket, priceChanged, settledOverLimit, sameUnits, voucherMetadata, voucherName, catalogLines, vouchersLeft, offerStock, placeCredit, BASKET_MAX_QTY } from "./vouchers.ts";
 
 const PLACE = "00000000-0000-4000-8000-0000000a3303";
 const GUEST = "00000000-0000-4000-8000-0000000b3303";
@@ -492,11 +492,13 @@ Deno.test("offer stock: what fits is exactly what the buy door lets through", ()
   }
 });
 
-Deno.test("offer stock: plenty, few, sold out; capped by the basket", () => {
+Deno.test("offer stock: plenty or sold out, never few; capped by the basket", () => {
   const lines = catalogLines("mxn");
   const big = lines.voucher_5000.credit_cents;
   const s = offerStock({ outstandingCents: 0, limitCents: big + 100 }, lines)!;
-  assertEquals(s.voucher_5000, { state: "few", max_qty: 1 });
+  // One left is still plenty: no invented scarcity (MESITA-5583).
+  assertEquals(s.voucher_5000, { state: "plenty", max_qty: 1 });
+  assertEquals(Object.values(s).some((e) => (e.state as string) === "few"), false);
   assertEquals(s.voucher_200?.state, "plenty");
   assertEquals(s.voucher_200?.max_qty, BASKET_MAX_QTY);
   const none = offerStock({ outstandingCents: 0, limitCents: 0 }, lines)!;
@@ -504,6 +506,40 @@ Deno.test("offer stock: plenty, few, sold out; capped by the basket", () => {
   // A null limit refuses every buy, so nothing fits; an unknown room says nothing.
   assertEquals(offerStock({ outstandingCents: 0, limitCents: null }, lines)?.voucher_200?.state, "sold_out");
   assertEquals(offerStock(null, lines), null);
+});
+
+// MESITA-5583 (Genesis B4): the guest reads the place's credit in money.
+Deno.test("place credit: available = limit − outstanding, never below zero; null when unknown", () => {
+  assertEquals(placeCredit({ outstandingCents: 200_000, limitCents: 600_000 }), { available_cents: 400_000, limit_cents: 600_000 });
+  assertEquals(placeCredit({ outstandingCents: 0, limitCents: 600_000 }), { available_cents: 600_000, limit_cents: 600_000 });
+  // Over the limit (a limit lowered after the sales): nothing left, not a negative.
+  assertEquals(placeCredit({ outstandingCents: 700_000, limitCents: 600_000 }), { available_cents: 0, limit_cents: 600_000 });
+  // No limit issues nothing, as the buy door: 0 of 0.
+  assertEquals(placeCredit({ outstandingCents: 5_000, limitCents: null }), { available_cents: 0, limit_cents: 0 });
+  assertEquals(placeCredit(null), null);
+});
+
+Deno.test("place credit: the offer carries it from the same room as the stock and the buy door", () => {
+  const big = catalogLines("mxn").voucher_5000.credit_cents;
+  const room = { outstandingCents: 100_000, limitCents: 100_000 + big - 1 };
+  const o = offerFrom({ ...base, room });
+  assertEquals(o.place_credit, { available_cents: big - 1, limit_cents: 100_000 + big - 1 });
+  // A voucher whose credit is above the available is Sold out, and the buy door refuses it.
+  assertEquals(o.stock?.voucher_5000, { state: "sold_out", max_qty: 0 });
+  assertEquals(overCreditLimit(room.outstandingCents, "voucher_5000", room.limitCents), true);
+  assertEquals(o.stock?.voucher_1000?.state, "plenty");
+  // Exactly the available still sells.
+  const exact = offerFrom({ ...base, room: { outstandingCents: 100_000, limitCents: 100_000 + big } });
+  assertEquals([exact.place_credit?.available_cents, exact.stock?.voucher_5000], [big, { state: "plenty", max_qty: 1 }]);
+  // A failed read: null, and the page still offers.
+  const unknown = offerFrom({ ...base, room: null });
+  assertEquals([unknown.place_credit, unknown.stock, unknown.vouchers_on_sale], [null, null, true]);
+  assertEquals(offerFrom(base).place_credit, null);
+  // No answer carries "few", whatever the room.
+  for (const free of [0, 1, 11_000, 16_000, 115_000, big, 10 * big]) {
+    const s = offerFrom({ ...base, room: { outstandingCents: 0, limitCents: free } }).stock!;
+    assertEquals(Object.values(s).every((e) => e.state === "plenty" || e.state === "sold_out"), true);
+  }
 });
 
 Deno.test("MESITA-5409: the fee is the place's (place_credit_limit_info.fee_bps), on the price only, rounded down", async () => {
