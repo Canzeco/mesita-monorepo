@@ -26,6 +26,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { deleteDeadPushTokens } from "../consumers/push-tokens.ts";
+import { readTicket } from "./reservation-doc.ts";
 
 const EXPO_PUSH = "https://exp.host/--/api/v2/push/send";
 const TRIES = 3;
@@ -133,7 +134,7 @@ export async function deliverPush(tokens: string[], message: PushMessage, post: 
 
 type TokenRow = { token?: string | null };
 type NoticeRow = { id?: unknown; payload?: unknown };
-type ReservationRow = { id?: unknown; state?: unknown; reserved_at?: unknown; cancelled_by?: unknown };
+type ReservationRow = { consumer_id?: unknown; state?: unknown; reserved_at?: unknown; cancelled_by?: unknown };
 
 /** What a send needs to know: one Me › Notifications row about a reservation,
  *  just written (notifyReservationOutcome) or stored
@@ -231,6 +232,9 @@ export const OFFER_WINDOW_HOURS = 24;
 /** At most this many reservations are caught up at once, the newest ones. */
 export const OFFER_MAX = 5;
 
+/** What the catch-up reads of a reservation to know whether its table stands. */
+const RESERVATION_NOW = "consumer_id, state, reserved_at, cancelled_by";
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function text(value: unknown): string {
@@ -241,9 +245,11 @@ function text(value: unknown): string {
  *  Not when its time has passed. Not when the reservation is cancelled,
  *  except for the news that the place cancelled it, which is true exactly
  *  then (a guest's own cancel writes no notification row). A reservation that
- *  was not read does not stand: no push is better than a false one. */
-function tableStands(reservation: ReservationRow | undefined, outcome: string, now: Date): boolean {
-  if (!reservation) return false;
+ *  was not read, or is not this guest's, does not stand: no push is better
+ *  than a false one. */
+function tableStands(reservation: ReservationRow | null, n: PushNotice, now: Date): boolean {
+  if (!reservation || reservation.consumer_id !== n.consumerId) return false;
+  const outcome = n.outcome;
   const at = typeof reservation.reserved_at === "string" ? Date.parse(reservation.reserved_at) : NaN;
   if (!Number.isFinite(at) || at <= now.getTime()) return false;
   if (reservation.state !== "cancelled") return true;
@@ -297,25 +303,20 @@ export async function offerUnsentReservationPushes(
         placeName: text(payload.place_name) || null,
       });
     }
-    if (latest.size === 0) return 0;
 
-    // The reservations as they are now: the notification row says what
-    // happened, not whether the table still stands.
-    const reservations = await admin
-      .from("reservations")
-      .select("id, state, reserved_at, cancelled_by")
-      .eq("consumer_id", consumerId)
-      .in("id", [...latest.keys()]);
-    if (reservations.error) return 0;
-    const byId = new Map<string, ReservationRow>();
-    for (const row of (reservations.data ?? []) as ReservationRow[]) byId.set(text(row.id), row);
-    const standing = [...latest.values()].filter((notice) =>
-      tableStands(byId.get(notice.reservationId), notice.outcome, now)
-    );
+    // The reservation as it is now, through its door (readTicket): the
+    // notification row says what happened, not whether the table still
+    // stands. Newest first, until OFFER_MAX standing tables are found.
+    const standing: PushNotice[] = [];
+    for (const notice of latest.values()) {
+      if (standing.length >= OFFER_MAX) break;
+      const { row } = await readTicket<ReservationRow>(admin, notice.reservationId, RESERVATION_NOW);
+      if (tableStands(row, notice, now)) standing.push(notice);
+    }
 
     let sent = 0;
     // Oldest of the kept ones first, so the phone stacks them in the order they happened.
-    for (const notice of standing.slice(0, OFFER_MAX).reverse()) {
+    for (const notice of standing.reverse()) {
       // A token dropped by an earlier send in this loop is still in `tokens`;
       // Expo answers the same for it and the delete is a no-op.
       if (await sendClaimed(admin, notice, tokens, post)) sent += 1;

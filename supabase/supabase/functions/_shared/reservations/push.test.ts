@@ -161,7 +161,8 @@ type Notification = {
   created_at: string;
   payload: Record<string, unknown>;
 };
-type Reservation = { id: string; consumer_id: string; state: string; reserved_at: string; cancelled_by: string | null };
+/** A reservations row as the table holds it: the state is the column `status`. */
+type Reservation = { id: string; consumer_id: string; status: string; reserved_at: string; cancelled_by: string | null };
 type State = {
   tokens: string[];
   /** consumer_push_sends, by notification_id. */
@@ -232,18 +233,22 @@ function fakeAdmin(state: State) {
         };
       }
       if (table === "reservations") {
+        // readTicket (reservation-doc.ts): one row by id, the state asked for
+        // as `state:status`. A select that names `state` bare is the retired
+        // column and fails, as PostgREST would.
         return {
-          select: () => ({
-            eq: (_column: string, consumer: string) => ({
-              in: (_inColumn: string, ids: string[]) =>
-                Promise.resolve(
-                  state.reservationsDown ? { data: null, error: { message: "down" } } : {
-                    data: [...state.reservations.values()].filter((row) =>
-                      row.consumer_id === consumer && ids.includes(row.id)
-                    ),
-                    error: null,
-                  },
-                ),
+          select: (columns: string) => ({
+            eq: (column: string, id: string) => ({
+              maybeSingle: () => {
+                if (column !== "id") throw new Error("a reservation is read by its id");
+                if (state.reservationsDown || !columns.includes("state:status")) {
+                  return Promise.resolve({ data: null, error: { message: "down" } });
+                }
+                const row = state.reservations.get(id);
+                if (!row) return Promise.resolve({ data: null, error: null });
+                const { status, ...rest } = row;
+                return Promise.resolve({ data: { ...rest, state: status }, error: null });
+              },
             }),
           }),
         };
@@ -328,7 +333,7 @@ function reserved(state: State, reservationId: string, patch: Partial<Reservatio
   state.reservations.set(reservationId, {
     id: reservationId,
     consumer_id: "c1",
-    state: "confirmed",
+    status: "confirmed",
     reserved_at: new Date(state.clock + 48 * 3_600_000).toISOString(),
     cancelled_by: null,
     ...patch,
@@ -612,13 +617,13 @@ Deno.test("catch-up: a table the guest cancelled since, or whose time has passed
   const R5 = "00000000-0000-4000-8000-000000000005";
   // Confirmed, then the guest cancelled: a guest's own cancel writes no row.
   notified(state, R1, "confirmed", 5, "Cancelled by the guest");
-  reserved(state, R1, { state: "cancelled", cancelled_by: "consumer" });
+  reserved(state, R1, { status: "cancelled", cancelled_by: "consumer" });
   // Confirmed for an hour ago.
   notified(state, R2, "confirmed", 4, "Already over");
   reserved(state, R2, { reserved_at: new Date(state.clock - 3_600_000).toISOString() });
   // Confirmed for this very minute: its time has come.
   notified(state, R3, "counter_offer", 3, "Right now");
-  reserved(state, R3, { state: "pending", reserved_at: new Date(state.clock).toISOString() });
+  reserved(state, R3, { status: "pending", reserved_at: new Date(state.clock).toISOString() });
   // The reservation is gone.
   notified(state, R4, "confirmed", 2, "Deleted");
   state.reservations.delete(R4);
@@ -637,7 +642,7 @@ Deno.test("catch-up: a table that still stands is pushed beside one that does no
   const { admin } = fakeAdmin(state);
   const { post, bodies } = poster(true);
   notified(state, R1, "confirmed", 3, "Cancelled");
-  reserved(state, R1, { state: "cancelled", cancelled_by: "consumer" });
+  reserved(state, R1, { status: "cancelled", cancelled_by: "consumer" });
   notified(state, R2, "confirmed", 2, "Standing");
   assertEquals(await offerUnsentReservationPushes(admin, "c1", post, new Date(state.clock)), 1);
   assertEquals(bodies.map((body) => JSON.parse(body)[0].title), ["Standing"]);
@@ -649,12 +654,12 @@ Deno.test("catch-up: the place cancelling a coming table is news that is still t
   const { post, bodies } = poster(true);
   const R3 = "00000000-0000-4000-8000-000000000003";
   notified(state, R1, "place_cancelled", 3, "The place cancelled");
-  reserved(state, R1, { state: "cancelled", cancelled_by: "business" });
+  reserved(state, R1, { status: "cancelled", cancelled_by: "business" });
   notified(state, R2, "place_cancelled", 2, "The guest cancelled");
-  reserved(state, R2, { state: "cancelled", cancelled_by: "consumer" });
+  reserved(state, R2, { status: "cancelled", cancelled_by: "consumer" });
   notified(state, R3, "place_cancelled", 1, "Already over");
   reserved(state, R3, {
-    state: "cancelled",
+    status: "cancelled",
     cancelled_by: "business",
     reserved_at: new Date(state.clock - 60_000).toISOString(),
   });
@@ -673,6 +678,20 @@ Deno.test("catch-up: when the reservations cannot be read, nothing is pushed and
   // Read again: it arrives.
   state.reservationsDown = false;
   assertEquals(await offerUnsentReservationPushes(admin, "c1", post, new Date(state.clock)), 1);
+});
+
+Deno.test("catch-up: a table that no longer stands does not take the place of one that does", async () => {
+  const state = newState(["ExponentPushToken[x]"]);
+  const { admin } = fakeAdmin(state);
+  const { post, bodies } = poster(true);
+  // The newest OFFER_MAX are all cancelled by the guest; two older ones stand.
+  for (let i = 0; i < OFFER_MAX + 2; i++) {
+    const id = `00000000-0000-4000-8000-0000000002${String(i).padStart(2, "0")}`;
+    notified(state, id, "confirmed", i + 1, `P${i}`);
+    if (i < OFFER_MAX) reserved(state, id, { status: "cancelled", cancelled_by: "consumer" });
+  }
+  assertEquals(await offerUnsentReservationPushes(admin, "c1", post, new Date(state.clock)), 2);
+  assertEquals(bodies.map((body) => JSON.parse(body)[0].title), [`P${OFFER_MAX + 1}`, `P${OFFER_MAX}`]);
 });
 
 Deno.test("catch-up: at most OFFER_MAX reservations, the newest ones", async () => {
