@@ -13,20 +13,36 @@ const LEG_LABEL: Record<AdminReservationCallLeg["leg"], string> = {
   reminder: "Reminder",
 };
 
-function clock(iso: string | null | undefined, timeZone: string | undefined): string {
-  if (!iso) return "—";
-  try {
-    return new Intl.DateTimeFormat("en-GB", {
-      timeZone,
-      day: "numeric",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    }).format(new Date(iso));
-  } catch {
-    return iso;
+/**
+ * The zone the clocks are shown in, and its name for the column header: the
+ * place's own, or UTC when the place has none or one the runtime does not
+ * know. Never the server's: a time under "place time" is the place's time
+ * (MESITA-5654).
+ */
+function callLogZone(timeZone: string | null | undefined): { timeZone: string; label: string } {
+  if (timeZone) {
+    try {
+      new Intl.DateTimeFormat("en-GB", { timeZone });
+      return { timeZone, label: "place time" };
+    } catch {
+      // Not a zone this runtime knows: fall through to UTC.
+    }
   }
+  return { timeZone: "UTC", label: "UTC" };
+}
+
+function clock(iso: string | null | undefined, timeZone: string): string {
+  if (!iso) return "—";
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return "—";
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).format(at);
 }
 
 function duration(secs: number | null | undefined): string {
@@ -42,6 +58,7 @@ export function callCount(legs: AdminReservationCallLeg[]): number {
 export function CallLog({ legs, timeZone }: { legs: AdminReservationCallLeg[]; timeZone: string | undefined }) {
   const noted = legs.filter((l) => l.note);
   const calls = callCount(legs);
+  const zone = callLogZone(timeZone);
   if (calls === 0 && noted.length === 0) return null;
   return (
     <Collapsible summary={calls === 1 ? "1 call" : `${calls} calls`}>
@@ -50,8 +67,8 @@ export function CallLog({ legs, timeZone }: { legs: AdminReservationCallLeg[]; t
           <THead>
             <Tr>
               <Th>Call</Th>
-              <Th>Started (place time)</Th>
-              <Th>Ended</Th>
+              <Th>Started ({zone.label})</Th>
+              <Th>Ended ({zone.label})</Th>
               <Th numeric>Duration</Th>
               <Th>Result</Th>
               <Th>What happened</Th>
@@ -64,8 +81,8 @@ export function CallLog({ legs, timeZone }: { legs: AdminReservationCallLeg[]; t
                   <Td className="whitespace-nowrap">
                     {LEG_LABEL[l.leg]} {e.n}
                   </Td>
-                  <Td className="whitespace-nowrap type-meta">{clock(e.started_at, timeZone)}</Td>
-                  <Td className="whitespace-nowrap type-meta">{clock(e.ended_at, timeZone)}</Td>
+                  <Td className="whitespace-nowrap type-meta">{clock(e.started_at, zone.timeZone)}</Td>
+                  <Td className="whitespace-nowrap type-meta">{clock(e.ended_at, zone.timeZone)}</Td>
                   <Td numeric>{duration(e.duration_secs)}</Td>
                   <Td>{e.result}</Td>
                   <Td>

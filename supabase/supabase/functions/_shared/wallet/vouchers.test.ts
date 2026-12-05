@@ -4,10 +4,12 @@
 
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { MIN_CHARGE_CENTS, VOUCHER_CATALOG, voucherFeeCents, voucherPricesFrom } from "./money.ts";
+import { MIN_CHARGE_CENTS, VOUCHER_CATALOG, voucherPricesFrom } from "./money.ts";
+import { voucherFeeCents } from "./fee.ts";
 import { readVoucherPrices } from "./cashback.ts";
 import type { AccountRow, PaymentSettings } from "../business/payments.ts";
 import { PREVIEW_ORDER, previewVoucher } from "./money-state.ts";
+import { moneyConfigFrom } from "./money-config.ts";
 import { basketUnits, buyRefusal, guestReason, CATALOG_LINES, guestBlocksFrom, guestSell, offerFrom, openPurchaseRow, overCreditLimit, parseBasket, priceChanged, settledOverLimit, sameUnits, voucherMetadata, voucherName, catalogLines, vouchersLeft, offerStock, placeCredit, BASKET_MAX_QTY } from "./vouchers.ts";
 
 const PLACE = "00000000-0000-4000-8000-0000000a3303";
@@ -429,6 +431,23 @@ Deno.test("a basket's rows: the lead under the request_id, one follower per othe
     ["voucher_200", 10000, 1000, false],
     ["voucher_1000", 100000, 15000, false],
   ]);
+});
+
+Deno.test("MESITA-5659: a buy carries the pay window of its moment on the lead (the locked call copies it to every follower); a save between two buys moves only the second", async () => {
+  const fake = fakeAdmin({});
+  // The admin's stored value at each buy, through the one reader.
+  const before = moneyConfigFrom({ guest_pay_window_minutes: 10 }).guest_pay_window_minutes;
+  const after = moneyConfigFrom({ guest_pay_window_minutes: 30 }).guest_pay_window_minutes;
+  await openPurchaseRow(fake.admin, { ...BUY, followers: ["voucher_1000"], payWindowMinutes: before });
+  await openPurchaseRow(fake.admin, { ...BUY, requestId: "00000000-0000-4000-8000-0000000e5659", followers: ["voucher_1000"], payWindowMinutes: after });
+  assertEquals(fake.opens.map((o) => (o.p_lead as Record<string, unknown>).pay_window_minutes), [10, 30]);
+  // One PaymentIntent, one clock: a follower names none of its own.
+  for (const o of fake.opens) {
+    assertEquals((o.p_followers as Array<Record<string, unknown>>).map((f) => "pay_window_minutes" in f), [false]);
+  }
+  // A caller that names no window sends none: the rows read ten minutes.
+  await openPurchaseRow(fake.admin, { ...BUY, requestId: "00000000-0000-4000-8000-0000000f5659" });
+  assertEquals("pay_window_minutes" in (fake.opens[2].p_lead as Record<string, unknown>), false);
 });
 
 Deno.test("a basket the Credits Limit refuses opens nothing", async () => {

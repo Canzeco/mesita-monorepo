@@ -80,7 +80,7 @@ export type Place = {
   google_count?: number | null;
   /** Place's Instagram follower count (read-only signal). */
   instagram_followers_count?: number | null;
-  /** Pre-formatted with the currency, e.g. "$200–300MX". */
+  /** Pre-formatted with the currency, e.g. "MX$200–300". */
   price_range?: string | null;
   /** Short relative timestamp like "2 days ago" (server-formatted). */
   last_updated_label?: string | null;

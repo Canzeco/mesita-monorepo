@@ -19,8 +19,9 @@ describe("Me › Plan (MESITA-3870)", () => {
   const html = renderToStaticMarkup(<PlanModal />);
 
   it("prices Free at $0 and Pro at $1 a month and offers no Upgrade before the plan is known", () => {
-    expect(text(html).match(/\$\s?\d+(\.\d+)?/g)?.sort()).toEqual(["$0", "$1"]);
-    expect(text(html)).toContain("$1 USD a month");
+    // Each with its currency, never a bare "$" (MESITA-5615).
+    expect(text(html).match(/\S*\$\s?\d+(\.\d+)?/g)?.sort()).toEqual(["US$0", "US$1"]);
+    expect(text(html)).toContain("US$1 a month");
     expect(text(html)).not.toMatch(/MX\$/);
     // The header's back arrow is the only button until the read lands.
     expect(html.match(/<button\b/g) ?? []).toHaveLength(1);

@@ -7,6 +7,7 @@
 // computes money. Tier on the wire is the integer 1 = 2X, 2 = 5X.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { invokeEF } from "./_invoke";
 
 export type TierRank = 1 | 2;
@@ -136,26 +137,12 @@ export async function apiStartRefill(
   );
 }
 
-const USD = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-});
-
-/** "$45.00": always two decimals (MESITA-3767). */
-export function money(cents: number): string {
-  return USD.format(Math.round(cents) / 100);
-}
-
-/** A plan's price: "99 USD", "999 USD". The code after the number and never
- *  a "$", which reads as pesos in Mexico (Pato, MESITA-3919: "mention the
- *  actual price"). Whole dollars drop the cents. */
+/** A plan's price in the one money format: "US$99", "US$999". Never a bare
+ *  "$", which reads as pesos in Mexico (Pato, MESITA-3919: "mention the
+ *  actual price"); it matches the Stripe Checkout line the server writes
+ *  (MESITA-5616). Whole dollars drop the cents. */
 export function usd(cents: number): string {
-  const whole = cents % 100 === 0;
-  const n = (cents / 100).toLocaleString("en-US", {
-    minimumFractionDigits: whole ? 0 : 2,
-    maximumFractionDigits: whole ? 0 : 2,
-  });
-  return `${n} USD`;
+  return moneyLabel(cents, "USD");
 }
 
 /** "Nov 14". */
