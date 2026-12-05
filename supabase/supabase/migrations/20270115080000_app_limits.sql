@@ -42,7 +42,7 @@ comment on table public.app_limits is
 
 drop trigger if exists app_limits_set_updated_at on public.app_limits;
 create trigger app_limits_set_updated_at before update on public.app_limits
-  for each row execute function public.set_updated_at();
+  for each row execute function internal.set_updated_at();
 
 -- The limits are configuration: they survive admin_reset_database. The takes
 -- and the hits are activity and are wiped with the rest.
