@@ -38,8 +38,11 @@
 // events. its readl time uner you radious or near you, just enough to odn't
 // kill"): the server returns every event inside the operator's Area circle
 // around the guest, newest first, A PAGE AT A TIME as the list's foot nears
-// the view (MESITA-3220, Pato: "use pagination loading here in social"), and
-// the pane refetches the newest page every LIVE_MS while the tab is visible,
+// the view (MESITA-3220, Pato: "use pagination loading here in social").
+// LIVE IS A COUNT (MESITA-5798): with the feed's Realtime channel joined, each
+// new post raises "N new posts" on the strip and nothing is read until the
+// guest asks; without it, the pane re-reads the newest page every LIVE_MS
+// while the tab is visible and holds what it finds behind the same count,
 // keeping the older pages it holds. NEVER "A MEMBER" (Pato, MESITA-2612:
 // "who the fuck is a member, remove that shit"; it retires MESITA-2580's and
 // MESITA-2594's "A member"): the member's name. NO MOCK DATA
@@ -60,10 +63,10 @@
 // notification lands.
 //
 // NO RELOAD BAR (Pato, 2026-11-29, MESITA-5183: "remove the reload black
-// header … if you want to reload, you just scroll to the top"): the
-// 30-second re-read lays its new events in at once while the list is at the
-// top; scrolled down, it holds them and lays them in when the list comes back
-// to the top, so rows never jump under a reading thumb. Opening Social, a
+// header … if you want to reload, you just scroll to the top"): new events
+// wait behind the strip's count and land when the guest taps it or the list
+// comes back to the top, so rows never move by themselves (MESITA-5798;
+// before, they landed at once while the list sat at the top). Opening Social, a
 // moved location and pulling the list down from the top (touch) read again.
 // The "N new events · Reload" bar (MESITA-4083, MESITA-4715, MESITA-4786) is
 // gone; a quiet grey strip says the same since MESITA-5204 (SocialStrip), and
@@ -138,6 +141,8 @@ import { useServerProfile, useViewer } from "@/lib/identity-context";
 import { trackEvent } from "@/lib/analytics/track";
 import { openSignGate } from "@/lib/anonymous";
 import { href as hrefTo } from "@/lib/routes/href";
+import { useLiveFeed } from "@/lib/realtime/use-live-feed";
+import { useT } from "@/i18n/useT";
 
 // Re-exported: the rounding lives with the identity model (MESITA-2574).
 export { approxFollowers };
@@ -179,7 +184,9 @@ export function feedSentence(
 }
 
 /** How often the open pane asks again (MESITA-2532: live, "just enough to
- *  odn't kill"). */
+ *  odn't kill") — only while the feed's Realtime channel is not joined
+ *  (MESITA-5798): joined, a new post is counted from its event and nothing
+ *  asks on a timer. */
 export const LIVE_MS = 30_000;
 
 /** A word in the sentence that names a door (MESITA-2608): bold and
@@ -1108,12 +1115,15 @@ export function SocialStrip({
   busy: boolean;
   onTap: () => void;
 }) {
+  const t = useT();
+  // "N new posts" (MESITA-5798): the count the feed's channel raises, or what
+  // a fallback read holds. A tap loads them.
   const words =
     held > 0
-      ? `${held} new ${held === 1 ? "event" : "events"}`
+      ? t("social.newPosts", { count: held })
       : busy
-        ? "Checking for new events"
-        : "Up to date";
+        ? t("social.checking")
+        : t("social.upToDate");
   return (
     <button
       type="button"
@@ -1183,6 +1193,20 @@ function SocialFeedBody() {
   // whether the live re-read is out asking.
   const [heldCount, setHeldCount] = useState(0);
   const [checking, setChecking] = useState(false);
+  // NEW POSTS COUNT LIVE, AND LOAD WHEN THE GUEST ASKS (Pato, 2026-12-04,
+  // MESITA-5798, over MESITA-5183's laying in at the top): each feed:all
+  // event adds one to the strip; nothing is read and the list never moves
+  // until the guest taps the strip, comes back to the top or pulls. The count
+  // is a hint: an event for a place outside the Area circle, or by someone
+  // the guest blocked, counts too, and the load applies the real rules.
+  const [liveCount, setLiveCount] = useState(0);
+  // The fallback re-read, set by the load effect: after a rejoin, and every
+  // LIVE_MS while the channel is not joined.
+  const liveLoadRef = useRef<(() => void) | null>(null);
+  const feedJoined = useLiveFeed((event) => {
+    if (event.resync) liveLoadRef.current?.();
+    else setLiveCount((n) => n + 1);
+  });
   // The person card is the address (MESITA-3026).
   const router = useRouter();
   const params = useSearchParams();
@@ -1221,6 +1245,7 @@ function SocialFeedBody() {
     seenRef.current = new Set([...(seen ?? []), ...keys]);
     heldRef.current = null;
     setHeldCount(0);
+    setLiveCount(0);
     if (arrived.length > 0) {
       setFresh(new Set(arrived));
       window.clearTimeout(freshTimer.current);
@@ -1241,8 +1266,9 @@ function SocialFeedBody() {
 
   useEffect(() => {
     let cancelled = false;
-    // live: the 30-second re-read, which holds new events behind the banner
-    // (MESITA-4083); the first read of the effect lays its page in.
+    // live: the fallback re-read, which holds new events behind the strip
+    // and never lays them in (MESITA-5798); the first read of the effect lays
+    // its page in.
     const load = (live: boolean) => {
       // The live re-read spins the strip's icon (MESITA-5204); the first read
       // of the effect is a refresh, which spins it already.
@@ -1266,13 +1292,15 @@ function SocialFeedBody() {
           const arrived = seen
             ? page.items.filter((it) => !seen.has(eventKey(it))).length
             : 0;
-          // At the top, new events land at once; scrolled down, they wait
-          // for the top (MESITA-5183).
-          const atTop = (scroller()?.scrollTop ?? 0) <= 0;
-          if (live && arrived > 0 && !atTop) {
-            heldRef.current = page;
-            setHeldCount(arrived);
-          } else if (!live || arrived > 0 || heldRef.current == null) {
+          if (live) {
+            // The read counted what is really new for this guest: it
+            // replaces the events' hint.
+            setLiveCount(0);
+            if (arrived > 0) {
+              heldRef.current = page;
+              setHeldCount(arrived);
+            }
+          } else {
             show(page);
           }
           setRefreshing(false);
@@ -1295,16 +1323,25 @@ function SocialFeedBody() {
         });
     };
     load(false);
-    // Live: ask again while the tab is in view (MESITA-2532).
-    const timer = window.setInterval(() => {
+    liveLoadRef.current = () => {
       if (document.visibilityState === "visible") load(true);
-    }, LIVE_MS);
+    };
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
+      liveLoadRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [supabase, fromKey, attempt]);
+
+  // Live without a channel (MESITA-2532): ask again while the tab is in view,
+  // only while the feed's channel is not joined (MESITA-5798).
+  useEffect(() => {
+    if (feedJoined) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") liveLoadRef.current?.();
+    }, LIVE_MS);
+    return () => window.clearInterval(timer);
+  }, [feedJoined]);
 
   useEffect(() => () => window.clearTimeout(freshTimer.current), []);
 
@@ -1518,10 +1555,13 @@ function SocialFeedBody() {
         />
       </div>
       <SocialStrip
-        held={heldCount}
+        held={heldCount + liveCount}
         busy={refreshing || checking}
         onTap={() => {
-          if (heldRef.current) show(heldRef.current);
+          // Counted from events, the posts are not read yet: read them.
+          if (liveCount > 0) {
+            if (!refreshing) refresh();
+          } else if (heldRef.current) show(heldRef.current);
           else if (!refreshing) refresh();
         }}
       />
