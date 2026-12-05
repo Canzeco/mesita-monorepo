@@ -3,7 +3,7 @@
 // bill-open gate). A stateful fake stands in for place_settings.
 
 import { assertEquals } from "jsr:@std/assert@1";
-import { adminOffersStamp, adminOffersView, parseAdminOffers, setAdminOffers } from "./admin-offers.ts";
+import { adminOffersStamp, adminOffersView, isPlaceClosedError, parseAdminOffers, setAdminOffers } from "./admin-offers.ts";
 import { type AccountRow, type PaymentSettings, settingsFromRow } from "./payments.ts";
 import { buyRefusal, offerFrom } from "../wallet/vouchers.ts";
 import { payBillOff } from "../bills/pay-bill.ts";
@@ -43,12 +43,15 @@ const ACCOUNT: AccountRow = {
 
 /** places (one row) and place_settings (rows by place), as PostgREST answers
  *  the chains admin-offers.ts and payBillOff use. */
-function db(rows: Record<string, Record<string, unknown>> = { [PLACE]: { ...OWNER_ROW } }, places: string[] = [PLACE]) {
+function db(rows: Record<string, Record<string, unknown>> = { [PLACE]: { ...OWNER_ROW } }, places: string[] = [PLACE], closed: string[] = []) {
   const events: unknown[] = [];
   const fake = fakeAdmin({
     table: (op: FakeOp): FakeResult => {
       const id = op.filters.place_id as string | undefined;
-      if (op.table === "places") return { data: places.includes(op.filters.id as string) ? { id: op.filters.id } : null };
+      if (op.table === "places") {
+        const pid = op.filters.id as string;
+        return { data: places.includes(pid) ? { id: pid, closed_at: closed.includes(pid) ? T1 : null } : null };
+      }
       if (op.table === "admin_operator_events") {
         events.push(op.payload);
         return { data: null };
@@ -205,4 +208,34 @@ Deno.test("only Mesita staff: the door proves a super-admin before the body is r
   const guard = src.indexOf("await requireAdminRequest(req)");
   assertEquals(guard > 0 && guard < src.indexOf("readJson<") && guard < src.indexOf("setAdminOffers(ctx.admin"), true);
   assertEquals(src.includes("if (ctx instanceof Response) return ctx;"), true);
+});
+
+// MESITA-5906: a closed place stays closed. Turning its sales back on is
+// refused before any write, so its bill-open gate keeps refusing.
+Deno.test("a closed place: turning vouchers or Pay Bill back on is refused, nothing is written, a bill open stays refused", async () => {
+  const d = db({ [PLACE]: { ...OWNER_ROW, admin_vouchers_off: true, admin_pay_off: true, admin_offers_note: "Closed" } }, [PLACE], [PLACE]);
+  const before = { ...d.rows[PLACE] };
+  const res = await setAdminOffers(d.client, { id: PATO }, { place_id: PLACE, vouchers_off: false, pay_off: false }, "admin-place-offers-set", T2);
+  assertEquals(res.status, 409);
+  assertEquals((await res.json()).code, "place_closed");
+  assertEquals(d.rows[PLACE], before);
+  assertEquals(d.ops.filter((o) => o.table === "place_settings" && o.kind !== "select"), []);
+  assertEquals(d.events, []);
+  assertEquals(await payBillOff(d.client, PLACE), true);
+});
+
+Deno.test("a close that lands between the read and the write: the database guard's refusal reads place_closed, 409", async () => {
+  assertEquals(isPlaceClosedError("place_closed: place x is closed; reopen it before switching its sales back on"), true);
+  assertEquals(isPlaceClosedError("duplicate key value"), false);
+  assertEquals(isPlaceClosedError(null), false);
+  const guarded = fakeAdmin({
+    table: (op: FakeOp): FakeResult => {
+      if (op.table === "places") return { data: { id: PLACE, closed_at: null } };
+      if (op.table === "place_settings" && op.kind === "update") return { error: { message: "place_closed: place is closed" } };
+      return { data: null };
+    },
+  });
+  const res = await setAdminOffers(guarded.client, { id: PATO }, { place_id: PLACE, pay_off: false }, "admin-place-offers-set", T2);
+  assertEquals(res.status, 409);
+  assertEquals((await res.json()).code, "place_closed");
 });

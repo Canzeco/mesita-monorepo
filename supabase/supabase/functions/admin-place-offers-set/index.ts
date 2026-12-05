@@ -11,7 +11,8 @@
 //           A switch left out stays as it is; at least one is sent.
 // Response: { ok: true, place_id, admin_vouchers_off, admin_pay_off,
 //             by, at, note }   (the stamp of this write)
-// Errors:   bad_request 400 · note_required 400 · not_found 404
+// Errors:   bad_request 400 · note_required 400 · not_found 404 ·
+//           place_closed 409 (MESITA-5906: reopen it with admin-place-reopen first)
 // Auth:     super_admins only (requireAdminRequest).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
