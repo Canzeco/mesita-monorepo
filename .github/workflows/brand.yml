@@ -11,10 +11,13 @@ on:
       - "apps/*/public/brand/**"
       - "apps/mobile-consumer/src/generated/brand.ts"
       - "scripts/sync-brand.ts"
+      - "scripts/sync-brand.test.ts"
+      - "scripts/brand-check.ts"
       # The typography decision is checked against what each app loads: the
-      # families of its root layout and the sizes of its type-* roles.
-      - "apps/*/src/app/layout.tsx"
-      - "apps/*/src/lib/type-roles.ts"
+      # families of its root layout, the next/font imports of every file under
+      # its src/ and the sizes of its type-* roles.
+      - "apps/web-*/src/**/*.ts"
+      - "apps/web-*/src/**/*.tsx"
       # The PNG, PDF and favicon exports are read back for their colours.
       - "scripts/check-brand-raster.ts"
       - "scripts/check-brand-raster.test.ts"
@@ -60,8 +63,10 @@ jobs:
               - 'apps/*/public/brand/**'
               - 'apps/mobile-consumer/src/generated/brand.ts'
               - 'scripts/sync-brand.ts'
-              - 'apps/*/src/app/layout.tsx'
-              - 'apps/*/src/lib/type-roles.ts'
+              - 'scripts/sync-brand.test.ts'
+              - 'scripts/brand-check.ts'
+              - 'apps/web-*/src/**/*.ts'
+              - 'apps/web-*/src/**/*.tsx'
               - 'scripts/check-brand-raster.ts'
               - 'scripts/check-brand-raster.test.ts'
               - 'scripts/render-brand-raster.mjs'
@@ -89,7 +94,7 @@ jobs:
         with:
           deno-version: v2.9.1
 
-      # Every logo asset, token block, and brand component across the three
+      # Every logo asset, token block, and brand component across the web
       # apps is generated from assets/brand/brand.json. This fails the build if
       # any of them was hand-edited or left stale — the same contract sync-rules
       # enforces for the instruction files.
@@ -103,7 +108,9 @@ jobs:
       - name: Check the PNG, PDF and favicon exports' colours
         run: deno task sync-brand:raster:check
 
-      - name: Test the export check
+      # The export check, and the generator's refusals: a key missing from
+      # brand.json, or a wordmark app whose layout does not set its font.
+      - name: Test the export check and the generator
         run: deno task test:brand
 
       # The phone's colours, corner radii and tab order are generated from the
