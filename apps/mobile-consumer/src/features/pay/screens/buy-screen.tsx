@@ -272,23 +272,22 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
       const end = await payWithWallet({
         open: () => buyVoucherExpress({ placeId, requestId: attempt.id, voucher, priceCents: line.price_cents, creditCents: line.credit_cents }),
         sheet: (step) => showWalletSheet(step, { country: how.country, currency: how.currency, label: how.label, testEnv: testMode }),
+        cancel: cancelPrepay,
       });
       if (end.end === "paid") {
         buyAttempts.end(key);
         return done(end.purchaseId, buyAnswerEarlier(end.earlier, heldAtTap));
       }
+      // Undecided, or the settle's answer was lost after the sheet confirmed
+      // (MESITA-5929): the purchase's own status decides, never "failed".
       if (end.end === "waiting") return await waitFor(end.purchaseId, key, buyAnswerEarlier(end.earlier, heldAtTap));
-      // The sheet closed or the wallet's card was declined: the server's
-      // PaymentIntent is cancelled and its hold released, so the card path is
-      // free at once. If it went through meanwhile, it is credited.
-      const result = await cancelPrepay(end.purchaseId).catch(() => null);
-      if (result === "credited") {
-        buyAttempts.end(key);
-        return done(end.purchaseId, true);
-      }
-      if (result === "cancelled") buyAttempts.end(key);
+      // The sheet closed, broke, or the wallet's card was declined:
+      // payWithWallet already cancelled the server's PaymentIntent and
+      // released its hold, so the card path is free at once.
+      if (end.released) buyAttempts.end(key);
       if (!alive.current) return;
       if (end.end === "declined") setError(BUY_REFUSAL.wallet_declined);
+      if (end.end === "failed") setError(BUY_REFUSAL.failed);
       setPhase("idle");
     } catch (err) {
       const code = err instanceof EdgeError ? err.code : null;
