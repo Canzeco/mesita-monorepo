@@ -274,9 +274,10 @@ export async function readPaymentsPage(
   // placeFeeBps) on the catalog's price, by fee.ts's one split. A failed
   // limit read leaves the fee unknown and the panel shows no split.
   // The owner is shown the place's share and Mesita's fee only; Stripe's
-  // processing fee and Mesita's net are Admin's (MESITA-5603). If FEE_PAYER
-  // (fee.ts) ever makes the place pay Stripe's fee, this read must answer
-  // that line too and the panel must show it.
+  // processing fee and Mesita's net are Admin's (MESITA-5603). Today's
+  // Connect accounts are created with controllerFees(false) (payments.ts),
+  // payer "account": the place pays Stripe's card fee, which this split does
+  // not show; the Offers footer says card processing is separate.
   const fee_bps = limitRes.error || !limitRes.data ? null : placeFeeBps((limitRes.data as { fee_bps?: unknown }).fee_bps);
   const catalog = voucherSplits(lines, fee_bps);
   // Never null here: the two reads these derive from answered above.

@@ -370,7 +370,7 @@ export function PaymentsPanel({
             <p>You pay the bonus in food: guests spend their credit here.</p>
             <p>All offers draw on the same credit line.</p>
             <p>Guests can spend what they paid right away; the bonus lands 3 hours later.</p>
-            <p>Stripe pays you when a voucher sells, minus Mesita&apos;s fee. Tap ? to see one sale divided.</p>
+            <p>Tap ? to see Mesita&apos;s fee on one sale. Card processing is separate.</p>
           </footer>
         </Card>
       </div>
