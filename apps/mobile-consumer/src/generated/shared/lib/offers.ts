@@ -462,3 +462,68 @@ export function prepayReceiptWords(
   if (bonusCents <= 0) return ready;
   return `${ready} ${bonusLandsWords(bonusCents, currency, bonusAt, opts)}.`;
 }
+
+/** One part of a voucher ticket: its amount and the few words that say
+ *  whether it can be spent yet. */
+export type VoucherPart = {
+  key: "paid" | "bonus";
+  label: string;
+  /** "MX$1,000", and the bonus with its sign: "+MX$150". */
+  amount: string;
+  /** "Available now" · "Processing" · "Available at 18:40" · "Available". */
+  words: string;
+  /** Spendable now. */
+  available: boolean;
+  /** When a part still on hold is released, while that is still ahead. */
+  releaseAt: string | null;
+};
+
+/** A VOUCHER TICKET'S TWO PARTS (Pato, 2026-12-04, MESITA-5602): what was
+ *  paid is credit at once, the bonus 3 hours later, and the ticket says so
+ *  for each: "MX$1,000 · Available now", "+MX$150 · Available at 18:40", then
+ *  "Available" once it is released. Whether a part is on hold is the wallet
+ *  line's own `pending`, the server's word, never this device's clock: a bonus
+ *  whose time has passed but is still held reads "Available soon". The total
+ *  is the two amounts added. Null when the purchase came with no bonus. */
+export function voucherParts(
+  v: {
+    paidCents: number;
+    /** The card is still going through. */
+    paidPending: boolean;
+    bonusCents: number;
+    bonusPending: boolean;
+    bonusAt?: string | null;
+    currency: string;
+  },
+  opts: { timeZone?: string | null; now?: Date } = {},
+): { parts: [VoucherPart, VoucherPart]; total: string } | null {
+  if (!(v.bonusCents > 0)) return null;
+  const now = (opts.now ?? new Date()).getTime();
+  const at = v.bonusAt ? new Date(v.bonusAt).getTime() : NaN;
+  const ahead = v.bonusPending && Number.isFinite(at) && at > now;
+  return {
+    parts: [
+      {
+        key: "paid",
+        label: "Paid",
+        amount: moneyLabel(v.paidCents, v.currency),
+        words: v.paidPending ? "Processing" : "Available now",
+        available: !v.paidPending,
+        releaseAt: null,
+      },
+      {
+        key: "bonus",
+        label: "Bonus",
+        amount: `+${moneyLabel(v.bonusCents, v.currency)}`,
+        words: !v.bonusPending
+          ? "Available"
+          : ahead
+            ? `Available at ${placeClock(v.bonusAt as string, opts.timeZone)}`
+            : "Available soon",
+        available: !v.bonusPending,
+        releaseAt: ahead ? (v.bonusAt as string) : null,
+      },
+    ],
+    total: moneyLabel(v.paidCents + v.bonusCents, v.currency),
+  };
+}

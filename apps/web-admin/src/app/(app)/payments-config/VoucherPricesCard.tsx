@@ -13,6 +13,10 @@
 // will update the landing" tick: the landing prints prices too. A voucher
 // already bought keeps its price; a guest with the page open is shown the
 // new price before paying (409 price_changed).
+// MESITA-5634: the save carries the stamp of the prices this page read
+// (`price_stamp`); when another admin saved since, the server writes nothing
+// and the card says to reload. A base is at least Stripe's minimum charge for
+// its currency. The currencies read MXN, USD, CAD, before and after a save.
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -24,6 +28,8 @@ import {
   PRICE_MULT_FIELDS,
   PRICE_MULT_NAME,
   amountText,
+  baseMinCents,
+  priceCurrencies,
   samePrices,
   voucherPriceErrors,
   type VoucherPriceConfig,
@@ -32,7 +38,7 @@ import {
 
 /** The prices one configuration makes: "Small · MXN" and its cents. */
 function pricesOf(c: VoucherPriceConfig): { key: string; label: string; currency: string; cents: number }[] {
-  return Object.keys(c.voucher_base_cents).flatMap((cur) =>
+  return priceCurrencies(c).flatMap((cur) =>
     PRICE_MULT_FIELDS.map((f) => ({
       key: `${cur}:${f}`,
       label: `${PRICE_MULT_NAME[f]} · ${cur.toUpperCase()}`,
@@ -42,10 +48,12 @@ function pricesOf(c: VoucherPriceConfig): { key: string; label: string; currency
   );
 }
 
-export function VoucherPricesCard({ initial, limits }: { initial: VoucherPriceConfig | null; limits: VoucherPriceLimits | null }) {
+export function VoucherPricesCard({ initial, limits, stamp: initialStamp }: { initial: VoucherPriceConfig | null; limits: VoucherPriceLimits | null; stamp: string | null }) {
   const router = useRouter();
   const [saved, setSaved] = useState<VoucherPriceConfig | null>(initial);
   const [draft, setDraft] = useState<VoucherPriceConfig | null>(initial);
+  // The stamp of the prices `saved` holds: the load's, then each save's own.
+  const [stamp, setStamp] = useState<string | null>(initialStamp);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -63,9 +71,10 @@ export function VoucherPricesCard({ initial, limits }: { initial: VoucherPriceCo
       if (!landingTicked) return setError("Tick “I will update the landing” first.");
       setError(null);
       setDone(false);
-      const r = await saveVoucherPrices(draft);
+      const r = await saveVoucherPrices(draft, stamp);
       if (!r.ok) return setError(r.error);
       setSaved(r.price_config);
+      setStamp(r.price_stamp);
       setDraft(r.price_config);
       setAsking(false);
       setLandingTicked(false);
@@ -99,7 +108,7 @@ export function VoucherPricesCard({ initial, limits }: { initial: VoucherPriceCo
               </Tr>
             </THead>
             <TBody>
-              {Object.keys(draft.voucher_base_cents).map((cur) => (
+              {priceCurrencies(draft).map((cur) => (
                 <Tr key={cur} data-price-base={cur}>
                   <Td className="font-semibold">
                     {cur.toUpperCase()}
@@ -115,7 +124,7 @@ export function VoucherPricesCard({ initial, limits }: { initial: VoucherPriceCo
                       className="ml-auto"
                       decimals
                       value={draft.voucher_base_cents[cur] / 100}
-                      min={limits.base_min_cents / 100}
+                      min={baseMinCents(cur, limits) / 100}
                       max={limits.base_max_cents / 100}
                       disabled={pending}
                       onChange={(v) => {
@@ -207,7 +216,7 @@ export function VoucherPricesCard({ initial, limits }: { initial: VoucherPriceCo
                 <p>Applies to every place now. Vouchers already bought keep their price. Update the landing prices too.</p>
                 <ul className="flex flex-col gap-1" data-price-diff>
                   {pricesOf(draft)
-                    .map((p, i) => ({ next: p, prev: pricesOf(saved)[i] }))
+                    .map((p) => ({ next: p, prev: pricesOf(saved).find((s) => s.key === p.key) }))
                     .filter(({ next, prev }) => !prev || prev.cents !== next.cents)
                     .map(({ next, prev }) => (
                       <li key={next.key} className="tabular-nums">
