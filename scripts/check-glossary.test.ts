@@ -85,6 +85,13 @@ Deno.test("a plural form English has not is no extra key, and is held to English
   assert(problems[0].includes(`key "n_many": "Credits"`));
 });
 
+Deno.test("a translation that drops English's _other plural fails", () => {
+  const en = { n_one: "{{count}} seat", n_other: "{{count}} seats" };
+  assertEquals(glossaryProblems([set(en, { n_one: "{{count}} lugar" })], glossary()), [
+    `app/locales/es-MX.json: key "n_other" is missing; app/locales/en.json has it`,
+  ]);
+});
+
 Deno.test("an exception excuses its one line, needs a reason, and fails once it excuses nothing", () => {
   const sets = [set({ a: "Pay with a card" }, { a: "Paga con tarjeta" })];
   const exception = { file: "app/locales/es-MX.json", key: "a", term: "Pay", reason: "a verb in a sentence, not the tab" };

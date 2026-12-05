@@ -128,6 +128,13 @@ export function glossaryProblems(sets: CatalogSet[], glossary: Glossary, terms: 
       for (const key of enBases) {
         if (!bases.has(key)) problems.push(`${other.file}: key "${key}" is missing; ${en.file} has it`);
       }
+      // Every language has an `_other` form, so a plural English has with one
+      // must keep it in the translation.
+      for (const key of Object.keys(en.entries)) {
+        if (key.endsWith("_other") && bases.has(baseKey(key)) && !(key in other.entries)) {
+          problems.push(`${other.file}: key "${key}" is missing; ${en.file} has it`);
+        }
+      }
       for (const key of bases) {
         if (!enBases.has(key)) problems.push(`${other.file}: key "${key}" is extra; ${en.file} has no such key`);
       }
