@@ -5,7 +5,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import type { AuthedUser } from "../core/auth.ts";
 import type { Timer } from "../core/timing.ts";
-import { accountForRead, accountView, LOYALTY_CARDS_TERMS_TEXT, readContract, readSettings } from "./payments.ts";
+import { accountForRead, accountView, readContract, readCurrentTerms, readSettings } from "./payments.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 import { errorMessage } from "../core/errors.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
@@ -173,7 +173,10 @@ export async function readPaymentsPage(
   // MESITA-5633: the page's Stripe and Credit Account steps come from the one
   // onboarding reader, over the account and the agreement read here (no second
   // query), so blocked_by and the two doors' refusals are one rule.
-  const contractP = readContract(admin, placeId);
+  // MESITA-5709: the text shown and the version the signature is read
+  // against are one stored row, read once.
+  const termsP = readCurrentTerms(admin);
+  const contractP = readContract(admin, placeId, termsP);
   const onboardingP = readOnboardingState(admin, placeId, {
     steps: ["stripe_ready", "credit_account_signed"],
     account: accountP,
@@ -329,7 +332,7 @@ export async function readPaymentsPage(
     credit_questionnaire: creditQuestionnaireView(lineRows ? lineRows[0] : null, canEdit, currency),
     stock,
     instagram_url,
-    contract: { ...contract, text: LOYALTY_CARDS_TERMS_TEXT },
+    contract: { ...contract, text: (await termsP).text },
     credits_balance,
     came_back,
     cash_due: (dueRows ?? []).map((row) => ({
