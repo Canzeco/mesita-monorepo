@@ -13,6 +13,9 @@
 // The decision log (MESITA-5690): Live and History say who decided each line
 // and when, with the note; a pending request's details list the place's
 // earlier lines with what each one holds. Read only.
+//
+// All places carries Mesita's two switches per place, Vouchers and Pay Bill
+// (MESITA-5724, PlaceActions.tsx).
 
 import { Fragment, useState } from "react";
 import { ClockIcon, HandCoinsIcon, ListChecksIcon, PlusCircleIcon, StorefrontIcon } from "@phosphor-icons/react";
@@ -36,6 +39,7 @@ import {
 } from "@/components/admin-ui";
 import { formatDateTime, formatShortDate } from "@/lib/format";
 import { decideCreditLine, grantCreditLine, listCreditLines, type AdminCreditLine, type CreditLinesData } from "./actions";
+import { PlaceActions } from "./PlaceActions";
 
 function money(cents: number | null, currency: string, whole = false): string {
   if (cents === null) return "—";
@@ -468,12 +472,12 @@ export function CreditLinesClient({
           </SectionCard>
         </>
       ) : (
-        <SectionCard icon={<StorefrontIcon aria-hidden />} title="All places" subtitle="Every place with a Stripe account in this mode: its limit (the sum of its live lines) and the credit its guests hold.">
+        <SectionCard icon={<StorefrontIcon aria-hidden />} title="All places" subtitle="Every place with a Stripe account in this mode: its limit (the sum of its live lines), the credit its guests hold, and Mesita's switches over its vouchers and Pay Bill (off stops new sales whatever the owner set; credit already sold stays honoured).">
           <div className="mt-4">
             {(data?.places ?? []).length === 0 ? (
               <EmptyState>No place has a Stripe account in this mode.</EmptyState>
             ) : (
-              <Table className="min-w-[640px]">
+              <Table className="min-w-[900px]">
                 <THead>
                   <Tr>
                     <Th>Place</Th>
@@ -481,6 +485,7 @@ export function CreditLinesClient({
                     <Th numeric>Limit</Th>
                     <Th numeric>Outstanding</Th>
                     <Th numeric>Used</Th>
+                    <Th>Mesita allows</Th>
                   </Tr>
                 </THead>
                 <TBody>
@@ -495,6 +500,18 @@ export function CreditLinesClient({
                           <Td numeric>{money(p.limit_cents, p.currency)}</Td>
                           <Td numeric>{money(p.outstanding_cents, p.currency)}</Td>
                           <Td numeric>{used === null ? (p.outstanding_cents > 0 ? <Chip tone="danger">Over</Chip> : "—") : used >= 80 ? <Chip tone={used > 100 ? "danger" : "warning"}>{`${used}%`}</Chip> : `${used}%`}</Td>
+                          <Td>
+                            {p.offers ? (
+                              <PlaceActions
+                                placeId={p.place_id}
+                                placeName={p.place_name || p.place_id}
+                                offers={p.offers}
+                                onChanged={async (message) => { setDone(message); await reload(); }}
+                              />
+                            ) : (
+                              <span className="text-muted-foreground text-sm">Not read</span>
+                            )}
+                          </Td>
                         </Tr>
                       );
                     })}

@@ -17,7 +17,7 @@ import { readVoucherPlace } from "../wallet/wallet.ts";
 import { recordAdminOperatorEvent } from "../places/admin-operator-events.ts";
 
 export const ADMIN_OFFERS_NOTE_MAX = 500;
-const STAMP_COLUMNS = "admin_vouchers_off, admin_pay_off, admin_offers_by, admin_offers_at, admin_offers_note";
+export const ADMIN_OFFERS_COLUMNS = "admin_vouchers_off, admin_pay_off, admin_offers_by, admin_offers_at, admin_offers_note";
 
 /** What one write asks for: either switch or both, and the note. */
 export type AdminOffersWrite = { placeId: string; vouchersOff?: boolean; payOff?: boolean; note: string | null };
@@ -100,7 +100,7 @@ export async function setAdminOffers(
   const { error } = await writePlaceSwitches(admin, w.placeId, adminOffersStamp(w, adminUser.id, nowIso));
   if (error) return json({ ok: false, error: `place_settings: ${error.message}` }, 500);
 
-  const read = await admin.from("place_settings").select(STAMP_COLUMNS).eq("place_id", w.placeId).maybeSingle();
+  const read = await admin.from("place_settings").select(ADMIN_OFFERS_COLUMNS).eq("place_id", w.placeId).maybeSingle();
   if (read.error) return json({ ok: false, error: `place_settings: ${read.error.message}` }, 500);
   const view = adminOffersView(w.placeId, read.data as Record<string, unknown> | null);
 

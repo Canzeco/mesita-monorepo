@@ -10,7 +10,8 @@ import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../integratio
 import { errorMessage } from "../core/errors.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
 import { CASHBACK_DEFAULTS, readCashbackRates, readVoucherPrices } from "../wallet/cashback.ts";
-import { catalogLines, readPlaceOutstanding, vouchersOnSale, vouchersLeft } from "../wallet/vouchers.ts";
+import { catalogLines, readPlaceOutstanding, type VoucherCatalogLine, vouchersOnSale, vouchersLeft } from "../wallet/vouchers.ts";
+import { placeFeeBps, saleSplit } from "../wallet/fee.ts";
 import { voucherBonusFrom } from "../wallet/cashback.ts";
 import { moneyState } from "../wallet/money-state.ts";
 import { readMoneyConfig } from "../wallet/money-config.ts";
@@ -97,6 +98,21 @@ export function creditQuestionnaireView(
   }
   const questions = creditQuestions(currency);
   return { questions, last_answers: last ? prefillAnswers(last, questions) : null };
+}
+
+/** MESITA-5695: the catalog lines with how one sale divides: `fee_cents`
+ *  (Mesita's) and `place_cents` (the place's), adding up to `price_cents`.
+ *  Both null when the place's fee is unknown. Pure. */
+export function voucherSplits<K extends string>(
+  lines: Record<K, VoucherCatalogLine>,
+  feeBps: number | null,
+): Record<K, VoucherCatalogLine & { fee_cents: number | null; place_cents: number | null }> {
+  const out = {} as Record<K, VoucherCatalogLine & { fee_cents: number | null; place_cents: number | null }>;
+  for (const k of Object.keys(lines) as K[]) {
+    const split = feeBps === null ? { fee_cents: null, place_cents: null } : saleSplit(lines[k].price_cents, feeBps);
+    out[k] = { ...lines[k], ...split };
+  }
+  return out;
 }
 
 /** MESITA-5409: "Signing as <owner name>": the Google profile's name. */
@@ -252,7 +268,18 @@ export async function readPaymentsPage(
   const credit_limit = limitRes.error || outstanding === null ? null : creditLimitView(limitRes.data, outstanding, currency);
   // MESITA-5134: the read-only package table and the one Prepay flag, by the
   // guest's own rule (moneyState, the pause and the Credits Limit).
-  const catalog = catalogLines(currency.toLowerCase(), voucherBonusFrom(cashback, prices));
+  const lines = catalogLines(currency.toLowerCase(), voucherBonusFrom(cashback, prices));
+  // MESITA-5695: how one sale of each voucher divides, for the Offers
+  // page's "?" panel: the place's own fee (the buy's reading of it,
+  // placeFeeBps) on the catalog's price, by fee.ts's one split. A failed
+  // limit read leaves the fee unknown and the panel shows no split.
+  // The owner is shown the place's share and Mesita's fee only; Stripe's
+  // processing fee and Mesita's net are Admin's (MESITA-5603). Today's
+  // Connect accounts are created with controllerFees(false) (payments.ts),
+  // payer "account": the place pays Stripe's card fee, which this split does
+  // not show; the Offers footer says card processing is separate.
+  const fee_bps = limitRes.error || !limitRes.data ? null : placeFeeBps((limitRes.data as { fee_bps?: unknown }).fee_bps);
+  const catalog = voucherSplits(lines, fee_bps);
   // Never null here: the two reads these derive from answered above.
   const charging = onboarding.stripe_ready === true;
   const state = moneyState(settings, { charges_enabled: charging }, null);
@@ -290,6 +317,7 @@ export async function readPaymentsPage(
     can_edit: canEdit,
     cashback,
     catalog,
+    fee_bps,
     ...sale,
     test_mode: !paymentsLivemode(),
     account: accountView(account),
