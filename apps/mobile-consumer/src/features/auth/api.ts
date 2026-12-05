@@ -60,14 +60,21 @@ export const consumerSchema = z
     }),
   );
 
-/** The flags beside the row (MESITA-5734/5827); an older EF without them
- *  reads as every flag off. */
-const flagsSchema = z.object({ guest_language: z.boolean().nullish().catch(null) }).nullish().catch(null);
+/** The flags beside the row (MESITA-5734/5827, `realtime` MESITA-5814); an
+ *  older EF without them reads as every flag off. */
+const flagsSchema = z
+  .object({ guest_language: z.boolean().nullish().catch(null), realtime: z.boolean().nullish().catch(null) })
+  .nullish()
+  .catch(null);
 
 /** A read. Answers a suspended guest too. */
 export async function getMyProfile(signal?: AbortSignal): Promise<Profile> {
   const answer = await callEdge("consumer-profile-get", {}, z.object({ consumer: consumerSchema, flags: flagsSchema }), { signal });
-  return { ...answer.consumer, guestLanguage: answer.flags?.guest_language === true };
+  return {
+    ...answer.consumer,
+    guestLanguage: answer.flags?.guest_language === true,
+    realtime: answer.flags?.realtime === true,
+  };
 }
 
 /** A mutation with no request id: it makes the guest's row once and stamps

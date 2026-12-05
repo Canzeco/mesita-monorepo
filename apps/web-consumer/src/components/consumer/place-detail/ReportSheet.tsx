@@ -23,6 +23,7 @@ import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
 import { PRIMARY_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn, errMsg } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
 
 // REPORT, A PAGE AT /place/<id>/report (MESITA-4111). It was a sheet opened
 // from the three dots (Pato, MESITA-2684: "three dots is a button to
@@ -38,6 +39,7 @@ import { cn, errMsg } from "@/lib/utils";
 // app leaves the screen and nothing reaches the catalog).
 
 export function PlaceReportPage({ place }: { place: PlaceDetail }) {
+  const t = useT();
   const router = useRouter();
   const back = useCallback(
     () => goBack(router, href("place", { id: place.id })),
@@ -49,7 +51,7 @@ export function PlaceReportPage({ place }: { place: PlaceDetail }) {
         <ReportForm place={place} onDone={back} />
       ) : (
         <p className="text-muted-foreground px-4 py-6 text-center text-sm">
-          Nothing to report for this place yet.
+          {t("place.report.nothing")}
         </p>
       )}
     </PlaceSubpage>
@@ -63,6 +65,7 @@ function ReportForm({
   place: PlaceDetail;
   onDone: () => void;
 }) {
+  const t = useT();
   const getSupabase = useLazyBrowserSupabase();
   const [reason, setReason] = useState<PlaceReportReason | null>(null);
   const [note, setNote] = useState("");
@@ -77,21 +80,21 @@ function ReportForm({
     setSending(true);
     try {
       await apiReportPlace(getSupabase(), { placeId: place.id, reason, note });
-      toast.success("Thanks for letting us know");
+      toast.success(t("place.report.thanks"));
       onDone();
     } catch (err) {
       // reportEFFailure already said a network, session or server failure;
       // a refusal (4xx) is this sheet's to explain.
       const status = err instanceof EFError ? err.status : null;
       if (status === 429) {
-        toast.error("You've sent a lot of reports. Try again later.");
+        toast.error(t("place.report.tooMany"));
       } else if (
         status != null &&
         status >= 400 &&
         status < 500 &&
         status !== 401
       ) {
-        toast.error(errMsg(err, "Couldn't send your report. Try again."));
+        toast.error(errMsg(err, t("place.report.failed")));
       }
       setSending(false);
     }
@@ -99,7 +102,7 @@ function ReportForm({
 
   return (
     <div className="px-5 py-2">
-      <p className="text-sm font-semibold">Why are you reporting this place?</p>
+      <p className="text-sm font-semibold">{t("place.report.why")}</p>
       <div className="mt-2" role="radiogroup" aria-label="Reason">
         <SettingsGroup flat>
           {PLACE_REPORT_REASONS.map((r, i) => {
@@ -114,7 +117,7 @@ function ReportForm({
                   onClick={() => setReason(r.key)}
                   className="hover:bg-muted flex min-h-11 w-full items-center gap-3 px-4 py-3 text-left text-sm font-semibold transition"
                 >
-                  <span className="min-w-0 flex-1">{r.label}</span>
+                  <span className="min-w-0 flex-1">{t(`place.report.reason.${r.key}`)}</span>
                   <span
                     aria-hidden
                     className={cn(
@@ -139,8 +142,8 @@ function ReportForm({
           onChange={(e) => setNote(e.target.value)}
           rows={3}
           maxLength={PLACE_REPORT_NOTE_MAX}
-          placeholder={chosen.prompt}
-          aria-label={chosen.prompt}
+          placeholder={t(`place.report.prompt.${chosen.key}`)}
+          aria-label={t(`place.report.prompt.${chosen.key}`)}
           className="border-border bg-card focus:border-foreground/40 mt-3 w-full resize-none rounded-2xl border px-4 py-3 text-sm outline-none"
         />
       )}

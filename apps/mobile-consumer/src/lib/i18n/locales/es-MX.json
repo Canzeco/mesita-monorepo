@@ -59,5 +59,10 @@
       "label_one": "A {{count}} persona le gusta esto",
       "label_other": "A {{count}} personas les gusta esto"
     }
+  },
+  "social": {
+    "newPosts_one": "{{count}} publicación nueva",
+    "newPosts_many": "{{count}} publicaciones nuevas",
+    "newPosts_other": "{{count}} publicaciones nuevas"
   }
 }

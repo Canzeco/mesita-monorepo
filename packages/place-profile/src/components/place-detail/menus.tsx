@@ -10,6 +10,7 @@ import { menuSubtitle } from "../../lib/menu-url";
 import { nutritionLine } from "../../lib/nutrition";
 import type { PlaceDetail } from "../../place-detail";
 
+import { usePlaceProfileT } from "../../i18n";
 import { Box } from "./box";
 
 // ── Menus ───────────────────────────────────────────────────────────────
@@ -29,6 +30,7 @@ export function MenusBox({
   // `place.products.menu` keeps its name: that is the column the row is read
   // from (places.products.menu). Storage vocabulary does not follow a label.
   // The file viewer stays in the consumer; this box only calls onOpenMenu.
+  const t = usePlaceProfileT();
   const menus = place.products.menu;
 
   if (menus.length === 0) {
@@ -40,10 +42,10 @@ export function MenusBox({
           </span>
           <div className="flex flex-col gap-1">
             <p className="text-foreground text-sm font-semibold">
-              No menu available yet
+              {t("noMenuTitle")}
             </p>
             <p className="text-muted-foreground text-xs leading-snug">
-              This place hasn&apos;t uploaded a menu yet.
+              {t("noMenuLine")}
             </p>
           </div>
         </div>
@@ -59,7 +61,7 @@ export function MenusBox({
             strokeWidth={2.25}
           />
           <p className="type-body leading-snug font-semibold text-foreground">
-            Reference only — current product prices may differ at the place.
+            {t("menuReference")}
           </p>
         </div>
         {menus.map((m) => (

@@ -2,6 +2,8 @@
 
 import { AlertCircle } from "lucide-react";
 
+import { usePlaceProfileT } from "../../i18n";
+
 import {
   ERROR_BOX_CLASS,
   PLACE_BUTTON_CLASS,
@@ -22,6 +24,7 @@ export function PlaceCreateFailedPanel({
   error: string;
   onRetry?: () => void;
 }) {
+  const t = usePlaceProfileT();
   return (
     <section
       className="bg-card border-border border-b px-6 pt-8 pb-6 text-center"
@@ -31,7 +34,7 @@ export function PlaceCreateFailedPanel({
         <AlertCircle className="h-7 w-7" strokeWidth={2} />
       </span>
       <h3 className={PLACE_SCREEN_TITLE_CLASS + " mt-4"}>
-        Couldn&apos;t create this profile
+        {t("createFailedTitle")}
       </h3>
       <div className="mx-auto mt-1.5 max-w-sm">
         <p className={ERROR_BOX_CLASS + " mt-3 py-1.5"}>{error}</p>

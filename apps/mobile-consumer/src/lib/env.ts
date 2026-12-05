@@ -15,6 +15,9 @@ export function readEnv(vars: Vars) {
     supabaseKey: need("EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY"),
     /** Without it nothing is reported. */
     sentryDsn: vars.EXPO_PUBLIC_SENTRY_DSN?.trim() || null,
+    /** Apple Pay's merchant id (MESITA-5842): without it Apple Pay is never
+     *  offered. Set with the merchant's Stripe certificate (MESITA-5914). */
+    appleMerchantId: vars.EXPO_PUBLIC_APPLE_MERCHANT_ID?.trim() || null,
   };
 }
 
@@ -23,4 +26,5 @@ export const env = readEnv({
   EXPO_PUBLIC_SUPABASE_URL: process.env.EXPO_PUBLIC_SUPABASE_URL,
   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   EXPO_PUBLIC_SENTRY_DSN: process.env.EXPO_PUBLIC_SENTRY_DSN,
+  EXPO_PUBLIC_APPLE_MERCHANT_ID: process.env.EXPO_PUBLIC_APPLE_MERCHANT_ID,
 });

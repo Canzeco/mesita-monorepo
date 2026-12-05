@@ -931,5 +931,44 @@
     },
     "paymentsFailed": "No pudimos cargar tus pagos. Visits muestra solo tus mesas.",
     "openNow": "Abiertos ahora"
+  },
+  "place": {
+    "claimSub": "¿Este lugar es tuyo? Adminístralo en Mesita",
+    "reportSub": "Algo está mal con este lugar",
+    "contact": {
+      "whatsappSub": "Escribe por WhatsApp",
+      "instagramSub": "Envía un mensaje directo",
+      "websiteSub": "Visita el sitio web",
+      "none": "Aún no hay datos de contacto."
+    },
+    "menu": {
+      "unavailable": "Este menú no está disponible.",
+      "pricesDiffer": "Los precios pueden variar en el lugar."
+    },
+    "report": {
+      "nothing": "Aún no hay nada que reportar de este lugar.",
+      "why": "¿Por qué reportas este lugar?",
+      "thanks": "Gracias por avisarnos",
+      "tooMany": "Enviaste muchos reportes. Inténtalo más tarde.",
+      "failed": "No se pudo enviar tu reporte. Inténtalo de nuevo.",
+      "reason": {
+        "closed": "Cerró definitivamente",
+        "wrong_info": "Información incorrecta",
+        "wrong_links": "Enlace incorrecto o roto",
+        "wrong_location": "Ubicación incorrecta",
+        "inappropriate_photos": "Fotos inapropiadas",
+        "duplicate": "Lugar duplicado",
+        "other": "Otra cosa"
+      },
+      "prompt": {
+        "closed": "¿Algo que agregar? (opcional)",
+        "wrong_info": "¿Qué está mal? (opcional)",
+        "wrong_links": "¿Cuál enlace? Instagram, Facebook, sitio web, menú…",
+        "wrong_location": "¿Algo que agregar? (opcional)",
+        "inappropriate_photos": "¿Algo que agregar? (opcional)",
+        "duplicate": "¿Algo que agregar? (opcional)",
+        "other": "Cuéntanos qué está mal"
+      }
+    }
   }
 }

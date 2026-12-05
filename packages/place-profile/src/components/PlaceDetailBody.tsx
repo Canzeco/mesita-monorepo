@@ -4,6 +4,7 @@ import type React from "react";
 import { useState } from "react";
 
 import type { PlaceActions, PlaceCreatingView } from "../actions";
+import { usePlaceProfileT } from "../i18n";
 import { AboutBox } from "./AboutBox";
 import type { PlaceDetail } from "../place-detail";
 
@@ -13,7 +14,7 @@ import { MediaBox } from "./place-detail/media";
 import { ProfileSummary } from "./place-detail/profile-summary";
 import { GoogleReviewsBox } from "./place-detail/reviews";
 import { PlaceCreateFailedPanel } from "./place-detail/PlaceCreateFailedPanel";
-import { NO_OVERVIEW, PlaceEmptyScreen } from "./place-detail/empty-screen";
+import { NoOverviewScreen, PlaceEmptyScreen } from "./place-detail/empty-screen";
 import { PlaceTabBar, type PlaceTab } from "./place-detail/tabs";
 import { SoonScreen } from "./place-detail/soon-screen";
 import { Users } from "lucide-react";
@@ -60,6 +61,7 @@ export function PlaceDetailBody({
   footer?: React.ReactNode;
 }) {
   const [tab, setTab] = useState<PlaceTab>("place");
+  const t = usePlaceProfileT();
   const create = place.is_enriched ? null : (creating ?? null);
   return (
     // decision: Pato (2026-10-16) — the name header and the section strip
@@ -93,7 +95,7 @@ export function PlaceDetailBody({
                 <PlaceCreateFailedPanel error={create.error} onRetry={create.onRetry} />
               </div>
             ) : (
-              <PlaceEmptyScreen {...NO_OVERVIEW} />
+              <NoOverviewScreen />
             )
           )}
           {tab === "place" && !create && (
@@ -131,8 +133,8 @@ export function PlaceDetailBody({
             ) : (
               <PlaceEmptyScreen
                 icon={Users}
-                title="No activity here"
-                line="Who viewed and saved this place shows here."
+                title={t("noActivityTitle")}
+                line={t("noActivityLine")}
               />
             ))}
           {footer}

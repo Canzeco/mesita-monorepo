@@ -656,8 +656,9 @@ function InPersonNote() {
  *  modal"): the Offers page's (i) button and window, with the in-person box
  *  and the rules from lib/credits-help, the one source. */
 export function CreditsHowItWorks() {
+  const t = usePlaceProfileT();
   return (
-    <HowItWorks tab="credits" title="How credits work" lead="Prepay at this place and get a bonus to spend on your visits here.">
+    <HowItWorks tab="credits" title={t("creditsHowTitle")} lead={t("creditsHowLead")}>
       <InPersonNote />
       <ol className="mt-1 flex flex-col gap-4" data-how-steps>
         {CREDIT_RULES.map((r, i) => (
@@ -706,6 +707,7 @@ function ArtClock({ text }: { text: string }) {
  *  get what you paid, wait, get the bonus. Three scenes on the middle offer
  *  alone before (MESITA-4881); spending it is said in the closing line. */
 function PrepayHowItWorks({ products, co }: { products: Product[]; co: Checkout }) {
+  const t = usePlaceProfileT();
   const { catalog, currency } = co;
   const shown = products.filter((x) => catalog[x.key]);
   const [picked, setPicked] = useState<MoneyVoucherKey | null>(null);
@@ -732,27 +734,27 @@ function PrepayHowItWorks({ products, co }: { products: Product[]; co: Checkout 
         </>
       ),
       title: `Pay ${pay}`,
-      text: "Tap it, then pay with your card.",
+      text: t("prepayStepPay"),
     },
     {
       art: <ArtCredit label="Credits" amount={pay} />,
       title: `Get ${pay}`,
-      text: "What you paid is in your Wallet right away, as credits to spend here.",
+      text: t("prepayStepGet"),
     },
   ];
-  if (waits) scenes.push({ art: <ArtClock text={wait} />, title: `Wait ${wait}`, text: "Nothing to do. Your bonus lands by itself." });
+  if (waits) scenes.push({ art: <ArtClock text={wait} />, title: `Wait ${wait}`, text: t("prepayStepWait") });
   if (hasBonus) {
     scenes.push({
       art: <ArtCredit label="Credits" amount={get} />,
       title: `Get ${bonus} more`,
-      text: `Your bonus is added: ${get} in credits from the ${pay} you paid.`,
+      text: t("prepayStepBonus", { get, pay }),
     });
   }
   return (
     <HowItWorks
       tab="prepay"
-      title="How Prepay works"
-      lead="Prepay now and get a bonus to spend here on your next visits."
+      title={t("prepayHowTitle")}
+      lead={t("prepayHowLead")}
       menu={
         shown.length > 1 ? (
           <div role="tablist" aria-label="Offer" className="border-border flex shrink-0 gap-2 border-b px-4 py-2" data-how-menu>
@@ -777,7 +779,7 @@ function PrepayHowItWorks({ products, co }: { products: Product[]; co: Checkout 
       }
     >
       <InPersonNote />
-      <Scenes note="Welcome is only one per place, your first time here. Small, Medium and Big you can buy again, while the place has credit left to sell. To spend your credit, open Pay and show your QR to your waiter: it pays any bill at this place, never the tip, and never expires. You can also send it to a friend as a gift.">
+      <Scenes note={t("prepayHowNote")}>
         {scenes.map((sc, i) => (
           <Scene key={sc.title} n={i + 1} tint="prepay" art={sc.art} title={sc.title} text={sc.text} />
         ))}
@@ -793,13 +795,12 @@ function PrepayHowItWorks({ products, co }: { products: Product[]; co: Checkout 
 
 type Checkout = ReturnType<typeof useOfferCheckout> & { notice?: string | null };
 
-/** The lines a refused buy leaves on the Offers page (MESITA-5134). */
-export function welcomeFirst(welcome: VoucherCatalogLine | undefined): string {
+/** The lines a refused buy leaves on the Offers page (MESITA-5134), in the
+ *  guest's language from the place screen's catalog (MESITA-5822). */
+export function welcomeFirst(welcome: VoucherCatalogLine | undefined, t: ReturnType<typeof usePlaceProfileT>): string {
   const bonus = bonusValue(welcome);
-  return bonus === UNREAD ? "Your first one here is Welcome." : `Your first one here is ${bonus}.`;
+  return bonus === UNREAD ? t("welcomeFirst") : t("welcomeFirstBonus", { bonus });
 }
-export const PRICE_CHANGED = "Prices here changed. Check the new amounts.";
-export const BANK_DECLINED = "Your bank didn't approve the payment.";
 
 /** PREPAY (MESITA-4710): the four vouchers as rows and the pay bar. A
  *  section of its own, so a page that stacks the sections again can reuse it;
@@ -835,12 +836,12 @@ function PrepaySection({
   const t = usePlaceProfileT();
   const locale = usePlaceProfileLocale();
   // MESITA-5300: the place sold all its credit; the rows stay, each Sold out.
-  const notice = co.notice ?? (co.soldOutAll ? "This place has sold all its credit for now." : null);
+  const notice = co.notice ?? (co.soldOutAll ? t("soldOutAll") : null);
   if (!loading && products.length === 0) {
     // EVERY TAB HAS AN EMPTY STATE (MESITA-4710): no row to show, no bar.
     return (
       <p className={cn(CARD, "text-muted-foreground flex shrink-0 flex-col items-center gap-2 px-4 py-6 text-center text-sm")} data-offers-none="prepay">
-        No Prepay offers yet.
+        {t("noPrepayOffers")}
         {failed && actions?.onLoadVouchers ? (
           <button type="button" onClick={actions.onLoadVouchers} className="text-foreground min-h-9 font-semibold underline underline-offset-2">
             Retry
@@ -1005,7 +1006,7 @@ function PrepaySection({
           <div className={bar} data-offer-pay-bar>
             {co.payCards?.state === "error" ? (
               <p className="flex items-center justify-between text-sm" role="alert">
-                <span className="text-foreground">Couldn&apos;t load your cards</span>
+                <span className="text-foreground">{t("cardsLoadFailed")}</span>
                 <button type="button" onClick={actions?.onRetryPayCards} className="text-foreground min-h-9 shrink-0 font-semibold underline underline-offset-2">
                   Retry
                 </button>
@@ -1115,9 +1116,9 @@ export function VouchersPane({
       setNotice(null);
       const out = await actions?.onBuyVoucher?.(sent, co.signedOut ? null : card?.id ?? null);
       if (out === "full") setFull(true);
-      if (out === "welcome_first") setNotice(welcomeFirst(catalog.voucher_welcome));
-      if (out === "price_changed") setNotice(PRICE_CHANGED);
-      if (out === "bank_declined") setNotice(BANK_DECLINED);
+      if (out === "welcome_first") setNotice(welcomeFirst(catalog.voucher_welcome, t));
+      if (out === "price_changed") setNotice(t("priceChanged"));
+      if (out === "bank_declined") setNotice(t("bankDeclined"));
       // MESITA-5760: the guest's purchases reached the limit; MESITA-5896:
       // the line says when buying opens again.
       if (out === "daily_limit") setNotice(t("dailyLimit"));
@@ -1225,6 +1226,7 @@ function ConfirmPay({
   onPay: () => void;
   onCancel: () => void;
 }) {
+  const t = usePlaceProfileT();
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     button.current?.focus();
@@ -1247,15 +1249,15 @@ function ConfirmPay({
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="offer-confirm-title" className="text-foreground text-xl font-bold">
-          Confirm your purchase
+          {t("confirmTitle")}
         </h2>
         <dl className="divide-border mt-3 flex flex-col divide-y text-base tabular-nums">
           <div className={row}>
-            <dt className="text-muted-foreground">You pay now{card ? <span className="block text-sm">{card}</span> : null}</dt>
+            <dt className="text-muted-foreground">{t("confirmPayNow")}{card ? <span className="block text-sm">{card}</span> : null}</dt>
             <dd className="text-foreground font-semibold">{pay}</dd>
           </div>
           <div className={row}>
-            <dt className="text-muted-foreground">Credit, ready now</dt>
+            <dt className="text-muted-foreground">{t("confirmCreditNow")}</dt>
             <dd className="text-foreground font-semibold">{pay}</dd>
           </div>
           {bonus ? (
@@ -1291,6 +1293,7 @@ function ConfirmPay({
  *  centred white window, not a red toast. The limit counts this basket, so a
  *  smaller one may still fit; the basket stays. */
 function PlaceFull({ name, onClose }: { name: string; onClose: () => void }) {
+  const t = usePlaceProfileT();
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     button.current?.focus();
@@ -1315,10 +1318,10 @@ function PlaceFull({ name, onClose }: { name: string; onClose: () => void }) {
           <Ticket className="h-8 w-8" strokeWidth={2.25} aria-hidden />
         </span>
         <h2 id="place-full-title" className="text-foreground text-xl font-bold">
-          Full for now
+          {t("placeFullTitle")}
         </h2>
         <p id="place-full-line" className="text-muted-foreground text-base leading-snug">
-          {name} can&apos;t give out this much credit right now. You weren&apos;t charged. Try fewer bonuses, or come back later.
+          {t("placeFullLine", { name })}
         </p>
         <button
           ref={button}
@@ -1337,6 +1340,7 @@ function PlaceFull({ name, onClose }: { name: string; onClose: () => void }) {
 /** THE BASKET'S RECEIPT (MESITA-4647): each line, what was paid, the card,
  *  the credit now, the bonus and when, then Done. */
 function BasketReceipt({ receipt, onDone }: { receipt: Receipt; onDone: () => void }) {
+  const t = usePlaceProfileT();
   const bonusAt = receipt.readyAt ? readyClock(receipt.readyAt) : "";
   const at = new Date(receipt.at);
   const when = Number.isNaN(at.getTime())
@@ -1348,25 +1352,25 @@ function BasketReceipt({ receipt, onDone }: { receipt: Receipt; onDone: () => vo
       <section className={cn(CARD, "shrink-0 overflow-hidden")}>
         <div className="flex flex-col items-center gap-2 px-4 pt-5 pb-4 text-center">
           <CircleCheck className={cn("h-10 w-10", paid ? "text-[#00A85A]" : "text-muted-foreground")} strokeWidth={2.25} aria-hidden />
-          <h3 className={OFFERS_TITLE_CLASS}>{paid ? "Paid" : "Confirming your payment"}</h3>
+          <h3 className={OFFERS_TITLE_CLASS}>{paid ? "Paid" : t("receiptConfirmingTitle")}</h3>
           <p className="text-muted-foreground text-sm">
             {paid
               ? `${receipt.pay} ready now.${receipt.bonusCents > 0 ? ` ${bonusLandsWords(receipt.bonusCents, receipt.currency, receipt.readyAt)}.` : ""}`
-              : "Your bank is confirming it. Your credits show once it does."}
+              : t("receiptConfirmingLine")}
           </p>
         </div>
         <div className="border-border divide-border divide-y border-t">
           {receipt.lines.map((l) => (
             <ReceiptRow key={l.key} label={`${l.qty} × ${l.short}`} value={l.pay} />
           ))}
-          <ReceiptRow label="You paid" value={receipt.pay} />
-          <ReceiptRow label="Card" value={receipt.card ? `${receipt.card.label} •••• ${receipt.card.last4}` : "Card"} />
-          {when ? <ReceiptRow label="Date" value={when} /> : null}
+          <ReceiptRow label={t("receiptYouPaid")} value={receipt.pay} />
+          <ReceiptRow label={t("receiptCard")} value={receipt.card ? `${receipt.card.label} •••• ${receipt.card.last4}` : t("receiptCard")} />
+          {when ? <ReceiptRow label={t("receiptDate")} value={when} /> : null}
           {/* Still confirming (tickets audit #2, MESITA-5313): nothing is
               ready yet, so no Ready now, bonus or You get until it is paid. */}
-          {paid ? <ReceiptRow label="Ready now" value={receipt.pay} /> : null}
-          {paid && receipt.bonus ? <ReceiptRow label={bonusAt ? `Bonus lands at ${bonusAt}` : "Bonus in 3 hours"} value={`+${receipt.bonus}`} green /> : null}
-          {paid ? <ReceiptRow label="You get" value={receipt.get} green /> : null}
+          {paid ? <ReceiptRow label={t("receiptReadyNow")} value={receipt.pay} /> : null}
+          {paid && receipt.bonus ? <ReceiptRow label={bonusAt ? t("receiptBonusAt", { time: bonusAt }) : t("receiptBonusLater")} value={`+${receipt.bonus}`} green /> : null}
+          {paid ? <ReceiptRow label={t("receiptYouGet")} value={receipt.get} green /> : null}
         </div>
       </section>
       <button type="button" onClick={onDone} className="bg-foreground text-paper mt-auto flex h-12 w-full shrink-0 items-center justify-center rounded-full text-base font-semibold" data-offer-done>

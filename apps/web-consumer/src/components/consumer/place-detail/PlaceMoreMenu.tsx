@@ -8,6 +8,7 @@ import { isMesitaPlaceId } from "@/lib/api/activity";
 import { businessClaimHref } from "@/lib/business-url";
 import { href } from "@/lib/routes/href";
 import type { PlaceDetail } from "@/lib/place-detail";
+import { useT } from "@/i18n/useT";
 
 // THE THREE DOTS ARE BACK (Pato, 2026-11-21, MESITA-4621: "where are the
 // three dots at top right??? with modal menu that asks about options such as
@@ -43,6 +44,7 @@ export function usePlaceMoreMenu(place: PlaceDetail): {
   menu: ReactNode;
 } {
   const [open, setOpen] = useState(false);
+  const t = useT();
   if (!isMesitaPlaceId(place.id)) return { onMore: undefined, menu: null };
   const close = () => setOpen(false);
   const menu = (
@@ -59,7 +61,7 @@ export function usePlaceMoreMenu(place: PlaceDetail): {
             <Row
               icon={<Store className="h-5 w-5" strokeWidth={2} aria-hidden />}
               label="Claim this business"
-              sub="Is this place yours? Manage it on Mesita"
+              sub={t("place.claimSub")}
             />
           </a>
         </li>
@@ -68,7 +70,7 @@ export function usePlaceMoreMenu(place: PlaceDetail): {
             <Row
               icon={<Flag className="h-5 w-5" strokeWidth={2} aria-hidden />}
               label="Report"
-              sub="Something wrong with this place"
+              sub={t("place.reportSub")}
             />
           </PushLink>
         </li>

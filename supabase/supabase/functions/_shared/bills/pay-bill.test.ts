@@ -3,6 +3,9 @@ import { STORED_STATUSES, ticketStatuses, VISIT_CANCEL_REASONS } from "../ticket
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { GRACE_FLOOR_SECONDS, PAY_BILL_GRACE_DEFAULT, payBillGraceFrom, readPayBillGrace } from "../wallet/money-config.ts";
 import { billRefusal, billState, type BillRow, billTicket, endedOf, endTicket, GONE_SECONDS, goneSeconds, GUEST_GONE_SECONDS, guestBillView, isLive, otherQuiet, readCents, silentSide, readOpenBy, readSignInBy, staffBillView, sweepSilentBills } from "./pay-bill.ts";
+import { billCodeRefusal, checkBillCode, CODE_OFF, isWaiterCode, readBillCode, waiterCodeTries } from "./pay-bill.ts";
+import { waiterCodeHash } from "../business/waiter-codes.ts";
+import { LIMIT_CEILINGS } from "../admin/limits.ts";
 
 const NOW = Date.parse("2026-11-24T12:00:00Z");
 /** Nothing saved on Admin › Offers: 180 s for a silent guest, 60 for a waiter. */
@@ -516,4 +519,260 @@ Deno.test("checkout_limit: the waiter is told the guest can't start another chec
     retry_at: "2026-11-24T13:00:00Z",
     error: "This guest can't start another checkout right now. Try again later.",
   });
+});
+
+// ── MESITA-5773: the waiter's code ──────────────────────────────────────────
+
+const KEY = "test-service-key";
+const PLACE = "11111111-1111-4111-8111-111111111111";
+const OTHER = "22222222-2222-4222-8222-222222222222";
+const BILL_ID = "33333333-3333-4333-8333-333333333333";
+
+type Code = { id: string; place_id: string; name: string; hash: string; disabled: boolean };
+type LimitRow = { max: number; enabled: boolean } | null | "error";
+
+/** The database the code doors touch, in memory: the flag blob, the limit's
+ *  row, the place's codes, one bill, and waiter_code_check / pay_bill_end
+ *  as the migrations write them (MESITA-5710, MESITA-5702). Records every
+ *  rpc, every hit and every console line. */
+async function codeDb(o: {
+  flag: boolean;
+  limit?: LimitRow;
+  codes?: Array<{ name: string; digits: string; place?: string; disabled?: boolean }>;
+  bill?: Partial<BillRow> & { code_tries?: number };
+  endFails?: boolean;
+}) {
+  const codes: Code[] = [];
+  for (const [i, c] of (o.codes ?? []).entries()) {
+    const place = c.place ?? PLACE;
+    codes.push({ id: `c${i}`, place_id: place, name: c.name, hash: await waiterCodeHash(KEY, place, c.digits), disabled: c.disabled ?? false });
+  }
+  const row = { ...bill, id: BILL_ID, place_id: PLACE, consumer_id: "c", waiter_code_id: null as string | null, code_tries: 0, cancel_reason: null as string | null, ...o.bill };
+  const rpcs: Array<{ fn: string; args: Record<string, unknown> }> = [];
+  const hits: Array<Record<string, unknown>> = [];
+  const lines: string[] = [];
+  const chain = (table: string) => {
+    const filters: Record<string, unknown> = {};
+    const answer = () => {
+      if (table === "app_config") return { data: { feature_flags: { waiter_codes: o.flag } }, error: null };
+      if (table === "app_limits") {
+        if (o.limit === "error") return { data: null, error: { message: "down" } };
+        return { data: o.limit === undefined ? { max: 5, enabled: true } : o.limit, error: null };
+      }
+      if (table === "pay_bills") return { data: filters.id === row.id ? { ...row } : null, error: null };
+      if (table === "place_waiter_codes") {
+        if (filters.id) {
+          const c = codes.find((x) => x.id === filters.id);
+          return { data: c ? { name: c.name } : null, error: null };
+        }
+        return { data: codes.filter((c) => c.place_id === filters.place_id && !c.disabled).map((c) => ({ id: c.id })), error: null };
+      }
+      return { data: [], error: null };
+    };
+    const q: Record<string, unknown> = {};
+    for (const m of ["select", "in", "gt", "gte", "lte", "order", "limit"]) q[m] = () => q;
+    q.eq = (col: string, v: unknown) => {
+      filters[col] = v;
+      return q;
+    };
+    q.is = (col: string, v: unknown) => {
+      filters[col] = v;
+      return q;
+    };
+    q.insert = (v: Record<string, unknown>) => {
+      if (table === "app_limit_hits") hits.push(v);
+      return Promise.resolve({ data: null, error: null });
+    };
+    q.maybeSingle = () => Promise.resolve(answer());
+    q.then = (ok: (v: unknown) => unknown, no?: (e: unknown) => unknown) => Promise.resolve(answer()).then(ok, no);
+    return q;
+  };
+  const check = (args: Record<string, unknown>) => {
+    if (row.place_id !== args.p_place_id) return { ok: false, code: "forbidden" };
+    if (row.waiter_code_id) return { ok: true, outcome: "already", name: codes.find((c) => c.id === row.waiter_code_id)?.name };
+    if (row.status === "accepted" || row.status === "paid") return { ok: false, code: "accepted" };
+    if (row.status === "cancelled" || row.status === "expired") return { ok: false, code: "ended" };
+    const max = Number(args.p_max_tries);
+    if (row.code_tries >= max) return { ok: false, code: "locked", tries_left: 0 };
+    const w = codes.find((c) => c.place_id === row.place_id && c.hash === args.p_code_hash && !c.disabled);
+    if (w) {
+      row.waiter_code_id = w.id;
+      return { ok: true, outcome: "matched", waiter_code_id: w.id, name: w.name };
+    }
+    row.code_tries++;
+    return row.code_tries >= max ? { ok: false, code: "locked", tries_left: 0 } : { ok: false, code: "wrong_code", tries_left: max - row.code_tries };
+  };
+  const end = (args: Record<string, unknown>) => {
+    if (o.endFails) return { ok: false, code: "try_again" };
+    if (row.status === "cancelled") return { ok: true, outcome: "already", ended_by: row.ended_by };
+    // An accepted bill's payment row fails with it: its held credit is free.
+    if (row.status === "accepted") row.held_at = null;
+    row.status = "cancelled";
+    row.ended_by = "waiter";
+    row.cancel_reason = (args.p_reason as string | undefined) ?? "waiter_cancelled";
+    return { ok: true, outcome: "ended", ended_by: "waiter", left_by: null, status_before: "sent" };
+  };
+  const rpc = (fn: string, args: Record<string, unknown>) => {
+    rpcs.push({ fn, args });
+    if (fn === "waiter_code_check") return Promise.resolve({ data: check(args), error: null });
+    if (fn === "pay_bill_end") return Promise.resolve({ data: end(args), error: null });
+    throw new Error(`unexpected rpc ${fn}`);
+  };
+  const admin = { from: chain, rpc } as unknown as SupabaseClient;
+  return { admin, row, rpcs, hits, lines };
+}
+
+/** Runs `f` with console.log and console.error captured into `lines`. */
+async function captured<T>(lines: string[], f: () => Promise<T>): Promise<T> {
+  const { log, error } = console;
+  console.log = (...a: unknown[]) => lines.push(a.map(String).join(" "));
+  console.error = (...a: unknown[]) => lines.push(a.map(String).join(" "));
+  try {
+    return await f();
+  } finally {
+    console.log = log;
+    console.error = error;
+  }
+}
+
+Deno.test("MESITA-5773: a code is four digits, nothing else", () => {
+  for (const ok of ["0000", "1234", "9999"]) assertEquals(isWaiterCode(ok), true, ok);
+  for (const bad of ["123", "12345", "12a4", " 1234", 1234, null, undefined, "١٢٣٤"]) assertEquals(isWaiterCode(bad), false, String(bad));
+});
+
+Deno.test("MESITA-5773: flag on, the right code stamps the bill and the read answers done with the name (auth)", async () => {
+  const db = await codeDb({ flag: true, codes: [{ name: "Beto", digits: "1234" }] });
+  assertEquals(await readBillCode(db.admin, db.row), { code_step: "needed", waiter_name: null });
+  const r = await captured(db.lines, () => checkBillCode(db.admin, KEY, BILL_ID, PLACE, "1234", NOW));
+  assertEquals(r, { status: 200, body: { ok: true, outcome: "matched", code_step: "done", waiter_name: "Beto" } });
+  assertEquals(db.row.waiter_code_id, "c0");
+  // The check runs on the server's own time and the limit's number.
+  const check = db.rpcs.find((x) => x.fn === "waiter_code_check")!;
+  assertEquals([check.args.p_now, check.args.p_max_tries, check.args.p_place_id], [new Date(NOW).toISOString(), 5, PLACE]);
+  const code = await readBillCode(db.admin, db.row);
+  assertEquals(code, { code_step: "done", waiter_name: "Beto" });
+  const v = staffBillView({ ...bill, waiter_code_id: "c0" }, NOW, GRACE, null, code);
+  assertEquals([v.code_step, v.waiter_name], ["done", "Beto"]);
+});
+
+Deno.test("MESITA-5773: flag on, Send before the code answers code_needed and sends nothing (auth)", async () => {
+  const db = await codeDb({ flag: true, codes: [{ name: "Beto", digits: "1234" }] });
+  const r = await billCodeRefusal(db.admin, BILL_ID, PLACE);
+  assertEquals(r?.status, 409);
+  assertEquals([r?.body.code, r?.body.code_step], ["code_needed", "needed"]);
+  // No active code at the place: the same code, the step says why.
+  const none = await codeDb({ flag: true, codes: [{ name: "Old", digits: "1234", disabled: true }] });
+  const n = await billCodeRefusal(none.admin, BILL_ID, PLACE);
+  assertEquals([n?.body.code, n?.body.code_step], ["code_needed", "no_codes"]);
+  assertEquals(n?.body.error, "This place has no waiter codes yet. Ask the owner to create them.");
+  assertEquals(await readBillCode(none.admin, none.row), { code_step: "no_codes", waiter_name: null });
+  // Once the code is on the bill, Send goes on to pay_bill_send.
+  const done = await codeDb({ flag: true, codes: [{ name: "Beto", digits: "1234" }], bill: { waiter_code_id: "c0" } });
+  assertEquals(await billCodeRefusal(done.admin, BILL_ID, PLACE), null);
+  // Another place's bill is left to pay_bill_send's own forbidden.
+  assertEquals(await billCodeRefusal(db.admin, BILL_ID, OTHER), null);
+  for (const d of [db, none, done]) assertEquals(d.rpcs, []);
+});
+
+Deno.test("MESITA-5773: another place's code, a disabled code and a wrong code answer the same refusal (auth)", async () => {
+  const db = await codeDb({
+    flag: true,
+    limit: { max: 10, enabled: true },
+    codes: [{ name: "Beto", digits: "1234" }, { name: "Gone", digits: "5555", disabled: true }, { name: "Elsewhere", digits: "7777", place: OTHER }],
+  });
+  const bodies = [];
+  for (const typed of ["5555", "7777", "0000"]) {
+    const r = await captured(db.lines, () => checkBillCode(db.admin, KEY, BILL_ID, PLACE, typed, NOW));
+    assertEquals(r.status, 409);
+    const { tries_left: _t, ...rest } = r.body;
+    bodies.push(rest);
+  }
+  assertEquals(bodies[0], { ok: false, code: "wrong_code", error: "That code didn't work. Check it and try again." });
+  assertEquals(bodies[1], bodies[0]);
+  assertEquals(bodies[2], bodies[0]);
+  assertEquals([db.row.code_tries, db.row.waiter_code_id], [3, null]);
+  // A bill of another place is refused before any code is checked or counted.
+  const other = await captured(db.lines, () => checkBillCode(db.admin, KEY, BILL_ID, OTHER, "7777", NOW));
+  assertEquals([other.status, other.body.code, db.row.code_tries], [403, "forbidden", 3]);
+});
+
+Deno.test("MESITA-5773: the try that reaches the limit ends the checkout once, wrong_code_limit, one hit; further tries hear it ended (money)", async () => {
+  const db = await codeDb({ flag: true, limit: { max: 3, enabled: true }, codes: [{ name: "Beto", digits: "1234" }] });
+  const tries = [];
+  for (const typed of ["0001", "0002", "0003", "1234", "0004"]) {
+    tries.push(await captured(db.lines, () => checkBillCode(db.admin, KEY, BILL_ID, PLACE, typed, NOW)));
+  }
+  assertEquals(tries.map((t) => [t.body.code, t.body.tries_left]), [["wrong_code", 2], ["wrong_code", 1], ["wrong_code_limit", 0], ["ended", undefined], ["ended", undefined]]);
+  assertEquals(tries[2].body.error, "Too many wrong codes. This checkout ended.");
+  assertEquals(tries[3].body.error, "This ticket ended");
+  assertEquals([db.row.status, db.row.cancel_reason, db.row.waiter_code_id], ["cancelled", "wrong_code_limit", null]);
+  const ends = db.rpcs.filter((x) => x.fn === "pay_bill_end");
+  assertEquals(ends.map((x) => [x.args.p_by, x.args.p_reason, x.args.p_place_id]), [["waiter", "wrong_code_limit", PLACE]]);
+  assertEquals(db.hits, [{ key: "waiter_code_wrong_tries_per_checkout", subject: BILL_ID }]);
+});
+
+Deno.test("MESITA-5773: two last tries at once end the checkout once and log one hit (money, concurrent)", async () => {
+  const db = await codeDb({ flag: true, limit: { max: 2, enabled: true }, codes: [{ name: "Beto", digits: "1234" }], bill: { code_tries: 1 } });
+  const both = await captured(db.lines, () => Promise.all(["0001", "0002"].map((typed) => checkBillCode(db.admin, KEY, BILL_ID, PLACE, typed, NOW))));
+  // The database counts under the bill's lock: one try reaches the limit, the
+  // other finds the bill locked or ended; neither reads as a plain wrong code.
+  for (const r of both) assertEquals(["wrong_code_limit", "ended"].includes(String(r.body.code)), true);
+  assertEquals(db.hits.length, 1);
+  assertEquals([db.row.status, db.row.cancel_reason], ["cancelled", "wrong_code_limit"]);
+});
+
+Deno.test("MESITA-5773: an ending that fails is retried by the next try; a held credit is never stranded (money)", async () => {
+  const db = await codeDb({ flag: true, limit: { max: 1, enabled: true }, codes: [{ name: "Beto", digits: "1234" }], endFails: true });
+  const r = await captured(db.lines, () => checkBillCode(db.admin, KEY, BILL_ID, PLACE, "0001", NOW));
+  assertEquals(r.body.code, "wrong_code_limit");
+  assertEquals(db.hits, []);
+  // The bill stays locked: even the right code is refused, and the ending is asked again.
+  const again = await captured(db.lines, () => checkBillCode(db.admin, KEY, BILL_ID, PLACE, "1234", NOW));
+  assertEquals([again.body.code, db.row.waiter_code_id], ["wrong_code_limit", null]);
+  assertEquals(db.rpcs.filter((x) => x.fn === "pay_bill_end").length, 2);
+  // A code is checked only before the guest's Pay: an accepted bill (credit
+  // held) is refused and never counted, so no code ending can strand its hold.
+  const held = await codeDb({ flag: true, codes: [{ name: "Beto", digits: "1234" }], bill: { status: "accepted", held_at: before } });
+  const h = await captured(held.lines, () => checkBillCode(held.admin, KEY, BILL_ID, PLACE, "0001", NOW));
+  assertEquals([h.body.code, held.row.code_tries, held.rpcs.some((x) => x.fn === "pay_bill_end")], ["accepted", 0, false]);
+});
+
+Deno.test("MESITA-5773: the number of tries is Admin › Limits', 5 when it cannot be read, the ceiling when it is off", async () => {
+  const quiet: string[] = [];
+  const n = async (limit: LimitRow) => {
+    const db = await codeDb({ flag: true, limit });
+    return await captured(quiet, () => waiterCodeTries(db.admin));
+  };
+  assertEquals(await n({ max: 7, enabled: true }), 7);
+  assertEquals(await n(null), 5);
+  assertEquals(await n("error"), 5);
+  assertEquals(await n({ max: 7, enabled: false }), LIMIT_CEILINGS.waiter_code_wrong_tries_per_checkout);
+});
+
+Deno.test("MESITA-5773: a place with no active code cannot check out; nothing is counted", async () => {
+  const db = await codeDb({ flag: true, codes: [] });
+  const r = await captured(db.lines, () => checkBillCode(db.admin, KEY, BILL_ID, PLACE, "1234", NOW));
+  assertEquals([r.status, r.body.code, r.body.code_step], [409, "no_codes", "no_codes"]);
+  assertEquals(r.body.error, "This place has no waiter codes yet. Ask the owner to create them.");
+  assertEquals(db.rpcs, []);
+});
+
+Deno.test("MESITA-5773: flag off, the read is code_step off and Send reads nothing more", async () => {
+  const db = await codeDb({ flag: false, codes: [{ name: "Beto", digits: "1234" }] });
+  assertEquals(await readBillCode(db.admin, db.row), CODE_OFF);
+  assertEquals(await billCodeRefusal(db.admin, BILL_ID, PLACE), null);
+  assertEquals(db.rpcs, []);
+  // The waiter's view with no code read is the two fields at off.
+  const v = staffBillView(bill, NOW, GRACE);
+  assertEquals([v.code_step, v.waiter_name], ["off", null]);
+});
+
+Deno.test("MESITA-5773: the code never appears in a log line, an answer or an error", async () => {
+  const db = await codeDb({ flag: true, limit: { max: 2, enabled: true }, codes: [{ name: "Beto", digits: "4321" }] });
+  const answers = [];
+  for (const typed of ["8642", "9753", "4321"]) answers.push(await captured(db.lines, () => checkBillCode(db.admin, KEY, BILL_ID, PLACE, typed, NOW)));
+  const hashes = await Promise.all(["8642", "9753", "4321"].map((d) => waiterCodeHash(KEY, PLACE, d)));
+  const text = JSON.stringify([db.lines, answers]);
+  for (const secret of ["8642", "9753", "4321", ...hashes]) assertEquals(text.includes(secret), false, secret);
+  assertEquals(db.lines.length > 0, true);
 });

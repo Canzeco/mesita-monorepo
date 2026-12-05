@@ -14,6 +14,9 @@ import {
 import type { PlaceDetail } from "@/lib/place-detail";
 import { isMesitaPlaceId } from "@/lib/api/activity";
 import { href as hrefTo } from "@/lib/routes/href";
+import { useT } from "@/i18n/useT";
+
+type T = ReturnType<typeof useT>;
 
 // Contact, a page at /place/<id>/contact (MESITA-4111). It was a sheet over
 // the profile. Lists only the mediums this place actually exposes and reuses
@@ -34,15 +37,17 @@ type ContactRow = {
 };
 
 // Pretty hostname for the website sub-line (drops protocol + www.).
-function prettyHost(url: string): string {
+function prettyHost(url: string, t: T): string {
   try {
     return new URL(url).hostname.replace(/^www\./, "");
   } catch {
-    return "Visit website";
+    return t("place.contact.websiteSub");
   }
 }
 
-function buildContactRows(place: PlaceDetail): ContactRow[] {
+// The sub-lines in the guest's language (MESITA-5822); the labels are the
+// channels' own names and stay English.
+function buildContactRows(place: PlaceDetail, t: T): ContactRow[] {
   const rows: ContactRow[] = [];
   const { whatsapp_url, instagram_url, website_url } = place.channels;
 
@@ -52,7 +57,7 @@ function buildContactRows(place: PlaceDetail): ContactRow[] {
       Icon: MessageCircle,
       tint: "muted",
       label: "WhatsApp",
-      sub: "Chat on WhatsApp",
+      sub: t("place.contact.whatsappSub"),
       href: whatsapp_url,
       external: true,
     });
@@ -73,7 +78,7 @@ function buildContactRows(place: PlaceDetail): ContactRow[] {
       Icon: Instagram,
       tint: "instagram",
       label: "Instagram",
-      sub: "Send a direct message",
+      sub: t("place.contact.instagramSub"),
       href: instagram_url,
       external: true,
     });
@@ -84,7 +89,7 @@ function buildContactRows(place: PlaceDetail): ContactRow[] {
       Icon: Globe,
       tint: "muted",
       label: "Website",
-      sub: prettyHost(website_url),
+      sub: prettyHost(website_url, t),
       href: website_url,
       external: true,
     });
@@ -98,7 +103,8 @@ function buildContactRows(place: PlaceDetail): ContactRow[] {
 // this your business?" on the Upgrade page); Report had none, so it is the
 // last row of Contact, in its own group, Mesita places only.
 export function PlaceContactPage({ place }: { place: PlaceDetail }) {
-  const rows = buildContactRows(place);
+  const t = useT();
+  const rows = buildContactRows(place, t);
   const reportable = isMesitaPlaceId(place.id);
   return (
     <PlaceSubpage title="Contact" placeName={place.name} placeId={place.id}>
@@ -121,7 +127,7 @@ export function PlaceContactPage({ place }: { place: PlaceDetail }) {
           </SettingsGroup>
         ) : (
           <p className="border-border bg-card text-muted-foreground type-body rounded-2xl border px-4 py-6 text-center">
-            No contact details yet.
+            {t("place.contact.none")}
           </p>
         )}
         {reportable && (
@@ -131,7 +137,7 @@ export function PlaceContactPage({ place }: { place: PlaceDetail }) {
               tint="muted"
               href={hrefTo("placeReport", { id: place.id })}
               label="Report"
-              sub="Something wrong with this place"
+              sub={t("place.reportSub")}
             />
           </SettingsGroup>
         )}

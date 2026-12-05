@@ -7,7 +7,10 @@
 // THE one caller of limit_take from an Edge Function. (One door takes its
 // slot in SQL instead: pay_bill_open, inside the transaction that writes the
 // bill, because only it knows whether a scan opens a new checkout or answers
-// one already running, MESITA-5762.) A door takes a slot before the thing it
+// one already running, MESITA-5762. And one counts on its own row:
+// service-bill-code counts a bill's wrong waiter codes on the bill, so it
+// reads the number with readLimit and logs its one hit with limitHit,
+// MESITA-5773.) A door takes a slot before the thing it
 // guards (before Stripe is asked, before the SMS is sent):
 //
 //   const take = await limitTake(admin, "voucher_buys_per_guest_day", limitSubjectId(user.id));
@@ -96,6 +99,38 @@ export function readLimitTake(data: unknown): LimitTake {
     }
   }
   return { status: "failed", error: "limit_take: unreadable answer" };
+}
+
+export type LimitRead =
+  /** The row is on: `max` is its number. */
+  | { status: "on"; max: number }
+  /** The row is switched off. */
+  | { status: "off" }
+  /** No row for the key. */
+  | { status: "none" }
+  /** The row could not be read. */
+  | { status: "failed"; error: string };
+
+/** One limit's number, read now, for a door whose count is kept elsewhere
+ *  (MESITA-5773: a bill's wrong waiter-code tries are counted on the bill,
+ *  under its lock, by waiter_code_check). Never a take. */
+export async function readLimit(admin: SupabaseClient, key: LimitKey): Promise<LimitRead> {
+  const { data, error } = await admin.from("app_limits").select("max, enabled").eq("key", key).maybeSingle();
+  if (error) return { status: "failed", error: `app_limits: ${error.message}` };
+  const row = data as { max?: unknown; enabled?: unknown } | null;
+  if (!row) return { status: "none" };
+  if (row.enabled !== true) return { status: "off" };
+  return typeof row.max === "number" && Number.isInteger(row.max) && row.max >= 1
+    ? { status: "on", max: row.max }
+    : { status: "failed", error: "app_limits: unreadable max" };
+}
+
+/** Logs one hit of `key` for `subject` in app_limit_hits, for a door that
+ *  counts on its own and refuses on its own (MESITA-5773). A failed write
+ *  is answered, never thrown: the refusal stands either way. */
+export async function limitHit(admin: SupabaseClient, key: LimitKey, subject: LimitSubject): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { error } = await admin.from("app_limit_hits").insert({ key, subject });
+  return error ? { ok: false, error: `app_limit_hits: ${error.message}` } : { ok: true };
 }
 
 /** Whether `subject` was refused `key` at or after `sinceIso` (a read of
