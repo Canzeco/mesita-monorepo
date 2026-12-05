@@ -33,16 +33,22 @@
 // layout (`ShellPlaceName`), so
 // staff see the real name of any place they open. Desktop web (MESITA-3119):
 // the side menu is the only menu at every width, narrowing to icons below lg.
+// Below lg its top button opens it over the page at full width, labels and
+// all (MESITA-5673); a row, the scrim, Esc or the button closes it again.
+//
+// The brand (MESITA-5673, Docs › Design §B): the near-black is Mesita
+// Business's action colour, so it is never the rail's own fill for an owner
+// (Mesita staff's dark rail is that near-black); the rail keeps no colour
+// (MESITA-3148): the open page a soft grey pill, the dot a quiet grey.
 //
 // Hiding a row is never the gate: every place door asks the server
 // (business-* → place-access) and a stranger gets 404.
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Outfit } from "next/font/google";
 import { usePathname } from "next/navigation";
 import type { Icon } from "@phosphor-icons/react";
-import { StorefrontIcon, UserCircleIcon } from "@phosphor-icons/react/dist/ssr";
+import { ListIcon, StorefrontIcon, UserCircleIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
 import { PLACE_TAB_META } from "./place-tab-meta";
 import { MesitaBetaTag } from "@/components/brand/MesitaBetaTag";
 import { MesitaMark } from "@/components/brand/MesitaMark";
@@ -51,8 +57,9 @@ import { ACCOUNT, PLACES, placeIdFromPathname, placeTabHref, type PlaceTab } fro
 import { creditDecisionDot, needsStripeConnect, useNeedsOnboarding, useTrustedShellPlace } from "@/lib/shell-place";
 import { cn } from "@/lib/utils";
 
-// The consumer app's wordmark face (web-consumer ModeTabs).
-const wordmarkFont = Outfit({ subsets: ["latin"], weight: "700" });
+/** Shown while the rail is wide: from lg, or open below it (MESITA-5673). */
+const WIDE_INLINE = "hidden lg:inline group-data-[open]/rail:inline";
+const WIDE_FLEX = "hidden lg:flex group-data-[open]/rail:flex";
 
 export type ShellPlace = {
   id: string;
@@ -169,7 +176,7 @@ function PlaceSwitcher({ s }: { s: Switcher }) {
       aria-label={s.hasPlace ? `${s.name}, switch place` : "Places"}
       aria-current={s.active ? "page" : undefined}
       className={cn(
-        "border-border flex h-12 items-center justify-center gap-3 rounded-lg border px-1.5 shadow-xs transition-colors lg:justify-start lg:px-2.5",
+        "border-border flex h-12 items-center justify-center gap-3 rounded-lg border px-1.5 shadow-xs transition-colors lg:justify-start lg:px-2.5 group-data-[open]/rail:justify-start group-data-[open]/rail:px-2.5",
         s.active ? "bg-muted" : "bg-card hover:bg-muted/60",
       )}
     >
@@ -181,7 +188,7 @@ function PlaceSwitcher({ s }: { s: Switcher }) {
           <StorefrontIcon size={20} aria-hidden />
         </span>
       )}
-      <span className="hidden min-w-0 flex-1 flex-col lg:flex">
+      <span className={cn("min-w-0 flex-1 flex-col", WIDE_FLEX)}>
         <span className="truncate text-sm leading-tight font-semibold">{s.name}</span>
         <span className="text-muted-foreground truncate text-xs leading-tight">{s.role ?? "Places"}</span>
       </span>
@@ -191,7 +198,7 @@ function PlaceSwitcher({ s }: { s: Switcher }) {
 
 /** A group's title; one style for Place, Monitor and Manage. */
 function GroupLabel({ label }: { label: string }) {
-  return <p className="text-muted-foreground hidden h-7 items-center px-3 text-xs font-semibold lg:flex">{label}</p>;
+  return <p className={cn("text-muted-foreground h-7 items-center px-3 text-xs font-semibold", WIDE_FLEX)}>{label}</p>;
 }
 
 /** A labelled group of rows; below lg only the rows' icons show. */
@@ -207,7 +214,8 @@ function Group({ label, rows }: { label: string; rows: Row[] }) {
 /** Every menu row is one size (Pato, MESITA-3153: "standardized on
  *  sizes"): 40px tall, the same inset as the labels and the switcher, a
  *  20px icon slot. */
-const ROW = "flex h-10 items-center justify-center gap-3 rounded-lg px-1.5 text-sm transition-colors lg:justify-start lg:px-3";
+const ROW =
+  "flex h-10 items-center justify-center gap-3 rounded-lg px-1.5 text-sm transition-colors lg:justify-start lg:px-3 group-data-[open]/rail:justify-start group-data-[open]/rail:px-3";
 
 function RailRow({ row }: { row: Row }) {
   const RowIcon = row.icon;
@@ -217,9 +225,12 @@ function RailRow({ row }: { row: Row }) {
         {/* Solid on the open page (Pato, MESITA-3235). */}
         <RowIcon size={20} weight={row.active ? "fill" : "regular"} aria-hidden />
       </span>
-      <span className="hidden min-w-0 flex-1 truncate lg:inline">{row.label}</span>
+      <span className={cn("min-w-0 flex-1 truncate", WIDE_INLINE)}>{row.label}</span>
       {row.dot ? (
-        <span className="bg-muted-foreground/60 absolute top-2 right-2 size-1.5 rounded-full lg:static lg:shrink-0" aria-hidden />
+        <span
+          className="bg-muted-foreground/60 absolute top-2 right-2 size-1.5 rounded-full lg:static lg:shrink-0 group-data-[open]/rail:static group-data-[open]/rail:shrink-0"
+          aria-hidden
+        />
       ) : null}
     </>
   );
@@ -267,6 +278,8 @@ export function BusinessShell({
 }) {
   const pathname = usePathname();
   const flags = useMemo(() => ({ onboard }), [onboard]);
+  // Below lg the rail opens over the page (MESITA-5673); from lg it is always wide.
+  const [open, setOpen] = useState(false);
   // A remembered pick (MESITA-3152) counts only while you still run it, or,
   // for Mesita staff, who open any place, once the server confirms it still
   // opens (MESITA-3590: after a Reset it named a deleted place).
@@ -294,12 +307,33 @@ export function BusinessShell({
   // width, no bottom bar; below lg it narrows to an icon rail.
   return (
     <div className="min-h-dvh">
+      {/* The open rail's scrim below lg: a tap on the page closes the menu. */}
+      {open ? (
+        <button
+          type="button"
+          aria-label="Close menu"
+          tabIndex={-1}
+          onClick={() => setOpen(false)}
+          className="fixed inset-0 z-30 bg-black/40 lg:hidden"
+          // Before the rail in the page, so the rail (also z-30) draws over it.
+        />
+      ) : null}
       {/* Dark for Mesita staff only (Pato, MESITA-3297); owners and editors
           keep the light rail (MESITA-3116). `.staff-rail` swaps the tokens, so
           every row below is drawn the same way in both. */}
       <aside
+        id="business-menu"
+        data-open={open ? "" : undefined}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") setOpen(false);
+        }}
+        // A tap on any link in the menu (a row, the switcher, the name) closes it.
+        onClick={(e) => {
+          if (e.target instanceof Element && e.target.closest("a")) setOpen(false);
+        }}
         className={cn(
-          "border-border bg-card text-foreground fixed inset-y-0 left-0 z-30 flex w-16 flex-col border-r px-2 pt-5 pb-3 lg:w-60 lg:px-3",
+          "group/rail border-border bg-card text-foreground fixed inset-y-0 left-0 z-30 flex w-16 flex-col border-r px-2 pt-5 pb-3 lg:w-60 lg:px-3",
+          "data-[open]:w-60 data-[open]:px-3 data-[open]:shadow-elev lg:data-[open]:shadow-none",
           isSuperAdmin && "staff-rail",
         )}
       >
@@ -308,13 +342,39 @@ export function BusinessShell({
             Outfit, as the consumer app's header draws it, with the generated
             Beta tag beside it (MESITA-5741); the bare mark below lg, where
             the 64 px rail has no room for the tag. */}
-        <Link href={PLACES} title="Mesita Beta" className="mb-5 flex h-10 shrink-0 items-center justify-center lg:justify-start lg:px-3">
-          <MesitaMark className="size-6 shrink-0 text-(--brand-pink) lg:hidden" />
-          <span className={cn(wordmarkFont.className, "text-foreground hidden text-2xl leading-none tracking-[-0.03em] whitespace-nowrap select-none lg:inline")}>
+        <Link
+          href={PLACES}
+          title="Mesita Beta"
+          className="mb-2 flex h-10 shrink-0 items-center justify-center lg:mb-5 lg:justify-start lg:px-3 group-data-[open]/rail:justify-start group-data-[open]/rail:px-3"
+        >
+          <MesitaMark className="text-primary size-6 shrink-0 lg:hidden group-data-[open]/rail:hidden" />
+          {/* The written word: the brand's wordmark family and tracking
+              (--font-wordmark, --type-tracking-wordmark), loaded once by the
+              root layout. */}
+          <span
+            className={cn(
+              "font-wordmark text-foreground text-2xl leading-none font-bold tracking-(--type-tracking-wordmark) whitespace-nowrap select-none",
+              WIDE_INLINE,
+            )}
+          >
             Mesita
             <MesitaBetaTag />
           </span>
         </Link>
+        {/* Below lg: the button that opens the menu over the page, and closes it. */}
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="business-menu"
+          aria-label={open ? "Close menu" : "Open menu"}
+          title={open ? "Close menu" : "Open menu"}
+          onClick={() => setOpen((o) => !o)}
+          className={cn(ROW, "text-foreground/80 hover:bg-muted/60 hover:text-foreground mb-3 shrink-0 lg:hidden")}
+        >
+          <span className="flex w-5 shrink-0 justify-center">
+            {open ? <XIcon size={20} weight="bold" aria-hidden /> : <ListIcon size={20} aria-hidden />}
+          </span>
+        </button>
         <nav aria-label="Business" className="flex min-h-0 flex-1 flex-col">
           {/* Only the groups scroll, so a short window still reaches every row
               and Account stays put (MESITA-3263). `-mx-1 px-1` keeps focus

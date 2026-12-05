@@ -15,6 +15,7 @@ import { useSearchParams } from "next/navigation";
 import type { Icon } from "@phosphor-icons/react";
 import { XIcon } from "@phosphor-icons/react/dist/ssr";
 import type { SplitBar, SplitTone } from "@/lib/monitor";
+import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 
 /** Which row is open: ?open=<id>, else the ?id= deep link's row until closed. */
@@ -93,14 +94,16 @@ export function Line({
   );
 }
 
-/** A split bar's colours (MESITA-5606): the place's part green, Mesita's the
- *  brand's pink, the bonus amber. Colour is never the only sign: every part
- *  is named with its amount under the bar. */
+/** A split bar's colours (MESITA-5606), all brand tokens (MESITA-5673): the
+ *  place's part the status green's deep words (it worked: the place's money),
+ *  Mesita's the brand pink, the bonus the Buy Credits green, whose role is
+ *  "buying credits ahead and the bonus that comes with them". Colour is
+ *  never the only sign: every part is named with its amount under the bar. */
 const SPLIT_TONE: Record<SplitTone, string> = {
-  place: "bg-green-600",
+  place: "bg-status-green-foreground",
   mesita: "bg-primary",
-  now: "bg-green-600",
-  bonus: "bg-amber-400",
+  now: "bg-status-green-foreground",
+  bonus: "bg-action-buy-credits",
 };
 
 /** One amount drawn as a bar split into its parts, then each part by name.
@@ -183,8 +186,8 @@ export function RowModal({
       className={cn(
         "border-border bg-card text-foreground hidden overflow-y-auto border p-0 shadow-elev backdrop:bg-black/40 open:block",
         "m-auto max-h-[88vh] w-[min(30rem,calc(100vw-2rem))] rounded-2xl",
-        // A phone: a sheet from the bottom, full width.
-        "max-sm:mb-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none",
+        // A phone: a sheet from the bottom, full width, clear of the home indicator.
+        "max-sm:mb-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none max-sm:pb-[env(safe-area-inset-bottom)]",
       )}
     >
       <div className="flex flex-col">
@@ -203,7 +206,7 @@ export function RowModal({
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="text-muted-foreground hover:bg-muted hover:text-foreground -mt-2 -mr-2 grid size-11 shrink-0 place-items-center rounded-full"
+            className={cn("text-muted-foreground hover:bg-muted hover:text-foreground -mt-2 -mr-2 grid size-11 shrink-0 place-items-center rounded-full", FOCUS_RING_CLASS)}
           >
             <XIcon size={18} weight="bold" aria-hidden />
           </button>
@@ -218,7 +221,7 @@ export function RowModal({
               <Link
                 key={key}
                 href={href}
-                className="bg-muted hover:bg-muted/70 inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-sm font-semibold"
+                className={cn("bg-muted hover:bg-muted/70 inline-flex h-11 items-center gap-1.5 rounded-xl px-4 text-sm font-semibold", FOCUS_RING_CLASS)}
               >
                 {I ? <I size={16} weight="bold" aria-hidden /> : null}
                 {label}

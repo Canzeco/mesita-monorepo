@@ -42,14 +42,14 @@ import {
   type MonitorPage,
   type MonitorRow,
 } from "@/lib/monitor";
-import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
+import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { GuestAvatar } from "./GuestAvatar";
 import { MonitorTable } from "./MonitorTable";
 import { MONITOR_COLUMNS, TABLE_KINDS, type TableKind } from "@/lib/monitor-columns";
 import { CardBadge, CashBadge, CreditBadge, StatusBox, VisitBadge, VoucherBadge } from "./VoucherBadge";
 import type { Icon } from "@phosphor-icons/react";
-import { CoinsIcon, CreditCardIcon, ReceiptIcon, TicketIcon, UserCircleIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
+import { CoinsIcon, CreditCardIcon, ReceiptIcon, TicketIcon, TrayIcon, UserCircleIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
 import { Line, OPENS, RowModal, SplitBarView, useOpenRow, type ModalAction } from "./RowModal";
 import { attempt } from "@/lib/attempt";
 
@@ -250,7 +250,10 @@ export function FilterBanner({ text, clearHref }: { text: string; clearHref: str
       <p className="text-sm font-medium">{text}</p>
       <Link
         href={clearHref}
-        className="bg-foreground text-background inline-flex h-10 items-center gap-2 rounded-full px-5 text-sm font-semibold hover:opacity-90"
+        className={cn(
+          "bg-action-business text-action-business-foreground inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold hover:opacity-90",
+          FOCUS_RING_CLASS,
+        )}
       >
         <XIcon size={16} weight="bold" aria-hidden />
         Show all
@@ -315,7 +318,7 @@ export function MonitorList({
         />
       ) : null}
       {page.rows.length === 0 ? (
-        <p className="text-muted-foreground px-5 py-6 text-sm sm:px-6">{filtered ? "Nothing matches this filter." : EMPTY[kind]}</p>
+        <MonitorEmpty text={filtered ? "Nothing matches this filter." : EMPTY[kind]} />
       ) : TABLE_KINDS.includes(kind) ? (
         <MonitorTable
           placeId={placeId}
@@ -347,7 +350,7 @@ export function MonitorList({
       {page.next ? (
         <button
           type="button"
-          className="text-muted-foreground hover:text-foreground border-border border-t px-5 py-3 text-left text-sm font-semibold sm:px-6"
+          className={cn("text-muted-foreground hover:text-foreground hover:bg-muted/40 border-border min-h-11 border-t px-5 py-3 text-left text-sm font-semibold sm:px-6", FOCUS_RING_CLASS)}
           disabled={busy}
           onClick={() => void older()}
         >
@@ -380,14 +383,32 @@ export function MonitorCard({ children }: { children: React.ReactNode }) {
   return <Card className="flex min-w-0 flex-col overflow-hidden p-0 sm:p-0">{children}</Card>;
 }
 
-/** The server refused or failed: the owner-only card, or what went wrong. */
+/** A list with no rows (MESITA-5673): one quiet glyph and one line, centred
+ *  in the card, the same on every Monitor page. */
+export function MonitorEmpty({ text }: { text: string }) {
+  return (
+    <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
+      <span className="bg-muted text-muted-foreground grid size-11 place-items-center rounded-full">
+        <TrayIcon size={20} aria-hidden />
+      </span>
+      <p className="text-muted-foreground max-w-sm text-sm">{text}</p>
+    </div>
+  );
+}
+
+/** The server refused or failed: the owner-only card, or what went wrong. A
+ *  refusal is not an error, so it stays quiet; a failure wears the
+ *  destructive tone (MESITA-5673). */
 export function MonitorError({ code, error }: { code?: string | null; error: string }) {
   const owner = code === "owner_only" || code === "forbidden";
   return (
     <div className="flex flex-col gap-4 pb-8">
-      <Card>
-        <p className="font-semibold">{owner ? "Only the owner sees these." : "These didn't load."}</p>
-        <p className="text-muted-foreground mt-1 text-sm">{owner ? "Money at this place is the owner's to read." : error}</p>
+      <Card className={cn("flex items-start gap-3", !owner && "border-destructive/40 bg-destructive/5")}>
+        {owner ? null : <WarningCircleIcon size={20} weight="fill" className="text-destructive mt-0.5 shrink-0" aria-hidden />}
+        <div className="min-w-0">
+          <p className={cn("font-semibold", !owner && "text-destructive")}>{owner ? "Only the owner sees these." : "These didn't load."}</p>
+          <p className="text-muted-foreground mt-1 text-sm">{owner ? "Money at this place is the owner's to read." : error}</p>
+        </div>
       </Card>
     </div>
   );

@@ -11,6 +11,8 @@ import { TagIcon } from "@phosphor-icons/react/dist/ssr";
 import type { PlacePayments } from "@/lib/business-api";
 import { stripeTakesCards, vouchersLive } from "@/lib/offers-state";
 import { placeTabHref } from "@/lib/routes";
+import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
+import { cn } from "@/lib/utils";
 import { MonitorCard } from "./MonitorList";
 
 /** The Offers boxes a Monitor page can point at (ids on /places/<id>/payments). */
@@ -60,7 +62,11 @@ export function CapabilityOff({ placeId, off, columns }: { placeId: string; off:
         <p className="text-sm font-medium">{off.line}</p>
         <Link
           href={offersHref(placeId, off.anchor)}
-          className="bg-foreground text-background inline-flex h-10 items-center gap-2 rounded-full px-5 text-sm font-semibold hover:opacity-90"
+          // The page's one action: the brand's near-black (MESITA-5673).
+          className={cn(
+            "bg-action-business text-action-business-foreground inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold hover:opacity-90",
+            FOCUS_RING_CLASS,
+          )}
         >
           <TagIcon size={16} weight="bold" aria-hidden />
           Turn on in Offers
