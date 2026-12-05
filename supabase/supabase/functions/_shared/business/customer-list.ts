@@ -7,6 +7,7 @@ import { readBoostPlace } from "../premier/boost.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { maskGuest } from "../wallet/money-admin.ts";
 import { synthesizeCustomers } from "./customers-analytics.ts";
+import { placeCurrency } from "./monitor.ts";
 
 /** One page of customers; `before` already checked by the door. */
 export async function listCustomers(
@@ -18,7 +19,11 @@ export async function listCustomers(
   if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
 
   const livemode = paymentsLivemode();
-  const page = (cursor: unknown) =>
+  // MESITA-5850: a customer's amounts are in the place's currency; the page
+  // and every row say it, so no screen guesses one.
+  const currency = placeCurrency(placeRes.place);
+  const customerRow = (r: Record<string, unknown>) => ({ ...customerFigures(r), currency });
+  const page =(cursor: unknown) =>
     admin.rpc("place_customers", {
       p_place_id: b.place_id,
       p_livemode: livemode,
@@ -54,6 +59,7 @@ export async function listCustomers(
     ok: true,
     test_mode: !livemode,
     timezone: placeRes.place?.timezone ?? "America/Mexico_City",
+    currency,
     count: Number(s.count ?? 0),
     owed_cents: Number(s.owed_cents ?? 0),
     rows,
@@ -64,7 +70,7 @@ export async function listCustomers(
 
 type CustomersAnswer = { count?: number; owed_cents?: number; rows?: Array<Record<string, unknown>>; next?: unknown };
 
-function customerRow(r: Record<string, unknown>) {
+function customerFigures(r: Record<string, unknown>) {
   return {
     customer: r.customer,
     owed_cents: Number(r.owed_cents ?? 0),
