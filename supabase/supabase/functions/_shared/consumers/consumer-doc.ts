@@ -599,6 +599,25 @@ export async function readWelcomeAccount(
   };
 }
 
+// ── readGuestLocale — the language a push is written in (MESITA-5826) ──────
+
+/** The guest's saved language (consumers.locale): one of GUEST_LOCALES, or
+ *  null when they never chose or the row is missing. A failed read is
+ *  reported, never read as "no choice". */
+export async function readGuestLocale(
+  admin: SupabaseClient,
+  consumerId: string,
+): Promise<{ ok: true; locale: GuestLocale | null } | { ok: false; error: string }> {
+  const { data, error } = await admin
+    .from("consumers")
+    .select("locale")
+    .eq("id", consumerId)
+    .maybeSingle();
+  if (error) return { ok: false, error: error.message };
+  const locale = (data as { locale?: unknown } | null)?.locale;
+  return { ok: true, locale: isGuestLocale(locale) ? locale : null };
+}
+
 // ── disconnectInstagram — Me › Instagram's Disconnect (MESITA-3052) ────────
 
 /** Takes the Instagram off the account: handle, follower count, verified

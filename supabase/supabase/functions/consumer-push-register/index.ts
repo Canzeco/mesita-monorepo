@@ -1,6 +1,9 @@
 // Supabase Edge Function — consumer-push-register
 //
-// The signed-in guest's own install. Body: { install_id, token }
+// The signed-in guest's own install. Body: { install_id, token, locale? }
+// `locale` is the phone's language (MESITA-5826): stored as en, es-MX or
+// pt-BR, or null when it has no catalog; a push to this device reads in it
+// when the guest saved no language of their own.
 // A guest id in the body is ignored. An empty token writes no row.
 // The test guest's token is not stored.
 // Once the token is saved, the guest's recent notifications that were
@@ -32,7 +35,7 @@ serveJson("consumer-push-register", async (req) => {
   const installId = text(bodyRes.body.install_id, 80);
   const token = text(bodyRes.body.token, 200);
   if (!installId || !token || testGuest) return json({ ok: true });
-  const { error } = await savePushToken(admin, user.id, installId, token);
+  const { error } = await savePushToken(admin, user.id, installId, token, bodyRes.body.locale);
   if (error) return json({ ok: false, error: "unavailable" }, 500);
   // Reservations and credits (MESITA-5757) in one catch-up, oldest first.
   runInBackground(offerUnsentPushes(admin, user.id, [reservationCatchUp, creditArrivedCatchUp, bonusReadyCatchUp]));

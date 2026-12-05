@@ -8,7 +8,8 @@
 // can miss the ring (MESITA-5566). Whether it goes out is the switch of its
 // event type (reservationEventType): reservation_made, reservation_finished or
 // reservation_needs_answer. The payload is the place name and the reservation
-// state. It never includes an amount, a token, or a link.
+// state. It never includes an amount, a token, or a link. The sentences, in
+// the guest's language, are ../notifications/push-text.ts (MESITA-5826).
 //
 // The catch-up (a device registering) offers the newest row of each
 // reservation of the last day, unless the table no longer stands (the guest
@@ -28,49 +29,44 @@ import {
   sendPush,
 } from "../notifications/push.ts";
 import type { PushEventType } from "../notifications/policy.ts";
+import { type PushLocale, pushText, type PushTextKey } from "../notifications/push-text.ts";
 import { changeIsOpen } from "./reservation-change.ts";
 import { readTicket } from "./reservation-doc.ts";
 import { offerOpen } from "./reservation-negotiation.ts";
 
 export { OFFER_MAX, OFFER_WINDOW_HOURS };
 
-// What the place did, in the guest's words: the sentences Me › Notifications
-// shows (web-consumer components/consumer/notification-row.tsx), so the locked
-// screen and the list say the same thing. English, the app's one active
-// language; when the guest's language is stored, both read it from a catalog.
-function outcomeSentence(outcome: string): string {
-  switch (outcome) {
-    case "made":
-      return "is being asked for your table.";
-    case "confirmed":
-      return "confirmed your table.";
-    case "declined":
-      return "couldn't take your table.";
-    case "counter_offer":
-      return "offered another time.";
-    case "change_proposed":
-      return "asked to change your table.";
-    case "unreachable":
-      return "didn't answer when Mesita called.";
-    case "unresolved":
-      return "didn't confirm your table yet.";
-    case "place_cancelled":
-      return "cancelled your table.";
-    default:
-      return "updated your reservation.";
-  }
+/** The outcomes that have a sentence of their own in ../notifications/push-text.ts;
+ *  any other reads "updated your reservation". */
+const OUTCOME_KEYS = {
+  made: "reservation.made",
+  confirmed: "reservation.confirmed",
+  declined: "reservation.declined",
+  counter_offer: "reservation.counter_offer",
+  change_proposed: "reservation.change_proposed",
+  unreachable: "reservation.unreachable",
+  unresolved: "reservation.unresolved",
+  place_cancelled: "reservation.place_cancelled",
+} as const satisfies Record<string, PushTextKey>;
+
+/** What the place did, in the guest's words: the sentences Me › Notifications
+ *  shows (each app's notification row), so the locked screen and the list say
+ *  the same thing, in the guest's language (MESITA-5826). */
+function outcomeKey(outcome: string): (typeof OUTCOME_KEYS)[keyof typeof OUTCOME_KEYS] | "reservation.other" {
+  return Object.hasOwn(OUTCOME_KEYS, outcome) ? OUTCOME_KEYS[outcome as keyof typeof OUTCOME_KEYS] : "reservation.other";
 }
 
-/** The locked-screen text: the place's name over what it did. The state word
- *  travels in `data` only, for the app to read. */
-export function reservationPushMessage(placeName: string | null, outcome: string): PushMessage {
+/** The locked-screen text: the place's name over what it did, in `locale`.
+ *  The name is never translated. The state word travels in `data` only, for
+ *  the app to read. */
+export function reservationPushMessage(placeName: string | null, outcome: string, locale: PushLocale = "en"): PushMessage {
   const name = (placeName ?? "").trim().slice(0, 80);
   const data: Record<string, string> = { state: outcome.slice(0, 40) };
   if (name && name !== "(unnamed)") data.place_name = name;
-  const sentence = outcomeSentence(outcome);
+  const key = outcomeKey(outcome);
   return data.place_name
-    ? { title: data.place_name, body: sentence[0].toUpperCase() + sentence.slice(1), data }
-    : { title: "Mesita", body: `The place ${sentence}`, data };
+    ? { title: data.place_name, body: pushText(locale, key), data }
+    : { title: "Mesita", body: pushText(locale, `${key}.unnamed`), data };
 }
 
 /** Which switch an outcome's push answers to (policy.ts): the guest made it;
@@ -125,7 +121,7 @@ export function reservationPushEvent(n: PushNotice): PushEvent {
     consumerId: n.consumerId,
     eventType: reservationEventType(n.outcome),
     subjectId: n.reservationId,
-    message: reservationPushMessage(n.placeName, n.outcome),
+    message: (locale) => reservationPushMessage(n.placeName, n.outcome, locale),
   };
 }
 

@@ -1,8 +1,10 @@
+import { getLocales } from "expo-localization";
 import { z } from "zod";
 
 import { callEdge } from "@/lib/edge";
 import { plain } from "@/lib/storage";
 
+import { deviceLanguage } from "./i18n/language";
 import { installId } from "./install";
 
 const PENDING = "mesita.push.drop";
@@ -32,12 +34,19 @@ export async function retryDropPush(): Promise<void> {
   }
 }
 
+/** Register this install's push token with the phone's language
+ *  (MESITA-5826): its first language that has a catalog, else English. A
+ *  push reads in the guest's saved language, else this one, else English. */
 export async function registerPush(token: string): Promise<void> {
   const trimmed = token.trim();
   if (!trimmed) return;
   await callEdge(
     "consumer-push-register",
-    { install_id: await installId(), token: trimmed },
+    {
+      install_id: await installId(),
+      token: trimmed,
+      locale: deviceLanguage(getLocales().map((l) => l.languageTag)),
+    },
     none,
     { mutation: true },
   );
