@@ -1,4 +1,8 @@
+"use client";
+
+import type { TFunction } from "i18next";
 import { DefaultAvatar, SizedImg } from "@mesita/place-profile";
+import { useLocale, useT } from "@/i18n/useT";
 import { CARD_BUTTON_BOX } from "@/components/consumer/place-card";
 import type { PlaceLikes } from "@/lib/api/places";
 import { cn } from "@/lib/utils";
@@ -6,13 +10,15 @@ import { cn } from "@/lib/utils";
 /** The sentence beside the faces, and the bar's accessible label (MESITA-5687):
  *  "Ana likes this" · "Ana and 1 other like this" · "Ana and 7,012 others like
  *  this". Null when the answer names no lead (an older answer, or a lead who
- *  gave no first name): the bar then reads as it did before the name. */
-export function likesSentence(likes: PlaceLikes): string | null {
+ *  gave no first name): the bar then reads as it did before the name.
+ *  IN THE GUEST'S LANGUAGE (MESITA-5818): `home.likes.*` of the catalogs, a
+ *  plural form per language, the number written the language's way. */
+export function likesSentence(likes: PlaceLikes, t: TFunction, locale = "en-US"): string | null {
   const name = likes.lead?.name?.trim();
   if (!name) return null;
   const others = Math.max(0, Math.trunc(likes.total) - 1);
-  if (others === 0) return `${name} likes this`;
-  return `${name} and ${others.toLocaleString("en-US")} ${others === 1 ? "other" : "others"} like this`;
+  if (others === 0) return t("home.likes.one", { name });
+  return t("home.likes.others", { name, count: others, others: others.toLocaleString(locale) });
 }
 
 /**
@@ -31,14 +37,16 @@ export function likesSentence(likes: PlaceLikes): string | null {
  * link: a tap falls through to the card's stretched link and opens the place.
  */
 export function HomeLikesBar({ likes }: { likes: PlaceLikes }) {
+  const t = useT();
+  const locale = useLocale();
   const faces = likes.faces.slice(0, 3);
   if (faces.length === 0) return null;
-  const sentence = likesSentence(likes);
+  const sentence = likesSentence(likes, t, locale === "en" ? "en-US" : locale);
   return (
     <span
       className={cn(CARD_BUTTON_BOX, "pointer-events-none flex min-w-0 items-center gap-1.5")}
       role="img"
-      aria-label={sentence ?? `Liked by ${likes.total} ${likes.total === 1 ? "person" : "people"}`}
+      aria-label={sentence ?? t("home.likes.label", { count: likes.total })}
       data-home-likes={likes.total}
     >
       <span className="flex shrink-0 items-center -space-x-1.5" aria-hidden>
@@ -65,7 +73,7 @@ export function HomeLikesBar({ likes }: { likes: PlaceLikes }) {
         })}
       </span>
       <span className="text-foreground min-w-0 truncate text-xs font-semibold">
-        {sentence ?? (likes.total === 1 ? "likes this" : "like this")}
+        {sentence ?? t("home.likes.noName", { count: likes.total })}
       </span>
     </span>
   );

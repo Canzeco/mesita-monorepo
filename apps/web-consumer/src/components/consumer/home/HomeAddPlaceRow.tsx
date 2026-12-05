@@ -4,6 +4,7 @@ import { Zap } from "lucide-react";
 import { href } from "@/lib/routes/href";
 import { useOpenPlaceHref } from "@/lib/use-open-place-href";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
 
 /**
  * ADD A PLACE BETWEEN HOME'S BATCHES (Pato, 2026-11-30, MESITA-5257: "wrong
@@ -18,6 +19,7 @@ export function HomeAddPlaceRow({
 }: {
   at: { lat: number; lng: number } | null;
 }) {
+  const t = useT();
   const go = useOpenPlaceHref();
   const add = () => {
     const q = at
@@ -40,10 +42,10 @@ export function HomeAddPlaceRow({
       >
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="truncate text-base leading-tight font-semibold">
-            Not on Mesita yet?
+            {t("home.addPlace.notYet")}
           </span>
           <span className="text-paper/70 line-clamp-2 text-sm leading-snug">
-            Add it, and an AI builds its profile
+            {t("home.addPlace.aiBuilds")}
           </span>
         </span>
         <span className="bg-paper text-foreground flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition group-active:scale-[0.96]">
@@ -65,6 +67,7 @@ export function AddPlaceBar({
   onAdd: () => void;
   className?: string;
 }) {
+  const t = useT();
   return (
     <button
       type="button"
@@ -75,7 +78,9 @@ export function AddPlaceBar({
         className,
       )}
     >
-      <span className="truncate text-sm font-semibold">Not on Mesita yet?</span>
+      <span className="truncate text-sm font-semibold">
+        {t("home.addPlace.notYet")}
+      </span>
       <span className="bg-paper text-foreground flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition group-active:scale-[0.96]">
         <Zap aria-hidden className="h-4 w-4 fill-current" strokeWidth={2} />
         Add a place

@@ -27,6 +27,8 @@ import {
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { PRIMARY_BUTTON_CLASS, SHEET_TITLE_CLASS } from "@/lib/ui-classes";
 import { cn, errMsg } from "@/lib/utils";
+import i18n from "@/i18n/config";
+import { useT } from "@/i18n/useT";
 
 type Shown = ReturnView | { kind: "failed"; line: string };
 
@@ -37,6 +39,7 @@ export function PlaceCreateReturn({
   rowId: string;
   cancelled: boolean;
 }) {
+  const t = useT();
   const supabase = useBrowserSupabase();
   const router = useRouter();
   const [shown, setShown] = useState<Shown>({ kind: "poll" });
@@ -68,7 +71,7 @@ export function PlaceCreateReturn({
         if (live)
           setShown({
             kind: "failed",
-            line: errMsg(err, "We couldn't find this payment."),
+            line: errMsg(err, i18n.t("search.return.notFound")),
           });
       }
     };
@@ -84,7 +87,7 @@ export function PlaceCreateReturn({
 
   const missing = !rowId;
   const view: Shown = missing
-    ? { kind: "failed", line: "We couldn't find this payment." }
+    ? { kind: "failed", line: t("search.return.notFound") }
     : shown;
 
   return (
@@ -102,12 +105,12 @@ export function PlaceCreateReturn({
       >
         {view.kind === "poll" || view.kind === "open" ? (
           <>
-            <Spinner size="lg" label="Confirming your payment" />
+            <Spinner size="lg" label={t("search.return.confirming")} />
             <p className={cn(SHEET_TITLE_CLASS, "mt-5")}>
-              Confirming your payment…
+              {t("search.return.confirmingNow")}
             </p>
             <p className="text-muted-foreground mt-1.5 max-w-xs text-sm">
-              This takes a few seconds.
+              {t("search.return.fewSeconds")}
             </p>
           </>
         ) : (
@@ -116,7 +119,7 @@ export function PlaceCreateReturn({
               tone={view.kind === "failed" ? "error" : view.tone}
             />
             <p className={cn(SHEET_TITLE_CLASS, "mt-5")}>
-              {view.kind === "failed" ? "Something went wrong" : view.title}
+              {view.kind === "failed" ? t("search.return.wrong") : view.title}
             </p>
             <p className="text-muted-foreground mt-1.5 max-w-xs text-sm leading-relaxed">
               {view.line}

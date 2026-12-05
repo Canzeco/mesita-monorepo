@@ -115,6 +115,7 @@ import { HomeAddPlaceRow } from "./HomeAddPlaceRow";
 import { useLiveReservations } from "@/lib/use-live-reservations";
 import { useActiveLocation } from "@/lib/active-location";
 import { cn, errMsg } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
 
 // Social is the second tab, and a big one: it loads when that tab first
 // opens, not with Places (MESITA-3014). The row skeleton stands in.
@@ -387,6 +388,7 @@ const familyKeySet: ReadonlySet<string> = new Set(
 );
 
 export function CatalogRails() {
+  const t = useT();
   const supabase = useBrowserSupabase();
   const viewer = useViewer();
   // The guest's live tables, by place: a row with one wears the red badge
@@ -1117,7 +1119,7 @@ export function CatalogRails() {
               data-places-reload
             >
               {reloading ? (
-                <Spinner label="Loading new places" />
+                <Spinner label={t("home.catalog.loadingNew")} />
               ) : (
                 <div
                   aria-hidden
@@ -1199,7 +1201,7 @@ export function CatalogRails() {
             className="flex aspect-[4/1] w-full list-none items-center justify-center"
             data-places-more
           >
-            <Spinner label="Loading more places" />
+            <Spinner label={t("home.catalog.loadingMore")} />
           </li>
         ) : null}
       </ul>
@@ -1220,8 +1222,8 @@ export function CatalogRails() {
       saved.length === 0 ? (
         <EmptyState
           icon={Heart}
-          title="Nothing saved yet"
-          description="Tap the heart on a place and it lands here."
+          title={t("home.catalog.savedEmptyTitle")}
+          description={t("home.catalog.savedEmptyLine")}
         />
       ) : (
         tiles(saved, SAVED_LABEL, false)
@@ -1238,8 +1240,8 @@ export function CatalogRails() {
     return shell(
       <EmptyState
         icon={Compass}
-        title="Couldn't load the catalog"
-        description="Tonight's places didn't come back. Try again in a moment."
+        title={t("home.catalog.failedTitle")}
+        description={t("home.catalog.failedLine")}
         action={{ label: "Try again", onClick: () => setRetry((n) => n + 1) }}
       />,
     );
@@ -1258,14 +1260,14 @@ export function CatalogRails() {
   const empty = isEveryFamily(chip) ? (
     <EmptyState
       icon={Compass}
-      title="No places yet"
-      description="Check back soon."
+      title={t("home.catalog.emptyTitle")}
+      description={t("home.catalog.emptyLine")}
     />
   ) : (
     <EmptyState
       icon={Compass}
-      title={`Nothing in ${familyLabel} here yet`}
-      description="Try another family, or another location."
+      title={t("home.catalog.familyEmptyTitle", { family: familyLabel })}
+      description={t("home.catalog.familyEmptyLine")}
     />
   );
 
