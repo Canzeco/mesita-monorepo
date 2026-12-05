@@ -4,7 +4,7 @@ import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 
 import { onRefusal, type Refusal } from "@/lib/edge";
-import { dropPushInstall, retryDropPush } from "@/lib/push";
+import { dropPushInstall, resumePush, retryDropPush } from "@/lib/push";
 import { followDevice, forgetReads, keepReads } from "@/lib/query";
 import { report } from "@/lib/report";
 import { dropSession, followAppState, storedGuestId, supabase } from "@/lib/supabase";
@@ -82,10 +82,17 @@ export function expire(): Promise<void> {
   return leave(i18n.t("signIn.signedOut"));
 }
 
+/** Unregisters this install first, after any registration already on the
+ *  wire, so the server keeps no token of this member (MESITA-5928). No
+ *  registration is sent until the session is gone. */
 export async function signOut(): Promise<void> {
   forgetTarget();
   await dropPushInstall().catch(() => undefined);
-  return leave(null);
+  try {
+    await leave(null);
+  } finally {
+    resumePush();
+  }
 }
 
 export async function deleteAccount(): Promise<void> {

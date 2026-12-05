@@ -18,9 +18,16 @@
 // The place hears one message per tick (MESITA-5892): both sweeps gather the
 // places whose tickets they ended, and the tick tells each place once at the
 // end, { kind: "bill" } with no id, never once per ticket.
+//
+// THE EXACT END (MESITA-5940): a minute between ticks let a quiet side end up
+// to a minute after its grace. After its tick the function answers at once and
+// stays on in the background (followBillsDue) until just before the next one:
+// it asks when the next running ticket is due (nextBillDueMs: its clock, or a
+// watched side's silence plus its grace), waits until that moment and sweeps
+// again, so a quiet side ends within about a second of its stated time.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { sweepBills, sweepSilentBills } from "./pay-bill.ts";
+import { nextBillDueMs, sweepBills, sweepSilentBills } from "./pay-bill.ts";
 import { tellPlaces } from "../business/place-live.ts";
 import { errorMessage } from "../core/errors.ts";
 
@@ -69,4 +76,45 @@ export async function runBillsSweep(deps: SweepDeps): Promise<SweepReport> {
   }
   report.ms = deps.now() - started;
   return report;
+}
+
+/** How long after its tick the function keeps waiting for a due ticket: the
+ *  next tick, a minute after this one, takes over from there. */
+export const FOLLOW_WINDOW_MS = 55_000;
+/** A sweep runs this long after the due moment, so the silence has reached
+ *  the grace on the database's clock too. */
+export const DUE_SLACK_MS = 500;
+/** At most this many follow-up sweeps per tick. */
+export const FOLLOW_MAX_SWEEPS = 30;
+
+export type FollowDeps = SweepDeps & {
+  /** The next due moment after `nowMs`; nextBillDueMs by default. */
+  nextDue?: (nowMs: number) => Promise<number | null>;
+  sleep?: (ms: number) => Promise<void>;
+};
+
+/** After a tick started at `startedMs`: wait for each ticket due before the
+ *  window closes and sweep at its moment. Returns the follow-up reports. A
+ *  failed lookup stops the follow-up; the next tick sweeps everything due. */
+export async function followBillsDue(deps: FollowDeps, startedMs: number): Promise<SweepReport[]> {
+  const nextDue = deps.nextDue ?? ((nowMs: number) => nextBillDueMs(deps.admin, deps.livemode, nowMs));
+  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  const until = startedMs + FOLLOW_WINDOW_MS;
+  const reports: SweepReport[] = [];
+  while (reports.length < FOLLOW_MAX_SWEEPS) {
+    let due: number | null;
+    try {
+      due = await nextDue(deps.now());
+    } catch (err) {
+      console.error("[bills-sweep] next due", errorMessage(err));
+      break;
+    }
+    if (due === null || due + DUE_SLACK_MS > until) break;
+    const wait = due + DUE_SLACK_MS - deps.now();
+    if (wait > 0) await sleep(wait);
+    const report = await runBillsSweep(deps);
+    reports.push(report);
+    if (report.timer.ended + report.silent.ended > 0) console.log("[bills-sweep] on time", JSON.stringify(report));
+  }
+  return reports;
 }

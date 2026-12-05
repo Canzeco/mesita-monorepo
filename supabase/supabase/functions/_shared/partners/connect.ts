@@ -56,12 +56,11 @@ import { isAllowedReturnUrl, type StripeCall, StripeError } from "../integration
 import { partnerStripeStatus, type PartnerStripeStatus } from "./admin.ts";
 import {
   PARTNER_COLUMNS,
-  partnerCodeView,
   type PartnerCodeView,
   type PartnerRow,
   partnersNotAvailable,
   readPartner,
-  readPartnerCodes,
+  readPartnerCodeView,
 } from "./reads.ts";
 
 /** The partner's account country: the program runs in Mexico, and Stripe
@@ -301,7 +300,9 @@ async function findOrCreateAccount(
  *
  *  partner_code (MESITA-5743, reads.ts partnerCodeView): the live code with
  *  its expiry, or else the last one with why it ended (status expired or
- *  deactivated, ended_at); null when the guest never had one.
+ *  deactivated, ended_at); null when the guest never had one. A code in its
+ *  renewal grace that renews reads active with the date the roll will write
+ *  (MESITA-5934).
  *
  *  partner is true while the guest is in the program; deactivated is true
  *  when they were in it and left (or were removed), so the console says so
@@ -319,7 +320,7 @@ export async function answerPartnerGet(deps: PartnerDeps, user: AuthedUser, now:
   let code: PartnerCodeView | null = null;
   try {
     partner = await readPartner(admin, user.id);
-    if (partner) code = partnerCodeView(await readPartnerCodes(admin, partner.id), now, partner.deactivated_at);
+    if (partner) code = await readPartnerCodeView(admin, partner.id, now, partner.deactivated_at);
   } catch (err) {
     console.error(`[consumer-partner-get] ${user.id}: ${errorMessage(err)}`);
     return json({ ok: false, error: "Partners could not be read" }, 500);
