@@ -31,8 +31,9 @@
 //                                            (`admin_pay_off`) sits above it:
 //                                            while set this one reads Off and
 //                                            is locked, with the reason. Then
-//                                            cash waiting for Received; no
-//                                            waiter codes since MESITA-5464
+//                                            cash waiting for Received, then
+//                                            the waiter codes (./WaiterCodes,
+//                                            MESITA-5796)
 // A SWITCH SAVES AT ONCE (business-payment-set, one key a call): pending
 // while it saves; a refusal (a code from the server) leaves it where it was
 // and shows the server's sentence; an unknown outcome (no answer, or 500
@@ -53,6 +54,7 @@ import { Card } from "@/components/shell/Page";
 import { ACTION, CONTROLS, QUIET, ROW, ROWS, STACK, STACK_TEXT, TEXT, VALUE } from "./rows";
 import { openStripe, STRIPE_CHECKING, StripeRow } from "./StripeRow";
 import { VoucherSplit } from "./VoucherSplit";
+import { WaiterCodes } from "./WaiterCodes";
 import { headline, type CreditLineView } from "@/lib/credit-lines";
 import { Switch } from "@/components/ui/config";
 import { ERROR_BOX_CLASS, PILL_BUTTON_CLASS } from "@/lib/ui-classes";
@@ -437,6 +439,8 @@ export function PaymentsPanel({
               ))}
             </ul>
           ) : null}
+          {/* The owner's waiter codes (MESITA-5796): its own component, this box only mounts it. */}
+          <WaiterCodes placeId={placeId} canEdit={canEdit} payBillOn={payBill.on} />
           <footer className={FOOT} data-waiter-charge>
             <p>Credit a guest holds here pays the bill first; the tip is always paid by card or cash.</p>
           </footer>
