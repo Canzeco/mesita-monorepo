@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { type NewLine, type RequestDeps, requestCreditLine } from "./credit-line-request.ts";
-import { CREDIT_LINE_ERRORS, type CreditLineRow, lineViews, parseCreditLineRequest } from "./credit-lines.ts";
+import { CREDIT_LINE_ERRORS, CREDIT_TERMS_VERSION, type CreditLineRow, lineViews, parseCreditLineRequest } from "./credit-lines.ts";
 import { checkQuestionnaire, type StoredQuestionnaire } from "./credit-questionnaire.ts";
 import { ANSWERS } from "./credit-questionnaire.test.ts";
 
@@ -47,7 +47,7 @@ function deps(over: Partial<RequestDeps> = {}): RequestDeps & { inserted: NewLin
       inserted.push(r);
       return Promise.resolve(row({ ...r, fx_rate: r.fx_rate, id: "44444444-4444-4444-8444-444444444444" }));
     },
-    terms: { version: "credit-2026-12", sha256: "a".repeat(64) },
+    terms: { version: CREDIT_TERMS_VERSION, sha256: "a".repeat(64) },
     fee: { min_bps: 200, max_bps: 1000, fee_bps: 500 },
     signer: { id: "55555555-5555-4555-8555-555555555555", email: "owner@example.com" },
     livemode: false,
@@ -66,10 +66,64 @@ Deno.test("request: a signed request freezes the rate, date, source, local amoun
     request_id: REQ, livemode: false, usd_cents: 100_000, currency: "MXN",
     fx_rate: "18.00000000", fx_date: "2026-12-02", fx_source: "ecb", local_cents: 1_800_000,
     fee_min_bps: 200, fee_max_bps: 1000, fee_bps: 500,
-    terms_version: "credit-2026-12", text_sha256: "a".repeat(64), status: "pending",
+    terms_version: CREDIT_TERMS_VERSION, text_sha256: "a".repeat(64), status: "pending",
     signed_by: "55555555-5555-4555-8555-555555555555", signed_by_email: "owner@example.com",
     questionnaire: null,
   });
+});
+
+// ── MESITA-5637: the terms a request signs say oldest line first ──
+// credit-2026-12 told places that redeemed credit frees their newest line
+// first; the ledger frees the oldest (MESITA-5590). The stored text is never
+// edited: a new version carries the corrected clause 4 and every request
+// signs it from the bump on.
+
+const MIGRATIONS = new URL("../../../migrations/", import.meta.url);
+function seeded(file: string, version: string): string {
+  const sql = Deno.readTextFileSync(new URL(file, MIGRATIONS));
+  const open = `('${version}', $terms$`;
+  const from = sql.indexOf(open);
+  const to = sql.indexOf("$terms$)", from + open.length);
+  if (from < 0 || to < 0) throw new Error(`${file} does not seed ${version}`);
+  return sql.slice(from + open.length, to);
+}
+async function sha256(text: string): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+const NEW_TERMS_MIGRATION = "20261218033700_credit_terms_oldest_line_first.sql";
+
+Deno.test("terms: the version a request signs is seeded, and its clause 4 says redeemed credit frees the oldest line first", () => {
+  assertEquals(CREDIT_TERMS_VERSION, "credit-2026-12-2");
+  const text = seeded(NEW_TERMS_MIGRATION, CREDIT_TERMS_VERSION);
+  assertEquals(
+    text.split("\n\n").find((p) => p.startsWith("4. ")),
+    "4. How lines fill. Your lines fill oldest first. Credit your guests redeem frees your oldest line first. This order applies to every line your place holds, including lines signed under earlier terms. When the credit your guests hold reaches the total of your lines, new sales pause until guests redeem or a new line is approved.",
+  );
+  assertEquals(text.includes("newest"), false);
+  assertEquals(text.startsWith(`Mesita credit line terms (version ${CREDIT_TERMS_VERSION})\n`), true, "the text names its own version");
+});
+
+Deno.test("terms: credit-2026-12 stays as places signed it, byte for byte; the new version changes the title and clause 4 only", async () => {
+  const signed = seeded("20261202060000_credit_lines.sql", "credit-2026-12");
+  assertEquals(await sha256(signed), "2941f6ee3d65bcf964f104a2301856c3c950cb7e45ed8a0b7ebdff2156a6bc5a");
+  const a = signed.split("\n\n"), b = seeded(NEW_TERMS_MIGRATION, CREDIT_TERMS_VERSION).split("\n\n");
+  assertEquals(a.length, b.length);
+  assertEquals(a.flatMap((p, i) => (p === b[i] ? [] : [i])), [0, 4], "the title and clause 4");
+  assertEquals(a[4].includes("frees your newest line first"), true);
+});
+
+Deno.test("terms: the next request signs the current version whatever the place's earlier lines carry; a retry of one signed before replays what was signed then", async () => {
+  // The request reads no earlier line's version: a place with a live line at
+  // credit-2026-12 is not refused, and its new line carries the current text.
+  const d = deps();
+  const r = await requestCreditLine(d, ask);
+  assertEquals(r.ok && r.replay, false);
+  assertEquals([d.inserted.length, d.inserted[0].terms_version], [1, CREDIT_TERMS_VERSION]);
+  const before = row({ terms_version: "credit-2026-12" });
+  const again = deps({ byRequestId: () => Promise.resolve(before) });
+  assertEquals(await requestCreditLine(again, ask), { ok: true, replay: true, line: before });
+  assertEquals(again.inserted.length, 0, "nothing is signed again under the new text");
 });
 
 // ── MESITA-5598: the questionnaire's answers travel with the request ──

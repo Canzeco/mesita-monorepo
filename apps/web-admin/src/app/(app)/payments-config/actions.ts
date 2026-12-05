@@ -55,6 +55,10 @@ export type VoucherPrices = {
    *  multipliers; null when the server sent none (an older build, or the
    *  read failed), so the prices card stays read-only. */
   price_config: VoucherPriceConfig | null;
+  /** MESITA-5634: the stored prices' stamp, sent back with a price save so a
+   *  page never saves over prices it has not shown; null when the server sent
+   *  none (an older build, or the read failed). */
+  price_stamp: string | null;
   /** MESITA-5586: the save's ranges and Stripe's cap; null from an older build. */
   price_limits: VoucherPriceLimits | null;
 };
@@ -71,7 +75,7 @@ function previewOrderOf(v: unknown): string[] | null {
 export async function getVoucherPrices(): Promise<ActionResult<VoucherPrices>> {
   const r = await efInvoke<VoucherPrices>("admin-voucher-prices-get", {});
   if (!r.ok) return { ok: false, error: r.error };
-  return { ok: true, currencies: r.data.currencies ?? [], fee_bps: r.data.fee_bps ?? 0, fee_range: r.data.fee_range ?? null, vouchers: r.data.vouchers ?? [], currency_list: r.data.currency_list ?? [], unsupported: r.data.unsupported ?? [], cashback_defaults: readDefaults(r.data.cashback_defaults), preview_order: previewOrderOf(r.data.preview_order), price_config: readPriceConfig(r.data.price_config), price_limits: readPriceLimits(r.data.price_limits) };
+  return { ok: true, currencies: r.data.currencies ?? [], fee_bps: r.data.fee_bps ?? 0, fee_range: r.data.fee_range ?? null, vouchers: r.data.vouchers ?? [], currency_list: r.data.currency_list ?? [], unsupported: r.data.unsupported ?? [], cashback_defaults: readDefaults(r.data.cashback_defaults), preview_order: previewOrderOf(r.data.preview_order), price_config: readPriceConfig(r.data.price_config), price_stamp: typeof r.data.price_stamp === "string" && r.data.price_stamp ? r.data.price_stamp : null, price_limits: readPriceLimits(r.data.price_limits) };
 }
 
 /** MESITA-5145: the Pay Bill offer's last 30 days (admin-bill-offer-stats-get).
@@ -142,21 +146,31 @@ export async function savePreviewOrder(order: string[]): Promise<ActionResult<{ 
   return { ok: true, preview_order: saved };
 }
 
+/** What the prices card says when its save is refused as stale (MESITA-5634). */
+const PRICES_CHANGED = "Someone else changed the voucher prices since this page loaded. Nothing was saved. Reload to see the current prices, then save again.";
+
 /** MESITA-5586: saves the voucher prices alone (the bonuses, the order and
  *  the fee stay as saved): the base per currency and the four multipliers. A
  *  broken rule answers 400 `invalid_prices` with the sentence naming it,
  *  shown as is. The answer must carry the prices just sent: an Edge Function
  *  from before MESITA-5586 ignores the keys and answers ok, which would read
- *  "Saved" with nothing stored. */
-export async function saveVoucherPrices(c: VoucherPriceConfig): Promise<ActionResult<{ price_config: VoucherPriceConfig }>> {
-  const body = { voucher_base_cents: c.voucher_base_cents, ...Object.fromEntries(PRICE_MULT_FIELDS.map((f) => [f, c[f]])) };
-  const r = await efInvoke<{ cashback_defaults: unknown }>("admin-cashback-defaults-save", body);
-  if (!r.ok) return { ok: false, error: r.error };
+ *  "Saved" with nothing stored.
+ *  MESITA-5634: `stamp` is the `price_stamp` the page last read (the load, or
+ *  its own last save). The server refuses a save whose stamp is not the
+ *  stored prices' (another admin saved since) with 409 `config_conflict` and
+ *  writes nothing; the answer's `price_stamp` is the next save's. */
+export async function saveVoucherPrices(c: VoucherPriceConfig, stamp: string | null): Promise<ActionResult<{ price_config: VoucherPriceConfig; price_stamp: string | null }>> {
+  const body = { voucher_base_cents: c.voucher_base_cents, ...Object.fromEntries(PRICE_MULT_FIELDS.map((f) => [f, c[f]])), expected_price_stamp: stamp };
+  const r = await efInvoke<{ cashback_defaults: unknown; price_stamp?: unknown }>("admin-cashback-defaults-save", body);
+  if (!r.ok) {
+    if (r.status === 409 || r.code === "config_conflict") return { ok: false, error: PRICES_CHANGED };
+    return { ok: false, error: r.error };
+  }
   const saved = readPriceConfig(r.data.cashback_defaults);
   if (!saved || !samePrices(saved, c)) {
     return { ok: false, error: "Not saved: the server is still updating. Try again in a few minutes." };
   }
-  return { ok: true, price_config: saved };
+  return { ok: true, price_config: saved, price_stamp: typeof r.data.price_stamp === "string" && r.data.price_stamp ? r.data.price_stamp : null };
 }
 
 /** MESITA-5409: saves the fee range alone (the package stays as saved).

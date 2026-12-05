@@ -35,6 +35,12 @@
 //                     refund or a lost dispute took is spread over the rows
 //                     in order (spreadGone), each row's cumulative share to
 //                     the refund RPC; a single row reads exactly as before
+//   Mesita's fee      (MESITA-5609) after a refund or a lost dispute on a
+//                     voucher charge that carried it, what Stripe returned
+//                     of the fee is read from Stripe and written on the rows
+//                     (fee.ts recordFeeReturned). A refund the place made on
+//                     its own Stripe account and a lost dispute return none,
+//                     so none is recorded; a charge with no fee reads nothing
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { snapshotFromStripe, updateAccountByStripeId } from "../business/payments.ts";
@@ -46,6 +52,7 @@ import { timingSafeEqual } from "../core/timing-safe-equal.ts";
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
 import { fromStripeAmount } from "./money.ts";
 import { recordStripeFee, stripeFeeStore } from "./stripe-fee.ts";
+import { type FeeLedgerRow, recordFeeReturned } from "./fee.ts";
 import { availableAtFor, type CreditPart } from "./wallet.ts";
 import { recheckLimitAtSettle } from "./vouchers.ts";
 import { errorMessage } from "../core/errors.ts";
@@ -339,6 +346,21 @@ async function refundGone(
   return await refundRow(admin, row, gone, reason);
 }
 
+/** What Stripe returned of Mesita's fee on a voucher charge, written on its
+ *  rows (MESITA-5609). `feeRef` is the charge's application_fee: none (every
+ *  charge while collect_fee is off) reads nothing, here or at Stripe. A
+ *  failure throws: the event answers 500 and Stripe retries. */
+async function feeReturned(deps: EventDeps, row: LedgerRow, pi: string, feeRef: unknown): Promise<{ fee_returned_cents?: number }> {
+  if (row.kind !== "purchase" || !idOfField(feeRef)) return {};
+  const rows = await purchasesByPaymentIntent<FeeLedgerRow & { amount_cents: number }>(
+    deps.admin,
+    pi,
+    "id, amount_cents, application_fee_cents, fee_collected, currency",
+  );
+  const cents = await recordFeeReturned(deps.admin, deps.stripe, feeRef, rows);
+  return cents === null ? {} : { fee_returned_cents: cents };
+}
+
 /** The purchase rows a dispute's PaymentIntent names (a basket: several). */
 type DisputedPurchase = { id: string; amount_cents: number; voucher: string | null };
 
@@ -467,12 +489,24 @@ async function dispatch(
       // refund would read as already applied (MESITA-3460).
       const chargeId = idOfField(obj.id);
       const lost = obj.disputed === true && chargeId ? await lostDisputeCents(deps.stripe, event.account as string, chargeId) : 0;
-      // The refund RPC also writes the refunded share of Mesita's fee
-      // (MESITA-3461): a refunded part is never billed.
+      // On a charge with no fee at it, the refund RPC also writes the
+      // refunded share of Mesita's fee (MESITA-3461).
       const res = await refundGone(admin, row, pi, goneCents(obj, amountRefunded, lost));
+      // MESITA-5609: on a charge that carried the fee, what Stripe returned
+      // of it, whoever made the refund: Mesita's own returned its share, one
+      // made on the place's Stripe account returned none. After the refund
+      // RPC and on every delivery, so a retry still records it.
+      const fee = await feeReturned(deps, row, pi, obj.application_fee);
       return {
         status: 200,
-        body: { ok: true, [`${row.kind}_id`]: row.id, outcome: res.outcome ?? "applied", status: res.status ?? null, ...(res.basket ? { basket: res.basket } : {}) },
+        body: {
+          ok: true,
+          [`${row.kind}_id`]: row.id,
+          outcome: res.outcome ?? "applied",
+          status: res.status ?? null,
+          ...(res.basket ? { basket: res.basket } : {}),
+          ...fee,
+        },
       };
     }
 
@@ -526,6 +560,9 @@ async function dispatch(
       }
       const refunded = typeof charge.amount_refunded === "number" ? charge.amount_refunded : 0;
       const res = await refundGone(admin, row, pi as string, goneCents(charge, refunded, disputed), "dispute_lost");
+      // MESITA-5609: a lost dispute returns no application fee; the ledger
+      // keeps what Stripe says it returned (an earlier refund's share, or 0).
+      const fee = await feeReturned(deps, row, pi as string, charge.application_fee);
       // MESITA-5578: the reversal first (it reads Available, which a hold
       // does not lower), then the hold ends: the held credit is never
       // spendable in between, and the guest never loses it twice.
@@ -539,6 +576,7 @@ async function dispatch(
           status: res.status ?? null,
           reason: "dispute_lost",
           ...(res.basket ? { basket: res.basket } : {}),
+          ...fee,
         },
       };
     }

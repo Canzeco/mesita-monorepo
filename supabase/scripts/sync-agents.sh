@@ -9,6 +9,10 @@
 #      Then wait until the deployed webhook-elevenlabs-post-call answers this
 #      checkout's door version, so mode webhook never creates a webhook the
 #      live door cannot check (MESITA-5620).
+#      Then wait until every deployed agent-* function answers this
+#      checkout's tool door version: mode webhook takes the agents' secrets
+#      out of app_config, and a function still on older code would refuse
+#      every tool call once they are gone (MESITA-5623).
 #   3. Run the sync: fleet → phones → knowledge → workflows → tests →
 #      inspect → webhook (phones binds every line to the inbound agent;
 #      webhook points the workspace post-call webhook at this project,
@@ -54,6 +58,9 @@ want=""
 want_door=""
 [ "$TESTS_ONLY" = 1 ] || want_door=$(cd "$fns" && deno eval --quiet 'import { POST_CALL_DOOR_VERSION } from "./_shared/reservations/reservationist/post-call-webhook.ts"; console.log(POST_CALL_DOOR_VERSION)')
 [ "$TESTS_ONLY" = 1 ] || echo "main post-call door: $want_door"
+want_tool_door=""
+[ "$TESTS_ONLY" = 1 ] || want_tool_door=$(cd "$fns" && deno eval --quiet 'import { AGENT_TOOL_DOOR_VERSION } from "./_shared/core/agent-secrets.ts"; console.log(AGENT_TOOL_DOOR_VERSION)')
+[ "$TESTS_ONLY" = 1 ] || echo "main agent tool door: $want_tool_door"
 
 # The management API answers a passing 502 now and then: try a few times.
 key=""
@@ -109,6 +116,35 @@ while :; do
     exit 1
   fi
   echo "deployed post-call door '${door:-none}' — waiting for the Supabase deploy"
+  sleep 30
+done
+
+# Mode webhook ends by taking the agents' two secrets out of app_config
+# (MESITA-5623). Supabase deploys the functions one by one over a minute or
+# more, so the sync function and the door being live says nothing of the
+# agent-* tools: each must be on this checkout's tool door first. A call with
+# no x-agent-secret is refused with 401 and `door` (agent-secrets.ts) before
+# any secret is read; older code answers no `door`. A function whose deploy
+# failed never answers it: the script stops here and the secrets stay put.
+agent_fns=$(cd "$fns" && ls -d agent-*/ | tr -d '/')
+[ -n "$agent_fns" ] || { echo "::error::no agent-* function in $fns"; exit 1; }
+while :; do
+  behind=""
+  for fn in $agent_fns; do
+    got=$(curl -sS --max-time 30 -X POST "https://${PROJECT_REF}.supabase.co/functions/v1/$fn" \
+      -H "Authorization: Bearer $key" -H "Content-Type: application/json" -d '{}' \
+      | jq -r '.door // empty' 2>/dev/null || true)
+    [ "$got" = "$want_tool_door" ] || behind="$behind $fn(${got:-none})"
+  done
+  if [ -z "$behind" ]; then
+    echo "every deployed agent tool door matches main (door $want_tool_door): $(printf '%s' "$agent_fns" | wc -l | tr -d ' ') functions"
+    break
+  fi
+  if [ "$SECONDS" -ge "$deadline" ]; then
+    echo "::error::agent tool door not at $want_tool_door after ${WAIT_SECS}s:$behind — no sync run, the secrets stay in app_config"
+    exit 1
+  fi
+  echo "agent tool door behind:$behind — waiting for the Supabase deploy"
   sleep 30
 done
 

@@ -73,7 +73,8 @@ function quietAdmin(): SupabaseClient {
   for (const m of ["select", "eq", "neq", "gte", "order", "limit"]) q[m] = () => q;
   q.maybeSingle = () => Promise.resolve({ data: null, error: null });
   q.then = (done: (v: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(done);
-  return { from: () => q } as unknown as SupabaseClient;
+  // The saved secret is read from Vault (MESITA-5623); here there is none.
+  return { from: () => q, rpc: () => Promise.resolve({ data: null, error: null }) } as unknown as SupabaseClient;
 }
 
 Deno.test("probe: when ElevenLabs hangs the card answers at the probe timeout, registration unverified", async () => {

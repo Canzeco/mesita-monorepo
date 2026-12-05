@@ -6,6 +6,7 @@ import { json } from "../core/http.ts";
 import { readBoostPlace } from "../premier/boost.ts";
 import { chunked } from "../core/postgrest.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
+import { readMoneyConfig } from "../wallet/money-config.ts";
 import { maskMonitorRow, type VoucherMoneyRow, withVoucherBreakdown } from "./monitor.ts";
 import { synthesizeGifts, synthesizeVisits, synthesizeVouchers, type GiftRow, type VisitRow, type VoucherRow } from "./monitor-analytics.ts";
 
@@ -80,6 +81,8 @@ export async function listMonitor(
     rows: rows.map(maskMonitorRow),
     next: s.next ?? null,
     ...(analytics ? { analytics: analytics.value } : {}),
+    // MESITA-5649: a voucher row has no refund; this line says who makes one.
+    ...(b.kind === "vouchers" ? { refund_note: (await readMoneyConfig(admin)).checkout_copy.staff_refund } : {}),
   });
 }
 
