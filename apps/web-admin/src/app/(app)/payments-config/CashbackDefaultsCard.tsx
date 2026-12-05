@@ -26,13 +26,18 @@ const pct = (bps: number) => `${bps / 100}%`;
 // In Business's words: the same rows its read-only table shows.
 const LINES: { key: PackageField; name: string; who: string; plus: boolean }[] = [
   { key: "returning_bps", name: "Cashback", who: "Every bill, on the part paid outside credits", plus: false },
-  { key: "welcome_bonus_bps", name: "Welcome", who: "A guest's first Small at each place, once (MX$100)", plus: true },
-  { key: "small_bonus_bps", name: "Small", who: "MX$100 · US$5", plus: true },
-  { key: "medium_bonus_bps", name: "Medium", who: "MX$1,000 · US$50", plus: true },
-  { key: "big_bonus_bps", name: "Big", who: "MX$10,000 · US$500", plus: true },
+  { key: "welcome_bonus_bps", name: "Welcome", who: "A guest's first time at each place, once", plus: true },
+  { key: "small_bonus_bps", name: "Small", who: "", plus: true },
+  { key: "medium_bonus_bps", name: "Medium", who: "", plus: true },
+  { key: "big_bonus_bps", name: "Big", who: "", plus: true },
 ];
 
-export function CashbackDefaultsCard({ initial }: { initial: CashbackDefaults | null }) {
+/** Each voucher's price in every selling currency ("$100.00MX · $5.00"),
+ *  from the server's catalog: the prices are configuration (MESITA-5586), so
+ *  none is written in this file. */
+export type PackagePriceLabels = Partial<Record<PackageField, string>>;
+
+export function CashbackDefaultsCard({ initial, priceLabels = {} }: { initial: CashbackDefaults | null; priceLabels?: PackagePriceLabels }) {
   const [saved, setSaved] = useState<CashbackDefaults | null>(initial);
   const [draft, setDraft] = useState<CashbackDefaults | null>(initial);
   const [error, setError] = useState<string | null>(null);
@@ -82,7 +87,7 @@ export function CashbackDefaultsCard({ initial }: { initial: CashbackDefaults | 
                 <Tr key={l.key} data-cashback-line={l.key}>
                   <Td className="font-semibold">{l.name}</Td>
                   <Td className="text-muted-foreground">
-                    {l.who}
+                    {[l.who, priceLabels[l.key]].filter(Boolean).join(" · ")}
                     {ruleErrors[l.key] ? (
                       <span className="text-destructive mt-1 block text-sm font-medium" role="alert" data-package-rule={l.key}>
                         {ruleErrors[l.key]}
