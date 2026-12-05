@@ -136,6 +136,19 @@ export const START_REFUSED: Record<string, string> = {
   partner_code_unavailable: "The code could not be checked. Try again.",
 };
 
+/** The page's own words for a refusal (MESITA-5900): the catalog's
+ *  `upgrade.refused.<code>` in the guest's language, the server's English
+ *  (START_REFUSED) as the default, else the catalog's `other`. */
+export function refusedKey(code: string | null | undefined): {
+  key: string;
+  defaultValue: string;
+} {
+  const english = code ? START_REFUSED[code] : undefined;
+  return english
+    ? { key: `upgrade.refused.${code}`, defaultValue: english }
+    : { key: "upgrade.refused.other", defaultValue: "Not for sale here now." };
+}
+
 export async function apiGetBoost(
   client: SupabaseClient,
   placeId: string,
@@ -223,47 +236,51 @@ export function packPrice(
   return moneyLabel(p.price_cents, p.currency || "USD");
 }
 
-/** "Nov 14". */
-export function shortDate(iso: string | null): string {
-  if (!iso) return "soon";
-  return new Date(iso).toLocaleDateString("en-US", {
+/** A plan's end date with its year, in the guest's language and in UTC like
+ *  the server's Checkout line: "Dec 3, 2027", "3 dic 2027", "3 de dez. de 2027". */
+export function planDate(iso: string, locale: string): string {
+  return new Date(iso).toLocaleDateString(dateLocale(locale), {
     month: "short",
     day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
   });
 }
 
-/** A plan's end date with its year, in the guest's language and in UTC like
- *  the server's Checkout line: "Dec 3, 2027", "3 dic 2027". */
-export function planDate(iso: string, locale: string): string {
-  return new Date(iso).toLocaleDateString(
-    isSpanish(locale) ? "es-MX" : "en-US",
-    {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-      timeZone: "UTC",
-    },
-  );
+/** The page's three languages (MESITA-5734): "es…" reads Spanish, "pt…"
+ *  Portuguese, any other English. */
+type PageLang = "en" | "es" | "pt";
+function pageLang(locale: string | null | undefined): PageLang {
+  const l = (locale ?? "").toLowerCase();
+  return l.startsWith("es") ? "es" : l.startsWith("pt") ? "pt" : "en";
 }
 
-const isSpanish = (locale: string | null | undefined) =>
-  (locale ?? "").toLowerCase().startsWith("es");
+const DATE_LOCALE: Record<PageLang, string> = {
+  en: "en-US",
+  es: "es-MX",
+  pt: "pt-BR",
+};
+const dateLocale = (locale: string | null | undefined) =>
+  DATE_LOCALE[pageLang(locale)];
 
 /** Only for a read that lacks the line (an older server): the server's
  *  default (_shared/wallet/checkout-copy.ts `place_no_refund`), never the
- *  live wording, which Admin › Offers edits. */
-const PLACE_NO_REFUND_FALLBACK = {
+ *  live wording, which Admin › Offers edits. Admin keeps the line in English
+ *  and Spanish only, so a Portuguese reader reads the default in Portuguese
+ *  (MESITA-5900: the page reads in one language), or the read's `pt` once
+ *  the server sends one. */
+const PLACE_NO_REFUND_FALLBACK: Record<PageLang, string> = {
   en: "No refunds once the place is added or the plan starts.",
   es: "No hay reembolsos una vez agregado el lugar o iniciado el plan.",
-} as const;
+  pt: "Sem reembolso depois que o lugar for adicionado ou o plano começar.",
+};
 
-/** The read's `no_refund` in the guest's language ("es…" reads Spanish, any
- *  other English), else the default. */
+/** The read's `no_refund` in the guest's language, else the default. */
 export function placeNoRefund(
   raw: unknown,
   locale: string | null | undefined,
 ): string {
-  const lang = isSpanish(locale) ? "es" : "en";
+  const lang = pageLang(locale);
   const w =
     raw && typeof raw === "object"
       ? (raw as Record<string, unknown>)[lang]
@@ -273,18 +290,40 @@ export function placeNoRefund(
     : PLACE_NO_REFUND_FALLBACK[lang];
 }
 
-/** The tier the place runs now and the day it ends: the latest end among its
- *  running days of that tier. Null on Free or with no row of that tier (a
- *  read from before the days). */
+/** The tier the place runs now and the day the days running now end
+ *  (MESITA-5900): the row of that tier running at `now`, carried on through
+ *  every row of that tier that starts by its end (a renewal queued behind
+ *  it), and stopped at a gap, so a later grant after a gap never moves the
+ *  date. Null on Free or with no row of that tier (a read from before the
+ *  days). */
 export function currentPlan(
   boost: Pick<PlaceBoost, "level" | "refill">,
+  now: number = Date.now(),
 ): { tier: 1 | 2; ends_at: string } | null {
   if (boost.level !== 1 && boost.level !== 2) return null;
-  const rows = boost.refill.filter((r) => r.tier === boost.level);
+  const ends_at = runningEnd(boost.refill, boost.level, now);
+  return ends_at ? { tier: boost.level, ends_at } : null;
+}
+
+/** The end of the unbroken days of one tier running at `now`: the running
+ *  row (else the first one not yet ended), then each row of the tier that
+ *  starts by the end so far. Null with no such row. */
+export function runningEnd(
+  refill: readonly RefillDays[],
+  tier: number,
+  now: number = Date.now(),
+): string | null {
+  const rows = refill
+    .filter((r) => r.tier === tier && Date.parse(r.ends_at) > now)
+    .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
   if (rows.length === 0) return null;
-  const ends_at = rows.reduce(
-    (max, r) => (r.ends_at > max ? r.ends_at : max),
-    rows[0].ends_at,
-  );
-  return { tier: boost.level, ends_at };
+  const first =
+    rows.find((r) => Date.parse(r.starts_at) <= now) ?? rows[0];
+  let end = first;
+  for (const r of rows) {
+    if (r === first) continue;
+    if (Date.parse(r.starts_at) > Date.parse(end.ends_at)) continue;
+    if (Date.parse(r.ends_at) > Date.parse(end.ends_at)) end = r;
+  }
+  return end.ends_at;
 }
