@@ -56,6 +56,26 @@ describe("Monitor rows read the ticket status catalog", () => {
     expect(rowTicket("gifts", row({ status: "open", ticket_status: "sent" }))).toEqual({ label: "Sent", color: "amber" });
   });
 
+  // MESITA-5643: a part refund is told apart from a whole one in the Status
+  // word, on the screen and in the CSV (both read the column's text).
+  it("says the part of a voucher refunded in part, and the bare word for a whole refund", () => {
+    const part = row({ status: "partly_refunded", ticket_status: "refunded", amount_cents: 100000, refunded_cents: 20000, currency: "mxn" });
+    const uncovered = row({ status: "needs_review", ticket_status: "refunded", amount_cents: 100000, refunded_cents: 20000, currency: "mxn" });
+    const whole = row({ status: "refunded", ticket_status: "refunded", amount_cents: 100000, refunded_cents: 100000, currency: "mxn" });
+    for (const r of [part, uncovered]) {
+      expect(rowTicket("vouchers", r)).toEqual({ label: "Refunded MX$200 of MX$1,000", color: "grey" });
+      expect(rowStatus("vouchers", r)).toBe("Refunded MX$200 of MX$1,000");
+      expect(statusColumn("vouchers").text(r, "America/Mexico_City")).toBe("Refunded MX$200 of MX$1,000");
+      expect(statusColumn("vouchers").tone?.(r)).toBe("grey");
+    }
+    expect(rowStatus("vouchers", whole)).toBe("Refunded");
+    expect(statusColumn("vouchers").text(whole, "America/Mexico_City")).toBe("Refunded");
+    // Only a Refunded voucher carries a part: a part refund the bank is still
+    // deciding on reads Disputed, and no other ticket reads the amounts.
+    expect(rowStatus("vouchers", row({ status: "partly_refunded", ticket_status: "disputed", amount_cents: 100000, refunded_cents: 20000 }))).toBe("Disputed");
+    expect(rowStatus("visits", row({ ticket_status: "completed", amount_cents: 100000, refunded_cents: 20000 }))).toBe("Completed");
+  });
+
   it("never shows a blank or a colour of its own for a status the catalog does not hold", () => {
     // A server from before MESITA-5544 sends no ticket_status.
     expect(rowTicket("vouchers", row({ status: "partly_refunded" }))).toEqual({ label: "Partly refunded", color: "grey" });

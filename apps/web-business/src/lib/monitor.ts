@@ -8,6 +8,7 @@ import {
   giftTicketStatus,
   ticketStatus,
   VISIT_CANCEL_REASONS,
+  voucherRefundedLabel,
   type StatusColor,
   type TicketType,
 } from "@mesita/place-profile/lib/ticket-catalog";
@@ -216,13 +217,26 @@ export type RowTicket = { label: string; color: StatusColor };
 
 /** The catalog status of a Visits, Vouchers or Gifts row; null on a kind that
  *  is not a ticket. A key the catalog does not hold (a server older or newer
- *  than this app) reads as its raw word in grey, never blank. */
+ *  than this app) reads as its raw word in grey, never blank. A voucher
+ *  refunded in part says the part, "Refunded MX$200 of MX$1,000", on the
+ *  screen and in the CSV alike (MESITA-5643): a part refund never reads as a
+ *  whole one. */
 export function rowTicket(kind: MonitorKind, row: MonitorRow): RowTicket | null {
   const type = TICKET_TYPE[kind];
   if (!type) return null;
-  const key = row.payload.ticket_status;
+  const p = row.payload;
+  const key = p.ticket_status;
   const status = typeof key === "string" ? ticketStatus(type, key) : null;
-  return status ? { label: status.label, color: status.color } : { label: raw(key ?? row.payload.status), color: "grey" };
+  if (!status) return { label: raw(key ?? p.status), color: "grey" };
+  if (type === "voucher" && status.key === "refunded") {
+    const cents = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+    const label = voucherRefundedLabel(
+      { amount_cents: cents(p.amount_cents), refunded_cents: cents(p.refunded_cents) },
+      (c) => money(c, typeof p.currency === "string" ? p.currency : "MXN"),
+    );
+    return { label, color: status.color };
+  }
+  return { label: status.label, color: status.color };
 }
 
 /** Why a visit ended Cancelled, in the catalog's words; null on any other

@@ -12,6 +12,9 @@
 //   2. Mesita checks by hand — always offered, the only way without a phone:
 //      name, role and a WhatsApp number Mesita writes to; a super-admin
 //      approves it on the place's Admin page.
+//      A place whose phone can't take the call (the server answers `no_phone`
+//      or `call_failed`) lands here by itself, with the reason as one line
+//      above the fields (MESITA-5675).
 //
 // One quiet grey panel (Pato, MESITA-3148: "better UI in that modal"): a
 // round icon, a title, one line, one full-width button; the hand check is a
@@ -30,10 +33,16 @@ import { attempt } from "@/lib/attempt";
 const ERROR_COPY: Record<string, string> = {
   too_many_requests: "You can send three requests a day. Try again tomorrow.",
   too_many_calls: "No more calls to this place today. Try tomorrow, or ask Mesita to check by hand.",
-  call_failed: "We couldn't call this place. Ask Mesita to check by hand.",
-  no_phone: "This place has no phone on its listing. Ask Mesita to check by hand.",
   claimed: "Someone else already runs this place on Mesita. If that's wrong, report it to Mesita.",
 };
+
+/** Why the call can't happen, said above the request form the claim lands on
+ *  by itself. The owner has nothing to fix, so it is not an error. */
+const NO_CALL_REASON = {
+  no_phone: "This place has no phone we can call, so a person at Mesita checks.",
+  call_failed: "We couldn't call this place, so a person at Mesita checks.",
+} as const;
+type NoCall = keyof typeof NO_CALL_REASON;
 
 /** Seconds before "Call again" wakes up, so a ringing phone isn't called twice. */
 const RECALL_SECONDS = 30;
@@ -73,6 +82,9 @@ export function ClaimForm({ place }: { place: ClaimablePlace }) {
   );
   const claimedBy = place.mine ? null : (place.claimed_by ?? null);
   const [mode, setMode] = useState<Mode>(claimedBy ? "claimed" : canCall ? "call" : "manual");
+  // Why the place can't be called. `no_phone` also ends the way back to the
+  // Call step; `call_failed` keeps it, since the next try may ring.
+  const [noCall, setNoCall] = useState<NoCall | null>(canCall ? null : "no_phone");
   const [note, setNote] = useState("");
   const [test, setTest] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -108,6 +120,11 @@ export function ClaimForm({ place }: { place: ClaimablePlace }) {
     const r = await attempt(callPlaceCode(place.id));
     setBusy(false);
     if (!r.ok) {
+      if (r.code === "no_phone" || r.code === "call_failed") {
+        setNoCall(r.code);
+        setMode("manual");
+        return;
+      }
       if (r.code === "claimed") setMode("claimed");
       return show(r.code, r.error);
     }
@@ -174,10 +191,12 @@ export function ClaimForm({ place }: { place: ClaimablePlace }) {
 
       {mode === "manual" ? (
         <ManualStep
-          canCall={canCall && !claimedBy}
+          canCall={canCall && !claimedBy && noCall !== "no_phone"}
+          reason={claimedBy || !noCall ? null : NO_CALL_REASON[noCall]}
           initialNote={note}
           onBack={() => {
             setError(null);
+            setNoCall(null);
             setMode("call");
           }}
           onSent={setOutcome}
@@ -330,12 +349,15 @@ function CodeStep({
 function ManualStep({
   placeId,
   canCall,
+  reason,
   initialNote,
   onBack,
   onSent,
 }: {
   placeId: string;
   canCall: boolean;
+  /** Why the place can't be called, when that is what brought the owner here. */
+  reason: string | null;
   initialNote: string;
   onBack: () => void;
   onSent: (o: ClaimOutcome) => void;
@@ -368,7 +390,7 @@ function ManualStep({
       <div className="flex flex-col gap-1">
         <h3 className="text-base font-semibold tracking-tight">Mesita checks by hand</h3>
         <p className="text-muted-foreground text-sm">
-          {canCall ? "" : "This place has no phone on its listing, so a person at Mesita checks. "}
+          {reason ? `${reason} ` : ""}
           We&apos;ll write to you on WhatsApp to confirm, usually within a day.
         </p>
       </div>
