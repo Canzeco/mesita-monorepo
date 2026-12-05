@@ -14,6 +14,7 @@ import { giftTicketStatus } from "@mesita/place-profile/lib/ticket-catalog";
 
 import type { GiftTicket, Wallet, WalletEntry } from "./api/wallet";
 import { statusFrom, type TicketStatus } from "./ticket-status";
+import { say } from "@/i18n/say";
 
 export const GIFT_KINDS = new Set(["gift_out", "gift_in", "gift_back"]);
 
@@ -48,7 +49,7 @@ export function readyIn(iso: string, nowMs: number = Date.now()): string {
   const left = Math.max(Date.parse(iso) - nowMs, 0);
   if (left < HOUR) return `${Math.max(Math.ceil(left / MIN), 1)} min`;
   if (left < 48 * HOUR) return `${Math.round(left / HOUR)} hr`;
-  return `${Math.round(left / (24 * HOUR))} days`;
+  return say("tickets.days", { n: Math.round(left / (24 * HOUR)) });
 }
 
 /** When the receiver's credit from this gift is still on hold, the moment it

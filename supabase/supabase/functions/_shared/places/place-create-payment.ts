@@ -48,6 +48,12 @@
 // land once. A create that fails refunds the whole payment, plan included,
 // and never reaches the plan; a plan that cannot start never refunds the
 // place.
+//
+// A payment made with a partner code owes its partner a commission
+// (MESITA-5768, _shared/partners/commission.ts): recorded when the row is
+// paid, transferred once the place is created, void when the payment refunds
+// because the create could not happen. Each step goes through
+// PlaceCreateDb.partnerCommission and never stops the row's own move.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { CHECKOUT_TTL_SEC } from "../premier/boost.ts";
@@ -73,6 +79,7 @@ import {
   partnerPrice,
   type StartPartnerCode,
 } from "../partners/code.ts";
+import { commissionStep, fromPlaceCreate } from "../partners/commission.ts";
 
 export const PLACE_CREATE_CURRENCY = "usd";
 /** At most this many open Checkouts per guest (spec review 2). */
@@ -241,6 +248,10 @@ export interface PlaceCreateDb {
   ipTake(ipKey: string, limit: number): Promise<boolean>;
   /** Rows started in the last hour, by status (the cron's decline-rate line). */
   hourStatuses(sinceIso: string, livemode: boolean): Promise<PlaceCreateStatus[]>;
+  /** MESITA-5768: the partner commission's step for a row that carries a
+   *  code, as the row now stands (commissionStep: record, transfer or void).
+   *  Never throws. Absent (the tests' stores): no commission. */
+  partnerCommission?(stripe: StripeCall, row: PlaceCreateRow): Promise<void>;
 }
 
 export type OpenArgs = {
@@ -343,7 +354,21 @@ export function supabasePlaceCreateDb(admin: SupabaseClient): PlaceCreateDb {
       if (error) throw new Error(`place_create_hour: ${error.message}`);
       return ((data ?? []) as Array<{ status: PlaceCreateStatus }>).map((r) => r.status);
     },
+    async partnerCommission(stripe, row) {
+      await commissionStep(admin, stripe, fromPlaceCreate(row));
+    },
   };
+}
+
+/** The row's partner commission step, when it carries a code (MESITA-5768).
+ *  Never throws: the cron records or retries what fails here. */
+async function stepCommission(db: PlaceCreateDb, stripe: StripeCall, row: PlaceCreateRow | null): Promise<void> {
+  if (!row?.partner_code || !db.partnerCommission) return;
+  try {
+    await db.partnerCommission(stripe, row);
+  } catch (err) {
+    logEvent("commission_step_failed", { row_id: row.id, error: String(err) }, "error");
+  }
 }
 
 // ── The place side ───────────────────────────────────────────────────────
@@ -663,6 +688,7 @@ export async function settleOpen(
   if (read.kind === "paid") {
     const moved = await markPaid(db, row, read);
     if (moved) logEvent("paid", { row_id: row.id, payment_intent: read.paymentIntent });
+    await stepCommission(db, stripe, moved);
     return moved ?? (await db.get(row.id)) ?? row;
   }
   if (read.kind === "expired") {
@@ -727,7 +753,7 @@ export async function runCreate(
     if (found.creation_payment_id === row.id) {
       const done = await finishCreated(db, row, found.id);
       if (done) logEvent("created", { row_id: row.id, place_id: found.id, via: "found_own" });
-      return await startPlanAfterCreate(db, stripe, places, done ?? (await db.get(row.id)) ?? row);
+      return await createdThenCommission(db, stripe, places, done ?? (await db.get(row.id)) ?? row);
     }
     const pending = await toRefundPending(db, row, "already_exists", { place_id: found.id });
     if (!pending) return (await db.get(row.id)) ?? row;
@@ -747,7 +773,7 @@ export async function runCreate(
   if (outcome.ok) {
     const done = await finishCreated(db, row, outcome.place.id);
     logEvent("created", { row_id: row.id, place_id: outcome.place.id, ms: Date.now() - started });
-    return await startPlanAfterCreate(db, stripe, places, done ?? (await db.get(row.id)) ?? row);
+    return await createdThenCommission(db, stripe, places, done ?? (await db.get(row.id)) ?? row);
   }
 
   // Lost the unique-index race (H3): whose place is it?
@@ -797,6 +823,21 @@ export async function claimAndCreate(
 }
 
 // ── The plan bought with the place (MESITA-5712) ─────────────────────────
+
+/** A created row: its plan starts, then the partner's commission steps on
+ *  the row as the plan left it. A plan still pending or refunding keeps the
+ *  commission waiting (the cron transfers 30% of what was kept once the
+ *  plan is final), so a plan refunded here is never commissioned. */
+async function createdThenCommission(
+  db: PlaceCreateDb,
+  stripe: StripeCall,
+  places: PlaceDeps,
+  row: PlaceCreateRow,
+): Promise<PlaceCreateRow> {
+  const after = await startPlanAfterCreate(db, stripe, places, row);
+  await stepCommission(db, stripe, after);
+  return after;
+}
 
 /** Right after the create: the plan starts now if the row owes one. Never
  *  throws: an error leaves the plan pending for the next runner. */
@@ -990,6 +1031,9 @@ export function isTemporaryStripeError(err: unknown): boolean {
  *  any other failure stays refund_pending with the count, retried every pass. */
 export async function refundRow(db: PlaceCreateDb, stripe: StripeCall, row: PlaceCreateRow): Promise<PlaceCreateRow> {
   if (row.status !== "refund_pending") return row;
+  // The payment goes back: its partner commission is void before any
+  // transfer (MESITA-5768).
+  await stepCommission(db, stripe, row);
   const failed = async (error: string, temporary: boolean): Promise<PlaceCreateRow> => {
     const count = row.refund_attempts + 1;
     const moved = await db.move(row.id, { status: "refund_pending", refund_attempts: row.refund_attempts }, {

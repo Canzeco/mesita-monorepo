@@ -19,6 +19,7 @@ import type { ComponentType } from "react";
 import { Check, X } from "lucide-react";
 import { Panel } from "@/components/shared/Panel";
 import { cn } from "@/lib/utils";
+import { say } from "@/i18n/say";
 
 export type VoucherStepState = "done" | "current" | "failed" | undefined;
 
@@ -38,10 +39,10 @@ export type VoucherStep = {
  *  2 min", "ready in under a minute". */
 export function readyIn(atMs: number, nowMs: number): string {
   const mins = Math.ceil((atMs - nowMs) / 60_000);
-  if (mins <= 1) return "ready in under a minute";
+  if (mins <= 1) return say("tickets.readyInstant");
   const h = Math.floor(mins / 60);
   const m = mins % 60;
-  return h > 0 ? `ready in ${h} h${m > 0 ? ` ${m} min` : ""}` : `ready in ${m} min`;
+  return say("pay.guest.readyIn", { time: h > 0 ? `${h} h${m > 0 ? ` ${m} min` : ""}` : `${m} min` });
 }
 
 export function VoucherSteps({ steps }: { steps: VoucherStep[] }) {

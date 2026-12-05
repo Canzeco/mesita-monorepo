@@ -67,6 +67,8 @@ import {
 import { readyIn, VoucherSteps } from "./VoucherSteps";
 import { visitCancelGuestSentence } from "@mesita/place-profile/lib/ticket-catalog";
 import { visitStatus, visitStepNote } from "@/lib/ticket-rows";
+import { say } from "@/i18n/say";
+import type { TFunction } from "i18next";
 
 type Part = GuestTab["parts"][number];
 
@@ -81,6 +83,7 @@ function day(iso: string): string {
 const when = (iso: string) => `${day(iso)} · ${clockTime(iso, new Date(iso))}`;
 
 export function VisitSummary({ tabId }: { tabId: string }) {
+  const t = useT();
   const getSupabase = useLazyBrowserSupabase();
   const [tab, setTab] = useState<GuestTab | null>(null);
   const [back, setBack] = useState<TabRead["back"]>(null);
@@ -110,8 +113,8 @@ export function VisitSummary({ tabId }: { tabId: string }) {
       ) : failed ? (
         <EmptyState
           icon={UtensilsCrossed}
-          title="Couldn't load this visit"
-          description="Check your connection and try again."
+          title={t("tickets.visit.loadFailed")}
+          description={t("pay.checkConnection")}
           action={{
             label: "Try again",
             onClick: () => {
@@ -131,8 +134,8 @@ export function VisitSummary({ tabId }: { tabId: string }) {
 
 /** A part's state in words, and its tone; null when it is simply Paid (the
  *  header already says so). Nothing reads red (S22). */
-function partState(p: Part | undefined, guestTab: boolean, tabPaid: boolean): [string | null, TicketTone] {
-  if (!p) return ["Not charged", "grey"];
+function partState(p: Part | undefined, guestTab: boolean, tabPaid: boolean, t: TFunction): [string | null, TicketTone] {
+  if (!p) return [t("tickets.visit.notCharged"), "grey"];
   switch (p.status) {
     case "paid":
       return [tabPaid ? null : p.paid_at ? `Paid · ${clockTime(p.paid_at)}` : "Paid", "ink"];
@@ -143,12 +146,12 @@ function partState(p: Part | undefined, guestTab: boolean, tabPaid: boolean): [s
     case "opening":
     case "open":
       return p.part === "card"
-        ? ["Charging", "ink"]
-        : [guestTab ? "Waiting for the waiter" : "Waiting for the cash", "ink"];
+        ? [t("tickets.visit.charging"), "ink"]
+        : [guestTab ? t("pay.pending.waitingWaiter") : t("tickets.visit.waitingCash"), "ink"];
     case "failed":
-      return ["Didn't go through", "ink"];
+      return [t("tickets.visit.failed"), "ink"];
     case "expired":
-      return ["Not charged", "grey"];
+      return [t("tickets.visit.notCharged"), "grey"];
     default:
       return [p.status, "grey"];
   }
@@ -156,16 +159,17 @@ function partState(p: Part | undefined, guestTab: boolean, tabPaid: boolean): [s
 
 /** The visit number's copy button: the full id goes to the clipboard. */
 function CopyVisitId({ id }: { id: string }) {
+  const t = useT();
   return (
     <button
       type="button"
-      aria-label="Copy the visit number"
+      aria-label={t("tickets.visit.copyNumber")}
       className="text-muted-foreground hover:bg-muted/60 -mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition"
       onClick={() => {
         void navigator.clipboard
           .writeText(id)
-          .then(() => toast("Copied"))
-          .catch(() => toast.error("Couldn't copy"));
+          .then(() => toast(say("tickets.copied")))
+          .catch(() => toast.error(say("tickets.copyFailed")));
       }}
     >
       <Copy className="h-4 w-4" aria-hidden />
@@ -173,7 +177,7 @@ function CopyVisitId({ id }: { id: string }) {
   );
 }
 
-const PART_NAME: Record<string, string> = { card: "Card", outside: "Cash or card" };
+const PART_NAME: Record<string, string> = { card: "tickets.visit.partCard", outside: "pay.code.cashOrCard" };
 
 // ─── The statement ──────────────────────────────────────────────────────────
 
@@ -186,7 +190,7 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
   const paid = status.key === "completed";
   const open = status.key === "in_progress";
   const guestTab = tab.origin === "guest";
-  const placeName = tab.place.name ?? "A Mesita place";
+  const placeName = tab.place.name ?? t("pay.code.aPlace");
 
   const cash = tab.cash_bill_cents + tab.cash_tip_cents;
   const card = tab.card_bill_cents + tab.card_tip_cents;
@@ -214,7 +218,7 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
   const statusNote =
     status.key === "completed"
       ? guestTab && !tab.verified_at
-        ? "Waiting for the waiter's signature."
+        ? t("tickets.visit.waitingSignature")
         : null
       : status.key === "cancelled"
         ? visitCancelGuestSentence(tab.cancel_reason, tab.state ?? "", language)
@@ -224,8 +228,8 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
   const creditState: [string | null, TicketTone] = paid
     ? [null, "ink"]
     : open
-      ? ["Held for this bill", "ink"]
-      : ["Not used", "grey"];
+      ? [t("tickets.visit.held"), "ink"]
+      : [t("pay.code.creditsUnused"), "grey"];
   const methods: ReactNode[] = [];
   if (tab.credit_cents > 0) {
     methods.push(
@@ -234,8 +238,8 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
         icon={<WalletCards className="h-4 w-4" />}
         // "Paid with your credits" once paid (MESITA-5145): the tab's credits
         // applied, whatever the credit's source.
-        label={paid ? "Paid with your credits" : "Credits"}
-        sub={`Your credit at ${placeName} · bill only`}
+        label={paid ? t("pay.guest.paidCredits") : "Credits"}
+        sub={t("tickets.visit.creditAt", { place: placeName })}
         value={m(tab.credit_cents)}
         state={creditState[0]}
         tone={creditState[1]}
@@ -244,13 +248,13 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
     );
   }
   if (card > 0 || cardPart) {
-    const [s, tone] = partState(cardPart, guestTab, paid);
+    const [s, tone] = partState(cardPart, guestTab, paid, t);
     methods.push(
       <TicketLine
         key="card"
         icon={<CreditCard className="h-4 w-4" />}
-        label="Card"
-        sub={`${m(tab.card_bill_cents)} bill + ${m(tab.card_tip_cents)} tip`}
+        label={t("tickets.visit.partCard")}
+        sub={t("tickets.visit.billPlusTip", { bill: m(tab.card_bill_cents), tip: m(tab.card_tip_cents) })}
         value={m(card)}
         state={s}
         tone={tone}
@@ -260,7 +264,7 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
     );
   }
   if (cash > 0 || cashPart) {
-    let [s, tone] = partState(cashPart, guestTab, paid);
+    let [s, tone] = partState(cashPart, guestTab, paid, t);
     if (!cashPart && !open) {
       s = "Not paid";
       tone = "grey";
@@ -269,8 +273,8 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
       <TicketLine
         key="cash"
         icon={<Banknote className="h-4 w-4" />}
-        label="Cash or card"
-        sub={`${m(tab.cash_bill_cents)} bill + ${m(tab.cash_tip_cents)} tip · paid to the waiter`}
+        label={t("pay.code.cashOrCard")}
+        sub={t("tickets.visit.billPlusTipWaiter", { bill: m(tab.cash_bill_cents), tip: m(tab.cash_tip_cents) })}
         value={m(cash)}
         state={s}
         tone={tone}
@@ -282,23 +286,23 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
 
   // ── Timeline ──
   const events: Array<[string, string, string?]> = [];
-  if (tab.created_at) events.push([tab.created_at, "Opened"]);
+  if (tab.created_at) events.push([tab.created_at, t("tickets.visit.opened")]);
   if (tab.billed_at)
     events.push([
       tab.billed_at,
-      guestTab ? "Billed" : "Billed by the waiter",
+      guestTab ? t("tickets.visit.billed") : t("tickets.visit.billedByWaiter"),
       tab.bill_cents != null ? m(tab.bill_cents) : undefined,
     ]);
-  if (tab.paying_at) events.push([tab.paying_at, "You chose how to pay", chosen > 0 ? m(chosen) : undefined]);
+  if (tab.paying_at) events.push([tab.paying_at, t("tickets.visit.chose"), chosen > 0 ? m(chosen) : undefined]);
   for (const p of tab.parts) {
-    const name = PART_NAME[p.part ?? ""] ?? "Payment";
+    const name = PART_NAME[p.part ?? ""] ? t(PART_NAME[p.part ?? ""]) : "Payment";
     const amount = (p.card_cents ?? 0) + (p.cash_cents ?? 0) + (p.credit_cents ?? 0) + (p.tip_cents ?? 0);
-    if (p.created_at) events.push([p.created_at, `${name} payment started`, amount > 0 ? m(amount) : undefined]);
-    if (p.paid_at) events.push([p.paid_at, `${name} paid`]);
-    else if (p.status === "failed" && p.created_at) events.push([p.created_at, `${name} payment failed`]);
+    if (p.created_at) events.push([p.created_at, t("tickets.visit.partStarted", { name }), amount > 0 ? m(amount) : undefined]);
+    if (p.paid_at) events.push([p.paid_at, t("tickets.visit.partPaid", { name })]);
+    else if (p.status === "failed" && p.created_at) events.push([p.created_at, t("tickets.visit.partFailed", { name })]);
   }
   if (tab.paid_at) events.push([tab.paid_at, "Paid", m(total)]);
-  if (tab.verified_at) events.push([tab.verified_at, "Confirmed by the waiter"]);
+  if (tab.verified_at) events.push([tab.verified_at, t("tickets.visit.confirmedByWaiter")]);
   if (status.key === "cancelled")
     events.push(tab.cancel_reason === "timed_out" ? [tab.expires_at, "Expired"] : [tab.updated_at, "Cancelled"]);
   events.sort((a, b) => Date.parse(a[0]) - Date.parse(b[0]));
@@ -310,7 +314,7 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
   const unpaid = !paid && !open;
   // A waiter-led bill closes as origin "guest" too (MESITA-4824): then nobody
   // is said to have typed it. No waiter names since MESITA-5464.
-  const typedBy = guestTab ? null : "The waiter";
+  const typedBy = guestTab ? null : t("tickets.visit.theWaiter");
 
   const photo =
     readCached<{ visits: GuestVisit[] }>("activity-visits")?.visits.find((v) => v.place.id === tab.place.id)?.place
@@ -322,13 +326,13 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
       <TicketHero
         marks={<PlaceMark photo={photo} kind="visit" />}
         // What the meal came to, the number its row in the list says.
-        headline={tab.bill_cents == null && chosen === 0 ? "No bill" : m(tab.bill_cents != null ? tab.bill_cents + tip : total)}
+        headline={tab.bill_cents == null && chosen === 0 ? t("tickets.visit.noBill") : m(tab.bill_cents != null ? tab.bill_cents + tip : total)}
         state={status.label}
         tone={status.tone}
         place={placeName}
         placeHref={href("place", { id: tab.place.id })}
         when={when(tab.paid_at ?? opened)}
-        note={statusNote ?? (showReceipt ? null : "Nothing was charged.")}
+        note={statusNote ?? (showReceipt ? null : t("tickets.visit.nothingCharged"))}
         test={tab.test_mode}
         dim={!paid}
       />
@@ -339,44 +343,44 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
           ass tickets"): the bill, what came off, what was paid and how, and
           the details at its foot, in one box. "Receipt", "Paid with" and
           "Details" were three. */}
-      <TicketPanel title={unpaid ? "The bill" : "Receipt"}>
+      <TicketPanel title={unpaid ? t("tickets.visit.theBill") : "Receipt"}>
         {showReceipt && tab.bill_cents != null ? (
           <>
-            <TicketLine label="Bill" value={m(tab.bill_cents)} />
+            <TicketLine label={t("pay.code.rowBill")} value={m(tab.bill_cents)} />
             <TicketLine
-              label="Tip"
-              sub={suggested > 0 && suggested !== tip ? `The waiter suggested ${m(suggested)}` : null}
-              value={tip > 0 ? m(tip) : chosen > 0 ? "No tip" : suggested > 0 ? `${m(suggested)} suggested` : "—"}
+              label={t("pay.code.rowTip")}
+              sub={suggested > 0 && suggested !== tip ? t("tickets.visit.waiterSuggested", { amount: m(suggested) }) : null}
+              value={tip > 0 ? m(tip) : chosen > 0 ? t("tickets.visit.noTip") : suggested > 0 ? t("tickets.visit.suggested", { amount: m(suggested) }) : "—"}
             />
-            <TicketLine label="Total" value={m(tab.bill_cents + tip)} strong />
+            <TicketLine label={t("tickets.visit.total")} value={m(tab.bill_cents + tip)} strong />
             {discount > 0 ? (
               <>
-                <TicketLine label="Discount" value={`−${m(discount)}`} />
-                <TicketLine label="You paid" value={m(total)} strong />
+                <TicketLine label={t("tickets.visit.discount")} value={`−${m(discount)}`} />
+                <TicketLine label={t("tickets.visit.youPaid")} value={m(total)} strong />
               </>
             ) : null}
           </>
         ) : null}
-        {showReceipt && !unpaid ? (methods.length > 0 ? methods : <TicketLine label="No payment method chosen yet" />) : null}
-        {tab.bill_cents != null && typedBy ? <TicketLine label="Bill typed by" value={typedBy} /> : null}
+        {showReceipt && !unpaid ? (methods.length > 0 ? methods : <TicketLine label={t("tickets.visit.noMethod")} />) : null}
+        {tab.bill_cents != null && typedBy ? <TicketLine label={t("tickets.visit.typedBy")} value={typedBy} /> : null}
         {tab.ticket ? <TicketLine label="Ticket" value={`#${tab.ticket}`} /> : null}
         <TicketLine
-          label="Visit number"
+          label={t("tickets.visit.number")}
           value={tab.tab_id.slice(0, 8).toUpperCase()}
           trailing={<CopyVisitId id={tab.tab_id} />}
         />
       </TicketPanel>
 
       {tab.table ? (
-        <TicketPanel title="Split with friends">
-          <TicketLine label="Table bill" value={m(tab.table.bill_cents)} />
+        <TicketPanel title={t("tickets.visit.splitTitle")}>
+          <TicketLine label={t("tickets.visit.tableBill")} value={m(tab.table.bill_cents)} />
           <TicketLine
-            label="Split"
-            value={tab.table.ways ? `${tab.table.ways} ways` : `${tab.table.shares.length} shares`}
+            label={t("tickets.visit.split")}
+            value={tab.table.ways ? t("tickets.visit.ways", { n: tab.table.ways }) : t("tickets.visit.shares", { n: tab.table.shares.length })}
           />
-          {tab.bill_cents != null ? <TicketLine label="Your share" value={m(tab.bill_cents)} strong /> : null}
-          <TicketLine label="Paid at the table" value={m(tab.table.paid_cents)} />
-          <TicketLine label="Left" value={m(tab.table.left_cents)} />
+          {tab.bill_cents != null ? <TicketLine label={t("tickets.visit.yourShare")} value={m(tab.bill_cents)} strong /> : null}
+          <TicketLine label={t("tickets.visit.paidAtTable")} value={m(tab.table.paid_cents)} />
+          <TicketLine label={t("tickets.visit.left")} value={m(tab.table.left_cents)} />
         </TicketPanel>
       ) : null}
 
@@ -403,6 +407,7 @@ function BackSteps({
   paid: number;
   m: (c: number) => string;
 }) {
+  const t = useT();
   const [now] = useState(() => Date.now());
   const waiting = back.pending && back.available_at != null && Date.parse(back.available_at) > now;
   return (
@@ -412,7 +417,7 @@ function BackSteps({
         {
           key: "wait",
           Icon: Clock3,
-          title: "Wait 1 hour",
+          title: t("tickets.visit.waitHour"),
           sub: waiting && back.available_at ? readyIn(Date.parse(back.available_at), now) : null,
           state: waiting ? "current" : "done",
         },

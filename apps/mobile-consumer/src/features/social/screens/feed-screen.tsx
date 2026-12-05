@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
@@ -10,6 +10,8 @@ import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useActiveLocation } from "@/features/discovery";
 import { useErrorCopy } from "@/lib/error-copy";
+import { useT } from "@/lib/i18n/useT";
+import { useLiveFeed } from "@/lib/realtime";
 import { flagEmoji, placeCountry } from "@/lib/place-country";
 import { colors, radius, space, type as typeRoles } from "@/theme";
 
@@ -62,22 +64,28 @@ function Face({ item }: { item: FeedItem }) {
   );
 }
 
-/** The web's live re-read (SocialFeed's LIVE_MS). */
+/** The web's live re-read (SocialFeed's LIVE_MS): only while the feed's
+ *  Realtime channel is not joined (MESITA-5814). Joined, a new post is
+ *  counted from its event and nothing asks on a timer. */
 const LIVE_MS = 30_000;
 
 /** The web's SocialStrip (MESITA-5204): one thin grey line between Home's top
  *  bar and the first event, "Checking for new events" with a spinner while a
- *  read runs, else "Up to date". A tap reads again. */
-function Strip({ busy, onPress }: { busy: boolean; onPress: () => void }) {
+ *  read runs, else "Up to date". "N new posts" (MESITA-5814, the web's
+ *  MESITA-5798) while the feed's channel has counted posts not loaded yet. A
+ *  tap reads again. */
+function Strip({ busy, held, onPress }: { busy: boolean; held: number; onPress: () => void }) {
+  const t = useT();
+  const words = held > 0 ? t("social.newPosts", { count: held }) : busy ? "Checking for new events" : "Up to date";
   return (
     <Pressable accessibilityRole="button" accessibilityLabel="Check for new events" onPress={onPress} style={styles.strip}>
       {busy ? (
         <ActivityIndicator size="small" color={colors.muted} style={styles.stripMark} />
       ) : (
-        <Icon strokeWidth={2} name="rotate-cw" size={12} color={colors.muted} />
+        <Icon strokeWidth={2} name="rotate-cw" size={12} color={held > 0 ? colors.ink : colors.muted} />
       )}
-      <Text role="caption" tone="muted">
-        {busy ? "Checking for new events" : "Up to date"}
+      <Text role="caption" tone={held > 0 ? "ink" : "muted"}>
+        {words}
       </Text>
     </Pressable>
   );
@@ -150,21 +158,38 @@ export function FeedScreen({
 }) {
   const location = useActiveLocation().location;
   const point = location ? { lat: location.lat, lng: location.lng } : null;
+  // NEW POSTS COUNT LIVE, AND LOAD WHEN THE GUEST ASKS (MESITA-5814, the
+  // web's MESITA-5798): each feed:all event adds one to the strip; the list
+  // never moves by itself until the guest taps the strip, comes back to the
+  // top or pulls. The count is a hint: the load applies the real rules. After
+  // time away (`resync`) the list reads again once.
+  const [held, setHeld] = useState(0);
+  const resynced = useRef<(() => void) | null>(null);
+  const feedJoined = useLiveFeed((event) => {
+    if (event.resync) resynced.current?.();
+    else setHeld((n) => n + 1);
+  });
   const query = useInfiniteQuery({
     queryKey: ["social", point?.lat ?? null, point?.lng ?? null],
     queryFn: ({ pageParam, signal }) => listFeed(point, pageParam, signal),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.next ?? undefined,
     enabled: location !== undefined,
-    // Live, as the web (MESITA-2532): new events land at the top.
-    refetchInterval: LIVE_MS,
+    // Live, as the web (MESITA-2532): new events land at the top. Only while
+    // the feed's channel is not joined (MESITA-5814).
+    refetchInterval: feedJoined ? false : LIVE_MS,
   });
   // Coming back to the top reads again (MESITA-5204); never while resting there.
   const away = useRef(false);
   const busy = query.isRefetching && !query.isFetchingNextPage;
   const reread = () => {
-    if (!busy) void query.refetch();
+    if (busy) return;
+    setHeld(0);
+    void query.refetch();
   };
+  useEffect(() => {
+    resynced.current = reread;
+  });
   const copy = useErrorCopy(query.error);
   const blocked = query.data?.pages[0]?.blocked ?? null;
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
@@ -196,7 +221,7 @@ export function FeedScreen({
           }}
           refreshControl={<RefreshControl refreshing={false} onRefresh={reread} tintColor={colors.muted} />}
         >
-          <Strip busy={busy} onPress={reread} />
+          <Strip busy={busy} held={held} onPress={reread} />
           {items.length === 0 ? (
             <View style={styles.pad}>
               <Text role="heading">No activity yet</Text>

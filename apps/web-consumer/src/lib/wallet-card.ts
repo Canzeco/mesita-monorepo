@@ -16,8 +16,9 @@ export function cardAmount(b: CardAmountInput): { cents: number; pending: boolea
 // enforced again by consumer-gift-send). A card whose shown amount is
 // above zero but has nothing spendable is waiting on pending or held credit.
 
-export const GIFT_PENDING = "Credit becomes giftable once it's available";
-export const GIFT_EMPTY = "Fund this card first to gift credit";
+// Catalog keys (MESITA-5821): the screen says them with useT().
+export const GIFT_PENDING = "pay.gift.pending";
+export const GIFT_EMPTY = "pay.gift.empty";
 
 export type GiftAction = "open" | { blocked: string } | null;
 

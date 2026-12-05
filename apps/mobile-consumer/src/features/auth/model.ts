@@ -32,6 +32,9 @@ export type Profile = {
    *  answers beside the row. A write's answer has no flags: undefined, and
    *  setMyProfile keeps the one last read. */
   guestLanguage?: boolean;
+  /** MESITA-5814: the `realtime` flag, read the same way: on, the app opens
+   *  the guest's one Realtime channel (lib/realtime). */
+  realtime?: boolean;
 };
 
 export type Session = {

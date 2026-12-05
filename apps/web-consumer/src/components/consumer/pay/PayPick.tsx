@@ -21,6 +21,7 @@ import { PlacePhoto } from "./pay-common";
 import { PAY_FILL, type PayModal } from "./pay-sections";
 import type { Loc } from "./pay-location";
 import { usePayPlaceCheckout, usePayPlacePages } from "./use-pay-places";
+import { say } from "@/i18n/say";
 
 // PREPAY OR PAY, ONE LIST (Pato, 2026-11-29, MESITA-5197: "Prepay and Pay
 // must be the same page, entered from two different buttons ... searchbar
@@ -98,6 +99,7 @@ export function PlaceList({
   /** The tile that opened the list: it sets the order (MESITA-5207). */
   door: PayModal;
 }) {
+  const t = useT();
   const supabase = useBrowserSupabase();
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<PlacePrediction[]>([]);
@@ -164,7 +166,7 @@ export function PlaceList({
       } catch (err) {
         if (cancelled) return;
         setHits([]);
-        setSearchError(err instanceof EFError && err.status === 502 ? "Search is unavailable right now." : "Search failed. Try again.");
+        setSearchError(err instanceof EFError && err.status === 502 ? say("pay.pick.searchDown") : say("pay.pick.searchFailed"));
       } finally {
         if (!cancelled) setSearching(false);
       }
@@ -186,8 +188,8 @@ export function PlaceList({
             showClear={query.length > 0}
             onQueryChange={changeQuery}
             onClear={() => changeQuery("")}
-            placeholder="Search a place"
-            label="Search a place"
+            placeholder={t("pay.pick.searchPlace")}
+            label={t("pay.pick.searchPlace")}
           />
         </div>
       </div>
@@ -196,7 +198,7 @@ export function PlaceList({
         <Lightbulb className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2.25} aria-hidden />
         {/* THE TIP, BOTH PAGES (Pato, 2026-11-29, MESITA-5225: "in the yellow
             thing write the tip"); the test-mode line before. */}
-        <span>Tip: Buy credits before paying bill to get bonus.</span>
+        <span>{t("pay.pick.tip")}</span>
       </p>
       <section className="mb-[max(0.5rem,env(safe-area-inset-bottom))] flex min-h-0 flex-1 flex-col" aria-label="Places" data-pay-list-box>
       <div className="bg-muted text-foreground flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -205,7 +207,7 @@ export function PlaceList({
         <div className="border-border border-b px-3.5 py-3">
           <p className="flex items-center gap-2 text-base font-semibold">
             <MapPin className="h-4 w-4 shrink-0" aria-hidden />
-            See places near you
+            {t("pay.pick.seeNearby")}
           </p>
           <div className="mt-3 flex gap-2">
             <Button className="min-h-11 flex-1 font-semibold" onClick={onUseLocation}>
@@ -222,7 +224,7 @@ export function PlaceList({
         </div>
       ) : loc.state === "blocked" ? (
         <p className="text-muted-foreground border-border border-b px-3.5 py-3 text-sm">
-          Location is off for mesita.ai. Turn it on in your browser&apos;s site settings.
+          {t("pay.pick.locationBlocked")}
         </p>
       ) : null}
       {querying ? (
@@ -232,8 +234,8 @@ export function PlaceList({
           <EmptyState
             inline
             icon={QrCode}
-            title="Couldn't load the places"
-            description="Check your connection and try again."
+            title={t("pay.pick.loadFailed")}
+            description={t("pay.checkConnection")}
             action={{ label: "Try again", onClick: onRefresh }}
           />
         </div>
@@ -241,7 +243,7 @@ export function PlaceList({
         <RowsSkeleton />
       ) : places.length === 0 ? (
         <p className="text-muted-foreground px-3.5 py-4 text-sm">
-          {loc.state !== "on" ? "Turn on location to see places near you" : "No Mesita place near you"}
+          {loc.state !== "on" ? t("pay.pick.turnOnLocation") : t("pay.pick.noneNearby")}
         </p>
       ) : (
         <div className={CARDS} data-pay-places>
@@ -282,10 +284,11 @@ function SearchHits({
   onPick: (placeId: string, pick: string | null) => void;
   onPay: (placeId: string) => void;
 }) {
+  const t = useT();
   if (searching && hits.length === 0) return <RowsSkeleton />;
   if (error && hits.length === 0) return <p className="text-muted-foreground px-3.5 py-4 text-sm">{error}</p>;
   if (hits.length === 0) {
-    return <p className="text-muted-foreground px-3.5 py-4 text-sm">No place matches &ldquo;{query}&rdquo;</p>;
+    return <p className="text-muted-foreground px-3.5 py-4 text-sm">{t("pay.pick.noMatch", { query })}</p>;
   }
   return (
     <div className={CARDS} data-pay-search-hits>
@@ -345,7 +348,7 @@ function SearchHit({
         </span>
         {id ? null : (
           <span className="type-label bg-muted text-muted-foreground shrink-0 rounded-xl px-2 py-1.5 text-center leading-tight font-semibold" data-pay-not-on-mesita>
-            Not on
+            {t("pay.pick.notOn")}
             <br />
             Mesita
           </span>
@@ -507,7 +510,7 @@ function PlaceCard({
     <article className={CARD} aria-label={name} data-pay-pick-place>
       {/* "IF NO OFFERS JUST MENTION NO OFFERS" (Pato, 2026-11-30, MESITA-5249):
           two small words under the name, no line of its own and no button. */}
-      <Who p={p} name={name} note={sellsAny ? null : "No offers"} />
+      <Who p={p} name={name} note={sellsAny ? null : t("pay.pick.noOffers")} />
       {/* THE TIERS, SUPER VISIBLE (Pato, 2026-11-30, MESITA-5251: "the tiers
           must be more visible, use colors"): each one it sells is a solid
           green box, the tile's green, with the percent big and bold; one it

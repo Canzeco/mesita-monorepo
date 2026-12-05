@@ -44,20 +44,22 @@ import { useCachedQuery } from "@/lib/use-cached-query";
 import { GiftFaces, giftSentence } from "./GiftTickets";
 import { TakeBack } from "./GiftTakeBack";
 import { PlaceMark, TicketHero, TicketLine, TicketPanel, TicketSkeleton } from "./TicketParts";
+import { useT } from "@/i18n/useT";
+import { say } from "@/i18n/say";
 
 // The date is already here: clockTime against its own day is the time alone.
 const when = (iso: string) =>
   `${new Date(iso).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} · ${clockTime(iso, new Date(iso))}`;
 
-const nameOf = (p: GiftPerson | null, none: string) => (p ? (p.you ? "You" : p.name) : none);
+const nameOf = (p: GiftPerson | null, none: string) => (p ? (p.you ? say("pay.code.you") : p.name) : none);
 
 /** The Receipt's one plain line (Pato: "keep things cleaner"). */
 export function giftOutcome(g: GiftTicket): string {
   const amount = money(g.amount_cents, g.currency);
-  if (g.status === "open") return "Waiting for a friend to take it.";
-  if (g.status === "taken_back") return g.sender.you ? `You took it back. ${amount} is in your balance again.` : `${g.sender.name} took it back.`;
-  if (g.recipient?.you) return `You took ${amount} from ${g.sender.name}.`;
-  return `${nameOf(g.recipient, "A friend")} took ${amount}.`;
+  if (g.status === "open") return say("tickets.gift.waitingTake");
+  if (g.status === "taken_back") return g.sender.you ? say("tickets.gift.youTookBack", { amount }) : say("tickets.gift.theyTookBack", { name: g.sender.name });
+  if (g.recipient?.you) return say("tickets.gift.youTook", { amount, name: g.sender.name });
+  return say("tickets.gift.theyTook", { name: nameOf(g.recipient, say("tickets.gift.aFriend")), amount });
 }
 
 function GiftHero({ g }: { g: GiftTicket }) {
@@ -83,15 +85,16 @@ function GiftHero({ g }: { g: GiftTicket }) {
 
 /** One step's body. */
 function StepView({ g, view }: { g: GiftTicket; view: 1 | 2 | 3 }) {
+  const t = useT();
   const amount = money(g.amount_cents, g.currency);
   if (view === 1) {
     return (
       <>
         <GiftHero g={g} />
         <TicketPanel title="Sent">
-          <TicketLine label="From" value={nameOf(g.sender, "Someone")} />
-          <TicketLine label="When" value={when(g.created_at)} />
-          <TicketLine label="Amount" value={amount} strong />
+          <TicketLine label={t("tickets.gift.from")} value={nameOf(g.sender, t("tickets.gift.someone"))} />
+          <TicketLine label={t("tickets.gift.when")} value={when(g.created_at)} />
+          <TicketLine label={t("tickets.gift.amount")} value={amount} strong />
         </TicketPanel>
       </>
     );
@@ -103,17 +106,17 @@ function StepView({ g, view }: { g: GiftTicket; view: 1 | 2 | 3 }) {
         <GiftHero g={g} />
         <TicketPanel title="Received">
           {g.status === "open" ? (
-            <TicketLine label="Taken by" value="Nobody yet" />
+            <TicketLine label={t("tickets.gift.takenBy")} value={t("tickets.gift.nobodyYet")} />
           ) : g.status === "taken_back" ? (
             <>
-              <TicketLine label="Taken by" value="Nobody" />
-              {g.taken_back_at ? <TicketLine label="Taken back" value={when(g.taken_back_at)} /> : null}
+              <TicketLine label={t("tickets.gift.takenBy")} value={t("tickets.gift.nobody")} />
+              {g.taken_back_at ? <TicketLine label={t("tickets.gift.takenBack")} value={when(g.taken_back_at)} /> : null}
             </>
           ) : (
             <>
-              <TicketLine label="Taken by" value={nameOf(g.recipient, "A friend")} />
-              {g.claimed_at ? <TicketLine label="When" value={when(g.claimed_at)} /> : null}
-              {hold ? <TicketLine label="Ready to spend" value={`in ${readyIn(hold)}`} /> : null}
+              <TicketLine label={t("tickets.gift.takenBy")} value={nameOf(g.recipient, t("tickets.gift.aFriend"))} />
+              {g.claimed_at ? <TicketLine label={t("tickets.gift.when")} value={when(g.claimed_at)} /> : null}
+              {hold ? <TicketLine label={t("tickets.gift.readyToSpend")} value={t("tickets.gift.inTime", { time: readyIn(hold) })} /> : null}
             </>
           )}
         </TicketPanel>
@@ -126,10 +129,10 @@ function StepView({ g, view }: { g: GiftTicket; view: 1 | 2 | 3 }) {
       <p className="text-foreground text-left text-lg leading-snug font-semibold" role="status" data-gift-outcome={g.status}>
         {giftOutcome(g)}
       </p>
-      <TicketPanel title="Details">
-        <TicketLine label="From" value={nameOf(g.sender, "Someone")} />
-        <TicketLine label="To" value={nameOf(g.recipient, "Nobody")} />
-        <TicketLine label="Amount" value={amount} strong />
+      <TicketPanel title={t("tickets.gift.details")}>
+        <TicketLine label={t("tickets.gift.from")} value={nameOf(g.sender, t("tickets.gift.someone"))} />
+        <TicketLine label={t("tickets.gift.to")} value={nameOf(g.recipient, t("tickets.gift.nobody"))} />
+        <TicketLine label={t("tickets.gift.amount")} value={amount} strong />
       </TicketPanel>
     </>
   );
@@ -174,6 +177,7 @@ function GiftTicketSteps({ g, reread }: { g: GiftTicket; reread: () => void }) {
 }
 
 export function GiftPage({ giftId }: { giftId: string }) {
+  const t = useT();
   const router = useRouter();
   const getSupabase = useLazyBrowserSupabase();
   // The same read and key Tickets holds, so a tap from the list paints at once.
@@ -194,8 +198,8 @@ export function GiftPage({ giftId }: { giftId: string }) {
               wallet.error ? (
                 <EmptyState
                   icon={Gift}
-                  title="Couldn't load this gift"
-                  description="Check your connection and try again."
+                  title={t("tickets.gift.loadFailed")}
+                  description={t("pay.checkConnection")}
                   action={{ label: "Try again", onClick: () => wallet.reload() }}
                 />
               ) : (
@@ -204,8 +208,8 @@ export function GiftPage({ giftId }: { giftId: string }) {
             ) : (
               <EmptyState
                 icon={Gift}
-                title="This gift isn't here"
-                description="It may have moved since the list loaded."
+                title={t("tickets.gift.gone")}
+                description={t("tickets.moved")}
                 action={{ label: "Back to Gifts", href: ticketsHref("gifts") }}
               />
             )}

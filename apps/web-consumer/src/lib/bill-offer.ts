@@ -7,7 +7,8 @@
 // apps/mobile-consumer/src/features/pay/bill-offer.ts.
 
 import { moneyLabel } from "@mesita/place-profile/lib/money";
-import { bonusWaitWords } from "@mesita/place-profile/lib/offers";
+import { BONUS_WAIT_SEC_DEFAULT } from "@mesita/place-profile/lib/offers";
+import { say } from "@/i18n/say";
 import type { BillOffer } from "@mesita/place-profile";
 
 export { billOfferRequestId, pickBillOffer, retryBillOffer, type BillOffer, type BillOfferKey } from "@mesita/place-profile";
@@ -17,22 +18,32 @@ export function billLeftCents(bill: { bill_cents: number | null; quote: { credit
   return Math.max(0, (bill.bill_cents ?? 0) - (bill.quote?.credit_cents ?? 0));
 }
 
-/** The box's three rows, its button and its bought row (Design decisions). */
+/** "The bonus lands in 3 hours.": bonusWaitWords' rule, in the guest's language. */
+function bonusWhenLine(sec: number | null | undefined): string {
+  const s = Math.max(0, Math.round(sec ?? BONUS_WAIT_SEC_DEFAULT));
+  if (s === 0) return say("pay.offer.bonusNow");
+  if (s % 3600 === 0) return say("pay.offer.bonusHours", { count: s / 3600 });
+  return say("pay.offer.bonusMinutes", { count: Math.round(s / 60) });
+}
+
+/** The box's three rows, its button and its bought row (Design decisions).
+ *  The rows read in the guest's language (pay.offer.*, MESITA-5821); the
+ *  button stays English. */
 export function billOfferWords(offer: BillOffer, currency: string, place: string) {
   const price = moneyLabel(offer.price_cents, currency);
   const part = moneyLabel(offer.to_bill_cents, currency);
   return {
-    heading: `Prepay ${price} here and pay this bill with it`,
-    pays: `${part} pays this bill`,
-    stays: `${moneyLabel(offer.left_cents, currency)} + ${moneyLabel(offer.bonus_cents, currency)} bonus stays at ${place} for your next visit`,
-    bonusWhen: `The bonus lands ${bonusWaitWords(offer.bonus_after_sec)}.`,
+    heading: say("pay.offer.heading", { price }),
+    pays: say("pay.offer.pays", { amount: part }),
+    stays: say("pay.offer.stays", { left: moneyLabel(offer.left_cents, currency), bonus: moneyLabel(offer.bonus_cents, currency), place }),
+    bonusWhen: bonusWhenLine(offer.bonus_after_sec),
     button: `Prepay ${price}`,
   };
 }
 
 /** "✓ Prepay bought · MX$500 applied to this bill". */
 export function boughtWords(partCents: number, currency: string): string {
-  return `✓ Prepay bought · ${moneyLabel(partCents, currency)} applied to this bill`;
+  return say("pay.offer.bought", { amount: moneyLabel(partCents, currency) });
 }
 
 export type BillOfferError = "place_cap" | "welcome_first" | "price_changed" | "declined" | "expired" | "credited" | "bill_expired" | "daily_limit";
@@ -41,23 +52,23 @@ export type BillOfferError = "place_cap" | "welcome_first" | "price_changed" | "
 export function billOfferErrorLine(error: BillOfferError, newPrice?: string | null): string {
   switch (error) {
     case "place_cap":
-      return "This place's Prepay limit is reached.";
+      return say("pay.offer.placeCap");
     case "welcome_first":
-      return "Buy Welcome first.";
+      return say("pay.offer.welcomeFirst");
     case "price_changed":
-      return newPrice ? `The price changed: ${newPrice}.` : "The price changed.";
+      return newPrice ? say("pay.offer.priceChangedTo", { price: newPrice }) : say("pay.offer.priceChanged");
     case "declined":
-      return "Your card was declined. Pay this bill by card.";
+      return say("pay.offer.declined");
     case "expired":
-      return "We couldn't confirm your Prepay. Pay by card; if it lands, it stays as credits.";
+      return say("pay.offer.expired");
     case "credited":
-      return "Your Prepay went through; credits applied.";
+      return say("pay.offer.credited");
     case "bill_expired":
-      return "This bill expired; your waiter will resend it. Your Prepay is safe.";
+      return say("pay.offer.billExpired");
     // MESITA-5760: the guest's voucher purchases reached the limit (the box
     // says when it opens again from retry_at, MESITA-5896).
     case "daily_limit":
-      return "You've reached the purchase limit for now. Try again later.";
+      return say("pay.offer.dailyLimit");
   }
 }
 

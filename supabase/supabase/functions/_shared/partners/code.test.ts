@@ -114,6 +114,35 @@ Deno.test("a code past expires_at has expired", async () => {
   assertEquals(await checkPartnerCode(atExpiry.client, { code: "MESA2026", payerId: PAYER }, NOW), { status: "expired" });
 });
 
+Deno.test("MESITA-5784: a code less than a day past its date works only when partner_code_renews says it renews", async () => {
+  const past = (iso: string, renews: unknown) => {
+    const fake = fakeAdmin({ table: db([codeRow({ expires_at: iso })]), rpc: () => ({ data: renews }) });
+    return { fake, run: () => checkPartnerCode(fake.client, { code: "MESA2026", payerId: PAYER }, NOW) };
+  };
+  const renews = past("2026-12-05T01:00:00Z", true);
+  assertEquals(await renews.run(), { status: "ok", code: "MESA2026", discountPercent: 10 });
+  assertEquals(renews.fake.rpcs, [{ name: "partner_code_renews", args: { p_code: "MESA2026" } }]);
+
+  for (const answer of [false, null, { ok: true }]) {
+    assertEquals(await past("2026-12-05T01:00:00Z", answer).run(), { status: "expired" }, JSON.stringify(answer));
+  }
+
+  // A day or more past: expired without asking.
+  const old = past("2026-12-04T12:00:00Z", true);
+  assertEquals(await old.run(), { status: "expired" });
+  assertEquals(old.fake.rpcs, []);
+
+  // A failed read is never read as live.
+  const down = fakeAdmin({ table: db([codeRow({ expires_at: "2026-12-05T01:00:00Z" })]), rpc: () => ({ error: { message: "down" } }) });
+  let threw = false;
+  try {
+    await checkPartnerCode(down.client, { code: "MESA2026", payerId: PAYER }, NOW);
+  } catch {
+    threw = true;
+  }
+  assert(threw, "a failed rule read throws");
+});
+
 Deno.test("money: a partner checking their own code gets own_code", async () => {
   const { client } = fakeAdmin({ table: db([codeRow()]) });
   assertEquals(await checkPartnerCode(client, { code: "mesa2026", payerId: PARTNER_ACCOUNT, placeId: PLACE }, NOW), { status: "own_code" });

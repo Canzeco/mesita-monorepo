@@ -22,6 +22,14 @@ export function useT() {
   return t;
 }
 
+/** The shared instance's language, the one say() reads (MESITA-5821). A
+ *  memo whose rows call say() lists it among its deps, so the rows are said
+ *  again when the shell switches the instance. */
+export function useSayLanguage(): string {
+  const { i18n } = useTranslation();
+  return i18n.language;
+}
+
 /** The active language ("en", "es-MX", "pt-BR"), for words the server sends
  *  in more than one language (the voucher ticket's legal lines, MESITA-5655)
  *  and for dates and numbers. */

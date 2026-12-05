@@ -18,6 +18,7 @@ import { getPlaceDetail, paidPurchases } from "@/features/place";
 import { EdgeError } from "@/lib/edge";
 import { env } from "@/lib/env";
 import { useLocale, useT } from "@/lib/i18n/useT";
+import { LIVE, useLiveConnected, useLiveEvent, wakeableSleep } from "@/lib/realtime";
 import { limitReopenLine } from "@/generated/shared/lib/limit-reopen";
 import { colors, radius, space } from "@/theme";
 
@@ -54,6 +55,10 @@ import { showWalletSheet, walletReady } from "../wallet-sheet";
 /** How long a processing purchase is read before the screen stops waiting. */
 const POLL_MS = 2_000;
 const POLL_FOR_MS = 60_000;
+/** With the guest's Realtime channel joined (MESITA-5814) the purchase's
+ *  `purchase` event reads the status at once; this slow read is only the
+ *  safety net for an event that never came. */
+const LIVE_POLL_MS = 10_000;
 
 type Phase = "idle" | "paying" | "waiting";
 
@@ -94,6 +99,28 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
       alive.current = false;
     };
   }, []);
+  // LIVE (MESITA-5814, the web's MESITA-5803): while the channel is joined
+  // the wait between status reads is long, and the purchase's own event (or
+  // a credit at this place, or a re-read after time away) ends it at once.
+  // Without the channel the reads are every POLL_MS, as before.
+  const live = useLiveConnected();
+  const liveRef = useRef(live);
+  useEffect(() => {
+    liveRef.current = live;
+  }, [live]);
+  const [waker] = useState(() => wakeableSleep());
+  const waitingId = useRef<string | null>(null);
+  useLiveEvent(LIVE.purchase, (event) => {
+    if (event.resync || (waitingId.current !== null && event.id === waitingId.current)) waker.wake();
+  });
+  useLiveEvent(LIVE.balance, (event) => {
+    if (event.resync || event.id === placeId.toLowerCase()) waker.wake();
+  });
+  useEffect(() => {
+    // The channel joined or dropped mid-wait: read now, then wait by the
+    // new rule.
+    waker.wake();
+  }, [live, waker]);
 
   const money = detail.data?.money;
   const line = money?.catalog[voucher as VoucherKey];
@@ -149,11 +176,15 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
 
   const waitFor = async (purchaseId: string, key: string, earlier: boolean, charged: ChargedCard | null = null) => {
     setPhase("waiting");
+    waitingId.current = purchaseId.toLowerCase();
     const end = await waitForPurchase({
       read: () => readPrepayStatus(purchaseId),
       alive: () => alive.current,
       everyMs: POLL_MS,
       forMs: POLL_FOR_MS,
+      sleep: (ms) => waker.sleep(liveRef.current ? LIVE_POLL_MS : ms),
+    }).finally(() => {
+      if (waitingId.current === purchaseId.toLowerCase()) waitingId.current = null;
     });
     // The screen went away: the attempt keeps its request id, held as
     // undecided; nothing else.

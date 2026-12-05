@@ -1,4 +1,5 @@
 import { SizedImg } from "@mesita/place-profile";
+import { useT } from "@/i18n/useT";
 
 // THE PACKED GIFT CARD (MESITA-4333, Pato: "not sending, but pack them …
 // pack credits inside a box, then send the gift to one friend … show a gift
@@ -32,10 +33,11 @@ export function GiftCardFace({
   /** Formatted, "MX$200". */
   amount: string;
 }) {
+  const t = useT();
   return (
     <div
       role="img"
-      aria-label={`Gift card, ${amount} at ${name}`}
+      aria-label={t("pay.gift.cardLabel", { amount, place: name })}
       className="relative mx-auto aspect-[1.586] w-3/4 max-w-xs shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br from-[#7f1d2d] to-[#4a0e1a] p-4 text-white shadow-lg"
       data-gift-card
     >

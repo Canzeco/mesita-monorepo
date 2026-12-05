@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/shared/Panel";
 import { Spinner } from "@/components/shared/Spinner";
 import { cn } from "@/lib/utils";
+import { sayMap } from "@/i18n/say";
 
 // THE GUEST-LEAD PAY FLOW'S SHARED PIECES (MESITA-3861, Pato's "14. Payments
 // Flow Guest-Lead"): the rows card, the three state colours, the Not paid reasons, the header
@@ -26,17 +27,9 @@ export const BAD = "text-status-red-foreground";
  *  tones. `cashback` stays for old receipts. */
 export const BOX_TINT = { prepay: "bg-[#00D66F]/15", cashback: "bg-[#00D66F]/15" } as const;
 
-/** Why a bill ended unpaid, in one line (money rules, Not paid copy). */
-export const NOT_PAID_REASON: Record<string, string> = {
-  card_declined: "Your card was declined.",
-  bank_check_failed: "Your bank didn't approve it.",
-  card_needs_auth: "Your bank didn't approve it.",
-  rejected: "The waiter rejected this bill.",
-  capture_failed: "The card charge failed.",
-  expired: "Time ran out before the waiter confirmed.",
-  hold_released: "Your bank released the card hold.",
-  cancelled: "You cancelled this bill.",
-};
+/** Why a bill ended unpaid, in one line (money rules, Not paid copy), in the
+ *  guest's language (pay.notPaid.*, MESITA-5821). */
+export const NOT_PAID_REASON: Record<string, string> = sayMap("pay.notPaid", ["card_declined", "bank_check_failed", "card_needs_auth", "rejected", "capture_failed", "expired", "hold_released", "cancelled"]);
 
 /** One row of a rows card: an icon, a label, the amount on the right. */
 export function MoneyRow({

@@ -13,6 +13,8 @@
 // MESITA-5672), consumer-premier-refill-get on Checkout's return, and
 // cron-premier-sync for what neither reached. A refund or a dispute made in
 // Stripe stamps the row (stampRefillPurchase); the days stay as they are.
+// A granted purchase paid with a partner code records the partner's
+// commission and transfers it (MESITA-5768, _shared/partners/commission.ts).
 //
 // Three kinds of purchase (MESITA-5703, behind genesis_premier_plans; off,
 // every purchase is a full pack as before). The server names the kind from
@@ -33,6 +35,7 @@ import { moneyLabel } from "../core/money-label.ts";
 import { readCheckoutSession } from "../wallet/checkout-session.ts";
 import { isUuid } from "../places/place-id.ts";
 import { isAllowedReturnUrl, type StripeCall } from "../integrations/stripe/stripe.ts";
+import { commissionStep, fromRefillPurchase } from "../partners/commission.ts";
 
 export type RefillTier = 1 | 2;
 
@@ -351,7 +354,14 @@ export async function settleRefillPurchase(
   if (error) throw new Error(`refill_settle: ${error.message}`);
   const res = (data ?? {}) as { outcome?: string; code?: string };
   console.log(JSON.stringify({ purchase_id: purchase.id, place: purchase.place_id, tier: purchase.tier, outcome: res.outcome, code: res.code ?? null }));
-  if (res.outcome === "granted") return "granted";
+  if (res.outcome === "granted") {
+    // MESITA-5768: a purchase paid with a partner code owes its partner the
+    // commission, transferred now (never throws; the cron retries).
+    if (purchase.partner_code) {
+      await commissionStep(admin, stripe, fromRefillPurchase({ ...purchase, stripe_payment_intent_id: paymentIntent, status: "granted" }));
+    }
+    return "granted";
+  }
   if (res.outcome !== "refused") return (res.outcome as PurchaseStatus) ?? "paid";
 
   // Refused at settle: the guest paid for days the place can't take.

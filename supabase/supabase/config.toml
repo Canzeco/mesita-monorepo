@@ -524,6 +524,12 @@ verify_jwt = true
 [functions.cron-place-creates-sync]
 verify_jwt = true
 
+# MESITA-5768: partner commissions, every 5 minutes (missed commissions
+# recorded, pending transfers retried, refunded ones voided).
+# Kill switch: select cron.unschedule('sync-partner-transfers');
+[functions.cron-partner-transfers-sync]
+verify_jwt = true
+
 # MESITA-3037: weekly pg_cron refresh of the Instagram DM bot's 60-day token.
 [functions.cron-instagram-token-refresh]
 verify_jwt = true

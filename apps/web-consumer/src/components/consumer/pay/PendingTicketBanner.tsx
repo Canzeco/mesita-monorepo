@@ -7,6 +7,7 @@ import { money } from "@/lib/api/wallet";
 import { barShowsOn, isAtRoute } from "@/lib/routes/map";
 import { href as hrefTo } from "@/lib/routes/href";
 import { useOpenBill } from "./use-open-bill";
+import { useT } from "@/i18n/useT";
 
 // THE TICKET IN PROGRESS, ON EVERY TAB (MESITA-3906, Pato: "what happens if
 // the app closes ... if i open app in my profile"): while the guest has a
@@ -22,6 +23,7 @@ import { useOpenBill } from "./use-open-bill";
 // A bill the waiter sent: to review, then to pay at the place (MESITA-4823).
 
 export function PendingTicketBanner() {
+  const t = useT();
   const pathname = usePathname() ?? "/";
   // /pay draws it in the page (OpenBillPanel); the bill's screens are it.
   const onPay = isAtRoute(pathname, hrefTo("pay"));
@@ -32,7 +34,7 @@ export function PendingTicketBanner() {
   const href = hrefTo("payCode");
   const name = bill.place.name;
   const what =
-    bill.state === "sent" ? "Bill to review" : bill.quote ? `Pay ${money(bill.quote.outside_cents, bill.currency)}` : "Waiting for the waiter";
+    bill.state === "sent" ? t("pay.pending.review") : bill.quote ? `Pay ${money(bill.quote.outside_cents, bill.currency)}` : t("pay.pending.waitingWaiter");
 
   return (
     <Link
