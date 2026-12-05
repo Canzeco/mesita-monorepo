@@ -14,7 +14,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useLivePage } from "@/lib/realtime/live-page";
 import { FRESH_ROW } from "@/lib/realtime/live-merge";
-import { Card } from "@/components/shell/Page";
+import { Card, LoadFailed } from "@/components/shell/Page";
 import { listMonitor } from "@/lib/business-api";
 import {
   customerHref,
@@ -49,7 +49,7 @@ import { MonitorTable } from "./MonitorTable";
 import { MONITOR_COLUMNS, TABLE_KINDS, type TableKind } from "@/lib/monitor-columns";
 import { CardBadge, CashBadge, CreditBadge, StatusBox, VisitBadge, VoucherBadge } from "./VoucherBadge";
 import type { Icon } from "@phosphor-icons/react";
-import { CoinsIcon, CreditCardIcon, ReceiptIcon, TicketIcon, TrayIcon, UserCircleIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
+import { CoinsIcon, CreditCardIcon, ReceiptIcon, TicketIcon, TrayIcon, UserCircleIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
 import { Line, OPENS, RowModal, SplitBarView, useOpenRow, type ModalAction } from "./RowModal";
 import { attempt } from "@/lib/attempt";
 import { useT } from "@/i18n/useT";
@@ -408,20 +408,21 @@ export function MonitorEmpty({ text }: { text: string }) {
 }
 
 /** The server refused or failed: the owner-only card, or what went wrong. A
- *  refusal is not an error, so it stays quiet; a failure wears the
- *  destructive tone (MESITA-5673). */
-export function MonitorError({ code, error }: { code?: string | null; error: string }) {
+ *  refusal is not an error, so it stays quiet (MESITA-5673); a failure is the
+ *  shell's LoadFailed with Try again, as on every other page (MESITA-5943). */
+export function MonitorError({ code, error, retryHref }: { code?: string | null; error: string; retryHref: string }) {
   const t = useT();
   const owner = code === "owner_only" || code === "forbidden";
   return (
     <div className="flex flex-col gap-4 pb-8">
-      <Card className={cn("flex items-start gap-3", !owner && "border-destructive/40 bg-destructive/5")}>
-        {owner ? null : <WarningCircleIcon size={20} weight="fill" className="text-destructive mt-0.5 shrink-0" aria-hidden />}
-        <div className="min-w-0">
-          <p className={cn("font-semibold", !owner && "text-destructive")}>{owner ? t("monitor.ownerOnlyTitle") : t("monitor.failedTitle")}</p>
-          <p className="text-muted-foreground mt-1 text-sm">{owner ? t("monitor.ownerOnlyBody") : monitorErrorText(t, { error, code })}</p>
-        </div>
-      </Card>
+      {owner ? (
+        <Card>
+          <p className="font-semibold">{t("monitor.ownerOnlyTitle")}</p>
+          <p className="text-muted-foreground mt-1 text-sm">{t("monitor.ownerOnlyBody")}</p>
+        </Card>
+      ) : (
+        <LoadFailed title={t("monitor.failedTitle")} message={monitorErrorText(t, { error, code })} retryHref={retryHref} />
+      )}
     </div>
   );
 }
