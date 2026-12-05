@@ -79,16 +79,57 @@ function isBreakOrControl(c: number): boolean {
   return c <= 0x1f || (c >= 0x7f && c <= 0x9f) || c === 0x2028 || c === 0x2029;
 }
 
-/** A character nobody sees that changes what a reader sees (MESITA-5653): a
- *  bidi control (the embeddings, overrides and isolates U+202A to U+202E and
- *  U+2066 to U+2069, the marks U+200E, U+200F and U+061C), which can print a
- *  sentence in another order than it was typed, or a zero-width character
- *  (U+200B to U+200D, U+2060, U+FEFF), which is text in the line that no one
- *  reads. The sentence that states the refund rule carries neither. */
+/** Unicode's format characters (general category Cf): every one is either
+ *  unprinted or changes how the text around it prints. */
+const FORMAT_CHAR = /^\p{Cf}$/u;
+
+/** A character nobody sees that changes what a reader sees (MESITA-5653,
+ *  MESITA-5887): every format character (general category Cf), the tag
+ *  block U+E0000 to U+E007F whole (its unassigned points included), and the
+ *  Hangul fillers U+115F, U+1160, U+3164 and U+FFA0, which are letters that
+ *  print as blank space. The Cf category holds the bidi controls (U+202A to
+ *  U+202E, U+2066 to U+2069, the marks U+200E, U+200F and U+061C), which can
+ *  print a sentence in another order than it was typed; the zero-width
+ *  characters (U+200B to U+200D, U+2060, U+FEFF); the soft hyphen U+00AD; the
+ *  invisible operators U+2061 to U+2064; the interlinear annotation marks
+ *  U+FFF9 to U+FFFB; and U+180E. The allow-list of format characters a line
+ *  may hold is empty: no English or Spanish sentence needs one, so the
+ *  sentence that states the refund rule carries none. The zero-width joiner
+ *  is among them, so an emoji joined with ZWJ (a family, a profession) is
+ *  refused; a single emoji is not. */
 function isHiddenOrDirectional(c: number): boolean {
-  return (c >= 0x202a && c <= 0x202e) || (c >= 0x2066 && c <= 0x2069) ||
-    c === 0x200e || c === 0x200f || c === 0x061c ||
-    (c >= 0x200b && c <= 0x200d) || c === 0x2060 || c === 0xfeff;
+  return FORMAT_CHAR.test(String.fromCodePoint(c)) || (c >= 0xe0000 && c <= 0xe007f) ||
+    c === 0x115f || c === 0x1160 || c === 0x3164 || c === 0xffa0;
+}
+
+/** The names a refusal gives the characters an admin is likeliest to paste. */
+const HIDDEN_NAMES: Record<number, string> = {
+  0x00ad: "the soft hyphen",
+  0x061c: "the Arabic letter mark",
+  0x180e: "the Mongolian vowel separator",
+  0x200b: "the zero-width space",
+  0x200c: "the zero-width non-joiner",
+  0x200d: "the zero-width joiner, which joins emoji: an emoji joined with ZWJ is refused",
+  0x200e: "the left-to-right mark",
+  0x200f: "the right-to-left mark",
+  0x2060: "the word joiner",
+  0xfeff: "the zero-width no-break space",
+  0x115f: "a Hangul filler",
+  0x1160: "a Hangul filler",
+  0x3164: "a Hangul filler",
+  0xffa0: "a Hangul filler",
+};
+
+/** The refusal for one hidden character, naming it by code point. */
+function hiddenProblem(c: number): string {
+  const point = `U+${c.toString(16).toUpperCase().padStart(4, "0")}`;
+  const name = HIDDEN_NAMES[c] ??
+    (c >= 0xe0000 && c <= 0xe007f
+      ? "a tag character, as in some flag emoji"
+      : (c >= 0x202a && c <= 0x202e) || (c >= 0x2066 && c <= 0x2069)
+      ? "a text-direction control"
+      : "an invisible format character");
+  return `must not hold invisible or text-direction characters: it holds ${point}, ${name}`;
 }
 
 /** Why a value cannot be a line, or null when it can. Counts characters the
@@ -103,7 +144,8 @@ function lineProblem(v: unknown): string | null {
   if (points.length > CHECKOUT_COPY_MAX_CHARS) return `must be at most ${CHECKOUT_COPY_MAX_CHARS} characters`;
   // One line each: a break would be the page's layout decided in a config box.
   if (points.some(isBreakOrControl)) return "must be one line, with no line breaks or control characters";
-  if (points.some(isHiddenOrDirectional)) return "must not hold invisible or text-direction characters";
+  const hidden = points.find(isHiddenOrDirectional);
+  if (hidden !== undefined) return hiddenProblem(hidden);
   return null;
 }
 
