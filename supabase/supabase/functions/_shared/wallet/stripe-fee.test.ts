@@ -1,7 +1,7 @@
 // MESITA-5603: Stripe's fee on a voucher charge is the number Stripe
 // reported, stored once, and never an estimate (money; MVP test rule).
 import { assertEquals } from "jsr:@std/assert@1";
-import { recordStripeFee, spreadFee, type StoredStripeFee, type StripeFeeStore, stripeFeeOfBalanceTransaction } from "./stripe-fee.ts";
+import { recordStripeFee, spreadFee, type StoredStripeFee, type StripeFeeStore, stripeFeeOfApplicationFees, stripeFeeOfBalanceTransaction } from "./stripe-fee.ts";
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
 import { STRIPE_FEE_LINE_OF_MESITA } from "./fee.ts";
 
@@ -109,5 +109,92 @@ Deno.test("a Stripe or database failure is an answer, never a throw: the credit 
   assertEquals(await recordStripeFee(f.store, down, { paymentIntent: "pi_1", account: "acct_1" }), "failed");
   const broken: StripeFeeStore = { rows: () => Promise.reject(new Error("db")), write: () => Promise.resolve() };
   assertEquals(await recordStripeFee(broken, stripeWith(BT), { paymentIntent: "pi_1", account: "acct_1" }), "failed");
+  assertEquals(f.stored.size, 0);
+});
+
+// MESITA-5847: on an account where Mesita pays Stripe (fee.ts FEE_PAYER), the
+// charge's balance transaction on the place's account carries only Mesita's
+// application fee; Stripe's fee is on the platform's side.
+const PLACE_SIDE_MESITA_PAYS = { currency: "mxn", fee: 5_000, fee_details: [{ amount: 5_000, currency: "mxn", type: STRIPE_FEE_LINE_OF_MESITA }] };
+const PLATFORM_SIDE = {
+  object: "list",
+  data: [{
+    id: "fee_1",
+    charge: "ch_1",
+    balance_transaction: {
+      currency: "mxn",
+      fee: 4_524,
+      fee_details: [{ amount: 3_900, currency: "mxn", type: "stripe_fee" }, { amount: 624, currency: "mxn", type: "tax" }],
+    },
+  }],
+};
+
+/** Stripe answering the PaymentIntent on the place's account and the
+ *  application fee list on Mesita's own. */
+function stripeBothSides(placeBt: unknown, platform: unknown, calls: string[] = [], applicationFee: string | null = "fee_1"): StripeCall {
+  return (method, path, params, opts) => {
+    calls.push(`${method} ${path} ${JSON.stringify(params)} ${opts?.stripeAccount ?? "platform"} ${opts?.signal ? "signal" : "nosignal"}`);
+    if (path === "application_fees") return Promise.resolve(platform as Record<string, unknown>);
+    return Promise.resolve({ id: "pi_1", status: "succeeded", latest_charge: { id: "ch_1", application_fee: applicationFee, balance_transaction: placeBt } });
+  };
+}
+
+Deno.test("the platform's side: Stripe's fee on Mesita's ApplicationFee is the fee, paid by Mesita", () => {
+  assertEquals(stripeFeeOfApplicationFees(PLATFORM_SIDE, "ch_1"), { cents: 4_524, currency: "mxn", payer: "application" });
+  assertEquals(stripeFeeOfApplicationFees(PLATFORM_SIDE, "ch_other"), null);
+  assertEquals(stripeFeeOfApplicationFees({ data: [] }, "ch_1"), null);
+  assertEquals(stripeFeeOfApplicationFees(null, "ch_1"), null);
+  // An application fee whose transaction holds no Stripe fee line is no fee.
+  assertEquals(stripeFeeOfApplicationFees({ data: [{ charge: "ch_1", balance_transaction: { currency: "mxn", fee: 0, fee_details: [] } }] }, "ch_1"), null);
+  assertEquals(stripeFeeOfApplicationFees({ data: [{ charge: "ch_1", balance_transaction: "txn_unexpanded" }] }, "ch_1"), null);
+});
+
+Deno.test("Mesita pays Stripe: the fee is read from the platform's side and stored as 'application'", async () => {
+  const f = fakeStore([{ id: "a", amount_cents: 100_000 }]);
+  const calls: string[] = [];
+  assertEquals(await recordStripeFee(f.store, stripeBothSides(PLACE_SIDE_MESITA_PAYS, PLATFORM_SIDE, calls), { paymentIntent: "pi_1", account: "acct_1" }), "recorded");
+  assertEquals(calls, [
+    'GET payment_intents/pi_1 {"expand":["latest_charge.balance_transaction"]} acct_1 signal',
+    'GET application_fees {"charge":"ch_1","limit":1,"expand":["data.balance_transaction"]} platform signal',
+  ]);
+  assertEquals(f.stored.get("a"), { cents: 4_524, currency: "mxn", payer: "application" });
+});
+
+Deno.test("the place pays Stripe: the platform's side is never read", async () => {
+  const f = fakeStore([{ id: "a", amount_cents: 100_000 }]);
+  const calls: string[] = [];
+  assertEquals(await recordStripeFee(f.store, stripeBothSides(BT, PLATFORM_SIDE, calls), { paymentIntent: "pi_1", account: "acct_1" }), "recorded");
+  assertEquals(calls.length, 1);
+  assertEquals(f.stored.get("a")!.payer, "account");
+});
+
+Deno.test("Mesita pays Stripe but neither side reports a fee yet, or the charge carried no application fee: nothing is stored", async () => {
+  const f = fakeStore([{ id: "a", amount_cents: 100_000 }]);
+  assertEquals(await recordStripeFee(f.store, stripeBothSides(PLACE_SIDE_MESITA_PAYS, { data: [] }), { paymentIntent: "pi_1", account: "acct_1" }), "unavailable");
+  const calls: string[] = [];
+  assertEquals(await recordStripeFee(f.store, stripeBothSides(PLACE_SIDE_MESITA_PAYS, PLATFORM_SIDE, calls, null), { paymentIntent: "pi_1", account: "acct_1" }), "unavailable");
+  assertEquals(calls.length, 1);
+  assertEquals(f.stored.size, 0);
+});
+
+Deno.test("two settlers at once on a Mesita-pays basket store one fee per row that adds up to Stripe's", async () => {
+  const f = fakeStore([{ id: "a", amount_cents: 100_000 }, { id: "b", amount_cents: 20_000 }]);
+  const stripe = stripeBothSides(PLACE_SIDE_MESITA_PAYS, PLATFORM_SIDE);
+  const outcomes = await Promise.all([
+    recordStripeFee(f.store, stripe, { paymentIntent: "pi_1", account: "acct_1" }),
+    recordStripeFee(f.store, stripe, { paymentIntent: "pi_1", account: "acct_1" }),
+  ]);
+  assertEquals(outcomes, ["recorded", "recorded"]);
+  assertEquals(f.stored.get("a")!.cents + f.stored.get("b")!.cents, 4_524);
+  assertEquals([f.stored.get("a")!.payer, f.stored.get("b")!.payer], ["application", "application"]);
+});
+
+Deno.test("a platform-side read that fails is an answer, never a throw", async () => {
+  const f = fakeStore([{ id: "a", amount_cents: 100_000 }]);
+  const stripe: StripeCall = (_m, path) =>
+    path === "application_fees"
+      ? Promise.reject(new Error("aborted"))
+      : Promise.resolve({ id: "pi_1", latest_charge: { id: "ch_1", application_fee: "fee_1", balance_transaction: PLACE_SIDE_MESITA_PAYS } });
+  assertEquals(await recordStripeFee(f.store, stripe, { paymentIntent: "pi_1", account: "acct_1" }), "failed");
   assertEquals(f.stored.size, 0);
 });

@@ -36,8 +36,9 @@
 //     next call opens by asking whether the table is already noted
 //     (unreadCallNote).
 //   - no answer: picked up, and the callee has no turn with text (MESITA-5622:
-//     nobody could have said yes). The row closes no_answer and the next call
-//     opens plainly.
+//     nobody could have said yes), or a1 itself reported `machine` (MESITA-5859:
+//     a phone menu or recording that talks and no person came on). The row
+//     closes no_answer and the next call opens plainly.
 // The guest call after a place confirms or counter-offers is parked due now
 // and the engine is kicked with intent callback_retry (the cron wakes it
 // within a minute if the kick is lost).
@@ -458,6 +459,7 @@ const REPORTABLE = [
   "counter_offer",
   "unreachable",
   "wrong_number",
+  "machine",
 ];
 const num = (v: number | null | undefined) => (typeof v === "number" ? v : 0);
 const cut = (s: string) => s.slice(0, 200);
@@ -845,11 +847,17 @@ function decideBooking(
       notice_next_at: null,
     }
     : {};
-  const reported = t.reported_verdict && REPORTABLE.includes(t.reported_verdict)
-    ? t.reported_verdict
-    : null;
+  const verdictReported =
+    t.reported_verdict && REPORTABLE.includes(t.reported_verdict)
+      ? t.reported_verdict
+      : null;
+  // a1's own "a menu or a recording answered and no person came on"
+  // (MESITA-5859) is not a verdict from a person: it is the machine pickup of
+  // MESITA-5622, which ElevenLabs cannot see when the menu talks.
+  const machineReported = verdictReported === "machine";
+  const reported = machineReported ? null : verdictReported;
 
-  if (!reported && platformKill) {
+  if (!reported && !machineReported && platformKill) {
     // The platform killed a placed call: park on the outage clock, attempt
     // NOT charged. Its row stays in the log (MESITA-5562): the call was
     // placed. The retry dials under the same intent number and takes the
@@ -888,11 +896,21 @@ function decideBooking(
   // with no verdict from a1 the call is no answer, not "answered, no verdict",
   // so the next call does not open by asking whether the table is already
   // noted. A voicemail flag over a callee who spoke is not this case: it falls
-  // to "answered, no verdict" below and keeps the question (MESITA-5858).
-  const machine = r.answered && r.machine === true;
-  if (!reported && r.final && (!r.answered || machine)) {
+  // to "answered, no verdict" below and keeps the question (MESITA-5858). a1
+  // reporting `machine` is the same pickup, whatever the platform read
+  // (MESITA-5859).
+  const machine = machineReported || (r.answered && r.machine === true);
+  if (
+    !reported && (machineReported || (r.final && (!r.answered || machine)))
+  ) {
     const noAnswer = machine
-      ? `no answer (${r.voicemail ? "voicemail" : "nobody spoke"})`
+      ? `no answer (${
+        r.voicemail
+          ? "voicemail"
+          : machineReported
+          ? "phone menu or recording"
+          : "nobody spoke"
+      })`
       : "no answer";
     setResult("no_answer");
     if (next) {
@@ -902,6 +920,8 @@ function decideBooking(
           attempts,
           attempts_state: "scheduled",
           next_attempt_at: next.at.toISOString(),
+          // The call is over: the next attempt starts from a blank verdict.
+          ...(machineReported ? { reported_verdict: null } : {}),
           last_call_state: cut(`intent ${n}: ${noAnswer} — ${next.reason}`),
         },
       };

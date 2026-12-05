@@ -88,6 +88,43 @@ export function synthesizeVouchers(rows: VoucherRow[], now: number): VouchersAna
   };
 }
 
+// ── A total per currency (MESITA-5868) ────────────────────────────────────
+// Pato: "an analytics total reads in the currency its money is actually in".
+// A total over amounts in more than one currency is one line per currency,
+// never one number under a borrowed label.
+
+/** One currency's total: ISO code upper case, amount in its minor unit. */
+export type CurrencyTotal = { currency: string; cents: number };
+
+/** The ISO code as the wire carries it: trimmed, upper case. */
+export function currencyCode(c: unknown): string | null {
+  return typeof c === "string" && c.trim() ? c.trim().toUpperCase() : null;
+}
+
+/** Pure: the amounts summed per currency, one line for every currency in
+ *  `known` (zero when none of the amounts is in it), in that order, then any
+ *  other currency the amounts carry in the order first seen. An amount with
+ *  no currency is never added to another currency's total. */
+export function totalsByCurrency(
+  amounts: Array<{ currency: string | null; cents: number }>,
+  known: string[] = [],
+): CurrencyTotal[] {
+  const sums = new Map<string, number>();
+  for (const c of known) sums.set(c, 0);
+  for (const a of amounts) {
+    if (!a.currency) continue;
+    sums.set(a.currency, (sums.get(a.currency) ?? 0) + a.cents);
+  }
+  return [...sums].map(([currency, cents]) => ({ currency, cents }));
+}
+
+/** Pure: every currency the lists name, in the order first seen. */
+export function currenciesOf(...lists: Array<Array<{ currency: string | null }>>): string[] {
+  const seen = new Set<string>();
+  for (const xs of lists) for (const x of xs) if (x.currency) seen.add(x.currency);
+  return [...seen];
+}
+
 // Gifts (MESITA-5368, Pato: "do the same grid for Customers, Gifts and
 // Payouts"): every gift link at the place, from wallet_gifts.
 export type GiftRow = {
@@ -96,6 +133,8 @@ export type GiftRow = {
   at: string;
   status: string;
   amount_cents: number | null;
+  /** wallet_gifts.currency (MESITA-5868). */
+  currency: string | null;
 };
 
 export type GiftsAnalytics = {
@@ -106,14 +145,18 @@ export type GiftsAnalytics = {
   senders: number;
   friends: number;
   gifts30d: number;
-  claimed_cents: number;
-  waiting_cents: number;
+  /** Claimed value and Waiting value, one line per currency the place's
+   *  gifts are in (MESITA-5868); empty when the place has no gift. */
+  claimed_value: CurrencyTotal[];
+  waiting_value: CurrencyTotal[];
 };
 
 export function synthesizeGifts(rows: GiftRow[], now: number): GiftsAnalytics {
   const claimed = rows.filter((r) => r.status === "claimed");
   const waiting = rows.filter((r) => r.status === "open");
-  const sum = (xs: GiftRow[]) => xs.reduce((s, r) => s + (r.amount_cents ?? 0), 0);
+  const money = (xs: GiftRow[]) => xs.map((r) => ({ currency: currencyCode(r.currency), cents: r.amount_cents ?? 0 }));
+  const known = currenciesOf(money(rows));
+  const sum = (xs: GiftRow[]) => totalsByCurrency(money(xs), known);
   const distinct = (xs: Array<string | null>) => new Set(xs.filter((x): x is string => x !== null)).size;
   return {
     gifts: rows.length,
@@ -123,7 +166,7 @@ export function synthesizeGifts(rows: GiftRow[], now: number): GiftsAnalytics {
     senders: distinct(rows.map((r) => r.sender_id)),
     friends: distinct(claimed.map((r) => r.recipient_id)),
     gifts30d: recent(rows, now, 30),
-    claimed_cents: sum(claimed),
-    waiting_cents: sum(waiting),
+    claimed_value: sum(claimed),
+    waiting_value: sum(waiting),
   };
 }
