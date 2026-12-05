@@ -76,14 +76,7 @@ Deno.test("notify: inserts exactly the row", async () => {
   const inserted: unknown[] = [];
   const admin = {
     from: (table: string) => {
-      // The push that follows the row: no send yet, and no device to send to.
-      if (table === "consumer_push_sends") {
-        return {
-          select: () => ({
-            eq: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: null, error: null }) }) }),
-          }),
-        };
-      }
+      // The push that follows the row: no device to send to.
       if (table === "consumer_push_tokens") {
         return { select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) };
       }
@@ -98,4 +91,39 @@ Deno.test("notify: inserts exactly the row", async () => {
   } as unknown as SupabaseClient;
   await notifyReservationOutcome(admin, { ...NOTICE, outcome: "declined" });
   assertEquals(inserted, [reservationNotificationRow({ ...NOTICE, outcome: "declined" })]);
+});
+
+// No row, no push (MESITA-5621): the phone never shows an outcome
+// Me › Notifications does not hold.
+Deno.test("notify: the push follows a written row, and a row that failed is not pushed", async () => {
+  const run = async (insertError: { message: string } | null) => {
+    const touched: string[] = [];
+    const admin = {
+      rpc: (fn: string) => {
+        touched.push(`rpc:${fn}`);
+        return Promise.resolve({ data: false, error: null });
+      },
+      from: (table: string) => {
+        touched.push(table);
+        if (table === "consumer_push_tokens") {
+          return {
+            select: () => ({ eq: () => Promise.resolve({ data: [{ token: "ExponentPushToken[x]" }], error: null }) }),
+          };
+        }
+        return { insert: () => Promise.resolve({ error: insertError }) };
+      },
+    } as unknown as SupabaseClient;
+    const quiet = console.error;
+    console.error = () => {};
+    try {
+      await notifyReservationOutcome(admin, NOTICE);
+    } finally {
+      console.error = quiet;
+    }
+    return touched;
+  };
+  // Written: the sender reads the guest's devices and asks for the claim.
+  assertEquals(await run(null), ["consumer_notifications", "consumer_push_tokens", "rpc:consumer_push_send_claim"]);
+  // Not written: the sender is never reached, so no try is used and nothing is sent.
+  assertEquals(await run({ message: "42703" }), ["consumer_notifications"]);
 });

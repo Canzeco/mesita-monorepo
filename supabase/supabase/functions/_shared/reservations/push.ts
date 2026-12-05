@@ -4,10 +4,20 @@
 // The payload is the place name and the reservation state. It never includes
 // an amount, a token, or a link. A failed send does not throw into the
 // reservation that already committed.
+//
+// Once per outcome (MESITA-5621). A push is the phone's copy of a
+// Me › Notifications row, and one guest gets one outcome once:
+//   · a try is taken by one atomic write (SQL consumer_push_send_claim), so of
+//     two callers arriving together one sends and the other sends nothing;
+//   · an outcome is tried three times at most, and a guest with no device
+//     uses up no try;
+//   · when a device registers (consumer-push-register), the guest's recent
+//     notification rows are offered again through the same claim, so an
+//     outcome that happened before the device existed still arrives;
+//   · an outcome that reached one device is not sent again when a second
+//     device registers.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-
-import type { ReservationNotice } from "./reservation-notification.ts";
 
 const EXPO_PUSH = "https://exp.host/--/api/v2/push/send";
 const TRIES = 3;
@@ -86,49 +96,131 @@ export async function deliverPush(tokens: string[], message: PushMessage, post: 
 }
 
 type TokenRow = { token?: string | null };
-type SendRow = { attempts?: number | null; sent_at?: string | null };
+type NoticeRow = { payload?: unknown };
 
-const expoPost: Post = (url, init) => fetch(url, init);
+/** What a send needs to know. A ReservationNotice is one; so is a stored
+ *  Me › Notifications row (offerUnsentReservationPushes). */
+export type PushNotice = {
+  consumerId: string;
+  reservationId: string;
+  outcome: string;
+  placeName: string | null;
+};
 
-/** Send after the reservation row exists. A miss or a dead provider leaves the
- *  reservation as it is. A guest with no device registered uses up no try: the
- *  send row is written only when there is a token to offer to Expo. */
+/** Expo gets ten seconds per request, so three tries end well inside the two
+ *  minutes a claim is held (consumer_push_send_claim). */
+const expoPost: Post = (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(10_000) });
+
+/** The guest's device tokens; null when they could not be read. */
+async function guestTokens(admin: SupabaseClient, consumerId: string): Promise<string[] | null> {
+  const tokens = await admin
+    .from("consumer_push_tokens")
+    .select("token")
+    .eq("consumer_id", consumerId);
+  if (tokens.error) return null;
+  return ((tokens.data ?? []) as TokenRow[]).map((item) => item.token ?? "").filter((token) => token.length > 0);
+}
+
+/** Take a try, send, and write down how it went. True when Expo took it.
+ *  The claim is the only gate: it answers false when the outcome was sent, is
+ *  being sent by another caller right now, or has used its three tries. */
+async function sendClaimed(
+  admin: SupabaseClient,
+  n: PushNotice,
+  tokens: string[],
+  post: Post,
+): Promise<boolean> {
+  const claim = await admin.rpc("consumer_push_send_claim", {
+    p_reservation_id: n.reservationId,
+    p_outcome: n.outcome,
+  });
+  if (claim.error || claim.data !== true) return false;
+
+  const sent = await deliverPush(tokens, reservationPushMessage(n.placeName, n.outcome), post);
+  // Sent: closed for good. Refused: the claim is given back, so the next offer
+  // (a device registering) can take the next try without waiting it out.
+  await admin.from("consumer_push_sends")
+    .update(sent ? { sent_at: new Date().toISOString() } : { claimed_at: null })
+    .eq("reservation_id", n.reservationId)
+    .eq("outcome", n.outcome);
+  return sent;
+}
+
+/** Send after the notification row exists. A miss or a dead provider leaves
+ *  the reservation as it is. A guest with no device registered uses up no
+ *  try: the claim is taken only when there is a token to offer to Expo. */
 export async function sendReservationPush(
   admin: SupabaseClient,
-  n: ReservationNotice,
+  n: PushNotice,
   post: Post = expoPost,
 ): Promise<void> {
   try {
-    const prior = await admin
-      .from("consumer_push_sends")
-      .select("attempts, sent_at")
-      .eq("reservation_id", n.reservationId)
-      .eq("outcome", n.outcome)
-      .maybeSingle();
-    const row = prior.data as SendRow | null;
-    if (prior.error || row?.sent_at || (row?.attempts ?? 0) >= TRIES) return;
-
-    const tokens = await admin
-      .from("consumer_push_tokens")
-      .select("token")
-      .eq("consumer_id", n.consumerId);
-    if (tokens.error) return;
-    const list = ((tokens.data ?? []) as TokenRow[]).map((item) => item.token ?? "").filter((token) => token.length > 0);
-    if (list.length === 0) return;
-
-    const attempts = (row?.attempts ?? 0) + 1;
-    const saved = await admin.from("consumer_push_sends").upsert(
-      { reservation_id: n.reservationId, outcome: n.outcome, attempts },
-      { onConflict: "reservation_id,outcome" },
-    );
-    if (saved.error) return;
-
-    const sent = await deliverPush(list, reservationPushMessage(n.placeName, n.outcome), post);
-    if (!sent) return;
-    await admin.from("consumer_push_sends").update({ sent_at: new Date().toISOString() })
-      .eq("reservation_id", n.reservationId)
-      .eq("outcome", n.outcome);
+    const tokens = await guestTokens(admin, n.consumerId);
+    if (!tokens || tokens.length === 0) return;
+    await sendClaimed(admin, n, tokens, post);
   } catch {
     console.error(`[push] ${n.reservationId} not sent`);
+  }
+}
+
+/** How far back a newly registered device is caught up. An outcome older than
+ *  this is news the guest has already met in the app or on the call. */
+export const OFFER_WINDOW_HOURS = 24;
+/** At most this many reservations are caught up at once, the newest ones. */
+export const OFFER_MAX = 5;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function text(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+/** A device just registered: offer the guest the reservation outcomes they
+ *  have not been pushed. The source is Me › Notifications itself, the rows of
+ *  the last OFFER_WINDOW_HOURS, and only the newest row of each reservation:
+ *  a table that was offered another time and then confirmed is pushed as
+ *  confirmed, not as both. Each goes through the same claim as the outcome's
+ *  own send, so what was already sent, is being sent, or is out of tries is
+ *  skipped. Answers how many pushes went out. Never throws. */
+export async function offerUnsentReservationPushes(
+  admin: SupabaseClient,
+  consumerId: string,
+  post: Post = expoPost,
+  now: Date = new Date(),
+): Promise<number> {
+  try {
+    const tokens = await guestTokens(admin, consumerId);
+    if (!tokens || tokens.length === 0) return 0;
+
+    const since = new Date(now.getTime() - OFFER_WINDOW_HOURS * 3_600_000).toISOString();
+    const rows = await admin
+      .from("consumer_notifications")
+      .select("payload, created_at")
+      .eq("consumer_id", consumerId)
+      .eq("kind", "reservation")
+      .gte("created_at", since)
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (rows.error) return 0;
+
+    // Newest first, so the first row seen for a reservation is its latest outcome.
+    const latest = new Map<string, PushNotice>();
+    for (const row of (rows.data ?? []) as NoticeRow[]) {
+      const payload = (row.payload && typeof row.payload === "object" ? row.payload : {}) as Record<string, unknown>;
+      const reservationId = text(payload.reservation_id);
+      const outcome = text(payload.outcome);
+      if (!UUID.test(reservationId) || !outcome || outcome.length > 40 || latest.has(reservationId)) continue;
+      latest.set(reservationId, { consumerId, reservationId, outcome, placeName: text(payload.place_name) || null });
+    }
+
+    let sent = 0;
+    // Oldest of the kept ones first, so the phone stacks them in the order they happened.
+    for (const notice of [...latest.values()].slice(0, OFFER_MAX).reverse()) {
+      if (await sendClaimed(admin, notice, tokens, post)) sent += 1;
+    }
+    return sent;
+  } catch {
+    console.error("[push] catch-up for a new device failed");
+    return 0;
   }
 }
