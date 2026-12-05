@@ -55,14 +55,18 @@ export function drawWaiterCode(): string {
   }
 }
 
-/** The keyed hash place_waiter_codes and waiter_code_check hold: 64 hex. */
+/**
+ * The keyed hash place_waiter_codes and waiter_code_check hold: 64 hex.
+ * The place id is lowercased first, so a hash never depends on the letter case
+ * a caller sent (the database stores uuids lowercase).
+ */
 export async function waiterCodeHash(serviceKey: string, placeId: string, code: string): Promise<string> {
   if (!serviceKey) throw new Error("waiter code key missing");
   const keyBytes = new Uint8Array(
     await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`waiter-code-key:${serviceKey}`)),
   );
   const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${placeId}:${code}`)));
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${placeId.toLowerCase()}:${code}`)));
   return Array.from(mac, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 

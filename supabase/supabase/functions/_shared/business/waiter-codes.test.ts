@@ -157,6 +157,7 @@ Deno.test("the hash is keyed and bound to the place", async () => {
   const a = await waiterCodeHash(KEY, PLACE, "1234");
   assertMatch(a, /^[0-9a-f]{64}$/);
   assertEquals(a, await waiterCodeHash(KEY, PLACE, "1234"));
+  assertEquals(a, await waiterCodeHash(KEY, PLACE.toUpperCase(), "1234"));
   assertNotEquals(a, await waiterCodeHash(KEY, OTHER, "1234"));
   assertNotEquals(a, await waiterCodeHash("another-key", PLACE, "1234"));
 });
