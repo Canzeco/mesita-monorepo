@@ -1,6 +1,7 @@
 import kv from "expo-sqlite/kv-store";
 
 import { callEdge, EdgeError } from "@/lib/edge";
+import { pushEpoch, registerPush } from "@/lib/push";
 import { keepReads, queryClient, saveReads } from "@/lib/query";
 import { secret } from "@/lib/storage";
 import { supabase } from "@/lib/supabase";
@@ -53,6 +54,33 @@ test("a failed push unregister still signs out and remembers this install", asyn
     { mutation: true },
   );
   expect(raw.get("mesita.push.drop")).toEqual(expect.any(String));
+});
+
+test("sign-out during a registration unregisters after it lands, and drops the one still waiting", async () => {
+  await memberWithReads();
+  const order: string[] = [];
+  let land: () => void = () => undefined;
+  call.mockImplementation((name: string) => {
+    order.push(name);
+    if (name === "consumer-push-register" && order.length === 1) return new Promise((resolve) => (land = () => resolve({})));
+    return Promise.resolve({});
+  });
+  const before = pushEpoch();
+  const onTheWire = registerPush("ExponentPushToken[a]", before);
+  await new Promise((r) => setTimeout(r, 0));
+  expect(order).toEqual(["consumer-push-register"]);
+  const out = signOut();
+  const waiting = registerPush("ExponentPushToken[a]", before);
+  await new Promise((r) => setTimeout(r, 0));
+  expect(order).toEqual(["consumer-push-register"]);
+  land();
+  await out;
+  await expect(onTheWire).resolves.toBe(true);
+  await expect(waiting).resolves.toBe(false);
+  expect(order).toEqual(["consumer-push-register", "consumer-push-unregister"]);
+  // The next member registers in the new epoch.
+  await expect(registerPush("ExponentPushToken[a]", pushEpoch())).resolves.toBe(true);
+  expect(order).toEqual(["consumer-push-register", "consumer-push-unregister", "consumer-push-register"]);
 });
 
 test("sign-out leaves nothing of the guest on the device", async () => {

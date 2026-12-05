@@ -82,6 +82,8 @@ export function expire(): Promise<void> {
   return leave(i18n.t("signIn.signedOut"));
 }
 
+/** Unregisters this install first, after any registration already on the
+ *  wire, so the server keeps no token of this member (MESITA-5928). */
 export async function signOut(): Promise<void> {
   forgetTarget();
   await dropPushInstall().catch(() => undefined);
