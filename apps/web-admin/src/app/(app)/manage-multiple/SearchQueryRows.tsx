@@ -12,7 +12,7 @@ import type { PlaceLite, QueryResult } from "@/lib/places-types";
 function RatingBadge({ place }: { place: PlaceLite }) {
   if (place.rating === null && place.userRatingCount === null) {
     return (
-      <span className="text-muted-foreground/70 inline-flex items-center gap-1 type-label">
+      <span className="text-muted-foreground inline-flex items-center gap-1 type-label">
         no Google rating yet
       </span>
     );
@@ -20,7 +20,7 @@ function RatingBadge({ place }: { place: PlaceLite }) {
   return (
     <span className="text-muted-foreground inline-flex items-center gap-1 type-label">
       <Star aria-hidden className="text-warning h-3 w-3 fill-current" />
-      <span className="text-foreground/80 font-medium tabular-nums">
+      <span className="text-foreground font-medium tabular-nums">
         {place.rating === null ? "—" : place.rating.toFixed(1)}
       </span>
       {place.userRatingCount !== null && (
@@ -169,12 +169,12 @@ export function QueryRow({
                       <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                         <RatingBadge place={p} />
                         {p.existsInMesita && (p.createdAt || p.updatedAt) && (
-                          <p className="text-muted-foreground/80 truncate type-label">
+                          <p className="text-muted-foreground truncate type-label">
                             {p.createdAt && (
                               <>
                                 · added{" "}
                                 <span
-                                  className="text-foreground/70 font-medium"
+                                  className="text-foreground font-medium"
                                   title={p.createdAt}
                                 >
                                   {formatShortDate(p.createdAt)}
@@ -186,7 +186,7 @@ export function QueryRow({
                               <>
                                 updated{" "}
                                 <span
-                                  className="text-foreground/70 font-medium"
+                                  className="text-foreground font-medium"
                                   title={p.updatedAt}
                                 >
                                   {formatShortDate(p.updatedAt)}
@@ -197,7 +197,9 @@ export function QueryRow({
                         )}
                       </div>
                     </div>
-                    <code className="text-muted-foreground bg-muted/40 max-w-full truncate rounded-xl px-2 py-1 font-mono">
+                    {/* The ID breaks inside the row on a phone rather than
+                        hiding behind an ellipsis: it is what gets copied. */}
+                    <code className="text-muted-foreground bg-muted/40 max-w-full rounded-xl px-2 py-1 font-mono break-all md:break-normal">
                       {p.id}
                     </code>
                   </li>

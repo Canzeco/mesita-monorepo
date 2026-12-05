@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, Library, Send } from "lucide-react";
 
 import { listPlacesBatch, type PlaceHit } from "./actions";
 import { MAX_GOOGLE_PLACE_IDS } from "./google-place-ids";
-import { Button, ChoicePill, EmptyState, Notice, SelectField } from "@/components/admin-ui";
+import { Button, ChoicePill, EmptyState, Notice, SelectField, Skeleton } from "@/components/admin-ui";
 import type { Row } from "./mesita-search-facts";
 import { STATE_FILTER_COLUMNS, stateValueOf } from "./place-state-cells";
 import { MesitaSearchResults } from "./MesitaSearchResults";
@@ -177,6 +177,11 @@ export function MesitaSearchTab({
           </Button>
         ) : null}
       </div>
+
+      {/* Before the first batch lands there is no table yet: hold its place. */}
+      {loading && places.length === 0 ? (
+        <Skeleton variant="table" label="Loading places" className="mt-6" />
+      ) : null}
 
       {stopped && !loading ? (
         <Notice className="mt-6">

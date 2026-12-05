@@ -25,8 +25,10 @@ const EDGE = "border-border/60 border-l";
 export function MesitaSearchResults({ rows }: { rows: Row[] }) {
   return (
     // Bleeds through the card's padding on a phone so the scrollport is
-    // the full screen rather than the ~295px left inside it.
-    <div className="border-border bg-card -mx-5 mt-6 overflow-hidden border-y sm:mx-0 sm:rounded-2xl sm:border">
+    // the full card width rather than the ~295px left inside it. -mx-4 is
+    // exactly the card's phone padding (p-4): a wider bleed poked past the
+    // card's own border.
+    <div className="border-border bg-card -mx-4 mt-6 overflow-hidden border-y sm:mx-0 sm:rounded-2xl sm:border">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[2600px] border-separate border-spacing-0 text-sm">
           <thead>
@@ -74,7 +76,7 @@ export function MesitaSearchResults({ rows }: { rows: Row[] }) {
                       </>
                     ) : (
                       <>
-                        <p className="text-muted-foreground font-mono text-xs">
+                        <p className="text-muted-foreground font-mono text-xs break-all">
                           {row.googleId}
                         </p>
                         <p className="text-muted-foreground type-label">
