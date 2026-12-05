@@ -8,7 +8,8 @@
 //      `test` and the code step would say 123456.
 //   A place someone else already owns (MESITA-3155) shows neither: it says
 //   whose it is (their email, masked) and offers Report to Mesita, the hand
-//   check below with the note filled in.
+//   check below with the note filled in. A place the server finds claimed
+//   mid-claim goes the same way, with no call offered (MESITA-5871).
 //   2. Mesita checks by hand — always offered, the only way without a phone:
 //      name, role and a WhatsApp number Mesita writes to; a super-admin
 //      approves it on the place's Admin page.
@@ -81,6 +82,11 @@ export function ClaimForm({ place }: { place: ClaimablePlace }) {
     place.mine === "owner" ? "already_owner" : place.mine === "pending" ? "already_pending" : null,
   );
   const claimedBy = place.mine ? null : (place.claimed_by ?? null);
+  // A claim that landed after the page loaded: the server answers `claimed`
+  // to a call (the first one or "Call again" on the code step). It counts the
+  // same as `claimed_by` in the props for the rest of the form (MESITA-5871).
+  const [claimedLate, setClaimedLate] = useState(false);
+  const claimed = !!claimedBy || claimedLate;
   const [mode, setMode] = useState<Mode>(claimedBy ? "claimed" : canCall ? "call" : "manual");
   // Why the place can't be called. `no_phone` also ends the way back to the
   // Call step; `call_failed` keeps it, since the next try may ring.
@@ -125,7 +131,10 @@ export function ClaimForm({ place }: { place: ClaimablePlace }) {
         setMode("manual");
         return;
       }
-      if (r.code === "claimed") setMode("claimed");
+      if (r.code === "claimed") {
+        setClaimedLate(true);
+        setMode("claimed");
+      }
       return show(r.code, r.error);
     }
     if (r.data.outcome === "already_owner") {
@@ -191,8 +200,8 @@ export function ClaimForm({ place }: { place: ClaimablePlace }) {
 
       {mode === "manual" ? (
         <ManualStep
-          canCall={canCall && !claimedBy && noCall !== "no_phone"}
-          reason={claimedBy || !noCall ? null : NO_CALL_REASON[noCall]}
+          canCall={canCall && !claimed && noCall !== "no_phone"}
+          reason={claimed || !noCall ? null : NO_CALL_REASON[noCall]}
           initialNote={note}
           onBack={() => {
             setError(null);
