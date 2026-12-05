@@ -962,6 +962,8 @@
     },
     "moved": "Pode ter mudado desde que a lista carregou.",
     "days": "{{n}} dias",
+    "minutes": "{{n}} min",
+    "hours": "{{n}} h",
     "readyInstant": "disponível em menos de um minuto",
     "empty": {
       "gifts": "Ainda não há presentes",

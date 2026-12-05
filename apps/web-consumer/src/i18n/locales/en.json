@@ -955,6 +955,8 @@
     },
     "moved": "It may have moved since the list loaded.",
     "days": "{{n}} days",
+    "minutes": "{{n}} min",
+    "hours": "{{n}} hr",
     "readyInstant": "ready in under a minute",
     "empty": {
       "gifts": "No gifts yet",

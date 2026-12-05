@@ -11,7 +11,7 @@ import { cn } from "../../lib/cn";
 import { limitReopenLine } from "../../lib/limit-reopen";
 import { moneyLabel } from "../../lib/money";
 import { checkoutLines, creditsHelp } from "../../lib/credits-help";
-import { ALWAYS_SHOWN, bonusAfterSec, bonusLandsWords, bonusWaitSec, bonusWaitWords, offerLockWord, offerReasonWord, offerWelcomeMissing, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords, VOUCHER_TONE, welcomeMissingWords } from "../../lib/offers";
+import { ALWAYS_SHOWN, bonusAfterSec, bonusLandsWords, bonusWaitSec, bonusWaitSpan, bonusWaitWords, offerLockWord, offerReasonWord, offerWelcomeMissing, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords, VOUCHER_TONE, welcomeMissingWords } from "../../lib/offers";
 import { MONEY_VOUCHER_KEYS, moneyState, type MoneyVoucherKey, NOT_YET_SELLABLE, type VoucherReason } from "../../money-state";
 import type { PlaceDetail, VoucherCatalogLine } from "../../place-detail";
 
@@ -712,6 +712,7 @@ function ArtClock({ text }: { text: string }) {
  *  alone before (MESITA-4881); spending it is said in the closing line. */
 function PrepayHowItWorks({ products, co }: { products: Product[]; co: Checkout }) {
   const t = usePlaceProfileT();
+  const locale = usePlaceProfileLocale();
   const { catalog, currency } = co;
   const shown = products.filter((x) => catalog[x.key]);
   const [picked, setPicked] = useState<MoneyVoucherKey | null>(null);
@@ -722,10 +723,11 @@ function PrepayHowItWorks({ products, co }: { products: Product[]; co: Checkout 
   const pay = priceValue(line, currency);
   const get = creditValue(line, currency);
   const bonus = pesos(line.bonus_cents, currency);
-  // "in 3 hours" → "3 hours"; a bonus that lands at once has no wait step.
-  const wait = bonusWaitWords(bonusAfterSec(line)).replace(/^in /, "");
+  // "3 hours", in the guest's language (MESITA-5951); a bonus that lands at
+  // once has no wait step.
+  const wait = bonusWaitSpan(bonusAfterSec(line), locale);
   const hasBonus = line.bonus_cents > 0;
-  const waits = hasBonus && wait !== "now";
+  const waits = hasBonus && bonusWaitSec(bonusAfterSec(line)) > 0;
   const scenes: { art: ReactNode; title: string; text: string }[] = [
     {
       art: (
@@ -746,7 +748,7 @@ function PrepayHowItWorks({ products, co }: { products: Product[]; co: Checkout 
       text: t("prepayStepGet"),
     },
   ];
-  if (waits) scenes.push({ art: <ArtClock text={wait} />, title: `Wait ${wait}`, text: t("prepayStepWait") });
+  if (waits) scenes.push({ art: <ArtClock text={wait} />, title: t("prepaySceneWait", { wait }), text: t("prepayStepWait") });
   if (hasBonus) {
     scenes.push({
       art: <ArtCredit label="Credits" amount={get} />,
