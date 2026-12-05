@@ -162,7 +162,18 @@ type Notification = {
   payload: Record<string, unknown>;
 };
 /** A reservations row as the table holds it: the state is the column `status`. */
-type Reservation = { id: string; consumer_id: string; status: string; reserved_at: string; cancelled_by: string | null };
+type Reservation = {
+  id: string;
+  consumer_id: string;
+  status: string;
+  reserved_at: string;
+  cancelled_by: string | null;
+  reported_verdict: string | null;
+  /** The booking call's status (reservation_calls, kind `attempt`); no row when absent. */
+  attempts_state?: string;
+  /** The newest reservation_changes row; none when absent. */
+  change?: { status: string; expires_at: string | null };
+};
 type State = {
   tokens: string[];
   /** consumer_push_sends, by notification_id. */
@@ -187,7 +198,7 @@ function newState(tokens: string[] = []): State {
 }
 
 /** consumer_push_tokens, consumer_push_sends, consumer_notifications,
- *  reservations (read only) and the claim. The claim is
+ *  reservations with their calls and changes (read only) and the claim. The claim is
  *  consumer_push_send_claim's rule, in one synchronous step as the database
  *  runs it in one statement (pgTAP pins the SQL itself:
  *  tests/database/consumer_push_send_claim*.test.sql). Any other table throws. */
@@ -246,10 +257,38 @@ function fakeAdmin(state: State) {
                 }
                 const row = state.reservations.get(id);
                 if (!row) return Promise.resolve({ data: null, error: null });
-                const { status, ...rest } = row;
+                const { status, attempts_state: _a, change: _c, ...rest } = row;
                 return Promise.resolve({ data: { ...rest, state: status }, error: null });
               },
             }),
+          }),
+        };
+      }
+      // withLegs (reservation-doc.ts): the ticket's calls and changes, by its id.
+      if (table === "reservation_calls" || table === "reservation_changes") {
+        return {
+          select: () => ({
+            in: (column: string, ids: string[]) => {
+              if (column !== "reservation_id") throw new Error("a ticket's legs are read by its id");
+              if (state.reservationsDown) return Promise.resolve({ data: null, error: { message: "down" } });
+              const rows = ids.map((id) => state.reservations.get(id)).filter((row) => row !== undefined);
+              const at = new Date(state.clock).toISOString();
+              const data = table === "reservation_calls"
+                ? rows.filter((row) => row.attempts_state).map((row) => ({
+                  reservation_id: row.id,
+                  kind: "attempt",
+                  status: row.attempts_state,
+                  updated_at: at,
+                }))
+                : rows.filter((row) => row.change).map((row) => ({
+                  id: `c-${row.id}`,
+                  reservation_id: row.id,
+                  status: row.change!.status,
+                  expires_at: row.change!.expires_at,
+                  proposed_at: at,
+                }));
+              return Promise.resolve({ data, error: null });
+            },
           }),
         };
       }
@@ -336,8 +375,22 @@ function reserved(state: State, reservationId: string, patch: Partial<Reservatio
     status: "confirmed",
     reserved_at: new Date(state.clock + 48 * 3_600_000).toISOString(),
     cancelled_by: null,
+    reported_verdict: null,
     ...patch,
   });
+}
+
+/** A reservation whose counter-offer still waits for the guest's pick
+ *  (reservation-negotiation.ts OPEN_OFFER_MATCH). */
+const OFFER_WAITS = { status: "pending", attempts_state: "answered", reported_verdict: "counter_offer" } as const;
+
+/** A confirmed table whose proposed change the guest can still answer, until
+ *  `hours` from the clock (reservation-change.ts changeIsOpen). */
+function changeWaits(state: State, hours = 6): Partial<Reservation> {
+  return {
+    status: "confirmed",
+    change: { status: "proposed", expires_at: new Date(state.clock + hours * 3_600_000).toISOString() },
+  };
 }
 
 /** The Me › Notifications row an outcome wrote, `hoursAgo` before the clock,
@@ -589,6 +642,7 @@ Deno.test("catch-up: a second counter-offer is pushed once; the first, already s
   const { admin } = fakeAdmin(state);
   const { post, bodies } = poster(true);
   notified(state, R1, "counter_offer", 6, "Café Central", N1);
+  reserved(state, R1, OFFER_WAITS);
   await sendReservationPush(admin, { ...NOTICE, outcome: "counter_offer" }, post);
   assertEquals(bodies.length, 1);
 
@@ -623,7 +677,7 @@ Deno.test("catch-up: a table the guest cancelled since, or whose time has passed
   reserved(state, R2, { reserved_at: new Date(state.clock - 3_600_000).toISOString() });
   // Confirmed for this very minute: its time has come.
   notified(state, R3, "counter_offer", 3, "Right now");
-  reserved(state, R3, { status: "pending", reserved_at: new Date(state.clock).toISOString() });
+  reserved(state, R3, { ...OFFER_WAITS, reserved_at: new Date(state.clock).toISOString() });
   // The reservation is gone.
   notified(state, R4, "confirmed", 2, "Deleted");
   state.reservations.delete(R4);
@@ -635,6 +689,105 @@ Deno.test("catch-up: a table the guest cancelled since, or whose time has passed
   assertEquals(bodies.length, 0);
   assertEquals(state.sends.size, 0, "a skipped table uses up no try");
   assertEquals(tables.includes("reservations"), true);
+});
+
+// An offer the guest already answered (MESITA-5853). Answering in the app
+// writes no notification row, so the offer's row stays the newest one of its
+// reservation: the reservation itself says whether it still waits.
+Deno.test("catch-up: a counter-offer is pushed while it waits for the guest, and not once they answered it", async () => {
+  const state = newState();
+  const { admin } = fakeAdmin(state);
+  const { post, bodies } = poster(true);
+  const R3 = "00000000-0000-4000-8000-000000000003";
+  const R4 = "00000000-0000-4000-8000-000000000004";
+  const R5 = "00000000-0000-4000-8000-000000000005";
+  // Still waiting for the guest's pick.
+  notified(state, R1, "counter_offer", 5, "Waiting");
+  reserved(state, R1, OFFER_WAITS);
+  // The guest took one of the offered times: confirmed on the spot.
+  notified(state, R2, "counter_offer", 4, "Taken");
+  reserved(state, R2, { status: "confirmed", attempts_state: "answered", reported_verdict: "counter_offer" });
+  // The guest asked for another time: the place is being called again.
+  notified(state, R3, "counter_offer", 3, "Another round");
+  reserved(state, R3, { status: "pending", attempts_state: "scheduled", reported_verdict: null });
+  // The guest refused: the ticket ended.
+  notified(state, R4, "counter_offer", 2, "Refused");
+  reserved(state, R4, { status: "declined", attempts_state: "answered", reported_verdict: "counter_offer" });
+  // No booking call row at all: nothing says the offer is open.
+  notified(state, R5, "counter_offer", 1, "No call");
+  reserved(state, R5, { status: "pending", reported_verdict: "counter_offer" });
+
+  // The device registers after the answers.
+  state.tokens = ["ExponentPushToken[x]"];
+  assertEquals(await offerUnsentReservationPushes(admin, "c1", post, new Date(state.clock)), 1);
+  assertEquals(bodies.map((body) => JSON.parse(body)[0].title), ["Waiting"]);
+  assertEquals(state.sends.size, 1, "an answered offer uses up no try");
+  // Once, as today.
+  assertEquals(await offerUnsentReservationPushes(admin, "c1", post, new Date(state.clock)), 0);
+  assertEquals(bodies.length, 1);
+});
+
+Deno.test("catch-up: a proposed change is pushed while the guest can answer it, and not once answered or expired", async () => {
+  const state = newState();
+  const { admin } = fakeAdmin(state);
+  const { post, bodies } = poster(true);
+  const R3 = "00000000-0000-4000-8000-000000000003";
+  const R4 = "00000000-0000-4000-8000-000000000004";
+  const R5 = "00000000-0000-4000-8000-000000000005";
+  notified(state, R1, "change_proposed", 5, "Waiting");
+  reserved(state, R1, changeWaits(state));
+  notified(state, R2, "change_proposed", 4, "Accepted");
+  reserved(state, R2, { change: { status: "accepted", expires_at: new Date(state.clock + 3_600_000).toISOString() } });
+  notified(state, R3, "change_proposed", 3, "Declined");
+  reserved(state, R3, { change: { status: "declined", expires_at: new Date(state.clock + 3_600_000).toISOString() } });
+  // Nobody answered in time; the sweep has not marked it yet.
+  notified(state, R4, "change_proposed", 2, "Too late");
+  reserved(state, R4, changeWaits(state, 0));
+  // No change row at all.
+  notified(state, R5, "change_proposed", 1, "No change");
+
+  state.tokens = ["ExponentPushToken[x]"];
+  assertEquals(await offerUnsentReservationPushes(admin, "c1", post, new Date(state.clock)), 1);
+  assertEquals(bodies.map((body) => JSON.parse(body)[0].title), ["Waiting"]);
+  assertEquals(state.sends.size, 1);
+});
+
+Deno.test("catch-up: an answered offer does not take the place of news that is still true, and a finished outcome is caught up once", async () => {
+  const state = newState(["ExponentPushToken[x]"]);
+  const { admin } = fakeAdmin(state);
+  const { post, bodies } = poster(true);
+  // The newest OFFER_MAX are counter-offers the guest answered; older outcomes are finished ones.
+  for (let i = 0; i < OFFER_MAX; i++) {
+    const id = `00000000-0000-4000-8000-0000000003${String(i).padStart(2, "0")}`;
+    notified(state, id, "counter_offer", i + 1, `Answered ${i}`);
+  }
+  notified(state, R1, "confirmed", 10, "Confirmed");
+  notified(state, R2, "declined", 11, "Declined");
+  reserved(state, R2, { status: "declined" });
+  const R3 = "00000000-0000-4000-8000-000000000003";
+  notified(state, R3, "unresolved", 12, "Expired");
+  reserved(state, R3, { status: "expired" });
+  assertEquals(await offerUnsentReservationPushes(admin, "c1", post, new Date(state.clock)), 3);
+  assertEquals(bodies.map((body) => JSON.parse(body)[0].title), ["Expired", "Declined", "Confirmed"]);
+  assertEquals(await offerUnsentReservationPushes(admin, "c1", post, new Date(state.clock)), 0);
+});
+
+Deno.test("catch-up: when an offer's calls cannot be read, it is not pushed and no try is used", async () => {
+  const state = newState(["ExponentPushToken[x]"]);
+  const { admin } = fakeAdmin(state);
+  const { post, bodies } = poster(true);
+  notified(state, R1, "counter_offer", 1);
+  reserved(state, R1, OFFER_WAITS);
+  const down = {
+    ...admin,
+    from: (table: string) =>
+      table === "reservation_calls"
+        ? { select: () => ({ in: () => Promise.resolve({ data: null, error: { message: "down" } }) }) }
+        : admin.from(table),
+  } as unknown as SupabaseClient;
+  assertEquals(await offerUnsentReservationPushes(down, "c1", post, new Date(state.clock)), 0);
+  assertEquals([bodies.length, state.sends.size], [0, 0]);
+  assertEquals(await offerUnsentReservationPushes(admin, "c1", post, new Date(state.clock)), 1);
 });
 
 Deno.test("catch-up: a table that still stands is pushed beside one that does not", async () => {
