@@ -3,7 +3,7 @@
 
 > Read root [`CLAUDE.md`](../../CLAUDE.md) first. Package law only; Notion Docs › Apps describes every page.
 
-- **Who may open a place is the server's answer.** Every place door is a `business-*` EF that asks `_shared/business/place-access.ts` first (a live `place_managers` row, or `super_admins`); a stranger gets 404. Hiding a link is never the gate.
+- **Who may open a place is the server's answer.** Every place door is a `business-*` EF that asks `_shared/business/place-access.ts` first (a live `place_members` row, or `super_admins`); a stranger gets 404. Hiding a link is never the gate.
 - **Edge Functions:** `business-*` only, through the `Result`-style `src/lib/supabase-ef.ts`.
 - **The whole place page lives here** (`components/place-manage/`, moved from web-admin); staff also get Reviews and Internal. Admin only links here.
 - **Google accounts only**, owners and staff; every Business door refuses any other session (`google_only`).

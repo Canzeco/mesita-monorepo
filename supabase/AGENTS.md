@@ -1,7 +1,7 @@
 <!-- GENERATED — scripts/sync-rules.ts mirrors this file from its sibling CLAUDE.md. Edit CLAUDE.md (root: below its END marker) or scripts/rules-quickstart.md — NEVER this file. -->
 # supabase — DB · RLS · Edge Functions (the source of truth)
 
-> Read root [`CLAUDE.md`](../CLAUDE.md) first. Package law only. Notion Docs: Atlas, Create · Enrich · Edit, Reservations, Functions.
+> Read root [`CLAUDE.md`](../CLAUDE.md) first. Package law only. Notion Docs: Atlas, Create · Enrich · Edit, Reservations, Functions, Credits, Tickets, Identity, Social.
 
 - **Run every `supabase` command from this package:** a Supabase config anywhere else links a divergent migration ledger.
 - **The EF name is the ACL:** its prefix names its one caller, `<caller>-<thing>-<verb>`, from the closed set `consumer` · `business` · `service` · `admin` · `agent` · `webhook` · `cron` · `internal` · `public` (Rules §2; MESITA-5449 renames). A function calls another only through `_shared/core/internal.ts`. `_shared/guards/ef-caller-acl.test.ts` pins which app calls what.

@@ -1,6 +1,6 @@
 // _shared/admin/config-sections.ts — THE registry of admin config sections.
 //
-// Four jsonb columns on the public.app_config singleton, one per admin console
+// Five jsonb columns on the public.app_config singleton, one per admin console
 // page, reached through exactly two edge functions (MESITA-1724):
 //
 //   POST admin-config-get     { }                  -> the Crenup payload
@@ -29,6 +29,8 @@ import { normalizeDiscoveryConfig } from "../discovery/discovery-config.ts";
 import { writeDiscoverySection } from "./config-section-discovery.ts";
 import { normalizeEnrichmentConfig } from "../enrich/enrichment-config.ts";
 import { writeEnricherSection } from "./config-section-enricher.ts";
+import { flagsFrom } from "../core/flags.ts";
+import { readFlagsSection, writeFlagsSection } from "./config-section-flags.ts";
 import {
   readModelsSection,
   writeModelsSection,
@@ -84,6 +86,14 @@ export const CONFIG_SECTIONS: Record<string, ConfigSection> = {
     normalize: asIs,
     read: readReservationsSection,
     write: writeReservationsSection,
+  },
+  // Feature flags (MESITA-5537). Read names each flag's reader; write merges
+  // per flag and refuses a value that is not true or false.
+  flags: {
+    column: "feature_flags",
+    normalize: flagsFrom,
+    read: readFlagsSection,
+    write: writeFlagsSection,
   },
 };
 
