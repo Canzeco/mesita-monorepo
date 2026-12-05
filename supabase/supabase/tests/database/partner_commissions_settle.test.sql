@@ -22,16 +22,16 @@ insert into public.partner_codes (code, partner_id, expires_at) values ('SETL593
 
 -- ━━━ Purchases whose commission a settle path missed ━━━━━━━━━━━━━━━━━━━━━━━
 
--- A: newest, already has its commission. B: older, created, none (missed).
+-- A: newest, already has its commission. B: older, paid, none (missed).
 -- C: expired, owes nothing. D: no code.
 insert into public.place_creation_payments
   (id, consumer_id, google_place_id, amount_cents, list_amount_cents, discount_cents, partner_code, livemode, status, created_at)
 values
-  (pg_temp.id(1), pg_temp.guest(), 'g_5935_a', 90, 100, 10, 'SETL5935', false, 'created', now() - interval '1 hour'),
-  (pg_temp.id(2), pg_temp.guest(), 'g_5935_b', 90, 100, 10, 'SETL5935', false, 'created', now() - interval '2 days'),
+  (pg_temp.id(1), pg_temp.guest(), 'g_5935_a', 90, 100, 10, 'SETL5935', false, 'paid', now() - interval '1 hour'),
+  (pg_temp.id(2), pg_temp.guest(), 'g_5935_b', 90, 100, 10, 'SETL5935', false, 'paid', now() - interval '2 days'),
   (pg_temp.id(3), pg_temp.guest(), 'g_5935_c', 90, 100, 10, 'SETL5935', false, 'expired', now() - interval '3 hours');
 insert into public.place_creation_payments (id, consumer_id, google_place_id, amount_cents, livemode, status, created_at)
-values (pg_temp.id(4), pg_temp.guest(), 'g_5935_d', 100, false, 'created', now());
+values (pg_temp.id(4), pg_temp.guest(), 'g_5935_d', 100, false, 'paid', now());
 
 insert into public.partner_commissions
   (id, partner_id, code, purchase_kind, purchase_id, amount_paid_cents, commission_cents, currency, status)
