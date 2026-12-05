@@ -1074,6 +1074,9 @@ function decideBooking(
         next_attempt_at: null,
         state: "unresolved",
         callback_state: "skipped",
+        // A move that reached a wrong line still owes the old table's release
+        // (MESITA-5924), like every other failed end of a change.
+        ...releaseOldHold,
         last_call_state: cut(
           `intent ${n}: wrong number — the line isn't the place${
             t.outcome_note ? ` (${t.outcome_note})` : ""

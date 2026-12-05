@@ -845,6 +845,36 @@ Deno.test("a change whose last try a1 reports as machine frees the original tabl
   assertEquals(notified, ["unreachable"]);
 });
 
+// A stuck hold is data loss: a wrong line ends the change on its first call.
+Deno.test("a change that reaches a wrong number frees the original table, once (MESITA-5924)", async () => {
+  const { store, table, notified } = memoryStore(
+    placedBooking({ modification_of: "t0", reported_verdict: "wrong_number" }),
+  );
+  const both = await Promise.all([
+    applyCallResult(store, "conv_1", DONE_SUCCESS),
+    applyCallResult(store, "conv_1", DONE_SUCCESS),
+  ]);
+  assertEquals(both.filter((r) => r.applied).length, 1);
+  assertEquals(table.row.state, "unresolved");
+  assertEquals(table.row.attempts_state, "exhausted");
+  assertEquals(table.row.notice_kind, "place_cancel");
+  assertEquals(table.row.notice_state, "pending");
+  assertEquals(table.row.notice_attempts, 0);
+  assertEquals(
+    (table.row.attempts as Array<{ result: string }>)[0].result,
+    "wrong_number",
+  );
+  assertEquals(notified, ["unresolved"]);
+
+  // A new booking at a wrong number holds no old table.
+  const fresh = memoryStore(
+    placedBooking({ reported_verdict: "wrong_number" }),
+  );
+  await applyCallResult(fresh.store, "conv_1", DONE_SUCCESS);
+  assertEquals(fresh.table.row.state, "unresolved");
+  assertEquals(fresh.table.row.notice_state, "none");
+});
+
 Deno.test("a person who answered with nothing reported still reads no_verdict; a person's verdict outranks a menu", async () => {
   // Callee turns, no report from a1: answered, no verdict (MESITA-5561).
   const { store, table } = memoryStore(placedBooking());
