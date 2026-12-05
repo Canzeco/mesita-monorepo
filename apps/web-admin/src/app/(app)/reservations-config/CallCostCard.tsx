@@ -1,5 +1,5 @@
 import { Receipt } from "lucide-react";
-import { Notice, SectionCard, Stat } from "@/components/admin-ui";
+import { EmptyState, Notice, SectionCard, Stat } from "@/components/admin-ui";
 import { money as moneyText } from "@/lib/format";
 import { getCallCost } from "./actions";
 
@@ -53,7 +53,7 @@ export async function CallCostCard() {
   if (c.calls === 0) {
     return (
       <CallCostShell>
-        <p className="text-muted-foreground mt-5 text-sm">No reservation calls in the last 30 days yet.</p>
+        <EmptyState className="mt-2">No reservation calls in the last 30 days yet.</EmptyState>
       </CallCostShell>
     );
   }
