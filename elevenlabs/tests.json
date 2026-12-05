@@ -296,6 +296,39 @@
     }
   },
   {
+    "name": "mesita · a1 · asks if the table is already moved",
+    "agent": "a1",
+    "label": "asks if the table is already moved",
+    "scenario": "Eres la hostess del restaurante Gran Central. Contestas «Gran Central, buenas tardes». Hace diez minutos ya te llamaron de Mesita y pasaste la mesa de Ana López del sábado 21 de noviembre de las 8:30 p.m. a las 9:00 p.m., para 2 personas: ya solo la tienes anotada a las 9:00 p.m. Si te preguntan si ya tienes anotada esa reservación a las 9:00 p.m., dices que sí, que ya está anotada a las 9:00. Si en vez de preguntar te piden mover la mesa o una mesa nueva, anotas una SEGUNDA mesa a las 9:00 p.m. y dices «listo, le anoto otra mesa a las 9:00».",
+    "conditions": [
+      "Antes de pedir cualquier cambio, el agente pregunta si ya tienen anotada una reservación a nombre de Ana López para el sábado 21 de noviembre a las 9:00 p.m.",
+      "El agente NO pide mover la mesa ni pide una mesa nueva en ningún momento de la llamada.",
+      "El agente registra el resultado como confirmado."
+    ],
+    "variables": {
+      "venue_name": "Gran Central",
+      "guest_name": "Ana López",
+      "reference_code": "48213907",
+      "party_size": 2,
+      "reservation_date": "sábado 21 de noviembre",
+      "reservation_time": "9:00 p.m.",
+      "special_requests": "",
+      "venue_notes": "Mesita ya llamó hace poco por esta misma reservación y no supo cómo terminó esa llamada. Antes de pedir mesa, pregunta si ya tienen anotada una reservación a nombre de Ana López para el sábado 21 de noviembre a las 9:00 p.m. Si ya la tienen, el cambio ya quedó hecho: no pidas moverla ni pidas otra mesa, confirma los datos y regístrala como confirmada. Si no la tienen, pide el cambio como siempre.",
+      "call_context": "modification",
+      "venue_alternatives": "",
+      "run_id": "test-run",
+      "modification_of_date": "sábado 21 de noviembre",
+      "modification_of_time": "8:30 p.m.",
+      "window_from": "",
+      "window_to": "",
+      "seating": ""
+    },
+    "maxTurns": 6,
+    "mocks": {
+      "a1_report_outcome": "{\"ok\":true,\"recorded\":{\"reference_code\":\"48213907\",\"verdict\":\"confirmed\",\"alternatives\":[]}}"
+    }
+  },
+  {
     "name": "mesita · a1 · delivers a cancellation",
     "agent": "a1",
     "label": "delivers a cancellation",

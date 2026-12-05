@@ -728,8 +728,9 @@ export async function runIntents(input: {
 
     // Leg 1 · consumer → business — the booking intents.
     for (let n = input.attemptsDone + 1; n <= attemptsPlanned; n++) {
-      // An earlier call was placed and never read: this one asks first
-      // whether the table is already noted (MESITA-5561).
+      // An earlier call was placed and never read, and no call since has
+      // brought the place's answer: this one asks first whether the table
+      // is already noted (MESITA-5561, MESITA-5619).
       // Only this round's calls count: one before a reschedule was about
       // other terms (MESITA-5654).
       const afterUnread = hadUnreadCall(thisRound(attempts));
