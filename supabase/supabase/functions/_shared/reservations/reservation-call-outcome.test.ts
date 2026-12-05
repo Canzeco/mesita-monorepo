@@ -1144,6 +1144,31 @@ Deno.test("claim: a finished call leaves the claim of another call still dialing
   assertEquals(both.table.row.claimed_at, claimedAt);
 });
 
+// MESITA-5922: an unread booking call (unknown end, or answered with no
+// verdict) released the claim itself, so a notice still on the line lost its
+// clock and the reaper set it back to due now (a second notice call).
+Deno.test("claim: an unread booking call keeps the claim of a notice still on the line, and releases it when none is", async () => {
+  const claimedAt = new Date(Date.now() - 60_000).toISOString();
+  const noticeRunning = {
+    claimed_at: claimedAt,
+    notice_kind: "change_declined",
+    notice_state: "running",
+    notice_conversation_id: "conv_n",
+  };
+  for (const result of [GIVE_UP, DONE_SUCCESS]) {
+    const busy = memoryStore(placedBooking(noticeRunning));
+    await applyCallResult(busy.store, "conv_1", result);
+    assertEquals(busy.table.row.attempts_state, "scheduled");
+    assertEquals(busy.table.row.notice_state, "running");
+    assertEquals(busy.table.row.claimed_at, claimedAt);
+
+    const alone = memoryStore(placedBooking({ claimed_at: claimedAt }));
+    await applyCallResult(alone.store, "conv_1", result);
+    assertEquals(alone.table.row.attempts_state, "scheduled");
+    assertEquals(alone.table.row.claimed_at, null);
+  }
+});
+
 // ── Reading a conversation ─────────────────────────────────────────────────
 
 Deno.test("readConversation: failed with nobody speaking is no answer; live is not final", () => {
