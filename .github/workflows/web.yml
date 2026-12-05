@@ -2,7 +2,7 @@ name: web
 
 # The five apps and the shared place profile, one required check each. The
 # apps install packages/place-profile as a file: dependency, so a change there
-# runs web-admin and web-consumer too.
+# runs web-admin, web-consumer, web-business and web-visit too.
 on:
   push:
     branches: [main]
@@ -61,6 +61,8 @@ jobs:
               - '.github/actions/pnpm-check/**'
             web-business:
               - 'apps/web-business/**'
+              # The console's place panels import packages/place-profile.
+              - 'packages/place-profile/**'
               - '.github/workflows/web.yml'
               - '.github/actions/pnpm-check/**'
             web-visit:
