@@ -89,6 +89,9 @@ export type ConsumerDoc = {
   // MESITA-4662: the follower emulator (test mode only). null = the real count
   // counts; a number stands in for it. 0..100,000,000.
   instagram_followers_emulated: number | null;
+  // MESITA-5707: the language the guest chose. null = no choice: follow the
+  // device. Server-written text (a push, a notification row) reads it.
+  locale: GuestLocale | null;
   // Not here on purpose: plan, which this door cannot touch and rejects as
   // an unknown field. VIP is deleted (MESITA-5455): no door reads or writes
   // its columns.
@@ -118,6 +121,7 @@ export const CONSUMER_PATCH_KEYS = [
   "instagram_handle_shown",
   "social_private",
   "instagram_followers_emulated",
+  "locale",
   "deleted_at",
 ] as const satisfies readonly (keyof Omit<ConsumerDoc, "id" | "created_at">)[];
 
@@ -157,6 +161,18 @@ export const REMOVED_FIELD_APPEAR_ANONYMOUS = {
 } as const;
 
 const SEX_VALUES = new Set(["male", "female", "other"]);
+
+/** The three languages a guest can choose (MESITA-5707, Genesis L2): the
+ *  catalogs' own codes, and the DB CHECK's (consumers_locale_known). Spanish
+ *  is `es-MX`, the catalog that exists; any `es-*` device maps to it. */
+export const GUEST_LOCALES = ["en", "es-MX", "pt-BR"] as const;
+export type GuestLocale = typeof GUEST_LOCALES[number];
+
+/** One of the three codes, exactly as written (no trimming, no case fold). */
+export function isGuestLocale(v: unknown): v is GuestLocale {
+  return typeof v === "string" && (GUEST_LOCALES as readonly string[]).includes(v);
+}
+
 // Consumer QR codes: sequential 8 digits, canonical form 0000-0000 … 9999-9999.
 const CODE_RE = /^[0-9]{4}-[0-9]{4}$/;
 
@@ -331,6 +347,13 @@ export function validateConsumerPatch(
       };
     }
     patch.instagram_followers_emulated = v as number | null;
+  }
+  if ("locale" in raw) {
+    const v = raw.locale;
+    if (v !== null && !isGuestLocale(v)) {
+      return { ok: false, error: `locale must be ${GUEST_LOCALES.join(", ")} or null` };
+    }
+    patch.locale = v;
   }
   if ("deleted_at" in raw) {
     const v = raw.deleted_at;
