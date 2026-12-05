@@ -135,11 +135,46 @@ export function str(body: unknown, ...path: string[]): string | null {
   return typeof cur === "string" ? cur : null;
 }
 
+/**
+ * What timedFetch throws when its own deadline ends a read. An AbortError, as
+ * before, so the sweep still says "No response within 8s"; a class of its own,
+ * so a probe tells its timeout from a vendor error that only mentions an
+ * abort (MESITA-5639).
+ */
+export class ProbeTimeout extends DOMException {
+  constructor() {
+    super(`No response within ${PROBE_TIMEOUT_MS / 1000}s`, "AbortError");
+  }
+}
+
+/** Statuses whose Response may carry no body. */
+const NO_BODY = new Set([204, 205, 304]);
+
+/**
+ * fetch with the probe deadline over the whole read: the headers and the
+ * body (MESITA-5639). A vendor that sends headers and then stalls ends at
+ * PROBE_TIMEOUT_MS like one that never answers. The body is read here and
+ * handed back in a Response the caller reads as usual.
+ */
 export async function timedFetch(url: string, init?: RequestInit): Promise<Response> {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), PROBE_TIMEOUT_MS);
+  const deadline = new Promise<never>((_resolve, reject) => {
+    ctrl.signal.addEventListener("abort", () => reject(ctrl.signal.reason), { once: true });
+  });
+  // Raced below; a deadline that ends nothing must not be an unhandled rejection.
+  deadline.catch(() => {});
+  const timer = setTimeout(() => ctrl.abort(new ProbeTimeout()), PROBE_TIMEOUT_MS);
   try {
-    return await fetch(url, { ...init, signal: ctrl.signal });
+    const res = await Promise.race([fetch(url, { ...init, signal: ctrl.signal }), deadline]);
+    const bytes = await Promise.race([res.arrayBuffer(), deadline]);
+    return new Response(NO_BODY.has(res.status) ? null : bytes, {
+      status: res.status,
+      statusText: res.statusText,
+      headers: res.headers,
+    });
+  } catch (err) {
+    // Whatever the runtime threw for the abort, the caller gets the timeout itself.
+    throw ctrl.signal.aborted ? ctrl.signal.reason : err;
   } finally {
     clearTimeout(timer);
   }

@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { ChartBarIcon } from "@phosphor-icons/react/dist/ssr";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
-import { SectionCard, TBody, THead, Table, Td, Th, Tr } from "@/components/admin-ui";
-import { formatShortDate } from "@/lib/format";
-import type { SizeTotal, VoucherSalesWeek } from "./actions";
+import { Notice, SectionCard, StatusChip, TBody, THead, Table, Td, Th, Tr } from "@/components/admin-ui";
+import { formatDateTime, formatShortDate } from "@/lib/format";
+import type { ActionResult } from "@/lib/action-result";
+import type { SizeTotal, VoucherPurchaseRow, VoucherSalesWeek, VoucherTicket } from "./actions";
 import { VOUCHER_SIZES, type VoucherSize } from "./package-rules";
 
 // VOUCHER SALES BY WEEK (MESITA-5138): the count and money of Welcome,
@@ -10,8 +12,18 @@ import { VOUCHER_SIZES, type VoucherSize } from "./package-rules";
 // how the team learns whether the fixed package (Admin › Offers'
 // CashbackDefaultsCard, above) is the right one. Server-grouped by
 // admin-voucher-sales-get; nothing here computes a total.
+//
+// THE VOUCHER TICKET (MESITA-5603, Genesis M table "Voucher ticket —
+// Monitor"): under the weeks, the newest purchases; one opens as a ticket
+// (`?ticket=<id>`, read on the server). The ticket's first eight lines are
+// the owner's Monitor breakdown, built by the same server code. The last
+// two are Mesita's alone: Stripe's processing fee as Stripe reported it,
+// and Mesita's net. An amount the server holds no number for reads
+// "Not recorded", never zero. Nothing here adds or subtracts.
 
 const SIZE_NAME: Record<VoucherSize, string> = { welcome: "Welcome", small: "Small", medium: "Medium", big: "Big" };
+const METHOD_NAME: Record<string, string> = { card: "Card", express: "Apple Pay or Google Pay", apple_pay: "Apple Pay", google_pay: "Google Pay" };
+const NOT_RECORDED = "Not recorded";
 
 function cell(t: SizeTotal, currency: string): string {
   if (t.count === 0) return "—";
@@ -64,7 +76,128 @@ function WeekTable({ week }: { week: VoucherSalesWeek }) {
   );
 }
 
-export function VoucherSalesCard({ weeks, windowWeeks }: { weeks: VoucherSalesWeek[]; windowWeeks: number }) {
+function money(cents: number | null, currency: string): string {
+  return cents === null ? NOT_RECORDED : moneyLabel(cents, currency);
+}
+
+function Line({ label, value, note, name }: { label: string; value: string; note?: string; name: string }) {
+  return (
+    <div className="border-border flex items-baseline justify-between gap-4 border-b py-2 last:border-b-0" data-voucher-ticket-line={name}>
+      <dt className="text-muted-foreground text-sm">
+        {label}
+        {note ? <span className="block text-xs">{note}</span> : null}
+      </dt>
+      <dd className="text-sm font-medium tabular-nums">{value}</dd>
+    </div>
+  );
+}
+
+/** Who Stripe took its fee from, in words; nothing when no fee is stored. */
+function payerNote(t: VoucherTicket): string | undefined {
+  if (t.stripe_fee_payer === "account") return "Stripe took it from the place";
+  if (t.stripe_fee_payer === "application") return "Stripe took it from Mesita";
+  return undefined;
+}
+
+function netNote(t: VoucherTicket): string | undefined {
+  if (t.mesita_net_cents === null) return undefined;
+  if (!t.mesita_fee_at_charge) return "The charge carried no Mesita fee: this share was not collected";
+  return t.stripe_fee_payer === "application" ? "Mesita share less Stripe's fee" : "Mesita share; the place paid Stripe";
+}
+
+function TicketPanel({ ticket }: { ticket: VoucherTicket }) {
+  const c = ticket.currency;
+  return (
+    <div className="border-border bg-card mt-6 rounded-xl border p-4" id="voucher-ticket" data-admin-voucher-ticket={ticket.id}>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-semibold">{ticket.size ? SIZE_NAME[ticket.size] : "Voucher"}</span>
+        <StatusChip type="voucher" status={ticket.ticket_status} />
+        <span className="text-muted-foreground text-xs">{ticket.place_name}</span>
+        {ticket.paid_at ? <span className="text-muted-foreground text-xs">{formatDateTime(ticket.paid_at)}</span> : null}
+        <Link href="/payments-config#voucher-sales" scroll={false} className="text-muted-foreground ml-auto text-xs underline">
+          Close
+        </Link>
+      </div>
+      <p className="text-muted-foreground type-label mt-4 font-semibold">What the owner sees</p>
+      <dl data-voucher-ticket-owner>
+        <Line name="paid" label="Amount paid" value={moneyLabel(ticket.paid_cents, c)} />
+        <Line name="place_share" label="Place share" value={money(ticket.place_share_cents, c)} />
+        <Line name="mesita_share" label="Mesita share" value={money(ticket.mesita_share_cents, c)} />
+        <Line name="credits_now" label="Credits now" value={moneyLabel(ticket.credits_now_cents, c)} />
+        <Line
+          name="bonus"
+          label="Bonus"
+          value={ticket.bonus_cents > 0 ? moneyLabel(ticket.bonus_cents, c) : "None"}
+          note={ticket.bonus_available_at ? `Released ${formatDateTime(ticket.bonus_available_at)}` : undefined}
+        />
+        <Line name="credit_line" label="Credit line drawn" value={moneyLabel(ticket.credit_line_cents, c)} />
+        <Line name="payment_method" label="Payment method" value={METHOD_NAME[ticket.payment_method] ?? ticket.payment_method} />
+        {ticket.refunded_cents > 0 ? <Line name="refunded" label="Refunded" value={moneyLabel(ticket.refunded_cents, c)} /> : null}
+      </dl>
+      <p className="text-muted-foreground type-label mt-4 font-semibold">Mesita only</p>
+      <dl data-voucher-ticket-admin>
+        <Line name="stripe_fee" label="Stripe's processing fee" value={money(ticket.stripe_fee_cents, ticket.stripe_fee_currency ?? c)} note={payerNote(ticket)} />
+        <Line name="mesita_net" label="Mesita's net" value={money(ticket.mesita_net_cents, c)} note={netNote(ticket)} />
+      </dl>
+    </div>
+  );
+}
+
+function PurchaseList({ purchases, openId }: { purchases: VoucherPurchaseRow[]; openId: string | null }) {
+  return (
+    <div className="mt-8" data-admin-voucher-purchases>
+      <p className="text-sm font-semibold">Latest purchases</p>
+      <p className="text-muted-foreground text-xs">Open one to see its ticket.</p>
+      <div className="mt-2">
+        <Table className="min-w-[560px]">
+          <THead>
+            <Tr>
+              <Th sticky>Place</Th>
+              <Th>Voucher</Th>
+              <Th numeric>Paid</Th>
+              <Th numeric>Bonus</Th>
+              <Th>When</Th>
+              <Th>Ticket</Th>
+            </Tr>
+          </THead>
+          <TBody>
+            {purchases.map((p) => (
+              <Tr key={p.id} data-voucher-purchase={p.id}>
+                <Td sticky>{p.place_name}</Td>
+                <Td>{SIZE_NAME[p.size]}</Td>
+                <Td numeric>{moneyLabel(p.amount_cents, p.currency)}</Td>
+                <Td numeric>{moneyLabel(p.bonus_cents, p.currency)}</Td>
+                <Td>{formatDateTime(p.paid_at)}</Td>
+                <Td>
+                  {p.id === openId ? (
+                    <span className="text-muted-foreground text-sm">Open below</span>
+                  ) : (
+                    <Link href={`/payments-config?ticket=${p.id}#voucher-ticket`} className="text-sm font-medium underline">
+                      Open
+                    </Link>
+                  )}
+                </Td>
+              </Tr>
+            ))}
+          </TBody>
+        </Table>
+      </div>
+    </div>
+  );
+}
+
+export function VoucherSalesCard({
+  weeks,
+  windowWeeks,
+  purchases,
+  ticket,
+}: {
+  weeks: VoucherSalesWeek[];
+  windowWeeks: number;
+  purchases: VoucherPurchaseRow[];
+  /** The opened purchase's ticket read, or null when none is open. */
+  ticket: ActionResult<{ ticket: VoucherTicket }> | null;
+}) {
   return (
     <SectionCard
       icon={<ChartBarIcon aria-hidden />}
@@ -78,6 +211,14 @@ export function VoucherSalesCard({ weeks, windowWeeks }: { weeks: VoucherSalesWe
         </p>
       ) : (
         weeks.map((w) => <WeekTable key={`${w.week_start}-${w.currency}`} week={w} />)
+      )}
+      {purchases.length > 0 ? <PurchaseList purchases={purchases} openId={ticket?.ok ? ticket.ticket.id : null} /> : null}
+      {ticket === null ? null : ticket.ok ? (
+        <TicketPanel ticket={ticket.ticket} />
+      ) : (
+        <div className="mt-6" id="voucher-ticket">
+          <Notice>Couldn&apos;t open the voucher ticket: {ticket.error}</Notice>
+        </div>
       )}
     </SectionCard>
   );
