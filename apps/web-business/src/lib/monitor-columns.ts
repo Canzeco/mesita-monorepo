@@ -13,6 +13,7 @@ import {
   rowStatus,
   rowTicket,
   shortId,
+  waiterName,
   when,
   type CustomerRow,
   type MonitorKind,
@@ -80,6 +81,9 @@ export const MONITOR_COLUMNS: Record<TableKind, Column<MonitorRow>[]> = {
     // The credit this bill earned (MESITA-4698), from the bill's cashback entry.
     { label: "Cashback", numeric: true, text: (r) => dash(n(r, "cashback_cents"), r.currency) },
     { label: "Ticket", text: (r) => (r.payload.ticket ? String(r.payload.ticket) : "—") },
+    // MESITA-5799: the waiter code that handled the bill, by its name; empty
+    // for a visit no code was entered on.
+    { label: "Waiter", text: (r) => waiterName(r) ?? "—" },
     { label: "ID", text: (r) => shortId(r.id) },
   ],
   vouchers: [

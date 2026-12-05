@@ -165,6 +165,7 @@ import {
   setSightFrame,
   writeSightFrameVars,
 } from "./sight-frame";
+import i18n from "@/i18n/config";
 
 // Word is ONE search (MESITA-2322): Google's Autocomplete + Text Search
 // (MESITA-2896) once the guest has stopped typing for Discovery › Word's
@@ -172,7 +173,10 @@ import {
 // first answer the bar waits DEFAULT_IDLE_MS.
 const DEFAULT_IDLE_MS = 1000;
 const MIN_QUERY = 2;
-const SEARCH_UNAVAILABLE = "Search is unavailable right now. Try again.";
+/** Keys of the catalogs (MESITA-5818), read through i18n.t where they are
+ *  set: in effects and callbacks, so a language switch never re-runs them. */
+const SEARCH_UNAVAILABLE = "search.unavailable";
+const NOT_IN_SNAPSHOT = "search.notInSnapshot";
 /** A due reload under a resting finger checks again this often. */
 const FINGER_RECHECK_MS = 250;
 
@@ -433,8 +437,8 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
         // Google's operator text and never "No matches found".
         setSearchError(
           err instanceof EFError && err.status === 502
-            ? SEARCH_UNAVAILABLE
-            : errMsg(err, "Search failed — try again."),
+            ? i18n.t(SEARCH_UNAVAILABLE)
+            : errMsg(err, i18n.t("search.failed")),
         );
         setSearching(false);
       }
@@ -544,7 +548,7 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
         if (gen !== viewportGen.current) return;
         // This view never loaded: the next rest retries, however small the move.
         lastReloadBoxRef.current = null;
-        setFetchError(errMsg(err, "Couldn't load places in this area."));
+        setFetchError(errMsg(err, i18n.t("search.areaFailed")));
       } finally {
         if (gen === viewportGen.current) setCatalogLoading(false);
       }
@@ -732,9 +736,7 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
         openPlaceHref(placeHref(match.slug || match.id));
         return;
       }
-      toast(
-        "This place is on Mesita but isn't in the map snapshot yet — opening it from search is coming soon.",
-      );
+      toast(i18n.t(NOT_IN_SNAPSHOT));
     },
     [addedProfiles, catalog, openPlaceHref, resetSearchSession],
   );
@@ -848,7 +850,7 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
             null,
           );
         } catch (err) {
-          toast.error(errMsg(err, "Couldn't open that location right now."));
+          toast.error(errMsg(err, i18n.t("search.locationFailed")));
         }
       })();
       return;
@@ -882,9 +884,7 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
         openPlaceHref(placeHref(direct));
         return;
       }
-      toast(
-        "This place is on Mesita but isn't in the map snapshot yet — opening it from search is coming soon.",
-      );
+      toast(i18n.t(NOT_IN_SNAPSHOT));
       return;
     }
     anchorMapTo({ lat: anchorRow.lat, lng: anchorRow.lng }, anchorRow);

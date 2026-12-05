@@ -11,6 +11,8 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { tellPlace } from "../business/place-live.ts";
+import { runInBackground } from "../core/background.ts";
+import { sendCreditArrivedPush } from "./credit-push.ts";
 import { readCheckoutSession } from "./checkout-session.ts";
 import { VOUCHER_CATALOG } from "./money.ts";
 import { purchaseStore, settlePurchaseByPaymentIntent } from "./purchase-pi.ts";
@@ -170,6 +172,8 @@ export async function settlePurchase(
   if (res.outcome === "already_paid") return "already_paid";
   // MESITA-5806: the place's open Monitor shows the new voucher.
   await tellPlace(admin, "voucher", purchase.id);
+  // MESITA-5757: the guest's phone hears that the credit arrived.
+  runInBackground(sendCreditArrivedPush(admin, res));
   return "credited";
 }
 

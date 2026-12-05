@@ -34,7 +34,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(67);
+select plan(76);
 
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000015613', 'mesita-5613-monitor', 'active', 'generating', 'MXN', 'Bill Status Probe');
@@ -279,6 +279,92 @@ select is(
     where r -> 'payload' ->> 'status' = 'paid'),
   1,
   'Monitor: no bill that is not paid reads paid');
+
+-- ── The waiter and the note (MESITA-5799) ───────────────────────────────────
+-- Two more places: the waiter's own, and another. Their bills stay off the
+-- probe place, whose paid bill is counted above.
+insert into public.places (id, slug, status, content_status, currency, name) values
+  ('00000000-0000-4000-8000-000000015799', 'mesita-5799-waiter', 'active', 'generating', 'MXN', 'Waiter Probe'),
+  ('00000000-0000-4000-8000-000000025799', 'mesita-5799-other', 'active', 'generating', 'MXN', 'Other Waiter Probe');
+insert into public.place_waiter_codes (id, place_id, name, code_hash, disabled_at) values
+  ('00000000-0000-4000-8000-0000000a5799', '00000000-0000-4000-8000-000000015799', 'Ana', repeat('a', 64), null),
+  ('00000000-0000-4000-8000-0000000b5799', '00000000-0000-4000-8000-000000015799', 'Beto', repeat('b', 64), now()),
+  ('00000000-0000-4000-8000-0000000c5799', '00000000-0000-4000-8000-000000025799', 'Carla', repeat('c', 64), null);
+
+-- One bill of a new guest at p_place: paid, or cancelled by the waiter with a
+-- reason and a note; handled by p_code (null: no code was entered).
+create function pg_temp.waiter_bill(p_place uuid, p_paid boolean, p_code uuid,
+                                    p_reason text default null, p_note text default null)
+returns uuid language plpgsql as $$
+declare
+  v_consumer uuid := gen_random_uuid();
+  v_bill uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, email) values (v_consumer, v_consumer::text || '@example.com');
+  insert into public.consumers (id, full_name) values (v_consumer, 'Guest ' || left(v_consumer::text, 8));
+  insert into public.pay_bills (id, consumer_id, place_id, livemode, currency, status, version, bill_cents, tip_cents, quote,
+                                staff_key_hash, deadline_at, expires_at, tender, credit_cents, cash_cents, card_cents,
+                                held_at, charging_at, paid_at, ended_by, waiter_code_id, cancel_reason, cancel_note)
+  values (v_bill, v_consumer, p_place, false, 'mxn', case when p_paid then 'paid' else 'cancelled' end, 1, 15000, 0, '{}'::jsonb,
+          repeat('d', 64), now() + interval '10 minutes', now() + interval '10 minutes',
+          case when p_paid then 'cash' end, case when p_paid then 0 end, case when p_paid then 15000 end,
+          case when p_paid then 0 end, case when p_paid then now() end, case when p_paid then now() end,
+          case when p_paid then now() end, case when p_paid then null else 'waiter' end,
+          p_code, p_reason, p_note);
+  return v_bill;
+end $$;
+
+-- What the place's Monitor › Visits says about one bill: its payload.
+create function pg_temp.visit_payload(p_place uuid, p_bill uuid) returns jsonb language sql as $$
+  select r -> 'payload'
+    from jsonb_array_elements(public.place_monitor_list(p_place, false, 'visits', null, p_bill) -> 'rows') r
+$$;
+
+select is(
+  pg_temp.visit_payload('00000000-0000-4000-8000-000000015799',
+    pg_temp.waiter_bill('00000000-0000-4000-8000-000000015799', true, '00000000-0000-4000-8000-0000000a5799')) ->> 'waiter_name',
+  'Ana', 'a paid visit names the waiter whose code handled it');
+select is(
+  (select array_agg(t.waiter_name order by t.waiter_name) from public.place_visit_rows('00000000-0000-4000-8000-000000015799', false) t),
+  array['Ana'], 'place_visit_rows names the waiter of a paid visit');
+select ok(
+  (select p ? 'waiter_name' and p -> 'waiter_name' = 'null'::jsonb
+     from pg_temp.visit_payload('00000000-0000-4000-8000-000000015799',
+            pg_temp.waiter_bill('00000000-0000-4000-8000-000000015799', true, null)) p),
+  'a visit no code was entered on (every visit before waiter codes) has a null waiter');
+select is(
+  pg_temp.visit_payload('00000000-0000-4000-8000-000000015799',
+    pg_temp.waiter_bill('00000000-0000-4000-8000-000000015799', true, '00000000-0000-4000-8000-0000000b5799')) ->> 'waiter_name',
+  'Beto', 'a disabled code still names the visits it handled');
+select is(
+  (select p ->> 'cancel_reason' || '|' || (p ->> 'cancel_note') || '|' || (p ->> 'waiter_name')
+     from pg_temp.visit_payload('00000000-0000-4000-8000-000000015799',
+            pg_temp.waiter_bill('00000000-0000-4000-8000-000000015799', false, '00000000-0000-4000-8000-0000000a5799',
+                                'wrong_amount', '<b>1,500</b> on the screen')) p),
+  'wrong_amount|<b>1,500</b> on the screen|Ana', 'a cancelled visit carries its reason, the note as written, and the waiter');
+select ok(
+  (select p -> 'cancel_note' = 'null'::jsonb
+     from pg_temp.visit_payload('00000000-0000-4000-8000-000000015799',
+            pg_temp.waiter_bill('00000000-0000-4000-8000-000000015799', false, null, 'guest_left')) p),
+  'a cancelled visit with no note has a null note');
+
+-- Auth: the names stay at their place. Another place's list never carries
+-- them, and a code names only bills at the place that owns it.
+select is(
+  (select count(*)::integer
+     from jsonb_array_elements(public.place_monitor_list('00000000-0000-4000-8000-000000025799', false, 'visits') -> 'rows') r
+    where r -> 'payload' ->> 'waiter_name' in ('Ana', 'Beto')),
+  0, 'another place''s Monitor never reads this place''s waiter names');
+select is(
+  pg_temp.visit_payload('00000000-0000-4000-8000-000000025799',
+    pg_temp.waiter_bill('00000000-0000-4000-8000-000000025799', true, '00000000-0000-4000-8000-0000000a5799')) ->> 'waiter_name',
+  null, 'a code from another place names no bill here');
+select ok(
+  not has_function_privilege('anon', 'public.place_visit_rows(uuid,boolean)', 'execute')
+  and not has_function_privilege('authenticated', 'public.place_visit_rows(uuid,boolean)', 'execute')
+  and not has_function_privilege('anon', 'public.place_monitor_list(uuid,boolean,text,text,uuid,jsonb)', 'execute')
+  and not has_function_privilege('authenticated', 'public.place_monitor_list(uuid,boolean,text,text,uuid,jsonb)', 'execute'),
+  'the names are read only through the place''s Monitor door: neither function is callable by a client role');
 
 select * from finish();
 rollback;

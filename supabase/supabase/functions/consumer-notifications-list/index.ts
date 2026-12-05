@@ -3,8 +3,9 @@
 // Authenticated. Returns the caller's Me › Notifications rows, newest first:
 // the reservation updates _shared/reservations/reservation-notification.ts writes (kind
 // 'reservation' | 'booking', payload place_name / place_photo_url) and the
-// credit_ready rows wallet_notify_ready_credit writes when Pending credit
-// turns Available (MESITA-3293). The EF's name predates the screen.
+// credit_ready rows wallet_notify_ready_credit_rows writes when Pending credit
+// turns Available (MESITA-3293), and the credit_arrived row wallet_credit_purchase
+// writes once per voucher purchase (MESITA-5757). The EF's name predates the screen.
 //
 // Body: { limit?: number }  // 1..100, default 100
 

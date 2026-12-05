@@ -13,6 +13,7 @@ import { Map as MapIcon, LogIn, MapPin, RotateCw, SearchX } from "lucide-react";
 import { premierLabel } from "@mesita/place-profile";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
 import { Spinner } from "@/components/shared";
 import type { PlacePrediction } from "@/lib/api/place-search";
 import { AddPlaceBar } from "@/components/consumer/home/HomeAddPlaceRow";
@@ -54,6 +55,7 @@ export function SearchResultsPanel({
    *  (MESITA-5258); it carries the typed text into Add. */
   onAddPlace?: () => void;
 }) {
+  const t = useT();
   const settled = !searching && query.trim().length >= 2;
 
   // THE DEAD "keep typing" BRANCH IS GONE. This panel only mounts while the
@@ -99,10 +101,10 @@ export function SearchResultsPanel({
               <LogIn className="h-4 w-4" />
             </span>
             <p className="mt-2.5 text-sm font-semibold">
-              Sign in to search by name
+              {t("search.results.signInTitle")}
             </p>
             <p className="text-muted-foreground mt-1 text-xs">
-              Or clear the search to browse the map.
+              {t("search.results.signInLine")}
             </p>
             <button
               type="button"
@@ -119,11 +121,11 @@ export function SearchResultsPanel({
             <span className="bg-muted text-muted-foreground flex h-10 w-10 items-center justify-center rounded-2xl">
               <SearchX className="h-4 w-4" />
             </span>
-            <p className="mt-2.5 text-sm font-semibold">No matches found</p>
+            <p className="mt-2.5 text-sm font-semibold">{t("search.results.noMatches")}</p>
             {/* Names the map, because the map is the thing this panel is
                 sitting on and the guest can already see it behind us. */}
             <p className="text-muted-foreground mt-1 text-xs">
-              Try the full name, or clear the search to browse the map.
+              {t("search.results.tryFullName")}
             </p>
             {onClearSearch && (
               <button
@@ -171,6 +173,7 @@ function SuggestionLine({
   onPick: (prediction: PlacePrediction) => void;
   onAction: (prediction: PlacePrediction) => void;
 }) {
+  const t = useT();
   const spoken = `${prediction.mainText}${
     prediction.secondaryText ? `, ${prediction.secondaryText}` : ""
   }`;
@@ -209,8 +212,8 @@ function SuggestionLine({
       ? (premierLabel(prediction.boost_tier ?? prediction.card?.boost_tier) ??
         "Mesita Premier")
       : onMesita
-        ? "Basic Mesita profile"
-        : "No profile yet";
+        ? t("search.results.basicProfile")
+        : t("search.results.noProfile");
 
   return (
     <PlaceActionRow

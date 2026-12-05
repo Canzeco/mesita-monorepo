@@ -14,6 +14,7 @@ import {
   hasTerm,
   jsonCatalogSets,
   placeProfileSet,
+  pushTextSet,
   readGlossary,
   ticketStatusLabels,
 } from "./check-glossary.ts";
@@ -130,7 +131,15 @@ Deno.test("the repo's catalogs are found, and they hold the glossary", async () 
   assert(files.includes("apps/mobile-consumer/src/lib/i18n/locales/en.json"), files.join(", "));
   for (const s of found) assert(s.others.length > 0, `${s.en.file} has no translation beside it`);
   assert(placeProfileSet().others.length > 0);
-  assertEquals(glossaryProblems([...found, placeProfileSet()], await readGlossary(repoRoot)), []);
+  // The server's push sentences (MESITA-5826) are checked beside the apps'.
+  assertEquals(pushTextSet().others.map((c) => c.file), [
+    "supabase/supabase/functions/_shared/notifications/push-text.ts (es-MX)",
+    "supabase/supabase/functions/_shared/notifications/push-text.ts (pt-BR)",
+  ]);
+  assertEquals(
+    glossaryProblems([...found, placeProfileSet(), pushTextSet()], await readGlossary(repoRoot)),
+    [],
+  );
 });
 
 Deno.test("rules.yml runs on the glossary, on push and in the changes filter", async () => {

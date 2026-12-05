@@ -35,6 +35,7 @@ import {
 } from "@/lib/map-defaults";
 import type { Coords } from "@/lib/use-user-location";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
 import {
   cameraStep,
   sameCamera,
@@ -231,6 +232,7 @@ export function SearchMap({
    *  is now, for the live readout (MESITA-2512). Never loads. */
   onLiveViewport?: (box: ViewportBox) => void;
 }) {
+  const t = useT();
   // The Maps SDK bootstrap + first tile paint leave the canvas blank for a
   // beat — hold a green skeleton veil over it until tiles actually land
   // (or the SDK load fails, so the veil can't sit there forever).
@@ -244,7 +246,7 @@ export function SearchMap({
       <div className="bg-hero absolute inset-0">
         <div className="text-muted-foreground bg-card/90 shadow-elev type-label absolute bottom-40 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold backdrop-blur">
           <MapPin className="h-3 w-3" />
-          Live map coming soon
+          {t("search.liveMapSoon")}
         </div>
       </div>
     );

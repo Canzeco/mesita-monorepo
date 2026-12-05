@@ -75,7 +75,8 @@ export const FLAGS = {
   // row. Off, the app stays in English and the row is hidden.
   guest_language: {
     about: "Guest app: the app reads in the guest's language (English, Spanish or Brazilian Portuguese) and Settings has a Language row.",
-    reader: "consumer-profile-get: flags.guest_language, read by the web guest app's shell (MESITA-5734)",
+    reader:
+      "consumer-profile-get: flags.guest_language, read by the web guest app's shell (MESITA-5734); the push sender (_shared/notifications/push.ts): on, each push reads in the guest's language, off, English (MESITA-5826)",
   },
   // Spec L1: Supabase Realtime, one private topic per signed-in guest and
   // one per place (the Business Console's Monitor).

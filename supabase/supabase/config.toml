@@ -680,6 +680,14 @@ verify_jwt = true
 [functions.admin-place-offers-set]
 verify_jwt = true
 
+# MESITA-5579: Mesita closes a place (both switches off, one transaction) and
+# reads the statement of what it owes, guest by guest. super_admins only.
+[functions.admin-place-close]
+verify_jwt = true
+
+[functions.admin-place-closure-statement-get]
+verify_jwt = true
+
 [functions.admin-credit-line-grant]
 verify_jwt = true
 
@@ -936,4 +944,12 @@ verify_jwt = false
 verify_jwt = true
 
 [functions.business-partner-code-check]
+verify_jwt = true
+
+# MESITA-5726: Admin › Manage › Partners reads every partner, code and
+# commission, and turns a code off.
+[functions.admin-partners-list]
+verify_jwt = true
+
+[functions.admin-partner-code-deactivate]
 verify_jwt = true

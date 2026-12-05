@@ -41,7 +41,9 @@ export const RESERVATION_NOTIFICATION_KINDS = ["reservation", "booking"] as cons
  *  wallet_notify_ready_credit from the settle cron, MESITA-3293) —
  *  web-consumer's NOTIFICATION_KINDS. */
 // ticket_ended (MESITA-5230): a pay handshake one side left; _shared/bills/pay-bill.ts writes it.
-export const CONSUMER_NOTIFICATION_KINDS = [...RESERVATION_NOTIFICATION_KINDS, "credit_ready", "ticket_ended"] as const;
+// credit_arrived (MESITA-5757): a voucher purchase credited, written in SQL by
+// wallet_credit_purchase, once per purchase.
+export const CONSUMER_NOTIFICATION_KINDS = [...RESERVATION_NOTIFICATION_KINDS, "credit_ready", "ticket_ended", "credit_arrived"] as const;
 
 export type ReservationOutcome =
   | "made"

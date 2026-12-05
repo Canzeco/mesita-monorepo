@@ -76,6 +76,8 @@ import {
 } from "@/lib/use-user-location";
 import { INPUT_CLASS, PRIMARY_BUTTON_CLASS, SHEET_TITLE_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
+import i18n from "@/i18n/config";
+import { useT } from "@/i18n/useT";
 
 export type PinPickerMode = "new" | "edit" | "confirm";
 
@@ -89,8 +91,9 @@ export function pinPickerLabels(mode: PinPickerMode, entry?: SavedLocation | nul
   return { title: "Set the spot", action: "Save" };
 }
 
-export const PIN_SAVE_FAILED = "Couldn't keep this spot on this device";
-export const PIN_LIST_FULL = "8 saved · remove one first";
+/** Keys of the catalogs (MESITA-5818): the screen reads them through useT. */
+export const PIN_SAVE_FAILED = "home.pin.saveFailed";
+export const PIN_LIST_FULL = "home.location.listFull";
 
 /** The picker's one-tap names (MESITA-2945). */
 const QUICK_NAMES = ["Home", "Work", "Gym", "Family"] as const;
@@ -118,6 +121,7 @@ export function PinPicker({
   /** The pin is saved and active: close the sheet. */
   onDone: () => void;
 }) {
+  const t = useT();
   const supabase = useBrowserSupabase();
   const apiKey = process.env.NEXT_PUBLIC_GMP_KEY ?? "";
   const [state, dispatch] = useReducer(
@@ -265,15 +269,15 @@ export function PinPicker({
               )}
               data-pin-picker-street
             >
-              {street?.text ?? "Finding the address…"}
+              {street?.text ?? t("home.pin.finding")}
             </span>
             {mode === "confirm" && entry?.legacyName ? (
               <span className="text-muted-foreground block truncate text-xs" data-pin-picker-was>
-                Was: {entry.legacyName}
+                {t("home.pin.was", { name: entry.legacyName })}
               </span>
             ) : (
               <span className="text-muted-foreground block truncate text-xs">
-                Move the map to adjust the pin
+                {t("home.pin.adjust")}
               </span>
             )}
           </span>
@@ -320,7 +324,7 @@ export function PinPicker({
         </div>
         {saveError ? (
           <p className="text-muted-foreground text-xs" role="status" data-pin-picker-error>
-            {saveError}
+            {t(saveError)}
           </p>
         ) : null}
         <button
@@ -330,7 +334,7 @@ export function PinPicker({
           className={PRIMARY_BUTTON_CLASS}
           data-pin-picker-save
         >
-          {blocked ? PIN_LIST_FULL : labels.action}
+          {blocked ? t(PIN_LIST_FULL) : labels.action}
         </button>
         {mode === "edit" ? (
           <button
@@ -363,6 +367,7 @@ function PinMapLayer({
   attempt: number;
   onRetry: () => void;
 }) {
+  const t = useT();
   const status = useApiLoadingStatus();
   const failed = status === APILoadingStatus.FAILED || status === APILoadingStatus.AUTH_FAILURE;
   const logged = useRef(false);
@@ -403,7 +408,7 @@ function PinMapLayer({
       {!moved ? (
         <div className="pointer-events-none absolute inset-x-0 top-[4.25rem] flex justify-center" data-pin-picker-hint>
           <span className="bg-card/95 shadow-elev rounded-full px-3 py-1.5 text-xs font-semibold">
-            Move the map to place the pin
+            {t("home.pin.place")}
           </span>
         </div>
       ) : null}
@@ -457,6 +462,7 @@ function UserDot() {
  *  drag would; nothing is saved until Save. Same Autocomplete EF and billing
  *  rule as the sheet's search: one session token until a pick. */
 function PinSearch() {
+  const t = useT();
   const map = useMap();
   const supabase = useBrowserSupabase();
   const coords = useUserLocation();
@@ -482,7 +488,7 @@ function PinSearch() {
           setError(null);
         }
       } catch {
-        if (!cancelled) setError("Couldn't search right now");
+        if (!cancelled) setError(i18n.t("home.pin.searchFailed"));
       } finally {
         if (!cancelled) setSearching(false);
       }
@@ -520,7 +526,7 @@ function PinSearch() {
       clear();
       inputRef.current?.blur();
     } catch {
-      setError("Couldn't open that place");
+      setError(t("home.location.openFailed"));
     } finally {
       setResolving(null);
       // Google bills a session per pick; the next search starts a new one.
@@ -592,7 +598,7 @@ function PinSearch() {
           ))}
           {results.length === 0 ? (
             <li className="text-muted-foreground px-3 py-3 text-xs" role="status">
-              {error ?? (searching ? "Searching…" : "No matches yet")}
+              {error ?? (searching ? t("home.location.searching") : t("home.location.noMatches"))}
             </li>
           ) : error ? (
             <li className="text-muted-foreground px-3 py-3 text-xs" role="status">{error}</li>
@@ -606,6 +612,7 @@ function PinSearch() {
 /** "Use my location": pans to the fix; asks for one only if the browser has
  *  not refused (a refusal is final until the guest changes the setting). */
 function UseMyLocation() {
+  const t = useT();
   const map = useMap();
   const coords = useUserLocation();
   const locating = useUserLocationLocating();
@@ -657,7 +664,7 @@ function UseMyLocation() {
           role="status"
           data-pin-picker-location-off
         >
-          Location is off
+          {t("home.pin.locationOff")}
         </p>
       ) : null}
     </>
@@ -687,9 +694,10 @@ function CenterPin({ lifted }: { lifted: boolean }) {
 }
 
 function MapUnavailable({ canRetry, onRetry }: { canRetry: boolean; onRetry: () => void }) {
+  const t = useT();
   return (
     <div className="bg-muted absolute inset-0 flex flex-col items-center justify-center gap-3" data-pin-picker-map-failed>
-      <p className="text-muted-foreground text-sm">Map didn&apos;t load</p>
+      <p className="text-muted-foreground text-sm">{t("home.pin.mapFailed")}</p>
       <button
         type="button"
         onClick={() => (canRetry ? onRetry() : window.location.reload())}

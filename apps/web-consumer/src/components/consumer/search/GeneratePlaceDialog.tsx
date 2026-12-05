@@ -42,8 +42,19 @@
 // answered 402 never creates: the card turns paid with the 402's price.
 // `GoogleAddPreview` is the Google-only screen's version (a 402 on open):
 // the preview with "Add to Mesita · {price}", which opens this card.
+//
+// THREE PRODUCTS, ONE PAYMENT (Genesis H1, MESITA-5745). When the pricing
+// read carries the server's three options (genesis_premier_plans on), the
+// paid card lists them as three rows to pick one from: the place only, + a
+// year of Premier Pro, + a year of Premier Max, each with what it includes
+// and its total; Pro starts picked and wears "Recommended". The pay button
+// carries the picked total, the start sends the picked plan (the server
+// prices it), and under the button the configured no-refunds line
+// (MESITA-5670), all in the guest's language. The rows take the perks'
+// place and the hero runs shorter, so the card fits a 375px phone. One
+// option or none (flag off): the card is the one-price card above.
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { Camera, CreditCard, MapPin, Sparkles, Star, Users, type LucideIcon } from "lucide-react";
 
@@ -60,11 +71,21 @@ import {
   type GooglePlacePreview,
 } from "@/lib/api/place-search";
 import {
+  apiGetPlaceCreatePricing,
   apiStartPlaceCreate,
   paymentRequiredCents,
+  type PlaceCreateOption,
+  type PlaceCreatePlan,
+  type PlaceCreatePricing,
 } from "@/lib/api/place-create";
+import { placeNoRefund } from "@/lib/api/boost";
+import { useLocale, useT } from "@/i18n/useT";
 import {
+  defaultPlaceCreatePlan,
   paidConfirmStep,
+  pickedPlaceCreateOption,
+  placeCreateCardWords,
+  placeCreateOptionRow,
   placeCreatePrice,
   placeCreateReturnUrl,
 } from "@/lib/place-create";
@@ -87,6 +108,9 @@ export type GenerateTarget = {
   priceCents?: number | null;
   /** Google's preview, already read (the 402 screen): no second read. */
   preview?: GooglePlacePreview | null;
+  /** The pricing read, already made (Add a place): no second read. Left
+   *  out, a paid card reads it once for its options (MESITA-5745). */
+  pricing?: PlaceCreatePricing | null;
 };
 
 // "opening": the create landed and the profile is on its way; the parent
@@ -192,6 +216,7 @@ function GenerateBody({
   onGenerated: (opened: OpenedGooglePlace) => void;
   onBusy: (busy: boolean) => void;
 }) {
+  const t = useT();
   const supabase = useBrowserSupabase();
   const [phase, setPhase] = useState<Phase>("confirm");
   const [error, setError] = useState<string | null>(null);
@@ -210,6 +235,26 @@ function GenerateBody({
   // A refusal a second tap can't fix keeps Pay off.
   const [canRetry, setCanRetry] = useState(true);
   const handedPreview = target.preview !== undefined;
+  // The pricing read (its three options and the no-refunds line): handed by
+  // Add a place, else read once when the card turns paid. undefined: not
+  // read yet; null: the read failed (the one-price card).
+  const [pricing, setPricing] = useState<PlaceCreatePricing | null | undefined>(
+    target.pricing,
+  );
+  const [plan, setPlan] = useState<PlaceCreatePlan | null>(null);
+  const locale = useLocale();
+  const needsPricing = paidCents !== null && pricing === undefined;
+  useEffect(() => {
+    if (!needsPricing) return;
+    let live = true;
+    apiGetPlaceCreatePricing(supabase).then(
+      (p) => live && setPricing(p),
+      () => live && setPricing(null),
+    );
+    return () => {
+      live = false;
+    };
+  }, [supabase, needsPricing]);
 
   // One Details read per open; the body is keyed per place. A preview the
   // caller already read is not read again.
@@ -262,7 +307,7 @@ function GenerateBody({
         onBusy(false);
         return;
       }
-      setError(errMsg(err, "Couldn't add that place right now."));
+      setError(errMsg(err, t("search.generate.failed")));
       setPhase("error");
       onBusy(false);
     }
@@ -279,6 +324,8 @@ function GenerateBody({
       googlePlaceId: target.gid,
       name: preview?.name || target.name,
       returnUrl: placeCreateReturnUrl(window.location.origin),
+      // The picked product; the server prices it (MESITA-5745).
+      ...(picked ? { plan: picked.plan } : {}),
     });
     if (run.current !== mine) return;
     const step = paidConfirmStep(answer);
@@ -329,33 +376,49 @@ function GenerateBody({
   const refused = addable !== null && !addable.canAdd;
   const address = preview?.address || target.address;
   const rating = preview?.rating ? preview.rating.toFixed(1) : null;
-  const price = paidCents !== null ? placeCreatePrice(paidCents) : null;
+  // The three products, only on a paid card whose read carries them.
+  const options: PlaceCreateOption[] | null =
+    paidCents !== null ? (pricing?.options ?? null) : null;
+  const picked = options
+    ? pickedPlaceCreateOption(options, plan ?? defaultPlaceCreatePlan(options))
+    : null;
+  const words = options ? placeCreateCardWords(locale) : null;
+  const price = picked
+    ? placeCreatePrice(picked.total_cents)
+    : paidCents !== null
+      ? placeCreatePrice(paidCents)
+      : null;
   const placeName = preview?.name || target.name;
+  const openingCheckout = words ? words.opening : t("search.generate.openingCheckout");
   const title = price
     ? paying
-      ? "Opening checkout…"
+      ? openingCheckout
       : opening
-        ? "Opening profile…"
+        ? t("search.generate.openingProfile")
         : failed
-          ? "Couldn't add this place"
+          ? t("search.generate.failedTitle")
           : refused
-            ? "Can't add this place"
-            : `Add ${placeName} to Mesita`
+            ? t("search.generate.refusedTitle")
+            : words
+              ? words.title(placeName)
+              : t("search.generate.addNamed", { name: placeName })
     : running
-      ? "Adding…"
+      ? t("search.generate.adding")
       : failed
-        ? "Couldn't add this place"
+        ? t("search.generate.failedTitle")
         : refused
-          ? "Can't add this place"
+          ? t("search.generate.refusedTitle")
           : // ADD, NOT GENERATE (Pato, 2026-11-29, MESITA-5189).
-            "Add this place?";
+            t("search.generate.addThis");
   const line = failed
     ? error
     : refused
       ? addable.message
-      : price
-        ? `One payment of ${price}`
-        : "We'll build its profile from Google.";
+      : words
+        ? words.line
+        : price
+        ? t("search.generate.onePayment", { price })
+        : t("search.generate.fromGoogle");
 
   return (
     <div
@@ -364,7 +427,7 @@ function GenerateBody({
       className="flex flex-col items-center text-center outline-none"
       data-generate-place={phase}
     >
-      <PreviewHero preview={preview} muted={failed} />
+      <PreviewHero preview={preview} muted={failed} short={options !== null} />
       <div className="flex w-full flex-col items-center px-6 pt-5 pb-6">
         <div role="status" aria-live="polite" aria-busy={running}>
           <h2 className={SHEET_TITLE_CLASS}>{title}</h2>
@@ -433,18 +496,34 @@ function GenerateBody({
             profile by searching data from the web … don't directly mention
             instagram and facebook and google" (MESITA-5265): no network
             names or logos, three plain marks. */}
-        {!failed && !refused ? (
+        {options && words && picked && !refused ? (
+          <PlaceCreateOptions
+            options={options}
+            picked={picked.plan}
+            onPick={setPlan}
+            disabled={running}
+            label={words.options}
+            recommended={words.recommended}
+            locale={locale}
+          />
+        ) : null}
+
+        {!failed && !refused && !options ? (
           <ul className="mt-4 flex w-full flex-col gap-3 text-left" data-generate-place-perks>
             <Perk
               mark={<PerkMark Icon={Sparkles} />}
-              title="An AI builds its profile"
-              line="It searches the web for the place's details"
+              title={t("search.generate.perkAiTitle")}
+              line={t("search.generate.perkAiLine")}
             />
-            <Perk mark={<PerkMark Icon={Camera} />} title="Photos, hours and more" line="What it serves, its prices, where it is" />
+            <Perk
+              mark={<PerkMark Icon={Camera} />}
+              title={t("search.generate.perkPhotosTitle")}
+              line={t("search.generate.perkPhotosLine")}
+            />
             <Perk
               mark={<PerkMark Icon={Users} />}
-              title="Seen by everyone on Mesita"
-              line="On Home, Search and the map, for every guest"
+              title={t("search.generate.perkSeenTitle")}
+              line={t("search.generate.perkSeenLine")}
             />
           </ul>
         ) : null}
@@ -466,7 +545,7 @@ function GenerateBody({
               ref={primaryRef}
               type="button"
               onClick={primary}
-              disabled={(refused && !failed) || (failed && !canRetry)}
+              disabled={(refused && !failed) || (failed && !canRetry) || needsPricing}
               className={cn(
                 PRIMARY_BUTTON_CLASS,
                 "h-12 w-full rounded-xl disabled:pointer-events-none disabled:opacity-40",
@@ -478,14 +557,20 @@ function GenerateBody({
               ) : (
                 <Sparkles className="h-4 w-4" aria-hidden />
               )}
-              {failed ? "Try again" : price ? `Pay ${price} · Add to Mesita` : "Add"}
+              {failed
+                ? "Try again"
+                : price
+                  ? words
+                    ? words.pay(price)
+                    : `Pay ${price} · Add to Mesita`
+                  : "Add"}
             </button>
             <button
               type="button"
               onClick={cancel}
               className="text-muted-foreground hover:text-foreground h-10 w-full rounded-xl text-sm font-semibold transition"
             >
-              Cancel
+              {words ? words.cancel : "Cancel"}
             </button>
           </div>
           <div
@@ -497,15 +582,108 @@ function GenerateBody({
           >
             {opening || paying ? (
               <span className="text-foreground animate-in fade-in text-sm font-semibold duration-300 motion-reduce:animate-none">
-                {paying ? "Opening checkout…" : "Opening profile…"}
+                {paying ? openingCheckout : t("search.generate.openingProfile")}
               </span>
             ) : running ? (
               <GenerateSteps key={attempt} />
             ) : null}
           </div>
         </div>
+        {/* NO REFUNDS, STATED (Genesis H1): the configured line under the
+            button, in the guest's language (MESITA-5670). */}
+        {options && !refused ? (
+          <p
+            className="text-muted-foreground mt-2 max-w-[300px] text-xs leading-snug"
+            data-generate-place-no-refund
+          >
+            {placeNoRefund(pricing?.no_refund, locale)}
+          </p>
+        ) : null}
       </div>
     </div>
+  );
+}
+
+/** The three products as one radio group (MESITA-5745): each row its name,
+ *  what it includes in one line and its total; the recommended one wears
+ *  the mark. Native radios, so arrows move the pick. */
+function PlaceCreateOptions({
+  options,
+  picked,
+  onPick,
+  disabled,
+  label,
+  recommended,
+  locale,
+}: {
+  options: PlaceCreateOption[];
+  picked: PlaceCreatePlan;
+  onPick: (plan: PlaceCreatePlan) => void;
+  disabled: boolean;
+  label: string;
+  recommended: string;
+  locale: string;
+}) {
+  const name = useId();
+  return (
+    <fieldset
+      className="mt-4 flex w-full min-w-0 flex-col gap-2 text-left"
+      disabled={disabled}
+      data-generate-place-options
+    >
+      <legend className="sr-only">{label}</legend>
+      {options.map((o) => {
+        const row = placeCreateOptionRow(o, locale);
+        const on = o.plan === picked;
+        return (
+          <label
+            key={o.plan}
+            className={cn(
+              "flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 transition",
+              "has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-2",
+              on ? "border-foreground bg-muted" : "border-border hover:bg-muted/60",
+            )}
+            data-generate-place-option={o.plan}
+            data-picked={on ? "" : undefined}
+          >
+            <input
+              type="radio"
+              name={name}
+              value={o.plan}
+              checked={on}
+              onChange={() => onPick(o.plan)}
+              className="sr-only"
+            />
+            <span
+              aria-hidden
+              className={cn(
+                "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2",
+                on ? "border-foreground" : "border-muted-foreground/50",
+              )}
+            >
+              {on ? <span className="bg-foreground h-2 w-2 rounded-full" /> : null}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                <span className="text-foreground text-sm font-semibold">{row.title}</span>
+                {o.recommended ? (
+                  <span
+                    className="bg-foreground text-paper type-meta rounded-full px-1.5 py-px font-semibold"
+                    data-generate-place-recommended
+                  >
+                    {recommended}
+                  </span>
+                ) : null}
+              </span>
+              <span className="text-muted-foreground block text-xs leading-snug">{row.line}</span>
+            </span>
+            <span className="text-foreground shrink-0 text-sm font-semibold tabular-nums">
+              {row.total}
+            </span>
+          </label>
+        );
+      })}
+    </fieldset>
   );
 }
 
@@ -524,6 +702,7 @@ export function GoogleAddPreview({
   address?: string | null;
   priceCents: number;
 }) {
+  const t = useT();
   const supabase = useBrowserSupabase();
   const { openGenerate, modal } = useGenerateModal();
   const [preview, setPreview] = useState<GooglePlacePreview | null | undefined>(
@@ -543,7 +722,7 @@ export function GoogleAddPreview({
   const price = placeCreatePrice(priceCents);
   const addable = preview?.addable ?? null;
   const refused = addable !== null && !addable.canAdd;
-  const shownName = preview?.name || name || "This place";
+  const shownName = preview?.name || name || t("search.generate.thisPlace");
   const shownAddress = preview?.address || address;
   const rating = preview?.rating ? preview.rating.toFixed(1) : null;
 
@@ -574,7 +753,7 @@ export function GoogleAddPreview({
           </p>
         ) : null}
         <p className="text-muted-foreground mt-4 max-w-[280px] text-sm leading-relaxed">
-          {refused ? addable.message : "This place isn't on Mesita yet."}
+          {refused ? addable.message : t("search.generate.notOnMesita")}
         </p>
         <button
           type="button"
@@ -607,15 +786,21 @@ export function GoogleAddPreview({
 function PreviewHero({
   preview,
   muted,
+  short = false,
 }: {
   preview: GooglePlacePreview | null | undefined;
   muted: boolean;
+  /** The three-option card: a shorter 2:1 slot so the rows and the button
+   *  fit a 375px phone (MESITA-5745). */
+  short?: boolean;
 }) {
+  const t = useT();
   const photo = preview?.photoUrl;
   return (
     <div
       className={cn(
-        "bg-muted relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden",
+        "bg-muted relative flex w-full items-center justify-center overflow-hidden",
+        short ? "aspect-[2/1]" : "aspect-[16/10]",
         preview === undefined && "animate-pulse motion-reduce:animate-none",
       )}
     >
@@ -631,7 +816,7 @@ function PreviewHero({
           {/* Google requires the photo's author next to it. */}
           {preview?.photoAuthor ? (
             <span className="type-label absolute bottom-2 left-2 max-w-[80%] truncate rounded-full bg-black/55 px-2 py-0.5 text-white">
-              Photo: {preview.photoAuthor} · Google
+              {t("search.generate.photoBy", { author: preview.photoAuthor })}
             </span>
           ) : null}
         </>
