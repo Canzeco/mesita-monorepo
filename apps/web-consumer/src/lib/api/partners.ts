@@ -32,6 +32,12 @@ export function isPartnersOff(err: unknown): boolean {
   return err instanceof EFError && err.status === 404 && err.code === "not_available";
 }
 
+/** The guest has no partners row yet: Stripe is not connected. The list
+ *  reads answer 403 `not_partner` until it is. */
+export function isNotPartner(err: unknown): boolean {
+  return err instanceof EFError && err.status === 403 && err.code === "not_partner";
+}
+
 /** The sentence a refusal carries, when it carries one. */
 export function partnerSentence(err: unknown): PartnerSentence | null {
   if (!(err instanceof EFError)) return null;
@@ -69,4 +75,80 @@ export async function apiPartnerCodeCreate(
   code: string,
 ): Promise<{ partner_code: PartnerCode }> {
   return await invokeEF(client, "consumer-partner-code-create", { code });
+}
+
+// ── The purchases and the payouts (MESITA-5788) ─────────────────────────────
+// The server's reads are MESITA-5743's (_shared/partners/reads.ts). Every
+// amount is integer minor units with its currency, in the server's Stripe
+// mode only; `test_mode` says that mode is Stripe's test mode.
+
+/** Where a commission stands (partner_commissions.status). */
+export type PartnerCommissionStatus = "pending" | "transferred" | "reversed" | "owed_back" | "void";
+
+/** What a purchase was: a place added (with a plan's year or not), a new Pro
+ *  or Max year, an upgrade to Max, or a renewal. */
+export type PartnerBought = "place_create" | "pro" | "max" | "upgrade" | "renewal";
+
+/** One purchase that used the partner's code, with its commission. */
+export type PartnerPurchase = {
+  id: string;
+  created_at: string;
+  code: string;
+  bought: PartnerBought;
+  plan: "pro" | "max" | null;
+  place_name: string | null;
+  amount_paid_cents: number;
+  commission_cents: number;
+  currency: string;
+  status: PartnerCommissionStatus;
+};
+
+/** One transfer Mesita made to the partner's Stripe account. */
+export type PartnerTransfer = {
+  id: string;
+  transfer_id: string;
+  created_at: string;
+  transferred_at: string | null;
+  reversed_at: string | null;
+  amount_cents: number;
+  currency: string;
+  status: PartnerCommissionStatus;
+};
+
+/** consumer-partner-purchases-list: every purchase that used the partner's
+ *  codes, newest first. */
+export async function apiPartnerPurchasesList(
+  client: SupabaseClient,
+): Promise<{ test_mode: boolean; purchases: PartnerPurchase[] }> {
+  return await invokeEF(client, "consumer-partner-purchases-list", {});
+}
+
+/** consumer-partner-payouts-list: the transfers, newest first, and a
+ *  one-time link into the partner's Stripe Express dashboard (null when
+ *  there is no account in this Stripe mode or Stripe refuses one). The link
+ *  is single use, so the console asks for a fresh one on each tap. */
+export async function apiPartnerPayoutsList(
+  client: SupabaseClient,
+): Promise<{ test_mode: boolean; transfers: PartnerTransfer[]; dashboard_url: string | null }> {
+  return await invokeEF(client, "consumer-partner-payouts-list", {});
+}
+
+/** A commission the partner keeps: on its way or paid. A reversed one
+ *  (reversed, owed_back) and one never due (void) count for nothing. */
+export function commissionCounts(status: PartnerCommissionStatus): boolean {
+  return status === "pending" || status === "transferred";
+}
+
+/** The commissions the partner keeps, summed per currency (never across
+ *  currencies), in the order each currency first appears. Pure. */
+export function commissionTotals(
+  purchases: Pick<PartnerPurchase, "commission_cents" | "currency" | "status">[],
+): { currency: string; cents: number }[] {
+  const totals = new Map<string, number>();
+  for (const p of purchases) {
+    const currency = p.currency.toUpperCase();
+    const cents = commissionCounts(p.status) ? p.commission_cents : 0;
+    totals.set(currency, (totals.get(currency) ?? 0) + cents);
+  }
+  return [...totals].map(([currency, cents]) => ({ currency, cents }));
 }
