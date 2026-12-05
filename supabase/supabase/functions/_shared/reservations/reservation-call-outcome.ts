@@ -62,7 +62,7 @@ import type { ReservationLegVars } from "./reservation-legs.ts";
 import { rowPlaceId } from "../places/place-id.ts";
 import { timingSafeEqual } from "../core/timing-safe-equal.ts";
 import { readPlaces } from "../places/place-read.ts";
-import { asLog, type CallFacts, callFacts, closeEntry, LOG_FIELD } from "./call-log.ts";
+import { asLog, type CallFacts, callFacts, closeEntry, LOG_FIELD, NO_FACTS, withEntry } from "./call-log.ts";
 
 // ── The signature ──────────────────────────────────────────────────────────
 
@@ -608,9 +608,15 @@ function decideBooking(
   const n = num(t.call_attempts);
   // What the launch stamped from Admin › Reservations (retry.maxAttempts).
   const planned = num(t.attempts_planned) || RETRY_SEED.maxAttempts;
-  const attempts: ReservationAttempt[] = Array.isArray(t.attempts)
+  const prior: ReservationAttempt[] = Array.isArray(t.attempts)
     ? (t.attempts as ReservationAttempt[]).map((a) => ({ ...a }))
     : [];
+  // A call with no row gets one here, so the result this decision sets is the
+  // one its row closes with: "unknown" would make the next call open with the
+  // "already noted?" question although this call was read (MESITA-5654).
+  const attempts = typeof t.last_conversation_id === "string" && t.last_conversation_id !== ""
+    ? withEntry(prior, t.last_conversation_id, r.facts ?? NO_FACTS, now)
+    : prior;
   const entry = [...attempts].reverse().find((a) => a.conversation_id === t.last_conversation_id) ??
     null;
   const setResult = (result: string) => {
@@ -626,7 +632,8 @@ function decideBooking(
   if (!reported && platformKill) {
     // The platform killed a placed call: park on the outage clock, attempt
     // NOT charged. Its row stays in the log (MESITA-5562): the call was
-    // placed, and the retry dials under the same intent number.
+    // placed. The retry dials under the same intent number and takes the
+    // next row number (MESITA-5654).
     setResult("platform_killed");
     const next = outageRetryAt(num(t.outage_retries), now);
     return {
