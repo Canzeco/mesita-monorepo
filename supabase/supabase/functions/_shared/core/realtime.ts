@@ -29,7 +29,10 @@
 // credit_ready notification send { kind: "balance", id: <place id> } and
 // { kind: "purchase", id } to the guest's topic through realtime.send, in the
 // writer's transaction, with the same shape and the same flag
-// (public.realtime_tell_guest, MESITA-5803).
+// (public.realtime_tell_guest, MESITA-5803). Every consumer_notifications
+// row, whoever writes it (a TypeScript writer or a SQL one), sends
+// { kind: "notification", id } the same way, from one trigger on that table
+// (MESITA-5794): no writer here publishes it, so none can forget to.
 //
 // The event is a nudge, never data: { kind, id? } says "something of this
 // kind changed", and the screen re-reads through its Edge Function. It never
