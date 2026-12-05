@@ -34,7 +34,7 @@ import { checkSuperAdmin, requireSuperAdmin } from "./auth-super-admin.ts";
 import { requireInternalCaller } from "./internal.ts";
 import { checkTestGuest, testGuestRule } from "./test-guest.ts";
 import { timingSafeEqual } from "./timing-safe-equal.ts";
-import { AGENT_SECRET, readAgentSecret } from "./agent-secrets.ts";
+import { AGENT_SECRET, AGENT_TOOL_DOOR_VERSION, readAgentSecret } from "./agent-secrets.ts";
 
 export type OpenRequest = { env: EFEnv; admin: SupabaseClient };
 export type UserRequest = OpenRequest & { user: AuthedUser };
@@ -177,7 +177,8 @@ export async function requireAdminRequest(req: Request, forbiddenMessage?: strin
 /** An ElevenLabs agent tool: `x-agent-secret` matches the agents' tool
  *  secret in Vault (agents_tool_secret, MESITA-5623), else 401. A call with
  *  no header is refused before Vault is read; a read that fails is a 503,
- *  logged without the secret. */
+ *  logged without the secret. A refusal answers `door`, the version the
+ *  agents deploy waits for on every agent-* function (agent-secrets.ts). */
 export async function requireAgentRequest(req: Request): Promise<OpenRequest | Response> {
   const ctx = openRequest(req);
   if (ctx instanceof Response) return ctx;
@@ -186,7 +187,7 @@ export async function requireAgentRequest(req: Request): Promise<OpenRequest | R
 
 /** The check behind requireAgentRequest, on a context already opened. */
 export async function checkAgentSecret(ctx: OpenRequest, header: string | null): Promise<OpenRequest | Response> {
-  const rejected = () => json({ ok: false, error: "agent tool secret rejected" }, 401);
+  const rejected = () => json({ ok: false, error: "agent tool secret rejected", door: AGENT_TOOL_DOOR_VERSION }, 401);
   const sent = (header ?? "").trim();
   if (!sent) return rejected();
   const saved = await readAgentSecret(ctx.admin, AGENT_SECRET.tool);

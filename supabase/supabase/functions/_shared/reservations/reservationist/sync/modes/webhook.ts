@@ -22,7 +22,8 @@
 // Last, when all of it is right: whatever app_config.agents_config still
 // holds of the two agent secrets in plain text leaves it (Vault has them).
 // This mode is the last step of the agents deploy, which has by then seen
-// the new sync function and the new door answer, so nothing live still reads
+// the new sync function, the new post-call door and the Vault door on every
+// agent-* function answer (sync-agents.sh), so nothing live still reads
 // app_config for a secret (MESITA-5623). A removal that fails is a 502.
 
 import type { WorkspaceCtx } from "./context.ts";

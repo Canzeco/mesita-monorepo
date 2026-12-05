@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { AGENT_SECRET, moveAgentSecretsToVault, readAgentSecret, saveAgentSecret } from "./agent-secrets.ts";
+import { AGENT_SECRET, AGENT_TOOL_DOOR_VERSION, moveAgentSecretsToVault, readAgentSecret, saveAgentSecret } from "./agent-secrets.ts";
 import { checkAgentSecret } from "./request.ts";
 
 // MESITA-5623 (auth): an agent tool call is let in by the tool secret in
@@ -53,6 +53,10 @@ Deno.test("agent tool: no header is 401 with no Vault read; no secret in Vault l
     const res = await checkAgentSecret(open(admin), header);
     assertEquals([res instanceof Response && res.status, seen.reads], [401, 0], JSON.stringify(header));
   }
+  // The refusal says which door answered: the agents deploy waits for it on
+  // every agent-* function before the secrets leave app_config.
+  const refused = await checkAgentSecret(open(fakeVault({ tool: TOOL }).admin), null);
+  assertEquals(refused instanceof Response && (await refused.json()).door, AGENT_TOOL_DOOR_VERSION);
   // Vault holds no tool secret: an empty or a guessed header must not match "nothing".
   for (const sent of ["anything", "null", "undefined"]) {
     const res = await checkAgentSecret(open(fakeVault({}).admin), sent);

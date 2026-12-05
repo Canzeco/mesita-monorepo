@@ -16,6 +16,18 @@ export const AGENT_SECRET = {
 } as const;
 export type AgentSecretName = typeof AGENT_SECRET[keyof typeof AGENT_SECRET];
 
+/**
+ * What the deployed agent tool door reads. Every refusal of a tool call
+ * answers it (401, `door`), so supabase/scripts/sync-agents.sh can wait until
+ * each agent-* function live is one that reads Vault before the plain-text
+ * copies leave app_config: a function still on older code would refuse every
+ * call once they are gone. Add one whenever the door changes where the
+ * secret is read from.
+ *   1 (no `door` answered)  app_config.agents_config.toolSecret
+ *   2                       Vault, agents_tool_secret
+ */
+export const AGENT_TOOL_DOOR_VERSION = 2;
+
 /** `secret` is "" when Vault holds none under that name. */
 export type AgentSecretRead =
   | { ok: true; secret: string; ref: string }
