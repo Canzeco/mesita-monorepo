@@ -5,10 +5,10 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { TEST_BAND_TEXT } from "@mesita/place-profile/lib/test-band";
-import { closeBill, getBill, keepBillStaff, openBill, readBillStaff, receiveBill, SCAN_NEEDED, sendBill, unreceiveBill, signIn as signInBy, type BillRead, type BillState, type Refused, type Staff } from "@/lib/bill-api";
+import { type CancelWhy, closeBill, getBill, keepBillStaff, openBill, readBillStaff, receiveBill, SCAN_NEEDED, sendBill, unreceiveBill, signIn as signInBy, type BillRead, type BillState, type Refused, type Staff } from "@/lib/bill-api";
 import { BillEntry, TimerOutcome, WaiterSteps } from "@/components/BillEntry";
 import { Bones } from "@/components/Bones";
-import { CANCEL_FAILED, CANCEL_WAIT_MS, CancelConfirm, CancelX, type Clock, clockOf, TicketTimer, withinMs } from "@/components/TicketClock";
+import { CANCEL_FAILED, CANCEL_WAIT_MS, CancelPicker, cancelWords, CancelX, reasonLabel, type Clock, clockOf, TicketTimer, withinMs } from "@/components/TicketClock";
 import { UserIcon, XIcon } from "@/components/icons";
 
 // THE WAITER'S BILL (MESITA-4823), by its state:
@@ -177,20 +177,20 @@ export function BillScreen({ billId }: { billId: string }) {
     }
   }
 
-  /** The ✕'s Cancel ticket: "Cancelling…"; no answer in 5 s, back with
-   *  "Couldn't cancel" and the ✕ enabled. Paid, confirming or ended: the read
-   *  shows which. */
-  async function cancelTicket() {
+  /** The ✕'s reason (MESITA-5808): "Cancelling…" on it; no answer in 5 s,
+   *  back with "Couldn't cancel" and the ✕ enabled. Paid, confirming or
+   *  ended: the read shows which. */
+  async function cancelTicket(why: CancelWhy) {
     if (busy) return;
     setBusy("cancel");
     setError(null);
     const cancel = async () => {
       const s = staff() ?? (await signIn());
       if (!s) return "failed" as const;
-      const r = await closeBill(s, billId, "cancel");
+      const r = await closeBill(s, billId, why);
       if (r === "failed" || !("refused" in r) || r.code !== SCAN_NEEDED) return r;
       const again = await signIn();
-      return again ? closeBill(again, billId, "cancel") : ("failed" as const);
+      return again ? closeBill(again, billId, why) : ("failed" as const);
     };
     const r = await withinMs(cancel(), CANCEL_WAIT_MS);
     setBusy(null);
@@ -345,6 +345,9 @@ export function BillScreen({ billId }: { billId: string }) {
         : bill.left_by === "waiter" ? "You left this screen"
         : bill.not_mine ? "The guest said this isn't their bill"
         : "This ticket was closed";
+    // THE REASON PICKED (MESITA-5808): the waiter's own cancel names it, in
+    // the catalog's words.
+    const picked = bill.ended_by === "waiter" && bill.cancel_reason !== "waiter_cancelled" ? reasonLabel(bill.cancel_reason) : null;
     return (
       <main className="proof pay-end" data-bill={bill.state}>
         {band}
@@ -355,6 +358,11 @@ export function BillScreen({ billId }: { billId: string }) {
           </p>
         ) : null}
         <h1>{why}</h1>
+        {picked ? (
+          <p className="proof-line" data-ended-reason={bill.cancel_reason}>
+            {cancelWords().reason}: {picked}
+          </p>
+        ) : null}
         {/* THE SAME THREE PARTS AS THE GUEST'S (Pato, MESITA-5271): why, the
             money, one button. Nothing is charged on a ticket that ended. */}
         <p className="proof-line" data-ended-money>
@@ -370,7 +378,7 @@ export function BillScreen({ billId }: { billId: string }) {
     );
   }
 
-  const confirm = <CancelConfirm open={cancelling} waiting={busy === "cancel"} onKeep={keepTicket} onCancel={() => void cancelTicket()} />;
+  const confirm = <CancelPicker open={cancelling} waiting={busy === "cancel"} onKeep={keepTicket} onCancel={(why) => void cancelTicket(why)} />;
   const timer = <TicketTimer clock={clock} />;
   const cancelX = <CancelX disabled={busy !== null} onOpen={() => setCancelling(true)} />;
 
