@@ -29,6 +29,7 @@ import { href } from "@/lib/routes/href";
 import { goBack } from "@/lib/navigate";
 import type { PlaceDetail } from "@/lib/place-detail";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
 
 type MenuViewerItem = {
   name: string;
@@ -51,6 +52,7 @@ export function PlaceMenuPage({
     () => goBack(router, href("place", { id: place.id })),
     [router, place.id],
   );
+  const t = useT();
   const index = /^\d+$/.test(menuId) ? Number(menuId) : -1;
   const menu = index >= 0 ? place.products.menu[index] : undefined;
   if (!menu) {
@@ -73,7 +75,7 @@ export function PlaceMenuPage({
           </div>
         </header>
         <p className="text-muted-foreground px-5 py-8 text-center text-sm">
-          This menu isn&apos;t available.
+          {t("place.menu.unavailable")}
         </p>
       </div>
     );
@@ -99,6 +101,7 @@ function MenuViewerBody({
   placeName: string;
   onBack: () => void;
 }) {
+  const t = useT();
   const [zoom, setZoom] = useState(1);
   const [loading, setLoading] = useState(true);
   const [embedFailed, setEmbedFailed] = useState(false);
@@ -248,7 +251,7 @@ function MenuViewerBody({
       ) : (
         <div className="border-border flex shrink-0 items-center justify-between gap-3 border-t px-4 py-2.5">
           <p className="text-muted-foreground type-body leading-snug">
-            Prices may differ at the place.
+            {t("place.menu.pricesDiffer")}
           </p>
           <a
             href={menu.url}
