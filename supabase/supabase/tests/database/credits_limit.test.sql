@@ -9,7 +9,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(44);
+select plan(47);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a5409');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a5409');
@@ -151,6 +151,11 @@ create temp table l2 as select pg_temp.request('00000000-0000-4000-8000-00000001
 select is(pg_temp.decide((select id from l2), 'approve') ->> 'limit_after_cents', '2800000', 'limit = Σ approved lines');
 
 create temp table l3 as select pg_temp.request('00000000-0000-4000-8000-000000015409', false, 100000, 1800000, now()) as id;
+select is(pg_temp.decide((select id from l3), 'reject') ->> 'code', 'note_required', 'reject needs a note (MESITA-5550)');
+select is(pg_temp.decide((select id from l3), 'reject', '   ') ->> 'code', 'note_required', 'a blank note is no note');
+select is(
+  (select array[status, decided_at::text, decided_by::text, decision_note] from public.place_credit_lines where id = (select id from l3)),
+  array['pending', null, null, null], 'a refused reject writes nothing: the line stays pending');
 select is(pg_temp.decide((select id from l3), 'reject', 'Too soon') ->> 'ok', 'true', 'reject from pending');
 select is(
   (select array[status, decision_note] from public.place_credit_lines where id = (select id from l3)),
