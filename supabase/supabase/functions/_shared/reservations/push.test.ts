@@ -2,6 +2,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 import {
+  type Delivery,
   deliverPush,
   OFFER_MAX,
   OFFER_WINDOW_HOURS,
@@ -53,32 +54,85 @@ Deno.test("no outcome shows its state word on the locked screen", () => {
   assertEquals(bodies.size, outcomes.length);
 });
 
+/** Expo's 200: one ticket per message, in order. */
+const OK = { status: "ok", id: "ticket" };
+const GONE = { status: "error", message: "not a registered device", details: { error: "DeviceNotRegistered" } };
+const BUSY = { status: "error", message: "slow down", details: { error: "MessageRateExceeded" } };
+const answer = (tickets: unknown[]) => ({ ok: true, json: () => Promise.resolve({ data: tickets }) });
+const refusal = { ok: false, json: () => Promise.resolve({ errors: [{ code: "API_ERROR" }] }) };
+const NOT_SENT: Delivery = { sent: false, dead: [] };
+
 Deno.test("a dead provider is tried three times and then stops", async () => {
   let calls = 0;
-  const sent = await deliverPush(["ExponentPushToken[x]"], reservationPushMessage("A", "confirmed"), () => {
+  const delivery = await deliverPush(["ExponentPushToken[x]"], reservationPushMessage("A", "confirmed"), () => {
     calls += 1;
-    return Promise.resolve({ ok: false });
+    return Promise.resolve(refusal);
   });
-  assertEquals(sent, false);
+  assertEquals(delivery, NOT_SENT);
   assertEquals(calls, 3);
 });
 
 Deno.test("the first success is not sent again", async () => {
   let calls = 0;
-  const sent = await deliverPush(["ExponentPushToken[x]"], reservationPushMessage("A", "confirmed"), () => {
+  const delivery = await deliverPush(["ExponentPushToken[x]"], reservationPushMessage("A", "confirmed"), () => {
     calls += 1;
-    return Promise.resolve({ ok: true });
+    return Promise.resolve(answer([OK]));
   });
-  assertEquals([sent, calls], [true, 1]);
+  assertEquals([delivery, calls], [{ sent: true, dead: [] }, 1]);
 });
 
 Deno.test("no token means no request", async () => {
   let calls = 0;
-  const sent = await deliverPush(["", ""], reservationPushMessage("A", "confirmed"), () => {
+  const delivery = await deliverPush(["", ""], reservationPushMessage("A", "confirmed"), () => {
     calls += 1;
-    return Promise.resolve({ ok: true });
+    return Promise.resolve(answer([OK]));
   });
-  assertEquals([sent, calls], [false, 0]);
+  assertEquals([delivery, calls], [NOT_SENT, 0]);
+});
+
+// A lost notification is data loss (MESITA-5638): Expo answers 200 and says
+// per token whether it took the push.
+Deno.test("a 200 whose tickets are all errors is not sent, and is not offered again in the same send", async () => {
+  let calls = 0;
+  const delivery = await deliverPush(
+    ["ExponentPushToken[x]", "ExponentPushToken[y]"],
+    reservationPushMessage("A", "confirmed"),
+    () => {
+      calls += 1;
+      return Promise.resolve(answer([GONE, BUSY]));
+    },
+  );
+  assertEquals(delivery, { sent: false, dead: ["ExponentPushToken[x]"] });
+  assertEquals(calls, 1);
+});
+
+Deno.test("one ok ticket is a send; the token Expo says no device holds is named", async () => {
+  const delivery = await deliverPush(
+    ["ExponentPushToken[x]", "", "ExponentPushToken[y]", "ExponentPushToken[z]"],
+    reservationPushMessage("A", "confirmed"),
+    // The empty token is not offered, so the tickets line up with x, y, z.
+    () => Promise.resolve(answer([BUSY, GONE, OK])),
+  );
+  assertEquals(delivery, { sent: true, dead: ["ExponentPushToken[y]"] });
+});
+
+Deno.test("a 200 with no tickets is no answer: the same body is tried again", async () => {
+  const bodies: unknown[] = [{}, { data: [] }, "ok"];
+  let calls = 0;
+  const delivery = await deliverPush(["ExponentPushToken[x]"], reservationPushMessage("A", "confirmed"), () => {
+    const body = bodies[calls];
+    calls += 1;
+    return Promise.resolve({ ok: true, json: () => Promise.resolve(body) });
+  });
+  assertEquals([delivery, calls], [NOT_SENT, 3]);
+
+  // A body that is not JSON at all.
+  calls = 0;
+  const broken = await deliverPush(["ExponentPushToken[x]"], reservationPushMessage("A", "confirmed"), () => {
+    calls += 1;
+    return Promise.resolve({ ok: true, json: () => Promise.reject(new Error("not json")) });
+  });
+  assertEquals([broken, calls], [NOT_SENT, 3]);
 });
 
 // ── The sender against its tables ───────────────────────────────────────────
@@ -86,7 +140,11 @@ Deno.test("no token means no request", async () => {
 const R1 = "00000000-0000-4000-8000-000000000001";
 const R2 = "00000000-0000-4000-8000-000000000002";
 
-const NOTICE: ReservationNotice = {
+const N1 = "10000000-0000-4000-8000-000000000001";
+const N2 = "10000000-0000-4000-8000-000000000002";
+
+const NOTICE: ReservationNotice & { notificationId: string } = {
+  notificationId: N1,
   consumerId: "c1",
   reservationId: R1,
   referenceCode: "12345678",
@@ -96,32 +154,51 @@ const NOTICE: ReservationNotice = {
 };
 
 type Send = { attempts: number; sent_at: string | null; claimed_at: number | null };
-type Notification = { consumer_id: string; kind: string; created_at: string; payload: Record<string, unknown> };
+type Notification = {
+  id: string;
+  consumer_id: string;
+  kind: string;
+  created_at: string;
+  payload: Record<string, unknown>;
+};
+type Reservation = { id: string; consumer_id: string; state: string; reserved_at: string; cancelled_by: string | null };
 type State = {
   tokens: string[];
+  /** consumer_push_sends, by notification_id. */
   sends: Map<string, Send>;
   notifications: Notification[];
+  reservations: Map<string, Reservation>;
+  /** When true, reading reservations fails. */
+  reservationsDown: boolean;
   /** The database's clock, in ms. */
   clock: number;
 };
 
 function newState(tokens: string[] = []): State {
-  return { tokens, sends: new Map(), notifications: [], clock: Date.parse("2026-12-04T18:00:00Z") };
+  return {
+    tokens,
+    sends: new Map(),
+    notifications: [],
+    reservations: new Map(),
+    reservationsDown: false,
+    clock: Date.parse("2026-12-04T18:00:00Z"),
+  };
 }
 
-const key = (reservationId: string, outcome: string) => `${reservationId}/${outcome}`;
-
-/** consumer_push_tokens, consumer_push_sends, consumer_notifications and the
- *  claim. The claim is consumer_push_send_claim's rule, in one synchronous
- *  step as the database runs it in one statement (pgTAP pins the SQL itself:
- *  tests/database/consumer_push_send_claim*.test.sql). Any other table throws:
- *  the sender reads no reservation. */
+/** consumer_push_tokens, consumer_push_sends, consumer_notifications,
+ *  reservations (read only) and the claim. The claim is
+ *  consumer_push_send_claim's rule, in one synchronous step as the database
+ *  runs it in one statement (pgTAP pins the SQL itself:
+ *  tests/database/consumer_push_send_claim*.test.sql). Any other table throws. */
 function fakeAdmin(state: State) {
   const tables: string[] = [];
   const admin = {
-    rpc: (fn: string, args: { p_reservation_id: string; p_outcome: string }) => {
+    rpc: (fn: string, args: { p_notification_id: string; p_reservation_id: string; p_outcome: string }) => {
       if (fn !== "consumer_push_send_claim") throw new Error(`unexpected rpc ${fn}`);
-      const k = key(args.p_reservation_id, args.p_outcome);
+      if (!args.p_notification_id || !args.p_reservation_id || !args.p_outcome) {
+        throw new Error("the claim names the notification, its reservation and its outcome");
+      }
+      const k = args.p_notification_id;
       const row = state.sends.get(k);
       if (!row) {
         state.sends.set(k, { attempts: 1, sent_at: null, claimed_at: state.clock });
@@ -139,6 +216,35 @@ function fakeAdmin(state: State) {
         return {
           select: () => ({
             eq: () => Promise.resolve({ data: state.tokens.map((token) => ({ token })), error: null }),
+          }),
+          // deleteDeadPushTokens: the guest's rows holding one of these tokens.
+          delete: () => ({
+            eq: (column: string, value: string) => ({
+              in: (inColumn: string, dead: string[]) => {
+                if (column !== "consumer_id" || value !== "c1" || inColumn !== "token") {
+                  throw new Error("a dead token is dropped for its guest, by its value");
+                }
+                state.tokens = state.tokens.filter((token) => !dead.includes(token));
+                return Promise.resolve({ error: null });
+              },
+            }),
+          }),
+        };
+      }
+      if (table === "reservations") {
+        return {
+          select: () => ({
+            eq: (_column: string, consumer: string) => ({
+              in: (_inColumn: string, ids: string[]) =>
+                Promise.resolve(
+                  state.reservationsDown ? { data: null, error: { message: "down" } } : {
+                    data: [...state.reservations.values()].filter((row) =>
+                      row.consumer_id === consumer && ids.includes(row.id)
+                    ),
+                    error: null,
+                  },
+                ),
+            }),
           }),
         };
       }
@@ -170,20 +276,15 @@ function fakeAdmin(state: State) {
       if (table !== "consumer_push_sends") throw new Error(`unexpected table ${table}`);
       return {
         update: (patch: { sent_at?: string; claimed_at?: null }) => {
-          const where: Record<string, string> = {};
-          const query = {
+          return {
             eq: (column: string, value: string) => {
-              where[column] = value;
-              if (where.reservation_id && where.outcome) {
-                const row = state.sends.get(key(where.reservation_id, where.outcome));
-                if (row && "sent_at" in patch) row.sent_at = patch.sent_at ?? null;
-                if (row && "claimed_at" in patch) row.claimed_at = null;
-                return Promise.resolve({ error: null });
-              }
-              return query;
+              if (column !== "notification_id") throw new Error("a send is written down by its notification");
+              const row = state.sends.get(value);
+              if (row && "sent_at" in patch) row.sent_at = patch.sent_at ?? null;
+              if (row && "claimed_at" in patch) row.claimed_at = null;
+              return Promise.resolve({ error: null });
             },
           };
-          return query;
         },
       };
     },
@@ -191,11 +292,20 @@ function fakeAdmin(state: State) {
   return { admin, tables };
 }
 
+/** Expo up (every token gets an ok ticket) or down (the request is refused). */
 function poster(ok: boolean) {
+  return ticketPoster(ok ? () => OK : null);
+}
+
+/** Expo answering 200 with the ticket `ticketFor` gives each token; null
+ *  refuses the request. */
+function ticketPoster(ticketFor: ((token: string) => unknown) | null) {
   const bodies: string[] = [];
   const post: Post = (_url, init) => {
     bodies.push(init.body);
-    return Promise.resolve({ ok });
+    if (!ticketFor) return Promise.resolve(refusal);
+    const tokens = (JSON.parse(init.body) as { to: string }[]).map((message) => message.to);
+    return Promise.resolve(answer(tokens.map(ticketFor)));
   };
   return { post, bodies };
 }
@@ -208,19 +318,42 @@ function slowPoster() {
   const post: Post = async (_url, init) => {
     bodies.push(init.body);
     await gate;
-    return { ok: true };
+    return answer([OK]);
   };
   return { post, bodies, release };
 }
 
-/** The Me › Notifications row an outcome wrote, `hoursAgo` before the clock. */
-function notified(state: State, reservationId: string, outcome: string, hoursAgo: number, placeName = "Café Central") {
+/** The reservation as it is now. By default a table two days ahead. */
+function reserved(state: State, reservationId: string, patch: Partial<Reservation> = {}) {
+  state.reservations.set(reservationId, {
+    id: reservationId,
+    consumer_id: "c1",
+    state: "confirmed",
+    reserved_at: new Date(state.clock + 48 * 3_600_000).toISOString(),
+    cancelled_by: null,
+    ...patch,
+  });
+}
+
+/** The Me › Notifications row an outcome wrote, `hoursAgo` before the clock,
+ *  about a table that still stands unless the test says otherwise. */
+function notified(
+  state: State,
+  reservationId: string,
+  outcome: string,
+  hoursAgo: number,
+  placeName = "Café Central",
+  id = `20000000-0000-4000-8000-${String(state.notifications.length + 1).padStart(12, "0")}`,
+) {
   state.notifications.push({
+    id,
     consumer_id: "c1",
     kind: "reservation",
     created_at: new Date(state.clock - hoursAgo * 3_600_000).toISOString(),
     payload: { reservation_id: reservationId, outcome, place_name: placeName },
   });
+  if (!state.reservations.has(reservationId)) reserved(state, reservationId);
+  return id;
 }
 
 const states = (bodies: string[]) => bodies.map((body) => JSON.parse(body)[0].data.state);
@@ -246,7 +379,7 @@ Deno.test("send: the guest's choice on Reserve is not read; a device gets the pu
       data: { place_name: "Café Central", state: "confirmed" },
     },
   ]);
-  const send = state.sends.get(key(R1, "confirmed"));
+  const send = state.sends.get(N1);
   assertEquals(send?.attempts, 1);
   assertEquals(typeof send?.sent_at, "string");
 });
@@ -265,9 +398,73 @@ Deno.test("send: a dead provider counts each try, gives the claim back, and stop
   const { admin } = fakeAdmin(state);
   const { post, bodies } = poster(false);
   for (let i = 0; i < 5; i++) await sendReservationPush(admin, NOTICE, post);
-  assertEquals(state.sends.get(key(R1, "confirmed")), { attempts: 3, sent_at: null, claimed_at: null });
+  assertEquals(state.sends.get(N1), { attempts: 3, sent_at: null, claimed_at: null });
   // Three sends, each three requests of the same body; the fourth and fifth never reach Expo.
   assertEquals(bodies.length, 9);
+});
+
+// A lost notification is data loss (MESITA-5638).
+Deno.test("send: a 200 whose tickets are all errors is not recorded as sent and uses the tries of a refused send", async () => {
+  const state = newState(["ExponentPushToken[x]", "ExponentPushToken[y]"]);
+  const { admin } = fakeAdmin(state);
+  const busy = ticketPoster(() => BUSY);
+  await sendReservationPush(admin, NOTICE, busy.post);
+  // The claim is given back and the try is counted, as when Expo refuses the request.
+  assertEquals(state.sends.get(N1), { attempts: 1, sent_at: null, claimed_at: null });
+  assertEquals(busy.bodies.length, 1);
+  assertEquals(state.tokens.length, 2, "a ticket error that is not DeviceNotRegistered drops no token");
+
+  for (let i = 0; i < 4; i++) await sendReservationPush(admin, NOTICE, busy.post);
+  assertEquals(state.sends.get(N1), { attempts: 3, sent_at: null, claimed_at: null });
+  assertEquals(busy.bodies.length, 3);
+});
+
+Deno.test("send: a DeviceNotRegistered ticket removes that token, and only that one", async () => {
+  const state = newState(["ExponentPushToken[dead]", "ExponentPushToken[live]"]);
+  const { admin } = fakeAdmin(state);
+  const { post, bodies } = ticketPoster((token) => (token === "ExponentPushToken[dead]" ? GONE : OK));
+  await sendReservationPush(admin, NOTICE, post);
+  assertEquals(state.tokens, ["ExponentPushToken[live]"]);
+  // The live device got it: the row is closed.
+  assertEquals(typeof state.sends.get(N1)?.sent_at, "string");
+  assertEquals(bodies.length, 1);
+});
+
+Deno.test("send: an outcome offered only to a dead token is still owed, and reaches the device that registers next", async () => {
+  const state = newState(["ExponentPushToken[dead]"]);
+  const { admin } = fakeAdmin(state);
+  const expo = ticketPoster((token) => (token === "ExponentPushToken[dead]" ? GONE : OK));
+  notified(state, R1, "confirmed", 1, "Café Central", N1);
+  await sendReservationPush(admin, NOTICE, expo.post);
+  assertEquals(state.tokens, []);
+  assertEquals(state.sends.get(N1), { attempts: 1, sent_at: null, claimed_at: null });
+
+  // No device: registering nothing uses up no try.
+  assertEquals(await offerUnsentReservationPushes(admin, "c1", expo.post, new Date(state.clock)), 0);
+  assertEquals(state.sends.get(N1)?.attempts, 1);
+
+  state.tokens = ["ExponentPushToken[new]"];
+  assertEquals(await offerUnsentReservationPushes(admin, "c1", expo.post, new Date(state.clock)), 1);
+  assertEquals(JSON.parse(expo.bodies[1])[0].to, "ExponentPushToken[new]");
+  assertEquals(state.sends.get(N1)?.attempts, 2);
+  assertEquals(typeof state.sends.get(N1)?.sent_at, "string");
+});
+
+// One push per notification row (MESITA-5638).
+Deno.test("send: a second counter-offer on the same reservation is its own push, each sent once", async () => {
+  const state = newState(["ExponentPushToken[x]"]);
+  const { admin } = fakeAdmin(state);
+  const { post, bodies } = poster(true);
+  const first = { ...NOTICE, outcome: "counter_offer" as const, notificationId: N1 };
+  const second = { ...NOTICE, outcome: "counter_offer" as const, notificationId: N2 };
+  await sendReservationPush(admin, first, post);
+  await sendReservationPush(admin, second, post);
+  assertEquals(states(bodies), ["counter_offer", "counter_offer"]);
+  // Each again: nothing more.
+  await sendReservationPush(admin, first, post);
+  await sendReservationPush(admin, second, post);
+  assertEquals(bodies.length, 2);
+  assertEquals([...state.sends.keys()], [N1, N2]);
 });
 
 Deno.test("send: a sent outcome is not sent twice", async () => {
@@ -277,10 +474,10 @@ Deno.test("send: a sent outcome is not sent twice", async () => {
   await sendReservationPush(admin, NOTICE, post);
   await sendReservationPush(admin, NOTICE, post);
   assertEquals(bodies.length, 1);
-  assertEquals(state.sends.get(key(R1, "confirmed"))?.attempts, 1);
+  assertEquals(state.sends.get(N1)?.attempts, 1);
 });
 
-Deno.test("send: two callers at once for one reservation and outcome deliver one push", async () => {
+Deno.test("send: two callers at once for one notification deliver one push", async () => {
   const state = newState(["ExponentPushToken[x]"]);
   const { admin } = fakeAdmin(state);
   const { post, bodies, release } = slowPoster();
@@ -290,7 +487,7 @@ Deno.test("send: two callers at once for one reservation and outcome deliver one
   release();
   await both;
   assertEquals(bodies.length, 1);
-  const send = state.sends.get(key(R1, "confirmed"));
+  const send = state.sends.get(N1);
   assertEquals(send?.attempts, 1, "the caller that sent nothing used up no try");
   assertEquals(typeof send?.sent_at, "string");
 });
@@ -300,7 +497,7 @@ Deno.test("send: a claim that cannot be taken, or errors, sends nothing", async 
   const { admin } = fakeAdmin(state);
   const { post, bodies } = poster(true);
   // Another sender holds the outcome right now.
-  state.sends.set(key(R1, "confirmed"), { attempts: 1, sent_at: null, claimed_at: state.clock });
+  state.sends.set(N1, { attempts: 1, sent_at: null, claimed_at: state.clock });
   await sendReservationPush(admin, NOTICE, post);
   assertEquals(bodies.length, 0);
 
@@ -309,7 +506,7 @@ Deno.test("send: a claim that cannot be taken, or errors, sends nothing", async 
     ...admin,
     rpc: () => Promise.resolve({ data: null, error: { message: "PGRST202" } }),
   } as unknown as SupabaseClient;
-  await sendReservationPush(broken, { ...NOTICE, reservationId: R2 }, post);
+  await sendReservationPush(broken, { ...NOTICE, notificationId: N2, reservationId: R2 }, post);
   assertEquals(bodies.length, 0);
 });
 
@@ -321,7 +518,7 @@ Deno.test("catch-up: an outcome with no device is pushed once when a device regi
   const { post, bodies } = poster(true);
 
   // The outcome: the row is written, there is no device, nothing is sent or counted.
-  notified(state, R1, "confirmed", 3);
+  notified(state, R1, "confirmed", 3, "Café Central", N1);
   await sendReservationPush(admin, NOTICE, post);
   assertEquals([bodies.length, state.sends.size], [0, 0]);
   // Registering nothing changes nothing.
@@ -340,14 +537,14 @@ Deno.test("catch-up: an outcome with no device is pushed once when a device regi
   // The app registers again on its next launch: nothing is sent twice.
   assertEquals(await offerUnsentReservationPushes(admin, "c1", post, new Date(state.clock)), 0);
   assertEquals(bodies.length, 1);
-  assertEquals(state.sends.get(key(R1, "confirmed"))?.attempts, 1);
+  assertEquals(state.sends.get(N1)?.attempts, 1);
 });
 
 Deno.test("catch-up: an outcome that reached one device is not sent again when a second registers", async () => {
   const state = newState(["ExponentPushToken[x]"]);
   const { admin } = fakeAdmin(state);
   const { post, bodies } = poster(true);
-  notified(state, R1, "confirmed", 1);
+  notified(state, R1, "confirmed", 1, "Café Central", N1);
   await sendReservationPush(admin, NOTICE, post);
   assertEquals(bodies.length, 1);
 
@@ -361,19 +558,121 @@ Deno.test("catch-up: only the last day, only the newest outcome of each reservat
   const { admin } = fakeAdmin(state);
   const { post, bodies } = poster(true);
   notified(state, R1, "counter_offer", 5);
-  notified(state, R1, "confirmed", 2);
-  notified(state, R2, "declined", 4);
+  const confirmed = notified(state, R1, "confirmed", 2);
+  const declined = notified(state, R2, "declined", 4);
   notified(state, "00000000-0000-4000-8000-000000000003", "unreachable", OFFER_WINDOW_HOURS + 1);
-  // Rows this sender cannot use: another guest's, another kind, no reservation.
+  // Rows this sender cannot use: another guest's, another kind, no reservation, no id.
+  const at = new Date(state.clock).toISOString();
+  const id = "30000000-0000-4000-8000-000000000001";
   state.notifications.push(
-    { consumer_id: "c2", kind: "reservation", created_at: new Date(state.clock).toISOString(), payload: { reservation_id: R2, outcome: "confirmed" } },
-    { consumer_id: "c1", kind: "credit_ready", created_at: new Date(state.clock).toISOString(), payload: { reservation_id: R2, outcome: "confirmed" } },
-    { consumer_id: "c1", kind: "reservation", created_at: new Date(state.clock).toISOString(), payload: { outcome: "confirmed" } },
+    { id, consumer_id: "c2", kind: "reservation", created_at: at, payload: { reservation_id: R2, outcome: "confirmed" } },
+    { id, consumer_id: "c1", kind: "credit_ready", created_at: at, payload: { reservation_id: R2, outcome: "confirmed" } },
+    { id, consumer_id: "c1", kind: "reservation", created_at: at, payload: { outcome: "confirmed" } },
+    { id: "", consumer_id: "c1", kind: "reservation", created_at: at, payload: { reservation_id: R2, outcome: "confirmed" } },
   );
 
   assertEquals(await offerUnsentReservationPushes(admin, "c1", post, new Date(state.clock)), 2);
   assertEquals(states(bodies), ["declined", "confirmed"]);
-  assertEquals([...state.sends.keys()].sort(), [key(R1, "confirmed"), key(R2, "declined")]);
+  assertEquals([...state.sends.keys()].sort(), [confirmed, declined].sort());
+});
+
+// One push per notification row (MESITA-5638): the newest row of a
+// reservation is offered even when an older row with the same outcome was
+// sent, and the older one is not pushed again.
+Deno.test("catch-up: a second counter-offer is pushed once; the first, already sent, is not pushed again", async () => {
+  const state = newState(["ExponentPushToken[x]"]);
+  const { admin } = fakeAdmin(state);
+  const { post, bodies } = poster(true);
+  notified(state, R1, "counter_offer", 6, "Café Central", N1);
+  await sendReservationPush(admin, { ...NOTICE, outcome: "counter_offer" }, post);
+  assertEquals(bodies.length, 1);
+
+  // The place offers again while the guest has no device.
+  state.tokens = [];
+  notified(state, R1, "counter_offer", 1, "Café Central", N2);
+  await sendReservationPush(admin, { ...NOTICE, outcome: "counter_offer", notificationId: N2 }, post);
+  assertEquals(bodies.length, 1);
+
+  state.tokens = ["ExponentPushToken[y]"];
+  assertEquals(await offerUnsentReservationPushes(admin, "c1", post, new Date(state.clock)), 1);
+  assertEquals(await offerUnsentReservationPushes(admin, "c1", post, new Date(state.clock)), 0);
+  assertEquals(states(bodies), ["counter_offer", "counter_offer"]);
+  assertEquals(state.sends.get(N1)?.attempts, 1);
+  assertEquals(state.sends.get(N2)?.attempts, 1);
+});
+
+// A false notification about a table (MESITA-5638): the catch-up reads the
+// reservation as it is now, not only what the notification row said then.
+Deno.test("catch-up: a table the guest cancelled since, or whose time has passed, is not pushed", async () => {
+  const state = newState(["ExponentPushToken[x]"]);
+  const { admin, tables } = fakeAdmin(state);
+  const { post, bodies } = poster(true);
+  const R3 = "00000000-0000-4000-8000-000000000003";
+  const R4 = "00000000-0000-4000-8000-000000000004";
+  const R5 = "00000000-0000-4000-8000-000000000005";
+  // Confirmed, then the guest cancelled: a guest's own cancel writes no row.
+  notified(state, R1, "confirmed", 5, "Cancelled by the guest");
+  reserved(state, R1, { state: "cancelled", cancelled_by: "consumer" });
+  // Confirmed for an hour ago.
+  notified(state, R2, "confirmed", 4, "Already over");
+  reserved(state, R2, { reserved_at: new Date(state.clock - 3_600_000).toISOString() });
+  // Confirmed for this very minute: its time has come.
+  notified(state, R3, "counter_offer", 3, "Right now");
+  reserved(state, R3, { state: "pending", reserved_at: new Date(state.clock).toISOString() });
+  // The reservation is gone.
+  notified(state, R4, "confirmed", 2, "Deleted");
+  state.reservations.delete(R4);
+  // Another guest's reservation under this guest's notification.
+  notified(state, R5, "confirmed", 1, "Not theirs");
+  reserved(state, R5, { consumer_id: "c2" });
+
+  assertEquals(await offerUnsentReservationPushes(admin, "c1", post, new Date(state.clock)), 0);
+  assertEquals(bodies.length, 0);
+  assertEquals(state.sends.size, 0, "a skipped table uses up no try");
+  assertEquals(tables.includes("reservations"), true);
+});
+
+Deno.test("catch-up: a table that still stands is pushed beside one that does not", async () => {
+  const state = newState(["ExponentPushToken[x]"]);
+  const { admin } = fakeAdmin(state);
+  const { post, bodies } = poster(true);
+  notified(state, R1, "confirmed", 3, "Cancelled");
+  reserved(state, R1, { state: "cancelled", cancelled_by: "consumer" });
+  notified(state, R2, "confirmed", 2, "Standing");
+  assertEquals(await offerUnsentReservationPushes(admin, "c1", post, new Date(state.clock)), 1);
+  assertEquals(bodies.map((body) => JSON.parse(body)[0].title), ["Standing"]);
+});
+
+Deno.test("catch-up: the place cancelling a coming table is news that is still true; after the guest's own cancel, or the table's time, it is not", async () => {
+  const state = newState(["ExponentPushToken[x]"]);
+  const { admin } = fakeAdmin(state);
+  const { post, bodies } = poster(true);
+  const R3 = "00000000-0000-4000-8000-000000000003";
+  notified(state, R1, "place_cancelled", 3, "The place cancelled");
+  reserved(state, R1, { state: "cancelled", cancelled_by: "business" });
+  notified(state, R2, "place_cancelled", 2, "The guest cancelled");
+  reserved(state, R2, { state: "cancelled", cancelled_by: "consumer" });
+  notified(state, R3, "place_cancelled", 1, "Already over");
+  reserved(state, R3, {
+    state: "cancelled",
+    cancelled_by: "business",
+    reserved_at: new Date(state.clock - 60_000).toISOString(),
+  });
+  assertEquals(await offerUnsentReservationPushes(admin, "c1", post, new Date(state.clock)), 1);
+  assertEquals(bodies.map((body) => JSON.parse(body)[0].title), ["The place cancelled"]);
+});
+
+Deno.test("catch-up: when the reservations cannot be read, nothing is pushed and no try is used", async () => {
+  const state = newState(["ExponentPushToken[x]"]);
+  const { admin } = fakeAdmin(state);
+  const { post, bodies } = poster(true);
+  notified(state, R1, "confirmed", 1);
+  state.reservationsDown = true;
+  assertEquals(await offerUnsentReservationPushes(admin, "c1", post, new Date(state.clock)), 0);
+  assertEquals([bodies.length, state.sends.size], [0, 0]);
+  // Read again: it arrives.
+  state.reservationsDown = false;
+  assertEquals(await offerUnsentReservationPushes(admin, "c1", post, new Date(state.clock)), 1);
 });
 
 Deno.test("catch-up: at most OFFER_MAX reservations, the newest ones", async () => {
@@ -391,10 +690,10 @@ Deno.test("catch-up: the same three tries, across the outcome's send and every r
   const state = newState(["ExponentPushToken[x]"]);
   const { admin } = fakeAdmin(state);
   const dead = poster(false);
-  notified(state, R1, "confirmed", 1);
+  notified(state, R1, "confirmed", 1, "Café Central", N1);
   await sendReservationPush(admin, NOTICE, dead.post);
   for (let i = 0; i < 4; i++) await offerUnsentReservationPushes(admin, "c1", dead.post, new Date(state.clock));
-  assertEquals(state.sends.get(key(R1, "confirmed")), { attempts: 3, sent_at: null, claimed_at: null });
+  assertEquals(state.sends.get(N1), { attempts: 3, sent_at: null, claimed_at: null });
   assertEquals(dead.bodies.length, 9);
 
   // Expo is back, and the outcome stays unsent: its tries are used.
@@ -407,7 +706,7 @@ Deno.test("catch-up: a device registering while the outcome's own send is in fli
   const state = newState(["ExponentPushToken[x]"]);
   const { admin } = fakeAdmin(state);
   const { post, bodies, release } = slowPoster();
-  notified(state, R1, "confirmed", 0);
+  notified(state, R1, "confirmed", 0, "Café Central", N1);
   const outcome = sendReservationPush(admin, NOTICE, post);
   const registered = offerUnsentReservationPushes(admin, "c1", post, new Date(state.clock));
   await new Promise((resolve) => setTimeout(resolve, 0));
@@ -415,20 +714,20 @@ Deno.test("catch-up: a device registering while the outcome's own send is in fli
   await outcome;
   assertEquals(await registered, 0);
   assertEquals(bodies.length, 1);
-  assertEquals(state.sends.get(key(R1, "confirmed"))?.attempts, 1);
+  assertEquals(state.sends.get(N1)?.attempts, 1);
 });
 
 Deno.test("catch-up: a sender that died holding the claim loses it after two minutes", async () => {
   const state = newState(["ExponentPushToken[x]"]);
   const { admin } = fakeAdmin(state);
   const { post, bodies } = poster(true);
-  notified(state, R1, "confirmed", 0);
-  state.sends.set(key(R1, "confirmed"), { attempts: 1, sent_at: null, claimed_at: state.clock });
+  notified(state, R1, "confirmed", 0, "Café Central", N1);
+  state.sends.set(N1, { attempts: 1, sent_at: null, claimed_at: state.clock });
 
   state.clock += 119_000;
   assertEquals(await offerUnsentReservationPushes(admin, "c1", post, new Date(state.clock)), 0);
   state.clock += 2_000;
   assertEquals(await offerUnsentReservationPushes(admin, "c1", post, new Date(state.clock)), 1);
   assertEquals(bodies.length, 1);
-  assertEquals(state.sends.get(key(R1, "confirmed"))?.attempts, 2);
+  assertEquals(state.sends.get(N1)?.attempts, 2);
 });
