@@ -31,6 +31,10 @@ import { CARD, ConsoleReadState, PartnersFrame, useConsoleRead } from "./Partner
 //      code large, Copy, and its expiry. An expired or turned-off code says so
 //      and offers the field again. No second create while a code is live.
 //
+// A partner who left the program (or was removed) reads that they left on
+// both entries (consumer-partner-get's `deactivated`, MESITA-5894): no
+// Connect button and no code field, their purchases and payouts still read.
+//
 // Purchases and Payouts are PartnersPurchases and PartnersPayouts. While
 // `genesis_partners` is off every call answers 404 not_available and each
 // screen says "Coming soon".
@@ -51,7 +55,11 @@ export function PartnersStripe() {
   return (
     <PartnersFrame entry="stripe">
       {state.kind === "ready" ? (
-        <StripeCard status={state.data.stripe_status} />
+        state.data.deactivated ? (
+          <LeftCard />
+        ) : (
+          <StripeCard status={state.data.stripe_status} />
+        )
       ) : (
         <ConsoleReadState state={state} retry={retry} />
       )}
@@ -71,11 +79,28 @@ export function PartnersCode() {
   return (
     <PartnersFrame entry="code">
       {state.kind === "ready" ? (
-        <CodeCard partner={state.data.partner} code={state.data.partner_code} language={language} onCode={setCode} />
+        state.data.deactivated ? (
+          <LeftCard />
+        ) : (
+          <CodeCard partner={state.data.partner} code={state.data.partner_code} language={language} onCode={setCode} />
+        )
       ) : (
         <ConsoleReadState state={state} retry={retry} />
       )}
     </PartnersFrame>
+  );
+}
+
+/** A partner who left the program: said once, plainly, on Stripe and Code. */
+function LeftCard() {
+  const t = useT();
+  return (
+    <section className={CARD} aria-labelledby="partners-left" data-partners-left>
+      <h2 id="partners-left" className="text-foreground text-lg font-semibold">
+        {t("partners.leftTitle")}
+      </h2>
+      <p className="text-muted-foreground mt-1 text-sm">{t("partners.leftBody")}</p>
+    </section>
   );
 }
 
@@ -109,7 +134,9 @@ function StripeCard({ status }: { status: PartnerStripeStatus }) {
         t(
           code === "partner_deactivated"
             ? "partners.deactivated"
-            : code === "stripe_off"
+            : code === "no_profile"
+              ? "partners.noProfile"
+              : code === "stripe_off"
               ? "partners.stripeOff"
               : code === "stripe"
                 ? "partners.stripeFailed"
@@ -250,7 +277,9 @@ function CodeForm({ language, onCode }: { language: string; onCode: (code: Partn
       const { partner_code } = await apiPartnerCodeCreate(supabase, word);
       onCode(partner_code);
     } catch (err) {
-      // A live code made elsewhere (another tab): show it.
+      // A live code made elsewhere (another tab): show it. The server sends
+      // has_active_code only with the code; a code still ending on its clock
+      // answers try_again with its own sentence (MESITA-5894).
       const held = err instanceof EFError && err.code === "has_active_code" ? err.body?.partner_code : null;
       if (held && typeof held === "object") {
         onCode(held as PartnerCode);
@@ -270,7 +299,9 @@ function CodeForm({ language, onCode }: { language: string; onCode: (code: Partn
       <input
         id="partners-code-word"
         value={word}
-        onChange={(e) => setWord(e.target.value.toUpperCase())}
+        // Only ASCII letters change case: "ß" must reach the server as typed,
+        // so it is refused rather than turned into "SS" (MESITA-5894).
+        onChange={(e) => setWord(e.target.value.replace(/[a-z]/g, (c) => c.toUpperCase()))}
         maxLength={15}
         autoCapitalize="characters"
         autoComplete="off"

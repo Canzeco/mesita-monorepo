@@ -1,8 +1,10 @@
 // MESITA-5761 (money): a partner code at the two checkouts. The screen shows
-// the discounted total only for a code the check answered ok, with the
-// server's rounding; a typed code not yet good keeps Pay off; a late answer
-// for an older code never discounts a newer one (the concurrent case); the
-// starts send only an applied code and bring a refused one back.
+// the discounted total only for a code the check answered ok, and that total
+// is the server's own charge for the amount (MESITA-5894: no copy of the
+// rounding here); a typed code not yet good keeps Pay off; a late answer for
+// an older code never discounts a newer one (the concurrent case); the
+// starts send only an applied code and bring a refused one back, including
+// partner_codes_off when codes were turned off after the field showed.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
 
@@ -10,7 +12,8 @@ import { EFError } from "@/lib/api/_invoke";
 import {
   apiPartnerCodeCheck,
   apiPartnerCodesOn,
-  partnerChargeCents,
+  couldBeCode,
+  normalizeTypedCode,
   partnerRefusalOf,
   partnerStartRefusal,
 } from "@/lib/api/partner-code";
@@ -39,66 +42,92 @@ function fakeClient(answer: (fn: string, body: Body) => { status?: number; data:
 const NOT_FOUND = { en: "This code doesn't exist", es: "Este código no existe" };
 const EXPIRED = { en: "This code has expired", es: "Este código ya expiró" };
 
-describe("the discounted total", () => {
-  it("is the list minus the check's percent, rounded half up to the cent", () => {
-    // Place + Pro: US$109 → US$98.10 (the acceptance line).
-    expect(partnerChargeCents(10900, 10)).toBe(9810);
-    expect(partnerChargeCents(99900, 10)).toBe(89910);
-    // 4931.5 rounds up to 4932, as the server's partnerDiscountCents.
-    expect(partnerChargeCents(49315, 10)).toBe(44383);
-    expect(partnerChargeCents(100, 10)).toBe(90);
-  });
-
-  it("never discounts with a percent the check could not have sent", () => {
-    for (const pct of [0, -10, 100, 150, 10.5, Number.NaN]) {
-      expect(partnerChargeCents(10900, pct)).toBe(10900);
-    }
-    expect(partnerChargeCents(0, 10)).toBe(0);
-  });
-});
+const PRICES = [
+  { list_cents: 10900, charge_cents: 9810 },
+  { list_cents: 99900, charge_cents: 89910 },
+];
 
 describe("the check", () => {
-  it("sends the code in capitals and the place, and reads ok with its percent", async () => {
+  it("sends the code in capitals, the place and the list amounts, and reads the server's charge for each", async () => {
     const { calls, client } = fakeClient(() => ({
-      data: { ok: true, code: "ok", partner_code: "MESA2026", discount_percent: 10 },
+      data: { ok: true, code: "ok", partner_code: "MESA2026", discount_percent: 10, prices: PRICES },
     }));
-    expect(await apiPartnerCodeCheck(client, { code: " mesa2026 ", placeId: "p1" })).toEqual({
-      status: "ok",
-      code: "MESA2026",
-      discountPercent: 10,
-    });
+    const answer = await apiPartnerCodeCheck(client, { code: " mesa2026 ", placeId: "p1", listCents: [10900, 99900, 10900] });
+    expect(answer).toMatchObject({ status: "ok", code: "MESA2026", discountPercent: 10 });
+    if (answer.status !== "ok") throw new Error("ok");
+    expect(answer.prices.get(10900)).toBe(9810);
+    expect(answer.prices.get(99900)).toBe(89910);
     expect(calls).toEqual([
-      { fn: "consumer-partner-code-check", body: { code: "MESA2026", place_id: "p1" } },
+      { fn: "consumer-partner-code-check", body: { code: "MESA2026", list_cents: [10900, 99900], place_id: "p1" } },
     ]);
   });
 
-  it("reads each refusal with its sentence, the limit from a 429, and a failure as error", async () => {
+  it("an ok without the server's charge for an amount the screen shows is never a discount", async () => {
+    const check = (data: unknown) =>
+      apiPartnerCodeCheck(fakeClient(() => ({ data })).client, { code: "MESA2026", listCents: [10900, 99900] });
+    const ok = { ok: true, partner_code: "MESA2026", discount_percent: 10 };
+    expect(await check({ ...ok, prices: [PRICES[0]] })).toEqual({ status: "error" });
+    expect(await check({ ...ok })).toEqual({ status: "error" });
+    expect(await check({ ...ok, prices: [PRICES[0], { list_cents: 99900, charge_cents: 100000 }] })).toEqual({
+      status: "error",
+    });
+    expect(await check({ ...ok, prices: [PRICES[0], { list_cents: 99900, charge_cents: 1.5 }] })).toEqual({
+      status: "error",
+    });
+  });
+
+  it("reads each refusal with its sentence, the limit from a 429 with its retry time, and a failure as error", async () => {
     const check = (data: unknown, status = 200) =>
-      apiPartnerCodeCheck(fakeClient(() => ({ status, data })).client, { code: "TYPO" });
-    expect(await check({ ok: false, code: "not_found", error: NOT_FOUND.en, message: NOT_FOUND })).toEqual({
+      apiPartnerCodeCheck(fakeClient(() => ({ status, data })).client, { code: "TYPO", listCents: [10900] });
+    expect(await check({ ok: false, code: "not_found", error: NOT_FOUND.en, message: NOT_FOUND })).toMatchObject({
       status: "not_found",
       message: NOT_FOUND,
     });
-    expect(await check({ ok: false, code: "expired", error: EXPIRED.en, message: EXPIRED })).toEqual({
+    expect(await check({ ok: false, code: "expired", error: EXPIRED.en, message: EXPIRED })).toMatchObject({
       status: "expired",
       message: EXPIRED,
     });
-    expect(await check({ ok: false, code: "own_code", error: "x" })).toEqual({ status: "own_code", message: null });
+    expect(await check({ ok: false, code: "own_code", error: "x" })).toMatchObject({ status: "own_code", message: null });
     expect(
-      await check({ ok: false, code: "limit", error: "Too many", message: { en: "Too many", es: "Demasiados" } }, 429),
-    ).toMatchObject({ status: "limit" });
+      await check(
+        {
+          ok: false,
+          code: "limit",
+          retry_at: "2026-12-06T12:00:00+00:00",
+          error: "Too many",
+          message: { en: "Too many", es: "Demasiados" },
+        },
+        429,
+      ),
+    ).toMatchObject({ status: "limit", retryAt: Date.parse("2026-12-06T12:00:00Z") });
     expect(await check({ ok: false, error: "boom" }, 500)).toEqual({ status: "error" });
     // An ok without a sane percent is never a discount.
-    expect(await check({ ok: true, partner_code: "MESA2026" })).toEqual({ status: "error" });
-    expect(await check({ ok: true, partner_code: "MESA2026", discount_percent: 100 })).toEqual({ status: "error" });
+    expect(await check({ ok: true, partner_code: "MESA2026", prices: [PRICES[0]] })).toEqual({ status: "error" });
+    expect(
+      await check({ ok: true, partner_code: "MESA2026", discount_percent: 100, prices: [PRICES[0]] }),
+    ).toEqual({ status: "error" });
   });
 
-  it("shows the field only when the partners read answers", async () => {
-    const on = (status: number, data: unknown) =>
-      apiPartnerCodesOn(fakeClient(() => ({ status, data })).client);
-    expect(await on(200, { ok: true, partner: false, stripe_status: "none", partner_code: null })).toBe(true);
-    expect(await on(404, { ok: false, code: "not_available", error: "off" })).toBe(false);
-    expect(await on(500, { ok: false, error: "boom" })).toBe(false);
+  it("decides the field with the check's light probe, never a partners read", async () => {
+    const on = (status: number, data: unknown) => {
+      const f = fakeClient(() => ({ status, data }));
+      return apiPartnerCodesOn(f.client).then((yes) => ({ yes, calls: f.calls }));
+    };
+    const yes = await on(200, { ok: true, on: true });
+    expect(yes.yes).toBe(true);
+    expect(yes.calls).toEqual([{ fn: "consumer-partner-code-check", body: { probe: true } }]);
+    expect((await on(404, { ok: false, code: "not_available", error: "off" })).yes).toBe(false);
+    expect((await on(500, { ok: false, error: "boom" })).yes).toBe(false);
+  });
+
+  it("only text that could be a code is sent; only ASCII letters change case", () => {
+    expect(couldBeCode("MES")).toBe(false);
+    expect(couldBeCode("MESA")).toBe(true);
+    expect(couldBeCode("MESA 26")).toBe(false);
+    expect(couldBeCode("A".repeat(16))).toBe(false);
+    expect(couldBeCode("straße")).toBe(false);
+    expect(normalizeTypedCode(" straße ")).toBe("STRAßE");
+    expect(normalizeTypedCode("mesa2026")).toBe("MESA2026");
   });
 });
 
@@ -166,6 +195,26 @@ describe("the starts carry only an applied code", () => {
       body: { ok: false, code: "code_not_found", error: NOT_FOUND.en, message: NOT_FOUND },
     });
     expect(partnerRefusalOf(codeNotFound)).toEqual({ status: "not_found", message: NOT_FOUND });
+  });
+
+  it("codes turned off after the field showed: the start's partner_codes_off is the field's word", async () => {
+    const OFF = { en: "Partner codes aren't available right now", es: "Los códigos de partner no están disponibles ahora" };
+    const { client } = fakeClient(() => ({
+      data: { ok: false, code: "partner_codes_off", error: OFF.en, message: OFF },
+    }));
+    const answer = await apiStartPlaceCreate(client, {
+      googlePlaceId: "ChIJ",
+      returnUrl: "https://mesita.ai/search/add/done",
+      partnerCode: "MESA2026",
+    });
+    if (answer.kind !== "refused") throw new Error("refused");
+    expect(partnerStartRefusal(answer.code, answer.message)).toEqual({ status: "partner_codes_off", message: OFF });
+    const thrown = new EFError(OFF.en, {
+      fn: "consumer-premier-refill-start",
+      code: "partner_codes_off",
+      body: { ok: false, code: "partner_codes_off", error: OFF.en, message: OFF },
+    });
+    expect(partnerRefusalOf(thrown)).toEqual({ status: "partner_codes_off", message: OFF });
   });
 });
 
