@@ -175,9 +175,8 @@ export function AdminConfigClient({
                         {a.note}
                       </p>
                     ) : null}
-                    <p className="text-muted-foreground type-meta break-all">
+                    <p className="text-muted-foreground type-meta">
                       Added {formatShortDate(a.created_at)}
-                      {a.added_by ? ` by ${a.added_by}` : ""}
                     </p>
                   </div>
                   <Button
@@ -205,11 +204,13 @@ export function AdminConfigClient({
             })}
           </ul>
         )}
-        {admins.length > 0 ? (
+        {admins.length === 1 ? (
           <p className="text-muted-foreground type-meta mt-3">
-            {onlyOne
-              ? "The last admin can't be removed."
-              : "You can't remove yourself."}
+            The last admin can&apos;t be removed.
+          </p>
+        ) : self && admins.some((a) => a.email === self) ? (
+          <p className="text-muted-foreground type-meta mt-3">
+            You can&apos;t remove yourself.
           </p>
         ) : null}
       </SectionCard>
