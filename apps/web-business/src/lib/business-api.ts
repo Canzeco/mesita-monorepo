@@ -310,9 +310,7 @@ export type PaymentKey =
   | "voucher_welcome"
   | "voucher_200"
   | "voucher_1000"
-  | "voucher_5000"
-  /** MESITA-5271: "Is this your guest?" before the bill; Off by default. */
-  | "guest_check";
+  | "voucher_5000";
 /** `admin_vouchers_off` and `admin_pay_off` are Mesita's switches above the
  *  owner's (MESITA-5557): read-only here, never a key this app sets; absent
  *  from an older server. */

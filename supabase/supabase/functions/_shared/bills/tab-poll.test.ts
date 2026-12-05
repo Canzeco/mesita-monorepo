@@ -21,7 +21,6 @@ const OWNER: PaymentSettings = {
   voucher_200: true,
   voucher_1000: true,
   voucher_5000: true,
-  guest_check: false,
 };
 
 Deno.test("open bill: Mesita's Pay Bill switch does not make its poll read cash unavailable", () => {
