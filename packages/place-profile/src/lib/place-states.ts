@@ -8,12 +8,17 @@
 // the guest's place screen read. Inputs are structural: Business passes its
 // Payments read for one place, the admin console the same facts its place
 // list ships per row.
+//
+// The row labels are Docs › Vocabulary's words (MESITA-5942): Credit Account,
+// Pay Bill and Vouchers. The row keys keep their older names
+// (loyaltyCardsContract, cashPayments, mesitaPrepayments): they are wire and
+// filter keys, never printed.
 
 import { moneyState, type MoneySettings } from "../money-state";
 
 /** Stripe Account (Main §10; was "Place Stripe"): seven values, all from the account Stripe last
- *  reported. Mesita Payments and Prepayments work in Connected, Action needed
- *  and Payouts paused. */
+ *  reported. Pay Bill and Vouchers work in Connected, Action needed and
+ *  Payouts paused. */
 export type StripeState =
   | "None"
   | "Onboarding"
@@ -112,7 +117,7 @@ export function moneyPlaceStates(i: PlaceStatesInput): MoneyPlaceStates {
     loyaltyCardsContract: i.contract
       ? { on: i.contract.signed, chip: i.contract.signed ? "Signed" : "Not signed" }
       : { on: false, chip: "?" },
-    // Cash Payments: the owner's switch (MESITA-3589; no waiter code since MESITA-5464).
+    // Pay Bill: the owner's switch (MESITA-3589; no waiter code since MESITA-5464).
     cashPayments: onOff(money?.cash === true),
     mesitaPrepayments: onOff((money?.sell.length ?? 0) > 0),
   };
@@ -148,9 +153,10 @@ export const PLACE_STATE_ROWS = [
   { key: "reservations", label: "Reservations" },
   // MESITA-5347: Loyalty Cards (Cashback, off since MESITA-5145) and App
   // Payments (card bill pay, gone since MESITA-4708) left the list.
-  { key: "loyaltyCardsContract", label: "Credits Agreement" },
-  { key: "cashPayments", label: "Cash Payments" },
-  { key: "mesitaPrepayments", label: "Prepayments" },
+  // MESITA-5942: the labels follow Docs › Vocabulary; the keys stay.
+  { key: "loyaltyCardsContract", label: "Credit Account" },
+  { key: "cashPayments", label: "Pay Bill" },
+  { key: "mesitaPrepayments", label: "Vouchers" },
 ] as const;
 
 export type PlaceStateKey = (typeof PLACE_STATE_ROWS)[number]["key"];
