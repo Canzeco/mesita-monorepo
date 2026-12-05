@@ -119,7 +119,7 @@ select is((select pg_temp.code(pg_temp.tick(id)) from s where k = 'nocode'), 'co
 
 select is((select pg_temp.tick(id) - 'available_at' from s where k = 'paid'),
   '{"ok": true, "outcome": "rewarded", "amount_cents": 5000}'::jsonb, 'a paid bill earns the place''s MX$50');
-select is((select (pg_temp.tick(id)->>'available_at')::timestamptz = paid_at + interval '3 hours'
+select is((select (pg_temp.tick(s.id)->>'available_at')::timestamptz = paid_at + interval '3 hours'
              from s join public.pay_bills b on b.id = s.id where k = 'paid'),
   true, 'landing 3 hours after the bill closed');
 select is(pg_temp.stories(1), '1|5000', 'one story credit of MX$50');
@@ -141,7 +141,7 @@ select is((select pg_temp.code(pg_temp.tick(id)) from s where k = 'again'), 'alr
   'another bill the same day: one Story Reward per guest per place per day');
 select is(pg_temp.stories(1), '1|5000', 'still one');
 
-select is((select pg_temp.code(pg_temp.tick(id, b.paid_at + interval '1 minute')) from s join public.pay_bills b on b.id = s.id where k = 'old'),
+select is((select pg_temp.code(pg_temp.tick(s.id, b.paid_at + interval '1 minute')) from s join public.pay_bills b on b.id = s.id where k = 'old'),
   'rewarded', 'another day earns again (ticked within its 3 hours)');
 select is((select available_at = b.paid_at + interval '3 hours' from public.pay_bill_stories x join public.pay_bills b on b.id = x.bill_id
             where x.bill_id = (select id from s where k = 'old')),
@@ -150,8 +150,8 @@ select is((select day from public.pay_bill_stories where bill_id = (select id fr
   (select (paid_at at time zone 'America/Mexico_City')::date from public.pay_bills where id = (select id from s where k = 'old')),
   'the day is the place''s calendar day');
 
-select is((select pg_temp.code(pg_temp.tick(id)) from s where k = 'late'), 'too_late', 'never 3 hours after the bill closed');
-select is((select pg_temp.code(pg_temp.tick(id, b.paid_at + interval '1 minute')) from s join public.pay_bills b on b.id = s.id where k = 'usd'),
+select is((select pg_temp.code(pg_temp.tick(s.id)) from s where k = 'late'), 'too_late', 'never 3 hours after the bill closed');
+select is((select pg_temp.code(pg_temp.tick(s.id, b.paid_at + interval '1 minute')) from s join public.pay_bills b on b.id = s.id where k = 'usd'),
   'currency_unsupported', 'MXN only');
 select is((select pg_temp.code(pg_temp.tick(id, p_place => '00000000-0000-4000-8000-000000015960')) from s where k = 'noline'),
   'no_room', 'a place whose credit lines cannot hold it gives nothing');
