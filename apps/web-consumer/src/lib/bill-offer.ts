@@ -30,7 +30,7 @@ export function billOfferWords(offer: BillOffer, currency: string, place: string
   };
 }
 
-/** "✓ Prepay bought · $500.00MX applied to this bill". */
+/** "✓ Prepay bought · MX$500 applied to this bill". */
 export function boughtWords(partCents: number, currency: string): string {
   return `✓ Prepay bought · ${moneyLabel(partCents, currency)} applied to this bill`;
 }

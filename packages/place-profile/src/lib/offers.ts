@@ -5,7 +5,7 @@
 import type { RewardsSection } from "../rewards-section";
 import { PREVIEW_ORDER, type MoneyVoucherKey, type VoucherReason } from "../money-state";
 import type { VoucherCatalogLine } from "../place-detail";
-import { moneyLabel } from "./money";
+import { DEFAULT_CURRENCY, moneyLabel } from "./money";
 
 /** One offer on the moving button (MESITA-3467). */
 export type OfferSlide = {
@@ -266,18 +266,16 @@ export function offersLabel(name: string, slides: OfferSlide[]): string {
   return `Offers at ${name}: ${slides.map((s) => s.spoken).join("; ")}`;
 }
 
-/** "$200MX", "$1,000MX": a whole price, Pato's way of writing pesos. */
+/** "MX$200", "MX$1,000": a price in the one money format (MESITA-5559). */
 function priceWords(cents: number, currency: string | undefined): string {
-  const n = Math.round(cents / 100).toLocaleString("en-US");
-  const c = (currency ?? "mxn").toUpperCase();
-  return c === "MXN" ? `$${n}MX` : `$${n} ${c}`;
+  return moneyLabel(cents, currency ?? DEFAULT_CURRENCY);
 }
 
 /** THE PLACE SCREEN ROW'S OFFER WORDS: ONE OFFER A SLIDE (Pato, 2026-11-28,
- *  MESITA-5120: "Prepay $200MX / 5% cashback … or pay y / 20% bonus. top
+ *  MESITA-5120: "Prepay MX$200 / 5% cashback … or pay y / 20% bonus. top
  *  (for pay or prepay x), bottom for (amount and type)"). Laid out like the
  *  Reserve box's TODAY / 15:00: the small caption says what you do (PAY,
- *  PREPAY $200MX), the big line what you get (5% Cashback, +10% Bonus).
+ *  PREPAY MX$200), the big line what you get (5% Cashback, +10% Bonus).
  *  "Pay", not "Pay Bill" (Pato, 2026-11-28, MESITA-5134: "don't say pay
  *  bill here in offers, just say pay, its cleaner"; undoes MESITA-5128).
  *  Every voucher on sale, the preview's first (MESITA-5163). Cashback reads the
@@ -337,7 +335,7 @@ export function bonusAfterSec(line: Pick<VoucherCatalogLine, "bonus_after_sec"> 
   return line?.bonus_after_sec ?? BONUS_WAIT_SEC_DEFAULT;
 }
 
-/** "$1,000.00MX to use now · +$150.00MX bonus in 3 hours": every voucher
+/** "MX$1,000 to use now · +MX$150 bonus in 3 hours": every voucher
  *  surface, before purchase. No bonus: just the use-now part. */
 export function prepaySplitWords(
   line: Pick<VoucherCatalogLine, "price_cents" | "bonus_cents" | "bonus_after_sec">,
@@ -370,10 +368,10 @@ export function prepayRowWords(
   get: string;
   now: string;
   later: string | null;
-  /** The row's two tiles (MESITA-5333): "$100" now; "+$50" and "In 3h" later. */
+  /** The row's two tiles (MESITA-5333): "MX$100" now; "+MX$50" and "In 3h" later. */
   tiles: { now: string; later: string | null; when: string | null };
 } {
-  const whole = (cents: number) => moneyLabel(cents, currency).replace(/MX$/, "").replace(/\.00$/, "");
+  const whole = (cents: number) => moneyLabel(cents, currency);
   const bonus = line.bonus_cents > 0;
   const wait = bonusWaitShort(bonusAfterSec(line));
   return {
@@ -399,7 +397,7 @@ export function placeClock(iso: string, timeZone?: string | null): string {
   }
 }
 
-/** The receipt's bonus words: "+$150.00MX lands at 18:40", or "+$150.00MX
+/** The receipt's bonus words: "+MX$150 lands at 18:40", or "+MX$150
  *  landed" once its time has passed. `more` adds "· more pending" when other
  *  bonuses wait too. */
 export function bonusLandsWords(
@@ -416,7 +414,7 @@ export function bonusLandsWords(
   return opts.more ? `${base} · more pending` : base;
 }
 
-/** The Prepay receipt: "$1,000.00MX ready now. +$150.00MX lands at 18:40." */
+/** The Prepay receipt: "MX$1,000 ready now. +MX$150 lands at 18:40." */
 export function prepayReceiptWords(
   paidCents: number,
   bonusCents: number,

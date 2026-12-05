@@ -113,7 +113,7 @@ export function GiftFaces({ g, size = "row" }: { g: GiftTicket; size?: keyof typ
   );
 }
 
-/** "You sent $3.00MX", "Ana sent you $150.00MX", "Ana sent $20.00MX". */
+/** "You sent MX$3", "Ana sent you MX$150", "Ana sent MX$20". */
 export function giftSentence(g: GiftTicket): string {
   const amount = money(g.amount_cents, g.currency);
   if (g.sender.you) return `You sent ${amount}`;

@@ -8,14 +8,14 @@ const base = { currency: "mxn", placeName: "Probe", now: new Date("2026-11-28T18
 
 describe("billCreditLines", () => {
   it("names the tab's credits applied, and nothing when credit paid none", () => {
-    expect(billCreditLines({ ...base, creditCents: 50_000, leftCents: null })).toEqual({ paid: "Paid with your credits: $500.00MX", left: null });
+    expect(billCreditLines({ ...base, creditCents: 50_000, leftCents: null })).toEqual({ paid: "Paid with your credits: MX$500", left: null });
     expect(billCreditLines({ ...base, creditCents: 0, leftCents: 50_000 })).toBeNull();
   });
 
   it("says what stays and when the bonus lands, in the place's timezone", () => {
     const lines = billCreditLines({ ...base, creditCents: 50_000, leftCents: 50_000, pendingCents: 15_000, nextBonusAt: "2026-11-28T21:00:00Z", timeZone: "America/Mexico_City" });
-    expect(lines?.left).toBe("Left at Probe: $500.00MX · +$150.00MX lands at 15:00");
+    expect(lines?.left).toBe("Left at Probe: MX$500 · +MX$150 lands at 15:00");
     const landed = billCreditLines({ ...base, creditCents: 50_000, leftCents: 65_000, pendingCents: 15_000, nextBonusAt: "2026-11-28T17:00:00Z", morePending: true });
-    expect(landed?.left).toBe("Left at Probe: $650.00MX · +$150.00MX landed · more pending");
+    expect(landed?.left).toBe("Left at Probe: MX$650 · +MX$150 landed · more pending");
   });
 });

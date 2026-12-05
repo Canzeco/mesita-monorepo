@@ -223,8 +223,8 @@ export function landsWhen(at: string | null | undefined, now: Date = new Date())
   return `on ${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
 }
 
-/** A voucher's bonus on its line: "+$200.00MX bonus", or while you still
- *  wait for it "+$200.00MX bonus on Dec 2" (MESITA-5229). */
+/** A voucher's bonus on its line: "+MX$200 bonus", or while you still
+ *  wait for it "+MX$200 bonus on Dec 2" (MESITA-5229). */
 function bonusWords(bonus: WalletEntry, cur: string, refunded: boolean): string {
   const amount = `+${money(bonus.amount_cents, cur)} bonus`;
   return bonus.pending && !refunded ? `${amount} ${landsWhen(bonus.available_at)}` : amount;
@@ -431,9 +431,9 @@ export function paymentRow(
 
 // ── The bill receipt's credit lines (MESITA-5145) ────────────────────────────
 
-/** Whenever credit paid part of a bill: "Paid with your credits: $500.00MX",
+/** Whenever credit paid part of a bill: "Paid with your credits: MX$500",
  *  from the tab's credits-applied amount whatever the credit's source, then
- *  "Left at <place>: $500.00MX", with the next bonus when one waits ("+$150.00MX
+ *  "Left at <place>: MX$500", with the next bonus when one waits ("+MX$150
  *  lands at 18:40" in the place's timezone, "landed" once passed, "· more
  *  pending" with several; "+$X pending" when its time is unknown). Null when
  *  no credit paid the bill. */

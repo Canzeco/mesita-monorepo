@@ -49,11 +49,6 @@ function sellsOneVoucher(p: PayPlace): boolean {
   return VOUCHERS_SHOWN.some((k) => p.offers?.sell.includes(k) === true);
 }
 
-/** "$34,756": whole pesos, no cents, no currency word. */
-function wholeMoney(cents: number, currency: string): string {
-  return money(cents, currency).replace(/MX$/, "").replace(/\.00$/, "");
-}
-
 /** The place's bonus per box; null where it sells nothing for it. */
 export function placeBonuses(p: PayPlace): (number | null)[] {
   const sells = sellsOneVoucher(p);
@@ -436,7 +431,7 @@ function Who({ p, name, note = null }: { p: PayPlace; name: string; note?: strin
         {note ? <p className="text-muted-foreground text-sm leading-tight" data-pay-no-offers>{note}</p> : null}
       </div>
       <div className="shrink-0 text-right leading-tight" data-pay-credits-here>
-        <span className={cn("block text-base tabular-nums", cents > 0 ? "font-semibold" : "text-muted-foreground")}>{wholeMoney(cents, p.currency)}</span>
+        <span className={cn("block text-base tabular-nums", cents > 0 ? "font-semibold" : "text-muted-foreground")}>{money(cents, p.currency)}</span>
         <span className="text-muted-foreground block text-sm">credits</span>
       </div>
     </div>

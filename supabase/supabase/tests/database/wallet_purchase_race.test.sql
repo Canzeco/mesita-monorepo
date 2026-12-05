@@ -8,6 +8,31 @@
 -- only see committed rows, so the fixtures are committed and deleted at the
 -- end (and at the start, for a run that died halfway). Every id ends in 5552.
 
+-- ── Local stack only (MESITA-5593) ──
+-- This file commits rows, so it must never run on production. It stops here,
+-- before it creates anything, unless BOTH are true of the server:
+--   · it does not serve TLS (`ssl` is off). The local stack's Postgres has no
+--     certificate; the cloud project's always has one, and `ssl` is a server
+--     setting no session or role can change;
+--   · it answers on a socket, loopback or a private address (Docker's).
+-- psql keeps going after an error unless told to stop; pg_prove tells it, a
+-- bare `psql -f` does not, so the file says it too.
+\set ON_ERROR_STOP on
+do $guard$
+declare
+  v_addr inet := inet_server_addr();  -- null over a unix socket
+  v_private boolean;
+begin
+  v_private := v_addr is null
+    or v_addr <<= any (array['127.0.0.0/8', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16',
+                             '::1/128', 'fc00::/7', 'fe80::/10']::inet[]);
+  if current_setting('ssl') is distinct from 'off' or not v_private then
+    raise exception 'wallet_purchase_race.test.sql refuses to run: this server is not the local stack (ssl=%, server address %). It commits its fixtures, so it only runs with `supabase test db --local`.',
+      current_setting('ssl'), coalesce(host(v_addr), 'unix socket');
+  end if;
+end
+$guard$;
+
 create extension if not exists pgtap with schema public;
 
 -- dblink lives only in this throwaway database: no migration installs it.

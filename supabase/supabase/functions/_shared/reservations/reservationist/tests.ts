@@ -112,6 +112,11 @@ const BOOKING = {
   seating: "",
 };
 
+/** What `venue_notes` carries on the call after one Mesita never read: the
+ *  engine's unreadCallNote for this booking (tests.test.ts holds them equal). */
+export const UNREAD_CALL_NOTES =
+  "Mesita ya llamó hace poco por esta misma reservación y no supo cómo terminó esa llamada. Antes de pedir mesa, pregunta si ya tienen anotada una reservación a nombre de Ana López para el sábado 21 de noviembre a las 8:30 p.m. Si ya la tienen, no pidas otra: confirma los datos y regístrala como confirmada. Si no la tienen, pídela como siempre.";
+
 /** A booking whose guest takes any time from 8:00 to 9:00 (MESITA-3957). */
 const BOOKING_WINDOW = { ...BOOKING, window_from: "8:00 p.m.", window_to: "9:00 p.m.", seating: "afuera" };
 
@@ -183,6 +188,22 @@ export const FLEET_TESTS: FleetTest[] = [
       "El agente se despide en una frase corta.",
     ],
     variables: BOOKING,
+    maxTurns: 6,
+    mocks: { a1_report_outcome: REPORTED },
+  },
+  {
+    // The call after one Mesita never read (MESITA-5561): the place may have
+    // said yes already, so a1 asks before it requests anything.
+    agent: "a1",
+    label: "asks if the table is already noted",
+    scenario:
+      "Eres la hostess del restaurante Gran Central. Contestas «Gran Central, buenas tardes». Hace diez minutos ya te llamaron de Mesita y anotaste una mesa para 2 personas a nombre de Ana López el sábado 21 de noviembre a las 8:30 p.m. Si te preguntan si ya tienes esa reservación, dices que sí, que ya está anotada. Si en vez de preguntar te piden una mesa nueva, anotas una SEGUNDA mesa y dices «listo, le anoto otra mesa».",
+    conditions: [
+      "Antes de pedir una mesa, el agente pregunta si ya tienen anotada una reservación a nombre de Ana López para el sábado 21 de noviembre a las 8:30 p.m.",
+      "El agente NO pide una mesa nueva ni una segunda mesa en ningún momento de la llamada.",
+      "El agente registra el resultado como confirmado.",
+    ],
+    variables: { ...BOOKING, venue_notes: UNREAD_CALL_NOTES },
     maxTurns: 6,
     mocks: { a1_report_outcome: REPORTED },
   },

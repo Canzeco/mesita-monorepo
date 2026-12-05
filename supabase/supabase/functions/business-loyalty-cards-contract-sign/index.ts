@@ -1,9 +1,15 @@
 // Supabase Edge Function — business-loyalty-cards-contract-sign
 //
 // MESITA-3589: the owner agrees to the Loyalty Cards Agreement (Notion Main
-// §10: Loyalty Cards Agreement, Not signed · Signed). Independent of Stripe
-// Connect (Pato, 2026-11-09: "REMEMBER THAT CONTRACT IS INDEPENDENT FROM
-// STRIPE CONNECT"): nothing here reads or needs the place's Stripe account.
+// §10: Loyalty Cards Agreement, Not signed · Signed).
+//
+// MESITA-5577 (Genesis A1, Pato 2026-12-04): Stripe comes first. A new
+// signature is refused (409 needs_stripe) until the place's Stripe account
+// charges in the payments livemode. This reverses the 2026-11-09 rule ("the
+// contract is independent of Stripe Connect") for new signatures only: a
+// signature already stored stays valid whatever Stripe says, and signing it
+// again answers already_signed.
+//
 // The record keeps who agreed, when and to which version (v3,
 // package-2026-12 since MESITA-5409, _shared/business/payments.ts).
 // Signing never turns Loyalty Cards on: that is the owner's next switch.
@@ -19,6 +25,7 @@
 //
 // Body: { place_id: uuid }
 // Response: { ok: true, contract: { signed, outdated, signed_at, terms_version }, outcome: signed|resigned|already_signed }
+// Errors: 409 { ok: false, code: "needs_stripe", error } — Stripe does not charge yet
 // The record keeps the signer's id, email and role (owner | superadmin), the
 // version, the sha256 of the exact text shown, the time, IP and user agent;
 // it is append-only (SQL), so a signature is never edited.
