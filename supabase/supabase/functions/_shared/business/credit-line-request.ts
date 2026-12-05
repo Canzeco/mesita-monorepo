@@ -161,7 +161,8 @@ export async function requestCreditLine(deps: RequestDeps, req: CreditLineReques
     );
   }
   const lang = req.lang ?? "en";
-  const checked = checkQuestionnaire(req.answers, creditQuestions(deps.currency, lang), lang);
+  // MESITA-5956: stored in English for staff; the refusal in the owner's language.
+  const checked = checkQuestionnaire(req.answers, creditQuestions(deps.currency), lang);
   if (!checked.ok) return fail("bad_questionnaire", checked.error, { field: checked.field, reason: checked.reason });
   if (!deps.isOwner) return fail("not_owner", "Only the owner can request a credit line");
   if (!deps.stripeCharging) return fail("stripe_not_charging", "Connect Stripe first");

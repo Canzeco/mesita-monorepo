@@ -230,24 +230,28 @@ Deno.test("questionnaire language: es-MX and pt-BR ask the same questions with t
   ]);
 });
 
-Deno.test("questionnaire language: refusals and a yes/no answer read in the owner's language; the stored keys and values are the same", () => {
-  const es = creditQuestions("MXN", "es-MX");
-  const pt = creditQuestions("MXN", "pt-BR");
-  const refusal = (answers: unknown, questions: readonly Question[], lang: "es-MX" | "pt-BR") => {
-    const r = checkQuestionnaire(answers, questions, lang);
+Deno.test("questionnaire language: refusals read in the owner's language; what is stored is English for staff (MESITA-5956)", () => {
+  const list = creditQuestions("MXN");
+  const refusal = (answers: unknown, lang: "es-MX" | "pt-BR") => {
+    const r = checkQuestionnaire(answers, list, lang);
     return r.ok ? null : r.error;
   };
-  assertEquals(refusal({ ...ANSWERS, locations: 0 }, es, "es-MX"), `"Número de sucursales" debe estar entre 1 y 10000`);
-  assertEquals(refusal({ ...ANSWERS, tax_id: " " }, pt, "pt-BR"), `Responda "Identificação fiscal (RFC)"`);
-  assertEquals(refusal(null, es, "es-MX"), "Responde las preguntas para enviar la solicitud. Recarga la página si no ves ninguna");
-  assertEquals(refusal({ ...ANSWERS, seats: 3 }, pt, "pt-BR"), "As perguntas mudaram. Recarregue a página e responda de novo");
-  const en = checkQuestionnaire(ANSWERS, creditQuestions("MXN"));
-  const inEs = checkQuestionnaire(ANSWERS, es, "es-MX");
-  if (!en.ok || !inEs.ok) throw new Error("fixture");
-  assertEquals(inEs.questionnaire.map((a) => [a.key, a.value]), en.questionnaire.map((a) => [a.key, a.value]));
-  assertEquals(inEs.questionnaire.find((a) => a.key === "issues_invoices")?.display, "Sí");
+  assertEquals(refusal({ ...ANSWERS, locations: 0 }, "es-MX"), `"Número de sucursales" debe estar entre 1 y 10000`);
+  assertEquals(refusal({ ...ANSWERS, tax_id: " " }, "pt-BR"), `Responda "RFC"`);
+  assertEquals(refusal({ ...ANSWERS, issues_invoices: "sí" }, "es-MX"), `"¿El negocio emite facturas (CFDI)?" debe ser sí o no`);
+  assertEquals(refusal(null, "es-MX"), "Responde las preguntas para enviar la solicitud. Recarga la página si no ves ninguna");
+  assertEquals(refusal({ ...ANSWERS, seats: 3 }, "pt-BR"), "As perguntas mudaram. Recarregue a página e responda de novo");
+  const en = checkQuestionnaire(ANSWERS, list);
+  if (!en.ok) throw new Error("fixture");
+  for (const lang of QUESTIONNAIRE_LANGUAGES) {
+    const asked = checkQuestionnaire(ANSWERS, list, lang);
+    // Labels, Yes/No and the sales range: the English row, whatever the owner reads.
+    assertEquals(asked, en, lang);
+  }
+  assertEquals(en.questionnaire.find((a) => a.key === "issues_invoices")?.display, "Yes");
+  assertEquals(en.questionnaire.find((a) => a.key === "tax_id")?.label, "Tax ID (RFC)");
+  assertEquals(en.questionnaire.find((a) => a.key === "monthly_sales")?.display, "MX$500,000 to MX$1,000,000");
   // A request asked in one language replays sent from another: answers by key.
-  assertEquals(sameAnswers(inEs.questionnaire, ANSWERS), true);
   assertEquals(sameAnswers(en.questionnaire, ANSWERS), true);
 });
 

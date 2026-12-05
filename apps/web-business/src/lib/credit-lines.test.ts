@@ -7,7 +7,8 @@ import { moneyLabel } from "@mesita/place-profile/lib/money";
 import en from "@/i18n/locales/credit/en.json";
 import esMX from "@/i18n/locales/credit/es-MX.json";
 import ptBR from "@/i18n/locales/credit/pt-BR.json";
-import { afterSend, blockSentence, creditLineCase, money, REQUEST_LIMIT, retryDay, TERMS_CHANGED, termsChangedSinceLastLine, type CreditLineCaseInputs, type CreditLineCatalog, type CreditLineView } from "./credit-lines";
+import { createConsoleI18n } from "@/i18n/config";
+import { afterSend, blockSentence, closedReason, creditLineCase, money, REQUEST_LIMIT, retryDay, TERMS_CHANGED, termsChangedSinceLastLine, type CreditLineCaseInputs, type CreditLineCatalog, type CreditLineView } from "./credit-lines";
 
 describe("money", () => {
   it("reads every amount in the one format, the consumer app's", () => {
@@ -66,9 +67,28 @@ describe("afterSend", () => {
     });
   });
   it("size_locked refetches so the dialog greys the size, keeps the id and stays open (MESITA-5686)", () => {
-    expect(afterSend({ ok: false, error: "US$10,000 opens once Mesita approves a US$1,000 line", code: "size_locked", extra: { needs_usd_cents: 100_000 } })).toEqual({
+    expect(afterSend({ ok: false, error: "US$10,000 opens once Mesita approves a US$1,000 line", code: "size_locked", extra: { needs_usd_cents: 100_000 } }, [], { usdCents: 1_000_000 })).toEqual({
       close: false, newRequestId: false, refresh: true, openTerms: false, dialogError: "US$10,000 opens once Mesita approves a US$1,000 line", pageError: null,
     });
+  });
+  it("a refused size reads in the owner's language with both amounts, from the server's needs_usd_cents (MESITA-5956)", () => {
+    const locked = { ok: false as const, error: "US$100,000 opens once Mesita approves a US$10,000 line", code: "size_locked", extra: { needs_usd_cents: 1_000_000 } };
+    expect(afterSend(locked, [], { usdCents: 10_000_000, t: createConsoleI18n("es-MX").t }).dialogError).toBe("US$100,000 se abre cuando Mesita apruebe una línea de US$10,000");
+    expect(afterSend(locked, [], { usdCents: 10_000_000, t: createConsoleI18n("pt-BR").t }).dialogError).toBe("US$100,000 abre quando a Mesita aprovar uma linha de US$10,000");
+    // No size named (an older server) or no size sent: the server's sentence.
+    expect(afterSend({ ...locked, extra: null }, [], { usdCents: 10_000_000, t: createConsoleI18n("es-MX").t }).dialogError).toBe(locked.error);
+    expect(afterSend(locked).dialogError).toBe(locked.error);
+  });
+  it("a closed size reads by the server's code, not by its sentence (MESITA-5956)", () => {
+    const size = { usd_cents: 1_000_000, local_cents: 18_000_000, open: false };
+    expect(closedReason({ ...size, closed_code: "needs_smaller", needs_usd_cents: 100_000, closed_reason: "English" })).toEqual({
+      key: "credit.sizeOpensOnce", values: { amount: "US$10,000", needs: "US$1,000" },
+    });
+    expect(closedReason({ ...size, closed_code: "lines_unread", needs_usd_cents: null, closed_reason: "English" })).toEqual({ key: "credit.linesUnread", values: {} });
+    // An older server: no code, the same reading.
+    expect(closedReason({ ...size, needs_usd_cents: 100_000, closed_reason: "English" }).key).toBe("credit.sizeOpensOnce");
+    expect(closedReason({ ...size, needs_usd_cents: null, closed_reason: "English" }).key).toBe("credit.linesUnread");
+    expect(closedReason(size)).toEqual({ key: "credit.sizeClosed", values: { amount: "US$10,000" } });
   });
   it("request_limit stays open with the limit sentence and the day a slot frees, nothing refetched (MESITA-5766, MESITA-5895)", () => {
     expect(afterSend({ ok: false, error: "server text", code: "request_limit", extra: { retry_at: "2027-01-03T12:00:00Z" } })).toEqual({

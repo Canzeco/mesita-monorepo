@@ -371,9 +371,22 @@ export function catalogOptions(rate: string): CatalogOption[] {
   return CREDIT_LINE_CATALOG_USD_CENTS.map((usd) => ({ usd_cents: usd, local_cents: localCents(usd, rate) }));
 }
 
+/** Why a catalog size is closed (MESITA-5956), the code the console reads
+ *  its sentence by, in the owner's language: `needs_smaller` (the size below
+ *  must be approved first, `needs_usd_cents` names it) or `lines_unread`
+ *  (the place's lines could not be read). */
+export type ClosedCode = "needs_smaller" | "lines_unread";
+
 /** A catalog option as business-payments-get answers it (MESITA-5686):
- *  open or closed by sizeOpening, with the sentence a closed one reads. */
-export type CatalogOptionView = CatalogOption & { open: boolean; needs_usd_cents: number | null; closed_reason: string | null };
+ *  open or closed by sizeOpening, with why a closed one is closed as a code
+ *  (`closed_code`) and as the server's English sentence (`closed_reason`,
+ *  for an older console and whoever reads the wire). */
+export type CatalogOptionView = CatalogOption & {
+  open: boolean;
+  needs_usd_cents: number | null;
+  closed_code: ClosedCode | null;
+  closed_reason: string | null;
+};
 
 /** Marks each option by the place's lines of this livemode. `lines` null
  *  (the read failed): every size above the first reads closed with a reload
@@ -382,12 +395,20 @@ export function markCatalogOptions(options: readonly CatalogOption[], lines: rea
   return options.map((o) => {
     if (lines === null) {
       const first = o.usd_cents === CREDIT_LINE_CATALOG_USD_CENTS[0];
-      return { ...o, open: first, needs_usd_cents: null, closed_reason: first ? null : "Couldn't read your credit lines. Reload the page." };
+      return first
+        ? { ...o, open: true, needs_usd_cents: null, closed_code: null, closed_reason: null }
+        : { ...o, open: false, needs_usd_cents: null, closed_code: "lines_unread", closed_reason: "Couldn't read your credit lines. Reload the page." };
     }
     const s = sizeOpening(lines, o.usd_cents);
     return s.open
-      ? { ...o, open: true, needs_usd_cents: null, closed_reason: null }
-      : { ...o, open: false, needs_usd_cents: s.needs_usd_cents, closed_reason: sizeClosedSentence(o.usd_cents, s.needs_usd_cents) };
+      ? { ...o, open: true, needs_usd_cents: null, closed_code: null, closed_reason: null }
+      : {
+        ...o,
+        open: false,
+        needs_usd_cents: s.needs_usd_cents,
+        closed_code: "needs_smaller",
+        closed_reason: sizeClosedSentence(o.usd_cents, s.needs_usd_cents),
+      };
   });
 }
 
@@ -425,8 +446,8 @@ export function creditQuestions(currency: string, lang: QuestionnaireLanguage = 
  *  (MESITA-5651). `terms_version` is the version of the text the owner was
  *  shown (MESITA-5849), null when the body names none: a new request is
  *  stored only when it names the current version. `lang` is the console's
- *  language (MESITA-5955): the questionnaire's refusals and stored words read
- *  in it; English when the body names none. */
+ *  language (MESITA-5955): the questionnaire's refusals read in it; English
+ *  when the body names none. The stored words are English (MESITA-5956). */
 export type CreditLineRequest = {
   request_id: string;
   usd_cents: number;
@@ -497,7 +518,9 @@ export function sizeOpening(lines: readonly SizeHistoryLine[], usdCents: number)
   return held ? { open: true } : { open: false, needs_usd_cents: below };
 }
 
-/** The sentence a closed size reads, in the dialog and in the refusal. */
+/** A closed size's sentence in English: the size_locked refusal's `error`
+ *  and the option's `closed_reason`. The console says it in the owner's
+ *  language from the code and needs_usd_cents (MESITA-5956). */
 export function sizeClosedSentence(usdCents: number, needsUsdCents: number): string {
   return `${moneyLabel(usdCents, "USD")} opens once Mesita approves a ${moneyLabel(needsUsdCents, "USD")} line`;
 }
