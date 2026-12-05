@@ -474,3 +474,189 @@ Deno.test("another mesita_kind, an unmatched dispute, an unknown type and the ot
   assertEquals(w.stripeCalls, []);
   assertEquals(w.admin.rpcs.length, 0);
 });
+
+// ── MESITA-5839 (money): application_fee.refunded. Mesita's fee on a voucher
+//    charge is an ApplicationFee on Mesita's own account, so a fee returned
+//    by hand in Stripe's dashboard reaches the purchase rows only through this
+//    endpoint. The rows take Stripe's cumulative amount_refunded, read now;
+//    wallet_fee_returned only moves up (pgTAP: wallet_fee_returned.test.sql),
+//    modelled here the way SQL answers it. ─────────────────────────────────────
+
+const FEE_ACCT = "acct_place_5839";
+const LEAD = "00000000-0000-4000-8000-0000000e5839";
+const FOLLOWER = "00000000-0000-4000-8000-0000000f5839";
+
+function feeWorld(opts: { marked?: boolean; knownAccount?: boolean; feeReturned?: number; feeCurrency?: string; basket?: boolean } = {}) {
+  const marked = opts.marked ?? true;
+  const purchases = [
+    { id: LEAD, amount_cents: 20000, application_fee_cents: marked ? 1000 : 0, fee_collected: marked ? "application_fee" : "invoice", currency: "mxn" },
+    ...(opts.basket ? [{ id: FOLLOWER, amount_cents: 20000, application_fee_cents: 1000, fee_collected: "application_fee", currency: "mxn" }] : []),
+  ];
+  const feeRefunded = new Map<string, number>();
+  const events = new Map<string, { processed_at: string | null }>();
+  const findings: Record<string, unknown>[] = [];
+  const state = { feeReturned: opts.feeReturned ?? 1000 };
+
+  const table = (op: FakeOp): FakeResult => {
+    if (op.table === "stripe_platform_events") {
+      if (op.kind === "insert") {
+        const id = (op.payload as { id: string }).id;
+        if (events.has(id)) return { error: { code: "23505", message: "duplicate key" } };
+        events.set(id, { processed_at: null });
+        return { data: null };
+      }
+      const id = String(op.filters.id);
+      if (op.kind === "delete") events.delete(id);
+      if (op.kind === "update") Object.assign(events.get(id) ?? {}, op.payload);
+      return { data: null };
+    }
+    if (op.table === "place_payment_accounts" && op.kind === "select") {
+      return { data: (opts.knownAccount ?? true) && op.filters.stripe_account_id === FEE_ACCT ? { stripe_account_id: FEE_ACCT } : null };
+    }
+    if (op.table === "wallet_purchases" && op.kind === "select") {
+      return { data: op.filters.stripe_payment_intent_id === "pi_fee" ? purchases.map((p) => ({ ...p })) : [] };
+    }
+    if (op.table === "wallet_reconcile_findings") {
+      if (op.kind === "insert") findings.push(op.payload as Record<string, unknown>);
+      return { data: null };
+    }
+    throw new Error(`unexpected ${op.kind} on ${op.table}`);
+  };
+  const rpc = async (name: string, args: Record<string, unknown>): Promise<FakeResult> => {
+    await tick();
+    assertEquals(name, "wallet_fee_returned");
+    const id = String(args.p_purchase_id);
+    feeRefunded.set(id, Math.max(feeRefunded.get(id) ?? 0, Number(args.p_fee_returned)));
+    return { data: { ok: true } };
+  };
+  const admin = fakeAdmin({ table, rpc });
+
+  const stripeCalls: string[] = [];
+  const stripe: StripeCall = async (method, path, _p, o) => {
+    await tick();
+    stripeCalls.push(`${method} ${path}`);
+    if (path === "charges/ch_fee") {
+      assertEquals(o?.stripeAccount, FEE_ACCT);
+      return { id: "ch_fee", payment_intent: "pi_fee", application_fee: "fee_5839" };
+    }
+    if (path === "application_fees/fee_5839") {
+      assertEquals(o?.stripeAccount, undefined);
+      return { id: "fee_5839", amount: opts.basket ? 2000 : 1000, amount_refunded: state.feeReturned, currency: opts.feeCurrency ?? "mxn" };
+    }
+    throw new Error(`unexpected Stripe call ${method} ${path}`);
+  };
+  const w = world();
+  const deps: PlatformDeps = {
+    ...w.deps,
+    admin: admin.client,
+    stripe: () => Promise.reject(new Error("Premier's key is not the fee's")),
+    payments: { stripe, livemode: false },
+  };
+  return { deps, admin, feeRefunded, events, findings, stripeCalls, state };
+}
+
+function feeEvent(extra: Partial<PlatformEvent> = {}, object: Record<string, unknown> = {}): PlatformEvent {
+  return event(
+    "application_fee.refunded",
+    { id: "fee_5839", object: "application_fee", account: FEE_ACCT, charge: "ch_fee", amount: 1000, amount_refunded: 1000, currency: "mxn", refunded: true, ...object },
+    extra,
+  );
+}
+
+Deno.test("fee refunded: a signed event writes Stripe's amount_refunded on the purchase; the same event again changes nothing", async () => {
+  const f = feeWorld({ feeReturned: 1000 });
+  const e = feeEvent();
+  const raw = JSON.stringify(e);
+  const first = await receivePlatformEvent(
+    { raw, signature: await signPayload(SECRET, raw, NOW_SEC), secret: SECRET, nowSec: NOW_SEC },
+    (ev) => handlePlatformEvent(f.deps, ev),
+  );
+  assertEquals(first, { status: 200, body: { ok: true, kind: "voucher_fee", purchase_id: LEAD, outcome: "fee_returned", fee_returned_cents: 1000 } });
+  assertEquals(f.feeRefunded.get(LEAD), 1000);
+  assertEquals(f.admin.rpcs, [{ name: "wallet_fee_returned", args: { p_purchase_id: LEAD, p_fee_returned: 1000 } }]);
+  assertEquals(typeof f.events.get(e.id)?.processed_at, "string");
+
+  const again = await handlePlatformEvent(f.deps, e);
+  assertEquals(again, { status: 200, body: { ok: true, ignored: "replay" } });
+  assertEquals(f.admin.rpcs.length, 1);
+  assertEquals(f.stripeCalls, ["GET charges/ch_fee", "GET application_fees/fee_5839"]);
+});
+
+Deno.test("fee refunded: a basket's fee is spread over its rows in order, the same rule as every refund path", async () => {
+  const f = feeWorld({ basket: true, feeReturned: 1500 });
+  await handlePlatformEvent(f.deps, feeEvent());
+  assertEquals([f.feeRefunded.get(LEAD), f.feeRefunded.get(FOLLOWER)], [1000, 500]);
+});
+
+Deno.test("fee refunded: deliveries at once (the same event twice, and a later refund of the same fee) end on Stripe's one number", async () => {
+  const f = feeWorld({ feeReturned: 1000 });
+  const e1 = feeEvent({}, { amount_refunded: 250, refunded: false });
+  const e2 = feeEvent({}, { amount_refunded: 1000 });
+  const [a, b, c] = await Promise.all([handlePlatformEvent(f.deps, e1), handlePlatformEvent(f.deps, e1), handlePlatformEvent(f.deps, e2)]);
+  assertEquals([String(a.body.ignored ?? a.body.outcome), String(b.body.ignored ?? b.body.outcome)].sort(), ["fee_returned", "replay"]);
+  assertEquals(c.body.outcome, "fee_returned");
+  assertEquals(f.feeRefunded.get(LEAD), 1000);
+  assertEquals(f.admin.rpcs.length, 2);
+  // An earlier event delivered last reads Stripe now, so it never moves the row back.
+  await handlePlatformEvent(f.deps, feeEvent({}, { amount_refunded: 100 }));
+  assertEquals(f.feeRefunded.get(LEAD), 1000);
+  assert(f.admin.rpcs.every((r) => r.args.p_fee_returned === 1000));
+});
+
+Deno.test("fee refunded: a fee of a charge whose rows are not marked, of an unknown account, or of another shape is acknowledged and ignored", async () => {
+  const unmarked = feeWorld({ marked: false });
+  const r = await handlePlatformEvent(unmarked.deps, feeEvent());
+  assertEquals(r, { status: 200, body: { ok: true, ignored: "no_marked_row" } });
+  assertEquals(unmarked.admin.rpcs, []);
+  assertEquals(unmarked.stripeCalls, ["GET charges/ch_fee"]);
+
+  const stranger = feeWorld({ knownAccount: false });
+  const s = await handlePlatformEvent(stranger.deps, feeEvent());
+  assertEquals(s.body, { ok: true, ignored: "unknown_account" });
+  assertEquals(stranger.stripeCalls, []);
+
+  const odd = feeWorld();
+  const o = await handlePlatformEvent(odd.deps, feeEvent({}, { charge: null }));
+  assertEquals(o.body, { ok: true, ignored: "fee_shape" });
+  assertEquals([odd.stripeCalls, odd.admin.rpcs.length], [[], 0]);
+});
+
+Deno.test("fee refunded: a fee Stripe holds in another currency records nothing and leaves a finding on Money issues", async () => {
+  const f = feeWorld({ feeCurrency: "usd" });
+  const r = await handlePlatformEvent(f.deps, feeEvent());
+  assertEquals(r.body, { ok: true, kind: "voucher_fee", purchase_id: LEAD, outcome: "not_recorded", fee_returned_cents: null });
+  assertEquals(f.admin.rpcs, []);
+  assertEquals([f.findings[0]?.check_key, f.findings[0]?.subject_id], ["fee_currency_mismatch", LEAD]);
+});
+
+Deno.test("fee refunded: a Stripe read that fails answers 500 and forgets the event, so Stripe's retry records it", async () => {
+  const f = feeWorld();
+  const real = f.deps.payments!.stripe;
+  let down = true;
+  f.deps.payments = {
+    livemode: false,
+    stripe: (m, p, b, o) => down && p.startsWith("application_fees/") ? Promise.reject(new Error("stripe down")) : real(m, p, b, o),
+  };
+  const e = feeEvent();
+  const first = await handlePlatformEvent(f.deps, e);
+  assertEquals([first.status, first.body.code], [500, "settle_failed"]);
+  assertEquals(f.events.has(e.id), false);
+  down = false;
+  const retry = await handlePlatformEvent(f.deps, e);
+  assertEquals(retry.body.fee_returned_cents, 1000);
+  assertEquals(f.feeRefunded.get(LEAD), 1000);
+});
+
+Deno.test("fee refunded: it runs in the payments universe; without the payments key it answers 503 and touches nothing", async () => {
+  const f = feeWorld();
+  // Premier live, payments test: a test fee event is the payments universe's, so it runs.
+  const mixed = await handlePlatformEvent({ ...f.deps, livemode: true }, feeEvent());
+  assertEquals(mixed.body.outcome, "fee_returned");
+  const live = await handlePlatformEvent(f.deps, feeEvent({ livemode: true }));
+  assertEquals(live.body, { ok: true, ignored: "livemode" });
+
+  const g = feeWorld();
+  const none = await handlePlatformEvent({ ...g.deps, payments: null }, feeEvent());
+  assertEquals([none.status, none.body.code], [503, "not_configured"]);
+  assertEquals([g.admin.ops.length, g.stripeCalls.length], [0, 0]);
+});

@@ -49,7 +49,8 @@ export const FLAGS = {
   // quotes upgrades and renewals; the owner buys from the Business app.
   genesis_premier_plans: {
     about: "Premier plans: the add-a-place bundles, upgrades and renewals, and the owner's purchase in the Business app.",
-    reader: null,
+    reader:
+      "consumer-premier-refill-start and consumer-premier-refill-get (_shared/premier/refill-checkout.ts, refill-read.ts): on, the server names each purchase new, upgrade for the difference or renew, and a place holds one open purchase per tier (MESITA-5703)",
   },
   // Spec M2: partner codes, commissions, the partners site, Me › Partners.
   genesis_partners: {
@@ -79,7 +80,8 @@ export const FLAGS = {
   // Spec L1: Supabase Realtime, one private topic per signed-in guest.
   realtime: {
     about: "Every app: live updates over Supabase Realtime. Off, nothing is published.",
-    reader: "publishToUser (_shared/core/realtime.ts): publishes to the guest's topic only when on (MESITA-5700)",
+    reader:
+      "publishToUser (_shared/core/realtime.ts): publishes to the guest's topic only when on (MESITA-5700); consumer-profile-get: flags.realtime, read by the web guest app's shell to open the guest's channel (MESITA-5731)",
   },
   // Spec C4 and G point 7: no Instagram account is verified in Genesis. The
   // DM proof stays built behind this switch for the day it comes back.

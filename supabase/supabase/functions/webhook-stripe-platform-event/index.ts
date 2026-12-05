@@ -4,7 +4,9 @@
 // webhook, webhook-stripe-event, hears the places' accounts). Stripe posts
 // here what happened to a paid place add or an Upgrade pack:
 // checkout.session.completed, checkout.session.expired, charge.refunded and
-// charge.dispute.created. The signature on the raw body with
+// charge.dispute.created; and, for a voucher charge's fee (an ApplicationFee
+// lives on Mesita's account), application_fee.refunded (MESITA-5839), run
+// with the payments universe's key and mode. The signature on the raw body with
 // STRIPE_PLATFORM_WEBHOOK_SECRET is the gate (verify_jwt = false: Stripe
 // holds no Supabase JWT; never requireInternalCaller).
 //
@@ -12,7 +14,8 @@
 //   405 · 413 body_too_large · 503 not_configured (no secret, or no Stripe
 //   key) · 400 bad_signature · 400 stale_event · 400 (not an event) ·
 //   200 {ok:true, ignored: livemode | unhandled | replay | not_mesita |
-//   unknown_row | dispute_unmatched} · 200 {ok:true, kind, outcome} ·
+//   unknown_row | dispute_unmatched | fee_shape | unknown_account |
+//   fee_unmatched | no_marked_row} · 200 {ok:true, kind, outcome} ·
 //   500 settle_failed (the event row is deleted, so Stripe retries)
 //
 // Until Pato creates the endpoint on Mesita's account and sets the secret
@@ -25,7 +28,7 @@ import { json, serveJson } from "../_shared/core/http.ts";
 import { adminClient, readEFEnv } from "../_shared/core/auth.ts";
 import { runInBackground } from "../_shared/core/background.ts";
 import { MAX_BODY_BYTES } from "../_shared/wallet/connect-events.ts";
-import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
+import { boostLivemode, boostStripeKey, paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { supabasePlaceCreateDb, supabasePlaceDeps } from "../_shared/places/place-create-payment.ts";
 import { handlePlatformEvent, receivePlatformEvent } from "../_shared/premier/platform-events.ts";
 
@@ -53,6 +56,7 @@ serveJson("webhook-stripe-platform-event", async (req) => {
       const key = boostStripeKey();
       if (!key) return { status: 503, body: { ok: false, code: "not_configured", error: "Stripe isn't set up on this server" } };
       const admin = adminClient(envRes.env);
+      const paymentsKey = paymentsStripeKey();
       return await handlePlatformEvent(
         {
           admin,
@@ -62,6 +66,7 @@ serveJson("webhook-stripe-platform-event", async (req) => {
           placeDb: supabasePlaceCreateDb(admin),
           places: supabasePlaceDeps(admin),
           background: runInBackground,
+          payments: paymentsKey ? { stripe: stripeClient(paymentsKey), livemode: paymentsLivemode() } : null,
         },
         event,
       );

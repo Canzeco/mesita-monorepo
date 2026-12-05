@@ -67,6 +67,8 @@ export type ConsumerProfile = {
  *  the row (MESITA-5734). Absent (an older EF) reads as all off. */
 export type GuestFlags = {
   guest_language: boolean;
+  /** The guest's one Realtime channel (MESITA-5731, lib/realtime). */
+  realtime: boolean;
 };
 
 type ConsumerOnboardingInput = {
@@ -150,7 +152,10 @@ export async function apiFetchConsumerProfile(
   }>(client, "consumer-profile-get", {});
   return {
     consumer,
-    flags: { guest_language: flags?.guest_language === true },
+    flags: {
+      guest_language: flags?.guest_language === true,
+      realtime: flags?.realtime === true,
+    },
   };
 }
 

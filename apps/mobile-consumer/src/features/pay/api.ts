@@ -277,7 +277,9 @@ const typingSchema = z
 
 export type PayCode = { url: string; expiresAt: string };
 /** `serverTime` and `readAt` (this phone's clock mid-read) give the ticket clock's skew. */
-export type PayCodeRead = { code: PayCode | null; bill: GuestBill | null; typing: BillTyping | null; serverTime: string | null; readAt: number };
+/** `checkoutLimit` (MESITA-5762): a waiter's scan was refused in the last two
+ *  minutes for the guest's hourly checkout limit, and no bill runs. */
+export type PayCodeRead = { code: PayCode | null; bill: GuestBill | null; typing: BillTyping | null; serverTime: string | null; readAt: number; checkoutLimit: boolean };
 
 export function readPayCode(
   args: { placeId?: string; billId?: string; mint?: boolean },
@@ -296,6 +298,7 @@ export function readPayCode(
       bill: billSchema.nullish().catch(null),
       typing: typingSchema,
       server_time: z.string().nullish().catch(null),
+      checkout_limit: z.boolean().nullish().catch(null),
     }),
     { signal },
   ).then((answer) => ({
@@ -304,6 +307,7 @@ export function readPayCode(
     typing: answer.typing ?? null,
     serverTime: answer.server_time ?? null,
     readAt: Math.round((sent + Date.now()) / 2),
+    checkoutLimit: answer.checkout_limit === true,
   }));
 }
 

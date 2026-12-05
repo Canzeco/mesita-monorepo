@@ -557,6 +557,9 @@ const REFUSALS: Record<string, [number, string]> = {
   gone: [404, "This bill is gone"],
   forbidden: [403, "This bill is for another place"],
   too_many: [409, "Too many bills for this guest. Wait a while."],
+  // MESITA-5762: pay_bill_open took no slot of pay_bill_checkouts_per_guest_hour
+  // (app_limits); the answer carries retry_at, when a slot frees.
+  checkout_limit: [429, "This guest can't start another checkout right now. Try again later."],
   guest_busy: [409, "This guest has another bill open. Ask them to finish it first."],
   not_over: [409, "This bill is still open"],
   amount_required: [400, "Type the bill"],

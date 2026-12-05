@@ -11,7 +11,7 @@ import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readInstagramDmConfig } from "../social/instagram-dm.ts";
 import { isInstagramCopy, photoCopyEnabled, photoState } from "../social/instagram-photo.ts";
 import { accountDeletedResponse, isDeletedConsumer } from "./delete-history-free.ts";
-import { flagOn } from "../core/flags.ts";
+import { readFlags } from "../core/flags.ts";
 
 function instagramPhotoState(c: Record<string, unknown>, uid: string, supabaseUrl: string) {
   const avatar = (c.avatar_url as string | null) ?? null;
@@ -33,9 +33,9 @@ export async function readProfile(ctx: UserRequest): Promise<Response> {
   const CONSUMER_PROFILE_SELECT =
     "id, code, full_name, first_name, last_name, sex, birthday, birth_year, phone, avatar_url, instagram_handle, instagram_followers_count, instagram_verified_at, instagram_proved_at, instagram_synced_at, use_instagram_photo, instagram_handle_shown, social_private, instagram_followers_emulated, locale, plan, deleted_at";
 
-  // The guest app's flags (MESITA-5734), read beside the row: a failed read
-  // reads as off and never fails the profile.
-  const guestLanguage = flagOn(admin, "guest_language").catch(() => false);
+  // The guest app's flags (MESITA-5734, MESITA-5731), read once beside the
+  // row: a failed read reads as off and never fails the profile.
+  const flags = readFlags(admin).catch(() => null);
 
   // Read once. If absent, insert with a generated code and re-read.
   const existing = await admin
@@ -118,6 +118,11 @@ export async function readProfile(ctx: UserRequest): Promise<Response> {
     // MESITA-5734: the flags the guest app reads, beside the row (not on
     // it, so a profile write's answer never drops them). guest_language:
     // the app follows the guest's language and Settings has a Language row.
-    flags: { guest_language: await guestLanguage },
+    // realtime (MESITA-5731): the web shell opens the guest's one Realtime
+    // channel; off, it opens nothing.
+    flags: await flags.then((f) => ({
+      guest_language: f?.guest_language === true,
+      realtime: f?.realtime === true,
+    })),
   });
 }

@@ -25,7 +25,7 @@ import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { errorMessage } from "../core/errors.ts";
 import { toStripeAmount } from "./money.ts";
 import { purchasesByPaymentIntent, spreadGone } from "./purchase-pi.ts";
-import { feeAtCharge, recordFeeReturned } from "./fee.ts";
+import { FEE_FINDING_READ_FAILED, feeAtCharge, noteFeeFinding, recordFeeReturned } from "./fee.ts";
 
 // ── Masking ───────────────────────────────────────────────────────────────
 
@@ -155,15 +155,23 @@ async function stripeRefund(
 /** After Mesita's own refund of a charge that carried the fee: what Stripe
  *  returned of it, read from Stripe and written on the rows (MESITA-5609,
  *  fee.ts). The refund is made and the ledger written by now, so a failure
- *  here is logged, never thrown: the Connect receiver's charge.refunded for
- *  this same refund reads Stripe again and records it. */
+ *  here is never thrown: it is a fee_returned_failed finding on Admin's
+ *  Money issues (MESITA-5839), and the Connect receiver's charge.refunded for
+ *  this same refund reads Stripe again, records it and clears the finding. */
 async function noteFeeReturned(deps: RefundDeps, account: string, chargeId: string | null, rows: PurchaseRow[]): Promise<void> {
-  if (!chargeId || !rows.some(feeAtCharge)) return;
+  const marked = rows.filter(feeAtCharge);
+  if (!chargeId || marked.length === 0) return;
   try {
     const charge = await deps.stripe("GET", `charges/${encodeURIComponent(chargeId)}`, undefined, { stripeAccount: account });
     await recordFeeReturned(deps.admin, deps.stripe, charge.application_fee, rows);
   } catch (err) {
-    console.error("[money-admin] fee_returned_failed", JSON.stringify({ charge: chargeId, error: errorMessage(err).slice(0, 200) }));
+    const detail = { charge: chargeId, account, error: errorMessage(err).slice(0, 200) };
+    console.error("[money-admin] fee_returned_failed", JSON.stringify(detail));
+    try {
+      await noteFeeFinding(deps.admin, FEE_FINDING_READ_FAILED, marked[0].id, detail);
+    } catch (noteErr) {
+      console.error("[money-admin] fee_finding_failed", JSON.stringify({ charge: chargeId, error: errorMessage(noteErr).slice(0, 200) }));
+    }
   }
 }
 
