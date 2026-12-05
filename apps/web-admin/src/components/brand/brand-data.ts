@@ -84,8 +84,8 @@ export const BRAND_ACTIONS = [
     onValue: "oklch(0.978 0.005 15)",
     on: "#fbf6f7",
     contrast: 18.21,
-    means: "The owner's side: the main action of a Business Console page.",
-    use: "The Business Console's primary buttons (Save, Continue, sign in) and its ON switches. The console's page-ground colour for the words on it.",
+    means: "The owner's side: the main action of a Mesita Business page.",
+    use: "The primary buttons of Mesita Business (Save, Continue, sign in) and its ON switches. Its page-ground colour for the words on it.",
   },
 ] as const;
 

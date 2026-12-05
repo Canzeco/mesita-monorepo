@@ -40,7 +40,7 @@ const FILE_NOTICE =
 
 // ── source of truth ────────────────────────────────────────────────────────
 /** A colour that names something a person does (Buy Credits, Pay Bill,
- *  Reserve, the Business Console's main action). `hex` and `on` are the fill
+ *  Reserve, the main action of Mesita Business). `hex` and `on` are the fill
  *  and the words on it; `oklch` / `onOklch` are set when the app declares the
  *  colour in oklch, and are then what the CSS emits. */
 type Action = {
