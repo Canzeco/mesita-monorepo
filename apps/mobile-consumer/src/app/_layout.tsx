@@ -16,6 +16,7 @@ import {
   type RootRoute,
 } from "@/features/auth";
 import { LocationProvider, usePendingSave } from "@/features/discovery";
+import { useRegisterPush } from "@/features/notifications";
 import { useFollowLanguage } from "@/features/settings";
 import { queryClient } from "@/lib/query";
 import { setAccountIncomplete } from "@/lib/sign-gate";
@@ -88,6 +89,8 @@ function Root() {
   usePendingSave();
   // The guest's language (MESITA-5827): saved, else the phone's, behind guest_language.
   useFollowLanguage();
+  // A member whose phone allows notifications registers on launch (MESITA-5626).
+  useRegisterPush(member);
 
   // AN ACCOUNT MID-ONBOARDING BROWSES AS ANONYMOUS (MESITA-5522, the web's
   // MESITA-4246): its calls go through the anonymous table, and a return
