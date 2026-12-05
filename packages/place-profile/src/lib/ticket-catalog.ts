@@ -69,7 +69,8 @@ export const TICKET_CATALOG = {
     { key: "completed", label: "Completed", color: "green", final: false, to: ["disputed", "refunded"] },
     // The payment did not go through; nothing was issued.
     { key: "failed", label: "Failed", color: "red", final: true, to: [] },
-    // The cardholder's bank opened a chargeback: won goes back, lost is Refunded.
+    // The cardholder's bank opened a chargeback: won goes back; lost stays here
+    // until the credit is taken back, then it is Refunded.
     { key: "disputed", label: "Disputed", color: "red", final: false, to: ["paid_bonus_pending", "completed", "refunded"] },
     // The money went back to the card and the credit was removed.
     { key: "refunded", label: "Refunded", color: "grey", final: true, to: [] },
@@ -249,16 +250,31 @@ export const OPEN_DISPUTE_STATUSES: readonly string[] = [
   "under_review",
 ];
 
+/** Stripe's dispute status once the bank decided against the place. */
+export const LOST_DISPUTE_STATUS = "lost";
+
 /** A wallet_purchases row as a catalog status; null for a status the table
  *  does not hold. `bonus_available_at` is when the purchase's bonus entry
- *  lands (null with no bonus). A refund reads Refunded whether whole or in
- *  part, and whatever a dispute says after it. `needs_review` is two stored
- *  cases: never paid (the settle gave up, the payment's fate unknown) is
- *  still Processing; paid is a refund the credit could not fully cover. */
+ *  lands (null with no bonus). The word is true about the money (MESITA-5643):
+ *   - Refunded once money went back, whole or in part (`voucherRefundedLabel`
+ *     says which). `needs_review` is two stored cases: never paid (the settle
+ *     gave up, the payment's fate unknown) is still Processing; paid is a
+ *     refund the credit could not fully cover.
+ *   - Disputed while the bank has not decided, on every purchase that still
+ *     holds money: `paid`, or refunded in part (`partly_refunded`,
+ *     `needs_review` paid). They are the purchases a dispute holds credit on
+ *     (MESITA-5578). A whole refund outranks a dispute: nothing is left to
+ *     contest.
+ *   - Disputed, too, on a `paid` purchase whose dispute is lost: the bank took
+ *     the money and the credit is not taken back yet (the reversal failed, or
+ *     the charge matched no purchase). It never reads Completed or Paid,
+ *     bonus pending. Once the reversal is written the row is no longer `paid`
+ *     and reads Refunded. */
 export function voucherTicketStatus(
   p: { status: string; dispute_status?: string | null; paid_at?: string | null; bonus_available_at?: string | null },
   nowMs: number,
 ): TicketStatusKey<"voucher"> | null {
+  const open = !!p.dispute_status && OPEN_DISPUTE_STATUSES.includes(p.dispute_status);
   switch (p.status) {
     case "opening":
     case "open":
@@ -267,18 +283,34 @@ export function voucherTicketStatus(
     case "expired":
       return "failed";
     case "refunded":
-    case "partly_refunded":
       return "refunded";
+    case "partly_refunded":
+      return open ? "disputed" : "refunded";
     case "needs_review":
-      return p.paid_at ? "refunded" : "processing";
+      if (!p.paid_at) return "processing";
+      return open ? "disputed" : "refunded";
     case "paid": {
-      if (p.dispute_status && OPEN_DISPUTE_STATUSES.includes(p.dispute_status)) return "disputed";
+      if (open || p.dispute_status === LOST_DISPUTE_STATUS) return "disputed";
       const bonusAt = p.bonus_available_at ? Date.parse(p.bonus_available_at) : NaN;
       return Number.isFinite(bonusAt) && bonusAt > nowMs ? "paid_bonus_pending" : "completed";
     }
     default:
       return null;
   }
+}
+
+/** The words of a Refunded voucher: "Refunded" when all of what was paid went
+ *  back (or the row does not say how much), and the part when only a part
+ *  did, as "Refunded MX$200 of MX$1,000". `money` formats centavos in the
+ *  purchase's currency; this file imports nothing. A part refund is never
+ *  shown as a whole one (MESITA-5643). */
+export function voucherRefundedLabel(
+  p: { amount_cents?: number | null; refunded_cents?: number | null },
+  money: (cents: number) => string,
+): string {
+  const paid = p.amount_cents ?? 0;
+  const back = p.refunded_cents ?? 0;
+  return back > 0 && back < paid ? `Refunded ${money(back)} of ${money(paid)}` : "Refunded";
 }
 
 /** A wallet_gifts row as a catalog status; null for a status the table does

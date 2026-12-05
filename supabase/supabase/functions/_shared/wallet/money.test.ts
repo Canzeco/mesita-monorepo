@@ -2,7 +2,7 @@
 // down. Money, so pinned.
 
 import { assertEquals } from "jsr:@std/assert@1";
-import { bps, MESITA_FEE_BPS_PAYMENT, MESITA_FEE_BPS_VOUCHER, OFFER_PACKAGE, VOUCHER_CATALOG, VOUCHER_SIZES, voucherBonusCents, voucherFeeCents, vouchersUpToPct, voucherPriceCents, voucherPricesFrom, voucherPriceConfigFrom, voucherPriceRuleBroken, VOUCHER_PRICE_MAX_CENTS, VOUCHER_BASE_MAX_CENTS, VOUCHER_PRICE_MULT_MAX, VOUCHER_PRICE_CENTS, VOUCHER_CURRENCY_LIST, toStripeAmount, fromStripeAmount, currencyForCountry, countryForCurrency } from "./money.ts";
+import { bps, MESITA_FEE_BPS_PAYMENT, MESITA_FEE_BPS_VOUCHER, OFFER_PACKAGE, VOUCHER_CATALOG, VOUCHER_SIZES, voucherBonusCents, vouchersUpToPct, voucherPriceCents, voucherPricesFrom, voucherPriceConfigFrom, voucherPriceRuleBroken, VOUCHER_PRICE_MAX_CENTS, VOUCHER_BASE_MAX_CENTS, VOUCHER_PRICE_MULT_MAX, VOUCHER_PRICE_CENTS, VOUCHER_CURRENCY_LIST, toStripeAmount, fromStripeAmount, currencyForCountry, countryForCurrency } from "./money.ts";
 
 Deno.test("bps rounds down to the cent", () => {
   assertEquals(bps(999_99, 500), 4999);
@@ -90,8 +90,6 @@ Deno.test("Stripe gets yen and Chilean pesos in whole units; the ledger keeps hu
     assertEquals(line.available_after_sec, 0);
     assertEquals(line.bonus_after_sec, 10800);
   }
-  assertEquals(voucherFeeCents("voucher_200"), 5_00);
-  assertEquals(voucherFeeCents("voucher_5000"), 500_00);
   // No Story voucher since MESITA-4642: its key left the catalog.
   assertEquals("voucher_story" in VOUCHER_CATALOG, false);
 });
@@ -134,9 +132,8 @@ Deno.test("a stored base and a stored multiplier price every voucher in that cur
   assertEquals(t.usd, { voucher_welcome: 5_00, voucher_200: 10_00, voucher_1000: 50_00, voucher_5000: 250_00 });
   assertEquals(voucherPriceCents("voucher_200", "mxn", t), 300_00);
   assertEquals(voucherPriceCents("voucher_200", "MXN", t), 300_00);
-  // The bonus and the fee are on the stored price.
+  // The bonus is on the stored price (the fee too: fee.test.ts).
   assertEquals(voucherBonusCents("voucher_200", "mxn", { voucher_200: 1000, prices: t }), 30_00);
-  assertEquals(voucherFeeCents("voucher_200", "mxn", 500, t), 15_00);
   // No table: the code's.
   assertEquals(voucherPriceCents("voucher_200", "mxn", null), 100_00);
   assertEquals(voucherBonusCents("voucher_200", "mxn", { voucher_200: 1000 }), 10_00);

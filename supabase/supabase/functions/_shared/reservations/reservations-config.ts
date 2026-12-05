@@ -126,16 +126,30 @@ export function coerceRetry(raw: unknown): RetryConfig {
   };
 }
 
-/** Read app_config.reservations_config and coerce it (a failed read = the safe default). */
-export async function loadReservationsConfig(
+/**
+ * Read app_config.reservations_config and say whether the read worked. A row
+ * with no config is a good read of the seeds; a read error is not, and a
+ * caller that ends or retries tickets by the retry numbers must not go on
+ * with the seeds in their place (MESITA-5641).
+ */
+export async function readReservationsConfig(
   admin: SupabaseClient,
-): Promise<ReservationsCallConfig> {
-  const { data } = await admin
+): Promise<{ ok: true; config: ReservationsCallConfig } | { ok: false; error: string }> {
+  const { data, error } = await admin
     .from("app_config")
     .select("reservations_config")
     .eq("id", 1)
     .maybeSingle();
-  return coerceReservationsCallConfig(data?.reservations_config);
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, config: coerceReservationsCallConfig(data?.reservations_config) };
+}
+
+/** Read app_config.reservations_config and coerce it (a failed read = the safe default). */
+export async function loadReservationsConfig(
+  admin: SupabaseClient,
+): Promise<ReservationsCallConfig> {
+  const read = await readReservationsConfig(admin);
+  return read.ok ? read.config : coerceReservationsCallConfig(undefined);
 }
 
 function coerceReminder(raw: unknown): ReminderConfig {

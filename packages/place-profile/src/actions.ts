@@ -55,6 +55,12 @@ export type PlaceActions = {
   reservation?: { when: string; status: string; confirmed: boolean; onOpen: () => void } | null;
   /** The fifth tile, Upgrade (MESITA-3200): opens the host's sheet (MESITA-3201). */
   onBoost?: () => void;
+  /** FOUR TILES, NOT FIVE (Pato, 2026-12-04, MESITA-5669: once a place is
+   *  claimed "the Upgrade button disappears for everyone else, so the place
+   *  page shows four buttons instead of five"). False leaves the Upgrade
+   *  tile out and the row is four equal columns; absent or true is the five.
+   *  The host decides who sees it; the skeleton keeps five. */
+  showUpgrade?: boolean;
   onOpenMenu?: (menu: PlaceMenuItem) => void;
   onOpenLink?: (url: string) => void;
   /** The Offers page's Pay (MESITA-3303; a basket since MESITA-3841; in the
