@@ -4,8 +4,9 @@
 // credit line once Stripe charges; Mesita approves or rejects it here, with
 // no second signature).
 //
-// Lines tab: Pending first (Approve · Reject, a row expands to the risk
-// signals; Reject, reason required), then Live lines (End, note required), then History (rejected,
+// Lines tab: Pending first (Answers · Approve · Reject, a row expands to the
+// risk signals and the request's questionnaire answers, read only,
+// MESITA-5648; Reject, reason required), then Live lines (End, note required), then History (rejected,
 // withdrawn, ended), then Grant credit line, the escape hatch. All places tab:
 // every place with a Stripe account and its limit (it replaces Credits Limit).
 
@@ -32,14 +33,36 @@ import {
 import { formatDateTime, formatShortDate } from "@/lib/format";
 import { decideCreditLine, grantCreditLine, listCreditLines, type AdminCreditLine, type CreditLinesData } from "./actions";
 
-function money(cents: number | null, currency: string): string {
+function money(cents: number | null, currency: string, whole = false): string {
   if (cents === null) return "—";
   try {
-    return new Intl.NumberFormat("en-US", { style: "currency", currency: currency.toUpperCase(), currencyDisplay: "narrowSymbol" }).format(cents / 100)
+    return new Intl.NumberFormat("en-US", { style: "currency", currency: currency.toUpperCase(), currencyDisplay: "narrowSymbol", ...(whole ? { maximumFractionDigits: 0 } : {}) }).format(cents / 100)
       .replace(/^\$/, currency.toUpperCase() === "USD" ? "US$" : currency.toUpperCase() === "MXN" ? "MX$" : "$");
   } catch {
-    return `${(cents / 100).toFixed(2)} ${currency.toUpperCase()}`;
+    return `${(cents / 100).toFixed(whole ? 0 : 2)} ${currency.toUpperCase()}`;
   }
+}
+
+/**
+ * A request's questionnaire answers as the row reads them (MESITA-5648): each
+ * question's label as it was asked, stored with the answer by the server
+ * (MESITA-5598), and the answer as a person reads it. Null when the line
+ * carries none: a request sent before the questionnaire, a carried-over or a
+ * granted line. The average bill is stored as a bare whole number of the
+ * line's currency and reads with it (MX$350).
+ */
+export function answersOf(raw: unknown, currency: string): { key: string; label: string; answer: string }[] | null {
+  if (!Array.isArray(raw)) return null;
+  const out: { key: string; label: string; answer: string }[] = [];
+  for (const item of raw) {
+    const a = (item ?? {}) as { key?: unknown; label?: unknown; value?: unknown; display?: unknown };
+    if (typeof a.key !== "string" || !["string", "number", "boolean"].includes(typeof a.value)) continue;
+    const answer = a.key === "average_bill" && typeof a.value === "number"
+      ? money(a.value * 100, currency, true)
+      : typeof a.display === "string" && a.display ? a.display : typeof a.value === "boolean" ? (a.value ? "Yes" : "No") : String(a.value);
+    out.push({ key: a.key, label: typeof a.label === "string" && a.label ? a.label : a.key, answer });
+  }
+  return out.length ? out : null;
 }
 
 const pct = (bps: number) => `${(bps / 100).toFixed(bps % 100 === 0 ? 0 : 2)}%`;
@@ -138,6 +161,29 @@ export function CreditLinesClient({
     }
   };
 
+  // Read only: nothing here edits an answer, and the table refuses an edit
+  // anyway (trigger place_credit_lines_guard).
+  const answers = (l: AdminCreditLine) => {
+    const list = answersOf(l.questionnaire, l.currency);
+    return (
+      <div className="border-border mt-4 border-t pt-3 text-sm">
+        <div className="font-semibold">Questionnaire answers</div>
+        {list ? (
+          <dl className="mt-2 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+            {list.map((a) => (
+              <div key={a.key}>
+                <dt className="text-muted-foreground">{a.label}</dt>
+                <dd className="break-words">{a.answer}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p className="text-muted-foreground mt-1">No answers</p>
+        )}
+      </div>
+    );
+  };
+
   const details = (l: AdminCreditLine) => (
     <Tr>
       <Td colSpan={8} className="bg-muted/40">
@@ -159,6 +205,7 @@ export function CreditLinesClient({
           <dt className="text-muted-foreground">Note</dt>
           <dd>{l.end_note ?? l.decision_note ?? "—"}</dd>
         </dl>
+        {answers(l)}
       </Td>
     </Tr>
   );
@@ -189,7 +236,7 @@ export function CreditLinesClient({
                   <Td className="font-semibold">
                     <div>{l.place_name || l.place_id}</div>
                     <Button tone="ghost" size="sm" className="-ml-3" onClick={() => setOpen(open === l.id ? null : l.id)}>
-                      {open === l.id ? "Hide details" : "Risk and details"}
+                      {open === l.id ? "Hide details" : "Risk, answers and details"}
                     </Button>
                   </Td>
                   <Td numeric>
@@ -206,6 +253,9 @@ export function CreditLinesClient({
                   <Td numeric>
                     {kind === "pending" ? (
                       <div className="flex justify-end gap-2">
+                        <Button tone="ghost" size="sm" onClick={() => setOpen(open === l.id ? null : l.id)}>
+                          {open === l.id ? "Hide answers" : "Answers"}
+                        </Button>
                         <Button size="sm" disabled={!!block} title={block ?? undefined} onClick={() => { setError(null); setNote(""); setAsking({ action: "approve", line: l }); }}>Approve</Button>
                         <Button tone="secondary" size="sm" onClick={() => { setError(null); setNote(""); setAsking({ action: "reject", line: l }); }}>Reject</Button>
                       </div>
