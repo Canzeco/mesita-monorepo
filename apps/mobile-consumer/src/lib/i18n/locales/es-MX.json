@@ -24,5 +24,26 @@
     "language": "Idioma",
     "deviceLanguage": "Idioma del dispositivo",
     "languageNotSaved": "No pudimos guardar tu idioma"
+  },
+  "mePartners": {
+    "headline": "Trae restaurantes a Mesita. Gana 30%.",
+    "deal": "Comparte tu código con los lugares que te gustan. Cuando un restaurante entra a Mesita o compra un plan con él, el lugar paga 10% menos y tú ganas el 30% de lo que paga.",
+    "placeGets": "El lugar ahorra",
+    "youEarn": "Tú ganas",
+    "howTitle": "Cómo funciona",
+    "stepStripe": "Conecta Stripe para que te paguemos.",
+    "stepCode": "Elige tu código: una palabra tuya.",
+    "stepShare": "Compártelo con restaurantes y en tus publicaciones.",
+    "fineprint": "Tu 30% llega a tu cuenta de Stripe cuando el lugar paga; Stripe lo envía a tu banco.",
+    "join": "Únete en partners.mesita.ai",
+    "openConsole": "Abrir partners.mesita.ai",
+    "yourCode": "Tu código",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "offTitle": "Partners abre pronto",
+    "offLine": "Vuelve aquí para unirte al programa.",
+    "errorTitle": "No pudimos cargar Partners",
+    "errorLine": "Revisa tu conexión e inténtalo de nuevo.",
+    "retry": "Reintentar"
   }
 }
