@@ -321,5 +321,10 @@
     "stripeReviewing": "Stripe está revisando tu cuenta.",
     "stripePayoutsOn": "Pagos y depósitos activados",
     "stripePayoutsPending": "Los depósitos aún se están configurando"
+  },
+  "payouts": {
+    "empty": "Todavía no hay depósitos. Cuando Stripe envíe dinero a tu banco, cada transferencia aparecerá aquí.",
+    "noAccount": "Conecta Stripe en Offers para recibir pagos en tu banco. Después, cada depósito aparecerá aquí.",
+    "stripeError": "Stripe no respondió. Vuelve a cargar la página para intentarlo de nuevo."
   }
 }

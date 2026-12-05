@@ -321,5 +321,10 @@
     "stripeReviewing": "O Stripe está revisando sua conta.",
     "stripePayoutsOn": "Pagamentos e repasses ativados",
     "stripePayoutsPending": "Os repasses ainda estão sendo configurados"
+  },
+  "payouts": {
+    "empty": "Ainda não há repasses. Quando o Stripe enviar dinheiro para o seu banco, cada transferência aparecerá aqui.",
+    "noAccount": "Conecte o Stripe em Offers para receber no seu banco. Depois, cada repasse aparecerá aqui.",
+    "stripeError": "O Stripe não respondeu. Recarregue a página para tentar de novo."
   }
 }
