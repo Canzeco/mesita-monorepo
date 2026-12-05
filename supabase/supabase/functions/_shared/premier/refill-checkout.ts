@@ -9,16 +9,23 @@
 // (new, upgrade for the difference, renew) and its amount, and a place holds
 // one open purchase per tier: a second start resumes the same guest's open
 // Checkout, or is refused in_progress while someone else's is open.
+//
+// Two doors share startRefill (MESITA-5733): consumer-premier-refill-start
+// (any signed-in guest, the place page in the app) and business-premier-start
+// (startOwnerRefill: the owner, the Business Console's Premier page). Kind,
+// amount, refusals, the purchase row (consumer_id is the buyer) and settling
+// are the same for both.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import type { AuthedUser } from "../core/auth.ts";
-import { isLiveManager, MANAGER_COLUMNS, type ManagerRow, ownerOnly } from "../business/place-access.ts";
+import { canManage, isLiveManager, MANAGER_COLUMNS, type ManagerRow, ownerOnly, placeAccess } from "../business/place-access.ts";
 import { PREMIER_CURRENCY } from "./boost.ts";
 import {
   checkRefill,
   expireOpenRefill,
   insertRefillPurchase,
+  parseRefillStart,
   PURCHASE_COLUMNS,
   REFILL_PACK_CENTS,
   REFILL_PACK_DAYS,
@@ -34,7 +41,7 @@ import {
   settleRefillPurchase,
   upgradeNotice,
 } from "./premier-purchase.ts";
-import { boostLivemode, boostStripeKey, type StripeCall, stripeClient } from "../integrations/stripe/stripe.ts";
+import { boostLivemode, boostStripeKey, isAllowedReturnUrl, type StripeCall, stripeClient } from "../integrations/stripe/stripe.ts";
 import { ensureCustomer } from "./boost-writes.ts";
 import { flagOn } from "../core/flags.ts";
 
@@ -135,6 +142,7 @@ export async function startRefill(
   ctx: { admin: SupabaseClient; user: AuthedUser },
   start: RefillStart,
   money: RefillStripe = envStripe(),
+  door: string = "consumer-premier-refill-start",
 ): Promise<Response> {
   const { admin, user } = ctx;
   const userId = user.id;
@@ -225,21 +233,69 @@ export async function startRefill(
       if (!error) {
         // Another start expired this purchase while Stripe was slow: a payment
         // here would never be granted, so the session is closed instead.
-        console.error("[consumer-premier-refill-start] purchase_no_longer_open", JSON.stringify({ purchase_id: purchaseId }));
+        console.error(`[${door}] purchase_no_longer_open`, JSON.stringify({ purchase_id: purchaseId }));
         break;
       }
-      console.error(`[consumer-premier-refill-start] session_write attempt ${attempt + 1}:`, error.message);
+      console.error(`[${door}] session_write attempt ${attempt + 1}:`, error.message);
     }
     try {
       await stripe("POST", `checkout/sessions/${encodeURIComponent(sessionId)}/expire`);
     } catch (err) {
-      console.error("[consumer-premier-refill-start] expire_failed", JSON.stringify({ purchase_id: purchaseId, session_id: sessionId, error: String(err) }));
+      console.error(`[${door}] expire_failed`, JSON.stringify({ purchase_id: purchaseId, session_id: sessionId, error: String(err) }));
     }
   } catch (err) {
-    console.error("[consumer-premier-refill-start]", err);
+    console.error(`[${door}]`, err);
   }
   await expireOpenRefill(admin, purchaseId);
   const requestId = crypto.randomUUID();
-  console.error("[consumer-premier-refill-start] checkout_failed", JSON.stringify({ request_id: requestId, purchase_id: purchaseId }));
+  console.error(`[${door}] checkout_failed`, JSON.stringify({ request_id: requestId, purchase_id: purchaseId }));
   return json({ ok: false, error: "Couldn't open checkout. Try again.", request_id: requestId }, 502);
+}
+
+// ── The owner's door: business-premier-start (MESITA-5733) ─────────────────
+
+/** Is this the place's Premier page in the Business Console, where Checkout
+ *  sends the owner back? A Mesita address (isAllowedReturnUrl) whose path is
+ *  /places/<place_id>/premier. Pure. */
+export function isPremierPageUrl(raw: string, placeId: string): boolean {
+  if (!isAllowedReturnUrl(raw)) return false;
+  const path = new URL(raw).pathname.replace(/\/+$/, "");
+  return path === `/places/${placeId}/premier`;
+}
+
+/** The answer while genesis_premier_plans is off: the door does not exist yet. */
+export function premierNotAvailable(): Response {
+  return json({ ok: false, code: "not_available", error: "Buying Premier here isn't available yet" }, 404);
+}
+
+/** business-premier-start past the Google door: the flag, the body, the
+ *  caller's seat at the place, owner only, then the very start the guest's
+ *  door runs (startRefill). Body { place_id, tier, return_url }; return_url
+ *  must be the place's Premier page. A caller with no seat at the place, or
+ *  an editor, gets 403 owner_only before any purchase row or Stripe call. */
+export async function startOwnerRefill(
+  ctx: { admin: SupabaseClient; user: AuthedUser },
+  body: Record<string, unknown>,
+  money?: RefillStripe,
+): Promise<Response> {
+  const { admin, user } = ctx;
+  if (!(await flagOn(admin, "genesis_premier_plans"))) return premierNotAvailable();
+
+  const parsed = parseRefillStart(body);
+  if (!parsed.ok) return json({ ok: false, code: parsed.code, error: parsed.error }, 400);
+  const { start } = parsed;
+  if (!isPremierPageUrl(start.returnUrl, start.placeId)) {
+    return json({ ok: false, code: "return_url_invalid", error: "return_url is not this place's Premier page" }, 400);
+  }
+
+  let access;
+  try {
+    access = await placeAccess(admin, user, start.placeId);
+  } catch (err) {
+    return json({ ok: false, error: err instanceof Error ? err.message : "Access check failed" }, 500);
+  }
+  // No seat here, or an editor's: the plan is the owner's alone.
+  if (!access || !canManage(access.role)) return ownerOnly();
+
+  return await startRefill(ctx, start, money ?? envStripe(), "business-premier-start");
 }

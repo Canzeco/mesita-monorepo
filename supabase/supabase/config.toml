@@ -851,6 +851,10 @@ verify_jwt = true
 [functions.business-premier-get]
 verify_jwt = true
 
+# MESITA-5733: the owner buys, upgrades or renews Premier from the Business Console (genesis_premier_plans).
+[functions.business-premier-start]
+verify_jwt = true
+
 [functions.business-verifications-list]
 verify_jwt = true
 

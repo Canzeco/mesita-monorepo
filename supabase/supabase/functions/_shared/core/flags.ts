@@ -50,7 +50,7 @@ export const FLAGS = {
   genesis_premier_plans: {
     about: "Premier plans: the add-a-place bundles, upgrades and renewals, and the owner's purchase in the Business app.",
     reader:
-      "consumer-premier-refill-start and consumer-premier-refill-get (_shared/premier/refill-checkout.ts, refill-read.ts): on, the server names each purchase new, upgrade for the difference or renew, and a place holds one open purchase per tier (MESITA-5703); consumer-place-create-get and consumer-place-create-start (_shared/places/place-create-checkout.ts): on, the add-a-place checkout sells the place only, + a year of Pro or + a year of Max in one payment (MESITA-5712)",
+      "consumer-premier-refill-start and consumer-premier-refill-get (_shared/premier/refill-checkout.ts, refill-read.ts): on, the server names each purchase new, upgrade for the difference or renew, and a place holds one open purchase per tier (MESITA-5703); business-premier-start and business-premier-get (_shared/premier/refill-checkout.ts startOwnerRefill, place-premier-read.ts): on, the owner buys, upgrades or renews from the Business Console, off the start answers 404 not_available and the read is the one from before (MESITA-5733); consumer-place-create-get and consumer-place-create-start (_shared/places/place-create-checkout.ts): on, the add-a-place checkout sells the place only, + a year of Pro or + a year of Max in one payment (MESITA-5712)",
   },
   // Spec M2: partner codes, commissions, the partners site, Me › Partners.
   genesis_partners: {
