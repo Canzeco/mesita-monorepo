@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { callEdge } from "@/lib/edge";
+import { isAppLanguage } from "@/lib/i18n/language";
 
 import type { Profile } from "./model";
 
@@ -27,6 +28,7 @@ export const consumerSchema = z
     instagram_followers_count: z.number().nullish().catch(null),
     use_instagram_photo: z.boolean().nullish().catch(null),
     instagram_photo_state: z.enum(["not_live", "off", "kept", "own_photo", "copied", "pending", "upload"]).nullish().catch(null),
+    locale: z.unknown().optional(),
   })
   .transform(
     (c): Profile => ({
@@ -54,13 +56,18 @@ export const consumerSchema = z
       instagramFollowers: c.instagram_followers_count ?? null,
       usePhoto: c.use_instagram_photo === true,
       instagramPhotoState: c.instagram_photo_state ?? null,
+      locale: isAppLanguage(c.locale) ? c.locale : null,
     }),
   );
 
+/** The flags beside the row (MESITA-5734/5827); an older EF without them
+ *  reads as every flag off. */
+const flagsSchema = z.object({ guest_language: z.boolean().nullish().catch(null) }).nullish().catch(null);
+
 /** A read. Answers a suspended guest too. */
 export async function getMyProfile(signal?: AbortSignal): Promise<Profile> {
-  const answer = await callEdge("consumer-profile-get", {}, z.object({ consumer: consumerSchema }), { signal });
-  return answer.consumer;
+  const answer = await callEdge("consumer-profile-get", {}, z.object({ consumer: consumerSchema, flags: flagsSchema }), { signal });
+  return { ...answer.consumer, guestLanguage: answer.flags?.guest_language === true };
 }
 
 /** A mutation with no request id: it makes the guest's row once and stamps

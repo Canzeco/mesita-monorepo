@@ -13,5 +13,10 @@
     "left": "{{count}} to finish",
     "complete": "complete",
     "errorTitle": "Couldn't load your list"
+  },
+  "settings": {
+    "language": "Language",
+    "deviceLanguage": "Device language",
+    "languageNotSaved": "Couldn't save your language"
   }
 }

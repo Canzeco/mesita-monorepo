@@ -33,6 +33,18 @@ export function rereadMyProfile(guestId: string): Promise<Profile> {
   });
 }
 
+/** A write's answer has no flags (MESITA-5827): the ones last read stay. */
 export function setMyProfile(profile: Profile): void {
-  queryClient.setQueryData(profileKeys.mine(profile.id), profile);
+  queryClient.setQueryData<Profile>(profileKeys.mine(profile.id), (before) =>
+    profile.guestLanguage === undefined && before?.guestLanguage !== undefined
+      ? { ...profile, guestLanguage: before.guestLanguage }
+      : profile,
+  );
+}
+
+/** Changes a few fields of the cached profile as it is now, keeping the rest. */
+export function patchMyProfile(guestId: string, patch: Partial<Profile>): void {
+  queryClient.setQueryData<Profile>(profileKeys.mine(guestId), (before) =>
+    before ? { ...before, ...patch } : before,
+  );
 }

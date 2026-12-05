@@ -4,13 +4,23 @@ import { moneyLabel } from "@/generated/shared/lib/money";
 import type { TicketStatus } from "@/components/status-box";
 import { catalogStatus, statusFrom, type CatalogTicketStatus } from "@/lib/ticket-status";
 import { giftTicketStatus, visitTicketStatus, voucherTicketStatus } from "@/generated/shared/lib/ticket-catalog";
+import { consumerSchema, type Profile } from "@/features/auth";
 import { callEdge } from "@/lib/edge";
+import type { AppLanguage } from "@/lib/i18n/language";
 
 export const FEEDBACK_MAX = 1000;
 
 /** Words about the app itself. The server stores them. */
 export function sendFeedback(note: string): Promise<void> {
   return callEdge("consumer-feedback-send", { note: note.trim() }, z.object({}), { mutation: true }).then(() => undefined);
+}
+
+/** Settings › Language (MESITA-5827): a catalog code, or null for Device
+ *  language. The same value written again changes nothing. */
+export function saveLanguage(locale: AppLanguage | null): Promise<Profile> {
+  return callEdge("consumer-profile-update", { locale }, z.object({ consumer: consumerSchema }), { mutation: true }).then(
+    (answer) => answer.consumer,
+  );
 }
 
 export type Refund = { id: string; place: string; amount: string; when: string };

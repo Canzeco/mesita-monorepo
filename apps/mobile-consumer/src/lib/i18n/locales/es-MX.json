@@ -13,5 +13,10 @@
     "left": "{{count}} por completar",
     "complete": "completo",
     "errorTitle": "No pudimos cargar tu lista"
+  },
+  "settings": {
+    "language": "Idioma",
+    "deviceLanguage": "Idioma del dispositivo",
+    "languageNotSaved": "No pudimos guardar tu idioma"
   }
 }
