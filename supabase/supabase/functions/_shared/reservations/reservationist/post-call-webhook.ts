@@ -76,14 +76,98 @@ export function webhookAtUrl(state: PostCallState, url: string, preferId?: strin
     hits[0] ?? null;
 }
 
-/** Workspace webhooks at a retired door URL of this project, never the
- *  selected one (MESITA-5624). Another project's webhooks are not ours to judge. */
+const parseUrl = (u: string | undefined): URL | null => {
+  try {
+    return new URL((u ?? "").trim());
+  } catch {
+    return null;
+  }
+};
+
+/** The Edge Function a URL of THIS project calls, or null. Both host forms
+ *  reach the same function: `<base>/functions/v1/<fn>` and, for a hosted
+ *  project, `https://<ref>.functions.supabase.co/<fn>`. Scheme, host case,
+ *  trailing slashes, query string and fragment do not matter; another
+ *  project's host never matches (MESITA-5932). */
+export function projectFunctionAt(webhookUrl: string | undefined, supabaseUrl: string): string | null {
+  const hook = parseUrl(webhookUrl);
+  const base = parseUrl(supabaseUrl);
+  if (!hook || !base) return null;
+  const path = hook.pathname.replace(/\/+$/, "");
+  const prefix = `${base.pathname.replace(/\/+$/, "")}/functions/v1`;
+  const one = (p: string) => {
+    if (!/^\/[^/]+$/.test(p)) return null;
+    try {
+      return decodeURIComponent(p.slice(1));
+    } catch {
+      return null; // a malformed escape is never our door
+    }
+  };
+  if (hook.host === base.host && path.startsWith(`${prefix}/`)) return one(path.slice(prefix.length));
+  const ref = /^([a-z0-9-]+)\.supabase\.co$/.exec(base.hostname)?.[1];
+  if (ref && hook.host === `${ref}.functions.supabase.co`) return one(path);
+  return null;
+}
+
+/** Workspace webhooks at a retired door of this project, under any host form
+ *  (projectFunctionAt), never the selected one (MESITA-5624, MESITA-5932).
+ *  Another project's webhooks are not ours to judge. */
 export function retiredWebhooks(state: PostCallState, supabaseUrl: string): WorkspaceWebhook[] {
-  const base = supabaseUrl.replace(/\/+$/, "");
-  const urls = POST_CALL_WEBHOOK.retired.map((fn) => `${base}/functions/v1/${fn}`);
-  return state.webhooks.filter((w) =>
-    w.webhook_id && w.webhook_id !== state.selectedId && urls.some((u) => sameUrl(w.webhook_url, u))
-  );
+  const retired: readonly string[] = POST_CALL_WEBHOOK.retired;
+  return state.webhooks.filter((w) => {
+    if (!w.webhook_id || w.webhook_id === state.selectedId) return false;
+    const fn = projectFunctionAt(w.webhook_url, supabaseUrl);
+    return fn !== null && retired.includes(fn);
+  });
+}
+
+/** A webhook URL fit for a deploy log: scheme, host and path only. A query
+ *  string, a fragment or user info may carry a token, so they never print. */
+export function logUrl(u: string | undefined): string {
+  const p = parseUrl(u);
+  if (!p) return u ? "(not a url)" : "(no url)";
+  const hidden = p.search || p.hash || p.username || p.password;
+  return `${p.protocol}//${p.host}${p.pathname}${hidden ? " (query hidden)" : ""}`;
+}
+
+/** One workspace webhook and what a sync run did to it, for the deploy log. */
+export type WebhookLogLine = {
+  webhook_id: string;
+  name: string;
+  url: string;
+  /** selected: the post-call webhook now · kept: left in the workspace,
+   *  unselected · deleted: deleted by this run · gone: no longer in the
+   *  workspace, and not deleted by this run. */
+  did: "selected" | "kept" | "deleted" | "gone";
+  /** Created by this run. */
+  created: boolean;
+};
+
+/** Every webhook a run saw, in the order seen, with what it did to each.
+ *  `present` is the ids in the workspace as last known. No secret is in it. */
+export function webhookLog(
+  seen: Iterable<WorkspaceWebhook>,
+  run: {
+    selectedId: string | null;
+    present: ReadonlySet<string>;
+    deleted: ReadonlySet<string>;
+    created: ReadonlySet<string>;
+  },
+): WebhookLogLine[] {
+  const out: WebhookLogLine[] = [];
+  for (const w of seen) {
+    const id = w.webhook_id;
+    if (!id) continue;
+    const did = run.deleted.has(id)
+      ? "deleted"
+      : !run.present.has(id)
+      ? "gone"
+      : id === run.selectedId
+      ? "selected"
+      : "kept";
+    out.push({ webhook_id: id, name: w.name ?? "", url: logUrl(w.webhook_url), did, created: run.created.has(id) });
+  }
+  return out;
 }
 
 /** Every way the live registration differs from the spec; empty = in sync. */
@@ -93,7 +177,7 @@ export function postCallDrift(state: PostCallState, wantUrl: string): string[] {
   if (!state.selectedId) out.push("no post-call webhook is set in the workspace");
   else if (!hook) out.push(`the post-call webhook ${state.selectedId} is not among the workspace webhooks`);
   else {
-    if (!sameUrl(hook.webhook_url, wantUrl)) out.push(`it posts to ${hook.webhook_url ?? "(no url)"}, not ${wantUrl}`);
+    if (!sameUrl(hook.webhook_url, wantUrl)) out.push(`it posts to ${logUrl(hook.webhook_url)}, not ${wantUrl}`);
     if (hook.auth_type !== "hmac") out.push(`it is not signed (auth ${hook.auth_type ?? "?"})`);
     if (hook.is_disabled) out.push("it is disabled");
     if (hook.is_auto_disabled) out.push("ElevenLabs disabled it after repeated failures");
