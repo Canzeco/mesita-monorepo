@@ -192,6 +192,8 @@ function world(seed: { row?: Partial<PlaceCreateRow>; pack?: Partial<RefillPurch
         return { data: [{ id: found.id }] };
       }
     }
+    // MESITA-5786: a coded purchase's commission is looked up; none is recorded here.
+    if (op.table === "partner_commissions" && op.kind === "select") return { data: null };
     if (op.table === "place_creation_payments" && op.kind === "select") {
       return { data: [...rows.values()].filter((r) => r.payment_intent_id === op.filters.payment_intent_id).map((r) => ({ ...r })) };
     }
@@ -458,6 +460,27 @@ Deno.test("a dispute finds its row by PaymentIntent and marks it disputed: a pai
   await handlePlatformEvent(w.deps, event("checkout.session.completed", { id: "cs_pack", payment_status: "paid", metadata: { mesita_kind: "premier_refill", purchase_id: PACK } }));
   await w.settled();
   assertEquals([w.creates(), w.grants.length, w.admin.rpcs.length], [0, 0, 0]);
+});
+
+Deno.test("MESITA-5786: a dispute or a refund on a purchase with no code touches no partner row; one with a code looks up its commission", async () => {
+  const w = world({
+    row: { status: "paid", payment_intent_id: "pi_row", paid_at: "2027-01-15T00:00:00Z" },
+    pack: { status: "granted", stripe_payment_intent_id: "pi_pack", ends_at: "2028-01-15T00:00:00Z", partner_code: "MESA2026" },
+  });
+  const a = await handlePlatformEvent(w.deps, event("charge.dispute.created", { id: "dp_1", object: "dispute", charge: "ch_1", payment_intent: "pi_row", status: "needs_response" }));
+  assertEquals(a.body.outcome, "disputed");
+  assertEquals(a.body.commission, undefined);
+  assertEquals(w.admin.ops.filter((o) => o.table === "partner_commissions").length, 0);
+
+  const b = await handlePlatformEvent(w.deps, event("charge.dispute.created", { id: "dp_2", object: "dispute", charge: "ch_2", payment_intent: "pi_pack", status: "needs_response" }));
+  assertEquals([b.body.outcome, b.body.commission], ["disputed", { outcome: "none" }]);
+  const looked = w.admin.ops.filter((o) => o.table === "partner_commissions");
+  assertEquals(looked.map((o) => o.kind), ["select"]);
+
+  // The dispute closes, won: logged, nothing sent again by itself.
+  const c = await handlePlatformEvent(w.deps, event("charge.dispute.closed", { id: "dp_2", object: "dispute", charge: "ch_2", payment_intent: "pi_pack", status: "won" }));
+  assertEquals(c.body.outcome, "dispute_closed_logged");
+  assertEquals(w.stripeCalls, []);
 });
 
 Deno.test("a row a runner holds is not stamped: the event answers 5xx and stays unprocessed, so Stripe's next delivery runs it", async () => {
