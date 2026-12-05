@@ -44,11 +44,18 @@
 // place-creation payment that refunds because the create failed voids its
 // commission before any transfer. A partner whose account is not ready (no
 // account in this Stripe mode, payouts not ready, or left the program) keeps
-// the row pending until it is. Refunds and disputes after a transfer are
-// MESITA-5786's.
+// the row pending until it is.
+//
+// Refunds and disputes (MESITA-5786, "Taking it back" below): a pending
+// commission is voided; a transferred one is reversed on Stripe, and what the
+// partner's balance does not cover is owed and comes off their next
+// commissions (partner_commission_net nets it before each transfer). Every
+// money move holds the row's lease (working_until), so a webhook, a settle
+// path and the cron never post twice for one row.
 //
 // Everything is behind genesis_partners: off, nothing is recorded and no
-// transfer is made, even for a row that carries a code (the pending rows wait).
+// transfer is made, even for a row that carries a code (the pending rows
+// wait). Taking a commission back is not: a transfer made is money either way.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { flagOn } from "../core/flags.ts";
@@ -87,10 +94,20 @@ export type CommissionRow = {
   stripe_transfer_id: string | null;
   status: PartnerCommissionStatus;
   created_at: string;
+  /** MESITA-5786: what a refund or a dispute took back of this commission,
+   *  and how (reversed on Stripe, or owed and recovered from later ones). */
+  taken_back_cents: number;
+  reversed_cents: number;
+  owed_back_cents: number;
+  recovered_cents: number;
+  /** The debt taken out of this commission before its transfer; null until
+   *  its transfer is first tried. */
+  netted_cents: number | null;
+  working_until: string | null;
 };
 
 export const COMMISSION_COLUMNS =
-  "id, partner_id, code, purchase_kind, purchase_id, amount_paid_cents, commission_cents, currency, livemode, stripe_charge_id, stripe_transfer_id, status, created_at";
+  "id, partner_id, code, purchase_kind, purchase_id, amount_paid_cents, commission_cents, currency, livemode, stripe_charge_id, stripe_transfer_id, status, created_at, taken_back_cents, reversed_cents, owed_back_cents, recovered_cents, netted_cents, working_until";
 
 /** A purchase as the commission reads it: the same shape for both tables. */
 export type CommissionPurchase = {
@@ -334,10 +351,60 @@ async function findTransfer(stripe: StripeCall, row: CommissionRow): Promise<Rec
   return data.find((t) => (t.metadata as Record<string, unknown> | undefined)?.commission_id === row.id) ?? null;
 }
 
+// ── The lease (MESITA-5786) ────────────────────────────────────────────────
+
+/** How long a runner may hold a row while it moves money for it. Longer than
+ *  a Stripe call's worst case; a runner that died frees the row after it. */
+export const LEASE_MS = 120_000;
+
+/** Takes the row's lease (working_until free: null or past). The token to
+ *  hand back, or null when another runner holds it. */
+async function takeLease(admin: SupabaseClient, id: string): Promise<string | null> {
+  const now = new Date();
+  const until = new Date(now.getTime() + LEASE_MS).toISOString();
+  const { data, error } = await admin
+    .from("partner_commissions")
+    .update({ working_until: until })
+    .eq("id", id)
+    .or(`working_until.is.null,working_until.lt.${now.toISOString()}`)
+    .select("id");
+  if (error) throw new Error(`partner_commissions lease: ${error.message}`);
+  return ((data ?? []) as unknown[]).length > 0 ? until : null;
+}
+
+/** Hands the lease back, only if it is still this runner's. Never throws. */
+async function freeLease(admin: SupabaseClient, id: string, token: string): Promise<void> {
+  const { error } = await admin.from("partner_commissions").update({ working_until: null }).eq("id", id).eq("working_until", token);
+  if (error) logEvent("lease_free_failed", { commission_id: id, error: error.message }, "error");
+}
+
+async function readById(admin: SupabaseClient, id: string): Promise<CommissionRow | null> {
+  const { data, error } = await admin.from("partner_commissions").select(COMMISSION_COLUMNS).eq("id", id).maybeSingle();
+  if (error) throw new Error(`partner_commissions read: ${error.message}`);
+  return (data as CommissionRow | null) ?? null;
+}
+
+/** Gives a pending commission's netting back to the debts it recovered
+ *  (partner_commission_unnet), before it is voided or restated. */
+async function unnet(admin: SupabaseClient, row: CommissionRow): Promise<void> {
+  if (row.netted_cents === null || row.netted_cents === undefined) return;
+  const { error } = await admin.rpc("partner_commission_unnet", { p_commission: row.id });
+  if (error) throw new Error(`partner_commission_unnet: ${error.message}`);
+  if (row.netted_cents > 0) logEvent("unnetted", { commission_id: row.id, netted_cents: row.netted_cents });
+}
+
+/** What the commission's transfer moves: the commission less the debt taken
+ *  out of it, never negative. Pure. */
+export function transferCents(row: Pick<CommissionRow, "commission_cents" | "netted_cents">): number {
+  return Math.max(0, row.commission_cents - (row.netted_cents ?? 0));
+}
+
 /** One step of a commission row, given where its purchase stands: void when
  *  nothing is due, the transfer when it is due and the partner can receive
  *  it, else unchanged. Answers the row after. Throws only on a failed
- *  database write or read; a Stripe refusal is logged and leaves it pending. */
+ *  database write or read; a Stripe refusal is logged and leaves it pending.
+ *  The money moves under the row's lease: a row another runner holds is
+ *  left as it is (that runner, or the cron, finishes it). */
 export async function sendCommission(
   admin: SupabaseClient,
   stripe: StripeCall,
@@ -345,7 +412,28 @@ export async function sendCommission(
   stage: PurchaseStage,
 ): Promise<CommissionRow> {
   if (row.status !== "pending" || stage === "wait") return row;
+  const lease = await takeLease(admin, row.id);
+  if (!lease) {
+    logEvent("busy", { commission_id: row.id, step: "send" });
+    return row;
+  }
+  try {
+    const fresh = await readById(admin, row.id);
+    if (!fresh || fresh.status !== "pending") return fresh ?? row;
+    return await sendLeased(admin, stripe, fresh, stage);
+  } finally {
+    await freeLease(admin, row.id, lease);
+  }
+}
+
+async function sendLeased(
+  admin: SupabaseClient,
+  stripe: StripeCall,
+  row: CommissionRow,
+  stage: PurchaseStage,
+): Promise<CommissionRow> {
   if (stage === "void" || row.commission_cents <= 0) {
+    await unnet(admin, row);
     const voided = await movePending(admin, row.id, { status: "void" });
     if (voided) logEvent("void", { commission_id: row.id, purchase_kind: row.purchase_kind, purchase_id: row.purchase_id });
     return voided ?? (await readCommission(admin, row.purchase_kind, row.purchase_id)) ?? row;
@@ -379,6 +467,8 @@ export async function sendCommission(
       const now = factsOfCharge(await stripe("GET", `charges/${encodeURIComponent(row.stripe_charge_id)}`, EXPAND_BALANCE));
       const owed = commissionCents(now.amountCents);
       if (now.amountCents !== row.amount_paid_cents || now.currency !== row.currency || owed !== row.commission_cents) {
+        // A netting made for the old amount goes back to its debts first.
+        await unnet(admin, row);
         if (owed <= 0) {
           const voided = await movePending(admin, row.id, { status: "void" });
           if (voided) logEvent("void", { commission_id: row.id, purchase_kind: row.purchase_kind, purchase_id: row.purchase_id, via: "refunded" });
@@ -388,6 +478,26 @@ export async function sendCommission(
         if (!moved) return (await readCommission(admin, row.purchase_kind, row.purchase_id)) ?? row;
         logEvent("restated", { commission_id: row.id, from_cents: row.commission_cents, to_cents: owed, currency: now.currency });
         row = moved;
+      }
+      // MESITA-5786: what the partner owes comes off this commission first
+      // (partner_commission_net, once per row: a retry keeps the first
+      // netting, so the transfer it makes is the one a lost answer made).
+      if (row.netted_cents === null || row.netted_cents === undefined) {
+        const { data: netted, error: netErr } = await admin.rpc("partner_commission_net", { p_commission: row.id });
+        if (netErr) throw new Error(`partner_commission_net: ${netErr.message}`);
+        row = { ...row, netted_cents: Math.max(0, Math.min(row.commission_cents, Number(netted ?? 0) || 0)) };
+        if ((row.netted_cents ?? 0) > 0) {
+          logEvent("netted", { commission_id: row.id, partner_id: row.partner_id, netted_cents: row.netted_cents, currency: row.currency });
+        }
+      }
+      if (transferCents(row) <= 0) {
+        // A debt consumed the whole commission: nothing is transferred, and
+        // the row reads transferred for zero (netted_cents says why).
+        const done = await movePending(admin, row.id, { status: "transferred", transferred_at: new Date().toISOString() });
+        if (done) {
+          logEvent("transferred", { commission_id: row.id, transfer_id: null, commission_cents: row.commission_cents, netted_cents: row.netted_cents, transfer_cents: 0, note: "consumed_by_debt" });
+        }
+        return done ?? (await readCommission(admin, row.purchase_kind, row.purchase_id)) ?? row;
       }
       transfer = await postTransfer(stripe, row, partner.stripe_account_id);
     }
@@ -412,16 +522,24 @@ export async function sendCommission(
     transferred_at: new Date().toISOString(),
   });
   if (done) {
-    logEvent("transferred", { commission_id: row.id, transfer_id: transferId, commission_cents: row.commission_cents, currency: row.currency });
+    logEvent("transferred", {
+      commission_id: row.id,
+      transfer_id: transferId,
+      commission_cents: row.commission_cents,
+      netted_cents: row.netted_cents ?? 0,
+      transfer_cents: transferCents(row),
+      currency: row.currency,
+    });
   }
   return done ?? (await readCommission(admin, row.purchase_kind, row.purchase_id)) ?? row;
 }
 
 /** The one transfer of a commission row, from Mesita's balance to the
- *  partner's account, drawn on the row's charge. */
+ *  partner's account, drawn on the row's charge: the commission less the
+ *  debt netted out of it (transferCents). */
 function postTransfer(stripe: StripeCall, row: CommissionRow, destination: string): Promise<Record<string, unknown>> {
   return stripe("POST", "transfers", {
-    amount: toStripeAmount(row.commission_cents, row.currency),
+    amount: toStripeAmount(transferCents(row), row.currency),
     currency: row.currency,
     destination,
     source_transaction: row.stripe_charge_id,
@@ -434,6 +552,8 @@ function postTransfer(stripe: StripeCall, row: CommissionRow, destination: strin
       code: row.code,
       purchase_kind: row.purchase_kind,
       purchase_id: row.purchase_id,
+      commission_cents: String(row.commission_cents),
+      netted_cents: String(row.netted_cents ?? 0),
     },
   }, { idempotencyKey: transferKey(row.id) });
 }
@@ -452,15 +572,273 @@ export async function commissionStep(
 ): Promise<CommissionRow | null> {
   if (!p.partner_code) return null;
   try {
-    if (!(await flagOn(admin, "genesis_partners"))) return null;
     const stage = purchaseStage(p.kind, p.status, p.plan_status);
-    const row = stage === "void" ? await readCommission(admin, p.kind, p.id) : await recordCommission(admin, stripe, p);
+    if (stage === "void") {
+      // The payment went back (or never stood): a pending commission is
+      // void, one already transferred is taken back in full (MESITA-5786).
+      // Not behind the flag: a transfer made is money either way.
+      const row = await readCommission(admin, p.kind, p.id);
+      if (!row) return null;
+      if (row.status === "pending") return await sendCommission(admin, stripe, row, stage);
+      return await reverseCommission(admin, stripe, row, { wantCents: row.commission_cents, why: "refund" });
+    }
+    if (!(await flagOn(admin, "genesis_partners"))) return null;
+    const row = await recordCommission(admin, stripe, p);
     if (!row) return null;
     return await sendCommission(admin, stripe, row, stage);
   } catch (err) {
     logEvent("step_failed", { purchase_kind: p.kind, purchase_id: p.id, error: errorMessage(err) }, "error");
     return null;
   }
+}
+
+// ── Taking it back (MESITA-5786) ───────────────────────────────────────────
+//
+// Pato, 2026-12-04 (Genesis I3, point 20): "If a payment is disputed or
+// reversed, reverse the transfer if the partner's balance allows it, and
+// otherwise deduct it from their next commissions."
+//
+//   reverseCommission  a commission still pending becomes void (never sent);
+//                      a part refund of a pending one changes nothing here
+//                      (sendCommission restates it from the charge before
+//                      its transfer). One transferred: taken_back_cents
+//                      rises to what is due back, a Stripe transfer reversal
+//                      takes it from the partner's account (key
+//                      partner-commission-reverse-<row id>-<cents taken
+//                      back>), and what Stripe refuses for the partner's
+//                      balance, or what was never transferred (a debt
+//                      consumed it), becomes owed_back_cents, which
+//                      partner_commission_net takes out of the partner's
+//                      next commissions. Under the row's lease; Stripe's own
+//                      amount_reversed is read before any reversal, so a
+//                      reversal made whose write was lost is never made
+//                      twice.
+//   takeBackCommission what the platform webhook calls on charge.refunded
+//                      and charge.dispute.created: how much is due back, from
+//                      the charge as Stripe reads it now (a part refund: 30%
+//                      of what was refunded since the commission was
+//                      counted, half up), or all of it for a dispute.
+
+export type TakeBackWhy = "refund" | "dispute";
+
+/** What a refund takes back of a commission: 30% of the refunded part of
+ *  what the commission was counted on, half up, never more than the
+ *  commission. `keptCents`: what the charge keeps now, in the row's
+ *  settlement currency. Pure. 89910 paid, 44955 kept → 13487. */
+export function refundTakeBackCents(row: Pick<CommissionRow, "amount_paid_cents" | "commission_cents">, keptCents: number): number {
+  const refunded = row.amount_paid_cents - Math.max(0, keptCents);
+  if (refunded <= 0) return 0;
+  if (refunded >= row.amount_paid_cents) return row.commission_cents;
+  return Math.min(row.commission_cents, commissionCents(refunded));
+}
+
+/** The status a commission's numbers give (partner_commission_status_after
+ *  in SQL, the same rule). Pure. */
+export function statusAfter(row: Pick<CommissionRow, "status" | "commission_cents" | "taken_back_cents" | "owed_back_cents" | "recovered_cents">): PartnerCommissionStatus {
+  if (row.status !== "transferred" && row.status !== "owed_back" && row.status !== "reversed") return row.status;
+  if (row.taken_back_cents < row.commission_cents || row.commission_cents === 0) return "transferred";
+  return row.owed_back_cents > row.recovered_cents ? "owed_back" : "reversed";
+}
+
+/** The Stripe idempotency key of the reversal that brings a commission's
+ *  taken-back total to `takenBackCents`: the same event twice asks once. */
+export const reverseKey = (commissionId: string, takenBackCents: number) => `partner-commission-reverse-${commissionId}-${takenBackCents}`;
+
+/** Stripe's refusal of a reversal the partner's balance does not cover. */
+export function isBalanceRefusal(err: unknown): boolean {
+  if (!(err instanceof StripeError)) return false;
+  if (err.code === "balance_insufficient" || err.code === "insufficient_funds") return true;
+  return err.httpStatus === 400 && /insufficient/i.test(err.message);
+}
+
+/** A commission whose payment went back, in whole or part. Answers the row
+ *  after. Throws when the row is held by another runner (`busy`), on a
+ *  failed database write, or on a Stripe failure that is not the balance
+ *  refusal (nothing is marked owed: the caller's retry, or the cron, finishes
+ *  it). */
+export async function reverseCommission(
+  admin: SupabaseClient,
+  stripe: StripeCall,
+  row: CommissionRow,
+  opts: { wantCents: number; why: TakeBackWhy },
+): Promise<CommissionRow> {
+  if (row.status === "void") return row;
+  const lease = await takeLease(admin, row.id);
+  if (!lease) {
+    logEvent("busy", { commission_id: row.id, step: "reverse" });
+    throw new Error(`commission_busy: ${row.id}`);
+  }
+  try {
+    let fresh = await readById(admin, row.id);
+    if (!fresh || fresh.status === "void") return fresh ?? row;
+    const want = Math.max(0, Math.min(fresh.commission_cents, opts.wantCents));
+
+    if (fresh.status === "pending") {
+      if (want < fresh.commission_cents) return fresh; // restated before its transfer
+      await unnet(admin, fresh);
+      const voided = await movePending(admin, fresh.id, { status: "void" });
+      if (voided) logEvent("void", { commission_id: fresh.id, purchase_kind: fresh.purchase_kind, purchase_id: fresh.purchase_id, via: opts.why });
+      return voided ?? (await readById(admin, fresh.id)) ?? fresh;
+    }
+
+    if (want > fresh.taken_back_cents) {
+      const { data, error } = await admin
+        .from("partner_commissions")
+        .update({ taken_back_cents: want, updated_at: new Date().toISOString() })
+        .eq("id", fresh.id)
+        .eq("taken_back_cents", fresh.taken_back_cents)
+        .eq("working_until", lease)
+        .select(COMMISSION_COLUMNS);
+      if (error) throw new Error(`partner_commissions update: ${error.message}`);
+      const moved = ((data ?? []) as CommissionRow[])[0];
+      if (!moved) throw new Error(`commission_moved: ${fresh.id}`);
+      logEvent("taking_back", { commission_id: fresh.id, why: opts.why, from_cents: fresh.taken_back_cents, to_cents: want, currency: fresh.currency });
+      fresh = moved;
+    }
+    return await settleTakeBack(admin, stripe, fresh, lease, opts.why);
+  } finally {
+    await freeLease(admin, row.id, lease);
+  }
+}
+
+/** Brings reversed_cents + owed_back_cents up to taken_back_cents: first a
+ *  Stripe reversal of what the transfer still holds, then the rest owed.
+ *  Under the caller's lease. */
+async function settleTakeBack(
+  admin: SupabaseClient,
+  stripe: StripeCall,
+  row: CommissionRow,
+  lease: string,
+  why: TakeBackWhy | "sweep",
+): Promise<CommissionRow> {
+  let reversed = row.reversed_cents;
+  let owed = row.owed_back_cents;
+  const sent = transferCents(row);
+  let stripeError: unknown = null;
+
+  if (row.taken_back_cents - reversed - owed > 0 && row.stripe_transfer_id && sent - reversed > 0) {
+    try {
+      // Stripe's own count first: a reversal made whose write was lost.
+      const tr = await stripe("GET", `transfers/${encodeURIComponent(row.stripe_transfer_id)}`);
+      const onStripe = fromStripeAmount(Number(tr.amount_reversed ?? 0) || 0, row.currency);
+      if (onStripe > reversed) reversed = Math.min(sent, onStripe);
+      const take = Math.min(row.taken_back_cents - reversed - owed, sent - reversed);
+      if (take > 0) {
+        try {
+          await stripe("POST", `transfers/${encodeURIComponent(row.stripe_transfer_id)}/reversals`, {
+            amount: toStripeAmount(take, row.currency),
+            description: `Mesita partner commission taken back · ${why}`,
+            metadata: {
+              mesita_kind: "partner_commission_reversal",
+              commission_id: row.id,
+              partner_id: row.partner_id,
+              taken_back_cents: String(row.taken_back_cents),
+              why,
+            },
+          }, { idempotencyKey: reverseKey(row.id, row.taken_back_cents) });
+          reversed += take;
+          logEvent("reversed", { commission_id: row.id, transfer_id: row.stripe_transfer_id, reversed_cents: take, currency: row.currency, why });
+        } catch (err) {
+          if (!isBalanceRefusal(err)) throw err;
+          logEvent("reversal_refused", {
+            commission_id: row.id,
+            partner_id: row.partner_id,
+            cents: take,
+            currency: row.currency,
+            code: err instanceof StripeError ? err.code : null,
+          }, "error");
+        }
+      }
+    } catch (err) {
+      stripeError = err;
+    }
+  }
+  // Whatever is still due and was not reversed is owed, unless Stripe
+  // failed some other way: then nothing more is marked, and a retry asks
+  // Stripe again.
+  if (!stripeError) {
+    const rest = row.taken_back_cents - reversed - owed;
+    if (rest > 0) {
+      owed += rest;
+      logEvent("owed_back", { commission_id: row.id, partner_id: row.partner_id, owed_cents: rest, currency: row.currency, why });
+    }
+  }
+
+  // The write: recovered_cents may move under partner_commission_net
+  // meanwhile (another commission of the partner), so the status is computed
+  // from the value read and the write holds only while it is still that.
+  let after: CommissionRow | null = null;
+  let current = row;
+  for (let pass = 0; pass < 3 && !after; pass++) {
+    const status = statusAfter({ ...current, owed_back_cents: owed });
+    const patch: Record<string, unknown> = {
+      reversed_cents: reversed,
+      owed_back_cents: owed,
+      status,
+      updated_at: new Date().toISOString(),
+    };
+    if (status === "reversed" || status === "owed_back") patch.reversed_at = new Date().toISOString();
+    const { data, error } = await admin
+      .from("partner_commissions")
+      .update(patch)
+      .eq("id", row.id)
+      .eq("working_until", lease)
+      .eq("recovered_cents", current.recovered_cents)
+      .select(COMMISSION_COLUMNS);
+    if (error) throw new Error(`partner_commissions update: ${error.message}`);
+    after = ((data ?? []) as CommissionRow[])[0] ?? null;
+    if (!after) current = (await readById(admin, row.id)) ?? current;
+  }
+  if (!after) throw new Error(`commission_moved: ${row.id}`);
+  if (stripeError) {
+    logEvent("reversal_failed", { commission_id: row.id, error: errorMessage(stripeError) }, "error");
+    throw stripeError;
+  }
+  return after;
+}
+
+/** The sweep's finish of a take-back left unsettled. Throws when busy or
+ *  when Stripe fails again (counted; the next tick tries again). */
+async function finishTakeBack(admin: SupabaseClient, stripe: StripeCall, row: CommissionRow): Promise<CommissionRow> {
+  const lease = await takeLease(admin, row.id);
+  if (!lease) throw new Error(`commission_busy: ${row.id}`);
+  try {
+    const fresh = await readById(admin, row.id);
+    if (!fresh || fresh.taken_back_cents - fresh.reversed_cents - fresh.owed_back_cents <= 0) return fresh ?? row;
+    return await settleTakeBack(admin, stripe, fresh, lease, "sweep");
+  } finally {
+    await freeLease(admin, row.id, lease);
+  }
+}
+
+/** A purchase's commission row, or null (no code, or none recorded). */
+export function readCommissionOf(admin: SupabaseClient, kind: PartnerPurchaseKind, purchaseId: string): Promise<CommissionRow | null> {
+  return readCommission(admin, kind, purchaseId);
+}
+
+/** The platform webhook's step on charge.refunded and charge.dispute.created
+ *  for a purchase. `none` when the purchase has no commission; else the
+ *  row's status after. Throws when the work could not finish (the event
+ *  answers 5xx and Stripe delivers it again). */
+export async function takeBackCommission(
+  admin: SupabaseClient,
+  stripe: StripeCall,
+  kind: PartnerPurchaseKind,
+  purchaseId: string,
+  why: TakeBackWhy,
+): Promise<{ outcome: "none" } | { outcome: PartnerCommissionStatus; commission_id: string; taken_back_cents: number }> {
+  const row = await readCommission(admin, kind, purchaseId);
+  if (!row) return { outcome: "none" };
+  let want = row.commission_cents;
+  if (why === "refund") {
+    if (!row.stripe_charge_id) throw new Error(`commission ${row.id}: no charge`);
+    const now = factsOfCharge(await stripe("GET", `charges/${encodeURIComponent(row.stripe_charge_id)}`, EXPAND_BALANCE));
+    if (now.currency !== row.currency) throw new Error(`commission ${row.id}: charge settles in ${now.currency}, row in ${row.currency}`);
+    want = refundTakeBackCents(row, now.amountCents);
+  }
+  if (want <= 0 && row.status !== "pending") return { outcome: row.status, commission_id: row.id, taken_back_cents: row.taken_back_cents };
+  const after = await reverseCommission(admin, stripe, row, { wantCents: want, why });
+  return { outcome: after.status, commission_id: after.id, taken_back_cents: after.taken_back_cents };
 }
 
 // ── The sweep (cron-partner-transfers-sync) ────────────────────────────────
@@ -515,7 +893,7 @@ async function missingCommissions(admin: SupabaseClient, livemode: boolean, limi
 /** cron-partner-transfers-sync's work in this Stripe mode: (1) records the
  *  commission of every recent coded purchase a settle path missed, (2)
  *  steps every pending row (transfer, void or wait) against its purchase as
- *  it stands now. Off (genesis_partners), nothing. Each failure is logged
+ *  it stands now, (3) finishes a take-back left unsettled (MESITA-5786). Off (genesis_partners), nothing. Each failure is logged
  *  and counted; one row never stops the others. */
 export async function syncPartnerCommissions(
   admin: SupabaseClient,
@@ -565,9 +943,8 @@ export async function syncPartnerCommissions(
   if (error) {
     counts.failed++;
     logEvent("sweep_read_failed", { step: "pending", error: error.message }, "error");
-    return counts;
   }
-  for (const row of (pending ?? []) as CommissionRow[]) {
+  for (const row of (error ? [] : pending ?? []) as CommissionRow[]) {
     if (stepped.has(row.id)) continue;
     try {
       const purchase = await readPurchase(admin, row.purchase_kind, row.purchase_id);
@@ -576,6 +953,31 @@ export async function syncPartnerCommissions(
     } catch (err) {
       counts.failed++;
       logEvent("sweep_failed", { commission_id: row.id, error: errorMessage(err) }, "error");
+    }
+  }
+
+  // 3. MESITA-5786: a take-back that did not finish (taken_back_cents above
+  // what was reversed and owed: a Stripe failure, or a runner that died).
+  const { data: taking, error: takeErr } = await admin
+    .from("partner_commissions")
+    .select(COMMISSION_COLUMNS)
+    .in("status", ["transferred", "owed_back"])
+    .eq("livemode", opts.livemode)
+    .gt("taken_back_cents", 0)
+    .order("updated_at", { ascending: true })
+    .limit(opts.limit);
+  if (takeErr) {
+    counts.failed++;
+    logEvent("sweep_read_failed", { step: "taking_back", error: takeErr.message }, "error");
+    return counts;
+  }
+  for (const row of (taking ?? []) as CommissionRow[]) {
+    if (row.taken_back_cents - row.reversed_cents - row.owed_back_cents <= 0) continue;
+    try {
+      await finishTakeBack(admin, stripe, row);
+    } catch (err) {
+      counts.failed++;
+      logEvent("sweep_failed", { commission_id: row.id, step: "taking_back", error: errorMessage(err) }, "error");
     }
   }
   return counts;

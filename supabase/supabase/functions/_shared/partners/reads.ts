@@ -13,7 +13,8 @@
 //                       of partner_commissions, newest first: when, what was
 //                       bought (place creation, Pro, Max, upgrade, renewal),
 //                       the place's public name, what was paid, the
-//                       commission and where it stands
+//                       commission (less what a refund or a dispute took
+//                       back, MESITA-5786) and where it stands
 //   listPartnerPayouts  consumer-partner-payouts-list: the transfers Mesita
 //                       made to the partner's account (the commission rows
 //                       with a transfer id), and whether Stripe's Express
@@ -147,7 +148,17 @@ export type PartnerPurchase = {
   /** The place's public name; null when it cannot be read. */
   place_name: string | null;
   amount_paid_cents: number;
+  /** What the partner keeps of this commission: what was earned less what a
+   *  refund or a dispute took back (MESITA-5786). */
   commission_cents: number;
+  /** What a refund or a dispute took back of it; 0 when nothing was. */
+  taken_back_cents: number;
+  /** Of that, what the partner still owes (it comes off their next
+   *  commissions); 0 when nothing is owed. */
+  owed_back_cents: number;
+  /** A debt of the partner's taken out of this commission before its
+   *  transfer; 0 when none. */
+  netted_cents: number;
   currency: string;
   status: PartnerCommissionStatus;
 };
@@ -165,10 +176,14 @@ type CommissionRow = {
   stripe_transfer_id: string | null;
   transferred_at: string | null;
   reversed_at: string | null;
+  taken_back_cents?: number | null;
+  owed_back_cents?: number | null;
+  recovered_cents?: number | null;
+  netted_cents?: number | null;
 };
 
 const COMMISSION_COLUMNS =
-  "id, code, purchase_kind, purchase_id, amount_paid_cents, commission_cents, currency, status, created_at, stripe_transfer_id, transferred_at, reversed_at";
+  "id, code, purchase_kind, purchase_id, amount_paid_cents, commission_cents, currency, status, created_at, stripe_transfer_id, transferred_at, reversed_at, taken_back_cents, owed_back_cents, recovered_cents, netted_cents";
 
 type PremierPurchaseRow = { id: string; place_id: string | null; tier: number; kind: string | null };
 type PlaceCreationRow = { id: string; place_id: string | null; name: string | null; plan_tier: number | null };
@@ -246,7 +261,10 @@ export function foldPurchases(
       ...boughtOf(r, p, c),
       place_name,
       amount_paid_cents: r.amount_paid_cents,
-      commission_cents: r.commission_cents,
+      commission_cents: Math.max(0, r.commission_cents - (r.taken_back_cents ?? 0)),
+      taken_back_cents: r.taken_back_cents ?? 0,
+      owed_back_cents: Math.max(0, (r.owed_back_cents ?? 0) - (r.recovered_cents ?? 0)),
+      netted_cents: r.netted_cents ?? 0,
       currency: r.currency,
       status: r.status,
     };
@@ -329,7 +347,8 @@ export function foldTransfers(rows: CommissionRow[]): PartnerTransfer[] {
       created_at: r.created_at,
       transferred_at: r.transferred_at,
       reversed_at: r.reversed_at,
-      amount_cents: r.commission_cents,
+      // What the transfer moved: the commission less a debt netted out of it.
+      amount_cents: Math.max(0, r.commission_cents - (r.netted_cents ?? 0)),
       currency: r.currency,
       status: r.status,
     }))
