@@ -95,6 +95,9 @@ export const PROFILE_ACTIONS_CLASS = "flex flex-col gap-2";
  *  Upgrade (Pato, MESITA-3426: "maybe do return the 5 and 3 buttons grid";
  *  three a row from MESITA-3419 to MESITA-3425). */
 export const PROFILE_TILES_ROW_CLASS = "grid grid-cols-5 gap-2";
+/** Row 1 without Upgrade (MESITA-5669): the same four tiles, a quarter of
+ *  the row each. Only `PlaceActions.showUpgrade === false` draws it. */
+export const PROFILE_TILES_ROW_FOUR_CLASS = "grid grid-cols-4 gap-2";
 /** A tile's box: 52px, the glyph over the label (MESITA-3426: five a row is
  *  ~59px wide on a 360px phone, too narrow for them side by side). It was
  *  40px with the glyph beside the label (MESITA-3421, MESITA-3423) and 56px
@@ -231,11 +234,17 @@ export function ProfileActions({
   const onShare = actions?.onShare;
   const onOpenLink = actions?.onOpenLink;
   const onBoost = actions?.onBoost;
+  // Only an explicit false hides Upgrade (MESITA-5669): a host that says
+  // nothing keeps the five tiles.
+  const showUpgrade = actions?.showUpgrade !== false;
   const directionsUrl = buildDirectionsUrl(place);
 
   return (
     <div className={cn(PROFILE_ACTIONS_CLASS, className)}>
-      <div className={PROFILE_TILES_ROW_CLASS} data-profile-actions="tiles">
+      <div
+        className={showUpgrade ? PROFILE_TILES_ROW_CLASS : PROFILE_TILES_ROW_FOUR_CLASS}
+        data-profile-actions="tiles"
+      >
         <ActionTile
           Icon={Heart}
           // SAVE, NOT LIKE (Pato, MESITA-2668: "use word save instead of
@@ -293,13 +302,15 @@ export function ProfileActions({
           onClick={onShare}
           ariaLabel="Share"
         />
-        <ActionTile
-          Icon={Rocket}
-          label="Upgrade"
-          live={Boolean(onBoost)}
-          onClick={onBoost}
-          ariaLabel="Upgrade this place"
-        />
+        {showUpgrade ? (
+          <ActionTile
+            Icon={Rocket}
+            label="Upgrade"
+            live={Boolean(onBoost)}
+            onClick={onBoost}
+            ariaLabel="Upgrade this place"
+          />
+        ) : null}
       </div>
     </div>
   );
