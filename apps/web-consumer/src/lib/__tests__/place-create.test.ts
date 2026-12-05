@@ -7,13 +7,19 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
 
 import {
+  apiGetPlaceCreatePricing,
   apiStartPlaceCreate,
   paymentRequiredCents,
+  readPlaceCreateOptions,
   readStartAnswer,
 } from "@/lib/api/place-create";
 import { EFError } from "@/lib/api/_invoke";
 import {
+  defaultPlaceCreatePlan,
   paidConfirmStep,
+  pickedPlaceCreateOption,
+  placeCreateCardWords,
+  placeCreateOptionRow,
   placeCreatePrice,
   placeCreateReturnUrl,
   placeCreateReturnView,
@@ -238,5 +244,150 @@ describe("the return screen maps every status", () => {
       const v = placeCreateReturnView(payment(s), at(RETURN_POLL_FOR_MS));
       if (v.kind === "done") expect(v.line.toLowerCase()).not.toContain("fee");
     }
+  });
+});
+
+// MESITA-5745 (Genesis H1): three products in one payment. The card trusts
+// only the server's three options, picks Pro first, shows each total in
+// the shared money format, and the start sends the picked plan, never an
+// amount.
+const OPTIONS = [
+  { plan: 0, place_cents: 1000, plan_cents: 0, total_cents: 1000, currency: "usd", recommended: false },
+  { plan: 1, place_cents: 1000, plan_cents: 9900, total_cents: 10900, currency: "usd", recommended: true },
+  { plan: 2, place_cents: 1000, plan_cents: 99900, total_cents: 100900, currency: "usd", recommended: false },
+];
+
+describe("the three products", () => {
+  it("reads the server's three options, sorted by plan", () => {
+    const read = readPlaceCreateOptions([OPTIONS[2], OPTIONS[0], OPTIONS[1]]);
+    expect(read?.map((o) => o.plan)).toEqual([0, 1, 2]);
+    expect(read?.map((o) => o.total_cents)).toEqual([1000, 10900, 100900]);
+  });
+
+  it("trusts no list that is short, repeated, mispriced or another currency", () => {
+    expect(readPlaceCreateOptions(undefined)).toBeNull();
+    expect(readPlaceCreateOptions([])).toBeNull();
+    expect(readPlaceCreateOptions(OPTIONS.slice(0, 2))).toBeNull();
+    expect(readPlaceCreateOptions([OPTIONS[0], OPTIONS[1], OPTIONS[1]])).toBeNull();
+    expect(
+      readPlaceCreateOptions([OPTIONS[0], OPTIONS[1], { ...OPTIONS[2], total_cents: 100 }]),
+    ).toBeNull();
+    expect(
+      readPlaceCreateOptions([OPTIONS[0], OPTIONS[1], { ...OPTIONS[2], currency: "mxn" }]),
+    ).toBeNull();
+    expect(
+      readPlaceCreateOptions([OPTIONS[0], OPTIONS[1], { ...OPTIONS[2], plan: 3 }]),
+    ).toBeNull();
+    expect(
+      readPlaceCreateOptions([{ ...OPTIONS[0], total_cents: 0, place_cents: 0 }, OPTIONS[1], OPTIONS[2]]),
+    ).toBeNull();
+  });
+
+  it("the pricing read carries the options only while adding is paid", async () => {
+    const read = (data: unknown) =>
+      apiGetPlaceCreatePricing(fakeClient(() => ({ data })).client);
+    const noRefund = { en: "No refunds.", es: "Sin reembolsos." };
+    expect(
+      await read({ ok: true, paid: true, price_cents: 1000, currency: "usd", no_refund: noRefund, options: OPTIONS }),
+    ).toMatchObject({ paid: true, price_cents: 1000, no_refund: noRefund, options: OPTIONS });
+    // Flag off: no options, the one-price card.
+    expect(
+      await read({ ok: true, paid: true, price_cents: 1000, currency: "usd", no_refund: noRefund }),
+    ).toMatchObject({ paid: true, options: null });
+    // Free mode never offers the products.
+    expect(
+      await read({ ok: true, paid: false, price_cents: 1000, currency: "usd", options: OPTIONS }),
+    ).toMatchObject({ paid: false, options: null });
+  });
+
+  it("picks Pro first, and keeps a pick the list holds", () => {
+    const options = readPlaceCreateOptions(OPTIONS)!;
+    expect(defaultPlaceCreatePlan(options)).toBe(1);
+    expect(defaultPlaceCreatePlan(options.map((o) => ({ ...o, recommended: false })))).toBe(1);
+    expect(pickedPlaceCreateOption(options, 2)?.total_cents).toBe(100900);
+    expect(pickedPlaceCreateOption(options, 0)?.total_cents).toBe(1000);
+  });
+
+  it("each row shows its total with currency, never a bare $, in English and Spanish", () => {
+    const options = readPlaceCreateOptions(OPTIONS)!;
+    expect(options.map((o) => placeCreateOptionRow(o, "en").total)).toEqual([
+      "US$10",
+      "US$109",
+      "US$1,009",
+    ]);
+    for (const locale of ["en", "es-MX"]) {
+      for (const o of options) {
+        const row = placeCreateOptionRow(o, locale);
+        expect(row.total).toMatch(/^US\$/);
+        expect(row.title.length).toBeGreaterThan(0);
+        expect(row.line.length).toBeGreaterThan(0);
+        expect(`${row.title} ${row.line}`.toLowerCase()).not.toContain("fee");
+      }
+    }
+    expect(placeCreateOptionRow(options[1]!, "es-MX").title).toContain("Premier Pro");
+    expect(placeCreateOptionRow(options[2]!, "en").title).toContain("Premier Max");
+    expect(placeCreateCardWords("es-MX").recommended).toBe("Recomendado");
+    expect(placeCreateCardWords("en").pay("US$109")).toBe("Pay US$109 · Add to Mesita");
+    expect(placeCreateCardWords("pt-BR").recommended).toBe("Recommended");
+  });
+
+  it("the start sends the picked plan and no amount; left out, none", async () => {
+    const { calls, client } = fakeClient(() => ({
+      data: { ok: true, url: "https://checkout.stripe.com/c/pay/cs_1", row_id: "r1", amount_cents: 10900 },
+    }));
+    const answer = await apiStartPlaceCreate(client, {
+      googlePlaceId: "ChIJ-new",
+      returnUrl: "https://mesita.ai/search/add/done",
+      plan: 1,
+    });
+    expect(answer).toMatchObject({ kind: "checkout", amountCents: 10900 });
+    await apiStartPlaceCreate(client, {
+      googlePlaceId: "ChIJ-new",
+      returnUrl: "https://mesita.ai/search/add/done",
+      plan: 0,
+    });
+    await apiStartPlaceCreate(client, {
+      googlePlaceId: "ChIJ-new",
+      returnUrl: "https://mesita.ai/search/add/done",
+    });
+    expect(calls.map((c) => c.body.plan)).toEqual([1, 0, undefined]);
+    for (const c of calls) {
+      expect(Object.keys(c.body).some((k) => /cents|amount|price/.test(k))).toBe(false);
+    }
+  });
+
+  it("two starts in flight each send their own plan (no shared pick)", async () => {
+    const { calls, client } = fakeClient((_fn, body) => ({
+      data: {
+        ok: true,
+        url: `https://checkout.stripe.com/c/pay/cs_${String(body.plan)}`,
+        row_id: `r${String(body.plan)}`,
+        amount_cents: body.plan === 2 ? 100900 : 10900,
+      },
+    }));
+    const base = { googlePlaceId: "ChIJ-new", returnUrl: "https://mesita.ai/search/add/done" };
+    const [pro, max] = await Promise.all([
+      apiStartPlaceCreate(client, { ...base, plan: 1 }),
+      apiStartPlaceCreate(client, { ...base, plan: 2 }),
+    ]);
+    expect(calls.map((c) => c.body.plan).sort()).toEqual([1, 2]);
+    expect(pro).toMatchObject({ kind: "checkout", rowId: "r1", amountCents: 10900 });
+    expect(max).toMatchObject({ kind: "checkout", rowId: "r2", amountCents: 100900 });
+  });
+
+  it("plans off at start says why and keeps Pay off", () => {
+    expect(paidConfirmStep({ kind: "refused", code: "plans_off", error: null })).toMatchObject({
+      go: "message",
+      retry: false,
+    });
+  });
+
+  it("the card sends the picked plan and prints the configured no-refunds line", () => {
+    const src = readFileSync(
+      join(__dirname, "../../components/consumer/search/GeneratePlaceDialog.tsx"),
+      "utf8",
+    );
+    expect(src).toContain("plan: picked.plan");
+    expect(src).toContain("placeNoRefund(pricing?.no_refund, locale)");
   });
 });

@@ -20,7 +20,7 @@
 --                                  counted is never added twice.
 --   wallet_credit_purchase         unchanged money; its answer on `credited`
 --                                  also names the notification (notification_id,
---                                  consumer_id, place_name) for the push.
+--                                  consumer_id, place_id) for the push.
 --   wallet_notify_ready_credit_rows
 --                                  the bonus writer's body, answering the rows
 --                                  it wrote so the settle cron can push each;

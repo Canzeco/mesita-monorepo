@@ -26,6 +26,8 @@ import { useOpenPlaceHref } from "@/lib/use-open-place-href";
 // while charging is on every Google-only row reads "Add · {price}" and its
 // confirm asks to pay. A price that can't be read keeps today's Generate;
 // a create that needs paying answers 402 and the confirm turns paid itself.
+// With plans on, the same read carries the three products the confirm
+// offers (MESITA-5745); the rows' price stays the place's own.
 function AddPlaceBody() {
   const params = useSearchParams();
   const router = useRouter();
@@ -73,6 +75,9 @@ function AddPlaceBody() {
             name: row.mainText,
             address: row.secondaryText || null,
             priceCents: paidCents,
+            // The read rides along: its three options and the no-refunds
+            // line (MESITA-5745). Not landed yet, the card reads it itself.
+            pricing: pricing ?? undefined,
           });
         }}
       />
