@@ -19,6 +19,8 @@ import { purchasesByPaymentIntent } from "./purchase-pi.ts";
 import { creditStillOwed, spentShortfall } from "../admin/money-issues.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 import type { PlaceRole } from "../business/place-access.ts";
+import { CHECKOUT_COPY_DEFAULTS, type CheckoutCopyLang } from "./checkout-copy.ts";
+import { readMoneyConfig } from "./money-config.ts";
 
 export type RefundKind = "purchase" | "payment";
 export type RefundRow = PurchaseRow & PaymentRow;
@@ -150,14 +152,53 @@ export function adminRefundReply(kind: RefundKind, id: string, by: string) {
 
 /** MESITA-5558 (Genesis A6): vouchers are not refunded. Only Mesita staff
  *  refund a voucher purchase, to correct an error; the place's owner is
- *  refused before any row is read. A payment keeps its own rule. Pure. */
-export function refuseOwnerPurchaseRefund(kind: RefundKind, role: PlaceRole): Response | null {
+ *  refused before any money row is read. A payment keeps its own rule. The
+ *  code `staff_only` is the contract; `sentence` is the configured line in
+ *  the caller's language (MESITA-5649), today's English when none is given.
+ *  Pure. */
+export function refuseOwnerPurchaseRefund(
+  kind: RefundKind,
+  role: PlaceRole,
+  sentence: string = CHECKOUT_COPY_DEFAULTS.staff_refund.en,
+): Response | null {
   if (kind !== "purchase" || role === "superadmin") return null;
-  return json({
-    ok: false,
-    code: "staff_only",
-    error: "Voucher purchases are not refunded. If a charge was a mistake, write to Mesita.",
-  }, 403);
+  return json({ ok: false, code: "staff_only", error: sentence }, 403);
+}
+
+export type OwnerRefundInput = {
+  placeId: string;
+  /** The caller's role on the place, from the server's access check. */
+  role: PlaceRole;
+  kind: RefundKind;
+  id: string;
+  amountCents?: number;
+  /** The language the refusal sentence is read in. */
+  lang: CheckoutCopyLang;
+};
+
+/** business-payment-refund past its door (MESITA-5649): the staff-only
+ *  refusal first, its sentence from money_config.checkout_copy, then the one
+ *  refund flow. The refusal reads configuration only: no money row, no
+ *  Stripe call, no write. */
+export async function handleOwnerRefund(
+  deps: { admin: SupabaseClient; actor: string },
+  input: OwnerRefundInput,
+): Promise<Response> {
+  const { admin, actor } = deps;
+  const { placeId, role, kind, id } = input;
+  if (refuseOwnerPurchaseRefund(kind, role)) {
+    const copy = (await readMoneyConfig(admin)).checkout_copy;
+    console.log("money_refund_owner", JSON.stringify({ kind, id, place_id: placeId, actor, ok: false, code: "staff_only" }));
+    return refuseOwnerPurchaseRefund(kind, role, copy.staff_refund[input.lang])!;
+  }
+  return await handleRefund({ admin, actor }, { kind, id }, {
+    placeId,
+    amountCents: input.amountCents,
+    stripeUpFront: false,
+    otherModeError: "This row belongs to the other Stripe mode",
+    refuse: refuseSignedBill(admin, kind, id),
+    reply: ownerRefundReply(kind, id, placeId, actor),
+  });
 }
 
 /** MESITA-3843: a guest's bill the waiter signed is final in Mesita

@@ -16,7 +16,7 @@ import type { MoneyCode } from "./money-codes.ts";
 import { MONEY_VOUCHER_KEYS, type MoneyVoucherKey, moneyState, previewVoucher, type VoucherReason } from "./money-state.ts";
 import { type AccountRow, type PaymentSettings, readAccount, readSettings } from "../business/payments.ts";
 import { readMoneyConfig } from "./money-config.ts";
-import type { CheckoutCopy } from "./checkout-copy.ts";
+import { type GuestCheckoutCopy, guestCheckoutCopy } from "./checkout-copy.ts";
 import { readVoucherPlace, type VoucherPlace } from "./wallet.ts";
 
 export type PlaceBalance = {
@@ -84,7 +84,7 @@ export type VoucherOffer = {
    *  each in English and Spanish, from money_config.checkout_copy (defaults
    *  where nothing is saved). voucherOffer sets it; the page and the ticket
    *  print it, so the lawyer's wording needs no deploy. */
-  checkout_copy?: CheckoutCopy;
+  checkout_copy?: GuestCheckoutCopy;
 };
 
 /** One voucher's stock as the guest reads it. No "few" since MESITA-5583:
@@ -407,7 +407,7 @@ export async function voucherOffer(
     room,
     previewOrder,
   });
-  return { ...offer, checkout_copy: config.checkout_copy };
+  return { ...offer, checkout_copy: guestCheckoutCopy(config.checkout_copy) };
 }
 
 /** The place's room under its Credits Limit, best-effort: a failed read is

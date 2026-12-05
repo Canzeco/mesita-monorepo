@@ -95,7 +95,10 @@ export async function notifyReservationOutcome(
   n: ReservationNotice,
 ): Promise<void> {
   try {
-    const { error } = await insertConsumerNotification(admin, reservationNotificationRow(n));
+    // The row's id is chosen here, so the push that follows is keyed by the
+    // row it copies (MESITA-5638) without reading it back.
+    const id = crypto.randomUUID();
+    const { error } = await insertConsumerNotification(admin, { id, ...reservationNotificationRow(n) });
     if (error) {
       // No row, no push (MESITA-5621): the push is the phone's copy of the
       // row, and the phone never shows an outcome Me › Notifications does not
@@ -105,7 +108,7 @@ export async function notifyReservationOutcome(
       );
       return;
     }
-    await sendReservationPush(admin, n);
+    await sendReservationPush(admin, { ...n, notificationId: id });
   } catch (err) {
     console.error(
       `[reservation-notification] ${n.outcome} for ${n.reservationId} threw: ${

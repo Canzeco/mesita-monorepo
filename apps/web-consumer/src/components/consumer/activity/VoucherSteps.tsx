@@ -4,8 +4,11 @@
 // current step lit in ink, the done ones ticked green, the rest muted. Every
 // ticket wears Pato's own step titles (MESITA-4747, 2026-11-23):
 //
-//   voucher   Ready now · Bonus lands at 18:40 · Bonus  (CreditEntry, MESITA-5145)
 //   visit     Pay · Wait 1 hour · Get Back                      (VisitSummary)
+//
+// The voucher ticket wore "Ready now · Bonus lands at 18:40 · Bonus" until
+// MESITA-5602: it shows its two parts as lines now (CreditEntry), and keeps
+// this file's readyIn for the wait under the bonus.
 //
 // The story ticket's steps left with Instagram Stories (MESITA-4766).
 // A step can fail: an X on grey, its title in ink, the plain reason as its

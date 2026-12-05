@@ -18,8 +18,9 @@
 // Auth (two locks):
 //   1. Gateway verify_jwt — the tool sends `Authorization: Bearer <anon key>`
 //      (the anon key is a valid project JWT; it grants NOTHING here by itself).
-//   2. `x-agent-secret` header must match app_config.agents_config.toolSecret
-//      (timing-safe). Stored in the DB, not EF env, so it rotates with SQL.
+//   2. `x-agent-secret` header must match the agents' tool secret (timing-safe).
+//      It lives in Vault as agents_tool_secret, not in EF env, so it rotates
+//      with SQL (MESITA-5623).
 //
 // Deploy: supabase functions deploy agent-reservation-get
 
