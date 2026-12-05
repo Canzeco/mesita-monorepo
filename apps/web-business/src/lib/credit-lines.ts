@@ -146,6 +146,10 @@ export type AfterSend = {
  *  refetch; this one refetches the text itself and opens it. */
 export const TERMS_CHANGED = "The terms changed while this was open. Read them below and tap Sign and send again.";
 
+/** MESITA-5766: what the dialog says when the server answers request_limit.
+ *  The dialog reads it in the owner's language (credit.requestLimit). */
+export const REQUEST_LIMIT = "Your place has reached this month's limit of credit requests. You can ask again next month.";
+
 const stay = { close: false, openTerms: false, pageError: null } as const;
 
 /** `shown`: the keys of the questions the dialog draws. A refused answer
@@ -167,6 +171,11 @@ export function afterSend(r: SendResult, shown: readonly string[] = []): AfterSe
   // a decision). Refetch so the dialog greys it; nothing was stored.
   if (r.code === "size_locked") {
     return { ...stay, newRequestId: false, refresh: true, dialogError: r.error };
+  }
+  // MESITA-5766: the month's requests are used. Nothing was stored; the
+  // dialog stays open with the sentence.
+  if (r.code === "request_limit") {
+    return { ...stay, newRequestId: false, refresh: false, dialogError: REQUEST_LIMIT };
   }
   if (r.code === "request_id_conflict") {
     return { ...stay, newRequestId: true, refresh: true, dialogError: r.error };

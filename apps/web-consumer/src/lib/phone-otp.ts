@@ -9,6 +9,8 @@
 // — which is both unreadable and a wasted Twilio lookup we pay for.
 
 import { COUNTRY_BY_CODE } from "@/lib/consumer-data";
+import i18n from "@/i18n/config";
+import type { AppLanguage } from "@/i18n/language";
 
 /** Supabase Auth `sms.max_frequency` — one send per minute per number. */
 export const RESEND_COOLDOWN_SECONDS = 60;
@@ -134,17 +136,45 @@ type MaybeAuthError = {
   status?: number | null;
 };
 
+// MESITA-5758: the SMS hook (webhook-auth-sms-send) refuses a number's sixth
+// code inside an hour (sign_in_codes_per_phone_hour, Admin › Limits) with a
+// 429 whose message starts with these words (SIGN_IN_LIMIT_MESSAGE in
+// supabase/functions/_shared/consumers/sign-in-code.ts) and ends with the
+// minutes until a slot frees. Auth passes it through as the error message.
+const SIGN_IN_LIMIT_RE = /too many codes for this number/i;
+
+/** The hook's per-number refusal: the minutes to wait (null = "an hour",
+ *  the hook knew no time), or undefined when this is another error. */
+export function signInLimitWait(
+  error: MaybeAuthError | null,
+): number | null | undefined {
+  const message = error?.message ?? "";
+  if (!SIGN_IN_LIMIT_RE.test(message)) return undefined;
+  const minutes = Number(message.match(/in (\d+) minutes?/i)?.[1]);
+  return Number.isFinite(minutes) && minutes > 0 ? minutes : null;
+}
+
 /**
  * Map a Supabase Auth error to copy a guest can act on. Falls through to
  * the provider's own message so we never swallow something unexpected.
+ * `lang` is the language of the per-number refusal (MESITA-5758); the other
+ * sentences are English, as before.
  */
 export function otpErrorMessage(
   error: MaybeAuthError | null,
   digits: number = OTP_LENGTH,
+  lang: AppLanguage = "en",
 ): string {
   if (!error) return "Something went wrong. Try again.";
   const message = error.message ?? "";
   const code = error.code ?? "";
+
+  const wait = signInLimitWait(error);
+  if (wait !== undefined) {
+    return wait === null
+      ? i18n.t("signIn.tooManyCodesLater", { lng: lang })
+      : i18n.t("signIn.tooManyCodes", { lng: lang, count: wait });
+  }
 
   if (
     code === "over_sms_send_rate_limit" ||

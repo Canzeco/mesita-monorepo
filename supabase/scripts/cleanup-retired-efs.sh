@@ -18,8 +18,11 @@
 #     error, never "every function is retired");
 #   · no more than MAX_DELETE slugs (default 5) qualify in this run.
 # A cloud slug whose folder never existed on origin/main is reported, never
-# deleted: it was deployed outside a merge. Right before each delete the
-# script fetches origin/main again and skips a slug whose folder came back.
+# deleted: it was deployed outside a merge. A slug listed in
+# supabase/scripts/retired-efs-keep.txt on origin/main is kept on purpose (a
+# caller outside the current code still uses it) and never deleted. Right
+# before each delete the script fetches origin/main again and skips a slug
+# whose folder came back or that the keep list now names.
 # After the deletes it lists the cloud again: a slug still listed is deleted
 # once more, and one that survives that fails the run (MESITA-3133).
 #
@@ -36,6 +39,7 @@ set -euo pipefail
 
 PROJECT_REF="yjalywfzdelacdzccpgb"
 FUNCTIONS_PATH="supabase/supabase/functions"
+KEEP_PATH="supabase/scripts/retired-efs-keep.txt"
 GRACE_HOURS=72
 MIN_FOLDERS=30
 MAX_DELETE="${MAX_DELETE:-5}"
@@ -99,6 +103,12 @@ folder_count=$(printf '%s\n' "$folders" | awk 'NF' | wc -l | tr -d ' ')
 if [ "$folder_count" -lt "$MIN_FOLDERS" ]; then
   die "origin/main has $folder_count function folders under $FUNCTIONS_PATH (floor $MIN_FOLDERS); nothing deleted. If that count is right, lower MIN_FOLDERS in this script"
 fi
+# The keep list as origin/main has it: the slug is the text before any #.
+keep=""
+if git -C "$root" cat-file -e "origin/main:$KEEP_PATH" 2>/dev/null; then
+  keep=$(git -C "$root" show "origin/main:$KEEP_PATH" | sed 's/#.*//' | awk 'NF { print $1 }' | LC_ALL=C sort -u) ||
+    die "reading $KEEP_PATH from origin/main failed"
+fi
 
 # Prints the cloud's slugs, sorted, one per line.
 list_cloud() {
@@ -121,6 +131,10 @@ count=0
 for slug in $cloud; do
   # Whole-line, fixed-string match: a slug never matches part of another.
   if grep -Fxq -- "$slug" <<<"$folders"; then continue; fi
+  if grep -Fxq -- "$slug" <<<"$keep"; then
+    say "keep $slug: listed in $KEEP_PATH; not deleted"
+    continue
+  fi
   deleted_at=$(git -C "$root" log -1 --no-renames --diff-filter=D --format=%ct origin/main -- "$FUNCTIONS_PATH/$slug") ||
     die "git log failed for $slug"
   if [ -z "$deleted_at" ]; then
@@ -153,14 +167,21 @@ if [ "$dry_run" -eq 1 ]; then
 fi
 
 # Deletes one slug and sets $outcome: deleted, gone (already deleted) or back
-# (its folder is on origin/main again, so it was left alone). Any other
-# failure stops the run.
+# (its folder is on origin/main again, or the keep list now names it, so it
+# was left alone). Any other failure stops the run.
 delete_one() {
-  local slug=$1 out
+  local slug=$1 out kept=""
   git -C "$root" fetch --quiet origin main ||
     die "fetching origin/main again failed; $slug and every slug after it not deleted"
+  if git -C "$root" cat-file -e "origin/main:$KEEP_PATH" 2>/dev/null; then
+    kept=$(git -C "$root" show "origin/main:$KEEP_PATH" | sed 's/#.*//' | awk 'NF { print $1 }') ||
+      die "reading $KEEP_PATH from origin/main again failed; $slug and every slug after it not deleted"
+  fi
   if git -C "$root" cat-file -e "origin/main:$FUNCTIONS_PATH/$slug" 2>/dev/null; then
     say "skip $slug: its folder is back on origin/main; not deleted"
+    outcome=back
+  elif grep -Fxq -- "$slug" <<<"$kept"; then
+    say "skip $slug: $KEEP_PATH on origin/main now lists it; not deleted"
     outcome=back
   elif out=$(cd "$root/supabase" && supabase functions delete "$slug" --project-ref "$PROJECT_REF" --yes 2>&1); then
     outcome=deleted
