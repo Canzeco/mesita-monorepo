@@ -6,7 +6,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(21);
+select plan(22);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a4858'),
@@ -71,6 +71,9 @@ update public.consumers
    set avatar_url = 'https://x.supabase.co/storage/v1/object/public/consumer-avatars/00000000-0000-4000-8000-0000000b4858/instagram-photo-1.jpg'
  where id = '00000000-0000-4000-8000-0000000b4858';
 select public.consumer_instagram_set_handle('00000000-0000-4000-8000-0000000a4858', 'shared.5233');
+-- MESITA-5750: nobody proved it, so two accounts hold the same handle (Genesis).
+select is((select count(*)::int from public.consumer_instagram where instagram_handle = 'shared.5233'), 2,
+  'two accounts can save the same unverified handle');
 insert into public.consumer_instagram_claims (consumer_id, handle, code)
 values ('00000000-0000-4000-8000-0000000a4858', 'shared.5233', 'MESITA-PHOTO1')
 on conflict (consumer_id) do update set handle = excluded.handle, code = excluded.code,
