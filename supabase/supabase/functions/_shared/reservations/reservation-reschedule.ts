@@ -4,8 +4,10 @@
 import { json } from "../core/http.ts";
 import type { OpenRequest } from "../core/request.ts";
 import { invokeInternalCaller } from "../core/internal.ts";
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import {
   type ReservationPatch,
+  readTicket,
   writeReservation,
 } from "./reservation-doc.ts";
 import {
@@ -156,55 +158,8 @@ export async function rescheduleReservation(
   }
 
   // ── Back to the start of the lifecycle: the place must agree again ────────
-  // A CONFIRMED ticket being moved is a MODIFICATION: the place holds a live
-  // table, so a1 asks to MOVE it (and modification_of remembers the old slot
-  // so a failed re-book still releases the hold — leg 5 via this door).
-  // run_id rotation orphans any engine run mid-flight on the old terms.
-  Object.assign(patch, {
-    ...freshPlaceRound(),
-    run_id: crypto.randomUUID(),
-    claimed_at: null,
-    reschedules_today: usedToday + 1,
-    reschedules_day: todayStr,
-    // A mid-call "yes" (reported, not yet flipped to confirmed) is a hold too:
-    // the next call must MOVE that table, not book a second one (MESITA-4146).
-    modification_of: row.state === "confirmed" || row.reported_verdict === "confirmed"
-      ? (row.reported_time ?? row.reserved_at)
-      : (row.modification_of ?? null),
-    // The guest named this time. The old window must not survive it.
-    ...(patch.reserved_at ? { time_window_minutes: 0 as const } : {}),
-    state: "pending",
-    consumer_confirmed_at: null,
-    confirmed_at: null,
-    negotiation_rounds: 0,
-    // The earlier booking calls stay in the log, closed and marked as an
-    // earlier round; the new round's rows follow them (MESITA-5654). A lost
-    // log is data loss: it is the record of what the place was already asked.
-    attempts: keepForNewRound(asLog(row.attempts)),
-    // Queued like a new reservation (MESITA-3962): `scheduled` and due now,
-    // so the minute cron places the call if the kick below is lost. It used
-    // to reset to `idle`, which the cron never wakes: a lost kick left the
-    // guest on "Booking" until the table's time had passed.
-    attempts_state: "scheduled",
-    next_attempt_at: new Date().toISOString(),
-    callback_state: "none",
-    callback_attempts: 0,
-    callback_next_attempt_at: null,
-    callback_conversation_id: null,
-    callback_at: null,
-    ...REMINDER_CLEAR,
-    // freshPlaceRound clears any stale parked retry; next_attempt_at above
-    // is this run's own.
-    last_conversation_id: null,
-    last_called_at: null,
-    last_call_state: "rescheduled by the guest — calling the place again",
-    // An open place proposal must not survive: Accept would move the table
-    // back with no call (MESITA-4140).
-    ...closeOpenChangePatch(row.change_state, new Date()),
-  });
-
-  const write = await writeReservation(admin, { mode: "update", id, patch });
-  if (!write.ok) return json({ ok: false, error: write.error }, 500);
+  const write = await writeRescheduled(admin, id, row, patch, usedToday, todayStr);
+  if (!write.ok) return json({ ok: false, error: write.error }, write.status);
 
   // Ask the place again. The engine acks early and runs the legs in the
   // background, updating this row as it goes.
@@ -220,8 +175,117 @@ export async function rescheduleReservation(
     updated: true,
     reservation_id: id,
     state: "pending",
-    reference_code: row.reference_code ?? null,
-    reserved_at: (patch.reserved_at as string | undefined) ?? row.reserved_at,
+    reference_code: write.row.reference_code ?? null,
+    reserved_at: (patch.reserved_at as string | undefined) ?? write.row.reserved_at,
     call_started: fired.ok,
   });
+}
+
+/**
+ * The patch that puts the ticket back at the start of its lifecycle on the
+ * guest's new terms (`terms`, already validated). Pure: built from the row as
+ * it was read, so the write that carries it must be guarded on what it read
+ * (writeRescheduled).
+ *
+ * A CONFIRMED ticket being moved is a MODIFICATION: the place holds a live
+ * table, so a1 asks to MOVE it (and modification_of remembers the old slot so
+ * a failed re-book still releases the hold — leg 5 via this door). run_id
+ * rotation orphans any engine run mid-flight on the old terms.
+ */
+export function reschedulePatch(
+  row: RescheduleRow,
+  terms: ReservationPatch,
+  usedToday: number,
+  todayStr: string,
+  now: Date = new Date(),
+): ReservationPatch {
+  return {
+    ...terms,
+    ...freshPlaceRound(),
+    run_id: crypto.randomUUID(),
+    claimed_at: null,
+    reschedules_today: usedToday + 1,
+    reschedules_day: todayStr,
+    // A mid-call "yes" (reported, not yet flipped to confirmed) is a hold too:
+    // the next call must MOVE that table, not book a second one (MESITA-4146).
+    modification_of: row.state === "confirmed" || row.reported_verdict === "confirmed"
+      ? (row.reported_time ?? row.reserved_at)
+      : (row.modification_of ?? null),
+    // The guest named this time. The old window must not survive it.
+    ...(terms.reserved_at ? { time_window_minutes: 0 as const } : {}),
+    state: "pending",
+    consumer_confirmed_at: null,
+    confirmed_at: null,
+    negotiation_rounds: 0,
+    // The earlier booking calls stay in the log, closed and marked as an
+    // earlier round; the new round's rows follow them (MESITA-5654). A lost
+    // log is data loss: it is the record of what the place was already asked.
+    attempts: keepForNewRound(asLog(row.attempts), now),
+    // Queued like a new reservation (MESITA-3962): `scheduled` and due now,
+    // so the minute cron places the call if the kick is lost. It used to
+    // reset to `idle`, which the cron never wakes: a lost kick left the guest
+    // on "Booking" until the table's time had passed.
+    attempts_state: "scheduled",
+    next_attempt_at: now.toISOString(),
+    callback_state: "none",
+    callback_attempts: 0,
+    callback_next_attempt_at: null,
+    callback_conversation_id: null,
+    callback_at: null,
+    ...REMINDER_CLEAR,
+    // freshPlaceRound clears any stale parked retry; next_attempt_at above
+    // is this run's own.
+    last_conversation_id: null,
+    last_called_at: null,
+    last_call_state: "rescheduled by the guest — calling the place again",
+    // An open place proposal must not survive: Accept would move the table
+    // back with no call (MESITA-4140).
+    ...closeOpenChangePatch(row.change_state, now),
+  };
+}
+
+/** How often a reschedule re-reads the ticket after a call result landed
+ *  between its read and its write. */
+const RESCHEDULE_TRIES = 3;
+
+/**
+ * Writes the reschedule under a compare-and-swap on what the patch was built
+ * from: the booking log and the state (MESITA-5851). A call result that lands
+ * between the read and the write changes the log, the guard fails, and the
+ * ticket is read again and the patch rebuilt from it, so that result stays in
+ * the log with its real result instead of being closed as superseded. A
+ * ticket that moved out of the states a reschedule may take is refused as
+ * the first read would have refused it.
+ */
+export async function writeRescheduled(
+  admin: SupabaseClient,
+  id: string,
+  first: RescheduleRow,
+  terms: ReservationPatch,
+  usedToday: number,
+  todayStr: string,
+): Promise<{ ok: true; row: RescheduleRow } | { ok: false; status: number; error: string }> {
+  let row = first;
+  for (let i = 0; i < RESCHEDULE_TRIES; i++) {
+    const write = await writeReservation(admin, {
+      mode: "update",
+      id,
+      patch: reschedulePatch(row, terms, usedToday, todayStr),
+      guards: [
+        { field: "attempts", op: "eq", v: row.attempts ?? null },
+        { field: "state", op: "eq", v: row.state },
+      ],
+      select: "id",
+    });
+    if (write.ok) return { ok: true, row };
+    if (write.code !== "PGRST116") return { ok: false, status: 500, error: write.error };
+    const again = await readTicket<RescheduleRow>(admin, id, RESCHEDULE_COLUMNS);
+    if (again.error) return { ok: false, status: 500, error: again.error };
+    if (!again.row) return { ok: false, status: 404, error: "Reservation not found" };
+    if (again.row.state === "cancelled" || !rescheduleStateAllowed(again.row.state)) {
+      return { ok: false, status: 409, error: "This reservation can no longer be changed — book a new one." };
+    }
+    row = again.row;
+  }
+  return { ok: false, status: 409, error: "The reservation changed while it was being moved — try again." };
 }

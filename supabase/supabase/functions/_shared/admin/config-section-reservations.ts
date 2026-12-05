@@ -23,7 +23,7 @@ import {
   type SectionWriteContext,
 } from "./config-section-base.ts";
 import { normalizeConfig } from "../reservations/reservations-config-normalize.ts";
-import { failedCallTicketIds, readTicketsAmong } from "../reservations/reservation-doc.ts";
+import { failedCalls, readTicketsAmong, withAttentionNotes } from "../reservations/reservation-doc.ts";
 
 export async function readReservationsSection(
   admin: SupabaseClient,
@@ -50,18 +50,23 @@ export async function readReservationsSection(
   // named; a list longer than 30 says so (MESITA-4142). Failures are never
   // cleared, so the cap used to hide the old ones with no hint.
   // The failures live on reservation_calls (MESITA-5451); the list is their
-  // tickets, flat as before.
+  // tickets, flat as before. Each shows the note of the call it is listed
+  // for, not the booking note (MESITA-5851).
   let attention: unknown[] = [];
   let attentionErr: { message: string } | null = null;
   let count = 0;
   try {
-    const ids = await failedCallTicketIds(admin);
+    const failed = await failedCalls(admin);
+    const ids = [...new Set(failed.map((c) => c.reservation_id))];
     count = ids.length;
-    attention = await readTicketsAmong(
-      admin,
-      ids,
-      "id, reference_code, state, reserved_at, last_call_state, notice_state, notice_kind, attempts_state, callback_state, reminder_state, consumer_confirmed_at, is_test",
-      (q) => q.order("updated_at", { ascending: false }).limit(30),
+    attention = withAttentionNotes(
+      await readTicketsAmong<{ id: string; last_call_state: string | null }>(
+        admin,
+        ids,
+        "id, reference_code, state, reserved_at, last_call_state, notice_state, notice_kind, attempts_state, callback_state, reminder_state, consumer_confirmed_at, is_test",
+        (q) => q.order("updated_at", { ascending: false }).limit(30),
+      ),
+      failed,
     );
   } catch (e) {
     attentionErr = { message: e instanceof Error ? e.message : String(e) };
