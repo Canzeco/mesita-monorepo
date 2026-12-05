@@ -173,5 +173,10 @@
       "paymentFailed": "Tu pago no pasó. Inténtalo de nuevo.",
       "paymentCheckFailed": "No pudimos revisar tu pago. Inténtalo de nuevo."
     }
+  },
+  "signIn": {
+    "tooManyCodes_one": "Pediste demasiados códigos para este número. Intenta de nuevo en {{count}} minuto.",
+    "tooManyCodes_other": "Pediste demasiados códigos para este número. Intenta de nuevo en {{count}} minutos.",
+    "tooManyCodesLater": "Pediste demasiados códigos para este número. Intenta de nuevo en una hora."
   }
 }

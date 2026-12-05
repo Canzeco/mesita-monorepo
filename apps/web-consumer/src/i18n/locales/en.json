@@ -173,5 +173,10 @@
       "paymentFailed": "Your payment didn't go through. Try again.",
       "paymentCheckFailed": "Couldn't check your payment. Try again."
     }
+  },
+  "signIn": {
+    "tooManyCodes_one": "Too many codes for this number. Try again in {{count}} minute.",
+    "tooManyCodes_other": "Too many codes for this number. Try again in {{count}} minutes.",
+    "tooManyCodesLater": "Too many codes for this number. Try again in an hour."
   }
 }
