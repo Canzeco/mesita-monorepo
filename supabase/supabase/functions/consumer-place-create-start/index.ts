@@ -13,12 +13,17 @@
 // cron-place-creates-sync creates once Stripe says paid
 // (_shared/places/place-create-payment.ts owns every move).
 //
-// Body: { google_place_id: string, name?: string, return_url: string }
+// Body: { google_place_id: string, name?: string, return_url: string,
+//         plan?: 0 | 1 | 2 }  plan: the place only (0, the default), + a year
+//         of Premier Pro (1) or Max (2), one payment (MESITA-5712); the
+//         server prices both parts, the client never sends a price. A plan
+//         while genesis_premier_plans is off answers `plans_off`.
 // Response (HTTP 200 unless noted):
 //   { ok: true, exists: true, place: { id, slug } }
 //   { ok: true, url, row_id, amount_cents, currency: "usd" }
+//     (+ plan, place_cents, plan_cents when a plan was bought)
 //   { ok: false, code: "free_mode" | "sign_in" | "create_off" | "too_many_open"
-//                    | "slow_down" | "invalid", error }
+//                    | "slow_down" | "invalid" | "plans_off", error }
 //   { ok: false, code: "create_quota_exceeded", error, retry_at }
 //   503 { ok: false, code: "stripe_unavailable" | "limit_unavailable", error }
 
@@ -27,6 +32,7 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isAllowedReturnUrl } from "../_shared/integrations/stripe/stripe.ts";
 import { startPlaceCreateCheckout } from "../_shared/places/place-create-checkout.ts";
+import { parsePlan } from "../_shared/places/place-create-payment.ts";
 
 serveJson("consumer-place-create-start", async (req) => {
   const ctx = await requireConsumerRequest(req);
@@ -48,6 +54,8 @@ serveJson("consumer-place-create-start", async (req) => {
   if (!isAllowedReturnUrl(returnUrl)) {
     return json({ ok: false, code: "invalid", error: "return_url is not a Mesita address" });
   }
+  const plan = parsePlan(body.plan);
+  if (plan === null) return json({ ok: false, code: "invalid", error: "plan must be 0, 1 or 2" });
 
-  return await startPlaceCreateCheckout({ ...ctx, headers: req.headers }, { googlePlaceId, name, returnUrl });
+  return await startPlaceCreateCheckout({ ...ctx, headers: req.headers }, { googlePlaceId, name, returnUrl, plan });
 });

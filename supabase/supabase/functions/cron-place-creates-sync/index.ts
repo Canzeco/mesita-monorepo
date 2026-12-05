@@ -11,7 +11,10 @@
 //      the dead run counted (3 attempts, then a refund);
 //   4. refund_pending rows: the refund again (no cap; `refund_failed` from
 //      the 3rd failure);
-//   5. one `[place-create] hour` line: Checkouts started, paid, expired.
+//   5. created rows whose plan is owed (MESITA-5712): the premier_add_days
+//      grant again (an error never refunds the place), or the refund of the
+//      plan's part after a refused grant;
+//   6. one `[place-create] hour` line: Checkouts started, paid, expired.
 // Every move is _shared/places/place-create-payment.ts's.
 //
 // Body: { limit?: number }  (default 100, max 500)
