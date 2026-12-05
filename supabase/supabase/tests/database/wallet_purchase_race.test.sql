@@ -58,14 +58,16 @@ create function pg_temp.conn() returns text language sql as $$
 $$;
 
 -- One guest's Big (price 10,000 + bonus 5,000 MXN) at the place, as text.
-create function pg_temp.buy(p_guest text, p_request text) returns text language sql as $$
+-- MESITA-5842: guest B pays with Apple Pay or Google Pay (pay_source
+-- 'express'): a wallet buy takes the same lock and the same room.
+create function pg_temp.buy(p_guest text, p_request text, p_source text default 'card') returns text language sql as $$
   select format(
     $q$select public.wallet_open_purchase(
          jsonb_build_object('consumer_id', %L, 'place_id', '00000000-0000-4000-8000-000000015552',
            'amount_cents', 1000000, 'currency', 'mxn', 'livemode', false, 'stripe_account_id', 'acct_test_5552',
            'voucher', 'voucher_5000', 'bonus_cents', 500000, 'application_fee_cents', 50000,
-           'request_id', %L, 'pay_source', 'card'),
-         '[]'::jsonb, 1500000)::text$q$, p_guest, p_request);
+           'request_id', %L, 'pay_source', %L),
+         '[]'::jsonb, 1500000)::text$q$, p_guest, p_request, p_source);
 $$;
 
 -- True once the session p_pid is waiting for an advisory lock.
@@ -126,18 +128,18 @@ select is(
 do $$
 begin
   perform extensions.dblink_send_query('race_b',
-    pg_temp.buy('00000000-0000-4000-8000-0000000b5552', '00000000-0000-4000-8000-0000000d5552'));
+    pg_temp.buy('00000000-0000-4000-8000-0000000b5552', '00000000-0000-4000-8000-0000000d5552', 'express'));
 end;
 $$;
 select ok(pg_temp.waits_for_lock((select pid from race_b)),
-  'guest B''s buy, started while A''s is in flight, waits on the place''s lock');
+  'guest B''s wallet buy, started while A''s card buy is in flight, waits on the place''s lock');
 select is(extensions.dblink_is_busy('race_b'), 1, 'and has not answered');
 
 do $$ begin perform extensions.dblink_exec('race_a', 'commit'); end; $$;
 
 select is(
   (select (r::jsonb ->> 'ok') || ':' || (r::jsonb ->> 'code') from extensions.dblink_get_result('race_b') as t(r text)),
-  'false:place_cap', 'once A commits, guest B is refused with place_cap');
+  'false:place_cap', 'once A commits, guest B''s wallet buy is refused with place_cap');
 select is(
   (select array_agg(consumer_id::text) from public.wallet_purchases
     where place_id = '00000000-0000-4000-8000-000000015552'),
@@ -157,8 +159,8 @@ end;
 $$;
 select is(
   (select r::jsonb ->> 'ok' from extensions.dblink('race_b',
-     pg_temp.buy('00000000-0000-4000-8000-0000000b5552', '00000000-0000-4000-8000-0000000e5552')) as t(r text)),
-  'true', 'after A''s payment fails, guest B can buy the slot');
+     pg_temp.buy('00000000-0000-4000-8000-0000000b5552', '00000000-0000-4000-8000-0000000e5552', 'express')) as t(r text)),
+  'true', 'after A''s payment fails, guest B can buy the slot with a wallet');
 
 -- ━━━ Leave nothing behind ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

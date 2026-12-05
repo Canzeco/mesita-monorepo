@@ -446,6 +446,78 @@ export function buyBillPrepay(args: VoucherBuy): Promise<{ purchaseId: string; c
   return buyVoucher({ ...args, origin: "pay_bill" });
 }
 
+// ── Apple Pay / Google Pay (MESITA-5842, the web's MESITA-4384) ─────────────
+// consumer-express-pay-setup says whether the wallet may be offered for this
+// voucher (the buy's gates, the Admin › Offers switch); consumer-voucher-buy
+// with `express: true` opens ONE PaymentIntent on the place's account for the
+// server's amount, and the same body again (same request id) settles it.
+
+export type Wallet = "apple_pay" | "google_pay";
+
+export type ExpressSetup =
+  | { available: true; wallets: Wallet[]; country: string; currency: string; label: string }
+  | { available: false; code: string };
+
+export function expressSetup(args: { placeId: string; voucher: string }, signal?: AbortSignal): Promise<ExpressSetup> {
+  return callEdge(
+    "consumer-express-pay-setup",
+    { place_id: args.placeId, items: [{ voucher: args.voucher, qty: 1 }] },
+    z.object({
+      available: z.boolean().catch(false),
+      code: z.string().nullish().catch(null),
+      wallets: z.array(z.string()).catch([]),
+      country: z.string().catch("MX"),
+      currency: z.string().catch("mxn"),
+      label: z.string().catch("Mesita"),
+    }),
+    { signal },
+  ).then((r): ExpressSetup =>
+    r.available
+      ? {
+          available: true,
+          wallets: r.wallets.filter((w): w is Wallet => w === "apple_pay" || w === "google_pay"),
+          country: r.country,
+          currency: r.currency,
+          label: r.label,
+        }
+      : { available: false, code: r.code ?? "disabled" },
+  );
+}
+
+const expressStepSchema = z.object({
+  status: z.string().catch("processing"),
+  payment_intent_id: z.string().catch(""),
+  client_secret: z.string().nullish().catch(null),
+  stripe_account: z.string().nullish().catch(null),
+  publishable_key: z.string().nullish().catch(null),
+  /** Stripe's units: the PaymentIntent's own amount. */
+  amount_cents: z.number().nullish().catch(null),
+  error: z.string().nullish().catch(null),
+});
+export type ExpressStep = z.infer<typeof expressStepSchema>;
+
+/** Opens a wallet purchase of one voucher, or (the same request id again)
+ *  reads where it stands. The amount is the server's, never the screen's. */
+export function buyVoucherExpress(args: {
+  placeId: string;
+  requestId: string;
+  voucher: string;
+  priceCents: number;
+  creditCents: number;
+}): Promise<{ purchaseId: string; step: ExpressStep; earlier: boolean }> {
+  return callEdge(
+    "consumer-voucher-buy",
+    {
+      place_id: args.placeId,
+      request_id: args.requestId,
+      express: true,
+      items: [{ voucher: args.voucher, qty: 1, expected_cents: { price_cents: args.priceCents, credit_cents: args.creditCents } }],
+    },
+    z.object({ purchase_id: z.string(), express: expressStepSchema, earlier: z.boolean().catch(false) }),
+    { mutation: true },
+  ).then((r) => ({ purchaseId: r.purchase_id, step: r.express, earlier: r.earlier }));
+}
+
 export type PayCard = { id: string; brand: string; last4: string };
 
 /** The card a purchase uses: the one in use, else the first unexpired. */
@@ -501,6 +573,10 @@ export const BUY_REFUSAL: Record<string, string> = {
   card_failed: "Couldn't charge the card. Nothing was charged. Try again.",
   stripe_unreachable: "We couldn't reach the bank. Try again.",
   closed: "That purchase was cancelled. Tap Pay to start over.",
+  // MESITA-5842: the wallet path's own refusals.
+  disabled: "Apple Pay and Google Pay are off for now. Pay with your card.",
+  payments_unavailable: "Payments aren't available right now. Try again later.",
+  wallet_declined: "Your wallet's card was declined. Nothing was charged. Try your saved card.",
   failed: "Couldn't complete the purchase. Try again.",
 };
 
