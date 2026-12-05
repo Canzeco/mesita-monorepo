@@ -5,7 +5,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { isLiveManager, MANAGER_COLUMNS, managerRow, type ManagerRow } from "./place-access.ts";
 import { maskPhone } from "./place-verification.ts";
-import { CALLS_LIVE, CODE_MINUTES, dropCode, newCode, TEST_CODE, placeCodeCall, storeCode, toE164 } from "./place-call-code.ts";
+import { callsLive, CODE_MINUTES, dropCode, newCode, placeCodeCall, storeCode, TEST_CODE, toE164 } from "./place-call-code.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { readOutcome } from "../core/rpc-outcome.ts";
 
@@ -45,9 +45,11 @@ export async function callPlaceCode(
     return json({ ok: false, code: "claimed", error: "Someone else already runs this place on Mesita. If that's wrong, report it to Mesita." }, 409);
   }
 
-  // The daily call limit guards the place's phone; with calls off nothing
-  // dials, so the test code never spends a slot (MESITA-3594).
-  if (CALLS_LIVE) {
+  // Real calls are the claim_calls_live flag, read now (MESITA-5688). The
+  // daily call limit guards the place's phone; with calls off nothing dials,
+  // so the test code never spends a slot (MESITA-3594).
+  const live = await callsLive(admin);
+  if (live) {
     const { data: slot, error: slotErr } = await admin.rpc("place_take_verification_send", {
       p_place_id: placeId,
       p_consumer_id: user.id,
@@ -59,11 +61,11 @@ export async function callPlaceCode(
     }
   }
 
-  const code = CALLS_LIVE ? newCode() : TEST_CODE;
-  const { error: codeErr } = await storeCode(admin, placeId, user.id, code);
+  const code = live ? newCode() : TEST_CODE;
+  const { error: codeErr } = await storeCode(admin, placeId, user.id, code, live ? "live" : "test");
   if (codeErr) return json({ ok: false, error: codeErr.message }, 500);
 
-  if (!CALLS_LIVE) {
+  if (!live) {
     console.log(JSON.stringify({ fn: "business-place-code-call", place_id: placeId, outcome: "test_code" }));
     return json({ ok: true, outcome: "calling", masked_phone: maskPhone(place.phone), minutes: CODE_MINUTES, test: true });
   }

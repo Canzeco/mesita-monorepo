@@ -5,8 +5,8 @@
 // into business-place-code-check. 3 calls per place and 5 per guest a
 // rolling day (place_take_verification_send). Refuses `claimed` while
 // someone else holds the owner seat (MESITA-3155).
-// Calls are OFF while we test (MESITA-3594; CALLS_LIVE in _shared/business/place-call-code.ts). With it false, no call goes out:
-// the code would be TEST_CODE and the reply would say `test: true`.
+// Real calls are the claim_calls_live feature flag (MESITA-5688). Off, no
+// call goes out: the code is TEST_CODE and the reply says `test: true`.
 //
 // Body: { place_id: uuid }
 // Response: { ok: true, outcome: "calling", masked_phone, minutes, test } | { ok: true, outcome: "already_owner" }

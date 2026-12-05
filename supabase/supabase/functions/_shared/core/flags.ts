@@ -56,11 +56,12 @@ export const FLAGS = {
     about: "Partners: partner codes in the checkouts, commissions, the partners site and the Me › Partners box.",
     reader: null,
   },
-  // Off, a claim accepts the test code (CALLS_LIVE in
-  // _shared/business/place-call-code.ts); on, it phones the place.
+  // Off, a claim accepts the test code; on, it phones the place and the
+  // test code stops working (MESITA-5688).
   claim_calls_live: {
     about: "Claims: a claim phones the place for real instead of accepting the test code.",
-    reader: null,
+    reader:
+      "business-place-code-call and business-place-code-check (_shared/business/place-call-code.ts callsLive): on, a random code, the Twilio call and the daily limits, and the test code is refused (MESITA-5688)",
   },
   // Spec L2 (MESITA-5825): the Business app's language setting. Off, the
   // console is English for everyone and Account has no Language row.

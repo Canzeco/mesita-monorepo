@@ -43,7 +43,7 @@ Deno.test("a missing key, false and every non-boolean read as off", () => {
 });
 
 Deno.test("the Growth switches exist and nothing reads them yet (MESITA-5666)", () => {
-  for (const name of ["genesis_premier_plans", "genesis_partners", "claim_calls_live"] as const) {
+  for (const name of ["genesis_premier_plans", "genesis_partners"] as const) {
     assertEquals(FLAG_NAMES.includes(name), true, name);
     assertEquals(FLAGS[name].reader, null, name);
   }
