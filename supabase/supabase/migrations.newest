@@ -5,4 +5,4 @@
 # file conflicts and GitHub refuses the merge. Then: take main in, re-timestamp
 # your migration to a version later than the one main names here if it is not
 # later already, and put your file name on the line.
-20270126090500_premier_upgrade_and_renewal.sql
+20270126090600_place_waiter_codes.sql
