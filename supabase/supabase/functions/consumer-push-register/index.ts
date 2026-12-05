@@ -3,11 +3,15 @@
 // The signed-in guest's own install. Body: { install_id, token }
 // A guest id in the body is ignored. An empty token writes no row.
 // The test guest's token is not stored.
+// Once the token is saved, the guest's recent reservation outcomes that were
+// never pushed are offered to it, after the answer (MESITA-5621).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { runInBackground } from "../_shared/core/background.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { savePushToken } from "../_shared/consumers/push-tokens.ts";
+import { offerUnsentReservationPushes } from "../_shared/reservations/push.ts";
 
 function text(value: unknown, max: number): string {
   if (typeof value !== "string") return "";
@@ -26,5 +30,6 @@ serveJson("consumer-push-register", async (req) => {
   if (!installId || !token || testGuest) return json({ ok: true });
   const { error } = await savePushToken(admin, user.id, installId, token);
   if (error) return json({ ok: false, error: "unavailable" }, 500);
+  runInBackground(offerUnsentReservationPushes(admin, user.id));
   return json({ ok: true });
 });
