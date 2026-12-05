@@ -729,9 +729,11 @@ Deno.test("retiredWebhooks: the functions.supabase.co host and a query string ar
     projectFunctionAt("https://example.functions.supabase.co/eleven-webhook-post-call", "https://api.example.com"),
     null,
   );
+  // A malformed percent escape on this project's host is never a door and never throws.
+  assertEquals(projectFunctionAt("https://proj.supabase.co/functions/v1/%zz", "https://proj.supabase.co"), null);
 });
 
-Deno.test("logUrl: scheme, host and path only; a query string or user info never prints", () => {
+Deno.test("logUrl:scheme, host and path only; a query string or user info never prints", () => {
   assertEquals(logUrl(`${RETIRED}?token=abc`), `${RETIRED} (query hidden)`);
   assertEquals(logUrl("https://user:pw@proj.supabase.co/x"), "https://proj.supabase.co/x (query hidden)");
   assertEquals(logUrl(URL_WANT), URL_WANT);

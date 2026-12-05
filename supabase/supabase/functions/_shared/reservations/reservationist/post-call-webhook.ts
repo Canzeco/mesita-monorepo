@@ -95,7 +95,14 @@ export function projectFunctionAt(webhookUrl: string | undefined, supabaseUrl: s
   if (!hook || !base) return null;
   const path = hook.pathname.replace(/\/+$/, "");
   const prefix = `${base.pathname.replace(/\/+$/, "")}/functions/v1`;
-  const one = (p: string) => (/^\/[^/]+$/.test(p) ? decodeURIComponent(p.slice(1)) : null);
+  const one = (p: string) => {
+    if (!/^\/[^/]+$/.test(p)) return null;
+    try {
+      return decodeURIComponent(p.slice(1));
+    } catch {
+      return null; // a malformed escape is never our door
+    }
+  };
   if (hook.host === base.host && path.startsWith(`${prefix}/`)) return one(path.slice(prefix.length));
   const ref = /^([a-z0-9-]+)\.supabase\.co$/.exec(base.hostname)?.[1];
   if (ref && hook.host === `${ref}.functions.supabase.co`) return one(path);
