@@ -317,6 +317,14 @@ export function readPayCode(
   }));
 }
 
+/** THE AWAY READ (MESITA-5940): the app is leaving the screen (a locked
+ *  phone, another app) with `billId` live. The server stamps the guest seen
+ *  and excuses their silence for its lock allowance; it ends nothing. Fire
+ *  and forget. */
+export function awayPayBill(billId: string): void {
+  void callEdge("consumer-pay-code-get", { away: true, bill_id: billId }, z.object({ away_until: z.string().nullish() }).passthrough(), {}).catch(() => undefined);
+}
+
 export function answerBill(
   billId: string,
   action: "accept" | "decline" | "not_mine" | "cancel",

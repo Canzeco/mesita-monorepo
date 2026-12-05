@@ -12,6 +12,7 @@ import { EFError } from "@/lib/api/_invoke";
 import {
   apiAnswerBill,
   apiGetPayCode,
+  apiPayAway,
   awayCountdown,
   billCanCancel,
   billEnded,
@@ -351,15 +352,22 @@ export function PayCodeScreen({ from }: { from: string | null }) {
       if (alive.current && !opened.current) timer = setTimeout(() => void loop(), following.current ? (followingLive.current ? LISTEN_MS : ENDED_MS) : idle > 120_000 ? SLOW_MS : LIVE_MS);
     };
     timer = setTimeout(() => void loop(), LIVE_MS);
+    // A LOCKED PHONE DOES NOT END A CHECKOUT (MESITA-5940): the loop reads
+    // only on screen, so leaving it with a live bill sends one away read and
+    // the server excuses the guest for its lock allowance before the grace.
     const onVisible = () => {
-      if (document.visibilityState === "visible" && !opened.current) void refresh();
+      if (document.visibilityState === "hidden") {
+        if (followingLive.current && following.current && !opened.current) void apiPayAway(getSupabase(), following.current).catch(() => {});
+        return;
+      }
+      if (!opened.current) void refresh();
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [refresh]);
+  }, [refresh, getSupabase]);
 
   // The countdown, and Accept's one-second re-arm.
   useEffect(() => {

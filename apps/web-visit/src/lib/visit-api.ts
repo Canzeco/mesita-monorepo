@@ -100,10 +100,13 @@ export function markProofSeen(token: string): Promise<{ seen_at: string }> {
 }
 
 /** One Edge Function call, for this file and bill-api.ts. */
-export async function post(name: string, body: Record<string, unknown>): Promise<{ res: Response | null; data: Record<string, unknown> | null }> {
+/** `keepalive` (MESITA-5940) lets a call made as the page leaves the screen
+ *  outlive it. */
+export async function post(name: string, body: Record<string, unknown>, opts: { keepalive?: boolean } = {}): Promise<{ res: Response | null; data: Record<string, unknown> | null }> {
   try {
     const res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/${name}`, {
       method: "POST",
+      keepalive: opts.keepalive === true,
       headers: {
         "Content-Type": "application/json",
         apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "",

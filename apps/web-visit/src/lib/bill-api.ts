@@ -145,6 +145,14 @@ export const sendBill = (staff: Staff, args: { bill_id: string; version: number;
 
 export const getBill = (staff: Staff, bill_id: string) => call<BillRead>("service-bill-get", { ...keyed(staff), bill_id }, "Couldn't read the bill.");
 
+/** THE AWAY READ (MESITA-5940): the page is leaving the screen (a locked
+ *  phone) with `bill_id` live. The server stamps the waiter seen and excuses
+ *  their silence for its lock allowance; it ends nothing. Fire and forget:
+ *  kept alive past the page, never retried. */
+export function awayBill(staff: Staff, bill_id: string): void {
+  void post("service-bill-get", { ...keyed(staff), bill_id, away: true }, { keepalive: true });
+}
+
 /** The waiter's side of the handshake (MESITA-4889): `paid` when the guest
  *  already paid, `ready` when not. */
 export const receiveBill = (staff: Staff, bill_id: string, version: number) =>

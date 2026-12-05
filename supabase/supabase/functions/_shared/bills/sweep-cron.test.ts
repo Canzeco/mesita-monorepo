@@ -6,7 +6,7 @@
 // pay_bill_deadline.test.sql and pay_bill_credits_concurrent.test.sql.
 
 import { assertEquals } from "jsr:@std/assert@1";
-import { runBillsSweep } from "./sweep-cron.ts";
+import { DUE_SLACK_MS, FOLLOW_MAX_SWEEPS, FOLLOW_WINDOW_MS, followBillsDue, runBillsSweep } from "./sweep-cron.ts";
 import type { BillRow } from "./pay-bill.ts";
 import { type FakeOp, fakeAdmin } from "../testing/fake-admin.ts";
 
@@ -144,4 +144,63 @@ Deno.test("a sweep that throws is reported and the other still runs; an end that
   const f = await runBillsSweep({ admin: failing.client, livemode: false, now: () => NOW });
   assertEquals(f.timer, { ended: 0, failed: 1 });
   assertEquals(f.errors, []);
+});
+
+// ── MESITA-5940: a quiet side ends at its stated time, not up to a minute later ──
+
+Deno.test("MESITA-5940: after its tick the sweep waits for each due ticket and sweeps at its moment", async () => {
+  const fake = db([]);
+  let clock = NOW;
+  const dues = [NOW + 12_000, NOW + 40_000];
+  const slept: number[] = [];
+  const asked: number[] = [];
+  const reports = await followBillsDue({
+    admin: fake.client,
+    livemode: false,
+    now: () => clock,
+    nextDue: (nowMs) => {
+      asked.push(nowMs - NOW);
+      return Promise.resolve(dues.find((d) => d > nowMs) ?? null);
+    },
+    sleep: (ms) => {
+      slept.push(ms);
+      clock += ms;
+      return Promise.resolve();
+    },
+  }, NOW);
+  // Each due moment plus the slack, then nothing more inside the window.
+  assertEquals(slept, [12_000 + DUE_SLACK_MS, 28_000]);
+  assertEquals(reports.length, 2);
+  assertEquals(asked, [0, 12_000 + DUE_SLACK_MS, 40_000 + DUE_SLACK_MS]);
+});
+
+Deno.test("MESITA-5940: a ticket due after the window is left to the next tick, and a failed lookup stops", async () => {
+  const fake = db([]);
+  const late = await followBillsDue({
+    admin: fake.client, livemode: false, now: () => NOW,
+    nextDue: () => Promise.resolve(NOW + FOLLOW_WINDOW_MS),
+    sleep: () => Promise.reject(new Error("must not wait")),
+  }, NOW);
+  assertEquals(late, []);
+  const failed = await followBillsDue({
+    admin: fake.client, livemode: false, now: () => NOW,
+    nextDue: () => Promise.reject(new Error("db down")),
+    sleep: () => Promise.reject(new Error("must not wait")),
+  }, NOW);
+  assertEquals(failed, []);
+});
+
+Deno.test("MESITA-5940: the follow-up never runs more than FOLLOW_MAX_SWEEPS sweeps", async () => {
+  const fake = db([]);
+  let clock = NOW;
+  const reports = await followBillsDue({
+    admin: fake.client, livemode: false, now: () => clock,
+    // Always something due one millisecond from now.
+    nextDue: (nowMs) => Promise.resolve(nowMs + 1),
+    sleep: (ms) => {
+      clock += ms;
+      return Promise.resolve();
+    },
+  }, NOW);
+  assertEquals(reports.length <= FOLLOW_MAX_SWEEPS, true);
 });

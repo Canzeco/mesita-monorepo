@@ -16,7 +16,7 @@ import { useLiveBill } from "@/lib/realtime";
 import { useLocale, useT } from "@/lib/i18n/useT";
 import { colors, disabledOpacity, radius, space } from "@/theme";
 
-import { answerBill, listPayPlaces, readPayCode, type PayCode, type PayCodeRead } from "../api";
+import { answerBill, awayPayBill, listPayPlaces, readPayCode, type PayCode, type PayCodeRead } from "../api";
 import { hasCredits, type PayPlace } from "../places";
 import { PlacePhoto } from "./photo";
 import { payLabel } from "../bill-offer";
@@ -157,8 +157,12 @@ export function CodeScreen({
       }, ms);
     };
     tick(1000);
+    // A LOCKED PHONE DOES NOT END A CHECKOUT (MESITA-5940): the poll reads
+    // only while the app is active, so leaving it with a live bill sends one
+    // away read and the server excuses the guest for its lock allowance.
     const sub = AppState.addEventListener("change", (state) => {
-      if (state === "active") void refresh();
+      if (state === "active") return void refresh();
+      if (billLive && following.current) awayPayBill(following.current);
     });
     return () => {
       stopped = true;

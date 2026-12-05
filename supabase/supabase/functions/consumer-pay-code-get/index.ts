@@ -28,12 +28,16 @@
 //   typing (MESITA-4883): what the waiter is typing now, before a bill is sent.
 //   checkout_limit (MESITA-5762): true when a waiter's scan was refused in the
 //   last two minutes for this guest's hourly checkout limit and no bill runs.
+//   away (MESITA-5940): { away: true, bill_id } is the screen leaving (a
+//   locked phone, another app) with that bill live: the guest is stamped seen
+//   and their silence excused for the lock allowance (pay_bill_away). Answers
+//   { ok: true, away_until } and nothing else.
 //   401 sign_in
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { readGuestPayCode } from "../_shared/bills/guest-bill.ts";
+import { guestAway, readGuestPayCode } from "../_shared/bills/guest-bill.ts";
 
 serveJson("consumer-pay-code-get", async (req) => {
   const ctx = await requireConsumerRequest(req, { signIn: "Sign in to pay" });
@@ -41,9 +45,10 @@ serveJson("consumer-pay-code-get", async (req) => {
   const { admin, user } = ctx;
   const bodyRes = await readJson<Record<string, unknown>>(req);
   if (!bodyRes.ok) return bodyRes.response;
-  const { mint, bill_id: billId, place_id: placeId } = bodyRes.body;
+  const { mint, bill_id: billId, place_id: placeId, away } = bodyRes.body;
 
   try {
+    if (away === true) return await guestAway(admin, user, billId);
     return await readGuestPayCode(admin, user, { mint, billId, placeId });
   } catch (err) {
     return failWithRequestId("consumer-pay-code-get", "Couldn't load your QR. Try again.", err);
