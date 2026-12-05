@@ -28,8 +28,9 @@
 -- _shared/core/flags.ts reads it: on only for the boolean true). Off, nothing
 -- is written to realtime.messages.
 --
--- Additive and idempotent: three functions (create or replace) and three
--- AFTER triggers (dropped and created). No row changes, no table opened.
+-- Additive and idempotent: three functions (create or replace; the trigger
+-- function lives in schema internal, MESITA-5454) and three AFTER triggers
+-- (dropped and created). No row changes, no table opened.
 
 -- ━━━ The flag ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -89,7 +90,7 @@ grant execute on function public.realtime_tell_guest(uuid, text, uuid) to servic
 
 -- ━━━ The triggers ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-create or replace function public.realtime_announce_guest_change()
+create or replace function internal.realtime_announce_guest_change()
 returns trigger
 language plpgsql
 security definer
@@ -131,28 +132,28 @@ exception when others then
 end
 $function$;
 
-comment on function public.realtime_announce_guest_change() is
+comment on function internal.realtime_announce_guest_change() is
   'MESITA-5803: tells the guest''s topic that their balance at a place (wallet_entries insert, credit_ready notification) or a voucher purchase (status change) changed. A nudge with no amount; never fails the write.';
 
-revoke all on function public.realtime_announce_guest_change() from public, anon, authenticated;
+revoke all on function internal.realtime_announce_guest_change() from public, anon, authenticated;
 
 drop trigger if exists wallet_entries_realtime_balance on public.wallet_entries;
 create trigger wallet_entries_realtime_balance
   after insert on public.wallet_entries
   referencing new table as new_rows
   for each statement
-  execute function public.realtime_announce_guest_change();
+  execute function internal.realtime_announce_guest_change();
 
 drop trigger if exists wallet_purchases_realtime_status on public.wallet_purchases;
 create trigger wallet_purchases_realtime_status
   after update of status on public.wallet_purchases
   for each row
   when (old.status is distinct from new.status)
-  execute function public.realtime_announce_guest_change();
+  execute function internal.realtime_announce_guest_change();
 
 drop trigger if exists consumer_notifications_realtime_balance on public.consumer_notifications;
 create trigger consumer_notifications_realtime_balance
   after insert on public.consumer_notifications
   for each row
   when (new.kind = 'credit_ready')
-  execute function public.realtime_announce_guest_change();
+  execute function internal.realtime_announce_guest_change();
