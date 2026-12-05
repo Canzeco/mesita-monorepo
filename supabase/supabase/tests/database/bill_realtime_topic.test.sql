@@ -159,6 +159,8 @@ select is(pg_temp.heard_count((select id from t where k = 'a')), 6, 'paid: one m
 -- ━━━ Ended ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 insert into t select 'x', pg_temp.ticket(3);
+set constraints pay_bills_realtime_insert, pay_bills_realtime_update immediate;
+set constraints pay_bills_realtime_insert, pay_bills_realtime_update deferred;
 do $$ begin perform public.pay_bill_send((select id from t where k = 'x'), '00000000-0000-4000-8000-000000015740', 0, 20000, 0, repeat('d', 64)); end $$;
 set constraints pay_bills_realtime_insert, pay_bills_realtime_update immediate;
 set constraints pay_bills_realtime_insert, pay_bills_realtime_update deferred;

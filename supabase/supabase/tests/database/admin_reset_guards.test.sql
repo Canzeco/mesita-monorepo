@@ -122,6 +122,11 @@ update public.premier_refill_purchases
    set status = 'open', livemode = false
  where id = '00000000-0000-4000-8000-0000000f3590';
 
+-- This test writes pay_bills earlier in its one transaction, which queues the
+-- deferred bill_realtime triggers; Postgres refuses to truncate a table with
+-- queued events. A real reset is one RPC that writes no bill first.
+set constraints all immediate;
+
 create temp table r3 as select public.admin_reset_database() as r;
 
 select is((select r->>'ok' from r3), 'true', 'an open test-mode Upgrade checkout does not block the reset');
