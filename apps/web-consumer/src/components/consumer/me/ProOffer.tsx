@@ -12,6 +12,7 @@ import { dollars, PLAN_ROWS } from "@/components/consumer/me/plan-words";
 import { PRO_PRICE_CENTS, PRO_RESERVATIONS_PER_MONTH } from "@/lib/plan-perks";
 import { cn } from "@/lib/utils";
 import { ME_BUTTON_CLASS } from "./settings-rows";
+import { useT } from "@/i18n/useT";
 
 /** Mesita's own pink, the brand gradient's two ends (assets/brand). The
  *  app's `bg-pink-gradient` was repainted ink when it went achromatic, so
@@ -36,6 +37,7 @@ export function ProOffer({
   children?: React.ReactNode;
 }) {
   const words = PLAN_ROWS.premium;
+  const t = useT();
   return (
     <section
       aria-label={words.title}
@@ -63,7 +65,7 @@ export function ProOffer({
           <span className="text-xl font-bold tabular-nums">
             {dollars(PRO_PRICE_CENTS)}
           </span>{" "}
-          <span className="type-label text-white/85">a month</span>
+          <span className="type-label text-white/85">{t("me.plan.aMonth")}</span>
         </p>
       </div>
       <div className="bg-card flex flex-col gap-3 p-4">
@@ -73,8 +75,12 @@ export function ProOffer({
             MESITA-5007; MCP connector, MESITA-5135) wears a quiet pill. */}
         <ul className="bg-muted divide-border divide-y rounded-xl">
           {[
-            [String(PRO_RESERVATIONS_PER_MONTH), "reservations per month", false] as const,
-            ...(words.soonPerks ?? []).map(([big, rest]) => [big, rest, true] as const),
+            [
+              String(PRO_RESERVATIONS_PER_MONTH),
+              t("me.plan.reservationsPerMonthRest", { count: PRO_RESERVATIONS_PER_MONTH }),
+              false,
+            ] as const,
+            ...(words.soonPerks ?? []).map(([big, rest]) => [t(big), t(rest), true] as const),
           ].map(([big, rest, soon]) => (
             <li
               key={big}
@@ -110,6 +116,7 @@ export function UpgradeAction({
   onUpgrade: () => void;
   busy: boolean;
 }) {
+  const t = useT();
   return (
     <div className="mt-1 flex flex-col gap-2">
       <Button
@@ -123,7 +130,7 @@ export function UpgradeAction({
         Upgrade to Mesita One
       </Button>
       <p className="text-muted-foreground type-label text-center">
-        Billed monthly in USD · Cancel anytime
+        {t("me.plan.billed")}
       </p>
     </div>
   );

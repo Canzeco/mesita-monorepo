@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { AUTH_BUTTON_SIZE, AUTH_ERROR_ON_PHOTO } from "./auth-ui";
 import { rememberSignWay } from "./last-sign-in";
 import { useSignInLanguage } from "@/i18n/GuestLanguageProvider";
+import { useT } from "@/i18n/useT";
 
 // GREEN FOR THE PHONE (Pato, 2026-11-17, MESITA-4286: "use a more standard
 // login button. and since its phone registration maybe a green box
@@ -53,6 +54,10 @@ export function PhoneOtpForm({ redirectAfter, autoFocus = false }: { redirectAft
   // MESITA-5758 / MESITA-5899: the per-number refusal ("too many codes")
   // reads in the guest's language inside the shell, else the browser's.
   const language = useSignInLanguage();
+  // Every sentence below in that language (MESITA-5819); buttons stay English.
+  const t = useT();
+  const say = (key: string, values: Record<string, unknown> = {}) =>
+    t(key, { lng: language, ...values });
 
   const [step, setStep] = useState<Step>("phone");
   const [countryCode, setCountryCode] = useState("MX");
@@ -84,11 +89,11 @@ export function PhoneOtpForm({ redirectAfter, autoFocus = false }: { redirectAft
     setError(null);
     setInfo(null);
     if (!parsed.ok) {
-      setError(parsed.error);
+      setError(say(`signIn.phone.${parsed.code}`, parsed.values));
       return false;
     }
     if (cooldown > 0 && cooldownPhone === parsed.e164) {
-      setError(`Hold on — you can ask for a new code in ${cooldown}s.`);
+      setError(say("signIn.otp.holdOnSeconds", { seconds: cooldown }));
       return false;
     }
     setLoading(true);
@@ -105,7 +110,7 @@ export function PhoneOtpForm({ redirectAfter, autoFocus = false }: { redirectAft
     return true;
   };
 
-  const sentMessage = `We just texted you a ${OTP_LENGTH}-digit code.`;
+  const sentMessage = say("signIn.sent", { digits: OTP_LENGTH });
 
   const startVerification = async () => {
     // Back to the same number inside its cooldown: the code sent still works.
@@ -134,7 +139,7 @@ export function PhoneOtpForm({ redirectAfter, autoFocus = false }: { redirectAft
     setInfo(null);
     const token = code.replace(/\D/g, "");
     if (token.length !== OTP_LENGTH) {
-      setError(`Enter the ${OTP_LENGTH}-digit code we sent you.`);
+      setError(say("signIn.enterCode", { digits: OTP_LENGTH }));
       return;
     }
     setLoading(true);
@@ -145,7 +150,7 @@ export function PhoneOtpForm({ redirectAfter, autoFocus = false }: { redirectAft
     });
     if (verifyError) {
       setLoading(false);
-      setError(otpErrorMessage(verifyError));
+      setError(otpErrorMessage(verifyError, OTP_LENGTH, language));
       return;
     }
     rememberSignWay("phone");
@@ -169,7 +174,7 @@ export function PhoneOtpForm({ redirectAfter, autoFocus = false }: { redirectAft
         <label className="block">
           {/* A visible label (MESITA-5298): the placeholder alone was the
               only name the field had. */}
-          <span className="mb-1.5 block text-sm font-semibold text-white/70">Phone number</span>
+          <span className="mb-1.5 block text-sm font-semibold text-white/70">{say("signIn.phoneLabel")}</span>
           <PhoneInputWithCountry
             value={localPhone}
             onChange={setLocalPhone}
@@ -236,7 +241,7 @@ export function PhoneOtpForm({ redirectAfter, autoFocus = false }: { redirectAft
 
       <label className="block">
         <span className="mb-1.5 block text-sm font-semibold text-white/70">
-          {OTP_LENGTH}-digit code
+          {say("signIn.codeLabel", { digits: OTP_LENGTH })}
         </span>
         <input
           type="text"

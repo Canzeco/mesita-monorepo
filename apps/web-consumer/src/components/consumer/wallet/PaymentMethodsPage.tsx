@@ -20,6 +20,8 @@ import { cn } from "@/lib/utils";
 import { SavedCardChip, WALLET_PANEL, WALLET_ROWS } from "./WalletLists";
 import { PRIMARY, SECONDARY } from "./wallet-buttons";
 import { useWallet } from "./use-wallet";
+import { useT } from "@/i18n/useT";
+import type { TFunction } from "i18next";
 
 // PAYMENT METHODS (MESITA-4526, Pato 2026-11-21: "when i click the card or
 // payment method button i must open a page displaying all my saved payment
@@ -44,6 +46,9 @@ const ROW = "flex min-h-16 w-full items-center gap-3.5 px-4 py-3 text-left";
 
 export function PaymentMethodsPage() {
   const getSupabase = useLazyBrowserSupabase();
+  // Me › Method's lines in the guest's language (MESITA-5819); buttons, the
+  // title and Default stay English.
+  const t = useT();
   const applePhone = useApplePhone();
   const { wallet, failed, reread } = useWallet({ withCards: true });
   // The guest's last pick here, shown before the server answers and kept
@@ -66,11 +71,11 @@ export function PaymentMethodsPage() {
     setRemoveBusy(true);
     try {
       await apiRemoveCard(getSupabase(), card.id);
-      toast.success("Card removed.");
+      toast.success(t("me.methods.removed"));
       reread();
     } catch (err) {
       const code = err instanceof EFError ? err.code : null;
-      toast.error((code && CARD_REFUSAL[code]) || "Couldn't remove the card. Try again.");
+      toast.error((code && CARD_REFUSAL[code]) || t("me.methods.removeFailed"));
     } finally {
       setRemoveBusy(false);
       setRemoving(null);
@@ -88,7 +93,7 @@ export function PaymentMethodsPage() {
       reread();
     } catch {
       setPicked(before);
-      toast.error("Couldn't save your default. Try again.");
+      toast.error(t("me.methods.defaultFailed"));
     } finally {
       setSaving(false);
     }
@@ -104,7 +109,7 @@ export function PaymentMethodsPage() {
         key={card.id}
         chip={<SavedCardChip brand={card.brand} last4={card.last4} />}
         title={`${brandLabel(card.brand)} •••• ${card.last4}`}
-        line={cardLine(card, expired)}
+        line={cardLine(t, card, expired)}
         href={hrefTo("meMethod", { cardId: card.id })}
         onRemove={() => setRemoving(card)}
         radio={
@@ -122,7 +127,7 @@ export function PaymentMethodsPage() {
         key={w.key}
         chip={w.chip}
         title={w.title}
-        line={here ? "In this browser" : "Not in this browser"}
+        line={here ? t("me.methods.inBrowser") : t("me.methods.notInBrowser")}
         radio={here ? { on: checked === w.key, busy: saving, onPick: () => void choose(w.key) } : null}
       />,
     );
@@ -147,7 +152,7 @@ export function PaymentMethodsPage() {
           <>
             {cardsFailed ? (
               <div className="border-border bg-card mt-2 flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm">
-                <span>Couldn&apos;t load your cards.</span>
+                <span>{t("me.methods.cardsFailed")}</span>
                 <button type="button" className="font-semibold underline" onClick={reread}>
                   Retry
                 </button>
@@ -175,7 +180,7 @@ export function PaymentMethodsPage() {
               ) : null}
             </ul>
             <p className="text-muted-foreground mt-4 text-sm leading-relaxed">
-              Your default is picked for you when you pay. Stripe keeps the card number; Mesita only sees the last four digits.
+              {t("me.methods.explain")}
             </p>
           </>
         )}
@@ -183,9 +188,11 @@ export function PaymentMethodsPage() {
       <LocalDialog open={removing !== null} onClose={() => (removeBusy ? undefined : setRemoving(null))} ariaLabel="Remove this card">
         <div className="flex flex-col px-4 pt-5 pb-8" data-remove-card-confirm>
           <h2 className="text-xl font-semibold">
-            Remove {removing ? `${brandLabel(removing.brand)} •••• ${removing.last4}` : "this card"}?
+            {removing
+              ? t("me.methods.removeTitle", { card: `${brandLabel(removing.brand)} •••• ${removing.last4}` })
+              : t("me.methods.removeThis")}
           </h2>
-          <p className="text-muted-foreground mt-1 text-sm leading-relaxed">You can add it again any time.</p>
+          <p className="text-muted-foreground mt-1 text-sm leading-relaxed">{t("me.methods.addAgain")}</p>
           <div className="mt-4 flex flex-col gap-2">
             <button
               type="button"
@@ -207,10 +214,10 @@ export function PaymentMethodsPage() {
   );
 }
 
-function cardLine(card: SavedCard, expired: boolean): string {
-  if (expired) return "Expired";
-  if (card.in_use) return `Expires ${expiryLabel(card)} · Pays your Premier plan`;
-  return `Expires ${expiryLabel(card)}`;
+function cardLine(t: TFunction, card: SavedCard, expired: boolean): string {
+  if (expired) return t("me.methods.expired");
+  if (card.in_use) return t("me.methods.expiresPremier", { date: expiryLabel(card) });
+  return t("me.methods.expires", { date: expiryLabel(card) });
 }
 
 const PHONE_WALLETS: { key: "apple_pay" | "google_pay"; title: string; chip: ReactNode }[] = [

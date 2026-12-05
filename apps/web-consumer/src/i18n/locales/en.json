@@ -544,7 +544,72 @@
   "signIn": {
     "tooManyCodes_one": "Too many codes for this number. Try again in {{count}} minute.",
     "tooManyCodes_other": "Too many codes for this number. Try again in {{count}} minutes.",
-    "tooManyCodesLater": "Too many codes for this number. Try again in an hour."
+    "tooManyCodesLater": "Too many codes for this number. Try again in an hour.",
+    "phone": {
+      "empty": "Enter your phone number.",
+      "tooShortDigits": "That number is too short — {{country}} numbers have {{digits}} digits.",
+      "tooShort": "That number is too short for {{country}}.",
+      "tooLongDigits": "That number is too long — {{country}} numbers have {{digits}} digits.",
+      "tooLong": "That number is too long for {{country}}."
+    },
+    "otp": {
+      "generic": "Something went wrong. Try again.",
+      "holdOnSeconds": "Hold on — you can ask for a new code in {{seconds}}s.",
+      "holdOn": "Hold on — you can ask for a new code in a moment.",
+      "tooManyAttempts": "Too many attempts. Wait a few minutes and try again.",
+      "expired": "That code isn't right or has expired. Check the {{digits}} digits or ask for a new one.",
+      "emailUnavailable": "Email sign-in isn't available yet. Use your phone or Google.",
+      "tooManyEmails": "Too many emails sent. Wait a few minutes or use your phone.",
+      "phoneExists": "This number belongs to another Mesita account.",
+      "disabled": "Phone sign-in is temporarily unavailable. Try again shortly.",
+      "wrongCode": "That code isn't right. Check the {{digits}} digits and try again.",
+      "sendFailed": "We couldn't send the code. Check the number and try again."
+    },
+    "twilio": {
+      "21211": "That number doesn't look valid. Check it and try again.",
+      "21408": "We can't text that country yet. Try another number or reach out to us.",
+      "21610": "That number opted out of our messages. Reply START to re-enable.",
+      "21612": "We can't deliver a code to that number. Try another one.",
+      "21614": "That number can't receive SMS. Try a mobile number.",
+      "30003": "That phone is unreachable — check it's on and has signal.",
+      "30005": "That number doesn't exist. Check it and try again.",
+      "30006": "That's a landline. Use a mobile number."
+    },
+    "sent": "We just texted you a {{digits}}-digit code.",
+    "enterCode": "Enter the {{digits}}-digit code we sent you.",
+    "phoneLabel": "Phone number",
+    "codeLabel": "{{digits}}-digit code",
+    "accountFailed": "We couldn't load your account",
+    "payHeadline": "Pay at {{place}}",
+    "payTitle": "Sign in to pay at {{place}}",
+    "gift": {
+      "headline": "Credit from a friend",
+      "open": "{{amount}} of credit at {{place}}. Sign in to take it.",
+      "openNoPlace": "{{amount}} of credit. Sign in to take it.",
+      "claimed": "Claimed: {{amount}} of credit at {{place}}. Someone already took it.",
+      "claimedNoPlace": "Claimed: {{amount}} of credit. Someone already took it."
+    },
+    "intent": {
+      "reserve": {
+        "headline": "Sign in to book",
+        "title": "Your table is one step away."
+      },
+      "offers": {
+        "headline": "Sign in to buy this offer"
+      },
+      "place": {
+        "headline": "Sign in to save places"
+      },
+      "social": {
+        "headline": "Sign in to see people"
+      },
+      "plain": {
+        "headline": "Discover your next favorite place."
+      }
+    },
+    "valueLine": "Discovery, reservations, discounts and gifts at restaurants, cafés and bars.",
+    "terms": "By continuing you accept the Terms and Privacy Policy. SMS rates may apply.",
+    "oauthFailed": "Sign-in didn't finish. Try again, or use another way."
   },
   "social": {
     "newPosts_one": "{{count}} new post",
@@ -785,7 +850,8 @@
     "offLine": "Come back here to join the program.",
     "errorTitle": "Couldn't load Partners",
     "errorLine": "Check your connection and try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "hubSummary": "Earn 30% commission"
   },
   "tickets": {
     "step": {
@@ -962,6 +1028,232 @@
         "duplicate": "Anything to add? (optional)",
         "other": "Tell us what's wrong"
       }
+    }
+  },
+  "me": {
+    "hub": {
+      "welcome": "Three to finish",
+      "profile": "Name and photo",
+      "saved": "Places you saved",
+      "phone": "Add and verify",
+      "instagram": "Your account",
+      "method": "Ways to pay",
+      "notifications": "Bookings and updates",
+      "tickets": "Every transaction",
+      "plan": "Free or Mesita One",
+      "settings": "Language, account",
+      "state": {
+        "new_one": "{{count}} new",
+        "new_other": "{{count}} new",
+        "pick_one": "{{count}} waiting for your pick",
+        "pick_other": "{{count}} waiting for your pick",
+        "upcoming_one": "{{count}} upcoming",
+        "upcoming_other": "{{count}} upcoming",
+        "open_one": "{{count}} open",
+        "open_other": "{{count}} open",
+        "lastName": "add your last name"
+      }
+    },
+    "identity": {
+      "member": "Mesita member"
+    },
+    "checkConnection": "Check your connection and try again.",
+    "notifications": {
+      "loadFailed": "Couldn't load notifications.",
+      "older": "Older notifications aren't shown",
+      "empty": "Nothing new yet",
+      "ticketEnded": "Your ticket at <place>{{place}}</place> ended: {{reason}}.",
+      "ended": {
+        "waiter": "your waiter cancelled",
+        "timer": "time ran out",
+        "guestLeft": "you left before paying",
+        "waiterLeft": "your waiter left"
+      },
+      "arrived": {
+        "amount": "{{amount}} in credits at <place>{{place}}</place>.",
+        "noAmount": "Your credits arrived at <place>{{place}}</place>.",
+        "bonus": "Bonus of {{bonus}} {{wait}}."
+      },
+      "wait": {
+        "soon": "soon",
+        "now": "now",
+        "minutes_one": "in {{count}} minute",
+        "minutes_other": "in {{count}} minutes",
+        "hours_one": "in {{count}} hour",
+        "hours_other": "in {{count}} hours"
+      },
+      "ready": {
+        "amount": "<place>{{place}}</place> · {{amount}} is ready to spend.",
+        "noAmount": "<place>{{place}}</place> · Your credit is ready to spend."
+      },
+      "outcome": {
+        "made": "<place>{{place}}</place> is being asked for your table.",
+        "confirmed": "<place>{{place}}</place> confirmed your table.",
+        "declined": "<place>{{place}}</place> couldn't take your table.",
+        "counter_offer": "<place>{{place}}</place> offered another time.",
+        "change_proposed": "<place>{{place}}</place> asked to change your table.",
+        "unreachable": "<place>{{place}}</place> didn't answer when Mesita called.",
+        "unresolved": "<place>{{place}}</place> didn't confirm your table yet.",
+        "place_cancelled": "<place>{{place}}</place> cancelled your table.",
+        "other": "<place>{{place}}</place> updated your reservation."
+      }
+    },
+    "phone": {
+      "line": "Optional. Only you and Mesita see it.",
+      "notSet": "Not set",
+      "saveFailed": "Couldn't save your phone.",
+      "enterCode": "Enter the {{digits}}-digit code we texted you.",
+      "texted": "We texted a {{digits}}-digit code to <phone>{{phone}}</phone>.",
+      "willText": "We'll text a {{digits}}-digit code to <phone>{{phone}}</phone>."
+    },
+    "settings": {
+      "integrationsSub": "Calendar and MCP",
+      "refundsSub": "Money returned to you",
+      "contactSub": "Talk to a person",
+      "feedbackSub": "Tell us what to fix"
+    },
+    "contact": {
+      "helpSub": "Report a problem or ask a question"
+    },
+    "feedback": {
+      "thanks": "Thanks for your feedback",
+      "tooMuch": "You've sent a lot of feedback. Try again later.",
+      "failed": "Couldn't send your feedback. Try again.",
+      "placeholder": "Tell us about the app"
+    },
+    "integrations": {
+      "calendarSub": "Google, Apple or Outlook",
+      "mcpSub": "ChatGPT or Claude"
+    },
+    "instagram": {
+      "usernameLabel": "Instagram username",
+      "notUsername": "That isn't an Instagram username.",
+      "photoLine": {
+        "not_live": "Using your Instagram photo isn't available right now.",
+        "kept": "Your current picture stays. Change it in Me › Profile.",
+        "own_photo": "Copying your Instagram photo. It shows in a minute; if not, try again in an hour.",
+        "copied": "Using your Instagram photo.",
+        "pending": "Copying your Instagram photo. It shows in a minute; if not, try again in an hour.",
+        "upload": "Upload a photo in Me › Profile."
+      },
+      "copying": "Copying your Instagram photo. It shows in a minute.",
+      "saveFailed": "Couldn't save. Try again.",
+      "askTitle": "Use your Instagram photo?",
+      "ask": {
+        "0": "We copy the public profile picture of @{{handle}} and make it your Mesita photo.",
+        "1": "It replaces the photo you have now. You can change it any time in Me › Profile.",
+        "2": "Other guests can see your photo.",
+        "3": "You can do this once an hour."
+      },
+      "acknowledge": "@{{handle}} is my own Instagram account, and I agree to Mesita using its profile picture as my photo.",
+      "addLine": "Add your Instagram username. It shows in Social only if you choose Public + Instagram.",
+      "newHandle": "A new handle starts Not verified. @{{handle}} is removed.",
+      "noPassword": "We never ask for your Instagram password.",
+      "verified": "@{{handle}} is verified",
+      "codeCopied": "Code copied",
+      "copyFailed": "Couldn't copy. Type it in instead.",
+      "pasteCode": "Paste it in a message to @{{account}}, from @{{handle}}. It works once and lasts 15 minutes.",
+      "waiting": "Waiting for your message…",
+      "verifyOff": "Verification isn't available yet. Your handle is saved.",
+      "wrongAccount": "That message came from a different account. Send the code from @{{handle}}, or edit your handle.",
+      "codeExpired": "That code expired. Get a new one to try again.",
+      "codeFailed": "Couldn't get a code. Try again.",
+      "removeFailed": "Couldn't remove it. Try again.",
+      "removeTitle": "Remove @{{handle}}?",
+      "removeBody": "Its verification goes. A picture that came from Instagram goes too."
+    },
+    "plan": {
+      "reservationsPerMonth_one": "{{count}} reservation per month",
+      "reservationsPerMonth_other": "{{count}} reservations per month",
+      "reservationsPerMonthRest_one": "reservation per month",
+      "reservationsPerMonthRest_other": "reservations per month",
+      "soon": {
+        "prepayBig": "Better",
+        "prepayRest": "prepay rates",
+        "mcpBig": "MCP",
+        "mcpRest": "connector"
+      },
+      "aMonth": "a month",
+      "billed": "Billed monthly in USD · Cancel anytime",
+      "used": "{{used}} of {{cap}} reservations used",
+      "usedOver": "{{used}} reservations used · limit {{cap}}",
+      "thisMonth": "Reservations this month",
+      "limitReachedSpoken": "limit reached",
+      "resets": "Resets {{date}}",
+      "proMore_one": "Mesita One gives you {{count}} more now",
+      "proMore_other": "Mesita One gives you {{count}} more now",
+      "endOfMonth": "the end of the month",
+      "checkFailed": "Couldn't check your payment. Reload to try again.",
+      "willRenew": "Mesita One will renew.",
+      "alreadyPro": "You're already on Mesita One.",
+      "wontRenew": "Mesita One won't renew. It stays on until {{date}}.",
+      "cancelFailed": "Couldn't cancel. Try again.",
+      "renews": "Renews {{date}}",
+      "ends": "Ends {{date}}, then you're on Free.",
+      "loadFailed": "Couldn't load your plan."
+    },
+    "privacy": {
+      "private": "Other guests never see you or your activity, and you don't see theirs.",
+      "public": "Your activity shows with your first name, age and sex. No photo, no Instagram.",
+      "instagram": "Your photo shows too, and a link to your Instagram. Your Instagram may show your full name.",
+      "changeFailed": "Couldn't change that.",
+      "minor": "Profiles of guests under 18 are always private and don't see Social. This can't be changed.",
+      "noBirthYear": "Save your year of birth to choose who sees you and to see Social.",
+      "instagramFirst": "Add your Instagram first."
+    },
+    "saved": {
+      "removeTitle": "Remove from Saved?",
+      "removeNamed": "{{name}} will leave your Saved places.",
+      "removePlace": "This place will leave your Saved places."
+    },
+    "profile": {
+      "field": {
+        "firstName": "First name",
+        "lastName": "Last name",
+        "sex": "Sex",
+        "birthYear": "Year of birth",
+        "privacy": "Privacy"
+      },
+      "loadFailed": "Couldn't load your profile.",
+      "needFirst": "Tell us your first name.",
+      "needLast": "Add your last name too.",
+      "tooYoung": "You must be at least {{age}} to use Mesita.",
+      "saveFailed": "Couldn't save your profile.",
+      "choose": "Choose",
+      "sex": {
+        "female": "Female",
+        "male": "Male",
+        "other": "Other"
+      },
+      "year": "Year"
+    },
+    "photo": {
+      "type": "Unsupported file type. Use JPG, PNG, or WEBP.",
+      "tooLarge": "Photo is too large ({{size}}). Max {{max}}.",
+      "empty": "That file looks empty. Pick another photo.",
+      "signInAgain": "Sign in again to change your photo.",
+      "updated": "Photo updated.",
+      "uploadFailed": "Couldn't upload your photo."
+    },
+    "generic": "Something went wrong. Try again.",
+    "methods": {
+      "removed": "Card removed.",
+      "removeFailed": "Couldn't remove the card. Try again.",
+      "defaultFailed": "Couldn't save your default. Try again.",
+      "inBrowser": "In this browser",
+      "notInBrowser": "Not in this browser",
+      "cardsFailed": "Couldn't load your cards.",
+      "explain": "Your default is picked for you when you pay. Stripe keeps the card number; Mesita only sees the last four digits.",
+      "removeTitle": "Remove {{card}}?",
+      "removeThis": "Remove this card?",
+      "addAgain": "You can add it again any time.",
+      "expired": "Expired",
+      "expires": "Expires {{date}}",
+      "expiresPremier": "Expires {{date}} · Pays your Premier plan",
+      "notOnAccount": "This card is not on your account.",
+      "cardFailed": "Couldn't load your card.",
+      "opening": "Opening your card…",
+      "saved": "Card saved."
     }
   }
 }

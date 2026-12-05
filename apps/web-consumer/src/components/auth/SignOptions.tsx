@@ -7,6 +7,7 @@ import { AUTH_BUTTON_SIZE, AUTH_ERROR_ON_PHOTO, AUTH_PHONE_BUTTON } from "./auth
 import { LastUsedTag, useLastSignWay } from "./last-sign-in";
 import { OAuthSignInButton } from "./OAuthSignInButton";
 import { PhoneOtpForm } from "./PhoneOtpForm";
+import { SignWords } from "./SignWords";
 
 // APPLE · GOOGLE · PHONE (MESITA-5404, Pato 2026-12-01: "disable email
 // login for the moment. just use google or phone", then "also enable apple
@@ -24,8 +25,7 @@ import { PhoneOtpForm } from "./PhoneOtpForm";
 // Before: phone, Google, email (MESITA-5334); email sign-in is gone until
 // it has a real sender (MESITA-5339). /auth/callback sends a provider
 // sign-in that did not finish back here with ?error=oauth; the choose
-// screen says so once.
-const OAUTH_FAILED = "Sign-in didn't finish. Try again, or use another way.";
+// screen says so once (signIn.oauthFailed).
 
 export function SignOptions({
   redirectAfter,
@@ -73,7 +73,8 @@ export function SignOptions({
     <div className="flex flex-col gap-3">
       {oauthFailed && (
         <p role="alert" className={AUTH_ERROR_ON_PHOTO}>
-          {OAUTH_FAILED}
+          {/* In the sign-in language (MESITA-5819). */}
+          <SignWords k="signIn.oauthFailed" />
         </p>
       )}
       {appleOn && <OAuthSignInButton provider="apple" next={next} lastUsed={last === "apple"} />}

@@ -16,6 +16,7 @@ import { navigateTo } from "@/lib/navigate";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
 import { cn, errMsg } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
 
 // PRIVACY (MESITA-4850): Private, Public, Public + Instagram, on Me › Profile.
 // It never touches browsing, Pay, Prepay or the QR. A guest under 18 is always
@@ -23,22 +24,12 @@ import { cn, errMsg } from "@/lib/utils";
 // accounts in private automatically and cannot change that configuration").
 // The server decides the level and the lock; this only draws them.
 
+// The levels' names stay English; each line is `me.privacy.<level>` in the
+// guest's language (MESITA-5819).
 const LEVELS: { level: SocialLevel; title: string; sub: string }[] = [
-  {
-    level: "private",
-    title: "Private",
-    sub: "Other guests never see you or your activity, and you don't see theirs.",
-  },
-  {
-    level: "public",
-    title: "Public",
-    sub: "Your activity shows with your first name, age and sex. No photo, no Instagram.",
-  },
-  {
-    level: "instagram",
-    title: "Public + Instagram",
-    sub: "Your photo shows too, and a link to your Instagram. Your Instagram may show your full name.",
-  },
+  { level: "private", title: "Private", sub: "me.privacy.private" },
+  { level: "public", title: "Public", sub: "me.privacy.public" },
+  { level: "instagram", title: "Public + Instagram", sub: "me.privacy.instagram" },
 ];
 
 function LevelIcon({ level }: { level: SocialLevel }) {
@@ -66,6 +57,7 @@ export function PrivacyLevels({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState<SocialLevel | null>(null);
+  const t = useT();
   const level = profile.social_level;
   // An older server says nothing: draw nothing rather than a guess.
   if (!level) return null;
@@ -82,7 +74,7 @@ export function PrivacyLevels({
     }
     setSaving(next);
     apiUpdateConsumerProfile(supabase, { social_level: next })
-      .catch((e) => toast.error(errMsg(e, "Couldn't change that.")))
+      .catch((e) => toast.error(errMsg(e, t("me.privacy.changeFailed"))))
       .finally(() => setSaving(null));
   };
 
@@ -95,7 +87,7 @@ export function PrivacyLevels({
         className={cn(rowClass, "hover:bg-muted relative w-full text-left transition")}
         data-profile-privacy={shown}
       >
-        <span className={labelClass}>Privacy</span>
+        <span className={labelClass}>{t("me.profile.field.privacy")}</span>
         <span className={cn(valueClass, "flex items-center truncate pr-6")}>
           {LEVELS.find((l) => l.level === shown)?.title}
         </span>
@@ -103,7 +95,7 @@ export function PrivacyLevels({
       </button>
       <LocalDialog open={open} onClose={() => setOpen(false)} ariaLabel="Privacy" fit>
         <div className="border-border flex h-14 shrink-0 items-center justify-between border-b pr-2 pl-5">
-          <h2 className="text-base font-semibold">Privacy</h2>
+          <h2 className="text-base font-semibold">{t("me.profile.field.privacy")}</h2>
           <button
             type="button"
             onClick={() => setOpen(false)}
@@ -121,9 +113,7 @@ export function PrivacyLevels({
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold">Private</span>
               <span className="text-muted-foreground type-label block">
-                {lock === "minor"
-                  ? "Profiles of guests under 18 are always private and don't see Social. This can't be changed."
-                  : "Save your year of birth to choose who sees you and to see Social."}
+                {lock === "minor" ? t("me.privacy.minor") : t("me.privacy.noBirthYear")}
               </span>
             </span>
           </div>
@@ -146,8 +136,8 @@ export function PrivacyLevels({
                   <span className="block text-sm font-semibold">{l.title}</span>
                   <span className="text-muted-foreground type-label block">
                     {l.level === "instagram" && !profile.instagram_handle
-                      ? `Add your Instagram first. ${l.sub}`
-                      : l.sub}
+                      ? `${t("me.privacy.instagramFirst")} ${t(l.sub)}`
+                      : t(l.sub)}
                   </span>
                 </span>
                 <Check

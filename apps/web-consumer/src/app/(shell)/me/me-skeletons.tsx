@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Skeleton, SkeletonLine } from "@/components/shared";
 import {
   IDENTITY_RING_CLASS,
@@ -87,7 +88,8 @@ export function SettingsRowSkeleton({
   toggle = false,
 }: {
   label?: string;
-  sub?: string;
+  /** Its words, or a catalog sentence (MeWords) on a server fallback. */
+  sub?: ReactNode;
   toggle?: boolean;
 }) {
   return (

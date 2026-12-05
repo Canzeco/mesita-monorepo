@@ -8,6 +8,8 @@ import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { ERROR_BOX_CLASS, INPUT_CLASS, PRIMARY_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn, errMsg } from "@/lib/utils";
 import { useGuestLanguage } from "@/i18n/GuestLanguageProvider";
+import { useT } from "@/i18n/useT";
+import { Trans } from "react-i18next";
 
 // VERIFY A PHONE (MESITA-5295, Pato 2026-11-30: "Google (ask for phone on
 // onboarding, optional, verification)"). The profile already holds the
@@ -45,6 +47,7 @@ export function PhoneVerify({
   const getSupabase = useLazyBrowserSupabase();
   // MESITA-5758: the per-number refusal reads in the guest's language.
   const { active: language } = useGuestLanguage();
+  const t = useT();
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
@@ -66,7 +69,7 @@ export function PhoneVerify({
   const verify = async () => {
     setError(null);
     if (code.length !== OTP_LENGTH) {
-      setError(`Enter the ${OTP_LENGTH}-digit code we texted you.`);
+      setError(t("me.phone.enterCode", { digits: OTP_LENGTH }));
       return;
     }
     setLoading(true);
@@ -74,7 +77,7 @@ export function PhoneVerify({
     const { error: verifyError } = await supabase.auth.verifyOtp({ phone, token: code, type: "phone_change" });
     if (verifyError) {
       setLoading(false);
-      setError(otpErrorMessage(verifyError));
+      setError(otpErrorMessage(verifyError, OTP_LENGTH, language));
       return;
     }
     // Re-save the same number: the reply carries phone_verified and every
@@ -91,16 +94,12 @@ export function PhoneVerify({
   return (
     <div className="flex flex-col gap-3" data-phone-verify="">
       <p className="type-body text-muted-foreground">
-        {sent ? (
-          <>
-            We texted a {OTP_LENGTH}-digit code to <span className="text-foreground font-semibold tabular-nums">{phone}</span>.
-          </>
-        ) : (
-          <>
-            We&apos;ll text a {OTP_LENGTH}-digit code to{" "}
-            <span className="text-foreground font-semibold tabular-nums">{phone}</span>.
-          </>
-        )}
+        <Trans
+          t={t}
+          i18nKey={sent ? "me.phone.texted" : "me.phone.willText"}
+          values={{ digits: OTP_LENGTH, phone }}
+          components={{ phone: <span className="text-foreground font-semibold tabular-nums" /> }}
+        />
       </p>
       {sent && (
         <input

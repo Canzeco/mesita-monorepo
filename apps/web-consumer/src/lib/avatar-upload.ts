@@ -44,16 +44,22 @@ function extForMime(mime: string): string | null {
   }
 }
 
-/** Returns an error message, or null when the file is allowed. */
-export function validateAvatarFile(file: File): string | null {
+/** Why a file is refused, as its catalog key under `me.photo` and the
+ *  values its sentence names (MESITA-5819), or null when it is allowed. */
+export function validateAvatarFile(
+  file: File,
+): { key: "type" | "tooLarge" | "empty"; values: { size?: string; max?: string } } | null {
   if (!ALLOWED_AVATAR_MIME_TYPES.has(file.type)) {
-    return "Unsupported file type. Use JPG, PNG, or WEBP.";
+    return { key: "type", values: {} };
   }
   if (file.size > MAX_SOURCE_BYTES) {
-    return `Photo is too large (${formatBytes(file.size)}). Max ${formatBytes(MAX_SOURCE_BYTES)}.`;
+    return {
+      key: "tooLarge",
+      values: { size: formatBytes(file.size), max: formatBytes(MAX_SOURCE_BYTES) },
+    };
   }
   if (file.size <= 0) {
-    return "That file looks empty. Pick another photo.";
+    return { key: "empty", values: {} };
   }
   return null;
 }
@@ -64,8 +70,10 @@ export async function uploadConsumerAvatar(
   userId: string,
   file: File,
 ): Promise<string> {
+  // useAvatarUpload refuses these first, in the guest's language; this is
+  // the last guard.
   const validationError = validateAvatarFile(file);
-  if (validationError) throw new Error(validationError);
+  if (validationError) throw new Error(`invalid photo: ${validationError.key}`);
 
   const shrunk = await resizeImageFile(file, {
     maxEdge: AVATAR_EDGE,

@@ -9,13 +9,18 @@ import { href } from "@/lib/routes/href";
 import { signHref } from "@/lib/anonymous";
 import { useViewer } from "@/lib/identity-context";
 import { useConsumerProfile } from "@/lib/use-consumer-profile";
+import { useT } from "@/i18n/useT";
 
 // ME › PHONE, ITS OWN PAGE (Pato, 2026-11-30, MESITA-5346: "phone must be a
 // modal on its own"), a cell beside Instagram on the Me grid. The card is
 // PhoneCard (MESITA-5295/5307): add, Verify by SMS, Change, Remove. It sat
 // under Profile's Save before. Optional, and never shown to other guests.
 
-const LINE = "Optional. Only you and Mesita see it.";
+/** The line under the card, in the guest's language (MESITA-5819). */
+function PhoneLine() {
+  const t = useT();
+  return <p className="text-muted-foreground type-label px-1">{t("me.phone.line")}</p>;
+}
 
 /** /me/phone: signed out goes to the sign-in and back here. */
 export function PhonePage() {
@@ -30,7 +35,7 @@ export function PhonePage() {
     <MeScreen title="Phone">
       <div className="flex flex-col gap-3">
         {profile ? <PhoneCard profile={profile} /> : <PhoneCardSkeleton />}
-        <p className="text-muted-foreground type-label px-1">{LINE}</p>
+        <PhoneLine />
       </div>
     </MeScreen>
   );
@@ -52,7 +57,7 @@ export function PhoneSkeleton() {
     <MeScreen title="Phone">
       <div className="flex flex-col gap-3">
         <PhoneCardSkeleton />
-        <p className="text-muted-foreground type-label px-1">{LINE}</p>
+        <PhoneLine />
       </div>
       <p role="status" className="sr-only">
         Loading phone

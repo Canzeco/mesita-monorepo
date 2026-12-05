@@ -22,6 +22,7 @@ import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { useAvatarUpload } from "@/lib/use-avatar-upload";
 import { useConsumerProfile } from "@/lib/use-consumer-profile";
 import { cn, errMsg, MIN_SIGNUP_AGE } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
 import {
   birthYearOf,
   birthYearOldEnough,
@@ -83,12 +84,13 @@ import {
 const SEX_OPTIONS = CONSUMER_SEXES;
 
 /** The fields' labels. */
+// Each label is its catalog key, read in the guest's language (MESITA-5819).
 const FIELD_LABEL = {
-  firstName: "First name",
-  lastName: "Last name",
-  sex: "Sex",
-  birthYear: "Year of birth",
-  privacy: "Privacy",
+  firstName: "me.profile.field.firstName",
+  lastName: "me.profile.field.lastName",
+  sex: "me.profile.field.sex",
+  birthYear: "me.profile.field.birthYear",
+  privacy: "me.profile.field.privacy",
 } as const;
 
 
@@ -133,12 +135,13 @@ export function EditProfileSheet() {
   // read the profile, and a failed read offers a retry instead of a skeleton
   // that never leaves.
   const { data: profile, error, reload } = useConsumerProfile();
+  const t = useT();
 
   if (!profile && error) {
     return (
       <div className="px-4 pt-4">
         <p className={cn(ERROR_BOX_CLASS, "rounded-xl text-sm")}>
-          Couldn&apos;t load your profile.
+          {t("me.profile.loadFailed")}
         </p>
         <Button className="mt-3 h-11 w-full" onClick={reload}>
           Try again
@@ -169,6 +172,7 @@ export function EditProfileSheet() {
  * /me/profile/loading.tsx draws this same one.
  */
 export function EditProfileSkeleton() {
+  const t = useT();
   return (
     <MeScreen title="Profile">
       <div className={TOP_ROW_CLASS}>
@@ -180,7 +184,7 @@ export function EditProfileSkeleton() {
         <div className={CARD_CLASS}>
           {Object.values(FIELD_LABEL).map((label) => (
             <div key={label} className={ROW_CLASS}>
-              <span className={ROW_LABEL_CLASS}>{label}</span>
+              <span className={ROW_LABEL_CLASS}>{t(label)}</span>
               <Skeleton className="h-4.5 w-28 rounded" />
             </div>
           ))}
@@ -197,6 +201,7 @@ export function EditProfileSkeleton() {
 
 function EditProfileForm({ profile }: { profile: ConsumerProfile }) {
   const supabase = useBrowserSupabase();
+  const t = useT();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const storedFirst = profile.first_name?.trim() ?? "";
   const storedLast = profile.last_name?.trim() ?? "";
@@ -224,8 +229,8 @@ function EditProfileForm({ profile }: { profile: ConsumerProfile }) {
   // "Saved" reads for 2 seconds, then the button goes back to grey Save.
   useEffect(() => {
     if (!saved) return;
-    const t = window.setTimeout(() => setSaved(false), SAVED_MS);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => setSaved(false), SAVED_MS);
+    return () => window.clearTimeout(timer);
   }, [saved]);
 
   async function save() {
@@ -233,15 +238,15 @@ function EditProfileForm({ profile }: { profile: ConsumerProfile }) {
     const first = tidyName(firstName);
     const last = tidyName(lastName);
     if (!first) {
-      setSaveError("Tell us your first name.");
+      setSaveError(t("me.profile.needFirst"));
       return;
     }
     if (!last) {
-      setSaveError("Add your last name too.");
+      setSaveError(t("me.profile.needLast"));
       return;
     }
     if (birthYear !== null && !birthYearOldEnough(birthYear)) {
-      setSaveError(`You must be at least ${MIN_SIGNUP_AGE} to use Mesita.`);
+      setSaveError(t("me.profile.tooYoung", { age: MIN_SIGNUP_AGE }));
       return;
     }
     setSaveError(null);
@@ -255,7 +260,7 @@ function EditProfileForm({ profile }: { profile: ConsumerProfile }) {
       });
       setSaved(true);
     } catch (e) {
-      setSaveError(errMsg(e, "Couldn't save your profile."));
+      setSaveError(errMsg(e, t("me.profile.saveFailed")));
     } finally {
       setSaving(false);
     }
@@ -354,17 +359,17 @@ function EditProfileForm({ profile }: { profile: ConsumerProfile }) {
       <div className={FIELDS_CLASS}>
         <div className={CARD_CLASS}>
           <SheetField
-            label={FIELD_LABEL.firstName}
+            label={t(FIELD_LABEL.firstName)}
             value={firstName}
             onChange={setFirstName}
-            placeholder="First name"
+            placeholder={t(FIELD_LABEL.firstName)}
             autoComplete="given-name"
           />
           <SheetField
-            label={FIELD_LABEL.lastName}
+            label={t(FIELD_LABEL.lastName)}
             value={lastName}
             onChange={setLastName}
-            placeholder="Last name"
+            placeholder={t(FIELD_LABEL.lastName)}
             autoComplete="family-name"
           />
           {/* A PICKER, NOT TWO PILLS (MESITA-4369, Pato 2026-11-18: "you
@@ -374,7 +379,7 @@ function EditProfileForm({ profile }: { profile: ConsumerProfile }) {
               legacy profile with no sex reads "Choose" and stores nothing
               until then. */}
           <label className={cn(ROW_CLASS, "relative")}>
-            <span className={ROW_LABEL_CLASS}>{FIELD_LABEL.sex}</span>
+            <span className={ROW_LABEL_CLASS}>{t(FIELD_LABEL.sex)}</span>
             <select
               value={sex}
               onChange={(e) => setSex(e.target.value)}
@@ -387,11 +392,11 @@ function EditProfileForm({ profile }: { profile: ConsumerProfile }) {
               )}
             >
               <option value="" disabled>
-                Choose
+                {t("me.profile.choose")}
               </option>
               {SEX_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {t(`me.profile.sex.${option.value}`)}
                 </option>
               ))}
             </select>
@@ -401,7 +406,7 @@ function EditProfileForm({ profile }: { profile: ConsumerProfile }) {
             />
           </label>
           <label className={cn(ROW_CLASS, "relative")}>
-            <span className={ROW_LABEL_CLASS}>{FIELD_LABEL.birthYear}</span>
+            <span className={ROW_LABEL_CLASS}>{t(FIELD_LABEL.birthYear)}</span>
             <select
               value={birthYear ?? ""}
               // A minor's year is what keeps them Private (MESITA-4850); the
@@ -418,7 +423,7 @@ function EditProfileForm({ profile }: { profile: ConsumerProfile }) {
               )}
             >
               <option value="" disabled>
-                Year
+                {t("me.profile.year")}
               </option>
               {birthYearOptions().map((y) => (
                 <option key={y} value={y}>

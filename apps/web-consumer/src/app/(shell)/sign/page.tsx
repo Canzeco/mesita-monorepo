@@ -1,10 +1,11 @@
 import { cache } from "react";
 import type { Metadata, ResolvingMetadata } from "next";
-import { GIFT_PREVIEW_PAGE_TIMEOUT_MS, giftLine, giftMetadata, giftSignTitle } from "@/lib/gift-link-card";
+import { GIFT_PREVIEW_PAGE_TIMEOUT_MS, giftLine, giftMetadata } from "@/lib/gift-link-card";
 import { redirect } from "next/navigation";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { SignOptions } from "@/components/auth/SignOptions";
+import { SignWords } from "@/components/auth/SignWords";
 import { appleSignInOn } from "@/lib/auth-providers";
 import { CoverAuthLayout } from "@/components/auth/CoverAuthLayout";
 import {
@@ -53,6 +54,10 @@ const readGift = cache(async (next: string | undefined) => {
   const amount = moneyLabel(preview.amount_cents, preview.currency);
   return {
     line: giftLine(amount, preview.placeName, preview.claimed),
+    // The line's parts, for the page to say in the sign-in language
+    // (MESITA-5819); `line` stays English, the link card's.
+    amount,
+    placeName: preview.placeName,
     // A claimed link says so (MESITA-4367).
     claimed: preview.claimed,
     // The link's card (MESITA-4363): the gift's token and its sender.
@@ -109,7 +114,7 @@ export default async function SignPage({ searchParams }: Params) {
       return (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
           <p className="text-foreground text-base font-semibold">
-            We couldn&apos;t load your account
+            <SignWords k="signIn.accountFailed" />
           </p>
           <a
             href={
@@ -151,26 +156,31 @@ export default async function SignPage({ searchParams }: Params) {
 
   return (
     <CoverAuthLayout
+      // IN THE SIGN-IN LANGUAGE (MESITA-5819): each line is a catalog key
+      // SignWords reads, the guest's language in the shell, else the
+      // browser's. "Pay" stays English (the glossary).
       headline={
-        payPlaceName
-          ? `Pay at ${payPlaceName}`
-          : gift
-            ? "Credit from a friend"
-            : intent.headline
+        payPlaceName ? (
+          <SignWords k="signIn.payHeadline" values={{ place: payPlaceName }} />
+        ) : gift ? (
+          <SignWords k="signIn.gift.headline" />
+        ) : (
+          <SignWords k={intent.headlineKey} />
+        )
       }
       title={
-        payPlaceName
-          ? `Sign in to pay at ${payPlaceName}`
-          : gift
-            ? giftSignTitle(gift)
-            : intent.title
+        payPlaceName ? (
+          <SignWords k="signIn.payTitle" values={{ place: payPlaceName }} />
+        ) : gift ? (
+          <SignWords
+            k={`signIn.gift.${gift.claimed ? "claimed" : "open"}${gift.placeName ? "" : "NoPlace"}`}
+            values={{ amount: gift.amount, place: gift.placeName ?? "" }}
+          />
+        ) : (
+          <SignWords k={intent.titleKey ?? "signIn.valueLine"} />
+        )
       }
-      footer={
-        <>
-          By continuing you accept the Terms and Privacy Policy. SMS rates may
-          apply.
-        </>
-      }
+      footer={<SignWords k="signIn.terms" />}
     >
       <SignOptions
         redirectAfter={consumerAuthDestination(next ?? undefined)}

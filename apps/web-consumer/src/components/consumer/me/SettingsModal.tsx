@@ -24,6 +24,7 @@ import { SettingsFaqs } from "@/components/consumer/me/SettingsFaqs";
 import { Skeleton, SkeletonLine } from "@/components/shared";
 import { href } from "@/lib/routes/href";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
 
 // Only rows that do something. Push, Location, Language and Default location
 // saved to localStorage and nothing read them; Export my data was a mailto;
@@ -77,6 +78,7 @@ export function SettingsFrame({
   signOut: ReactNode;
   children?: ReactNode;
 }) {
+  const t = useT();
   return (
     <MeScreen title="Settings">
       <div className="flex flex-col gap-4">
@@ -89,7 +91,7 @@ export function SettingsFrame({
             tint="muted"
             href={href("meIntegrations")}
             label="Integrations"
-            sub="Calendar and MCP"
+            sub={t("me.settings.integrationsSub")}
           />
         </SettingsGroup>
         <SettingsGroup title="Account">{account}</SettingsGroup>
@@ -121,6 +123,9 @@ export function SignOutRowSkeleton() {
 }
 
 export function SettingsModal() {
+  // The rows' lines read in the guest's language (MESITA-5819); their
+  // labels and the group titles are navigation and stay English.
+  const t = useT();
   return (
     <SettingsFrame
       account={
@@ -137,7 +142,7 @@ export function SettingsModal() {
             tint="muted"
             href={href("meSettingsRefunds")}
             label="Refunds"
-            sub="Money returned to you"
+            sub={t("me.settings.refundsSub")}
           />
         </>
       }
@@ -148,7 +153,7 @@ export function SettingsModal() {
             tint="muted"
             href={href("meSettingsContact")}
             label="Contact"
-            sub="Talk to a person"
+            sub={t("me.settings.contactSub")}
           />
           <RowDivider />
           <SettingsLinkRow
@@ -156,7 +161,7 @@ export function SettingsModal() {
             tint="muted"
             href={href("meSettingsFeedback")}
             label="Send feedback"
-            sub="Tell us what to fix"
+            sub={t("me.settings.feedbackSub")}
           />
         </>
       }

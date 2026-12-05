@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/shared";
 import { ICON_CHIP_CLASS } from "@/components/consumer/me/settings-rows";
 import { CountBubble } from "@/components/consumer/CountBubble";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
 
 // ─── The destination grid (MESITA-1628) ────────────────────────────────────
 //
@@ -64,7 +65,9 @@ const DEST_CHIP = cn(ICON_CHIP_CLASS, "bg-muted text-foreground");
 /** The title over the summary, the tile's and its skeleton's: the words are
  *  fixed (hub-tiles.tsx), so the loading tile prints them too and a summary
  *  wraps where the page's does (Pato, MESITA-2701: "the placeholders must be
- *  similar to the page you are loading, like the sizes"). */
+ *  similar to the page you are loading, like the sizes"). The summary is a
+ *  catalog key read in the guest's language (MESITA-5819); the title stays
+ *  English, it names the page. */
 function TileText({
   shape,
   title,
@@ -76,6 +79,7 @@ function TileText({
   summary: string;
   soon?: boolean;
 }) {
+  const t = useT();
   if (shape === "cell") {
     // The title alone, centred and `truncate`d: a long one ends in "…" at
     // 320px rather than pushing the grid. A Soon cell says so beside it.
@@ -95,7 +99,7 @@ function TileText({
         {title}
       </span>
       <span className="text-muted-foreground mt-0.5 block text-xs leading-snug">
-        {summary}
+        {t(summary)}
       </span>
     </span>
   );
@@ -140,7 +144,7 @@ export function DestTile({
   shape: DestShape;
   Icon: LucideIcon;
   title: string;
-  /** THREE WORDS OR FEWER — see the note above. */
+  /** THREE WORDS OR FEWER — see the note above; its catalog key. */
   summary: string;
   href: string;
   /** Opens nothing yet: no link, a Soon pill beside the title. */
@@ -148,6 +152,7 @@ export function DestTile({
   /** The box's state (MESITA-3885), its count on the icon (MESITA-4875). */
   state?: TileState;
 }) {
+  const t = useT();
   if (soon) {
     return (
       <div
@@ -169,7 +174,7 @@ export function DestTile({
       // A grid cell shows its title only; its name says the summary too.
       aria-label={
         shape === "cell"
-          ? `${title}, ${state?.label ?? summary}`
+          ? `${title}, ${state?.label ?? t(summary)}`
           : undefined
       }
       className={cn(
