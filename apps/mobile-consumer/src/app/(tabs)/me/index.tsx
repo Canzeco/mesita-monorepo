@@ -13,13 +13,14 @@ export default function Route() {
   // account that has one, the rest of the profile (the web's /sign, MESITA-5522).
   const { signedIn } = useGate();
   const sent = (phone: string) => router.push({ pathname: "/sign-in/code", params: { phone } });
-  const go = (path: "/me/welcome" | "/me/profile" | "/me/phone" | "/me/instagram" | "/me/notifications" | "/me/tickets" | "/me/card" | "/me/plan" | "/me/settings") =>
+  const go = (path: "/me/welcome" | "/me/partners" | "/me/profile" | "/me/phone" | "/me/instagram" | "/me/notifications" | "/me/tickets" | "/me/card" | "/me/plan" | "/me/settings") =>
     router.push(path);
   return (
     <MeScreen
       signIn={signedIn ? <OnboardingScreen /> : <PhoneScreen onSent={sent} />}
       nav={{
         onWelcome: () => go("/me/welcome"),
+        onPartners: () => go("/me/partners"),
         onProfile: () => go("/me/profile"),
         onPhone: () => go("/me/phone"),
         onInstagram: () => go("/me/instagram"),

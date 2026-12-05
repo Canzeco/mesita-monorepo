@@ -24,5 +24,26 @@
     "language": "Language",
     "deviceLanguage": "Device language",
     "languageNotSaved": "Couldn't save your language"
+  },
+  "mePartners": {
+    "headline": "Bring restaurants to Mesita. Earn 30%.",
+    "deal": "Share your code with the places you love. When a restaurant joins Mesita or buys a plan with it, the place pays 10% less and you earn 30% of what it pays.",
+    "placeGets": "The place saves",
+    "youEarn": "You earn",
+    "howTitle": "How it works",
+    "stepStripe": "Connect Stripe so we can pay you.",
+    "stepCode": "Choose your code: a word of your own.",
+    "stepShare": "Share it with restaurants and in your posts.",
+    "fineprint": "Your 30% reaches your Stripe account when the place pays; Stripe sends it on to your bank.",
+    "join": "Join on partners.mesita.ai",
+    "openConsole": "Open partners.mesita.ai",
+    "yourCode": "Your code",
+    "copy": "Copy",
+    "copied": "Copied",
+    "offTitle": "Partners opens soon",
+    "offLine": "Come back here to join the program.",
+    "errorTitle": "Couldn't load Partners",
+    "errorLine": "Check your connection and try again.",
+    "retry": "Try again"
   }
 }

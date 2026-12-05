@@ -16,6 +16,7 @@ import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { listTickets } from "../hub";
+import { usePartnerStanding } from "../partners";
 import { welcomeMissing } from "../welcome";
 
 export type MeState =
@@ -26,6 +27,7 @@ export type MeState =
 
 export type MeNav = {
   onWelcome: () => void;
+  onPartners: () => void;
   onProfile: () => void;
   onPhone: () => void;
   onInstagram: () => void;
@@ -37,7 +39,7 @@ export type MeNav = {
   onSettings: () => void;
 };
 
-type Tile = { key: keyof MeNav; label: string; icon: IconName };
+type Tile = { key: keyof MeNav; label: string; icon: IconName; summary?: string };
 
 /** WELCOME (Genesis C2, MESITA-5748, the web's meHubGrid): a cell of the
  *  grid, first while its three-item list is open, last before Settings once
@@ -58,9 +60,20 @@ const TILES: Tile[] = [
 ];
 const SETTINGS: Tile = { key: "onSettings", label: "Settings", icon: "settings" };
 
-/** The grid in the order this guest sees. */
-export function meTiles(welcomeDone: boolean): Tile[] {
-  return welcomeDone ? [...TILES, WELCOME, SETTINGS] : [WELCOME, ...TILES, SETTINGS];
+/** PARTNERS (Genesis I4, MESITA-5790, the web's ME_HUB_PARTNERS): a row
+ *  across both columns, under the pair that holds Instagram, shown only
+ *  while the server's genesis_partners is on. "Partners" stays English. */
+export const PARTNERS: Tile = { key: "onPartners", label: "Partners", icon: "hand-coins", summary: "Earn 30% commission" };
+
+/** The grid in the order this guest sees; with Partners, the row sits
+ *  after Instagram's pair so every other row stays a pair (the web's
+ *  meHubEntries). */
+export function meTiles(welcomeDone: boolean, partners: boolean = false): Tile[] {
+  const tiles = welcomeDone ? [...TILES, WELCOME, SETTINGS] : [WELCOME, ...TILES, SETTINGS];
+  if (!partners) return tiles;
+  const instagram = tiles.findIndex((tile) => tile.key === "onInstagram");
+  const at = instagram + 1 + ((instagram + 1) % 2);
+  return [...tiles.slice(0, at), PARTNERS, ...tiles.slice(at)];
 }
 
 /** Me: the name and Class, then the web's ten cells. Signed out, the tab is Sign. */
@@ -71,6 +84,8 @@ export function MeScreen({ signIn, nav }: { signIn: ReactNode; nav: MeNav }) {
   const unseen = useUnseenCount(member);
   // The same read as Tickets, by the same key: a box and its page share it.
   const tickets = useQuery({ queryKey: ["tickets"], queryFn: ({ signal }) => listTickets(signal), enabled: member });
+  // Partners shows only once the server answers the program is on.
+  const partners = usePartnerStanding(member).data?.on === true;
 
   const state = (): MeState => {
     if (!member) return { kind: "anonymous" };
@@ -92,7 +107,7 @@ export function MeScreen({ signIn, nav }: { signIn: ReactNode; nav: MeNav }) {
     onWelcome: welcomeLeft ?? 0,
   };
 
-  return <MeView state={state()} signIn={signIn} nav={nav} badges={badges} welcomeDone={welcomeLeft === 0} onRetry={() => void profile.refetch()} />;
+  return <MeView state={state()} signIn={signIn} nav={nav} badges={badges} welcomeDone={welcomeLeft === 0} partners={partners} onRetry={() => void profile.refetch()} />;
 }
 
 export function MeView({
@@ -101,6 +116,7 @@ export function MeView({
   nav,
   badges = {},
   welcomeDone = false,
+  partners = false,
   onRetry,
 }: {
   state: MeState;
@@ -109,6 +125,8 @@ export function MeView({
   badges?: Partial<Record<keyof MeNav, number>>;
   /** The Welcome list is complete: its cell goes last and wears a check. */
   welcomeDone?: boolean;
+  /** The server's Partners program is on: its row joins the grid. */
+  partners?: boolean;
   onRetry?: () => void;
 }) {
   const t = useT();
@@ -167,7 +185,7 @@ export function MeView({
             </Pressable>
           </View>
           <View style={styles.grid}>
-            {meTiles(welcomeDone).map((tile) => (
+            {meTiles(welcomeDone, partners).map((tile) => (
               <Pressable
                 key={tile.label}
                 testID={`me-tile-${tile.label}`}
@@ -182,12 +200,19 @@ export function MeView({
                         : tile.label
                 }
                 onPress={nav?.[tile.key]}
-                style={({ pressed }) => [styles.tile, pressed && pressedStyle]}
+                style={({ pressed }) => [styles.tile, tile.summary ? styles.row : null, pressed && pressedStyle]}
               >
                 <View style={styles.chip}>
                   <Icon strokeWidth={2.25} name={tile.icon} size={18} />
                 </View>
-                <Text role="label" numberOfLines={1} style={styles.tileLabel}>{tile.label}</Text>
+                {tile.summary ? (
+                  <View style={styles.tileLabel}>
+                    <Text role="label" numberOfLines={1}>{tile.label}</Text>
+                    <Text role="caption" tone="muted" numberOfLines={1}>{tile.summary}</Text>
+                  </View>
+                ) : (
+                  <Text role="label" numberOfLines={1} style={styles.tileLabel}>{tile.label}</Text>
+                )}
                 {(badges[tile.key] ?? 0) > 0 ? (
                   <View style={styles.badge}>
                     <Text role="caption" tone="onInk">{badges[tile.key]}</Text>
@@ -288,6 +313,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   tileLabel: { flex: 1 },
+  /** A row across both columns (Partners, MESITA-5790). */
+  row: { width: "100%", flexBasis: "100%" },
   doneBadge: { width: 20, height: 20, borderRadius: 10, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   badge: {
     minWidth: 20,

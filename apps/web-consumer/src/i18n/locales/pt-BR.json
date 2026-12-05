@@ -419,5 +419,26 @@
     "openStripeFailed": "O Stripe não conseguiu abrir seu painel agora. Tente de novo em um minuto.",
     "transfersTitle": "Transferências para o seu Stripe",
     "transfersEmpty": "Cada comissão que a Mesita envia para sua conta Stripe aparece aqui."
+  },
+  "mePartners": {
+    "headline": "Traga restaurantes para o Mesita. Ganhe 30%.",
+    "deal": "Compartilhe seu código com os lugares que você ama. Quando um restaurante entra no Mesita ou compra um plano com ele, o lugar paga 10% menos e você ganha 30% do que ele paga.",
+    "placeGets": "O lugar economiza",
+    "youEarn": "Você ganha",
+    "howTitle": "Como funciona",
+    "stepStripe": "Conecte o Stripe para recebermos seu pagamento.",
+    "stepCode": "Escolha seu código: uma palavra sua.",
+    "stepShare": "Compartilhe com restaurantes e nos seus posts.",
+    "fineprint": "Seus 30% chegam à sua conta Stripe quando o lugar paga; o Stripe envia ao seu banco.",
+    "join": "Participe em partners.mesita.ai",
+    "openConsole": "Abrir partners.mesita.ai",
+    "yourCode": "Seu código",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "offTitle": "Partners abre em breve",
+    "offLine": "Volte aqui para entrar no programa.",
+    "errorTitle": "Não foi possível carregar Partners",
+    "errorLine": "Verifique sua conexão e tente novamente.",
+    "retry": "Tentar novamente"
   }
 }
