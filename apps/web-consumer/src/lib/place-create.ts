@@ -25,6 +25,8 @@ export const START_REFUSED: Record<string, string> = {
   too_many_open:
     "You have a few payments still open. Finish one, or wait 30 minutes, then try again.",
   slow_down: "Too many tries from this network. Try again in an hour.",
+  create_quota_exceeded:
+    "You've reached the daily limit for adding new places. Try again tomorrow.",
   invalid: "Couldn't start this payment. Try again.",
   stripe_unavailable: "Payments aren't available right now. Try again soon.",
   network: "Couldn't reach Mesita. Check your connection and try again.",
