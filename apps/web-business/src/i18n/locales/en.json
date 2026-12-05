@@ -116,7 +116,8 @@
     "madeIn": "Made in Monterrey · © Mesita",
     "googleOnly": "Google accounts only",
     "signingIn": "Signing you in…",
-    "signingInSub": "Finding your places on Mesita."
+    "signingInSub": "Finding your places on Mesita.",
+    "startFailed": "Couldn't start Google sign-in. Try again."
   },
   "places": {
     "subNew": "Find your place and prove it's yours. Then you open its profile and set up how guests prepay.",

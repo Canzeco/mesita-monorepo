@@ -116,7 +116,8 @@
     "madeIn": "Hecho en Monterrey · © Mesita",
     "googleOnly": "Solo cuentas de Google",
     "signingIn": "Iniciando sesión…",
-    "signingInSub": "Buscando tus lugares en Mesita."
+    "signingInSub": "Buscando tus lugares en Mesita.",
+    "startFailed": "No pudimos abrir el inicio de sesión con Google. Inténtalo de nuevo."
   },
   "places": {
     "subNew": "Encuentra tu lugar y demuestra que es tuyo. Después abres su perfil y configuras cómo prepagan tus clientes.",
