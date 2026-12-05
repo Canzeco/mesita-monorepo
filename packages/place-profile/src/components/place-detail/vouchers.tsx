@@ -10,7 +10,7 @@ import { usePlaceProfileLocale, usePlaceProfileT } from "../../i18n";
 import { cn } from "../../lib/cn";
 import { moneyLabel } from "../../lib/money";
 import { checkoutLines, CREDIT_RULES, CREDITS_FOOTER, IN_PERSON } from "../../lib/credits-help";
-import { ALWAYS_SHOWN, bonusAfterSec, bonusLandsWords, bonusWaitWords, offerLockWord, offerReasonWord, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords, VOUCHER_TONE } from "../../lib/offers";
+import { ALWAYS_SHOWN, bonusAfterSec, bonusLandsWords, bonusWaitWords, offerLockWord, offerReasonWord, offerWelcomeMissing, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords, VOUCHER_TONE, welcomeMissingWords } from "../../lib/offers";
 import { MONEY_VOUCHER_KEYS, moneyState, type MoneyVoucherKey, NOT_YET_SELLABLE, type VoucherReason } from "../../money-state";
 import type { PlaceDetail, VoucherCatalogLine } from "../../place-detail";
 
@@ -297,9 +297,12 @@ function offerRules(money: PlaceDetail["money"]) {
   // phone's words too (lib/offers). A row the client locks while the server
   // sells it reads its client-side reason in the same words (MESITA-5719).
   const lockWord = (k: MoneyVoucherKey): string => offerLockWord(money, k) ?? offerReasonWord(unavailable[k]);
+  // MESITA-5785: Welcome locked only for what the guest still lacks; the
+  // row names it and links to Me › Welcome.
+  const welcomeMissing = (k: MoneyVoucherKey) => offerWelcomeMissing(money, k);
   // The place's credit in one line (MESITA-5599); null draws no line.
   const creditLine = placeCreditWords(money?.place_credit, money?.currency ?? "mxn");
-  return { unavailable, dim, buyable, show, stockOf, maxQty, soldOutAll, lockWord, creditLine };
+  return { unavailable, dim, buyable, show, stockOf, maxQty, soldOutAll, lockWord, welcomeMissing, creditLine };
 }
 
 /** How a voucher stands on the Offers page for this guest (MESITA-4603). */
@@ -826,6 +829,7 @@ function PrepaySection({
   const { loading, dim, buyable, catalog, currency, stockOf } = co;
   // The pay button reads in the guest's language (MESITA-5650).
   const t = usePlaceProfileT();
+  const locale = usePlaceProfileLocale();
   // MESITA-5300: the place sold all its credit; the rows stay, each Sold out.
   const notice = co.notice ?? (co.soldOutAll ? "This place has sold all its credit for now." : null);
   if (!loading && products.length === 0) {
@@ -879,7 +883,12 @@ function PrepaySection({
             const stock = stockOf(p.key);
             const soldOut = stock?.state === "sold_out";
             const blocked = !loading && !can;
-            const why = blocked && !soldOut ? co.lockWord(p.key) : "";
+            // WELCOME NAMES WHAT IS MISSING (MESITA-5785): "Verify your
+            // phone and add a photo to unlock", in the guest's language; the
+            // row opens Me › Welcome when the host wires it.
+            const missing = blocked && !soldOut ? co.welcomeMissing(p.key) : null;
+            const why = missing ? (welcomeMissingWords(missing, locale) ?? "") : blocked && !soldOut ? co.lockWord(p.key) : "";
+            const toWelcome = missing && actions?.onOpenWelcome ? actions.onOpenWelcome : null;
             // The rule: Welcome keeps "Only one per guest"; the others say
             // nothing while they fit (Pato, 2026-12-01, MESITA-5362: "Yes,
             // drop it"; "Few left" went with MESITA-5583, Genesis B4).
@@ -911,7 +920,7 @@ function PrepaySection({
                       Sold out
                     </span>
                   ) : blocked ? (
-                    <span className="text-foreground text-xs font-semibold" data-voucher-why>
+                    <span className={cn("text-foreground text-xs font-semibold", toWelcome && "underline underline-offset-2")} data-voucher-why {...(missing ? { "data-welcome-missing": missing.join(" ") } : {})}>
                       {why.replace(/\.$/, "")}
                     </span>
                   ) : rules.length ? (
@@ -947,6 +956,10 @@ function PrepaySection({
                     className="flex min-h-16 w-full items-stretch gap-2.5 text-left"
                     data-offer-pick
                   >
+                    {row}
+                  </button>
+                ) : toWelcome ? (
+                  <button type="button" onClick={toWelcome} className="flex min-h-16 w-full items-stretch gap-2.5 text-left" data-welcome-link>
                     {row}
                   </button>
                 ) : (
