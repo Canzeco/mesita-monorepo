@@ -27,6 +27,8 @@ import {
   apiListVouchers,
   BUY_REFUSAL,
   buyRefusalAction,
+  earlierCheckLine,
+  earlierPaidLine,
   isDefinitiveRefusal,
   isServerAnswer,
 } from "@/lib/api/wallet";
@@ -595,8 +597,13 @@ export function usePlaceVouchers(
       let bankChecked = false;
       try {
         let r = await apiBuyVoucher(getSupabase(), args);
+        // MESITA-5906: a resumed purchase is charged on the card it opened
+        // with; the answer names it, and the guest reads it before the check.
+        const charged = r.earlier === true ? r.charged_card : undefined;
         if (r.card.status === "requires_action") {
           bankChecked = true;
+          const checking = earlierCheckLine(charged);
+          if (checking) toast(checking);
           if ((await runBankCheck(r.card)) === "unavailable") {
             toast("Couldn't open the bank check. Try again.", {
               tone: "error",
@@ -613,7 +620,7 @@ export function usePlaceVouchers(
           // same vouchers (one this page left undecided, or one the server
           // resumed after a reload) that went through meanwhile. Not a fresh
           // charge: the receipt shows it, and this line says so.
-          if (replayed || r.earlier === true) toast(BUY_REFUSAL.earlier_paid);
+          if (replayed || r.earlier === true) toast(earlierPaidLine(charged ?? r.charged_card));
           // The funnel's paid side (MESITA-4375): every voucher of the basket.
           trackEvent(getSupabase(), "voucher_paid", {
             place_id: placeId,

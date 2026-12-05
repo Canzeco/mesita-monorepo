@@ -12,7 +12,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AccountRow } from "../business/payments.ts";
 import type { PurchaseCardRow, PurchaseStore } from "./purchase-pi.ts";
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
-import { openVoucherCard } from "./voucher-card.ts";
+import { chargedCardOf, openVoucherCard } from "./voucher-card.ts";
 
 const PLACE = "00000000-0000-4000-8000-0000000a5848";
 const GUEST = "00000000-0000-4000-8000-0000000b5848";
@@ -131,8 +131,9 @@ Deno.test("a new request_id while the same voucher is at the bank check resumes 
   assertEquals(res.purchase_id, TWIN);
   assertEquals(res.earlier, true);
   assertEquals(res.card.status, "requires_action");
-  // Only a read of the twin's PaymentIntent: never a POST.
-  assertEquals(calls, ["GET payment_intents/pi_twin"]);
+  // Only reads of the twin's PaymentIntent (its step, then its card,
+  // MESITA-5906): never a POST.
+  assertEquals(calls, ["GET payment_intents/pi_twin", "GET payment_intents/pi_twin"]);
   assertEquals(s.log, []);
 });
 
@@ -140,13 +141,16 @@ Deno.test("a new request_id while the purchase is under review and never paid an
   const { admin } = fakeAdmin(TWIN_ANSWER);
   const s = fakeStore(twinRow({ status: "needs_review", paid_at: null }));
   const { stripe, calls } = fakeStripe(() => {
-    throw new Error("no Stripe call");
+    throw new Error("Stripe is down");
   });
   const res = await tap(admin, stripe, s.store);
   assert(res.ok && "card" in res);
   assertEquals(res.card, { status: "processing", payment_intent_id: "pi_twin" });
   assertEquals(res.earlier, true);
-  assertEquals(calls, []);
+  // MESITA-5906: the one call is the read of the card it charges; a failed
+  // read names no card and changes nothing else.
+  assertEquals(calls, ["GET payment_intents/pi_twin"]);
+  assertEquals(res.charged_card, undefined);
   assertEquals(s.log, []);
 });
 
@@ -210,4 +214,29 @@ Deno.test("the guest's own request_id again is no twin: no `earlier` on its answ
   const res = await tap(withRequestRead, stripe, s.store);
   assertEquals(res.ok === false && res.code, "in_progress");
   assertEquals(calls, []);
+});
+
+// MESITA-5906: a twin opened with one card and resumed by a tap with another
+// is charged on the first; the answer names that card.
+Deno.test("a resumed twin names the card it charges, not the card this tap chose", async () => {
+  const { admin } = fakeAdmin(TWIN_ANSWER);
+  const s = fakeStore(twinRow());
+  const { stripe } = fakeStripe(() => ({
+    id: "pi_twin",
+    status: "requires_action",
+    client_secret: "pi_twin_secret",
+    payment_method: { id: "pm_clone", card: { brand: "visa", last4: "4242" } },
+  }));
+  const res = await tap(admin, stripe, s.store);
+  assert(res.ok && "card" in res);
+  assertEquals(res.earlier, true);
+  assertEquals(res.charged_card, { brand: "visa", last4: "4242" });
+  assertEquals(s.log, []);
+});
+
+Deno.test("chargedCardOf: an expanded card's brand and last four; anything else names none", () => {
+  assertEquals(chargedCardOf({ payment_method: { card: { brand: "mastercard", last4: "0005" } } }), { brand: "mastercard", last4: "0005" });
+  assertEquals(chargedCardOf({ payment_method: "pm_x" }), null);
+  assertEquals(chargedCardOf({ payment_method: { card: { brand: "visa", last4: "42" } } }), null);
+  assertEquals(chargedCardOf(null), null);
 });

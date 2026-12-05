@@ -1,5 +1,5 @@
 import type { PrepayStatus } from "./api";
-import { buyAnswerEarlier, buyAttemptClosed, buyAttemptKey, buyAttempts, buyStatusEnd, waitForPurchase } from "./buy-attempt";
+import { buyAnswerEarlier, buyAttemptClosed, buyAttemptKey, buyAttempts, buyStatusEnd, EARLIER_WENT_THROUGH, earlierWentThroughMessage, waitForPurchase } from "./buy-attempt";
 
 // MESITA-5645 (money): "processing" is not bought. An undecided purchase
 // keeps its request id, so a second tap, also after the buy screen was left,
@@ -116,4 +116,11 @@ test("a try that ended undecided holds the attempt: the next tap's success is th
   // A new attempt after the end starts unheld.
   buyAttempts.end(KEY);
   expect(buyAttempts.take(KEY, newId).held).toBe(false);
+});
+
+// MESITA-5906 (money): a purchase resumed from another card is charged on the
+// card it opened with; the guest is told which.
+test("an earlier purchase names the card it charged, when the server named it", () => {
+  expect(earlierWentThroughMessage({ brand: "visa", last4: "4242" })).toContain("VISA •••• 4242");
+  expect(earlierWentThroughMessage(null)).toBe(EARLIER_WENT_THROUGH.message);
 });

@@ -46,12 +46,13 @@
 //           expected_cents, so an old door ignores the field) }
 // Response: { ok: true, purchase_id, card: { status: succeeded | processing |
 //   requires_action, payment_intent_id, client_secret?, stripe_account?,
-//   publishable_key? }, earlier?: true }
+//   publishable_key? }, earlier?: true, charged_card?: { brand, last4 } }
 // MESITA-5848, ONE OPEN PURCHASE PER GUEST, PLACE AND VOUCHER: a new
 // request_id while the guest's purchase of the same vouchers at the place is
 // still being paid or under review (never paid) opens nothing: the answer is
 // that purchase's (`purchase_id` is its id, `earlier: true`), resumed as a
-// replay would. One paid another way (express vs card) answers 409
+// replay would, with `charged_card` (MESITA-5906): the card that purchase
+// charges, which may not be this tap's card_pm_id. One paid another way (express vs card) answers 409
 // in_progress. A closed purchase never counts: the same voucher can be
 // bought again on purpose.
 // Refusals (stable `code`):

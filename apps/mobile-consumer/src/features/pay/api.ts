@@ -412,7 +412,12 @@ type VoucherBuy = {
 /** Buys one voucher with a saved card. The same request id never charges
  *  twice (consumer-voucher-buy). `origin` "pay_bill" marks the bill's
  *  offer; the Offers page sends none (MESITA-5430). */
-export function buyVoucher(args: VoucherBuy & { origin?: "pay_bill" }): Promise<{ purchaseId: string; card: PrepayCardStep; earlier: boolean }> {
+/** MESITA-5906: the card a resumed purchase is charged on. */
+export type ChargedCard = { brand: string; last4: string };
+
+export function buyVoucher(
+  args: VoucherBuy & { origin?: "pay_bill" },
+): Promise<{ purchaseId: string; card: PrepayCardStep; earlier: boolean; chargedCard: ChargedCard | null }> {
   const body: Record<string, unknown> = {
     place_id: args.placeId,
     request_id: args.requestId,
@@ -421,17 +426,23 @@ export function buyVoucher(args: VoucherBuy & { origin?: "pay_bill" }): Promise<
   };
   if (args.origin) body.origin = args.origin;
   // `earlier` (MESITA-5848): the server resumed the guest's open purchase of
-  // this voucher instead of opening a second one.
+  // this voucher instead of opening a second one; `charged_card`
+  // (MESITA-5906): the card that purchase charges, which may not be this one.
   return callEdge(
     "consumer-voucher-buy",
     body,
-    z.object({ purchase_id: z.string(), card: cardStepSchema, earlier: z.boolean().catch(false) }),
+    z.object({
+      purchase_id: z.string(),
+      card: cardStepSchema,
+      earlier: z.boolean().catch(false),
+      charged_card: z.object({ brand: z.string(), last4: z.string().regex(/^\d{4}$/) }).nullable().optional().catch(null),
+    }),
     { mutation: true },
-  ).then((answer) => ({ purchaseId: answer.purchase_id, card: answer.card, earlier: answer.earlier }));
+  ).then((answer) => ({ purchaseId: answer.purchase_id, card: answer.card, earlier: answer.earlier, chargedCard: answer.charged_card ?? null }));
 }
 
 /** Buys one voucher from the bill's Payment step. */
-export function buyBillPrepay(args: VoucherBuy): Promise<{ purchaseId: string; card: PrepayCardStep; earlier: boolean }> {
+export function buyBillPrepay(args: VoucherBuy): Promise<{ purchaseId: string; card: PrepayCardStep; earlier: boolean; chargedCard: ChargedCard | null }> {
   return buyVoucher({ ...args, origin: "pay_bill" });
 }
 
