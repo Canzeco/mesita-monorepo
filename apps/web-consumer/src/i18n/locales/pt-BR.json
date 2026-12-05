@@ -209,5 +209,11 @@
     "tooManyCodes_one": "Você pediu códigos demais para este número. Tente de novo em {{count}} minuto.",
     "tooManyCodes_other": "Você pediu códigos demais para este número. Tente de novo em {{count}} minutos.",
     "tooManyCodesLater": "Você pediu códigos demais para este número. Tente de novo em uma hora."
+  },
+  "social": {
+    "newPosts_one": "{{count}} nova publicação",
+    "newPosts_other": "{{count}} novas publicações",
+    "checking": "Procurando novas publicações",
+    "upToDate": "Tudo em dia"
   }
 }
