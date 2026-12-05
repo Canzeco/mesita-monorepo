@@ -8,7 +8,8 @@ import { TEST_BAND_TEXT } from "@mesita/place-profile/lib/test-band";
 import { type CancelWhy, closeBill, getBill, keepBillStaff, openBill, readBillStaff, receiveBill, SCAN_NEEDED, sendBill, unreceiveBill, signIn as signInBy, type BillRead, type BillState, type Refused, type Staff } from "@/lib/bill-api";
 import { BillEntry, TimerOutcome, WaiterSteps } from "@/components/BillEntry";
 import { Bones } from "@/components/Bones";
-import { CANCEL_FAILED, CANCEL_WAIT_MS, CancelPicker, cancelWords, CancelX, reasonLabel, type Clock, clockOf, TicketTimer, withinMs } from "@/components/TicketClock";
+import { CANCEL_FAILED, CANCEL_WAIT_MS, CancelPicker, CancelX, liveWords, reasonLabel, ReconnectingLine, type Clock, clockOf, TicketTimer, withinMs } from "@/components/TicketClock";
+import { billTopicOrNull, LISTEN_READ_MS, useBillLive } from "@/lib/bill-live";
 import { UserIcon, XIcon } from "@/components/icons";
 
 // THE WAITER'S BILL (MESITA-4823), by its state:
@@ -24,6 +25,11 @@ import { UserIcon, XIcon } from "@/components/icons";
 //
 // Every live screen but confirming shows the ticket's 10-minute clock and its
 // ✕ (MESITA-5236); the clock is the server's, counted with its skew.
+//
+// LISTENING (MESITA-5812): when the read answers a `topic`, the page joins it
+// (useBillLive) and re-reads on every change; the fast poll is not started,
+// one read every 5 s stays (the safety net and the waiter's heartbeat). No
+// topic, or the join failing: the poll as before.
 //
 // The tip is never picked for the guest: None until the waiter asks. The
 // waiter never reads the guest's name or balance. Every peso is the server's.
@@ -47,6 +53,7 @@ export function BillScreen({ billId }: { billId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [clock, setClock] = useState<Clock | null>(null);
+  const [readAt, setReadAt] = useState(0);
   const reads = useRef(0);
   const [finished, setFinished] = useState(false);
   // A bill that just changed is not received by a tap already on its way.
@@ -118,18 +125,25 @@ export function BillScreen({ billId }: { billId: string }) {
       setTimeout(() => setNow(Date.now()), 1050);
     }
     setClock((c) => clockOf(r.bill.deadline_at ?? r.bill.expires_at, r.server_time, readAt, c));
+    setReadAt(readAt);
     setRead(r);
   }, [billId, signIn, staff]);
 
   const state = read?.bill.state ?? null;
   const stopped = gone || (state !== null && DONE.includes(state));
+  // ON THE BILL'S TOPIC (MESITA-5812): every change re-reads now.
+  const onChange = useCallback(() => {
+    if (document.visibilityState === "visible") void refresh();
+  }, [refresh]);
+  const live = useBillLive(stopped ? null : read?.bill.topic, onChange);
+  const listening = live.joined;
   useEffect(() => {
     if (stopped) return;
     let alive = true;
     let timer: ReturnType<typeof setTimeout>;
     const loop = async () => {
       if (document.visibilityState === "visible") await refresh();
-      if (alive) timer = setTimeout(() => void loop(), nextDelay(changedAt.current === 0 ? 0 : Date.now() - changedAt.current));
+      if (alive) timer = setTimeout(() => void loop(), listening ? LISTEN_READ_MS : nextDelay(changedAt.current === 0 ? 0 : Date.now() - changedAt.current));
     };
     void loop();
     const onShow = () => {
@@ -141,7 +155,7 @@ export function BillScreen({ billId }: { billId: string }) {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onShow);
     };
-  }, [refresh, stopped]);
+  }, [refresh, stopped, listening]);
 
   /** One call at a time; whatever it answers, the screen reads the truth. A
    *  403 scan_needed signs in again and tries once more. */
@@ -227,10 +241,18 @@ export function BillScreen({ billId }: { billId: string }) {
       {TEST_BAND_TEXT}
     </p>
   ) : null;
-  const reconnecting = misses >= 2 ? <p className="proof-status" role="status">Reconnecting… this checkout may close soon.</p> : null;
   // THE GUEST'S PHONE IS QUIET (MESITA-5271): said before the ticket ends.
   const q = bill.other_quiet ?? null;
-  const quiet = q ? (
+  // ON THE TOPIC (MESITA-5812): one amber line, the guest gone from the
+  // topic, the server saying their phone is quiet, or this page's own reads
+  // failing; with the server's countdown when it gives one. Off it: as before.
+  const onTopic = !!billTopicOrNull(bill.topic);
+  const reconnecting = onTopic ? (
+    live.guestAway || q || misses >= 1 ? <ReconnectingLine closesInS={q?.closes_in_s ?? null} readAtMs={readAt} /> : null
+  ) : misses >= 2 ? (
+    <p className="proof-status" role="status">Reconnecting… this checkout may close soon.</p>
+  ) : null;
+  const quiet = q && !onTopic ? (
     <p className="proof-status warn" role="status" data-other-quiet>
       {`${guestName ?? "The guest"}'s phone isn't answering · ${q.closes_in_s > 0 ? `closes in about ${Math.floor(q.closes_in_s / 60)}:${String(q.closes_in_s % 60).padStart(2, "0")}` : "closing now"}`}
     </p>
@@ -334,45 +356,44 @@ export function BillScreen({ billId }: { billId: string }) {
     );
   }
 
-  // OVER (MESITA-5236): money first, then why, then Send again (a new ticket,
-  // a new 10 minutes). It stays until Send again or the page is left.
+  // CHECKOUT ENDED (MESITA-5812, over MESITA-5236): the whole screen in the
+  // catalog's red: money first, then "Checkout ended" and why (the stored
+  // reason's staff label), then Scan again, and Send again (a new ticket, a
+  // new 10 minutes). It stays until Send again or the page is left.
   if (bill.state === "cancelled" || bill.state === "expired") {
+    const w = liveWords();
     const why =
-      bill.ended_by === "waiter" ? "You cancelled"
+      reasonLabel(bill.cancel_reason) ??
+      (bill.ended_by === "waiter" ? "You cancelled"
         : bill.ended_by === "guest" ? "The guest cancelled"
         : bill.ended_by === "timer" || bill.state === "expired" ? "Time ran out"
         : bill.left_by === "guest" ? "The guest left"
         : bill.left_by === "waiter" ? "You left this screen"
         : bill.not_mine ? "The guest said this isn't their bill"
-        : "This ticket was closed";
-    // THE REASON PICKED (MESITA-5808): the waiter's own cancel names it, in
-    // the catalog's words.
-    const picked = bill.ended_by === "waiter" && bill.cancel_reason !== "waiter_cancelled" ? reasonLabel(bill.cancel_reason) : null;
+        : "This ticket was closed");
     return (
-      <main className="proof pay-end" data-bill={bill.state}>
+      <main className="proof pay-end pay-red" data-bill={bill.state} data-ended-reason={bill.cancel_reason ?? undefined}>
         {band}
         {/* Cash may already have changed hands: that comes first. */}
         {took !== null && took > 0 ? (
           <p className="proof-status warn" role="alert" data-took>
-            You took {m(took)}, give it back to the guest
+            {w.took(m(took))}
           </p>
         ) : null}
-        <h1>{why}</h1>
-        {picked ? (
-          <p className="proof-line" data-ended-reason={bill.cancel_reason}>
-            {cancelWords().reason}: {picked}
-          </p>
-        ) : null}
-        {/* THE SAME THREE PARTS AS THE GUEST'S (Pato, MESITA-5271): why, the
-            money, one button. Nothing is charged on a ticket that ended. */}
+        <h1>{w.ended}</h1>
+        <p className="proof-line pay-red-reason" data-ended-why>
+          {why}
+        </p>
+        {/* Nothing is charged on a ticket that ended. */}
         <p className="proof-line" data-ended-money>
-          {took !== null && took > 0
-            ? "Nothing was charged in Mesita. Give back what you took, or send the bill again."
-            : "Nothing was charged. The guest's credits are untouched."}
+          {took !== null && took > 0 ? w.nothingChargedTook : w.nothingCharged}
+        </p>
+        <p className="proof-line pay-red-scan">
+          {w.scanAgain}
         </p>
         {alert}
         <button type="button" style={{ marginTop: 16, alignSelf: "stretch" }} disabled={busy !== null} onClick={() => void sendAgain()}>
-          {busy === "again" ? "Opening…" : "Send again"}
+          {busy === "again" ? w.opening : w.sendAgain}
         </button>
       </main>
     );
