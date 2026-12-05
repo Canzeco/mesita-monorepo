@@ -3,10 +3,13 @@ import { getPlacePayments } from "@/lib/business-api";
 import { flagOn } from "@/lib/identity";
 import { placeOnboarded } from "@/lib/onboarding";
 import { getManagePlace, stripeViewAfterRefresh } from "@/lib/place-view";
-import { onboardGateHref } from "@/lib/routes";
+import { onboardGateHref, placeTabHref } from "@/lib/routes";
 import { ShellOnboarded, ShellStripeReady } from "@/lib/shell-place";
+import Link from "next/link";
 import { Card } from "@/components/shell/Page";
+import { cn } from "@/lib/utils";
 import { PaymentsPanel } from "./PaymentsPanel";
+import { ACTION, QUIET } from "./rows";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Offers" };
@@ -47,9 +50,16 @@ export default async function PaymentsPage({
       {payments.ok ? (
         <PaymentsPanel placeId={id} initial={payments.data} back={stripe === "return" ? "return" : stripe === "refresh" ? "refresh" : null} />
       ) : (
-        <Card>
-          <p className="font-semibold">Offers didn&apos;t load.</p>
+        // A failed read (MESITA-5795): the destructive card of the kit's error
+        // state, the server's sentence and one way back.
+        <Card className="border-destructive/40 bg-destructive/5">
+          <p className="text-destructive font-semibold" role="alert">
+            Offers didn&apos;t load.
+          </p>
           <p className="text-muted-foreground mt-1 text-sm">{payments.error}</p>
+          <Link href={placeTabHref(id, "payments")} className={cn(ACTION, QUIET, "mt-4")}>
+            Try again
+          </Link>
         </Card>
       )}
     </div>
