@@ -71,7 +71,7 @@ alter table public.partner_commissions add constraint partner_commissions_clawba
 -- whole (nothing left to transfer).
 alter table public.partner_commissions drop constraint if exists partner_commissions_transferred_has_transfer_chk;
 alter table public.partner_commissions add constraint partner_commissions_transferred_has_transfer_chk
-  check (status <> 'transferred' or stripe_transfer_id is not null or netted_cents = commission_cents);
+  check (status <> 'transferred' or stripe_transfer_id is not null or coalesce(netted_cents = commission_cents, false));
 
 create index if not exists partner_commissions_owed_idx
   on public.partner_commissions (partner_id, created_at)
