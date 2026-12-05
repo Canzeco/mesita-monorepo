@@ -892,6 +892,14 @@ verify_jwt = true
 [functions.business-credit-line-seen]
 verify_jwt = true
 
+# MESITA-5767: a place's waiter codes, names only (any member who opens the place).
+[functions.business-waiter-codes-list]
+verify_jwt = true
+
+# MESITA-5767: create, rename, disable or re-enable a waiter code, or new digits; the clear code once.
+[functions.business-waiter-code-save]
+verify_jwt = true
+
 [functions.business-payment-set]
 verify_jwt = true
 
