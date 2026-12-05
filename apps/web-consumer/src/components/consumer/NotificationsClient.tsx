@@ -17,7 +17,7 @@ import {
 } from "@/components/consumer/notification-row";
 import { ActivityRowsSkeleton } from "@/components/consumer/activity/ActivityRow";
 import { EmptyState } from "@/components/shared";
-import { newestNotificationAt } from "./use-unseen-notifications";
+import { newestNotificationAt, useNotificationsFreshOnOpen } from "./use-unseen-notifications";
 
 // Notifications is YOUR activity and nothing else (Pato, 2026-08-17): an
 // inbox of things that happened to YOU, with no switcher.
@@ -55,6 +55,9 @@ export function NotificationsSkeleton() {
 export function NotificationsList() {
   // Kept for two minutes and refreshed by every reservation write
   // (MESITA-3014): a return to this list paints its rows, not skeletons.
+  // A notification heard live since then (MESITA-5794) drops the kept rows
+  // on open; once open, the list stays as it is until reload.
+  useNotificationsFreshOnOpen();
   const getSupabase = useLazyBrowserSupabase();
   const query = useCachedQuery(
     NOTIFICATIONS_KEY,

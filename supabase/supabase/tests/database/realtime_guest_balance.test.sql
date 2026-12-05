@@ -70,9 +70,18 @@ create function pg_temp.heard(p_guest text) returns text[] language sql as $$
 $$;
 
 -- At least one event, and every one is "your balance at the probe place".
+-- A `notification` nudge (MESITA-5794: any consumer_notifications row) is
+-- the badge's, not the balance's, and is pinned in
+-- realtime_notification_badge.test.sql.
 create function pg_temp.only_balance_here(p_guest text) returns boolean language sql as $$
-  select cardinality(pg_temp.heard(p_guest)) > 0
-     and pg_temp.heard(p_guest) <@ array['balance:00000000-0000-4000-8000-000000015803'];
+  with money as (
+    select coalesce(array_agg(e), '{}') as events
+      from unnest(pg_temp.heard(p_guest)) e
+     where e not like 'notification:%'
+  )
+  select cardinality(money.events) > 0
+     and money.events <@ array['balance:00000000-0000-4000-8000-000000015803']
+    from money;
 $$;
 
 create function pg_temp.flag(p_on boolean) returns void language sql as $$
