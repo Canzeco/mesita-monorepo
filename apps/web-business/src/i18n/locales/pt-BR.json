@@ -9,6 +9,10 @@
     "browser": "Idioma do navegador"
   },
   "credit": {
-    "requestLimit": "Seu lugar atingiu o limite de pedidos de crédito deste mês. Você pode pedir de novo no próximo mês."
+    "requestLimit": "Seu lugar atingiu o limite de pedidos de crédito deste mês. Você pode pedir de novo no próximo mês.",
+    "decisionApproved": "A Mesita aprovou sua linha de crédito de {{amount}}.",
+    "decisionRejected": "A Mesita não aprovou seu pedido de uma linha de crédito de {{amount}}.",
+    "decisionReason": "O motivo da Mesita: {{reason}}",
+    "decisionNoReason": "Nenhum motivo foi informado."
   }
 }

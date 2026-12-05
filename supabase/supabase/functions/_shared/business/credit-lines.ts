@@ -10,7 +10,7 @@
 // (place_credit_line_chain, through readLineUse): the rule lives there only.
 //
 // The one writer of place_credit_lines (MESITA-5448): insertCreditLine and
-// withdrawCreditLine.
+// withdrawCreditLine, and markDecisionsSeen for the read stamp (MESITA-5737).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -234,6 +234,100 @@ export async function withdrawCreditLine(admin: SupabaseClient, lineId: string, 
     .update({ status: "withdrawn", decided_at: new Date().toISOString(), decided_by: decidedBy })
     .eq("id", lineId).eq("place_id", placeId).eq("status", "pending")
     .select("id");
+}
+
+// ── The decision notice (MESITA-5737, Genesis A1 point 33) ──────────────
+// A request Mesita approved or rejected is unread until someone who runs the
+// place opens the page that shows it (Credit, or Onboard before the place is
+// onboarded). One stamp per line, place_credit_lines.decision_seen_at, so it
+// is the same on every device; the guard trigger lets it move once, null → a
+// time, on a decided line only. A withdrawn or ended line, and a carried-over
+// or granted one (no request), raises no notice.
+
+/** The newest unread decision, as business-place-get answers it. */
+export type CreditDecisionNotice = {
+  line_id: string;
+  decision: "approved" | "rejected";
+  usd_cents: number | null;
+  local_cents: number;
+  currency: string;
+  /** Mesita's reason on a rejection; null when none was written. */
+  note: string | null;
+  decided_at: string;
+};
+
+const DECIDED = ["approved", "rejected"] as const;
+
+type DecisionRow = {
+  id: string;
+  status: string;
+  fx_source: string;
+  usd_cents: number | string | null;
+  local_cents: number | string;
+  currency: string;
+  decision_note: string | null;
+  decided_at: string | null;
+  ended_at: string | null;
+  decision_seen_at: string | null;
+};
+
+/** The notice for one row, or null when the row raises none. Pure. */
+export function decisionNotice(row: DecisionRow): CreditDecisionNotice | null {
+  if (row.status !== "approved" && row.status !== "rejected") return null;
+  if (row.decision_seen_at !== null || row.ended_at !== null || row.decided_at === null) return null;
+  if (row.fx_source !== "ecb" && row.fx_source !== "identity") return null;
+  return {
+    line_id: row.id,
+    decision: row.status,
+    usd_cents: row.usd_cents === null ? null : Number(row.usd_cents),
+    local_cents: Number(row.local_cents),
+    currency: row.currency,
+    note: row.status === "rejected" ? row.decision_note : null,
+    decided_at: row.decided_at,
+  };
+}
+
+/** The place's newest unread decision in this livemode, or null. Rejects
+ *  when the read fails (the caller answers null: no dot, no notice). */
+export async function readUnreadDecision(admin: SupabaseClient, placeId: string, livemode: boolean): Promise<CreditDecisionNotice | null> {
+  const { data, error } = await admin.from("place_credit_lines")
+    .select("id, status, fx_source, usd_cents, local_cents, currency, decision_note, decided_at, ended_at, decision_seen_at")
+    .eq("place_id", placeId).eq("livemode", livemode)
+    .in("status", [...DECIDED]).in("fx_source", ["ecb", "identity"])
+    .is("decision_seen_at", null).is("ended_at", null)
+    .order("decided_at", { ascending: false }).order("id", { ascending: false })
+    .limit(1);
+  if (error) throw new Error(`place_credit_lines (unread decision): ${error.message}`);
+  const row = ((data ?? []) as DecisionRow[])[0];
+  return row ? decisionNotice(row) : null;
+}
+
+/** Stamps the decision the owner was shown, and every decision of the place
+ *  in this livemode made at or before it, as read (business-credit-line-seen).
+ *  A decision made after the page was drawn stays unread. Idempotent: a
+ *  stamped line is not matched again, so two tabs or two devices write once.
+ *  `not_found` when the line is not this place's, `not_decided` when it is
+ *  pending or withdrawn. */
+export async function markDecisionsSeen(
+  admin: SupabaseClient,
+  placeId: string,
+  livemode: boolean,
+  lineId: string,
+): Promise<{ ok: true; marked: number } | { ok: false; code: "not_found" | "not_decided" }> {
+  const { data: shown, error: readErr } = await admin.from("place_credit_lines").select("status, decided_at")
+    .eq("id", lineId).eq("place_id", placeId).eq("livemode", livemode).maybeSingle();
+  if (readErr) throw new Error(`place_credit_lines (seen read): ${readErr.message}`);
+  if (!shown) return { ok: false, code: "not_found" };
+  const s = shown as { status: string; decided_at: string | null };
+  if (!(DECIDED as readonly string[]).includes(s.status) || !s.decided_at) return { ok: false, code: "not_decided" };
+  const { data, error } = await admin.from("place_credit_lines")
+    .update({ decision_seen_at: new Date().toISOString() })
+    .eq("place_id", placeId).eq("livemode", livemode)
+    .in("status", [...DECIDED]).is("decision_seen_at", null)
+    .lte("decided_at", s.decided_at)
+    .select("id");
+  if (error) throw new Error(`place_credit_lines (seen): ${error.message}`);
+  return { ok: true, marked: (data ?? []).length };
 }
 
 export type FeeTerms = { min_bps: number; max_bps: number; fee_bps: number };

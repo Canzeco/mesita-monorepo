@@ -19,19 +19,22 @@ export const metadata = { title: "Credit" };
 // THE GATE (MESITA-5683), only while `genesis_onboard` is on: as on Offers, a
 // place that is not onboarded yet is sent to Onboard, from the layout's
 // request-cached read (`getManagePlace`), asked once more after the Stripe
-// refresh only when the two disagree. Off, this page reads as before: no
-// place read of its own.
+// refresh only when the two disagree. Off, this page reads as before for the
+// gate.
+// MESITA-5737: the layout's same read carries Mesita's unread decision on a
+// request (`creditDecision`); it is shown on top and marked read.
 export default async function CreditPage({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }, gate] = await Promise.all([params, flagOn("genesis_onboard")]);
-  const [manage, payments] = await Promise.all([gate ? getManagePlace(id) : null, getPlacePayments(id)]);
-  const view = manage ? await stripeViewAfterRefresh(id, manage, payments.ok && payments.data.account.charges_enabled) : null;
+  // getManagePlace is request-cached: the layout already asked it.
+  const [manage, payments] = await Promise.all([getManagePlace(id), getPlacePayments(id)]);
+  const view = gate && manage ? await stripeViewAfterRefresh(id, manage, payments.ok && payments.data.account.charges_enabled) : null;
   const onboarded = view ? placeOnboarded(view.onboarding) : null;
   if (onboarded === false) redirect(onboardGateHref(id, "onboard"));
   return (
     <div className="flex flex-col gap-4 pb-8">
       {onboarded !== null ? <ShellOnboarded id={id} onboarded={onboarded} /> : null}
       {payments.ok ? (
-        <CreditsPanel placeId={id} initial={payments.data} />
+        <CreditsPanel placeId={id} initial={payments.data} decision={manage?.creditDecision ?? null} />
       ) : (
         <Card>
           <p className="font-semibold">Credit didn&apos;t load.</p>

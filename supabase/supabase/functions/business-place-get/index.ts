@@ -21,6 +21,12 @@
 //               derived from its rows in the payments Stripe mode, never
 //               stored (_shared/business/onboarding-state.ts); a step is null
 //               when its read failed.
+//   credit_decision (MESITA-5737): the place's newest credit line request
+//               Mesita approved or rejected that nobody who runs the place
+//               has read yet ({ line_id, decision, usd_cents, local_cents,
+//               currency, note, decided_at }), or null: the side menu's dot
+//               and the notice on Credit or Onboard. Null too when its read
+//               failed (no dot rather than no page).
 //   can_sell (MESITA-3384) is onboarding.stripe_ready: the place's Stripe
 //               account charges in the payments mode (stripeStateOf
 //               "charging", the rule the voucher sale reads); false draws the
@@ -37,6 +43,8 @@ import { readStaffScores } from "../_shared/places/staff-scores.ts";
 import { anonymousReviews } from "../_shared/places/anonymous-reviews.ts";
 import { readOnboardingState } from "../_shared/business/onboarding-state.ts";
 import { startTimer } from "../_shared/core/timing.ts";
+import { readUnreadDecision } from "../_shared/business/credit-lines.ts";
+import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 
 serveJson("business-place-get", async (req) => {
   const timer = startTimer("business-place-get");
@@ -57,13 +65,17 @@ serveJson("business-place-get", async (req) => {
   // Everything starts together (MESITA-5466); these used to wait for each
   // other. Promise.all handles every input, so an early 404/500 from the
   // overview leaves no unhandled rejection.
-  const [res, onboarding, scores] = await Promise.all([
+  const [res, onboarding, scores, credit_decision] = await Promise.all([
     buildPlaceOverview(admin, placeId, { internal: access.role === "superadmin" }).then((r) => {
       timer.mark("overview");
       return r;
     }),
     readOnboardingState(admin, placeId),
     readStaffScores(admin, placeId, access.role, timer),
+    readUnreadDecision(admin, placeId, paymentsLivemode()).catch((err) => {
+      console.error(`[business-place-get] credit_decision: ${err instanceof Error ? err.message : String(err)}`);
+      return null;
+    }),
   ]);
   if (!res.ok) return json({ ok: false, error: res.error }, res.status);
   timer.log(placeId);
@@ -82,5 +94,6 @@ serveJson("business-place-get", async (req) => {
     manager: access.manager ? { method: access.manager.method, expires_at: access.manager.expires_at, role: access.manager.role } : null,
     can_sell: onboarding.stripe_ready,
     onboarding,
+    credit_decision,
   });
 });

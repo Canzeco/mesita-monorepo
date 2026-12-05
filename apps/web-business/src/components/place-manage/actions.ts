@@ -2,6 +2,7 @@
 
 import { efInvoke } from "@/lib/supabase-ef";
 import { type OnboardingState, readOnboarding } from "@/lib/onboarding";
+import { type CreditDecision, readCreditDecision } from "@/lib/credit-lines";
 
 // ════════════════════════════════════════════════════════════════════════
 // The profile editor's two server actions (MESITA-3103). The editor moved
@@ -202,6 +203,9 @@ export async function getPlaceAndRole(
   /** MESITA-5549: the three steps before a place sells credits, as the
    *  server derived them; a step is null when its read failed. */
   onboarding: OnboardingState;
+  /** MESITA-5737: the newest credit line decision nobody who runs the place
+   *  has read yet; null when there is none (or the read failed). */
+  creditDecision: CreditDecision | null;
 }>> {
   const r = await efInvoke<{
     place: AdminPlace | null;
@@ -210,6 +214,7 @@ export async function getPlaceAndRole(
     manager?: { method: string; expires_at: string; role: "owner" | "editor" } | null;
     can_sell?: boolean | null;
     onboarding?: Partial<OnboardingState> | null;
+    credit_decision?: unknown;
   }>("business-place-get", { place_id: placeId });
   if (!r.ok) return { ok: false, error: r.error, code: r.code, status: r.status };
   const place = r.data.place ?? null;
@@ -230,6 +235,7 @@ export async function getPlaceAndRole(
       manager: r.data.manager ?? null,
       canSell: typeof r.data.can_sell === "boolean" ? r.data.can_sell : null,
       onboarding: readOnboarding(r.data.onboarding),
+      creditDecision: readCreditDecision(r.data.credit_decision),
     },
   };
 }

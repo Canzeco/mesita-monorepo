@@ -888,6 +888,10 @@ verify_jwt = true
 [functions.business-credit-line-withdraw]
 verify_jwt = true
 
+# MESITA-5737: the owner has read Mesita's decision on a request (the notice's stamp).
+[functions.business-credit-line-seen]
+verify_jwt = true
+
 [functions.business-payment-set]
 verify_jwt = true
 

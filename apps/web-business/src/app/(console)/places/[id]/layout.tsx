@@ -46,6 +46,10 @@ export default async function PlaceLayout({
         // place of Offers and Credit until this says yes; it wins over the
         // console layout's answer from the place list (MESITA-5865).
         onboarded={placeOnboarded(manage.onboarding)}
+        // MESITA-5737: a dot on Credit (or Onboard) until a decision on a
+        // credit line request is read.
+        creditDecisionLine={manage.creditDecision?.line_id ?? null}
+        creditDecision={manage.creditDecision?.decision ?? null}
       />
       {/* Mesita is filling in the profile (MESITA-3140). */}
       <PlaceTabTitle right={enrichmentView(manage.place).enriching ? <EnrichingTag /> : null} />
