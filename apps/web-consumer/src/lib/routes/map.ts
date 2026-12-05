@@ -157,6 +157,18 @@ export const PARTNERS_HOST = "partners.mesita.ai";
  *  on the partners host the console is `/`. */
 export const PARTNERS_ROOT = "/partners";
 
+/** The partner console's four entries and no fifth (Genesis I4, MESITA-5788),
+ *  in the order the console shows them. `path` is the address on the
+ *  partners host; the page is `app/(partners)/partners<path>`. */
+export const PARTNERS_CONSOLE = [
+  { id: "stripe", path: "/" },
+  { id: "code", path: "/code" },
+  { id: "purchases", path: "/purchases" },
+  { id: "payouts", path: "/payouts" },
+] as const;
+
+export type PartnersEntry = (typeof PARTNERS_CONSOLE)[number]["id"];
+
 /** Is this request's Host header the partners site? A port is ignored. */
 export function isPartnersHost(host: string | null | undefined): boolean {
   return (host ?? "").toLowerCase().split(":")[0] === PARTNERS_HOST;
