@@ -752,8 +752,7 @@ export const BALANCE_REFUSAL_CODES: ReadonlySet<string> = new Set(["balance_insu
  *  other answer (a 400 for a request of ours Stripe will not take, a 5xx, a
  *  429, a network failure) is not the partner's debt: it is logged at error
  *  level (reversal_rejected / reversal_failed), the row keeps its take-back
- *  unsettled, and the sweep retries it; it shows in Admin › Money issues
- *  while it stays so. */
+ *  unsettled, and the sweep retries it every run. */
 export function isBalanceRefusal(err: unknown): boolean {
   return err instanceof StripeError && BALANCE_REFUSAL_CODES.has(err.code);
 }
