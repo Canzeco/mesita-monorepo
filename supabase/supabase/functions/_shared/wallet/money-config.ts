@@ -19,8 +19,13 @@ export type MoneyConfig = {
   /** MESITA-4384: the express-pay kill switch. Absent reads both wallets;
    *  [] turns express off; a list narrows it. Unknown names are dropped. */
   express_wallets: ExpressWallet[];
-  /** MESITA-4524: how long a guest pay ticket stays live (minutes, 5-120;
-   *  absent or bad reads 5). */
+  /** MESITA-5659: the minutes a guest has to pay for a voucher (5-120;
+   *  absent or bad reads 5; production stores 10 since its migration). Read
+   *  once when a purchase opens (voucher-buy.ts) and kept on its rows
+   *  (wallet_purchases.pay_window_minutes), so a save moves only the
+   *  purchases opened after it; the settle paths read the row
+   *  (purchasePayWindowMs), and wallet_place_outstanding holds the place's
+   *  room for that window plus 20 minutes. */
   guest_pay_window_minutes: number;
   /** MESITA-5548: Mesita's fee is taken at the voucher charge (Stripe's
    *  application fee). Off unless exactly `true`; fee.ts holds the rule.
@@ -33,13 +38,97 @@ export type MoneyConfig = {
   checkout_copy: CheckoutCopy;
 };
 
-/** FIVE MINUTES TO SIGN (Pato, 2026-11-21, MESITA-4618: "make payment
- *  confirmation 5 minutes no more"): the waiter's confirmation stays (the one
- *  proof the guest is at that table paying that amount), shorter. 15 before. */
+/** What an absent or bad key reads. Five came from the pay ticket this key
+ *  first named (MESITA-4618); the ticket has its own ten-minute clock now
+ *  (MESITA-5236) and the key is the voucher purchase's window (MESITA-5659). */
 export const GUEST_PAY_WINDOW_DEFAULT = 5;
 
 export function guestPayWindowFrom(raw: unknown): number {
   return typeof raw === "number" && Number.isInteger(raw) && raw >= 5 && raw <= 120 ? raw : GUEST_PAY_WINDOW_DEFAULT;
+}
+
+// ── The Pay Bill grace seconds (MESITA-5715) ────────────────────────────────
+// How long a side of a live ticket may be silent before the ticket ends as
+// that side leaving. Two keys of money_config, saved on Admin › Offers
+// (config-section-money.ts) and OBEYED by _shared/bills/pay-bill.ts: the
+// polls (pay_bill_seen's p_gone_seconds), the "Closes in about m:ss" line on
+// both screens and the settle cron's silent sweep all read payBillGraceFrom.
+
+/** A dropped handshake (MESITA-5230). Pato, 2026-11-29: "if someone
+ *  disconnects during handshake, then terminate ticket, send notification, is
+ *  okay". A hidden page stops polling, so this is also a locked phone: a
+ *  minute is the slack. The default while no waiter_grace_seconds is saved. */
+export const GONE_SECONDS = 60;
+/** THE GUEST GETS MORE SLACK (Pato, MESITA-5271: "if the guest disconnects be
+ *  more tolerant than if the waiter disconnects"): a guest looks for cash,
+ *  takes a call, loses signal at the table; a waiter is working the ticket.
+ *  A silent waiter ends it in a minute, a silent guest in three. The default
+ *  while no guest_grace_seconds is saved. */
+export const GUEST_GONE_SECONDS = 180;
+
+/** THE GRACE FLOOR AND WHAT IT STANDS ON (MESITA-5614). A side is "silent"
+ *  by the age of its last stamp, and a side that is polling on time can still
+ *  carry an old one:
+ *
+ *    BILL_POLL_SECONDS   the slowest bill poll a phone runs: POLL_MS, 5,000 ms,
+ *                        in apps/web-consumer/src/lib/bill-offer.ts and
+ *                        apps/mobile-consumer/src/features/pay/bill-offer.ts
+ *    SEEN_STAMP_SECONDS  pay_bill_seen writes one stamp per side every ten
+ *                        seconds at most, so a stamp is up to this old before
+ *                        the next poll may refresh it
+ *
+ *  The floor is the stamp's throttle plus TWO polls: one poll may be late or
+ *  lost and the ticket still stands. A number below it would end the ticket of
+ *  a guest who never left. Move a poll or the throttle and move these with it:
+ *  config-section-money.test.ts reads all three sources and fails on a drift. */
+export const BILL_POLL_SECONDS = 5;
+export const SEEN_STAMP_SECONDS = 10;
+export const GRACE_FLOOR_SECONDS = SEEN_STAMP_SECONDS + 2 * BILL_POLL_SECONDS;
+/** Under the floor a late poll ends a live ticket; over ten minutes outlives
+ *  most pay windows. */
+export const GRACE_SECONDS = { min: GRACE_FLOOR_SECONDS, max: 600 } as const;
+
+/** The two tolerances, each named for the side that went SILENT. */
+export type PayBillGrace = {
+  /** How long a silent guest is tolerated (guest_grace_seconds). */
+  guest_seconds: number;
+  /** How long a silent waiter is tolerated (waiter_grace_seconds). */
+  waiter_seconds: number;
+};
+
+export const PAY_BILL_GRACE_DEFAULT: PayBillGrace = { guest_seconds: GUEST_GONE_SECONDS, waiter_seconds: GONE_SECONDS };
+
+/** One stored grace as the checkout obeys it and the console shows it. A
+ *  whole number of seconds inside the range is itself; one from 1 up to the
+ *  floor reads AS THE FLOOR (a save refuses it since MESITA-5614, so this is
+ *  only a blob written before, or by hand: it must never end a live ticket
+ *  early); anything else (absent, not a whole number, zero or less, over the
+ *  ceiling) reads the default. Pure. */
+export function graceSecondsFrom(raw: unknown, fallback: number): number {
+  if (typeof raw !== "number" || !Number.isInteger(raw) || raw < 1 || raw > GRACE_SECONDS.max) return fallback;
+  return Math.max(raw, GRACE_SECONDS.min);
+}
+
+/** The two grace numbers of a stored money_config blob. Pure. */
+export function payBillGraceFrom(raw: unknown): PayBillGrace {
+  const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  return {
+    guest_seconds: graceSecondsFrom(o.guest_grace_seconds, GUEST_GONE_SECONDS),
+    waiter_seconds: graceSecondsFrom(o.waiter_grace_seconds, GONE_SECONDS),
+  };
+}
+
+/** The grace a request runs on: read once per request and handed down, never
+ *  cached in the module (a save on the card is obeyed by the next poll). A
+ *  read failure reads the defaults, the longer tolerance: a broken config
+ *  must not end a live ticket. */
+export async function readPayBillGrace(admin: SupabaseClient): Promise<PayBillGrace> {
+  const res = await readAppConfig(admin, "money_config", "money_config_read");
+  if (!res.ok) {
+    console.error("[money-config] grace read failed; reading the default Pay Bill grace seconds");
+    return { ...PAY_BILL_GRACE_DEFAULT };
+  }
+  return payBillGraceFrom(res.row?.money_config);
 }
 
 export function expressWalletsFrom(raw: unknown): ExpressWallet[] {

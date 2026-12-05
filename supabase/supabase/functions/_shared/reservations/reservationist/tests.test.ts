@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { FLEET_TESTS, testName, UNREAD_CALL_NOTES } from "./tests.ts";
+import { FLEET_TESTS, testName, UNREAD_CALL_NOTES, UNREAD_MOVE_NOTES } from "./tests.ts";
 import { unreadCallNote } from "../reservation-call-outcome.ts";
 
 Deno.test("fleet tests: the already-noted call carries the engine's own note after an unread call", () => {
@@ -18,6 +18,28 @@ Deno.test("fleet tests: the already-noted call carries the engine's own note aft
       specialRequests: "",
       runId: String(v.run_id),
       placeNotes: "",
+    }),
+  );
+});
+
+Deno.test("fleet tests: the already-moved call carries the engine's own note after an unread call", () => {
+  const t = FLEET_TESTS.find((x) => x.label === "asks if the table is already moved");
+  const v = t?.variables ?? {};
+  assertEquals(v.call_context, "modification");
+  assertEquals(v.venue_notes, UNREAD_MOVE_NOTES);
+  assertEquals(
+    UNREAD_MOVE_NOTES,
+    unreadCallNote({
+      placeName: String(v.venue_name),
+      guestName: String(v.guest_name),
+      referenceCode: String(v.reference_code),
+      partySize: Number(v.party_size),
+      dateEs: String(v.reservation_date),
+      timeEs: String(v.reservation_time),
+      specialRequests: "",
+      runId: String(v.run_id),
+      placeNotes: "",
+      modificationOf: { dateEs: String(v.modification_of_date), timeEs: String(v.modification_of_time) },
     }),
   );
 });

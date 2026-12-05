@@ -3,10 +3,12 @@
 // own error handling; each function runs the query chain and answers what
 // PostgREST answered ({ data, error }). Reads may live elsewhere.
 //
-// No imports beyond the client type, so every wallet, bills and admin module
-// can call it without an import cycle.
+// Its imports are the client type and fee.ts's word for a charge that
+// carries the fee (MESITA-5610; fee.ts imports money.ts and types only), so
+// every wallet, bills and admin module can call it without an import cycle.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { FEE_AT_CHARGE } from "./fee.ts";
 
 /** opening/open → expired (a Checkout Stripe reports expired). */
 export async function expireOpenPurchase(admin: SupabaseClient, id: string) {
@@ -43,11 +45,15 @@ export async function openPurchasePi(admin: SupabaseClient, id: string, pi: stri
 }
 
 /** MESITA-5548: the charge about to be created carries Mesita's fee
- *  (fee.ts): fee_collected = application_fee on the row and every basket
- *  follower of it, only while none of them names a PaymentIntent. */
+ *  (fee.ts): fee_collected = FEE_AT_CHARGE on the row and every basket
+ *  follower of it, only while none of them names a PaymentIntent. The stored
+ *  amount (application_fee_cents) is not touched. Against Postgres, and
+ *  against a PaymentIntent being named at the same moment, this statement is
+ *  pgTAP's (wallet_fee_at_charge.test.sql and its _concurrent twin); that it
+ *  is this statement is fee.test.ts's. */
 export async function markPurchaseFeeAtCharge(admin: SupabaseClient, id: string) {
   return await admin.from("wallet_purchases")
-    .update({ fee_collected: "application_fee", updated_at: new Date().toISOString() })
+    .update({ fee_collected: FEE_AT_CHARGE, updated_at: new Date().toISOString() })
     .or(`id.eq.${id},basket_lead_id.eq.${id}`).eq("status", "opening")
     .is("stripe_payment_intent_id", null)
     .select("id");
@@ -65,6 +71,18 @@ export async function setPurchasePayWith(admin: SupabaseClient, id: string, wall
   return await admin.from("wallet_purchases")
     .update({ pay_with: wallet, updated_at: new Date().toISOString() })
     .or(`id.eq.${id},basket_lead_id.eq.${id}`).eq("pay_source", "express");
+}
+
+/** MESITA-5603: Stripe's own fee on the row's charge, as Stripe reported it
+ *  (stripe-fee.ts). Written once: a row that already holds one is left alone. */
+export async function setPurchaseStripeFee(
+  admin: SupabaseClient,
+  id: string,
+  fee: { cents: number; currency: string; payer: "account" | "application" },
+) {
+  return await admin.from("wallet_purchases")
+    .update({ stripe_fee_cents: fee.cents, stripe_fee_currency: fee.currency, stripe_fee_payer: fee.payer })
+    .eq("id", id).is("stripe_fee_cents", null);
 }
 
 /** Admin › Money issues "Retry settle": needs_review → open with its tries

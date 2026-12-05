@@ -161,6 +161,39 @@ Deno.test("balancesOf: spendable comes from SQL by (place, currency); unnamed re
 });
 
 
+// MESITA-5643, money: the wallet never tells the guest a purchase stands once
+// the bank ruled against it, and a dispute on a part refund reads Disputed.
+Deno.test("ticketStatusesOf: a lost dispute on a purchase still stored paid reads disputed, whatever its bonus; an open one wins over a part refund", () => {
+  const now = Date.parse("2026-12-04T12:00:00Z");
+  const paid = { status: "paid", paid_at: "2026-12-04T08:00:00Z", dispute_status: "lost" };
+  const s = ticketStatusesOf(
+    [
+      { id: "lost-held", ...paid },
+      { id: "lost-landed", ...paid },
+      { id: "lost-nobonus", ...paid },
+      { id: "lost-reversed", status: "refunded", paid_at: "2026-12-04T08:00:00Z", dispute_status: "lost" },
+      { id: "uncovered-open", status: "needs_review", paid_at: "2026-12-01T08:00:00Z", dispute_status: "needs_response" },
+      { id: "part-open", status: "partly_refunded", paid_at: "2026-12-01T08:00:00Z", dispute_status: "under_review" },
+      { id: "uncovered-lost", status: "needs_review", paid_at: "2026-12-01T08:00:00Z", dispute_status: "lost" },
+    ],
+    [],
+    [
+      { kind: "bonus", amount_cents: 1500, purchase_id: "lost-held", available_at: "2026-12-04T14:00:00Z" },
+      { kind: "bonus", amount_cents: 1500, purchase_id: "lost-landed", available_at: "2026-12-04T11:00:00Z" },
+    ],
+    now,
+  );
+  assertEquals(Object.fromEntries(s), {
+    "lost-held": "disputed",
+    "lost-landed": "disputed",
+    "lost-nobonus": "disputed",
+    "lost-reversed": "refunded",
+    "uncovered-open": "disputed",
+    "part-open": "disputed",
+    "uncovered-lost": "refunded",
+  });
+});
+
 // MESITA-5545: an entry's ticket carries exactly one status from the catalog.
 Deno.test("ticketStatusesOf: each stored purchase and gift reads its catalog status; a disputed purchase reads disputed", () => {
   const now = Date.parse("2026-12-04T12:00:00Z");
