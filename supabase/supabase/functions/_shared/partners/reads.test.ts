@@ -62,7 +62,9 @@ const partner = (id: string, consumer: string, over: Partial<Partner> = {}): Par
 });
 
 /** The tables as Postgres keeps them. */
-function db(opts: { flag?: boolean; partners?: Partner[]; codes?: Code[]; commissions?: Commission[]; limitLeft?: number; clockAhead?: boolean } = {}) {
+function db(
+  opts: { flag?: boolean; partners?: Partner[]; codes?: Code[]; commissions?: Commission[]; limitLeft?: number; clockAhead?: boolean; renews?: string[] } = {},
+) {
   const partners = opts.partners ?? [];
   const codes = opts.codes ?? [];
   const commissions = opts.commissions ?? [];
@@ -104,9 +106,11 @@ function db(opts: { flag?: boolean; partners?: Partner[]; codes?: Code[]; commis
     return { data: null };
   };
   let left = opts.limitLeft ?? Infinity;
-  const rpc = (name: string): FakeResult =>
+  const rpc = (name: string, args: Record<string, unknown>): FakeResult =>
     name === "limit_take"
       ? (left-- > 0 ? { data: { ok: true, code: "ok" } } : { data: { ok: false, code: "limit", retry_at: "2026-12-06T12:00:00+00:00" } })
+      : name === "partner_code_renews"
+      ? { data: (opts.renews ?? []).includes(args.p_code as string) }
       : { data: { ok: true } };
   return { codes, fake: fakeAdmin({ table, rpc }) };
 }
@@ -433,4 +437,36 @@ Deno.test("MESITA-5786: the purchases list shows the commission less what a refu
   );
   const payouts = foldTransfers(rows as never);
   assertEquals(payouts.find((t) => t.id === "c-net")!.amount_cents, 12027);
+});
+
+// ── Renewal at the edge (MESITA-5934) ──────────────────────────────────────
+
+Deno.test("MESITA-5934: a code in its grace that renews reads active with the roll's date, and its partner cannot make a second code", async () => {
+  const ending: Code = { code: "RENUEVA", partner_id: P_ANA, created_at: "2025-12-05T01:00:00Z", expires_at: "2026-12-05T01:00:00Z", deactivated_at: null };
+  const { codes, fake } = db({ partners: [partner(P_ANA, ANA)], codes: [ending], renews: ["RENUEVA"] });
+
+  const get = await (await answerPartnerGet({ admin: fake.client, stripe: null, livemode: false }, user(ANA), NOW)).json();
+  assertEquals(get.partner_code, {
+    code: "RENUEVA",
+    status: "active",
+    created_at: "2025-12-05T01:00:00Z",
+    expires_at: "2027-12-05T01:00:00.000Z",
+    ended_at: null,
+  });
+
+  const res = await createPartnerCode(fake.client, user(ANA), { code: "NUEVO2026" }, NOW);
+  assertEquals(res.status, 409);
+  const body = await res.json();
+  assertEquals(body.code, "has_active_code");
+  assertEquals(body.partner_code.code, "RENUEVA");
+  assertEquals(codes.map((c) => c.code), ["RENUEVA"], "no second code: the renewal is kept");
+});
+
+Deno.test("MESITA-5934: a code in its grace that does not renew reads expired and makes room for a new one", async () => {
+  const ending: Code = { code: "SEACABA", partner_id: P_ANA, created_at: "2025-12-05T01:00:00Z", expires_at: "2026-12-05T01:00:00Z", deactivated_at: null };
+  const { codes, fake } = db({ partners: [partner(P_ANA, ANA)], codes: [ending] });
+  const get = await (await answerPartnerGet({ admin: fake.client, stripe: null, livemode: false }, user(ANA), NOW)).json();
+  assertEquals([get.partner_code.status, get.partner_code.ended_at], ["expired", "2026-12-05T01:00:00Z"]);
+  assertEquals((await createPartnerCode(fake.client, user(ANA), { code: "NUEVO2026" }, NOW)).status, 200);
+  assertEquals(codes.length, 2);
 });

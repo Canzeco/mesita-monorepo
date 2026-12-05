@@ -4,10 +4,11 @@
 // it), the purchases that used the code with the commission of each, and the
 // payouts.
 //
-//   readPartnerCodes / partnerCodeView
+//   readPartnerCodes / partnerCodeView / readPartnerCodeView
 //                       the code consumer-partner-get answers: the live one
 //                       with its expiry, or else the last one with why it
-//                       ended (expired, deactivated)
+//                       ended (expired, deactivated); a code in its renewal
+//                       grace that renews reads live (MESITA-5934)
 //   listPartnerPurchases
 //                       consumer-partner-purchases-list: the partner's rows
 //                       of partner_commissions, newest first: when, what was
@@ -44,11 +45,13 @@ import { readAllPages } from "../admin/people.ts";
 import { readPlaces } from "../places/place-read.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
 import {
+  asRenewed,
   partnerCodeOf,
   type PartnerCodeStatus,
   partnerCodeStatus,
   type PartnerCommissionStatus,
   type PartnerPurchaseKind,
+  readRenewingCodes,
 } from "./admin.ts";
 
 // ── The partner row ────────────────────────────────────────────────────────
@@ -111,10 +114,18 @@ export async function readPartnerCodes(admin: SupabaseClient, partnerId: string)
 /** The live code, or else the newest one with why it ended; null when the
  *  partner never had one. `partnerLeftAt`: the partner's own deactivated_at;
  *  a partner who left has no live code (the check refuses it), so their
- *  code reads deactivated from the earlier of the two ends. Pure. */
-export function partnerCodeView(rows: PartnerCodeRow[], now: number, partnerLeftAt: string | null = null): PartnerCodeView | null {
+ *  code reads deactivated from the earlier of the two ends. `renewing`: the
+ *  codes in their grace that renew at the next roll (admin.ts
+ *  readRenewingCodes, MESITA-5934); such a code reads active with the date
+ *  the roll will write, never expired. Pure. */
+export function partnerCodeView(
+  rows: PartnerCodeRow[],
+  now: number,
+  partnerLeftAt: string | null = null,
+  renewing: ReadonlySet<string> = new Set(),
+): PartnerCodeView | null {
   const sorted = [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at));
-  const seen = sorted.map((r) => partnerCodeOf(r, partnerLeftAt));
+  const seen = sorted.map((r) => asRenewed(partnerCodeOf(r, partnerLeftAt), renewing));
   const live = seen.find((r) => partnerCodeStatus(r, now) === "active");
   const row = live ?? seen[0];
   if (!row) return null;
@@ -126,6 +137,19 @@ export function partnerCodeView(rows: PartnerCodeRow[], now: number, partnerLeft
     expires_at: row.expires_at,
     ended_at: status === "deactivated" ? row.deactivated_at : status === "expired" ? row.expires_at : null,
   };
+}
+
+/** Reads one partner's codes and answers partnerCodeView, a code in its
+ *  grace that renews reading live. Throws on a failed read. */
+export async function readPartnerCodeView(
+  admin: SupabaseClient,
+  partnerId: string,
+  now: number,
+  partnerLeftAt: string | null = null,
+): Promise<PartnerCodeView | null> {
+  const rows = await readPartnerCodes(admin, partnerId);
+  const renewing = partnerLeftAt ? new Set<string>() : await readRenewingCodes(admin, rows, now);
+  return partnerCodeView(rows, now, partnerLeftAt, renewing);
 }
 
 // ── The purchases ──────────────────────────────────────────────────────────

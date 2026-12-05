@@ -11,7 +11,16 @@ import type { AuthedUser } from "../core/auth.ts";
 import { requireSuperAdmin } from "../core/auth-super-admin.ts";
 import { fakeAdmin, type FakeOp, type FakeResult } from "../testing/fake-admin.ts";
 import { checkPartnerCode } from "./code.ts";
-import { deactivatePartnerCode, foldPartners, listPartnersForAdmin, partnerCodeStatus, totalsByCurrency } from "./admin.ts";
+import {
+  deactivatePartnerCode,
+  foldPartners,
+  inRenewalGrace,
+  listPartnersForAdmin,
+  PARTNER_CODE_RENEWAL_GRACE_MS,
+  partnerCodeStatus,
+  renewedExpiry,
+  totalsByCurrency,
+} from "./admin.ts";
 
 const NOW = Date.parse("2026-12-05T12:00:00Z");
 const ADMIN = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -312,4 +321,51 @@ Deno.test("an unknown code id answers 404; a malformed one 400; neither logs", a
   assertEquals(bad.status, 400);
   assertEquals(db.events.length, 0);
   assertEquals(db.code.deactivated_at, null);
+});
+
+// ── renewal at the edge (MESITA-5934) ───────────────────────────────────────
+
+Deno.test("MESITA-5934: the grace is at least 25 hours, so a late 00:15 run still finds the code live", () => {
+  assert(PARTNER_CODE_RENEWAL_GRACE_MS >= 25 * 60 * 60 * 1000);
+  const at = (iso: string, deactivated_at: string | null = null) => inRenewalGrace({ expires_at: iso, deactivated_at }, NOW);
+  // Expired at 00:15:01 the day before: the next run is 24h later, and late.
+  assertEquals(at("2026-12-04T11:00:01Z"), true, "24h59m past is still in the grace");
+  assertEquals(at("2026-12-04T11:00:00Z"), false, "25h past is not");
+  assertEquals(at("2026-12-05T12:00:00Z"), true, "at its date");
+  assertEquals(at("2026-12-05T12:00:01Z"), false, "not yet at its date");
+  assertEquals(at("2026-12-05T11:00:00Z", "2026-12-05T10:00:00Z"), false, "a code turned off is never in the grace");
+});
+
+Deno.test("MESITA-5934: the renewed date is the roll's: 12 UTC calendar months, 29 February clamped", () => {
+  assertEquals(renewedExpiry("2026-12-05T01:00:00Z"), "2027-12-05T01:00:00.000Z");
+  assertEquals(renewedExpiry("2028-02-29T10:00:00Z"), "2029-02-28T10:00:00.000Z");
+  assertEquals(renewedExpiry("2027-01-31T00:15:00Z"), "2028-01-31T00:15:00.000Z");
+});
+
+Deno.test("MESITA-5934: Admin shows a code in its grace that renews as active with the date the roll will write, one that does not as expired", async () => {
+  const partners = [
+    { id: PARTNER, consumer_id: PARTNER_ACCOUNT, stripe_account_id: "acct_1", stripe_livemode: false, payouts_ready: true, created_at: "2025-11-01T00:00:00Z", deactivated_at: null, consumer: null },
+    { id: "66666666-6666-4666-8666-666666666666", consumer_id: null, stripe_account_id: null, stripe_livemode: false, payouts_ready: false, created_at: "2025-10-01T00:00:00Z", deactivated_at: null, consumer: null },
+  ];
+  const codes = [
+    { id: CODE_ID, code: "RENUEVA", partner_id: PARTNER, created_at: "2025-12-05T01:00:00Z", expires_at: "2026-12-05T01:00:00Z", deactivated_at: null, deactivated_by: null },
+    { id: OTHER_CODE_ID, code: "SEACABA", partner_id: "66666666-6666-4666-8666-666666666666", created_at: "2025-12-05T01:00:00Z", expires_at: "2026-12-05T01:00:00Z", deactivated_at: null, deactivated_by: null },
+    { id: "77777777-7777-4777-8777-777777777777", code: "VIEJO", partner_id: PARTNER, created_at: "2024-01-01T00:00:00Z", expires_at: "2025-01-01T00:00:00Z", deactivated_at: null, deactivated_by: null },
+  ];
+  const { client, rpcs } = fakeAdmin({
+    table: (op) => ({ data: op.table === "partners" ? partners : op.table === "partner_codes" ? codes : [] }),
+    rpc: (_name, args) => ({ data: args.p_code === "RENUEVA" }),
+  });
+  const body = await (await listPartnersForAdmin(client, { livemode: false, now: NOW })).json();
+  const byCode = new Map(body.partners.flatMap((p: { codes: Array<{ code: string }> }) => p.codes).map((c: { code: string }) => [c.code, c]));
+  assertEquals(byCode.get("RENUEVA"), { ...byCode.get("RENUEVA") as object, status: "active", expires_at: "2027-12-05T01:00:00.000Z" });
+  assertEquals((byCode.get("SEACABA") as { status: string }).status, "expired");
+  assertEquals((byCode.get("VIEJO") as { status: string }).status, "expired");
+  assertEquals(rpcs.map((r) => r.args.p_code).sort(), ["RENUEVA", "SEACABA"], "only codes in the grace are asked about");
+
+  const down = fakeAdmin({
+    table: (op) => ({ data: op.table === "partners" ? partners : op.table === "partner_codes" ? codes : [] }),
+    rpc: () => ({ error: { message: "down" } }),
+  });
+  assertEquals((await listPartnersForAdmin(down.client, { livemode: false, now: NOW })).status, 500, "a failed rule read is a 500, never a guess");
 });
