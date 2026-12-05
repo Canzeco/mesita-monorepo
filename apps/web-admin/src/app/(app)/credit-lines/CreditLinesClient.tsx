@@ -5,7 +5,7 @@
 // no second signature).
 //
 // Lines tab: Pending first (Approve · Reject, a row expands to the risk
-// signals), then Live lines (End, note required), then History (rejected,
+// signals; Reject, reason required), then Live lines (End, note required), then History (rejected,
 // withdrawn, ended), then Grant credit line, the escape hatch. All places tab:
 // every place with a Stripe account and its limit (it replaces Credits Limit).
 
@@ -63,6 +63,19 @@ function approveBlock(l: AdminCreditLine): string | null {
   return null;
 }
 
+/**
+ * Why this decision cannot be sent yet, or null. Reject and End each need a
+ * note the place reads: the server refuses a reject without one with
+ * `note_required` (MESITA-5550), and this says so before the click reaches it
+ * (MESITA-5591).
+ */
+export function noteRefusal(action: "approve" | "reject" | "end", note: string): string | null {
+  if (note.trim()) return null;
+  if (action === "reject") return "Write the reason for the rejection. The place sees it.";
+  if (action === "end") return "Write a note saying why the line ends.";
+  return null;
+}
+
 type Ask =
   | { action: "approve" | "reject" | "end"; line: AdminCreditLine }
   | { action: "grant"; placeId: string; placeName: string; currency: string; cents: number; limit: number | null };
@@ -110,7 +123,8 @@ export function CreditLinesClient({
         setGrantAmount("");
         setGrantNote("");
       } else {
-        if (asking.action === "end" && !note.trim()) return setError("Write a note saying why the line ends.");
+        const refusal = noteRefusal(asking.action, note);
+        if (refusal) return setError(refusal);
         const r = await decideCreditLine(asking.line.id, asking.action, note.trim() || null);
         if (!r.ok) return setError(r.error);
         const word = asking.action === "approve" ? "Approved" : asking.action === "reject" ? "Rejected" : "Ended";
@@ -239,8 +253,8 @@ export function CreditLinesClient({
     if (asking.action === "reject") {
       return (
         <div className="flex flex-col gap-2 text-sm">
-          <p>{`${l.place_name}'s request for ${money(l.local_cents, l.currency)} is rejected. The place sees your note.`}</p>
-          <TextAreaField label="Note (optional)" rows={3} maxLength={500} value={note} onChange={setNote} />
+          <p>{`${l.place_name}'s request for ${money(l.local_cents, l.currency)} is rejected. The place sees your reason.`}</p>
+          <TextAreaField label="Reason (the place sees it)" rows={3} maxLength={500} value={note} onChange={setNote} />
         </div>
       );
     }
