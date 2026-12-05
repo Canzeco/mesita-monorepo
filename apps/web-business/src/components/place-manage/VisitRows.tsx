@@ -13,11 +13,12 @@
 import { useState } from "react";
 import { listMonitor } from "@/lib/business-api";
 import {
+  cancelReason,
   EMPTY,
   money,
   NOUN,
-  notPaidReason,
   rowStatus,
+  rowTicket,
   shortId,
   when,
   type MonitorFilter,
@@ -40,8 +41,8 @@ const isSplit = (row: MonitorRow) => row.payload.split === true;
  *  split bill; nothing yet while the bill is not in. */
 function total(row: MonitorRow): string {
   if (isSplit(row)) return money(n(row, "shares_total_cents"));
-  // Not paid (MESITA-5275): the bill it was for, said as nothing collected.
-  if (notPaidReason(row)) return row.payload.bill_cents == null ? "No bill" : money(collectedCents(row));
+  // Cancelled (MESITA-5275): the bill it was for, said as nothing collected.
+  if (cancelReason(row)) return row.payload.bill_cents == null ? "No bill" : money(collectedCents(row));
   return row.payload.bill_cents == null ? "No bill yet" : money(collectedCents(row));
 }
 
@@ -63,7 +64,7 @@ function Breakdown({ row }: { row: MonitorRow }) {
     );
   }
   const billed = row.payload.bill_cents != null;
-  const why = notPaidReason(row);
+  const why = cancelReason(row);
   if (why) {
     return (
       <dl className="flex flex-col">
@@ -90,7 +91,7 @@ function Breakdown({ row }: { row: MonitorRow }) {
 function VisitRow({ row, timezone, onOpen }: { row: MonitorRow; timezone: string; onOpen: () => void }) {
   const name = row.guest ?? "Deleted guest";
   const credit = isSplit(row) ? 0 : n(row, "credit_cents");
-  const why = notPaidReason(row);
+  const why = cancelReason(row);
   return (
     <li id={row.id}>
       <button
@@ -102,7 +103,7 @@ function VisitRow({ row, timezone, onOpen }: { row: MonitorRow; timezone: string
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <span className={cn("truncate font-medium", !row.customer && "text-muted-foreground")}>{name}</span>
-            <VisitBadge status={status(row)} quiet={why !== null} />
+            <VisitBadge status={status(row)} color={rowTicket("visits", row)?.color ?? "grey"} />
           </span>
           <span className="text-muted-foreground text-sm">{why ? `${when(row.at, timezone)} · ${why}` : when(row.at, timezone)}</span>
         </span>
@@ -118,12 +119,12 @@ function VisitRow({ row, timezone, onOpen }: { row: MonitorRow; timezone: string
 /** One visit's modal: who and when, the total, the breakdown, where to go next. */
 function VisitModal({ placeId, row, timezone, onClose }: { placeId: string; row: MonitorRow; timezone: string; onClose: () => void }) {
   const ticket = row.payload.ticket ? `Ticket ${String(row.payload.ticket)}` : null;
-  const why = notPaidReason(row);
+  const why = cancelReason(row);
   return (
     <RowModal
       face={<GuestAvatar face={row.customer ? (row.face ?? null) : null} size={40} />}
       title={row.guest ?? "Deleted guest"}
-      badge={<VisitBadge status={status(row)} quiet={why !== null} />}
+      badge={<VisitBadge status={status(row)} color={rowTicket("visits", row)?.color ?? "grey"} />}
       sub={[when(row.at, timezone), ticket].filter(Boolean).join(" · ")}
       big={total(row)}
       strike={why !== null}
