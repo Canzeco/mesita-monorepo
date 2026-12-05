@@ -188,7 +188,8 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
     expect(document.querySelectorAll("[data-voucher]")).toHaveLength(4);
     for (const k of ["voucher_welcome", "voucher_200", "voucher_5000"]) expect(q(`[data-voucher="${k}"] [data-offer-pick]`)).toBeNull();
     expect(q('[data-voucher="voucher_welcome"]')!.textContent).toContain("You had yours here");
-    expect(q('[data-voucher="voucher_200"]')!.textContent).toContain("Not at this place yet");
+    // MESITA-5719: the owner's switch reads "Not available".
+    expect(q('[data-voucher="voucher_200"]')!.textContent).toContain("Not available");
     expect(q('[data-voucher="voucher_5000"]')!.textContent).toContain("Sold out");
     // An asked voucher that can't be bought is not picked: nothing to pay.
     expect(pickedKeys()).toEqual([]);

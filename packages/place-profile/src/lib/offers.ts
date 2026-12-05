@@ -116,19 +116,33 @@ export type OfferLockInput = {
   stock?: Partial<Record<string, { state: "plenty" | "sold_out" }>> | null;
 };
 
+/** ONE LABEL PER GREY VOUCHER (Pato, 2026-12-04, Genesis B2 point 5,
+ *  MESITA-5719): "Sold out" when its face value is over the place's
+ *  available credit, "Not available" when the owner (or Mesita's override,
+ *  admin_vouchers_off, MESITA-5557) switched it off, "You had yours here"
+ *  for a used Welcome. "Paused for now" is Mesita's buying pause (or Stripe
+ *  not charging); "Not at this place yet" is a place that can't sell at all
+ *  (no read, no Stripe account, Loyalty Cards off). English in every
+ *  language: the catalog translates no lock word. */
+export function offerReasonWord(reason: VoucherReason | undefined): string {
+  if (reason === "used") return "You had yours here";
+  if (reason === "off") return "Not available";
+  if (reason === "paused") return "Paused for now";
+  return "Not at this place yet";
+}
+
 /** Why this guest can't buy `key` here now, in one or two words; null when
- *  they can. Sold out first (MESITA-5300), then the guest's own reasons, then
- *  the place's. No read at all: the place doesn't sell yet. */
+ *  they can. Sold out first (MESITA-5300), then the guest's own reason, the
+ *  owner's switch, the pause, then the place's. No read at all: the place
+ *  doesn't sell yet. */
 export function offerLockWord(m: OfferLockInput | null | undefined, key: MoneyVoucherKey): string | null {
   if (!m) return "Not at this place yet";
   if ((m.vouchers_on_sale === false && m.vouchers_paused === "limit") || m.stock?.[key]?.state === "sold_out") return "Sold out";
   if (m.vouchers_on_sale !== false && m.sell.includes(key)) return null;
   const reason = m.unavailable[key];
-  if (reason === "used") return "You had yours here";
-  if (reason === "welcome_first") return "Welcome first";
-  if (reason === "needs_visit") return "One per visit";
-  if (reason === "paused" || m.vouchers_paused === "paused" || m.vouchers_paused === "stripe") return "Paused for now";
-  return "Not at this place yet";
+  if (reason === "used" || reason === "off") return offerReasonWord(reason);
+  if (m.vouchers_paused === "paused" || m.vouchers_paused === "stripe") return offerReasonWord("paused");
+  return offerReasonWord(reason);
 }
 
 /** Prepay is on sale here: the server's flag when it sent one, else `sell`. */

@@ -110,6 +110,32 @@ describe("Vouchers tab", () => {
     expect(row(paused, "voucher_200")).toContain("Paused for now");
   });
 
+  // ONE LABEL PER GREY VOUCHER (Pato, Genesis B2 point 5, MESITA-5719): the
+  // owner's switch reads "Not available", never a place's "Not at this place
+  // yet"; Sold out and a used Welcome keep their words; no grey row is mute.
+  it("a voucher switched off reads Not available; Mesita's override greys all four the same way", () => {
+    const all = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"];
+    const label = (h: string, k: string) => row(h, k).replace(/<[^>]+>/g, " ");
+    const oneOff = render({ ...OFFER, test_mode: false, sell: ["voucher_welcome", "voucher_200", "voucher_1000"], unavailable: { voucher_5000: "off" }, catalog: { ...OFFER.catalog, voucher_welcome: OFFER.catalog.voucher_200!, voucher_5000: OFFER.catalog.voucher_1000! } }, () => {});
+    expect(row(oneOff, "voucher_5000")).toContain("data-voucher-locked");
+    expect(label(oneOff, "voucher_5000")).toContain("Not available");
+    for (const k of ["voucher_welcome", "voucher_200", "voucher_1000"]) expect(row(oneOff, k)).not.toContain("data-voucher-locked");
+    // admin_vouchers_off: the server marks every voucher "off" and Prepay off.
+    const override = render({ ...OFFER, test_mode: false, sell: [], vouchers_on_sale: false, vouchers_paused: "off", unavailable: { voucher_welcome: "off", voucher_200: "off", voucher_1000: "off", voucher_5000: "off" } }, () => {});
+    for (const k of all) expect(label(override, k)).toContain("Not available");
+    // Sold out and a used Welcome keep their own words.
+    const mixed = render({ ...OFFER, test_mode: false, sell: ["voucher_200", "voucher_1000", "voucher_5000"], unavailable: { voucher_welcome: "used" }, stock: { voucher_5000: { state: "sold_out", max_qty: 0 } } }, () => {});
+    expect(label(mixed, "voucher_welcome")).toContain("You had yours here");
+    expect(label(mixed, "voucher_5000")).toContain("Sold out");
+    // No grey row without a label, whatever the reason.
+    for (const html of [oneOff, override, mixed, render({ ...OFFER, test_mode: false }, () => {})]) {
+      for (const k of all) {
+        const r = row(html, k);
+        if (r.includes("data-voucher-locked")) expect(/data-voucher-why[^>]*>[^<]+</.test(r)).toBe(true);
+      }
+    }
+  });
+
   it("the green mark is the server's; an older read without it keeps the old rule (MESITA-3408)", () => {
     expect(placeMoneyFrom({ charges_enabled: true, mesita_pay: false })?.mesita_pay).toBe(false);
     expect(placeMoneyFrom({ charges_enabled: false, mesita_pay: true })?.mesita_pay).toBe(true);
