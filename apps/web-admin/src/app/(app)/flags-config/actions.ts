@@ -10,7 +10,7 @@
 
 import type { ActionResult } from "@/lib/action-result";
 import { efInvoke } from "@/lib/supabase-ef";
-import { type FlagRow, flagRows } from "./flags";
+import { FLAGS_CONFLICT, type FlagRow, flagRows } from "./flags";
 
 type FlagsResult = ActionResult<{ config: FlagRow[]; updatedAt: string | null }>;
 
@@ -21,10 +21,6 @@ export async function getFlags(): Promise<FlagsResult> {
   if (!r.ok) return { ok: false, error: r.error };
   return { ok: true, config: flagRows(r.data), updatedAt: r.data.updatedAt ?? null };
 }
-
-/** Shown when the save was refused: someone saved since this page loaded,
- *  or the page holds no stamp to save against. */
-const CONFLICT = "Config changed, reload";
 
 /**
  * Saves only the flags named in `changes`; the server keeps the rest as stored.
@@ -42,7 +38,7 @@ export async function updateFlags(
     expectedUpdatedAt: expectedUpdatedAt || null,
   });
   if (!r.ok) {
-    if (r.status === 409 || r.code === "config_conflict") return { ok: false, error: CONFLICT };
+    if (r.status === 409 || r.code === "config_conflict") return { ok: false, error: FLAGS_CONFLICT };
     return { ok: false, error: r.error };
   }
   return { ok: true, config: flagRows(r.data), updatedAt: r.data.updatedAt ?? null };
