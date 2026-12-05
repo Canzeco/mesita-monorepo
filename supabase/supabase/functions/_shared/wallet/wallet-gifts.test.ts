@@ -92,3 +92,18 @@ Deno.test("people ids are each sender and receiver once", () => {
     ["ana", ME].sort(),
   );
 });
+
+// MESITA-5545: a gift ticket carries the catalog's status beside the stored one.
+Deno.test("every gift ticket carries the catalog status; the stored status is unchanged", () => {
+  const out = giftTickets(
+    [
+      row({ id: "a", status: "open", created_at: "2026-11-15T12:00:00Z" }),
+      row({ id: "b", status: "claimed", recipient_id: "ana", created_at: "2026-11-15T11:00:00Z" }),
+      row({ id: "c", status: "taken_back", created_at: "2026-11-15T10:00:00Z" }),
+    ],
+    people,
+    [],
+    ME,
+  );
+  assertEquals(out.map((t) => [t.status, t.ticket_status]), [["open", "sent"], ["claimed", "received"], ["taken_back", "taken_back"]]);
+});
