@@ -1,4 +1,4 @@
-#!/usr/bin/env -S deno run --allow-read --allow-run
+#!/usr/bin/env -S deno run --allow-read --allow-write=.gstack/tmp --allow-run
 // verify.ts — the local verify step: the checks CI requires, for the packages a
 // change touches, run with each package's own tools (MESITA-5664).
 //
@@ -159,6 +159,8 @@ export function route(files: readonly string[], lanes: readonly Lane[] = LANES):
 // ── Running ─────────────────────────────────────────────────────────────────
 
 const root = join(import.meta.dirname!, "..");
+/** Where `checks` writes each step's output; gitignored with the rest of .gstack/. */
+const LOGS = ".gstack/tmp/verify";
 const say = (line: string) => console.log(line);
 
 async function git(...args: string[]): Promise<{ ok: boolean; out: string }> {
@@ -175,14 +177,19 @@ async function touchedAgainst(base: string): Promise<string[]> {
   return [...new Set([...diff.out.split("\n"), ...untracked.out.split("\n")].filter(Boolean))].sort();
 }
 
-/** Run one step with its output streamed; false when it fails or its tool is missing. */
-async function run(step: Step): Promise<boolean> {
-  say(`\n$ (cd ${step.cwd} && ${step.cmd.join(" ")})`);
+/** Run one step; false when it fails or its tool is missing. Output is streamed, or written to `log` when one is given. */
+async function run(step: Step, log?: string): Promise<boolean> {
+  say(`${log ? "" : "\n"}$ (cd ${step.cwd} && ${step.cmd.join(" ")})`);
+  const to = log ? "piped" : "inherit";
   try {
-    const child = new Deno.Command(step.cmd[0], { args: step.cmd.slice(1), cwd: join(root, step.cwd), stdin: "null", stdout: "inherit", stderr: "inherit" });
-    return (await child.output()).success;
+    const child = new Deno.Command(step.cmd[0], { args: step.cmd.slice(1), cwd: join(root, step.cwd), stdin: "null", stdout: to, stderr: to });
+    const r = await child.output();
+    if (log) await Deno.writeFile(log, new Uint8Array([...r.stdout, ...r.stderr]));
+    return r.success;
   } catch (error) {
-    say(`${step.cmd[0]}: ${error instanceof Error ? error.message : error}`);
+    const line = `${step.cmd[0]}: ${error instanceof Error ? error.message : error}`;
+    if (log) await Deno.writeTextFile(log, line + "\n");
+    else say(line);
     return false;
   }
 }
@@ -198,13 +205,18 @@ async function checks(args: string[]): Promise<number> {
     say(`verify: ${touched!.length} file(s) touched against ${base}, none in a check's scope; nothing to run`);
     return 0;
   }
+  // A step's output goes to a log, not to stdout: gstack reads a word such as
+  // "quota" or "rate limit" anywhere in a failed check's output as a machine
+  // failure, and a test or file named that way would hide a real red.
+  await Deno.mkdir(join(root, LOGS), { recursive: true });
   const failed: string[] = [];
   for (const lane of lanes) {
-    if (lane.ci) { say(`\n== ${lane.name}: left to CI, ${lane.ci}`); continue; }
-    say(`\n== ${lane.name}`);
-    for (const step of lane.steps) {
-      if (await run(step)) continue;
-      failed.push(`${lane.name}: (cd ${step.cwd} && ${step.cmd.join(" ")})`);
+    if (lane.ci) { say(`== ${lane.name}: left to CI, ${lane.ci}`); continue; }
+    say(`== ${lane.name}`);
+    for (const [i, step] of lane.steps.entries()) {
+      const log = `${LOGS}/${lane.name.replace(/[^a-z0-9]+/gi, "-")}.${i + 1}.log`;
+      if (await run(step, join(root, log))) continue;
+      failed.push(`${lane.name}: (cd ${step.cwd} && ${step.cmd.join(" ")})\n  log: ${log}`);
       break;
     }
   }
@@ -217,7 +229,7 @@ async function checks(args: string[]): Promise<number> {
 async function tests(files: string[]): Promise<number> {
   const { groups, unchecked, unowned } = route(files);
   for (const u of unchecked) say(`not run: ${u.file}, ${u.why}`);
-  for (const file of unowned) say(`FAIL ${file}: no lane in scripts/verify.ts owns this test file, so no runner is guessed; add its lane`);
+  const failures = unowned.map((file) => `${file}: no lane in scripts/verify.ts owns this test file, so no runner is guessed; add its lane`);
   let passed = 0;
   let failed = unowned.length;
   for (const { lane, files: owned } of groups) {
@@ -229,10 +241,13 @@ async function tests(files: string[]): Promise<number> {
     let ok = true;
     for (const step of [...install, { cwd: t.cwd, cmd: [...t.cmd, ...args] }]) if (ok) ok = await run(step);
     if (ok) passed += owned.length;
-    else { failed += owned.length; say(`FAIL ${lane.name}: (cd ${t.cwd} && ${t.cmd.join(" ")})`); }
+    else { failed += owned.length; failures.push(`${lane.name}: (cd ${t.cwd} && ${t.cmd.join(" ")})`); }
   }
+  // Last, so a later lane's output cannot bury which package is red.
+  say("");
+  for (const f of failures) say(`FAIL ${f}`);
   // gstack reads this line as the run's count; the unit is a test file.
-  say(`\nverify: ${failed} failed, ${passed} passed`);
+  say(`verify: ${failed} failed, ${passed} passed`);
   return failed ? 1 : 0;
 }
 

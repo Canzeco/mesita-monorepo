@@ -4,5 +4,6 @@
   "dependencies": {
     "**": [],
     "supabase/supabase/tests/database/**": []
-  }
+  },
+  "local": ["render.yml/test"]
 }
