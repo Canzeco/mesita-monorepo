@@ -234,7 +234,8 @@ export type WaiterCancelReason = (typeof WAITER_CANCEL_REASONS)[number];
 export const WAITER_CANCEL_NOTE_MAX = 140;
 
 /** The same reasons as the guest reads them on their own visit (MESITA-5642):
- *  one whole sentence each, said to the guest, in English and Spanish. */
+ *  one whole sentence each, said to the guest, in English, Spanish and
+ *  Portuguese (MESITA-5954). */
 export const VISIT_CANCEL_GUEST = {
   en: {
     not_my_bill: "You said this was not your bill. Nothing was paid.",
@@ -268,18 +269,36 @@ export const VISIT_CANCEL_GUEST = {
     other: "El mesero canceló esta visita. No se pagó nada.",
     wrong_code_limit: "Esta visita terminó tras demasiados códigos de mesero incorrectos. No se pagó nada.",
   },
+  pt: {
+    not_my_bill: "Você disse que esta conta não era sua. Nada foi pago.",
+    guest_cancelled: "Você cancelou esta visita. Nada foi pago.",
+    waiter_cancelled: "O garçom cancelou esta visita. Nada foi pago.",
+    timed_out: "O tempo desta visita acabou. Nada foi pago.",
+    guest_disconnected: "Você saiu antes de a conta ser paga. Nada foi pago.",
+    waiter_disconnected: "O garçom saiu antes de a conta ser paga. Nada foi pago.",
+    closed: "Esta visita foi fechada antes de ser paga. Nada foi pago.",
+    not_same_person: "O garçom cancelou esta visita: não era a mesma pessoa. Nada foi pago.",
+    wrong_amount: "O garçom cancelou esta visita: o valor estava errado. Nada foi pago.",
+    guest_left: "O garçom cancelou esta visita porque você tinha ido embora. Nada foi pago.",
+    technical_problem: "O garçom cancelou esta visita por um problema técnico. Nada foi pago.",
+    guest_asked: "O garçom cancelou esta visita a seu pedido. Nada foi pago.",
+    other: "O garçom cancelou esta visita. Nada foi pago.",
+    wrong_code_limit: "Esta visita terminou depois de muitos códigos de garçom errados. Nada foi pago.",
+  },
 } as const satisfies Record<string, Record<VisitCancelReason, string>>;
 
 /** The guest's sentence for a Cancelled visit. `reason` is the answer's
  *  `cancel_reason`; an older answer carries none, so the stored status
  *  decides: `expired` timed out, anything else was closed. `language` is the
- *  app's (i18next's `en`, `es-MX`): Spanish for `es`, else English. */
+ *  app's (i18next's `en`, `es-MX`, `pt-BR`): Spanish for `es`, Portuguese for
+ *  `pt`, else English. */
 export function visitCancelGuestSentence(
   reason: string | null | undefined,
   storedStatus: string,
   language: string | null | undefined,
 ): string {
-  const sentences = VISIT_CANCEL_GUEST[(language ?? "").toLowerCase().startsWith("es") ? "es" : "en"];
+  const lang = (language ?? "").toLowerCase();
+  const sentences = VISIT_CANCEL_GUEST[lang.startsWith("es") ? "es" : lang.startsWith("pt") ? "pt" : "en"];
   const known = reason != null && Object.prototype.hasOwnProperty.call(sentences, reason);
   return sentences[known ? (reason as VisitCancelReason) : storedStatus === "expired" ? "timed_out" : "closed"];
 }

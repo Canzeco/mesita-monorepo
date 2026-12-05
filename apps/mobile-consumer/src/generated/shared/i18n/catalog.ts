@@ -169,7 +169,21 @@ export type PlaceProfileCatalogKey =
   | "partAvailableNow"
   | "partAvailableAt"
   | "partAvailableSoon"
-  | "partAvailable";
+  | "partAvailable"
+  | "signGateSaveTitle"
+  | "signGateSaveLine"
+  | "signGateReserveTitle"
+  | "signGateReserveLine"
+  | "signGateOffersTitle"
+  | "signGateOffersLine"
+  | "signGatePayTitle"
+  | "signGatePayLine"
+  | "signGateSocialTitle"
+  | "signGateSocialLine"
+  | "signGateGiftTitle"
+  | "signGateGiftLine"
+  | "signGatePlainTitle"
+  | "signGatePlainLine";
 
 export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonly<Record<PlaceProfileCatalogKey, string>>>> = {
   en: {
@@ -305,6 +319,20 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     partAvailableAt: "Available at {time}",
     partAvailableSoon: "Available soon",
     partAvailable: "Available",
+    signGateSaveTitle: "Sign in to save places",
+    signGateSaveLine: "Keep the places you love in one list, on any phone.",
+    signGateReserveTitle: "Sign in to book",
+    signGateReserveLine: "Reserve a table in a few taps.",
+    signGateOffersTitle: "Sign in to get this offer",
+    signGateOffersLine: "Buy credit at this place and get the bonus on top.",
+    signGatePayTitle: "Sign in to pay",
+    signGatePayLine: "Pay the bill from your phone at the table.",
+    signGateSocialTitle: "Sign in to see people",
+    signGateSocialLine: "See who goes where and what they like.",
+    signGateGiftTitle: "Sign in to take your credit",
+    signGateGiftLine: "A friend sent you credit. Sign in to keep it.",
+    signGatePlainTitle: "Sign in to continue",
+    signGatePlainLine: "Save places, book tables and get offers.",
   },
   "es-MX": {
     selectOffer: "Elige una oferta",
@@ -439,6 +467,20 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     partAvailableAt: "Disponible a las {time}",
     partAvailableSoon: "Disponible pronto",
     partAvailable: "Disponible",
+    signGateSaveTitle: "Inicia sesión para guardar lugares",
+    signGateSaveLine: "Guarda los lugares que te encantan en una lista, en cualquier teléfono.",
+    signGateReserveTitle: "Inicia sesión para reservar",
+    signGateReserveLine: "Reserva una mesa en unos toques.",
+    signGateOffersTitle: "Inicia sesión para obtener esta oferta",
+    signGateOffersLine: "Compra crédito en este lugar y obtén el bono encima.",
+    signGatePayTitle: "Inicia sesión para pagar",
+    signGatePayLine: "Paga la cuenta desde tu teléfono en la mesa.",
+    signGateSocialTitle: "Inicia sesión para ver a la gente",
+    signGateSocialLine: "Mira quién va a dónde y qué le gusta.",
+    signGateGiftTitle: "Inicia sesión para tomar tu crédito",
+    signGateGiftLine: "Un amigo te envió crédito. Inicia sesión para quedártelo.",
+    signGatePlainTitle: "Inicia sesión para continuar",
+    signGatePlainLine: "Guarda lugares, reserva mesas y obtén ofertas.",
   },
   "pt-BR": {
     selectOffer: "Escolha uma oferta",
@@ -573,6 +615,20 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     partAvailableAt: "Disponível às {time}",
     partAvailableSoon: "Disponível em breve",
     partAvailable: "Disponível",
+    signGateSaveTitle: "Entre para salvar lugares",
+    signGateSaveLine: "Guarde os lugares que você ama em uma lista, em qualquer celular.",
+    signGateReserveTitle: "Entre para reservar",
+    signGateReserveLine: "Reserve uma mesa em poucos toques.",
+    signGateOffersTitle: "Entre para pegar esta oferta",
+    signGateOffersLine: "Compre crédito neste lugar e ganhe o bônus por cima.",
+    signGatePayTitle: "Entre para pagar",
+    signGatePayLine: "Pague a conta pelo celular na mesa.",
+    signGateSocialTitle: "Entre para ver as pessoas",
+    signGateSocialLine: "Veja quem vai aonde e do que gosta.",
+    signGateGiftTitle: "Entre para pegar seu crédito",
+    signGateGiftLine: "Um amigo enviou crédito para você. Entre para ficar com ele.",
+    signGatePlainTitle: "Entre para continuar",
+    signGatePlainLine: "Salve lugares, reserve mesas e ganhe ofertas.",
   },
 };
 

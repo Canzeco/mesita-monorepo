@@ -11,7 +11,8 @@ import {
   openSignGate,
   subscribeSignGate,
 } from "@/lib/anonymous";
-import { SIGN_GATE_COPY } from "@mesita/place-profile/lib/anonymous-gate";
+import { signGateCopy } from "@mesita/place-profile/lib/anonymous-gate";
+import { useLocale } from "@/i18n/useT";
 import { isAtRoute, isOpenToAnonymous, shellRoots } from "@/lib/routes/map";
 
 // SIGN IN FIRST, ASKED NOT FORCED (Pato, 2026-11-17, MESITA-4288: "i want to
@@ -50,6 +51,7 @@ function gatedTarget(href: string): string | null {
 }
 
 export function SignGateModal() {
+  const locale = useLocale();
   const viewer = useViewer();
   const gate = useSyncExternalStore(
     subscribeSignGate,
@@ -78,7 +80,7 @@ export function SignGateModal() {
   }, [viewer]);
 
   const open = viewer === "anonymous" && gate !== null;
-  const copy = SIGN_GATE_COPY[gate?.reason ?? "plain"];
+  const copy = signGateCopy(gate?.reason ?? "plain", locale);
 
   return (
     <LocalDialog open={open} onClose={closeSignGate} ariaLabel={copy.title}>
