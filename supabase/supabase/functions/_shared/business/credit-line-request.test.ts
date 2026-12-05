@@ -302,12 +302,18 @@ Deno.test("request: a replay of a stored request answers the stored line after t
   }
 });
 
-Deno.test("request: lang reads the check and the stored words in the owner's language; a replay sent in another language answers the stored line", async () => {
+Deno.test("request: lang reads the refusal in the owner's language, the stored row in English for staff; a replay sent in another language answers the stored line", async () => {
   const d = deps();
   const r = await requestCreditLine(d, { ...ask, lang: "es-MX" });
   assertEquals(r.ok && r.replay, false);
   const stored = d.inserted[0].questionnaire;
-  assertEquals(stored.find((a) => a.key === "monthly_sales")?.display, "De MX$500,000 a MX$1,000,000");
+  // MESITA-5956: an es-MX owner's row reads as an English owner's.
+  const inEnglish = deps();
+  await requestCreditLine(inEnglish, { ...ask, lang: "en" });
+  assertEquals(stored, inEnglish.inserted[0].questionnaire);
+  assertEquals(stored.find((a) => a.key === "monthly_sales")?.display, "MX$500,000 to MX$1,000,000");
+  assertEquals(stored.find((a) => a.key === "legal_name")?.label, "Legal name of the business");
+  assertEquals(stored.find((a) => a.key === "issues_invoices")?.display, "Yes");
   assertEquals(stored.map((a) => a.key), answered().map((a) => a.key));
   const bad = await requestCreditLine(deps(), { ...bare, answers: { ...ANSWERS, years_operating: 1.5 }, lang: "pt-BR" });
   assertEquals(bad.ok ? null : [bad.code, bad.error, bad.extra], [
@@ -562,17 +568,17 @@ Deno.test("sizes: concurrent requests for a closed size are all refused and stor
 
 Deno.test("sizes: the catalog marks each size by the same rule, with the sentence the refusal reads", () => {
   const options = [100_000, 1_000_000, 10_000_000].map((usd_cents) => ({ usd_cents, local_cents: usd_cents * 18 }));
-  assertEquals(markCatalogOptions(options, []).map((o) => [o.usd_cents, o.open, o.needs_usd_cents, o.closed_reason]), [
-    [100_000, true, null, null],
-    [1_000_000, false, 100_000, "US$10,000 opens once Mesita approves a US$1,000 line"],
-    [10_000_000, false, 1_000_000, "US$100,000 opens once Mesita approves a US$10,000 line"],
+  assertEquals(markCatalogOptions(options, []).map((o) => [o.usd_cents, o.open, o.needs_usd_cents, o.closed_code, o.closed_reason]), [
+    [100_000, true, null, null, null],
+    [1_000_000, false, 100_000, "needs_smaller", "US$10,000 opens once Mesita approves a US$1,000 line"],
+    [10_000_000, false, 1_000_000, "needs_smaller", "US$100,000 opens once Mesita approves a US$10,000 line"],
   ]);
   assertEquals(markCatalogOptions(options, [held(100_000), held(1_000_000)]).map((o) => o.open), [true, true, true]);
   assertEquals(markCatalogOptions(options, [held(100_000)]).map((o) => o.open), [true, true, false]);
-  assertEquals(markCatalogOptions(options, null).map((o) => [o.open, o.closed_reason]), [
-    [true, null],
-    [false, "Couldn't read your credit lines. Reload the page."],
-    [false, "Couldn't read your credit lines. Reload the page."],
+  assertEquals(markCatalogOptions(options, null).map((o) => [o.open, o.closed_code, o.closed_reason]), [
+    [true, null, null],
+    [false, "lines_unread", "Couldn't read your credit lines. Reload the page."],
+    [false, "lines_unread", "Couldn't read your credit lines. Reload the page."],
   ]);
   assertEquals(markCatalogOptions(options, [])[0].local_cents, 1_800_000, "the preview amount is kept");
 });

@@ -25,6 +25,12 @@
 // in every language, and answers are matched by key, never by label, so a
 // stored request replays whatever language it was asked in.
 //
+// MESITA-5956: what is stored is English, whatever the owner's language:
+// the labels, Yes/No and the sales range Mesita staff read in Admin. The
+// door checks a request against the English list and names the owner's
+// language only for the refusal; the owner reads the questions in their
+// language from business-payments-get, and the pre-fill matches by key.
+//
 // This module imports nothing: web-business's test reads it from source.
 
 export type Question =
@@ -151,7 +157,7 @@ const COPY: Record<QuestionnaireLanguage, Copy> = {
   "pt-BR": {
     labels: {
       legal_name: "Razão social da empresa",
-      tax_id: "Identificação fiscal (RFC)",
+      tax_id: "RFC",
       years_operating: "Anos de operação",
       locations: "Número de unidades",
       monthly_sales: "Vendas mensais médias",
@@ -262,40 +268,50 @@ const refuse = (field: string | null, reason: QuestionnaireReason, error: string
 // deno-lint-ignore no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f]/;
 
+/** A question's label in `c`'s language, by key (MESITA-5956); the label as
+ *  asked for a key the copy does not name (a test's own list). */
+const labelIn = (q: Question, c: Copy): string =>
+  Object.hasOwn(c.labels, q.key) ? c.labels[q.key as keyof Copy["labels"]] : q.label;
+
+/** One answer checked against `q`. What is stored reads as `q` reads, with
+ *  Yes/No in English; a refusal names the question in `c`'s language. */
 function checkOne(q: Question, raw: unknown, c: Copy = COPY.en): StoredAnswer | QuestionnaireError {
   const stored = (value: AnswerValue, display: string): StoredAnswer => ({ key: q.key, label: q.label, value, display });
-  if (raw === undefined || raw === null) return refuse(q.key, "missing", c.answer(q.label));
+  const label = c === COPY.en ? q.label : labelIn(q, c);
+  if (raw === undefined || raw === null) return refuse(q.key, "missing", c.answer(label));
   if (q.kind === "text") {
-    if (typeof raw !== "string") return refuse(q.key, "wrong_type", c.mustBeText(q.label));
+    if (typeof raw !== "string") return refuse(q.key, "wrong_type", c.mustBeText(label));
     const text = raw.trim();
-    if (!text) return refuse(q.key, "empty", c.answer(q.label));
+    if (!text) return refuse(q.key, "empty", c.answer(label));
     // Counted in characters, as the dialog's input counts them. A character
     // is at most two UTF-16 units, so a text over twice the limit is refused
     // on its length alone, without being expanded (MESITA-5651).
-    if (text.length > q.max * 2 || [...text].length > q.max) return refuse(q.key, "too_long", c.tooLong(q.label, q.max));
-    if (CONTROL.test(text)) return refuse(q.key, "wrong_type", c.oneLine(q.label));
+    if (text.length > q.max * 2 || [...text].length > q.max) return refuse(q.key, "too_long", c.tooLong(label, q.max));
+    if (CONTROL.test(text)) return refuse(q.key, "wrong_type", c.oneLine(label));
     return stored(text, text);
   }
   if (q.kind === "integer") {
-    if (typeof raw !== "number" || !Number.isInteger(raw)) return refuse(q.key, "wrong_type", c.wholeNumber(q.label));
-    if (raw < q.min || raw > q.max) return refuse(q.key, "out_of_range", c.outOfRange(q.label, q.min, q.max));
+    if (typeof raw !== "number" || !Number.isInteger(raw)) return refuse(q.key, "wrong_type", c.wholeNumber(label));
+    if (raw < q.min || raw > q.max) return refuse(q.key, "out_of_range", c.outOfRange(label, q.min, q.max));
     return stored(raw, String(raw));
   }
   if (q.kind === "boolean") {
-    if (typeof raw !== "boolean") return refuse(q.key, "wrong_type", c.yesOrNo(q.label));
-    return stored(raw, raw ? c.yes : c.no);
+    if (typeof raw !== "boolean") return refuse(q.key, "wrong_type", c.yesOrNo(label));
+    return stored(raw, raw ? COPY.en.yes : COPY.en.no);
   }
-  if (typeof raw !== "string") return refuse(q.key, "wrong_type", c.pickOne(q.label));
+  if (typeof raw !== "string") return refuse(q.key, "wrong_type", c.pickOne(label));
   const option = q.options.find((o) => o.value === raw);
-  if (!option) return refuse(q.key, "not_an_option", c.pickOne(q.label));
+  if (!option) return refuse(q.key, "not_an_option", c.pickOne(label));
   return stored(option.value, option.label);
 }
 
 /** The answers a new request carries, checked against the list: an object
  *  with one answer per question and nothing else. A request with none is
  *  refused (MESITA-5651). The first problem, in the list's order, is the one
- *  answered (unknown keys first). Refusals, and a yes/no answer as stored,
- *  read in `lang` (MESITA-5955): pass the list read in the same language. */
+ *  answered (unknown keys first). Refusals read in `lang` (MESITA-5955).
+ *  MESITA-5956: pass the English list (creditQuestions(currency)): the
+ *  answers are stored with its words, which Mesita staff read; only the
+ *  refusal, which the owner reads, names the question in `lang`. */
 export function checkQuestionnaire(
   raw: unknown,
   questions: readonly Question[] = CREDIT_QUESTIONNAIRE,
