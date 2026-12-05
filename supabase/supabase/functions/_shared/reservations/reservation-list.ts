@@ -105,10 +105,9 @@ export async function listGuestReservations(
       // and "Moving" in the guest's one status.
       ticketSelect(LIST_COLUMNS),
     )
+    // A ticket booked in test mode (is_test, MESITA-5921) is the guest's own
+    // and is listed like any other.
     .eq("consumer_id", consumerId)
-    // Operator test tickets (is_test) reference real consumers — never surface
-    // them in the guest's own list.
-    .eq("is_test", false)
     .order("reserved_at", { ascending: scope === "past" ? false : true })
     .limit(limit);
 

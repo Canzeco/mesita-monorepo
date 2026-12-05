@@ -47,7 +47,6 @@ serveJson("consumer-reservation-confirm", async (req) => {
     body.reservation_id,
     consumerId,
     ANSWER_COLUMNS,
-    { excludeTest: true },
   );
   if (loadErr) return json({ ok: false, error: loadErr }, 500);
   if (!ticket) {
