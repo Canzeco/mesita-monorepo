@@ -62,6 +62,13 @@ export const FLAGS = {
     about: "Claims: a claim phones the place for real instead of accepting the test code.",
     reader: null,
   },
+  // Genesis L2 point 19 (MESITA-5734): the guest app follows the guest's
+  // language (saved choice, else the device's) and Settings has a Language
+  // row. Off, the app stays in English and the row is hidden.
+  guest_language: {
+    about: "Guest app: the app reads in the guest's language (English, Spanish or Brazilian Portuguese) and Settings has a Language row.",
+    reader: "consumer-profile-get: flags.guest_language, read by the web guest app's shell (MESITA-5734)",
+  },
   // Spec L1: Supabase Realtime, one private topic per signed-in guest.
   realtime: {
     about: "Every app: live updates over Supabase Realtime. Off, nothing is published.",

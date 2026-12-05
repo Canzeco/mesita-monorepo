@@ -4,7 +4,8 @@
 // call (with sequential 8-digit `code` 0000-0000 for validators / support)
 // and returning the consumer profile. `locale` is the language the guest
 // chose (en | es-MX | pt-BR); null = never chose, the app follows the device
-// (MESITA-5707).
+// (MESITA-5707). Beside the row, `flags` holds the feature flags the guest
+// app reads: `guest_language` (MESITA-5734).
 //
 // Self-contained: verifies the JWT, does its own DB read/upsert through the
 // service role, never calls another Edge Function.
