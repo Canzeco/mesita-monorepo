@@ -10,7 +10,7 @@ import { readVoucherPrices } from "./cashback.ts";
 import type { AccountRow, PaymentSettings } from "../business/payments.ts";
 import { PREVIEW_ORDER, previewVoucher } from "./money-state.ts";
 import { moneyConfigFrom } from "./money-config.ts";
-import { readGuestBlocks, readWelcomeBlocks, welcomeMissing, welcomeRequirementsError, type WelcomeRequirement } from "./vouchers.ts";
+import { readGuestBlocks, readOfferWelcome, readWelcomeBlocks, welcomeMissing, welcomeRequirementsError, type WelcomeRequirement } from "./vouchers.ts";
 import { basketUnits, buyRefusal, guestReason, CATALOG_LINES, guestBlocksFrom, guestSell, offerFrom, openPurchaseRow, overCreditLimit, parseBasket, priceChanged, settledOverLimit, sameUnits, voucherMetadata, voucherName, catalogLines, vouchersLeft, offerStock, placeCredit, BASKET_MAX_QTY } from "./vouchers.ts";
 
 const PLACE = "00000000-0000-4000-8000-0000000a3303";
@@ -863,6 +863,56 @@ Deno.test("MESITA-5746: the list rows read the same four facts; a read that fail
   assertEquals(guestSell(["voucher_welcome", "voucher_200"], blocks!.get(PLACE_2)), ["voucher_200"]);
   assertEquals(await readGuestBlocks(welcomeAdmin({ rules: true, failing: "pay_bills" }).admin, GUEST, [PLACE]), null);
   await assertRejects(() => readWelcomeBlocks(welcomeAdmin({ rules: true, failing: "consumers" }).admin, GUEST, [PLACE]), Error, "consumers");
+});
+
+// ── MESITA-5875: under the Welcome rules a failed read hides Welcome only ──
+
+Deno.test("MESITA-5875: with the rules on and the consumers read failing, the offer keeps Small, Medium and Big on sale and Welcome reads paused", async () => {
+  for (const failing of ["consumers", "pay_bills", "wallet_purchases"]) {
+    const welcome = await readOfferWelcome(welcomeAdmin({ rules: true, failing }).admin, GUEST, PLACE);
+    assertEquals(welcome, { welcomeUsed: false, welcomeUnread: true }, failing);
+    const o = offerFrom({ ...base, ...welcome });
+    assertEquals(o.sell, ["voucher_200", "voucher_1000", "voucher_5000"], failing);
+    assertEquals(o.unavailable, { voucher_welcome: "paused" }, failing);
+    // The page still offers credits; only Welcome waits.
+    assertEquals(o.vouchers_on_sale, true, failing);
+    // The buy door refuses Welcome on the same answer, and sells the rest.
+    assertEquals(buyRefusal(o, "voucher_welcome", ACCOUNT)?.code, "paused");
+    assertEquals(buyRefusal(o, "voucher_200", ACCOUNT), null);
+  }
+});
+
+Deno.test("MESITA-5875: with the rules on readWelcomeUsed is never run: one purchase read, the four facts' own", async () => {
+  const fake = welcomeAdmin({ rules: true, purchases: [{ place_id: PLACE, voucher: "voucher_welcome", status: "paid" }] });
+  const welcome = await readOfferWelcome(fake.admin, GUEST, PLACE);
+  assertEquals(welcome, { welcomeUsed: true, welcomeMissing: [] });
+  assertEquals(fake.touched.filter((t) => t === "wallet_purchases").length, 1);
+  assertEquals([...new Set(fake.touched)].sort(), ["app_config", "auth.users", "consumers", "pay_bills", "wallet_purchases"]);
+});
+
+Deno.test("MESITA-5875: with the rules off the offer reads the Welcome purchase alone, as before, and a failed read still throws", async () => {
+  const fake = welcomeAdmin({
+    rules: false,
+    profile: { phone: null, instagram_handle: null, avatar_url: null },
+    purchases: [{ place_id: PLACE, voucher: "voucher_welcome", status: "paid" }],
+    bills: [{ place_id: PLACE, status: "paid" }],
+  });
+  assertEquals(await readOfferWelcome(fake.admin, GUEST, PLACE), { welcomeUsed: true });
+  assertEquals(fake.touched, ["app_config", "wallet_purchases"]);
+  assertEquals(await readOfferWelcome(welcomeAdmin({ rules: false }).admin, GUEST, PLACE), { welcomeUsed: false });
+  await assertRejects(() => readOfferWelcome(welcomeAdmin({ rules: false, failing: "wallet_purchases" }).admin, GUEST, PLACE), Error, "wallet_purchases");
+  // An anonymous guest reads nothing.
+  const anon = welcomeAdmin({ rules: true });
+  assertEquals(await readOfferWelcome(anon.admin, null, PLACE), { welcomeUsed: false });
+  assertEquals(anon.touched, []);
+});
+
+Deno.test("source: voucherOffer reads Welcome through readOfferWelcome alone", async () => {
+  const text = await Deno.readTextFile(new URL("./vouchers.ts", import.meta.url));
+  const start = text.indexOf("export async function voucherOffer(");
+  const body = text.slice(start, text.indexOf("\n}\n", start));
+  assertEquals(body.includes("readOfferWelcome(admin, consumerId, place.id)"), true);
+  for (const word of ["readWelcomeUsed(", "readWelcomeBlocks("]) assertEquals(body.includes(word), false, `voucherOffer must not call ${word}`);
 });
 
 Deno.test("MESITA-5746: with the flag off every answer is the one from before: no account read, no bill read, the same offer bytes, the same locked call", async () => {
