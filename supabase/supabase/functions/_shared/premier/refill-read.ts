@@ -28,7 +28,7 @@ import {
   upgradeNotice,
 } from "./premier-purchase.ts";
 import { flagOn } from "../core/flags.ts";
-import { boostLivemode, boostStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
+import { boostLivemode, boostStripeKey, type StripeCall, stripeClient } from "../integrations/stripe/stripe.ts";
 import { readPlaceNoRefund } from "../wallet/money-config.ts";
 
 /** The Premier tab's answer; `user` is null for a signed-out read. */
@@ -43,44 +43,12 @@ export async function readRefill(
   const plans = await flagOn(admin, "genesis_premier_plans");
 
   // ── The guest's own purchases here, settled first ───────────────────────
-  let purchase: { status: string; line: string; tier: number; ends_at: string | null } | null | undefined;
+  let purchase: PurchaseState | undefined;
   if (user) {
-    const { data: mine, error: mineErr } = await admin
-      .from("premier_refill_purchases")
-      .select(PURCHASE_COLUMNS)
-      .eq("consumer_id", user.id)
-      .eq("place_id", placeId)
-      .eq("livemode", livemode)
-      .in("status", ["open", "paid"])
-      .order("created_at", { ascending: true })
-      .limit(5);
-    if (mineErr) return json({ ok: false, error: `purchases: ${mineErr.message}` }, 500);
     const key = boostStripeKey();
-    if (key && (mine ?? []).length > 0) {
-      const stripe = stripeClient(key);
-      const now = Date.now();
-      for (const p of (mine ?? []) as RefillPurchase[]) {
-        try {
-          await settleRefillPurchase(admin, stripe, p, now);
-        } catch (err) {
-          // The guest sees the purchase as it stands; the next read or the
-          // cron sweep settles it.
-          console.error("[consumer-premier-refill-get] settle", p.id, String(err));
-        }
-      }
-    }
-    if (sessionId) {
-      const { data: back, error: backErr } = await admin
-        .from("premier_refill_purchases")
-        .select(PURCHASE_COLUMNS)
-        .eq("consumer_id", user.id)
-        .eq("place_id", placeId)
-        .eq("stripe_checkout_session_id", sessionId)
-        .maybeSingle();
-      if (backErr) return json({ ok: false, error: `purchase: ${backErr.message}` }, 500);
-      const p = back as RefillPurchase | null;
-      purchase = p ? { status: p.status, line: purchaseLine(p), tier: p.tier, ends_at: p.ends_at } : null;
-    }
+    const mine = await settleOwnPurchases(admin, key ? stripeClient(key) : null, user.id, placeId, livemode, sessionId);
+    if (!mine.ok) return json({ ok: false, error: mine.error }, 500);
+    purchase = mine.purchase;
   }
 
   // ── The place's Premier now ─────────────────────────────────────────────
@@ -121,11 +89,7 @@ export async function readRefill(
   // press. An editor reads owner "you" (the ownership box) and is refused too.
   const mayBuy = mayBuyRefill(managers.rows, user?.id ?? null);
 
-  // What each pack would charge now (MESITA-5703): only with the flag on and
-  // a check that passed; an upgrade reads its quote.
-  const offers: Array<{ offer?: RefillOffer; code?: string }> = plans
-    ? await Promise.all(([1, 2] as RefillTier[]).map((tier, i) => offerFor(admin, placeId, tier, checks[i])))
-    : [{}, {}];
+  const packs = await quotePacks(admin, placeId, plans, checks, mayBuy);
 
   return json({
     ok: true,
@@ -138,22 +102,7 @@ export async function readRefill(
     owner,
     refill,
     subscription: null,
-    packs: ([1, 2] as RefillTier[]).map((tier, i) => {
-      const c = checks[i];
-      const { offer, code: offerCode } = offers[i];
-      const notice = (offer && upgradeNotice(offer)) ?? refillNotice(c, tier);
-      const ok = c.result === "ok" && !offerCode;
-      return {
-        tier,
-        days: offer ? offer.days : REFILL_PACK_DAYS,
-        price_cents: offer ? offer.amount_cents : REFILL_PACK_CENTS[tier],
-        currency: PREMIER_CURRENCY,
-        ...(offer ? { kind: offer.kind, ends_at: offer.ends_at } : {}),
-        available: ok && mayBuy,
-        ...(c.result !== "ok" ? { code: c.code } : offerCode ? { code: offerCode } : mayBuy ? {} : { code: "owner_only" }),
-        ...(notice ? { notice } : {}),
-      };
-    }),
+    packs,
     no_refund: noRefund,
     ...(purchase === undefined ? {} : { purchase }),
   });
@@ -169,4 +118,103 @@ async function offerFor(
   if (check.result !== "ok") return {};
   const priced = await refillOffer(admin, placeId, tier, check);
   return priced.ok ? { offer: priced.offer } : { code: priced.code };
+}
+
+/** The Premier tab's word on one purchase: its status and line. */
+export type PurchaseState = { status: string; line: string; tier: number; ends_at: string | null } | null;
+
+/** Settles this buyer's own open and paid purchases at the place through
+ *  settleRefillPurchase (the one settle every runner uses; `stripe` null is
+ *  no key, nothing settled), then, with `sessionId` (Checkout's return), what
+ *  became of that purchase: `purchase` absent without one, null when it is
+ *  not this buyer's. Shared by consumer-premier-refill-get and
+ *  business-premier-get (MESITA-5733). */
+export async function settleOwnPurchases(
+  admin: SupabaseClient,
+  stripe: StripeCall | null,
+  userId: string,
+  placeId: string,
+  livemode: boolean,
+  sessionId: string | null,
+): Promise<{ ok: true; purchase?: PurchaseState } | { ok: false; error: string }> {
+  const { data: mine, error: mineErr } = await admin
+    .from("premier_refill_purchases")
+    .select(PURCHASE_COLUMNS)
+    .eq("consumer_id", userId)
+    .eq("place_id", placeId)
+    .eq("livemode", livemode)
+    .in("status", ["open", "paid"])
+    .order("created_at", { ascending: true })
+    .limit(5);
+  if (mineErr) return { ok: false, error: `purchases: ${mineErr.message}` };
+  if (stripe && (mine ?? []).length > 0) {
+    const now = Date.now();
+    for (const p of (mine ?? []) as RefillPurchase[]) {
+      try {
+        await settleRefillPurchase(admin, stripe, p, now);
+      } catch (err) {
+        // The buyer sees the purchase as it stands; the next read or the
+        // cron sweep settles it.
+        console.error("[premier-refill-read] settle", p.id, String(err));
+      }
+    }
+  }
+  if (!sessionId) return { ok: true };
+  const { data: back, error: backErr } = await admin
+    .from("premier_refill_purchases")
+    .select(PURCHASE_COLUMNS)
+    .eq("consumer_id", userId)
+    .eq("place_id", placeId)
+    .eq("stripe_checkout_session_id", sessionId)
+    .maybeSingle();
+  if (backErr) return { ok: false, error: `purchase: ${backErr.message}` };
+  const p = back as RefillPurchase | null;
+  return { ok: true, purchase: p ? { status: p.status, line: purchaseLine(p), tier: p.tier, ends_at: p.ends_at } : null };
+}
+
+/** One plan as a page offers it now. */
+export type PackQuote = {
+  tier: RefillTier;
+  days: number;
+  price_cents: number;
+  currency: string;
+  kind?: RefillOffer["kind"];
+  ends_at?: string;
+  available: boolean;
+  code?: string;
+  notice?: string;
+};
+
+/** Both plans with what the server would sell now: with genesis_premier_plans
+ *  on (MESITA-5703) each says its kind, the amount it would charge (an
+ *  upgrade's quote for the difference) and the end date after it. `checks`
+ *  are premier_refill_check for tiers 1 and 2; `mayBuy` is whether this
+ *  reader may press Buy at all (the code "owner_only" when not). The same
+ *  quote consumer-premier-refill-get and business-premier-get answer. */
+export async function quotePacks(
+  admin: SupabaseClient,
+  placeId: string,
+  plans: boolean,
+  checks: readonly RefillCheck[],
+  mayBuy: boolean,
+): Promise<PackQuote[]> {
+  const offers: Array<{ offer?: RefillOffer; code?: string }> = plans
+    ? await Promise.all(([1, 2] as RefillTier[]).map((tier, i) => offerFor(admin, placeId, tier, checks[i])))
+    : [{}, {}];
+  return ([1, 2] as RefillTier[]).map((tier, i) => {
+    const c = checks[i];
+    const { offer, code: offerCode } = offers[i];
+    const notice = (offer && upgradeNotice(offer)) ?? refillNotice(c, tier);
+    const ok = c.result === "ok" && !offerCode;
+    return {
+      tier,
+      days: offer ? offer.days : REFILL_PACK_DAYS,
+      price_cents: offer ? offer.amount_cents : REFILL_PACK_CENTS[tier],
+      currency: PREMIER_CURRENCY,
+      ...(offer ? { kind: offer.kind, ends_at: offer.ends_at } : {}),
+      available: ok && mayBuy,
+      ...(c.result !== "ok" ? { code: c.code } : offerCode ? { code: offerCode } : mayBuy ? {} : { code: "owner_only" }),
+      ...(notice ? { notice } : {}),
+    };
+  });
 }

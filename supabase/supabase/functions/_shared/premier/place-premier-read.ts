@@ -1,12 +1,71 @@
 // business-premier-get's read (MESITA-5448): the place's Premier level,
-// its running and queued Upgrade days and its ad counts. Read-only.
+// its running and queued Upgrade days and its ad counts.
+//
+// With genesis_premier_plans on (MESITA-5733) it is also the owner's shop:
+// first the caller's own open purchases at the place are settled (the same
+// settle as every runner), then the read adds the current plan and its end
+// date, both plans with what the server would sell now (kind, amount with
+// currency, the end date after buying: the quote consumer-premier-refill-get
+// answers), the no-refunds line, and with `session_id` what became of that
+// Checkout. Only the owner may buy: an editor reads every plan with
+// `available: false, code: "owner_only"`.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
+import type { AuthedUser } from "../core/auth.ts";
+import { flagOn } from "../core/flags.ts";
+import { canManage, type PlaceRole } from "../business/place-access.ts";
 import { type Manual, MANUAL_COLUMNS, premierRankOf, readBoostPlace } from "./boost.ts";
+import { checkRefill, type RefillTier } from "./premier-purchase.ts";
+import { mayBuyRefill, type RefillStripe, refillSeats } from "./refill-checkout.ts";
+import { type PurchaseState, quotePacks, settleOwnPurchases } from "./refill-read.ts";
+import { boostLivemode, boostStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
+import { readPlaceNoRefund } from "../wallet/money-config.ts";
 
-/** The Business Premier page for one place; `role` is the caller's access role. */
-export async function readPlacePremier(admin: SupabaseClient, placeId: string, role: string): Promise<Response> {
+/** The plan running now: its tier and the end of its days, the renewals
+ *  queued right behind it counted. Null when no day of the current level
+ *  runs. Pure. */
+export function currentPlan(
+  level: 0 | 1 | 2,
+  days: readonly Pick<Manual, "tier" | "starts_at" | "ends_at">[],
+  nowMs: number = Date.now(),
+): { tier: 1 | 2; ends_at: string } | null {
+  if (level === 0) return null;
+  const rows = days
+    .filter((d) => d.tier === level && Date.parse(d.ends_at) > Date.parse(d.starts_at))
+    .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
+  let end = nowMs;
+  let endIso: string | null = null;
+  for (const d of rows) {
+    if (Date.parse(d.starts_at) > end) break;
+    if (Date.parse(d.ends_at) > end) {
+      end = Date.parse(d.ends_at);
+      endIso = d.ends_at;
+    }
+  }
+  return endIso ? { tier: level, ends_at: endIso } : null;
+}
+
+/** The Business Premier page for one place; `role` is the caller's access
+ *  role, `sessionId` Checkout's return. `money` is Stripe for settling; a
+ *  test passes its own. */
+export async function readPlacePremier(
+  admin: SupabaseClient,
+  placeId: string,
+  role: PlaceRole,
+  opts: { user?: AuthedUser; sessionId?: string | null; money?: RefillStripe } = {},
+): Promise<Response> {
+  const plans = await flagOn(admin, "genesis_premier_plans");
+
+  // ── The caller's own purchases here, settled first (flag on) ────────────
+  let purchase: PurchaseState | undefined;
+  if (plans && opts.user) {
+    const money = opts.money ?? envMoney();
+    const mine = await settleOwnPurchases(admin, money.stripe, opts.user.id, placeId, money.livemode, opts.sessionId ?? null);
+    if (!mine.ok) return json({ ok: false, error: mine.error }, 500);
+    purchase = mine.purchase;
+  }
+
   const now = new Date().toISOString();
   const [placeRes, daysRes, countsRes] = await Promise.all([
     readBoostPlace(admin, placeId),
@@ -24,23 +83,55 @@ export async function readPlacePremier(admin: SupabaseClient, placeId: string, r
   if (countsRes.error) console.error(`[business-premier-get] premier_ad_counts: ${countsRes.error.message}`);
 
   // Zero-length rows (ended while queued) are not days.
-  const upgrades = ((daysRes.data ?? []) as Manual[])
-    .filter((m) => m.tier > 0 && Date.parse(m.ends_at) > Date.parse(m.starts_at))
-    .map((m) => ({
-      tier: m.tier,
-      starts_at: m.starts_at,
-      ends_at: m.ends_at,
-      origin: m.source === "purchase" ? "guest" : "mesita",
-    }));
+  const days = ((daysRes.data ?? []) as Manual[]).filter((m) => m.tier > 0 && Date.parse(m.ends_at) > Date.parse(m.starts_at));
+  const upgrades = days.map((m) => ({
+    tier: m.tier,
+    starts_at: m.starts_at,
+    ends_at: m.ends_at,
+    origin: m.source === "purchase" ? "guest" : "mesita",
+  }));
   const row = countsRes.data as { impressions?: number; taps?: number } | null;
-  return json({
+  const level = premierRankOf(placeRes.place?.boost_tier ?? 0);
+  const base = {
     ok: true,
     role,
-    level: premierRankOf(placeRes.place?.boost_tier ?? 0),
+    level,
     upgrades,
     ads: {
       impressions: typeof row?.impressions === "number" ? row.impressions : 0,
       taps: typeof row?.taps === "number" ? row.taps : 0,
     },
+  };
+  if (!plans) return json(base);
+
+  // ── The shop (MESITA-5733) ──────────────────────────────────────────────
+  let checks, seats, noRefund;
+  try {
+    [checks, seats, noRefund] = await Promise.all([
+      Promise.all(([1, 2] as RefillTier[]).map((t) => checkRefill(admin, placeId, t, { upgradeOk: true }))),
+      refillSeats(admin, placeId),
+      // MESITA-5670: the no-refunds line; never fails.
+      readPlaceNoRefund(admin),
+    ]);
+  } catch (err) {
+    return json({ ok: false, error: err instanceof Error ? err.message : String(err) }, 500);
+  }
+  // The rule business-premier-start enforces: the owner (canManage), and
+  // only where consumer-premier-refill-start would sell to them too.
+  const mayBuy = canManage(role) && opts.user != null && mayBuyRefill(seats, opts.user.id);
+  const packs = await quotePacks(admin, placeId, true, checks, mayBuy);
+
+  return json({
+    ...base,
+    plans: true,
+    plan: currentPlan(level, days),
+    packs,
+    no_refund: noRefund,
+    ...(purchase === undefined ? {} : { purchase }),
   });
+}
+
+function envMoney(): RefillStripe {
+  const key = boostStripeKey();
+  return { stripe: key ? stripeClient(key) : null, livemode: boostLivemode() };
 }

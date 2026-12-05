@@ -1,16 +1,31 @@
 // Supabase Edge Function — business-premier-get
 //
-// MESITA-3103; read-only since MESITA-5423 (a place never buys a plan). The
-// place's Premier as its Business page shows it, for whoever runs the place
-// or a super-admin: the level guests see now (places.boost_tier), the running
-// and queued Upgrade days (place_manual_premier: bought by a guest, or given
-// by Mesita) and the ad counts (premier_ad_counts). Nothing here buys,
-// changes or stops anything.
+// MESITA-3103. The place's Premier as its Business page shows it, for whoever
+// runs the place or a super-admin: the level guests see now
+// (places.boost_tier), the running and queued Upgrade days
+// (place_manual_premier: bought by a guest or the owner, or given by Mesita)
+// and the ad counts (premier_ad_counts).
 //
-// Body: { place_id: uuid }
+// With genesis_premier_plans on (MESITA-5733) the owner also buys here: the
+// caller's own open purchases at the place are settled first, and the read
+// adds the plan running now, both plans with what the server would sell
+// (the same quote consumer-premier-refill-get answers), the no-refunds line,
+// and with `session_id` (Checkout's return, `?refill=`) what became of that
+// purchase. The purchase itself starts at business-premier-start. One payment
+// per purchase on Mesita's own Stripe account: no subscription, no invoice,
+// no automatic renewal. Off, the read is the one from before.
+//
+// Body: { place_id: uuid, session_id?: string }
 // Response: { ok, role, level: 0|1|2,
 //             upgrades: [{ tier, starts_at, ends_at, origin: guest|mesita }],
-//             ads: { impressions, taps } }
+//             ads: { impressions, taps },
+//             -- genesis_premier_plans on:
+//             plans: true,
+//             plan: { tier: 1|2, ends_at } | null,
+//             packs: [{ tier, days, price_cents, currency, available, kind?, ends_at?,
+//                       code?, notice? }],     (code "owner_only" for an editor)
+//             no_refund: { en, es },
+//             purchase?: { status, line, tier, ends_at } | null }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
@@ -28,9 +43,10 @@ serveJson("business-premier-get", async (req) => {
   if (!bodyRes.ok) return bodyRes.response;
   const placeId = bodyRes.body.place_id;
   if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
+  const sessionId = typeof bodyRes.body.session_id === "string" ? bodyRes.body.session_id : null;
 
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;
 
-  return await readPlacePremier(admin, placeId, access.role);
+  return await readPlacePremier(admin, placeId, access.role, { user, sessionId });
 });
