@@ -31,6 +31,7 @@ function purchase(over: Partial<TicketPurchaseRow> = {}): TicketPurchaseRow {
     stripe_fee_cents: 4_524,
     stripe_fee_currency: "mxn",
     stripe_fee_payer: "application",
+    fee_refunded_cents: 0,
     ...over,
   };
 }
@@ -64,7 +65,7 @@ Deno.test("the ticket's owner lines equal the owner's Monitor row for the same p
 
 Deno.test("Mesita's net is its share less Stripe's fee when Mesita paid Stripe", () => {
   const t = adminVoucherTicket(purchase(), BONUS, "La Terraza", NOW);
-  assertEquals(t.admin, { stripe_fee_cents: 4_524, stripe_fee_currency: "mxn", stripe_fee_payer: "application", mesita_net_cents: 476, mesita_fee_at_charge: true });
+  assertEquals(t.admin, { stripe_fee_cents: 4_524, stripe_fee_currency: "mxn", stripe_fee_payer: "application", mesita_net_cents: 476, mesita_fee_refunded_cents: 0, mesita_fee_at_charge: true });
   // The spec's MX$100 voucher: MX$5.00 less MX$7.66 is a loss, and reads as one.
   const small = adminVoucherLines(purchase({ amount_cents: 10_000, application_fee_cents: 500, stripe_fee_cents: 766 }), 500);
   assertEquals(small.mesita_net_cents, -266);
@@ -77,7 +78,19 @@ Deno.test("when the place paid Stripe, Mesita's net is its whole share", () => {
 
 Deno.test("a purchase with no stored Stripe fee answers null for the fee and the net, never zero", () => {
   const a = adminVoucherLines(purchase({ stripe_fee_cents: null, stripe_fee_currency: null, stripe_fee_payer: null }), 5_000);
-  assertEquals(a, { stripe_fee_cents: null, stripe_fee_currency: null, stripe_fee_payer: null, mesita_net_cents: null, mesita_fee_at_charge: true });
+  assertEquals(a, { stripe_fee_cents: null, stripe_fee_currency: null, stripe_fee_payer: null, mesita_net_cents: null, mesita_fee_refunded_cents: 0, mesita_fee_at_charge: true });
+});
+
+Deno.test("a refund that returned Mesita's fee takes it out of the net; Stripe keeps its own fee", () => {
+  // Half refunded: Stripe gave back MX$25 of Mesita's MX$50, and keeps its MX$45.24.
+  const half = adminVoucherLines(purchase({ status: "partly_refunded", refunded_cents: 50_000, fee_refunded_cents: 2_500 }), 5_000);
+  assertEquals([half.mesita_fee_refunded_cents, half.mesita_net_cents], [2_500, 2_500 - 4_524]);
+  // The place paid Stripe: the net is what Mesita kept of its share.
+  assertEquals(adminVoucherLines(purchase({ stripe_fee_payer: "account", fee_refunded_cents: 5_000 }), 5_000).mesita_net_cents, 0);
+  // A returned fee is never more than the share.
+  assertEquals(adminVoucherLines(purchase({ stripe_fee_payer: "account", fee_refunded_cents: 9_000 }), 5_000).mesita_net_cents, 0);
+  // An old row without the column reads as nothing returned.
+  assertEquals(adminVoucherLines(purchase({ fee_refunded_cents: null }), 5_000).mesita_net_cents, 476);
 });
 
 Deno.test("the net is unknown without a share, or with a fee in another currency", () => {

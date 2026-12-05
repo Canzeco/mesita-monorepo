@@ -78,7 +78,7 @@ function PayoutModal({ p, onClose }: { p: Payout; onClose: () => void }) {
   );
 }
 
-export function Payouts({ placeId, currency }: { placeId: string; currency: string }) {
+export function Payouts({ placeId }: { placeId: string }) {
   const [answer, setAnswer] = useState<PayoutsAnswer | null>(null);
   const [rows, setRows] = useState<Payout[]>([]);
   const modal = useOpenRow();
@@ -117,7 +117,7 @@ export function Payouts({ placeId, currency }: { placeId: string; currency: stri
   const analytics = answer?.state === "ok" ? answer.analytics : undefined;
   return (
     <>
-      {analytics ? <PayoutsAnalyticsCard a={analytics} currency={currency} /> : null}
+      {analytics ? <PayoutsAnalyticsCard a={analytics} /> : null}
       <MonitorCard>
         <section className="flex flex-col">
           {answer === null && !error ? (

@@ -10,6 +10,7 @@
 // Every number is integer centavos; a rate is basis points,
 // rounded down.
 
+import { moneyLabel } from "../core/money-label.ts";
 import type { MoneyVoucherKey } from "./money-state.ts";
 
 /** Mesita's fee on a voucher purchase and on the card part of a payment,
@@ -246,8 +247,6 @@ export type VoucherPriceConfig = { voucher_base_cents: Record<string, number> } 
 
 const VOUCHER_KEYS = Object.keys(VOUCHER_SIZES) as MoneyVoucherKey[];
 const SIZE_NAME: Record<VoucherSize, string> = { welcome: "Welcome", small: "Small", medium: "Medium", big: "Big" };
-/** "999,999.99": centavos as a plain amount, for a rule's sentence. */
-const amountText = (cents: number) => (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** The stored price configuration (MESITA-5586): for every currency that
  *  sells (never one the row adds) the stored base, and the four stored
@@ -287,7 +286,7 @@ export function voucherPriceRuleBroken(c: VoucherPriceConfig): string | null {
     const b = bases[cur];
     if (typeof b !== "number" || !Number.isInteger(b)) return `The ${cur.toUpperCase()} base price must be a whole number of cents.`;
     if (b < VOUCHER_BASE_MIN_CENTS || b > VOUCHER_BASE_MAX_CENTS) {
-      return `The ${cur.toUpperCase()} base price must be between ${amountText(VOUCHER_BASE_MIN_CENTS)} and ${amountText(VOUCHER_BASE_MAX_CENTS)}.`;
+      return `The ${cur.toUpperCase()} base price must be between ${moneyLabel(VOUCHER_BASE_MIN_CENTS, cur)} and ${moneyLabel(VOUCHER_BASE_MAX_CENTS, cur)}.`;
     }
   }
   for (const k of VOUCHER_KEYS) {
@@ -302,7 +301,7 @@ export function voucherPriceRuleBroken(c: VoucherPriceConfig): string | null {
     for (const k of VOUCHER_KEYS) {
       const price = bases[cur] * c[VOUCHER_PRICE_MULT_FIELDS[k]];
       if (price > VOUCHER_PRICE_MAX_CENTS) {
-        return `${SIZE_NAME[VOUCHER_SIZES[k].size]} in ${cur.toUpperCase()} would cost ${amountText(price)}: a price must be at most ${amountText(VOUCHER_PRICE_MAX_CENTS)}, the most Stripe charges.`;
+        return `${SIZE_NAME[VOUCHER_SIZES[k].size]} in ${cur.toUpperCase()} would cost ${moneyLabel(price, cur)}: a price must be at most ${moneyLabel(VOUCHER_PRICE_MAX_CENTS, cur)}, the most Stripe charges.`;
       }
     }
   }

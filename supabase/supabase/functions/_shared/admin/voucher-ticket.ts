@@ -12,11 +12,16 @@
 // reported it (stripe-fee.ts; null = not recorded, never an estimate), and
 // Mesita's net.
 //
-//   Mesita's net = Mesita's share − Stripe's fee   when Mesita paid Stripe
-//                = Mesita's share                  when the place paid Stripe
+//   Mesita's net = Mesita's share − fee returned − Stripe's fee
+//                                                  when Mesita paid Stripe
+//                = Mesita's share − fee returned   when the place paid Stripe
 //                = null                            when the share or the fee
 //                  is unknown, or the fee is in another currency than the
 //                  purchase (nothing is converted here).
+//   The fee returned is fee_refunded_cents (MESITA-5847): the part of
+//   Mesita's application fee Stripe gave back with a refund, as Stripe
+//   reported it (fee.ts). Stripe keeps its own fee on a refund, so that
+//   line is not reduced.
 
 import { type VoucherBreakdown, type VoucherMoneyRow, withVoucherBreakdown } from "../business/monitor.ts";
 import { type TicketStatusKey, voucherTicketStatus } from "../tickets/catalog.ts";
@@ -37,10 +42,11 @@ export type TicketPurchaseRow = VoucherMoneyRow & {
   stripe_fee_cents: number | null;
   stripe_fee_currency: string | null;
   stripe_fee_payer: string | null;
+  fee_refunded_cents: number | null;
 };
 
 export const TICKET_COLUMNS =
-  "id, place_id, voucher, amount_cents, bonus_cents, currency, status, dispute_status, paid_at, created_at, refunded_cents, application_fee_cents, fee_collected, pay_source, pay_with, stripe_fee_cents, stripe_fee_currency, stripe_fee_payer";
+  "id, place_id, voucher, amount_cents, bonus_cents, currency, status, dispute_status, paid_at, created_at, refunded_cents, application_fee_cents, fee_collected, fee_refunded_cents, pay_source, pay_with, stripe_fee_cents, stripe_fee_currency, stripe_fee_payer";
 
 export type AdminVoucherLines = {
   /** Stripe's processing fee on the charge, tax on it included; null = not recorded. */
@@ -51,6 +57,8 @@ export type AdminVoucherLines = {
   stripe_fee_payer: "account" | "application" | null;
   /** Null when it cannot be said (see the header). */
   mesita_net_cents: number | null;
+  /** Mesita's fee Stripe gave back with a refund, already out of the net. */
+  mesita_fee_refunded_cents: number;
   /** Whether the charge carried Mesita's fee (fee.ts); false = the share is
    *  recorded on the row but Stripe moved none of it to Mesita. */
   mesita_fee_at_charge: boolean;
@@ -78,16 +86,19 @@ export function adminVoucherLines(p: TicketPurchaseRow, mesitaShareCents: number
   const recorded = p.stripe_fee_cents != null && p.stripe_fee_currency != null && (p.stripe_fee_payer === "account" || p.stripe_fee_payer === "application");
   const fee = recorded ? Number(p.stripe_fee_cents) : null;
   const payer = recorded ? (p.stripe_fee_payer as "account" | "application") : null;
+  const returned = Math.max(0, Number(p.fee_refunded_cents ?? 0));
   let net: number | null = null;
   if (mesitaShareCents != null && fee != null) {
-    if (payer === "account") net = mesitaShareCents;
-    else if (p.stripe_fee_currency === p.currency.toLowerCase()) net = mesitaShareCents - fee;
+    const kept = mesitaShareCents - Math.min(returned, mesitaShareCents);
+    if (payer === "account") net = kept;
+    else if (p.stripe_fee_currency === p.currency.toLowerCase()) net = kept - fee;
   }
   return {
     stripe_fee_cents: fee,
     stripe_fee_currency: recorded ? p.stripe_fee_currency : null,
     stripe_fee_payer: payer,
     mesita_net_cents: net,
+    mesita_fee_refunded_cents: returned,
     mesita_fee_at_charge: feeAtCharge(p),
   };
 }

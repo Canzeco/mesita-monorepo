@@ -13,7 +13,11 @@
 // · 100,000 only; one pending request per place per mode.
 //
 // Body: { place_id, request_id: uuid, usd_cents, fx_date?: "YYYY-MM-DD",
-//         questionnaire: { <question key>: answer } }
+//         terms_version, questionnaire: { <question key>: answer } }
+//   terms_version (MESITA-5849) is the version of the terms text the box
+//   showed. A new request naming another version, or none, answers
+//   terms_changed with the current version and stores nothing, so a stored
+//   line's terms_version is always the text the owner read.
 //   fx_date is the rate date the box previewed; a different server rate date
 //   answers rate_changed with the new rate so the box refreshes.
 //   questionnaire (MESITA-5598) is the credit request questionnaire's answers,
@@ -30,6 +34,7 @@
 //   409 · needs_contract 409 · amount_not_in_catalog 400 · currency_unsupported 409 ·
 //   pending_exists 409 (line_id) · fx_unavailable 503 (retry_after_s) ·
 //   fx_stale 503 · rate_changed 409 (fx_rate, fx_date, local_cents) ·
+//   terms_changed 409 (terms_version, the current one; retryable) ·
 //   request_id_conflict 409 (line_id, usd_cents; another amount or other
 //   answers) · bad_questionnaire 400 (field = the question's key, or null
 //   when the request carries no answers or they are not an object; reason =

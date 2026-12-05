@@ -142,7 +142,10 @@ export async function readVoucherTicket(admin: SupabaseClient, purchaseId: strin
     }
     const [names, bonus] = await Promise.all([
       readPlaceNames(admin, [row.place_id]),
-      admin.from("wallet_entries").select("purchase_id, available_at").eq("kind", "bonus").eq("purchase_id", row.id),
+      // The owner read's filters (monitor-list.ts readVoucherMoney), so the
+      // two answers come from literally the same query.
+      admin.from("wallet_entries").select("purchase_id, available_at").eq("place_id", row.place_id).eq("livemode", row.livemode).eq("kind", "bonus")
+        .in("purchase_id", [row.id]),
     ]);
     if (bonus.error) throw new Error(`bonus_read: ${bonus.error.message}`);
     const entries = (bonus.data ?? []) as Array<{ purchase_id: string | null; available_at: string }>;

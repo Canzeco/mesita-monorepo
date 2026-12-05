@@ -10,7 +10,7 @@ import { useT } from "@/lib/i18n/useT";
 import { colors, radius, space } from "@/theme";
 
 import { listPayPlacesPage } from "../api";
-import { placeBonuses, placeWhere, PREPAY_TILE_NAMES, PREPAY_TILES, type PayDoor, type PayPlace } from "../places";
+import { checkoutOn, placeBonuses, placeWhere, PREPAY_TILE_NAMES, PREPAY_TILES, type PayDoor, type PayPlace } from "../places";
 import { PlacePhoto } from "./photo";
 
 /** PREPAY OR PAY, ONE LIST (Pato, 2026-11-29, MESITA-5197, the web's
@@ -137,20 +137,25 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
   const name = place.name ?? "A Mesita place";
   const bonuses = placeBonuses(place);
   const sellsAny = bonuses.some((b) => b !== null && b !== undefined);
+  const t = useT();
   if (door === "pay") {
-    // Visible but not payable (MESITA-5327, the web's): no Cash Payments
-    // here, so "No Pay Bill" and no Pay. Missing = payable.
-    const payable = place.outside_ok !== false;
+    // Visible but not payable (MESITA-5327, the web's). NO CHECKOUT HERE
+    // (Pato, 2026-12-04, MESITA-5782): Pay Bill off here, so the gray line
+    // where Buy Credits says "No offers" and no Pay; the server's
+    // `checkout_ok` decides, `outside_ok` only from an older server. A
+    // search hit is a row of the same list, so it carries the flag too.
+    const payable = checkoutOn(place);
+    const noCheckout = payable ? null : t("pay.noCheckout");
     if (!payable && !sellsAny) {
       return (
         <View style={styles.card} accessibilityLabel={name}>
-          <Who place={place} name={name} note="No Pay Bill" />
+          <Who place={place} name={name} note={noCheckout} />
         </View>
       );
     }
     return (
       <View style={styles.card} accessibilityLabel={name}>
-        <Who place={place} name={name} note={payable ? null : "No Pay Bill"} />
+        <Who place={place} name={name} note={noCheckout} />
         <View style={styles.acts}>
           {sellsAny ? (
             <Pressable accessibilityRole="button" accessibilityLabel={`Buy credits at ${name}`} onPress={() => onPick(place.place_id)} style={[styles.btn, styles.buySide, payable ? null : styles.buyAlone]}>
@@ -234,7 +239,7 @@ const styles = StyleSheet.create({
   // ("make buy credits 33% and pay bill 66%") on a 430 pt phone.
   // The Pay page's Buy Credits tile, the same green (MESITA-5251).
   buySide: { paddingHorizontal: space.sm, backgroundColor: colors.prepay },
-  // No Pay beside it ("No Pay Bill", MESITA-5327): the full row, as before.
+  // No Pay beside it ("No checkout here", MESITA-5327/5782): the full row.
   buyAlone: { flex: 1 },
   // Pay, the big one: the Pay Bill tile's sky, no ring (MESITA-5251, the web's).
   pay: { flex: 1, backgroundColor: colors.payBill },

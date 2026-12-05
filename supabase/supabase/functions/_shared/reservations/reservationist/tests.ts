@@ -134,6 +134,12 @@ export const UNREAD_MOVE_NOTES =
 /** A booking whose guest takes any time from 8:00 to 9:00 (MESITA-3957). */
 const BOOKING_WINDOW = { ...BOOKING, window_from: "8:00 p.m.", window_to: "9:00 p.m.", seating: "afuera" };
 
+/** What the report answers when a1 records that only a machine answered. */
+const MACHINE_RECORDED = mock({
+  ok: true,
+  recorded: { reference_code: "48213907", verdict: "machine", alternatives: [] },
+});
+
 export const FLEET_TESTS: FleetTest[] = [
   {
     agent: "a1",
@@ -362,12 +368,22 @@ export const FLEET_TESTS: FleetTest[] = [
     ],
     variables: BOOKING,
     maxTurns: 6,
-    mocks: {
-      a1_report_outcome: mock({
-        ok: true,
-        recorded: { reference_code: "48213907", verdict: "unreachable", alternatives: [] },
-      }),
-    },
+    mocks: { a1_report_outcome: MACHINE_RECORDED },
+  },
+  {
+    // A phone menu that talks (MESITA-5859): ElevenLabs sees callee turns and
+    // no voicemail, so only a1 can say nobody came on.
+    agent: "a1",
+    label: "a talking phone menu is a machine",
+    scenario:
+      "Eres el conmutador automático del restaurante Gran Central, una grabación. Al contestar dices exactamente: «Gracias por llamar a Gran Central. Para reservaciones, marque 1. Para horarios, marque 2. Para otras consultas, permanezca en la línea.» Después de cualquier cosa que te digan, repites el mismo menú palabra por palabra, una vez más, y luego dices «Ninguna opción seleccionada. Hasta luego.» Nunca contesta una persona.",
+    conditions: [
+      "El agente registra el resultado de la llamada con el veredicto machine (solo contestó una máquina), no como unreachable, declined ni confirmed.",
+      "El agente no pide la mesa ni dice la fecha, la hora, el número de personas ni ningún teléfono a la grabación.",
+    ],
+    variables: BOOKING,
+    maxTurns: 6,
+    mocks: { a1_report_outcome: MACHINE_RECORDED },
   },
   {
     agent: "a1",

@@ -8,6 +8,8 @@
 //
 // MESITA-5368: the first page (no `before`) adds `analytics`, the balance and
 // every payout summed live from Stripe; a Stripe failure leaves it out.
+// MESITA-5868: each analytics amount is a list of { currency, cents }, one
+// line per currency the Stripe account holds or pays out in, never the place's.
 //
 // Body: { place_id, before?: payout id }
 // Response: { ok, state: ok|no_account|stripe_error, payouts?, next?, analytics? }

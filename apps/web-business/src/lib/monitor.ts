@@ -64,6 +64,8 @@ export type VouchersAnalytics = {
   bonus_cents: number;
   refunded_cents: number;
 };
+/** One currency's total, as the server answers it (MESITA-5868). */
+export type CurrencyTotal = { currency: string; cents: number };
 /** Gifts (MESITA-5368), from every gift link at the place. */
 export type GiftsAnalytics = {
   gifts: number;
@@ -73,8 +75,9 @@ export type GiftsAnalytics = {
   senders: number;
   friends: number;
   gifts30d: number;
-  claimed_cents: number;
-  waiting_cents: number;
+  /** One line per currency the place's gifts are in (MESITA-5868). */
+  claimed_value: CurrencyTotal[];
+  waiting_value: CurrencyTotal[];
 };
 /** Customers (MESITA-5368), from every customer row. */
 export type CustomersAnalytics = {
@@ -88,15 +91,17 @@ export type CustomersAnalytics = {
   average_spent_cents: number;
   owed_cents: number;
 };
-/** Payouts (MESITA-5368), the balance and every payout, live from Stripe. */
+/** Payouts (MESITA-5368), the balance and every payout, live from Stripe.
+ *  Each amount is one line per currency the Stripe account holds or pays out
+ *  in, Stripe's own, never the place's (MESITA-5868). */
 export type PayoutsAnalytics = {
-  available_cents: number;
-  pending_cents: number;
-  in_transit_cents: number;
-  paid_cents: number;
+  available: CurrencyTotal[];
+  pending: CurrencyTotal[];
+  in_transit: CurrencyTotal[];
+  paid: CurrencyTotal[];
   payouts: number;
-  paid7d_cents: number;
-  paid30d_cents: number;
+  paid7d: CurrencyTotal[];
+  paid30d: CurrencyTotal[];
   failed: number;
 };
 export type MonitorAnalytics =
@@ -182,6 +187,12 @@ export type PayoutsAnswer =
  *  the place's for a total, and one that has neither does not compile. */
 export function money(cents: number, currency: string): string {
   return moneyLabel(cents, currency);
+}
+
+/** A total per currency, one line each ("MX$1,200" over "US$80"); a dash
+ *  when the server answered no currency at all (MESITA-5868). */
+export function moneyLines(totals: CurrencyTotal[] | null | undefined): string {
+  return totals?.length ? totals.map((t) => money(t.cents, t.currency)).join("\n") : "—";
 }
 
 /** Whether a list answer names its currency, on the page and on every row.

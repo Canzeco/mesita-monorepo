@@ -2,7 +2,8 @@
   "pay": {
     "prepay": "Prepay",
     "payBill": "Pay Bill",
-    "payBillWithAmount": "Pay Bill: usa {{amount}} en la mesa"
+    "payBillWithAmount": "Pay Bill: usa {{amount}} en la mesa",
+    "noCheckout": "Sin checkout aquí"
   },
   "welcome": {
     "unlocks": "Completa estos tres para desbloquear el voucher Welcome en cada lugar.",

@@ -32,6 +32,8 @@ const placeSchema = z
     credits_ok: z.boolean().optional().catch(undefined),
     offers_ok: z.boolean().optional().catch(undefined),
     outside_ok: z.boolean().optional().catch(undefined),
+    // MESITA-5732/5782: Pay Bill is on here; absent from an older server.
+    checkout_ok: z.boolean().optional().catch(undefined),
     offers: offers.nullish().catch(null),
     visit_line: z.enum(["welcome", "welcome_vip", "returning", "returning_vip"]).optional().catch(undefined),
   })
@@ -47,6 +49,7 @@ const placeSchema = z
       vouchers_on_sale: row.vouchers_on_sale,
       credits_ok: row.credits_ok,
       outside_ok: row.outside_ok,
+      checkout_ok: row.checkout_ok,
       offers_ok: row.offers_ok,
       offers: row.offers ?? null,
       visit_line: row.visit_line,
