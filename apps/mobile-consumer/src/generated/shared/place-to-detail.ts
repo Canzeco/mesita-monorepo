@@ -16,6 +16,7 @@ import { resolvePlaceCategoryName } from "./lib/place-category";
 import { googleTagChips } from "./lib/google-atmosphere";
 import { relativeLabel } from "./lib/format";
 import { DEFAULT_CURRENCY } from "./lib/money";
+import { checkoutCopyFrom } from "./lib/credits-help";
 import { isReservable } from "./lib/place-profile-actions";
 import type { Row } from "./place-to-detail-helpers";
 import {
@@ -88,6 +89,8 @@ export function placeMoneyFrom(raw: unknown): PlaceDetail["money"] {
   const pcLimit = pc ? cents(pc.limit_cents) : null;
   const placeCredit: PlaceMoney["place_credit"] =
     pcAvailable !== null && pcLimit !== null ? { available_cents: Math.min(pcAvailable, pcLimit), limit_cents: pcLimit } : m.place_credit === null ? null : undefined;
+  // MESITA-5655: the two legal lines; absent when the answer has none.
+  const checkoutCopy = checkoutCopyFrom(m.checkout_copy);
   const unavailable: PlaceMoney["unavailable"] = {};
   const u = (m.unavailable && typeof m.unavailable === "object" ? m.unavailable : {}) as Record<string, unknown>;
   for (const k of VOUCHER_KEYS) if (typeof u[k] === "string") unavailable[k] = u[k] as VoucherReason;
@@ -145,6 +148,7 @@ export function placeMoneyFrom(raw: unknown): PlaceDetail["money"] {
     ...(paused !== undefined ? { vouchers_paused: paused } : {}),
     ...(stock !== undefined ? { stock } : {}),
     ...(placeCredit !== undefined ? { place_credit: placeCredit } : {}),
+    ...(checkoutCopy ? { checkout_copy: checkoutCopy } : {}),
     unavailable,
     catalog,
     balance,

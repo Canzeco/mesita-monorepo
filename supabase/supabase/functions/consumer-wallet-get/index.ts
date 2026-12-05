@@ -51,6 +51,9 @@
 //               ({ name, photo, you }; recipient null until taken), entry,
 //             can_send (MESITA-3292): sending credit is open in this
 //               universe (always in test; live once money_config.sending_live),
+//             checkout_copy (MESITA-5655): { no_refund: { en, es }, invoice:
+//               { en, es } }, the two legal lines the voucher ticket prints,
+//               from money_config.checkout_copy (defaults where none is saved),
 //             outcome?: "credited" | "already_paid" | "pending" | "expired" | "mismatch" | "none",
 //             settling?: true, pending_purchases?: [purchase ids],
 //             cards?: [{ id, brand, last4, exp_month, exp_year, in_use }] | null,

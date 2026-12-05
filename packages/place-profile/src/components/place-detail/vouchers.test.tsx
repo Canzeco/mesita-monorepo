@@ -67,6 +67,28 @@ describe("Vouchers tab", () => {
     expect(renderToStaticMarkup(<PlaceProfileI18nProvider locale="es-MX"><Label /></PlaceProfileI18nProvider>)).toBe("Pay MX$100 · Recibe MX$110");
   });
 
+  // LEGAL (Genesis B6, MESITA-5655): the no-refund statement and the invoice
+  // line are the stored wording, in the guest's language; an answer without
+  // them (an older cached read) still prints the defaults.
+  it("prints the stored no-refund and invoice lines in the guest's language, the defaults without them", () => {
+    const copy = {
+      no_refund: { en: "All sales are final.", es: "Todas las ventas son finales." },
+      invoice: { en: "Invoices come from the place.", es: "La factura la da el lugar." },
+    };
+    const money = placeMoneyFrom({ ...OFFER, checkout_copy: copy })!;
+    const pane = <VouchersPane place={{ money, name: "Probe", photos: [] } as unknown as PlaceDetail} />;
+    const en = renderToStaticMarkup(pane);
+    expect(en).toContain("All sales are final.");
+    expect(en).toContain("Invoices come from the place.");
+    const es = renderToStaticMarkup(<PlaceProfileI18nProvider locale="es-MX">{pane}</PlaceProfileI18nProvider>);
+    expect(es).toContain("Todas las ventas son finales.");
+    expect(es).toContain("La factura la da el lugar.");
+    expect(es).not.toContain("All sales are final.");
+    const old = render(placeMoneyFrom(OFFER));
+    expect(old).toContain("Credits are not refundable.");
+    expect(old).toContain("Need an invoice? Ask the restaurant directly.");
+  });
+
   it("shows no test notice on the Offers page, test mode or not (MESITA-3454, Pato's call for now)", () => {
     expect(render(OFFER)).not.toContain(TEST_BAND_TEXT);
     expect(render({ ...OFFER, test_mode: false })).not.toContain(TEST_BAND_TEXT);
