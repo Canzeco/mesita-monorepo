@@ -24,7 +24,7 @@
     "test:redeye": "deno test --allow-read scripts/redeye.test.ts",
     "boot": "deno task worktree boot",
     "worktree": "deno run --allow-read --allow-write --allow-run=git,gh,bash --allow-env=HOME,CI,CLAUDE_CODE_REMOTE,CLAUDE_CODE_REMOTE_SESSION_ID,MESITA_PLATFORM,MESITA_SESSION --allow-sys=hostname scripts/worktree.ts",
-    "test:scripts": "deno task test:rules && deno task test:worktree && deno task test:redeye",
+    "test:scripts": "deno task test:rules && deno task test:worktree && deno task test:redeye && deno task test:brand",
     "verify": "deno run --allow-read --allow-write=.gstack/tmp --allow-run scripts/verify.ts",
     "test:worktree": "deno test --allow-read --allow-write --allow-run=git,bash --allow-env=HOME,TMPDIR --allow-sys=hostname scripts/worktree.test.ts"
   }

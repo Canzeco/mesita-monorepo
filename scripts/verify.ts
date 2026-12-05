@@ -18,7 +18,9 @@
 // filter is READ from the workflow that owns the check, never copied here, so
 // the two cannot drift. What needs a service this machine does not have (the
 // local Postgres stack for pgTAP, `next build`, the Expo export) stays in CI
-// and is named as left to CI when the change touches it.
+// and is named as left to CI when the change touches it. Also CI's alone: the
+// supabase job's PR-diff steps (a folder for every declared function,
+// contract-drops, migration-versions) and the phone's `expo install --check`.
 
 import { join } from "@std/path";
 import { globToRegExp } from "@std/path/posix";
@@ -106,7 +108,7 @@ export const LANES: Lane[] = [
     // Each suite under scripts/ runs with its own permissions, declared in deno.json.
     tests: { root: "scripts/", cwd: ".", cmd: ["deno", "task", "test:scripts"], files: "whole" },
   },
-  { name: "brand assets in sync", workflow: "brand.yml", filter: "brand", steps: task("sync-brand:check", "sync-brand:mobile:check") },
+  { name: "brand assets in sync", workflow: "brand.yml", filter: "brand", steps: task("sync-brand:check", "sync-brand:raster:check", "test:brand", "sync-brand:mobile:check") },
   { name: "shared modules in sync", workflow: "shared.yml", filter: "shared", steps: task("sync-shared:check") },
 ];
 

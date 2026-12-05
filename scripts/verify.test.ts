@@ -39,3 +39,21 @@ Deno.test("verify: a test file goes to the package that owns it, never to a gues
   assertEquals(r.unchecked.map((u) => u.file), ["supabase/supabase/tests/database/c.test.sql", "prototypes/checkout/src/flow.test.ts"]);
   assertEquals(r.unowned, ["elsewhere/d.test.ts"]);
 });
+
+Deno.test("verify: every test file under scripts/ is in a suite that test:scripts runs", () => {
+  // The scripts lane runs `test:scripts` whole and counts each file it owns as
+  // passed, so a file no suite names would be reported green without running.
+  const { tasks } = JSON.parse(Deno.readTextFileSync(new URL("../deno.json", import.meta.url))) as { tasks: Record<string, string> };
+  const suites = [...tasks["test:scripts"].matchAll(/deno task (\S+)/g)].map((m) => tasks[m[1]]);
+  assert(suites.length > 0 && suites.every((s) => typeof s === "string"), "test:scripts names tasks that exist");
+  for (const entry of Deno.readDirSync(new URL(".", import.meta.url))) {
+    if (!entry.name.endsWith(".test.ts")) continue;
+    assert(suites.some((s) => s.split(" ").includes(`scripts/${entry.name}`)), `scripts/${entry.name} is in no suite test:scripts runs`);
+  }
+});
+
+Deno.test("verify: the brand lane runs every command of its required check", () => {
+  const ran = [...workflow("brand.yml").matchAll(/run: deno task (\S+)/g)].map((m) => m[1]).sort();
+  const lane = LANES.find((l) => l.workflow === "brand.yml")!;
+  assertEquals(lane.steps.map((s) => s.cmd[2]).sort(), ran);
+});
