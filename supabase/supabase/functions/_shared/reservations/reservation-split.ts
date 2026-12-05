@@ -147,7 +147,9 @@ export function splitPatch(patch: Record<string, unknown>): SplitPatch {
   return { row, calls, change };
 }
 
-export type GuardOp = "eq" | "neq" | "in" | "not_in" | "is_null" | "not_null" | "lt" | "lte";
+/** `at`: the same instant (a timestamp read back from the API need not be
+ *  spelled as the database spells it); null only equals null (MESITA-5851). */
+export type GuardOp = "eq" | "neq" | "in" | "not_in" | "is_null" | "not_null" | "lt" | "lte" | "at";
 /** One compare-and-swap condition on a flat field. */
 export type FlatGuard = { field: string; op: GuardOp; v?: unknown };
 /** The SQL shape reservation_write reads. */
