@@ -2,7 +2,7 @@
 // place screen, and which refusals start a new request_id (a retry after an
 // unknown outcome must reuse it, or the guest can be charged twice).
 import { describe, expect, it } from "vitest";
-import { BUY_REFUSAL, buyRefusalAction, isDefinitiveRefusal } from "@/lib/api/wallet";
+import { BUY_REFUSAL, buyRefusalAction, isDefinitiveRefusal, isServerAnswer } from "@/lib/api/wallet";
 
 describe("buyRefusalAction", () => {
   it("opens the card sheet when the server needs a card", () => {
@@ -21,9 +21,21 @@ describe("buyRefusalAction", () => {
 });
 
 describe("isDefinitiveRefusal", () => {
-  it("a 4xx answer is definitive: the next tap is a new purchase", () => {
+  it("only a closed purchase frees the request_id: the next tap is a new purchase", () => {
+    expect(isDefinitiveRefusal(409, "closed")).toBe(true);
     expect(isDefinitiveRefusal(409, "card_declined")).toBe(true);
-    expect(isDefinitiveRefusal(404, "card_not_found")).toBe(true);
+    expect(isDefinitiveRefusal(409, "card_needs_auth")).toBe(true);
+  });
+  it("MESITA-5848: any other 4xx keeps the request_id, so a purchase still under review is never started again", () => {
+    expect(isDefinitiveRefusal(404, "card_not_found")).toBe(false);
+    expect(isDefinitiveRefusal(404, null)).toBe(false);
+    expect(isDefinitiveRefusal(409, "place_cap")).toBe(false);
+    expect(isDefinitiveRefusal(409, "welcome_used", true)).toBe(false);
+    // ...and it is the server's answer, not an unknown outcome.
+    expect(isServerAnswer(404, "card_not_found")).toBe(true);
+    expect(isServerAnswer(409, "in_progress")).toBe(false);
+    expect(isServerAnswer(502, "card_failed")).toBe(false);
+    expect(isServerAnswer(null, null)).toBe(false);
   });
   it("no answer, a 5xx or a charge that may have run keeps the same request_id", () => {
     expect(isDefinitiveRefusal(null, null)).toBe(false);

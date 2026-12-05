@@ -106,6 +106,21 @@ Deno.test("get-voucher-purchase: a succeeded PaymentIntent is credited with both
   assertEquals(gone.log, ["release:pi_canceled"]);
 });
 
+Deno.test("get-voucher-purchase: a Stripe read that fails answers processing and writes nothing (MESITA-5848)", async () => {
+  for (const err of [
+    new Error("fetch failed"),
+    new StripeError("payment_intents/pi_1", "api_error", "", 500, "Stripe is down"),
+  ]) {
+    const s = fakeStore(row());
+    const { stripe, calls } = fakeStripe(() => {
+      throw err;
+    });
+    assertEquals(await purchaseStatus(s.store, stripe, row(), NOW), "processing");
+    assertEquals(calls, ["GET payment_intents/pi_1 acct_place"]);
+    assertEquals(s.log, [], "no credit and no release on a failed read");
+  }
+});
+
 Deno.test("cancel-voucher: Stripe cancels first, then the row is released", async () => {
   const s = fakeStore(row());
   const { stripe, calls } = fakeStripe(() => ({ id: "pi_1", status: "canceled" }));

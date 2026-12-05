@@ -3,13 +3,16 @@ import type { PrepayStatus } from "./api";
 // THE BUY SCREEN'S OPEN ATTEMPTS (MESITA-5645). "Processing" is not bought: a
 // purchase the bank has not decided, or one under review that was never paid,
 // keeps its request id until the server says paid, failed or expired, or
-// refuses it for good. The server tells a second purchase from the first only
-// by its request id, so the id lives here, outside the screen: leaving the
-// buy screen and coming back sends the same one, and the same purchase
-// answers. One entry per place, voucher, card and price; gone with the app's
-// memory, as the web's is with its page.
+// that the purchase is closed (MESITA-5848: no other refusal frees it). The
+// id lives here, outside the screen: leaving the buy screen and coming back
+// sends the same one, and the same purchase answers. One entry per place,
+// voucher, card and price; gone with the app's memory, as the web's is with
+// its page. Then the server itself answers the next tap with the guest's
+// open purchase (one per guest, place and voucher).
 
-export type BuyAttempt = { id: string; tries: number };
+/** `held`: a try under this id ended undecided (its status reads ran out, or
+ *  the screen was left while they ran), so a purchase may exist under it. */
+export type BuyAttempt = { id: string; tries: number; held: boolean };
 
 const open = new Map<string, BuyAttempt>();
 
@@ -22,14 +25,19 @@ export const buyAttempts = {
   /** The attempt this tap sends: the open one for the key, counted once
    *  more, else a new one with a request id from `newId`. */
   take(key: string, newId: () => string): BuyAttempt {
-    const attempt = open.get(key) ?? { id: newId(), tries: 0 };
+    const attempt = open.get(key) ?? { id: newId(), tries: 0, held: false };
     attempt.tries += 1;
     open.set(key, attempt);
     return attempt;
   },
-  /** The purchase ended (paid, failed, expired, or refused for good): the
-   *  next tap is a new purchase. */
+  /** The purchase ended (paid, failed, expired, or closed): the next tap is
+   *  a new purchase. */
   end: (key: string) => void open.delete(key),
+  /** A try ended undecided: the next tap's success is that earlier purchase. */
+  hold(key: string) {
+    const attempt = open.get(key);
+    if (attempt) attempt.held = true;
+  },
   has: (key: string) => open.has(key),
 };
 
@@ -43,3 +51,63 @@ export function buyStatusEnd(status: PrepayStatus): "bought" | "failed" | "waiti
 
 /** Said when the status reads run out with the purchase still undecided. */
 export const STILL_CONFIRMING = "Your payment is still being confirmed. Nothing was added yet. Tap Pay to check again: you won't be charged twice.";
+
+/** Whether a refused buy frees the attempt's request id (MESITA-5848): only
+ *  when the server says the purchase under it is closed. `closed` (a replay
+ *  of a purchase that failed or expired), `card_declined` and
+ *  `card_needs_auth` (the charge was cancelled and the rows released), and
+ *  card_failed on the attempt's first try (it ends before any confirm). Any
+ *  other answer keeps the id: a card_not_found, or a 404 for a place no
+ *  longer active, can answer the replay of a purchase still under review,
+ *  and a new id could start a second one. No answer, a 5xx, or in_progress
+ *  may have charged. */
+export function buyAttemptClosed(code: string | null, firstTry: boolean): boolean {
+  if (code === "card_failed") return firstTry;
+  return code === "closed" || code === "card_declined" || code === "card_needs_auth";
+}
+
+/** Said when a tap is answered by an earlier purchase of this voucher that
+ *  went through meanwhile (MESITA-5848): not a fresh charge. */
+export const EARLIER_WENT_THROUGH = {
+  title: "Your earlier purchase went through",
+  message: "Nothing new was charged. Its credit is on your card at this place.",
+};
+
+/** Whether a succeeded tap is an earlier purchase, not this tap's charge
+ *  (MESITA-5848): the server resumed the guest's open twin, or an earlier try
+ *  under this request id ended undecided (`heldAtTap`, read when the tap
+ *  started). A kept attempt after a refusal (place_cap, welcome_used, a
+ *  lost answer) is not held: its next success is this tap's charge. */
+export function buyAnswerEarlier(resumed: boolean, heldAtTap: boolean): boolean {
+  return resumed || heldAtTap;
+}
+
+/** How a purchase's status reads ended: bought, failed (or expired), still
+ *  waiting when the time ran out, or `left`: the screen went away. */
+export type BuyWaitEnd = "bought" | "failed" | "waiting" | "left";
+
+/** The buy screen's status reads (MESITA-5848): every `everyMs` for
+ *  `forMs`, stopping at once when `alive()` turns false, so a screen the
+ *  guest left never navigates or sets state. A failed read is processing:
+ *  it never throws. */
+export async function waitForPurchase(o: {
+  read: () => Promise<PrepayStatus>;
+  alive: () => boolean;
+  everyMs: number;
+  forMs: number;
+  now?: () => number;
+  sleep?: (ms: number) => Promise<void>;
+}): Promise<BuyWaitEnd> {
+  const now = o.now ?? Date.now;
+  const sleep = o.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const until = now() + o.forMs;
+  while (now() < until) {
+    if (!o.alive()) return "left";
+    const status = await o.read().catch(() => "processing" as const);
+    if (!o.alive()) return "left";
+    const end = buyStatusEnd(status);
+    if (end !== "waiting") return end;
+    await sleep(o.everyMs);
+  }
+  return o.alive() ? "waiting" : "left";
+}

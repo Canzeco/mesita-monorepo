@@ -187,8 +187,10 @@ export async function apiBuyVoucher(
     request_id: string;
     card_pm_id: string;
   } & { items: Array<{ voucher: VoucherKey; qty: number; expected_cents?: { price_cents: number; credit_cents: number } }> },
-): Promise<{ purchase_id: string; card: VoucherCardStep }> {
-  return await invokeEF<{ purchase_id: string; card: VoucherCardStep }>(client, "consumer-voucher-buy", args);
+): Promise<{ purchase_id: string; card: VoucherCardStep; earlier?: boolean }> {
+  // `earlier` (MESITA-5848): the server resumed the guest's open purchase of
+  // the same vouchers instead of opening a second one.
+  return await invokeEF<{ purchase_id: string; card: VoucherCardStep; earlier?: boolean }>(client, "consumer-voucher-buy", args);
 }
 
 /** MESITA-4384: what the Apple Pay / Google Pay button needs, or why it
@@ -277,6 +279,9 @@ export const BUY_REFUSAL: Record<string, string> = {
   unconfirmedChanged: "We're still checking your last payment. Pay the same vouchers again, or check Wallet.",
   failed: "Couldn't complete the purchase. Try again.",
   closed: "That purchase was cancelled. Tap Pay to start over.",
+  // MESITA-5848: a tap answered by the guest's earlier purchase of the same
+  // vouchers, which went through meanwhile. Said beside its receipt.
+  earlier_paid: "Your earlier purchase went through. Nothing new was charged.",
   // MESITA-4384: express pay's kill switch, flipped while the sheet was open.
   disabled: "Apple Pay and Google Pay are off right now. Pay with a card.",
   payments_unavailable: "Payments aren't available right now. Try again later.",
@@ -300,17 +305,26 @@ export function buyRefusalAction(code: string | null): BuyRefusalAction {
   return { kind: "say", line, reload: true };
 }
 
-/** Whether a refusal is definitive (MESITA-4065): a 4xx is the server's
- *  answer, so the next tap starts a new request_id; anything else (no
- *  answer, 5xx, card_failed, stripe_unreachable, or in_progress: the same
- *  request is still charging) may have charged, so the
- *  retry carries the same one. card_failed ends the purchase before any
- *  confirm, so on a request's first try it is definitive too (MESITA-4919);
- *  after an unknown try it is not. */
-export function isDefinitiveRefusal(status: number | null, code: string | null, firstTry = false): boolean {
-  if (code === "card_failed" && firstTry) return true;
-  if (code === "card_failed" || code === "stripe_unreachable" || code === "in_progress") return false;
-  return status !== null && status >= 400 && status < 500;
+/** Whether a refusal frees the request_id (MESITA-5848): only when the
+ *  server says the purchase under it is closed, so the next tap starts a new
+ *  one. That is `closed` (a replay of a purchase that failed or expired),
+ *  `card_declined` and `card_needs_auth` (the server cancelled the charge and
+ *  released the rows), and card_failed on a request's first try (it ends the
+ *  purchase before any confirm, MESITA-4919). Every other answer keeps the
+ *  id: a 4xx such as card_not_found, or a 404 for a place no longer active,
+ *  can answer the replay of a purchase still under review, and a new id
+ *  could start a second one. No answer, a 5xx, stripe_unreachable or
+ *  in_progress may have charged, so the retry carries the same id too. */
+export function isDefinitiveRefusal(_status: number | null, code: string | null, firstTry = false): boolean {
+  if (code === "card_failed") return firstTry;
+  return code === "closed" || code === "card_declined" || code === "card_needs_auth";
+}
+
+/** Whether the server answered at all (MESITA-5848): a 4xx is its answer,
+ *  even when it keeps the request_id. in_progress is not: the same request
+ *  may still be charging, so it counts as an unknown outcome. */
+export function isServerAnswer(status: number | null, code: string | null): boolean {
+  return status !== null && status >= 400 && status < 500 && code !== "in_progress";
 }
 
 /** "MX$500" / "US$25.50": the one money format (moneyLabel, MESITA-5559).

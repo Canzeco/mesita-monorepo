@@ -107,7 +107,8 @@ async function releaseAll(store: PurchaseStore, rows: readonly PurchaseCardRow[]
  *  PaymentIntent reads it on the place's account: succeeded credits it,
  *  canceled releases it, anything else only answers. A purchase with a row
  *  under review (never paid) answers processing and touches nothing: no
- *  Stripe call, no credit, no release; Admin's retry settle decides it. */
+ *  Stripe call, no credit, no release; Admin's retry settle decides it. A
+ *  Stripe read that fails answers processing (MESITA-5848). */
 export async function purchaseStatus(
   store: PurchaseStore,
   stripe: StripeCall,
@@ -120,10 +121,19 @@ export async function purchaseStatus(
   if (stored) return stored;
   const piId = row.stripe_payment_intent_id;
   if (!piId || !row.stripe_account_id) return storedStatus(row) ?? "processing";
-  const pi = await stripe("GET", `payment_intents/${encodeURIComponent(piId)}`, undefined, {
-    stripeAccount: row.stripe_account_id,
-    signal: opts?.signal,
-  });
+  let pi: Record<string, unknown>;
+  try {
+    pi = await stripe("GET", `payment_intents/${encodeURIComponent(piId)}`, undefined, {
+      stripeAccount: row.stripe_account_id,
+      signal: opts?.signal,
+    });
+  } catch (err) {
+    // MESITA-5848: Stripe unreachable (or any failed read) is not an answer
+    // about the money: the purchase reads processing, nothing is written, and
+    // the next poll reads again. The poll never throws to the screen for it.
+    console.error("[voucher-purchase] stripe_read", JSON.stringify({ purchase_id: row.id, error: err instanceof Error ? err.message : String(err) }));
+    return "processing";
+  }
   const status = intentStatus(pi.status);
   if (status === "paid") await creditAll(store, rows, piId, nowMs);
   if (status === "failed") await releaseAll(store, rows, "pi_canceled");

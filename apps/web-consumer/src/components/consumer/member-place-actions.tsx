@@ -27,6 +27,7 @@ import {
   BUY_REFUSAL,
   buyRefusalAction,
   isDefinitiveRefusal,
+  isServerAnswer,
 } from "@/lib/api/wallet";
 import { apiListCards, brandLabel } from "@/lib/api/cards";
 import { readLastCard as readDefaultCard } from "@/lib/guest-pay-draft";
@@ -511,8 +512,9 @@ export function usePlaceVouchers(
 
   // ONE request_id PER BASKET AND CARD (MESITA-4065): kept across every retry
   // after an unknown outcome (no answer, a 5xx, card_failed), so the server
-  // finds the same purchase and never charges twice; dropped on a definitive
-  // answer. Three unknown outcomes in a row stop with "check Wallet".
+  // finds the same purchase and never charges twice; dropped only when the
+  // server says the purchase is closed (MESITA-5848). Three unknown outcomes
+  // in a row stop with "check Wallet".
   const pending = useRef<{
     key: string;
     requestId: string;
@@ -523,8 +525,10 @@ export function usePlaceVouchers(
   // never paid) keeps its request_id here, by basket and card, until the
   // server says succeeded or refuses it for good. The next tap for that
   // basket and card replays the same purchase, also after another basket was
-  // paid in between: the server tells a second purchase from the first only
-  // by its request_id.
+  // paid in between. Freed only when the server says the purchase is paid or
+  // closed (MESITA-5848); a page reload forgets it, and then the server itself
+  // answers the next tap with the open purchase (one per guest, place and
+  // voucher).
   const undecided = useRef(new Map<string, string>());
 
   const buy = useCallback(
@@ -590,6 +594,11 @@ export function usePlaceVouchers(
           pending.current = null;
           undecided.current.delete(key);
           writeLastCard(userKey.current, cardId);
+          // MESITA-5848: this tap was answered by an earlier purchase of the
+          // same vouchers (one this page left undecided, or one the server
+          // resumed after a reload) that went through meanwhile. Not a fresh
+          // charge: the receipt shows it, and this line says so.
+          if (replayed || r.earlier === true) toast(BUY_REFUSAL.earlier_paid);
           // The funnel's paid side (MESITA-4375): every voucher of the basket.
           trackEvent(getSupabase(), "voucher_paid", {
             place_id: placeId,
@@ -626,11 +635,14 @@ export function usePlaceVouchers(
         const status = err instanceof EFError ? err.status : null;
         // A replay of an undecided purchase is never a first try: its
         // PaymentIntent exists, so card_failed there is not "nothing charged".
+        // MESITA-5848: only a closed purchase frees the request_id; any
+        // other 4xx keeps it (and says its line) without counting as an
+        // unknown outcome.
         const definitive = isDefinitiveRefusal(status, code, pending.current?.unknown === 0 && !bankChecked && !replayed);
         if (definitive) {
           pending.current = null;
           undecided.current.delete(key);
-        } else if (pending.current) pending.current.unknown += 1;
+        } else if (pending.current && !isServerAnswer(status, code)) pending.current.unknown += 1;
         const action = buyRefusalAction(code);
         if (action.kind === "add_card") openAddCard();
         if (action.kind === "reload_cards") void loadCards();

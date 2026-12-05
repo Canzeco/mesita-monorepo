@@ -406,7 +406,7 @@ type VoucherBuy = {
 /** Buys one voucher with a saved card. The same request id never charges
  *  twice (consumer-voucher-buy). `origin` "pay_bill" marks the bill's
  *  offer; the Offers page sends none (MESITA-5430). */
-export function buyVoucher(args: VoucherBuy & { origin?: "pay_bill" }): Promise<{ purchaseId: string; card: PrepayCardStep }> {
+export function buyVoucher(args: VoucherBuy & { origin?: "pay_bill" }): Promise<{ purchaseId: string; card: PrepayCardStep; earlier: boolean }> {
   const body: Record<string, unknown> = {
     place_id: args.placeId,
     request_id: args.requestId,
@@ -414,13 +414,18 @@ export function buyVoucher(args: VoucherBuy & { origin?: "pay_bill" }): Promise<
     items: [{ voucher: args.voucher, qty: 1, expected_cents: { price_cents: args.priceCents, credit_cents: args.creditCents } }],
   };
   if (args.origin) body.origin = args.origin;
-  return callEdge("consumer-voucher-buy", body, z.object({ purchase_id: z.string(), card: cardStepSchema }), {
-    mutation: true,
-  }).then((answer) => ({ purchaseId: answer.purchase_id, card: answer.card }));
+  // `earlier` (MESITA-5848): the server resumed the guest's open purchase of
+  // this voucher instead of opening a second one.
+  return callEdge(
+    "consumer-voucher-buy",
+    body,
+    z.object({ purchase_id: z.string(), card: cardStepSchema, earlier: z.boolean().catch(false) }),
+    { mutation: true },
+  ).then((answer) => ({ purchaseId: answer.purchase_id, card: answer.card, earlier: answer.earlier }));
 }
 
 /** Buys one voucher from the bill's Payment step. */
-export function buyBillPrepay(args: VoucherBuy): Promise<{ purchaseId: string; card: PrepayCardStep }> {
+export function buyBillPrepay(args: VoucherBuy): Promise<{ purchaseId: string; card: PrepayCardStep; earlier: boolean }> {
   return buyVoucher({ ...args, origin: "pay_bill" });
 }
 
@@ -478,15 +483,6 @@ export const BUY_REFUSAL: Record<string, string> = {
   closed: "That purchase was cancelled. Tap Pay to start over.",
   failed: "Couldn't complete the purchase. Try again.",
 };
-
-/** The web's isDefinitiveRefusal (MESITA-4065): a 4xx is the server's answer,
- *  so the next tap starts a new request id; anything else may have charged,
- *  so the retry carries the same one. */
-export function isDefinitiveBuyRefusal(status: number | null, code: string | null, firstTry: boolean): boolean {
-  if (code === "card_failed" && firstTry) return true;
-  if (code === "card_failed" || code === "stripe_unreachable" || code === "in_progress") return false;
-  return status !== null && status >= 400 && status < 500;
-}
 
 /** Where a Prepay stands (consumer-voucher-purchase-get, read-only). */
 export function readPrepayStatus(purchaseId: string, signal?: AbortSignal): Promise<PrepayStatus> {

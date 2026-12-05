@@ -151,11 +151,14 @@ export async function buyVoucher(
       console.log("[consumer-voucher-buy]", JSON.stringify({ outcome: card.code, place_id: placeId, voucher, units: units.length }));
       return json({ ok: false, code: card.code, error: card.error, ...detail }, card.status);
     }
+    // MESITA-5848: `earlier` when this tap resumed the guest's open purchase
+    // of the same vouchers instead of opening a second one.
+    const earlier = card.earlier ? { earlier: true } : {};
     if ("express" in card) {
-      console.log("[consumer-voucher-buy]", JSON.stringify({ outcome: card.express.status, place_id: placeId, voucher, units: units.length, purchase_id: card.purchase_id, express: true }));
-      return json({ ok: true, purchase_id: card.purchase_id, express: card.express });
+      console.log("[consumer-voucher-buy]", JSON.stringify({ outcome: card.express.status, place_id: placeId, voucher, units: units.length, purchase_id: card.purchase_id, express: true, ...earlier }));
+      return json({ ok: true, purchase_id: card.purchase_id, express: card.express, ...earlier });
     }
-    console.log("[consumer-voucher-buy]", JSON.stringify({ outcome: card.card.status, place_id: placeId, voucher, units: units.length, purchase_id: card.purchase_id }));
-    return json({ ok: true, purchase_id: card.purchase_id, card: card.card });
+    console.log("[consumer-voucher-buy]", JSON.stringify({ outcome: card.card.status, place_id: placeId, voucher, units: units.length, purchase_id: card.purchase_id, ...earlier }));
+    return json({ ok: true, purchase_id: card.purchase_id, card: card.card, ...earlier });
   }
 }

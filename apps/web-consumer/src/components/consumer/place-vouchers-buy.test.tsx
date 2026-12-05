@@ -30,6 +30,8 @@ vi.mock("@/lib/api/wallet", async (real) => ({
   apiListVouchers: (_c: unknown, id: string) => api.vouchers(id),
 }));
 vi.mock("@/lib/api/tab", () => ({ runBankCheck: (s: unknown) => api.bank(s) }));
+// card_not_found lists the cards again; the list is never what these tests read.
+vi.mock("@/lib/api/cards", () => ({ apiListCards: () => new Promise(() => {}), brandLabel: (b: string) => b }));
 vi.mock("@/lib/catalog-modes", () => ({ dropBoughtOffers: (place: string, keys: string[]) => api.drop(place, keys) }));
 vi.mock("@/lib/added-card", () => ({ useAddCardModal: () => () => {} }));
 vi.mock("@/lib/toast", () => ({ toast: Object.assign((line: string) => api.toast(line), { success: () => {} }) }));
@@ -40,6 +42,7 @@ vi.mock("@/components/consumer/PlaceSocialList", () => ({ PlaceSocialList: () =>
 
 import type { VoucherBasketItem, VoucherBuyOutcome } from "@mesita/place-profile";
 import { EFError } from "@/lib/api/_invoke";
+import { BUY_REFUSAL } from "@/lib/api/wallet";
 import { usePlaceVouchers } from "./member-place-actions";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -47,7 +50,11 @@ import { usePlaceVouchers } from "./member-place-actions";
 const PLACE = "11111111-1111-4111-8111-111111111111";
 const SMALL: VoucherBasketItem[] = [{ voucher: "voucher_200", qty: 1 }];
 const MEDIUM: VoucherBasketItem[] = [{ voucher: "voucher_1000", qty: 1 }];
-const step = (status: "succeeded" | "processing") => ({ purchase_id: "pu_1", card: { status, payment_intent_id: "pi_1" } });
+const step = (status: "succeeded" | "processing", earlier?: boolean) => ({
+  purchase_id: "pu_1",
+  card: { status, payment_intent_id: "pi_1" },
+  ...(earlier ? { earlier } : {}),
+});
 
 type Buy = (items: VoucherBasketItem[], cardId: string | null) => Promise<VoucherBuyOutcome>;
 let buy: Buy;
@@ -164,5 +171,39 @@ describe("the Offers checkout while a purchase is processing (MESITA-5645)", () 
     expect(failed).toBe(first);
     expect(closed).toBe(first);
     expect(fresh).not.toBe(first);
+  });
+
+  it("MESITA-5848: a 4xx other than closed on the replay keeps the request_id and says its line", async () => {
+    api.buy.mockResolvedValueOnce(step("processing"));
+    await tap(SMALL);
+    // The card was removed, then the place was taken down, while the first purchase is still under review.
+    api.buy.mockRejectedValueOnce(new EFError("That card is not saved on your account", { fn: "consumer-voucher-buy", status: 404, code: "card_not_found" }));
+    expect(await tap(SMALL)).toBe("failed");
+    api.buy.mockRejectedValueOnce(new EFError("This place can't sell vouchers", { fn: "consumer-voucher-buy", status: 404 }));
+    expect(await tap(SMALL)).toBe("failed");
+    api.buy.mockResolvedValueOnce(step("processing"));
+    await tap(SMALL);
+    const [first, ...rest] = sentIds();
+    expect(rest).toEqual([first, first, first]);
+    expect(api.toast).toHaveBeenCalledWith(BUY_REFUSAL.card_not_found);
+    // Two server answers are not unknown outcomes: no "check Wallet" stop.
+    expect(api.toast).not.toHaveBeenCalledWith(BUY_REFUSAL.unconfirmed);
+  });
+
+  it("MESITA-5848: a replay that reads succeeded says the earlier purchase went through; a fresh buy does not", async () => {
+    api.buy.mockResolvedValueOnce(step("succeeded"));
+    expect(await tap(MEDIUM)).toBe("paid");
+    expect(api.toast).not.toHaveBeenCalledWith(BUY_REFUSAL.earlier_paid);
+    api.buy.mockResolvedValueOnce(step("processing"));
+    await tap(SMALL);
+    api.buy.mockResolvedValueOnce(step("succeeded"));
+    expect(await tap(SMALL)).toBe("paid");
+    expect(api.toast).toHaveBeenCalledWith(BUY_REFUSAL.earlier_paid);
+  });
+
+  it("MESITA-5848: the server resumed the guest's open purchase after a reload: earlier, said so", async () => {
+    api.buy.mockResolvedValueOnce(step("succeeded", true));
+    expect(await tap(SMALL)).toBe("paid");
+    expect(api.toast).toHaveBeenCalledWith(BUY_REFUSAL.earlier_paid);
   });
 });
