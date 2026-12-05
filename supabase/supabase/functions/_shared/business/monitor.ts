@@ -189,7 +189,8 @@ export async function readPayouts(
     const data = Array.isArray(list.data) ? (list.data as Array<Record<string, unknown>>) : [];
     const payouts = data.map((p) => ({
       id: String(p.id),
-      amount_cents: Number(p.amount ?? 0),
+      // Stripe answers whole units for a zero-decimal currency; the card reads hundredths.
+      amount_cents: fromStripeAmount(Number(p.amount ?? 0), String(p.currency ?? "mxn")),
       currency: String(p.currency ?? "mxn"),
       status: String(p.status ?? ""),
       arrival_date: iso(p.arrival_date),
