@@ -142,7 +142,8 @@ export function render(v: Verdict, cloud: CloudFunction[], declaredCount: number
     `${declaredCount - v.missing.length} of ${declaredCount} declared functions are ACTIVE in the cloud.`,
     "",
   ];
-  out.push(v.deployed.length ? `Redeployed after this push (${v.deployed.length}):` : "This push changed no function's code; nothing had to be redeployed.");
+  if (v.deployed.length) out.push(`Redeployed after this push (${v.deployed.length}):`);
+  else if (!v.stale.length) out.push("This push changed no function's code; nothing had to be redeployed.");
   for (const n of v.deployed) out.push(line(n));
   if (v.stale.length) {
     out.push("", `Changed by this push but NOT redeployed (${v.stale.length}):`);

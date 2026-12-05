@@ -85,11 +85,13 @@ function summary(text: string) {
 }
 
 async function main() {
-  const { sha, before, timeoutMs, intervalMs } = parseArgs(Deno.args);
+  const args = parseArgs(Deno.args);
+  const { timeoutMs, intervalMs } = args;
   const root = (await git(".", ["rev-parse", "--show-toplevel"])).trim();
   const head = (await git(root, ["rev-parse", "HEAD"])).trim();
-  const want = (await git(root, ["rev-parse", sha])).trim();
-  if (head !== want) usage(`the checkout is ${head}, not ${want}: the graph is read from the working tree`);
+  const sha = (await git(root, ["rev-parse", args.sha])).trim();
+  if (head !== sha) usage(`the checkout is ${head}, not ${sha}: the graph is read from the working tree`);
+  const before = args.before === `${args.sha}^` ? `${sha}^` : args.before;
 
   const since = Number((await git(root, ["show", "-s", "--format=%ct", sha])).trim()) * 1000;
   const changedFiles = (await git(root, ["diff", "--name-only", before, sha])).split("\n").filter(Boolean);
