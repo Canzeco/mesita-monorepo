@@ -49,3 +49,13 @@ export function pressCode(text: string, key: Key): string {
   if (key === "." || text.length >= CODE_DIGITS) return text;
   return text + key;
 }
+
+/** The pad after one key, with the send at the last digit (MESITA-5938).
+ *  `send` answers whether the code went out: a code the page could not take
+ *  (another call in flight) clears the pad, so it never sticks full with
+ *  nothing sent and every digit after it dead. */
+export function padAfter(text: string, key: Key, send: (code: string) => boolean): string {
+  const next = pressCode(text, key);
+  if (next.length !== CODE_DIGITS || next === text) return next;
+  return send(next) ? next : "";
+}

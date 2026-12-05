@@ -2,7 +2,7 @@
 // tip.
 import { describe, expect, it } from "vitest";
 import { readAmount } from "@mesita/place-profile/lib/money";
-import { amountParts, CODE_DIGITS, type Key, pressAmount, pressCode, tipFor, tipOf } from "./waiter-pad";
+import { amountParts, CODE_DIGITS, type Key, padAfter, pressAmount, pressCode, tipFor, tipOf } from "./waiter-pad";
 
 const amount = (keys: string) => [...keys].reduce((t, k) => pressAmount(t, (k === "<" ? "back" : k) as Key), "");
 
@@ -44,5 +44,22 @@ describe("the waiter's code pad", () => {
     expect(code("123456")).toBe("1234");
     expect(code("12<3")).toBe("13");
     expect(code("1.2")).toBe("12");
+  });
+
+  // MESITA-5938: a code the page cannot take now never leaves the pad stuck.
+  const typeAll = (keys: string, send: (c: string) => boolean) => [...keys].reduce((t, k) => padAfter(t, k as Key, send), "");
+  it("sends the code once, at the last digit", () => {
+    const sent: string[] = [];
+    expect(typeAll("12345", (c) => (sent.push(c), true))).toBe("1234");
+    expect(sent).toEqual(["1234"]);
+  });
+  it("clears when the page is busy, and the code typed again goes out", () => {
+    let busy = true;
+    const sent: string[] = [];
+    const send = (c: string) => (busy ? false : (sent.push(c), true));
+    expect(typeAll("1234", send)).toBe("");
+    busy = false;
+    expect(typeAll("1234", send)).toBe("1234");
+    expect(sent).toEqual(["1234"]);
   });
 });

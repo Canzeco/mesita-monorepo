@@ -5,6 +5,7 @@ import { clockTime, moneyLabel } from "@mesita/place-profile/lib/money";
 import { TEST_BAND_TEXT } from "@mesita/place-profile/lib/test-band";
 import { getProof, markProofSeen, type Proof, VisitError } from "@/lib/visit-api";
 import { Bones } from "@/components/Bones";
+import { useT } from "@/i18n/I18nProvider";
 
 // /proof/<token> — the staff page for a guest's payment proof (MESITA-3304,
 // W2a). The guest's Pay tab shows a QR; staff scan it and land here. The
@@ -13,11 +14,16 @@ import { Bones } from "@/components/Bones";
 // stands still). The guard against a proof shown twice is the seen stamp:
 // "Mark as seen" sets it once, and a proof already seen leads with "Already
 // seen" in the warning tone. Nothing here says who paid.
+//
+// WORDS (MESITA-5938): the explanations read from the catalogs in the
+// waiter's language; the buttons and the statuses (Paid, Refunded, Seen)
+// stay English in every language.
 
 type Read = { kind: "loading" } | { kind: "ok"; proof: Proof; firstSeen: string | null } | { kind: "invalid" } | { kind: "failed" };
 
 export default function ProofPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
+  const t = useT();
   const [read, setRead] = useState<Read>({ kind: "loading" });
   const [nonce, setNonce] = useState(0);
   const [seenAt, setSeenAt] = useState<string | null>(null);
@@ -66,7 +72,7 @@ export default function ProofPage({ params }: { params: Promise<{ token: string 
     return (
       <main className="proof">
         <p className="proof-status warn" role="alert">
-          This proof is not valid. Ask the guest to show it again.
+          {t("proof.invalid")}
         </p>
       </main>
     );
@@ -75,7 +81,7 @@ export default function ProofPage({ params }: { params: Promise<{ token: string 
     return (
       <main className="proof">
         <p className="proof-status" role="alert">
-          Couldn&apos;t check this proof. Try again.
+          {t("proof.failed")}
         </p>
         <button type="button" onClick={() => { setRead({ kind: "loading" }); setNonce((n) => n + 1); }}>
           Try again
@@ -86,7 +92,7 @@ export default function ProofPage({ params }: { params: Promise<{ token: string 
   if (read.kind === "loading") {
     return (
       <main className="proof">
-        <Bones label="Checking the payment" />
+        <Bones label={t("proof.checking")} />
       </main>
     );
   }
@@ -105,17 +111,17 @@ export default function ProofPage({ params }: { params: Promise<{ token: string 
       ) : null}
       {firstSeen ? (
         <p className="proof-status warn" role="alert">
-          Already seen · {clockTime(firstSeen)}
+          {t("proof.alreadySeen", { time: clockTime(firstSeen) })}
         </p>
       ) : null}
       <p className="proof-amount">{moneyLabel(proof.amount_cents, proof.currency)}</p>
       {refunded || partly ? <p className="proof-status warn">{refunded ? "Refunded" : "Partly refunded"}</p> : null}
       <p className="proof-line">
         Paid · {clockTime(proof.paid_at)}
-        {clock ? <span className="proof-clock"> · now {clock}</span> : null}
+        {clock ? <span className="proof-clock"> · {t("proof.now", { time: clock })}</span> : null}
       </p>
       {proof.ticket ? <p className="proof-line">Ticket {proof.ticket}</p> : null}
-      <p className="proof-place">{proof.place.name ?? "A Mesita place"}</p>
+      <p className="proof-place">{proof.place.name ?? t("common.aPlace")}</p>
 
       <div className="proof-foot">
         {firstSeen ? null : seenAt ? (
@@ -126,7 +132,7 @@ export default function ProofPage({ params }: { params: Promise<{ token: string 
           <>
             {markFailed ? (
               <p className="proof-status" role="alert">
-                Couldn&apos;t check this proof. Try again.
+                {t("proof.failed")}
               </p>
             ) : null}
             <button type="button" onClick={() => void mark()} disabled={marking}>

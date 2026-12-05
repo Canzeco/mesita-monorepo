@@ -43,6 +43,20 @@ describe("the waiter page's language", () => {
     }
   });
 
+  // MESITA-5938: the home and the payment proof explain themselves in the
+  // waiter's language too.
+  it("says the home and the proof in Spanish and Portuguese", () => {
+    for (const lang of ["es-MX", "pt-BR"] as const) {
+      for (const part of ["home", "proof"] as const) {
+        const en: Record<string, string> = WAITER_CATALOGS.en[part];
+        for (const [key, words] of Object.entries(WAITER_CATALOGS[lang][part] as Record<string, string>)) {
+          expect(words, `${lang} ${part}.${key}`).not.toBe(en[key]);
+        }
+        expect(Object.keys(WAITER_CATALOGS[lang][part]).sort()).toEqual(Object.keys(en).sort());
+      }
+    }
+  });
+
   it("keeps the one money format in every language", () => {
     for (const lang of ["es-MX", "pt-BR"] as const) {
       const money = entryMoney("mxn", 100_000, 15_000, createWaiterI18n(lang).t);
