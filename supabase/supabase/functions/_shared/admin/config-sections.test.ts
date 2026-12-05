@@ -284,6 +284,10 @@ const CASES: Record<string, SectionCase> = {
           en: "Voucher purchases are not refunded. If a charge was a mistake, write to Mesita.",
           es: "Las compras de vouchers no se reembolsan. Si un cargo fue un error, escribe a Mesita.",
         },
+        place_no_refund: {
+          en: "No refunds once the place is added or the plan starts.",
+          es: "No hay reembolsos una vez agregado el lugar o iniciado el plan.",
+        },
       });
       assertEquals(row.money_config, { checkout_copy: { no_refund: { es: "Sin reembolsos." } } });
     },
