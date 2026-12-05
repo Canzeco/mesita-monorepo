@@ -44,7 +44,7 @@ import { checkScanToken } from "./scan-token.ts";
 import { insertConsumerNotification } from "../reservations/reservation-notification.ts";
 import { type TicketStatusKey, visitCancelReason, type VisitCancelReason, visitTicketStatus } from "../tickets/catalog.ts";
 import { tellPlace, tellPlaces } from "../business/place-live.ts";
-import { flagOn } from "../core/flags.ts";
+import { flagOn, flagOnOrThrow } from "../core/flags.ts";
 import { billTopic } from "../core/realtime.ts";
 import { limitHit, limitSubjectId, readLimit } from "../core/limits.ts";
 import { waiterCodeHash, WAITER_CODE_DIGITS } from "../business/waiter-codes.ts";
@@ -717,6 +717,9 @@ const REFUSALS: Record<string, [number, string]> = {
   wrong_code: [409, "That code didn't work. Check it and try again."],
   wrong_code_limit: [409, "Too many wrong codes. This checkout ended."],
   not_available: [404, "Waiter codes are not on yet"],
+  // MESITA-5933: the flag waiter_codes could not be read, so Send cannot know
+  // whether a code is needed and sends nothing (fail closed).
+  code_unchecked: [503, "Couldn't check the waiter code. Try again."],
 };
 
 export function billRefusal(r: Record<string, unknown>): { status: number; body: Record<string, unknown> } {
@@ -802,15 +805,43 @@ export async function readBillCode(admin: SupabaseClient, b: Pick<BillRow, "plac
 
 /** service-bill-send's gate: the refusal for a bill whose code step is
  *  needed or no_codes, else null (flag off, a code on the bill, or a bill
- *  this place cannot see, which pay_bill_send refuses as before). */
+ *  this place cannot see, which pay_bill_send refuses as before). Fails
+ *  closed (MESITA-5933): when the flag cannot be read, the refusal is 503
+ *  code_unchecked and nothing is sent, never a bill with no code. */
 export async function billCodeRefusal(admin: SupabaseClient, billId: string, placeId: string): Promise<{ status: number; body: Record<string, unknown> } | null> {
-  if (!(await flagOn(admin, "waiter_codes"))) return null;
+  let on: boolean;
+  try {
+    on = await flagOnOrThrow(admin, "waiter_codes");
+  } catch (e) {
+    console.error("[pay-bill] waiter_codes not read; the send is refused:", JSON.stringify({ bill_id: billId, place_id: placeId, error: e instanceof Error ? e.message : String(e) }));
+    return billRefusal({ code: "code_unchecked" });
+  }
+  if (!on) return null;
   const bill = await readBill(admin, billId);
   if (!bill || bill.place_id !== placeId || bill.waiter_code_id) return null;
   const step = (await placeHasActiveCode(admin, placeId)) ? "needed" : "no_codes";
   const r = billRefusal({ code: "code_needed", code_step: step });
   if (step === "no_codes") r.body.error = REFUSALS.no_codes[1];
   return r;
+}
+
+/** service-bill-code's door (MESITA-5933): the body's shape, then the scan
+ *  token, then the flag, then the code. The token comes before the flag, so
+ *  a caller with no valid token hears scan_needed whether waiter_codes is on
+ *  or off and learns nothing about it. A failed flag read throws: the door
+ *  answers 500 and checks nothing. */
+export async function billCodeDoor(
+  admin: SupabaseClient,
+  serviceKey: string,
+  body: Record<string, unknown>,
+  nowMs: number,
+): Promise<{ status: number; body: Record<string, unknown> }> {
+  if (!isUuid(body.bill_id)) return { status: 400, body: { ok: false, code: "bad_request", error: "That is not a bill" } };
+  if (!isWaiterCode(body.code)) return { status: 400, body: { ok: false, code: "bad_request", error: "Type the 4-digit code" } };
+  const staff = await billStaff(serviceKey, body, nowMs);
+  if (!staff) return { status: 403, body: { ok: false, code: "scan_needed", error: "Scan the guest's QR again" } };
+  if (!(await flagOnOrThrow(admin, "waiter_codes"))) return billRefusal({ code: "not_available" });
+  return await checkBillCode(admin, serviceKey, body.bill_id, staff.placeId, body.code, nowMs);
 }
 
 /** service-bill-code: checks the typed code on the bill. The caller has
@@ -839,6 +870,9 @@ export async function checkBillCode(
   // Which bill and how it went; never the code or its hash.
   console.log("[service-bill-code]", JSON.stringify({ bill_id: bill.id, place_id: placeId, outcome: r.ok === true ? r.outcome : r.code, tries_left: r.tries_left ?? null }));
   if (r.ok === true) {
+    // MESITA-5933: the bill now holds its waiter; an open Monitor shows them
+    // at once, not at its next poll. A replay (already) changed nothing.
+    if (r.outcome === "matched") await tellPlace(admin, "bill", bill.id, placeId);
     return { status: 200, body: { ok: true, outcome: r.outcome, code_step: "done", waiter_name: typeof r.name === "string" ? r.name : null } };
   }
   if (r.code === "locked") {
