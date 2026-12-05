@@ -236,6 +236,25 @@ const CASES: Record<string, SectionCase> = {
     refuse: { status: 400, contains: "genesis_onboard must be true or false" },
   },
 
+  money: {
+    // One card's save: the pay window alone. The keys it did not send read
+    // their defaults, and only the sent key is written to the blob.
+    valid: { config: { guest_pay_window_minutes: 15 } },
+    assertSaved: (saved, row) => {
+      assertEquals(saved.config, {
+        buying_paused: false,
+        guest_pay_window_minutes: 15,
+        express_wallets: ["apple_pay", "google_pay"],
+        guest_grace_seconds: 180,
+        waiter_grace_seconds: 60,
+      });
+      assertEquals(row.money_config, { guest_pay_window_minutes: 15 });
+    },
+    // Refused, never read as the default: 4 minutes is under the window.
+    invalid: { config: { guest_pay_window_minutes: 4 } },
+    refuse: { status: 400, contains: "guest_pay_window_minutes must be an integer 5-120" },
+  },
+
 
 };
 

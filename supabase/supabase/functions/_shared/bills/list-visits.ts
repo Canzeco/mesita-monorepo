@@ -18,7 +18,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { billAsTab, effectiveStatus, LIST_PART_COLUMNS, type TabPartRow } from "./tab.ts";
-import type { BillRow } from "./pay-bill.ts";
+import { type BillRow, type BillTicket, billTicket } from "./pay-bill.ts";
 import { readWalletPlaces } from "../wallet/wallet.ts";
 
 export const VISITS_LIMIT = 50;
@@ -29,7 +29,12 @@ const LIST_BILL_COLUMNS =
 export type GuestVisit = {
   tab_id: string;
   place: { id: string; name: string | null; slug: string | null; photo_url: string | null };
+  /** The older tab word, kept for installed builds. */
   status: string;
+  /** MESITA-5543: the catalog's status (always Completed here: a visit is a
+   *  paid bill) and the reason of a Cancelled one (so always null). */
+  ticket_status: BillTicket["ticket_status"];
+  cancel_reason: BillTicket["cancel_reason"];
   currency: string;
   bill_cents: number | null;
   /** MESITA-4893: the cashback this bill earned (0 = none). */
@@ -73,7 +78,9 @@ export async function listVisits(
     .order("created_at", { ascending: false })
     .limit(VISITS_LIMIT + 1);
   if (tabError) return { ok: false, error: `tabs: ${tabError.message}` };
-  const all = ((tabData ?? []) as BillRow[]).map(billAsTab);
+  const bills = (tabData ?? []) as BillRow[];
+  const ticketByTab = new Map(bills.map((b) => [b.id, billTicket(b, nowMs)]));
+  const all = bills.map(billAsTab);
   const truncated = all.length > VISITS_LIMIT;
   const tabs = all.slice(0, VISITS_LIMIT);
 
@@ -107,6 +114,7 @@ export async function listVisits(
       tab_id: t.id,
       place: { id: t.place_id, name: place?.name ?? null, slug: place?.slug ?? null, photo_url: place?.photo ?? null },
       status: effectiveStatus(t, parts as unknown as TabPartRow[], nowMs),
+      ...ticketByTab.get(t.id)!,
       currency: t.currency,
       bill_cents: t.bill_cents,
       cashback_cents: backByTab.get(t.id) ?? 0,

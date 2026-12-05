@@ -17,6 +17,11 @@
 //   bill.left_by (MESITA-5230): guest | waiter, the side that left mid-handshake.
 //   bill.deadline_at, bill.ended_by (MESITA-5236): the ticket's clock (also
 //   expires_at) and who ended it: guest | waiter | timer.
+//   bill.ticket_status, bill.cancel_reason (MESITA-5543): the bill's status in
+//   the ticket catalog (in_progress | completed | cancelled) and, on a
+//   cancelled one, why (not_my_bill | guest_cancelled | waiter_cancelled |
+//   timed_out | guest_disconnected | waiter_disconnected | closed); else null.
+//   `state` stays the handshake's step.
 //   typing (MESITA-4883): what the waiter is typing now, before a bill is sent.
 //   401 sign_in
 

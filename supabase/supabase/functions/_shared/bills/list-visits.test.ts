@@ -133,3 +133,10 @@ Deno.test("MESITA-4595: `before` pages the visits back from that instant", async
   await listVisits(first.client, ME, false, Date.now());
   assertEquals(first.calls.flatMap((c) => c.filters).filter((f) => f[0] === "lt"), []);
 });
+
+Deno.test("MESITA-5543: a visit carries the catalog status beside the older word; a paid bill is Completed with no reason", async () => {
+  const { client } = stub({ tabs: [tab(1)], parts: [] });
+  const res = await listVisits(client, ME, false, Date.now());
+  assert(res.ok);
+  assertEquals([res.visits[0].status, res.visits[0].ticket_status, res.visits[0].cancel_reason], ["paid", "completed", null]);
+});

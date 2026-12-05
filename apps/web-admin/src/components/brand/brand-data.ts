@@ -89,6 +89,72 @@ export const BRAND_ACTIONS = [
   },
 ] as const;
 
+// One colour per colour name of the ticket status catalog, in its order:
+// a soft fill (`hex`) and the words on it (`on`), with the measured
+// `contrast`; `value` and `onValue` are what the CSS tokens hold.
+export const BRAND_STATUSES = [
+  {
+    color: "green",
+    token: "--status-green",
+    value: "oklch(0.962 0.044 156.743)",
+    hex: "#dcfce7",
+    onToken: "--status-green-foreground",
+    onValue: "oklch(0.448 0.119 151.328)",
+    on: "#016630",
+    contrast: 6.49,
+    means: "It worked: the ticket reached the result the person wanted.",
+    use: "The status box of Confirmed, Completed and Received.",
+  },
+  {
+    color: "amber",
+    token: "--status-amber",
+    value: "oklch(0.962 0.059 95.617)",
+    hex: "#fef3c6",
+    onToken: "--status-amber-foreground",
+    onValue: "oklch(0.414 0.112 45.904)",
+    on: "#7b3306",
+    contrast: 8.13,
+    means: "Waiting on someone: nothing is final yet.",
+    use: "The status box of Pending, In progress, Processing and Sent.",
+  },
+  {
+    color: "blue",
+    token: "--status-blue",
+    value: "oklch(0.932 0.032 255.585)",
+    hex: "#dbeafe",
+    onToken: "--status-blue-foreground",
+    onValue: "oklch(0.424 0.199 265.638)",
+    on: "#193cb8",
+    contrast: 7.23,
+    means: "Under way: Mesita is working on it and the person has nothing to do.",
+    use: "The status box of Calling and of Paid, bonus pending.",
+  },
+  {
+    color: "grey",
+    token: "--status-grey",
+    value: "oklch(0.952 0 0)",
+    hex: "#efefef",
+    onToken: "--status-grey-foreground",
+    onValue: "oklch(0.48 0 0)",
+    on: "#5d5d5d",
+    contrast: 5.73,
+    means: "Over, with nothing lost: nothing more happens.",
+    use: "The status box of Cancelled and Expired reservations, Refunded and Taken back.",
+  },
+  {
+    color: "red",
+    token: "--status-red",
+    value: "oklch(0.936 0.032 17.717)",
+    hex: "#ffe2e2",
+    onToken: "--status-red-foreground",
+    onValue: "oklch(0.444 0.177 26.899)",
+    on: "#9f0712",
+    contrast: 6.85,
+    means: "It did not go through, or it is in question.",
+    use: "The status box of Declined, Failed, Disputed and a Cancelled visit. Never the Reserve button: that is the action colour reserve.",
+  },
+] as const;
+
 export const BRAND_GEOMETRY = {
   clearSpace: 0.35,
   minSize: {
