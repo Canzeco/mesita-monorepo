@@ -143,22 +143,17 @@ export async function rescheduleReservation(
   // ── Reschedule cap (abuse guard, eng-review 2026-08-04) ───────────────────
   // Every reschedule resets call_attempts — i.e. buys fresh place calls — so
   // it is rate-limited per ticket per day. Knob lives in reservations_config.
+  // The write checks it again under the ticket's lock (writeRescheduled):
+  // two reschedules at once cannot both take the last one (MESITA-5890).
   const limits = (await loadReservationsConfig(admin)).limits;
   const todayStr = new Date().toISOString().slice(0, 10);
-  const sameDay = row.reschedules_day === todayStr;
-  const usedToday = sameDay && typeof row.reschedules_today === "number"
-    ? row.reschedules_today
-    : 0;
+  const usedToday = reschedulesUsed(row, todayStr);
   if (usedToday >= limits.reschedulesPerTicketPerDay) {
-    return json({
-      ok: false,
-      error:
-        `This reservation was already rescheduled ${usedToday} times today — try again tomorrow or cancel it.`,
-    }, 429);
+    return json({ ok: false, error: overLimitMessage(usedToday) }, 429);
   }
 
   // ── Back to the start of the lifecycle: the place must agree again ────────
-  const write = await writeRescheduled(admin, id, row, patch, usedToday, todayStr);
+  const write = await writeRescheduled(admin, id, row, patch, limits.reschedulesPerTicketPerDay, todayStr);
   if (!write.ok) return json({ ok: false, error: write.error }, write.status);
 
   // Ask the place again. The engine acks early and runs the legs in the
@@ -244,16 +239,30 @@ export function reschedulePatch(
   };
 }
 
+/** The reschedules this ticket already used on `todayStr` (UTC day). */
+export function reschedulesUsed(row: RescheduleRow, todayStr: string): number {
+  return row.reschedules_day === todayStr && typeof row.reschedules_today === "number"
+    ? row.reschedules_today
+    : 0;
+}
+
+function overLimitMessage(usedToday: number): string {
+  return `This reservation was already rescheduled ${usedToday} times today — try again tomorrow or cancel it.`;
+}
+
 /** How often a reschedule re-reads the ticket after a call result landed
  *  between its read and its write. */
 const RESCHEDULE_TRIES = 3;
 
 /**
  * Writes the reschedule under a compare-and-swap on what the patch was built
- * from: the booking log and the state (MESITA-5851). A call result that lands
- * between the read and the write changes the log, the guard fails, and the
- * ticket is read again and the patch rebuilt from it, so that result stays in
- * the log with its real result instead of being closed as superseded. A
+ * from: the booking log, the state (MESITA-5851) and the day's reschedule
+ * count (MESITA-5890). A call result that lands between the read and the
+ * write changes the log, the guard fails, and the ticket is read again and
+ * the patch rebuilt from it, so that result stays in the log with its real
+ * result instead of being closed as superseded. A second reschedule that
+ * landed in between changes the count: the re-read counts it, and one past
+ * `limit` is refused (429), so two at once never pass the daily cap. A
  * ticket that moved out of the states a reschedule may take is refused as
  * the first read would have refused it.
  */
@@ -262,11 +271,13 @@ export async function writeRescheduled(
   id: string,
   first: RescheduleRow,
   terms: ReservationPatch,
-  usedToday: number,
+  limit: number,
   todayStr: string,
 ): Promise<{ ok: true; row: RescheduleRow } | { ok: false; status: number; error: string }> {
   let row = first;
   for (let i = 0; i < RESCHEDULE_TRIES; i++) {
+    const usedToday = reschedulesUsed(row, todayStr);
+    if (usedToday >= limit) return { ok: false, status: 429, error: overLimitMessage(usedToday) };
     const write = await writeReservation(admin, {
       mode: "update",
       id,
@@ -274,6 +285,10 @@ export async function writeRescheduled(
       guards: [
         { field: "attempts", op: "eq", v: row.attempts ?? null },
         { field: "state", op: "eq", v: row.state },
+        // The count and its day as read: the count alone repeats when a
+        // stale day resets it (yesterday's 1 and today's first are both 1).
+        { field: "reschedules_today", op: "eq", v: row.reschedules_today ?? 0 },
+        { field: "reschedules_day", op: "eq", v: row.reschedules_day ?? null },
       ],
       select: "id",
     });
