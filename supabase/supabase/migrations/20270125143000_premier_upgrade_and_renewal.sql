@@ -8,7 +8,9 @@
 --   premier_upgrade_quote   what a Pro to Max upgrade costs now (a read)
 --   premier_upgrade_apply   the place's Pro days become Max days, in place
 --   premier_refill_check    names the purchase (new, upgrade, renew) and
---                           refuses Pro while Max days are left (downgrade)
+--                           refuses Pro while Max days are left (downgrade);
+--                           an upgrade passes only for a caller that sells it
+--                           as one (p_upgrade_ok), else upgrade_needed
 --   premier_add_days        the queue cap rises from 366 to 731 days
 --   premier_refill_settle   an upgrade purchase settles through
 --                           premier_upgrade_apply, never as a second pack
@@ -120,11 +122,14 @@ $function$;
 -- no start and no end moves, so the place is Max until the instant it was
 -- Pro until. Under the place lock premier_add_days takes, so an upgrade and
 -- a pack never interleave, and of two upgrades paid at once the second finds
--- no Pro days and is refused (its payer is refunded). Order: lock → replay →
--- place → archived → unlisted → no_pro.
+-- no Pro days and is refused (its payer is refunded). p_paid_days is the Pro
+-- days the payer was quoted (the purchase's days): when more Pro days are
+-- left now (a renewal landed between the quote and the payment) nothing
+-- moves and the answer is quote_stale, refunded like any refusal. Order:
+-- lock → replay → place → archived → unlisted → no_pro → quote_stale.
 -- Returns { result: "ok", replayed, ends_at_2x, ends_at_5x } or { result:
--- "refused", code }; raises only on a missing request id.
-create or replace function public.premier_upgrade_apply(p_place_id uuid, p_request_id text)
+-- "refused", code }; raises only on a missing request id or paid days.
+create or replace function public.premier_upgrade_apply(p_place_id uuid, p_request_id text, p_paid_days integer)
  returns jsonb
  language plpgsql
  security definer
@@ -133,9 +138,13 @@ as $function$
 declare
   v_state public.place_state;
   v_n integer;
+  v_left interval;
 begin
   if p_request_id is null or p_request_id = '' then
     raise exception 'premier_upgrade_apply: request_id is required' using errcode = 'P0001';
+  end if;
+  if p_paid_days is null or p_paid_days < 1 then
+    raise exception 'premier_upgrade_apply: paid_days is required, got %', p_paid_days using errcode = 'P0001';
   end if;
 
   perform pg_advisory_xact_lock(hashtext(p_place_id::text));
@@ -154,6 +163,17 @@ begin
   end if;
   if v_state = 'paused' then
     return jsonb_build_object('result', 'refused', 'code', 'unlisted');
+  end if;
+
+  select coalesce(sum(ends_at - greatest(starts_at, now())), interval '0'), count(*)::integer
+    into v_left, v_n
+    from public.place_manual_premier
+   where place_id = p_place_id and tier = 1 and ends_at > now() and ends_at > starts_at;
+  if v_n = 0 then
+    return jsonb_build_object('result', 'refused', 'code', 'no_pro');
+  end if;
+  if ceil(extract(epoch from v_left) / 86400) > p_paid_days then
+    return jsonb_build_object('result', 'refused', 'code', 'quote_stale');
   end if;
 
   perform set_config('mesita.premier_batch', 'on', true);
@@ -182,7 +202,12 @@ $function$;
 -- An upgrade adds no days: the cap does not apply and `until` is the end of
 -- the Pro days, unchanged. The cap is 731 queued days: a running year and
 -- one renewal behind it; a second renewal is refused cap_reached.
-create or replace function public.premier_refill_check(p_place_id uuid, p_tier smallint, p_days integer)
+-- p_upgrade_ok: the caller sells an upgrade as one (it charges the quote and
+-- stores kind upgrade). A caller that does not pass it sells every purchase
+-- as a full pack, so an upgrade is refused upgrade_needed for it: a full-price
+-- Max pack is never stacked ahead of Pro days.
+drop function if exists public.premier_refill_check(uuid, smallint, integer);
+create or replace function public.premier_refill_check(p_place_id uuid, p_tier smallint, p_days integer, p_upgrade_ok boolean default false)
  returns jsonb
  language plpgsql
  stable
@@ -233,6 +258,7 @@ begin
     when v_state = 'archived' then 'archived'
     when v_state = 'paused' then 'unlisted'
     when p_tier = 1 and v_max_tail is not null then 'downgrade'
+    when v_kind = 'upgrade' and not coalesce(p_upgrade_ok, false) then 'upgrade_needed'
     when v_kind <> 'upgrade' and v_queued + make_interval(days => p_days) > interval '731 days' then 'cap_reached'
   end;
 
@@ -355,7 +381,7 @@ begin
   end if;
 
   if v.kind = 'upgrade' then
-    r := public.premier_upgrade_apply(v.place_id, 'purchase:' || v.id::text);
+    r := public.premier_upgrade_apply(v.place_id, 'purchase:' || v.id::text, v.days);
   else
     r := public.premier_add_days(v.place_id, v.tier, v.days, 'purchase',
                                  coalesce(v.consumer_id::text, 'guest'), 'purchase:' || v.id::text);
@@ -383,8 +409,8 @@ declare
 begin
   foreach f in array array[
     'public.premier_upgrade_quote(uuid, integer, integer)',
-    'public.premier_upgrade_apply(uuid, text)',
-    'public.premier_refill_check(uuid, smallint, integer)',
+    'public.premier_upgrade_apply(uuid, text, integer)',
+    'public.premier_refill_check(uuid, smallint, integer, boolean)',
     'public.premier_add_days(uuid, smallint, integer, text, text, text)',
     'public.premier_refill_settle(uuid, text)'
   ] loop

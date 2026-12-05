@@ -26,8 +26,10 @@ export type RefillTier = 1 | 2;
  *  yearly-only Subscription is the same 99 / 999 (MESITA-3285, boost.ts), so a
  *  pack never undercuts subscribing.
  *  A purchase keeps the days it stored when it opened. A price change is a
- *  PR. The 366-day queue cap in premier_refill_check means one pack at a
- *  time per place. */
+ *  PR. The 731-day queue cap in premier_refill_check (MESITA-5677) is a
+ *  running year and one renewal per place; this door does not pass
+ *  p_upgrade_ok, so Max over Pro is refused upgrade_needed until it sells the
+ *  upgrade for the difference. */
 export const REFILL_PACK_DAYS = 365;
 export const REFILL_PACK_CENTS: Record<RefillTier, number> = { 1: 99_00, 2: 999_00 };
 
@@ -91,6 +93,8 @@ export const REFILL_REFUSED: Record<string, string> = {
   unlisted: "This place is hidden on Mesita right now.",
   paid_higher: "This place's own plan is already higher.",
   cap_reached: "This place has a year of Upgrades queued already.",
+  downgrade: "This place has Mesita Max running; Mesita Pro can't replace it.",
+  upgrade_needed: "This place has Mesita Pro running; moving it to Mesita Max isn't open yet.",
   stripe_unavailable: "Payments are not available right now.",
 };
 

@@ -10,7 +10,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(45);
+select plan(46);
 
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000163000', 'mesita-163000-probe', 'active', 'ready', 'USD', 'Refill Stack'),
@@ -176,10 +176,10 @@ select is(
 select ok(
   not has_function_privilege('anon', 'public.premier_upgrade_quote(uuid, integer, integer)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.premier_upgrade_quote(uuid, integer, integer)', 'EXECUTE')
-    and not has_function_privilege('anon', 'public.premier_upgrade_apply(uuid, text)', 'EXECUTE')
-    and not has_function_privilege('authenticated', 'public.premier_upgrade_apply(uuid, text)', 'EXECUTE')
+    and not has_function_privilege('anon', 'public.premier_upgrade_apply(uuid, text, integer)', 'EXECUTE')
+    and not has_function_privilege('authenticated', 'public.premier_upgrade_apply(uuid, text, integer)', 'EXECUTE')
     and has_function_privilege('service_role', 'public.premier_upgrade_quote(uuid, integer, integer)', 'EXECUTE')
-    and has_function_privilege('service_role', 'public.premier_upgrade_apply(uuid, text)', 'EXECUTE'),
+    and has_function_privilege('service_role', 'public.premier_upgrade_apply(uuid, text, integer)', 'EXECUTE'),
   'the upgrade quote and the upgrade writer are service-role only'
 );
 
@@ -198,7 +198,7 @@ select is(
 select ok(
   (select r ->> 'result' = 'ok' and r ->> 'replayed' = 'false' and r ->> 'ends_at_2x' is null
           and (r ->> 'ends_at_5x')::timestamptz = now() + interval '200 days'
-     from (select premier_upgrade_apply('00000000-0000-4000-8000-000000163010', 'up1') r) x),
+     from (select premier_upgrade_apply('00000000-0000-4000-8000-000000163010', 'up1', 200) r) x),
   'the upgrade is applied: no Pro days are left and Max ends when Pro did'
 );
 
@@ -216,13 +216,13 @@ select is(
 );
 
 select is(
-  premier_upgrade_apply('00000000-0000-4000-8000-000000163010', 'up1') ->> 'replayed',
+  premier_upgrade_apply('00000000-0000-4000-8000-000000163010', 'up1', 200) ->> 'replayed',
   'true',
   'the same request id again is answered replayed'
 );
 
 select is(
-  premier_upgrade_apply('00000000-0000-4000-8000-000000163010', 'up2') ->> 'code',
+  premier_upgrade_apply('00000000-0000-4000-8000-000000163010', 'up2', 200) ->> 'code',
   'no_pro',
   'a second upgrade paid at the same time finds no Pro days and is refused'
 );
@@ -262,8 +262,16 @@ select is(
   'the running year and its renewal are quoted together: 90000 x 665 / 365 = 163973 cents'
 );
 
+select ok(
+  (select r ->> 'code' = 'quote_stale'
+     from (select premier_upgrade_apply('00000000-0000-4000-8000-000000163011', 'up3s', 300) r) x)
+  and (select count(*) = 2 and max(tier) = 1
+         from public.place_manual_premier where place_id = '00000000-0000-4000-8000-000000163011'),
+  'an upgrade paid for 300 Pro days is refused quote_stale once a renewal made it 665, and nothing moves'
+);
+
 select is(
-  (premier_upgrade_apply('00000000-0000-4000-8000-000000163011', 'up3') ->> 'ends_at_5x')::timestamptz,
+  (premier_upgrade_apply('00000000-0000-4000-8000-000000163011', 'up3', 665) ->> 'ends_at_5x')::timestamptz,
   now() + interval '665 days',
   'both Pro rows become Max until the same instant'
 );
@@ -315,7 +323,7 @@ select is(
 );
 
 select is(
-  premier_upgrade_apply('00000000-0000-4000-8000-000000163001', 'up4') ->> 'code',
+  premier_upgrade_apply('00000000-0000-4000-8000-000000163001', 'up4', 365) ->> 'code',
   'archived',
   'an archived place is not upgraded'
 );
@@ -328,7 +336,7 @@ select is(
 );
 
 select is(
-  premier_upgrade_apply('00000000-0000-4000-8000-000000163013', 'up5') ->> 'code',
+  premier_upgrade_apply('00000000-0000-4000-8000-000000163013', 'up5', 365) ->> 'code',
   'no_pro',
   'a place with only Max days has nothing to upgrade'
 );
