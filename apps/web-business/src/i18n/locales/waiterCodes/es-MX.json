@@ -1,0 +1,20 @@
+{
+  "title": "Códigos de meseros",
+  "about": "Un código por mesero: el mesero lo escribe al cobrar y cada cuenta guarda de quién fue el código.",
+  "empty": "Aún no hay códigos de meseros. Agrega uno por mesero; cada mesero escribe el suyo al cobrar.",
+  "loading": "Cargando códigos de meseros…",
+  "loadError": "No se cargaron los códigos de meseros.",
+  "active": "Activo",
+  "disabled": "Desactivado",
+  "bills_one": "{{count}} cuenta en los últimos 30 días",
+  "bills_other": "{{count}} cuentas en los últimos 30 días",
+  "needCode": "Pay Bill está activado y ningún mesero tiene un código activo. Los meseros necesitarán un código cuando Mesita active los códigos.",
+  "readOnly": "Solo el dueño puede cambiar los códigos de meseros.",
+  "addTitle": "Agregar un mesero",
+  "nameLabel": "Nombre del mesero",
+  "codeFor": "Código de {{name}}",
+  "newCodeFor": "Nuevo código de {{name}}",
+  "shownOnce": "Este código se muestra una sola vez. Dáselo al mesero ahora.",
+  "confirmDisable": "¿Desactivar el código de {{name}}? Deja de funcionar al cobrar hasta que lo vuelvas a activar.",
+  "confirmNewCode": "¿Darle a {{name}} un código nuevo? El actual deja de funcionar de inmediato."
+}

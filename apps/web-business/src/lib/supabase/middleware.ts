@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { NEXT_COOKIE } from "@/lib/safe-next";
+import { NEXT_COOKIE, safeNextPath } from "@/lib/safe-next";
 import { readSupabaseEnv } from "./env";
 
 // Refreshes Supabase auth cookies on every request. Env vars are read
@@ -10,6 +10,9 @@ import { readSupabaseEnv } from "./env";
 // Routing rules:
 //   - `/` (the auth surface), `/auth/*` (callback) and `/api/version` (the
 //     build's sha, nothing else) are always public.
+//   - `/` with a session goes on to /auth/post-signin, `next` riding along
+//     (MESITA-5898): the landing reads no session itself, so it is built
+//     once as a static page.
 //   - Everything else requires a Supabase session; signed-out visitors
 //     bounce to /?next=<path> so a deep link (the consumer app's "Is this
 //     your business?") survives sign-in. The (console) layout
@@ -63,6 +66,17 @@ export async function updateSupabaseSession(request: NextRequest) {
     const redirect = NextResponse.redirect(signInUrl);
     // For the Google path, which cannot carry `next` through OAuth.
     redirect.cookies.set(NEXT_COOKIE, next.slice(0, 300), { path: "/", maxAge: 900, httpOnly: true, sameSite: "lax" });
+    return redirect;
+  }
+
+  if (pathname === "/" && claims) {
+    const onward = request.nextUrl.clone();
+    onward.pathname = "/auth/post-signin";
+    const next = safeNextPath(request.nextUrl.searchParams.get("next"));
+    onward.search = next ? `?next=${encodeURIComponent(next)}` : "";
+    const redirect = NextResponse.redirect(onward);
+    // Keep any refreshed session cookie getClaims just set.
+    for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
     return redirect;
   }
 

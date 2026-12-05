@@ -1,0 +1,18 @@
+{
+  "allSub": "Todos os lugares na Mesita e no Google Maps. Digite o nome como o Google Maps escreve; inclua a cidade se o nome for comum.",
+  "findTitle": "Encontre seu lugar",
+  "findSub": "Digite o nome como o Google Maps escreve; inclua a cidade se o nome for comum. Um lugar que ainda não está na Mesita, você adiciona com um toque.",
+  "placeholder": "O nome no Google Maps, ex. Cuerno Calzada",
+  "aria": "Busque seu lugar",
+  "onMesita": "Na Mesita",
+  "searching": "Procurando na Mesita e no Google Maps…",
+  "empty": "O Google Maps também não conhece esse nome. Confira a grafia, ou inclua a cidade.",
+  "failed": "A busca não respondeu.",
+  "mineOwner": "Você cuida deste lugar",
+  "minePending": "A Mesita está conferindo seu pedido",
+  "mineExpired": "Sua verificação terminou",
+  "claimedBy": "Cuidado na Mesita por {{who}}",
+  "notOnMesita": "Ainda não está na Mesita",
+  "quotaExceeded": "Você já adicionou o máximo de lugares permitido hoje. Tente amanhã.",
+  "accountDeleted": "Esta conta foi excluída."
+}

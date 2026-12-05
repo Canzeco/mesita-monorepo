@@ -1,0 +1,22 @@
+{
+  "previewTitle": "See your profile as guests do",
+  "previewLine": "The saved profile, exactly as it shows in the Mesita app.",
+  "previewHeading": "As guests see it",
+  "previewEnriching": "Mesita is still filling in this profile from public sources. Guests see it as it is now.",
+  "previewUnsaved": "Showing the saved profile. Your unsaved edits show here after you save.",
+  "previewFailed": "This profile didn't load.",
+  "familiesTitle": "Select families",
+  "familiesLine": "The twenty-five Mesita Families · {{count}} of {{max}} selected",
+  "familiesNone": "None yet: the place reads Undefined and stays off the guest rails.",
+  "familiesSearch": "Find a family…",
+  "familiesNoMatch": "No family matches that search.",
+  "tagsTitle": "Select tags",
+  "tagsLine": "The Mesita tag catalog · {{count}} of {{max}} selected",
+  "tagsSearch": "Find a tag…",
+  "tagsNoMatch": "No tag matches that search.",
+  "generateReading": "Reading Google's listing",
+  "generateWriting": "Writing its profile",
+  "generateAlmost": "Almost ready",
+  "generateAbout": "About 10 seconds",
+  "enriching": "Enriching"
+}

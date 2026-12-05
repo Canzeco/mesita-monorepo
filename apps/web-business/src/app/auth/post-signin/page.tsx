@@ -22,7 +22,10 @@ export default async function PostSigninPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect("/");
+  // Not back to `/` (MESITA-5898): the proxy sends `/` with a session cookie
+  // here, so a cookie whose session the server no longer takes would bounce
+  // between the two. Sign-out clears it and lands on the landing.
+  if (!user) redirect("/auth/signout");
 
   const params = await searchParams;
   const jar = await cookies();

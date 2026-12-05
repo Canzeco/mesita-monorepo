@@ -1,0 +1,20 @@
+{
+  "requestLimit": "Your place has reached its limit of credit requests. You can ask again on {{date}}.",
+  "requestLimitSoon": "Your place has reached its limit of credit requests. You can ask again in a few days.",
+  "decisionApproved": "Mesita approved your credit line of {{amount}}.",
+  "decisionRejected": "Mesita didn't approve your request for a credit line of {{amount}}.",
+  "decisionReason": "Mesita's reason: {{reason}}",
+  "decisionNoReason": "No reason was given.",
+  "loadError": "Credit didn't load.",
+  "honored": "Credit your guests already hold is always honored.",
+  "ownerOnly": "Only the owner can sign or request credit.",
+  "agreementAbout": "Your agreement with Mesita to run credits.",
+  "agreementNewVersion": "A new version is ready to sign.",
+  "linesOldestFirst": "Sales use the oldest line first.",
+  "pickAmount": "Pick an amount.",
+  "rateFrozen": "{{rate}} {{currency}} per USD (ECB, {{date}}), frozen when you send.",
+  "aboutBusiness": "About your business. Mesita reads these answers with your request.",
+  "fee": "Mesita fee: {{min}}–{{max}} of each voucher's price (not the bonus); {{today}} today; changes inside the range with 30 days' notice.",
+  "termsChanged": "The terms changed since your last credit line. Read them before you sign.",
+  "signingAs": "Signing as {{name}}. If Mesita approves, it's live at once."
+}

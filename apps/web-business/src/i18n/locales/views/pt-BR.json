@@ -1,0 +1,23 @@
+{
+  "verb": {
+    "viewed": "viu",
+    "saved": "curtiu",
+    "shared": "compartilhou"
+  },
+  "title": {
+    "viewed": "{{name}} viu seu lugar",
+    "saved": "{{name}} curtiu seu lugar",
+    "shared": "{{name}} compartilhou seu lugar"
+  },
+  "followers_one": "{{n}} seguidor",
+  "followers_many": "{{n}} seguidores",
+  "followers_other": "{{n}} seguidores",
+  "empty": "Ninguém viu seu lugar ainda.",
+  "emptyFiltered": "Nada corresponde a este filtro.",
+  "filtered": "Mostrando o que {{name}} viu",
+  "thisGuest": "este convidado",
+  "signedOut": "Um convidado que não tinha entrado na conta. Não se sabe mais nada.",
+  "totalsLoading": "Carregando os totais",
+  "totalsError": "Os totais não carregaram.",
+  "summaryError": "O resumo não carregou. A lista abaixo sim."
+}
