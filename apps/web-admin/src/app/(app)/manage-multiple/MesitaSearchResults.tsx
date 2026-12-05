@@ -32,7 +32,7 @@ export function MesitaSearchResults({ rows }: { rows: Row[] }) {
       <div className="overflow-x-auto">
         <table className="w-full min-w-[2600px] border-separate border-spacing-0 text-sm">
           <thead>
-            <tr className="text-muted-foreground bg-muted/30 text-left type-label font-semibold tracking-[0.12em] uppercase">
+            <tr className="text-muted-foreground bg-muted/30 text-left type-label font-semibold">
               <th className={`px-4 py-3 font-semibold ${STICKY_COL_HEAD}`}>
                 Place
               </th>

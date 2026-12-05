@@ -56,7 +56,15 @@ export function StatusChip({
   className?: string;
 }) {
   const row = status ? ticketStatus(type, status) : null;
-  if (!row) return <Chip className={className}>Unknown</Chip>;
+  // Unknown wears the status box too (grey, title case), so it reads like the
+  // catalog words beside it, never as the kit's small capitals (MESITA-5759).
+  if (!row) {
+    return (
+      <StatusBadge color="grey" className={className} data-ticket-status="unknown">
+        Unknown
+      </StatusBadge>
+    );
+  }
   return (
     <StatusBadge color={row.color} className={className} data-ticket-status={row.key}>
       {dot ? <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" /> : null}

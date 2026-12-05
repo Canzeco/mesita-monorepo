@@ -172,9 +172,12 @@ function LimitsCard({ initial, loadError }: { initial: Limits | null; loadError:
                   >
                     <div className="min-w-0">
                       <p className="font-semibold break-words">{l.name}</p>
-                      <p className="text-muted-foreground type-meta">
-                        {l.window_seconds == null ? "No window yet" : `Counted per ${windowLabel(l.window_seconds)}`}
-                      </p>
+                      {/* A set number already says its window beside it ("per 1 hour"); say it here only when it cannot. */}
+                      {l.max == null ? (
+                        <p className="text-muted-foreground type-meta">
+                          {l.window_seconds == null ? "No window yet" : `Counted per ${windowLabel(l.window_seconds)}`}
+                        </p>
+                      ) : null}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
@@ -194,7 +197,7 @@ function LimitsCard({ initial, loadError }: { initial: Limits | null; loadError:
                             disabled={busy}
                           />
                           <span className="text-muted-foreground whitespace-nowrap">
-                            {l.window_seconds == null ? "" : `per ${windowLabel(l.window_seconds)}`}
+                            {l.window_seconds == null ? "No window yet" : `per ${windowLabel(l.window_seconds)}`}
                           </span>
                           {dirty ? (
                             <Button size="sm" onClick={() => save(l, { max: draft })} disabled={busy}>

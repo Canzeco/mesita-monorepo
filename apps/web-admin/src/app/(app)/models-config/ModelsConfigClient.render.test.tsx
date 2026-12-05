@@ -42,8 +42,8 @@ describe("Models page (MESITA-2126)", () => {
   });
 
   it("names the one Enricher model with its price, no choice (MESITA-3966)", () => {
-    expect(html).toContain("gpt-6-luna · ~$0.0015 per place");
-    expect(html).toContain("gpt-6-luna · ~$0.0007 per photo");
+    expect(html).toContain("gpt-6-luna · ~US$0.0015 per place");
+    expect(html).toContain("gpt-6-luna · ~US$0.0007 per photo");
     expect(html).not.toContain("gpt-4o");
     expect(radiosIn(html)).toBe(0);
   });

@@ -184,7 +184,7 @@ export function MesitaSearchTab({
       ) : null}
 
       {stopped && !loading ? (
-        <Notice className="mt-6">
+        <Notice tone="warning" className="mt-6">
           <div className="flex flex-wrap items-center gap-3">
             <p className="min-w-0 flex-1">
               Loaded {places.length}; stopped: {stopped}.
