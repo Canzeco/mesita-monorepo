@@ -84,7 +84,7 @@ export const COST_JOBS: CostJob[] = [
     group: "variable",
     title: "Fast Update",
     when: "Every 10 new unique viewers.",
-    note: "$0.025 of this is Place Details Enterprise + Atmosphere. The call asks for reviews and atmosphere fields, then drops them. The fields it keeps are the $0.020 Enterprise price.",
+    note: "US$0.025 of this is Place Details Enterprise + Atmosphere. The call asks for reviews and atmosphere fields, then drops them. The fields it keeps are the US$0.020 Enterprise price.",
     lines: FAST_LINES,
   },
   {
@@ -92,7 +92,7 @@ export const COST_JOBS: CostJob[] = [
     group: "variable",
     title: "Deep Update",
     when: "Every 50 new unique viewers. Reviews and follower counts. This is not Enrich.",
-    note: "About $0.076 when the place has neither Instagram nor Facebook.",
+    note: "About US$0.076 when the place has neither Instagram nor Facebook.",
     lines: DEEP_UPDATE_LINES,
   },
   {
@@ -101,7 +101,7 @@ export const COST_JOBS: CostJob[] = [
     title: "Enrich",
     alsoCalled: "Deep Enrich",
     when: "First at 10 unique viewers, then every 300. Website, Instagram, Facebook, and 100 reviews.",
-    note: "About $0.262 with no Instagram and no Facebook. Deep Enrich is this same run.",
+    note: "About US$0.262 with no Instagram and no Facebook. Deep Enrich is this same run.",
     lines: ENRICH_LINES,
   },
 ];

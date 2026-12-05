@@ -1,5 +1,6 @@
 import { Receipt } from "lucide-react";
 import { Notice, SectionCard, Stat } from "@/components/admin-ui";
+import { money as moneyText } from "@/lib/format";
 import { getCallCost } from "./actions";
 
 // Configurations › Reservations › Call cost (MESITA-4043, Pato: "a section
@@ -9,13 +10,11 @@ import { getCallCost } from "./actions";
 // Money reads in pesos first (MESITA-4235, Pato: "use pesos not only eleven
 // labs credits"), dollars as the hint; credits are the last stat.
 
-const usd = (n: number) => {
-  const digits = n < 1 ? 3 : 2;
-  return `US$${n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
-};
+// Both through the console's one format (MESITA-5829); dollars under one keep
+// three decimals, a fraction of a cent being the point of a per-minute price.
+const usd = (n: number) => moneyText(n * 100, "USD", { digits: n < 1 ? 3 : undefined });
 
-const mxn = (n: number) =>
-  `MX$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const mxn = (n: number) => moneyText(n * 100, "MXN");
 
 /** Pesos when the rate is known, else dollars; "—" without a price. */
 function money(usdAmount: number | null, rate: number | null): string {
@@ -92,7 +91,7 @@ export async function CallCostCard() {
       <p className="text-muted-foreground type-meta mt-4">
         ElevenLabs only: voice, transcription and the AI model. The phone line bills apart, on Twilio.{" "}
         {rate != null
-          ? `Pesos at US$1 = MX$${rate.toFixed(2)} (today's ECB rate).`
+          ? `Pesos at ${moneyText(100, "USD")} = ${moneyText(rate * 100, "MXN", { digits: 2 })} (today's ECB rate).`
           : "The peso rate could not be read, so amounts are in dollars."}
       </p>
     </CallCostShell>

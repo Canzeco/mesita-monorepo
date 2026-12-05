@@ -1,9 +1,11 @@
 import { ConfigPageLayout, Notice, SectionCard, Stat, Table, TBody, Td, Th, THead, Tr } from "@/components/admin-ui";
+import { money } from "@/lib/format";
 import { COST_JOBS, first300Viewers, jobTotal, type CostGroup, type CostJob } from "./prices";
 
 // Extra › Cost (MESITA-4518). Static published rates. No Edge Function.
 
-const usd = (n: number) => `$${n.toFixed(3)}`;
+// Provider rates go below a cent: three decimals, "US$0.004" (MESITA-5829).
+const usd = (n: number) => money(n * 100, "USD", { digits: 3 });
 
 const SECTIONS: { id: CostGroup; title: string; lede: string }[] = [
   {

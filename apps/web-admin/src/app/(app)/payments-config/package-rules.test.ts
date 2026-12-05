@@ -25,20 +25,20 @@ describe("voucher price rules (MESITA-5586)", () => {
     expect(voucherPriceErrors(exact, LIMITS)).toEqual({});
     const over = { ...exact, voucher_base_cents: { ...exact.voucher_base_cents, mxn: 729_928 } };
     expect(voucherPriceErrors(over, LIMITS)).toEqual({
-      big_price_mult: "Big in MXN would cost 1,000,001.36: a price must be at most 999,999.99, the most Stripe charges.",
+      big_price_mult: "Big in MXN would cost MX$1,000,001.36: a price must be at most MX$999,999.99, the most Stripe charges.",
     });
   });
 
   it("the cap holds for every currency and for Welcome, which is outside the size ladder", () => {
-    expect(voucherPriceErrors({ ...SEED, voucher_base_cents: { mxn: 10000, usd: 1_000_000, cad: 500 } }, LIMITS).big_price_mult).toMatch(/^Big in USD would cost 1,000,000\.00/);
+    expect(voucherPriceErrors({ ...SEED, voucher_base_cents: { mxn: 10000, usd: 1_000_000, cad: 500 } }, LIMITS).big_price_mult).toMatch(/^Big in USD would cost US\$1,000,000: a price must be at most US\$999,999\.99/);
     expect(voucherPriceErrors({ ...SEED, voucher_base_cents: { mxn: 10000, usd: 500, cad: 200_000 }, welcome_price_mult: 1000 }, LIMITS).welcome_price_mult).toMatch(
-      /^Welcome in CAD would cost 2,000,000\.00/,
+      /^Welcome in CAD would cost CA\$2,000,000:/,
     );
   });
 
   it("the ranges and the ladder are named, each beside its own number", () => {
     expect(voucherPriceErrors({ ...SEED, voucher_base_cents: { ...SEED.voucher_base_cents, mxn: 99 } }, LIMITS)).toEqual({
-      "base:mxn": "The MXN base price must be between 1.00 and 10,000.00.",
+      "base:mxn": "The MXN base price must be between MX$1 and MX$10,000.",
     });
     expect(voucherPriceErrors({ ...SEED, big_price_mult: 1001 }, LIMITS).big_price_mult).toBe("Big's multiplier must be a whole number between 1 and 1000.");
     expect(voucherPriceErrors({ ...SEED, small_price_mult: 11 }, LIMITS)).toEqual({ small_price_mult: "Small's multiplier must be at most Medium's." });
@@ -60,11 +60,11 @@ describe("voucher price rules (MESITA-5586)", () => {
 
   it("a base below Stripe's minimum charge is named beside its currency; the minimum itself saves (MESITA-5634)", () => {
     const mxn = (cents: number) => ({ ...SEED, voucher_base_cents: { ...SEED.voucher_base_cents, mxn: cents } });
-    expect(voucherPriceErrors(mxn(999), LIMITS)).toEqual({ "base:mxn": "The MXN base price must be at least 10.00, the least Stripe charges." });
+    expect(voucherPriceErrors(mxn(999), LIMITS)).toEqual({ "base:mxn": "The MXN base price must be at least MX$10, the least Stripe charges." });
     expect(voucherPriceErrors(mxn(1000), LIMITS)).toEqual({});
     // USD's minimum charge (0.50) is under the range's 1.00: the range speaks.
     expect(voucherPriceErrors({ ...SEED, voucher_base_cents: { ...SEED.voucher_base_cents, usd: 99 } }, LIMITS)).toEqual({
-      "base:usd": "The USD base price must be between 1.00 and 10,000.00.",
+      "base:usd": "The USD base price must be between US$1 and US$10,000.",
     });
   });
 
