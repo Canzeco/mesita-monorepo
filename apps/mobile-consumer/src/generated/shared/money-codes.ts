@@ -106,6 +106,10 @@ export const MONEY_CODES = [
   // MESITA-5145: Cashback is off in the MVP (the loyalty_cards guard's
   // `cashback_off:`; the old business door during the deploy window)
   "cashback_off",
+  // MESITA-5746 (Genesis C1): a Welcome buy by a guest whose account lacks a
+  // verified phone, an Instagram handle or a profile photo; the answer's
+  // `missing` names which (phone, instagram, photo)
+  "requirements_missing",
 ] as const;
 
 export type MoneyCode = (typeof MONEY_CODES)[number];

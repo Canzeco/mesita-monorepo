@@ -3,8 +3,11 @@
 // each in English and Spanish, stored under money_config.checkout_copy.
 // Beside them (MESITA-5649) sits `staff_refund`: the sentence a place's owner
 // reads where a refund of a voucher purchase would be, on the Business
-// Console's voucher row and as the 403 `staff_only` refusal. The guest's
-// offer never carries it (guestCheckoutCopy).
+// Console's voucher row and as the 403 `staff_only` refusal. And
+// `place_no_refund` (MESITA-5670): the line for what a place pays Mesita
+// (adding a place, Premier Pro and Max, an upgrade, a renewal), answered by
+// consumer-place-create-get and consumer-premier-refill-get. The guest's
+// Buy Credits offer carries neither (guestCheckoutCopy).
 //
 // The wording is the lawyer's to change (MESITA-3274), so it is data: the
 // admin console saves it through the `checkout_copy` config section and the
@@ -16,7 +19,7 @@
 // the checkout always has a sentence to print.
 // WRITE never coerces: validateCheckoutCopyChanges refuses the same values.
 
-export const CHECKOUT_COPY_LINES = ["no_refund", "invoice", "staff_refund"] as const;
+export const CHECKOUT_COPY_LINES = ["no_refund", "invoice", "staff_refund", "place_no_refund"] as const;
 export type CheckoutCopyLine = (typeof CHECKOUT_COPY_LINES)[number];
 export const CHECKOUT_COPY_LANGS = ["en", "es"] as const;
 export type CheckoutCopyLang = (typeof CHECKOUT_COPY_LANGS)[number];
@@ -40,6 +43,13 @@ export const CHECKOUT_COPY_DEFAULTS: CheckoutCopy = {
   staff_refund: {
     en: "Voucher purchases are not refunded. If a charge was a mistake, write to Mesita.",
     es: "Las compras de vouchers no se reembolsan. Si un cargo fue un error, escribe a Mesita.",
+  },
+  // A paid add that fails, or whose place already exists, is refunded in
+  // full by the code (refundRow, _shared/places/place-create-payment.ts), so
+  // the default speaks only of after the place is added or the plan starts.
+  place_no_refund: {
+    en: "No refunds once the place is added or the plan starts.",
+    es: "No hay reembolsos una vez agregado el lugar o iniciado el plan.",
   },
 };
 
@@ -124,7 +134,7 @@ export type CheckoutCopyChanges =
  *  not own is ignored, sent or not. */
 export function validateCheckoutCopyChanges(sent: unknown): CheckoutCopyChanges {
   if (!sent || typeof sent !== "object" || Array.isArray(sent)) {
-    return { ok: false, error: "config must be an object of no_refund, invoice and staff_refund, each { en, es }" };
+    return { ok: false, error: "config must be an object of no_refund, invoice, staff_refund and place_no_refund, each { en, es }" };
   }
   const o = sent as Record<string, unknown>;
   const changes: Partial<Record<CheckoutCopyLine, Partial<Record<CheckoutCopyLang, string>>>> = {};
