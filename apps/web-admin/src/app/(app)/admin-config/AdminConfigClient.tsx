@@ -2,10 +2,20 @@
 
 import { useState, useTransition } from "react";
 import { ShieldCheck, Trash2, UserPlus } from "lucide-react";
-import { Button, Notice, SectionCard, TextField } from "@/components/admin-ui";
+import {
+  Button,
+  Chip,
+  ConfirmDialog,
+  EmptyState,
+  Notice,
+  SectionCard,
+  TextField,
+} from "@/components/admin-ui";
+import { formatShortDate } from "@/lib/format";
 import { grantAdmin, revokeAdmin, type AdminRow } from "./actions";
 
-// The Admins card; the page chrome lives in page.tsx.
+// Two cards under the page band: adding a person, then the allowlist itself.
+// The page chrome lives in page.tsx.
 export function AdminConfigClient({
   initialAdmins,
   self,
@@ -18,19 +28,22 @@ export function AdminConfigClient({
   const [admins, setAdmins] = useState<AdminRow[]>(initialAdmins);
   const [email, setEmail] = useState("");
   const [note, setNote] = useState("");
-  const [error, setError] = useState<string | null>(loadError);
-  const [busyEmail, setBusyEmail] = useState<string | null>(null);
+  const [addError, setAddError] = useState<string | null>(null);
+  const [added, setAdded] = useState<string | null>(null);
+  const [removed, setRemoved] = useState<string | null>(null);
+  const [asking, setAsking] = useState<string | null>(null);
   const [adding, startAdd] = useTransition();
-  const [removing, startRemove] = useTransition();
 
   const add = () => {
     const e = email.trim().toLowerCase();
     if (!e || adding) return;
-    setError(null);
+    setAddError(null);
+    setAdded(null);
+    setRemoved(null);
     startAdd(async () => {
       const r = await grantAdmin(e, note.trim());
       if (!r.ok) {
-        setError(r.error);
+        setAddError(r.error);
         return;
       }
       // Reconcile from the row the EF actually wrote (authoritative note,
@@ -42,44 +55,39 @@ export function AdminConfigClient({
           a.created_at.localeCompare(b.created_at),
         ),
       );
+      setAdded(row.email);
       setEmail("");
       setNote("");
     });
   };
 
-  const remove = (target: string) => {
-    if (removing) return;
-    setError(null);
-    setBusyEmail(target);
-    startRemove(async () => {
-      const r = await revokeAdmin(target);
-      setBusyEmail(null);
-      if (!r.ok) {
-        setError(r.error);
-        return;
-      }
-      setAdmins((prev) => prev.filter((a) => a.email !== target));
-    });
+  // Runs inside the confirm dialog: a failure throws, so the dialog keeps
+  // the error and offers the retry; success closes it.
+  const remove = async () => {
+    const target = asking;
+    if (!target) return;
+    const r = await revokeAdmin(target);
+    if (!r.ok) throw new Error(r.error);
+    setAdmins((prev) => prev.filter((a) => a.email !== target));
+    setAdded(null);
+    setRemoved(target);
+    setAsking(null);
   };
 
   const onlyOne = admins.length <= 1;
 
   return (
-    <SectionCard
-      icon={<ShieldCheck />}
-      title="Admins"
-      subtitle="Everyone on the super-admin allowlist. Add or remove by email — the account doesn't need to exist yet."
-      right={
-        <span className="text-muted-foreground text-xs tabular-nums">
-          {admins.length}
-        </span>
-      }
-    >
-      <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-        <div className="min-w-0 flex-1">
+    <>
+      <SectionCard
+        icon={<UserPlus />}
+        title="Add an admin"
+        subtitle="By email. The account doesn't need to exist yet."
+      >
+        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
           <TextField
+            className="min-w-0 sm:flex-1"
+            label="Email"
             type="email"
-            aria-label="Admin email"
             value={email}
             onChange={setEmail}
             onKeyDown={(e) => e.key === "Enter" && add()}
@@ -87,79 +95,144 @@ export function AdminConfigClient({
             autoComplete="off"
             spellCheck={false}
           />
-        </div>
-        <div className="min-w-0 flex-1">
           <TextField
-            aria-label="Note"
+            className="min-w-0 sm:flex-1"
+            label="Note (optional)"
             value={note}
             onChange={setNote}
             onKeyDown={(e) => e.key === "Enter" && add()}
-            placeholder="Note (optional)"
+            placeholder="Who they are, why they need it"
             maxLength={280}
           />
+          <Button
+            className="w-full sm:w-auto"
+            pending={adding}
+            disabled={email.trim().length === 0}
+            icon={<UserPlus className="h-3.5 w-3.5" />}
+            onClick={add}
+          >
+            Add
+          </Button>
         </div>
-        <Button
-          pending={adding}
-          disabled={email.trim().length === 0}
-          icon={<UserPlus className="h-3.5 w-3.5" />}
-          onClick={add}
-        >
-          Add
-        </Button>
-      </div>
+        {addError ? (
+          <Notice tone="error" className="mt-4">
+            {addError}
+          </Notice>
+        ) : null}
+        {added ? (
+          <Notice tone="success" className="mt-4">
+            <span className="break-all">{added}</span> is an admin now.
+          </Notice>
+        ) : null}
+      </SectionCard>
 
-      {error && <Notice className="mt-4">{error}</Notice>}
+      <SectionCard
+        icon={<ShieldCheck />}
+        title="Who has access"
+        subtitle="Everyone on this list can operate the whole console."
+        right={
+          loadError ? null : (
+            <Chip>
+              <span className="tabular-nums">{admins.length}</span>{" "}
+              {admins.length === 1 ? "admin" : "admins"}
+            </Chip>
+          )
+        }
+      >
+        {loadError ? (
+          <Notice tone="error" className="mt-4">
+            {`Couldn't load the admins: ${loadError}`}
+          </Notice>
+        ) : null}
+        {removed ? (
+          <Notice tone="success" className="mt-4">
+            <span className="break-all">{removed}</span> is no longer an admin.
+          </Notice>
+        ) : null}
 
-      <ul className="border-border divide-border/60 mt-5 divide-y overflow-hidden rounded-xl border">
-        {admins.length === 0 && (
-          <li className="text-muted-foreground px-4 py-4 text-sm">
-            No admins loaded.
-          </li>
+        {admins.length === 0 ? (
+          <EmptyState className="mt-2">
+            {loadError
+              ? "The list didn't load. Reload the page."
+              : "Nobody is on the list yet."}
+          </EmptyState>
+        ) : (
+          <ul className="border-border divide-border mt-5 divide-y rounded-xl border">
+            {admins.map((a) => {
+              const isSelf = !!self && a.email === self;
+              const locked = isSelf || onlyOne;
+              return (
+                <li key={a.email} className="flex items-start gap-3 px-4 py-3">
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <p className="text-foreground min-w-0 text-sm font-medium break-all">
+                        {a.email}
+                      </p>
+                      {isSelf ? <Chip>You</Chip> : null}
+                    </div>
+                    {a.note ? (
+                      <p className="text-muted-foreground text-sm break-words">
+                        {a.note}
+                      </p>
+                    ) : null}
+                    <p className="text-muted-foreground type-meta">
+                      Added {formatShortDate(a.created_at)}
+                    </p>
+                  </div>
+                  <Button
+                    tone="danger-ghost"
+                    size="icon"
+                    className="shrink-0"
+                    disabled={locked}
+                    title={
+                      isSelf
+                        ? "You can't remove yourself"
+                        : onlyOne
+                          ? "Can't remove the last admin"
+                          : "Remove admin"
+                    }
+                    aria-label={`Remove admin ${a.email}`}
+                    onClick={() => {
+                      setRemoved(null);
+                      setAsking(a.email);
+                    }}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
         )}
-        {admins.map((a) => {
-          const isSelf = !!self && a.email === self;
-          const busy = busyEmail === a.email;
-          return (
-            <li
-              key={a.email}
-              className="flex items-center justify-between gap-3 px-4 py-3"
-            >
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium">
-                  {a.email}
-                  {isSelf && (
-                    <span className="text-muted-foreground ml-1.5 text-xs font-normal">
-                      · you
-                    </span>
-                  )}
-                </p>
-                {a.note && (
-                  <p className="text-muted-foreground truncate text-xs">
-                    {a.note}
-                  </p>
-                )}
-              </div>
-              <Button
-                tone="danger-ghost"
-                size="icon"
-                pending={busy}
-                disabled={isSelf || onlyOne || removing}
-                title={
-                  isSelf
-                    ? "You can't remove yourself"
-                    : onlyOne
-                      ? "Can't remove the last admin"
-                      : "Remove admin"
-                }
-                aria-label={`Remove admin ${a.email}`}
-                onClick={() => remove(a.email)}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </li>
-          );
-        })}
-      </ul>
-    </SectionCard>
+        {admins.length === 1 ? (
+          <p className="text-muted-foreground type-meta mt-3">
+            The last admin can&apos;t be removed.
+          </p>
+        ) : self && admins.some((a) => a.email === self) ? (
+          <p className="text-muted-foreground type-meta mt-3">
+            You can&apos;t remove yourself.
+          </p>
+        ) : null}
+      </SectionCard>
+
+      <ConfirmDialog
+        open={asking !== null}
+        danger
+        title="Remove this admin?"
+        body={
+          asking ? (
+            <p>
+              <span className="text-foreground font-medium break-all">
+                {asking}
+              </span>{" "}
+              can no longer operate the console. You can add them back here.
+            </p>
+          ) : null
+        }
+        confirmLabel="Remove"
+        onConfirm={remove}
+        onCancel={() => setAsking(null)}
+      />
+    </>
   );
 }
