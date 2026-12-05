@@ -62,6 +62,12 @@ export const FLAGS = {
     about: "Claims: a claim phones the place for real instead of accepting the test code.",
     reader: null,
   },
+  // Spec L2 (MESITA-5825): the Business app's language setting. Off, the
+  // console is English for everyone and Account has no Language row.
+  business_language: {
+    about: "Business app: the Language row on Account; the console follows the owner's choice, else the browser's language.",
+    reader: "business-identity-get: the Business app's language and Account's Language row (MESITA-5825)",
+  },
   // Spec L1: Supabase Realtime, one private topic per signed-in guest.
   realtime: {
     about: "Every app: live updates over Supabase Realtime. Off, nothing is published.",
