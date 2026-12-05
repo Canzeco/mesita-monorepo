@@ -399,6 +399,16 @@ export function bonusWaitWords(sec: number | null | undefined, locale?: string |
   return m === 1 ? placeProfileWord(locale, "waitMinute") : placeProfileWord(locale, "waitMinutes", { n: m });
 }
 
+/** "3 hours", "90 minutes", "now": the wait alone, with no "in", for
+ *  Prepay's Wait scene (MESITA-5951), in the guest's language. */
+export function bonusWaitSpan(sec: number | null | undefined, locale?: string | null): string {
+  const s = bonusWaitSec(sec);
+  if (s === 0) return placeProfileWord(locale, "waitNow");
+  if (s % 3600 === 0) return s === 3600 ? placeProfileWord(locale, "waitSpanHour") : placeProfileWord(locale, "waitSpanHours", { n: s / 3600 });
+  const m = Math.round(s / 60);
+  return m === 1 ? placeProfileWord(locale, "waitSpanMinute") : placeProfileWord(locale, "waitSpanMinutes", { n: m });
+}
+
 /** The catalog line's bonus wait: `bonus_after_sec`, else 3 hours. */
 export function bonusAfterSec(line: Pick<VoucherCatalogLine, "bonus_after_sec"> | null | undefined): number {
   return line?.bonus_after_sec ?? BONUS_WAIT_SEC_DEFAULT;

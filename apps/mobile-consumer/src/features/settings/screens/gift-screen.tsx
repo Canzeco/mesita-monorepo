@@ -15,15 +15,18 @@ import { colors, space } from "@/theme";
 
 import { backToTickets } from "../back-to-tickets";
 import { getGift, giftOutcome, giftSentence, giftStep, readyIn, takeBackGift, type Gift } from "../gift";
-import { useT } from "@/lib/i18n/useT";
+import { useLocale, useT } from "@/lib/i18n/useT";
 
 const STEPS = ["Send", "Receive", "Receipt"] as const;
 
-function when(iso: string): string {
+/** The date and time in the phone's language (MESITA-5951): "Sat, Dec 5 ·
+ *  7:30 PM", "sáb, 5 dic · 19:30". */
+function when(iso: string, lng: string): string {
   if (!iso) return "";
   const date = new Date(iso);
-  const day = date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
-  const time = date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  const tag = lng === "en" ? "en-US" : lng;
+  const day = date.toLocaleDateString(tag, { weekday: "short", month: "short", day: "numeric" });
+  const time = date.toLocaleTimeString(tag, { hour: "numeric", minute: "2-digit" });
   return `${day} · ${time}`;
 }
 
@@ -38,6 +41,7 @@ function Line({ label, value }: { label: string; value: string }) {
 
 function Body({ gift, step, now }: { gift: Gift; step: number; now: number }) {
   const t = useT();
+  const locale = useLocale();
   const amount = moneyLabel(gift.amountCents, gift.currency);
   const from = gift.sender.you ? t("tickets.gift.you") : gift.sender.name || t("tickets.gift.someone");
   const to = gift.recipient ? (gift.recipient.you ? t("tickets.gift.you") : gift.recipient.name || t("tickets.gift.aFriend")) : t("tickets.gift.nobody");
@@ -52,7 +56,7 @@ function Body({ gift, step, now }: { gift: Gift; step: number; now: number }) {
         <View style={styles.panel}>
           <Text role="strong">Sent</Text>
           <Line label={t("tickets.gift.from")} value={from} />
-          <Line label={t("tickets.gift.when")} value={when(gift.createdAt)} />
+          <Line label={t("tickets.gift.when")} value={when(gift.createdAt, locale)} />
           <Line label={t("tickets.gift.amount")} value={amount} />
         </View>
       ) : null}
@@ -63,13 +67,13 @@ function Body({ gift, step, now }: { gift: Gift; step: number; now: number }) {
           {gift.status === "taken_back" ? (
             <>
               <Line label={t("tickets.gift.takenBy")} value={t("tickets.gift.nobody")} />
-              {gift.takenBackAt ? <Line label={t("tickets.gift.takenBack")} value={when(gift.takenBackAt)} /> : null}
+              {gift.takenBackAt ? <Line label={t("tickets.gift.takenBack")} value={when(gift.takenBackAt, locale)} /> : null}
             </>
           ) : null}
           {gift.status !== "open" && gift.status !== "taken_back" ? (
             <>
               <Line label={t("tickets.gift.takenBy")} value={to} />
-              {gift.claimedAt ? <Line label={t("tickets.gift.when")} value={when(gift.claimedAt)} /> : null}
+              {gift.claimedAt ? <Line label={t("tickets.gift.when")} value={when(gift.claimedAt, locale)} /> : null}
               {gift.availableAt && Date.parse(gift.availableAt) > now ? <Line label={t("tickets.gift.readyToSpend")} value={t("tickets.gift.inTime", { time: readyIn(gift.availableAt, now) })} /> : null}
             </>
           ) : null}

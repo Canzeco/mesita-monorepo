@@ -109,13 +109,15 @@ export function giftStep(gift: Pick<Gift, "status">): 1 | 2 {
   return gift.status === "open" ? 1 : 2;
 }
 
+/** How long until `iso`: "5 min", "1 hr", "3 days", in the phone's language
+ *  (MESITA-5951, the web's gift-ticket.ts readyIn twin). */
 export function readyIn(iso: string, now = Date.now()): string {
   const left = Math.max(Date.parse(iso) - now, 0);
   const minute = 60_000;
   const hour = 60 * minute;
-  if (left < hour) return `${Math.max(Math.ceil(left / minute), 1)} min`;
-  if (left < 48 * hour) return `${Math.round(left / hour)} hr`;
-  return `${Math.round(left / (24 * hour))} days`;
+  if (left < hour) return i18n.t("tickets.minutes", { n: Math.max(Math.ceil(left / minute), 1) });
+  if (left < 48 * hour) return i18n.t("tickets.hours", { n: Math.round(left / hour) });
+  return i18n.t("tickets.days", { n: Math.round(left / (24 * hour)) });
 }
 
 export function takeBackGift(id: string): Promise<{ amountCents: number; currency: string }> {
