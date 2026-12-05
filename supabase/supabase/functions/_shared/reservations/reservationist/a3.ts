@@ -55,7 +55,7 @@
 // that only the guest can change a table — so the search and the change
 // never ran. Now its only words about one table are «Déjeme buscarla.»
 
-import { CLOSING, NATURAL } from "./closing.ts";
+import { CANCEL_REFUSED_GUEST, CANCEL_REFUSED_PLACE, CLOSING, NATURAL } from "./closing.ts";
 import { AGENT_NAME, AGENT_SELF } from "./settings.ts";
 import { back, edge, END, type FleetAgent, llm, pos, RESULT_FAIL, RESULT_OK, START, talkNode, toolNode, UNCOND } from "./graph.ts";
 
@@ -240,7 +240,13 @@ export const A3: FleetAgent = {
           "Quien llama acaba de responder si se cancela esa reservación. Si es un sí claro, di solo «Listo.» y el flujo la cancela. Si no, di que queda como está y, si no necesitan nada más, despídete y cuelga con end_call.",
         edgeOrder: ["e_pca_do", "e_pca_end"],
       }),
-      place_do_cancel: toolNode(tool("a4_cancel_reservation"), pos(1920, -400), ["e_pdc_done"]),
+      place_do_cancel: toolNode(tool("a4_cancel_reservation"), pos(1920, -400), ["e_pdc_done", "e_pdc_refused"]),
+      place_cancel_refused: talkNode({
+        label: "Place · not cancelled",
+        position: pos(2240, -560),
+        prompt: CANCEL_REFUSED_PLACE,
+        edgeOrder: ["e_pcr_end"],
+      }),
       place_cancel_done: talkNode({
         label: "Place · cancelled",
         position: pos(2240, -400),
@@ -271,7 +277,13 @@ export const A3: FleetAgent = {
           "Ubica la reservación por lugar y fecha; su código lo tomas tú de las reservaciones del comensal que regresó el flujo. Pregunta una sola vez: «¿Cancelo su reservación en X del día Y?». Solo con un sí claro toma la rama de cancelar.",
         edgeOrder: ["e_gcc_do"],
       }),
-      guest_do_cancel: toolNode(tool("a3_cancel_reservation"), pos(1600, 240), ["e_gdc_done"]),
+      guest_do_cancel: toolNode(tool("a3_cancel_reservation"), pos(1600, 240), ["e_gdc_done", "e_gdc_refused"]),
+      guest_cancel_refused: talkNode({
+        label: "Guest · not cancelled",
+        position: pos(1920, 400),
+        prompt: CANCEL_REFUSED_GUEST,
+        edgeOrder: ["e_gcr_end"],
+      }),
       guest_cancel_done: talkNode({
         label: "Guest · cancelled",
         position: pos(1920, 240),
@@ -408,6 +420,8 @@ export const A3: FleetAgent = {
         llm("La herramienta de cambio respondió con un error: el cambio no se pudo proponer.", "change failed"),
       ),
       e_pdc_done: edge("place_do_cancel", "place_cancel_done", RESULT_OK),
+      e_pdc_refused: edge("place_do_cancel", "place_cancel_refused", RESULT_FAIL),
+      e_pcr_end: edge("place_cancel_refused", "end_node", llm("Ya dijiste por qué no se canceló y te despediste.", "done")),
       e_pcd_end: edge("place_cancel_done", "end_node", llm("Resuelto y despedido.", "done")),
       e_pr_end: edge("place_redirect", "end_node", llm("Ya los orientaste y te despediste.", "done")),
 
@@ -420,6 +434,8 @@ export const A3: FleetAgent = {
         RESULT_FAIL,
       ),
       e_gdc_done: edge("guest_do_cancel", "guest_cancel_done", RESULT_OK),
+      e_gdc_refused: edge("guest_do_cancel", "guest_cancel_refused", RESULT_FAIL),
+      e_gcr_end: edge("guest_cancel_refused", "end_node", llm("Ya dijiste por qué no se canceló y te despediste.", "done")),
       e_gcd_end: edge("guest_cancel_done", "end_node", llm("Resuelto y despedido.", "done")),
       e_gr_end: edge("guest_redirect", "end_node", llm("Ya lo orientaste a la app y te despediste.", "done")),
 

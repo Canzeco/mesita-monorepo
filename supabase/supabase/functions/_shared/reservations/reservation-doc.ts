@@ -193,6 +193,24 @@ export type NoticeKind = "place_cancel" | "guest_cancel" | "change_declined" | "
 /** Every notice kind, in the order the sweep wakes them (retry-sweep.ts). */
 export const NOTICE_KINDS: readonly NoticeKind[] = ["place_cancel", "guest_cancel", "change_declined", "offer_taken"];
 
+/**
+ * A cancel or release notice owed now (legs 5/6): pending, no rung spent, and
+ * a full outage budget (MESITA-5945). outage_retries is the ticket's one
+ * platform-outage count; whatever spent it (the booking run, the kept-table
+ * call) is over once a cancel or a release is owed, and a notice that
+ * inherited a spent budget went straight to failed on its first platform
+ * failure, so the side that did not cancel was never told.
+ */
+export function owedNotice(kind: "place_cancel" | "guest_cancel") {
+  return {
+    notice_kind: kind,
+    notice_state: "pending",
+    notice_attempts: 0,
+    notice_next_at: null,
+    outage_retries: 0,
+  } as const;
+}
+
 /** A change the place asked for on a3's line (MESITA-4073). */
 export type ChangeState = "none" | "proposed" | "accepted" | "declined" | "expired";
 

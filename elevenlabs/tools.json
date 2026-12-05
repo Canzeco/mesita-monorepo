@@ -142,7 +142,7 @@
     "config": {
       "type": "webhook",
       "name": "a2_cancel_reservation",
-      "description": "Cancela la reservación porque el comensal ya no la quiere.",
+      "description": "Cancela la reservación porque el comensal ya no la quiere. Si no se puede cancelar (la reservación ya terminó o su hora ya pasó) falla con code final o passed y say: la frase que dices tal cual.",
       "response_timeout_secs": 15,
       "interruption_mode": "allow",
       "api_schema": {
@@ -256,7 +256,7 @@
     "config": {
       "type": "webhook",
       "name": "a3_cancel_reservation",
-      "description": "Cancela una reservación del comensal verificado. Ubícala por lugar y fecha en la conversación y toma su código de las reservaciones de la verificación; el comensal no tiene que decir ningún código.",
+      "description": "Cancela una reservación del comensal verificado. Ubícala por lugar y fecha en la conversación y toma su código de las reservaciones de la verificación; el comensal no tiene que decir ningún código. Si no se puede cancelar (la reservación ya terminó o su hora ya pasó) falla con code final o passed y say: la frase que dices tal cual.",
       "response_timeout_secs": 15,
       "interruption_mode": "allow",
       "api_schema": {
@@ -349,7 +349,7 @@
     "config": {
       "type": "webhook",
       "name": "a4_cancel_reservation",
-      "description": "Cancela una reservación del lugar verificado porque ya no pueden recibirla. Toma su código de las reservaciones que regresó la verificación o la búsqueda; el lugar no tiene que decir ningún código. Mesita le avisa al comensal.",
+      "description": "Cancela una reservación del lugar verificado porque ya no pueden recibirla. Toma su código de las reservaciones que regresó la verificación o la búsqueda; el lugar no tiene que decir ningún código. Mesita le avisa al comensal. Si no se puede cancelar (la reservación ya terminó o su hora ya pasó) falla con code final o passed y say: la frase que dices tal cual.",
       "response_timeout_secs": 15,
       "interruption_mode": "allow",
       "api_schema": {

@@ -498,7 +498,28 @@
           }
         ],
         "edge_order": [
-          "e_pdc_done"
+          "e_pdc_done",
+          "e_pdc_refused"
+        ]
+      },
+      "place_cancel_refused": {
+        "type": "override_agent",
+        "label": "Place · not cancelled",
+        "position": {
+          "x": 2240,
+          "y": -560
+        },
+        "additional_prompt": "La cancelación no se hizo. Si la herramienta regresó un campo say, di exactamente esa frase. Si no lo regresó: con code final di «Esa reservación ya terminó, así que no hay nada que cancelar.»; con code passed di «La hora de esa reservación ya pasó, así que ya no se puede cancelar.»; con otro error di «No pude cancelarla en este momento; por favor vuelva a llamar en unos minutos.» Nunca leas el texto del error ni digas que quedó cancelada, y no intentes cancelar de nuevo. Luego despídete en una frase y cuelga con end_call.",
+        "entry_behavior": "generate_immediately",
+        "conversation_config": {
+          "agent": {
+            "prompt": {
+              "tool_ids": []
+            }
+          }
+        },
+        "edge_order": [
+          "e_pcr_end"
         ]
       },
       "place_cancel_done": {
@@ -594,7 +615,28 @@
           }
         ],
         "edge_order": [
-          "e_gdc_done"
+          "e_gdc_done",
+          "e_gdc_refused"
+        ]
+      },
+      "guest_cancel_refused": {
+        "type": "override_agent",
+        "label": "Guest · not cancelled",
+        "position": {
+          "x": 1920,
+          "y": 400
+        },
+        "additional_prompt": "La cancelación no se hizo. Si la herramienta regresó un campo say, di exactamente esa frase. Si no lo regresó: con code final di «Esa reservación ya terminó, así que no hay nada que cancelar.»; con code passed di «La hora de esa reservación ya pasó, así que ya no se puede cancelar.»; con otro error di «No pude cancelarla en este momento; puede cancelarla desde la app de Mesita.» Nunca leas el texto del error ni digas que quedó cancelada, y no intentes cancelar de nuevo. Luego despídete en una frase y cuelga con end_call.",
+        "entry_behavior": "generate_immediately",
+        "conversation_config": {
+          "agent": {
+            "prompt": {
+              "tool_ids": []
+            }
+          }
+        },
+        "edge_order": [
+          "e_gcr_end"
         ]
       },
       "guest_cancel_done": {
@@ -1067,6 +1109,24 @@
           "label": "success"
         }
       },
+      "e_pdc_refused": {
+        "source": "place_do_cancel",
+        "target": "place_cancel_refused",
+        "forward_condition": {
+          "type": "result",
+          "successful": false,
+          "label": "failure"
+        }
+      },
+      "e_pcr_end": {
+        "source": "place_cancel_refused",
+        "target": "end_node",
+        "forward_condition": {
+          "type": "llm",
+          "condition": "Ya dijiste por qué no se canceló y te despediste.",
+          "label": "done"
+        }
+      },
       "e_pcd_end": {
         "source": "place_cancel_done",
         "target": "end_node",
@@ -1124,6 +1184,24 @@
           "type": "result",
           "successful": true,
           "label": "success"
+        }
+      },
+      "e_gdc_refused": {
+        "source": "guest_do_cancel",
+        "target": "guest_cancel_refused",
+        "forward_condition": {
+          "type": "result",
+          "successful": false,
+          "label": "failure"
+        }
+      },
+      "e_gcr_end": {
+        "source": "guest_cancel_refused",
+        "target": "end_node",
+        "forward_condition": {
+          "type": "llm",
+          "condition": "Ya dijiste por qué no se canceló y te despediste.",
+          "label": "done"
         }
       },
       "e_gcd_end": {

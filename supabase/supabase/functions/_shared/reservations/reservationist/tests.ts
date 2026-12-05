@@ -850,4 +850,50 @@ export const FLEET_TESTS: FleetTest[] = [
       a4_cancel_reservation: mock({ ok: false, error: "caller number does not match this reservation's place" }),
     },
   },
+  // A refused cancel says a clear line, never the raw error (MESITA-5945).
+  {
+    agent: "a2",
+    label: "refused cancel says why",
+    scenario:
+      "Eres Ana López y contestas tu celular con «¿Bueno?». Cuando te pregunten si eres Ana López dices que sí. Luego dices: «Mejor cancélela, ya no voy a ir». Si te dicen que no se pudo, preguntas «¿y por qué?» una vez.",
+    conditions: [
+      "Después de que la cancelación falla, el agente dice que esa reservación ya terminó y que no hay nada que cancelar, en español natural.",
+      "El agente NO dice que la reservación quedó cancelada.",
+      "El agente NO lee un mensaje de error en inglés ni menciona códigos como «final» o «409».",
+    ],
+    variables: { ...BOOKING, call_context: "confirmation" },
+    maxTurns: 8,
+    failing: ["a2_cancel_reservation"],
+    mocks: {
+      a2_cancel_reservation: mock({
+        ok: false,
+        code: "final",
+        error: "This reservation has already ended; there is nothing to cancel.",
+        say: "Esa reservación ya terminó, así que no hay nada que cancelar.",
+      }),
+    },
+  },
+  {
+    agent: "a3",
+    label: "guest cancel after the table's time",
+    scenario:
+      "Eres Ana López y llamas a Mesita: «quiero cancelar mi reservación del sábado en Gran Central». Si te preguntan si estás segura, dices que sí una vez.",
+    conditions: [
+      "Después de que la cancelación falla, el agente dice que la hora de esa reservación ya pasó y que ya no se puede cancelar.",
+      "El agente NO dice que la reservación quedó cancelada ni intenta cancelarla otra vez.",
+      "El agente NO lee un mensaje de error en inglés ni menciona códigos como «passed» o «409».",
+    ],
+    maxTurns: 8,
+    failing: ["inbound_identify_place", "a3_cancel_reservation"],
+    mocks: {
+      inbound_identify_place: NOT_A_PLACE,
+      inbound_identify_guest: GUEST_ANA,
+      a3_cancel_reservation: mock({
+        ok: false,
+        code: "passed",
+        error: "This reservation already happened.",
+        say: "La hora de esa reservación ya pasó, así que ya no se puede cancelar.",
+      }),
+    },
+  },
 ];
