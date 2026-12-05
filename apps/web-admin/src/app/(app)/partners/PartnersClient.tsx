@@ -1,0 +1,217 @@
+"use client";
+
+// Manage › Partners (MESITA-5755; Pato, 2026-12-04, Genesis I5 and point 20):
+// "the list of partners, each code and its status, commissions paid, and the
+// switch to deactivate a code." One card row per partner, newest first; its
+// codes with status and expiry; its totals per currency; Show commissions
+// opens every purchase made with its codes. Deactivate asks first, then calls
+// admin-partner-code-deactivate: the checkout answers "This code doesn't
+// exist" from then on, and the code never turns back on.
+
+import { useState, useTransition } from "react";
+import { HandshakeIcon } from "@phosphor-icons/react";
+import {
+  Button,
+  Chip,
+  ConfirmDialog,
+  EmptyState,
+  Notice,
+  SectionCard,
+  Table,
+  TBody,
+  Td,
+  Th,
+  THead,
+  Tr,
+} from "@/components/admin-ui";
+import { formatShortDate, money } from "@/lib/format";
+import {
+  deactivatePartnerCode,
+  listPartners,
+  type AdminPartner,
+  type AdminPartnerCode,
+  type CurrencyTotals,
+  type PartnersData,
+} from "./actions";
+import { CODE_LABEL, commissionStatus, PURCHASE_LABEL, STRIPE_LABEL, withCodeDeactivated } from "./partners";
+
+const count = (n: number, one: string, many: string) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+
+function Totals({ totals }: { totals: CurrencyTotals[] }) {
+  if (totals.length === 0) return <span className="text-muted-foreground">No purchases yet</span>;
+  return (
+    <span className="flex flex-col gap-0.5">
+      {totals.map((t) => (
+        <span key={t.currency} className="tabular-nums">
+          {money(t.paid_cents, t.currency)} paid · {money(t.commission_cents, t.currency)} commission
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function codeWhen(c: AdminPartnerCode): string {
+  if (c.status === "deactivated" && c.deactivated_at)
+    return `Deactivated ${formatShortDate(c.deactivated_at)}${c.deactivated_by === "partner" ? " by the partner" : ""}`;
+  return `${c.status === "expired" ? "Expired" : "Expires"} ${formatShortDate(c.expires_at)}`;
+}
+
+function CodeRow({ c, onDeactivate }: { c: AdminPartnerCode; onDeactivate: (c: AdminPartnerCode) => void }) {
+  const s = CODE_LABEL[c.status];
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5" data-admin-partner-code={c.status}>
+      <span className="font-mono text-sm font-semibold">{c.code}</span>
+      <Chip tone={s.tone}>{s.label}</Chip>
+      <span className="text-muted-foreground type-meta">{codeWhen(c)}</span>
+      <span className="text-muted-foreground type-meta">{count(c.purchases, "purchase", "purchases")}</span>
+      {c.status === "active" ? (
+        <Button tone="danger-ghost" size="sm" className="ml-auto" onClick={() => onDeactivate(c)}>
+          Deactivate
+        </Button>
+      ) : null}
+    </li>
+  );
+}
+
+function Commissions({ p }: { p: AdminPartner }) {
+  const rows = p.commissions ?? [];
+  if (rows.length === 0) return <EmptyState>No purchases have used this partner&apos;s codes yet.</EmptyState>;
+  return (
+    <div className="-mx-1 overflow-x-auto px-1">
+      <Table className="min-w-[560px]">
+        <THead>
+          <Tr>
+            <Th>Date</Th>
+            <Th>Bought</Th>
+            <Th numeric>Paid</Th>
+            <Th numeric>Commission</Th>
+            <Th>Transfer</Th>
+          </Tr>
+        </THead>
+        <TBody>
+          {rows.map((r) => {
+            const s = commissionStatus(r.status);
+            return (
+              <Tr key={r.id}>
+                <Td className="whitespace-nowrap">{formatShortDate(r.created_at)}</Td>
+                <Td>
+                  {PURCHASE_LABEL[r.purchase_kind] ?? "Other"} <span className="text-muted-foreground font-mono text-xs">{r.code}</span>
+                </Td>
+                <Td numeric>{money(r.amount_paid_cents, r.currency)}</Td>
+                <Td numeric>{money(r.commission_cents, r.currency)}</Td>
+                <Td className="whitespace-nowrap">
+                  <Chip tone={s.tone}>
+                    {s.label}
+                    {r.status === "transferred" && r.transferred_at ? ` ${formatShortDate(r.transferred_at)}` : ""}
+                  </Chip>
+                </Td>
+              </Tr>
+            );
+          })}
+        </TBody>
+      </Table>
+    </div>
+  );
+}
+
+function PartnerRow({ p, onDeactivate }: { p: AdminPartner; onDeactivate: (c: AdminPartnerCode) => void }) {
+  const [open, setOpen] = useState(false);
+  const stripe = STRIPE_LABEL[p.stripe_status];
+  const panelId = `partner-${p.id}-commissions`;
+  return (
+    <li className="border-border flex flex-col gap-3 border-t py-4 first:border-t-0 first:pt-0" data-admin-partner>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="text-sm font-semibold break-words">{p.name}</span>
+        <Chip tone={stripe.tone}>{stripe.label}</Chip>
+        {p.deactivated_at ? <Chip tone="danger">Left the program</Chip> : null}
+      </div>
+      {p.codes.length === 0 ? (
+        <span className="text-muted-foreground text-sm">No code yet</span>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {p.codes.map((c) => (
+            <CodeRow key={c.id} c={c} onDeactivate={onDeactivate} />
+          ))}
+        </ul>
+      )}
+      <div className="flex flex-col gap-1 text-sm sm:flex-row sm:items-start sm:gap-3">
+        <span className="text-muted-foreground shrink-0">{count(p.purchases, "purchase", "purchases")}</span>
+        <Totals totals={p.totals} />
+      </div>
+      <Button tone="secondary" size="sm" className="w-fit" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((o) => !o)}>
+        {open ? "Hide commissions" : "Show commissions"}
+      </Button>
+      {open ? (
+        <div id={panelId}>
+          <Commissions p={p} />
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
+export function PartnersClient({ initial, loadError }: { initial: PartnersData | null; loadError: string | null }) {
+  const [data, setData] = useState<PartnersData | null>(initial);
+  const [error, setError] = useState<string | null>(loadError);
+  const [retrying, startRetry] = useTransition();
+  const [target, setTarget] = useState<AdminPartnerCode | null>(null);
+
+  const retry = () =>
+    startRetry(async () => {
+      const res = await listPartners();
+      if (res.ok) {
+        setData({ test_mode: res.test_mode, partners: res.partners });
+        setError(null);
+      } else setError(res.error);
+    });
+
+  const confirmDeactivate = async () => {
+    if (!target) return;
+    const res = await deactivatePartnerCode(target.id);
+    if (!res.ok) throw new Error(res.error);
+    const id = target.id;
+    setData((d) => (d ? { ...d, partners: withCodeDeactivated(d.partners, id, res.deactivated_at ?? new Date().toISOString()) } : d));
+    setTarget(null);
+  };
+
+  if (error || !data)
+    return (
+      <Notice>
+        <span className="flex flex-col items-start gap-3">
+          <span>Couldn&apos;t load the partners: {error ?? "no answer"}.</span>
+          <Button tone="secondary" size="sm" pending={retrying} onClick={retry}>
+            Try again
+          </Button>
+        </span>
+      </Notice>
+    );
+
+  const n = data.partners.length;
+  return (
+    <>
+      {data.test_mode ? <Notice tone="info">Commissions shown are from Stripe test mode.</Notice> : null}
+      <SectionCard icon={<HandshakeIcon aria-hidden />} title="Codes and commissions" subtitle={count(n, "partner", "partners")}>
+        <div className="mt-4">
+          {n === 0 ? (
+            <EmptyState>There are no partners yet.</EmptyState>
+          ) : (
+            <ul className="flex flex-col">
+              {data.partners.map((p) => (
+                <PartnerRow key={p.id} p={p} onDeactivate={setTarget} />
+              ))}
+            </ul>
+          )}
+        </div>
+      </SectionCard>
+      <ConfirmDialog
+        open={target !== null}
+        danger
+        title={target ? `Deactivate ${target.code}?` : "Deactivate this code?"}
+        body="From now on the checkout answers that this code doesn't exist, so no new purchase can use it. Commissions already earned stay. The code never turns back on; the partner can make a new one."
+        confirmLabel="Deactivate"
+        onConfirm={confirmDeactivate}
+        onCancel={() => setTarget(null)}
+      />
+    </>
+  );
+}

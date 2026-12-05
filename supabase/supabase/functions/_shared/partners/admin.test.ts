@@ -51,9 +51,14 @@ Deno.test("both functions open with requireAdminRequest before any work", async 
 
 // ── the list ────────────────────────────────────────────────────────────────
 
-type CommissionRow = Parameters<typeof totalsByCurrency>[0][number];
+type CommissionRow = Parameters<typeof foldPartners>[2][number];
+let nextCommission = 0;
 const commission = (over: Partial<CommissionRow> = {}): CommissionRow => ({
+  id: `c${++nextCommission}`,
   partner_id: PARTNER,
+  purchase_kind: "place_create",
+  created_at: "2026-11-20T00:00:00Z",
+  transferred_at: null,
   code: "MESA2026",
   amount_paid_cents: 90000,
   commission_cents: 27000,
@@ -109,7 +114,10 @@ Deno.test("the list returns each partner with their codes, statuses and totals",
     { id: OTHER_CODE_ID, code: "OLD2026", partner_id: PARTNER, created_at: "2026-11-01T00:00:00Z", expires_at: "2027-11-01T00:00:00Z", deactivated_at: "2026-11-15T00:00:00Z", deactivated_by: "admin" },
     { id: CODE_ID, code: "MESA2026", partner_id: PARTNER, created_at: "2026-11-15T00:00:00Z", expires_at: "2027-11-15T00:00:00Z", deactivated_at: null, deactivated_by: null },
   ];
-  const commissions = [commission(), commission({ code: "OLD2026", status: "transferred" })];
+  const commissions = [
+    commission({ id: "c-new", created_at: "2026-11-20T00:00:00Z" }),
+    commission({ id: "c-old", code: "OLD2026", status: "transferred", purchase_kind: "premier", created_at: "2026-11-10T00:00:00Z", transferred_at: "2026-11-12T00:00:00Z" }),
+  ];
   const { client, ops } = fakeAdmin({
     table: (op) => ({ data: op.table === "partners" ? partners : op.table === "partner_codes" ? codes : commissions }),
   });
@@ -130,6 +138,13 @@ Deno.test("the list returns each partner with their codes, statuses and totals",
   ]);
   assertEquals(ana.purchases, 2);
   assertEquals(ana.totals, [{ currency: "mxn", purchases: 2, paid_cents: 180000, commission_cents: 54000, transferred_cents: 27000 }]);
+  // Opening the row (MESITA-5755): every commission on any of the partner's
+  // codes, newest first, with what was bought and where it stands.
+  assertEquals(ana.commissions, [
+    { id: "c-new", created_at: "2026-11-20T00:00:00Z", code: "MESA2026", purchase_kind: "place_create", amount_paid_cents: 90000, commission_cents: 27000, currency: "mxn", status: "pending", transferred_at: null },
+    { id: "c-old", created_at: "2026-11-10T00:00:00Z", code: "OLD2026", purchase_kind: "premier", amount_paid_cents: 90000, commission_cents: 27000, currency: "mxn", status: "transferred", transferred_at: "2026-11-12T00:00:00Z" },
+  ]);
+  assertEquals(gone.commissions, []);
   assertEquals(gone.name, "Deleted account");
   assertEquals(gone.stripe_status, "none");
   assertEquals(gone.codes, []);
@@ -145,6 +160,7 @@ Deno.test("a commission is counted on its own partner's code only", () => {
   );
   assertEquals(out[0].stripe_status, "onboarding");
   assertEquals(out[0].purchases, 0);
+  assertEquals(out[0].commissions, [], "another partner's commission is never listed here");
 });
 
 Deno.test("a failed read is a 500, never a partial list", async () => {
