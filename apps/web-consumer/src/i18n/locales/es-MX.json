@@ -493,5 +493,9 @@
     "errorTitle": "No pudimos cargar Partners",
     "errorLine": "Revisa tu conexión e inténtalo de nuevo.",
     "retry": "Reintentar"
+  },
+  "notifications": {
+    "billPaid": "{{amount}} pagados.",
+    "billPaidNoAmount": "Tu cuenta está pagada."
   }
 }

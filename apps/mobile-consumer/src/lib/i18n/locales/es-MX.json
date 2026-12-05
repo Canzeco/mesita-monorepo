@@ -59,5 +59,9 @@
       "label_one": "A {{count}} persona le gusta esto",
       "label_other": "A {{count}} personas les gusta esto"
     }
+  },
+  "notifications": {
+    "billPaid": "{{amount}} pagados.",
+    "billPaidNoAmount": "Tu cuenta está pagada."
   }
 }

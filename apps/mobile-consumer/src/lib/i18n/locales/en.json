@@ -59,5 +59,9 @@
       "label_one": "Liked by {{count}} person",
       "label_other": "Liked by {{count}} people"
     }
+  },
+  "notifications": {
+    "billPaid": "{{amount}} paid.",
+    "billPaidNoAmount": "Your bill is paid."
   }
 }

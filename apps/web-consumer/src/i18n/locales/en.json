@@ -486,5 +486,9 @@
     "errorTitle": "Couldn't load Partners",
     "errorLine": "Check your connection and try again.",
     "retry": "Try again"
+  },
+  "notifications": {
+    "billPaid": "{{amount}} paid.",
+    "billPaidNoAmount": "Your bill is paid."
   }
 }

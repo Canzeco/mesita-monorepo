@@ -1,4 +1,5 @@
 import { PushLink } from "@/components/consumer/nav/PushLink";
+import { useT } from "@/i18n/useT";
 import type { ConsumerNotification } from "@/lib/api/notifications";
 import { money } from "@/lib/api/wallet";
 import { isRouteId } from "@/lib/routes/map";
@@ -19,6 +20,10 @@ export const CREDIT_READY_KIND = "credit_ready";
 // A voucher purchase credited (MESITA-5757): wallet_credit_purchase writes one
 // per purchase (a basket's lead), whoever settles it.
 export const CREDIT_ARRIVED_KIND = "credit_arrived";
+
+// A bill paid (MESITA-5809): pay_bill_pay writes one per bill, whichever side
+// paid it. It opens the visit's ticket.
+export const BILL_PAID_KIND = "bill_paid";
 
 // A pay handshake one side left (MESITA-5230): _shared/bills/pay-bill.ts ends the
 // ticket and writes one per bill.
@@ -41,6 +46,7 @@ export const NOTIFICATION_KINDS: ReadonlySet<string> = new Set([
   CREDIT_READY_KIND,
   CREDIT_ARRIVED_KIND,
   TICKET_ENDED_KIND,
+  BILL_PAID_KIND,
 ]);
 
 // `payload` is free-form JSON on the row. The two strings a booking row can
@@ -91,6 +97,15 @@ export function creditArrivedWords(payload: unknown): { before: string; after: s
   return { before, after };
 }
 
+/** A bill_paid row's amount, "MX$1,150", the payload's whole cents in its
+ *  currency (MESITA-5809): null when the row names no amount. The phone's
+ *  twin is apps/mobile-consumer/src/features/notifications/copy.ts. */
+export function billPaidAmount(payload: unknown): string | null {
+  const cents = payloadNumber(payload, "amount_cents");
+  const currency = payloadString(payload, "currency");
+  return cents !== null && cents > 0 && currency ? money(cents, currency) : null;
+}
+
 // What the place answered, in the guest's words. The writer
 // (_shared/reservations/reservation-notification.ts) records one of these outcomes.
 /** What the place did, as the end of a sentence that starts with its name
@@ -127,21 +142,32 @@ function outcomeSentence(outcome: string | null): string {
  *  reads Available (the Wallet when it names no place). It was an Activity
  *  row with the time on the right until MESITA-4000. */
 export function NotificationRow({ n }: { n: ConsumerNotification }) {
+  const t = useT();
   const arrived = n.kind === CREDIT_ARRIVED_KIND;
   const credit = n.kind === CREDIT_READY_KIND || arrived;
   const placeId = payloadString(n.payload, "place_id");
   const place = payloadString(n.payload, "place_name") ?? "Mesita";
   const photo = payloadString(n.payload, "place_photo_url");
   const ticket = n.kind === TICKET_ENDED_KIND;
-  const sentence = credit
+  const paid = n.kind === BILL_PAID_KIND;
+  const paidAmount = paid ? billPaidAmount(n.payload) : null;
+  const sentence = paid
+    ? `· ${paidAmount ? t("notifications.billPaid", { amount: paidAmount }) : t("notifications.billPaidNoAmount")}`
+    : credit
     ? `· ${creditReadyLabel(n.payload)}.`
     : outcomeSentence(payloadString(n.payload, "outcome"));
   // A booking row opens its reservation (MESITA-4053, decision 2B: the
   // "Next up" card left Notifications, so "confirmed your table" carries
   // View, as the ready-to-spend rows do).
   const reservationId = payloadString(n.payload, "reservation_id");
+  // A paid bill opens its visit's ticket (MESITA-5809: the visit is the bill).
+  const visitId = payloadString(n.payload, "key");
   // An ended ticket opens Pay's QR, for the next one (MESITA-5236).
-  const href = ticket
+  const href = paid
+    ? isRouteId(visitId)
+      ? hrefTo("visit", { visitId })
+      : hrefTo("meTicketsVisits")
+    : ticket
     ? hrefTo("payCode")
     : credit
     ? isRouteId(placeId)

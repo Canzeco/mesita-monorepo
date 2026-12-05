@@ -23,6 +23,8 @@ function openNotice(router: ReturnType<typeof useRouter>, row: Notice) {
   if ("reservationId" in view) router.push({ pathname: "/reservations/[id]", params: { id: view.reservationId } });
   // A ticket that ended (MESITA-5236): Pay's QR, as on the web.
   else if ("payCode" in view) router.push("/pay/code");
+  // A paid bill (MESITA-5809): its visit's ticket, as on the web.
+  else if ("visitId" in view) router.push({ pathname: "/me/visit", params: { id: view.visitId } });
   else router.push({ pathname: "/wallet/place/[id]", params: { id: view.placeId } });
 }
 
