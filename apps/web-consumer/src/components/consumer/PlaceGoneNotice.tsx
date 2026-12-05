@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { forgetSavedPlace } from "@/lib/saved-places";
 import { toast } from "@/lib/toast";
+import { say } from "@/i18n/say";
 
 // Explains the place-detail bounce.
 //
@@ -40,7 +41,7 @@ export function PlaceGoneNotice() {
     if (!gone) return;
     // Drop the dangling id so the tile that bounced us stops existing.
     forgetSavedPlace(gone);
-    toast("That place isn't on Mesita anymore", { tone: "error" });
+    toast(say("place.gone"), { tone: "error" });
     // Strip `gone` but keep any other params the destination cares about.
     const next = new URLSearchParams(params.toString());
     next.delete("gone");

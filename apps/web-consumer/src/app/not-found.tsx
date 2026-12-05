@@ -1,6 +1,9 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { Compass, MoveLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { acceptLanguage } from "@/i18n/language";
+import { say } from "@/i18n/say";
 
 // Global 404 for the consumer app. Any path that doesn't match a route
 // renders here (wrapped in the root layout only — no shell chrome), so a
@@ -17,7 +20,11 @@ export const metadata = {
   title: "Page not found",
 };
 
-export default function NotFound() {
+// The page sits outside the shell, with no saved choice to read: its
+// sentences follow the browser's language (MESITA-5954). "Back to Mesita" is
+// the button and stays English.
+export default async function NotFound() {
+  const lng = acceptLanguage((await headers()).get("accept-language")) ?? "en";
   return (
     <main className="bg-hero flex min-h-dvh w-full flex-col items-center justify-center px-6 py-16 text-center">
       <div className="border-border bg-card/90 shadow-elev w-full max-w-sm rounded-3xl border px-6 py-10 backdrop-blur">
@@ -26,11 +33,10 @@ export default function NotFound() {
         </div>
         <p className="text-muted-foreground type-eyebrow">Error 404</p>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">
-          This page doesn&apos;t exist
+          {say("me.notFound.title", undefined, lng)}
         </h1>
         <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
-          The link may be broken or the page may have moved. Let&apos;s get you
-          back to Mesita.
+          {say("me.notFound.line", undefined, lng)}
         </p>
         <Button
           asChild

@@ -5,6 +5,7 @@ import { CreditCard, Gift, X, type LucideIcon } from "lucide-react";
 import { LocalDialog } from "@/components/consumer/overlay/LocalOverlay";
 import { PushLink } from "@/components/consumer/nav/PushLink";
 import { href } from "@/lib/routes/href";
+import { useT } from "@/i18n/useT";
 
 // HOW A CREDITS CARD GETS ADDED (Pato, 2026-11-15, MESITA-4088): Wallet's
 // "Add a Credits Card" row opens this centred dialog instead of sending the
@@ -14,16 +15,18 @@ import { href } from "@/lib/routes/href";
 // here". A gift code is Wallet's own Claim Gift button, so no link here.
 // Closes on the X, the backdrop, Escape and Close; 16px on every side.
 
+// The lines are explanations, so they read in the guest's language
+// (MESITA-5954); the titles and "Loyalty Cards" stay English.
 const WAYS: { icon: LucideIcon; title: string; line: string }[] = [
   {
     icon: CreditCard,
     title: "Buy credits at a place",
-    line: "Buy credits on its page and get a bonus.",
+    line: "pay.addCard.buyLine",
   },
   {
     icon: Gift,
     title: "Get a gift",
-    line: "A friend sends you credits for a place.",
+    line: "pay.addCard.giftLine",
   },
 ];
 
@@ -34,21 +37,21 @@ export function AddCreditsCardDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  const t = useT();
   return (
     <LocalDialog
       open={open}
       onClose={onClose}
-      ariaLabel="Loyalty Cards add themselves"
+      ariaLabel={t("pay.addCard.title")}
     >
       <div data-add-credits-card-dialog>
         <div className="flex items-start gap-3 p-4">
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-semibold tracking-tight">
-              Loyalty Cards add themselves
+              {t("pay.addCard.title")}
             </h2>
             <p className="text-muted-foreground mt-1 text-sm">
-              A place&apos;s card appears here the first time you get credits
-              there.
+              {t("pay.addCard.line")}
             </p>
           </div>
           <button
@@ -75,7 +78,7 @@ export function AddCreditsCardDialog({
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold">{title}</span>
                 <span className="text-muted-foreground block text-sm">
-                  {line}
+                  {t(line)}
                 </span>
               </span>
             </li>

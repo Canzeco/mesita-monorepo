@@ -583,6 +583,18 @@
       "key": "faqTipA",
       "term": "Credits",
       "reason": "The money at the start of a sentence, not the Credits screen's name (MESITA-5923)."
+    },
+    {
+      "file": "apps/web-consumer/src/i18n/locales/es-MX.json",
+      "key": "tickets.entry.giftOut",
+      "term": "Sent",
+      "reason": "A verb, not the gift's Sent status: the credit line's name says where the credit went (\"Sent to a friend\", as \"From a friend\" beside it), an explanation that reads in the guest's language (MESITA-5954)."
+    },
+    {
+      "file": "apps/web-consumer/src/i18n/locales/pt-BR.json",
+      "key": "tickets.entry.giftOut",
+      "term": "Sent",
+      "reason": "A verb, not the gift's Sent status: the credit line's name says where the credit went (\"Sent to a friend\", as \"From a friend\" beside it), an explanation that reads in the guest's language (MESITA-5954)."
     }
   ]
 }

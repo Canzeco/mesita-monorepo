@@ -4,7 +4,7 @@
 // pinned by src/lib/__tests__/ticket-rows.test.ts. MeLists builds the
 // reservation rows and draws them all.
 
-import { ENTRY_LABEL, money, type Wallet, type WalletEntry } from "@/lib/api/wallet";
+import { entryKindLabel, money, type Wallet, type WalletEntry } from "@/lib/api/wallet";
 import type { GuestVisit } from "@/lib/api/tab";
 import { href as hrefTo, creditEntryHref } from "@/lib/routes/href";
 import { visitMoment } from "@/lib/time-ago";
@@ -17,6 +17,7 @@ import type {
   TicketRowKind,
 } from "@/components/consumer/activity/ActivityRow";
 import { say, sayLocale } from "@/i18n/say";
+import { dateTag } from "@/i18n/date-tag";
 
 /** A list of tickets: Reservations, or one kind of ticket. */
 /** Refunds are a list of their own in Settings since MESITA-4402, not a
@@ -242,20 +243,23 @@ export const backToCard = (reversals: WalletEntry[]) =>
 const sum = (es: WalletEntry[]) => es.reduce((n, e) => n + e.amount_cents, 0);
 
 /** When a held bonus turns spendable, in the guest's own clock: "at 6:40 PM"
- *  today, "on Dec 2" later, "soon" when the read has no time (MESITA-5229). */
-export function landsWhen(at: string | null | undefined, now: Date = new Date()): string {
-  if (!at) return "soon";
+ *  today, "on Dec 2" later, "soon" when the read has no time (MESITA-5229).
+ *  In `lng` when given, else the shared instance's language: "a las 18:40",
+ *  "el 2 dic", "pronto" (MESITA-5954). */
+export function landsWhen(at: string | null | undefined, now: Date = new Date(), lng?: string): string {
+  if (!at) return say("tickets.lands.soon", undefined, lng);
   const d = new Date(at);
-  if (Number.isNaN(d.getTime()) || d.getTime() <= now.getTime()) return "soon";
+  if (Number.isNaN(d.getTime()) || d.getTime() <= now.getTime()) return say("tickets.lands.soon", undefined, lng);
+  const tag = dateTag(sayLocale(lng));
   if (d.toDateString() === now.toDateString())
-    return `at ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
-  return `on ${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
+    return say("tickets.lands.at", { time: d.toLocaleTimeString(tag, { hour: "numeric", minute: "2-digit" }) }, lng);
+  return say("tickets.lands.on", { date: d.toLocaleDateString(tag, { month: "short", day: "numeric" }) }, lng);
 }
 
 /** A voucher's bonus on its line: "+MX$200 bonus", or while you still
  *  wait for it "+MX$200 bonus on Dec 2" (MESITA-5229). */
 function bonusWords(bonus: WalletEntry, cur: string, refunded: boolean): string {
-  const amount = `+${money(bonus.amount_cents, cur)} bonus`;
+  const amount = say("tickets.row.bonusAmount", { amount: `+${money(bonus.amount_cents, cur)}` });
   return bonus.pending && !refunded ? `${amount} ${landsWhen(bonus.available_at)}` : amount;
 }
 
@@ -331,7 +335,7 @@ export function walletRows(w: Wallet): Row[] {
           landing: pending,
           big: money(e.amount_cents, cur),
           money: true,
-          line: join(ENTRY_LABEL[e.kind] ?? e.kind, bonus && bonusWords(bonus, cur, refunded)),
+          line: join(entryKindLabel(e.kind), bonus && bonusWords(bonus, cur, refunded)),
           // On the place's own card the title already says Voucher.
           sub: join(bonus && bonusWords(bonus, cur, refunded)),
           href: creditEntryHref(b.place_id, e),
@@ -385,8 +389,8 @@ export function walletRows(w: Wallet): Row[] {
         landing: e.pending,
         big: money(e.amount_cents, cur),
         money: true,
-        line: e.pending ? `Bonus ${landsWhen(e.available_at)}` : "Bonus",
-        sub: e.pending ? `Lands ${landsWhen(e.available_at)}` : "",
+        line: e.pending ? say("tickets.row.bonusWhen", { when: landsWhen(e.available_at) }) : say("tickets.entry.bonus"),
+        sub: e.pending ? say("tickets.row.landsWhen", { when: landsWhen(e.available_at) }) : "",
         href: creditEntryHref(b.place_id, e),
       });
     }

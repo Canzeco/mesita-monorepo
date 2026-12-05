@@ -5,6 +5,7 @@ import { RotateCw } from "lucide-react";
 
 import { reportError } from "@/lib/report-error";
 import { recoverFromStaleBuild } from "@/lib/stale-build";
+import { useT } from "@/i18n/useT";
 
 // THE SCREEN A BROKEN ROUTE LANDS ON (MESITA-2993). Without it a throw
 // during navigation left Next's bare "Application error" page, and only a
@@ -23,6 +24,7 @@ export function RouteError({
   // Hold the screen blank while the stale-build check runs, so a reload
   // does not flash the error first.
   const [checking, setChecking] = useState(true);
+  const t = useT();
 
   useEffect(() => {
     console.error("[consumer/route-error]", error);
@@ -50,10 +52,10 @@ export function RouteError({
       className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center"
     >
       <h1 className="text-xl font-semibold tracking-tight">
-        Something went wrong
+        {t("me.routeError.title")}
       </h1>
       <p className="text-muted-foreground mt-2 max-w-xs text-sm leading-relaxed">
-        This screen didn&apos;t load. Try again, or reload Mesita.
+        {t("me.routeError.line")}
       </p>
       <div className="mt-6 flex gap-3">
         <button

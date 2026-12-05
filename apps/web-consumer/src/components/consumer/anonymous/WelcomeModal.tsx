@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/i18n/useT";
 import { useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { LocalDialog } from "@/components/consumer/overlay/LocalOverlay";
@@ -57,6 +58,7 @@ function subscribe(l: () => void): () => void {
 
 export function WelcomeModal() {
   const viewer = useViewer();
+  const t = useT();
   const pathname = usePathname() ?? "";
   const router = useRouter();
   const alreadySeen = useSyncExternalStore(subscribe, seen, () => true);
@@ -69,7 +71,7 @@ export function WelcomeModal() {
           anonymously" (MESITA-4287) sounded like hiding, "as guest" is out
           because a Mesita guest is a signed-in diner. */}
       <PhotoSignCard
-        title="Discover your next favorite place."
+        title={t("signIn.welcomeHeadline")}
         line={VALUE_LINE}
         onSignIn={() => {
           markSeen();

@@ -85,10 +85,13 @@ import { useBalanceLive } from "@/lib/realtime/use-balance-live";
 import { toast } from "@/lib/toast";
 import { useCachedQuery } from "@/lib/use-cached-query";
 import { say } from "@/i18n/say";
+import { dateTag } from "@/i18n/date-tag";
 
 // The date is already here: clockTime against its own day is the time alone.
-const when = (iso: string) =>
-  `${new Date(iso).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} · ${clockTime(iso, new Date(iso))}`;
+// The date reads in the guest's language (MESITA-5954): "Sat, Dec 5",
+// "sáb, 5 dic".
+const when = (iso: string, lng: string) =>
+  `${new Date(iso).toLocaleDateString(dateTag(lng), { weekday: "short", month: "short", day: "numeric" })} · ${clockTime(iso, new Date(iso))}`;
 
 const BOUGHT = new Set(["prepay", "voucher"]);
 
@@ -236,24 +239,24 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
             tone={catalogStatus("voucher", "refunded").tone}
             place={place}
             placeHref={b.place?.id ? href("place", { id: b.place.id }) : undefined}
-            when={when(refund.at)}
+            when={when(refund.at, locale)}
             note={t("tickets.credit.refundedToCard")}
             test={wallet.data.test_mode}
           />
           <TimelinePanel
             steps={[
-              ...(original ? [{ label: t("tickets.credit.bought"), when: when(original.at), value: m(Math.abs(original.amount_cents)) }] : []),
-              { label: "Refunded", when: when(refund.at), value: m(refunded) },
+              ...(original ? [{ label: t("tickets.credit.bought"), when: when(original.at, locale), value: m(Math.abs(original.amount_cents)) }] : []),
+              { label: "Refunded", when: when(refund.at, locale), value: m(refunded) },
             ]}
           />
-          <TicketPanel title="Refund">
+          <TicketPanel title={t("tickets.entry.refund")}>
             <TicketLine label={t("tickets.credit.refundedAmount")} value={m(refunded)} />
             {taken !== refunded ? <TicketLine label={t("tickets.credit.takenBack")} value={m(taken)} /> : null}
-            <TicketLine label={t("tickets.credit.refundedOn")} value={entryDate(refund.at)} />
+            <TicketLine label={t("tickets.credit.refundedOn")} value={entryDate(refund.at, locale)} />
             {original ? (
               <TicketLine
                 label={t("tickets.credit.original")}
-                sub={when(original.at)}
+                sub={when(original.at, locale)}
                 value={m(Math.abs(original.amount_cents))}
                 href={creditEntryHref(placeId, original)}
               />
@@ -316,7 +319,7 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
           tone={status.tone}
           place={place}
           placeHref={b.place?.id ? href("place", { id: b.place.id }) : undefined}
-          when={when(e.at)}
+          when={when(e.at, locale)}
           note={
             received
               ? t("tickets.credit.friendSent", { place })
@@ -365,20 +368,20 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
             boxes, the balance written twice. With the two parts above
             (MESITA-5602) the amounts are theirs alone. */}
         {received || given ? null : (
-          <TicketPanel title="Receipt">
+          <TicketPanel title={t("tickets.credit.receipt")}>
             {parts ? null : bought ? (
               <>
                 <TicketLine label="Paid" value={m(amount)} />
-                {bonus ? <TicketLine label="Bonus" value={`+${m(bonus.amount_cents)}`} /> : null}
+                {bonus ? <TicketLine label={t("tickets.entry.bonus")} value={`+${m(bonus.amount_cents)}`} /> : null}
                 {bonus ? <TicketLine label={t("tickets.credit.total")} value={m(amount + bonus.amount_cents)} strong /> : null}
               </>
             ) : (
-              <TicketLine label={t("tickets.credit.type")} value={entryLabel(e)} />
+              <TicketLine label={t("tickets.credit.type")} value={entryLabel(e, locale)} />
             )}
             {refund ? (
               <TicketLine
                 label={t("tickets.credit.refundTicket")}
-                sub={when(refund.at)}
+                sub={when(refund.at, locale)}
                 value={m(refund.refunded_cents ?? Math.abs(refund.amount_cents))}
                 href={creditEntryHref(placeId, refund)}
               />

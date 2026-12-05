@@ -337,7 +337,7 @@ export function useBillOffer(bill: GuestBill | null, refresh: () => Promise<void
 
   const processing = phase === "processing";
   const owed = bill?.quote?.outside_cents ?? 0;
-  const label = payLabel({ processing, bought: phase === "bought", owedCents: owed, currency });
+  const label = payLabel({ processing, bought: phase === "bought", owedCents: owed, currency }, locale);
 
   const place = bill?.place.name ?? tr("pay.offer.thisPlace");
   let box: ReactNode = null;

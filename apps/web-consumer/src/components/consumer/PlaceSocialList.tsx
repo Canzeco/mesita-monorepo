@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { apiListActivityFeed, SOCIAL_BLOCKED, type ActivityFeedItem, type SocialBlocked } from "@/lib/api/activity";
+import { apiListActivityFeed, type ActivityFeedItem, type SocialBlocked } from "@/lib/api/activity";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { Face, VERB, feedWho, shortAgo } from "@/components/consumer/home/SocialFeed";
 import { useLiveFeed } from "@/lib/realtime/use-live-feed";
@@ -120,7 +120,9 @@ export function PlaceSocialList({ placeId }: { placeId: string }) {
     );
   }
   if (state.status === "blocked") {
-    const { title, description } = SOCIAL_BLOCKED[state.why];
+    // The guest's language (MESITA-5954): Home's own blocked keys.
+    const title = t(`home.social.blocked.${state.why}.title`);
+    const description = t(`home.social.blocked.${state.why}.description`);
     return (
       <div className={CARD}>
         <p className="text-muted-foreground p-6 text-center text-sm" data-place-social="blocked">
@@ -134,7 +136,7 @@ export function PlaceSocialList({ placeId }: { placeId: string }) {
       <div className={CARD}>
         {newPosts}
         <p className="text-muted-foreground p-6 text-center text-sm" data-place-social="empty">
-          No one has viewed or liked this place yet.
+          {t("home.social.emptyPlace")}
         </p>
       </div>
     );

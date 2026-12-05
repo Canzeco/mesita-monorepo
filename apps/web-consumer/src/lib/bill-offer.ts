@@ -107,8 +107,10 @@ export const LIVE_SAFETY_POLL_MS = 15_000;
  *  purchase is processing" (card pay locked), then after the purchase
  *  "Confirm" when nothing is left, else "Pay {what is left, the tip at least}". Null: the screen keeps its
  *  own label. */
-export function payLabel(state: { processing: boolean; bought: boolean; owedCents: number; currency: string }): string | null {
-  if (state.processing) return "Your credit purchase is processing";
+export function payLabel(state: { processing: boolean; bought: boolean; owedCents: number; currency: string }, lng?: string): string | null {
+  // The sentence reads in the guest's language (MESITA-5954); Confirm and
+  // Pay are buttons and stay English.
+  if (state.processing) return say("pay.offer.processing", undefined, lng);
   if (!state.bought) return null;
   return state.owedCents === 0 ? "Confirm" : `Pay ${moneyLabel(state.owedCents, state.currency)}`;
 }

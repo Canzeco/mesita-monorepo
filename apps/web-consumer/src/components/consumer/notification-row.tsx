@@ -9,7 +9,7 @@ import { isRouteId } from "@/lib/routes/map";
 import { href as hrefTo } from "@/lib/routes/href";
 import { timeAgo } from "@/lib/time-ago";
 import { cn } from "@/lib/utils";
-import { useT } from "@/i18n/useT";
+import { useLocale, useT } from "@/i18n/useT";
 
 // The kinds a booking writes.
 export const RESERVATION_KINDS: ReadonlySet<string> = new Set([
@@ -153,6 +153,7 @@ export function notificationSentence(
  *  row with the time on the right until MESITA-4000. */
 export function NotificationRow({ n }: { n: ConsumerNotification }) {
   const t = useT();
+  const locale = useLocale();
   const credit = n.kind === CREDIT_READY_KIND || n.kind === CREDIT_ARRIVED_KIND;
   const placeId = payloadString(n.payload, "place_id");
   const place = payloadString(n.payload, "place_name") ?? "Mesita";
@@ -180,7 +181,7 @@ export function NotificationRow({ n }: { n: ConsumerNotification }) {
     : isRouteId(reservationId)
       ? hrefTo("reservation", { id: reservationId })
       : undefined;
-  const when = timeAgo(n.created_at);
+  const when = timeAgo(n.created_at, undefined, locale);
   const body = (
     <>
       {photo ? (

@@ -3,6 +3,7 @@ import { placeHref } from "@/lib/place-route";
 import { withShareCode } from "@/lib/share-code";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
+import { say } from "@/i18n/say";
 
 // Sharing anything: the OS share sheet where there is one, the clipboard
 // where there is not. Every share control in the app goes through
@@ -141,9 +142,9 @@ export async function copyPlaceLink(place: {
   slug?: string | null;
 }): Promise<void> {
   if (await copyToClipboard(placeShareUrl(place.slug ?? place.id))) {
-    toast.success("Link copied");
+    toast.success(say("place.linkCopied"));
     countShare(place.id);
-  } else toast.error("Couldn't copy the link");
+  } else toast.error(say("place.linkCopyFailed"));
 }
 
 /** Share a place, or copy its link. */

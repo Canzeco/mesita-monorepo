@@ -1,6 +1,7 @@
 "use client";
 
 import { LocalDialog } from "@/components/consumer/overlay/LocalOverlay";
+import { useT } from "@/i18n/useT";
 
 // THE GUEST-HINT WARNING (MESITA-5113): the phone's Offers button opens this
 // page in its in-app browser sheet, carrying the phone's signed-in guest as
@@ -17,13 +18,13 @@ export function GuestHintWarningDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const t = useT();
   return (
-    <LocalDialog open={open} onClose={onCancel} ariaLabel="Different guest signed in">
+    <LocalDialog open={open} onClose={onCancel} ariaLabel={t("pay.guestHint.title")}>
       <div className="p-5" data-guest-hint-warning>
-        <p className="text-foreground text-lg font-semibold">Different guest signed in</p>
+        <p className="text-foreground text-lg font-semibold">{t("pay.guestHint.title")}</p>
         <p className="text-muted-foreground mt-1 text-sm">
-          You&apos;re signed in here as a different guest than in the app. Buying now spends this web
-          account&apos;s money, not the app&apos;s.
+          {t("pay.guestHint.line")}
         </p>
         <div className="mt-5 grid grid-cols-2 gap-2">
           <button

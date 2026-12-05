@@ -88,13 +88,28 @@ export function currencyPrefix(currency: string): string {
   return moneyParts(0, currency).prefix;
 }
 
+/** The tag a date is written in: `locale` when the runtime accepts it, else
+ *  `fallback`, so a tag that is not BCP-47 reads English instead of throwing
+ *  a RangeError (MESITA-5954). No locale, or "en", is the fallback. */
+export function dateLocale(locale: string | null | undefined, fallback = "en-US"): string {
+  if (!locale || locale === "en") return fallback;
+  try {
+    new Intl.DateTimeFormat(locale);
+    return locale;
+  } catch {
+    return fallback;
+  }
+}
+
 /** The device's local time, 24-hour: "12:04" today, "7 Nov · 12:04" on any
- *  other day. Both apps print "Paid · …" and "Seen · …" with it. */
-export function clockTime(iso: string, now: Date = new Date()): string {
+ *  other day. Both apps print "Paid · …" and "Seen · …" with it. The day reads
+ *  in `locale` when given ("7 nov", "7 de nov."; MESITA-5954), English with
+ *  none. */
+export function clockTime(iso: string, now: Date = new Date(), locale?: string | null): string {
   const d = new Date(iso);
   const hm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
   const sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
   if (sameDay) return hm;
-  const day = d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const day = d.toLocaleDateString(dateLocale(locale, "en-GB"), { day: "numeric", month: "short" });
   return `${day} · ${hm}`;
 }

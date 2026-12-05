@@ -9,7 +9,7 @@ import type { PlaceActions, VoucherBasketItem } from "../../actions";
 import { type PlaceProfileCatalogKey, usePlaceProfileLocale, usePlaceProfileT } from "../../i18n";
 import { cn } from "../../lib/cn";
 import { limitReopenLine } from "../../lib/limit-reopen";
-import { moneyLabel } from "../../lib/money";
+import { dateLocale, moneyLabel } from "../../lib/money";
 import { checkoutLines, creditsHelp } from "../../lib/credits-help";
 import { ALWAYS_SHOWN, bonusAfterSec, bonusLandsWords, bonusWaitSec, bonusWaitSpan, bonusWaitWords, offerLockWord, offerReasonWord, offerWelcomeMissing, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords, VOUCHER_TONE, welcomeMissingWords } from "../../lib/offers";
 import { MONEY_VOUCHER_KEYS, moneyState, type MoneyVoucherKey, NOT_YET_SELLABLE, type VoucherReason } from "../../money-state";
@@ -386,12 +386,14 @@ export function voucherOffers(money: PlaceDetail["money"], locale?: string | nul
   });
 }
 
-/** "6:40 pm", or "Tue 6:40 pm" when it is not today (MESITA-4224). */
-export function readyClock(iso: string, now = new Date()): string {
+/** "6:40 pm", or "Tue 6:40 pm" when it is not today (MESITA-4224); in
+ *  `locale` when given ("18:40", "mar 18:40"; MESITA-5954). */
+export function readyClock(iso: string, now = new Date(), locale?: string | null): string {
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return "";
-  const time = at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase();
-  return at.toDateString() === now.toDateString() ? time : `${at.toLocaleDateString("en-US", { weekday: "short" })} ${time}`;
+  const tag = dateLocale(locale);
+  const time = at.toLocaleTimeString(tag, { hour: "numeric", minute: "2-digit" }).toLowerCase();
+  return at.toDateString() === now.toDateString() ? time : `${at.toLocaleDateString(tag, { weekday: "short" })} ${time}`;
 }
 
 /** THE MOST OF ONE VOUCHER IN A BASKET (MESITA-4647): the server's own caps
@@ -1352,11 +1354,11 @@ function PlaceFull({ name, onClose }: { name: string; onClose: () => void }) {
 function BasketReceipt({ receipt, onDone }: { receipt: Receipt; onDone: () => void }) {
   const t = usePlaceProfileT();
   const locale = usePlaceProfileLocale();
-  const bonusAt = receipt.readyAt ? readyClock(receipt.readyAt) : "";
+  const bonusAt = receipt.readyAt ? readyClock(receipt.readyAt, undefined, locale) : "";
   const at = new Date(receipt.at);
   const when = Number.isNaN(at.getTime())
     ? ""
-    : at.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    : at.toLocaleString(dateLocale(locale), { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   const paid = receipt.outcome === "paid";
   return (
     <div className="-mx-4 -mt-4 flex flex-1 shrink-0 flex-col gap-3 px-4 pt-4 pb-4" data-offer-receipt={receipt.outcome}>

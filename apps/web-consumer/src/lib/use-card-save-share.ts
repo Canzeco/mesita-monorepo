@@ -26,6 +26,7 @@ import {
 import { shareOrCopy, sharePlace } from "@/lib/share-place";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
+import { say } from "@/i18n/say";
 import {
   getOrCreateGooglePlace,
   googleOpenHref,
@@ -70,7 +71,7 @@ export function useCardSaveShare(
     if (saved) {
       setSaved(place.id, false);
       removeSavedPlacePreview(place.id);
-      toast("Removed from Saved");
+      toast(say("place.saved.removedPlain"));
       return;
     }
     upsertSavedPlacePreview(place);

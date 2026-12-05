@@ -6,6 +6,7 @@ import { isMesitaPlaceId } from "@/lib/api/activity";
 import { apiGetBoost, type PlaceBoost } from "@/lib/api/boost";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
+import { say } from "@/i18n/say";
 
 // Premier (MESITA-3168): the place's level and the guest's Refill packs.
 // Checkout returns to /place/<id>/upgrade?refill=<session> (MESITA-4111):
@@ -83,7 +84,7 @@ export function usePlaceBoost(placeId: string): {
         }
         return data;
       });
-    if (session) toast("Confirming your payment…");
+    if (session) toast(say("pay.confirmingPayment"));
     void read()
       .then((data) => {
         if (cancelled) return;

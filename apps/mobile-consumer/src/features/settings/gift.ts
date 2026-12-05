@@ -127,10 +127,12 @@ export function dateTag(lng: string | null | undefined): string {
 }
 
 /** The date and time in the phone's language (MESITA-5951): "Sat, Dec 5 ·
- *  7:30 PM", "sáb, 5 dic · 19:30". Empty for no date. */
+ *  7:30 PM", "sáb, 5 dic · 19:30". Empty for no date or one that does not
+ *  parse, never "Invalid Date" (MESITA-5954). */
 export function giftWhen(iso: string, lng: string | null | undefined): string {
   if (!iso) return "";
   const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
   const tag = dateTag(lng);
   const day = date.toLocaleDateString(tag, { weekday: "short", month: "short", day: "numeric" });
   const time = date.toLocaleTimeString(tag, { hour: "numeric", minute: "2-digit" });

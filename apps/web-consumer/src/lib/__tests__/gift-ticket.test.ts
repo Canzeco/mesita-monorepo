@@ -94,3 +94,10 @@ describe("giftWhen (MESITA-5953)", () => {
     expect(giftWhen(at, "not a tag!")).toBe(giftWhen(at, "en"));
   });
 });
+
+describe("giftWhen (MESITA-5954)", () => {
+  it("an empty or unparsable date reads empty, never \"Invalid Date · NaN:NaN\"", () => {
+    expect(giftWhen("", "en")).toBe("");
+    expect(giftWhen("not a date", "es-MX")).toBe("");
+  });
+});

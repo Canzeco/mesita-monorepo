@@ -1,5 +1,6 @@
 import { ExternalLink, FileText } from "lucide-react";
 import { menuKindLabel, type MenuKind } from "@mesita/place-profile/lib/menu-url";
+import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 
 export function ImagePane({
@@ -47,6 +48,7 @@ export function ImagePane({
 }
 
 export function EmbedFallback({ url, kind }: { url: string; kind: MenuKind }) {
+  const t = useT();
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-8 text-center">
       <span className="bg-muted text-muted-foreground flex h-12 w-12 items-center justify-center rounded-full">
@@ -54,10 +56,10 @@ export function EmbedFallback({ url, kind }: { url: string; kind: MenuKind }) {
       </span>
       <div className="flex flex-col gap-1">
         <p className="text-foreground text-sm font-semibold">
-          Couldn&apos;t preview this {menuKindLabel(kind).toLowerCase()}
+          {t("place.menu.previewFailed", { kind: menuKindLabel(kind).toLowerCase() })}
         </p>
         <p className="text-muted-foreground text-xs leading-snug">
-          Open it in a new tab to view the full menu.
+          {t("place.menu.openInTab")}
         </p>
       </div>
       <a
