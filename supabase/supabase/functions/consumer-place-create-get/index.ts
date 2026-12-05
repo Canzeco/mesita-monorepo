@@ -4,14 +4,23 @@
 //   {}                       → { ok, paid, price_cents, currency: "usd",
 //                                no_refund: { en, es } }: no_refund is
 //                                money_config.checkout_copy.place_no_refund
-//                                (MESITA-5670), its default with none stored
+//                                (MESITA-5670), its default with none stored.
+//                                With genesis_premier_plans on, also
+//                                options: [{ plan: 0 | 1 | 2, place_cents,
+//                                plan_cents, total_cents, currency,
+//                                recommended }]: the place only, + a year of
+//                                Pro, + a year of Max; Pro recommended
+//                                (MESITA-5712)
 //   { row_id }               → the caller's own row, advanced first: open →
 //                              paid when Stripe says paid, paid → creating
 //                              with the create run past the answer (H2)
 //   { row_id, cancel: true } → Checkout's cancel return: the session and the
 //                              row expire (or the row moves to paid if
 //                              Stripe completed it, F12)
-// Row answer: { ok, status, amount_cents, currency: "usd", name, place: { id, slug } | null }.
+// Row answer: { ok, status, amount_cents, currency: "usd", name, place: { id, slug } | null,
+//   plan?: { tier: 1 | 2, status, place_cents, plan_cents } } (plan only on a
+//   row that bought one; its status: pending → granted, or refunded when the
+//   plan could not start). A created row's owed plan is started past the answer.
 // Another guest's row, or none, is 404 `not_found`. Rows of the other Stripe
 // mode are read, never moved (C2).
 
@@ -21,12 +30,10 @@ import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { runInBackground } from "../_shared/core/background.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
-import { loadEnrichmentConfig } from "../_shared/enrich/enrichment-config.ts";
-import { readPlaceNoRefund } from "../_shared/wallet/money-config.ts";
+import { placeCreatePricing } from "../_shared/places/place-create-checkout.ts";
 import {
   advanceForPoll,
   logEvent,
-  PLACE_CREATE_CURRENCY,
   supabasePlaceCreateDb,
   supabasePlaceDeps,
   viewOf,
@@ -41,14 +48,7 @@ serveJson("consumer-place-create-get", async (req) => {
 
   const body = await readJsonOr<Record<string, unknown>>(req, {});
   if (body.row_id === undefined || body.row_id === null) {
-    const [config, noRefund] = await Promise.all([loadEnrichmentConfig(admin), readPlaceNoRefund(admin)]);
-    return json({
-      ok: true,
-      paid: config.enrichConsumerCreatePaid,
-      price_cents: config.enrichConsumerCreatePriceCents,
-      currency: PLACE_CREATE_CURRENCY,
-      no_refund: noRefund,
-    });
+    return json(await placeCreatePricing(admin));
   }
   if (!isUuid(body.row_id)) return json(NOT_FOUND, 404);
 
