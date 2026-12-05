@@ -20,6 +20,7 @@ import {
   planRows,
   refusedKey,
   runningEnd,
+  samePack,
   suitePlanName,
   BOOST_TIERS,
   usd,
@@ -127,18 +128,6 @@ type T = ReturnType<typeof useT>;
 
 /** Two reads ask the same money of the same pack: amount, currency, kind,
  *  end date and whether it is for sale. */
-function samePack(a: RefillPack | undefined, b: RefillPack | undefined) {
-  return (
-    !!a &&
-    !!b &&
-    a.price_cents === b.price_cents &&
-    a.currency === b.currency &&
-    a.available === b.available &&
-    (a.kind ?? null) === (b.kind ?? null) &&
-    (a.ends_at ?? null) === (b.ends_at ?? null)
-  );
-}
-
 export function BoostPane({
   place,
   boost: read,

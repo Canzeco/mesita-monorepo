@@ -7,6 +7,7 @@ import {
   planDate,
   placeNoRefund,
   planRows,
+  samePack,
   type PlaceBoost,
   type RefillPack,
 } from "@/lib/api/boost";
@@ -186,5 +187,31 @@ describe("the page's dates and no-refund line in Portuguese", () => {
     expect(
       placeNoRefund({ en: "No refunds.", es: "Sin reembolsos." }, "es-MX"),
     ).toBe("Sin reembolsos.");
+  });
+});
+
+describe("samePack (the gate before Checkout)", () => {
+  const shown = pack(1, {
+    kind: "new",
+    ends_at: "2027-12-05T10:00:00.123456+00:00",
+  });
+
+  it("lets a first year through when only the time of its end moved", () => {
+    expect(
+      samePack(shown, {
+        ...shown,
+        ends_at: "2027-12-05T10:00:03.987654+00:00",
+      }),
+    ).toBe(true);
+  });
+
+  it("stops a press when the amount, kind, availability or end day changed", () => {
+    expect(samePack(shown, { ...shown, price_cents: 120_00 })).toBe(false);
+    expect(samePack(shown, { ...shown, kind: "renew" })).toBe(false);
+    expect(samePack(shown, { ...shown, available: false })).toBe(false);
+    expect(
+      samePack(shown, { ...shown, ends_at: "2028-06-20T00:00:00.000Z" }),
+    ).toBe(false);
+    expect(samePack(shown, undefined)).toBe(false);
   });
 });

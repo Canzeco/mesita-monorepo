@@ -327,3 +327,29 @@ export function runningEnd(
   }
   return end.ends_at;
 }
+
+/** The day (UTC) an end date falls on; null when absent or unreadable. */
+function endDay(iso: string | undefined): string | null {
+  if (!iso) return null;
+  const ms = Date.parse(iso);
+  return Number.isNaN(ms) ? null : new Date(ms).toISOString().slice(0, 10);
+}
+
+/** Whether a fresh read still offers the pack the guest saw: same amount,
+ *  currency, availability, kind, and end date to the day. A first year's
+ *  end is now() + 365 days on the server, so it moves on every read and is
+ *  compared by day only. */
+export function samePack(
+  a: RefillPack | undefined,
+  b: RefillPack | undefined,
+): boolean {
+  return (
+    !!a &&
+    !!b &&
+    a.price_cents === b.price_cents &&
+    a.currency === b.currency &&
+    a.available === b.available &&
+    (a.kind ?? null) === (b.kind ?? null) &&
+    endDay(a.ends_at) === endDay(b.ends_at)
+  );
+}
