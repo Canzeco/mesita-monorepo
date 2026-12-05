@@ -22,6 +22,7 @@ import { readVoucherPlace, type VoucherPlace } from "./wallet.ts";
 import { flagOn } from "../core/flags.ts";
 import { phoneVerified, signInPhone } from "../consumers/sign-in-code.ts";
 import { readWelcomeAccount } from "../consumers/consumer-doc.ts";
+import { type CreditRoom, hasNoLine, roomPause } from "./credit-room.ts";
 
 export type PlaceBalance = {
   available_cents: number;
@@ -67,7 +68,9 @@ export type VoucherOffer = {
   vouchers_on_sale: boolean;
   /** Why vouchers_on_sale is false, or null when it is true: `off` (no
    *  voucher switched on), `stripe` (Stripe not charging, or card payments
-   *  off), `paused` (the admin pause), `limit` (the Credits Limit is reached). */
+   *  off), `paused` (the admin pause), `no_line` (no approved, live credit
+   *  line: the place cannot issue credit yet, MESITA-5744), `limit` (the
+   *  Credits Limit is reached: Sold out). */
   vouchers_paused: VouchersPaused;
   /** The one voucher a preview shows: PREVIEW_ORDER's first in `sell` (this
    *  guest's), or null (MESITA-5134). The fixed order: clients pick with
@@ -77,7 +80,8 @@ export type VoucherOffer = {
    *  previewVoucherOf; absent reads the fixed order. */
   preview_order?: PreviewOrderKey[];
   /** Each selling voucher under the place's Credits Limit: whether it fits
-   *  and how many fit in a basket (MESITA-5300). Null when the room is unknown. */
+   *  and how many fit in a basket (MESITA-5300). Null when the room is
+   *  unknown or the place has no live credit line (MESITA-5744). */
   stock: OfferStock | null;
   /** THE PLACE'S CREDIT, IN MONEY (Pato, 2026-12-04, Genesis B4, MESITA-5583:
    *  "show the place's available credit to the guest"; reverses MESITA-5300's
@@ -137,8 +141,11 @@ export function vouchersLeft(room: CreditRoom, lines: Record<MoneyVoucherKey, Vo
 /** THE STOCK THE GUEST SEES (MESITA-5300; MESITA-5583 took "few" out): a
  *  voucher that does not fit is Sold out; max_qty = what fits, within the
  *  basket cap. All the offers share one room, so a basket can
- *  still be refused as a whole (place_cap). Pure. */
+ *  still be refused as a whole (place_cap). A place with no live credit
+ *  line has no stock to count, never four Sold out (MESITA-5744): null, as
+ *  an unknown room. Pure. */
 export function offerStock(room: CreditRoom, lines: Record<MoneyVoucherKey, VoucherCatalogLine>): OfferStock | null {
+  if (hasNoLine(room)) return null;
   const left = vouchersLeft(room, lines);
   if (!left) return null;
   const out: OfferStock = {};
@@ -150,19 +157,21 @@ export function offerStock(room: CreditRoom, lines: Record<MoneyVoucherKey, Vouc
   return out;
 }
 
-export type VouchersPaused = "off" | "stripe" | "paused" | "limit" | null;
+/** MESITA-5744: `no_line` is a place with no approved, live credit line (it
+ *  cannot issue credit yet; the guest reads "No offers"), apart from `limit`
+ *  (its credit is used up; the guest reads "Sold out"). */
+export type VouchersPaused = "off" | "stripe" | "paused" | "no_line" | "limit" | null;
 
-/** Room under the place's Credits Limit: what guests hold now (money in
- *  flight included, wallet_place_outstanding) and the limit; null when the
- *  read failed (the buy door re-checks, so the page still offers). */
-export type CreditRoom = { outstandingCents: number; limitCents: number | null } | null;
+export type { CreditRoom };
 
 /** The one Prepay flag and its reason (MESITA-5134). Pure: `state` is
  *  moneyState's, `lines` the catalog in the place's currency. `off` when no
  *  voucher is switched on here (each is its own switch; Cashback never
  *  counts); `stripe` when one is but nothing sells (Stripe not charging,
- *  card payments off, the fee hold). Under the limit means the cheapest
- *  voucher on sale still fits. */
+ *  card payments off, the fee hold). Then the room (roomPause, the list
+ *  rows' rule too): `no_line` with no live credit line (MESITA-5744),
+ *  `limit` when the cheapest voucher on sale no longer fits. An unknown room
+ *  sells. */
 export function vouchersOnSale(
   state: { vouchers_on_sale: boolean; sell: readonly MoneyVoucherKey[]; unavailable: Partial<Record<MoneyVoucherKey, VoucherReason>> },
   paused: boolean,
@@ -174,13 +183,9 @@ export function vouchersOnSale(
     return { vouchers_on_sale: false, vouchers_paused: switchedOn ? "stripe" : "off" };
   }
   if (paused) return { vouchers_on_sale: false, vouchers_paused: "paused" };
-  if (room) {
-    const credits = state.sell.map((k) => lines[k].credit_cents);
-    const cheapest = credits.length ? Math.min(...credits) : 0;
-    if (room.limitCents === null || room.outstandingCents + cheapest > room.limitCents) {
-      return { vouchers_on_sale: false, vouchers_paused: "limit" };
-    }
-  }
+  const credits = state.sell.map((k) => lines[k].credit_cents);
+  const why = roomPause(room, credits.length ? Math.min(...credits) : 0);
+  if (why) return { vouchers_on_sale: false, vouchers_paused: why };
   return { vouchers_on_sale: true, vouchers_paused: null };
 }
 

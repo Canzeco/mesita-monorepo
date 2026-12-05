@@ -57,8 +57,10 @@ export type PlaceMoney = {
    *  absent (an older read) leaves `sell` to decide. */
   vouchers_on_sale?: boolean;
   /** Why vouchers_on_sale is false; `limit` (the place sold all its credit)
-   *  keeps the rows on show, each Sold out (MESITA-5300). */
-  vouchers_paused?: "off" | "stripe" | "paused" | "limit" | null;
+   *  keeps the rows on show, each Sold out (MESITA-5300); `no_line` (no
+   *  approved credit line: it cannot issue credit yet) is never Sold out
+   *  (MESITA-5744). */
+  vouchers_paused?: "off" | "stripe" | "paused" | "no_line" | "limit" | null;
   /** MESITA-5300: each voucher under the place's Credits Limit, whether it
    *  fits and how many fit; absent or null when unknown. No "few" since
    *  MESITA-5583 (an older answer's "few" reads as plenty). */

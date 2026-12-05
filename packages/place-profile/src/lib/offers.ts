@@ -112,7 +112,7 @@ export type OfferLockInput = {
   sell: readonly string[];
   unavailable: Partial<Record<string, VoucherReason>>;
   vouchers_on_sale?: boolean | null;
-  vouchers_paused?: "off" | "stripe" | "paused" | "limit" | null;
+  vouchers_paused?: "off" | "stripe" | "paused" | "no_line" | "limit" | null;
   stock?: Partial<Record<string, { state: "plenty" | "sold_out" }>> | null;
 };
 
@@ -134,9 +134,12 @@ export function offerReasonWord(reason: VoucherReason | undefined): string {
 /** Why this guest can't buy `key` here now, in one or two words; null when
  *  they can. Sold out first (MESITA-5300), then the guest's own reason, the
  *  owner's switch, the pause, then the place's. No read at all: the place
- *  doesn't sell yet. */
+ *  doesn't sell yet. NO CREDIT LINE IS NOT SOLD OUT (Pato, 2026-12-04,
+ *  Genesis B2 point 5, MESITA-5744): a place with no approved credit line
+ *  has sold nothing; every voucher reads the place's "Not at this place yet". */
 export function offerLockWord(m: OfferLockInput | null | undefined, key: MoneyVoucherKey): string | null {
   if (!m) return "Not at this place yet";
+  if (m.vouchers_on_sale === false && m.vouchers_paused === "no_line") return offerReasonWord(undefined);
   if ((m.vouchers_on_sale === false && m.vouchers_paused === "limit") || m.stock?.[key]?.state === "sold_out") return "Sold out";
   if (m.vouchers_on_sale !== false && m.sell.includes(key)) return null;
   const reason = m.unavailable[key];
