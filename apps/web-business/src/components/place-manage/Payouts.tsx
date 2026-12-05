@@ -103,7 +103,6 @@ function PayoutBones() {
   );
 }
 
-/** Stripe did not answer: the frame's failure tone, inside the card. */
 /** The read failed or Stripe did not answer: the shell's LoadFailed, inline in
  *  the flush card, with the server's words and Try again (MESITA-5946). */
 function PayoutsFailed({ message, retryHref, onRetry }: { message: string; retryHref?: string; onRetry?: () => void }) {
