@@ -5,7 +5,11 @@
 // on Business › Offers: Off, MX$20, MX$50 or MX$100 (place_settings
 // .post_reward_cents, Off by default). After the bill closes, the waiter's
 // Receipt shows "Posted a Story": the guest shows a public Story that tags
-// the place, and the waiter is the check (no AI, no Meta webhook). The tick
+// the place, and the waiter is the check (no AI, no Meta webhook). A scan
+// token is no proof of a waiter (the guest can mint one from their own QR or
+// bill), so the tick counts only from the phone that sent this bill (its
+// token's hash is the bill's staff_key_hash) on a bill a waiter's code
+// handled (waiter_code_id). The tick
 // (service-bill-story → pay_bill_story_reward) writes one `story` credit at
 // the place through the ledger, landing 3 hours after the bill closed. Once
 // per bill, once per guest per place per day, within the place's credit
@@ -161,7 +165,7 @@ export function storyWindowOpen(paidAt: string | null, nowMs: number): boolean {
  *  shows no tick (the tap would be refused by the database anyway). */
 export async function readBillStory(
   admin: SupabaseClient,
-  b: Pick<BillRow, "id" | "place_id" | "status" | "paid_at" | "currency">,
+  b: Pick<BillRow, "id" | "place_id" | "status" | "paid_at" | "currency" | "waiter_code_id">,
   nowMs: number,
 ): Promise<BillStory> {
   if (b.status !== "paid" || !storyCurrencyOk(b.currency)) return null;
@@ -173,7 +177,8 @@ export async function readBillStory(
     if (done && typeof done.amount_cents === "number") {
       return { state: "done", amount_cents: done.amount_cents, available_at: typeof done.available_at === "string" ? done.available_at : null };
     }
-    if (!storyWindowOpen(b.paid_at, nowMs)) return null;
+    // No waiter's code on the bill: the tick would be refused code_needed.
+    if (!b.waiter_code_id || !storyWindowOpen(b.paid_at, nowMs)) return null;
     const cents = await readStoryReward(admin, b.place_id);
     return cents === null ? null : { state: "can", amount_cents: cents, available_at: null };
   } catch (err) {
@@ -186,6 +191,8 @@ export async function readBillStory(
 const STORY_REFUSALS: Record<string, [number, string]> = {
   not_available: [404, "Story Reward is not on yet"],
   gone: [404, "This bill is gone"],
+  not_this_phone: [403, "Tick it on the phone that sent this bill"],
+  code_needed: [409, "No waiter's code on this bill: no Story Reward"],
   not_paid: [409, "Close the bill first"],
   too_late: [409, "Too late for a Story Reward on this bill"],
   reward_off: [409, "This place has no Story Reward"],
@@ -218,6 +225,8 @@ export async function billStoryDoor(
   const r = await callTabRpc(admin, "pay_bill_story_reward", {
     p_bill_id: bill.id,
     p_place_id: staff.placeId,
+    // The phone this token names: the database pays only the one that sent the bill.
+    p_key_hash: staff.keyHash,
     // The server's own time, never a client's.
     p_now: new Date(nowMs).toISOString(),
   });

@@ -7,14 +7,17 @@
 --   · once per bill (a replay answers the first), once per guest per place
 --     per day (the place's day), never past 3 hours, never with the setting
 --     Off or Mesita's vouchers off, never outside MXN, never beyond the
---     place's credit lines, never for another place's bill.
+--     place's credit lines, never for another place's bill;
+--   · only from the phone that sent the bill (p_key_hash = staff_key_hash),
+--     never a token the guest minted on another phone, and only on a bill a
+--     waiter's code handled.
 -- Two ticks at once are in story_reward_concurrent.test.sql.
 
 begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(30);
+select plan(33);
 
 -- The place, in Mexico City's day, with one approved MX$150 line.
 insert into public.places (id, slug, status, content_status, currency, name, timezone) values
@@ -34,6 +37,11 @@ on conflict (place_id) do nothing;
 update public.place_settings set post_reward_cents = 5000
  where place_id in ('00000000-0000-4000-8000-000000005960', '00000000-0000-4000-8000-000000015960');
 
+-- One waiter's code at each place.
+insert into public.place_waiter_codes (id, place_id, name, code_hash) values
+  ('00000000-0000-4000-8000-0000000c5960', '00000000-0000-4000-8000-000000005960', 'Beto', repeat('c', 64)),
+  ('00000000-0000-4000-8000-0000001c5960', '00000000-0000-4000-8000-000000015960', 'Ana', repeat('c', 64));
+
 create function pg_temp.guest(p_n integer) returns uuid language sql as $$
   select ('00000000-0000-4000-8000-0000' || lpad(p_n::text, 4, '0') || '5960')::uuid; $$;
 insert into auth.users (id) select pg_temp.guest(g) from generate_series(1, 2) g;
@@ -43,23 +51,27 @@ on conflict do nothing;
 -- A bill of guest p_n at the place, in the status given, paid at p_paid.
 create function pg_temp.bill(p_n integer, p_status text, p_paid timestamptz,
                              p_place uuid default '00000000-0000-4000-8000-000000005960',
-                             p_currency text default 'mxn') returns uuid language plpgsql as $$
+                             p_currency text default 'mxn', p_coded boolean default true) returns uuid language plpgsql as $$
 declare v uuid := gen_random_uuid();
 begin
   insert into public.pay_bills (id, consumer_id, place_id, livemode, currency, status, bill_cents, quote,
-                                staff_key_hash, expires_at, deadline_at, tender, cash_cents, paid_at, created_at)
+                                staff_key_hash, waiter_code_id, expires_at, deadline_at, tender, cash_cents, paid_at, created_at)
   values (v, pg_temp.guest(p_n), p_place, false, p_currency, p_status,
           case when p_status = 'paid' then 30000 end,
           case when p_status = 'paid' then '{}'::jsonb end,
-          repeat('d', 64), coalesce(p_paid, now()) + interval '10 minutes', coalesce(p_paid, now()) + interval '10 minutes',
+          repeat('d', 64),
+          case when p_coded then (select c.id from public.place_waiter_codes c where c.place_id = p_place) end,
+          coalesce(p_paid, now()) + interval '10 minutes', coalesce(p_paid, now()) + interval '10 minutes',
           case when p_status = 'paid' then 'cash' end,
           case when p_status = 'paid' then 30000 end,
           p_paid, coalesce(p_paid, now()) - interval '5 minutes');
   return v;
 end $$;
+-- The tick, from the phone that sent the bill unless p_phone says otherwise.
 create function pg_temp.tick(p_bill uuid, p_now timestamptz default now(),
-                             p_place uuid default '00000000-0000-4000-8000-000000005960') returns jsonb language sql as $$
-  select public.pay_bill_story_reward(p_bill, p_place, p_now); $$;
+                             p_place uuid default '00000000-0000-4000-8000-000000005960',
+                             p_phone text default repeat('d', 64)) returns jsonb language sql as $$
+  select public.pay_bill_story_reward(p_bill, p_place, p_phone, p_now); $$;
 create function pg_temp.code(p jsonb) returns text language sql as $$
   select coalesce(p->>'outcome', p->>'code'); $$;
 -- count|sum of the guest's story credits at the place.
@@ -82,7 +94,8 @@ insert into s values
   ('old', pg_temp.bill(2, 'paid', now() - interval '3 days')),
   ('late', pg_temp.bill(2, 'paid', now() - interval '4 hours')),
   ('usd', pg_temp.bill(2, 'paid', now() - interval '2 days', p_currency => 'usd')),
-  ('noline', pg_temp.bill(2, 'paid', now() - interval '10 minutes', '00000000-0000-4000-8000-000000015960'));
+  ('noline', pg_temp.bill(2, 'paid', now() - interval '10 minutes', '00000000-0000-4000-8000-000000015960')),
+  ('nocode', pg_temp.bill(2, 'paid', now() - interval '10 minutes', p_coded => false));
 
 -- ── Flag off: nothing pays ──
 select pg_temp.flag(false);
@@ -96,6 +109,13 @@ select ok(internal.story_reward_on(), 'the flag reads on');
 select is((select pg_temp.code(pg_temp.tick(id)) from s where k = 'open'), 'not_paid', 'an open bill earns nothing yet');
 select is((select pg_temp.code(pg_temp.tick(id, p_place => '00000000-0000-4000-8000-000000015960')) from s where k = 'paid'),
   'gone', 'another place''s scan token cannot tick this bill');
+
+select is((select pg_temp.code(pg_temp.tick(id, p_phone => repeat('e', 64))) from s where k = 'paid'),
+  'not_this_phone', 'a token minted on another phone (the guest''s own sign-in) cannot tick the bill');
+select is((select pg_temp.code(pg_temp.tick(id, p_phone => null)) from s where k = 'paid'),
+  'not_this_phone', 'nor a tick that names no phone');
+select is((select pg_temp.code(pg_temp.tick(id)) from s where k = 'nocode'), 'code_needed',
+  'a bill no waiter''s code handled earns nothing');
 
 select is((select pg_temp.tick(id) - 'available_at' from s where k = 'paid'),
   '{"ok": true, "outcome": "rewarded", "amount_cents": 5000}'::jsonb, 'a paid bill earns the place''s MX$50');
@@ -152,8 +172,8 @@ select throws_ok(
 select throws_ok(
   $q$update public.place_settings set post_reward_cents = 3000 where place_id = '00000000-0000-4000-8000-000000005960'$q$,
   '23514', null, 'the setting is Off, MX$20, MX$50 or MX$100 only');
-select ok(not has_function_privilege('authenticated', 'public.pay_bill_story_reward(uuid, uuid, timestamptz)', 'execute')
-          and not has_function_privilege('anon', 'public.pay_bill_story_reward(uuid, uuid, timestamptz)', 'execute'),
+select ok(not has_function_privilege('authenticated', 'public.pay_bill_story_reward(uuid, uuid, text, timestamptz)', 'execute')
+          and not has_function_privilege('anon', 'public.pay_bill_story_reward(uuid, uuid, text, timestamptz)', 'execute'),
   'only the service role ticks');
 
 select * from finish();

@@ -151,6 +151,7 @@
     "currency_unsupported": "Story Reward runs in Mexican pesos only for now.",
     "already_today": "This guest already earned today's Story Reward here.",
     "no_room": "This place can't give more credit right now.",
+    "not_this_phone": "Tick it on the phone that sent this bill.",
     "refused": "That did not go through. Try again."
   },
   "home": {

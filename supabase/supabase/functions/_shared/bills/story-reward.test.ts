@@ -4,7 +4,7 @@
 // ticks at once) is pinned in story_reward.test.sql and
 // story_reward_concurrent.test.sql.
 
-import { assertEquals, assertRejects } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import {
   billStoryDoor,
@@ -20,6 +20,10 @@ import {
   storyWindowOpen,
 } from "./story-reward.ts";
 import { mintScanToken } from "./scan-token.ts";
+import { staffDeviceHash } from "./staff.ts";
+
+/** The phone hash a scan token names (its jti, hashed as billStaff does). */
+const phoneOf = (token: string) => staffDeviceHash(token.split(".")[3]);
 
 const KEY = "test-service-key-5960";
 const PLACE = "00000000-0000-4000-8000-000000005960";
@@ -140,8 +144,21 @@ Deno.test("the door: on, the tick goes to the database with the server's time an
   const body = { bill_id: BILL_ID, place_id: PLACE, staff_token: await mintScanToken(KEY, PLACE, NOW), p_now: "1999-01-01T00:00:00Z" };
   const db = fakeDb({ flag: true, reward: 5000 });
   const r = await quiet(() => billStoryDoor(db.admin, KEY, body, NOW));
-  assertEquals(db.rpcs, [{ fn: "pay_bill_story_reward", args: { p_bill_id: BILL_ID, p_place_id: PLACE, p_now: new Date(NOW).toISOString() } }]);
+  assertEquals(db.rpcs, [{ fn: "pay_bill_story_reward", args: { p_bill_id: BILL_ID, p_place_id: PLACE, p_key_hash: await phoneOf(body.staff_token), p_now: new Date(NOW).toISOString() } }]);
   assertEquals(r, { status: 200, body: { ok: true, outcome: "rewarded", story: { state: "done", amount_cents: 5000, available_at: "2026-12-05T22:00:00Z" } } });
+});
+
+Deno.test("the door: a token minted on another phone (a guest's bill_id sign-in) names its own phone, and the database refuses it", async () => {
+  // The waiter's phone sent the bill; the guest mints a second token for the
+  // same place (service-sign-in by bill_id or their own QR). Each token names
+  // a different phone: the tick carries the caller's, never the bill's.
+  const waiter = await mintScanToken(KEY, PLACE, NOW);
+  const guest = await mintScanToken(KEY, PLACE, NOW);
+  assert((await phoneOf(waiter)) !== (await phoneOf(guest)));
+  const db = fakeDb({ flag: true, reward: 10000, rpc: { ok: false, code: "not_this_phone" } });
+  const r = await quiet(() => billStoryDoor(db.admin, KEY, { bill_id: BILL_ID, place_id: PLACE, staff_token: guest }, NOW));
+  assertEquals(db.rpcs[0].args.p_key_hash, await phoneOf(guest));
+  assertEquals(r, { status: 403, body: { ok: false, code: "not_this_phone", error: "Tick it on the phone that sent this bill" } });
 });
 
 Deno.test("the door: another place's bill is gone and never reaches the database", async () => {
@@ -153,7 +170,7 @@ Deno.test("the door: another place's bill is gone and never reaches the database
 
 Deno.test("the door: every refusal of the database keeps its code, with the waiter's sentence", async () => {
   const body = { bill_id: BILL_ID, place_id: PLACE, staff_token: await mintScanToken(KEY, PLACE, NOW) };
-  for (const code of ["not_paid", "too_late", "reward_off", "currency_unsupported", "already_today", "no_room"]) {
+  for (const code of ["code_needed", "not_paid", "too_late", "reward_off", "currency_unsupported", "already_today", "no_room"]) {
     const db = fakeDb({ flag: true, reward: 5000, rpc: { ok: false, code } });
     const r = await quiet(() => billStoryDoor(db.admin, KEY, body, NOW));
     assertEquals([r.status, r.body.code, r.body.ok], [409, code, false]);
@@ -163,7 +180,7 @@ Deno.test("the door: every refusal of the database keeps its code, with the wait
 });
 
 Deno.test("the waiter's read: no story while the flag is off, on an unpaid bill, past the window, Off, or not MXN", async () => {
-  const paid = { id: BILL_ID, place_id: PLACE, status: "paid" as const, paid_at: PAID, currency: "mxn" };
+  const paid = { id: BILL_ID, place_id: PLACE, status: "paid" as const, paid_at: PAID, currency: "mxn", waiter_code_id: "w" };
   const off = fakeDb({ flag: false, reward: 5000 });
   assertEquals(await readBillStory(off.admin, paid, NOW), null);
   assertEquals(off.reads, ["app_config"], "flag off: nothing past the flag is read");
@@ -172,11 +189,12 @@ Deno.test("the waiter's read: no story while the flag is off, on an unpaid bill,
   assertEquals(sent.reads, [], "an unpaid bill reads nothing");
   assertEquals(await readBillStory(fakeDb({ flag: true, reward: 5000 }).admin, { ...paid, currency: "usd" }, NOW), null);
   assertEquals(await readBillStory(fakeDb({ flag: true, reward: null }).admin, paid, NOW), null);
+  assertEquals(await readBillStory(fakeDb({ flag: true, reward: 5000 }).admin, { ...paid, waiter_code_id: null }, NOW), null, "no waiter's code: no tick offered");
   assertEquals(await readBillStory(fakeDb({ flag: true, reward: 5000 }).admin, paid, Date.parse(PAID) + 3 * 3600_000), null);
 });
 
 Deno.test("the waiter's read: can with the place's amount, done once the bill earned it (even past the window)", async () => {
-  const paid = { id: BILL_ID, place_id: PLACE, status: "paid" as const, paid_at: PAID, currency: "mxn" };
+  const paid = { id: BILL_ID, place_id: PLACE, status: "paid" as const, paid_at: PAID, currency: "mxn", waiter_code_id: "w" };
   assertEquals(await readBillStory(fakeDb({ flag: true, reward: 10000 }).admin, paid, NOW), { state: "can", amount_cents: 10000, available_at: null });
   const done = { amount_cents: 2000, available_at: "2026-12-05T22:00:00Z" };
   assertEquals(await readBillStory(fakeDb({ flag: true, reward: 10000, done }).admin, paid, NOW + 9 * 3600_000), { state: "done", ...done });

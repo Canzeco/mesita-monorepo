@@ -105,6 +105,10 @@ update public.app_config
    set feature_flags = coalesce(feature_flags, '{}'::jsonb) || '{"story_reward": true}'::jsonb
  where id = 1;
 select ok(internal.story_reward_on(), 'the flag is on for the run');
+-- One waiter's code at each place: the tick pays only a coded bill.
+insert into public.place_waiter_codes (place_id, name, code_hash) values
+  ('00000000-0000-4000-8000-000000055960', 'Beto', repeat('c', 64)),
+  ('00000000-0000-4000-8000-000000065960', 'Ana', repeat('c', 64));
 
 create function pg_temp.guest(p_n integer) returns uuid language sql as $$
   select ('00000000-0000-4000-8000-0000' || (9000 + p_n)::text || '5960')::uuid; $$;
@@ -117,16 +121,16 @@ create function pg_temp.bill(p_n integer, p_place uuid default '00000000-0000-40
 declare v uuid := gen_random_uuid();
 begin
   insert into public.pay_bills (id, consumer_id, place_id, livemode, currency, status, bill_cents, quote,
-                                staff_key_hash, expires_at, deadline_at, tender, cash_cents, paid_at, created_at)
+                                staff_key_hash, waiter_code_id, expires_at, deadline_at, tender, cash_cents, paid_at, created_at)
   values (v, pg_temp.guest(p_n), p_place, false, 'mxn', 'paid', 30000, '{}'::jsonb,
-          repeat('d', 64), now() + interval '5 minutes', now() + interval '5 minutes', 'cash', 30000,
+          repeat('d', 64), (select c.id from public.place_waiter_codes c where c.place_id = p_place), now() + interval '5 minutes', now() + interval '5 minutes', 'cash', 30000,
           now() - interval '1 minute', now() - interval '6 minutes');
   return v;
 end $$;
 
 -- ── The call, as text another session runs ──
 create function pg_temp.tick(p_bill uuid) returns text language sql as $$
-  select format('select public.pay_bill_story_reward(%L, place_id) from public.pay_bills where id = %L', p_bill, p_bill); $$;
+  select format('select public.pay_bill_story_reward(%L, place_id, staff_key_hash) from public.pay_bills where id = %L', p_bill, p_bill); $$;
 
 create function pg_temp.hang_up() returns void language plpgsql as $$
 declare c text;

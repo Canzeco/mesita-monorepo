@@ -3,7 +3,11 @@
 -- A place sets a Story Reward: Off, MX$20, MX$50 or MX$100 (Off by default).
 -- After a bill closes, the waiter ticks "Posted a Story" when the guest shows
 -- a public Story that tags the place; the waiter is the check (no AI, no Meta
--- webhook). The guest gets that fixed credit at the place through the credit
+-- webhook). The check is real only when the guest cannot tick for themselves:
+-- a scan token alone can be minted by the guest (their own QR, their own
+-- bill), so the tick must come from the phone that sent this bill
+-- (pay_bills.staff_key_hash) and the bill must carry a waiter's code
+-- (pay_bills.waiter_code_id), which a guest does not hold. The guest gets that fixed credit at the place through the credit
 -- ledger, landing 3 hours after the bill closed. One per guest per place per
 -- day (the place's own day). No follower minimum. Nothing else earns it.
 --
@@ -124,12 +128,14 @@ comment on function internal.story_reward_on() is
 revoke all on function internal.story_reward_on() from public, anon, authenticated;
 
 -- ── The waiter's tick ───────────────────────────────────────────────────────
--- service-bill-story calls it with the bill and the scan token's place.
--- Answers, in this order:
+-- service-bill-story calls it with the bill, the scan token's place and the
+-- token's phone hash. Answers, in this order:
 --   not_available   the flag is off (nothing is read)
 --   gone            no such bill, or another place's
+--   not_this_phone  the phone is not the one that sent this bill
 --   { ok, outcome: 'already' }   this bill was rewarded before: the same answer
 --   not_paid        the bill is not closed
+--   code_needed     no waiter's code handled this bill
 --   too_late        3 hours after the bill closed (the credit would land now)
 --   reward_off      the place's Story Reward is Off, or Mesita holds its
 --                   vouchers off (a closed place included)
@@ -144,6 +150,7 @@ revoke all on function internal.story_reward_on() from public, anon, authenticat
 create or replace function public.pay_bill_story_reward(
   p_bill_id uuid,
   p_place_id uuid,
+  p_key_hash text,
   p_now timestamptz default now())
 returns jsonb
 language plpgsql
@@ -169,6 +176,9 @@ begin
   if not found or b.place_id is distinct from p_place_id then
     return jsonb_build_object('ok', false, 'code', 'gone');
   end if;
+  if p_key_hash is null or b.staff_key_hash is null or b.staff_key_hash <> p_key_hash then
+    return jsonb_build_object('ok', false, 'code', 'not_this_phone');
+  end if;
 
   perform public.wallet_lock(b.consumer_id, b.place_id);
   perform pg_advisory_xact_lock(hashtextextended('wallet_purchase_cap:' || b.place_id::text, 0));
@@ -182,6 +192,9 @@ begin
   select * into b from public.pay_bills where id = p_bill_id for share;
   if b.status <> 'paid' or b.paid_at is null then
     return jsonb_build_object('ok', false, 'code', 'not_paid');
+  end if;
+  if b.waiter_code_id is null then
+    return jsonb_build_object('ok', false, 'code', 'code_needed');
   end if;
   v_at := b.paid_at + interval '3 hours';
   if p_now >= v_at then
@@ -228,8 +241,8 @@ begin
 end
 $function$;
 
-comment on function public.pay_bill_story_reward(uuid, uuid, timestamptz) is
-  'MESITA-5960: the waiter''s "Posted a Story" tick on a closed bill. Behind the flag story_reward. Writes one story credit (the place''s post_reward_cents, MXN) landing 3 hours after the bill closed, once per bill and once per guest per place per day, within the place''s credit lines. Service role only.';
+comment on function public.pay_bill_story_reward(uuid, uuid, text, timestamptz) is
+  'MESITA-5960: the waiter''s "Posted a Story" tick on a closed bill, from the phone that sent it (p_key_hash = staff_key_hash), on a bill a waiter''s code handled. Behind the flag story_reward. Writes one story credit (the place''s post_reward_cents, MXN) landing 3 hours after the bill closed, once per bill and once per guest per place per day, within the place''s credit lines. Service role only.';
 
-revoke all on function public.pay_bill_story_reward(uuid, uuid, timestamptz) from public, anon, authenticated;
-grant execute on function public.pay_bill_story_reward(uuid, uuid, timestamptz) to service_role;
+revoke all on function public.pay_bill_story_reward(uuid, uuid, text, timestamptz) from public, anon, authenticated;
+grant execute on function public.pay_bill_story_reward(uuid, uuid, text, timestamptz) to service_role;

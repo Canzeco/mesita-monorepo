@@ -151,6 +151,7 @@
     "currency_unsupported": "A recompensa por story funciona só em pesos mexicanos por enquanto.",
     "already_today": "Este cliente já ganhou hoje a recompensa por story aqui.",
     "no_room": "Este lugar não pode dar mais crédito agora.",
+    "not_this_phone": "Marque no celular que enviou esta conta.",
     "refused": "Não deu certo. Tente de novo."
   },
   "home": {

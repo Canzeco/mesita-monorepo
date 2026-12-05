@@ -195,8 +195,10 @@ export const checkCode = (staff: Staff, bill_id: string, code: string) =>
 
 /** MESITA-5960: the waiter's "Posted a Story" tick on a closed bill
  *  (service-bill-story). The guest showed a public Story tagging the place;
- *  the waiter is the check. ok: rewarded | already, with the bill's story.
- *  409 not_paid | too_late | reward_off | currency_unsupported |
- *  already_today | no_room; 404 not_available: the flag is off. */
+ *  the waiter is the check: only the phone that sent the bill, on a bill a
+ *  waiter's code handled. ok: rewarded | already, with the bill's story.
+ *  403 not_this_phone; 409 code_needed | not_paid | too_late | reward_off |
+ *  currency_unsupported | already_today | no_room; 404 not_available: the
+ *  flag is off. */
 export const tickStory = (staff: Staff, bill_id: string) =>
   call<{ outcome: string; story: BillStory }>("service-bill-story", { ...keyed(staff), bill_id }, "Couldn't save the Story. Try again.");
