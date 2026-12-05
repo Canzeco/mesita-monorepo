@@ -223,7 +223,8 @@ export async function listCatalog(
     }));
     // The tile's voucher line (MESITA-3312), two reads for the page; every
     // offer the place sells, whoever looks (MESITA-4292).
-    // Home's like bar (MESITA-5226): the page's likers, beside the vouchers.
+    // Home's likes preview (MESITA-5226, MESITA-5601): each place's stored top
+    // three likers, the lead's first name and the stored total, beside the vouchers.
     const [fillPlaces, fillLikes] = await Promise.all([
       withVouchersUpTo(admin, filled.places),
       readRecentLikers(admin, filled.places.map((p) => p.id), { requestId, mode }),

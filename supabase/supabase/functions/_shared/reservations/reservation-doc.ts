@@ -225,6 +225,8 @@ export type ReservationAttempt = {
   outcome?: string | null;
   /** The agent's summary of the conversation, from ElevenLabs. */
   summary?: string | null;
+  /** A booking row from before the guest's last reschedule (call-log.ts). */
+  earlier_round?: boolean;
 };
 
 export type ReservationDoc = {
@@ -532,7 +534,8 @@ function isReservationAttempt(v: unknown): v is ReservationAttempt {
     (o.duration_secs === undefined || o.duration_secs === null ||
       (typeof o.duration_secs === "number" && Number.isFinite(o.duration_secs) && o.duration_secs >= 0)) &&
     (o.outcome === undefined || o.outcome === null || typeof o.outcome === "string") &&
-    (o.summary === undefined || o.summary === null || typeof o.summary === "string")
+    (o.summary === undefined || o.summary === null || typeof o.summary === "string") &&
+    (o.earlier_round === undefined || typeof o.earlier_round === "boolean")
   );
 }
 

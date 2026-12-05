@@ -45,7 +45,10 @@ export const CALL_FIELDS: Readonly<Record<string, readonly [CallKind, string]>> 
 
 /** decision (MESITA-5451): the ticket's one "what happened last" line is
  *  written onto each call the same patch touches (the booking call when it
- *  touches none) and read back as the newest call's note. */
+ *  touches none). It is read back as the booking call's note, the line that
+ *  says where the booking stands (MESITA-5654): a reminder or a notice
+ *  skipped later never replaces it. A ticket whose booking call has no note
+ *  reads the newest note of its other calls. */
 export const NOTE_FIELD = "last_call_state";
 
 /** Flat field → reservation_changes column. change_state "none" = no row. */
@@ -217,7 +220,7 @@ export function legsOf(
   const noted = calls
     .filter((c) => c.note !== null && c.note !== undefined)
     .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
-  out[NOTE_FIELD] = noted[0]?.note ?? null;
+  out[NOTE_FIELD] = (noted.find((c) => c.kind === "attempt") ?? noted[0])?.note ?? null;
   const latest = [...changes].sort((a, b) =>
     b.proposed_at.localeCompare(a.proposed_at) || b.id.localeCompare(a.id)
   )[0];

@@ -11,6 +11,10 @@ on:
       - "apps/*/public/brand/**"
       - "apps/mobile-consumer/src/generated/brand.ts"
       - "scripts/sync-brand.ts"
+      # The typography decision is checked against what each app loads: the
+      # families of its root layout and the sizes of its type-* roles.
+      - "apps/*/src/app/layout.tsx"
+      - "apps/*/src/lib/type-roles.ts"
       # The PNG, PDF and favicon exports are read back for their colours.
       - "scripts/check-brand-raster.ts"
       - "scripts/check-brand-raster.test.ts"
@@ -56,6 +60,8 @@ jobs:
               - 'apps/*/public/brand/**'
               - 'apps/mobile-consumer/src/generated/brand.ts'
               - 'scripts/sync-brand.ts'
+              - 'apps/*/src/app/layout.tsx'
+              - 'apps/*/src/lib/type-roles.ts'
               - 'scripts/check-brand-raster.ts'
               - 'scripts/check-brand-raster.test.ts'
               - 'scripts/render-brand-raster.mjs'
