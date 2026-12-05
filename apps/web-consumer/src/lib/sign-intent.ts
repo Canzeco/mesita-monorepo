@@ -27,26 +27,37 @@ export function signActionFromNext(raw: string | null | undefined): SignAction {
   return "plain";
 }
 
-/** The Sign headline and line for an action. */
+/** The Sign headline and line for an action, in English and as their
+ *  catalog keys (MESITA-5819): the page reads the keys in the sign-in
+ *  language; `headline` and `title` stay the English words. */
 export function signIntentFromNext(raw: string | null | undefined): {
   action: SignAction;
   headline: string;
   title: string | undefined;
+  headlineKey: string;
+  titleKey: string | undefined;
 } {
   const action = signActionFromNext(raw);
+  const words = (headline: string, title: string | undefined, key: string) => ({
+    action,
+    headline,
+    title,
+    headlineKey: `signIn.intent.${key}.headline`,
+    titleKey: title ? `signIn.intent.${key}.title` : undefined,
+  });
   switch (action) {
     case "reserve":
-      return { action, headline: "Sign in to book", title: "Your table is one step away." };
+      return words("Sign in to book", "Your table is one step away.", "reserve");
     case "offers":
-      return { action, headline: "Sign in to buy this offer", title: undefined };
+      return words("Sign in to buy this offer", undefined, "offers");
     case "place":
-      return { action, headline: "Sign in to save places", title: undefined };
+      return words("Sign in to save places", undefined, "place");
     case "social":
-      return { action, headline: "Sign in to see people", title: undefined };
+      return words("Sign in to see people", undefined, "social");
     // THE PROMISE, PLAIN (Pato, 2026-11-30, MESITA-5343: "'Your table is
     // waiting' is shit. just mention: Discover your next favorite place"),
     // as the phone app's HEADLINE. A quote under MESITA-5334 before.
     default:
-      return { action, headline: "Discover your next favorite place.", title: undefined };
+      return words("Discover your next favorite place.", undefined, "plain");
   }
 }

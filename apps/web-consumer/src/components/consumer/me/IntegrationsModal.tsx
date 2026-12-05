@@ -17,6 +17,7 @@ import { PushLink } from "@/components/consumer/nav/PushLink";
 import { AssistantMarksRow } from "@/components/shared/assistant-marks";
 import { CalendarMarksRow } from "@/components/shared/calendar-marks";
 import { href } from "@/lib/routes/href";
+import { useT } from "@/i18n/useT";
 
 const ROW_CLASS = "flex w-full items-center gap-3 px-4 py-3 text-left";
 const MARK_SIZE = 28;
@@ -35,6 +36,7 @@ function RowBody({ icon, title, sub, marks }: { icon: ReactNode; title: ReactNod
 }
 
 export function IntegrationsModal() {
+  const t = useT();
   return (
     <MeScreen title="Integrations">
       <SettingsGroup>
@@ -45,7 +47,7 @@ export function IntegrationsModal() {
           <RowBody
             icon={<CalendarDays className="h-[18px] w-[18px]" />}
             title="Calendar"
-            sub="Google, Apple or Outlook"
+            sub={t("me.integrations.calendarSub")}
             marks={<CalendarMarksRow size={MARK_SIZE} />}
           />
           <ChevronRight className="text-muted-foreground h-4 w-4 shrink-0" aria-hidden />
@@ -62,7 +64,7 @@ export function IntegrationsModal() {
                 </span>
               </>
             }
-            sub="ChatGPT or Claude"
+            sub={t("me.integrations.mcpSub")}
             marks={<AssistantMarksRow size={MARK_SIZE} />}
           />
           {/* The arrow's width, so both rows' marks end on one line. */}

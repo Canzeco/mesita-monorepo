@@ -137,7 +137,9 @@ import { DestGrid, type DestShape } from "./profile-sections";
 export type HubTile = {
   Icon: LucideIcon;
   title: string;
-  /** THREE WORDS OR FEWER (profile-sections.tsx). */
+  /** THREE WORDS OR FEWER (profile-sections.tsx), as its catalog key
+   *  (MESITA-5819): the tile reads it in the guest's language; the title
+   *  stays English, it names the page. */
   summary: string;
   href: string;
   /** Opens nothing yet: a Soon pill, no link (Plan, MESITA-3855). */
@@ -154,7 +156,7 @@ export const ME_HUB_GRID: readonly HubTile[] = [
   {
     Icon: CircleCheck,
     title: "Welcome",
-    summary: "Three to finish",
+    summary: "me.hub.welcome",
     href: href("meWelcome"),
   },
   // PATO'S ORDER (2026-11-30, MESITA-5346: "Profile Saved / Phone Instagram
@@ -169,7 +171,7 @@ export const ME_HUB_GRID: readonly HubTile[] = [
   {
     Icon: UserRound,
     title: "Profile",
-    summary: "Name and photo",
+    summary: "me.hub.profile",
     href: href("meProfile"),
   },
   // SAVED, ITS OWN PAGE (Pato, 2026-12-01, MESITA-5373: "when i click
@@ -178,7 +180,7 @@ export const ME_HUB_GRID: readonly HubTile[] = [
   {
     Icon: Heart,
     title: "Saved",
-    summary: "Places you saved",
+    summary: "me.hub.saved",
     href: href("meSaved"),
   },
   // PHONE, ITS OWN CELL AND PAGE (Pato, 2026-11-30, MESITA-5346: "phone
@@ -186,7 +188,7 @@ export const ME_HUB_GRID: readonly HubTile[] = [
   {
     Icon: Phone,
     title: "Phone",
-    summary: "Add and verify",
+    summary: "me.hub.phone",
     href: href("mePhone"),
   },
   // INSTAGRAM BACK (MESITA-5223; beside Profile since MESITA-2080, gone with
@@ -194,7 +196,7 @@ export const ME_HUB_GRID: readonly HubTile[] = [
   {
     Icon: Instagram,
     title: "Instagram",
-    summary: "Your account",
+    summary: "me.hub.instagram",
     href: href("meInstagram"),
   },
   // METHOD (Pato, 2026-11-29, MESITA-5223; "Card" since MESITA-4742): the
@@ -203,28 +205,28 @@ export const ME_HUB_GRID: readonly HubTile[] = [
   {
     Icon: CreditCard,
     title: "Method",
-    summary: "Ways to pay",
+    summary: "me.hub.method",
     href: href("meMethods"),
   },
   // The Notifications cell wears the red dot (MESITA-3717).
   {
     Icon: Bell,
     title: "Notifications",
-    summary: "Bookings and updates",
+    summary: "me.hub.notifications",
     href: href("meNotifications"),
   },
   // Every transaction: Visit, Voucher, Gift, Refund (MESITA-3885).
   {
     Icon: Ticket,
     title: "Tickets",
-    summary: "Every transaction",
+    summary: "me.hub.tickets",
     href: href("meTicketsVisits"),
   },
   // PLAN (MESITA-3870): Free or Mesita One. A GEM, NOT A CARD (MESITA-4706).
   {
     Icon: Gem,
     title: "Plan",
-    summary: "Free or Mesita One",
+    summary: "me.hub.plan",
     href: href("mePlan"),
   },
 ];
@@ -234,7 +236,7 @@ export const ME_HUB_GRID: readonly HubTile[] = [
 export const ME_HUB_SETTINGS: HubTile = {
   Icon: SettingsIcon,
   title: "Settings",
-  summary: "Language, account",
+  summary: "me.hub.settings",
   href: href("meSettings"),
 };
 
@@ -272,7 +274,7 @@ export function meHubGrid(welcomeDone: boolean): readonly HubTile[] {
 export const ME_HUB_PARTNERS: HubTile = {
   Icon: HandCoins,
   title: "Partners",
-  summary: "Earn 30% commission",
+  summary: "mePartners.hubSummary",
   href: href("mePartners"),
 };
 

@@ -17,6 +17,7 @@ import {
 } from "@/components/consumer/notification-row";
 import { ActivityRowsSkeleton } from "@/components/consumer/activity/ActivityRow";
 import { EmptyState } from "@/components/shared";
+import { useT } from "@/i18n/useT";
 import { newestNotificationAt, useNotificationsFreshOnOpen } from "./use-unseen-notifications";
 
 // Notifications is YOUR activity and nothing else (Pato, 2026-08-17): an
@@ -58,6 +59,7 @@ export function NotificationsList() {
   // A notification heard live since then (MESITA-5794) drops the kept rows
   // on open; once open, the list stays as it is until reload.
   useNotificationsFreshOnOpen();
+  const t = useT();
   const getSupabase = useLazyBrowserSupabase();
   const query = useCachedQuery(
     NOTIFICATIONS_KEY,
@@ -66,7 +68,7 @@ export function NotificationsList() {
   );
   const rows: ConsumerNotification[] = query.data ?? [];
   const loading = query.loading;
-  const error = query.error ? "Couldn't load notifications." : null;
+  const error = query.error ? t("me.notifications.loadFailed") : null;
 
   const visible = rows.filter((n) => NOTIFICATION_KINDS.has(n.kind));
 
@@ -88,7 +90,7 @@ export function NotificationsList() {
         <EmptyState
           icon={Bell}
           title={error}
-          description="Check your connection and try again."
+          description={t("me.checkConnection")}
           action={{ label: "Try again", onClick: query.reload }}
         />
       ) : null}
@@ -106,14 +108,14 @@ export function NotificationsList() {
           </ul>
           {rows.length >= NOTIFICATIONS_PAGE ? (
             <p className="text-muted-foreground px-5 py-5 text-center text-xs">
-              Older notifications aren&apos;t shown
+              {t("me.notifications.older")}
             </p>
           ) : null}
         </>
       ) : error ? null : (
         <EmptyState
           icon={Bell}
-          title="Nothing new yet"
+          title={t("me.notifications.empty")}
           action={{ label: "Find a place", href: href("home") }}
         />
       )}

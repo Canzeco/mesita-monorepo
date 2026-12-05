@@ -107,29 +107,29 @@ export function ProfileClient() {
     [href("meNotifications")]: {
       count: unseen,
       countTone: "red",
-      label: unseen ? `${unseen} new` : undefined,
+      label: unseen ? t("me.hub.state.new", { count: unseen }) : undefined,
     },
     // One bubble per box: a pick waiting outranks the plain count.
     [href("reservationsUpcoming")]: mustPick
       ? {
           count: mustPick,
           countTone: "red",
-          label: `${mustPick} waiting for your pick`,
+          label: t("me.hub.state.pick", { count: mustPick }),
         }
       : {
           count: upcoming,
           countTone: "ink",
-          label: upcoming ? `${upcoming} upcoming` : undefined,
+          label: upcoming ? t("me.hub.state.upcoming", { count: upcoming }) : undefined,
         },
     [href("meTicketsVisits")]: {
       count: billsOpen,
       countTone: "red",
-      label: billsOpen ? `${billsOpen} open` : undefined,
+      label: billsOpen ? t("me.hub.state.open", { count: billsOpen }) : undefined,
     },
     [href("meProfile")]: {
       count: noLastName ? 1 : 0,
       countTone: "red",
-      label: noLastName ? "add your last name" : undefined,
+      label: noLastName ? t("me.hub.state.lastName") : undefined,
     },
   };
 

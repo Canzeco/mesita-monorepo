@@ -4,6 +4,7 @@ import {
   SignOutRowSkeleton,
 } from "@/components/consumer/me/SettingsModal";
 import { SettingsRowSkeleton } from "../../me-skeletons";
+import { MeWords } from "@/components/consumer/me/MeWords";
 
 // /me/settings' fallback: SettingsModal's own frame — the title, the four
 // groups 24px apart under their eyebrows, the version line — filled with
@@ -28,7 +29,7 @@ export default function SettingsLoading() {
         <>
           <SettingsRowSkeleton />
           <RowDivider />
-          <SettingsRowSkeleton label="Refunds" sub="Money returned to you" />
+          <SettingsRowSkeleton label="Refunds" sub={<MeWords k="me.settings.refundsSub" />} />
         </>
       }
       help={

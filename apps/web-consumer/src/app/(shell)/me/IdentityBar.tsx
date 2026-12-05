@@ -5,6 +5,7 @@ import { IdentityModules } from "@/components/consumer/IdentityCard";
 import { useAvatarUpload } from "@/lib/use-avatar-upload";
 import { href } from "@/lib/routes/href";
 import { INSTAGRAM_CONNECT_LABEL } from "@/lib/consumer-identity";
+import { useT } from "@/i18n/useT";
 import {
   IDENTITY_BAR_BODY_CLASS,
   IDENTITY_BAR_CLASS,
@@ -69,12 +70,13 @@ export function IdentityBar({
   loading: boolean;
 }) {
   const addPhoto = useAvatarUpload();
+  const t = useT();
   // The first name only (Pato, 2026-11-22, MESITA-4646: "display name, not
   // last name"); the full name when no first name is stored.
   const name =
     profile?.first_name?.trim() ||
     profile?.full_name ||
-    "Mesita member";
+    t("me.identity.member");
   const avatarUrl = profile?.avatar_url ?? null;
   // INSTAGRAM UNDER THE NAME (Pato, 2026-11-29, MESITA-5223): the guest's own
   // handle, or Connect Instagram; it opens Me › Instagram. Their own only:

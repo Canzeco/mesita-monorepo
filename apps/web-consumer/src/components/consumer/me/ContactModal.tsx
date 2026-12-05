@@ -14,6 +14,7 @@ import {
   RowDivider,
   SettingsGroup,
 } from "@/components/consumer/me/settings-rows";
+import { useT } from "@/i18n/useT";
 
 // Contact sheet opened from the Me page's Contact box — the direct lines to
 // Mesita: support email, help, and Instagram DMs.
@@ -43,6 +44,7 @@ export function ContactFrame({
 }
 
 export function ContactModal() {
+  const t = useT();
   return (
     <ContactFrame
       rows={
@@ -74,7 +76,7 @@ export function ContactModal() {
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold">Get help</span>
               <span className="text-muted-foreground type-label block truncate">
-                Report a problem or ask a question
+                {t("me.contact.helpSub")}
               </span>
             </span>
           </a>

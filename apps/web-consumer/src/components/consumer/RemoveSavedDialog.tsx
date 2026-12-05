@@ -1,6 +1,7 @@
 "use client";
 
 import { LocalDialog } from "@/components/consumer/overlay/LocalOverlay";
+import { useT } from "@/i18n/useT";
 
 // REMOVING FROM SAVED ASKS FIRST (Pato, 2026-11-22, MESITA-4676: "add
 // verification modal to remove place from saved"). Home's cards, Search's
@@ -17,12 +18,15 @@ export function RemoveSavedDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  // The question and its line in the guest's language (MESITA-5819); the
+  // buttons stay English.
+  const t = useT();
   return (
     <LocalDialog open={name !== null} onClose={onCancel} ariaLabel="Remove from Saved?">
       <div className="p-5" data-remove-saved>
-        <p className="text-foreground text-lg font-semibold">Remove from Saved?</p>
+        <p className="text-foreground text-lg font-semibold">{t("me.saved.removeTitle")}</p>
         <p className="text-muted-foreground mt-1 text-sm">
-          {name ? `${name} will leave your Saved places.` : "This place will leave your Saved places."}
+          {name ? t("me.saved.removeNamed", { name }) : t("me.saved.removePlace")}
         </p>
         <div className="mt-5 grid grid-cols-2 gap-2">
           <button

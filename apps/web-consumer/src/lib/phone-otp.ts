@@ -67,23 +67,26 @@ export function signInLimitWait(
 /**
  * Map a Supabase Auth error to copy a guest can act on. Falls through to
  * the provider's own message so we never swallow something unexpected.
- * `lang` is the language of the per-number refusal (MESITA-5758); the other
- * sentences are English, as before.
+ * `lang` is the language every sentence reads in (MESITA-5758 for the
+ * per-number refusal, MESITA-5819 for the rest): `signIn.otp.*` and
+ * `signIn.twilio.*` of the catalogs.
  */
 export function otpErrorMessage(
   error: MaybeAuthError | null,
   digits: number = OTP_LENGTH,
   lang: AppLanguage = "en",
 ): string {
-  if (!error) return "Something went wrong. Try again.";
+  const say = (key: string, values: Record<string, unknown> = {}) =>
+    i18n.t(key, { lng: lang, ...values });
+  if (!error) return say("signIn.otp.generic");
   const message = error.message ?? "";
   const code = error.code ?? "";
 
   const wait = signInLimitWait(error);
   if (wait !== undefined) {
     return wait === null
-      ? i18n.t("signIn.tooManyCodesLater", { lng: lang })
-      : i18n.t("signIn.tooManyCodes", { lng: lang, count: wait });
+      ? say("signIn.tooManyCodesLater")
+      : say("signIn.tooManyCodes", { count: wait });
   }
 
   if (
@@ -92,38 +95,40 @@ export function otpErrorMessage(
   ) {
     const seconds = message.match(/after (\d+) seconds?/i)?.[1];
     return seconds
-      ? `Hold on — you can ask for a new code in ${seconds}s.`
-      : "Hold on — you can ask for a new code in a moment.";
+      ? say("signIn.otp.holdOnSeconds", { seconds })
+      : say("signIn.otp.holdOn");
   }
   if (code === "over_request_rate_limit" || error.status === 429) {
-    return "Too many attempts. Wait a few minutes and try again.";
+    return say("signIn.otp.tooManyAttempts");
   }
   // Supabase answers otp_expired for a wrong code too.
   if (code === "otp_expired" || /expired/i.test(message)) {
-    return `That code isn't right or has expired. Check the ${digits} digits or ask for a new one.`;
+    return say("signIn.otp.expired", { digits });
   }
   if (code === "email_address_not_authorized" || /not authorized/i.test(message)) {
-    return "Email sign-in isn't available yet. Use your phone or Google.";
+    return say("signIn.otp.emailUnavailable");
   }
   if (code === "over_email_send_rate_limit") {
-    return "Too many emails sent. Wait a few minutes or use your phone.";
+    return say("signIn.otp.tooManyEmails");
   }
   // MESITA-5295: verifying a number another account signs in with.
   if (code === "phone_exists" || /phone.*already.*(registered|exists|use)/i.test(message)) {
-    return "This number belongs to another Mesita account.";
+    return say("signIn.otp.phoneExists");
   }
   if (code === "otp_disabled") {
-    return "Phone sign-in is temporarily unavailable. Try again shortly.";
+    return say("signIn.otp.disabled");
   }
   if (/invalid|incorrect/i.test(message) && /token|otp|code/i.test(message)) {
-    return `That code isn't right. Check the ${digits} digits and try again.`;
+    return say("signIn.otp.wrongCode", { digits });
   }
   const twilioCode = message.match(/twilio\.com\/docs\/errors\/(\d+)/i)?.[1];
   if (twilioCode && twilioCode in TWILIO_MESSAGES) {
-    return TWILIO_MESSAGES[twilioCode as keyof typeof TWILIO_MESSAGES];
+    return say(`signIn.twilio.${twilioCode}`, {
+      defaultValue: TWILIO_MESSAGES[twilioCode as keyof typeof TWILIO_MESSAGES],
+    });
   }
   if (code === "sms_send_failed") {
-    return "We couldn't send the code. Check the number and try again.";
+    return say("signIn.otp.sendFailed");
   }
-  return message ?? "Something went wrong. Try again.";
+  return message || say("signIn.otp.generic");
 }

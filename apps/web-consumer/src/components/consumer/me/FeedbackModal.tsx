@@ -11,6 +11,7 @@ import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
 import { PRIMARY_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn, errMsg } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
 
 // SEND FEEDBACK (MESITA-3029): words about the app itself, not a place. One
 // box and Send; it is stored (consumer-feedback-send) and lands on admin's
@@ -33,6 +34,7 @@ export function FeedbackFrame({ children }: { children: ReactNode }) {
 export function FeedbackModal() {
   const router = useRouter();
   const getSupabase = useLazyBrowserSupabase();
+  const t = useT();
   const [note, setNote] = useState("");
   const [sending, setSending] = useState(false);
   const ready = note.trim() !== "";
@@ -42,15 +44,15 @@ export function FeedbackModal() {
     setSending(true);
     try {
       await apiSendFeedback(getSupabase(), note);
-      toast.success("Thanks for your feedback");
+      toast.success(t("me.feedback.thanks"));
       // Sent: slide away to Settings, where it was opened (MESITA-3644).
       goBack(router);
     } catch (err) {
       const status = err instanceof EFError ? err.status : null;
       if (status === 429) {
-        toast.error("You've sent a lot of feedback. Try again later.");
+        toast.error(t("me.feedback.tooMuch"));
       } else if (status != null && status >= 400 && status < 500 && status !== 401) {
-        toast.error(errMsg(err, "Couldn't send your feedback. Try again."));
+        toast.error(errMsg(err, t("me.feedback.failed")));
       }
       setSending(false);
     }
@@ -62,7 +64,7 @@ export function FeedbackModal() {
         value={note}
         onChange={(e) => setNote(e.target.value)}
         maxLength={APP_FEEDBACK_NOTE_MAX}
-        placeholder="Tell us about the app"
+        placeholder={t("me.feedback.placeholder")}
         aria-label="Your feedback"
         className="border-border bg-card focus:border-foreground/40 h-[144px] w-full resize-none rounded-2xl border px-4 py-3 text-sm outline-none"
       />

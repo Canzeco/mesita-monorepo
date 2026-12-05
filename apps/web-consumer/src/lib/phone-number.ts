@@ -66,9 +66,19 @@ function normalizeNationalDigits(countryCode: string, raw: string): string {
   return digits;
 }
 
+/** Why a number was refused, as its catalog key under `signIn.phone`
+ *  (MESITA-5819): a client screen reads `error` in the guest's language from
+ *  it; `error` itself is the English line, for a reader with no catalog. */
+export type PhoneRefusal = "empty" | "tooShortDigits" | "tooShort" | "tooLongDigits" | "tooLong";
+
 type PhoneParseResult =
   | { ok: true; e164: string; digits: string }
-  | { ok: false; error: string };
+  | {
+      ok: false;
+      error: string;
+      code: PhoneRefusal;
+      values: { country?: string; digits?: number };
+    };
 
 /**
  * Assemble strict E.164 (`+<dial><national>`, no spaces) from the picker's
@@ -78,7 +88,7 @@ type PhoneParseResult =
 export function parsePhone(countryCode: string, raw: string): PhoneParseResult {
   const country = COUNTRY_BY_CODE[countryCode] ?? COUNTRY_BY_CODE.MX;
   const digits = normalizeNationalDigits(countryCode, raw);
-  if (!digits) return { ok: false, error: "Enter your phone number." };
+  if (!digits) return { ok: false, error: "Enter your phone number.", code: "empty", values: {} };
 
   const { min, max } =
     NATIONAL_LENGTH[countryCode as keyof typeof NATIONAL_LENGTH] ??
@@ -90,6 +100,8 @@ export function parsePhone(countryCode: string, raw: string): PhoneParseResult {
         min === max
           ? `That number is too short — ${country.name} numbers have ${min} digits.`
           : `That number is too short for ${country.name}.`,
+      code: min === max ? "tooShortDigits" : "tooShort",
+      values: { country: country.name, digits: min },
     };
   }
   if (digits.length > max) {
@@ -99,6 +111,8 @@ export function parsePhone(countryCode: string, raw: string): PhoneParseResult {
         min === max
           ? `That number is too long — ${country.name} numbers have ${min} digits.`
           : `That number is too long for ${country.name}.`,
+      code: min === max ? "tooLongDigits" : "tooLong",
+      values: { country: country.name, digits: min },
     };
   }
   return { ok: true, e164: `+${country.dial}${digits}`, digits };

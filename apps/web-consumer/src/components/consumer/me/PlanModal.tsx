@@ -81,12 +81,15 @@ import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { ERROR_BOX_CLASS, INFO_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { CurrentPill, ME_BUTTON_CLASS } from "./settings-rows";
+import { useLocale, useT } from "@/i18n/useT";
+import type { TFunction } from "i18next";
 
 /** Free as one line above Pro (MESITA-4385; above and white since
  *  MESITA-4388): a ticket mark, the name with its Current pill, its monthly
  *  tickets and "$0". */
 function FreeLine({ current }: { current: boolean }) {
   const words = PLAN_ROWS.free;
+  const t = useT();
   return (
     <section
       aria-label={words.title}
@@ -101,7 +104,9 @@ function FreeLine({ current }: { current: boolean }) {
           {words.title}
           {current && <CurrentPill data-plan-current="" />}
         </h3>
-        <p className="text-muted-foreground text-sm">{words.perk}</p>
+        <p className="text-muted-foreground text-sm">
+          {t(words.perk.key, { count: words.perk.count })}
+        </p>
       </div>
       <span className="shrink-0 text-lg font-bold tabular-nums">
         {words.price}
@@ -113,10 +118,10 @@ function FreeLine({ current }: { current: boolean }) {
 /** "{used} of {cap} … used"; over the cap (an operator's override, or a cap
  *  that fell) never more used than the cap allows, but "{used} … used ·
  *  limit {cap}" (MESITA-5007). */
-function usedLine(used: number, cap: number): string {
+function usedLine(t: TFunction, used: number, cap: number): string {
   return used > cap
-    ? `${used} reservations used · limit ${cap}`
-    : `${used} of ${cap} reservations used`;
+    ? t("me.plan.usedOver", { used, cap })
+    : t("me.plan.used", { used, cap });
 }
 
 /** This month's usage (MESITA-3899), the reason to upgrade, as its own card
@@ -127,6 +132,8 @@ function usedLine(used: number, cap: number): string {
  *  fell to 3), so the bar's value is clamped and the spoken text carries the
  *  true count (MESITA-4359, 9A). */
 function UsageCard({ view }: { view: GuestPlanView | null }) {
+  const t = useT();
+  const locale = useLocale();
   const used = view?.used ?? 0;
   const cap = view?.cap ?? 0;
   const full = !!view && used >= cap;
@@ -141,7 +148,7 @@ function UsageCard({ view }: { view: GuestPlanView | null }) {
     >
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-semibold">
-          {view ? usedLine(used, cap) : "Reservations this month"}
+          {view ? usedLine(t, used, cap) : t("me.plan.thisMonth")}
         </p>
         {full && (
           <span className="bg-destructive/10 text-destructive type-meta shrink-0 rounded-full px-2 py-0.5 font-semibold">
@@ -157,7 +164,7 @@ function UsageCard({ view }: { view: GuestPlanView | null }) {
         aria-valuenow={view ? Math.min(used, cap) : undefined}
         aria-valuetext={
           view
-            ? `${usedLine(used, cap)}${full ? ", limit reached" : ""}`
+            ? `${usedLine(t, used, cap)}${full ? `, ${t("me.plan.limitReachedSpoken")}` : ""}`
             : undefined
         }
         className="bg-muted mt-3 h-2 overflow-hidden rounded-full"
@@ -171,12 +178,12 @@ function UsageCard({ view }: { view: GuestPlanView | null }) {
         />
       </div>
       <p className="text-muted-foreground type-label mt-2">
-        Resets {resetDay()}
+        {t("me.plan.resets", { date: resetDay(undefined, locale) })}
         {proMore > 0 && (
           <>
             {" · "}
             <span className="font-semibold" style={PRO_INK}>
-              Mesita One gives you {proMore} more now
+              {t("me.plan.proMore", { count: proMore })}
             </span>
           </>
         )}
@@ -186,9 +193,9 @@ function UsageCard({ view }: { view: GuestPlanView | null }) {
 }
 
 /** "Dec 14". */
-function day(iso: string | null): string {
-  if (!iso) return "the end of the month";
-  return new Date(iso).toLocaleDateString("en-US", {
+function day(t: TFunction, locale: string, iso: string | null): string {
+  if (!iso) return t("me.plan.endOfMonth");
+  return new Date(iso).toLocaleDateString(locale === "en" ? "en-US" : locale, {
     month: "short",
     day: "numeric",
   });
@@ -209,6 +216,8 @@ function clearSessionId() {
 
 export function PlanModal({ fallback = false }: { fallback?: boolean }) {
   const getSupabase = useLazyBrowserSupabase();
+  const t = useT();
+  const locale = useLocale();
   const [view, setView] = useState<GuestPlanView | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -227,19 +236,17 @@ export function PlanModal({ fallback = false }: { fallback?: boolean }) {
         setFailed(false);
         if (v.confirmed === "paid") {
           clearSessionId();
-          setNotice("You're on Mesita One.");
+          setNotice(t("bookings.reserve.onMesitaOne"));
         } else if (v.confirmed === "pending")
-          setNotice(
-            "Your payment is still processing. Check back in a minute.",
-          );
+          setNotice(t("bookings.reserve.paymentProcessing"));
         else if (v.confirmed === "failed") {
           clearSessionId();
           setNotice(null);
           // An old return link on a guest who pays for Pro says nothing.
           if (v.plan === "free")
-            setError("Your payment didn't go through. Try again.");
+            setError(t("bookings.reserve.paymentFailed"));
         } else if (sessionId && v.plan === "free") {
-          setError("Couldn't check your payment. Reload to try again.");
+          setError(t("me.plan.checkFailed"));
         }
       },
       () => {
@@ -249,7 +256,7 @@ export function PlanModal({ fallback = false }: { fallback?: boolean }) {
     return () => {
       live = false;
     };
-  }, [fallback, getSupabase, reload]);
+  }, [fallback, getSupabase, reload, t]);
 
   async function upgrade() {
     if (busy) return;
@@ -267,10 +274,10 @@ export function PlanModal({ fallback = false }: { fallback?: boolean }) {
       return;
     }
     if (res.kind === "resumed") {
-      setNotice("Mesita One will renew.");
+      setNotice(t("me.plan.willRenew"));
       setReload((n) => n + 1);
     } else if (res.kind === "already_pro") {
-      setError("You're already on Mesita One.");
+      setError(t("me.plan.alreadyPro"));
       setReload((n) => n + 1);
     } else {
       setError(res.message);
@@ -285,10 +292,10 @@ export function PlanModal({ fallback = false }: { fallback?: boolean }) {
     setNotice(null);
     try {
       const res = await apiCancelPlan(getSupabase());
-      setNotice(`Mesita One won't renew. It stays on until ${day(res.paid_until)}.`);
+      setNotice(t("me.plan.wontRenew", { date: day(t, locale, res.paid_until) }));
       setReload((n) => n + 1);
     } catch (err) {
-      setError(refusal(err, "Couldn't cancel. Try again."));
+      setError(refusal(err, t("me.plan.cancelFailed")));
     }
     setBusy(false);
   }
@@ -320,7 +327,7 @@ export function PlanModal({ fallback = false }: { fallback?: boolean }) {
       <UpgradeAction onUpgrade={upgrade} busy={busy} />
     ) : paidPro && view && !view.cancel_at_period_end ? (
       <p className="text-muted-foreground type-label">
-        Renews {day(view.paid_until)} ·{" "}
+        {t("me.plan.renews", { date: day(t, locale, view.paid_until) })} ·{" "}
         <button
           type="button"
           onClick={cancel}
@@ -336,7 +343,7 @@ export function PlanModal({ fallback = false }: { fallback?: boolean }) {
       <div className="mt-1 flex flex-col gap-2">
         {proButton("Keep Mesita One", { "data-plan-keep": "" })}
         <p className="text-muted-foreground type-label text-center">
-          Ends {day(view.paid_until)}, then you&apos;re on Free.
+          {t("me.plan.ends", { date: day(t, locale, view.paid_until) })}
         </p>
       </div>
     ) : null;
@@ -355,7 +362,7 @@ export function PlanModal({ fallback = false }: { fallback?: boolean }) {
       <div className="mt-4 flex flex-col gap-3" aria-live="polite">
         {failed && (
           <div className={cn(ERROR_BOX_CLASS, "text-sm")} role="alert">
-            Couldn&apos;t load your plan.{" "}
+            {t("me.plan.loadFailed")}{" "}
             <button
               type="button"
               onClick={() => setReload((n) => n + 1)}
