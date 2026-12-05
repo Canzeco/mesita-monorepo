@@ -465,10 +465,6 @@ verify_jwt = true
 [functions.service-sign-in]
 verify_jwt = false
 
-# MESITA-4883: what the waiter types, for the guest's screen; the live QR is the key.
-[functions.service-bill-type]
-verify_jwt = false
-
 [functions.service-bill-open]
 verify_jwt = false
 

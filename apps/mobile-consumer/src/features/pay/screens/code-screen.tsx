@@ -20,7 +20,7 @@ import { hasCredits, type PayPlace } from "../places";
 import { PlacePhoto } from "./photo";
 import { payLabel } from "../bill-offer";
 import { useBillOffer } from "./bill-box";
-import { awayCountdown, canCancel, clockSkew, codePhase, connectionLine, endedSentence, hidePayable, isEnded, isLive, needsGuest, ticketClock, TICKET_MINUTES, type GuestBill } from "../visit";
+import { awayCountdown, canCancel, clockSkew, codePhase, connectionLine, endedSentence, hidePayable, isEnded, isLive, ticketClock, TICKET_MINUTES, type GuestBill } from "../visit";
 import i18n from "@/lib/i18n/config";
 
 // TEN MINUTES (MESITA-5236), the web's PayCodeScreen: every ticket step (open,
@@ -28,6 +28,9 @@ import i18n from "@/lib/i18n/config";
 // its clock, never the phone's alone; the header ✕ ends the ticket for both
 // sides after a confirm. Confirming has no ✕ and no clock. Back only navigates.
 const CANCEL_WAIT_MS = 5000;
+/** A live bill is read every 5 s (MESITA-5824). Under the grace floor
+ *  (config-section-money.test.ts pins it). */
+const BILL_READ_MS = 5000;
 const CANCEL_FAILED = "pay.code.cancelFailed";
 const CONFIRMING_LINE = "pay.code.confirming";
 /** A payment stuck past the review cap (MESITA-5274), the web's. */
@@ -133,17 +136,16 @@ export function CodeScreen({
   }, [read?.code, kept, mint]);
 
   // The poll restarts only when what it waits on changes, not on every answer.
-  const typingNow = !!read?.typing;
-  const handshake = needsGuest(read?.bill ?? null) || read?.bill?.state === "declined";
+  const billLive = isLive(read?.bill ?? null);
   const billKey = read?.bill ? `${read.bill.id}:${read.bill.state}:${read.bill.version}:${read.bill.waiterReady}` : "";
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
-    const since = Date.now();
-    // MESITA-5230: 200 ms after each answer while a bill waits on the
-    // handshake, for 30 s after it last changed, then 1 s; as the web. One
-    // call at a time, so the read's own time sets the real pace.
-    const wait = () => (typingNow ? 250 : handshake ? (Date.now() - since < 30_000 ? 200 : 1000) : 3000);
+    // NO FAST LOOP (MESITA-5824), as the web: with a live bill one read every
+    // BILL_READ_MS, the guest's heartbeat and, until this app has its own
+    // Realtime channel (the Native parent's), how a change reaches it. The QR
+    // waiting for its scan, every 3 s. One call at a time.
+    const wait = () => (billLive ? BILL_READ_MS : 3000);
     const tick = (ms: number) => {
       timer = setTimeout(async () => {
         if (stopped) return;
@@ -151,7 +153,7 @@ export function CodeScreen({
         if (!stopped) tick(wait());
       }, ms);
     };
-    tick(handshake ? 200 : 1000);
+    tick(1000);
     const sub = AppState.addEventListener("change", (state) => {
       if (state === "active") void refresh();
     });
@@ -160,7 +162,7 @@ export function CodeScreen({
       if (timer) clearTimeout(timer);
       sub.remove();
     };
-  }, [typingNow, handshake, billKey, refresh]);
+  }, [billLive, billKey, refresh]);
 
   const bill = read?.bill ?? null;
   const live = isLive(bill);

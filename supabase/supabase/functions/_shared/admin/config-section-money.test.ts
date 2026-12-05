@@ -2,7 +2,7 @@
 // (MESITA-5556): what the validator refuses, what a save leaves alone, and
 // two saves that race.
 
-import { assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { GONE_SECONDS, GUEST_GONE_SECONDS } from "../bills/pay-bill.ts";
 import { moneyConfigFrom } from "../wallet/money-config.ts";
@@ -450,6 +450,18 @@ Deno.test("money: the grace floor is the stamp throttle plus two bill polls, and
   for (const [path, re] of reads) {
     const m = (await Deno.readTextFile(new URL(path, repo))).match(re);
     assertEquals(m && Number(m[1].replaceAll("_", "")), BILL_POLL_SECONDS * 1000, `${path}: the read is not BILL_POLL_SECONDS`);
+  }
+  // The Pay Bill screens' one timed read with a live bill (MESITA-5824: no
+  // fast loop is left, so this read is each side's heartbeat). Slower than
+  // BILL_POLL_SECONDS and a quiet side outlives the floor.
+  for (const [path, name] of [
+    ["apps/web-consumer/src/components/consumer/pay/PayCodeScreen.tsx", "LISTEN_MS"],
+    ["apps/web-visit/src/lib/bill-live.ts", "LISTEN_READ_MS"],
+    ["apps/mobile-consumer/src/features/pay/screens/code-screen.tsx", "BILL_READ_MS"],
+  ]) {
+    const m = (await Deno.readTextFile(new URL(path, repo))).match(new RegExp(`const ${name} = ([\\d_]+);`));
+    assert(m !== null, `${path}: ${name} not found`);
+    assert(Number(m[1].replaceAll("_", "")) <= BILL_POLL_SECONDS * 1000, `${path}: ${name} is slower than BILL_POLL_SECONDS`);
   }
   // The throttle, in the newest migration that defines pay_bill_seen.
   const dir = new URL("supabase/supabase/migrations/", repo);
