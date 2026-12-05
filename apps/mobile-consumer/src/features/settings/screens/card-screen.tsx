@@ -8,6 +8,7 @@ import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
+import { env } from "@/lib/env";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, space } from "@/theme";
 
@@ -15,20 +16,21 @@ import { CARD_REFUSAL, listCards, MAX_SAVED_CARDS, setPayMethod, type PayMethod 
 
 // PAYMENT METHODS (MESITA-5399, the web's PaymentMethodsPage, MESITA-4526):
 // one list of rows — the saved card(s), Apple Pay, Google Pay — each with a
-// radio for the guest's default way to pay. Apple Pay needs a real merchant
-// id (app.config.ts's merchantIdentifier is empty, MESITA-4944) that Pato
-// has not supplied yet, so its row always reads "Not available yet" on this
-// build rather than risk a native call with no merchant configured. Google
-// Pay is checked for real with the SDK's own isPlatformPaySupported.
+// radio for the guest's default way to pay. Apple Pay needs the build's
+// merchant id (EXPO_PUBLIC_APPLE_MERCHANT_ID, MESITA-5842; Pato creates it in
+// MESITA-5914): without it the row reads "Not available yet" and the phone is
+// never asked. With it, as Google Pay, the SDK's own isPlatformPaySupported
+// says whether this phone's wallet is ready.
 
-/** Whether this phone's Google Pay wallet is ready, asked once and cached;
- *  a native failure (no Play Services, SDK not yet initialized) reads as
- *  "not on this phone" rather than throwing (MESITA-5399 §4). */
-function useGooglePaySupport(testMode: boolean) {
+/** Whether this phone's wallet is ready, asked once and cached; a native
+ *  failure (no Play Services, SDK not yet initialized) reads as "not on this
+ *  phone" rather than throwing (MESITA-5399 §4). The same key as the buy
+ *  screen's, so the phone is asked once. */
+function useWalletSupport(testMode: boolean) {
   return useQuery({
-    queryKey: ["google-pay-supported", testMode],
+    queryKey: ["wallet-ready", testMode],
     queryFn: () => isPlatformPaySupported({ googlePay: { testEnv: testMode } }).catch(() => false),
-    enabled: Platform.OS === "android",
+    enabled: Platform.OS === "android" || (Platform.OS === "ios" && !!env.appleMerchantId),
     staleTime: Infinity,
   });
 }
@@ -37,7 +39,7 @@ export function CardScreen({ onOpen, onAddCard }: { onOpen: (id: string) => void
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["cards"], queryFn: ({ signal }) => listCards(signal) });
   const copy = useErrorCopy(query.error);
-  const googlePay = useGooglePaySupport(query.data?.testMode ?? false);
+  const walletReady = useWalletSupport(query.data?.testMode ?? false);
   // The guest's last pick here, shown before the server answers and kept
   // after (the web's `picked`, PaymentMethodsPage.tsx).
   const [picked, setPicked] = useState<PayMethod | null>(null);
@@ -86,13 +88,18 @@ export function CardScreen({ onOpen, onAddCard }: { onOpen: (id: string) => void
         );
       })}
       {Platform.OS === "ios" ? (
-        <Row title="Apple Pay" line="Not available yet" radio={null} saving={saving} />
+        <Row
+          title="Apple Pay"
+          line={!env.appleMerchantId ? "Not available yet" : walletReady.data ? "On this phone" : "Not on this phone"}
+          radio={env.appleMerchantId && walletReady.data ? { on: checked === "apple_pay", onPick: () => choose("apple_pay") } : null}
+          saving={saving}
+        />
       ) : null}
       {Platform.OS === "android" ? (
         <Row
           title="Google Pay"
-          line={googlePay.data ? "On this phone" : "Not on this phone"}
-          radio={googlePay.data ? { on: checked === "google_pay", onPick: () => choose("google_pay") } : null}
+          line={walletReady.data ? "On this phone" : "Not on this phone"}
+          radio={walletReady.data ? { on: checked === "google_pay", onPick: () => choose("google_pay") } : null}
           saving={saving}
         />
       ) : null}

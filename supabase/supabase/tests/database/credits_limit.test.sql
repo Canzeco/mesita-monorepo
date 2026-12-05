@@ -14,7 +14,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(56);
+select plan(57);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a5409');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a5409');
@@ -202,6 +202,14 @@ select is(
       'request_id', '00000000-0000-4000-8000-0000000b5409', 'pay_source', 'card'),
     '[]'::jsonb, 999999999) ->> 'code',
   'place_cap', 'a high hint cannot lift the limit: the buy reads the lines inside the lock');
+select is(
+  public.wallet_open_purchase(
+    jsonb_build_object('consumer_id', '00000000-0000-4000-8000-0000000a5409', 'place_id', '00000000-0000-4000-8000-000000015409',
+      'amount_cents', 1000000, 'currency', 'mxn', 'livemode', false, 'stripe_account_id', 'acct_test_5409',
+      'voucher', 'voucher_5000', 'bonus_cents', 500000, 'application_fee_cents', 50000,
+      'request_id', '00000000-0000-4000-8000-0000000c5842', 'pay_source', 'express'),
+    '[]'::jsonb, 999999999) ->> 'code',
+  'place_cap', 'MESITA-5842: Apple Pay or Google Pay meets the same limit: a wallet buy is refused as a card buy is');
 
 -- ━━━ Livemode apart ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
