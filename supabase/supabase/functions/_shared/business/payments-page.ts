@@ -26,7 +26,7 @@ import {
   readLineUse,
   readPlaceLines,
 } from "./credit-lines.ts";
-import { type AnswerValue, prefillAnswers, type Question, storedQuestionnaire } from "./credit-questionnaire.ts";
+import { type AnswerValue, prefillAnswers, type Question, type QuestionnaireLanguage, storedQuestionnaire } from "./credit-questionnaire.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { readOnboardingState } from "./onboarding-state.ts";
 
@@ -96,6 +96,7 @@ export function creditQuestionnaireView(
   rows: readonly CreditLineRow[] | null,
   canEdit: boolean,
   currency: string,
+  lang: QuestionnaireLanguage = "en",
 ): { questions: readonly Question[]; last_answers: Record<string, AnswerValue> | null } {
   let last: ReturnType<typeof storedQuestionnaire> = null;
   let lastAt = "";
@@ -105,7 +106,7 @@ export function creditQuestionnaireView(
       if (q && q.length > 0 && r.signed_at >= lastAt) [last, lastAt] = [q, r.signed_at];
     }
   }
-  const questions = creditQuestions(currency);
+  const questions = creditQuestions(currency, lang);
   return { questions, last_answers: last ? prefillAnswers(last, questions) : null };
 }
 
@@ -132,13 +133,14 @@ function signerName(meta: unknown): string | null {
 }
 
 /** The Payments page for one place the caller may read. `canEdit` is
- *  canManage(access.role), decided by the door. */
+ *  canManage(access.role), decided by the door; `lang` is the console's
+ *  language, the questionnaire's (MESITA-5955). */
 export async function readPaymentsPage(
   ctx: { admin: SupabaseClient; user: AuthedUser; timer: Timer },
-  input: { placeId: string; canEdit: boolean },
+  input: { placeId: string; canEdit: boolean; lang?: QuestionnaireLanguage },
 ): Promise<Response> {
   const { admin, user, timer } = ctx;
-  const { placeId, canEdit } = input;
+  const { placeId, canEdit, lang = "en" } = input;
 
   // Two waves (MESITA-5466). Each read used to wait for the one before it
   // (~35 ms each, ~14 of them, plus the Stripe GET): now everything that
@@ -346,7 +348,7 @@ export async function readPaymentsPage(
     credit_limit,
     credit_lines,
     credit_line_catalog,
-    credit_questionnaire: creditQuestionnaireView(lineRows ? lineRows[0] : null, canEdit, currency),
+    credit_questionnaire: creditQuestionnaireView(lineRows ? lineRows[0] : null, canEdit, currency, lang),
     stock,
     instagram_url,
     contract: { ...contract, text: (await termsP).text },

@@ -302,6 +302,27 @@ Deno.test("request: a replay of a stored request answers the stored line after t
   }
 });
 
+Deno.test("request: lang reads the check and the stored words in the owner's language; a replay sent in another language answers the stored line", async () => {
+  const d = deps();
+  const r = await requestCreditLine(d, { ...ask, lang: "es-MX" });
+  assertEquals(r.ok && r.replay, false);
+  const stored = d.inserted[0].questionnaire;
+  assertEquals(stored.find((a) => a.key === "monthly_sales")?.display, "De MX$500,000 a MX$1,000,000");
+  assertEquals(stored.map((a) => a.key), answered().map((a) => a.key));
+  const bad = await requestCreditLine(deps(), { ...bare, answers: { ...ANSWERS, years_operating: 1.5 }, lang: "pt-BR" });
+  assertEquals(bad.ok ? null : [bad.code, bad.error, bad.extra], [
+    "bad_questionnaire", `"Anos de operação" deve ser um número inteiro`, { field: "years_operating", reason: "wrong_type" },
+  ]);
+  // The line asked in Spanish, retried from an English console, is the same request.
+  const line = row({ questionnaire: JSON.parse(JSON.stringify(stored)) });
+  const again = deps({ byRequestId: () => Promise.resolve(line) });
+  assertEquals(await requestCreditLine(again, { ...ask, lang: "en" }), { ok: true, replay: true, line });
+  assertEquals(again.inserted.length, 0);
+  assertEquals(parseCreditLineRequest({ request_id: REQ, usd_cents: 100_000, lang: "pt-BR" }), {
+    request_id: REQ, usd_cents: 100_000, fx_date: null, terms_version: null, answers: null, lang: "pt-BR",
+  });
+});
+
 // Not two transactions: the insert is stubbed to lose. What is pinned is the
 // loser's branch, after the unique index refused its insert.
 Deno.test("request: an insert the unique index refuses for its request_id re-reads the stored line and answers by what it holds", async () => {
@@ -391,13 +412,13 @@ Deno.test("request: USD places sign at the identity rate even without a preview 
 Deno.test("request body: request_id uuid, integer usd_cents, optional fx_date", () => {
   assertEquals(parseCreditLineRequest({ request_id: "x", usd_cents: 100_000 }), { code: "bad_request", error: "request_id must be a uuid" });
   assertEquals("code" in (parseCreditLineRequest({ request_id: REQ, usd_cents: "100000" }) as object), true);
-  assertEquals(parseCreditLineRequest({ request_id: REQ, usd_cents: 100_000 }), { request_id: REQ, usd_cents: 100_000, fx_date: null, terms_version: null, answers: null });
+  assertEquals(parseCreditLineRequest({ request_id: REQ, usd_cents: 100_000 }), { request_id: REQ, usd_cents: 100_000, fx_date: null, terms_version: null, answers: null, lang: "en" });
   // The answers pass through as sent: requestCreditLine compares a replay
   // with the stored row before it checks a new request against the list.
   const odd = { retired_question: "x" };
-  assertEquals(parseCreditLineRequest({ request_id: REQ, usd_cents: 100_000, questionnaire: odd }), { request_id: REQ, usd_cents: 100_000, fx_date: null, terms_version: null, answers: odd });
+  assertEquals(parseCreditLineRequest({ request_id: REQ, usd_cents: 100_000, questionnaire: odd }), { request_id: REQ, usd_cents: 100_000, fx_date: null, terms_version: null, answers: odd, lang: "en" });
   // MESITA-5849: the terms version the box showed, as sent; a non-string is bad_request.
-  assertEquals(parseCreditLineRequest({ request_id: REQ, usd_cents: 100_000, terms_version: "credit-2026-12" }), { request_id: REQ, usd_cents: 100_000, fx_date: null, terms_version: "credit-2026-12", answers: null });
+  assertEquals(parseCreditLineRequest({ request_id: REQ, usd_cents: 100_000, terms_version: "credit-2026-12" }), { request_id: REQ, usd_cents: 100_000, fx_date: null, terms_version: "credit-2026-12", answers: null, lang: "en" });
   for (const bad of [7, "", "x".repeat(65), {}]) {
     assertEquals(parseCreditLineRequest({ request_id: REQ, usd_cents: 100_000, terms_version: bad }), { code: "bad_request", error: "terms_version must be a terms version" });
   }

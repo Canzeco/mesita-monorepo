@@ -17,7 +17,7 @@ import { json } from "../core/http.ts";
 import { MESITA_FEE_BPS_VOUCHER } from "../wallet/money.ts";
 import { type FxError, type FxRate, fxStore, fxSupported, localCents, rate4, usdRate } from "./fx.ts";
 import type { NewLine } from "./credit-line-request.ts";
-import { creditQuestionnaire, type Question } from "./credit-questionnaire.ts";
+import { creditQuestionnaire, type Question, type QuestionnaireLanguage, questionnaireLanguage } from "./credit-questionnaire.ts";
 import { moneyLabel } from "../core/money-label.ts";
 
 /** US$1,000 · US$10,000 · US$100,000, in cents. Nothing else is requestable. */
@@ -413,9 +413,9 @@ export async function readCatalog(admin: SupabaseClient, currency: string): Prom
 /** The questionnaire as a place that sells in `currency` reads it
  *  (MESITA-5651): the sales ranges in the one money format, "MX$100,000" for
  *  MXN, "US$100,000" for USD. The list business-payments-get answers and the
- *  one a new request is checked against. */
-export function creditQuestions(currency: string): readonly Question[] {
-  return creditQuestionnaire((wholeUnits) => moneyLabel(wholeUnits * 100, currency));
+ *  one a new request is checked against. In the owner's language (MESITA-5955). */
+export function creditQuestions(currency: string, lang: QuestionnaireLanguage = "en"): readonly Question[] {
+  return creditQuestionnaire((wholeUnits) => moneyLabel(wholeUnits * 100, currency), lang);
 }
 
 /** A request's body, read: { place_id, request_id, usd_cents, fx_date,
@@ -424,13 +424,16 @@ export function creditQuestions(currency: string): readonly Question[] {
  *  with the stored row first and checks only a new request against the list
  *  (MESITA-5651). `terms_version` is the version of the text the owner was
  *  shown (MESITA-5849), null when the body names none: a new request is
- *  stored only when it names the current version. */
+ *  stored only when it names the current version. `lang` is the console's
+ *  language (MESITA-5955): the questionnaire's refusals and stored words read
+ *  in it; English when the body names none. */
 export type CreditLineRequest = {
   request_id: string;
   usd_cents: number;
   fx_date: string | null;
   terms_version: string | null;
   answers?: unknown;
+  lang?: QuestionnaireLanguage;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -456,6 +459,7 @@ export function parseCreditLineRequest(
     fx_date: (fxDate as string | null | undefined) ?? null,
     terms_version: (terms as string | null | undefined) ?? null,
     answers: body.questionnaire ?? null,
+    lang: questionnaireLanguage(body.lang),
   };
 }
 
