@@ -8,8 +8,8 @@ import { Text } from "@/components/text";
 import { useGate } from "@/features/auth";
 import { colors, maxFontSizeMultiplier, radius, space, type } from "@/theme";
 
-import { createPlace, openWebAdd, suggestPlaces, WEB_ADD_LABEL } from "../api";
-import { useAddOnWeb } from "../queries";
+import { ADD_CLOSED_LINE, createPlace, suggestPlaces } from "../api";
+import { useAddPaid } from "../queries";
 
 /** Members add a Google place Mesita does not have yet. A guest is sent to sign in. */
 export function AddPlaceScreen({
@@ -30,16 +30,13 @@ export function AddPlaceScreen({
   const [token] = useState(() => Crypto.randomUUID());
   const [rows, setRows] = useState<{ placeId: string; mainText: string; secondaryText?: string | null }[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const paid = useAddOnWeb();
+  const paid = useAddPaid();
   // A 402 from the create: charging turned on after the pricing was read.
   const [refused, setRefused] = useState(false);
   if (member && (paid || refused)) {
     return (
       <View style={styles.page}>
-        <Text role="body">New places are added on mesita.ai.</Text>
-        <Pressable accessibilityRole="link" onPress={() => openWebAdd(near)}>
-          <Text role="label">{WEB_ADD_LABEL}</Text>
-        </Pressable>
+        <Text role="body">{ADD_CLOSED_LINE}</Text>
       </View>
     );
   }
@@ -66,9 +63,8 @@ export function AddPlaceScreen({
     setError(null);
     try {
       const place = await createPlace(placeId);
-      if (place.kind === "web") {
+      if (place.kind === "paid") {
         setRefused(true);
-        openWebAdd(near);
         return;
       }
       onCreated(place.id);

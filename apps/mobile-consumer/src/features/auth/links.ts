@@ -2,6 +2,10 @@ import { isAppPath } from "./routes";
 
 const WEB_HOSTS = ["mesita.ai", "www.mesita.ai"];
 const GATES = ["update", "suspended", "onboarding", "open"] as const;
+/** The web pages that sell something digital, past the ones readLink turns
+ *  into a native screen: Stripe's return from Add a place, and any page under
+ *  Upgrade, Add a place or Plan. None ever reaches the in-app browser. */
+const WEB_PURCHASE = [/^\/place\/[^/]+\/(upgrade|reserve)\//, /^\/search\/(add|generate)\//, /^\/me\/plan\//];
 
 export type Link =
   | { kind: "path"; path: string }
@@ -12,7 +16,8 @@ export type Link =
 
 /** Where an incoming address goes. A link never acts. A mesita.ai page this
  *  build has no screen for opens in an in-app browser, so a link the web could
- *  serve never dead-ends. Old web addresses are rewritten here and only here. */
+ *  serve never dead-ends, unless the page sells something digital: that never
+ *  opens. Old web addresses are rewritten here and only here. */
 export function readLink(address: string, allowForcedGate: boolean): Link {
   let url: URL;
   try {
@@ -81,6 +86,26 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   if (/^\/reservations\/(upcoming|past|calendar)$/.test(bare)) return { kind: "path", path: "/reservations" };
   if (bare === "/me/settings/integrations") return { kind: "path", path: "/me/integrations" };
   if (/^\/me\/tickets\/(vouchers|visits|gifts|all)$/.test(bare)) return { kind: "path", path: "/me/tickets" };
+  // NO WEB PURCHASE FROM THE PHONE (MESITA-5885, after MESITA-5870): the
+  // store builds sell nothing digital, so a link to a page that sells
+  // (Premier's Upgrade, Add a place's checkout, Mesita One's Pro step) opens
+  // the native screen beside it, which sells nothing, or nothing at all.
+  const upgrade = bare.match(/^\/place\/([^/]+)\/upgrade$/);
+  if (upgrade) return { kind: "path", path: `/place/${upgrade[1]}` };
+  // The web's reserve page carries the hidden Mesita One step (?pro=1).
+  const reserveWeb = bare.match(/^\/place\/([^/]+)\/reserve$/);
+  if (reserveWeb) {
+    const query = new URLSearchParams(url.search);
+    query.delete("pro");
+    const rest = query.toString();
+    return { kind: "path", path: `/reserve/${reserveWeb[1]}${rest ? `?${rest}` : ""}` };
+  }
+  if (bare === "/search/add") return { kind: "path", path: `/place/add${url.search}` };
+  if (bare === "/search/generate") {
+    const gid = url.searchParams.get("gid");
+    return { kind: "path", path: gid ? `/search?gid=${encodeURIComponent(gid)}` : "/search" };
+  }
+  if (WEB_PURCHASE.some((p) => p.test(bare))) return { kind: "ignore" };
   const path = bare + url.search;
   if (bare === "/open" || !isAppPath(bare)) return { kind: "path", path: `/open?page=${encodeURIComponent(path)}` };
   return { kind: "path", path };

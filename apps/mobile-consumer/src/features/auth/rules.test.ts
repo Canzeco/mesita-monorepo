@@ -113,6 +113,28 @@ describe("links", () => {
     expect(path("mesita://stripe-redirect?payment_intent=pi_1")).toEqual({ kind: "ignore" });
     expect(path("https://evil.test/me")).toEqual({ kind: "ignore" });
   });
+  // No web purchase from the phone (MESITA-5885): a page that sells opens
+  // the native screen beside it, or nothing; never the in-app browser.
+  test.each([
+    ["https://mesita.ai/place/pinto/upgrade", "/place/pinto"],
+    ["https://mesita.ai/place/pinto/upgrade?refill=cs_1", "/place/pinto"],
+    ["https://mesita.ai/place/pinto/reserve?pro=1", "/reserve/pinto"],
+    ["https://mesita.ai/place/pinto/reserve?pro=1&date=2026-12-24", "/reserve/pinto?date=2026-12-24"],
+    ["https://mesita.ai/search/add?lat=25.6&lng=-100.3", "/place/add?lat=25.6&lng=-100.3"],
+    ["https://mesita.ai/search/generate?gid=abc", "/search?gid=abc"],
+    ["https://mesita.ai/me/plan?plan=cs_1", "/me/plan?plan=cs_1"],
+  ])("%s, a page that sells, opens %s", (address, to) => {
+    expect(path(address)).toEqual({ kind: "path", path: to });
+  });
+  test.each([
+    "https://mesita.ai/search/add/done?place_create=row_1",
+    "https://mesita.ai/search/add/done?place_create=row_1&cancel=1",
+    "mesita://search/add/done",
+    "https://mesita.ai/me/plan/checkout",
+    "https://mesita.ai/place/pinto/upgrade/done",
+  ])("%s sells on the web: the app ignores it", (address) => {
+    expect(path(address)).toEqual({ kind: "ignore" });
+  });
   test("an address that is none opens Home", () => {
     expect(path("::")).toEqual({ kind: "path", path: "/" });
   });

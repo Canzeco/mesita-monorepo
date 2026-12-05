@@ -22,7 +22,6 @@ type Props = {
   onClear: () => void;
   /** The black Add a place row, always the last once a search settles (MESITA-5258). */
   onAddPlace?: () => void;
-  addOnWeb?: boolean;
 };
 
 /** The bar's results (the web's SearchResultsPanel in its box): as tall as
@@ -70,7 +69,7 @@ export function ResultsPanel(props: Props) {
             never while the first answer loads, on an error, or signed out. */}
         {props.onAddPlace && !error && !props.onSignIn && (rows.length > 0 || settled) ? (
           <View style={styles.addRow}>
-            <AddPlaceRow web={props.addOnWeb === true} onPress={props.onAddPlace} />
+            <AddPlaceRow onPress={props.onAddPlace} />
           </View>
         ) : null}
       </ScrollView>
