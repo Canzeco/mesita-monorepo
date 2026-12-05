@@ -18,5 +18,10 @@
   "generateWriting": "Writing its profile",
   "generateAlmost": "Almost ready",
   "generateAbout": "About 10 seconds",
-  "enriching": "Enriching"
+  "enriching": "Enriching",
+  "unsavedTitle": "Unsaved edits",
+  "unsavedTitleOne": "Unsaved {{section}} edits",
+  "unsavedBody": "You have unsaved edits. Discard them to leave this page, or cancel and save first.",
+  "unsavedBodyOne": "You have unsaved {{section}} edits. Discard them to leave this page, or cancel and save first.",
+  "unsavedBodyMany": "You have unsaved edits in {{sections}}. Discard them to leave this page, or cancel and save first."
 }

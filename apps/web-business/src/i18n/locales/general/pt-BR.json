@@ -26,5 +26,6 @@
   "leaveAbout": "Tira este lugar da sua conta. Você deixa de vê-lo e de mudá-lo aqui.",
   "leaveOwnerAbout": "Um dono primeiro torna um editor o dono.",
   "leaveConfirm": "Você deixará de ver e de mudar este lugar no Mesita Business. O dono pode convidar você de novo.",
-  "leaveTransferFirst": "Torne um editor o dono antes de sair."
+  "leaveTransferFirst": "Torne um editor o dono antes de sair.",
+  "leaveTitle": "Sair deste lugar?"
 }

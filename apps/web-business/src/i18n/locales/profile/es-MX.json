@@ -18,5 +18,10 @@
   "generateWriting": "Escribiendo su perfil",
   "generateAlmost": "Casi listo",
   "generateAbout": "Unos 10 segundos",
-  "enriching": "Completando"
+  "enriching": "Completando",
+  "unsavedTitle": "Cambios sin guardar",
+  "unsavedTitleOne": "Cambios sin guardar en {{section}}",
+  "unsavedBody": "Tienes cambios sin guardar. Descártalos para salir de esta página, o cancela y guarda primero.",
+  "unsavedBodyOne": "Tienes cambios sin guardar en {{section}}. Descártalos para salir de esta página, o cancela y guarda primero.",
+  "unsavedBodyMany": "Tienes cambios sin guardar en {{sections}}. Descártalos para salir de esta página, o cancela y guarda primero."
 }

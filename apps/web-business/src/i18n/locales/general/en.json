@@ -26,5 +26,6 @@
   "leaveAbout": "Takes this place off your account. You stop seeing and changing it here.",
   "leaveOwnerAbout": "An owner makes an editor the owner first.",
   "leaveConfirm": "You will stop seeing and changing this place in Mesita Business. Its owner can invite you again.",
-  "leaveTransferFirst": "Make an editor the owner before you leave."
+  "leaveTransferFirst": "Make an editor the owner before you leave.",
+  "leaveTitle": "Leave this place?"
 }

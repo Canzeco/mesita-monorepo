@@ -99,7 +99,7 @@ export function CreditsPanel({
   return (
     <>
       {decision ? <CreditDecisionNotice placeId={placeId} decision={decision} /> : null}
-      {testMode ? <TestBand className="rounded-2xl px-5 sm:px-6" detail="Stripe sandbox: guests pay with test cards." /> : null}
+      {testMode ? <TestBand className="rounded-2xl px-5 sm:px-6" detail={t("offers.testBand")} /> : null}
 
       <Card className="flex flex-col overflow-hidden p-0 sm:p-0">
         {/* No card header since MESITA-5465: the page title says Credit. */}

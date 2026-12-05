@@ -18,5 +18,10 @@
   "generateWriting": "Escrevendo o perfil",
   "generateAlmost": "Quase pronto",
   "generateAbout": "Cerca de 10 segundos",
-  "enriching": "Completando"
+  "enriching": "Completando",
+  "unsavedTitle": "Alterações não salvas",
+  "unsavedTitleOne": "Alterações não salvas em {{section}}",
+  "unsavedBody": "Você tem alterações não salvas. Descarte-as para sair desta página, ou cancele e salve primeiro.",
+  "unsavedBodyOne": "Você tem alterações não salvas em {{section}}. Descarte-as para sair desta página, ou cancele e salve primeiro.",
+  "unsavedBodyMany": "Você tem alterações não salvas em {{sections}}. Descarte-as para sair desta página, ou cancele e salve primeiro."
 }

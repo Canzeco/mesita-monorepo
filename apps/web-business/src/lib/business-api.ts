@@ -326,7 +326,7 @@ export async function checkPartnerCode(
   if (!r.ok) return fail(r);
   const { partner_code: stored, discount_percent: percent } = r.data;
   if (typeof stored !== "string" || typeof percent !== "number") {
-    return { ok: false, error: "The code could not be checked", code: null };
+    return { ok: false, error: "The code could not be checked", code: "code_unreadable" };
   }
   return { ok: true, data: { code: stored, discountPercent: percent } };
 }

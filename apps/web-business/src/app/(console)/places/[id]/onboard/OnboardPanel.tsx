@@ -280,7 +280,7 @@ export function OnboardPanel({
   return (
     <>
       {decision ? <CreditDecisionNotice placeId={placeId} decision={decision} /> : null}
-      {testMode ? <TestBand className="rounded-2xl px-5 sm:px-6" detail="Stripe sandbox: guests pay with test cards." /> : null}
+      {testMode ? <TestBand className="rounded-2xl px-5 sm:px-6" detail={t("offers.testBand")} /> : null}
       {!canEdit ? (
         <p className="bg-muted text-muted-foreground flex items-start gap-2 rounded-2xl px-5 py-3 text-sm sm:px-6" data-onboard-owner-only>
           <InfoIcon size={18} weight="bold" className="mt-px shrink-0" aria-hidden />

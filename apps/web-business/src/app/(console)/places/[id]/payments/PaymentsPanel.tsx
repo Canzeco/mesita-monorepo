@@ -272,7 +272,7 @@ export function PaymentsPanel({
 
   return (
     <>
-      {testMode ? <TestBand className="rounded-2xl px-5 sm:px-6" detail="Stripe sandbox: guests pay with test cards." /> : null}
+      {testMode ? <TestBand className="rounded-2xl px-5 sm:px-6" detail={t("offers.testBand")} /> : null}
 
       {/* STRIPE (MESITA-5440, Pato 2026-12-02: "one for stripe other for
           credits"; reverses MESITA-5146's one box). Its own card: getting
@@ -480,8 +480,8 @@ export function PaymentsPanel({
                     className={ACTION}
                     disabled={!canEdit || receiving !== null}
                     onClick={() => {
-                      const amount = row.cash_cents > 0 ? moneyLabel(row.cash_cents, currency) : `${moneyLabel(row.credit_cents ?? 0, currency)} in credits`;
-                      if (!window.confirm(`Mark ${amount} received?`)) return;
+                      const amount = row.cash_cents > 0 ? moneyLabel(row.cash_cents, currency) : t("offers.inCredits", { amount: moneyLabel(row.credit_cents ?? 0, currency) });
+                      if (!window.confirm(t("offers.markReceived", { amount }))) return;
                       setReceiving(row.attempt_id);
                       setError(null);
                       void attempt(receiveGuestCash(placeId, row.attempt_id, row.cash_cents)).then((r) => {

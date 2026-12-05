@@ -26,5 +26,6 @@
   "leaveAbout": "Quita este lugar de tu cuenta. Dejas de verlo y de cambiarlo aquí.",
   "leaveOwnerAbout": "Un dueño primero hace dueño a un editor.",
   "leaveConfirm": "Dejarás de ver y de cambiar este lugar en Mesita Business. Su dueño puede volver a invitarte.",
-  "leaveTransferFirst": "Haz dueño a un editor antes de salir."
+  "leaveTransferFirst": "Haz dueño a un editor antes de salir.",
+  "leaveTitle": "¿Dejar este lugar?"
 }
