@@ -1,6 +1,7 @@
 import { getIdentityCached } from "@/lib/identity";
 import { PageHeader } from "@/components/shell/Page";
 import { AccountCard } from "@/components/shell/AccountCard";
+import { LanguageRow } from "@/components/shell/LanguageRow";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Account" };
@@ -15,6 +16,8 @@ export default async function AccountPage() {
       <PageHeader title="Account" />
       <div className="flex flex-col gap-6 pb-8">
         <AccountCard email={identity.ok ? identity.data.email : null} />
+        {/* MESITA-5825: hidden while `business_language` is off. */}
+        <LanguageRow />
       </div>
     </>
   );

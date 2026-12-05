@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter, Outfit } from "next/font/google";
 import { DeploymentWatcher } from "@/components/shell/DeploymentWatcher";
+import { I18nProvider } from "@/i18n/I18nProvider";
+import { getConsoleLanguage } from "@/i18n/server";
 import "./globals.css";
 
 const inter = Inter({
@@ -37,15 +39,20 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // MESITA-5825: html lang and the first paint in the console's language
+  // (English while `business_language` is off).
+  const { enabled, language, choice } = await getConsoleLanguage();
   return (
-    <html lang="en" className={`${inter.variable} ${fraunces.variable} ${outfit.variable} h-full antialiased`}>
+    <html lang={language} className={`${inter.variable} ${fraunces.variable} ${outfit.variable} h-full antialiased`}>
       <body className="bg-background text-foreground min-h-full">
-        {children}
+        <I18nProvider enabled={enabled} language={language} choice={choice}>
+          {children}
+        </I18nProvider>
         <DeploymentWatcher />
       </body>
     </html>
