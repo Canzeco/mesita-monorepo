@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { amountText, moneyLabel, readAmount } from "@mesita/place-profile/lib/money";
+import { amountText, moneyLabel, moneyParts, readAmount } from "@mesita/place-profile/lib/money";
 import { amountParts, type Key, percentTip, pressAmount, tipFor } from "@/lib/waiter-pad";
 
 // THE WAITER'S THREE STEPS (four where the place checks the guest, MESITA-5271),
@@ -105,7 +105,10 @@ function Keypad({ onKey, dot, onEnter }: { onKey: (k: Key) => void; dot?: boolea
  *  and the line under it never disagree. No currency, no prefix: a guessed
  *  "$" reads as pesos in Mexico and as dollars everywhere else. */
 export function amountPrefix(currency: string | null): string {
-  return currency ? moneyLabel(0, currency).replace("0", "").trim() : "";
+  if (!currency) return "";
+  // The one format's own mark (MESITA-5889); a code with none reads by name.
+  const p = moneyParts(0, currency);
+  return (p.prefix || p.suffix).trim();
 }
 
 function Amount({ text, label, currency }: { text: string; label: string; currency: string | null }) {
