@@ -85,26 +85,23 @@ export const join = (...parts: Array<string | null | false | undefined>) =>
 
 // ─── Visits ─────────────────────────────────────────────────────────────────
 
-/** The stored bill status behind each word the bill reads still answer in
- *  `status` (billAsTab), so the catalog's mapper can read an older answer. */
-const TAB_AS_BILL: Record<string, string> = {
-  waiting_bill: "open",
-  billed: "sent",
-  paying: "accepted",
-  paid: "paid",
-  cancelled: "cancelled",
-  expired: "expired",
-};
-
 /** A VISIT'S ONE STATUS, FROM THE CATALOG (MESITA-5580): the server's
- *  `ticket_status`; an answer from before MESITA-5543 is read by the
- *  catalog's mapper. In progress · Completed · Cancelled. */
-export function visitStatus(v: { status: string; ticket_status?: string | null }): TicketStatus<"visit"> {
-  return statusFrom(
-    "visit",
-    v.ticket_status,
-    () => visitTicketStatus({ status: TAB_AS_BILL[v.status] ?? v.status }) ?? "in_progress",
-  );
+ *  `ticket_status`. A read without it is read by the catalog's mapper from
+ *  the handshake step (`state`); never from the older tab word in `status`,
+ *  which no guest screen reads (MESITA-5804). In progress · Completed ·
+ *  Cancelled. */
+export function visitStatus(v: { ticket_status?: string | null; state?: string | null }): TicketStatus<"visit"> {
+  return statusFrom("visit", v.ticket_status, () => visitTicketStatus({ status: v.state ?? "" }) ?? "in_progress");
+}
+
+/** What an In progress visit's handshake step adds under its status, one
+ *  quiet sentence (MESITA-5804: from `state`, never the tab word). An
+ *  accepted bill (the guest is paying) says nothing, and so does a read
+ *  without the step: a visit read in progress is an accepted bill. */
+export function visitStepNote(state: string | null | undefined): string | null {
+  if (state === "open") return "Waiting for the bill.";
+  if (state === "sent" || state === "declined") return "Not paid yet.";
+  return null;
 }
 
 /** A VOUCHER'S ONE STATUS, FROM THE CATALOG (MESITA-5580): the server's
@@ -137,12 +134,8 @@ export function voucherStatus(
  *  paid (MESITA-3697: the payment lives on its Visit's card). */
 /** A bill still open: the live pay screen, Tickets' "Open now" card, and
  *  the red dot on Me's Tickets box (MESITA-3885). */
-export function isOpenVisit(v: Pick<GuestVisit, "status">): boolean {
-  return (
-    v.status === "waiting_bill" ||
-    v.status === "billed" ||
-    v.status === "paying"
-  );
+export function isOpenVisit(v: Pick<GuestVisit, "ticket_status" | "state">): boolean {
+  return visitStatus(v).key === "in_progress";
 }
 
 /** A visit is a ticket once money moved (MESITA-3997, Pato: "after payment
@@ -150,8 +143,8 @@ export function isOpenVisit(v: Pick<GuestVisit, "status">): boolean {
  *  paid it themselves. A waiter's bill still open stays too: nothing else
  *  reaches it. A cancelled or expired bill, and the guest's own bill waiting
  *  for the signature (Pay and the amber row hold it), are not tickets. */
-export function isTicketVisit(v: Pick<GuestVisit, "status" | "origin" | "verified_at">): boolean {
-  if (v.status === "paid") return v.origin !== "guest" || !!v.verified_at;
+export function isTicketVisit(v: Pick<GuestVisit, "ticket_status" | "state" | "origin" | "verified_at">): boolean {
+  if (visitStatus(v).key === "completed") return v.origin !== "guest" || !!v.verified_at;
   return isOpenVisit(v) && v.origin !== "guest";
 }
 
@@ -188,7 +181,8 @@ export function visitRows(
   facts: Map<string, PayFacts>,
 ): Row[] {
   return visits.filter(isTicketVisit).map((v) => {
-    const open = isOpenVisit(v);
+    const status = visitStatus(v);
+    const open = status.key === "in_progress";
     const at = v.paid_at ?? v.created_at;
     const back = v.cashback_cents ?? 0;
     // What the visit came to, as its receipt says it.
@@ -216,14 +210,14 @@ export function visitRows(
       // (MESITA-5580): In progress while the bill is open, Completed once
       // paid. A visit has no Refunded status: credit the place took back or
       // gave back is words on its line (foldedNotes).
-      status: visitStatus(v),
+      status,
       plain: true,
       big: total ?? "Waiting for the bill",
       money: total != null,
       line: join(
         open && "Started",
         at && visitMoment(at),
-        v.status === "paid" && back > 0 && `+${money(back, v.currency)} cashback`,
+        status.key === "completed" && back > 0 && `+${money(back, v.currency)} cashback`,
         ...foldedNotes(f),
       ),
       href,
