@@ -153,6 +153,28 @@ export const LOYALTY_CARDS_TERMS_TEXT = [
   "6. Ending. You can turn offers off at any time. Credit already sold stays owed and honoured.",
 ].join("\n\n");
 
+/** Every text a place has signed, by the sha256 stored with the signature
+ *  (MESITA-5604): the Credit page's "View agreement" shows the text that was
+ *  signed, never a newer one. A new version adds its text here and keeps the
+ *  old ones; payments.test.ts checks each hash against its text. v1 and v2
+ *  are the texts of their commits (14833a8c2^, a4310adf4^), whose hashes
+ *  match the stored signatures. */
+export const LOYALTY_CARDS_SIGNED_TEXTS: Readonly<Record<string, { version: string; text: string }>> = {
+  edb7ba7adc53565fad38ff019b625a733419d3a410f2dcb6ec5d58b41d4ebaec: {
+    version: "draft-2026-11",
+    text: "The full agreement will be added before launch.",
+  },
+  "8451cba5116c385a189889f9c6ad3ce563b1e9e891b163096222d4e61d191b2f": {
+    version: "package-2026-11",
+    text:
+      "Mesita sets one package of offers for every place on Mesita, within these ceilings: any voucher bonus at most +50%, cashback at most 10%. A change applies to vouchers bought after it, never to credit guests already hold. You pay the bonus in food: guests spend their credit here. The full agreement will be added before launch.",
+  },
+  e5c38b5bb5ab967ec9f1b0d2ed5110b216372e4e747b2e98e6a2d549a0ccfd9b: {
+    version: LOYALTY_CARDS_TERMS_VERSION,
+    text: LOYALTY_CARDS_TERMS_TEXT,
+  },
+};
+
 export async function sha256Hex(text: string): Promise<string> {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -160,20 +182,45 @@ export async function sha256Hex(text: string): Promise<string> {
 /** `signed`: a live agreement at the CURRENT version (MESITA-5134); a place
  *  signed at an older one reads `signed: false, outdated: true` and must
  *  re-sign before Offers turns on (offers already on stay on). The database
- *  guard accepts any version: the door is the stricter one. */
-export type ContractView = { signed: boolean; outdated: boolean; signed_at: string | null; terms_version: string | null };
+ *  guard accepts any version: the door is the stricter one.
+ *  MESITA-5604: `signed_by_email` and `signed_text` are the live signature's
+ *  own: its signer and the exact text whose hash it stored, null when no
+ *  known text has that hash (the page then shows no text, never another). */
+export type ContractView = {
+  signed: boolean;
+  outdated: boolean;
+  signed_at: string | null;
+  terms_version: string | null;
+  signed_by_email: string | null;
+  signed_text: string | null;
+};
+
+type ContractRow = { signed_at?: string | null; terms_version?: string | null; signed_by_email?: string | null; text_sha256?: string | null };
+
+/** The text a signature stored the hash of, when its version agrees. */
+export function signedTextOf(row: Pick<ContractRow, "terms_version" | "text_sha256"> | null): string | null {
+  const hit = row?.text_sha256 ? LOYALTY_CARDS_SIGNED_TEXTS[row.text_sha256] : undefined;
+  return hit && hit.version === row?.terms_version ? hit.text : null;
+}
 
 /** Pure: a live row (or none) as the view. */
-export function contractViewOf(row: { signed_at?: string | null; terms_version?: string | null } | null): ContractView {
+export function contractViewOf(row: ContractRow | null): ContractView {
   const current = !!row && row.terms_version === LOYALTY_CARDS_TERMS_VERSION;
-  return { signed: current, outdated: !!row && !current, signed_at: row?.signed_at ?? null, terms_version: row?.terms_version ?? null };
+  return {
+    signed: current,
+    outdated: !!row && !current,
+    signed_at: row?.signed_at ?? null,
+    terms_version: row?.terms_version ?? null,
+    signed_by_email: row?.signed_by_email ?? null,
+    signed_text: signedTextOf(row),
+  };
 }
 
 export async function readContract(admin: SupabaseClient, placeId: string): Promise<ContractView> {
-  const { data, error } = await admin.from("loyalty_cards_contracts").select("signed_at, terms_version")
+  const { data, error } = await admin.from("loyalty_cards_contracts").select("signed_at, terms_version, signed_by_email, text_sha256")
     .eq("place_id", placeId).is("ended_at", null).maybeSingle();
   if (error) throw new Error(`loyalty_cards_contracts: ${error.message}`);
-  return contractViewOf(data as { signed_at?: string; terms_version?: string } | null);
+  return contractViewOf(data as ContractRow | null);
 }
 
 /** A place's Stripe state for the admin console (MESITA-3395), three values:
