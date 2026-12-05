@@ -5,7 +5,9 @@
 // money switches the owner has on. Any manager may read; the owner and Mesita
 // staff may change (can_edit).
 //
-// Body: { place_id: uuid }
+// Body: { place_id: uuid, lang?: "en" | "es-MX" | "pt-BR" }
+//   lang (MESITA-5955) is the console's language: credit_questionnaire's
+//   questions, hints and sales ranges read in it; English when absent.
 // Response: { ok: true, can_edit, test_mode,
 //             account: { state: none|onboarding|ready|restricted, ... },
 //             settings: { loyalty_cards, cash_payments, pay_cards, voucher_200,
@@ -73,6 +75,7 @@ import { canManage, requirePlaceAccess } from "../_shared/business/place-access.
 import { isUuid } from "../_shared/places/place-id.ts";
 import { startTimer } from "../_shared/core/timing.ts";
 import { readPaymentsPage } from "../_shared/business/payments-page.ts";
+import { questionnaireLanguage } from "../_shared/business/credit-questionnaire.ts";
 
 serveJson("business-payments-get", async (req) => {
   const timer = startTimer("business-payments-get");
@@ -90,5 +93,9 @@ serveJson("business-payments-get", async (req) => {
   timer.mark("access");
   if (access instanceof Response) return access;
 
-  return await readPaymentsPage({ admin, user, timer }, { placeId, canEdit: canManage(access.role) });
+  return await readPaymentsPage({ admin, user, timer }, {
+    placeId,
+    canEdit: canManage(access.role),
+    lang: questionnaireLanguage(bodyRes.body.lang),
+  });
 });

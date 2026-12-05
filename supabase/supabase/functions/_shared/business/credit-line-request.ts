@@ -160,7 +160,8 @@ export async function requestCreditLine(deps: RequestDeps, req: CreditLineReques
       { line_id: stored.id, usd_cents: stored.usd_cents },
     );
   }
-  const checked = checkQuestionnaire(req.answers, creditQuestions(deps.currency));
+  const lang = req.lang ?? "en";
+  const checked = checkQuestionnaire(req.answers, creditQuestions(deps.currency, lang), lang);
   if (!checked.ok) return fail("bad_questionnaire", checked.error, { field: checked.field, reason: checked.reason });
   if (!deps.isOwner) return fail("not_owner", "Only the owner can request a credit line");
   if (!deps.stripeCharging) return fail("stripe_not_charging", "Connect Stripe first");

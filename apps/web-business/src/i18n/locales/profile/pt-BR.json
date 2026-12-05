@@ -36,5 +36,21 @@
   "photosNone": "Ainda não há fotos. Os clientes veem um cartão simples até você adicionar uma.",
   "photoNoDescription": "Ainda não há descrição. O Enrich escreve uma para cada foto que mantém; fotos enviadas aqui, ou mantidas do Create, não têm.",
   "pictureKeeps": "Fica quando a galeria muda. Toque na foto para trocá-la.",
-  "pictureFollows": "Muda quando a capa muda. Toque na foto para trocá-la."
+  "pictureFollows": "Muda quando a capa muda. Toque na foto para trocá-la.",
+  "googleRating": "Nota no Google {{stars}}",
+  "reviewCount_one": "{{n}} avaliação",
+  "reviewCount_other": "{{n}} avaliações",
+  "reviewsShort_one": "{{n}} avaliação",
+  "reviewsShort_other": "{{n}} avaliações",
+  "foursquareScore": "Pontuação de popularidade no Foursquare: {{score}}",
+  "scoreWord": "pontuação",
+  "followersSpoken": "Seguidores no {{network}}: {{n}}",
+  "followersWord_one": "seguidor",
+  "followersWord_other": "seguidores",
+  "noNumber": "Ainda sem número",
+  "hoursSubtitle": "Quando abre.",
+  "hoursSubtitleZone": "Quando abre. Horários em {{zone}}.",
+  "reviewCount_many": "{{n}} avaliações",
+  "reviewsShort_many": "{{n}} avaliações",
+  "followersWord_many": "seguidores"
 }

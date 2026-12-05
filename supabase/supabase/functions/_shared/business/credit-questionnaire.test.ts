@@ -10,6 +10,8 @@ import {
   CREDIT_QUESTIONNAIRE,
   prefillAnswers,
   type Question,
+  QUESTIONNAIRE_LANGUAGES,
+  questionnaireLanguage,
   sameAnswers,
   storedQuestionnaire,
 } from "./credit-questionnaire.ts";
@@ -201,4 +203,57 @@ Deno.test("questionnaire: the page sends the questions to every reader and the l
   const usd = creditQuestionnaireView(rows, true, "USD");
   assertEquals(usd.questions, creditQuestions("USD"));
   assertEquals(usd.last_answers, { ...ANSWERS, locations: 4 });
+});
+
+// ── MESITA-5955: the list and its refusals read in the owner's language ──
+
+/** What a question is, apart from its words: the same in every language. */
+const shape = (q: Question) => {
+  const { label: _label, hint: _hint, ...rest } = q as Question & { hint?: string };
+  return "options" in rest ? { ...rest, options: rest.options.map((o) => o.value) } : rest;
+};
+
+Deno.test("questionnaire language: es-MX and pt-BR ask the same questions with the same keys, kinds, limits and options, only in other words", () => {
+  const en = creditQuestions("MXN", "en");
+  assertEquals(en, creditQuestions("MXN"), "English unless named");
+  for (const lang of QUESTIONNAIRE_LANGUAGES) {
+    const list = creditQuestions("MXN", lang);
+    assertEquals(list.map(shape), en.map(shape), lang);
+    assertEquals(list.every((q) => q.label.length > 0), true, lang);
+    if (lang !== "en") assertEquals(list.filter((q, i) => q.label === en[i].label).map((q) => q.key), [], `${lang}: every label is translated`);
+  }
+  const es = creditQuestions("MXN", "es-MX");
+  assertEquals(es.find((q) => q.key === "average_bill")?.hint, "En tu moneda, sin centavos");
+  const sales = es.find((q) => q.key === "monthly_sales");
+  assertEquals(sales?.kind === "choice" ? sales.options.map((o) => o.label) : null, [
+    "Menos de MX$100,000", "De MX$100,000 a MX$500,000", "De MX$500,000 a MX$1,000,000", "De MX$1,000,000 a MX$5,000,000", "Más de MX$5,000,000",
+  ]);
+});
+
+Deno.test("questionnaire language: refusals and a yes/no answer read in the owner's language; the stored keys and values are the same", () => {
+  const es = creditQuestions("MXN", "es-MX");
+  const pt = creditQuestions("MXN", "pt-BR");
+  const refusal = (answers: unknown, questions: readonly Question[], lang: "es-MX" | "pt-BR") => {
+    const r = checkQuestionnaire(answers, questions, lang);
+    return r.ok ? null : r.error;
+  };
+  assertEquals(refusal({ ...ANSWERS, locations: 0 }, es, "es-MX"), `"Número de sucursales" debe estar entre 1 y 10000`);
+  assertEquals(refusal({ ...ANSWERS, tax_id: " " }, pt, "pt-BR"), `Responda "Identificação fiscal (RFC)"`);
+  assertEquals(refusal(null, es, "es-MX"), "Responde las preguntas para enviar la solicitud. Recarga la página si no ves ninguna");
+  assertEquals(refusal({ ...ANSWERS, seats: 3 }, pt, "pt-BR"), "As perguntas mudaram. Recarregue a página e responda de novo");
+  const en = checkQuestionnaire(ANSWERS, creditQuestions("MXN"));
+  const inEs = checkQuestionnaire(ANSWERS, es, "es-MX");
+  if (!en.ok || !inEs.ok) throw new Error("fixture");
+  assertEquals(inEs.questionnaire.map((a) => [a.key, a.value]), en.questionnaire.map((a) => [a.key, a.value]));
+  assertEquals(inEs.questionnaire.find((a) => a.key === "issues_invoices")?.display, "Sí");
+  // A request asked in one language replays sent from another: answers by key.
+  assertEquals(sameAnswers(inEs.questionnaire, ANSWERS), true);
+  assertEquals(sameAnswers(en.questionnaire, ANSWERS), true);
+});
+
+Deno.test("questionnaire language: the body's lang reads as one of the three, else English", () => {
+  assertEquals(
+    ["es-MX", "es", "es-AR", "pt-BR", "pt", "PT-pt", "en", "fr", undefined, 7, ""].map(questionnaireLanguage),
+    ["es-MX", "es-MX", "es-MX", "pt-BR", "pt-BR", "pt-BR", "en", "en", "en", "en", "en"],
+  );
 });

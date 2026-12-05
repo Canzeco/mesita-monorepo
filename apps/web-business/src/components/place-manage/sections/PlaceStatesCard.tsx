@@ -15,6 +15,7 @@ import type { AdminPlace } from "../actions";
 import { SectionCard } from "@/components/ui/manage";
 import { getPlacePayments, getTeam, listVerifications, type PlacePayments, type TeamMember } from "@/lib/business-api";
 import { StateRow } from "./StateCard";
+import { useLanguage } from "@/i18n/useT";
 import { moneyPlaceStates, ownedChip, ownedState, PLACE_STATE_ROWS, type PlaceStateKey, type StripeState } from "./place-states";
 
 /** A row's printed name, from the one list both consoles read. */
@@ -37,6 +38,7 @@ export function PlaceStatesCard({ place }: { place: AdminPlace }) {
   // Claim pending (Main §10): a claim request Mesita has not decided yet.
   const [claims, setClaims] = useState<Read<number>>(undefined);
   const [payments, setPayments] = useState<Read<PlacePayments>>(undefined);
+  const { language } = useLanguage();
 
   useEffect(() => {
     let alive = true;
@@ -46,13 +48,13 @@ export function PlaceStatesCard({ place }: { place: AdminPlace }) {
     listVerifications(place.id).then((r) => {
       if (alive) setClaims(r.ok ? r.data.pending.length : null);
     });
-    getPlacePayments(place.id).then((r) => {
+    getPlacePayments(place.id, language).then((r) => {
       if (alive) setPayments(r.ok ? r.data : null);
     });
     return () => {
       alive = false;
     };
-  }, [place.id]);
+  }, [place.id, language]);
 
   const chipOf = <T,>(v: Read<T>, chip: string) => (v === undefined ? "…" : v === null ? "?" : chip);
 

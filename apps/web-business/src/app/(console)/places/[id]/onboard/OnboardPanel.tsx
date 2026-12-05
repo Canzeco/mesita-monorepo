@@ -51,7 +51,7 @@ import { getPlacePayments, type CreditLimit, type LoyaltyCardsContract, type Pla
 import { attempt } from "@/lib/attempt";
 import type { CreditDecision } from "@/lib/credit-lines";
 import { CreditDecisionNotice } from "../credits/CreditDecisionNotice";
-import { useT } from "@/i18n/useT";
+import { useLanguage, useT } from "@/i18n/useT";
 
 const SECTION = "flex scroll-mt-24 flex-col overflow-hidden p-0 sm:p-0";
 const NOTE = "border-border border-t px-5 py-3 text-sm sm:px-6";
@@ -199,6 +199,7 @@ export function OnboardPanel({
   decision?: CreditDecision | null;
 }) {
   const t = useT();
+  const { language } = useLanguage();
   const router = useRouter();
   const currency = initial.currency ?? "MXN";
   const { account, can_edit: canEdit, test_mode: testMode } = initial;
@@ -211,7 +212,7 @@ export function OnboardPanel({
   const [catalog, setCatalog] = useState<CreditLineCatalog | null>(initial.credit_line_catalog);
 
   async function refetch(): Promise<PlacePayments | null> {
-    const r = await attempt(getPlacePayments(placeId));
+    const r = await attempt(getPlacePayments(placeId, language));
     if (!r.ok) return null;
     setCreditLimit(r.data.credit_limit ?? null);
     setLines(r.data.credit_lines ?? []);

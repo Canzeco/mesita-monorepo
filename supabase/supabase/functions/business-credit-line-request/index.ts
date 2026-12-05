@@ -15,7 +15,12 @@
 // manual lines open nothing); one pending request per place per mode.
 //
 // Body: { place_id, request_id: uuid, usd_cents, fx_date?: "YYYY-MM-DD",
-//         terms_version, questionnaire: { <question key>: answer } }
+//         terms_version, questionnaire: { <question key>: answer },
+//         lang?: "en" | "es-MX" | "pt-BR" }
+//   lang (MESITA-5955) is the console's language: a questionnaire refusal and
+//   the words stored with the answers (labels, Yes/No, the sales range) read
+//   in it; English when absent. Answers are matched by question key, never
+//   by label, so a replay answers its stored line whatever its language.
 //   terms_version (MESITA-5849) is the version of the terms text the box
 //   showed. A new request naming another version, or none, answers
 //   terms_changed with the current version and stores nothing, so a stored

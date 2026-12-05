@@ -36,5 +36,18 @@
   "photosNone": "No photos yet. Guests see a plain card until you add one.",
   "photoNoDescription": "No description yet. Enrich writes one for every photo it keeps; photos uploaded here, or kept from Create, have none.",
   "pictureKeeps": "Stays when the gallery changes. Tap the photo to change it.",
-  "pictureFollows": "Changes when the cover changes. Tap the photo to change it."
+  "pictureFollows": "Changes when the cover changes. Tap the photo to change it.",
+  "googleRating": "Google rating {{stars}}",
+  "reviewCount_one": "{{n}} review",
+  "reviewCount_other": "{{n}} reviews",
+  "reviewsShort_one": "{{n}} review",
+  "reviewsShort_other": "{{n}} reviews",
+  "foursquareScore": "Foursquare popularity score: {{score}}",
+  "scoreWord": "score",
+  "followersSpoken": "{{network}} followers: {{n}}",
+  "followersWord_one": "follower",
+  "followersWord_other": "followers",
+  "noNumber": "No number yet",
+  "hoursSubtitle": "When it opens.",
+  "hoursSubtitleZone": "When it opens. Times in {{zone}}."
 }

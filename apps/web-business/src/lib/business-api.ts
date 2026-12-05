@@ -8,6 +8,8 @@ import { efInvoke } from "@/lib/supabase-ef";
 import type { RefillOrigin } from "@/lib/premier-origin";
 import { CURRENCY_MISSING, namesCurrency } from "@/lib/monitor";
 import { EN_T } from "@/i18n/english";
+import { getConsoleLanguage } from "@/i18n/server";
+import type { ConsoleLanguage } from "@/i18n/languages";
 import type { CustomerCursor, CustomersPage, MonitorCursor, MonitorFilter, MonitorKind, MonitorPage, PayoutsAnswer } from "@/lib/monitor";
 
 import { type CreditLineCatalog, type CreditLineView, readCreditLineCatalog, readCreditLines } from "@/lib/credit-lines";
@@ -584,9 +586,13 @@ function readCreditLimit(v: unknown): CreditLimit | null {
 }
 
 
-/** The Stripe account as Stripe last said it stands, and every switch. */
-export async function getPlacePayments(placeId: string): Promise<Result<PlacePayments>> {
-  const r = await efInvoke<PlacePayments>("business-payments-get", { place_id: placeId });
+/** The Stripe account as Stripe last said it stands, and every switch.
+ *  `lang` is the console's language, the credit questionnaire's (MESITA-5955):
+ *  a client caller passes useLanguage()'s; a server page leaves it out and the
+ *  request's own is read. */
+export async function getPlacePayments(placeId: string, lang?: ConsoleLanguage): Promise<Result<PlacePayments>> {
+  const language = lang ?? (await getConsoleLanguage()).language;
+  const r = await efInvoke<PlacePayments>("business-payments-get", { place_id: placeId, lang: language });
   if (!r.ok) return fail(r);
   return {
     ok: true,
@@ -640,10 +646,13 @@ export async function requestCreditLine(
   /** MESITA-5646: the questionnaire's answers by question key; null only
    *  when the server sent no questions. */
   questionnaire: Record<string, AnswerValue> | null = null,
+  /** MESITA-5955: the console's language; a refused answer reads in it. */
+  lang: ConsoleLanguage = "en",
 ): Promise<{ ok: true; data: CreditLineView } | { ok: false; error: string; code: string | null; extra: Record<string, unknown> | null }> {
   const r = await efInvoke<{ line: CreditLineView }>("business-credit-line-request", {
     place_id: placeId, request_id: requestId, usd_cents: usdCents, fx_date: fxDate, terms_version: termsVersion,
     ...(questionnaire ? { questionnaire } : {}),
+    lang,
   });
   if (!r.ok) return { ok: false, error: r.error, code: r.code, extra: r.data && typeof r.data === "object" ? (r.data as Record<string, unknown>) : null };
   return { ok: true, data: r.data.line };

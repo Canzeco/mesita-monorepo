@@ -19,6 +19,12 @@
 // add or remove a question. Never reuse a key for a different question: the
 // key is what pre-fills the next request from the last one.
 //
+// MESITA-5955: the list reads in the owner's language (en, es-MX, pt-BR):
+// the console sends its language (`lang`) and the doors pass it here. Only
+// the words change; the keys, kinds, limits and option values are the same
+// in every language, and answers are matched by key, never by label, so a
+// stored request replays whatever language it was asked in.
+//
 // This module imports nothing: web-business's test reads it from source.
 
 export type Question =
@@ -41,38 +47,177 @@ const SALES_RANGES: readonly { value: string; from: number | null; to: number | 
   { value: "over_5m", from: 5_000_000, to: null },
 ];
 
-/** The list as one place reads it. `money` writes a whole amount in the
- *  place's currency ("MX$100,000", "US$100,000"); credit-lines.ts'
- *  creditQuestions passes the one money format for a currency code. */
-export function creditQuestionnaire(money: (wholeUnits: number) => string): readonly Question[] {
+/** The languages the list reads in (MESITA-5955), the console's own. */
+export const QUESTIONNAIRE_LANGUAGES = ["en", "es-MX", "pt-BR"] as const;
+export type QuestionnaireLanguage = (typeof QUESTIONNAIRE_LANGUAGES)[number];
+
+/** The body's `lang`, read: one of the three, else English (an older console
+ *  sends none). "es" and "pt" read as their one catalog. */
+export function questionnaireLanguage(raw: unknown): QuestionnaireLanguage {
+  if (typeof raw !== "string") return "en";
+  const tag = raw.trim().toLowerCase();
+  if (tag === "es" || tag.startsWith("es-")) return "es-MX";
+  if (tag === "pt" || tag.startsWith("pt-")) return "pt-BR";
+  return "en";
+}
+
+/** The words of the list and of its refusals, per language. RFC and CFDI are
+ *  the names of Mexico's tax id and invoice, the same in every language. */
+type Copy = {
+  labels: Record<
+    | "legal_name" | "tax_id" | "years_operating" | "locations" | "monthly_sales"
+    | "average_bill" | "issues_invoices" | "signer" | "contact_phone" | "use_of_line",
+    string
+  >;
+  averageBillHint: string;
+  under: (money: string) => string;
+  over: (money: string) => string;
+  between: (from: string, to: string) => string;
+  yes: string;
+  no: string;
+  answer: (label: string) => string;
+  mustBeText: (label: string) => string;
+  tooLong: (label: string, max: number) => string;
+  oneLine: (label: string) => string;
+  wholeNumber: (label: string) => string;
+  outOfRange: (label: string, min: number, max: number) => string;
+  yesOrNo: (label: string) => string;
+  pickOne: (label: string) => string;
+  noAnswers: string;
+  changed: string;
+};
+
+const COPY: Record<QuestionnaireLanguage, Copy> = {
+  en: {
+    labels: {
+      legal_name: "Legal name of the business",
+      tax_id: "Tax ID (RFC)",
+      years_operating: "Years in operation",
+      locations: "Number of locations",
+      monthly_sales: "Average monthly sales",
+      average_bill: "Average bill per table",
+      issues_invoices: "Does the business issue invoices (CFDI)?",
+      signer: "Name and role of the person signing",
+      contact_phone: "Contact phone, preferably WhatsApp",
+      use_of_line: "What the credit line will be used for, in one sentence",
+    },
+    averageBillHint: "In your currency, no cents",
+    under: (m) => `Under ${m}`,
+    over: (m) => `Over ${m}`,
+    between: (a, b) => `${a} to ${b}`,
+    yes: "Yes",
+    no: "No",
+    answer: (l) => `Answer "${l}"`,
+    mustBeText: (l) => `"${l}" must be text`,
+    tooLong: (l, max) => `"${l}" can have at most ${max} characters`,
+    oneLine: (l) => `"${l}" must be one line of text`,
+    wholeNumber: (l) => `"${l}" must be a whole number`,
+    outOfRange: (l, min, max) => `"${l}" must be between ${min} and ${max}`,
+    yesOrNo: (l) => `"${l}" must be yes or no`,
+    pickOne: (l) => `Pick one option for "${l}"`,
+    noAnswers: "Answer the questions to send the request. Reload the page if you see none",
+    changed: "The questions changed. Reload the page and answer again",
+  },
+  "es-MX": {
+    labels: {
+      legal_name: "Razón social del negocio",
+      tax_id: "RFC",
+      years_operating: "Años en operación",
+      locations: "Número de sucursales",
+      monthly_sales: "Ventas mensuales promedio",
+      average_bill: "Cuenta promedio por mesa",
+      issues_invoices: "¿El negocio emite facturas (CFDI)?",
+      signer: "Nombre y cargo de quien firma",
+      contact_phone: "Teléfono de contacto, de preferencia WhatsApp",
+      use_of_line: "Para qué se usará la línea de crédito, en una frase",
+    },
+    averageBillHint: "En tu moneda, sin centavos",
+    under: (m) => `Menos de ${m}`,
+    over: (m) => `Más de ${m}`,
+    between: (a, b) => `De ${a} a ${b}`,
+    yes: "Sí",
+    no: "No",
+    answer: (l) => `Responde "${l}"`,
+    mustBeText: (l) => `"${l}" debe ser texto`,
+    tooLong: (l, max) => `"${l}" puede tener como máximo ${max} caracteres`,
+    oneLine: (l) => `"${l}" debe ser una sola línea de texto`,
+    wholeNumber: (l) => `"${l}" debe ser un número entero`,
+    outOfRange: (l, min, max) => `"${l}" debe estar entre ${min} y ${max}`,
+    yesOrNo: (l) => `"${l}" debe ser sí o no`,
+    pickOne: (l) => `Elige una opción para "${l}"`,
+    noAnswers: "Responde las preguntas para enviar la solicitud. Recarga la página si no ves ninguna",
+    changed: "Las preguntas cambiaron. Recarga la página y responde de nuevo",
+  },
+  "pt-BR": {
+    labels: {
+      legal_name: "Razão social da empresa",
+      tax_id: "Identificação fiscal (RFC)",
+      years_operating: "Anos de operação",
+      locations: "Número de unidades",
+      monthly_sales: "Vendas mensais médias",
+      average_bill: "Conta média por mesa",
+      issues_invoices: "A empresa emite notas fiscais (CFDI)?",
+      signer: "Nome e cargo de quem assina",
+      contact_phone: "Telefone de contato, de preferência WhatsApp",
+      use_of_line: "Para que a linha de crédito será usada, em uma frase",
+    },
+    averageBillHint: "Na sua moeda, sem centavos",
+    under: (m) => `Menos de ${m}`,
+    over: (m) => `Mais de ${m}`,
+    between: (a, b) => `De ${a} a ${b}`,
+    yes: "Sim",
+    no: "Não",
+    answer: (l) => `Responda "${l}"`,
+    mustBeText: (l) => `"${l}" deve ser texto`,
+    tooLong: (l, max) => `"${l}" pode ter no máximo ${max} caracteres`,
+    oneLine: (l) => `"${l}" deve ser uma única linha de texto`,
+    wholeNumber: (l) => `"${l}" deve ser um número inteiro`,
+    outOfRange: (l, min, max) => `"${l}" deve estar entre ${min} e ${max}`,
+    yesOrNo: (l) => `"${l}" deve ser sim ou não`,
+    pickOne: (l) => `Escolha uma opção para "${l}"`,
+    noAnswers: "Responda às perguntas para enviar o pedido. Recarregue a página se não vir nenhuma",
+    changed: "As perguntas mudaram. Recarregue a página e responda de novo",
+  },
+};
+
+/** The list as one place reads it, in `lang` (English unless named).
+ *  `money` writes a whole amount in the place's currency ("MX$100,000",
+ *  "US$100,000"); credit-lines.ts' creditQuestions passes the one money
+ *  format for a currency code. */
+export function creditQuestionnaire(
+  money: (wholeUnits: number) => string,
+  lang: QuestionnaireLanguage = "en",
+): readonly Question[] {
+  const c = COPY[lang];
   const range = (r: (typeof SALES_RANGES)[number]): string => {
-    if (r.from === null) return `Under ${money(r.to ?? 0)}`;
-    if (r.to === null) return `Over ${money(r.from)}`;
-    return `${money(r.from)} to ${money(r.to)}`;
+    if (r.from === null) return c.under(money(r.to ?? 0));
+    if (r.to === null) return c.over(money(r.from));
+    return c.between(money(r.from), money(r.to));
   };
+  const l = c.labels;
   return [
-    { key: "legal_name", label: "Legal name of the business", kind: "text", max: 200 },
-    { key: "tax_id", label: "Tax ID (RFC)", kind: "text", max: 20 },
-    { key: "years_operating", label: "Years in operation", kind: "integer", min: 0, max: 200 },
-    { key: "locations", label: "Number of locations", kind: "integer", min: 1, max: 10_000 },
+    { key: "legal_name", label: l.legal_name, kind: "text", max: 200 },
+    { key: "tax_id", label: l.tax_id, kind: "text", max: 20 },
+    { key: "years_operating", label: l.years_operating, kind: "integer", min: 0, max: 200 },
+    { key: "locations", label: l.locations, kind: "integer", min: 1, max: 10_000 },
     {
       key: "monthly_sales",
-      label: "Average monthly sales",
+      label: l.monthly_sales,
       kind: "choice",
       options: SALES_RANGES.map((r) => ({ value: r.value, label: range(r) })),
     },
     {
       key: "average_bill",
-      label: "Average bill per table",
+      label: l.average_bill,
       kind: "integer",
       min: 1,
       max: 10_000_000,
-      hint: "In your currency, no cents",
+      hint: c.averageBillHint,
     },
-    { key: "issues_invoices", label: "Does the business issue invoices (CFDI)?", kind: "boolean" },
-    { key: "signer", label: "Name and role of the person signing", kind: "text", max: 120 },
-    { key: "contact_phone", label: "Contact phone, preferably WhatsApp", kind: "text", max: 30 },
-    { key: "use_of_line", label: "What the credit line will be used for, in one sentence", kind: "text", max: 300 },
+    { key: "issues_invoices", label: l.issues_invoices, kind: "boolean" },
+    { key: "signer", label: l.signer, kind: "text", max: 120 },
+    { key: "contact_phone", label: l.contact_phone, kind: "text", max: 30 },
+    { key: "use_of_line", label: l.use_of_line, kind: "text", max: 300 },
   ];
 }
 
@@ -117,58 +262,62 @@ const refuse = (field: string | null, reason: QuestionnaireReason, error: string
 // deno-lint-ignore no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f]/;
 
-function checkOne(q: Question, raw: unknown): StoredAnswer | QuestionnaireError {
+function checkOne(q: Question, raw: unknown, c: Copy = COPY.en): StoredAnswer | QuestionnaireError {
   const stored = (value: AnswerValue, display: string): StoredAnswer => ({ key: q.key, label: q.label, value, display });
-  if (raw === undefined || raw === null) return refuse(q.key, "missing", `Answer "${q.label}"`);
+  if (raw === undefined || raw === null) return refuse(q.key, "missing", c.answer(q.label));
   if (q.kind === "text") {
-    if (typeof raw !== "string") return refuse(q.key, "wrong_type", `"${q.label}" must be text`);
+    if (typeof raw !== "string") return refuse(q.key, "wrong_type", c.mustBeText(q.label));
     const text = raw.trim();
-    if (!text) return refuse(q.key, "empty", `Answer "${q.label}"`);
+    if (!text) return refuse(q.key, "empty", c.answer(q.label));
     // Counted in characters, as the dialog's input counts them. A character
     // is at most two UTF-16 units, so a text over twice the limit is refused
     // on its length alone, without being expanded (MESITA-5651).
-    if (text.length > q.max * 2 || [...text].length > q.max) return refuse(q.key, "too_long", `"${q.label}" can have at most ${q.max} characters`);
-    if (CONTROL.test(text)) return refuse(q.key, "wrong_type", `"${q.label}" must be one line of text`);
+    if (text.length > q.max * 2 || [...text].length > q.max) return refuse(q.key, "too_long", c.tooLong(q.label, q.max));
+    if (CONTROL.test(text)) return refuse(q.key, "wrong_type", c.oneLine(q.label));
     return stored(text, text);
   }
   if (q.kind === "integer") {
-    if (typeof raw !== "number" || !Number.isInteger(raw)) return refuse(q.key, "wrong_type", `"${q.label}" must be a whole number`);
-    if (raw < q.min || raw > q.max) return refuse(q.key, "out_of_range", `"${q.label}" must be between ${q.min} and ${q.max}`);
+    if (typeof raw !== "number" || !Number.isInteger(raw)) return refuse(q.key, "wrong_type", c.wholeNumber(q.label));
+    if (raw < q.min || raw > q.max) return refuse(q.key, "out_of_range", c.outOfRange(q.label, q.min, q.max));
     return stored(raw, String(raw));
   }
   if (q.kind === "boolean") {
-    if (typeof raw !== "boolean") return refuse(q.key, "wrong_type", `"${q.label}" must be yes or no`);
-    return stored(raw, raw ? "Yes" : "No");
+    if (typeof raw !== "boolean") return refuse(q.key, "wrong_type", c.yesOrNo(q.label));
+    return stored(raw, raw ? c.yes : c.no);
   }
-  if (typeof raw !== "string") return refuse(q.key, "wrong_type", `Pick one option for "${q.label}"`);
+  if (typeof raw !== "string") return refuse(q.key, "wrong_type", c.pickOne(q.label));
   const option = q.options.find((o) => o.value === raw);
-  if (!option) return refuse(q.key, "not_an_option", `Pick one option for "${q.label}"`);
+  if (!option) return refuse(q.key, "not_an_option", c.pickOne(q.label));
   return stored(option.value, option.label);
 }
 
 /** The answers a new request carries, checked against the list: an object
  *  with one answer per question and nothing else. A request with none is
  *  refused (MESITA-5651). The first problem, in the list's order, is the one
- *  answered (unknown keys first). */
+ *  answered (unknown keys first). Refusals, and a yes/no answer as stored,
+ *  read in `lang` (MESITA-5955): pass the list read in the same language. */
 export function checkQuestionnaire(
   raw: unknown,
   questions: readonly Question[] = CREDIT_QUESTIONNAIRE,
+  lang: QuestionnaireLanguage = "en",
 ): { ok: true; questionnaire: StoredQuestionnaire } | QuestionnaireError {
+  const c = COPY[lang];
   if (raw === undefined || raw === null) {
-    return refuse(null, "missing", "Answer the questions to send the request. Reload the page if you see none");
+    return refuse(null, "missing", c.noAnswers);
   }
   if (typeof raw !== "object" || Array.isArray(raw)) {
+    // A wrong body, never what an owner typed: English for whoever reads the code.
     return refuse(null, "not_an_object", "questionnaire must be an object of answers by question key");
   }
   const answers = raw as Record<string, unknown>;
   const known = new Set(questions.map((q) => q.key));
   const unknown = Object.keys(answers).find((k) => !known.has(k));
   if (unknown !== undefined) {
-    return refuse(unknown.slice(0, 60), "unknown_question", "The questions changed. Reload the page and answer again");
+    return refuse(unknown.slice(0, 60), "unknown_question", c.changed);
   }
   const questionnaire: StoredQuestionnaire = [];
   for (const q of questions) {
-    const one = checkOne(q, Object.hasOwn(answers, q.key) ? answers[q.key] : undefined);
+    const one = checkOne(q, Object.hasOwn(answers, q.key) ? answers[q.key] : undefined, c);
     if ("ok" in one) return one;
     questionnaire.push(one);
   }

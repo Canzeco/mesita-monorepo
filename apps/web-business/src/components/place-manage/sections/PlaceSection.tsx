@@ -33,7 +33,9 @@ import {
   priceLevelName,
 } from "../place-price";
 import { attempt } from "@/lib/attempt";
+import type { TFunction } from "i18next";
 import { useLanguage, useT } from "@/i18n/useT";
+import { dateLocale } from "@/i18n/date-locale";
 
 const DAYS = [
   "monday",
@@ -148,10 +150,18 @@ function statNum(v: unknown): number | null {
   return null;
 }
 
-function compactCount(n: number): string {
-  if (n < 1_000) return n.toLocaleString("en-US");
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-  return `${(n / 1_000).toFixed(1)}K`;
+/** A count in a small box: English as it always read ("950", "1.2K",
+ *  "3.4M"); another language in its own short form ("1,2 mil", "1,2 mil").
+ *  MESITA-5955. */
+function compactCount(n: number, language: string): string {
+  if (language === "en") {
+    if (n < 1_000) return n.toLocaleString("en-US");
+    if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+    return `${(n / 1_000).toFixed(1)}K`;
+  }
+  const locale = dateLocale(language);
+  if (n < 1_000) return n.toLocaleString(locale);
+  return new Intl.NumberFormat(locale, { notation: "compact", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n);
 }
 
 /** The number a link earns, in its own box beside it (Pato, MESITA-3401 and
@@ -159,8 +169,14 @@ function compactCount(n: number): string {
  *  the parent box"). The box shows even with no number, a muted "—", so the
  *  three rows keep one width. Update Reviews fills the numbers. HALF THE ROW
  *  (Pato, MESITA-3433: "the left must be 50% and right 50%"): flex-1 beside
- *  the field's flex-1; a fixed 128/168px box until then. */
+ *  the field's flex-1; a fixed 128/168px box until then. Its words and
+ *  numbers read in the console's language (MESITA-5955). */
 function ChannelStat({ channel, place }: { channel: keyof AdminPlace; place: AdminPlace }) {
+  const t = useT();
+  const { language } = useLanguage();
+  const locale = dateLocale(language);
+  const decimals = (x: number, digits: number) =>
+    x.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
   let body: ReactNode = null;
   let spoken = "";
   if (channel === "google_maps_url") {
@@ -168,20 +184,20 @@ function ChannelStat({ channel, place }: { channel: keyof AdminPlace; place: Adm
     const count = statNum(place.google_review_count);
     if (stars != null || count != null) {
       spoken = [
-        stars != null ? `Google rating ${stars.toFixed(1)}` : null,
-        count != null ? `${count.toLocaleString("en-US")} reviews` : null,
+        stars != null ? t("profile.googleRating", { stars: decimals(stars, 1) }) : null,
+        count != null ? t("profile.reviewCount", { count, n: count.toLocaleString(locale) }) : null,
       ].filter(Boolean).join(", ");
       body = (
         <>
           {stars != null ? (
             <span className="text-foreground inline-flex items-center gap-1 font-semibold">
-              {stars.toFixed(1)}
+              {decimals(stars, 1)}
               <Star className="fill-foreground text-foreground h-3.5 w-3.5" aria-hidden />
             </span>
           ) : null}
           {count != null ? (
             <span className="truncate">
-              {compactCount(count)} review{count === 1 ? "" : "s"}
+              {t("profile.reviewsShort", { count, n: compactCount(count, language) })}
             </span>
           ) : null}
         </>
@@ -190,22 +206,22 @@ function ChannelStat({ channel, place }: { channel: keyof AdminPlace; place: Adm
   } else if (channel === "foursquare_url") {
     const score = statNum(place.foursquare_popularity);
     if (score != null) {
-      spoken = `Foursquare popularity score: ${score.toFixed(3)}`;
+      spoken = t("profile.foursquareScore", { score: decimals(score, 3) });
       body = (
         <>
-          <span className="text-foreground font-semibold">{score.toFixed(3)}</span>
-          <span className="truncate">score</span>
+          <span className="text-foreground font-semibold">{decimals(score, 3)}</span>
+          <span className="truncate">{t("profile.scoreWord")}</span>
         </>
       );
     }
   } else if (channel === "instagram_url" || channel === "facebook_url") {
     const n = statNum(channel === "instagram_url" ? place.instagram_followers_count : place.facebook_followers);
     if (n != null) {
-      spoken = `${channel === "instagram_url" ? "Instagram" : "Facebook"} followers: ${n.toLocaleString("en-US")}`;
+      spoken = t("profile.followersSpoken", { network: channel === "instagram_url" ? "Instagram" : "Facebook", n: n.toLocaleString(locale) });
       body = (
         <>
-          <span className="text-foreground font-semibold">{compactCount(n)}</span>
-          <span className="truncate">follower{n === 1 ? "" : "s"}</span>
+          <span className="text-foreground font-semibold">{compactCount(n, language)}</span>
+          <span className="truncate">{t("profile.followersWord", { count: n })}</span>
         </>
       );
     }
@@ -215,7 +231,7 @@ function ChannelStat({ channel, place }: { channel: keyof AdminPlace; place: Adm
   return (
     <span
       role="img"
-      aria-label={spoken || "No number yet"}
+      aria-label={spoken || t("profile.noNumber")}
       title={spoken || undefined}
       className="bg-muted/60 border-border/60 text-muted-foreground flex h-10 min-w-0 flex-1 items-center gap-1.5 overflow-hidden rounded-xl border px-3.5 text-sm whitespace-nowrap tabular-nums"
     >
@@ -255,9 +271,11 @@ function PriceDisplay({
 
 /** THE TIMEZONE UNDER HOURS (Pato, MESITA-3437: "in business profile mention
  *  timezone too"): the times are the place's local times, so the card says
- *  which zone, "America/Monterrey (CST)". No zone, the plain line. */
-function hoursSubtitle(timezone: string | null): string {
-  if (!timezone) return "When it opens.";
+ *  which zone, "America/Monterrey (CST)". No zone, the plain line. In the
+ *  console's language (MESITA-5955); the zone's short name stays the
+ *  runtime's English abbreviation, as the zone id does. */
+function hoursSubtitle(timezone: string | null, t: TFunction): string {
+  if (!timezone) return t("profile.hoursSubtitle");
   let short = "";
   try {
     short =
@@ -265,9 +283,9 @@ function hoursSubtitle(timezone: string | null): string {
         .formatToParts(new Date())
         .find((p) => p.type === "timeZoneName")?.value ?? "";
   } catch {
-    return "When it opens.";
+    return t("profile.hoursSubtitle");
   }
-  return `When it opens. Times in ${timezone.replace(/_/g, " ")}${short ? ` (${short})` : ""}.`;
+  return t("profile.hoursSubtitleZone", { zone: `${timezone.replace(/_/g, " ")}${short ? ` (${short})` : ""}` });
 }
 
 function locationAddress(place: AdminPlace): string {
@@ -655,7 +673,7 @@ export function PlaceSection({ place, staff = false }: { place: AdminPlace; staf
       <SectionCard
         icon={<ClockIcon size={20} />}
         title="Hours"
-        subtitle={hoursSubtitle(place.timezone)}
+        subtitle={hoursSubtitle(place.timezone, t)}
       >
         <div className="border-border/60 divide-border/60 mt-5 divide-y overflow-hidden rounded-xl border">
           {DAYS.map((d) => {

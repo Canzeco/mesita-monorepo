@@ -31,7 +31,7 @@ import { getPlacePayments, type CreditLimit, type LoyaltyCardsContract, type Pla
 import { attempt } from "@/lib/attempt";
 import type { CreditDecision } from "@/lib/credit-lines";
 import { CreditDecisionNotice } from "./CreditDecisionNotice";
-import { useT } from "@/i18n/useT";
+import { useLanguage, useT } from "@/i18n/useT";
 
 const FOOT = "border-border bg-muted/40 text-muted-foreground space-y-1 border-t px-5 py-3 text-xs sm:px-6";
 
@@ -46,6 +46,7 @@ export function CreditsPanel({
   decision?: CreditDecision | null;
 }) {
   const t = useT();
+  const { language } = useLanguage();
   const currency = initial.currency ?? "MXN";
   const { can_edit: canEdit, test_mode: testMode } = initial;
   const [contract, setContract] = useState<LoyaltyCardsContract>(initial.contract ?? { signed: false, signed_at: null, terms_version: null });
@@ -61,7 +62,7 @@ export function CreditsPanel({
   const takesCards = stripeTakesCards(initial);
 
   async function refetch(): Promise<PlacePayments | null> {
-    const r = await attempt(getPlacePayments(placeId));
+    const r = await attempt(getPlacePayments(placeId, language));
     if (!r.ok) return null;
     setCreditLimit(r.data.credit_limit ?? null);
     setLines(r.data.credit_lines ?? []);

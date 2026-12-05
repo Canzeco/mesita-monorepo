@@ -69,5 +69,9 @@
     "version": "Versión {{version}}"
   },
   "sizeClosed": "{{amount}} aún no está disponible para tu lugar",
-  "pickOne": "Elige una"
+  "pickOne": "Elige una",
+  "answerBlank": "Responde \"{{label}}\"",
+  "answerWhole": "\"{{label}}\" debe ser un número entero",
+  "sizeOpensOnce": "{{amount}} se abre cuando Mesita apruebe una línea de {{needs}}",
+  "linesUnread": "No pudimos leer tus líneas de crédito. Recarga la página."
 }

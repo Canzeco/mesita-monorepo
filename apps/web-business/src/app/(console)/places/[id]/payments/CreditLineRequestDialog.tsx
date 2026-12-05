@@ -31,7 +31,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ERROR_BOX_CLASS, FOCUS_RING_CLASS, PILL_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
-import { blockSentence, bpsPct, money, REQUEST_LIMIT, REQUEST_LIMIT_SOON, retryDay, shortDay, sizeOpen, TERMS_CHANGED, type CreditLineCatalog } from "@/lib/credit-lines";
+import { blockSentence, bpsPct, closedReason, money, REQUEST_LIMIT, REQUEST_LIMIT_SOON, retryDay, shortDay, sizeOpen, TERMS_CHANGED, type CreditLineCatalog } from "@/lib/credit-lines";
 import { digitsOnly, isMoneyQuestion, type Question } from "@/lib/credit-questionnaire";
 import { useLanguage, useT } from "@/i18n/useT";
 import { useModalKeys } from "@/lib/use-modal-keys";
@@ -227,11 +227,14 @@ export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: 
           </div>
           {closed.length > 0 ? (
             <ul className="text-muted-foreground -mt-2 flex flex-col gap-0.5 text-xs" data-credit-sizes-closed>
-              {closed.map((o) => (
-                <li key={o.usd_cents} id={`credit-size-${o.usd_cents}`}>
-                  {o.closed_reason ?? t("credit.sizeClosed", { amount: money(o.usd_cents, "USD") })}
-                </li>
-              ))}
+              {closed.map((o) => {
+                const why = closedReason(o);
+                return (
+                  <li key={o.usd_cents} id={`credit-size-${o.usd_cents}`}>
+                    {t(why.key, why.values)}
+                  </li>
+                );
+              })}
             </ul>
           ) : null}
           {catalog.fx ? (
