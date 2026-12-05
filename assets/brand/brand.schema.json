@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://mesita.ai/brand.schema.json",
   "title": "Mesita brand source",
-  "description": "The shape of assets/brand/brand.json, for editors. scripts/sync-brand.ts is the gate: it recomputes the contrast of every action and status colour and refuses a wrong one, and it refuses an app whose fonts or type sizes are not the ones stated here.",
+  "description": "The shape of assets/brand/brand.json, for editors. scripts/sync-brand.ts is the gate: it recomputes the contrast of every action and status colour and refuses a wrong one, and it refuses an app whose fonts or type sizes are not the ones stated here, and it refuses a Beta tag whose minimum sizes are not the measured ones.",
   "type": "object",
   "required": ["name", "wordmark", "color", "type", "art", "targets", "appIcons"],
   "properties": {
@@ -83,11 +83,12 @@
     },
     "art": {
       "type": "object",
-      "required": ["mark", "wordmark", "lockup", "clearSpace", "minSize"],
+      "required": ["mark", "wordmark", "lockup", "betaTag", "clearSpace", "minSize"],
       "properties": {
         "mark": { "type": "object", "required": ["viewBox", "d"] },
         "wordmark": { "type": "object", "required": ["ink", "d"] },
         "lockup": { "type": "object", "required": ["stacked", "horizontal"] },
+        "betaTag": { "$ref": "#/$defs/betaTag" },
         "clearSpace": { "type": "number" },
         "minSize": { "type": "object", "additionalProperties": { "type": "number" } },
         "minSizeNote": { "type": "string" }
@@ -187,6 +188,77 @@
         "value": { "type": "integer", "minimum": 100, "maximum": 900, "multipleOf": 100 },
         "use": { "type": "string" },
         "apps": { "$ref": "#/$defs/apps" }
+      }
+    },
+    "betaTag": {
+      "type": "object",
+      "description": "The Beta tag: the word in a thin pill, to the right of the wordmark. Emitted as beta-tag, wordmark-beta and logo-horizontal-beta SVG files, the MesitaBetaTag component and BRAND_BETA_TAG.",
+      "required": ["text", "type", "size", "pill", "gap", "align", "color", "lockups", "clearSpace", "minSize", "use"],
+      "additionalProperties": false,
+      "properties": {
+        "_": { "type": "string" },
+        "text": { "const": "Beta", "description": "The one word the tag may say." },
+        "type": {
+          "type": "object",
+          "required": ["family", "weight", "floor", "tracking", "capHeight", "advance"],
+          "additionalProperties": false,
+          "properties": {
+            "family": { "enum": ["body", "display", "wordmark"], "description": "A family of `type`, by its role." },
+            "weight": { "type": "string", "pattern": "^[a-z]+$", "description": "A name of type.weight." },
+            "floor": { "type": "string", "pattern": "^[a-z0-9]+$", "description": "A step of type.scale: the tag's type is never smaller." },
+            "tracking": { "type": "string", "pattern": "^-?[0-9.]+em$" },
+            "capHeight": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "The family's cap height, per unit of type size." },
+            "advance": { "type": "number", "exclusiveMinimum": 0, "description": "The width of the word with its tracking, per unit of type size." },
+            "note": { "type": "string" }
+          }
+        },
+        "size": {
+          "type": "object",
+          "required": ["ofXHeight", "ofWrittenWordmark"],
+          "additionalProperties": false,
+          "properties": {
+            "ofXHeight": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "The tag's type size, as a share of the drawn wordmark's x-height." },
+            "ofWrittenWordmark": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "The tag's type size, as a share of the type size of the word set as type." },
+            "note": { "type": "string" }
+          }
+        },
+        "pill": {
+          "type": "object",
+          "description": "The pill, in the tag's own type size.",
+          "required": ["height", "padX", "stroke", "radius"],
+          "additionalProperties": false,
+          "properties": {
+            "height": { "type": "number", "exclusiveMinimum": 1 },
+            "padX": { "type": "number", "exclusiveMinimum": 0, "description": "From the pill's outer edge to the word, on each side." },
+            "stroke": { "type": "number", "exclusiveMinimum": 0, "description": "The line of the pill, drawn inside its outer edge." },
+            "radius": { "const": "full" }
+          }
+        },
+        "gap": { "type": "number", "exclusiveMinimum": 0, "description": "From the wordmark's last ink to the pill, in the tag's own type size." },
+        "align": { "const": "x-height-centre", "description": "The pill's centre sits on the centre of the wordmark's x-height." },
+        "color": { "const": "wordmark", "description": "The tag is drawn in the colour of the wordmark beside it." },
+        "colorNote": { "type": "string" },
+        "lockups": {
+          "type": "array",
+          "description": "The lockups that are also drawn with the tag.",
+          "items": { "enum": ["wordmark", "horizontal"] },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "lockupsNote": { "type": "string" },
+        "clearSpace": { "type": "string", "description": "How the logo's clear space is kept with the tag." },
+        "minSize": {
+          "type": "object",
+          "description": "The narrowest each drawn lockup with the tag may be, in pixels: where the tag's type is the floor. Measured: sync-brand recomputes it.",
+          "required": ["wordmarkPx", "horizontalPx"],
+          "additionalProperties": false,
+          "properties": {
+            "wordmarkPx": { "type": "integer", "exclusiveMinimum": 0 },
+            "horizontalPx": { "type": "integer", "exclusiveMinimum": 0 }
+          }
+        },
+        "minSizeNote": { "type": "string" },
+        "use": { "type": "string" }
       }
     },
     "gradient": {

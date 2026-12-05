@@ -26,3 +26,18 @@ export const BRAND_TYPE = {
     "5xl": { fontFamily: "Inter", fontSize: 48, lineHeight: 48 },
   },
 } as const;
+
+// The Beta tag, beside the wordmark: the word in a thin pill, in the
+// wordmark's colour. Its type size is `sizeOfWordmark` of the written
+// wordmark's and never under `minFontSize`; `pill`, `gap` and
+// `letterSpacing` are in that type size.
+export const BRAND_BETA_TAG = {
+  text: "Beta",
+  fontFamily: "Inter",
+  fontWeight: "600",
+  minFontSize: 10,
+  sizeOfWordmark: 0.28,
+  letterSpacing: 0.02,
+  pill: { height: 1.6, padX: 0.6, stroke: 0.12 },
+  gap: 1,
+} as const;

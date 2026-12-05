@@ -166,6 +166,34 @@ export const BRAND_GEOMETRY = {
   markOpticalCenterPct: 0.432,
 } as const;
 
+// The Beta tag: the word in a thin pill, to the right of the wordmark.
+// `pill` and `gap` are in the tag's own type size; `minSize` is the
+// narrowest each drawn lockup with the tag may be, where its type is
+// `floorPx`. MesitaBetaTag draws it; the files are /brand/*-beta-*.svg.
+export const BRAND_BETA_TAG = {
+  text: "Beta",
+  family: "Inter",
+  fontToken: "--font-body",
+  weight: 600,
+  tracking: "0.02em",
+  floorPx: 10,
+  sizeOfXHeight: 0.5,
+  sizeOfWrittenWordmark: 0.28,
+  pill: {
+    height: 1.6,
+    padX: 0.6,
+    stroke: 0.12,
+  },
+  gap: 1,
+  lockups: ["wordmark", "horizontal"],
+  minSize: {
+    wordmarkPx: 170,
+    horizontalPx: 231,
+  },
+  clearSpace: "The tag is part of the lockup: the logo's clear space (art.clearSpace) is kept around the lockup with its tag, measured from the pill's outer edge. Nothing sits between the wordmark and the tag.",
+  use: "Beside the wordmark where a product names itself: the guest app's header, the rail and the sign-in page of Mesita Business. Once per screen. Never on the app icon, never alone, never in capitals, and no other word: the product is never called anything but a beta.",
+} as const;
+
 export const BRAND_TYPE = {
   body: {
     family: "Inter",

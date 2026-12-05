@@ -4,13 +4,14 @@
 //
 // CONTRACT (MESITA — brand system v1):
 //   assets/brand/brand.json  = SOURCE OF TRUTH. Colour ramp, type (families,
-//                              scale, weights), logo geometry, and the two
-//                              brand path outlines. Hand-edited.
+//                              scale, weights), logo geometry, the two
+//                              brand path outlines and the Beta tag.
+//                              Hand-edited.
 //   assets/brand/svg/*.svg   = FULLY GENERATED logo assets (currentColor + fixed-fill).
 //   assets/brand/tokens.css  = FULLY GENERATED canonical token layer.
 //   app globals.css          = generated BRAND-TOKENS block between the markers;
 //                              everything outside the markers is the app's own.
-//   app components/brand/*   = FULLY GENERATED logo components.
+//   app components/brand/*   = FULLY GENERATED logo components and the Beta tag.
 //   app generated/brand.ts   = FULLY GENERATED typed values for the native app.
 //   app public/brand/*.svg   = FULLY GENERATED copies of the canonical assets.
 //
@@ -61,6 +62,23 @@ type Family = { family: string; fallback: string; css: string; use: string; trac
 /** One step of the type scale: size and line height, in pixels at a 16px root. */
 type Step = { size: number; line: number; use: string };
 type Weight = { value: number; use: string; apps?: string[] };
+/** The Beta tag: the word in a thin pill, to the right of the wordmark. It is
+ *  type, so its family, weight and floor are names of `type`. `size.ofXHeight`
+ *  ties its type size to the drawn wordmark; every length of `pill` and `gap`
+ *  is in that type size. */
+type BetaTag = {
+  text: string;
+  type: { family: "body" | "display" | "wordmark"; weight: string; floor: string; tracking: string; capHeight: number; advance: number };
+  size: { ofXHeight: number; ofWrittenWordmark: number };
+  pill: { height: number; padX: number; stroke: number; radius: string };
+  gap: number;
+  align: string;
+  color: string;
+  lockups: ("wordmark" | "horizontal")[];
+  clearSpace: string;
+  minSize: { wordmarkPx: number; horizontalPx: number };
+  use: string;
+};
 type Swatch = { oklch: string; hex: string; onWhite: number };
 type Brand = {
   name: string;
@@ -92,6 +110,7 @@ type Brand = {
     mark: { viewBox: string; ink: { w: number; h: number; x: number[]; y: number[] }; centroid: { x: number; y: number }; opticalCenterPct: number; d: string };
     wordmark: { ink: { w: number; h: number; x: number[]; y: number[] }; baseline: number; xHeight: Record<string, number>; aspect: number; d: string };
     lockup: Record<"stacked" | "horizontal", { viewBox: string; markTransform: string; wordmarkTransform: string; gap?: number }>;
+    betaTag: BetaTag;
     clearSpace: number;
     minSize: Record<string, number>;
   };
@@ -308,6 +327,73 @@ const typeCss = (app: string | null) =>
   `\n  --type-tracking-display: ${TYPE.display.tracking};\n` +
   `  --type-tracking-wordmark: ${TYPE.wordmark.tracking};`;
 
+// ── the Beta tag: type from the decision above, sizes measured ─────────────
+// The tag is the word Beta and no other. Its family and weight must be ones
+// every product loads, or some product could not draw it. Its geometry is
+// worked out here, in the units of the wordmark's outlines, and the minimum
+// sizes brand.json states are recomputed from it.
+const TAG = brand.art.betaTag;
+const TAG_AT = "assets/brand/brand.json art.betaTag";
+const TAG_FAMILY: Family | undefined = FAMILIES[TAG.type.family];
+const TAG_WEIGHT = WEIGHTS.find(([name]) => name === TAG.type.weight)?.[1];
+const TAG_FLOOR = SCALE.find(([name]) => name === TAG.type.floor)?.[1];
+if (TAG.text !== "Beta") actionErrors.push(`${TAG_AT}.text: "${TAG.text}" but the tag says Beta and nothing else`);
+if (TAG_FAMILY === undefined) {
+  actionErrors.push(`${TAG_AT}.type.family: "${TAG.type.family}" is not a family of type`);
+} else {
+  for (const app of ALL_APPS) {
+    if (!usedBy(TAG_FAMILY, app)) actionErrors.push(`${TAG_AT}.type.family: ${app} does not load ${TAG_FAMILY.family}`);
+  }
+}
+if (TAG_WEIGHT === undefined) {
+  actionErrors.push(`${TAG_AT}.type.weight: "${TAG.type.weight}" is not one of type.weight`);
+} else {
+  for (const app of ALL_APPS) {
+    if (!usedBy(TAG_WEIGHT, app)) actionErrors.push(`${TAG_AT}.type.weight: ${app} does not use ${TAG.type.weight}`);
+  }
+}
+if (TAG_FLOOR === undefined) actionErrors.push(`${TAG_AT}.type.floor: "${TAG.type.floor}" is not a step of type.scale`);
+
+/** A length, to two decimals, without a trailing zero. */
+const num = (v: number) => String(Number(v.toFixed(2)));
+// In the units of the wordmark's outlines (baseline 0, y grows downward).
+const TAG_SIZE = TAG.size.ofXHeight * wordmark.xHeight.height;
+const TAG_W = (TAG.type.advance + 2 * TAG.pill.padX) * TAG_SIZE;
+const TAG_H = TAG.pill.height * TAG_SIZE;
+const TAG_GAP = TAG.gap * TAG_SIZE;
+const TAG_X = wordmark.ink.x[1] + TAG_GAP;
+const TAG_Y = wordmark.xHeight.center - TAG_H / 2;
+if (TAG_Y < wordmark.ink.y[0] || TAG_Y + TAG_H > wordmark.ink.y[1]) {
+  actionErrors.push(`${TAG_AT}.pill.height: the pill is taller than the wordmark`);
+}
+if (2 * TAG.pill.padX >= TAG.pill.height) {
+  // Each end of the pill is a half circle: the word must clear both.
+  actionErrors.push(`${TAG_AT}.pill.padX: ${TAG.pill.padX} leaves the word no room at ${TAG.pill.height} high`);
+}
+// The horizontal lockup places the wordmark's outlines with one translate and
+// one scale; the tag is drawn in the same group, so it needs both.
+const HORIZONTAL_PLACE = /^translate\(([\d.-]+) ([\d.-]+)\) scale\(([\d.]+)\)$/.exec(lockup.horizontal.wordmarkTransform);
+if (HORIZONTAL_PLACE === null) {
+  actionErrors.push(`assets/brand/brand.json art.lockup.horizontal.wordmarkTransform: not "translate(x y) scale(s)"`);
+}
+const HORIZONTAL_SCALE = Number(HORIZONTAL_PLACE?.[3] ?? 1);
+const HORIZONTAL_BETA_W = Number(HORIZONTAL_PLACE?.[1] ?? 0) + (TAG_X + TAG_W) * HORIZONTAL_SCALE;
+const WORDMARK_BETA_UNITS = TAG_X + TAG_W - wordmark.ink.x[0];
+// A drawn lockup scales as one piece, so its tag's type reaches the floor at
+// one width: the narrowest the lockup may be. Stated in brand.json, measured
+// here.
+const TAG_MIN = {
+  wordmarkPx: Math.ceil(((TAG_FLOOR?.size ?? 0) * WORDMARK_BETA_UNITS) / TAG_SIZE),
+  horizontalPx: Math.ceil(((TAG_FLOOR?.size ?? 0) * HORIZONTAL_BETA_W) / (TAG_SIZE * HORIZONTAL_SCALE)),
+};
+for (const key of ["wordmarkPx", "horizontalPx"] as const) {
+  if (TAG.minSize[key] !== TAG_MIN[key]) {
+    actionErrors.push(
+      `${TAG_AT}.minSize.${key}: ${TAG.minSize[key]} but the tag's type is ${TAG_FLOOR?.size}px, its floor, at ${TAG_MIN[key]}px wide`,
+    );
+  }
+}
+
 if (actionErrors.length > 0) {
   console.error(actionErrors.join("\n"));
   Deno.exit(1);
@@ -415,11 +501,62 @@ const lockupBody = (kind: "stacked" | "horizontal", indent = "  ") =>
   `${indent}<g transform="${lockup[kind].wordmarkTransform}">\n` +
   `${indent}  <path d="${wordmark.d}"/>\n${indent}</g>`;
 
+// The Beta tag, in the wordmark's outline units: a pill drawn as one filled
+// ring (outer edge, then inner edge, even-odd) so it takes the file's fill
+// like every other shape, and the word as type. `textLength` pins the word's
+// width, so a machine without the family draws another face in the same pill.
+const stadium = (x: number, y: number, w: number, h: number) =>
+  `M${num(x + h / 2)} ${num(y)}H${num(x + w - h / 2)}A${num(h / 2)} ${num(h / 2)} 0 0 1 ${num(x + w - h / 2)} ${num(y + h)}` +
+  `H${num(x + h / 2)}A${num(h / 2)} ${num(h / 2)} 0 0 1 ${num(x + h / 2)} ${num(y)}Z`;
+/** The tag's two shapes with the pill's top left corner at (x, y). */
+function tagArt(x: number, y: number) {
+  const s = TAG.pill.stroke * TAG_SIZE;
+  return {
+    ring: stadium(x, y, TAG_W, TAG_H) + stadium(x + s, y + s, TAG_W - 2 * s, TAG_H - 2 * s),
+    textX: num(x + TAG.pill.padX * TAG_SIZE),
+    textY: num(y + TAG_H / 2 + (TAG.type.capHeight * TAG_SIZE) / 2),
+    textLength: num(TAG.type.advance * TAG_SIZE),
+    fontFamily: `${TAG_FAMILY!.family}, ${TAG_FAMILY!.fallback}`,
+    fontWeight: TAG_WEIGHT!.value,
+    fontSize: num(TAG_SIZE),
+  };
+}
+const tagBody = (x: number, y: number, indent = "  ") => {
+  const t = tagArt(x, y);
+  return `${indent}<path fill-rule="evenodd" d="${t.ring}"/>\n` +
+    `${indent}<text x="${t.textX}" y="${t.textY}" font-family="${t.fontFamily}" font-weight="${t.fontWeight}" ` +
+    `font-size="${t.fontSize}" textLength="${t.textLength}" lengthAdjust="spacingAndGlyphs">${TAG.text}</text>`;
+};
+/** A body whose last group holds the wordmark's outlines, with the tag added
+ *  to that group: the tag is placed in the wordmark's own units. */
+const tagged = (body: string) => body.replace(/\n  <\/g>$/, `\n${tagBody(TAG_X, TAG_Y, "    ")}\n  </g>`);
+const TAGGED_TITLE = `${brand.name} ${TAG.text}`;
+const TAG_ASSETS: { name: string; viewBox: string; body: string; title: string }[] = [
+  { name: "beta-tag", viewBox: `0 0 ${num(TAG_W)} ${num(TAG_H)}`, body: tagBody(0, 0), title: TAG.text },
+  ...(TAG.lockups.includes("wordmark")
+    ? [{
+      name: "wordmark-beta",
+      viewBox: `0 0 ${num(WORDMARK_BETA_UNITS * WORDMARK_SCALE)} 100`,
+      body: tagged(wordmarkBody()),
+      title: TAGGED_TITLE,
+    }]
+    : []),
+  ...(TAG.lockups.includes("horizontal")
+    ? [{
+      name: "logo-horizontal-beta",
+      viewBox: `0 0 ${num(HORIZONTAL_BETA_W)} ${lockup.horizontal.viewBox.split(" ")[3]}`,
+      body: tagged(lockupBody("horizontal")),
+      title: TAGGED_TITLE,
+    }]
+    : []),
+];
+
 const ASSETS: { name: string; viewBox: string; body: string; title: string }[] = [
   { name: "mark", viewBox: mark.viewBox, body: markBody(), title: "Mesita" },
   { name: "wordmark", viewBox: WORDMARK_VIEWBOX, body: wordmarkBody(), title: "mesita." },
   { name: "logo-horizontal", viewBox: lockup.horizontal.viewBox, body: lockupBody("horizontal"), title: "Mesita" },
   { name: "logo-stacked", viewBox: lockup.stacked.viewBox, body: lockupBody("stacked"), title: "Mesita" },
+  ...TAG_ASSETS,
 ];
 
 const FILLS: [string, string][] = [
@@ -579,6 +716,26 @@ const webComponents = (app: string): Record<string, string> => ({
     }\n  },\n` +
     `  markOpticalCenterPct: ${mark.opticalCenterPct},\n` +
     `} as const;\n\n` +
+    `// The Beta tag: the word in a thin pill, to the right of the wordmark.\n` +
+    `// \`pill\` and \`gap\` are in the tag's own type size; \`minSize\` is the\n` +
+    `// narrowest each drawn lockup with the tag may be, where its type is\n` +
+    `// \`floorPx\`. MesitaBetaTag draws it; the files are /brand/*-beta-*.svg.\n` +
+    `export const BRAND_BETA_TAG = {\n` +
+    `  text: "${TAG.text}",\n` +
+    `  family: "${TAG_FAMILY!.family}",\n` +
+    `  fontToken: "--font-${TAG.type.family}",\n` +
+    `  weight: ${TAG_WEIGHT!.value},\n` +
+    `  tracking: "${TAG.type.tracking}",\n` +
+    `  floorPx: ${TAG_FLOOR!.size},\n` +
+    `  sizeOfXHeight: ${TAG.size.ofXHeight},\n` +
+    `  sizeOfWrittenWordmark: ${TAG.size.ofWrittenWordmark},\n` +
+    `  pill: {\n    height: ${TAG.pill.height},\n    padX: ${TAG.pill.padX},\n    stroke: ${TAG.pill.stroke},\n  },\n` +
+    `  gap: ${TAG.gap},\n` +
+    `  lockups: [${TAG.lockups.map((l) => `"${l}"`).join(", ")}],\n` +
+    `  minSize: {\n    wordmarkPx: ${TAG.minSize.wordmarkPx},\n    horizontalPx: ${TAG.minSize.horizontalPx},\n  },\n` +
+    `  clearSpace: ${JSON.stringify(TAG.clearSpace)},\n` +
+    `  use: ${JSON.stringify(TAG.use)},\n` +
+    `} as const;\n\n` +
     `export const BRAND_TYPE = {\n` +
     Object.entries(FAMILIES)
       .map(
@@ -659,6 +816,50 @@ const webComponents = (app: string): Record<string, string> => ({
     `        <path d="${wordmark.d}" />\n` +
     `      </g>\n` +
     `    </svg>\n` +
+    `  );\n` +
+    `}\n`,
+
+  "MesitaBetaTag.tsx":
+    `// ${FILE_NOTICE}\n` +
+    `//\n` +
+    `// The Beta tag: the word "${TAG.text}" in a thin pill, to the right of the\n` +
+    `// wordmark. Put it straight after the wordmark, inside the element that\n` +
+    `// sets the wordmark's size: it carries its own gap, sits on the centre of\n` +
+    `// the x-height and takes the wordmark's colour.\n` +
+    `//\n` +
+    `// Its type is ${TAG_FAMILY!.family} ${TAG.type.weight}, ${TAG.size.ofWrittenWordmark} of the font size around it and\n` +
+    `// never under ${TAG_FLOOR!.size}px (the scale's floor, "${TAG.type.floor}"): at the wordmark's minimum\n` +
+    `// size the wordmark goes on shrinking and the tag does not. Every other\n` +
+    `// length is in the tag's own type size, so the pill scales with the word.\n` +
+    `//\n` +
+    `// Once per screen, beside the wordmark only. The drawn lockups with the tag\n` +
+    `// are /brand/wordmark-beta-*.svg and /brand/logo-horizontal-beta-*.svg.\n` +
+    `export function MesitaBetaTag({ className }: { className?: string }) {\n` +
+    `  return (\n` +
+    `    <span\n` +
+    `      className={className}\n` +
+    `      style={{\n` +
+    `        display: "inline-flex",\n` +
+    `        alignItems: "center",\n` +
+    `        boxSizing: "border-box",\n` +
+    `        height: "${num(TAG.pill.height)}em",\n` +
+    `        marginInlineStart: "${num(TAG.gap)}em",\n` +
+    `        padding: "0 ${num(TAG.pill.padX - TAG.pill.stroke)}em",\n` +
+    `        border: "${num(TAG.pill.stroke)}em solid currentColor",\n` +
+    `        borderRadius: "9999px",\n` +
+    `        verticalAlign: "middle",\n` +
+    `        fontFamily: "${TAG_FAMILY!.css}",\n` +
+    `        fontSize: "max(${num(TAG.size.ofWrittenWordmark)}em, ${rem(TAG_FLOOR!.size)})",\n` +
+    `        fontStyle: "normal",\n` +
+    `        fontWeight: ${TAG_WEIGHT!.value},\n` +
+    `        letterSpacing: "${TAG.type.tracking}",\n` +
+    `        lineHeight: 1,\n` +
+    `        textTransform: "none",\n` +
+    `        whiteSpace: "nowrap",\n` +
+    `      }}\n` +
+    `    >\n` +
+    `      ${TAG.text}\n` +
+    `    </span>\n` +
     `  );\n` +
     `}\n`,
 
@@ -818,7 +1019,8 @@ for (const [app, tile] of Object.entries(brand.appIcons)) {
 // ── 5. native ──────────────────────────────────────────────────────────────
 // The phone app has no CSS: it reads the one colour it uses (Notion Docs › Apps
 // › A2 §9, the pink colors the mark and nothing else) and its type from a
-// typed module. Sizes are points and weights are React Native's strings.
+// typed module. Sizes are points and weights are React Native's strings. The
+// Beta tag goes with them, as numbers: the phone draws it with its own views.
 for (const app of brand.targets.native) {
   const body = TYPE.body.family;
   await write(
@@ -836,6 +1038,20 @@ for (const app of brand.targets.native) {
           `    ${/^[a-z]/.test(name) ? name : `"${name}"`}: { fontFamily: "${body}", fontSize: ${step.size}, lineHeight: ${step.line} },`
         ).join("\n")
       }\n  },\n` +
+      `} as const;\n\n` +
+      `// The Beta tag, beside the wordmark: the word in a thin pill, in the\n` +
+      `// wordmark's colour. Its type size is \`sizeOfWordmark\` of the written\n` +
+      `// wordmark's and never under \`minFontSize\`; \`pill\`, \`gap\` and\n` +
+      `// \`letterSpacing\` are in that type size.\n` +
+      `export const BRAND_BETA_TAG = {\n` +
+      `  text: "${TAG.text}",\n` +
+      `  fontFamily: "${TAG_FAMILY!.family}",\n` +
+      `  fontWeight: "${TAG_WEIGHT!.value}",\n` +
+      `  minFontSize: ${TAG_FLOOR!.size},\n` +
+      `  sizeOfWordmark: ${TAG.size.ofWrittenWordmark},\n` +
+      `  letterSpacing: ${parseFloat(TAG.type.tracking)},\n` +
+      `  pill: { height: ${TAG.pill.height}, padX: ${TAG.pill.padX}, stroke: ${TAG.pill.stroke} },\n` +
+      `  gap: ${TAG.gap},\n` +
       `} as const;\n`,
   );
 }
