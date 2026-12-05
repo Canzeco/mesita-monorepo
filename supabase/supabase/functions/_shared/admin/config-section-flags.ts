@@ -15,11 +15,17 @@
 // under answers 409 `config_conflict` and writes nothing (MESITA-5569), and so
 // does a save that sends no stamp, which would otherwise be written over
 // whatever another admin just saved (MESITA-5617). 409 `config_conflict` is
-// the answer the console already shows as "Config changed, reload".
+// the answer the console already shows as "Config changed, reload". A stamp
+// that is not a timestamp is 400 (MESITA-5631).
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { json, jsonError, jsonOk } from "../core/http.ts";
+import { jsonError, jsonOk } from "../core/http.ts";
 import { FLAG_NAMES, FLAGS, flagsFrom } from "../core/flags.ts";
-import { readAppConfig, writeAppConfig } from "./write-config.ts";
+import {
+  readAppConfig,
+  readExpectedUpdatedAt,
+  stampRequired,
+  writeAppConfig,
+} from "./write-config.ts";
 import {
   appConfigMissing,
   type ConfigSection,
@@ -53,16 +59,9 @@ export async function writeFlagsSection(
   ctx: SectionWriteContext,
   section: ConfigSection,
 ): Promise<Response> {
-  const expected = ctx.body.expectedUpdatedAt;
-  if (expected !== undefined && expected !== null && typeof expected !== "string") {
-    return jsonError("expectedUpdatedAt must be the updatedAt string the page loaded", 400);
-  }
-  if (!expected) {
-    return json(
-      { ok: false, code: "config_conflict", error: "expectedUpdatedAt is required: reload, then save" },
-      409,
-    );
-  }
+  const expected = readExpectedUpdatedAt(ctx.body.expectedUpdatedAt);
+  if (!expected.ok) return expected.response;
+  if (expected.stamp === null) return stampRequired();
   const sent = ctx.body.config;
   if (!sent || typeof sent !== "object" || Array.isArray(sent)) {
     return jsonError("config must be an object of flag: true | false", 400);
@@ -88,7 +87,7 @@ export async function writeFlagsSection(
     { [section.column]: next, updated_by: ctx.userId },
     `${section.column}, updated_at`,
     `${section.column}_update`,
-    { expectedUpdatedAt: expected },
+    { expectedUpdatedAt: expected.stamp },
   );
   if (!saved.ok) return saved.response;
   return jsonOk({

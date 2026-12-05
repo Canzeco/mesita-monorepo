@@ -19,7 +19,8 @@
 // Like `money`, the merge is read then write, so the write is conditional on
 // the row's updated_at: the page's `expectedUpdatedAt` when it sends one,
 // else the stamp this handler just read. The loser of a race gets 409
-// `config_conflict` and reloads.
+// `config_conflict` and reloads. A sent stamp that is not a timestamp is 400,
+// before anything is read (readExpectedUpdatedAt, MESITA-5631).
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { asRecord } from "../core/config-coerce.ts";
 import { jsonError, jsonOk } from "../core/http.ts";
@@ -30,7 +31,7 @@ import {
   mergeCheckoutCopy,
   validateCheckoutCopyChanges,
 } from "../wallet/checkout-copy.ts";
-import { readAppConfig, writeAppConfig } from "./write-config.ts";
+import { readAppConfig, readExpectedUpdatedAt, writeAppConfig } from "./write-config.ts";
 import {
   appConfigMissing,
   type ConfigSection,
@@ -72,10 +73,8 @@ export async function writeCheckoutCopySection(
   ctx: SectionWriteContext,
   section: ConfigSection,
 ): Promise<Response> {
-  const expected = ctx.body.expectedUpdatedAt;
-  if (expected !== undefined && expected !== null && typeof expected !== "string") {
-    return jsonError("expectedUpdatedAt must be the updatedAt string the page loaded", 400);
-  }
+  const expected = readExpectedUpdatedAt(ctx.body.expectedUpdatedAt);
+  if (!expected.ok) return expected.response;
   const checked = validateCheckoutCopyChanges(ctx.body.config);
   if (!checked.ok) return jsonError(checked.error, 400);
 
@@ -83,7 +82,7 @@ export async function writeCheckoutCopySection(
   if (!cur.ok) return cur.response;
   if (!cur.row) return appConfigMissing();
   const readAt = cur.row.updated_at;
-  if (typeof expected !== "string" && typeof readAt !== "string") {
+  if (expected.stamp === null && typeof readAt !== "string") {
     return jsonError(`${section.column}_read: app_config has no updated_at`, 500);
   }
 
@@ -96,7 +95,7 @@ export async function writeCheckoutCopySection(
     { [section.column]: next, updated_by: ctx.userId },
     `${section.column}, updated_at`,
     `${section.column}_update`,
-    { expectedUpdatedAt: typeof expected === "string" ? expected : readAt as string },
+    { expectedUpdatedAt: expected.stamp ?? readAt as string },
   );
   if (!saved.ok) return saved.response;
   return answer(saved.row, section);

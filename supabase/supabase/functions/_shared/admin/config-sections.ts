@@ -58,9 +58,9 @@ export const CONFIG_SECTIONS: Record<string, ConfigSection> = {
   // ── Uniform read, own write ──────────────────────────────────────────────
   // The Discovery model's knobs (MESITA-2327): the page's cards' slices. The
   // write lays the console's blob over the stored one (`params` and `map`
-  // merge, so no save erases a key it did not send) and, with
-  // `expectedUpdatedAt`, refuses a stale page with 409 `config_conflict`
-  // (MESITA-4454).
+  // merge, so no save erases a key it did not send) and requires
+  // `expectedUpdatedAt`: a stale or missing one is 409 `config_conflict`
+  // (MESITA-4454, MESITA-5631).
   discovery: {
     column: "discovery_config",
     normalize: normalizeDiscoveryConfig,

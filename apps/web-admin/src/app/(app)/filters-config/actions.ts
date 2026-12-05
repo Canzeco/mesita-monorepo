@@ -11,9 +11,10 @@
 // THE WRITE (MESITA-4454). Each card saves only its own slices, laid over a
 // fresh read of the live blob, and the server lays that again over what it
 // stores (`params` and `map` merge one level down), so no card can erase
-// another card's keys, and an unknown key survives (H-2). With
-// `expectedUpdatedAt` (the stamp the page last saw) the server refuses a
-// stale page with 409 `config_conflict` (H-3, DX-g). After a save the answer
+// another card's keys, and an unknown key survives (H-2). Every save carries
+// `expectedUpdatedAt`, the stamp the page last saw: the server refuses a
+// stale page, and a save with no stamp, with 409 `config_conflict` and writes
+// nothing (H-3, DX-g, MESITA-5631). After a save the answer
 // must carry what was written, or the server that took it is an older build
 // that dropped it.
 
@@ -91,7 +92,8 @@ const MAP_DISPLAY_KEYS = ["reloadIdleSec", "reloadMinViewportPct"] as const;
 /** The `map` keys Feeds' Map section owns (MESITA-5276; Lanes' Size under MESITA-5267). */
 const MAP_SIZE_KEYS = ["placesShown", "dotsShown"] as const;
 
-/** Shown when the row moved since the page read it (409 config_conflict). */
+/** Shown when the row moved since the page read it, or the page holds no
+ *  stamp to save against (409 config_conflict). */
 const CONFLICT = "Config changed, reload";
 /** Shown when the answer lacks a slice just written: an older server build
  *  took the save and dropped it. */
@@ -148,10 +150,15 @@ function keepsEveryLane(raw: unknown): boolean {
   });
 }
 
+/**
+ * Saves the slices named, laid over a fresh read. `expectedUpdatedAt` is the
+ * stamp the page last saw and is required: it is always sent, null when the
+ * page holds none, and the server answers that with 409 (MESITA-5631).
+ */
 export async function updateDiscoveryConfig(
   config: DiscoveryConfig,
   slices: DiscoverySlice[],
-  expectedUpdatedAt?: string | null,
+  expectedUpdatedAt: string | null,
 ): Promise<UpdateDiscoveryConfigResult> {
   const live = await getDiscoveryConfig();
   if (!live.ok) return live;
@@ -200,7 +207,7 @@ export async function updateDiscoveryConfig(
     {
       section: "discovery",
       config: next,
-      ...(expectedUpdatedAt ? { expectedUpdatedAt } : null),
+      expectedUpdatedAt: expectedUpdatedAt || null,
     },
   );
   if (!r.ok) {

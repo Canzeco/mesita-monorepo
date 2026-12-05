@@ -106,6 +106,24 @@ describe("updateFlags: the save carries the stamp the page last saw", () => {
     });
   });
 
+  it("a page that holds no stamp sends expectedUpdatedAt null, and the server's 409 says to reload", async () => {
+    mockInvoke.mockResolvedValue({
+      ok: false,
+      status: 409,
+      code: "config_conflict",
+      fn: "admin-config-update",
+      error: "expectedUpdatedAt is required: reload, then save",
+      data: null,
+    });
+    const r = await updateFlags({ genesis_onboard: true }, null);
+    expect(mockInvoke).toHaveBeenCalledWith("admin-config-update", {
+      section: "flags",
+      config: { genesis_onboard: true },
+      expectedUpdatedAt: null,
+    });
+    expect(r).toEqual({ ok: false, error: "Config changed, reload" });
+  });
+
   it("a 409 from a page someone saved under says to reload", async () => {
     mockInvoke.mockResolvedValue({
       ok: false,
