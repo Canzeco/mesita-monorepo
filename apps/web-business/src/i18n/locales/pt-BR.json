@@ -323,6 +323,7 @@
     "stripePayoutsPending": "Os repasses ainda estão sendo configurados"
   },
   "payouts": {
+    "failed": "Os repasses não carregaram.",
     "empty": "Ainda não há repasses. Quando o Stripe enviar dinheiro para o seu banco, cada transferência aparecerá aqui.",
     "noAccount": "Conecte o Stripe em Offers para receber no seu banco. Depois, cada repasse aparecerá aqui.",
     "stripeError": "O Stripe não respondeu. Recarregue a página para tentar de novo."

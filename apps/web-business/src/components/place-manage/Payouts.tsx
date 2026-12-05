@@ -108,7 +108,7 @@ function PayoutsFailed() {
     <div className="flex items-start gap-3 px-5 py-5 sm:px-6" role="alert">
       <WarningCircleIcon size={20} weight="fill" className="text-destructive mt-0.5 shrink-0" aria-hidden />
       <div className="min-w-0">
-        <p className="text-destructive font-semibold">Payouts didn&apos;t load.</p>
+        <p className="text-destructive font-semibold">{t("payouts.failed")}</p>
         <p className="text-muted-foreground mt-1 text-sm">{t("payouts.stripeError")}</p>
       </div>
     </div>
