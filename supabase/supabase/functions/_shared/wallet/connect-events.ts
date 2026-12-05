@@ -50,6 +50,7 @@
 //                     so none is recorded; a charge with no fee reads nothing
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { tellPlace } from "../business/place-live.ts";
 import { snapshotFromStripe, updateAccountByStripeId } from "../business/payments.ts";
 import { purchasesByPaymentIntent, purchaseStore, recordPayWith, spreadGone } from "./purchase-pi.ts";
 import { expireOpenPurchase, flagPurchaseDispute } from "./purchases.ts";
@@ -480,6 +481,8 @@ async function dispatch(
       if (error) throw new Error(`wallet_credit_purchase: ${error.message}`);
       const res = data as { ok?: boolean; outcome?: string; code?: string } | null;
       if (!res?.ok) throw new Error(`wallet_credit_purchase: ${res?.code ?? "unknown"}`);
+      // MESITA-5806: the place's open Monitor shows the new voucher.
+      if (res.outcome !== "already_paid") await tellPlace(admin, "voucher", row.id);
       // MESITA-5603: Stripe's own fee on the charge, by the one writer.
       if (pi) await recordStripeFee(stripeFeeStore(admin), deps.stripe, { paymentIntent: pi, account: event.account as string });
       return { status: 200, body: { ok: true, purchase_id: row.id, outcome: res.outcome ?? "credited" } };
@@ -525,6 +528,8 @@ async function dispatch(
       // made on the place's Stripe account returned none. After the refund
       // RPC and on every delivery, so a retry still records it.
       const fee = await feeReturned(deps, row, pi, obj.application_fee);
+      // MESITA-5806: the place's open Monitor shows the refund.
+      if ((res.outcome ?? "applied") === "applied") await tellPlace(admin, row.kind === "purchase" ? "voucher" : "payment", row.id);
       return {
         status: 200,
         body: {

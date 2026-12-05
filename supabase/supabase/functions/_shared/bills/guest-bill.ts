@@ -10,6 +10,7 @@ import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readWalletPlaces } from "../wallet/wallet.ts";
 import { readPayBillGrace } from "../wallet/money-config.ts";
 import { BILL_PAY_MIN, type BillRow, billRefusal, billState, endTicket, guestBillView, hashPayCode, mintPayCode, readBill, readGuestActiveBill, readTyping, seeBill } from "./pay-bill.ts";
+import { tellPlace } from "../business/place-live.ts";
 
 /** The guest's `action` on `billId`; `version` is the one on screen. */
 export async function answerBill(
@@ -49,6 +50,9 @@ export async function answerBill(
     const refusal = billRefusal(r);
     return json(refusal.body, refusal.status);
   }
+  // MESITA-5806: an accept that came second paid the bill (status closed);
+  // the place's open Monitor shows the visit. A cancel told it in endTicket.
+  if (action === "accept" && r.outcome === "accepted" && r.status === "closed") await tellPlace(admin, "bill", billId);
   return json({ ok: true, outcome: r.outcome, attempt_id: r.attempt_id ?? null, tab_id: r.tab_id ?? null, status: r.status ?? null });
 }
 

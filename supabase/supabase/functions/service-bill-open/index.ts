@@ -18,6 +18,7 @@ import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
 import { callTabRpc } from "../_shared/bills/tab.ts";
 import { billRefusal, billStaff, hashPayCode, readOpenBy, readPayBillOff } from "../_shared/bills/pay-bill.ts";
+import { tellPlace } from "../_shared/business/place-live.ts";
 
 serveJson("service-bill-open", async (req) => {
   const ctx = openRequest(req);
@@ -57,6 +58,8 @@ serveJson("service-bill-open", async (req) => {
       const refusal = billRefusal(r);
       return json(refusal.body, refusal.status);
     }
+    // MESITA-5806: the place's open Monitor re-reads its lists.
+    if (typeof r.bill_id === "string") await tellPlace(admin, "bill", r.bill_id, staff.placeId);
     return json({ ok: true, bill_id: r.bill_id, outcome: r.outcome, server_time: new Date().toISOString() });
   } catch (err) {
     return failWithRequestId("service-bill-open", "Couldn't open the bill. Try again.", err);
