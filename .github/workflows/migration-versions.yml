@@ -120,13 +120,15 @@ jobs:
             status=${run##* }
             if [ "$status" != "completed" ]; then
               # In flight: its version step may already have passed against
-              # the old main. Stop it, then run what was stopped.
+              # the old main while a slower job of the run is still going.
+              # Stop it, then run every job again: `--failed` would leave a
+              # "deno lint · test" that already went green as it is.
               gh run cancel "$id" || true
               for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
                 [ "$(gh run view "$id" --json status --jq .status)" = "completed" ] && break
                 sleep 5
               done
-              if gh run rerun "$id" --failed; then
+              if gh run rerun "$id"; then
                 echo "#$pr: run $id was in flight; cancelled and started again"
               else
                 echo "::warning::#$pr: run $id could not be started again"
