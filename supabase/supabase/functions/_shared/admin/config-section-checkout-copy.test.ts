@@ -18,6 +18,10 @@ import { readConfigSection, writeConfigSection } from "./config-sections.ts";
 type Row = Record<string, unknown>;
 const USER = "11111111-2222-3333-4444-555555555555";
 
+/** The row's nth updated_at: a real timestamp, as Postgres stamps it. A stamp
+ *  that is not one never reaches the write (MESITA-5631). */
+const stamp = (n: number) => `2026-12-04T10:00:${String(n).padStart(2, "0")}.000Z`;
+
 /** The one app_config chain, with a real `where updated_at = $expected`: a
  *  filter that does not match writes nothing. `beforeWrite` runs between a
  *  handler's read and its write, where a racing save lands. */
@@ -44,7 +48,7 @@ function fakeAdmin(row: Row, hooks: { beforeWrite?: () => void; readError?: stri
           const land = () => {
             hooks.beforeWrite?.();
             const match = filters.every(([c, v]) => c === "id" || row[c] === v);
-            if (match) Object.assign(row, patch, { updated_at: `stamp-${++writes}` });
+            if (match) Object.assign(row, patch, { updated_at: stamp(++writes) });
             return match;
           };
           // deno-lint-ignore no-explicit-any
@@ -138,13 +142,13 @@ Deno.test("checkout_copy: today's wording is the default, and a missing or bad l
   checkoutCopyFrom(null).invoice.en = "changed";
   assertEquals(CHECKOUT_COPY_DEFAULTS.invoice.en, "Need an invoice? Ask the restaurant directly.");
 
-  const res = await readConfigSection(fakeAdmin({ money_config: null, updated_at: "stamp-0" }), "checkout_copy");
+  const res = await readConfigSection(fakeAdmin({ money_config: null, updated_at: stamp(0) }), "checkout_copy");
   assertEquals(res.status, 200);
   assertEquals(await res.json(), {
     ok: true,
     config: CHECKOUT_COPY_DEFAULTS,
     maxChars: CHECKOUT_COPY_MAX_CHARS,
-    updatedAt: "stamp-0",
+    updatedAt: stamp(0),
   });
 });
 
@@ -167,20 +171,20 @@ Deno.test("checkout_copy: the offer's reader carries the saved lines, and the de
 // ── What a save writes ──────────────────────────────────────────────────────
 
 Deno.test("checkout_copy: what the admin saves is what the offer's reader returns", async () => {
-  const row: Row = { money_config: null, updated_at: "stamp-0", updated_by: null };
+  const row: Row = { money_config: null, updated_at: stamp(0), updated_by: null };
   const admin = fakeAdmin(row);
   const res = await save(admin, { config: LAWYER });
   assertEquals(res.status, 200);
   const payload = await res.json();
   assertEquals(payload.config, LAWYER);
-  assertEquals(payload.updatedAt, "stamp-1");
+  assertEquals(payload.updatedAt, stamp(1));
   assertEquals(row.updated_by, USER);
   assertEquals((await readMoneyConfig(admin)).checkout_copy, LAWYER);
 });
 
 Deno.test("checkout_copy: a save leaves every other key of money_config, and the money section, as they were", async () => {
   const before = { buying_paused: true, sending_live: true, settle_rows: 20, express_wallets: ["apple_pay"], guest_grace_seconds: 30, collect_fee: true };
-  const row: Row = { money_config: structuredClone(before), updated_at: "stamp-0", updated_by: null };
+  const row: Row = { money_config: structuredClone(before), updated_at: stamp(0), updated_by: null };
   const moneyBefore = moneySectionFrom(row.money_config);
   const res = await save(fakeAdmin(row), {
     // buying_paused is the money section's: ignored here.
@@ -196,7 +200,7 @@ Deno.test("checkout_copy: a save leaves every other key of money_config, and the
 });
 
 Deno.test("checkout_copy: a later save keeps the lines an earlier one stored", async () => {
-  const row: Row = { money_config: { checkout_copy: { no_refund: { en: LAWYER.no_refund.en }, junk: { en: "x" } } }, updated_at: "stamp-0", updated_by: null };
+  const row: Row = { money_config: { checkout_copy: { no_refund: { en: LAWYER.no_refund.en }, junk: { en: "x" } } }, updated_at: stamp(0), updated_by: null };
   const res = await save(fakeAdmin(row), { config: { no_refund: { es: LAWYER.no_refund.es }, invoice: { en: LAWYER.invoice.en } } });
   assertEquals(res.status, 200);
   // A key that is not a line is not written back.
@@ -206,7 +210,7 @@ Deno.test("checkout_copy: a later save keeps the lines an earlier one stored", a
 });
 
 Deno.test("checkout_copy: a money save keeps the stored copy", async () => {
-  const row: Row = { money_config: { checkout_copy: LAWYER }, updated_at: "stamp-0", updated_by: null };
+  const row: Row = { money_config: { checkout_copy: LAWYER }, updated_at: stamp(0), updated_by: null };
   const res = await writeConfigSection(
     { admin: fakeAdmin(row), userId: USER, body: { section: "money", config: { buying_paused: true } } },
     "money",
@@ -216,7 +220,7 @@ Deno.test("checkout_copy: a money save keeps the stored copy", async () => {
 });
 
 Deno.test("checkout_copy: a refused save writes nothing", async () => {
-  const row: Row = { money_config: { buying_paused: true, checkout_copy: LAWYER }, updated_at: "stamp-0", updated_by: null };
+  const row: Row = { money_config: { buying_paused: true, checkout_copy: LAWYER }, updated_at: stamp(0), updated_by: null };
   const before = structuredClone(row);
   for (const config of [{ no_refund: { en: "" } }, { invoice: { es: "a".repeat(CHECKOUT_COPY_MAX_CHARS + 1) } }, { invoice: "x" }, "x"]) {
     const res = await save(fakeAdmin(row), { config });
@@ -229,7 +233,7 @@ Deno.test("checkout_copy: a refused save writes nothing", async () => {
 // ── Two saves at once ───────────────────────────────────────────────────────
 
 Deno.test("checkout_copy: a money save that lands between this save's read and write is not overwritten", async () => {
-  const row: Row = { money_config: { buying_paused: false }, updated_at: "stamp-0", updated_by: null };
+  const row: Row = { money_config: { buying_paused: false }, updated_at: stamp(0), updated_by: null };
   // Someone pauses buying after this handler read the blob and before it
   // wrote. Without the condition on updated_at the copy save would write its
   // stale blob back and un-pause buying.
@@ -239,7 +243,7 @@ Deno.test("checkout_copy: a money save that lands between this save's read and w
       if (raced) return;
       raced = true;
       row.money_config = { buying_paused: true };
-      row.updated_at = "stamp-racer";
+      row.updated_at = stamp(59);
     },
   });
   const res = await save(admin, { config: { invoice: { en: LAWYER.invoice.en } } });
@@ -252,7 +256,7 @@ Deno.test("checkout_copy: a money save that lands between this save's read and w
 });
 
 Deno.test("checkout_copy: a copy save and a money save fired together, one lands and one is told to reload", async () => {
-  const row: Row = { money_config: { sending_live: true }, updated_at: "stamp-0", updated_by: null };
+  const row: Row = { money_config: { sending_live: true }, updated_at: stamp(0), updated_by: null };
   const admin = fakeAdmin(row);
   const [a, b] = await Promise.all([
     save(admin, { config: { no_refund: { en: LAWYER.no_refund.en } } }),
@@ -267,11 +271,11 @@ Deno.test("checkout_copy: a copy save and a money save fired together, one lands
 });
 
 Deno.test("checkout_copy: a stale page's expectedUpdatedAt is refused, a fresh one lands", async () => {
-  const row: Row = { money_config: null, updated_at: "stamp-0", updated_by: null };
+  const row: Row = { money_config: null, updated_at: stamp(0), updated_by: null };
   const admin = fakeAdmin(row);
-  const first = await save(admin, { config: { invoice: { en: "First." } }, expectedUpdatedAt: "stamp-0" });
+  const first = await save(admin, { config: { invoice: { en: "First." } }, expectedUpdatedAt: stamp(0) });
   assertEquals(first.status, 200);
-  const stale = await save(admin, { config: { invoice: { en: "Stale." } }, expectedUpdatedAt: "stamp-0" });
+  const stale = await save(admin, { config: { invoice: { en: "Stale." } }, expectedUpdatedAt: stamp(0) });
   assertEquals(stale.status, 409);
   assertEquals(checkoutCopyFrom((row.money_config as Row).checkout_copy).invoice.en, "First.");
   const fresh = await save(admin, { config: { invoice: { en: "Fresh." } }, expectedUpdatedAt: (await first.json()).updatedAt });

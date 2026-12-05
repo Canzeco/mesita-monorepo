@@ -612,6 +612,7 @@ const STAMPED_SAVES: Record<string, Row> = {
   flags: { genesis_onboard: true },
   discovery: { params: { mix: { adEvery: 9 } } },
   money: { buying_paused: true },
+  checkout_copy: { invoice: { en: "Ask the restaurant." } },
 };
 
 for (const [key, config] of Object.entries(STAMPED_SAVES)) {
