@@ -30,7 +30,7 @@ function StepChips({
   steps: { href: string; number: number; name: string }[];
 }) {
   return (
-    <div className="flex flex-wrap gap-x-1.5 gap-y-3">
+    <div className="flex flex-wrap gap-x-1.5 gap-y-5">
       {steps.map((s) => (
         <Link
           key={s.href}
