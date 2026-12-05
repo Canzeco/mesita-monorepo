@@ -4,6 +4,8 @@
 // read by lib/monitor.ts; MESITA-5642 removed this file's own visit, voucher
 // and gift word maps). Money formatting stays with the caller.
 
+import { dateLocale } from "@/i18n/date-locale";
+
 const VOUCHER: Record<string, string> = {
   voucher_200: "Small Voucher",
   voucher_1000: "Medium Voucher",
@@ -18,8 +20,8 @@ export function voucherName(code: string | null): string {
 }
 
 /** The log clock, the place's, the same words Views uses. */
-export function ticketWhen(iso: string, timezone: string): string {
-  return new Date(iso).toLocaleString("en-US", {
+export function ticketWhen(iso: string, timezone: string, lng?: string | null): string {
+  return new Date(iso).toLocaleString(dateLocale(lng), {
     month: "short",
     day: "numeric",
     hour: "numeric",

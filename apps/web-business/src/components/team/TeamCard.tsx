@@ -21,7 +21,7 @@ import { StatusBox, TagBox } from "@/components/place-manage/VoucherBadge";
 import { Card, LoadFailed } from "@/components/shell/Page";
 import { Button } from "@/components/ui/config";
 import { INPUT_BASE } from "@/components/ui/manage";
-import { useT } from "@/i18n/useT";
+import { useLanguage, useT } from "@/i18n/useT";
 import { decideVerification, getTeam, inviteEditor, removeMember, transferOwner, type Team, type TeamMember } from "@/lib/business-api";
 import { day } from "@/lib/format";
 import { attempt } from "@/lib/attempt";
@@ -75,6 +75,7 @@ function Person({ m, children }: { m: TeamMember; children?: React.ReactNode }) 
 
 export function TeamCard({ placeId }: { placeId: string }) {
   const t = useT();
+  const { language } = useLanguage();
   const [team, setTeam] = useState<Team | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [email, setEmail] = useState("");
@@ -202,7 +203,7 @@ export function TeamCard({ placeId }: { placeId: string }) {
               <Initial text={i.email} />
               <div className="min-w-0 flex-1">
                 <p className="font-medium break-all">{i.email}</p>
-                <p className="text-muted-foreground">{t("general.teamInvited", { date: day(i.created_at) })}</p>
+                <p className="text-muted-foreground">{t("general.teamInvited", { date: day(i.created_at, undefined, language) })}</p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   <StatusBox label="Invited" color="amber" />
                 </div>

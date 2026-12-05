@@ -51,6 +51,21 @@
     "legacy": "Traspasada · {{amount}}",
     "manual": "Otorgada por Mesita · {{amount}}",
     "signedStatus": "Firmada el {{date}} · {{status}}",
-    "signedUsed": "Firmada el {{date}} · {{amount}} usados"
+    "signedUsed": "Firmada el {{date}} · {{amount}} usados",
+    "endedOn": "Terminó el {{date}}",
+    "notApprovedOn": "No aprobada el {{date}}",
+    "withdrawnOn": "Retirada el {{date}}",
+    "left": "disponible",
+    "noConversion": "Dólares estadounidenses, sin conversión",
+    "rateSent": "{{rate}} {{currency}} por USD (BCE, {{date}}), fijo al enviar",
+    "range": "{{min}}–{{max}} del precio de cada voucher",
+    "lines_one": "{{count}} línea de crédito",
+    "lines_other": "{{count}} líneas de crédito"
+  },
+  "signed": {
+    "on": "Firmado el {{date}}",
+    "byMesita": "por Mesita",
+    "by": "por {{email}}",
+    "version": "Versión {{version}}"
   }
 }

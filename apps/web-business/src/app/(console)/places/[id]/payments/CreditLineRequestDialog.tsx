@@ -238,7 +238,7 @@ export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: 
               <div data-credit-preview>
                 <p className="text-base font-semibold">{`= ${money(option.local_cents, currency)}`}</p>
                 {catalog.fx.source === "identity" ? null : (
-                  <p className="text-muted-foreground">{t("credit.rateFrozen", { rate: Number(catalog.fx.rate).toFixed(4), currency, date: shortDay(catalog.fx.rate_date) })}</p>
+                  <p className="text-muted-foreground">{t("credit.rateFrozen", { rate: Number(catalog.fx.rate).toFixed(4), currency, date: shortDay(catalog.fx.rate_date, language) })}</p>
                 )}
               </div>
             ) : (

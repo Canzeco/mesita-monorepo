@@ -6,6 +6,8 @@
 import { cancelNote, cancelReason, money, waiterName, type MonitorRow } from "@/lib/monitor";
 import { collectedCents } from "@/lib/monitor-columns";
 import { Line } from "./RowModal";
+import type { TFunction } from "i18next";
+import { EN_T } from "@/i18n/english";
 
 const n = (row: MonitorRow, k: string) => Number(row.payload[k] ?? 0);
 const isSplit = (row: MonitorRow) => row.payload.split === true;
@@ -21,7 +23,8 @@ function Note({ note }: { note: string }) {
   );
 }
 
-export function VisitBreakdown({ row }: { row: MonitorRow }) {
+/** `t` is the console's (useT in the modal); a test renders it in English. */
+export function VisitBreakdown({ row, t = EN_T }: { row: MonitorRow; t?: TFunction }) {
   const part = (k: string) => (n(row, k) > 0 ? money(n(row, k), row.currency) : "—");
   // MESITA-5799: the waiter code that handled the bill; no line for a visit
   // no code was entered on.
@@ -39,7 +42,7 @@ export function VisitBreakdown({ row }: { row: MonitorRow }) {
     );
   }
   const billed = row.payload.bill_cents != null;
-  const why = cancelReason(row);
+  const why = cancelReason(row, t);
   if (why) {
     const note = cancelNote(row);
     return (

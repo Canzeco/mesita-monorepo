@@ -73,7 +73,7 @@ import { placeTabHref } from "@/lib/routes";
 import { OFFER_KEYS, type OfferKey, PACKAGE_SEED, PAY_BILL_KEY, payBillSwitch, stripeTakesCards } from "@/lib/offers-state";
 import { ticketWhen } from "@/lib/ticket-desk";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
-import { useT } from "@/i18n/useT";
+import { useLanguage, useT } from "@/i18n/useT";
 import {
   type CreditLimit,
   getPlacePayments,
@@ -132,6 +132,7 @@ export function PaymentsPanel({
   back: "return" | "refresh" | null;
 }) {
   const t = useT();
+  const { language } = useLanguage();
   const [settings, setSettings] = useState<PaymentSettings>(initial.settings);
   const [cashDue, setCashDue] = useState(initial.cash_due ?? []);
   const currency = initial.currency ?? "MXN";
@@ -473,7 +474,7 @@ export function PaymentsPanel({
                 <li key={row.attempt_id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm sm:px-6">
                   <span className="min-w-0">
                     <span className="font-semibold tabular-nums">{row.cash_cents > 0 ? moneyLabel(row.cash_cents, currency) : `${moneyLabel(row.credit_cents ?? 0, currency)} in credits`}</span>
-                    <span className="text-muted-foreground"> · {row.guest_label} · {ticketWhen(row.created_at, "America/Monterrey")}</span>
+                    <span className="text-muted-foreground"> · {row.guest_label} · {ticketWhen(row.created_at, "America/Monterrey", language)}</span>
                   </span>
                   <button
                     type="button"

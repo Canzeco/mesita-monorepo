@@ -34,5 +34,49 @@
   "splitCaption": "The split as recorded at purchase.",
   "splitCaptionRefunded": "The split as recorded at purchase, before the refund.",
   "bonusFrom": "Available from {{when}}",
-  "bonusUnrecorded": "Release time not recorded"
+  "bonusUnrecorded": "Release time not recorded",
+  "reason": {
+    "not_my_bill": "Not the guest's bill",
+    "guest_cancelled": "Guest cancelled",
+    "waiter_cancelled": "Waiter cancelled",
+    "timed_out": "Timed out",
+    "guest_disconnected": "Guest disconnected",
+    "waiter_disconnected": "Waiter disconnected",
+    "closed": "Closed before it was paid",
+    "not_same_person": "Not the same person",
+    "wrong_amount": "Wrong amount",
+    "guest_left": "Guest left",
+    "technical_problem": "Technical problem",
+    "guest_asked": "Guest asked to cancel",
+    "other": "Other",
+    "wrong_code_limit": "Too many wrong waiter codes"
+  },
+  "notTakenYet": "not taken yet",
+  "credit": {
+    "bought": "Credit bought",
+    "bonus": "Bonus credit",
+    "cashback": "Cashback on a bill",
+    "story": "Instagram Story credit",
+    "spend": "Spent on a visit",
+    "refund": "Returned by a refund",
+    "reversal": "Taken back (refund or dispute)",
+    "giftOpen": "Gift link (open)",
+    "giftTo": "Gift sent to {{name}}",
+    "giftFrom": "Gift from {{name}}",
+    "giftBack": "Gift link taken back",
+    "aFriend": "a friend"
+  },
+  "detail": {
+    "ticket": "Ticket {{ticket}}",
+    "bonus": "+{{amount}} bonus",
+    "card": "Card {{amount}}",
+    "credit": "Credit {{amount}}",
+    "cash": "Cash {{amount}}",
+    "tip": "Tip {{amount}}",
+    "refunded": "{{amount}} refunded"
+  },
+  "split": {
+    "paid": "What the guest paid",
+    "issued": "Credits the place issued"
+  }
 }
