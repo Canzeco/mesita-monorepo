@@ -5,13 +5,23 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
-import { readSettings } from "../business/payments.ts";
+import { type PaymentSettings, readSettings } from "../business/payments.ts";
 import { moneyState } from "../wallet/money-state.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
 import { readPlaceBalance, voucherOffer } from "../wallet/vouchers.ts";
 import { prepayTip } from "./prepay-tip.ts";
 import { billAsTab, callTabRpc, guestTabView, hashTabToken, mintTabToken, readBillParts, tabUrl } from "./tab.ts";
 import { billTicket, endTicket, readBill } from "./pay-bill.ts";
+
+/** Cash Payments as a bill that is already open reads it (MESITA-5647).
+ *  Mesita's Pay Bill switch (`admin_pay_off`, MESITA-5557) stops a bill being
+ *  OPENED (payBillOff, service-bill-open); no path after the open reads it,
+ *  so a bill opened before the switch was set is still sent, accepted and
+ *  paid. Its poll therefore reads the owner's Cash Payments switch alone and
+ *  never calls cash unavailable because of Mesita's switch. */
+export function openBillCashOk(settings: PaymentSettings): boolean {
+  return moneyState({ ...settings, admin_pay_off: false }, null, null).cash;
+}
 
 /** One poll of `tabId` (a bill the guest accepted) by `user`; throws on a failed read. */
 export async function pollGuestTab(
@@ -61,8 +71,6 @@ export async function pollGuestTab(
   ]);
   if (backRes.error) throw new Error(`wallet_entries: ${backRes.error.message}`);
   if (!placeRes.ok) throw new Error(placeRes.error);
-  // Cash Payments (MESITA-3589).
-  const cashMoney = moneyState(settings, null, null);
 
   const back = backOf((backRes.data ?? []) as BackLine[], nowMs);
   // Paid: the screen stops polling, so this runs about once a receipt.
@@ -88,7 +96,9 @@ export async function pollGuestTab(
       placeName: placeRes.place?.name ?? null,
       spendableCents: Math.max(balance?.spendable_cents ?? 0, 0),
       // A billed tab was billed with the place code, so it is set.
-      cashOk: cashMoney.cash,
+      // Cash Payments (MESITA-3589), Mesita's Pay Bill switch aside: this
+      // bill is open, and the server still takes its payment (MESITA-5647).
+      cashOk: openBillCashOk(settings),
       nowMs,
       ticket: billTicket(bill, nowMs),
     }),

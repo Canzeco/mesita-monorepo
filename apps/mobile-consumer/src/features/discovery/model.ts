@@ -131,7 +131,7 @@ function hoursTail(openNow: boolean, when: string | null | undefined): string | 
   return openNow ? `until ${label}` : `opens ${label}`;
 }
 
-/** $ to $$$$ from a price range's low end ("$200–300MX" → $$): the web's
+/** $ to $$$$ from a price range's low end ("MX$200–300" → $$): the web's
  *  priceSymbolsFromRange (home/place-facts.tsx). */
 function priceFromRange(range: string | null | undefined): string | null {
   const low = Number(range?.match(/[\d.,]+/)?.[0]?.replace(/,/g, ""));
