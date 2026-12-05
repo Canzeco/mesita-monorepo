@@ -6,7 +6,7 @@
 // and nothing is collected here.
 //
 // Both bodies are one database call: admin_close_place and
-// admin_place_closure_statement (20270126091200_place_closure.sql). The
+// admin_place_closure_statement (20270126091600_place_closure.sql). The
 // callers, admin-place-close and admin-place-closure-statement-get, have
 // already proved a super-admin.
 
