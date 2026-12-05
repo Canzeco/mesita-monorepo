@@ -238,7 +238,7 @@ begin
       from ready r
   ),
   ins as (
-    insert into public.consumer_notifications (consumer_id, kind, payload)
+    insert into public.consumer_notifications as cn (consumer_id, kind, payload)
     select s.consumer_id, 'credit_ready',
            jsonb_strip_nulls(jsonb_build_object(
              'key', concat_ws('|', s.consumer_id, s.place_id, s.currency,
@@ -255,8 +255,7 @@ begin
       left join public.places pp on pp.id = s.place_id
      where s.shown_cents > 0
     on conflict ((payload ->> 'key')) where kind = 'credit_ready' do nothing
-    returning public.consumer_notifications.id, public.consumer_notifications.consumer_id,
-              public.consumer_notifications.payload
+    returning cn.id, cn.consumer_id, cn.payload
   )
   select ins.id, ins.consumer_id, (ins.payload ->> 'place_id')::uuid, ins.payload ->> 'place_name'
     from ins;
