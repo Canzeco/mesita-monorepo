@@ -23,6 +23,7 @@ import {
   claimBookingLeg,
   claimNoticeLeg,
   type NoticeKind,
+  owedNotice,
   type ReservationAttempt,
   readTicket,
   type FlatGuard,
@@ -189,15 +190,49 @@ export function cancelNoticeInstead(
   return {
     kind: owed,
     patch: {
-      notice_kind: owed,
-      notice_state: "pending",
-      notice_attempts: 0,
-      notice_next_at: null,
+      ...owedNotice(owed),
+      // A pick's notice never placed (MESITA-5945): the place still holds
+      // every time it offered, the taken one included, so the cancel frees
+      // them all (offer_release) instead of the taken time alone.
+      ...(t.notice_kind === "offer_taken" && owed === "place_cancel"
+        ? { reported_verdict: "counter_offer" as const }
+        : {}),
       last_call_state: `the ${t.notice_kind} notice was never placed and the table was cancelled meanwhile; ${
         owed === "place_cancel" ? "the place" : "the guest"
       } is owed the cancel notice`,
     },
     match: { state: "cancelled", notice_kind: String(t.notice_kind) },
+    guards: [{ field: "notice_state", op: "in", v: NOTICE_WAITING }],
+  };
+}
+
+/** The last ten digits: one number, however it was spelled. */
+function phoneKey(v: unknown): string {
+  return typeof v === "string" ? v.replace(/\D/g, "").slice(-10) : "";
+}
+
+/**
+ * A release owed after a1 reported the line is not the place (MESITA-5924:
+ * a move that reached a wrong number still owes the old table's release) is
+ * never dialled to the number that just proved wrong (MESITA-5945): that call
+ * tells nobody, and its "delivered" would hide a table the place still holds.
+ * The notice goes to failed instead, so Admin › Logs › Needs attention shows
+ * it, guarded on what was read (still a waiting place_cancel). A number that
+ * changed since (the wrong-number Google refetch found another) is not the
+ * wrong one: the release rings it. null = ring as usual.
+ */
+export function wrongLineStop(
+  r: { notice_kind: string | null; reported_verdict: string | null; place_phone?: unknown },
+  dial: string,
+): { why: string; patch: ReservationPatch; match: Record<string, string>; guards: FlatGuard[] } | null {
+  if (r.notice_kind !== "place_cancel" || r.reported_verdict !== "wrong_number") return null;
+  const wrong = phoneKey(r.place_phone);
+  if (wrong && wrong !== phoneKey(dial)) return null;
+  const why = `the place's number ${dial || "(none)"} proved a wrong number on the last call — release not dialled; needs attention`;
+  return {
+    why,
+    patch: { notice_state: "failed", notice_next_at: null, last_call_state: `cancel notice (place) — ${why}`.slice(0, 200) },
+    match: { notice_kind: "place_cancel" },
     guards: [{ field: "notice_state", op: "in", v: NOTICE_WAITING }],
   };
 }
@@ -631,8 +666,12 @@ export async function launchReservationCall(
       if (!turned.ok && turned.code !== "PGRST116") return json({ ok: false, error: turned.error }, 500);
       // Lost: another engine turned or claimed it, or the notice moved on.
       if (!turned.ok || !turned.row) return json({ ok: true, skipped: "notice changed meanwhile" });
+      // The launch below reads what the turn wrote: a fresh ladder, a full
+      // outage budget, and a pick's counter_offer verdict (offer_release).
       r.notice_kind = instead.kind;
       r.notice_attempts = 0;
+      r.outage_retries = 0;
+      if (typeof instead.patch.reported_verdict === "string") r.reported_verdict = instead.patch.reported_verdict;
     }
     // A notice is owed by its columns, not by one state: 'cancelled' is the
     // normal case, and a failed MODIFICATION leaves the ticket unreachable/
@@ -815,6 +854,23 @@ export async function launchReservationCall(
       });
     }
     return json({ ok: false, error: `no number to dial (${via})` }, 422);
+  }
+  if (intent === "cancel_notice") {
+    const stop = wrongLineStop(r, businessNumber);
+    if (stop) {
+      const flagged = await writeReservation(admin, {
+        mode: "update",
+        id: reservationId,
+        patch: stop.patch,
+        match: stop.match,
+        guards: stop.guards,
+        select: "id",
+      });
+      if (!flagged.ok && flagged.code !== "PGRST116") return json({ ok: false, error: flagged.error }, 500);
+      // Lost: another engine claimed the notice, or it moved on.
+      if (!flagged.ok || !flagged.row) return json({ ok: true, skipped: "notice changed meanwhile" });
+      return json({ ok: true, skipped: stop.why });
+    }
   }
 
   const runId = crypto.randomUUID();

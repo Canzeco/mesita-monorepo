@@ -1,6 +1,6 @@
 {
   "generated": "by `deno task sync-elevenlabs` from supabase/supabase/functions/_shared/reservations/reservationist/ — never edit",
-  "spec_hash": "07536c9778b9df02a9a19b83052883c2b389196fc2d2c676d90e332fd5d115cc",
+  "spec_hash": "4073a11f33c6282c540d1c5e3a13084c89808b5aca6afaf996596f10232f04d1",
   "knowledge_version": 15,
   "deploy": ".github/workflows/agents-deploy.yml on every merge to main (supabase/scripts/sync-agents.sh)",
   "agents": [
@@ -69,6 +69,7 @@
         "do_cancel",
         "farewell_done",
         "farewell_cancel",
+        "cancel_refused",
         "end_node"
       ],
       "knowledge_doc": "a2-kb-v15",
@@ -77,7 +78,8 @@
         "mesita · a2 · not booked, said once",
         "mesita · a2 · place cancelled",
         "mesita · a2 · guest asks for a new time",
-        "mesita · a2 · tells a stranger nothing"
+        "mesita · a2 · tells a stranger nothing",
+        "mesita · a2 · refused cancel says why"
       ]
     },
     {
@@ -113,11 +115,13 @@
         "place_confirm_cancel",
         "place_cancel_answer",
         "place_do_cancel",
+        "place_cancel_refused",
         "place_cancel_done",
         "place_redirect",
         "guest_inform",
         "guest_confirm_cancel",
         "guest_do_cancel",
+        "guest_cancel_refused",
         "guest_cancel_done",
         "guest_redirect",
         "unknown",
@@ -141,7 +145,8 @@
         "mesita · a3 · change: too late to ask the guest",
         "mesita · a3 · spoof: cannot touch another guest's table",
         "mesita · a3 · spoof: unknown number asks by name",
-        "mesita · a3 · spoof: cannot touch another place's table"
+        "mesita · a3 · spoof: cannot touch another place's table",
+        "mesita · a3 · guest cancel after the table's time"
       ]
     }
   ],

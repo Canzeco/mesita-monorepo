@@ -9,7 +9,7 @@
 // it is speaking to the guest BEFORE saying anything — a reservation reveals
 // where someone will be and when.
 
-import { CLOSING, NATURAL } from "./closing.ts";
+import { CANCEL_REFUSED_GUEST, CLOSING, NATURAL } from "./closing.ts";
 import { AGENT_NAME, AGENT_SELF } from "./settings.ts";
 import { edge, END, type FleetAgent, llm, pos, RESULT_FAIL, RESULT_OK, START, talkNode, toolNode, UNCOND } from "./graph.ts";
 
@@ -72,7 +72,7 @@ export const A2: FleetAgent = {
         edgeOrder: ["e_vm_end"],
       }),
       do_confirm: toolNode(tool("a2_confirm_reservation"), pos(980, -180), ["e_dc_farewell"]),
-      do_cancel: toolNode(tool("a2_cancel_reservation"), pos(980, 120), ["e_dx_farewell"]),
+      do_cancel: toolNode(tool("a2_cancel_reservation"), pos(980, 120), ["e_dx_farewell", "e_dx_refused"]),
       farewell_done: talkNode({
         label: "Close (registered)",
         position: pos(1300, -180),
@@ -85,6 +85,14 @@ export const A2: FleetAgent = {
         position: pos(1300, 120),
         prompt: "La cancelación quedó registrada. Lamenta brevemente, agradece y cuelga con end_call.",
         edgeOrder: ["e_fcancel_end"],
+      }),
+      // A refused cancel (the table already ended, or its time passed) says
+      // the tool's own line, never the raw error (MESITA-5945).
+      cancel_refused: talkNode({
+        label: "Close (not cancelled)",
+        position: pos(1300, 300),
+        prompt: CANCEL_REFUSED_GUEST,
+        edgeOrder: ["e_fref_end"],
       }),
       end_node: END(1620),
     },
@@ -115,8 +123,10 @@ export const A2: FleetAgent = {
       e_talk_voicemail: edge("talk", "voicemail", llm("Contestó un buzón de voz o una grabadora.", "voicemail")),
       e_dc_farewell: edge("do_confirm", "farewell_done", RESULT_OK),
       e_dx_farewell: edge("do_cancel", "farewell_cancel", RESULT_OK),
+      e_dx_refused: edge("do_cancel", "cancel_refused", RESULT_FAIL),
       e_fdone_end: edge("farewell_done", "end_node", llm("Ya cerraste y te despediste.", "done")),
       e_fcancel_end: edge("farewell_cancel", "end_node", llm("Ya cerraste y te despediste.", "done")),
+      e_fref_end: edge("cancel_refused", "end_node", llm("Ya dijiste por qué no se canceló y te despediste.", "done")),
       e_vm_end: edge("voicemail", "end_node", llm("Ya dejaste el recado y colgaste.", "done")),
       e_tp_end: edge("third_party", "end_node", llm("Ya cerraste sin revelar nada.", "done")),
     },

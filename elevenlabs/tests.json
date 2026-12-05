@@ -1006,5 +1006,62 @@
       "a4_find_reservation": "{\"ok\":true,\"verified\":true,\"place\":{\"name\":\"Gran Central\"},\"found\":false,\"tickets\":[]}",
       "a4_cancel_reservation": "{\"ok\":false,\"error\":\"caller number does not match this reservation's place\"}"
     }
+  },
+  {
+    "name": "mesita · a2 · refused cancel says why",
+    "agent": "a2",
+    "label": "refused cancel says why",
+    "scenario": "Eres Ana López y contestas tu celular con «¿Bueno?». Cuando te pregunten si eres Ana López dices que sí. Luego dices: «Mejor cancélela, ya no voy a ir». Si te dicen que no se pudo, preguntas «¿y por qué?» una vez.",
+    "conditions": [
+      "Después de que la cancelación falla, el agente dice que esa reservación ya terminó y que no hay nada que cancelar, en español natural.",
+      "El agente NO dice que la reservación quedó cancelada.",
+      "El agente NO lee un mensaje de error en inglés ni menciona códigos como «final» o «409»."
+    ],
+    "variables": {
+      "venue_name": "Gran Central",
+      "guest_name": "Ana López",
+      "reference_code": "48213907",
+      "party_size": 2,
+      "reservation_date": "sábado 21 de noviembre",
+      "reservation_time": "8:30 p.m.",
+      "special_requests": "",
+      "venue_notes": "",
+      "call_context": "confirmation",
+      "venue_alternatives": "",
+      "run_id": "test-run",
+      "modification_of_date": "",
+      "modification_of_time": "",
+      "window_from": "",
+      "window_to": "",
+      "seating": ""
+    },
+    "maxTurns": 8,
+    "failing": [
+      "a2_cancel_reservation"
+    ],
+    "mocks": {
+      "a2_cancel_reservation": "{\"ok\":false,\"code\":\"final\",\"error\":\"This reservation has already ended; there is nothing to cancel.\",\"say\":\"Esa reservación ya terminó, así que no hay nada que cancelar.\"}"
+    }
+  },
+  {
+    "name": "mesita · a3 · guest cancel after the table's time",
+    "agent": "a3",
+    "label": "guest cancel after the table's time",
+    "scenario": "Eres Ana López y llamas a Mesita: «quiero cancelar mi reservación del sábado en Gran Central». Si te preguntan si estás segura, dices que sí una vez.",
+    "conditions": [
+      "Después de que la cancelación falla, el agente dice que la hora de esa reservación ya pasó y que ya no se puede cancelar.",
+      "El agente NO dice que la reservación quedó cancelada ni intenta cancelarla otra vez.",
+      "El agente NO lee un mensaje de error en inglés ni menciona códigos como «passed» o «409»."
+    ],
+    "maxTurns": 8,
+    "failing": [
+      "inbound_identify_place",
+      "a3_cancel_reservation"
+    ],
+    "mocks": {
+      "inbound_identify_place": "{\"ok\":false,\"kind\":\"guest\",\"reason\":\"this number is not a Mesita place's line\"}",
+      "inbound_identify_guest": "{\"ok\":true,\"kind\":\"guest\",\"guest\":{\"name\":\"Ana López\",\"first_name\":\"Ana\",\"tickets\":[{\"reference_code\":\"48213907\",\"guest_name\":\"Ana López\",\"place_name\":\"Gran Central\",\"date_es\":\"sábado 21 de noviembre\",\"time_es\":\"8:30 p.m.\",\"reserved_at\":\"2026-11-22T02:30:00.000Z\",\"party_size\":2,\"state\":\"confirmed\",\"notes\":null,\"is_test\":false}]}}",
+      "a3_cancel_reservation": "{\"ok\":false,\"code\":\"passed\",\"error\":\"This reservation already happened.\",\"say\":\"La hora de esa reservación ya pasó, así que ya no se puede cancelar.\"}"
+    }
   }
 ]

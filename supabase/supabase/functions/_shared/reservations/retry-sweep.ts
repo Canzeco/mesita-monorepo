@@ -16,6 +16,7 @@ import {
   expireUnconfirmed,
   hasLiveWork,
   NOTICE_KINDS,
+  owedNotice,
   reapUnplacedClaims,
   readTicketsAmong,
   releaseIdleClaims,
@@ -225,7 +226,7 @@ export async function sweepReservations(
   const { data: unconfirmedRows, error: unconfirmedErr } = await expireUnconfirmed(
     admin,
     validated(deadEndPatch("expired", unconfirmedReason)),
-    validated({ notice_kind: "place_cancel", notice_state: "pending", notice_attempts: 0, notice_next_at: null }),
+    validated(owedNotice("place_cancel")),
     new Date(now.getTime() + lead * 60_000).toISOString(),
     (t) => pastExpiryLine(t, lead, now),
   );
@@ -238,7 +239,7 @@ export async function sweepReservations(
   const { data: outOfTimeRows, error: outOfTimeErr } = await expireParkedOutOfTime(
     admin,
     validated(deadEndPatch("expired", outOfTimeReason)),
-    validated({ notice_kind: "place_cancel", notice_state: "pending", notice_attempts: 0, notice_next_at: null }),
+    validated(owedNotice("place_cancel")),
     (t) => parkedOutOfTime(t, lead),
   );
   if (outOfTimeErr) failed.push({ id: "*", intent: "expire_out_of_time", error: outOfTimeErr });

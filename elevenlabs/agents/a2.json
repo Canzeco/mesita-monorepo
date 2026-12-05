@@ -260,7 +260,8 @@
           }
         ],
         "edge_order": [
-          "e_dx_farewell"
+          "e_dx_farewell",
+          "e_dx_refused"
         ]
       },
       "farewell_done": {
@@ -301,6 +302,26 @@
         },
         "edge_order": [
           "e_fcancel_end"
+        ]
+      },
+      "cancel_refused": {
+        "type": "override_agent",
+        "label": "Close (not cancelled)",
+        "position": {
+          "x": 1300,
+          "y": 300
+        },
+        "additional_prompt": "La cancelación no se hizo. Si la herramienta regresó un campo say, di exactamente esa frase. Si no lo regresó: con code final di «Esa reservación ya terminó, así que no hay nada que cancelar.»; con code passed di «La hora de esa reservación ya pasó, así que ya no se puede cancelar.»; con otro error di «No pude hacer esa cancelación en esta llamada; puede revisarlo desde la app de Mesita.» Nunca leas el texto del error ni digas que quedó cancelada, y no intentes cancelar de nuevo. Luego despídete en una frase y cuelga con end_call.",
+        "entry_behavior": "generate_immediately",
+        "conversation_config": {
+          "agent": {
+            "prompt": {
+              "tool_ids": []
+            }
+          }
+        },
+        "edge_order": [
+          "e_fref_end"
         ]
       },
       "end_node": {
@@ -393,6 +414,15 @@
           "label": "success"
         }
       },
+      "e_dx_refused": {
+        "source": "do_cancel",
+        "target": "cancel_refused",
+        "forward_condition": {
+          "type": "result",
+          "successful": false,
+          "label": "failure"
+        }
+      },
       "e_fdone_end": {
         "source": "farewell_done",
         "target": "end_node",
@@ -408,6 +438,15 @@
         "forward_condition": {
           "type": "llm",
           "condition": "Ya cerraste y te despediste.",
+          "label": "done"
+        }
+      },
+      "e_fref_end": {
+        "source": "cancel_refused",
+        "target": "end_node",
+        "forward_condition": {
+          "type": "llm",
+          "condition": "Ya dijiste por qué no se canceló y te despediste.",
           "label": "done"
         }
       },
