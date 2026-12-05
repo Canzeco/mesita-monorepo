@@ -2,8 +2,9 @@
 
 // Server actions for the `checkout_copy` section of admin-config-get /
 // admin-config-update (MESITA-5600): the no-refund statement and the invoice
-// line on Buy Credits, and the owner's voucher-refund line (MESITA-5649),
-// each in English and Spanish, stored under
+// line on Buy Credits, the owner's voucher-refund line (MESITA-5649), and the
+// no-refunds line for adding a place and Premier (MESITA-5670), each in
+// English and Spanish, stored under
 // app_config.money_config.checkout_copy. The server validates and merges; a
 // save sends only the lines it changes. The card that calls these is
 // CheckoutCopyCard on Admin › Offers (MESITA-5653).
@@ -22,7 +23,7 @@ import { copyPayload, readCheckoutCopy, readMaxChars, type CheckoutCopy, type Ch
 
 type CheckoutCopyAnswer = { config?: unknown; maxChars?: unknown; updatedAt?: string | null };
 
-/** What the section holds: the three lines, the server's length bound for one
+/** What the section holds: the four lines, the server's length bound for one
  *  line, and the stamp a save must carry. */
 export type CheckoutCopyLoaded = { config: CheckoutCopy; maxChars: number | null; updatedAt: string | null };
 

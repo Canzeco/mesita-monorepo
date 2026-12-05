@@ -11,6 +11,13 @@
 //   staff_refund   what a place's owner reads where a refund of a voucher
 //                  purchase would be: Mesita makes those
 //
+// and (MESITA-5670) the line for what a place pays Mesita:
+//
+//   place_no_refund   no refunds once the place is added or the plan starts
+//                     (adding a place, Premier Pro and Max, an upgrade, a
+//                     renewal); consumer-place-create-get and
+//                     consumer-premier-refill-get answer it
+//
 // They live under ONE key of app_config.money_config, `checkout_copy`, so no
 // column is added and the wallet's one money read (readMoneyConfig) carries
 // them to the offer. The rules for a line (text, not empty, one line, at most
