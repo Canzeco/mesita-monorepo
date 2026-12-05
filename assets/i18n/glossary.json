@@ -306,6 +306,90 @@
       "key": "tickets.gift.takenBack",
       "term": "Taken back",
       "reason": "The row label beside a date on the gift ticket, not a status chip; row labels read in the guest's language (MESITA-5821)."
+    },
+    {
+      "file": "apps/mobile-consumer/src/lib/i18n/locales/es-MX.json",
+      "key": "tickets.credit.refundedToCard",
+      "term": "Refunded",
+      "reason": "A participle in a sentence or a row label, not the ticket status; the status chip stays Refunded (MESITA-5821)."
+    },
+    {
+      "file": "apps/mobile-consumer/src/lib/i18n/locales/es-MX.json",
+      "key": "tickets.credit.refundedAmount",
+      "term": "Refunded",
+      "reason": "A participle in a sentence or a row label, not the ticket status; the status chip stays Refunded (MESITA-5821)."
+    },
+    {
+      "file": "apps/mobile-consumer/src/lib/i18n/locales/es-MX.json",
+      "key": "tickets.credit.refundedOn",
+      "term": "Refunded",
+      "reason": "A participle in a sentence or a row label, not the ticket status; the status chip stays Refunded (MESITA-5821)."
+    },
+    {
+      "file": "apps/mobile-consumer/src/lib/i18n/locales/es-MX.json",
+      "key": "tickets.gift.takenBack",
+      "term": "Taken back",
+      "reason": "The row label beside a date on the gift ticket, not a status chip; row labels read in the guest's language (MESITA-5821)."
+    },
+    {
+      "file": "apps/mobile-consumer/src/lib/i18n/locales/pt-BR.json",
+      "key": "tickets.credit.refundedToCard",
+      "term": "Refunded",
+      "reason": "A participle in a sentence or a row label, not the ticket status; the status chip stays Refunded (MESITA-5821)."
+    },
+    {
+      "file": "apps/mobile-consumer/src/lib/i18n/locales/pt-BR.json",
+      "key": "tickets.credit.refundedAmount",
+      "term": "Refunded",
+      "reason": "A participle in a sentence or a row label, not the ticket status; the status chip stays Refunded (MESITA-5821)."
+    },
+    {
+      "file": "apps/mobile-consumer/src/lib/i18n/locales/pt-BR.json",
+      "key": "tickets.credit.refundedOn",
+      "term": "Refunded",
+      "reason": "A participle in a sentence or a row label, not the ticket status; the status chip stays Refunded (MESITA-5821)."
+    },
+    {
+      "file": "apps/mobile-consumer/src/lib/i18n/locales/pt-BR.json",
+      "key": "tickets.gift.takenBack",
+      "term": "Taken back",
+      "reason": "The row label beside a date on the gift ticket, not a status chip; row labels read in the guest's language (MESITA-5821)."
+    },
+    {
+      "file": "apps/mobile-consumer/src/lib/i18n/locales/es-MX.json",
+      "key": "search.add.placeholder",
+      "term": "Search",
+      "reason": "The act of searching named in a field hint, not a screen name, as the web's pay.pick.searchPlace (MESITA-5833)."
+    },
+    {
+      "file": "apps/mobile-consumer/src/lib/i18n/locales/es-MX.json",
+      "key": "home.location.searchPlaceholder",
+      "term": "Search",
+      "reason": "The act of searching named in a field hint, not a screen name, as the web's pay.pick.searchPlace (MESITA-5833)."
+    },
+    {
+      "file": "apps/mobile-consumer/src/lib/i18n/locales/es-MX.json",
+      "key": "me.class.upgrade",
+      "term": "Upgrade",
+      "reason": "A heading over the two ways to VIP on the phone's Class page, not the Upgrade page's name or a button (MESITA-5833)."
+    },
+    {
+      "file": "apps/mobile-consumer/src/lib/i18n/locales/pt-BR.json",
+      "key": "search.add.placeholder",
+      "term": "Search",
+      "reason": "The act of searching named in a field hint, not a screen name, as the web's pay.pick.searchPlace (MESITA-5833)."
+    },
+    {
+      "file": "apps/mobile-consumer/src/lib/i18n/locales/pt-BR.json",
+      "key": "home.location.searchPlaceholder",
+      "term": "Search",
+      "reason": "The act of searching named in a field hint, not a screen name, as the web's pay.pick.searchPlace (MESITA-5833)."
+    },
+    {
+      "file": "apps/mobile-consumer/src/lib/i18n/locales/pt-BR.json",
+      "key": "me.class.upgrade",
+      "term": "Upgrade",
+      "reason": "A heading over the two ways to VIP on the phone's Class page, not the Upgrade page's name or a button (MESITA-5833)."
     }
   ]
 }
