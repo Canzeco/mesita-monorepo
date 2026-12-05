@@ -17,6 +17,7 @@ import { expireOpenPurchase } from "./purchases.ts";
 import type { MoneyVoucherKey } from "./money-state.ts";
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
 import { readPlaces } from "../places/place-read.ts";
+import { giftTicketStatus, type TicketStatusKey, voucherTicketStatus } from "../tickets/catalog.ts";
 
 export { classifySession } from "./checkout-session.ts";
 
@@ -282,6 +283,51 @@ export function balancesOf(
   for (const b of out) b.entries.sort((x, y) => (x.at < y.at ? 1 : x.at > y.at ? -1 : 0));
   out.sort((x, y) => (x.last_at < y.last_at ? 1 : x.last_at > y.last_at ? -1 : 0));
   return out;
+}
+
+// ── The catalog status of the ticket behind an entry (MESITA-5545) ─────────
+
+/** A voucher's or a gift's status from the ticket catalog. */
+export type WalletTicketStatus = TicketStatusKey<"voucher"> | TicketStatusKey<"gift">;
+
+/** What the catalog's voucher mapper reads of a wallet_purchases row. */
+export type PurchaseStatusRow = { id: string; status: string; dispute_status?: string | null; paid_at?: string | null };
+
+/** The catalog status of every purchase and gift given, by its id (both are
+ *  uuids, so one map holds them). Only the catalog's mappers decide
+ *  (_shared/tickets/catalog.ts); a stored status they do not know has no
+ *  key here. A purchase's bonus time is its bonus entry's `available_at`. */
+export function ticketStatusesOf(
+  purchases: PurchaseStatusRow[],
+  gifts: Array<{ id: string; status: string }>,
+  entries: Array<Pick<Entry, "kind" | "amount_cents" | "purchase_id" | "available_at">>,
+  nowMs: number,
+): Map<string, WalletTicketStatus> {
+  const bonusAt = new Map<string, string>();
+  for (const e of entries) {
+    if (e.kind === "bonus" && e.amount_cents > 0 && e.purchase_id && e.available_at) bonusAt.set(e.purchase_id, e.available_at);
+  }
+  const out = new Map<string, WalletTicketStatus>();
+  for (const p of purchases) {
+    const s = voucherTicketStatus({ ...p, bonus_available_at: bonusAt.get(p.id) ?? null }, nowMs);
+    if (s) out.set(p.id, s);
+  }
+  for (const g of gifts) {
+    const s = giftTicketStatus(g);
+    if (s) out.set(g.id, s);
+  }
+  return out;
+}
+
+/** A balance entry with `ticket_status`: its purchase's voucher status or its
+ *  gift's status; null on a line that belongs to neither (a payment, a
+ *  cashback) or whose ticket was not read. */
+export function withTicketStatus<E extends { purchase_id: string | null; gift_id: string | null }>(
+  entry: E,
+  statuses: Map<string, WalletTicketStatus>,
+): E & { ticket_status: WalletTicketStatus | null } {
+  const id = entry.purchase_id ?? entry.gift_id;
+  return { ...entry, ticket_status: (id ? statuses.get(id) : undefined) ?? null };
 }
 
 // ── Place reads (through the shared place reader, MESITA-5450) ─────────────

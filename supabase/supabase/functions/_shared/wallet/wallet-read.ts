@@ -15,9 +15,12 @@ import {
   balancesOf,
   type Entry,
   type OpenPurchase,
+  type PurchaseStatusRow,
   readWalletPlaces,
   settleAll,
   type SettleOutcome,
+  ticketStatusesOf,
+  withTicketStatus,
 } from "./wallet.ts";
 import { readPayMethod, readSavedCards } from "./cards.ts";
 import { guestSell, readGuestBlocks } from "./vouchers.ts";
@@ -39,13 +42,13 @@ function readLedger(admin: SupabaseClient, userId: string, livemode: boolean) {
       .order("created_at", { ascending: false })
       .limit(1000), // newest 1000 across places; a heavy guest's oldest history can stop short (MESITA-3750)
     admin.rpc("wallet_balances", { p_consumer_id: userId, p_livemode: livemode }),
-    // What each refunded purchase gave back to the card (MESITA-4915).
+    // The guest's purchases: what each gave back to the card (MESITA-4915)
+    // and what its catalog status is read from (MESITA-5545).
     admin
       .from("wallet_purchases")
-      .select("id, refunded_cents")
+      .select("id, refunded_cents, status, dispute_status, paid_at")
       .eq("consumer_id", userId)
       .eq("livemode", livemode)
-      .gt("refunded_cents", 0)
       .order("created_at", { ascending: false })
       .limit(1000),
   ]);
@@ -130,7 +133,10 @@ export async function readWallet(
     spendable.set(balanceKey(r.place_id, r.currency), r.spendable_cents);
   }
   const entries = (entriesRes.data ?? []) as Entry[];
-  const refunded = new Map(((refundRes.data ?? []) as Array<{ id: string; refunded_cents: number }>).map((r) => [r.id, r.refunded_cents]));
+  const purchaseRows = (refundRes.data ?? []) as Array<PurchaseStatusRow & { refunded_cents: number | null }>;
+  const refunded = new Map(
+    purchaseRows.filter((r) => (r.refunded_cents ?? 0) > 0).map((r) => [r.id, r.refunded_cents as number]),
+  );
   // A pinned place with no entries reads as a $0 card after the ones
   // holding money, never twice.
   if (!pinsRes.ok) return json({ ok: false, error: pinsRes.error }, 500);
@@ -143,13 +149,17 @@ export async function readWallet(
   const gifts = (giftRes.data ?? []) as GiftRow[];
   const sentLinks = gifts.filter((g) => g.sender_id === userId && g.status === "open").slice(0, 50);
   const giftIds = gifts.map((g) => g.id);
+  // A gift line whose gift is older than the list above (MESITA-5545): its
+  // status is read by id, so every gift line has its catalog status.
+  const listed = new Set(giftIds);
+  const olderGiftIds = [...new Set(entries.flatMap((e) => (e.gift_id && !listed.has(e.gift_id) ? [e.gift_id] : [])))];
   const ids = [
     ...new Set([...balances.map((b) => b.place_id), ...gifts.map((g) => g.place_id)]),
   ];
   const empty = { data: [], error: null };
 
   // ── Wave 2: what needs the place ids ──────────────────────────────────
-  const [peopleRes, giftEntriesRes, placesRes, charging, settingsRes, guestBlocks, doneRes] = await Promise.all([
+  const [peopleRes, giftEntriesRes, placesRes, charging, settingsRes, guestBlocks, doneRes, olderGiftsRes] = await Promise.all([
     // The people and the guest's own ledger lines behind the gifts. A failed
     // read only blanks names and entry links; the money is unaffected.
     giftIds.length === 0 ? empty : admin.from("consumers").select("id, first_name, avatar_url").in("id", giftPeopleIds(gifts)),
@@ -166,6 +176,7 @@ export async function readWallet(
     sessionId && outcome === "none"
       ? admin.from("wallet_purchases").select("status").eq("consumer_id", userId).eq("stripe_checkout_session_id", sessionId).maybeSingle()
       : null,
+    olderGiftIds.length === 0 ? empty : admin.from("wallet_gifts").select("id, status").in("id", olderGiftIds),
   ]);
   if (doneRes?.data?.status === "paid") outcome = "already_paid";
   else if (doneRes?.data?.status === "expired") outcome = "expired";
@@ -178,6 +189,13 @@ export async function readWallet(
     ((giftEntriesRes.error ? [] : giftEntriesRes.data) ?? []) as GiftEntryRow[],
     userId,
   );
+
+  // THE CATALOG STATUS (MESITA-5545): one per purchase and gift, from the
+  // ticket catalog's mappers only. A failed older-gifts read leaves those
+  // lines' status null; the money is unaffected.
+  if (olderGiftsRes.error) console.error(`[consumer-wallet-get] older gifts read: ${olderGiftsRes.error.message}`);
+  const olderGifts = ((olderGiftsRes.error ? [] : olderGiftsRes.data) ?? []) as Array<{ id: string; status: string }>;
+  const ticketStatuses = ticketStatusesOf(purchaseRows, [...gifts, ...olderGifts], entries, Date.now());
 
   if (!placesRes.ok) return json({ ok: false, error: placesRes.error }, 500);
   const places = placesRes.places;
@@ -225,6 +243,7 @@ export async function readWallet(
       place: places.get(place_id) ?? null,
       place_id,
       ...b,
+      entries: b.entries.map((e) => withTicketStatus(e, ticketStatuses)),
       offers: offersById.get(place_id) ?? { sell: [] },
     })),
     sent_links: sentLinks.map((g) => ({
@@ -233,6 +252,7 @@ export async function readWallet(
       amount_cents: g.amount_cents,
       currency: g.currency,
       created_at: g.created_at,
+      ticket_status: ticketStatuses.get(g.id) ?? null,
       // MESITA-4390: its link can be shown again (consumer-gift-link-get);
       // a link sent before then can only be taken back. Never the key itself.
       can_share: Boolean((g as GiftRow & { token_sealed?: string | null }).token_sealed),

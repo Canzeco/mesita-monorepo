@@ -24,7 +24,13 @@
 //               offers: { sell } (MESITA-4262, what Home's offer button says),
 //                          balance_cents, available_cents, pending_cents,
 //                          spendable_cents, last_at, pinned,
-//                          entries: [{ kind, amount_cents, at, pending, available_at, payment_id, purchase_id, gift_id, refunded_cents? }] }],
+//                          entries: [{ kind, amount_cents, at, pending, available_at, payment_id, purchase_id, gift_id, refunded_cents?, ticket_status }] }],
+//   ticket_status (MESITA-5545): the ticket catalog's status
+//   (_shared/tickets/catalog.ts) of the purchase or gift behind an entry
+//   (voucher: processing | paid_bonus_pending | completed | failed |
+//   disputed | refunded; gift: sent | received | taken_back), null on a line
+//   that belongs to neither. Every `gifts` and `sent_links` row carries its
+//   gift's. The older fields beside it are unchanged.
 //   refunded_cents (MESITA-4915): card money returned on the entry's purchase.
 //   available_at (MESITA-3549) rides a pending entry: when it turns
 //   Available. Null on an Available entry.
