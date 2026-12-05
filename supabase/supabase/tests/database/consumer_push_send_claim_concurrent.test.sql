@@ -14,8 +14,9 @@
 -- only see committed rows, so what they write is committed and deleted at the
 -- end (and at the start, for a run that died halfway). The one reservation id
 -- is 00000000-0000-4000-8003-000000005621 and its notifications are
--- 00000000-0000-4000-8013-000000015621 and …25621; consumer_push_sends has no
--- foreign key, so no other fixture exists.
+-- 00000000-0000-4000-8013-000000015621 and …25621. A send belongs to its
+-- notification row (MESITA-5853), so the two rows exist, with their guest
+-- 00000000-0000-4000-8000-0000000a5621; deleting the guest takes all of it.
 
 -- ── Local stack only (MESITA-5593) ──
 -- This file commits rows, so it must never run on production. It stops here,
@@ -49,8 +50,10 @@ create temp table race_ext as
   select exists (select 1 from pg_extension where extname = 'dblink') as was_installed;
 create extension if not exists dblink with schema extensions;
 
+-- The guest goes, and with them their notification rows and those rows' sends.
 create function pg_temp.sweep() returns void language sql as $$
   delete from public.consumer_push_sends where reservation_id = '00000000-0000-4000-8003-000000005621';
+  delete from auth.users where id = '00000000-0000-4000-8000-0000000a5621';
 $$;
 
 -- The other sessions reach this same server by the address this one came in
@@ -96,6 +99,17 @@ $$;
 select plan(14);
 
 select pg_temp.sweep();
+
+-- The guest and the two Me › Notifications rows the senders hold a push for:
+-- two counter-offers on one reservation. Committed, so the other sessions see them.
+insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a5621');
+insert into public.consumers (id, first_name, birth_year)
+values ('00000000-0000-4000-8000-0000000a5621', 'Ana', 1990);
+insert into public.consumer_notifications (id, consumer_id, kind, payload) values
+  ('00000000-0000-4000-8013-000000015621', '00000000-0000-4000-8000-0000000a5621', 'reservation',
+   jsonb_build_object('reservation_id', '00000000-0000-4000-8003-000000005621', 'outcome', 'counter_offer')),
+  ('00000000-0000-4000-8013-000000025621', '00000000-0000-4000-8000-0000000a5621', 'reservation',
+   jsonb_build_object('reservation_id', '00000000-0000-4000-8003-000000005621', 'outcome', 'counter_offer'));
 
 -- (dblink's own answers, OK and BEGIN, stay out of the TAP stream: perform.)
 do $$

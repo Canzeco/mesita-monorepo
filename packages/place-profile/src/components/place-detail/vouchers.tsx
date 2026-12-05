@@ -6,6 +6,7 @@ import { Wallet, Check, Clock, ChevronDown, CircleCheck, CreditCard, Info, Lock,
 import { isCardExpired, type PayCards } from "../../pay-cards";
 
 import type { PlaceActions, VoucherBasketItem } from "../../actions";
+import { usePlaceProfileT } from "../../i18n";
 import { cn } from "../../lib/cn";
 import { moneyLabel } from "../../lib/money";
 import { CREDIT_RULES, CREDITS_FOOTER, IN_PERSON } from "../../lib/credits-help";
@@ -158,6 +159,13 @@ function creditValue(line: VoucherCatalogLine | undefined, currency: string): st
 /** The bonus tag, "+15%": the server's catalog line only (MESITA-5134). */
 function bonusValue(line: VoucherCatalogLine | undefined): string {
   return line && line.price_cents > 0 ? `+${Math.round((line.bonus_cents * 100) / line.price_cents)}%` : UNREAD;
+}
+/** The pay button's two amounts (MESITA-5650): the row's own, read from the
+ *  row's words (prepayRowWords) without their English verbs, so the button
+ *  and the row never show different money. */
+function payGetAmounts(line: VoucherCatalogLine, currency: string): { pay: string; get: string } {
+  const words = prepayRowWords(line, currency);
+  return { pay: words.tiles.now, get: words.get.replace(/^Get /, "") };
 }
 /** What a guest pays: the server's catalog line only (MESITA-5134). */
 function priceValue(line: VoucherCatalogLine | undefined, currency: string): string {
@@ -823,6 +831,8 @@ function PrepaySection({
   onPay: () => void;
 }) {
   const { loading, dim, buyable, catalog, currency, stockOf } = co;
+  // The pay button reads in the guest's language (MESITA-5650).
+  const t = usePlaceProfileT();
   // MESITA-5300: the place sold all its credit; the rows stay, each Sold out.
   const notice = co.notice ?? (co.soldOutAll ? "This place has sold all its credit for now." : null);
   if (!loading && products.length === 0) {
@@ -961,7 +971,9 @@ function PrepaySection({
           no row picked it reads "Select an offer", disabled, ALWAYS, even
           with nothing to buy (Pato, 2026-12-02, MESITA-5439). With a row
           picked it reads the row's own words, "Pay MX$1,000 · Get
-          MX$1,150", and one tap opens the confirmation (MESITA-5354). The
+          MX$1,150", and one tap opens the confirmation (MESITA-5354). Every
+          word on the button is the catalog's, English or Spanish, around the
+          row's own two amounts (MESITA-5650). The
           saved card is one quiet line over it; a tap steps to the next card.
           The three sums (To use now · Bonus · You get) and the split
           card | amount button (MESITA-4669) went: the row says both. */}
@@ -973,7 +985,7 @@ function PrepaySection({
           return (
             <div className={bar} data-offer-pay-bar>
               <button type="button" disabled className={cn(green, "opacity-60")} data-offer-select>
-                Select an offer
+                {t("selectOffer")}
               </button>
             </div>
           );
@@ -1006,7 +1018,7 @@ function PrepaySection({
               </button>
             ) : null}
             <button type="button" disabled={payDisabled} onClick={onPay} className={cn(green, "hover:bg-[#00c265] disabled:opacity-60")} data-offer-pay>
-              {locked ? "Paying…" : co.needsCard ? "Add a card" : chosen ? prepayRowWords(chosen, currency).title : "Pay"}
+              {locked ? t("paying") : co.needsCard ? t("addCard") : chosen ? t("payGet", payGetAmounts(chosen, currency)) : t("pay")}
             </button>
           </div>
         );

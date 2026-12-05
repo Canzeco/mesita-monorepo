@@ -1,7 +1,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { type NewLine, type RequestDeps, requestCreditLine } from "./credit-line-request.ts";
-import { CREDIT_LINE_ERRORS, CREDIT_TERMS_VERSION, type CreditLineRow, lineViews, parseCreditLineRequest } from "./credit-lines.ts";
-import { checkQuestionnaire, type StoredQuestionnaire } from "./credit-questionnaire.ts";
+import { CREDIT_LINE_ERRORS, CREDIT_TERMS_VERSION, type CreditLineRow, creditQuestions, lineViews, parseCreditLineRequest } from "./credit-lines.ts";
+import { checkQuestionnaire, type Question, type StoredQuestionnaire } from "./credit-questionnaire.ts";
 import { ANSWERS } from "./credit-questionnaire.test.ts";
 
 const REQ = "11111111-1111-4111-8111-111111111111";
@@ -56,7 +56,16 @@ function deps(over: Partial<RequestDeps> = {}): RequestDeps & { inserted: NewLin
   };
 }
 
-const ask = { request_id: REQ, usd_cents: 100_000, fx_date: "2026-12-02" };
+/** A request as sent before the answers were required: what a line stored
+ *  without a questionnaire replays as. */
+const bare = { request_id: REQ, usd_cents: 100_000, fx_date: "2026-12-02" };
+const ask = { ...bare, answers: ANSWERS as unknown };
+
+function answered(over: Record<string, unknown> = {}, questions?: readonly Question[]): StoredQuestionnaire {
+  const r = checkQuestionnaire({ ...ANSWERS, ...over }, questions);
+  if (!r.ok) throw new Error(`fixture: ${r.error}`);
+  return r.questionnaire;
+}
 
 Deno.test("request: a signed request freezes the rate, date, source, local amount, fee range and terms", async () => {
   const d = deps();
@@ -68,7 +77,7 @@ Deno.test("request: a signed request freezes the rate, date, source, local amoun
     fee_min_bps: 200, fee_max_bps: 1000, fee_bps: 500,
     terms_version: CREDIT_TERMS_VERSION, text_sha256: "a".repeat(64), status: "pending",
     signed_by: "55555555-5555-4555-8555-555555555555", signed_by_email: "owner@example.com",
-    questionnaire: null,
+    questionnaire: answered(),
   });
 });
 
@@ -122,54 +131,126 @@ Deno.test("terms: the next request signs the current version whatever the place'
   assertEquals([d.inserted.length, d.inserted[0].terms_version], [1, CREDIT_TERMS_VERSION]);
   const before = row({ terms_version: "credit-2026-12" });
   const again = deps({ byRequestId: () => Promise.resolve(before) });
-  assertEquals(await requestCreditLine(again, ask), { ok: true, replay: true, line: before });
+  assertEquals(await requestCreditLine(again, bare), { ok: true, replay: true, line: before });
   assertEquals(again.inserted.length, 0, "nothing is signed again under the new text");
 });
 
 // ── MESITA-5598: the questionnaire's answers travel with the request ──
 
-function answered(over: Record<string, unknown> = {}): StoredQuestionnaire {
-  const r = checkQuestionnaire({ ...ANSWERS, ...over });
-  if (!r.ok) throw new Error(`fixture: ${r.error}`);
-  return r.questionnaire;
-}
-
 Deno.test("request: the answers are stored on the row with the signed terms", async () => {
   const d = deps();
-  const r = await requestCreditLine(d, { ...ask, questionnaire: answered() });
+  const r = await requestCreditLine(d, ask);
   assertEquals(r.ok && r.replay, false);
   assertEquals(d.inserted[0].questionnaire, answered());
-  assertEquals(d.inserted[0].questionnaire?.find((a) => a.key === "tax_id"), {
+  assertEquals(d.inserted[0].questionnaire.find((a) => a.key === "tax_id"), {
     key: "tax_id", label: "Tax ID (RFC)", value: "TOR150101AB1", display: "TOR150101AB1",
   });
+});
+
+// ── MESITA-5651: the answers are required, and checked only on a new request ──
+
+Deno.test("request: a new request with no answers is bad_questionnaire before every other guard, nothing read or stored", async () => {
+  let later = 0;
+  const watched = () =>
+    deps({
+      // Every other guard would refuse too: the answers are asked for first.
+      isOwner: false,
+      stripeCharging: false,
+      contractSigned: false,
+      pending: () => (later++, Promise.resolve(null)),
+      rate: () => (later++, Promise.resolve({ ok: true, quote: "MXN", rate: "18.00000000", rate_date: "2026-12-02", source: "ecb" })),
+    });
+  for (const answers of [undefined, null]) {
+    const d = watched();
+    const r = await requestCreditLine(d, { ...bare, answers });
+    assertEquals(r.ok ? null : [r.code, r.extra], ["bad_questionnaire", { field: null, reason: "missing" }]);
+    assertEquals([later, d.inserted.length], [0, 0]);
+  }
+  const d = deps();
+  const one = await requestCreditLine(d, { ...bare, answers: { ...ANSWERS, tax_id: "x".repeat(21) } });
+  assertEquals(one.ok ? null : [one.code, one.extra], ["bad_questionnaire", { field: "tax_id", reason: "too_long" }]);
+  // An empty object is a questionnaire with every answer missing.
+  const empty = await requestCreditLine(d, { ...bare, answers: {} });
+  assertEquals(empty.ok ? null : empty.extra, { field: "legal_name", reason: "missing" });
+  assertEquals(d.inserted.length, 0);
+  assertEquals(CREDIT_LINE_ERRORS.bad_questionnaire, { status: 400, retryable: false });
+});
+
+Deno.test("request: a new request is checked against the list in the place's currency and stores the ranges as that place read them", async () => {
+  const sales = (d: ReturnType<typeof deps>) => d.inserted[0].questionnaire.find((a) => a.key === "monthly_sales")?.display;
+  const mxn = deps();
+  await requestCreditLine(mxn, ask);
+  assertEquals(sales(mxn), "MX$500,000 to MX$1,000,000");
+  const usd = deps({
+    currency: "USD",
+    rate: () => Promise.resolve({ ok: true, quote: "USD", rate: "1.00000000", rate_date: "2026-12-02", source: "identity" }),
+  });
+  await requestCreditLine(usd, ask);
+  assertEquals(sales(usd), "US$500,000 to US$1,000,000");
 });
 
 Deno.test("request: a replayed request_id with the same answers is the stored line; other answers, or answers against none, is request_id_conflict", async () => {
   // As the row reads back from jsonb.
   const stored = row({ questionnaire: JSON.parse(JSON.stringify(answered())) });
-  const send = (line: CreditLineRow, questionnaire: StoredQuestionnaire | null | undefined) =>
-    requestCreditLine(deps({ byRequestId: () => Promise.resolve(line) }), { ...ask, questionnaire });
-  assertEquals(await send(stored, answered()), { ok: true, replay: true, line: stored });
-  const other = await send(stored, answered({ locations: 4 }));
+  const send = (line: CreditLineRow, answers: unknown) =>
+    requestCreditLine(deps({ byRequestId: () => Promise.resolve(line) }), { ...bare, answers });
+  assertEquals(await send(stored, ANSWERS), { ok: true, replay: true, line: stored });
+  // The body is compared as the check stored it: text trimmed.
+  assertEquals((await send(stored, { ...ANSWERS, legal_name: `  ${ANSWERS.legal_name} ` })).ok, true);
+  const other = await send(stored, { ...ANSWERS, locations: 4 });
   assertEquals(other.ok ? null : [other.code, other.error, other.extra], [
     "request_id_conflict", "This request was already sent with other answers", { line_id: stored.id, usd_cents: 100_000 },
   ]);
   const dropped = await send(stored, null);
   assertEquals(dropped.ok ? null : dropped.code, "request_id_conflict", "the stored request had answers, the replay none");
-  const added = await send(row(), answered());
+  const { signer: _signer, ...fewer } = ANSWERS;
+  assertEquals((await send(stored, fewer)).ok, false, "one answer fewer");
+  assertEquals((await send(stored, { ...ANSWERS, extra: true })).ok, false, "one answer more");
+  assertEquals((await send(stored, [ANSWERS])).ok, false, "not an object of answers");
+  const added = await send(row(), ANSWERS);
   assertEquals(added.ok ? null : added.code, "request_id_conflict", "the stored request had none, the replay answers");
-  // A line stored before the column existed reads no questionnaire at all.
+  // A line stored before the answers were required replays with none.
   assertEquals((await send(row(), undefined)).ok, true);
   assertEquals((await send(row({ questionnaire: null }), null)).ok, true);
   // The amount is still named first when both differ.
-  const both = await requestCreditLine(deps({ byRequestId: () => Promise.resolve(stored) }), { ...ask, usd_cents: 1_000_000, questionnaire: answered({ locations: 4 }) });
+  const both = await requestCreditLine(deps({ byRequestId: () => Promise.resolve(stored) }), { ...bare, usd_cents: 1_000_000, answers: { ...ANSWERS, locations: 4 } });
   assertEquals(both.ok ? null : both.error, "This request was already sent for US$1,000");
 });
 
-Deno.test("request: two sends of one request_id at once: the unique index lets one through, the other answers by what the winner stored", async () => {
-  // Both taps read no stored line, both insert; the loser's insert hits
-  // place_credit_lines_place_request (23505 → "replay") and re-reads the winner.
-  const racing = (winner: CreditLineRow) => {
+Deno.test("request: a replay of a stored request answers the stored line after the question list changed", async () => {
+  // The request was stored against an earlier list: a question since
+  // retired, a sales range since removed, a limit since lowered and a
+  // question since added. Today's check refuses these answers.
+  const earlier: Question[] = [
+    { key: "legal_name", label: "Legal name of the business", kind: "text", max: 400 },
+    { key: "monthly_sales", label: "Average monthly sales", kind: "choice", options: [{ value: "retired_range", label: "A range no longer offered" }] },
+    { key: "seats", label: "Seats", kind: "integer", min: 1, max: 5000 },
+  ];
+  const sent = { legal_name: "L".repeat(300), monthly_sales: "retired_range", seats: 80 };
+  const then = checkQuestionnaire(sent, earlier);
+  if (!then.ok) throw new Error(`fixture: ${then.error}`);
+  assertEquals(checkQuestionnaire(sent, creditQuestions("MXN")).ok, false, "today's list refuses them");
+  const stored = row({ questionnaire: JSON.parse(JSON.stringify(then.questionnaire)) });
+
+  // Every guard of a new request would refuse: the retry reads none of them.
+  const d = deps({ byRequestId: () => Promise.resolve(stored), isOwner: false, stripeCharging: false, contractSigned: false });
+  assertEquals(await requestCreditLine(d, { ...bare, answers: sent }), { ok: true, replay: true, line: stored });
+  assertEquals(d.inserted.length, 0);
+
+  // Other answers under the same id are still the conflict, valid today or not.
+  for (const answers of [{ ...sent, seats: 81 }, ANSWERS]) {
+    const other = await requestCreditLine(deps({ byRequestId: () => Promise.resolve(stored) }), { ...bare, answers });
+    assertEquals(other.ok ? null : [other.code, other.error], ["request_id_conflict", "This request was already sent with other answers"]);
+  }
+});
+
+// Not two transactions: the insert is stubbed to lose. What is pinned is the
+// loser's branch, after the unique index refused its insert.
+Deno.test("request: an insert the unique index refuses for its request_id re-reads the stored line and answers by what it holds", async () => {
+  // The first lookup reads no stored line; the insert hits
+  // place_credit_lines_place_request (23505 → "replay") and the line that
+  // got there first is read again.
+  const losing = (winner: CreditLineRow) => {
     let reads = 0;
     return deps({
       byRequestId: () => Promise.resolve(reads++ === 0 ? null : winner),
@@ -177,13 +258,13 @@ Deno.test("request: two sends of one request_id at once: the unique index lets o
     });
   };
   const winner = row({ questionnaire: answered() });
-  const same = await requestCreditLine(racing(winner), { ...ask, questionnaire: answered() });
+  const same = await requestCreditLine(losing(winner), ask);
   assertEquals(same, { ok: true, replay: true, line: winner }, "the same payload twice is one request");
-  const differs = await requestCreditLine(racing(winner), { ...ask, questionnaire: answered({ average_bill: 900 }) });
+  const differs = await requestCreditLine(losing(winner), { ...bare, answers: { ...ANSWERS, average_bill: 900 } });
   assertEquals(differs.ok ? null : [differs.code, differs.error, differs.extra], [
     "request_id_conflict", "This request was already sent with other answers", { line_id: winner.id },
   ]);
-  const amount = await requestCreditLine(racing(row({ usd_cents: 1_000_000 })), ask);
+  const amount = await requestCreditLine(losing(row({ usd_cents: 1_000_000, questionnaire: answered() })), ask);
   assertEquals(amount.ok ? null : [amount.code, amount.error], ["request_id_conflict", "This request was already sent for another amount"]);
 });
 
@@ -207,7 +288,7 @@ Deno.test("request: guards answer their codes, in order", async () => {
   assertEquals(await code(deps({ pending: () => Promise.resolve(row()) })), "pending_exists");
   assertEquals(await code(deps({ rate: () => Promise.resolve({ ok: false, code: "fx_unavailable", status: 503, error: "x", retry_after_s: 300 }) })), "fx_unavailable");
   assertEquals(await code(deps({ rate: () => Promise.resolve({ ok: false, code: "fx_stale", status: 503, error: "x" }) })), "fx_stale");
-  assertEquals(await code(deps({ insert: () => Promise.resolve("pending_exists") })), "pending_exists", "two taps at once: the index lets one through");
+  assertEquals(await code(deps({ insert: () => Promise.resolve("pending_exists") })), "pending_exists", "an insert the one-pending index refuses");
 });
 
 Deno.test("request: Stripe charging and no current signature is needs_contract, 409, nothing read or stored after it", async () => {
@@ -232,9 +313,9 @@ Deno.test("request: a rate date different from the preview is rate_changed with 
 
 Deno.test("request: a replay returns the stored line; a changed payload is request_id_conflict; replay runs before every guard", async () => {
   const stored = row();
-  const replay = await requestCreditLine(deps({ byRequestId: () => Promise.resolve(stored), isOwner: false, stripeCharging: false, contractSigned: false }), ask);
+  const replay = await requestCreditLine(deps({ byRequestId: () => Promise.resolve(stored), isOwner: false, stripeCharging: false, contractSigned: false }), bare);
   assertEquals(replay, { ok: true, replay: true, line: stored });
-  const conflict = await requestCreditLine(deps({ byRequestId: () => Promise.resolve(stored) }), { ...ask, usd_cents: 1_000_000 });
+  const conflict = await requestCreditLine(deps({ byRequestId: () => Promise.resolve(stored) }), { ...bare, usd_cents: 1_000_000 });
   assertEquals(conflict.ok ? null : conflict.code, "request_id_conflict");
 });
 
@@ -251,7 +332,11 @@ Deno.test("request: USD places sign at the identity rate even without a preview 
 Deno.test("request body: request_id uuid, integer usd_cents, optional fx_date", () => {
   assertEquals(parseCreditLineRequest({ request_id: "x", usd_cents: 100_000 }), { code: "bad_request", error: "request_id must be a uuid" });
   assertEquals("code" in (parseCreditLineRequest({ request_id: REQ, usd_cents: "100000" }) as object), true);
-  assertEquals(parseCreditLineRequest({ request_id: REQ, usd_cents: 100_000 }), { request_id: REQ, usd_cents: 100_000, fx_date: null, questionnaire: null });
+  assertEquals(parseCreditLineRequest({ request_id: REQ, usd_cents: 100_000 }), { request_id: REQ, usd_cents: 100_000, fx_date: null, answers: null });
+  // The answers pass through as sent: requestCreditLine compares a replay
+  // with the stored row before it checks a new request against the list.
+  const odd = { retired_question: "x" };
+  assertEquals(parseCreditLineRequest({ request_id: REQ, usd_cents: 100_000, questionnaire: odd }), { request_id: REQ, usd_cents: 100_000, fx_date: null, answers: odd });
 });
 
 Deno.test("chain: only live lines in the place's currency are in the chain, in signed order, each with the use SQL read", () => {
