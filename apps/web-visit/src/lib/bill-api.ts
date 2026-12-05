@@ -141,20 +141,11 @@ export function keepBillDraft(billId: string, draft: { bill: number; tip: number
 }
 
 /** What is on the keypad, for the guest's screen (MESITA-4883). Display only:
- *  a lost one is nothing. */
+ *  a lost one is nothing. It travels only as a `typing` Broadcast event on
+ *  the bill's topic (MESITA-5812); the typing door service-bill-type is
+ *  retired (MESITA-5824), so off the topic the guest sees the bill once it
+ *  is sent. */
 export type Typing = { bill_cents: number; tip_cents: number; step: "bill" | "tip" };
-/** The typing heartbeat, while the page is not on the bill's topic
- *  (MESITA-5812: on it, the digits go as a `typing` Broadcast event and this
- *  is not called). It also answers the scan's clock (MESITA-5290):
- *  `deadline_at` is scan + 10 min, on the server's `server_time`. */
-export const typeBill = async (token: string, typing: Typing): Promise<{ deadline_at: string | null; server_time: string | null } | null> => {
-  const { res, data } = await post("service-bill-type", { token, ...typing });
-  if (!res?.ok || !data) return null;
-  return {
-    deadline_at: typeof data.deadline_at === "string" ? data.deadline_at : null,
-    server_time: typeof data.server_time === "string" ? data.server_time : null,
-  };
-};
 
 export const openBill = (staff: Staff, by: { token: string } | { again_bill_id: string }) =>
   call<{ bill_id: string; server_time?: string }>("service-bill-open", { ...keyed(staff), ...by }, "Couldn't open the bill. Try again.");

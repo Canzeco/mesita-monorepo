@@ -87,10 +87,13 @@ export const FLAGS = {
       "publishToUser and publishToPlace (_shared/core/realtime.ts): publish to the guest's and the place's topic only when on (MESITA-5700, MESITA-5806); the place_activity trigger place_activity_announce_feed announces a new post on feed:all only when on (MESITA-5798); consumer-profile-get: flags.realtime, read by the web guest app's shell to open the guest's channel (MESITA-5731); business-identity-get: web-business opens the place's channel only when on; internal.realtime_flag_on() in the database: the balance and purchase triggers (MESITA-5803) and the consumer_notifications badge trigger (MESITA-5794) publish to the guest's topic only when on",
   },
   // Spec E5 point 16, L1 (MESITA-5740): each bill's public topic
-  // bill:<channel_key>. Off, the database sends nothing and no door answers
-  // a topic, so both Pay Bill screens poll as before.
+  // bill:<channel_key>. On in production since MESITA-5824 (its migration
+  // 20270126094000_bill_realtime_on): the screens no longer poll fast, so
+  // this switch is the kill switch. Off, the database sends nothing and no
+  // door answers a topic: both Pay Bill screens run on their 5 s read alone
+  // and the waiter's digits no longer reach the guest as typed.
   bill_realtime: {
-    about: "Pay Bill: the database tells each bill's topic when the bill changes, and the guest's and the waiter's reads answer that topic.",
+    about: "Pay Bill: the database tells each bill's topic when the bill changes, and the guest's and the waiter's reads answer that topic. Off, both screens wait up to 5 s for each change and the guest no longer sees the amount as it is typed.",
     reader:
       "consumer-pay-code-get and service-bill-get (_shared/bills/pay-bill.ts liveBillTopic): the bill's topic only when on; internal.pay_bills_announce in the database (internal.bill_realtime_on()): publishes only when on (MESITA-5740)",
   },

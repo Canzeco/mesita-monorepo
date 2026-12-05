@@ -19,8 +19,8 @@
 //             "Reconnecting…". Presence never ends anything: only the
 //             server's read does.
 //
-// A join that fails or a socket that closes leaves the page polling as
-// before, with nothing on screen. Framework-free BillLink, with useBillLive
+// A join that fails or a socket that closes leaves the page on its 5 s read
+// (MESITA-5824), with nothing on screen. Framework-free BillLink, with useBillLive
 // wiring it to React; bill-live.test.ts drives the class with a fake client.
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -147,7 +147,7 @@ export class BillLink {
   }
 
   /** The digits on the keypad. Sent at most every TYPING_EVERY_MS, the
-   *  newest wins; false while not joined (the caller uses service-bill-type). */
+   *  newest wins; false while not joined (then the digits go nowhere: MESITA-5824). */
   typing(t: Typing): boolean {
     if (!this.subscribed) return false;
     this.pending = { bill_cents: t.bill_cents, tip_cents: t.tip_cents, step: t.step };
@@ -268,7 +268,7 @@ export type BillLive = {
   joined: boolean;
   /** The guest was on the topic and has been gone AWAY_AFTER_MS: the amber. */
   guestAway: boolean;
-  /** The keypad's digits; false when not joined (use service-bill-type). */
+  /** The keypad's digits; false when not joined (nothing else carries them, MESITA-5824). */
   typing(t: Typing): boolean;
 };
 
@@ -277,7 +277,7 @@ export type BillLive = {
 export const LISTEN_READ_MS = 5000;
 
 /** The page on `topic` (service-bill-get's bill.topic). Null or not a topic:
- *  nothing opens and the page polls as before. `onChange` hears every
+ *  nothing opens and the page runs on its 5 s read (MESITA-5824). `onChange` hears every
  *  { version } and every rejoin, and the guest's going away: re-read. */
 export function useBillLive(topic: string | null | undefined, onChange: () => void): BillLive {
   const latest = useRef(onChange);

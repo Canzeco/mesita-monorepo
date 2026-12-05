@@ -1,6 +1,6 @@
 // The bill's Realtime topic (MESITA-5740): the two live doors answer
 // `bill:<channel_key>` only while the flag bill_realtime is on and the bill
-// runs. Off, over, or a failed read: null, and the screens poll as before.
+// runs. Off, over, or a failed read: null, and the screens run on their 5 s read.
 //
 // A real supabase-js client runs against a stub fetch, so the test sees the
 // reads the doors make.
@@ -114,7 +114,7 @@ Deno.test("a bill that is over answers no topic, flag on or not", async () => {
   }
 });
 
-Deno.test("a failed or odd key read answers null and never throws: the screens poll", async () => {
+Deno.test("a failed or odd key read answers null and never throws: the screens read every 5 s", async () => {
   const failed = stubbed({ flags: { bill_realtime: true }, keyStatus: 500 });
   assertEquals(await liveBillTopic(failed.admin, bill(), NOW), null);
   const odd = stubbed({ flags: { bill_realtime: true }, key: "not-a-key" });

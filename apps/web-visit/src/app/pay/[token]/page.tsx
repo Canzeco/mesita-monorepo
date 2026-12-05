@@ -6,7 +6,7 @@ import { BillEntry, GuestCheck, guestWords } from "@/components/BillEntry";
 import { Bones } from "@/components/Bones";
 import { CANCEL_FAILED, CANCEL_WAIT_MS, CancelPicker, CancelX, type Clock, clockOf, ReconnectingLine, TicketTimer, withinMs } from "@/components/TicketClock";
 import { LISTEN_READ_MS, useBillLive } from "@/lib/bill-live";
-import { type CancelWhy, checkCode, closeBill, type CodeStep, getBill, keepBillDraft, keepBillStaff, openBill, readBillDraft, SCAN_NEEDED, sendBill, signIn, type Staff, typeBill, type Typing } from "@/lib/bill-api";
+import { type CancelWhy, checkCode, closeBill, type CodeStep, getBill, keepBillDraft, keepBillStaff, openBill, readBillDraft, SCAN_NEEDED, sendBill, signIn, type Staff, type Typing } from "@/lib/bill-api";
 
 // /pay/<token> — the waiter scanned a guest's Mesita QR: the scan is the key
 // (MESITA-5464): the page signs in by the QR on load. Then ONE SCREEN
@@ -22,8 +22,8 @@ import { type CancelWhy, checkCode, closeBill, type CodeStep, getBill, keepBillD
 // LISTENING (MESITA-5812): when the read answers a `topic`, the page joins
 // it (useBillLive): the digits go to the guest as `typing` events, every
 // change re-reads, and one read every 5 s stays (the safety net and the
-// waiter's heartbeat). The 250 ms typing loop and the 500 ms read are not
-// started. No topic, or the join failing: both loops as before.
+// waiter's heartbeat). No topic, or the join failing: the same 5 s read
+// alone (MESITA-5824 took out the 250 ms typing loop and the 500 ms read).
 
 type Found = { billId: string; staff: Staff; version: number; currency: string; name: string | null; photo: string | null; guestCheck: boolean; codeStep: CodeStep; waiter: string | null };
 /** Why this page's own ended screen shows: "Not this guest", too many wrong codes, or a plain cancel. */
@@ -52,9 +52,10 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
   const listening = live.joined;
   const liveTyping = live.typing;
 
-  // THE GUEST WATCHES IT BEING TYPED (MESITA-4887): every 250 ms when it
-  // changed, every five while it did not, one call at a time. On the topic
-  // (MESITA-5812): each change as a `typing` event, at most 10 a second.
+  // THE GUEST WATCHES IT BEING TYPED (MESITA-4887) over the bill's topic
+  // (MESITA-5812): each change as a `typing` event, at most 10 a second. Off
+  // the topic the digits go nowhere and the guest sees the bill once it is
+  // sent: the typing door service-bill-type is retired (MESITA-5824).
   const typing = useRef<Typing>({ bill_cents: 0, tip_cents: 0, step: "bill" });
   const onTyping = useCallback((bill_cents: number, tip_cents: number, step: "bill" | "tip") => {
     typing.current = { bill_cents, tip_cents, step };
@@ -68,33 +69,6 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
   useEffect(() => {
     if (view === "start" || view === "guest") typing.current = { bill_cents: 0, tip_cents: 0, step: "bill" };
   }, [view]);
-  const typingLoop = (view === "start" || view === "guest" || view === "type") && !listening;
-  useEffect(() => {
-    if (!typingLoop) return;
-    let sent = "";
-    let at = 0;
-    let out = false;
-    const tick = () => {
-      const now = JSON.stringify(typing.current);
-      if (out || document.visibilityState !== "visible" || (now === sent && Date.now() - at < 5000)) return;
-      out = true;
-      sent = now;
-      at = Date.now();
-      const sentAt = Date.now();
-      void typeBill(token, typing.current)
-        .then((r) => {
-          // THE CLOCK STARTS AT THE SCAN (MESITA-5290): the heartbeat answers
-          // scan + 10 min; the ticket keeps that clock.
-          if (r?.deadline_at) setClock((c) => clockOf(r.deadline_at, r.server_time, sentAt, c));
-        })
-        .finally(() => {
-          out = false;
-        });
-    };
-    tick();
-    const id = setInterval(tick, 250);
-    return () => clearInterval(id);
-  }, [typingLoop, token]);
   // Just joined on the guest check or the keys: the guest hears the keypad as
   // it stands (zeros on the guest check), so their Write Bill screen holds.
   useEffect(() => {
@@ -107,9 +81,9 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     router.replace(`/bill/${billId}`);
   }, [router]);
 
-  // THE TICKET LIVES (MESITA-5236): read every half second while the guest
-  // check and the keys are up, so a cancel or the clock shows within a second.
-  // On the topic (MESITA-5812): every change now, and every 5 s.
+  // THE TICKET LIVES (MESITA-5236): read while the guest check and the keys
+  // are up. On the topic (MESITA-5812) every change reads now; on or off it,
+  // one read every 5 s (MESITA-5824).
   // A Send or a cancel in flight answers for itself.
   const quiet = useRef(false);
   useEffect(() => {
@@ -150,7 +124,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
         again = false;
         return void loop();
       }
-      timer = setTimeout(() => void loop(), listening ? LISTEN_READ_MS : 500);
+      timer = setTimeout(() => void loop(), LISTEN_READ_MS);
     };
     const now = () => void loop();
     kick.current = now;
@@ -160,7 +134,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
       clearTimeout(timer);
       if (kick.current === now) kick.current = null;
     };
-  }, [polled, go, listening]);
+  }, [polled, go]);
   const say = (r: "failed" | { error: string }) => {
     setError(r === "failed" ? "Couldn't reach Mesita. Tap again." : r.error);
     setBusy(null);

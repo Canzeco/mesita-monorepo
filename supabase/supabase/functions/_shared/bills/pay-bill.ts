@@ -364,7 +364,8 @@ export async function readBill(admin: SupabaseClient, id: string): Promise<BillR
  * live doors only: consumer-pay-code-get (the bill's guest) and
  * service-bill-get (the waiter holding the place's scan). Null while the flag
  * `bill_realtime` is off, once the bill is over, or when the read fails: the
- * screens then poll as before, so a failure here never fails the read.
+ * screens then run on their 5 s read alone (MESITA-5824), so a failure here
+ * never fails the read.
  * channel_key is never in BILL_COLUMNS: no other read can carry it out.
  */
 export async function liveBillTopic(admin: SupabaseClient, b: Pick<BillRow, "id"> & StateFacts, nowMs: number): Promise<string | null> {
@@ -375,7 +376,7 @@ export async function liveBillTopic(admin: SupabaseClient, b: Pick<BillRow, "id"
     if (error) throw new Error(error.message);
     return billTopic((data as { channel_key?: unknown } | null)?.channel_key);
   } catch (e) {
-    console.error("[pay-bill] bill topic not read; the screens poll:", e instanceof Error ? e.message : e);
+    console.error("[pay-bill] bill topic not read; the screens read every 5 s:", e instanceof Error ? e.message : e);
     return null;
   }
 }

@@ -27,22 +27,14 @@ import { UserIcon, XIcon } from "@/components/icons";
 // ✕ (MESITA-5236); the clock is the server's, counted with its skew.
 //
 // LISTENING (MESITA-5812): when the read answers a `topic`, the page joins it
-// (useBillLive) and re-reads on every change; the fast poll is not started,
-// one read every 5 s stays (the safety net and the waiter's heartbeat). No
-// topic, or the join failing: the poll as before.
+// (useBillLive) and re-reads on every change; one read every 5 s stays (the
+// safety net and the waiter's heartbeat). No topic, or the join failing: the
+// same 5 s read alone (MESITA-5824 took out the 200 ms and 1 s poll).
 //
 // The tip is never picked for the guest: None until the waiter asks. The
 // waiter never reads the guest's name or balance. Every peso is the server's.
 
 const DONE: BillState[] = ["paid", "cancelled", "expired"];
-/** 200 ms after each answer while it moves (MESITA-5230, Pato: "every
- *  200ms"; one call at a time, so the read's own time sets the real pace),
- *  then 1 s: while the ticket lives an ending shows within a second
- *  (MESITA-5236). Only a live ticket is polled. */
-function nextDelay(stillMs: number): number {
-  return stillMs < 30_000 ? 200 : 1000;
-}
-
 export function BillScreen({ billId }: { billId: string }) {
   const router = useRouter();
   const [read, setRead] = useState<BillRead | null>(null);
@@ -72,7 +64,6 @@ export function BillScreen({ billId }: { billId: string }) {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [why]);
-  const changedAt = useRef(0);
   const stamp = useRef("");
 
   // Another phone, a closed tab or a 403 scan_needed: a new key by the bill's
@@ -120,7 +111,6 @@ export function BillScreen({ billId }: { billId: string }) {
     const next = `${r.bill.state}:${r.bill.version}:${r.bill.waiter_ready === true}`;
     if (next !== stamp.current) {
       stamp.current = next;
-      changedAt.current = Date.now();
       setArmedAt(Date.now() + 1000);
       setTimeout(() => setNow(Date.now()), 1050);
     }
@@ -136,14 +126,13 @@ export function BillScreen({ billId }: { billId: string }) {
     if (document.visibilityState === "visible") void refresh();
   }, [refresh]);
   const live = useBillLive(stopped ? null : read?.bill.topic, onChange);
-  const listening = live.joined;
   useEffect(() => {
     if (stopped) return;
     let alive = true;
     let timer: ReturnType<typeof setTimeout>;
     const loop = async () => {
       if (document.visibilityState === "visible") await refresh();
-      if (alive) timer = setTimeout(() => void loop(), listening ? LISTEN_READ_MS : nextDelay(changedAt.current === 0 ? 0 : Date.now() - changedAt.current));
+      if (alive) timer = setTimeout(() => void loop(), LISTEN_READ_MS);
     };
     void loop();
     const onShow = () => {
@@ -155,7 +144,7 @@ export function BillScreen({ billId }: { billId: string }) {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onShow);
     };
-  }, [refresh, stopped, listening]);
+  }, [refresh, stopped]);
 
   /** One call at a time; whatever it answers, the screen reads the truth. A
    *  403 scan_needed signs in again and tries once more. */
