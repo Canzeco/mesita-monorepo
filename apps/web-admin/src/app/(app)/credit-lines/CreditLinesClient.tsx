@@ -15,7 +15,8 @@
 // earlier lines with what each one holds. Read only.
 //
 // All places carries Mesita's two switches per place, Vouchers and Pay Bill
-// (MESITA-5724, PlaceActions.tsx).
+// (MESITA-5724, PlaceActions.tsx), Close place and the Statement of what
+// it owes, guest by guest, with a CSV (MESITA-5735).
 
 import { Fragment, useState } from "react";
 import { ClockIcon, HandCoinsIcon, ListChecksIcon, PlusCircleIcon, StorefrontIcon } from "@phosphor-icons/react";
@@ -39,7 +40,7 @@ import {
 } from "@/components/admin-ui";
 import { formatDateTime, formatShortDate, money } from "@/lib/format";
 import { decideCreditLine, grantCreditLine, listCreditLines, type AdminCreditLine, type CreditLinesData } from "./actions";
-import { PlaceActions } from "./PlaceActions";
+import { ClosePlace, PlaceActions, PlaceStatement } from "./PlaceActions";
 
 /**
  * A request's questionnaire answers as the row reads them (MESITA-5648): each
@@ -158,6 +159,7 @@ export function CreditLinesClient({
   const [grantPlace, setGrantPlace] = useState("");
   const [grantAmount, setGrantAmount] = useState("");
   const [grantNote, setGrantNote] = useState("");
+  const [statementOf, setStatementOf] = useState<string | null>(null);
 
   const reload = async () => {
     const next = await listCreditLines();
@@ -462,7 +464,7 @@ export function CreditLinesClient({
           </SectionCard>
         </>
       ) : (
-        <SectionCard icon={<StorefrontIcon aria-hidden />} title="All places" subtitle="Every place with a Stripe account in this mode: its limit (the sum of its live lines), the credit its guests hold, and Mesita's switches over its vouchers and Pay Bill (off stops new sales whatever the owner set; credit already sold stays honoured).">
+        <SectionCard icon={<StorefrontIcon aria-hidden />} title="All places" subtitle="Every place with a Stripe account in this mode: its limit (the sum of its live lines), the credit its guests hold (what it owes Mesita if it closes), Mesita's switches over its vouchers and Pay Bill (off stops new sales whatever the owner set; credit already sold stays honoured), Close place and its statement.">
           <div className="mt-4">
             {(data?.places ?? []).length === 0 ? (
               <EmptyState>No place has a Stripe account in this mode.</EmptyState>
@@ -476,6 +478,7 @@ export function CreditLinesClient({
                     <Th numeric>Outstanding</Th>
                     <Th numeric>Used</Th>
                     <Th>Mesita allows</Th>
+                    <Th>Closure</Th>
                   </Tr>
                 </THead>
                 <TBody>
@@ -483,8 +486,10 @@ export function CreditLinesClient({
                     .sort((a, b) => b.outstanding_cents - a.outstanding_cents)
                     .map((p) => {
                       const used = p.limit_cents ? Math.round((p.outstanding_cents / p.limit_cents) * 100) : null;
+                      const name = p.place_name || p.place_id;
                       return (
-                        <Tr key={p.place_id}>
+                        <Fragment key={p.place_id}>
+                        <Tr>
                           <Td className="font-semibold">{p.place_name || p.place_id}</Td>
                           <Td>{p.currency}</Td>
                           <Td numeric>{money(p.limit_cents, p.currency)}</Td>
@@ -502,7 +507,34 @@ export function CreditLinesClient({
                               <span className="text-muted-foreground text-sm">Not read</span>
                             )}
                           </Td>
+                          <Td>
+                            <div className="flex flex-col items-start gap-2">
+                              {p.closed === undefined ? null : (
+                                <ClosePlace
+                                  placeId={p.place_id}
+                                  placeName={name}
+                                  outstandingCents={p.outstanding_cents}
+                                  currency={p.currency}
+                                  closed={p.closed}
+                                  onChanged={async (message) => { setDone(message); await reload(); }}
+                                />
+                              )}
+                              <Button tone="ghost" size="sm" className="-ml-3" onClick={() => setStatementOf(statementOf === p.place_id ? null : p.place_id)}>
+                                {statementOf === p.place_id ? "Hide statement" : "Statement"}
+                              </Button>
+                            </div>
+                          </Td>
                         </Tr>
+                        {statementOf === p.place_id ? (
+                          <Tr>
+                            <Td colSpan={7} className="bg-muted/40">
+                              <div className="max-w-[560px]">
+                                <PlaceStatement key={`${p.place_id}:${p.closed?.at ?? "open"}:${p.outstanding_cents}`} placeId={p.place_id} />
+                              </div>
+                            </Td>
+                          </Tr>
+                        ) : null}
+                        </Fragment>
                       );
                     })}
                 </TBody>
