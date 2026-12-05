@@ -152,6 +152,24 @@ Deno.test("the tick expires outside bills and reports the needs_review count", a
   assertEquals(r.needs_review_total, 3);
 });
 
+// MESITA-5720: the bill sweep left the money tick for its own one-minute job
+// (sweep-cron.ts). The tick's money work above is unchanged.
+Deno.test("the tick ends no visit ticket: it never reads pay_bills and never calls pay_bill_end", async () => {
+  const fake = fakeAdmin({
+    rpc: (name) => {
+      if (name === "wallet_settle_batch") return { data: [row(1), row(2)] };
+      if (name === "wallet_expire_outside") return { data: 0 };
+      return { data: { ok: true, outcome: name === "wallet_credit_purchase" ? "credited" : "paid" } };
+    },
+    table: () => ({ data: null, count: 0 }),
+  });
+  const r = await runSettleTick({ admin: fake.client, stripe: paidStripe, livemode: false, now: () => T0 }, SETTLE_DEFAULTS);
+  assertEquals(r.outcomes.paid + r.outcomes.credited, 2);
+  assertEquals(fake.ops.filter((o) => o.table === "pay_bills"), []);
+  assertEquals(fake.rpcs.filter((c) => c.name.startsWith("pay_bill_")), []);
+  assertEquals(Object.keys(r).sort(), ["credit_ready_notified", "ms", "needs_review_total", "outcomes", "outside_expired", "rows"]);
+});
+
 // ── An in-app card part settles by its PaymentIntent (MESITA-3568) ─────────
 
 function piRow(createdAgoMs: number): BatchRow {

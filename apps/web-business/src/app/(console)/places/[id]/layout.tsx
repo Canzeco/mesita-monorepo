@@ -5,6 +5,8 @@
 // the place's only navigation (MESITA-3136: no tab row); Profile carries
 // the Preview button.
 import { notFound } from "next/navigation";
+import { flagOn } from "@/lib/identity";
+import { onboardGateUnread, placeOnboarded } from "@/lib/onboarding";
 import { getManagePlace } from "@/lib/place-view";
 import { PlaceManageShell } from "@/components/place-manage/PlaceManageShell";
 import { PlaceScroll } from "@/components/place-manage/PlaceScroll";
@@ -24,8 +26,13 @@ export default async function PlaceLayout({
   children: React.ReactNode;
 }) {
   const { id } = await params;
-  const manage = await getManagePlace(id);
+  const [manage, gate] = await Promise.all([getManagePlace(id), flagOn("genesis_onboard")]);
   if (!manage) notFound();
+  // MESITA-5683: a step the server could not read never hides Offers and
+  // Credit (placeOnboarded); it is said here, once per load.
+  if (gate && onboardGateUnread(manage.onboarding)) {
+    console.error("[business] onboarding state unread; Offers and Credit stay open:", { place: id, onboarding: manage.onboarding });
+  }
 
   return (
     <PlaceManageShell placeId={id} initialPlace={manage.place} initialProfile={manage.profile}>
@@ -34,6 +41,9 @@ export default async function PlaceLayout({
         name={manage.place.name ?? null}
         photo={manage.place.profile_photo ?? manage.place.photos?.[0] ?? null}
         connectStripe={manage.canSell === false}
+        // MESITA-5683: with `genesis_onboard` on, the menu lists Onboard in
+        // place of Offers and Credit until this says yes.
+        onboarded={placeOnboarded(manage.onboarding)}
       />
       {/* Mesita is filling in the profile (MESITA-3140). */}
       <PlaceTabTitle right={enrichmentView(manage.place).enriching ? <EnrichingTag /> : null} />
