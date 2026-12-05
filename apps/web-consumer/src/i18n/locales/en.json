@@ -80,6 +80,63 @@
       "dailyLimit": "You've reached the purchase limit for now. Try again later.",
       "confirmingBank": "Confirming with your bank…",
       "thisPlace": "this place"
+    },
+    "tabRefusal": {
+      "split_locked": "Friends are splitting this bill. Pay your share.",
+      "share_too_big": "That's more than what's left of the bill.",
+      "nothing_left": "Nothing is left to pay on this bill.",
+      "table_closed": "This bill is closed. Ask the waiter.",
+      "paid_part": "A friend already paid part of this bill.",
+      "stale": "The bill changed. Check it and pay again.",
+      "insufficient": "Your credit changed. Check it and pay again.",
+      "outside_limit": "You've paid the waiter in cash here enough times today. Use your credit instead.",
+      "not_billed": "The waiter hasn't sent the bill yet.",
+      "paying": "You're already paying this bill.",
+      "paid": "This bill is paid.",
+      "expired": "This bill expired. Open a new one.",
+      "cancelled": "This bill was cancelled.",
+      "cards_off": "Pay the rest with cash or the place's own terminal.",
+      "closed": "That payment was cancelled. Tap again to start over.",
+      "too_many_open": "Get your open payment signed or close it before paying again.",
+      "amount_required": "Type the amount you're paying.",
+      "cash_off": "This place doesn't take cash through Mesita. Pay with credit.",
+      "above_cap": "That's more than Mesita takes in one payment.",
+      "guest_tab": "This payment can only be cancelled.",
+      "parts": "The amounts don't add up to the bill. Check it and pay again."
+    },
+    "notPaid": {
+      "card_declined": "Your card was declined.",
+      "bank_check_failed": "Your bank didn't approve it.",
+      "card_needs_auth": "Your bank didn't approve it.",
+      "rejected": "The waiter rejected this bill.",
+      "capture_failed": "The card charge failed.",
+      "expired": "Time ran out before the waiter confirmed.",
+      "hold_released": "Your bank released the card hold.",
+      "cancelled": "You cancelled this bill."
+    },
+    "networkFailure": "Couldn't reach Mesita. Tap again.",
+    "guest": {
+      "paidCredits": "Paid with your credits",
+      "paidWaiter": "Paid to the waiter",
+      "cashback": "Cashback · {{when}}",
+      "ready": "ready",
+      "readyIn": "ready in {{time}}",
+      "readySoon": "ready soon",
+      "confirmedByStaff": "Confirmed by staff",
+      "prepaySaved": "Prepay would have saved you {{amount}}",
+      "prepayDeal": "{{name}}: pay {{price}}, get {{credit}} for your next visits.",
+      "notConfirmed": "The waiter didn't confirm your payment. If you already paid, show this screen to the staff.",
+      "nothingPaid": "Nothing was paid",
+      "slow": "This is taking longer than usual. You can go; your receipt will appear in Tickets.",
+      "fromCredits": "{{amount}} from your credits",
+      "payWaiterLabel": "Pay the waiter {{amount}}, cash or card",
+      "payWaiter": "Pay the waiter",
+      "waiterConfirms": "The waiter confirms",
+      "waitingConfirm": "Waiting for the waiter to confirm",
+      "cancelTitle": "Cancel this bill?",
+      "creditsStay": "Your {{amount}} of credits stay in your Wallet.",
+      "cashGone": "Money you already gave the waiter is not returned by Mesita. Ask the place for it.",
+      "nothingIsPaid": "Nothing is paid."
     }
   },
   "welcome": {
@@ -556,5 +613,8 @@
     "errorTitle": "Couldn't load Partners",
     "errorLine": "Check your connection and try again.",
     "retry": "Try again"
+  },
+  "tickets": {
+    "visitsLoadFailed": "Couldn't load your visits"
   }
 }

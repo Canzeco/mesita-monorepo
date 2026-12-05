@@ -37,7 +37,7 @@ import { useWakeLock } from "@/lib/use-wake-lock";
 import { cn } from "@/lib/utils";
 import { useBillOffer } from "./BillOfferBox";
 import { PaySection, StepBody, StepStrip, TicketHeader, WAIT } from "./pay-flow";
-import { NETWORK_FAILURE, PlacePhoto, QUIET_BUTTON_CLASS } from "./pay-common";
+import { networkFailure, PlacePhoto, QUIET_BUTTON_CLASS } from "./pay-common";
 import { STATUS_BOX_CLASS, STATUS_TONE_CLASS, type StatusTone } from "@/lib/ticket-status";
 import { usePayPlaces } from "./use-pay-places";
 
@@ -402,7 +402,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
       } else await refresh();
     } catch (e) {
       // A lost answer is safe to tap again: the bill is accepted once.
-      setError(e instanceof EFError && e.status !== null && e.status < 500 ? e.message : NETWORK_FAILURE);
+      setError(e instanceof EFError && e.status !== null && e.status < 500 ? e.message : networkFailure());
       await refresh();
     } finally {
       if (alive.current) {

@@ -11,7 +11,7 @@ import { href } from "@/lib/routes/href";
 import { goBack, replaceAddress } from "@/lib/navigate";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
-import { isGone, NETWORK_FAILURE } from "./pay-common";
+import { isGone, networkFailure } from "./pay-common";
 import { ProofSkeleton, ProofView } from "./ProofView";
 
 // A PAID BILL'S PROOF, /pay/receipt/<paymentId> (MESITA-3459; its own
@@ -48,7 +48,7 @@ export function PayReceiptScreen({ paymentId }: { paymentId: string }) {
         if (cancelled) return;
         if (isGone(e)) toast("This payment isn't on your account", { tone: "error" });
         else if (e instanceof EFError && e.code) toast("That payment isn't here.", { tone: "error" });
-        else toast(NETWORK_FAILURE, { tone: "error" });
+        else toast(networkFailure(), { tone: "error" });
         setFailed(true);
       });
     return () => {

@@ -11,7 +11,7 @@ import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { LiveClock } from "./LiveClock";
-import { isGone, isOpen, NETWORK_FAILURE, QUIET_BUTTON_CLASS } from "./pay-common";
+import { isGone, isOpen, networkFailure, QUIET_BUTTON_CLASS } from "./pay-common";
 
 // THE PROOF (MESITA-3459): the big figure is amount + tip ("MX$300 + MX$30
 // tip" under it), then the place, "Paid · HH:mm", a live clock
@@ -71,7 +71,7 @@ export function ProofView({
     setRefreshing(true);
     void apiGetPayment(getSupabase(), proof.payment_id)
       .then(onChange)
-      .catch((e) => (isGone(e) ? setGone(true) : toast(NETWORK_FAILURE, { tone: "error" })))
+      .catch((e) => (isGone(e) ? setGone(true) : toast(networkFailure(), { tone: "error" })))
       .finally(() => setRefreshing(false));
   }
 

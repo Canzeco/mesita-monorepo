@@ -80,6 +80,63 @@
       "dailyLimit": "Você atingiu o limite de compras por enquanto. Tente mais tarde.",
       "confirmingBank": "Confirmando com seu banco…",
       "thisPlace": "este lugar"
+    },
+    "tabRefusal": {
+      "split_locked": "Seus amigos estão dividindo esta conta. Pague a sua parte.",
+      "share_too_big": "Isso é mais do que resta da conta.",
+      "nothing_left": "Não resta nada a pagar nesta conta.",
+      "table_closed": "Esta conta está fechada. Pergunte ao garçom.",
+      "paid_part": "Um amigo já pagou parte desta conta.",
+      "stale": "A conta mudou. Confira e pague de novo.",
+      "insufficient": "Seu crédito mudou. Confira e pague de novo.",
+      "outside_limit": "Você já pagou o garçom em dinheiro aqui vezes suficientes hoje. Use seu crédito.",
+      "not_billed": "O garçom ainda não enviou a conta.",
+      "paying": "Você já está pagando esta conta.",
+      "paid": "Esta conta está paga.",
+      "expired": "Esta conta expirou. Abra uma nova.",
+      "cancelled": "Esta conta foi cancelada.",
+      "cards_off": "Pague o resto em dinheiro ou na maquininha do lugar.",
+      "closed": "Esse pagamento foi cancelado. Toque de novo para recomeçar.",
+      "too_many_open": "Peça para assinarem seu pagamento aberto ou feche-o antes de pagar de novo.",
+      "amount_required": "Digite o valor que você está pagando.",
+      "cash_off": "Este lugar não aceita dinheiro pelo Mesita. Pague com crédito.",
+      "above_cap": "Isso é mais do que o Mesita aceita em um pagamento.",
+      "guest_tab": "Este pagamento só pode ser cancelado.",
+      "parts": "Os valores não somam a conta. Confira e pague de novo."
+    },
+    "notPaid": {
+      "card_declined": "Seu cartão foi recusado.",
+      "bank_check_failed": "Seu banco não aprovou.",
+      "card_needs_auth": "Seu banco não aprovou.",
+      "rejected": "O garçom recusou esta conta.",
+      "capture_failed": "A cobrança no cartão falhou.",
+      "expired": "O tempo acabou antes de o garçom confirmar.",
+      "hold_released": "Seu banco liberou a reserva no cartão.",
+      "cancelled": "Você cancelou esta conta."
+    },
+    "networkFailure": "Não foi possível falar com o Mesita. Toque de novo.",
+    "guest": {
+      "paidCredits": "Pago com seus créditos",
+      "paidWaiter": "Pago ao garçom",
+      "cashback": "Cashback · {{when}}",
+      "ready": "disponível",
+      "readyIn": "disponível em {{time}}",
+      "readySoon": "disponível em breve",
+      "confirmedByStaff": "Confirmado pela equipe",
+      "prepaySaved": "Com Prepay você teria economizado {{amount}}",
+      "prepayDeal": "{{name}}: pague {{price}} e receba {{credit}} para suas próximas visitas.",
+      "notConfirmed": "O garçom não confirmou seu pagamento. Se você já pagou, mostre esta tela à equipe.",
+      "nothingPaid": "Nada foi pago",
+      "slow": "Está demorando mais que o normal. Você pode ir; seu recibo vai aparecer em Tickets.",
+      "fromCredits": "{{amount}} dos seus créditos",
+      "payWaiterLabel": "Pague ao garçom {{amount}}, em dinheiro ou cartão",
+      "payWaiter": "Pague ao garçom",
+      "waiterConfirms": "O garçom confirma",
+      "waitingConfirm": "Aguardando o garçom confirmar",
+      "cancelTitle": "Cancelar esta conta?",
+      "creditsStay": "Seus {{amount}} em créditos ficam na sua Wallet.",
+      "cashGone": "O Mesita não devolve o dinheiro que você já deu ao garçom. Peça ao lugar.",
+      "nothingIsPaid": "Nada está pago."
     }
   },
   "welcome": {
@@ -563,5 +620,8 @@
     "errorTitle": "Não foi possível carregar Partners",
     "errorLine": "Verifique sua conexão e tente novamente.",
     "retry": "Tentar novamente"
+  },
+  "tickets": {
+    "visitsLoadFailed": "Não foi possível carregar suas visitas"
   }
 }

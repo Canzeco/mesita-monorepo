@@ -5,12 +5,14 @@ import { EFError } from "@/lib/api/_invoke";
 import type { PayPlace, PayProof } from "@/lib/api/wallet";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { say } from "@/i18n/say";
 
 // What the Pay screens share. MESITA-3614 split the one Pay page into a
 // screen per address (the list, the bill at the table, the receipt) and the
 // form sheet any of them can open.
 
-export const NETWORK_FAILURE = "Couldn't reach Mesita. Tap again.";
+/** "Couldn't reach Mesita. Tap again.", in the guest's language. */
+export const networkFailure = () => say("pay.networkFailure");
 
 export const FIELD_CLASS =
   "border-border bg-background text-foreground placeholder:text-muted-foreground h-12 w-full rounded-xl border px-3 text-base outline-none focus:border-foreground";
