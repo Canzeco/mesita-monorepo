@@ -11,8 +11,6 @@ import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, radius, space } from "@/theme";
 
-import { bonusLandsWords } from "@/generated/shared/lib/offers";
-
 import { backToTickets } from "../back-to-tickets";
 import { getCredit, type Credit } from "../credit";
 import { readyIn } from "../gift";
@@ -71,7 +69,7 @@ function RefundBody({ credit }: { credit: Credit }) {
 function Body({ credit, now }: { credit: Credit; now: number }) {
   const router = useRouter();
   if (credit.refundCard) return <RefundBody credit={credit} />;
-  const step = credit.bonusStep;
+  const parts = credit.parts;
   return (
     <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
       {credit.testMode ? <Text role="small">Test mode. No real money is moving, and the offers are fake.</Text> : null}
@@ -81,19 +79,22 @@ function Body({ credit, now }: { credit: Credit; now: number }) {
       <Text role="caption" tone="muted">{credit.when}</Text>
       {credit.note ? <Text role="small" tone="muted">{credit.note}</Text> : null}
       {credit.hold ? <Text role="small" tone="muted">{`Available on ${credit.hold}.`}</Text> : null}
-      {step ? (
-        // PAID NOW, BONUS IN 3 HOURS (MESITA-5145): "$1,000 ready now.
-        // +$150 lands at 18:40.", the bonus time in the place's timezone.
-        <Panel title="Bonus">
-          <Line label="Ready now" value={step.pay} />
-          <Line
-            label={bonusLandsWords(step.bonusCents, step.currency, step.ready, { timeZone: step.timeZone, now: new Date(now) })}
-            value=""
-            sub={step.ready && Date.parse(step.ready) > now ? `in ${readyIn(step.ready, now)}` : null}
-          />
+      {parts ? (
+        // THE TWO PARTS (MESITA-5602), the web ticket's: "Paid · Available
+        // now", "Bonus · Available at 18:40" with the wait beside it, then
+        // "Available"; their sum is the Total credit.
+        <Panel title="Your credit">
+          {parts.parts.map((part) => (
+            <Line
+              key={part.key}
+              label={part.label}
+              value={part.amount}
+              sub={part.releaseAt ? `${part.words} · in ${readyIn(part.releaseAt, now)}` : part.words}
+            />
+          ))}
+          <Line label="Total credit" value={parts.total} />
         </Panel>
-      ) : null}
-      {credit.bought ? (
+      ) : credit.bought ? (
         <Panel title="Your credit">
           <Line label="Bought" value={credit.bought} />
           {credit.bonus ? <Line label="Bonus" value={credit.bonus} /> : null}
@@ -143,7 +144,7 @@ export function CreditScreen({ placeId, entryKey }: { placeId: string; entryKey:
   const [now] = useState(() => Date.now());
   const query = useQuery({
     queryKey: ["credit", placeId, entryKey],
-    queryFn: ({ signal }) => getCredit(placeId, entryKey, signal),
+    queryFn: ({ signal }) => getCredit(placeId, entryKey, signal, now),
     enabled: placeId.length > 0 && entryKey.length > 0,
   });
   const copy = useErrorCopy(query.error);

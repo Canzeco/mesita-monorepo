@@ -48,7 +48,7 @@ import type { Icon } from "@phosphor-icons/react";
 import { GaugeIcon, ReceiptIcon, TicketIcon } from "@phosphor-icons/react/dist/ssr";
 import { Card } from "@/components/shell/Page";
 import { ACTION, CONTROLS, QUIET, ROW, ROWS, STACK, STACK_TEXT, TEXT, VALUE } from "./rows";
-import { openStripe, StripeRow } from "./StripeRow";
+import { openStripe, STRIPE_CHECKING, StripeRow } from "./StripeRow";
 import { headline, type CreditLineView } from "@/lib/credit-lines";
 import { Switch } from "@/components/ui/config";
 import { ERROR_BOX_CLASS, PILL_BUTTON_CLASS } from "@/lib/ui-classes";
@@ -471,7 +471,7 @@ export function PaymentsPanel({
         </div>
       ) : null}
       {back === "return" && account.state !== "ready" && !error ? (
-        <p className="text-muted-foreground text-sm">Stripe is still checking your details. This page updates when it answers.</p>
+        <p className="text-muted-foreground text-sm">{STRIPE_CHECKING}</p>
       ) : null}
       {error ? (
         // In view from every box: the row that failed may be far above (MESITA-4900).

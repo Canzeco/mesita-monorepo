@@ -530,17 +530,20 @@ export async function getPayouts(placeId: string, before?: string | null): Promi
  *  Stripe, then the credit part as credit. */
 export type MoneyRefund = { card_refunded_cents: number; credit_refunded_cents: number; status: string | null };
 
-/** The owner refunds one row of their own place, full (no amount) or partial.
- *  Owners and Mesita staff only; an editor gets `forbidden`. */
-export async function refundPlaceMoneyRow(
+/** The owner refunds one payment of their own place, full (no amount) or
+ *  partial. Owners and Mesita staff only; an editor gets `forbidden`. A
+ *  voucher purchase is never sent from here (MESITA-5649): only Mesita staff
+ *  refund one, the server answers an owner 403 `staff_only`, and the voucher
+ *  row draws `refund_note` where a button would be. */
+export async function refundPlacePayment(
   placeId: string,
-  row: { kind: "voucher" | "payment"; id: string },
+  paymentId: string,
   amountCents: number | null,
 ): Promise<Result<MoneyRefund>> {
   const r = await efInvoke<MoneyRefund>("business-payment-refund", {
     place_id: placeId,
-    kind: row.kind === "voucher" ? "purchase" : "payment",
-    id: row.id,
+    kind: "payment",
+    id: paymentId,
     ...(amountCents ? { amount_cents: amountCents } : {}),
   });
   if (!r.ok) return fail(r);
