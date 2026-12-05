@@ -16,11 +16,28 @@
 // reads the plan and the counts and no button. Off, the page reads as before:
 // read-only, guests upgrade the place from the Mesita app.
 //
+// With genesis_partners on too (MESITA-5763; the read's `partner_codes`) an
+// optional Partner code field sits above the buttons. The code is upper-cased
+// as typed and checked after a pause (business-partner-code-check, for this
+// place): a valid one shows a tick and the discount, and every button shows
+// the server's price with a code (`with_code_cents`); a wrong one says why.
+// While a typed code is unchecked or wrong no button leads to Stripe. The
+// start sends the code and the server checks it again. The field starts
+// empty on every visit: nothing remembers the last code.
+//
 // Every level, date, amount and count is the server's (business-premier-get).
 
 import { useEffect, useState } from "react";
 import { PremierRosette } from "@mesita/place-profile";
-import { getPremier, type PlacePremier, type PremierPack, type PremierShop, startPremier } from "@/lib/business-api";
+import {
+  checkPartnerCode,
+  getPremier,
+  type PlacePremier,
+  type PremierPack,
+  type PremierShop,
+  startPremier,
+} from "@/lib/business-api";
+import { INPUT_BASE } from "@/components/ui/manage";
 import { Card } from "@/components/shell/Page";
 import { day } from "@/lib/format";
 import { REFILL_ORIGIN } from "@/lib/premier-origin";
@@ -48,6 +65,7 @@ const REFUSED: Record<string, string> = {
   stripe_unavailable: "Payments are not available right now.",
   not_available: "Buying Premier here isn't available yet.",
   owner_only: "Only the owner manages the plan.",
+  below_minimum: "This amount is too small to pay by card with a code.",
 };
 
 const OWNER_ONLY_LINE = "Only the owner manages the plan.";
@@ -57,6 +75,25 @@ const SETTLING = new Set(["open", "paid"]);
 const POLL_MS = 2500;
 const POLL_TRIES = 24;
 
+/** The pause after the last keystroke before a typed code is checked. */
+const CODE_PAUSE_MS = 450;
+/** A code as it is stored: capitals and digits, at most 15 (partner_codes.code). */
+const CODE_MAX = 15;
+
+/** The Partner code field's state: nothing typed, waiting for the pause or
+ *  the server, a valid code (as stored, with its percent), or the sentence
+ *  for what is wrong. */
+type CodeState =
+  | { kind: "empty" }
+  | { kind: "checking" }
+  | { kind: "ok"; code: string; percent: number }
+  | { kind: "bad"; message: string };
+
+/** The typed text as a code: no spaces, capitals. */
+function asCode(raw: string): string {
+  return raw.replace(/\s+/g, "").toUpperCase().slice(0, CODE_MAX);
+}
+
 function money(cents: number, currency: string): string {
   try {
     return new Intl.NumberFormat("en-US", { style: "currency", currency: currency.toUpperCase() }).format(cents / 100);
@@ -65,10 +102,13 @@ function money(cents: number, currency: string): string {
   }
 }
 
-/** The button's words and the line under it, from the server's kind. */
-function packLabel(p: PremierPack): { action: string; detail: string } {
+/** The button's words and the line under it, from the server's kind.
+ *  `withCode`: a valid partner code is typed, so the amount is the server's
+ *  price with a code. */
+function packLabel(p: PremierPack, withCode = false): { action: string; detail: string } {
   const name = LEVEL_NAME[p.tier];
-  const price = money(p.price_cents, p.currency);
+  const cents = withCode && typeof p.with_code_cents === "number" ? p.with_code_cents : p.price_cents;
+  const price = money(cents, p.currency);
   const until = p.ends_at ? day(p.ends_at) : "";
   switch (p.kind) {
     case "upgrade":
@@ -249,6 +289,35 @@ function PlanActions({
 }) {
   const [busy, setBusy] = useState<1 | 2 | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [typed, setTyped] = useState("");
+  const [codeState, setCodeState] = useState<CodeState>({ kind: "empty" });
+
+  function onType(raw: string) {
+    const code = asCode(raw);
+    // A space or a lower-case twin of the same code changes nothing.
+    if (code === typed) return;
+    setTyped(code);
+    setCodeState(code ? { kind: "checking" } : { kind: "empty" });
+  }
+
+  // Check the typed code after a pause; a newer keystroke drops the answer.
+  useEffect(() => {
+    if (!typed) return;
+    let stale = false;
+    const timer = setTimeout(async () => {
+      const res = await checkPartnerCode(placeId, typed);
+      if (stale) return;
+      setCodeState(
+        res.ok
+          ? { kind: "ok", code: res.data.code, percent: res.data.discountPercent }
+          : { kind: "bad", message: res.error },
+      );
+    }, CODE_PAUSE_MS);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [placeId, typed]);
 
   // A reader the server refuses every plan as owner_only (an editor, or a
   // seat that may not buy) reads one line and no button.
@@ -256,15 +325,27 @@ function PlanActions({
   const offered = shop.packs.filter((p) => p.available);
   const refused = shop.packs.filter((p) => !p.available && p.code && p.code !== "owner_only" && p.code !== "downgrade" && REFUSED[p.code]);
 
+  const showCode = shop.partner_codes && offered.length > 0;
+  const withCode = showCode && codeState.kind === "ok";
+  // A typed code that is unchecked or wrong never reaches Stripe.
+  const codeBlocks = showCode && typed !== "" && codeState.kind !== "ok";
+
   async function buy(tier: 1 | 2) {
+    if (codeBlocks) return;
     setBusy(tier);
     setError(null);
-    const res = await startPremier(placeId, tier, `${window.location.origin}/places/${placeId}/premier`);
+    const code = withCode && codeState.kind === "ok" ? codeState.code : null;
+    const res = await startPremier(placeId, tier, `${window.location.origin}/places/${placeId}/premier`, code);
     if (res.ok) {
       window.location.assign(res.data.url);
       return;
     }
     setBusy(null);
+    // The start checks the code again: a refusal there is the field's word.
+    if (res.code === "not_found" || res.code === "expired" || res.code === "own_code") {
+      setCodeState({ kind: "bad", message: res.error });
+      return;
+    }
     setError((res.code && REFUSED[res.code]) || res.error);
   }
 
@@ -288,16 +369,24 @@ function PlanActions({
         <p className="text-muted-foreground text-sm">{OWNER_ONLY_LINE}</p>
       ) : (
         <>
+          {showCode ? (
+            <PartnerCodeField
+              value={typed}
+              state={codeState}
+              disabled={busy !== null || polling}
+              onChange={onType}
+            />
+          ) : null}
           {offered.length > 0 ? (
             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
               {offered.map((p) => {
-                const { action, detail } = packLabel(p);
+                const { action, detail } = packLabel(p, withCode);
                 return (
                   <button
                     key={p.tier}
                     type="button"
                     onClick={() => buy(p.tier)}
-                    disabled={busy !== null || polling}
+                    disabled={busy !== null || polling || codeBlocks}
                     className={cn(CTA_BUTTON_CLASS, "w-full flex-col items-start gap-0 rounded-2xl text-left disabled:opacity-60 sm:w-auto")}
                   >
                     <span>{busy === p.tier ? "Opening checkout…" : action}</span>
@@ -316,6 +405,55 @@ function PlanActions({
           {shop.no_refund?.en ? <p className="text-muted-foreground mt-3 text-xs">{shop.no_refund.en}</p> : null}
         </>
       )}
+    </div>
+  );
+}
+
+/** The optional Partner code: capitals as typed, then a tick and the
+ *  discount, or the server's sentence for what is wrong. */
+function PartnerCodeField({
+  value,
+  state,
+  disabled,
+  onChange,
+}: {
+  value: string;
+  state: CodeState;
+  disabled: boolean;
+  onChange: (v: string) => void;
+}) {
+  const bad = state.kind === "bad";
+  return (
+    <div className="mb-3 flex flex-col gap-1.5 sm:max-w-xs">
+      <label htmlFor="partner-code" className="text-sm font-medium">
+        Partner code <span className="text-muted-foreground font-normal">(optional)</span>
+      </label>
+      <input
+        id="partner-code"
+        type="text"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        disabled={disabled}
+        maxLength={CODE_MAX}
+        autoComplete="off"
+        autoCapitalize="characters"
+        autoCorrect="off"
+        spellCheck={false}
+        enterKeyHint="done"
+        aria-invalid={bad || undefined}
+        aria-describedby="partner-code-state"
+        className={cn(INPUT_BASE, "h-11 px-3.5 font-mono tracking-wider uppercase", bad && "border-destructive/60")}
+      />
+      <p id="partner-code-state" role="status" aria-live="polite" className="min-h-5 text-sm">
+        {state.kind === "checking" ? <span className="text-muted-foreground">Checking…</span> : null}
+        {state.kind === "ok" ? (
+          <span className="font-medium text-emerald-700">
+            <span aria-hidden>✓ </span>
+            {state.percent}% off
+          </span>
+        ) : null}
+        {bad ? <span className="text-destructive">{state.message}</span> : null}
+      </p>
     </div>
   );
 }

@@ -237,6 +237,9 @@ export type PremierPack = {
   ends_at?: string;
   available: boolean;
   code?: string;
+  /** With partner codes on (MESITA-5763): what this plan costs with a valid
+   *  partner code, the server's amount, in the same unit. */
+  with_code_cents?: number;
 };
 
 /** What became of the Checkout the owner just came back from. */
@@ -249,6 +252,8 @@ export type PremierShop = {
   packs: PremierPack[];
   /** The configured no-refunds line. */
   no_refund: { en: string; es: string } | null;
+  /** genesis_partners is on: the page shows the Partner code field (MESITA-5763). */
+  partner_codes: boolean;
   /** With `session_id` only: that purchase, or null when it is not the caller's. */
   purchase?: PremierPurchase | null;
 };
@@ -271,6 +276,7 @@ type PremierRead = Omit<PlacePremier, "shop"> & {
   plan?: PremierShop["plan"];
   packs?: PremierPack[];
   no_refund?: PremierShop["no_refund"];
+  partner_codes?: boolean;
   purchase?: PremierPurchase | null;
 };
 
@@ -288,6 +294,7 @@ export async function getPremier(placeId: string, sessionId?: string | null): Pr
       plan: d.plan ?? null,
       packs: Array.isArray(d.packs) ? d.packs : [],
       no_refund: d.no_refund ?? null,
+      partner_codes: d.partner_codes === true,
       ...("purchase" in d ? { purchase: d.purchase ?? null } : {}),
     }
     : null;
@@ -303,20 +310,43 @@ export async function getPremier(placeId: string, sessionId?: string | null): Pr
   };
 }
 
+/** A typed partner code, checked for this place (business-partner-code-check,
+ *  MESITA-5716): ok with the code as stored, or a failure whose `code` is
+ *  not_found | expired | own_code | limit and whose `error` is the sentence
+ *  to print ("This code doesn't exist", …). Writes nothing. */
+export async function checkPartnerCode(
+  placeId: string,
+  code: string,
+): Promise<Result<{ code: string; discountPercent: number }>> {
+  const r = await efInvoke<{ partner_code?: string; discount_percent?: number }>("business-partner-code-check", {
+    code,
+    place_id: placeId,
+  });
+  if (!r.ok) return fail(r);
+  const { partner_code: stored, discount_percent: percent } = r.data;
+  if (typeof stored !== "string" || typeof percent !== "number") {
+    return { ok: false, error: "The code could not be checked", code: null };
+  }
+  return { ok: true, data: { code: stored, discountPercent: percent } };
+}
+
 /** The owner buys, upgrades or renews the plan (business-premier-start,
  *  MESITA-5733): the server names the purchase and its amount and answers
  *  the Stripe Checkout url. `returnUrl` is this place's Premier page. An
- *  editor is refused 403 owner_only. */
+ *  editor is refused 403 owner_only. `partnerCode` (MESITA-5763) is checked
+ *  again there; a refused code opens no Checkout. */
 export async function startPremier(
   placeId: string,
   tier: 1 | 2,
   returnUrl: string,
+  partnerCode?: string | null,
 ): Promise<Result<{ url: string }>> {
   // A refusal the place cannot take (HTTP 200, ok false) is a failure too.
   const r = await efInvoke<{ url?: string }>("business-premier-start", {
     place_id: placeId,
     tier,
     return_url: returnUrl,
+    ...(partnerCode ? { partner_code: partnerCode } : {}),
   });
   if (!r.ok) return fail(r);
   if (typeof r.data.url !== "string") return { ok: false, error: "The purchase didn't start.", code: null };
