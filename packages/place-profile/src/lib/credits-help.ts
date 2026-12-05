@@ -25,15 +25,25 @@ export const CREDITS_FOOTER = "Credits work only here, in person, with the Mesit
  *  the invoice line, in English and Spanish. The server sends them from
  *  money_config.checkout_copy (Admin › Offers edits them, MESITA-5600) on the
  *  offer (consumer-vouchers-list, consumer-place-get) and on the wallet read
- *  (consumer-wallet-get); Buy Credits and the voucher ticket print them. */
-export type CheckoutCopyLine = { en: string; es: string };
+ *  (consumer-wallet-get); Buy Credits and the voucher ticket print them.
+ *  Brazilian Portuguese (MESITA-5899): the answer's `pt` when it carries one,
+ *  else the built-in default below, never English. */
+export type CheckoutCopyLine = { en: string; es: string; pt?: string };
 export type CheckoutCopy = { no_refund: CheckoutCopyLine; invoice: CheckoutCopyLine };
 
 /** Only for an answer that lacks a line (an older cached read): the server's
  *  defaults (_shared/wallet/checkout-copy.ts), never the live wording. */
-export const CHECKOUT_COPY_FALLBACK: CheckoutCopy = {
-  no_refund: { en: "Credits are not refundable.", es: "Los créditos no son reembolsables." },
-  invoice: { en: "Need an invoice? Ask the restaurant directly.", es: "¿Necesitas factura? Pídela directamente al restaurante." },
+export const CHECKOUT_COPY_FALLBACK: { [K in keyof CheckoutCopy]: Required<CheckoutCopyLine> } = {
+  no_refund: {
+    en: "Credits are not refundable.",
+    es: "Los créditos no son reembolsables.",
+    pt: "Os créditos não são reembolsáveis.",
+  },
+  invoice: {
+    en: "Need an invoice? Ask the restaurant directly.",
+    es: "¿Necesitas factura? Pídela directamente al restaurante.",
+    pt: "Precisa de nota fiscal? Peça diretamente ao restaurante.",
+  },
 };
 
 /** The answer's `checkout_copy`, each line and language a non-empty string or
@@ -45,22 +55,24 @@ export function checkoutCopyFrom(raw: unknown): Partial<Record<keyof CheckoutCop
     const l = (raw as Record<string, unknown>)[line];
     if (!l || typeof l !== "object") continue;
     const words: Partial<CheckoutCopyLine> = {};
-    for (const lang of ["en", "es"] as const) {
+    for (const lang of ["en", "es", "pt"] as const) {
       const w = (l as Record<string, unknown>)[lang];
       if (typeof w === "string" && w.trim() !== "") words[lang] = w.trim();
     }
-    if (words.en || words.es) out[line] = words;
+    if (words.en || words.es || words.pt) out[line] = words;
   }
   return out.no_refund || out.invoice ? out : undefined;
 }
 
-/** The two lines in the guest's language ("es", "es-MX" read Spanish; any
- *  other reads English), each from the answer, else its fallback. */
+/** The two lines in the guest's language ("es", "es-MX" read Spanish; "pt",
+ *  "pt-BR" Portuguese; any other English), each from the answer, else its
+ *  fallback. */
 export function checkoutLines(
   copy: Partial<Record<keyof CheckoutCopy, Partial<CheckoutCopyLine>>> | null | undefined,
   locale: string | null | undefined,
 ): { noRefund: string; invoice: string } {
-  const lang: keyof CheckoutCopyLine = (locale ?? "").toLowerCase().startsWith("es") ? "es" : "en";
+  const base = (locale ?? "").trim().toLowerCase().split(/[-_]/)[0];
+  const lang: keyof CheckoutCopyLine = base === "es" ? "es" : base === "pt" ? "pt" : "en";
   return {
     noRefund: copy?.no_refund?.[lang] ?? CHECKOUT_COPY_FALLBACK.no_refund[lang],
     invoice: copy?.invoice?.[lang] ?? CHECKOUT_COPY_FALLBACK.invoice[lang],

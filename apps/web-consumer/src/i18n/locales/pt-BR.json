@@ -389,7 +389,18 @@
       "notOnMesita": "Este lugar ainda não está no Mesita.",
       "thisPlace": "Este lugar",
       "photoBy": "Foto: {{author}} · Google",
-      "unavailable": "Este lugar não está disponível."
+      "unavailable": "Este lugar não está disponível.",
+      "verdict": {
+        "sign_in": "Entre para adicionar lugares ao Mesita.",
+        "below_min_reviews": "O Mesita adiciona lugares com pelo menos {{min}} avaliações no Google.",
+        "category_not_on_mesita": "Este tipo de lugar não está no Mesita.",
+        "family_not_eligible": "Este tipo de lugar não é um dos tipos do Mesita.",
+        "below_min_rating": "Este lugar não atinge a nota mínima do Google do Mesita ({{min}}★).",
+        "below_min_popularity": "Este lugar não atinge a popularidade mínima do Mesita ({{min}}).",
+        "monthly_limit": "Você já adicionou seus {{limit}} lugares deste mês. Mais no próximo mês.",
+        "paid": "Adicionar um lugar ao Mesita custa {{price}}.",
+        "month_left": "Você pode adicionar {{limit}} lugares por mês ao Mesita · restam {{left}}."
+      }
     },
     "return": {
       "notFound": "Não encontramos este pagamento.",

@@ -58,7 +58,7 @@ import { applyInferredPlaceName } from "./place-name-door.ts";
 import { writePlace } from "./place-doc.ts";
 import { reportCrenupSteps, stepDone, stepFailed } from "../enrich/crenup-report.ts";
 import { loadDiscoveryConfig } from "../discovery/discovery-config.ts";
-import { evaluatePlaceForMap } from "../discovery/map-engine.ts";
+import { evaluatePlaceForMap, floorOf } from "../discovery/map-engine.ts";
 import { omitReviewsTileColumns } from "./reviews-state.ts";
 import { googleTypesPrimaryFirst } from "../integrations/google/google-table-b.ts";
 import { googlePlacesKeyOrNull } from "../integrations/google/google-places.ts";
@@ -274,7 +274,9 @@ export async function createMinimalPlace(opts: {
     return {
       ok: false,
       status: 422,
-      body: { ok: false, code: verdict.code, error: verdict.reason },
+      // MESITA-5899: the floor's number rides beside the words, so a
+      // guest's app writes the refusal in the guest's language.
+      body: { ok: false, code: verdict.code, error: verdict.reason, values: floorOf(map, verdict.code) },
     };
   }
   const minReviews = opts.minGoogleReviews ?? 0;
@@ -286,6 +288,7 @@ export async function createMinimalPlace(opts: {
         ok: false,
         code: "below_min_reviews",
         error: `Mesita adds places with at least ${minReviews} Google reviews.`,
+        values: { min: minReviews },
       },
     };
   }

@@ -88,7 +88,12 @@ export async function apiPreviewGooglePlace(
 export type AddVerdict = {
   canAdd: boolean;
   code: string | null;
+  /** The server's English line; the guest reads `reason` (verdictLine). */
   message: string;
+  /** Which line, and its numbers (MESITA-5899): `search.generate.verdict.*`
+   *  of the catalogs. Absent from an older server. */
+  reason?: string;
+  values?: Record<string, string | number>;
   monthly: { limit: number; used: number } | null;
 };
 
@@ -199,4 +204,19 @@ export async function apiReverseGeocodePin(
   );
   const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
   return { suggestedName: text(res.suggestedName), formattedAddress: text(res.formattedAddress) };
+}
+
+/** A verdict's line in the guest's language (MESITA-5899): the catalog's
+ *  `search.generate.verdict.<reason>` with the verdict's numbers; a reason
+ *  this build does not know, or an older server's answer, reads the
+ *  server's own words. */
+export function verdictLine(
+  t: (key: string, options: Record<string, unknown>) => string,
+  verdict: { reason?: string | null; values?: Record<string, string | number> | null; message: string },
+): string {
+  if (!verdict.reason) return verdict.message;
+  return t(`search.generate.verdict.${verdict.reason}`, {
+    ...(verdict.values ?? {}),
+    defaultValue: verdict.message,
+  });
 }

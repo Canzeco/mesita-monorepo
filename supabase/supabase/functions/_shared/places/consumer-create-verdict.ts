@@ -9,12 +9,17 @@
 //   - a guest adds at most Creation's places per calendar month (Mexico City),
 //     counted as `created` opens in place_open_events.
 // The preview still shows a place that fails; only Generate is off.
+//
+// A CODE, NOT ONLY WORDS (MESITA-5899): beside the English `message` the
+// verdict carries `reason` (which sentence) and `values` (its numbers), so
+// the guest's app writes the line in the guest's language; `message` stays
+// for any reader that knows no `reason`.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { EnrichmentConfig } from "../enrich/enrichment-config.ts";
 import type { PlacePreview } from "../integrations/google/google-places.ts";
 import { loadDiscoveryConfig } from "../discovery/discovery-config.ts";
-import { evaluatePlaceForMap } from "../discovery/map-engine.ts";
+import { evaluatePlaceForMap, floorOf } from "../discovery/map-engine.ts";
 import { mainGoogleCategoryOnMesita } from "./categories.ts";
 import { moneyLabel } from "../core/money-label.ts";
 import { googleTypesPrimaryFirst } from "../integrations/google/google-table-b.ts";
@@ -27,11 +32,24 @@ export type AddRefusal =
   /** Discovery's place rules (rating and popularity floors), as Create applies them. */
   | "place_rules";
 
+/** Which line the verdict says: the refusal's code, a Discovery floor's own
+ *  code under `place_rules` (below_min_rating, below_min_reviews,
+ *  below_min_popularity), or for an allowed add `paid` (its price) or
+ *  `month_left` (the month's count). */
+export type AddReason = AddRefusal | "paid" | "month_left" | string;
+
+/** A Discovery floor that refused the place: its code, its English words and
+ *  the floor it missed. */
+export type PlaceRulesRefusal = { code: string; reason: string; min?: number };
+
 export type AddVerdict = {
   canAdd: boolean;
   code: AddRefusal | null;
-  /** One line the dialog shows under the title. */
+  /** One line the dialog shows under the title (English). */
   message: string;
+  /** The line's code and its numbers, for the guest's language (MESITA-5899). */
+  reason: AddReason;
+  values: Record<string, string | number>;
   /** The guest's month: null for an anonymous visitor. */
   monthly: { limit: number; used: number } | null;
 };
@@ -46,18 +64,25 @@ export function addVerdict(input: {
   signedIn: boolean;
   reviewCount: number | null;
   categoryAllowed: boolean;
-  /** Discovery's floors refused the place (Create's Map gate); its words. */
-  placeRulesRefusal?: string | null;
+  /** Discovery's floors refused the place (Create's Map gate). */
+  placeRulesRefusal?: PlaceRulesRefusal | null;
   usedThisMonth: number;
   config: Gates;
 }): AddVerdict {
   const { config } = input;
   const limit = config.enrichConsumerCreatesPerMonth;
   const monthly = input.signedIn ? { limit, used: input.usedThisMonth } : null;
-  const refuse = (code: AddRefusal, message: string): AddVerdict => ({
+  const refuse = (
+    code: AddRefusal,
+    message: string,
+    values: Record<string, string | number> = {},
+    reason: AddReason = code,
+  ): AddVerdict => ({
     canAdd: false,
     code,
     message,
+    reason,
+    values,
     monthly,
   });
   if (!input.signedIn) return refuse("sign_in", "Sign in to add places to Mesita.");
@@ -66,21 +91,33 @@ export function addVerdict(input: {
     return refuse(
       "below_min_reviews",
       `Mesita adds places with at least ${min} Google reviews.`,
+      { min },
     );
   }
   if (!config.enrichAllowAnyGoogleCategory && !input.categoryAllowed) {
     return refuse("category_not_on_mesita", "This kind of place isn't on Mesita.");
   }
-  if (input.placeRulesRefusal) return refuse("place_rules", input.placeRulesRefusal);
+  const rules = input.placeRulesRefusal;
+  if (rules) {
+    return refuse("place_rules", rules.reason, rules.min !== undefined ? { min: rules.min } : {}, rules.code);
+  }
   // A paid add has no count limit (MESITA-5180, Pato: "there is not limit").
   if (config.enrichConsumerCreatePaid === true) {
     const price = moneyLabel(config.enrichConsumerCreatePriceCents ?? 1000, "USD");
-    return { canAdd: true, code: null, message: `Adding a place to Mesita costs ${price}.`, monthly: null };
+    return {
+      canAdd: true,
+      code: null,
+      message: `Adding a place to Mesita costs ${price}.`,
+      reason: "paid",
+      values: { price },
+      monthly: null,
+    };
   }
   if (input.usedThisMonth >= limit) {
     return refuse(
       "monthly_limit",
       `You've added your ${limit} places this month. More next month.`,
+      { limit },
     );
   }
   const left = limit - input.usedThisMonth;
@@ -88,6 +125,8 @@ export function addVerdict(input: {
     canAdd: true,
     code: null,
     message: `You can add ${limit} places a month to Mesita · ${left} left.`,
+    reason: "month_left",
+    values: { limit, left },
     monthly,
   };
 }
@@ -147,7 +186,9 @@ export async function previewAddVerdict(
     signedIn: true,
     reviewCount: preview.reviewCount,
     categoryAllowed: main.enabled && !typeRefused,
-    placeRulesRefusal: rules.eligible || typeRefused ? null : rules.reason,
+    placeRulesRefusal: rules.eligible || typeRefused
+      ? null
+      : { code: rules.code, reason: rules.reason, ...floorOf(map, rules.code) },
     usedThisMonth: used,
     config,
   });

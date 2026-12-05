@@ -42,3 +42,18 @@ Deno.test("the month starts on the 1st at midnight in Mexico City", () => {
   assertEquals(monthStartMexicoCity(new Date("2026-12-01T03:00:00Z")), "2026-11-01T06:00:00.000Z");
   assertEquals(monthStartMexicoCity(new Date("2026-12-01T07:00:00Z")), "2026-12-01T06:00:00.000Z");
 });
+
+Deno.test("every verdict carries its line as a code and numbers, for the guest's language (MESITA-5899)", () => {
+  const pick = (v: ReturnType<typeof addVerdict>) => [v.reason, v.values];
+  assertEquals(pick(addVerdict({ ...ok, signedIn: false })), ["sign_in", {}]);
+  assertEquals(pick(addVerdict({ ...ok, reviewCount: 2 })), ["below_min_reviews", { min: 10 }]);
+  assertEquals(pick(addVerdict({ ...ok, categoryAllowed: false })), ["category_not_on_mesita", {}]);
+  assertEquals(
+    pick(addVerdict({ ...ok, placeRulesRefusal: { code: "below_min_rating", reason: "x", min: 4.2 } })),
+    ["below_min_rating", { min: 4.2 }],
+  );
+  assertEquals(pick(addVerdict({ ...ok, usedThisMonth: 10 })), ["monthly_limit", { limit: 10 }]);
+  assertEquals(pick(addVerdict(ok)), ["month_left", { limit: 10, left: 7 }]);
+  const paid = normalizeEnrichmentConfig({ enrichConsumerCreatePaid: true, enrichConsumerCreatePriceCents: 100 });
+  assertEquals(pick(addVerdict({ ...ok, config: paid })), ["paid", { price: "US$1" }]);
+});

@@ -82,7 +82,9 @@ import { useBrowserSupabase } from "@/lib/supabase/browser";
 import {
   apiPreviewGooglePlace,
   type GooglePlacePreview,
+  verdictLine,
 } from "@/lib/api/place-search";
+import { EFError } from "@/lib/api/_invoke";
 import {
   apiGetPlaceCreatePricing,
   apiStartPlaceCreate,
@@ -335,7 +337,14 @@ function GenerateBody({
         onBusy(false);
         return;
       }
-      setError(errMsg(err, t("search.generate.failed")));
+      // A refusal with its code and numbers (the month's limit, a Discovery
+      // floor) reads in the guest's language (MESITA-5899).
+      const said = errMsg(err, t("search.generate.failed"));
+      setError(
+        err instanceof EFError && err.code && err.body && typeof err.body.values === "object"
+          ? verdictLine(t, { reason: err.code, values: err.body.values as Record<string, number>, message: said })
+          : said,
+      );
       setPhase("error");
       onBusy(false);
     }
@@ -455,7 +464,7 @@ function GenerateBody({
   const line = failed
     ? error
     : refused
-      ? addable.message
+      ? verdictLine(t, addable)
       : words
         ? words.line
         : price
@@ -487,7 +496,7 @@ function GenerateBody({
           {/* The month's limit counts free adds only; a paid add has none. */}
           {addable?.canAdd && !failed && !price ? (
             <p className="text-foreground mt-1 max-w-[280px] text-xs font-semibold" data-generate-place-month>
-              {addable.message}
+              {verdictLine(t, addable)}
             </p>
           ) : null}
         </div>
@@ -809,7 +818,7 @@ export function GoogleAddPreview({
           </p>
         ) : null}
         <p className="text-muted-foreground mt-4 max-w-[280px] text-sm leading-relaxed">
-          {refused ? addable.message : t("search.generate.notOnMesita")}
+          {refused ? verdictLine(t, addable) : t("search.generate.notOnMesita")}
         </p>
         <button
           type="button"

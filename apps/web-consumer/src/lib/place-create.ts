@@ -12,6 +12,7 @@ import type {
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { href } from "@/lib/routes/href";
 import { placeHref } from "@/lib/place-route";
+import { wordsLanguage } from "@/i18n/language";
 
 /** "US$1", "US$1.50": dollars, never a bare "$" (it reads as pesos in
  *  Mexico); whole dollars drop the cents. */
@@ -55,6 +56,26 @@ export const START_REFUSED_ES: Record<string, string> = {
   partner_code_unavailable: "No pudimos revisar el código. Inténtalo de nuevo.",
 };
 
+/** The same refusals in Brazilian Portuguese (MESITA-5899). */
+export const START_REFUSED_PT: Record<string, string> = {
+  sign_in: "Entre para adicionar um lugar ao Mesita.",
+  create_off: "Adicionar lugares está pausado agora. Tente mais tarde.",
+  verdict: "Este lugar não pode ser adicionado ao Mesita.",
+  too_many_open:
+    "Você tem alguns pagamentos em aberto. Conclua um, ou espere 30 minutos, e tente de novo.",
+  slow_down: "Muitas tentativas desta rede. Tente de novo em uma hora.",
+  create_quota_exceeded:
+    "Você chegou ao limite diário para adicionar lugares novos. Tente amanhã.",
+  invalid: "Não foi possível iniciar este pagamento. Tente de novo.",
+  stripe_unavailable: "Os pagamentos não estão disponíveis agora. Tente em breve.",
+  limit_unavailable: "Não foi possível iniciar este pagamento. Tente em breve.",
+  network: "Não foi possível falar com o Mesita. Verifique sua conexão e tente de novo.",
+  plans_off: "Os planos não estão à venda com um lugar novo agora. Feche isto e tente de novo.",
+  partner_code_unavailable: "Não foi possível verificar o código. Tente de novo.",
+};
+
+const START_REFUSED_IN = { en: START_REFUSED, es: START_REFUSED_ES, pt: START_REFUSED_PT } as const;
+
 /** Refusals a second tap may fix; the rest keep Pay off. */
 const RETRYABLE = new Set([
   "invalid",
@@ -77,7 +98,7 @@ export function paidConfirmStep(
   answer: StartPlaceCreateAnswer,
   locale?: string | null,
 ): PaidConfirmStep {
-  const refusedWords = cardLang(locale) === "es" ? START_REFUSED_ES : START_REFUSED;
+  const refusedWords = START_REFUSED_IN[wordsLanguage(locale)];
   switch (answer.kind) {
     case "checkout":
       return { go: "checkout", url: answer.url };
@@ -100,8 +121,9 @@ export function paidConfirmStep(
 // THREE PRODUCTS, ONE PAYMENT (Genesis H1, MESITA-5745). With the server's
 // three options the card lists them as rows to pick one from, Pro picked
 // and marked recommended; the pay button carries the picked total and the
-// start sends the picked plan. Words in English and Spanish: "es…" reads
-// Spanish, any other language English.
+// start sends the picked plan. Words in English, Spanish and Brazilian
+// Portuguese: "es…" reads Spanish, "pt…" Portuguese (MESITA-5899), any
+// other language English.
 
 /** The option the card picks first: the server's recommended one, else
  *  Pro, else the first. */
@@ -123,10 +145,7 @@ export function pickedPlaceCreateOption(
   );
 }
 
-type CardLang = "en" | "es";
-
-const cardLang = (locale: string | null | undefined): CardLang =>
-  (locale ?? "").toLowerCase().startsWith("es") ? "es" : "en";
+const cardLang = wordsLanguage;
 
 const CARD_WORDS = {
   en: {
@@ -159,6 +178,22 @@ const CARD_WORDS = {
       0: ["El lugar", "Una IA crea su perfil y todos en Mesita lo ven"],
       1: ["El lugar + Premier Pro", "Su perfil y un año de alta visibilidad"],
       2: ["El lugar + Premier Max", "Su perfil y un año de máxima visibilidad"],
+    },
+  },
+  pt: {
+    title: (name: string) => `Adicione ${name} ao Mesita`,
+    line: "Escolha uma opção. Um só pagamento.",
+    recommended: "Recomendado",
+    pay: (price: string) => `Pague ${price} · Adicionar ao Mesita`,
+    cancel: "Cancelar",
+    tryAgain: "Tentar de novo",
+    add: "Adicionar",
+    opening: "Abrindo o pagamento…",
+    options: "O que comprar",
+    plan: {
+      0: ["O lugar", "Uma IA cria o perfil e todos no Mesita o veem"],
+      1: ["O lugar + Premier Pro", "O perfil e um ano de alta visibilidade"],
+      2: ["O lugar + Premier Max", "O perfil e um ano de visibilidade máxima"],
     },
   },
 } as const;
