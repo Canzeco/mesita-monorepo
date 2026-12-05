@@ -1,6 +1,10 @@
 // _shared/wallet/checkout-copy.ts — the two legal lines on Buy Credits
 // (MESITA-5600, Genesis B6): the no-refund statement and the invoice line,
 // each in English and Spanish, stored under money_config.checkout_copy.
+// Beside them (MESITA-5649) sits `staff_refund`: the sentence a place's owner
+// reads where a refund of a voucher purchase would be, on the Business
+// Console's voucher row and as the 403 `staff_only` refusal. The guest's
+// offer never carries it (guestCheckoutCopy).
 //
 // The wording is the lawyer's to change (MESITA-3274), so it is data: the
 // admin console saves it through the `checkout_copy` config section and the
@@ -11,7 +15,7 @@
 // reads its default, so the checkout always has a sentence to print.
 // WRITE never coerces: validateCheckoutCopyChanges refuses the same values.
 
-export const CHECKOUT_COPY_LINES = ["no_refund", "invoice"] as const;
+export const CHECKOUT_COPY_LINES = ["no_refund", "invoice", "staff_refund"] as const;
 export type CheckoutCopyLine = (typeof CHECKOUT_COPY_LINES)[number];
 export const CHECKOUT_COPY_LANGS = ["en", "es"] as const;
 export type CheckoutCopyLang = (typeof CHECKOUT_COPY_LANGS)[number];
@@ -32,7 +36,30 @@ export const CHECKOUT_COPY_DEFAULTS: CheckoutCopy = {
     en: "Need an invoice? Ask the restaurant directly.",
     es: "¿Necesitas factura? Pídela directamente al restaurante.",
   },
+  staff_refund: {
+    en: "Voucher purchases are not refunded. If a charge was a mistake, write to Mesita.",
+    es: "Las compras de vouchers no se reembolsan. Si un cargo fue un error, escribe a Mesita.",
+  },
 };
+
+/** The two lines a guest reads at checkout and on the ticket. */
+export type GuestCheckoutCopy = Pick<CheckoutCopy, "no_refund" | "invoice">;
+
+/** What the guest's offer carries: the owner's line stays out of it. Pure. */
+export function guestCheckoutCopy(copy: CheckoutCopy): GuestCheckoutCopy {
+  return { no_refund: copy.no_refund, invoice: copy.invoice };
+}
+
+/** The language a caller asked for: `lang` when it names one ("es", "es-MX"),
+ *  else the first language of Accept-Language, else English. Pure. */
+export function checkoutCopyLang(lang: unknown, acceptLanguage?: string | null): CheckoutCopyLang {
+  for (const v of [lang, (acceptLanguage ?? "").split(",")[0]]) {
+    if (typeof v !== "string") continue;
+    const tag = v.trim().toLowerCase().split(/[-_;]/)[0];
+    if ((CHECKOUT_COPY_LANGS as readonly string[]).includes(tag)) return tag as CheckoutCopyLang;
+  }
+  return "en";
+}
 
 /** A C0 control character (tab and the line breaks among them), DEL, or one
  *  of Unicode's two line separators. */
@@ -80,7 +107,7 @@ export type CheckoutCopyChanges =
  *  not own is ignored, sent or not. */
 export function validateCheckoutCopyChanges(sent: unknown): CheckoutCopyChanges {
   if (!sent || typeof sent !== "object" || Array.isArray(sent)) {
-    return { ok: false, error: "config must be an object of no_refund and invoice, each { en, es }" };
+    return { ok: false, error: "config must be an object of no_refund, invoice and staff_refund, each { en, es }" };
   }
   const o = sent as Record<string, unknown>;
   const changes: Partial<Record<CheckoutCopyLine, Partial<Record<CheckoutCopyLang, string>>>> = {};

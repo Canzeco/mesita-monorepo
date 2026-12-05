@@ -107,7 +107,20 @@ export type MonitorPage = {
   next: MonitorCursor;
   /** Visits, Vouchers and Gifts, first unfiltered page only. */
   analytics?: VisitsAnalytics | VouchersAnalytics | GiftsAnalytics;
+  /** Vouchers only (MESITA-5649): the line drawn where a refund would be,
+   *  from Mesita's configuration. Only Mesita staff refund a voucher purchase. */
+  refund_note?: { en: string; es: string } | null;
 };
+
+/** A voucher row's refund line in the reader's language: Spanish for a
+ *  browser set to Spanish, else English; null when the server sent none. The
+ *  console has no language setting yet, so the browser's is the owner's. */
+export function refundNote(page: Pick<MonitorPage, "refund_note">, language: string | null | undefined): string | null {
+  const note = page.refund_note;
+  if (!note) return null;
+  const text = (language ?? "").toLowerCase().startsWith("es") ? note.es : note.en;
+  return typeof text === "string" && text.trim() ? text : null;
+}
 
 export type MonitorFilter = { id?: string | null; customer?: string | null };
 
