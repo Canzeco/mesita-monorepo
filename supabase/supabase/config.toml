@@ -496,6 +496,12 @@ verify_jwt = true
 [functions.cron-wallet-settle]
 verify_jwt = true
 
+# MESITA-5720: the bill sweep, every minute: a visit ticket past its clock,
+# or whose side went silent, ends.
+# Kill switch: select cron.unschedule('sweep-bills');
+[functions.cron-bills-sweep]
+verify_jwt = true
+
 # Kill switch: select cron.unschedule('sync-premier');
 [functions.cron-premier-sync]
 verify_jwt = true

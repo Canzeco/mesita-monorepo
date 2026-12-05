@@ -8,6 +8,7 @@
 // tells guests whose Pending credit turned Available (Me › Notifications,
 // MESITA-3293) and logs the needs_review count. The Connect receiver is the primary
 // path; the wallet read is the third.
+// It ends no visit ticket: that is cron-bills-sweep, every minute (MESITA-5720).
 //
 // Body: {}  (the bounds come from app_config.money_config)
 // Auth: verify_jwt = true + requireInternalRequest (the pg_cron vault key).
