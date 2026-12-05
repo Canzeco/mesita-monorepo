@@ -4,6 +4,10 @@
 -- file runs both races for real: two more database sessions (dblink), the
 -- first left uncommitted while the second starts.
 --
+-- MESITA-5635 — and the recount gives up rather than wait: with a write in
+-- flight on either table it ends with a lock timeout (55P03) in seconds and
+-- leaves no lock behind for the next write to queue on.
+--
 -- NOT wrapped in begin/rollback like its neighbours: the other two sessions
 -- only see committed rows, so the fixtures are committed and deleted at the
 -- end (and at the start, for a run that died halfway). Every id ends in 5587
@@ -84,7 +88,7 @@ create function pg_temp.stored() returns integer language sql as $$
                     where place_id = '00000000-0000-4000-8001-000000015587'), 0);
 $$;
 
-select plan(9);
+select plan(15);
 
 select pg_temp.sweep();
 
@@ -166,6 +170,56 @@ select is(pg_temp.stored(), 1, 'and is not counted: Ana is private now, only Bet
 select is(
   (select max(total)::int from public.place_recent_likers(array['00000000-0000-4000-8001-000000015587']::uuid[])),
   1, 'the same total place_recent_likers answers');
+
+-- ━━━ The recount gives up rather than wait (MESITA-5635) ━━━━━━━━━━━━━━━━━━━━
+-- A sign-up or a profile write in flight holds consumers the way race_a does
+-- here. B gives up after 5 seconds itself, so a lock left behind fails the
+-- test instead of hanging it.
+
+do $$
+begin
+  perform extensions.dblink_disconnect('race_b');
+  perform extensions.dblink_connect('race_b', pg_temp.conn());
+  perform extensions.dblink_exec('race_b', $q$set lock_timeout = '5s'$q$);
+  perform extensions.dblink_exec('race_a', 'begin');
+  perform extensions.dblink_exec('race_a', 'lock table public.consumers in row exclusive mode');
+end;
+$$;
+create temp table recount_try as select clock_timestamp() as started;
+
+select throws_ok(
+  'select public.place_like_counts_recount()', '55P03', null,
+  'with a write in flight on consumers the recount ends with a lock timeout');
+select cmp_ok(
+  (select clock_timestamp() - started from recount_try), '<', interval '10 seconds',
+  'within seconds');
+select is(
+  extensions.dblink_exec('race_b',
+    $q$update public.place_activity set created_at = now()
+        where consumer_id = '00000000-0000-4000-8001-0000000b5587' and kind = 'saved'$q$),
+  'UPDATE 1', 'and a like that comes after it goes straight through: it left no lock behind');
+
+-- The same with a like in flight: the recount holds consumers by then, and
+-- lets go of it when it gives up on place_activity.
+do $$
+begin
+  perform extensions.dblink_exec('race_a', 'commit');
+  perform extensions.dblink_exec('race_a', 'begin');
+  perform extensions.dblink_exec('race_a', 'lock table public.place_activity in row exclusive mode');
+end;
+$$;
+select throws_ok(
+  'select public.place_like_counts_recount()', '55P03', null,
+  'with a like in flight the recount ends with a lock timeout too');
+select is(
+  extensions.dblink_exec('race_b',
+    $q$update public.consumers set first_name = 'Beto' where id = '00000000-0000-4000-8001-0000000b5587'$q$),
+  'UPDATE 1', 'and a profile write that comes after it goes straight through');
+
+do $$ begin perform extensions.dblink_exec('race_a', 'commit'); end; $$;
+select lives_ok(
+  'select public.place_like_counts_recount()',
+  'with nothing in its way the recount runs');
 
 -- ━━━ Leave nothing behind ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
