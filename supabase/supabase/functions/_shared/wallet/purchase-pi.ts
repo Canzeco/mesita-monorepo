@@ -27,7 +27,7 @@ import { runInBackground } from "../core/background.ts";
 import { sendCreditArrivedPush } from "./credit-push.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { markPurchaseFeeAtCharge, markPurchaseFeeNotTaken, openPurchasePi, releasePurchase, setPurchasePayWith } from "./purchases.ts";
-import { FEE_AT_CHARGE } from "./fee.ts";
+import { FEE_AT_CHARGE, type FeeRow, intentFollowsRows } from "./fee.ts";
 
 /** How long an in-app voucher PaymentIntent may sit unfinished (a 3-D
  *  Secure check the guest left) before it is cancelled and the row
@@ -227,6 +227,41 @@ export async function recordPayWith(
   }
 }
 
+// ── The fee mark follows the charge (MESITA-5888) ──────────────────────────
+
+/** THE fee check of every settle path: the Wallet read, the cron
+ *  (settlePurchaseByPaymentIntent) and the Connect receiver
+ *  (connect-events.ts voucherIntent), the same rule the buy's replay applies
+ *  (voucher-card.ts replayFeeGate, fee.ts intentFollowsRows). A PaymentIntent
+ *  that took money (succeeded) or is taking it (processing) without Mesita's
+ *  fee, over rows marked with the fee (FEE_AT_CHARGE) and a stored one, is never
+ *  cancelled: the rows' mark is corrected to what the charge took
+ *  ('invoice', on the lead and every follower naming `piId`), so no row says
+ *  "fee taken at the charge" over a charge that took none, and a refund of it
+ *  never asks Stripe to return a fee that does not exist. Logged at error
+ *  level. The write is guarded (only rows still marked), so two settlers at
+ *  once end on the same mark. Any other status, or rows and charge that
+ *  agree, change nothing. True when the mark was corrected; a failed write
+ *  throws (the caller's settle fails and is retried). */
+export async function correctFeeMark(
+  store: PurchaseStore,
+  args: { leadId: string; piId: string; rows: readonly FeeRow[]; pi: Record<string, unknown> },
+): Promise<boolean> {
+  if (args.pi.status !== "succeeded" && args.pi.status !== "processing") return false;
+  if (intentFollowsRows(args.rows, args.pi)) return false;
+  console.error("[purchase-pi] fee_mark_corrected", JSON.stringify({ purchase_id: args.leadId, payment_intent: args.piId, status: args.pi.status }));
+  if (!store.unmarkFee) throw new Error("fee_unmark_unavailable");
+  await store.unmarkFee(args.leadId, args.piId);
+  return true;
+}
+
+/** Whether the PaymentIntent in hand carries Mesita's fee: then no row can
+ *  disagree with it (a mark is written before the create), and the settle
+ *  needs no row read for the fee check. Pure. */
+function intentCarriesFee(pi: Record<string, unknown>): boolean {
+  return typeof pi.application_fee_amount === "number" && pi.application_fee_amount > 0;
+}
+
 export type PurchasePiOutcome = "credited" | "already_paid" | "pending" | "expired" | "mismatch";
 
 /** Settles one purchase paid inside the app by reading its PaymentIntent on
@@ -253,6 +288,10 @@ export async function settlePurchaseByPaymentIntent(
     /** MESITA-5659: when known; otherwise read once the purchase is older
      *  than the shortest window, so no caller can settle by a wrong clock. */
     pay_window_minutes?: number | null;
+    /** MESITA-5888: the row's fee columns when known; otherwise read when
+     *  the PaymentIntent took money without a fee (correctFeeMark). */
+    application_fee_cents?: number | null;
+    fee_collected?: string | null;
   },
   nowMs: number,
   opts?: { signal?: AbortSignal },
@@ -270,14 +309,25 @@ export async function settlePurchaseByPaymentIntent(
       return "mismatch";
     }
   }
+  const lead = typeof meta.purchase_id === "string" ? meta.purchase_id : purchase.id;
+  /** MESITA-5888: the fee check, before anything is credited. */
+  const feeGate = async (intent: Record<string, unknown>): Promise<void> => {
+    if (intent.status !== "succeeded" && intent.status !== "processing") return;
+    if (intentCarriesFee(intent)) return;
+    const row: FeeRow | null = purchase.fee_collected !== undefined
+      ? { fee_collected: purchase.fee_collected, application_fee_cents: purchase.application_fee_cents ?? null }
+      : await store.read(purchase.id);
+    if (!row) throw new Error(`purchase_read: ${purchase.id} is gone`);
+    await correctFeeMark(store, { leadId: lead, piId, rows: [row], pi: intent });
+  };
   const decide = async (status: unknown, intent: Record<string, unknown>): Promise<PurchasePiOutcome | null> => {
+    await feeGate(intent);
     if (status === "succeeded") {
       const outcome = await store.credit(purchase.id, piId, purchase.available_at, purchase.bonus_available_at);
       // MESITA-4384: an express purchase learns its wallet here too (the
       // receiver may settle before the guest's own re-call).
       const source = purchase.pay_source !== undefined ? purchase.pay_source : (await store.read(purchase.id))?.pay_source ?? "card";
       if (source === "express") {
-        const lead = typeof meta.purchase_id === "string" ? meta.purchase_id : purchase.id;
         await recordPayWith(store, stripe, { leadId: lead, account, pi: intent, signal: opts?.signal });
       }
       return outcome;
