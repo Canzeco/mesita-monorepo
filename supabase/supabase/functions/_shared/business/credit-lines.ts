@@ -25,6 +25,7 @@ export const LEGACY_TERMS_VERSION = "legacy-2026-12";
 
 export type CreditLineErrorCode =
   | "stripe_not_charging"
+  | "needs_contract"
   | "amount_not_in_catalog"
   | "pending_exists"
   | "not_owner"
@@ -44,6 +45,8 @@ export type CreditLineErrorCode =
 /** The error table (Docs › Credits): code → HTTP status and whether a retry may help. */
 export const CREDIT_LINE_ERRORS: Record<CreditLineErrorCode, { status: number; retryable: boolean }> = {
   stripe_not_charging: { status: 409, retryable: false },
+  // MESITA-5577: the Credit Account is not signed at the current terms version.
+  needs_contract: { status: 409, retryable: false },
   amount_not_in_catalog: { status: 400, retryable: false },
   pending_exists: { status: 409, retryable: false },
   not_owner: { status: 403, retryable: false },

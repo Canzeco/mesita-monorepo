@@ -41,8 +41,11 @@
 //                          can_request, blocked_by, signer } — the request
 //                          box: today's rate, the catalog at it, Mesita's fee
 //                          range and the terms text; blocked_by: not_owner |
-//                          stripe_not_charging | currency_unsupported |
-//                          pending_exists | fx_unavailable | fx_stale | null
+//                          stripe_not_charging | needs_contract (the
+//                          Credit Account is not signed at the current
+//                          version, MESITA-5577) | currency_unsupported |
+//                          pending_exists | fx_unavailable | fx_stale | null,
+//                          the first missing step in the request's own order
 //             instagram_url: the place profile's Instagram link, or null
 //             came_back: { guests, spent_cents, days } | null  MESITA-5069:
 //                          guests who paid with credit here after earning

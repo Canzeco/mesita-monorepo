@@ -1,6 +1,14 @@
 // Signing the credits agreement (business-loyalty-cards-contract-sign,
 // MESITA-3589 / MESITA-5134; moved from its index.ts, MESITA-5448). The one
 // writer of loyalty_cards_contracts.
+//
+// MESITA-5577 (Genesis A1, Pato 2026-12-04): Stripe comes first. A new
+// signature (a first one, or the re-sign of an outdated one) is refused with
+// needs_stripe until the place's Stripe account charges in the payments
+// livemode, read from the one onboarding state (onboarding-state.ts). This
+// reverses "the contract is independent of Stripe" (2026-11-09) for new
+// signatures only: a signature already stored is never read against Stripe,
+// so it stays valid and answers already_signed as before.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
@@ -8,15 +16,27 @@ import { json } from "../core/http.ts";
 import type { PlaceRole } from "./place-access.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
 import { LOYALTY_CARDS_TERMS_TEXT, LOYALTY_CARDS_TERMS_VERSION, readContract, sha256Hex } from "./payments.ts";
+import { NEEDS_STRIPE } from "./payment-offers.ts";
+import { type OnboardingState, readOnboardingState } from "./onboarding-state.ts";
 
 /** Signs (or re-signs an outdated) agreement for a place the caller manages. */
 export async function signLoyaltyCardsContract(
   admin: SupabaseClient,
   ctx: { placeId: string; user: AuthedUser; role: PlaceRole; headers: Headers },
+  /** The onboarding state's reader; a parameter only so a test can answer it. */
+  onboardingOf: (admin: SupabaseClient, placeId: string) => Promise<OnboardingState> = readOnboardingState,
 ): Promise<Response> {
   const { placeId, user, role, headers } = ctx;
   const existing = await readContract(admin, placeId);
   if (existing.signed) return json({ ok: true, outcome: "already_signed", contract: existing });
+
+  // MESITA-5577: no new signature before Stripe charges. An unknown (failed
+  // read) is a 500, never a false "Connect Stripe first" and never a signature.
+  const { stripe_ready } = await onboardingOf(admin, placeId);
+  if (stripe_ready === null) return json({ ok: false, error: "Couldn't read the place's Stripe account" }, 500);
+  if (!stripe_ready) {
+    return json({ ...NEEDS_STRIPE, error: "Connect Stripe first: the Credit Account is signed once your Stripe account takes cards." }, 409);
+  }
 
   // MESITA-3923: the place's Loyalty Cards currency is agreed here, and the
   // signature locks it (place_currency_open).
