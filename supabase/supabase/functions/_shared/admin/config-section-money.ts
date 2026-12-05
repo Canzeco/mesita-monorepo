@@ -3,12 +3,14 @@
 // Five keys of app_config.money_config, edited from the admin console:
 //
 //   buying_paused             the kill switch on every voucher sale
-//   guest_pay_window_minutes  how long a guest pay ticket stays live (5-120)
+//   guest_pay_window_minutes  the minutes a guest has to pay for a voucher (5-120)
 //   express_wallets           the wallets express pay may offer
 //   guest_grace_seconds       how long a silent GUEST is tolerated mid-ticket
 //   waiter_grace_seconds      how long a silent WAITER is tolerated
 //
-// Two different things, one section: the pay window is the ticket's clock;
+// Two different things, one section: the pay window is the voucher
+// purchase's clock (MESITA-5659: read when a purchase opens, kept on its
+// rows, _shared/wallet/purchase-pi.ts purchasePayWindowMs);
 // the two grace keys are the disconnect tolerance (Genesis E3). The grace
 // keys are ENFORCED (MESITA-5715): _shared/bills/pay-bill.ts takes both from
 // payBillGraceFrom in _shared/wallet/money-config.ts, the same reader this
