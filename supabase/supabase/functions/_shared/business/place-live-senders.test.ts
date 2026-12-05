@@ -9,7 +9,7 @@
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { tellPlaces } from "./place-live.ts";
+import { tellPlace, tellPlaces } from "./place-live.ts";
 import { settlePaidPayment } from "../bills/settle-payment.ts";
 import { placeHears } from "../bills/guest-bill.ts";
 import { receivedBillId } from "../bills/tab.ts";
@@ -142,11 +142,13 @@ Deno.test("a reservation's status change tells its place and its guest, once eac
   assertEquals(db.sent().filter((m) => m.topic === `user:${GUEST}`).length, 1);
 });
 
-Deno.test("a new reservation tells its place once", async () => {
-  const db = stubbed({ rows: { reservations: { id: ROW, consumer_id: GUEST, place_id: PLACE } } });
-  const res = await writeReservation(db.admin, { mode: "insert", patch: { project_id: PLACE, consumer_id: GUEST, state: "pending" } as never });
-  assert(res.ok, JSON.stringify(res));
+Deno.test("a guest's new booking tells its place once, with the place it already holds", async () => {
+  // consumer-reservation-create books through reservation_insert_capped, not
+  // the write door, and tells the place itself (reservation-book.ts).
+  const db = stubbed({});
+  assertEquals(await tellPlace(db.admin, "reservation", ROW, PLACE), true);
   assertEquals(db.toPlace(), [place(PLACE, { kind: "reservation", id: ROW })]);
+  assertEquals(db.seen.filter((s) => s.url.includes("/rest/v1/reservations")).length, 0);
 });
 
 Deno.test("a reservation write the place cannot see (a note) tells no one", async () => {

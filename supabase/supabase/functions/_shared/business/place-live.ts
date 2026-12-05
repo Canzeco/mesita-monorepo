@@ -11,8 +11,9 @@
 //   bill         a bill opened, accepted, declined, paid (received, accepted
 //                last, cash received) or ended
 //   gift         a credit link sent, or claimed (MESITA-5892)
-//   reservation  a reservation created, or its status, call or time changed
-//                (reservation-doc.ts, the one write door; MESITA-5892)
+//   reservation  a guest's booking created (reservation-book.ts), or its
+//                status, call or time changed (reservation-doc.ts, the write
+//                door; MESITA-5892)
 //
 // A sweep that ends many bills tells each place once (tellPlaces), with no
 // id: a burst of rows is one re-read.
