@@ -168,7 +168,7 @@ const SIDEBAR_SECTIONS: {
 export function AdminWordmark() {
   return (
     <span className="flex items-baseline gap-2 select-none">
-      <span className="font-(family-name:--font-wordmark) text-2xl leading-none font-bold tracking-[-0.03em]">
+      <span className="font-(family-name:--font-wordmark) text-2xl leading-none font-bold tracking-(--type-tracking-wordmark)">
         Mesita
       </span>
       <span className="text-sm font-medium opacity-60">Admin</span>
