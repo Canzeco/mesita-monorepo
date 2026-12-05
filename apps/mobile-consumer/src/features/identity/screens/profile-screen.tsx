@@ -107,7 +107,7 @@ export function ProfileScreen() {
           <Icon strokeWidth={2.25} name="chevron-down" size={16} color={colors.muted} />
           <View style={styles.picker}>
             <Host style={styles.host} colorScheme="light" seedColor={colors.ink}>
-              <Picker selectedValue={draft.birthYear} onValueChange={set("birthYear")} accessibilityLabel="Year of birth">
+              <Picker selectedValue={draft.birthYear} onValueChange={set("birthYear")} accessibilityLabel={t("me.profile.field.birthYear")}>
                 <Picker.Item label="Year" value="" />
                 {birthYears().map((year) => <Picker.Item key={year} label={year} value={year} />)}
               </Picker>

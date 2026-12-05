@@ -90,7 +90,7 @@ export function VisitScreen({ id }: { id: string }) {
       {/* Only while the bill is open (MESITA-5309): a paid visit has nothing to pay. */}
       {open ? (
         <Pressable accessibilityRole="button" onPress={() => router.push("/pay/code")} style={styles.action}>
-          <Text role="label" tone="onInk">Pay Bill</Text>
+          <Text role="label" tone="onInk">{t("pay.payBill")}</Text>
         </Pressable>
       ) : null}
       {visit.placeId ? (

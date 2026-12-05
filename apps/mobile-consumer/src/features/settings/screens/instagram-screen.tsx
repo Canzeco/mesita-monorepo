@@ -139,7 +139,7 @@ export function InstagramScreen() {
   if (!current || editing) {
     return (
       <ScrollView style={styles.page} contentContainerStyle={styles.content}>
-        <Text role="strong">Your Instagram</Text>
+        <Text role="strong">{t("me.onboarding.instagramTitle")}</Text>
         {current ? null : <Text role="small" tone="muted">{t(ADD_LINE)}</Text>}
         {/* The @ is fixed (MESITA-5301): a typed or pasted "@" is dropped. */}
         <Field
@@ -177,7 +177,7 @@ export function InstagramScreen() {
 
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content}>
-      <Text role="strong">Your Instagram</Text>
+      <Text role="strong">{t("me.onboarding.instagramTitle")}</Text>
       <View style={styles.handleRow}>
         <Text role="label" style={styles.handle}>{`@${current}`}</Text>
         <InstagramMark verified={proved} size="md" />

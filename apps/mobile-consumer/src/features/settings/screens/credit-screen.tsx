@@ -137,7 +137,7 @@ function Body({ credit, now }: { credit: Credit; now: number }) {
       ) : null}
       {credit.canPay ? (
         <Pressable accessibilityRole="button" onPress={() => router.push("/pay/code")} style={styles.action}>
-          <Text role="label" tone="onInk">Pay Bill</Text>
+          <Text role="label" tone="onInk">{t("pay.payBill")}</Text>
         </Pressable>
       ) : null}
       <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: "/wallet/place/[id]", params: { id: credit.placeId } })}>

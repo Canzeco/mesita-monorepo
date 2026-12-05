@@ -255,7 +255,7 @@ export function OnboardingScreen() {
                     {/* The system's own list, opened by a tap anywhere on the field. */}
                     <View style={styles.picker} testID="birth-year">
                       <Host style={styles.host} colorScheme="dark" seedColor={colors.onPhoto}>
-                        <Picker selectedValue={draft.birthYear} onValueChange={set("birthYear")} accessibilityLabel="Year of birth">
+                        <Picker selectedValue={draft.birthYear} onValueChange={set("birthYear")} accessibilityLabel={t("me.profile.field.birthYear")}>
                           <Picker.Item label="Year" value="" />
                           {birthYears().map((year) => (
                             <Picker.Item key={year} label={year} value={year} />
@@ -288,7 +288,7 @@ export function OnboardingScreen() {
                     @
                   </Text>
                   <TextInput
-                    accessibilityLabel="Instagram username"
+                    accessibilityLabel={t("me.instagram.usernameLabel")}
                     value={instagram}
                     onChangeText={(v) => {
                       setInstagram(v.replace(/^@+/, ""));

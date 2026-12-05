@@ -143,7 +143,7 @@ function PhoneCard({ profile }: { profile: Profile }) {
               </View>
             </View>
             <TextInput
-              accessibilityLabel="Phone number"
+              accessibilityLabel={t("signIn.phoneLabel")}
               value={typed}
               onChangeText={(v) => {
                 setTyped(v);
