@@ -49,7 +49,8 @@ export const FLAGS = {
   // quotes upgrades and renewals; the owner buys from the Business app.
   genesis_premier_plans: {
     about: "Premier plans: the add-a-place bundles, upgrades and renewals, and the owner's purchase in the Business app.",
-    reader: null,
+    reader:
+      "consumer-premier-refill-start and consumer-premier-refill-get (_shared/premier/refill-checkout.ts, refill-read.ts): on, the server names each purchase new, upgrade for the difference or renew, and a place holds one open purchase per tier (MESITA-5703)",
   },
   // Spec M2: partner codes, commissions, the partners site, Me › Partners.
   genesis_partners: {
