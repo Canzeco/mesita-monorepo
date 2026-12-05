@@ -733,3 +733,33 @@ Deno.test("discovery: valid likes parameters land, an out-of-range one is 400 an
   assertEquals(box.status, 200);
   assertEquals((row.discovery_config as Row).social, { ...landed, latestEvents: 80 });
 });
+
+// ── MESITA-5614: a Pay Bill grace under the floor is refused, never stored ──
+
+Deno.test("money: a grace under the floor is 400 and writes nothing; the floor, the defaults and the ceiling save", async () => {
+  const row = seedRow();
+  const admin = fakeAdmin(row);
+  const save = (config: Row) => writeConfigSection({ admin, userId: USER, body: { config } }, "money");
+
+  const read = await body(await readConfigSection(admin, "money"));
+  const { min, max } = (read.limits as Record<string, { min: number; max: number }>).guest_grace_seconds;
+  // Two 5-second polls are 10 seconds: nothing that short can be saved.
+  assert(min > 10, `the grace floor is ${min}, not longer than two bill polls`);
+
+  for (const key of ["guest_grace_seconds", "waiter_grace_seconds"]) {
+    for (const under of [5, 10, min - 1]) {
+      const res = await save({ [key]: under });
+      assertEquals(res.status, 400, `${key} ${under} was not refused`);
+      assertStringIncludes(String((await body(res)).error), `${key} must be an integer ${min}-${max}`);
+      // A refused key takes the keys beside it down with it.
+      assertEquals((await save({ buying_paused: true, [key]: under })).status, 400);
+    }
+  }
+  assertEquals(row, seedRow(), "a refused save wrote to the row");
+
+  for (const [guest, waiter] of [[min, min], [180, 60], [max, max]]) {
+    const res = await save({ guest_grace_seconds: guest, waiter_grace_seconds: waiter });
+    assertEquals(res.status, 200, `${guest}/${waiter} was refused: ${await res.clone().text()}`);
+    assertEquals(row.money_config, { guest_grace_seconds: guest, waiter_grace_seconds: waiter });
+  }
+});
