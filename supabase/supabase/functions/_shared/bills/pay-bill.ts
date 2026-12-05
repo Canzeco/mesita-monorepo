@@ -8,6 +8,7 @@
 //   consumer-bill-answer   pay_bill_accept | pay_bill_decline | cancel
 //   service-sign-in          pay_code_place       the scan: the QR's place, no code (MESITA-5464)
 //   service-bill-open        pay_bill_open        the scan
+//   service-bill-code        waiter_code_check    the waiter's code (MESITA-5773, flag waiter_codes)
 //   service-bill-send        pay_bill_send        the bill, or an edit
 //   service-bill-get         reads                the waiter's poll
 //   service-bill-close       receive | unreceive | cancel
@@ -45,6 +46,9 @@ import { type TicketStatusKey, visitCancelReason, type VisitCancelReason, visitT
 import { tellPlace, tellPlaces } from "../business/place-live.ts";
 import { flagOn } from "../core/flags.ts";
 import { billTopic } from "../core/realtime.ts";
+import { limitHit, limitSubjectId, readLimit } from "../core/limits.ts";
+import { waiterCodeHash, WAITER_CODE_DIGITS } from "../business/waiter-codes.ts";
+import { LIMIT_CEILINGS } from "../admin/limits.ts";
 
 /** A ticket's whole life (MESITA-5236). The older names stay for callers
  *  that still pass a window; the database ignores it now. */
@@ -114,6 +118,9 @@ export type BillRow = {
   /** MESITA-5702: why a cancelled or expired bill ended (a VISIT_CANCEL_REASONS
    *  key), written by pay_bill_end; null while the bill runs. */
   cancel_reason?: string | null;
+  /** MESITA-5773: the waiter code that handled the bill (waiter_code_check),
+   *  null until the waiter types one. Never shown to the guest. */
+  waiter_code_id?: string | null;
 };
 
 export type EndedBy = "guest" | "waiter" | "timer";
@@ -121,7 +128,7 @@ export type EndedBy = "guest" | "waiter" | "timer";
 export type EndBy = EndedBy | "left:guest" | "left:waiter";
 
 export const BILL_COLUMNS =
-  "id, consumer_id, place_id, livemode, currency, status, version, bill_cents, tip_cents, quote, expires_at, created_at, updated_at, received_version, took_cents, left_by, deadline_at, ended_by, not_mine, guest_seen_at, waiter_seen_at, tender, credit_cents, cash_cents, card_cents, held_at, charging_at, paid_at, needs_review_at, ending_at, end_reason, ticket, cancel_reason";
+  "id, consumer_id, place_id, livemode, currency, status, version, bill_cents, tip_cents, quote, expires_at, created_at, updated_at, received_version, took_cents, left_by, deadline_at, ended_by, not_mine, guest_seen_at, waiter_seen_at, tender, credit_cents, cash_cents, card_cents, held_at, charging_at, paid_at, needs_review_at, ending_at, end_reason, ticket, cancel_reason, waiter_code_id";
 
 type StateFacts = Pick<BillRow, "status" | "deadline_at"> &
   Partial<Pick<BillRow, "ended_by" | "left_by" | "not_mine" | "charging_at" | "ending_at" | "paid_at" | "end_reason" | "cancel_reason">>;
@@ -247,8 +254,9 @@ export function guestBillView(b: BillRow, nowMs: number, grace: PayBillGrace) {
 
 /** The waiter's read: what to collect and why, from the moment it is sent
  *  (MESITA-4889). Never the cashback. `topic` is liveBillTopic's answer
- *  (MESITA-5740): the bill's Realtime topic, or null. Pure. */
-export function staffBillView(b: BillRow, nowMs: number, grace: PayBillGrace, topic: string | null = null) {
+ *  (MESITA-5740): the bill's Realtime topic, or null. `code` is readBillCode's
+ *  answer (MESITA-5773): the waiter-code step and, once done, the name. Pure. */
+export function staffBillView(b: BillRow, nowMs: number, grace: PayBillGrace, topic: string | null = null, code: BillCode = CODE_OFF) {
   const q = b.status === "accepted" || b.status === "paid" || b.status === "sent" ? b.quote : null;
   return {
     ...view(b, nowMs),
@@ -257,6 +265,8 @@ export function staffBillView(b: BillRow, nowMs: number, grace: PayBillGrace, to
     outside_cents: q?.outside_cents ?? null,
     other_quiet: otherQuiet(b, "waiter", nowMs, grace),
     topic,
+    code_step: code.code_step,
+    waiter_name: code.waiter_name,
   };
 }
 
@@ -631,6 +641,13 @@ const REFUSALS: Record<string, [number, string]> = {
   quote_changed: [409, "The bill changed. Check it again."],
   too_many_open: [409, "You have another bill open. Finish it first."],
   already_final: [409, "This bill is no longer open"],
+  // MESITA-5773: the waiter's code. A wrong code, a disabled one and another
+  // place's answer the one sentence; the code itself is never in an answer.
+  code_needed: [409, "Type your waiter code first"],
+  no_codes: [409, "This place has no waiter codes yet. Ask the owner to create them."],
+  wrong_code: [409, "That code didn't work. Check it and try again."],
+  wrong_code_limit: [409, "Too many wrong codes. This checkout ended."],
+  not_available: [404, "Waiter codes are not on yet"],
 };
 
 export function billRefusal(r: Record<string, unknown>): { status: number; body: Record<string, unknown> } {
@@ -652,4 +669,121 @@ export async function requoteLiveBill(admin: SupabaseClient, consumerId: string,
     return 0;
   }
   return typeof data === "number" ? data : 0;
+}
+
+// ── The waiter's code (MESITA-5773) ─────────────────────────────────────────
+// Behind the flag `waiter_codes`. On, the waiter types their code on each
+// bill (service-bill-code) before it is sent: waiter_code_check (MESITA-5710)
+// stamps the bill with the code that matched, or counts one wrong try on the
+// bill under its lock. The try that reaches the limit ends the checkout
+// through endTicket with the stored reason wrong_code_limit (MESITA-5702),
+// and that one ending logs one hit of waiter_code_wrong_tries_per_checkout
+// (MESITA-5708). Off, nothing here is read: code_step is `off` and every
+// door answers as before.
+//
+// The code is never logged, stored or answered: only its keyed hash
+// (waiterCodeHash, the owner's side's own) reaches the database. A wrong
+// code, a disabled code and another place's code take the same one lookup
+// and answer the same sentence.
+
+export type CodeStep = "off" | "needed" | "done" | "no_codes";
+export type BillCode = { code_step: CodeStep; waiter_name: string | null };
+export const CODE_OFF: BillCode = { code_step: "off", waiter_name: null };
+
+const WAITER_CODE_KEY = "waiter_code_wrong_tries_per_checkout" as const;
+/** The number of wrong tries when the limit's row cannot be read or has none. */
+export const WAITER_CODE_TRIES_FALLBACK = 5;
+
+/** A code as typed: exactly WAITER_CODE_DIGITS digits. Pure. */
+export function isWaiterCode(v: unknown): v is string {
+  return typeof v === "string" && v.length === WAITER_CODE_DIGITS && /^[0-9]+$/.test(v);
+}
+
+/** Wrong tries a checkout allows, from Admin › Limits. A row that is off
+ *  lifts the lockout to the console's ceiling for the key, never to none:
+ *  four digits would be guessable within one checkout. A failed read or a
+ *  missing row is WAITER_CODE_TRIES_FALLBACK. */
+export async function waiterCodeTries(admin: SupabaseClient): Promise<number> {
+  const r = await readLimit(admin, WAITER_CODE_KEY);
+  if (r.status === "on") return r.max;
+  if (r.status === "off") return LIMIT_CEILINGS[WAITER_CODE_KEY];
+  if (r.status === "failed") console.error("[pay-bill] waiter-code limit not read; the fallback counts:", r.error);
+  return WAITER_CODE_TRIES_FALLBACK;
+}
+
+async function placeHasActiveCode(admin: SupabaseClient, placeId: string): Promise<boolean> {
+  const { data, error } = await admin.from("place_waiter_codes").select("id").eq("place_id", placeId).is("disabled_at", null).limit(1);
+  if (error) throw new Error(`place_waiter_codes: ${error.message}`);
+  return Array.isArray(data) && data.length > 0;
+}
+
+/** The bill's code step, read now. Flag off: CODE_OFF and nothing else is
+ *  read. Done once the bill holds a code (its name even if the owner has
+ *  since disabled it); else needed, or no_codes when the place holds no
+ *  active code. A failed read throws: the door answers 500. */
+export async function readBillCode(admin: SupabaseClient, b: Pick<BillRow, "place_id" | "waiter_code_id">): Promise<BillCode> {
+  if (!(await flagOn(admin, "waiter_codes"))) return CODE_OFF;
+  if (b.waiter_code_id) {
+    const { data, error } = await admin.from("place_waiter_codes").select("name").eq("id", b.waiter_code_id).maybeSingle();
+    if (error) throw new Error(`place_waiter_codes: ${error.message}`);
+    return { code_step: "done", waiter_name: (data as { name?: string } | null)?.name ?? null };
+  }
+  return { code_step: (await placeHasActiveCode(admin, b.place_id)) ? "needed" : "no_codes", waiter_name: null };
+}
+
+/** service-bill-send's gate: the refusal for a bill whose code step is
+ *  needed or no_codes, else null (flag off, a code on the bill, or a bill
+ *  this place cannot see, which pay_bill_send refuses as before). */
+export async function billCodeRefusal(admin: SupabaseClient, billId: string, placeId: string): Promise<{ status: number; body: Record<string, unknown> } | null> {
+  if (!(await flagOn(admin, "waiter_codes"))) return null;
+  const bill = await readBill(admin, billId);
+  if (!bill || bill.place_id !== placeId || bill.waiter_code_id) return null;
+  const step = (await placeHasActiveCode(admin, placeId)) ? "needed" : "no_codes";
+  const r = billRefusal({ code: "code_needed", code_step: step });
+  if (step === "no_codes") r.body.error = REFUSALS.no_codes[1];
+  return r;
+}
+
+/** service-bill-code: checks the typed code on the bill. The caller has
+ *  checked the flag and the scan token (`placeId` is the token's place). */
+export async function checkBillCode(
+  admin: SupabaseClient,
+  serviceKey: string,
+  billId: string,
+  placeId: string,
+  code: string,
+  nowMs: number,
+): Promise<{ status: number; body: Record<string, unknown> }> {
+  const bill = await readBill(admin, billId);
+  if (!bill) return billRefusal({ code: "gone" });
+  if (bill.place_id !== placeId) return billRefusal({ code: "forbidden" });
+  if (!bill.waiter_code_id && !(await placeHasActiveCode(admin, placeId))) return billRefusal({ code: "no_codes", code_step: "no_codes" });
+  const maxTries = await waiterCodeTries(admin);
+  const r = await callTabRpc(admin, "waiter_code_check", {
+    p_bill_id: bill.id,
+    p_place_id: placeId,
+    p_code_hash: await waiterCodeHash(serviceKey, placeId, code),
+    p_max_tries: maxTries,
+    // The server's own time, never a client's (MESITA-5710).
+    p_now: new Date(nowMs).toISOString(),
+  });
+  // Which bill and how it went; never the code or its hash.
+  console.log("[service-bill-code]", JSON.stringify({ bill_id: bill.id, place_id: placeId, outcome: r.ok === true ? r.outcome : r.code, tries_left: r.tries_left ?? null }));
+  if (r.ok === true) {
+    return { status: 200, body: { ok: true, outcome: r.outcome, code_step: "done", waiter_name: typeof r.name === "string" ? r.name : null } };
+  }
+  if (r.code === "locked") {
+    // The try that reached the limit, or one after it on a bill whose ending
+    // failed: ending is idempotent, and only the call that ends it logs the hit.
+    const end = await endTicket(admin, bill, "waiter", { placeId }, { reason: "wrong_code_limit" });
+    if (end.ok && end.outcome === "ended") {
+      const hit = await limitHit(admin, WAITER_CODE_KEY, limitSubjectId(bill.id));
+      if (!hit.ok) console.error("[service-bill-code] limit hit not logged:", hit.error);
+    } else if (!end.ok) {
+      console.error("[service-bill-code] checkout not ended at the code limit:", JSON.stringify({ bill_id: bill.id, code: end.code }));
+    }
+    return billRefusal({ code: "wrong_code_limit", tries_left: 0 });
+  }
+  if (r.code === "wrong_code") return billRefusal({ code: "wrong_code", tries_left: typeof r.tries_left === "number" ? r.tries_left : null });
+  return billRefusal(r);
 }
