@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mesita.ai/brand.schema.json",
+  "title": "Mesita brand source",
+  "description": "The shape of assets/brand/brand.json, for editors. scripts/sync-brand.ts is the gate: it recomputes every action colour's contrast and refuses a wrong one.",
+  "type": "object",
+  "required": ["name", "wordmark", "color", "type", "art", "targets", "appIcons"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "_": { "type": "string" },
+    "name": { "type": "string" },
+    "wordmark": { "type": "string" },
+    "color": {
+      "type": "object",
+      "required": ["hue", "pink", "role", "action", "gradient"],
+      "additionalProperties": false,
+      "properties": {
+        "hue": { "type": "number" },
+        "pink": {
+          "type": "object",
+          "description": "The pink ramp, 50 to 950.",
+          "propertyNames": { "pattern": "^[0-9]+$" },
+          "additionalProperties": { "$ref": "#/$defs/swatch" }
+        },
+        "role": {
+          "type": "object",
+          "description": "Named uses of the brand's own colours. Emitted as --<name>.",
+          "additionalProperties": { "$ref": "#/$defs/role" }
+        },
+        "action": {
+          "type": "object",
+          "description": "One colour per thing a person does. Emitted as --action-<name> and --action-<name>-foreground.",
+          "required": ["buy-credits", "pay-bill", "reserve", "business"],
+          "propertyNames": { "pattern": "^(_|[a-z][a-z0-9]*(-[a-z0-9]+)*)$" },
+          "properties": { "_": { "type": "string" } },
+          "additionalProperties": { "$ref": "#/$defs/action" }
+        },
+        "gradient": {
+          "type": "object",
+          "required": ["pink", "brand"],
+          "additionalProperties": { "$ref": "#/$defs/gradient" }
+        }
+      }
+    },
+    "type": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["family", "css", "use"],
+        "additionalProperties": false,
+        "properties": {
+          "family": { "type": "string" },
+          "css": { "type": "string" },
+          "use": { "type": "string" },
+          "tracking": { "type": "string" }
+        }
+      }
+    },
+    "art": {
+      "type": "object",
+      "required": ["mark", "wordmark", "lockup", "clearSpace", "minSize"],
+      "properties": {
+        "mark": { "type": "object", "required": ["viewBox", "d"] },
+        "wordmark": { "type": "object", "required": ["ink", "d"] },
+        "lockup": { "type": "object", "required": ["stacked", "horizontal"] },
+        "clearSpace": { "type": "number" },
+        "minSize": { "type": "object", "additionalProperties": { "type": "number" } },
+        "minSizeNote": { "type": "string" }
+      }
+    },
+    "targets": {
+      "type": "object",
+      "required": ["web", "native"],
+      "additionalProperties": false,
+      "properties": {
+        "web": { "type": "array", "items": { "type": "string" } },
+        "native": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "appIcons": {
+      "type": "object",
+      "description": "One tile colour per app; `_` is the note.",
+      "additionalProperties": { "type": "string" }
+    }
+  },
+  "$defs": {
+    "hex": { "type": "string", "pattern": "^#[0-9a-f]{6}$" },
+    "oklch": { "type": "string", "pattern": "^oklch\\([0-9.]+ [0-9.]+ [0-9.]+\\)$" },
+    "swatch": {
+      "type": "object",
+      "required": ["oklch", "hex", "onWhite"],
+      "additionalProperties": false,
+      "properties": {
+        "oklch": { "$ref": "#/$defs/oklch" },
+        "hex": { "$ref": "#/$defs/hex" },
+        "onWhite": { "type": "number", "description": "Contrast against #ffffff." }
+      }
+    },
+    "role": {
+      "type": "object",
+      "required": ["use"],
+      "additionalProperties": false,
+      "properties": {
+        "ref": { "type": "string", "pattern": "^pink\\.[0-9]+$" },
+        "oklch": { "$ref": "#/$defs/oklch" },
+        "hex": { "$ref": "#/$defs/hex" },
+        "use": { "type": "string" }
+      }
+    },
+    "action": {
+      "type": "object",
+      "required": ["hex", "on", "contrast", "means", "use", "today"],
+      "additionalProperties": false,
+      "properties": {
+        "hex": { "$ref": "#/$defs/hex", "description": "The fill, in sRGB." },
+        "on": { "$ref": "#/$defs/hex", "description": "The words and icons on the fill, in sRGB." },
+        "oklch": { "$ref": "#/$defs/oklch", "description": "Set when the app declares the fill in oklch; the CSS then emits this, and `hex` must be its sRGB value." },
+        "onOklch": { "$ref": "#/$defs/oklch", "description": "The same, for `on`." },
+        "contrast": { "type": "number", "minimum": 1, "maximum": 21, "description": "WCAG contrast of `on` over `hex`, two decimals. Measured: sync-brand recomputes it." },
+        "means": { "type": "string", "description": "What the colour says to a person." },
+        "use": { "type": "string", "description": "Where it may be drawn." },
+        "today": { "type": "string", "description": "Where the apps hold this value now, until screens read the token." }
+      }
+    },
+    "gradient": {
+      "type": "object",
+      "required": ["angle", "stops", "use", "note"],
+      "additionalProperties": false,
+      "properties": {
+        "angle": { "type": "string" },
+        "stops": { "type": "array", "items": { "type": "string" }, "minItems": 2 },
+        "use": { "type": "string" },
+        "note": { "type": "string" }
+      }
+    }
+  }
+}

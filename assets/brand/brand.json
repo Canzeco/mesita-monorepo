@@ -81,6 +81,43 @@
         "use": "Body text. Warm near-black, carries a trace of the brand hue."
       }
     },
+    "action": {
+      "_": "One colour per thing a person does in Mesita (Genesis N1.3). The values are the ones the apps render today; sync-brand recomputes every contrast and refuses a wrong one. An action colour never carries a status or an error.",
+      "buy-credits": {
+        "hex": "#00d66f",
+        "on": "#0a0a0a",
+        "contrast": 10.23,
+        "means": "Money that works for the guest: buying credits ahead and the bonus that comes with them.",
+        "use": "The Buy Credits tile, its modal, its button on a place row and the offer boxes that sell credits. Ink words on it, never white.",
+        "today": "apps/web-consumer/src/components/consumer/pay/pay-sections.ts PAY_FILL.prepay; apps/mobile-consumer/src/theme.ts colors.prepay"
+      },
+      "pay-bill": {
+        "hex": "#38bdf8",
+        "on": "#0a0a0a",
+        "contrast": 9.24,
+        "means": "Paying at the table: the bill of a visit that is happening now.",
+        "use": "The Pay Bill tile, its modal and the Pay button on a place row. Ink words on it, never white.",
+        "today": "apps/web-consumer/src/components/consumer/pay/pay-sections.ts PAY_FILL.pay; apps/mobile-consumer/src/theme.ts colors.payBill"
+      },
+      "reserve": {
+        "hex": "#da3743",
+        "on": "#ffffff",
+        "contrast": 4.56,
+        "means": "Booking a table for later.",
+        "use": "The Reserve button, the reservation pickers and the Reserve page's step bar. White words on it. Never an error: that is each app's --destructive.",
+        "today": "apps/web-consumer/src/app/globals.css --reserve and --reserve-foreground"
+      },
+      "business": {
+        "oklch": "oklch(0.16 0.035 15)",
+        "hex": "#1a0708",
+        "on": "#fbf6f7",
+        "onOklch": "oklch(0.978 0.005 15)",
+        "contrast": 18.21,
+        "means": "The owner's side: the main action of a Business Console page.",
+        "use": "The Business Console's primary buttons (Save, Continue, sign in) and its ON switches. The console's page-ground colour for the words on it.",
+        "today": "apps/web-business/src/app/globals.css --foreground and --background, drawn as bg-foreground text-background"
+      }
+    },
     "gradient": {
       "pink": {
         "angle": "135deg",

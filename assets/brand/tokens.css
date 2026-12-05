@@ -32,6 +32,21 @@
   /* Body text. Warm near-black, carries a trace of the brand hue. */
   --brand-ink: oklch(0.18 0.06 15);
 
+  /* ACTION COLOURS: one per thing a person does. Never a status, never
+     an error. The ratio is the words on the fill, measured. */
+  /* Money that works for the guest: buying credits ahead and the bonus that comes with them. The Buy Credits tile, its modal, its button on a place row and the offer boxes that sell credits. Ink words on it, never white. (10.23:1) */
+  --action-buy-credits: #00d66f;
+  --action-buy-credits-foreground: #0a0a0a;
+  /* Paying at the table: the bill of a visit that is happening now. The Pay Bill tile, its modal and the Pay button on a place row. Ink words on it, never white. (9.24:1) */
+  --action-pay-bill: #38bdf8;
+  --action-pay-bill-foreground: #0a0a0a;
+  /* Booking a table for later. The Reserve button, the reservation pickers and the Reserve page's step bar. White words on it. Never an error: that is each app's --destructive. (4.56:1) */
+  --action-reserve: #da3743;
+  --action-reserve-foreground: #ffffff;
+  /* The owner's side: the main action of a Business Console page. The Business Console's primary buttons (Save, Continue, sign in) and its ON switches. The console's page-ground colour for the words on it. (18.21:1) */
+  --action-business: oklch(0.16 0.035 15);
+  --action-business-foreground: oklch(0.978 0.005 15);
+
   /* was oklch(0.72 0.22 355) -> oklch(0.6 0.25 5); both clipped out of sRGB */
   --gradient-pink: linear-gradient(
     135deg,
