@@ -20,6 +20,9 @@ const CHECK_NAMES: Record<string, string> = {
   purchase_credit_sum: "A paid purchase's credit doesn't match its price + bonus",
   duplicate_intent: "One Stripe charge on two rows",
   refund_over_charge: "Refunded more than was charged",
+  // MESITA-5839: written by the refund paths, not the nightly run.
+  fee_currency_mismatch: "Mesita's fee at Stripe is in another currency than its purchase",
+  fee_returned_failed: "Couldn't read from Stripe how much of Mesita's fee a refund returned",
 };
 
 function money(cents: number, currency: string): string {
