@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { FOCUS_RING_CLASS, TOUCH_TARGET_CLASS } from "@/components/admin-ui";
+import { cn } from "@/components/admin-ui/cn";
 
 // Wayfinding for four modules. The strip does not exist until the first
 // module scrolls away — it is a way back, not chrome. Do not hide with
@@ -85,7 +87,7 @@ export function SectionStrip({ view }: { view: CrenupView }) {
         }
       >
       <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none px-4 py-2 sm:px-6 lg:px-8">
-        <span className="text-muted-foreground type-meta mr-1.5 font-bold tracking-wider whitespace-nowrap uppercase">
+        <span className="text-muted-foreground type-eyebrow mr-1.5 whitespace-nowrap">
           {STRIP_TITLE[view]}
         </span>
         {LINKS.map((l) => (
@@ -93,12 +95,16 @@ export function SectionStrip({ view }: { view: CrenupView }) {
             key={l.id}
             href={`#${l.id}`}
             aria-current={here === l.id ? "true" : undefined}
-            className={
-              "rounded-full px-2.5 py-1 text-xs whitespace-nowrap transition " +
-              (here === l.id
-                ? "bg-foreground text-card font-semibold"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground")
-            }
+            // A 44px hit area at phone width, the kit's ring for the keyboard;
+            // the open section is the ink pill (primary is ink, §C).
+            className={cn(
+              "shrink-0 rounded-full px-3 py-1.5 text-sm whitespace-nowrap transition",
+              FOCUS_RING_CLASS,
+              TOUCH_TARGET_CLASS,
+              here === l.id
+                ? "bg-foreground text-background font-semibold"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground",
+            )}
           >
             {l.label}
           </a>

@@ -22,11 +22,13 @@ import {
 import {
   Chip,
   Collapsible,
+  FOCUS_RING_CLASS,
   NumberField,
   SectionCard,
   SwitchRow,
   TextAreaField,
 } from "@/components/admin-ui";
+import { cn } from "@/components/admin-ui/cn";
 import type { CrenupPrompt } from "./actions";
 import {
   Fields,
@@ -64,7 +66,8 @@ type Patch = (next: Partial<CrenupSettings>) => void;
 
 function Label({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-muted-foreground type-meta mb-2 font-semibold tracking-wider uppercase">
+    // The group label role (Docs › Design §C type role 3).
+    <p className="text-muted-foreground type-eyebrow mb-2">
       {children}
     </p>
   );
@@ -182,16 +185,19 @@ function Steps() {
             <li
               key={s.key}
               id={s.id}
-              className="flex scroll-mt-16 items-center justify-between gap-3 px-4 py-2.5 text-sm"
+              className="flex scroll-mt-16 items-center justify-between gap-3 px-4 py-3 text-sm"
             >
-              <span>
+              <span className="min-w-0">
                 <span className="text-muted-foreground mr-2 font-mono tabular-nums">{s.number}</span>
                 {s.name}
               </span>
               {settings && (
                 <a
                   href={settings.href}
-                  className="text-muted-foreground hover:text-foreground text-sm underline-offset-2 hover:underline"
+                  className={cn(
+                    "text-muted-foreground hover:text-foreground shrink-0 rounded-full text-right text-sm underline-offset-2 hover:underline",
+                    FOCUS_RING_CLASS,
+                  )}
                 >
                   {settings.label} ›
                 </a>
@@ -256,7 +262,8 @@ export function UpdationView({
       </LevelCard>
 
       <LevelCard level={enrich}>
-        <div className="mt-5 flex justify-end">
+        {/* Full width, as on Create: one estimate shape on both pages. */}
+        <div className="mt-5">
           <FlowEstimate caption="Settings below. One place." estimate={enrichCost} />
         </div>
 

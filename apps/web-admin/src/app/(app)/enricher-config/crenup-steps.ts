@@ -100,6 +100,8 @@ export type UpdationLevel = {
   title: string;
   purpose: string;
   runsOn: "All places" | "No owner";
+  /** Relative cost in words and who is paid. Never a bare "$": an amount
+   *  shows its currency (US$, Deep Enrich's estimate), a tier says so. */
   cost: string;
   /** Chips. Empty for Deep Enrich, whose steps list says it. */
   refreshes: readonly string[];
@@ -111,7 +113,7 @@ export const UPDATION_LEVELS: readonly UpdationLevel[] = [
     title: "Fast Update",
     purpose: "Google's facts, kept fresh.",
     runsOn: "All places",
-    cost: "$ · Google",
+    cost: "Low cost · Google",
     refreshes: [
       "Name on Google",
       "Hours",
@@ -130,7 +132,7 @@ export const UPDATION_LEVELS: readonly UpdationLevel[] = [
     title: "Deep Update",
     purpose: "Reviews, followers and Visiting hours.",
     runsOn: "All places",
-    cost: "$ · Apify",
+    cost: "Low cost · Apify",
     refreshes: [
       "Google stars and review count",
       "100 newest Google reviews",
@@ -144,7 +146,7 @@ export const UPDATION_LEVELS: readonly UpdationLevel[] = [
     title: "Deep Enrich",
     purpose: "Everything: research, links, photos and Mesita's own text.",
     runsOn: "No owner",
-    cost: "$$ · Apify · Firecrawl · Perplexity",
+    cost: "Higher cost · Apify · Firecrawl · Perplexity",
     refreshes: [],
   },
 ];

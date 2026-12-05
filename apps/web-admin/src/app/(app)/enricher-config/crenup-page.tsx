@@ -57,11 +57,17 @@ const TITLE: Record<CrenupView, string> = {
   uprich: "Updation",
 };
 
+// The template's one line under the title (Docs › Design §C, config pages).
+const DESCRIPTION: Record<CrenupView, string> = {
+  creation: "How a new place becomes a profile, and who may add one.",
+  uprich: "When a profile refreshes, and what each refresh fetches.",
+};
+
 export async function CrenupPage({ view }: { view: CrenupView }) {
   const settings = await getAtlasSettings();
 
   return (
-    <ConfigPageLayout title={TITLE[view]}>
+    <ConfigPageLayout title={TITLE[view]} description={DESCRIPTION[view]}>
     <CrenupClient
       view={view}
       initialSettings={
