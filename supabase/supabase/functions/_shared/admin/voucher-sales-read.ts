@@ -39,7 +39,9 @@ async function readAll<T>(where: string, page: (from: number, to: number) => Pro
 }
 
 const SALES_COLUMNS = "id, place_id, voucher, amount_cents, bonus_cents, currency, paid_at";
-const DISPUTE_COLUMNS = `${SALES_COLUMNS}, status, dispute_status, disputed_at`;
+/** `refunded_cents`: how much of the price went back, so a part refund is
+ *  never shown as a whole one (MESITA-5643). */
+const DISPUTE_COLUMNS = `${SALES_COLUMNS}, status, dispute_status, disputed_at, refunded_cents`;
 
 function sideReadFailed(where: string, err: unknown): void {
   console.error("[admin-voucher-sales-get] side read failed", JSON.stringify({ where, error: errorMessage(err) }));

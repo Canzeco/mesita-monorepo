@@ -12,9 +12,11 @@
 // purchase's clock (MESITA-5659: read when a purchase opens, kept on its
 // rows, _shared/wallet/purchase-pi.ts purchasePayWindowMs);
 // the two grace keys are the disconnect tolerance (Genesis E3). The grace
-// keys read today's constants in _shared/bills/pay-bill.ts (180 and 60) until
-// someone saves another value. They are STORED here, not yet enforced:
-// pay-bill.ts still reads its constants until its own issue lands.
+// keys are ENFORCED (MESITA-5715): _shared/bills/pay-bill.ts takes both from
+// payBillGraceFrom in _shared/wallet/money-config.ts, the same reader this
+// section shows them through, so the number on the card is the number the
+// next poll and the next sweep obey. Until someone saves another value they
+// read the defaults, 180 and 60.
 //
 // money_config holds more than these five (sending_live, the settle cron's
 // bounds), so the WRITE is a per-key merge that REFUSES rather than coerces:
@@ -47,14 +49,15 @@
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { asRecord } from "../core/config-coerce.ts";
 import { jsonError, jsonOk } from "../core/http.ts";
-import { GONE_SECONDS, GUEST_GONE_SECONDS } from "../bills/pay-bill.ts";
 import { fxStore, fxSupported, normRate, rate4 } from "../business/fx.ts";
 import { VOUCHER_CURRENCY_LIST } from "../wallet/money.ts";
 import {
   EXPRESS_WALLETS,
   type ExpressWallet,
   expressWalletsFrom,
+  GRACE_SECONDS,
   guestPayWindowFrom,
+  payBillGraceFrom,
 } from "../wallet/money-config.ts";
 import { readAppConfig, readExpectedUpdatedAt, writeAppConfig } from "./write-config.ts";
 import {
@@ -73,27 +76,9 @@ export type MoneySection = {
 
 /** The pay window's range, the one guestPayWindowFrom reads by. */
 export const PAY_WINDOW_MINUTES = { min: 5, max: 120 } as const;
-/** THE GRACE FLOOR AND WHAT IT STANDS ON (MESITA-5614). A side is "silent"
- *  by the age of its last stamp, and a side that is polling on time can still
- *  carry an old one:
- *
- *    BILL_POLL_SECONDS   the slowest bill poll a phone runs: POLL_MS, 5,000 ms,
- *                        in apps/web-consumer/src/lib/bill-offer.ts and
- *                        apps/mobile-consumer/src/features/pay/bill-offer.ts
- *    SEEN_STAMP_SECONDS  pay_bill_seen writes one stamp per side every ten
- *                        seconds at most, so a stamp is up to this old before
- *                        the next poll may refresh it
- *
- *  The floor is the stamp's throttle plus TWO polls: one poll may be late or
- *  lost and the ticket still stands. A number below it would end the ticket of
- *  a guest who never left. Move a poll or the throttle and move these with it:
- *  config-section-money.test.ts reads all three sources and fails on a drift. */
-export const BILL_POLL_SECONDS = 5;
-export const SEEN_STAMP_SECONDS = 10;
-export const GRACE_FLOOR_SECONDS = SEEN_STAMP_SECONDS + 2 * BILL_POLL_SECONDS;
-/** Under the floor a late poll ends a live ticket; over ten minutes outlives
- *  most pay windows. */
-export const GRACE_SECONDS = { min: GRACE_FLOOR_SECONDS, max: 600 } as const;
+/** The grace floor and its range (MESITA-5614) live beside the reader that
+ *  obeys them, in _shared/wallet/money-config.ts; exported here as before. */
+export { BILL_POLL_SECONDS, GRACE_FLOOR_SECONDS, GRACE_SECONDS, SEEN_STAMP_SECONDS } from "../wallet/money-config.ts";
 
 /** The ranges a save is refused by, sent with every answer so the console
  *  shows these numbers and holds no copy of them. */
@@ -135,24 +120,23 @@ export const readMoneyFx: MoneyFxReader = (admin) => {
   }));
 };
 
-function graceFrom(raw: unknown, fallback: number): number {
-  return isIntIn(raw, GRACE_SECONDS) ? raw : fallback;
-}
-
 function isIntIn(v: unknown, range: { min: number; max: number }): v is number {
   return typeof v === "number" && Number.isInteger(v) && v >= range.min && v <= range.max;
 }
 
 /** The stored blob as the console renders it. Absent or bad keys read their
- *  defaults: not paused, 5 minutes, both wallets, 180 and 60 seconds. */
+ *  defaults: not paused, 5 minutes, both wallets, 180 and 60 seconds. The
+ *  grace keys are read by the checkout's own reader (MESITA-5715), so the
+ *  card never shows a number the checkout does not obey. */
 export function moneySectionFrom(raw: unknown): MoneySection {
   const o = asRecord(raw);
+  const grace = payBillGraceFrom(o);
   return {
     buying_paused: o.buying_paused === true,
     guest_pay_window_minutes: guestPayWindowFrom(o.guest_pay_window_minutes),
     express_wallets: expressWalletsFrom(o.express_wallets),
-    guest_grace_seconds: graceFrom(o.guest_grace_seconds, GUEST_GONE_SECONDS),
-    waiter_grace_seconds: graceFrom(o.waiter_grace_seconds, GONE_SECONDS),
+    guest_grace_seconds: grace.guest_seconds,
+    waiter_grace_seconds: grace.waiter_seconds,
   };
 }
 

@@ -1,5 +1,6 @@
 import { AlertTriangle } from "lucide-react";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
+import { voucherRefundedLabel } from "@mesita/place-profile/lib/ticket-catalog";
 import { SectionCard, StatusChip } from "@/components/admin-ui";
 import { formatDateTime } from "@/lib/format";
 import type { VoucherDispute } from "./actions";
@@ -18,13 +19,20 @@ import type { VoucherSize } from "./package-rules";
 // once the money went back, Completed or Paid, bonus pending after a win. Its
 // word and colour are the catalog's. The line under the money says what
 // Stripe's dispute did, in a sentence; Stripe's own word is never printed.
+//
+// The word is true about the money (MESITA-5643). A lost dispute whose credit
+// was not taken back (the purchase is still stored paid) stays Disputed, in
+// red, and its sentence says so; a refund of a part says the part,
+// "Refunded MX$200 of MX$1,000", never the bare word.
 
 const SIZE_NAME: Record<VoucherSize, string> = { welcome: "Welcome", small: "Small", medium: "Medium", big: "Big" };
 
-function statusWord(status: string): string {
+/** `ticketStatus` is the purchase's catalog status: a lost dispute that still
+ *  reads Disputed has not had its credit taken back. */
+function statusWord(status: string, ticketStatus: string | null): string {
   switch (status) {
     case "lost":
-      return "Lost: the credit was taken back";
+      return ticketStatus === "disputed" ? "Lost: the credit is not taken back yet" : "Lost: the credit was taken back";
     case "won":
       return "Won: nothing moved";
     case "warning_closed":
@@ -45,7 +53,7 @@ export function VoucherDisputeAlertCard({ disputes }: { disputes: VoucherDispute
     <SectionCard
       icon={<AlertTriangle />}
       title={`Voucher disputes and chargebacks (${disputes.length})`}
-      subtitle="Stripe opened these against a voucher purchase. A lost one already took the credit back; the rest still wait on Stripe."
+      subtitle="Stripe opened these against a voucher purchase. A lost one takes the credit back and then reads Refunded; the rest still wait on Stripe."
       id="voucher-disputes"
     >
       <ul className="mt-5 space-y-2" data-admin-voucher-disputes>
@@ -53,7 +61,11 @@ export function VoucherDisputeAlertCard({ disputes }: { disputes: VoucherDispute
           <li key={d.id} className="border-border bg-card flex flex-col gap-1 rounded-xl border p-3" data-voucher-dispute={d.id}>
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-semibold">{SIZE_NAME[d.size] ?? d.size}</span>
-              <StatusChip type="voucher" status={d.ticket_status} />
+              <StatusChip
+                type="voucher"
+                status={d.ticket_status}
+                label={d.ticket_status === "refunded" ? voucherRefundedLabel(d, (cents) => moneyLabel(cents, d.currency)) : undefined}
+              />
               <span className="text-muted-foreground text-xs">{d.place_name}</span>
               <span className="text-muted-foreground text-xs">{formatDateTime(d.disputed_at)}</span>
             </div>
@@ -61,7 +73,7 @@ export function VoucherDisputeAlertCard({ disputes }: { disputes: VoucherDispute
               {moneyLabel(d.amount_cents, d.currency)} paid + {moneyLabel(d.bonus_cents, d.currency)} bonus
             </p>
             <p className={d.dispute_status === "lost" ? "text-destructive text-xs font-medium" : "text-muted-foreground text-xs"}>
-              {statusWord(d.dispute_status)}
+              {statusWord(d.dispute_status, d.ticket_status)}
             </p>
           </li>
         ))}

@@ -3,7 +3,7 @@
     "lint": "deno lint --rules-exclude=no-unversioned-import,no-import-prefix supabase/functions/",
     "test": "deno test --allow-env --allow-net --allow-read supabase/functions/",
     "contract-drops": "deno run --allow-read --allow-run=git --allow-env --allow-write --no-prompt scripts/check-contract-drops.ts",
-    "migration-versions": "deno run --allow-read --allow-run=git --allow-env=GITHUB_ACTIONS --no-prompt scripts/check-migration-versions.ts",
+    "migration-versions": "deno run --allow-read --allow-run=git --allow-write=supabase/migrations.newest --allow-env=GITHUB_ACTIONS --no-prompt scripts/check-migration-versions.ts",
     "families-eval": "deno run --allow-read --allow-write=scripts/families-eval --allow-net --allow-run=supabase scripts/families-eval/score.ts"
   },
   "lint": {

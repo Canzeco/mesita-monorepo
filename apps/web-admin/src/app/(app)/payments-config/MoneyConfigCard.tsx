@@ -15,8 +15,8 @@
 //
 // The window and the graces are different things and sit apart. Each knob
 // says beside itself whether anything reads it (KnobState): the pay window
-// is enforced; the graces are stored, not enforced, until the Pay Bill
-// reader ships.
+// is enforced; the graces are enforced too (MESITA-5715), read by Pay Bill on
+// every poll and every sweep.
 //
 // Every rule is the server's. The ranges printed are the ones it sent
 // (`limits`), a refusal is shown in its own words, and Save sends only the
@@ -40,7 +40,7 @@ import {
   type MoneyNumberKey,
 } from "./money-rules";
 
-const NOT_ENFORCED = "Stored, not enforced until the Pay Bill reader ships.";
+const GRACE_ENFORCED = "Pay Bill obeys it from the next poll.";
 
 const NUMBERS: Record<MoneyNumberKey, { label: string; hint: string; state: React.ReactNode }> = {
   guest_pay_window_minutes: {
@@ -51,12 +51,12 @@ const NUMBERS: Record<MoneyNumberKey, { label: string; hint: string; state: Reac
   guest_grace_seconds: {
     label: "Guest grace (seconds)",
     hint: "How long a guest who went silent is waited for before the ticket ends.",
-    state: <KnobState kind="not-wired" reason={NOT_ENFORCED} />,
+    state: <KnobState kind="enforced" reason={GRACE_ENFORCED} />,
   },
   waiter_grace_seconds: {
     label: "Waiter grace (seconds)",
     hint: "How long a waiter who went silent is waited for before the ticket ends.",
-    state: <KnobState kind="not-wired" reason={NOT_ENFORCED} />,
+    state: <KnobState kind="enforced" reason={GRACE_ENFORCED} />,
   },
 };
 
@@ -178,8 +178,8 @@ export function MoneyConfigCard({
             <div>
               <p className="text-sm font-semibold">Pay Bill disconnect tolerance</p>
               <p className="text-muted-foreground text-sm">
-                Not the ticket window: how long one side may go silent while a bill is being paid. Not enforced until the Pay Bill reader ships; until then
-                Pay Bill waits its built-in times.
+                Not the ticket window: how long one side may go silent while a bill is being paid. Pay Bill obeys the saved numbers; until one is
+                saved it waits 180 seconds for a guest and 60 for a waiter.
               </p>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">

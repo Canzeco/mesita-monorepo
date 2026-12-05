@@ -27,6 +27,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
+import { STRIPE_FEE_LINE_OF_MESITA } from "./fee.ts";
 import { fromStripeAmount } from "./money.ts";
 import { purchasesByPaymentIntent } from "./purchase-pi.ts";
 import { setPurchaseStripeFee } from "./purchases.ts";
@@ -48,7 +49,7 @@ export function stripeFeeOfBalanceTransaction(bt: unknown): StoredStripeFee | nu
   let amount = 0;
   let stripeLines = 0;
   for (const d of tx.fee_details as Array<Record<string, unknown>>) {
-    if (!d || d.type === "application_fee") continue;
+    if (!d || d.type === STRIPE_FEE_LINE_OF_MESITA) continue;
     if (typeof d.amount !== "number" || !Number.isInteger(d.amount) || d.amount < 0) return null;
     if (typeof d.currency === "string" && d.currency.toLowerCase() !== currency) return null;
     if (d.type === "stripe_fee") stripeLines += 1;
