@@ -67,6 +67,12 @@
 // program stays pending (it is theirs) and shows in Admin › Money issues
 // (partner_commission_held), as does a debt in a currency none of the
 // partner's later commissions is in (partner_debt_other_currency).
+//
+// MESITA-5950: a commission restated below its take-back clamps the
+// take-back in the same write (clampTakeBack); only Stripe's balance
+// refusal codes make a refused reversal owed_back (any other 4xx is logged
+// at error level and retried, never the partner's debt); one sweep run
+// stops starting rows at SWEEP_BUDGET_MS and the next run continues.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { flagOn } from "../core/flags.ts";
@@ -350,6 +356,58 @@ async function movePending(admin: SupabaseClient, id: string, patch: Record<stri
   return ((data ?? []) as CommissionRow[])[0] ?? null;
 }
 
+/** The take-back split of a commission restated to `commissionCents`
+ *  (MESITA-5950): taken_back_cents never above the new commission, and
+ *  reversed, owed back and recovered never above what is left under it, so
+ *  the write keeps partner_commissions_clawback_chk. Pure. */
+export function clampTakeBack(
+  row: Pick<CommissionRow, "taken_back_cents" | "reversed_cents" | "owed_back_cents" | "recovered_cents">,
+  commissionCents: number,
+): Pick<CommissionRow, "taken_back_cents" | "reversed_cents" | "owed_back_cents" | "recovered_cents"> {
+  const taken = Math.max(0, Math.min(row.taken_back_cents ?? 0, commissionCents));
+  const reversed = Math.max(0, Math.min(row.reversed_cents ?? 0, taken));
+  const owed = Math.max(0, Math.min(row.owed_back_cents ?? 0, taken - reversed));
+  const recovered = Math.max(0, Math.min(row.recovered_cents ?? 0, owed));
+  return { taken_back_cents: taken, reversed_cents: reversed, owed_back_cents: owed, recovered_cents: recovered };
+}
+
+/** A pending commission restated to a new amount, its take-back clamped
+ *  under the new commission in the same write (MESITA-5950). The write holds
+ *  only while the take-back split is still the one the clamp was computed
+ *  from; a take-back raised meanwhile (recordTakeBack needs no lease) is read
+ *  again and clamped again. The row after, or null when it is no longer
+ *  pending. */
+async function restatePending(
+  admin: SupabaseClient,
+  row: CommissionRow,
+  patch: { amount_paid_cents: number; commission_cents: number; currency: string },
+): Promise<CommissionRow | null> {
+  let current: CommissionRow | null = row;
+  for (let pass = 0; pass < 3 && current && current.status === "pending"; pass++) {
+    const clamp = clampTakeBack(current, patch.commission_cents);
+    const { data, error } = await admin
+      .from("partner_commissions")
+      .update({ ...patch, ...clamp, updated_at: new Date().toISOString() })
+      .eq("id", row.id)
+      .eq("status", "pending")
+      .eq("taken_back_cents", current.taken_back_cents ?? 0)
+      .eq("reversed_cents", current.reversed_cents ?? 0)
+      .eq("owed_back_cents", current.owed_back_cents ?? 0)
+      .eq("recovered_cents", current.recovered_cents ?? 0)
+      .select(COMMISSION_COLUMNS);
+    if (error) throw new Error(`partner_commissions update: ${error.message}`);
+    const moved = ((data ?? []) as CommissionRow[])[0];
+    if (moved) {
+      if (clamp.taken_back_cents !== (current.taken_back_cents ?? 0)) {
+        logEvent("take_back_clamped", { commission_id: row.id, from_cents: current.taken_back_cents, to_cents: clamp.taken_back_cents, commission_cents: patch.commission_cents });
+      }
+      return moved;
+    }
+    current = await readById(admin, row.id);
+  }
+  return null;
+}
+
 type PartnerAccount = {
   id: string;
   stripe_account_id: string | null;
@@ -500,10 +558,18 @@ async function sendLeased(
           if (voided) logEvent("void", { commission_id: row.id, purchase_kind: row.purchase_kind, purchase_id: row.purchase_id, via: "refunded" });
           return voided ?? (await readCommission(admin, row.purchase_kind, row.purchase_id)) ?? row;
         }
-        const moved = await movePending(admin, row.id, { amount_paid_cents: now.amountCents, commission_cents: owed, currency: now.currency });
+        const moved = await restatePending(admin, row, { amount_paid_cents: now.amountCents, commission_cents: owed, currency: now.currency });
         if (!moved) return (await readCommission(admin, row.purchase_kind, row.purchase_id)) ?? row;
-        logEvent("restated", { commission_id: row.id, from_cents: row.commission_cents, to_cents: owed, currency: now.currency });
+        logEvent("restated", { commission_id: row.id, from_cents: row.commission_cents, to_cents: owed, currency: now.currency, taken_back_cents: moved.taken_back_cents });
         row = moved;
+        // A take-back that landed while the charge was read (a refund or a
+        // dispute that found the row busy) means its payment went back: the
+        // restated row is void, never transferred.
+        if ((row.taken_back_cents ?? 0) > 0) {
+          const voided = await movePending(admin, row.id, { status: "void" });
+          if (voided) logEvent("void", { commission_id: row.id, purchase_kind: row.purchase_kind, purchase_id: row.purchase_id, via: "taken_back" });
+          return voided ?? (await readCommission(admin, row.purchase_kind, row.purchase_id)) ?? row;
+        }
       }
       // MESITA-5786: what the partner owes comes off this commission first
       // (partner_commission_net, once per row: a retry keeps the first
@@ -674,25 +740,22 @@ export function statusAfter(
  *  taken-back total to `takenBackCents`: the same event twice asks once. */
 export const reverseKey = (commissionId: string, takenBackCents: number) => `partner-commission-reverse-${commissionId}-${takenBackCents}`;
 
-/** Stripe errors that a later try may not repeat: a key in use or a request
- *  conflicting with another, a lock, a rate limit. Never read as a refusal. */
-const TRANSIENT_CODES = new Set(["idempotency_error", "idempotency_key_in_use", "lock_timeout", "rate_limit"]);
+/** The Stripe error codes that say the partner's balance does not cover a
+ *  transfer reversal (MESITA-5950): `balance_insufficient`, Stripe's error
+ *  code for a transfer or payout the account's available balance cannot
+ *  cover, and `insufficient_funds`, the same refusal in its other shape. */
+export const BALANCE_REFUSAL_CODES: ReadonlySet<string> = new Set(["balance_insufficient", "insufficient_funds"]);
 
-/** Stripe's refusal of a transfer reversal (MESITA-5935): the partner's
- *  balance does not cover it, or Stripe will not reverse it for any other
- *  standing reason. Stripe documents only that a reversal fails when the
- *  connected account's available balance is short, not one error code for
- *  it (balance_insufficient, insufficient_funds and other shapes are seen),
- *  so every 400 or 402 answer that is not transient counts. What is refused
- *  is owed back and comes off the partner's next commissions, Pato's rule
- *  (Genesis I3, point 20); a 5xx, a 429, a network failure or a transient
- *  400 is retried. Before, an unknown shape was retried every 5 minutes for
- *  ever. */
+/** Stripe's refusal of a transfer reversal for the partner's balance, and
+ *  nothing else (MESITA-5950). What is refused is owed back and comes off
+ *  the partner's next commissions, Pato's rule (Genesis I3, point 20). Any
+ *  other answer (a 400 for a request of ours Stripe will not take, a 5xx, a
+ *  429, a network failure) is not the partner's debt: it is logged at error
+ *  level (reversal_rejected / reversal_failed), the row keeps its take-back
+ *  unsettled, and the sweep retries it; it shows in Admin › Money issues
+ *  while it stays so. */
 export function isBalanceRefusal(err: unknown): boolean {
-  if (!(err instanceof StripeError)) return false;
-  if (err.code === "balance_insufficient" || err.code === "insufficient_funds") return true;
-  if (TRANSIENT_CODES.has(err.code) || TRANSIENT_CODES.has(err.type)) return false;
-  return err.httpStatus === 400 || err.httpStatus === 402;
+  return err instanceof StripeError && BALANCE_REFUSAL_CODES.has(err.code);
 }
 
 /** A commission whose payment went back, in whole or part. Answers the row
@@ -821,7 +884,23 @@ async function settleTakeBack(
           reversed += take;
           logEvent("reversed", { commission_id: row.id, transfer_id: row.stripe_transfer_id, reversed_cents: take, currency: row.currency, why });
         } catch (err) {
-          if (!isBalanceRefusal(err)) throw err;
+          if (!isBalanceRefusal(err)) {
+            // Not the partner's balance: never their debt. Left unsettled
+            // for the sweep's retry (MESITA-5950).
+            if (err instanceof StripeError && err.httpStatus >= 400 && err.httpStatus < 500) {
+              logEvent("reversal_rejected", {
+                commission_id: row.id,
+                partner_id: row.partner_id,
+                cents: take,
+                currency: row.currency,
+                http_status: err.httpStatus,
+                type: err.type,
+                code: err.code,
+                error: errorMessage(err),
+              }, "error");
+            }
+            throw err;
+          }
           logEvent("reversal_refused", {
             commission_id: row.id,
             partner_id: row.partner_id,
@@ -984,13 +1063,15 @@ async function missingCommissions(admin: SupabaseClient, livemode: boolean, limi
  *  With genesis_partners off, (1) and (2) are skipped (nothing is recorded
  *  and no transfer is made; the answer says flag_off) but (3) still runs: a
  *  transfer made is money either way (MESITA-5935). Each failure is logged
- *  and counted; one row never stops the others. */
+ *  and counted; one row never stops the others. (3) runs first, and the run
+ *  starts no new row once its time budget is spent (MESITA-5950: answer
+ *  `stopped: "time_budget"`); what is left is read again by the next run. */
 export async function syncPartnerCommissions(
   admin: SupabaseClient,
   stripe: StripeCall,
-  opts: { livemode: boolean; limit: number; nowMs?: number },
-): Promise<SyncCounts & { skipped?: "flag_off"; taken_back: number }> {
-  const counts: SyncCounts & { skipped?: "flag_off"; taken_back: number } = {
+  opts: SweepOpts,
+): Promise<SweepCounts> {
+  const counts: SweepCounts = {
     recorded: 0,
     transferred: 0,
     voided: 0,
@@ -998,18 +1079,57 @@ export async function syncPartnerCommissions(
     failed: 0,
     taken_back: 0,
   };
-  if (await flagOn(admin, "genesis_partners")) await sweepOwed(admin, stripe, opts, counts);
-  else counts.skipped = "flag_off";
-  await sweepTakeBacks(admin, stripe, opts, counts);
+  const clock = opts.clock ?? Date.now;
+  const deadline = clock() + (opts.budgetMs ?? SWEEP_BUDGET_MS);
+  const out = (): boolean => {
+    if (clock() < deadline) return false;
+    counts.stopped = "time_budget";
+    return true;
+  };
+  // Money that already left first (MESITA-5950): a take-back is never
+  // starved by a long backlog of rows still to transfer.
+  await sweepTakeBacks(admin, stripe, opts, counts, out);
+  if (await flagOn(admin, "genesis_partners")) {
+    if (!out()) await sweepOwed(admin, stripe, opts, counts, out);
+  } else counts.skipped = "flag_off";
+  if (counts.stopped) logEvent("sweep_stopped", { why: counts.stopped, budget_ms: opts.budgetMs ?? SWEEP_BUDGET_MS, ...counts });
   return counts;
 }
 
-/** Steps (1) and (2) of the sweep, behind the flag. */
+/** How long one sweep run may start new rows (MESITA-5950). pg_cron's
+ *  request gives up at 50 s and the Edge Function's own wall clock is far
+ *  above; a run stops starting rows at 40 s, so the one in flight finishes
+ *  inside both and the next tick (5 minutes) continues where it stopped:
+ *  every row left is still pending or still open, read again then. */
+export const SWEEP_BUDGET_MS = 40_000;
+
+export type SweepOpts = {
+  livemode: boolean;
+  limit: number;
+  /** The backfill window's now (a fixed time in tests). */
+  nowMs?: number;
+  /** The wall clock the budget is read on (Date.now; a fake in tests). */
+  clock?: () => number;
+  /** SWEEP_BUDGET_MS unless given. */
+  budgetMs?: number;
+};
+
+export type SweepCounts = SyncCounts & {
+  skipped?: "flag_off";
+  taken_back: number;
+  /** Set when the run stopped at its time budget with rows left. */
+  stopped?: "time_budget";
+};
+
+/** Steps (1) and (2) of the sweep, behind the flag. `out()` is read before
+ *  each row: true once the run's time budget is spent, and the rest waits
+ *  for the next run. */
 async function sweepOwed(
   admin: SupabaseClient,
   stripe: StripeCall,
-  opts: { livemode: boolean; limit: number; nowMs?: number },
+  opts: SweepOpts,
   counts: SyncCounts,
+  out: () => boolean,
 ): Promise<void> {
   const tally = (before: string | null, after: CommissionRow | null) => {
     if (!after) return;
@@ -1029,6 +1149,7 @@ async function sweepOwed(
   }
   const stepped = new Set<string>();
   for (const p of missing) {
+    if (out()) return;
     try {
       const stage = purchaseStage(p.kind, p.status, p.plan_status);
       const row = await recordCommission(admin, stripe, p);
@@ -1062,6 +1183,7 @@ async function sweepOwed(
     const rows = (pending ?? []) as CommissionRow[];
     const fresh = rows.filter((r) => !seen.has(r.id));
     for (const row of fresh) {
+      if (out()) return;
       seen.add(row.id);
       try {
         const purchase = await readPurchase(admin, row.purchase_kind, row.purchase_id);
@@ -1092,6 +1214,7 @@ async function sweepTakeBacks(
   stripe: StripeCall,
   opts: { livemode: boolean; limit: number },
   counts: SyncCounts & { taken_back: number },
+  out: () => boolean,
 ): Promise<void> {
   const { data: taking, error: takeErr } = await admin.rpc("partner_commission_take_backs_open", {
     p_livemode: opts.livemode,
@@ -1103,6 +1226,7 @@ async function sweepTakeBacks(
     return;
   }
   for (const row of (taking ?? []) as CommissionRow[]) {
+    if (out()) return;
     try {
       const after = await finishTakeBack(admin, stripe, row);
       if (after.taken_back_cents - after.reversed_cents - after.owed_back_cents <= 0) counts.taken_back++;
