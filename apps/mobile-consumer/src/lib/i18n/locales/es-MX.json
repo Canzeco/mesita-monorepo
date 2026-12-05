@@ -60,6 +60,10 @@
       "label_other": "A {{count}} personas les gusta esto"
     }
   },
+  "notifications": {
+    "billPaid": "{{amount}} pagados.",
+    "billPaidNoAmount": "Tu cuenta está pagada."
+  },
   "social": {
     "newPosts_one": "{{count}} publicación nueva",
     "newPosts_many": "{{count}} publicaciones nuevas",

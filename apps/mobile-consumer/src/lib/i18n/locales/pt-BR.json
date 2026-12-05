@@ -60,6 +60,10 @@
       "label_other": "Curtido por {{count}} pessoas"
     }
   },
+  "notifications": {
+    "billPaid": "{{amount}} pagos.",
+    "billPaidNoAmount": "Sua conta está paga."
+  },
   "social": {
     "newPosts_one": "{{count}} nova publicação",
     "newPosts_many": "{{count}} novas publicações",

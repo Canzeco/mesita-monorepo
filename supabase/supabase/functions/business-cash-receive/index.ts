@@ -11,6 +11,8 @@ import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/pl
 import { isUuid } from "../_shared/places/place-id.ts";
 import { callTabRpc, receivedBillId, rpcRefusal } from "../_shared/bills/tab.ts";
 import { tellPlace } from "../_shared/business/place-live.ts";
+import { runInBackground } from "../_shared/core/background.ts";
+import { billPaidBy, sendBillPaidPush } from "../_shared/bills/bill-paid-push.ts";
 
 serveJson("business-cash-receive", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -44,5 +46,7 @@ serveJson("business-cash-receive", async (req) => {
   // not the app's attempt_id.
   const billId = receivedBillId(r);
   if (billId) await tellPlace(admin, "bill", billId, placeId);
+  // MESITA-5809: SQL wrote the guest's bill_paid row; its push goes after the answer.
+  if (billId && billPaidBy(r)) runInBackground(sendBillPaidPush(admin, billId));
   return json({ ok: true, outcome: r.outcome, tab_id: r.tab_id ?? null });
 });

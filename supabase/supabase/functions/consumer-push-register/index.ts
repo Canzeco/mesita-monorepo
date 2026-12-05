@@ -9,7 +9,8 @@
 // Once the token is saved, the guest's recent notifications that were
 // never pushed are offered to it, behind their switches, after the answer
 // (MESITA-5621, MESITA-5723: _shared/notifications/push.ts): reservation
-// rows and credit rows (MESITA-5757: _shared/wallet/credit-push.ts).
+// rows, credit rows (MESITA-5757: _shared/wallet/credit-push.ts) and paid
+// bills (MESITA-5809: _shared/bills/bill-paid-push.ts).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { runInBackground } from "../_shared/core/background.ts";
@@ -19,6 +20,7 @@ import { savePushToken } from "../_shared/consumers/push-tokens.ts";
 import { offerUnsentPushes } from "../_shared/notifications/push.ts";
 import { reservationCatchUp } from "../_shared/reservations/push.ts";
 import { bonusReadyCatchUp, creditArrivedCatchUp } from "../_shared/wallet/credit-push.ts";
+import { billPaidCatchUp } from "../_shared/bills/bill-paid-push.ts";
 
 function text(value: unknown, max: number): string {
   if (typeof value !== "string") return "";
@@ -38,6 +40,6 @@ serveJson("consumer-push-register", async (req) => {
   const { error } = await savePushToken(admin, user.id, installId, token, bodyRes.body.locale);
   if (error) return json({ ok: false, error: "unavailable" }, 500);
   // Reservations and credits (MESITA-5757) in one catch-up, oldest first.
-  runInBackground(offerUnsentPushes(admin, user.id, [reservationCatchUp, creditArrivedCatchUp, bonusReadyCatchUp]));
+  runInBackground(offerUnsentPushes(admin, user.id, [reservationCatchUp, creditArrivedCatchUp, bonusReadyCatchUp, billPaidCatchUp]));
   return json({ ok: true });
 });

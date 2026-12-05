@@ -1099,6 +1099,10 @@
         "amount": "<place>{{place}}</place> · {{amount}} já estão prontos para usar.",
         "noAmount": "<place>{{place}}</place> · Seu crédito já está pronto para usar."
       },
+      "paid": {
+        "amount": "<place>{{place}}</place> · {{amount}} pagos.",
+        "noAmount": "<place>{{place}}</place> · Sua conta está paga."
+      },
       "outcome": {
         "made": "<place>{{place}}</place> está recebendo seu pedido de mesa.",
         "confirmed": "<place>{{place}}</place> confirmou sua mesa.",
