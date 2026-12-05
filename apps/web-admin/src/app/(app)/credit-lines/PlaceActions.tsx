@@ -51,9 +51,14 @@ export function offerNote(which: OfferSwitch, off: boolean, written: string, off
   return otherOff ? offers.note : null;
 }
 
-/** "Off by pato@mesita.app, Dec 4, 2026, 3:10 PM", with what is stored. */
+/**
+ * "Off. Last changed by pato@mesita.app, Dec 4, 2026, 3:10 PM". The place keeps one
+ * stamp for both switches, so it names the last change to either, not who turned this one off.
+ */
 export function offStampText(offers: PlaceOffers): string {
-  return `Off${offers.by_email ? ` by ${offers.by_email}` : ""}${offers.at ? `, ${formatDateTime(offers.at)}` : ""}`;
+  const by = offers.by_email ? ` by ${offers.by_email}` : "";
+  const at = offers.at ? `, ${formatDateTime(offers.at)}` : "";
+  return by || at ? `Off. Last changed${by}${at}` : "Off";
 }
 
 export function PlaceActions({
