@@ -56,12 +56,20 @@ export function openStripe(placeId: string, account: PaymentAccount, backTo: Pla
   );
 }
 
+/** Back from Stripe's setup and the account is not ready yet. Nothing polls:
+ *  the line says what the owner does to see the answer (MESITA-5661). */
+export const STRIPE_CHECKING = "Stripe is still checking your details. Reload this page in a moment.";
+
 export function StripeRow({
   account,
   opening,
   disabled,
   onOpen,
+  heading = true,
 }: {
+  /** False under a heading that already names the step (Onboard's step 1,
+   *  MESITA-5661): the row is then a plain row, its name plain text. */
+  heading?: boolean;
   account: PaymentAccount;
   /** This row's own request is in flight. */
   opening: boolean;
@@ -72,14 +80,16 @@ export function StripeRow({
   const copy = accountCopy(account);
   const ready = account.state === "ready";
   const stage: StripeStage = account.stage ?? (ready ? "connected" : account.state === "none" ? "none" : "onboarding");
+  const Row = heading ? "header" : "div";
+  const Name = heading ? "h2" : "p";
   return (
-    <header className={cn("flex scroll-mt-24 items-center gap-4 px-5 py-4 text-sm sm:px-6", STACK)} data-place-state="stripe">
+    <Row className={cn("flex scroll-mt-24 items-center gap-4 px-5 py-4 text-sm sm:px-6", STACK)} data-place-state="stripe">
       <div className={cn("flex items-center gap-4", STACK_TEXT)}>
         <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#635BFF] text-white">
           <StripeLogoIcon size={20} weight="bold" aria-hidden />
         </span>
         <div className="min-w-0">
-          <h2 className="font-sans text-base font-semibold">Stripe</h2>
+          <Name className="font-sans text-base font-semibold tracking-[-0.015em]">Stripe</Name>
           <p className="text-muted-foreground sm:truncate">
             {ready
               ? [account.country ? COUNTRY[account.country] ?? account.country : null, copy.line].filter(Boolean).join(" · ")
@@ -102,6 +112,6 @@ export function StripeRow({
           </button>
         ) : null}
       </div>
-    </header>
+    </Row>
   );
 }

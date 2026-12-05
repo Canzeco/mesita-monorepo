@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 import { getPlacePayments } from "@/lib/business-api";
 import { flagOn } from "@/lib/identity";
-import { getManagePlace } from "@/lib/place-view";
-import { getPlaceAndRole } from "@/components/place-manage/actions";
+import { getManagePlace, stripeViewAfterRefresh } from "@/lib/place-view";
+import { ShellStripeReady } from "@/lib/shell-place";
 import { Card } from "@/components/shell/Page";
 import { OnboardPanel } from "./OnboardPanel";
 
@@ -29,19 +29,13 @@ export default async function OnboardPage({
   if (!on) notFound();
   const [manage, payments] = await Promise.all([getManagePlace(id), getPlacePayments(id)]);
   if (!manage) notFound();
-  // business-place-get reads the STORED Stripe snapshot, and only
-  // business-payments-get refreshes it from Stripe. The layout's read starts
-  // before that refresh, so right after Stripe's setup (before its webhook
-  // lands) it can still say "not ready" while the fresh account charges. The
-  // locks are then asked again, after the refresh, so step 2 opens on this
-  // load and not on a reload the owner has to think of.
-  let onboarding = manage.onboarding;
-  if (payments.ok && payments.data.account.charges_enabled && onboarding.stripe_ready !== true) {
-    const again = await getPlaceAndRole(id).catch(() => null);
-    if (again?.ok) onboarding = again.data.onboarding;
-  }
+  // Asked again after the Stripe refresh when the two reads disagree
+  // (stripeViewAfterRefresh): step 2 opens and the menu's Connect Stripe dot
+  // goes on this load.
+  const { canSell, onboarding } = await stripeViewAfterRefresh(id, manage, payments.ok && payments.data.account.charges_enabled);
   return (
     <div className="flex flex-col gap-4 pb-8">
+      {canSell === true ? <ShellStripeReady id={id} /> : null}
       {payments.ok ? (
         <OnboardPanel
           placeId={id}

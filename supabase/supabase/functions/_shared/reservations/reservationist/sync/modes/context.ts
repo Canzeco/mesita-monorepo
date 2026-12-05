@@ -3,8 +3,9 @@
 // Two stages, the second a superset of the first, loaded by run.ts only as
 // far as the mode needs (a read-only `calls` never touches app_config):
 //   BaseCtx       the ElevenLabs key and the request body.
-//   WorkspaceCtx  + agents_config (toolSecret checked) and the live workspace
-//                 tools and agents.
+//   WorkspaceCtx  + agents_config, the tool secret from Vault (checked), the
+//                 door to the post-call secret, and the live workspace tools
+//                 and agents.
 
 import type { EFEnv } from "../../../../core/auth.ts";
 import type { ToolRow } from "../el-client.ts";
@@ -50,9 +51,20 @@ export type BaseCtx = {
 
 export type ConfiguredAgents = Record<string, { id?: string; name?: string; hash?: string } | undefined>;
 
+/** The agents' secrets in Vault, as mode "webhook" uses them (MESITA-5623). */
+export type SecretsDoor = {
+  /** The saved post-call signing secret and the webhook it was minted for; both "" when none. */
+  readPostCall: () => Promise<{ ok: true; id: string; secret: string } | { ok: false; error: string }>;
+  savePostCall: (id: string, secret: string) => Promise<{ error: { message: string } | null }>;
+  /** Takes both secrets out of app_config.agents_config; Vault keeps them. Answers the keys removed. */
+  leaveAppConfig: () => Promise<{ ok: true; removed: string[] } | { ok: false; error: string }>;
+};
+
 export type WorkspaceCtx = BaseCtx & {
   agentsConfig: Record<string, unknown>;
+  /** From Vault (agents_tool_secret), never from agents_config. */
   toolSecret: string;
+  secrets: SecretsDoor;
   configuredAgents: ConfiguredAgents;
   toolRows: ToolRow[];
   toolIdByName: Map<string, string>;

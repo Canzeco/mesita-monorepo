@@ -32,7 +32,7 @@ export const POST_CALL_WEBHOOK = {
  * check its signature (MESITA-5620). Add one whenever the door changes how
  * it checks a signature or where it reads a secret.
  */
-export const POST_CALL_DOOR_VERSION = 2;
+export const POST_CALL_DOOR_VERSION = 3;
 
 export function postCallWebhookUrl(supabaseUrl: string): string {
   return `${supabaseUrl.replace(/\/+$/, "")}/functions/v1/${POST_CALL_WEBHOOK.function}`;
@@ -56,14 +56,6 @@ export type PostCallState = {
   events: string[];
   webhooks: WorkspaceWebhook[];
 };
-
-/** What agents_config.postCallWebhook holds: the webhook the sync created. */
-export type StoredPostCallWebhook = { id?: string; url?: string; secret?: string; createdAt?: string };
-
-export function storedPostCallWebhook(agentsConfig: unknown): StoredPostCallWebhook {
-  const v = (agentsConfig as Record<string, unknown> | null)?.postCallWebhook;
-  return v && typeof v === "object" ? v as StoredPostCallWebhook : {};
-}
 
 const sameUrl = (a: string | undefined, b: string) => (a ?? "").replace(/\/+$/, "") === b.replace(/\/+$/, "");
 

@@ -19,17 +19,20 @@ import {
   voucherPricesFrom,
 } from "./money.ts";
 import { MONEY_VOUCHER_KEYS, NOT_YET_SELLABLE } from "./money-state.ts";
-import { readCashbackDefaults, readPreviewOrder, readVoucherPriceConfig, voucherBonusFrom } from "./cashback.ts";
+import { readCashbackDefaults, readPreviewOrder, readVoucherPriceConfig, voucherBaseFloorCents, voucherBonusFrom, voucherPriceStamp } from "./cashback.ts";
 import { errorMessage } from "../core/errors.ts";
 import { readFeeTerms } from "../business/credit-lines.ts";
 
 /** The save's ranges and Stripe's cap (MESITA-5586), so the screen names a
- *  broken price rule from the server's numbers, never a copy of them. */
+ *  broken price rule from the server's numbers, never a copy of them.
+ *  `base_floor_cents` (MESITA-5634) is Stripe's minimum charge per selling
+ *  currency: a base below it is refused. */
 export const VOUCHER_PRICE_LIMITS = {
   base_min_cents: VOUCHER_BASE_MIN_CENTS,
   base_max_cents: VOUCHER_BASE_MAX_CENTS,
   mult_max: VOUCHER_PRICE_MULT_MAX,
   price_max_cents: VOUCHER_PRICE_MAX_CENTS,
+  base_floor_cents: voucherBaseFloorCents(),
 } as const;
 
 /** admin-voucher-prices-get's answer, without `ok`. */
@@ -97,6 +100,9 @@ export async function adminVoucherPrices(admin: SupabaseClient) {
     preview_order,
     prices_stored: price_config !== null,
     price_config,
+    // MESITA-5634: the stored prices' stamp, which a price save sends back as
+    // `expected_price_stamp`; null when the read failed (no save is possible).
+    price_stamp: price_config ? voucherPriceStamp(price_config) : null,
     price_limits: VOUCHER_PRICE_LIMITS,
   };
 }

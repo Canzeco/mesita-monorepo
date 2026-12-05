@@ -44,13 +44,19 @@ export type MoneyNumberKey = (typeof MONEY_NUMBER_KEYS)[number];
 export type MoneyRange = { min: number; max: number };
 export type MoneyLimits = Record<MoneyNumberKey, MoneyRange>;
 
-/** Today's USD → `quote` rate, 4 decimals, with the ECB day it was published. */
+/** The newest stored USD → `quote` rate, 4 decimals, with the ECB day it was
+ *  published. The read never asks the provider (MESITA-5657), so that day
+ *  may be before today. */
 export type MoneyFxRow =
   | { quote: string; rate: string; rate_date: string }
   | { quote: string; rate: null; rate_date: null; error: string };
 
+/** A list here is the wallets, and the wallets are a set: the order they are
+ *  stored in changes nothing checkout offers. `[google, apple]` stored is
+ *  `[apple, google]` on the page: not dirty, and not a conflict on the
+ *  re-read (MESITA-5657). */
 const sameValue = (a: unknown, b: unknown) =>
-  Array.isArray(a) && Array.isArray(b) ? a.length === b.length && a.every((v, i) => v === b[i]) : a === b;
+  Array.isArray(a) && Array.isArray(b) ? a.every((v) => b.includes(v)) && b.every((v) => a.includes(v)) : a === b;
 
 /** The keys whose value differs from what is stored: what a save sends. */
 export function moneyChanges(draft: MoneyConfig, saved: MoneyConfig): Partial<MoneyConfig> {

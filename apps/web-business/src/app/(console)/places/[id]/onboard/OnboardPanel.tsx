@@ -25,7 +25,7 @@ import { useRouter } from "next/navigation";
 import { TestBand } from "@mesita/place-profile";
 import { CheckIcon, LockIcon } from "@phosphor-icons/react/dist/ssr";
 import { Card } from "@/components/shell/Page";
-import { openStripe, StripeRow } from "../payments/StripeRow";
+import { openStripe, STRIPE_CHECKING, StripeRow } from "../payments/StripeRow";
 import { CreditLineRow, useCreditLines } from "../payments/CreditLineRow";
 import { CreditLineRequestDialog } from "../payments/CreditLineRequestDialog";
 import { ACTION, MARK, ROWS, VALUE } from "../payments/rows";
@@ -202,7 +202,8 @@ export function OnboardPanel({
           }
         />
         <div id="stripe-account" className="border-border scroll-mt-24 border-t">
-          <StripeRow account={account} opening={opening} disabled={!canEdit || opening} onOpen={() => void stripe()} />
+          {/* The step's heading is StepHead's; the row is a plain row (MESITA-5661). */}
+          <StripeRow heading={false} account={account} opening={opening} disabled={!canEdit || opening} onOpen={() => void stripe()} />
         </div>
       </Card>
 
@@ -233,7 +234,7 @@ export function OnboardPanel({
       <AgreementDialog contract={contract} currency={currency} flow={agreement} />
       {flow.open && catalog ? <CreditLineRequestDialog catalog={catalog} currency={currency} flow={flow} /> : null}
       {back === "return" && steps.stripe !== "done" && !error ? (
-        <p className="text-muted-foreground text-sm">Stripe is still checking your details. Reload this page in a moment.</p>
+        <p className="text-muted-foreground text-sm">{STRIPE_CHECKING}</p>
       ) : null}
       {error ? (
         <p role="alert" className={cn(ERROR_BOX_CLASS, "bg-card sticky bottom-4 z-40")}>

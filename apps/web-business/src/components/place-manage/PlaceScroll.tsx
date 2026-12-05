@@ -1,15 +1,15 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { ProfileTab } from "@/components/place-manage/ProfileTab";
-import { MONITOR_TABS, placeTabFromPathname } from "@/lib/routes";
+import { usePlaceTab } from "@/lib/place-tab";
+import { MONITOR_TABS } from "@/lib/routes";
 
 // The profile editor stays mounted on every tab. Leaving /profile used to
 // unmount it, and the section cleanup wiped the draft. Off Profile the form
 // is hidden and inert so it cannot take focus.
 // `staff` reaches the Google Reviews card at the foot of the editor.
 export function PlaceScroll({ children, staff = false }: { children: React.ReactNode; staff?: boolean }) {
-  const tab = placeTabFromPathname(usePathname());
+  const tab = usePlaceTab();
   const onProfile = tab === "profile";
   // ADMIN IS WIDE TOO (Pato, 2026-11-30, MESITA-5337: "use the whole page.
   // those 3 columns look like shit"): its masonry spans the page.
