@@ -14,5 +14,25 @@
     "decisionRejected": "Mesita didn't approve your request for a credit line of {{amount}}.",
     "decisionReason": "Mesita's reason: {{reason}}",
     "decisionNoReason": "No reason was given."
+  },
+  "waiterCodes": {
+    "title": "Waiter codes",
+    "about": "One code per waiter: the waiter types it at checkout, and each bill keeps whose code it was.",
+    "empty": "No waiter codes yet. Add one per waiter; each waiter types theirs at checkout.",
+    "loading": "Loading waiter codes…",
+    "loadError": "Waiter codes didn't load.",
+    "active": "Active",
+    "disabled": "Disabled",
+    "bills_one": "{{count}} bill in the last 30 days",
+    "bills_other": "{{count}} bills in the last 30 days",
+    "needCode": "Pay Bill is on and no waiter has an active code. Waiters will need a code once Mesita turns codes on.",
+    "readOnly": "Only the owner can change waiter codes.",
+    "addTitle": "Add a waiter",
+    "nameLabel": "Waiter's name",
+    "codeFor": "{{name}}'s code",
+    "newCodeFor": "{{name}}'s new code",
+    "shownOnce": "This code is shown once. Give it to the waiter now.",
+    "confirmDisable": "Disable {{name}}'s code? It stops working at checkout until you enable it again.",
+    "confirmNewCode": "Give {{name}} a new code? The current one stops working at once."
   }
 }

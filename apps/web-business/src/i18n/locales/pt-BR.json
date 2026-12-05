@@ -14,5 +14,25 @@
     "decisionRejected": "A Mesita não aprovou seu pedido de uma linha de crédito de {{amount}}.",
     "decisionReason": "O motivo da Mesita: {{reason}}",
     "decisionNoReason": "Nenhum motivo foi informado."
+  },
+  "waiterCodes": {
+    "title": "Códigos de garçons",
+    "about": "Um código por garçom: o garçom o digita no fechamento e cada conta guarda de quem era o código.",
+    "empty": "Ainda não há códigos de garçons. Adicione um por garçom; cada garçom digita o seu no fechamento.",
+    "loading": "Carregando códigos de garçons…",
+    "loadError": "Os códigos de garçons não carregaram.",
+    "active": "Ativo",
+    "disabled": "Desativado",
+    "bills_one": "{{count}} conta nos últimos 30 dias",
+    "bills_other": "{{count}} contas nos últimos 30 dias",
+    "needCode": "O Pay Bill está ligado e nenhum garçom tem um código ativo. Os garçons vão precisar de um código quando a Mesita ativar os códigos.",
+    "readOnly": "Só o dono pode mudar os códigos de garçons.",
+    "addTitle": "Adicionar um garçom",
+    "nameLabel": "Nome do garçom",
+    "codeFor": "Código de {{name}}",
+    "newCodeFor": "Novo código de {{name}}",
+    "shownOnce": "Este código aparece uma única vez. Entregue-o ao garçom agora.",
+    "confirmDisable": "Desativar o código de {{name}}? Ele deixa de funcionar no fechamento até você ativá-lo de novo.",
+    "confirmNewCode": "Dar um código novo para {{name}}? O atual deixa de funcionar na hora."
   }
 }
