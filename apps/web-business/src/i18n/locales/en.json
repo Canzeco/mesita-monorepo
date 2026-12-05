@@ -73,5 +73,15 @@
     "ownerOnly": "Only the owner can connect Stripe, sign or request credit. You can see where your place stands.",
     "loadFailed": "Onboard didn't load.",
     "loadFailedHint": "Reload the page. If it keeps failing, your steps are safe: nothing changed."
+  },
+  "customers": {
+    "count_one": "{{n}} customer",
+    "count_other": "{{n}} customers",
+    "owe": "You owe {{amount}}",
+    "empty": "No customers yet. A guest shows here once they save your place, visit, or buy here.",
+    "guestEmpty": "This guest has not saved, visited or bought anything here yet.",
+    "showing": "Showing {{guest}}",
+    "oneGuest": "one guest",
+    "lastSeen": "Last seen {{when}}"
   }
 }
