@@ -13,12 +13,63 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { phoneDigits } from "../core/phone.ts";
 import { json } from "../core/http.ts";
 import { requireAdminRequest } from "../core/request.ts";
-import { isLiveManager, managerRow, type PendingRequestView, shapeOwners } from "./place-access.ts";
+import { isLiveManager, managerRow, shapeOwners } from "./place-access.ts";
+import type { PendingRequestView, PendingVerification } from "./pending-verification.ts";
 import { readPlaces } from "../places/place-read.ts";
 
-export type PendingVerification = PendingRequestView & { place_name: string | null };
+export type { PendingVerification };
 
-/** Each pending request with its place's name; null when the place cannot be read. */
+/** The country calling code of a place's country, read from its currency
+ *  (places.currency follows Google's address country, MESITA-3913):
+ *  MXN → 52, USD → 1. Null when the currency names no country we know. */
+export function callingCodeForCurrency(currency: string | null | undefined): string | null {
+  switch ((currency ?? "").trim().toUpperCase()) {
+    case "MXN":
+      return "52";
+    case "USD":
+      return "1";
+    default:
+      return null;
+  }
+}
+
+/** A WhatsApp number as a guest typed it, in E.164 (`+525512345678`), or
+ *  null when it cannot be one (MESITA-5909). A number with `+` or `00` keeps
+ *  its own country; a local one takes the place's calling code: ten digits in
+ *  Mexico or the US, or the code already written without the `+`. Mexico's
+ *  retired mobile `1` after 52 (`+52 1 55…`) is dropped: WhatsApp has no such
+ *  number. */
+export function whatsAppE164(raw: string | null | undefined, callingCode: string | null): string | null {
+  const typed = raw?.trim() ?? "";
+  if (!typed) return null;
+  let digits = phoneDigits(typed);
+  if (typed.startsWith("+")) {
+    // kept as written
+  } else if (digits.startsWith("00")) {
+    digits = digits.slice(2);
+  } else if (callingCode && digits.length === 10) {
+    digits = callingCode + digits;
+  } else if (callingCode && digits.length === 10 + callingCode.length && digits.startsWith(callingCode)) {
+    // the country code typed without its plus
+  } else {
+    return null;
+  }
+  if (digits.startsWith("521") && digits.length === 13) digits = `52${digits.slice(3)}`;
+  return digits.length >= 8 && digits.length <= 15 ? `+${digits}` : null;
+}
+
+/** The wa.me link that opens a chat with a stored contact; null unless the
+ *  contact is E.164. A request from before MESITA-5909 holds what the guest
+ *  typed, and a guess could open a stranger's chat, so it gets no link. */
+export function whatsAppUrl(contact: string | null | undefined): string | null {
+  const c = contact?.trim() ?? "";
+  if (!c.startsWith("+")) return null;
+  const digits = phoneDigits(c);
+  return digits.length >= 8 && digits.length <= 15 ? `https://wa.me/${digits}` : null;
+}
+
+/** Each pending request with its place's name (null when the place cannot be
+ *  read) and its wa.me link. */
 export async function withPlaceNames(admin: SupabaseClient, pending: PendingRequestView[], source: string): Promise<PendingVerification[]> {
   const placeIds = [...new Set(pending.map((p) => p.place_id))];
   const names = new Map<string, string | null>();
@@ -27,25 +78,32 @@ export async function withPlaceNames(admin: SupabaseClient, pending: PendingRequ
     if (error) console.error(`[${source}] place names:`, error.message);
     for (const r of (data ?? []) as Array<{ id: string; name: string | null }>) names.set(r.id, r.name);
   }
-  return pending.map((p) => ({ ...p, place_name: names.get(p.place_id) ?? null }));
+  return pending.map((p) => ({ ...p, place_name: names.get(p.place_id) ?? null, whatsapp_url: whatsAppUrl(p.contact) }));
 }
 
-/** Every pending request across places, oldest first, 200 at most, each with
- *  its place's name, the WhatsApp number and the guest's own facts: the queue
- *  behind business-verifications-list and admin-verifications-list. */
+/** How many pending requests one read of the queue returns. */
+export const PENDING_CAP = 200;
+
+/** Every pending request across places, oldest first, PENDING_CAP at most,
+ *  each with its place's name, the WhatsApp number and the guest's own facts:
+ *  the queue behind business-verifications-list and admin-verifications-list.
+ *  `more` is true only when a request past the cap is waiting: one extra row
+ *  is read to know (MESITA-5909). */
 export async function listPendingVerifications(
   admin: SupabaseClient,
   source: string,
-): Promise<{ pending: PendingVerification[] } | { error: string }> {
+): Promise<{ pending: PendingVerification[]; more: boolean } | { error: string }> {
   const { data, error } = await admin
     .from("place_verification_requests")
     .select("id, place_id, consumer_id, name, role, contact, note, created_at")
     .eq("status", "pending")
     .order("created_at", { ascending: true })
-    .limit(200);
+    .limit(PENDING_CAP + 1);
   if (error) return { error: error.message };
-  const { pending } = await shapeOwners(admin, [], (data ?? []) as Parameters<typeof shapeOwners>[2]);
-  return { pending: await withPlaceNames(admin, pending, source) };
+  const rows = (data ?? []) as Parameters<typeof shapeOwners>[2];
+  const more = rows.length > PENDING_CAP;
+  const { pending } = await shapeOwners(admin, [], rows.slice(0, PENDING_CAP));
+  return { pending: await withPlaceNames(admin, pending, source), more };
 }
 
 /** admin-verifications-list (MESITA-5674): the queue for the admin console,
@@ -55,7 +113,7 @@ export async function handleAdminVerificationsList(req: Request): Promise<Respon
   if (ctx instanceof Response) return ctx;
   const result = await listPendingVerifications(ctx.admin, "admin-verifications-list");
   if ("error" in result) return json({ ok: false, error: result.error }, 500);
-  return json({ ok: true, pending: result.pending });
+  return json({ ok: true, pending: result.pending, more: result.more });
 }
 
 /** How long a verification lasts before the guest proves it again. */
@@ -122,7 +180,7 @@ export async function requestVerification(
   placeId: string,
   body: Record<string, unknown>,
 ): Promise<Response> {
-  const { data: place, error: placeErr } = await readPlaces(admin, "id, state")
+  const { data: place, error: placeErr } = await readPlaces(admin, "id, state, currency")
     .eq("id", placeId)
     .maybeSingle();
   if (placeErr) return json({ ok: false, error: placeErr.message }, 500);
@@ -154,8 +212,15 @@ export async function requestVerification(
     return json({ ok: false, code: "invalid", error: "Name and role are 80 characters at most, the WhatsApp number 40, the note 500" }, 400);
   }
   if (!name || !role || !contact) return json({ ok: true, outcome: "needs_details" });
-  if (phoneDigits(contact).length < 7) {
-    return json({ ok: false, code: "invalid_contact", error: "Write a WhatsApp number we can reach you at" }, 400);
+  // Stored in E.164 so the admin console's wa.me link opens this number and
+  // no other (MESITA-5909): a local number takes the place's country.
+  const whatsapp = whatsAppE164(contact, callingCodeForCurrency((place as { currency?: string | null }).currency));
+  if (!whatsapp) {
+    return json({
+      ok: false,
+      code: "invalid_contact",
+      error: "Write a WhatsApp number we can reach you at, with its country code, e.g. +52 55 1234 5678",
+    }, 400);
   }
 
   const since = new Date(Date.now() - 86_400_000).toISOString();
@@ -169,7 +234,7 @@ export async function requestVerification(
     return json({ ok: false, code: "too_many_requests", error: "You can send three requests a day. Try again tomorrow." }, 429);
   }
 
-  const { error } = await insertVerificationRequest(admin, { place_id: placeId, consumer_id: userId, name, role, contact, note });
+  const { error } = await insertVerificationRequest(admin, { place_id: placeId, consumer_id: userId, name, role, contact: whatsapp, note });
   if (error) {
     if (error.code === "23505") return json({ ok: true, outcome: "already_pending" });
     return json({ ok: false, error: error.message }, 500);

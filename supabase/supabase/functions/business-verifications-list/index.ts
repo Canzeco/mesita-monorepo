@@ -7,7 +7,8 @@
 // the review is a quick decision.
 //
 // Body: { place_id?: uuid }
-// Response: { ok: true, owners: OwnerView[], pending: (PendingRequestView & { place_name })[] }
+// Response: { ok: true, owners: OwnerView[], pending: PendingVerification[], more?: boolean }
+//   (_shared/business/pending-verification.ts; `more` on the queue only)
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
@@ -28,5 +29,5 @@ serveJson("business-verifications-list", async (req) => {
   }
   const result = await listPendingVerifications(admin, "business-verifications-list");
   if ("error" in result) return json({ ok: false, error: result.error }, 500);
-  return json({ ok: true, owners: [], pending: result.pending });
+  return json({ ok: true, owners: [], pending: result.pending, more: result.more });
 });
