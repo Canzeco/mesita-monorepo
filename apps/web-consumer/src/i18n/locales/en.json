@@ -3,7 +3,8 @@
     "prepay": "Prepay",
     "payBill": "Pay Bill",
     "payBillWithAmount": "Pay Bill: use {{amount}} at the table",
-    "noCheckout": "No checkout here"
+    "noCheckout": "No checkout here",
+    "checkoutLimit": "You've reached the Pay Bill checkout limit for this hour. Try again later."
   },
   "welcome": {
     "unlocks": "Finish these three to unlock the Welcome voucher at every place.",

@@ -31,6 +31,7 @@ import { href } from "@/lib/routes/href";
 import { navigateTo } from "@/lib/navigate";
 import { fetchCached, invalidateCached } from "@/lib/screen-cache";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
+import { useT } from "@/i18n/useT";
 import { useWakeLock } from "@/lib/use-wake-lock";
 import { cn } from "@/lib/utils";
 import { useBillOffer } from "./BillOfferBox";
@@ -148,6 +149,7 @@ function dropKeptCode() {
 
 export function PayCodeScreen({ from }: { from: string | null }) {
   const router = useRouter();
+  const tr = useT();
   const getSupabase = useLazyBrowserSupabase();
   const { places } = usePayPlaces(null);
   const here = from ? (places?.find((p) => p.place_id === from) ?? null) : null;
@@ -162,6 +164,8 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   // The waiter lost the bill's page: the QR again, for the accepted bill (MESITA-4831).
   const [showAgain, setShowAgain] = useState(false);
   const [typing, setTyping] = useState<BillTyping | null>(null);
+  // MESITA-5762: the waiter's scan was refused for the hourly checkout limit.
+  const [limited, setLimited] = useState(false);
   // The guest wants the QR back while the waiter types.
   const [qrOver, setQrOver] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -241,7 +245,10 @@ export function PayCodeScreen({ from }: { from: string | null }) {
     try {
       const sent = Date.now();
       const r = await apiGetPayCode(getSupabase(), following.current ? { bill_id: following.current } : {});
-      if (alive.current && n === reads.current) take(r.bill, r.typing ?? null, r.server_time, Math.round((sent + Date.now()) / 2));
+      if (alive.current && n === reads.current) {
+        setLimited(r.checkout_limit === true);
+        take(r.bill, r.typing ?? null, r.server_time, Math.round((sent + Date.now()) / 2));
+      }
     } catch {
       if (alive.current) setMisses((x) => x + 1);
     }
@@ -265,6 +272,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
         }
       }
       reads.current++;
+      setLimited(r.checkout_limit === true);
       take(r.bill, r.typing ?? null, r.server_time, Math.round((sent + Date.now()) / 2));
     } catch {
       if (!alive.current) return;
@@ -580,6 +588,11 @@ export function PayCodeScreen({ from }: { from: string | null }) {
             Show this to your waiter
           </h2>
           {bill?.state === "open" ? <p className="text-muted-foreground text-sm">Waiting for your waiter</p> : null}
+          {limited && bill?.state !== "open" ? (
+            <p className="text-destructive text-sm" role="alert" data-pay-checkout-limit>
+              {tr("pay.checkoutLimit")}
+            </p>
+          ) : null}
           <div className="flex min-h-[80px] w-full flex-1 items-center justify-center">
             <div className="flex aspect-square h-full max-h-[340px] max-w-full items-center justify-center rounded-2xl bg-white">
               {code ? (

@@ -44,11 +44,24 @@ export type BillRead = { bill: Bill; place: { id: string; name: string | null };
   guest_check?: boolean };
 
 export type Refused = { refused: true; code: string; error: string };
-const refused = (data: Record<string, unknown>, fallback: string): Refused => ({
-  refused: true,
-  code: typeof data.code === "string" ? data.code : "refused",
-  error: typeof data.error === "string" ? data.error : fallback,
-});
+
+/** MESITA-5762: the guest started as many checkouts this hour as the limit
+ *  allows. Said in the waiter's browser language, English or Spanish. */
+export const CHECKOUT_LIMIT_WORDS = {
+  en: "This guest can't start another checkout right now. Try again later.",
+  es: "Este cliente no puede iniciar otro checkout por ahora. Inténtalo más tarde.",
+} as const;
+export function checkoutLimitWords(language: string | undefined): string {
+  return language?.toLowerCase().startsWith("es") ? CHECKOUT_LIMIT_WORDS.es : CHECKOUT_LIMIT_WORDS.en;
+}
+
+const refused = (data: Record<string, unknown>, fallback: string): Refused => {
+  const code = typeof data.code === "string" ? data.code : "refused";
+  if (code === "checkout_limit") {
+    return { refused: true, code, error: checkoutLimitWords(typeof navigator === "undefined" ? undefined : navigator.language) };
+  }
+  return { refused: true, code, error: typeof data.error === "string" ? data.error : fallback };
+};
 
 async function call<T>(name: string, body: Record<string, unknown>, fallback: string): Promise<T | Refused | "failed"> {
   const { res, data } = await post(name, body);

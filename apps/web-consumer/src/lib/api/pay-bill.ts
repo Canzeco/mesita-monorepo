@@ -68,7 +68,15 @@ export async function apiGetPayCode(
 }
 
 /** One read of the QR and the ticket; `server_time` sets the clock's skew. */
-export type PayCodeRead = { code: PayCode | null; bill: GuestBill | null; typing?: BillTyping | null; server_time?: string };
+export type PayCodeRead = {
+  code: PayCode | null;
+  bill: GuestBill | null;
+  typing?: BillTyping | null;
+  server_time?: string;
+  /** MESITA-5762: a waiter's scan was refused in the last two minutes for the
+   *  guest's hourly checkout limit, and no bill runs. */
+  checkout_limit?: boolean;
+};
 
 export async function apiAnswerBill(
   client: SupabaseClient,
