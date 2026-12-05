@@ -25,10 +25,20 @@
 // the stamp this handler just read. Two saves that race cannot drop each
 // other's key; the loser gets 409 `config_conflict` and reloads. A sent stamp
 // that is not a timestamp is 400 (MESITA-5631).
+//
+// MESITA-5595, for the card on Admin › Offers: every answer carries `limits`,
+// the ranges the validator below refuses by, so the screen prints the
+// server's numbers and never a copy; the READ also carries `fx`, today's
+// USD → local rate of each voucher currency with its ECB date, read through
+// _shared/business/fx.ts (the one rate source, the rate a credit line signed
+// now would freeze). A rate that cannot be read is a row with `rate: null`
+// and the reason; it never fails the read of the section.
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { asRecord } from "../core/config-coerce.ts";
 import { jsonError, jsonOk } from "../core/http.ts";
 import { GONE_SECONDS, GUEST_GONE_SECONDS } from "../bills/pay-bill.ts";
+import { fxStore, fxSupported, rate4, usdRate } from "../business/fx.ts";
+import { VOUCHER_CURRENCY_LIST } from "../wallet/money.ts";
 import {
   EXPRESS_WALLETS,
   type ExpressWallet,
@@ -55,6 +65,39 @@ export const PAY_WINDOW_MINUTES = { min: 5, max: 120 } as const;
 /** A grace under 5 seconds would end a ticket between two polls; over ten
  *  minutes outlives most pay windows. */
 export const GRACE_SECONDS = { min: 5, max: 600 } as const;
+
+/** The ranges a save is refused by, sent with every answer so the console
+ *  shows these numbers and holds no copy of them. */
+export const MONEY_LIMITS = {
+  guest_pay_window_minutes: PAY_WINDOW_MINUTES,
+  guest_grace_seconds: GRACE_SECONDS,
+  waiter_grace_seconds: GRACE_SECONDS,
+} as const;
+
+/** Today's USD → `quote` rate as the card shows it: 4 decimals and the ECB
+ *  day it was published. `rate: null` carries the reason it could not be read. */
+export type MoneyFxRow =
+  | { quote: string; rate: string; rate_date: string }
+  | { quote: string; rate: null; rate_date: null; error: string };
+
+export type MoneyFxReader = (admin: SupabaseClient) => Promise<MoneyFxRow[]>;
+
+const FX_UNREADABLE = "Exchange rate unavailable, try again later";
+
+/** One row per voucher currency other than the dollar itself. Never throws. */
+export const readMoneyFx: MoneyFxReader = (admin) => {
+  const quotes = VOUCHER_CURRENCY_LIST.map((c) => c.code.toUpperCase())
+    .filter((c) => c !== "USD" && fxSupported(c));
+  return Promise.all(quotes.map(async (quote): Promise<MoneyFxRow> => {
+    try {
+      const fx = await usdRate(fxStore(admin), quote);
+      if (fx.ok) return { quote, rate: rate4(fx.rate), rate_date: fx.rate_date };
+      return { quote, rate: null, rate_date: null, error: fx.error };
+    } catch {
+      return { quote, rate: null, rate_date: null, error: FX_UNREADABLE };
+    }
+  }));
+};
 
 function graceFrom(raw: unknown, fallback: number): number {
   return isIntIn(raw, GRACE_SECONDS) ? raw : fallback;
@@ -134,6 +177,7 @@ export function validateMoneyChanges(sent: unknown): MoneyChanges {
 export async function readMoneySection(
   admin: SupabaseClient,
   section: ConfigSection,
+  readFx: MoneyFxReader = readMoneyFx,
 ): Promise<Response> {
   const res = await readAppConfig(
     admin,
@@ -145,6 +189,8 @@ export async function readMoneySection(
   return jsonOk({
     config: moneySectionFrom(res.row[section.column]),
     updatedAt: res.row.updated_at,
+    limits: MONEY_LIMITS,
+    fx: await readFx(admin),
   });
 }
 
@@ -179,5 +225,6 @@ export async function writeMoneySection(
   return jsonOk({
     config: moneySectionFrom(saved.row[section.column]),
     updatedAt: saved.row.updated_at,
+    limits: MONEY_LIMITS,
   });
 }
