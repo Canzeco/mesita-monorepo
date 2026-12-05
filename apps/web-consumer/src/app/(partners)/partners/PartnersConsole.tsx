@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { Spinner } from "@/components/shared";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
@@ -9,58 +9,36 @@ import {
   apiPartnerCodeCreate,
   apiPartnerGet,
   apiPartnerOnboardingStart,
-  isPartnersOff,
   partnerSentence,
   type PartnerCode,
-  type PartnerStanding,
   type PartnerStripeStatus,
 } from "@/lib/api/partners";
-import { useT } from "@/i18n/useT";
+import Link from "next/link";
+import { useLocale, useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
-import { longDate, sentenceIn, usePartnersLanguage } from "./partners-language";
+import { longDate, sentenceIn } from "./partners-language";
+import { CARD, ConsoleReadState, PartnersFrame, useConsoleRead } from "./PartnersFrame";
 
-// THE PARTNER CONSOLE (MESITA-5772, Genesis I4). Two screens, one column:
+// THE PARTNER CONSOLE'S FIRST TWO ENTRIES (MESITA-5772, Genesis I4):
 //
-//   1. Stripe: Connect (consumer-partner-onboarding-start, which makes the
-//      guest a partner on the first tap) opens Stripe's hosted onboarding,
-//      which returns here with ?stripe=return or ?stripe=refresh; the status
-//      (Not started, In progress, Ready) is consumer-partner-get's, which
-//      re-reads Stripe while the account is still onboarding.
-//   2. The code: a field for the word, shown in capitals as typed, with the
-//      rules stated; the server's refusal as its own sentence; then the code
-//      large, Copy, and its expiry. An expired or turned-off code says so and
-//      offers the field again. No second create while a code is live.
+//   1. Stripe (`/`): Connect (consumer-partner-onboarding-start, which makes
+//      the guest a partner on the first tap) opens Stripe's hosted
+//      onboarding, which returns here with ?stripe=return or ?stripe=refresh;
+//      the status (Not started, In progress, Ready) is consumer-partner-get's,
+//      which re-reads Stripe while the account is still onboarding.
+//   2. Code (`/code`): a field for the word, shown in capitals as typed, with
+//      the rules stated; the server's refusal as its own sentence; then the
+//      code large, Copy, and its expiry. An expired or turned-off code says so
+//      and offers the field again. No second create while a code is live.
 //
-// While `genesis_partners` is off every call answers 404 not_available and
-// the page says "Coming soon". The purchases and payouts come next.
+// Purchases and Payouts are PartnersPurchases and PartnersPayouts. While
+// `genesis_partners` is off every call answers 404 not_available and each
+// screen says "Coming soon".
 
-type Load =
-  | { kind: "loading" }
-  | { kind: "off" }
-  | { kind: "failed" }
-  | { kind: "ready"; standing: PartnerStanding };
-
-const CARD = "rounded-2xl border border-border bg-card p-5";
-
-export function PartnersConsole() {
-  const language = usePartnersLanguage();
-  const t = useT();
+export function PartnersStripe() {
   const supabase = useBrowserSupabase();
-  const [load, setLoad] = useState<Load>({ kind: "loading" });
-
-  // Bumped by Try again: each value is one read.
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    let live = true;
-    apiPartnerGet(supabase).then(
-      (standing) => live && setLoad({ kind: "ready", standing }),
-      (err) => live && setLoad({ kind: isPartnersOff(err) ? "off" : "failed" }),
-    );
-    return () => {
-      live = false;
-    };
-  }, [supabase, attempt]);
+  const read = useCallback(() => apiPartnerGet(supabase), [supabase]);
+  const { state, retry } = useConsoleRead(read);
 
   useEffect(() => {
     // Back from Stripe: the read already asked Stripe; drop the marker so a
@@ -70,56 +48,34 @@ export function PartnersConsole() {
     }
   }, []);
 
-  const retry = () => {
-    setLoad({ kind: "loading" });
-    setAttempt((n) => n + 1);
-  };
+  return (
+    <PartnersFrame entry="stripe">
+      {state.kind === "ready" ? (
+        <StripeCard status={state.data.stripe_status} />
+      ) : (
+        <ConsoleReadState state={state} retry={retry} />
+      )}
+    </PartnersFrame>
+  );
+}
+
+export function PartnersCode() {
+  const supabase = useBrowserSupabase();
+  const language = useLocale();
+  const read = useCallback(() => apiPartnerGet(supabase), [supabase]);
+  const { state, setState, retry } = useConsoleRead(read);
 
   const setCode = (code: PartnerCode) =>
-    setLoad((prev) => (prev.kind === "ready" ? { kind: "ready", standing: { ...prev.standing, partner_code: code } } : prev));
+    setState((prev) => (prev.kind === "ready" ? { kind: "ready", data: { ...prev.data, partner_code: code } } : prev));
 
   return (
-    <main className="bg-background flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pt-8 pb-10">
-      <h1 className="text-foreground text-[2rem] leading-tight font-semibold tracking-[-0.02em]">{t("partners.title")}</h1>
-      <p className="text-muted-foreground mt-1 text-base leading-snug">{t("partners.program")}</p>
-
-      <div className="mt-6 flex flex-col gap-4">
-        {load.kind === "loading" && (
-          <div className="flex justify-center py-12">
-            <Spinner />
-          </div>
-        )}
-        {load.kind === "off" && (
-          <section className={CARD}>
-            <h2 className="text-foreground text-lg font-semibold">{t("partners.comingSoon")}</h2>
-            <p className="text-muted-foreground mt-1 text-sm">{t("partners.comingSoonBody")}</p>
-          </section>
-        )}
-        {load.kind === "failed" && (
-          <section className={CARD}>
-            <p className="text-foreground text-sm">{t("partners.loadFailed")}</p>
-            <button
-              type="button"
-              onClick={retry}
-              className="bg-foreground text-background mt-4 h-11 rounded-full px-5 text-sm font-semibold"
-            >
-              {t("partners.tryAgain")}
-            </button>
-          </section>
-        )}
-        {load.kind === "ready" && (
-          <>
-            <StripeCard status={load.standing.stripe_status} />
-            <CodeCard
-              partner={load.standing.partner}
-              code={load.standing.partner_code}
-              language={language}
-              onCode={setCode}
-            />
-          </>
-        )}
-      </div>
-    </main>
+    <PartnersFrame entry="code">
+      {state.kind === "ready" ? (
+        <CodeCard partner={state.data.partner} code={state.data.partner_code} language={language} onCode={setCode} />
+      ) : (
+        <ConsoleReadState state={state} retry={retry} />
+      )}
+    </PartnersFrame>
   );
 }
 
@@ -220,7 +176,15 @@ function CodeCard({
       {live ? (
         <LiveCode code={live} language={language} />
       ) : !partner ? (
-        <p className="text-foreground mt-4 text-sm">{t("partners.codeNeedsStripe")}</p>
+        <>
+          <p className="text-foreground mt-4 text-sm">{t("partners.codeNeedsStripe")}</p>
+          <Link
+            href="/"
+            className="bg-foreground text-background mt-4 inline-flex h-12 w-full items-center justify-center rounded-full text-base font-semibold"
+          >
+            {t("partners.connect")}
+          </Link>
+        </>
       ) : (
         <>
           {code && (

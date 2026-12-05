@@ -97,6 +97,10 @@ describe("T1 — every page lives inside the (shell) auth segment", () => {
     // partners.mesita.ai (MESITA-5772): signed out it is the sign-in, signed
     // in the console; the partner Edge Functions are its wall.
     "(partners)/partners/page.tsx",
+    // Its other three entries (MESITA-5788): signed out they go to `/`.
+    "(partners)/partners/code/page.tsx",
+    "(partners)/partners/purchases/page.tsx",
+    "(partners)/partners/payouts/page.tsx",
   ]);
 
   it("catches a route authored outside the auth wall", () => {
