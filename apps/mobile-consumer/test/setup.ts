@@ -25,9 +25,32 @@ jest.mock("expo-secure-store", () => {
   };
 });
 
+// expo-crypto's AES is native AES-GCM: here node's, same layout (nonce 12 |
+// text | tag 16, base64 when a string).
 jest.mock("expo-crypto", () => {
   const node = jest.requireActual("node:crypto");
-  return { getRandomValues: (a: Uint8Array) => node.webcrypto.getRandomValues(a), randomUUID: () => node.randomUUID() };
+  const bytesOf = (b: string | Uint8Array) => (typeof b === "string" ? Buffer.from(b, "base64") : Buffer.from(b));
+  const sealed = (combined: Buffer) => ({
+    combined: async (encoding?: "base64") => (encoding === "base64" ? combined.toString("base64") : new Uint8Array(combined)),
+  });
+  return {
+    getRandomValues: (a: Uint8Array) => node.webcrypto.getRandomValues(a),
+    randomUUID: () => node.randomUUID(),
+    AESEncryptionKey: { import: async (bytes: Uint8Array) => ({ bytes: Buffer.from(bytes) }) },
+    AESSealedData: { fromCombined: (combined: string | Uint8Array) => ({ combined: bytesOf(combined) }) },
+    aesEncryptAsync: async (plaintext: Uint8Array, key: { bytes: Buffer }) => {
+      const iv = node.randomBytes(12);
+      const cipher = node.createCipheriv("aes-256-gcm", key.bytes, iv);
+      const text = Buffer.concat([cipher.update(Buffer.from(plaintext)), cipher.final()]);
+      return sealed(Buffer.concat([iv, text, cipher.getAuthTag()]));
+    },
+    aesDecryptAsync: async (data: { combined: Buffer }, key: { bytes: Buffer }) => {
+      const all = data.combined;
+      const decipher = node.createDecipheriv("aes-256-gcm", key.bytes, all.subarray(0, 12));
+      decipher.setAuthTag(all.subarray(all.length - 16));
+      return new Uint8Array(Buffer.concat([decipher.update(all.subarray(12, all.length - 16)), decipher.final()]));
+    },
+  };
 });
 
 jest.mock("@sentry/react-native", () => ({ init: jest.fn(), captureException: jest.fn() }));
