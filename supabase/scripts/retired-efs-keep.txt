@@ -1,0 +1,68 @@
+# Edge Functions whose folder left main but which stay deployed on purpose:
+# each still has a caller outside this repo's current code.
+# supabase/scripts/cleanup-retired-efs.sh reads this file from origin/main
+# and never deletes a slug listed here (whole line, text before any #).
+# Take a slug off once its caller is gone; the next cleanup run deletes it.
+# MESITA-5872: read from function_edge_logs, 2026-11-28 to 2026-12-05.
+
+# Google Calendar subscriptions hold this feed URL (Google-Calendar-Importer).
+consumer-web-get-calendar-feed
+
+# Phone builds 11 to 15 of apps/mobile-consumer, made before the renames
+# (6d9ff9aed), call these names (user agent Mesita/<build>).
+consumer-web-add-card
+consumer-web-answer-bill
+consumer-web-block-person
+consumer-web-buy-voucher
+consumer-web-cancel-reservation
+consumer-web-cancel-voucher
+consumer-web-claim-credit
+consumer-web-claim-instagram
+consumer-web-confirm-reservation
+consumer-web-create-place
+consumer-web-create-reservation
+consumer-web-delete-account
+consumer-web-get-calendar-link
+consumer-web-get-gift-link
+consumer-web-get-pay-code
+consumer-web-get-payment
+consumer-web-get-person
+consumer-web-get-place
+consumer-web-get-place-create
+consumer-web-get-plan
+consumer-web-get-profile
+consumer-web-get-share-code
+consumer-web-get-tab
+consumer-web-get-voucher-purchase
+consumer-web-get-wallet
+consumer-web-list-activity
+consumer-web-list-cards
+consumer-web-list-catalog
+consumer-web-list-pay-notifications
+consumer-web-list-pay-places
+consumer-web-list-places
+consumer-web-list-reservations
+consumer-web-list-saved-locations
+consumer-web-list-saved-places
+consumer-web-list-visits
+consumer-web-list-vouchers
+consumer-web-register-push
+consumer-web-remove-card
+consumer-web-remove-loyalty-card
+consumer-web-report-person
+consumer-web-report-place
+consumer-web-reverse-geocode
+consumer-web-save-location
+consumer-web-send-credit
+consumer-web-send-feedback
+consumer-web-set-pay-method
+consumer-web-signin-phone
+consumer-web-start-plan
+consumer-web-suggest-places
+consumer-web-take-back-credit
+consumer-web-track-activity
+consumer-web-track-event
+consumer-web-track-place-share
+consumer-web-unregister-push
+consumer-web-update-profile
+consumer-web-update-reservation

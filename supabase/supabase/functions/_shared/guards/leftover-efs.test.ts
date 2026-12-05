@@ -74,6 +74,7 @@ interface Setup {
   stuck?: string[];
   shallow?: boolean;
   noFunctionsDir?: boolean;
+  keep?: string;
 }
 
 interface Fixture {
@@ -94,6 +95,10 @@ async function fixture(s: Setup): Promise<Fixture> {
   const folders = s.noFunctionsDir ? [] : [...(s.live ?? LIVE), ...retired.map(([slug]) => slug), "_shared"];
   await Deno.mkdir(`${seed}/supabase`, { recursive: true });
   await Deno.writeTextFile(`${seed}/supabase/.keep`, "");
+  if (s.keep !== undefined) {
+    await Deno.mkdir(`${seed}/supabase/scripts`, { recursive: true });
+    await Deno.writeTextFile(`${seed}/supabase/scripts/retired-efs-keep.txt`, s.keep);
+  }
   for (const f of folders) {
     await Deno.mkdir(`${seed}/${FUNCTIONS}/${f}`, { recursive: true });
     await Deno.writeTextFile(`${seed}/${FUNCTIONS}/${f}/index.ts`, `// ${f}\n`);
@@ -196,6 +201,20 @@ Deno.test("cleanup: slugs match whole, never part of another slug", async () => 
   const r = await run(fx);
   assertEquals(r.code, 0, r.output);
   assertEquals(r.deletes, ["admin-web-create-place", "admin-web-list-logs"]);
+});
+
+Deno.test("cleanup: a slug on origin/main's keep list is never deleted and never counts toward the cap", async () => {
+  const retired = ["a", "b", "c", "d", "e", "f"].map((x): [string, number] => [`consumer-web-kept-${x}`, 10]);
+  const fx = await fixture({
+    retired: [...retired, ["admin-web-old", 10]],
+    cloud: [...LIVE, ...retired.map(([s]) => s), "admin-web-old"],
+    keep: "# callers outside the repo\n" + retired.map(([s]) => `${s}  # an old phone build\n`).join(""),
+  });
+  const r = await run(fx);
+  assertEquals(r.code, 0, r.output);
+  assertEquals(r.deletes, ["admin-web-old"]);
+  assertStringIncludes(r.output, "keep consumer-web-kept-a: listed in supabase/scripts/retired-efs-keep.txt");
+  assertStringIncludes(r.output, "1 slug qualifies: admin-web-old");
 });
 
 Deno.test("cleanup: more than MAX_DELETE qualifying refuses and deletes nothing", async () => {

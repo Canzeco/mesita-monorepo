@@ -18,7 +18,9 @@
 #     error, never "every function is retired");
 #   · no more than MAX_DELETE slugs (default 5) qualify in this run.
 # A cloud slug whose folder never existed on origin/main is reported, never
-# deleted: it was deployed outside a merge. Right before each delete the
+# deleted: it was deployed outside a merge. A slug listed in
+# supabase/scripts/retired-efs-keep.txt on origin/main is kept on purpose (a
+# caller outside the current code still uses it) and never deleted. Right before each delete the
 # script fetches origin/main again and skips a slug whose folder came back.
 # After the deletes it lists the cloud again: a slug still listed is deleted
 # once more, and one that survives that fails the run (MESITA-3133).
@@ -36,6 +38,7 @@ set -euo pipefail
 
 PROJECT_REF="yjalywfzdelacdzccpgb"
 FUNCTIONS_PATH="supabase/supabase/functions"
+KEEP_PATH="supabase/scripts/retired-efs-keep.txt"
 GRACE_HOURS=72
 MIN_FOLDERS=30
 MAX_DELETE="${MAX_DELETE:-5}"
@@ -99,6 +102,12 @@ folder_count=$(printf '%s\n' "$folders" | awk 'NF' | wc -l | tr -d ' ')
 if [ "$folder_count" -lt "$MIN_FOLDERS" ]; then
   die "origin/main has $folder_count function folders under $FUNCTIONS_PATH (floor $MIN_FOLDERS); nothing deleted. If that count is right, lower MIN_FOLDERS in this script"
 fi
+# The keep list as origin/main has it: the slug is the text before any #.
+keep=""
+if git -C "$root" cat-file -e "origin/main:$KEEP_PATH" 2>/dev/null; then
+  keep=$(git -C "$root" show "origin/main:$KEEP_PATH" | sed 's/#.*//' | awk 'NF { print $1 }' | LC_ALL=C sort -u) ||
+    die "reading $KEEP_PATH from origin/main failed"
+fi
 
 # Prints the cloud's slugs, sorted, one per line.
 list_cloud() {
@@ -121,6 +130,10 @@ count=0
 for slug in $cloud; do
   # Whole-line, fixed-string match: a slug never matches part of another.
   if grep -Fxq -- "$slug" <<<"$folders"; then continue; fi
+  if grep -Fxq -- "$slug" <<<"$keep"; then
+    say "keep $slug: listed in $KEEP_PATH; not deleted"
+    continue
+  fi
   deleted_at=$(git -C "$root" log -1 --no-renames --diff-filter=D --format=%ct origin/main -- "$FUNCTIONS_PATH/$slug") ||
     die "git log failed for $slug"
   if [ -z "$deleted_at" ]; then
