@@ -73,6 +73,65 @@ export function TicketTimer({ clock }: { clock: Clock | null }) {
   );
 }
 
+/** THE LIVE PAGE'S WORDS (MESITA-5812), English or Spanish by the waiter's
+ *  browser language: the amber "Reconnecting…" and the red "Checkout ended". */
+export const LIVE_WORDS = {
+  en: {
+    reconnecting: "Reconnecting…",
+    closesIn: (time: string) => `closes in about ${time}`,
+    ended: "Checkout ended",
+    nothingCharged: "Nothing was charged. The guest's credits are untouched.",
+    nothingChargedTook: "Nothing was charged in Mesita. Give back what you took, or send the bill again.",
+    took: (amount: string) => `You took ${amount}, give it back to the guest`,
+    scanAgain: "Scan again",
+    sendAgain: "Send again",
+    opening: "Opening…",
+  },
+  es: {
+    reconnecting: "Reconectando…",
+    closesIn: (time: string) => `cierra en unos ${time}`,
+    ended: "Checkout terminado",
+    nothingCharged: "No se cobró nada. Los créditos del cliente siguen intactos.",
+    nothingChargedTook: "No se cobró nada en Mesita. Devuelve lo que recibiste o envía la cuenta de nuevo.",
+    took: (amount: string) => `Recibiste ${amount}, devuélveselo al cliente`,
+    scanAgain: "Escanea de nuevo",
+    sendAgain: "Enviar de nuevo",
+    opening: "Abriendo…",
+  },
+} as const;
+export type LiveWords = (typeof LIVE_WORDS)["en" | "es"];
+export function liveWords(language?: string): LiveWords {
+  const lang = language ?? (typeof navigator === "undefined" ? undefined : navigator.language);
+  return lang?.toLowerCase().startsWith("es") ? LIVE_WORDS.es : LIVE_WORDS.en;
+}
+
+/** "Reconnecting… · closes in about 0:42" in the catalog's amber
+ *  (MESITA-5812): the guest left the bill's topic, the server says the
+ *  guest's phone is quiet, or this page's reads fail. The countdown is the
+ *  server's (`other_quiet.closes_in_s`), counted down from the read; none
+ *  when the server gives none. It never ends anything. */
+export function ReconnectingLine({ closesInS, readAtMs }: { closesInS: number | null; readAtMs: number }) {
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    if (closesInS === null) return;
+    const tick = () => setNow(Date.now());
+    const first = setTimeout(tick, 0);
+    const id = setInterval(tick, 500);
+    return () => {
+      clearTimeout(first);
+      clearInterval(id);
+    };
+  }, [closesInS, readAtMs]);
+  const w = liveWords();
+  const left = closesInS === null || now === 0 ? null : Math.max(closesInS - Math.floor(Math.max(now - readAtMs, 0) / 1000), 0);
+  return (
+    <p className="proof-status live-away" role="status" data-reconnecting>
+      {w.reconnecting}
+      {left !== null ? ` · ${w.closesIn(`${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`)}` : ""}
+    </p>
+  );
+}
+
 /** The ✕: a 44 px target in the step bar. */
 export function CancelX({ disabled, onOpen }: { disabled?: boolean; onOpen: () => void }) {
   return (
