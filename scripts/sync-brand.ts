@@ -163,6 +163,17 @@ for (const [group, name, a] of [
   }
 }
 
+// A role that states both an oklch and a hex states one colour twice: the CSS
+// emits the oklch and the black logo files are filled with the hex, so the two
+// must be the same colour (MESITA-5592: brand-ink's hex was not its oklch).
+for (const [name, role] of Object.entries(brand.color.role)) {
+  if (role.oklch === undefined || role.hex === undefined) continue;
+  const at = `assets/brand/brand.json color.role.${name}`;
+  const hex = oklchToHex(role.oklch);
+  if (hex === null) actionErrors.push(`${at}.oklch: "${role.oklch}" is not an oklch(L C h) inside sRGB`);
+  else if (hex !== role.hex) actionErrors.push(`${at}.hex: "${role.hex}" but ${role.oklch} is ${hex}`);
+}
+
 // The status colours are the ticket status catalog's colour names, in its
 // order (packages/place-profile/src/lib/ticket-catalog.ts, STATUS_COLORS). The
 // catalog is read as text, not imported: this script runs with --allow-read.
