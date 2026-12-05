@@ -381,17 +381,19 @@ Deno.test("plans on: a session whose amount differs from the stored quote is nev
 Deno.test("plans on: renewing a running Pro year charges the full price once, queued after the year", async () => {
   const until = "2028-06-22T12:00:00Z";
   const s = shop({ kind: "renew", proDaysLeft: 200, proEnds: PRO_ENDS, until }, { flag: true });
-  const { status } = await buy(s, 1);
-  assertEquals(status, 200);
+  const first = await buy(s, 1);
+  assertEquals(first.status, 200);
   assertEquals(s.rpcs.some((r) => r.name === "premier_upgrade_quote"), false);
   const line = (s.params[0] as { line_items: Array<{ price_data: { unit_amount: number; product_data: { name: string } } }> }).line_items[0];
   assertEquals(line.price_data.unit_amount, 9900);
   assertEquals(line.price_data.product_data.name, "Renewal · Mesita Pro · High visibility boost · US$99 for one more year · Bar");
   assertEquals([s.rows[0].kind, s.rows[0].days, s.rows[0].amount_cents], ["renew", 365, 9900]);
 
-  // A second press while the first Checkout is open answers that Checkout.
+  // A second press while the first Checkout is open answers that Checkout,
+  // with every field the first answer carried (MESITA-5893).
   const again = await buy(s, 1);
-  assertEquals(again.body, { ok: true, url: "https://checkout.stripe.com/c/pay/cs_1", resumed: true });
+  assertEquals(again.body, { ...first.body, resumed: true });
+  assertEquals(again.body.url, "https://checkout.stripe.com/c/pay/cs_1");
   assertEquals(s.calls.filter((c) => c === "POST checkout/sessions").length, 1);
   assertEquals(s.rows.length, 1);
 
@@ -422,6 +424,26 @@ Deno.test("plans on: another guest's open Checkout for the tier answers in_progr
   assertEquals(next.status, 200);
   assertEquals(next.body.url, "https://checkout.stripe.com/c/pay/cs_2");
   assertEquals(s.rows.map((r) => r.status), ["expired", "open"]);
+});
+
+Deno.test("plans on (money, MESITA-5893): one open purchase per place across tiers: another guest's Max blocks a Pro renewal", async () => {
+  const s = shop({ kind: "renew", proDaysLeft: 200, proEnds: PRO_ENDS, until: "2028-06-22T12:00:00Z" }, { flag: true });
+  assertEquals((await buy(s, 2, GUEST_A)).status, 200);
+  const other = await buy(s, 1, GUEST_B);
+  assertEquals([other.status, other.body.code], [409, "in_progress"]);
+  assertEquals(s.rows.length, 1);
+  assertEquals(s.calls.filter((c) => c === "POST checkout/sessions").length, 1);
+});
+
+Deno.test("plans on (money, MESITA-5893): the same guest's open Checkout for the other plan is closed, never resumed as this one", async () => {
+  const s = shop({ kind: "renew", proDaysLeft: 200, proEnds: PRO_ENDS, until: "2028-06-22T12:00:00Z" }, { flag: true });
+  const pro = await buy(s, 1, GUEST_A);
+  assertEquals(pro.body.url, "https://checkout.stripe.com/c/pay/cs_1");
+  s.rows[0].stripe_checkout_session_id = "cs_1";
+  const max = await buy(s, 2, GUEST_A);
+  assertEquals([max.status, max.body.url, max.body.resumed], [200, "https://checkout.stripe.com/c/pay/cs_2", undefined]);
+  assertEquals(s.calls.includes("POST checkout/sessions/cs_1/expire"), true);
+  assertEquals(s.rows.map((r) => [r.tier, r.status]), [[1, "expired"], [2, "open"]]);
 });
 
 Deno.test("plans on: two starts at once never open two Checkouts for one place and tier", async () => {

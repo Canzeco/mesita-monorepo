@@ -7,8 +7,15 @@
 //
 // With genesis_premier_plans on (MESITA-5703) the server names the purchase
 // (new, upgrade for the difference, renew) and its amount, and a place holds
-// one open purchase per tier: a second start resumes the same guest's open
-// Checkout, or is refused in_progress while someone else's is open.
+// one open purchase at a time, whatever its tier (MESITA-5893: a Pro renewal
+// and a Pro to Max upgrade never wait for payment side by side): a second
+// start resumes the same guest's open Checkout for the same plan and price,
+// closes the same guest's Checkout for another plan or price, or is refused
+// in_progress while someone else's is open. A resumed start answers the very
+// fields a new one does (url, notice, the partner code's list and discount)
+// plus `resumed: true`. The settle is the backstop: premier_add_days refuses
+// a paid Pro year while Max days are left, so a renewal paid around an
+// upgrade is refunded, never queued behind Max.
 //
 // Two doors share startRefill (MESITA-5733): consumer-premier-refill-start
 // (any signed-in guest, the place page in the app) and business-premier-start
@@ -19,7 +26,9 @@
 // A partner code (MESITA-5752, behind genesis_partners): the body's optional
 // `partner_code` is checked here again (code.ts partnerCodeForStart, the
 // place being paid for named, so its owner's own code is refused). A refused
-// code answers its word and opens nothing. A valid one takes 10% off the
+// code answers its word and opens nothing; the code's "not found" is
+// `code_not_found` here (MESITA-5893), so it never reads as the place's own
+// not_found. A valid one takes 10% off the
 // amount the server named (pack, upgrade difference or renewal), rounded
 // half up; the row stores the code, the list amount and the discount, and
 // Stripe charges the rest. Flag off: the code is ignored and the answer
@@ -96,13 +105,14 @@ export const SESSIONLESS_DEAD_MS = 2 * 60 * 1000;
 
 type OpenRow = RefillPurchase & { consumer_id: string | null };
 
-/** The open purchases of a place's tier in this mode, oldest first. */
-async function openPurchases(admin: SupabaseClient, placeId: string, tier: RefillTier, livemode: boolean): Promise<OpenRow[]> {
+/** The open purchases of a place in this mode, every tier, oldest first
+ *  (MESITA-5893: one open purchase per place, so an upgrade and a renewal
+ *  are never paid side by side). */
+export async function openPurchases(admin: SupabaseClient, placeId: string, livemode: boolean): Promise<OpenRow[]> {
   const { data, error } = await admin
     .from("premier_refill_purchases")
     .select(`${PURCHASE_COLUMNS}, consumer_id`)
     .eq("place_id", placeId)
-    .eq("tier", tier)
     .eq("livemode", livemode)
     .eq("status", "open")
     .order("created_at", { ascending: true })
@@ -112,10 +122,21 @@ async function openPurchases(admin: SupabaseClient, placeId: string, tier: Refil
   return (data ?? []) as unknown as OpenRow[];
 }
 
-/** What an open purchase of the same place and tier means for a new start:
- *  `clear` (it ended: closed or settled here), a Response (resume the same
- *  guest's live Checkout, or in_progress), or `busy` when it may still be
- *  paid but cannot be resumed. `mayClear` false (the check after our own
+/** The partner fields a resumed start answers, from the open row itself: the
+ *  same keys a new start sends (partnerAnswerFields). Pure. */
+export function resumedPartnerFields(twin: Pick<RefillPurchase, "amount_cents" | "partner_code" | "list_amount_cents" | "discount_cents">, partner: StartPartnerCode): Record<string, unknown> {
+  if (partner.status === "not_available") return { partner_code: "not_available" };
+  if (partner.status !== "ok" || !twin.partner_code) return {};
+  return {
+    partner_code: twin.partner_code,
+    list_cents: twin.list_amount_cents ?? twin.amount_cents + (twin.discount_cents ?? 0),
+    discount_cents: twin.discount_cents ?? 0,
+  };
+}
+
+/** What an open purchase of the same place means for a new start: `clear`
+ *  (it ended: closed or settled here) or a Response (resume the same guest's
+ *  live Checkout, or in_progress). `mayClear` false (the check after our own
  *  insert) never settles or expires the other row: it only answers. */
 async function twinAnswer(
   admin: SupabaseClient,
@@ -124,9 +145,12 @@ async function twinAnswer(
   userId: string,
   nowMs: number,
   mayClear: boolean,
-  /** The code this start pays with; the same guest's open Checkout at another
-   *  price (another code, or none) is closed, not resumed (MESITA-5752). */
-  code: string | null = null,
+  /** The plan and code this start pays for; the same guest's open Checkout
+   *  for another plan (MESITA-5893) or at another price (another code, or
+   *  none: MESITA-5752) is closed, not resumed. */
+  want: { tier: RefillTier; code: string | null } | null = null,
+  /** The fields a resumed start answers besides url (the new start's). */
+  resumedFields: (twin: OpenRow) => Record<string, unknown> = () => ({}),
 ): Promise<"clear" | Response> {
   const sessionId = twin.stripe_checkout_session_id;
   if (!sessionId) {
@@ -138,7 +162,8 @@ async function twinAnswer(
   }
   const session = await stripe("GET", `checkout/sessions/${encodeURIComponent(sessionId)}`);
   if (session.status === "open" && session.payment_status !== "paid") {
-    if (twin.consumer_id === userId && mayClear && (twin.partner_code ?? null) !== code) {
+    const otherPlan = want !== null && (twin.tier !== want.tier || (twin.partner_code ?? null) !== want.code);
+    if (twin.consumer_id === userId && mayClear && otherPlan) {
       try {
         await stripe("POST", `checkout/sessions/${encodeURIComponent(sessionId)}/expire`);
       } catch {
@@ -148,8 +173,8 @@ async function twinAnswer(
       await expireOpenRefill(admin, twin.id);
       return "clear";
     }
-    if (twin.consumer_id === userId && typeof session.url === "string") {
-      return json({ ok: true, url: session.url, resumed: true });
+    if (twin.consumer_id === userId && !otherPlan && typeof session.url === "string") {
+      return json({ ok: true, url: session.url, resumed: true, ...resumedFields(twin) });
     }
     return refused("in_progress", 409);
   }
@@ -194,20 +219,26 @@ export async function startRefill(
     return json({ ok: false, code: "partner_code_unavailable", error: "The code could not be checked. Try again." }, 503);
   }
   if (partner.status === "not_found" || partner.status === "expired" || partner.status === "own_code") {
-    return json(partnerCodeRefusalBody(partner.status));
+    // "not_found" is the place's word too: the code's is code_not_found.
+    const body = partnerCodeRefusalBody(partner.status);
+    return json(partner.status === "not_found" ? { ...body, code: "code_not_found" } : body);
   }
   const code = partner.status === "ok" ? partner.code : null;
 
   let offer: RefillOffer | undefined;
+  let resumedFields: (twin: OpenRow) => Record<string, unknown> = () => ({});
   if (plans) {
-    // One open purchase per place and tier: an earlier one is resumed,
-    // waited for, or cleared when it ended.
+    // One open purchase per place, any tier (MESITA-5893): an earlier one is
+    // resumed, waited for, or cleared when it ended. A resumed start answers
+    // what a new one would: the notice of this plan and the row's own price.
+    const priced = await refillOffer(admin, start.placeId, start.tier, check);
+    const notice = priced.ok ? (upgradeNotice(priced.offer) ?? refillNotice(check, start.tier)) : refillNotice(check, start.tier);
+    resumedFields = (twin: OpenRow) => ({ ...(notice ? { notice } : {}), ...resumedPartnerFields(twin, partner) });
     const nowMs = Date.now();
-    for (const twin of await openPurchases(admin, start.placeId, start.tier, livemode)) {
-      const answer = await twinAnswer(admin, stripe, twin, userId, nowMs, true, code);
+    for (const twin of await openPurchases(admin, start.placeId, livemode)) {
+      const answer = await twinAnswer(admin, stripe, twin, userId, nowMs, true, { tier: start.tier, code }, resumedFields);
       if (answer !== "clear") return answer;
     }
-    const priced = await refillOffer(admin, start.placeId, start.tier, check);
     if (!priced.ok) return refused(priced.code);
     offer = priced.offer;
   }
@@ -238,10 +269,10 @@ export async function startRefill(
     // (closes its own row before any Stripe call) and answers that one. Of
     // two inserts, the later one always sees the earlier; at worst both step
     // back and the guest presses again. Never two Checkouts.
-    const others = (await openPurchases(admin, start.placeId, start.tier, livemode)).filter((p) => p.id !== purchaseId);
+    const others = (await openPurchases(admin, start.placeId, livemode)).filter((p) => p.id !== purchaseId);
     if (others.length > 0) {
       await expireOpenRefill(admin, purchaseId);
-      const answer = await twinAnswer(admin, stripe, others[0], userId, Date.now(), false);
+      const answer = await twinAnswer(admin, stripe, others[0], userId, Date.now(), false, { tier: start.tier, code }, resumedFields);
       return answer === "clear" ? refused("in_progress", 409) : answer;
     }
   }
