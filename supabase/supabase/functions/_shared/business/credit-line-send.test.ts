@@ -37,6 +37,11 @@ type World = {
   limit?: number;
   /** limit_take cannot be asked. */
   limitError?: boolean;
+  /** MESITA-5895: another request of the place goes pending between this
+   *  call's pending read and its insert (the one-pending index refuses it). */
+  pendingRacer?: Line;
+  /** MESITA-5895: the insert fails outright. */
+  insertError?: boolean;
 };
 
 const SIGNED = { signed_at: "2026-12-01T00:00:00Z", terms_version: LOYALTY_CARDS_TERMS_VERSION };
@@ -56,6 +61,8 @@ function fake(world: World) {
     limitCalls: [] as unknown[],
     takes: 0,
     hits: 0,
+    /** MESITA-5895: slots given back (app_limit_takes rows deleted). */
+    givenBack: 0,
   };
   const client = {
     // limit_take, as the migration answers it, counting this place's takes.
@@ -73,6 +80,7 @@ function fake(world: World) {
     from: (table: string) => {
       const filters: Record<string, unknown> = {};
       let insert: Line | null = null;
+      let deleting = false;
       let patch: { charges_enabled: boolean; livemode: boolean } | null = null;
       const answer = (): { data: unknown; error: { message: string } | null } => {
         switch (table) {
@@ -95,7 +103,21 @@ function fake(world: World) {
           case "loyalty_cards_contracts":
             state.onboardingReads++;
             return world.contractError ? { data: null, error: BOOM } : { data: world.contract ?? null, error: null };
+          // MESITA-5895: limitGiveBack reads the newest take and deletes it.
+          case "app_limit_takes":
+            if (deleting) {
+              state.takes--;
+              state.givenBack++;
+              return { data: null, error: null };
+            }
+            return { data: state.takes > 0 ? [{ id: state.takes }] : [], error: null };
           case "place_credit_lines": {
+            if (insert && world.insertError) return { data: null, error: BOOM };
+            if (insert && world.pendingRacer && !state.lines.includes(world.pendingRacer)) {
+              state.lines.push(world.pendingRacer);
+              const error = { code: "23505", message: 'duplicate key value violates unique constraint "place_credit_lines_one_pending"' };
+              return { data: null, error };
+            }
             if (insert && world.racer && !state.lines.includes(world.racer)) {
               state.lines.push(world.racer);
               const error = { code: "23505", message: 'duplicate key value violates unique constraint "place_credit_lines_request_id_key"' };
@@ -128,6 +150,10 @@ function fake(world: World) {
       };
       chain.insert = (row: Line) => {
         insert = row;
+        return chain;
+      };
+      chain.delete = () => {
+        deleting = true;
         return chain;
       };
       chain.update = (row: { charges_enabled: boolean; livemode: boolean }) => {
@@ -432,4 +458,37 @@ Deno.test("request door: overlapping new requests past the limit store only what
   const codes = (await Promise.all(res.map((r) => r.json()))).map((b) => (b.ok ? "stored" : b.code)).sort();
   assertEquals(codes, ["request_limit", "stored", "stored"]);
   assertEquals([state.takes, state.hits, state.inserts.length], [2, 1, 2]);
+});
+
+// MESITA-5895, money path: a slot is spent only by a stored line. Each way
+// the insert after the take stores nothing gives the slot back.
+Deno.test("request door: overlapping sends of one request store one line and spend one slot", async () => {
+  const { client, state } = fake({ account: CHARGING, contract: SIGNED, limit: 3 });
+  const pair = await Promise.all([send(client, stripe(true).call), send(client, stripe(true).call)]);
+  const bodies = await Promise.all(pair.map((r) => r.json()));
+  assertEquals(bodies.map((b) => [b.ok, b.replay]).sort(), [[true, false], [true, true]]);
+  // Both passed the lookup before either wrote, so both took a slot; the
+  // loser of the request_id index gave its slot back.
+  assertEquals([state.inserts.length, state.limitCalls.length, state.takes, state.givenBack], [1, 2, 1, 1]);
+});
+
+Deno.test("request door: an insert the one-pending index refuses is pending_exists and spends no slot", async () => {
+  const racer = { id: "99999999-9999-4999-8999-999999999999", request_id: "98888888-8888-4888-8888-888888888888", status: "pending", livemode: false, usd_cents: 100_000 };
+  const { client, state } = fake({ account: CHARGING, contract: SIGNED, limit: 1, pendingRacer: racer });
+  const res = await send(client, stripe(true).call);
+  const body = await res.json();
+  assertEquals([body.ok, body.code], [false, "pending_exists"]);
+  assertEquals([state.inserts.length, state.limitCalls.length, state.takes, state.givenBack], [0, 1, 0, 1]);
+});
+
+Deno.test("request door: a failed insert throws (a 500) and spends no slot", async () => {
+  const { client, state } = fake({ account: CHARGING, contract: SIGNED, limit: 1, insertError: true });
+  await assertRejects(() => send(client, stripe(true).call), Error, "place_credit_lines");
+  assertEquals([state.inserts.length, state.limitCalls.length, state.takes, state.givenBack], [0, 1, 0, 1]);
+});
+
+Deno.test("request door: the limit refusal names the day a slot frees", async () => {
+  const { client } = fake({ account: CHARGING, contract: SIGNED, limit: 0 });
+  const body = await (await send(client, stripe(true).call)).json();
+  assertEquals([body.code, body.error], ["request_limit", "Your place has reached its limit of credit requests. You can ask again on 3 January 2027."]);
 });

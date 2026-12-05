@@ -21,7 +21,7 @@ import {
   type SizeHistoryLine,
 } from "./credit-lines.ts";
 import { requestCreditLine } from "./credit-line-request.ts";
-import { limitSubjectId, limitTake } from "../core/limits.ts";
+import { limitGiveBack, limitSubjectId, limitTake } from "../core/limits.ts";
 
 /** Signs and stores one request; `isOwner` is canManage(access.role), decided by the door. */
 export async function sendCreditLineRequest(
@@ -93,6 +93,15 @@ export async function sendCreditLineRequest(
     rate: (cur) => usdRate(fxStore(admin), cur),
     // MESITA-5766: one slot of the place's monthly requests, both modes alike.
     takeSlot: () => limitTake(admin, "credit_requests_per_place_month", limitSubjectId(placeId)),
+    // MESITA-5895: the insert stored nothing, so the slot goes back.
+    giveBackSlot: async () => {
+      try {
+        const back = await limitGiveBack(admin, "credit_requests_per_place_month", limitSubjectId(placeId));
+        if (!back.ok) console.error("[business-credit-line-request]", JSON.stringify({ outcome: "limit_give_back_failed", place_id: placeId, error: back.error }));
+      } catch (e) {
+        console.error("[business-credit-line-request]", JSON.stringify({ outcome: "limit_give_back_failed", place_id: placeId, error: e instanceof Error ? e.message : String(e) }));
+      }
+    },
     insert: async (row) => {
       const { data, error } = await insertCreditLine(admin, placeId, row);
       if (error?.code === "23505") return error.message.includes("one_pending") ? "pending_exists" : "replay";
