@@ -1,6 +1,8 @@
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
+import type { TFunction } from "i18next";
 import { flagOn } from "@/lib/identity";
+import { createConsoleI18n } from "./config";
 import { acceptLanguageTags, browserLanguage, type ConsoleLanguage, LANGUAGE_COOKIE, readChoice } from "./languages";
 
 export type ConsoleLanguageAnswer = {
@@ -23,9 +25,24 @@ function hasSession(names: string[]): boolean {
  *  the browser's first language with a catalog, else English. */
 export const getConsoleLanguage = cache(async (): Promise<ConsoleLanguageAnswer> => {
   const jar = await cookies();
-  if (!hasSession(jar.getAll().map((c) => c.name))) return ENGLISH;
+  if (!hasSession(jar.getAll().map((c) => c.name))) {
+    // Signed out (the sign-in page, MESITA-5769): there is no identity to
+    // ask for the flag, but a choice saved on this browser was saved while
+    // the flag was on (Account's row only writes it then), so it still holds
+    // after a sign-out. No cookie, English.
+    const saved = readChoice(jar.get(LANGUAGE_COOKIE)?.value);
+    return saved ? { enabled: true, language: saved, choice: saved } : ENGLISH;
+  }
   if (!(await flagOn("business_language"))) return ENGLISH;
   const choice = readChoice(jar.get(LANGUAGE_COOKIE)?.value);
   const language = choice ?? browserLanguage(acceptLanguageTags((await headers()).get("accept-language")));
   return { enabled: true, language, choice };
+});
+
+/** The catalogs' `t` for a server component (MESITA-5769), in the request's
+ *  language: the same catalogs the client provider reads, so a server page
+ *  and its client children say the same sentence. */
+export const getServerT = cache(async (): Promise<TFunction> => {
+  const { language } = await getConsoleLanguage();
+  return createConsoleI18n(language).t;
 });
