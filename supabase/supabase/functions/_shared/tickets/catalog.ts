@@ -177,7 +177,16 @@ export function visitTicketStatus(b: { status: string }): TicketStatusKey<"visit
 }
 
 /** Why a visit ended without payment, in English, as staff read it (Monitor,
- *  the admin console, the waiter). The guest reads VISIT_CANCEL_GUEST. */
+ *  the admin console, the waiter). The guest reads VISIT_CANCEL_GUEST.
+ *  MESITA-5702: the bill stores its reason (pay_bills.cancel_reason, CHECK:
+ *  these keys), written where the bill ends (pay_bill_end). Who sets each:
+ *   - the guest: not_my_bill (pay_bill_decline), guest_cancelled (their ✕);
+ *   - the waiter's ✕ with a reason picked: not_same_person, wrong_amount,
+ *     guest_left, technical_problem, guest_asked, other; with none picked,
+ *     waiter_cancelled;
+ *   - the system: timed_out (the clock), guest_disconnected and
+ *     waiter_disconnected (a silent side), wrong_code_limit (too many wrong
+ *     waiter codes), closed (no record of who). */
 export const VISIT_CANCEL_REASONS = {
   not_my_bill: "Not the guest's bill",
   guest_cancelled: "Guest cancelled",
@@ -186,6 +195,13 @@ export const VISIT_CANCEL_REASONS = {
   guest_disconnected: "Guest disconnected",
   waiter_disconnected: "Waiter disconnected",
   closed: "Closed before it was paid",
+  not_same_person: "Not the same person",
+  wrong_amount: "Wrong amount",
+  guest_left: "Guest left",
+  technical_problem: "Technical problem",
+  guest_asked: "Guest asked to cancel",
+  other: "Other",
+  wrong_code_limit: "Too many wrong waiter codes",
 } as const;
 
 export type VisitCancelReason = keyof typeof VISIT_CANCEL_REASONS;
@@ -201,6 +217,13 @@ export const VISIT_CANCEL_GUEST = {
     guest_disconnected: "You left before the bill was paid. Nothing was paid.",
     waiter_disconnected: "The waiter left before the bill was paid. Nothing was paid.",
     closed: "This visit was closed before it was paid. Nothing was paid.",
+    not_same_person: "The waiter cancelled this visit: it was not the same person. Nothing was paid.",
+    wrong_amount: "The waiter cancelled this visit: the amount was wrong. Nothing was paid.",
+    guest_left: "The waiter cancelled this visit because you had left. Nothing was paid.",
+    technical_problem: "The waiter cancelled this visit because of a technical problem. Nothing was paid.",
+    guest_asked: "The waiter cancelled this visit at your request. Nothing was paid.",
+    other: "The waiter cancelled this visit. Nothing was paid.",
+    wrong_code_limit: "This visit ended after too many wrong waiter codes. Nothing was paid.",
   },
   es: {
     not_my_bill: "Dijiste que esta cuenta no era tuya. No se pagó nada.",
@@ -210,6 +233,13 @@ export const VISIT_CANCEL_GUEST = {
     guest_disconnected: "Saliste antes de que se pagara la cuenta. No se pagó nada.",
     waiter_disconnected: "El mesero salió antes de que se pagara la cuenta. No se pagó nada.",
     closed: "Esta visita se cerró antes de pagarse. No se pagó nada.",
+    not_same_person: "El mesero canceló esta visita: no era la misma persona. No se pagó nada.",
+    wrong_amount: "El mesero canceló esta visita: el monto era incorrecto. No se pagó nada.",
+    guest_left: "El mesero canceló esta visita porque te habías ido. No se pagó nada.",
+    technical_problem: "El mesero canceló esta visita por un problema técnico. No se pagó nada.",
+    guest_asked: "El mesero canceló esta visita a petición tuya. No se pagó nada.",
+    other: "El mesero canceló esta visita. No se pagó nada.",
+    wrong_code_limit: "Esta visita terminó tras demasiados códigos de mesero incorrectos. No se pagó nada.",
   },
 } as const satisfies Record<string, Record<VisitCancelReason, string>>;
 
@@ -228,11 +258,22 @@ export function visitCancelGuestSentence(
 }
 
 /** The reason a Cancelled visit carries, from the bill's own record; null on
- *  a visit that is not Cancelled. */
+ *  a visit that is not Cancelled. The stored reason (`cancel_reason`,
+ *  MESITA-5702) wins; a row that has none (still on its clock, or read
+ *  before it was written) is derived from who ended it. */
 export function visitCancelReason(
-  b: { status: string; ended_by?: string | null; left_by?: string | null; not_mine?: boolean | null },
+  b: {
+    status: string;
+    ended_by?: string | null;
+    left_by?: string | null;
+    not_mine?: boolean | null;
+    cancel_reason?: string | null;
+  },
 ): VisitCancelReason | null {
   if (visitTicketStatus(b) !== "cancelled") return null;
+  if (b.cancel_reason != null && Object.prototype.hasOwnProperty.call(VISIT_CANCEL_REASONS, b.cancel_reason)) {
+    return b.cancel_reason as VisitCancelReason;
+  }
   if (b.not_mine === true) return "not_my_bill";
   if (b.ended_by === "guest") return "guest_cancelled";
   if (b.ended_by === "waiter") return "waiter_cancelled";

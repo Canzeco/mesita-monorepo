@@ -108,6 +108,9 @@ export type BillRow = {
   ending_at: string | null;
   end_reason: "declined" | "rejected" | "expired" | "cancelled" | null;
   ticket: string | null;
+  /** MESITA-5702: why a cancelled or expired bill ended (a VISIT_CANCEL_REASONS
+   *  key), written by pay_bill_end; null while the bill runs. */
+  cancel_reason?: string | null;
 };
 
 export type EndedBy = "guest" | "waiter" | "timer";
@@ -115,10 +118,10 @@ export type EndedBy = "guest" | "waiter" | "timer";
 export type EndBy = EndedBy | "left:guest" | "left:waiter";
 
 export const BILL_COLUMNS =
-  "id, consumer_id, place_id, livemode, currency, status, version, bill_cents, tip_cents, quote, expires_at, created_at, updated_at, received_version, took_cents, left_by, deadline_at, ended_by, not_mine, guest_seen_at, waiter_seen_at, tender, credit_cents, cash_cents, card_cents, held_at, charging_at, paid_at, needs_review_at, ending_at, end_reason, ticket";
+  "id, consumer_id, place_id, livemode, currency, status, version, bill_cents, tip_cents, quote, expires_at, created_at, updated_at, received_version, took_cents, left_by, deadline_at, ended_by, not_mine, guest_seen_at, waiter_seen_at, tender, credit_cents, cash_cents, card_cents, held_at, charging_at, paid_at, needs_review_at, ending_at, end_reason, ticket, cancel_reason";
 
 type StateFacts = Pick<BillRow, "status" | "deadline_at"> &
-  Partial<Pick<BillRow, "ended_by" | "left_by" | "not_mine" | "charging_at" | "ending_at" | "paid_at" | "end_reason">>;
+  Partial<Pick<BillRow, "ended_by" | "left_by" | "not_mine" | "charging_at" | "ending_at" | "paid_at" | "end_reason" | "cancel_reason">>;
 
 /** One truth, the bill row. A ticket past its clock reads `expired` ("Time
  *  ran out") even before the poll or the cron writes it; a ticket the timer
@@ -153,7 +156,14 @@ export type BillTicket = { ticket_status: TicketStatusKey<"visit">; cancel_reaso
  *  going through (confirming) is an accepted bill. Pure. */
 export function billTicket(b: StateFacts, nowMs: number): BillTicket {
   const state = billState(b, nowMs);
-  const facts = { status: state === "confirming" ? "accepted" : state, ended_by: b.ended_by, left_by: b.left_by, not_mine: b.not_mine };
+  const facts = {
+    status: state === "confirming" ? "accepted" : state,
+    ended_by: b.ended_by,
+    left_by: b.left_by,
+    not_mine: b.not_mine,
+    // MESITA-5702: the reason the bill stored wins over the derived one.
+    cancel_reason: b.cancel_reason,
+  };
   const ticket_status = visitTicketStatus(facts);
   if (!ticket_status) throw new Error(`bill_ticket: no catalog status for ${state}`);
   return { ticket_status, cancel_reason: visitCancelReason(facts) };
@@ -396,18 +406,25 @@ export type EndResult =
  *  accepted bill's held credit freed with it (MESITA-5452); it refuses a paid
  *  bill, one whose payment is going through (confirming) and, for the timer,
  *  one still on its clock (live). A fresh ending logs one line and tells the
- *  guest (not for their own ✕). `scope` names the caller for its checks. */
+ *  guest (not for their own ✕). `scope` names the caller for its checks.
+ *  `why` (MESITA-5702) is the reason and note stored with the ending: a key of
+ *  VISIT_CANCEL_REASONS and at most 140 characters; pay_bill_end refuses
+ *  another key (bad_request) and, with none, stores the reason who ended it
+ *  gives. Each is sent only when set. */
 export async function endTicket(
   admin: SupabaseClient,
   b: BillRow,
   by: EndBy,
   scope: { placeId?: string; consumerId?: string } = {},
+  why: { reason?: VisitCancelReason | null; note?: string | null } = {},
 ): Promise<EndResult> {
   const r = await callTabRpc(admin, "pay_bill_end", {
     p_bill_id: b.id,
     p_by: by,
     p_place_id: scope.placeId ?? (by === "guest" ? null : b.place_id),
     p_consumer_id: scope.consumerId ?? (by === "guest" ? b.consumer_id : null),
+    ...(why.reason ? { p_reason: why.reason } : {}),
+    ...(why.note ? { p_note: why.note } : {}),
   });
   if (r.ok !== true) {
     const code = String(r.code ?? "gone");
