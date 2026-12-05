@@ -107,11 +107,6 @@ export function PlacesSheet({
   );
 }
 
-/** "$34,756": whole pesos, no cents, no currency word (the web's wholeMoney). */
-function wholeMoney(cents: number, currency: string): string {
-  return moneyLabel(cents, currency).replace(/MX$/, "").replace(/\.00$/, "");
-}
-
 /** WHO (the web's): the photo, the name on two lines, the credits at the
  *  right. $0 is plain muted type, never a box (MESITA-5249). */
 function Who({ place, name, note }: { place: PayPlace; name: string; note?: string | null }) {
@@ -127,7 +122,7 @@ function Who({ place, name, note }: { place: PayPlace; name: string; note?: stri
         {note ? <Text role="small" tone="muted">{note}</Text> : null}
       </View>
       <View style={styles.credits}>
-        <Text role={cents > 0 ? "numeric" : "body"} tone={cents > 0 ? "ink" : "muted"}>{wholeMoney(cents, place.currency ?? "mxn")}</Text>
+        <Text role={cents > 0 ? "numeric" : "body"} tone={cents > 0 ? "ink" : "muted"}>{moneyLabel(cents, place.currency ?? "mxn")}</Text>
         <Text role="small" tone="muted">credits</Text>
       </View>
     </View>

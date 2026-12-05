@@ -2,8 +2,13 @@
 //
 // The order is fixed: the request_id replay first (a replay returns the
 // stored line; a changed payload is request_id_conflict), then owner, Stripe,
-// catalog, currency, one pending, and the rate last. Pure over its deps so
-// every guard is tested without a database (credit-line-request.test.ts).
+// the Credit Account, catalog, currency, one pending, and the rate last. Pure
+// over its deps so every guard is tested without a database
+// (credit-line-request.test.ts).
+//
+// MESITA-5577 (Genesis A1): the onboarding order is the server's. Stripe and
+// the Credit Account are the place's onboarding state (onboarding-state.ts),
+// read by the caller; a request before the signature is needs_contract.
 
 import { type CreditLineErrorCode, type CreditLineRequest, type CreditLineRow, inCatalog } from "./credit-lines.ts";
 import { type FxError, type FxRate, fxSupported, localCents, rate4 } from "./fx.ts";
@@ -13,8 +18,12 @@ export type RequestDeps = {
   byRequestId(requestId: string): Promise<CreditLineRow | null>;
   /** owner or Mesita staff (canManage) */
   isOwner: boolean;
-  /** place_payment_accounts charges_enabled in this livemode */
+  /** The onboarding state's stripe_ready: the place's Stripe account charges
+   *  in the payments livemode. */
   stripeCharging: boolean;
+  /** The onboarding state's credit_account_signed: a live agreement at the
+   *  current terms version (an outdated signature reads false). */
+  contractSigned: boolean;
   /** places.currency, upper case */
   currency: string;
   pending(): Promise<CreditLineRow | null>;
@@ -65,6 +74,7 @@ export async function requestCreditLine(deps: RequestDeps, req: CreditLineReques
   }
   if (!deps.isOwner) return fail("not_owner", "Only the owner can request a credit line");
   if (!deps.stripeCharging) return fail("stripe_not_charging", "Connect Stripe first");
+  if (!deps.contractSigned) return fail("needs_contract", "Sign the Credit Account first");
   if (!inCatalog(req.usd_cents)) return fail("amount_not_in_catalog", "Pick US$1,000, US$10,000 or US$100,000");
   if (!fxSupported(deps.currency)) return fail("currency_unsupported", `Credit lines aren't available in ${deps.currency} yet`);
   const pending = await deps.pending();

@@ -22,6 +22,7 @@ export const MODE_NAMES = [
   "run_tests",
   "test_results",
   "version",
+  "webhook",
 ] as const;
 export type Mode = typeof MODE_NAMES[number];
 
@@ -36,6 +37,8 @@ export type ModeBody = {
   tests?: unknown;
   /** test_results: the invocation ids run_tests answered. */
   invocation_ids?: unknown;
+  /** webhook: create a new post-call webhook (and secret) even if one already posts here. */
+  recreate?: unknown;
 };
 
 export type BaseCtx = {

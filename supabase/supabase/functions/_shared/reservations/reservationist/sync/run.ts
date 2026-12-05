@@ -16,6 +16,7 @@ import { inspect } from "./modes/inspect.ts";
 import { fleet } from "./modes/fleet.ts";
 import { runTests, testResults, tests } from "./modes/tests.ts";
 import { version } from "./modes/version.ts";
+import { webhook } from "./modes/webhook.ts";
 
 // Each mode names the context stage it needs; the handler loads exactly that.
 type ModeEntry =
@@ -40,6 +41,8 @@ const MODES: Record<Mode, ModeEntry> = {
   test_results: { stage: "base", run: testResults },
   // The deployed code's spec hash; GitHub waits on it (MESITA-3968).
   version: { stage: "base", run: version },
+  // The workspace post-call webhook: URL, events, secret (MESITA-5565).
+  webhook: { stage: "workspace", run: webhook },
 };
 
 // The tool secret + agent state — read live so a SQL rotation propagates on

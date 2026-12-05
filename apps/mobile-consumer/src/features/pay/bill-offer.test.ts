@@ -42,11 +42,11 @@ test("the box's amounts", () => {
   const offer = pick(50_000);
   if (!offer) throw new Error("no offer");
   const words = billOfferWords(offer, "mxn", "Casa");
-  expect(words.heading).toBe("Prepay $1,000.00MX here and pay this bill with it");
-  expect(words.pays).toBe("$500.00MX pays this bill");
-  expect(words.stays).toBe("$500.00MX + $150.00MX bonus stays at Casa for your next visit");
-  expect(words.button).toBe("Prepay $1,000.00MX");
-  expect(words.bought).toBe("✓ Prepay bought · $500.00MX applied to this bill");
+  expect(words.heading).toBe("Prepay MX$1,000 here and pay this bill with it");
+  expect(words.pays).toBe("MX$500 pays this bill");
+  expect(words.stays).toBe("MX$500 + MX$150 bonus stays at Casa for your next visit");
+  expect(words.button).toBe("Prepay MX$1,000");
+  expect(words.bought).toBe("✓ Prepay bought · MX$500 applied to this bill");
   expect(`${Object.values(words).join(" ")}`).not.toMatch(/voucher|cashback/i);
 });
 
@@ -66,7 +66,7 @@ test("shown is counted once per bill id", () => {
 
 test("Pay is locked while a Prepay processes, then reads the tip or Confirm", () => {
   expect(payLabel({ processing: true, bought: false, owedCents: 5_000, currency: "mxn" })).toBe("Your Prepay is processing");
-  expect(payLabel({ processing: false, bought: true, owedCents: 5_000, currency: "mxn" })).toBe("Pay $50.00MX");
+  expect(payLabel({ processing: false, bought: true, owedCents: 5_000, currency: "mxn" })).toBe("Pay MX$50");
   expect(payLabel({ processing: false, bought: true, owedCents: 0, currency: "mxn" })).toBe("Confirm");
   expect(payLabel({ processing: false, bought: false, owedCents: 5_000, currency: "mxn" })).toBeNull();
 });
@@ -74,7 +74,7 @@ test("Pay is locked while a Prepay processes, then reads the tip or Confirm", ()
 test("the error lines", () => {
   expect(billOfferErrorLine("place_cap")).toBe("This place's Prepay limit is reached.");
   expect(billOfferErrorLine("welcome_first")).toBe("Buy Welcome first.");
-  expect(billOfferErrorLine("price_changed", "$1,100.00MX")).toBe("The price changed: $1,100.00MX.");
+  expect(billOfferErrorLine("price_changed", "MX$1,100")).toBe("The price changed: MX$1,100.");
   expect(billOfferErrorLine("declined")).toBe("Your card was declined. Pay this bill by card.");
   expect(billOfferErrorLine("expired")).toBe("We couldn't confirm your Prepay. Pay by card; if it lands, it stays as credits.");
   expect(billOfferErrorLine("credited")).toBe("Your Prepay went through; credits applied.");

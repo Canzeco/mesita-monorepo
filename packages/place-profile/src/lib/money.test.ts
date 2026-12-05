@@ -21,21 +21,40 @@ describe("readAmount", () => {
   });
 });
 
-// MESITA-3767, Pato: "20.00 always ... specially for dollars".
+// MESITA-5559 (Genesis Rule 4): one format, MX$1,150. The currency first,
+// never a bare "$"; cents only when the amount has them.
 describe("moneyLabel", () => {
-  it("shows whole amounts with .00", () => {
-    expect(moneyLabel(2000, "mxn")).toBe("$20.00MX");
-    expect(moneyLabel(0, "MXN")).toBe("$0.00MX");
-    expect(moneyLabel(2900, "usd")).toBe("$29.00");
-    expect(moneyLabel(120000, "mxn")).toBe("$1,200.00MX");
+  it("shows a whole amount without cents, the currency first", () => {
+    expect(moneyLabel(115000, "mxn")).toBe("MX$1,150");
+    expect(moneyLabel(2000, "mxn")).toBe("MX$20");
+    expect(moneyLabel(0, "MXN")).toBe("MX$0");
+    expect(moneyLabel(2900, "usd")).toBe("US$29");
+    expect(moneyLabel(3475600, "mxn")).toBe("MX$34,756");
   });
-  it("shows cents as they are", () => {
-    expect(moneyLabel(17050, "mxn")).toBe("$170.50MX");
-    expect(moneyLabel(5, "usd")).toBe("$0.05");
+  it("shows cents when the amount has them", () => {
+    expect(moneyLabel(17050, "mxn")).toBe("MX$170.50");
+    expect(moneyLabel(26005, "mxn")).toBe("MX$260.05");
+    expect(moneyLabel(5, "usd")).toBe("US$0.05");
   });
   it("rounds a non-integer cent input to the cent", () => {
-    expect(moneyLabel(17049.6, "mxn")).toBe("$170.50MX");
-    expect(moneyLabel(199.4, "usd")).toBe("$1.99");
+    expect(moneyLabel(17049.6, "mxn")).toBe("MX$170.50");
+    expect(moneyLabel(199.4, "usd")).toBe("US$1.99");
+    expect(moneyLabel(1999.6, "mxn")).toBe("MX$20");
+  });
+  it("puts the minus before the currency", () => {
+    expect(moneyLabel(-115000, "mxn")).toBe("-MX$1,150");
+    expect(moneyLabel(-250, "usd")).toBe("-US$2.50");
+  });
+  it("never prints a bare $ for any currency", () => {
+    for (const code of ["mxn", "usd", "cad", "eur", "jpy", "clp", "gbp"]) {
+      for (const cents of [0, 5, 100, 17050, 115000]) {
+        expect(moneyLabel(cents, code), `${cents} ${code}`).not.toMatch(/^-?\$/);
+      }
+    }
+    expect(moneyLabel(2000, "cad")).toBe("CA$20");
+  });
+  it("names an unknown currency by its code", () => {
+    expect(moneyLabel(2000, "zz")).toMatch(/ZZ/);
   });
 });
 

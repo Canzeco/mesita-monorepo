@@ -11,9 +11,16 @@
 //
 // Auth: verify_jwt = false — ElevenLabs holds no Supabase JWT. The gate is
 // ElevenLabs' HMAC: `ElevenLabs-Signature: t=<secs>,v0=<hex>` over
-// `${t}.${rawBody}` with ELEVENLABS_WEBHOOK_SECRET; older than 30 min is
-// refused. Until Pato saves that secret this door answers 503 and changes
-// nothing — the cron's one read per owed call settles everything meanwhile.
+// `${t}.${rawBody}`; older than 30 min is refused. The secret is the
+// workspace webhook's: ELEVENLABS_WEBHOOK_SECRET, or the one the sync saved
+// when it created the webhook (agents_config.postCallWebhook, MESITA-5565).
+// With neither this door answers 503 and changes nothing — the cron's one
+// read per owed call settles everything meanwhile.
+//
+// Registration is repo-owned (MESITA-5565): sync mode "webhook" points the
+// workspace at this URL with the two events above. Every request past the
+// size check is counted in webhook_receipts (accepted, not_configured,
+// bad_signature, stale_event); Admin › API health reads it.
 //
 // Answers: 405 · 503 not_configured · 413 body_too_large · 400
 // bad_signature / stale_event / bad JSON · 200 {ok, ignored} for an event
@@ -28,9 +35,8 @@ import {
   cleanConversationId,
   INITIATION_FAILURE,
   readConversation,
-  verifyElevenSignature,
 } from "../_shared/reservations/reservation-call-outcome.ts";
-import { applyPostCallEvent } from "../_shared/reservations/call-webhook.ts";
+import { applyPostCallEvent, postCallGate, recordReceipt } from "../_shared/reservations/call-webhook.ts";
 
 const FN = "webhook-elevenlabs-post-call";
 // A transcript of a long call is big; anything past this is not ours.
@@ -41,11 +47,7 @@ serveJson("webhook-elevenlabs-post-call", async (req) => {
 
   const envRes = readEFEnv();
   if (!envRes.ok) return envRes.response;
-  const secret = (Deno.env.get("ELEVENLABS_WEBHOOK_SECRET") ?? "").trim();
-  if (!secret) {
-    console.error(`[${FN}] not_configured`);
-    return json({ ok: false, code: "not_configured", error: "ELEVENLABS_WEBHOOK_SECRET is not set" }, 503);
-  }
+  const admin = adminClient(envRes.env);
 
   const declared = Number(req.headers.get("content-length") ?? "0");
   if (declared > MAX_BODY_BYTES) return json({ ok: false, code: "body_too_large" }, 413);
@@ -54,15 +56,13 @@ serveJson("webhook-elevenlabs-post-call", async (req) => {
     return json({ ok: false, code: "body_too_large" }, 413);
   }
 
-  const verdict = await verifyElevenSignature(
-    raw,
-    req.headers.get("elevenlabs-signature"),
-    secret,
-    Math.floor(Date.now() / 1000),
-  );
-  if (!verdict.ok) {
-    console.error(`[${FN}] ${verdict.code}`);
-    return json({ ok: false, code: verdict.code }, 400);
+  const gate = await postCallGate(admin, raw, req.headers.get("elevenlabs-signature"), Math.floor(Date.now() / 1000));
+  recordReceipt(admin, gate.ok ? "accepted" : gate.code);
+  if (!gate.ok) {
+    console.error(`[${FN}] ${gate.code}`);
+    return gate.code === "not_configured"
+      ? json({ ok: false, code: gate.code, error: "no post-call webhook secret is set" }, 503)
+      : json({ ok: false, code: gate.code }, 400);
   }
 
   let event: { type?: unknown; data?: Record<string, unknown> };
@@ -81,6 +81,5 @@ serveJson("webhook-elevenlabs-post-call", async (req) => {
   const result = type === "call_initiation_failure" ? INITIATION_FAILURE : readConversation(event.data);
   if (!result.final) return json({ ok: true, ignored: "not_final", status: result.status });
 
-  const admin = adminClient(envRes.env);
   return applyPostCallEvent(admin, envRes.env, type, conversationId, result, event.data);
 });

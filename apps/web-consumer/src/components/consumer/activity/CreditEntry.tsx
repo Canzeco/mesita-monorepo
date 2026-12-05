@@ -6,7 +6,7 @@
 // MESITA-4118 (the Gift ticket's shape): a centred top box, then each
 // section its own panel:
 //
-//   TicketHero       photo + badge, "+$500.00MX", its state (Available,
+//   TicketHero       photo + badge, "+MX$500", its state (Available,
 //                    Pending · available <date>, Refunded <date>), the place,
 //                    when, the Test chip
 //   Your credit      Bought · Bonus · Extra credit · Total credit (a gift or a

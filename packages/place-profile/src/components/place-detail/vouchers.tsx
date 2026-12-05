@@ -7,6 +7,7 @@ import { isCardExpired, type PayCards } from "../../pay-cards";
 
 import type { PlaceActions, VoucherBasketItem } from "../../actions";
 import { cn } from "../../lib/cn";
+import { moneyLabel } from "../../lib/money";
 import { CREDIT_RULES, CREDITS_FOOTER, IN_PERSON } from "../../lib/credits-help";
 import { ALWAYS_SHOWN, bonusAfterSec, bonusLandsWords, bonusWaitWords, offerLockWord, OFFERS_PAGE_TONE, prepayRowWords, VOUCHER_TONE } from "../../lib/offers";
 import { MONEY_VOUCHER_KEYS, moneyState, type MoneyVoucherKey, NOT_YET_SELLABLE, type VoucherReason } from "../../money-state";
@@ -143,23 +144,10 @@ const SPECIAL: Product[] = [
   { key: "voucher_welcome", name: "Welcome Bonus", limit: "Only one.", short: "Welcome", brief: "Only one per guest" },
 ];
 
-/** "$1,200.00MX" from cents: always two decimals (MESITA-3767). Formatting
- *  only, never arithmetic. */
+/** "MX$1,200" from cents: the one money format (moneyLabel, MESITA-5559).
+ *  Formatting only, never arithmetic. */
 export function pesos(cents: number, currency: string): string {
-  const code = currency.toUpperCase();
-  const c = Math.round(cents);
-  try {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: code,
-      currencyDisplay: "narrowSymbol",
-      // Yen and Chilean pesos have no cents (MESITA-3923).
-      minimumFractionDigits: code === "JPY" || code === "CLP" ? 0 : 2,
-      maximumFractionDigits: code === "JPY" || code === "CLP" ? 0 : 2,
-    }).format(c / 100).replace(/^(-?)\$(.*)$/, code === "MXN" ? "$1$$$2MX" : "$1$$$2");
-  } catch {
-    return `${(c / 100).toFixed(2)} ${code}`;
-  }
+  return moneyLabel(cents, currency);
 }
 
 /** "Not read yet": a row's number before its catalog line arrives. */
@@ -231,18 +219,6 @@ const FACES: Record<MoneyVoucherKey, Face> = (() => {
   };
 })();
 
-
-/** The black button stays clean: no MX there, only on the rows (MESITA-3499,
- *  Pato: "don't mention MX below, just on the select"). */
-function noMx(v: string): string {
-  return v.replace(/MX$/, "");
-}
-
-/** "$100" for "$100.00MX" (MESITA-4186): the rows' whole amounts drop the
- *  cents and the MX; an amount with cents keeps them. Formatting only. */
-function whole(v: string): string {
-  return noMx(v).replace(/\.00$/, "");
-}
 
 /** ALL OF IT IN 3 HOURS (Pato, 2026-11-23, MESITA-4717: "Pay X, Wait 3
  *  hours, Receive Y (you now receive all in one run)"): every voucher. The
@@ -768,9 +744,9 @@ function PrepayHowItWorks({ products, co }: { products: Product[]; co: Checkout 
   if (!p) return null;
   const line = catalog[p.key];
   if (!line) return null;
-  const pay = whole(priceValue(line, currency));
-  const get = whole(creditValue(line, currency));
-  const bonus = whole(pesos(line.bonus_cents, currency));
+  const pay = priceValue(line, currency);
+  const get = creditValue(line, currency);
+  const bonus = pesos(line.bonus_cents, currency);
   // "in 3 hours" → "3 hours"; a bonus that lands at once has no wait step.
   const wait = bonusWaitWords(bonusAfterSec(line)).replace(/^in /, "");
   const hasBonus = line.bonus_cents > 0;
@@ -970,10 +946,10 @@ function PrepaySection({
                     <span className="flex flex-1 flex-col gap-0.5 px-3.5 pt-3 pb-3.5">
                       {/* The whole credit, always (MESITA-5333): "Get $150". */}
                       <span className={cn("text-xl leading-tight font-extrabold tracking-tight tabular-nums", blocked && "text-muted-foreground")} data-voucher-deal>
-                        {words ? words.get : `Get ${whole(get)}`}
+                        {words ? words.get : `Get ${get}`}
                       </span>
                       <span className="text-muted-foreground text-sm tabular-nums" data-voucher-pay>
-                        {words ? words.pay : `Pay ${whole(pay)}`}
+                        {words ? words.pay : `Pay ${pay}`}
                       </span>
                       {soldOut ? (
                         <span className="text-muted-foreground text-sm font-semibold" data-voucher-stock="sold_out">
@@ -1035,7 +1011,7 @@ function PrepaySection({
           );
         }
         const sum = totals ?? { price: 0, bonus: 0, wait: 0 };
-        const amount = (cents: number) => whole(pesos(cents, currency));
+        const amount = (cents: number) => pesos(cents, currency);
         const payDisabled = count === 0 || locked || totals === null || (co.payCards !== undefined && co.payCards.state !== "ready");
         const split = co.payCard !== null && !co.signedOut && count > 0 && totals !== null && !locked;
         return (
@@ -1238,8 +1214,8 @@ export function VouchersPane({
       {full ? <PlaceFull name={place.name} onClose={() => setFull(false)} /> : null}
       {confirming && totals ? (
         <ConfirmPay
-          pay={whole(pesos(totals.price, currency))}
-          bonus={whole(pesos(totals.bonus, currency))}
+          pay={pesos(totals.price, currency)}
+          bonus={totals.bonus > 0 ? pesos(totals.bonus, currency) : null}
           wait={totals.wait}
           card={co.payCard ? `${co.payCard.label} •••• ${co.payCard.last4}` : null}
           onCancel={() => setConfirming(false)}
@@ -1266,7 +1242,8 @@ function ConfirmPay({
   onCancel,
 }: {
   pay: string;
-  bonus: string;
+  /** The bonus as it reads, or null when the basket has none. */
+  bonus: string | null;
   wait: number;
   card: string | null;
   onPay: () => void;
@@ -1305,7 +1282,7 @@ function ConfirmPay({
             <dt className="text-muted-foreground">Credit, ready now</dt>
             <dd className="text-foreground font-semibold">{pay}</dd>
           </div>
-          {bonus !== whole("$0") ? (
+          {bonus ? (
             <div className={row} data-offer-confirm-bonus>
               <dt className="text-muted-foreground">
                 Bonus, {bonusWaitWords(wait).replace(/^in /, "lands in ")}
@@ -1398,22 +1375,22 @@ function BasketReceipt({ receipt, onDone }: { receipt: Receipt; onDone: () => vo
           <h3 className={OFFERS_TITLE_CLASS}>{paid ? "Paid" : "Confirming your payment"}</h3>
           <p className="text-muted-foreground text-sm">
             {paid
-              ? `${whole(receipt.pay)} ready now.${receipt.bonusCents > 0 ? ` ${bonusLandsWords(receipt.bonusCents, receipt.currency, receipt.readyAt).replace(/MX/g, "")}.` : ""}`
+              ? `${receipt.pay} ready now.${receipt.bonusCents > 0 ? ` ${bonusLandsWords(receipt.bonusCents, receipt.currency, receipt.readyAt)}.` : ""}`
               : "Your bank is confirming it. Your credits show once it does."}
           </p>
         </div>
         <div className="border-border divide-border divide-y border-t">
           {receipt.lines.map((l) => (
-            <ReceiptRow key={l.key} label={`${l.qty} × ${l.short}`} value={whole(l.pay)} />
+            <ReceiptRow key={l.key} label={`${l.qty} × ${l.short}`} value={l.pay} />
           ))}
-          <ReceiptRow label="You paid" value={whole(receipt.pay)} />
+          <ReceiptRow label="You paid" value={receipt.pay} />
           <ReceiptRow label="Card" value={receipt.card ? `${receipt.card.label} •••• ${receipt.card.last4}` : "Card"} />
           {when ? <ReceiptRow label="Date" value={when} /> : null}
           {/* Still confirming (tickets audit #2, MESITA-5313): nothing is
               ready yet, so no Ready now, bonus or You get until it is paid. */}
-          {paid ? <ReceiptRow label="Ready now" value={whole(receipt.pay)} /> : null}
-          {paid && receipt.bonus ? <ReceiptRow label={bonusAt ? `Bonus lands at ${bonusAt}` : "Bonus in 3 hours"} value={`+${whole(receipt.bonus)}`} green /> : null}
-          {paid ? <ReceiptRow label="You get" value={whole(receipt.get)} green /> : null}
+          {paid ? <ReceiptRow label="Ready now" value={receipt.pay} /> : null}
+          {paid && receipt.bonus ? <ReceiptRow label={bonusAt ? `Bonus lands at ${bonusAt}` : "Bonus in 3 hours"} value={`+${receipt.bonus}`} green /> : null}
+          {paid ? <ReceiptRow label="You get" value={receipt.get} green /> : null}
         </div>
       </section>
       <button type="button" onClick={onDone} className="bg-foreground text-paper mt-auto flex h-12 w-full shrink-0 items-center justify-center rounded-full text-base font-semibold" data-offer-done>

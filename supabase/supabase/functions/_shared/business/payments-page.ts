@@ -53,6 +53,27 @@ function creditLimitView(info: unknown, outstandingCents: number, currency: stri
   };
 }
 
+/** Why this place cannot send a credit line request now, or null when it
+ *  can: the first missing step, in requestCreditLine's own guard order
+ *  (owner, Stripe, the Credit Account since MESITA-5577, currency, one
+ *  pending, the rate), so the page names the step the server would refuse on.
+ *  `supported` is null when the catalog could not be read. */
+export function creditLineBlock(i: {
+  canEdit: boolean;
+  charging: boolean;
+  contractSigned: boolean;
+  supported: boolean | null;
+  pending: boolean;
+  fxError: string | null;
+}): string | null {
+  if (!i.canEdit) return "not_owner";
+  if (!i.charging) return "stripe_not_charging";
+  if (!i.contractSigned) return "needs_contract";
+  if (i.supported === false) return "currency_unsupported";
+  if (i.pending) return "pending_exists";
+  return i.fxError;
+}
+
 /** MESITA-5409: "Signing as <owner name>": the Google profile's name. */
 function signerName(meta: unknown): string | null {
   const m = (meta ?? {}) as { full_name?: unknown; name?: unknown };
@@ -212,15 +233,14 @@ export async function readPaymentsPage(
     : null;
   const credit_lines: CreditLineView[] | null = lineRows ? lineViews(lineRows, currency, credit_limit?.outstanding_cents ?? 0) : null;
   const pendingLine = credit_lines?.find((l) => l.state === "pending") ?? null;
-  const blocked_by = !canEdit
-    ? "not_owner"
-    : !charging
-    ? "stripe_not_charging"
-    : catalogBase && !catalogBase.supported
-    ? "currency_unsupported"
-    : pendingLine
-    ? "pending_exists"
-    : catalogBase?.fx_error?.code ?? (catalogBase ? null : "fx_unavailable");
+  const blocked_by = creditLineBlock({
+    canEdit,
+    charging,
+    contractSigned: contract.signed,
+    supported: catalogBase ? catalogBase.supported : null,
+    pending: pendingLine !== null,
+    fxError: catalogBase ? catalogBase.fx_error?.code ?? null : "fx_unavailable",
+  });
   const credit_line_catalog = catalogBase
     ? { ...catalogBase, can_request: blocked_by === null, blocked_by, signer: { name: signerName(user.raw?.user_metadata), email: user.email } }
     : null;

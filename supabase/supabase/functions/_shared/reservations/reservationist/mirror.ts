@@ -22,6 +22,7 @@ import {
 } from "./index.ts";
 import { TOOL_NAMES, toolConfigs } from "./tools.ts";
 import { FLEET_TESTS, testName } from "./tests.ts";
+import { POST_CALL_WEBHOOK, postCallWebhookUrl } from "./post-call-webhook.ts";
 
 const DIRECTION: Record<string, string> = {
   a1: "Mesita calls the place",
@@ -54,6 +55,14 @@ export async function mirrorFiles(): Promise<Record<string, string>> {
       tests: FLEET_TESTS.filter((t) => t.agent === a.key).map(testName),
     })),
     tools: TOOL_NAMES,
+    // How a call ends (MESITA-5565): sync mode "webhook" sets exactly this.
+    post_call_webhook: {
+      name: POST_CALL_WEBHOOK.name,
+      url: postCallWebhookUrl("SUPABASE_URL"),
+      events: POST_CALL_WEBHOOK.events,
+      delivers: POST_CALL_WEBHOOK.delivers,
+      signed: "HMAC; the secret is ELEVENLABS_WEBHOOK_SECRET or the one the sync saved when it created the webhook",
+    },
   });
 
   for (const a of FLEET) {

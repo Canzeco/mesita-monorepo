@@ -122,9 +122,9 @@ describe("the Pay Bill box (MESITA-5145)", () => {
     await act(async () => release({ money: MONEY }));
     await flush();
     const box = q('[data-bill-offer="offer"]')!;
-    expect(box.textContent).toContain("Prepay $1,000.00MX here and pay this bill with it");
-    expect(box.textContent).toContain("$500.00MX pays this bill");
-    expect(box.textContent).toContain("$500.00MX + $150.00MX bonus stays at Probe for your next visit");
+    expect(box.textContent).toContain("Prepay MX$1,000 here and pay this bill with it");
+    expect(box.textContent).toContain("MX$500 pays this bill");
+    expect(box.textContent).toContain("MX$500 + MX$150 bonus stays at Probe for your next visit");
     const prepay = q("[data-bill-offer-prepay]")!;
     expect(prepay.className).toContain("border-[#00D66F]");
     expect(host.querySelectorAll('[class*="bg-[#00D66F] "], [class$="bg-[#00D66F]"]').length).toBe(1);
@@ -163,8 +163,8 @@ describe("the Pay Bill box (MESITA-5145)", () => {
     expect(refresh).toHaveBeenCalled();
     // The server's re-quote: the credit paid the bill, only the tip is left.
     await mount({ ...b, version: 2, quote: { ...b.quote!, credit_cents: 50_000, outside_bill_cents: 0, outside_cents: 5_000 } }, refresh);
-    expect(q('[data-bill-offer="bought"]')!.textContent).toBe("✓ Prepay bought · $500.00MX applied to this bill");
-    expect(q("[data-pay]")!.textContent).toBe("Pay $50.00MX");
+    expect(q('[data-bill-offer="bought"]')!.textContent).toBe("✓ Prepay bought · MX$500 applied to this bill");
+    expect(q("[data-pay]")!.textContent).toBe("Pay MX$50");
     expect(q("[data-pay]")!.hasAttribute("disabled")).toBe(false);
   });
 
@@ -246,7 +246,7 @@ describe("the Pay Bill box (MESITA-5145)", () => {
     api.buy.mockRejectedValue(new EFError("price", { fn: "consumer-voucher-buy", code: "price_changed", status: 409, body: { lines: [{ price_cents: 120_000 }] } }));
     await mount(bill());
     await click("[data-bill-offer-prepay]");
-    expect(host.textContent).toContain("The price changed: $1,200.00MX.");
+    expect(host.textContent).toContain("The price changed: MX$1,200.");
   });
 
   it("keeps card pay locked for a resent bill while this place's Prepay runs", async () => {
