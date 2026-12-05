@@ -6,6 +6,7 @@ import { useConsumerProfile } from "@/lib/use-consumer-profile";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { formatPhoneDisplay } from "@/lib/utils";
 import { SettingsInfoRow } from "./settings-rows";
+import { useT } from "@/i18n/useT";
 
 // How the guest signs in, in Settings › Your account (Pato, MESITA-2547:
 // the phone is private, so it lives here, not on the card). Display, not a
@@ -17,6 +18,7 @@ type Account = { email: string; via: "Google" | "Email" } | null;
 
 export function PhoneRow() {
   const { data, error } = useConsumerProfile();
+  const t = useT();
   const supabase = useBrowserSupabase();
   const [account, setAccount] = useState<Account>(null);
   const phone = data ? formatPhoneDisplay(data.phone) : null;
@@ -38,6 +40,6 @@ export function PhoneRow() {
   if (account && !phone) {
     return <SettingsInfoRow Icon={Mail} tint="muted" label={account.via} value={account.email} />;
   }
-  const value = data ? (phone ?? "Not set") : error ? "Not set" : "…";
+  const value = data ? (phone ?? t("me.phone.notSet")) : error ? t("me.phone.notSet") : "…";
   return <SettingsInfoRow Icon={Phone} tint="muted" label="Phone" value={value} />;
 }

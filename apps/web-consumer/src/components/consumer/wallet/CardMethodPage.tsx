@@ -11,12 +11,14 @@ import { goBack } from "@/lib/navigate";
 import { href } from "@/lib/routes/href";
 import { CardBody } from "./MethodSheet";
 import { useWallet } from "./use-wallet";
+import { useT } from "@/i18n/useT";
 
 /** /wallet/cards/<id> — one saved card (MESITA-4112). Remove goes back to
  *  Payment methods, its opener since MESITA-4526. */
 export function CardMethodPage({ cardId }: { cardId: string }) {
   const router = useRouter();
   const getSupabase = useLazyBrowserSupabase();
+  const t = useT();
   const { wallet, failed, reread } = useWallet({ withCards: true });
   const [gone, setGone] = useState(false);
   const card = (wallet?.cards ?? []).find((c) => c.id === cardId) ?? null;
@@ -24,13 +26,13 @@ export function CardMethodPage({ cardId }: { cardId: string }) {
   async function remove(saved: SavedCard) {
     try {
       await apiRemoveCard(getSupabase(), saved.id);
-      toast.success("Card removed.");
+      toast.success(t("me.methods.removed"));
       setGone(true);
       reread();
       goBack(router, href("meMethods"));
     } catch (err) {
       const code = err instanceof EFError ? err.code : null;
-      toast.error((code && CARD_REFUSAL[code]) || "Something went wrong. Try again.");
+      toast.error((code && CARD_REFUSAL[code]) || t("me.generic"));
     }
   }
 
@@ -41,16 +43,16 @@ export function CardMethodPage({ cardId }: { cardId: string }) {
     <Screen title={card ? `•••• ${card.last4}` : "Card"} paper scrolls>
       <div className="px-4 pt-5 pb-8">
         {card ? <CardBody card={card} onRemove={remove} /> : null}
-        {missing ? <p className="text-muted-foreground text-sm">This card is not on your account.</p> : null}
+        {missing ? <p className="text-muted-foreground text-sm">{t("me.methods.notOnAccount")}</p> : null}
         {unread ? (
           <div className="border-border bg-card flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm">
-            <span>Couldn&apos;t load your card.</span>
+            <span>{t("me.methods.cardFailed")}</span>
             <button type="button" className="font-semibold underline" onClick={reread}>
               Retry
             </button>
           </div>
         ) : null}
-        {!wallet && !failed ? <p className="text-muted-foreground text-sm">Opening your card…</p> : null}
+        {!wallet && !failed ? <p className="text-muted-foreground text-sm">{t("me.methods.opening")}</p> : null}
       </div>
     </Screen>
   );

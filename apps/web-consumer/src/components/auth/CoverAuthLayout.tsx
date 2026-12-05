@@ -56,9 +56,9 @@ export function CoverAuthLayout({
   children,
   footer,
 }: {
-  headline: string;
+  headline: React.ReactNode;
   /** The line under the headline (the Pay QR door names its place). */
-  title?: string;
+  title?: React.ReactNode;
   /** The line when there is no title. */
   subtitle?: string;
   children: React.ReactNode;

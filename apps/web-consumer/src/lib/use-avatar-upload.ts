@@ -10,9 +10,12 @@ import { uploadConsumerAvatar, validateAvatarFile } from "@/lib/avatar-upload";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
 import { errMsg } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
 
 export function useAvatarUpload() {
   const getSupabase = useLazyBrowserSupabase();
+  // Its toasts in the guest's language (MESITA-5819).
+  const t = useT();
   const [uploading, setUploading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
@@ -21,7 +24,7 @@ export function useAvatarUpload() {
       if (!file || uploading) return;
       const invalid = validateAvatarFile(file);
       if (invalid) {
-        toast(invalid);
+        toast(t(`me.photo.${invalid.key}`, invalid.values));
         return;
       }
       const preview = URL.createObjectURL(file);
@@ -30,19 +33,19 @@ export function useAvatarUpload() {
       try {
         const supabase = getSupabase();
         const { data, error } = await supabase.auth.getUser();
-        if (error || !data.user) throw new Error("Sign in again to change your photo.");
+        if (error || !data.user) throw new Error(t("me.photo.signInAgain"));
         const publicUrl = await uploadConsumerAvatar(supabase, data.user.id, file);
         await apiUpdateConsumerProfile(supabase, { avatar_url: publicUrl });
-        toast("Photo updated.");
+        toast(t("me.photo.updated"));
       } catch (e) {
-        toast(errMsg(e, "Couldn't upload your photo."));
+        toast(errMsg(e, t("me.photo.uploadFailed")));
       } finally {
         setPreviewUrl(null);
         URL.revokeObjectURL(preview);
         setUploading(false);
       }
     },
-    [getSupabase, uploading],
+    [getSupabase, uploading, t],
   );
 
   return { pick, uploading, previewUrl };

@@ -12,12 +12,7 @@ import { InstagramStatusMark } from "@/components/consumer/InstagramStatusMark";
 import { MeScreen } from "@/components/consumer/me/MeScreen";
 import { InstagramHandleField } from "@/components/consumer/me/InstagramHandleField";
 import { IconChip, ME_BUTTON_CLASS, SettingsGroup } from "@/components/consumer/me/settings-rows";
-import {
-  INSTAGRAM_PHOTO_LABEL,
-  INSTAGRAM_PHOTO_LINE,
-  PHOTO_ASK_ACKNOWLEDGE,
-  PHOTO_ASK_POINTS,
-} from "@/lib/instagram-photo-copy";
+import { INSTAGRAM_PHOTO_LABEL } from "@/lib/instagram-photo-copy";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { EFError } from "@/lib/api/_invoke";
 import {
@@ -41,6 +36,7 @@ import { PROFILE_KEY, writeCached } from "@/lib/screen-cache";
 import { signHref } from "@/lib/anonymous";
 import { useViewer } from "@/lib/identity-context";
 import { useConsumerProfile } from "@/lib/use-consumer-profile";
+import { useT } from "@/i18n/useT";
 
 // ME › INSTAGRAM, OPEN TO EVERY GUEST from the Me grid (MESITA-5223). JUST
 // A HANDLE (Pato, 2026-11-30, MESITA-5296: "everyone can have an instagram
@@ -53,7 +49,13 @@ import { useConsumerProfile } from "@/lib/use-consumer-profile";
 // never takes the current picture down (MESITA-4349). The server decides
 // what its sub-line says (instagram_photo_state).
 
-const ADD_LINE = "Add your Instagram username. It shows in Social only if you choose Public + Instagram.";
+// IN THE GUEST'S LANGUAGE (MESITA-5819): every explanation, hint and error
+// below is `me.instagram.*` of the catalogs (the photo lines are
+// lib/instagram-photo-copy.ts's English, keyed by the same state); buttons,
+// panel titles and Verified / Not verified stay English.
+
+/** The number of points the photo question lists (`me.instagram.ask.N`). */
+const PHOTO_ASK_POINT_COUNT = 4;
 
 const DM_POLL_MS = 3_000;
 
@@ -142,8 +144,10 @@ function PhotoButton({ profile }: { profile: ConsumerProfile }) {
   const [asking, setAsking] = useState(false);
   // The guest says the account is theirs before anything is copied.
   const [owned, setOwned] = useState(false);
+  const t = useT();
   const handle = profile.instagram_handle ?? "";
-  const line = INSTAGRAM_PHOTO_LINE[profile.instagram_photo_state ?? "not_live"];
+  const state = profile.instagram_photo_state ?? "not_live";
+  const line = state === "off" ? "" : t(`me.instagram.photoLine.${state}`);
 
   async function use() {
     if (busy) return;
@@ -152,10 +156,10 @@ function PhotoButton({ profile }: { profile: ConsumerProfile }) {
       await apiUpdateConsumerProfile(supabase, { use_instagram_photo: true });
       setAsking(false);
       await reload();
-      toast.success("Copying your Instagram photo. It shows in a minute.");
+      toast.success(t("me.instagram.copying"));
     } catch (err) {
       setAsking(false);
-      toast.error(errMsg(err, "Couldn't save. Try again."));
+      toast.error(errMsg(err, t("me.instagram.saveFailed")));
     } finally {
       setBusy(false);
     }
@@ -181,10 +185,10 @@ function PhotoButton({ profile }: { profile: ConsumerProfile }) {
       </div>
       <LocalDialog open={asking} onClose={() => !busy && setAsking(false)} ariaLabel="Use your Instagram photo?">
         <div className={SHEET_BODY_CLASS} data-instagram-photo-ask>
-          <h2 className={SHEET_TITLE_CLASS}>Use your Instagram photo?</h2>
+          <h2 className={SHEET_TITLE_CLASS}>{t("me.instagram.askTitle")}</h2>
           <ul className="text-muted-foreground type-body mt-2 flex list-disc flex-col gap-1 pl-5 leading-snug">
-            {PHOTO_ASK_POINTS(handle).map((point) => (
-              <li key={point}>{point}</li>
+            {Array.from({ length: PHOTO_ASK_POINT_COUNT }, (_, i) => (
+              <li key={i}>{t(`me.instagram.ask.${i}`, { handle })}</li>
             ))}
           </ul>
           <label className="text-foreground type-body mt-4 flex cursor-pointer items-start gap-3 leading-snug">
@@ -195,7 +199,7 @@ function PhotoButton({ profile }: { profile: ConsumerProfile }) {
               className="accent-foreground mt-0.5 h-5 w-5 shrink-0"
               data-instagram-photo-own
             />
-            <span>{PHOTO_ASK_ACKNOWLEDGE(handle)}</span>
+            <span>{t("me.instagram.acknowledge", { handle })}</span>
           </label>
           <div className="mt-4 flex gap-2">
             <button type="button" onClick={() => setAsking(false)} disabled={busy} className={SHEET_CANCEL_BUTTON_CLASS}>
@@ -225,6 +229,7 @@ function HandleForm({ current, onDone }: { current: string | null; onDone: () =>
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
+  const t = useT();
   const handle = normalizeInstagramHandle(raw);
 
   async function save(e: FormEvent) {
@@ -237,7 +242,7 @@ function HandleForm({ current, onDone }: { current: string | null; onDone: () =>
       await reload();
       onDone();
     } catch (err) {
-      setFailed(errMsg(err, "Couldn't save. Try again."));
+      setFailed(errMsg(err, t("me.instagram.saveFailed")));
     } finally {
       setBusy(false);
     }
@@ -246,7 +251,7 @@ function HandleForm({ current, onDone }: { current: string | null; onDone: () =>
   return (
     <SettingsGroup title="Your Instagram">
       <form onSubmit={(e) => void save(e)} className="flex flex-col gap-3 px-4 pt-1 pb-4" noValidate data-instagram-form>
-        {!current && <p className="text-muted-foreground text-sm">{ADD_LINE}</p>}
+        {!current && <p className="text-muted-foreground text-sm">{t("me.instagram.addLine")}</p>}
         <InstagramHandleField
           id="me-instagram"
           value={raw}
@@ -257,7 +262,7 @@ function HandleForm({ current, onDone }: { current: string | null; onDone: () =>
         />
         {current && (
           <p className="text-muted-foreground type-label">
-            A new handle starts Not verified. @{current} is removed.
+            {t("me.instagram.newHandle", { handle: current })}
           </p>
         )}
         {failed && (
@@ -284,7 +289,7 @@ function HandleForm({ current, onDone }: { current: string | null; onDone: () =>
             </button>
           </div>
         )}
-        <p className="text-muted-foreground type-label text-center">We never ask for your Instagram password.</p>
+        <p className="text-muted-foreground type-label text-center">{t("me.instagram.noPassword")}</p>
       </form>
       {current && <RemoveDialog open={removing} handle={current} onClose={() => setRemoving(false)} />}
     </SettingsGroup>
@@ -305,6 +310,7 @@ function VerifyCard({ profile, handle, onEdit }: { profile: ConsumerProfile; han
   const [sent, setSent] = useState(false);
   const [problem, setProblem] = useState<"wrong_account" | "expired" | "failed" | null>(null);
   const verified = Boolean(profile.instagram_proved_at);
+  const t = useT();
 
   useEffect(() => {
     let cancelled = false;
@@ -329,7 +335,7 @@ function VerifyCard({ profile, handle, onEdit }: { profile: ConsumerProfile; han
         const status = await apiInstagramDmStatus(supabase);
         if (cancelled) return;
         if (dmVerified(status, claim.handle)) {
-          toast.success(`@${claim.handle} is verified`);
+          toast.success(t("me.instagram.verified", { handle: claim.handle }));
           setClaim(null);
           await reload();
           return;
@@ -410,8 +416,8 @@ function VerifyCard({ profile, handle, onEdit }: { profile: ConsumerProfile; han
               onClick={() => {
                 setSent(true);
                 navigator.clipboard.writeText(claim.code).then(
-                  () => toast("Code copied"),
-                  () => toast("Couldn't copy. Type it in instead."),
+                  () => toast(t("me.instagram.codeCopied")),
+                  () => toast(t("me.instagram.copyFailed")),
                 );
               }}
               aria-label={`Your code ${claim.code}, tap to copy`}
@@ -422,7 +428,7 @@ function VerifyCard({ profile, handle, onEdit }: { profile: ConsumerProfile; han
               <Copy className="h-4 w-4" aria-hidden />
             </button>
             <p className="text-muted-foreground type-label">
-              Paste it in a message to @{claim.account}, from @{claim.handle}. It works once and lasts 15 minutes.
+              {t("me.instagram.pasteCode", { account: claim.account, handle: claim.handle })}
             </p>
             <a
               href={claim.link}
@@ -441,7 +447,7 @@ function VerifyCard({ profile, handle, onEdit }: { profile: ConsumerProfile; han
             {sent && problem !== "wrong_account" && (
               <p className="text-muted-foreground type-label flex items-center justify-center gap-2" aria-live="polite">
                 <Spinner size="sm" />
-                Waiting for your message…
+                {t("me.instagram.waiting")}
               </p>
             )}
           </>
@@ -461,7 +467,7 @@ function VerifyCard({ profile, handle, onEdit }: { profile: ConsumerProfile; han
             )}
             {channel && !live && (
               <p className="text-muted-foreground type-label text-center" data-instagram-verify-off>
-                Verification isn&apos;t available yet. Your handle is saved.
+                {t("me.instagram.verifyOff")}
               </p>
             )}
           </>
@@ -471,10 +477,10 @@ function VerifyCard({ profile, handle, onEdit }: { profile: ConsumerProfile; han
           {problem && (
             <p className="text-destructive type-label" data-instagram-verify-problem={problem}>
               {problem === "wrong_account"
-                ? `That message came from a different account. Send the code from @${handle}, or edit your handle.`
+                ? t("me.instagram.wrongAccount", { handle })
                 : problem === "expired"
-                  ? "That code expired. Get a new one to try again."
-                  : "Couldn't get a code. Try again."}
+                  ? t("me.instagram.codeExpired")
+                  : t("me.instagram.codeFailed")}
             </p>
           )}
         </div>
@@ -487,6 +493,7 @@ function RemoveDialog({ open, handle, onClose }: { open: boolean; handle: string
   const supabase = useBrowserSupabase();
   const reload = useReload();
   const [busy, setBusy] = useState(false);
+  const t = useT();
 
   async function remove() {
     if (busy) return;
@@ -495,7 +502,7 @@ function RemoveDialog({ open, handle, onClose }: { open: boolean; handle: string
       await apiDisconnectInstagram(supabase);
       await reload();
     } catch (err) {
-      toast.error(errMsg(err, "Couldn't remove it. Try again."));
+      toast.error(errMsg(err, t("me.instagram.removeFailed")));
       setBusy(false);
     }
   }
@@ -503,9 +510,9 @@ function RemoveDialog({ open, handle, onClose }: { open: boolean; handle: string
   return (
     <LocalDialog open={open} onClose={onClose} ariaLabel="Remove Instagram">
       <div className={SHEET_BODY_CLASS}>
-        <h2 className={SHEET_TITLE_CLASS}>Remove @{handle}?</h2>
+        <h2 className={SHEET_TITLE_CLASS}>{t("me.instagram.removeTitle", { handle })}</h2>
         <p className="text-muted-foreground type-body mt-2 leading-snug">
-          Its verification goes. A picture that came from Instagram goes too.
+          {t("me.instagram.removeBody")}
         </p>
         <div className="mt-4 flex gap-2">
           <button type="button" onClick={onClose} className={SHEET_CANCEL_BUTTON_CLASS}>

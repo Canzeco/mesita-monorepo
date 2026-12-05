@@ -11,6 +11,7 @@ import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { ME_BUTTON_CLASS } from "./settings-rows";
 import { cn, errMsg } from "@/lib/utils";
 import { PhonePill, PhoneVerify } from "./PhoneVerify";
+import { useT } from "@/i18n/useT";
 
 // THE PHONE ON ME › PROFILE (MESITA-5295, Pato 2026-11-30: "phone number
 // stays in profile. its a non mandatory field"). Verified / Not verified,
@@ -30,6 +31,7 @@ const QUIET_BUTTON = cn(ME_BUTTON_CLASS, "bg-muted text-foreground hover:bg-mute
 
 export function PhoneCard({ profile }: { profile: ConsumerProfile }) {
   const getSupabase = useLazyBrowserSupabase();
+  const t = useT();
   const phone = profile.phone?.trim() || null;
   const verified = profile.phone_verified === true;
   const [mode, setMode] = useState<"view" | "open" | "edit" | "verify">("view");
@@ -45,7 +47,7 @@ export function PhoneCard({ profile }: { profile: ConsumerProfile }) {
       await apiUpdateConsumerProfile(getSupabase(), { phone: next });
       return true;
     } catch (err) {
-      setError(errMsg(err, "Couldn't save your phone."));
+      setError(errMsg(err, t("me.phone.saveFailed")));
       return false;
     } finally {
       setBusy(false);
@@ -54,7 +56,7 @@ export function PhoneCard({ profile }: { profile: ConsumerProfile }) {
 
   const saveNew = async () => {
     const parsed = parsePhone(countryCode, localPhone);
-    if (!parsed.ok) return setError(parsed.error);
+    if (!parsed.ok) return setError(t(`signIn.phone.${parsed.code}`, parsed.values));
     if (await write(parsed.e164)) {
       setLocalPhone("");
       setMode(parsed.e164 === phone && verified ? "view" : "verify");

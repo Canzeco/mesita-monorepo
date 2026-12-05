@@ -20,13 +20,17 @@ import {
 // and came back here as Soon (MESITA-3976, Pato: "I don't really want an MCP
 // rn. just leave it as soon in the pro plan").
 
+// IN THE GUEST'S LANGUAGE (MESITA-5819): a perk is its catalog key and
+// count (`me.plan.*`), read where it is drawn; the plan's name and its price
+// stay as they are.
 export type PlanRowWords = {
   title: string;
   /** The price line. */
   price: string;
-  /** The one capability. */
-  perk: string;
-  /** Perks not built yet, each with a Soon mark: [big word, the rest]. */
+  /** The one capability: its catalog key and the number it counts. */
+  perk: { key: string; count: number };
+  /** Perks not built yet, each with a Soon mark: [big word, the rest], as
+   *  catalog keys. */
   soonPerks?: ReadonlyArray<readonly [string, string]>;
 };
 
@@ -47,7 +51,7 @@ export const PLAN_ROWS: Record<GuestPlan, PlanRowWords> = {
     // "US$0", not "Free" twice on one row (MESITA-4359, decision 7A); built,
     // never typed, like Pro's (class-plan.test.tsx bars a typed price).
     price: dollars(0),
-    perk: `${FREE_RESERVATIONS_PER_MONTH} reservations per month`,
+    perk: { key: "me.plan.reservationsPerMonth", count: FREE_RESERVATIONS_PER_MONTH },
   },
   premium: {
     title: "Mesita One",
@@ -55,15 +59,15 @@ export const PLAN_ROWS: Record<GuestPlan, PlanRowWords> = {
     // No "Max" since MESITA-4359 (11A); "reservations per month", not
     // "reservation tickets a month", since MESITA-4388 (Pato: "simple
     // language. reservations per month").
-    perk: `${PRO_RESERVATIONS_PER_MONTH} reservations per month`,
+    perk: { key: "me.plan.reservationsPerMonth", count: PRO_RESERVATIONS_PER_MONTH },
     // Better prepay rates in place of MCP (Pato, 2026-11-26, MESITA-5007:
     // "write better prepay rates as fake perk"): nothing grants it yet, so
     // it keeps the Soon mark MCP had. The MCP connector is back beside it,
     // also Soon (Pato, 2026-11-28, MESITA-5135: "both keep better prepayment
     // rates as Soon; and also MCP connector as Soon").
     soonPerks: [
-      ["Better", "prepay rates"],
-      ["MCP", "connector"],
+      ["me.plan.soon.prepayBig", "me.plan.soon.prepayRest"],
+      ["me.plan.soon.mcpBig", "me.plan.soon.mcpRest"],
     ],
   },
 };

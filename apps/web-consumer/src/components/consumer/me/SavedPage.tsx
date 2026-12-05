@@ -18,6 +18,7 @@ import { useCardSaveShare } from "@/lib/use-card-save-share";
 import { useLiveReservations } from "@/lib/use-live-reservations";
 import { useOpenGooglePlace } from "@/lib/use-open-google-place";
 import { useUserLocation } from "@/lib/use-user-location";
+import { useT } from "@/i18n/useT";
 
 /**
  * ME › SAVED, ITS OWN PAGE (Pato, 2026-12-01, MESITA-5373: "when i click
@@ -31,6 +32,8 @@ export function SavedPage() {
   const tables = useLiveReservations();
   const coords = useUserLocation();
   const openGooglePlace = useOpenGooglePlace();
+  // Home's Saved row says the same (MESITA-5818), so one sentence serves both.
+  const t = useT();
 
   const saved = hydrated
     ? savedPlaceList(savedIds, readSavedPlacePreviews<Place>())
@@ -48,8 +51,8 @@ export function SavedPage() {
       ) : saved.length === 0 ? (
         <EmptyState
           icon={Heart}
-          title="Nothing saved yet"
-          description="Tap the heart on a place and it lands here."
+          title={t("home.catalog.savedEmptyTitle")}
+          description={t("home.catalog.savedEmptyLine")}
         />
       ) : (
         <ul role="list" aria-label={SAVED_LABEL} className={ROW_LIST}>

@@ -1,11 +1,15 @@
+"use client";
+
+import type { TFunction } from "i18next";
+import { Trans } from "react-i18next";
 import { PushLink } from "@/components/consumer/nav/PushLink";
-import { useT } from "@/i18n/useT";
 import type { ConsumerNotification } from "@/lib/api/notifications";
 import { money } from "@/lib/api/wallet";
 import { isRouteId } from "@/lib/routes/map";
 import { href as hrefTo } from "@/lib/routes/href";
 import { timeAgo } from "@/lib/time-ago";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
 
 // The kinds a booking writes.
 export const RESERVATION_KINDS: ReadonlySet<string> = new Set([
@@ -29,14 +33,15 @@ export const BILL_PAID_KIND = "bill_paid";
 // ticket and writes one per bill.
 export const TICKET_ENDED_KIND = "ticket_ended";
 
-/** Why a ticket_ended row's ticket ended (MESITA-5236): `ended` is waiter,
- *  timer or left; rows from before it carry only `left`. The line reads
- *  "Your ticket at {place} ended: {this}". */
-export function ticketEndedReason(payload: unknown): string {
+/** Why a ticket_ended row's ticket ended (MESITA-5236), as its catalog key
+ *  under `me.notifications.ended`: `ended` is waiter, timer or left; rows
+ *  from before it carry only `left`. The line reads "Your ticket at {place}
+ *  ended: {this}". */
+export function ticketEndedReason(payload: unknown): "waiter" | "timer" | "guestLeft" | "waiterLeft" {
   const ended = payloadString(payload, "ended");
-  if (ended === "waiter") return "your waiter cancelled";
-  if (ended === "timer") return "time ran out";
-  return payloadString(payload, "left") === "guest" ? "you left before paying" : "your waiter left";
+  if (ended === "waiter") return "waiter";
+  if (ended === "timer") return "timer";
+  return payloadString(payload, "left") === "guest" ? "guestLeft" : "waiterLeft";
 }
 
 // Every kind Me › Notifications renders (NotificationsClient filters on this
@@ -64,73 +69,78 @@ function payloadNumber(payload: unknown, key: string): number | null {
   return typeof v === "number" && Number.isFinite(v) ? v : null;
 }
 
-/** A credit_ready row's line: "MX$550 is ready to spend". */
-function creditReadyLabel(payload: unknown): string {
-  const cents = payloadNumber(payload, "amount_cents");
-  const currency = payloadString(payload, "currency");
-  return cents !== null && cents > 0 && currency
-    ? `${money(cents, currency)} is ready to spend`
-    : "Your credit is ready to spend";
-}
-
 /** How long until a bonus lands, from the minutes the row stored at credit:
- *  "in 3 hours", "in 1 hour", "in 20 minutes". */
-function bonusWait(minutes: number | null): string {
-  if (minutes === null) return "soon";
-  if (minutes <= 0) return "now";
-  if (minutes < 60) return `in ${minutes} minute${minutes === 1 ? "" : "s"}`;
-  const hours = Math.round(minutes / 60);
-  return `in ${hours} hour${hours === 1 ? "" : "s"}`;
+ *  "in 3 hours", "in 1 hour", "in 20 minutes", in the guest's language. */
+function bonusWait(t: TFunction, minutes: number | null): string {
+  if (minutes === null) return t("me.notifications.wait.soon");
+  if (minutes <= 0) return t("me.notifications.wait.now");
+  if (minutes < 60) return t("me.notifications.wait.minutes", { count: minutes });
+  return t("me.notifications.wait.hours", { count: Math.round(minutes / 60) });
 }
 
-/** A credit_arrived row's words around the place (MESITA-5757):
- *  "MX$1,000 in credits at" · place · ". Bonus of MX$150 in 3 hours." A
- *  purchase with no bonus says the first part only. */
-export function creditArrivedWords(payload: unknown): { before: string; after: string } {
+/** The outcomes the writer (_shared/reservations/reservation-notification.ts)
+ *  records, each a sentence of `me.notifications.outcome` that starts with
+ *  the place's name ("Taquería Orinoco confirmed your table."). */
+const OUTCOMES: ReadonlySet<string> = new Set([
+  "made",
+  "confirmed",
+  "declined",
+  "counter_offer",
+  "change_proposed",
+  "unreachable",
+  "unresolved",
+  "place_cancelled",
+]);
+
+/** One row's sentence in the guest's language (MESITA-5819): its catalog
+ *  key and values, the place's name marked `<place>` so a language may put
+ *  it anywhere. Amounts are moneyLabel's, as the push writes them. */
+export function notificationSentence(
+  n: Pick<ConsumerNotification, "kind" | "payload">,
+  t: TFunction,
+): { key: string; values: Record<string, string>; bonus: string | null } {
+  const payload = n.payload;
   const cents = payloadNumber(payload, "amount_cents");
-  const bonus = payloadNumber(payload, "bonus_cents");
   const currency = payloadString(payload, "currency");
-  const before = cents !== null && cents > 0 && currency ? `${money(cents, currency)} in credits at` : "Your credits arrived at";
-  const after = bonus !== null && bonus > 0 && currency
-    ? `. Bonus of ${money(bonus, currency)} ${bonusWait(payloadNumber(payload, "bonus_wait_minutes"))}.`
-    : ".";
-  return { before, after };
-}
-
-/** A bill_paid row's amount, "MX$1,150", the payload's whole cents in its
- *  currency (MESITA-5809): null when the row names no amount. The phone's
- *  twin is apps/mobile-consumer/src/features/notifications/copy.ts. */
-export function billPaidAmount(payload: unknown): string | null {
-  const cents = payloadNumber(payload, "amount_cents");
-  const currency = payloadString(payload, "currency");
-  return cents !== null && cents > 0 && currency ? money(cents, currency) : null;
-}
-
-// What the place answered, in the guest's words. The writer
-// (_shared/reservations/reservation-notification.ts) records one of these outcomes.
-/** What the place did, as the end of a sentence that starts with its name
- *  ("Taquería Orinoco confirmed your table."). */
-function outcomeSentence(outcome: string | null): string {
-  switch (outcome) {
-    case "made":
-      return "is being asked for your table.";
-    case "confirmed":
-      return "confirmed your table.";
-    case "declined":
-      return "couldn't take your table.";
-    case "counter_offer":
-      return "offered another time.";
-    case "change_proposed":
-      return "asked to change your table.";
-    case "unreachable":
-      return "didn't answer when Mesita called.";
-    case "unresolved":
-      return "didn't confirm your table yet.";
-    case "place_cancelled":
-      return "cancelled your table.";
-    default:
-      return "updated your reservation.";
+  const amount = cents !== null && cents > 0 && currency ? money(cents, currency) : null;
+  if (n.kind === TICKET_ENDED_KIND) {
+    return {
+      key: "me.notifications.ticketEnded",
+      values: { reason: t(`me.notifications.ended.${ticketEndedReason(payload)}`) },
+      bonus: null,
+    };
   }
+  if (n.kind === CREDIT_ARRIVED_KIND) {
+    const bonusCents = payloadNumber(payload, "bonus_cents");
+    const bonus =
+      bonusCents !== null && bonusCents > 0 && currency
+        ? t("me.notifications.arrived.bonus", {
+            bonus: money(bonusCents, currency),
+            wait: bonusWait(t, payloadNumber(payload, "bonus_wait_minutes")),
+          })
+        : null;
+    return amount
+      ? { key: "me.notifications.arrived.amount", values: { amount }, bonus }
+      : { key: "me.notifications.arrived.noAmount", values: {}, bonus };
+  }
+  if (n.kind === BILL_PAID_KIND) {
+    // "{place} · MX$1,150 paid." The phone's twin is
+    // apps/mobile-consumer/src/features/notifications/copy.ts.
+    return amount
+      ? { key: "me.notifications.paid.amount", values: { amount }, bonus: null }
+      : { key: "me.notifications.paid.noAmount", values: {}, bonus: null };
+  }
+  if (n.kind === CREDIT_READY_KIND) {
+    return amount
+      ? { key: "me.notifications.ready.amount", values: { amount }, bonus: null }
+      : { key: "me.notifications.ready.noAmount", values: {}, bonus: null };
+  }
+  const outcome = payloadString(payload, "outcome");
+  return {
+    key: `me.notifications.outcome.${outcome && OUTCOMES.has(outcome) ? outcome : "other"}`,
+    values: {},
+    bonus: null,
+  };
 }
 
 /** A notification, THE INSTAGRAM WAY (MESITA-4000, Pato: "check Instagram
@@ -143,19 +153,13 @@ function outcomeSentence(outcome: string | null): string {
  *  row with the time on the right until MESITA-4000. */
 export function NotificationRow({ n }: { n: ConsumerNotification }) {
   const t = useT();
-  const arrived = n.kind === CREDIT_ARRIVED_KIND;
-  const credit = n.kind === CREDIT_READY_KIND || arrived;
+  const credit = n.kind === CREDIT_READY_KIND || n.kind === CREDIT_ARRIVED_KIND;
   const placeId = payloadString(n.payload, "place_id");
   const place = payloadString(n.payload, "place_name") ?? "Mesita";
   const photo = payloadString(n.payload, "place_photo_url");
   const ticket = n.kind === TICKET_ENDED_KIND;
   const paid = n.kind === BILL_PAID_KIND;
-  const paidAmount = paid ? billPaidAmount(n.payload) : null;
-  const sentence = paid
-    ? `· ${paidAmount ? t("notifications.billPaid", { amount: paidAmount }) : t("notifications.billPaidNoAmount")}`
-    : credit
-    ? `· ${creditReadyLabel(n.payload)}.`
-    : outcomeSentence(payloadString(n.payload, "outcome"));
+  const sentence = notificationSentence(n, t);
   // A booking row opens its reservation (MESITA-4053, decision 2B: the
   // "Next up" card left Notifications, so "confirmed your table" carries
   // View, as the ready-to-spend rows do).
@@ -186,20 +190,14 @@ export function NotificationRow({ n }: { n: ConsumerNotification }) {
         <span className="bg-muted h-11 w-11 shrink-0 rounded-full" aria-hidden />
       )}
       <p className="min-w-0 flex-1 text-sm leading-snug">
-        {ticket ? (
-          <>
-            Your ticket at <span className="font-semibold">{place}</span> ended: {ticketEndedReason(n.payload)}.
-          </>
-        ) : arrived ? (
-          <>
-            {creditArrivedWords(n.payload).before} <span className="font-semibold">{place}</span>
-            {creditArrivedWords(n.payload).after}
-          </>
-        ) : (
-          <>
-            <span className="font-semibold">{place}</span> {sentence}
-          </>
-        )}{" "}
+        <Trans
+          t={t}
+          i18nKey={sentence.key}
+          values={{ ...sentence.values, place }}
+          tOptions={{ interpolation: { escapeValue: true } }}
+          components={{ place: <span className="font-semibold" /> }}
+        />
+        {sentence.bonus ? ` ${sentence.bonus}` : null}{" "}
         <span className="text-muted-foreground tabular-nums">{when}</span>
       </p>
       {href ? (

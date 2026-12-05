@@ -37,13 +37,22 @@ export type Bill = {
   ended_by?: "guest" | "waiter" | "timer" | null;
   /** The guest said this is not their bill. */
   not_mine?: boolean;
+  /** MESITA-5773: the waiter-code step. off while the flag waiter_codes is
+   *  off (older servers lack it: off); needed, done, or no_codes. */
+  code_step?: CodeStep;
+  /** The matched code's name, once code_step is done. */
+  waiter_name?: string | null;
 };
+
+/** MESITA-5773: where the bill is on the waiter's code. */
+export type CodeStep = "off" | "needed" | "done" | "no_codes";
 /** `server_time`: the server's clock at the read, for the ticket's timer. */
-export type BillRead = { bill: Bill; place: { id: string; name: string | null }; guest_photo: string | null; guest_name?: string | null; guest_age?: number | null; guest_sex?: "female" | "male" | null; server_time?: string;
-  /** MESITA-5271: the place asks "Is this your guest?" before the bill; older servers lack it (Off). */
+export type BillRead = { bill: Bill; place: { id: string; name: string | null }; guest_photo: string | null; guest_name?: string | null; server_time?: string;
+  /** MESITA-5727: every checkout asks "Is this your guest?" (always true). */
   guest_check?: boolean };
 
-export type Refused = { refused: true; code: string; error: string };
+/** `tries_left` on a wrong code (MESITA-5773); `code_step` on code_needed. */
+export type Refused = { refused: true; code: string; error: string; tries_left?: number | null; code_step?: CodeStep };
 
 /** MESITA-5762: the guest started as many checkouts this hour as the limit
  *  allows. Said in the waiter's browser language, English or Spanish. */
@@ -60,7 +69,10 @@ const refused = (data: Record<string, unknown>, fallback: string): Refused => {
   if (code === "checkout_limit") {
     return { refused: true, code, error: checkoutLimitWords(typeof navigator === "undefined" ? undefined : navigator.language) };
   }
-  return { refused: true, code, error: typeof data.error === "string" ? data.error : fallback };
+  const r: Refused = { refused: true, code, error: typeof data.error === "string" ? data.error : fallback };
+  if (typeof data.tries_left === "number") r.tries_left = data.tries_left;
+  if (typeof data.code_step === "string") r.code_step = data.code_step as CodeStep;
+  return r;
 };
 
 async function call<T>(name: string, body: Record<string, unknown>, fallback: string): Promise<T | Refused | "failed"> {
@@ -73,8 +85,9 @@ async function call<T>(name: string, body: Record<string, unknown>, fallback: st
 export type Staff = { place_id: string; staff_token: string };
 const keyed = (s: Staff) => ({ place_id: s.place_id, staff_token: s.staff_token });
 
-/** The staff key, from the guest's QR or a bill (MESITA-4833). No waiter code
- *  since MESITA-5464: the scan is the key. 404 code_gone: the QR expired. */
+/** The staff key, from the guest's QR or a bill (MESITA-4833): the scan is
+ *  the key (MESITA-5464); the waiter's code is checked on the bill
+ *  (checkCode, MESITA-5773). 404 code_gone: the QR expired. */
 export const signIn = (by: { token: string } | { bill_id: string }) =>
   call<{ place: { id: string; name: string | null }; staff_token: string }>("service-sign-in", by, "Couldn't open the bill. Try again.");
 
@@ -148,6 +161,15 @@ export const unreceiveBill = (staff: Staff, bill_id: string) =>
   call<{ outcome: string }>("service-bill-close", { ...keyed(staff), bill_id, action: "unreceive" }, "Couldn't reach Mesita. Tap again.");
 
 /** The ✕ (MESITA-5236): ends the ticket for both sides in every live state.
- *  409 paid | confirming | ended; 503 try_again reads as "failed". */
-export const closeBill = (staff: Staff, bill_id: string, action: "cancel") =>
-  call<{ outcome: string }>("service-bill-close", { ...keyed(staff), bill_id, action }, "Couldn't reach Mesita. Tap again.");
+ *  `reason` (MESITA-5777): why, stored on the ticket; none stores
+ *  waiter_cancelled. 409 paid | confirming | ended; 503 try_again reads as "failed". */
+export type CancelReason = "not_same_person" | "wrong_amount" | "guest_left" | "technical_problem" | "guest_asked" | "other";
+export const closeBill = (staff: Staff, bill_id: string, action: "cancel", reason?: CancelReason) =>
+  call<{ outcome: string }>("service-bill-close", { ...keyed(staff), bill_id, action, ...(reason ? { reason } : {}) }, "Couldn't reach Mesita. Tap again.");
+
+/** The waiter's code on this bill (MESITA-5773, service-bill-code): the
+ *  4 digits, sent once and kept nowhere. ok: the code's name. 409 wrong_code
+ *  (+tries_left) | wrong_code_limit (the checkout ended) | no_codes | ended;
+ *  404 not_available: the flag is off. */
+export const checkCode = (staff: Staff, bill_id: string, code: string) =>
+  call<{ outcome: string; code_step: "done"; waiter_name: string | null }>("service-bill-code", { ...keyed(staff), bill_id, code }, "That code didn't work. Check it and try again.");
