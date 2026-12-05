@@ -212,6 +212,117 @@ Deno.test("refunded: a charge no row names is acknowledged and ignored", async (
   assertEquals(r.body.ignored, "unknown_charge");
 });
 
+// ── MESITA-5609 (money): on a voucher charge that carried Mesita's fee, the
+//    fee the ledger records as returned is the fee Stripe returned. The
+//    refund RPC no longer works out a share for such a row (pgTAP:
+//    wallet_fee_returned.test.sql); the receiver reads the charge's
+//    ApplicationFee and writes Stripe's own number. ─────────────────────────
+
+/** pi_f pays one voucher purchase whose charge carried a MX$10 fee. */
+function feeChargeTable(op: FakeOp): FakeResult {
+  if (op.table === "wallet_purchases" && op.kind === "select" && op.filters.stripe_payment_intent_id === "pi_f") {
+    return op.single
+      ? { data: { id: PURCHASE } }
+      : { data: [{ id: PURCHASE, amount_cents: 20000, voucher: "voucher_200", application_fee_cents: 1000, fee_collected: "application_fee", currency: "mxn" }] };
+  }
+  if (op.table === "wallet_payments" && op.kind === "select") return { data: null };
+  return accountTable(true)(op);
+}
+
+/** Stripe: the ApplicationFee on Mesita's own account (no Stripe-Account),
+ *  everything else on the place's. */
+function feeStripe(feeReturned: number, charge?: Record<string, unknown>, calls: string[] = []): StripeCall {
+  return (_m, path, _p, opts) => {
+    calls.push(path);
+    if (path === "application_fees/fee_f") {
+      assertEquals(opts?.stripeAccount, undefined);
+      return Promise.resolve({ id: "fee_f", amount: 1000, amount_refunded: feeReturned, currency: "mxn" });
+    }
+    assertEquals(opts?.stripeAccount, ACCT);
+    if (path.startsWith("charges/") && charge) return Promise.resolve(charge);
+    return Promise.reject(new Error(`unexpected ${path}`));
+  };
+}
+
+Deno.test("fee: a refund made on the place's own Stripe account returned no application fee, so none is recorded", async () => {
+  const fake = fakeAdmin({ table: feeChargeTable, rpc: refundOk });
+  const calls: string[] = [];
+  const r = await handleConnectEvent(
+    { admin: fake.client, stripe: feeStripe(0, undefined, calls), livemode: false },
+    event("charge.refunded", { id: "ch_f", payment_intent: "pi_f", amount: 20000, amount_refunded: 20000, currency: "mxn", application_fee: "fee_f" }),
+  );
+  assertEquals(r, { status: 200, body: { ok: true, purchase_id: PURCHASE, outcome: "applied", status: "refunded", fee_returned_cents: 0 } });
+  // The money is refunded on the ledger; the fee is read at Stripe and stays kept.
+  assertEquals(fake.rpcs, [{ name: "wallet_refund_purchase", args: { p_purchase_id: PURCHASE, p_amount_refunded: 20000 } }]);
+  assertEquals(calls, ["application_fees/fee_f"]);
+});
+
+Deno.test("fee: Mesita's own refund returned its share of the fee, and the row records exactly what Stripe says", async () => {
+  const fake = fakeAdmin({ table: feeChargeTable, rpc: refundOk });
+  const r = await handleConnectEvent(
+    { admin: fake.client, stripe: feeStripe(250), livemode: false },
+    event("charge.refunded", { id: "ch_f", payment_intent: "pi_f", amount: 20000, amount_refunded: 5000, currency: "mxn", application_fee: "fee_f" }),
+  );
+  assertEquals(r.body.fee_returned_cents, 250);
+  assertEquals(fake.rpcs, [
+    { name: "wallet_refund_purchase", args: { p_purchase_id: PURCHASE, p_amount_refunded: 5000 } },
+    { name: "wallet_fee_returned", args: { p_purchase_id: PURCHASE, p_fee_returned: 250 } },
+  ]);
+});
+
+Deno.test("fee: a lost dispute returns no application fee; the row keeps what Stripe returned before it, never the disputed share", async () => {
+  const lost = dispute("lost", { charge: "ch_f", payment_intent: "pi_f", amount: 20000 });
+  const charge = { id: "ch_f", amount: 20000, amount_refunded: 0, currency: "mxn", payment_intent: "pi_f", application_fee: "fee_f" };
+  const fake = fakeAdmin({ table: feeChargeTable, rpc: holdRpc });
+  const calls: string[] = [];
+  const r = await handleConnectEvent({ admin: fake.client, stripe: feeStripe(0, charge, calls), livemode: false }, event("charge.dispute.closed", lost));
+  assertEquals(r.body, { ok: true, purchase_id: PURCHASE, outcome: "applied", status: "refunded", reason: "dispute_lost", fee_returned_cents: 0 });
+  assertEquals(fake.rpcs.map((c) => c.name), ["wallet_refund_purchase", "wallet_dispute_hold_close"]);
+  assertEquals(calls, ["charges/ch_f", "application_fees/fee_f"]);
+
+  // MX$50 was refunded by Mesita first (fee share MX$2.50 returned), then the rest was lost.
+  const fake2 = fakeAdmin({ table: feeChargeTable, rpc: holdRpc });
+  await handleConnectEvent(
+    { admin: fake2.client, stripe: feeStripe(250, { ...charge, amount_refunded: 5000 }), livemode: false },
+    event("charge.dispute.closed", dispute("lost", { charge: "ch_f", payment_intent: "pi_f", amount: 15000 })),
+  );
+  assertEquals(fake2.rpcs.map((c) => [c.name, c.args.p_amount_refunded ?? c.args.p_fee_returned ?? null]), [
+    ["wallet_refund_purchase", 20000],
+    ["wallet_fee_returned", 250],
+    ["wallet_dispute_hold_close", null],
+  ]);
+});
+
+Deno.test("fee: a fee read that fails answers 500 and forgets the event; Stripe's retry records it though the refund is already applied", async () => {
+  let down = true;
+  const stripe: StripeCall = (_m, path) => {
+    if (down) return Promise.reject(new Error("stripe down"));
+    return Promise.resolve({ id: path, amount: 1000, amount_refunded: 1000, currency: "mxn" });
+  };
+  const fake = fakeAdmin({
+    table: feeChargeTable,
+    rpc: (name) => name === "wallet_refund_purchase" && !down ? { data: { ok: true, outcome: "already_applied" } } : refundOk(),
+  });
+  const e = event("charge.refunded", { id: "ch_f", payment_intent: "pi_f", amount: 20000, amount_refunded: 20000, currency: "mxn", application_fee: "fee_f" });
+  const first = await handleConnectEvent({ admin: fake.client, stripe, livemode: false }, e);
+  assertEquals(first.status, 500);
+  assertEquals(fake.ops.filter((o) => o.table === "stripe_connect_events" && o.kind === "delete").length, 1);
+  down = false;
+  const second = await handleConnectEvent({ admin: fake.client, stripe, livemode: false }, e);
+  assertEquals(second.body, { ok: true, purchase_id: PURCHASE, outcome: "already_applied", status: null, fee_returned_cents: 1000 });
+  assertEquals(fake.rpcs.at(-1), { name: "wallet_fee_returned", args: { p_purchase_id: PURCHASE, p_fee_returned: 1000 } });
+});
+
+Deno.test("fee: with collect_fee off a voucher charge has no application fee: no Stripe read, no fee write, the answer as before", async () => {
+  const fake = fakeAdmin({ table: feeChargeTable, rpc: refundOk });
+  const r = await handleConnectEvent(
+    { admin: fake.client, stripe: noStripe, livemode: false },
+    event("charge.refunded", { id: "ch_f", payment_intent: "pi_f", amount: 20000, amount_refunded: 20000, currency: "mxn", application_fee: null }),
+  );
+  assertEquals(r, { status: 200, body: { ok: true, purchase_id: PURCHASE, outcome: "applied", status: "refunded" } });
+  assertEquals(fake.rpcs, [{ name: "wallet_refund_purchase", args: { p_purchase_id: PURCHASE, p_amount_refunded: 20000 } }]);
+});
+
 // ── account.updated ────────────────────────────────────────────────────────
 
 Deno.test("account.updated out of order: the newer event writes the snapshot, an older one after it is ignored", async () => {
