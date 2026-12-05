@@ -21,6 +21,11 @@
 -- true and nobody who ended it. pay_bill_decline is the only writer of
 -- not_mine and it writes status 'cancelled' and ended_by 'guest' in the same
 -- statement. For that row the SQL says Cancelled and billState() In progress.
+--
+-- Not pinned for the same reason: an accepted bill with ending_at set and
+-- neither ended_by nor left_by. pay_bill_end writes ending_at together with
+-- ended_by or left_by. For that row billState() says Cancelled and the
+-- Monitor, which never reads ending_at, leaves the bill out.
 
 begin;
 
