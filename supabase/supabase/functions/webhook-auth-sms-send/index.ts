@@ -11,11 +11,21 @@
 // verifying a number) is sms_type "phone_change": the code goes to the NEW
 // number, user.phone_change; user.phone is the old one, or blank.
 // Response: always 200: {} | { error: { http_code, message } } — Auth shows the message.
+// MESITA-5758: every code first takes a slot of sign_in_codes_per_phone_hour
+// for the number it goes to (Admin › Limits); refused, no SMS and a 429
+// saying when to try again (_shared/consumers/sign-in-code.ts).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { serveJson } from "../_shared/core/http.ts";
-import { readEFEnv } from "../_shared/core/auth.ts";
-import { sendSignInSms, signInPhone, verifyHookSignature } from "../_shared/consumers/sign-in-code.ts";
+import { adminClient, readEFEnv } from "../_shared/core/auth.ts";
+import { limitSubjectHash, limitTake } from "../_shared/core/limits.ts";
+import {
+  deliverSignInCode,
+  hookTargetPhone,
+  sendSignInSms,
+  SIGN_IN_LIMIT_KEY,
+  verifyHookSignature,
+} from "../_shared/consumers/sign-in-code.ts";
 
 // Auth reads a hook's error only from a 200: any other status becomes a bare
 // "Unexpected status code returned from hook" (MESITA-3406). The real status
@@ -25,16 +35,6 @@ function hookError(status: number, message: string): Response {
     status: 200,
     headers: { "Content-Type": "application/json" },
   });
-}
-
-/** Where the code goes: the new number on a phone change, else the account's. */
-function hookTargetPhone(payload: {
-  user?: { phone?: unknown; phone_change?: unknown };
-  sms?: { sms_type?: unknown };
-}): string | null {
-  const changing = signInPhone(payload.user?.phone_change);
-  if (payload.sms?.sms_type === "phone_change" && changing) return changing;
-  return signInPhone(payload.user?.phone) ?? changing;
 }
 
 serveJson("webhook-auth-sms-send", async (req) => {
@@ -60,11 +60,13 @@ serveJson("webhook-auth-sms-send", async (req) => {
   const envRes = readEFEnv();
   if (!envRes.ok) return hookError(500, "Server misconfigured");
 
-  const sms = await sendSignInSms(phone, code);
-  if (!sms.ok) {
-    console.error(JSON.stringify({ fn: "webhook-auth-sms-send", outcome: "sms_failed", error: sms.error }));
-    return hookError(sms.status >= 400 && sms.status < 500 ? 422 : 502, sms.error);
-  }
-  console.log(JSON.stringify({ fn: "webhook-auth-sms-send", outcome: "sent", message_sid: sms.sid }));
+  // MESITA-5758: the number's slot of sign_in_codes_per_phone_hour first.
+  const admin = adminClient(envRes.env);
+  const outcome = await deliverSignInCode(phone, code, {
+    take: async (to) => limitTake(admin, SIGN_IN_LIMIT_KEY, await limitSubjectHash(envRes.env.serviceKey, to)),
+    send: sendSignInSms,
+    log: (line) => (line.outcome === "sent" ? console.log : console.error)(JSON.stringify(line)),
+  });
+  if (!outcome.ok) return hookError(outcome.status, outcome.message);
   return new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } });
 });
