@@ -140,6 +140,23 @@ jobs:
         working-directory: ${{ github.workspace }}/supabase
         run: deno task contract-drops --base HEAD^1 --head HEAD
 
+      # The test suite above judges the tree this run checked out, and a branch
+      # need not be up to date to merge: main can gain the same version after
+      # this run went green, and the cloud then skips the second file as
+      # already applied. So this step fetches main as it is this minute and
+      # refuses an added migration whose version main holds, or one older than
+      # main's newest. When main gains a migration, migration-versions.yml
+      # re-runs this job on every open PR that would now be refused, which
+      # turns its required check red before it can merge on the old green.
+      - name: New migrations are later than everything on main now (MESITA-5636)
+        if: github.event_name == 'pull_request'
+        working-directory: ${{ github.workspace }}/supabase
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_REF"
+          deno task migration-versions --base HEAD^1 --head HEAD --main FETCH_HEAD
+        env:
+          BASE_REF: ${{ github.base_ref }}
+
   # Full type-check of every edge function against its remote (jsr/npm/https)
   # imports. Blocking: the `check` job above resolves the same remote imports,
   # so a registry outage fails CI either way, and a check that sits red on main

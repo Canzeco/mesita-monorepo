@@ -1,0 +1,153 @@
+name: migration versions
+
+# The migration ledger is keyed by version. Two files with one version: the
+# cloud applies the first and skips the second as already applied, with every
+# check green (MESITA-2588). A PR's checks judge the tree they ran on and a
+# branch need not be up to date to merge, so main can gain a PR's version
+# after that PR went green (MESITA-5636: three times in one hour).
+#
+# When main gains a migration this workflow does two things:
+#   · `landed` judges the commit that just landed against the main it landed
+#     on, and the whole tree for a shared version.
+#   · `open-prs` judges every open PR's new migrations against this main and
+#     re-runs the required `deno lint · test` job of each one main now
+#     refuses. That job's "New migrations are later than everything on main
+#     now" step (supabase.yml) fetches main itself, so the re-run goes red and
+#     the PR cannot merge on its old green.
+#
+# NO concurrency group, on purpose: `supabase CI` cancels its push run when
+# the next push arrives, so its version check often never finished on a merge
+# commit. Each run here is a minute and judges its own commit; none is
+# cancelled by a later push.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/supabase/migrations/**"
+      - ".github/workflows/migration-versions.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  landed:
+    name: the landed migration is later than main was
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # HEAD^1 is main before this push: main takes squash merges only.
+          fetch-depth: 2
+
+      - name: Install Deno
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.9.1
+
+      - name: No two migrations on main share a version (MESITA-2588)
+        working-directory: supabase/supabase/functions
+        run: deno test --allow-all _shared/guards/migration-versions.test.ts
+
+      - name: What just landed is later than everything main held (MESITA-5636)
+        if: ${{ !cancelled() }}
+        working-directory: supabase
+        run: deno task migration-versions --base HEAD^1 --head HEAD
+
+  open-prs:
+    name: open PRs are judged against this main
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: write # re-run a PR's check job
+    steps:
+      # main's own script and workflow, never a branch's: this job can re-run
+      # jobs, and only reads each PR's file names.
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Deno
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.9.1
+
+      - name: Re-run the check of every open PR this main refuses
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECK_JOB: deno lint · test
+        run: |
+          set -uo pipefail
+          problems=0
+          gh pr list --state open --base main --limit 500 --json number,headRefOid \
+            --jq '.[] | "\(.number) \(.headRefOid)"' > "$RUNNER_TEMP/prs.txt"
+          while read -r pr sha <&3; do
+            # refs/pull/<n>/merge is GitHub's merge of the PR into main; its
+            # first parent is the main it was made on, so the diff is exactly
+            # what the PR adds, however stale that main is. A PR that
+            # conflicts with main has no usable merge ref and cannot merge.
+            if ! git fetch --quiet --no-tags --depth=2 --filter=blob:none origin "refs/pull/$pr/merge" 2>/dev/null; then
+              echo "#$pr: no merge ref (it conflicts with main, so it cannot merge as it is)"
+              continue
+            fi
+            merge=$(git rev-parse FETCH_HEAD)
+            out=$(cd supabase && deno task -q migration-versions --base "$merge^1" --head "$merge" --main HEAD 2>&1)
+            code=$?
+            if [ "$code" -eq 0 ]; then continue; fi
+            if [ "$code" -ne 1 ]; then
+              echo "::warning::#$pr could not be judged: $out"
+              problems=1
+              continue
+            fi
+            echo "#$pr is refused by this main:"
+            echo "$out" | grep -v '^::error'
+            {
+              echo "### #$pr"
+              echo '```'
+              echo "$out" | grep -v '^::error'
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+
+            run=$(gh run list --workflow supabase.yml --event pull_request --commit "$sha" --limit 1 \
+              --json databaseId,status --jq '.[0] | select(. != null) | "\(.databaseId) \(.status)"')
+            if [ -z "$run" ]; then
+              echo "#$pr: supabase CI has not started on $sha; its first run fetches this main itself"
+              continue
+            fi
+            id=${run%% *}
+            status=${run##* }
+            if [ "$status" != "completed" ]; then
+              # In flight: its version step may already have passed against
+              # the old main while a slower job of the run is still going.
+              # Stop it, then run every job again: `--failed` would leave a
+              # "deno lint · test" that already went green as it is.
+              gh run cancel "$id" || true
+              for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+                [ "$(gh run view "$id" --json status --jq .status)" = "completed" ] && break
+                sleep 5
+              done
+              if gh run rerun "$id"; then
+                echo "#$pr: run $id was in flight; cancelled and started again"
+              else
+                echo "::warning::#$pr: run $id could not be started again"
+                problems=1
+              fi
+              continue
+            fi
+            job=$(gh run view "$id" --json jobs \
+              --jq ".jobs[] | select(.name == \"$CHECK_JOB\") | \"\(.databaseId) \(.conclusion)\"")
+            if [ -z "$job" ]; then
+              echo "::warning::#$pr: run $id has no \"$CHECK_JOB\" job"
+              problems=1
+            elif [ "${job##* }" = "failure" ]; then
+              echo "#$pr: \"$CHECK_JOB\" is already red on $sha"
+            elif gh run rerun "$id" --job "${job%% *}"; then
+              echo "#$pr: re-running \"$CHECK_JOB\" of run $id"
+            else
+              echo "::warning::#$pr: \"$CHECK_JOB\" of run $id could not be re-run"
+              problems=1
+            fi
+          done 3< "$RUNNER_TEMP/prs.txt"
+          exit "$problems"
