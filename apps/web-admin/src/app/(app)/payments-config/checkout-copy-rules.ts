@@ -84,6 +84,16 @@ export function copyPayload(changes: CheckoutCopyChanges): CheckoutCopyChanges {
   return out;
 }
 
+/** Why a save cannot be sent, or null when it can (MESITA-5887). A save
+ *  carries the `updatedAt` the card loaded; without it the server could not
+ *  tell a stale page, and the save would write over a line someone saved
+ *  since. The card refuses it before sending, and so does the action. */
+export function noStampRefusal(stamp: string | null | undefined): string | null {
+  return typeof stamp === "string" && stamp.trim()
+    ? null
+    : "Nothing was saved: this card does not know when the configuration was last saved, so it cannot tell whether someone saved since. Reload, then save again.";
+}
+
 /** The box a refusal is about. The server names it first
  *  ("no_refund.es must not be empty"); a refusal that names none (a bad
  *  stamp, a failed read) belongs to the whole card. */

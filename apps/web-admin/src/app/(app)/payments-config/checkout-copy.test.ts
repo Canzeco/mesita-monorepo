@@ -21,7 +21,7 @@ vi.mock("@/lib/supabase-ef", () => ({ efInvoke: vi.fn() }));
 
 import { efInvoke } from "@/lib/supabase-ef";
 import { getCheckoutCopy, updateCheckoutCopy } from "./checkout-copy";
-import { afterConflict, checkoutCopyChanges, copyLength, refusedField, type CheckoutCopy } from "./checkout-copy-rules";
+import { afterConflict, checkoutCopyChanges, copyLength, noStampRefusal, refusedField, type CheckoutCopy } from "./checkout-copy-rules";
 
 const mockInvoke = vi.mocked(efInvoke);
 
@@ -106,6 +106,18 @@ describe("checkout copy: what a save sends", () => {
     const none = await updateCheckoutCopy({}, "stamp-1");
     expect(none).toMatchObject({ ok: false, error: "Nothing to save." });
     expect(updates(s)).toHaveLength(1);
+  });
+
+  it("a save with no stamp is refused before it is sent, so it never lands unguarded (MESITA-5887)", async () => {
+    const s = server();
+    for (const stamp of [null, "", "  "]) {
+      expect(noStampRefusal(stamp)).toMatch(/^Nothing was saved: .*Reload/);
+      const r = await updateCheckoutCopy({ no_refund: { es: LAWYER_ES } }, stamp);
+      expect(r).toMatchObject({ ok: false, code: "no_stamp", error: noStampRefusal(stamp) });
+    }
+    expect(updates(s)).toHaveLength(0);
+    expect(s.config).toEqual(STORED);
+    expect(noStampRefusal("stamp-0")).toBeNull();
   });
 });
 
