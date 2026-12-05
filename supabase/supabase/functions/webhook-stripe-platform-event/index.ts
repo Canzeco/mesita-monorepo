@@ -5,8 +5,9 @@
 // here what happened to a paid place add or an Upgrade pack:
 // checkout.session.completed, checkout.session.expired, charge.refunded and
 // charge.dispute.created; and, for a voucher charge's fee (an ApplicationFee
-// lives on Mesita's account), application_fee.refunded (MESITA-5839), run
-// with the payments universe's key and mode. The signature on the raw body with
+// lives on Mesita's account), application_fee.refunded (MESITA-5839) and
+// application_fee.created (MESITA-5888), run with the payments universe's
+// key and mode. The signature on the raw body with
 // STRIPE_PLATFORM_WEBHOOK_SECRET is the gate (verify_jwt = false: Stripe
 // holds no Supabase JWT; never requireInternalCaller).
 //
@@ -15,7 +16,8 @@
 //   key) · 400 bad_signature · 400 stale_event · 400 (not an event) ·
 //   200 {ok:true, ignored: livemode | unhandled | replay | not_mesita |
 //   unknown_row | dispute_unmatched | fee_shape | unknown_account |
-//   fee_unmatched | no_marked_row} · 200 {ok:true, kind, outcome} ·
+//   charge_unreadable | fee_unmatched | no_marked_row | no_rows} ·
+//   200 {ok:true, kind, outcome} ·
 //   500 settle_failed (the event row is deleted, so Stripe retries)
 //
 // Until Pato creates the endpoint on Mesita's account and sets the secret
