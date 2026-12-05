@@ -105,3 +105,31 @@ Deno.test("pay: both with a balance and an account, credit with a balance only, 
   assertEquals(moneyState(off, can, null).pay, "card");
   assertEquals(moneyState(off, null, null).pay, "none");
 });
+
+Deno.test("Mesita's vouchers switch (MESITA-5557) is above the owner's: every voucher reads off, whatever the switches and the account; clearing it returns the owner's", () => {
+  const stopped = moneyState({ ...allOn, admin_vouchers_off: true }, can, { spendable_cents: 500 });
+  assertEquals(stopped.sell, []);
+  assertEquals(stopped.unavailable, { voucher_welcome: "off", voucher_200: "off", voucher_1000: "off", voucher_5000: "off" });
+  assertEquals(stopped.mesita_pay, false);
+  assertEquals(stopped.vouchers_on_sale, false);
+  assertEquals(stopped.preview_voucher, null);
+  // It is the vouchers' switch alone: the bill is still paid here.
+  assertEquals(stopped.cash, true);
+  assertEquals(stopped.pay, "both");
+  // Cleared (false, or the column absent): exactly the owner's own settings.
+  for (const cleared of [{ ...allOn, admin_vouchers_off: false }, allOn]) {
+    assertEquals(moneyState(cleared, can, null), moneyState(allOn, can, null));
+  }
+  assertEquals(moneyState({ ...allOn, voucher_200: false, admin_vouchers_off: false }, can, null).sell, ["voucher_welcome", "voucher_1000", "voucher_5000"]);
+});
+
+Deno.test("Mesita's Pay Bill switch (MESITA-5557): no way to pay here, cash and credit included; vouchers are not its business", () => {
+  const stopped = moneyState({ ...allOn, admin_pay_off: true }, can, { spendable_cents: 500 });
+  assertEquals(stopped.pay, "none");
+  assertEquals(stopped.cash, false);
+  assertEquals(stopped.sell, ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"]);
+  assertEquals(moneyState({ ...allOn, admin_pay_off: false }, can, { spendable_cents: 500 }), moneyState(allOn, can, { spendable_cents: 500 }));
+  // Both set: nothing sells and nothing is paid.
+  const closed = moneyState({ ...allOn, admin_vouchers_off: true, admin_pay_off: true }, can, { spendable_cents: 500 });
+  assertEquals([closed.sell, closed.pay, closed.cash, closed.vouchers_on_sale], [[], "none", false, false]);
+});

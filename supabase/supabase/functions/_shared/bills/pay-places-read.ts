@@ -145,7 +145,8 @@ export async function listPayPlaces(
       pending_cents: active ? (b?.pending_cents ?? 0) : 0,
       outside_ok: outsideOk,
       // MESITA-5134: any offer on (Cashback or a voucher, each its own switch).
-      offers_ok: active && (s.loyalty_cards === true || SELLING_VOUCHER_KEYS.some((k) => s[k] === true)),
+      // MESITA-5557: Mesita's switch is above the owner's voucher switches.
+      offers_ok: active && (s.loyalty_cards === true || (s.admin_vouchers_off !== true && SELLING_VOUCHER_KEYS.some((k) => s[k] === true))),
       on_mesita: active,
       paid_recent: paid.get(p.id) ?? null,
     });

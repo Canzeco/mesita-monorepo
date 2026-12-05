@@ -520,7 +520,20 @@ export async function sweepBills(admin: SupabaseClient, livemode: boolean, nowMs
   return { ended, failed };
 }
 
+/** THE BILL-OPEN GATE (MESITA-5557): Mesita switched Pay Bill off at this
+ *  place (place_settings.admin_pay_off, written by admin-place-offers-set),
+ *  above whatever the owner's switches say. service-bill-open asks before it
+ *  opens a bill and refuses with `pay_off`. A failed read throws: the door
+ *  answers 500 and opens nothing, never a bill on an unknown switch. No row
+ *  reads not set. */
+export async function payBillOff(admin: SupabaseClient, placeId: string): Promise<boolean> {
+  const { data, error } = await admin.from("place_settings").select("admin_pay_off").eq("place_id", placeId).maybeSingle();
+  if (error) throw new Error(`place_settings: ${error.message}`);
+  return (data as { admin_pay_off?: unknown } | null)?.admin_pay_off === true;
+}
+
 const REFUSALS: Record<string, [number, string]> = {
+  pay_off: [409, "Pay Bill is off at this place"],
   code_gone: [404, "That code expired. Ask the guest to show their QR again."],
   gone: [404, "This bill is gone"],
   forbidden: [403, "This bill is for another place"],

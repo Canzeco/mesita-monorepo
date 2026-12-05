@@ -1,0 +1,122 @@
+// Mesita's offers override (MESITA-5557, Genesis M "Offers override"; A5
+// build task 2): two switches above the owner's, on the place's settings
+// row. `admin_vouchers_off` stops every voucher sale at the place
+// (moneyState reads it, so every surface and the buy door agree);
+// `admin_pay_off` stops Pay Bill (the bill-open gate, pay-bill.ts
+// payBillOff). The owner's switches are never written here, so clearing one
+// returns the place to the owner's own settings.
+//
+// The body behind admin-place-offers-set, its one writer. The write reaches
+// place_settings through place-doc.ts (writePlaceSwitches), the table's door.
+
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { json } from "../core/http.ts";
+import { isUuid } from "../places/place-id.ts";
+import { writePlaceSwitches } from "../places/place-doc.ts";
+import { readVoucherPlace } from "../wallet/wallet.ts";
+import { recordAdminOperatorEvent } from "../places/admin-operator-events.ts";
+
+export const ADMIN_OFFERS_NOTE_MAX = 500;
+const STAMP_COLUMNS = "admin_vouchers_off, admin_pay_off, admin_offers_by, admin_offers_at, admin_offers_note";
+
+/** What one write asks for: either switch or both, and the note. */
+export type AdminOffersWrite = { placeId: string; vouchersOff?: boolean; payOff?: boolean; note: string | null };
+export type AdminOffersRefusal = { code: "bad_request" | "note_required"; error: string };
+
+/** The two switches and their stamp, as the admin console reads them. */
+export type AdminOffersView = {
+  place_id: string;
+  admin_vouchers_off: boolean;
+  admin_pay_off: boolean;
+  by: string | null;
+  at: string | null;
+  note: string | null;
+};
+
+/** Pure: the body as a write, or why not. A switch is a boolean or absent
+ *  (absent leaves it as it is); at least one is given. Switching one OFF
+ *  needs a note (the reason Mesita stopped the place's sales); clearing
+ *  takes one or none. */
+export function parseAdminOffers(body: Record<string, unknown>): AdminOffersWrite | AdminOffersRefusal {
+  const placeId = body.place_id;
+  if (!isUuid(placeId)) return { code: "bad_request", error: "place_id is required" };
+  const { vouchers_off: vouchersOff, pay_off: payOff, note: rawNote } = body;
+  for (const v of [vouchersOff, payOff]) {
+    if (v !== undefined && typeof v !== "boolean") return { code: "bad_request", error: "vouchers_off and pay_off are booleans" };
+  }
+  if (vouchersOff === undefined && payOff === undefined) return { code: "bad_request", error: "Send vouchers_off, pay_off or both" };
+  if (rawNote !== undefined && rawNote !== null && typeof rawNote !== "string") return { code: "bad_request", error: "note is text" };
+  const note = typeof rawNote === "string" && rawNote.trim() !== "" ? rawNote.trim() : null;
+  if (note && note.length > ADMIN_OFFERS_NOTE_MAX) return { code: "bad_request", error: `The note is at most ${ADMIN_OFFERS_NOTE_MAX} characters` };
+  if ((vouchersOff === true || payOff === true) && !note) return { code: "note_required", error: "Write a note saying why this is switched off" };
+  return {
+    placeId,
+    ...(typeof vouchersOff === "boolean" ? { vouchersOff } : {}),
+    ...(typeof payOff === "boolean" ? { payOff } : {}),
+    note,
+  };
+}
+
+/** Pure: the columns one write sets. Only the switches sent, and always the
+ *  stamp: who, when and the note of this write. */
+export function adminOffersStamp(w: AdminOffersWrite, adminId: string, nowIso: string): Record<string, unknown> {
+  return {
+    ...(w.vouchersOff === undefined ? {} : { admin_vouchers_off: w.vouchersOff }),
+    ...(w.payOff === undefined ? {} : { admin_pay_off: w.payOff }),
+    admin_offers_by: adminId,
+    admin_offers_at: nowIso,
+    admin_offers_note: w.note,
+  };
+}
+
+/** Pure: a settings row (or none) as the view. */
+export function adminOffersView(placeId: string, row: Record<string, unknown> | null): AdminOffersView {
+  return {
+    place_id: placeId,
+    admin_vouchers_off: row?.admin_vouchers_off === true,
+    admin_pay_off: row?.admin_pay_off === true,
+    by: typeof row?.admin_offers_by === "string" ? row.admin_offers_by : null,
+    at: typeof row?.admin_offers_at === "string" ? row.admin_offers_at : null,
+    note: typeof row?.admin_offers_note === "string" ? row.admin_offers_note : null,
+  };
+}
+
+/** Sets the switches for one place and answers them as stored. The caller
+ *  (admin-place-offers-set) has already proved a super-admin. */
+export async function setAdminOffers(
+  admin: SupabaseClient,
+  adminUser: { id: string },
+  body: Record<string, unknown>,
+  source: string,
+  nowIso: string = new Date().toISOString(),
+): Promise<Response> {
+  const w = parseAdminOffers(body);
+  if ("code" in w) return json({ ok: false, code: w.code, error: w.error }, 400);
+
+  const place = await readVoucherPlace(admin, w.placeId);
+  if (!place.ok) return json({ ok: false, error: place.error }, 500);
+  if (!place.place) return json({ ok: false, code: "not_found", error: "Place not found" }, 404);
+
+  const { error } = await writePlaceSwitches(admin, w.placeId, adminOffersStamp(w, adminUser.id, nowIso));
+  if (error) return json({ ok: false, error: `place_settings: ${error.message}` }, 500);
+
+  const read = await admin.from("place_settings").select(STAMP_COLUMNS).eq("place_id", w.placeId).maybeSingle();
+  if (read.error) return json({ ok: false, error: `place_settings: ${read.error.message}` }, 500);
+  const view = adminOffersView(w.placeId, read.data as Record<string, unknown> | null);
+
+  console.log(`[${source}]`, JSON.stringify({ place_id: w.placeId, by: adminUser.id, admin_vouchers_off: view.admin_vouchers_off, admin_pay_off: view.admin_pay_off }));
+  await recordAdminOperatorEvent(admin, {
+    verb: "edit",
+    outcome: "succeeded",
+    placeId: w.placeId,
+    actorUserId: adminUser.id,
+    source,
+    detail: {
+      action: "offers_override",
+      ...(w.vouchersOff === undefined ? {} : { admin_vouchers_off: w.vouchersOff }),
+      ...(w.payOff === undefined ? {} : { admin_pay_off: w.payOff }),
+      note: w.note,
+    },
+  });
+  return json({ ok: true, ...view });
+}
