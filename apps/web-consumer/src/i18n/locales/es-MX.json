@@ -376,6 +376,7 @@
     "statusOnboarding": "En configuración",
     "statusReady": "Listo",
     "connect": "Conectar Stripe",
+    "needsStripe": "Conecta Stripe primero. Tus compras y pagos aparecen aquí cuando esté conectado.",
     "continueStripe": "Continuar en Stripe",
     "stripeFailed": "Stripe no pudo abrir la configuración ahora. Inténtalo en un minuto.",
     "stripeOff": "Stripe no está disponible ahora. Inténtalo más tarde.",

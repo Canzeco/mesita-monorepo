@@ -13,7 +13,7 @@ import {
 import { useLocale, useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { shortDate } from "./partners-language";
-import { CARD, ConsoleReadState, PartnersFrame, TestModeNote, useConsoleRead } from "./PartnersFrame";
+import { CARD, ConsoleReadState, NeedsStripe, PartnersFrame, TestModeNote, useConsoleRead } from "./PartnersFrame";
 
 // THE PURCHASES ENTRY (MESITA-5788, Genesis I4 point 3): every purchase that
 // used the partner's code, newest first (consumer-partner-purchases-list),
@@ -50,6 +50,11 @@ export function PartnersPurchases() {
         <>
           <TestModeNote on={state.data.test_mode} />
           <PurchasesCard purchases={state.data.purchases} />
+        </>
+      ) : state.kind === "not_partner" ? (
+        <>
+          <NeedsStripe />
+          <PurchasesCard purchases={[]} />
         </>
       ) : (
         <ConsoleReadState state={state} retry={retry} />

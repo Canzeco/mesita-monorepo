@@ -376,6 +376,7 @@
     "statusOnboarding": "Setting up",
     "statusReady": "Ready",
     "connect": "Connect Stripe",
+    "needsStripe": "Connect Stripe first. Your purchases and payouts appear here once it is connected.",
     "continueStripe": "Continue on Stripe",
     "stripeFailed": "Stripe couldn't open the setup right now. Try again in a minute.",
     "stripeOff": "Stripe isn't available right now. Try again later.",

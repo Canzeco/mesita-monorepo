@@ -32,6 +32,12 @@ export function isPartnersOff(err: unknown): boolean {
   return err instanceof EFError && err.status === 404 && err.code === "not_available";
 }
 
+/** The guest has no partners row yet: Stripe is not connected. The list
+ *  reads answer 403 `not_partner` until it is. */
+export function isNotPartner(err: unknown): boolean {
+  return err instanceof EFError && err.status === 403 && err.code === "not_partner";
+}
+
 /** The sentence a refusal carries, when it carries one. */
 export function partnerSentence(err: unknown): PartnerSentence | null {
   if (!(err instanceof EFError)) return null;

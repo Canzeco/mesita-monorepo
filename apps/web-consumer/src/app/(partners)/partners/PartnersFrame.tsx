@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Spinner } from "@/components/shared";
-import { isPartnersOff } from "@/lib/api/partners";
+import { isNotPartner, isPartnersOff } from "@/lib/api/partners";
 import { PARTNERS_CONSOLE, type PartnersEntry } from "@/lib/routes/map";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
@@ -50,11 +50,13 @@ export function PartnersFrame({ entry, children }: { entry: PartnersEntry; child
   );
 }
 
-/** One screen's read: loading, the program off ("Coming soon"), failed
- *  (Try again), or its data. */
+/** One screen's read: loading, the program off ("Coming soon"), not a
+ *  partner yet (Stripe not connected: the screen shows its empty list and
+ *  NeedsStripe), failed (Try again), or its data. */
 export type ConsoleRead<T> =
   | { kind: "loading" }
   | { kind: "off" }
+  | { kind: "not_partner" }
   | { kind: "failed" }
   | { kind: "ready"; data: T };
 
@@ -68,7 +70,8 @@ export function useConsoleRead<T>(read: () => Promise<T>) {
     let live = true;
     read().then(
       (data) => live && setState({ kind: "ready", data }),
-      (err) => live && setState({ kind: isPartnersOff(err) ? "off" : "failed" }),
+      (err) =>
+        live && setState({ kind: isPartnersOff(err) ? "off" : isNotPartner(err) ? "not_partner" : "failed" }),
     );
     return () => {
       live = false;
@@ -116,6 +119,22 @@ export function ConsoleReadState({ state, retry }: { state: ConsoleRead<unknown>
     );
   }
   return null;
+}
+
+/** Not a partner yet: Stripe comes first, on the Stripe entry. */
+export function NeedsStripe() {
+  const t = useT();
+  return (
+    <section className={CARD}>
+      <p className="text-foreground text-sm">{t("partners.needsStripe")}</p>
+      <Link
+        href="/"
+        className="bg-foreground text-background mt-4 inline-flex h-12 w-full items-center justify-center rounded-full text-base font-semibold"
+      >
+        {t("partners.connect")}
+      </Link>
+    </section>
+  );
 }
 
 /** Stripe's test mode: the amounts below are Stripe test payments. */

@@ -10,7 +10,7 @@ import { apiPartnerPayoutsList, commissionCounts, type PartnerTransfer } from "@
 import { useLocale, useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { shortDate } from "./partners-language";
-import { CARD, ConsoleReadState, PartnersFrame, TestModeNote, useConsoleRead } from "./PartnersFrame";
+import { CARD, ConsoleReadState, NeedsStripe, PartnersFrame, TestModeNote, useConsoleRead } from "./PartnersFrame";
 import { STATUS_KEY, STATUS_TONE } from "./PartnersPurchases";
 
 // THE PAYOUTS ENTRY (MESITA-5788, Genesis I4 point 4): the transfers Mesita
@@ -34,6 +34,11 @@ export function PartnersPayouts() {
           <TestModeNote on={state.data.test_mode} />
           <DashboardCard hasDashboard={state.data.dashboard_url !== null} />
           <TransfersCard transfers={state.data.transfers} />
+        </>
+      ) : state.kind === "not_partner" ? (
+        <>
+          <NeedsStripe />
+          <TransfersCard transfers={[]} />
         </>
       ) : (
         <ConsoleReadState state={state} retry={retry} />
