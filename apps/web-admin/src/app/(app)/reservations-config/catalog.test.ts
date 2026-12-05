@@ -57,6 +57,20 @@ describe("coerceConfig", () => {
     expect(limits.placeCallsPerPlacePerDay).toBe(2);
   });
 
+  // MESITA-5563: this page saves the whole blob, so a stored retry number it
+  // misread would be written back over the live one.
+  it("keeps a stored retry and seeds one that is missing or out of bounds", () => {
+    expect(
+      coerceConfig({ retry: { maxAttempts: 4, expireBeforeMinutes: 90 } })
+        .retry,
+    ).toEqual({ maxAttempts: 4, expireBeforeMinutes: 90 });
+    expect(coerceConfig({}).retry).toEqual(DEFAULT_CONFIG.retry);
+    expect(
+      coerceConfig({ retry: { maxAttempts: 0, expireBeforeMinutes: 5000 } })
+        .retry,
+    ).toEqual(DEFAULT_CONFIG.retry);
+  });
+
   it("returns the default config for a non-object input", () => {
     for (const raw of [null, undefined, "x", 42, ["phone"]]) {
       expect(coerceConfig(raw)).toBe(DEFAULT_CONFIG);

@@ -4,8 +4,9 @@
 //
 // MINIMAL PAGE (Pato, 2026-08-21: "make this much simpler by far … simple and
 // clean UI minimalist few words"; 2026-10-10, MESITA-2122: "remove stupid
-// stuff"). ONE box: Testing. Needs attention moved to Logs (MESITA-4293:
-// no logs on a Configurations page). No Calls card, no fleet strip, no workflow diagram.
+// stuff"). TWO boxes: Testing, and Retries (the retry protocol's two numbers,
+// MESITA-5563). Needs attention moved to Logs (MESITA-4293: no logs on a
+// Configurations page). No Calls card, no fleet strip, no workflow diagram.
 //
 // STOP RENDERING, NEVER STOP CARRYING: `limits` (kill switch + daily caps)
 // and `reminder` have no controls — the Edge Functions still read them at
@@ -20,6 +21,7 @@ import { SaveRow } from "@/components/admin-ui/config";
 import { useConfigEditor } from "@/components/admin-ui/use-config-editor";
 import { getReservationsConfig, updateReservationsConfig } from "./actions";
 import { type ReservationsConfig, testNumberInvalid } from "./catalog";
+import { RetriesCard } from "./RetriesCard";
 import { TestingCard } from "./TestingCard";
 
 export function ReservationsConfigClient({
@@ -74,6 +76,7 @@ export function ReservationsConfigClient({
         testInvalid={testInvalid}
         patch={patch}
       />
+      <RetriesCard cfg={cfg} pending={pending} patch={patch} />
       <SaveRow
         pending={pending}
         dirty={dirty && !testInvalid}
