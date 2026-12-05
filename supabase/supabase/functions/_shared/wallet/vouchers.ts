@@ -862,7 +862,10 @@ export async function readPlaceOutstanding(admin: SupabaseClient, placeId: strin
 /** The Credits Limit, then one `opening` row under the guest's request_id;
  *  the Checkout path and the saved-card path (MESITA-3552) both start here.
  *  `duplicate`: the request_id (or Welcome's once-per-guest index) already
- *  has a row; the caller resumes it.
+ *  has a row; the caller resumes it. MESITA-5848: `twinId` when the guest
+ *  already has an OPEN purchase of the same units at the place under another
+ *  request_id (a reload or a restart forgot the id): wallet_open_purchase
+ *  wrote nothing, and the caller resumes that purchase instead.
  *
  *  A basket (MESITA-3841): `followers` are the other voucher units, one row
  *  each, pointing to the lead (basket_lead_id, no request_id: a retry finds
@@ -903,7 +906,7 @@ export async function openPurchaseRow(
      *  store none and read ten minutes (purchasePayWindowMs). */
     payWindowMinutes?: number;
   },
-): Promise<{ ok: true; duplicate: false; purchaseId: string } | { ok: true; duplicate: true } | BuyRefusal> {
+): Promise<{ ok: true; duplicate: false; purchaseId: string } | { ok: true; duplicate: true; twinId?: string } | BuyRefusal> {
   const followers = args.followers ?? [];
   const [outstanding, terms, rates, prices, welcomeRules] = await Promise.all([
     readPlaceOutstanding(admin, args.place.id, args.currency, args.livemode),
@@ -961,7 +964,8 @@ export async function openPurchaseRow(
   if (error) throw new Error(`wallet_open_purchase: ${error.message}`);
   const res = (data ?? {}) as { ok?: boolean; code?: string; purchase_id?: string };
   if (res.ok && typeof res.purchase_id === "string") return { ok: true, duplicate: false, purchaseId: res.purchase_id };
-  if (res.code === "duplicate") return { ok: true, duplicate: true };
+  // MESITA-5848: an open twin names its lead; the guest's own request_id does not.
+  if (res.code === "duplicate") return typeof res.purchase_id === "string" ? { ok: true, duplicate: true, twinId: res.purchase_id } : { ok: true, duplicate: true };
   if (res.code === "place_cap") return capped;
   // Welcome's once-per-guest index on a follower (another tap bought it
   // meanwhile); under the Welcome rules (MESITA-5746), a guest who bought

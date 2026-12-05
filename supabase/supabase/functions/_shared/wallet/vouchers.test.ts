@@ -293,6 +293,11 @@ Deno.test("a buy opens one `opening` row under the request_id with the price, bo
 
 Deno.test("wallet_open_purchase's answers: duplicate resumes, place_cap refuses, welcome_used on a follower, an error throws", async () => {
   assertEquals(await openPurchaseRow(fakeAdmin({ open: { ok: false, code: "duplicate" } }).admin, BUY), { ok: true, duplicate: true });
+  // MESITA-5848: the guest's open purchase of the same units under another request_id.
+  assertEquals(
+    await openPurchaseRow(fakeAdmin({ open: { ok: false, code: "duplicate", purchase_id: ROW, twin: true } }).admin, BUY),
+    { ok: true, duplicate: true, twinId: ROW },
+  );
   const cap = await openPurchaseRow(fakeAdmin({ open: { ok: false, code: "place_cap" } }).admin, BUY);
   assertEquals(cap.ok === false && [cap.code, cap.error], ["place_cap", "Not that many left. Try fewer."]);
   const used = await openPurchaseRow(fakeAdmin({ open: { ok: false, code: "welcome_used" } }).admin, { ...BUY, voucher: "voucher_welcome", followers: ["voucher_1000"] });

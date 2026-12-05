@@ -11,7 +11,9 @@
 //   1. the EF checks the card is on the caller's own customer (ownCard) and
 //      runs every voucher gate the Checkout path runs;
 //   2. openPurchaseRow opens ONE `opening` row under the tap's request_id
-//      (the Credits Limit first, as Checkout);
+//      (the Credits Limit first, as Checkout), or names the guest's open
+//      purchase of the same vouchers at the place (MESITA-5848), which this
+//      tap resumes: one open purchase per guest, place and voucher;
 //   3. the card is cloned to the place's account;
 //   4. the PaymentIntent is created there UNCONFIRMED (card only, the
 //      Checkout's metadata: mesita_kind wallet_voucher, purchase_id, …) and
@@ -64,7 +66,10 @@ import { chargeFeeParams, chargeFollowsRows, type FeeRow, intentFollowsRows } fr
 import { storedStatus } from "./voucher-purchase.ts";
 
 export type CardBuyRefusal = { ok: false; status: number; code: string; error: string; detail?: Record<string, unknown> };
-export type CardBuyOk = { ok: true; purchase_id: string; card: CardStep };
+/** `earlier` (MESITA-5848): the answer is about the guest's earlier
+ *  purchase of the same vouchers, still open under another request_id, which
+ *  this tap resumed instead of opening a second one. */
+export type CardBuyOk = { ok: true; purchase_id: string; card: CardStep; earlier?: true };
 
 /** MESITA-4384: express pay's step. The browser confirms the PaymentIntent
  *  (Stripe's Express Checkout Element: Apple Pay / Google Pay), so an open
@@ -84,7 +89,7 @@ export type ExpressStep =
     decline_code?: string;
     error?: string;
   };
-export type ExpressBuyOk = { ok: true; purchase_id: string; express: ExpressStep };
+export type ExpressBuyOk = { ok: true; purchase_id: string; express: ExpressStep; earlier?: true };
 
 /** How a buy pays: a saved card the server copies and confirms, or express
  *  pay the browser confirms (MESITA-4384). */
@@ -664,12 +669,30 @@ export async function openVoucherCard(
     /** MESITA-5551: the offer's catalog the guest's lines were checked
      *  against; openPurchaseRow refuses a price that moved since. */
     seen?: Record<MoneyVoucherKey, Pick<VoucherCatalogLine, "price_cents" | "credit_cents">>;
+    /** The purchase rows' reader and writer; absent, purchaseStore(admin). */
+    store?: PurchaseStore;
   },
 ): Promise<CardBuyOk | ExpressBuyOk | CardBuyRefusal | BuyRefusal> {
+  const store = args.store ?? purchaseStore(admin);
   const opened = await openPurchaseRow(admin, { ...args, paySource: args.source.kind });
   if (!opened.ok) return opened;
   let purchaseId: string;
-  if (opened.duplicate) {
+  let earlier = false;
+  if (opened.duplicate && opened.twinId) {
+    // MESITA-5848: the guest's open purchase of these same vouchers here,
+    // under another request_id. It is resumed, never opened again: no second
+    // row, no second PaymentIntent. One paid another way (express, or a
+    // Checkout) is not this tap's to continue: the guest waits for it.
+    const twin = await store.read(opened.twinId);
+    if (
+      !twin || twin.consumer_id !== args.consumerId || twin.place_id !== args.place.id || twin.stripe_checkout_session_id ||
+      (twin.pay_source ?? "card") !== args.source.kind
+    ) {
+      return refuse(409, "in_progress", "Your earlier purchase of this voucher is still on its way.");
+    }
+    purchaseId = twin.id;
+    earlier = true;
+  } else if (opened.duplicate) {
     const row = await readRequestRow(admin, args.consumerId, args.requestId);
     if (!row) {
       // Welcome's once-per-guest index refused it, not the request id.
@@ -691,7 +714,7 @@ export async function openVoucherCard(
   } else {
     purchaseId = opened.purchaseId;
   }
-  return await runVoucherCard(purchaseStore(admin), stripe, {
+  const res = await runVoucherCard(store, stripe, {
     purchaseId,
     ...(args.source.kind === "card" ? { customer: args.source.customer, platformPm: args.source.platformPm } : {}),
     currency: args.currency,
@@ -703,4 +726,5 @@ export async function openVoucherCard(
     nowMs: args.nowMs,
     collectFee: args.collectFee,
   });
+  return res.ok && earlier ? { ...res, earlier: true } : res;
 }
