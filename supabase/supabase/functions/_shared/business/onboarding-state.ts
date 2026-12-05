@@ -1,7 +1,8 @@
 // A place's onboarding state (MESITA-5549, Genesis A1): a place sells credits
 // only after Stripe Connect, a signed Credit Account and an approved credit
-// line, in that order. The three steps are read from the rows that already
-// say them; nothing is stored, so the state can never drift from the data:
+// line, in that order. The three steps, and whether a line was ever approved,
+// are read from the rows that already say them; nothing is stored, so the
+// state can never drift from the data:
 //
 //   stripe_ready           place_payment_accounts charges in the payments
 //                          mode (stripeStateOf "charging", the voucher sale's rule)
@@ -10,12 +11,19 @@
 //                          switch's rule; an outdated signature reads false)
 //   has_approved_line      place_credit_lines_live has a row: approved, not
 //                          ended, this mode, the place's currency
+//   ever_approved_line     place_credit_lines has a row approved in this mode,
+//                          ended or not (MESITA-5865): the place has held a
+//                          line, so it has finished onboarding for good. The
+//                          Business menu's gate is one-way and reads this;
+//                          a line ended since shows on Credit, not as Onboard.
 //
 // The mode is always the payments one (PAYMENTS_STRIPE_MODE), never Premier's
 // (STRIPE_MODE): it is read here so no caller can pass the wrong one.
 //
 // One reader, so the rule lives in one place (MESITA-5633):
-//   business-place-get                    the three steps, from the stored rows
+//   business-place-get                    the four steps, from the stored rows
+//   business-identity-get                 ever_approved_line for every place
+//                                         listed (everApprovedLineByPlace)
 //   business-loyalty-cards-contract-sign  stripe_ready alone, fresh
 //   business-credit-line-request          stripe_ready fresh, credit_account_signed
 //   business-payments-get                 blocked_by, over the account and the
@@ -40,11 +48,13 @@ export type OnboardingState = {
   stripe_ready: boolean | null;
   credit_account_signed: boolean | null;
   has_approved_line: boolean | null;
+  /** MESITA-5865: a line was ever approved in this mode, ended or not. */
+  ever_approved_line: boolean | null;
 };
 export type OnboardingStep = keyof OnboardingState;
 
 export type OnboardingRead<K extends OnboardingStep = OnboardingStep> = {
-  /** The steps to read; the others are neither read nor answered. Default: the three. */
+  /** The steps to read; the others are neither read nor answered. Default: all four. */
   steps?: readonly K[];
   /** Ask Stripe before stripe_ready answers "no" (Fresh, above). */
   fresh?: boolean;
@@ -66,6 +76,29 @@ async function hasApprovedLine(admin: SupabaseClient, placeId: string, livemode:
     return null;
   }
   return ((data ?? []) as unknown[]).length > 0;
+}
+
+/** Which of these places ever held a credit line approved in this mode,
+ *  ended or not (MESITA-5865), in one read. `null` when the read fails. */
+export async function everApprovedLineByPlace(
+  admin: SupabaseClient,
+  ids: readonly string[],
+  livemode: boolean,
+): Promise<Map<string, boolean> | null> {
+  const out = new Map<string, boolean>();
+  if (ids.length === 0) return out;
+  const { data, error } = await admin.from("place_credit_lines")
+    .select("place_id")
+    .in("place_id", [...ids])
+    .eq("livemode", livemode)
+    .eq("status", "approved");
+  if (error) {
+    console.error(`[onboarding-state] approved lines (${ids.length} ids): ${error.message}`);
+    return null;
+  }
+  const held = new Set(((data ?? []) as { place_id: string }[]).map((r) => r.place_id));
+  for (const id of ids) out.set(id, held.has(id));
+  return out;
 }
 
 /** stripe_ready; rejects when a read fails (the caller answers null). */
@@ -104,8 +137,10 @@ export async function readOnboardingState<K extends OnboardingStep = OnboardingS
     credit_account_signed: () =>
       Promise.resolve(opts.contract ?? readContract(admin, placeId)).then((c) => c.signed).catch(unknown("contract")),
     has_approved_line: () => hasApprovedLine(admin, placeId, livemode).catch(unknown("line")),
+    ever_approved_line: () =>
+      everApprovedLineByPlace(admin, [placeId], livemode).then((m) => (m ? m.get(placeId) ?? false : null)).catch(unknown("ever")),
   };
-  const steps: readonly OnboardingStep[] = opts.steps ?? ["stripe_ready", "credit_account_signed", "has_approved_line"];
+  const steps: readonly OnboardingStep[] = opts.steps ?? ["stripe_ready", "credit_account_signed", "has_approved_line", "ever_approved_line"];
   const answers = await Promise.all(steps.map((step) => readers[step]()));
   return Object.fromEntries(steps.map((step, i) => [step, answers[i]])) as Pick<OnboardingState, K>;
 }

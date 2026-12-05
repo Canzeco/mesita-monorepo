@@ -1,12 +1,20 @@
 // business-identity-get's places (MESITA-5448): the caller's open team
 // invites are taken first, then every place they run or asked to run, with
 // its name and photo, owners first.
+//
+// MESITA-5865: each place also carries `onboarding: { ever_approved_line }`
+// (onboarding-state.ts, derived from the credit lines, never stored), so the
+// Business menu knows Onboard from Offers and Credit from the first frame and
+// on /places and /account. null when the read failed: the menu then keeps
+// Offers and Credit, as a failed read always has.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import { json } from "../core/http.ts";
 import { isLiveManager, MANAGER_COLUMNS, type ManagerRow } from "./place-access.ts";
 import { readPlaces } from "../places/place-read.ts";
+import { paymentsLivemode, type ReadEnv } from "../integrations/stripe/stripe.ts";
+import { everApprovedLineByPlace } from "./onboarding-state.ts";
 
 type PlaceState = "owner" | "expired" | "pending" | "rejected";
 
@@ -19,12 +27,15 @@ export type BusinessPlace = {
   decision_note: string | null;
   name: string | null;
   photo: string | null;
+  /** The menu's gate (MESITA-5865); null when its read failed. */
+  onboarding: { ever_approved_line: boolean | null };
 };
 
 export async function listBusinessPlaces(
   admin: SupabaseClient,
   user: AuthedUser,
   consumerId: string | null,
+  env?: ReadEnv,
 ): Promise<Response | BusinessPlace[]> {
   const places: Array<{
     place_id: string;
@@ -82,10 +93,18 @@ export async function listBusinessPlaces(
   }
 
   const names = new Map<string, { name: string | null; photo: string | null }>();
+  let everApproved: Map<string, boolean> | null = new Map();
   if (places.length > 0) {
-    const { data, error } = await readPlaces(admin, "id, name, photos")
-      .in("id", places.map((p) => p.place_id));
+    const ids = places.map((p) => p.place_id);
+    const [{ data, error }, ever] = await Promise.all([
+      readPlaces(admin, "id, name, photos").in("id", ids),
+      everApprovedLineByPlace(admin, ids, paymentsLivemode(env)).catch((err) => {
+        console.error(`[business-identity-get] approved lines: ${err instanceof Error ? err.message : String(err)}`);
+        return null;
+      }),
+    ]);
     if (error) return json({ ok: false, error: error.message }, 500);
+    everApproved = ever;
     for (const row of (data ?? []) as Array<{ id: string; name: string | null; photos: string[] | null }>) {
       names.set(row.id, { name: row.name, photo: row.photos?.[0] ?? null });
     }
@@ -98,5 +117,6 @@ export async function listBusinessPlaces(
     ...p,
     name: names.get(p.place_id)?.name ?? null,
     photo: names.get(p.place_id)?.photo ?? null,
+    onboarding: { ever_approved_line: everApproved ? everApproved.get(p.place_id) ?? false : null },
   }));
 }
