@@ -11,7 +11,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(13);
+select plan(14);
 
 -- realtime.messages is partitioned by day and Realtime makes the partitions;
 -- realtime.send stamps now(). A partition for today, if Realtime has not made
@@ -109,7 +109,7 @@ select is(pg_temp.heard('00000000-0000-4000-8000-0000000a5803'), '{}'::text[],
 -- ━━━ Flag on: a credited voucher ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 do $$ begin perform pg_temp.flag(true); end $$;
-select ok(public.realtime_flag_on(), 'the database reads the flag on');
+select ok(internal.realtime_flag_on(), 'the database reads the flag on');
 
 do $$ begin
   perform wallet_credit_purchase('00000000-0000-4000-8000-0000000e5803', 'pi_test_5803_e',
@@ -181,10 +181,20 @@ select ok(pg_temp.only_balance_here('00000000-0000-4000-8000-0000000b5803'),
 -- ━━━ Clients cannot publish through it ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 select ok(
-  not has_function_privilege('authenticated', 'public.realtime_tell_guest(uuid, text, uuid)', 'EXECUTE')
-    and not has_function_privilege('anon', 'public.realtime_tell_guest(uuid, text, uuid)', 'EXECUTE')
-    and not has_function_privilege('authenticated', 'public.realtime_flag_on()', 'EXECUTE'),
-  'client roles cannot run the publisher or the flag read'
+  not has_function_privilege('authenticated', 'internal.realtime_tell_guest(uuid, text, uuid)', 'EXECUTE')
+    and not has_function_privilege('anon', 'internal.realtime_tell_guest(uuid, text, uuid)', 'EXECUTE')
+    and not has_function_privilege('authenticated', 'internal.realtime_flag_on()', 'EXECUTE')
+    and not has_schema_privilege('authenticated', 'internal', 'USAGE')
+    and not has_schema_privilege('anon', 'internal', 'USAGE'),
+  'client roles cannot run the publisher or the flag read, nor reach schema internal'
+);
+
+-- MESITA-5891: the helpers live off the public RPC surface.
+select ok(
+  to_regprocedure('public.realtime_tell_guest(uuid, text, uuid)') is null
+    and to_regprocedure('public.realtime_flag_on()') is null
+    and to_regprocedure('public.ticket_stored_final(text, text)') is null,
+  'realtime_tell_guest, realtime_flag_on and ticket_stored_final are not in schema public'
 );
 
 select * from finish();

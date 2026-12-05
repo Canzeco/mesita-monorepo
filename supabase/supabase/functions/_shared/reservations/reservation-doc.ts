@@ -113,7 +113,7 @@ import {
   toPlaceIdPatch,
 } from "../places/place-id.ts";
 import { isNullableString } from "../core/doc-schema.ts";
-import { publishToUser } from "../core/realtime.ts";
+import { publishToPlace, publishToUser } from "../core/realtime.ts";
 import {
   CALL_COLUMNS,
   CALL_FIELDS,
@@ -932,7 +932,9 @@ export type ReservationWriteArgs =
 // _shared/core/realtime.ts) and the screens re-read consumer-reservations-list.
 // The event is a nudge: never a name, a phone or a time, and the status
 // itself stays the server's answer on the re-read. The `realtime` flag off,
-// nothing is sent.
+// nothing is sent. MESITA-5892: the same write tells the reservation's place
+// (place:<id>, publishToPlace) the same nudge, so the Business Console's open
+// pages see a new reservation and a status change without a reload.
 
 /** The flat fields whose change can move what the guest's Bookings and the
  *  reservation page show: the stored status, the booking call starting or
@@ -953,27 +955,32 @@ export function touchesGuestView(patch: Record<string, unknown>): boolean {
 }
 
 /**
- * Tell the reservation's guest that it changed. One read of the ticket's
- * guest, then publishToUser. Never throws and never fails the write that
- * caused it: a lost nudge leaves the screen on its 60-second read.
+ * Tell the reservation's guest, and its place (MESITA-5892), that it
+ * changed. One read of the ticket's guest and place, then publishToUser and
+ * publishToPlace, the same `{ kind: "reservation", id }` to each: the
+ * guest's Bookings and the Business Console's open pages re-read. Never
+ * throws and never fails the write that caused it: a lost nudge leaves the
+ * screen on its next read. Answers who was told.
  */
-export async function tellGuest(admin: SupabaseClient, id: string): Promise<boolean> {
+export async function tellGuest(admin: SupabaseClient, id: string): Promise<{ guest: boolean; place: boolean }> {
   try {
     const { data, error } = await admin
       .from("reservations")
-      .select("consumer_id")
+      .select("consumer_id, place_id")
       .eq("id", id)
       .maybeSingle();
     if (error) {
       console.error(`[reservation-doc] guest of ${id} not read: ${error.message}`);
-      return false;
+      return { guest: false, place: false };
     }
-    const consumerId = (data as { consumer_id?: unknown } | null)?.consumer_id;
-    if (typeof consumerId !== "string") return false;
-    return await publishToUser(admin, consumerId, { kind: "reservation", id });
+    const row = (data ?? null) as { consumer_id?: unknown; place_id?: unknown } | null;
+    const event = { kind: "reservation", id };
+    const guest = typeof row?.consumer_id === "string" ? await publishToUser(admin, row.consumer_id, event) : false;
+    const place = typeof row?.place_id === "string" ? await publishToPlace(admin, row.place_id, event) : false;
+    return { guest, place };
   } catch (e) {
     console.error(`[reservation-doc] guest of ${id} not told:`, e instanceof Error ? e.message : e);
-    return false;
+    return { guest: false, place: false };
   }
 }
 

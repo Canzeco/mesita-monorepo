@@ -89,8 +89,8 @@ export default function PrivacyPage() {
         </p>
         <p>
           When you pay at the table, the waiter&apos;s screen shows your first
-          name, photo, age and sex, so they can check you are their guest, and
-          the bill you share.
+          name and photo, so they can check you are their guest, and the bill
+          you share.
         </p>
       </LegalSection>
 

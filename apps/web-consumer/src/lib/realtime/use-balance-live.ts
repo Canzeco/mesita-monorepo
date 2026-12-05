@@ -28,13 +28,23 @@ export const BALANCE_FOLD_MS = 300;
 
 /**
  * Call `reread` once after the guest's balance changed: at `placeId` only when
- * one is given, anywhere otherwise. `purchases` also re-reads when any of the
- * guest's voucher purchases changed status (a screen that shows "confirming").
- * After a reconnect (`resync`) it re-reads once whatever the place.
+ * one is given, at a place `shows` answers true for when that is given (a
+ * list: only the places it holds, MESITA-5891), anywhere otherwise.
+ * `purchases` also re-reads when any of the guest's voucher purchases changed
+ * status (a screen that shows "confirming"). After a reconnect (`resync`) it
+ * re-reads once whatever the place.
  */
 export function useBalanceLive(
   reread: () => void,
-  { placeId = null, purchases = false }: { placeId?: string | null; purchases?: boolean } = {},
+  {
+    placeId = null,
+    shows = null,
+    purchases = false,
+  }: {
+    placeId?: string | null;
+    shows?: ((placeId: string) => boolean) | null;
+    purchases?: boolean;
+  } = {},
 ): void {
   const latest = useRef(reread);
   useEffect(() => {
@@ -59,7 +69,16 @@ export function useBalanceLive(
 
   const place = placeId ? placeId.toLowerCase() : null;
   useLiveEvent(BALANCE_EVENT, (event) => {
-    if (event.resync || !place || event.id === place) schedule();
+    if (event.resync) return schedule();
+    if (place) {
+      if (event.id === place) schedule();
+      return;
+    }
+    if (shows) {
+      if (event.id && shows(event.id)) schedule();
+      return;
+    }
+    schedule();
   });
   useLiveEvent(PURCHASE_EVENT, (event) => {
     if (purchases && !event.resync) schedule();
