@@ -341,7 +341,9 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
                 sub={p.releaseAt ? readyIn(Date.parse(p.releaseAt), now) : null}
                 value={p.amount}
                 state={p.words}
-                tone={p.available ? "green" : p.key === "paid" ? "amber" : "blue"}
+                // A note beside the status, never a second one: ink once it
+                // can be spent, grey while it waits (TicketParts).
+                tone={p.available ? "ink" : "grey"}
               />
             ))}
             <TicketLine label="Total credit" value={parts.total} strong />
