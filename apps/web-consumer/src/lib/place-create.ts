@@ -29,11 +29,18 @@ export const START_REFUSED: Record<string, string> = {
     "You've reached the daily limit for adding new places. Try again tomorrow.",
   invalid: "Couldn't start this payment. Try again.",
   stripe_unavailable: "Payments aren't available right now. Try again soon.",
+  limit_unavailable: "Couldn't start this payment. Try again soon.",
   network: "Couldn't reach Mesita. Check your connection and try again.",
 };
 
 /** Refusals a second tap may fix; the rest keep Pay off. */
-const RETRYABLE = new Set(["invalid", "stripe_unavailable", "network", "slow_down"]);
+const RETRYABLE = new Set([
+  "invalid",
+  "stripe_unavailable",
+  "limit_unavailable",
+  "network",
+  "slow_down",
+]);
 
 /** What the confirm does with a start answer. Checkout is reached ONLY
  *  from a `checkout` answer: no answer, no Checkout. */
