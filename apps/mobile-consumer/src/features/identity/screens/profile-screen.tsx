@@ -1,13 +1,14 @@
 import { useMutation } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Host, Picker } from "@expo/ui";
 import { router } from "expo-router";
 
 import { Button } from "@/components/button";
 import { Field, FieldError } from "@/components/field";
 import { Icon } from "@/components/icon";
+import { Sheet } from "@/components/sheet";
 import { Text } from "@/components/text";
 import { setMyProfile, useMyProfile } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
@@ -118,34 +119,32 @@ export function ProfileScreen() {
           <Text role="label">{LEVELS.find((row) => row.level === (privacy.isPending ? privacy.variables : profile.socialLevel))?.title}</Text>
         </Pressable>
       ) : null}
-      <Modal visible={privacyOpen} animationType="slide" onRequestClose={() => setPrivacyOpen(false)}>
-        <View style={styles.sheet}>
-          <Text role="title">Privacy</Text>
-          {profile?.socialLock ? (
-            <Text role="body" tone="muted">
-              {profile.socialLock === "minor"
-                ? "Profiles of guests under 18 are always private and don't see Social. This can't be changed."
-                : "Save your year of birth to choose who sees you and to see Social."}
-            </Text>
-          ) : LEVELS.map((row) => (
-            <Pressable
-              key={row.level}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: profile?.socialLevel === row.level }}
-              onPress={() => {
-                setPrivacyOpen(false);
-                // No handle yet: add it first, on Me › Instagram (the web's rule).
-                if (row.level === "instagram" && !profile?.instagramHandle) router.push("/me/instagram");
-                else if (row.level !== profile?.socialLevel) privacy.mutate(row.level);
-              }}
-            >
-              <Text role="label">{row.title}</Text>
-              <Text role="small" tone="muted">{row.level === "instagram" && !profile?.instagramHandle ? `Add your Instagram first. ${row.sub}` : row.sub}</Text>
-            </Pressable>
-          ))}
-          <Button label="Close" kind="secondary" onPress={() => setPrivacyOpen(false)} />
-        </View>
-      </Modal>
+      <Sheet open={privacyOpen} onClose={() => setPrivacyOpen(false)}>
+        <Text role="title">Privacy</Text>
+        {profile?.socialLock ? (
+          <Text role="body" tone="muted">
+            {profile.socialLock === "minor"
+              ? "Profiles of guests under 18 are always private and don't see Social. This can't be changed."
+              : "Save your year of birth to choose who sees you and to see Social."}
+          </Text>
+        ) : LEVELS.map((row) => (
+          <Pressable
+            key={row.level}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: profile?.socialLevel === row.level }}
+            onPress={() => {
+              setPrivacyOpen(false);
+              // No handle yet: add it first, on Me › Instagram (the web's rule).
+              if (row.level === "instagram" && !profile?.instagramHandle) router.push("/me/instagram");
+              else if (row.level !== profile?.socialLevel) privacy.mutate(row.level);
+            }}
+          >
+            <Text role="label">{row.title}</Text>
+            <Text role="small" tone="muted">{row.level === "instagram" && !profile?.instagramHandle ? `Add your Instagram first. ${row.sub}` : row.sub}</Text>
+          </Pressable>
+        ))}
+        <Button label="Close" kind="secondary" onPress={() => setPrivacyOpen(false)} />
+      </Sheet>
       {save.error ? (
         <FieldError>{isOutcomeUnknown(save.error) ? "We could not confirm this was saved. Try again." : copy.offline ? "No connection." : copy.message}</FieldError>
       ) : null}
@@ -206,5 +205,4 @@ const styles = StyleSheet.create({
   picker: { ...StyleSheet.absoluteFill, overflow: "hidden", opacity: 0.02 },
   host: { flex: 1 },
   privacy: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  sheet: { flex: 1, backgroundColor: colors.paper, padding: space.lg, gap: space.md },
 });
