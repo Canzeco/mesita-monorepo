@@ -9,7 +9,7 @@
 // a price for the client: the client shows what this answers.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { moneyText } from "../bills/pay.ts";
+import { moneyLabel } from "../core/money-label.ts";
 import { MESITA_FEE_BPS_VOUCHER, MIN_CHARGE_CENTS, MONEY_CURRENCY, VOUCHER_CATALOG, type VoucherBonusBps, voucherBonusCents, voucherFeeCents, currencyForCountry, voucherPriceCents } from "./money.ts";
 import { type PreviewOrderKey, readCashbackRates, readPreviewOrder, readVoucherPrices, voucherBonusFrom } from "./cashback.ts";
 import type { MoneyCode } from "./money-codes.ts";
@@ -628,8 +628,10 @@ export function sameUnits(a: readonly (string | null)[], b: readonly (string | n
   return x.every((v, i) => v === y[i]);
 }
 
-/** "$100.00MX voucher" / "$10.00 voucher" for the open ones, in the
- *  place's currency (MESITA-3914); the earned ones by name. `priceCents` is
+/** "MX$100 voucher" / "US$10 voucher" for the open ones, in the place's
+ *  currency (MESITA-3914) and the one money format (MESITA-5616: the card
+ *  statement line and the wallet sheet read like the app's screens); the
+ *  earned ones by name. `priceCents` is
  *  the price this purchase was opened at (MESITA-5551); absent, the code's
  *  seed price. */
 export function voucherName(k: MoneyVoucherKey, currency: string = MONEY_CURRENCY, priceCents?: number): string {
@@ -637,7 +639,7 @@ export function voucherName(k: MoneyVoucherKey, currency: string = MONEY_CURRENC
     case "voucher_200":
     case "voucher_1000":
     case "voucher_5000":
-      return `${moneyText(priceCents ?? catalogLines(currency)[k].price_cents, currency)} voucher`;
+      return `${moneyLabel(priceCents ?? catalogLines(currency)[k].price_cents, currency)} voucher`;
     case "voucher_welcome": return "Welcome voucher";
   }
 }

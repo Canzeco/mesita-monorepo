@@ -18,18 +18,6 @@ export const PREMIER_CURRENCY = "usd";
 /** A Checkout lives this long (Stripe's minimum is 30 minutes). */
 export const CHECKOUT_TTL_SEC = 31 * 60;
 
-/** A price as Stripe's line names it: "99 USD", "999 USD", "41.23 USD". The
- *  code after the number, never a "$", which reads as pesos in Mexico (Pato,
- *  MESITA-3919: "mention the actual price in ... stripe"). */
-export function usdText(cents: number): string {
-  const whole = cents % 100 === 0;
-  const n = (cents / 100).toLocaleString("en-US", {
-    minimumFractionDigits: whole ? 0 : 2,
-    maximumFractionDigits: whole ? 0 : 2,
-  });
-  return `${n} USD`;
-}
-
 /** The Premier factor a place's `boost_tier` (0..2) earns in the Area
  *  score: no level 1, Pro 2, Max 3, fixed (Pato, MESITA-5150: "leave it 1 2
  *  and 3 and tune that with the exponent"). Each recipe row's Premier

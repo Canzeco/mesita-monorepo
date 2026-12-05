@@ -12,14 +12,15 @@
 // and cron-premier-sync sweeps what nobody came back for.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { CHECKOUT_TTL_SEC, PREMIER_CURRENCY, usdText } from "./boost.ts";
+import { CHECKOUT_TTL_SEC, PREMIER_CURRENCY } from "./boost.ts";
+import { moneyLabel } from "../core/money-label.ts";
 import { readCheckoutSession } from "../wallet/checkout-session.ts";
 import { isUuid } from "../places/place-id.ts";
 import { isAllowedReturnUrl, type StripeCall } from "../integrations/stripe/stripe.ts";
 
 export type RefillTier = 1 | 2;
 
-/** One pack per tier: one year at the plan's own price, 99 USD and 999 USD
+/** One pack per tier: one year at the plan's own price, US$99 and US$999
  *  (Pato, MESITA-3919: "please mention 99 and 999 usd"; 100 / 1,000 USD from
  *  MESITA-3386, 90 days at 30 / 300 from MESITA-3203 before that). The
  *  yearly-only Subscription is the same 99 / 999 (MESITA-3285, boost.ts), so a
@@ -126,7 +127,7 @@ export function refillCheckoutParams(args: {
       price_data: {
         currency: PREMIER_CURRENCY,
         unit_amount: REFILL_PACK_CENTS[args.tier],
-        product_data: { name: `Upgrade · ${refillLabel(args.tier)} · ${refillPerk(args.tier)} · ${usdText(REFILL_PACK_CENTS[args.tier])} for one year · ${args.placeName}`.slice(0, 250) },
+        product_data: { name: `Upgrade · ${refillLabel(args.tier)} · ${refillPerk(args.tier)} · ${moneyLabel(REFILL_PACK_CENTS[args.tier], PREMIER_CURRENCY)} for one year · ${args.placeName}`.slice(0, 250) },
       },
     }],
     payment_intent_data: { metadata },
