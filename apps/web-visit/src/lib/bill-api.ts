@@ -46,6 +46,11 @@ export type Bill = {
   code_step?: CodeStep;
   /** The matched code's name, once code_step is done. */
   waiter_name?: string | null;
+  /** MESITA-5740/5812: the bill's public Realtime topic, `bill:<channel_key>`,
+   *  while it runs and the flag bill_realtime is on; else null (older
+   *  servers lack it). With one the page listens (useBillLive) instead of
+   *  polling fast; without, it polls as before. */
+  topic?: string | null;
 };
 
 /** MESITA-5773: where the bill is on the waiter's code. */
@@ -138,7 +143,9 @@ export function keepBillDraft(billId: string, draft: { bill: number; tip: number
 /** What is on the keypad, for the guest's screen (MESITA-4883). Display only:
  *  a lost one is nothing. */
 export type Typing = { bill_cents: number; tip_cents: number; step: "bill" | "tip" };
-/** The typing heartbeat; it also answers the scan's clock (MESITA-5290):
+/** The typing heartbeat, while the page is not on the bill's topic
+ *  (MESITA-5812: on it, the digits go as a `typing` Broadcast event and this
+ *  is not called). It also answers the scan's clock (MESITA-5290):
  *  `deadline_at` is scan + 10 min, on the server's `server_time`. */
 export const typeBill = async (token: string, typing: Typing): Promise<{ deadline_at: string | null; server_time: string | null } | null> => {
   const { res, data } = await post("service-bill-type", { token, ...typing });

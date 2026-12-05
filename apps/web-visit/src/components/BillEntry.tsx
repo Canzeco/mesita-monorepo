@@ -205,6 +205,7 @@ export function GuestCheck({
   onNo,
   timer,
   cancel,
+  top,
 }: {
   name: string | null;
   photo: string | null;
@@ -223,6 +224,8 @@ export function GuestCheck({
   onNo: () => void;
   timer?: React.ReactNode;
   cancel?: React.ReactNode;
+  /** Under the step bar: the amber "Reconnecting…" (MESITA-5812). */
+  top?: React.ReactNode;
 }) {
   const w = guestWords();
   const [code, setCode] = useState("");
@@ -243,6 +246,7 @@ export function GuestCheck({
   return (
     <main className="wp" data-bill="guest" data-code={codeStep}>
       <WaiterSteps at="Guest" end={cancel} guest timer={timer} />
+      {top}
       <div className="wp-body">
         <h1 className="wp-title">{w.title}</h1>
         <span className={pad ? "wp-face wp-face-sm" : "wp-face"} aria-hidden>

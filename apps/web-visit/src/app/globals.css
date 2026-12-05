@@ -1711,3 +1711,53 @@ button.cx-reason:active {
 button.cx-keep {
   margin-top: 8px;
 }
+
+/* THE LIVE PAGE (MESITA-5812). "Reconnecting…" in the catalog's amber while
+   the guest is away; it ends nothing. */
+.proof-status.live-away {
+  align-self: stretch;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--status-amber);
+  color: var(--status-amber-foreground);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* CHECKOUT ENDED: the whole screen in the catalog's red, the reason and
+   what to do next. Over the body's padding so no white edge shows. */
+.proof.pay-end.pay-red {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  max-width: none;
+  min-height: 100dvh;
+  padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  overflow-y: auto;
+  justify-content: center;
+  text-align: center;
+  background: var(--status-red);
+  color: var(--status-red-foreground);
+}
+
+.pay-red > * {
+  width: 100%;
+  max-width: 372px;
+}
+
+.pay-red h1,
+.pay-red .proof-line,
+.pay-red .proof-status {
+  color: inherit;
+}
+
+.pay-red .pay-red-reason {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.pay-red .pay-red-scan {
+  margin-top: 16px;
+  font-weight: 700;
+}

@@ -4,7 +4,8 @@ import { use, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BillEntry, GuestCheck, guestWords } from "@/components/BillEntry";
 import { Bones } from "@/components/Bones";
-import { CANCEL_FAILED, CANCEL_WAIT_MS, CancelPicker, CancelX, type Clock, clockOf, TicketTimer, withinMs } from "@/components/TicketClock";
+import { CANCEL_FAILED, CANCEL_WAIT_MS, CancelPicker, CancelX, type Clock, clockOf, ReconnectingLine, TicketTimer, withinMs } from "@/components/TicketClock";
+import { LISTEN_READ_MS, useBillLive } from "@/lib/bill-live";
 import { type CancelWhy, checkCode, closeBill, type CodeStep, getBill, keepBillDraft, keepBillStaff, openBill, readBillDraft, SCAN_NEEDED, sendBill, signIn, type Staff, typeBill, type Typing } from "@/lib/bill-api";
 
 // /pay/<token> — the waiter scanned a guest's Mesita QR: the scan is the key
@@ -17,6 +18,12 @@ import { type CancelWhy, checkCode, closeBill, type CodeStep, getBill, keepBillD
 // clock starts at the scan (MESITA-5236): from the first read the page counts
 // it and polls the ticket, and any ending opens the bill's own screen, which
 // says why and offers Send again.
+//
+// LISTENING (MESITA-5812): when the read answers a `topic`, the page joins
+// it (useBillLive): the digits go to the guest as `typing` events, every
+// change re-reads, and one read every 5 s stays (the safety net and the
+// waiter's heartbeat). The 250 ms typing loop and the 500 ms read are not
+// started. No topic, or the join failing: both loops as before.
 
 type Found = { billId: string; staff: Staff; version: number; currency: string; name: string | null; photo: string | null; guestCheck: boolean; codeStep: CodeStep; waiter: string | null };
 /** Why this page's own ended screen shows: "Not this guest", too many wrong codes, or a plain cancel. */
@@ -37,13 +44,22 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
   const [clock, setClock] = useState<Clock | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const keepTicket = useCallback(() => setCancelling(false), []);
+  // The bill's Realtime topic, from the newest read; null polls.
+  const [topic, setTopic] = useState<string | null>(null);
+  const kick = useRef<(() => void) | null>(null);
+  const onChange = useCallback(() => kick.current?.(), []);
+  const live = useBillLive(view === "guest" || view === "type" ? topic : null, onChange);
+  const listening = live.joined;
+  const liveTyping = live.typing;
 
   // THE GUEST WATCHES IT BEING TYPED (MESITA-4887): every 250 ms when it
-  // changed, every five while it did not, one call at a time.
+  // changed, every five while it did not, one call at a time. On the topic
+  // (MESITA-5812): each change as a `typing` event, at most 10 a second.
   const typing = useRef<Typing>({ bill_cents: 0, tip_cents: 0, step: "bill" });
   const onTyping = useCallback((bill_cents: number, tip_cents: number, step: "bill" | "tip") => {
     typing.current = { bill_cents, tip_cents, step };
-  }, []);
+    liveTyping(typing.current);
+  }, [liveTyping]);
   const billId = found?.billId ?? null;
   const onType = useCallback((bill: number, tip: number, step: "bill" | "tip") => {
     onTyping(bill, tip, step);
@@ -52,9 +68,9 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
   useEffect(() => {
     if (view === "start" || view === "guest") typing.current = { bill_cents: 0, tip_cents: 0, step: "bill" };
   }, [view]);
-  const live = view === "start" || view === "guest" || view === "type";
+  const typingLoop = (view === "start" || view === "guest" || view === "type") && !listening;
   useEffect(() => {
-    if (!live) return;
+    if (!typingLoop) return;
     let sent = "";
     let at = 0;
     let out = false;
@@ -78,7 +94,12 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     tick();
     const id = setInterval(tick, 250);
     return () => clearInterval(id);
-  }, [live, token]);
+  }, [typingLoop, token]);
+  // Just joined on the guest check or the keys: the guest hears the keypad as
+  // it stands (zeros on the guest check), so their Write Bill screen holds.
+  useEffect(() => {
+    if (listening && (view === "guest" || view === "type")) liveTyping(typing.current);
+  }, [listening, view, liveTyping]);
 
   const go = useCallback((billId: string, staff: Staff) => {
     keepBillStaff(billId, staff);
@@ -88,6 +109,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
 
   // THE TICKET LIVES (MESITA-5236): read every half second while the guest
   // check and the keys are up, so a cancel or the clock shows within a second.
+  // On the topic (MESITA-5812): every change now, and every 5 s.
   // A Send or a cancel in flight answers for itself.
   const quiet = useRef(false);
   useEffect(() => {
@@ -97,26 +119,48 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
   useEffect(() => {
     if (!polled) return;
     let alive = true;
-    let timer: ReturnType<typeof setTimeout>;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // One read at a time; a change that lands during one reads again after it.
+    let reading = false;
+    let again = false;
     const loop = async () => {
-      if (document.visibilityState === "visible" && !quiet.current) {
-        const r = await getBill(polled.staff, polled.billId);
-        if (!alive) return;
-        if (r !== "failed" && !quiet.current) {
-          if ("refused" in r) return go(polled.billId, polled.staff);
-          const readAt = Date.now();
-          setClock((c) => clockOf(r.bill.deadline_at ?? r.bill.expires_at, r.server_time, readAt, c));
-          if (r.bill.state !== "open") return go(polled.billId, polled.staff);
-        }
+      clearTimeout(timer);
+      if (reading) {
+        again = true;
+        return;
       }
-      if (alive) timer = setTimeout(() => void loop(), 500);
+      reading = true;
+      try {
+        if (document.visibilityState === "visible" && !quiet.current) {
+          const r = await getBill(polled.staff, polled.billId);
+          if (!alive) return;
+          if (r !== "failed" && !quiet.current) {
+            if ("refused" in r) return go(polled.billId, polled.staff);
+            const readAt = Date.now();
+            setClock((c) => clockOf(r.bill.deadline_at ?? r.bill.expires_at, r.server_time, readAt, c));
+            setTopic(r.bill.topic ?? null);
+            if (r.bill.state !== "open") return go(polled.billId, polled.staff);
+          }
+        }
+      } finally {
+        reading = false;
+      }
+      if (!alive) return;
+      if (again) {
+        again = false;
+        return void loop();
+      }
+      timer = setTimeout(() => void loop(), listening ? LISTEN_READ_MS : 500);
     };
-    timer = setTimeout(() => void loop(), 500);
+    const now = () => void loop();
+    kick.current = now;
+    timer = setTimeout(now, 500);
     return () => {
       alive = false;
       clearTimeout(timer);
+      if (kick.current === now) kick.current = null;
     };
-  }, [polled, go]);
+  }, [polled, go, listening]);
   const say = (r: "failed" | { error: string }) => {
     setError(r === "failed" ? "Couldn't reach Mesita. Tap again." : r.error);
     setBusy(null);
@@ -141,6 +185,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     if (now === "failed" || "refused" in now) return fail(now);
     const readAt = Date.now();
     setClock(clockOf(now.bill.deadline_at ?? now.bill.expires_at, now.server_time, readAt, null));
+    setTopic(now.bill.topic ?? null);
     setBusy(null);
     // A bill already sent, accepted or over: its own screen, never typed again.
     if (now.bill.state !== "open") return go(opened.bill_id, staff);
@@ -300,7 +345,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
   if (view === "ended") {
     const w = guestWords();
     return (
-      <main className="proof pay-end" data-scan="ended" data-ended={endedWhy}>
+      <main className="proof pay-end pay-red" data-scan="ended" data-ended={endedWhy}>
         <h1>{w.ended}</h1>
         <p className="proof-line">{endedWhy === "not_guest" ? w.endedNotGuest : endedWhy === "locked" ? w.endedLocked : w.endedPlain}</p>
         <p className="proof-line">{w.scanAgain}</p>
@@ -310,6 +355,8 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
   const timer = <TicketTimer clock={clock} />;
   const cancelX = <CancelX disabled={busy !== null} onOpen={() => setCancelling(true)} />;
   const confirm = <CancelPicker open={cancelling} waiting={busy === "cancel"} onKeep={keepTicket} onCancel={(why) => void cancelTicket(why)} />;
+  // THE GUEST LEFT THE TOPIC (MESITA-5812): amber; it ends nothing.
+  const away = live.guestAway ? <ReconnectingLine closesInS={null} readAtMs={0} /> : null;
   if (view === "guest" && found) {
     return (
       <>
@@ -331,6 +378,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
         onNo={() => void no()}
         timer={timer}
         cancel={cancelX}
+        top={away}
       />
       {confirm}
       </>
@@ -345,6 +393,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
         busy={busy === "send"}
         error={error}
         onSend={(bill, tip) => void send(bill, tip)}
+        top={away}
         timer={timer}
         cancel={cancelX}
         guest={found?.guestCheck === true}

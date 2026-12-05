@@ -5,6 +5,24 @@
 // changing one in Vercel needs a new build, and only a commit under
 // apps/web-visit makes one.
 
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+
+let realtime: SupabaseClient | null = null;
+/** The page's one Supabase client, for Realtime only (MESITA-5812): the
+ *  publishable key and no session, so it can join a PUBLIC topic it was
+ *  given (a bill's `bill:<channel_key>`) and nothing else. It never reads
+ *  the database: every read is an Edge Function through `post`. Throws
+ *  when the build carries no URL or key; the caller then polls. */
+export function realtimeClient(): SupabaseClient {
+  if (realtime) return realtime;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) throw new Error("no Supabase URL or publishable key in this build");
+  realtime = createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+  return realtime;
+}
 
 /** What Mesita received, read by the proof's token. Never who paid. */
 export type Proof = {
