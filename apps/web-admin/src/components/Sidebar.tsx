@@ -18,6 +18,7 @@ import { SECURITY_PARENT } from "@/app/(app)/security/nav";
 import { CONSUMERS_PARENT } from "@/app/(app)/consumers/nav";
 import { MANAGERS_PARENT } from "@/app/(app)/managers/nav";
 import { VERIFICATIONS_PARENT } from "@/app/(app)/verifications/nav";
+import { PARTNERS_PARENT } from "@/app/(app)/partners/nav";
 import { NOTIFICATIONS_PARENT } from "@/app/(app)/notifications/nav";
 import { CREDIT_LINES_PARENT, creditLinesBadge } from "@/app/(app)/credit-lines/nav";
 import {
@@ -72,7 +73,9 @@ const ACCOUNT_NAV: NavItem = { href: "/account", label: "Account", Icon: UserCir
 // under Activity. Money issues left the rail (Pato, 2026-12-04, MESITA-5706):
 // its three fixes are a card on Configurations › Offers. Verifications follows
 // Managers (Pato, 2026-12-04, MESITA-5699): the people waiting to become one,
-// each opening its place's Admin tab in the Business app to decide.
+// each opening its place's Admin tab in the Business app to decide. Partners
+// follows Verifications (Pato, 2026-12-04, MESITA-5755): every partner, their
+// codes and commissions, and the switch that turns a code off.
 export const MANAGE_NAV: NavItem[] = [
   { href: "/admin-config", label: "Admins", Icon: ShieldCheckIcon },
   DB_PARENT,
@@ -82,6 +85,7 @@ export const MANAGE_NAV: NavItem[] = [
   CONSUMERS_PARENT,
   MANAGERS_PARENT,
   VERIFICATIONS_PARENT,
+  PARTNERS_PARENT,
   CREDIT_LINES_PARENT,
   NOTIFICATIONS_PARENT,
 ];
