@@ -10,7 +10,9 @@
 // this server's mode and its Credit Account must be signed at the current
 // terms version, in that order (MESITA-5577: both read from the one
 // onboarding state, _shared/business/onboarding-state.ts); US$1,000 · 10,000
-// · 100,000 only; one pending request per place per mode.
+// · 100,000 only, in order (MESITA-5686: a size opens once the place holds
+// an approved catalog line of the size below, live or ended; legacy and
+// manual lines open nothing); one pending request per place per mode.
 //
 // Body: { place_id, request_id: uuid, usd_cents, fx_date?: "YYYY-MM-DD",
 //         terms_version, questionnaire: { <question key>: answer } }
@@ -31,7 +33,8 @@
 //   checked against the list.
 // Response: { ok: true, replay, line: CreditLineView }
 // Errors (code · HTTP): bad_request 400 · not_owner 403 · stripe_not_charging
-//   409 · needs_contract 409 · amount_not_in_catalog 400 · currency_unsupported 409 ·
+//   409 · needs_contract 409 · amount_not_in_catalog 400 · size_locked 409
+//   (needs_usd_cents, the size the place must hold first) · currency_unsupported 409 ·
 //   pending_exists 409 (line_id) · fx_unavailable 503 (retry_after_s) ·
 //   fx_stale 503 · rate_changed 409 (fx_rate, fx_date, local_cents) ·
 //   terms_changed 409 (terms_version, the current one; retryable) ·

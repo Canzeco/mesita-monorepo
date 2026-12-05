@@ -45,6 +45,21 @@ export type CreditLineBlock =
   | "fx_unavailable"
   | "fx_stale";
 
+/** One size of the catalog. MESITA-5686: sizes open in order, US$1,000
+ *  first; the server marks each one (`open`, and `closed_reason` in the
+ *  owner's words when closed) and the app never computes the rule. Absent
+ *  from an older server: the size reads open and the door decides. */
+export type CreditLineOption = {
+  usd_cents: number;
+  local_cents: number;
+  open?: boolean;
+  needs_usd_cents?: number | null;
+  closed_reason?: string | null;
+};
+
+/** Whether the dialog offers this size (MESITA-5686). */
+export const sizeOpen = (o: CreditLineOption): boolean => o.open !== false;
+
 export type CreditLineCatalog = {
   /** MESITA-5646: the request questionnaire (`credit_questionnaire` on the
    *  wire, a sibling of the catalog), carried here so the request dialog
@@ -54,7 +69,7 @@ export type CreditLineCatalog = {
   supported: boolean;
   fx: { rate: string; rate_date: string; source: "ecb" | "identity" } | null;
   fx_error: { code: string; error: string; retry_after_s?: number } | null;
-  options: { usd_cents: number; local_cents: number }[];
+  options: CreditLineOption[];
   fee: { min_bps: number; max_bps: number; fee_bps: number };
   terms: { version: string; text: string };
   can_request: boolean;
@@ -147,6 +162,11 @@ export function afterSend(r: SendResult, shown: readonly string[] = []): AfterSe
   }
   if (r.code === "pending_exists") {
     return { close: true, newRequestId: false, refresh: true, openTerms: false, dialogError: null, pageError: r.error };
+  }
+  // MESITA-5686: the size is not open to this place (the page was older than
+  // a decision). Refetch so the dialog greys it; nothing was stored.
+  if (r.code === "size_locked") {
+    return { ...stay, newRequestId: false, refresh: true, dialogError: r.error };
   }
   if (r.code === "request_id_conflict") {
     return { ...stay, newRequestId: true, refresh: true, dialogError: r.error };

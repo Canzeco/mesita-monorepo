@@ -3,7 +3,7 @@
 // The order is fixed: the request_id replay first (a replay returns the
 // stored line; a changed payload is request_id_conflict), then the
 // questionnaire, owner, Stripe,
-// the Credit Account, catalog, currency, one pending, the terms version, and
+// the Credit Account, catalog, size order, currency, one pending, the terms version, and
 // the rate last. Pure
 // over its deps so every guard is tested without a database
 // (credit-line-request.test.ts).
@@ -28,8 +28,23 @@
 // current version and stores nothing: a stored line's terms_version is
 // always the text the owner read. A replay is answered before this check,
 // so the retry of a stored request still answers its line after a bump.
+//
+// MESITA-5686: sizes open in order (sizeOpening in credit-lines.ts). Right
+// after the catalog check, a size whose smaller size the place never held as
+// an approved catalog line is size_locked with needs_usd_cents, and nothing
+// is stored. A replay is answered before it, so a request stored before this
+// rule still answers its line.
 
-import { type CreditLineErrorCode, type CreditLineRequest, type CreditLineRow, creditQuestions, inCatalog } from "./credit-lines.ts";
+import {
+  type CreditLineErrorCode,
+  type CreditLineRequest,
+  type CreditLineRow,
+  creditQuestions,
+  inCatalog,
+  sizeClosedSentence,
+  type SizeHistoryLine,
+  sizeOpening,
+} from "./credit-lines.ts";
 import { moneyLabel } from "../core/money-label.ts";
 import { type FxError, type FxRate, fxSupported, localCents, rate4 } from "./fx.ts";
 import { checkQuestionnaire, sameAnswers, storedQuestionnaire, type StoredQuestionnaire } from "./credit-questionnaire.ts";
@@ -48,6 +63,9 @@ export type RequestDeps = {
   /** places.currency, upper case */
   currency: string;
   pending(): Promise<CreditLineRow | null>;
+  /** MESITA-5686: the place's approved lines in this livemode, ended ones
+   *  included: what opens the next size. */
+  approvedLines(): Promise<readonly SizeHistoryLine[]>;
   rate(currency: string): Promise<FxRate | FxError>;
   /** Inserts the pending line; "pending_exists" / "replay" when a unique index refuses it. */
   insert(row: NewLine): Promise<CreditLineRow | "pending_exists" | "replay">;
@@ -112,6 +130,10 @@ export async function requestCreditLine(deps: RequestDeps, req: CreditLineReques
   if (!deps.stripeCharging) return fail("stripe_not_charging", "Connect Stripe first");
   if (!deps.contractSigned) return fail("needs_contract", "Sign the Credit Account first");
   if (!inCatalog(req.usd_cents)) return fail("amount_not_in_catalog", "Pick US$1,000, US$10,000 or US$100,000");
+  const size = sizeOpening(await deps.approvedLines(), req.usd_cents);
+  if (!size.open) {
+    return fail("size_locked", sizeClosedSentence(req.usd_cents, size.needs_usd_cents), { needs_usd_cents: size.needs_usd_cents });
+  }
   if (!fxSupported(deps.currency)) return fail("currency_unsupported", `Credit lines aren't available in ${deps.currency} yet`);
   const pending = await deps.pending();
   if (pending) return fail("pending_exists", "A request is already waiting for Mesita", { line_id: pending.id });
