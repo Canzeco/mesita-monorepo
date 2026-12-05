@@ -666,8 +666,12 @@ export async function launchReservationCall(
       if (!turned.ok && turned.code !== "PGRST116") return json({ ok: false, error: turned.error }, 500);
       // Lost: another engine turned or claimed it, or the notice moved on.
       if (!turned.ok || !turned.row) return json({ ok: true, skipped: "notice changed meanwhile" });
+      // The launch below reads what the turn wrote: a fresh ladder, a full
+      // outage budget, and a pick's counter_offer verdict (offer_release).
       r.notice_kind = instead.kind;
       r.notice_attempts = 0;
+      r.outage_retries = 0;
+      if (typeof instead.patch.reported_verdict === "string") r.reported_verdict = instead.patch.reported_verdict;
     }
     // A notice is owed by its columns, not by one state: 'cancelled' is the
     // normal case, and a failed MODIFICATION leaves the ticket unreachable/
@@ -860,8 +864,11 @@ export async function launchReservationCall(
         patch: stop.patch,
         match: stop.match,
         guards: stop.guards,
+        select: "id",
       });
-      if (!flagged.ok) return json({ ok: false, error: flagged.error }, 500);
+      if (!flagged.ok && flagged.code !== "PGRST116") return json({ ok: false, error: flagged.error }, 500);
+      // Lost: another engine claimed the notice, or it moved on.
+      if (!flagged.ok || !flagged.row) return json({ ok: true, skipped: "notice changed meanwhile" });
       return json({ ok: true, skipped: stop.why });
     }
   }

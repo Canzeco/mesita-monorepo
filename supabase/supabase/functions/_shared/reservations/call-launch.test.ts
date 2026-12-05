@@ -13,6 +13,8 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { launchReservationCall, wrongLineStop } from "./call-launch.ts";
 import { REAP_UNPLACED, reaperTakes } from "./reservation-call-outcome.ts";
 import { guestTellsSettled } from "./reservation-doc.ts";
+import { OUTAGE_MAX_RETRIES } from "./reservation-run.ts";
+import { reservationFromNumber } from "../integrations/elevenlabs/elevenlabs.ts";
 import type { SqlGuard } from "./reservation-split.ts";
 
 type Row = Record<string, unknown>;
@@ -158,7 +160,10 @@ function fakeDb(row: Row, notice: Partial<Notice>, place: Row = { phone: PLACE_P
 
 /** Runs the engine with a calling key, no network, and every background task
  *  (the leg runner, the guest nudges) awaited before it answers. */
-async function withEngine<T>(run: (outbound: string[]) => Promise<T>): Promise<T> {
+async function withEngine<T>(
+  run: (outbound: string[]) => Promise<T>,
+  answer: (url: string, body: string) => Response = () => new Response(JSON.stringify({ error: "offline" }), { status: 500 }),
+): Promise<T> {
   const outbound: string[] = [];
   const bg: Promise<unknown>[] = [];
   const g = globalThis as unknown as { EdgeRuntime?: unknown };
@@ -167,9 +172,10 @@ async function withEngine<T>(run: (outbound: string[]) => Promise<T>): Promise<T
   const realKey = Deno.env.get("ELEVENLABS_KEY");
   Deno.env.set("ELEVENLABS_KEY", "sk_test_only");
   g.EdgeRuntime = { waitUntil: (p: Promise<unknown>) => bg.push(p) };
-  globalThis.fetch = ((input: string | URL | Request) => {
-    outbound.push(String(input instanceof Request ? input.url : input));
-    return Promise.resolve(new Response(JSON.stringify({ error: "offline" }), { status: 500 }));
+  globalThis.fetch = ((input: string | URL | Request, init?: RequestInit) => {
+    const url = String(input instanceof Request ? input.url : input);
+    outbound.push(url);
+    return Promise.resolve(answer(url, typeof init?.body === "string" ? init.body : ""));
   }) as typeof fetch;
   try {
     const out = await run(outbound);
@@ -222,6 +228,44 @@ Deno.test("a pick's notice put back on a ticket cancelled meanwhile rings the ca
   assertEquals(t.db.notice.subkind, "place_cancel");
   // counter_offer with no move: the engine speaks offer_release, every offer.
   assertEquals(t.db.row.reported_verdict, "counter_offer");
+});
+
+/** ElevenLabs with the line resolved; the outbound call answers `status`.
+ *  Records each outbound call's dynamic variables. */
+function platform(status: number, placed: Record<string, unknown>[]) {
+  return (url: string, body: string) => {
+    if (url.endsWith("/v1/convai/phone-numbers")) {
+      return new Response(JSON.stringify([{ phone_number: reservationFromNumber(), phone_number_id: "pn-1" }]), { status: 200 });
+    }
+    if (url.endsWith("/v1/convai/twilio/outbound-call")) {
+      placed.push(JSON.parse(body).conversation_initiation_client_data.dynamic_variables);
+      return new Response(JSON.stringify({ detail: "down" }), { status });
+    }
+    return new Response(JSON.stringify({ error: "offline" }), { status: 500 });
+  };
+}
+
+Deno.test("a turned cancel notice on a spent outage budget survives its first platform failure (MESITA-5945)", async () => {
+  const t = putBackKeptTable("change_declined", { outage_retries: OUTAGE_MAX_RETRIES });
+  const placed: Record<string, unknown>[] = [];
+  const res = await withEngine(() => launch(t.admin), platform(503, placed));
+  assertEquals(res.started, true);
+  assertEquals(placed.length, 1);
+  // Parked on the outage clock with the first retry, never failed.
+  assertEquals(t.db.notice.status, "scheduled");
+  assertEquals(t.db.row.outage_retries, 1);
+});
+
+Deno.test("a turned pick's notice rings offer_release with every held time on its first call (MESITA-5945)", async () => {
+  const offers = [{ time: "20:00" }, { time: "21:30" }];
+  const t = putBackKeptTable("offer_taken", { alternatives: offers });
+  const placed: Record<string, unknown>[] = [];
+  const res = await withEngine(() => launch(t.admin), platform(503, placed));
+  assertEquals(res.started, true);
+  assertEquals(placed.length, 1);
+  assertEquals(placed[0].call_context, "offer_release");
+  assert(String(placed[0].venue_alternatives).includes("20:00"), String(placed[0].venue_alternatives));
+  assert(String(placed[0].venue_alternatives).includes("21:30"), String(placed[0].venue_alternatives));
 });
 
 Deno.test("a place that calls the table off while the kept-table notice is claimed leaves the guest told (MESITA-5927)", async () => {
