@@ -1,11 +1,19 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { findPlaces, type ClaimablePlace } from "@/lib/business-api";
+import { getServerT } from "@/i18n/server";
 import { PageHeader } from "@/components/shell/Page";
 import { ClaimForm } from "@/components/claim/ClaimForm";
-import { placeTabHref } from "@/lib/routes";
+import { OnboardingSteps } from "@/components/claim/OnboardingSteps";
+import { PLACES, placeTabHref } from "@/lib/routes";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Claim your place" };
+
+// The claim as a page (a deep link, Claim again, View on a request under
+// review). MESITA-5769: the same column as the dialog, under the steps of the
+// way in, with a way back to Places above it.
 
 export default async function ClaimPlacePage({
   params,
@@ -16,7 +24,7 @@ export default async function ClaimPlacePage({
 }) {
   const { placeId } = await params;
   const { added } = await searchParams;
-  const found = await findPlaces({ placeId });
+  const [found, t] = await Promise.all([findPlaces({ placeId }), getServerT()]);
   if (!found.ok) throw new Error(found.error);
   const hit = found.data[0];
   if (!hit?.id) notFound();
@@ -27,11 +35,15 @@ export default async function ClaimPlacePage({
 
   return (
     <>
-      <PageHeader title={place.name ?? "Claim your place"} sub={place.address ?? undefined} />
-      <div className="flex flex-col gap-6">
+      <PageHeader title={place.name ?? t("places.unnamed")} sub={place.address ?? undefined} />
+      <div className="mx-auto flex w-full max-w-md flex-col gap-6">
+        <Link href={PLACES} className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 self-start text-sm font-medium">
+          <ArrowLeft className="size-4" aria-hidden /> Places
+        </Link>
+        <OnboardingSteps current={3} />
         {added === "1" ? (
           <p className="border-border bg-muted/50 rounded-xl border px-4 py-3 text-sm">
-            We added {place.name ?? "your place"} to Mesita. Tell us who you are there and we&apos;ll review your claim.
+            {t("claim.added", { name: place.name ?? t("claim.yourPlace") })}
           </p>
         ) : null}
         <ClaimForm place={place} />

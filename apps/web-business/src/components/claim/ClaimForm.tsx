@@ -20,6 +20,13 @@
 // One quiet grey panel (Pato, MESITA-3148: "better UI in that modal"): a
 // round icon, a title, one line, one full-width button; the hand check is a
 // plain link under it.
+//
+// MESITA-5769: every panel says what happens next. Verified names the next
+// two steps (the profile, then setting up how guests prepay: Offers, or
+// Onboard while `genesis_onboard` sends Offers there); waiting on Mesita says
+// what Mesita does, when, and that nothing else is needed, with Back to
+// Places as a real button. Sentences come from the catalogs (claim.*);
+// buttons stay English. No call, rule or Edge Function changed.
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -27,23 +34,24 @@ import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Clock, FlaskConical, Phone, ShieldAlert, type LucideIcon } from "lucide-react";
 import { callPlaceCode, checkPlaceCode, requestVerification, type ClaimOutcome, type ClaimablePlace } from "@/lib/business-api";
 import { INPUT_BASE } from "@/components/ui/manage";
+import { useT } from "@/i18n/useT";
 import { PLACES, placeTabHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { attempt } from "@/lib/attempt";
 
-const ERROR_COPY: Record<string, string> = {
-  too_many_requests: "You can send three requests a day. Try again tomorrow.",
-  too_many_calls: "No more calls to this place today. Try tomorrow, or ask Mesita to check by hand.",
-  claimed: "Someone else already runs this place on Mesita. If that's wrong, report it to Mesita.",
+const ERROR_KEY: Record<string, string> = {
+  too_many_requests: "claim.tooManyRequests",
+  too_many_calls: "claim.tooManyCalls",
+  claimed: "claim.claimed",
 };
 
 /** Why the call can't happen, said above the request form the claim lands on
  *  by itself. The owner has nothing to fix, so it is not an error. */
-const NO_CALL_REASON = {
-  no_phone: "This place has no phone we can call, so a person at Mesita checks.",
-  call_failed: "We couldn't call this place, so a person at Mesita checks.",
+const NO_CALL_KEY = {
+  no_phone: "claim.noPhone",
+  call_failed: "claim.callFailed",
 } as const;
-type NoCall = keyof typeof NO_CALL_REASON;
+type NoCall = keyof typeof NO_CALL_KEY;
 
 /** Seconds before "Call again" wakes up, so a ringing phone isn't called twice. */
 const RECALL_SECONDS = 30;
@@ -51,11 +59,11 @@ const CODE_LENGTH = 6;
 
 const PRIMARY =
   "bg-foreground text-background inline-flex h-12 w-full items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50";
+const SECONDARY =
+  "border-border bg-card hover:bg-muted inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border px-5 text-sm font-semibold transition-colors";
 const QUIET_LINK = "text-muted-foreground hover:text-foreground text-sm transition-colors";
 
 type Mode = "claimed" | "call" | "code" | "manual";
-
-const REPORT_NOTE = "Someone else claimed this place on Mesita, but I run it. Please check.";
 
 /** The grey panel each step sits in. */
 function Panel({ icon: Icon, tone = "muted", title, children }: { icon: LucideIcon; tone?: "muted" | "done" | "warn"; title: string; children: React.ReactNode }) {
@@ -76,6 +84,7 @@ function Panel({ icon: Icon, tone = "muted", title, children }: { icon: LucideIc
 }
 
 export function ClaimForm({ place }: { place: ClaimablePlace }) {
+  const t = useT();
   const router = useRouter();
   const canCall = place.phone_on_listing;
   const [outcome, setOutcome] = useState<ClaimOutcome | null>(
@@ -98,27 +107,36 @@ export function ClaimForm({ place }: { place: ClaimablePlace }) {
 
   if (outcome === "verified" || outcome === "already_owner") {
     return (
-      <Panel icon={CheckCircle2} tone="done" title="You run this place on Mesita">
-        <p className="text-muted-foreground max-w-xs text-sm">Its profile, reviews and settings are yours to manage. Guests can upgrade it to Premier.</p>
-        <Link href={placeTabHref(place.id, "profile")} className={PRIMARY}>
-          Open the profile
-        </Link>
+      <Panel icon={CheckCircle2} tone="done" title={t("claim.verifiedTitle")}>
+        <p className="text-muted-foreground max-w-xs text-sm">{t("claim.verifiedBody")}</p>
+        <div className="flex w-full flex-col gap-2">
+          <Link href={placeTabHref(place.id, "profile")} className={PRIMARY}>
+            Open the profile
+          </Link>
+          {/* Offers' address: with `genesis_onboard` on, the onboarding
+              gate sends a place that isn't onboarded to Onboard instead
+              (onboardGateHref, MESITA-5683). */}
+          <Link href={placeTabHref(place.id, "payments")} className={SECONDARY}>
+            Set up payments
+          </Link>
+        </div>
       </Panel>
     );
   }
 
   if (outcome === "pending" || outcome === "already_pending") {
     return (
-      <Panel icon={Clock} title="Mesita is checking your claim">
-        <p className="text-muted-foreground max-w-xs text-sm">
-          We&apos;ll write to you on WhatsApp, usually within a day. The place shows up under Places once it&apos;s approved.
-        </p>
-        <Link href={PLACES} className={QUIET_LINK}>Back to Places</Link>
+      <Panel icon={Clock} title={t("claim.pendingTitle")}>
+        <p className="text-muted-foreground max-w-xs text-sm">{t("claim.pendingBody")}</p>
+        <p className="text-muted-foreground max-w-xs text-sm">{t("claim.pendingMeanwhile")}</p>
+        <Link href={PLACES} className={SECONDARY}>
+          Back to Places
+        </Link>
       </Panel>
     );
   }
 
-  const show = (code: string | null | undefined, fallback: string) => setError((code && ERROR_COPY[code]) || fallback);
+  const show = (code: string | null | undefined, fallback: string) => setError(code && ERROR_KEY[code] ? t(ERROR_KEY[code]) : fallback);
 
   async function call() {
     setBusy(true);
@@ -149,22 +167,15 @@ export function ClaimForm({ place }: { place: ClaimablePlace }) {
   return (
     <div className="flex flex-col gap-3">
       {mode === "claimed" ? (
-        <Panel icon={ShieldAlert} tone="warn" title="Already claimed">
+        <Panel icon={ShieldAlert} tone="warn" title={t("claim.claimedTitle")}>
           <p className="text-muted-foreground max-w-xs text-sm">
-            {claimedBy ? (
-              <>
-                This place is run on Mesita by <span className="text-foreground font-medium">{claimedBy}</span>.
-              </>
-            ) : (
-              "Someone else already runs this place on Mesita."
-            )}{" "}
-            If that isn&apos;t you or your team, tell us and a person at Mesita checks.
+            {claimedBy ? t("claim.claimedBy", { who: claimedBy }) : t("claim.claimedUnknown")} {t("claim.claimedAsk")}
           </p>
           <button
             type="button"
             onClick={() => {
               setError(null);
-              setNote(REPORT_NOTE);
+              setNote(t("claim.reportNote"));
               setMode("manual");
             }}
             className={PRIMARY}
@@ -175,10 +186,8 @@ export function ClaimForm({ place }: { place: ClaimablePlace }) {
       ) : null}
 
       {mode === "call" ? (
-        <Panel icon={Phone} title="Get a call at the place">
-          <p className="text-muted-foreground max-w-xs text-sm">
-            We&apos;ll call {place.masked_phone ?? "the phone on its listing"} and say a 6-digit code. Be at the place to answer.
-          </p>
+        <Panel icon={Phone} title={t("claim.callTitle")}>
+          <p className="text-muted-foreground max-w-xs text-sm">{t("claim.callBody", { phone: place.masked_phone ?? t("claim.listingPhone") })}</p>
           <button type="button" disabled={busy} onClick={() => void call()} className={PRIMARY}>
             {busy ? "Calling…" : "Call the place"}
           </button>
@@ -201,7 +210,7 @@ export function ClaimForm({ place }: { place: ClaimablePlace }) {
       {mode === "manual" ? (
         <ManualStep
           canCall={canCall && !claimed && noCall !== "no_phone"}
-          reason={claimed || !noCall ? null : NO_CALL_REASON[noCall]}
+          reason={claimed || !noCall ? null : t(NO_CALL_KEY[noCall])}
           initialNote={note}
           onBack={() => {
             setError(null);
@@ -213,7 +222,11 @@ export function ClaimForm({ place }: { place: ClaimablePlace }) {
         />
       ) : null}
 
-      {error ? <p className="text-destructive text-center text-sm">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="text-destructive text-center text-sm">
+          {error}
+        </p>
+      ) : null}
 
       {mode === "call" || mode === "code" ? (
         <button
@@ -224,7 +237,7 @@ export function ClaimForm({ place }: { place: ClaimablePlace }) {
           }}
           className={cn(QUIET_LINK, "mx-auto py-1")}
         >
-          Can&apos;t answer that phone? <span className="text-foreground font-medium">Ask Mesita to check</span>
+          {t("claim.cantAnswer")} <span className="text-foreground font-medium">Ask Mesita to check</span>
         </button>
       ) : null}
     </div>
@@ -232,7 +245,7 @@ export function ClaimForm({ place }: { place: ClaimablePlace }) {
 }
 
 /** Six boxes over one real input, so paste and one-time-code autofill work. */
-function CodeBoxes({ value, onChange, disabled }: { value: string; onChange: (v: string) => void; disabled: boolean }) {
+function CodeBoxes({ value, onChange, disabled, ariaLabel }: { value: string; onChange: (v: string) => void; disabled: boolean; ariaLabel: string }) {
   const input = useRef<HTMLInputElement | null>(null);
   const [focused, setFocused] = useState(true);
   return (
@@ -247,7 +260,7 @@ function CodeBoxes({ value, onChange, disabled }: { value: string; onChange: (v:
         inputMode="numeric"
         autoComplete="one-time-code"
         autoFocus
-        aria-label="6-digit code"
+        aria-label={ariaLabel}
         maxLength={CODE_LENGTH}
         className="absolute inset-0 z-10 h-full w-full cursor-text opacity-0"
       />
@@ -284,6 +297,7 @@ function CodeStep({
   onCallAgain: () => void;
   calling: boolean;
 }) {
+  const t = useT();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -307,15 +321,13 @@ function CodeStep({
   }
 
   return (
-    <Panel icon={test ? FlaskConical : Phone} title={test ? "Type the test code" : "Answer and type the code"}>
+    <Panel icon={test ? FlaskConical : Phone} title={test ? t("claim.codeTestTitle") : t("claim.codeTitle")}>
       {test ? (
         <p className="text-muted-foreground max-w-xs text-sm">
-          Calls are off while we test. Type <span className="text-foreground font-mono font-semibold">123456</span>.
+          {t("claim.codeTestBody")} <span className="text-foreground font-mono font-semibold">123456</span>
         </p>
       ) : (
-        <p className="text-muted-foreground max-w-xs text-sm">
-          We&apos;re calling {place.masked_phone ?? "the place"}. The call says six digits twice; they work for 10 minutes.
-        </p>
+        <p className="text-muted-foreground max-w-xs text-sm">{t("claim.codeBody", { phone: place.masked_phone ?? t("claim.thePlace") })}</p>
       )}
       <form
         onSubmit={(e) => {
@@ -327,12 +339,17 @@ function CodeStep({
         <CodeBoxes
           value={code}
           disabled={busy}
+          ariaLabel={t("claim.codeAria")}
           onChange={(v) => {
             setCode(v);
             if (v.length === CODE_LENGTH && !busy) void check(v);
           }}
         />
-        {error ? <p className="text-destructive text-sm">{error}</p> : null}
+        {error ? (
+          <p role="alert" className="text-destructive text-sm">
+            {error}
+          </p>
+        ) : null}
         <button type="submit" disabled={busy || code.length !== CODE_LENGTH} className={PRIMARY}>
           {busy ? "Checking…" : "Confirm"}
         </button>
@@ -371,6 +388,7 @@ function ManualStep({
   onBack: () => void;
   onSent: (o: ClaimOutcome) => void;
 }) {
+  const t = useT();
   const router = useRouter();
   const [name, setName] = useState("");
   const [role, setRole] = useState("");
@@ -386,7 +404,7 @@ function ManualStep({
     const r = await attempt(requestVerification({ placeId, name, role, contact, note }));
     setBusy(false);
     if (!r.ok) {
-      setError((r.code && ERROR_COPY[r.code]) || r.error);
+      setError(r.code && ERROR_KEY[r.code] ? t(ERROR_KEY[r.code]) : r.error);
       return;
     }
     onSent(r.data);
@@ -397,22 +415,22 @@ function ManualStep({
   return (
     <section className="bg-muted/50 flex flex-col gap-4 rounded-2xl px-5 py-6 sm:px-6">
       <div className="flex flex-col gap-1">
-        <h3 className="text-base font-semibold tracking-tight">Mesita checks by hand</h3>
+        <h3 className="text-base font-semibold tracking-tight">{t("claim.manualTitle")}</h3>
         <p className="text-muted-foreground text-sm">
           {reason ? `${reason} ` : ""}
-          We&apos;ll write to you on WhatsApp to confirm, usually within a day.
+          {t("claim.manualBody")}
         </p>
       </div>
       <label className="flex flex-col gap-1.5 text-sm font-medium">
-        Your name
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="name" placeholder="Full name" className={field} />
+        {t("claim.name")}
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="name" placeholder={t("claim.namePlaceholder")} className={field} />
       </label>
       <label className="flex flex-col gap-1.5 text-sm font-medium">
-        Your role at the place
-        <input value={role} onChange={(e) => setRole(e.target.value)} maxLength={80} placeholder="Owner, chef, director…" className={field} />
+        {t("claim.role")}
+        <input value={role} onChange={(e) => setRole(e.target.value)} maxLength={80} placeholder={t("claim.rolePlaceholder")} className={field} />
       </label>
       <label className="flex flex-col gap-1.5 text-sm font-medium">
-        Your WhatsApp number
+        {t("claim.contact")}
         <input
           value={contact}
           onChange={(e) => setContact(e.target.value)}
@@ -425,17 +443,23 @@ function ManualStep({
         />
       </label>
       <label className="flex flex-col gap-1.5 text-sm font-medium">
-        Anything that helps us check <span className="text-muted-foreground -mt-1 font-normal">Optional</span>
+        <span>
+          {t("claim.note")} <span className="text-muted-foreground font-normal">· {t("claim.optional")}</span>
+        </span>
         <textarea
           value={note}
           onChange={(e) => setNote(e.target.value)}
           maxLength={500}
           rows={3}
-          placeholder="Your website, your Instagram…"
+          placeholder={t("claim.notePlaceholder")}
           className={`${INPUT_BASE} bg-card px-3 py-2`}
         />
       </label>
-      {error ? <p className="text-destructive text-sm">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="text-destructive text-sm">
+          {error}
+        </p>
+      ) : null}
       <button type="button" disabled={busy || !ready} onClick={() => void send()} className={PRIMARY}>
         {busy ? "Sending…" : "Send to Mesita"}
       </button>

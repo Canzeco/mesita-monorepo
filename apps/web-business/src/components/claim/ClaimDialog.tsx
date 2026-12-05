@@ -6,12 +6,17 @@
 // Places: the place, then the claim flow of /claim/<id> (ClaimForm) — a call
 // to the listing's phone with a 6-digit code, or Mesita checks by hand.
 // Native <dialog>: the page behind is inert, Escape closes.
+// MESITA-5769: the dialog opens on the steps of the way in, at the third
+// (prove it's yours), so the owner sees where they are and that this is the
+// last step. Sentences come from the catalogs (claim.*).
 
 import { useEffect, useRef } from "react";
 import { MapPin, X } from "lucide-react";
 import type { ClaimablePlace } from "@/lib/business-api";
 import { ClaimForm } from "./ClaimForm";
+import { OnboardingSteps } from "./OnboardingSteps";
 import { EnrichingTag } from "@/components/place-manage/GenerateSteps";
+import { useT } from "@/i18n/useT";
 
 export function ClaimDialog({
   place,
@@ -25,6 +30,7 @@ export function ClaimDialog({
   enriching: boolean;
   onClose: () => void;
 }) {
+  const t = useT();
   const dialog = useRef<HTMLDialogElement | null>(null);
 
   useEffect(() => {
@@ -36,7 +42,7 @@ export function ClaimDialog({
   return (
     <dialog
       ref={dialog}
-      aria-label="Claim your place"
+      aria-label={t("claim.dialogLabel")}
       onClose={onClose}
       onClick={(e) => {
         // p-0 + inner wrapper: a click on the <dialog> itself is the backdrop.
@@ -46,7 +52,7 @@ export function ClaimDialog({
     >
       {place ? (
         // A fresh flow per place: no code or form carries over.
-        <div key={place.id} className="relative flex flex-col gap-5 px-5 pt-8 pb-5 sm:px-6">
+        <div key={place.id} className="relative flex flex-col gap-5 px-5 pt-14 pb-5 sm:px-6">
           <button
             type="button"
             onClick={() => dialog.current?.close()}
@@ -55,6 +61,7 @@ export function ClaimDialog({
           >
             <X className="size-4" aria-hidden />
           </button>
+          <OnboardingSteps current={3} />
           {/* The place, centred like a sheet's title (MESITA-3148). */}
           <div className="flex flex-col items-center gap-3 px-6 text-center">
             {place.photo ? (
@@ -67,15 +74,15 @@ export function ClaimDialog({
             )}
             <div className="flex min-w-0 flex-col items-center gap-1">
               <p className="text-muted-foreground flex items-center gap-2 text-xs font-medium">
-                Claim your place {enriching ? <EnrichingTag /> : null}
+                {t("claim.eyebrow")} {enriching ? <EnrichingTag /> : null}
               </p>
-              <h2 className="text-xl font-semibold tracking-tight">{place.name ?? "Unnamed place"}</h2>
+              <h2 className="text-xl font-semibold tracking-tight">{place.name ?? t("places.unnamed")}</h2>
               {place.address ? <p className="text-muted-foreground line-clamp-2 text-sm">{place.address}</p> : null}
             </div>
           </div>
           {added ? (
             <p className="text-muted-foreground text-center text-sm">
-              We added {place.name ?? "your place"} to Mesita{enriching ? " and are filling in its profile from public sources" : ""}. Now prove it&apos;s yours.
+              {t(enriching ? "claim.addedEnriching" : "claim.added", { name: place.name ?? t("claim.yourPlace") })}
             </p>
           ) : null}
           <ClaimForm place={place} />

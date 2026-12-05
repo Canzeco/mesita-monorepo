@@ -8,11 +8,15 @@
 // credit, then the name, category, stars and full address. Nothing is
 // stored. A failed or photo-less read keeps a plain tile; Add never waits.
 // While Add runs, the buttons give way to the create steps (MESITA-3140).
+// MESITA-5769: the dialog says that adding is not claiming (you prove it's
+// yours next), and while Add runs it says what is happening and what comes
+// after. Sentences come from the catalogs (add.*); buttons stay English.
 
 import { useEffect, useRef, useState } from "react";
 import { MapPin, Plus, Star, X } from "lucide-react";
 import { previewGooglePlace, type FoundPlace, type GooglePreview } from "@/lib/business-api";
 import { GenerateSteps } from "@/components/place-manage/GenerateSteps";
+import { useT } from "@/i18n/useT";
 
 export function AddPlaceDialog({
   place,
@@ -29,6 +33,7 @@ export function AddPlaceDialog({
   onConfirm: () => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const dialog = useRef<HTMLDialogElement | null>(null);
 
   useEffect(() => {
@@ -40,7 +45,7 @@ export function AddPlaceDialog({
   return (
     <dialog
       ref={dialog}
-      aria-label="Add a place"
+      aria-label={t("add.dialogLabel")}
       onCancel={(e) => {
         if (adding) e.preventDefault();
       }}
@@ -76,6 +81,7 @@ function Body({
   onConfirm: () => void;
   onClose: () => void;
 }) {
+  const t = useT();
   // undefined while the read runs, null when it failed.
   const [preview, setPreview] = useState<GooglePreview | null | undefined>(undefined);
 
@@ -89,7 +95,7 @@ function Body({
     };
   }, [place.google_place_id]);
 
-  const name = preview?.name || place.name || "Unnamed place";
+  const name = preview?.name || place.name || t("places.unnamed");
   const address = preview?.address || place.address;
   const rating = preview?.rating ? preview.rating.toFixed(1) : null;
 
@@ -105,7 +111,7 @@ function Body({
           </div>
         )}
         {preview?.photoUrl && preview.photoAuthor ? (
-          <span className="absolute bottom-2 left-3 rounded-full bg-black/45 px-2 py-0.5 text-xs text-white">Photo: {preview.photoAuthor}</span>
+          <span className="absolute bottom-2 left-3 rounded-full bg-black/45 px-2 py-0.5 text-xs text-white">{t("add.photoBy", { author: preview.photoAuthor })}</span>
         ) : null}
         <button
           type="button"
@@ -133,12 +139,15 @@ function Body({
             </p>
           ) : null}
           {address ? <p className="text-muted-foreground text-sm">{address}</p> : null}
-          <p className="text-muted-foreground text-sm">Not on Mesita yet. Adding it creates its profile from Google; it grants nothing.</p>
+          <p className="text-muted-foreground mt-1 text-sm">{t("add.notOnMesita")}</p>
         </div>
         {error ? <p role="alert" className="text-destructive text-sm">{error}</p> : null}
         {adding ? (
-          <div className="flex h-12 items-center justify-center">
-            <GenerateSteps />
+          <div role="status" className="flex flex-col items-center gap-2 py-1 text-center">
+            <div className="flex h-10 items-center justify-center">
+              <GenerateSteps />
+            </div>
+            <p className="text-muted-foreground text-sm">{t("add.adding")}</p>
           </div>
         ) : (
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -146,7 +155,7 @@ function Body({
               type="button"
               onClick={onClose}
               disabled={adding}
-              className="border-border hover:bg-muted h-10 rounded-full border px-4 text-sm font-semibold disabled:opacity-50"
+              className="border-border hover:bg-muted h-11 rounded-full border px-4 text-sm font-semibold disabled:opacity-50 sm:h-10"
             >
               Cancel
             </button>
@@ -154,7 +163,7 @@ function Body({
               type="button"
               onClick={onConfirm}
               disabled={adding}
-              className="bg-foreground text-background inline-flex h-10 items-center justify-center gap-1.5 rounded-full px-5 text-sm font-semibold disabled:opacity-60"
+              className="bg-foreground text-background inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-5 text-sm font-semibold disabled:opacity-60 sm:h-10"
             >
               <Plus className="size-4" aria-hidden /> {label}
             </button>

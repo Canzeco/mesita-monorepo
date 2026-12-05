@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
+import { useT } from "@/i18n/useT";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 
@@ -25,6 +26,7 @@ export function GoogleSignInButton({
   /** Replaces the default look (the landing's white pill, MESITA-3663). */
   className?: string;
 } = {}) {
+  const t = useT();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,7 +53,7 @@ export function GoogleSignInButton({
       }
       // On success, the browser is already redirecting to Google.
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not start sign-in.");
+      setError(err instanceof Error ? err.message : t("signin.startFailed"));
       setPending(false);
     }
   };
@@ -76,7 +78,7 @@ export function GoogleSignInButton({
         {label}
       </button>
       {error && (
-        <p className={`${ERROR_BOX_CLASS} leading-relaxed`}>
+        <p role="alert" className={`${ERROR_BOX_CLASS} leading-relaxed`}>
           {error}
         </p>
       )}
