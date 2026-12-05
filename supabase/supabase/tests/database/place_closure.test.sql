@@ -30,7 +30,8 @@ insert into public.consumers (id, first_name, last_name) values
   ('00000000-0000-4000-8000-0000000d5579', 'Dani', 'Cuatro');
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000015579', 'mesita-5579-close', 'active', 'generating', 'MXN', 'Closing Probe'),
-  ('00000000-0000-4000-8000-000000025579', 'mesita-5579-open', 'active', 'generating', 'MXN', 'Open Probe');
+  ('00000000-0000-4000-8000-000000025579', 'mesita-5579-open', 'active', 'generating', 'MXN', 'Open Probe'),
+  ('00000000-0000-4000-8000-000000035579', 'mesita-5579-lock', 'active', 'generating', 'MXN', 'Lock Probe');
 
 -- A settled credit: a paid purchase and its ledger entry.
 create function pg_temp.credit(p_guest uuid, p_cents int) returns uuid language plpgsql as $$
@@ -73,10 +74,12 @@ create function pg_temp.statement() returns jsonb language sql as $$
   select public.admin_place_closure_statement('00000000-0000-4000-8000-000000015579', false)
 $$;
 
--- True when this session holds the place's buy lock (a bigint advisory key
--- shows in pg_locks as its high and low 32 bits).
-create function pg_temp.holds_place_lock() returns boolean language sql as $$
-  with k as (select hashtextextended('wallet_purchase_cap:' || '00000000-0000-4000-8000-000000015579', 0) as key)
+-- True when this session holds a place's buy lock (a bigint advisory key
+-- shows in pg_locks as its high and low 32 bits). Read on place L, which has
+-- no ledger rows: a ledger insert takes the same lock (the entry trigger),
+-- so P's is held from the fixtures on.
+create function pg_temp.holds_place_lock(p_place uuid) returns boolean language sql as $$
+  with k as (select hashtextextended('wallet_purchase_cap:' || p_place::text, 0) as key)
   select exists (
     select 1 from pg_locks l, k
      where l.pid = pg_backend_pid() and l.locktype = 'advisory' and l.granted and l.objsubid = 1
@@ -149,14 +152,17 @@ select is(public.admin_close_place('00000000-0000-4000-8000-000000015579', '0000
   'note_required', 'a close without a note is refused');
 select is(public.admin_close_place('00000000-0000-4000-8000-0000000ff579', '00000000-0000-4000-8000-0000000f5579', 'Gone') ->> 'code',
   'not_found', 'an unknown place is not_found');
-select is(pg_temp.holds_place_lock(), false, 'no place lock before the close');
+select is(pg_temp.holds_place_lock('00000000-0000-4000-8000-000000035579'), false, 'no lock on place L before its close');
 
 select is(public.admin_close_place('00000000-0000-4000-8000-000000015579', '00000000-0000-4000-8000-0000000f5579',
                                    ' The owners shut the restaurant ') ->> 'ok',
   'true', 'the place is closed');
 
-select is(pg_temp.holds_place_lock(), true,
-  'the close took the place''s wallet_purchase_cap lock, the one a voucher buy and a bill payment take, held to commit');
+select is(
+  (public.admin_close_place('00000000-0000-4000-8000-000000035579', '00000000-0000-4000-8000-0000000f5579', 'Lock probe') ->> 'ok') = 'true'
+    and pg_temp.holds_place_lock('00000000-0000-4000-8000-000000035579'),
+  true,
+  'closing L took the place''s the place''s wallet_purchase_cap lock, the one a voucher buy and a bill payment take, held to commit');
 
 select ok(
   (select closed_at = now() and closed_by = '00000000-0000-4000-8000-0000000f5579' and closed_note = 'The owners shut the restaurant'
@@ -172,7 +178,7 @@ select ok(
 select is(
   (select public.place_vouchers_on(s.admin_vouchers_off, s.voucher_welcome, s.voucher_200, s.voucher_1000, s.voucher_5000)
      from public.place_settings s where s.place_id = '00000000-0000-4000-8000-000000015579'),
-  false, 'no voucher sells at the closed place, whatever the owner''s switches');
+  0, 'no voucher sells at the closed place, whatever the owner''s switches (place_vouchers_on reads the switch)');
 
 select is(public.admin_close_place('00000000-0000-4000-8000-000000015579', '00000000-0000-4000-8000-0000000a5579', 'Again') ->> 'code',
   'already_closed', 'a second close is refused');
