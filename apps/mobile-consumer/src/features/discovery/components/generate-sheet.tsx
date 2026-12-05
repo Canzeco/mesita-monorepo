@@ -5,7 +5,7 @@ import { Modal, Pressable, StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
-import { createPlace, openWebAdd, useAddOnWeb, WEB_ADD_LABEL } from "@/features/place";
+import { ADD_CLOSED_LINE, createPlace, useAddPaid } from "@/features/place";
 import { colors, radius, space } from "@/theme";
 
 import { previewGooglePlace } from "../api";
@@ -28,8 +28,8 @@ export function GenerateSheet({
     queryFn: ({ signal }) => previewGooglePlace(target?.gid ?? "", signal),
   });
   const [openingId, setOpeningId] = useState<string | null>(null);
-  // Adding a new place is paid: the phone sends the guest to mesita.ai (MESITA-5180).
-  const paid = useAddOnWeb();
+  // Adding a new place is paid: the app cannot add it, and points nowhere else (MESITA-5885).
+  const paid = useAddPaid();
   const [refused402, setRefused402] = useState(false);
   const create = useMutation({
     mutationFn: () => createPlace(target?.gid ?? ""),
@@ -44,7 +44,7 @@ export function GenerateSheet({
     setShownGid(target?.gid);
     setRefused402(false);
   }
-  const web = paid || refused402;
+  const closed = paid || refused402;
   useEffect(() => {
     if (!openingId) return;
     const id = setTimeout(() => onOpen(openingId), 400);
@@ -54,8 +54,8 @@ export function GenerateSheet({
   const refused = facts !== undefined && !facts.canAdd;
   const name = facts?.name || target?.name || "";
   const address = facts?.address || target?.address;
-  const title = openingId ? "Opening profile…" : create.isPending ? "Adding…" : create.isError ? "Couldn't add this place" : refused ? "Can't add this place" : web ? "Not on Mesita yet" : "Add this place?";
-  const body = create.isError ? "Try again." : refused ? facts?.message || "Can't add this place" : web ? "New places are added on mesita.ai." : "We'll build its profile from Google.";
+  const title = openingId ? "Opening profile…" : create.isPending ? "Adding…" : create.isError ? "Couldn't add this place" : refused ? "Can't add this place" : closed ? "Not on Mesita yet" : "Add this place?";
+  const body = create.isError ? "Try again." : refused ? facts?.message || "Can't add this place" : closed ? ADD_CLOSED_LINE : "We'll build its profile from Google.";
   return (
     <Modal visible={target !== null} transparent animationType="fade" onRequestClose={() => { if (!create.isPending) onClose(); }}>
       <View style={styles.scrim}>
@@ -77,7 +77,7 @@ export function GenerateSheet({
             </View>
           </View>
           {/* What adding buys (MESITA-5258, the web's GeneratePlaceDialog). */}
-          {!create.isError && !refused && !create.isPending && !openingId ? (
+          {!create.isError && !refused && !closed && !create.isPending && !openingId ? (
             <View style={styles.perks}>
               {/* No network names (MESITA-5265: "more subtle … an AI generates your profile"). */}
               <Perk icon="sparkles" title="An AI builds its profile" line="It searches the web for the place's details" />
@@ -87,19 +87,7 @@ export function GenerateSheet({
           ) : null}
           {create.isPending || openingId ? null : (
             <View style={styles.stack}>
-              {web ? (
-                <Pressable
-                  accessibilityRole="link"
-                  disabled={refused}
-                  onPress={() => {
-                    onClose();
-                    openWebAdd();
-                  }}
-                  style={[styles.go, refused && styles.off]}
-                >
-                  <Text role="strong" tone="onInk" numberOfLines={1}>{WEB_ADD_LABEL}</Text>
-                </Pressable>
-              ) : (
+              {closed ? null : (
                 <Pressable
                   accessibilityRole="button"
                   disabled={refused}

@@ -3,7 +3,6 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
-import { WEB_ADD_LABEL } from "@/features/place";
 import { colors, leading, radius, shadow, text, tracking, weight } from "@/theme";
 
 import type { CatalogPlace } from "../model";
@@ -94,31 +93,27 @@ export function AddCard({
   empty,
   filterLabel,
   onAdd,
-  web = false,
 }: {
   width: number;
   empty: boolean;
   filterLabel: string | null;
   onAdd: () => void;
-  /** Adding is paid: the card links to mesita.ai's Add flow (MESITA-5180). */
-  web?: boolean;
 }) {
-  const line = web
-    ? "New places are added on mesita.ai."
-    : empty && filterLabel
+  const line =
+    empty && filterLabel
       ? `Nothing here for ${filterLabel} yet. Takes under 10 seconds.`
       : empty
         ? "Nothing here yet. Takes under 10 seconds."
         : "Not on Mesita yet? Takes under 10 seconds.";
   return (
-    <Pressable accessibilityRole={web ? "link" : "button"} accessibilityLabel={web ? WEB_ADD_LABEL : "Add a place"} onPress={onAdd} style={[styles.add, styles.addFill, { width }]} testID="search-add">
+    <Pressable accessibilityRole="button" accessibilityLabel="Add a place" onPress={onAdd} style={[styles.add, styles.addFill, { width }]} testID="search-add">
       {({ pressed }) => (
         <>
           <Text style={styles.addHead}>Add a new place to Mesita</Text>
           <Text style={styles.addLine}>{line}</Text>
           <View style={[styles.addCta, pressed && styles.ctaPressed]}>
             <Icon strokeWidth={2} name="zap" size={16} color={colors.ink} fill />
-            <Text role="label">{web ? WEB_ADD_LABEL : "Add a place"}</Text>
+            <Text role="label">Add a place</Text>
           </View>
         </>
       )}
