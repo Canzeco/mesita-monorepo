@@ -25,6 +25,10 @@ export type Reservation = {
   /** The status key from the ticket catalog (MESITA-5546); null from an
    *  older answer, which status.ts reads through the catalog's mapper. */
   ticketStatus: string | null;
+  /** The instant a pending reservation stops waiting (MESITA-5917): its
+   *  time, or an open counter-offer's deadline when that is later. Null on
+   *  any other state, and from an older answer. */
+  pendingUntil: string | null;
   /** MESITA-5282: what the one status reads (status.ts). */
   attemptsState: string | null;
   offers: number;
@@ -79,6 +83,7 @@ const rowSchema = z
     reference_code: text,
     attempts_state: text,
     ticket_status: text,
+    pending_until: text,
     alternatives: z.array(z.unknown()).nullish().catch(null),
     change_state: text,
     change_expires_at: text,
@@ -112,6 +117,7 @@ const rowSchema = z
       timezone: row.place?.timezone ?? null,
       reference: row.reference_code ?? null,
       ticketStatus: row.ticket_status ?? null,
+      pendingUntil: row.pending_until ?? null,
       attemptsState: row.attempts_state ?? null,
       offers: row.alternatives?.length ?? 0,
       changeState: row.change_state ?? null,

@@ -191,6 +191,10 @@ export type EFReservationRow = {
    *  calling · confirmed · declined · cancelled · expired · completed. Absent
    *  from an older answer: the catalog's mapper reads the row then. */
   ticket_status?: string | null;
+  /** The instant a pending reservation stops waiting (MESITA-5917): its time,
+   *  or an open counter-offer's deadline when that is later. Null on any
+   *  other state; absent from an older answer. */
+  pending_until?: string | null;
   place: {
     id: string;
     slug: string | null;

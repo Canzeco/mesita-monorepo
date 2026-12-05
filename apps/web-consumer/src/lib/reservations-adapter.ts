@@ -196,6 +196,9 @@ export function toReservationItem(row: EFReservationRow, nowMs: number = Date.no
   // A reservation is still yours to move while it's live and ahead of us: the
   // server refuses both once the slot's time passes, with no grace (MESITA-4139).
   const movable = !isOver(state) && !(new Date(row.reserved_at).getTime() < nowMs);
+  // An open counter-offer may still be cancelled until its deadline: the
+  // place holds the times it offered (MESITA-5917, the cancel EF's line).
+  const cancellable = !isOver(state) && !(new Date(row.pending_until ?? row.reserved_at).getTime() < nowMs);
   const alternatives = normalizeClientAlternatives(row.alternatives);
   // Not while the call that brought the offers is still on (MESITA-5282).
   const counterOffer = offerWaits(row) && (alternatives?.length ?? 0) > 0;
@@ -220,7 +223,7 @@ export function toReservationItem(row: EFReservationRow, nowMs: number = Date.no
     // The 8-digit code the agents speak on calls — the guest's handle on the booking.
     referenceCode: row.reference_code ?? undefined,
     notes: row.notes ?? undefined,
-    canCancel: movable,
+    canCancel: cancellable,
     canReschedule: movable,
     guestNotify: row.consumer_notify === "app" ? "app" : "call",
     guestConfirmedAt: row.consumer_confirmed_at ?? null,

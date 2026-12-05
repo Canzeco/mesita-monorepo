@@ -15,12 +15,23 @@ export type StatusFacts = {
   when: string;
   ticketStatus: string | null;
   attemptsState: string | null;
+  /** An open counter-offer keeps a pending table waiting past its time
+   *  (MESITA-5917): the list answers the instant it stops. */
+  pendingUntil?: string | null;
 };
 
 /** Still live and ahead of us: the guest can move or cancel it. */
 export function isLive(r: Pick<StatusFacts, "state" | "when">, nowMs: number): boolean {
   const at = Date.parse(r.when);
   return (r.state === "pending" || r.state === "confirmed") && Number.isFinite(at) && at >= nowMs;
+}
+
+/** The guest may still cancel it (MESITA-5917, the web's canCancel): live
+ *  and ahead of us, or pending on an open counter-offer before its deadline,
+ *  while the place still holds the times it offered. */
+export function canCancel(r: Pick<StatusFacts, "state" | "when" | "pendingUntil">, nowMs: number): boolean {
+  const until = r.state === "pending" && r.pendingUntil ? Date.parse(r.pendingUntil) : NaN;
+  return isLive(r, nowMs) || (Number.isFinite(until) && until >= nowMs);
 }
 
 /** Nothing more happens to it: the catalog's final flag (the web's isOver).
@@ -47,7 +58,10 @@ export function stepLabel(key: ReservationStatusKey): string {
  *  a final status. */
 export function reservationStatus(r: StatusFacts, nowMs: number): CatalogTicketStatus<"reservation"> {
   const mapped = (): ReservationStatusKey =>
-    reservationTicketStatus({ status: r.state, attempts_state: r.attemptsState, reserved_at: r.when }, nowMs) ?? "pending";
+    reservationTicketStatus(
+      { status: r.state, attempts_state: r.attemptsState, reserved_at: r.when, pending_until: r.pendingUntil },
+      nowMs,
+    ) ?? "pending";
   const status = statusFrom("reservation", r.ticketStatus, mapped);
   const now = mapped();
   if (now !== status.key && ticketStatus("reservation", now)?.final && canMove("reservation", status.key, now)) {
