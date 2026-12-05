@@ -8,6 +8,10 @@
 -- transaction, so the second is seen WAITING for it (pay_bill_lock ·
 -- wallet_lock), and then again with both sent at the same moment.
 --
+-- MESITA-5590: two guests' bills spent at once at one place. Each spend
+-- names the credit line it repaid under the place's lock, so the second
+-- waits for the first and no line is repaid twice.
+--
 -- Other sessions only see committed rows, so this file is NOT one rolled-back
 -- transaction like its neighbours: it commits its fixtures and deletes them at
 -- the end, and deletes any left by a run that died before starting. Every id
@@ -91,12 +95,22 @@ begin
   raise exception 'no second session can reach this database: %', v_err;
 end $$;
 
-select plan(26);
+select plan(32);
 
 -- ── The fixtures, committed ──
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000025553', 'mesita-5553-concurrent', 'active', 'generating', 'MXN', 'Concurrent Probe');
 update public.place_google set google_name = 'Concurrent Probe' where place_id = '00000000-0000-4000-8000-000000025553';
+-- Two approved credit lines (MESITA-5590): the older MX$200, smaller than one
+-- guest's credit, and a newer one that holds the rest.
+insert into public.place_credit_lines (place_id, livemode, request_id, usd_cents, currency, fx_rate, fx_date,
+                                       fx_source, local_cents, fee_min_bps, fee_max_bps, fee_bps,
+                                       terms_version, text_sha256, status, signed_at, decided_at)
+select '00000000-0000-4000-8000-000000025553', false, gen_random_uuid(), 100000, 'MXN', 18, current_date,
+       'ecb', l.local_cents, 200, 1000, 500,
+       'credit-2026-12', (select sha256 from public.credit_terms where version = 'credit-2026-12'),
+       'approved', l.signed_at, l.signed_at
+  from (values (20000, now() - interval '2 days'), (10000000, now() - interval '1 day')) l(local_cents, signed_at);
 
 create function pg_temp.guest(p_n integer) returns uuid language sql as $$
   select ('00000000-0000-4000-8000-0000' || (9000 + p_n)::text || '5553')::uuid; $$;
@@ -286,6 +300,32 @@ select is((select count(*)::integer from public.wallet_entries where place_id = 
   'one spend per paid bill');
 select is((select count(*)::integer from public.wallet_payments
             where place_id = '00000000-0000-4000-8000-000000025553' and status in ('opening', 'open')), 0, 'no hold is left behind');
+
+-- ── Two guests' bills spent at once: each spend names its line once (MESITA-5590) ──
+create temp table t (n integer primary key, id uuid, r jsonb);
+insert into t (n, id) select g, pg_temp.sent(g) from generate_series(20, 21) g;
+select is((select string_agg(pg_temp.now_do(pg_temp.pay(n, id))->>'status', ' ' order by n) from t), 'opening opening',
+  'two guests paid first: both credits are held');
+update t set r = pg_temp.race(pg_temp.take(id), pg_temp.take((select id from t where n = 21))) where n = 20;
+select is((select pg_temp.said(r) from t where n = 20), 'paid > paid waited',
+  'one guest''s spend in flight: another guest''s spend at the place waits for it, then lands');
+select is((select array_agg(distinct pg_temp.stands(id)) from t), array['paid|1|-12345|paid|9655|0|9655'],
+  'both bills close, each with one spend of its credit part');
+select is(
+  (select count(*)::integer from public.wallet_entries e
+    where e.place_id = '00000000-0000-4000-8000-000000025553'
+      and e.amount_cents <> coalesce((select sum(k.amount_cents) from public.wallet_entry_lines k where k.entry_id = e.id), 0)),
+  0, 'every entry at the place, the raced spends included, has links that sum to its amount');
+select is(
+  (select count(*)::integer from public.place_credit_lines l
+    cross join lateral (select coalesce(sum(k.amount_cents), 0) as owed_cents
+                          from public.wallet_entry_lines k where k.line_id = l.id) b
+   where l.place_id = '00000000-0000-4000-8000-000000025553' and (b.owed_cents < 0 or b.owed_cents > l.local_cents)),
+  0, 'no line is repaid below zero or drawn past its amount');
+select is(
+  (select sum(used_cents)::integer from public.place_credit_line_chain('00000000-0000-4000-8000-000000025553', false)),
+  public.wallet_place_outstanding('00000000-0000-4000-8000-000000025553', 'mxn', false),
+  'Σ used over the lines = the place''s outstanding');
 
 -- ── Leave nothing ──
 select pg_temp.hang_up();
