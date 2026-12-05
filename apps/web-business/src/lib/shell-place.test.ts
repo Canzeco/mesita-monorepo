@@ -5,7 +5,7 @@
 // go on that load, and come back only on a newer answer from the layout.
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/shell-place-check", () => ({ shellPlaceStatus: async () => "open" }));
+vi.mock("@/lib/shell-place-check", () => ({ shellPlaceStatus: async () => "open", shellPlaceOnboarded: async () => true }));
 
 import { markOnboarded, markStripeReady, nameShellPlace, needsOnboarding, needsStripeConnect } from "./shell-place";
 import { onboardGateHref, placeTabFromPathname } from "./routes";
@@ -67,6 +67,24 @@ describe("the Manage rows' onboarding answer", () => {
     // The layout's newer answer is believed.
     nameShellPlace({ id: "q1", name: "Uno", photo: null }, false, true);
     expect(needsOnboarding("q1")).toBe(false);
+  });
+});
+
+// MESITA-5865: the console layout serves each place's gate with the place
+// list, so the menu is right before any layout or page answers (/places,
+// /account, the first frame of a hard load). An answer read since wins.
+describe("the place list's onboarding answer", () => {
+  it("hides Offers and Credit from the first frame, and a later read wins", () => {
+    expect(needsOnboarding("s1", false)).toBe(true);
+    expect(needsOnboarding("s1", true)).toBe(false);
+    // Nothing served (staff on a place they do not run): Offers and Credit.
+    expect(needsOnboarding("s1", undefined)).toBe(false);
+    expect(needsOnboarding(null, false)).toBe(false);
+    // The line was approved since the list was read: the newer answer wins.
+    markOnboarded("s1", true);
+    expect(needsOnboarding("s1", false)).toBe(false);
+    markOnboarded("s2", false);
+    expect(needsOnboarding("s2", true)).toBe(true);
   });
 });
 

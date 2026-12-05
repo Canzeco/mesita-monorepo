@@ -3,7 +3,8 @@
 // The order is fixed: the request_id replay first (a replay returns the
 // stored line; a changed payload is request_id_conflict), then the
 // questionnaire, owner, Stripe,
-// the Credit Account, catalog, currency, one pending, and the rate last. Pure
+// the Credit Account, catalog, currency, one pending, the terms version, and
+// the rate last. Pure
 // over its deps so every guard is tested without a database
 // (credit-line-request.test.ts).
 //
@@ -21,6 +22,12 @@
 // answers its line after the list was edited. Only a new request is checked
 // against the list, as the place's currency reads it, before every other
 // guard; a new request with no answers is bad_questionnaire and stores nothing.
+//
+// MESITA-5849: a request names the terms version the owner was shown. A new
+// request that names another version, or none, is terms_changed with the
+// current version and stores nothing: a stored line's terms_version is
+// always the text the owner read. A replay is answered before this check,
+// so the retry of a stored request still answers its line after a bump.
 
 import { type CreditLineErrorCode, type CreditLineRequest, type CreditLineRow, creditQuestions, inCatalog } from "./credit-lines.ts";
 import { moneyLabel } from "../core/money-label.ts";
@@ -108,6 +115,11 @@ export async function requestCreditLine(deps: RequestDeps, req: CreditLineReques
   if (!fxSupported(deps.currency)) return fail("currency_unsupported", `Credit lines aren't available in ${deps.currency} yet`);
   const pending = await deps.pending();
   if (pending) return fail("pending_exists", "A request is already waiting for Mesita", { line_id: pending.id });
+  if (req.terms_version !== deps.terms.version) {
+    return fail("terms_changed", "The credit line terms changed. Reload the page to read them and sign again", {
+      terms_version: deps.terms.version,
+    });
+  }
 
   const fx = await deps.rate(deps.currency);
   if (!fx.ok) return fail(fx.code, fx.error, fx.retry_after_s ? { retry_after_s: fx.retry_after_s } : undefined);

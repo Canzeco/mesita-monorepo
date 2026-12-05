@@ -12,14 +12,17 @@ const line = (o: Partial<CreditLineView>): CreditLineView => ({
   terms_version: "v1", signed_at: "2026-12-01T10:00:00Z", signed_by_email: null, decided_at: null, decision_note: null,
   ended_at: null, end_note: null, used_cents: 0, remaining_cents: 0, ...o,
 });
-const state = (stripe: boolean | null, signed: boolean | null, approved: boolean | null) => ({
-  stripe_ready: stripe, credit_account_signed: signed, has_approved_line: approved,
+const state = (stripe: boolean | null, signed: boolean | null, approved: boolean | null, ever: boolean | null = approved) => ({
+  stripe_ready: stripe, credit_account_signed: signed, has_approved_line: approved, ever_approved_line: ever,
 });
 
 describe("readOnboarding", () => {
   it("keeps booleans and reads anything else as unknown", () => {
-    expect(readOnboarding({ stripe_ready: true, credit_account_signed: false, has_approved_line: "yes" })).toEqual(state(true, false, null));
+    expect(readOnboarding({ stripe_ready: true, credit_account_signed: false, has_approved_line: "yes", ever_approved_line: true }))
+      .toEqual(state(true, false, null, true));
     expect(readOnboarding(undefined)).toEqual(state(null, null, null));
+    // Business's place list sends the gate's step alone (MESITA-5865).
+    expect(readOnboarding({ ever_approved_line: false })).toEqual(state(null, null, null, false));
   });
 });
 
@@ -61,27 +64,30 @@ describe("onboardSteps", () => {
 });
 
 // The Manage gate (MESITA-5683): Onboard stands in place of Offers and Credit
-// until Stripe charges and one line is approved. A failed read must never
-// take Offers from an owner who had it.
+// until the first line is approved. One-way (MESITA-5865): a place that held
+// a line keeps Offers and Credit. A failed read must never take Offers from
+// an owner who had it.
 describe("placeOnboarded", () => {
-  it("needs a Stripe account that charges and an approved line; the signature is not asked", () => {
-    expect(placeOnboarded(state(true, true, true))).toBe(true);
-    expect(placeOnboarded(state(true, false, true))).toBe(true);
+  it("Onboard until the first line is approved", () => {
     expect(placeOnboarded(state(false, false, false))).toBe(false);
+    expect(placeOnboarded(state(true, false, false))).toBe(false);
     expect(placeOnboarded(state(true, true, false))).toBe(false);
-    expect(placeOnboarded(state(false, true, true))).toBe(false);
+    expect(placeOnboarded(state(true, true, true))).toBe(true);
   });
-  it("an unread step is unknown, never no: the place keeps the pages it would have with the step true", () => {
-    expect(placeOnboarded(state(null, null, null))).toBe(true);
-    expect(placeOnboarded(state(null, true, true))).toBe(true);
-    expect(placeOnboarded(state(true, true, null))).toBe(true);
-    // The step that was read still counts.
-    expect(placeOnboarded(state(null, true, false))).toBe(false);
-    expect(placeOnboarded(state(false, null, null))).toBe(false);
+  it("is one-way: a line approved and later ended, or Stripe that stopped charging, keeps Offers and Credit", () => {
+    // The only line was approved, then ended: no live line, but it held one.
+    expect(placeOnboarded(state(true, true, false, true))).toBe(true);
+    // Stripe stopped charging after the approval.
+    expect(placeOnboarded(state(false, true, true, true))).toBe(true);
+    expect(placeOnboarded(state(false, false, false, true))).toBe(true);
   });
-  it("says when a step it uses was not read, so the caller logs it", () => {
-    expect(onboardGateUnread(state(true, null, true))).toBe(false);
-    expect(onboardGateUnread(state(null, true, true))).toBe(true);
-    expect(onboardGateUnread(state(true, true, null))).toBe(true);
+  it("an unread gate is unknown, never no: the place keeps Offers and Credit", () => {
+    expect(placeOnboarded(state(null, null, null, null))).toBe(true);
+    expect(placeOnboarded(state(false, false, false, null))).toBe(true);
+    expect(placeOnboarded(readOnboarding(undefined))).toBe(true);
+  });
+  it("says when the gate's read failed, so the caller logs it", () => {
+    expect(onboardGateUnread(state(null, null, null, false))).toBe(false);
+    expect(onboardGateUnread(state(true, true, true, null))).toBe(true);
   });
 });

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Outfit } from "next/font/google";
 import { headers } from "next/headers";
 import "./globals.css";
 import { MobileFrame } from "@/components/consumer/MobileFrame";
@@ -15,6 +15,16 @@ import { HEADLINE, VALUE_LINE } from "@/lib/value-line";
 const inter = Inter({
   variable: "--font-body",
   subsets: ["latin"],
+  display: "swap",
+});
+
+// The written word "Mesita" (assets/brand/brand.json type.wordmark): Outfit
+// 700 as --font-wordmark, set here as in every app of type.wordmark.apps.
+// The components that write the word today still load it beside themselves.
+const outfit = Outfit({
+  variable: "--font-wordmark",
+  subsets: ["latin"],
+  weight: "700",
   display: "swap",
 });
 
@@ -107,7 +117,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} h-full antialiased`}
+      className={`${inter.variable} ${outfit.variable} h-full antialiased`}
       style={{ colorScheme: "light" }}
     >
       <body className="bg-background text-foreground flex h-full flex-col">

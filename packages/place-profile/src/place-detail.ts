@@ -78,6 +78,11 @@ export type PlaceMoney = {
   /** MESITA-5158: Admin › Offers' preview order (the four voucher keys);
    *  absent reads the fixed order (previewVoucherOf). */
   preview_order?: string[];
+  /** MESITA-5655: the no-refund statement and the invoice line, each in
+   *  English and Spanish, from money_config.checkout_copy (Admin › Offers);
+   *  Buy Credits prints them in the guest's language (checkoutLines). A line
+   *  or language the answer lacks (an older read) is absent. */
+  checkout_copy?: Partial<Record<"no_refund" | "invoice", Partial<Record<"en" | "es", string>>>>;
 };
 
 /** MESITA-4698: a paid bill's cashback here. Rates in basis points (0 = Off).

@@ -1,6 +1,7 @@
 {
   "pay": {
-    "payBill": "Pay Bill"
+    "payBill": "Pay Bill",
+    "noCheckout": "No checkout here"
   },
   "welcome": {
     "unlocks": "Finish these three to unlock the Welcome voucher at every place.",

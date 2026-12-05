@@ -194,7 +194,7 @@
     }
   },
   "type": {
-    "_": "ONE decision for every product (Genesis N1.4), recorded as the screens render on 2026-12-04, so nothing changes its font. sync-brand refuses an app whose layout.tsx loads another family and a type-roles.ts whose size is not the scale's. Changing what a screen renders is the design pass.",
+    "_": "ONE decision for every product (Genesis N1.4), recorded as the screens render on 2026-12-04, so nothing changes its font. For each web app of targets.web, sync-brand checks: its src/app/layout.tsx loads from next/font/google every family given to the app (a family's `apps`; absent, every app), with the custom property its `css` names (`variable: \"--font-body\"`) and that binding's `.variable` in the file; no .ts or .tsx file under its src/ imports from next/font/google a family not given to it; and every size in its src/lib/type-roles.ts is the scale's. Imports in single or double quotes count. It does not check which family a screen sets its words in: changing what a screen renders is the design pass.",
     "body": {
       "family": "Inter",
       "fallback": "system-ui, sans-serif",
@@ -440,7 +440,8 @@
       "web-admin",
       "web-consumer",
       "web-landing",
-      "web-business"
+      "web-business",
+      "web-visit"
     ],
     "native": [
       "mobile-consumer"

@@ -19,6 +19,12 @@ export function PlaceProfileI18nProvider({ locale, children }: { locale: PlacePr
   return <PlaceProfileLocaleContext.Provider value={locale}>{children}</PlaceProfileLocaleContext.Provider>;
 }
 
+/** The active locale itself, for words that come from the server in both
+ *  languages (the checkout's legal lines, MESITA-5655). */
+export function usePlaceProfileLocale(): PlaceProfileLocale {
+  return useContext(PlaceProfileLocaleContext);
+}
+
 /** The hook every component in this package calls instead of writing the
  *  English word in place: `t("pay")` reads the active locale's catalog,
  *  falling back to English for a key a locale hasn't got yet. A sentence

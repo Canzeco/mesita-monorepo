@@ -33,7 +33,10 @@
 // `loyalty_cards` is refused as a key (400 unknown_switch); the SQL guard
 // raises cashback_off: on any attempt to turn it on.
 //
-// Body: { place_id: uuid, key: voucher_welcome|voucher_200|voucher_1000|voucher_5000|stripe_payments|cash_payments|pay_cards|guest_check, enabled: boolean }
+// MESITA-5727: `guest_check` is no key either (400 unknown_switch): "Is this
+// your guest?" is asked on every checkout (service-bill-get), not per place.
+//
+// Body: { place_id: uuid, key: voucher_welcome|voucher_200|voucher_1000|voucher_5000|stripe_payments|cash_payments|pay_cards, enabled: boolean }
 // Response: { ok: true, settings: { ...every setting } }
 //   400 { code: unknown_switch | invalid }
 //   409 { code: needs_contract | needs_stripe | offers_on | cashback_off | pay_off_by_mesita }

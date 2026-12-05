@@ -155,7 +155,7 @@ async function readAnalytics(
       (from, to) =>
         admin
           .from("wallet_gifts")
-          .select("id, sender_id, recipient_id, created_at, status, amount_cents")
+          .select("id, sender_id, recipient_id, created_at, status, amount_cents, currency")
           .eq("place_id", placeId)
           .eq("livemode", livemode)
           .order("created_at")

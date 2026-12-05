@@ -9,10 +9,10 @@
 // "you change what is the currently selected place"), and the pick is
 // remembered on this browser, so the menu keeps it after a reload.
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { placeIdFromPathname } from "@/lib/routes";
-import { shellPlaceStatus } from "@/lib/shell-place-check";
+import { shellPlaceOnboarded, shellPlaceStatus } from "@/lib/shell-place-check";
 
 export type NamedPlace = { id: string; name: string | null; photo: string | null };
 
@@ -27,14 +27,16 @@ let connectStripeFor: string | null = null;
  *  the refresh and say so here. It wins over the layout's older answer until
  *  the layout itself says the account charges. */
 let stripeReadyFor: string | null = null;
-/** MESITA-5683: the place the server said is NOT onboarded yet (no Stripe
- *  account that charges, or no approved credit line), so with
- *  `genesis_onboard` on the menu lists Onboard in place of Offers and Credit.
- *  The last answer wins: the place layout's, then the one Offers, Credit and
- *  Onboard read after the Stripe refresh, on every load of theirs (a layout
- *  is not read again on a navigation inside the place). Never remembered
- *  across reloads; a place nobody has answered for keeps Offers and Credit. */
-let notOnboardedFor: string | null = null;
+/** MESITA-5683: each place's Manage gate as the server last answered it in
+ *  this visit (placeOnboarded): false lists Onboard in place of Offers and
+ *  Credit while `genesis_onboard` is on. Answered by the place layout, by
+ *  Offers, Credit and Onboard after the Stripe refresh, and by the menu's own
+ *  re-read on a navigation while the answer is "not yet" (MESITA-5865: a
+ *  layout is not read again on a navigation, so an approval would otherwise
+ *  show only on the next load). The last answer wins over the one the console
+ *  layout served with the place list (`needsOnboarding`'s `served`). Never
+ *  remembered across reloads. */
+const onboardedAnswer = new Map<string, boolean>();
 
 const STORE_KEY = "mesita.business.selected-place";
 
@@ -149,19 +151,55 @@ export function markStripeReady(id: string) {
 }
 
 /** Whether the menu lists Onboard in place of Offers and Credit for this
- *  place (MESITA-5683). Only the server's "not onboarded" hides them. */
-export function needsOnboarding(placeId: string | null): boolean {
-  return !!placeId && notOnboardedFor === placeId;
+ *  place (MESITA-5683). `served` is the console layout's answer from the
+ *  place list (MESITA-5865), right from the first frame; an answer read in
+ *  this visit since wins. Only a "not onboarded" hides them: a place nobody
+ *  answered for (Mesita staff on a place they do not run, until its layout
+ *  answers) keeps Offers and Credit. */
+export function needsOnboarding(placeId: string | null, served?: boolean): boolean {
+  if (!placeId) return false;
+  return (onboardedAnswer.get(placeId) ?? served) === false;
 }
 
 /** The server's answer for this place: onboarded, or not yet (MESITA-5683). */
 export function markOnboarded(id: string, onboarded: boolean) {
-  const next = onboarded ? (notOnboardedFor === id ? null : notOnboardedFor) : id;
-  if (next === notOnboardedFor) return;
-  notOnboardedFor = next;
+  if (onboardedAnswer.get(id) === onboarded) return;
+  onboardedAnswer.set(id, onboarded);
   // A fresh object, so the menu's snapshot changes and it draws again.
   if (current) current = { ...current };
   for (const fn of listeners) fn();
+}
+
+/** Places whose gate the menu is asking about again, so a re-render asks once. */
+const rechecking = new Set<string>();
+
+/** The menu's answer to `needsOnboarding` (MESITA-5865), drawn again when an
+ *  answer lands. The server render and the first frame use the console
+ *  layout's `served` answer, so a not-onboarded place never flashes Offers
+ *  and Credit. While `gate` is on and the answer is "not yet", every later
+ *  navigation (a new `pathname`) asks the server again: an approval shows on
+ *  the next navigation of any kind. The load itself is not asked about: the
+ *  layouts have just answered for it. */
+export function useNeedsOnboarding(placeId: string | null, served: boolean | undefined, gate: boolean, pathname: string): boolean {
+  const needs = useSyncExternalStore(
+    subscribe,
+    () => needsOnboarding(placeId, served),
+    () => !!placeId && served === false,
+  );
+  const seenPath = useRef(pathname);
+  useEffect(() => {
+    if (seenPath.current === pathname) return;
+    seenPath.current = pathname;
+    if (!gate || !needs || !placeId || rechecking.has(placeId)) return;
+    rechecking.add(placeId);
+    shellPlaceOnboarded(placeId)
+      .then((onboarded) => {
+        if (onboarded !== null) markOnboarded(placeId, onboarded);
+      })
+      .catch(() => {})
+      .finally(() => rechecking.delete(placeId));
+  }, [pathname, gate, needs, placeId]);
+  return needs;
 }
 
 /** What the place layout read from the server: the place it names, whether

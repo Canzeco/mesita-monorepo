@@ -4,7 +4,7 @@
 // signed request.
 import { describe, expect, it } from "vitest";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
-import { afterSend, blockSentence, creditLineCase, money, type CreditLineCaseInputs, type CreditLineCatalog, type CreditLineView } from "./credit-lines";
+import { afterSend, blockSentence, creditLineCase, money, TERMS_CHANGED, termsChangedSinceLastLine, type CreditLineCaseInputs, type CreditLineCatalog, type CreditLineView } from "./credit-lines";
 
 describe("money", () => {
   it("reads every amount in the one format, the consumer app's", () => {
@@ -20,7 +20,7 @@ describe("money", () => {
 
 describe("afterSend", () => {
   it("success closes, refreshes and takes a new request id", () => {
-    expect(afterSend({ ok: true })).toEqual({ close: true, newRequestId: true, refresh: true, dialogError: null, pageError: null });
+    expect(afterSend({ ok: true })).toEqual({ close: true, newRequestId: true, refresh: true, openTerms: false, dialogError: null, pageError: null });
   });
   it("rate_changed with the new rate refreshes the preview and renews the id", () => {
     const a = afterSend({ ok: false, error: "The rate changed", code: "rate_changed", extra: { fx_rate: "18.1" } });
@@ -31,28 +31,40 @@ describe("afterSend", () => {
   });
   it("pending_exists closes the dialog and reports on the page", () => {
     expect(afterSend({ ok: false, error: "Already waiting", code: "pending_exists" })).toEqual({
-      close: true, newRequestId: false, refresh: true, dialogError: null, pageError: "Already waiting",
+      close: true, newRequestId: false, refresh: true, openTerms: false, dialogError: null, pageError: "Already waiting",
     });
   });
   it("no answer keeps the id so a retry replays the same signed request", () => {
     expect(afterSend({ ok: false, error: "Mesita didn't answer.", code: null })).toEqual({
-      close: false, newRequestId: false, refresh: true, dialogError: "Mesita didn't answer.", pageError: null,
+      close: false, newRequestId: false, refresh: true, openTerms: false, dialogError: "Mesita didn't answer.", pageError: null,
     });
   });
   it("request_id_conflict renews the id so the next send is not refused again", () => {
     expect(afterSend({ ok: false, error: "Conflict", code: "request_id_conflict" })).toMatchObject({ newRequestId: true, refresh: true, close: false });
   });
   it("a refused answer keeps the dialog, the id and the page as they are; a changed question list refetches it", () => {
-    expect(afterSend({ ok: false, error: '"Number of locations" must be between 1 and 10000', code: "bad_questionnaire", extra: { field: "locations", reason: "out_of_range" } })).toEqual({
-      close: false, newRequestId: false, refresh: false, dialogError: '"Number of locations" must be between 1 and 10000', pageError: null,
+    expect(afterSend({ ok: false, error: '"Number of locations" must be between 1 and 10000', code: "bad_questionnaire", extra: { field: "locations", reason: "out_of_range" } }, ["locations"])).toEqual({
+      close: false, newRequestId: false, refresh: false, openTerms: false, dialogError: '"Number of locations" must be between 1 and 10000', pageError: null,
     });
     expect(afterSend({ ok: false, error: "The questions changed.", code: "bad_questionnaire", extra: { field: "gone", reason: "unknown_question" } })).toMatchObject({
       close: false, newRequestId: false, refresh: true, dialogError: "The questions changed.",
     });
   });
+  it("a refused answer for a question the dialog does not draw refetches the list (MESITA-5849)", () => {
+    const refused = { ok: false as const, error: '"Tax ID" is required', code: "bad_questionnaire", extra: { field: "tax_id", reason: "missing" } };
+    expect(afterSend(refused, ["locations", "legal_name"])).toMatchObject({ close: false, newRequestId: false, refresh: true, dialogError: '"Tax ID" is required' });
+    expect(afterSend(refused, ["tax_id"])).toMatchObject({ refresh: false });
+    // No field named (no answers at all): nothing to look for in the list.
+    expect(afterSend({ ok: false, error: "Answer the questions", code: "bad_questionnaire", extra: { field: null, reason: "missing" } }, [])).toMatchObject({ refresh: false });
+  });
+  it("terms_changed refetches the terms, opens them and waits for a new tap (MESITA-5849)", () => {
+    expect(afterSend({ ok: false, error: "The credit line terms changed. Reload the page to read them and sign again", code: "terms_changed", extra: { terms_version: "credit-2026-12-2" } })).toEqual({
+      close: false, newRequestId: true, refresh: true, openTerms: true, dialogError: TERMS_CHANGED, pageError: null,
+    });
+  });
   it("any other refusal keeps the id and stays open", () => {
     expect(afterSend({ ok: false, error: "No", code: "amount_not_in_catalog" })).toEqual({
-      close: false, newRequestId: false, refresh: false, dialogError: "No", pageError: null,
+      close: false, newRequestId: false, refresh: false, openTerms: false, dialogError: "No", pageError: null,
     });
   });
 });
@@ -127,5 +139,28 @@ describe("creditLineCase", () => {
     const fresh = line({ id: "s1", seq: 2, kind: "signed", usd_cents: 1_000_000, local_cents: 18_000_000, decided_at: "2026-12-01T12:00:00Z", signed_at: "2026-12-01T10:00:00Z" });
     expect(creditLineCase(base({ lines: [line({}), fresh] })).line).toContain("MX$180,000 added 2026-12-01");
     expect(creditLineCase(base({ catalog: catalog({ blocked_by: "not_owner" }) }))).toMatchObject({ case: 8, action: "none" });
+  });
+});
+
+describe("termsChangedSinceLastLine (MESITA-5849)", () => {
+  const signed = (o: Partial<CreditLineView>) => line({ kind: "signed", fx_source: "ecb", terms_version: "credit-2026-12", ...o });
+  const shown = catalog({ terms: { version: "credit-2026-12-2", text: "Terms" } });
+  it("a place whose last signed line is at an older version reads the notice", () => {
+    expect(termsChangedSinceLastLine([signed({})], shown)).toBe(true);
+    // The last one decides, whatever its state.
+    expect(termsChangedSinceLastLine([
+      signed({ id: "a", terms_version: "credit-2026-12-2", signed_at: "2026-12-01T00:00:00Z" }),
+      signed({ id: "b", state: "rejected", seq: null, signed_at: "2026-12-03T00:00:00Z" }),
+    ], shown)).toBe(true);
+  });
+  it("a place with no signed line, or whose last one is at the shown version, does not", () => {
+    expect(termsChangedSinceLastLine([], shown)).toBe(false);
+    expect(termsChangedSinceLastLine([line({})], shown)).toBe(false);
+    expect(termsChangedSinceLastLine([signed({ terms_version: "credit-2026-12-2" })], shown)).toBe(false);
+    expect(termsChangedSinceLastLine([
+      signed({ id: "a", signed_at: "2026-12-01T00:00:00Z" }),
+      signed({ id: "b", terms_version: "credit-2026-12-2", signed_at: "2026-12-03T00:00:00Z" }),
+    ], shown)).toBe(false);
+    expect(termsChangedSinceLastLine([signed({})], null)).toBe(false);
   });
 });

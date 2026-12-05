@@ -2,7 +2,8 @@
   "pay": {
     "prepay": "Prepay",
     "payBill": "Pay Bill",
-    "payBillWithAmount": "Pay Bill: use {{amount}} at the table"
+    "payBillWithAmount": "Pay Bill: use {{amount}} at the table",
+    "noCheckout": "No checkout here"
   },
   "welcome": {
     "unlocks": "Finish these three to unlock the Welcome voucher at every place.",

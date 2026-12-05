@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://mesita.ai/brand.schema.json",
   "title": "Mesita brand source",
-  "description": "The shape of assets/brand/brand.json, for editors. scripts/sync-brand.ts is the gate: it recomputes the contrast of every action and status colour and refuses a wrong one, and it refuses an app whose fonts or type sizes are not the ones stated here, and it refuses a Beta tag whose minimum sizes are not the measured ones.",
+  "description": "The shape of assets/brand/brand.json. scripts/sync-brand.ts holds brand.json to it before it writes anything (scripts/brand-check.ts), so it requires every key the generator reads: a missing one stops the run by its path. Past the shape, sync-brand recomputes the contrast of every action and status colour and refuses a wrong one, refuses an app whose fonts or type sizes are not the ones stated here, and refuses a Beta tag whose minimum sizes are not the measured ones.",
   "type": "object",
   "required": ["name", "wordmark", "color", "type", "art", "targets", "appIcons"],
   "properties": {
@@ -18,13 +18,22 @@
         "hue": { "type": "number" },
         "pink": {
           "type": "object",
-          "description": "The pink ramp, 50 to 950.",
+          "description": "The pink ramp, 50 to 950. 500, 600 and 700 are --brand-pink, --brand-pink-text and --brand-pink-deep.",
+          "required": ["500", "600", "700"],
           "propertyNames": { "pattern": "^[0-9]+$" },
           "additionalProperties": { "$ref": "#/$defs/swatch" }
         },
         "role": {
           "type": "object",
           "description": "Named uses of the brand's own colours. Emitted as --<name>.",
+          "required": ["brand-ink"],
+          "properties": {
+            "brand-ink": {
+              "$ref": "#/$defs/role",
+              "required": ["oklch", "hex"],
+              "description": "The ink. Its hex fills the black logo files."
+            }
+          },
           "additionalProperties": { "$ref": "#/$defs/role" }
         },
         "action": {
@@ -58,7 +67,7 @@
       "properties": {
         "_": { "type": "string" },
         "body": { "$ref": "#/$defs/family" },
-        "display": { "$ref": "#/$defs/family" },
+        "display": { "$ref": "#/$defs/family", "required": ["tracking"] },
         "wordmark": {
           "$ref": "#/$defs/family",
           "required": ["weight", "tracking", "drawnFrom"]
@@ -85,12 +94,55 @@
       "type": "object",
       "required": ["mark", "wordmark", "lockup", "betaTag", "clearSpace", "minSize"],
       "properties": {
-        "mark": { "type": "object", "required": ["viewBox", "d"] },
-        "wordmark": { "type": "object", "required": ["ink", "d"] },
-        "lockup": { "type": "object", "required": ["stacked", "horizontal"] },
+        "mark": {
+          "type": "object",
+          "required": ["viewBox", "d", "opticalCenterPct"],
+          "properties": {
+            "viewBox": { "type": "string" },
+            "d": { "type": "string" },
+            "opticalCenterPct": { "type": "number" }
+          }
+        },
+        "wordmark": {
+          "type": "object",
+          "required": ["ink", "xHeight", "d"],
+          "properties": {
+            "ink": {
+              "type": "object",
+              "required": ["w", "h", "x", "y"],
+              "properties": {
+                "w": { "type": "number", "exclusiveMinimum": 0 },
+                "h": { "type": "number", "exclusiveMinimum": 0 },
+                "x": { "$ref": "#/$defs/range" },
+                "y": { "$ref": "#/$defs/range" }
+              }
+            },
+            "xHeight": {
+              "type": "object",
+              "required": ["height", "center"],
+              "properties": {
+                "height": { "type": "number", "exclusiveMinimum": 0 },
+                "center": { "type": "number" }
+              }
+            },
+            "d": { "type": "string" }
+          }
+        },
+        "lockup": {
+          "type": "object",
+          "required": ["stacked", "horizontal"],
+          "properties": {
+            "stacked": { "$ref": "#/$defs/lockup" },
+            "horizontal": { "$ref": "#/$defs/lockup" }
+          }
+        },
         "betaTag": { "$ref": "#/$defs/betaTag" },
         "clearSpace": { "type": "number" },
-        "minSize": { "type": "object", "additionalProperties": { "type": "number" } },
+        "minSize": {
+          "type": "object",
+          "required": ["markPx", "horizontalPx", "stackedPx"],
+          "additionalProperties": { "type": "number" }
+        },
         "minSizeNote": { "type": "string" }
       }
     },
@@ -122,9 +174,22 @@
         "onWhite": { "type": "number", "description": "Contrast against #ffffff." }
       }
     },
+    "range": { "type": "array", "items": { "type": "number" }, "minItems": 2 },
+    "lockup": {
+      "type": "object",
+      "required": ["viewBox", "markTransform", "wordmarkTransform"],
+      "properties": {
+        "viewBox": { "type": "string" },
+        "markTransform": { "type": "string" },
+        "wordmarkTransform": { "type": "string" },
+        "gap": { "type": "number" }
+      }
+    },
     "role": {
       "type": "object",
+      "description": "Emitted as var(--brand-pink-<step>) when it has a ref, else as its oklch.",
       "required": ["use"],
+      "anyOf": [{ "required": ["ref"] }, { "required": ["oklch"] }],
       "additionalProperties": false,
       "properties": {
         "ref": { "type": "string", "pattern": "^pink\\.[0-9]+$" },
@@ -162,7 +227,7 @@
       "properties": {
         "family": { "type": "string", "description": "The family's name, as Google Fonts spells it." },
         "fallback": { "type": "string", "description": "The CSS families behind it, while it loads or where it is missing." },
-        "css": { "type": "string", "description": "The custom property an app's layout.tsx gives the loaded family." },
+        "css": { "type": "string", "pattern": "^var\\(--[a-z][a-z0-9-]*\\)$", "description": "The custom property an app's layout.tsx gives the loaded family, as var(--name)." },
         "use": { "type": "string" },
         "tracking": { "type": "string", "pattern": "^-?[0-9.]+em$" },
         "weight": { "type": "integer", "minimum": 100, "maximum": 900, "description": "The one weight it is set in." },

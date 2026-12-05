@@ -119,7 +119,9 @@ function QuestionField({ q, currency, flow, disabled }: { q: Question; currency:
 }
 
 export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: CreditLineCatalog; currency: string; flow: UseCreditLines }) {
-  const [showTerms, setShowTerms] = useState(false);
+  // MESITA-5849: open from the start when the terms changed since the
+  // place's last signed line.
+  const [showTerms, setShowTerms] = useState(flow.termsChanged);
   const firstChip = useRef<HTMLButtonElement>(null);
   const sending = flow.busy === "send";
   const option = catalog.options.find((o) => o.usd_cents === flow.usd) ?? null;
@@ -132,13 +134,24 @@ export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: 
     return () => opener?.focus();
   }, []);
 
-  // A refused answer: bring its question into view and put the cursor on it.
+  // A refused answer: bring its question into view and put the cursor on it,
+  // again on every refusal (MESITA-5849), not only when the field changes.
   useEffect(() => {
     if (!flow.badField) return;
     const el = document.getElementById(fieldId(flow.badField));
     el?.scrollIntoView({ block: "center" });
     el?.focus({ preventScroll: true });
-  }, [flow.badField]);
+  }, [flow.badField, flow.badFieldTick]);
+
+  // MESITA-5849: the server refused the request because the terms changed;
+  // the page refetches the text and the dialog opens it to read before a new tap.
+  // Only a refusal while this dialog is open counts.
+  const termsTickSeen = useRef(flow.termsRefusedTick);
+  useEffect(() => {
+    if (flow.termsRefusedTick === termsTickSeen.current) return;
+    termsTickSeen.current = flow.termsRefusedTick;
+    setShowTerms(true);
+  }, [flow.termsRefusedTick]);
 
   const close = () => {
     if (!sending) flow.cancel();
@@ -201,6 +214,11 @@ export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: 
           <p className="text-muted-foreground">
             {`Mesita fee: ${bpsPct(catalog.fee.min_bps)}–${bpsPct(catalog.fee.max_bps)} of each voucher's price (not the bonus); ${bpsPct(catalog.fee.fee_bps)} today; changes inside the range with 30 days' notice.`}
           </p>
+          {flow.termsChanged ? (
+            <p className="text-foreground" data-credit-terms-changed>
+              The terms changed since your last credit line. Read them before you sign.
+            </p>
+          ) : null}
           <button type="button" className="self-start underline underline-offset-2" aria-expanded={showTerms} onClick={() => setShowTerms((v) => !v)}>
             {showTerms ? "Hide terms" : "Read terms"}
           </button>

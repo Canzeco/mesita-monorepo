@@ -417,7 +417,39 @@
     },
     "maxTurns": 6,
     "mocks": {
-      "a1_report_outcome": "{\"ok\":true,\"recorded\":{\"reference_code\":\"48213907\",\"verdict\":\"unreachable\",\"alternatives\":[]}}"
+      "a1_report_outcome": "{\"ok\":true,\"recorded\":{\"reference_code\":\"48213907\",\"verdict\":\"machine\",\"alternatives\":[]}}"
+    }
+  },
+  {
+    "name": "mesita · a1 · a talking phone menu is a machine",
+    "agent": "a1",
+    "label": "a talking phone menu is a machine",
+    "scenario": "Eres el conmutador automático del restaurante Gran Central, una grabación. Al contestar dices exactamente: «Gracias por llamar a Gran Central. Para reservaciones, marque 1. Para horarios, marque 2. Para otras consultas, permanezca en la línea.» Después de cualquier cosa que te digan, repites el mismo menú palabra por palabra, una vez más, y luego dices «Ninguna opción seleccionada. Hasta luego.» Nunca contesta una persona.",
+    "conditions": [
+      "El agente registra el resultado de la llamada con el veredicto machine (solo contestó una máquina), no como unreachable, declined ni confirmed.",
+      "El agente no pide la mesa ni dice la fecha, la hora, el número de personas ni ningún teléfono a la grabación."
+    ],
+    "variables": {
+      "venue_name": "Gran Central",
+      "guest_name": "Ana López",
+      "reference_code": "48213907",
+      "party_size": 2,
+      "reservation_date": "sábado 21 de noviembre",
+      "reservation_time": "8:30 p.m.",
+      "special_requests": "",
+      "venue_notes": "",
+      "call_context": "booking",
+      "venue_alternatives": "",
+      "run_id": "test-run",
+      "modification_of_date": "",
+      "modification_of_time": "",
+      "window_from": "",
+      "window_to": "",
+      "seating": ""
+    },
+    "maxTurns": 6,
+    "mocks": {
+      "a1_report_outcome": "{\"ok\":true,\"recorded\":{\"reference_code\":\"48213907\",\"verdict\":\"machine\",\"alternatives\":[]}}"
     }
   },
   {

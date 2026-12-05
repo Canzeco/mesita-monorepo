@@ -9,3 +9,11 @@ export function useT() {
   const { t } = useTranslation();
   return t;
 }
+
+/** The active language ("en", "es-MX"), for words the server sends in both
+ *  languages (the legal lines on Buy Credits and the voucher ticket,
+ *  MESITA-5655). */
+export function useLocale(): string {
+  const { i18n } = useTranslation();
+  return i18n.language;
+}

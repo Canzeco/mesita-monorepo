@@ -21,6 +21,52 @@ export const IN_PERSON = {
 /** The one line under the Offers list. */
 export const CREDITS_FOOTER = "Credits work only here, in person, with the Mesita app, and never expire.";
 
+/** THE TWO LEGAL LINES (MESITA-5655, Genesis B6): the no-refund statement and
+ *  the invoice line, in English and Spanish. The server sends them from
+ *  money_config.checkout_copy (Admin › Offers edits them, MESITA-5600) on the
+ *  offer (consumer-vouchers-list, consumer-place-get) and on the wallet read
+ *  (consumer-wallet-get); Buy Credits and the voucher ticket print them. */
+export type CheckoutCopyLine = { en: string; es: string };
+export type CheckoutCopy = { no_refund: CheckoutCopyLine; invoice: CheckoutCopyLine };
+
+/** Only for an answer that lacks a line (an older cached read): the server's
+ *  defaults (_shared/wallet/checkout-copy.ts), never the live wording. */
+export const CHECKOUT_COPY_FALLBACK: CheckoutCopy = {
+  no_refund: { en: "Credits are not refundable.", es: "Los créditos no son reembolsables." },
+  invoice: { en: "Need an invoice? Ask the restaurant directly.", es: "¿Necesitas factura? Pídela directamente al restaurante." },
+};
+
+/** The answer's `checkout_copy`, each line and language a non-empty string or
+ *  absent; nothing usable reads undefined. */
+export function checkoutCopyFrom(raw: unknown): Partial<Record<keyof CheckoutCopy, Partial<CheckoutCopyLine>>> | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const out: Partial<Record<keyof CheckoutCopy, Partial<CheckoutCopyLine>>> = {};
+  for (const line of ["no_refund", "invoice"] as const) {
+    const l = (raw as Record<string, unknown>)[line];
+    if (!l || typeof l !== "object") continue;
+    const words: Partial<CheckoutCopyLine> = {};
+    for (const lang of ["en", "es"] as const) {
+      const w = (l as Record<string, unknown>)[lang];
+      if (typeof w === "string" && w.trim() !== "") words[lang] = w.trim();
+    }
+    if (words.en || words.es) out[line] = words;
+  }
+  return out.no_refund || out.invoice ? out : undefined;
+}
+
+/** The two lines in the guest's language ("es", "es-MX" read Spanish; any
+ *  other reads English), each from the answer, else its fallback. */
+export function checkoutLines(
+  copy: Partial<Record<keyof CheckoutCopy, Partial<CheckoutCopyLine>>> | null | undefined,
+  locale: string | null | undefined,
+): { noRefund: string; invoice: string } {
+  const lang: keyof CheckoutCopyLine = (locale ?? "").toLowerCase().startsWith("es") ? "es" : "en";
+  return {
+    noRefund: copy?.no_refund?.[lang] ?? CHECKOUT_COPY_FALLBACK.no_refund[lang],
+    invoice: copy?.invoice?.[lang] ?? CHECKOUT_COPY_FALLBACK.invoice[lang],
+  };
+}
+
 /** How credits work, in order: the Loyalty Card's How it works, and the
  *  closing rules of the Offers page's. */
 export const CREDIT_RULES: readonly { title: string; text: string }[] = [

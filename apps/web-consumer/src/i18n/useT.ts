@@ -11,3 +11,10 @@ export function useT() {
   const { t } = useTranslation();
   return t;
 }
+
+/** The active language ("en", "es-MX"), for words the server sends in both
+ *  languages (the voucher ticket's legal lines, MESITA-5655). */
+export function useLocale(): string {
+  const { i18n } = useTranslation();
+  return i18n.language;
+}

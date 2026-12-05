@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
-import type { TicketStatus } from "@/components/status-box";
+import type { CatalogTicketStatus } from "@/lib/ticket-status";
 import { visitCancelGuestSentence } from "@/generated/shared/lib/ticket-catalog";
 import { callEdge } from "@/lib/edge";
 import i18n from "@/lib/i18n/config";
@@ -11,25 +11,26 @@ import { visitStatus } from "./hub";
 /** What a visit's status does not say (the web's VisitSummary): the waiter's
  *  signature still missing, the bill's step, or why a Cancelled one ended
  *  (the catalog's sentence for the guest, in the app's language,
- *  MESITA-5642; an older answer carries no reason). */
+ *  MESITA-5642; an older answer carries no reason). The step is the
+ *  handshake's `state`, never the older tab word (MESITA-5804): an accepted
+ *  bill, or a read without the step, says nothing. */
 export function visitNote(
   key: string,
-  v: { status: string; cancel_reason?: string | null; guestTyped: boolean; verified: boolean },
+  v: { state?: string | null; cancel_reason?: string | null; guestTyped: boolean; verified: boolean },
   language: string = i18n.language,
 ): string | null {
   if (key === "completed") return v.guestTyped && !v.verified ? "Waiting for the waiter's signature." : null;
-  if (key === "cancelled") return visitCancelGuestSentence(v.cancel_reason, v.status, language);
-  if (v.status === "paying") return null;
-  return v.status === "billed" ? "Not paid yet." : "Waiting for the bill.";
+  if (key === "cancelled") return visitCancelGuestSentence(v.cancel_reason, v.state ?? "", language);
+  if (v.state === "open") return "Waiting for the bill.";
+  return v.state === "sent" || v.state === "declined" ? "Not paid yet." : null;
 }
 
 export type Visit = {
   id: string;
   placeId: string | null;
   place: string;
-  status: string;
   /** The visit's one status, from the catalog (MESITA-5580): the box its row wears. */
-  state: TicketStatus;
+  state: CatalogTicketStatus<"visit">;
   /** What the status does not say, one quiet sentence; null when nothing. */
   stateNote: string | null;
   currency: string;
@@ -64,7 +65,7 @@ export function getVisit(id: string, signal?: AbortSignal): Promise<Visit | null
       tab: z
         .object({
           tab_id: z.string(),
-          status: z.string().catch(""),
+          state: z.string().nullish().catch(null),
           ticket_status: z.string().nullish().catch(null),
           cancel_reason: z.string().nullish().catch(null),
           currency: z.string().catch("mxn"),
@@ -103,10 +104,9 @@ export function getVisit(id: string, signal?: AbortSignal): Promise<Visit | null
     return {
       id: tab.tab_id,
       state,
-      stateNote: visitNote(state.key, { status: tab.status, cancel_reason: tab.cancel_reason, guestTyped, verified }),
+      stateNote: visitNote(state.key, { state: tab.state, cancel_reason: tab.cancel_reason, guestTyped, verified }),
       placeId: tab.place?.id ?? null,
       place: tab.place?.name ?? "A Mesita place",
-      status: tab.status,
       currency: tab.currency,
       bill: tab.bill_cents == null ? null : moneyLabel(tab.bill_cents, tab.currency),
       billCents: tab.bill_cents ?? null,

@@ -128,7 +128,7 @@ function stripe(charges: boolean) {
   return { call, calls };
 }
 
-const ASK = { request_id: REQ, usd_cents: 100_000, fx_date: null, answers: ANSWERS as unknown };
+const ASK = { request_id: REQ, usd_cents: 100_000, fx_date: null, terms_version: CREDIT_TERMS_VERSION as string | null, answers: ANSWERS as unknown };
 const send = (client: SupabaseClient, call: StripeCall = stripe(false).call, isOwner = true, ask: typeof ASK = ASK) =>
   sendCreditLineRequest(client, { placeId: PLACE, user: USER, isOwner }, ask, { env: TEST_MODE, stripe: call });
 
@@ -145,6 +145,30 @@ Deno.test("request door: with Stripe charging and a current signature the line i
   const stored = state.inserts[0].questionnaire as { key: string; display: string }[];
   assertEquals(stored.length, 10);
   assertEquals(stored.find((a) => a.key === "monthly_sales")?.display, "US$500,000 to US$1,000,000");
+  // MESITA-5849: stored at the version the request named.
+  assertEquals(state.inserts[0].terms_version, CREDIT_TERMS_VERSION);
+});
+
+// MESITA-5849, legal path: a line never names a text the owner was not shown.
+Deno.test("request door: a request that names older terms, or none, answers 409 terms_changed with the current version and writes no line", async () => {
+  for (const terms_version of ["credit-2026-12", null]) {
+    // Everything else is in order: only the terms stop it.
+    const { client, state } = fake({ account: CHARGING, contract: SIGNED });
+    const res = await send(client, stripe(true).call, true, { ...ASK, terms_version });
+    const body = await res.json();
+    assertEquals([res.status, body.ok, body.code, body.retryable, body.terms_version], [409, false, "terms_changed", true, CREDIT_TERMS_VERSION]);
+    assertEquals([state.inserts.length, state.lines.length], [0, 0]);
+  }
+});
+
+Deno.test("request door: a replay of a line stored at older terms answers that line", async () => {
+  const stored = storedLine();
+  stored.terms_version = "credit-2026-12";
+  const { client, state } = fake({ account: CHARGING, contract: SIGNED, lines: [stored] });
+  const res = await send(client, stripe(true).call, true, { ...ASK, terms_version: "credit-2026-12" });
+  const body = await res.json();
+  assertEquals([res.status, body.ok, body.replay, body.line.id, body.line.terms_version], [200, true, true, stored.id, "credit-2026-12"]);
+  assertEquals(state.inserts.length, 0);
 });
 
 // MESITA-5651, money path: a signed line always carries what the owner answered.
@@ -308,4 +332,13 @@ Deno.test("request door: two overlapping sends of one request store one line, an
   const codes = (await Promise.all(pair.map((r) => r.json()))).map((b) => (b.ok ? "stored" : b.code)).sort();
   assertEquals(codes, ["request_id_conflict", "stored"]);
   assertEquals([differ.state.inserts.length, differ.state.refused, differ.state.lines.length], [1, 1, 1]);
+
+  // MESITA-5849: one tab at today's terms and one opened before a bump,
+  // overlapping: the current one stores its line, the stale one is told.
+  const terms = fake({ account: CHARGING, contract: SIGNED });
+  const stale = { ...ASK, request_id: "66666666-6666-4666-8666-666666666666", terms_version: "credit-2026-12" };
+  const mixed = await Promise.all([send(terms.client, stripe(true).call), send(terms.client, stripe(true).call, true, stale)]);
+  const outcomes = (await Promise.all(mixed.map((r) => r.json()))).map((b) => (b.ok ? b.line.terms_version : b.code));
+  assertEquals(outcomes, [CREDIT_TERMS_VERSION, "terms_changed"]);
+  assertEquals(terms.state.inserts.map((l) => l.terms_version), [CREDIT_TERMS_VERSION]);
 });
