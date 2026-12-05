@@ -45,7 +45,7 @@ comment on table public.credit_account_terms is
 comment on column public.credit_account_terms.created_by is
   'Who published the version: the issue or person, e.g. MESITA-5709.';
 
-create or replace function public.credit_account_terms_frozen()
+create or replace function internal.credit_account_terms_frozen()
  returns trigger
  language plpgsql
  set search_path to 'public'
@@ -55,17 +55,17 @@ begin
     using errcode = '55000';
 end;
 $function$;
-revoke all on function public.credit_account_terms_frozen() from public, anon, authenticated;
+revoke all on function internal.credit_account_terms_frozen() from public, anon, authenticated;
 
 drop trigger if exists credit_account_terms_frozen on public.credit_account_terms;
 create trigger credit_account_terms_frozen
   before update or delete on public.credit_account_terms
-  for each row execute function public.credit_account_terms_frozen();
+  for each row execute function internal.credit_account_terms_frozen();
 
 drop trigger if exists credit_account_terms_frozen_truncate on public.credit_account_terms;
 create trigger credit_account_terms_frozen_truncate
   before truncate on public.credit_account_terms
-  for each statement execute function public.credit_account_terms_frozen();
+  for each statement execute function internal.credit_account_terms_frozen();
 
 -- The signed texts are legal record: admin_reset_database keeps them.
 insert into public.admin_reset_preserve (table_name, reason) values
