@@ -82,14 +82,16 @@ content_path = "./supabase/templates/email-code.html"
 subject = "Your Mesita code"
 content_path = "./supabase/templates/email-code.html"
 
-# Phone — Twilio Programmable Messaging (NOT Twilio Verify). Since MESITA-3405
-# the cloud texts the code through the Send SMS hook below
-# (webhook-auth-sms-send), which keeps it so "Call me with the code" can say
-# it, and sends it through the same Messaging Service (+16282784122).
-# [auth.sms.twilio] is what Auth uses with the hook off (this local stack).
-# Consumers (beside Google and email) + staff sign in here; businesses +
-# admins never see this provider. Twilio Verify is the standing fallback if Mexican carriers
-# filter the US long code.
+# Phone — since MESITA-3405 the cloud texts the code through the Send SMS
+# hook below (webhook-auth-sms-send); Auth still makes and checks it.
+# MESITA-5855: the hook sends through a Twilio Verify Service as a custom
+# code when the TWILIO_VERIFY_SERVICE_SID EF secret is set (Twilio picks the
+# sender per country; switched on by MESITA-5913), else through the
+# Messaging Service (+16282784122, a US long code). Each accepted text is a
+# row of sign_in_sms_deliveries; Twilio reports its status to
+# webhook-twilio-sms-status. [auth.sms.twilio] is what Auth uses with the
+# hook off (this local stack). Consumers (beside Google and email) + staff
+# sign in here; businesses + admins never see this provider.
 [auth.sms]
 enable_signup = true
 enable_confirmations = true
@@ -813,11 +815,13 @@ verify_jwt = false
 
 # --- Twilio ---
 #
-# No Twilio webhook reaches an Edge Function. Twilio serves two rails and
-# neither needs one: SMS phone-OTP is delivered by Supabase Auth itself
-# ([auth.sms.twilio] above), and voice is the Reservationist's line, whose
-# webhooks point at ElevenLabs. The `twilio-webhook` caller is retired with
-# the WhatsApp rail that was its only user.
+# MESITA-5855: one Twilio webhook reaches an Edge Function: each sign-in
+# text's delivery status (the Messaging StatusCallback the hook sets, and
+# the Verify Service's Event Streams sink). Twilio signs it with
+# X-Twilio-Signature (TWILIO_AUTH_TOKEN), so no JWT. Voice is the
+# Reservationist's line, whose webhooks point at ElevenLabs.
+[functions.webhook-twilio-sms-status]
+verify_jwt = false
 
 # MESITA-3103: web-business, the place's own console. Every door opens with
 # a session; place doors then ask place-access (a live place_members row or
