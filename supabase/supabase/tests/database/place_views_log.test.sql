@@ -16,10 +16,10 @@ insert into public.consumers (id, first_name, avatar_url, deleted_at, birth_year
   ('00000000-0000-4000-8000-0000000a3213', 'Public', 'https://x.test/a.jpg', null, 1990),
   ('00000000-0000-4000-8000-0000000b3213', 'Private', 'https://x.test/b.jpg', null, 1990),
   ('00000000-0000-4000-8000-0000000c3213', 'Closed', 'https://x.test/c.jpg', now(), 1990);
-insert into public.consumer_instagram (consumer_id, instagram_handle, instagram_followers_count, instagram_verified_at) values
-  ('00000000-0000-4000-8000-0000000a3213', 'public_one', 1200, now()),
-  ('00000000-0000-4000-8000-0000000b3213', 'private_one', 900, now()),
-  ('00000000-0000-4000-8000-0000000c3213', 'closed_one', 5, now());
+insert into public.consumer_instagram (consumer_id, instagram_handle, instagram_followers_count, instagram_verified_at, instagram_synced_at) values
+  ('00000000-0000-4000-8000-0000000a3213', 'public_one', 1200, now(), now()),
+  ('00000000-0000-4000-8000-0000000b3213', 'private_one', 900, now(), now()),
+  ('00000000-0000-4000-8000-0000000c3213', 'closed_one', 5, now(), now());
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000003213', 'mesita-3213-probe', 'active', 'generating', 'MXN', 'Views Probe');
 update public.place_google set google_name = 'Views Probe' where place_id = '00000000-0000-4000-8000-000000003213';

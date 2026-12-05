@@ -22,6 +22,7 @@ import {
   writeConsumer,
 } from "./consumer-doc.ts";
 import { tombstoneDeletedConsumer } from "./delete-history-free.ts";
+import { followerRead } from "./consumer-instagram.ts";
 
 // ── validateConsumerPatch: accept ──────────────────────────────────────────
 
@@ -43,12 +44,46 @@ Deno.test("validateConsumerPatch: accepts code in canonical 0000-0000 format, an
   assert(validateConsumerPatch({ code: null }).ok);
 });
 
-Deno.test("validateConsumerPatch: accepts the Instagram fact (handle + followers)", () => {
+Deno.test("validateConsumerPatch: accepts the Instagram fact (handle + followers read)", () => {
   const res = validateConsumerPatch({
     instagram_handle: "cafe.central",
-    instagram_followers_count: 5000,
+    ...followerRead(5000, new Date("2026-12-04T18:00:00.000Z")),
   });
   assert(res.ok);
+  assertEquals(res.ok && res.patch.instagram_synced_at, "2026-12-04T18:00:00.000Z");
+});
+
+// MESITA-5589: the count and the time it was read are one fact.
+Deno.test("followerRead: an unknown count is null with a null read time", () => {
+  assertEquals(followerRead(null), { instagram_followers_count: null, instagram_synced_at: null });
+  assertEquals(followerRead(0, new Date("2026-12-04T18:00:00.000Z")), {
+    instagram_followers_count: 0,
+    instagram_synced_at: "2026-12-04T18:00:00.000Z",
+  });
+});
+
+Deno.test("validateConsumerPatch: a count never travels without its read time, nor a time without a count", () => {
+  const together = "instagram_followers_count and instagram_synced_at are written together";
+  const both = "instagram_followers_count and instagram_synced_at are both set or both null";
+  const at = "2026-12-04T18:00:00.000Z";
+  for (
+    const [patch, error] of [
+      [{ instagram_followers_count: 5000 }, together],
+      [{ instagram_followers_count: null }, together],
+      [{ instagram_synced_at: at }, together],
+      [{ instagram_synced_at: null }, together],
+      [{ instagram_followers_count: 5000, instagram_synced_at: null }, both],
+      [{ instagram_followers_count: null, instagram_synced_at: at }, both],
+    ] as const
+  ) {
+    const res = validateConsumerPatch(patch);
+    assert(!res.ok, JSON.stringify(patch));
+    if (!res.ok) assertEquals(res.error, error);
+  }
+  assert(validateConsumerPatch({ instagram_followers_count: null, instagram_synced_at: null }).ok);
+  assert(validateConsumerPatch({ instagram_followers_count: 5000, instagram_synced_at: at }).ok);
+  assert(!validateConsumerPatch({ instagram_followers_count: 5000, instagram_synced_at: "yesterday" }).ok);
+  assert(validateConsumerPatch({ instagram_handle: "cafe.central" }).ok, "a handle alone: no count is known");
 });
 
 Deno.test("validateConsumerPatch: accepts deleted_at ISO or null", () => {
@@ -102,8 +137,12 @@ Deno.test("validateConsumerPatch: rejects a malformed Instagram handle", () => {
 });
 
 Deno.test("validateConsumerPatch: rejects a negative or fractional follower count", () => {
-  assert(!validateConsumerPatch({ instagram_followers_count: -1 }).ok);
-  assert(!validateConsumerPatch({ instagram_followers_count: 12.5 }).ok);
+  const instagram_synced_at = "2026-12-04T18:00:00.000Z";
+  for (const instagram_followers_count of [-1, 12.5]) {
+    const res = validateConsumerPatch({ instagram_followers_count, instagram_synced_at });
+    assert(!res.ok);
+    if (!res.ok) assertEquals(res.error, "instagram_followers_count must be a non-negative integer or null");
+  }
 });
 
 Deno.test("validateConsumerPatch: rejects a malformed birthday", () => {
@@ -172,14 +211,18 @@ Deno.test("writeConsumer: an Instagram field goes to consumer_instagram only (ME
   const res = await writeConsumer(admin, {
     mode: "update",
     id: "consumer-1",
-    patch: { instagram_followers_count: 3000 },
+    patch: followerRead(3000, new Date("2026-12-04T18:00:00.000Z")),
   });
   assert(res.ok);
   assertEquals(res.row, null);
   assertEquals(calls, [{
     table: "consumer_instagram",
     op: "upsert",
-    value: { consumer_id: "consumer-1", instagram_followers_count: 3000 },
+    value: {
+      consumer_id: "consumer-1",
+      instagram_followers_count: 3000,
+      instagram_synced_at: "2026-12-04T18:00:00.000Z",
+    },
   }]);
 });
 
@@ -267,6 +310,10 @@ Deno.test("disconnectInstagram: the sharing choice goes back to no choice (hidde
   assertEquals(updates[0].instagram_handle, null);
   assertEquals("instagram_handle_shown" in updates[0], true);
   assertEquals(updates[0].instagram_handle_shown, null);
+  // MESITA-5589: the count goes with its read time.
+  assertEquals(updates[0].instagram_followers_count, null);
+  assertEquals("instagram_synced_at" in updates[0], true);
+  assertEquals(updates[0].instagram_synced_at, null);
 });
 
 Deno.test("tombstoneDeletedConsumer: account deletion clears the sharing choice", async () => {
@@ -274,6 +321,9 @@ Deno.test("tombstoneDeletedConsumer: account deletion clears the sharing choice"
   const res = await tombstoneDeletedConsumer(admin, "consumer-1");
   assert(res.ok);
   const written = Object.assign({}, ...updates);
+  assertEquals(written.instagram_followers_count, null);
+  assertEquals("instagram_synced_at" in written, true);
+  assertEquals(written.instagram_synced_at, null);
   assertEquals("instagram_handle_shown" in written, true);
   assertEquals(written.instagram_handle_shown, null);
 });
