@@ -45,6 +45,15 @@ import { flagOn } from "../core/flags.ts";
 import { errorMessage } from "../core/errors.ts";
 import { isAllowedReturnUrl, type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { partnerStripeStatus, type PartnerStripeStatus } from "./admin.ts";
+import {
+  PARTNER_COLUMNS,
+  partnerCodeView,
+  type PartnerCodeView,
+  type PartnerRow,
+  partnersNotAvailable,
+  readPartner,
+  readPartnerCodes,
+} from "./reads.ts";
 
 /** The partner's account country: the program runs in Mexico, and Stripe
  *  moves a transfer only to an account in the platform's region. */
@@ -89,23 +98,7 @@ export function payoutsReadyFrom(account: Record<string, unknown>): boolean {
   return caps.transfers === "active" && account.payouts_enabled === true;
 }
 
-export type PartnerRow = {
-  id: string;
-  consumer_id: string | null;
-  stripe_account_id: string | null;
-  stripe_livemode: boolean;
-  payouts_ready: boolean;
-  deactivated_at: string | null;
-};
-
-const PARTNER_COLUMNS = "id, consumer_id, stripe_account_id, stripe_livemode, payouts_ready, deactivated_at";
-
-/** The guest's partner row, or null. Throws on a failed read. */
-export async function readPartner(admin: SupabaseClient, consumerId: string): Promise<PartnerRow | null> {
-  const { data, error } = await admin.from("partners").select(PARTNER_COLUMNS).eq("consumer_id", consumerId).maybeSingle();
-  if (error) throw new Error(`partners: ${error.message}`);
-  return (data as PartnerRow | null) ?? null;
-}
+export { PARTNER_COLUMNS, type PartnerRow, readPartner } from "./reads.ts";
 
 /** The partner whose connected account this is, or null. Throws on a failed read. */
 export async function partnerByAccount(admin: SupabaseClient, accountId: string): Promise<PartnerRow | null> {
@@ -129,10 +122,6 @@ export type PartnerDeps = {
   livemode: boolean;
 };
 
-function notAvailable(): Response {
-  return json({ ok: false, code: "not_available", error: "Partners isn't available yet" }, 404);
-}
-
 /** consumer-partner-onboarding-start's whole reply, after its door.
  *  Body: { return_url: string }. The first call makes the partners row and
  *  the connected account; every call answers a fresh Stripe-hosted
@@ -146,7 +135,7 @@ function notAvailable(): Response {
  *  503 { ok: false, code: "stripe_off", error }      no payments key */
 export async function startPartnerOnboarding(deps: PartnerDeps, user: AuthedUser, body: Record<string, unknown>): Promise<Response> {
   const { admin, livemode } = deps;
-  if (!(await flagOn(admin, "genesis_partners"))) return notAvailable();
+  if (!(await flagOn(admin, "genesis_partners"))) return partnersNotAvailable();
 
   const returnUrl = body.return_url;
   if (typeof returnUrl !== "string" || !isAllowedReturnUrl(returnUrl)) {
@@ -226,16 +215,23 @@ export async function startPartnerOnboarding(deps: PartnerDeps, user: AuthedUser
  *  re-read from Stripe, so a partner back from Stripe's pages sees the
  *  answer at once; a failed Stripe read answers the stored state.
  *
- *  200 { ok: true, partner: boolean, stripe_status: "none" | "onboarding" | "ready" }
+ *  partner_code (MESITA-5743, reads.ts partnerCodeView): the live code with
+ *  its expiry, or else the last one with why it ended (status expired or
+ *  deactivated, ended_at); null when the guest never had one.
+ *
+ *  200 { ok: true, partner: boolean, stripe_status: "none" | "onboarding" | "ready",
+ *        partner_code: { code, status, created_at, expires_at, ended_at } | null }
  *  404 { ok: false, code: "not_available", error }   genesis_partners off
  *  500 { ok: false, error }                          the row could not be read */
-export async function answerPartnerGet(deps: PartnerDeps, user: AuthedUser): Promise<Response> {
+export async function answerPartnerGet(deps: PartnerDeps, user: AuthedUser, now: number = Date.now()): Promise<Response> {
   const { admin, livemode } = deps;
-  if (!(await flagOn(admin, "genesis_partners"))) return notAvailable();
+  if (!(await flagOn(admin, "genesis_partners"))) return partnersNotAvailable();
 
   let partner: PartnerRow | null;
+  let code: PartnerCodeView | null = null;
   try {
     partner = await readPartner(admin, user.id);
+    if (partner) code = partnerCodeView(await readPartnerCodes(admin, partner.id), now);
   } catch (err) {
     console.error(`[consumer-partner-get] ${user.id}: ${errorMessage(err)}`);
     return json({ ok: false, error: "Partners could not be read" }, 500);
@@ -247,7 +243,12 @@ export async function answerPartnerGet(deps: PartnerDeps, user: AuthedUser): Pro
       console.error(`[consumer-partner-get] ${user.id}: refresh ${errorMessage(err)}`);
     }
   }
-  return json({ ok: true, partner: !!partner && !partner.deactivated_at, stripe_status: partnerStatus(partner, livemode) });
+  return json({
+    ok: true,
+    partner: !!partner && !partner.deactivated_at,
+    stripe_status: partnerStatus(partner, livemode),
+    partner_code: code,
+  });
 }
 
 /** Re-reads the partner's account from Stripe and stores payouts_ready when

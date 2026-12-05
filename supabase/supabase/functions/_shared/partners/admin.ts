@@ -261,6 +261,32 @@ export async function listPartnersForAdmin(
   });
 }
 
+/** The one insert of partner_codes (this module stays the table's one
+ *  writer): a partner's new code, made by consumer-partner-code-create
+ *  (code.ts createPartnerCode, MESITA-5743). The database is the last word
+ *  under a race: a code string already held answers `taken` (23505, the
+ *  unique code), a second live code of the same partner answers
+ *  `has_active_code` (23P01, partner_codes_one_live_per_partner). */
+export async function insertPartnerCode(
+  admin: SupabaseClient,
+  row: { partnerId: string; code: string; expiresAt: string },
+): Promise<
+  | { status: "inserted"; row: { code: string; created_at: string; expires_at: string; deactivated_at: string | null } }
+  | { status: "taken" }
+  | { status: "has_active_code" }
+> {
+  const { data, error } = await admin.from("partner_codes")
+    .insert({ partner_id: row.partnerId, code: row.code, expires_at: row.expiresAt })
+    .select("code, created_at, expires_at, deactivated_at").single();
+  if (error) {
+    const code = (error as { code?: string }).code;
+    if (code === "23505") return { status: "taken" };
+    if (code === "23P01") return { status: "has_active_code" };
+    throw new Error(`partner_codes insert: ${error.message}`);
+  }
+  return { status: "inserted", row: data as { code: string; created_at: string; expires_at: string; deactivated_at: string | null } };
+}
+
 const SOURCE = "admin-partner-code-deactivate";
 
 /** admin-partner-code-deactivate's whole answer, after its door.

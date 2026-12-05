@@ -56,7 +56,7 @@ export const FLAGS = {
   genesis_partners: {
     about: "Partners: partner codes in the checkouts, commissions, the partners site and the Me › Partners box.",
     reader:
-      "consumer-partner-onboarding-start and consumer-partner-get (_shared/partners/connect.ts): off, both answer 404 not_available and make no Stripe call (MESITA-5722)",
+      "consumer-partner-onboarding-start and consumer-partner-get (_shared/partners/connect.ts): off, both answer 404 not_available and make no Stripe call (MESITA-5722); consumer-partner-code-create (_shared/partners/code.ts), consumer-partner-purchases-list and consumer-partner-payouts-list (_shared/partners/reads.ts): off, each answers 404 not_available before any read (MESITA-5743)",
   },
   // Off, a claim accepts the test code; on, it phones the place and the
   // test code stops working (MESITA-5688).
