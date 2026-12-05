@@ -236,6 +236,25 @@ const CASES: Record<string, SectionCase> = {
     refuse: { status: 400, contains: "genesis_onboard must be true or false" },
   },
 
+  money: {
+    // One card's save: the pay window alone. The keys it did not send read
+    // their defaults, and only the sent key is written to the blob.
+    valid: { config: { guest_pay_window_minutes: 15 } },
+    assertSaved: (saved, row) => {
+      assertEquals(saved.config, {
+        buying_paused: false,
+        guest_pay_window_minutes: 15,
+        express_wallets: ["apple_pay", "google_pay"],
+        guest_grace_seconds: 180,
+        waiter_grace_seconds: 60,
+      });
+      assertEquals(row.money_config, { guest_pay_window_minutes: 15 });
+    },
+    // Refused, never read as the default: 4 minutes is under the window.
+    invalid: { config: { guest_pay_window_minutes: 4 } },
+    refuse: { status: 400, contains: "guest_pay_window_minutes must be an integer 5-120" },
+  },
+
 
 };
 
@@ -451,4 +470,49 @@ Deno.test("discovery: expectedUpdatedAt makes the write conditional; a stale pag
     "discovery",
   );
   assertEquals(bad.status, 400);
+});
+
+// ── MESITA-5569: two overlapping saves of the flags; the second is refused ──
+
+Deno.test("flags: expectedUpdatedAt makes the write conditional; a stale page gets 409 config_conflict and writes nothing", async () => {
+  const row = seedRow();
+  const admin = fakeAdmin(row);
+  // Two pages load the same updatedAt.
+  const loaded = String(row.updated_at);
+  const first = await writeConfigSection(
+    { admin, userId: USER, body: { config: { genesis_onboard: true }, expectedUpdatedAt: loaded } },
+    "flags",
+  );
+  assertEquals(first.status, 200);
+  const firstBody = await body(first);
+  assert(firstBody.updatedAt !== loaded, "the save did not move updatedAt");
+  // The second page still holds the old stamp: refused, nothing written.
+  const afterFirst = { ...row };
+  const second = await writeConfigSection(
+    {
+      admin,
+      userId: "99999999-2222-3333-4444-555555555555",
+      body: { config: { genesis_onboard: false, credit_account_document: true }, expectedUpdatedAt: loaded },
+    },
+    "flags",
+  );
+  assertEquals(second.status, 409);
+  const refused = await body(second);
+  assertEquals([refused.ok, refused.code], [false, "config_conflict"]);
+  assertEquals(row, afterFirst);
+  // With the stamp the first save answered, it lands and the answer carries it.
+  const third = await writeConfigSection(
+    { admin, userId: USER, body: { config: { credit_account_document: true }, expectedUpdatedAt: firstBody.updatedAt } },
+    "flags",
+  );
+  assertEquals(third.status, 200);
+  assertEquals((await body(third)).config, { credit_account_document: true, genesis_onboard: true });
+  assertEquals(row.feature_flags, { credit_account_document: true, genesis_onboard: true });
+  // A non-string precondition is refused before any write.
+  const bad = await writeConfigSection(
+    { admin, userId: USER, body: { config: { genesis_onboard: false }, expectedUpdatedAt: 12 } },
+    "flags",
+  );
+  assertEquals(bad.status, 400);
+  assertEquals(row.feature_flags, { credit_account_document: true, genesis_onboard: true });
 });

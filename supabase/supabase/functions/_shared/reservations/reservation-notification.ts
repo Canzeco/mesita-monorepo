@@ -3,9 +3,9 @@
 // A reservation reaches the guest two ways: the a2 Confirmer call and this
 // row, which web-consumer renders (components/consumer/notification-row.tsx)
 // as one line per outcome under the place's name and photo. Every outcome the
-// guest has to know about or act on writes one row, whatever consumer_notify
-// says: an `app` guest has no other channel, and a `call` guest can miss the
-// ring.
+// guest has to know about or act on writes one row and sends one push
+// (./push.ts), whatever consumer_notify says: an `app` guest has no other
+// channel, and a `call` guest can miss the ring.
 //
 //   outcome          written when
 //   ───────────────  ─────────────────────────────────────────────────────────

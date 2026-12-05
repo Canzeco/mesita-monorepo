@@ -5,6 +5,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { PASSED_GRACE_MS, ticketSelect, withLegs } from "./reservation-doc.ts";
 import { attachPlaces } from "./reservation-places.ts";
+import { reservationTicketStatus, type TicketStatusKey } from "../tickets/catalog.ts";
 
 // Everything that ended without a live booking. `passed` is NOT here: it's
 // derived (confirmed + slot behind us), never stored — no cron to keep honest.
@@ -20,7 +21,34 @@ const TERMINAL_STATES = [
   "unresolved",
 ] as const;
 
-export type ReservationListScope = "upcoming" | "past" | "all";
+/** What a list row's one status reads: the ticket's stored state (the wire
+ *  name of reservations.status), its booking call's state and its time. */
+export type TicketStatusFacts = {
+  state: string;
+  attempts_state?: string | null;
+  reserved_at: string;
+};
+
+/** A list row with `ticket_status`, its one status from the ticket catalog
+ *  (MESITA-5546): pending, calling, confirmed, declined, cancelled, expired or
+ *  completed. Derived on every read and never stored: Calling is a pending
+ *  ticket whose booking call is on the line now, and it reads Pending again
+ *  the moment that call ends. `state` and `attempts_state` ride on unchanged.
+ *  Null only for a stored state the catalog does not hold. */
+export function withTicketStatus<T extends TicketStatusFacts>(
+  row: T,
+  nowMs: number,
+): T & { ticket_status: TicketStatusKey<"reservation"> | null } {
+  return {
+    ...row,
+    ticket_status: reservationTicketStatus(
+      { status: row.state, attempts_state: row.attempts_state, reserved_at: row.reserved_at },
+      nowMs,
+    ),
+  };
+}
+
+export type ReservationListScope ="upcoming" | "past" | "all";
 
 type NamedRow = { guest_first_name: string | null; guest_last_name: string | null };
 
@@ -103,6 +131,9 @@ export async function listGuestReservations(
   // deno-lint-ignore no-explicit-any
   const legs = await withLegs<any>(admin, data as unknown as Record<string, unknown>[], LIST_COLUMNS);
   const rows = await withGuestNames(admin, consumerId, legs);
-  const reservations = await attachPlaces(admin, rows);
+  const withPlaces = await attachPlaces(admin, rows);
+  // One clock for the whole answer.
+  const nowMs = Date.now();
+  const reservations = withPlaces.map((r) => withTicketStatus(r, nowMs));
   return json({ ok: true, reservations });
 }

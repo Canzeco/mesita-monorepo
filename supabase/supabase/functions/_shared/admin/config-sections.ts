@@ -1,6 +1,6 @@
 // _shared/admin/config-sections.ts — THE registry of admin config sections.
 //
-// Five jsonb columns on the public.app_config singleton, one per admin console
+// Six jsonb columns on the public.app_config singleton, one per admin console
 // page, reached through exactly two edge functions (MESITA-1724):
 //
 //   POST admin-config-get     { }                  -> the Crenup payload
@@ -32,6 +32,11 @@ import { writeEnricherSection } from "./config-section-enricher.ts";
 import { flagsFrom } from "../core/flags.ts";
 import { readFlagsSection, writeFlagsSection } from "./config-section-flags.ts";
 import {
+  moneySectionFrom,
+  readMoneySection,
+  writeMoneySection,
+} from "./config-section-money.ts";
+import {
   readModelsSection,
   writeModelsSection,
 } from "./config-section-models.ts";
@@ -60,8 +65,8 @@ export const CONFIG_SECTIONS: Record<string, ConfigSection> = {
   // controls · ojo · orders · visits · rewards left with the admin pages that
   // reached them (MESITA-2088, the MVP First Stage).
 
-  // money left with Manage › Money (MESITA-3842). money_config stays: the
-  // wallet EFs still read buying_paused and the settle bounds from it.
+  // The old whole-blob money section left with Manage › Money (MESITA-3842);
+  // `money` below is its narrower successor (MESITA-5556).
 
   // ── Own write: the validation the generic path cannot express ────────────
   // Flat body, per-key merge, ranged knobs and the image-funnel lock.
@@ -88,12 +93,23 @@ export const CONFIG_SECTIONS: Record<string, ConfigSection> = {
     write: writeReservationsSection,
   },
   // Feature flags (MESITA-5537). Read names each flag's reader; write merges
-  // per flag and refuses a value that is not true or false.
+  // per flag, refuses a value that is not true or false and, with
+  // `expectedUpdatedAt`, a stale page with 409 `config_conflict` (MESITA-5569).
   flags: {
     column: "feature_flags",
     normalize: flagsFrom,
     read: readFlagsSection,
     write: writeFlagsSection,
+  },
+  // Five keys of money_config (MESITA-5556): the buying pause, the pay
+  // window, the express wallets and the two Pay Bill grace seconds. Write
+  // merges per key, refuses a bad value and leaves the blob's other keys
+  // (sending_live, the settle bounds) as stored.
+  money: {
+    column: "money_config",
+    normalize: moneySectionFrom,
+    read: readMoneySection,
+    write: writeMoneySection,
   },
 };
 

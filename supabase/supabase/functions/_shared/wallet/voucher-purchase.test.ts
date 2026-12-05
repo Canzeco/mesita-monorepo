@@ -5,7 +5,7 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { PurchaseCardRow, PurchaseStore } from "./purchase-pi.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
-import { cancelPurchase, intentStatus, purchaseStatus, storedStatus } from "./voucher-purchase.ts";
+import { cancelPurchase, intentStatus, purchaseStatus, purchaseTicketStatus, storedStatus } from "./voucher-purchase.ts";
 
 const ID = "33333333-3333-4333-8333-333333333333";
 const NOW = Date.parse("2026-11-29T20:00:00Z");
@@ -147,4 +147,31 @@ Deno.test("cancel-voucher: a row with no PaymentIntent yet is released; a 5xx fr
     threw = true;
   }
   assert(threw);
+});
+
+// MESITA-5545: the poll's answer also carries the ticket catalog's status.
+Deno.test("purchaseTicketStatus: the stored row read after the poll decides, through the catalog's mapper", () => {
+  const paid = { status: "paid", paid_at: PAID_AT };
+  // The bonus still on its hold, then landed.
+  assertEquals(purchaseTicketStatus("paid", paid, BONUS_AT, NOW), "paid_bonus_pending");
+  assertEquals(purchaseTicketStatus("paid", paid, BONUS_AT, NOW + 10_800_001), "completed");
+  assertEquals(purchaseTicketStatus("paid", paid, null, NOW), "completed");
+  // A purchase with an open dispute reads disputed, whatever its bonus; a refund outranks it.
+  assertEquals(purchaseTicketStatus("paid", { ...paid, dispute_status: "needs_response" }, BONUS_AT, NOW), "disputed");
+  assertEquals(purchaseTicketStatus("paid", { status: "refunded", paid_at: PAID_AT, dispute_status: "lost" }, null, NOW), "refunded");
+  assertEquals(purchaseTicketStatus("paid", { status: "partly_refunded", paid_at: PAID_AT }, null, NOW), "refunded");
+  // Still at the bank, or waiting on the guest's bank check.
+  assertEquals(purchaseTicketStatus("processing", { status: "open" }, null, NOW), "processing");
+  assertEquals(purchaseTicketStatus("requires_action", { status: "open" }, null, NOW), "processing");
+  assertEquals(purchaseTicketStatus("failed", { status: "failed" }, null, NOW), "failed");
+  assertEquals(purchaseTicketStatus("expired", { status: "expired" }, null, NOW), "failed");
+});
+
+Deno.test("purchaseTicketStatus: with no stored row, or a status the catalog does not know, the poll's answer stands in", () => {
+  assertEquals(
+    (["processing", "requires_action", "paid", "failed", "expired"] as const).map((s) => purchaseTicketStatus(s, null, null, NOW)),
+    ["processing", "processing", "completed", "failed", "failed"],
+  );
+  assertEquals(purchaseTicketStatus("paid", null, BONUS_AT, NOW), "paid_bonus_pending");
+  assertEquals(purchaseTicketStatus("paid", { status: "something_new" }, null, NOW), "completed");
 });

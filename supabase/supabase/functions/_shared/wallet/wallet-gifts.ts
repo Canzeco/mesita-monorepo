@@ -11,6 +11,7 @@
 // leaves the server. The receiver is null until someone takes the gift.
 
 import { MEMBER_FALLBACK_NAME } from "../social/place-activity.ts";
+import { giftTicketStatus, type TicketStatusKey } from "../tickets/catalog.ts";
 
 export type GiftRow = {
   id: string;
@@ -46,6 +47,9 @@ export type GiftTicket = {
   /** open: nobody took it yet · claimed: a friend took it · taken_back: the
    *  sender took it back before anyone did. */
   status: "open" | "claimed" | "taken_back";
+  /** The gift's status from the ticket catalog (MESITA-5545): sent ·
+   *  received · taken_back. */
+  ticket_status: TicketStatusKey<"gift">;
   role: "sender" | "recipient";
   created_at: string;
   claimed_at: string | null;
@@ -57,8 +61,6 @@ export type GiftTicket = {
    *  gift's hold), null when it has none (MESITA-4066). */
   entry: { kind: string; at: string; available_at: string | null } | null;
 };
-
-const STATUSES = new Set(["open", "claimed", "taken_back"]);
 
 export function giftPerson(
   id: string,
@@ -89,18 +91,21 @@ export function giftTickets(
     if (!had || Date.parse(e.created_at) > Date.parse(had.created_at)) latest.set(e.gift_id, e);
   }
   return rows
-    .filter((g) =>
-      STATUSES.has(g.status) && (g.sender_id === viewerId || g.recipient_id === viewerId)
-    )
+    .filter((g) => g.sender_id === viewerId || g.recipient_id === viewerId)
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
-    .map((g) => {
+    .flatMap((g): GiftTicket[] => {
+      // The catalog's mapper knows every stored status; a row it does not
+      // know is dropped.
+      const ticketStatus = giftTicketStatus(g);
+      if (!ticketStatus) return [];
       const e = latest.get(g.id);
-      return {
+      return [{
         gift_id: g.id,
         place_id: g.place_id,
         amount_cents: g.amount_cents,
         currency: g.currency,
         status: g.status as GiftTicket["status"],
+        ticket_status: ticketStatus,
         role: g.sender_id === viewerId ? "sender" : "recipient",
         created_at: g.created_at,
         claimed_at: g.claimed_at,
@@ -108,7 +113,7 @@ export function giftTickets(
         sender: giftPerson(g.sender_id, viewerId, byId),
         recipient: g.recipient_id ? giftPerson(g.recipient_id, viewerId, byId) : null,
         entry: e ? { kind: e.kind, at: e.created_at, available_at: e.available_at ?? null } : null,
-      };
+      }];
     });
 }
 

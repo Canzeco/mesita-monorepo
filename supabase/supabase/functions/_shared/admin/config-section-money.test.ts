@@ -1,0 +1,257 @@
+// _shared/admin/config-section-money.test.ts — the `money` section
+// (MESITA-5556): what the validator refuses, what a save leaves alone, and
+// two saves that race.
+
+import { assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
+import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { GONE_SECONDS, GUEST_GONE_SECONDS } from "../bills/pay-bill.ts";
+import { moneyConfigFrom } from "../wallet/money-config.ts";
+import { moneySectionFrom, validateMoneyChanges } from "./config-section-money.ts";
+import { readConfigSection, writeConfigSection } from "./config-sections.ts";
+
+type Row = Record<string, unknown>;
+const USER = "11111111-2222-3333-4444-555555555555";
+
+/** The one app_config chain, with a real `where updated_at = $expected`: a
+ *  filter that does not match writes nothing. `beforeWrite` runs between a
+ *  handler's read and its write, where a racing save lands. */
+function fakeAdmin(row: Row, hooks: { beforeWrite?: () => void } = {}): SupabaseClient {
+  let writes = 0;
+  const pick = (columns: string): Row => {
+    const out: Row = {};
+    for (const c of columns.split(",").map((s) => s.trim())) out[c] = structuredClone(row[c]);
+    return out;
+  };
+  return {
+    from() {
+      return {
+        select: (columns: string) => ({
+          eq: () => ({ maybeSingle: () => Promise.resolve({ data: pick(columns), error: null }) }),
+        }),
+        update: (patch: Row) => {
+          const filters: Array<[string, unknown]> = [];
+          const land = () => {
+            hooks.beforeWrite?.();
+            const match = filters.every(([c, v]) => c === "id" || row[c] === v);
+            if (match) Object.assign(row, patch, { updated_at: `stamp-${++writes}` });
+            return match;
+          };
+          // deno-lint-ignore no-explicit-any
+          const chain: any = {
+            eq: (c: string, v: unknown) => (filters.push([c, v]), chain),
+            select: (columns: string) => ({
+              single: () => (land(), Promise.resolve({ data: pick(columns), error: null })),
+              maybeSingle: () => Promise.resolve({ data: land() ? pick(columns) : null, error: null }),
+            }),
+          };
+          return chain;
+        },
+      };
+    },
+    // deno-lint-ignore no-explicit-any
+  } as any as SupabaseClient;
+}
+
+const save = (admin: SupabaseClient, body: Row) =>
+  writeConfigSection({ admin, userId: USER, body: { section: "money", ...body } }, "money");
+
+// ── The validator ───────────────────────────────────────────────────────────
+
+Deno.test("money: a valid save passes through as sent", () => {
+  assertEquals(
+    validateMoneyChanges({
+      buying_paused: true,
+      guest_pay_window_minutes: 120,
+      express_wallets: ["google_pay", "apple_pay", "google_pay"],
+      guest_grace_seconds: 30,
+      waiter_grace_seconds: 15,
+    }),
+    {
+      ok: true,
+      changes: {
+        buying_paused: true,
+        guest_pay_window_minutes: 120,
+        // Canonical order, no repeats.
+        express_wallets: ["apple_pay", "google_pay"],
+        guest_grace_seconds: 30,
+        waiter_grace_seconds: 15,
+      },
+    },
+  );
+  // [] is a value, not an absence: express off.
+  assertEquals(validateMoneyChanges({ express_wallets: [] }), { ok: true, changes: { express_wallets: [] } });
+  // Nothing sent, nothing changed.
+  assertEquals(validateMoneyChanges({}), { ok: true, changes: {} });
+});
+
+Deno.test("money: a key the section does not own is ignored, never written", () => {
+  assertEquals(
+    validateMoneyChanges({ sending_live: true, settle_rows: 1, buying_paused: true }),
+    { ok: true, changes: { buying_paused: true } },
+  );
+});
+
+Deno.test("money: a bad value is refused by name, never coerced", () => {
+  const refused: Array<[unknown, string]> = [
+    [null, "config must be an object"],
+    [[], "config must be an object"],
+    ["paused", "config must be an object"],
+    [{ buying_paused: "yes" }, "buying_paused must be true or false"],
+    [{ buying_paused: null }, "buying_paused must be true or false"],
+    [{ guest_pay_window_minutes: 4 }, "guest_pay_window_minutes must be an integer 5-120"],
+    [{ guest_pay_window_minutes: 121 }, "guest_pay_window_minutes must be an integer 5-120"],
+    [{ guest_pay_window_minutes: 7.5 }, "guest_pay_window_minutes must be an integer 5-120"],
+    [{ guest_pay_window_minutes: "15" }, "guest_pay_window_minutes must be an integer 5-120"],
+    [{ express_wallets: ["apple_pay", "paypal"] }, "express_wallets must be a list of apple_pay, google_pay"],
+    [{ express_wallets: "apple_pay" }, "express_wallets must be a list of apple_pay, google_pay"],
+    [{ guest_grace_seconds: -1 }, "guest_grace_seconds must be an integer 5-600"],
+    [{ guest_grace_seconds: 0 }, "guest_grace_seconds must be an integer 5-600"],
+    [{ guest_grace_seconds: 601 }, "guest_grace_seconds must be an integer 5-600"],
+    [{ waiter_grace_seconds: -15 }, "waiter_grace_seconds must be an integer 5-600"],
+    [{ waiter_grace_seconds: 15.5 }, "waiter_grace_seconds must be an integer 5-600"],
+    [{ waiter_grace_seconds: "15" }, "waiter_grace_seconds must be an integer 5-600"],
+  ];
+  for (const [sent, message] of refused) {
+    const r = validateMoneyChanges(sent);
+    assertEquals(r.ok, false, `accepted ${JSON.stringify(sent)}`);
+    if (!r.ok) assertStringIncludes(r.error, message);
+  }
+});
+
+Deno.test("money: one bad key refuses the whole save", () => {
+  const r = validateMoneyChanges({ buying_paused: true, waiter_grace_seconds: -1 });
+  assertEquals(r.ok, false);
+});
+
+// ── What the section reads ──────────────────────────────────────────────────
+
+Deno.test("money: the grace keys read today's Pay Bill constants until saved", async () => {
+  assertEquals([GUEST_GONE_SECONDS, GONE_SECONDS], [180, 60]);
+  for (const stored of [null, {}, { guest_grace_seconds: -3, waiter_grace_seconds: "x" }]) {
+    const s = moneySectionFrom(stored);
+    assertEquals([s.guest_grace_seconds, s.waiter_grace_seconds], [180, 60]);
+  }
+  const res = await readConfigSection(fakeAdmin({ money_config: null, updated_at: "stamp-0" }), "money");
+  assertEquals(res.status, 200);
+  assertEquals(await res.json(), {
+    ok: true,
+    config: {
+      buying_paused: false,
+      guest_pay_window_minutes: 5,
+      express_wallets: ["apple_pay", "google_pay"],
+      guest_grace_seconds: 180,
+      waiter_grace_seconds: 60,
+    },
+    updatedAt: "stamp-0",
+  });
+});
+
+Deno.test("money: the section and the wallet's reader agree on the keys they share", () => {
+  for (const stored of [null, { buying_paused: true, express_wallets: ["google_pay"], guest_pay_window_minutes: 45 }, { express_wallets: [] }]) {
+    const section = moneySectionFrom(stored);
+    const wallet = moneyConfigFrom(stored);
+    assertEquals(section.buying_paused, wallet.buying_paused);
+    assertEquals(section.express_wallets, wallet.express_wallets);
+    assertEquals(section.guest_pay_window_minutes, wallet.guest_pay_window_minutes);
+  }
+});
+
+// ── What a save writes ──────────────────────────────────────────────────────
+
+Deno.test("money: a save leaves the blob's other keys as they were", async () => {
+  const row: Row = {
+    money_config: { buying_paused: true, sending_live: true, settle_rows: 20, settle_give_up_ticks: 12, express_wallets: ["apple_pay"] },
+    updated_at: "stamp-0",
+    updated_by: null,
+  };
+  const res = await save(fakeAdmin(row), {
+    // sending_live and settle_rows are not this section's: ignored.
+    config: { guest_grace_seconds: 30, waiter_grace_seconds: 15, sending_live: false, settle_rows: 1 },
+  });
+  assertEquals(res.status, 200);
+  assertEquals(row.money_config, {
+    buying_paused: true,
+    sending_live: true,
+    settle_rows: 20,
+    settle_give_up_ticks: 12,
+    express_wallets: ["apple_pay"],
+    guest_grace_seconds: 30,
+    waiter_grace_seconds: 15,
+  });
+  assertEquals(row.updated_by, USER);
+  const payload = await res.json();
+  assertEquals(payload.config, {
+    buying_paused: true,
+    guest_pay_window_minutes: 5,
+    express_wallets: ["apple_pay"],
+    guest_grace_seconds: 30,
+    waiter_grace_seconds: 15,
+  });
+  assertEquals(payload.updatedAt, "stamp-1");
+});
+
+Deno.test("money: a refused save writes nothing", async () => {
+  const row: Row = { money_config: { buying_paused: true }, updated_at: "stamp-0", updated_by: null };
+  for (const config of [{ guest_pay_window_minutes: 121 }, { express_wallets: ["paypal"] }, { waiter_grace_seconds: -1 }, "x"]) {
+    const res = await save(fakeAdmin(row), { config });
+    assertEquals(res.status, 400);
+    assertEquals((await res.json()).ok, false);
+  }
+  assertEquals(row, { money_config: { buying_paused: true }, updated_at: "stamp-0", updated_by: null });
+});
+
+// ── Two saves at once ───────────────────────────────────────────────────────
+
+Deno.test("money: a save that lands between another's read and write is not overwritten", async () => {
+  const row: Row = { money_config: { buying_paused: false }, updated_at: "stamp-0", updated_by: null };
+  // The racing save: someone pauses buying after this handler read the blob
+  // and before it wrote. Without the condition on updated_at the handler
+  // would write its stale copy back and un-pause buying.
+  let raced = false;
+  const admin = fakeAdmin(row, {
+    beforeWrite: () => {
+      if (raced) return;
+      raced = true;
+      row.money_config = { buying_paused: true };
+      row.updated_at = "stamp-racer";
+    },
+  });
+  const res = await save(admin, { config: { guest_pay_window_minutes: 30 } });
+  assertEquals(res.status, 409);
+  assertEquals((await res.json()).code, "config_conflict");
+  assertEquals(row.money_config, { buying_paused: true }, "the racing save was overwritten");
+  // The retry reads the new blob and keeps the pause.
+  const retry = await save(admin, { config: { guest_pay_window_minutes: 30 } });
+  assertEquals(retry.status, 200);
+  assertEquals(row.money_config, { buying_paused: true, guest_pay_window_minutes: 30 });
+});
+
+Deno.test("money: two saves fired together, one lands and one is told to reload", async () => {
+  const row: Row = { money_config: { sending_live: true }, updated_at: "stamp-0", updated_by: null };
+  const admin = fakeAdmin(row);
+  const [a, b] = await Promise.all([
+    save(admin, { config: { buying_paused: true } }),
+    save(admin, { config: { guest_grace_seconds: 30 } }),
+  ]);
+  assertEquals([a.status, b.status].sort(), [200, 409]);
+  const stored = row.money_config as Row;
+  assertEquals(stored.sending_live, true);
+  // Exactly one of the two keys landed; neither save erased the other's by
+  // writing a stale blob over it.
+  assertEquals(Number("buying_paused" in stored) + Number("guest_grace_seconds" in stored), 1);
+});
+
+Deno.test("money: a stale page's expectedUpdatedAt is refused, a fresh one lands", async () => {
+  const row: Row = { money_config: null, updated_at: "stamp-0", updated_by: null };
+  const admin = fakeAdmin(row);
+  const first = await save(admin, { config: { buying_paused: true }, expectedUpdatedAt: "stamp-0" });
+  assertEquals(first.status, 200);
+  const stale = await save(admin, { config: { buying_paused: false }, expectedUpdatedAt: "stamp-0" });
+  assertEquals(stale.status, 409);
+  assertEquals((row.money_config as Row).buying_paused, true);
+  const fresh = await save(admin, { config: { buying_paused: false }, expectedUpdatedAt: (await first.json()).updatedAt });
+  assertEquals(fresh.status, 200);
+  assertEquals((row.money_config as Row).buying_paused, false);
+  const bad = await save(admin, { config: {}, expectedUpdatedAt: 12 });
+  assertEquals(bad.status, 400);
+});

@@ -13,6 +13,7 @@
 import { type PurchaseCardRow, type PurchaseStore } from "./purchase-pi.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { availableAtFor } from "./wallet.ts";
+import { type TicketStatusKey, voucherTicketStatus } from "../tickets/catalog.ts";
 
 /** What the guest's screen does next: processing (wait), requires_action
  *  (the bank check, inline), paid (the credit applies), failed or expired
@@ -42,6 +43,25 @@ export function intentStatus(status: unknown): PurchaseStatus {
     default:
       return "processing";
   }
+}
+
+/** What the catalog's voucher mapper reads of the stored purchase. */
+export type StoredPurchase = { status: string; dispute_status?: string | null; paid_at?: string | null };
+
+/** The purchase's status from the ticket catalog (MESITA-5545), beside the
+ *  poll's own word. `stored` is the row read AFTER the poll settled it; when
+ *  that read failed, or holds a status the catalog does not know, the poll's
+ *  answer stands in as the stored status it wrote (paid, failed, expired;
+ *  anything else is still open). Only the catalog's mapper decides. Pure. */
+export function purchaseTicketStatus(
+  poll: PurchaseStatus,
+  stored: StoredPurchase | null,
+  bonusAvailableAt: string | null,
+  nowMs: number,
+): TicketStatusKey<"voucher"> {
+  const read = (p: StoredPurchase) => voucherTicketStatus({ ...p, bonus_available_at: bonusAvailableAt }, nowMs);
+  const fromPoll = poll === "paid" || poll === "failed" || poll === "expired" ? poll : "open";
+  return (stored ? read(stored) : null) ?? read({ status: fromPoll }) ?? "processing";
 }
 
 async function rowsOf(store: PurchaseStore, lead: PurchaseCardRow): Promise<PurchaseCardRow[]> {

@@ -10,6 +10,10 @@
 //             expires_at, deadline_at, test_mode, waiter_ready, took_cents, left_by, ended_by },
 //             place: { id, name }, guest_photo, guest_name, guest_age, guest_sex, server_time }
 //   deadline_at / ended_by (MESITA-5236): the ticket's 10-minute clock and who ended it.
+//   bill.ticket_status, bill.cancel_reason (MESITA-5543): the bill's status in
+//   the ticket catalog (in_progress | completed | cancelled) and, on a
+//   cancelled one, why (the catalog's VISIT_CANCEL_REASONS key); else null.
+//   `state` stays the handshake's step.
 //   guest_check (MESITA-5271): the place asks "Is this your guest?" before the
 //   bill (Business › Visit Checkout); Off by default.
 //   403 scan_needed · 404 gone
