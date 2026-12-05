@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { Panel } from "@/components/shared/Panel";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
 import {
   bookingWindowDays,
   buildSlots,
@@ -175,10 +176,11 @@ export function ReservationDatePicker({
   value: string;
   onChange: (iso: string) => void;
 }) {
+  const t = useT();
   const first = options[0];
   return (
     <ReservationSection
-      title="Date"
+      title={t("bookings.reserve.date")}
       aside={first ? <span className="text-muted-foreground text-base">{first.monthYear}</span> : null}
     >
       <div aria-hidden className="mb-2 grid grid-cols-7 gap-1.5">
@@ -188,7 +190,7 @@ export function ReservationDatePicker({
           </span>
         ))}
       </div>
-      <div role="radiogroup" aria-label="Date" className="grid grid-cols-7 gap-1.5">
+      <div role="radiogroup" aria-label={t("bookings.reserve.date")} className="grid grid-cols-7 gap-1.5">
         {options.map((d, i) => {
           const active = d.iso === value;
           // The first of a month says the month over its number.
@@ -248,6 +250,7 @@ export function ReservationTimePicker({
   /** Under the grid, inside the same box: How flexible? (MESITA-4259 D2). */
   children?: React.ReactNode;
 }) {
+  const t = useT();
   const ahead = buildSlots(date ?? "", hours).filter(
     (slot) => !(date && isSlotPast(date, slot.time, tz)),
   );
@@ -256,11 +259,11 @@ export function ReservationTimePicker({
     ...ahead.filter((s) => s.afterMidnight),
   ];
   return (
-    <ReservationSection title="Time">
+    <ReservationSection title={t("bookings.reserve.time")}>
       {slots.length === 0 ? (
-        <p className="text-muted-foreground text-base">No times left on this day. Pick another date.</p>
+        <p className="text-muted-foreground text-base">{t("bookings.reserve.noTimes")}</p>
       ) : (
-        <div role="radiogroup" aria-label="Time" className="grid grid-cols-4 gap-2">
+        <div role="radiogroup" aria-label={t("bookings.reserve.time")} className="grid grid-cols-4 gap-2">
           {slots.map((slot) => {
             const active = slot.time === value;
             return (
@@ -292,6 +295,7 @@ export function ReservationPartyPicker({
   value: number;
   onChange: (updater: (n: number) => number) => void;
 }) {
+  const t = useT();
   const step = cn(
     CHOICE,
     CHOICE_OFF,
@@ -299,7 +303,7 @@ export function ReservationPartyPicker({
   );
   return (
     <ReservationSection
-      title="People"
+      title={t("bookings.reserve.people")}
       aside={
         <div className="flex items-center gap-3">
           <button
@@ -357,24 +361,25 @@ export function ReservationNotes({
   onChange: (next: string) => void;
   max?: number;
 }) {
+  const t = useT();
   const left = max - value.length;
   return (
     <ReservationSection
-      title="Notes"
-      aside={<span className="text-muted-foreground pr-1 text-base">Optional</span>}
+      title={t("bookings.reserve.notes")}
+      aside={<span className="text-muted-foreground pr-1 text-base">{t("bookings.reserve.optional")}</span>}
     >
       <textarea
         value={value}
         onChange={(e) => onChange(e.target.value)}
         maxLength={max}
         rows={4}
-        aria-label="Notes"
-        placeholder="Birthday, high chair, window table…"
+        aria-label={t("bookings.reserve.notes")}
+        placeholder={t("bookings.reserve.notesPlaceholder")}
         className="border-foreground/20 bg-card focus:border-foreground block w-full resize-none rounded-xl border px-3.5 py-3 text-base leading-snug outline-none"
       />
       {left <= 40 && (
         <p className="text-muted-foreground mt-1.5 text-right text-base tabular-nums" aria-live="polite">
-          {left} left
+          {t("bookings.reserve.charsLeft", { count: left })}
         </p>
       )}
     </ReservationSection>
@@ -417,11 +422,12 @@ export function ReservationWindowPicker({
     { value: 30, label: "± 30 min" },
     { value: 60, label: "± 1 hour" },
   ];
+  const t = useT();
   const range = windowRange(time, value);
   return (
     <div className="border-border mt-4 border-t pt-4">
-      <p className="mb-2 text-base font-semibold">How flexible?</p>
-      <div role="radiogroup" aria-label="How flexible" className="grid grid-cols-3 gap-2">
+      <p className="mb-2 text-base font-semibold">{t("bookings.reserve.howFlexible")}</p>
+      <div role="radiogroup" aria-label={t("bookings.reserve.howFlexible")} className="grid grid-cols-3 gap-2">
         {options.map((o) => {
           const active = o.value === value;
           return (
@@ -442,7 +448,7 @@ export function ReservationWindowPicker({
       {range && (
         <p className="text-muted-foreground mt-2 text-base">
           {/* One line (MESITA-5311 D4). */}
-          {value === 0 ? `Only ${range}` : `If ${time} is taken: ${range}`}
+          {value === 0 ? t("bookings.reserve.onlyRange", { range }) : t("bookings.reserve.ifTaken", { time, range })}
         </p>
       )}
     </div>
@@ -512,12 +518,13 @@ export function ReservationUpdatesPicker({
   setConfirm: (next: ReservationNotify) => void;
   setReject: (next: ReservationNotify) => void;
 }) {
+  const t = useT();
   return (
-    <ReservationSection title="How should we tell you?">
+    <ReservationSection title={t("bookings.reserve.howTell")}>
       <div className="flex flex-col gap-4">
-        <NotifyRow label="Reservation confirmed" value={onConfirm} onChange={setConfirm} />
+        <NotifyRow label={t("bookings.reserve.tellConfirmed")} value={onConfirm} onChange={setConfirm} />
         <NotifyRow
-          label="Reservation not possible"
+          label={t("bookings.reserve.tellNotPossible")}
           value={onReject}
           onChange={setReject}
         />

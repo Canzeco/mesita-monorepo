@@ -18,6 +18,7 @@ import {
 } from "@/lib/api/reservations";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
+import { useT } from "@/i18n/useT";
 
 // Shared body for /reservation/[id]. Used by both the intercepted modal
 // (ReservationDetailModalShell) and the hard-nav page. Stays narrow on
@@ -37,11 +38,12 @@ import { toast } from "@/lib/toast";
 // (cancelled, declined, expired) shows the note instead — drawing a half-lit
 // ladder for a dead one reads as "still going".
 function LifecycleStepper({ state }: { state: ReservationItem["state"] }) {
+  const t = useT();
   const index = RESERVATION_FLOW.indexOf(state);
   if (index < 0) return null;
   return (
     <section
-      aria-label="Reservation progress"
+      aria-label={t("bookings.detail.progress")}
       className="flex items-center gap-1.5"
     >
       {RESERVATION_FLOW.map((step, i) => {
@@ -81,6 +83,7 @@ export function ReservationDetailBody({
   r: ReservationItem;
   onChanged?: () => void;
 }) {
+  const t = useT();
   const over = isOver(r.state);
   const banner = r.stateNote;
   const supabase = useBrowserSupabase();
@@ -99,9 +102,9 @@ export function ReservationDetailBody({
     if (!reference) return;
     try {
       await navigator.clipboard.writeText(reference);
-      toast.success("Reference copied.");
+      toast.success(t("bookings.detail.referenceCopied"));
     } catch {
-      toast.error("Couldn't copy. The reference is " + reference + ".");
+      toast.error(t("bookings.detail.copyFailed", { code: reference }));
     }
   }
 
@@ -116,12 +119,12 @@ export function ReservationDetailBody({
       });
       toast.success(
         accept
-          ? "Change accepted."
-          : "You kept your table. Mesita tells the place.",
+          ? t("bookings.detail.changeAccepted")
+          : t("bookings.detail.changeKept"),
       );
       onChanged?.();
     } catch (e) {
-      setConfirmError(errMsg(e, "Couldn't answer"));
+      setConfirmError(errMsg(e, t("bookings.detail.answerFailed")));
     } finally {
       setConfirmBusy(false);
     }
@@ -137,7 +140,7 @@ export function ReservationDetailBody({
       });
       onChanged?.();
     } catch (e) {
-      setConfirmError(errMsg(e, "Couldn't confirm"));
+      setConfirmError(errMsg(e, t("bookings.detail.confirmFailed")));
     } finally {
       setConfirmBusy(false);
     }
@@ -156,7 +159,7 @@ export function ReservationDetailBody({
           photo={r.placePhoto}
           place={r.placeName}
           placeHref={placeHref(r.projectId)}
-          when={[...day, `Table for ${r.partySize}`].join(" · ")}
+          when={[...day, t("bookings.detail.tableFor", { count: r.partySize })].join(" · ")}
           amount={time ?? r.when}
           // The row's one status, in its box (MESITA-5282).
           state={r.status.label}
@@ -168,10 +171,10 @@ export function ReservationDetailBody({
           <button
             type="button"
             onClick={() => void copyReference()}
-            aria-label={`Copy reference ${reference}`}
+            aria-label={t("bookings.detail.copyReference", { code: reference })}
             className="border-border text-muted-foreground hover:text-foreground -mx-4 -mb-4 flex min-h-11 items-center justify-between gap-3 border-t px-4 text-sm tabular-nums transition"
           >
-            <span>Reference</span>
+            <span>{t("bookings.detail.reference")}</span>
             <span className="text-foreground flex items-center gap-1.5">
               {reference}
               <Copy className="h-3.5 w-3.5" aria-hidden />
@@ -192,13 +195,13 @@ export function ReservationDetailBody({
               : "bg-muted text-muted-foreground",
           )}
         >
-          {banner}
+          {t(banner.key, banner.values ?? {})}
         </p>
       )}
 
       {showOffers && (
         <section className="border-border bg-card flex flex-col gap-2 rounded-2xl border p-3">
-          <p className="type-body font-semibold">Pick an offered time</p>
+          <p className="type-body font-semibold">{t("bookings.detail.pickOffered")}</p>
           {offers.map((alt) => {
             const label = [alt.date, alt.time, alt.note]
               .filter(Boolean)
@@ -231,12 +234,12 @@ export function ReservationDetailBody({
       {change && (
         <section className="border-border bg-card flex flex-col gap-3 rounded-2xl border p-4">
           <p className="type-body font-semibold">
-            The place asks to change your table
+            {t("bookings.detail.placeAsksChange")}
           </p>
           <div className="flex flex-col gap-1 text-sm">
             {change.when ? (
               <p>
-                <span className="text-muted-foreground">Time </span>
+                <span className="text-muted-foreground">{t("bookings.detail.changeTime")} </span>
                 <span className="tabular-nums">{r.when}</span>
                 {" → "}
                 <span className="font-semibold tabular-nums">
@@ -246,7 +249,7 @@ export function ReservationDetailBody({
             ) : null}
             {change.partySize ? (
               <p>
-                <span className="text-muted-foreground">Table for </span>
+                <span className="text-muted-foreground">{t("bookings.detail.changeTableFor")} </span>
                 {r.partySize}
                 {" → "}
                 <span className="font-semibold">{change.partySize}</span>

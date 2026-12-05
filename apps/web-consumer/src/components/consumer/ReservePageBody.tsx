@@ -22,7 +22,8 @@ import { reservationStatus } from "@/lib/reservation-status";
 import { STATUS_BOX_CLASS, STATUS_TONE_CLASS } from "@/lib/ticket-status";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { isAwaitingPlace, usePollWhile } from "@/lib/use-poll-while";
-import { cn, guestNoun } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
 
 /** The reservation's one status box, word and colour from the catalog
  *  (MESITA-5580): the box its row wears on Tickets. */
@@ -36,6 +37,7 @@ function StatusPill({ row }: { row: EFReservationRow }) {
 }
 
 function ReservationRow({ row, tz }: { row: EFReservationRow; tz: string | null }) {
+  const t = useT();
   const name = [row.guest_first_name, row.guest_last_name]
     .map((s) => (s ?? "").trim())
     .filter(Boolean)
@@ -43,7 +45,7 @@ function ReservationRow({ row, tz }: { row: EFReservationRow; tz: string | null 
   const notes = row.notes?.trim();
   const detail = [
     name,
-    row.reference_code ? `Ref ${row.reference_code}` : "",
+    row.reference_code ? t("bookings.reserve.ref", { code: row.reference_code }) : "",
     notes ? `"${notes}"` : "",
   ]
     .filter(Boolean)
@@ -55,8 +57,8 @@ function ReservationRow({ row, tz }: { row: EFReservationRow; tz: string | null 
     >
       <div className="min-w-0 flex-1">
         <p className="text-base font-semibold">
-          {whenLine(row.reserved_at, tz)} · {row.party_size}{" "}
-          {guestNoun(row.party_size)}
+          {whenLine(row.reserved_at, tz)} ·{" "}
+          {t("bookings.list.people", { count: row.party_size })}
         </p>
         {detail && (
           <p className="text-muted-foreground text-base truncate">{detail}</p>
@@ -74,6 +76,7 @@ function ReservationRow({ row, tz }: { row: EFReservationRow; tz: string | null 
  * form the Reserve sheet used to hold.
  */
 export function ReservePageBody({ place }: { place: ReservationFormPlace }) {
+  const t = useT();
   const supabase = useBrowserSupabase();
   const [mine, setMine] = useState<EFReservationRow[]>([]);
   const [checking, setChecking] = useState(true);
@@ -131,7 +134,7 @@ export function ReservePageBody({ place }: { place: ReservationFormPlace }) {
           onExit={onBack}
           intro={
             mine.length > 0 ? (
-              <Panel title="Your reservations here">
+              <Panel title={t("bookings.reserve.yoursHere")}>
                 <div className="mt-3">
                   {mine.map((row) => (
                     <ReservationRow key={row.id} row={row} tz={place.timezone || null} />

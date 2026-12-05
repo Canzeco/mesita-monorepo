@@ -11,15 +11,22 @@
 import type { EFReservationRow } from "@/lib/api/reservations";
 import { placeTz } from "@mesita/place-profile/lib/place-time";
 import { isOver, offerWaits, reservationStatus, type ReservationStatusKey } from "@/lib/reservation-status";
-import type { ReservationItem } from "@/lib/reservation-types";
+import type { ReservationItem, ReservationNote } from "@/lib/reservation-types";
 
 // reserved_at is an instant; we render it back on the PLACE's wall clock (its
 // own zone, MESITA-3626) so the guest sees the slot they picked.
 
+// IN THE GUEST'S LANGUAGE (MESITA-5816): each note is a `bookings.note.*`
+// key of the catalogs with its values; the screen reads it through useT.
+const note = (
+  key: string,
+  values?: Record<string, string>,
+): ReservationNote => ({ key: `bookings.note.${key}`, ...(values ? { values } : {}) });
+
 function noteFor(
   status: ReservationStatusKey,
   row: EFReservationRow,
-): string | undefined {
+): ReservationNote | undefined {
   switch (status) {
     case "pending": {
       // A retry: 5 minutes after no answer, or later after an outage or the
@@ -28,29 +35,23 @@ function noteFor(
         const when = row.next_attempt_at
           ? formatReservationWhen(row.next_attempt_at, row.place?.timezone)
           : "";
-        return when
-          ? `The place didn't pick up. Mesita tries again ${when}.`
-          : "The place didn't pick up. Mesita tries again soon.";
+        return when ? note("retryAt", { when }) : note("retrySoon");
       }
-      if (row.modification_of) {
-        return "Mesita is asking the place to move your table. Until it says yes, your table stays as it was.";
-      }
+      if (row.modification_of) return note("asking");
       // The first call waits until the place opens (MESITA-3626): a ticket
       // parked for later says when, on the place's clock.
       const at = row.attempts_state === "scheduled" && row.next_attempt_at
         ? new Date(row.next_attempt_at).getTime()
         : NaN;
       if (Number.isFinite(at) && at > Date.now() + 60_000) {
-        return `Mesita calls the place ${formatReservationWhen(row.next_attempt_at!, row.place?.timezone)}.`;
+        return note("callsAt", { when: formatReservationWhen(row.next_attempt_at!, row.place?.timezone) });
       }
       // A call ended and the next step is not set yet.
-      if ((row.call_attempts ?? 0) > 0) return "Mesita is working on your booking. You'll see the answer here.";
-      return "Mesita is about to call the place to book your table.";
+      if ((row.call_attempts ?? 0) > 0) return note("working");
+      return note("aboutToCall");
     }
     case "calling":
-      return row.modification_of
-        ? "Mesita is on the phone with the place to move your table. Until it says yes, your table stays as it was."
-        : "Mesita is on the phone with the place — you'll see the answer here.";
+      return row.modification_of ? note("callingMove") : note("calling");
     case "confirmed": {
       // The terms a1 accepted for the guest (MESITA-4076): a table time
       // limit, a tolerance. Said in the place's words, as a1 recorded them.
@@ -58,7 +59,7 @@ function noteFor(
       // moved by the confirmed outcome when a1 took another time inside the
       // guest's window (MESITA-3957). No terms → no note (MESITA-3649).
       const terms = (row.confirmed_terms ?? "").trim().replace(/[.\s]+$/, "");
-      return terms ? `The place's terms: ${terms}.` : undefined;
+      return terms ? note("terms", { terms }) : undefined;
     }
     // A note never restates the status (MESITA-3649): a completed table
     // says nothing more.
@@ -66,19 +67,19 @@ function noteFor(
       return undefined;
     case "cancelled":
       // Who cancelled (MESITA-5282): the place's own cancel says so.
-      return row.cancelled_by === "business" ? "The place cancelled this table." : undefined;
+      return row.cancelled_by === "business" ? note("placeCancelled") : undefined;
     case "declined":
-      return "The place couldn't take this booking. Try another time.";
+      return note("declined");
     case "expired":
       switch (row.state) {
         case "unreachable":
-          return "The place didn't answer Mesita's calls. Try again or pick another time.";
+          return note("unreachable");
         case "unresolved":
           // Terminal (Docs § E): nothing calls again (MESITA-4141).
-          return "The call ended without a table. Reserve again.";
+          return note("unresolved");
         default:
           // Still pending when its time came (MESITA-5282).
-          return "Its time came before the place confirmed. Reserve again.";
+          return note("timeCame");
       }
     default:
       return undefined;
@@ -173,9 +174,9 @@ export function toReservationItem(row: EFReservationRow, nowMs: number = Date.no
     state,
     status,
     stateNote: counterOffer
-      ? "The place offered other times — pick one below, or reschedule."
+      ? note("offered")
       : pendingChange
-      ? "The place asked to change your table. Until you answer, it stays as it is."
+      ? note("changeAsked")
       : noteFor(state, row),
     // The 8-digit code the agents speak on calls — the guest's handle on the booking.
     referenceCode: row.reference_code ?? undefined,

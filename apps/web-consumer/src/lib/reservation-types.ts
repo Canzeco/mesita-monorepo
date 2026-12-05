@@ -10,6 +10,13 @@ type ReservationAlternative = {
   note?: string;
 };
 
+/** A `bookings.note.*` key of the web-consumer catalogs and what it
+ *  interpolates. */
+export type ReservationNote = {
+  key: `bookings.note.${string}`;
+  values?: Record<string, string>;
+};
+
 export type ReservationItem = {
   id: string;
   projectId: string;
@@ -24,7 +31,10 @@ export type ReservationItem = {
   /** The ONE status the row and the page show (MESITA-5282), from the
    *  catalog: its label and its colour. */
   status: TicketStatus<"reservation">;
-  stateNote?: string;
+  /** The one sentence under the status (lib/reservations-adapter.ts), as a
+   *  catalog key and its values (MESITA-5816): the screen reads it through
+   *  useT, so it follows the guest's language. */
+  stateNote?: ReservationNote;
   /** The 8-digit code the Reservationist speaks on calls (live rows only). */
   referenceCode?: string;
   /** Raw ISO instant — the reschedule sheet seeds its pickers from it. */

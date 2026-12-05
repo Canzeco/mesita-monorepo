@@ -33,6 +33,7 @@ import {
   SHEET_TITLE_CLASS,
 } from "@/lib/ui-classes";
 import { cn, errMsg, guestNoun } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
 import {
   placeDateTime,
   placeInstantIso,
@@ -64,6 +65,7 @@ export function ReservationActions({
   r: ReservationItem;
   onChanged?: () => void;
 }) {
+  const t = useT();
   const supabase = useBrowserSupabase();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -79,10 +81,10 @@ export function ReservationActions({
     try {
       await apiCancelReservation(supabase, { reservationId: r.id });
       setConfirmOpen(false);
-      toast.success("Reservation cancelled.");
+      toast.success(t("bookings.actions.cancelled"));
       onChanged?.();
     } catch (e) {
-      setError(errMsg(e, "Couldn't cancel the reservation."));
+      setError(errMsg(e, t("bookings.actions.cancelFailed")));
     } finally {
       setBusy(false);
     }
@@ -104,7 +106,7 @@ export function ReservationActions({
           <span className="text-sm font-semibold">View place</span>
         </span>
         <span className="text-muted-foreground text-xs">
-          Details, map, menu
+          {t("bookings.actions.viewPlaceHint")}
         </span>
       </PushLink>
 
@@ -123,7 +125,7 @@ export function ReservationActions({
             </span>
             <span className="text-sm font-semibold">Book again</span>
           </span>
-          <span className="text-muted-foreground text-xs">Pick a new time</span>
+          <span className="text-muted-foreground text-xs">{t("bookings.actions.bookAgainHint")}</span>
         </PushLink>
       ) : null}
 
@@ -139,7 +141,7 @@ export function ReservationActions({
             <span className="text-sm font-semibold">Reschedule</span>
           </span>
           <span className="text-muted-foreground text-xs">
-            We call the place again
+            {t("bookings.actions.rescheduleHint")}
           </span>
         </PushLink>
       )}
@@ -162,7 +164,7 @@ export function ReservationActions({
             <span className="text-sm font-semibold">Cancel reservation</span>
           </span>
           <span className="text-muted-foreground text-xs">
-            We tell the place
+            {t("bookings.actions.cancelHint")}
           </span>
         </button>
       )}
@@ -171,16 +173,15 @@ export function ReservationActions({
       <LocalDialog
         open={confirmOpen}
         onClose={() => (busy ? undefined : setConfirmOpen(false))}
-        ariaLabel="Cancel this reservation"
+        ariaLabel={t("bookings.actions.cancelLabel")}
       >
         <div className="flex flex-col gap-3 p-5 text-center">
           <span className="bg-muted text-foreground mx-auto flex h-12 w-12 items-center justify-center rounded-full">
             <XCircle className="h-5 w-5" />
           </span>
-          <h2 className={SHEET_TITLE_CLASS}>Cancel this reservation?</h2>
+          <h2 className={SHEET_TITLE_CLASS}>{t("bookings.actions.cancelTitle")}</h2>
           <p className="text-muted-foreground type-body leading-relaxed">
-            {r.placeName} · {r.when}. We&apos;ll stop calling and let the place
-            know. You can always book again.
+            {t("bookings.actions.cancelBody", { place: r.placeName, when: r.when })}
           </p>
 
           {error && <p className={ERROR_BOX_CLASS}>{error}</p>}
@@ -212,6 +213,7 @@ export function ReservationActions({
 
 // Move your table, on its own page (MESITA-4113). Same EF as the old sheet.
 export function RescheduleForm({ r }: { r: ReservationItem }) {
+  const t = useT();
   const supabase = useBrowserSupabase();
   const router = useRouter();
   const tz = r.placeTimezone || null;
@@ -247,10 +249,10 @@ export function RescheduleForm({ r }: { r: ReservationItem }) {
         reservedAt: placeInstantIso(date, time, tz),
         partySize: party,
       });
-      toast.success("New time sent. Mesita calls the place as soon as it is open.");
+      toast.success(t("bookings.reschedule.sent"));
       router.replace(`/reservation/${r.id}`);
     } catch (e) {
-      setError(errMsg(e, "Couldn't update the reservation."));
+      setError(errMsg(e, t("bookings.reschedule.failed")));
       setBusy(false);
     }
   }
@@ -263,15 +265,14 @@ export function RescheduleForm({ r }: { r: ReservationItem }) {
             <CalendarClock className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <h2 className={SHEET_TITLE_CLASS}>Move your table</h2>
+            <h2 className={SHEET_TITLE_CLASS}>{t("bookings.reschedule.title")}</h2>
             <p className="text-muted-foreground truncate text-xs">
-              {r.placeName} · now {r.when}
+              {t("bookings.reschedule.now", { place: r.placeName, when: r.when })}
             </p>
           </div>
         </div>
         <p className="text-muted-foreground type-body mt-3 leading-snug">
-          Pick a new slot and Mesita calls {r.placeName} again to confirm it.
-          Your table isn&apos;t moved until they say yes.
+          {t("bookings.reschedule.explain", { place: r.placeName })}
         </p>
         <div className="mt-4 flex flex-col gap-4">
           <ReservationDatePicker
@@ -314,6 +315,7 @@ type Loaded =
   | { state: "found"; r: ReservationItem };
 
 export function RescheduleRoute({ id }: { id: string }) {
+  const t = useT();
   const supabase = useBrowserSupabase();
   const [loaded, setLoaded] = useState<Loaded>({ state: "loading" });
 
@@ -340,7 +342,7 @@ export function RescheduleRoute({ id }: { id: string }) {
   if (loaded.state === "loading") {
     return (
       <Screen title="Reschedule" scrolls>
-        <p className="text-muted-foreground px-4 py-6 text-sm">Loading…</p>
+        <p className="text-muted-foreground px-4 py-6 text-sm">{t("bookings.reschedule.loading")}</p>
       </Screen>
     );
   }
@@ -348,7 +350,7 @@ export function RescheduleRoute({ id }: { id: string }) {
     return (
       <Screen title="Reschedule" scrolls>
         <p className="text-muted-foreground px-4 py-6 text-sm">
-          Couldn&apos;t load this reservation. Go back and try again.
+          {t("bookings.reschedule.loadFailed")}
         </p>
       </Screen>
     );
@@ -357,7 +359,7 @@ export function RescheduleRoute({ id }: { id: string }) {
     return (
       <Screen title="Reschedule" scrolls>
         <p className="text-muted-foreground px-4 py-6 text-sm">
-          This table can&apos;t be moved.
+          {t("bookings.reschedule.cantMove")}
         </p>
       </Screen>
     );
