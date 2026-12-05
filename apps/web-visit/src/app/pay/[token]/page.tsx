@@ -95,9 +95,10 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     const id = setInterval(tick, 250);
     return () => clearInterval(id);
   }, [typingLoop, token]);
-  // Just joined while typing: the guest hears the keypad as it stands.
+  // Just joined on the guest check or the keys: the guest hears the keypad as
+  // it stands (zeros on the guest check), so their Write Bill screen holds.
   useEffect(() => {
-    if (listening && view === "type") liveTyping(typing.current);
+    if (listening && (view === "guest" || view === "type")) liveTyping(typing.current);
   }, [listening, view, liveTyping]);
 
   const go = useCallback((billId: string, staff: Staff) => {
