@@ -125,6 +125,7 @@ export function useMemberPlaceActions(place: PlaceDetail): {
   const reservePath = hrefTo("placeReserve", { id: place.id });
   const contactPath = hrefTo("placeContact", { id: place.id });
   const upgradePath = hrefTo("placeUpgrade", { id: place.id });
+  const canUpgrade = place.can_upgrade !== false;
   useEffect(() => {
     // Contact is open to a signed-out visitor. The member pages prefetch
     // only once they can be opened (MESITA-4443: a dynamic route prefetches
@@ -132,13 +133,14 @@ export function useMemberPlaceActions(place: PlaceDetail): {
     router.prefetch(contactPath);
     if (signedOut || !isMesitaPlaceId(place.id)) return;
     router.prefetch(reservePath);
-    router.prefetch(upgradePath);
+    if (canUpgrade) router.prefetch(upgradePath);
   }, [
     router,
     contactPath,
     reservePath,
     upgradePath,
     signedOut,
+    canUpgrade,
     place.id,
   ]);
   // A Checkout that still returns to the place (an in-flight session from
@@ -235,6 +237,11 @@ export function useMemberPlaceActions(place: PlaceDetail): {
         }
       : null,
     onBoost: openUpgrade,
+    // FOUR TILES ON SOMEONE ELSE'S PLACE (Pato, 2026-12-04, MESITA-5730):
+    // the place read's `can_upgrade` (MESITA-5694) is false on a claimed
+    // place for every viewer but its owner, signed in or out; the row
+    // leaves Upgrade out (MESITA-5669). Absent is the five, as before.
+    showUpgrade: canUpgrade,
     onOpenMenu: (item) => {
       const index = place.products.menu.findIndex(
         (m) => m.name === item.name && m.url === item.url,

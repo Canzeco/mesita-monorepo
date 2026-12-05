@@ -20,6 +20,7 @@ import { businessClaimHref } from "@/lib/business-url";
 import { MESITA_PHONE, MESITA_PHONE_TEL } from "@/lib/mesita-contact";
 import type { PlaceDetail } from "@/lib/place-detail";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
+import { useT } from "@/i18n/useT";
 import {
   ERROR_BOX_CLASS,
   INFO_BOX_CLASS,
@@ -30,9 +31,11 @@ import { cn, errMsg } from "@/lib/utils";
 
 // THE UPGRADE SHEET'S BODY (MESITA-3168; Premier MESITA-2925; the place's fourth
 // tab from MESITA-2861 until the sheet, MESITA-3201, see BoostSheet). A guest buys
-// an Upgrade for any place (MESITA-3175): one year of Premier 2X or Premier 5X
-// (MESITA-3386; 3 months from MESITA-3203 until then), paid once, no renewal, no owner check. The recurring Subscription
-// is the Business app's.
+// an Upgrade for an unclaimed place (MESITA-3175): one year of Premier 2X or Premier 5X
+// (MESITA-3386; 3 months from MESITA-3203 until then), paid once, no renewal. Once the
+// place is claimed only its owner may buy it (MESITA-5668: the start refuses everyone
+// else `owner_only`); everyone else sees OwnerManaged and no Buy (MESITA-5730), from the
+// place read's `can_upgrade` (MESITA-5694). The recurring Subscription is the Business app's.
 //
 // It reads top to bottom (MESITA-3257, Pato picked the rows and every line): who
 // it's for, one spot for messages, one card with a row per plan in Business ›
@@ -106,9 +109,15 @@ export function BoostPane({
   onRetry: () => void;
 }) {
   const getSupabase = useLazyBrowserSupabase();
+  const t = useT();
   const [starting, setStarting] = useState<TierRank | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
 
+  // SOMEONE ELSE'S PLACE (MESITA-5730): opened by its address on a claimed
+  // place by anyone but the owner, signed in or out. One plain state, no Buy.
+  if (place.can_upgrade === false) return <OwnerManaged />;
+
+  const claimed = boost?.owner === "you" || boost?.owner === "other";
   const packs = boost?.packs ?? [];
   const level = loading || !boost ? null : boost.level;
   const messages = loading ? [] : statusLines(boost);
@@ -133,8 +142,10 @@ export function BoostPane({
 
   return (
     <section className="mt-5 flex flex-col gap-3" aria-labelledby="boost-title">
+      {/* "Anyone can buy this" only while nobody owns the place: on a
+          claimed one the owner reads the first sentence alone. */}
       <p className="text-muted-foreground text-sm">
-        Move this place up on Mesita. Anyone can buy this for it.
+        {claimed ? t("upgrade.lead") : `${t("upgrade.lead")} ${t("upgrade.anyone")}`}
       </p>
 
       <div className="flex flex-col gap-2 empty:hidden" aria-live="polite">
@@ -339,6 +350,24 @@ function statusLines(boost: PlaceBoost | null): string[] {
     lines.push({ tier: sub.tier, text: `${suitePlanName(sub.tier)} is this place's plan.` });
   }
   return lines.sort((x, y) => y.tier - x.tier).map((l) => l.text);
+}
+
+/** The Upgrade page on a claimed place, for anyone but its owner (Pato,
+ *  2026-12-04, MESITA-5730): the owner manages the plan from the Business
+ *  Console, so nothing is for sale here. The shape of BoostUnavailable. */
+function OwnerManaged() {
+  const t = useT();
+  return (
+    <div className="flex flex-col items-center px-6 py-16 text-center">
+      <span className="bg-muted text-foreground flex h-14 w-14 items-center justify-center rounded-xl">
+        <BadgeCheck className="h-7 w-7" aria-hidden />
+      </span>
+      <h3 className={cn(SHEET_TITLE_CLASS, "mt-4")}>{t("upgrade.ownerManagesTitle")}</h3>
+      <p className="text-muted-foreground mt-1.5 max-w-[30ch] text-sm leading-relaxed">
+        {t("upgrade.ownerManagesLine")}
+      </p>
+    </div>
+  );
 }
 
 /** The Upgrade sheet on a Google-only card (MESITA-2797): no Mesita row, so

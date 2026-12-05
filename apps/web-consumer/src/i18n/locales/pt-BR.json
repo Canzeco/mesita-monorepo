@@ -23,6 +23,12 @@
     "deviceLanguage": "Idioma do dispositivo",
     "languageNotSaved": "Não foi possível salvar o idioma"
   },
+  "upgrade": {
+    "lead": "Suba este lugar no Mesita.",
+    "anyone": "Qualquer pessoa pode comprar isto para ele.",
+    "ownerManagesTitle": "O dono gerencia este plano",
+    "ownerManagesLine": "Este lugar tem dono, que gerencia o plano pelo Mesita Business."
+  },
   "bookings": {
     "list": {
       "nav": "Calendário, reservas futuras ou passadas",

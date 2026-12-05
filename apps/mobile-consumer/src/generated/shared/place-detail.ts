@@ -115,6 +115,12 @@ export type PlaceScore = {
 export type PlaceDetail = {
   /** Reserve: the Reservations switch on AND a number to call (MESITA-3622). */
   reservations_enabled?: boolean;
+  /** May this viewer buy an Upgrade here (MESITA-5694)? The server's
+   *  answer: true while nobody owns the place, then for its owner alone.
+   *  False hides the Upgrade tile and the Upgrade page says the owner
+   *  manages the plan (MESITA-5730). Absent (an older EF, a Google-only
+   *  card) is open, as before. */
+  can_upgrade?: boolean;
   /** The money products the place has on (MESITA-3299): the owner's switches
    *  (Business › Payments) and whether its Stripe account can charge. The
    *  Vouchers tab reads it. Absent on a Google-only card and on older EFs. */
