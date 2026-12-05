@@ -4,8 +4,10 @@
 //
 // The rows come from the server, each with the server path that reads it, so
 // a flag nothing reads yet says Not wired beside itself. Save sends only the
-// flags that changed; `loadError` blocks Save so a failed read can never
-// write over the live singleton (MESITA-737).
+// flags that changed, with the `updatedAt` this page last saw, so a page
+// someone saved under is refused instead of writing over it (MESITA-5569);
+// `loadError` blocks Save so a failed read can never write over the live
+// singleton (MESITA-737).
 
 import { useMemo } from "react";
 import { Flag } from "lucide-react";
@@ -17,13 +19,16 @@ import { flagChanges, type FlagRow } from "./flags";
 
 export function FlagsConfigClient({
   initialConfig,
+  initialUpdatedAt,
   loadError,
 }: {
   initialConfig: FlagRow[];
+  initialUpdatedAt: string | null;
   loadError: string | null;
 }) {
-  const { cfg, setCfg, saved, setOk, pending, error, loadBlocked, ok, saveWith } = useConfigEditor({
+  const { cfg, setCfg, saved, setOk, pending, error, loadBlocked, ok, updatedAt, saveWith } = useConfigEditor({
     initialConfig,
+    initialUpdatedAt,
     loadError,
     load: getFlags,
   });
@@ -35,7 +40,7 @@ export function FlagsConfigClient({
     setOk(false);
   };
 
-  const save = () => saveWith((rows) => updateFlags(flagChanges(rows, saved)));
+  const save = () => saveWith((rows) => updateFlags(flagChanges(rows, saved), updatedAt));
 
   return (
     <SectionCard
