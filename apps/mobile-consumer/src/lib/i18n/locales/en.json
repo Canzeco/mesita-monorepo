@@ -678,17 +678,6 @@
       "instagramSub": "Copy, then paste in a chat",
       "copyMessageFailed": "Couldn't copy the message: paste it yourself"
     },
-    "class": {
-      "guest": "Guest",
-      "vipName": "{{name}}, VIP",
-      "vipLine": "You get each place's VIP rate on every bill.",
-      "regularLine": "A better rate on every bill, at places with VIP offers.",
-      "regularNow": "You're Regular now",
-      "upgrade": "Upgrade to VIP",
-      "instagramSub": "More than 5,000 followers",
-      "codeSub": "12 digits",
-      "agencySub": "Agencies, creators, promoters, hotels"
-    },
     "settings": {
       "signOutAsk": "Sign out?",
       "contactSub": "Talk to a person",

@@ -114,7 +114,6 @@ export const placeSchema = z
             avatarUrl: z.string().nullable().catch(null),
             sex: z.enum(["female", "male", "other"]).nullable().catch(null),
             age: z.number().nullable().catch(null),
-            guestClass: z.enum(["regular", "vip"]).catch("regular"),
             initials: z.string().nullish().transform((v) => v ?? null).catch(null),
           }),
         ),

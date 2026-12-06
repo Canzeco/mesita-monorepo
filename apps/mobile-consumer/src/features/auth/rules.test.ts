@@ -9,7 +9,7 @@ import { isAppPath, ME_PAGES, ROUTE_GROUPS } from "./routes";
 
 const ANA: Profile = {
   id: "g1", firstName: "Ana", lastName: "López", sex: "female", birthYear: 1990, phone: null,
-  phoneVerified: false, isVip: false, instagramHandle: null, instagramProvedAt: null, instagramVipStatus: null, instagramFollowers: null, fullName: null, avatarUrl: null, socialLevel: null, socialLock: null, usePhoto: false, instagramPhotoState: null, locale: null,
+  phoneVerified: false, instagramHandle: null, instagramProvedAt: null, instagramVipStatus: null, instagramFollowers: null, fullName: null, avatarUrl: null, socialLevel: null, socialLock: null, usePhoto: false, instagramPhotoState: null, locale: null,
 };
 const at = (patch: Partial<Session>): Session => ({ ...SIGNED_OUT, settled: true, ...patch });
 
@@ -45,7 +45,7 @@ describe("the gate", () => {
 
 test("a profile keeps only what it can read", () => {
   expect(consumerSchema.parse({ id: "g1", first_name: "Ana", birth_year: "1990", new_field: {} })).toMatchObject({
-    id: "g1", firstName: "Ana", birthYear: null, isVip: false, instagramHandle: null, instagramProvedAt: null, instagramVipStatus: null, instagramFollowers: null, fullName: null, avatarUrl: null, socialLevel: null, socialLock: null, usePhoto: false, instagramPhotoState: null, locale: null,
+    id: "g1", firstName: "Ana", birthYear: null, instagramHandle: null, instagramProvedAt: null, instagramVipStatus: null, instagramFollowers: null, fullName: null, avatarUrl: null, socialLevel: null, socialLock: null, usePhoto: false, instagramPhotoState: null, locale: null,
   });
   expect(consumerSchema.safeParse({ first_name: "Ana" }).success).toBe(false);
 });

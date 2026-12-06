@@ -16,7 +16,7 @@ const reread = rereadMyProfile as jest.Mock;
 
 const ANA: Details = { firstName: "Ana", lastName: "López", sex: "female", birthYear: 1990 };
 const saved: Profile = { id: "g1", phone: null,
-  phoneVerified: false, isVip: false, instagramHandle: null, instagramProvedAt: null, instagramVipStatus: null, instagramFollowers: null, fullName: null, avatarUrl: null, socialLevel: null, socialLock: null, usePhoto: false, instagramPhotoState: null, locale: null, ...ANA };
+  phoneVerified: false, instagramHandle: null, instagramProvedAt: null, instagramVipStatus: null, instagramFollowers: null, fullName: null, avatarUrl: null, socialLevel: null, socialLock: null, usePhoto: false, instagramPhotoState: null, locale: null, ...ANA };
 const noWait = async () => undefined;
 const failure = (retry: EdgeError["retry"]) =>
   new EdgeError({ fn: "f", kind: "network", retry, code: "x", status: null, message: "m", body: {}, requestId: null });

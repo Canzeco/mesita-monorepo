@@ -44,7 +44,6 @@ export type PlaceLikes = {
     avatarUrl: string | null;
     sex: "female" | "male" | "other" | null;
     age: number | null;
-    guestClass: "regular" | "vip";
     /** One or two capitals for a face with no photo; null on an older answer. */
     initials: string | null;
   }[];
