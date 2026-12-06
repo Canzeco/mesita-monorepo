@@ -4,6 +4,9 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
+/** How long an invite stays open (MESITA-6171); place_invite_accept holds the same 14 days. */
+export const INVITE_DAYS = 14;
+
 /** A new invite (business-editor-invite); 23505 when the email is already invited. */
 export async function insertInvite(admin: SupabaseClient, row: { place_id: string; email: string; invited_by: string | null }) {
   return await admin

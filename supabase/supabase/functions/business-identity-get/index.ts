@@ -10,6 +10,8 @@
 //             places: [{ place_id, name, photo, state, role, method, expires_at, decision_note,
 //                        onboarding: { ever_approved_line } }],
 //             flags: { <flag>: boolean } }
+//   invite_error: present only when taking the caller's team invites failed
+//          (MESITA-6171); the rest of the answer is still true.
 //   state: owner | expired | pending | rejected  ("owner" = runs it, live)
 //   role:  owner | editor | null  (MESITA-3120; null for a request)
 //   onboarding.ever_approved_line (MESITA-5865): the place ever held a credit
@@ -42,8 +44,9 @@ serveJson("business-identity-get", async (req) => {
   ]);
   if (!consumer.ok) return json({ ok: false, error: consumer.error, code: consumer.code ?? null }, consumer.status);
 
-  const places = await listBusinessPlaces(admin, user, consumer.consumerId);
-  if (places instanceof Response) return places;
+  const listed = await listBusinessPlaces(admin, user, consumer.consumerId);
+  if (listed instanceof Response) return listed;
+  const { places, inviteError } = listed;
 
   return json({
     ok: true,
@@ -51,6 +54,7 @@ serveJson("business-identity-get", async (req) => {
     phone: user.phone,
     isSuperAdmin,
     places,
+    ...(inviteError ? { invite_error: inviteError } : {}),
     flags,
   });
 });
