@@ -373,7 +373,12 @@
     },
     "pin": {
       "adjust": "Mueve el mapa para ajustar el pin",
-      "finding": "Buscando la dirección…"
+      "finding": "Buscando la dirección…",
+      "cancel": "Cancelar",
+      "deniedLine": "Activa la ubicación para Mesita en Configuración para encontrar dónde estás.",
+      "deniedTitle": "La ubicación está apagada",
+      "noAddress": "Sin dirección aquí",
+      "openSettings": "Abrir Configuración"
     }
   },
   "notifications": {

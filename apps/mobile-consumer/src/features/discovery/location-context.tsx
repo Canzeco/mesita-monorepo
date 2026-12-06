@@ -35,14 +35,14 @@ type Value = {
 
 const Context = createContext<Value | null>(null);
 
-/** Home's choices, provided at the root: Home reads them, the Location and
- *  Categories windows write them. */
 /** Home's first lens: Nearby 50%, Popular 25%, Social 25% (MESITA-5345). */
 function openingLens(): Lens {
   const roll = Math.random();
   return roll < 0.5 ? "nearby" : roll < 0.75 ? "popular" : "social";
 }
 
+/** Home's choices, provided at the root: Home reads them, the Location and
+ *  Categories windows write them. */
 export function LocationProvider({ children }: { children: ReactNode }) {
   const [location, setLocation] = useState<ActiveLocation | null | undefined>(undefined);
   // HOME OPENS ON A ROLL (MESITA-5345, the web's): Nearby half the time,

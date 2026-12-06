@@ -11,12 +11,12 @@ import { useGate } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, disabledOpacity, maxFontSizeMultiplier, pressedStyle, radius, type } from "@/theme";
 
-import type { SavedPin } from "../api";
+import { pinToDrop, type SavedPin } from "../api";
 import { PinPicker } from "../components/pin-picker";
 import { findDevice, HERE } from "../device";
 import { useActiveLocation } from "../location-context";
 import { DISTRITO_TEC, type Point } from "../model";
-import { useLocationSearch, useRemovePin, useResolveLocation, useSavePin, useSavedPins } from "../queries";
+import { PinsFullError, useLocationSearch, useRemovePin, useResolveLocation, useSavePin, useSavedPins } from "../queries";
 import { useT } from "@/lib/i18n/useT";
 
 type Device = "idle" | "asking" | "denied" | "failed";
@@ -98,7 +98,9 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
     ]);
 
   const here = location?.name === HERE;
-  const listFull = (pins.data?.length ?? 0) >= 8;
+  // Full only when no pin can make room: eight the guest named (or the
+  // active one), as the web's evictionFor.
+  const listFull = pinToDrop(pins.data ?? [], location) === undefined;
   return (
     <Window title={pinMode ? undefined : "Location"} label="Location" onClose={() => {
       setAdding(false);
@@ -251,7 +253,7 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
         )}
         {failed ? (
           <Text role="caption" tone="danger" style={styles.error}>
-            {copy.offline ? t("app.error.offline") : copy.message}
+            {failed instanceof PinsFullError ? t("home.location.listFull") : copy.offline ? t("app.error.offline") : copy.message}
           </Text>
         ) : null}
       </ScrollView>
