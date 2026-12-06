@@ -51,50 +51,41 @@ type NavItem = {
 // Each label lives in its route's nav.ts; the Sidebar is their only consumer.
 const ACCOUNT_NAV: NavItem = { href: "/account", label: "Account", Icon: UserCircleIcon };
 
-// The MVP First Stage rail (MESITA-2088): Manage · Configurations · Activity ·
-// Extra, with Account at the foot (MESITA-3261). Alerts (Global Monitor, Credits Liability) are deleted, routes and
+// The rail (MESITA-6255): Places · People · Configurations · System ·
+// Activity, with Account at the foot (MESITA-3261). Alerts (Global Monitor, Credits Liability) are deleted, routes and
 // all — Pato, 2026-10-10: "kill the stupid alerts". Testing › Billing went
 // with them and came back the same day (MESITA-2125).
 
-// Manage — the records of real things. Admins first (Pato, 2026-09-12):
-// who may operate the console is a record, not a policy blob, and a
-// one-item heading is a subsection we do not want. Label only: the row
-// lists WHO has access, so it is a plural noun. Route, actions and EF
-// names stay `admin-config` / `admin-*` — a rename stops at the
-// label. Then widest scope: the backend itself, then the places Mesita
-// lists — MANY at once, then ONE (Pato, MESITA-2084: "Multiple Places /
-// Single Place"). Guests was deleted (MESITA-3846). Single Place is the
-// one-place sibling of the bulk tool, not the per-place editor MESITA-1588
-// deleted. Premier closes the group
-// (MESITA-3011): every place's paid visibility at once. Not Configurations;
-// nothing here is a policy blob. Money left the rail (MESITA-3842).
-// Reservations closes the group (MESITA-3960): every reservation ticket, a
-// record; its policy stays on Configurations › Reservations. Then the people
-// (MESITA-5386): Consumers is every guest; Managers is everyone who runs a
-// place on Mesita Business (not Admins). Notifications closes it (Pato,
-// 2026-12-04, MESITA-5728): which events send a push, under Manage and not
-// under Activity. Money issues left the rail (Pato, 2026-12-04, MESITA-5706):
-// its three fixes are a card on Configurations › Offers. Verifications follows
-// Managers (Pato, 2026-12-04, MESITA-5699): the people waiting to become one,
-// each opening its place's Admin tab in the Business app to decide. Partners
-// follows Verifications (Pato, 2026-12-04, MESITA-5755): every partner, their
-// codes and commissions, and the switch that turns a code off. Limits closes
-// it (Pato, 2026-12-06, MESITA-6252: "send Limits to Manage"); the one-row
-// Security section it sat in (MESITA-4899) is gone.
-export const MANAGE_NAV: NavItem[] = [
-  { href: "/admin-config", label: "Admins", Icon: ShieldCheckIcon },
-  DB_PARENT,
+// Places · People · System replace the one Manage list (Pato, 2026-12-06,
+// MESITA-6255: "sort this in a better way, better sections"). Manage had grown
+// to twelve rows; each row now sits under what it is about.
+//
+// Places — the places Mesita lists, MANY at once, then ONE (MESITA-2084),
+// then every reservation ticket (MESITA-3960; its policy stays on
+// Configurations › Reservations), then each place's credit line.
+export const PLACES_NAV: NavItem[] = [
   MULTIPLE_PLACES_PARENT,
   SINGLE_PLACE_PARENT,
   MANAGE_RESERVATIONS_PARENT,
+  CREDIT_LINES_PARENT,
+];
+
+// People — every guest, everyone who runs a place on Mesita Business
+// (MESITA-5386), the people waiting to become one (MESITA-5699), partners and
+// their codes (MESITA-5755), and last who may operate this console. Admins is
+// a plural noun: the row lists WHO has access; route and EFs stay
+// `admin-config` / `admin-*`.
+export const PEOPLE_NAV: NavItem[] = [
   CONSUMERS_PARENT,
   MANAGERS_PARENT,
   VERIFICATIONS_PARENT,
   PARTNERS_PARENT,
-  CREDIT_LINES_PARENT,
-  NOTIFICATIONS_PARENT,
-  SECURITY_PARENT,
+  { href: "/admin-config", label: "Admins", Icon: ShieldCheckIcon },
 ];
+
+// System — the backend itself: the database, which events send a push
+// (MESITA-5728) and the rate limits (MESITA-6252).
+export const SYSTEM_NAV: NavItem[] = [DB_PARENT, NOTIFICATIONS_PARENT, SECURITY_PARENT];
 
 // Configurations. Models, then Atlas (the Mesita Families,
 // Google's categories enabled and not enabled on Mesita, and every tag),
@@ -139,24 +130,22 @@ export const CONFIGURATIONS_NAV: NavItem[] = [
   PAYMENTS_PARENT,
 ];
 
-// Activity — platform observability (MESITA-2745): the feed and logs.
-// Analytics left (MESITA-3848, Pato: "Kill this analytics page").
-// Feedback closes it (Pato, MESITA-3034: "feedback goes into activity"): what
-// guests report from a place's three dots, a log like the other two.
-export const ACTIVITY_NAV: NavItem[] = [LOGS_PARENT, FEEDBACK_PARENT];
-
-// Extra — Ping probes the paid vendors. Cost is the per-place bill (MESITA-4518).
-export const EXTRA_NAV: NavItem[] = [BILLING_TEST_PARENT, COST_PARENT];
+// Activity — platform observability (MESITA-2745): logs, then what guests
+// report from a place's three dots (MESITA-3034). The old Extra section merged
+// in (MESITA-6255): Ping probes the paid vendors, Cost is the per-place bill
+// (MESITA-4518).
+export const ACTIVITY_NAV: NavItem[] = [LOGS_PARENT, FEEDBACK_PARENT, BILLING_TEST_PARENT, COST_PARENT];
 
 const SIDEBAR_SECTIONS: {
   id: string;
   label: string;
   items: NavItem[];
 }[] = [
-  { id: "manage", label: "Manage", items: MANAGE_NAV },
+  { id: "places", label: "Places", items: PLACES_NAV },
+  { id: "people", label: "People", items: PEOPLE_NAV },
   { id: "configurations", label: "Configurations", items: CONFIGURATIONS_NAV },
+  { id: "system", label: "System", items: SYSTEM_NAV },
   { id: "activity", label: "Activity", items: ACTIVITY_NAV },
-  { id: "extra", label: "Extra", items: EXTRA_NAV },
 ];
 
 /** "Mesita Admin" in the frame: Outfit, as Business and the consumer app draw
