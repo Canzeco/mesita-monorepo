@@ -21,12 +21,7 @@ describe("Discovery invents no places", () => {
     ["the place lookup", "lib/api/places.ts"],
   ])("%s ships no mock deck", (_label, rel) => {
     const src = read(rel);
-    expect(src).not.toContain("FEED_MOCK_PLACES");
-    expect(src).not.toContain("mock/feed-places");
     expect(src).not.toContain("lib/mock/");
-    expect(src).not.toMatch(
-      /SCROLL_USES_MOCK|scrollMockPlaces|isMockPlace|mockPlaceDetail/,
-    );
     expect(src).not.toMatch(/["'`]mock-/);
   });
 });

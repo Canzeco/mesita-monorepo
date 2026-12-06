@@ -5,6 +5,10 @@
  * dirtyMap via useEffect cleanup — a naive popstate listener then sees
  * isDirty===false and lets the navigation through. The trap must re-assert
  * the URL and open the discard dialog before relying on mounted section state.
+ *
+ * The sentinel lives only while the editor is dirty: when the edits go away
+ * (a save, a discard) the trap drops the entry it pushed, so a save leaves no
+ * extra same-URL step in the Back stack (MESITA-6030).
  */
 
 export type HistoryGuardState = {
@@ -20,7 +24,9 @@ export type HistoryGuardEvent =
   | { type: "popstate" }
   | { type: "cancel-leave" };
 
-export type HistoryGuardEffect = "push-sentinel" | "reassert";
+/** "drop-sentinel": step back off the entry the trap pushed. The caller does
+ *  it only while that entry is still the current one. */
+export type HistoryGuardEffect = "push-sentinel" | "reassert" | "drop-sentinel";
 
 export const INITIAL_HISTORY_GUARD: HistoryGuardState = {
   trapping: false,
@@ -43,7 +49,10 @@ export function reduceHistoryGuard(
       if (!state.trapping && !state.dialogOpen) {
         return { state, effects: [] };
       }
-      return { state: INITIAL_HISTORY_GUARD, effects: [] };
+      // Clean while the Back dialog is open is a section unmounting under the
+      // popstate (see above): reset, and leave the reasserted entry alone.
+      if (state.dialogOpen) return { state: INITIAL_HISTORY_GUARD, effects: [] };
+      return { state: INITIAL_HISTORY_GUARD, effects: ["drop-sentinel"] };
     }
     case "popstate": {
       if (state.trapping) {

@@ -12,9 +12,10 @@ import { placeOnboarded, readOnboarding } from "@/lib/onboarding";
 export async function shellPlaceStatus(placeId: string): Promise<"open" | "gone" | "unknown"> {
   const r = await efInvoke<{ place: { id?: string } | null }>("business-place-get", { place_id: placeId });
   if (r.ok) return r.data.place?.id === placeId ? "open" : "gone";
-  // 404: no such place (or not yours); 400: not a place id at all.
-  // Anything else is a failed read, which proves nothing either way.
-  return r.status === 404 || r.status === 400 ? "gone" : "unknown";
+  // 404: no such place (or not yours); 403: refused; 400: not a place id at
+  // all — the same three the place layout answers notFound() for
+  // (lib/place-view.ts). Anything else is a failed read, which proves nothing.
+  return r.status === 400 || r.status === 403 || r.status === 404 ? "gone" : "unknown";
 }
 
 // MESITA-5865: the Manage gate of a place the menu lists as not onboarded,

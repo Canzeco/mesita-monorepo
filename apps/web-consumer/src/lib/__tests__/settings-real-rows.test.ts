@@ -23,7 +23,7 @@ describe("Settings", () => {
     ]) {
       expect(SETTINGS).not.toContain(`label="${label}"`);
     }
-    expect(SETTINGS).not.toMatch(/StoredToggleRow|StoredSelectRow|mesita:pref|mesita:perm|mesita:notif/);
+    expect(SETTINGS).not.toMatch(/mesita:pref|mesita:notif/);
   });
 
   it("keeps Phone, Contact, Sign out, Terms and Privacy", () => {

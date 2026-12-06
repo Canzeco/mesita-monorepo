@@ -60,7 +60,7 @@ export type AdminPlace = {
   category_label: string | null;
   /** Google categories: Google's own types, primary first (MESITA-2836); Basics shows the first. */
   google_types?: unknown;
-  /** Mesita Families: 1–5 inferred by the Description step's model (MESITA-2891),
+  /** Mesita Families: 1–7 (ENRICH_FIELD_LIMITS) inferred by the Description step's model (MESITA-2891),
    *  or set by hand on Basics (MESITA-2893); Undefined when none. */
   family_keys?: string[] | null;
   state: string | null;
@@ -230,7 +230,9 @@ export async function getPlaceAndRole(
     data: {
       place,
       isSuperAdmin: r.data.role === "superadmin",
-      role: r.data.role === "superadmin" ? "superadmin" : r.data.role === "editor" ? "editor" : "owner",
+      // Only the literal "owner" grants the owner's controls; an unknown or
+      // missing role reads as the narrower "editor" (MESITA-6030).
+      role: r.data.role === "superadmin" ? "superadmin" : r.data.role === "owner" ? "owner" : "editor",
       profile,
       manager: r.data.manager ?? null,
       canSell: typeof r.data.can_sell === "boolean" ? r.data.can_sell : null,
@@ -293,7 +295,7 @@ export type PlaceFieldLimits = {
   placeNameMax: number;
   descriptionMax: number;
   tagsPerPlaceMax: number;
-  /** Mesita families per place (MESITA-2893); the trigger refuses a sixth. */
+  /** Mesita families per place (MESITA-2893); the trigger refuses an eighth. */
   familiesPerPlaceMax: number;
   photosMax: number;
 };
@@ -319,7 +321,7 @@ export type PlaceCategoryOption = {
 
 /** Everything the profile editor needs besides the place row. One read. */
 export type ProfileRead = {
-  /** Mesita Families: the stored 1–5, inferred by the Description step (MESITA-2891). */
+  /** Mesita Families: the stored 1–7 (ENRICH_FIELD_LIMITS), inferred by the Description step (MESITA-2891). */
   familyStored: ResolvedFamily;
   /** The twenty-five the operator may pick from, in catalog (day-arc) order (MESITA-2893). */
   families: PlaceFamilyOption[];

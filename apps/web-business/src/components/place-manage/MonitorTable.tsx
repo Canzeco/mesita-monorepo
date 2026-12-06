@@ -3,11 +3,13 @@
 // figures right-aligned. On a phone the table scrolls sideways inside its
 // card with a visible thin scrollbar; the guest column stays put on the left.
 // Columns come from lib/monitor-columns.ts, which the CSV export reads too.
-// The whole row opens its modal (MESITA-5379); no cell links.
+// The whole row opens its modal (MESITA-5379); no cell links: a click
+// anywhere on the row opens it, and the guest cell holds the real <button>
+// a keyboard reaches, so the row stays a table row (MESITA-6030).
 
 import type { Column } from "@/lib/monitor-columns";
 import { cn } from "@/lib/utils";
-import { OPENS, rowOpener } from "./RowModal";
+import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { StatusBox } from "./VoucherBadge";
 import { FRESH_ROW } from "@/lib/realtime/live-merge";
 import { useLanguage } from "@/i18n/useT";
@@ -93,9 +95,27 @@ export function MonitorTable<R>({
         </thead>
         <tbody className="divide-border divide-y">
           {rows.map((row) => (
-            <tr key={rowKey(row)} id={rowId?.(row)} className={cn(onOpen && OPENS, "group", fresh?.(row) && FRESH_ROW)} {...(onOpen ? rowOpener(() => onOpen(row)) : {})}>
-              <th scope="row" className={cn(CELL, STICKY, "text-left font-normal", fresh?.(row) && FRESH_ROW, onOpen && "group-hover:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-focus-visible:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))]")}>
-                {guest(row)}
+            <tr
+              key={rowKey(row)}
+              id={rowId?.(row)}
+              className={cn(onOpen && "hover:bg-muted/40 focus-within:bg-muted/40 cursor-pointer", "group", fresh?.(row) && FRESH_ROW)}
+              onClick={onOpen ? () => onOpen(row) : undefined}
+            >
+              <th scope="row" className={cn(CELL, STICKY, "text-left font-normal", fresh?.(row) && FRESH_ROW, onOpen && "group-hover:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-focus-within:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))]")}>
+                {onOpen ? (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpen(row);
+                    }}
+                    className={cn("-m-1 rounded-md p-1 text-left", FOCUS_RING_CLASS)}
+                  >
+                    {guest(row)}
+                  </button>
+                ) : (
+                  guest(row)
+                )}
               </th>
               {columns.map((c) => {
                 const text = c.text(row, timezone, language);

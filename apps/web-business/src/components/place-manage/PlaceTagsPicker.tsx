@@ -195,7 +195,7 @@ function TagsModal({
           </button>
         </div>
 
-        <div className="border-border flex items-center gap-2 border-b px-4 sm:py-2.5">
+        <div className="border-border focus-within:border-foreground/40 focus-within:bg-muted/40 flex items-center gap-2 border-b px-4 transition-colors sm:py-2.5">
           <Search className="text-muted-foreground h-3.5 w-3.5 shrink-0" />
           <input
             autoFocus

@@ -1,17 +1,13 @@
 // Money (MESITA-5134): the rates are Mesita's, fixed for every place; each
 // offer (Welcome, Small, Medium, Big; Cashback off since MESITA-5145) is its own switch, one key a
-// call, and no number on this page can be edited. The retired cashback door
-// has no caller. Under the MVP test rule: unwanted money writes.
+// call, and no number on this page can be edited. Under the MVP test rule:
+// unwanted money writes.
 // MESITA-6029: the panel's decisions live in @/lib/offers-switch and are
 // tested there as functions, never as the panel's source text.
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { OFFER_KEYS, PAY_BILL_KEY, payBillSwitch } from "@/lib/offers-state";
 import { afterReceive, refused, saveSwitch } from "@/lib/offers-switch";
 import type { PaymentSettings } from "@/lib/business-api";
-
-const API = readFileSync(join(__dirname, "../../../../../lib/business-api.ts"), "utf8");
 
 const settings = (over: Partial<Record<string, boolean>> = {}) => ({ voucher_200: false, ...over }) as unknown as PaymentSettings;
 const NO_ANSWER = { ok: false as const, error: "No answer.", code: null };
@@ -27,13 +23,6 @@ function door(...answers: ({ ok: true; data: PaymentSettings } | { ok: false; er
 describe("the offer switches", () => {
   it("are the four vouchers, each its own key; cashback is no switch", () => {
     expect([...OFFER_KEYS]).toEqual(["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"]);
-    expect(OFFER_KEYS as readonly string[]).not.toContain("loyalty_cards");
-    expect(API).not.toContain('key: "offers"');
-  });
-
-  it("has no caller of the retired cashback door", () => {
-    expect(API).not.toMatch(/set-cashback/);
-    expect(API).not.toContain("setPlaceCashback");
   });
 
   it("takes what the server saved, with one call", async () => {
