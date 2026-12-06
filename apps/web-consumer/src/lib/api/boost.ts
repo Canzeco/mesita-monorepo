@@ -13,7 +13,8 @@ import { invokeEF } from "./_invoke";
 
 export type TierRank = 1 | 2;
 
-/** The two Upgrades: each sells what the place gets, and `priority` is the
+/** The two Upgrades, in the Genesis words (MESITA-6025): one purchase is an
+ *  Upgrade to Premier Pro or Premier Max. Each sells what the place gets, and `priority` is the
  *  factor the ranking applies (Home's list and the Map). `plan` is the place
  *  plan with that level (MESITA-3230, Pato: "what you are buying is Mesita Pro
  *  and Mesita Max"): the level is a plan's one perk, so the words are true, but
@@ -22,15 +23,15 @@ export type TierRank = 1 | 2;
 export const BOOST_TIERS = [
   {
     rank: 1,
-    label: "Upgrade 2X",
-    plan: "Pro",
+    label: "Upgrade to Premier Pro",
+    plan: "Premier Pro",
     priority: "Premier 2X",
     blurb: "Moves the place up on Home and the Map",
   },
   {
     rank: 2,
-    label: "Upgrade 5X",
-    plan: "Max",
+    label: "Upgrade to Premier Max",
+    plan: "Premier Max",
     priority: "Premier 5X",
     blurb: "The biggest lift on Home and the Map",
   },

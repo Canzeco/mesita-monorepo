@@ -6,8 +6,9 @@
   "coming": "Em breve",
   "current": {
     "profile": "O que os clientes leem sobre o seu lugar: o básico, horários, localização e links, e o que dizem no Google, Instagram e Facebook. Edite aqui e veja como os clientes veem.",
-    "premier": "Ganhe espaços de anúncio na Home e no Mapa, marcados como anúncio. Veja aqui o seu nível e como funciona.",
-    "payments": "Vouchers pré-pagos, Visit Checkout, e as contas de Credits e do Stripe por trás deles.",
+    "premier": "Premier: mais visibilidade na Home e no Mapa, marcado como Ad. Veja aqui o seu plano e como funciona.",
+    "payments": "Pay Bill, Vouchers, e a conta do Stripe por trás deles.",
+    "credits": "Sua Credit Account com a Mesita e suas linhas de crédito: quantos Credits os clientes podem comprar aqui.",
     "reservations": "Se os clientes podem pedir uma mesa no seu lugar. Quando pedem, o agente de IA da Mesita liga para você com a data, o horário e o número de pessoas."
   },
   "future": {
@@ -16,8 +17,8 @@
     "capital": "Dinheiro adiantado, vendendo à Mesita com desconto um valor combinado de crédito futuro no seu restaurante. A Mesita dá esse crédito aos clientes, que o usam com o tempo, então o financiamento traz visitas junto.",
     "marketingAgent": "Conecta ao Google e à Meta. Usa o Higgsfield para transformar os dados do seu perfil em conteúdo de IA feito para viralizar. Crie seu conteúdo, publique no seu feed e impulsione com anúncios em todos os canais, tudo em um só lugar.",
     "answeringAgent": "Agentes conectados a todos os seus canais, incluindo telefone, WhatsApp e mensagens, que conhecem o seu negócio: horários, cardápio e reservas. Eles transformam perguntas em pedidos e reservas, para que sua equipe receba informação organizada em vez de ligações e mensagens soltas.",
-    "orders": "Uma só fila para cada pedido, marcado pela origem: membros da Mesita, seu site e agentes, e Uber Eats e Rappi. Gerencie status, tempo de preparo, cancelamentos e itens esgotados, e veja as vendas de delivery do dia.",
-    "reservationsManagement": "Um só calendário para cada reserva, marcada pela origem: membros da Mesita, seu site e agentes, e sistemas de reserva externos, sincronizados para que nenhuma mesa seja reservada duas vezes. Gerencie disponibilidade, confirmações, lembretes, mudanças e cancelamentos, com cada reserva ligada ao seu cliente.",
+    "orders": "Uma só fila para cada pedido, marcado pela origem: clientes da Mesita, seu site e agentes, e Uber Eats e Rappi. Gerencie status, tempo de preparo, cancelamentos e itens esgotados, e veja as vendas de delivery do dia.",
+    "reservationsManagement": "Um só calendário para cada reserva, marcada pela origem: clientes da Mesita, seu site e agentes, e sistemas de reserva externos, sincronizados para que nenhuma mesa seja reservada duas vezes. Gerencie disponibilidade, confirmações, lembretes, mudanças e cancelamentos, com cada reserva ligada ao seu cliente.",
     "crm": "Um registro por cliente, feito a partir de cada reserva, pedido, visita e resgate, com histórico, notas, etiquetas e preferências para que sua equipe reconheça quem chega. Fale com os clientes por WhatsApp, SMS e e-mail a partir desse registro, com cada mensagem guardada.",
     "terminal": "Uma maquininha conectada à conta da Mesita. Os clientes aproximam ou inserem o cartão no balcão ou na mesa, sua equipe vê o resultado no ticket certo, e os pagamentos online e presenciais se conciliam em um só lugar.",
     "pos": "Anote pedidos, acompanhe a cozinha e feche contas em um ponto de venda conectado ao seu Smart Menu. As vendas no balcão, na mesa e online compartilham os mesmos registros de clientes e pagamentos."

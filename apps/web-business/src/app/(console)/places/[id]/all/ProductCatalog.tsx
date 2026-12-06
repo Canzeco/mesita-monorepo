@@ -36,7 +36,8 @@ import { cn } from "@/lib/utils";
 // caret, because it opens; a coming one a quiet glyph in a dashed outline and
 // a grey "Coming" box, and it never takes a hover. Each line and both section
 // headings read from the console catalogs (`all.*`); product names stay English.
-const CURRENT: PlaceTab[] = ["profile", "premier", "payments", "reservations"];
+// Credit has its own tile after Offers, as on the rail (MESITA-5460, MESITA-6025).
+const CURRENT: PlaceTab[] = ["profile", "premier", "payments", "credits", "reservations"];
 
 const FUTURE: Array<{ key: string; name: string; icon: Icon }> = [
   { key: "smartMenu", name: "Smart Menu", icon: BookOpenIcon },

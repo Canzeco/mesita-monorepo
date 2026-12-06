@@ -24,7 +24,7 @@ const rowName = (key: PlaceStateKey): string => PLACE_STATE_ROWS.find((r) => r.k
 type Read<T> = T | null | undefined; // undefined = reading, null = failed
 
 const STRIPE_DETAIL: Record<StripeState, string> = {
-  None: "No Stripe account yet. App Payments and Prepayments need one.",
+  None: "No Stripe account yet. Pay Bill and Vouchers need one.",
   Onboarding: "Account started; the owner hasn't finished Stripe's form.",
   "In review": "Form done; Stripe is verifying the account.",
   Connected: "Takes cards and pays out to the bank.",
