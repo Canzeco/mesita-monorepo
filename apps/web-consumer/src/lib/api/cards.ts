@@ -101,7 +101,7 @@ export function expiryLabel(c: Pick<SavedCard, "exp_month" | "exp_year">): strin
  *  the moment it is read (MESITA-5954). */
 export const CARD_REFUSAL: Record<string, string> = sayMap("pay.cardRefusal", [
   "sign_in",
-  "in_use",
+  "cards_failed",
   "not_found",
   "setup_failed",
   "payments_unavailable",

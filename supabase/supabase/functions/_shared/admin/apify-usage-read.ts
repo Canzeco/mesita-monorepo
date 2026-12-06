@@ -69,12 +69,22 @@ export async function readApifyUsage(key: string, days: number): Promise<Respons
   }
 
   const { scrapers, other } = aggregate(runs.rows, Object.fromEntries(idPairs), sinceMs);
+  // A failed usage or limits read is not an empty month: say which failed.
+  const monthError = [
+    usage.ok ? null : `usage: ${usage.error}`,
+    limits.ok ? null : `limits: ${limits.error}`,
+  ].filter((m): m is string => m !== null).join("; ") || null;
+  // A scraper whose actor id did not resolve has its runs counted under
+  // "other"; name it so its zeros are not read as a quiet scraper.
+  const unresolvedScrapers = idPairs.filter(([, id]) => id === null).map(([k]) => k);
   return json({
     ok: true,
     checkedAt: new Date().toISOString(),
     days,
     truncated: runs.truncated,
     month: readMonth(usage.ok ? usage.body : null, limits.ok ? limits.body : null),
+    monthError,
+    unresolvedScrapers,
     scrapers,
     other,
   });

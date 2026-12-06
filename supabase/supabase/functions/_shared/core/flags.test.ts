@@ -21,7 +21,6 @@ function states(on: Partial<FlagStates> = {}): FlagStates {
     instagram_verification: false,
     realtime: false,
     waiter_codes: false,
-    welcome_rules: false,
     ...on,
   };
 }

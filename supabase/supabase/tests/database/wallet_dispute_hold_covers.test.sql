@@ -115,6 +115,9 @@ select is(pg_temp.stands(1), '22000|0|0|22000', 'and the credit is spendable aga
 -- ━━━ 2. The credit was out as a gift; the gift is then taken back ━━━━━━━━━━
 
 do $$ begin perform pg_temp.buy(2, 1); end $$;
+-- Old enough to be out of the gift dispute window (MESITA-6195): a fresh
+-- purchase cannot be gifted.
+update public.wallet_purchases set paid_at = now() - interval '200 days' where id = pg_temp.buy_id(2, 1);
 insert into s (k, r) select 'gift', public.wallet_send_credit(pg_temp.guest(2), '00000000-0000-4000-8000-000000015644', 22000, 'mxn', false,
                                                               '00000000-0000-4000-8000-0000000a5644', repeat('a', 64));
 select is(pg_temp.stands(2), '0|0|0|0', 'the guest sent all MX$220 as a gift link');

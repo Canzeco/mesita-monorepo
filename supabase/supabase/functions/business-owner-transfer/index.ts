@@ -12,6 +12,7 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
+import { recordTeamChange } from "../_shared/business/team-audit.ts";
 import { readOutcome } from "../_shared/core/rpc-outcome.ts";
 
 serveJson("business-owner-transfer", async (req) => {
@@ -31,5 +32,13 @@ serveJson("business-owner-transfer", async (req) => {
   const { data, error } = await admin.rpc("place_transfer_owner", { p_place_id: placeId, p_to_manager_id: managerId });
   if (error) return json({ ok: false, error: error.message }, 500);
   if (!readOutcome(data).ok) return json({ ok: false, code: "not_an_editor", error: "Only a live editor can become the owner" }, 409);
+  await recordTeamChange(admin, {
+    source: "business-owner-transfer",
+    action: "owner_transfer",
+    placeId,
+    actorId: user.id,
+    actorRole: access.role,
+    target: { manager_id: managerId },
+  });
   return json({ ok: true });
 });

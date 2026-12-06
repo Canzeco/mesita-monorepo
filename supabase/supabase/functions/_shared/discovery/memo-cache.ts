@@ -19,7 +19,7 @@ export type TtlCache<T> = {
 
 type Entry<T> = { value: T; expires: number };
 
-export function createTtlCache<T>(): TtlCache<T> {
+export function createTtlCache<T>(now: () => number = Date.now): TtlCache<T> {
   const entries = new Map<string, Entry<T>>();
 
   return {
@@ -27,7 +27,7 @@ export function createTtlCache<T>(): TtlCache<T> {
       if (ttlMs <= 0) return { hit: false };
       const entry = entries.get(key);
       if (!entry) return { hit: false };
-      if (entry.expires <= Date.now()) {
+      if (entry.expires <= now()) {
         entries.delete(key);
         return { hit: false };
       }
@@ -36,7 +36,7 @@ export function createTtlCache<T>(): TtlCache<T> {
 
     set(key, value, ttlMs) {
       if (ttlMs <= 0) return;
-      entries.set(key, { value, expires: Date.now() + ttlMs });
+      entries.set(key, { value, expires: now() + ttlMs });
     },
 
     size() {

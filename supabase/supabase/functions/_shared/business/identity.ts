@@ -36,7 +36,7 @@ export async function listBusinessPlaces(
   user: AuthedUser,
   consumerId: string | null,
   env?: ReadEnv,
-): Promise<Response | BusinessPlace[]> {
+): Promise<Response | { places: BusinessPlace[]; inviteError: string | null }> {
   const places: Array<{
     place_id: string;
     state: PlaceState;
@@ -47,9 +47,15 @@ export async function listBusinessPlaces(
     at: string;
   }> = [];
 
+  // MESITA-6171: a failed acceptance is logged and reported (the caller's
+  // `invite_error`), never silent; the places below still answer.
+  let inviteError: string | null = null;
   if (consumerId && user.emailLower) {
     const accepted = await admin.rpc("place_invite_accept", { p_email: user.emailLower, p_consumer_id: consumerId });
-    if (accepted.error) console.error("[business-identity-get] place_invite_accept:", accepted.error.message);
+    if (accepted.error) {
+      console.error("[business-identity-get] place_invite_accept:", accepted.error.message);
+      inviteError = "Your team invites could not be taken just now. Sign in again in a minute.";
+    }
   }
 
   if (consumerId) {
@@ -58,7 +64,6 @@ export async function listBusinessPlaces(
       admin.from("place_verification_requests")
         .select("place_id, status, decision_note, created_at, decided_at")
         .eq("consumer_id", user.id)
-        .in("status", ["pending", "rejected"])
         .order("created_at", { ascending: false })
         .limit(50),
     ]);
@@ -80,6 +85,9 @@ export async function listBusinessPlaces(
     for (const r of (reqs.data ?? []) as Array<{ place_id: string; status: string; decision_note: string | null; created_at: string; decided_at: string | null }>) {
       if (seen.has(r.place_id)) continue;
       seen.add(r.place_id);
+      // MESITA-6171: the newest request decides; an approved one is the
+      // membership (gone if they left), never an older rejection.
+      if (r.status === "approved") continue;
       places.push({
         place_id: r.place_id,
         state: r.status === "pending" ? "pending" : "rejected",
@@ -113,10 +121,13 @@ export async function listBusinessPlaces(
   const rank: Record<PlaceState, number> = { owner: 0, pending: 1, expired: 2, rejected: 3 };
   places.sort((a, b) => rank[a.state] - rank[b.state] || Date.parse(b.at) - Date.parse(a.at));
 
-  return places.map(({ at: _at, ...p }) => ({
-    ...p,
-    name: names.get(p.place_id)?.name ?? null,
-    photo: names.get(p.place_id)?.photo ?? null,
-    onboarding: { ever_approved_line: everApproved ? everApproved.get(p.place_id) ?? false : null },
-  }));
+  return {
+    places: places.map(({ at: _at, ...p }) => ({
+      ...p,
+      name: names.get(p.place_id)?.name ?? null,
+      photo: names.get(p.place_id)?.photo ?? null,
+      onboarding: { ever_approved_line: everApproved ? everApproved.get(p.place_id) ?? false : null },
+    })),
+    inviteError,
+  };
 }

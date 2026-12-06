@@ -7,7 +7,7 @@ import { json } from "../core/http.ts";
 import { normalizeEnrichmentConfig } from "../enrich/enrichment-config.ts";
 import { readAppConfig } from "../admin/write-config.ts";
 import { recordAdminOperatorEvent } from "./admin-operator-events.ts";
-import { consumeDailyAddSlot, giveBackDailyAddSlot } from "./create-quota.ts";
+import { consumeDailyAddSlot, giveBackDailyAddSlot, giveBackMonthlySlot, takeMonthlyAddSlot } from "./create-quota.ts";
 import { addVerdict, placesAddedThisMonth } from "./consumer-create-verdict.ts";
 import { paymentRequired } from "./place-create-payment.ts";
 import type { CreatedOk, OpenLog } from "./create-place-handler.ts";
@@ -82,7 +82,6 @@ export function adminCreateReply(admin: SupabaseClient, actorUserId: string, pla
       detail: { googlePlaceId: placeId },
     });
 
-    // `place` is the legacy alias for pre-rename admin-web builds.
     return json(
       { ok: true, place: created.place, enrichment: created.enrichment },
       201,
@@ -94,13 +93,17 @@ export function adminCreateReply(admin: SupabaseClient, actorUserId: string, pla
 
 /** The consumer app's gates after the lookup, in order: Create on open,
  *  payment, the guest's month, the daily add limit. Returns the minimum Google
- *  reviews createMinimalPlace checks, and the add's slot (MESITA-5896: given
- *  back by consumerVerdictRefused when the place's verdict refuses it). */
+ *  reviews createMinimalPlace checks, and the add's two slots: the daily one
+ *  and the guest's month one (MESITA-5896, MESITA-6182: both given back by
+ *  consumerVerdictRefused when the add did not happen). */
+export type ConsumerGateState = { minGoogleReviews: number; addSlotRef: string; monthSlotId: number };
+
 export async function consumerCreateGate(
   admin: SupabaseClient,
   userId: string,
   log: OpenLog,
-): Promise<Response | { minGoogleReviews: number; addSlotRef: string }> {
+  googlePlaceId: string,
+): Promise<Response | ConsumerGateState> {
   // The operator's switch, read before any spend: off means a Google-only
   // result stays Google's when a guest opens it.
   const creation = await readAppConfig(
@@ -164,14 +167,41 @@ export async function consumerCreateGate(
     else await log({ outcome: "failed", code: "quota_unavailable" });
     return slot.response;
   }
-  return { minGoogleReviews: creationConfig.enrichConsumerMinGoogleReviews, addSlotRef: slot.ref };
+
+  // The guest's month slot, reserved before any Google spend (MESITA-6182):
+  // the read above only answers early; this is the count that parallel adds
+  // cannot pass together.
+  const monthSlot = await takeMonthlyAddSlot(admin, userId, googlePlaceId, creationConfig.enrichConsumerCreatesPerMonth);
+  if (!monthSlot.ok) {
+    await giveBackDailyAddSlot(admin, userId, slot.ref);
+    if (monthSlot.limited) {
+      await log({ outcome: "refused", code: "monthly_limit" });
+      return json({
+        ok: false,
+        code: "monthly_limit",
+        error: `You've added your ${creationConfig.enrichConsumerCreatesPerMonth} places this month. More next month.`,
+        values: { limit: creationConfig.enrichConsumerCreatesPerMonth },
+      }, 429);
+    }
+    await log({ outcome: "failed", code: "month_slot_unavailable" });
+    return json({ ok: false, error: monthSlot.error }, 500);
+  }
+  return {
+    minGoogleReviews: creationConfig.enrichConsumerMinGoogleReviews,
+    addSlotRef: slot.ref,
+    monthSlotId: monthSlot.id,
+  };
 }
 
-/** MESITA-5896: a place the verdict refused (too few reviews, a category
- *  not on Mesita) is not an add: its daily slot goes back, so refused tries
- *  never lock the guest out. */
+/** MESITA-5896: an add that did not happen (the verdict refused the place:
+ *  too few reviews, a category not on Mesita; a failure; a lost race) is not
+ *  an add: its daily slot and its month slot go back, so such tries never lock
+ *  the guest out. */
 export function consumerVerdictRefused(admin: SupabaseClient, userId: string) {
-  return (state: { addSlotRef: string }) => giveBackDailyAddSlot(admin, userId, state.addSlotRef);
+  return async (state: { addSlotRef: string; monthSlotId?: number }) => {
+    await giveBackDailyAddSlot(admin, userId, state.addSlotRef);
+    if (state.monthSlotId !== undefined) await giveBackMonthlySlot(admin, state.monthSlotId);
+  };
 }
 
 /** The consumer app's 201. */

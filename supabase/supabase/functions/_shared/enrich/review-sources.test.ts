@@ -49,3 +49,12 @@ Deno.test("reviewSourcePatch clears the link, the flag, and the numbers", () => 
   assertEquals(patch.instagram_found, false);
   assertEquals(patch.instagram_followers_count, null);
 });
+
+Deno.test("reviewSourcePatch writes nothing for a technical failure, and only the link when one was given (MESITA-6204)", () => {
+  const failed = { found: false, metrics: emptyReviewMetrics(), reason: "no_apify_key", technical: true };
+  assertEquals(reviewSourcePatch({ source: "instagram", result: failed }), {});
+  assertEquals(
+    reviewSourcePatch({ source: "instagram", link: "https://instagram.com/x", result: failed }),
+    { instagram_url: "https://instagram.com/x" },
+  );
+});

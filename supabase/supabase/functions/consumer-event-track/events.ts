@@ -54,9 +54,28 @@ export function missingBillOfferField(event: string, payload: Record<string, unk
   return null;
 }
 
-/** The payload as stored: a copy, with id fields cut to ID_MAX (a non-string id is null). Pure. */
+/** MESITA-6161: a stored payload is small; one over this many bytes of JSON is refused. */
+export const PAYLOAD_MAX_BYTES = 2048;
+
+/** A payload's string values are cut to this many characters. */
+export const PAYLOAD_STRING_MAX = 256;
+
+/** Whether the stored payload is over PAYLOAD_MAX_BYTES as JSON. Pure. */
+export function payloadTooBig(payload: Record<string, unknown>): boolean {
+  return new TextEncoder().encode(JSON.stringify(payload)).length > PAYLOAD_MAX_BYTES;
+}
+
+/** The payload as stored: a copy of an object (an array or a scalar is `{}`),
+ *  with id fields cut to ID_MAX (a non-string id is null) and only scalar
+ *  values kept, strings cut to PAYLOAD_STRING_MAX: nothing nested is stored. Pure. */
 export function storedPayload(raw: unknown): Record<string, unknown> {
-  const payload: Record<string, unknown> = raw && typeof raw === "object" ? { ...(raw as Record<string, unknown>) } : {};
+  const payload: Record<string, unknown> = {};
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+    for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+      if (typeof v === "string") payload[k] = v.slice(0, PAYLOAD_STRING_MAX);
+      else if (typeof v === "boolean" || v === null || (typeof v === "number" && Number.isFinite(v))) payload[k] = v;
+    }
+  }
   for (const f of ID_FIELDS) {
     if (f in payload) payload[f] = typeof payload[f] === "string" ? (payload[f] as string).slice(0, ID_MAX) : null;
   }

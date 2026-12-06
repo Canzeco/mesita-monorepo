@@ -5,6 +5,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import { writeConsumer } from "../consumers/consumer-doc.ts";
+import { signInPhone } from "../consumers/sign-in-code.ts";
 import { isDeletedConsumer } from "../consumers/delete-history-free.ts";
 
 /** The caller's consumers row, created on first sign-in (an owner is a guest
@@ -18,7 +19,7 @@ export async function ensureConsumer(
   if (existing.error) return { ok: false, status: 500, error: `consumer_read: ${existing.error.message}` };
   if (existing.data) {
     if (isDeletedConsumer(existing.data)) {
-      return { ok: false, status: 410, code: "account_deleted", error: "This account was deleted" };
+      return { ok: false, status: 410, code: "account_deleted", error: "This account is closed." };
     }
     return { ok: true, consumerId: existing.data.id as string };
   }
@@ -28,7 +29,7 @@ export async function ensureConsumer(
     const inserted = await writeConsumer(admin, {
       mode: "insert",
       id: user.id,
-      patch: { code: codeResult.data as string, phone: user.phone ?? null },
+      patch: { code: codeResult.data as string, phone: signInPhone(user.phone) },
       select: "id",
     });
     if (inserted.ok) return { ok: true, consumerId: user.id };

@@ -5,7 +5,7 @@
 // viewed only.
 //
 // Body: { kind: "saved" | "viewed", place_id: uuid, on?: boolean,
-//         quiet?: boolean, lat?: number, lng?: number, anonymous_id?: uuid }
+//         quiet?: boolean, anonymous_id?: uuid }
 //   saved         on: true (default) upserts the row, on: false deletes it
 //                 (unsave).
 //   viewed        always an upsert; a re-open moves created_at forward so the
@@ -13,9 +13,11 @@
 //   quiet         saved only: a backfilled pre-Social save (the first sync in a
 //                 browser, MESITA-2460) — the owner's Saved list reads it, the
 //                 feed and place lines never do. A real tap writes quiet=false.
-//   lat, lng      where the guest's device was (MESITA-2853): the feed
-//                 measures the viewer to this point ("1.2 km away"). Without
-//                 a fix, or out of range, the event stores no point.
+//                 A saved row that already shows keeps its time: saving it again
+//                 moves nothing (MESITA-6190).
+//   lat, lng      ignored (MESITA-6190): where the guest's device was is no
+//                 longer stored, and nothing read it. An app from before
+//                 may still send them.
 //   anonymous_id  viewed with no session only (MESITA-5524): the visitor's
 //                 session id, made on their device. Business Views reads
 //                 "Anonymous user · 4F2A91" from it, and a reopen of the place
@@ -50,13 +52,15 @@
 // thing anonymous must act on is views"; "counts only"). With no session a
 // `viewed` writes one place_events row with no consumer: Business Views and
 // the Stats box count it and the log lists it as "Anonymous user"
-// (MESITA-4678); the Social feed and the person card never show it. It is not an Enrich/Update vote (applyPlaceRequest): those runs
+// (MESITA-4678); the Social feed and the person card never show it. Signed-out views are capped per address and place
+// an hour (limit anonymous_views_per_address_place_hour, MESITA-6190); past it a view is not counted. It is not an Enrich/Update vote (applyPlaceRequest): those runs
 // cost money and a signed-out count is too easy to inflate. Anything else
 // with no session is 401.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { consumerOrAnonymousRequest } from "../_shared/core/request.ts";
+import { callerAddress, limitSubjectHash } from "../_shared/core/limits.ts";
 import { isActivityKind, isMesitaPlaceId } from "../_shared/social/place-activity.ts";
 import { type ActivityBody, recordActivity } from "../_shared/social/activity-record.ts";
 
@@ -77,5 +81,8 @@ serveJson("consumer-activity-track", async (req) => {
   if (!user && kind !== "viewed") {
     return json({ ok: false, error: "Sign in to save places", code: "sign_in_required" }, 401);
   }
-  return await recordActivity({ env, admin, user, testGuest }, { kind, placeId, body: bodyRes.body });
+  // A signed-out view is capped per address and place an hour (MESITA-6190).
+  const address = user ? null : callerAddress(req);
+  const viewSubject = address ? await limitSubjectHash(env.serviceKey, `view:${address}:${placeId}`) : null;
+  return await recordActivity({ admin, user, testGuest, viewSubject }, { kind, placeId, body: bodyRes.body });
 });

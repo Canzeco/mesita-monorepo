@@ -72,16 +72,24 @@ export function parseAdminOffers(body: Record<string, unknown>): AdminOffersWrit
   };
 }
 
-/** Pure: the columns one write sets. Only the switches sent, and always the
- *  stamp: who, when and the note of this write. */
-export function adminOffersStamp(w: AdminOffersWrite, adminId: string, nowIso: string): Record<string, unknown> {
-  return {
+/** Pure: the columns one write sets. Only the switches sent, and the stamp
+ *  (who, when and the note) of this write, except when the write switches
+ *  nothing off while a switch is still off after it: that clearing keeps the
+ *  other switch's reason, so the stamp and the note stay as they were. */
+export function adminOffersStamp(
+  w: AdminOffersWrite,
+  adminId: string,
+  nowIso: string,
+  current?: Record<string, unknown> | null,
+): Record<string, unknown> {
+  const switches = {
     ...(w.vouchersOff === undefined ? {} : { admin_vouchers_off: w.vouchersOff }),
     ...(w.payOff === undefined ? {} : { admin_pay_off: w.payOff }),
-    admin_offers_by: adminId,
-    admin_offers_at: nowIso,
-    admin_offers_note: w.note,
   };
+  const switchesOff = w.vouchersOff === true || w.payOff === true;
+  const stillOff = (w.vouchersOff ?? current?.admin_vouchers_off === true) || (w.payOff ?? current?.admin_pay_off === true);
+  if (!switchesOff && stillOff) return switches;
+  return { ...switches, admin_offers_by: adminId, admin_offers_at: nowIso, admin_offers_note: w.note };
 }
 
 /** Pure: a settings row (or none) as the view. */
@@ -116,7 +124,10 @@ export async function setAdminOffers(
     return json({ ok: false, code: "place_closed", error: PLACE_CLOSED_ERROR }, 409);
   }
 
-  const { error } = await writePlaceSwitches(admin, w.placeId, adminOffersStamp(w, adminUser.id, nowIso));
+  const current = await admin.from("place_settings").select(ADMIN_OFFERS_COLUMNS).eq("place_id", w.placeId).maybeSingle();
+  if (current.error) return json({ ok: false, error: `place_settings: ${current.error.message}` }, 500);
+
+  const { error } = await writePlaceSwitches(admin, w.placeId, adminOffersStamp(w, adminUser.id, nowIso, current.data as Record<string, unknown> | null));
   if (error && isPlaceClosedError(error.message)) return json({ ok: false, code: "place_closed", error: PLACE_CLOSED_ERROR }, 409);
   if (error) return json({ ok: false, error: `place_settings: ${error.message}` }, 500);
 

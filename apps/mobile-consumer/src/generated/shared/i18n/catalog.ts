@@ -20,11 +20,6 @@ export type PlaceProfileLocale = "en" | "es-MX" | "pt-BR";
 // `retry_at` (lib/limit-reopen.ts picks the key): at a time today
 // (`{time}`), tomorrow at a time, or on a date (`{date}`); `dailyLimit`
 // alone when the answer named no time.
-// WELCOME'S MISSING REQUIREMENTS (MESITA-5785): the grey Welcome row names
-// what the server lists as missing, "Verify your phone and add a photo to
-// unlock". One phrase per requirement, the word that joins the last two,
-// and the sentence around them (`{items}`); lib/offers.ts welcomeMissingWords
-// composes it, web and phone alike (this file travels to the phone with it).
 // PREPAY'S WAIT SCENE (MESITA-5951): its title (`prepaySceneWait`, the wait
 // in braces) and the bare wait the clock shows (`waitSpan*`, "3 hours" with
 // no "in"; lib/offers.ts bonusWaitSpan). The other scenes' Pay and Get and
@@ -39,11 +34,6 @@ export type PlaceProfileCatalogKey =
   | "dailyLimitToday"
   | "dailyLimitTomorrow"
   | "dailyLimitOn"
-  | "welcomeNeedsPhone"
-  | "welcomeNeedsInstagram"
-  | "welcomeNeedsPhoto"
-  | "listAnd"
-  | "welcomeUnlock"
   // THE PLACE SCREEN (MESITA-5822): its explanations, hints, empty states
   // and errors. Buttons, tiles, tab names, box titles and product names stay
   // English words in the components (Pato, 2026-12-04: only explanations and
@@ -143,7 +133,6 @@ export type PlaceProfileCatalogKey =
   | "lockOff"
   | "lockPaused"
   | "lockNotHere"
-  | "welcomeOnlyOne"
   | "waitNow"
   | "waitHour"
   | "waitHours"
@@ -192,11 +181,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     dailyLimitToday: "You've reached the purchase limit for now. You can buy again at {time}.",
     dailyLimitTomorrow: "You've reached the purchase limit for now. You can buy again tomorrow at {time}.",
     dailyLimitOn: "You've reached the purchase limit for now. You can buy again on {date}.",
-    welcomeNeedsPhone: "verify your phone",
-    welcomeNeedsInstagram: "add your Instagram",
-    welcomeNeedsPhoto: "add a photo",
-    listAnd: "and",
-    welcomeUnlock: "{items} to unlock",
     noOverviewTitle: "No overview yet",
     noOverviewLine: "The overview of this place will show up here.",
     noActivityTitle: "No activity here",
@@ -288,7 +272,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     lockOff: "Not available",
     lockPaused: "Paused for now",
     lockNotHere: "Not at this place yet",
-    welcomeOnlyOne: "Only one per guest",
     waitNow: "now",
     waitHour: "in 1 hour",
     waitHours: "in {n} hours",
@@ -336,11 +319,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     dailyLimitToday: "Llegaste al límite de compras por ahora. Puedes volver a comprar hoy desde las {time}.",
     dailyLimitTomorrow: "Llegaste al límite de compras por ahora. Puedes volver a comprar mañana desde las {time}.",
     dailyLimitOn: "Llegaste al límite de compras por ahora. Puedes volver a comprar el {date}.",
-    welcomeNeedsPhone: "verifica tu teléfono",
-    welcomeNeedsInstagram: "agrega tu Instagram",
-    welcomeNeedsPhoto: "agrega una foto",
-    listAnd: "y",
-    welcomeUnlock: "{items} para desbloquear",
     noOverviewTitle: "Aún no hay resumen",
     noOverviewLine: "El resumen de este lugar aparecerá aquí.",
     noActivityTitle: "Aún no hay actividad",
@@ -432,7 +410,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     lockOff: "No disponible",
     lockPaused: "En pausa por ahora",
     lockNotHere: "Aún no en este lugar",
-    welcomeOnlyOne: "Solo uno por persona",
     waitNow: "ahora",
     waitHour: "en 1 hora",
     waitHours: "en {n} horas",
@@ -480,11 +457,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     dailyLimitToday: "Você atingiu o limite de compras por agora. Pode comprar de novo hoje a partir das {time}.",
     dailyLimitTomorrow: "Você atingiu o limite de compras por agora. Pode comprar de novo amanhã a partir das {time}.",
     dailyLimitOn: "Você atingiu o limite de compras por agora. Pode comprar de novo em {date}.",
-    welcomeNeedsPhone: "verifique seu telefone",
-    welcomeNeedsInstagram: "adicione seu Instagram",
-    welcomeNeedsPhoto: "adicione uma foto",
-    listAnd: "e",
-    welcomeUnlock: "{items} para desbloquear",
     noOverviewTitle: "Ainda não há resumo",
     noOverviewLine: "O resumo deste lugar vai aparecer aqui.",
     noActivityTitle: "Ainda não há atividade",
@@ -576,7 +548,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     lockOff: "Indisponível",
     lockPaused: "Pausado por enquanto",
     lockNotHere: "Ainda não neste lugar",
-    welcomeOnlyOne: "Só um por pessoa",
     waitNow: "agora",
     waitHour: "em 1 hora",
     waitHours: "em {n} horas",

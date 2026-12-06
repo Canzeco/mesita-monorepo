@@ -27,6 +27,7 @@ import { TEN_MIN, useTenMinuteClock } from "./ten-minute-clock";
 import { OfferTrack, offersLabel, ROW_TICK_MS, ROW_TICKS_PER_CHANGE, useOfferSlide, type OfferSlide } from "./offer-slides";
 import { OffTileSheet, type OffTile } from "./OffTileSheet";
 import { buildDirectionsUrl } from "../../lib/maps-link";
+import { CHANNEL_WHATSAPP } from "../../lib/channel-icons";
 
 
 // THREE ROWS OF TILES (Pato, 2026-11-28, MESITA-5157: "add three lines
@@ -106,8 +107,8 @@ export const PROFILE_TILES_ROW_FOUR_CLASS = "grid grid-cols-4 gap-2";
  *  glyph-over-label before that. */
 export const PROFILE_TILE_BOX_CLASS =
   "flex h-13 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1";
-/** Row 2, pinned: Reserve · Credits · Offers in thirds (MESITA-5142); halves
- *  from MESITA-4159 (MESITA-4169: "50% and 50%"), 2/5 · 3/5 before that. */
+/** Row 2, pinned: Reserve · Offers, two equal columns (MESITA-4169: "50% and
+ *  50%"; 2/5 · 3/5 before that). Credits is its own long row above. */
 export const PROFILE_MESITA_ROW_CLASS = "grid grid-cols-2 gap-2";
 
 /** The tiles' ink: dark grey, not black (MESITA-5157). */
@@ -154,7 +155,7 @@ function RowLead({ Icon, word }: { Icon: LucideIcon; word: string }) {
   );
 }
 
-// The reservation button's tones: green once confirmed, grey while booking.
+// The grey tile every row-1 button wears: dark ink, white words.
 const tileBtn = cn(
   PROFILE_TILE_BOX_CLASS,
   TILE_INK + " hover:opacity-90 text-xs font-semibold transition active:scale-[0.99]",
@@ -256,7 +257,6 @@ export function ProfileActions({
           live={Boolean(onSave)}
           onClick={onSave}
           pressed={saved}
-          ariaLabel={saved ? "Remove from favorites" : "Add to favorites"}
           // LIKED IS A RED HEART, NOT A RED TILE (Pato, MESITA-2635: "that
           // red is just too red"): the tile stays grey like its neighbours
           // and only the glyph fills, the way Instagram marks a like. ITS
@@ -288,7 +288,7 @@ export function ProfileActions({
           {hasWhatsApp ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src="/channels/whatsapp.svg"
+              src={CHANNEL_WHATSAPP}
               alt=""
               aria-hidden
               className="h-[18px] w-[18px] shrink-0"
@@ -428,12 +428,14 @@ function CreditsTile({ place, onOpen }: { place: PlaceDetail; onOpen?: () => voi
  *  MESITA-4176) on the Offers beat. They
  *  are times to ask for, not free tables: the agent still phones the place. */
 function ReserveTile({ place, onReserve }: { place: PlaceDetail; onReserve?: () => void }) {
+  // The clock only says when to read again; the times start 30 minutes from
+  // the real now.
   const clock = useTenMinuteClock();
   const slides = useMemo<OfferSlide[]>(
     () =>
       clock === null
         ? []
-        : reserveTimes(place, clock * TEN_MIN).map((t) => ({
+        : reserveTimes(place, Date.now()).map((t) => ({
             key: `${t.day}-${t.time}`,
             // Caption over the big time (MESITA-4167): TODAY / 20:30.
             lead: t.day,
@@ -455,7 +457,7 @@ function ReserveTile({ place, onReserve }: { place: PlaceDetail; onReserve?: () 
       {...(onReserve ? { onClick: onReserve, "aria-haspopup": "dialog" as const } : inertButtonProps(false))}
       aria-label={
         slides.length > 0
-          ? `Reserve a table: ${slides.length} times in the next 24 hours, from ${slides[0].spoken}`
+          ? `Reserve a table: ${slides.length} times, from ${slides[0].spoken}`
           : "Reserve a table"
       }
       className={cn(PROFILE_MESITA_TILE_BOX_CLASS, ROW_TILE)}
@@ -504,7 +506,6 @@ export function OffersTile({
   // THE AMOUNT IN THE CAPTION (Pato, 2026-11-29, MESITA-5168: "in prepay
   // mention the amounts … prepay 200 or prepay x"): each slide's own lead,
   // "PREPAY MX$200", small over "+50% Bonus"; "PREPAY" alone from MESITA-5157.
-  const shown = slides;
   void placeRow;
   const live = useOfferSlide(slides, ROW_TICK_MS, { every: ROW_TICKS_PER_CHANGE, phase: 1 });
   const [held, setHeld] = useState<number | null>(null);
@@ -541,7 +542,7 @@ export function OffersTile({
       </span>
       {/* THE CHIP WEARS THE OFFER ON SCREEN'S COLOUR (MESITA-4207). */}
       <span className={cn(ROW_CHIP, "transition-colors duration-300", slides[index]?.tone ?? OFFERS_CHIP)}>
-        <OfferTrack slides={shown} index={index} previous={held === null ? live.previous : null} plain full={full} />
+        <OfferTrack slides={slides} index={index} previous={held === null ? live.previous : null} plain full={full} />
       </span>
     </button>
   );
@@ -565,9 +566,8 @@ function TableTile({
   r: NonNullable<PlaceActions["reservation"]>;
   onReserve?: () => void;
 }) {
-  // `when` is the host's "Thu 19 Nov · 20:00".
-  const [day, time] = r.when.split(" · ");
-  const [weekday, date] = (day ?? "").split(" ");
+  const { weekday, date, time } = r;
+  const day = `${weekday} ${date}`.trim();
   const state = r.confirmed ? "Booked" : "Booking";
   // ONE ORDER, LEFT TO RIGHT (Pato, 2026-11-18, MESITA-4435: "red box must
   // have more design. better order"): a calendar badge (month over
@@ -586,9 +586,9 @@ function TableTile({
   // box at the right. The aria-label still says it all.
   const slide: OfferSlide = {
     key: "table",
-    lead: weekday ?? "",
-    pill: time ?? date ?? "",
-    pillShort: time ?? date ?? "",
+    lead: weekday,
+    pill: time || date,
+    pillShort: time || date,
     short: "",
     spoken: "",
     section: null,

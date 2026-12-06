@@ -32,6 +32,17 @@ import { readContract, readCurrentTerms, sha256Hex } from "./payments.ts";
 import { NEEDS_STRIPE } from "./payment-offers.ts";
 import { type OnboardingRead, readOnboardingState } from "./onboarding-state.ts";
 
+/** MESITA-6171: the signer's address for the legal record. The first
+ *  X-Forwarded-For entry is whatever the client sent, so it is never the
+ *  record: the platform's own header comes first (cf-connecting-ip,
+ *  x-real-ip), else the rightmost hop, the one the platform's proxy added. */
+export function signerIp(headers: Headers): string | null {
+  const own = (headers.get("cf-connecting-ip") ?? headers.get("x-real-ip") ?? "").trim();
+  if (own) return own;
+  const hops = (headers.get("x-forwarded-for") ?? "").split(",").map((h) => h.trim()).filter(Boolean);
+  return hops.length > 0 ? hops[hops.length - 1] : null;
+}
+
 /** Signs (or re-signs an outdated) agreement for a place the caller manages. */
 export async function signLoyaltyCardsContract(
   admin: SupabaseClient,
@@ -70,7 +81,7 @@ export async function signLoyaltyCardsContract(
     signer_role: role === "superadmin" ? "superadmin" : "owner",
     terms_version: terms.version,
     text_sha256: terms.sha256,
-    ip: (headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || null,
+    ip: signerIp(headers),
     user_agent: (headers.get("user-agent") ?? "").slice(0, 400) || null,
   };
 
@@ -91,8 +102,9 @@ export async function signLoyaltyCardsContract(
     if (resignErr && resignErr.code !== "23505") {
       return json({ ok: false, error: `loyalty_cards_contract_resign: ${resignErr.message}` }, 500);
     }
-    console.log("[business-loyalty-cards-contract-sign]", JSON.stringify({ place_id: placeId, user_id: user.id, terms_version: terms.version, from: existing.terms_version }));
-    return json({ ok: true, outcome: resignErr ? "already_signed" : "resigned", contract: await readContract(admin, placeId, terms) });
+    const outcome = resignErr ? "already_signed" : "resigned";
+    console.log("[business-loyalty-cards-contract-sign]", JSON.stringify({ place_id: placeId, user_id: user.id, terms_version: terms.version, from: existing.terms_version, outcome, xff: headers.get("x-forwarded-for") }));
+    return json({ ok: true, outcome, contract: await readContract(admin, placeId, terms) });
   }
 
   const { error } = await admin.from("loyalty_cards_contracts").insert({ place_id: placeId, ...signature });
@@ -100,6 +112,7 @@ export async function signLoyaltyCardsContract(
   if (error && error.code !== "23505") {
     return json({ ok: false, error: `loyalty_cards_contracts: ${error.message}` }, 500);
   }
-  console.log("[business-loyalty-cards-contract-sign]", JSON.stringify({ place_id: placeId, user_id: user.id, terms_version: terms.version }));
-  return json({ ok: true, outcome: error ? "already_signed" : "signed", contract: await readContract(admin, placeId, terms) });
+  const outcome = error ? "already_signed" : "signed";
+  console.log("[business-loyalty-cards-contract-sign]", JSON.stringify({ place_id: placeId, user_id: user.id, terms_version: terms.version, outcome, xff: headers.get("x-forwarded-for") }));
+  return json({ ok: true, outcome, contract: await readContract(admin, placeId, terms) });
 }

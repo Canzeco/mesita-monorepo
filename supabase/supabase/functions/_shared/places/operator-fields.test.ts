@@ -21,9 +21,11 @@ Deno.test("readOperatorFields: only the four Basics fields, and junk reads as no
 Deno.test("operatorFieldsInPatch: a typed value is owned, a clearing is not", () => {
   assertEquals(
     operatorFieldsInPatch({ name: "La Cocina", description: "  ", tags: [], hours: {} }),
-    ["name"],
+    ["name", "description"],
   );
   assertEquals(operatorFieldsInPatch({ name: null, tags: ["cozy"] }), ["tags"]);
+  // MESITA-6184: an owner who clears the Presentation or the gallery keeps it cleared.
+  assertEquals(operatorFieldsInPatch({ description: null, photos: [] }), ["description", "photos"]);
   assertEquals(operatorFieldsInPatch({ phone: "+52" }), []);
   // Families (MESITA-2893): a picked list is owned, an emptied one is not.
   assertEquals(operatorFieldsInPatch({ family_keys: ["tacos", "mexican"] }), ["family_keys"]);
@@ -31,7 +33,7 @@ Deno.test("operatorFieldsInPatch: a typed value is owned, a clearing is not", ()
   assertEquals(operatorFieldsInPatch({ family_keys: null }), []);
   // The gallery (MESITA-3513): a saved list is owned, an emptied one is not.
   assertEquals(operatorFieldsInPatch({ photos: ["https://x.co/a.jpg"] }), ["photos"]);
-  assertEquals(operatorFieldsInPatch({ photos: [] }), []);
+  assertEquals(operatorFieldsInPatch({ photos: [] }), ["photos"]);
 });
 
 Deno.test("stripOperatorFields: an Enrich write skips the owned columns and reports them", () => {

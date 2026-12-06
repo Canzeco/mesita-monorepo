@@ -3,7 +3,7 @@
 // MESITA-3688: Activity › Visits. The signed-in guest's own PAID tabs (MESITA-5230:
 // an unfinished ticket is never a visit) (Pay at the
 // table), newest first, in the money mode the wallet uses, so Visits and
-// Payments show the same world. Read-only. The work is _shared/list-visits.ts.
+// Payments show the same world. Read-only. The work is _shared/bills/list-visits.ts.
 //
 // Body: { before?: ISO timestamp } (MESITA-4595: Load more asks for the
 //   visits created before the oldest one it holds; absent, the newest)

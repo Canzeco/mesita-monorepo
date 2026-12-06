@@ -6,7 +6,6 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type CSSProperties,
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
@@ -16,7 +15,6 @@ import { apiSetInstagram, apiUpdateConsumerProfile } from "@/lib/api/profile";
 import { PhoneInputWithCountry } from "@/components/auth/PhoneInputWithCountry";
 import { AUTH_BUTTON_SIZE } from "@/components/auth/auth-ui";
 import { SignOutButton } from "@/components/auth/SignOutButton";
-import { PhonePill, PhoneVerify } from "@/components/consumer/me/PhoneVerify";
 import { Spinner } from "@/components/shared";
 import { rollHomePath } from "@/lib/routes/map";
 import { href } from "@/lib/routes/href";
@@ -50,8 +48,10 @@ import {
 //                the table under the last name)
 //   2 You        sex (MESITA-1829) and year of birth (MESITA-4302, the age
 //                floor MIN_SIGNUP_AGE)
-//   3 Phone      optional (MESITA-5295); signed in by phone it shows the
-//                number, Verified, with nothing to type
+//   3 Phone      optional (MESITA-5295), saved as typed, never verified
+//                here; skipped when the guest signed in by phone
+//                (Pato, 2026-12-06, MESITA-6212: "you only verify phone
+//                when you auth with phone")
 //   4 Instagram  optional (MESITA-5222/5296); the "@" is fixed in the field.
 //                An adult's handle is saved shown, Not verified.
 //
@@ -61,9 +61,8 @@ import {
 // Create account writes the profile (consumer-profile-update), then the
 // handle (consumer-instagram-claim). If the handle fails after the
 // profile saved, the account exists: the step keeps the handle editable with
-// "Try again" and "Skip", and Back is gone. A typed phone (Apple or Google
-// sign-in) then gets the optional verify screen, in the same dark shell;
-// the SMS can only go once the number is saved.
+// "Try again" and "Skip", and Back is gone. No SMS verify screen after it
+// (MESITA-6212).
 //
 // It continues the sign-in screen (MESITA-5298): #0a0a0a, white type, the
 // 56px green pill. It renders only in the browser (the draft is read in the
@@ -110,7 +109,6 @@ const STEPS = [
   // but don't love to be observed"): the line says what the guest gets.
   { title: "Your Instagram", line: "Optional. Find your friends on Mesita and see where they go." },
 ] as const;
-const PHONE_SIGNED_IN_LINE = "Verified when you signed in.";
 const UNDER_18_NOTE = "Profiles of guests under 18 are always private, so your Instagram won't show.";
 const INSTAGRAM_FAILED = "Couldn't save your Instagram.";
 const INSTAGRAM_LATER = "You can add it later in Me.";
@@ -125,16 +123,7 @@ const ENTERING: Record<1 | -1, string> = {
   1: "motion-safe:animate-[onboard-rise_0.4s_cubic-bezier(.215,.61,.355,1)_both] motion-reduce:animate-[onboard-fade_0.15s_ease-out_both]",
   [-1]: "motion-safe:animate-[onboard-drop_0.4s_cubic-bezier(.215,.61,.355,1)_both] motion-reduce:animate-[onboard-fade_0.15s_ease-out_both]",
 };
-/** PhoneVerify is drawn for a light page; on the dark shell its tokens flip. */
-const DARK_TOKENS = {
-  "--foreground": "#ffffff",
-  "--muted-foreground": "rgb(255 255 255 / 0.7)",
-  "--card": "rgb(255 255 255 / 0.08)",
-  "--border": "rgb(255 255 255 / 0.25)",
-  "--paper": "#0a0a0a",
-} as CSSProperties;
-
-type Phase = "steps" | "a1" | "verify";
+type Phase = "steps" | "a1";
 
 function OnboardSteps({
   initial = NO_INITIAL,
@@ -163,7 +152,6 @@ function OnboardSteps({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The number saved with the profile, for the verify screen.
-  const [savedPhone, setSavedPhone] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
   // Keep the answers for this tab (never the phone). Writing storage is not
@@ -198,11 +186,6 @@ function OnboardSteps({
   }
 
   function afterInstagram() {
-    if (savedPhone || (!signInPhone && phoneStep(draft).phone)) {
-      setPhase("verify");
-      setError(null);
-      return;
-    }
     finish();
   }
 
@@ -244,7 +227,6 @@ function OnboardSteps({
       setBusy(false);
       return;
     }
-    if (phone.phone) setSavedPhone(phone.phone);
     clearDraft(userId);
     if (ig.handle && !(await saveInstagram(ig.handle))) {
       setPhase("a1");
@@ -252,10 +234,6 @@ function OnboardSteps({
       return;
     }
     setBusy(false);
-    if (phone.phone) {
-      setPhase("verify");
-      return;
-    }
     finish();
   }
 
@@ -291,7 +269,8 @@ function OnboardSteps({
     }
     if (step === 1) {
       const err = aboutStepError(draft);
-      return err ? setError(err) : go(2);
+      // Signed in by phone: the number is known and verified, no step.
+      return err ? setError(err) : go(signInPhone ? 3 : 2);
     }
     if (step === 2) {
       const { error: err } = signInPhone ? { error: null } : phoneStep(draft);
@@ -319,25 +298,6 @@ function OnboardSteps({
 
   const adult = adultByYear(draft.birthYear);
   const handleTyped = draft.instagram.trim() !== "";
-
-  if (phase === "verify") {
-    const phone = savedPhone ?? phoneStep(draft).phone;
-    return (
-      <div className="flex flex-1 flex-col">
-        <Progress value={1} />
-        <div className={cn("flex flex-1 flex-col px-6 pt-[14vh] pb-6", ENTERING[1])} style={DARK_TOKENS}>
-          <p className="text-sm text-white/70">Account created.</p>
-          <h1 className="mt-2 text-2xl leading-tight font-semibold tracking-tight text-white">Verify your phone?</h1>
-          <p className="mt-2 text-base text-white/70">Optional. A verified phone signs you in too.</p>
-          <div className="mt-8">
-            {phone ? (
-              <PhoneVerify phone={phone} cancelLabel="Skip" onVerified={finish} onCancel={finish} />
-            ) : null}
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   const meta = STEPS[step];
   const primaryLabel =
@@ -378,7 +338,7 @@ function OnboardSteps({
           {meta.title}
         </h1>
         <p className="mt-2 text-base text-white/70">
-          {step === 2 && signInPhone ? PHONE_SIGNED_IN_LINE : meta.line}
+          {meta.line}
         </p>
 
         <div className="mt-8 flex flex-col gap-6" role="group" aria-labelledby="onboard-title">
@@ -442,21 +402,14 @@ function OnboardSteps({
           ) : null}
 
           {step === 2 ? (
-            signInPhone ? (
-              <p className="flex flex-wrap items-center gap-3" data-onboard-phone="">
-                <span className="text-2xl text-white tabular-nums">{signInPhone}</span>
-                <PhonePill verified />
-              </p>
-            ) : (
-              <div data-onboard-phone="" className="[&_input]:text-lg">
-                <PhoneInputWithCountry
-                  value={draft.localPhone}
-                  onChange={(v) => update({ localPhone: v })}
-                  countryCode={draft.countryCode}
-                  onCountryChange={(c) => update({ countryCode: c })}
-                />
-              </div>
-            )
+            <div data-onboard-phone="" className="[&_input]:text-lg">
+              <PhoneInputWithCountry
+                value={draft.localPhone}
+                onChange={(v) => update({ localPhone: v })}
+                countryCode={draft.countryCode}
+                onCountryChange={(c) => update({ countryCode: c })}
+              />
+            </div>
           ) : null}
 
           {step === 3 ? (
@@ -504,7 +457,7 @@ function OnboardSteps({
               type="button"
               aria-label="Back"
               disabled={busy}
-              onClick={() => go(step - 1)}
+              onClick={() => go(step === 3 && signInPhone ? 1 : step - 1)}
               className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-white/25 text-white transition hover:bg-white/10 disabled:opacity-60"
             >
               <ChevronLeft className="h-6 w-6" aria-hidden />

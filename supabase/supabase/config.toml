@@ -97,6 +97,13 @@ content_path = "./supabase/templates/email-code.html"
 # webhook-twilio-sms-status. [auth.sms.twilio] is what Auth uses with the
 # hook off (this local stack). Consumers (beside Google and email) + staff
 # sign in here; businesses + admins never see this provider.
+# MESITA-6174, SMS pumping: the hook texts only the countries in
+# SIGN_IN_ALLOWED_CALLING_CODES (_shared/consumers/sign-in-code.ts), within
+# sign_in_codes_per_phone_hour and sign_in_codes_per_day (Admin › Limits), and
+# refuses a repeated webhook-id. Set in the Supabase dashboard, which this
+# file cannot carry: Auth › Rate Limits, "Rate limit for sending SMS messages"
+# kept low; Auth › Attack Protection, CAPTCHA protection on (Turnstile or
+# hCaptcha).
 [auth.sms]
 enable_signup = true
 enable_confirmations = true
@@ -147,13 +154,14 @@ backend = "postgres"
 
 # --- Sign-in (post-signin housekeeping) ---
 #
-# Runs AFTER the Supabase Auth phone-OTP call lands a session: stamps
-# app_metadata.role and lazy-creates the consumers row. verify_jwt = true
-# gates it to a real session.
+# Runs AFTER Supabase Auth lands a session by any method (phone code, Google,
+# Apple, email code): stamps app_metadata.role and lazy-creates the consumers
+# row. The name says "phone" for history; the EF name is its ACL. verify_jwt =
+# true gates it to a real session.
 [functions.consumer-phone-signin]
 verify_jwt = true
 
-# Internal-only (supabase-edgefunc caller). verify_jwt = true so the gateway
+# Internal-only (internal-* caller). verify_jwt = true so the gateway
 # verifies the service_role JWT signature; requireInternalCaller then checks
 # role=service_role.
 [functions.internal-places-discover]
@@ -243,12 +251,12 @@ verify_jwt = false
 verify_jwt = false
 
 # Memo — the consumer AI concierge (Mesita's third agent, alongside the
-# Enricher/Atlas and the Reservationist). Members only (MESITA-4246): the code
-# runs classifyCaller itself and answers 401 auth_required to a signed-out
-# visitor, so verify_jwt stays false (the gateway would hide that code from the
-# client). Each message is one stateless OpenAI turn over the thread the client
-# resends; the pipelines run with the admin client. Greeting, persona and model
-# come from internal-memo-config-get.
+# Enricher/Atlas and the Reservationist). Members only (MESITA-4246): the
+# function opens through requireConsumerRequest, which checks the session, a
+# suspension and the Ask turn limit itself (MESITA-6161), so the platform's JWT
+# check stays off and the 401 stays the app's own `sign_in`. Each message is
+# one stateless OpenAI turn over the thread the client resends. Greeting,
+# persona and model come from internal-memo-config-get.
 [functions.consumer-memo-ask]
 verify_jwt = false
 
@@ -404,6 +412,7 @@ verify_jwt = true
 [functions.consumer-express-pay-setup]
 verify_jwt = true
 
+# Run by hand (no console button).
 [functions.admin-pm-domains-register]
 verify_jwt = true
 
@@ -553,9 +562,6 @@ verify_jwt = true
 [functions.consumer-person-get]
 verify_jwt = true
 
-[functions.consumer-place-likes-list]
-verify_jwt = true
-
 [functions.consumer-saved-places-list]
 verify_jwt = true
 
@@ -645,6 +651,7 @@ verify_jwt = true
 [functions.admin-place-google-update]
 verify_jwt = true
 
+# Run by hand (no console button).
 [functions.admin-visiting-hours-build]
 verify_jwt = true
 

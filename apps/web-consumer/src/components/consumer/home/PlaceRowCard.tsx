@@ -17,110 +17,9 @@ import { CardActions } from "@/components/consumer/place-card";
 import { cardOfferBoxes, PlaceBannerRow, PremierPill, listCardReservable } from "@/components/consumer/offer-button";
 import { ROW_INFO, ROW_PAIR, ROW_PHOTO } from "./place-grid-classes";
 import { PlaceFactsLines } from "./place-facts";
-import { ordinal } from "@/lib/catalog-modes";
 import { notePremierAd } from "@/lib/premier-ads";
 import { PremierAdBeacon } from "@/components/consumer/PremierAdBeacon";
 import { HomeLikesBar } from "./HomeLikesBar";
-
-/** Four significant digits (MESITA-4450: Popularity runs into the tens,
- *  Proximity can sit under 0.01); under 0.0001 in scientific form so a
- *  tiny value never reads 0. Anything missing reads "n/a". */
-function scoreNumber(n: number | null | undefined): string {
-  if (typeof n !== "number" || !Number.isFinite(n)) return "n/a";
-  if (n === 0) return "0";
-  if (Math.abs(n) < 1e-4) return n.toExponential(2);
-  return String(Number(n.toPrecision(4)));
-}
-
-/**
- * TEMPORARY (Pato, MESITA-4449: "Display score on top of image to see how
- * much of each hyperparams"): the server's score parts on the photo, so the
- * Discovery knobs can be judged on a phone. Every number is `place.area`
- * (MESITA-2379); nothing is computed here. Final is the EF's
- * Proximity × Popularity × Premier boost, read with the row's lane recipe
- * (MESITA-4454, H1): Premier is premierFactor ^ PremierExp, so ×1 on every
- * organic row. The top line is the place's merged rank before the first
- * page's shuffle and its shown position ("#3 → 1st"), and "Ad" on an
- * ad-slot row. The Lane line names the place's lane (MESITA-4465, Pato:
- * "mention the lane too, if organic or inorganic"): Inorganic in an
- * inorganic slot, the Family lane's name on a family chip (MESITA-4517),
- * Organic otherwise. Google and Foursquare (raw score, then its
- * multiplier; "—" when missing) are Popularity's two halves (MESITA-4517).
- * No `area`, no label. Discovery's Score overlay switch (MESITA-4757,
- * `general.showScores`) turns it off without a deploy.
- * TO REMOVE: delete this, its one use and the `showScores` prop.
- */
-/** A lane key's name on the tag (MESITA-4517; seven lanes since
- *  MESITA-5202). */
-const LANE_NAMES: Record<string, string> = {
-  nearby: "Nearby",
-  popular: "Popular",
-  nearbyPremier: "Near Inorganic",
-  popularPremier: "Pop Inorganic",
-  map: "Map",
-  mapPremier: "Map Inorganic",
-  premier: "Premier",
-};
-
-function ScoreLabel({
-  area,
-  ad,
-  lane,
-  rank,
-}: {
-  area: Place["area"];
-  ad: boolean;
-  lane?: string;
-  rank?: { pre: number | null; shown: number } | null;
-}) {
-  if (!area) return null;
-  const head = rank
-    ? rank.pre !== null
-      ? `#${rank.pre} → ${ordinal(rank.shown)}`
-      : ordinal(rank.shown)
-    : null;
-  const rows: Array<[string, string]> = [
-    ["Lane", (lane && LANE_NAMES[lane]) || (ad ? "Inorganic" : "Organic")],
-    ["Proximity", scoreNumber(area.signals.proximity)],
-    // Google × the Foursquare boost is the old Popularity (MESITA-4515,
-    // MESITA-4517); it has no row of its own since MESITA-5618.
-    // The row shows only our boost, not Foursquare's raw 0–1 score (Pato,
-    // MESITA-4692: "show boost implicit").
-    ...(area.google !== undefined ? [["Google", scoreNumber(area.google)] as [string, string]] : []),
-    ...(area.foursquare
-      ? [["Foursquare", `×${scoreNumber(area.foursquare.boost)}`] as [string, string]]
-      : []),
-    // Timing (MESITA-5253, MESITA-5294): one row, the multiplier; open hours,
-    // Visiting hours and closeness are all inside it.
-    ...(area.timing !== undefined
-      ? [
-          ["Timing", `×${scoreNumber(area.timing)}`] as [string, string],
-        ]
-      : []),
-    ["Premier", `×${scoreNumber(area.premierBoost ?? area.selectedFactor ?? 1)}`],
-    ["Final", scoreNumber(area.final)],
-  ];
-  return (
-    <dl
-      className="pointer-events-none absolute top-2 right-2 grid grid-cols-[auto_auto] gap-x-2 rounded-md bg-black/70 px-2 py-1 type-label font-mono leading-tight text-white tabular-nums"
-      aria-label="Score breakdown (temporary)"
-      data-score-label
-    >
-      {head || ad ? (
-        <div className="contents font-bold">
-          <dt>{ad ? "Ad" : ""}</dt>
-          <dd className="text-right">{head ?? ""}</dd>
-        </div>
-      ) : null}
-      {rows.map(([k, v]) => (
-        <div key={k} className={cn("contents", k === "Final" && "font-bold")}>
-          <dt>{k}</dt>
-          <dd className="text-right">{v}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
 
 /**
  * One place in Places 3.0 (Pato, MESITA-3662: "image at the left and
@@ -155,8 +54,6 @@ export function PlaceRowCard({
   onOpenGoogle,
   table = null,
   ad = false,
-  rank = null,
-  showScores = true,
   likesBar = false,
 }: {
   /** Home's ranked rows only (MESITA-5226): the white like bar when the
@@ -167,12 +64,6 @@ export function PlaceRowCard({
    *  `adIds`. A Premier place in an organic slot passes false and wears its
    *  seal only. The place link carries no ad context (M7). */
   ad?: boolean;
-  /** The temporary score label's "#3 → 1st" (H1): the merged rank before
-   *  the shuffle (null past the first page) and the shown position. */
-  rank?: { pre: number | null; shown: number } | null;
-  /** Discovery's Score overlay switch (MESITA-4757): false hides the
-   *  temporary score label. */
-  showScores?: boolean;
   /** The guest's live table here, if any (MESITA-4453). */
   table?: LiveTable | null;
   saved: boolean;
@@ -275,9 +166,6 @@ export function PlaceRowCard({
           {/* THE PHOTO KEEPS PREMIER ONLY (Pato, 2026-11-29, MESITA-5164:
               "don't display current balance … leave premier on image"): no
               Credits box, and Prepay moved to the info side over Reserve. */}
-          {showScores ? (
-            <ScoreLabel area={place.area} ad={ad} lane={place.lane} rank={rank} />
-          ) : null}
         </>,
         cn(ROW_PHOTO, "block", focus),
         `Open ${place.name}`,

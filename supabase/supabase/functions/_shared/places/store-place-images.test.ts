@@ -137,7 +137,7 @@ Deno.test("storeFirstPlaceImage awaits one Google photo into place-images", asyn
   }
 });
 
-Deno.test("storeFirstPlaceImage keeps the Google URL when the mirror fails", async () => {
+Deno.test("storeFirstPlaceImage leaves the photos alone when the mirror fails", async () => {
   const source = "https://lh3.googleusercontent.com/p/first";
   const origFetch = globalThis.fetch;
   globalThis.fetch = (() =>
@@ -155,11 +155,30 @@ Deno.test("storeFirstPlaceImage keeps the Google URL when the mirror fails", asy
     assertEquals(res.ok, false);
     assertEquals(res.url, source);
     assertEquals(calls.uploads.length, 0);
-    assertEquals(calls.placePatches, [{ photos: [source] }]);
+    assertEquals(calls.placePatches, []);
     assertEquals(
       (calls.assetUpdates[0] as { state: string }).state,
       "failed",
     );
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
+Deno.test("storeFirstPlaceImage refuses a body whose bytes are not JPG, PNG or WEBP, whatever its header says", async () => {
+  const source = "https://lh3.googleusercontent.com/p/first";
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = (() =>
+    Promise.resolve(
+      new Response("<html>not an image</html>", { headers: { "content-type": "image/jpeg" } }),
+    )) as typeof fetch;
+
+  try {
+    const { client, calls } = fakeFirstPhotoAdmin();
+    const res = await storeFirstPlaceImage(client, "https://proj.supabase.co", "place-1", source);
+    assertEquals(res.ok, false);
+    assertEquals(calls.uploads.length, 0);
+    assertEquals(calls.placePatches, []);
   } finally {
     globalThis.fetch = origFetch;
   }

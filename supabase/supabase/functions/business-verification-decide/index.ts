@@ -1,13 +1,17 @@
 // Supabase Edge Function — business-verification-decide
 //
 // MESITA-3103. Super-admin only. Approve or reject a pending "I run this
-// place" request, or revoke a guest who runs a place. Approval writes the
-// row and closes the request in one RPC (place_verification_approve). Every
-// decision lands in admin_operator_events.
+// place" request, or revoke a guest who runs a place. One RPC decides and
+// writes the admin_operator_events row, note included, in the same transaction
+// (place_verification_decide, MESITA-6170).
 //
 // Body: { request_id: uuid, decision: "approve" | "reject", note?: string }
-//     | { manager_id: uuid, decision: "revoke", note?: string }
-// Response: { ok: true }
+//     | { manager_id: uuid, decision: "revoke", successor_id?: uuid, note?: string }
+// Response: { ok: true, role } on approve ("editor" when the place already
+//   had an owner), { ok: true, successor_id } on revoke (the editor promoted
+//   when the owner was revoked; the oldest live editor unless successor_id
+//   names one; open invites are revoked with an owner), { ok: true } on reject.
+//   404 not found; 409 not_pending; 400 bad_successor.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
@@ -29,6 +33,8 @@ serveJson("business-verification-decide", async (req) => {
 
   if (decision === "revoke") {
     if (!isUuid(managerId)) return json({ ok: false, error: "manager_id is required" }, 400);
+    const sid = bodyRes.body.successor_id;
+    if (sid !== undefined && sid !== null && !isUuid(sid)) return json({ ok: false, error: "successor_id must be an id" }, 400);
   } else {
     if (decision !== "approve" && decision !== "reject") {
       return json({ ok: false, error: "decision must be approve, reject or revoke" }, 400);
@@ -40,6 +46,7 @@ serveJson("business-verification-decide", async (req) => {
     decision: decision as "approve" | "reject" | "revoke",
     requestId: requestId as string,
     managerId: managerId as string,
+    successorId: (bodyRes.body.successor_id as string | null | undefined) ?? null,
     note,
   });
 });

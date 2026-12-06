@@ -77,6 +77,7 @@ Deno.test("the subscribe handshake answers only the right token", () => {
     new URLSearchParams({ "hub.mode": "subscribe", "hub.verify_token": t, "hub.challenge": "42" });
   assertEquals(verifyHandshake(q("vt"), "vt"), "42");
   assertEquals(verifyHandshake(q("nope"), "vt"), null);
+  assertEquals(verifyHandshake(new URLSearchParams({ "hub.mode": "subscribe", "hub.challenge": "42" }), "vt"), null);
 });
 
 Deno.test("a POST counts only with Meta's signature over the exact body", async () => {
@@ -101,6 +102,9 @@ Deno.test("the refreshed token wins over the secret, and a refresh answer needs 
   assertEquals(pickAccessToken("fresh", "seed"), "fresh");
   assertEquals(pickAccessToken(null, "seed"), "seed");
   assertEquals(pickAccessToken("  ", "seed"), "seed");
+  // MESITA-6190: a stored token past its expires_at gives way to the secret.
+  assertEquals(pickAccessToken("old", "seed", "2026-01-01T00:00:00Z", Date.parse("2026-06-01T00:00:00Z")), "seed");
+  assertEquals(pickAccessToken("old", "seed", "2026-09-01T00:00:00Z", Date.parse("2026-06-01T00:00:00Z")), "old");
   assertEquals(readRefreshAnswer({ access_token: "t2", expires_in: 5184000 }, 0), {
     accessToken: "t2",
     expiresAt: new Date(5184000 * 1000).toISOString(),

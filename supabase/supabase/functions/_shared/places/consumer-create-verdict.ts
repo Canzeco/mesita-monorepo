@@ -7,7 +7,11 @@
 //   - its main Google category must be allowed by Atlas, unless Creation's
 //     universal switch allows any;
 //   - a guest adds at most Creation's places per calendar month (Mexico City),
-//     counted as `created` opens in place_open_events.
+//     counted over the guest's own free adds (consumer-place-create: Business
+//     adds and paid adds are not the guest's allowance, MESITA-6182) as the
+//     larger of two counts: the month slots the add reserved before it spent
+//     (create-quota.ts, place_creation_attempts) and the `created` opens in
+//     place_open_events. A ledger write that fails cannot let an add through.
 // The preview still shows a place that fails; only Generate is off.
 //
 // A CODE, NOT ONLY WORDS (MESITA-5899): beside the English `message` the
@@ -137,20 +141,39 @@ export function monthStartMexicoCity(now: Date = new Date()): string {
   return new Date(Date.UTC(shifted.getUTCFullYear(), shifted.getUTCMonth(), 1, 6)).toISOString();
 }
 
-/** Places this guest added this month. A failed read counts as the limit: fail closed. */
+/** The caller of the guest's free add: place_open_events.caller. */
+export const GUEST_ADD_CALLER = "consumer-place-create";
+/** The caller of the month slot's place_creation_attempts row (apart from the
+ *  preview meter's own rows, which count previews). */
+export const MONTH_SLOT_CALLER = "consumer-place-create-month";
+
+/** Places this guest added this month with the free add (never a Business
+ *  add or a paid one). The larger of the reserved month slots and the
+ *  created lines, so a missed ledger line still counts. A failed read counts
+ *  as the limit: fail closed. */
 export async function placesAddedThisMonth(
   admin: SupabaseClient,
   consumerId: string,
   limit: number,
 ): Promise<number> {
-  const { count, error } = await admin
-    .from("place_open_events")
-    .select("id", { count: "exact", head: true })
-    .eq("consumer_id", consumerId)
-    .eq("outcome", "created")
-    .gte("created_at", monthStartMexicoCity());
-  if (error || count === null) return limit;
-  return count;
+  const since = monthStartMexicoCity();
+  const [ledger, slots] = await Promise.all([
+    admin
+      .from("place_open_events")
+      .select("id", { count: "exact", head: true })
+      .eq("consumer_id", consumerId)
+      .eq("caller", GUEST_ADD_CALLER)
+      .eq("outcome", "created")
+      .gte("created_at", since),
+    admin
+      .from("place_creation_attempts")
+      .select("id", { count: "exact", head: true })
+      .eq("consumer_id", consumerId)
+      .eq("caller", MONTH_SLOT_CALLER)
+      .gte("created_at", since),
+  ]);
+  if (ledger.error || ledger.count === null || slots.error || slots.count === null) return limit;
+  return Math.max(ledger.count, slots.count);
 }
 
 /**

@@ -3,9 +3,10 @@
 // Enrich / Update / Update Reviews counts, once the index has checked the body.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { json } from "../core/http.ts";
-import type { AuthedUser, EFEnv } from "../core/auth.ts";
-import { type ActivityKind, eventPoint } from "./place-activity.ts";
+import { failWithRequestId, json } from "../core/http.ts";
+import type { AuthedUser } from "../core/auth.ts";
+import { type ActivityKind } from "./place-activity.ts";
+import { limitTake, type LimitSubject } from "../core/limits.ts";
 import { isUuid } from "../places/place-id.ts";
 import { applyPlaceRequest } from "../places/place-requests.ts";
 import { runGooglePlaceUpdate } from "../places/admin-google-place-update.ts";
@@ -17,8 +18,6 @@ export type ActivityBody = {
   place_id?: string;
   on?: boolean;
   quiet?: boolean;
-  lat?: number;
-  lng?: number;
   anonymous_id?: string;
 };
 
@@ -29,10 +28,16 @@ const SAME_VIEW_MS = 30 * 60_000;
 /** One saved / viewed event on a Mesita place. A signed-out caller reaches
  *  here only with `viewed`. */
 export async function recordActivity(
-  ctx: { env: EFEnv; admin: SupabaseClient; user: AuthedUser | null; testGuest: boolean },
+  ctx: {
+    admin: SupabaseClient;
+    user: AuthedUser | null;
+    testGuest: boolean;
+    /** The signed-out caller's address and place, hashed (MESITA-6190); null when no address is known. */
+    viewSubject?: LimitSubject | null;
+  },
   input: { kind: ActivityKind; placeId: string; body: ActivityBody },
 ): Promise<Response> {
-  const { env, admin, user, testGuest } = ctx;
+  const { admin, user, testGuest, viewSubject } = ctx;
   const { kind, placeId, body } = input;
   if (!user) {
     // The visitor's session id (MESITA-5524): Business Views tells one
@@ -46,15 +51,24 @@ export async function recordActivity(
         .eq("place_id", placeId)
         .gt("created_at", new Date(Date.now() - SAME_VIEW_MS).toISOString())
         .limit(1);
-      if (seenError) return json({ ok: false, error: `anonymous_view: ${seenError.message}` }, 500);
+      if (seenError) return failWithRequestId("consumer-activity-track", "Couldn't record that. Try again.", seenError.message);
       if (seen && seen.length > 0) return json({ ok: true, kind, on: true, enriching: false });
+    }
+    // MESITA-6190: a signed-out view still counts (MESITA-5524), up to a
+    // limit per address and place an hour; past it nothing is inserted and the
+    // answer is the same, so a script learns nothing. A take that cannot be
+    // asked lets the view through (an open door fails open).
+    if (viewSubject) {
+      const take = await limitTake(admin, "anonymous_views_per_address_place_hour", viewSubject);
+      if (take.status === "refused") return json({ ok: true, kind, on: true, enriching: false });
+      if (take.status === "failed") console.warn(`[consumer-activity-track] ${take.error}`);
     }
     const { error } = await admin
       .from("place_events")
       .insert({ consumer_id: null, place_id: placeId, kind: "viewed", anonymous_id: anonymousId });
     if (error) {
-      const status = error.code === "23503" ? 404 : 500;
-      return json({ ok: false, error: `anonymous_view: ${error.message}` }, status);
+      if (error.code === "23503") return json({ ok: false, error: "That place isn't available" }, 404);
+      return failWithRequestId("consumer-activity-track", "Couldn't record that. Try again.", error.message);
     }
     return json({ ok: true, kind, on: true, enriching: false });
   }
@@ -64,25 +78,41 @@ export async function recordActivity(
   // only their own Saved list reads it.
   if (testGuest && kind === "viewed") return json({ ok: true, kind, on, enriching: false });
   const quiet = kind === "saved" && (testGuest || body.quiet === true);
-  const point = eventPoint(body.lat, body.lng);
 
   if (on) {
-    const { error } = await admin.from("place_activity").upsert(
-      {
-        consumer_id: consumerId,
-        place_id: placeId,
-        kind,
-        created_at: new Date().toISOString(),
-        quiet,
-        lat: point?.lat ?? null,
-        lng: point?.lng ?? null,
-      },
-      { onConflict: "consumer_id,place_id,kind" },
-    );
-    if (error) {
+    const fail = (error: { code?: string; message: string }) => {
       // 23503: the place (or the consumer row) does not exist.
-      const status = error.code === "23503" ? 404 : 500;
-      return json({ ok: false, error: `activity_upsert: ${error.message}` }, status);
+      if (error.code === "23503") return json({ ok: false, error: "That place isn't available" }, 404);
+      return failWithRequestId("consumer-activity-track", "Couldn't record that. Try again.", error.message);
+    };
+    const now = new Date().toISOString();
+    if (kind === "viewed") {
+      // A reopen moves the view forward: the feed shows the latest look.
+      const { error } = await admin.from("place_activity").upsert(
+        { consumer_id: consumerId, place_id: placeId, kind, created_at: now, quiet },
+        { onConflict: "consumer_id,place_id,kind" },
+      );
+      if (error) return fail(error);
+    } else {
+      // A like keeps its time (MESITA-6190): saving a liked place again never
+      // bumps it to the top of Social. Insert if absent; then a quiet row
+      // turned into a real tap becomes loud, now. A quiet backfill never
+      // hides a like that already shows.
+      const { error } = await admin.from("place_activity").upsert(
+        { consumer_id: consumerId, place_id: placeId, kind, created_at: now, quiet },
+        { onConflict: "consumer_id,place_id,kind", ignoreDuplicates: true },
+      );
+      if (error) return fail(error);
+      if (!quiet) {
+        const { error: loudError } = await admin
+          .from("place_activity")
+          .update({ quiet: false, created_at: now })
+          .eq("consumer_id", consumerId)
+          .eq("place_id", placeId)
+          .eq("kind", kind)
+          .eq("quiet", true);
+        if (loudError) return fail(loudError);
+      }
     }
   } else {
     const { error } = await admin
@@ -92,7 +122,7 @@ export async function recordActivity(
       .eq("place_id", placeId)
       .eq("kind", kind);
     if (error) {
-      return json({ ok: false, error: `activity_delete: ${error.message}` }, 500);
+      return failWithRequestId("consumer-activity-track", "Couldn't record that. Try again.", error.message);
     }
   }
 
@@ -107,7 +137,7 @@ export async function recordActivity(
       enriching = counted.enriching;
       if (counted.updateDue) {
         runInBackground(
-          runGooglePlaceUpdate(admin, placeId, { supabaseUrl: env.url }).then((r) => {
+          runGooglePlaceUpdate(admin, placeId, { via: "consumer-activity-track" }).then((r) => {
             if (!r.ok) {
               console.error(
                 `[consumer-activity-track] the view's Update did not run: ${r.error}`,

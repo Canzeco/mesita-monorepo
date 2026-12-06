@@ -56,7 +56,7 @@ import {
   type EnrichmentMap,
   type FunctionStateMap,
 } from "../places/schema-catalog.ts";
-import { writePlace } from "../places/place-doc.ts";
+import { swapEnrichmentMap, writePlace } from "../places/place-doc.ts";
 import { readPlaces } from "../places/place-read.ts";
 
 // Direct INSERT into place_enrichment_events (the admin feed). Best-effort: a
@@ -172,50 +172,62 @@ export async function reportCrenupSteps(
  * piece's prior state, the same accumulation rule the append-only event log
  * already gives every reader for free.
  *
+ * The write is compare-and-swap (MESITA-6176): it lands only when the stored
+ * map is still the one this merge read, so two stages stamping at once cannot
+ * drop each other's pieces; a lost race re-reads and merges again, and after
+ * MERGE_TRIES lost races the last merge is written plainly.
+ *
  * Best-effort like `reportEnrichmentStep` itself: the event log (this
  * function's caller, just above) is still the durable source of truth, so a
  * failure here degrades the read-path shortcut, not correctness — the next
  * successful write self-heals it.
  */
+const MERGE_TRIES = 4;
+
 async function mergeEnrichmentMap(
   admin: SupabaseClient,
   placeId: string,
   stamped: Partial<Record<StampableCrenupStep, StepOutcome>>,
 ): Promise<void> {
-  const { data, error: readError } = await readPlaces(admin, "enrichment", { raw: true })
-    .eq("id", placeId)
-    .maybeSingle();
-  if (readError) {
-    console.error("[crenup-report] enrichment map read:", readError.message);
-    return;
-  }
-  const current = (data?.enrichment as EnrichmentMap | null | undefined) ??
-    { functions: {}, highWater: 0, blockedAt: null };
-  // Fold legacy keys first (renamed `semantic` → `embedding`, pre-merge
-  // extras) — recomputing over a raw legacy map would rewrite a stored 10
-  // as blocked-at-Embedding the moment any other piece stamps.
-  const functions: FunctionStateMap = foldFunctionStateMap(current.functions);
-  const now = new Date().toISOString();
-  for (const [key, outcome] of Object.entries(stamped)) {
-    if (!outcome) continue;
-    // outcome.state is "completed" | "failed" — already a valid
-    // FunctionState.state, no translation needed.
-    functions[key as CrenupStep] = {
-      state: outcome.state,
-      at: now,
-      detail: outcome.detail,
+  let next: EnrichmentMap | null = null;
+  for (let attempt = 0; attempt < MERGE_TRIES; attempt++) {
+    const { data, error: readError } = await readPlaces(admin, "enrichment", { raw: true })
+      .eq("id", placeId)
+      .maybeSingle();
+    if (readError) {
+      console.error("[crenup-report] enrichment map read:", readError.message);
+      return;
+    }
+    const stored = (data?.enrichment as EnrichmentMap | null | undefined) ?? null;
+    const current = stored ?? { functions: {}, highWater: 0, blockedAt: null };
+    // Fold legacy keys first (renamed `semantic` -> `embedding`, pre-merge
+    // extras) — recomputing over a raw legacy map would rewrite a stored 10
+    // as blocked-at-Embedding the moment any other piece stamps.
+    const functions: FunctionStateMap = foldFunctionStateMap(current.functions);
+    const now = new Date().toISOString();
+    for (const [key, outcome] of Object.entries(stamped)) {
+      if (!outcome) continue;
+      // outcome.state is "completed" | "failed" — already a valid
+      // FunctionState.state, no translation needed.
+      functions[key as CrenupStep] = {
+        state: outcome.state,
+        at: now,
+        detail: outcome.detail,
+      };
+    }
+    next = {
+      functions,
+      highWater: crenupHighWaterFromMap(functions),
+      blockedAt: crenupBlockedAtFromMap(functions),
     };
+    const swap = await swapEnrichmentMap(admin, placeId, stored, next);
+    if (!swap.ok) {
+      console.error("[crenup-report] enrichment map write:", swap.error);
+      return;
+    }
+    if (swap.swapped) return;
   }
-  const next: EnrichmentMap = {
-    functions,
-    highWater: crenupHighWaterFromMap(functions),
-    blockedAt: crenupBlockedAtFromMap(functions),
-  };
-  const res = await writePlace(admin, {
-    mode: "update",
-    id: placeId,
-    patch: { enrichment: next },
-  });
+  const res = await writePlace(admin, { mode: "update", id: placeId, patch: { enrichment: next } });
   if (!res.ok) {
     console.error("[crenup-report] enrichment map write:", res.error);
   }

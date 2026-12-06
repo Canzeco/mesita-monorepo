@@ -65,6 +65,7 @@ export const GENERAL_STATE_FACTS = [
   { key: "enriching", label: "Enriching" },
   { key: "enriched", label: "Enriched" },
   { key: "disabled", label: "Disabled" },
+  { key: "deleted", label: "Deleted" },
 ] as const;
 
 /** Premier tier chip (MESITA-2925, was Boost — MESITA-2809): Premier is a
@@ -90,7 +91,7 @@ export const REVIEW_STATE_FACTS = [
 
 /** Facts where `true` is the problem: a Disabled place is switched off. The
  *  tables draw them rose when true and green when false. */
-export const BAD_WHEN_TRUE: ReadonlySet<GeneralStateKey> = new Set(["disabled"]);
+export const BAD_WHEN_TRUE: ReadonlySet<GeneralStateKey> = new Set(["disabled", "deleted"]);
 
 /** EMPTY (Pato, 2026-09-08, decision: overturns MESITA-1608's "a free place
  *  and a place that doesn't take a not-yet-live rail are not defects"):

@@ -16,7 +16,7 @@ import { checkoutLines, CREDITS_FOOTER, IN_PERSON } from "@/generated/shared/lib
 import { useLocale, useT } from "@/lib/i18n/useT";
 import i18n from "@/lib/i18n/config";
 import { guestTag } from "@/lib/i18n/date-tag";
-import { ALWAYS_SHOWN, bonusAfterSec, bonusWaitSpan, offerLockWord, offerWelcomeMissing, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords, welcomeMissingWords } from "@/generated/shared/lib/offers";
+import { ALWAYS_SHOWN, bonusAfterSec, bonusWaitSpan, offerLockWord, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords } from "@/generated/shared/lib/offers";
 import type { PlaceDetail, PlaceMoney, VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
 import { useRequireAccount } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
@@ -221,25 +221,18 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
           const words = line ? prepayRowWords(line, currency) : null;
           const fill = toneFill(OFFERS_PAGE_TONE[key]);
           const stock = stockWord(moneyBox, key);
-          // WELCOME NAMES WHAT IS MISSING (MESITA-5785, the web's): in the
-          // guest's language, and the row opens Me › Welcome.
-          const missing = offerWelcomeMissing(moneyBox, key);
-          const lock = missing ? welcomeMissingWords(missing, locale) : offerLockWord(moneyBox, key);
+          const lock = offerLockWord(moneyBox, key);
           const blocked = lock !== null;
           const on = selected === key;
           const left = blocked ? { bg: colors.bone, ink: colors.muted } : fill;
           return (
             <Pressable
               key={key}
-              accessibilityRole={missing ? "link" : "button"}
+              accessibilityRole="button"
               accessibilityLabel={blocked ? `${SHORT[key]}, ${lock}` : words ? `${SHORT[key]}, ${words.title}` : SHORT[key]}
-              accessibilityState={{ disabled: missing ? false : blocked || !line, selected: on }}
-              disabled={missing ? false : blocked || !line}
+              accessibilityState={{ disabled: blocked || !line, selected: on }}
+              disabled={blocked || !line}
               onPress={() => {
-                if (missing) {
-                  router.push("/me/welcome");
-                  return;
-                }
                 setPicked(key);
                 paidAtCheckout.current = undefined;
               }}
@@ -257,7 +250,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
                 {/* Now and in 3 h, on every voucher before the purchase (B5). */}
                 {words ? <Text style={styles.foot}>{words.split}</Text> : null}
                 {blocked ? (
-                  <Text style={[styles.foot, styles.few, missing && styles.link]} testID={missing ? "voucher-welcome-missing" : undefined}>{lock}</Text>
+                  <Text style={[styles.foot, styles.few]}>{lock}</Text>
                 ) : (
                   <>
                     {RULE[key] ? <Text style={styles.foot}>{t(RULE[key])}</Text> : null}

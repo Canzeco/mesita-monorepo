@@ -3,7 +3,7 @@
 // writer of saved_locations.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { json } from "../core/http.ts";
+import { failWithRequestId, json } from "../core/http.ts";
 import {
   fromWire,
   SAVED_LOCATION_COLUMNS,
@@ -30,7 +30,7 @@ export async function saveLocation(
       .eq("consumer_id", consumerId)
       .eq("id", id);
     if (error) {
-      return json({ ok: false, error: `saved_locations_delete: ${error.message}` }, 500);
+      return failWithRequestId("consumer-location-save", "Couldn't update your saved locations. Try again.", error.message);
     }
     return json({ ok: true });
   }
@@ -47,7 +47,7 @@ export async function saveLocation(
     .select("id")
     .eq("consumer_id", consumerId);
   if (readError) {
-    return json({ ok: false, error: `saved_locations_read: ${readError.message}` }, 500);
+    return failWithRequestId("consumer-location-save", "Couldn't update your saved locations. Try again.", readError.message);
   }
   const ids = new Set((existing ?? []).map((r: { id: string }) => r.id));
   const isNew = !ids.has(row.id);
@@ -72,9 +72,18 @@ export async function saveLocation(
     .select(SAVED_LOCATION_COLUMNS)
     .single();
   if (error) {
-    // 23503: the consumer row does not exist (a deleted account).
-    const status = error.code === "23503" ? 404 : 500;
-    return json({ ok: false, error: `saved_locations_upsert: ${error.message}` }, status);
+    // 54000: the saved_locations_cap trigger (MESITA-6172) refused a 9th pin
+    // that another save slipped in after the count above.
+    if (error.code === "54000") {
+      return json(
+        { ok: false, code: "full", error: `at most ${SAVED_LOCATIONS_MAX} saved locations` },
+        409,
+      );
+    }
+    // 23503: the consumer row does not exist (never created; a deleted
+    // account keeps its row).
+    if (error.code === "23503") return json({ ok: false, error: "No account found" }, 404);
+    return failWithRequestId("consumer-location-save", "Couldn't update your saved locations. Try again.", error.message);
   }
   return json({ ok: true, location: toWire(data as SavedLocationRow) });
 }

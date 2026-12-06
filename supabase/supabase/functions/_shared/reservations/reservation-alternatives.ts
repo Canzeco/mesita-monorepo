@@ -34,6 +34,24 @@ function padTime(t: string): string | null {
   return `${m[1].padStart(2, "0")}:${m[2]}`;
 }
 
+/** The "HH:mm" a legacy prose line names, or null. An am/pm suffix after the
+ *  time is read ("7:30 PM" is 19:30, "12 am" hour is 00); a bare time with no
+ *  suffix is 24 h. */
+export function timeFromProse(item: string): string | null {
+  const m = /\b(\d{1,2}):([0-5]\d)\b(\s*([ap])\.?\s?m\b\.?)?/i.exec(item);
+  if (!m) return null;
+  let h = Number(m[1]);
+  const mer = m[4]?.toLowerCase();
+  if (mer) {
+    if (h < 1 || h > 12) return null; // "15:00 PM": ambiguous, keep as a note
+    if (mer === "p" && h < 12) h += 12;
+    if (mer === "a" && h === 12) h = 0;
+  } else if (h > 23) {
+    return null;
+  }
+  return `${String(h).padStart(2, "0")}:${m[2]}`;
+}
+
 /**
  * Coerce whatever is stored (or whatever the agent sent) into structured
  * entries. Unparseable items survive as a `note` with no time — they still
@@ -46,10 +64,10 @@ export function normalizeAlternatives(raw: unknown): PlaceAlternative[] {
     if (typeof item === "string") {
       // Legacy prose. Pull a time out of it when there is one so old rows
       // still benefit from matching; otherwise keep it as a spoken note.
-      const t = /\b([01]?\d|2[0-3]):([0-5]\d)\b/.exec(item);
+      const t = timeFromProse(item);
       out.push(
         t
-          ? { time: `${t[1].padStart(2, "0")}:${t[2]}`, note: item.trim().slice(0, 120) }
+          ? { time: t, note: item.trim().slice(0, 120) }
           : { time: "", note: item.trim().slice(0, 120) },
       );
       continue;

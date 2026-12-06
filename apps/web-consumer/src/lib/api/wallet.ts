@@ -77,7 +77,14 @@ export type WalletBalance = {
   spendable_cents: number;
   /** What this guest can buy here now (MESITA-4262): the vouchers Home's
    *  offer button switches through. Absent before MESITA-4262 reads as none. */
-  offers?: { sell: string[]; /** MESITA-5158: Admin › Offers' preview order. */ preview_order?: string[] | null };
+  offers?: {
+    sell: string[];
+    /** MESITA-5158: Admin › Offers' preview order. */
+    preview_order?: string[] | null;
+    /** MESITA-6146: each voucher's bonus here in whole percent; the Prepay
+     *  slide reads it and shows no offer without it. */
+    voucher_pct?: Record<string, number>;
+  };
   last_at: string;
   entries: WalletEntry[];
   /** The guest added this card by hand (MESITA-3582). Absent reads as no. */

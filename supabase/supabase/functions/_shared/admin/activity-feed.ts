@@ -34,11 +34,11 @@ export async function readRecentActivity(
 
   if (feedOpensRes.error) {
     console.error("[admin-activity-summary-get] opens:", feedOpensRes.error.message);
-    return json({ ok: false, error: feedOpensRes.error.message }, 502);
+    return json({ ok: false, error: feedOpensRes.error.message }, 500);
   }
   if (feedOpsRes.error) {
     console.error("[admin-activity-summary-get] operator:", feedOpsRes.error.message);
-    return json({ ok: false, error: feedOpsRes.error.message }, 502);
+    return json({ ok: false, error: feedOpsRes.error.message }, 500);
   }
 
   const recentFeed = mergeActivityFeed(

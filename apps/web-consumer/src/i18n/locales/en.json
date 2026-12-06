@@ -164,7 +164,7 @@
     },
     "checkConnection": "Check your connection and try again.",
     "tile": {
-      "prepay": "Prepay to Get Bonus",
+      "prepay": "Prepay, get a bonus",
       "pay": "Cash, Card, or Credits",
       "seeBill": "See your bill"
     },
@@ -326,7 +326,7 @@
     "cardRefusal": {
       "sign_in": "Sign in to save a card.",
       "too_many": "You can save up to {{max}} cards. Remove one to add another.",
-      "in_use": "This card pays your Premier plan. Change it there first.",
+      "cards_failed": "Couldn't load your cards. Try again.",
       "not_found": "That card is already gone.",
       "setup_failed": "Couldn't open the card form. Try again.",
       "payments_unavailable": "Cards aren't available right now.",
@@ -344,19 +344,6 @@
       "giftLine": "A friend sends you credits for a place."
     },
     "confirmingPayment": "Confirming your payment…"
-  },
-  "welcome": {
-    "unlocks": "Finish these three to unlock the Welcome voucher at every place.",
-    "phone": "Verify your phone",
-    "instagram": "Add your Instagram",
-    "photo": "Add a profile photo",
-    "done": "Done",
-    "todo": "To do",
-    "left": "{{count}} to finish",
-    "complete": "complete",
-    "errorTitle": "Couldn't load your list",
-    "errorLine": "Check your connection and try again.",
-    "retry": "Try again"
   },
   "settings": {
     "language": "Language",
@@ -1135,7 +1122,6 @@
   },
   "me": {
     "hub": {
-      "welcome": "Three to finish",
       "profile": "Name and photo",
       "saved": "Places you liked",
       "phone": "Add and verify",
@@ -1219,10 +1205,7 @@
     "phone": {
       "line": "Optional. Only you and Mesita see it.",
       "notSet": "Not set",
-      "saveFailed": "Couldn't save your phone.",
-      "enterCode": "Enter the {{digits}}-digit code we texted you.",
-      "texted": "We texted a {{digits}}-digit code to <phone>{{phone}}</phone>.",
-      "willText": "We'll text a {{digits}}-digit code to <phone>{{phone}}</phone>."
+      "saveFailed": "Couldn't save your phone."
     },
     "settings": {
       "integrationsSub": "Calendar",

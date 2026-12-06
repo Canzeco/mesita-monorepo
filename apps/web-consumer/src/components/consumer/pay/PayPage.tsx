@@ -3,7 +3,7 @@
 import { KeptScroll } from "@/components/consumer/nav/KeptScroll";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { ChevronRight, Wallet as WalletIcon, X } from "lucide-react";
+import { ChevronRight, X } from "lucide-react";
 import { money } from "@/lib/api/wallet";
 import { cn } from "@/lib/utils";
 import { href as hrefTo } from "@/lib/routes/href";
@@ -17,7 +17,7 @@ import { useOpenBill } from "./use-open-bill";
 import { billCanCancel, pendingTicketLine, ticketClock, type GuestBill } from "@/lib/api/pay-bill";
 import { PayHeader } from "./PayHeader";
 import { PayFrameLoading } from "./PayFrameLoading";
-import { MARK_WORD, TILES } from "./PayTiles";
+import { TILES } from "./PayTiles";
 import { Tile } from "./PayTile";
 import { PlaceList, prepayPath } from "./PayPick";
 import { TicketsShortcut } from "./TicketsShortcut";
@@ -26,6 +26,8 @@ import { Screen } from "@/components/consumer/nav/Screen";
 import { PushLink } from "@/components/consumer/nav/PushLink";
 import { GiftClaimSheet } from "@/components/consumer/wallet/SendCredit";
 import { WalletSection } from "@/components/consumer/wallet/WalletSection";
+import { useWallet } from "@/components/consumer/wallet/use-wallet";
+import { PayMethodCard } from "./PayMethodCard";
 import { useLocale, useT } from "@/i18n/useT";
 
 // THE WALLET, /pay (Pato, 2026-11-24, MESITA-4846, /plan-design-review: "Build
@@ -33,10 +35,15 @@ import { useLocale, useT } from "@/i18n/useT";
 //
 //   Mesita ................................ [Tickets]
 //   Pending Tickets                  only with an open bill (MESITA-4625)
-//   [   Prepay   ] [    Pay    ]     half each; each opens its modal
-//   +--------- Credits ---------+
-//   | the Loyalty Cards          |  one black box to the bar, scrolling inside
-//   +----------------------------+
+//   [(%) Offers ] [(▦) Pay Bill ]    half each, 96px; each opens its modal
+//   Payment method   [Visa •••• 4242 ›]   one row (MESITA-6212)
+//   Credits                           the Loyalty Cards, to the bar,
+//   [ row ] [ row ] [+ Add ]          scrolling inside
+//
+// THE REDESIGN (Pato, 2026-12-06, MESITA-6212: "redesign pay page and all
+// that shit" / "Add payment method here"): the two square tiles became one
+// row of wide buttons, the payment method got its own card, and Credits is
+// a white card with its title like Pending Tickets; a black frame before.
 //
 // ONE MODAL, TWO DOORS (Pato, 2026-11-29, MESITA-5197: "Prepay and Pay must
 // be the same page, entered from two different buttons"): both tiles open
@@ -87,6 +94,8 @@ export function PayPage({
   // Its countdown runs on the server's clock (MESITA-6053).
   const { bill, skew } = useOpenBill();
 
+  // ONE WALLET READ for Credits and the Payment method card (MESITA-6212).
+  const walletState = useWallet({ withCards: true });
   const [walletReady, setWalletReady] = useState(false);
   const onWalletReady = useCallback(() => setWalletReady(true), []);
   const allReady = walletReady && bill !== undefined;
@@ -131,19 +140,17 @@ export function PayPage({
           <Tile id="prepay" onClick={() => openModal("prepay")} />
           <Tile id="pay" line={bill ? t("pay.tile.seeBill") : undefined} onClick={bill ? openQr : () => openModal("pay")} />
         </div>
-        {/* ONE BORDER, black, its title on it; 8px off every side, the tiles'
-            corners (Pato, MESITA-4848: "i don't like the credits box without
-            margin"; edge to edge before). */}
-        <section className="bg-foreground my-2 flex min-h-0 flex-1 flex-col rounded-2xl px-1.5 pb-1.5" aria-labelledby="pay-credits" data-pay-credits>
-          <h2 id="pay-credits" className={cn(MARK_WORD, "text-background flex h-12 shrink-0 items-center justify-center gap-2")}>
-            <WalletIcon className="h-5 w-5" strokeWidth={2.25} aria-hidden />
+        <PayMethodCard wallet={walletState.wallet} failed={walletState.failed} />
+        {/* CREDITS, A WHITE CARD WITH ITS TITLE (MESITA-6212), like Pending
+            Tickets and Payment method; it takes the rest of the screen and
+            scrolls inside. */}
+        <section className={cn(SECTION_CARD, "mb-2 flex min-h-0 flex-1 flex-col")} aria-labelledby="pay-credits" data-pay-credits>
+          <h2 id="pay-credits" className={cn(SECTION_TITLE, "shrink-0")}>
             Credits
           </h2>
-          <div className="bg-card text-foreground flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl">
-            <KeptScroll className="scrollbar-hide min-h-0 flex-1 overflow-y-auto overscroll-contain">
-              <WalletSection onReady={onWalletReady} />
-            </KeptScroll>
-          </div>
+          <KeptScroll className="scrollbar-thin-dark min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <WalletSection onReady={onWalletReady} state={walletState} />
+          </KeptScroll>
         </section>
       </div>
       <PlaceModal open={modal !== null} door={door} onClose={closeModal}>

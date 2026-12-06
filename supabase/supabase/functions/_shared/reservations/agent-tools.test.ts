@@ -114,7 +114,7 @@ Deno.test("spoof: get_reservation's tool takes no name", async () => {
     ((tool.config.api_schema as { request_body_schema: { properties: Record<string, unknown> } })
       .request_body_schema).properties,
   );
-  assertEquals(props, ["reference_code"]);
+  assertEquals(props, ["caller_phone", "reference_code"]);
 });
 
 // MESITA-4143: every live place phone is Google's spaced format, and the old

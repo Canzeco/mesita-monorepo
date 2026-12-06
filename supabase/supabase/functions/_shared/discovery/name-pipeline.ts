@@ -63,6 +63,7 @@ import {
   fetchTextSearch,
   LISTED_COLUMNS,
   type ListedRow,
+  MesitaLookupError,
   premierTier,
   stampGoogleAgainstCatalog,
 } from "./name-pipeline-google.ts";
@@ -89,7 +90,7 @@ export type LaneItem = {
   /** Server's answer: did we write a profile for this place? */
   enriched?: boolean;
   /** Premier (MESITA-2925): the row's paid tier, `places.boost_tier`
-   *  (0 · 1 · 2 = none · 2X · 5X); 1 or more is Premier. Absent
+   *  (0 · 1 · 2 = none · Pro · Max, factors 1·2·3); 1 or more is Premier. Absent
    *  on a Google-only row (0 on the wire). */
   premierTier?: number;
   /**
@@ -402,6 +403,10 @@ export function demoteGoogleUnderFloor(
   return { items: [...front, ...back], demoted: back.length, unknown };
 }
 
+/** The longest search text Google sees (MESITA-6175). */
+const MAX_INPUT_CHARS = 120;
+const SESSION_TOKEN_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 async function runNamePipeline(
   env: EFEnv,
   callerName: string,
@@ -445,12 +450,18 @@ async function nameLaneItems(
 
   const mode = resolveMode(args.mode);
   if (mode === null) return fail(unknownModeResponse(args.mode));
-  const input = (args.input ?? "").toString().trim();
+  // Cut at MAX_INPUT_CHARS: a paste is searched by its first words.
+  const input = (args.input ?? "").toString().trim().slice(0, MAX_INPUT_CHARS).trim();
   const sessionToken = (args.sessionToken ?? "").toString();
   if (input.length < 2) {
     return { ok: true, items: [], mode, idleSec: 0, tooShort: true };
   }
   if (!sessionToken) return fail(json({ ok: false, error: "Missing sessionToken" }, 400));
+  // The token is a client-minted UUID (Google bills a session by it): any
+  // other shape never reaches Google (MESITA-6175).
+  if (!SESSION_TOKEN_RE.test(sessionToken)) {
+    return fail(json({ ok: false, code: "bad_session_token", error: "Invalid sessionToken" }, 400));
+  }
 
   const admin = adminClient(env);
   const origin = originOf(args.lat, args.lng);
@@ -458,29 +469,39 @@ async function nameLaneItems(
   const locations = shape.locations(cfg);
   const name = shape.name(cfg);
 
-  const predictions = mode === "deep"
-    ? await runDeepSearch(
-      admin,
-      apiKey,
-      cfg.map,
-      name,
-      cfg.general,
-      input,
-      sessionToken,
-      origin,
-      locations,
-    )
-    : await runFastSearch(
-      admin,
-      apiKey,
-      cfg.map,
-      name,
-      cfg.general,
-      input,
-      sessionToken,
-      origin,
-      locations,
-    );
+  let predictions: Awaited<ReturnType<typeof runDeepSearch>>;
+  try {
+      predictions = mode === "deep"
+      ? await runDeepSearch(
+        admin,
+        apiKey,
+        cfg.map,
+        name,
+        cfg.general,
+        input,
+        sessionToken,
+        origin,
+        locations,
+      )
+      : await runFastSearch(
+        admin,
+        apiKey,
+        cfg.map,
+        name,
+        cfg.general,
+        input,
+        sessionToken,
+        origin,
+        locations,
+      );
+  } catch (err) {
+    if (!(err instanceof MesitaLookupError)) throw err;
+    return fail(json({
+      ok: false,
+      code: "mesita_lookup_failed",
+      error: "Search is unavailable right now. Try again.",
+    }, 502));
+  }
 
   // Every Google failure is a 502, rate limits included: one rule, the same
   // as reverse-geocode, and a 429 would invite automatic retries from proxies

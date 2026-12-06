@@ -18,8 +18,6 @@ export const SEEN_SHOWN = 5;
 export const SEEN_STORE_CAP = 200;
 /** How many ids a rank sends (the server reads at most 40). */
 export const SEEN_SEND_CAP = 40;
-/** Builds before MESITA-5170 sent only ids shown this many times. */
-export const SEEN_OFTEN = 3;
 
 export type SeenCounts = Record<string, number>;
 
@@ -43,16 +41,6 @@ export function bumpSeen(prev: Readonly<SeenCounts>, ids: readonly string[]): Se
 /** The ids to send with `seenV: 2`: shown at least once, most recent first. */
 export function recentSeen(counts: Readonly<SeenCounts>): string[] {
   return Object.keys(counts).reverse().slice(0, SEEN_SEND_CAP);
-}
-
-/** The ids shown at least SEEN_OFTEN times, most-shown first, capped (the
- *  list builds before MESITA-5170 sent). */
-export function oftenSeen(counts: Readonly<SeenCounts>): string[] {
-  return Object.entries(counts)
-    .filter(([, n]) => n >= SEEN_OFTEN)
-    .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
-    .slice(0, SEEN_SEND_CAP)
-    .map(([id]) => id);
 }
 
 /** Stored counts from any JSON value; anything malformed reads as none. */

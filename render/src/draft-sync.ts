@@ -29,7 +29,8 @@ export async function fetchDraftSync(
           Authorization: `Bearer ${writeKey}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(links),
+        // The spine already read the rating and count from Details.
+        body: JSON.stringify({ ...links, skipGoogleSummary: true }),
         signal: deadline(SYNC_TIMEOUT_MS),
       },
     );

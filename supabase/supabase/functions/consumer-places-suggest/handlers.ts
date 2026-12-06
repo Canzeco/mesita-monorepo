@@ -5,7 +5,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../_shared/core/http.ts";
-import { loadEnrichmentConfig } from "../_shared/enrich/enrichment-config.ts";
+import { loadEnrichmentConfigStrict } from "../_shared/enrich/enrichment-config.ts";
 import { previewAddVerdict } from "../_shared/places/consumer-create-verdict.ts";
 import { consumePreviewQuota } from "../_shared/places/create-quota.ts";
 import {
@@ -58,7 +58,7 @@ export async function runPlacePreview(
   // MESITA-5180 (M3): a signed-in guest's preview is one Google Details call
   // before any payment, so it counts against the 24 h preview meter
   // (create-quota.ts), whatever its verdict. Adds have their own daily limit.
-  const config = await loadEnrichmentConfig(admin);
+  const config = await loadEnrichmentConfigStrict(admin);
   if (consumerId) {
     const quota = await consumePreviewQuota(
       admin,

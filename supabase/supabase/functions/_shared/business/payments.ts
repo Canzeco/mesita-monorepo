@@ -90,8 +90,10 @@ export type OfferSwitchKey = (typeof OFFER_SWITCH_KEYS)[number];
 export function isOfferSwitchKey(v: unknown): v is OfferSwitchKey {
   return typeof v === "string" && (OFFER_SWITCH_KEYS as readonly string[]).includes(v);
 }
-/** The four voucher switches; `prepayments` is On exactly while one is. */
-export const SELLING_VOUCHER_KEYS = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"] as const;
+/** The voucher switches that sell; `prepayments` is On exactly while one is.
+ *  MESITA-6212: Welcome is off sale for the MVP, so its stored switch
+ *  neither keeps Prepayments on nor counts as an offer. */
+export const SELLING_VOUCHER_KEYS = ["voucher_200", "voucher_1000", "voucher_5000"] as const;
 
 export function isPaymentKey(v: unknown): v is PaymentKey {
   return typeof v === "string" && (PAYMENT_KEYS as readonly string[]).includes(v);
@@ -507,7 +509,10 @@ export async function withVouchersUpTo<T extends { id: string }>(
     const credits = settings.get(p.id)?.loyalty_cards === true;
     const cashback = cashbackOffer(credits ? all : undefined);
     const bonus = voucherBonusFrom(all, prices);
-    const voucher_pct = Object.fromEntries(sell.map((k) => [k, Math.floor(voucherBonusBps(k, bonus) / 100)]));
+    // ONE ROUNDED PERCENT (MESITA-6146): the place screen's row rounds a catalog
+    // line's bonus over its price, so a floor here read 12% on Home where the
+    // place screen read 13% for 12.5%. Both round.
+    const voucher_pct = Object.fromEntries(sell.map((k) => [k, Math.round(voucherBonusBps(k, bonus) / 100)]));
     return {
       ...p,
       vouchers_up_to_pct: vouchersUpToPct(sell, bonus),

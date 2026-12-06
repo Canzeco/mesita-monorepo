@@ -4,7 +4,7 @@
 
 import type { RewardsSection } from "../rewards-section";
 import { PREVIEW_ORDER, type MoneyVoucherKey, type VoucherReason } from "../money-state";
-import { WELCOME_REQUIREMENTS, type VoucherCatalogLine, type WelcomeRequirement } from "../place-detail";
+import type { VoucherCatalogLine } from "../place-detail";
 import { placeProfileWord, type PlaceProfileCatalogKey } from "../i18n/catalog";
 import { DEFAULT_CURRENCY, moneyLabel, timeOfDay } from "./money";
 
@@ -44,24 +44,9 @@ export type OfferSlide = {
  *  money read both fit. */
 export type OfferInput = {
   sell: readonly string[];
-  /** MESITA-4702: the place's highest cashback line in percent; absent or
-   *  null = no cashback earned there (Loyalty Cards Off, every line Off). */
-  cashback_pct?: number | null;
-  /** Every cashback line is the same rate: the slide drops "Up to". */
-  cashback_flat?: boolean;
-  /** A list row's lines in whole percent (null = that line gives nothing),
-   *  for the range (MESITA-5093). */
-  welcome_pct?: number | null;
-  returning_pct?: number | null;
-  /** The place screen's money read carries the lines themselves (PlaceMoney). */
-  cashback?: {
-    welcome_bps: number;
-    returning_bps: number;
-    /** The line this guest's next bill falls in (null signed out). */
-    line?: "welcome" | "returning" | null;
-  } | null;
-  /** MESITA-4764: each voucher's bonus at this place in whole percent (a
-   *  list row's field, the owner's pick); absent reads STANDARD_BONUS. */
+  /** MESITA-4764: each voucher's bonus at this place in whole percent, the
+   *  server's one rounded number (a list row's field, the owner's pick); a
+   *  voucher with none reads 0 and shows no bonus. */
   voucher_pct?: Partial<Record<string, number>> | null;
   /** MESITA-5134: the server's one flag for Prepay (offers on, Stripe
    *  charging, under the credits limit). False: no Prepay offer anywhere.
@@ -81,7 +66,7 @@ export function previewVoucherOf(
   o: Pick<OfferInput, "sell" | "vouchers_on_sale" | "preview_order"> | null | undefined,
 ): MoneyVoucherKey | null {
   if (!o || !prepayOnSale(o)) return null;
-  return previewOrder(o.preview_order).find((k) => o.sell.includes(k)) ?? null;
+  return previewOrder(o.preview_order).find((k) => !RETIRED_VOUCHERS.includes(k) && o.sell.includes(k)) ?? null;
 }
 
 /** THE PREVIEW ORDER (Pato, 2026-11-28, MESITA-5158: "first the welcome if
@@ -106,7 +91,13 @@ export function previewOrder(order: readonly string[] | null | undefined): Money
  *  can't buy is a locked tile with offerLockWord, never a missing one.
  *  Reverses MESITA-4603's "hide what the place doesn't
  *  offer". */
-export const ALWAYS_SHOWN: readonly MoneyVoucherKey[] = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"];
+// WELCOME IS GONE FOR THE MVP (Pato, 2026-12-06, MESITA-6212: "Remove
+// Welcome Discount from all the app"): three packs, Small · Medium · Big.
+export const ALWAYS_SHOWN: readonly MoneyVoucherKey[] = ["voucher_200", "voucher_1000", "voucher_5000"];
+
+/** A voucher no guest surface shows or sells (MESITA-6212). The key stays in
+ *  the catalog types for historic purchases only. */
+export const RETIRED_VOUCHERS: readonly string[] = ["voucher_welcome"];
 
 /** The money read an offer's lock needs (PlaceMoney's fields). */
 export type OfferLockInput = {
@@ -115,8 +106,6 @@ export type OfferLockInput = {
   vouchers_on_sale?: boolean | null;
   vouchers_paused?: "off" | "stripe" | "paused" | "no_line" | "limit" | null;
   stock?: Partial<Record<string, { state: "plenty" | "sold_out" }>> | null;
-  /** MESITA-5746: Welcome's requirements this guest lacks (the server's). */
-  welcome_missing?: readonly string[] | null;
 };
 
 /** ONE LABEL PER GREY VOUCHER (Pato, 2026-12-04, Genesis B2 point 5,
@@ -148,47 +137,7 @@ export function offerLockWord(m: OfferLockInput | null | undefined, key: MoneyVo
   const reason = m.unavailable[key];
   if (reason === "used" || reason === "off") return offerReasonWord(reason, locale);
   if (m.vouchers_paused === "paused" || m.vouchers_paused === "stripe") return offerReasonWord("paused", locale);
-  // MESITA-5785: Welcome names what the guest still lacks.
-  const missing = offerWelcomeMissing(m, key);
-  if (missing) return welcomeMissingWords(missing, locale ?? "en");
   return offerReasonWord(reason, locale);
-}
-
-/** WELCOME SAYS WHAT IS MISSING (Pato, 2026-12-04, Genesis C3 and B2 point 8,
- *  MESITA-5785: "when requirements are missing, the Welcome card … is gray
- *  and names what is missing, with a link straight to the Welcome list"):
- *  the requirements the server lists for this guest, in the fixed order,
- *  when Welcome is locked for that reason alone; null otherwise (on sale,
- *  sold out, paused, no credit line, already had, signed out). The server
- *  decides; this only reads its answer. */
-export function offerWelcomeMissing(m: OfferLockInput | null | undefined, key: MoneyVoucherKey): WelcomeRequirement[] | null {
-  if (!m || key !== "voucher_welcome") return null;
-  if (m.vouchers_on_sale === false || m.stock?.[key]?.state === "sold_out" || m.sell.includes(key)) return null;
-  if (m.unavailable[key] !== "requirements_missing") return null;
-  if (m.vouchers_paused === "paused" || m.vouchers_paused === "stripe") return null;
-  const listed = m.welcome_missing ?? [];
-  const missing = WELCOME_REQUIREMENTS.filter((r) => listed.includes(r));
-  return missing.length > 0 ? missing : null;
-}
-
-const NEEDS_WORD: Record<WelcomeRequirement, PlaceProfileCatalogKey> = {
-  phone: "welcomeNeedsPhone",
-  instagram: "welcomeNeedsInstagram",
-  photo: "welcomeNeedsPhoto",
-};
-
-/** "Verify your phone and add a photo to unlock", in the guest's language
- *  (en, es-MX, pt-BR; anything else reads English): one phrase per missing
- *  requirement, the last two joined by "and", commas before. Null with
- *  nothing to name. */
-export function welcomeMissingWords(missing: readonly WelcomeRequirement[] | null | undefined, locale: string | null | undefined): string | null {
-  const items = WELCOME_REQUIREMENTS.filter((r) => missing?.includes(r));
-  if (items.length === 0) return null;
-  const word = (k: PlaceProfileCatalogKey) => placeProfileWord(locale, k);
-  const phrases = items.map((r) => word(NEEDS_WORD[r]));
-  const list = phrases.length === 1 ? phrases[0] : `${phrases.slice(0, -1).join(", ")} ${word("listAnd")} ${phrases[phrases.length - 1]}`;
-  const sentence = word("welcomeUnlock").replace("{items}", list);
-  return sentence.charAt(0).toUpperCase() + sentence.slice(1);
 }
 
 /** Prepay is on sale here: the server's flag when it sent one, else `sell`. */
@@ -263,9 +212,6 @@ export const OFFERS_PAGE_TONE: Record<MoneyVoucherKey, string> = {
   ...VOUCHER_TONE,
   voucher_welcome: "bg-[#2DD4BF] text-neutral-950",
 };
-/** Pay Bill's green, the same as Prepay's (MESITA-5145). Cashback is off in
- *  the MVP; old receipts still read this for their cashback line. */
-export const CASHBACK_TONE = GREEN;
 // THE WORDS (Pato, 2026-11-17, MESITA-4219): Classic, the best standard
 // voucher, leads; every pill reads "+N% Bonus" on every screen (the "+"
 // back, MESITA-4221). Prepay led with "+N%" before.
@@ -274,51 +220,31 @@ export const CASHBACK_TONE = GREEN;
 // a green Pay slide where a bill earns cashback, then the blue Prepay slide.
 // CASHBACK OFF IN THE MVP (Pato, 2026-11-28, MESITA-5145: "keep cashback out
 // of the MVP; focus on prepayments"): no Pay slide on any live surface.
-const OFFER_SLIDES: OfferSlide[] = [
-  // The best standard voucher on sale (offerSlides picks it).
-  // "Prepay" on the previews since MESITA-4255 (Pato: "instead of classic use
-  // the word prepay. its just clearer"); the Offers page keeps its "Classic
-  // Offers" and "Special Offers" panels.
-  { key: "prepay", lead: "Prepay", pill: "", pillShort: "", short: "Prepay", spoken: "Prepay", section: "prepayment", tone: GREEN },
-  // No Welcome voucher slide since MESITA-4698: Welcome is a cashback line.
-];
+// The one slide: the best standard voucher on sale (offerSlides fills it).
+// "Prepay" on the previews since MESITA-4255 (Pato: "instead of classic use
+// the word prepay. its just clearer"); the Offers page keeps its "Classic
+// Offers" and "Special Offers" panels.
+const PREPAY_SLIDE: OfferSlide = { key: "prepay", lead: "Prepay", pill: "", pillShort: "", short: "Prepay", spoken: "Prepay", section: "prepayment", tone: GREEN };
 
-/** The vouchers' default bonuses: ONE PACKAGE FOR EVERY PLACE (MESITA-5134,
- *  the `cashback_defaults` seed and the server's fallback catalog): Small
- *  +10%, Medium +15%, Big +50%, Welcome +50%. Mesita changes them in Admin
- *  for every place at once; a row's `voucher_pct` carries the live ones. */
-export const STANDARD_BONUS: Record<string, number> = {
-  voucher_200: 10,
-  voucher_1000: 15,
-  voucher_5000: 50,
-  // Welcome, a guest's first Small at each place. Last, so a size wins a
-  // tie for the lead voucher.
-  voucher_welcome: 50,
-};
-
-/** A voucher's bonus at this place in whole percent: the row's number, else
- *  the package default. */
+/** A voucher's bonus at this place in whole percent: the server's one
+ *  rounded number (`voucher_pct`), 0 when it sent none. Home, Search and the
+ *  place screen's row read the same number, so a place never shows 12% in one
+ *  and 13% in the other. */
 export function voucherPct(offers: Pick<OfferInput, "voucher_pct"> | null | undefined, key: string): number {
-  return offers?.voucher_pct?.[key] ?? STANDARD_BONUS[key] ?? 0;
+  return offers?.voucher_pct?.[key] ?? 0;
 }
 
 /** The place's slides, in the fixed order; none = nothing to show. */
 export function offerSlides(offers: OfferInput | null | undefined): OfferSlide[] {
   if (!offers) return [];
-  const sell = new Set(prepayOnSale(offers) ? offers.sell : []);
   // ONE VOUCHER (MESITA-5134): the preview's, Welcome → Medium → Small → Big.
   const lead = previewVoucherOf(offers);
-  const top: [string, number] | null = lead ? [lead, voucherPct(offers, lead)] : null;
-  return OFFER_SLIDES.flatMap((s): OfferSlide[] => {
-    if (s.key === "prepay") {
-      if (!top || top[1] <= 0) return [];
-      // ONE BONUS, NOT A RANGE (MESITA-5134; the range of MESITA-5093 went):
-      // the preview voucher's.
-      const words = `+${top[1]}% Bonus`;
-      return [{ ...s, pill: words, pillShort: words, stacked: { top: `Prepay +${top[1]}%`, under: "Bonus" }, spoken: `Prepay, ${words.toLowerCase()}`, bonus: top[1], voucher: top[0] }];
-    }
-    return sell.has(s.key) ? [s] : [];
-  });
+  const pct = lead ? voucherPct(offers, lead) : 0;
+  if (!lead || pct <= 0) return [];
+  // ONE BONUS, NOT A RANGE (MESITA-5134; the range of MESITA-5093 went):
+  // the preview voucher's.
+  const words = `+${pct}% Bonus`;
+  return [{ ...PREPAY_SLIDE, pill: words, pillShort: words, stacked: { top: `Prepay +${pct}%`, under: "Bonus" }, spoken: `Prepay, ${words.toLowerCase()}`, bonus: pct, voucher: lead }];
 }
 
 /** What a screen reader hears: every offer, once. */
@@ -356,12 +282,15 @@ export function rowOfferSlides(
   // never a price worked out from its key name (voucher_200 sells MX$100,
   // voucher_5000 MX$10,000).
   if (!prepayOnSale(offers)) return out;
-  const sell = offers.sell.includes("voucher_welcome") ? offers.sell.filter((k) => k !== "voucher_200") : offers.sell;
+  const sell = offers.sell.filter((k) => !RETIRED_VOUCHERS.includes(k));
   const vouchers = previewOrder(offers.preview_order)
     .filter((k) => sell.includes(k))
     .flatMap((key) => {
       const line = offers.catalog?.[key];
       if (!line || line.price_cents <= 0) return [];
+      // The same ROUNDED whole percent the list row's `voucher_pct` carries
+      // (the server rounds it too, MESITA-6146): Home and the place screen
+      // never read two different numbers for one voucher.
       return [{ key, price: line.price_cents, pct: Math.round((line.bonus_cents / line.price_cents) * 100) }];
     })
     .filter((v) => v.pct > 0);
@@ -382,11 +311,13 @@ export function rowOfferSlides(
 export const BONUS_WAIT_SEC_DEFAULT = 3 * 60 * 60;
 
 /** The bonus wait every screen says, in whole seconds: `bonus_after_sec`
- *  (3 hours when absent) rounded, never below 0. A screen that picks
- *  between "lands in …" and "now" asks this, never the raw value, so a wait
- *  under half a second reads "now" and not "lands now" (MESITA-5937). */
+ *  (3 hours when absent) rounded, never below 0, and 0 for any wait under a
+ *  minute. A screen that picks between "lands in …" and "now" asks this,
+ *  never the raw value, so a wait under a minute reads "now" and not "lands
+ *  now" or "in 0m" (MESITA-5937). */
 export function bonusWaitSec(sec: number | null | undefined): number {
-  return Math.max(0, Math.round(sec ?? BONUS_WAIT_SEC_DEFAULT));
+  const s = Math.max(0, Math.round(sec ?? BONUS_WAIT_SEC_DEFAULT));
+  return s < 60 ? 0 : s;
 }
 
 /** "in 3 hours", "in 90 minutes", "now", in the guest's language
@@ -448,8 +379,7 @@ export function bonusWaitRow(sec: number | null | undefined, locale?: string | n
  *  2026-11-30, MESITA-5291: "Pay X, Get Y+Z (title) · Get Y like rn · Get Z
  *  in 3h". The title is ALWAYS "Pay X · Get Y", Y the whole credit (Pato,
  *  2026-11-30, MESITA-5333: "must ALWAYS BE pay X, get Y. not Get X + Z, is
- *  clearer"); the two lines under it split Y and say when each part arrives. Whole amounts, no cents, no
- *  MX. `later` is null with no bonus. Web and phone read the same words.
+ *  clearer"); the two lines under it split Y and say when each part arrives. Whole amounts, no cents. `later` is null with no bonus. Web and phone read the same words.
  *  `split` reads in the guest's language (MESITA-5923); the Pay and Get
  *  words stay English. */
 export function prepayRowWords(
@@ -474,7 +404,7 @@ export function prepayRowWords(
   const bonus = line.bonus_cents > 0;
   const wait = bonusWaitShort(bonusAfterSec(line));
   const pay = `Pay ${whole(line.price_cents)}`;
-  const get = `Get ${whole(line.price_cents + Math.max(0, line.bonus_cents))}`;
+  const get = `Get ${whole(line.credit_cents)}`;
   const nowPart = placeProfileWord(locale, "splitNow", { amount: whole(line.price_cents) });
   return {
     title: `${pay} · ${get}`,
@@ -531,19 +461,6 @@ export function bonusLandsWords(
     ? placeProfileWord(opts.locale, "bonusLanded", { amount })
     : placeProfileWord(opts.locale, "bonusLandsAt", { amount, time: placeClock(landsAt, opts.timeZone) });
   return opts.more ? `${base} · ${placeProfileWord(opts.locale, "bonusMorePending")}` : base;
-}
-
-/** The Prepay receipt: "MX$1,000 ready now. +MX$150 lands at 18:40." */
-export function prepayReceiptWords(
-  paidCents: number,
-  bonusCents: number,
-  currency: string,
-  bonusAt: string | null | undefined,
-  opts: { timeZone?: string | null; now?: Date; locale?: string | null } = {},
-): string {
-  const ready = placeProfileWord(opts.locale, "receiptReady", { amount: moneyLabel(paidCents, currency) });
-  if (bonusCents <= 0) return ready;
-  return `${ready} ${bonusLandsWords(bonusCents, currency, bonusAt, opts)}.`;
 }
 
 /** One part of a voucher ticket: its amount and the few words that say

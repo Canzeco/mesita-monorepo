@@ -10,6 +10,7 @@ import { setPaymentSwitch } from "./payment-switch.ts";
 import { setAdminOffers } from "./admin-offers.ts";
 import { isPaymentKey, settingsFromRow } from "./payments.ts";
 import { billRefusal, payBillOff, payBillOffBy, readPayBillOff } from "../bills/pay-bill.ts";
+import { SEEDED } from "./credit-account-terms.fixtures.ts";
 import { type FakeOp, fakeAdmin, type FakeResult } from "../testing/fake-admin.ts";
 
 const PLACE = "00000000-0000-4000-8000-0000000a5605";
@@ -35,6 +36,8 @@ function db(rows: Record<string, Record<string, unknown>> = { [PLACE]: { ...ROW 
     table: (op: FakeOp): FakeResult => {
       const id = op.filters.place_id as string | undefined;
       if (op.table === "places") return { data: { id: op.filters.id } };
+      // The newest stored credits agreement text (readCurrentTerms).
+      if (op.table === "credit_account_terms") return { data: SEEDED };
       if (op.table !== "place_settings") return { data: null };
       if (op.kind === "update") {
         if (!id || !rows[id]) return { data: [] };
@@ -176,4 +179,22 @@ Deno.test("the door asks the gate before pay_bill_open runs", async () => {
   const open = src.indexOf('"pay_bill_open"');
   assertEquals(gate > 0 && open > gate, true);
   assertEquals(src.includes('billRefusal({ code: "pay_off" })'), true);
+});
+
+Deno.test("Accept Stripe Payments Off while an offer is on: 409 offers_on and the row is unchanged", async () => {
+  const d = db();
+  const before = { ...d.rows[PLACE] };
+  const r = await set(d, "stripe_payments", false);
+  assertEquals([r.status, (await r.json()).code], [409, "offers_on"]);
+  assertEquals(d.rows[PLACE], before);
+  assertEquals(d.ops.filter((o) => o.table === "place_settings" && o.kind !== "select").length, 0);
+});
+
+Deno.test("an offer switch On with no signed agreement or no charging account: 409 and no write", async () => {
+  // No contract row, no account row: the agreement is asked first.
+  const d = db();
+  const r = await set(d, "voucher_1000", true);
+  assertEquals(r.status, 409);
+  assertEquals(d.ops.filter((o) => o.table === "place_settings" && o.kind !== "select").length, 0);
+  assertEquals(d.rows[PLACE].voucher_1000, false);
 });

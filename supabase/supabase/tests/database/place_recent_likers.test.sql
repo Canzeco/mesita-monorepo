@@ -9,7 +9,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(9);
+select plan(11);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000b5226'), ('00000000-0000-4000-8000-0000000c5226'),
@@ -65,6 +65,25 @@ select is(
   'the total counts every shown liker'
 );
 
+-- MESITA-6190: blocks work both ways in the likes bar for a signed-in viewer.
+-- Eli blocked Ana; Cata blocked Eli. Of the stored three (Ana, Beto, Cata)
+-- only Beto stays for Eli; with no viewer the three stay.
+insert into public.social_blocks (consumer_id, blocked_id) values
+  ('00000000-0000-4000-8000-0000000f5226', '00000000-0000-4000-8000-0000000b5226'),
+  ('00000000-0000-4000-8000-0000000d5226', '00000000-0000-4000-8000-0000000f5226');
+select is(
+  (select count(*)::int from public.place_recent_likers(array['00000000-0000-4000-8000-000000005226']::uuid[], 3, '00000000-0000-4000-8000-0000000f5226')),
+  1,
+  'a viewer never sees a member they blocked, nor one who blocked them'
+);
+select is(
+  (select count(*)::int from public.place_recent_likers(array['00000000-0000-4000-8000-000000005226']::uuid[])),
+  3,
+  'with no viewer the likes bar is unchanged'
+);
+delete from public.social_blocks
+ where consumer_id in ('00000000-0000-4000-8000-0000000f5226', '00000000-0000-4000-8000-0000000d5226');
+
 update public.consumers set social_private = true where id = '00000000-0000-4000-8000-0000000b5226';
 update public.consumers set birth_year = extract(year from now() at time zone 'utc')::int - 17
  where id = '00000000-0000-4000-8000-0000000c5226';
@@ -89,9 +108,9 @@ select ok(
   'no consumer id, no last name and no follower count leave'
 );
 select ok(
-  not has_function_privilege('anon', 'public.place_recent_likers(uuid[], integer)', 'execute')
-    and not has_function_privilege('authenticated', 'public.place_recent_likers(uuid[], integer)', 'execute')
-    and has_function_privilege('service_role', 'public.place_recent_likers(uuid[], integer)', 'execute'),
+  not has_function_privilege('anon', 'public.place_recent_likers(uuid[], integer, uuid)', 'execute')
+    and not has_function_privilege('authenticated', 'public.place_recent_likers(uuid[], integer, uuid)', 'execute')
+    and has_function_privilege('service_role', 'public.place_recent_likers(uuid[], integer, uuid)', 'execute'),
   'service_role only'
 );
 

@@ -15,6 +15,7 @@ import { PLACE_BUTTON_CLASS } from "../../lib/ui";
 
 import { GoogleMapsMark } from "../BrandLogos";
 import { Box } from "./box";
+import { CHANNEL_UBER_BADGE } from "../../lib/channel-icons";
 
 const noSubscribe = () => () => {};
 
@@ -118,7 +119,7 @@ export function LocationBox({
           {/* decision: Pato — Uber badge = black bg + white letters */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/channels/uber-badge.svg"
+            src={CHANNEL_UBER_BADGE}
             alt=""
             aria-hidden
             className="h-4 w-auto shrink-0"

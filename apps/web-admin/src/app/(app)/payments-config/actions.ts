@@ -108,13 +108,15 @@ export type BillOfferStats = {
   /** Fewer than half the leftovers came back: Pato reviews the box and tiers. */
   review: boolean;
   oldest_purchase_at: string | null;
+  /** A read hit its ceiling: every count is a floor, not exact. */
+  capped: boolean;
 };
 
 export async function getBillOfferStats(): Promise<ActionResult<{ stats: BillOfferStats }>> {
   // The door answers { ok, stats: { window_days, shown, not_now, bought,
   // net_cost_bps, net_cost_n, follow_through_bps, follow_through_n, review,
   // oldest_purchase_at } }: shares in basis points, never money.
-  const r = await efInvoke<{ stats?: Record<string, unknown> }>("admin-bill-offer-stats-get", {});
+  const r = await efInvoke<{ stats?: Record<string, unknown>; capped?: boolean }>("admin-bill-offer-stats-get", {});
   if (!r.ok) return { ok: false, error: r.error };
   const d = r.data?.stats ?? {};
   const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
@@ -131,6 +133,7 @@ export async function getBillOfferStats(): Promise<ActionResult<{ stats: BillOff
       leftover_share: share(d.follow_through_bps, d.follow_through_n),
       review: d.review === true,
       oldest_purchase_at: typeof d.oldest_purchase_at === "string" ? d.oldest_purchase_at : null,
+      capped: r.data?.capped === true,
     },
   };
 }
@@ -273,7 +276,7 @@ export type VoucherPurchaseRow = {
   currency: string;
   paid_at: string;
 };
-export type VoucherSales = { window_weeks: number; weeks: VoucherSalesWeek[]; disputes: VoucherDispute[]; purchases: VoucherPurchaseRow[] };
+export type VoucherSales = { /** The read hit its ceiling: every count is a floor. */ capped: boolean; window_weeks: number; weeks: VoucherSalesWeek[]; disputes: VoucherDispute[]; purchases: VoucherPurchaseRow[] };
 
 /** A voucher purchase's ticket as Mesita staff see it (MESITA-5603): the
  *  owner's Monitor breakdown, built by the same server code, plus Stripe's
@@ -376,7 +379,7 @@ export async function getVoucherSales(): Promise<ActionResult<VoucherSales>> {
     currency: String(p.currency ?? "mxn").toUpperCase(),
     paid_at: String(p.paid_at ?? ""),
   }));
-  return { ok: true, window_weeks: typeof d.window_weeks === "number" ? d.window_weeks : 12, weeks, disputes, purchases };
+  return { ok: true, capped: d.capped === true, window_weeks: typeof d.window_weeks === "number" ? d.window_weeks : 12, weeks, disputes, purchases };
 }
 
 function sizeOf(v: unknown): VoucherSize | null {

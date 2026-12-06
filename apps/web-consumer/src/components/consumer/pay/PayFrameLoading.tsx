@@ -4,9 +4,9 @@ import { PayBillLoading } from "./PayBillLoading";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { PayHeader } from "./PayHeader";
 import { TicketsShortcut } from "./TicketsShortcut";
-import { MARK_WORD } from "./PayTiles";
 import { Tile } from "./PayTile";
-import { Wallet as WalletIcon } from "lucide-react";
+import { PayMethodCardLoading } from "./PayMethodCard";
+import { SECTION_CARD, SECTION_TITLE } from "./pay-sections";
 import { cn } from "@/lib/utils";
 
 /** A Pay screen's frame while it loads: the title in place, the body in
@@ -24,17 +24,15 @@ export function PayFrameLoading({ body = "list" }: { body?: "list" | "bill" | "p
           <Tile id="prepay" />
           <Tile id="pay" />
         </div>
-        <div className="bg-foreground my-2 flex min-h-0 flex-1 flex-col rounded-2xl px-1.5 pb-1.5">
-          <p className={cn(MARK_WORD, "text-background flex h-12 shrink-0 items-center justify-center gap-2")} aria-hidden>
-            <WalletIcon className="h-5 w-5" strokeWidth={2.25} />
+        <PayMethodCardLoading />
+        <div className={cn(SECTION_CARD, "mb-2 flex min-h-0 flex-1 flex-col")}>
+          <p className={cn(SECTION_TITLE, "shrink-0")} aria-hidden>
             Credits
           </p>
-          <div className="bg-card min-h-0 flex-1 overflow-hidden rounded-xl">
-            <div className="flex flex-col gap-2 p-2">
-              <Skeleton className="h-14 w-full rounded-xl" aria-hidden />
-              <Skeleton className="h-14 w-full rounded-xl" aria-hidden />
-              <Skeleton className="h-14 w-full rounded-xl" aria-hidden />
-            </div>
+          <div className="flex flex-col gap-2 p-2">
+            <Skeleton className="h-14 w-full rounded-xl" aria-hidden />
+            <Skeleton className="h-14 w-full rounded-xl" aria-hidden />
+            <Skeleton className="h-14 w-full rounded-xl" aria-hidden />
           </div>
         </div>
       </div>
