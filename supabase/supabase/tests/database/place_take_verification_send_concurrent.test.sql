@@ -86,9 +86,12 @@ end $$;
 select plan(4);
 
 -- ── The fixtures, committed ──
-insert into public.places (id, slug, status, content_status, currency, name) values
-  ('00000000-0000-4000-8000-000000016202', 'mesita-6202-send-a', 'active', 'generating', 'MXN', 'Send Probe A'),
-  ('00000000-0000-4000-8000-000000026202', 'mesita-6202-send-b', 'active', 'generating', 'MXN', 'Send Probe B');
+-- Each guest asks at a pair of places of their own (a and b), so a place's
+-- cap of 3 is never the limit under test.
+create function pg_temp.place_a(p_n integer) returns uuid language sql as $$
+  select ('00000000-0000-4000-8000-00000' || (200 + p_n)::text || '6202')::uuid; $$;
+create function pg_temp.place_b(p_n integer) returns uuid language sql as $$
+  select ('00000000-0000-4000-8000-00000' || (300 + p_n)::text || '6202')::uuid; $$;
 
 create function pg_temp.guest(p_n integer) returns uuid language sql as $$
   select ('00000000-0000-4000-8000-0000' || (9000 + p_n)::text || '6202')::uuid; $$;
@@ -103,6 +106,9 @@ begin
   insert into public.consumers (id, first_name) values (g, 'Guest') on conflict do nothing;
   insert into public.places (id, slug, status, content_status, currency, name)
   values (o, 'mesita-6202-old-' || p_n, 'active', 'generating', 'MXN', 'Old ' || p_n);
+  insert into public.places (id, slug, status, content_status, currency, name) values
+    (pg_temp.place_a(p_n), 'mesita-6202-send-a' || p_n, 'active', 'generating', 'MXN', 'Send A ' || p_n),
+    (pg_temp.place_b(p_n), 'mesita-6202-send-b' || p_n, 'active', 'generating', 'MXN', 'Send B ' || p_n);
   insert into public.place_verification_sends (place_id, consumer_id, channel, sent_at)
   select o, g, 'sms', now() - interval '1 hour' from generate_series(1, 4);
 end $$;
@@ -145,7 +151,7 @@ exception when others then
   perform pg_temp.hang_up();
   return jsonb_build_object('error', sqlerrm);
 end $$;
-create function pg_temp.send(p_n integer, p_place text) returns text language sql as $$
+create function pg_temp.send(p_n integer, p_place uuid) returns text language sql as $$
   select format('select public.place_take_verification_send(%L, %L, ''sms'')', p_place, pg_temp.guest(p_n)); $$;
 
 -- ── Eight guests, each asking at both places at the same moment ──
@@ -154,8 +160,8 @@ insert into f (n) select g from generate_series(1, 8) g;
 select pg_temp.spent(n) from f;
 
 update f set r = pg_temp.at_once(
-  pg_temp.send(n, '00000000-0000-4000-8000-000000016202'),
-  pg_temp.send(n, '00000000-0000-4000-8000-000000026202'),
+  pg_temp.send(n, pg_temp.place_a(n)),
+  pg_temp.send(n, pg_temp.place_b(n)),
   n % 2 = 0);
 
 select is((select string_agg(distinct r->>'error', ' · ') from f), null,
