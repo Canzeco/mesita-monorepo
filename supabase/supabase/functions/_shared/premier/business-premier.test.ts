@@ -161,14 +161,14 @@ async function read(w: ReturnType<typeof world>, who: string, role: "owner" | "e
 
 // ── The flag ──────────────────────────────────────────────────────────────
 
-Deno.test("flag off: start answers 404 not_available with no row and no Stripe; the read is the one from before", async () => {
+Deno.test("flag off: start answers 404 not_available with no row and no Stripe; the read adds only the read-only catalog (MESITA-6246)", async () => {
   const w = world({ kind: "new", level: 0 }, { flag: false });
   const res = await start(w, OWNER);
   assertEquals([res.status, res.body.code], [404, "not_available"]);
   assertEquals(w.tables.premier_refill_purchases.length, 0);
   assertEquals(w.calls, []);
   const body = await read(w, OWNER, "owner");
-  assertEquals(Object.keys(body).sort(), ["ads", "level", "ok", "role", "upgrades"]);
+  assertEquals(Object.keys(body).sort(), ["ads", "catalog", "level", "ok", "role", "upgrades"]);
   assertEquals(w.rpcs, [], "no check, no quote, no settle with the flag off");
 });
 

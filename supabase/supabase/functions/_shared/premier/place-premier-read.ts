@@ -20,14 +20,19 @@
 // place's owner bought it, `guest` when anyone else did, `mesita` when
 // Mesita gave it (an admin grant or a code). A purchase's buyer is its
 // granted_by, the paying guest's id; the owner is today's live owner seat.
+//
+// Every read carries `catalog` (MESITA-6246, Pato: "show, no buy button"):
+// Pro and Max at the list price and period a guest pays in the Mesita app
+// (REFILL_PACK_*, what consumer-premier-refill-get quotes with the flag off).
+// Business shows them read-only; a place is never billed (MESITA-5423).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import type { AuthedUser } from "../core/auth.ts";
 import { flagOn } from "../core/flags.ts";
 import { canManage, isLiveManager, type ManagerRow, type PlaceRole } from "../business/place-access.ts";
-import { type Manual, MANUAL_COLUMNS, premierRankOf, readBoostPlace } from "./boost.ts";
-import { checkRefill, type RefillTier } from "./premier-purchase.ts";
+import { type Manual, MANUAL_COLUMNS, PREMIER_CURRENCY, premierRankOf, readBoostPlace } from "./boost.ts";
+import { checkRefill, REFILL_PACK_CENTS, REFILL_PACK_DAYS, type RefillTier } from "./premier-purchase.ts";
 import { mayBuyRefill, type RefillStripe, refillSeats } from "./refill-checkout.ts";
 import { othersCheckoutOpen, type PurchaseState, quotePacks, settleOwnPurchases } from "./refill-read.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
@@ -133,6 +138,7 @@ export async function readPlacePremier(
       impressions: typeof row?.impressions === "number" ? row.impressions : 0,
       taps: typeof row?.taps === "number" ? row.taps : 0,
     },
+    catalog: premierCatalog(),
   };
   if (!plans) return json(base);
 
@@ -168,6 +174,16 @@ export async function readPlacePremier(
     no_refund: noRefund,
     ...(purchase === undefined ? {} : { purchase }),
   });
+}
+
+/** Pro and Max as a guest buys them: list price, period, currency. Pure. */
+export function premierCatalog(): Array<{ tier: RefillTier; days: number; price_cents: number; currency: string }> {
+  return ([1, 2] as RefillTier[]).map((tier) => ({
+    tier,
+    days: REFILL_PACK_DAYS,
+    price_cents: REFILL_PACK_CENTS[tier],
+    currency: PREMIER_CURRENCY,
+  }));
 }
 
 function envMoney(): RefillStripe {

@@ -19,6 +19,8 @@
 // Response: { ok, role, level: 0|1|2,
 //             upgrades: [{ tier, starts_at, ends_at, origin: owner|guest|mesita }],
 //             ads: { impressions, taps },
+//             catalog: [{ tier, days, price_cents, currency }],  (MESITA-6246: Pro and
+//               Max as guests buy them, shown read-only)
 //             -- genesis_premier_plans on:
 //             plans: true,
 //             plan: { tier: 1|2, ends_at } | null,

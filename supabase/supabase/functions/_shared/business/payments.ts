@@ -652,9 +652,15 @@ export function stripeStage(
   return "connected";
 }
 
-/** What the page gets: never the account id, never Stripe's own words. */
-export function accountView(row: AccountRow | null) {
+/** What the page gets: never the account id, never Stripe's own words.
+ *  An account from the other Stripe mode (a test account once payments run
+ *  live) cannot take a payment, and onboarding replaces it: the page reads it
+ *  as none, with `other_mode` so the owner is told why (MESITA-6246). */
+export function accountView(stored: AccountRow | null, livemode: boolean) {
+  const other_mode = stored !== null && stored.livemode !== livemode;
+  const row = other_mode ? null : stored;
   return {
+    other_mode,
     state: accountState(row),
     stage: stripeStage(row),
     livemode: row?.livemode ?? false,

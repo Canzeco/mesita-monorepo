@@ -133,7 +133,7 @@ export async function readPlaceStatesFacts(
       owned: ownedOf(id),
       payments: paymentsOk
         ? {
-          account: accountView(account),
+          account: accountView(account, livemode),
           settings: settingsFromRow(settingsBy.get(id) ?? null),
           contract: { signed: signed.has(id) },
         }
