@@ -5,7 +5,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { invokeEF } from "./_invoke";
-import { sayMap } from "@/i18n/say";
+import { say, sayMap } from "@/i18n/say";
 
 export type SavedCard = {
   id: string;
@@ -92,7 +92,6 @@ export function expiryLabel(c: Pick<SavedCard, "exp_month" | "exp_year">): strin
  *  the moment it is read (MESITA-5954). */
 export const CARD_REFUSAL: Record<string, string> = sayMap("pay.cardRefusal", [
   "sign_in",
-  "too_many",
   "in_use",
   "not_found",
   "setup_failed",
@@ -100,3 +99,10 @@ export const CARD_REFUSAL: Record<string, string> = sayMap("pay.cardRefusal", [
   "update_app",
   "remove_failed",
 ]);
+
+// too_many names the limit from MAX_SAVED_CARDS, the server's rule, so the
+// copy never carries a number of its own (MESITA-6044).
+Object.defineProperty(CARD_REFUSAL, "too_many", {
+  enumerable: true,
+  get: () => say("pay.cardRefusal.too_many", { max: MAX_SAVED_CARDS }),
+});
