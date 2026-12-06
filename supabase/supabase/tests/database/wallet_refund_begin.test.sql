@@ -9,7 +9,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(9);
+select plan(19);
 
 insert into auth.users (id, email) values ('00000000-0000-4000-8000-0000000a6199', 'guest.6199@example.com');
 insert into public.consumers (id, full_name) values ('00000000-0000-4000-8000-0000000a6199', null);
@@ -74,6 +74,62 @@ select is(
   wallet_refund_begin(null, null, 5000, 5000, null, false) ->> 'code',
   'bad_input',
   'a claim must name exactly one row'
+);
+
+-- ── MESITA-6233: a pending attempt nobody finished is taken over ───────────
+
+-- The target-10000 attempt above is pending and fresh: still refused, and
+-- refused again when its last touch is 14 minutes old (the age is 15).
+select is(
+  wallet_refund_begin('00000000-0000-4000-8000-0000000d6199', null, 5000, 10000, null, false) ->> 'code',
+  'refund_in_progress',
+  'a fresh pending attempt is not taken over'
+);
+update public.wallet_refund_attempts set updated_at = now() - interval '14 minutes'
+ where purchase_id = '00000000-0000-4000-8000-0000000d6199' and target_refunded_cents = 10000;
+select is(
+  wallet_refund_begin('00000000-0000-4000-8000-0000000d6199', null, 5000, 10000, null, false) ->> 'code',
+  'refund_in_progress',
+  'nor one idle for less than the stale age'
+);
+
+-- Idle for 16 minutes (created 20 minutes ago): taken over, the same row.
+update public.wallet_refund_attempts set updated_at = now() - interval '16 minutes', created_at = now() - interval '20 minutes'
+ where purchase_id = '00000000-0000-4000-8000-0000000d6199' and target_refunded_cents = 10000;
+create temp table takeover as
+  select wallet_refund_begin('00000000-0000-4000-8000-0000000d6199', null, 9999, 10000, null, false) as j;
+select is((select (j ->> 'ok')::boolean from takeover), true, 'a stale pending attempt is taken over');
+select is((select (j ->> 'taken_over')::boolean from takeover), true, 'and the answer says so');
+select is(
+  (select (j ->> 'attempt_id')::uuid from takeover),
+  (select id from public.wallet_refund_attempts
+    where purchase_id = '00000000-0000-4000-8000-0000000d6199' and target_refunded_cents = 10000),
+  'it is the same attempt row, so the same Stripe key'
+);
+select is((select (j ->> 'amount_cents')::int from takeover), 5000, 'with the first call''s own amount, not the retry''s');
+select ok((select (j ->> 'age_seconds')::int from takeover) between 1195 and 1260, 'and the age since it was created');
+
+-- The compare-and-set: a second claim right after the takeover finds the row
+-- fresh and loses; one winner, no second row.
+select is(
+  wallet_refund_begin('00000000-0000-4000-8000-0000000d6199', null, 5000, 10000, null, false) ->> 'code',
+  'refund_in_progress',
+  'a second claim after the takeover loses: one winner'
+);
+select is(
+  (select count(*)::int from public.wallet_refund_attempts
+    where purchase_id = '00000000-0000-4000-8000-0000000d6199' and target_refunded_cents = 10000),
+  1,
+  'and still one attempt for the target'
+);
+
+-- A done attempt is never taken over, however old.
+update public.wallet_refund_attempts set status = 'done', updated_at = now() - interval '3 days'
+ where purchase_id = '00000000-0000-4000-8000-0000000d6199' and target_refunded_cents = 10000;
+select is(
+  wallet_refund_begin('00000000-0000-4000-8000-0000000d6199', null, 5000, 10000, null, false) ->> 'code',
+  'refund_in_progress',
+  'a done attempt is never taken over'
 );
 
 select * from finish();
