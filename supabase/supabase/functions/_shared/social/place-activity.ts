@@ -4,12 +4,9 @@
 // consumer × place × kind in public.place_activity. There is no `went` for now
 // (Pato, MESITA-2567: "there is no visited. there is only viewed and liked"):
 // it is refused on write and dropped on read; the table's CHECK still allows
-// it, so it can come back without a migration. Who may appear (a verified
-// Instagram + not deleted, and never for a view, MESITA-2594; every profile is
-// public since MESITA-4690)
-// is decided in SQL (the readers).
-// Since MESITA-4850 the readers apply consumer_social_level: private members
-// never come back, and a name, photo or handle only at the instagram level.
+// it, so it can come back without a migration. Who may appear is decided in
+// SQL (the readers) by consumer_social_level: private members never come
+// back, and a name, photo or handle only at the instagram level.
 // This module only
 // shapes what those readers return, and masks handles for a viewer who does
 // not show their own (seesHandles):

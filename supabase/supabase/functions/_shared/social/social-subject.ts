@@ -21,13 +21,28 @@ export async function subjectOf(
   if (typeof at !== "string" || !Number.isFinite(Date.parse(at))) {
     return { ok: false, error: "at must be the event's time" };
   }
-  const { data, error } = await admin
-    .from("place_activity")
-    .select("consumer_id")
-    .eq("place_id", placeId)
-    .eq("kind", kind)
-    .eq("created_at", at)
-    .limit(1);
+  // A view is a place_events row (every open, MESITA-3422); a like is the
+  // member's place_activity row, never a quiet one. Same hit the feed reads
+  // (place_activity_history_by). Two members at one instant: the lowest id wins,
+  // so the same row always names the same person.
+  const { data, error } = kind === "viewed"
+    ? await admin
+      .from("place_events")
+      .select("consumer_id")
+      .eq("place_id", placeId)
+      .eq("kind", "viewed")
+      .eq("created_at", at)
+      .order("consumer_id")
+      .limit(1)
+    : await admin
+      .from("place_activity")
+      .select("consumer_id")
+      .eq("place_id", placeId)
+      .eq("kind", "saved")
+      .eq("quiet", false)
+      .eq("created_at", at)
+      .order("consumer_id")
+      .limit(1);
   if (error) return { ok: false, error: error.message };
   const id = (data?.[0] as { consumer_id?: string } | undefined)?.consumer_id;
   if (!id) return { ok: false, error: "That person is gone" };
