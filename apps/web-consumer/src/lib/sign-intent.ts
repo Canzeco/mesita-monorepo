@@ -22,7 +22,9 @@ export function signActionFromNext(raw: string | null | undefined): SignAction {
   // the address it had before.
   if (/^\/place\/[^/]+\/offers(\/[^/]+)?\/?$/.test(path)) return "offers";
   if (path.startsWith("/place/") && /[?&]rewards=/.test(next)) return "offers";
-  if (path.startsWith("/place/")) return "place";
+  // Only the bare place page is the like/save hand-off; Report, Upgrade and
+  // Google under it are not a save (MESITA-6101).
+  if (/^\/place\/[^/]+\/?$/.test(path)) return "place";
   if (path === "/home/social") return "social";
   return "plain";
 }

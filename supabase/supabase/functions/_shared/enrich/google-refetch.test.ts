@@ -1,5 +1,11 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { refetchOutcome, refetchPatch, type RefetchRow } from "./google-refetch.ts";
+import {
+  fetchPhoneAndStatus,
+  REFETCH_FIELD_MASK,
+  refetchOutcome,
+  refetchPatch,
+  type RefetchRow,
+} from "./google-refetch.ts";
 import type { FieldPins } from "./enrich-corrections.ts";
 
 const NOW = "2026-10-19T00:00:00.000Z";
@@ -61,7 +67,7 @@ Deno.test("an expired pin is not a pin", () => {
     googlePhone: "+52 55 2222 2222",
     businessStatus: null,
     now: NOW,
-    pins: { phone: { source: "business", confidence: 1, pinnedUntil: "2026-01-01T00:00:00.000Z" } },
+    pins: { phone: { source: "reservationist", confidence: 1, pinnedUntil: "2026-01-01T00:00:00.000Z" } },
   });
   assertEquals(out.patch.phone, "+52 55 2222 2222");
 });
@@ -121,4 +127,28 @@ Deno.test("the refetch never stamps enriched_at and never marks the place enrich
   assertEquals(/enriched_at\s*:/.test(code), false);
   // A patch key, not the aliased read `"content_state:content_status"`.
   assertEquals(/[{,\s]content_state\s*:/.test(code), false);
+});
+
+Deno.test("the refetch bills the phone and status mask only, one Details call", async () => {
+  const real = globalThis.fetch;
+  const calls: { url: string; mask: string | null }[] = [];
+  globalThis.fetch = ((input: Request | URL | string, init?: RequestInit) => {
+    calls.push({
+      url: String(input),
+      mask: new Headers(init?.headers).get("X-Goog-FieldMask"),
+    });
+    return Promise.resolve(Response.json({
+      internationalPhoneNumber: "+52 55 2222 2222",
+      businessStatus: "operational",
+    }));
+  }) as typeof fetch;
+  try {
+    const out = await fetchPhoneAndStatus("ChIJ-x", "k");
+    assertEquals(out, { ok: true, phone: "+52 55 2222 2222", businessStatus: "OPERATIONAL" });
+  } finally {
+    globalThis.fetch = real;
+  }
+  assertEquals(calls.length, 1);
+  assertEquals(calls[0].mask, REFETCH_FIELD_MASK);
+  assertEquals(REFETCH_FIELD_MASK, "internationalPhoneNumber,nationalPhoneNumber,businessStatus");
 });

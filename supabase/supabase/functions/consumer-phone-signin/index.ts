@@ -1,5 +1,6 @@
 // Supabase Edge Function — consumer-phone-signin
 //
+// (The name is older than its job: the EF name is its ACL, so it stays.)
 // Post-sign-in housekeeping for every consumer sign-in method: phone code,
 // Continue with Google, email code (MESITA-3777). Auth already landed a
 // session; this stamps app_metadata.role (never downgrading staff, business

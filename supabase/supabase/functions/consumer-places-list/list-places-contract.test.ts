@@ -92,7 +92,7 @@ Deno.test("list-places: wire photos via stripInternal before JSON (MESITA-2740)"
 });
 
 Deno.test("list-places: web Search's POST is the only call it answers (MESITA-2337)", () => {
-  assert(src.includes('rejectUnlessMethods(req, "POST")'));
+  assert(src.includes("openRequest(req)")); // the door: POST only (405 otherwise), CORS, env
   assertEquals(src.includes('"GET"'), false);
   // No `google: true`, or no centre: refused before any read.
   const refusal = src.slice(src.indexOf("decideNearby("), src.indexOf("loadDiscoveryConfig("));

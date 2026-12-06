@@ -11,7 +11,8 @@ import { refetchGoogleAfterWrongNumber } from "../enrich/google-refetch.ts";
 import { runInBackground } from "../core/background.ts";
 import { errorMessage } from "../core/errors.ts";
 import { judgeReportedTime } from "./reservation-legs.ts";
-import { DEFAULT_ZONE } from "../core/local-time.ts";
+import { DEFAULT_ZONE, localClock } from "../core/local-time.ts";
+import { NO_RESERVATIONS_BEFORE_MINUTE } from "./reservation-hours.ts";
 
 export const VERDICTS = [
   "confirmed",
@@ -105,7 +106,14 @@ export async function reportPlaceOutcome(
       confirmedTime,
       zone,
     );
-    if (judged.kind === "outside") {
+    // A time a1 takes alone must still be bookable: after now and not in
+    // the 00:00-06:00 ban. Otherwise it is the guest's to decide, like any
+    // time outside the window.
+    const inside = judged.kind === "inside" ? new Date(judged.iso) : null;
+    const clock = inside ? localClock(zone, inside) : null;
+    const unbookable = !!inside &&
+      (inside.getTime() <= Date.now() || (!!clock && clock.minutes < NO_RESERVATIONS_BEFORE_MINUTE));
+    if (judged.kind === "outside" || unbookable) {
       return json({
         ok: false,
         error: "outside_window",

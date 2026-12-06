@@ -1,7 +1,7 @@
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
-import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
-import { placeAccess } from "./place-access.ts";
+import { fakeAdmin } from "../testing/fake-admin.ts";
+import { canManage, placeAccess, requirePlaceAccess } from "./place-access.ts";
 
 // Auth gate (MESITA-5466): the super-admin read and the manager row now start
 // together. Staff must still win over a failing manager read, an owner's
@@ -10,22 +10,10 @@ import { placeAccess } from "./place-access.ts";
 
 type Res = { data: unknown; error: { message: string } | null };
 
-function admin(tables: { super_admins: Res; place_members: Res }): SupabaseClient {
-  return {
-    from(table: keyof typeof tables) {
-      const res = tables[table];
-      const q = {
-        select: () => q,
-        eq: () => q,
-        is: () => q,
-        update: () => q,
-        maybeSingle: () => Promise.resolve(res),
-        then: (ok: (v: unknown) => unknown) => Promise.resolve({ error: null }).then(ok),
-      };
-      return q;
-    },
-  } as unknown as SupabaseClient;
+function fake(tables: { super_admins: Res; place_members: Res }) {
+  return fakeAdmin({ table: (op) => tables[op.table as keyof typeof tables] });
 }
+const admin = (tables: { super_admins: Res; place_members: Res }) => fake(tables).client;
 
 const user = { id: "u1", email: "a@b.c", emailLower: "a@b.c", phone: null, raw: { app_metadata: { providers: ["google"] } } } as unknown as AuthedUser;
 const staff: Res = { data: { email: "a@b.c", user_id: "u1" }, error: null };
@@ -51,4 +39,26 @@ Deno.test("no manager row is null; owner and editor map to their roles", async (
   assertEquals(await placeAccess(admin({ super_admins: notStaff, place_members: { data: null, error: null } }), user, "p1"), null);
   assertEquals((await placeAccess(admin({ super_admins: notStaff, place_members: row("owner") }), user, "p1"))?.role, "owner");
   assertEquals((await placeAccess(admin({ super_admins: notStaff, place_members: row("editor") }), user, "p1"))?.role, "editor");
+});
+
+Deno.test("the membership query reads this caller's live row for this place only", async () => {
+  const f = fake({ super_admins: notStaff, place_members: row("owner") });
+  await placeAccess(f.client, user, "p1");
+  const op = f.ops.find((o) => o.table === "place_members");
+  assertEquals(op?.filters, { place_id: "p1", consumer_id: "u1", "revoked_at:is": null });
+});
+
+Deno.test("only the owner and Mesita staff manage the team", () => {
+  assertEquals(canManage("editor"), false);
+  assertEquals(canManage("owner"), true);
+  assertEquals(canManage("superadmin"), true);
+});
+
+Deno.test("requirePlaceAccess: a stranger gets a 404, a failed read a 500, a member their access", async () => {
+  const stranger = await requirePlaceAccess(admin({ super_admins: notStaff, place_members: { data: null, error: null } }), user, "p1");
+  assertEquals(stranger instanceof Response && stranger.status, 404);
+  const failed = await requirePlaceAccess(admin({ super_admins: notStaff, place_members: broken }), user, "p1");
+  assertEquals(failed instanceof Response && failed.status, 500);
+  const member = await requirePlaceAccess(admin({ super_admins: notStaff, place_members: row("editor") }), user, "p1");
+  assertEquals(member instanceof Response, false);
 });

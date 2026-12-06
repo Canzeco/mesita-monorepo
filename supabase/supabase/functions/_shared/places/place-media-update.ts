@@ -190,6 +190,9 @@ export function applyMediaUpdates(
     }
   }
   if ("menu_pdf_name" in body) {
+    if (typeof body.menu_pdf_name === "string" && body.menu_pdf_name.trim().length > MENU_NAME_MAX) {
+      return json({ ok: false, error: "menu_pdf_name too long" }, 400);
+    }
     update.menu_pdf_name = optString(body.menu_pdf_name, MENU_NAME_MAX);
   }
 

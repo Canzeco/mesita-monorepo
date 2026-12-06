@@ -7,7 +7,6 @@ import { SizedImg } from "@mesita/place-profile";
 import { firstInitial } from "@mesita/place-profile/lib/format";
 import { CardBrandChip } from "@/components/shared/card-brand-marks";
 import { Skeleton } from "@/components/shared/Skeleton";
-import { brandLabel, expiryLabel, isExpired, type SavedCard } from "@/lib/api/cards";
 import { money } from "@/lib/api/wallet";
 import { cardAmount } from "@/lib/wallet-card";
 import { cn } from "@/lib/utils";
@@ -16,35 +15,21 @@ import { type WalletCardModel, walletCardLabel } from "./WalletCard";
 import { useT } from "@/i18n/useT";
 import type { TFunction } from "i18next";
 
-// The lists' parts: every row of both lists.
+// The lists' parts: every row of the Wallet's lists.
 //
 // ONE ROW FOR EVERY METHOD (Pato, 2026-11-11, MESITA-3741: "make the same
 // list of cards as with the money payment methods. keep the symmetry"): a
 // Credits Card is a row like a saved card (CreditsRow: the place's photo in
 // the card-shaped chip, the name, one quiet line, the amount, a chevron to
-// its Loyalty Card), in one white card of rows; MESITA-3736's black band with
-// transactions and Fund | Gift is gone from the Wallet. Buy and Gift live on
-// the Loyalty Card page (PlaceCredit). No card yet: EmptyCreditsRow.
+// its Loyalty Card), in one white card of rows. Buy and Gift live on the
+// Loyalty Card page (PlaceCredit). A shown amount of 0 is muted.
 //
-// THE WALLET REDESIGN (Pato, 2026-11-11, MESITA-3727, /autoplan approved
-// with "rec"): Credits first, then Ways to pay (WalletSection). Each list's
-// Add is a quiet button on its heading (HeadingButton), never a dashed first
-// row. A Credits Card is just its row (Pato, MESITA-3731: "keep just the card
-// without the buttons to fund nor gift. those must go inside"): Fund and Gift
-// are on its Loyalty Card page. A shown amount of 0 is muted. A guest with no Credits Card
-// sees one quiet prompt (EmptyCreditsRow). CreditRowSkeleton is the loading
-// shape for a card, shared with Pay's loading frame.
-//
-// TWO LISTS, NOT TWO RAILS (Pato, 2026-11-11, MESITA-3701: "try making the
-// payment methods as lists instead of horizontal scrolls"). Money Payment
-// Methods and Credits Payment Methods are each one white card of rows, Add
-// last: a row at the bottom of the card, never on the heading (Pato,
-// MESITA-3744: "the add button must be below, not there"). A row is a small payment-card-shaped chip in the method's own
-// colour (MESITA-3643's card shape: green $ Cash, a black saved card, a
-// black Loyalty Card wearing the place's photo), its name, a
-// quiet second line, and the amount or a chevron. The rails they replace
-// (MESITA-3530: "TWO HORIZONTAL CAROUSELS with cards") scrolled sideways,
-// 2.5 tiles across (MESITA-3534).
+// Each list is one white card of rows, Add last: a row at the bottom of the
+// card, never on the heading (Pato, MESITA-3744: "the add button must be
+// below, not there"). A row is a small payment-card-shaped chip in the
+// method's own colour (a black saved card, a black Loyalty Card wearing the
+// place's photo), its name, a quiet second line, and the amount or a
+// chevron.
 
 /** The chip: a payment card in miniature, 1.586:1. */
 const CHIP = "flex h-8 w-[3.2rem] shrink-0 items-center justify-center overflow-hidden rounded-md";
@@ -150,20 +135,6 @@ function RowText({ title, line }: { title: ReactNode; line?: ReactNode }) {
   );
 }
 
-/** The method chips, also the rows of Pay's "How do you pay?" (MESITA-3748). */
-/** CASH'S OWN GREEN (MESITA-4125, Pato: "Mesita app green and cash same
- *  green is super confusing ... use the cash green that is usually of the
- *  money bills"): dollar-bill green, never Mesita's bright green-400. */
-export const CASH_GREEN = "bg-[#85bb65] text-neutral-950";
-
-export function CashChip() {
-  return (
-    <span className={cn(CHIP, CASH_GREEN)} aria-hidden>
-      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-neutral-950 text-xs font-bold text-white">$</span>
-    </span>
-  );
-}
-
 /** A saved card's chip: its brand's mark on the brand's colour, or black
  *  with the last four (MESITA-4057, CardBrandChip). */
 export function SavedCardChip({ brand, last4 }: { brand: string; last4: string }) {
@@ -174,15 +145,6 @@ export function AddChip() {
   return (
     <span className={cn(CHIP, "border-muted-foreground/40 text-muted-foreground border-2 border-dashed")} aria-hidden>
       <Plus className="h-4 w-4" />
-    </span>
-  );
-}
-
-/** A chip for a method with no colour of its own: grey, one ink icon. */
-export function PlainChip({ children }: { children: ReactNode }) {
-  return (
-    <span className={cn(CHIP, "bg-muted text-foreground [&>svg]:h-4 [&>svg]:w-4")} aria-hidden>
-      {children}
     </span>
   );
 }
@@ -284,7 +246,7 @@ export function CreditsRow({
 /** A Credits Card's image (MESITA-3741): the place's photo as a small
  *  landscape card, or its initial on black. Also Pay › Method's Credits row
  *  (MESITA-4085, Pato: "show the wallet icon in the credits here too"). */
-export function CreditsCardChip({
+function CreditsCardChip({
   photo,
   name,
   eager = false,
@@ -307,82 +269,9 @@ export function CreditsCardChip({
 }
 
 /** A credits balance in its black pill (MESITA-4050), here and on Pay. */
-export function CreditsPill({ children }: { children: ReactNode }) {
+function CreditsPill({ children }: { children: ReactNode }) {
   return (
     <span className="bg-foreground text-paper shrink-0 rounded-full px-2.5 py-1 text-sm font-semibold tabular-nums">{children}</span>
-  );
-}
-
-/** PAYMENT METHODS (Pato, 2026-11-20, MESITA-4475: the card only; cash
- *  stays in the pay flow). One tile, the saved card or Add a card. */
-const TILE =
-  "hover:bg-muted/60 flex min-h-[4.5rem] min-w-0 items-center gap-3 px-4 py-3 text-left transition outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-400";
-
-function TileText({ title, line }: { title: string; line: string }) {
-  return (
-    <span className="min-w-0 flex-1">
-      <span className="block truncate text-base leading-tight font-semibold">{title}</span>
-      <span className="text-muted-foreground mt-0.5 block truncate text-sm leading-tight">{line}</span>
-    </span>
-  );
-}
-
-export function CardTile({ card, onOpen }: { card: SavedCard; onOpen: () => void }) {
-  const t = useT();
-  const brand = brandLabel(card.brand);
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      aria-label={`${brand} ending in ${card.last4}, expires ${expiryLabel(card)}, charged in the app`}
-      className={TILE}
-      data-wallet-method="saved-card"
-    >
-      <SavedCardChip brand={card.brand} last4={card.last4} />
-      <TileText title={`${brand} •• ${card.last4}`} line={isExpired(card) ? "Expired" : t("pay.card.inApp")} />
-    </button>
-  );
-}
-
-/** Opens the Add a card modal (MESITA-4398; a page until then). */
-export function AddCardTile({ onClick }: { onClick: () => void }) {
-  const t = useT();
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={t("pay.card.addLabel")}
-      className={cn(TILE, "w-full text-left")}
-      data-wallet-add
-    >
-      <AddChip />
-      <TileText title="Add a card" line={t("pay.card.inApp")} />
-    </button>
-  );
-}
-
-/** The saved card while it is not known yet (MESITA-4373, Pato: "use
- *  placeholders"): never "Add a card" for a guest whose card did not load. */
-export function CardTileSkeleton() {
-  return (
-    <div className={TILE} aria-hidden data-wallet-method="loading">
-      <Skeleton className="h-10 w-16 shrink-0 rounded-lg" />
-      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <Skeleton className="h-4 w-20 rounded-md" />
-        <Skeleton className="h-3.5 w-16 rounded-md" />
-      </span>
-    </div>
-  );
-}
-
-/** No Credits Card yet: one row, the way to get one (Search). */
-export function EmptyCreditsRow({ href }: { href: string }) {
-  return (
-    <PushLink href={href} className={ROW} data-wallet-empty-credits>
-      <span className={cn(CHIP, "border-muted-foreground/40 border-2 border-dashed")} aria-hidden />
-      <RowText title="Find a place" />
-      <Chevron />
-    </PushLink>
   );
 }
 

@@ -13,7 +13,7 @@ export async function elFetch(
   key: string,
   path: string,
   init?: { method?: string; body?: unknown; fetch?: ElFetcher },
-): Promise<{ ok: true; status: number; body: unknown } | { ok: false; error: string }> {
+): Promise<{ ok: true; status: number; body: unknown } | { ok: false; error: string; status?: number }> {
   let r: Response;
   try {
     r = await (init?.fetch ?? fetch)(`${EL_BASE}${path}`, {
@@ -36,6 +36,7 @@ export async function elFetch(
       error: `${init?.method ?? "GET"} ${path} → HTTP ${r.status}: ${
         JSON.stringify(body).slice(0, 400)
       }`,
+      status: r.status,
     };
   }
   return { ok: true, status: r.status, body };

@@ -11,7 +11,8 @@
 // The guest's phone is deliberately absent: agents never hand it to a place
 // (MESITA-3615 decision — Mesita relays).
 
-import { zoneDay, zonedInstant } from "../core/local-time.ts";
+import { DEFAULT_ZONE, zoneDay, zonedInstant } from "../core/local-time.ts";
+import { esDate } from "./es-speak.ts";
 
 export type ReservationLegVars = {
   placeName: string;
@@ -39,6 +40,8 @@ export type ReservationLegVars = {
   /** Where the guest wants to sit, in Spanish ("adentro", "afuera", "en la
    *  barra"); "" = no preference. */
   seatingEs?: string;
+  /** The place's IANA zone; today_local reads the clock there. Absent = Mexico City. */
+  zone?: string;
   /** Old slot when this run MOVES a confirmed booking (else null). */
   modificationOf?: { dateEs: string; timeEs: string } | null;
 };
@@ -81,7 +84,18 @@ export function legDynamicVariables(
     window_from: v.windowFromEs ?? "",
     window_to: v.windowToEs ?? "",
     seating: v.seatingEs ?? "",
+    today_local: todayLocal(v.zone),
   };
+}
+
+/**
+ * Today in the place's zone, e.g. "sábado 2 de agosto (2026-08-02)": a2 turns
+ * "mañana" into a date from this, not from the UTC clock (which is a day ahead
+ * of Mexico City after 18:00).
+ */
+export function todayLocal(zone: string | undefined, now: Date = new Date()): string {
+  const z = zone || DEFAULT_ZONE;
+  return `${esDate(now.toISOString(), z)} (${zoneDay(now, z)})`;
 }
 
 /** Spanish words for the guest's seating choice; "" = no preference. */

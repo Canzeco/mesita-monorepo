@@ -63,7 +63,7 @@ import { type ActivityBody, recordActivity } from "../_shared/social/activity-re
 serveJson("consumer-activity-track", async (req) => {
   const ctx = await consumerOrAnonymousRequest(req);
   if (ctx instanceof Response) return ctx;
-  const { env, admin, user, testGuest } = ctx;
+  const { admin, user, testGuest } = ctx;
 
   const bodyRes = await readJson<ActivityBody>(req);
   if (!bodyRes.ok) return bodyRes.response;
@@ -77,5 +77,5 @@ serveJson("consumer-activity-track", async (req) => {
   if (!user && kind !== "viewed") {
     return json({ ok: false, error: "Sign in to save places", code: "sign_in_required" }, 401);
   }
-  return await recordActivity({ env, admin, user, testGuest }, { kind, placeId, body: bodyRes.body });
+  return await recordActivity({ admin, user, testGuest }, { kind, placeId, body: bodyRes.body });
 });

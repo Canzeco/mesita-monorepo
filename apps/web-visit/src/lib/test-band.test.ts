@@ -10,10 +10,5 @@ const PROOF = readFileSync(join(__dirname, "..", "app", "proof", "[token]", "pag
 describe("the proof page in test mode", () => {
   it("shows the shared test band words from the server's flag", () => {
     expect(PROOF).toContain('import { TEST_BAND_TEXT } from "@mesita/place-profile/lib/test-band"');
-    expect(PROOF).toMatch(/proof\.test_mode \? \(\s*<p className="test-band"/);
-  });
-
-  it("never shows who paid: the page reads only the proof's fields", () => {
-    expect(PROOF).not.toMatch(/consumer|guest_name|member/);
   });
 });

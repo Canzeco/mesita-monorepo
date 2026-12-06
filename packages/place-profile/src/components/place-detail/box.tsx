@@ -1,7 +1,6 @@
 "use client";
 
 import type React from "react";
-import type { LucideIcon } from "lucide-react";
 
 import { cn } from "../../lib/cn";
 import { PLACE_META_CLASS, PLACE_TITLE_CLASS } from "../../lib/ui";
@@ -16,9 +15,6 @@ export function Box({
   bare = false,
 }: {
   title?: string;
-  /** Unused since MESITA-2636 (titles carry no icon); kept so callers compile. */
-  icon?: LucideIcon;
-  iconColor?: string;
   right?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
@@ -35,9 +31,7 @@ export function Box({
       )}
     >
       {/* THE TITLE (MESITA-2636): sentence case, 16px semibold Inter ink, no
-          icon and no uppercase tracking. It was a serif small-caps eyebrow
-          behind a muted glyph; the `icon` props stay so callers need not
-          change, and draw nothing. */}
+          icon and no uppercase tracking. */}
       {(title || right) && (
         // TITLES AT THE LEFT AGAIN (Pato, MESITA-3440: "maybe return
         // subsections titles to the left"; centered for an evening, MESITA-3438).
@@ -58,13 +52,5 @@ export function Box({
 function BoxLabel({ children }: { children: React.ReactNode }) {
   return (
     <h3 className={PLACE_TITLE_CLASS}>{children}</h3>
-  );
-}
-
-export function BoxHScroll({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="scrollbar-hide -mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
-      {children}
-    </div>
   );
 }

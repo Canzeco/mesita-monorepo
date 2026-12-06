@@ -1,4 +1,5 @@
 import { OFFER_NUMBERS } from "@/lib/offer-numbers";
+import { numberWord } from "@/lib/number-word";
 
 // 🦚 Main § 7, Voucher Offers (MESITA-5126): what the app sells. ONE PACKAGE
 // FOR EVERY PLACE (MESITA-5134): the same four vouchers everywhere, read from
@@ -13,30 +14,31 @@ const credit = (pesos: number, bps: number) =>
   pesos + Math.floor((pesos * bps) / 10000);
 
 const N = OFFER_NUMBERS;
+const price = (mult: number) => N.baseMxn * mult;
 const VOUCHERS = [
   {
     name: "Welcome",
     note: "Your first Small at each place, once",
-    pay: mx(100),
-    gets: mx(credit(100, N.welcomeBonusBps)),
+    pay: mx(price(N.welcomeMult)),
+    gets: mx(credit(price(N.welcomeMult), N.welcomeBonusBps)),
     bonus: `+${pct(N.welcomeBonusBps)}`,
   },
   {
     name: "Small",
-    pay: mx(100),
-    gets: mx(credit(100, N.smallBonusBps)),
+    pay: mx(price(N.smallMult)),
+    gets: mx(credit(price(N.smallMult), N.smallBonusBps)),
     bonus: `+${pct(N.smallBonusBps)}`,
   },
   {
     name: "Medium",
-    pay: mx(1_000),
-    gets: mx(credit(1_000, N.mediumBonusBps)),
+    pay: mx(price(N.mediumMult)),
+    gets: mx(credit(price(N.mediumMult), N.mediumBonusBps)),
     bonus: `+${pct(N.mediumBonusBps)}`,
   },
   {
     name: "Big",
-    pay: mx(10_000),
-    gets: mx(credit(10_000, N.bigBonusBps)),
+    pay: mx(price(N.bigMult)),
+    gets: mx(credit(price(N.bigMult), N.bigBonusBps)),
     bonus: `+${pct(N.bigBonusBps)}`,
   },
 ];
@@ -67,11 +69,12 @@ function Offers() {
             Voucher Offers
           </p>
           <h2 className="font-display text-3xl font-semibold tracking-tight md:text-5xl">
-            Pay {mx(1_000)}. Get {mx(credit(1_000, N.mediumBonusBps))}.
+            Pay {mx(price(N.mediumMult))}. Get{" "}
+            {mx(credit(price(N.mediumMult), N.mediumBonusBps))}.
           </h2>
           <p className="text-muted-foreground text-base leading-relaxed md:text-lg">
-            Four vouchers, the same at every place on Mesita. Use what you paid
-            right away; the bonus lands 3 hours later.
+            {numberWord(VOUCHERS.length)} vouchers, the same at every place on
+            Mesita. Use what you paid right away; the bonus lands 3 hours later.
           </p>
         </div>
 
@@ -104,6 +107,9 @@ function Offers() {
                     className={`${TH} text-primary text-right font-semibold whitespace-nowrap tabular-nums`}
                   >
                     {bonus}
+                    <span className="text-muted-foreground block text-sm font-normal md:hidden">
+                      Get {gets}
+                    </span>
                   </td>
                 </tr>
               ))}

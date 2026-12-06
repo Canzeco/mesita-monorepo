@@ -7,11 +7,11 @@
 // whatever the Deep Update switch says. Four places at a time; stops after
 // 100 seconds. A place that fails is not retried in the same call.
 //
-// Body: { limit?: 1–100, default 20 }
+// Body: { limit?: 1–100, default 20 }; no body at all builds 20
 // Response: { ok: true, built: { google, model }, failed, none, remaining }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { readJson, serveJson } from "../_shared/core/http.ts";
+import { readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
 import { buildMissingVisitingHours } from "../_shared/discovery/visiting-hours-batch.ts";
 
@@ -20,9 +20,8 @@ serveJson("admin-visiting-hours-build", async (req) => {
   if (ctx instanceof Response) return ctx;
   const { admin, user } = ctx;
 
-  const bodyRes = await readJson<{ limit?: number }>(req);
-  if (!bodyRes.ok) return bodyRes.response;
-  const raw = Number(bodyRes.body.limit ?? 20);
+  const body = await readJsonOr<{ limit?: number }>(req, {});
+  const raw = Number(body.limit ?? 20);
   const limit = Number.isFinite(raw) ? Math.min(100, Math.max(1, Math.floor(raw))) : 20;
 
   return buildMissingVisitingHours(admin, user, limit);

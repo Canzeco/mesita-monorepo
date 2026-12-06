@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { reportError } from "@/lib/report-error";
+import { say as sayLine } from "@/i18n/say";
 
 // AN ERROR NOBODY CAUGHT IS STILL SAID (Pato, MESITA-3021). A throw in an
 // event handler or a promise no screen awaited never reaches a route's
@@ -44,7 +45,8 @@ function say(reason: unknown): void {
   }
   // EFError is said where it happened (lib/api/_invoke.ts), with its status.
   if (name === "EFError") return;
-  reportError(`Something went wrong: ${message}`, reason);
+  // The guest reads a fixed sentence; the JS text stays in the console.
+  reportError(sayLine("me.generic"), { message, reason });
 }
 
 export function ErrorNotifier() {

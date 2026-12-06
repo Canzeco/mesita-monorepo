@@ -55,6 +55,9 @@ export type ConsumerProfile = {
   // Consumer avatar public URL (consumer-avatars bucket). Optional — missing
   // falls back to DefaultAvatar on Me / Profile (MESITA-880/953).
   avatar_url?: string | null;
+  // MESITA-6174: the member's random folder in consumer-avatars; uploads go
+  // under it, so a shared photo URL never carries the user id.
+  avatar_key?: string | null;
   // MESITA-2553: the Plan (free or pro). Set by an operator only; absent or
   // unknown reads as the plain value (lib/guest-standing).
   plan?: string;
@@ -237,16 +240,4 @@ export function dmVerified(status: InstagramDmStatus, handle: string): boolean {
     status.handle === handle &&
     status.provedAt != null
   );
-}
-
-// ─── Account deletion ────────────────────────────────────────────────────
-
-// consumer-account-delete: irreversibly closes the caller's account —
-// Premier pledges ended first, then the account tombstoned or deleted. The
-// session is dead server-side afterwards; callers must locally sign out and
-// hard-navigate.
-export async function apiDeleteConsumerAccount(
-  client: SupabaseClient,
-): Promise<void> {
-  await invokeEF<{ id: string }>(client, "consumer-account-delete", {});
 }

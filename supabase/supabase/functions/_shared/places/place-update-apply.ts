@@ -1,8 +1,8 @@
-// One profile save, two doors (MESITA-3103): admin-web-update-place (a
-// super-admin in web-admin) and business-place-update (whoever runs the
-// place, or a super-admin, in web-business). The body was admin-web-update-
-// place's; it moved here so both EFs run the same validation, writes, pins,
-// operator-field marks, embedding refresh and ledger row.
+// One profile save (MESITA-3103): business-place-update (whoever runs the
+// place, or a super-admin) runs it; the "admin" actor is a super-admin through
+// that same EF. One validation, one write to the place's tables, pins,
+// operator-field marks, embedding refresh and ledger row. The profile is read
+// back through readPlaces, which joins the five place tables.
 //
 // It does not Sync. Sync is the Reviews header and the enrichment draft, through
 // one core (save-does-not-sync.test.ts pins it).
@@ -73,6 +73,13 @@ export function firstNonOwnerField(body: Record<string, unknown>): string | null
   return null;
 }
 
+/** A refused write's status: no row is 404, a database fault (it carries a
+ *  Postgres code) is 500, and a validator refusal (no code) is 400. */
+function writeFailureStatus(res: { error: string; code?: string }): number {
+  if (res.error === "no row") return 404;
+  return res.code ? 500 : 400;
+}
+
 export async function applyPlaceUpdate(
   admin: SupabaseClient,
   body: UpdateBody,
@@ -130,56 +137,24 @@ export async function applyPlaceUpdate(
   const built = buildPlaceUpdate(body, families);
   if (!built.ok) return built.response;
   const { update: builtUpdate, familyKeys, resetFields } = built;
-  // profile_photo lives on place_profiles only: the profiles view computes it
-  // (coalesce with the cover) and its INSTEAD OF writer would drop it.
+  // profile_photo and family_keys are `places` columns like the rest of the
+  // profile: one writePlace update carries all three, so a refused save
+  // changes nothing (MESITA-6186). `update` stays the patch the pins, marks,
+  // embedding refresh and ledger read.
   const { profile_photo: profilePhoto, ...update } = builtUpdate as Record<string, unknown>;
-  if ("profile_photo" in builtUpdate) {
-    const picRes = await writePlace(admin, {
-      mode: "update",
-      id: placeId,
-      patch: { profile_photo: (profilePhoto as string | null) ?? null },
-    });
-    if (!picRes.ok) {
-      return json({ ok: false, error: `profile_photo: ${picRes.error}`, code: picRes.code ?? null }, 400);
-    }
-  }
-
-  // Families first, so the profile row read back below already carries them
-  // (profiles.family_keys is the stored list, MESITA-2891).
-  if (familyKeys !== undefined) {
-    const famRes = await writePlace(admin, {
-      mode: "update",
-      id: placeId,
-      patch: { family_keys: familyKeys },
-    });
-    if (!famRes.ok) {
-      await recordAdminOperatorEvent(admin, {
-        verb: "edit",
-        outcome: "failed",
-        placeId,
-        actorUserId: userId,
-        source,
-        detail: { error: famRes.error, code: famRes.code ?? null, field: "family_keys", actor },
-      });
-      return json({ ok: false, error: `family_keys: ${famRes.error}`, code: famRes.code ?? null }, 400);
-    }
-    console.log(JSON.stringify({
-      fn: "families",
-      caller: source,
-      placeId,
-      source: actor === "owner" ? "owner" : "operator",
-      picked: familyKeys ?? [],
-      outcome: familyKeys ? "written" : "cleared",
-    }));
-  }
+  const patch: Record<string, unknown> = { ...update };
+  if ("profile_photo" in builtUpdate) patch.profile_photo = (profilePhoto as string | null) ?? null;
+  if (familyKeys !== undefined) patch.family_keys = familyKeys;
 
   let place: Record<string, unknown>;
-  if (Object.keys(update).length > 0) {
+  if (Object.keys(patch).length > 0) {
     const updRes = await writePlace(admin, {
       mode: "update",
       id: placeId,
-      patch: update as ProfilePatch,
-      select: PLACE_PROFILE_COLUMNS,
+      patch: patch as ProfilePatch,
+      // The id only: the profile row is read back below through readPlaces,
+      // which embeds the 1:1 tables the `places` select cannot see.
+      select: "id",
     });
     if (!updRes.ok) {
       await recordAdminOperatorEvent(admin, {
@@ -190,11 +165,30 @@ export async function applyPlaceUpdate(
         source,
         detail: { error: updRes.error, code: updRes.code ?? null, actor },
       });
-      return json({ ok: false, error: `place_update: ${updRes.error}`, code: updRes.code ?? null }, 400);
+      return json(
+        { ok: false, error: `place_update: ${updRes.error}`, code: updRes.code ?? null },
+        writeFailureStatus(updRes),
+      );
     }
-    place = updRes.row as Record<string, unknown>;
+    const { data: row, error } = await readPlaces(admin, PLACE_PROFILE_COLUMNS)
+      .eq("id", placeId)
+      .maybeSingle();
+    if (error) return json({ ok: false, error: error.message }, 500);
+    if (!row) return json({ ok: false, error: "Place not found" }, 404);
+    place = row as unknown as Record<string, unknown>;
 
-    const pinRes = await persistBusinessFieldPins(admin, placeId, update);
+    if (familyKeys !== undefined) {
+      console.log(JSON.stringify({
+        fn: "families",
+        caller: source,
+        placeId,
+        source: actor === "owner" ? "owner" : "operator",
+        picked: familyKeys ?? [],
+        outcome: familyKeys ? "written" : "cleared",
+      }));
+    }
+
+    const pinRes = await persistBusinessFieldPins(admin, placeId, update, actor);
     if (!pinRes.ok) return json({ ok: false, error: `field_pin: ${pinRes.error}` }, 500);
   } else {
     const { data: row, error } = await readPlaces(admin, PLACE_PROFILE_COLUMNS)

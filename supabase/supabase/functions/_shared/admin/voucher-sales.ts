@@ -30,8 +30,8 @@ export type VoucherSize = (typeof VOUCHER_SIZES)[number];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEK_MS = 7 * DAY_MS;
-/** How many weeks the dashboard shows (84 days: enough to see a rate's
- *  early weeks move before the team changes it). */
+/** How many weeks the dashboard shows, the current one included (enough to
+ *  see a rate's early weeks move before the team changes it). */
 export const WINDOW_WEEKS = 12;
 
 export type SoldVoucher = {
@@ -61,15 +61,55 @@ function add(t: SizeTotal, v: SoldVoucher): void {
   t.bonus_cents += v.bonus_cents;
 }
 
-/** Monday 00:00 UTC of the week `iso` falls in, as `YYYY-MM-DD`. ISO's
- *  Monday-first week, not the US's Sunday-first, so a weekend sale never
- *  reads as next week's. */
-export function weekStartOf(iso: string): string {
-  const d = new Date(iso);
-  const day = d.getUTCDay(); // 0 Sun..6 Sat
+/** Weeks are Mexico City weeks: the team reads Monday to Sunday as the
+ *  restaurants live it, so a Sunday-night sale never reads as next week's. */
+export const SALES_TIME_ZONE = "America/Mexico_City";
+
+const partsFormat = new Intl.DateTimeFormat("en-CA", {
+  timeZone: SALES_TIME_ZONE,
+  hourCycle: "h23",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+});
+
+/** Mexico City's wall clock at `ms`, as the same numbers read as UTC. */
+function localAsUtcMs(ms: number): number {
+  const p: Record<string, number> = {};
+  for (const part of partsFormat.formatToParts(new Date(ms))) if (part.type !== "literal") p[part.type] = Number(part.value);
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+}
+
+/** The instant a Mexico City wall-clock time (given as UTC numbers) happens. */
+function instantOfLocal(localUtcMs: number): number {
+  let guess = localUtcMs - (localAsUtcMs(localUtcMs) - localUtcMs);
+  guess = localUtcMs - (localAsUtcMs(guess) - guess);
+  return guess;
+}
+
+/** Monday 00:00 Mexico City of the week `ms` falls in, as UTC numbers of its
+ *  wall clock (so the date part reads straight off). ISO's Monday-first week,
+ *  not the US's Sunday-first. */
+function mondayLocal(ms: number): number {
+  const local = new Date(localAsUtcMs(ms));
+  const day = local.getUTCDay(); // 0 Sun..6 Sat
   const backToMonday = day === 0 ? 6 : day - 1;
-  const monday = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - backToMonday));
-  return monday.toISOString().slice(0, 10);
+  return Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() - backToMonday);
+}
+
+/** Monday of the Mexico City week `iso` falls in, as `YYYY-MM-DD`. */
+export function weekStartOf(iso: string): string {
+  return new Date(mondayLocal(Date.parse(iso))).toISOString().slice(0, 10);
+}
+
+/** The instant the window opens: Monday 00:00 Mexico City of the current week,
+ *  minus `windowWeeks - 1` weeks, so the oldest week shown is a whole one.
+ *  The read and the fold both use it. */
+export function windowStartMs(nowMs: number, windowWeeks: number = WINDOW_WEEKS): number {
+  return instantOfLocal(mondayLocal(nowMs) - (windowWeeks - 1) * WEEK_MS);
 }
 
 export type PlaceWeekRow = { place_id: string; place_name: string; currency: string } & Record<VoucherSize, SizeTotal>;
@@ -83,7 +123,7 @@ export type VoucherSalesWeek = {
 /** Grouped by week (newest first) and by currency within a week (places sell
  *  in one currency each, but two could in principle share a week); within a
  *  week, places sorted by total money (price + bonus) descending. Purchases
- *  outside `nowMs - windowWeeks` weeks, unpaid ones (`paid_at` null) and a
+ *  before `windowStartMs`, unpaid ones (`paid_at` null) and a
  *  voucher this page doesn't sell (a retired key, or null) are dropped. Pure. */
 export function voucherSalesByWeek(
   purchases: readonly SoldVoucher[],
@@ -91,7 +131,7 @@ export function voucherSalesByWeek(
   nowMs: number,
   windowWeeks: number = WINDOW_WEEKS,
 ): VoucherSalesWeek[] {
-  const since = nowMs - windowWeeks * WEEK_MS;
+  const since = windowStartMs(nowMs, windowWeeks);
   const byKey = new Map<string, VoucherSalesWeek>();
   for (const p of purchases) {
     const size = p.voucher ? VOUCHER_SIZE_OF[p.voucher] : undefined;

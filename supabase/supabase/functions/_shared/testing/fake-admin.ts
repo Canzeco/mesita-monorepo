@@ -1,7 +1,7 @@
 // A fake supabase-js client for the money tests (MESITA-3305): records every
 // table operation and RPC, answers each from a handler the test writes.
 // Only the chain the money modules use is modelled (from · select · insert ·
-// update · delete · eq · in · is · not · or · lt · lte · gt · gte · order · range ·
+// upsert · update · delete · eq · in · is · not · or · lt · lte · gt · gte · order · range ·
 // limit · maybeSingle · single · await). Test support only: nothing under functions/ imports it
 // outside *.test.ts.
 
@@ -9,13 +9,21 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 export type FakeOp = {
   table: string;
-  kind: "select" | "insert" | "update" | "delete";
+  kind: "select" | "insert" | "upsert" | "update" | "delete";
   /** `.eq("a", 1)` → { a: 1 }; `.in("s", [..])` → { "s:in": [..] }; `.is("x", null)` → { "x:is": null }; `.not("x","is",null)` → { "x:not": "is:null" }. */
   filters: Record<string, unknown>;
   payload?: unknown;
   columns?: string;
   single?: boolean;
   count?: boolean;
+  /** `.upsert(p, { onConflict: "a,b" })` → "a,b". */
+  onConflict?: string;
+  /** `.order("c", { ascending: false })` → [{ column: "c", ascending: false }], in call order. */
+  order?: Array<{ column: string; ascending: boolean }>;
+  /** `.range(0, 99)` → [0, 99]. */
+  range?: [number, number];
+  /** `.limit(10)` → 10. */
+  limit?: number;
 };
 
 export type FakeResult = { data?: unknown; error?: { code?: string; message: string } | null; count?: number | null };
@@ -40,9 +48,10 @@ class Builder implements PromiseLike<FakeResult> {
     this.op.payload = payload;
     return this;
   }
-  upsert(payload: unknown) {
-    this.op.kind = "insert";
+  upsert(payload: unknown, opts?: { onConflict?: string }) {
+    this.op.kind = "upsert";
     this.op.payload = payload;
+    if (opts?.onConflict) this.op.onConflict = opts.onConflict;
     return this;
   }
   update(payload: unknown) {
@@ -91,13 +100,16 @@ class Builder implements PromiseLike<FakeResult> {
     this.op.filters[`${k}:gte`] = v;
     return this;
   }
-  order() {
+  order(column: string, opts?: { ascending?: boolean }) {
+    (this.op.order ??= []).push({ column, ascending: opts?.ascending ?? true });
     return this;
   }
-  range() {
+  range(from: number, to: number) {
+    this.op.range = [from, to];
     return this;
   }
-  limit() {
+  limit(n: number) {
+    this.op.limit = n;
     return this;
   }
   maybeSingle() {
@@ -126,11 +138,21 @@ export type FakeAdmin = {
   rpcs: Array<{ name: string; args: Record<string, unknown> }>;
 };
 
-export function fakeAdmin(handlers: Partial<FakeHandlers>): FakeAdmin {
+/**
+ * A money test names every table operation and RPC it expects: with no handler for one,
+ * the call throws, so a test that forgot a handler fails instead of passing on a made-up
+ * answer. `lenient: true` restores the old defaults (empty table answer, `{ ok: true }` rpc).
+ */
+export function fakeAdmin(handlers: Partial<FakeHandlers> & { lenient?: boolean } = {}): FakeAdmin {
   const ops: FakeOp[] = [];
   const rpcs: Array<{ name: string; args: Record<string, unknown> }> = [];
-  const table: FakeHandlers["table"] = handlers.table ?? (() => ({ data: null }));
-  const rpc: FakeHandlers["rpc"] = handlers.rpc ?? (() => ({ data: { ok: true } }));
+  const lenient = handlers.lenient === true;
+  const table: FakeHandlers["table"] = handlers.table ?? (lenient ? () => ({ data: null }) : (op) => {
+    throw new Error(`fakeAdmin: no table handler for ${op.kind} on ${op.table} (pass a handler, or lenient: true)`);
+  });
+  const rpc: FakeHandlers["rpc"] = handlers.rpc ?? (lenient ? () => ({ data: { ok: true } }) : (name) => {
+    throw new Error(`fakeAdmin: no rpc handler for ${name} (pass a handler, or lenient: true)`);
+  });
   const client = {
     from: (name: string) => new Builder(table, ops, name),
     rpc: async (name: string, args: Record<string, unknown> = {}) => {

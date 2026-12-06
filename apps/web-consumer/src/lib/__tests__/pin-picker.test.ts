@@ -133,7 +133,7 @@ describe("what a failed reverse geocode means", () => {
     expect(classifyLookupFailure("google_over_query_limit")).toBe("transient");
     expect(classifyLookupFailure("google_request_denied")).toBe("operator");
     expect(classifyLookupFailure("google_over_daily_limit")).toBe("operator");
-    expect(classifyLookupFailure("sign_in_required")).toBe("operator");
+    expect(classifyLookupFailure("sign_in")).toBe("operator");
     expect(classifyLookupFailure("no_area_name")).toBe("terminal");
     expect(classifyLookupFailure("bad_point")).toBe("terminal");
     // No code: a 5xx is the function (e.g. a missing key), else the network.
@@ -213,6 +213,17 @@ describe("the backfill names saved pins", async () => {
     reverse.mockResolvedValueOnce({ suggestedName: "Otro", formattedAddress: "Calle 2" });
     await backfillSavedLocation({} as never, typed);
     expect(store.getSavedLocations().find((l) => l.id === typed.id)).toMatchObject({ name: "Casa", suggestedName: "San Pedro", formattedAddress: "Calle 2" });
+  });
+
+  it("a late answer never lands on a pin the guest moved meanwhile", async () => {
+    const a = seed();
+    let answer!: (v: unknown) => void;
+    reverse.mockReturnValueOnce(new Promise((r) => (answer = r)));
+    const done = backfillSavedLocation({} as never, a);
+    store.patchSavedLocationInPlace(a.id, { lat: 25.7, lng: -101.2, needsName: true, namedAt: null });
+    answer({ suggestedName: "Old street", formattedAddress: "Calle Vieja 1" });
+    await done;
+    expect(store.getSavedLocations().find((l) => l.id === a.id)).toMatchObject({ suggestedName: "San Pedro", formattedAddress: null, needsName: true, namedAt: null });
   });
 
   it("terminal stops asking, operator leaves it waiting, transient retries once", async () => {

@@ -17,7 +17,7 @@
 // Deploy: supabase functions deploy agent-place-reservation-find
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAgentRequest } from "../_shared/core/request.ts";
 import { phoneTail } from "../_shared/reservations/agent-tools.ts";
 import { findForPlaceLine } from "../_shared/reservations/place-lane.ts";
@@ -28,14 +28,16 @@ serveJson("agent-place-reservation-find", async (req) => {
   if (ctx instanceof Response) return ctx;
   const { admin } = ctx;
 
-  const body = await readJsonOr<{
+  const bodyRes = await readJson<{
     caller_phone?: unknown;
     guest_name?: unknown;
     date?: unknown;
     time?: unknown;
     party_size?: unknown;
     reference_code?: unknown;
-  }>(req, {});
+  }>(req);
+  if (!bodyRes.ok) return bodyRes.response;
+  const body = bodyRes.body;
   const tail = phoneTail(body.caller_phone);
   if (tail.length < 10) {
     return json({ ok: true, verified: false, reason: "caller number unavailable" });

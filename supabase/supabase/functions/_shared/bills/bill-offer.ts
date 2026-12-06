@@ -48,17 +48,15 @@ export type BillOffer = {
   bonus_after_sec: number;
 };
 
-/** The bill box never offers these (Big: a +50 % discount on a sale the
- *  place already had). */
-export const BILL_OFFER_NEVER: readonly BillOfferKey[] = ["voucher_5000"];
-
 /** The most a pick may cost, as a multiple of what is left to pay. */
 export const BILL_OFFER_MAX_MULTIPLE = 2;
 
 /** The bonus wait when a line does not carry one (3 hours). */
 const BONUS_WAIT_SEC = 3 * 60 * 60;
 
-/** The order among equal prices: Welcome before Small. */
+/** The vouchers the box may offer, in the order among equal prices (Welcome
+ *  before Small). Big (voucher_5000) is not here, so it is never offered: its
+ *  bonus is set in the catalog and a discount on a sale the place already had. */
 const TIE_ORDER: readonly BillOfferKey[] = ["voucher_welcome", "voucher_200", "voucher_1000"];
 
 /** The voucher the Pay Bill box offers, or null for no box. Pure. */
@@ -69,7 +67,6 @@ export function pickBillOffer(input: BillOfferInput): BillOffer | null {
   let best: { key: BillOfferKey; line: BillOfferLine } | null = null;
   for (const key of TIE_ORDER) {
     if (!input.sell.includes(key) || exclude.has(key)) continue;
-    if ((BILL_OFFER_NEVER as readonly string[]).includes(key)) continue;
     if (key === "voucher_welcome" && input.welcomeUsed) continue;
     const line = input.catalog[key];
     if (!line || line.price_cents <= 0) continue;

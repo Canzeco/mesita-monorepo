@@ -234,7 +234,7 @@ export async function applyPlaceRequest(
     // run already in flight (another guest's vote). A refused start is logged
     // and the place goes back to ready or failed, so the next vote retries.
     if (googlePlaceId) {
-      const started = await startEnrichment(admin, { placeIds: [opts.placeId] });
+      const started = await startEnrichment(admin, { placeIds: [opts.placeId], trigger: "on_visit" });
       if (started.ok) {
         enrichmentTriggered = true;
       } else if (started.blocked === "enriching") {

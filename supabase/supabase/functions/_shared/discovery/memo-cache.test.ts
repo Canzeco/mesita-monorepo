@@ -18,11 +18,12 @@ Deno.test("ttl cache: misses an unknown key", () => {
   assertEquals(cache.get("nope", 1000).hit, false);
 });
 
-Deno.test("ttl cache: expires and reaps the entry", async () => {
-  const cache = createTtlCache<string>();
+Deno.test("ttl cache: expires and reaps the entry", () => {
+  let clock = 0;
+  const cache = createTtlCache<string>(() => clock);
   cache.set("k", "v", 10);
   assertEquals(cache.get("k", 10).hit, true);
-  await new Promise((r) => setTimeout(r, 25));
+  clock = 25;
   assertEquals(cache.get("k", 10).hit, false);
   // The expired read should have dropped it, not just reported a miss.
   assertEquals(cache.size(), 0);

@@ -11,7 +11,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import type { ReadEnv, StripeCall } from "../integrations/stripe/stripe.ts";
 import { type CreditAccountTerms, LOYALTY_CARDS_TERMS_VERSION } from "./payments.ts";
-import { signLoyaltyCardsContract } from "./loyalty-cards-contract.ts";
+import { signerIp, signLoyaltyCardsContract } from "./loyalty-cards-contract.ts";
 import { SEEDED, storedTerms, termsRead } from "./credit-account-terms.fixtures.ts";
 
 const PLACE = "11111111-1111-4111-8111-111111111111";
@@ -237,4 +237,12 @@ Deno.test("sign: no stored version throws before anything is written", async () 
   let threw = false;
   await sign(client, stripe(true).call).catch(() => (threw = true));
   assertEquals([threw, state.inserts.length], [true, 0]);
+});
+
+Deno.test("the signer's address is the platform's, never the client's first X-Forwarded-For entry", () => {
+  const h = (o: Record<string, string>) => new Headers(o);
+  assertEquals(signerIp(h({ "cf-connecting-ip": "203.0.113.7", "x-forwarded-for": "6.6.6.6, 203.0.113.7" })), "203.0.113.7");
+  assertEquals(signerIp(h({ "x-real-ip": "203.0.113.8", "x-forwarded-for": "6.6.6.6" })), "203.0.113.8");
+  assertEquals(signerIp(h({ "x-forwarded-for": "6.6.6.6, 198.51.100.2" })), "198.51.100.2");
+  assertEquals(signerIp(h({})), null);
 });

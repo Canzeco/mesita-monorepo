@@ -11,16 +11,16 @@ import {
 } from "@/lib/routes/map";
 import { href } from "@/lib/routes/href";
 import { anonymousBrowseOn } from "@/lib/anonymous-flag";
+import { safeNextPath } from "@/lib/auth-redirect";
 
 // Routing rules. Two passes:
 //
 // 1. "Signed-out wall" — any path that requires a user. If the request
-//    arrives without a session, we redirect to / (the auth surface) and
-//    pass a `?next=` so the post-signin router lands them back here.
+//    arrives without a session, we redirect to /sign?next= so the
+//    post-signin router lands them back here. /sign itself is never walled.
 //
-// 2. "Already-signed-in bounce" — / hosts the auth surface; signed-in
-//    visitors should not see it. We bounce them through
-//    /auth/post-signin which forwards to onboard or the app depending
+// 2. "Already-signed-in bounce" — only a signed-in `/` bounces: through
+//    /auth/post-signin, which forwards to onboard or the app depending
 //    on whether the profile is complete.
 //
 // The onboarded-vs-not check is intentionally NOT in middleware — that
@@ -62,7 +62,6 @@ const PROTECTED_PREFIXES: string[] = [
   "/inbox",
   "/saved",
   "/bookings",
-  "/reservations",
 ];
 
 // Routes where a signed-in visitor should be bounced through post-signin.
@@ -143,6 +142,8 @@ export function shouldGate(
   pathname: string,
   anonymousBrowse: boolean = anonymousBrowseOn(),
 ): boolean {
+  // Sign is where the wall sends a visitor: never wall it, whatever the flag.
+  if (isAtRoute(pathname, href("sign"))) return false;
   if (anonymousBrowse && isOpenToAnonymous(pathname)) return false;
   return PROTECTED_PREFIXES.some((prefix) => isAtRoute(pathname, prefix));
 }
@@ -231,8 +232,7 @@ export async function updateSupabaseSession(request: NextRequest) {
   const claims = data?.claims ?? null;
 
   // NO ANONYMOUS SESSIONS (Pato, MESITA-2137: "there are no anonymous
-  // sign-ins. should not now"). /web and /mob sign in the same way, by phone,
-  // so both get the same wall. An anonymous session left over from the
+  // sign-ins. should not now"). An anonymous session left over from the
   // MESITA-2066 era is a session, not an account, and counts as signed out.
   const registered = claims !== null && claims.is_anonymous !== true;
 
@@ -277,7 +277,7 @@ export async function updateSupabaseSession(request: NextRequest) {
   // an account. An old link's `/?next=` goes to Sign with it.
   if (!registered && pathname === "/" && anonymousBrowseOn()) {
     const dest = request.nextUrl.clone();
-    const incoming = request.nextUrl.searchParams.get("next");
+    const incoming = safeNextPath(request.nextUrl.searchParams.get("next"));
     // Home rolls its tab here, one hop (MESITA-5436).
     dest.pathname = incoming ? href("sign") : rollHomePath();
     dest.search = incoming ? `?next=${encodeURIComponent(incoming)}` : "";
@@ -290,12 +290,7 @@ export async function updateSupabaseSession(request: NextRequest) {
     const bounce = request.nextUrl.clone();
     bounce.pathname = "/auth/post-signin";
     const incomingNext = request.nextUrl.searchParams.get("next");
-    const safeNext =
-      incomingNext &&
-      incomingNext.startsWith("/") &&
-      !incomingNext.startsWith("//")
-        ? incomingNext
-        : null;
+    const safeNext = safeNextPath(incomingNext);
     bounce.search = safeNext ? `?next=${encodeURIComponent(safeNext)}` : "";
     return redirectKeepingSession(bounce);
   }

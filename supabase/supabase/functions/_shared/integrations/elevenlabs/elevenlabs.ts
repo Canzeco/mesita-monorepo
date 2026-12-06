@@ -11,22 +11,19 @@ import { phoneDigits } from "../../core/phone.ts";
 
 export const EL_BASE = "https://api.elevenlabs.io";
 
+/** How long one ElevenLabs request may take. */
+const EL_TIMEOUT_MS = 30_000;
+
 // Fallback agent = eleven-a1 (es-mx) · c2b outbound booker. The old single
 // donor ("XD" / agent_2201kxsktw0me9rb2kdtqerrgzha) was deleted — the fleet
 // is the only agents in the workspace.
 const DEFAULT_AGENT_ID = "agent_0101kyjcfjecfk69ty20rmcf12gn";
 
-// ONE LINE PER AUDIENCE. The fleet has two inbound agents — a4 answers places,
-// a3 answers guests — and an imported ElevenLabs number binds to exactly one
-// of them, so a single shared line can only ever serve one side (the other
-// hears "no Mesita account with this number"). Two lines also mean a place and
-// a guest each save a DIFFERENT caller ID, so a callback routes on the dialed
-// number instead of a caller-ID lookup that can't resolve an owner who is also
-// a Mesita consumer on the same handset.
-//
-// The consumer line falls back to the business line, so nothing breaks before
-// the number is bought and ELEVENLABS_CONSUMER_FROM_NUMBER is set — the
-// cutover is one secret, not a deploy.
+// ONE NUMBER (MESITA-3974). a1 (places) and a2 (guests) both dial out from
+// +16282960710, and a3 answers it: one inbound agent recognises the caller by
+// number. The old guest-facing line (ELEVENLABS_CONSUMER_FROM_NUMBER) is legacy
+// inbound only: nothing dials from it, it stays bound to the inbound agent so a
+// guest who saved it can still call (see legacyGuestLine).
 const DEFAULT_FROM_NUMBER = "+16282960710";
 
 export function elevenLabsKey(): string | null {
@@ -55,6 +52,7 @@ async function elevenLabsKeyFromVault(): Promise<string | null> {
         "Content-Type": "application/json",
       },
       body: "{}",
+      signal: AbortSignal.timeout(EL_TIMEOUT_MS),
     });
     if (!r.ok) return null;
     const data: unknown = await r.json();
@@ -120,7 +118,7 @@ export async function resolvePhoneNumberId(
 ): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   let r: Response;
   try {
-    r = await fetch(`${EL_BASE}/v1/convai/phone-numbers`, { headers: elHeaders(key) });
+    r = await fetch(`${EL_BASE}/v1/convai/phone-numbers`, { headers: elHeaders(key), signal: AbortSignal.timeout(EL_TIMEOUT_MS) });
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "phone-numbers fetch failed" };
   }
@@ -165,7 +163,7 @@ export async function fetchConversation(
   try {
     r = await fetch(
       `${EL_BASE}/v1/convai/conversations/${encodeURIComponent(conversationId)}`,
-      { headers: elHeaders(key) },
+      { headers: elHeaders(key), signal: AbortSignal.timeout(EL_TIMEOUT_MS) },
     );
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "conversation fetch failed" };
@@ -223,6 +221,7 @@ export async function placeOutboundCall(
     r = await fetch(`${EL_BASE}/v1/convai/twilio/outbound-call`, {
       method: "POST",
       headers: elHeaders(key),
+      signal: AbortSignal.timeout(EL_TIMEOUT_MS),
       body: JSON.stringify({
         agent_id: input.agentId,
         agent_phone_number_id: input.agentPhoneNumberId,

@@ -10,9 +10,8 @@ import { PLACE_BONE_CLASS } from "../lib/ui";
 // decision: Pato (MESITA-451, revised) — the live "Enriching" state moved
 // off the title into a dedicated chip in the profile summary (before the
 // category chip, see PlaceDetailBody), so the name stays clean in the
-// top chrome. A Premier place wears the Premier mark and its level right
-// after its name, "Premier 2X" (MESITA-2925; Selected's check stood there
-// from MESITA-2913, Enriched's from MESITA-2296, at 20px since MESITA-2628).
+// top chrome. The name carries no seal: the Premier tag before the category
+// says it (MESITA-5101).
 // A NULL NAME IS ONE STILL ON ITS WAY (Pato, MESITA-2701: "the placeholders
 // must be similar to the page you are loading, like the sizes"): a 16px
 // bone in this same row, where the name will stand (PlaceTopBarSkeleton).
@@ -22,15 +21,12 @@ export function PlaceDetailTitle({
   className,
 }: {
   placeName: string | null;
-  /** `boost_tier`: 1..3 draws the Premier mark, 0 nothing (MESITA-2925). */
-  premierTier?: number;
-  /** The green Mesita Payments mark after the Premier one (MESITA-3321). */
   className?: string;
 }) {
   return (
-    <div
+    <h1
       className={cn(
-        "flex min-w-0 flex-1 items-center gap-1.5 text-base font-bold tracking-tight",
+        "m-0 flex min-w-0 flex-1 items-center gap-1.5 text-base font-bold tracking-tight",
         className,
       )}
     >
@@ -44,6 +40,6 @@ export function PlaceDetailTitle({
           <span className="truncate">{placeName}</span>
         </>
       )}
-    </div>
+    </h1>
   );
 }

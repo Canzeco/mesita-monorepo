@@ -113,7 +113,7 @@ function world() {
     membership: Object.keys(GOOGLE_TYPE_SUPER).sort().filter((slug) => familiesForGoogleType(slug).length > 0).map((slug) => ({ slug, enabled: true })) as { slug: string; enabled: boolean }[],
     failSql: null as Got | null,
     // The cloud cashback_defaults row (MESITA-5134), equal to the landing's OFFER_NUMBERS.
-    offers: [{ returning_bps: 500, welcome_bonus_bps: 5000, small_bonus_bps: 1000, medium_bonus_bps: 1500, big_bonus_bps: 5000 }] as Record<string, number>[],
+    offers: [{ returning_bps: 500, welcome_bonus_bps: 5000, small_bonus_bps: 1000, medium_bonus_bps: 1500, big_bonus_bps: 5000, base_mxn: 100, welcome_price_mult: 1, small_price_mult: 1, medium_price_mult: 10, big_price_mult: 100 }] as Record<string, number>[],
     // Every gift a Welcome buyer's own (sender_id, place_id, livemode) sent (MESITA-5139); empty by default.
     welcomeGifts: [] as WelcomeGiftRow[],
     vercel: vercelWorld(),
@@ -234,7 +234,7 @@ function ioFor(w: World): Io & { calls: string[] } {
       return Promise.resolve(out(p.later.map((l) => `${l}\n`).join("")));
     }
     if (a === "show origin/main:.github/required-checks.json") return Promise.resolve(out(JSON.stringify(w.required)));
-    if (a === "log --first-parent -n5 --format=%H origin/main") return Promise.resolve(out(w.merges.map((x) => x.sha).join("\n") + "\n"));
+    if (a === "log --first-parent --since=7.days.ago --format=%H origin/main") return Promise.resolve(out(w.merges.map((x) => x.sha).join("\n") + "\n"));
     if (a === "ls-tree --name-only origin/main:.github/workflows") return Promise.resolve(out([...Object.keys(w.workflows), "pipeline-audit.yml"].join("\n")));
     if (a === `ls-tree -d --name-only origin/main:${F}`) return Promise.resolve(out(["_shared", ...w.folders].join("\n")));
     if ((m = new RegExp(`^log -1 --no-renames --diff-filter=D --format=%ct origin/main -- ${F}/(.+)$`).exec(a))) {

@@ -160,6 +160,16 @@ function nextDayOfMonth(today: string, m: number, d: number): string | null {
   return isoDay(y + 1, m, d);
 }
 
+/** The clue without its hour phrases ("a las 8", "20:30", "8 pm"), so an
+ *  hour is never read as a day of the month. */
+function withoutHours(s: string): string {
+  return s
+    .replace(/\ba las? \d{1,2}(?:[:.h]\d{2})?(?:\s?[ap]\.?\s?m\b\.?)?/g, " ")
+    .replace(/\b\d{1,2}[:.h]\d{2}(?:\s?[ap]\.?\s?m\b\.?)?/g, " ")
+    .replace(/\b\d{1,2}\s?[ap]\.?\s?m\b\.?/g, " ")
+    .replace(/\b\d{1,2} de la (?:manana|tarde|noche)\b/g, " ");
+}
+
 /**
  * The spoken day → place-local YYYY-MM-DD, or null when it can't be read.
  * Reads YYYY-MM-DD, d/m, "21 de noviembre", a bare "el 21" (the next 21st on
@@ -167,10 +177,14 @@ function nextDayOfMonth(today: string, m: number, d: number): string | null {
  * English. A number beats a weekday: "el sábado 21" is the 21st.
  */
 export function resolveDay(raw: string, now: Date, zone: string): string | null {
-  const s = plainText(raw);
+  const full = plainText(raw);
   const iso = raw.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (iso) return iso[0];
   const today = zoneDay(now, zone);
+  // "esta mañana" is today; "de / por / en la mañana" is a time of day, not tomorrow.
+  const s = withoutHours(full)
+    .replace(/\besta manana\b/g, " hoy ")
+    .replace(/\b(?:de|por|en) la manana\b/g, " ");
 
   const dm = s.match(/(?:^|\D)(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?(?:\D|$)/);
   if (dm) {
@@ -194,9 +208,9 @@ export function resolveDay(raw: string, now: Date, zone: string): string | null 
     return null;
   }
 
-  if (s === "hoy" || s === "today") return today;
+  if (/\b(?:hoy|today)\b/.test(s)) return today;
   if (/\bpasado manana\b/.test(s)) return addDays(today, 2);
-  if (s === "manana" || s === "tomorrow") return addDays(today, 1);
+  if (/\b(?:manana|tomorrow)\b/.test(s)) return addDays(today, 1);
   let wd = WEEKDAYS.findIndex((w) => s.includes(w));
   if (wd < 0) wd = WEEKDAYS_EN.findIndex((w) => s.includes(w));
   if (wd >= 0) {

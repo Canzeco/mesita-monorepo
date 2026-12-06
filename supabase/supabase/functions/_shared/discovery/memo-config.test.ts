@@ -1,21 +1,18 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { DEFAULT_MEMO_CONFIG, normalizeMemoConfig } from "./memo-config.ts";
 
-Deno.test("normalizeMemoConfig: null/garbage falls back to empty greeting/instructions", () => {
+Deno.test("normalizeMemoConfig: null/garbage falls back to empty greeting", () => {
   assertEquals(normalizeMemoConfig(null), DEFAULT_MEMO_CONFIG);
   assertEquals(normalizeMemoConfig({}), DEFAULT_MEMO_CONFIG);
   assertEquals(normalizeMemoConfig("x"), DEFAULT_MEMO_CONFIG);
 });
 
-Deno.test("normalizeMemoConfig: preserves saved greeting/instructions including blanks", () => {
+Deno.test("normalizeMemoConfig: preserves saved greeting", () => {
   const out = normalizeMemoConfig({
     greeting: "Hola",
     instructions: "Be brief.",
   });
-  assertEquals(out, {
-    greeting: "Hola",
-    instructions: "Be brief.",
-  });
+  assertEquals(out, { greeting: "Hola" });
 });
 
 Deno.test("normalizeMemoConfig: extra keys are dropped", () => {

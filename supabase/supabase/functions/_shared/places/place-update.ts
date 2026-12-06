@@ -1,4 +1,4 @@
-// The body → patch whitelist behind admin-web-update-place (MESITA-2982):
+// The body → patch whitelist behind business-place-update (MESITA-2982):
 // pure, so every 400 it can answer is pinned without a database. Missing keys
 // are not touched; an explicit null clears the field. The handler owns the
 // gates before it (reviews_owned, id, read-only fields) and every write after.
@@ -8,7 +8,7 @@ import { ENRICH_FIELD_LIMITS } from "../enrich/enrich-field-limits.ts";
 import type { PlaceFamily } from "./categories.ts";
 import { isOperatorField, type OperatorField } from "./operator-fields.ts";
 import { type PlaceHours, sanitiseHours } from "./place-hours.ts";
-import { isUrl, URL_FIELDS, type UrlField } from "./place-urls.ts";
+import { isChannelUrl, URL_FIELDS, type UrlField } from "./place-urls.ts";
 import { optString } from "../core/input.ts";
 import { applyMediaUpdates } from "./place-media-update.ts";
 import { readFamilyKeysBody } from "./place-families-body.ts";
@@ -105,10 +105,11 @@ export function buildPlaceUpdate(
     update.hours = cleaned;
   }
   if ("phone" in body) {
-    const raw = optString(body.phone, 40);
-    // Phones ALWAYS carry a country code (E.164-style prefix). Null/empty
-    // still clears; anything else must start with "+".
-    if (raw != null && !/^\+[0-9]/.test(raw)) {
+    // Phones ALWAYS carry a country code (E.164). Null/empty clears; anything
+    // else must read as a phone (reservationPhone) and is stored normalized.
+    const raw = reservationPhone(body.phone);
+    const bare = typeof body.phone === "string" && body.phone.trim() !== "" && !body.phone.trim().startsWith("+");
+    if (raw === undefined || bare) {
       return fail(json(
         {
           ok: false,
@@ -131,9 +132,9 @@ export function buildPlaceUpdate(
       update[field] = null;
       continue;
     }
-    if (!isUrl(raw)) {
+    if (!isChannelUrl(field, raw)) {
       return fail(json(
-        { ok: false, error: `${field} must be a valid https:// URL` },
+        { ok: false, error: `${field} must be a valid https:// URL${field === "website_url" ? "" : " on its own site"}` },
         400,
       ));
     }
@@ -142,6 +143,9 @@ export function buildPlaceUpdate(
   
   // Place-redesign editable fields.
   if ("description" in body) {
+    if (typeof body.description === "string" && body.description.trim().length > MAX_DESCRIPTION_LEN) {
+      return fail(json({ ok: false, error: "description too long" }, 400));
+    }
     update.description = optString(body.description, MAX_DESCRIPTION_LEN);
   }
   if ("tags" in body) {

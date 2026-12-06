@@ -9,7 +9,7 @@
 //         | { ok: false, code: "not_subscribed" | "stripe_unavailable", error }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, serveJson } from "../_shared/core/http.ts";
+import { failWithRequestId, json, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { PLAN_COLUMNS, type PlanRow, syncPlan } from "../_shared/consumers/guest-plan.ts";
@@ -25,7 +25,7 @@ serveJson("consumer-plan-cancel", async (req) => {
   const livemode = boostLivemode();
 
   const { data, error } = await admin.from("consumers").select(PLAN_COLUMNS).eq("id", user.id).maybeSingle();
-  if (error) return json({ ok: false, error: error.message }, 500);
+  if (error) return failWithRequestId("consumer-plan-cancel", "Couldn't cancel. Try again.", error.message, { consumer_id: user.id });
   const row = (data ?? null) as PlanRow | null;
   const subId = row && typeof row.plan_stripe_subscription === "string" && row.plan_livemode === livemode
     ? row.plan_stripe_subscription

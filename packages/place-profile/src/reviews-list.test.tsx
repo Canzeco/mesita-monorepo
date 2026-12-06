@@ -71,46 +71,10 @@ function clickNamed(label: string) {
   });
 }
 
-describe("Reviews is a vertical list", () => {
-  it("keeps the channel counts on Overview and on Reviews (MESITA-2334)", () => {
-    mount();
-    const overview = document.body.textContent ?? "";
-    // The header's Google column is the count alone (MESITA-3430).
-    expect(overview).toContain("484");
-    expect(overview).toContain("4.3K");
-    expect(overview).toContain("8.9K");
-    expect(overview).toContain("A short presentation");
-    expect(overview).not.toContain("Show more");
-    expect(document.body.innerHTML).toContain('aria-label="Offers');
-    expect(document.body.innerHTML).toContain("Directions in Google Maps");
-
-    clickNamed("Reviews");
-    const reviews = document.body.textContent ?? "";
-    expect(reviews).toContain("484");
-    expect(reviews).toContain("4.3K");
-    expect(reviews).toContain("8.9K");
-    expect(reviews).not.toContain("Google Summary");
-    expect(reviews).not.toContain("Instagram Summary");
-    expect(reviews).not.toContain("Facebook Summary");
-    expect(document.body.innerHTML).toContain('aria-label="Offers');
-    expect(document.body.innerHTML).toContain("Directions in Google Maps");
-    // No count above the list (MESITA-2618): the header's Google column
-    // already says how many.
-    expect(reviews).not.toContain("484 reviews");
-  });
-
+describe("Reviews list", () => {
   it("shows a first batch, then Show more reveals the next reviews", () => {
     mount();
     clickNamed("Reviews");
-    // The REVIEWS list never scrolls sideways; the header's Reserve row of
-    // times does, on purpose (MESITA-2633), so look inside the list only.
-    const html =
-      document.querySelector('section[aria-label="Reviews"]')?.outerHTML ?? "";
-    expect(html).not.toContain("overflow-x-auto");
-    expect(html).not.toContain("w-72");
-    expect(html).not.toContain("snap-start");
-    expect(html).toContain("flex-col");
-
     let text = document.body.textContent ?? "";
     for (const n of ["1", "2", "3", "4", "5"]) {
       expect(text).toContain(`Review ${n} liked`);

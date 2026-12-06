@@ -151,13 +151,13 @@ export function noticeGate(
   if (noticeKind === "change_declined" || noticeKind === "offer_taken") {
     return state === "confirmed"
       ? { ring: true }
-      : { ring: false, why: `reservation is ${state} — the ${noticeKind} notice is moot`, moot: noticeKind === "offer_taken" };
+      : { ring: false, why: `reservation is ${state} — the ${noticeKind} notice is moot`, moot: true };
   }
   if (state === "pending" || state === "confirmed") {
     return { ring: false, why: `reservation is ${state} — no notice while live` };
   }
   if (noticeKind !== "place_cancel" && noticeKind !== "guest_cancel") {
-    return { ring: false, why: "no cancellation notice owed" };
+    return { ring: false, why: "no cancellation notice owed", moot: true };
   }
   return { ring: true };
 }
@@ -679,15 +679,15 @@ export async function launchReservationCall(
     // notices about a live table ring a confirmed one (noticeGate).
     const gate = noticeGate(r.state, r.notice_kind);
     if (!gate.ring) {
-      // A pick's notice on a table that left 'confirmed' (the guest moved
-      // or cancelled it; that call speaks to the place instead) is closed,
-      // so the minute sweep stops waking it.
+      // A notice that is never owed (a live-table notice on a table that left
+      // 'confirmed', or no cancellation notice owed at all) is closed, so the
+      // minute sweep stops waking it.
       if (gate.moot) {
         await writeReservation(admin, {
           mode: "update",
           id: reservationId,
           patch: { notice_state: "skipped", notice_next_at: null, last_call_state: gate.why },
-          match: { notice_kind: "offer_taken" },
+          match: { state: r.state },
         });
       }
       return json({ ok: true, skipped: gate.why });
@@ -881,6 +881,7 @@ export async function launchReservationCall(
     placeName: place?.name?.trim() || "el lugar",
     guestName: ticketGuestName({ guest_first_name: r.guest_first_name, guest_last_name: r.guest_last_name, consumer }, "el cliente"),
     referenceCode: (r.reference_code ?? "").trim(),
+    zone: placeTz,
     partySize: r.party_size,
     dateEs: esDate(r.reserved_at, placeTz),
     timeEs: esTime(r.reserved_at, placeTz),

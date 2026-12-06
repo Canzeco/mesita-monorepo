@@ -8,7 +8,7 @@ import type { UserRequest } from "../core/request.ts";
 import { flagOn } from "../core/flags.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 import { ensureCustomer } from "../premier/boost-writes.ts";
-import { loadEnrichmentConfig } from "../enrich/enrichment-config.ts";
+import { loadEnrichmentConfigStrict } from "../enrich/enrichment-config.ts";
 import { readPlaceNoRefund } from "../wallet/money-config.ts";
 import { takePlaceAddSlot } from "./create-quota.ts";
 import { partnerCodeForStart } from "../partners/code.ts";
@@ -31,7 +31,7 @@ export async function startPlaceCreateCheckout(
   const { admin, user, env, headers } = ctx;
   const { googlePlaceId, name, returnUrl, plan, partnerCode } = input;
 
-  const [config, plansOn] = await Promise.all([loadEnrichmentConfig(admin), flagOn(admin, "genesis_premier_plans")]);
+  const [config, plansOn] = await Promise.all([loadEnrichmentConfigStrict(admin), flagOn(admin, "genesis_premier_plans")]);
   const key = boostStripeKey();
   const stripe = key ? stripeClient(key) : null;
   const livemode = boostLivemode();
@@ -64,7 +64,7 @@ export async function startPlaceCreateCheckout(
  *  the three products (place only, + Pro, + Max), Pro recommended. */
 export async function placeCreatePricing(admin: SupabaseClient): Promise<Record<string, unknown>> {
   const [config, noRefund, plansOn] = await Promise.all([
-    loadEnrichmentConfig(admin),
+    loadEnrichmentConfigStrict(admin),
     readPlaceNoRefund(admin),
     flagOn(admin, "genesis_premier_plans"),
   ]);

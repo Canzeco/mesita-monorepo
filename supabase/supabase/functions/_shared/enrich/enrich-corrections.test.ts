@@ -163,3 +163,12 @@ Deno.test("activeFieldPins keeps every unexpired field, not just the first", () 
   };
   assertEquals(Object.keys(activeFieldPins(pins)).sort(), ["hours", "phone"]);
 });
+
+Deno.test("an owner's pin never expires: not after 90 days, not after years", () => {
+  const pin = buildFieldPin("business", 1, "2026-01-01T00:00:00.000Z", new Date("2026-01-01T00:00:00.000Z"));
+  const later = new Date("2031-01-01T00:00:00.000Z");
+  assertEquals(Object.keys(activeFieldPins({ instagram_url: pin }, later)), ["instagram_url"]);
+  // An owner pin stored with the old 90-day expiry holds too.
+  const old: FieldPins = { hours: { source: "business", confidence: 1, pinnedUntil: PAST } };
+  assertEquals(Object.keys(activeFieldPins(old)), ["hours"]);
+});

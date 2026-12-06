@@ -65,10 +65,11 @@ import {
   existingFromDuplicate,
   findPlaceByGooglePlaceId,
 } from "./create-place.ts";
-import { loadEnrichmentConfig } from "../enrich/enrichment-config.ts";
+import { loadEnrichmentConfigStrict } from "../enrich/enrichment-config.ts";
 import { readOutcome } from "../core/rpc-outcome.ts";
 import type { LimitTake } from "../core/limits.ts";
 import { DAILY_ADD_REFUSAL } from "./create-quota.ts";
+import { isPlaceListed } from "./place-state.ts";
 import { REFILL_PACK_CENTS, REFILL_PACK_DAYS, refillLabel, refillPerk } from "../premier/premier-purchase.ts";
 import { MIN_CHARGE_CENTS } from "../wallet/money.ts";
 import {
@@ -157,7 +158,7 @@ export const PLACE_CREATE_STATUSES = [
 ] as const;
 export type PlaceCreateStatus = (typeof PLACE_CREATE_STATUSES)[number];
 
-export type RefundReason = "create_failed" | "already_exists" | "verdict_failed";
+export type RefundReason = "create_failed" | "already_exists" | "verdict_failed" | "not_listed";
 /** A refund nobody here started: made in Stripe's dashboard (MESITA-5672). */
 export const REFUNDED_IN_STRIPE = "refunded_in_stripe";
 
@@ -373,7 +374,13 @@ async function stepCommission(db: PlaceCreateDb, stripe: StripeCall, row: PlaceC
 
 // ── The place side ───────────────────────────────────────────────────────
 
-export type FoundPlace = { id: string; slug: string; creation_payment_id: string | null };
+export type FoundPlace = {
+  id: string;
+  slug: string;
+  creation_payment_id: string | null;
+  /** The place's state; a place Mesita does not list (paused, archived) refunds as `not_listed` (MESITA-6182). Absent reads as listed. */
+  state?: string;
+};
 
 /** What the create needs from the catalog; stubbed in tests. */
 export type PlaceDeps = {
@@ -407,12 +414,12 @@ export function supabasePlaceDeps(admin: SupabaseClient): PlaceDeps {
         .maybeSingle();
       if (entErr) throw new Error(`places lookup failed: ${entErr.message}`);
       const paid = (entity as { creation_payment_id?: string | null } | null)?.creation_payment_id ?? null;
-      return { id: found.id, slug: found.slug, creation_payment_id: paid };
+      return { id: found.id, slug: found.slug, creation_payment_id: paid, state: found.state };
     },
     async createPlace(googlePlaceId, rowId) {
       // The verdict runs again here (F8): the create core applies Creation's
       // minimum Google reviews, Atlas's category and Discovery's floors.
-      const config = await loadEnrichmentConfig(admin);
+      const config = await loadEnrichmentConfigStrict(admin);
       return await createMinimalPlace({
         admin,
         callerName: "place-create-payment",
@@ -755,9 +762,12 @@ export async function runCreate(
       if (done) logEvent("created", { row_id: row.id, place_id: found.id, via: "found_own" });
       return await createdThenCommission(db, stripe, places, done ?? (await db.get(row.id)) ?? row);
     }
-    const pending = await toRefundPending(db, row, "already_exists", { place_id: found.id });
+    // A held place Mesita does not list (paused, archived) is not "already
+    // there" for the payer: the refund says why (MESITA-6182).
+    const reason: RefundReason = found.state === undefined || isPlaceListed(found.state) ? "already_exists" : "not_listed";
+    const pending = await toRefundPending(db, row, reason, { place_id: found.id });
     if (!pending) return (await db.get(row.id)) ?? row;
-    logEvent("refund_pending", { row_id: row.id, reason: "already_exists", place_id: found.id });
+    logEvent("refund_pending", { row_id: row.id, reason, place_id: found.id });
     return await refundRow(db, stripe, pending);
   };
 
@@ -1365,6 +1375,11 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
 
   // F4: a place Mesita holds opens, no Checkout and no row.
   const found = await deps.places.findPlace(input.googlePlaceId);
+  // A held place Mesita does not list (paused, archived) is not opened
+  // (MESITA-6182): no Checkout, and the guest is told why.
+  if (found && found.state !== undefined && !isPlaceListed(found.state)) {
+    return refuse("place_not_listed", "This place isn't available on Mesita right now.");
+  }
   if (found) return { status: 200, body: { ok: true, exists: true, place: { id: found.id, slug: found.slug } } };
   if (!config.paid) return refuse("free_mode", "Adding this place is free right now.");
   const plan = input.plan ?? 0;

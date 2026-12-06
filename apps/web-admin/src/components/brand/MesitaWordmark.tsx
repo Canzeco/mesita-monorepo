@@ -8,7 +8,6 @@ export function MesitaWordmark({ className }: { className?: string }) {
     <svg
       viewBox="0 0 432.27 100"
       fill="currentColor"
-      role="img"
       aria-hidden
       className={className}
     >

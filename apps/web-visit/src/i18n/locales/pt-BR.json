@@ -7,7 +7,7 @@
     "guest": "Cliente",
     "theGuest": "O cliente",
     "aPlace": "Um lugar Mesita",
-    "checkoutLimit": "Este cliente não pode iniciar outro checkout agora. Tente mais tarde."
+    "checkoutLimit": "Este cliente não pode iniciar outra conta agora. Tente mais tarde."
   },
   "scan": {
     "noBill": "Nenhuma conta aqui",
@@ -26,7 +26,7 @@
     "waiter": "Garçom: {{name}}"
   },
   "ended": {
-    "title": "Checkout encerrado",
+    "title": "Conta encerrada",
     "notGuest": "Você disse que não é seu cliente. Nada foi enviado.",
     "locked": "Códigos errados demais. Nada foi enviado.",
     "plain": "Nada foi enviado.",
@@ -41,7 +41,7 @@
       "guestLeft": "O cliente saiu",
       "youLeft": "Você saiu desta tela",
       "notMine": "O cliente disse que esta conta não é dele",
-      "closed": "Este ticket foi fechado"
+      "closed": "Esta conta foi fechada"
     }
   },
   "reason": {
@@ -62,7 +62,7 @@
   },
   "cancel": {
     "title": "Por que você está cancelando?",
-    "sub": "O checkout termina para você e para o cliente.",
+    "sub": "A conta termina para você e para o cliente.",
     "note": "Adicione uma nota (opcional)",
     "failed": "Não foi possível cancelar. Tente de novo.",
     "dropNote": "Descartar a nota que você digitou?"
@@ -75,7 +75,7 @@
   },
   "live": {
     "closesIn": "fecha em cerca de {{time}}",
-    "mayClose": "Reconectando… este checkout pode fechar em breve.",
+    "mayClose": "Reconectando… esta conta pode fechar em breve.",
     "quiet": "O celular de {{name}} não responde · fecha em cerca de {{time}}",
     "quietNow": "O celular de {{name}} não responde · fechando agora"
   },
@@ -99,6 +99,7 @@
     "changed": "A conta mudou. Você recebeu {{took}}; agora é {{due}}.",
     "notDone": "Ainda não acabou. Não deixe {{name}} sair até tocar em I paid.",
     "checking": "O Mesita está verificando este pagamento. Não cobre outro do cliente.",
+    "collectedAtTable": "Recebido na mesa",
     "inProgress": "Pagamento em andamento. Pode levar alguns segundos."
   },
   "done": {
@@ -121,10 +122,10 @@
     "stale": "A conta mudou em outro celular. Confira e tente de novo.",
     "accepted": "O cliente já aceitou esta conta",
     "expired": "Esta conta expirou",
-    "ended": "Este ticket terminou",
+    "ended": "Esta conta terminou",
     "paid": "Esta conta já está paga",
     "confirming": "Pagamento em andamento. Pode levar alguns segundos.",
-    "live": "Este ticket ainda está aberto",
+    "live": "Esta conta ainda está aberta",
     "try_again": "Não foi possível cancelar. Tente de novo.",
     "cancelled": "Esta conta foi cancelada",
     "declined": "Você recusou esta conta",
@@ -135,7 +136,7 @@
     "code_needed": "Primeiro digite seu código de garçom",
     "no_codes": "Este lugar ainda não tem códigos de garçom. Peça ao dono para criá-los.",
     "wrong_code": "Esse código não funcionou. Confira e tente de novo.",
-    "wrong_code_limit": "Códigos errados demais. Este checkout terminou.",
+    "wrong_code_limit": "Códigos errados demais. Esta conta terminou.",
     "not_available": "Os códigos de garçom ainda não estão ativos",
     "refused": "Não deu certo. Tente de novo."
   },
@@ -148,5 +149,10 @@
     "failed": "Não foi possível verificar este comprovante. Tente de novo.",
     "alreadySeen": "Já visto · {{time}}",
     "now": "agora {{time}}"
+  },
+  "error": {
+    "title": "Algo deu errado",
+    "line": "Esta tela não carregou. Recarregue para continuar de onde parou.",
+    "reload": "Recarregar"
   }
 }

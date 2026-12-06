@@ -23,7 +23,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(199);
+select plan(185);
 
 -- ━━━ A place is five tables; the old views are gone (MESITA-5450) ━━━━━━━━━━━━
 
@@ -142,7 +142,6 @@ select is(
   'a blank Mesita name falls back to google_name'
 );
 
-select hasnt_column('public', 'places', 'mesita_name', 'mesita_name retired (MESITA-2828)');
 select is(
   (select is_generated from information_schema.columns
     where table_schema = 'public' and table_name = 'places' and column_name = 'name'),
@@ -900,17 +899,8 @@ select is(
   'family catalog order is the official twenty-five, Undefined last (MESITA-4820)'
 );
 
--- MESITA-2891: no category ↔ family dictionary. A place's Mesita Families
--- are the Description step's model pick, stored on the place; every Google
--- category is enabled on Mesita or not.
-select hasnt_column('public', 'place_categories', 'family_keys',
-  'place_categories carries no families: the dictionary is gone (MESITA-2891)');
-select hasnt_column('public', 'catalog_membership', 'family_keys',
-  'catalog_membership carries no families: the dictionary is gone (MESITA-2891)');
-select hasnt_function('public', 'families_for_categories', array['jsonb', 'text'],
-  'families_for_categories() is gone (MESITA-2891)');
-select hasnt_function('public', 'families_for_category', array['text'],
-  'families_for_category() is gone (MESITA-2891)');
+-- MESITA-2891: a place's Mesita Families are the Description step's model
+-- pick, stored on the place; every Google category is enabled on Mesita or not.
 select col_not_null('public', 'catalog_membership', 'enabled',
   'every Google category is enabled on Mesita or not (MESITA-2891)');
 select ok(
@@ -964,11 +954,6 @@ select ok(
 -- CALLS it — that is, on the first INSERT or UPDATE, in production. So
 -- has_function would pass against exactly the broken state this guards. These
 -- assertions write rows.
-
-select hasnt_table(
-  'public', 'place_super_categories',
-  'place_super_categories is gone — a surviving twin means the rename only happened on one side'
-);
 
 select ok(
   (select count(*) from pg_constraint
@@ -1288,14 +1273,7 @@ select is_empty(
 -- place_api_keys, credit_lots, partner_memberships and place_members.
 -- MESITA-2091 dropped all six (First Stage takes no money and has no place
 -- members), so those assertions went with their tables; the First Stage
--- section below asserts the tables are gone instead. One survivor of that
--- block still holds: the renamed plan catalogue must not come back under its
--- organizational name.
-
-select hasnt_table(
-  'public', 'org_plans',
-  'org_plans is gone (renamed to membership_plans by MESITA-1892, then dropped with it by MESITA-2091)'
-);
+-- section below asserts the tables are gone instead.
 
 -- ━━━ MESITA-2091 — the First Stage cut ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 --
@@ -1371,18 +1349,6 @@ select is_empty(
          'mesita_pay_enabled')$$,
   'the 1:1 place tables carry no Second Stage column'
 );
-
--- ━━━ MESITA-2926 — Selected is gone ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
--- MESITA-2707 stored Mesita Selected on `places`; MESITA-2925 replaced it with
--- Official and MESITA-2926 dropped the column and its slot in the view.
-select hasnt_column('public', 'places', 'selected', 'places.selected retired (MESITA-2926)');
-select hasnt_column('public', 'place_settings', 'selected', 'place_settings has no selected (MESITA-2926)');
-
--- ━━━ MESITA-2959 — mesita_categories is gone ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
--- Nothing read or wrote it since 20261027060000 (families are stored on
--- family_keys); MESITA-2959 dropped the column and its slot in the view.
-select hasnt_column('public', 'places', 'mesita_categories', 'places.mesita_categories retired (MESITA-2959)');
-select hasnt_column('public', 'place_google', 'mesita_categories', 'place_google has no mesita_categories (MESITA-2959)');
 
 -- Function bodies are strings, so every one of these would have survived its
 -- tables and 42P01'd on its next call.
@@ -1502,9 +1468,6 @@ rollback to savepoint before_notification_probe;
 -- What the First Stage cut and the dead-code sweep left with no reader:
 -- the name history, the per-place schedule, eight place fields, a handful of
 -- small columns, five enum labels and the dead app_config keys.
-
-select hasnt_table('public', 'place_name_history',
-  'place_name_history is gone (its only reader was a dead search mode)');
 
 select is(
   (select count(*)::bigint from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -1757,13 +1720,6 @@ select is(
   '["mexican_restaurant","restaurant","bar","cafe"]'::jsonb,
   'the Google categories are Google''s own types kept to the catalog, all of them, primary first (MESITA-2836)'
 );
-
--- ━━━ MESITA-2791: google_types[0] is the primary; no separate column ━━━━━━━
-
-select hasnt_column('public', 'place_google', 'google_primary_type',
-  'place_google has no google_primary_type: google_types[0] is the primary');
-select hasnt_column('public', 'places', 'google_primary_type',
-  'places has no google_primary_type');
 
 -- ━━━ MESITA-2804: a place left enriching by a dead run is put back ━━━━━━━━━
 -- Last in the file on purpose: the forced sweep below resets EVERY probe

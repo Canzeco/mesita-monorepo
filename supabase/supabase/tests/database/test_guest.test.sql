@@ -16,9 +16,10 @@ select is(
   'public', 'anyone else keeps their own level');
 select col_default_is('public', 'consumers', 'is_test_guest', 'false', 'a guest is not a test guest by default');
 select ok(
-  not has_column_privilege('anon', 'public.places', 'is_test_place', 'SELECT')
-    and not has_column_privilege('authenticated', 'public.places', 'is_test_place', 'SELECT')
-    and not has_column_privilege('authenticated', 'public.consumers', 'is_test_guest', 'UPDATE'),
+  not exists (select 1 from unnest(array['anon', 'authenticated']) r,
+                            unnest(array['SELECT', 'INSERT', 'UPDATE']) t
+               where has_column_privilege(r, 'public.places', 'is_test_place', t)
+                  or (t <> 'SELECT' and has_column_privilege(r, 'public.consumers', 'is_test_guest', t))),
   'clients neither read the test place nor write the flag');
 
 select * from finish();

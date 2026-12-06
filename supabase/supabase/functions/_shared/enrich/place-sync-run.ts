@@ -18,12 +18,15 @@ import { verifyFacebook, verifyGoogle, verifyInstagram } from "./review-sources.
  *  without a second Apify run; the return value does not change. */
 export async function runPlaceSync(
   links: SyncLinks,
-  hooks: { onPopularTimes?: (histogram: unknown) => void } = {},
+  hooks: { onPopularTimes?: (histogram: unknown) => void; skipGoogleSummary?: boolean } = {},
 ): Promise<PlaceSyncResult> {
-  return await syncSavedLinks({
+  const synced = await syncSavedLinks({
     links,
     fetchers: {
       googleSummary: async (googlePlaceId) => {
+        // Enrich's caller just read rating and count from Details: no second
+        // billed call. The result below drops these two keys.
+        if (hooks.skipGoogleSummary) return { ok: true, value: { stars: null, count: null } };
         const result = await verifyGoogle(googlePlaceId);
         if (!result.found) return { ok: false, error: result.reason ?? "Google did not respond" };
         return {
@@ -58,6 +61,17 @@ export async function runPlaceSync(
       },
     },
   });
+  return hooks.skipGoogleSummary ? withoutGoogleSummary(synced) : synced;
+}
+
+// The google row keeps its place in source_sync but writes no rating or count.
+function withoutGoogleSummary(synced: PlaceSyncResult): PlaceSyncResult {
+  const { google_stars_overall: _stars, google_review_count: _count, ...patch } = synced.patch;
+  return {
+    ...synced,
+    patch,
+    sources: synced.sources.map((row) => row.source === "google" ? { ...row, patch: {} } : row),
+  };
 }
 
 /** One Apify scrape of a place's Google review list. `unconfigured` = no

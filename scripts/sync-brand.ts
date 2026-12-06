@@ -33,6 +33,7 @@
 
 import { dirname, fromFileUrl, join } from "@std/path";
 import { nextFontLoads, validate } from "./brand-check.ts";
+import { oklchToSrgb8 } from "./oklch.ts";
 
 const repoRoot = dirname(dirname(fromFileUrl(import.meta.url)));
 const check = Deno.args.includes("--check");
@@ -178,23 +179,10 @@ function contrast(a: string, b: string): number {
 function oklchToHex(value: string): string | null {
   const m = OKLCH.exec(value);
   if (!m) return null;
-  const [L, C, h] = [Number(m[1]), Number(m[2]), (Number(m[3]) * Math.PI) / 180];
-  const a = C * Math.cos(h), b = C * Math.sin(h);
-  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
-  const mm = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
-  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
-  const linear = [
-    4.0767416621 * l - 3.3077115913 * mm + 0.2309699292 * s,
-    -1.2684380046 * l + 2.6097574011 * mm - 0.3413193965 * s,
-    -0.0041960863 * l - 0.7034186147 * mm + 1.707614701 * s,
-  ];
-  // Outside sRGB a browser clips, and so would this: refuse instead.
-  if (linear.some((v) => v < -0.0005 || v > 1.0005)) return null;
-  return "#" + linear
-    .map((v) => Math.min(1, Math.max(0, v)))
-    .map((v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055))
-    .map((v) => Math.round(v * 255).toString(16).padStart(2, "0"))
-    .join("");
+  const rgb = oklchToSrgb8(Number(m[1]), Number(m[2]), Number(m[3]));
+  // Outside sRGB a browser clips: refuse instead.
+  if (rgb === null) return null;
+  return "#" + rgb.map((v) => v.toString(16).padStart(2, "0")).join("");
 }
 
 /** The colours of one group, without its `_` note. */
@@ -885,7 +873,6 @@ const webComponents = (app: string): Record<string, string> => ({
     `    <svg\n` +
     `      viewBox="${mark.viewBox}"\n` +
     `      fill="currentColor"\n` +
-    `      role="img"\n` +
     `      aria-hidden\n` +
     `      className={className}\n` +
     `    >\n` +
@@ -905,7 +892,6 @@ const webComponents = (app: string): Record<string, string> => ({
     `    <svg\n` +
     `      viewBox="${WORDMARK_VIEWBOX}"\n` +
     `      fill="currentColor"\n` +
-    `      role="img"\n` +
     `      aria-hidden\n` +
     `      className={className}\n` +
     `    >\n` +

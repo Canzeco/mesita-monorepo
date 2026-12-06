@@ -13,9 +13,9 @@ import { useT } from "@/i18n/I18nProvider";
 export default function VisitHome() {
   const t = useT();
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center px-6 py-16 text-center">
-      <p className="text-2xl font-semibold tracking-tight">Mesita Service</p>
-      <p className="mt-2 max-w-[32ch] text-sm leading-relaxed opacity-70">{t("home.line")}</p>
+    <main className="proof">
+      <h1>Mesita Service</h1>
+      <p className="proof-line">{t("home.line")}</p>
     </main>
   );
 }

@@ -5,9 +5,10 @@
 // = change both copies and this fixture together.
 import { assertEquals } from "jsr:@std/assert@1";
 import fixture from "./render-twins.fixture.json" with { type: "json" };
-import { closesAtFromHours, type GooglePeriod, weeklyHoursFromPeriods } from "../enrich/enrich-google-hours.ts";
+import { closesAtFromPeriods, type GooglePeriod, weeklyHoursFromPeriods } from "../enrich/enrich-google-hours.ts";
 import { type GooglePriceRange, priceLevelFromGoogle } from "../enrich/enrich-google-basics-normalizers.ts";
 import { DEFAULT_IMAGE_ANALYSIS_PROMPT, DEFAULT_IMAGE_SORTING_PROMPT } from "../enrich/enrichment-config.ts";
+import { INSTAGRAM_RESERVED } from "../integrations/apify/apify.ts";
 import { vectorLiteral } from "../integrations/openai/embeddings-vector.ts";
 import { capPresentation } from "../discovery/presentation-cap.ts";
 import { ENRICH_FIELD_LIMITS } from "../enrich/enrich-field-limits.ts";
@@ -27,8 +28,14 @@ Deno.test("twin: weeklyHoursFromPeriods matches the Render fixture", () => {
   }
 });
 
-Deno.test("twin: closesAtFromHours matches the Render fixture", () => {
-  for (const c of fixture.closesAt) assertEquals(closesAtFromHours(c.lines), c.expected, JSON.stringify(c.lines));
+Deno.test("twin: closesAtFromPeriods matches the Render fixture", () => {
+  for (const c of fixture.closesAtPeriods) {
+    assertEquals(
+      closesAtFromPeriods((c.periods ?? undefined) as GooglePeriod[] | undefined, c.timeZone, new Date(c.now)),
+      c.expected,
+      JSON.stringify(c),
+    );
+  }
 });
 
 Deno.test("twin: priceLevelFromGoogle matches the Render fixture", () => {
@@ -40,6 +47,10 @@ Deno.test("twin: priceLevelFromGoogle matches the Render fixture", () => {
 
 Deno.test("twin: vectorLiteral matches the Render fixture", () => {
   for (const c of fixture.vectorLiteral) assertEquals(vectorLiteral(c.values), c.expected);
+});
+
+Deno.test("twin: INSTAGRAM_RESERVED matches the Render fixture", () => {
+  assertEquals([...INSTAGRAM_RESERVED], fixture.instagramReserved);
 });
 
 Deno.test("twin: default image prompts match the Render fixture", () => {

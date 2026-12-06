@@ -77,7 +77,7 @@ function store(opts: { flag?: boolean; partner?: Partial<Partner>; refills?: Pur
       return { data: op.single ? hit[0] ?? null : hit };
     }
     if (op.table !== "partner_commissions") return { data: null };
-    if (op.kind === "insert") {
+    if (op.kind === "upsert") {
       const p = op.payload as Partial<CommissionRow>;
       if (!commissions.some((c) => c.purchase_kind === p.purchase_kind && c.purchase_id === p.purchase_id)) {
         commissions.push(<CommissionRow> {

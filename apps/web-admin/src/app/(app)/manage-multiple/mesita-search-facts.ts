@@ -25,8 +25,10 @@ export function factOn(
     if (hit.business_state == null || hit.business_state === "") return "unknown";
     return hit.business_state === "OPERATIONAL";
   }
-  // Disabled is the operator's off switch: places.state is not active.
-  if (key === "disabled") return !hit.listed;
+  // Disabled is the operator's off switch: places.state is not active. A
+  // deleted (archived) place is Deleted, never Disabled.
+  if (key === "disabled") return !hit.listed && hit.state !== "archived";
+  if (key === "deleted") return hit.state === "archived";
   // An Enrich run completed — `enriched_at` set (MESITA-2154). NOT the
   // high-water reaching 8: that is the completeness meter, and a Created
   // place must never read Enriched off either it or content_state.

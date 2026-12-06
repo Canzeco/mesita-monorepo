@@ -18,8 +18,12 @@ export const PLACE_BUTTON_ICON_CLASS = "h-4 w-4 shrink-0";
  * THE PLACE PROFILE'S SCALE (Pato, MESITA-2636: "standardize everything
  * there, the colors the fonts the styles the sizes the spacings"). Inter only
  * on the place screen (an <h3> would otherwise inherit the app's serif
- * display face), and no host `type-*` utility: the three apps define them,
- * but this package must not depend on host CSS (MESITA-3379); achromatic (a
+ * display face), and no host `type-*`, `shadow-media` or `bg-on-media` utility: only
+ * web-consumer defines them, so they did nothing in the Business preview;
+ * this package draws plain Tailwind values and does not depend on host CSS
+ * (MESITA-3379, MESITA-6167). The one host hook left is `scrollbar-thin-dark`
+ * on the screen's scroller: web-consumer hides the bar for its overlay
+ * scrollbar, and a host without it shows the native one. Achromatic (a
  * brand's own logo is the only colour).
  *
  * THE RADIUS LADDER (MESITA-3379, after ~60 one-card PRs had drifted it):
@@ -54,7 +58,7 @@ export const PLACE_META_CLASS = "text-muted-foreground text-xs leading-snug";
 // had 12px on 28px ("a bit smaller, just a bit"), MESITA-2636 14px on
 // 32px. Families and Tags wear the same box, so they follow.
 export const PLACE_OUTLINE_CHIP_CLASS =
-  "border-border text-foreground inline-flex h-[30px] min-w-0 items-center gap-1.5 rounded-lg border px-2.5 type-body font-semibold whitespace-nowrap tabular-nums";
+  "border-border text-foreground inline-flex h-[30px] min-w-0 items-center gap-1.5 rounded-lg border px-2.5 text-[0.8125rem] leading-normal font-semibold whitespace-nowrap tabular-nums";
 /** A screen-level title (Soon, vote, creating): Inter 18px semibold. */
 export const PLACE_SCREEN_TITLE_CLASS =
   "text-foreground font-sans text-lg font-semibold tracking-tight";

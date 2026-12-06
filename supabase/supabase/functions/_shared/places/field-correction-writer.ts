@@ -19,6 +19,8 @@ export async function persistBusinessFieldPins(
   admin: SupabaseClient,
   placeId: string,
   patch: Record<string, unknown>,
+  /** An owner's save is `business` and never expires (MESITA-6182); an operator's is `admin` and runs out like any other pin. */
+  actor: "owner" | "admin" = "admin",
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const fields = correctableFieldsInPatch(patch);
   if (fields.length === 0) return { ok: true };
@@ -37,7 +39,7 @@ export async function persistBusinessFieldPins(
     pins = mergeFieldPin(
       pins,
       field,
-      buildFieldPin("business", 1, nowIso),
+      buildFieldPin(actor === "owner" ? "business" : "admin", 1, nowIso),
     );
   }
 

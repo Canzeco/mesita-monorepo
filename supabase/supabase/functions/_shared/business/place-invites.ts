@@ -4,8 +4,17 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
+/** How long an invite stays open (MESITA-6171); place_invite_accept holds the same 14 days. */
+export const INVITE_DAYS = 14;
+
 /** A new invite (business-editor-invite); 23505 when the email is already invited. */
 export async function insertInvite(admin: SupabaseClient, row: { place_id: string; email: string; invited_by: string | null }) {
+  // An invite past INVITE_DAYS is hidden everywhere but still holds the
+  // one-open-invite-per-email index; revoke it so the owner can invite again.
+  const cutoff = new Date(Date.now() - INVITE_DAYS * 86_400_000).toISOString();
+  await admin.from("place_invites").update({ revoked_at: new Date().toISOString() })
+    .eq("place_id", row.place_id).eq("email", row.email)
+    .is("accepted_at", null).is("revoked_at", null).lte("created_at", cutoff);
   return await admin
     .from("place_invites")
     .insert(row)

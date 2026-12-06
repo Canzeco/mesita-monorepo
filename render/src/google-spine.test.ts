@@ -17,7 +17,6 @@ const PLACE = {
   websiteUri: "https://example.com",
   priceLevel: "PRICE_LEVEL_EXPENSIVE",
   regularOpeningHours: {
-    weekdayDescriptions: ["Monday: 9:00 AM – 6:00 PM"],
     periods: [{ open: { day: 1, hour: 9, minute: 0 }, close: { day: 1, hour: 18, minute: 0 } }],
   },
   reviews: [{
@@ -49,7 +48,7 @@ test("a complete Google place becomes a finished profile without a database key"
   assert.equal(got.patch.website_url, "https://example.com/");
   assert.equal(got.patch.price_level, 3);
   assert.deepEqual(got.patch.hours, { monday: [{ open: "09:00", close: "18:00" }] });
-  assert.equal(got.patch.closes_at, "18:00");
+  assert.equal("closes_at" in got.patch, false);
   assert.equal("google_reviews" in got.patch, false);
   assert.equal(got.patch.pitch, "Cocina de mercado en la Condesa.");
   assert.equal("google_place_id" in got.patch, false);

@@ -1,6 +1,6 @@
 // Browser-side resize + JPEG re-encode before a Storage upload (MESITA-2936;
 // JPEG, not WebP, since MESITA-2938).
-// Twin: apps/web-admin/src/lib/image-resize.ts — keep the two identical.
+// Twin: apps/web-business/src/lib/image-resize.ts — keep the two identical.
 //
 // Storage keeps whatever bytes we send, so shrinking here is the only thing
 // that stops a 40px avatar from downloading a multi-megabyte phone photo.

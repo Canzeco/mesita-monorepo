@@ -37,7 +37,7 @@ export type Finding = {
   state: "open" | "cleared";
 };
 export type CheckRun = { check_key: string; ran_at: string; ok: boolean; found: number; error: string | null };
-export type MoneyIssues = { livemode: boolean; purchases: IssueRow[]; payments: IssueRow[]; findings: Finding[]; checks: CheckRun[] };
+export type MoneyIssues = { livemode: boolean; purchases: IssueRow[]; payments: IssueRow[]; findings: Finding[]; checks: CheckRun[]; /** More open issues exist than are listed. */ capped: boolean };
 
 /** A refused fix keeps the server's own facts (MESITA-6016): its `code`, and
  *  for a refund the credit already spent (`spent_cents` in `currency`) or
@@ -56,6 +56,7 @@ export async function listMoneyIssues(): Promise<Result<MoneyIssues>> {
     payments: r.data.payments ?? [],
     findings: r.data.findings ?? [],
     checks: r.data.checks ?? [],
+    capped: r.data.capped === true,
   };
 }
 

@@ -91,6 +91,9 @@ export function onTheSpotConfirmPatch(args: {
     // to call them back about.
     callback_state: "skipped",
     callback_next_attempt_at: null,
+    // The table is the one the guest and the place agreed: no old slot left
+    // to show as "Moving".
+    modification_of: null,
     ...reminderParkPatch(args.zone, args.next, args.notify, now),
     last_call_state: args.lastCallState,
   };

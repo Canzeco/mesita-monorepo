@@ -65,9 +65,6 @@ export type PlaceProfileCatalogKey =
   | "soonWhere"
   | "soonMenu"
   | "soonComing"
-  | "noMenuTitle"
-  | "noMenuLine"
-  | "menuReference"
   | "creditsHowTitle"
   | "creditsHowLead"
   | "prepayHowTitle"
@@ -82,8 +79,6 @@ export type PlaceProfileCatalogKey =
   | "waitSpanMinute"
   | "waitSpanMinutes"
   | "prepayHowNote"
-  | "welcomeFirst"
-  | "welcomeFirstBonus"
   | "priceChanged"
   | "bankDeclined"
   | "soldOutAll"
@@ -216,9 +211,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     soonWhere: "At your table or for takeaway.",
     soonMenu: "See photos and videos of every dish, and ask AI about ingredients, calories and more.",
     soonComing: "Coming soon",
-    noMenuTitle: "No menu available yet",
-    noMenuLine: "This place hasn't uploaded a menu yet.",
-    menuReference: "Reference only — current product prices may differ at the place.",
     creditsHowTitle: "How credits work",
     creditsHowLead: "Prepay at this place and get a bonus to spend on your visits here.",
     prepayHowTitle: "How Prepay works",
@@ -234,8 +226,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     waitSpanMinutes: "{n} minutes",
     prepayHowNote:
       "Welcome is only one per place, your first time here. Small, Medium and Big you can buy again, while the place has credit left to sell. To spend your credit, open Pay and show your QR to your waiter: it pays any bill at this place, never the tip, and never expires. You can also send it to a friend as a gift.",
-    welcomeFirst: "Your first one here is Welcome.",
-    welcomeFirstBonus: "Your first one here is {bonus}.",
     priceChanged: "Prices here changed. Check the new amounts.",
     bankDeclined: "Your bank didn't approve the payment.",
     soldOutAll: "This place has sold all its credit for now.",
@@ -254,7 +244,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     receiptReadyNow: "Ready now",
     receiptYouGet: "You get",
     receiptBonusAt: "Bonus lands at {time}",
-    receiptBonusLater: "Bonus in 3 hours",
+    receiptBonusLater: "Bonus {wait}",
     inPersonTitle: "In person, with the Mesita app",
     inPersonText:
       "Credits are for visits inside the restaurant, and you pay with them only in the Mesita app: open Pay Bill and show your QR to your waiter. They don't work in Uber Eats, DoorDash, Rappi or any other delivery app.",
@@ -364,9 +354,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     soonWhere: "En tu mesa o para llevar.",
     soonMenu: "Mira fotos y videos de cada platillo, y pregúntale a la IA por ingredientes, calorías y más.",
     soonComing: "Muy pronto",
-    noMenuTitle: "Aún no hay menú",
-    noMenuLine: "Este lugar todavía no ha subido su menú.",
-    menuReference: "Solo de referencia — los precios actuales pueden variar en el lugar.",
     creditsHowTitle: "Cómo funcionan los créditos",
     creditsHowLead: "Haz Prepay en este lugar y recibe un bono para gastar en tus visitas aquí.",
     prepayHowTitle: "Cómo funciona Prepay",
@@ -382,8 +369,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     waitSpanMinutes: "{n} minutos",
     prepayHowNote:
       "Welcome es solo uno por lugar, tu primera vez aquí. Small, Medium y Big los puedes volver a comprar mientras el lugar tenga crédito para vender. Para usar tu crédito, abre Pay y muestra tu QR a tu mesero: paga cualquier cuenta en este lugar, nunca la propina, y nunca vence. También puedes enviarlo a un amigo como regalo.",
-    welcomeFirst: "Tu primera compra aquí es Welcome.",
-    welcomeFirstBonus: "Tu primera compra aquí es {bonus}.",
     priceChanged: "Los precios aquí cambiaron. Revisa los nuevos montos.",
     bankDeclined: "Tu banco no aprobó el pago.",
     soldOutAll: "Este lugar vendió todo su crédito por ahora.",
@@ -402,7 +387,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     receiptReadyNow: "Listo ya",
     receiptYouGet: "Recibes",
     receiptBonusAt: "El bono llega a las {time}",
-    receiptBonusLater: "Bono en 3 horas",
+    receiptBonusLater: "Bono {wait}",
     inPersonTitle: "En persona, con la app de Mesita",
     inPersonText:
       "Los créditos son para visitas dentro del restaurante, y solo pagas con ellos en la app de Mesita: abre Pay Bill y muestra tu QR a tu mesero. No funcionan en Uber Eats, DoorDash, Rappi ni en ninguna otra app de entregas.",
@@ -512,9 +497,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     soonWhere: "Na sua mesa ou para viagem.",
     soonMenu: "Veja fotos e vídeos de cada prato, e pergunte à IA sobre ingredientes, calorias e mais.",
     soonComing: "Em breve",
-    noMenuTitle: "Ainda não há cardápio",
-    noMenuLine: "Este lugar ainda não enviou um cardápio.",
-    menuReference: "Apenas referência — os preços atuais podem ser diferentes no lugar.",
     creditsHowTitle: "Como funcionam os créditos",
     creditsHowLead: "Faça Prepay neste lugar e ganhe um bônus para gastar nas suas visitas aqui.",
     prepayHowTitle: "Como funciona o Prepay",
@@ -530,8 +512,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     waitSpanMinutes: "{n} minutos",
     prepayHowNote:
       "Welcome é só um por lugar, na sua primeira vez aqui. Small, Medium e Big você pode comprar de novo, enquanto o lugar tiver crédito para vender. Para usar seu crédito, abra Pay e mostre seu QR ao garçom: ele paga qualquer conta neste lugar, nunca a gorjeta, e nunca expira. Você também pode enviá-lo a um amigo como presente.",
-    welcomeFirst: "Sua primeira compra aqui é Welcome.",
-    welcomeFirstBonus: "Sua primeira compra aqui é {bonus}.",
     priceChanged: "Os preços aqui mudaram. Confira os novos valores.",
     bankDeclined: "Seu banco não aprovou o pagamento.",
     soldOutAll: "Este lugar vendeu todo o seu crédito por enquanto.",
@@ -550,7 +530,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     receiptReadyNow: "Pronto agora",
     receiptYouGet: "Você recebe",
     receiptBonusAt: "O bônus chega às {time}",
-    receiptBonusLater: "Bônus em 3 horas",
+    receiptBonusLater: "Bônus {wait}",
     inPersonTitle: "Pessoalmente, com o app Mesita",
     inPersonText:
       "Os créditos são para visitas dentro do restaurante, e você paga com eles só no app Mesita: abra Pay Bill e mostre seu QR ao garçom. Eles não funcionam no Uber Eats, DoorDash, Rappi nem em nenhum outro app de delivery.",

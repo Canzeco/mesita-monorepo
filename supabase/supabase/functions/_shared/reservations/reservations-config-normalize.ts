@@ -6,6 +6,7 @@ import {
   type RetryConfig,
   TEST_CALL_SEED,
   type TestCall,
+  LIMITS_SEED,
 } from "./reservations-config.ts";
 
 type ReservationsConfig = {
@@ -100,8 +101,7 @@ export function normalizeConfig(
   const unlimitedReservations = c.unlimitedReservations === true;
 
   // limits — optional (older admin builds omit it → seeds), strict when sent.
-  // Mirrors LIMITS_SEED in _shared/reservations-config.ts.
-  let limits = { reschedulesPerTicketPerDay: 3, placeCallsPerPlacePerDay: 10, killSwitch: false };
+  let limits = { ...LIMITS_SEED };
   if (c.limits !== undefined) {
     if (!c.limits || typeof c.limits !== "object" || Array.isArray(c.limits)) {
       return { ok: false, error: "config.limits must be an object" };

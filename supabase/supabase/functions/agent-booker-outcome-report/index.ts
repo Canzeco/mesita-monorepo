@@ -43,7 +43,7 @@
 // Deploy: supabase functions deploy agent-booker-outcome-report
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAgentRequest } from "../_shared/core/request.ts";
 import { type ReportBody, reportPlaceOutcome, VERDICTS } from "../_shared/reservations/place-call-report.ts";
 
@@ -52,7 +52,9 @@ serveJson("agent-booker-outcome-report", async (req) => {
   if (ctx instanceof Response) return ctx;
   const { admin } = ctx;
 
-  const body = await readJsonOr<ReportBody>(req, {});
+  const bodyRes = await readJson<ReportBody>(req);
+  if (!bodyRes.ok) return bodyRes.response;
+  const body = bodyRes.body;
 
   const verdict = typeof body.verdict === "string" ? body.verdict.trim() : "";
   if (!(VERDICTS as readonly string[]).includes(verdict)) {

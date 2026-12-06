@@ -50,11 +50,8 @@ import { limitHit, limitSubjectId, readLimit } from "../core/limits.ts";
 import { waiterCodeHash, WAITER_CODE_DIGITS } from "../business/waiter-codes.ts";
 import { LIMIT_CEILINGS } from "../admin/limits.ts";
 
-/** A ticket's whole life (MESITA-5236). The older names stay for callers
- *  that still pass a window; the database ignores it now. */
+/** A ticket's whole life (MESITA-5236). */
 export const TICKET_MIN = 10;
-export const BILL_ANSWER_MIN = TICKET_MIN;
-export const BILL_PAY_MIN = TICKET_MIN;
 
 export type BillStatus = "open" | "sent" | "accepted" | "declined" | "paid" | "cancelled" | "expired";
 /** What both screens read. */
