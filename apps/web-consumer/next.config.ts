@@ -34,15 +34,17 @@ const buildSha =
 // enforces it: Supabase (auth, Edge Functions, Realtime), photos from any
 // HTTPS host, the Google Maps embed, and menus, which come from any HTTPS
 // host (a Drive preview frame, or a PDF that pdf.js fetches and renders with
-// its worker from this build). Stripe is a redirect to its hosted pages.
+// its worker from this build). Stripe.js loads from js.stripe.com for adding
+// a card and paying ahead (AddCardSheet, lib/api/tab.ts), runs its Payment
+// Element in Stripe frames and calls api.stripe.com; Checkout is a redirect.
 const CSP_REPORT_ONLY = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  "script-src 'self' 'unsafe-inline' https://js.stripe.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  "connect-src 'self' https: wss://*.supabase.co",
-  "frame-src 'self' https: blob:",
+  "connect-src 'self' https://api.stripe.com https: wss://*.supabase.co",
+  "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https: blob:",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
