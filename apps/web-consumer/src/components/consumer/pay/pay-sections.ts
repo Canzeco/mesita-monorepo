@@ -34,8 +34,6 @@ export const PAY_ROW = "flex h-14 w-full min-w-0 items-center gap-3 px-3 text-le
 export const PAY_THUMB = "flex h-8 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md";
 /** The row's main words, and its amount (add `shrink-0 tabular-nums`). */
 export const PAY_ROW_TEXT = "text-foreground text-base font-semibold";
-/** The row's secondary words: a distance, a note. */
-export const PAY_ROW_META = "text-muted-foreground text-sm";
 
 /** The Wallet's two modals (MESITA-4846): `?tab=` names the open one, so the
  *  phone's Back closes it. Back from a picked place lands on the page (MESITA-4896). */

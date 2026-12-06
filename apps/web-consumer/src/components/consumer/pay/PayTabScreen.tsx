@@ -5,10 +5,9 @@ import { useRouter } from "next/navigation";
 import { href } from "@/lib/routes/href";
 import { goBack, navigateTo } from "@/lib/navigate";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
-import { locationSnapshot } from "@/lib/use-user-location";
 import { PayHeadContext, TicketHeader, type PayHead } from "./pay-flow";
 import { TabView, type CloseAction, type TabStart } from "./TabView";
-import { usePayPlaces } from "./use-pay-places";
+import { keptVisitPhoto, useCreditPlaces } from "./pay-common";
 
 // A BILL BY ITS ID (TabView.tsx), at /pay/bill/<id>: the waiter-led flow's
 // receipt and an open visit. /pay/place/<placeId> is a door to the QR,
@@ -21,18 +20,12 @@ import { usePayPlaces } from "./use-pay-places";
 export function PayTabScreen({ start }: { start: TabStart }) {
   const router = useRouter();
   const getSupabase = useLazyBrowserSupabase();
-  // The places (for a place's photo).
-  // A fix already in hand gives the distance on Open (MESITA-3861); none is asked here.
-  const [at] = useState(() => {
-    const c = typeof window === "undefined" ? null : locationSnapshot().coords;
-    return c
-      ? {
-          lat: Math.round(c.lat * 1000) / 1000,
-          lng: Math.round(c.lng * 1000) / 1000,
-        }
-      : null;
-  });
-  const { places } = usePayPlaces(at);
+  // The bill's place: its photo and the guest's credits there, from the
+  // Wallet read, not the whole Pay list (MESITA-6057). A place the guest
+  // holds no credits at takes its photo from the kept visits read.
+  const places = useCreditPlaces();
+  const placeFor = (id: string) =>
+    places?.find((p) => p.place_id === id) ?? { photo: keptVisitPhoto(id), available_cents: null, pending_cents: 0 };
   const leave = () => goBack(router);
   // MESITA-3715: on the guest's steps the back arrow steps back first.
   const stepBack = useRef<(() => boolean) | null>(null);
@@ -82,7 +75,7 @@ export function PayTabScreen({ start }: { start: TabStart }) {
               onPayAgain={(placeId) =>
                 navigateTo(router, href("payCode", { from: placeId }), { replace: true })
               }
-              placeFor={(id) => places?.find((p) => p.place_id === id) ?? null}
+              placeFor={placeFor}
               registerBack={registerBack}
               registerClose={registerClose}
             />

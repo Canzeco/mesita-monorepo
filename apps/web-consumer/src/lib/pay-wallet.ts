@@ -1,6 +1,7 @@
 // Wallet's Pay Here and Method (MESITA-4485). A failed bill read must not
 // look like a clear bill, and a missing card list must not look like Add card.
 
+import { useSyncExternalStore } from "react";
 import { isExpired, payMethodOf, type PayMethod, type SavedCard } from "@/lib/api/cards";
 
 /** The remembered card if it is still saved, else the first, else none.
@@ -30,6 +31,14 @@ export type DefaultMethod = { kind: "card"; card: SavedCard } | { kind: "apple_p
  *  only test the app has without a place's Stripe element (MESITA-4397). */
 export function isApplePhone(): boolean {
   return typeof window !== "undefined" && "ApplePaySession" in window;
+}
+
+const noSubscribe = () => () => {};
+
+/** Whether this browser is Apple's, read after hydration (false on the
+ *  server, so the first paint never claims Apple Pay). */
+export function useApplePhone(): boolean {
+  return useSyncExternalStore(noSubscribe, isApplePhone, () => false);
 }
 
 /** Whether a phone wallet can be used in this browser. */

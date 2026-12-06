@@ -45,6 +45,34 @@ export function overlayExitMs(): number {
   return OVERLAY_MS;
 }
 
+// ESCAPE CLOSES THE TOP LAYER ONLY. One stack for every overlay that closes
+// on Escape: the state sheets and dialogs (LocalOverlay) and the route panel
+// (useOverlayPresence). The location dialog opens over the Prepay sheet
+// (MESITA-4908), and a dialog opens inside the place panel (MESITA-6057):
+// one key closed both, because each listened on its own. A layer joins the
+// stack while it is active, so the one opened last is the one on top.
+const escapeStack: object[] = [];
+
+export function useEscapeLayer(active: boolean, onClose: () => void) {
+  const latest = useRef(onClose);
+  useEffect(() => {
+    latest.current = onClose;
+  }, [onClose]);
+  useEffect(() => {
+    if (!active) return;
+    const me = {};
+    escapeStack.push(me);
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape" && escapeStack.at(-1) === me) latest.current();
+    }
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      escapeStack.splice(escapeStack.indexOf(me), 1);
+    };
+  }, [active]);
+}
+
 // `active` ties the presence lifecycle to the overlay's visibility contract
 // (for route modals: "the URL is still a modal route"). Next.js keeps an
 // unmatched @modal slot's last tree MOUNTED across soft navigations, so the
@@ -134,16 +162,10 @@ export function useOverlayPresence(
     }, overlayExitMs());
   }, []);
 
-  // ESC closes — every overlay. Detached while inactive (the stale-slot
-  // case), so ESC on the underlying page can't fire a surprise router.back().
-  useEffect(() => {
-    if (!active) return;
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") requestClose();
-    }
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [active, requestClose]);
+  // ESC closes, when this is the top layer. Detached while inactive (the
+  // stale-slot case), so ESC on the underlying page can't fire a surprise
+  // router.back().
+  useEscapeLayer(active, requestClose);
 
   return { open: open || restored, requestClose };
 }

@@ -8,13 +8,15 @@ import {
   OVERLAY_BACKDROP_CLASS,
   OVERLAY_EASE,
   overlayExitMs,
+  useEscapeLayer,
 } from "@/components/consumer/overlay/overlay-presence";
-import { SHEET_GRABBER_CLASS } from "@/lib/ui-classes";
 import { APP_CARD_ID } from "@/components/consumer/MobileFrame";
 
-// State-driven overlays (no route change): bottom sheets and centered
-// dialogs opened by component state — Contact, Coming soon, Reserve, Delete
-// account.
+// State-driven overlays (no route change), opened by component state:
+// LocalSheet, the whole card, is the Wallet's Prepay and Pay modals
+// (PayPage); LocalDialog, centred and sized by its content, is every
+// dialog: the destructive yes/no confirms, Location, Categories, Ask AI,
+// Add a place, Add a card, Privacy, the QR's Why?.
 // Same motion language as the route modal shell (SlideOverShell).
 //
 // Positioning: by default these PORTAL into the MobileFrame card
@@ -62,30 +64,6 @@ function useLocalPresence(open: boolean, startShown = false) {
   return { mounted, shown };
 }
 
-// ESCAPE CLOSES THE TOP OVERLAY ONLY (MESITA-4908): the location dialog opens
-// over the Prepay sheet, and one key closed both.
-const escapeStack: object[] = [];
-
-function useEscape(active: boolean, onClose: () => void) {
-  const latest = useRef(onClose);
-  useEffect(() => {
-    latest.current = onClose;
-  }, [onClose]);
-  useEffect(() => {
-    if (!active) return;
-    const me = {};
-    escapeStack.push(me);
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape" && escapeStack.at(-1) === me) latest.current();
-    }
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      escapeStack.splice(escapeStack.indexOf(me), 1);
-    };
-  }, [active]);
-}
-
 // Focus in, focus back (MESITA-2939). Opening an overlay used to leave
 // keyboard and screen-reader focus on the control behind the scrim; closing
 // one dropped it on <body>. On open: remember what had focus, and once the
@@ -95,6 +73,11 @@ function useEscape(active: boolean, onClose: () => void) {
 // instead. A child that already placed focus inside (GeneratePlaceDialog's
 // per-phase focus) is left alone. On close: return focus to the opener if it
 // is still in the document and focus has not moved elsewhere meanwhile.
+// The route panel (SlideOverShell) uses the same hook with `handOn`: its
+// slot's loading shell is replaced by the segment's own shell a beat after
+// it opens, so its opener is kept in one place for every route panel and
+// passes to the panel that replaced it (one marked data-overlay-panel that
+// already holds focus) instead of being dropped with the first.
 const ACTIONABLE =
   'button:not([disabled]):not([tabindex="-1"]), a[href]:not([tabindex="-1"]), input:not([disabled]):not([type="hidden"]):not([tabindex="-1"]), select:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]):not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])';
 
@@ -114,35 +97,52 @@ function isTextField(el: Element) {
   ].includes(el.type);
 }
 
-function useOverlayFocus(open: boolean) {
-  const opener = useRef<HTMLElement | null>(null);
+const panelOpener: { el: HTMLElement | null } = { el: null };
+
+export function useOverlayFocus(
+  open: boolean,
+  { handOn = false }: { handOn?: boolean } = {},
+) {
+  const own = useRef<HTMLElement | null>(null);
   const panel = useRef<HTMLDivElement | null>(null);
 
-  const remember = useCallback((within: HTMLElement | null) => {
-    if (opener.current) return;
-    const active = document.activeElement;
-    if (
-      active instanceof HTMLElement &&
-      active !== document.body &&
-      !within?.contains(active)
-    )
-      opener.current = active;
-  }, []);
+  const remember = useCallback(
+    (within: HTMLElement | null) => {
+      if (handOn ? panelOpener.el : own.current) return;
+      const active = document.activeElement;
+      if (
+        active instanceof HTMLElement &&
+        active !== document.body &&
+        !within?.contains(active)
+      ) {
+        if (handOn) panelOpener.el = active;
+        else own.current = active;
+      }
+    },
+    [handOn],
+  );
 
   useEffect(() => {
     if (!open) return;
     remember(panel.current);
     return () => {
-      const back = opener.current;
-      opener.current = null;
+      const back = handOn ? panelOpener.el : own.current;
       const active = document.activeElement;
       const stray =
         !active ||
         active === document.body ||
         (panel.current?.contains(active) ?? false);
+      const handedOn =
+        handOn &&
+        !stray &&
+        active instanceof HTMLElement &&
+        active.closest("[data-overlay-panel]") !== null;
+      if (handedOn) return;
+      if (handOn) panelOpener.el = null;
+      else own.current = null;
       if (back?.isConnected && stray) back.focus({ preventScroll: true });
     };
-  }, [open, remember]);
+  }, [open, remember, handOn]);
 
   // Callback ref: the panel mounts a frame or two after `open` flips
   // (presence + portal resolve), so an effect on `open` would find nothing.
@@ -182,45 +182,12 @@ function CardPortal({ children }: { children: React.ReactNode }) {
   return createPortal(children, card);
 }
 
-// THE SEMI-MODAL, AND THERE IS ONLY ONE (decision: Pato, 2026-08-22).
-//
-// A SHEET IS 88% OF THE CARD. Not "up to" 88% — exactly. (80% until Pato
-// asked for Ask AI "taller, just a bit", MESITA-2489 — one panel, so every
-// sheet rose with it.) Every sheet used to
-// be `max-h` with no floor, so its height was a function of its own copy: the
-// contact sheet opened as a strip, Instagram opened near 85%, and no two
-// sheets in the app agreed on where the top edge lands. Height was carrying
-// no information — it just leaked how much text the sheet happened to hold —
-// while costing the one thing a repeated shape can give you, which is the
-// feeling that you are still in the same app. A fixed edge also means the
-// grabber, the title and the first row land in the same place every time, so
-// the eye and the thumb both stop re-aiming.
-//
-// SHORT CONTENT DOES NOT GET A SHEET. The rule this would otherwise break is
-// "no fixed tall empty panels" (Docs › Design §D) — a three-line confirm in
-// an 88% panel is mostly dead space. So a confirm is not a short sheet: it is a
-// LocalDialog, the centred shape below, which is sized by its content by
-// design. Two shapes, chosen by what the surface IS, never by how long its
-// copy ran.
-//
-// Any routed sheet shell must reuse this same panel, because a guest cannot
-// tell a route modal from a state modal and should not have to.
-//
-// `fit` is the Pay Bill place picker only (MESITA-4478). Every other caller
-// stays exactly 88% tall. THE PICKER IS THE WHOLE PAGE (Pato, 2026-11-21,
-// MESITA-4582: "this modal must cover 100% of page … it goes from bottom to
-// top and covers 100% of the page, but still is a modal like that. even if
-// not enough places, still fill the top of the page"): still a sheet, rising
-// from the bottom with its grabber and round top corners, but always the
-// card's full height, however few places it lists. It was its content's
-// height up to 88% before.
-export const SEMI_MODAL_PANEL_CLASS =
-  "border-border bg-popover shadow-elev relative flex h-[88%] max-h-[88%] min-h-0 flex-col overflow-hidden rounded-t-3xl border-t";
-
-const FIT_PANEL_CLASS =
-  "border-border bg-popover shadow-elev relative flex h-full min-h-0 w-full flex-col overflow-hidden rounded-t-3xl border-t";
-
-const FULL_SCREEN_PANEL_CLASS =
+// THE SHEET IS THE WHOLE CARD (using a reward, MESITA-3254): the Wallet's
+// Prepay and Pay modals, its only callers. A short confirm is never a
+// sheet: it is a LocalDialog, sized by its content (Docs › Design §D, "no
+// fixed tall empty panels"). Two shapes, chosen by what the surface IS,
+// never by how long its copy ran.
+const SHEET_PANEL_CLASS =
   "bg-popover relative flex h-full min-h-0 flex-col overflow-hidden";
 
 export function LocalSheet({
@@ -228,28 +195,17 @@ export function LocalSheet({
   onClose,
   children,
   ariaLabel,
-  fullScreen = false,
-  fit = false,
-  from = "bottom",
   startShown = false,
 }: {
   open: boolean;
   onClose: () => void;
   children: React.ReactNode;
   ariaLabel: string;
-  /** The whole card, not the semi-modal (using a reward, MESITA-3254). */
-  fullScreen?: boolean;
-  /** The card's full height as a sheet (MESITA-4582). Pay Bill's place picker only. */
-  fit?: boolean;
-  /** Where the panel comes from. "right" slides in right to left and out
-   *  left to right, the place screen's own motion (SlideOverShell), for a
-   *  full-screen page opened from it (the Offers page, MESITA-3453). */
-  from?: "bottom" | "right";
   /** Already up when it mounts open: a Back that restores it (MESITA-4846). */
   startShown?: boolean;
 }) {
   const { mounted, shown } = useLocalPresence(open, startShown);
-  useEscape(open, onClose);
+  useEscapeLayer(open, onClose);
   const panelRef = useOverlayFocus(open);
 
   if (!mounted) return null;
@@ -281,26 +237,13 @@ export function LocalSheet({
           ref={panelRef}
           tabIndex={-1}
           className={cn(
-            fullScreen
-              ? FULL_SCREEN_PANEL_CLASS
-              : fit
-                ? FIT_PANEL_CLASS
-                : SEMI_MODAL_PANEL_CLASS,
+            SHEET_PANEL_CLASS,
             "outline-none",
             "transition-transform duration-300 motion-reduce:transition-none",
             OVERLAY_EASE,
-            // The place screen's own edge shadow (SlideOverShell), MESITA-3473.
-            from === "right" && "shadow-sheet-left",
-            from === "right"
-              ? shown
-                ? "translate-x-0"
-                : "translate-x-full"
-              : shown
-                ? "translate-y-0"
-                : "translate-y-full",
+            shown ? "translate-y-0" : "translate-y-full",
           )}
         >
-          {fullScreen ? null : <div className={SHEET_GRABBER_CLASS} />}
           {children}
         </div>
       </div>
@@ -313,7 +256,6 @@ export function LocalDialog({
   onClose,
   children,
   ariaLabel,
-  instant = false,
   scroll = false,
   fit = false,
 }: {
@@ -321,23 +263,18 @@ export function LocalDialog({
   onClose: () => void;
   children: React.ReactNode;
   ariaLabel: string;
-  /** Appear and disappear at once: no fade, no scale, no exit delay
-   *  (Social's person card, MESITA-2546). Off for every other dialog. */
-  instant?: boolean;
   /** A tall dialog: the panel is always the overlay's full height and its
-   *  child is the scroller (Social's person card, MESITA-2845). Never sized
-   *  by its content, so its top never moves with it (MESITA-2965). Off for
-   *  every other dialog. */
+   *  child is the scroller (MESITA-2845). Never sized by its content, so its
+   *  top never moves with it (MESITA-2965). Location's pin step only. */
   scroll?: boolean;
   /** Sized by its content up to the overlay's height, then its child
-   *  scrolls: the panel is a column capped at the overlay (Search's
-   *  Filters, MESITA-4038). */
+   *  scrolls: the panel is a column capped at the overlay (MESITA-4038).
+   *  Every list-like dialog: Location, Categories, Ask AI, Add a place,
+   *  Add a card, Privacy, Why?. */
   fit?: boolean;
 }) {
-  const presence = useLocalPresence(open);
-  const mounted = instant ? open : presence.mounted;
-  const shown = instant ? open : presence.shown;
-  useEscape(open, onClose);
+  const { mounted, shown } = useLocalPresence(open);
+  useEscapeLayer(open, onClose);
   const panelRef = useOverlayFocus(open);
 
   if (!mounted) return null;
@@ -364,7 +301,6 @@ export function LocalDialog({
           onClick={onClose}
           className={cn(
             OVERLAY_BACKDROP_CLASS,
-            instant && "transition-none",
             shown ? "opacity-100" : "opacity-0",
           )}
         />
@@ -375,9 +311,8 @@ export function LocalDialog({
             "border-border bg-popover shadow-elev relative w-full max-w-sm overflow-hidden rounded-3xl border outline-none",
             scroll && "flex h-full min-h-0 flex-col",
             fit && "flex max-h-full min-h-0 flex-col",
-            !instant &&
-              "transition-[opacity,transform] duration-300 motion-reduce:transition-none",
-            !instant && OVERLAY_EASE,
+            "transition-[opacity,transform] duration-300 motion-reduce:transition-none",
+            OVERLAY_EASE,
             shown ? "scale-100 opacity-100" : "scale-95 opacity-0",
           )}
         >

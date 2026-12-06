@@ -6,12 +6,12 @@ import { clockTime } from "@mesita/place-profile/lib/money";
 import { Button } from "@/components/ui/button";
 import { EFError } from "@/lib/api/_invoke";
 import { apiGetTab, type GuestTab, type TabRead, tabOutcome } from "@/lib/api/tab";
-import { money, type PayPlace } from "@/lib/api/wallet";
+import { money } from "@/lib/api/wallet";
 import { cn } from "@/lib/utils";
 import { Z_PAID_SCREEN } from "@/lib/z-index";
 import { useT } from "@/i18n/useT";
 import { GuestPayLoading } from "./GuestPayLoading";
-import { type CloseAction, GuestTabView } from "./GuestTabView";
+import { type BillPlace, type CloseAction, GuestTabView } from "./GuestTabView";
 import { LiveClock } from "./LiveClock";
 import { QUIET_BUTTON_CLASS } from "./pay-common";
 
@@ -51,7 +51,7 @@ export function TabView({
   /** MESITA-3709: a guest tab ends back on the form at its place. */
   onPayAgain?: (placeId: string) => void;
   /** MESITA-3861: the place's row in the Pay list (its photo), if loaded. */
-  placeFor?: (placeId: string) => PayPlace | null;
+  placeFor?: (placeId: string) => BillPlace | null;
   onDone: () => void;
   /** The header's back arrow asks this first. */
   registerBack?: (back: (() => boolean) | null) => void;

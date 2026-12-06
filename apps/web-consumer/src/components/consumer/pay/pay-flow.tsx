@@ -11,13 +11,12 @@ import { say, sayCode } from "@/i18n/say";
 import { useT } from "@/i18n/useT";
 
 // THE GUEST-LEAD PAY FLOW'S SHARED PIECES (MESITA-3861, Pato's "14. Payments
-// Flow Guest-Lead"): the rows card, the three state colours, the Not paid reasons, the header
+// Flow Guest-Lead"): the money row, the three state colours, the Not paid reasons, the header
 // title and the steps strip. The screens are PayCodeScreen (QR, Bill,
 // Payment) and GuestTabView (Show waiter, Confirming, Receipt, Not paid).
 
 /** State colours, used only for state, always with an icon and words. */
 export const GOOD = "text-green-700";
-export const GOOD_TINT = "bg-green-50";
 /** Amber and red are the catalog's status tokens (MESITA-5780), the same
  *  ink the status boxes and the Pay Bill amber and red screens use. */
 export const WAIT = "text-status-amber-foreground";
@@ -36,7 +35,7 @@ export function notPaidReason(endReason: string | null | undefined, outcome: "ex
   return sayCode("pay.notPaid", endReason, lng) ?? say(`pay.notPaid.${outcome}`, undefined, lng);
 }
 
-/** One row of a rows card: an icon, a label, the amount on the right. */
+/** One money row: an icon, a label, the amount on the right. */
 export function MoneyRow({
   icon,
   label,
@@ -55,15 +54,6 @@ export function MoneyRow({
       {icon ? <span className="text-muted-foreground flex shrink-0 [&>svg]:h-5 [&>svg]:w-5" aria-hidden>{icon}</span> : null}
       <span className={cn("min-w-0 flex-1 truncate", !strong && "text-muted-foreground")}>{label}</span>
       <span className="shrink-0 tabular-nums">{value}</span>
-    </div>
-  );
-}
-
-/** A bordered card of rows with hairline dividers. */
-export function RowsCard({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <div className={cn("border-border divide-border flex flex-col divide-y overflow-hidden rounded-2xl border text-base", className)}>
-      {children}
     </div>
   );
 }

@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { LocalDialog } from "@/components/consumer/overlay/LocalOverlay";
 import { EFError } from "@/lib/api/_invoke";
 import { apiCancelTab, apiGetTab, type GuestTab, TAB_REFUSAL, type TabRead, tabOutcome } from "@/lib/api/tab";
-import { money, type PayPlace } from "@/lib/api/wallet";
+import { money } from "@/lib/api/wallet";
 import { billCreditLines } from "@/lib/ticket-rows";
 import { untilLabel } from "@/components/consumer/wallet/WalletLists";
 import { cn } from "@/lib/utils";
@@ -42,6 +42,11 @@ import { forgetGuestTab, networkFailure, QUIET_BUTTON_CLASS, readGuestQr, rememb
 // The page reads the bill every two seconds while it's open.
 
 const POLL_MS = 2000;
+
+/** The bill's place as the receipt draws it: the photo, and the guest's
+ *  credits there (null: not known, so no "left" line). */
+export type BillPlace = { photo: string | null; available_cents: number | null; pending_cents: number };
+
 /** Product names: English in every language (MESITA-5821). */
 const PREPAY_NAME: Record<string, string> = {
   voucher_200: "Small Bonus",
@@ -63,8 +68,8 @@ export function GuestTabView({
   registerBack,
 }: {
   tab: GuestTab;
-  /** The place's photo, from the Pay list (null while it loads). */
-  place: PayPlace | null;
+  /** The place's photo and the guest's credits there (null while it loads). */
+  place: BillPlace | null;
   getSupabase: () => Parameters<typeof apiGetTab>[0];
   /** Back to the bill at this place, everything typed. */
   onPayAgain: (placeId: string) => void;
@@ -105,7 +110,7 @@ export function GuestTabView({
     creditCents: tab.credit_cents,
     currency: tab.currency,
     placeName: tab.place.name ?? "this place",
-    leftCents: place ? place.available_cents : null,
+    leftCents: place?.available_cents ?? null,
     pendingCents: place?.pending_cents ?? 0,
   });
   const ended = outcome === "cancelled" || outcome === "expired";
@@ -268,7 +273,7 @@ export function GuestTabView({
   // 7 RECEIPT (MESITA-4135, Pato: "a better design when the tickets are gone
   // ... keep the structure"). The same three
   // parts as before, green Paid, one panel of rows, Done, now under the step
-  // panel ("Receipt · 6 of 6", the sixth segment shown only here): Paid carries the cash or card, Signed by staff
+  // panel ("Receipt · 6 of 6", the sixth segment shown only here): Paid carries the bill's total, Signed by staff
   // carries its check, and the footer is Done.
   if (signed) {
     return (
@@ -277,11 +282,13 @@ export function GuestTabView({
         <StepBody className="min-h-0 flex-1">
           {/* Paid, one green row with the total (it was a full-bleed band
               140px tall; under the step panel the rows and the gift must
-              still fit a small phone). No time once signed (MESITA-4133). */}
+              still fit a small phone). No time once signed (MESITA-4133).
+              The total, credits and waiter part together, the Total row's
+              figure (MESITA-6057): it showed only the waiter part. */}
           <div className="flex shrink-0 items-center gap-3 rounded-2xl bg-green-700 px-4 py-3 text-left text-white" data-guest-paid>
             <CircleCheck className="h-8 w-8 shrink-0" aria-hidden />
             <h2 className="flex-1 text-xl font-semibold">Paid</h2>
-            <p className="text-2xl font-semibold tabular-nums">{m(cash)}</p>
+            <p className="text-2xl font-semibold tabular-nums">{m(total)}</p>
           </div>
           {/* One panel (MESITA-4072): the place, the money rows, and what the
               bill earned as its last row, hairlines between. */}
