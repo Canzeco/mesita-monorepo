@@ -62,22 +62,6 @@ export function stateBoolChip(
   return value ? "true" : "false";
 }
 
-/** Guest request count. Missing is "?"; the State fact is the number. */
-export function requestCountFromRow(
-  requestCount: unknown,
-): number | "unknown" {
-  if (requestCount == null || requestCount === "") return "unknown";
-  const n = Number(requestCount);
-  if (!Number.isFinite(n) || n < 0) return "unknown";
-  return Math.trunc(n);
-}
-
-/** Chip for Requested: `0` · `1` · `12` · … or `?`. Never true/false. */
-export function requestCountChip(requestCount: unknown): string {
-  const n = requestCountFromRow(requestCount);
-  return n === "unknown" ? "?" : String(n);
-}
-
 /** The five profile states, in the order the Profile States box prints them.
  *  Verified · Owned · Partnered · Rewards · Mesita Pay · Mesita Credits left
  *  with the MVP First Stage cut (MESITA-2106, MESITA-2115): nobody holds,
@@ -100,20 +84,8 @@ export function premierTierChip(tier: number | null | undefined): string {
   return BOOST_TIER_LABELS[tier] ?? "?";
 }
 
-/** Guest request count helpers stay for legacy payloads; not shown in admin UI. */
-
 export type GeneralStateKey = (typeof GENERAL_STATE_FACTS)[number]["key"];
 
 /** Facts where `true` is the problem: a Disabled place is switched off. The
  *  tables draw them rose when true and green when false. */
 export const BAD_WHEN_TRUE: ReadonlySet<GeneralStateKey> = new Set(["disabled"]);
-
-/** EMPTY (Pato, 2026-09-08, decision: overturns MESITA-1608's "a free place
- *  and a place that doesn't take a not-yet-live rail are not defects"):
- *  "small ui details make them same color style, like red-green not gray"
- *  — Partner/Mesita Pay/Credits/Owned used to render grey when false; every
- *  general-state false reads rose now, no exceptions. Kept as a live map,
- *  not deleted, because the shape (StateCell's `falseTone` prop, the
- *  `?? "pending"` fallback at both call sites) is unchanged — only which
- *  keys populate it did. */
-export const STATE_FACT_FALSE_TONE: Partial<Record<GeneralStateKey, "neutral">> = {};

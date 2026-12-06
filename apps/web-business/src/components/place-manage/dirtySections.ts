@@ -2,20 +2,16 @@ import type { TFunction } from "i18next";
 import { EN_T } from "@/i18n/english";
 
 /** Stable keys registered via PlaceContext.setSectionDirty. */
-const DIRTY_SECTION_ORDER = ["place", "photos", "profile_photo", "products"] as const;
+const DIRTY_SECTION_ORDER = ["place", "photos", "profile_photo"] as const;
 
 export type DirtySectionKey = (typeof DIRTY_SECTION_ORDER)[number];
 
-// The KEYS are storage vocabulary — `products` is the column the box writes
-// (places.products.menu). The LABELS are what a human reads, and the box is
-// called Menus (Pato live 2026-08-22: "rename products to menus"); its body
-// copy already said "No menus yet" / "New menu", so the title was the only
-// word still out of step.
+// The KEYS are the sections that register a saver (useSectionSaver); the
+// LABELS are what a human reads.
 const DIRTY_SECTION_LABELS: Record<DirtySectionKey, string> = {
   place: "Place",
   photos: "Photos",
   profile_photo: "Profile picture",
-  products: "Menus",
 };
 
 /** Human labels for currently-dirty sections, in UI order. */
