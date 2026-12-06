@@ -96,8 +96,6 @@ function spokenTile(
       return `${tile.label}, ${t("me.spoken.unseen", { count })}`;
     case "onTickets":
       return `${tile.label}, ${t("me.spoken.open", { count })}`;
-    case "onProfile":
-      return `${tile.label}, ${t("me.spoken.lastNameMissing")}`;
     default:
       return `${tile.label}, ${count}`;
   }
@@ -130,7 +128,6 @@ export function MeScreen({ signIn, nav }: { signIn: ReactNode; nav: MeNav }) {
   const badges: Partial<Record<keyof MeNav, number>> = {
     onNotifications: unseen,
     onTickets: tickets.data?.filter((t) => t.state.key === "in_progress").length ?? 0,
-    onProfile: profile.data && !profile.data.lastName?.trim() ? 1 : 0,
     onWelcome: welcomeLeft ?? 0,
   };
 

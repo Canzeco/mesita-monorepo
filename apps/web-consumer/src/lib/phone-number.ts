@@ -1,7 +1,7 @@
 // A phone number, typed: E.164 assembly and per-country length checks
 // (MESITA-5899: split from ./phone-otp.ts, whose sign-in refusals read the
-// client's i18next). Nothing here is client-only, so the onboarding checks
-// (app/onboard/onboard-draft.ts) and any server component may import it.
+// client's i18next). Nothing here is client-only, so the phone forms
+// (PhoneCard, PhoneOtpForm) and any server component may import it.
 //
 // The rule itself is the one the phone app reads too (MESITA-5987):
 // @mesita/place-profile/lib/phone-sign-in. This file picks the web's country

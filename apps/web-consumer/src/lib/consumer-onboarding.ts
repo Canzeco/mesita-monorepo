@@ -2,23 +2,21 @@
 // different questions (MESITA-1806).
 //
 // `consumerCanBrowse` is what /sign collects before the app opens at all:
-// first AND last name (Pato, MESITA-4090: "first and last name must be
-// mandatory when onboarding, not only first name"; two fields, First name
-// and Last name, since MESITA-4312), year of birth (MESITA-4302:
-// "Year of birth. Fuck specific age"; MIN_SIGNUP_AGE
-// is a ToS floor, and an age gate is only worth anything at account
-// creation), and sex (MESITA-1829). A profile without a last name is sent
-// back to /sign once to add it (4 of 6 live rows when this shipped).
+// the first name, year of birth (MESITA-4302; since MESITA-6256 the guest
+// types an age and it is stored as this year − age; MIN_SIGNUP_AGE is a ToS
+// floor, and an age gate is only worth anything at account creation), and
+// sex (MESITA-1829). The last name left this gate with MESITA-6256 (Pato,
+// 2026-12-06: "Name (don't ask last name)"), reversing MESITA-4090.
 //
-// The booking gate still checks the last name too, as a backstop:
+// The booking gate is where the last name is asked now:
 // consumer-reservation-create enforces it; `consumerNeedsLastName` is how
 // the booking form asks. The
 // place books the table under the guest's full name and the host system keys
 // on "last name + party size", and
 // when the restaurant calls back, agent-reservation-get finds the
 // booking by fuzzy first/last match. A first-name-only profile books a table
-// nobody can find — so the last name is still REQUIRED, just asked where the
-// guest can see why.
+// nobody can find — so the last name is still REQUIRED to book, just asked
+// where the guest can see why.
 //
 // SEX IS BACK IN `consumerCanBrowse`, AND REQUIRED (Pato, MESITA-1829). This
 // reverses MESITA-1806, which moved it to /me/profile as "segmentation
@@ -42,9 +40,10 @@
 //
 // Mirrored by:
 //   • supabase/functions/consumer-phone-signin       (routing hint = canBrowse)
+//   • apps/mobile-consumer features/auth/model.ts    (isComplete)
 //   • supabase/functions/consumer-reservation-create (last name — the REAL booking gate)
-// Change one, change all three. The drift alarm for the routing hint lives in
-// __tests__/onboarding-gate.test.ts and greps the EF for the three fields.
+// Change one, change them all. The drift alarm for the routing hint lives in
+// __tests__/onboarding-gate.test.ts and greps the EF for the gate's fields.
 
 import { MIN_SIGNUP_AGE } from "@/lib/utils";
 
@@ -58,9 +57,8 @@ type OnboardableProfile = {
 };
 
 // ─── Name: First name and Last name (MESITA-4312) ──────────────────────────
-// Two fields since MESITA-4312 (Pato: "firt name and last name", then "Yes,
-// split it" for onboarding); MESITA-4302's one Name box split on the first
-// space is gone. Both are required: the booking needs a last name (the host
+// Two stored halves since MESITA-4312. Onboarding asks only the first
+// (MESITA-6256); the booking asks the last when it is missing (the host
 // system keys on it; agent-reservation-get matches first + last).
 
 /** The two stored halves as one line ("Patricio Canseco"). */
@@ -120,23 +118,24 @@ export function isConsumerSex(value: unknown): value is ConsumerSex {
   return CONSUMER_SEXES.some((s) => s.value === value);
 }
 
-/** The signup gate: enough to open the app. Mirrors consumer-phone-signin. */
+/** The signup gate: enough to open the app. Mirrors consumer-phone-signin.
+ *  No last name (MESITA-6256): the booking asks for it. */
 export function consumerCanBrowse(
   profile: OnboardableProfile | null | undefined,
 ): boolean {
   return Boolean(
     profile?.first_name?.trim() &&
-    profile?.last_name?.trim() &&
     birthYearOf(profile) !== null &&
     isConsumerSex(profile?.sex),
   );
 }
 
-// The gate's field list, in order. Since MESITA-5299 the form asks them over
-// four steps (app/onboard/OnboardForm.tsx) and writes once, on Create
-// account; a partial profile prefills whatever is already stored.
+// The gate's field list, in order. Since MESITA-6256 the form asks them one
+// per step (app/onboard/OnboardForm.tsx: Name · Sex · Age, then Instagram)
+// and writes once, on Create account; a partial profile prefills whatever is
+// already stored.
 
-type OnboardFieldKey = "first_name" | "last_name" | "sex" | "birth_year";
+type OnboardFieldKey = "first_name" | "sex" | "birth_year";
 
 type OnboardField = {
   readonly key: OnboardFieldKey;
@@ -147,20 +146,19 @@ type OnboardField = {
 
 export const ONBOARD_FIELDS: readonly OnboardField[] = [
   { key: "first_name", label: "First name", hint: null },
-  { key: "last_name", label: "Last name", hint: null },
   { key: "sex", label: "Sex", hint: null },
   {
     key: "birth_year",
-    label: "Year of birth",
-    hint: `We check you're ${MIN_SIGNUP_AGE} or over.`,
+    label: "Age",
+    hint: `You must be ${MIN_SIGNUP_AGE} or over.`,
   },
 ];
 
 /**
  * The one field the reservation flow may still have to ask for. Only the last
- * name on purpose: a profile that fails canBrowse is bounced to /sign by
- * the (shell) gate and never reaches a booking form, so the only gap a booking
- * surface has to close is this one. consumer-reservation-create is the
+ * name on purpose: onboarding never asks it (MESITA-6256), and a profile that
+ * fails canBrowse is bounced to /sign by the (shell) gate and never reaches a
+ * booking form, so the only gap a booking surface has to close is this one. consumer-reservation-create is the
  * real gate.
  */
 export function consumerNeedsLastName(

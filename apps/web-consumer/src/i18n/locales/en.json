@@ -1111,8 +1111,7 @@
         "upcoming_one": "{{count}} upcoming",
         "upcoming_other": "{{count}} upcoming",
         "open_one": "{{count}} open",
-        "open_other": "{{count}} open",
-        "lastName": "add your last name"
+        "open_other": "{{count}} open"
       }
     },
     "identity": {
