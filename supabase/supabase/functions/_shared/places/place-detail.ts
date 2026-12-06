@@ -1,5 +1,5 @@
 // consumer-place-get's read (MESITA-5448): the place row through the
-// caller's anon client (RLS gates it), its tags, stats, request state,
+// service role, only if a guest may see it (guestVisible, MESITA-6247), its tags, stats, request state,
 // vouchers, cashback and Reserve switch, whether Upgrade is open to this
 // viewer, and the reply.
 
@@ -55,7 +55,7 @@ export async function getPlaceDetail(
   // Round one asks what needs nothing: the row, the caller, the threshold.
   // Round two asks what needs the row's id.
   const [rowRes, { user }, threshold] = await Promise.all([
-    readPlaces(supabase, PLACE_PROFILE_COLUMNS + GOOGLE_REVIEW_FORM_COLUMN)
+    readPlaces(admin, PLACE_PROFILE_COLUMNS + GOOGLE_REVIEW_FORM_COLUMN, { guestVisible: true })
       .eq(column, idOrSlug)
       .maybeSingle(),
     getOptionalAuthedUser(req, env),

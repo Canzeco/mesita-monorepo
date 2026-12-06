@@ -28,7 +28,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { anonClient } from "../_shared/core/auth.ts";
 import { isActivityKind, isMesitaPlaceId } from "../_shared/social/place-activity.ts";
 import { readCards } from "../_shared/social/place-activity-read.ts";
 import { PAGE_MAX, type PersonBody, readPersonCard } from "../_shared/social/person-card.ts";
@@ -36,7 +35,7 @@ import { PAGE_MAX, type PersonBody, readPersonCard } from "../_shared/social/per
 serveJson("consumer-person-get", async (req) => {
   const ctx = await requireConsumerRequest(req);
   if (ctx instanceof Response) return ctx;
-  const { env, admin, user } = ctx;
+  const { admin, user } = ctx;
   const viewerId = user.id;
 
   const bodyRes = await readJson<PersonBody>(req);
@@ -52,7 +51,7 @@ serveJson("consumer-person-get", async (req) => {
     if (body.fill.length > PAGE_MAX) {
       return json({ ok: false, error: `fill takes at most ${PAGE_MAX} ids` }, 400);
     }
-    const filled = await readCards(anonClient(env), body.fill as string[]);
+    const filled = await readCards(admin, body.fill as string[]);
     if (!filled.ok) return json({ ok: false, error: filled.error }, 500);
     return json({ ok: true, places: [...filled.cards.values()] });
   }
@@ -68,9 +67,8 @@ serveJson("consumer-person-get", async (req) => {
     return json({ ok: false, error: "at must be the event's time" }, 400);
   }
 
-  const anon = anonClient(env);
   return await readPersonCard(
-    { admin, anon },
+    { admin },
     { viewerId, placeId, kind: body.kind, at: body.at, first: body.first },
   );
 });

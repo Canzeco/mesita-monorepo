@@ -9,9 +9,11 @@
 //   profile_photo  the owner's picture, else the cover (photos[0])
 // `{ raw: true }` returns them as stored, as `place_profiles` did.
 //
-// Visibility stays in RLS (MESITA-1276): a client-key reader sees a place's
-// 1:1 rows only when it sees the place, so the embeds are !inner and an
-// invisible place is simply absent, as it was through the views.
+// Guest reads (MESITA-6247): place_google, place_foursquare and
+// place_enrichment are Edge-Function-only, so a guest-facing reader passes the
+// service-role client with `{ guestVisible: true }`, which applies
+// places_select_public_visible by hand (GUEST_VISIBLE_STATE below). The embeds
+// are !inner, so an invisible place is simply absent.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { PLACE_COLUMN_TABLE, PLACE_DB_COLUMN, placeDbColumn, type PlaceTable } from "./place-doc.ts";
@@ -36,6 +38,11 @@ export const PLACE_READ_TABLE: Record<string, PlaceTable> = {
   visiting_hours_attempted_at: "place_enrichment",
 };
 
+/** places_select_public_visible's rule, applied by hand to a guest read
+ *  through the service role (MESITA-6247). schema_invariants.test.sql pins
+ *  the policy to this value: change both together. */
+export const GUEST_VISIBLE_STATE = "active";
+
 const CHILDREN: readonly Exclude<PlaceTable, "places">[] = [
   "place_google",
   "place_foursquare",
@@ -49,6 +56,9 @@ export type PlaceReadOptions = {
   /** Passed to select(): `{ count: "exact", head: true }` counts places. */
   count?: "exact" | "planned" | "estimated";
   head?: boolean;
+  /** A guest-facing read through the service role: only places a guest may
+   *  see (GUEST_VISIBLE_STATE), as places' RLS answers the anon key. */
+  guestVisible?: boolean;
 };
 
 // Readers used the untyped supabase-js client: rows stay `any` to them.
@@ -224,6 +234,7 @@ export class PlaceQuery<T = Row[]> implements PromiseLike<Result<T>> {
   async #run(): Promise<Result<T>> {
     const selectOpts = this.#opts.count || this.#opts.head ? { count: this.#opts.count, head: this.#opts.head } : undefined;
     let q: Builder = this.#client.from("places").select(this.select, selectOpts);
+    if (this.#opts.guestVisible) q = q.eq(placeDbColumn("state"), GUEST_VISIBLE_STATE);
     for (const op of this.#ops) q = q[op.method](...op.args);
     if (this.#mode === "single") q = q.single();
     if (this.#mode === "maybeSingle") q = q.maybeSingle();

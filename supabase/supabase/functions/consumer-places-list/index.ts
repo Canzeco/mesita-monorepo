@@ -74,9 +74,8 @@ serveJson("consumer-places-list", async (req) => {
   const ctx = openRequest(req);
   if (ctx instanceof Response) return ctx;
 
-  // Anon client is sufficient: the places RLS policy already restricts SELECT
-  // to listed rows (state 'active') for anon + authenticated. This is the
-  // single source of truth for what consumers are allowed to see.
+  // The anon client is the fallback only: the Map reads its cards through the
+  // service role with the guest-visible filter (MESITA-6247, map-list.ts).
   const supabase = anonClient(ctx.env);
 
   const body = await readJsonOr<ListBody>(req, {});
