@@ -9,6 +9,7 @@ import type {
   PlaceCreatePlan,
   StartPlaceCreateAnswer,
 } from "@/lib/api/place-create";
+import { EFError } from "@/lib/api/_invoke";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { href } from "@/lib/routes/href";
 import { placeHref } from "@/lib/place-route";
@@ -302,5 +303,26 @@ export function placeCreateReturnView(
     tone: "ok",
     title: "Adding your place",
     line: `We're adding ${name}. It'll be on Mesita in a few minutes.`,
+  };
+}
+
+/** One failed status read on the return screen (MESITA-6070). The guest has
+ *  already paid, so a dropped connection or a 5xx says nothing about the
+ *  payment: `retry` asks again until 30 s, then the same "in a few minutes"
+ *  view a slow payment gets. Only a definite 4xx (not found, not theirs)
+ *  is `failed`. */
+export function placeCreateReadFailureView(
+  err: unknown,
+  elapsedMs: number,
+): "retry" | "failed" | ReturnView {
+  if (err instanceof EFError && err.status !== null && err.status >= 400 && err.status < 500) {
+    return "failed";
+  }
+  if (elapsedMs < RETURN_POLL_FOR_MS) return "retry";
+  return {
+    kind: "done",
+    tone: "ok",
+    title: "Adding your place",
+    line: "We're adding this place. It'll be on Mesita in a few minutes.",
   };
 }

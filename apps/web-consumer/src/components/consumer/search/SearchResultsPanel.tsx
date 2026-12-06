@@ -1,10 +1,9 @@
 "use client";
 
 // Live text-search results over the map: one merged lane (max 10), no
-// source section labels. Each row is the Add a place sheet's row
-// (MESITA-2931): a mark, the name over its address, and for a Place one
-// button — Generate when Google holds it alone (MESITA-2935, was Create
-// profile), Open when Mesita does.
+// source section labels. Each row is a SearchResultRow (MESITA-2931): a
+// mark, the name over its address, and for a Place one button — Add when
+// Google holds it alone, Open when Mesita does.
 // The MARK still tells the two entities apart (MESITA-1404): a Place wears
 // the pin, a Location (a city, a region) the map and no button. Tapping a
 // row's body anchors the map (MESITA-1405); the button opens or creates.
@@ -17,7 +16,7 @@ import { useT } from "@/i18n/useT";
 import { Spinner } from "@/components/shared";
 import type { PlacePrediction } from "@/lib/api/place-search";
 import { AddPlaceBar } from "@/components/consumer/home/HomeAddPlaceRow";
-import { PlaceActionRow } from "./PlaceActionRow";
+import { SearchResultRow } from "./SearchResultRow";
 import {
   locationTypeLabel,
   predictionOnMesita,
@@ -35,6 +34,7 @@ export function SearchResultsPanel({
   onRetry,
   onSignIn,
   onAddPlace,
+  pendingId = null,
 }: {
   query: string;
   searching: boolean;
@@ -54,6 +54,9 @@ export function SearchResultsPanel({
   /** The black Add a place bar, always the last row once a search settles
    *  (MESITA-5258); it carries the typed text into Add. */
   onAddPlace?: () => void;
+  /** The Location pick still resolving: its row reads busy and takes no
+   *  second tap. */
+  pendingId?: string | null;
 }) {
   const t = useT();
   const settled = !searching && query.trim().length >= 2;
@@ -79,7 +82,7 @@ export function SearchResultsPanel({
 
         {searchError && (
           <div className="flex flex-col items-center gap-2 py-1">
-            <p className={cn(ERROR_BOX_CLASS, "w-full rounded-xl")}>
+            <p role="alert" className={cn(ERROR_BOX_CLASS, "w-full rounded-xl")}>
               {searchError}
             </p>
             {onRetry && (
@@ -147,6 +150,7 @@ export function SearchResultsPanel({
                 prediction={p}
                 onPick={onPick}
                 onAction={onAction}
+                pending={pendingId !== null && p.placeId === pendingId}
               />
             ))}
           </div>
@@ -168,10 +172,12 @@ function SuggestionLine({
   prediction,
   onPick,
   onAction,
+  pending,
 }: {
   prediction: PlacePrediction;
   onPick: (prediction: PlacePrediction) => void;
   onAction: (prediction: PlacePrediction) => void;
+  pending: boolean;
 }) {
   const t = useT();
   const spoken = `${prediction.mainText}${
@@ -186,7 +192,7 @@ function SuggestionLine({
   // red pin, a Location a blue map.
   if (prediction.kind === "location") {
     return (
-      <PlaceActionRow
+      <SearchResultRow
         mark={
           <MapIcon
             aria-hidden
@@ -198,6 +204,7 @@ function SuggestionLine({
         subtitle={prediction.secondaryText}
         onRowClick={() => onPick(prediction)}
         rowLabel={`${spoken}, ${locationTypeLabel(prediction.locationType)}`}
+        pending={pending}
       />
     );
   }
@@ -216,7 +223,7 @@ function SuggestionLine({
         : t("search.results.noProfile");
 
   return (
-    <PlaceActionRow
+    <SearchResultRow
       mark={
         <MapPin
           aria-hidden

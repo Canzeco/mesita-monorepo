@@ -13,7 +13,7 @@ import { useT } from "@/i18n/useT";
 // horizontal carousel but if you scroll to the left, you see a box to add a
 // new place"). Page 0; the carousel rests on place #1, so it waits off-screen
 // to the left. A tap opens AddPlaceSheet (MESITA-2902): a Google search
-// whose row button creates the profile (consumer-place-create).
+// whose row adds the place (the paid add, MESITA-5180); its button reads Add.
 //
 // A CENTRED, FAST CARD WITH A REAL BUTTON (Pato, MESITA-2904: "it must be all
 // centered … add a new place in less than 10 seconds … the only thing that

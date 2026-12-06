@@ -70,7 +70,17 @@ function subscribe(listener: () => void): () => void {
 }
 
 function patchMapFilters(partial: Partial<MapFilters>) {
-  state = { ...state, ...partial };
+  const next = { ...state, ...partial };
+  // A pick that changes nothing (the lit All chip again) must not wake the
+  // catalog: every subscriber would reload it.
+  if (
+    next.special === state.special &&
+    next.familyKeys.length === state.familyKeys.length &&
+    next.familyKeys.every((k, i) => k === state.familyKeys[i])
+  ) {
+    return;
+  }
+  state = next;
   persist();
   emit();
 }
