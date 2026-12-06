@@ -371,11 +371,13 @@ select is_empty(
   'every public places column is client-readable (anon and authenticated)'
 );
 
+-- MESITA-6243: the guest place read (consumer-place-get, anon client) names
+-- both columns; revoking them (MESITA-6197) made every place read 500.
 select is_empty(
   $$select c from unnest(array['request_count', 'boost_tier']) c
-     where has_column_privilege('anon', 'public.places', c, 'SELECT')
-        or has_column_privilege('authenticated', 'public.places', c, 'SELECT')$$,
-  'the demand counter and the Premier tier are not readable with the public key (MESITA-6197)'
+     where not has_column_privilege('anon', 'public.places', c, 'SELECT')
+        or not has_column_privilege('authenticated', 'public.places', c, 'SELECT')$$,
+  'the demand counter and the Premier tier are client-readable: the guest place read names them (MESITA-6243)'
 );
 
 select ok(
