@@ -58,8 +58,16 @@ const ACTOR_APPS: Record<string, readonly string[]> = {
  * — reroute the caller, or rename the EF if it legitimately serves both
  * consoles — removes its line here in the same PR. The eight
  * `admin-*:web-business` entries left with that app (MESITA-2089).
+ *
+ * Reviewed exceptions (MESITA-5981): the place page's Special Actions card
+ * in web-business, shown only to super-admins, calls two functions that
+ * open through requireAdminRequest. Their name says the door (admin-*);
+ * the card says the screen. Moving the card into web-admin removes both.
  */
-const GRANDFATHERED_VIOLATIONS = new Set<string>([]);
+const GRANDFATHERED_VIOLATIONS = new Set<string>([
+  "admin-place-enrichment-get:web-business",
+  "admin-place-reviews-reload:web-business",
+]);
 
 async function efActorPrefixes(): Promise<string[]> {
   const names: string[] = [];
