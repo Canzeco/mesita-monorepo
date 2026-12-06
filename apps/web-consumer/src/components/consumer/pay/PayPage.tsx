@@ -126,7 +126,11 @@ export function PayPage({
   return (
     <>
       {shown ? null : <PayFrameLoading />}
-      <div className={cn("bg-card flex h-full min-h-0 flex-col px-2", !shown && "hidden")}>
+      {/* GREY GROUND, WHITE CARDS (Pato, 2026-12-06, MESITA-6257: "make body
+          background color gray … payment box must be white. loyalty card
+          must be white"): the page sits on --page grey; the header band, the
+          Payment method and Credits cards stay white, the tiles their colour. */}
+      <div className={cn("bg-background flex h-full min-h-0 flex-col px-2", !shown && "hidden")}>
         <PayHeader title="Mesita" action={<TicketsShortcut />} />
         {bill ? (
           <section className={cn(SECTION_CARD, "shrink-0")} aria-label="Pending Tickets" data-pay-pending>
