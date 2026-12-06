@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PremierRosette } from "@mesita/place-profile";
 import { BadgeCheck, ChevronRight, Loader2, Phone, Rocket } from "lucide-react";
 import { EFError } from "@/lib/api/_invoke";
@@ -61,21 +61,22 @@ import { cn } from "@/lib/utils";
 //
 // EACH ROW IS A CATALOG CARD (Pato, MESITA-3336: "better design for this
 // promotions"), the Promos tab's shape (MESITA-3326): a square face at the
-// left with the plan's level as a badge (grey rocket for Free, the red Premier
-// rosette on red for Pro and Max), the name, the perk line, and the price in
-// bold, since the price is what a guest decides on; the button at the right.
+// left (a grey rocket for Free, the black Premier rosette on gold for Pro and
+// Max), the name, the perk line, and the price in bold, since the price is
+// what a guest decides on; the button at the right.
 //
 // THE PLAN ROWS (MESITA-5747, behind genesis_premier_plans: the read's
 // `plans`). The place's current plan with its end date, then only what the
 // server sells next: a year of Pro or Max on Free, Max for the difference
 // (same end date) and Renew on Pro, Renew on Max. Off, the three rows below.
 //
-// PREMIER COLOURS (Pato, MESITA-5166: "upgrade the colors of premier"): the
-// page read grey and Pro and Max looked the same. The paid rows wear the
-// `premier` tokens (globals.css), a step apart: Pro is the red seal on a
-// soft red face with a red Buy; Max is a white seal on a solid red face with
-// a deep red Buy. The status band is the soft red. A plan that can't be
-// bought keeps the grey button, so "not now" never looks like a red action.
+// PREMIER COLOURS (Pato, MESITA-5166, gold since MESITA-5174: "premier is
+// yellow now, not red"). The paid rows wear the `premier` tokens
+// (globals.css), a step apart: Pro is the black seal on a soft gold face
+// (`premier-soft`) with a gold Buy (`premier-strong`); Max is a white seal on
+// the solid gold face (`premier`) with the strong yellow Buy (`premier-deep`),
+// dark ink on both. The status band is `premier-soft`. A plan that can't be
+// bought keeps the grey button, so "not now" never looks like a gold action.
 //
 // A PARTNER CODE (Genesis I2, MESITA-5761). On the plan rows, while partner
 // codes are on and the guest is signed in, the one PartnerCodeField sits
@@ -153,6 +154,16 @@ export function BoostPane({
     data: PlaceBoost;
   } | null>(null);
   const boost = reread && reread.base === read ? reread.data : read;
+  // Back from Stripe Checkout out of the browser's back-forward cache: the
+  // page keeps its memory, so Buy would spin for good. Unstick it
+  // (MESITA-6054, as useReservePlan does).
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setStarting(null);
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
   // The partner code, on the plan rows for a signed-in guest (MESITA-5761).
   const partner = usePartnerCode({
     enabled: boost?.plans === true && boost.signed_in && place.can_upgrade !== false,
@@ -239,7 +250,7 @@ export function BoostPane({
   }
 
   return (
-    <section className="mt-5 flex flex-col gap-3" aria-labelledby="boost-title">
+    <section className="mt-5 flex flex-col gap-3">
       {/* "Anyone can buy this" only once the read says nobody owns the
           place: on a claimed one, and while the read is out, the first
           sentence alone. */}

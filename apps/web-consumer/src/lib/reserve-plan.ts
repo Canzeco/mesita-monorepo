@@ -83,6 +83,9 @@ export type ReserveDraft = {
   lastName: string;
   onConfirm: string;
   onReject: string;
+  /** The callback number as typed (MESITA-6054); absent in a draft saved
+   *  before it rode along. */
+  phone?: string;
   stepAt: number;
 };
 
@@ -126,6 +129,7 @@ export function decodeDraft(raw: string | null, now: number): ReserveDraft | nul
     !str(d.lastName, 60) ||
     !str(d.onConfirm, 20) ||
     !str(d.onReject, 20) ||
+    !(d.phone === undefined || str(d.phone, 40)) ||
     !int(d.stepAt, 0, MAX_DRAFT_STEP)
   )
     return null;

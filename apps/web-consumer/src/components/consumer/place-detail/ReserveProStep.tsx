@@ -3,11 +3,12 @@
 // The reserve flow's hidden fourth step (MESITA-4393, Pato: "if reservations
 // missing, actually offer the subscription in a fourth hidden subpage"). Not
 // in the step bar (it still reads 3 of 3); the form shows it in place of the
-// step's body when the guest has none left and Pro would unblock them.
+// step's body when the guest has none left and Mesita One (the guest plan,
+// named Mesita Pro before MESITA-5167) would unblock them.
 //
 //   You've used your 3 reservations this month.
 //   More on Dec 1.
-//   [ Mesita Pro card · Upgrade to Pro · Billed monthly in USD · Cancel anytime ]
+//   [ Mesita One card · Upgrade to Mesita One · Billed monthly in USD · Cancel anytime ]
 //   Not now
 //
 // While a payment is still processing, Upgrade is hidden and Try again is

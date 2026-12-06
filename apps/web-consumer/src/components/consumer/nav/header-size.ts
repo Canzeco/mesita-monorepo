@@ -6,9 +6,6 @@
 // were 60px with 44px controls; Home's 56px won. The phone app's twin is
 // HEADER_HEIGHT in mobile-consumer components/header.tsx.
 
-/** The band: 56px, 8px over and under a 40px control. */
+/** The band: 56px, 8px over and under a 40px control (Back, Tickets, the
+ *  location box, an action square). */
 export const HEADER_BAND_HEIGHT = "h-14";
-
-/** A control inside the band (Back, Tickets, the location box, an action
- *  square): 40px tall. */
-export const HEADER_CONTROL_HEIGHT = "h-10";

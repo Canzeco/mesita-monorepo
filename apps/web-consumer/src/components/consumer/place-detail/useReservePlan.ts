@@ -286,7 +286,6 @@ export function useReservePlan(args: {
     setPro,
     busy,
     error,
-    setError,
     pending,
     paid,
     upgrade,
