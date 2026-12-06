@@ -363,7 +363,8 @@
       "row": {
         "saved": "<who>{{who}}</who> liked <place>{{place}}</place>",
         "viewed": "<who>{{who}}</who> viewed <place>{{place}}</place>"
-      }
+      },
+      "blockFailed": "Couldn't block this person"
     },
     "addPlace": {
       "aiBuilds": "Add it, and an AI builds its profile",
@@ -571,7 +572,8 @@
         "notPublic": "Your account is private; VIP needs a public one.",
         "unconfirmed": "Instagram didn't confirm your account is public."
       },
-      "codeSpoken": "Your code {{code}}, tap to copy"
+      "codeSpoken": "Your code {{code}}, tap to copy",
+      "codeCopied": "Code copied"
     },
     "profile": {
       "enterFirst": "Enter your first name.",
@@ -654,7 +656,8 @@
       "removeTitle": "Remove {{card}}?",
       "notYet": "Not available yet",
       "onPhone": "On this phone",
-      "notOnPhone": "Not on this phone"
+      "notOnPhone": "Not on this phone",
+      "backToCards": "Back to payment methods"
     },
     "phone": {
       "enterFull": "Enter your full phone number.",
@@ -663,7 +666,8 @@
       "notSet": "Not set",
       "saveFailed": "Couldn't save your phone.",
       "texted": "We texted a {{digits}}-digit code to <phone>{{phone}}</phone>.",
-      "willText": "We'll text a {{digits}}-digit code to <phone>{{phone}}</phone>."
+      "willText": "We'll text a {{digits}}-digit code to <phone>{{phone}}</phone>.",
+      "rereadFailed": "Your number is verified, but this screen didn't update. Try again."
     },
     "plan": {
       "reachedLabel": "Limit reached",
@@ -684,7 +688,8 @@
     "delete": {
       "askTitle": "Delete your account?",
       "askBody": "You hold {{amount}} in credits. This cannot be undone.",
-      "body": "This is the credit still on your account. Deleting the account does not pay it out."
+      "body": "This is the credit still on your account. Deleting the account does not pay it out.",
+      "failedTitle": "Your account wasn't deleted"
     },
     "share": {
       "message": "Stop asking me where to eat. Use this. 🙄",
@@ -790,7 +795,11 @@
       "line": "Too many of your tickets were closed. Your credits are safe.",
       "deleteBody": "This can't be undone."
     },
-    "openInBrowser": "This page opens in the browser"
+    "openInBrowser": "This page opens in the browser",
+    "openFailed": {
+      "title": "Couldn't open the link",
+      "line": "Nothing on this phone could open it. Try again later."
+    }
   },
   "search": {
     "generate": {
@@ -942,7 +951,8 @@
       "giftOut": "Sent to a friend",
       "giftIn": "From a friend",
       "purchaseRefunded": "Purchase refunded"
-    }
+    },
+    "backToTickets": "Back to Tickets"
   },
   "place": {
     "photos": {

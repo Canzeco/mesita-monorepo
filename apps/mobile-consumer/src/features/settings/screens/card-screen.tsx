@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Platform, Pressable, ScrollView, StyleSheet } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { isPlatformPaySupported } from "@stripe/stripe-react-native";
 
 import { ErrorState } from "@/components/error-state";
@@ -85,14 +85,17 @@ export function CardScreen({ onOpen, onAddCard }: { onOpen: (id: string) => void
               : "";
         const on = checked === "card" && !card.expired;
         return (
-          <Pressable key={card.id} accessibilityRole="button" onPress={() => onOpen(card.id)} style={styles.row}>
+          // Open and Make default are two sibling controls, so VoiceOver and
+          // TalkBack reach each one; the row itself is not a button.
+          <View key={card.id} style={styles.row}>
             <Row
               title={`${brand} ···· ${card.last4}`}
               line={exp}
               radio={card.expired ? null : { on, onPick: () => choose("card") }}
               saving={saving}
+              onOpen={() => onOpen(card.id)}
             />
-          </Pressable>
+          </View>
         );
       })}
       {Platform.OS === "ios" ? (
@@ -128,19 +131,33 @@ function Row({
   line,
   radio,
   saving,
+  onOpen,
 }: {
   title: string;
   line: string;
   radio: { on: boolean; onPick: () => void } | null;
   saving: boolean;
+  /** A saved card opens its own page; a wallet row opens nothing. */
+  onOpen?: () => void;
 }) {
-  return (
+  const head = (
     <>
       <Text role="body">{title}</Text>
       <Text role="caption" tone={radio?.on ? "ink" : "muted"}>
         {radio?.on ? "Default · " : ""}
         {line}
       </Text>
+    </>
+  );
+  return (
+    <>
+      {onOpen ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={`Open ${title}`} accessibilityHint={line || undefined} onPress={onOpen} style={styles.row}>
+          {head}
+        </Pressable>
+      ) : (
+        head
+      )}
       {radio ? (
         <Pressable
           accessibilityRole="radio"

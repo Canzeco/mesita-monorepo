@@ -365,7 +365,8 @@
       "row": {
         "saved": "A <who>{{who}}</who> le gustó <place>{{place}}</place>",
         "viewed": "<who>{{who}}</who> vio <place>{{place}}</place>"
-      }
+      },
+      "blockFailed": "No se pudo bloquear a esta persona"
     },
     "addPlace": {
       "aiBuilds": "Agrégalo y una IA arma su perfil",
@@ -575,7 +576,8 @@
         "notPublic": "Tu cuenta es privada; VIP necesita una pública.",
         "unconfirmed": "Instagram no confirmó que tu cuenta sea pública."
       },
-      "codeSpoken": "Tu código {{code}}, toca para copiar"
+      "codeSpoken": "Tu código {{code}}, toca para copiar",
+      "codeCopied": "Código copiado"
     },
     "profile": {
       "enterFirst": "Escribe tu nombre.",
@@ -658,7 +660,8 @@
       "removeTitle": "¿Eliminar {{card}}?",
       "notYet": "Aún no disponible",
       "onPhone": "En este teléfono",
-      "notOnPhone": "No está en este teléfono"
+      "notOnPhone": "No está en este teléfono",
+      "backToCards": "Volver a métodos de pago"
     },
     "phone": {
       "enterFull": "Escribe tu número de teléfono completo.",
@@ -667,7 +670,8 @@
       "notSet": "Sin agregar",
       "saveFailed": "No pudimos guardar tu teléfono.",
       "texted": "Enviamos un código de {{digits}} dígitos a <phone>{{phone}}</phone>.",
-      "willText": "Enviaremos un código de {{digits}} dígitos a <phone>{{phone}}</phone>."
+      "willText": "Enviaremos un código de {{digits}} dígitos a <phone>{{phone}}</phone>.",
+      "rereadFailed": "Tu número está verificado, pero esta pantalla no se actualizó. Inténtalo de nuevo."
     },
     "plan": {
       "reachedLabel": "Llegaste al límite",
@@ -689,7 +693,8 @@
     "delete": {
       "askTitle": "¿Eliminar tu cuenta?",
       "askBody": "Tienes {{amount}} en créditos. Esto no se puede deshacer.",
-      "body": "Este es el crédito que aún tienes en tu cuenta. Eliminar la cuenta no te lo paga."
+      "body": "Este es el crédito que aún tienes en tu cuenta. Eliminar la cuenta no te lo paga.",
+      "failedTitle": "Tu cuenta no se eliminó"
     },
     "share": {
       "message": "Deja de preguntarme dónde comer. Usa esto. 🙄",
@@ -797,7 +802,11 @@
       "line": "Se cerraron demasiados de tus tickets. Tus créditos están a salvo.",
       "deleteBody": "Esto no se puede deshacer."
     },
-    "openInBrowser": "Esta página se abre en el navegador"
+    "openInBrowser": "Esta página se abre en el navegador",
+    "openFailed": {
+      "title": "No se pudo abrir el enlace",
+      "line": "Nada en este teléfono pudo abrirlo. Inténtalo más tarde."
+    }
   },
   "search": {
     "generate": {
@@ -949,7 +958,8 @@
       "giftOut": "Enviado a un amigo",
       "giftIn": "De un amigo",
       "purchaseRefunded": "Compra reembolsada"
-    }
+    },
+    "backToTickets": "Volver a Tickets"
   },
   "place": {
     "photos": {

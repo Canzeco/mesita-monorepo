@@ -28,6 +28,7 @@ export function PlanScreen() {
   const plan = query.data;
   const full = plan.cap > 0 && plan.used >= plan.cap;
   const ratio = plan.cap > 0 ? Math.min(plan.used / plan.cap, 1) : full ? 1 : 0;
+  const perk = plan.cap > 0 ? t("me.plan.reservationsPerMonth", { count: plan.cap }) : null;
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <View style={styles.card}>
@@ -39,23 +40,24 @@ export function PlanScreen() {
           <View style={[styles.fillBar, { width: `${ratio * 100}%` }, full && styles.fillFull]} />
         </View>
       </View>
-      {/* Free 3, Pro 10 (MESITA-5135); web's plan-perks.ts holds the same numbers. */}
+      {/* The perk is the server's cap for the guest's own plan (MESITA-5135's
+          numbers live in Admin, not here); no cap read, no perk line. */}
       {plan.name === "Mesita One" ? (
-        <PlanRow title="Mesita One" perk={t("me.plan.reservationsPerMonth", { count: 10 })} soon={[t("me.plan.soon.prepay"), t("me.plan.soon.mcp")]} />
+        <PlanRow title="Mesita One" perk={perk} soon={[t("me.plan.soon.prepay"), t("me.plan.soon.mcp")]} />
       ) : (
-        <PlanRow title="Free" perk={t("me.plan.reservationsPerMonth", { count: 3 })} />
+        <PlanRow title="Free" perk={perk} />
       )}
     </ScrollView>
   );
 }
 
-function PlanRow({ title, perk, soon }: { title: string; perk: string; soon?: string[] }) {
+function PlanRow({ title, perk, soon }: { title: string; perk: string | null; soon?: string[] }) {
   const t = useT();
   return (
     <View style={styles.card}>
       <View style={styles.words}>
         <Text role="heading" accessibilityRole="header" accessibilityLabel={t("me.plan.yourPlan", { title })}>{t("me.plan.current", { title })}</Text>
-        <Text role="small" tone="muted">{perk}</Text>
+        {perk ? <Text role="small" tone="muted">{perk}</Text> : null}
         {soon?.map((s) => <Text key={s} role="caption" tone="muted">{t("me.plan.soonLine", { perk: s })}</Text>)}
       </View>
     </View>
