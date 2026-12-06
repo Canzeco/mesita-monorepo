@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { type ActivityCursor, FIRST_ACTIVITY_PAGE, nextCursor, pagingBody } from "@/lib/activity-paging";
 import { EdgeError, callEdge } from "@/lib/edge";
 import { placeRowToDetail, type ResolvedTag } from "@/generated/shared/place-to-detail";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
@@ -215,8 +216,11 @@ export type PlaceActivity = {
 export type PlaceActivityPage = {
   items: PlaceActivity[];
   next: string | null;
+  /** The page after this one (MESITA-5994), or null at the end. */
+  cursor: ActivityCursor | null;
   blocked: "private" | "minor" | "no_birth_year" | null;
 };
+
 
 const activitySchema = z
   .object({
@@ -231,10 +235,10 @@ const activitySchema = z
   }));
 
 /** Who viewed or liked this place, newest first. */
-export function listPlaceActivity(placeId: string, before?: string, signal?: AbortSignal): Promise<PlaceActivityPage> {
+export function listPlaceActivity(placeId: string, cursor: ActivityCursor = FIRST_ACTIVITY_PAGE, signal?: AbortSignal): Promise<PlaceActivityPage> {
   return callEdge(
     "consumer-activity-list",
-    { place_id: placeId, ...(before ? { before } : {}) },
+    { place_id: placeId, ...pagingBody(cursor) },
     z.object({
       items: z.array(activitySchema).catch([]),
       next: z.string().nullish().catch(null),
@@ -244,6 +248,7 @@ export function listPlaceActivity(placeId: string, before?: string, signal?: Abo
   ).then((answer) => ({
     items: answer.items,
     next: answer.next ?? null,
+    cursor: nextCursor(cursor, answer.next ?? null, answer.items.length),
     blocked: answer.blocked ?? null,
   }));
 }

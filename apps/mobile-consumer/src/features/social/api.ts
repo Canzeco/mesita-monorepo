@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { type ActivityCursor, FIRST_ACTIVITY_PAGE, nextCursor, pagingBody } from "@/lib/activity-paging";
 import { callEdge } from "@/lib/edge";
 
 const text = z.string().nullish().catch(null);
@@ -73,28 +74,25 @@ const itemSchema = z
     };
   });
 
-export type FeedPage = { items: FeedItem[]; next: string | null; blocked: string | null };
+/** `cursor` is the page after this one (MESITA-5994), or null at the end. */
+export type FeedPage = { items: FeedItem[]; next: string | null; cursor: ActivityCursor | null; blocked: string | null };
 
-/** Where the next page starts: the server's `next` time, and how many events
- *  the list already holds (`shown`), so the all-places feed ends at Admin ›
- *  Discovery's latest-events cap (MESITA-4572) as the web's does. */
-export type FeedCursor = { before: string; shown: number };
-
-export function listFeed(point: { lat: number; lng: number } | null, cursor?: FeedCursor, signal?: AbortSignal): Promise<FeedPage> {
+export function listFeed(point: { lat: number; lng: number } | null, cursor: ActivityCursor = FIRST_ACTIVITY_PAGE, signal?: AbortSignal): Promise<FeedPage> {
   return callEdge(
     "consumer-activity-list",
-    {
-      ...(point ? { lat: point.lat, lng: point.lng } : {}),
-      ...(cursor ? { before: cursor.before } : {}),
-      ...(cursor && cursor.shown > 0 ? { shown: cursor.shown } : {}),
-    },
+    { ...(point ? { lat: point.lat, lng: point.lng } : {}), ...pagingBody(cursor) },
     z.object({
       items: z.array(itemSchema).catch([]),
       next: text,
       blocked: text,
     }),
     { signal },
-  ).then((answer) => ({ items: answer.items, next: answer.next ?? null, blocked: answer.blocked ?? null }));
+  ).then((answer) => ({
+    items: answer.items,
+    next: answer.next ?? null,
+    cursor: nextCursor(cursor, answer.next ?? null, answer.items.length),
+    blocked: answer.blocked ?? null,
+  }));
 }
 
 /** Place cards fetched at a time (MESITA-5389, matching web's HISTORY_BATCH
