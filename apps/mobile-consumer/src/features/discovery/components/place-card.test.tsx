@@ -10,12 +10,12 @@ const PLACE: CatalogPlace = {
   hours: null, timezone: null, zone: "Centro", distanceKm: 0.31, isPremier: true, isAd: false, lat: null, lng: null,
 };
 const nothing = () => undefined;
-const offers = { sell: ["voucher_welcome", "voucher_1000"], cashback_pct: 5 };
+const offers = { sell: ["voucher_welcome", "voucher_1000"], voucher_pct: { voucher_welcome: 50, voucher_1000: 15 } };
 
 test("the Home Buy Credits percent skips Welcome once it's used, and there is no Pay box", () => {
   expect(cardOffers({ ...PLACE, offers })).toEqual([{ key: "prepay", words: "Buy Credits +50%", word: "Buy Credits", pct: 50 }]);
-  expect(cardOffers({ ...PLACE, offers: { sell: ["voucher_1000", "voucher_200"], cashback_pct: 5 } })[0]?.words).toBe("Buy Credits +15%");
-  expect(cardOffers({ ...PLACE, offers: { sell: [], cashback_pct: 5 } })).toEqual([]);
+  expect(cardOffers({ ...PLACE, offers: { sell: ["voucher_1000", "voucher_200"], voucher_pct: { voucher_1000: 15, voucher_200: 10 } } })[0]?.words).toBe("Buy Credits +15%");
+  expect(cardOffers({ ...PLACE, offers: { sell: [] } })).toEqual([]);
 });
 
 test("the Home card offers Reserve and Buy Credits, words only (MESITA-5348)", async () => {
