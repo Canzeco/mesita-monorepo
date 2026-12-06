@@ -175,6 +175,9 @@ export function tabMoney(t: TabRow) {
 
 export function guestTabView(t: TabRow, parts: TabPartRow[], extra: {
   placeName: string | null;
+  /** The place's round photo, so a Visit ticket opened by link or reload
+   *  wears it (MESITA-6055). */
+  placePhoto?: string | null;
   spendableCents: number;
   /** Cash Payments is on here (MESITA-3589): a cash part is allowed. */
   cashOk: boolean;
@@ -186,7 +189,7 @@ export function guestTabView(t: TabRow, parts: TabPartRow[], extra: {
   const money = tabMoney(t);
   return {
     tab_id: t.id,
-    place: { id: t.place_id, name: extra.placeName },
+    place: { id: t.place_id, name: extra.placeName, photo_url: extra.placePhoto ?? null },
     // MESITA-5810: the catalog's status (MESITA-5543), why a cancelled one
     // ended, and the handshake's step. No older tab word.
     ticket_status: extra.ticket.ticket_status,

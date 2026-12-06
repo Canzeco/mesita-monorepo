@@ -41,7 +41,7 @@
 // amounts fall back to the tab's own split.
 
 import { useEffect, useState, type ReactNode } from "react";
-import { BadgeDollarSign, Banknote, Clock3, Copy, CreditCard, Undo2, UtensilsCrossed, WalletCards } from "lucide-react";
+import { BadgeDollarSign, Banknote, Clock3, CreditCard, Undo2, UtensilsCrossed, WalletCards } from "lucide-react";
 import { clockTime } from "@mesita/place-profile/lib/money";
 import { useLocale, useT } from "@/i18n/useT";
 import { MeScreen } from "@/components/consumer/me/MeScreen";
@@ -51,8 +51,8 @@ import { money } from "@/lib/api/wallet";
 import { href } from "@/lib/routes/href";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { readCached } from "@/lib/screen-cache";
-import { toast } from "@/lib/toast";
 import {
+  CopyId,
   PlaceMark,
   TicketActions,
   TicketHero,
@@ -61,28 +61,15 @@ import {
   TicketPanel,
   TicketSkeleton,
   TimelinePanel,
+  when,
   type TicketTone,
 } from "./TicketParts";
 import { readyIn, VoucherSteps } from "./VoucherSteps";
 import { visitCancelGuestSentence } from "@mesita/place-profile/lib/ticket-catalog";
 import { visitStatus, visitStepNote } from "@/lib/ticket-rows";
-import { say } from "@/i18n/say";
-import { dateTag } from "@/i18n/date-tag";
 import type { TFunction } from "i18next";
 
 type Part = GuestTab["parts"][number];
-
-// The date reads in the guest's language (MESITA-5954): "Sat, Dec 5",
-// "sáb, 5 dic".
-function day(iso: string, lng: string): string {
-  return new Date(iso).toLocaleDateString(dateTag(lng), {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  });
-}
-// The date is already here: clockTime against its own day is the time alone.
-const when = (iso: string, lng: string) => `${day(iso, lng)} · ${clockTime(iso, new Date(iso))}`;
 
 export function VisitSummary({ tabId }: { tabId: string }) {
   const t = useT();
@@ -157,28 +144,6 @@ function partState(p: Part | undefined, guestTab: boolean, tabPaid: boolean, t: 
     default:
       return [p.status, "grey"];
   }
-}
-
-/** The visit number's copy button: the full id goes to the clipboard. */
-function CopyVisitId({ id }: { id: string }) {
-  const t = useT();
-  return (
-    <button
-      type="button"
-      aria-label={t("tickets.visit.copyNumber")}
-      className="text-muted-foreground hover:bg-muted/60 -mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition"
-      onClick={() => {
-        // No clipboard (an old browser, an insecure page) rejects too, so
-        // the tap says it failed instead of throwing.
-        void Promise.resolve()
-          .then(() => navigator.clipboard.writeText(id))
-          .then(() => toast(say("tickets.copied")))
-          .catch(() => toast.error(say("tickets.copyFailed")));
-      }}
-    >
-      <Copy className="h-4 w-4" aria-hidden />
-    </button>
-  );
 }
 
 const PART_NAME: Record<string, string> = { card: "tickets.visit.partCard", outside: "pay.code.cashOrCard" };
@@ -321,9 +286,13 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
   // is said to have typed it. No waiter names since MESITA-5464.
   const typedBy = guestTab ? null : t("tickets.visit.theWaiter");
 
+  // The read's own photo (MESITA-6055), so a link or a reload wears it; the
+  // Visits list's cached read for an older answer.
   const photo =
+    tab.place.photo_url ??
     readCached<{ visits: GuestVisit[] }>("activity-visits")?.visits.find((v) => v.place.id === tab.place.id)?.place
-      .photo_url ?? null;
+      .photo_url ??
+    null;
   const showReceipt = tab.bill_cents != null || !unpaid;
 
   return (
@@ -372,7 +341,7 @@ function Statement({ tab, back }: { tab: GuestTab; back: NonNullable<TabRead["ba
         <TicketLine
           label={t("tickets.visit.number")}
           value={tab.tab_id.slice(0, 8).toUpperCase()}
-          trailing={<CopyVisitId id={tab.tab_id} />}
+          trailing={<CopyId id={tab.tab_id} label={t("tickets.visit.copyNumber")} />}
         />
       </TicketPanel>
 

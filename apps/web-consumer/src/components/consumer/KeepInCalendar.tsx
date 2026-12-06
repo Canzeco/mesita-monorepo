@@ -9,11 +9,10 @@
 // moves and leaves on its own. Once a calendar has read its link, the panel
 // says so instead of offering it again.
 
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { PushLink } from "@/components/consumer/nav/PushLink";
 import { CalendarMark } from "@/components/shared/calendar-marks";
 import { PANEL_CLASS, PanelHeading } from "@/components/shared/Panel";
-import { calendarOrder } from "@/lib/add-to-calendar";
 import {
   apiGetCalendarFeeds,
   CALENDAR_FEEDS_KEY,
@@ -23,7 +22,7 @@ import {
 import { href } from "@/lib/routes/href";
 import { writeCached } from "@/lib/screen-cache";
 import { toast } from "@/lib/toast";
-import { syncedLabel, useCalendarFeeds } from "@/lib/use-calendar-feeds";
+import { syncedLabel, useCalendarFeeds, useCalendarOrder } from "@/lib/use-calendar-feeds";
 import { cn, errMsg } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 
@@ -39,21 +38,16 @@ const LABEL: Record<CalendarKind, string> = {
   outlook: "Outlook",
 };
 
-const noSubscribe = () => () => {};
-const userAgent = () => navigator.userAgent;
-const serverAgent = () => "";
-
 const BUTTON_CLASS =
   "border-foreground/20 hover:bg-muted flex flex-col items-center gap-2 rounded-xl border px-2 py-3 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-60";
 
 export function KeepInCalendar() {
   const t = useT();
-  const ua = useSyncExternalStore(noSubscribe, userAgent, serverAgent);
   const feeds = useCalendarFeeds();
   const { data, getSupabase } = feeds;
   const [added, setAdded] = useState<CalendarKind | null>(null);
   const [pending, setPending] = useState<CalendarKind | null>(null);
-  const order = calendarOrder(ua);
+  const order = useCalendarOrder();
 
   // Connected and on: this table is already there and follows every change.
   const live = data ? order.filter((k) => data[k].last_read_at && data[k].on) : [];

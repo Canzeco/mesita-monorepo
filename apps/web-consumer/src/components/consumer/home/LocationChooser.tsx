@@ -187,7 +187,11 @@ export function LocationChooser({
           setError(null);
         }
       } catch (err) {
-        if (!cancelled) setError(errMsg(err, i18n.t("home.location.searchFailed")));
+        // A failed search shows no older query's matches under its error.
+        if (!cancelled) {
+          setResults([]);
+          setError(errMsg(err, i18n.t("home.location.searchFailed")));
+        }
       } finally {
         if (!cancelled) setSearching(false);
       }
@@ -325,7 +329,11 @@ export function LocationChooser({
         value={query}
         onChange={(e) => {
           setQuery(e.target.value);
-          if (e.target.value.trim().length < 2) setResults([]);
+          // Under two letters no search runs, so nothing of the last one stays.
+          if (e.target.value.trim().length < 2) {
+            setResults([]);
+            setError(null);
+          }
         }}
         placeholder="Search a city, neighborhood or address"
         aria-label="Search a location"

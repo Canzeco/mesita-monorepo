@@ -11,8 +11,8 @@ import { href } from "@/lib/routes/href";
 
 // THE WELCOME (MESITA-4246, Pato 2026-11-17: "un modal que flota sobre Home
 // y te dice como usuario anónimo o este, regístrate ... y que te salga la
-// propuesta de valor"). Over Home, to an anonymous visitor only. Create
-// account goes to Sign; Just browse or the close leaves Home as it
+// propuesta de valor"). Over Home, to an anonymous visitor only. Sign in
+// goes to Sign; Just browse or the close leaves Home as it
 // is. The flag is read through useSyncExternalStore (no setState in an
 // effect); the server snapshot is "answered", so SSR never paints it.
 //
@@ -21,14 +21,11 @@ import { href } from "@/lib/routes/href";
 // "Photo fills the card"): the card IS the sign-in cover photo (the terrace
 // under the Cerro de la Silla, CoverAuthLayout's), 4:5, full bleed, no blur
 // (MESITA-3746). A veil at the top holds the mark and the wordmark, a deep
-// fade at the bottom holds the copy in white, the green Continue with phone
-// (MESITA-4287; a white Create account before) and Explore anonymously in
-// white text.
+// fade at the bottom holds the copy in white and the two buttons.
 //
-// SIGN IN, NO METHOD (Pato, 2026-11-18, MESITA-4317: "continue with phone
-// here just look weird. maybe login or sign … don't mention the method
-// yet"; picked "Sign in / Not now"): the cover's value line (VALUE_LINE), a white Sign in and a
-// plain second way, now Just browse (MESITA-4328). The phone comes up on the Sign page, not here.
+// SIGN IN, NO METHOD (MESITA-4317): the cover's value line (VALUE_LINE), a
+// white Sign in and a plain second way, Just browse (MESITA-4328). The
+// phone comes up on the Sign page, not here.
 // The wordmark as the header and the sign-in cover write it (MESITA-3653).
 const listeners = new Set<() => void>();
 
