@@ -99,6 +99,7 @@
     "changed": "A conta mudou. Você recebeu {{took}}; agora é {{due}}.",
     "notDone": "Ainda não acabou. Não deixe {{name}} sair até tocar em I paid.",
     "checking": "O Mesita está verificando este pagamento. Não cobre outro do cliente.",
+    "collectedAtTable": "Recebido na mesa",
     "inProgress": "Pagamento em andamento. Pode levar alguns segundos."
   },
   "done": {

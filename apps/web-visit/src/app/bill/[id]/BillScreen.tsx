@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { TEST_BAND_TEXT } from "@mesita/place-profile/lib/test-band";
-import { awayBill, type CancelWhy, closeBill, getBill, keepBillStaff, openBill, readBillStaff, receiveBill, SCAN_NEEDED, sendBill, unreceiveBill, signIn as signInBy, type BillRead, type BillState, type Refused, type Staff } from "@/lib/bill-api";
+import { awayBill, type CancelWhy, closeBill, getBill, keepBillDraft, keepBillStaff, openBill, readBillDraft, readBillStaff, receiveBill, SCAN_NEEDED, sendBill, unreceiveBill, signIn as signInBy, type BillRead, type BillState, type Refused, type Staff } from "@/lib/bill-api";
 import { BillEntry, TimerOutcome, WaiterSteps } from "@/components/BillEntry";
 import { Bones } from "@/components/Bones";
 import { CANCEL_WAIT_MS, CancelPicker, CancelX, ReconnectingLine, type Clock, clockOf, TicketTimer, withinMs } from "@/components/TicketClock";
@@ -87,7 +87,9 @@ export function BillScreen({ billId }: { billId: string }) {
         return null;
       }
       if ("refused" in r) {
-        setGone(true);
+        // Only the server's "gone" ends the page; any other refusal is a miss.
+        if (r.code === "gone") setGone(true);
+        else setMisses((x) => x + 1);
         return null;
       }
       const s: Staff = { place_id: r.place.id, staff_token: r.staff_token };
@@ -112,7 +114,9 @@ export function BillScreen({ billId }: { billId: string }) {
         await signIn();
         return;
       }
-      return setGone(true);
+      // Only "gone" ends the page; another refusal is a miss and the read goes on.
+      if (r.code === "gone") return setGone(true);
+      return setMisses((x) => x + 1);
     }
     setMisses(0);
     const next = `${r.bill.state}:${r.bill.version}:${r.bill.waiter_ready === true}`;
@@ -133,6 +137,13 @@ export function BillScreen({ billId }: { billId: string }) {
     if (document.visibilityState === "visible") void refresh();
   }, [refresh]);
   const live = useBillLive(stopped ? null : read?.bill.topic, onChange);
+  // THE GUEST WATCHES IT BEING TYPED (MESITA-4887, MESITA-5824): each change
+  // as a `typing` event on the topic, and the digits kept as a draft.
+  const liveTyping = live.typing;
+  const onTyping = useCallback((bill_cents: number, tip_cents: number, step: "bill" | "tip") => {
+    liveTyping({ bill_cents, tip_cents, step });
+    if (bill_cents > 0) keepBillDraft(billId, { bill: bill_cents, tip: tip_cents });
+  }, [billId, liveTyping]);
   useEffect(() => {
     if (stopped) return;
     let alive = true;
@@ -173,7 +184,10 @@ export function BillScreen({ billId }: { billId: string }) {
       let r = await call(s);
       if (r !== "failed" && "refused" in r && (r as Refused).code === SCAN_NEEDED) {
         const again = await signIn();
-        if (!again) return false;
+        if (!again) {
+          setError(t("common.unreachableTap"));
+          return false;
+        }
         r = await call(again);
       }
       if (r === "failed") {
@@ -336,8 +350,9 @@ export function BillScreen({ billId }: { billId: string }) {
       <main className="wp" data-bill="paid">
         <WaiterSteps at="Receipt" guest={read.guest_check === true} waiter={read.bill.waiter_name ?? null} timer={<TimerOutcome label="Paid" tone="green" />} />
         {band}
-        {ticket("green", "Paid", m(collected), [
+        {ticket("green", "Paid", m(total), [
           ...detailLines,
+          { label: t("ticket.collectedAtTable"), value: m(collected) },
         ])}
         {/* Friends who split: each shows their own QR. */}
         <p className="wp-line wp-center">{t("done.another")}</p>
@@ -547,7 +562,8 @@ export function BillScreen({ billId }: { billId: string }) {
     <BillEntry
       currency={bill.currency}
       key={bill.state === "declined" ? `declined-${bill.version}` : "type"}
-      start={bill.bill_cents ? { bill: bill.bill_cents, tip: bill.tip_cents } : undefined}
+      start={bill.bill_cents ? { bill: bill.bill_cents, tip: bill.tip_cents } : readBillDraft(billId)}
+      onTyping={onTyping}
       busy={busy === "send"}
       error={error}
       top={
@@ -564,7 +580,10 @@ export function BillScreen({ billId }: { billId: string }) {
       }
       onSend={(billCents, tipCents) =>
         void run("send", (st) => sendBill(st, { bill_id: billId, version: bill.version, bill_cents: billCents, tip_cents: tipCents })).then((ok) => {
-          if (ok) setEditing(false);
+          if (ok) {
+            keepBillDraft(billId, null);
+            setEditing(false);
+          }
         })
       }
       onLeave={editing ? () => setEditing(false) : undefined}

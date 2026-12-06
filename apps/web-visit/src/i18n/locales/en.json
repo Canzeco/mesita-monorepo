@@ -99,6 +99,7 @@
     "changed": "The bill changed. You took {{took}}; now it is {{due}}.",
     "notDone": "Not done yet. Don't let {{name}} leave until they tap I paid.",
     "checking": "Mesita is checking this payment. Don't take another one from the guest.",
+    "collectedAtTable": "Collected at the table",
     "inProgress": "Payment in progress. This can take a few seconds."
   },
   "done": {
