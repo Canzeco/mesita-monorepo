@@ -36,11 +36,25 @@ export type SavedLimit = { key: string; max: number; window_seconds: number; ena
 const capOf = (v: unknown): number | null => (typeof v === "number" && Number.isInteger(v) && v > 0 ? v : null);
 
 export async function listSecurity(): Promise<
-  { ok: true; suspensions: Suspension[]; closures: Closure[]; closuresCap: number | null } | { ok: false; error: string }
+  | { ok: true; suspensions: Suspension[]; closures: Closure[]; closuresCap: number | null; suspensionsCap: number | null; suspensionsCapped: boolean }
+  | { ok: false; error: string }
 > {
-  const r = await efInvoke<{ suspensions?: Suspension[]; closures?: Closure[]; closuresCap?: unknown }>("admin-security-list", {});
+  const r = await efInvoke<{
+    suspensions?: Suspension[];
+    closures?: Closure[];
+    closuresCap?: unknown;
+    suspensionsCap?: unknown;
+    suspensionsCapped?: unknown;
+  }>("admin-security-list", {});
   if (!r.ok) return { ok: false, error: r.error };
-  return { ok: true, suspensions: r.data.suspensions ?? [], closures: r.data.closures ?? [], closuresCap: capOf(r.data.closuresCap) };
+  return {
+    ok: true,
+    suspensions: r.data.suspensions ?? [],
+    closures: r.data.closures ?? [],
+    closuresCap: capOf(r.data.closuresCap),
+    suspensionsCap: capOf(r.data.suspensionsCap),
+    suspensionsCapped: r.data.suspensionsCapped === true,
+  };
 }
 
 export async function reinstateGuest(id: string): Promise<{ ok: true } | { ok: false; error: string }> {

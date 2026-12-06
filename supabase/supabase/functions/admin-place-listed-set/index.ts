@@ -1,12 +1,12 @@
 // Supabase Edge Function — admin-place-listed-set
 //
-// The ONLY door onto places.state.
+// One of three doors onto places.state: this one (an admin lists or unlists),
+// business-place-listed-set (a manager lists or unlists their own place) and
+// admin-place-delete (archives it).
 //
 // Listed is one of the nine facts the admin State box reports — "can a guest
-// reach this place on Mesita at all" — and until now it was the only one
-// nothing in the product could change. The column is enforced (the consumer
-// RLS policy places_select_public_visible gates SELECT on it), and this EF
-// is the one thing that writes it. Pato, 2026-08-22: "maybe we want to
+// reach this place on Mesita at all". The column is enforced (the consumer
+// RLS policy places_select_public_visible gates SELECT on it). Pato, 2026-08-22: "maybe we want to
 // activate or not the place in Mesita."
 //
 // LISTED is exactly the policy's predicate, not a new idea:
@@ -22,14 +22,14 @@
 //
 // Body:     { placeId | projectId, listed: boolean }
 // Response: { ok: true, listed, state, place }
-//           `place` is the same AdminPlace shape admin-web-update-place
-//           returns, so the console reconciles from one call.
+//           `place` is the admin place read, so the console reconciles
+//           from one call.
 // Auth:     caller's JWT email must be in public.super_admins.
 //
 // UNLIST WRITES 'paused', NOT 'archived'. Both sit outside the visible set, so
 // either would hide the place; paused is the reversible one and this is a
-// toggle. `archived` reads as terminal and is left to whatever eventually
-// handles real deletion: listing an archived place answers 409 deleted.
+// toggle. `archived` reads as terminal and is written only by
+// admin-place-delete: listing an archived place answers 409 deleted.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { serveJson } from "../_shared/core/http.ts";

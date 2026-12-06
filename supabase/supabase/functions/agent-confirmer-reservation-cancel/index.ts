@@ -11,7 +11,7 @@
 // Deploy: supabase functions deploy agent-confirmer-reservation-cancel
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAgentRequest } from "../_shared/core/request.ts";
 import {
   cancelAsGuest,
@@ -27,11 +27,13 @@ serveJson("agent-confirmer-reservation-cancel", async (req) => {
   if (ctx instanceof Response) return ctx;
   const { env, admin } = ctx;
 
-  const body = await readJsonOr<{
+  const bodyRes = await readJson<{
     reference_code?: unknown;
     reason?: unknown;
     run_id?: unknown;
-  }>(req, {});
+  }>(req);
+  if (!bodyRes.ok) return bodyRes.response;
+  const body = bodyRes.body;
   const ticket = await ticketByCode(admin, body.reference_code);
   if (!ticket) {
     return json({
