@@ -5,7 +5,7 @@ export { SignGate } from "./components/sign-gate";
 export { useGate, useMemberPush, useRequireAccount, useSignInHref } from "./hooks";
 export { readLink } from "./links";
 export { COUNTRIES, countryOf, type CountryCode } from "./countries";
-export { authMessage, isComplete, RESEND_SECONDS, toE164, type Gate, type Profile } from "./model";
+export { authMessage, isComplete, phoneOf, RESEND_SECONDS, toE164, type Gate, type Profile } from "./model";
 export { patchMyProfile, rereadMyProfile, setMyProfile, useMyProfile } from "./queries";
 export { ME_PAGES, ROUTE_GROUPS, type RootRoute } from "./routes";
 export { listen, sendPhoneChange, signOut, start, verifyPhoneChange } from "./session";

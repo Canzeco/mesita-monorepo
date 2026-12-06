@@ -125,6 +125,28 @@ test("an expired session drops the session and the reads, says why, and keeps th
   expect(takeTarget("open", true)).toBe("/me?when=past");
 });
 
+test("an expired session unregisters this install too, and a failure is retried before the next guest registers", async () => {
+  await memberWithReads();
+  call.mockRejectedValueOnce(new Error("session gone"));
+  await expire();
+  expect(call).toHaveBeenCalledWith("consumer-push-unregister", expect.anything(), expect.anything(), { mutation: true });
+  expect(raw.get("mesita.push.drop")).toEqual(expect.any(String));
+  expect(getSession().guestId).toBeNull();
+
+  // The next sign-in: the retry takes its turn ahead of that guest's registration (MESITA-5987).
+  call.mockReset();
+  call.mockResolvedValue({});
+  jest.spyOn(supabase.auth, "verifyOtp").mockResolvedValue({ data: { user: { id: "g2" }, session: null }, error: null } as never);
+  await verifyCode("+525512345678", "123456");
+  // The app registers once it sees the member: the retry is already in line.
+  await expect(registerPush("ExponentPushToken[b]", pushEpoch())).resolves.toBe(true);
+  expect(call.mock.calls.map((c) => c[0]).filter((name: string) => name.includes("-push-"))).toEqual([
+    "consumer-push-unregister",
+    "consumer-push-register",
+  ]);
+  expect(raw.has("mesita.push.drop")).toBe(false);
+});
+
 test("a dead session heard twice, or by a visitor, is heard once", async () => {
   await memberWithReads();
   hear({ code: "session" });

@@ -10,7 +10,7 @@ import { colors, maxFontSizeMultiplier, radius, type } from "@/theme";
 import { CoverNote, GreenButton, OutlineButton } from "../components/cover-controls";
 import { CoverPage } from "../components/cover-page";
 import { COUNTRIES, countryOf, type CountryCode } from "../countries";
-import { authMessage, toE164 } from "../model";
+import { authMessage, phoneOf } from "../model";
 import { sendCode, signInWithApple, signInWithGoogle, type ProviderOutcome } from "../session";
 import { useSession } from "../store";
 
@@ -83,8 +83,9 @@ function PhoneStep({ onSent, onClose, onOtherWays }: Props & { onOtherWays: () =
   const country = countryOf(code);
 
   const send = async () => {
-    const number = toE164(typed.trim().startsWith("+") ? typed : `+${country.dial}${typed}`);
-    if (!number) return setError(t("signIn.phone.enterFull"));
+    const parsed = phoneOf(country, typed);
+    if ("error" in parsed) return setError(parsed.error);
+    const number = parsed.e164;
     setError(null);
     setBusy(true);
     const refused = await sendCode(number).catch((err: Error) => err);

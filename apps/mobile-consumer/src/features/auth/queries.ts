@@ -33,10 +33,13 @@ export function rereadMyProfile(guestId: string): Promise<Profile> {
   });
 }
 
-/** A write's answer has no flags (MESITA-5827): the ones last read stay. */
+/** A write's answer has no flags (MESITA-5827): the ones last read stay. Nor
+ *  does it always say the Instagram photo's state (MESITA-5987): a save that
+ *  answers none keeps the one last read. */
 export function setMyProfile(profile: Profile): void {
   queryClient.setQueryData<Profile>(profileKeys.mine(profile.id), (before) => ({
     ...profile,
+    instagramPhotoState: profile.instagramPhotoState ?? before?.instagramPhotoState ?? null,
     guestLanguage: profile.guestLanguage ?? before?.guestLanguage,
     realtime: profile.realtime ?? before?.realtime,
   }));

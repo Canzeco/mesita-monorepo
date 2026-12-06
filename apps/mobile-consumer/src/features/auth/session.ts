@@ -18,8 +18,12 @@ import i18n from "@/lib/i18n/config";
 
 const STORAGE_MS = 5000;
 
+/** The session is the guest's: their reads come back, and an unregister an
+ *  earlier sign-out could not send is retried, ahead of this guest's own
+ *  registration (MESITA-5987). */
 async function adopt(guestId: string): Promise<void> {
   await keepReads(guestId).catch(() => undefined);
+  void retryDropPush();
   setSession({ guestId });
 }
 
@@ -56,7 +60,6 @@ export function listen(): () => void {
     // Auth itself refused the session. An explicit sign-out clears first.
     if (event === "SIGNED_OUT" && getSession().guestId !== null) void expire();
   });
-  if (getSession().guestId !== null) void retryDropPush();
   const stops = [followAppState(), followDevice(), onRefusal(hear), () => data.subscription.unsubscribe()];
   return () => stops.forEach((stop) => stop());
 }
@@ -77,22 +80,38 @@ async function leave(notice: string | null): Promise<void> {
   await dropSession();
 }
 
-/** The session died: anonymous again, and sign-in says why. */
-export function expire(): Promise<void> {
-  return leave(i18n.t("signIn.signedOut"));
-}
+/** The one way out in progress: a refusal heard during a sign-out, or twice,
+ *  joins it instead of starting another. */
+let leaving: Promise<void> | null = null;
 
 /** Unregisters this install first, after any registration already on the
  *  wire, so the server keeps no token of this member (MESITA-5928). No
- *  registration is sent until the session is gone. */
+ *  registration is sent until the session is gone. An unregister that fails
+ *  is retried at the next sign-in, and that guest's registration takes the
+ *  device from every other guest on the server (MESITA-5987). */
+function leaveWithPush(notice: string | null): Promise<void> {
+  if (leaving) return leaving;
+  leaving = (async () => {
+    try {
+      await dropPushInstall().catch(() => undefined);
+      await leave(notice);
+    } finally {
+      resumePush();
+      leaving = null;
+    }
+  })();
+  return leaving;
+}
+
+/** The session died: anonymous again, sign-in says why, and this install
+ *  stops getting the guest's pushes (MESITA-5987). */
+export function expire(): Promise<void> {
+  return leaveWithPush(i18n.t("signIn.signedOut"));
+}
+
 export async function signOut(): Promise<void> {
   forgetTarget();
-  await dropPushInstall().catch(() => undefined);
-  try {
-    await leave(null);
-  } finally {
-    resumePush();
-  }
+  await leaveWithPush(null);
 }
 
 export async function deleteAccount(): Promise<void> {
@@ -136,7 +155,9 @@ export async function signInWithApple(): Promise<ProviderOutcome> {
   let token: string | null;
   try {
     const credential = await AppleAuthentication.signInAsync({
-      requestedScopes: [AppleAuthentication.AppleAuthenticationScope.FULL_NAME, AppleAuthentication.AppleAuthenticationScope.EMAIL],
+      // The email only: onboarding asks the name itself, so Apple's name
+      // sheet would ask for one nothing keeps (MESITA-5987).
+      requestedScopes: [AppleAuthentication.AppleAuthenticationScope.EMAIL],
       nonce: hashed,
     });
     token = credential.identityToken;

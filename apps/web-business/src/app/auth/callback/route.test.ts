@@ -1,3 +1,4 @@
+import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // The Business OAuth callback (MESITA-6021): a good code lands on
@@ -19,7 +20,7 @@ vi.mock("@/lib/supabase/server", () => ({
 
 const { GET } = await import("./route");
 
-const call = (query: string) => GET(new Request(`https://business.mesita.ai/auth/callback${query}`));
+const call = (query: string) => GET(new NextRequest(`https://business.mesita.ai/auth/callback${query}`));
 
 describe("business auth/callback", () => {
   beforeEach(() => {

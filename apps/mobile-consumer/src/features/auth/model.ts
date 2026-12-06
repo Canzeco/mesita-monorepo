@@ -2,6 +2,7 @@
 
 import type { AppLanguage } from "@/lib/i18n/language";
 import i18n from "@/lib/i18n/config";
+import { otpLine, parsePhone, type PhoneCountry } from "@/generated/shared/lib/phone-sign-in";
 
 export type Gate = "starting" | "update" | "suspended" | "onboarding" | "open";
 
@@ -83,8 +84,8 @@ export function gateOf(s: Session, profile: Profile | undefined): Gate {
 export const CODE_LENGTH = 6;
 export const RESEND_SECONDS = 60;
 
-/** The number as Auth wants it, or null when it cannot be one. Every send is
- *  a text Mesita pays for. */
+/** A number typed with its own "+" and country code, as Auth wants it, or
+ *  null when it cannot be one. Every send is a text Mesita pays for. */
 export function toE164(typed: string): string | null {
   const digits = typed.replace(/\D/g, "");
   if (!typed.trim().startsWith("+") || digits.length < 8 || digits.length > 15 || digits.startsWith("0")) return null;
@@ -93,42 +94,30 @@ export function toE164(typed: string): string | null {
   return `+${digits}`;
 }
 
-/** The SMS hook's per-number refusal (MESITA-5758): its first words, the
- *  server's SIGN_IN_LIMIT_MESSAGE, and the minutes it names. */
-const SIGN_IN_LIMIT = /^Too many codes for this number\./i;
-
-/** The minutes the hook's refusal names; null when it named none ("in an
- *  hour"); undefined when this is not that refusal. The web's
- *  signInLimitWait. */
-export function signInLimitWait(message: string): number | null | undefined {
-  if (!SIGN_IN_LIMIT.test(message.trim())) return undefined;
-  const minutes = Number(message.match(/in (\d+) minutes?/i)?.[1]);
-  return Number.isFinite(minutes) && minutes > 0 ? minutes : null;
+/** The picker's country and what the guest typed, as the number to text, or
+ *  the sentence that says why not. A number typed with its own "+" keeps
+ *  its country code; anything else is the web's rule (MESITA-5987): the
+ *  country's trunk prefix dropped and its length checked. */
+export function phoneOf(country: PhoneCountry, typed: string): { e164: string } | { error: string } {
+  if (typed.trim().startsWith("+")) {
+    const e164 = toE164(typed);
+    return e164 ? { e164 } : { error: i18n.t("signIn.phone.enterFull") };
+  }
+  const parsed = parsePhone(country, typed);
+  return parsed.ok ? { e164: parsed.e164 } : { error: i18n.t(`signIn.phone.${parsed.code}`, parsed.values) };
 }
 
-/** A wrong and an expired code share one message: Auth answers the same.
- *  The per-number refusal says when to try again, the server's minutes
- *  (MESITA-5910). */
+/** What a refusal reads as: the web's rule (MESITA-5987), so a failed send,
+ *  a switched-off sign-in, a number another account holds and Twilio's
+ *  codes each say their own sentence, and the per-number limit names the
+ *  server's minutes (MESITA-5910). A lost connection says so; a refusal no
+ *  rule knows reads the generic line, never the provider's English. */
 export function authMessage(err: { code?: string; status?: number; message?: string; name?: string }): string {
-  const text = err.message ?? "";
-  const wait = signInLimitWait(text);
-  if (wait !== undefined) {
-    if (wait === null) return i18n.t("signIn.tooManyCodesLater");
-    return i18n.t("signIn.tooManyCodes", { count: wait });
+  const line = otpLine(err, CODE_LENGTH);
+  if (line.unknown && (err.name === "AuthRetryableFetchError" || /network/i.test(err.message ?? ""))) {
+    return i18n.t("pay.code.noConnection");
   }
-  if (err.code === "over_sms_send_rate_limit") return i18n.t("signIn.otp.justSent");
-  if (err.code === "over_request_rate_limit" || err.status === 429) {
-    return i18n.t("signIn.otp.tooManyTries");
-  }
-  if (err.code === "otp_expired" || /token|otp/i.test(text)) {
-    return i18n.t("signIn.otp.badCode");
-  }
-  if (err.name === "AuthRetryableFetchError" || /network/i.test(text)) return i18n.t("pay.code.noConnection");
-  if (err.code === "sms_send_failed" || err.code === "validation_failed") {
-    return i18n.t("signIn.otp.sendFailed");
-  }
-  if (err.code === "otp_disabled") return i18n.t("signIn.otp.phoneOff");
-  return i18n.t("signIn.otp.generic");
+  return i18n.t(line.key, { ...line.values, ...(line.fallback ? { defaultValue: line.fallback } : {}) });
 }
 
 /** Catalog keys (MESITA-5833): the cover reads them in the guest's language. */
