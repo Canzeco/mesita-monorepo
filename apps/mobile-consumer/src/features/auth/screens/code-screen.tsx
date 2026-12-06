@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/i18n/useT";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
@@ -19,6 +19,9 @@ export function CodeScreen({ phone, onWrongNumber }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [wait, setWait] = useState(RESEND_SECONDS);
+  const [sending, setSending] = useState(false);
+  // Read synchronously: two taps inside one frame both see the old state.
+  const inFlight = useRef(false);
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -36,12 +39,23 @@ export function CodeScreen({ phone, onWrongNumber }: Props) {
     if (refused) setError(authMessage(refused));
   };
 
+  // One text per tap (MESITA-5987): every send is paid for, so the button
+  // is off from the tap until Auth answers, and the wait starts at once.
+  // A refusal gives the button back.
   const resend = async () => {
+    if (inFlight.current || wait > 0) return;
+    inFlight.current = true;
     setError(null);
-    const refused = await sendCode(phone).catch((err: Error) => err);
-    if (refused) return setError(authMessage(refused));
-    setCode("");
+    setSending(true);
     setWait(RESEND_SECONDS);
+    const refused = await sendCode(phone).catch((err: Error) => err);
+    inFlight.current = false;
+    setSending(false);
+    if (refused) {
+      setWait(0);
+      return setError(authMessage(refused));
+    }
+    setCode("");
   };
 
   return (
@@ -91,8 +105,8 @@ export function CodeScreen({ phone, onWrongNumber }: Props) {
       />
       <Pressable
         accessibilityRole="button"
-        accessibilityState={{ disabled: wait > 0 }}
-        disabled={wait > 0}
+        accessibilityState={{ disabled: wait > 0 || sending }}
+        disabled={wait > 0 || sending}
         onPress={() => void resend()}
         style={styles.resend}
       >

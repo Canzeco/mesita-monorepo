@@ -25,12 +25,11 @@ export type Area = {
   final: number | null;
   google?: number | null;
   foursquare: { boost: number | null } | null;
-  signals: { popularity: number | null; proximity: number | null };
+  signals: { proximity: number | null };
   premierBoost: number | null;
   selectedFactor: number | null;
-  /** Timing's multiplier and x (MESITA-5253); undefined from an older EF. */
+  /** Timing's multiplier (MESITA-5253); undefined from an older EF. */
   timing?: number | null;
-  timingX?: number | null;
 };
 
 /** Home's likes preview (MESITA-5226; named since MESITA-5687, the phone's

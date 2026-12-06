@@ -41,11 +41,10 @@ const areaSchema = z
     final: percent,
     google: percent,
     foursquare: z.object({ boost: percent }).nullish().catch(null),
-    signals: z.object({ popularity: percent, proximity: percent }).catch({ popularity: null, proximity: null }),
+    signals: z.object({ proximity: percent }).catch({ proximity: null }),
     premierBoost: percent,
     selectedFactor: percent,
     timing: z.number().optional().catch(undefined),
-    timingX: percent,
   })
   .nullish()
   .catch(null)
@@ -57,12 +56,11 @@ const areaSchema = z
             // Absent stays absent: the web prints no Google row then, and "n/a" for a null.
             google: a.google,
             foursquare: a.foursquare ? { boost: orNull(a.foursquare.boost) } : null,
-            signals: { popularity: orNull(a.signals.popularity), proximity: orNull(a.signals.proximity) },
+            signals: { proximity: orNull(a.signals.proximity) },
             premierBoost: orNull(a.premierBoost),
             selectedFactor: orNull(a.selectedFactor),
             // Absent stays absent: no Timing rows then, as on the web.
             timing: a.timing,
-            timingX: orNull(a.timingX),
           }
         : null,
   );
@@ -74,7 +72,6 @@ export const placeSchema = z
     name: text,
     category: text,
     category_label: text,
-    profile_photo: text,
     photos: z.array(z.string()).catch([]),
     price_level: number,
     price_range: text,
@@ -362,19 +359,23 @@ export async function suggestPlaces(input: string, sessionToken: string, origin:
   );
   return {
     idleSec: answer.idleSec ?? null,
-    rows: answer.predictions.map((row) => ({
-      placeId: row.placeId,
-      mainText: row.mainText,
-      secondaryText: row.secondaryText ?? null,
-      kind: row.kind ?? null,
-      mesitaId: row.mesitaId ?? null,
-      onMesita: Boolean(row.mesitaId || row.mesitaSlug) || row.state !== "not_in_mesita",
-      premier: isPremierPlace({ boost_tier: row.boost_tier ?? cardOf(row.card)?.tier ?? null }),
-      premierName: premierLabel(row.boost_tier ?? cardOf(row.card)?.tier ?? null),
-      locationType: row.locationType ?? null,
-      card: cardOf(row.card)?.place ?? null,
-      point: row.lat !== null && row.lat !== undefined && row.lng !== null && row.lng !== undefined ? { lat: row.lat, lng: row.lng } : null,
-    })),
+    rows: answer.predictions.map((row) => {
+      // The card the server sent, parsed once (MESITA-5987).
+      const card = cardOf(row.card);
+      return {
+        placeId: row.placeId,
+        mainText: row.mainText,
+        secondaryText: row.secondaryText ?? null,
+        kind: row.kind ?? null,
+        mesitaId: row.mesitaId ?? null,
+        onMesita: Boolean(row.mesitaId || row.mesitaSlug) || row.state !== "not_in_mesita",
+        premier: isPremierPlace({ boost_tier: row.boost_tier ?? card?.tier ?? null }),
+        premierName: premierLabel(row.boost_tier ?? card?.tier ?? null),
+        locationType: row.locationType ?? null,
+        card: card?.place ?? null,
+        point: row.lat !== null && row.lat !== undefined && row.lng !== null && row.lng !== undefined ? { lat: row.lat, lng: row.lng } : null,
+      };
+    }),
   };
 }
 

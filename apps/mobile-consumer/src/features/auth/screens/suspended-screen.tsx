@@ -10,11 +10,14 @@ import { colors, pressedStyle } from "@/theme";
 import { openExternal } from "@/lib/open-external";
 
 import { deleteAccount, signOut } from "../session";
+import { useSession } from "../store";
 
 const SUPPORT = "support@mesita.ai";
 
 export function SuspendedScreen() {
   const t = useT();
+  // The server's own sentence (the refusal's message), else the catalog's.
+  const reason = useSession().suspended?.trim();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,7 +43,7 @@ export function SuspendedScreen() {
         {t("app.suspended.title")}
       </Text>
       <Text tone="muted" style={styles.words}>
-        {t("app.suspended.line")}
+        {reason || t("app.suspended.line")}
       </Text>
       <Pressable
         accessibilityRole="link"
