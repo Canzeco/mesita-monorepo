@@ -36,7 +36,7 @@
 // the list price behind a discounted button.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { json } from "../core/http.ts";
+import { failWithRequestId, json } from "../core/http.ts";
 import type { AuthedUser } from "../core/auth.ts";
 import { canManage, isLiveManager, MANAGER_COLUMNS, type ManagerRow, ownerOnly, placeAccess } from "../business/place-access.ts";
 import { PREMIER_CURRENCY } from "./boost.ts";
@@ -368,7 +368,7 @@ export async function startOwnerRefill(
   try {
     access = await placeAccess(admin, user, start.placeId);
   } catch (err) {
-    return json({ ok: false, error: err instanceof Error ? err.message : "Access check failed" }, 500);
+    return failWithRequestId("business-premier-start", "Couldn't check your access. Try again.", err);
   }
   // No seat here, or an editor's: the plan is the owner's alone.
   if (!access || !canManage(access.role)) return ownerOnly();

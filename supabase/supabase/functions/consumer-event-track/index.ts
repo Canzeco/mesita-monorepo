@@ -17,7 +17,7 @@
 // wall already, so this requires a session like the rest of consumer-web.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 
 import { ALLOWED_EVENTS, missingBillOfferField, storedPayload } from "./events.ts";
@@ -45,7 +45,7 @@ serveJson("consumer-event-track", async (req) => {
     payload,
   });
   if (error) {
-    return json({ ok: false, error: `track_insert: ${error.message}` }, 500);
+    return failWithRequestId("consumer-event-track", "Couldn't record that. Try again.", error.message);
   }
 
   return json({ ok: true });

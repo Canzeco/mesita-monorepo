@@ -4,9 +4,9 @@
 
 import { phoneVerified } from "./sign-in-code.ts";
 import { photoAskWaitMinutes, photoYesAllowed } from "../social/instagram-photo.ts";
-import { json } from "../core/http.ts";
+import { failWithRequestId, json } from "../core/http.ts";
 import type { UserRequest } from "../core/request.ts";
-import { clean } from "../core/input.ts";
+import { optString } from "../core/input.ts";
 import { writeConsumer } from "./consumer-doc.ts";
 import { consumerSelect, foldInstagram } from "./consumer-instagram.ts";
 import { runInBackground } from "../core/background.ts";
@@ -34,6 +34,8 @@ import {
   removedFieldResponse,
 } from "./update-profile-fields.ts";
 
+const PROFILE_FAILED = "Couldn't save your profile. Try again.";
+
 const EXISTING_SELECT =
   "id, code, deleted_at, first_name, last_name, avatar_url, birth_year, social_private, instagram_handle, instagram_verified_at, instagram_handle_shown, instagram_photo_asked_at";
 
@@ -57,10 +59,18 @@ export async function updateProfile(ctx: UserRequest, body: UpdateProfileBody): 
     }, 400);
   }
 
-  const firstName = clean(body.first_name, 60);
-  const lastName = clean(body.last_name, 60);
-  const sexRaw = clean(body.sex, 16);
-  const birthdayRaw = clean(body.birthday, 32);
+  // A name, sex or birthday is a string or null: an object or a number is
+  // refused, never turned into "[object Object]" (MESITA-6172).
+  for (const key of ["first_name", "last_name", "sex", "birthday"] as const) {
+    const sent = (body as Record<string, unknown>)[key];
+    if (sent !== undefined && sent !== null && typeof sent !== "string") {
+      return json({ ok: false, error: `${key} must be text` }, 400);
+    }
+  }
+  const firstName = optString(body.first_name, 60);
+  const lastName = optString(body.last_name, 60);
+  const sexRaw = optString(body.sex, 16);
+  const birthdayRaw = optString(body.birthday, 32);
 
   // Either half may be written alone, but never blanked (see parseName).
   const nameRes = parseName(body, firstName, lastName);
@@ -78,7 +88,12 @@ export async function updateProfile(ctx: UserRequest, body: UpdateProfileBody): 
   // forms; derived from `birthday` for a client that still sends the date.
   const birthYearRes = parseBirthYear(body.birth_year);
   if (!birthYearRes.ok) return birthYearRes.response;
-  const birthYear = body.birth_year !== undefined
+  // Null or "" is no year, never a wipe of the stored one (MESITA-6172); a
+  // date and a year that disagree are refused.
+  if (birthday && birthYearRes.birthYear !== null && Number(birthday.slice(0, 4)) !== birthYearRes.birthYear) {
+    return json({ ok: false, error: "birthday and birth_year don't match" }, 400);
+  }
+  const birthYear = birthYearRes.birthYear !== null
     ? birthYearRes.birthYear
     : birthday
     ? Number(birthday.slice(0, 4))
@@ -112,7 +127,7 @@ export async function updateProfile(ctx: UserRequest, body: UpdateProfileBody): 
     .maybeSingle();
   const existing = { error: read.error, data: foldInstagram(read.data as Record<string, unknown> | null, EXISTING_SELECT) };
   if (existing.error) {
-    return json({ ok: false, error: `consumer_read: ${existing.error.message}` }, 500);
+    return failWithRequestId("consumer-profile-update", PROFILE_FAILED, existing.error.message);
   }
   if (isDeletedConsumer(existing.data)) return accountDeletedResponse();
   const refused = privacyRefusal(body, existing.data as SocialStanding | null, birthYear);
@@ -121,16 +136,16 @@ export async function updateProfile(ctx: UserRequest, body: UpdateProfileBody): 
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const codeResult = await admin.rpc("consumer_code_generate");
       if (codeResult.error) {
-        return json({ ok: false, error: `code_gen: ${codeResult.error.message}` }, 500);
+        return failWithRequestId("consumer-profile-update", PROFILE_FAILED, codeResult.error.message);
       }
       const inserted = await writeConsumer(admin, {
         mode: "insert",
         id: userId,
-        patch: { code: codeResult.data as string },
+        patch: { code: codeResult.data as string, phone: user.phone ?? null },
       });
       if (inserted.ok) break;
       if (inserted.code !== "23505") {
-        return json({ ok: false, error: `consumer_create: ${inserted.error}` }, 500);
+        return failWithRequestId("consumer-profile-update", PROFILE_FAILED, inserted.error);
       }
     }
   }
@@ -172,6 +187,7 @@ export async function updateProfile(ctx: UserRequest, body: UpdateProfileBody): 
   // Once an hour at most (Pato, 2026-12-01, MESITA-5342): each tap asks for a
   // fresh copy, so a second tap within 60 minutes is refused.
   const photoHandle = (existing.data?.instagram_handle as string | null) ?? null;
+  const apifyKey = Deno.env.get("APIFY_KEY")?.trim() ?? "";
   if (patch.use_instagram_photo === true && !photoHandle) {
     return json({ ok: false, code: "no_handle", error: "Add your Instagram first." }, 400);
   }
@@ -185,7 +201,8 @@ export async function updateProfile(ctx: UserRequest, body: UpdateProfileBody): 
         error: `You can use your Instagram photo again in ${wait} min.`,
       }, 429);
     }
-    patch.instagram_photo_asked_at = new Date().toISOString();
+    // Stamped only when the copy below can start: no key, no copy, no cooldown.
+    if (apifyKey) patch.instagram_photo_asked_at = new Date().toISOString();
   }
 
   const update = await writeConsumer(admin, {
@@ -203,7 +220,7 @@ export async function updateProfile(ctx: UserRequest, body: UpdateProfileBody): 
     }, 409);
   }
   if (!update.ok) {
-    return json({ ok: false, error: `consumer_update: ${update.error}` }, 500);
+    return failWithRequestId("consumer-profile-update", PROFILE_FAILED, update.error);
   }
 
   // A new upload gets the three sizes screens load (MESITA-2966).
@@ -232,7 +249,6 @@ export async function updateProfile(ctx: UserRequest, body: UpdateProfileBody): 
   // still enable use my instagram photo"; the guest ticked "this is my own
   // account" first). Apify reads the public picture in the background; the
   // state line says Using your Instagram photo once it lands.
-  const apifyKey = Deno.env.get("APIFY_KEY")?.trim() ?? "";
   if (patch.use_instagram_photo === true && photoHandle && apifyKey) {
     const before = (update.row as { avatar_url?: string | null }).avatar_url ?? null;
     runInBackground((async () => {

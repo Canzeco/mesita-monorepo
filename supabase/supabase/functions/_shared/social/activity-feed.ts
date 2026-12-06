@@ -3,7 +3,7 @@
 // place_activity_feed with the place cards read through the anon client.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { json } from "../core/http.ts";
+import { failWithRequestId, json } from "../core/http.ts";
 import type { AuthedUser } from "../core/auth.ts";
 import { haversineKm } from "../core/geo.ts";
 import {
@@ -35,7 +35,7 @@ export async function listActivityFeed(
   const lng = finiteOrNull(body.lng);
   const hasPoint = lat != null && lng != null;
   const seen = user ? await readViewer(admin, user.id) : { ok: true as const, blocked: null, canSee: false };
-  if (!seen.ok) return json({ ok: false, error: seen.error }, 500);
+  if (!seen.ok) return failWithRequestId("consumer-activity-list", "Couldn't load the feed. Try again.", seen.error);
   // A private member sees nobody (MESITA-4854); the app says why.
   if (seen.blocked) return json({ ok: true, viewer, items: [], next: null, blocked: seen.blocked });
   const canSee = seen.canSee;
@@ -61,13 +61,13 @@ export async function listActivityFeed(
       ...(cursor ? { p_before: cursor } : {}),
       ...(placeId ? { p_place_id: placeId } : {}),
     });
-    if (feedRes.error) return json({ ok: false, error: `feed: ${feedRes.error.message}` }, 500);
+    if (feedRes.error) return failWithRequestId("consumer-activity-list", "Couldn't load the feed. Try again.", feedRes.error.message);
     // MESITA-5296: Verified or Not verified beside each shown handle.
     const rawRows = await withInstagramProof(admin, (feedRes.data ?? []) as ActivityRow[]);
     const rows = user ? rawRows.filter((row) => !hidden.has(row.consumer_id)) : rawRows;
     const events = user ? feedEvents(rows, user.id, canSee) : anonymousFeedEvents(rows);
     const cardsRes = await readCards(anon, [...new Set(events.map((e) => e.placeId))]);
-    if (!cardsRes.ok) return json({ ok: false, error: cardsRes.error }, 500);
+    if (!cardsRes.ok) return failWithRequestId("consumer-activity-list", "Couldn't load the feed. Try again.", cardsRes.error);
     for (const e of events) {
       const place = cardsRes.cards.get(e.placeId);
       if (!place) continue;
