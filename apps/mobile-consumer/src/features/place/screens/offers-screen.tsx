@@ -16,7 +16,7 @@ import { checkoutLines, CREDITS_FOOTER, IN_PERSON } from "@/generated/shared/lib
 import { useLocale, useT } from "@/lib/i18n/useT";
 import i18n from "@/lib/i18n/config";
 import { guestTag } from "@/lib/i18n/date-tag";
-import { ALWAYS_SHOWN, offerLockWord, offerWelcomeMissing, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords, welcomeMissingWords } from "@/generated/shared/lib/offers";
+import { ALWAYS_SHOWN, bonusAfterSec, bonusWaitSpan, offerLockWord, offerWelcomeMissing, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords, welcomeMissingWords } from "@/generated/shared/lib/offers";
 import type { PlaceDetail, PlaceMoney, VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
 import { useRequireAccount } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
@@ -55,10 +55,6 @@ function stockWord(box: PlaceMoney | undefined, key: VoucherKey): string | null 
   const s = soldOutAll ? "sold_out" : box?.stock?.[key]?.state;
   return s === "sold_out" ? "Sold out" : null;
 }
-
-/** How it works, said once: the web's four steps and its closing line (MESITA-5254). */
-const HOW_IT_WORKS =
-  "1. Pay. 2. Get what you paid as credits, right away. 3. Wait 3 hours. 4. Get your bonus. Welcome is only one per place, your first time here. Small, Medium and Big you can buy again, while the place has credit left to sell. To spend your credit, open Pay and show your QR to your waiter: it pays any bill at this place, never the tip, and never expires. You can also send it to a friend as a gift.";
 
 /** "Not read yet": a number before its catalog line arrives. */
 const UNREAD = "…";
@@ -190,6 +186,11 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
   // Only a voucher this guest can buy now, with a price, is ever the pick.
   const selected = want && offerLockWord(moneyBox, want) === null && moneyBox?.catalog[want] ? want : null;
   const chosen = selected ? moneyBox?.catalog[selected] : undefined;
+  // HOW IT WORKS (the web's four steps, MESITA-5254): step 3 is the server's
+  // own wait (bonus_after_sec, MESITA-5994), of the picked offer, else the
+  // first one on sale; never a typed "3 hours".
+  const waitLine = chosen ?? sell.map((key) => moneyBox?.catalog[key]).find((line) => line != null);
+  const howItWorks = t("place.offers.howItWorks", { wait: bonusWaitSpan(bonusAfterSec(waitLine), locale) });
   const buy = () => {
     if (!selected) return;
     const path = `/wallet/place/${id}/buy?voucher=${selected}&name=${encodeURIComponent(NAME[selected])}`;
@@ -284,7 +285,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
         <Text role="strong">{IN_PERSON.title}</Text>
         <Text role="small">{IN_PERSON.text}</Text>
       </View>
-      <Text role="caption" tone="muted">{HOW_IT_WORKS}</Text>
+      <Text role="caption" tone="muted">{howItWorks}</Text>
       <Text role="caption" tone="muted">{CREDITS_FOOTER}</Text>
       {/* NOT REFUNDABLE, INVOICE FROM THE PLACE (Genesis B6, MESITA-5655),
           the web's: Admin › Offers' wording, in the guest's language. */}

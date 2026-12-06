@@ -12,11 +12,15 @@ import { menuMeta, nutritionLine } from "./menu-copy";
 
 type Menu = PlaceDetail["products"]["menu"][number];
 
+/** The menu image's height at 100%. */
+const IMAGE_HEIGHT = 480;
+
 /** One stored menu: its name, the place, and the file. */
 export function MenuViewer({ menu, placeName }: { menu: Menu; placeName: string }) {
   const t = useT();
   const [zoom, setZoom] = useState(1);
   const [failed, setFailed] = useState(false);
+  const [stageWidth, setStageWidth] = useState(0);
   const nutrition = nutritionLine(menu.nutrition);
   const zoomable = menu.kind === "image" && !failed;
   return (
@@ -33,13 +37,25 @@ export function MenuViewer({ menu, placeName }: { menu: Menu; placeName: string 
         </Pressable>
       </View>
       {zoomable ? (
-        <ScrollView contentContainerStyle={styles.stage} maximumZoomScale={1} bounces={false}>
-          <Image
-            source={menu.url}
-            contentFit="contain"
-            style={[styles.image, { transform: [{ scale: zoom }] }]}
-            onError={() => setFailed(true)}
-          />
+        // ZOOM SIZES THE IMAGE (MESITA-5994): a scaled transform kept the
+        // layout box, so a zoomed menu was clipped and could not be panned.
+        // The image is laid out at the zoom's size inside a scroll each way,
+        // the same on iPhone and Android (the ScrollView's own zoom is
+        // iPhone only).
+        <ScrollView
+          style={styles.fill}
+          contentContainerStyle={styles.stage}
+          bounces={false}
+          onLayout={(e) => setStageWidth(e.nativeEvent.layout.width)}
+        >
+          <ScrollView horizontal bounces={false} contentContainerStyle={styles.stageRow}>
+            <Image
+              source={menu.url}
+              contentFit="contain"
+              style={{ width: Math.max(0, stageWidth - space.md * 2) * zoom, height: IMAGE_HEIGHT * zoom }}
+              onError={() => setFailed(true)}
+            />
+          </ScrollView>
         </ScrollView>
       ) : (
         <View style={styles.missing}>
@@ -69,8 +85,8 @@ const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: space.sm, padding: space.md, backgroundColor: colors.paper },
   words: { flex: 1, gap: 2 },
   open: { minHeight: 44, justifyContent: "center", paddingHorizontal: space.sm },
-  stage: { flexGrow: 1, alignItems: "center", justifyContent: "center", padding: space.md },
-  image: { width: "100%", height: 480 },
+  stage: { flexGrow: 1, justifyContent: "center", padding: space.md },
+  stageRow: { flexGrow: 1, alignItems: "center", justifyContent: "center" },
   missing: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.md, padding: space.lg },
   zoom: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.md, padding: space.sm, backgroundColor: colors.paper },
   zoomBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
