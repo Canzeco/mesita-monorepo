@@ -11,14 +11,29 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "./auth.ts";
 import { json } from "./http.ts";
 
-// The allowlist is keyed by email, its PK: admin-admin-grant writes an
-// email and nothing else identifies an operator. A session without one (a
-// phone-only consumer) can never be on it, so it costs no lookup.
+/** A Google sign-in with an email: the only door web-admin and the Business
+ *  app offer (GoogleSignInButton). Read from the session's app_metadata, so
+ *  an email-code or password account that never linked Google is refused.
+ *  Pure. */
+export function isGoogleAccount(user: Pick<AuthedUser, "emailLower" | "raw">): boolean {
+  if (!user.emailLower) return false;
+  const meta = (user.raw?.app_metadata ?? {}) as { provider?: unknown; providers?: unknown };
+  const providers = Array.isArray(meta.providers) ? meta.providers : [];
+  return meta.provider === "google" || providers.includes("google");
+}
+
+// An operator is a Google account whose auth user IS the row's user_id
+// (MESITA-5967). The email only finds the row, its PK: admin-admin-grant
+// writes an email and nothing else. A row is bound to the first Google
+// account that signs in with that email, and from then on only that user
+// passes: another auth user who comes to hold the email (an email-code
+// sign-up, a re-created account) is refused. A session without a Google
+// identity (a phone-only consumer, an email-code account) costs no lookup.
 export async function checkSuperAdmin(
   admin: SupabaseClient,
   user: AuthedUser,
 ): Promise<boolean> {
-  if (!user.emailLower) return false;
+  if (!isGoogleAccount(user)) return false;
 
   type SaRow = { email: string; user_id: string | null };
   const { data } = await admin
@@ -30,14 +45,18 @@ export async function checkSuperAdmin(
   if (!saRow) return false;
 
   if (saRow.user_id == null) {
-    // admin_reset_database spares operators by this uuid, so write it on the
-    // first call. Awaited (MESITA-5481): a query builder sends nothing until
-    // awaited, so the old `void` never ran. A failure only logs; the caller
-    // is still an operator by email.
+    // The first Google sign-in binds the row (admin_reset_database also
+    // spares operators by this uuid). Awaited (MESITA-5481): a query builder
+    // sends nothing until awaited. Only an unbound row is written, and a
+    // bind that fails refuses this call: the next one tries again.
     const { error } = await backfillSuperAdminUserId(admin, saRow.email, user.id);
-    if (error) console.error("super_admins user_id backfill failed", error.message);
+    if (error) {
+      console.error("super_admins user_id backfill failed", error.message);
+      return false;
+    }
+    return true;
   }
-  return true;
+  return saRow.user_id === user.id;
 }
 
 /** Fill super_admins.user_id once, targeting the row by its email PK. */
@@ -61,10 +80,11 @@ export async function grantSuperAdmin(
     .single();
 }
 
-// 403s unless the caller is in `public.super_admins`. The 401 for "no
-// identity on session" stays explicit because every admin EF wants to
-// distinguish "I don't know who you are" from "I know but you can't". A
-// phone-only session is someone we know, so it gets the 403.
+// 403s unless checkSuperAdmin passes (a Google account bound to its
+// `public.super_admins` row). The 401 for "no identity on session" stays
+// explicit because every admin EF wants to distinguish "I don't know who you
+// are" from "I know but you can't". A phone-only or email-code session is
+// someone we know, so it gets the 403.
 export async function requireSuperAdmin(
   admin: SupabaseClient,
   user: AuthedUser,

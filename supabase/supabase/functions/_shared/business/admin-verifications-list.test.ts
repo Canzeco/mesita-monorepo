@@ -19,7 +19,7 @@ const USER = {
   role: "authenticated",
   email: "ops@example.com",
   phone: "",
-  app_metadata: {},
+  app_metadata: { provider: "google", providers: ["google"] },
   user_metadata: {},
   created_at: "2026-01-01T00:00:00Z",
 };
