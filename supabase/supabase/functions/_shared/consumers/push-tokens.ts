@@ -8,7 +8,13 @@ import { pushLocaleOf } from "../notifications/push-text.ts";
 /** Upsert one install's token for the guest, keyed by (consumer_id, install_id),
  *  with the phone's language as a catalog's code (MESITA-5826): a tag with no
  *  catalog, or none, stores null, and that device's push reads English unless
- *  the guest saved a language. */
+ *  the guest saved a language.
+ *
+ *  A device belongs to the guest signed in on it (MESITA-5987): every other
+ *  guest's row with this install or this token goes first, so a guest who
+ *  signed out, or whose session expired, before their unregister reached the
+ *  server stops getting pushes on this phone the moment someone else signs in
+ *  on it. A failed cleanup answers its error and writes nothing. */
 export async function savePushToken(
   admin: SupabaseClient,
   consumerId: string,
@@ -16,6 +22,14 @@ export async function savePushToken(
   token: string,
   deviceLanguage: unknown = null,
 ) {
+  for (const [column, value] of [["install_id", installId], ["token", token]] as const) {
+    const dropped = await admin
+      .from("consumer_push_tokens")
+      .delete()
+      .neq("consumer_id", consumerId)
+      .eq(column, value);
+    if (dropped.error) return dropped;
+  }
   return await admin.from("consumer_push_tokens").upsert(
     {
       consumer_id: consumerId,

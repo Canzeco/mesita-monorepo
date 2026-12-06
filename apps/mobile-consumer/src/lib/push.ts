@@ -56,16 +56,20 @@ export function resumePush(): void {
   held = false;
 }
 
-/** The retry for the install whose unregister failed. No other install. */
-export async function retryDropPush(): Promise<void> {
-  const pending = await plain.get(PENDING);
-  if (!pending) return;
-  try {
-    await callEdge("consumer-push-unregister", { install_id: pending }, none, { mutation: true });
-    await plain.remove(PENDING);
-  } catch {
-    // The local session is already gone or the call failed again. Try this install only, later.
-  }
+/** The retry for the install whose unregister failed. No other install. It
+ *  takes its turn like the rest, so asked for as a session is adopted it
+ *  runs before that guest's registration, never after it (MESITA-5987). */
+export function retryDropPush(): Promise<void> {
+  return inTurn(async () => {
+    const pending = await plain.get(PENDING);
+    if (!pending || held) return;
+    try {
+      await callEdge("consumer-push-unregister", { install_id: pending }, none, { mutation: true });
+      await plain.remove(PENDING);
+    } catch {
+      // The local session is already gone or the call failed again. Try this install only, later.
+    }
+  });
 }
 
 /** Register this install's push token with the phone's language
