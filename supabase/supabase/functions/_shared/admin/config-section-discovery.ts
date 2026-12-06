@@ -23,9 +23,12 @@
 //    `unknownFollowers`, and a save of those keeps `latestEvents`. A sent
 //    likes key outside its bounds is 400 and nothing is written.
 //
+// 4. AN OVER-LONG CHAT PROMPT IS REFUSED, NOT CUT. `chat.prompt` over
+//    `CHAT_PROMPT_MAX` (12,000 characters) is 400 naming the limit.
+//
 // Answer: `{ ok, config, updatedAt }`, the saved config normalized.
 import { asRecord } from "../core/config-coerce.ts";
-import { socialLikesError } from "../discovery/discovery-config.ts";
+import { chatPromptError, socialLikesError } from "../discovery/discovery-config.ts";
 import { jsonError, jsonOk } from "../core/http.ts";
 import {
   readAppConfig,
@@ -62,6 +65,8 @@ export async function writeDiscoverySection(
   if (expected.stamp === null) return stampRequired();
   const refused = socialLikesError(asRecord(ctx.body.config).social);
   if (refused) return jsonError(refused, 400);
+  const promptRefused = chatPromptError(asRecord(ctx.body.config).chat);
+  if (promptRefused) return jsonError(promptRefused, 400);
   const cur = await readAppConfig(ctx.admin, `${section.column}, updated_at`, `${section.column}_read`);
   if (!cur.ok) return cur.response;
   if (!cur.row) return appConfigMissing();

@@ -12,7 +12,7 @@
 //
 // LAZY: the query is embedded only here, once, and only for a usable query.
 // No other pipeline pays for an embedding it does not read. Candidate
-// summary vectors are precomputed (`place_profiles.embedding`).
+// summary vectors are precomputed (`place_enrichment.embedding`).
 //
 // NO POOL CAP (MESITA-2330): the kNN runs in Postgres (`deep_knn`), which
 // orders EVERY gated place by cosine distance and returns the nearest
