@@ -18,9 +18,16 @@
 // A failed registration, or a failed "Allow notifications", is reported
 // (Sentry, name push_register) with its reason in `code`: the server's code,
 // or the token call's own.
+//
+// "Allow notifications" shows only while the phone can still ask
+// (pushPermission). Once the guest said no, the phone never shows its prompt
+// again: Notifications points to the phone's Settings instead (MESITA-5992).
+// A tapped push opens Notifications (useOpenTappedPush); the push carries no
+// link (_shared/notifications/push.ts).
 
 import { useLocales } from "expo-localization";
-import { useEffect } from "react";
+import { useRouter } from "expo-router";
+import { useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 
 import { pushEpoch, registerPush } from "@/lib/push";
@@ -71,20 +78,41 @@ export function syncPush(languages: string, notifications: Load = load): Promise
   return running;
 }
 
-/** "Allow notifications": the one place the system's prompt is shown. A
- *  failure is reported and does not throw. */
-export async function askForPush(languages: string, notifications: Load = load): Promise<void> {
+/** Where this phone stands: notifications allowed; the prompt can still be
+ *  shown ("ask"); or only the phone's Settings can turn them on. */
+export type PushPermission = "granted" | "ask" | "settings";
+
+function permissionOf(p: { granted: boolean; canAskAgain?: boolean }): PushPermission {
+  if (p.granted) return "granted";
+  return p.canAskAgain === false ? "settings" : "ask";
+}
+
+/** Read without asking. A failure reads "ask": the button stays. */
+export async function pushPermission(notifications: Load = load): Promise<PushPermission> {
+  try {
+    return permissionOf(await (await notifications()).getPermissionsAsync());
+  } catch {
+    return "ask";
+  }
+}
+
+/** "Allow notifications": the one place the system's prompt is shown. Says
+ *  where the phone stands after it. A failure is reported, reads "ask" and
+ *  does not throw. */
+export async function askForPush(languages: string, notifications: Load = load): Promise<PushPermission> {
   try {
     const Notifications = await notifications();
     const current = await Notifications.getPermissionsAsync();
     const next = current.granted ? current : await Notifications.requestPermissionsAsync();
-    if (!next.granted) return;
+    // A no right after the prompt: only the phone's Settings can say yes now.
+    if (!next.granted) return next.canAskAgain === true ? "ask" : "settings";
   } catch (err) {
     failed(err);
-    return;
+    return "ask";
   }
   sent = null;
   await syncPush(languages, notifications);
+  return "granted";
 }
 
 /** The member left: the next member registers afresh, and a registration
@@ -146,4 +174,48 @@ export function useRegisterPush(member: boolean): void {
       stop?.();
     };
   }, [member, languages]);
+}
+
+/** A push tapped before this run handled it; opened once the app is ready. */
+let handledTap: string | null = null;
+
+/** Root layout: a tapped push opens Notifications, from a running app or a
+ *  cold start, once `ready` (a member, the navigator up). */
+export function useOpenTappedPush(ready: boolean): void {
+  const router = useRouter();
+  // The tap waiting to be opened; `taps` moves so the effect below runs.
+  const pending = useRef(false);
+  const [taps, setTaps] = useState(0);
+
+  useEffect(() => {
+    let live = true;
+    let stop: (() => void) | null = null;
+    load()
+      .then(async (Notifications) => {
+        if (!live) return;
+        // Cleared once taken, so a reload of the app does not open it again.
+        const take = (id: string) => {
+          if (id === handledTap) return;
+          handledTap = id;
+          pending.current = true;
+          setTaps((n) => n + 1);
+          void Notifications.clearLastNotificationResponseAsync().catch(() => undefined);
+        };
+        const sub = Notifications.addNotificationResponseReceivedListener((r) => take(r.notification.request.identifier));
+        stop = () => sub.remove();
+        const last = await Notifications.getLastNotificationResponseAsync();
+        if (live && last) take(last.notification.request.identifier);
+      })
+      .catch(failed);
+    return () => {
+      live = false;
+      stop?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!ready || !pending.current) return;
+    pending.current = false;
+    router.push("/me/notifications");
+  }, [ready, taps, router]);
 }

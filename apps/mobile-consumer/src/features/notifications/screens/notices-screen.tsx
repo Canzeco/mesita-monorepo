@@ -1,22 +1,47 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useT } from "@/lib/i18n/useT";
 import { Image } from "expo-image";
 import { useState } from "react";
 import { useRouter } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
-import { colors, space } from "@/theme";
+import { ago } from "@/lib/when";
+import { colors, radius, space } from "@/theme";
 
 import { listNotices, type Notice } from "../api";
 import { noticeSentence } from "../copy";
-import { askForPush, usePhoneLanguages } from "../push";
+import { askForPush, pushPermission, usePhoneLanguages, type PushPermission } from "../push";
 import { useMarkSeen } from "../seen";
-import { shortAgo } from "../when";
+
+const permissionKey = ["push-permission"] as const;
+
+/** "Allow notifications" while the phone can still ask; nothing once they are
+ *  on; after a no, a line and the phone's Settings (MESITA-5992). */
+function Allow() {
+  const t = useT();
+  const client = useQueryClient();
+  const languages = usePhoneLanguages();
+  // Read again whenever the app comes back to the front (from Settings).
+  const permission = useQuery({ queryKey: permissionKey, queryFn: () => pushPermission(), staleTime: 0 });
+  if (!permission.data || permission.data === "granted") return null;
+  if (permission.data === "settings") {
+    return (
+      <View style={styles.allow}>
+        <Text role="small" tone="muted">{t("me.notifications.off")}</Text>
+        <Button kind="secondary" label={t("me.notifications.openSettings")} onPress={() => void Linking.openSettings()} />
+      </View>
+    );
+  }
+  // The one place the app asks for notifications (MESITA-5626, ../push.ts),
+  // which reports its own failure with a code.
+  const allow = () => void askForPush(languages).then((next: PushPermission) => client.setQueryData(permissionKey, next));
+  return <Button kind="secondary" label={t("me.notifications.allow")} onPress={allow} />;
+}
 
 function openNotice(router: ReturnType<typeof useRouter>, row: Notice) {
   const view = row.view;
@@ -32,10 +57,6 @@ function openNotice(router: ReturnType<typeof useRouter>, row: Notice) {
 export function NoticesScreen() {
   const t = useT();
   const router = useRouter();
-  const languages = usePhoneLanguages();
-  // The one place the app asks for notifications (MESITA-5626, ../push.ts),
-  // which reports its own failure with a code.
-  const allow = () => void askForPush(languages);
   const [now] = useState(() => Date.now());
   const query = useQuery({ queryKey: ["notices"], queryFn: ({ signal }) => listNotices(signal) });
   useMarkSeen(query.data);
@@ -57,18 +78,18 @@ export function NoticesScreen() {
       <ScrollView contentContainerStyle={styles.page}>
         <Text role="body">{t("me.notifications.empty")}</Text>
         <Button label="Find a place" onPress={() => router.push("/")} />
-        <Button kind="secondary" label="Allow notifications" onPress={allow} />
+        <Allow />
       </ScrollView>
     );
   }
   return (
     <ScrollView contentContainerStyle={styles.page}>
-      <Button kind="secondary" label="Allow notifications" onPress={allow} />
+      <Allow />
       {query.data.map((row) => (
         <View key={row.id} style={styles.row}>
           {row.photo ? <Image source={row.photo} style={styles.photo} contentFit="cover" /> : <View style={styles.photo} />}
           <View style={styles.words}>
-            <Text role="body">{[noticeSentence(row.kind, row.payload), shortAgo(row.when, now)].filter(Boolean).join(" ")}</Text>
+            <Text role="body">{[noticeSentence(row.kind, row.payload), ago(row.when, now)].filter(Boolean).join(" ")}</Text>
           </View>
           {row.view ? (
             <Pressable accessibilityRole="button" onPress={() => openNotice(router, row)} style={styles.view}>
@@ -88,6 +109,7 @@ const styles = StyleSheet.create({
   row: { gap: space.sm, flexDirection: "row", alignItems: "center" },
   photo: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.fill },
   words: { flex: 1, gap: 2 },
-  view: { minHeight: 32, paddingHorizontal: space.md, borderRadius: 8, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
+  view: { minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.lg, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
+  allow: { gap: space.sm },
   older: { textAlign: "center", paddingVertical: space.lg },
 });

@@ -15,7 +15,7 @@ export default async function FamiliesPage() {
     >
       {map.ok ? (
         <div className="flex flex-col gap-6 sm:gap-8">
-          {map.limits && <FieldLimitsCard limits={map.limits} />}
+          {map.limits && <FieldLimitsCard limits={map.limits} updatedAt={map.updatedAt} />}
           <FamiliesExplorer map={map} />
           <FaqCard items={ATLAS_FAQS} />
         </div>

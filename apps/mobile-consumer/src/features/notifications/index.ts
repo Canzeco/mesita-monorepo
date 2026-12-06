@@ -1,3 +1,3 @@
 export { listNotices } from "./api";
 export { useUnseenCount } from "./seen";
-export { useRegisterPush } from "./push";
+export { useOpenTappedPush, useRegisterPush } from "./push";

@@ -189,7 +189,7 @@ Deno.test("money: the ranges an answer carries are the ranges a save is refused 
     for (const outside of [min - 1, max + 1]) assertEquals(validateMoneyChanges({ [key]: outside }).ok, false, `${key} ${outside}`);
   }
   // A save answers the ranges too, and no rate: the card keeps the one it read.
-  const saved = await (await save(fakeAdmin(row), { config: { buying_paused: true } })).json();
+  const saved = await (await save(fakeAdmin(row), { config: { buying_paused: true }, expectedUpdatedAt: stamp(0) })).json();
   assertEquals(saved.limits, MONEY_LIMITS);
   assertEquals("fx" in saved, false);
 });
@@ -338,6 +338,7 @@ Deno.test("money: a save leaves the blob's other keys as they were", async () =>
   const res = await save(fakeAdmin(row), {
     // sending_live and settle_rows are not this section's: ignored.
     config: { guest_grace_seconds: 30, waiter_grace_seconds: 20, sending_live: false, settle_rows: 1 },
+    expectedUpdatedAt: stamp(0),
   });
   assertEquals(res.status, 200);
   assertEquals(row.money_config, {
@@ -364,7 +365,7 @@ Deno.test("money: a save leaves the blob's other keys as they were", async () =>
 Deno.test("money: a refused save writes nothing", async () => {
   const row: Row = { money_config: { buying_paused: true }, updated_at: stamp(0), updated_by: null };
   for (const config of [{ guest_pay_window_minutes: 121 }, { express_wallets: ["paypal"] }, { waiter_grace_seconds: -1 }, "x"]) {
-    const res = await save(fakeAdmin(row), { config });
+    const res = await save(fakeAdmin(row), { config, expectedUpdatedAt: stamp(0) });
     assertEquals(res.status, 400);
     assertEquals((await res.json()).ok, false);
   }
@@ -387,12 +388,12 @@ Deno.test("money: a save that lands between another's read and write is not over
       row.updated_at = stamp(59);
     },
   });
-  const res = await save(admin, { config: { guest_pay_window_minutes: 30 } });
+  const res = await save(admin, { config: { guest_pay_window_minutes: 30 }, expectedUpdatedAt: stamp(0) });
   assertEquals(res.status, 409);
   assertEquals((await res.json()).code, "config_conflict");
   assertEquals(row.money_config, { buying_paused: true }, "the racing save was overwritten");
-  // The retry reads the new blob and keeps the pause.
-  const retry = await save(admin, { config: { guest_pay_window_minutes: 30 } });
+  // The retry, from the reloaded page, reads the new blob and keeps the pause.
+  const retry = await save(admin, { config: { guest_pay_window_minutes: 30 }, expectedUpdatedAt: stamp(59) });
   assertEquals(retry.status, 200);
   assertEquals(row.money_config, { buying_paused: true, guest_pay_window_minutes: 30 });
 });
@@ -401,8 +402,8 @@ Deno.test("money: two saves fired together, one lands and one is told to reload"
   const row: Row = { money_config: { sending_live: true }, updated_at: stamp(0), updated_by: null };
   const admin = fakeAdmin(row);
   const [a, b] = await Promise.all([
-    save(admin, { config: { buying_paused: true } }),
-    save(admin, { config: { guest_grace_seconds: 30 } }),
+    save(admin, { config: { buying_paused: true }, expectedUpdatedAt: stamp(0) }),
+    save(admin, { config: { guest_grace_seconds: 30 }, expectedUpdatedAt: stamp(0) }),
   ]);
   assertEquals([a.status, b.status].sort(), [200, 409]);
   const stored = row.money_config as Row;
@@ -425,6 +426,18 @@ Deno.test("money: a stale page's expectedUpdatedAt is refused, a fresh one lands
   assertEquals((row.money_config as Row).buying_paused, false);
   const bad = await save(admin, { config: {}, expectedUpdatedAt: 12 });
   assertEquals(bad.status, 400);
+});
+
+Deno.test("money: a save with no expectedUpdatedAt is 409 stamp-required and writes nothing (MESITA-5979)", async () => {
+  const row: Row = { money_config: { buying_paused: true }, updated_at: stamp(0), updated_by: null };
+  for (const missing of [{}, { expectedUpdatedAt: null }, { expectedUpdatedAt: "" }]) {
+    const res = await save(fakeAdmin(row), { config: { buying_paused: false }, ...missing });
+    assertEquals(res.status, 409, JSON.stringify(missing));
+    const body = await res.json();
+    assertEquals(body.code, "config_conflict");
+    assertStringIncludes(body.error, "expectedUpdatedAt is required");
+  }
+  assertEquals(row, { money_config: { buying_paused: true }, updated_at: stamp(0), updated_by: null });
 });
 
 // ── MESITA-5614: the grace floor and the three numbers it stands on ─────────

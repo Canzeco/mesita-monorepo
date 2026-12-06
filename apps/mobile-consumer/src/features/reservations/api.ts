@@ -246,7 +246,7 @@ const planSchema = z.object({
   cap: z.number().catch(0),
   used: z.number().catch(0),
   price_cents: z.number().catch(0),
-  currency: z.string().catch("usd"),
+  currency: z.string().catch("mxn"),
   paid_until: z.string().nullable().catch(null),
   cancel_at_period_end: z.boolean().catch(false),
   confirmed: z.enum(["paid", "pending", "failed"]).nullish().transform((v) => v ?? undefined).catch(undefined),

@@ -65,7 +65,7 @@ export function CardScreen({ onOpen, onAddCard }: { onOpen: (id: string) => void
       .catch((err: unknown) => {
         setPicked(before);
         const code = err instanceof EdgeError ? err.code : "";
-        setSaid(t((code && CARD_REFUSAL[code]) || "me.methods.defaultFailed"));
+        setSaid(t((code && CARD_REFUSAL[code]) || "me.methods.defaultFailed", { max: MAX_SAVED_CARDS }));
       })
       .finally(() => setSaving(false));
   };

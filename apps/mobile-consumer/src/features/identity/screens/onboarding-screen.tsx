@@ -39,7 +39,9 @@ function adultBy(year: string): boolean {
 const STEPS = [
   { title: "me.onboarding.nameTitle", line: "me.onboarding.nameLine" },
   { title: "me.onboarding.aboutTitle", line: "me.onboarding.aboutLine" },
-  { title: "me.onboarding.phoneTitle", line: "me.onboarding.phoneLine" },
+  // The app signs in by phone or Apple: the line says which (PHONE_*_LINE).
+  // A number is added and verified in Me › Phone, never here.
+  { title: "me.onboarding.phoneTitle", line: null },
   // FIND FRIENDS, NOT BE FOUND (Pato, MESITA-5322, the web's: "humans like to observe
   // but don't love to be observed"): the line says what the guest gets.
   { title: "me.onboarding.instagramTitle", line: "me.onboarding.instagramLine" },
@@ -181,7 +183,7 @@ export function OnboardingScreen() {
             {t(meta.title)}
           </Text>
           <Text tone="onInkSoft" style={styles.line}>
-            {t(step === 2 ? (phone ? PHONE_SIGNED_IN_LINE : PHONE_MISSING_LINE) : meta.line)}
+            {t(meta.line ?? (phone ? PHONE_SIGNED_IN_LINE : PHONE_MISSING_LINE))}
           </Text>
 
           <View style={styles.answers}>

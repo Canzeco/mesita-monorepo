@@ -122,6 +122,8 @@
       "failed": "Couldn't complete the purchase. Try again.",
       "in_progress": "Your purchase is already on its way.",
       "needs_card_payments": "This voucher arrives with card payments.",
+      "needs_instagram": "This voucher needs your Instagram. Add it in Me › Instagram.",
+      "needs_visit": "One per visit. Once a bill here is paid by card, you can buy another.",
       "no_account": "This place isn't taking payments yet.",
       "not_available": "This place doesn't sell that voucher.",
       "not_yet": "This voucher isn't on sale yet.",
@@ -505,6 +507,13 @@
     }
   },
   "me": {
+    "spoken": {
+      "unseen_one": "{{count}} unseen",
+      "unseen_other": "{{count}} unseen",
+      "open_one": "{{count}} open",
+      "open_other": "{{count}} open",
+      "lastNameMissing": "last name missing"
+    },
     "saved": {
       "loadFailed": "Couldn't load your saved places",
       "removeTitle": "Remove from Saved?",
@@ -593,7 +602,6 @@
       "aboutTitle": "A bit about you",
       "aboutLine": "Your sex and the year you were born. It confirms you're old enough for Mesita; on a public profile, guests see your age.",
       "phoneTitle": "Your phone number",
-      "phoneLine": "Optional. Places call you back on it about a reservation.",
       "instagramTitle": "Your Instagram",
       "instagramLine": "Optional. Find your friends on Mesita and see where they go.",
       "phoneSignedIn": "Verified when you signed in.",
@@ -621,12 +629,12 @@
     "methods": {
       "refusal": {
         "sign_in": "Sign in to save a card.",
-        "too_many": "You can save up to 3 cards. Remove one to add another.",
-        "in_use": "This card pays your Premier plan. Change it there first.",
+        "too_many": "You can save up to {{max}} cards. Remove one to add another.",
+        "in_use": "This card pays your Mesita One plan. Change it there first.",
         "not_found": "That card is already gone.",
         "setup_failed": "Couldn't open the card form. Try again.",
         "payments_unavailable": "Cards aren't available right now.",
-        "update_app": "Reload Mesita to add a card."
+        "update_app": "Update Mesita to add a card."
       },
       "bankDeclined": "Your bank didn't confirm this card.",
       "saveFailed": "Couldn't save the card. Try again.",
@@ -634,13 +642,13 @@
       "testMode": "Test mode. No real money is moving.",
       "noCard": "No card saved",
       "savedOn": "Saved on your Mesita account. Stripe keeps the card number; Mesita only sees the last four digits.",
-      "inUseLine": "This card pays your Premier plan. To remove it, change the plan's card first.",
+      "inUseLine": "This card pays your Mesita One plan. To remove it, change the plan's card first.",
       "addAgain": "You can add it again any time.",
       "cardsFailed": "Couldn't load your cards.",
       "defaultFailed": "Couldn't save your default. Try again.",
       "expired": "Expired",
       "expires": "Expires {{date}}",
-      "expiresPremier": "Expires {{date}} · Pays your Premier plan",
+      "expiresPremier": "Expires {{date}} · Pays your Mesita One plan",
       "explain": "Your default is picked for you when you pay. Stripe keeps the card number; Mesita only sees the last four digits.",
       "removeFailed": "Couldn't remove the card. Try again.",
       "removeTitle": "Remove {{card}}?",
@@ -721,6 +729,9 @@
     },
     "notifications": {
       "empty": "Nothing new yet",
+      "allow": "Allow notifications",
+      "off": "Notifications are off for Mesita. Turn them on in your phone's Settings.",
+      "openSettings": "Open Settings",
       "loadFailed": "Couldn't load notifications.",
       "older": "Older notifications aren't shown",
       "arrived": {

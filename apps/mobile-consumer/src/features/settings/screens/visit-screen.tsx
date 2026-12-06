@@ -12,16 +12,7 @@ import { colors, radius, space } from "@/theme";
 
 import { getVisit } from "../visit";
 import { useT } from "@/lib/i18n/useT";
-import { guestTag } from "@/lib/i18n/date-tag";
-
-function when(iso: string | null): string {
-  if (!iso) return "";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  // The guest's language (MESITA-5954): "sáb, 5 dic · 19:30".
-  const tag = guestTag();
-  return `${date.toLocaleDateString(tag, { weekday: "short", month: "short", day: "numeric" })} · ${date.toLocaleTimeString(tag, { hour: "numeric", minute: "2-digit" })}`;
-}
+import { when } from "@/lib/when";
 
 function Line({ label, value, sub }: { label: string; value: string; sub?: string | null }) {
   return (

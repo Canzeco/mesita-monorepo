@@ -122,6 +122,8 @@
       "failed": "No pudimos completar la compra. Inténtalo de nuevo.",
       "in_progress": "Tu compra ya está en camino.",
       "needs_card_payments": "Este voucher llega con los pagos con tarjeta.",
+      "needs_instagram": "Este voucher necesita tu Instagram. Agrégalo en Me › Instagram.",
+      "needs_visit": "Uno por visita. Paga una cuenta aquí con tarjeta para comprar otro.",
       "no_account": "Este lugar aún no acepta pagos.",
       "not_available": "Este lugar no vende ese voucher.",
       "not_yet": "Este voucher aún no está a la venta.",
@@ -509,6 +511,13 @@
     }
   },
   "me": {
+    "spoken": {
+      "unseen_one": "{{count}} sin ver",
+      "unseen_other": "{{count}} sin ver",
+      "open_one": "{{count}} abierto",
+      "open_other": "{{count}} abiertos",
+      "lastNameMissing": "falta el apellido"
+    },
     "saved": {
       "loadFailed": "No pudimos cargar tus lugares guardados",
       "removeTitle": "¿Quitar de Saved?",
@@ -597,7 +606,6 @@
       "aboutTitle": "Un poco sobre ti",
       "aboutLine": "Tu sexo y el año en que naciste. Confirma que tienes edad para Mesita; en un perfil público, los demás ven tu edad.",
       "phoneTitle": "Tu número de teléfono",
-      "phoneLine": "Opcional. Los lugares te llaman ahí sobre una reserva.",
       "instagramTitle": "Tu Instagram",
       "instagramLine": "Opcional. Encuentra a tus amigos en Mesita y mira a dónde van.",
       "phoneSignedIn": "Verificado cuando iniciaste sesión.",
@@ -625,12 +633,12 @@
     "methods": {
       "refusal": {
         "sign_in": "Inicia sesión para guardar una tarjeta.",
-        "too_many": "Puedes guardar hasta 3 tarjetas. Elimina una para agregar otra.",
-        "in_use": "Esta tarjeta paga tu plan Premier. Cámbiala ahí primero.",
+        "too_many": "Puedes guardar hasta {{max}} tarjetas. Elimina una para agregar otra.",
+        "in_use": "Esta tarjeta paga tu plan Mesita One. Cámbiala ahí primero.",
         "not_found": "Esa tarjeta ya no está.",
         "setup_failed": "No pudimos abrir el formulario de la tarjeta. Inténtalo de nuevo.",
         "payments_unavailable": "Las tarjetas no están disponibles por ahora.",
-        "update_app": "Vuelve a abrir Mesita para agregar una tarjeta."
+        "update_app": "Actualiza Mesita para agregar una tarjeta."
       },
       "bankDeclined": "Tu banco no confirmó esta tarjeta.",
       "saveFailed": "No pudimos guardar la tarjeta. Inténtalo de nuevo.",
@@ -638,13 +646,13 @@
       "testMode": "Modo de prueba. No se mueve dinero real.",
       "noCard": "No hay tarjetas guardadas",
       "savedOn": "Guardada en tu cuenta de Mesita. Stripe guarda el número de la tarjeta; Mesita solo ve los últimos cuatro dígitos.",
-      "inUseLine": "Esta tarjeta paga tu plan Premier. Para eliminarla, primero cambia la tarjeta del plan.",
+      "inUseLine": "Esta tarjeta paga tu plan Mesita One. Para eliminarla, primero cambia la tarjeta del plan.",
       "addAgain": "Puedes agregarla de nuevo cuando quieras.",
       "cardsFailed": "No pudimos cargar tus tarjetas.",
       "defaultFailed": "No se pudo guardar tu método predeterminado. Inténtalo de nuevo.",
       "expired": "Expired",
       "expires": "Vence {{date}}",
-      "expiresPremier": "Vence {{date}} · Paga tu plan Premier",
+      "expiresPremier": "Vence {{date}} · Paga tu plan Mesita One",
       "explain": "Tu método predeterminado se elige solo cuando pagas. Stripe guarda el número de la tarjeta; Mesita solo ve los últimos cuatro dígitos.",
       "removeFailed": "No se pudo eliminar la tarjeta. Inténtalo de nuevo.",
       "removeTitle": "¿Eliminar {{card}}?",
@@ -726,6 +734,9 @@
     },
     "notifications": {
       "empty": "Nada nuevo por ahora",
+      "allow": "Permitir notificaciones",
+      "off": "Las notificaciones de Mesita están apagadas. Actívalas en la Configuración de tu teléfono.",
+      "openSettings": "Abrir Configuración",
       "loadFailed": "No pudimos cargar tus notificaciones.",
       "older": "Las notificaciones más antiguas no se muestran",
       "arrived": {

@@ -4,7 +4,7 @@ import * as ImagePicker from "expo-image-picker";
 import { useCallback, useState } from "react";
 import { Alert } from "react-native";
 
-import { setMyProfile } from "@/features/auth";
+import { setMyProfile, useSession } from "@/features/auth";
 import { supabase } from "@/lib/supabase";
 import { report } from "@/lib/report";
 
@@ -118,25 +118,27 @@ async function uploadAvatar(userId: string, shrunk: { bytes: Uint8Array; ext: "j
 export function useAvatarUpload() {
   const [uploading, setUploading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  // The guest's id from the device's own session, with no network: the
+  // upload itself carries the token, and Storage judges it.
+  const { guestId } = useSession();
 
   const open = useCallback(async () => {
     if (uploading) return;
-    // Everything after the guard, the pickers and the session read too, ends
-    // here: a failure is reported and said, never an unhandled rejection.
+    if (!guestId) {
+      Alert.alert(i18n.t("me.photo.signInAgain"));
+      return;
+    }
+    // Everything after the guards, the pickers too, ends here: a failure is
+    // reported and said, never an unhandled rejection.
     try {
       const source = await pickSource();
       if (!source) return;
       const asset = await pick(source);
       if (!asset) return;
-      const { data } = await supabase.auth.getUser();
-      if (!data.user) {
-        Alert.alert(i18n.t("me.photo.signInAgain"));
-        return;
-      }
       setPreviewUrl(asset.uri);
       setUploading(true);
       const shrunk = await shrink(asset);
-      const publicUrl = await uploadAvatar(data.user.id, shrunk);
+      const publicUrl = await uploadAvatar(guestId, shrunk);
       setMyProfile(await saveAvatar(publicUrl));
     } catch (err) {
       report(err, { fn: "avatar_upload" });
@@ -145,7 +147,7 @@ export function useAvatarUpload() {
       setPreviewUrl(null);
       setUploading(false);
     }
-  }, [uploading]);
+  }, [uploading, guestId]);
 
   return { open, uploading, previewUrl };
 }
