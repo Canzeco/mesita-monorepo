@@ -13,6 +13,42 @@
 // last left Functions or Terminal open shows that mode again.
 export const CONSOLE_VISIBLE = true;
 
+// WHO SEES THE CONSOLE AT ALL (MESITA-6043). The route badge and the call
+// log print the address — a gift link's token included — and every Edge
+// Function call, so a guest on production never sees them. A non-production
+// build shows them to every browser. On production an operator turns them on
+// for one browser by opening any page with `?console=on` (remembered in
+// localStorage) and off again with `?console=off`. Until a browser is on, the
+// mode reads Phone, so the card stays centered with no gutter.
+const BUILD_SHOWS_CONSOLE = process.env.NEXT_PUBLIC_VERCEL_ENV !== "production";
+const OPT_IN_KEY = "mesita:console";
+
+let enabled: boolean | null = null;
+
+export function readConsoleEnabled(): boolean {
+  if (!CONSOLE_VISIBLE) return false;
+  if (enabled !== null) return enabled;
+  if (BUILD_SHOWS_CONSOLE) {
+    enabled = true;
+    return enabled;
+  }
+  const asked = new URLSearchParams(window.location.search).get("console");
+  let optedIn = asked === "on";
+  try {
+    if (asked === "on") window.localStorage.setItem(OPT_IN_KEY, "on");
+    if (asked === "off") window.localStorage.removeItem(OPT_IN_KEY);
+    optedIn = window.localStorage.getItem(OPT_IN_KEY) === "on";
+  } catch {
+    // Blocked storage: `?console=on` still turns it on for this load.
+  }
+  enabled = optedIn;
+  return enabled;
+}
+
+export function readConsoleEnabledOnServer(): boolean {
+  return false;
+}
+
 export type ConsoleMode = "phone" | "functions" | "terminal";
 
 export const CONSOLE_MODES: ConsoleMode[] = ["phone", "functions", "terminal"];
@@ -24,7 +60,7 @@ let mode: ConsoleMode | null = null;
 const listeners = new Set<() => void>();
 
 export function readConsoleMode(): ConsoleMode {
-  if (!CONSOLE_VISIBLE) return DEFAULT;
+  if (!readConsoleEnabled()) return DEFAULT;
   if (mode !== null) return mode;
   let stored: string | null = null;
   try {
@@ -43,7 +79,7 @@ export function readConsoleModeOnServer(): ConsoleMode {
 }
 
 export function setConsoleMode(next: ConsoleMode): void {
-  if (!CONSOLE_VISIBLE) return;
+  if (!readConsoleEnabled()) return;
   mode = next;
   try {
     window.localStorage.setItem(KEY, next);
