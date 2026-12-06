@@ -207,23 +207,46 @@ function NavLink({
       </span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {badge ? (
-        <span className="bg-background/15 text-background shrink-0 rounded-full px-2 py-0.5 text-xs font-medium">{badge}</span>
+        <span
+          className="bg-background/15 text-background shrink-0 rounded-full px-2 py-0.5 text-xs font-medium"
+          title={badge === CREDIT_BADGE_UNKNOWN ? "Couldn't read pending requests" : undefined}
+        >
+          {badge === CREDIT_BADGE_UNKNOWN ? (
+            <>
+              <span aria-hidden>{badge}</span>
+              <span className="sr-only">pending requests unknown</span>
+            </>
+          ) : (
+            badge
+          )}
+        </span>
       ) : null}
     </Link>
   );
 }
 
-/** MESITA-5409: Credit lines' pending badge, re-read on every navigation. */
+/** MESITA-6010: the badge when the pending read fails, so it never looks like nothing is waiting. */
+const CREDIT_BADGE_UNKNOWN = "?";
+
+/**
+ * MESITA-5409: Credit lines' pending badge, re-read on every navigation.
+ * A failed read (non-2xx, `ok: false`, bad JSON, network) shows "?" rather
+ * than an empty rail or a stale count (MESITA-6010).
+ */
 function useCreditLinesBadge(pathname: string): string | null {
   const [badge, setBadge] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
     fetch("/api/credit-lines-badge", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((b: { ok?: boolean; count?: number; oldest_signed_at?: string | null }) => {
-        if (live && b.ok) setBadge(creditLinesBadge(b.count ?? 0, b.oldest_signed_at ?? null));
+      .then(async (r) => {
+        const b = (await r.json()) as { ok?: boolean; count?: number; oldest_signed_at?: string | null };
+        if (!live) return;
+        if (!r.ok || !b.ok) setBadge(CREDIT_BADGE_UNKNOWN);
+        else setBadge(creditLinesBadge(b.count ?? 0, b.oldest_signed_at ?? null));
       })
-      .catch(() => {});
+      .catch(() => {
+        if (live) setBadge(CREDIT_BADGE_UNKNOWN);
+      });
     return () => {
       live = false;
     };
