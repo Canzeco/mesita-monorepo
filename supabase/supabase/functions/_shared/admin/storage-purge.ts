@@ -31,8 +31,9 @@ export type StoragePathRow = { bucket_id: string; name: string };
 export type PurgeResult = {
   /** Objects actually removed by THIS pass (both file and metadata row). */
   purged: number;
-  /** Objects still in the buckets when this pass returned. */
-  remaining: number;
+  /** Objects still in the buckets when this pass returned; null when the
+   *  count itself failed (never 0: an unknown count is not an empty bucket). */
+  remaining: number | null;
   /** false → the budget ran out mid-drain; call again to continue. */
   done: boolean;
   /** Non-null when the purge stopped on an error, never on the budget. */
@@ -47,10 +48,12 @@ export type PurgeOptions = {
   now?: () => number;
 };
 
-// Buckets a reset keeps. Empty on purpose: every bucket today (place-images,
-// menu-images, menu-pdfs) holds place-owned media whose owning rows are wiped,
-// so keeping any of it would just re-create the orphan problem. Add a bucket
-// here only if its contents outlive the places that produced them.
+// Buckets a reset keeps. Empty on purpose: every live bucket (place-images,
+// menu-images, menu-pdfs, story-media, story-emulator, atlas, atlas-snapshots)
+// holds media or snapshots whose owning rows the reset wipes, so keeping any
+// of it would just re-create the orphan problem. (ticket-proofs and
+// venue-images were dropped by their own migrations.) Add a bucket here only
+// if its contents outlive the places that produced them.
 export const PRESERVED_BUCKETS: string[] = [];
 
 // 200 paths per Storage remove() call — well under the API's limit, small
@@ -76,16 +79,33 @@ export function groupByBucket(rows: StoragePathRow[]): Map<string, string[]> {
   return byBucket;
 }
 
-/** Live object count, so the caller can show real progress and stop at 0. */
+type Count = { remaining: number | null; error: string | null };
+
+/** Live object count, so the caller can show real progress and stop at 0.
+ *  A failed count answers `remaining: null` plus its error, never 0. */
 async function countRemaining(
   admin: SupabaseClient,
   keepBuckets: string[],
-): Promise<number> {
+): Promise<Count> {
   const { data, error } = await admin.rpc("admin_reset_storage_count", {
     p_keep_buckets: keepBuckets,
   });
-  if (error) return 0;
-  return Number(data ?? 0);
+  if (error) return { remaining: null, error: `count_objects: ${error.message}` };
+  const n = Number(data ?? 0);
+  if (!Number.isFinite(n)) return { remaining: null, error: "count_objects: not a number" };
+  return { remaining: n, error: null };
+}
+
+/** The pass's answer: the count, and the first error that stopped it (or the
+ *  count's own when nothing else did). */
+async function finish(
+  admin: SupabaseClient,
+  keepBuckets: string[],
+  purged: number,
+  error: string | null,
+): Promise<PurgeResult> {
+  const c = await countRemaining(admin, keepBuckets);
+  return { purged, remaining: c.remaining, done: false, error: error ?? c.error };
 }
 
 /**
@@ -106,16 +126,14 @@ export async function purgeStorageObjects(
   const deadline = now() + budgetMs;
 
   let purged = 0;
+  // The last remove error across every batch: a stuck bucket's error survives
+  // while other buckets progress, and rides on every exit.
+  let lastError: string | null = null;
 
   for (let batch = 0; batch < MAX_BATCHES; batch++) {
     // Checked BEFORE the work, so a pass never overshoots by a whole batch.
     if (batch > 0 && now() >= deadline) {
-      return {
-        purged,
-        remaining: await countRemaining(admin, keepBuckets),
-        done: false,
-        error: null,
-      };
+      return await finish(admin, keepBuckets, purged, lastError);
     }
 
     const { data, error } = await admin.rpc("admin_reset_storage_paths", {
@@ -123,12 +141,7 @@ export async function purgeStorageObjects(
       p_keep_buckets: keepBuckets,
     });
     if (error) {
-      return {
-        purged,
-        remaining: await countRemaining(admin, keepBuckets),
-        done: false,
-        error: `list_objects: ${error.message}`,
-      };
+      return await finish(admin, keepBuckets, purged, `list_objects: ${error.message}`);
     }
 
     const rows = (data ?? []) as StoragePathRow[];
@@ -137,7 +150,6 @@ export async function purgeStorageObjects(
     }
 
     let removedThisBatch = 0;
-    let lastError: string | null = null;
     for (const [bucket, paths] of groupByBucket(rows)) {
       const { data: removed, error: rmErr } = await admin.storage
         .from(bucket)
@@ -152,20 +164,14 @@ export async function purgeStorageObjects(
 
     // Nothing shifted, so the next identical page would loop forever.
     if (removedThisBatch === 0) {
-      return {
+      return await finish(
+        admin,
+        keepBuckets,
         purged,
-        remaining: await countRemaining(admin, keepBuckets),
-        done: false,
-        error: lastError ??
-          `stalled: ${rows.length} object(s) could not be removed`,
-      };
+        lastError ?? `stalled: ${rows.length} object(s) could not be removed`,
+      );
     }
   }
 
-  return {
-    purged,
-    remaining: await countRemaining(admin, keepBuckets),
-    done: false,
-    error: null,
-  };
+  return await finish(admin, keepBuckets, purged, lastError);
 }

@@ -7,8 +7,8 @@
 // real rows:
 //   • places and its 1:1 rows (place_google, place_foursquare,
 //     place_enrichment, place_settings), one writePlace insert, landing
-//     state='active' and a caller-supplied content_state (the async create
-//     path passes 'generating').
+//     state='active' and a caller-supplied content_state (create passes
+//     'ready'; an unknown value falls back to 'ready').
 //
 // Idempotent on google_place_id (place_already_exists). Slug is made unique
 // against the live catalog. A failed 1:1 write deletes the just-written place
@@ -103,9 +103,11 @@ export async function savePlaceData(
   const state = CONTENT_STATES.has(contentState) ? contentState : "ready";
 
   // ── Idempotency: already onboarded? (read the joined view) ──
-  const { data: existing } = await readPlaces(admin, "id, slug, name, state")
+  const { data: existing, error: existingError } = await readPlaces(admin, "id, slug, name, state")
     .eq("google_place_id", googlePlaceId)
     .maybeSingle();
+  // A failed read is not "not onboarded": answer 500 so a paid add retries.
+  if (existingError) return fail(500, { error: `place_lookup: ${existingError.message}` });
   if (existing) {
     return fail(409, {
       code: "place_already_exists",
@@ -162,7 +164,11 @@ export async function savePlaceData(
         error: "A place with this URL slug already exists. Try again.",
       });
     }
-    return fail(400, {
+    // writePlace's own validation refusals carry no database code and stay 400;
+    // a database error (or no row back) is transient: 500 so the paid flow
+    // retries it instead of refunding.
+    const refused = placeRes.ok === false && placeRes.code === undefined && placeRes.error !== "no row";
+    return fail(refused ? 400 : 500, {
       error: `place_insert: ${placeRes.ok ? "no row" : placeRes.error}`,
       code: placeRes.ok ? null : placeRes.code ?? null,
     });

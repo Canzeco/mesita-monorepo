@@ -160,12 +160,12 @@ async function consumerFacts(admin: SupabaseClient, ids: string[]): Promise<Map<
 const fullName = (c: ConsumerFacts | undefined) =>
   c ? [c.first_name, c.last_name].filter(Boolean).join(" ").trim() || null : null;
 
-/** Who runs a place and who asked to (staff only). Best effort: a failed
- *  read is logged and reads as empty, never as a failed overview. */
+/** Who runs a place and who asked to (staff only). A failed read answers
+ *  `{ error }`: an empty list would read as "no owners, nothing pending". */
 export async function listPlaceOwners(
   admin: SupabaseClient,
   placeId: string,
-): Promise<{ owners: OwnerView[]; pending: PendingRequestView[] }> {
+): Promise<{ owners: OwnerView[]; pending: PendingRequestView[] } | { error: string }> {
   const [rows, reqs] = await Promise.all([
     admin.from("place_members").select(MANAGER_COLUMNS).eq("place_id", placeId).is("revoked_at", null)
       .order("verified_at", { ascending: false }),
@@ -173,8 +173,14 @@ export async function listPlaceOwners(
       .select("id, place_id, consumer_id, name, role, contact, note, created_at")
       .eq("place_id", placeId).eq("status", "pending").order("created_at", { ascending: true }),
   ]);
-  if (rows.error) console.error("[place-access] place_members:", rows.error.message);
-  if (reqs.error) console.error("[place-access] place_verification_requests:", reqs.error.message);
+  if (rows.error) {
+    console.error("[place-access] place_members:", rows.error.message);
+    return { error: rows.error.message };
+  }
+  if (reqs.error) {
+    console.error("[place-access] place_verification_requests:", reqs.error.message);
+    return { error: reqs.error.message };
+  }
   return await shapeOwners(
     admin,
     (rows.data ?? []) as ManagerRow[],

@@ -1,14 +1,22 @@
 // What a Render run spent, stored as one closed place_enrichment_runs row
 // (MESITA-2806). Render estimates each step's vendor cost (render/src/cost.ts)
-// and sends it with the commit or the stop; a body without `cost` (an older
+// and sends it, with the trigger that queued the run, with the commit or the stop; a body without `cost` (an older
 // task, or a wave stopping a place it never started) records nothing.
 // Recording only: nothing reads cost_usd to cap a run. A failed insert is
 // logged and never fails the write.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { RUN_TRIGGERS, type RunTrigger } from "./enrich-triggers.ts";
 
 export type RunCostStep = { step: string; vendor: string; usd: number; calls: number };
-export type RunCost = { startedAt: string; pricesReadOn: string | null; usd: number; steps: RunCostStep[] };
+export type RunCost = {
+  startedAt: string;
+  pricesReadOn: string | null;
+  usd: number;
+  steps: RunCostStep[];
+  /** What queued the run; Render echoes the job's. A body without one is a Run now. */
+  trigger: RunTrigger;
+};
 export type RunOutcome = "succeeded" | "failed" | "abandoned";
 
 // numeric(8,4) holds at most 9999.9999.
@@ -17,7 +25,7 @@ const MAX_USD = 9999.9999;
 export function readRunCost(body: unknown): RunCost | null {
   const raw = (body as { cost?: unknown } | null)?.cost;
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return null;
-  const cost = raw as { startedAt?: unknown; pricesReadOn?: unknown; usd?: unknown; steps?: unknown };
+  const cost = raw as { startedAt?: unknown; pricesReadOn?: unknown; usd?: unknown; steps?: unknown; trigger?: unknown };
   const usd = usdOf(cost.usd);
   if (usd === null) return null;
   const startedAt = typeof cost.startedAt === "string" && !Number.isNaN(Date.parse(cost.startedAt))
@@ -31,16 +39,17 @@ export function readRunCost(body: unknown): RunCost | null {
     return [{ step: r.step.slice(0, 40), vendor: r.vendor.slice(0, 40), usd: stepUsd, calls }];
   });
   const pricesReadOn = typeof cost.pricesReadOn === "string" ? cost.pricesReadOn.slice(0, 20) : null;
-  return { startedAt, pricesReadOn, usd, steps };
+  const trigger = (RUN_TRIGGERS as readonly unknown[]).includes(cost.trigger) ? cost.trigger as RunTrigger : "manual";
+  return { startedAt, pricesReadOn, usd, steps, trigger };
 }
 
 export function runCostRow(placeId: string, cost: RunCost, outcome: RunOutcome, endReason: string | null) {
   return {
     place_id: placeId,
-    // The runs table predates Render; its trigger vocabulary has no Render
-    // value, and the job does not say what queued it. 'manual' is the one
-    // trigger every cooldown ignores.
-    trigger_key: "manual",
+    // What queued the run, from the job (a Run now is 'manual'). Only the
+    // wrong-number refetch opens runs under a cooldown, so none of these
+    // rows holds another trigger back.
+    trigger_key: cost.trigger,
     seeded_by: "render",
     entry_stage: "first",
     started_at: cost.startedAt,
@@ -65,6 +74,27 @@ export async function recordRunCost(
   const { error } = await admin.from("place_enrichment_runs").insert(runCostRow(placeId, cost, outcome, endReason));
   if (error) console.error(`[enrich] ${placeId}: run cost not stored: ${error.message}`);
   else console.log(`[enrich] ${placeId}: run cost $${cost.usd.toFixed(4)} (${outcome})`);
+}
+
+/** True when this run already has its succeeded row: the commit landed and
+ *  only its response was lost, so Render's retry stops a run that finished.
+ *  Recording the stop too would bill the one run twice. A failed lookup reads
+ *  false: a missed cost is the lesser error only when nothing was recorded. */
+export async function succeededRunRecorded(
+  admin: SupabaseClient,
+  placeId: string,
+  cost: RunCost | null,
+): Promise<boolean> {
+  if (!cost) return false;
+  const { data, error } = await admin
+    .from("place_enrichment_runs")
+    .select("place_id")
+    .eq("place_id", placeId)
+    .eq("started_at", cost.startedAt)
+    .eq("outcome", "succeeded")
+    .limit(1);
+  if (error) return false;
+  return (data ?? []).length > 0;
 }
 
 function usdOf(value: unknown): number | null {

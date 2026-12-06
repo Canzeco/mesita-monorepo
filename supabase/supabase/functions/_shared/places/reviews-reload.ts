@@ -91,6 +91,11 @@ export async function reloadPlaceReviews(admin: SupabaseClient, placeId: string,
   }
 
   const result = await verifySource(source, place);
+  // A failed check says nothing about the profile: keep the stored numbers and
+  // flag, and say the reload did not run (only a real miss stores false/nulls).
+  if (result.technical) {
+    return json({ ok: false, error: `${sourceLabel(source)} could not be checked: ${result.reason ?? "no answer"}` }, 502);
+  }
   const patch = reviewSourcePatch({ source, result });
   const written = await writePlace(admin, {
     mode: "update",
@@ -108,6 +113,10 @@ export async function reloadPlaceReviews(admin: SupabaseClient, placeId: string,
     facebook_followers: numberOr(patch.facebook_followers, place.facebook_followers),
     ...mergeReviewFoundFlags(reviewFoundFromRow(place), patch),
   });
+}
+
+function sourceLabel(source: SourceName): string {
+  return source === "instagram" ? "Instagram" : source === "facebook" ? "Facebook" : "Google";
 }
 
 function numberOr(next: unknown, prev: number | null): number | null {

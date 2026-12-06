@@ -9,8 +9,8 @@
 //   offerPro     Free, no operator cap, used < Pro's cap, none left
 //   blocked      none left and the cap applies
 //
-// The server still enforces the cap at submit (consumer-web-create-
-// reservation); every rule here fails open.
+// The server still enforces the cap at submit (consumer-reservation-create);
+// every rule here fails open.
 
 import type { GuestPlanView } from "@/lib/api/plan";
 import { PRO_RESERVATIONS_PER_MONTH } from "@/lib/plan-perks";

@@ -1,7 +1,6 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import {
   atOrAfterOpening,
-  firstCallPlan,
   nextAttemptAt,
   parkedOutOfTime,
   pastExpiryLine,
@@ -17,12 +16,6 @@ const min = (n: number) => n * 60_000;
 // The protocol (Genesis K2): now, 5 minutes later, 30 minutes after the next
 // opening, then every 30 minutes inside opening hours. A wrong step here
 // rings a closed restaurant all night or leaves a guest's table untried.
-
-Deno.test("try 1 rings now, including while the place is closed", () => {
-  assertEquals(firstCallPlan(MON_HOURS, ZONE, cdmx(21), cdmx(3)).kind, "now");
-  assertEquals(firstCallPlan(MON_HOURS, ZONE, cdmx(21), cdmx(14)).kind, "now");
-  assertEquals(firstCallPlan(null, ZONE, cdmx(4), cdmx(3)).kind, "now");
-});
 
 Deno.test("try 2 is 5 minutes later, open or closed", () => {
   const now = cdmx(9); // Monday 09:00, opens 13:00

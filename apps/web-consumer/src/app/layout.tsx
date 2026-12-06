@@ -103,7 +103,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const bare = (await headers()).get("x-pathname") ?? "/";
-  // /onboard draws its own MobileFrame, so wrapping it here stacked two
+  // /sign draws its own MobileFrame, so wrapping it here stacked two
   // emulators with two banners (Bugbot, PR #1995). /gift left with the First
   // Stage cut. Sign-in draws inside the phone card (MESITA-2137).
   const preShell = bare === "/" || bare.startsWith("/auth");

@@ -24,11 +24,18 @@ import { sweepBusinessPhotos } from "../_shared/places/business-photo-sweep.ts";
 import { MAX_PHOTO_BYTES, photoObjectPath, sniffImageType } from "./photo-upload.ts";
 
 const BUCKET = "place-images";
+const FORM_OVERHEAD_BYTES = 64 * 1024;
 
 serveJson("business-place-photo-upload", async (req) => {
   const ctx = await requireBusinessRequest(req);
   if (ctx instanceof Response) return ctx;
   const { admin, user, env } = ctx;
+
+  // Refuse an oversized body before it is read: the file's cap plus room for the form's other parts.
+  const declared = Number(req.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > MAX_PHOTO_BYTES + FORM_OVERHEAD_BYTES) {
+    return json({ ok: false, code: "photo_too_large", error: "A photo can be up to 8 MB" }, 413);
+  }
 
   let form: FormData;
   try {
@@ -59,7 +66,7 @@ serveJson("business-place-photo-upload", async (req) => {
   });
   if (upErr) return json({ ok: false, error: `upload: ${upErr.message}` }, 500);
 
-  const supabaseUrl = env.url ?? Deno.env.get("SUPABASE_URL") ?? "";
+  const supabaseUrl = env.url;
   const url = `${businessPhotoPrefix(supabaseUrl, placeId)}${path.slice(`business/${placeId}/`.length)}`;
 
   runInBackground(savePhotoSizes(admin, supabaseUrl, BUCKET, path));

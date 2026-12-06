@@ -27,7 +27,7 @@
 //   • `place_profiles.name` is the stored Mesita name (MESITA-2828; it was a
 //     GENERATED coalesce(mesita_name, google_name) before). Three writers
 //     only: Create seeds it, the name door (_shared/places/place-name-door.ts)
-//     lands the Description step's inference, admin-web-update-place takes
+//     lands the Description step's inference, business-place-update takes
 //     the operator's edit. `_shared/guards/place-name-writes.test.ts` source-scans
 //     every other enrich-path write for a bare `name:`.
 //   • `google_place_id` is the immutable external identity spine once set.
@@ -47,7 +47,7 @@
 // Deliberately NOT here: URL shape (`isUrl`), hours structure
 // (`sanitiseHours`), tag normalization, phone E.164 shape, category
 // resolution. None of those are DB constraints — they are HTTP-input
-// business rules admin-web-update-place (and friends) already own and
+// business rules business-place-update (and friends) already own and
 // validate before a patch ever reaches this door. This validator checks the
 // STORED SHAPE Postgres itself would reject, same posture consumer-doc.ts
 // took for birthday / avatar_url.
@@ -779,6 +779,22 @@ export async function writePlaceEnrichmentSources(
   return { error };
 }
 
+/** The Visiting hours backfill's stamp (MESITA-6180): these places were tried
+ *  and built no table, so the next run reads the never-tried first. It lives
+ *  here so this file stays the one writer of place_enrichment. */
+export async function writeVisitingHoursAttempts(
+  admin: SupabaseClient,
+  placeIds: string[],
+  at: string,
+): Promise<{ error: { message: string } | null }> {
+  if (placeIds.length === 0) return { error: null };
+  const { error } = await admin
+    .from("place_enrichment")
+    .update({ visiting_hours_attempted_at: at })
+    .in("place_id", placeIds);
+  return { error };
+}
+
 /** The owner's payment switches (business payment-switch.ts builds the stamp).
  *  Update the row, insert only when there is none (MESITA-3603): an upsert's
  *  INSERT half is CHECKed before ON CONFLICT, with the column defaults. Every
@@ -943,4 +959,24 @@ export async function writePlace(
   const failed = await writeChildren(admin, args.id, parts);
   if (failed) return failed;
   return { ok: true, row: null };
+}
+
+/**
+ * Compare-and-swap of place_enrichment.enrichment (MESITA-6176): writes `next`
+ * only while the stored map still equals `expected` (null = nothing stored),
+ * so two stages merging the step map at once cannot drop each other's pieces.
+ * `swapped` is false when another writer got there first.
+ */
+export async function swapEnrichmentMap(
+  admin: SupabaseClient,
+  placeId: string,
+  expected: unknown | null,
+  next: unknown,
+): Promise<{ ok: true; swapped: boolean } | { ok: false; error: string }> {
+  const base = admin.from("place_enrichment").update({ enrichment: next }).eq("place_id", placeId);
+  const { data, error } = await (expected === null
+    ? base.is("enrichment", null)
+    : base.eq("enrichment", JSON.stringify(expected))).select("place_id");
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, swapped: (data ?? []).length > 0 };
 }

@@ -17,7 +17,7 @@ import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/ht
 import { openRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { callTabRpc } from "../_shared/bills/tab.ts";
-import { BILL_ANSWER_MIN, billCodeRefusal, billRefusal, billStaff, readCents } from "../_shared/bills/pay-bill.ts";
+import { billCodeRefusal, billRefusal, billStaff, readCents } from "../_shared/bills/pay-bill.ts";
 
 serveJson("service-bill-send", async (req) => {
   const ctx = openRequest(req);
@@ -46,7 +46,6 @@ serveJson("service-bill-send", async (req) => {
       p_bill_cents: bill,
       p_tip_cents: tip,
       p_key_hash: staff.keyHash,
-      p_window_minutes: BILL_ANSWER_MIN,
     });
     console.log("[service-bill-send]", JSON.stringify({ bill_id: body.bill_id, place_id: staff.placeId, outcome: r.ok === true ? r.outcome : r.code }));
     if (r.ok !== true) {

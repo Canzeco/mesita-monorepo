@@ -198,7 +198,7 @@
   --accent: var(--fill);
   --accent-foreground: oklch(0.205 0 0);
   /* RESERVED: the one thing that says "this destroys something". */
-  --destructive: oklch(0.58 0.24 28);
+  --destructive: oklch(0.58 0.23 28);
   --destructive-foreground: var(--paper);
   /* The Reserve red (MESITA-4259, Pato: "Red colors like in OpenTable"):
      ONLY the reservation pickers and the Reserve page's step bar and button.
@@ -279,10 +279,10 @@
      green if open, red if closed, for distance use blue … for stars
      yellow"). The icon carries the colour; the words stay ink. The distance
      blue is the map's own guest-location blue (#2563eb). */
-  --fact-open: oklch(0.627 0.194 149.214);
-  --fact-closed: oklch(0.577 0.245 27.325);
+  --fact-open: oklch(0.627 0.176 149.214);
+  --fact-closed: oklch(0.577 0.235 27.325);
   --fact-distance: oklch(0.546 0.245 262.881);
-  --fact-star: oklch(0.828 0.189 84.429);
+  --fact-star: oklch(0.828 0.17 84.429);
   /* PREMIER, the paid plans' colour. YELLOW since MESITA-5174 (Pato,
      2026-11-29: "premier is yellow now, not red"; MESITA-5166's red family
      left). One yellow family around the Premier tag's gold (#E9C46A, the
@@ -299,7 +299,7 @@
   --premier-soft: #fbf3dc;
   --premier-soft-foreground: #5c4300;
   /* The $$ on a card (MESITA-2673): green-700, ~5:1 on white at 14px. */
-  --fact-price: oklch(0.527 0.154 150.069);
+  --fact-price: oklch(0.527 0.145 150.069);
   /* The discount (MESITA-3249, Pato: "make it more suave, more light, less
      dark"): pink-700 words, ~5:1, on a pink-100 fill. */
 }
@@ -469,7 +469,7 @@
   flex: 1 0 auto;
 }
 
-/* The type roles. Generated from src/lib/type-roles.ts — edit there first.
+/* The type roles, written here by hand.
    Named `type-*`, never `text-*`: tailwind-merge classifies an unrecognized
    `text-<word>` as a text COLOUR and silently drops it, so a `text-eyebrow`
    would vanish inside cn() with green tests (MESITA-1220).

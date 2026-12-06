@@ -239,3 +239,10 @@ Deno.test("a close that lands between the read and the write: the database guard
   assertEquals(res.status, 409);
   assertEquals((await res.json()).code, "place_closed");
 });
+
+Deno.test("clearing one switch while the other stays off keeps the other's reason, who and when", async () => {
+  const d = db();
+  await setAdminOffers(d.client, { id: PATO }, { place_id: PLACE, vouchers_off: true, pay_off: true, note: "Chargebacks" }, "admin-place-offers-set", T1);
+  const res = await setAdminOffers(d.client, { id: ANA }, { place_id: PLACE, vouchers_off: false }, "admin-place-offers-set", T2);
+  assertEquals(await res.json(), { ok: true, place_id: PLACE, admin_vouchers_off: false, admin_pay_off: true, by: PATO, at: T1, note: "Chargebacks" });
+});

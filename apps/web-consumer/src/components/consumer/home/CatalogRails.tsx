@@ -919,7 +919,7 @@ export function CatalogRails() {
               harmonic with the other categories"): the store he picked
               (MESITA-5183) as a flat picture like every family's,
               families/every.svg. A line icon before it. */}
-          <FamilyMark name={c.key} on={on} />
+          <FamilyMark name={c.key} />
         </span>
         <span
           className={cn(

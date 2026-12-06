@@ -4,7 +4,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { failWithRequestId, json } from "../core/http.ts";
-import type { AuthedUser, EFEnv } from "../core/auth.ts";
+import type { AuthedUser } from "../core/auth.ts";
 import { type ActivityKind, eventPoint } from "./place-activity.ts";
 import { isUuid } from "../places/place-id.ts";
 import { applyPlaceRequest } from "../places/place-requests.ts";
@@ -29,10 +29,10 @@ const SAME_VIEW_MS = 30 * 60_000;
 /** One saved / viewed event on a Mesita place. A signed-out caller reaches
  *  here only with `viewed`. */
 export async function recordActivity(
-  ctx: { env: EFEnv; admin: SupabaseClient; user: AuthedUser | null; testGuest: boolean },
+  ctx: { admin: SupabaseClient; user: AuthedUser | null; testGuest: boolean },
   input: { kind: ActivityKind; placeId: string; body: ActivityBody },
 ): Promise<Response> {
-  const { env, admin, user, testGuest } = ctx;
+  const { admin, user, testGuest } = ctx;
   const { kind, placeId, body } = input;
   if (!user) {
     // The visitor's session id (MESITA-5524): Business Views tells one
@@ -107,7 +107,7 @@ export async function recordActivity(
       enriching = counted.enriching;
       if (counted.updateDue) {
         runInBackground(
-          runGooglePlaceUpdate(admin, placeId, { supabaseUrl: env.url }).then((r) => {
+          runGooglePlaceUpdate(admin, placeId, { via: "consumer-activity-track" }).then((r) => {
             if (!r.ok) {
               console.error(
                 `[consumer-activity-track] the view's Update did not run: ${r.error}`,

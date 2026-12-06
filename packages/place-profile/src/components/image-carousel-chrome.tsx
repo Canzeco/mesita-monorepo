@@ -32,7 +32,7 @@ export function CarouselPillDots({
           >
             <span
               className={cn(
-                "drop-shadow-media bg-on-media h-1.5 rounded-full transition-all duration-200",
+                "h-1.5 bg-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.5)] rounded-full transition-all duration-200",
                 i === activeIdx ? "w-5 opacity-100" : "w-1.5 opacity-60",
               )}
             />
@@ -47,7 +47,7 @@ export function CarouselPillDots({
         <span
           key={i}
           className={cn(
-            "drop-shadow-media h-1.5 rounded-full bg-white transition-all duration-200",
+            "h-1.5 rounded-full bg-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.5)] transition-all duration-200",
             i === activeIdx ? "w-5 opacity-100" : "w-1.5 opacity-60",
           )}
         />
@@ -108,7 +108,7 @@ export function CarouselSlideCounter({
   return (
     // The pill corner and the scale's 12px floor (MESITA-3379; it was a
     // rounded-full pill on the host's 10px type-meta utility).
-    <div className="shadow-media pointer-events-none absolute top-3 right-3 z-10 rounded-md bg-black/60 px-2 py-0.5 text-xs leading-none font-semibold text-white backdrop-blur">
+    <div className="pointer-events-none shadow-[0_1px_4px_rgba(0,0,0,0.5)] absolute top-3 right-3 z-10 rounded-md bg-black/60 px-2 py-0.5 text-xs leading-none font-semibold text-white backdrop-blur">
       {idx + 1} / {count}
     </div>
   );

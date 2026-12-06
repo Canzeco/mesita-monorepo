@@ -3,7 +3,9 @@
 export function numOf(v: unknown): number | null {
   if (typeof v === "number" && Number.isFinite(v)) return v;
   if (typeof v === "string") {
-    const n = Number(v.replace(/[, ]/g, ""));
+    const stripped = v.replace(/[, ]/g, "");
+    if (stripped === "") return null;
+    const n = Number(stripped);
     return Number.isFinite(n) ? n : null;
   }
   return null;

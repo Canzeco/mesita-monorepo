@@ -47,13 +47,12 @@ Deno.test("parseName: patches that don't touch the name pass through", () => {
   assertEquals(parseName({ avatar_url: null }, null, null).ok, true);
 });
 
-Deno.test("buildProfilePatch: name pair also refreshes full_name", () => {
+Deno.test("buildProfilePatch: the name pair is written, full_name is the database's", () => {
   const res = buildProfilePatch(
     { first_name: "Ana", last_name: "Ruiz" },
     {
       firstName: "Ana",
       lastName: "Ruiz",
-      fullName: "Ana Ruiz",
       sex: null,
       birthday: null,
     },
@@ -63,7 +62,6 @@ Deno.test("buildProfilePatch: name pair also refreshes full_name", () => {
   assertEquals(res.patch, {
     first_name: "Ana",
     last_name: "Ruiz",
-    full_name: "Ana Ruiz",
   });
 });
 
@@ -73,7 +71,6 @@ Deno.test("buildProfilePatch: an empty body is nothing to update", () => {
     {
       firstName: null,
       lastName: null,
-      fullName: null,
       sex: null,
       birthday: null,
     },
@@ -131,7 +128,6 @@ Deno.test("buildProfilePatch: avatar_url alone", () => {
     {
       firstName: null,
       lastName: null,
-      fullName: null,
       sex: null,
       birthday: null,
       avatarUrl: url,
@@ -145,7 +141,6 @@ Deno.test("buildProfilePatch: avatar_url alone", () => {
 const NO_FIELDS = {
   firstName: null,
   lastName: null,
-  fullName: null,
   sex: null,
   birthday: null,
 };
@@ -185,7 +180,6 @@ Deno.test("buildProfilePatch writes birth_year only when given", () => {
   const base = {
     firstName: null,
     lastName: null,
-    fullName: null,
     sex: null,
     birthday: null,
   };
@@ -223,7 +217,7 @@ Deno.test("parseFollowersEmulated: test mode takes a whole number 0..100,000,000
 });
 
 Deno.test("buildProfilePatch: the emulated count is written alone, null included", () => {
-  const fields = { firstName: null, lastName: null, fullName: null, sex: null, birthday: null };
+  const fields = { firstName: null, lastName: null, sex: null, birthday: null };
   const set = buildProfilePatch({ instagram_followers_emulated: 5001 }, { ...fields, followersEmulated: 5001 });
   assertEquals(set.ok && set.patch, { instagram_followers_emulated: 5001 });
   const reset = buildProfilePatch({ instagram_followers_emulated: null }, { ...fields, followersEmulated: null });
@@ -294,7 +288,7 @@ Deno.test("parseLocale: fr, es, an empty string and a number are a 400 bad_local
 });
 
 Deno.test("buildProfilePatch: a language alone is a patch; null clears it; absent leaves it", () => {
-  const none = { firstName: null, lastName: null, fullName: null, sex: null, birthday: null };
+  const none = { firstName: null, lastName: null, sex: null, birthday: null };
   const set = buildProfilePatch({ locale: "pt-BR" }, { ...none, locale: "pt-BR" });
   assertEquals(set.ok && set.patch, { locale: "pt-BR" });
   const cleared = buildProfilePatch({ locale: null }, { ...none, locale: null });
@@ -336,4 +330,21 @@ Deno.test("replacedAvatarPath: only an own-folder object that changed", () => {
   assertEquals(replacedAvatarPath(url("u1/../u2/a.jpg"), null, "u1", base), null);
   assertEquals(replacedAvatarPath("https://cdn.example.com/u1/a.jpg", null, "u1", base), null);
   assertEquals(replacedAvatarPath(null, null, "u1", base), null);
+});
+
+Deno.test("parseAvatarUrl: a value that is not text is a 400, never a crash (MESITA-6174)", () => {
+  for (const raw of [5, true, { a: 1 }, ["x"]]) {
+    const res = parseAvatarUrl(raw, USER_ID, SUPABASE_URL);
+    assertEquals(res.ok, false);
+    if (!res.ok) assertEquals(res.response.status, 400);
+  }
+});
+
+Deno.test("parseAvatarUrl: the avatar_key folder is accepted beside the user id folder, another is not", () => {
+  const key = "7b1f0c52-3a53-4d1a-9f55-8d1f3d3b6a11";
+  const mk = (folder: string) => `${SUPABASE_URL}/storage/v1/object/public/consumer-avatars/${folder}/1-a.jpg`;
+  assertEquals(parseAvatarUrl(mk(key), [key, USER_ID], SUPABASE_URL).ok, true);
+  assertEquals(parseAvatarUrl(mk(USER_ID), [key, USER_ID], SUPABASE_URL).ok, true);
+  assertEquals(parseAvatarUrl(mk("someone-else"), [key, USER_ID], SUPABASE_URL).ok, false);
+  assertEquals(parseAvatarUrl(mk(key), [null, USER_ID], SUPABASE_URL).ok, false);
 });

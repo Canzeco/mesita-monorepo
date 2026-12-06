@@ -50,7 +50,7 @@ serveJson("consumer-reservation-confirm", async (req) => {
   );
   if (loadErr) return json({ ok: false, error: loadErr }, 500);
   if (!ticket) {
-    return json({ ok: false, error: "reservation not found" }, 404);
+    return json({ ok: false, error: "Reservation not found" }, 404);
   }
   const testRefused = await refuseOutsideTestPlace(ctx, ticket.place_id);
   if (testRefused) return testRefused;

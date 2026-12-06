@@ -9,7 +9,7 @@
 // three place vocabularies (place_categories, place_families, place_tags),
 // which the SQL function re-seeds after the wipe. Guest codes restart at 0.
 //
-// Three guards before anything runs:
+// Four guards before anything runs:
 //   1. Caller's JWT email must be in public.super_admins.
 //   2. Body must carry { confirm: "RESET" } — a typed phrase so a stray
 //      click or replayed request can't trigger a wipe.
@@ -31,7 +31,7 @@
 //
 // Storage: purged HERE, not in SQL. Deleting storage.objects rows over SQL
 // removes the metadata and strands the underlying file, so the purge has to
-// go through the Storage API — see _shared/storage-purge.ts. It runs AFTER
+// go through the Storage API — see _shared/admin/storage-purge.ts. It runs AFTER
 // the DB wipe commits: that way a storage failure leaves recoverable orphans
 // (re-run the reset) instead of live rows pointing at deleted images.
 //
@@ -56,6 +56,9 @@
 //
 //   { status: true }                         read only: is a purge unfinished?
 //
+// Every wipe and files-only purge is logged with its actor, and a row lands in
+// public.admin_reset_history after it (MESITA-6173); the table survives resets.
+//
 // The status read (MESITA-6015) needs no phrase: it writes nothing. It answers
 // { database_empty, remaining_storage_objects, purge_unfinished }, so the page
 // offers "Finish clearing files" after a reload instead of another full reset.
@@ -66,14 +69,14 @@ import { requireAdminRequest } from "../_shared/core/request.ts";
 import { resetDatabase } from "../_shared/admin/reset-database.ts";
 import { resetStatus } from "../_shared/admin/reset-status.ts";
 
-type Body = { confirm?: string; storageOnly?: boolean; status?: boolean };
+type Body = { confirm?: unknown; storageOnly?: unknown; status?: unknown };
 
 const CONFIRM_PHRASE = "RESET";
 
 serveJson("admin-database-reset", async (req) => {
   const ctx = await requireAdminRequest(req);
   if (ctx instanceof Response) return ctx;
-  const { admin } = ctx; // Guard 1: the super_admins gate.
+  const { admin, user } = ctx; // Guard 1: the super_admins gate.
 
   // --- Guard 2: typed confirmation phrase. ---
   const bodyRes = await readJson<Body>(req);
@@ -87,5 +90,8 @@ serveJson("admin-database-reset", async (req) => {
     );
   }
 
-  return await resetDatabase(admin, { storageOnly: !!body.storageOnly });
+  return await resetDatabase(admin, {
+    storageOnly: body.storageOnly === true,
+    actor: { id: user.id, email: user.emailLower ?? user.email ?? "" },
+  });
 });

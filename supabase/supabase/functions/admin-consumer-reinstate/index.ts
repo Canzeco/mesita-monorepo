@@ -9,6 +9,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
+import { recordAdminOperatorEvent } from "../_shared/places/admin-operator-events.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 
 serveJson("admin-consumer-reinstate", async (req) => {
@@ -23,6 +24,13 @@ serveJson("admin-consumer-reinstate", async (req) => {
     .eq("id", id).is("reinstated_at", null).select("id").maybeSingle();
   if (error) return json({ ok: false, error: `consumer_suspensions: ${error.message}` }, 500);
   if (!data) return json({ ok: false, code: "gone", error: "That suspension already ended." }, 404);
-  console.log("guest_reinstated", JSON.stringify({ suspension_id: id }));
+  console.log("guest_reinstated", JSON.stringify({ suspension_id: id, user_id: ctx.user.id }));
+  await recordAdminOperatorEvent(ctx.admin, {
+    verb: "update",
+    outcome: "succeeded",
+    actorUserId: ctx.user.id,
+    source: "admin-consumer-reinstate",
+    detail: { action: "guest_reinstate", kind: "guest_reinstate", suspension_id: id },
+  });
   return json({ ok: true });
 });

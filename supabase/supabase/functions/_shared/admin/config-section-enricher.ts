@@ -10,7 +10,6 @@
 //
 //   gatherGoogleImages (1–10)
 //   gatherInstagramDepth (1–30, download) / gatherInstagramPosts (1–30, keep ≤ depth)
-//   gatherReviews (0–100)
 //   analyzeGoogleImages (1–10, ≤ gatherGoogleImages) /
 //     analyzeInstagramImages (1–30, ≤ gatherInstagramPosts)
 //   saveTotalImages (1–10, ≤ analyzeGoogle + analyzeInstagram)
@@ -54,7 +53,6 @@ import {
 } from "../enrich/enrichment-config.ts";
 import { funnelLockError, intInRange } from "../enrich/atlas-config-validate.ts";
 
-const GOOGLE_REVIEWS_MAX = ENRICH_FIELD_LIMITS.googleReviews.max;
 const INSTAGRAM_MAX = 30;
 const SAVE_TOTAL_IMAGES_MAX = ENRICH_FIELD_LIMITS.photos.max;
 
@@ -63,7 +61,6 @@ type Body = {
   gatherGoogleImages?: number;
   gatherInstagramDepth?: number;
   gatherInstagramPosts?: number;
-  gatherReviews?: number;
   imageVisionEnabled?: boolean;
   analyzeGoogleImages?: number;
   analyzeInstagramImages?: number;
@@ -173,15 +170,6 @@ export async function writeEnricherSection(
     }
     next.enrichGatherInstagramPosts = n;
     funnelTouched = true;
-    blobTouched = true;
-  }
-
-  if (body.gatherReviews !== undefined) {
-    const n = intInRange(body.gatherReviews, 0, GOOGLE_REVIEWS_MAX);
-    if (n === null) {
-      return jsonError(`gatherReviews must be an integer 0-${GOOGLE_REVIEWS_MAX}`, 400);
-    }
-    next.enrichGatherReviews = n;
     blobTouched = true;
   }
 

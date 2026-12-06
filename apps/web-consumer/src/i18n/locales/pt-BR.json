@@ -197,17 +197,12 @@
       "askSupportShort": "Peça ao suporte do Mesita para usá-lo"
     },
     "buyRefusal": {
-      "sign_in": "Entre para comprar um voucher.",
       "no_account": "Este lugar ainda não aceita pagamentos.",
       "currency_mismatch": "Este lugar ainda não pode vender vouchers na sua moeda.",
       "paused": "A venda de vouchers está pausada por um momento. Tente mais tarde.",
       "not_available": "Este lugar não vende esse voucher.",
-      "not_yet": "Este voucher ainda não está à venda.",
-      "needs_card_payments": "Este voucher chega com os pagamentos com cartão.",
       "welcome_used": "Você já teve seu voucher Welcome aqui.",
-      "welcome_first": "O seu primeiro aqui é o voucher Welcome.",
       "price_changed": "Os preços aqui mudaram. Confira os novos valores.",
-      "needs_visit": "Um por visita. Pague uma conta aqui com cartão para comprar outro.",
       "voucher_retired": "Este voucher não é mais vendido.",
       "below_minimum": "Este valor está abaixo do mínimo do cartão.",
       "place_cap": "Este lugar não pode receber mais crédito por enquanto. Tente mais tarde.",
@@ -267,7 +262,6 @@
       "bankDeclined": "Seu banco não aprovou o pagamento."
     },
     "wallet": {
-      "cardsFailed": "Não foi possível carregar seus cartões salvos",
       "creditsFailed": "Não foi possível carregar seus créditos",
       "creditFailed": "Não foi possível carregar seu crédito",
       "walletFailed": "Não foi possível carregar sua Wallet",
@@ -332,7 +326,7 @@
     "cardRefusal": {
       "sign_in": "Entre para salvar um cartão.",
       "too_many": "Você pode salvar até {{max}} cartões. Remova um para adicionar outro.",
-      "in_use": "Este cartão paga seu plano Premier. Troque-o lá primeiro.",
+      "cards_failed": "Não foi possível carregar seus cartões. Tente de novo.",
       "not_found": "Esse cartão já não está aqui.",
       "setup_failed": "Não foi possível abrir o formulário do cartão. Tente de novo.",
       "payments_unavailable": "Os cartões não estão disponíveis agora.",
@@ -778,7 +772,7 @@
     "areaFailed": "Não foi possível carregar os lugares desta área.",
     "notInSnapshot": "Não foi possível abrir este lugar. Tente de novo em instantes.",
     "locationFailed": "Não foi possível abrir esse local agora.",
-    "liveMapSoon": "Mapa ao vivo em breve",
+    "liveMapSoon": "O mapa não está disponível agora",
     "askAiSoon": "Estamos adicionando o Ask AI na próxima versão do Mesita.",
     "results": {
       "signInTitle": "Entre para buscar por nome",
@@ -941,7 +935,6 @@
       "started": "Iniciada",
       "cashback": "{{amount}} de cashback",
       "backToCard": "De volta ao seu cartão",
-      "paidCash": "Pago em dinheiro",
       "pending": "pendente",
       "bonusAmount": "{{amount}} de bônus",
       "bonusWhen": "Bônus {{when}}",

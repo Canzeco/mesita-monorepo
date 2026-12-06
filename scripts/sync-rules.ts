@@ -99,7 +99,7 @@ export const CARD_BUDGETS: Record<string, number> = {
 
 /** A markdown file in a tooling dir that is not part of a skill: it owes a CARD_BUDGETS row. */
 export function isToolingCard(path: string): boolean {
-  return MD_ALLOW_DIRS.some((d) => path.startsWith(d)) && /\.(md|MD|mdx|mdc)$/.test(path) &&
+  return MD_ALLOW_DIRS.some((d) => path.startsWith(d)) && hasExt(path, MD_SCAN_EXTS) &&
     skillNameOf(path) === null;
 }
 
@@ -176,7 +176,21 @@ export function missingStampMessage(): string {
 // cannot import from TS, so the extension set is stated in both places. An
 // extension scanned here but missing there is worse than not scanning it: the
 // workflow never fires, so the gate looks green because it never ran.
-export const MD_SCAN_GLOBS = ["*.md", "*.MD", "*.mdx", "*.mdc"];
+export const MD_SCAN_EXTS = [".md", ".mdx", ".mdc", ".markdown"];
+
+/** `.md` -> `*.[mM][dD]`: the one spelling a case-sensitive git pathspec and a GitHub
+ *  path filter both match in every case, so `Notes.Md` cannot slip past either. */
+export function caseInsensitiveGlob(ext: string): string {
+  return "*" + ext.replace(/[a-z]/gi, (c) => `[${c.toLowerCase()}${c.toUpperCase()}]`);
+}
+
+export const MD_SCAN_GLOBS = MD_SCAN_EXTS.map(caseInsensitiveGlob);
+
+/** Whether a path's extension, lower-cased, is one of `exts`. */
+export function hasExt(path: string, exts: string[]): boolean {
+  const lower = path.toLowerCase();
+  return exts.some((e) => lower.endsWith(e));
+}
 
 // Root-anchored ON PURPOSE. A nested tooling dir (e.g. apps/<app>/.cursor/rules)
 // is a second rule-layering mechanism that only ONE platform reads, so a rule
@@ -206,11 +220,10 @@ export const FORBIDDEN_ASSET_EXTS = [".icns", ".jxl", ".heif", ".heic"];
 // Same KEEP IN SYNC contract as MD_SCAN_GLOBS: every glob here must appear in
 // the `paths:` filters of .github/workflows/rules.yml under BOTH events, or the
 // workflow never fires on the file it exists to reject. Upper case is spelled
-// out because both git pathspecs and GitHub path filters are case-sensitive.
-export const FORBIDDEN_ASSET_GLOBS = FORBIDDEN_ASSET_EXTS.flatMap((ext) => [
-  `*${ext}`,
-  `*${ext.toUpperCase()}`,
-]);
+// out as character classes because both git pathspecs and GitHub path filters are
+// case-sensitive. The scan itself lists every tracked file once and filters by
+// lower-cased extension in TypeScript, so a mixed-case name is caught too.
+export const FORBIDDEN_ASSET_GLOBS = FORBIDDEN_ASSET_EXTS.map(caseInsensitiveGlob);
 
 /** Tracked paths whose extension is one the unpatched parsers choke on. */
 export function findForbiddenAssets(tracked: string[]): string[] {
@@ -250,6 +263,10 @@ export const TARGETS: Target[] = [
   { label: "apps/mobile-consumer", dir: join(repoRoot, "apps", "mobile-consumer"), quickstart: false },
   // The deploy path, the ACL and the RLS rules no test pins.
   { label: "supabase", dir: join(repoRoot, "supabase"), quickstart: false, budget: 351 },
+  // The place screen's package: its generated copies and what feeds them.
+  { label: "packages/place-profile", dir: join(repoRoot, "packages", "place-profile"), quickstart: false },
+  // The Enricher's Render workflow.
+  { label: "render", dir: join(repoRoot, "render"), quickstart: false },
   // The reservation agents' generated mirror (MESITA-3972).
   { label: "elevenlabs", dir: join(repoRoot, "elevenlabs"), quickstart: false, budget: 200 },
 ];
@@ -525,14 +542,15 @@ async function main(): Promise<void> {
   try {
     const ls = new Deno.Command("git", {
       // `-s` so the skill budgets can tell a real file from a symlink.
-      args: ["ls-files", "-s", ...MD_SCAN_GLOBS],
+      args: ["ls-files", "-s"],
       cwd: repoRoot,
       stdout: "piped",
       stderr: "piped",
     });
     const out = await ls.output();
     if (out.success) {
-      const files = parseLsFiles(new TextDecoder().decode(out.stdout));
+      const files = parseLsFiles(new TextDecoder().decode(out.stdout))
+        .filter(({ path }) => hasExt(path, MD_SCAN_EXTS));
       const tracked = files.map(({ path }) => path);
 
       // Skills are allowlisted but not exempt: measured per directory.
@@ -596,12 +614,11 @@ async function main(): Promise<void> {
     if (check) failed++;
   }
 
-  // Its own ls-files call rather than a wider pathspec on the one above: the
-  // stray-markdown filter would otherwise see an .icns and reject it with a
-  // message about knowledge docs, which is the wrong instruction entirely.
+  // Its own filter on the tracked list: the stray-markdown filter would otherwise see an
+  // .icns and reject it with a message about knowledge docs, the wrong instruction.
   try {
     const ls = new Deno.Command("git", {
-      args: ["ls-files", ...FORBIDDEN_ASSET_GLOBS],
+      args: ["ls-files"],
       cwd: repoRoot,
       stdout: "piped",
       stderr: "piped",

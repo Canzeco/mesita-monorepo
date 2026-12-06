@@ -3,6 +3,31 @@
 // account would also wipe a place owner's Business access or a super-admin's
 // Admin. Those accounts are refused here, before Stripe or the tombstone.
 
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+
+type Read = { ok: true; value: boolean } | { ok: false; error: string };
+
+/** Live place_members rows for this consumer (revoked_at is null). */
+export async function managesPlace(admin: SupabaseClient, userId: string): Promise<Read> {
+  const { count, error } = await admin
+    .from("place_members")
+    .select("id", { count: "exact", head: true })
+    .eq("consumer_id", userId)
+    .is("revoked_at", null);
+  return error ? { ok: false, error: error.message } : { ok: true, value: (count ?? 0) > 0 };
+}
+
+/** A super_admins row by this user id, else (a row whose user_id is not
+ *  backfilled yet) by this email; the email lookup runs only when user_id
+ *  matched nothing. */
+export async function isSuperAdmin(admin: SupabaseClient, userId: string, emailLower: string | null | undefined): Promise<Read> {
+  const byId = await admin.from("super_admins").select("email", { count: "exact", head: true }).eq("user_id", userId);
+  if (byId.error) return { ok: false, error: byId.error.message };
+  if ((byId.count ?? 0) > 0 || !emailLower) return { ok: true, value: (byId.count ?? 0) > 0 };
+  const byEmail = await admin.from("super_admins").select("email", { count: "exact", head: true }).eq("email", emailLower);
+  return byEmail.error ? { ok: false, error: byEmail.error.message } : { ok: true, value: (byEmail.count ?? 0) > 0 };
+}
+
 export type CloseGuardDeps = {
   /** Live place_members rows for this consumer (revoked_at is null). */
   managesPlace: () => Promise<{ ok: true; value: boolean } | { ok: false; error: string }>;

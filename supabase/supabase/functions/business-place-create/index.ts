@@ -34,6 +34,7 @@ import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { handleCreatePlace, openLog } from "../_shared/places/create-place-handler.ts";
 import { businessCreateGate, businessCreateReply, businessVerdictRefused } from "../_shared/business/create-place-gate.ts";
+import { parseGooglePlaceId } from "../_shared/places/place-id.ts";
 
 const CALLER = "business-place-create";
 
@@ -43,8 +44,8 @@ serveJson("business-place-create", async (req) => {
   const { admin, user } = ctx;
 
   const body = await readJsonOr<{ googlePlaceId?: unknown }>(req, {});
-  const googlePlaceId = typeof body.googlePlaceId === "string" ? body.googlePlaceId.trim() : "";
-  if (!googlePlaceId || googlePlaceId.length > 300) {
+  const googlePlaceId = parseGooglePlaceId(body.googlePlaceId);
+  if (!googlePlaceId) {
     return json({ ok: false, error: "googlePlaceId is required" }, 400);
   }
 

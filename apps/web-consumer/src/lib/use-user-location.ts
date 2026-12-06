@@ -166,6 +166,20 @@ function deviceGaveNothing(reason: LocationError, gen: number) {
   emit();
 }
 
+/** What the stalled ask means: "pending" while the permission is still
+ *  "prompt" (or the Permissions API is missing), else the permission's own
+ *  answer, "timeout" when location is allowed and the fix is just slow. */
+async function stallReason(): Promise<LocationError> {
+  try {
+    const status = await navigator.permissions?.query({ name: "geolocation" });
+    if (status?.state === "denied") return "denied";
+    if (status?.state === "granted") return "timeout";
+  } catch {
+    // No Permissions API for geolocation: the prompt may well be up.
+  }
+  return "pending";
+}
+
 /** The store as the hooks read it. */
 export function locationSnapshot(): {
   coords: Coords | null;
@@ -201,7 +215,13 @@ export function requestUserLocation(): Promise<Coords | null> {
   // The cap covers the whole ask, the retry included (MESITA-2617).
   const stall = setTimeout(() => {
     if (gen !== generation || !locatingState) return;
-    deviceGaveNothing("pending", gen);
+    // "Waiting for you to allow" is true only while the browser's prompt is
+    // up (MESITA-6115): a guest who already allowed location with a slow fix
+    // coming is told it took long, a blocked site is told it is blocked.
+    void stallReason().then((reason) => {
+      // A fix or failure that landed during the lookup already answered.
+      if (gen === generation && locatingState) deviceGaveNothing(reason, gen);
+    });
   }, STALL_MS);
   const run: Promise<Coords | null> = (async () => {
     let answer = await askOnce(GEO_OPTS);

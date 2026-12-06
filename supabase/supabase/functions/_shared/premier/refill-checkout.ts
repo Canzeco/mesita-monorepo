@@ -259,7 +259,9 @@ export async function startRefill(
     ...(offer ? { kind: offer.kind } : {}),
     ...(code ? { partner_code: code, list_amount_cents: price.list_cents, discount_cents: price.discount_cents } : {}),
   });
-  if (insertErr || !row) return json({ ok: false, error: `purchase_insert: ${insertErr?.message ?? "no row"}` }, 500);
+  if (insertErr || !row) {
+    return failWithRequestId("refill-checkout", "Couldn't start the payment. Try again.", insertErr?.message ?? "no row", { step: "purchase_insert", place_id: start.placeId });
+  }
   const purchaseId = row.id as string;
 
   if (plans) {

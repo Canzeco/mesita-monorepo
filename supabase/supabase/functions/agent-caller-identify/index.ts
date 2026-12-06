@@ -31,7 +31,7 @@
 // Deploy: supabase functions deploy agent-caller-identify
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAgentRequest } from "../_shared/core/request.ts";
 import { phoneTail } from "../_shared/reservations/agent-tools.ts";
 import { identifyCaller } from "../_shared/reservations/inbound-caller.ts";
@@ -41,7 +41,9 @@ serveJson("agent-caller-identify", async (req) => {
   if (ctx instanceof Response) return ctx;
   const { admin } = ctx;
 
-  const body = await readJsonOr<{ caller_phone?: unknown; expect?: unknown }>(req, {});
+  const bodyRes = await readJson<{ caller_phone?: unknown; expect?: unknown }>(req);
+  if (!bodyRes.ok) return bodyRes.response;
+  const body = bodyRes.body;
   const expect = body.expect === "place" || body.expect === "guest" ? body.expect : null;
   const tail = phoneTail(body.caller_phone);
   if (tail.length < 10) {

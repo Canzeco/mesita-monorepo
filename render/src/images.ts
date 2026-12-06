@@ -7,6 +7,8 @@
 // describe keeps the order too. A photo the description judges black is removed
 // before the rank (MESITA-5479).
 
+import { INSTAGRAM_RESERVED } from "./channels.ts";
+import { deadline } from "./timeout.ts";
 import { APIFY_USD, charge, openaiUsd } from "./cost.ts";
 import { openaiParams } from "./openai-params.ts";
 
@@ -104,7 +106,7 @@ export function instagramHandle(url: string | null | undefined): string | null {
   if (!match) return null;
   const handle = match[1].replace(/^@/, "").trim();
   if (!handle) return null;
-  if (new Set(["p", "reel", "reels", "explore", "stories", "tv"]).has(handle.toLowerCase())) return null;
+  if (INSTAGRAM_RESERVED.includes(handle.toLowerCase())) return null;
   return handle;
 }
 
@@ -123,10 +125,10 @@ export async function fetchInstagramPosts(opts: {
   const timer = setTimeout(() => ctrl.abort(), 60_000);
   try {
     const res = await fetchImpl(
-      `https://api.apify.com/v2/acts/apify~instagram-post-scraper/run-sync-get-dataset-items?token=${encodeURIComponent(key)}`,
+      `https://api.apify.com/v2/acts/apify~instagram-post-scraper/run-sync-get-dataset-items`,
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
         body: JSON.stringify({ username: [handle], resultsLimit: depth, skipPinnedPosts: true }),
         signal: ctrl.signal,
       },
@@ -242,7 +244,14 @@ async function describePhotos(
   urls: string[],
   knobs: ImageKnobs,
 ): Promise<string[] | null> {
-  const descriptions = await Promise.all(urls.map((url) => describeOne(fetchImpl, apiKey, url, knobs)));
+  // One line per run, not one per photo: the first failure says why.
+  let logged = false;
+  const failed = (why: string) => {
+    if (logged) return;
+    logged = true;
+    console.error(`[images] vision call failed: ${why.slice(0, 200)}`);
+  };
+  const descriptions = await Promise.all(urls.map((url) => describeOne(fetchImpl, apiKey, url, knobs, failed)));
   return descriptions.every((line) => !line) ? null : descriptions;
 }
 
@@ -251,6 +260,7 @@ async function describeOne(
   apiKey: string,
   url: string,
   knobs: ImageKnobs,
+  failed: (why: string) => void = () => {},
 ): Promise<string> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 25000);
@@ -271,11 +281,16 @@ async function describeOne(
       }),
       signal: ctrl.signal,
     });
-    if (!res.ok) return "";
+    if (!res.ok) {
+      const text = (await res.text().catch(() => "")).replace(/\s+/g, " ").trim();
+      failed(`${res.status} ${text.slice(0, 200)}`);
+      return "";
+    }
     const body = await res.json() as ChatBody;
     charge("openai", openaiUsd(knobs.visionModel, body.usage), `vision ${knobs.visionModel}`);
     return (body.choices?.[0]?.message?.content ?? "").trim();
-  } catch {
+  } catch (err) {
+    failed(err instanceof Error ? err.message : String(err));
     return "";
   } finally {
     clearTimeout(timer);
@@ -304,6 +319,7 @@ async function rankPhotos(
       }],
       response_format: { type: "json_object" },
     }),
+    signal: deadline(),
   });
   if (!res.ok) return null;
   const body = await res.json() as ChatBody;

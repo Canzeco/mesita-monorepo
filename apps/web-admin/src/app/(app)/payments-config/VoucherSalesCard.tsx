@@ -198,11 +198,14 @@ function PurchaseList({ purchases, openId }: { purchases: VoucherPurchaseRow[]; 
 }
 
 export function VoucherSalesCard({
+  capped = false,
   weeks,
   windowWeeks,
   purchases,
   ticket,
 }: {
+  /** The read hit its ceiling: the counts are a floor. */
+  capped?: boolean;
   weeks: VoucherSalesWeek[];
   windowWeeks: number;
   purchases: VoucherPurchaseRow[];
@@ -216,6 +219,7 @@ export function VoucherSalesCard({
       subtitle={`Welcome, Small, Medium and Big, per place and in total, the last ${windowWeeks} weeks. Count · price + bonus.`}
       id="voucher-sales"
     >
+      {capped ? <Notice tone="warning">The read hit its ceiling: these counts are a floor, not exact.</Notice> : null}
       {weeks.length === 0 ? (
         <div data-admin-voucher-sales-empty>
           <EmptyState>No voucher sales in the last {windowWeeks} weeks.</EmptyState>

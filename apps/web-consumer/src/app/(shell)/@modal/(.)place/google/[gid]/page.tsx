@@ -1,4 +1,5 @@
 import { OpeningGooglePlace } from "@/components/consumer/OpeningGooglePlace";
+import { safeDecode } from "@/lib/safe-decode";
 
 // A Google-only place the guest just tapped (MESITA-2311): the slide-over
 // opens at once on the generating view (MESITA-2935); the client creates the
@@ -14,7 +15,7 @@ export default async function OpeningGooglePlaceModal({
   const { name } = await searchParams;
   return (
     <OpeningGooglePlace
-      gid={decodeURIComponent(gid)}
+      gid={safeDecode(gid)}
       name={typeof name === "string" ? name : ""}
       variant="modal"
     />

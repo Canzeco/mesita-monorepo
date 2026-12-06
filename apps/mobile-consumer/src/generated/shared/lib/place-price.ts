@@ -25,6 +25,9 @@ function fallbackFromLevel(
   currency: string | null | undefined,
 ): string | null {
   if (priceLevel == null || priceLevel < 1 || priceLevel > 4) return null;
+  // The ranges are pesos: another currency reads the $$ symbols instead of
+  // peso amounts under its own prefix.
+  if ((currency || DEFAULT_CURRENCY).toUpperCase() !== DEFAULT_CURRENCY) return null;
   const level = Math.round(priceLevel) as 1 | 2 | 3 | 4;
   const [min, max] = LEVEL_RANGES[level];
   return `${currencyPrefix(currency || DEFAULT_CURRENCY)}${min}–${max}`;

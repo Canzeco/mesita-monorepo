@@ -396,7 +396,13 @@ export function SecurityClient({
   initialLimits,
   limitsError,
 }: {
-  initial: { suspensions: Suspension[]; closures: Closure[]; closuresCap: number | null } | null;
+  initial: {
+    suspensions: Suspension[];
+    closures: Closure[];
+    closuresCap: number | null;
+    suspensionsCap: number | null;
+    suspensionsCapped: boolean;
+  } | null;
   loadError: string | null;
   initialLimits: Limits | null;
   limitsError: string | null;
@@ -553,6 +559,11 @@ export function SecurityClient({
             </div>
           </div>
         )}
+        {data?.suspensionsCapped ? (
+          <p className="text-muted-foreground type-meta mt-3">
+            {data.suspensionsCap ? `Showing the latest ${data.suspensionsCap} suspended guests.` : "Showing the latest suspended guests."}
+          </p>
+        ) : null}
       </SectionCard>
 
       {data && data.closures.length > 0 ? (

@@ -13,6 +13,8 @@ type Body = {
   googlePlaceId?: unknown;
   instagramUrl?: unknown;
   facebookUrl?: unknown;
+  /** Enrich already read the rating and count from Details. */
+  skipGoogleSummary?: unknown;
 };
 
 serveJson("internal-enricher-sources-sync", async (req) => {
@@ -25,7 +27,7 @@ serveJson("internal-enricher-sources-sync", async (req) => {
     googlePlaceId: nonBlank(bodyRes.body.googlePlaceId),
     instagramUrl: nonBlank(bodyRes.body.instagramUrl),
     facebookUrl: nonBlank(bodyRes.body.facebookUrl),
-  });
+  }, { skipGoogleSummary: bodyRes.body.skipGoogleSummary === true });
   return json({
     ok: true,
     lastSyncedAt: synced.lastSyncedAt,

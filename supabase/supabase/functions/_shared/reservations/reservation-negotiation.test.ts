@@ -128,12 +128,13 @@ Deno.test("a reschedule and a round share one reset; the round cap stays 2", () 
 
 // ── An offer nobody took ───────────────────────────────────────────────────
 
-Deno.test("offer deadline: 30 min before the latest offer, capped by the expiry; prose falls back to the slot", () => {
+Deno.test("offer deadline: 30 min before the latest offer, a later day keeps it open; prose falls back to the slot", () => {
   // 22:00 local = 04:00Z next day → 03:30Z.
   assertEquals(offerDeadline(afterRound1(), ZONE).toISOString(), "2026-11-11T03:30:00.000Z");
-  // An offer for the next evening is capped at reserved_at + 4 h − 30 min.
+  // An offer for the next evening waits until 30 min before that evening
+  // (21:00 local = 03:00Z the day after).
   const nextDay = afterRound1({ alternatives: [{ date: "2026-11-11", time: "21:00" }] } as never);
-  assertEquals(offerDeadline(nextDay, ZONE).toISOString(), "2026-11-11T05:30:00.000Z");
+  assertEquals(offerDeadline(nextDay, ZONE).toISOString(), "2026-11-12T02:30:00.000Z");
   // Nothing readable: 30 min before the slot asked for.
   const prose = afterRound1({ alternatives: ["más tarde, en la terraza"] } as never);
   assertEquals(offerDeadline(prose, ZONE).toISOString(), "2026-11-11T01:30:00.000Z");

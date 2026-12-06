@@ -9,11 +9,13 @@ node_modules/
 .env
 .env.*
 !.env.example
-!.env.*.example
 
 # local-only agent config (and the copy Redeye takes before it arms)
 .claude/settings.local.json
 .claude/.redeye-backup.json
+
+# the raster script's scratch folder (scripts/render-brand-raster.mjs removes it when done)
+.brand-render-tmp/
 
 # gstack's per-repo scratch; the verify policy is tracked
 .gstack/*

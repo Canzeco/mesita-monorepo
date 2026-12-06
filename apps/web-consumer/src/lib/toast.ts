@@ -17,8 +17,9 @@ type ToastInput = {
   message: string;
   tone?: ToastTone;
   durationMs?: number;
-  // Optional inline action button — when present the toast doesn't auto-
-  // dismiss until the user either taps it or dismisses manually.
+  // Optional inline action button — when present the toast holds for 6s by
+  // default (3.5s without one), until the user taps it, dismisses it or the
+  // hold runs out.
   action?: { label: string; onClick: () => void } | null;
 };
 
@@ -71,8 +72,9 @@ function push(input: ToastInput | string): string {
   // instead of stacking duplicates on screen.
   // ONE ERROR, ONE TOAST (MESITA-3021). lib/report-error.ts says a failed
   // call at once; the screen's own catch often says it again in its words a
-  // moment later. The later, screen-specific words replace the fresh error.
-  if (tone !== "success" && !cfg.action) {
+  // moment later. The later, screen-specific words replace the fresh error,
+  // but only when they are an error too: a plain notice keeps its own tone.
+  if (tone === "error" && !cfg.action) {
     const fresh = toasts.find(
       (t) => t.tone === "error" && Date.now() - t.at < ERROR_MERGE_MS,
     );

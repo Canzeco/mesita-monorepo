@@ -113,7 +113,7 @@ export const LANES: Lane[] = [
 ];
 
 /** Test files no required check runs: named, never run under a guessed runner. */
-export const UNCHECKED: Record<string, string> = { "prototypes/": "no required check runs the prototypes" };
+export const UNCHECKED: Record<string, string> = {};
 
 /** The globs of one `dorny/paths-filter` key in a workflow's text. */
 export function filterGlobs(workflowText: string, filter: string): string[] {

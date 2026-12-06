@@ -28,8 +28,11 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { adminClient, readEFEnv } from "../_shared/core/auth.ts";
 import { readInstagramDmConfig, signatureIsValid, verifyHandshake } from "../_shared/social/instagram-dm.ts";
-import { serveJson } from "../_shared/core/http.ts";
+import { readTextCapped, serveJson } from "../_shared/core/http.ts";
 import { receiveDms } from "../_shared/social/instagram-dm-proof.ts";
+
+// Meta's message events are small; anything past this is not ours.
+const MAX_BODY_BYTES = 64 * 1024;
 
 function text(body: string, status: number): Response {
   return new Response(body, { status, headers: { "Content-Type": "text/plain" } });
@@ -45,7 +48,8 @@ serveJson("webhook-instagram-message", async (req) => {
   }
   if (req.method !== "POST") return text("Method not allowed", 405);
 
-  const raw = await req.text();
+  const raw = await readTextCapped(req, MAX_BODY_BYTES);
+  if (raw === null) return text("Body too large", 413);
   if (!(await signatureIsValid(raw, req.headers.get("x-hub-signature-256"), cfg.appSecret))) {
     return text("Bad signature", 401);
   }

@@ -8,7 +8,7 @@
 // without the control shifting a pixel.
 //
 //   [ ⌖ │ ⚲ Search places…      │ ✦ AI ]   ← SEARCH_BAR (BAR_LOCATE + SearchBar + BAR_ACTION)
-//   (▦ Menu) (☆ Popular) (○ Coffee) …      ← CHIP + CHIP_ON / CHIP_OFF
+//   (▦ Menu) (All) (○ Coffee) …            ← CHIP + CHIP_ON / CHIP_OFF
 //
 // 1.5 TO 1 (Pato, 2026-11-23, MESITA-4811: "1.5 and 1 is the best"): the
 // bar 48px, the chips 32px. LOCATE IS THE BAR'S LEFT END (Pato, MESITA-4814:
@@ -63,13 +63,3 @@ export const CHIP_FILTERED =
   "border-destructive bg-destructive text-destructive-foreground shadow-float focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-destructive-foreground";
 /** An unpicked chip on the map: the floating white pill. */
 export const CHIP_OFF = `${FLOAT} border-transparent hover:bg-muted`;
-/** An unpicked chip inside a sheet (already on white): a grey fill. */
-export const CHIP_OFF_FLAT =
-  "border-transparent bg-muted text-foreground hover:bg-border";
-
-/** The count bubble on the Filters disc's top-right corner while families
- *  are picked (MESITA-3006), ringed in white so it reads off the disc; the
- *  caller gives its colour (red since MESITA-3216). Search's and Home's
- *  Filters discs share it (MESITA-3666). */
-export const DISC_BADGE =
-  "bg-primary text-primary-foreground ring-card absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center type-meta rounded-full px-1 leading-none font-semibold ring-2";

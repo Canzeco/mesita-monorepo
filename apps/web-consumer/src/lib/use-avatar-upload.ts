@@ -5,7 +5,7 @@
 // a failure puts the old one back and says why.
 
 import { useCallback, useState } from "react";
-import { apiUpdateConsumerProfile } from "@/lib/api/profile";
+import { apiFetchConsumerProfile, apiUpdateConsumerProfile } from "@/lib/api/profile";
 import { uploadConsumerAvatar, validateAvatarFile } from "@/lib/avatar-upload";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
@@ -34,11 +34,13 @@ export function useAvatarUpload() {
         const supabase = getSupabase();
         const { data, error } = await supabase.auth.getUser();
         if (error || !data.user) throw new Error(t("me.photo.signInAgain"));
-        const publicUrl = await uploadConsumerAvatar(supabase, data.user.id, file);
+        // MESITA-6174: the upload folder is the member's random avatar_key.
+        const profile = await apiFetchConsumerProfile(supabase).catch(() => null);
+        const publicUrl = await uploadConsumerAvatar(supabase, profile?.consumer.avatar_key ?? data.user.id, file);
         await apiUpdateConsumerProfile(supabase, { avatar_url: publicUrl });
         toast(t("me.photo.updated"));
       } catch (e) {
-        toast(errMsg(e, t("me.photo.uploadFailed")));
+        toast.error(errMsg(e, t("me.photo.uploadFailed")));
       } finally {
         setPreviewUrl(null);
         URL.revokeObjectURL(preview);

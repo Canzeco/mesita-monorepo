@@ -40,8 +40,8 @@ export function removedFieldResponse(body: unknown): Response | null {
 }
 
 export type UpdateProfileBody = {
-  // full_name is not a request field: this EF joins first_name + last_name
-  // to repopulate it for downstream readers.
+  // full_name is not a request field: the database derives it from
+  // first_name + last_name (trigger consumers_full_name_sync, MESITA-6169).
   first_name?: string | null;
   last_name?: string | null;
   sex?: string | null;
@@ -81,19 +81,33 @@ export type ParseAvatarResult =
   | { ok: true; avatarUrl: string | null | undefined }
   | { ok: false; response: Response };
 
+// The caller's folders in consumer-avatars (MESITA-6174): the random
+// avatar_key folder new uploads go under, and the auth user id folder older
+// builds and existing photos use.
+export type AvatarFolders = string | readonly (string | null | undefined)[];
+
+function avatarFolderList(folders: AvatarFolders): string[] {
+  return (typeof folders === "string" ? [folders] : [...folders]).filter((f): f is string => !!f);
+}
+
 // avatar_url must be omitted, null (clear), or a public object URL under
-// this caller's folder in consumer-avatars. Blocks arbitrary remote URLs.
+// one of this caller's folders in consumer-avatars. Blocks arbitrary remote
+// URLs; anything that is not a string is a 400, never a crash.
 export function parseAvatarUrl(
-  raw: string | null | undefined,
-  userId: string,
+  raw: unknown,
+  folders: AvatarFolders,
   supabaseUrl: string,
 ): ParseAvatarResult {
   if (raw === undefined) return { ok: true, avatarUrl: undefined };
   if (raw === null || raw === "") return { ok: true, avatarUrl: null };
+  if (typeof raw !== "string") {
+    return { ok: false, response: json({ ok: false, error: "avatar_url must be a text link or null" }, 400) };
+  }
   const trimmed = raw.trim();
   const base = supabaseUrl.replace(/\/+$/, "");
-  const prefix = `${base}/storage/v1/object/public/${AVATAR_BUCKET}/${userId}/`;
-  if (!trimmed.startsWith(prefix)) {
+  const prefixes = avatarFolderList(folders).map((f) => `${base}/storage/v1/object/public/${AVATAR_BUCKET}/${f}/`);
+  const prefix = prefixes.find((p) => trimmed.startsWith(p));
+  if (!prefix) {
     return {
       ok: false,
       response: json(
@@ -137,15 +151,17 @@ export function parseAvatarUrl(
 export function replacedAvatarPath(
   before: string | null | undefined,
   after: string | null | undefined,
-  userId: string,
+  folders: AvatarFolders,
   supabaseUrl: string,
 ): string | null {
   if (!before || before === after) return null;
   const base = `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/${AVATAR_BUCKET}/`;
   if (!before.startsWith(base)) return null;
   const path = before.slice(base.length);
-  const rest = path.slice(userId.length + 1);
-  if (!path.startsWith(`${userId}/`) || !rest) return null;
+  const folder = avatarFolderList(folders).find((f) => path.startsWith(`${f}/`));
+  if (!folder) return null;
+  const rest = path.slice(folder.length + 1);
+  if (!rest) return null;
   if (rest.includes("/") || rest.includes("..") || rest.includes("?") || rest.includes("#") || rest.includes("%")) return null;
   return path;
 }
@@ -162,8 +178,7 @@ export type ParseNameResult =
 // carrying one half would have blanked the other — but onboarding now collects
 // only the first name and the reservation sheet sends only the last, so the
 // pair rule would reject both of the two writes that matter. The derivation is
-// safe because index.ts merges each absent half from the stored row before
-// rebuilding full_name.
+// safe because the database rebuilds full_name from the stored halves.
 //
 // What survives is the rule that actually protects the booking name: a half
 // that IS sent must carry a real value. Clearing your first name to "" would
@@ -382,7 +397,6 @@ export function socialFields(row: SocialFacts): { social_level: string; social_l
 export type ProfileFieldValues = {
   firstName: string | null;
   lastName: string | null;
-  fullName: string | null;
   sex: string | null;
   birthday: string | null;
   // undefined = not in this patch; a number = set (MESITA-4302).
@@ -403,9 +417,8 @@ export type ProfilePatchResult =
 
 // Build a patch with only the fields the caller actually sent. Avoids
 // null-clobbering values they didn't intend to touch. When the client sends
-// EITHER half of the name, full_name is also updated — `fields.fullName` is
-// the MERGED join (index.ts fills the absent half from the stored row), so
-// downstream readers (reservation agent, staff lookup) keep working.
+// EITHER half of the name, the database rebuilds full_name from both stored
+// halves, so downstream readers (reservation agent, staff lookup) keep working.
 export function buildProfilePatch(
   body: UpdateProfileBody,
   fields: ProfileFieldValues,
@@ -413,9 +426,6 @@ export function buildProfilePatch(
   const patch: Record<string, unknown> = {};
   if (body.first_name !== undefined) patch.first_name = fields.firstName;
   if (body.last_name !== undefined) patch.last_name = fields.lastName;
-  if (body.first_name !== undefined || body.last_name !== undefined) {
-    patch.full_name = fields.fullName;
-  }
   if (body.sex !== undefined) patch.sex = fields.sex;
   if (body.birthday !== undefined) patch.birthday = fields.birthday;
   if (fields.birthYear !== undefined) patch.birth_year = fields.birthYear;

@@ -432,7 +432,7 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
   }));
 
   // Hand off to the Reservationist. It rings now, open or closed
-  // (MESITA-5009, _shared/reservations/reservation-retry.ts firstCallPlan).
+  // (MESITA-5009, call-legs.ts).
   // Best-effort — the reservation already exists, so a call-trigger failure must
   // NOT fail the request: the ticket was born scheduled and due now, so the
   // minute cron pushes it again (MESITA-3619).

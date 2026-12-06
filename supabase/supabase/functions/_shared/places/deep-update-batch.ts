@@ -64,19 +64,24 @@ export async function runDeepUpdateBatch(
     }
   }));
 
-  const { data: after_rows } = ids.length > 0
+  const { data: after_rows, error: rushError } = ids.length > 0
     ? await readPlaces(admin, "id, visiting_hours", { raw: true }).in("id", ids)
-    : { data: [] };
-  const rush = { google: 0, model: 0, none: 0 };
-  for (const row of (after_rows ?? []) as Array<{ visiting_hours: { source?: string } | null }>) {
-    const s = row.visiting_hours?.source;
-    if (s === "google" || s === "model") rush[s]++;
-    else rush.none++;
+    : { data: [], error: null };
+  // A failed read is not "no table anywhere": the counts are null, and the
+  // reply says why (rush_error) instead of reporting zeros as fact.
+  let rush: { google: number; model: number; none: number } | null = null;
+  if (!rushError) {
+    rush = { google: 0, model: 0, none: 0 };
+    for (const row of (after_rows ?? []) as Array<{ visiting_hours: { source?: string } | null }>) {
+      const s = row.visiting_hours?.source;
+      if (s === "google" || s === "model") rush[s]++;
+      else rush.none++;
+    }
   }
   const failed = results.filter((r) => !r.ok);
   const next = ids.length > 0 ? ids[ids.length - 1] : null;
   const done = ids.length < limit;
-  console.log(JSON.stringify({ fn: "internal-places-deep-update", event: "batch", callerName, after, asked: ids.length, failed: failed.length, rush, done }));
+  console.log(JSON.stringify({ fn: "internal-places-deep-update", event: "batch", callerName, after, asked: ids.length, failed: failed.length, rush, ...(rushError ? { rush_error: rushError.message } : {}), done }));
   return json({
     ok: true,
     done,
@@ -85,6 +90,7 @@ export async function runDeepUpdateBatch(
     updated: ids.length - failed.length,
     failed: failed.length,
     rush,
+    ...(rushError ? { rush_error: rushError.message } : {}),
     errors: failed.map((f) => ({ id: f.id, error: (f as { error: string }).error })),
   });
 }

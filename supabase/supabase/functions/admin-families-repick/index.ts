@@ -41,11 +41,11 @@ serveJson("admin-families-repick", async (req) => {
 
   const body = await readJsonOr<unknown>(req, {});
   const parsed = parseRepickRequest(body, () => crypto.randomUUID());
-  if (typeof parsed === "string") return json({ ok: false, code: "bad_request", detail: parsed }, 400);
+  if (typeof parsed === "string") return json({ ok: false, code: "bad_request", detail: parsed, error: parsed }, 400);
 
   const openaiKey = Deno.env.get("OPENAI_KEY")?.trim() ?? "";
   if (!openaiKey && !(parsed.dryRun && !parsed.placeIds)) {
-    return json({ ok: false, code: "unexpected", correlation_id: crypto.randomUUID(), detail: "OPENAI_KEY is not set" }, 500);
+    return json({ ok: false, code: "unexpected", correlation_id: crypto.randomUUID(), detail: "OPENAI_KEY is not set", error: "OPENAI_KEY is not set" }, 500);
   }
 
   try {
@@ -53,6 +53,6 @@ serveJson("admin-families-repick", async (req) => {
   } catch (e) {
     const correlationId = crypto.randomUUID();
     console.error("[admin-families-repick]", correlationId, e instanceof Error ? e.message : String(e));
-    return json({ ok: false, code: "unexpected", correlation_id: correlationId }, 500);
+    return json({ ok: false, code: "unexpected", correlation_id: correlationId, error: `Re-pick failed unexpectedly (ref ${correlationId})` }, 500);
   }
 });

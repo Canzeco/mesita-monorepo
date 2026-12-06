@@ -114,7 +114,7 @@ export type FilledProfile = {
   /** The synthesis's clean display name, for the Mesita Name door. */
   mesitaName: string | null;
   /**
-   * Mesita Families to store on place_profiles (MESITA-2891): 1–5 slugs, null
+   * Mesita Families to store on place_profiles (MESITA-2891): up to enrichFamiliesMax (1–7) slugs, null
    * for a not-enabled main Google category, undefined to keep the stored list.
    */
   families?: string[] | null;
@@ -195,7 +195,6 @@ async function fillAtlasProfileInner(
       // The franchise rule's anchor: a chain branch is named brand + zone.
       zone: anchor.zone,
       city: anchor.city,
-      igBio: "",
       googleReviewsText: reviews,
       serpSummary: webRead || null,
       limits,

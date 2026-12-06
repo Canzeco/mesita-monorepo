@@ -451,6 +451,9 @@
       "web-consumer": [
         "MesitaMark",
         "MesitaBetaTag"
+      ],
+      "web-landing": [
+        "MesitaLogo"
       ]
     }
   },

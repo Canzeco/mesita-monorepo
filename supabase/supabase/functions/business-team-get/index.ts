@@ -12,6 +12,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
+import { INVITE_DAYS } from "../_shared/business/place-invites.ts";
 import { canManage, MANAGER_COLUMNS, type ManagerRow, requirePlaceAccess, shapeOwners } from "../_shared/business/place-access.ts";
 
 serveJson("business-team-get", async (req) => {
@@ -35,15 +36,19 @@ serveJson("business-team-get", async (req) => {
 
   // Google emails come from auth (consumers rows carry none).
   const emails = new Map<string, string | null>();
-  await Promise.all(managers.map(async (m) => {
+  const lookups = await Promise.all(managers.map(async (m) => {
     const u = await admin.auth.admin.getUserById(m.consumer_id);
-    emails.set(m.consumer_id, u.data.user?.email ?? null);
+    if (!u.error) emails.set(m.consumer_id, u.data.user?.email ?? null);
+    return u.error?.message ?? null;
   }));
+  const lookupError = lookups.find((e) => e !== null);
+  if (lookupError) return json({ ok: false, error: `member_email: ${lookupError}` }, 500);
 
   let invites: Array<{ id: string; email: string; created_at: string }> = [];
   if (canManage(access.role)) {
     const inv = await admin.from("place_invites").select("id, email, created_at").eq("place_id", placeId)
-      .is("accepted_at", null).is("revoked_at", null).order("created_at", { ascending: true });
+      .is("accepted_at", null).is("revoked_at", null)
+      .gt("created_at", new Date(Date.now() - INVITE_DAYS * 86_400_000).toISOString()).order("created_at", { ascending: true });
     if (inv.error) return json({ ok: false, error: inv.error.message }, 500);
     invites = (inv.data ?? []) as typeof invites;
   }

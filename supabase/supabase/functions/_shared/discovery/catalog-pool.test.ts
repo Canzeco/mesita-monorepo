@@ -212,7 +212,7 @@ Deno.test("the Catalog never walks: one SQL rank, then only the first page's car
   assertEquals(lanesCalls.length, 1);
   // No scoring-column walk at all, so no 10,000-row cap.
   assertEquals(seen.filter((s) => s.columns === CATALOG_SCORING_COLUMNS).length, 0);
-  const asked = seen.filter((s) => s.columns === CARDS).flatMap((s) => s.in ?? []);
+  const asked = seen.filter((s) => s.columns.startsWith(CARDS)).flatMap((s) => s.in ?? []);
   assertEquals(asked, order.slice(0, 100));
   assertEquals(out.order, order.slice(0, CATALOG_ORDER_CAP));
   assertEquals(out.summary.capped, true);
@@ -452,7 +452,7 @@ Deno.test("the Map ranks every place in its ring and keeps the best placesShown,
   assertEquals(summary.halfKm, null);
   // Both passes are boxed to the ring; pass 2 reads only the kept cards.
   for (const s of fake.seen) assertEquals(s.bbox, true);
-  const cards = fake.seen.filter((s) => s.columns === CARDS);
+  const cards = fake.seen.filter((s) => s.columns.startsWith(CARDS));
   assertEquals(cards.length, 1);
   assertEquals(cards[0].in!.length, 50);
 });

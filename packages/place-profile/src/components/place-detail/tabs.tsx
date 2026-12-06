@@ -10,8 +10,8 @@ import { cn } from "../../lib/cn";
 // read the live label here.
 // NO SOON IN THE STRIP (Pato, MESITA-2631: "remove the products and rewards
 // soon directly it looks like shit. just when opening the view, you mention
-// this is for soon"). `soon` still marks the tab whose screen is the
-// Soon screen; the strip draws only the four labels. The same strip on
+// this is for soon"). The Menu tab's screen is the Soon screen; the strip
+// draws only the four labels. The same strip on
 // admin Preview and consumer.
 // SOCIAL IS THE FOURTH (Pato, MESITA-3417: "add a section for social.
 // Overview Menu Reviews Social. social is just the notifications for one
@@ -38,14 +38,13 @@ export type PlaceTab = "place" | "reviews" | "products" | "social";
 export type PlaceTabDef = {
   key: PlaceTab;
   label: string;
-  soon?: boolean;
 };
 
 const CORE_TABS = [
   { key: "place", label: "Overview" },
   { key: "reviews", label: "Reviews" },
   { key: "social", label: "Social" },
-  { key: "products", label: "Menu", soon: true },
+  { key: "products", label: "Menu" },
 ] as const satisfies ReadonlyArray<PlaceTabDef>;
 
 export function placeTabs(): readonly PlaceTabDef[] {
@@ -76,11 +75,11 @@ export function PlaceTabBar({
             key={t.key}
             type="button"
             onClick={() => onChange(t.key)}
-            aria-current={active ? "page" : undefined}
+            aria-current={active ? "true" : undefined}
             className={cn(
-              // 13px on a normal line, what the host's type-body utility was; the
-              // package draws no host utility (MESITA-3379).
-              "-mb-px flex items-center justify-center border-b-[3px] px-0.5 py-3 text-center type-body leading-normal tracking-wide transition",
+              // 13px on a normal line; plain Tailwind, the package draws no
+              // host utility (MESITA-3379).
+              "-mb-px flex items-center justify-center border-b-[3px] px-0.5 py-3 text-center text-[13px] leading-normal tracking-wide transition",
               // THE SELECTED TAB IS UNMISTAKABLE (Pato, MESITA-2671: "it must
               // be a lot clearer that one screen is selected, it's too
               // light"): a 3px underline (2px until MESITA-2675) and a bold

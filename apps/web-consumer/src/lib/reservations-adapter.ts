@@ -10,7 +10,7 @@
 
 import type { EFReservationRow } from "@/lib/api/reservations";
 import { placeTz } from "@mesita/place-profile/lib/place-time";
-import { isOver, offerWaits, reservationStatus, type ReservationStatusKey } from "@/lib/reservation-status";
+import { changeWaits, isOver, offerWaits, reservationStatus, type ReservationStatusKey } from "@/lib/reservation-status";
 import type { ReservationItem, ReservationNote } from "@/lib/reservation-types";
 
 // reserved_at is an instant; we render it back on the PLACE's wall clock (its
@@ -120,7 +120,7 @@ function noteFor(
 
 /** "Fri Dec 5 · 7:30 PM" on the place's clock; another locale writes its
  *  own words ("vie 5 dic · 7:30 p.m.", MESITA-5899). */
-function formatReservationWhen(
+export function formatReservationWhen(
   iso: string,
   tz: string | null | undefined,
   locale: string = "en-US",
@@ -174,10 +174,8 @@ function normalizeClientAlternatives(
 }
 
 /** The place's proposed change, while the guest can still answer it. */
-function pendingChangeOf(row: EFReservationRow): ReservationItem["pendingChange"] {
-  if (row.state !== "confirmed" || row.change_state !== "proposed") return undefined;
-  const exp = row.change_expires_at ? new Date(row.change_expires_at).getTime() : NaN;
-  if (!Number.isFinite(exp) || exp <= Date.now()) return undefined;
+function pendingChangeOf(row: EFReservationRow, nowMs: number): ReservationItem["pendingChange"] {
+  if (!changeWaits(row, nowMs)) return undefined;
   const when = row.change_reserved_at
     ? formatReservationWhen(row.change_reserved_at, row.place?.timezone)
     : "";
@@ -202,7 +200,7 @@ export function toReservationItem(row: EFReservationRow, nowMs: number = Date.no
   const alternatives = normalizeClientAlternatives(row.alternatives);
   // Not while the call that brought the offers is still on (MESITA-5282).
   const counterOffer = offerWaits(row) && (alternatives?.length ?? 0) > 0;
-  const pendingChange = pendingChangeOf(row);
+  const pendingChange = pendingChangeOf(row, nowMs);
   return {
     id: row.id,
     projectId: row.place?.id ?? "",
