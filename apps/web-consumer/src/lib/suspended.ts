@@ -9,6 +9,13 @@ export function noteSuspended(): void {
   suspended = true;
   listeners.forEach((l) => l());
 }
+/** The screen goes away: the account signed out or changed, or the server
+ *  answered a call normally again (invokeEF). */
+export function clearSuspended(): void {
+  if (!suspended) return;
+  suspended = false;
+  listeners.forEach((l) => l());
+}
 export const readSuspended = () => suspended;
 export function onSuspended(l: () => void): () => void {
   listeners.add(l);
