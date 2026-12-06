@@ -53,13 +53,20 @@
 // refuses with 409 reset_refused while open live money, a live Stripe row, or
 // any row in a table that owns files or money (places, place_media_assets,
 // the money tables) is still there. A read error refuses too (500).
+//
+//   { status: true }                         read only: is a purge unfinished?
+//
+// The status read (MESITA-6015) needs no phrase: it writes nothing. It answers
+// { database_empty, remaining_storage_objects, purge_unfinished }, so the page
+// offers "Finish clearing files" after a reload instead of another full reset.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
 import { resetDatabase } from "../_shared/admin/reset-database.ts";
+import { resetStatus } from "../_shared/admin/reset-status.ts";
 
-type Body = { confirm?: string; storageOnly?: boolean };
+type Body = { confirm?: string; storageOnly?: boolean; status?: boolean };
 
 const CONFIRM_PHRASE = "RESET";
 
@@ -72,6 +79,7 @@ serveJson("admin-database-reset", async (req) => {
   const bodyRes = await readJson<Body>(req);
   if (!bodyRes.ok) return bodyRes.response;
   const body = bodyRes.body;
+  if (body.status === true) return await resetStatus(admin);
   if (body.confirm !== CONFIRM_PHRASE) {
     return json(
       { ok: false, error: `confirm must equal "${CONFIRM_PHRASE}"` },

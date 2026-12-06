@@ -120,3 +120,24 @@ export async function continueStoragePurge(
 ): Promise<ResetResult> {
   return await invokeReset(confirm, true);
 }
+
+/** A reset whose file purge stopped: files left with no place and no guest to
+ *  own them (admin-database-reset's `{ status: true }`, MESITA-6015). Read on
+ *  page load so a reload offers "Finish clearing files", never a second wipe. */
+export type PurgeStatus = { unfinished: boolean; remaining: number };
+
+export async function getPurgeStatus(): Promise<ActionResult<{ status: PurgeStatus }>> {
+  const r = await efInvoke<{ status?: { purge_unfinished?: unknown; remaining_storage_objects?: unknown } }>(
+    "admin-database-reset",
+    { status: true },
+  );
+  if (!r.ok) return { ok: false, error: r.error };
+  const remaining = Number(r.data.status?.remaining_storage_objects ?? 0);
+  return {
+    ok: true,
+    status: {
+      unfinished: r.data.status?.purge_unfinished === true,
+      remaining: Number.isFinite(remaining) ? remaining : 0,
+    },
+  };
+}

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { AlertTriangle, Store, UserX } from "lucide-react";
 import { Button, Chip, ConfirmDialog, Notice, SectionCard, TextField } from "@/components/admin-ui";
-import { continueStoragePurge, resetDatabase } from "./actions";
+import { continueStoragePurge, resetDatabase, type PurgeStatus } from "./actions";
 
 // Manage Database — database-wide operator actions. The page chrome
 // (container + header) lives in page.tsx; this renders the cards. Today: reset the
@@ -21,10 +21,10 @@ const MAX_PURGE_PASSES = 60;
 // The page's hierarchy: the one live action (Reset, the danger card) leads;
 // the two actions that are not built yet sit under their own label below it,
 // side by side from md, so they never read as part of the reset.
-export function ManageDatabaseClient() {
+export function ManageDatabaseClient({ purge }: { purge: PurgeStatus | null }) {
   return (
     <>
-      <ResetCard />
+      <ResetCard purge={purge} />
       <section aria-labelledby="db-coming-later" className="flex flex-col gap-3">
         <h2 id="db-coming-later" className="type-eyebrow text-muted-foreground">
           Coming later
@@ -132,17 +132,24 @@ async function drainStorage(
   return { purged, remaining, stoppedBecause: null };
 }
 
-function ResetCard() {
+function ResetCard({ purge }: { purge: PurgeStatus | null }) {
+  const unfinished = purge?.unfinished === true;
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
   const [result, setResult] = useState<string | null>(null);
-  const [warning, setWarning] = useState<string | null>(null);
+  const [warning, setWarning] = useState<string | null>(
+    unfinished
+      ? `An earlier reset emptied the database but left ${purge.remaining} stored file(s). ` +
+          `Type ${CONFIRM_PHRASE} and press "Finish clearing files" to remove them; never reset again.`
+      : null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [stripeLeft, setStripeLeft] = useState<string[]>([]);
-  // Set once a reset committed but files are still there: the card then
-  // offers "Finish clearing files" instead of another full reset.
-  const [filesPending, setFilesPending] = useState(false);
+  // Set once a reset committed but files are still there, by this page's own
+  // reset or, after a reload, by the server's status read (MESITA-6015): the
+  // card then offers "Finish clearing files" instead of another full reset.
+  const [filesPending, setFilesPending] = useState(unfinished);
   // The typed phrase arms the button; the dialog is the last step before the wipe.
   const [askReset, setAskReset] = useState(false);
 
