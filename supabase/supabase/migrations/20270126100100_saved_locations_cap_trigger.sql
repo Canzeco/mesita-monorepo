@@ -15,7 +15,7 @@
 -- Additive and idempotent: one function (create or replace) and one trigger
 -- (drop if exists, then create). No row is touched.
 
-create or replace function public.saved_locations_cap()
+create or replace function internal.saved_locations_cap()
 returns trigger
 language plpgsql
 set search_path = ''
@@ -35,9 +35,9 @@ begin
 end;
 $$;
 
-revoke all on function public.saved_locations_cap() from public, anon, authenticated;
+revoke all on function internal.saved_locations_cap() from public, anon, authenticated;
 
 drop trigger if exists saved_locations_cap on public.saved_locations;
 create trigger saved_locations_cap
   before insert on public.saved_locations
-  for each row execute function public.saved_locations_cap();
+  for each row execute function internal.saved_locations_cap();
