@@ -440,6 +440,9 @@ function useOfferCheckout(place: PlaceDetail, actions: PlaceActions | undefined)
   return {
     loading,
     ...rules,
+    // WHOSE CREDIT (Pato, 2026-12-06, MESITA-6219, D5): "<Place> has
+    // MX$14,664 left to sell", never read as the guest's own.
+    creditLine: placeCreditWords(money?.place_credit, currency, locale, place.name),
     catalog,
     currency,
     live,
@@ -487,7 +490,7 @@ function ReceiptRow({ label, value, green }: { label: string; value: ReactNode; 
  *  THE ONLY (i) (Pato, 2026-11-23, MESITA-4804: "only one i in how it works.
  *  there display all the info, don't lose info"): the rows' own (i) went;
  *  their deals and rules are in here. */
-function HowItWorks({ title, lead, tab, menu, children }: { title: string; lead: string; tab: string; menu?: ReactNode; children: ReactNode }) {
+function HowItWorks({ title, lead, tab, menu, start, children }: { title: string; lead: string; tab: string; menu?: ReactNode; start?: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!open) return;
@@ -504,7 +507,7 @@ function HowItWorks({ title, lead, tab, menu, children }: { title: string; lead:
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        className="text-muted-foreground hover:text-foreground flex min-h-11 shrink-0 items-center gap-1.5 self-center px-1 text-sm font-semibold"
+        className={cn("text-muted-foreground hover:text-foreground flex min-h-11 shrink-0 items-center gap-1.5 px-1 text-sm font-semibold", start ? "self-start" : "self-center")}
         data-how-it-works={tab}
       >
         {/* CENTRED (Pato, 2026-11-23, MESITA-4779: "how it works button maybe be centered"). */}
@@ -704,6 +707,7 @@ function PrepayHowItWorks({ products, co }: { products: Product[]; co: Checkout 
   return (
     <HowItWorks
       tab="prepay"
+      start
       title={t("prepayHowTitle")}
       lead={t("prepayHowLead")}
       menu={
@@ -761,7 +765,11 @@ function PrepaySection({
   actions,
   onSelect,
   onPay,
+  fine,
 }: {
+  /** The fine print (in person, never expire, no refund, invoice): inside
+   *  the pay bar, under the button (Pato, 2026-12-06, MESITA-6219, D3). */
+  fine: ReactNode;
   products: Product[];
   co: Checkout;
   /** The one row the guest picked, or null. */
@@ -796,6 +804,9 @@ function PrepaySection({
     );
   }
   const chosen = selected && count > 0 ? catalog[selected] : undefined;
+  // SOLD OUT GOES LAST (Pato, 2026-12-06, MESITA-6219, D6): a pack that
+  // can't be bought never sits between two that can. A stable sort.
+  const ordered = [...products].sort((a, b) => Number(stockOf(a.key)?.state === "sold_out") - Number(stockOf(b.key)?.state === "sold_out"));
   return (
     <>
       {notice ? (
@@ -825,7 +836,7 @@ function PrepaySection({
           </p>
         ) : null}
         <ul className="flex flex-col gap-2" data-voucher-catalog>
-          {products.map((p) => {
+          {ordered.map((p) => {
             const line = catalog[p.key];
             const can = !loading && buyable(p.key);
             const bonus = bonusValue(line);
@@ -840,44 +851,59 @@ function PrepaySection({
             const rules = p.brief ? [t(p.brief)] : [];
             const picked = selected === p.key && can;
             const selectable = can && co.live;
+            // THE ROW LEADS WITH WHAT YOU GET (Pato, 2026-12-06, MESITA-6219,
+            // D2): the size and its "+15%" tag, then the credit, "MX$1,150",
+            // the row's one big number, then the price said once, "You pay
+            // MX$1,000 · +MX$150 bonus in 3 h". A sold-out pack is faded with
+            // a grey "Sold out" tag where its percent was (D6). Two sizes:
+            // text-2xl for the credit, text-sm for the rest.
             const row = (
               <>
-                <span className={cn("flex w-[72px] shrink-0 flex-col justify-center gap-0.5 px-2", blocked ? "bg-foreground/10 text-muted-foreground" : OFFERS_PAGE_TONE[p.key])}>
-                  <span className="truncate text-xs font-bold">{p.short}</span>
-                  <span className="text-lg leading-none font-extrabold tracking-tight tabular-nums" data-offer-bonus>
-                    {bonus}
+                <span className="flex min-w-0 flex-1 flex-col justify-center gap-1 py-3 pl-4">
+                  <span className="flex items-center gap-2">
+                    <span className={cn("text-sm font-semibold", blocked ? "text-muted-foreground" : "text-foreground")}>{p.short}</span>
+                    {soldOut ? (
+                      <span className="bg-foreground/10 text-muted-foreground rounded-full px-2 py-0.5 text-sm font-semibold" data-voucher-stock="sold_out">
+                        Sold out
+                      </span>
+                    ) : (
+                      <span
+                        className={cn("rounded-full px-2 py-0.5 text-sm font-semibold tabular-nums", blocked ? "bg-foreground/10 text-muted-foreground" : OFFERS_PAGE_TONE[p.key])}
+                        data-offer-bonus
+                      >
+                        {bonus}
+                      </span>
+                    )}
                   </span>
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 py-2.5">
-                  {/* Two halves that never break inside an amount: on a
-                      narrow screen "Get …" drops to its own line. */}
-                  <span className={cn("flex flex-wrap gap-x-1 text-sm leading-tight font-bold tracking-tight tabular-nums", blocked ? "text-muted-foreground" : "text-foreground")} data-voucher-deal>
-                    <span className="whitespace-nowrap">{words ? words.pay : `Pay ${UNREAD}`} ·</span>
-                    <span className="whitespace-nowrap">{words ? words.get : `Get ${UNREAD}`}</span>
+                  <span className={cn("text-2xl leading-tight font-bold tracking-tight tabular-nums", blocked ? "text-muted-foreground" : "text-foreground")} data-voucher-deal>
+                    {words ? words.credit : UNREAD}
                   </span>
                   {words ? (
-                    <span className="text-muted-foreground text-xs tabular-nums" data-voucher-split>
-                      {words.split}
+                    // Two halves that never break inside: on a narrow screen
+                    // "+MX$150 bonus in 3 h" drops to its own line whole.
+                    <span className="text-muted-foreground flex flex-wrap gap-x-1 text-sm tabular-nums" data-voucher-split>
+                      {words.paid.split(" · ").map((part, i, all) => (
+                        <span key={i} className="whitespace-nowrap">
+                          {part}
+                          {i < all.length - 1 ? " ·" : ""}
+                        </span>
+                      ))}
                     </span>
                   ) : null}
-                  {soldOut ? (
-                    <span className="text-foreground text-xs font-semibold" data-voucher-stock="sold_out">
-                      Sold out
-                    </span>
-                  ) : blocked ? (
-                    <span className="text-foreground text-xs font-semibold" data-voucher-why>
+                  {blocked && !soldOut ? (
+                    <span className="text-foreground text-sm font-semibold" data-voucher-why>
                       {why.replace(/\.$/, "")}
                     </span>
-                  ) : rules.length ? (
-                    <span className="text-muted-foreground text-xs" data-voucher-limit data-voucher-stock={stock?.state}>
+                  ) : !blocked && rules.length ? (
+                    <span className="text-muted-foreground text-sm" data-voucher-limit data-voucher-stock={stock?.state}>
                       {rules.join(" · ")}
                     </span>
                   ) : null}
                 </span>
-                <span className="flex w-8 shrink-0 items-center justify-start" aria-hidden>
+                <span className="flex w-12 shrink-0 items-center justify-center" aria-hidden>
                   {selectable ? (
-                    <span className={cn("flex h-5 w-5 items-center justify-center rounded-full border-2", picked ? "border-foreground bg-foreground text-paper" : "border-foreground/30")} data-offer-mark>
-                      {picked ? <Check className="h-3 w-3" strokeWidth={3.5} /> : null}
+                    <span className={cn("flex h-6 w-6 items-center justify-center rounded-full border-2", picked ? "border-foreground bg-foreground text-paper" : "border-foreground/30")} data-offer-mark>
+                      {picked ? <Check className="h-3.5 w-3.5" strokeWidth={3.5} /> : null}
                     </span>
                   ) : blocked && !soldOut ? (
                     <Lock className="text-muted-foreground h-4 w-4" strokeWidth={2.5} data-voucher-locked />
@@ -890,7 +916,7 @@ function PrepaySection({
                 key={p.key}
                 data-voucher={p.key}
                 data-picked={picked || undefined}
-                className={cn("bg-card overflow-hidden rounded-2xl", picked && "ring-foreground ring-[3px] ring-inset", blocked && dim && "opacity-50")}
+                className={cn("bg-card overflow-hidden rounded-2xl", picked && "ring-foreground ring-2 ring-inset", (soldOut || (blocked && dim)) && "opacity-50")}
               >
                 {selectable ? (
                   <button
@@ -898,13 +924,13 @@ function PrepaySection({
                     aria-pressed={picked}
                     disabled={locked}
                     onClick={() => onSelect(p.key)}
-                    className="flex min-h-16 w-full items-stretch gap-2.5 text-left"
+                    className="flex min-h-16 w-full items-stretch text-left"
                     data-offer-pick
                   >
                     {row}
                   </button>
                 ) : (
-                  <div className="flex min-h-16 items-stretch gap-2.5">
+                  <div className="flex min-h-16 items-stretch" aria-label={soldOut ? `${p.short}, sold out` : undefined}>
                     {row}
                   </div>
                 )}
@@ -925,15 +951,21 @@ function PrepaySection({
           The three sums (To use now · Bonus · You get) and the split
           card | amount button (MESITA-4669) went: the row says both. */}
       {(() => {
-        if (loading || !co.live) return null;
+        // No bar (still reading, or a page that can't buy): the fine print
+        // stays under the list.
+        if (loading || !co.live) return <div className="mt-auto pt-2">{fine}</div>;
         const bar = "bg-card border-border sticky bottom-0 z-10 -mx-4 mt-auto -mb-4 flex flex-col gap-1 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]";
         const green = "flex h-12 w-full items-center justify-center rounded-full bg-[#00D66F] text-base font-semibold tabular-nums text-neutral-950";
+        // NOTHING TO PICK (Pato, 2026-12-06, MESITA-6219, D7): a pack is
+        // picked on open, so this shows only when none can be bought; solid
+        // grey, never a faded green that reads as broken.
         if (count === 0) {
           return (
             <div className={bar} data-offer-pay-bar>
-              <button type="button" disabled className={cn(green, "opacity-60")} data-offer-select>
+              <button type="button" disabled className="bg-foreground/10 text-muted-foreground flex h-12 w-full items-center justify-center rounded-full text-base font-semibold" data-offer-select>
                 {t("selectOffer")}
               </button>
+              {fine}
             </div>
           );
         }
@@ -967,6 +999,7 @@ function PrepaySection({
             <button type="button" disabled={payDisabled} onClick={onPay} className={cn(green, "hover:bg-[#00c265] disabled:opacity-60")} data-offer-pay>
               {locked ? t("paying") : co.needsCard ? t("addCard") : chosen ? t("payGet", payGetAmounts(chosen, currency)) : t("pay")}
             </button>
+            {fine}
           </div>
         );
       })()}
@@ -1007,7 +1040,12 @@ export function VouchersPane({
   const [payingNow, setPayingNow] = useState(false);
   const opened = useRef(new Set<MoneyVoucherKey>());
   const asked = !loading && pick && (MONEY_VOUCHER_KEYS as readonly string[]).includes(pick) && buyable(pick as MoneyVoucherKey) ? (pick as MoneyVoucherKey) : null;
-  const selected = picked !== undefined ? picked : asked;
+  // A PACK IS PICKED ON OPEN (Pato, 2026-12-06, MESITA-6219, D7): Medium
+  // when it can be bought, else the cheapest that can; the button always
+  // reads a real "Pay X · Get Y". The confirmation still stands before any
+  // charge (MESITA-5354).
+  const opener = (["voucher_1000", "voucher_200", "voucher_5000"] as const).find((k) => !loading && co.live && buyable(k) && co.maxQty(k) >= 1) ?? null;
+  const selected = picked !== undefined ? picked : (asked ?? opener);
   // The screen's basket is one line of one; the server's basket (many lines,
   // its own caps) is untouched (decision, MESITA-5584).
   const basket: Basket = selected ? { [selected]: 1 } : {};
@@ -1076,7 +1114,7 @@ export function VouchersPane({
         card,
         at: new Date().toISOString(),
       });
-      setPicked(null);
+      setPicked(undefined);
     } finally {
       paying.current = false;
       setPayingNow(false);
@@ -1111,18 +1149,19 @@ export function VouchersPane({
             // confirmation and only its Pay charges; with none, Pay opens
             // Add a card as before, and the next Pay confirms.
             onPay={() => (co.needsCard ? void pay() : setConfirming(true))}
+            // THE FINE PRINT RIDES IN THE BAR (Pato, 2026-12-06, MESITA-6219,
+            // D3): the in-person line (MESITA-5071, 5302) and Admin › Offers'
+            // two legal lines (MESITA-5655), under the button, so nothing sits
+            // below the bar and no void opens above it.
+            fine={
+              <p className="text-muted-foreground flex flex-col pt-1 text-center text-xs" data-offers-footer>
+                <span>{creditsHelp(locale).footer}</span>
+                <span data-offers-legal>
+                  {legal.noRefund} {legal.invoice}
+                </span>
+              </p>
+            }
           />
-        {/* ONE LINE UNDER THE LIST (MESITA-5071). */}
-        <p className="text-muted-foreground shrink-0 text-center text-sm" data-offers-footer>
-          {/* IN PERSON (MESITA-5302). */}
-          {creditsHelp(locale).footer}
-        </p>
-        {/* NOT REFUNDABLE, INVOICE FROM THE PLACE (Genesis B6, MESITA-5655):
-            Admin › Offers' wording (money_config.checkout_copy). */}
-        <p className="text-muted-foreground -mt-1 flex shrink-0 flex-col text-center text-xs" data-offers-legal>
-          <span>{legal.noRefund}</span>
-          <span>{legal.invoice}</span>
-        </p>
       </div>
       {full ? <PlaceFull name={place.name} onClose={() => setFull(false)} /> : null}
       {confirming && totals ? (

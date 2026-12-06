@@ -87,10 +87,11 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
   it("charges the one picked row once with the selected saved card; the receipt is what was sent", async () => {
     const buy = vi.fn(async (_items: VoucherBasketItem[], _card: string | null): Promise<VoucherBuyOutcome> => "paid");
     mount({ onBuyVoucher: buy, payCards: { state: "ready", cards: CARDS }, payCardId: "pm_pick" });
-    // Nothing picked charges nothing: no Pay until a row is picked; "Select
-    // an offer" is disabled (MESITA-4828).
-    expect(q("[data-offer-select]")!.disabled).toBe(true);
-    expect(q("[data-offer-pay]")).toBeNull();
+    // MEDIUM IS PICKED ON OPEN (MESITA-6219, D7): the button is a real
+    // "Pay X · Get Y" at once, and opening charges nothing.
+    expect(pickedKeys()).toEqual(["voucher_1000"]);
+    expect(q("[data-offer-select]")).toBeNull();
+    expect(q("[data-offer-pay]")!.textContent).toBe("Pay MX$1,000 · Get MX$1,150");
     expect(buy).not.toHaveBeenCalled();
     // SINGLE SELECT (MESITA-5584): a second tap on the same row adds
     // nothing, and a tap on another row replaces the pick.
@@ -190,11 +191,13 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
     // MESITA-5719: the owner's switch reads "Not available".
     expect(q('[data-voucher="voucher_200"]')!.textContent).toContain("Not available");
     expect(q('[data-voucher="voucher_5000"]')!.textContent).toContain("Sold out");
-    // An asked voucher that can't be bought is not picked: nothing to pay.
-    expect(pickedKeys()).toEqual([]);
-    expect(q("[data-offer-select]")!.disabled).toBe(true);
-    expect(q("[data-offer-pay]")).toBeNull();
+    // An asked voucher that can't be bought is not picked; the one that can
+    // is (MESITA-6219, D7).
+    expect(pickedKeys()).toEqual(["voucher_1000"]);
     expect(q('[data-voucher="voucher_1000"] [data-offer-pick]')).not.toBeNull();
+    // SOLD OUT GOES LAST (D6).
+    const order = [...document.querySelectorAll("[data-voucher]")].map((e) => e.getAttribute("data-voucher"));
+    expect(order[order.length - 1]).toBe("voucher_5000");
   });
 
   // Genesis B4 (MESITA-5599): the amounts are the server's, in the one money
@@ -202,15 +205,19 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
   it("says the place's credit in one line above the rows, and nothing when the read carries no amounts", () => {
     const line = () => q("[data-place-credit]")?.textContent ?? null;
     mount({}, { money: { ...MONEY, place_credit: { available_cents: 400000, limit_cents: 600000 } } });
-    expect(line()).toBe("MX$4,000 of MX$6,000 credits available");
+    // WHOSE CREDIT (MESITA-6219, D5): the place's name, never "available".
+    expect(line()).toBe("Probe has MX$4,000 left to sell");
     expect(q("[data-voucher-catalog]")!.previousElementSibling).toBe(q("[data-place-credit]"));
     act(() => root?.unmount());
     mount({}, { money: { ...MONEY, currency: "usd", place_credit: { available_cents: 12550, limit_cents: 300000 } } });
-    expect(line()).toBe("US$125.50 of US$3,000 credits available");
+    expect(line()).toBe("Probe has US$125.50 left to sell");
     act(() => root?.unmount());
     // Sold out: the line reads zero, the notice and each row's word stay.
-    mount({}, { money: { ...MONEY, vouchers_on_sale: false, vouchers_paused: "limit", place_credit: { available_cents: 0, limit_cents: 600000 } } });
-    expect(line()).toBe("MX$0 of MX$6,000 credits available");
+    mount({ onBuyVoucher: vi.fn(async (): Promise<VoucherBuyOutcome> => "paid") }, { money: { ...MONEY, vouchers_on_sale: false, vouchers_paused: "limit", place_credit: { available_cents: 0, limit_cents: 600000 } } });
+    expect(line()).toBe("Probe has MX$0 left to sell");
+    // Nothing can be bought: no pick, a solid grey "Select an offer" (D7).
+    expect(q("[data-offer-select]")!.disabled).toBe(true);
+    expect(q("[data-offer-pay]")).toBeNull();
     expect(q("[data-offers-notice]")!.textContent).toBe("This place has sold all its credit for now.");
     expect(q('[data-voucher="voucher_5000"]')!.textContent).toContain("Sold out");
     act(() => root?.unmount());

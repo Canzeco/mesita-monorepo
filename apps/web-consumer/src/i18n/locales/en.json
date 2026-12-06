@@ -321,7 +321,8 @@
     "offersCredit": {
       "pending": "{{amount}} pending",
       "landsAt": "{{amount}} lands at {{time}}",
-      "landsSoon": "{{amount}} lands soon"
+      "landsSoon": "{{amount}} lands soon",
+      "yours": "Your credit"
     },
     "cardRefusal": {
       "sign_in": "Sign in to save a card.",
