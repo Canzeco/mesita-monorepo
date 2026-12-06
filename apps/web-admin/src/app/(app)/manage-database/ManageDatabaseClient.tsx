@@ -208,10 +208,16 @@ function ResetCard() {
         done: r.storageDone,
         error: r.storagePurgeError,
       });
+      // "Complete" only when every stored file is gone; a stopped purge
+      // says what was emptied and leaves the rest to reportPurge's warning.
+      const emptied =
+        `Emptied ${r.truncatedTables ?? "?"} table(s), ` +
+        `removed ${r.deletedAuthUsers ?? "?"} non-admin auth account(s) and ` +
+        `purged ${outcome.purged} stored file(s).`;
       setResult(
-        `Database reset complete. Emptied ${r.truncatedTables ?? "?"} table(s), ` +
-          `removed ${r.deletedAuthUsers ?? "?"} non-admin auth account(s) and ` +
-          `purged ${outcome.purged} stored file(s).`,
+        outcome.stoppedBecause
+          ? `Database emptied. ${emptied} Clearing stored files is not finished.`
+          : `Database reset complete. ${emptied}`,
       );
       reportPurge(outcome);
     } catch (err) {

@@ -367,6 +367,8 @@ function ActionButton({
       disabled={disabled}
       icon={<Play aria-hidden className="h-3.5 w-3.5" />}
       onClick={onClick}
+      // Sent IDs focus the box's first enabled write, not Upload CSV / TXT.
+      data-write-action=""
     >
       {label}
     </Button>

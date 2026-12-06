@@ -10,10 +10,8 @@ import type { Row } from "./mesita-search-facts";
 import { STATE_FILTER_COLUMNS, stateValueOf } from "./place-state-cells";
 import { MesitaSearchResults } from "./MesitaSearchResults";
 import { pageOf } from "./mesita-search-page";
+import { MAX_CATALOG_BATCHES } from "./search-tab-constants";
 
-/** The most batches one All places run asks for (2,000 places each) — the
- *  same cap listAllPlaces keeps. Past it the summary says "(capped)". */
-const MAX_BATCHES = 50;
 
 // Mesita Search (MESITA-3942): one button lists every place on Mesita. No ID
 // or name input. The catalog loads batch by batch from the browser, so a
@@ -98,7 +96,7 @@ export function MesitaSearchTab({
       setSendNote(null);
     }
     try {
-      while (n < MAX_BATCHES) {
+      while (n < MAX_CATALOG_BATCHES) {
         const r = await listPlacesBatch(after);
         if (!r.ok) {
           failed = true;
@@ -120,7 +118,7 @@ export function MesitaSearchTab({
       setStopped(err instanceof Error ? err.message : String(err));
     }
     // Sort once, after the last batch, so rows do not jump while loading.
-    const doneLoading = !failed && (!after || n >= MAX_BATCHES);
+    const doneLoading = !failed && (!after || n >= MAX_CATALOG_BATCHES);
     if (doneLoading) {
       acc = [...acc].sort((a, b) =>
         a.name.localeCompare(b.name, undefined, { sensitivity: "base" }),

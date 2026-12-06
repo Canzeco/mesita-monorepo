@@ -10,17 +10,22 @@ import {
   REVIEW_STATE_FACTS,
   STATE_FACT_FALSE_TONE,
 } from "@/lib/state-vocabulary";
-import { STICKY_COL_CELL, STICKY_COL_HEAD } from "@/components/admin-ui";
 import { factOn, type Row } from "./mesita-search-facts";
 import { StatePill } from "./PlaceFacts";
 import { PlaceStateCells, PlaceStateHeads, PlaceStatePill } from "./PlaceStateCells";
 
 // Every state of Main §10 (MESITA-3595): the Profile States (Premier, a
-// tier, after Enriched, as on the card), then the twelve Place States, then
+// tier, after Enriched, as on the card), then the six Place States, then
 // the three Reviews states.
 const HEAD = "px-3 py-3 text-center font-semibold whitespace-nowrap";
 const CELL = "px-3 py-3 text-center";
 const EDGE = "border-border/60 border-l";
+/** Place stays pinned at every width. This table is wider than the pane on
+ *  a desktop too, so the kit's sticky classes (which let go at `sm`) would
+ *  scroll the name away; the same always-on pin as Find's table. */
+const PIN_PLACE_HEAD =
+  "sticky left-0 z-20 bg-[color-mix(in_oklab,var(--color-muted)_30%,var(--color-card))]";
+const PIN_PLACE_CELL = "sticky left-0 z-10 bg-card";
 
 export function MesitaSearchResults({ rows }: { rows: Row[] }) {
   return (
@@ -30,10 +35,10 @@ export function MesitaSearchResults({ rows }: { rows: Row[] }) {
     // card's own border.
     <div className="border-border bg-card -mx-4 mt-6 overflow-hidden border-y sm:mx-0 sm:rounded-2xl sm:border">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[2600px] border-separate border-spacing-0 text-sm">
+        <table className="w-full min-w-[1800px] border-separate border-spacing-0 text-sm">
           <thead>
             <tr className="text-muted-foreground bg-muted/30 text-left type-label font-semibold">
-              <th className={`px-4 py-3 font-semibold ${STICKY_COL_HEAD}`}>
+              <th className={`px-4 py-3 font-semibold ${PIN_PLACE_HEAD}`}>
                 Place
               </th>
               {GENERAL_STATE_FACTS.map((f) => (
@@ -61,7 +66,7 @@ export function MesitaSearchResults({ rows }: { rows: Row[] }) {
                   className="[&>td]:border-border/60 [&>td]:border-t"
                 >
                   <td
-                    className={`max-w-[60vw] px-4 py-3 sm:max-w-[280px] ${STICKY_COL_CELL}`}
+                    className={`max-w-[60vw] px-4 py-3 sm:max-w-[280px] ${PIN_PLACE_CELL}`}
                   >
                     {hit ? (
                       <>

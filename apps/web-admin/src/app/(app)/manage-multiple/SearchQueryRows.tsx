@@ -95,7 +95,7 @@ export function QueryRow({
               {q.rawCount > 0 ? (
                 <>
                   {q.rawCount} {q.rawCount === 1 ? "place" : "places"} found,
-                  but {q.rawCount === 1 ? "it is" : "none are"} allowed by{" "}
+                  but {q.rawCount === 1 ? "it is not" : "none are"} allowed by{" "}
                   <Link
                     href={DISCOVERY_MAP_HREF}
                     className="text-foreground underline underline-offset-2"
