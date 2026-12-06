@@ -149,5 +149,10 @@
     "failed": "Couldn't check this proof. Try again.",
     "alreadySeen": "Already seen · {{time}}",
     "now": "now {{time}}"
+  },
+  "error": {
+    "title": "Something went wrong",
+    "line": "This screen did not load. Reload to pick up where you were.",
+    "reload": "Reload"
   }
 }

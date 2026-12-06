@@ -149,5 +149,10 @@
     "failed": "Não foi possível verificar este comprovante. Tente de novo.",
     "alreadySeen": "Já visto · {{time}}",
     "now": "agora {{time}}"
+  },
+  "error": {
+    "title": "Algo deu errado",
+    "line": "Esta tela não carregou. Recarregue para continuar de onde parou.",
+    "reload": "Recarregar"
   }
 }

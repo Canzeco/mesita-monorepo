@@ -149,5 +149,10 @@
     "failed": "No se pudo revisar este comprobante. Inténtalo de nuevo.",
     "alreadySeen": "Ya visto · {{time}}",
     "now": "ahora {{time}}"
+  },
+  "error": {
+    "title": "Algo salió mal",
+    "line": "Esta pantalla no cargó. Recarga para continuar donde estabas.",
+    "reload": "Recargar"
   }
 }
