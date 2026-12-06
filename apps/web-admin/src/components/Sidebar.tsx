@@ -35,6 +35,10 @@ import { FOCUS_RING_ON_DARK_CLASS } from "@/components/admin-ui";
 
 type SidebarProps = {
   onNavigate?: () => void;
+  /** Credit lines' pending badge. AppShell reads it once per navigation
+   *  (useCreditLinesBadge) and hands the same value to both rail copies, so
+   *  the always-mounted drawer does not double the request (MESITA-6013). */
+  creditBadge?: string | null;
 };
 
 type NavItem = {
@@ -231,9 +235,11 @@ function useCreditLinesBadge(pathname: string): string | null {
   return badge;
 }
 
-export function Sidebar({ onNavigate }: SidebarProps) {
+// One caller: AppShell, once for both rails (MESITA-6013).
+export { useCreditLinesBadge };
+
+export function Sidebar({ onNavigate, creditBadge = null }: SidebarProps) {
   const pathname = usePathname();
-  const creditBadge = useCreditLinesBadge(pathname);
 
   // Width is the shell's call, so the rail fills its column. Only the groups
   // scroll, so Account stays reachable on a short window; `-mx-1 px-1` keeps
