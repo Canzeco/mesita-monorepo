@@ -20,12 +20,14 @@
 //
 // Every rule is the server's. The ranges printed are the ones it sent
 // (`limits`), a refusal is shown in its own words, and Save sends only the
-// keys that changed with the `updatedAt` this page loaded. The exchange
-// rates are read-only: the ECB's, by the day they were published.
+// keys that changed with the `updatedAt` this page loaded. A save that turns
+// the buying pause on or off, or switches the last express wallet off, asks
+// first (MESITA-6005): both change checkout at every place at once. The
+// exchange rates are read-only: the ECB's, by the day they were published.
 
 import { useMemo, useState } from "react";
 import { BankIcon } from "@phosphor-icons/react";
-import { Button, Notice, NumberField, ReadField, SectionCard, SwitchRow } from "@/components/admin-ui";
+import { Button, ConfirmDialog, Notice, NumberField, ReadField, SectionCard, SwitchRow } from "@/components/admin-ui";
 import { KnobState, SaveRow } from "@/components/admin-ui/config";
 import { useConfigEditor } from "@/components/admin-ui/use-config-editor";
 import { formatShortDate } from "@/lib/format";
@@ -93,6 +95,7 @@ export function MoneyConfigCard({
   const [limits, setLimits] = useState<MoneyLimits | null>(initialLimits);
   const [fx, setFx] = useState<MoneyFxRow[] | null>(initialFx);
   const [conflict, setConflict] = useState(false);
+  const [asking, setAsking] = useState(false);
   // ONE READ PER LOAD (MESITA-5657). The page already read the section on the
   // server; when that read succeeded the editor's mount load is answered from
   // it, with no second call. Only a failed server read is fetched again, to
@@ -135,6 +138,13 @@ export function MoneyConfigCard({
       if (r.ok && r.limits) setLimits(r.limits);
       return r;
     });
+
+  // The switches that stop sales or express pay everywhere: what the confirm names.
+  const changes = cfg && saved ? moneyChanges(cfg, saved) : {};
+  const pauseChange = changes.buying_paused;
+  const walletsOff = changes.express_wallets !== undefined && changes.express_wallets.length === 0;
+  const askFirst = pauseChange !== undefined || walletsOff;
+  const onSave = () => (askFirst ? setAsking(true) : save());
 
   return (
     <SectionCard
@@ -194,7 +204,7 @@ export function MoneyConfigCard({
               pending={pending}
               dirty={dirty}
               ok={ok}
-              onClick={save}
+              onClick={onSave}
               loadError={loadBlocked ? (error ?? "Failed to load the money settings") : null}
             />
             {error ? (
@@ -210,6 +220,24 @@ export function MoneyConfigCard({
               </Notice>
             ) : null}
           </div>
+          <ConfirmDialog
+            open={asking}
+            busy={pending}
+            title={pauseChange === true ? "Pause buying at every place?" : pauseChange === false ? "Resume buying at every place?" : "Turn express pay off?"}
+            body={
+              <ul className="flex flex-col gap-1 text-sm" data-money-confirm>
+                {pauseChange === true ? <li>No voucher can be bought at any place, and the offers leave every list. Credit already bought still pays bills.</li> : null}
+                {pauseChange === false ? <li>Vouchers can be bought again at every place with Offers on, and the offers return to the lists.</li> : null}
+                {walletsOff ? <li>Checkout offers no express wallet at any place: Apple Pay and Google Pay are both off.</li> : null}
+              </ul>
+            }
+            confirmLabel="Save for every place"
+            onConfirm={() => {
+              setAsking(false);
+              save();
+            }}
+            onCancel={() => setAsking(false)}
+          />
 
           <div className="flex flex-col gap-3" data-admin-money-fx>
             <div>
