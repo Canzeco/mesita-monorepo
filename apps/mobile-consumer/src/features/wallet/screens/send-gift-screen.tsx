@@ -3,7 +3,7 @@ import * as Clipboard from "expo-clipboard";
 import * as Crypto from "expo-crypto";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Alert, Linking, Pressable, Share, StyleSheet, View } from "react-native";
+import { Alert, Pressable, Share, StyleSheet, View } from "react-native";
 
 import { currencyPrefix, moneyLabel, readAmount } from "@/generated/shared/lib/money";
 import { AmountKeypad, pressKey } from "@/components/amount-keypad";
@@ -31,6 +31,7 @@ import {
 } from "../api";
 import { Mark } from "./loyalty-card-screen";
 import { useT } from "@/lib/i18n/useT";
+import { openExternal } from "@/lib/open-external";
 
 // SEND GIFT (the web's /wallet/place/<id>/send, SendCreditPage, MESITA-5428).
 // Open gifts first (MESITA-4390), then the amount on the twelve-key pad
@@ -274,7 +275,7 @@ function PackedGift({
   const instagram = () =>
     void Share.share({ message }).catch(() => {
       void Clipboard.setStringAsync(message).then(() => setSaid(t("pay.send.copiedInstagram")));
-      void Linking.openURL("https://www.instagram.com/direct/inbox/");
+      void openExternal("https://www.instagram.com/direct/inbox/");
     });
   const copy = () =>
     void Clipboard.setStringAsync(url)
@@ -300,13 +301,13 @@ function PackedGift({
       <Text role="title" style={styles.center}>{t(packed.reopened ? "pay.send.toOneFriend" : "pay.send.packed")}</Text>
       <Text role="small" tone="muted" style={styles.center}>{t("pay.send.firstGetsIt")}</Text>
       <View style={styles.channels}>
-        <Channel label="WhatsApp" face={colors.paper} onPress={() => void Linking.openURL(`https://wa.me/?text=${encodeURIComponent(message)}`)}>
+        <Channel label="WhatsApp" face={colors.paper} onPress={() => void openExternal(`https://wa.me/?text=${encodeURIComponent(message)}`)}>
           <WhatsAppChannelMark size={24} />
         </Channel>
         <Channel label="Instagram" face={colors.paper} onPress={instagram}>
           <InstagramChannelMark size={24} />
         </Channel>
-        <Channel label="Messages" face={colors.paper} onPress={() => void Linking.openURL(`sms:?&body=${encodeURIComponent(message)}`)}>
+        <Channel label="Messages" face={colors.paper} onPress={() => void openExternal(`sms:?&body=${encodeURIComponent(message)}`)}>
           <MessagesChannelMark size={24} />
         </Channel>
         <Channel label="Copy link" face={colors.ink} onPress={copy}>

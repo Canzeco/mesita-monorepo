@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { Alert, ScrollView, StyleSheet } from "react-native";
 
 import { DEFAULT_CURRENCY, moneyLabel } from "@/generated/shared/lib/money";
@@ -7,35 +8,46 @@ import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { signOut } from "@/features/auth";
-import { useErrorCopy } from "@/lib/error-copy";
+import { errorCopy, useErrorCopy } from "@/lib/error-copy";
 import { space } from "@/theme";
 
 import { creditsHeld, deleteAccount } from "../account";
 import { useT } from "@/lib/i18n/useT";
 
-/** Shows the credits still held, then asks, then closes the account. */
+/** Shows the credits still held, one line per currency, then asks, then
+ *  closes the account. A refusal or a failed request is said in an alert and
+ *  the account stays; the button waits while the request runs. */
 export function DeleteScreen() {
   const t = useT();
   const query = useQuery({ queryKey: ["credits-held"], queryFn: ({ signal }) => creditsHeld(signal) });
   const copy = useErrorCopy(query.error);
+  const [busy, setBusy] = useState(false);
   if (query.isPending) return <Skeleton style={styles.fill} />;
   if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} onRetry={() => void query.refetch()} />;
-  const ask = () =>
-    Alert.alert(t("me.delete.askTitle"), t("me.delete.askBody", { amount: moneyLabel(query.data, DEFAULT_CURRENCY) }), [
-      { text: "Keep my account", style: "cancel" },
-      {
-        text: "Delete account",
-        style: "destructive",
-        onPress: () => {
-          void deleteAccount().then(() => signOut());
-        },
+  const labels = query.data.length > 0 ? query.data.map((held) => moneyLabel(held.cents, held.currency)) : [moneyLabel(0, DEFAULT_CURRENCY)];
+  const close = () => {
+    setBusy(true);
+    deleteAccount().then(
+      () => void signOut(),
+      (err: unknown) => {
+        setBusy(false);
+        const failed = errorCopy(err, false);
+        Alert.alert(t("me.delete.failedTitle"), failed.offline ? t("app.error.offline") : failed.message);
       },
+    );
+  };
+  const ask = () =>
+    Alert.alert(t("me.delete.askTitle"), t("me.delete.askBody", { amount: labels.join(" + ") }), [
+      { text: "Keep my account", style: "cancel" },
+      { text: "Delete account", style: "destructive", onPress: close },
     ]);
   return (
     <ScrollView contentContainerStyle={styles.page}>
-      <Text role="title">{moneyLabel(query.data, DEFAULT_CURRENCY)}</Text>
+      {labels.map((label) => (
+        <Text key={label} role="title">{label}</Text>
+      ))}
       <Text role="body">{t("me.delete.body")}</Text>
-      <Button label="Delete account" kind="danger" onPress={ask} />
+      <Button label="Delete account" kind="danger" busy={busy} onPress={ask} />
     </ScrollView>
   );
 }

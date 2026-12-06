@@ -1,13 +1,14 @@
 import * as Updates from "expo-updates";
 import { useT } from "@/lib/i18n/useT";
 import { useEffect, useState } from "react";
-import { Linking, Platform } from "react-native";
+import { Platform } from "react-native";
 
 import { Button } from "@/components/button";
 import { Screen } from "@/components/screen";
 import { Text } from "@/components/text";
 import { STORE_RELEASED, variant } from "@/lib/build";
 import { plain } from "@/lib/storage";
+import { openExternal } from "@/lib/open-external";
 
 export type UpdateState = "downloading" | "failed" | "store";
 
@@ -61,7 +62,7 @@ export function UpdateScreen() {
     setState("downloading");
     setTries((n) => n + 1);
   };
-  return <UpdateView state={state} onRetry={retry} onStore={() => void Linking.openURL(PAGE)} />;
+  return <UpdateView state={state} onRetry={retry} onStore={() => void openExternal(PAGE)} />;
 }
 
 const WORDS: Record<UpdateState, string> = {

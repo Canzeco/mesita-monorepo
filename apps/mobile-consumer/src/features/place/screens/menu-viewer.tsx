@@ -1,11 +1,12 @@
 import { Image } from "expo-image";
 import { useT } from "@/lib/i18n/useT";
 import { useState } from "react";
-import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/text";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
 import { colors, space } from "@/theme";
+import { openExternal } from "@/lib/open-external";
 
 import { menuMeta, nutritionLine } from "./menu-copy";
 
@@ -27,7 +28,7 @@ export function MenuViewer({ menu, placeName }: { menu: Menu; placeName: string 
           {nutrition ? <Text role="caption" numberOfLines={1}>{nutrition}</Text> : null}
           <Text role="caption" tone="muted" numberOfLines={1}>{menuMeta(menu.kind, menu.pages)}</Text>
         </View>
-        <Pressable accessibilityRole="link" accessibilityLabel="Open externally" onPress={() => void Linking.openURL(menu.url)} style={styles.open}>
+        <Pressable accessibilityRole="link" accessibilityLabel="Open externally" onPress={() => void openExternal(menu.url)} style={styles.open}>
           <Text role="label">Open</Text>
         </Pressable>
       </View>
@@ -43,7 +44,7 @@ export function MenuViewer({ menu, placeName }: { menu: Menu; placeName: string 
       ) : (
         <View style={styles.missing}>
           <Text role="body" tone="muted">{t("place.menu.pricesDiffer")}</Text>
-          <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(menu.url)}>
+          <Pressable accessibilityRole="link" onPress={() => void openExternal(menu.url)}>
             <Text role="label">Open full</Text>
           </Pressable>
         </View>

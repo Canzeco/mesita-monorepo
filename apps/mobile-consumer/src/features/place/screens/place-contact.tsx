@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useT } from "@/lib/i18n/useT";
 import { useRouter } from "expo-router";
-import { Linking, ScrollView, StyleSheet } from "react-native";
+import { ScrollView, StyleSheet } from "react-native";
 
 import { ErrorState } from "@/components/error-state";
 import { SettingsGroup, SettingsRow } from "@/components/settings-row";
@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, space } from "@/theme";
+import { openExternal } from "@/lib/open-external";
 
 import { getPlaceDetail } from "../api";
 
@@ -57,7 +58,7 @@ export function PlaceContact({ id }: { id: string }) {
       {rows.length ? (
         <SettingsGroup>
           {rows.map((row) => (
-            <SettingsRow key={row.key} icon={row.icon} label={row.label} sub={row.sub ?? undefined} onPress={() => void Linking.openURL(row.url)} />
+            <SettingsRow key={row.key} icon={row.icon} label={row.label} sub={row.sub ?? undefined} onPress={() => void openExternal(row.url)} />
           ))}
         </SettingsGroup>
       ) : (

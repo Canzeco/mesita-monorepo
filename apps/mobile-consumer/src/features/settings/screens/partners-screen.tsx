@@ -1,6 +1,6 @@
 import * as Clipboard from "expo-clipboard";
 import { useState } from "react";
-import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { ErrorState } from "@/components/error-state";
 import { Icon } from "@/components/icon";
@@ -9,6 +9,7 @@ import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
+import { openExternal } from "@/lib/open-external";
 
 import { PARTNERS_URL, usePartnerStanding } from "../partners";
 
@@ -108,7 +109,7 @@ export function PartnersScreen() {
       <Pressable
         accessibilityRole="link"
         testID="partners-open"
-        onPress={() => void Linking.openURL(PARTNERS_URL)}
+        onPress={() => void openExternal(PARTNERS_URL)}
         style={({ pressed }) => [styles.open, pressed && pressedStyle]}
       >
         <Text role="label" tone="onInk">{code ? t("mePartners.openConsole") : t("mePartners.join")}</Text>

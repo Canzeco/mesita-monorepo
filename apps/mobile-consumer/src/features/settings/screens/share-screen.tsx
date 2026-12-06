@@ -1,12 +1,13 @@
 import * as Clipboard from "expo-clipboard";
 import { useState } from "react";
-import { Linking, ScrollView, Share, StyleSheet } from "react-native";
+import { ScrollView, Share, StyleSheet } from "react-native";
 
 import { InstagramChannelMark, MessagesChannelMark, WhatsAppChannelMark } from "@/components/channel-marks";
 import { SettingsGroup, SettingsRow } from "@/components/settings-row";
 import { Text } from "@/components/text";
 import { colors, space } from "@/theme";
 import { useT } from "@/lib/i18n/useT";
+import { openExternal } from "@/lib/open-external";
 
 const URL = "https://mesita.ai/";
 
@@ -16,8 +17,8 @@ export function ShareScreen() {
   // A catalog key (MESITA-5833); the message goes out in the guest's language.
   const [said, setSaid] = useState<string | null>(null);
   const BODY = `${t("me.share.message")} ${URL}`;
-  const whatsapp = () => void Linking.openURL(`https://wa.me/?text=${encodeURIComponent(BODY)}`);
-  const messages = () => void Linking.openURL(`sms:?&body=${encodeURIComponent(BODY)}`);
+  const whatsapp = () => void openExternal(`https://wa.me/?text=${encodeURIComponent(BODY)}`);
+  const messages = () => void openExternal(`sms:?&body=${encodeURIComponent(BODY)}`);
   // Instagram cannot be prefilled from a link: the row copies the message
   // to the clipboard, then opens Instagram's inbox to paste into (the
   // web's copyForInstagram, share-frame.tsx/SharePage.tsx).
@@ -25,7 +26,7 @@ export function ShareScreen() {
     void Clipboard.setStringAsync(BODY)
       .then(() => setSaid("pay.send.copiedInstagram"))
       .catch(() => setSaid("me.share.copyMessageFailed"));
-    void Linking.openURL("https://www.instagram.com/direct/inbox/");
+    void openExternal("https://www.instagram.com/direct/inbox/");
   };
   // Copy link: the clipboard, not the share sheet (the web's copyLink).
   const copy = () => {

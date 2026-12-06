@@ -736,7 +736,15 @@
           "description": "Assim você poderá ver o que outras pessoas veem e curtem."
         }
       },
-      "emptyPlace": "Ninguém viu nem curtiu este lugar ainda."
+      "emptyPlace": "Ninguém viu nem curtiu este lugar ainda.",
+      "blockTitle": "Bloquear esta pessoa?",
+      "blockLine": "Ela some do seu feed.",
+      "blockFailed": "Não foi possível bloquear esta pessoa. Tente novamente.",
+      "reportWhy": "Por que você está denunciando esta pessoa?",
+      "reportNeedNote": "Conte o que está errado",
+      "reportNote": "Algo a acrescentar? (opcional)",
+      "reportFailed": "Não foi possível enviar. Tente novamente.",
+      "reportThanks": "Obrigado por nos avisar"
     },
     "location": {
       "searchFailed": "Não foi possível buscar agora.",

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
+import * as Clipboard from "expo-clipboard";
 import { useEffect, useState } from "react";
-import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { InstagramMark } from "@/components/instagram-mark";
@@ -9,6 +10,7 @@ import { Text } from "@/components/text";
 import { rereadMyProfile, setMyProfile, useMyProfile, useSession, type Profile } from "@/features/auth";
 import { saveUsePhoto } from "@/features/identity";
 import { EdgeError } from "@/lib/edge";
+import { openExternal } from "@/lib/open-external";
 import { InstagramPhotoAsk } from "../components/instagram-photo-ask";
 import { colors, radius, space } from "@/theme";
 
@@ -34,6 +36,7 @@ export function InstagramScreen() {
   const [said, setSaid] = useState<string | null>(null);
   const [claim, setClaim] = useState<InstagramClaim | null>(null);
   const [sent, setSent] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [problem, setProblem] = useState<"wrong_account" | "expired" | "failed" | null>(null);
   const channel = useQuery({
     queryKey: ["instagram-channel"],
@@ -124,13 +127,15 @@ export function InstagramScreen() {
         text: "Remove",
         style: "destructive",
         onPress: () => {
+          setRemoving(true);
           void disconnectInstagram()
             .then(async () => {
               if (guestId) await rereadMyProfile(guestId);
               setEditing(false);
               setClaim(null);
             })
-            .catch(() => setSaid(t("me.instagram.removeFailed")));
+            .catch(() => setSaid(t("me.instagram.removeFailed")))
+            .finally(() => setRemoving(false));
         },
       },
     ]);
@@ -157,7 +162,7 @@ export function InstagramScreen() {
         {current ? (
           <View style={styles.pair}>
             <Button label="Cancel" kind="quiet" onPress={() => setEditing(false)} />
-            <Button label="Remove" kind="danger" onPress={remove} />
+            <Button label="Remove" kind="danger" busy={removing} onPress={remove} />
           </View>
         ) : null}
         <Text role="caption" tone="muted">{t("me.instagram.noPassword")}</Text>
@@ -191,9 +196,12 @@ export function InstagramScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t("me.instagram.codeSpoken", { code: claim.code })}
+            // The code goes to the clipboard, as its spoken label says; it is
+            // not sent until the Instagram link opens.
             onPress={() => {
-              setSent(true);
-              void Share.share({ message: claim.code }).catch(() => setSaid(t("me.instagram.copyFailed")));
+              void Clipboard.setStringAsync(claim.code)
+                .then(() => setSaid(t("me.instagram.codeCopied")))
+                .catch(() => setSaid(t("me.instagram.copyFailed")));
             }}
             style={styles.code}
           >
@@ -203,8 +211,8 @@ export function InstagramScreen() {
           <Button
             label="Send my code on Instagram"
             onPress={() => {
-              setSent(true);
-              if (claim.link) void Linking.openURL(claim.link);
+              if (!claim.link) return;
+              void openExternal(claim.link).then((opened) => opened && setSent(true));
             }}
           />
           {sent && problem !== "wrong_account" ? <Text role="caption" tone="muted">{t("me.instagram.waiting")}</Text> : null}

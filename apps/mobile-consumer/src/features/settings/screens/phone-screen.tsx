@@ -1,5 +1,5 @@
 import { Host, Picker } from "@expo/ui";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { Button } from "@/components/button";
@@ -11,6 +11,7 @@ import {
   authMessage,
   COUNTRIES,
   countryOf,
+  RESEND_SECONDS,
   sendPhoneChange,
   setMyProfile,
   toE164,
@@ -34,6 +35,23 @@ const OTP_LENGTH = 6;
 
 type Mode = "view" | "open" | "edit" | "verify";
 
+/** The saved number's country, so Change starts at its dial code: the
+ *  longest dial code the number starts with, the first listed on a tie (+1
+ *  is the United States). No saved number, or none matches: Mexico. */
+function countryFromPhone(phone: string | null): CountryCode {
+  if (!phone?.startsWith("+")) return "MX";
+  const digits = phone.replace(/\D/g, "");
+  let best: CountryCode = "MX";
+  let length = 0;
+  for (const [code, , dial] of COUNTRIES) {
+    if (digits.startsWith(dial) && dial.length > length) {
+      best = code;
+      length = dial.length;
+    }
+  }
+  return best;
+}
+
 export function PhoneScreen() {
   const t = useT();
   const profile = useMyProfile().data;
@@ -50,7 +68,7 @@ function PhoneCard({ profile }: { profile: Profile }) {
   const phone = profile.phone?.trim() || null;
   const verified = profile.phoneVerified;
   const [mode, setMode] = useState<Mode>("view");
-  const [code, setCode] = useState<CountryCode>("MX");
+  const [code, setCode] = useState<CountryCode>(() => countryFromPhone(phone));
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -191,6 +209,17 @@ function PhoneVerify({ phone, onDone }: { phone: string; onDone: () => void }) {
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The code was right but the profile did not read back: the button reads
+  // it again instead of asking for a code.
+  const [confirmed, setConfirmed] = useState(false);
+  // Resend waits a minute after each text, as sign-in's code screen does.
+  const [wait, setWait] = useState(0);
+
+  useEffect(() => {
+    if (wait <= 0) return;
+    const timer = setTimeout(() => setWait((s) => s - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
 
   const send = async () => {
     setError(null);
@@ -200,6 +229,23 @@ function PhoneVerify({ phone, onDone }: { phone: string; onDone: () => void }) {
     if (refused) return setError(authMessage(refused));
     setCode("");
     setSent(true);
+    setWait(RESEND_SECONDS);
+  };
+
+  const reread = async () => {
+    setError(null);
+    setLoading(true);
+    const read = await savePhone(phone).then(
+      (profile) => {
+        setMyProfile(profile);
+        return true;
+      },
+      () => false,
+    );
+    setLoading(false);
+    if (read) return onDone();
+    setConfirmed(true);
+    setError(t("me.phone.rereadFailed"));
   };
 
   const verify = async () => {
@@ -207,15 +253,9 @@ function PhoneVerify({ phone, onDone }: { phone: string; onDone: () => void }) {
     if (code.length !== OTP_LENGTH) return setError(t("me.phone.enterCode", { digits: OTP_LENGTH }));
     setLoading(true);
     const refused = await verifyPhoneChange(phone, code).catch((err: Error) => err);
-    if (refused) {
-      setLoading(false);
-      return setError(authMessage(refused));
-    }
-    await savePhone(phone)
-      .then(setMyProfile)
-      .catch(() => undefined);
     setLoading(false);
-    onDone();
+    if (refused) return setError(authMessage(refused));
+    await reread();
   };
 
   return (
@@ -223,7 +263,7 @@ function PhoneVerify({ phone, onDone }: { phone: string; onDone: () => void }) {
       <Text role="body" tone="muted">
         {t(sent ? "me.phone.texted" : "me.phone.willText", { digits: OTP_LENGTH, phone }).replace(/<\/?phone>/g, "")}
       </Text>
-      {sent ? (
+      {sent && !confirmed ? (
         <TextInput
           accessibilityLabel={`${OTP_LENGTH}-digit code`}
           value={code}
@@ -240,14 +280,25 @@ function PhoneVerify({ phone, onDone }: { phone: string; onDone: () => void }) {
         />
       ) : null}
       {error ? <Text role="small" tone="danger">{error}</Text> : null}
-      <Button
-        label={sent ? "Verify" : "Text me the code"}
-        pill
-        busy={loading}
-        disabled={sent && code.length !== OTP_LENGTH}
-        onPress={() => void (sent ? verify() : send())}
-      />
-      {sent ? <Button label="Didn't get it? Resend code" kind="quiet" disabled={loading} onPress={() => void send()} /> : null}
+      {confirmed ? (
+        <Button label="Try again" pill busy={loading} onPress={() => void reread()} />
+      ) : (
+        <Button
+          label={sent ? "Verify" : "Text me the code"}
+          pill
+          busy={loading}
+          disabled={sent && code.length !== OTP_LENGTH}
+          onPress={() => void (sent ? verify() : send())}
+        />
+      )}
+      {sent && !confirmed ? (
+        <Button
+          label={wait > 0 ? t("signIn.resendIn", { seconds: wait }) : t("signIn.resend")}
+          kind="quiet"
+          disabled={loading || wait > 0}
+          onPress={() => void send()}
+        />
+      ) : null}
       <Button label="Not now" kind="quiet" disabled={loading} onPress={onDone} />
     </View>
   );

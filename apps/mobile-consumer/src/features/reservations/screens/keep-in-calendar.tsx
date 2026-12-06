@@ -1,11 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { AppState, Linking, Platform, StyleSheet, View } from "react-native";
+import { AppState, Platform, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { Text } from "@/components/text";
 import { useT } from "@/lib/i18n/useT";
 import { space } from "@/theme";
+import { openExternal } from "@/lib/open-external";
 
 import { CALENDARS_KEY, type Kind, loadCalendars, ROWS, subscribeUrl, synced } from "../calendar";
 
@@ -80,7 +81,7 @@ export function KeepInCalendar() {
                   if (!feed?.url) return;
                   if (off) return turnOn(row.kind);
                   setAdded(row.kind);
-                  void Linking.openURL(subscribeUrl(row.kind, feed.url));
+                  void openExternal(subscribeUrl(row.kind, feed.url));
                 }}
               />
             );
