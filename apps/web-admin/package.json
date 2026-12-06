@@ -24,7 +24,6 @@
     "clsx": "^2.1.1",
     "lucide-react": "^1.83.0",
     "next": "16.4.6",
-    "pdfjs-dist": "^6.5.438",
     "radix-ui": "^1.8.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -33,7 +32,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
     "@types/google.maps": "^3.67.0",
-    "@types/node": "^26",
+    "@types/node": "^22.20.7",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "eslint": "^9",

@@ -8,6 +8,10 @@ updates:
     directory: /apps/web-admin
     schedule:
       interval: monthly
+    # The app runs on Node 22; its types stay on that major.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         patterns: ["*"]
@@ -20,6 +24,10 @@ updates:
     directory: /apps/web-consumer
     schedule:
       interval: monthly
+    # The app runs on Node 22; its types stay on that major.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         patterns: ["*"]
@@ -32,6 +40,10 @@ updates:
     directory: /apps/web-landing
     schedule:
       interval: monthly
+    # The app runs on Node 22; its types stay on that major.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         patterns: ["*"]
@@ -45,6 +57,10 @@ updates:
     directory: /apps/web-business
     schedule:
       interval: monthly
+    # The app runs on Node 22; its types stay on that major.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         patterns: ["*"]
@@ -57,6 +73,10 @@ updates:
     directory: /apps/web-visit
     schedule:
       interval: monthly
+    # The app runs on Node 22; its types stay on that major.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         patterns: ["*"]
