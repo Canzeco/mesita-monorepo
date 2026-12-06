@@ -83,6 +83,7 @@ async function reply(d: HandleDeps, igsid: string, message: string): Promise<voi
       method: "POST",
       headers: { Authorization: `Bearer ${d.cfg.accessToken}`, "Content-Type": "application/json" },
       body: JSON.stringify({ recipient: { id: igsid }, message: { text: message } }),
+      signal: AbortSignal.timeout(15_000),
     });
     if (!res.ok) {
       await res.body?.cancel();

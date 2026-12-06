@@ -259,6 +259,7 @@ async function fsqGet(http: HttpGet, key: string, path: string): Promise<{ ok: t
         "X-Places-Api-Version": VERSION,
         Accept: "application/json",
       },
+      signal: AbortSignal.timeout(20_000),
     });
     if (!res.ok) return { ok: false, error: `foursquare ${res.status}` };
     return { ok: true, body: await res.json() };

@@ -13,6 +13,11 @@
 // There is one Enrich (MESITA-2799): the whole ladder, replacing what it finds;
 // a person's edit survives only through its field pin, at the write.
 //
+// A place this start cannot use (not found, no Google Place ID, deleted) is
+// skipped with its reason; it never fails the call for the places that can
+// start. A start that fails after the claim gives every claimed place back
+// (releaseClaims), so none stays Enriching with no run behind it.
+//
 // A start of more than one place is a batch: it is refused (402) when
 // Firecrawl holds fewer than FIRECRAWL_FLOOR credits or its balance cannot be
 // read, before any place is claimed (MESITA-5977).
@@ -31,6 +36,7 @@ import { buildScoutInput, SCOUT_INSTRUCTIONS } from "./enrich-serp.ts";
 import { writePlace } from "../places/place-doc.ts";
 import { isLiveManager } from "../business/place-access.ts";
 import { readPlaces } from "../places/place-read.ts";
+import { isPlaceDeleted } from "../places/place-state.ts";
 import type { RunTrigger } from "./enrich-triggers.ts";
 
 const WORKFLOW = "mesita-monorepo";
@@ -169,7 +175,7 @@ export function contentStateAfterRefusal(row: {
 }
 
 export type EnrichStart =
-  | { ok: true; task: string; started: string[]; skipped: string[] }
+  | { ok: true; task: string; started: string[]; skipped: string[]; skippedWhy: { placeId: string; reason: string }[] }
   | { ok: false; status: number; error: string; blocked?: "enriching" | "owned" };
 
 /** The answer when every place asked for has an owner (MESITA-3934). */
@@ -191,14 +197,22 @@ export function ownedPlaceIds(
  *  Render's twin (render/src/links.ts) stops starting waves under it. */
 export const FIRECRAWL_FLOOR = 100;
 
-/** Null when Firecrawl's balance may pay for a run, else why not. */
-export function firecrawlRefusal(remaining: number | null): string | null {
+/** Firecrawl credits Links spends on one place, about. */
+export const FIRECRAWL_PER_PLACE = 15;
+
+/** Null when Firecrawl's balance may pay for a run, else why not. The floor
+ *  is the larger of FIRECRAWL_FLOOR and what `places` places spend. */
+export function firecrawlRefusal(remaining: number | null, places = 0): string | null {
   if (remaining === null) return "Firecrawl's balance could not be read; no run started.";
-  if (remaining < FIRECRAWL_FLOOR) {
-    return `Firecrawl has ${remaining} credits, under the floor of ${FIRECRAWL_FLOOR}; no run started.`;
+  const floor = Math.max(FIRECRAWL_FLOOR, places * FIRECRAWL_PER_PLACE);
+  if (remaining < floor) {
+    return `Firecrawl has ${remaining} credits, under the floor of ${floor}; no run started.`;
   }
   return null;
 }
+
+/** How long a vendor call may take before it is cut off. */
+const VENDOR_TIMEOUT_MS = 30_000;
 
 /** Firecrawl's remaining credits, or null when the answer has none. */
 export async function firecrawlCredits(
@@ -210,6 +224,7 @@ export async function firecrawlCredits(
   try {
     const res = await fetchImpl("https://api.firecrawl.dev/v2/team/credit-usage", {
       headers: { Authorization: `Bearer ${key}` },
+      signal: AbortSignal.timeout(VENDOR_TIMEOUT_MS),
     });
     if (!res.ok) return null;
     const body = await res.json() as { data?: Record<string, unknown> };
@@ -242,6 +257,26 @@ export function splitClaims(
   return { started, skipped };
 }
 
+/** Gives claimed places back after a start that failed: ready when enriched
+ *  before, failed when never. A place no longer generating is left alone. */
+export async function releaseClaims(admin: SupabaseClient, ids: readonly string[]): Promise<void> {
+  await Promise.all(ids.map(async (id) => {
+    try {
+      // content_state lives on places, enriched_at on place_enrichment: the
+      // shared reader carries both.
+      const { data, error } = await readPlaces(admin, "content_state, enriched_at")
+        .eq("id", id)
+        .maybeSingle();
+      if (error || !data) return;
+      const next = contentStateAfterRefusal(data as { content_state: unknown; enriched_at: unknown });
+      if (!next) return;
+      await writePlace(admin, { mode: "update", id, patch: { content_state: next } });
+    } catch (err) {
+      console.error(`[enrich-start] ${id}: claim not released: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }));
+}
+
 export async function startEnrichment(
   admin: SupabaseClient,
   opts: {
@@ -259,30 +294,39 @@ export async function startEnrichment(
   if (placeIds.length > ENRICH_MAX_PLACES) {
     return { ok: false, status: 400, error: `At most ${ENRICH_MAX_PLACES} places per enrich call.` };
   }
-  const { data: places, error: placeErr } = await readPlaces(admin, ["id", "google_place_id", "instagram_url", "facebook_url", ...SAVED_KEYS].join(", "), { raw: true })
+  const { data: places, error: placeErr } = await readPlaces(admin, ["id", "state", "google_place_id", "instagram_url", "facebook_url", ...SAVED_KEYS].join(", "), { raw: true })
     .in("id", placeIds);
   if (placeErr) return { ok: false, status: 500, error: `places: ${placeErr.message}` };
   const rows = new Map((places ?? []).map((row) => {
     const record = row as unknown as Record<string, unknown>;
     return [String(record.id), record] as const;
   }));
+  // One unusable id skips alone, with its reason; the rest still start.
+  const unusable: { placeId: string; reason: string; status: number }[] = [];
+  const usableIds: string[] = [];
   for (const id of placeIds) {
     const row = rows.get(id);
-    if (!row) return { ok: false, status: 404, error: "Place not found" };
-    if (!text(row.google_place_id)) {
-      return { ok: false, status: 422, error: "Place has no Google Place ID — nothing to enrich from." };
-    }
+    if (!row) unusable.push({ placeId: id, reason: "Place not found", status: 404 });
+    else if (isPlaceDeleted(row.state)) {
+      unusable.push({ placeId: id, reason: "Place is deleted: never enriched.", status: 409 });
+    } else if (!text(row.google_place_id)) {
+      unusable.push({ placeId: id, reason: "Place has no Google Place ID — nothing to enrich from.", status: 422 });
+    } else usableIds.push(id);
+  }
+  if (usableIds.length === 0) {
+    const first = unusable[0];
+    return { ok: false, status: first.status, error: first.reason };
   }
 
   const { data: owners, error: ownerErr } = await admin
     .from("place_members")
     .select("place_id, expires_at, revoked_at")
-    .in("place_id", placeIds)
+    .in("place_id", usableIds)
     .eq("role", "owner")
     .is("revoked_at", null);
   if (ownerErr) return { ok: false, status: 500, error: `owners: ${ownerErr.message}` };
   const owned = ownedPlaceIds((owners ?? []) as { place_id: string; expires_at: string; revoked_at: string | null }[]);
-  const unowned = placeIds.filter((id) => !owned.has(id));
+  const unowned = usableIds.filter((id) => !owned.has(id));
   if (unowned.length === 0) {
     return { ok: false, status: 409, error: OWNED_NOT_ENRICHED, blocked: "owned" };
   }
@@ -313,7 +357,11 @@ export async function startEnrichment(
   // leaving it out would strand it enriching.
   const claims = splitClaims(unowned, marked.map((row) => row.ok && !!row.row));
   const started = claims.started;
-  const skipped = [...claims.skipped, ...placeIds.filter((id) => owned.has(id))];
+  const skipped = [
+    ...claims.skipped,
+    ...usableIds.filter((id) => owned.has(id)),
+    ...unusable.map((u) => u.placeId),
+  ];
   const failed = marked.find((row) => !row.ok);
   if (failed && !failed.ok && started.length === 0) {
     return { ok: false, status: 500, error: `The place was not marked enriching: ${failed.error}` };
@@ -322,54 +370,59 @@ export async function startEnrichment(
     return { ok: false, status: 409, error: ALREADY_ENRICHING, blocked: "enriching" };
   }
 
-  const { data: stamps, error: stampErr } = await readPlaces(admin, "id, updated_at", { raw: true })
-    .in("id", started);
-  if (stampErr) return { ok: false, status: 500, error: stampErr.message };
-  const updatedAt = new Map((stamps ?? []).map((row) => [row.id as string, (row.updated_at ?? null) as string | null]));
-  const jobs: EnrichJob[] = started.map((id) => {
-    const row = rows.get(id) ?? {};
-    const saved: Record<string, unknown> = {};
-    for (const column of SAVED_KEYS) saved[column] = row[column] ?? null;
-    const scoutInput = scoutInputFor(saved);
+  // From here every exit that is not a started run gives the claims back.
+  let handedOver = false;
+  try {
+    const { data: stamps, error: stampErr } = await readPlaces(admin, "id, updated_at", { raw: true })
+      .in("id", started);
+    if (stampErr) return { ok: false, status: 500, error: stampErr.message };
+    const updatedAt = new Map((stamps ?? []).map((row) => [row.id as string, (row.updated_at ?? null) as string | null]));
+    const jobs: EnrichJob[] = started.map((id) => {
+      const row = rows.get(id) ?? {};
+      const saved: Record<string, unknown> = {};
+      for (const column of SAVED_KEYS) saved[column] = row[column] ?? null;
+      const scoutInput = scoutInputFor(saved);
+      return {
+        placeId: id,
+        googlePlaceId: text(row.google_place_id),
+        knobs,
+        baseUpdatedAt: updatedAt.get(id) ?? null,
+        trigger: opts.trigger ?? "manual",
+        ...(scoutInput ? { scoutInput } : {}),
+        savedInstagramUrl: text(row.instagram_url) || null,
+        savedFacebookUrl: text(row.facebook_url) || null,
+      };
+    });
+    const run = enrichmentRun(jobs);
+    const res = await (opts.fetchImpl ?? fetch)(RENDER_TASK_RUNS, {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(run),
+      signal: AbortSignal.timeout(VENDOR_TIMEOUT_MS),
+    });
+    if (!res.ok) {
+      const detail = await res.text();
+      return {
+        ok: false,
+        status: 502,
+        error: detail.slice(0, 300) || `Render did not start the run (${res.status})`,
+      };
+    }
+    handedOver = true;
     return {
-      placeId: id,
-      googlePlaceId: text(row.google_place_id),
-      knobs,
-      baseUpdatedAt: updatedAt.get(id) ?? null,
-      trigger: opts.trigger ?? "manual",
-      ...(scoutInput ? { scoutInput } : {}),
-      savedInstagramUrl: text(row.instagram_url) || null,
-      savedFacebookUrl: text(row.facebook_url) || null,
+      ok: true,
+      task: run.task,
+      started,
+      skipped,
+      skippedWhy: unusable.map(({ placeId, reason }) => ({ placeId, reason })),
     };
-  });
-  const run = enrichmentRun(jobs);
-  const res = await (opts.fetchImpl ?? fetch)(RENDER_TASK_RUNS, {
-    method: "POST",
-    headers: {
-      Accept: "application/json",
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(run),
-  });
-  if (!res.ok) {
-    const detail = await res.text();
-    // content_state lives on places, enriched_at on place_enrichment: the
-    // shared reader carries both.
-    await Promise.all(started.map(async (id) => {
-      const { data, error } = await readPlaces(admin, "content_state, enriched_at")
-        .eq("id", id)
-        .maybeSingle();
-      if (error || !data) return;
-      const next = contentStateAfterRefusal(data as { content_state: unknown; enriched_at: unknown });
-      if (!next) return;
-      await writePlace(admin, { mode: "update", id, patch: { content_state: next } });
-    }));
-    return {
-      ok: false,
-      status: 502,
-      error: detail.slice(0, 300) || `Render did not start the run (${res.status})`,
-    };
+  } catch (err) {
+    return { ok: false, status: 502, error: `Render did not start the run: ${err instanceof Error ? err.message : String(err)}` };
+  } finally {
+    if (!handedOver) await releaseClaims(admin, started);
   }
-  return { ok: true, task: run.task, started, skipped };
 }

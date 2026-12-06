@@ -17,7 +17,7 @@ import { withoutFoundFlags } from "../places/profile-patch-found.ts";
 import { galleryFromPatch, patchWithoutGallery } from "./photos.ts";
 import { closedListingPatch, contentStateAfterStop, enrichmentStop } from "./stop.ts";
 import { enrichStepOutcomes } from "./steps.ts";
-import { readRunCost, recordRunCost } from "./run-cost.ts";
+import { readRunCost, recordRunCost, succeededRunRecorded } from "./run-cost.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { embedStoredPresentation } from "../places/place-embeddings.ts";
 
@@ -31,13 +31,16 @@ export async function writeEnrichment(
   if (stop.kind === "invalid") return json({ ok: false, error: stop.error }, 400);
   if (stop.kind === "stop") {
     // A failed run still paid; a closed listing stopped before the paid steps.
-    await recordRunCost(
-      admin,
-      stop.placeId,
-      runCost,
-      stop.closed ? "abandoned" : "failed",
-      stop.closed ? "Google reports the place permanently closed" : "The Render task failed",
-    );
+    // A run whose commit landed (the response was lost) is already recorded.
+    if (!await succeededRunRecorded(admin, stop.placeId, runCost)) {
+      await recordRunCost(
+        admin,
+        stop.placeId,
+        runCost,
+        stop.closed ? "abandoned" : "failed",
+        stop.closed ? "Google reports the place permanently closed" : "The Render task failed",
+      );
+    }
     if (stop.closed) {
       // Recorded first, so the fact stays queryable whatever the clear does.
       const recorded = await writePlace(admin, {
