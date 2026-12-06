@@ -203,8 +203,8 @@ const DISPATCH: Record<string, string[]> = {
   // PERSONAL, SCRUBBED and NULLED (MESITA-6169)
   "_shared/consumers/delete-history-free.ts": [
     "saved_locations", "consumer_calendar_feeds", "consumer_notifications", "consumer_push_tokens", "consumer_instagram",
-    "consumer_instagram_claims", "share_codes", "share_signups", "app_feedback", "pay_codes", "place_activity", "place_events",
-    "place_shares", "place_reports", "place_requests", "place_creation_attempts", "place_verification_codes",
+    "consumer_instagram_claims", "share_codes", "share_signups", "pay_codes", "place_activity", "place_events",
+    "place_shares", "place_requests", "place_creation_attempts", "place_verification_codes",
     "place_verification_sends", "social_blocks", "social_reports", "business_search_attempts", "consumer_stripe_customers",
     "reservations", "place_verification_requests", "consumer_analytics_events", "place_open_events",
   ],
@@ -293,9 +293,6 @@ const ONE_WRITER: Record<string, string> = {
   social_blocks: "consumer-person-block/index.ts",
   consumer_instagram_claims: "_shared/social/instagram-claim-actions.ts",
   social_reports: "consumer-person-report/index.ts",
-  // MESITA-6254: the guest feedback features left; only a closed account's rows are deleted here until the tables go.
-  place_reports: "_shared/consumers/delete-history-free.ts",
-  app_feedback: "_shared/consumers/delete-history-free.ts",
   place_activity: "_shared/social/activity-record.ts",
   place_events: "_shared/social/activity-record.ts",
   consumer_analytics_events: "consumer-event-track/index.ts",
