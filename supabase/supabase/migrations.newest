@@ -5,4 +5,4 @@
 # file conflicts and GitHub refuses the merge. Then: take main in, re-timestamp
 # your migration to a version later than the one main names here if it is not
 # later already, and put your file name on the line.
-20270126102200_catalog_comments_and_lone_admin_revoke.sql
+20270126102300_db_cron_money_hardening.sql

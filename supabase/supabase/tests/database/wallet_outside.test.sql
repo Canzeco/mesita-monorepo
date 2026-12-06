@@ -9,7 +9,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(23);
+select plan(14);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a3544');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a3544');
@@ -35,10 +35,8 @@ select has_column('public', 'wallet_payments', 'confirmed_by', 'payments record 
 
 select ok(
   not has_function_privilege('authenticated', 'public.wallet_open_outside(uuid, uuid, integer, integer, integer, text, boolean, uuid, text, text, timestamptz)', 'EXECUTE')
-    and not has_function_privilege('anon', 'public.wallet_confirm_outside(uuid, timestamptz)', 'EXECUTE')
-    and not has_function_privilege('authenticated', 'public.wallet_confirm_outside(uuid, timestamptz)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.wallet_expire_outside(timestamptz)', 'EXECUTE'),
-  'client roles cannot open, confirm or expire an outside bill'
+  'client roles cannot open or expire an outside bill'
 );
 
 select throws_ok(
@@ -97,45 +95,9 @@ select is(
   'the Stripe cron never takes an outside bill'
 );
 
--- ━━━ The waiter's Received ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-select is(
-  wallet_confirm_outside((select id from probe))->>'outcome',
-  'paid',
-  'Received pays the outside bill'
-);
-
-select is(
-  (select confirmed_by from public.wallet_payments where id = (select id from probe)),
-  'waiter',
-  'the bill names the waiter as its confirmer'
-);
-
-select is(
-  (select array_agg(kind || ':' || amount_cents order by amount_cents) from public.wallet_entries
-    where payment_id = (select id from probe)),
-  array['spend:-22000'],
-  'the hold became the spend, and nothing else is written'
-);
-
-select is(
-  (select row(available_cents, pending_cents, held_cents)::text
-     from wallet_balance('00000000-0000-4000-8000-0000000a3544', '00000000-0000-4000-8000-000000013544', 'mxn', false)),
-  '(0,0,0)',
-  'the credit is spent and the hold released'
-);
-
-select is(
-  wallet_confirm_outside((select id from probe))->>'outcome',
-  'already_paid',
-  'a second Received answers already_paid'
-);
-
-select is(
-  (select count(*)::int from public.wallet_entries where payment_id = (select id from probe)),
-  1,
-  'and writes nothing'
-);
+-- The waiter's Received is pay_bill_receive (MESITA-6200 dropped the unused
+-- wallet_confirm_outside).
+select hasnt_function('public', 'wallet_confirm_outside', 'the unused confirm function is gone');
 
 -- ━━━ Nobody confirms ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -146,18 +108,6 @@ values ('00000000-0000-4000-8000-000000103544', '00000000-0000-4000-8000-0000000
        ('00000000-0000-4000-8000-000000113544', '00000000-0000-4000-8000-0000000a3544', '00000000-0000-4000-8000-000000013544',
         10000, 0, 10000, 'mxn', 'open', now() - interval '1 minute');
 
-select is(
-  wallet_confirm_outside('00000000-0000-4000-8000-000000103544')->>'code',
-  'expired',
-  'a Received after the expiry is refused'
-);
-
-select is(
-  (select count(*)::int from public.wallet_entries where payment_id = '00000000-0000-4000-8000-000000103544'),
-  0,
-  'and nothing is born'
-);
-
 -- Two statements: a check in the same statement would read the row before
 -- the function's update.
 select ok(wallet_expire_outside() >= 1, 'the sweep expires outside bills past their expiry');
@@ -166,14 +116,6 @@ select is(
   (select status from public.wallet_payments where id = '00000000-0000-4000-8000-000000113544'),
   'expired',
   'an outside bill nobody confirmed closes expired'
-);
-
--- MESITA-3545: a bill the sweep closed is a timeout (expired), not a
--- guest's cancel (closed).
-select is(
-  wallet_confirm_outside('00000000-0000-4000-8000-000000113544')->>'code',
-  'expired',
-  'a bill that timed out cannot be confirmed'
 );
 
 -- ━━━ Every paid row names its confirmer ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -186,12 +128,6 @@ select is(
   (select confirmed_by from public.wallet_payments where id = '00000000-0000-4000-8000-000000123544'),
   'credit',
   'a credit-only payment is confirmed by the ledger itself'
-);
-
-select is(
-  wallet_confirm_outside('00000000-0000-4000-8000-000000123544')->>'code',
-  'not_outside',
-  'Received only confirms an outside bill'
 );
 
 select * from finish();
