@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Shield } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
@@ -9,9 +8,9 @@ import { Button, OVERLAY_SURFACE_CLASS } from "@/components/admin-ui";
 
 // Admin shell layout. Two gates, in order:
 //
-//   1. Signed-in via Supabase (Google OAuth). The middleware bounces
+//   1. Signed-in via Supabase (Google OAuth). The proxy bounces
 //      anonymous users to /.
-//   2. The signed-in email is in public.super_admins. auth-get-identity
+//   2. The signed-in email is in public.super_admins. admin-identity-get
 //      does the lookup.
 //      Non-allowlisted operators get a polite "not authorised" empty state —
 //      the EFs themselves also re-check, so even if someone bypassed this
@@ -41,30 +40,25 @@ export default async function AppLayout({
   if (!user) redirect("/");
 
   if (!whoami.ok) {
+    // The raw error stays in the server log: this card is shown before the
+    // super-admin check, so any signed-in account would read it.
+    console.error("admin-identity-get failed:", whoami.error);
     return (
       <AccessDenied title="Could not verify access">
         Signed in as{" "}
         <span className="text-foreground font-semibold">
           {user.email ?? "(no email)"}
         </span>
-        , but the admin identity check failed: {whoami.error}
+        , but the admin identity check failed. Try again.
       </AccessDenied>
     );
   }
 
   if (!whoami.data.isSuperAdmin) {
+    // Sign out is the only way out: a link to / would land on this card again
+    // while the session lives.
     return (
-      <AccessDenied
-        title="Not authorised"
-        footer={
-          <p className="text-muted-foreground type-label">
-            Trying to sign in as someone else?{" "}
-            <Link href="/" className="font-semibold underline">
-              Back to sign-in
-            </Link>
-          </p>
-        }
-      >
+      <AccessDenied title="Not authorised">
         You&apos;re signed in as{" "}
         <span className="text-foreground font-semibold">
           {user.email ?? "(no email)"}
@@ -81,11 +75,9 @@ export default async function AppLayout({
 function AccessDenied({
   title,
   children,
-  footer,
 }: {
   title: string;
   children: React.ReactNode;
-  footer?: React.ReactNode;
 }) {
   return (
     <div className="bg-hero flex min-h-dvh items-center justify-center px-4">
@@ -106,7 +98,6 @@ function AccessDenied({
             Sign out
           </Button>
         </form>
-        {footer}
       </div>
     </div>
   );
