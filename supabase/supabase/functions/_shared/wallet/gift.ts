@@ -1,13 +1,16 @@
 // Sending credit to a friend (MESITA-3292).
 //
 // A guest picks an amount of their spendable credit at one place; the
-// credit leaves their balance at once and they get a one-time link
-// (<consumer origin>/wallet/gift/<token>). A signed-in friend who opens it
-// takes the credit at the same place; until then the sender can take it
-// back. The token is a proof-shaped 128-bit token and gates money, so it is
-// stored hashed (like the waiter's charge token, MESITA-3306): the sender
-// sees the link once, and a lost link is taken back and sent again.
+// credit leaves their balance at once and they get a link
+// (<consumer origin>/g/<key>). A signed-in friend who opens it takes the
+// credit at the same place; until then the sender can take it back. The key
+// is 6 characters (MESITA-4390) and gates money, so wallet_gifts keeps it
+// only as an HMAC-SHA-256 under a server-only secret (hmacGiftToken, in
+// gift-seal.ts): a copy of the database alone cannot brute-force an open
+// gift. The key is also kept sealed (gift-seal.ts) so the sender can see
+// the link again; wrong keys are capped by GIFT_MISS_CAP.
 
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { isProofToken } from "../bills/proof.ts";
 import { isUuid } from "../places/place-id.ts";
 import { MAX_PAYMENT_INPUT_CENTS } from "./money.ts";
@@ -50,12 +53,34 @@ export const GIFT_CODE_DRAWS = 5;
 export const GIFT_MISS_CAP = { guest: 10, preview: 300 } as const;
 
 // A gift is a link only (MESITA-4223): MESITA-3737's 12-digit code is no
-// longer minted or accepted. wallet_gifts.code_hash stays in the database,
-// unused; wallet_claim_gift_code was dropped (MESITA-5347).
+// longer minted or accepted. wallet_gifts.code_hash stays in the database
+// for the audit of past codes, never written again; wallet_claim_gift_code
+// was dropped (MESITA-5347).
 
-export async function hashGiftToken(token: string): Promise<string> {
+/** The unsalted SHA-256 every key was stored under before MESITA-6198. A
+ *  row still under it is found by it once and moved to the HMAC
+ *  (upgradeLegacyGiftHash); no new gift is ever stored under it. */
+export async function legacyGiftHash(token: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`gift-token:${token}`));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Moves the gift stored under the legacy SHA-256 of `token` onto its HMAC
+ *  `tokenHash`; true when a row moved. Run when a key is not found, so an
+ *  old open gift is rehashed the first time it is looked at or taken, and
+ *  never found by the weaker hash again. A failed write is logged and reads
+ *  as not moved. */
+export async function upgradeLegacyGiftHash(admin: SupabaseClient, token: string, tokenHash: string): Promise<boolean> {
+  const { data, error } = await admin
+    .from("wallet_gifts")
+    .update({ token_hash: tokenHash })
+    .eq("token_hash", await legacyGiftHash(token))
+    .select("id");
+  if (error) {
+    console.error("[gift] rehash:", error.message);
+    return false;
+  }
+  return Array.isArray(data) && data.length > 0;
 }
 
 export type SendInput = { placeId: string; amountCents: number; requestId: string };
@@ -134,20 +159,28 @@ export function giftPreview(row: GiftRow | null, livemode: boolean): GiftPreview
 // ─── The wrong-key cap (MESITA-4390) ────────────────────────────────
 type GuardClient = { rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }> };
 
-/** Is the bucket under its cap? A failed read lets the lookup through: the
- *  cap guards guessing, it never blocks a real link on a database blip. */
-export async function giftGuardOpen(admin: GuardClient, bucket: string, max: number): Promise<boolean> {
-  const { data, error } = await admin.rpc("wallet_gift_link_guard", { p_bucket: bucket, p_max: max, p_miss: false });
+/** What the cap says about one attempt. `down` is a guard that could not
+ *  answer: the lookup is NOT made then (MESITA-6198: the cap guards guessing,
+ *  so a failed read fails closed; the lookup would need the same database). */
+export type GuardVerdict = "open" | "capped" | "down";
+
+/** Counts this attempt in the bucket and checks its cap in ONE call, before
+ *  the lookup (wallet_gift_link_guard, under the bucket's lock): parallel
+ *  guesses cannot all pass a check made before any of them is recorded. A
+ *  key that turns out to be a real link is given back with giftGuardHit. */
+export async function giftGuardAttempt(admin: GuardClient, bucket: string, max: number): Promise<GuardVerdict> {
+  const { data, error } = await admin.rpc("wallet_gift_link_guard", { p_bucket: bucket, p_max: max, p_miss: true });
   if (error) {
-    console.error("[gift] guard read:", error.message);
-    return true;
+    console.error("[gift] guard attempt:", error.message);
+    return "down";
   }
-  // An unreadable answer lets the link through, as a failed read does.
-  return data === null || data === undefined || readOutcome(data).ok;
+  if (data === null || data === undefined) return "down";
+  return readOutcome(data).ok ? "open" : "capped";
 }
 
-/** Record one wrong key in the bucket. Best effort. */
-export async function giftGuardMiss(admin: GuardClient, bucket: string): Promise<void> {
-  const { error } = await admin.rpc("wallet_gift_link_guard", { p_bucket: bucket, p_max: 0, p_miss: true });
-  if (error) console.error("[gift] guard miss:", error.message);
+/** The key was a real link: take its attempt back, so only wrong keys count.
+ *  Best effort (a failure costs the guest one attempt of the hour). */
+export async function giftGuardHit(admin: GuardClient, bucket: string): Promise<void> {
+  const { error } = await admin.rpc("wallet_gift_link_guard", { p_bucket: bucket, p_max: 0, p_hit: true });
+  if (error) console.error("[gift] guard hit:", error.message);
 }

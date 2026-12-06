@@ -3,8 +3,8 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
-import { GIFT_CODE_DRAWS, GIFT_MAX_OPEN, giftRefusalStatus, hashGiftToken, mintGiftToken, type SendInput } from "./gift.ts";
-import { sealGiftToken } from "./gift-seal.ts";
+import { GIFT_CODE_DRAWS, GIFT_MAX_OPEN, giftRefusalStatus, mintGiftToken, type SendInput } from "./gift.ts";
+import { hmacGiftToken, sealGiftToken } from "./gift-seal.ts";
 import { MONEY_CURRENCY } from "./money.ts";
 import { readMoneyConfig, sendingOn } from "./money-config.ts";
 import { readVoucherPlace } from "./wallet.ts";
@@ -26,7 +26,8 @@ export async function sendCredit(
 
   const placeRes = await readVoucherPlace(admin, input.placeId);
   if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
-  if (!placeRes.place) return json({ ok: false, code: "gone", error: "That place isn't here" }, 404);
+  // Its own refusal (MESITA-6198): "gone" on a link reads "That link isn't here".
+  if (!placeRes.place) return json({ ok: false, code: "place_gone", error: "That place isn't here" }, 404);
   const currency = String(placeRes.place.currency ?? MONEY_CURRENCY).toLowerCase();
 
   // A short key is drawn at random; one any gift ever had is refused
@@ -43,7 +44,7 @@ export async function sendCredit(
       p_currency: currency,
       p_livemode: livemode,
       p_request_id: input.requestId,
-      p_token_hash: await hashGiftToken(token),
+      p_token_hash: await hmacGiftToken(token, env.serviceKey),
       p_max_open: GIFT_MAX_OPEN,
       p_token_sealed: await sealGiftToken(token, env.serviceKey),
     }));

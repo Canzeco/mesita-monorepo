@@ -4,7 +4,8 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { anonClient, type EFEnv } from "../core/auth.ts";
-import { GIFT_MISS_CAP, giftGuardMiss, giftGuardOpen, giftPreview, type GiftRow, hashGiftToken } from "./gift.ts";
+import { GIFT_MISS_CAP, giftGuardAttempt, giftGuardHit, giftPreview, type GiftRow, upgradeLegacyGiftHash } from "./gift.ts";
+import { hmacGiftToken } from "./gift-seal.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readPlaces } from "../places/place-read.ts";
 
@@ -20,17 +21,25 @@ export async function previewGift(env: EFEnv, admin: SupabaseClient, token: stri
   // wrong keys in an hour, the preview answers nothing for anyone (a link
   // then unfurls as the Mesita card; taking it still works signed in).
   const gone = () => noStore(json({ ok: false, code: "gone", error: "That link isn't here." }, 404));
-  if (!(await giftGuardOpen(admin, "preview", GIFT_MISS_CAP.preview))) return gone();
+  // The attempt is counted with the cap check in one call, before the
+  // lookup; a real link gives its attempt back. A guard that cannot answer
+  // shows nothing (MESITA-6198).
+  if ((await giftGuardAttempt(admin, "preview", GIFT_MISS_CAP.preview)) !== "open") return gone();
 
-  const { data, error } = await admin
-    .from("wallet_gifts")
-    .select("place_id, amount_cents, currency, status, livemode, sender_id")
-    .eq("token_hash", await hashGiftToken(token))
-    .maybeSingle();
+  const tokenHash = await hmacGiftToken(token, env.serviceKey);
+  const read = () =>
+    admin
+      .from("wallet_gifts")
+      .select("place_id, amount_cents, currency, status, livemode, sender_id")
+      .eq("token_hash", tokenHash)
+      .maybeSingle();
+  let { data, error } = await read();
+  // A key stored under the old SHA-256 is moved to its HMAC once, then read.
+  if (!error && !data && await upgradeLegacyGiftHash(admin, token, tokenHash)) ({ data, error } = await read());
   if (error) return json({ ok: false, error: `gift: ${error.message}` }, 500);
 
   const row = data as GiftRow | null;
-  if (!row) await giftGuardMiss(admin, "preview");
+  if (row) await giftGuardHit(admin, "preview");
   const preview = giftPreview(row, paymentsLivemode());
   if (!row || !preview) return gone();
 

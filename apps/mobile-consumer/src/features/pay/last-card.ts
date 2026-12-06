@@ -18,9 +18,8 @@ export function writeLastCard(cardId: string): Promise<void> {
   return plain.set(LAST_CARD, cardId).catch(() => undefined);
 }
 
-/** The default card among the usable ones: the remembered one, else the one
- *  in use, else the first. Null when no card is usable. */
-export function defaultCardId(cards: { id: string; inUse: boolean }[], remembered: string | null): string | null {
+/** The default card among the usable ones: the remembered one, else the first. Null when no card is usable. */
+export function defaultCardId(cards: { id: string }[], remembered: string | null): string | null {
   if (remembered && cards.some((card) => card.id === remembered)) return remembered;
-  return (cards.find((card) => card.inUse) ?? cards[0])?.id ?? null;
+  return cards[0]?.id ?? null;
 }

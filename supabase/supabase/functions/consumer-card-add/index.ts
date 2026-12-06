@@ -47,7 +47,7 @@ serveJson("consumer-card-add", async (req) => {
   const stripe = stripeClient(key);
   try {
     const customer = await ensureCustomer(admin, stripe, userId, user.email ?? null, livemode);
-    const check = addCardCheck((await listCards(stripe, customer, new Set())).length);
+    const check = addCardCheck((await listCards(stripe, customer)).length);
     if (!check.ok) return json(check, check.status);
     const si = await stripe("POST", "setup_intents", cardSetupIntentParams({ customer, consumerId: userId }));
     const secret = typeof si.client_secret === "string" ? si.client_secret : null;

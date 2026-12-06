@@ -9,8 +9,9 @@
 // for every place. The place's own columns (place_cashback_settings) are
 // parked, never read: per-place numbers come back by pointing these readers
 // at them again. The rate lives in `returning_bps` and a new bill's line is
-// "returning" (a renamed key resets live config); `welcome_bps` stays 0 so
-// old readers parse. VIP is deleted (MESITA-5455): its two rate columns are
+// "returning" (a renamed key resets live config); the retired `welcome_bps`
+// column is dropped, and the one wire shape that still carries it
+// (placeCashbackFor) writes a literal 0 so old readers parse. VIP is deleted (MESITA-5455): its two rate columns are
 // neither read nor written here. Loyalty Cards (the Offers switch) is
 // the only off: a rate is never 0. Earned on the part not paid with credit
 // (never the tip), Pending 1 hour, only where Loyalty Cards is On, at most
@@ -50,8 +51,6 @@ export const CASHBACK_CAP_CENTS = 100_000;
 export type CashbackLine = "welcome" | "returning";
 
 export type CashbackRates = {
-  /** Retired (MESITA-5124): always 0; kept so old readers still parse. */
-  welcome_bps: number;
   /** The one Cashback rate, every bill (MESITA-5124). */
   returning_bps: number;
   /** The bonus each voucher gives, in basis points of its price: the
@@ -85,12 +84,11 @@ export function voucherBonusFrom(r: Partial<Pick<CashbackRates, VoucherBonusFiel
 }
 
 /** The columns every rates read selects. */
-export const CASHBACK_RATE_COLUMNS = "welcome_bps, returning_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps, welcome_bonus_bps";
+export const CASHBACK_RATE_COLUMNS = "returning_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps, welcome_bonus_bps";
 
 /** The last fallback: cashback_defaults' seed (the package, MESITA-5134),
  *  read when the row is missing. */
 export const CASHBACK_DEFAULTS: CashbackRates = {
-  welcome_bps: 0,
   returning_bps: OFFER_PACKAGE.returning_bps,
   welcome_bonus_bps: OFFER_PACKAGE.welcome_bonus_bps,
   small_bonus_bps: OFFER_PACKAGE.small_bonus_bps,
@@ -134,14 +132,13 @@ export function packageRuleBroken(p: PackageRates): string | null {
 /** Admin's package save (admin-cashback-defaults-save, MESITA-5134):
  *  the five numbers, each optional (absent keeps `saved`'s), checked whole
  *  against the ceilings and the ladder; `invalid_package` names the rule.
- *  Welcome's cashback is written 0; an older console's welcome_bps,
- *  cap_cents, story_reward_cents, visit_mechanism or VIP rates
+ *  An older console's welcome_bps, cap_cents, story_reward_cents, visit_mechanism or VIP rates
  *  (MESITA-5455: the VIP columns are never written) are ignored. Pure. */
 export function readCashbackInput(
   body: Record<string, unknown>,
   saved?: Partial<PackageRates> | null,
 ):
-  | { ok: true; rates: PackageRates & Pick<CashbackRates, "welcome_bps"> }
+  | { ok: true; rates: PackageRates }
   | { ok: false; code: "invalid_package"; error: string } {
   const merged = {} as PackageRates;
   for (const f of PACKAGE_FIELDS) {
@@ -151,7 +148,7 @@ export function readCashbackInput(
   }
   const broken = packageRuleBroken(merged);
   if (broken) return { ok: false, code: "invalid_package", error: broken };
-  return { ok: true, rates: { ...merged, welcome_bps: 0 } };
+  return { ok: true, rates: merged };
 }
 
 /** The line a new bill falls in (MESITA-5124, one line): always
@@ -396,11 +393,13 @@ export async function readCashbackRatesMany(admin: SupabaseClient, placeIds: str
 export async function placeCashbackFor(
   admin: SupabaseClient,
   args: { placeId: string; consumerId: string | null; livemode: boolean; loyaltyCards: boolean; who: string },
-): Promise<(CashbackRates & { line: CashbackLine | null }) | null> {
+): Promise<(CashbackRates & { welcome_bps: 0; line: CashbackLine | null }) | null> {
   try {
     const rates = await readCashbackRates(admin, args.placeId);
     if (!args.loyaltyCards) return null;
-    return { ...rates, line: args.consumerId ? cashbackLine() : null };
+    // welcome_bps: the place screens parse it (place-profile's PlaceMoney);
+    // the column is gone, so the wire says 0 as it always has.
+    return { ...rates, welcome_bps: 0, line: args.consumerId ? cashbackLine() : null };
   } catch (err) {
     console.error(`[${args.who}] cashback`, err instanceof Error ? err.message : String(err));
     return null;

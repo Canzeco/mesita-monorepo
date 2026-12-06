@@ -1,5 +1,4 @@
-// MESITA-3523: a remove trusts no payment method id from the browser, and a
-// card Premier renews with is never detached from under it.
+// MESITA-3523: a remove trusts no payment method id from the browser.
 import { assertEquals } from "jsr:@std/assert@1";
 import { addCardCheck, cardSetupIntentParams, MAX_CARDS, payMethodOf, removeCheck } from "./cards.ts";
 

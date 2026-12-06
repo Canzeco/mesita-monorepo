@@ -504,6 +504,21 @@ Deno.test("account.updated out of order: the newer event writes the snapshot, an
   assertEquals(fake.ops.filter((o) => o.table === "place_payment_accounts" && o.kind === "update").length, 1);
 });
 
+Deno.test("account.updated in the same second as the last one is not dropped: Stripe's account now is applied", async () => {
+  const fake = fakeAdmin({ table: accountTable(true, 2_000) });
+  const calls: string[] = [];
+  const stripe: StripeCall = (m, path) => {
+    calls.push(`${m} ${path}`);
+    return Promise.resolve({ id: ACCT, charges_enabled: false, details_submitted: true, payouts_enabled: false, country: "MX", requirements: { currently_due: ["x"] } });
+  };
+  // The event itself says nothing was submitted: the snapshot read now wins.
+  const r = await handleConnectEvent({ admin: fake.client, stripe, livemode: false }, event("account.updated", { id: ACCT, charges_enabled: false, details_submitted: false }, { created: 2_000 }));
+  assertEquals(r.body.outcome, "account_updated");
+  assertEquals(calls, [`GET accounts/${ACCT}`]);
+  const upd = fake.ops.find((o) => o.table === "place_payment_accounts" && o.kind === "update");
+  assertEquals((upd?.payload as Record<string, unknown>).requirements_due, ["x"]);
+});
+
 Deno.test("an event type outside the handled ones is acknowledged and ignored", async () => {
   const fake = fakeAdmin({ table: accountTable(true) });
   const r = await handleConnectEvent({ admin: fake.client, stripe: noStripe, livemode: false }, event("charge.dispute.funds_withdrawn", {}));

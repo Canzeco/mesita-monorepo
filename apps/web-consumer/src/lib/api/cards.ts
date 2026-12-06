@@ -14,8 +14,6 @@ export type SavedCard = {
   last4: string;
   exp_month: number;
   exp_year: number;
-  /** A Premier plan renews with it: Remove is refused. */
-  in_use: boolean;
 };
 
 /** How many cards a guest may save: three since MESITA-4590 (one under

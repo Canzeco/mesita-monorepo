@@ -8,12 +8,10 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 Deno.test("cashback: one line — every bill is Returning; Welcome earns nothing new (MESITA-5124)", () => {
   assertEquals(cashbackLine(), "returning");
-  // A row still holding an old Welcome rate pays nothing on it.
-  const rates = { ...CASHBACK_DEFAULTS, welcome_bps: 1000, returning_bps: 500 };
+    const rates = { ...CASHBACK_DEFAULTS, returning_bps: 500 };
   assertEquals(cashbackCents(rates, "returning", 10000), 500);
   assertEquals(cashbackCents(rates, "welcome", 10000), 0);
   assertEquals(maxCashbackBps(rates), 500);
-  assertEquals(CASHBACK_DEFAULTS.welcome_bps, 0);
 });
 
 const PKG = { returning_bps: 500, welcome_bonus_bps: 5000, small_bonus_bps: 1000, medium_bonus_bps: 1500, big_bonus_bps: 5000 };
@@ -26,7 +24,7 @@ Deno.test("the package's fallback is the seed: cashback 5%, Welcome 50, Small 10
 
 Deno.test("package save: the whole package saves; a missing number keeps the saved one; Welcome's cashback writes 0, VIP rates are ignored (MESITA-5134, MESITA-5455)", () => {
   const r = readCashbackInput({ ...PKG, welcome_bps: 1000, cap_cents: 20000, visit_mechanism: "cashback", story_reward_cents: 2000 });
-  assertEquals(r.ok && r.rates, { ...PKG, welcome_bps: 0 });
+  assertEquals(r.ok && r.rates, PKG);
   const partial = readCashbackInput({ big_bonus_bps: 4000 }, PKG);
   assertEquals(partial.ok && partial.rates.big_bonus_bps, 4000);
   assertEquals(partial.ok && partial.rates.medium_bonus_bps, 1500);
@@ -34,7 +32,7 @@ Deno.test("package save: the whole package saves; a missing number keeps the sav
   assertEquals(readCashbackInput({}).ok, true);
   // An older console's VIP rates are ignored and never written.
   const old = readCashbackInput({ ...PKG, returning_vip_bps: 2000, welcome_vip_bps: 0 });
-  assertEquals(old.ok && old.rates, { ...PKG, welcome_bps: 0 });
+  assertEquals(old.ok && old.rates, PKG);
   assertEquals(readCashbackInput({ ...PKG, small_bonus_bps: "1000" }).ok, false);
 });
 

@@ -253,6 +253,7 @@ const GIFT_REFUSAL: Record<string, string> = catalogMap({
   insufficient: "pay.giftRefusal.insufficient",
   too_many_open: "pay.giftRefusal.too_many_open",
   gone: "pay.giftRefusal.giftGone",
+  place_gone: "pay.giftRefusal.place_gone",
   claimed: "pay.giftRefusal.claimed",
   taken_back: "pay.giftRefusal.alreadyBack",
 });

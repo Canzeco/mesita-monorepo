@@ -11,6 +11,13 @@
 // gifts can only be taken back, as before.
 //
 // Sealed form: "v1." + base64url(12-byte IV ‖ ciphertext+tag).
+//
+// The same secret keys the claim hash (MESITA-6198): wallet_gifts.token_hash
+// is HMAC-SHA-256 of the key under a second HKDF-derived key, so a copy of
+// the database cannot brute-force the 62^6 keys of the open gifts. If the
+// service-role secret rotates, open gifts can no longer be found by their
+// link (their senders take them back); that is the cost of a hash only the
+// Edge Functions can compute.
 
 const INFO = new TextEncoder().encode("mesita gift-token seal v1");
 const SALT = new TextEncoder().encode("mesita-gift-token");
@@ -33,6 +40,34 @@ function sealKey(secret: string): Promise<CryptoKey> {
     keys.set(secret, key);
   }
   return key;
+}
+
+const HASH_INFO = new TextEncoder().encode("mesita gift-token hash v1");
+const hashKeys = new Map<string, Promise<CryptoKey>>();
+
+function hashKey(secret: string): Promise<CryptoKey> {
+  let key = hashKeys.get(secret);
+  if (!key) {
+    key = (async () => {
+      const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), "HKDF", false, ["deriveKey"]);
+      return crypto.subtle.deriveKey(
+        { name: "HKDF", hash: "SHA-256", salt: SALT, info: HASH_INFO },
+        base,
+        { name: "HMAC", hash: "SHA-256", length: 256 },
+        false,
+        ["sign"],
+      );
+    })();
+    hashKeys.set(secret, key);
+  }
+  return key;
+}
+
+/** What wallet_gifts.token_hash holds for a link's key: lowercase hex
+ *  HMAC-SHA-256 under a key derived from `secret`. */
+export async function hmacGiftToken(token: string, secret: string): Promise<string> {
+  const mac = await crypto.subtle.sign("HMAC", await hashKey(secret), new TextEncoder().encode(`gift-token:${token}`));
+  return [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 function toB64url(bytes: Uint8Array): string {

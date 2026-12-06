@@ -113,12 +113,12 @@ Deno.test("cash received tells the bill row's own id; a second tap tells nothing
 
 Deno.test("a credit link claimed tells its place once; a second tap tells no one", async () => {
   const took = stubbed({ rpcs: { wallet_claim_gift: { ok: true, outcome: "claimed", gift_id: ROW, place_id: PLACE } } });
-  const res = await claimCredit(took.admin, GUEST, { token: "ABC123", look: false, livemode: false });
+  const res = await claimCredit(took.admin, { serviceKey: "service-key-for-the-test" }, GUEST, { token: "ABC123", look: false, livemode: false });
   assertEquals(res.status, 200);
   assertEquals(took.toPlace(), [place(PLACE, { kind: "gift", id: ROW })]);
 
   const again = stubbed({ rpcs: { wallet_claim_gift: { ok: true, outcome: "already_claimed", gift_id: ROW, place_id: PLACE } } });
-  await claimCredit(again.admin, GUEST, { token: "ABC123", look: false, livemode: false });
+  await claimCredit(again.admin, { serviceKey: "service-key-for-the-test" }, GUEST, { token: "ABC123", look: false, livemode: false });
   assertEquals(again.sent().length, 0);
 });
 

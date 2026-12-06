@@ -6,7 +6,7 @@ import type { SavedCard } from "@/lib/api/cards";
 // charges, so a wrong answer is a wrong charge.
 describe("The default way to pay", () => {
   const now = new Date("2026-11-21T12:00:00Z");
-  const card = (id: string, exp_year = 2030, exp_month = 8): SavedCard => ({ id, brand: "visa", last4: id.slice(-4), exp_month, exp_year, in_use: false });
+  const card = (id: string, exp_year = 2030, exp_month = 8): SavedCard => ({ id, brand: "visa", last4: id.slice(-4), exp_month, exp_year });
   const a = card("pm_aaaa");
   const b = card("pm_bbbb");
   const old = card("pm_old0", 2025, 1);
@@ -55,7 +55,7 @@ describe("Method", () => {
 // Moved from pay-cards.test.ts (MESITA-4708): the card a voucher checkout
 // preselects.
 describe("pickCard", () => {
-  const card = (id: string): SavedCard => ({ id, brand: "visa", last4: "4242", exp_month: 8, exp_year: 2029, in_use: false });
+  const card = (id: string): SavedCard => ({ id, brand: "visa", last4: "4242", exp_month: 8, exp_year: 2029 });
   it("keeps the remembered card while it is saved", () => {
     expect(pickCard([card("a"), card("b")], "b")).toBe("b");
   });

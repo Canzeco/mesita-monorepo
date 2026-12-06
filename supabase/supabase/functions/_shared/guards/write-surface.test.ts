@@ -228,6 +228,9 @@ const ONE_WRITER: Record<string, string> = {
   // MESITA-5855: one row per accepted sign-in text (its status moves by RPC).
   sign_in_sms_deliveries: "_shared/consumers/sign-in-code.ts",
   wallet_payments: "_shared/bills/pay.ts",
+  // MESITA-6198: upgradeLegacyGiftHash moves an old gift key hash onto its HMAC;
+  // every other write is an RPC (wallet_send_credit, wallet_claim_gift, ...).
+  wallet_gifts: "_shared/wallet/gift.ts",
   place_credit_lines: "_shared/business/credit-lines.ts",
   fx_daily_rates: "_shared/business/fx.ts",
   place_payment_accounts: "_shared/business/payments.ts",
