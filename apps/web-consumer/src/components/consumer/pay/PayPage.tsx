@@ -138,7 +138,7 @@ export function PayPage({
         ) : null}
         <div className="mt-2 grid shrink-0 grid-cols-2 gap-2" data-pay-tiles>
           <Tile id="prepay" onClick={() => openModal("prepay")} />
-          <Tile id="pay" line={bill ? t("pay.tile.seeBill") : undefined} onClick={bill ? openQr : () => openModal("pay")} />
+          <Tile id="pay" onClick={bill ? openQr : () => openModal("pay")} />
         </div>
         <PayMethodCard wallet={walletState.wallet} failed={walletState.failed} />
         {/* CREDITS, A WHITE CARD WITH ITS TITLE (MESITA-6212), like Pending
