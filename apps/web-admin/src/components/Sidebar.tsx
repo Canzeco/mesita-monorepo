@@ -79,7 +79,9 @@ const ACCOUNT_NAV: NavItem = { href: "/account", label: "Account", Icon: UserCir
 // Managers (Pato, 2026-12-04, MESITA-5699): the people waiting to become one,
 // each opening its place's Admin tab in the Business app to decide. Partners
 // follows Verifications (Pato, 2026-12-04, MESITA-5755): every partner, their
-// codes and commissions, and the switch that turns a code off.
+// codes and commissions, and the switch that turns a code off. Limits closes
+// it (Pato, 2026-12-06, MESITA-6252: "send Limits to Manage"); the one-row
+// Security section it sat in (MESITA-4899) is gone.
 export const MANAGE_NAV: NavItem[] = [
   { href: "/admin-config", label: "Admins", Icon: ShieldCheckIcon },
   DB_PARENT,
@@ -92,6 +94,7 @@ export const MANAGE_NAV: NavItem[] = [
   PARTNERS_PARENT,
   CREDIT_LINES_PARENT,
   NOTIFICATIONS_PARENT,
+  SECURITY_PARENT,
 ];
 
 // Configurations. Models, then Atlas (the Mesita Families,
@@ -139,11 +142,6 @@ export const CONFIGURATIONS_NAV: NavItem[] = [
   FLAGS_PARENT,
 ];
 
-// Security — its own section by Pato's word (MESITA-4899: "a new section in
-// admin console called Security"): the rules on closed tickets and who they
-// suspended.
-export const SECURITY_NAV: NavItem[] = [SECURITY_PARENT];
-
 // Activity — platform observability (MESITA-2745): the feed and logs.
 // Analytics left (MESITA-3848, Pato: "Kill this analytics page").
 // Feedback closes it (Pato, MESITA-3034: "feedback goes into activity"): what
@@ -160,7 +158,6 @@ const SIDEBAR_SECTIONS: {
 }[] = [
   { id: "manage", label: "Manage", items: MANAGE_NAV },
   { id: "configurations", label: "Configurations", items: CONFIGURATIONS_NAV },
-  { id: "security", label: "Security", items: SECURITY_NAV },
   { id: "activity", label: "Activity", items: ACTIVITY_NAV },
   { id: "extra", label: "Extra", items: EXTRA_NAV },
 ];
