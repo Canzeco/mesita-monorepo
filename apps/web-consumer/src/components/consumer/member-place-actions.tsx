@@ -477,7 +477,7 @@ export function usePlaceVouchers(
     );
     try {
       const supabase = getSupabase();
-      const [{ cards, pay_method }, session] = await Promise.all([
+      const [{ cards, pay_method, publishable_key }, session] = await Promise.all([
         apiListCards(supabase),
         supabase.auth.getSession(),
       ]);
@@ -490,7 +490,7 @@ export function usePlaceVouchers(
         exp_month: c.exp_month,
         exp_year: c.exp_year,
       }));
-      const google = pay_method === "google_pay" && (await probeGooglePay());
+      const google = pay_method === "google_pay" && (await probeGooglePay(publishable_key));
       // The card leads the pay box when it is the guest's default way to pay
       // (MESITA-4529): chosen as card, or a phone wallet this browser lacks.
       const cardFirst =

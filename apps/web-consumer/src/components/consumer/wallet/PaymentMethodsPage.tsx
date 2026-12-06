@@ -48,7 +48,7 @@ export function PaymentMethodsPage() {
   // Me › Method's lines in the guest's language (MESITA-5819); buttons, the
   // title and Default stay English.
   const t = useT();
-  const here = useBrowserWallets();
+  const here = useBrowserWallets(getSupabase);
   const { wallet, failed, reread } = useWallet({ withCards: true });
   // The guest's last pick here, shown before the server answers and kept
   // after: the reread still holds the old one until it lands.

@@ -2,7 +2,8 @@
 // look like a clear bill, and a missing card list must not look like Add card.
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { isExpired, payMethodOf, type PayMethod, type SavedCard } from "@/lib/api/cards";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { apiListCards, isExpired, payMethodOf, type PayMethod, type SavedCard } from "@/lib/api/cards";
 
 /** The remembered card if it is still saved, else the first, else none.
  *  A just-refused card (`exclude`) is never picked by default (MESITA-4117).
@@ -45,43 +46,56 @@ export function useApplePhone(): boolean {
  *  Google Pay only after Stripe's canMakePayment says so (MESITA-6091). */
 export type BrowserWallets = { apple: boolean; google: boolean };
 
-let googleProbe: Promise<boolean> | null = null;
+let googleProbe: Promise<boolean | null> | null = null;
 
-/** Whether Stripe confirms Google Pay in this browser. Asked once; any
- *  failure, a missing key or an Apple browser answers no, so the default
- *  falls back to the card. */
-export function probeGooglePay(): Promise<boolean> {
-  const key = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
-  if (typeof window === "undefined" || !key || isApplePhone()) return Promise.resolve(false);
+/** Whether Stripe confirms Google Pay in this browser, asked with the
+ *  server's publishable key. A missing key, an Apple browser, a failure or a
+ *  check that never answers is a no, so the default falls back to the card;
+ *  only Stripe's own answer is remembered, a failure is asked again. */
+export async function probeGooglePay(key: string | null): Promise<boolean> {
+  if (typeof window === "undefined" || !key || isApplePhone()) return false;
   googleProbe ??= (async () => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       const { loadStripe } = await import("@stripe/stripe-js");
       const stripe = await loadStripe(key);
       const ask = stripe?.paymentRequest({ country: "MX", currency: "mxn", total: { label: "Mesita", amount: 100 } });
-      // A check that never answers is a no, so the card is never held back.
-      const can = await Promise.race([ask?.canMakePayment(), new Promise<null>((r) => setTimeout(() => r(null), 4000))]);
-      return can?.googlePay === true;
+      const can = await Promise.race([
+        ask?.canMakePayment(),
+        new Promise<null>((r) => {
+          timer = setTimeout(() => r(null), 4000);
+        }),
+      ]);
+      return can ? can.googlePay === true : null;
     } catch {
-      return false;
+      return null;
+    } finally {
+      clearTimeout(timer);
     }
   })();
-  return googleProbe;
+  const answer = await googleProbe;
+  if (answer === null) googleProbe = null;
+  return answer === true;
 }
 
 /** The wallets this browser has, read after hydration: Apple at once, Google
- *  once Stripe answers (false until then). */
-export function useBrowserWallets(): BrowserWallets {
+ *  once Stripe answers (false until then). The key comes from the server's
+ *  cards answer (consumer-cards-list). */
+export function useBrowserWallets(getSupabase: () => SupabaseClient): BrowserWallets {
   const apple = useApplePhone();
   const [google, setGoogle] = useState(false);
   useEffect(() => {
     let off = false;
-    void probeGooglePay().then((ok) => {
-      if (!off) setGoogle(ok);
-    });
+    void apiListCards(getSupabase())
+      .then((r) => probeGooglePay(r.publishable_key))
+      .catch(() => false)
+      .then((ok) => {
+        if (!off) setGoogle(ok);
+      });
     return () => {
       off = true;
     };
-  }, []);
+  }, [getSupabase]);
   return { apple, google };
 }
 
