@@ -29,9 +29,6 @@ export {
 const PROFILE_SCHEMA = {
   type: "object",
   properties: {
-    // A classifier INPUT only (category / families / reservations read it in
-    // the contents stage); never written onto the place (MESITA-2144).
-    editorial_summary: { type: ["string", "null"] },
     description: { type: ["string", "null"] },
     mesita_name: { type: ["string", "null"] },
     // Mesita tags (MESITA-2790): slugs copied from the TAG VOCABULARY block.
@@ -72,7 +69,6 @@ export async function synthesizeProfile(input: {
   // when it names one, city the fallback.
   zone?: string | null;
   city?: string | null;
-  igBio: string;
   googleReviewsText: string;
   // P2 (SERP) web-grounded editorial color — SOFT context only, never
   // authoritative. Labelled as such in the grounding block so synthesis treats
@@ -82,7 +78,7 @@ export async function synthesizeProfile(input: {
   limits?: Partial<StageFieldLimits>;
 }): Promise<{ parsed: ProfileResult | null; diag: Record<string, unknown> }> {
   const {
-    openaiKey, model, name, locationLine, category, zone, city, igBio,
+    openaiKey, model, name, locationLine, category, zone, city,
     googleReviewsText, serpSummary, googleTypes, googleTags, tagVocabulary,
     familyVocabulary, familyHint, limits,
   } = input;
@@ -96,7 +92,6 @@ export async function synthesizeProfile(input: {
   const grounding = [
     googleTypes && googleTypes.length ? `Google categories: ${googleTypes.join(", ")}` : "",
     googleTags && googleTags.length ? `Google attributes: ${googleTags.join(", ")}` : "",
-    igBio ? `Instagram bio: ${igBio}` : "",
     googleReviewsText ? `Google reviews (sample):\n${googleReviewsText}` : "",
     serpSummary
       ? `Web editorial color (SOFT context — background only, NOT authoritative; do not treat as a source of facts, ratings, or prices):\n${serpSummary}`
@@ -149,8 +144,8 @@ export const PRESENTATION_INSTRUCTIONS =
   "Output a SINGLE valid JSON object (no prose, no markdown fences) matching " +
   "this shape, using null or [] when the sources don't support a field: " +
   JSON.stringify(PROFILE_SCHEMA.properties) +
-  " Text fields (editorial_summary, description) " +
-  "are single JSON strings — never arrays or nested objects. " +
+  " The text field (description) " +
+  "is a single JSON string — never arrays or nested objects. " +
   "For description: separate paragraphs with blank lines " +
   "(\\n\\n); never one continuous block. Never invent ratings, reviewer " +
   "quotes, prices, or a chef's name.";
@@ -186,7 +181,7 @@ export function buildPresentationInput(place: {
     `, using ONLY the source material below. Return a single JSON object ` +
     `matching the schema. ` +
     `LANGUAGE (HARD RULE — Mesita core is English): "description", ` +
-    `"editorial_summary", and every other prose field MUST be written in ` +
+    `and every other prose field MUST be written in ` +
     `English, even when the source material is Spanish. Translate facts ` +
     `into English; do not leave Spanish prose in any field. ` +
     `Write "description" as the public Presentation for the Place page: ` +

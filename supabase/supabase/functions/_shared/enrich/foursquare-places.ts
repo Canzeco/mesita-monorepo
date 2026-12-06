@@ -381,6 +381,7 @@ export type FoursquareSync =
   | { status: "skipped" }
   | { status: "unmatched" }
   | { status: "preserved"; error: string }
+  | { status: "would_save" }
   | { status: "saved" };
 
 /** One lookup. Does nothing when the secret is unset. Never throws. */
@@ -406,7 +407,7 @@ export async function syncFoursquare(
       console.error(`[foursquare] ${placeId}: ${plan.error}`);
       return { status: "preserved", error: plan.error };
     }
-    if (opts.dryRun) return { status: "saved" };
+    if (opts.dryRun) return { status: "would_save" };
     const written = await writePlace(admin, { mode: "update", id: placeId, patch: plan.patch });
     if (!written.ok) {
       console.error(`[foursquare] ${placeId}: ${written.error}`);

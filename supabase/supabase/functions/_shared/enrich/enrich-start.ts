@@ -31,6 +31,7 @@ import { buildScoutInput, SCOUT_INSTRUCTIONS } from "./enrich-serp.ts";
 import { writePlace } from "../places/place-doc.ts";
 import { isLiveManager } from "../business/place-access.ts";
 import { readPlaces } from "../places/place-read.ts";
+import type { RunTrigger } from "./enrich-triggers.ts";
 
 const WORKFLOW = "mesita-monorepo";
 const RENDER_TASK_RUNS = "https://api.render.com/v1/task-runs";
@@ -66,6 +67,8 @@ export type EnrichJob = {
   knobs?: EnrichmentKnobs;
   /** The profile at the moment enriching was marked. The write refuses a newer row. */
   baseUpdatedAt?: string | null;
+  /** What queued this run; Render sends it back with the run's cost. */
+  trigger?: RunTrigger;
   /** The Scout's message for this place. Render runs the Scout with it. */
   scoutInput?: string;
   /** The links the place holds now. Sync and Images read them when the run finds none. */
@@ -247,6 +250,8 @@ export async function startEnrichment(
     fetchImpl?: typeof fetch;
     /** The caller already held Firecrawl to the floor (the agent path). */
     firecrawlChecked?: boolean;
+    /** What queued the run, stored with its cost; a Run now is the default. */
+    trigger?: RunTrigger;
   },
 ): Promise<EnrichStart> {
   const placeIds = [...new Set(opts.placeIds.map((id) => id.trim()).filter(Boolean))];
@@ -331,6 +336,7 @@ export async function startEnrichment(
       googlePlaceId: text(row.google_place_id),
       knobs,
       baseUpdatedAt: updatedAt.get(id) ?? null,
+      trigger: opts.trigger ?? "manual",
       ...(scoutInput ? { scoutInput } : {}),
       savedInstagramUrl: text(row.instagram_url) || null,
       savedFacebookUrl: text(row.facebook_url) || null,

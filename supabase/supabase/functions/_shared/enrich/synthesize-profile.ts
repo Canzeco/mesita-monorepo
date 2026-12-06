@@ -195,7 +195,6 @@ async function fillAtlasProfileInner(
       // The franchise rule's anchor: a chain branch is named brand + zone.
       zone: anchor.zone,
       city: anchor.city,
-      igBio: "",
       googleReviewsText: reviews,
       serpSummary: webRead || null,
       limits,

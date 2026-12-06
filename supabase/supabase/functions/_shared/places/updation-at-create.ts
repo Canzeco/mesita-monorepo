@@ -46,7 +46,7 @@ export async function runUpdationAtCreate(
 ): Promise<void> {
   const tag = `[${callerName}/updation-at-create]`;
   if (due.deepEnrich) {
-    const started = await startEnrichment(admin, { placeIds: [placeId] });
+    const started = await startEnrichment(admin, { placeIds: [placeId], trigger: "on_create" });
     if (started.ok || started.blocked === "enriching") return;
     if (started.blocked !== "owned") {
       console.error(`${tag} Deep Enrich did not start: ${started.error}`);
