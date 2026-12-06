@@ -55,8 +55,9 @@ jobs:
       - name: expo install --check
         working-directory: apps/mobile-consumer
         run: pnpm exec expo install --check
-      # Calls the network, so it reports and never blocks.
+      # Calls the network, so it reports and never blocks. Pinned: an unpinned
+      # dlx runs whatever npm published last; raise it with the Expo SDK.
       - name: expo-doctor
         working-directory: apps/mobile-consumer
         continue-on-error: true
-        run: pnpm dlx expo-doctor
+        run: pnpm dlx expo-doctor@1.21.9
