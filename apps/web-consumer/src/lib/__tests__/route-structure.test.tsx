@@ -1144,6 +1144,8 @@ describe("the route map", () => {
       // The kill switch walls them again; Sign stays reachable.
       if (open && id !== "sign") expect(shouldGate(path, false), id).toBe(true);
     }
+    // Flag off, Sign still open: else a signed-out visitor loops /sign -> /sign?next=%2Fsign.
+    expect(shouldGate("/sign", false)).toBe(false);
   });
 
   it("lands a cold Back on the parent, with the parent's params filled", () => {
