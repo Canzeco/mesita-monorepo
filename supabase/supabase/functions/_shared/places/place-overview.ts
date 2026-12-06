@@ -1,6 +1,6 @@
 // The one read the place screen paints from (MESITA-2180), shared by
-// admin-web-get-overview (super-admin, web-admin) and business-place-get
-// (whoever runs the place, or a super-admin, web-business) since MESITA-3103.
+// business-place-get (whoever runs the place, or a super-admin) since
+// MESITA-3103.
 //
 // One round trip: the place row, its enrichment map, Profile Stats (guests
 // already see those counts, MESITA-3205), and the vocabulary Family and

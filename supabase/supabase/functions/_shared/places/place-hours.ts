@@ -21,7 +21,8 @@ export const DAY_KEYS: DayKey[] = [
   "sunday",
 ];
 
-const HHMM_RE = /^([01]?\d|2[0-3]):[0-5]\d$/;
+const HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const MAX_RANGES_PER_DAY = 6;
 
 // "invalid" is the only failure sentinel so the caller can return a single
 // 400. Null means the business intentionally cleared their hours. Empty object
@@ -35,7 +36,7 @@ export function sanitiseHours(v: unknown): PlaceHours | null | "invalid" {
     if (!(day in input)) continue;
     const ranges = input[day];
     if (ranges == null) continue;
-    if (!Array.isArray(ranges)) return "invalid";
+    if (!Array.isArray(ranges) || ranges.length > MAX_RANGES_PER_DAY) return "invalid";
     const cleanRanges: HoursRange[] = [];
     for (const r of ranges) {
       if (!r || typeof r !== "object") return "invalid";
@@ -44,7 +45,7 @@ export function sanitiseHours(v: unknown): PlaceHours | null | "invalid" {
       if (typeof open !== "string" || typeof close !== "string") {
         return "invalid";
       }
-      if (!HHMM_RE.test(open) || !HHMM_RE.test(close)) return "invalid";
+      if (!HHMM_RE.test(open) || !HHMM_RE.test(close) || open === close) return "invalid";
       cleanRanges.push({ open, close });
     }
     if (cleanRanges.length > 0) out[day] = cleanRanges;

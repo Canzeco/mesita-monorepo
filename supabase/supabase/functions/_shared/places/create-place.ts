@@ -462,11 +462,14 @@ export async function createMinimalPlace(opts: {
         });
         reservationsSeeded = doorWrite.ok;
         if (door.mesitaNameCandidate) {
-          await applyInferredPlaceName(
+          const named = await applyInferredPlaceName(
             admin,
             saved.place_id,
             door.mesitaNameCandidate,
           );
+          if (!["written", "unchanged", "operator"].includes(named.reason)) {
+            console.error(JSON.stringify({ fn: "create-place", step: "name_door", placeId: saved.place_id, reason: named.reason, error: named.error ?? null }));
+          }
         }
         await reportCrenupSteps(admin, saved.place_id, {
           description: doorWrite.ok
