@@ -96,6 +96,66 @@ export function lineNumberAt(source: string, index: number): number {
   return source.slice(0, index).split("\n").length;
 }
 
+/** The static text of every template literal: what lies outside its `${...}` holes, each
+ *  part with the index of its first character. A hole may hold braces and nested templates. */
+export function templateTextParts(stripped: string): { text: string; index: number }[] {
+  const parts: { text: string; index: number }[] = [];
+  const n = stripped.length;
+  let i = 0;
+  // Skip a quoted string or a nested template inside a hole, so its backtick or brace
+  // cannot end the hole early.
+  const skipQuoted = (at: number): number => {
+    const quote = stripped[at];
+    let j = at + 1;
+    while (j < n && stripped[j] !== quote) j += stripped[j] === "\\" ? 2 : 1;
+    return j + 1;
+  };
+  const skipHole = (at: number): number => {
+    let depth = 1;
+    let j = at;
+    while (j < n && depth > 0) {
+      const c = stripped[j];
+      if (c === '"' || c === "'") j = skipQuoted(j);
+      else if (c === "`") j = readTemplate(j, false);
+      else {
+        if (c === "{") depth++;
+        else if (c === "}") depth--;
+        j++;
+      }
+    }
+    return j;
+  };
+  // Reads the template starting at `at` (a backtick); returns the index after it.
+  const readTemplate = (at: number, collect: boolean): number => {
+    let j = at + 1;
+    let start = j;
+    const flush = (end: number) => {
+      const text = stripped.slice(start, end);
+      if (collect && text.trim().length > 0) parts.push({ text, index: start });
+    };
+    while (j < n) {
+      const c = stripped[j];
+      if (c === "\\") j += 2;
+      else if (c === "`") {
+        flush(j);
+        return j + 1;
+      } else if (c === "$" && stripped[j + 1] === "{") {
+        flush(j);
+        j = skipHole(j + 2);
+        start = j;
+      } else j++;
+    }
+    return n;
+  };
+  while (i < n) {
+    const c = stripped[i];
+    if (c === '"' || c === "'") i = skipQuoted(i);
+    else if (c === "`") i = readTemplate(i, true);
+    else i++;
+  }
+  return parts;
+}
+
 /** Quoted string literals and plain JSX text (no `{expr}`). */
 export function extractHumanStrings(source: string): { text: string; index: number }[] {
   const stripped = stripComments(source);
@@ -113,11 +173,24 @@ export function extractHumanStrings(source: string): { text: string; index: numb
       if (text.length > 0) hits.push({ text, index: m.index ?? 0 });
     }
   }
+  hits.push(...templateTextParts(stripped));
   for (const m of stripped.matchAll(/>([^<{]+)</g)) {
     const text = m[1].trim();
     if (text.length > 0 && /[A-Za-z]/.test(text)) {
       hits.push({ text, index: m.index ?? 0 });
     }
+  }
+  return hits;
+}
+
+/** The string values of a JSON file (keys are names, not words), with their raw index. */
+export function extractJsonStrings(source: string): { text: string; index: number }[] {
+  const hits: { text: string; index: number }[] = [];
+  for (const m of source.matchAll(/"(?:\\.|[^"\\])*"/g)) {
+    const after = source.slice((m.index ?? 0) + m[0].length).match(/^\s*(.)/);
+    if (after?.[1] === ":") continue;
+    const text = m[0].slice(1, -1);
+    if (text.length > 0) hits.push({ text, index: m.index ?? 0 });
   }
   return hits;
 }
@@ -172,8 +245,16 @@ function scanFile(repoRoot: string, relPath: string): Violation[] {
 
 /** Every banned token in one scanned file's human-facing strings. */
 export function scanSource(relPath: string, source: string): Violation[] {
+  const strings = relPath.endsWith(".json") ? extractJsonStrings(source) : extractHumanStrings(source);
+  return scanStrings(relPath, source, strings);
+}
+
+function scanStrings(
+  relPath: string,
+  source: string,
+  strings: { text: string; index: number }[],
+): Violation[] {
   const violations: Violation[] = [];
-  const strings = extractHumanStrings(source);
 
   const pushIf = (token: string, re: RegExp, text: string, index: number) => {
     const v = checkLiteral(relPath, source, text, index, token, re);
@@ -226,14 +307,14 @@ export function scanSource(relPath: string, source: string): Violation[] {
   return violations;
 }
 
-async function walkTsFiles(dir: string): Promise<string[]> {
+async function walkScannedFiles(dir: string): Promise<string[]> {
   const out: string[] = [];
   for await (const entry of Deno.readDir(dir)) {
     const path = join(dir, entry.name);
     if (entry.isDirectory) {
       if (entry.name === "node_modules" || entry.name === ".next") continue;
-      out.push(...(await walkTsFiles(path)));
-    } else if (/\.(ts|tsx)$/.test(entry.name)) {
+      out.push(...(await walkScannedFiles(path)));
+    } else if (/\.(ts|tsx|json)$/.test(entry.name)) {
       out.push(path);
     }
   }
@@ -268,7 +349,7 @@ export async function scanVocabulary(repoRoot: string): Promise<Violation[]> {
   for (const root of SCAN_ROOTS) {
     const absRoot = join(repoRoot, root);
     try {
-      const files = await walkTsFiles(absRoot);
+      const files = await walkScannedFiles(absRoot);
       for (const abs of files) {
         const rel = relative(repoRoot, abs);
         violations.push(...scanFile(repoRoot, rel));

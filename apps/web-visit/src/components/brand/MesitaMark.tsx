@@ -17,7 +17,6 @@ export function MesitaMark({
     <svg
       viewBox="0 0 100 100"
       fill="currentColor"
-      role="img"
       aria-hidden
       className={className}
     >
