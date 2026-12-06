@@ -10,7 +10,7 @@ import { boostLivemode, boostStripeKey, stripeClient } from "../integrations/str
 import { ensureCustomer } from "../premier/boost-writes.ts";
 import { loadEnrichmentConfigStrict } from "../enrich/enrichment-config.ts";
 import { readPlaceNoRefund } from "../wallet/money-config.ts";
-import { takePlaceAddSlot } from "./create-quota.ts";
+import { consumePreviewQuota, takePlaceAddSlot } from "./create-quota.ts";
 import { fetchPlacePreview, readGooglePlacesKey, stripPlacesPrefix } from "../integrations/google/google-places.ts";
 import { previewAddVerdict } from "./consumer-create-verdict.ts";
 import { partnerCodeForStart } from "../partners/code.ts";
@@ -64,6 +64,9 @@ export async function startPlaceCreateCheckout(
     checkAddable: async (placeId) => {
       const keyRes = readGooglePlacesKey();
       if (!keyRes.ok) return { status: 503, body: { ok: false, code: "google_unreachable", error: "Couldn't load that place right now." } };
+      // The same meter the preview takes before its paid Google read.
+      const quota = await consumePreviewQuota(admin, user.id, stripPlacesPrefix(placeId.trim()), config.enrichConsumerCreatesPerDay);
+      if (!quota.ok) return { status: quota.response.status, body: await quota.response.json() };
       const res = await fetchPlacePreview(stripPlacesPrefix(placeId.trim()), keyRes.key);
       if (!res.ok) {
         return res.reason === "not_found"
