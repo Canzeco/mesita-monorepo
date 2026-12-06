@@ -71,6 +71,8 @@ export const LEGACY_REDIRECTS: Redirect[] = [
   { source: "/wallet/cards/new", destination: "/me/methods/new", permanent: true },
   { source: "/wallet/cards/:cardId", destination: "/me/methods/:cardId", permanent: true },
   { source: "/me/integrations", destination: "/me/settings/integrations", permanent: true },
+  // One Send Gift picker (MESITA-5963): Me's old Gift page is the Wallet's.
+  { source: "/me/gift", destination: "/wallet/send", permanent: true },
   // A ticket's detail sits under its plural list.
   { source: "/me/tickets/gift/:giftId", destination: "/me/tickets/gifts/:giftId", permanent: true },
   { source: "/me/tickets/credit/:placeId/:entry", destination: "/me/tickets/credits/:placeId/:entry", permanent: true },
