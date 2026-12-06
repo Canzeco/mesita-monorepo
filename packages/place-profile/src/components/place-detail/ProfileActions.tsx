@@ -13,7 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type React from "react";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState } from "react";
 
 import type { PlaceActions } from "../../actions";
 import { inertButtonProps } from "../../actions";
