@@ -6,6 +6,7 @@ import { JumpRow } from "./JumpRow";
 import { TimingWeightsBox } from "./TimingWeightsBox";
 import { DEFAULT_CONFIG, type DiscoveryConfig } from "./catalog";
 import {
+  ConfigLastSaved,
   DiscoverySaveScope,
   MapDisplayBox,
   FeedsBox,
@@ -16,10 +17,10 @@ import {
 } from "./PipelineBoxes";
 
 // Discovery: ONE page, no subpages (MESITA-2327). Numbers first since
-// MESITA-4694 (Pato: "make it cleaner … simpler"): a pinned jump row, then
-// the sections in the order the guest meets them: Home (Lanes, Feeds,
-// Timing periods (read only, MESITA-5421), Score overlay), then Search (Map, Search bars), then Social, the last box
-// (MESITA-5693), and after it the explanation, closed.
+// MESITA-4694 (Pato: "make it cleaner … simpler"): a pinned jump row, the
+// page's "Config last saved" line, then seven cards in this order: Score
+// overlay, Lanes, Timing periods (read only, MESITA-5421), Feeds, Map, Search
+// bars, Social (the last card, MESITA-5693), and after them the FAQs.
 // Consumer Deep (Soon) and Premier Prices left the page (MESITA-3828); their
 // stored settings stay on the config blob.
 export default async function DiscoveryPage() {
@@ -37,6 +38,7 @@ export default async function DiscoveryPage() {
       <JumpRow />
       <DiscoverySaveScope initialUpdatedAt={seed.initialUpdatedAt}>
         <div className="flex flex-col gap-6">
+          <ConfigLastSaved />
           <ScoreOverlayBox {...seed} />
           <LanesBox {...seed} />
           <TimingWeightsBox />

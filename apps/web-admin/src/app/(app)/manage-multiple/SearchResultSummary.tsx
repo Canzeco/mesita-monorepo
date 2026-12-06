@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Check, Copy, Download, SlidersHorizontal, Star } from "lucide-react";
 
 import { Button, Chip, SectionCard, Stat } from "@/components/admin-ui";
-import { DISCOVERY_MAP_HREF } from "@/app/(app)/filters-config/nav";
+import { DISCOVERY_SEARCH_BARS_HREF } from "@/app/(app)/filters-config/nav";
 import type { SearchResponse } from "@/lib/places-types";
 
 export function ResultSummary({
@@ -77,7 +77,7 @@ export function ResultSummary({
       {filtersActive && (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
           <Link
-            href={DISCOVERY_MAP_HREF}
+            href={DISCOVERY_SEARCH_BARS_HREF}
             className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 type-eyebrow"
           >
             <SlidersHorizontal aria-hidden className="h-3 w-3" />

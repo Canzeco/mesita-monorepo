@@ -48,7 +48,7 @@ export const RANKING_FAQS: readonly Faq[] = [
     a: (
       <>
         <code className="bg-muted text-foreground w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
-          Score = Premier × Google × Foursquare × Offers × Timing × Proximity
+          Score = Premier × Google × Stars × Foursquare × Offers × Timing × Proximity
         </code>
         <p>
           Each lane multiplies these, with its own numbers from the Lanes box. A place with no reviews or no

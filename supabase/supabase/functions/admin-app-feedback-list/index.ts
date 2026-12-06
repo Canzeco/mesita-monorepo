@@ -6,10 +6,11 @@
 // shows it beside the place reports.
 //
 // Body: {} (ignored)
-// Response: { ok: true, capped, feedback: AdminAppFeedback[] }
+// Response: { ok: true, capped, cap, oldest, feedback: AdminAppFeedback[] }
 //   AdminAppFeedback = { id, consumer_id, first_name, member_number, note,
 //                        created_at }
-//   capped is true only when more than ROW_CAP rows exist.
+//   capped is true only when more than ROW_CAP rows exist; cap is ROW_CAP
+//   and oldest the created_at of the oldest row returned (null when none).
 // Auth: caller's JWT email must be in public.super_admins.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

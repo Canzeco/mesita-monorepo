@@ -6,9 +6,9 @@ import type { SynthesisQuality } from "@/lib/synthesis-quality";
 
 // ─── Settings read ─────────────────────────────────────────────────────────
 
-// Perplexity Agent preset — the "search model" for the Enricher's function 3
-// (the Scout, the SERP Summary) + function 4 (the Resolver, channel link discovery,
-// which grounds on function 3's text). Mirrors the Perplexity Agent API
+// Perplexity Agent preset — the "search model" for the Enricher's step 2 Serp
+// (the SERP Summary) and step 3 Links (channel link discovery, which grounds
+// on Serp's text), on the ladder 0 Seed → 1 Details → 2 Serp → 3 Links. Mirrors the Perplexity Agent API
 // preset names (docs.perplexity.ai/docs/agent-api/presets).
 export type PerplexityPreset =
   | "fast-search"

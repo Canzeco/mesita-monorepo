@@ -4,16 +4,16 @@ import { useEffect, useState } from "react";
 import { FOCUS_RING_CLASS, TOUCH_TARGET_CLASS } from "@/components/admin-ui";
 import { cn } from "@/components/admin-ui/cn";
 
-// Wayfinding for four modules. The strip does not exist until the first
+// Wayfinding for a page's modules (two on Creation, three on Updation). The strip does not exist until the first
 // module scrolls away — it is a way back, not chrome. Do not hide with
 // `-translate-y-full`: the sticky+h-0 wrapper sits under PageHeader, so
 // that translate parks the bar in the title margin. Tailwind v4
 // `translate-y-*` also sets CSS `translate`, not `transform`, so
 // `transition-[transform,opacity]` would jump it into the margin and
 // then fade — a flash of the fake tabs (MESITA-1791). Fade opacity in
-// place. Creation's step chips land on Deep Enrich's step rows (f-<key>).
-// Crenup is two pages since MESITA-2083 — Creation and Enrichment — and each
-// strip lists only its own page's modules. The first id is the gate.
+// place. Updation's step chips land on Deep Enrich's step rows (f-<key>).
+// Crenup is two pages — Creation and Updation (MESITA-2083, MESITA-3934) —
+// and each strip lists only its own page's modules. The first id is the gate.
 export type CrenupView = "creation" | "uprich";
 
 const STRIP_LINKS: Record<CrenupView, { id: string; label: string }[]> = {

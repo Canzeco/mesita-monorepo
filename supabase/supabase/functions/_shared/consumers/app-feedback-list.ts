@@ -43,6 +43,10 @@ export async function listAppFeedback(admin: SupabaseClient): Promise<Response> 
   return json({
     ok: true,
     capped,
+    // The cap and the oldest row returned (MESITA-6000), so Feedback says
+    // which kind is cut and from when instead of printing a fixed number.
+    cap: ROW_CAP,
+    oldest: rows.at(-1)?.created_at ?? null,
     feedback: rows.map((r) => {
       const guest = guests.get(r.consumer_id);
       return {
