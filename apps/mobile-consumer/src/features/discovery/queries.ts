@@ -202,7 +202,8 @@ export function usePendingSave(): void {
 export function withSaved(saved: SavedPlaces | undefined, place: CatalogPlace, on: boolean): SavedPlaces {
   const ids = (saved?.ids ?? []).filter((id) => id !== place.id);
   const places = (saved?.places ?? []).filter((p) => p.id !== place.id);
-  return on ? { ids: [place.id, ...ids], places: [place, ...places] } : { ids, places };
+  const truncated = saved?.truncated ?? false;
+  return on ? { ids: [place.id, ...ids], places: [place, ...places], truncated } : { ids, places, truncated };
 }
 
 export function useRecordShare() {

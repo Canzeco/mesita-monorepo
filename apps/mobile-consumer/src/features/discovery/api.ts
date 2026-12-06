@@ -281,12 +281,19 @@ export async function listPlaces(
   };
 }
 
-export type SavedPlaces = { ids: string[]; places: CatalogPlace[] };
+/** `truncated`: the server cut the list at its cap (SAVED_CAP, 100), so a
+ *  place missing from it may still be saved; as on the web, only `true` counts. */
+export type SavedPlaces = { ids: string[]; places: CatalogPlace[]; truncated: boolean };
+
+export const savedSchema = z.object({
+  ids,
+  places: z.array(placeSchema).catch([]),
+  truncated: z.boolean().catch(false),
+});
 
 /** A read, members only: my saves, newest first. */
 export function listSaved(signal?: AbortSignal): Promise<SavedPlaces> {
-  const schema = z.object({ ids, places: z.array(placeSchema).catch([]) });
-  return callEdge("consumer-saved-places-list", {}, schema, { signal });
+  return callEdge("consumer-saved-places-list", {}, savedSchema, { signal });
 }
 
 /** A mutation with no request id: the same save twice is one save. */
