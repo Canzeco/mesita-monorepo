@@ -30,7 +30,7 @@ export function TimingWeightsBox() {
       id="s-timing"
       icon={<Clock />}
       title="Timing periods"
-      subtitle="How Timing reads a place's Rush table from this hour: six periods, each worth the same."
+      subtitle="How Timing reads a place's Rush table from this hour: five periods, each worth the same."
       className="scroll-mt-20"
     >
       <div className="mt-4 flex flex-col gap-3">

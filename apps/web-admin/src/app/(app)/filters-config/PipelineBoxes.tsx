@@ -425,9 +425,9 @@ function recipeEffect(row: RecipeRow, recipe: Recipe): string {
   const h = recipe.halfKm;
   const e = recipe.distanceExp;
   // MESITA-5421: measured on the live places, a typical place open now reads
-  // Rush now about 1.4 and one closed for now about 0.7.
+  // Rush now about 1.3 (five periods, MESITA-6217) and one closed for now about 0.7.
   const t = recipe.timingExp > 0
-    ? ` · open now (1.4) ×${fmtProx(Math.pow(1.4, recipe.timingExp))} · closed now (0.7) ×${fmtProx(Math.pow(0.7, recipe.timingExp))}`
+    ? ` · open now (1.3) ×${fmtProx(Math.pow(1.3, recipe.timingExp))} · closed now (0.7) ×${fmtProx(Math.pow(0.7, recipe.timingExp))}`
     : "";
   if (onMapOnly(row)) return `No distance on the Map${t}`;
   return `½ at ${h} km · 2 km ${fmtProx(proximityAt(2, h, e))}${t}`;
@@ -564,11 +564,11 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
           Pro 2, Max 3) to this power, so 2 reads 1 · 4 · 9. Organic lanes stay at 0. Offers exponent {RECIPE_BOUNDS.offersExp.min}–{RECIPE_BOUNDS.offersExp.max}.
           Home and Map stay at 0. Buy Credits and Pay Bill show the field, Not wired. Timing exponent{" "}
           {RECIPE_BOUNDS.timingExp.min}–{RECIPE_BOUNDS.timingExp.max}: Timing = Rush now ^ this. Rush now is
-          the average of the six periods in the Timing periods box, read from this hour on the place&apos;s own clock:
-          open now, then its Rush over the next 1, 8, 27, 64 and 125 hours. Every place has 1,680 Rush units a week,
+          the average of the five periods in the Timing periods box, read from this hour on the place&apos;s own clock:
+          open now, then its Rush over the next 1, 16, 81 and 256 hours. Every place has 1,680 Rush units a week,
           all on its open hours, spread by its Visiting hours (evenly with no table), and an average hour reads 1. No
           hours reads as closed. 0 is off. Effect: where Proximity is ½, its value at 2 km, what a typical place open
-          now (Rush now 1.4) gets and what one closed for now (0.7) keeps. Rush now 1 is × 1.
+          now (Rush now 1.3) gets and what one closed for now (0.7) keeps. Rush now 1 is × 1.
         </Meta>
         </div>
       </Collapsible>

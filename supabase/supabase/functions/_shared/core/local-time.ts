@@ -247,14 +247,13 @@ export function isOpenAt(
 // ─── Rush now (Timing; MESITA-5250, MESITA-5364, MESITA-5421) ───────────────
 //
 // Designed with Pato, 2026-12-02 (MESITA-5421). Rush now is the average of
-// six periods read from THIS hour on the place's own clock, each worth 1/6:
+// five periods read from THIS hour on the place's own clock, each worth 1/5:
 //
 //   p0  now             open this minute: TIMING_OPEN_NOW; closed: 0
 //   p1  +1              the Rush of the next hour
-//   p2  +2 … +9         the average Rush of the next 8 hours
-//   p3  +10 … +36       of the next 27
-//   p4  +37 … +100      of the next 64
-//   p5  +101 … +225     of the next 125, cycling past the end of the week
+//   p2  +2 … +17        the average Rush of the next 16 hours
+//   p3  +18 … +98       of the next 81
+//   p4  +99 … +354      of the next 256, cycling past the end of the week
 //
 // Rush is read with an average hour of the week as 1 (the table's units ÷
 // RUSH_NORMAL). p0 is the card's own Open or Closed (isOpenAt, to the
@@ -269,12 +268,12 @@ export function isOpenAt(
 // timing-weights.test.ts pin them together.
 
 /**
- * Hours in each period after this hour, p1 … p5: the cubes 1³ … 5³ (Pato:
- * "first block is 1**3, second block is next 2**3, and so on"). p0 is this
- * hour. Twins: public.discovery_timing_periods() and the admin's catalog.ts
+ * Hours in each period after this hour, p1 … p4: the fourth powers 1⁴ … 4⁴
+ * (Pato 2026-12-06, MESITA-6217: "only p0 to p4, but use **4 instead"; the
+ * cubes 1³ … 5³ before). p0 is this hour. Twins: public.discovery_timing_periods() and the admin's catalog.ts
  * TIMING_PERIOD_HOURS.
  */
-export const TIMING_PERIOD_HOURS: readonly number[] = [1, 8, 27, 64, 125];
+export const TIMING_PERIOD_HOURS: readonly number[] = [1, 16, 81, 256];
 
 /** What p0 reads when the place is open this minute, in average hours. */
 export const TIMING_OPEN_NOW = 2;

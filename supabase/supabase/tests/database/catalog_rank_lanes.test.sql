@@ -101,8 +101,8 @@ select is(
 -- ━━━ Timing (MESITA-5250) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 -- F is open every hour (00:00–00:00 each day, joined across midnight) with no
--- Visiting hours table: Rush now (2 + 5) / 6 (MESITA-5421). The others have no
--- hours: closed (MESITA-5318), so 0.01^exponent against F's 1.17^exponent.
+-- Visiting hours table: Rush now (2 + 4) / 5 (MESITA-5421, MESITA-6217). The others have no
+-- hours: closed (MESITA-5318), so 0.01^exponent against F's 1.2^exponent.
 update public.places
    set hours = (select jsonb_object_agg(d, '[{"open": "00:00", "close": "00:00"}]'::jsonb)
                   from unnest(array['sunday','monday','tuesday','wednesday','thursday','friday','saturday']) d),
@@ -149,8 +149,8 @@ select is(
        (16, '{"wednesday":[{"open":"12:00","close":"22:00"}]}', 'America/Mexico_City', '2026-12-03T00:00:00Z', '{"share":{"sunday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"monday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"tuesday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"wednesday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"thursday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"friday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"saturday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}}'),
        (17, '{"thursday":[{"open":"20:00","close":"03:00"}]}', 'America/Mexico_City', '2026-12-04T07:00:00Z', '{"share":{"sunday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"monday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"tuesday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"wednesday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"thursday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"friday":[3,3,3,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"saturday":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}}')
      ) v(n, h, z, t, v)),
-  '[0.224, 9.849, 4.0573, 4.0573, 7.924, 4.0573, 0.5573, 1.1667, 4.4948, 5.5573, 5.8073, null, 5.0573, 6.3907, 2.7448, 4.0573, 7.0189]'::jsonb,
-  'discovery_availability matches the shared fixtures (MESITA-5421: Rush now, the average of six periods from this hour, open now 2 then the Rush of the next 1, 8, 27, 64 and 125 hours): closed, opening, closing, 24/7, midnight join, overnight, split shift, no hours, Tijuana on its own clock, busy and quiet evenings, a flat week, a club after midnight');
+  '[0.2625, 10.2375, 4.8625, 4.8625, 8.2425, 4.4425, 0.6625, 1.2, 5.125, 6.0625, 5.4925, null, 5.7625, 6.9625, 3.025, 4.4425, 8.4163]'::jsonb,
+  'discovery_availability matches the shared fixtures (MESITA-6217: Rush now, the average of five periods from this hour, open now 2 then the Rush of the next 1, 16, 81 and 256 hours): closed, opening, closing, 24/7, midnight join, overnight, split shift, no hours, Tijuana on its own clock, busy and quiet evenings, a flat week, a club after midnight');
 
 select ok(
   not has_function_privilege('anon', 'public.discovery_availability(jsonb, text, double precision, timestamptz, double precision[])', 'execute')

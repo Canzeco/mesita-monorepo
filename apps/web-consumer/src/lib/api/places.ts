@@ -188,7 +188,7 @@ export type MapScore = {
    *  DX-e): 1 on every Organic row. Absent from an older EF. */
   premierBoost?: number;
   /** The Timing multiplier, (0.5 + 0.5·x)^exp, and its x (availability
-   *  now, six periods from this hour with an average hour = 1, MESITA-5421; null = no hours). MESITA-5253; absent from an
+   *  now, five periods from this hour with an average hour = 1, MESITA-5421; null = no hours). MESITA-5253; absent from an
    *  older EF. */
   timing?: number;
   timingX?: number | null;
@@ -376,7 +376,7 @@ export type AreaDiagnostics = {
    *  DX-e): 1 on every Organic row. Absent from an older EF. */
   premierBoost?: number;
   /** The Timing multiplier, (0.5 + 0.5·x)^exp, and its x (availability
-   *  now, six periods from this hour with an average hour = 1, MESITA-5421; null = no hours). MESITA-5253; absent from an
+   *  now, five periods from this hour with an average hour = 1, MESITA-5421; null = no hours). MESITA-5253; absent from an
    *  older EF. */
   timing?: number;
   timingX?: number | null;

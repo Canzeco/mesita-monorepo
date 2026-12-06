@@ -14,8 +14,8 @@ function numbers(text: string, start: string, end: string): number[] {
   return text.slice(a + start.length, b).split(",").map((v) => v.trim()).filter(Boolean).map(Number);
 }
 
-Deno.test("Timing periods: the cubes 1 to 5 after this hour, open now reads 2", () => {
-  assertEquals([...TIMING_PERIOD_HOURS], [1, 8, 27, 64, 125]);
+Deno.test("Timing periods: the fourth powers 1 to 4 after this hour, open now reads 2", () => {
+  assertEquals([...TIMING_PERIOD_HOURS], [1, 16, 81, 256]);
   assertEquals(TIMING_OPEN_NOW, 2);
 });
 
@@ -30,16 +30,19 @@ Deno.test("Timing periods: the admin's copy and the SQL functions match the serv
   const dir = new URL("../../../migrations/", import.meta.url);
   const files: string[] = [];
   for await (const f of Deno.readDir(dir)) if (f.name.endsWith(".sql")) files.push(f.name);
+  // The spans are redefined alone (MESITA-6217), so the newest migration that
+  // defines them is not the one that holds open_now and the ranking's floor.
+  let periods: string | null = null;
   let sql: string | null = null;
   for (const name of files.sort().reverse()) {
     const text = await Deno.readTextFile(new URL(name, dir));
-    if (text.includes("function public.discovery_timing_periods()")) {
-      sql = text;
-      break;
-    }
+    if (!periods && text.includes("function public.discovery_timing_periods()")) periods = text;
+    if (!sql && text.includes("open_now constant double precision")) sql = text;
+    if (periods && sql) break;
   }
-  assert(sql, "no migration defines discovery_timing_periods()");
-  const body = sql.slice(sql.indexOf("function public.discovery_timing_periods()"));
+  assert(periods, "no migration defines discovery_timing_periods()");
+  assert(sql, "no migration defines discovery_availability()");
+  const body = periods.slice(periods.indexOf("function public.discovery_timing_periods()"));
   assertEquals(numbers(body, "select array[", "]::int[]"), [...TIMING_PERIOD_HOURS]);
   assertEquals(numbers(sql, "open_now constant double precision := ", ";"), [TIMING_OPEN_NOW]);
   // The ranking's floor is the server's.
