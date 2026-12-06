@@ -2,6 +2,7 @@
 
 import { PushLink } from "@/components/consumer/nav/PushLink";
 import { useState } from "react";
+import { href as hrefTo } from "@/lib/routes/href";
 import { BadgePercent, CalendarCheck, Plus } from "lucide-react";
 
 import {
@@ -361,9 +362,9 @@ export const BANNER_CELL =
  *  Offers with it, and a cold-open Back falls to the card. No forward
  *  control reads it (MESITA-4601). */
 export function offerHref(
-  placeHref: string,
+  placeIdOrSlug: string,
   slide: OfferSlide,
   fromWallet = false,
 ): string {
-  return `${placeHref}/offers?rewards=${slide.section ?? "prepayment"}${fromWallet ? "&from=wallet" : ""}`;
+  return hrefTo("placeOffers", { id: placeIdOrSlug }, { rewards: slide.section ?? "prepayment", from: fromWallet ? "wallet" : null });
 }

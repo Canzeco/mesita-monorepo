@@ -106,17 +106,16 @@ export function useWallet({ withCards = false }: { withCards?: boolean } = {}): 
   // The read's own copy of `awaiting`: a failed read retries while a purchase
   // is confirming, but `awaiting` changing must not start a read by itself.
   const awaitingRef = useRef(false);
+  // The ?prepay checkout session, held until a read that carried it succeeds.
+  const sessionRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const params = new URLSearchParams(window.location.search);
-    const session = params.get(PREPAY_PARAM) ?? undefined;
-    if (session) {
-      params.delete(PREPAY_PARAM);
-      const q = params.toString();
-      window.history.replaceState(window.history.state, "", `${window.location.pathname}${q ? `?${q}` : ""}`);
-    }
+    // The checkout session is kept until a read that carried it answers: a
+    // failed read must not lose the purchase the guest paid for.
+    if (!sessionRef.current) sessionRef.current = new URLSearchParams(window.location.search).get(PREPAY_PARAM) ?? undefined;
+    const session = sessionRef.current;
     void apiGetWallet(getSupabase(), session, { withCards })
       .then((w) => {
         if (cancelled) return;
@@ -125,9 +124,19 @@ export function useWallet({ withCards = false }: { withCards?: boolean } = {}): 
         // voucher bought a moment ago is in this read, not in an older one.
         writeCached(WALLET_CACHE_KEY, w);
         setFailed(false);
-        if (session) sayOutcome(w);
+        if (session) {
+          sayOutcome(w);
+          const params = new URLSearchParams(window.location.search);
+          if (params.has(PREPAY_PARAM)) {
+            params.delete(PREPAY_PARAM);
+            const q = params.toString();
+            window.history.replaceState(window.history.state, "", `${window.location.pathname}${q ? `?${q}` : ""}`);
+          }
+        }
         // Still confirming: ask once more after a moment.
         const pending = w.settling || (session !== undefined && w.outcome === "pending");
+        // A purchase still pending asks again with the same session.
+        if (!pending) sessionRef.current = undefined;
         awaitingRef.current = pending;
         setAwaiting(pending);
         if (pending) {

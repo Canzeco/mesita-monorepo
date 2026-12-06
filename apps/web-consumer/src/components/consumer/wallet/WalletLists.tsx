@@ -1,7 +1,6 @@
 "use client";
 
 import { Children, Fragment, type ReactNode } from "react";
-import Link from "next/link";
 import { PushLink } from "@/components/consumer/nav/PushLink";
 import { ChevronRight, Clock3, Plus } from "lucide-react";
 import { SizedImg } from "@mesita/place-profile";
@@ -272,9 +271,9 @@ export function CreditsRow({
     body
   );
   return href ? (
-    <Link href={href} aria-label={walletCardLabel(card)} className={cls} data-wallet-method="credits">
+    <PushLink href={href} aria-label={walletCardLabel(card)} className={cls} data-wallet-method="credits">
       {inner}
-    </Link>
+    </PushLink>
   ) : (
     <div role="group" aria-label={walletCardLabel(card)} className={cn(cls, "hover:bg-transparent")} data-wallet-method="credits">
       {inner}
@@ -379,11 +378,11 @@ export function CardTileSkeleton() {
 /** No Credits Card yet: one row, the way to get one (Search). */
 export function EmptyCreditsRow({ href }: { href: string }) {
   return (
-    <Link href={href} className={ROW} data-wallet-empty-credits>
+    <PushLink href={href} className={ROW} data-wallet-empty-credits>
       <span className={cn(CHIP, "border-muted-foreground/40 border-2 border-dashed")} aria-hidden />
       <RowText title="Find a place" />
       <Chevron />
-    </Link>
+    </PushLink>
   );
 }
 

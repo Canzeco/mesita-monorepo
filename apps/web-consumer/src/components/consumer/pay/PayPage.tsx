@@ -3,7 +3,6 @@
 import { KeptScroll } from "@/components/consumer/nav/KeptScroll";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import Link from "next/link";
 import { ChevronRight, Wallet as WalletIcon, X } from "lucide-react";
 import { money } from "@/lib/api/wallet";
 import { cn } from "@/lib/utils";
@@ -23,6 +22,9 @@ import { Tile } from "./PayTile";
 import { PlaceList, prepayPath } from "./PayPick";
 import { TicketsShortcut } from "./TicketsShortcut";
 import { type PayModal, payModalPath, readPayModal, SECTION_CARD, SECTION_ROWS, SECTION_TITLE } from "./pay-sections";
+import { Screen } from "@/components/consumer/nav/Screen";
+import { PushLink } from "@/components/consumer/nav/PushLink";
+import { GiftClaimSheet } from "@/components/consumer/wallet/SendCredit";
 import { WalletSection } from "@/components/consumer/wallet/WalletSection";
 import { useLocale, useT } from "@/i18n/useT";
 
@@ -90,12 +92,27 @@ export function PayPage({
   const allReady = walletReady && bill !== undefined;
   const [shown, setShown] = useState(false);
   if (allReady && !shown) setShown(true);
+  // A friend's credit link (MESITA-3292, /wallet/gift/<token>) is its own
+  // screen; closing it leaves for the Wallet's address.
+  const [gift, setGift] = useState(giftToken);
+  const closeGift = useCallback(() => {
+    setGift(null);
+    navigateTo(router, hrefTo("pay"), { replace: true });
+  }, [router]);
 
   const list = {
     loc,
     onUseLocation: askLocation,
     onNotNow: notNow,
   };
+
+  if (gift) {
+    return (
+      <Screen title={t("pay.send.creditFromFriend")} paper scrolls>
+        <GiftClaimSheet token={gift} onClose={closeGift} onClaimed={closeGift} />
+      </Screen>
+    );
+  }
 
   return (
     <>
@@ -124,7 +141,7 @@ export function PayPage({
           </h2>
           <div className="bg-card text-foreground flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl">
             <KeptScroll className="scrollbar-hide min-h-0 flex-1 overflow-y-auto overscroll-contain">
-              <WalletSection onReady={onWalletReady} giftToken={giftToken} />
+              <WalletSection onReady={onWalletReady} />
             </KeptScroll>
           </div>
         </section>
@@ -203,7 +220,7 @@ function OpenBillPanel({ bill, skew }: { bill: GuestBill; skew: number | null })
   const line = clock ? `${what} · ${clock.text}` : what;
   const amount = bill.quote ? bill.quote.outside_cents : (bill.bill_cents ?? 0) + bill.tip_cents;
   return (
-    <Link href={hrefTo("payCode")} className={PENDING_ROW} data-pay-open-bill>
+    <PushLink href={hrefTo("payCode")} className={PENDING_ROW} data-pay-open-bill>
       <PlacePhoto place={{ photo: bill.place.photo_url, name: bill.place.name }} className="h-8 w-8" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-base font-semibold">{bill.place.name ?? t("pay.pending.yourBill")}</span>
@@ -213,7 +230,7 @@ function OpenBillPanel({ bill, skew }: { bill: GuestBill; skew: number | null })
       </span>
       <span className="shrink-0 text-base font-semibold tabular-nums">{money(amount, bill.currency)}</span>
       <ChevronRight className="text-muted-foreground h-5 w-5 shrink-0" strokeWidth={2.25} aria-hidden />
-    </Link>
+    </PushLink>
   );
 }
 

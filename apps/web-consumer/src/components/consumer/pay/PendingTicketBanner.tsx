@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import Link from "next/link";
+import { PushLink } from "@/components/consumer/nav/PushLink";
 import { ChevronRight, ReceiptText } from "lucide-react";
 import { money } from "@/lib/api/wallet";
 import { barShowsOn, isAtRoute } from "@/lib/routes/map";
@@ -38,7 +38,7 @@ export function PendingTicketBanner() {
   const what = pendingTicketLine(bill.state, locale, bill.quote ? money(bill.quote.outside_cents, bill.currency) : undefined);
 
   return (
-    <Link
+    <PushLink
       href={href}
       className="flex shrink-0 items-center gap-3 border-b border-amber-200 bg-amber-50 px-4 py-3 text-amber-900"
       data-pending-ticket
@@ -58,6 +58,6 @@ export function PendingTicketBanner() {
         Continue
         <ChevronRight className="h-5 w-5" aria-hidden />
       </span>
-    </Link>
+    </PushLink>
   );
 }
