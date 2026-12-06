@@ -6,8 +6,9 @@
   "coming": "Coming",
   "current": {
     "profile": "What guests read about your place: basics, hours, location and links, and what they say on Google, Instagram and Facebook. Edit it here and preview it the way guests see it.",
-    "premier": "Get ad spots on Home and the Map, marked as an ad. See your level here and how it works.",
-    "payments": "Prepaid vouchers, Visit Checkout, and the Credits and Stripe accounts behind them.",
+    "premier": "Premier: more visibility on Home and the Map, marked Ad. See your plan here and how it works.",
+    "payments": "Pay Bill, Vouchers, and the Stripe account behind them.",
+    "credits": "Your Credit Account with Mesita and your credit lines: how many Credits guests can buy here.",
     "reservations": "Whether guests can ask for a table at your place. When they do, Mesita's AI agent calls you with the date, time and party size."
   },
   "future": {
@@ -16,8 +17,8 @@
     "capital": "Cash upfront, by selling an agreed amount of future credit at your restaurant to Mesita at a discount. Mesita gives that credit to guests, who redeem it over time, so the funding brings visits with it.",
     "marketingAgent": "Connects to Google and Meta. Uses Higgsfield to turn your profile data into AI content made to go viral. Create your content, post it to your feed and boost it with ads on every channel, all from one place.",
     "answeringAgent": "Agents connected to all your channels, including phone, WhatsApp and text, that know your business: hours, menu and bookings. They turn questions into orders and bookings, so your staff get structured information instead of scattered calls and messages.",
-    "orders": "One queue for every order, labeled by source: Mesita members, your website and agents, and Uber Eats and Rappi. Manage status, prep time, cancellations and sold-out items, and see the day's delivery sales.",
-    "reservationsManagement": "One calendar for every booking, labeled by source: Mesita members, your website and agents, and outside booking systems, synced so tables aren't double-booked. Manage availability, confirmations, reminders, changes and cancellations, with every booking tied to its guest.",
+    "orders": "One queue for every order, labeled by source: Mesita guests, your website and agents, and Uber Eats and Rappi. Manage status, prep time, cancellations and sold-out items, and see the day's delivery sales.",
+    "reservationsManagement": "One calendar for every booking, labeled by source: Mesita guests, your website and agents, and outside booking systems, synced so tables aren't double-booked. Manage availability, confirmations, reminders, changes and cancellations, with every booking tied to its guest.",
     "crm": "One record per guest, built from every booking, order, visit and redemption, with history, notes, tags and preferences so staff recognize who's at the door. Message guests on WhatsApp, SMS and email from that record, with every message logged.",
     "terminal": "A card device connected to the Mesita bill. Guests tap or insert their card at the counter or table, staff see the result on the right ticket, and online and in-person payments reconcile in one place.",
     "pos": "Take orders, track the kitchen and close bills on a point of sale connected to your Smart Menu. Counter, table and online sales share the same guest and payment records."
