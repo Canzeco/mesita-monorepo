@@ -82,7 +82,7 @@ describe("paid, visibility and delete writes never run unconfirmed (MESITA-3942)
   it("names the count before Delete and asks for the typed number past 10", () => {
     expect(run).toContain("Delete ${places(n)}? No Undo in this console.");
     expect(run).toContain("window.prompt(");
-    expect(run).toContain("parseInt(typed.trim(), 10) !== n");
+    expect(run).toContain("typed.trim() !== String(n)");
     expect(run.indexOf("window.prompt(")).toBeLessThan(run.indexOf("setRunning(action)"));
   });
 
