@@ -19,7 +19,7 @@ import {
   voucherPricesFrom,
 } from "./money.ts";
 import { MONEY_VOUCHER_KEYS, NOT_YET_SELLABLE } from "./money-state.ts";
-import { readCashbackDefaults, readPreviewOrder, readVoucherPriceConfig, voucherBaseFloorCents, voucherBonusFrom, voucherPriceStamp } from "./cashback.ts";
+import { feeStamp, packageStamp, readCashbackDefaults, readPreviewOrder, readVoucherPriceConfig, voucherBaseFloorCents, voucherBonusFrom, voucherPriceStamp } from "./cashback.ts";
 import { errorMessage } from "../core/errors.ts";
 import { readFeeTerms } from "../business/credit-lines.ts";
 
@@ -104,5 +104,12 @@ export async function adminVoucherPrices(admin: SupabaseClient) {
     // `expected_price_stamp`; null when the read failed (no save is possible).
     price_stamp: price_config ? voucherPriceStamp(price_config) : null,
     price_limits: VOUCHER_PRICE_LIMITS,
+    // MESITA-6016: the bonuses' and the fee's stamps, which a save of either
+    // sends back as `expected_package_stamp` / `expected_fee_stamp`. The
+    // package's is null when its read failed (no save is possible). The fee's
+    // is that of the numbers shown, the 5 % fallback included: the save judges
+    // it against the stored fee, so a fallback never saves over another range.
+    package_stamp: cashback_defaults ? packageStamp(cashback_defaults) : null,
+    fee_stamp: feeStamp(fee),
   };
 }
