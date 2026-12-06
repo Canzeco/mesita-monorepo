@@ -33,7 +33,7 @@ create or replace function public.wallet_refund_purchase(p_purchase_id uuid, p_a
  returns jsonb
  language plpgsql
  security definer
- set search_path to 'public'
+set search_path to pg_catalog, public, pg_temp
 as $function$
 declare
   v public.wallet_purchases;
@@ -182,7 +182,7 @@ create or replace function public.wallet_credit_purchase(
  returns jsonb
  language plpgsql
  security definer
- set search_path to 'public'
+set search_path to pg_catalog, public, pg_temp
 as $function$
 declare
   v public.wallet_purchases;
@@ -256,7 +256,7 @@ create or replace function public.place_create_open(
  returns jsonb
  language plpgsql
  security definer
- set search_path to 'public'
+set search_path to pg_catalog, public, pg_temp
 as $function$
 declare
   v_row public.place_creation_payments;
@@ -300,7 +300,7 @@ create or replace function public.premier_add_days(p_place_id uuid, p_tier small
  returns jsonb
  language plpgsql
  security definer
- set search_path to 'public'
+set search_path to pg_catalog, public, pg_temp
 as $function$
 declare
   v_state public.place_state;
@@ -374,7 +374,7 @@ create or replace function public.wallet_reconcile_run()
 returns table (run_check text, run_ok boolean, run_found integer, run_error text)
 language plpgsql
 security definer
-set search_path to 'public'
+set search_path to pg_catalog, public, pg_temp
 as $function$
 declare
   v_check text;
@@ -530,7 +530,7 @@ create or replace function internal.cron_http_failures_scan()
 returns integer
 language plpgsql
 security definer
-set search_path to ''
+set search_path to pg_catalog, pg_temp
 as $function$
 declare
   v_now timestamptz := now();
