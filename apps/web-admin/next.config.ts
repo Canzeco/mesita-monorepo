@@ -1,6 +1,8 @@
 import path from "node:path";
 import type { NextConfig } from "next";
 
+import { IMAGE_REMOTE_PATTERNS } from "@mesita/place-profile/image-hosts";
+
 const appDir = __dirname;
 const repoRoot = path.resolve(appDir, "../..");
 
@@ -18,7 +20,9 @@ const nextConfig: NextConfig = {
   agentRules: false,
   transpilePackages: ["@mesita/place-profile"],
   images: {
-    remotePatterns: [{ protocol: "https", hostname: "**" }],
+    // Only Mesita's own image hosts (MESITA-5973); any other photo draws
+    // unoptimized, so /_next/image is no open proxy.
+    remotePatterns: IMAGE_REMOTE_PATTERNS,
   },
   // Tailwind reads packages/place-profile. Turbopack refuses that tree unless
   // the root includes it. Aliases keep this app's own React and Next.

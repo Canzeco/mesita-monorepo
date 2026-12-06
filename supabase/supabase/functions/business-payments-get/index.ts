@@ -64,6 +64,8 @@
 //                          none, on a failed read of the lines, and for a
 //                          reader who cannot edit
 //             instagram_url: the place profile's Instagram link, or null
+//             timezone: the place's IANA zone (placeZone, MESITA-5975), the
+//                          clock cash_due's times print in
 //             came_back: { guests, spent_cents, days } | null  MESITA-5069:
 //                          guests who paid with credit here after earning
 //                          cashback here, last 30 days

@@ -211,7 +211,7 @@ const EMPTY: Record<
   // One Gifts list (MESITA-4036); GiftTickets draws its own empty state.
   gifts: {
     title: "tickets.empty.gifts",
-    action: { label: "Send Gift", href: href("meGift") },
+    action: { label: "Send Gift", href: href("walletSend") },
   },
   // Refunds' words since MESITA-3771, kept (MESITA-3782).
   refunds: {
