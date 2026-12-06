@@ -176,8 +176,6 @@ export function RailCard({
             halves
             bare
             offers={offers}
-            hours={place.hours}
-            timezone={place.timezone}
             reservable={reservable}
             reserveHref={href("placeReserve", { id: place.slug || place.id })}
             offerHref={href("placeOffers", { id: place.slug || place.id }, { rewards: "prepayment" })}

@@ -33,24 +33,22 @@ import { useT } from "@/i18n/useT";
 // (MESITA-3468: "remove the stupid delete account button"); Contact is the
 // way to ask, and Send feedback (MESITA-3029) the way to tell us about the
 // app itself. The one server write here is Sign out.
-// No Public profile switch (Pato, MESITA-4690: "all profiles are public in
-// Mesita"): your first name and photo always show; the one privacy choice is
-// "Show my handle on Mesita" on Me › Instagram (MESITA-4659).
+// No privacy row here: the privacy choice (Private, Public, Public +
+// Instagram, MESITA-4850) is PrivacyLevels, on Me › Profile.
 //
-// THREE GROUPS AND SIGN OUT (Pato, MESITA-3793: "make this better. it looks
-// like shit"). Four eyebrows for six rows read as clutter: Contact and
-// Feedback sat under "Your account", Social and Session were one-row groups,
-// Sign out drew a different row, and Terms and Privacy showed raw URLs.
+// FIVE GROUPS AND SIGN OUT (Pato, MESITA-3793: "make this better. it looks
+// like shit"; Integrations moved in under MESITA-4657, FAQs under
+// MESITA-5302):
 //
-//   ACCOUNT   Phone (a fact) · Language (a choice, behind the
-//             guest_language flag, MESITA-5734) · Refunds (a door). Plan was a door
-//             here while Me's Plan cell read Soon (MESITA-3855); it went
-//             back to the grid when Plan was sold again (MESITA-3870)
-//   HELP      Contact · Send feedback
-//   FAQs      short answers about credits, Instagram and adding a place
-//             (MESITA-5302), each opening in place
-//   LEGAL     Terms of use · Privacy policy (an arrow out: they leave the app)
-//   ────────  Sign out, its own card, one centred row
+//   INTEGRATIONS  Integrations (a door; Me's old Integrations cell)
+//   ACCOUNT       Phone (a fact) · Language (a choice, behind the
+//                 guest_language flag, MESITA-5734) · Refunds (a door)
+//   HELP          Contact · Send feedback
+//   FAQs          short answers about credits, Instagram and adding a place,
+//                 each opening in place
+//   LEGAL         Terms of use · Privacy policy (an arrow out: they leave
+//                 the app)
+//   ──────────    Sign out, its own card, one centred row
 //   Mesita · version
 //
 // THE FRAME IS SettingsFrame, AND THE FALLBACK WEARS IT (MESITA-2701): the

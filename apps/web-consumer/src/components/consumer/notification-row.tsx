@@ -2,6 +2,7 @@
 
 import type { TFunction } from "i18next";
 import { Trans } from "react-i18next";
+import { SizedImg } from "@mesita/place-profile";
 import { PushLink } from "@/components/consumer/nav/PushLink";
 import type { ConsumerNotification } from "@/lib/api/notifications";
 import { money } from "@/lib/api/wallet";
@@ -136,8 +137,11 @@ export function notificationSentence(
       : { key: "me.notifications.ready.noAmount", values: {}, bonus: null };
   }
   const outcome = payloadString(payload, "outcome");
+  // No place name: "The place confirmed your table.", the push's own
+  // `.unnamed` sentence, never "Mesita" in the place's slot.
+  const group = payloadString(payload, "place_name") ? "outcome" : "outcomeUnnamed";
   return {
-    key: `me.notifications.outcome.${outcome && OUTCOMES.has(outcome) ? outcome : "other"}`,
+    key: `me.notifications.${group}.${outcome && OUTCOMES.has(outcome) ? outcome : "other"}`,
     values: {},
     bonus: null,
   };
@@ -185,8 +189,7 @@ export function NotificationRow({ n }: { n: ConsumerNotification }) {
   const body = (
     <>
       {photo ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={photo} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
+        <SizedImg src={photo} size="thumb" alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
       ) : (
         <span className="bg-muted h-11 w-11 shrink-0 rounded-full" aria-hidden />
       )}

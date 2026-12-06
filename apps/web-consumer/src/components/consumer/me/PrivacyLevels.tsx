@@ -118,13 +118,12 @@ export function PrivacyLevels({
             </span>
           </div>
         ) : (
-          <div role="radiogroup" aria-label="Privacy" className="divide-border scrollbar-thin-dark min-h-0 divide-y overflow-y-auto">
+          <div role="group" aria-label="Privacy" className="divide-border scrollbar-thin-dark min-h-0 divide-y overflow-y-auto">
             {LEVELS.map((l) => (
               <button
                 key={l.level}
                 type="button"
-                role="radio"
-                aria-checked={shown === l.level}
+                aria-pressed={shown === l.level}
                 onClick={() => pick(l.level)}
                 className="hover:bg-muted flex w-full items-start gap-3 px-5 py-4 text-left transition"
                 data-privacy-level={l.level}

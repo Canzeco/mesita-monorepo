@@ -250,6 +250,19 @@ export function PlanModal({ fallback = false }: { fallback?: boolean }) {
     setReload((n) => n + 1);
   }
 
+  // Back from Checkout out of the browser's back-forward cache: the page
+  // keeps its memory, so the busy button would stay stuck. Unstick it and
+  // re-read the plan, as useReservePlan does.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      setBusy(false);
+      setReload((n) => n + 1);
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
+
   async function upgrade() {
     if (busy) return;
     setBusy(true);

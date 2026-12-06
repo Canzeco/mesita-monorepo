@@ -207,13 +207,17 @@ export function useMemberPlaceActions(place: PlaceDetail): {
   }, [place.id, place.name, saved, toggle, supabase]);
 
   // A Google Maps link asks first (MESITA-4448): it waits here for the
-  // modal's yes. Every other outside link opens as before.
+  // modal's yes. The links come from place data, so only safe schemes open:
+  // tel: and mailto: hand off in place, http(s) opens a new tab, and every
+  // other scheme (javascript:, data:, …) does nothing.
   const [mapsAsk, setMapsAsk] = useState<string | null>(null);
   const onOpenLink = useCallback((url: string) => {
-    if (url.startsWith("tel:")) {
+    const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(url.trim())?.[1]?.toLowerCase();
+    if (scheme === "tel" || scheme === "mailto") {
       window.location.href = url;
       return;
     }
+    if (scheme !== "http" && scheme !== "https") return;
     if (isGoogleMapsUrl(url)) {
       setMapsAsk(url);
       return;
@@ -314,13 +318,7 @@ export function useMemberPlaceActions(place: PlaceDetail): {
 // read carried an offer already; the tab asks again because the screen
 // may be served from the store and the guest's credit changes. A refusal
 // says the server's line and refreshes the offer so the tab shows why.
-//
-// HOW TO PAY (MESITA-3552): Buy opens a small sheet with the guest's saved
-// cards. A card is one tap: it is charged on the place's own account; a
-// bank check (3-D Secure) runs in Stripe.js, then the same tap is asked
-// again (the same request_id: never a second charge) for how it ended.
-// "Pay on Stripe's page" is the Checkout as before; "Add a card" saves one
-// on Stripe's page and comes back here.
+
 /** The guest's live reservation at this place, if any (MESITA-3640: one per
  *  place). `upcoming` is exactly "live" server-side (pending or confirmed,
  *  slot within the 4h grace). A failed read draws no button. */
@@ -407,7 +405,6 @@ export function usePlaceVouchers(
   addCard: () => void;
   /** Reads the cards; resolves once it answered or failed. */
   loadCards: () => Promise<void>;
-  sheet: ReactNode;
 } {
   const getSupabase = useLazyBrowserSupabase();
   const mesita = isMesitaPlaceId(placeId);
@@ -689,7 +686,6 @@ export function usePlaceVouchers(
             ? BUY_REFUSAL.unconfirmed
             : action.line;
         toast(line, { tone: "error" });
-        if (action.kind === "say" && action.reload) void load();
         return "failed";
       } finally {
         setBuying(null);
@@ -717,10 +713,6 @@ export function usePlaceVouchers(
 
   const mine = offer?.placeId === placeId ? offer : null;
   const money = mine?.money ?? null;
-  // Add a card: a modal since MESITA-4398 (a page in MESITA-4101); then
-  // here the new card is the selected one. The basket is not kept, so the
-  // guest taps Pay again.
-  const sheet = null;
 
   return {
     money,
@@ -736,7 +728,6 @@ export function usePlaceVouchers(
     selectCard,
     addCard: () => openAddCard(),
     loadCards,
-    sheet,
   };
 }
 

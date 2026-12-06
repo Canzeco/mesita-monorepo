@@ -902,7 +902,7 @@ function HistoryList({
   return (
     <>
       <div
-        role="tablist"
+        role="group"
         aria-label="Activity"
         className="border-border bg-card sticky top-0 z-10 mb-0.5 flex border-b"
         data-social-history-tabs
@@ -913,8 +913,7 @@ function HistoryList({
             <button
               key={t}
               type="button"
-              role="tab"
-              aria-selected={on}
+              aria-pressed={on}
               aria-label={label}
               onClick={() => onTab(t)}
               className={cn(

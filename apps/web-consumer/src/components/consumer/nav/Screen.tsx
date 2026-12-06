@@ -71,7 +71,8 @@ export function Screen({
   /** A small picture left of the title, centred with it (a Loyalty Card's
    *  place photo, MESITA-4064). */
   titleMark?: React.ReactNode;
-  /** White ground and header instead of the grey (the pay screens). */
+  /** Turns on the overflow watch (the pay screens); every screen is white
+   *  already. */
   paper?: boolean;
   /** A paper screen that is meant to scroll: no overflow watch. */
   scrolls?: boolean;

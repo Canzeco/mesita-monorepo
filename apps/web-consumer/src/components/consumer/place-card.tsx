@@ -26,7 +26,7 @@ function readableKind(place: Place): string | null {
 }
 
 export type CardFacts = {
-  /** The category alone, and the $$ alone (green on the card, MESITA-2673). */
+  /** The category alone, and the $$ alone (MESITA-2673). */
   kind: string | null;
   price: string | null;
   rating: string | null;

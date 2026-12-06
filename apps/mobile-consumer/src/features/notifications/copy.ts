@@ -98,5 +98,9 @@ export function noticeSentence(kind: string, payload: Record<string, unknown> | 
   }
   const outcome = text(payload, "outcome");
   const key = outcome && OUTCOMES.has(outcome) ? outcome : "other";
+  // No place name: "The place confirmed your table.", the push's own
+  // `.unnamed` sentence (the web's notification-row.tsx), never "Mesita" in
+  // the place's slot.
+  if (!text(payload, "place_name")) return i18n.t(`me.notifications.outcomeUnnamed.${key}`);
   return say(`me.notifications.outcome.${key}`, { place });
 }

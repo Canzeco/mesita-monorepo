@@ -18,13 +18,11 @@ export function ImagePane({
 }) {
   return (
     <div className="scrollbar-thin-dark absolute inset-0 overflow-auto overscroll-contain">
-      <div
-        className="flex min-h-full min-w-full items-center justify-center p-4"
-        style={{
-          // Give zoomed images room to pan inside the scroll container.
-          minHeight: `${Math.max(100, zoom * 100)}%`,
-        }}
-      >
+      {/* The image is sized by width (zoom × the pane), never scale(): a
+          scaled box keeps its layout size, so the scroll box could not reach
+          its left or top edge. Auto margins centre it while it fits and let
+          it overflow from the start edge once it does not. */}
+      <div className="flex min-h-full min-w-full p-4">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={url}
@@ -32,14 +30,10 @@ export function ImagePane({
           onLoad={onLoaded}
           onError={onError}
           className={cn(
-            "shadow-elev max-w-none origin-center rounded-lg transition-[transform,opacity] duration-300",
+            "shadow-elev m-auto h-auto max-w-none shrink-0 rounded-lg transition-[width,opacity] duration-300",
             loading ? "opacity-0" : "opacity-100",
           )}
-          style={{
-            transform: `scale(${zoom})`,
-            width: zoom <= 1 ? "100%" : undefined,
-            maxWidth: zoom <= 1 ? "100%" : "none",
-          }}
+          style={{ width: `${zoom * 100}%` }}
           draggable={false}
         />
       </div>

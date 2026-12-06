@@ -1210,6 +1210,17 @@
         "unresolved": "<place>{{place}}</place> didn't confirm your table yet.",
         "place_cancelled": "<place>{{place}}</place> cancelled your table.",
         "other": "<place>{{place}}</place> updated your reservation."
+      },
+      "outcomeUnnamed": {
+        "made": "The place is being asked for your table.",
+        "confirmed": "The place confirmed your table.",
+        "declined": "The place couldn't take your table.",
+        "counter_offer": "The place offered another time.",
+        "change_proposed": "The place asked to change your table.",
+        "unreachable": "The place didn't answer when Mesita called.",
+        "unresolved": "The place didn't confirm your table yet.",
+        "place_cancelled": "The place cancelled your table.",
+        "other": "The place updated your reservation."
       }
     },
     "phone": {

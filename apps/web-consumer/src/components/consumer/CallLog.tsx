@@ -196,7 +196,7 @@ const MODE_LABEL: Record<ConsoleMode, string> = {
 function ModeSwitch({ mode }: { mode: ConsoleMode }) {
   return (
     <div
-      role="radiogroup"
+      role="group"
       aria-label="Console"
       className={cn(
         "fixed top-2 right-4 hidden gap-0.5 rounded-full border p-0.5 md:flex",
@@ -209,8 +209,7 @@ function ModeSwitch({ mode }: { mode: ConsoleMode }) {
         <button
           key={option}
           type="button"
-          role="radio"
-          aria-checked={mode === option}
+          aria-pressed={mode === option}
           onClick={() => setConsoleMode(option)}
           className={cn(
             "cursor-pointer rounded-full px-2.5 py-1",
