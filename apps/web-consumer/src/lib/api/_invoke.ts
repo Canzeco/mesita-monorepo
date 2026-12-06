@@ -116,7 +116,7 @@ export async function invokeEF<T>(
       request: body,
       response: parsed ?? { error: error.message },
     });
-    if (code === "suspended") noteSuspended();
+    if (code === "suspended") noteSuspended(fn);
     reportEFFailure(fn, message, status, code);
     throw new EFError(message, {
       fn,
@@ -137,7 +137,6 @@ export async function invokeEF<T>(
     throw new EFError(fallback, { fn });
   }
   if (!data.ok) {
-    if (data.code === "suspended") noteSuspended();
     throw new EFError(data.error ?? fallback, {
       fn,
       code: data.code ?? null,
@@ -147,7 +146,7 @@ export async function invokeEF<T>(
   // After the ok check TS narrows away the failure arm; drop the
   // discriminator before returning.
   // A normal answer means the account is no longer suspended (MESITA-6105).
-  clearSuspended();
+  clearSuspended(fn, started);
   const { ok: _ok, ...rest } = data;
   return rest as T;
 }
