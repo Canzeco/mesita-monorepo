@@ -1,4 +1,4 @@
--- MESITA-3590, MESITA-4995 — admin_reset_database() refuses while LIVE money
+-- MESITA-3590, MESITA-4995, MESITA-6250 — admin_reset_database() refuses while LIVE money
 -- is open or a Stripe row is live. Test-mode money does not block. It lists
 -- what blocks it, changes nothing when it refuses,
 -- and after a wipe leaves no auth.flow_state row pointing at a missing user
@@ -10,7 +10,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(18);
+select plan(21);
 
 insert into public.super_admins (email)
   select 'reset-guard-probe@mesita.test'
@@ -86,12 +86,14 @@ update public.wallet_purchases set livemode = false where id = '00000000-0000-40
 
 -- ━━━ a live row in any livemode table refuses ━━━
 
-update public.premier_refill_purchases set livemode = true where id = '00000000-0000-4000-8000-0000000f3590';
+update public.premier_refill_purchases set livemode = true, stripe_checkout_session_id = 'cs_live_3590'
+ where id = '00000000-0000-4000-8000-0000000f3590';
 select ok(
   public.admin_reset_database()->'livemode_rows' @> '[{"table": "premier_refill_purchases", "id": "00000000-0000-4000-8000-0000000f3590"}]'::jsonb,
-  'a live Upgrade purchase, even an expired one, refuses the reset'
+  'a live Upgrade purchase that reached Stripe, even an expired one, refuses the reset'
 );
-update public.premier_refill_purchases set livemode = false where id = '00000000-0000-4000-8000-0000000f3590';
+update public.premier_refill_purchases set stripe_checkout_session_id = null
+ where id = '00000000-0000-4000-8000-0000000f3590';
 
 -- ━━━ a live Stripe row refuses ━━━
 
@@ -100,6 +102,18 @@ insert into public.consumers (id) values ('00000000-0000-4000-8000-0000005e3590'
 insert into public.consumer_stripe_customers (consumer_id, livemode, stripe_customer)
   values ('00000000-0000-4000-8000-0000005e3590', true, 'cus_live3590');
 
+-- MESITA-6250: a live signed credit line is an agreement, not a Stripe
+-- object. Only the reset may delete it (MESITA-6197), so refusing on it
+-- deadlocked the reset. It stays live through the wipe below.
+insert into public.place_credit_lines (id, place_id, livemode, request_id, usd_cents, currency, fx_rate, fx_date,
+                                       fx_source, local_cents, fee_min_bps, fee_max_bps, fee_bps,
+                                       terms_version, text_sha256, status, signed_at, decided_at)
+values ('00000000-0000-4000-8000-0000000c6250', '00000000-0000-4000-8000-000000013590', true, gen_random_uuid(),
+        100000, 'MXN', 18, current_date, 'ecb', 1800000, 200, 1000, 500,
+        'credit-2026-12', (select sha256 from public.credit_terms where version = 'credit-2026-12'),
+        'approved', now(), now());
+
+-- The live customer keeps the reset refused, so r2 wipes nothing.
 create temp table r2 as select public.admin_reset_database() as r;
 
 select ok((select r->'refused' from r2) ? 'livemode', 'a livemode customer refuses the reset');
@@ -107,6 +121,17 @@ select ok(
   (select r->'livemode_rows' from r2) @> '[{"table": "consumer_stripe_customers", "id": "cus_live3590"}]'::jsonb,
   'the refusal lists the live Stripe id'
 );
+-- MESITA-6250: an expired live checkout that never reached Stripe took no
+-- money and strands nothing.
+select ok(
+  not (select r->'livemode_rows' from r2) @> '[{"table": "premier_refill_purchases"}]'::jsonb,
+  'a live expired Upgrade with no Stripe id does not refuse the reset'
+);
+select ok(
+  not (select r->'livemode_rows' from r2) @> '[{"table": "place_credit_lines"}]'::jsonb,
+  'a live approved credit line does not refuse the reset'
+);
+update public.premier_refill_purchases set livemode = false where id = '00000000-0000-4000-8000-0000000f3590';
 
 -- ━━━ the wipe: flow_state orphans go, Stripe ids come back ━━━
 
@@ -129,7 +154,11 @@ set constraints all immediate;
 
 create temp table r3 as select public.admin_reset_database() as r;
 
-select is((select r->>'ok' from r3), 'true', 'an open test-mode Upgrade checkout does not block the reset');
+select is((select r->>'ok' from r3), 'true', 'an open test-mode Upgrade checkout and a live credit line do not block the reset');
+select ok(
+  not exists (select 1 from public.place_credit_lines where id = '00000000-0000-4000-8000-0000000c6250'),
+  'the reset wiped the live credit line'
+);
 select ok(
   not exists (select 1 from public.places where id = '00000000-0000-4000-8000-000000013590'),
   'the reset wiped the probe place'
