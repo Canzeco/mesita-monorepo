@@ -35,6 +35,8 @@ describe("a typed number inside its range (MESITA-2733)", () => {
     expect(commitNumberDraft("1,5", { ...money, clamp: false })).toBe(1.5);
     expect(commitNumberDraft("1,25", { ...money, clamp: false })).toBe(1.25);
     expect(commitNumberDraft("1234,5", { ...money, clamp: false })).toBe(1234.5);
+    expect(commitNumberDraft("0,500", { ...money, clamp: false })).toBe(0.5);
+    expect(commitNumberDraft("0,500", { decimals: true, min: 0, max: 100, clamp: true })).toBe(0.5);
   });
 
   it("holds an out-of-range draft while typing and clamps it when the field closes", () => {

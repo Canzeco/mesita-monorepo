@@ -209,10 +209,11 @@ export function numberDraftAllowed(raw: string, decimals: boolean, min: number):
 /**
  * A decimal draft in the form `numberDraftAllowed` reads. A comma grouping
  * thousands ("1,000", "12,500.5") is dropped; any other first comma is a
- * decimal comma ("0,5" is 0.5).
+ * decimal comma ("0,5" is 0.5). A first group starting with 0 never groups
+ * thousands, so "0,500" is 0.5.
  */
 export function normalizeDecimalDraft(raw: string): string {
-  if (/^-?\d{1,3}(,\d{3})+(\.\d*)?$/.test(raw)) return raw.replace(/,/g, "");
+  if (/^-?[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(raw)) return raw.replace(/,/g, "");
   return raw.replace(",", ".");
 }
 
