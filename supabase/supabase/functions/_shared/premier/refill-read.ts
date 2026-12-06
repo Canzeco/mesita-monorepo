@@ -10,7 +10,9 @@
 // in_progress, the word the start would answer.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { json } from "../core/http.ts";
+import { failWithRequestId, json } from "../core/http.ts";
+
+const READ_FAILED = "Couldn't read this place's plan. Try again.";
 import type { AuthedUser } from "../core/auth.ts";
 import { CHECKOUT_TTL_SEC, PREMIER_CURRENCY } from "./boost.ts";
 import { isLiveManager, type ManagerRow } from "../business/place-access.ts";
@@ -72,8 +74,8 @@ export async function readRefill(
     // MESITA-5670: the no-refunds line the Upgrade page prints; never fails.
     readPlaceNoRefund(admin),
   ]);
-  if (rowsRes.error) return json({ ok: false, error: `refill: ${rowsRes.error.message}` }, 500);
-  if (managers.error) return json({ ok: false, error: `managers: ${managers.error}` }, 500);
+  if (rowsRes.error) return failWithRequestId("refill-read", READ_FAILED, rowsRes.error.message, { step: "refill" });
+  if (managers.error) return failWithRequestId("refill-read", READ_FAILED, managers.error, { step: "managers" });
   if (checks[0].result !== "ok" && checks[0].code === "not_found") {
     return json({ ok: false, code: "not_found", error: "This place isn't on Mesita yet." }, 404);
   }

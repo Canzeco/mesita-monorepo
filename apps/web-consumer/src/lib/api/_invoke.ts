@@ -115,7 +115,7 @@ export async function invokeEF<T>(
       response: parsed ?? { error: error.message },
     });
     if (code === "suspended") noteSuspended();
-    reportEFFailure(fn, message, status);
+    reportEFFailure(fn, message, status, code);
     throw new EFError(message, {
       fn,
       code,

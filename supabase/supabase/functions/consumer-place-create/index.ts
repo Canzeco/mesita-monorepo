@@ -41,6 +41,7 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { handleCreatePlace, openLog } from "../_shared/places/create-place-handler.ts";
 import { consumerCreateGate, consumerCreateReply, consumerVerdictRefused } from "../_shared/places/create-place-gates.ts";
+import { parseGooglePlaceId } from "../_shared/places/place-id.ts";
 
 type Body = { googlePlaceId?: string };
 
@@ -58,7 +59,7 @@ serveJson("consumer-place-create", async (req) => {
   // Parse input.
   const bodyRes = await readJson<Body>(req);
   if (!bodyRes.ok) return bodyRes.response;
-  const googlePlaceId = (bodyRes.body.googlePlaceId ?? "").toString().trim();
+  const googlePlaceId = parseGooglePlaceId(bodyRes.body.googlePlaceId);
   if (!googlePlaceId) {
     return json({ ok: false, error: "googlePlaceId is required" }, 400);
   }

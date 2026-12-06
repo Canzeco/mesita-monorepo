@@ -28,8 +28,12 @@ export function reportEFFailure(
   fn: string,
   message: string,
   status: number | null,
+  code: string | null = null,
 ): void {
   if (SILENT_EFS.has(fn)) return;
+  // The add-a-place start says sign_in with a 401: the dialog asks for the
+  // sign-in itself, so a dead-session redirect or toast would be wrong.
+  if (status === 401 && code === "sign_in") return;
   if (status != null && status >= 400 && status < 500 && status !== 401) return;
   // A dead session goes to sign-in instead of a toast per call (MESITA-3808).
   if (status === 401 && leaveDeadSession()) return;

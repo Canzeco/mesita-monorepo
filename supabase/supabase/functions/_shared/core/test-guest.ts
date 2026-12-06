@@ -70,7 +70,6 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-catalog-list": "open",
   "consumer-notifications-list": "open",
   "consumer-pay-places-list": "open",
-  "consumer-place-likes-list": "open",
   "consumer-places-list": "open",
   "consumer-reservations-list": "open",
   "consumer-saved-locations-list": "open",
