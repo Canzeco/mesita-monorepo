@@ -26,7 +26,7 @@ import {
   resolveElevenLabsKey,
   resolvePhoneNumberId,
 } from "../integrations/elevenlabs/elevenlabs.ts";
-import { atOrAfterOpening, firstCallPlan, lateTryNote, nextAttemptAt, tryInTime } from "./reservation-retry.ts";
+import { atOrAfterOpening, lateTryNote, nextAttemptAt, tryInTime } from "./reservation-retry.ts";
 import { deferToCallableHour, nextGuestCallAt, spentLadderPatch } from "./reservation-callback.ts";
 import { beforeTable, hadUnreadCall, unreadCallNote } from "./reservation-call-outcome.ts";
 import { readReservable } from "./place-reservable.ts";
@@ -696,22 +696,11 @@ export async function runIntents(input: {
   // Tries that rang or were placed, for the end note (MESITA-5640).
   let made = input.attemptsDone;
   try {
-    // The call rings now even when the place is closed (MESITA-5009). The
-    // only stop here is the table's own time: nothing rings at or after it.
-    {
-      const plan = firstCallPlan(input.placeHours, input.placeTz, new Date(input.reservedAtIso));
-      if (plan.kind === "too_late" || !beforeTable(new Date(), input.reservedAtIso)) {
-        await end(plan.kind === "too_late" ? "closed" : "expired", plan.kind === "too_late" ? plan.reason : "the table's time passed — not calling");
-        return;
-      }
-      if (plan.kind === "wait") {
-        await record({
-          attempts_state: "scheduled",
-          next_attempt_at: plan.at.toISOString(),
-          last_call_state: plan.reason.slice(0, 200),
-        });
-        return;
-      }
+    // The first call rings now even when the place is closed (MESITA-5009).
+    // The only stop here is the table's own time: nothing rings at or after it.
+    if (!beforeTable(new Date(), input.reservedAtIso)) {
+      await end("expired", "the table's time passed — not calling");
+      return;
     }
     const reservable = await readReservable(admin, input.projectId);
     if (reservable.error) {

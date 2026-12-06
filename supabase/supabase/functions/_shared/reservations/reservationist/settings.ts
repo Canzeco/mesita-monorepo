@@ -55,7 +55,9 @@ export const TURN = {
   turn_model: "turn_v3",
   turn_timeout: 7,
   turn_eagerness: "normal",
-  silence_end_call_timeout: -1,
+  // A dead line hangs up after 40 s of silence instead of running to the
+  // 600 s cap (metered minutes).
+  silence_end_call_timeout: 40,
 };
 
 /**

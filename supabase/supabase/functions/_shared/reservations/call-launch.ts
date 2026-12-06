@@ -881,6 +881,7 @@ export async function launchReservationCall(
     placeName: place?.name?.trim() || "el lugar",
     guestName: ticketGuestName({ guest_first_name: r.guest_first_name, guest_last_name: r.guest_last_name, consumer }, "el cliente"),
     referenceCode: (r.reference_code ?? "").trim(),
+    zone: placeTz,
     partySize: r.party_size,
     dateEs: esDate(r.reserved_at, placeTz),
     timeEs: esTime(r.reserved_at, placeTz),

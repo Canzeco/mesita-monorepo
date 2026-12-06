@@ -1256,11 +1256,19 @@ export async function expireStalePending(
 ) {
   const { data, error } = await admin
     .from("reservations")
-    .select("id, consumer_id, reference_code, place_id")
+    .select("id, consumer_id, reference_code, place_id, reserved_at, attempts_state, reported_verdict")
     .eq("status", "pending")
     .lt("reserved_at", expiryFloor);
   if (error) return { data: [] as SweepRow[], error: error.message };
-  return await sweepWrite(admin, (data ?? []) as SweepRow[], patch, [
+  // An open counter-offer waits until its own deadline, which may be a later
+  // day than the requested slot; the sweep's step 0 releases it then
+  // (offerDeadline, MESITA-6194). Past the longest wait it is buried here.
+  const offerFloor = new Date(new Date(expiryFloor).getTime() - 31 * 86_400_000).toISOString();
+  const rows = ((data ?? []) as Array<SweepRow & Record<string, unknown>>).filter((r) =>
+    !(r.attempts_state === "answered" && r.reported_verdict === "counter_offer" &&
+      typeof r.reserved_at === "string" && r.reserved_at >= offerFloor)
+  );
+  return await sweepWrite(admin, rows as SweepRow[], patch, [
     { field: "state", op: "eq", v: "pending" },
     { field: "reserved_at", op: "lt", v: expiryFloor },
   ]);
