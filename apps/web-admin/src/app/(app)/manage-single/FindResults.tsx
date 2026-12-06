@@ -151,9 +151,11 @@ export function FindResults({
         {allFailed ? null : ranks ? (
           <EmptyState className="py-4">
             <span className="text-foreground block break-words">
-              Nothing on Mesita or Google matches “{query}”.
+              Google found nothing for “{query}”.
             </span>
-            <span className="mt-1 block">Paste its Google Place ID (ChIJ…) to look it up directly.</span>
+            <span className="mt-1 block">
+              Clear Find to see every place on Mesita, or paste its Google Place ID (ChIJ…) to look it up directly.
+            </span>
           </EmptyState>
         ) : (
           <EmptyState className="py-4">
