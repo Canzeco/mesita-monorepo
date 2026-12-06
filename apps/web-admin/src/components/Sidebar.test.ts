@@ -1,17 +1,18 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ACTIVITY_NAV, CONFIGURATIONS_NAV, EXTRA_NAV, MANAGE_NAV } from "./Sidebar";
+import { ACTIVITY_NAV, CONFIGURATIONS_NAV, PEOPLE_NAV, PLACES_NAV, SYSTEM_NAV } from "./Sidebar";
 
 const APP = join(__dirname, "..", "app", "(app)");
 
 // The rail's labels and order are free to change; what breaks the console is
 // a row that lights with another or opens no page.
 const RAILS = {
+  Places: PLACES_NAV,
+  People: PEOPLE_NAV,
   Configurations: CONFIGURATIONS_NAV,
+  System: SYSTEM_NAV,
   Activity: ACTIVITY_NAV,
-  Extra: EXTRA_NAV,
-  Manage: MANAGE_NAV,
 };
 
 describe.each(Object.entries(RAILS))("%s rail", (_name, rail) => {
@@ -29,9 +30,10 @@ describe.each(Object.entries(RAILS))("%s rail", (_name, rail) => {
 
 // Pato, 2026-12-04 (MESITA-5706): Money issues is a card on Offers, not a
 // page; its old address redirects there (next.config.ts).
-describe("Manage rail", () => {
+describe("rail", () => {
   it("has no Money issues row or page", () => {
-    expect(MANAGE_NAV.map((i) => i.href)).not.toContain("/money-issues");
+    const all = Object.values(RAILS).flat().map((i) => i.href);
+    expect(all).not.toContain("/money-issues");
     expect(existsSync(join(APP, "money-issues"))).toBe(false);
   });
 });
