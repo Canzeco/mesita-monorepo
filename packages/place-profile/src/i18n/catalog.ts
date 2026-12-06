@@ -227,8 +227,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     waitSpanMinutes: "{n} minutes",
     prepayHowNote:
       "Welcome is only one per place, your first time here. Small, Medium and Big you can buy again, while the place has credit left to sell. To spend your credit, open Pay and show your QR to your waiter: it pays any bill at this place, never the tip, and never expires. You can also send it to a friend as a gift.",
-    welcomeFirst: "Your first one here is Welcome.",
-    welcomeFirstBonus: "Your first one here is {bonus}.",
     priceChanged: "Prices here changed. Check the new amounts.",
     bankDeclined: "Your bank didn't approve the payment.",
     soldOutAll: "This place has sold all its credit for now.",
@@ -373,8 +371,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     waitSpanMinutes: "{n} minutos",
     prepayHowNote:
       "Welcome es solo uno por lugar, tu primera vez aquí. Small, Medium y Big los puedes volver a comprar mientras el lugar tenga crédito para vender. Para usar tu crédito, abre Pay y muestra tu QR a tu mesero: paga cualquier cuenta en este lugar, nunca la propina, y nunca vence. También puedes enviarlo a un amigo como regalo.",
-    welcomeFirst: "Tu primera compra aquí es Welcome.",
-    welcomeFirstBonus: "Tu primera compra aquí es {bonus}.",
     priceChanged: "Los precios aquí cambiaron. Revisa los nuevos montos.",
     bankDeclined: "Tu banco no aprobó el pago.",
     soldOutAll: "Este lugar vendió todo su crédito por ahora.",
@@ -519,8 +515,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     waitSpanMinutes: "{n} minutos",
     prepayHowNote:
       "Welcome é só um por lugar, na sua primeira vez aqui. Small, Medium e Big você pode comprar de novo, enquanto o lugar tiver crédito para vender. Para usar seu crédito, abra Pay e mostre seu QR ao garçom: ele paga qualquer conta neste lugar, nunca a gorjeta, e nunca expira. Você também pode enviá-lo a um amigo como presente.",
-    welcomeFirst: "Sua primeira compra aqui é Welcome.",
-    welcomeFirstBonus: "Sua primeira compra aqui é {bonus}.",
     priceChanged: "Os preços aqui mudaram. Confira os novos valores.",
     bankDeclined: "Seu banco não aprovou o pagamento.",
     soldOutAll: "Este lugar vendeu todo o seu crédito por enquanto.",
