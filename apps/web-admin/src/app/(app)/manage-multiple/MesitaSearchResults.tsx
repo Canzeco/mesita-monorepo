@@ -57,8 +57,6 @@ export function MesitaSearchResults({ rows }: { rows: Row[] }) {
           </thead>
           <tbody>
             {rows.map((row) => {
-              // Bind the hit to a const first: narrowing `row.hit` would
-              // not survive into the per-fact closures below.
               const hit = row.hit;
               return (
                 <tr
@@ -68,69 +66,48 @@ export function MesitaSearchResults({ rows }: { rows: Row[] }) {
                   <td
                     className={`max-w-[60vw] px-4 py-3 sm:max-w-[280px] ${PIN_PLACE_CELL}`}
                   >
-                    {hit ? (
-                      <>
-                        {/* The name is the door to the place page, in the
-                            Business app since MESITA-3104. */}
-                        <PlaceDoor
-                          href={businessPlaceHref(hit.id, "admin")}
-                          className="block truncate font-medium underline-offset-4 hover:underline"
-                        >
-                          {hit.name || hit.google_name}
-                        </PlaceDoor>
-                      </>
-                    ) : (
-                      <>
-                        <p className="text-muted-foreground font-mono text-xs break-all">
-                          {row.googleId}
-                        </p>
-                        <p className="text-muted-foreground type-label">
-                          Not on Mesita
-                        </p>
-                      </>
-                    )}
+                    {/* The name is the door to the place page, in the
+                        Business app since MESITA-3104. */}
+                    <PlaceDoor
+                      href={businessPlaceHref(hit.id, "admin")}
+                      className="block truncate font-medium underline-offset-4 hover:underline"
+                    >
+                      {hit.name || hit.google_name}
+                    </PlaceDoor>
                   </td>
                   {GENERAL_STATE_FACTS.map((f) => (
                     <Fragment key={f.key}>
-                      <td className={hit ? CELL : `text-muted-foreground ${CELL}`}>
-                        {hit ? (
-                          <StatePill
-                            on={factOn(hit, f.key)}
-                            falseTone={STATE_FACT_FALSE_TONE[f.key]}
-                            badWhenTrue={BAD_WHEN_TRUE.has(f.key)}
-                          />
-                        ) : (
-                          "—"
-                        )}
+                      <td className={CELL}>
+                        <StatePill
+                          on={factOn(hit, f.key)}
+                          falseTone={STATE_FACT_FALSE_TONE[f.key]}
+                          badWhenTrue={BAD_WHEN_TRUE.has(f.key)}
+                        />
                       </td>
                       {/* Premier, so a Multiple Places › Edit run can be
                           checked by searching again (MESITA-3090). */}
                       {f.key === "enriched" ? (
-                        <td className={hit ? CELL : `text-muted-foreground ${CELL}`}>
-                          {hit ? (
-                            <PlaceStatePill
-                              on={(hit.boost_tier ?? 0) > 0}
-                              chip={premierTierChip(hit.boost_tier)}
-                            />
-                          ) : (
-                            "—"
-                          )}
+                        <td className={CELL}>
+                          <PlaceStatePill
+                            on={(hit.boost_tier ?? 0) > 0}
+                            chip={premierTierChip(hit.boost_tier)}
+                          />
                         </td>
                       ) : null}
                     </Fragment>
                   ))}
                   <PlaceStateCells
                     hit={hit}
-                    className={hit ? CELL : `text-muted-foreground ${CELL}`}
+                    className={CELL}
                     edgeClassName={EDGE}
                     empty={() => "—"}
                   />
                   {REVIEW_STATE_FACTS.map((f, i) => (
                     <td
                       key={f.key}
-                      className={`${hit ? CELL : `text-muted-foreground ${CELL}`} ${i === 0 ? EDGE : ""}`}
+                      className={`${CELL} ${i === 0 ? EDGE : ""}`}
                     >
-                      {hit ? <StatePill on={hit[f.key] === true} /> : "—"}
+                      <StatePill on={hit[f.key] === true} />
                     </td>
                   ))}
                 </tr>

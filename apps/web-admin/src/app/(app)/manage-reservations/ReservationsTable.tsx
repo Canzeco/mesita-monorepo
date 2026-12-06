@@ -15,11 +15,13 @@ import {
 } from "@/components/admin-ui";
 import { businessPlaceHref } from "@/lib/business-url";
 import type { AdminReservation } from "./actions";
-import { CallLog } from "./CallLog";
+import { CallLog, callLogZone } from "./CallLog";
 
 // Manage › Reservations (MESITA-3960): one read-only table of every
-// reservation ticket, newest first. The time is the place's wall clock (every
-// slot is booked in the place's own zone, Docs › Reservations § B). A place
+// reservation ticket, newest first. When and Asked are the place's wall clock
+// (every slot is booked in the place's own zone, Docs › Reservations § B);
+// a row with no place, or a zone the runtime does not know, reads UTC and says
+// so, never the server's zone (callLogZone, MESITA-6008). A place
 // opens in the Business app (MESITA-3104); nothing here changes a ticket.
 // The status is the ticket's one status from the ticket status catalog
 // (`ticket_status`, MESITA-5546): its word and its colour are the catalog's,
@@ -30,20 +32,23 @@ import { CallLog } from "./CallLog";
 // then when, place, guest, then ref and asked, then its calls), so nothing
 // scrolls sideways at 375 px; from md the seven-column table.
 
-function placeTime(iso: string, timeZone: string | undefined): string {
-  try {
-    return new Intl.DateTimeFormat("en-GB", {
-      timeZone,
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(new Date(iso));
-  } catch {
-    return iso;
-  }
+/** The time in the place's zone; a UTC fallback always says UTC, and `sayZone`
+ *  names the place's zone too where no column header does. */
+function placeTime(iso: string, timeZone: string | undefined, sayZone = false): string {
+  const zone = callLogZone(timeZone);
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return iso;
+  const text = new Intl.DateTimeFormat("en-GB", {
+    timeZone: zone.timeZone,
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(at);
+  if (zone.label === "UTC") return `${text} UTC`;
+  return sayZone ? `${text} place time` : text;
 }
 
 function guestName(r: AdminReservation): string {
@@ -100,7 +105,7 @@ function ReservationList({ reservations }: { reservations: AdminReservation[] })
             <span className="type-label text-muted-foreground tabular-nums">Party of {r.party_size}</span>
           </div>
           <p className="text-foreground text-sm font-semibold tabular-nums">
-            {placeTime(r.reserved_at, r.place?.timezone)}
+            {placeTime(r.reserved_at, r.place?.timezone, true)}
           </p>
           <p className="text-sm">
             <PlaceName r={r} />
@@ -115,7 +120,7 @@ function ReservationList({ reservations }: { reservations: AdminReservation[] })
                 Ref <span className="font-mono">{r.reference_code}</span> ·{" "}
               </>
             ) : null}
-            <span className="whitespace-nowrap">Asked {placeTime(r.created_at, r.place?.timezone)}</span>
+            <span className="whitespace-nowrap">Asked {placeTime(r.created_at, r.place?.timezone, true)}</span>
           </p>
           {hasCalls(r) ? <CallLog legs={r.calls ?? []} timeZone={r.place?.timezone} /> : null}
         </li>
@@ -137,7 +142,7 @@ function ReservationTable({ reservations }: { reservations: AdminReservation[] }
             <Th numeric>Party</Th>
             <Th>Status</Th>
             <Th>Ref</Th>
-            <Th>Asked</Th>
+            <Th>Asked (place time)</Th>
           </Tr>
         </THead>
         <TBody>

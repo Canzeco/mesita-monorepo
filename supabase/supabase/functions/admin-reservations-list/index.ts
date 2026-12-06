@@ -10,7 +10,7 @@
 // Body: {} (ignored)
 // Response: { ok: true, capped, reservations: AdminReservation[] }
 //   AdminReservation = { id, reserved_at, party_size, state, ticket_status,
-//     passed, reference_code, notes, guest_first_name, guest_last_name, is_test,
+//     reference_code, notes, guest_first_name, guest_last_name, is_test,
 //     attempts_state, calls, created_at, confirmed_at, cancelled_at,
 //     consumer_id, consumer_first_name, member_number,
 //     place: { id, slug, name, timezone } | null }
