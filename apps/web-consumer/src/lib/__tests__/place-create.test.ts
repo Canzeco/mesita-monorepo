@@ -438,7 +438,14 @@ describe("a failed status read after paying (MESITA-6070)", () => {
       });
     }
   });
-  it("fails only on a 4xx", () => {
-    expect(placeCreateReadFailureView(ef(404), 0)).toBe("failed");
+  it("retries a 401, 408 or 429 like a 5xx", () => {
+    for (const status of [401, 408, 429]) {
+      expect(placeCreateReadFailureView(ef(status), 2_000), String(status)).toBe("retry");
+    }
+  });
+  it("fails only on a definite 4xx", () => {
+    for (const status of [400, 403, 404, 410]) {
+      expect(placeCreateReadFailureView(ef(status), 0), String(status)).toBe("failed");
+    }
   });
 });

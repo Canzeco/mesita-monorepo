@@ -35,11 +35,18 @@ export default async function ConsumerRootPage({ searchParams }: Params) {
 
   if (user) redirect(consumerAuthDestination(params.next));
 
+  // An older failed sign-in sent `/sign?error=oauth`, which the wall (flag
+  // off) nested into `next`: show the error from that too, and do not carry
+  // the dead address as the guest's destination (MESITA-6232).
+  const nested = safeNextPath(params.next);
+  const nestedFailure = nested !== null && /^\/sign\?(?:.*&)?error=oauth(?:&|$)/.test(nested);
+  const next = nestedFailure ? null : nested;
+
   return (
     <SignPanel
       supabase={supabase}
-      next={safeNextPath(params.next)}
-      oauthFailed={params.error === "oauth"}
+      next={next}
+      oauthFailed={params.error === "oauth" || nestedFailure}
     />
   );
 }

@@ -30,7 +30,7 @@ on:
   # A folder deleted from main becomes deletable 3 days later, whether or not
   # another supabase merge comes along to run this.
   schedule:
-    - cron: "23 7 * * 1"
+    - cron: "23 7 * * *"
   workflow_dispatch:
     inputs:
       max_delete:

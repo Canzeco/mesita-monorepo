@@ -9,10 +9,12 @@ import { purgeStorageObjects } from "./storage-purge.ts";
 // MESITA-5966: a storageOnly call purges every stored file, so it may run only
 // as the continuation of a finished wipe. These are the tables the wipe
 // empties that would still point at those files or hold money: the rows that
-// own stored media (places, place_media_assets) and every table
+// own stored media (places, place_media_assets, consumers) and every table
 // admin_reset_database() reads for its open-money and live-Stripe refusal
 // (its open_rows CTE plus each public table with a livemode column).
-const FILE_OWNER_TABLES = ["places", "place_media_assets"] as const;
+// consumers owns the consumer-avatars files: an avatar uploaded after the wipe
+// would otherwise be purged under its live row (MESITA-6229).
+const FILE_OWNER_TABLES = ["places", "place_media_assets", "consumers"] as const;
 
 // admin_reset_database()'s open_rows CTE, filter for filter (livemode only).
 const OPEN_MONEY: { table: string; statuses: string[] }[] = [

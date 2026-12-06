@@ -69,7 +69,7 @@ serveJson("consumer-places-suggest", async (req) => {
   if (refused) return refused;
 
   if (typeof body.anchorPlaceId === "string" && body.anchorPlaceId.trim()) {
-    return await runLocationAnchor(body.anchorPlaceId);
+    return await runLocationAnchor(body.anchorPlaceId, body.sessionToken);
   }
   if (typeof body.previewPlaceId === "string" && body.previewPlaceId.trim()) {
     // Who is asking decides whether Generate is on (MESITA-4681): an

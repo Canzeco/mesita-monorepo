@@ -30,7 +30,7 @@ import { useLocale } from "@/i18n/useT";
  *  balance was read (signed out). `clock` is false in the server's HTML and
  *  while hydrating (MESITA-4805): the server would write the time in its own
  *  timezone and React refuses the mismatch (error 418). */
-function creditHere(place: PlaceDetail, clock: boolean, lng: string): { label: string; ready: string; pending: string | null } | null {
+function creditHere(place: PlaceDetail, clock: boolean, lng: string): { label: string; yours: string; ready: string; pending: string | null } | null {
   const balance = place.money?.balance;
   if (!balance) return null;
   const currency = place.money?.currency ?? "mxn";
@@ -45,7 +45,10 @@ function creditHere(place: PlaceDetail, clock: boolean, lng: string): { label: s
       ? say("pay.offersCredit.landsAt", { amount: waiting, time: at }, lng)
       : say("pay.offersCredit.landsSoon", { amount: waiting }, lng)
     : null;
-  return { label: `Credits ${ready}${spoken ? `. ${spoken}` : ""}`, ready, pending };
+  // LABELLED (Pato, 2026-12-06, MESITA-6219, D4): "Your credit MX$260", so
+  // the amount can't be read as a price or the place's stock.
+  const yours = say("pay.offersCredit.yours", {}, lng);
+  return { label: `${yours} ${ready}${spoken ? `. ${spoken}` : ""}`, yours, ready, pending };
 }
 
 function noopSubscribe() {
@@ -211,6 +214,7 @@ export function OffersPageBody({ place: fetched }: { place: PlaceDetail }) {
                 balance, "$X · +$Y pending" at 70%, and truncates first. */}
             {credit ? (
               <span className="flex min-w-0 items-baseline gap-1 text-base leading-tight font-semibold tabular-nums">
+                <span className="text-paper/70 shrink-0 font-normal">{credit.yours}</span>
                 <span className="shrink-0">{credit.ready}</span>
                 {credit.pending ? (
                   <span className="text-paper/70 min-w-0 truncate text-xs" data-offers-pending>
@@ -220,9 +224,12 @@ export function OffersPageBody({ place: fetched }: { place: PlaceDetail }) {
               </span>
             ) : null}
           </div>
-          {/* A WHITE PILL (MESITA-5144, D2): the page reads as Offers at a
-              glance, where the Wallet row's chevron sat. */}
-          <span className="type-eyebrow bg-paper text-foreground shrink-0 rounded-full px-2.5 py-1">Offers</span>
+          {/* PLAIN WORDS, NO PILL (Pato, 2026-12-06, MESITA-6219, D4): the
+              white pill of MESITA-5144 read as a button; the page still says
+              what it is at a glance. */}
+          <span className="text-paper/70 shrink-0 text-base font-semibold" aria-hidden>
+            Offers
+          </span>
         </div>
       </header>
       {/* A GREY GROUND UNDER WHITE OFFER CARDS (Pato, 2026-11-30, MESITA-5254:

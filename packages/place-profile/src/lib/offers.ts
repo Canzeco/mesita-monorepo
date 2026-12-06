@@ -399,6 +399,12 @@ export function prepayRowWords(
   /** Under it, what lands when: "MX$1,000 now · +MX$150 in 3 h"; with no
    *  bonus, "MX$1,000 now". */
   split: string;
+  /** THE ROW LEADS WITH WHAT YOU GET (Pato, 2026-12-06, MESITA-6219, D2):
+   *  the whole credit, "MX$1,150", the row's one big number. */
+  credit: string;
+  /** Under it, the price said once: "You pay MX$1,000 · +MX$150 bonus in
+   *  3 h"; with no bonus, "You pay MX$1,000". */
+  paid: string;
 } {
   const whole = (cents: number) => moneyLabel(cents, currency);
   const bonus = line.bonus_cents > 0;
@@ -408,6 +414,10 @@ export function prepayRowWords(
   const nowPart = placeProfileWord(locale, "splitNow", { amount: whole(line.price_cents) });
   return {
     title: `${pay} · ${get}`,
+    credit: whole(line.credit_cents),
+    paid: bonus
+      ? `${placeProfileWord(locale, "rowYouPay", { amount: whole(line.price_cents) })} · ${placeProfileWord(locale, "splitBonus", { amount: whole(line.bonus_cents), wait: bonusWaitRow(bonusAfterSec(line), locale) })}`
+      : placeProfileWord(locale, "rowYouPay", { amount: whole(line.price_cents) }),
     split: bonus ? `${nowPart} · +${whole(line.bonus_cents)} ${bonusWaitRow(bonusAfterSec(line), locale)}` : nowPart,
     tiles: {
       now: whole(line.price_cents),
@@ -433,10 +443,15 @@ export function placeCreditWords(
   credit: { available_cents: number; limit_cents: number } | null | undefined,
   currency: string,
   locale?: string | null,
+  /** The place's name (MESITA-6219, D5): "Taquería Orinoco has MX$14,664
+   *  left to sell", so the line can't be read as the guest's own credit.
+   *  Without it, "MX$14,664 left to sell here". */
+  place?: string | null,
 ): string | null {
   if (!credit || !Number.isFinite(credit.available_cents) || !Number.isFinite(credit.limit_cents) || credit.limit_cents <= 0) return null;
   const available = Math.min(Math.max(credit.available_cents, 0), credit.limit_cents);
-  return placeProfileWord(locale, "placeCredit", { available: moneyLabel(available, currency), limit: moneyLabel(credit.limit_cents, currency) });
+  const amount = moneyLabel(available, currency);
+  return place?.trim() ? placeProfileWord(locale, "placeCreditAt", { place: place.trim(), available: amount }) : placeProfileWord(locale, "placeCredit", { available: amount });
 }
 
 /** "18:40" in the place's timezone (the device's when unknown): the one

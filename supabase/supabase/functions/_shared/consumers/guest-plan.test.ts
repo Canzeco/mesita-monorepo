@@ -67,6 +67,7 @@ Deno.test("readSubscription: active with a future period end; the end is read fr
   assert(!readSubscription({ status: "past_due", current_period_end: end }, NOW).active);
   assert(!readSubscription({ status: "incomplete", current_period_end: end }, NOW).active);
   assert(readSubscription({ status: "canceled" }, NOW).ended);
+  assert(readSubscription({ status: "unpaid" }, NOW).ended);
 });
 
 Deno.test("planPatch: ended forgets the subscription; inactive writes Free", () => {
@@ -253,6 +254,32 @@ Deno.test("endGuestPlan: a Pro not on file and an open Checkout on the customer 
     "DELETE subscriptions/sub_pending",
   ]);
   assertEquals(subs.sub_other.status, "active");
+});
+
+Deno.test("endGuestPlan: an unpaid subscription can still invoice, so the close cancels it (MESITA-6226)", async () => {
+  const subs: Record<string, FakeSub> = { sub_u: { status: "unpaid", customer: "cus_t", metadata: GUEST } };
+  const test = fakeStripe(subs);
+  const customers = [{ livemode: false, stripe_customer: "cus_t" }];
+  const res = await endGuestPlan(fakePlanAdmin({ plan: "free", plan_stripe_subscription: null }, customers).admin, "c1", () => test.call);
+  assertEquals(res, { ok: true, ended: ["sub_u"] });
+  assertEquals(subs.sub_u.status, "canceled");
+  // On file too: the row's own subscription is cancelled, not skipped.
+  const subs2: Record<string, FakeSub> = { sub_1: { status: "unpaid", customer: "cus_t", metadata: GUEST } };
+  const t2 = fakeStripe(subs2);
+  const res2 = await endGuestPlan(fakePlanAdmin(paid(), []).admin, "c1", () => t2.call);
+  assertEquals(res2, { ok: true, ended: ["sub_1"] });
+  assertEquals(subs2.sub_1.status, "canceled");
+});
+
+Deno.test("endGuestPlan: two closes at once cancel an unpaid subscription once (MESITA-6226)", async () => {
+  const subs: Record<string, FakeSub> = { sub_u: { status: "unpaid", customer: "cus_t", metadata: GUEST } };
+  const test = fakeStripe(subs);
+  const customers = [{ livemode: false, stripe_customer: "cus_t" }];
+  const run = () => endGuestPlan(fakePlanAdmin({ plan: "free", plan_stripe_subscription: null }, customers).admin, "c1", () => test.call);
+  const [a, b] = await Promise.all([run(), run()]);
+  assert(a.ok && b.ok);
+  assertEquals(subs.sub_u.status, "canceled");
+  assertEquals(new Set(test.keys), new Set(["guest-plan-end-sub_u"]));
 });
 
 Deno.test("endGuestPlan: Stripe failing refuses with 502 and leaves the row as it was", async () => {

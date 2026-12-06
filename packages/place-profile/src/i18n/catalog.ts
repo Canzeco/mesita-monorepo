@@ -144,6 +144,8 @@ export type PlaceProfileCatalogKey =
   | "splitUseNow"
   | "splitBonus"
   | "placeCredit"
+  | "placeCreditAt"
+  | "rowYouPay"
   | "bonusLandsAt"
   | "bonusLanded"
   | "bonusMorePending"
@@ -282,7 +284,9 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     splitNow: "{amount} now",
     splitUseNow: "{amount} to use now",
     splitBonus: "+{amount} bonus {wait}",
-    placeCredit: "{available} of {limit} credits available",
+    placeCredit: "{available} left to sell here",
+    placeCreditAt: "{place} has {available} left to sell",
+    rowYouPay: "You pay {amount}",
     bonusLandsAt: "{amount} lands at {time}",
     bonusLanded: "{amount} landed",
     bonusMorePending: "more pending",
@@ -420,7 +424,9 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     splitNow: "{amount} ahora",
     splitUseNow: "{amount} para usar ya",
     splitBonus: "+{amount} de bono {wait}",
-    placeCredit: "{available} de {limit} en créditos disponibles",
+    placeCredit: "Quedan {available} a la venta aquí",
+    placeCreditAt: "{place} tiene {available} a la venta",
+    rowYouPay: "Pagas {amount}",
     bonusLandsAt: "{amount} llega a las {time}",
     bonusLanded: "{amount} ya llegó",
     bonusMorePending: "más pendientes",
@@ -558,7 +564,9 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     splitNow: "{amount} agora",
     splitUseNow: "{amount} para usar agora",
     splitBonus: "+{amount} de bônus {wait}",
-    placeCredit: "{available} de {limit} em créditos disponíveis",
+    placeCredit: "Restam {available} à venda aqui",
+    placeCreditAt: "{place} tem {available} à venda",
+    rowYouPay: "Você paga {amount}",
     bonusLandsAt: "{amount} chega às {time}",
     bonusLanded: "{amount} já chegou",
     bonusMorePending: "mais pendentes",

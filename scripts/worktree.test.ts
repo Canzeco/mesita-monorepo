@@ -11,6 +11,7 @@ import { assert, assertEquals, assertRejects, assertStringIncludes } from "@std/
 import { join, relative } from "@std/path";
 import {
   add,
+  seedFrom,
   AUDIT_TIMEOUT_MS,
   auditLine,
   boot,
@@ -326,6 +327,23 @@ Deno.test("add creates a claimed, seeded, locked workspace under the main worktr
   await assertRejects(() => add(env, { id: "bad" }), WtError, "INVALID ID");
   // Any well-formed token is a platform now (agent/ prefix); only an ill-formed one is refused.
   await assertRejects(() => add(env, { id: "MESITA-8", platform: "VIM!" }), WtError, "INVALID PLATFORM");
+});
+
+Deno.test("seedFrom never overwrites a file the target tracks", async () => {
+  const f = await makeFixture();
+  const env = makeEnv(f);
+  const target = join(f.tmp, "target");
+  await git(f.tmp, "init", "-q", "-b", "main", target);
+  await write(join(target, "apps/web/.env.local"), "TRACKED=1\n");
+  await git(target, "add", "-f", "-A");
+  await git(target, "commit", "-q", "-m", "t");
+  await write(join(f.main, "apps/web/.env.other"), "X=1\n");
+  await write(join(f.main, ".worktreeinclude"), "apps/*/.env.local\napps/*/.env.other\n");
+  await write(join(f.main, ".gitignore"), ".env.local\n.env.other\n.claude/worktrees/\n");
+  const seed = await seedFrom(env, f.main, target);
+  assertEquals(seed.copied, 1);
+  assertEquals(await Deno.readTextFile(join(target, "apps/web/.env.local")), "TRACKED=1\n");
+  assertEquals(await git(target, "diff", "--stat"), "", "the tracked file is untouched");
 });
 
 Deno.test("ensureWorktreeConfig is idempotent and carries core.worktree into the main worktree's own file", async () => {

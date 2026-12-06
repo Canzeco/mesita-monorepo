@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { consumerAuthDestination } from "@/lib/auth-redirect";
 import { href } from "@/lib/routes/href";
+import { anonymousBrowseOn } from "@/lib/anonymous-flag";
 import {
   AUTH_NEXT_COOKIE,
   AUTH_WAY_COOKIE,
@@ -25,7 +26,12 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get("code");
   const next = request.cookies.get(AUTH_NEXT_COOKIE)?.value;
 
-  const failed = `${href("sign")}?error=oauth`;
+  // A failure lands where the Sign panel renders with no wall in front of it:
+  // /sign while anonymous browsing is on, `/` while it is off. With the flag
+  // off the shell wall takes /sign too and sends a signed-out guest to
+  // `/?next=/sign?error=oauth`, which nests the error into `next` and never
+  // shows it (MESITA-6232).
+  const failed = `${anonymousBrowseOn() ? href("sign") : "/"}?error=oauth`;
   let target = failed;
   if (code) {
     const supabase = await createServerSupabase();

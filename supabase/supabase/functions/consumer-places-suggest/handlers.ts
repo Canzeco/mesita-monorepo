@@ -21,12 +21,15 @@ import {
  * per keystroke. Errors carry real statuses (MESITA-2855): the client's
  * invokeEF reads the body of a non-2xx reply, so nothing is swallowed.
  */
-export async function runLocationAnchor(rawPlaceId: string): Promise<Response> {
+export async function runLocationAnchor(
+  rawPlaceId: string,
+  sessionToken?: string,
+): Promise<Response> {
   const keyRes = readGooglePlacesKey();
   if (!keyRes.ok) return keyRes.response;
   const placeId = stripPlacesPrefix(rawPlaceId.trim());
   if (!placeId) return json({ ok: false, error: "Missing anchorPlaceId" }, 400);
-  const res = await fetchLocationAnchor(placeId, keyRes.key);
+  const res = await fetchLocationAnchor(placeId, keyRes.key, sessionToken);
   if (!res.ok) {
     return res.reason === "not_found"
       ? json({ ok: false, code: "anchor_not_found", error: "Couldn't find that location." }, 404)

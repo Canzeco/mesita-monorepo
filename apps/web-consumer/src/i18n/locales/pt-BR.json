@@ -316,7 +316,8 @@
     "offersCredit": {
       "pending": "{{amount}} a caminho",
       "landsAt": "{{amount}} chega às {{time}}",
-      "landsSoon": "{{amount}} chega em breve"
+      "landsSoon": "{{amount}} chega em breve",
+      "yours": "Seu crédito"
     },
     "cardRefusal": {
       "sign_in": "Entre para salvar um cartão.",

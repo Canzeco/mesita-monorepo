@@ -126,8 +126,9 @@ export function useModalFocus(active = true) {
 
 /** The ✕: a 44 px target in the step bar. */
 export function CancelX({ disabled, onOpen }: { disabled?: boolean; onOpen: () => void }) {
+  const t = useT();
   return (
-    <button type="button" className="wp-back" aria-label="Cancel bill" aria-haspopup="dialog" disabled={disabled} onClick={onOpen}>
+    <button type="button" className="wp-back" aria-label={t("cancel.label")} aria-haspopup="dialog" disabled={disabled} onClick={onOpen}>
       ✕
     </button>
   );

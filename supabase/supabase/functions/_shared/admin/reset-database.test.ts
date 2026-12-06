@@ -116,6 +116,15 @@ Deno.test("storageOnly: test-mode money left after a wipe still refuses (rows le
   assertEquals(calls.remove, 0);
 });
 
+Deno.test("storageOnly: a consumer (avatar owner) created after the wipe refuses, nothing purged", async () => {
+  const { client, calls, objects } = fakeClient({ consumers: [{ id: "c1" }] });
+  const res = await resetDatabase(client, { storageOnly: true, actor: ACTOR });
+  assertEquals(res.status, 409);
+  assertEquals((await res.json()).result.rows_left, [{ table: "consumers", count: 1 }]);
+  assertEquals(calls, { wipe: 0, remove: 0, list: 0 });
+  assertEquals(objects().length, 1);
+});
+
 Deno.test("storageOnly: a failed read fails closed (500), nothing purged", async () => {
   const { client, calls } = fakeClient({}, { failTable: "places" });
   const res = await resetDatabase(client, { storageOnly: true, actor: ACTOR });
