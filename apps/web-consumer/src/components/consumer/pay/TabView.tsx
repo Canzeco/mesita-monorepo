@@ -10,9 +10,11 @@ import { money, type PayPlace } from "@/lib/api/wallet";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 import { GuestPayLoading } from "./GuestPayLoading";
-import { GuestTabView } from "./GuestTabView";
+import { type CloseAction, GuestTabView } from "./GuestTabView";
 import { LiveClock } from "./LiveClock";
 import { QUIET_BUTTON_CLASS } from "./pay-common";
+
+export type { CloseAction };
 
 // A BILL BY ITS ID, at /pay/bill/<id>: the waiter-led flow's receipt
 // (PayCodeScreen opens it once a bill is paid, MESITA-4823) and an open
@@ -52,8 +54,8 @@ export function TabView({
   onDone: () => void;
   /** The header's back arrow asks this first. */
   registerBack?: (back: (() => boolean) | null) => void;
-  /** The header's X in place of Back (MESITA-3880, the guest's Confirm). */
-  registerClose?: (close: (() => void) | null) => void;
+  /** The header's ✕ and its spoken label (MESITA-3880, MESITA-6053). */
+  registerClose?: (close: CloseAction | null) => void;
 }) {
   const t = useT();
   const tabId = start.tabId;
@@ -215,8 +217,6 @@ function Shell({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
-
-// ── 4. Paid ──────────────────────────────────────────────────────────────────
 
 function PaidScreen({ tab, onDone }: { tab: GuestTab; onDone: () => void }) {
   const t = useT();
