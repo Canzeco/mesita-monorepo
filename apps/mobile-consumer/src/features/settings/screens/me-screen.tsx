@@ -77,6 +77,32 @@ export function meTiles(welcomeDone: boolean, partners: boolean = false): Tile[]
   return [...tiles.slice(0, at), PARTNERS, ...tiles.slice(at)];
 }
 
+/** What the screen reader says for a cell: its name, then what its badge
+ *  shows ("Notifications, 3 unseen"; "Tickets, 2 open"; "Profile, last name
+ *  missing"; Welcome's items left or complete). The drawn badge is not read. */
+function spokenTile(
+  tile: Tile,
+  badges: Partial<Record<keyof MeNav, number>>,
+  welcomeDone: boolean,
+  t: ReturnType<typeof useT>,
+): string {
+  const count = badges[tile.key] ?? 0;
+  if (tile.key === "onWelcome" && welcomeDone) return `${tile.label}, ${t("welcome.complete")}`;
+  if (count <= 0) return tile.label;
+  switch (tile.key) {
+    case "onWelcome":
+      return `${tile.label}, ${t("welcome.left", { count })}`;
+    case "onNotifications":
+      return `${tile.label}, ${t("me.spoken.unseen", { count })}`;
+    case "onTickets":
+      return `${tile.label}, ${t("me.spoken.open", { count })}`;
+    case "onProfile":
+      return `${tile.label}, ${t("me.spoken.lastNameMissing")}`;
+    default:
+      return `${tile.label}, ${count}`;
+  }
+}
+
 /** Me: the name and Class, then the web's ten cells. Signed out, the tab is Sign. */
 export function MeScreen({ signIn, nav }: { signIn: ReactNode; nav: MeNav }) {
   const member = useGate().member;
@@ -191,15 +217,7 @@ export function MeView({
                 key={tile.label}
                 testID={`me-tile-${tile.label}`}
                 accessibilityRole="button"
-                accessibilityLabel={
-                  tile.key !== "onWelcome"
-                    ? tile.label
-                    : welcomeDone
-                      ? `${tile.label}, ${t("welcome.complete")}`
-                      : (badges.onWelcome ?? 0) > 0
-                        ? `${tile.label}, ${t("welcome.left", { count: badges.onWelcome })}`
-                        : tile.label
-                }
+                accessibilityLabel={spokenTile(tile, badges, welcomeDone, t)}
                 onPress={nav?.[tile.key]}
                 style={({ pressed }) => [styles.tile, tile.summary ? styles.row : null, pressed && pressedStyle]}
               >

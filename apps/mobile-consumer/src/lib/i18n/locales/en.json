@@ -501,6 +501,13 @@
     }
   },
   "me": {
+    "spoken": {
+      "unseen_one": "{{count}} unseen",
+      "unseen_other": "{{count}} unseen",
+      "open_one": "{{count}} open",
+      "open_other": "{{count}} open",
+      "lastNameMissing": "last name missing"
+    },
     "saved": {
       "loadFailed": "Couldn't load your saved places",
       "removeTitle": "Remove from Saved?",
