@@ -18,7 +18,7 @@ import {
   type RootRoute,
 } from "@/features/auth";
 import { LocationProvider, usePendingSave } from "@/features/discovery";
-import { useRegisterPush } from "@/features/notifications";
+import { useOpenTappedPush, useRegisterPush } from "@/features/notifications";
 import { useReservationsLive } from "@/features/reservations";
 import { useFollowLanguage } from "@/features/settings";
 import { useWalletLive } from "@/features/wallet";
@@ -27,6 +27,7 @@ import { queryClient } from "@/lib/query";
 import { RealtimeProvider } from "@/lib/realtime";
 import { setAccountIncomplete } from "@/lib/sign-gate";
 import { startReporting } from "@/lib/report";
+import { useStripeReturn } from "@/lib/stripe";
 import { followUpdates } from "@/lib/updates";
 
 export { RouteError as ErrorBoundary };
@@ -130,6 +131,10 @@ function Root() {
   useFollowLanguage();
   // A member whose phone allows notifications registers on launch (MESITA-5626).
   useRegisterPush(member);
+  // A tapped push opens Notifications (MESITA-5992), once the member is in.
+  useOpenTappedPush(gate === "open" && member);
+  // The bank's page of a 3-D Secure check returns to Stripe (MESITA-5992).
+  useStripeReturn();
   // Bookings and the balance follow the guest's channel (MESITA-5814).
   useReservationsLive();
   useWalletLive();

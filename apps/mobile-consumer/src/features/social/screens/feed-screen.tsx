@@ -14,6 +14,7 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { useLiveFeed } from "@/lib/realtime";
 import { flagEmoji, placeCountry } from "@/lib/place-country";
+import { ago } from "@/lib/when";
 import { colors, radius, space, type as typeRoles } from "@/theme";
 
 import { listFeed, type FeedItem } from "../api";
@@ -54,16 +55,6 @@ function rowParts(sentence: string): { kind: "who" | "place" | "text"; text: str
 
 const SEX = { female: colors.faceFemale, male: colors.faceMale, other: colors.faceOther } as const;
 
-function ago(iso: string): string {
-  const mins = Math.floor(Math.max(0, Date.now() - Date.parse(iso)) / 60_000);
-  if (!Number.isFinite(mins) || mins < 1) return "now";
-  if (mins < 60) return `${mins}m`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h`;
-  const days = Math.floor(hrs / 24);
-  if (days < 7) return `${days}d`;
-  return `${Math.floor(days / 7)}w`;
-}
 
 function km(value: number): string {
   return `${value < 10 ? value.toFixed(1) : Math.round(value).toString()} km`;
@@ -131,7 +122,7 @@ function Row({ item, onPerson, onPlace }: { item: FeedItem; onPerson: () => void
   const sentence = t(`home.social.row.${item.kind === "saved" ? "saved" : "viewed"}`, { who: WHO, place: PLACE });
   return (
     <View style={styles.row}>
-      <Pressable accessibilityLabel={t("home.social.profileOf", { name: item.name })} onPress={onPerson} style={styles.person}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("home.social.profileOf", { name: item.name })} onPress={onPerson} style={styles.person}>
         <Face item={item} />
         <View style={styles.sentence}>
           <Text role="small">
@@ -158,7 +149,7 @@ function Row({ item, onPerson, onPlace }: { item: FeedItem; onPerson: () => void
           </View>
         </View>
       </Pressable>
-      <Pressable accessibilityLabel={item.placeName} onPress={onPlace} style={styles.thumbWrap}>
+      <Pressable accessibilityRole="button" accessibilityLabel={item.placeName} onPress={onPlace} style={styles.thumbWrap}>
         {item.photo ? (
           <Image source={item.photo} style={styles.thumb} contentFit="cover" />
         ) : (

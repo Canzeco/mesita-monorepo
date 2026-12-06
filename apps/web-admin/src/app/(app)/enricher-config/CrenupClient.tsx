@@ -110,7 +110,7 @@ export function CrenupClient({
       setSettings(next);
       const changed = changedPayload(next, savedSettings);
       if (Object.keys(changed).length === 0) return;
-      const r = await updateAtlasConfig(changed);
+      const r = await updateAtlasConfig(changed, settingsStamp);
       if (r.ok) {
         setSavedSettings(next);
         setSettingsStamp(r.data.updatedAt);

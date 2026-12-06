@@ -1,4 +1,6 @@
-import { handleNextAction, initStripe } from "@stripe/stripe-react-native";
+import { handleNextAction } from "@stripe/stripe-react-native";
+
+import { startStripe } from "@/lib/stripe";
 
 import type { PrepayCardStep } from "./api";
 
@@ -7,7 +9,7 @@ import type { PrepayCardStep } from "./api";
  *  closes; the purchase's status read then says how it ended. */
 export async function runBankCheck(step: PrepayCardStep): Promise<void> {
   if (!step.client_secret || !step.publishable_key) throw new Error("no_bank_check");
-  await initStripe({ publishableKey: step.publishable_key, stripeAccountId: step.stripe_account ?? undefined });
+  await startStripe({ publishableKey: step.publishable_key, stripeAccountId: step.stripe_account });
   const { error } = await handleNextAction(step.client_secret);
   if (error) throw new Error(error.code);
 }

@@ -2,7 +2,9 @@ import { z } from "zod";
 import i18n from "@/lib/i18n/config";
 import { catalogMap } from "@/lib/i18n/catalog-map";
 
+import type { MoneyCode } from "@/generated/shared/money-codes";
 import { moneyLabel } from "@/generated/shared/lib/money";
+import { pickCard } from "@/lib/card";
 import { callEdge } from "@/lib/edge";
 
 import type { PayDoor, PayPlace } from "./places";
@@ -60,7 +62,8 @@ const placeSchema = z
 
 const balanceSchema = z.object({
   place_id: z.string(),
-  currency: z.string().catch("usd"),
+  // Every place is in Mexico: a missing currency reads mxn, as everywhere else.
+  currency: z.string().catch("mxn"),
   spendable_cents: z.number().catch(0),
   place: z.object({ name: z.string().nullish().catch(null) }).nullish().catch(null),
 });
@@ -130,7 +133,8 @@ export function listCredits(signal?: AbortSignal): Promise<Credit[]> {
 // reads it, its absence takes it.
 
 export type GiftLink = {
-  status: "open" | "claimed" | "taken_back";
+  /** "unknown": a status this build does not know. It offers no Take. */
+  status: "open" | "claimed" | "taken_back" | "unknown";
   amountCents: number;
   currency: string;
   /** The caller sent it. */
@@ -142,7 +146,7 @@ export type GiftLink = {
 };
 
 const giftLinkSchema = z.object({
-  status: z.enum(["open", "claimed", "taken_back"]).catch("open" as never),
+  status: z.enum(["open", "claimed", "taken_back", "unknown"]).catch("unknown"),
   amount_cents: z.number().catch(0),
   currency: z.string().catch("mxn"),
   mine: z.boolean().catch(false),
@@ -172,12 +176,14 @@ export function lookGiftLink(token: string, signal?: AbortSignal): Promise<GiftL
   ).then((answer) => readGiftLink(answer.gift));
 }
 
+/** Takes a credit link. An outcome this build does not know is a failure,
+ *  never "claimed": the guest tries again and the server says where it stands. */
 export function claimGiftLink(token: string): Promise<{ outcome: "claimed" | "already_claimed"; placeId: string; amountCents: number; currency: string }> {
   return callEdge(
     "consumer-gift-claim",
     { token },
     z.object({
-      outcome: z.enum(["claimed", "already_claimed"]).catch("claimed" as never),
+      outcome: z.enum(["claimed", "already_claimed"]),
       place_id: z.string().catch(""),
       amount_cents: z.number().catch(0),
       currency: z.string().catch("mxn"),
@@ -213,7 +219,7 @@ const billSchema = z
     id: z.string(),
     state: z.string(),
     version: z.number().catch(0),
-    currency: z.string().catch("usd"),
+    currency: z.string().catch("mxn"),
     bill_cents: z.number().nullish().catch(null),
     tip_cents: z.number().catch(0),
     expires_at: z.string().catch(""),
@@ -384,21 +390,10 @@ export function getReceipt(id: string, signal?: AbortSignal): Promise<Receipt> {
 
 // ── Prepay inside Pay Bill (MESITA-5145) ─────────────────────────────────────
 
-/** The guest's first usable saved card (the only buy method live today). */
+/** The guest's usable saved card's id (the only buy method live today):
+ *  payCard's pick. */
 export function firstSavedCard(signal?: AbortSignal): Promise<string | null> {
-  return callEdge(
-    "consumer-cards-list",
-    {},
-    z.object({
-      cards: z
-        .array(z.object({ id: z.string(), exp_month: z.number().catch(0), exp_year: z.number().catch(0), in_use: z.boolean().catch(false) }))
-        .catch([]),
-    }),
-    { signal },
-  ).then((answer) => {
-    const live = answer.cards.filter((card) => !(card.exp_month > 0 && card.exp_year > 0 && new Date(card.exp_year, card.exp_month, 0).getTime() < Date.now()));
-    return (live.find((card) => card.in_use) ?? live[0])?.id ?? null;
-  });
+  return payCard(signal).then((card) => card?.id ?? null);
 }
 
 export type PrepayStatus = "processing" | "requires_action" | "paid" | "failed" | "expired" | "unknown";
@@ -534,7 +529,7 @@ export function buyVoucherExpress(args: {
 
 export type PayCard = { id: string; brand: string; last4: string };
 
-/** The card a purchase uses: the one in use, else the first unexpired. */
+/** The card a purchase uses: the first not expired (@/lib/card, the web's rule). */
 export function payCard(signal?: AbortSignal): Promise<PayCard | null> {
   return callEdge(
     "consumer-cards-list",
@@ -548,21 +543,34 @@ export function payCard(signal?: AbortSignal): Promise<PayCard | null> {
             last4: z.string().catch(""),
             exp_month: z.number().catch(0),
             exp_year: z.number().catch(0),
-            in_use: z.boolean().catch(false),
           }),
         )
         .catch([]),
     }),
     { signal },
   ).then((answer) => {
-    const live = answer.cards.filter((card) => !(card.exp_month > 0 && card.exp_year > 0 && new Date(card.exp_year, card.exp_month, 0).getTime() < Date.now()));
-    const card = live.find((c) => c.in_use) ?? live[0];
+    const card = pickCard(answer.cards);
     return card ? { id: card.id, brand: card.brand, last4: card.last4 } : null;
   });
 }
 
-/** The web's BUY_REFUSAL: what a refused buy says. */
-export const BUY_REFUSAL: Record<string, string> = catalogMap({
+/** The card and wallet steps' own codes: Stripe's side of a buy, never in
+ *  MONEY_CODES. */
+type CardStepCode =
+  | "card_not_found"
+  | "card_declined"
+  | "card_needs_auth"
+  | "card_failed"
+  | "stripe_unreachable"
+  | "disabled"
+  | "payments_unavailable"
+  | "wallet_declined"
+  | "failed";
+
+/** The web's BUY_REFUSAL: what a refused buy says. Its codes are the
+ *  generated MONEY_CODES' (or a card step's), so a code the server stopped
+ *  sending fails to compile here. */
+const BUY_REFUSAL_KEYS: Partial<Record<MoneyCode | CardStepCode, string>> = {
   no_account: "pay.buyRefusal.no_account",
   currency_mismatch: "pay.buyRefusal.currency_mismatch",
   paused: "pay.buyRefusal.paused",
@@ -572,8 +580,9 @@ export const BUY_REFUSAL: Record<string, string> = catalogMap({
   welcome_used: "pay.buyRefusal.welcome_used",
   welcome_first: "pay.buyRefusal.welcome_first",
   price_changed: "pay.buyRefusal.price_changed",
+  needs_visit: "pay.buyRefusal.needs_visit",
+  needs_instagram: "pay.buyRefusal.needs_instagram",
   voucher_retired: "pay.buyRefusal.voucher_retired",
-  not_vip: "pay.buyRefusal.voucher_retired",
   below_minimum: "pay.buyRefusal.below_minimum",
   place_cap: "pay.buyRefusal.place_cap",
   // MESITA-5760: the guest's voucher purchases today reached the limit (the
@@ -592,7 +601,8 @@ export const BUY_REFUSAL: Record<string, string> = catalogMap({
   payments_unavailable: "pay.buyRefusal.payments_unavailable",
   wallet_declined: "pay.buyRefusal.wallet_declined",
   failed: "pay.buyRefusal.failed",
-});
+};
+export const BUY_REFUSAL: Record<string, string> = catalogMap(BUY_REFUSAL_KEYS as Record<string, string>);
 
 /** Where a Prepay stands (consumer-voucher-purchase-get, read-only). */
 export function readPrepayStatus(purchaseId: string, signal?: AbortSignal): Promise<PrepayStatus> {

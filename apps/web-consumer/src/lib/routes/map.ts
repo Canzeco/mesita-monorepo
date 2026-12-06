@@ -113,7 +113,6 @@ export const ROUTE_MAP = {
   // (MESITA-5790), while the server's genesis_partners is on.
   mePartners: row("/me/partners", "me", "page", "me"),
   mePlan: row("/me/plan", "me", "page", "me"),
-  meGift: row("/me/gift", "me", "page", "me"),
   meSaved: row("/me/saved", "me", "page", "me"),
   meNotifications: row("/me/notifications", "me", "page", "me"),
   // Bookings' list, one address per chip: Upcoming (the default), Past,

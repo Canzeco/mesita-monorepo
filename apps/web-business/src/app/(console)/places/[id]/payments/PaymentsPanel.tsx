@@ -474,7 +474,7 @@ export function PaymentsPanel({
                 <li key={row.attempt_id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm sm:px-6">
                   <span className="min-w-0">
                     <span className="font-semibold tabular-nums">{row.cash_cents > 0 ? moneyLabel(row.cash_cents, currency) : `${moneyLabel(row.credit_cents ?? 0, currency)} in credits`}</span>
-                    <span className="text-muted-foreground"> · {row.guest_label} · {ticketWhen(row.created_at, "America/Monterrey", language)}</span>
+                    <span className="text-muted-foreground"> · {row.guest_label} · {ticketWhen(row.created_at, initial.timezone, language)}</span>
                   </span>
                   <button
                     type="button"

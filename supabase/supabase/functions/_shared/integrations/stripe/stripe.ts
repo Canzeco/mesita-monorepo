@@ -23,9 +23,15 @@ const wantsLive = (modeVar: ModeVar, read: ReadEnv) => (read(modeVar) ?? "").tri
 const allowsLive = (read: ReadEnv) => (read("STRIPE_ALLOW_LIVE") ?? "").trim() === "true";
 
 function secretKey(modeVar: ModeVar, read: ReadEnv): string | null {
-  const live = wantsLive(modeVar, read);
-  if (live && !allowsLive(read)) return null;
-  const key = (read(live ? "STRIPE_SECRET_KEY_LIVE" : "STRIPE_SECRET_KEY_TEST") ?? "").trim();
+  return secretKeyFor(wantsLive(modeVar, read), read);
+}
+
+/** The secret key of one universe, whatever the mode switches say now: a
+ *  subscription is ended with the key it was sold under (MESITA-5976). Live
+ *  still needs STRIPE_ALLOW_LIVE=true. */
+export function secretKeyFor(livemode: boolean, read: ReadEnv = envRead): string | null {
+  if (livemode && !allowsLive(read)) return null;
+  const key = (read(livemode ? "STRIPE_SECRET_KEY_LIVE" : "STRIPE_SECRET_KEY_TEST") ?? "").trim();
   return key === "" ? null : key;
 }
 

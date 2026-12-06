@@ -8,6 +8,9 @@ import { colors, maxFontSizeMultiplier, space, type } from "@/theme";
 import { REPORT_REASONS, reportPerson, type ReportReason } from "../api";
 import { useT } from "@/lib/i18n/useT";
 
+/** The server's cap on a report note (consumer-person-report). */
+const NOTE_MAX = 500;
+
 export function ReportPersonScreen({
   event,
   onSent,
@@ -20,7 +23,10 @@ export function ReportPersonScreen({
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
   const send = async () => {
+    if (busy) return;
+    setError(null);
     if (reason === "other" && note.trim().length === 0) {
       setError("home.social.reportNeedNote");
       return;
@@ -28,16 +34,24 @@ export function ReportPersonScreen({
     setBusy(true);
     try {
       await reportPerson(event, reason, note);
-      onSent();
+      setSent(true);
     } catch {
       setError("home.social.reportFailed");
       setBusy(false);
     }
   };
+  if (sent) {
+    return (
+      <ScrollView contentContainerStyle={styles.page}>
+        <Text role="body">{t("place.report.thanks")}</Text>
+        <Button label="Done" onPress={onSent} />
+      </ScrollView>
+    );
+  }
   return (
     <ScrollView contentContainerStyle={styles.page}>
       {REPORT_REASONS.map((row) => (
-        <Pressable key={row.key} onPress={() => setReason(row.key)} style={styles.row}>
+        <Pressable key={row.key} accessibilityRole="radio" accessibilityState={{ checked: reason === row.key }} onPress={() => setReason(row.key)} style={styles.row}>
           <Text role="body" tone={reason === row.key ? "ink" : "muted"}>
             {reason === row.key ? "● " : "○ "}
             {row.label}
@@ -50,6 +64,7 @@ export function ReportPersonScreen({
         placeholder={reason === "other" ? t("home.social.reportNeedNote") : t("home.social.reportNote")}
         placeholderTextColor={colors.muted}
         maxFontSizeMultiplier={maxFontSizeMultiplier}
+        maxLength={NOTE_MAX}
         style={styles.field}
         multiline
       />

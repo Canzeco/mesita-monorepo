@@ -1,7 +1,7 @@
 import * as Crypto from "expo-crypto";
 import * as Location from "expo-location";
-import { useState } from "react";
-import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
+import { Alert, AppState, Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { Icon, type IconName } from "@/components/icon";
 import { Spinner } from "@/components/spinner";
@@ -11,38 +11,13 @@ import { useGate } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, maxFontSizeMultiplier, pressedStyle, radius, type } from "@/theme";
 
+import type { SavedPin } from "../api";
 import { PinPicker } from "../components/pin-picker";
+import { findDevice, HERE } from "../device";
 import { useActiveLocation } from "../location-context";
 import { DISTRITO_TEC, type Point } from "../model";
-import { useLocationSearch, useResolveLocation, useSavePin, useSavedPins } from "../queries";
+import { useLocationSearch, useRemovePin, useResolveLocation, useSavePin, useSavedPins } from "../queries";
 import { useT } from "@/lib/i18n/useT";
-
-const FIX_MS = 10_000;
-
-/** The phone's place now; with no fix in ten seconds (indoors, a phone that
- *  never got one), the last it knew. Throws when there is neither. */
-export async function findDevice(): Promise<Location.LocationObject> {
-  const request = Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }).catch(() => null);
-  // A simulator often delivers the fix just after the first wait. Keep the
-  // same request; a second call starts over and misses it.
-  const first = await firstOf(request, FIX_MS);
-  if (first) return first;
-  const last = await Location.getLastKnownPositionAsync();
-  if (last) return last;
-  const late = await firstOf(request, FIX_MS);
-  if (late) return late;
-  throw new Error("no location");
-}
-
-function firstOf<T>(pending: Promise<T | null>, ms: number): Promise<T | null> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const slow = new Promise<null>((done) => {
-    timer = setTimeout(() => done(null), ms);
-  });
-  return Promise.race([pending, slow]).finally(() => clearTimeout(timer));
-}
-
-const HERE = "Current location";
 
 type Device = "idle" | "asking" | "denied" | "failed";
 // Catalog keys (MESITA-5833).
@@ -63,12 +38,16 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
   // web's PinPicker.
   const [pinMode, setPinMode] = useState(false);
   const [input, setInput] = useState("");
-  const [sessionToken] = useState(() => Crypto.randomUUID());
-  const search = useLocationSearch(input, sessionToken, member);
-  const resolve = useResolveLocation();
+  // Google bills Autocomplete per session: one token until a pick.
+  const [sessionToken, setSessionToken] = useState(() => Crypto.randomUUID());
+  // With no point yet the search leans on Distrito Tec, in Monterrey (the
+  // web's MONTERREY_CENTER).
+  const search = useLocationSearch(input, sessionToken, member, location ?? DISTRITO_TEC);
+  const resolve = useResolveLocation(sessionToken);
   const pins = useSavedPins(member);
   const save = useSavePin();
-  const failed = resolve.error ?? search.error ?? save.error;
+  const remove = useRemovePin();
+  const failed = resolve.error ?? search.error ?? save.error ?? remove.error;
   const copy = useErrorCopy(failed);
 
   const done = (point: Point, name: string) => {
@@ -76,19 +55,45 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
     onDone();
   };
 
-  // Asked at the moment of use, never at launch. Approximate is enough.
+  // Asked at the moment of use, never at launch. Approximate is enough. A
+  // guest who turned Location on in Settings since is not sent back there.
   const locate = async () => {
-    if (device === "denied") return void Linking.openSettings();
     setDevice("asking");
     try {
-      const { granted } = await Location.requestForegroundPermissionsAsync();
-      if (!granted) return setDevice("denied");
+      const now = await Location.getForegroundPermissionsAsync();
+      if (!now.granted) {
+        if (device === "denied") {
+          setDevice("denied");
+          return void Linking.openSettings();
+        }
+        const { granted } = await Location.requestForegroundPermissionsAsync();
+        if (!granted) return setDevice("denied");
+      }
       const { coords } = await findDevice();
       done({ lat: coords.latitude, lng: coords.longitude }, HERE);
     } catch {
       setDevice("failed");
     }
   };
+
+  // Back from Settings with Location on: the row stops saying it is off.
+  const recheck = useEffectEvent(async () => {
+    if (device !== "denied") return;
+    const { granted } = await Location.getForegroundPermissionsAsync().catch(() => ({ granted: false }));
+    if (granted) setDevice("idle");
+  });
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s === "active") void recheck();
+    });
+    return () => sub.remove();
+  }, []);
+
+  const askRemove = (pin: SavedPin) =>
+    Alert.alert(t("home.location.removeTitle", { name: pin.name }), t("home.location.removeBody"), [
+      { text: "Cancel", style: "cancel" },
+      { text: "Remove", style: "destructive", onPress: () => remove.mutate(pin.id) },
+    ]);
 
   const here = location?.name === HERE;
   const listFull = (pins.data?.length ?? 0) >= 8;
@@ -121,9 +126,13 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
             </View>
           </View>
         ) : null}
-        {input.trim().length >= 3 ? (
+        {input.trim().length >= 2 ? (
           (search.data ?? []).length === 0 ? (
-            <Text role="body" tone="muted" style={styles.error}>{search.isFetching ? t("home.location.searching") : t("home.location.noMatches")}</Text>
+            search.isError && !search.isFetching && !search.waiting ? null : (
+              <Text role="body" tone="muted" style={styles.error}>
+                {search.isFetching || search.waiting ? t("home.location.searching") : t("home.location.noMatches")}
+              </Text>
+            )
           ) : (search.data ?? []).map((s) => (
             <LocationRow
               key={s.placeId}
@@ -133,6 +142,9 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
               busy={resolve.isPending && resolve.variables === s.placeId}
               onPress={() =>
                 resolve.mutate(s.placeId, {
+                  // The pick ends this search's billing session; the next
+                  // keystroke starts a new one.
+                  onSettled: () => setSessionToken(Crypto.randomUUID()),
                   onSuccess: (point) => {
                     if (!adding) return done(point, s.mainText);
                     const pin = {
@@ -168,6 +180,19 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
                 line={pin.line}
                 chosen={location?.name === pin.name && location.lat === pin.lat && location.lng === pin.lng}
                 onPress={() => done(pin, pin.name)}
+                trailing={
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove ${pin.name}`}
+                    hitSlop={8}
+                    disabled={remove.isPending}
+                    onPress={() => askRemove(pin)}
+                    style={({ pressed }) => [styles.trailing, pressed && pressedStyle]}
+                    testID="remove-location"
+                  >
+                    <Icon strokeWidth={2.25} name="trash-2" size={16} color={colors.muted} />
+                  </Pressable>
+                }
               />
             ))}
             <LocationRow
@@ -226,10 +251,12 @@ type RowProps = {
   chosen?: boolean;
   onPress: () => void;
   testID?: string;
+  /** A control after the row, outside its button (the web's Edit). */
+  trailing?: ReactNode;
 };
 
-function LocationRow({ icon, title, line, alert = false, busy = false, chosen = false, onPress, testID }: RowProps) {
-  return (
+function LocationRow({ icon, title, line, alert = false, busy = false, chosen = false, onPress, testID, trailing }: RowProps) {
+  const row = (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={[title, line].filter(Boolean).join(". ")}
@@ -237,7 +264,7 @@ function LocationRow({ icon, title, line, alert = false, busy = false, chosen = 
       disabled={busy}
       onPress={onPress}
       testID={testID}
-      style={({ pressed }) => [styles.row, pressed && pressedStyle]}
+      style={({ pressed }) => [styles.row, trailing ? styles.rowBeside : null, pressed && pressedStyle]}
     >
       <View style={[styles.disc, chosen && styles.discOn]}>
         {busy ? <Spinner /> : <Icon strokeWidth={2.25} name={icon} size={16} color={chosen ? colors.onInk : colors.ink} />}
@@ -252,6 +279,13 @@ function LocationRow({ icon, title, line, alert = false, busy = false, chosen = 
       </View>
       {chosen ? <Icon strokeWidth={2.25} name="check" size={16} /> : null}
     </Pressable>
+  );
+  if (!trailing) return row;
+  return (
+    <View style={styles.withTrailing}>
+      <View style={styles.flex}>{row}</View>
+      {trailing}
+    </View>
   );
 }
 
@@ -282,4 +316,9 @@ const styles = StyleSheet.create({
   discOn: { backgroundColor: colors.ink },
   words: { flex: 1, gap: 2 },
   error: { padding: 16 },
+  flex: { flex: 1 },
+  // The line under a row with a trailing control runs under both.
+  rowBeside: { borderBottomWidth: 0 },
+  withTrailing: { flexDirection: "row", alignItems: "center", borderBottomWidth: 1, borderColor: colors.border },
+  trailing: { width: 44, height: 44, marginRight: 4, alignItems: "center", justifyContent: "center", borderRadius: 22 },
 });

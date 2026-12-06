@@ -39,6 +39,9 @@ type Props = {
   avatarUrl: string | null;
   /** Unseen notifications: Me's bubble. */
   unseen: number;
+  /** The unseen count as the screen reader speaks it ("3 unseen"), in the
+   *  language on screen; Me's label carries it while the bubble shows. */
+  unseenSpoken: string;
   /** Hide the bar (a screen that owns the whole frame, as on the web). */
   hidden: boolean;
 };
@@ -55,14 +58,16 @@ export function TabBar(props: Props) {
           if (!route) return null;
           const focused = route.key === props.focusedKey;
           const photo = item.route === "me" && item.label === "Me" && props.avatarUrl ? props.avatarUrl : null;
+          // The bubble is drawn, not read (accessible={false}): its count rides on the label.
+          const bubble = item.route === "me" && props.unseen > 0;
           return (
             <Pressable
               key={route.key}
               role="tab"
               accessibilityState={{ selected: focused }}
-              accessibilityLabel={item.label}
+              accessibilityLabel={bubble ? `${item.label}, ${props.unseenSpoken}` : item.label}
               onPress={() => {
-                if (!focused) void Haptics.selectionAsync();
+                if (!focused) void Haptics.selectionAsync().catch(() => undefined);
                 props.onPress(route, focused);
               }}
               style={styles.item}
@@ -81,7 +86,7 @@ export function TabBar(props: Props) {
                     strokeWidth={focused ? 2.25 : 1.75}
                   />
                 )}
-                {item.route === "me" && props.unseen > 0 ? (
+                {bubble ? (
                   <View style={styles.bubbleSpot}>
                     <CountBubble count={props.unseen} />
                   </View>

@@ -13,7 +13,8 @@ export function readEnv(vars: Vars) {
   return {
     supabaseUrl: need("EXPO_PUBLIC_SUPABASE_URL"),
     supabaseKey: need("EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY"),
-    /** Without it nothing is reported. */
+    /** Without it nothing is reported. It lives in the EAS environment, not
+     *  in eas.json; a production build stops without it (app.config.ts). */
     sentryDsn: vars.EXPO_PUBLIC_SENTRY_DSN?.trim() || null,
     /** Apple Pay's merchant id (MESITA-5842): without it Apple Pay is never
      *  offered. Set with the merchant's Stripe certificate (MESITA-5914). */

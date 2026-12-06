@@ -20,8 +20,11 @@ const ROWS: { field: Field; label: string; unit: string; create: keyof FieldLimi
   { field: "tags", label: "Tags per place", unit: "tags", create: "createTagsMax", enrich: "enrichTagsMax" },
 ];
 
-export function FieldLimitsCard({ limits }: { limits: FieldLimits }) {
+export function FieldLimitsCard({ limits, updatedAt }: { limits: FieldLimits; updatedAt: string | null }) {
   const [saved, setSaved] = useState<FieldLimits>(limits);
+  // The row's stamp the limits were read at; each save sends it back and
+  // adopts the one it answers (MESITA-5979).
+  const [stamp, setStamp] = useState<string | null>(updatedAt);
   const [draft, setDraft] = useState<FieldLimits>(limits);
   const [pending, setPending] = useState(false);
   const [ok, setOk] = useState(false);
@@ -44,12 +47,13 @@ export function FieldLimitsCard({ limits }: { limits: FieldLimits }) {
       if (draft[r.field].create !== saved[r.field].create) patch[r.create] = draft[r.field].create;
       if (draft[r.field].enrich !== saved[r.field].enrich) patch[r.enrich] = draft[r.field].enrich;
     }
-    const res = await saveFieldLimits(patch).catch((e) => ({ ok: false as const, error: e instanceof Error ? e.message : String(e) }));
+    const res = await saveFieldLimits(patch, stamp).catch((e) => ({ ok: false as const, error: e instanceof Error ? e.message : String(e) }));
     setPending(false);
     if (!res.ok) {
       setError(res.error);
       return;
     }
+    setStamp(res.updatedAt);
     setSaved(draft);
     setOk(true);
   }

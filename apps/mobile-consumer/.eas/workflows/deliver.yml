@@ -17,14 +17,14 @@ jobs:
   fingerprint:
     type: fingerprint
     environment: preview
-    # The profile's own env (eas.json, a test keeps them equal): without it the
-    # fingerprint is another variant's and no build is ever reused.
+    # The preview profile's own env (eas.json, a test keeps them equal): the
+    # update reaches TestFlight phones, so it never carries
+    # the pair-state constant, which is not part of the fingerprint.
     env: &env
       APP_VARIANT: "preview"
       EXPO_PUBLIC_SUPABASE_URL: "https://yjalywfzdelacdzccpgb.supabase.co"
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_bQPhz9pZSTnVAW1aOZ6Q6g_imiiwTJd"
       SENTRY_DISABLE_AUTO_UPLOAD: "true"
-      EXPO_PUBLIC_PAIR_STATES: "1"
 
   find_ios:
     needs: [fingerprint]

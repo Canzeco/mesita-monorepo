@@ -1,6 +1,6 @@
 import * as Location from "expo-location";
 
-import { findDevice } from "./screens/location-screen";
+import { findDevice } from "./device";
 
 jest.mock("expo-location", () => ({
   Accuracy: { Balanced: 3 },
@@ -8,14 +8,6 @@ jest.mock("expo-location", () => ({
   getLastKnownPositionAsync: jest.fn(),
 }));
 
-// No native binary here: the screen's pin picker (MESITA-5388) pulls in
-// react-native-maps just by importing it. This test never renders a map.
-jest.mock("react-native-maps", () => {
-  const React = jest.requireActual("react");
-  const { View } = jest.requireActual("react-native");
-  const Stub = (props: Record<string, unknown>) => React.createElement(View, props, (props as { children?: unknown }).children);
-  return { __esModule: true, default: Stub, Marker: Stub, PROVIDER_GOOGLE: "google" };
-});
 const now = Location.getCurrentPositionAsync as jest.Mock;
 const last = Location.getLastKnownPositionAsync as jest.Mock;
 

@@ -1,20 +1,21 @@
 import { readLink, rememberTarget, setSession } from "@/features/auth";
-import { variant } from "@/lib/build";
-import { forcePairState, readPairState } from "@/lib/pair-state";
+import { forcePairState, PAIR_STATES_ON, readPairState } from "@/lib/pair-state";
 import { queryClient } from "@/lib/query";
 
 /** Every incoming link passes here: rewritten to a live route, and handed to
  *  auth, which keeps it only for a guest who is not signed in yet. */
 export function redirectSystemPath({ path }: { path: string; initial: boolean }): string | null {
-  // `pnpm pair` forces a state with a link; the store build has no such link.
+  // `pnpm pair` forces a state, and the Maestro flows a gate, with a link.
+  // Only the development and simulator builds honour either: TestFlight and
+  // the store build have no such link (EXPO_PUBLIC_PAIR_STATES, eas.json).
   const pair = readPairState(path);
   if (forcePairState(pair.state)) void queryClient.resetQueries();
-  const link = readLink(pair.link, variant !== "production");
+  const link = readLink(pair.link, PAIR_STATES_ON);
   if (link.kind === "ignore") return null;
   if (link.kind === "gate") {
     setSession({ forced: link.gate });
     return "/";
   }
-  rememberTarget(link.path);
+  rememberTarget(link.remember ?? link.path);
   return link.path;
 }

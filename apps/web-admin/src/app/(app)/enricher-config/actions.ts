@@ -100,7 +100,10 @@ type UpdateAtlasConfigResult = ActionResult<{ data: AtlasConfigResponse }>;
 
 // Partial update — pass only the fields you want to change. The `enricher`
 // section takes its knobs FLAT on the body, not under `config`, which is why
-// the patch is spread rather than nested.
+// the patch is spread rather than nested. `expectedUpdatedAt` is the
+// `updatedAt` the page loaded (or its last save answered): the server refuses
+// a save without it, or with one someone saved past, with 409 "reload" and
+// writes nothing (MESITA-5979).
 export async function updateAtlasConfig(patch: {
   gatherGoogleImages?: number;
   gatherInstagramDepth?: number;
@@ -138,10 +141,10 @@ export async function updateAtlasConfig(patch: {
   consumerCreatePaid?: boolean;
   consumerCreatePriceCents?: number;
   consumerCreateStartsPerIpHour?: number;
-}): Promise<UpdateAtlasConfigResult> {
+}, expectedUpdatedAt: string | null): Promise<UpdateAtlasConfigResult> {
   const r = await efInvoke<AtlasConfigResponse>(
     "admin-config-update",
-    { section: "enricher", ...patch },
+    { section: "enricher", ...patch, expectedUpdatedAt },
   );
   if (!r.ok) return { ok: false, error: r.error };
   return { ok: true, data: r.data };

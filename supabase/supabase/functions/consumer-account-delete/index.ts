@@ -2,7 +2,8 @@
 //
 // Authenticated. Closes the caller's own consumer account. Tickets are NEVER
 // wiped here (Atlas §C / MESITA-1250): reservation rows stay so ON DELETE
-// RESTRICT remains honest. THE blessed door is
+// RESTRICT remains honest. Mesita One is cancelled at Stripe before anything
+// closes (MESITA-5976); a cancel that fails refuses the close. THE blessed door is
 // `_shared/consumers/delete-history-free.ts` — history → `consumers.deleted_at` + auth
 // tombstone (phone/email freed for a new uid); history-free → delete auth
 // (consumers cascades). Self-contained: verifies the JWT, then writes via
@@ -15,6 +16,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { deleteConsumerAccount } from "../_shared/consumers/delete-history-free.ts";
+import { endGuestPlan } from "../_shared/consumers/guest-plan.ts";
+import { secretKeyFor, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { closeGuard } from "./guard.ts";
 
 serveJson("consumer-account-delete", async (req) => {
@@ -55,9 +58,15 @@ serveJson("consumer-account-delete", async (req) => {
   });
   if (!guard.ok) return json(guard.body, guard.status);
 
-  const closed = await deleteConsumerAccount(admin, userId);
+  const closed = await deleteConsumerAccount(admin, userId, {
+    endPlan: () =>
+      endGuestPlan(admin, userId, (livemode) => {
+        const key = secretKeyFor(livemode);
+        return key ? stripeClient(key) : null;
+      }),
+  });
   if (!closed.ok) {
-    return json({ ok: false, error: closed.error }, 500);
+    return json({ ok: false, error: closed.error, ...(closed.code ? { code: closed.code } : {}) }, closed.status ?? 500);
   }
 
   return json({

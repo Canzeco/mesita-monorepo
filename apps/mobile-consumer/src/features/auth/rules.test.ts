@@ -9,7 +9,7 @@ import { isAppPath, ME_PAGES, ROUTE_GROUPS } from "./routes";
 
 const ANA: Profile = {
   id: "g1", firstName: "Ana", lastName: "López", sex: "female", birthYear: 1990, phone: null,
-  phoneVerified: false, isVip: false, instagramHandle: null, instagramProvedAt: null, instagramVipStatus: null, instagramFollowers: null, fullName: null, avatarUrl: null, socialLevel: null, socialLock: null, usePhoto: false, instagramPhotoState: null, locale: null,
+  phoneVerified: false, instagramHandle: null, instagramProvedAt: null, instagramVipStatus: null, instagramFollowers: null, fullName: null, avatarUrl: null, socialLevel: null, socialLock: null, usePhoto: false, instagramPhotoState: null, locale: null,
 };
 const at = (patch: Partial<Session>): Session => ({ ...SIGNED_OUT, settled: true, ...patch });
 
@@ -45,7 +45,7 @@ describe("the gate", () => {
 
 test("a profile keeps only what it can read", () => {
   expect(consumerSchema.parse({ id: "g1", first_name: "Ana", birth_year: "1990", new_field: {} })).toMatchObject({
-    id: "g1", firstName: "Ana", birthYear: null, isVip: false, instagramHandle: null, instagramProvedAt: null, instagramVipStatus: null, instagramFollowers: null, fullName: null, avatarUrl: null, socialLevel: null, socialLock: null, usePhoto: false, instagramPhotoState: null, locale: null,
+    id: "g1", firstName: "Ana", birthYear: null, instagramHandle: null, instagramProvedAt: null, instagramVipStatus: null, instagramFollowers: null, fullName: null, avatarUrl: null, socialLevel: null, socialLock: null, usePhoto: false, instagramPhotoState: null, locale: null,
   });
   expect(consumerSchema.safeParse({ first_name: "Ana" }).success).toBe(false);
 });
@@ -117,6 +117,23 @@ describe("links", () => {
   ])("%s has no screen: it opens the web page", (address, page) => {
     expect(path(address)).toEqual({ kind: "path", path: `/open?page=${encodeURIComponent(page)}` });
   });
+  test("an old /sign link keeps its return address, rewritten, and never another site", () => {
+    expect(path("https://mesita.ai/sign?next=/place/pinto")).toEqual({ kind: "path", path: "/sign-in", remember: "/place/pinto" });
+    expect(path("https://mesita.ai/sign?next=%2Fwallet%2Freceipt%2Fpay_1")).toEqual({
+      kind: "path",
+      path: "/sign-in",
+      remember: "/pay/receipt?id=pay_1",
+    });
+    for (const next of ["//evil.test", "https://evil.test", "mesita://gate/update"]) {
+      expect(path(`https://mesita.ai/sign?next=${encodeURIComponent(next)}`)).toEqual({ kind: "path", path: "/sign-in" });
+    }
+  });
+  test("a captured id is encoded exactly once", () => {
+    expect(path("https://mesita.ai/pay/receipt/pay%201")).toEqual({ kind: "path", path: "/pay/receipt?id=pay%201" });
+    expect(path("https://mesita.ai/wallet/bill/a%2Fb")).toEqual({ kind: "path", path: "/pay/code?billId=a%2Fb" });
+    expect(path("https://mesita.ai/g/t%C3%A9")).toEqual({ kind: "path", path: "/pay/gift/t%C3%A9" });
+    expect(path("https://mesita.ai/g/a%3Fb")).toEqual({ kind: "path", path: "/pay/gift/a%3Fb" });
+  });
   test("Stripe's return and another site are not the app's", () => {
     expect(path("mesita://stripe-redirect?payment_intent=pi_1")).toEqual({ kind: "ignore" });
     expect(path("https://evil.test/me")).toEqual({ kind: "ignore" });
@@ -146,7 +163,7 @@ describe("links", () => {
   test("an address that is none opens Home", () => {
     expect(path("::")).toEqual({ kind: "path", path: "/" });
   });
-  test("a gate is forced in development and preview only", () => {
+  test("a gate is forced only where the build allows it (development and simulator)", () => {
     expect(readLink("mesita://gate/update", true)).toEqual({ kind: "gate", gate: "update" });
     expect(readLink("mesita://gate/update", false)).toEqual({ kind: "path", path: "/" });
     expect(readLink("mesita://gate/starting", true)).toEqual({ kind: "path", path: "/" });

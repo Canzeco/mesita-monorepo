@@ -111,6 +111,9 @@ export function GiftClaimScreen({ token }: { token: string }) {
     );
   } else if (gift.status === "taken_back") {
     body = <Text role="small">{GIFT_LINK_REFUSAL.taken_back}</Text>;
+  } else if (gift.status === "unknown") {
+    // A status this build does not know: never offer Take on it.
+    body = <Text role="small">{t("pay.send.openFailed")}</Text>;
   } else if (gift.mine) {
     body = <Text role="small">{GIFT_LINK_REFUSAL.own_gift}</Text>;
   } else {

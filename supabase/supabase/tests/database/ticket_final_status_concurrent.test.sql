@@ -56,6 +56,7 @@ create extension if not exists pgtap with schema public;
 create function pg_temp.clean() returns void language plpgsql as $$
 declare p uuid := '00000000-0000-4000-8000-000000025547';
 begin
+  perform set_config('mesita.reset', 'on', true);  -- the ledger refuses deletes otherwise (MESITA-5964)
   delete from public.wallet_entries where place_id = p;
   delete from public.wallet_gifts where place_id = p;
   delete from public.wallet_purchases where place_id = p;

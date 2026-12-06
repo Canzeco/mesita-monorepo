@@ -27,15 +27,17 @@
 //     enrichPresentationMaxChars (200–2000), createTagsMax / enrichTagsMax
 //     (0–20): Atlas's field limits (MESITA-4581)
 //
-// READ-MERGE-WRITE of the jsonb (same lost-update accept as verification: one
-// super-admin). enrichment_triggers stays its own column, and this is the one
-// section whose write touches two.
+// READ-MERGE-WRITE of the jsonb, conditional on the `expectedUpdatedAt` the
+// page loaded (flat on the body like the knobs): none or a stale one is 409
+// and nothing is written, so a stale page never lays its knobs over a newer
+// save (MESITA-5979). enrichment_triggers stays its own column, and this is
+// the one section whose write touches two.
 //
 // There is deliberately no `enricher` READ override: admin-config-get's
 // no-section payload is what the Crenup page loads, and it returns
 // enrichment_config, enrichment_triggers and their meta together.
 import { jsonError, jsonOk } from "../core/http.ts";
-import { readAppConfig, writeAppConfig } from "./write-config.ts";
+import { readAppConfig, requireExpectedUpdatedAt, writeAppConfig } from "./write-config.ts";
 import type { ConfigSection, SectionWriteContext } from "./config-section-base.ts";
 import { normalizeEnrichmentTriggers } from "../enrich/enrich-triggers.ts";
 import { ENRICH_FIELD_LIMITS } from "../enrich/enrich-field-limits.ts";
@@ -131,6 +133,8 @@ export async function writeEnricherSection(
   section: ConfigSection,
 ): Promise<Response> {
   const body = ctx.body as Body;
+  const expected = requireExpectedUpdatedAt(ctx.body.expectedUpdatedAt);
+  if (!expected.ok) return expected.response;
 
   const current = await readAppConfig(
     ctx.admin,
@@ -485,6 +489,7 @@ export async function writeEnricherSection(
     patch,
     `${section.column}, enrichment_triggers, updated_at`,
     "settings_update",
+    { expectedUpdatedAt: expected.stamp },
   );
   if (!saved.ok) return saved.response;
 

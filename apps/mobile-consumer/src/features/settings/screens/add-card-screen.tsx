@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ScrollView, StyleSheet } from "react-native";
-import { CardField, confirmSetupIntent, initStripe, type CardFieldInput } from "@stripe/stripe-react-native";
+import { CardField, confirmSetupIntent, type CardFieldInput } from "@stripe/stripe-react-native";
 
 import { Button } from "@/components/button";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
+import { startStripe } from "@/lib/stripe";
 import { colors, radius, space } from "@/theme";
 
-import { CARD_REFUSAL, startCardSetup } from "../hub";
+import { CARD_REFUSAL, MAX_SAVED_CARDS, startCardSetup } from "../hub";
 import { useT } from "@/lib/i18n/useT";
 
 // ADD A CARD, NATIVELY (MESITA-5399, the web's AddCardSheet/useAddCard):
@@ -40,7 +41,7 @@ export function AddCardScreen({ onSaved }: { onSaved: (paymentMethodId: string) 
       try {
         const setup = await startCardSetup();
         if (cancelled) return;
-        await initStripe({ publishableKey: setup.publishableKey });
+        await startStripe({ publishableKey: setup.publishableKey });
         if (cancelled) return;
         clientSecret.current = setup.clientSecret;
         setPhase({ kind: "ready" });
@@ -80,7 +81,7 @@ export function AddCardScreen({ onSaved }: { onSaved: (paymentMethodId: string) 
       {phase.kind === "loading" ? <Skeleton style={styles.field} /> : null}
       {phase.kind === "failed" ? (
         <>
-          <Text role="body">{t(phase.line)}</Text>
+          <Text role="body">{t(phase.line, { max: MAX_SAVED_CARDS })}</Text>
           <Button
             label="Retry"
             kind="secondary"

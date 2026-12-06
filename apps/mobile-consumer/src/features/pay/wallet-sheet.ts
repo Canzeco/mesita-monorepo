@@ -1,6 +1,7 @@
-import { confirmPlatformPayPayment, initStripe, isPlatformPaySupported, PlatformPay } from "@stripe/stripe-react-native";
+import { confirmPlatformPayPayment, isPlatformPaySupported, PlatformPay } from "@stripe/stripe-react-native";
 
 import { env } from "@/lib/env";
+import { startStripe } from "@/lib/stripe";
 
 import type { ExpressStep } from "./api";
 import { type SheetEnd, sheetFailure, walletAmountText } from "./wallet-pay";
@@ -17,10 +18,10 @@ export async function showWalletSheet(
   step: ExpressStep & { client_secret: string; publishable_key: string; amount_cents: number },
   o: { country: string; currency: string; label: string; testEnv: boolean },
 ): Promise<SheetEnd> {
-  await initStripe({
+  await startStripe({
     publishableKey: step.publishable_key,
-    stripeAccountId: step.stripe_account ?? undefined,
-    merchantIdentifier: env.appleMerchantId ?? undefined,
+    stripeAccountId: step.stripe_account,
+    merchantIdentifier: env.appleMerchantId,
   });
   const currencyCode = o.currency.toUpperCase();
   const merchantCountryCode = o.country.toUpperCase();

@@ -382,7 +382,7 @@ export function CodeScreen({
         </View>
       )}
       {stale && !over ? <Text role="small" tone="muted">{connectionLine(bill)}</Text> : null}
-      {phase === "writing" && preview ? <Writing typing={preview} currency={bill?.currency ?? "usd"} /> : null}
+      {phase === "writing" && preview ? <Writing typing={preview} currency={bill?.currency ?? "mxn"} /> : null}
       {phase === "qr" ? <Qr code={code} failed={failed && !code} open={bill?.state === "open"} onRetry={() => void mint()} /> : null}
       {phase === "qr" && read?.checkoutLimit && bill?.state !== "open" ? (
         <Text role="body" tone="danger" accessibilityLiveRegion="polite">{t("pay.checkoutLimit")}</Text>

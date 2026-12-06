@@ -30,7 +30,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { corsPreflight, json, rejectUnlessMethods, servingFunction } from "./http.ts";
 import { adminClient, type AuthedUser, bearerToken, classifyCaller, type EFEnv, getAuthedUser, readEFEnv } from "./auth.ts";
-import { checkSuperAdmin, requireSuperAdmin } from "./auth-super-admin.ts";
+import { checkSuperAdmin, isGoogleAccount, requireSuperAdmin } from "./auth-super-admin.ts";
 import { requireInternalCaller } from "./internal.ts";
 import { checkTestGuest, testGuestRule } from "./test-guest.ts";
 import { timingSafeEqual } from "./timing-safe-equal.ts";
@@ -129,13 +129,9 @@ export async function consumerOrAnonymousRequest(
 // consumer-app cookie can never open the Business app. Who may touch which
 // place is `place-access.ts`, asked per place after this.
 
-/** A Google sign-in with an email: the only identity the Business app takes. Pure. */
-export function isGoogleAccount(user: Pick<AuthedUser, "emailLower" | "raw">): boolean {
-  if (!user.emailLower) return false;
-  const meta = (user.raw?.app_metadata ?? {}) as { provider?: unknown; providers?: unknown };
-  const providers = Array.isArray(meta.providers) ? meta.providers : [];
-  return meta.provider === "google" || providers.includes("google");
-}
+/** A Google sign-in with an email: the only identity the Business app and
+ *  the admin console take (auth-super-admin.ts). Pure. */
+export { isGoogleAccount };
 
 export async function requireBusinessRequest(req: Request): Promise<UserRequest | Response> {
   const ctx = openRequest(req);

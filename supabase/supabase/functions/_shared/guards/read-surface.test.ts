@@ -216,6 +216,9 @@ const CONSUMER_READ_ALLOWLIST = [
   "_shared/consumers/plan-read.ts", // consumer-plan-get
   "_shared/consumers/plan-checkout.ts", // consumer-plan-start
   "consumer-plan-cancel/index.ts",
+  // Closing an account (MESITA-5976): endGuestPlan reads the caller's OWN
+  // plan columns to end Mesita One at Stripe first. Error checked.
+  "_shared/consumers/guest-plan.ts",
   // The Reserve page's list (MESITA-3609): the caller's OWN first and last
   // name, the fallback for tickets booked before the typed name. Read-only,
   // error checked.

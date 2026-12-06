@@ -125,15 +125,16 @@ async function linear(key: string, query: string, variables: Record<string, unkn
   return await res.json().catch(() => null);
 }
 
-/** An Urgent issue on team Mesita; its identifier, or null. */
-async function linearIssue(key: string, title: string, description: string): Promise<string | null> {
+/** An issue on team Mesita, Urgent unless a priority is named (Linear: 1 Urgent … 4 Low);
+ *  its identifier, or null. scripts/pipeline-audit.ts files its private numbers here too. */
+export async function linearIssue(key: string, title: string, description: string, priority = 1): Promise<string | null> {
   const teams = await linear(key, `query { teams(filter: { key: { eq: "MESITA" } }) { nodes { id } } }`, {});
   const teamId = teams?.data?.teams?.nodes?.[0]?.id;
   if (!teamId) return null;
   const made = await linear(
     key,
     `mutation($i: IssueCreateInput!) { issueCreate(input: $i) { issue { identifier } } }`,
-    { i: { teamId, title, description, priority: 1 } },
+    { i: { teamId, title, description, priority } },
   );
   return made?.data?.issueCreate?.issue?.identifier ?? null;
 }

@@ -13,8 +13,9 @@ jobs:
   fingerprint:
     type: fingerprint
     environment: preview
-    # The profile's own env (eas.json, a test keeps them equal): without it the
-    # fingerprint is another variant's and no build is ever reused.
+    # The simulator profile's own env (eas.json, a test keeps them equal):
+    # without it the fingerprint is another variant's and no build is ever
+    # reused. Its EXPO_PUBLIC_PAIR_STATES lets the flow force the gates.
     env: &env
       APP_VARIANT: "preview"
       EXPO_PUBLIC_SUPABASE_URL: "https://yjalywfzdelacdzccpgb.supabase.co"
@@ -35,11 +36,22 @@ jobs:
     type: get-build
     params:
       platform: android
-      profile: preview
+      profile: simulator
       fingerprint_hash: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
+
+  # No build for this fingerprint: the run fails here, never repacks nothing.
+  no_build:
+    needs: [find_ios, find_android]
+    if: ${{ !needs.find_ios.outputs.build_id || !needs.find_android.outputs.build_id }}
+    steps:
+      - name: A build exists for this fingerprint
+        run: |
+          echo "no build for this fingerprint: run step-end first"
+          exit 1
 
   repack_ios:
     needs: [find_ios]
+    if: ${{ needs.find_ios.outputs.build_id }}
     type: repack
     environment: preview
     env: *env
@@ -48,6 +60,7 @@ jobs:
 
   repack_android:
     needs: [find_android]
+    if: ${{ needs.find_android.outputs.build_id }}
     type: repack
     environment: preview
     env: *env

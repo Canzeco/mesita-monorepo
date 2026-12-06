@@ -14,6 +14,7 @@ import { writeConsumer } from "./consumer-doc.ts";
 import { followerRead } from "./consumer-instagram.ts";
 import { json } from "../core/http.ts";
 import { TOMBSTONE_EMAIL_DOMAIN } from "./tombstone-email.ts";
+import type { EndPlanResult } from "./guest-plan.ts";
 
 export function isDeletedConsumer(
   row: { deleted_at?: string | null } | null | undefined,
@@ -32,7 +33,7 @@ export function accountDeletedResponse(): Response {
 
 export type DeleteConsumerResult =
   | { ok: true; mode: "soft" | "hard" }
-  | { ok: false; error: string };
+  | { ok: false; error: string; status?: number; code?: string };
 
 /**
  * What counts as history (MESITA-4921): bookings, and every money row. A hard
@@ -140,16 +141,22 @@ export async function tombstoneDeletedConsumer(
 }
 
 /**
- * THE blessed consumer delete. History → soft (deleted_at + auth tombstone).
- * History-free → hard-delete auth.users (consumers cascades). Never deletes
- * reservations.
+ * THE blessed consumer delete. Mesita One ends at Stripe first (MESITA-5976,
+ * `endPlan` is guest-plan.ts's endGuestPlan): when it cannot be ended, nothing
+ * is closed, so a closed guest is never billed. Then history → soft
+ * (deleted_at + auth tombstone); history-free → hard-delete auth.users
+ * (consumers cascades). Never deletes reservations.
  */
 export async function deleteConsumerAccount(
   admin: SupabaseClient,
   userId: string,
+  deps: { endPlan: () => Promise<EndPlanResult> },
 ): Promise<DeleteConsumerResult> {
   const history = await consumerHasTransactionHistory(admin, userId);
   if (!history.ok) return history;
+
+  const plan = await deps.endPlan();
+  if (!plan.ok) return { ok: false, error: plan.error, status: plan.status, code: plan.code };
 
   if (history.hasHistory) {
     const tomb = await tombstoneDeletedConsumer(admin, userId);

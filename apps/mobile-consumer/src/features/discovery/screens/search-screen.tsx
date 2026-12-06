@@ -11,6 +11,7 @@ import { Pulse, Skeleton } from "@/components/skeleton";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useGate } from "@/features/auth";
+import type { SignIntent } from "@/generated/shared/lib/anonymous-gate";
 import { colors, radius, searchMapStyle, shadow, text, weight } from "@/theme";
 
 import type { MapAnswer, MapBounds, Suggestion } from "../api";
@@ -59,7 +60,9 @@ type Nav = {
   onOffers?: (placeId: string) => void;
   /** Add a place, leaning to the map's point. */
   onAdd?: (at: Point | null, q?: string) => void;
-  onSignIn: () => void;
+  /** Asks a guest for an account; a Save passes its intent so the place
+   *  is saved once they sign in, as on Home and Place (MESITA-5991). */
+  onSignIn: (intent?: SignIntent | null) => void;
   /** A Google place opened by its id (MESITA-5400, /place/google/<gid>):
    *  the same Generate sheet a tap on a googleOnly result opens, shown on
    *  mount instead of from the results list. */
@@ -89,7 +92,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
   const insets = useSafeAreaInsets();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   // No Saved (MESITA-4786), Nearby or Popular (MESITA-5199) on the map: All.
-  const shown: ChipKey = mapChip === "saved" || mapChip === "near" ? "all" : mapChip;
+  const shown: ChipKey = mapChip === "near" ? "all" : mapChip;
   const [drop, setDrop] = useState<CatalogPlace | null>(null);
   const [term, setTerm] = useState("");
   const [focused, setFocused] = useState(false);
@@ -124,7 +127,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
   const map = useMapPlaces(loadAt, shown);
   const querying = term.trim().length >= 2;
   const suggestions = usePlaceSearch(term, token, member, loadAt?.point ?? null);
-  const resolve = useResolveLocation();
+  const resolve = useResolveLocation(token);
 
   // The clear window between the chips and the cards; the sight is its middle.
   const sightY = sight.bottom > sight.top && size.height > 0 ? (sight.top + sight.bottom) / 2 / size.height : 0.5;
@@ -440,9 +443,9 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
   };
 
   const savedIds = saved.data?.ids ?? [];
-  const onSave =(place: CatalogPlace) => {
+  const onSave = (place: CatalogPlace) => {
     if (!member) {
-      onSignIn();
+      onSignIn({ kind: "save", placeId: place.id });
       return;
     }
     if (savedIds.includes(place.id)) setDrop(place);
@@ -526,7 +529,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
               searching={suggestions.waiting || suggestions.isFetching}
               error={searchError}
               maxHeight={Math.round(screenHeight * 0.55)}
-              onSignIn={member ? undefined : onSignIn}
+              onSignIn={member ? undefined : () => onSignIn()}
               onPick={pickRow}
               onAction={actRow}
               onRetry={() => void suggestions.refetch()}
