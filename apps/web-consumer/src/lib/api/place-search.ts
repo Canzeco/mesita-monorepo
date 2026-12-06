@@ -11,7 +11,7 @@
 // site for both halves of its search→add pipeline.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { invokeEF } from "./_invoke";
+import { EFError, invokeEF } from "./_invoke";
 
 export {
   apiSuggestPlaces,
@@ -180,7 +180,10 @@ export async function apiReverseGeocode(
     const name = typeof res.name === "string" && res.name.trim() ? res.name.trim() : null;
     const areas = Array.isArray(res.areas) ? res.areas.filter(isNearbyArea) : [];
     return { name, areas };
-  } catch {
+  } catch (e) {
+    // The server answers "Google had nothing here" as 200 `ok: false`
+    // `no_area_name`, which invokeEF throws: that is a final answer, kept.
+    if (e instanceof EFError && e.code === "no_area_name") return { name: null, areas: [] };
     return null;
   }
 }
