@@ -14,7 +14,6 @@ export {
   NumberCell,
   ReadField,
 } from "./field";
-export { PhoneField } from "./phone";
 export { RegionField } from "./region";
 export { FileField } from "./file";
 export { Chip, StatusChip, type ChipTone } from "./chip";

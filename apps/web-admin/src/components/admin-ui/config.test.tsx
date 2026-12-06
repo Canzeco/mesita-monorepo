@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { NumberField, commitNumberDraft, numberDraftAllowed } from "./field";
+import { NumberField, commitNumberDraft, normalizeDecimalDraft, numberDraftAllowed } from "./field";
 
 const penalty = { decimals: true, min: 0.1, max: 10 };
 
@@ -20,6 +20,23 @@ describe("a typed number inside its range (MESITA-2733)", () => {
     expect(commitNumberDraft("0,5", { ...penalty, clamp: false })).toBe(0.5);
     expect(commitNumberDraft("10", { ...penalty, clamp: false })).toBe(10);
     expect(commitNumberDraft("10.0", { ...penalty, clamp: false })).toBe(10);
+  });
+
+  it("reads a comma grouping thousands as a separator, not a decimal point (MESITA-6020)", () => {
+    const money = { decimals: true, min: 0, max: 100000 };
+    expect(commitNumberDraft("1,000", { ...money, clamp: false })).toBe(1000);
+    expect(commitNumberDraft("12,500.5", { ...money, clamp: false })).toBe(12500.5);
+    expect(commitNumberDraft("1,234,567", { ...money, clamp: true })).toBe(100000);
+    // Every keystroke on the way to "1,000" stays a legal draft.
+    for (const raw of ["1", "1,", "1,0", "1,00", "1,000"]) {
+      expect(numberDraftAllowed(normalizeDecimalDraft(raw), true, 0), raw).toBe(true);
+    }
+    // A comma that cannot group thousands is still a decimal comma.
+    expect(commitNumberDraft("1,5", { ...money, clamp: false })).toBe(1.5);
+    expect(commitNumberDraft("1,25", { ...money, clamp: false })).toBe(1.25);
+    expect(commitNumberDraft("1234,5", { ...money, clamp: false })).toBe(1234.5);
+    expect(commitNumberDraft("0,500", { ...money, clamp: false })).toBe(0.5);
+    expect(commitNumberDraft("0,500", { decimals: true, min: 0, max: 100, clamp: true })).toBe(0.5);
   });
 
   it("holds an out-of-range draft while typing and clamps it when the field closes", () => {
