@@ -42,10 +42,12 @@ select throws_ok(
   '55000', null,
   'a DELETE on wallet_entries raises'
 );
+-- A bare TRUNCATE is stopped by Postgres first (wallet_entry_lines points at
+-- the ledger); the guard's trigger answers the forms below.
 select throws_ok(
   $$truncate table public.wallet_entries$$,
-  '55000', null,
-  'a TRUNCATE of wallet_entries raises'
+  '0A000', null,
+  'a bare TRUNCATE of wallet_entries raises'
 );
 select throws_ok(
   $$truncate table public.wallet_entries, public.wallet_entry_lines$$,
@@ -88,7 +90,7 @@ select ok(
   'mesita.reset is not on once admin_reset_database returns'
 );
 select throws_ok(
-  $$truncate table public.wallet_entries$$,
+  $$truncate table public.wallet_entries, public.wallet_entry_lines$$,
   '55000', null,
   'after the reset, a TRUNCATE of wallet_entries raises again'
 );
