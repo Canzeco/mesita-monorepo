@@ -8,7 +8,7 @@ import { TEST_BAND_TEXT } from "@mesita/place-profile/lib/test-band";
 import { awayBill, type CancelWhy, closeBill, getBill, keepBillDraft, keepBillStaff, openBill, readBillDraft, readBillStaff, receiveBill, SCAN_NEEDED, sendBill, unreceiveBill, signIn as signInBy, type BillRead, type BillState, type Refused, type Staff } from "@/lib/bill-api";
 import { BillEntry, TimerOutcome, WaiterSteps } from "@/components/BillEntry";
 import { Bones } from "@/components/Bones";
-import { CANCEL_WAIT_MS, CancelPicker, CancelX, ReconnectingLine, type Clock, clockOf, TicketTimer, withinMs } from "@/components/TicketClock";
+import { CANCEL_WAIT_MS, CancelPicker, CancelX, ReconnectingLine, type Clock, clockOf, TicketTimer, useModalFocus, withinMs } from "@/components/TicketClock";
 import { useT } from "@/i18n/I18nProvider";
 import { mmss, reasonLabel, refusalText } from "@/i18n/words";
 import { billTopicOrNull, LISTEN_READ_MS, useBillLive } from "@/lib/bill-live";
@@ -62,6 +62,7 @@ export function BillScreen({ billId }: { billId: string }) {
   // and Why is a modal over the whole page (MESITA-4962).
   const [why, setWhy] = useState(false);
   const whyClose = useRef<HTMLButtonElement>(null);
+  useModalFocus(why);
   useEffect(() => {
     if (!why) return;
     whyClose.current?.focus();
