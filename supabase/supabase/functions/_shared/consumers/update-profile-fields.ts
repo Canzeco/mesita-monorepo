@@ -129,6 +129,27 @@ export function parseAvatarUrl(
   return { ok: true, avatarUrl: trimmed };
 }
 
+// MESITA-6074: the object a saved avatar change leaves behind. The stored
+// URL before and after the write; the answer is the bucket path of the old
+// object when it was replaced or cleared AND sits directly in this guest's own
+// folder, else null (another folder, another bucket, a foreign URL, or an
+// unchanged avatar are never touched).
+export function replacedAvatarPath(
+  before: string | null | undefined,
+  after: string | null | undefined,
+  userId: string,
+  supabaseUrl: string,
+): string | null {
+  if (!before || before === after) return null;
+  const base = `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/${AVATAR_BUCKET}/`;
+  if (!before.startsWith(base)) return null;
+  const path = before.slice(base.length);
+  const rest = path.slice(userId.length + 1);
+  if (!path.startsWith(`${userId}/`) || !rest) return null;
+  if (rest.includes("/") || rest.includes("..") || rest.includes("?") || rest.includes("#") || rest.includes("%")) return null;
+  return path;
+}
+
 // "other" is back (MESITA-4854); MESITA-727 had dropped it.
 const SEX_VALUES = new Set(["male", "female", "other"]);
 
