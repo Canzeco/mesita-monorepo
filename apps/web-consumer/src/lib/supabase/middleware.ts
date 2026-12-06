@@ -6,7 +6,7 @@ import {
   isOpenToAnonymous,
   isPartnersHost,
   PARTNERS_ROOT,
-  rollHomePath,
+  homePath,
   shellRoots,
 } from "@/lib/routes/map";
 import { href } from "@/lib/routes/href";
@@ -69,20 +69,18 @@ const PROTECTED_PREFIXES: string[] = [
 // removed once external callers (landing page) were updated to `/`.
 const SIGNED_IN_BOUNCE = new Set(["/"]);
 
-/** Where a bare `/home` or `/home/places` lands: a rolled tab (Nearby 50%,
- *  Popular 25%, Social 25%; `gone` never rolls Social), every other query key
- *  kept. Null for any other address. `/home/places?row=all` never gets here:
+/** Where a bare `/home` or `/home/places` lands: Nearby (MESITA-6251), every
+ *  query key kept. Null for any other address. `/home/places?row=all` never gets here:
  *  its legacy row sends it to Popular first. */
-export function homeRollTarget(
+export function homeTarget(
   pathname: string,
   search: string,
-  roll: number = Math.random(),
 ): string | null {
   if (pathname !== "/home" && pathname !== "/home/places") return null;
   const held = new URLSearchParams(search);
   const gone = held.get("gone") ?? undefined;
   held.delete("gone");
-  const target = rollHomePath({ gone }, roll);
+  const target = homePath({ gone });
   const [path, query = ""] = target.split("?");
   const merged = new URLSearchParams(query);
   for (const [k, v] of held) merged.append(k, v);
@@ -250,9 +248,9 @@ export async function updateSupabaseSession(request: NextRequest) {
     return redirected;
   }
 
-  // Bare /home and /home/places roll a tab, open to every visitor
-  // (MESITA-5442). A 307 that no cache keeps, so every visit rolls again.
-  const rolled = homeRollTarget(pathname, request.nextUrl.search);
+  // Bare /home and /home/places go to Nearby, open to every visitor
+  // (MESITA-5442, MESITA-6251). A 307 that no cache keeps.
+  const rolled = homeTarget(pathname, request.nextUrl.search);
   if (rolled) {
     const dest = request.nextUrl.clone();
     const [rolledPath, rolledQuery = ""] = rolled.split("?");
@@ -278,8 +276,8 @@ export async function updateSupabaseSession(request: NextRequest) {
   if (!registered && pathname === "/" && anonymousBrowseOn()) {
     const dest = request.nextUrl.clone();
     const incoming = safeNextPath(request.nextUrl.searchParams.get("next"));
-    // Home rolls its tab here, one hop (MESITA-5436).
-    dest.pathname = incoming ? href("sign") : rollHomePath();
+    // Home is Nearby, one hop (MESITA-5436, MESITA-6251).
+    dest.pathname = incoming ? href("sign") : homePath();
     dest.search = incoming ? `?next=${encodeURIComponent(incoming)}` : "";
     return redirectKeepingSession(dest);
   }

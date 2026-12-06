@@ -69,7 +69,7 @@ describe("the edge wall", () => {
   );
 
   it("a signed-out / opens Home, or Sign when it carries a next", async () => {
-    // Home rolls its tab on the way, one hop (MESITA-5436).
+    // Home is Nearby on the way, one hop (MESITA-5436).
     expect(["/home/nearby", "/home/popular", "/home/social"]).toContain(location(await visit("/")).pathname);
     const res = await visit("/?next=%2Fpay");
     expect(location(res).pathname).toBe("/sign");

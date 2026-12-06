@@ -16,7 +16,7 @@ import { PhoneInputWithCountry } from "@/components/auth/PhoneInputWithCountry";
 import { AUTH_BUTTON_SIZE } from "@/components/auth/auth-ui";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { Spinner } from "@/components/shared";
-import { rollHomePath } from "@/lib/routes/map";
+import { homePath } from "@/lib/routes/map";
 import { href } from "@/lib/routes/href";
 import { safeNextPath } from "@/lib/auth-redirect";
 import { birthYearOptions, CONSUMER_SEXES, tidyName, type ConsumerSex } from "@/lib/consumer-onboarding";
@@ -180,8 +180,8 @@ function OnboardSteps({
 
   function finish() {
     clearDraft(userId);
-    // Home rolls its tab and loads it directly (MESITA-5436).
-    router.push(safeNextPath(next) ?? rollHomePath());
+    // Home loads Nearby directly (MESITA-5436, MESITA-6251).
+    router.push(safeNextPath(next) ?? homePath());
     router.refresh();
   }
 

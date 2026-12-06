@@ -49,8 +49,8 @@ export const LEGACY_REDIRECTS: Redirect[] = [
   { source: "/me/reservations/calendar", destination: "/reservations/calendar", permanent: true },
   // Bare /me/tickets is Tickets' default chip, Visits: a 307.
   { source: "/me/tickets", destination: ticketsHref(), permanent: false },
-  // Bare /home and /home/places (no row=all) roll a tab in the proxy
-  // (supabase/middleware.ts, homeRollTarget); no row may catch them.
+  // Bare /home and /home/places (no row=all) go to Nearby in the proxy
+  // (supabase/middleware.ts, homeTarget); no row may catch them.
   // PAY IS /wallet (MESITA-5443): the tab and its money screens. Query rows
   // match an id (or a gift key) only and sit above the plain row, so
   // /pay?tab=prepay lands on /wallet?tab=prepay, the Prepay sheet.

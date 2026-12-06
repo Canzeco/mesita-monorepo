@@ -25,7 +25,7 @@ import { goBack } from "@/lib/navigate";
 import { Sparkles } from "lucide-react";
 import { PlaceTopBar } from "@mesita/place-profile";
 import { useSlideOverClose } from "@/components/consumer/overlay/SlideOverShell";
-import { rollHomePath } from "@/lib/routes/map";
+import { homePath } from "@/lib/routes/map";
 import { PRIMARY_BUTTON_CLASS, SHEET_TITLE_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 
@@ -185,8 +185,8 @@ function GeneratingPage({ view, body }: { view: ViewProps; body?: ReactNode }) {
   // The page hides the bottom bar, so Back must always lead somewhere.
   const router = useRouter();
   // Back where you came from, or Home on a cold open (lib/navigate.ts),
-  // its tab rolled at the tap (MESITA-5436).
-  const onBack = useCallback(() => goBack(router, rollHomePath()), [router]);
+  // Nearby at the tap (MESITA-5436).
+  const onBack = useCallback(() => goBack(router, homePath()), [router]);
   return (
     <div className="bg-card relative flex flex-1 flex-col overflow-hidden">
       <PlaceTopBar name={null} onBack={onBack} backOnly />

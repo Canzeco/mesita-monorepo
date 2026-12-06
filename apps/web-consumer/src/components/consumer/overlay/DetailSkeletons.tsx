@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/shared";
 import { ReservationDetailModalShell } from "@/components/consumer/ReservationDetailModalShell";
 import { ReservationPageFrame } from "@/components/consumer/ReservationPageFrame";
 import { useSlideOverClose } from "@/components/consumer/overlay/SlideOverShell";
-import { rollHomePath } from "@/lib/routes/map";
+import { homePath } from "@/lib/routes/map";
 import { RESERVATION_FLOW } from "@/lib/reservation-status";
 import { cn } from "@/lib/utils";
 
@@ -43,8 +43,8 @@ import { cn } from "@/lib/utils";
 export function PlacePageSkeleton() {
   const router = useRouter();
   // Back where you came from, or Home on a cold open (lib/navigate.ts),
-  // its tab rolled at the tap (MESITA-5436).
-  const onBack = useCallback(() => goBack(router, rollHomePath()), [router]);
+  // Nearby at the tap (MESITA-5436).
+  const onBack = useCallback(() => goBack(router, homePath()), [router]);
   return (
     <div className="bg-background relative flex flex-1 flex-col overflow-hidden">
       <PlaceProfileSkeleton onBack={onBack} />

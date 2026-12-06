@@ -57,15 +57,17 @@ function Bar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const unseen = useUnseenCount(member);
   const t = useT();
   const items = member ? MEMBER : ANONYMOUS;
-  const { rollLens } = useActiveLocation();
+  const { openHome, lens } = useActiveLocation();
   const focused = state.routes[state.index];
   const press = (route: { key: string; name: string }, isFocused: boolean) => {
     const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
-    if (isFocused || event.defaultPrevented) return;
-    // HOME FROM ANOTHER TAB ROLLS ITS LENS FIRST (MESITA-5436, the web's
-    // rollHomePath): Nearby 50%, Popular 25%, Social 25%, landing straight
-    // on it. A tap on Home while on Home keeps its lens.
-    if (route.name === CHROME.home.route) rollLens();
+    if (event.defaultPrevented) return;
+    // HOME ALWAYS OPENS ON NEARBY (Pato, MESITA-6251, the web's homePath):
+    // from another tab, or from Home's Popular or Social. A tap on Home
+    // while on Nearby does nothing.
+    const home = route.name === CHROME.home.route;
+    if (isFocused && !(home && lens !== "nearby")) return;
+    if (home) openHome();
     navigateToTab(route.key);
   };
   return (

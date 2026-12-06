@@ -19,9 +19,9 @@ type Value = {
   /** Home's top bar: Nearby at first (MESITA-5176). */
   lens: Lens;
   selectLens: (lens: Lens) => void;
-  /** Rolls Home's lens again, every family (MESITA-5436): the bar's Home
-   *  tapped from another tab lands straight on the roll. */
-  rollLens: () => void;
+  /** Puts Home back on Nearby, every family (MESITA-6251): the bar's Home
+   *  always lands there. */
+  openHome: () => void;
   /** The last ranked lens: a family tapped on Social goes back to it. */
   rankLens: RankLens;
   /** Home's family row (All or a family); the Categories window writes it
@@ -35,34 +35,26 @@ type Value = {
 
 const Context = createContext<Value | null>(null);
 
-/** Home's first lens: Nearby 50%, Popular 25%, Social 25% (MESITA-5345). */
-function openingLens(): Lens {
-  const roll = Math.random();
-  return roll < 0.5 ? "nearby" : roll < 0.75 ? "popular" : "social";
-}
-
 /** Home's choices, provided at the root: Home reads them, the Location and
  *  Categories windows write them. */
 export function LocationProvider({ children }: { children: ReactNode }) {
   const [location, setLocation] = useState<ActiveLocation | null | undefined>(undefined);
-  // HOME OPENS ON A ROLL (MESITA-5345, the web's): Nearby half the time,
-  // Popular a quarter, Social a quarter. Social keeps Nearby as its ranked lens.
-  const [first] = useState(openingLens);
-  const [lens, setLens] = useState<Lens>(first);
-  const [rankLens, setRankLens] = useState<RankLens>(first === "social" ? "nearby" : first);
+  // HOME ALWAYS OPENS ON NEARBY (Pato, 2026-12-06, MESITA-6251, the web's
+  // homePath). It rolled Nearby 50%, Popular 25%, Social 25% until then.
+  const [lens, setLens] = useState<Lens>("nearby");
+  const [rankLens, setRankLens] = useState<RankLens>("nearby");
   const [chip, setChip] = useState<ChipKey>("all");
   const [mapChip, selectMapChip] = useState<ChipKey>("all");
   const selectLens = useCallback((next: Lens) => {
     setLens(next);
     if (next !== "social") setRankLens(next);
   }, []);
-  // GO HOME ROLLS FIRST (Pato, 2026-12-02, MESITA-5436, the web's
-  // rollHomePath): set before Home shows, so it never paints the old lens.
-  // The web's Home opens fresh on every family, so this does too.
-  const rollLens = useCallback(() => {
-    const next = openingLens();
-    setLens(next);
-    setRankLens(next === "social" ? "nearby" : next);
+  // GO HOME RESETS FIRST (MESITA-5436, MESITA-6251, the web's homePath):
+  // set before Home shows, so it never paints the old lens. The web's Home
+  // opens fresh on every family, so this does too.
+  const openHome = useCallback(() => {
+    setLens("nearby");
+    setRankLens("nearby");
     setChip("all");
   }, []);
   // A family leaves Social for the last ranked lens: the feed has no
@@ -124,7 +116,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     });
     return () => sub.remove();
   }, []);
-  return <Context value={{ location, choose, lens, selectLens, rollLens, rankLens, chip, selectChip, mapChip, selectMapChip }}>{children}</Context>;
+  return <Context value={{ location, choose, lens, selectLens, openHome, rankLens, chip, selectChip, mapChip, selectMapChip }}>{children}</Context>;
 }
 
 export function useActiveLocation(): Value {

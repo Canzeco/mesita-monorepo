@@ -22,7 +22,7 @@
 // An address says what the thing is; `parent` says where Back lands.
 //
 //   label     tab key    tab address                     nav_tab_tap value
-//   Home      home       /home/nearby (rolled, below)    "Home"
+//   Home      home       /home/nearby (always, below)    "Home"
 //   Search    search     /search                         "Search"
 //   Pay       pay        /wallet                         "Pay"
 //   Bookings  bookings   /reservations/upcoming          "Bookings"
@@ -56,7 +56,7 @@ const row = <P extends string>(
 ): RouteRow<P> => ({ pattern, tab, kind, parent, bar });
 
 export const ROUTE_MAP = {
-  // Home's three tabs. A "go Home" rolls one (rollHomePath).
+  // Home's three tabs. A "go Home" rolls one (homePath).
   home: row("/home/nearby", "home", "tab", null),
   homePopular: row("/home/popular", "home", "tab", null),
   homeSocial: row("/home/social", "home", "tab", null),
@@ -274,28 +274,14 @@ export function isRouteId(id: string | null | undefined): id is string {
   );
 }
 
-/** HOME OPENS ON A ROLL (Pato: Nearby 50%, Popular 25%, Social 25%): every
- *  "go Home" rolls here and goes straight to the rolled tab. A dead place's
- *  `gone` rides along and never rolls Social: its notice prunes the places
- *  list. */
-export function rollHomePath(
-  opts: { gone?: string } = {},
-  roll: number = Math.random(),
-): string {
+/** HOME ALWAYS OPENS ON NEARBY (Pato, 2026-12-06, MESITA-6251: "always when
+ *  i click home, open in nearby"): every "go Home" lands here. It rolled
+ *  Nearby 50%, Popular 25%, Social 25% from MESITA-5345 until then. A dead
+ *  place's `gone` rides along: its notice prunes the places list. */
+export function homePath(opts: { gone?: string } = {}): string {
   const { gone } = opts;
-  const path =
-    roll < 0.5
-      ? ROUTE_MAP.home.pattern
-      : roll < 0.75 || gone
-        ? ROUTE_MAP.homePopular.pattern
-        : ROUTE_MAP.homeSocial.pattern;
+  const path = ROUTE_MAP.home.pattern;
   return gone ? `${path}?gone=${encodeURIComponent(gone)}` : path;
-}
-
-/** One of Home's three tab addresses. */
-export function isHomeTabPath(pathname: string): boolean {
-  const id = routeFor(pathname);
-  return id === "home" || id === "homePopular" || id === "homeSocial";
 }
 
 // ─── WHO MAY OPEN A SCREEN ──────────────────────────────────────────────────
