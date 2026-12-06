@@ -1352,3 +1352,38 @@ Deno.test("a paid row whose place is held but not listed refunds as not_listed (
   assertEquals(p.creates(), 0);
   assertEquals(s.refundCount(), 1);
 });
+
+// ═══ MESITA-6184: the start and the sweep tell the truth ═══════════════
+
+Deno.test("start: a place that cannot be added opens no row and no Checkout", async () => {
+  const m = memoryDb();
+  const s = fakeStripe();
+  const p = fakePlaces();
+  const deps = startDeps(m, s, p.places);
+  deps.checkAddable = () => Promise.resolve({ status: 200, body: { ok: false, code: "below_min_reviews", error: "no" } });
+  const answer = await startPlaceCreate(deps, START);
+  assertEquals(answer.body.code, "below_min_reviews");
+  assertEquals(m.rows.size, 0);
+});
+
+Deno.test("start: a reused open row spends no address start", async () => {
+  const m = memoryDb();
+  const s = fakeStripe();
+  const p = fakePlaces();
+  const deps = () => startDeps(m, s, p.places, { startsPerIpHour: 1 });
+  assertEquals((await startPlaceCreate(deps(), START)).body.ok, true);
+  const again = await startPlaceCreate(deps(), START);
+  assertEquals(again.body.ok, true);
+  assertEquals(m.rows.size, 1);
+});
+
+Deno.test("sweep: a paid row past the create budget is neither run nor counted", async () => {
+  const m = memoryDb();
+  const s = fakeStripe();
+  const p = fakePlaces();
+  paidRow(m, {});
+  paidRow(m, {});
+  const counts = await sweepPlaceCreates(m.db, s.stripe, p.places, { livemode: false, nowMs: T0, limit: 10, createLimit: 1 });
+  assertEquals(counts.paid, 1);
+  assertEquals(counts.created, 1);
+});

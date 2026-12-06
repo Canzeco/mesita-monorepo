@@ -91,6 +91,10 @@ export const CREATE_ATTEMPTS_MAX = 3;
 export const STUCK_CREATE_MS = 5 * 60_000;
 /** An open row that never got a session expires after this (F3). */
 export const SESSIONLESS_MS = 10 * 60_000;
+/** How long past its own expires_at a row whose session does not match is
+ *  kept open before it is expired (MESITA-6184): Stripe has expired an open
+ *  session by then, so nothing can be paid on it. */
+export const MISMATCH_GRACE_MS = 60 * 60_000;
 /** Refund failures are logged as `refund_failed` from this count on. */
 export const REFUND_ALERT_AT = 3;
 /** Plan grants that errored are logged as `plan_grant_failed` from this count on. */
@@ -555,7 +559,7 @@ export type SessionRead =
   /** Stripe still takes payment (`open`) or completed without payment (M1). */
   | { kind: "pending"; open: boolean; url: string | null }
   | { kind: "expired" }
-  | { kind: "mismatch"; why: string };
+  | { kind: "mismatch"; why: string; /** The session completed or paid: money may be involved, so the row stays open (M1). */ settled?: boolean };
 
 /** What a session says about THIS row. Security: nothing is trusted unless
  *  the session is the row's own (id, metadata.row_id, guest) and charges the
@@ -607,7 +611,9 @@ export async function readPlaceCreateSession(stripe: StripeCall, row: PlaceCreat
   const id = row.checkout_session_id;
   if (!id) return { kind: "mismatch", why: "no_session" };
   const session = await stripe("GET", `checkout/sessions/${encodeURIComponent(id)}`, { expand: ["payment_intent"] });
-  return classifyPlaceCreateSession(session, row);
+  const read = classifyPlaceCreateSession(session, row);
+  if (read.kind !== "mismatch") return read;
+  return { ...read, settled: session.status === "complete" || session.payment_status === "paid" };
 }
 
 // ── Transitions (one conditional UPDATE each) ────────────────────────────
@@ -690,6 +696,15 @@ export async function settleOpen(
   const read = await readPlaceCreateSession(stripe, row);
   if (read.kind === "mismatch") {
     logEvent("session_mismatch", { row_id: row.id, session_id: row.checkout_session_id, why: read.why }, "error");
+    // A mismatched session that never completed cannot be paid once Stripe has
+    // expired it: close the row after its expires_at plus a grace. A completed
+    // or paid one keeps the row open for a person to look at (M1).
+    const endsMs = row.expires_at ? Date.parse(row.expires_at) : NaN;
+    if (!read.settled && Number.isFinite(endsMs) && nowMs > endsMs + MISMATCH_GRACE_MS) {
+      const moved = await expireOpen(db, row);
+      if (moved) logEvent("expired", { row_id: row.id, why: "session_mismatch" });
+      return moved ?? (await db.get(row.id)) ?? row;
+    }
     return row;
   }
   if (read.kind === "paid") {
@@ -1175,13 +1190,17 @@ export async function sweepPlaceCreates(
   const counts: SweepCounts = { open: 0, paid: 0, created: 0, reclaimed: 0, refunded: 0, plans: 0, failed: 0 };
   const { livemode, nowMs, limit } = opts;
   let creates = 0;
-  const create = async (row: PlaceCreateRow, run: () => Promise<PlaceCreateRow>) => {
-    if (creates >= opts.createLimit) return;
+  // One create is one run; a row past the budget is not run, not counted and
+  // (for a stuck row) not reclaimed (MESITA-6184). `paid` counts the paid rows
+  // that actually ran.
+  const budgetSpent = () => creates >= opts.createLimit;
+  const create = async (run: () => Promise<PlaceCreateRow>, paid = false) => {
+    if (budgetSpent()) return;
     creates++;
+    if (paid) counts.paid++;
     const after = await run();
     if (after.status === "created") counts.created++;
     if (after.status === "refunded") counts.refunded++;
-    void row;
   };
 
   // 1. Open rows: ask Stripe.
@@ -1197,8 +1216,7 @@ export async function sweepPlaceCreates(
   // 2. Paid rows: claim and create.
   for (const row of await db.due("paid", livemode, limit)) {
     try {
-      counts.paid++;
-      await create(row, () => claimAndCreate(db, stripe, places, row));
+      await create(() => claimAndCreate(db, stripe, places, row), true);
     } catch (err) {
       counts.failed++;
       logEvent("sweep_failed", { row_id: row.id, step: "paid", error: String(err) }, "error");
@@ -1207,12 +1225,15 @@ export async function sweepPlaceCreates(
   // 3. Creating rows whose runner died.
   const stale = new Date(nowMs - STUCK_CREATE_MS).toISOString();
   for (const row of await db.due("creating", livemode, limit, stale)) {
+    // The create budget is spent: leave the row unclaimed, so its attempts are
+    // not used up by a create this pass will not run.
+    if (budgetSpent()) break;
     try {
       const claimed = await reclaimStuck(db, row, nowMs);
       if (!claimed) continue;
       counts.reclaimed++;
       logEvent("reclaimed", { row_id: row.id, create_attempts: claimed.create_attempts });
-      await create(row, () => runCreate(db, stripe, places, claimed));
+      await create(() => runCreate(db, stripe, places, claimed));
     } catch (err) {
       counts.failed++;
       logEvent("sweep_failed", { row_id: row.id, step: "creating", error: String(err) }, "error");
@@ -1329,7 +1350,12 @@ export type StartDeps = {
     /** The `genesis_premier_plans` flag: off, only the place is sold. */
     plansOn: boolean;
   };
+  /** The keyed hash of the caller's address (the door refuses a call with none). */
   ipKey: string;
+  /** May this guest add this place? The consumer-create verdict the preview
+   *  uses (MESITA-6184), read before any row or Checkout: a refusal answer to
+   *  send back, or null when the add may go on. Absent: not asked. */
+  checkAddable?: (googlePlaceId: string) => Promise<StartAnswer | null>;
   nowMs: number;
 };
 
@@ -1369,7 +1395,7 @@ const STRIPE_DOWN = "Payments are not available right now.";
 
 /** consumer-place-create-start, past auth and parsing. */
 export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promise<StartAnswer> {
-  const { db, config } = deps;
+  const { config } = deps;
   const input: CheckedInput = { ...raw, code: null };
   if (!config.createOnOpen) return refuse("create_off", "Adding places to Mesita is off right now.");
 
@@ -1387,17 +1413,11 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
     return refuse("plans_off", "A Premier plan can't be added with a place right now.");
   }
 
-  // Ten starts per hour per address, across accounts (CEO voice fix).
-  if (!(await db.ipTake(deps.ipKey, config.startsPerIpHour))) {
-    logEvent("slow_down", { consumer_id: input.consumerId });
-    return refuse("slow_down", "Too many tries. Try again in an hour.");
-  }
   const stripe = deps.stripe;
   if (!stripe) return refuse("stripe_unavailable", STRIPE_DOWN, 503);
 
   // The partner code (MESITA-5752), checked here again: a refused one stops
-  // the start, never a silent full price. After the address limit, so
-  // guessing codes here costs starts.
+  // the start, never a silent full price.
   let code: StartPartnerCode = { status: "none" };
   if (partnerCodeSent(raw.partnerCode)) {
     try {
@@ -1436,6 +1456,12 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
     planCents: planCharge,
     ...(input.code ? { partnerCode: input.code, listCents: price.list_cents, discountCents: price.discount_cents } : {}),
   };
+  // The place must be addable before any row opens or Stripe is asked: the
+  // same verdict the preview shows (MESITA-6184).
+  if (deps.checkAddable) {
+    const refusal = await deps.checkAddable(input.googlePlaceId);
+    if (refusal) return refusal;
+  }
   return await openAndCheckout(deps, stripe, openArgs, input);
 }
 
@@ -1454,17 +1480,30 @@ async function openAndCheckout(deps: StartDeps, stripe: StripeCall, openArgs: Op
   }
   if (opened.outcome === "reused") return refuse("stripe_unavailable", STRIPE_DOWN, 503);
 
-  // The daily add limit, once per fresh row (a second tap on the same open
-  // add reuses its row above and takes nothing), before Stripe is asked. A
-  // refused or failed take closes the fresh row: no row stays open, no
-  // Checkout exists.
-  const take = await deps.takeAddSlot();
-  if (take.status !== "allowed") {
+  // A fresh row that cannot go on closes: no row stays open, no Checkout exists.
+  const closeFresh = async () => {
     try {
       await db.move(opened.row.id, { status: "open", checkout_session_id: null }, { status: "expired" });
     } catch (err) {
       logEvent("expire_row_failed", { row_id: opened.row.id, error: String(err) }, "error");
     }
+  };
+
+  // Ten starts per hour per address, across accounts (CEO voice fix). Spent
+  // here, once per fresh row, just before a Checkout session is created: a
+  // reused row or a refused start takes none (MESITA-6184).
+  if (!(await db.ipTake(deps.ipKey, deps.config.startsPerIpHour))) {
+    await closeFresh();
+    logEvent("slow_down", { consumer_id: input.consumerId });
+    return refuse("slow_down", "Too many tries. Try again in an hour.");
+  }
+
+  // The daily add limit, once per fresh row (a second tap on the same open
+  // add reuses its row above and takes nothing), before Stripe is asked. A
+  // refused or failed take closes the fresh row.
+  const take = await deps.takeAddSlot();
+  if (take.status !== "allowed") {
+    await closeFresh();
     if (take.status === "refused") {
       logEvent("daily_limit", { consumer_id: input.consumerId, retry_at: take.retryAt });
       // MESITA-5896: 429, as the free and Business doors answer it.
@@ -1653,6 +1692,8 @@ export function paymentRequired(config: { paid: boolean; priceCents: number }): 
  *  live, MESITA-3535: cf-connecting-ip, then x-real-ip; x-forwarded-for is
  *  whatever the client wrote, so it is never read). */
 export function clientIp(headers: Headers): string {
+  // "unknown" means the edge named no address: callers refuse it instead of
+  // sharing one bucket among everyone without one (MESITA-6184).
   return headers.get("cf-connecting-ip")?.trim() || headers.get("x-real-ip")?.trim() || "unknown";
 }
 

@@ -5,12 +5,41 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import { json } from "../core/http.ts";
 import { readAdminPlace } from "./admin-place.ts";
-import { writePlace } from "./place-doc.ts";
+import { writePlace, writePlaceSwitches } from "./place-doc.ts";
+import { revokePlaceMembers } from "../business/place-managers.ts";
+import { adminOffersStamp } from "../business/admin-offers.ts";
 import { recordAdminOperatorEvent } from "./admin-operator-events.ts";
 
 /** The terminal state — reserved by admin-place-listed-set's own
  *  comment, never written by the listed toggle. */
 const ARCHIVED_STATE = "archived";
+
+/** An archived place loses its owners and its offers (MESITA-6184): the
+ *  team's live rows are revoked and the voucher and pay switches go off, so
+ *  nobody keeps managing or selling through a deleted place. Idempotent.
+ *  Returns an error response, or null when both steps stood. */
+async function closeArchivedPlace(admin: SupabaseClient, user: AuthedUser, placeId: string): Promise<Response | null> {
+  const nowIso = new Date().toISOString();
+  const revoke = await revokePlaceMembers(admin, placeId, "place_archived", nowIso);
+  if (revoke.error) {
+    console.error(JSON.stringify({ event: "place_archive_revoke_failed", place: placeId, error: revoke.error.message }));
+  }
+  const switches = await writePlaceSwitches(
+    admin,
+    placeId,
+    adminOffersStamp({ placeId, vouchersOff: true, payOff: true, note: "Place archived" }, user.id, nowIso),
+  );
+  if (switches.error) {
+    console.error(JSON.stringify({ event: "place_archive_offers_failed", place: placeId, error: switches.error.message }));
+  }
+  if (revoke.error || switches.error) {
+    return json({
+      ok: false,
+      error: `archived_but_owners_or_offers_remain: ${revoke.error?.message ?? switches.error?.message}`,
+    }, 500);
+  }
+  return null;
+}
 
 /** Archive one place; a place already archived is answered without a write. */
 export async function archivePlace(
@@ -32,7 +61,11 @@ export async function archivePlace(
 
   // Already archived — report success without a write, so a double-click
   // cannot log a second archive event for the same place.
+  // The owners and offers are closed again here: both steps are idempotent,
+  // so a retry after a failed first close finishes the job.
   if (currentState === ARCHIVED_STATE) {
+    const closed = await closeArchivedPlace(admin, user, placeId);
+    if (closed) return closed;
     const readBack = await readAdminPlace(admin, placeId);
     if (!readBack.ok) return readBack.response;
     const place = readBack.place;
@@ -50,6 +83,9 @@ export async function archivePlace(
     return json({ ok: false, error: `state_update: ${updRes.error}` }, 500);
   }
   if (!updRes.row) return json({ ok: false, error: "Place not found" }, 404);
+
+  const closed = await closeArchivedPlace(admin, user, placeId);
+  if (closed) return closed;
 
   console.log(
     JSON.stringify({
