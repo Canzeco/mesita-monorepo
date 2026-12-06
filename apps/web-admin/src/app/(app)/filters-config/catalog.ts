@@ -279,8 +279,6 @@ export const OFFERS_EXP_MAX = 2;
  *  public.discovery_timing_periods(); timing-weights.test.ts pins them
  *  equal. Shown, not edited. */
 export const TIMING_PERIOD_HOURS: readonly number[] = [1, 16, 81, 256];
-/** What p0 reads when the place is open this minute, in average hours. */
-export const TIMING_OPEN_NOW = 2;
 export const TIMING_EXP_MIN = 0;
 export const TIMING_EXP_MAX = 10;
 export const FOURSQUARE_EXPONENT_MIN = 0;

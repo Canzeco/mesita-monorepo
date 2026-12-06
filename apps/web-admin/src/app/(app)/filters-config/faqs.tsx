@@ -17,11 +17,11 @@ const MIX: readonly [string, string, string][] = [
 // (MESITA-5421, local-time.ts availability), and the Timing it gives at
 // Popular's exponent (0.5) and Nearby's (3).
 const TIMING_X: readonly [string, string, string, string][] = [
-  ["Lunch place, open 12:00–17:00", "1.90", "× 1.38", "× 6.82"],
-  ["Open 09:00–15:00", "1.62", "× 1.27", "× 4.29"],
+  ["Lunch place, open 12:00–17:00", "2.46", "× 1.57", "× 14.82"],
+  ["Open 09:00–15:00", "2.02", "× 1.42", "× 8.30"],
   ["Opens 14:00, closes 23:00", "1.19", "× 1.09", "× 1.70"],
-  ["Open 08:00–24:00", "1.27", "× 1.13", "× 2.06"],
-  ["Open around the clock", "1.20", "× 1.10", "× 1.73"],
+  ["Open 08:00–24:00", "1.17", "× 1.08", "× 1.61"],
+  ["Open around the clock", "1.00", "× 1.00", "× 1.00"],
   ["Dinner place, opens 19:00", "0.68", "× 0.83", "× 0.32"],
   ["Club, Friday and Saturday nights only", "0.55", "× 0.74", "× 0.16"],
 ];
@@ -287,7 +287,7 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
           (the Timing periods box). Each period is worth the same, 1/5:
         </p>
         <ul className="list-disc space-y-1 pl-5">
-          <li>p0, now: 2 when the place is open this minute, 0 when it is closed. It is the Open or Closed on the card.</li>
+          <li>p0, now: the Rush of this hour when the place is open this minute, 0 when it is closed. Open or closed is the one on the card.</li>
           <li>p1 to p4: its average Rush over the next 1, 16, 81 and 256 hours. The last one cycles past the end of the week.</li>
           <li>Rush is read with an average hour of the week as 1 (10 units).</li>
           <li>A place with no opening hours reads as always closed and ranks last.</li>

@@ -249,7 +249,7 @@ export function isOpenAt(
 // Designed with Pato, 2026-12-02 (MESITA-5421). Rush now is the average of
 // five periods read from THIS hour on the place's own clock, each worth 1/5:
 //
-//   p0  now             open this minute: TIMING_OPEN_NOW; closed: 0
+//   p0  now             open this minute: the Rush of this hour; closed: 0
 //   p1  +1              the Rush of the next hour
 //   p2  +2 … +17        the average Rush of the next 16 hours
 //   p3  +18 … +98       of the next 81
@@ -257,8 +257,9 @@ export function isOpenAt(
 //
 // Rush is read with an average hour of the week as 1 (the table's units ÷
 // RUSH_NORMAL). p0 is the card's own Open or Closed (isOpenAt, to the
-// minute), so the ranking and the card never disagree; it reads 2 because a
-// typical open hour holds about twice the average hour. The lane's Timing
+// minute), so the ranking and the card never disagree; when open it reads the
+// Rush of this hour, the same reading as p1 (MESITA-6217; a flat 2 before).
+// The lane's Timing
 // exponent is applied afterwards (pipeline-signals.ts timingMultiplier),
 // never per hour.
 //
@@ -275,8 +276,6 @@ export function isOpenAt(
  */
 export const TIMING_PERIOD_HOURS: readonly number[] = [1, 16, 81, 256];
 
-/** What p0 reads when the place is open this minute, in average hours. */
-export const TIMING_OPEN_NOW = 2;
 
 /** Rush (MESITA-5364, Pato 2026-12-01: "all places have … units of Rush per
  *  week … if there is no data, each place has evenly 10 rush units … build
@@ -367,7 +366,7 @@ export function availability(
     const h = (from + ahead) % 168;
     return (rush[DAY_KEYS[Math.floor(h / 24)]]?.[h % 24] ?? 0) / RUSH_NORMAL;
   };
-  let sum = isOpenAt(hours, now.weekday, now.hour * 60 + now.minute) === true ? TIMING_OPEN_NOW : 0;
+  let sum = isOpenAt(hours, now.weekday, now.hour * 60 + now.minute) === true ? rushAt(0) : 0;
   let ahead = 1;
   for (const span of TIMING_PERIOD_HOURS) {
     let part = 0;
