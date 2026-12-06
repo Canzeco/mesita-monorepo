@@ -62,7 +62,7 @@ create temp table s (k text primary key, id uuid);
 
 select pg_temp.arrives(1);
 insert into s select 'bill', pg_temp.sent(1, 1, 12345, 0);
-select is((select pg_temp.pay(1, id)->>'status' from s where k = 'bill'), 'due', 'the guest''s Pay holds the bill''s credit');
+select is((select pg_temp.pay(1, id)->>'status' from s where k = 'bill'), 'opening', 'the guest''s Pay holds the bill''s credit');
 select is(
   (select w.status || ':' || w.outside_cents || ':' || w.credit_cents from public.wallet_payments w where w.bill_id = (select id from s where k = 'bill')),
   'open:0:12345',

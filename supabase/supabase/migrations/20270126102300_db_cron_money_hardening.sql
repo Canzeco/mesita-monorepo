@@ -7,7 +7,7 @@
 --   2. Instagram token: Vault holds it; expires_at stays in the table (P3-db-security-8)
 --   3. plain indexes behind six foreign keys (P3-db-integrity-8)
 --   4. unnamed CHECKs on four money tables say their rule (P3-db-integrity-30)
---   5. BEFORE UPDATE set_updated_at on every table that carries updated_at (P3-db-security-20)
+--   5. BEFORE UPDATE touch_updated_at on every table that carries updated_at (P3-db-security-20)
 --   6. a daily prune for the two Stripe event replay guards (P3-db-integrity-33)
 --   7. fee CHECKs on wallet_purchases and wallet_payments (P2-db-integrity-10)
 --   8. wallet_confirm_outside is dropped: nothing calls it (P3-db-integrity-19)
@@ -174,9 +174,24 @@ end $$;
 
 -- ── 5. updated_at is kept by the database ───────────────────────────────────
 -- Every table in public that carries updated_at and has no trigger that
--- maintains it gets internal.set_updated_at() (the helper the other tables
--- use). Found at run time, so the list never goes stale; a table that has
--- one already is left alone.
+-- maintains it gets internal.touch_updated_at(): now() unless the statement
+-- set updated_at itself (pay_bills reads the clock a function passes in).
+-- Found at run time, so the list never goes stale; a table that has one
+-- already is left alone.
+create or replace function internal.touch_updated_at()
+returns trigger
+language plpgsql
+set search_path = pg_catalog
+as $$
+begin
+  if new.updated_at is not distinct from old.updated_at then
+    new.updated_at := now();
+  end if;
+  return new;
+end;
+$$;
+revoke all on function internal.touch_updated_at() from public, anon, authenticated;
+
 do $$
 declare
   r record;
@@ -195,7 +210,7 @@ begin
   loop
     execute format('drop trigger if exists %I on public.%I', r.relname || '_set_updated_at', r.relname);
     execute format(
-      'create trigger %I before update on public.%I for each row execute function internal.set_updated_at()',
+      'create trigger %I before update on public.%I for each row execute function internal.touch_updated_at()',
       r.relname || '_set_updated_at', r.relname);
   end loop;
 end $$;
