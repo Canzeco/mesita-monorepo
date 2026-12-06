@@ -652,18 +652,29 @@ export const VERCEL_PROJECTS: Record<string, string> = {
 /** How many of a project's newest READY production deployments are searched for the commit. */
 export const VERCEL_READY = 20;
 
+/** The one ignore step every app's vercel.json carries, around its own path list (MESITA-5971). */
+export const IGNORE_STEP = {
+  head: '[ -n "$VERCEL_GIT_PREVIOUS_SHA" ] && git cat-file -e "$VERCEL_GIT_PREVIOUS_SHA^{commit}" && git diff --quiet "$VERCEL_GIT_PREVIOUS_SHA" HEAD -- ',
+  tail: " || exit 1",
+};
+
 /**
  * The repo paths a project's ignore step diffs, read from its vercel.json: Vercel builds a push to
- * main only when `git diff --quiet HEAD^ HEAD [--] <paths>` sees a change, so these are the paths
- * whose newest commit must be live. Any other command is unknown, never a guess.
+ * main unless `git diff --quiet $VERCEL_GIT_PREVIOUS_SHA HEAD -- <paths>` sees no change since the
+ * last deployed commit (no or unknown previous SHA builds), so these are the paths whose newest
+ * commit must be live. Any other command is unknown, never a guess.
  */
 export function ignorePaths(vercelJson: string, appDir: string): string[] {
   const cmd = (JSON.parse(vercelJson) as { ignoreCommand?: unknown } | null)?.ignoreCommand;
-  const m = typeof cmd === "string" ? /^git diff --quiet HEAD\^ HEAD (?:-- )?(\S.*)$/.exec(cmd.trim()) : null;
+  const text = typeof cmd === "string" ? cmd.trim() : "";
+  const list = text.startsWith(IGNORE_STEP.head) && text.endsWith(IGNORE_STEP.tail)
+    ? text.slice(IGNORE_STEP.head.length, text.length - IGNORE_STEP.tail.length).trim()
+    : "";
+  const m = /^[^\s|&;$`"'<>]+(?:\s+[^\s|&;$`"'<>]+)*$/.exec(list);
   if (!m) {
-    throw new Error(`${appDir}/vercel.json: ignoreCommand ${JSON.stringify(cmd)} is not "git diff --quiet HEAD^ HEAD [--] <paths>", so which commits Vercel builds cannot be read`);
+    throw new Error(`${appDir}/vercel.json: ignoreCommand ${JSON.stringify(cmd)} is not '${IGNORE_STEP.head}<paths>${IGNORE_STEP.tail}', so which commits Vercel builds cannot be read`);
   }
-  return m[1].split(/\s+/).map((p) => {
+  return m[0].split(/\s+/).map((p) => {
     const path = join(appDir, p).replace(/\/+$/, "");
     if (path.startsWith("..") || path === ".") throw new Error(`${appDir}/vercel.json: ignore path ${p} leaves the repo`);
     return path;

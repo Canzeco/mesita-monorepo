@@ -695,13 +695,15 @@ Deno.test("vercel-deploys: every app's ignore step parses; any other command is 
   assertEquals(ignorePaths(VERCEL_JSON["apps/web-admin"], "apps/web-admin"), ["apps/web-admin", "packages/place-profile", "assets/i18n", "assets/brand"]);
   assertEquals(ignorePaths(VERCEL_JSON["apps/web-landing"], "apps/web-landing"), ["apps/web-landing"]);
   for (const [dir, text] of Object.entries(VERCEL_JSON)) assert(ignorePaths(text, dir)[0] === dir, dir);
-  let threw = false;
-  try {
-    ignorePaths(JSON.stringify({ ignoreCommand: "bash scripts/ignore.sh" }), "apps/web-admin");
-  } catch {
-    threw = true;
+  for (const ignoreCommand of ["bash scripts/ignore.sh", "git diff --quiet HEAD^ HEAD -- ./"]) {
+    let threw = false;
+    try {
+      ignorePaths(JSON.stringify({ ignoreCommand }), "apps/web-admin");
+    } catch {
+      threw = true;
+    }
+    assert(threw, `an unreadable ignore step must not pass: ${ignoreCommand}`);
   }
-  assert(threw, "an unreadable ignore step must not pass");
 });
 
 Deno.test("vercel-deploys: an unreadable answer is unknown, not pass", async () => {
