@@ -13,7 +13,7 @@ export default async function CreditLinesPage({ searchParams }: { searchParams: 
   return (
     <PageContainer className="flex flex-col gap-6 sm:gap-8">
       <PageHeader
-        title="Credit lines"
+        title="Credit Lines"
         description="A place's limit is the sum of the credit lines it signed and you approved. Approve is live at once. Lines fill oldest first."
       />
       <CreditLinesClient initial={res.ok ? res : null} loadError={res.ok ? null : res.error} initialTab={tab === "all" ? "all" : "lines"} />
