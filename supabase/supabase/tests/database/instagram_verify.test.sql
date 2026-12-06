@@ -26,7 +26,7 @@ create function pg_temp.code(p_code text, p_age interval default '0') returns vo
   on conflict (consumer_id) do update set code = excluded.code,
     created_at = excluded.created_at, failed_reason = null $$;
 
-select is(public.consumer_instagram_set_handle('00000000-0000-4000-8000-0000000a4858', 'ana.4858'), false, 'a new handle starts hidden');
+select is(public.consumer_instagram_set_handle('00000000-0000-4000-8000-0000000a4858', 'ana.4858'), true, 'a new handle starts shared (MESITA-6264: Public shows it)');
 select ok((pg_temp.ig()).instagram_proved_at is null, 'and unverified');
 select is(public.consumer_instagram_set_handle('00000000-0000-4000-8000-0000000a4858', 'ana.4858', true), true, 'it can be shared unverified');
 select is(public.consumer_social_level(pg_temp.ana()), 'instagram', 'a shared unverified handle shows (MESITA-5222)');
@@ -53,8 +53,8 @@ select throws_ok(
 select pg_temp.code('MESITA-AAAAA9');
 select public.consumer_instagram_set_handle('00000000-0000-4000-8000-0000000a4858', 'ana.new');
 select ok((pg_temp.ig()).instagram_proved_at is null
-  and (pg_temp.ig()).instagram_followers_count is null and (pg_temp.ig()).instagram_handle_shown is false,
-  'a new handle clears the badge and the choice');
+  and (pg_temp.ig()).instagram_followers_count is null and (pg_temp.ig()).instagram_handle_shown is true,
+  'a new handle clears the badge and is shared again (MESITA-6264)');
 select is((select count(*)::int from public.consumer_instagram_claims where consumer_id = '00000000-0000-4000-8000-0000000a4858'), 0,
   'and the pending code');
 

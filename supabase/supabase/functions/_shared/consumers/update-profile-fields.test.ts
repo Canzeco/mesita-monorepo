@@ -251,7 +251,8 @@ Deno.test("privacyRefusal: a minor cannot open the profile or change the year", 
   assertEquals(await code(privacyRefusal({ social_level: "public", birth_year: 2010 }, minor, 2010, now)), "minor_private");
   assertEquals(privacyRefusal({ social_level: "private", birth_year: 2010 }, minor, 2010, now), null);
   assertEquals(privacyRefusal({ social_level: "instagram" }, adult, undefined, now), null);
-  assertEquals(await code(privacyRefusal({ social_level: "instagram" }, { ...adult, instagram_verified_at: null }, undefined, now)), "instagram_needed");
+  // MESITA-6264: "instagram" is Public, so no Instagram is needed for it.
+  assertEquals(privacyRefusal({ social_level: "instagram" }, { ...adult, instagram_verified_at: null }, undefined, now), null);
   assertEquals(await code(privacyRefusal({ social_level: "public" }, { ...adult, birth_year: null }, undefined, now)), "birth_year_needed");
   assertEquals(await code(privacyRefusal({ social_level: "open" }, adult, undefined, now)), 400);
 });

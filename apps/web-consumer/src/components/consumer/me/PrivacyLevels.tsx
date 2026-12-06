@@ -1,24 +1,23 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Check, ChevronDown, Eye, Lock, X } from "lucide-react";
 import { LocalDialog } from "@/components/consumer/overlay/LocalOverlay";
-import { Instagram } from "@/components/shared/instagram-icon";
 import { IconChip } from "@/components/consumer/me/settings-rows";
 import {
   apiUpdateConsumerProfile,
   type ConsumerProfile,
   type SocialLevel,
 } from "@/lib/api/profile";
-import { href } from "@/lib/routes/href";
-import { navigateTo } from "@/lib/navigate";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
 import { cn, errMsg } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 
-// PRIVACY (MESITA-4850): Private, Public, Public + Instagram, on Me › Profile.
+// PRIVACY (MESITA-4850), on Me › Profile. TWO CHOICES (Pato, 2026-12-06,
+// MESITA-6264: "its either private or public … if its in public, everyone can
+// see your instagram"): Private or Public; "Public + Instagram" is gone and the
+// server's old "instagram" level reads as Public.
 // It never touches browsing, Pay, Prepay or the QR. A guest under 18 is always
 // Private and sees why, with no choice (Pato, 2026-11-24: "minors have their
 // accounts in private automatically and cannot change that configuration").
@@ -29,12 +28,13 @@ import { useT } from "@/i18n/useT";
 const LEVELS: { level: SocialLevel; title: string; sub: string }[] = [
   { level: "private", title: "Private", sub: "me.privacy.private" },
   { level: "public", title: "Public", sub: "me.privacy.public" },
-  { level: "instagram", title: "Public + Instagram", sub: "me.privacy.instagram" },
 ];
+
+/** The choice a level shows as: "instagram" is Public (MESITA-6264). */
+const choiceOf = (level: SocialLevel): SocialLevel => (level === "instagram" ? "public" : level);
 
 function LevelIcon({ level }: { level: SocialLevel }) {
   const size = "h-[18px] w-[18px]";
-  if (level === "instagram") return <Instagram className={size} />;
   return level === "private" ? <Lock className={size} /> : <Eye className={size} />;
 }
 
@@ -54,13 +54,12 @@ export function PrivacyLevels({
   valueClass: string;
 }) {
   const supabase = useBrowserSupabase();
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState<SocialLevel | null>(null);
   const t = useT();
-  const level = profile.social_level;
   // An older server says nothing: draw nothing rather than a guess.
-  if (!level) return null;
+  if (!profile.social_level) return null;
+  const level = choiceOf(profile.social_level);
   const lock = profile.social_lock;
   const shown = saving ?? level;
 
@@ -68,10 +67,6 @@ export function PrivacyLevels({
     if (saving) return;
     setOpen(false);
     if (next === level) return;
-    if (next === "instagram" && !profile.instagram_handle) {
-      navigateTo(router, href("meInstagram"), { motion: "drill" });
-      return;
-    }
     setSaving(next);
     apiUpdateConsumerProfile(supabase, { social_level: next })
       .catch((e) => toast.error(errMsg(e, t("me.privacy.changeFailed"))))
@@ -128,16 +123,12 @@ export function PrivacyLevels({
                 className="hover:bg-muted flex w-full items-start gap-3 px-5 py-4 text-left transition"
                 data-privacy-level={l.level}
               >
-                <IconChip tint={l.level === "instagram" ? "instagram" : "muted"}>
+                <IconChip tint="muted">
                   <LevelIcon level={l.level} />
                 </IconChip>
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold">{l.title}</span>
-                  <span className="text-muted-foreground type-label block">
-                    {l.level === "instagram" && !profile.instagram_handle
-                      ? `${t("me.privacy.instagramFirst")} ${t(l.sub)}`
-                      : t(l.sub)}
-                  </span>
+                  <span className="text-muted-foreground type-label block">{t(l.sub)}</span>
                 </span>
                 <Check
                   aria-hidden

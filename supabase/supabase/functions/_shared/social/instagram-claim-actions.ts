@@ -14,7 +14,6 @@ import { photoCopyEnabled, photoYesAllowed } from "./instagram-photo.ts";
 import { dmLink, type InstagramDmConfig, readInstagramDmConfig } from "./instagram-dm.ts";
 import { flagOn } from "../core/flags.ts";
 import { disconnectInstagram, readInstagramStatus, readSocialStanding, writeConsumer } from "../consumers/consumer-doc.ts";
-import { socialLock } from "./social-level.ts";
 
 export type InstagramClaimBody = { action?: string; handle?: unknown; show?: unknown; usePhoto?: unknown };
 
@@ -59,19 +58,18 @@ export async function runInstagramClaimAction(
       return json({ ok: false, error: "usePhoto must be true or false.", code: "invalid_use_photo" }, 400);
     }
     let usePhoto = usePhotoRes.value;
-    let show: boolean | null = typeof body.show === "boolean" ? body.show : null;
-    if (show || usePhoto) {
+    // NO SHOW CHOICE (MESITA-6264): a saved handle is shared by default and
+    // Private hides it; `body.show` from an older app is ignored.
+    if (usePhoto) {
       const standing = await readSocialStanding(admin, consumerId);
       if (!standing.ok) return jsonError(standing.error, 500);
-      const locked = !standing.row || socialLock(standing.row.birth_year) !== null;
-      if (show && (locked || standing.row?.social_private)) show = false;
       // A minor's (or unknown-age guest's) photo yes is never saved (MESITA-5233).
       if (usePhoto && !photoYesAllowed(standing.row?.birth_year)) usePhoto = false;
     }
     const { data, error } = await admin.rpc("consumer_instagram_set_handle", {
       p_consumer_id: consumerId,
       p_handle: handle,
-      p_show: show,
+      p_show: null,
     });
     if (error) {
       console.error("instagram_set_failed", error.message);
