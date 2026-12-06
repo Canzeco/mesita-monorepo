@@ -16,17 +16,11 @@ export const EL_BASE = "https://api.elevenlabs.io";
 // is the only agents in the workspace.
 const DEFAULT_AGENT_ID = "agent_0101kyjcfjecfk69ty20rmcf12gn";
 
-// ONE LINE PER AUDIENCE. The fleet has two inbound agents — a4 answers places,
-// a3 answers guests — and an imported ElevenLabs number binds to exactly one
-// of them, so a single shared line can only ever serve one side (the other
-// hears "no Mesita account with this number"). Two lines also mean a place and
-// a guest each save a DIFFERENT caller ID, so a callback routes on the dialed
-// number instead of a caller-ID lookup that can't resolve an owner who is also
-// a Mesita consumer on the same handset.
-//
-// The consumer line falls back to the business line, so nothing breaks before
-// the number is bought and ELEVENLABS_CONSUMER_FROM_NUMBER is set — the
-// cutover is one secret, not a deploy.
+// ONE NUMBER (MESITA-3974). a1 (places) and a2 (guests) both dial out from
+// +16282960710, and a3 answers it: one inbound agent recognises the caller by
+// number. The old guest-facing line (ELEVENLABS_CONSUMER_FROM_NUMBER) is legacy
+// inbound only: nothing dials from it, it stays bound to the inbound agent so a
+// guest who saved it can still call (see legacyGuestLine).
 const DEFAULT_FROM_NUMBER = "+16282960710";
 
 export function elevenLabsKey(): string | null {

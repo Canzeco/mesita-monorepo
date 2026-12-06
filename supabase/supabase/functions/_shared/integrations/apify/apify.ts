@@ -1,7 +1,8 @@
-// Shared Apify helper. The Enricher selects Apify as the method for Instagram,
-// Facebook and OpenTable data (followers, bio, page category, cuisine). Each
-// source maps to a store actor run synchronously via the run-sync endpoint,
-// which blocks until the run finishes and returns the dataset items inline.
+// Shared Apify helper. Four store actors are in use: Instagram profile,
+// Instagram posts, Facebook pages, and Google Maps (reviews and popular times).
+// Each runs synchronously via the run-sync endpoint, which blocks until the run
+// finishes and returns the dataset items inline. The token travels in the
+// Authorization header, never in the URL.
 //
 // All calls are best-effort: a missing key, a slow actor, or a bad handle
 // returns null so the enricher degrades to whatever other sources found
@@ -44,13 +45,13 @@ export async function runApifyActor<T = Record<string, unknown>>(
   token: string,
   timeoutMs = 45000,
 ): Promise<ApifyRunResult<T>> {
-  const url = `${APIFY_BASE}/${actorId}/run-sync-get-dataset-items?token=${encodeURIComponent(token)}`;
+  const url = `${APIFY_BASE}/${actorId}/run-sync-get-dataset-items`;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const r = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify(input),
       signal: ctrl.signal,
     });
@@ -93,6 +94,25 @@ export function apifyActorError(text: string | null | undefined): string {
   return trimmed.length > 160 ? `${trimmed.slice(0, 157)}…` : trimmed;
 }
 
+// Path words that are Instagram pages, not profiles. Twin: render/src/channels.ts
+// INSTAGRAM_RESERVED, pinned by render-twins.fixture.json.
+export const INSTAGRAM_RESERVED = [
+  "p",
+  "reel",
+  "reels",
+  "explore",
+  "stories",
+  "tv",
+  "accounts",
+  "about",
+  "developer",
+  "directory",
+  "legal",
+  "popular",
+  "web",
+] as const;
+const RESERVED_SET: ReadonlySet<string> = new Set(INSTAGRAM_RESERVED);
+
 // Extracts a bare Instagram handle from a profile URL. Returns null for
 // non-profile URLs (posts, reels, explore) so we don't scrape garbage.
 export function instagramHandleFromUrl(url: string | null | undefined): string | null {
@@ -101,7 +121,6 @@ export function instagramHandleFromUrl(url: string | null | undefined): string |
   if (!m) return null;
   const handle = m[1].replace(/^@/, "").trim();
   if (!handle) return null;
-  const reserved = new Set(["p", "reel", "reels", "explore", "stories", "tv"]);
-  if (reserved.has(handle.toLowerCase())) return null;
+  if (RESERVED_SET.has(handle.toLowerCase())) return null;
   return handle;
 }

@@ -151,6 +151,12 @@ function bareHost(url: string): string | null {
   }
 }
 
+/** Path words that are Instagram pages, not profiles. Twin: _shared/integrations/apify/apify.ts
+ *  INSTAGRAM_RESERVED, pinned by twins.test.ts. */
+export const INSTAGRAM_RESERVED: readonly string[] = [
+  "p", "reel", "reels", "explore", "stories", "tv", "accounts", "about", "developer", "directory", "legal", "popular", "web",
+];
+
 function instagramProfile(url: string): string | null {
   const host = bareHost(url);
   if (!host || (host !== "instagram.com" && !host.endsWith(".instagram.com")))
@@ -163,12 +169,7 @@ function instagramProfile(url: string): string | null {
   }
   const handle = (first ?? "").replace(/^@/, "").trim();
   if (!handle) return null;
-  if (
-    new Set(["p", "reel", "reels", "explore", "stories", "tv", "accounts", "about", "developer", "directory", "legal", "popular", "web"]).has(
-      handle.toLowerCase(),
-    )
-  )
-    return null;
+  if (INSTAGRAM_RESERVED.includes(handle.toLowerCase())) return null;
   return `https://www.instagram.com/${handle}`;
 }
 
