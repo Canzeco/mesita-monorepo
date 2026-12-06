@@ -139,7 +139,12 @@ function Markers({ places }: { places: PlaceLite[] }) {
           strokeWeight: MARKER_STROKE_WIDTH,
           scale: MARKER_SCALE,
         },
-        optimized: true,
+        // A title plus optimized: false makes each pin its own DOM element:
+        // it carries the place's name for screen readers and hover, and,
+        // because it has a click listener, Tab reaches it and Enter opens
+        // its InfoWindow. Canvas-drawn (optimized) pins have neither.
+        title: p.displayName || "(no name)",
+        optimized: false,
       });
       marker.addListener("click", () => {
         setOpenId((id) => (id === p.id ? null : p.id));
