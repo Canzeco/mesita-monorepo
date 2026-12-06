@@ -50,7 +50,6 @@ export async function pollGuestTab(
   }
 
   const tab = billAsTab(bill);
-  const tabNow = tab;
   const paid = tab.status === "paid";
   const parts = await readBillParts(admin, bill);
 
@@ -65,7 +64,7 @@ export async function pollGuestTab(
         .from("wallet_entries")
         .select("amount_cents, currency, available_at")
         .eq("consumer_id", user.id)
-        .eq("bill_id", tabNow.id)
+        .eq("bill_id", tab.id)
         .eq("kind", "cashback")
       : Promise.resolve({ data: [], error: null }),
   ]);
@@ -77,10 +76,10 @@ export async function pollGuestTab(
   let tip: ReturnType<typeof prepayTip> = null;
   if (paid && placeRes.place) {
     try {
-      const offer = await voucherOffer(admin, placeRes.place, user.id, tabNow.livemode);
-      tip = offer.currency === tabNow.currency
+      const offer = await voucherOffer(admin, placeRes.place, user.id, tab.livemode);
+      tip = offer.currency === tab.currency
         ? prepayTip(
-          tabNow.cash_bill_cents,
+          tab.cash_bill_cents,
           back?.amount_cents ?? 0,
           offer.sell.map((k) => ({ voucher: k, price_cents: offer.catalog[k].price_cents, credit_cents: offer.catalog[k].credit_cents })),
         )
@@ -92,7 +91,7 @@ export async function pollGuestTab(
 
   return json({
     ok: true,
-    tab: guestTabView(tabNow, parts, {
+    tab: guestTabView(tab, parts, {
       placeName: placeRes.place?.name ?? null,
       placePhoto: placeRes.place?.photo ?? null,
       spendableCents: Math.max(balance?.spendable_cents ?? 0, 0),

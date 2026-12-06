@@ -10,7 +10,7 @@ const inter = Inter({
 });
 
 const DESCRIPTION =
-  "Mesita is the app for going out. Find a place, book a table and save by paying ahead. For restaurants: get discovered, bring guests back and get paid before the meal. Launching in Monterrey.";
+  "Mesita is the app for going out. Find a place, book a table, save by paying ahead. Restaurants: get found and paid before the meal. Launching in Monterrey.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://landing.mesita.ai"),
@@ -19,6 +19,8 @@ export const metadata: Metadata = {
     template: "%s · Mesita",
   },
   description: DESCRIPTION,
+  // The home page's own canonical; /terms and /privacy set theirs.
+  alternates: { canonical: "/" },
   openGraph: {
     title: "Mesita — the app for going out",
     description: DESCRIPTION,

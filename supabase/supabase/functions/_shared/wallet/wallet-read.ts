@@ -4,14 +4,14 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
-import { readCashbackDefaults, readPreviewOrder } from "./cashback.ts";
+import { readCashbackDefaults, readPreviewOrder, voucherBonusFrom } from "./cashback.ts";
 import { errorMessage } from "../core/errors.ts";
 import { chunked, ID_CHUNK } from "../core/postgrest.ts";
 import { cashbackOffer, chargesEnabledByPlace, listRowMoney, type PaymentKey, SETTINGS_COLUMNS, settingsFromRow } from "../business/payments.ts";
 import { readMoneyConfig, sendingOn } from "./money-config.ts";
 import { guestCheckoutCopy } from "./checkout-copy.ts";
 import { readPins, withPins } from "./loyalty-cards.ts";
-import { MONEY_CURRENCY } from "./money.ts";
+import { MONEY_CURRENCY, voucherBonusBps } from "./money.ts";
 import {
   balanceKey,
   balancesOf,
@@ -262,8 +262,13 @@ export async function readWallet(
     const sell = moneyConfig.buying_paused
       ? []
       : listRowMoney(settingsFromRow(settingsById.get(b.place_id) ?? null), charging?.has(b.place_id) ?? false).sell;
+    const guestOn = guestSell(sell, guestBlocks?.get(b.place_id));
+    // THE BONUS WORDS (MESITA-6146): the card's Prepay slide prints the
+    // server's one rounded percent per voucher, as the list rows send it.
+    const bonus = voucherBonusFrom(cashbackDefaults);
     return [b.place_id, {
-      sell: guestSell(sell, guestBlocks?.get(b.place_id)),
+      sell: guestOn,
+      voucher_pct: Object.fromEntries(guestOn.map((k) => [k, Math.round(voucherBonusBps(k, bonus) / 100)])),
       ...cashbackOf(b.place_id),
       preview_order: previewOrder,
     }];

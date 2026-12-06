@@ -1,5 +1,6 @@
-// Me › Plan's three doors (MESITA-3870): read, Upgrade (Stripe Checkout, $2 a
-// month), Cancel (stop renewing). The server decides everything; this file
+// Me › Plan's three doors (MESITA-3870): read, Upgrade (Stripe Checkout, the
+// Mesita One plan at US$1 a month, PRO_PRICE_CENTS), Cancel (stop renewing).
+// The wire keeps "premium": it is the database constraint's value. The server decides everything; this file
 // only calls it.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -7,13 +8,13 @@ import { invokeEF } from "./_invoke";
 
 export type GuestPlanView = {
   plan: "free" | "premium";
-  /** Pro given by Mesita, not paid: no Cancel. */
+  /** Mesita One given by Mesita, not paid: no Cancel. */
   granted: boolean;
   cap: number;
   used: number;
   price_cents: number;
   currency: string;
-  /** The end of the paid month (ISO), on a paid Pro. */
+  /** The end of the paid month (ISO), on a paid Mesita One. */
   paid_until: string | null;
   cancel_at_period_end: boolean;
   /** Checkout's return: "paid" once Stripe says so, "failed" when it never
@@ -22,7 +23,7 @@ export type GuestPlanView = {
   /** The admin testing switch lifts every cap (MESITA-4393). Absent when
    *  the server could not read it, or before the EF carried it. */
   cap_lifted?: boolean;
-  /** An operator set this guest's cap, so Pro would not change it. */
+  /** An operator set this guest's cap, so Mesita One would not change it. */
   cap_override?: boolean;
   /** Who the agent calls is a test number or this guest's phone (MESITA-5000).
    *  Absent when the server could not read it: the form stays at three steps. */
@@ -41,7 +42,7 @@ export async function apiGetPlan(
   });
 }
 
-/** Opens Checkout for Pro, or turns a cancelled Pro's renewal back on
+/** Opens Checkout for Mesita One, or turns a cancelled plan's renewal back on
  *  (`resumed`). A refusal throws an EFError with its `code`. */
 export async function apiStartPlan(
   client: SupabaseClient,

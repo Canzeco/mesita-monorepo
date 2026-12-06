@@ -3,7 +3,8 @@
 // MESITA-3103. The caller stops running a place: their own row is revoked.
 // Settings › "Remove this place from my account". They can claim it again.
 // The owner of a place with editors hands it over first (MESITA-3120,
-// code transfer_first), so a team is never left without its owner.
+// code transfer_first), so a team is never left without its owner; a sole
+// owner's open invites are revoked with them (MESITA-6164, place_member_leave).
 //
 // Body: { place_id: uuid }
 // Response: { ok: true }
@@ -12,7 +13,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { revokeOwnManager } from "../_shared/business/place-managers.ts";
+import { recordTeamChange } from "../_shared/business/team-audit.ts";
 
 serveJson("business-place-leave", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -24,20 +25,27 @@ serveJson("business-place-leave", async (req) => {
   const placeId = bodyRes.body.place_id;
   if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
 
-  const mine = await admin.from("place_members").select("id, role").eq("place_id", placeId).eq("consumer_id", user.id)
+  // The role is only the audit row's label; the leave itself is the one
+  // transaction below.
+  const mine = await admin.from("place_members").select("role").eq("place_id", placeId).eq("consumer_id", user.id)
     .is("revoked_at", null).maybeSingle();
-  if (mine.error) return json({ ok: false, error: mine.error.message }, 500);
-  if ((mine.data as { role?: string } | null)?.role === "owner") {
-    const others = await admin.from("place_members").select("id", { count: "exact", head: true }).eq("place_id", placeId)
-      .is("revoked_at", null).neq("consumer_id", user.id);
-    if (others.error) return json({ ok: false, error: others.error.message }, 500);
-    if ((others.count ?? 0) > 0) {
-      return json({ ok: false, code: "transfer_first", error: "Make an editor the owner before you leave" }, 409);
-    }
-  }
+  const role = (mine.data as { role?: string } | null)?.role ?? "editor";
 
-  const { data, error } = await revokeOwnManager(admin, placeId, user.id);
+  // One transaction under the place lock (place_member_leave): the owner
+  // check, the open invites and the revoke cannot interleave with an accept.
+  const { data, error } = await admin.rpc("place_member_leave", { p_place_id: placeId, p_consumer_id: user.id });
   if (error) return json({ ok: false, error: error.message }, 500);
-  if (!data) return json({ ok: false, code: "not_found", error: "Place not found" }, 404);
+  if (data === "transfer_first") {
+    return json({ ok: false, code: "transfer_first", error: "Make an editor the owner before you leave" }, 409);
+  }
+  if (data !== "left") return json({ ok: false, code: "not_found", error: "Place not found" }, 404);
+  await recordTeamChange(admin, {
+    source: "business-place-leave",
+    action: "place_leave",
+    placeId,
+    actorId: user.id,
+    actorRole: role,
+    target: { member_id: user.id },
+  });
   return json({ ok: true });
 });

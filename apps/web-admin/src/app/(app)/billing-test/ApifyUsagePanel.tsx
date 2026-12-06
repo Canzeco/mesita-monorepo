@@ -190,6 +190,16 @@ export function ApifyUsagePanel({ initial }: { initial: ActionResult<{ usage: Ap
               {usage.truncated ? " · more than 10,000 runs, oldest not counted" : ""}
               {` · read ${formatDateTime(usage.checkedAt)}`}
             </p>
+            {usage.monthError ? (
+              <p className="text-destructive type-meta">
+                The month&apos;s spend or limit could not be read from Apify ({usage.monthError}); the month figures above are not zero, they are unknown.
+              </p>
+            ) : null}
+            {usage.unresolvedScrapers.length > 0 ? (
+              <p className="text-destructive type-meta">
+                Apify did not resolve {usage.unresolvedScrapers.join(", ")}: its runs are not counted per scraper.
+              </p>
+            ) : null}
           </>
         ) : null}
       </div>

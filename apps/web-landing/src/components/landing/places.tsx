@@ -23,8 +23,8 @@ function Places() {
             diners who pay up front and tools that bring them back.
           </p>
           <p className="text-muted-foreground text-base leading-relaxed">
-            Find your place, claim it, and turn on what you want. No call, no
-            demo, no contract, no onboarding.
+            Find your place, claim it, and turn on what you want. No sales call,
+            no demo, no contract.
           </p>
           <Button
             asChild

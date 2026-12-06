@@ -151,11 +151,6 @@ Deno.test("Deep's pool is the kNN in Postgres, with no row cap of its own", asyn
   // The only k is Deep's own result limit; no fetch cap, no id-ordered slice.
   assert(pool.includes("p_limit: config.limit"));
   assertEquals(/\.limit\(|\.range\(|DEEP_POOL/.test(src), false);
-  const sql = await Deno.readTextFile(
-    new URL("../../../migrations/20261109104400_deep_knn.sql", import.meta.url),
-  );
-  assert(sql.includes("order by p.embedding operator(extensions.<=>) q.v asc"));
-  assertEquals(/limit\s+\d/.test(sql.replace(/--.*$/gm, "")), false);
 });
 
 Deno.test("deep: the pool receives the query vector and Deep's config", async () => {

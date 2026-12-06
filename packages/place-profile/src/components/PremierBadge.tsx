@@ -13,9 +13,7 @@ import { premierLabel } from "../premier";
 // Display only; it is never a button.
 //
 // The rosette IS the classic Twitter verified badge in red (Pato,
-// MESITA-2865), 20px after the name (MESITA-2628). `compact` keeps the
-// rosette and the level alone ("2X") where a narrow card has no room for
-// the word; the place screen always says Premier.
+// MESITA-2865), 20px after the name (MESITA-2628). It carries no words.
 //
 // `ad` paints the seal blue and says nothing (Pato, 2026-11-26,
 // MESITA-5018). It used to append "Ad" where Premier lifted the rank.
@@ -64,8 +62,6 @@ export function PremierBadge({
   sealClassName,
 }: {
   tier: number | null | undefined;
-  /** Kept for callers; the seal has no words to shorten (MESITA-3420). */
-  compact?: boolean;
   ad?: boolean;
   className?: string;
   /** The rosette's size. Cards pin a taller seal in the corner. */

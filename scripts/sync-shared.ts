@@ -88,8 +88,10 @@ export const SERVER_COPIES: Record<string, string> = {
 };
 
 const IMPORT = /\b(?:from|import)\s*\(?\s*(["'])([^"'\n]+)\1/g;
+// A global read by member access (`window.x`, `location["y"]`) or, for the call-only ones,
+// by a bare call (`matchMedia(`, `alert(`). `(?<![.\w$])` keeps `foo.location` and locals out.
 const BROWSER_GLOBAL =
-  /(?<![.\w$])(?:typeof\s+)?(window|document|navigator|localStorage|sessionStorage)(?=\s*(?:\?\.|\.|\[))|\btypeof\s+(window|document|navigator)\b/g;
+  /(?<![.\w$])(?:typeof\s+)?(window|document|navigator|localStorage|sessionStorage|location|history|screen)(?=\s*(?:\?\.|\.|\[))|(?<![.\w$])(matchMedia|alert|requestIdleCallback)(?=\s*\()|\btypeof\s+(window|document|navigator|location|history|screen|matchMedia|alert|requestIdleCallback)\b/g;
 
 export type Refusal = { module: string; line: number; what: string; fix: string };
 
@@ -117,7 +119,7 @@ export function refusalsOf(module: string, source: string): Refusal[] {
     out.push({
       module,
       line: code.slice(0, m.index).split("\n").length,
-      what: `reads the browser global ${m[1] ?? m[2]}`,
+      what: `reads the browser global ${m[1] ?? m[2] ?? m[3]}`,
       fix: "take the value as an argument",
     });
   }
@@ -143,6 +145,17 @@ export async function closure(
     refusals.push(...refusalsOf(module, source));
     for (const { specifier, line } of importsOf(source)) {
       if (!specifier.startsWith(".")) continue;
+      // A twin's source lives under SOURCE_DIR, not PACKAGE_DIR: a relative path would be
+      // resolved in the wrong folder, so a twin imports nothing (as SERVER_COPIES).
+      if ((TWINS as readonly string[]).includes(module)) {
+        refusals.push({
+          module,
+          line,
+          what: `imports "${specifier}"`,
+          fix: "a twin imports nothing: Deno and the package resolve no path alike",
+        });
+        continue;
+      }
       const target = `${normalize(join(dirname(module), specifier)).replace(/\.ts$/, "")}.ts`;
       if (target.startsWith("..") || await read(target) === null) {
         refusals.push({

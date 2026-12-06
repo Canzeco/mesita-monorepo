@@ -42,7 +42,7 @@ describe("shouldLeaveDeadSession", () => {
   it("never leaves the sign-in screen or an /auth hop", () => {
     expect(shouldLeaveDeadSession("/", null, 1_000)).toBe(false);
     expect(shouldLeaveDeadSession("/auth/post-signin", null, 1_000)).toBe(false);
-    expect(shouldLeaveDeadSession("/onboard", null, 1_000)).toBe(false);
+    expect(shouldLeaveDeadSession("/sign", null, 1_000)).toBe(false);
   });
 
   it("waits a minute before leaving again", () => {

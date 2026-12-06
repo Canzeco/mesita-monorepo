@@ -26,16 +26,18 @@ import {
 
 export default function Home() {
   return (
-    <main className="bg-background min-h-screen">
+    <div className="bg-background min-h-screen">
       <Nav />
-      <Hero />
-      <Guests />
-      <Places />
-      <Modules />
-      <Offers />
-      <Pricing />
-      <Close />
+      <main id="main" className="scroll-mt-16">
+        <Hero />
+        <Guests />
+        <Places />
+        <Modules />
+        <Offers />
+        <Pricing />
+        <Close />
+      </main>
       <Footer />
-    </main>
+    </div>
   );
 }

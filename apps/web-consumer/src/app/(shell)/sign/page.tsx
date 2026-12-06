@@ -68,7 +68,7 @@ export default async function SignPage({ searchParams }: Params) {
       };
     } catch (err) {
       console.error(
-        "[consumer/sign] consumer-get-profile:",
+        "[consumer/sign] consumer-profile-get:",
         errMsg(err, "profile fetch failed"),
       );
       failed = true;

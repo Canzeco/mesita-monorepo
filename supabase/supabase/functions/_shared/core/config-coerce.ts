@@ -26,15 +26,14 @@
  *    `fallback`. A saved 500 on a knob that caps at 100 means "as high as it
  *    goes", and turning that into the default would quietly undo an edit.
  *
- * 2. `Number()` is what decides "is this a number", and `Number(null)`,
- *    `Number("")` and `Number([])` are all 0 — so an explicit JSON `null` on a
- *    key reads as 0 (then clamped to `min`), NOT as `fallback`. Only
- *    `undefined` — a key the blob does not carry at all — reaches `fallback`.
- *    In practice normalizers index a missing key and get `undefined`, so the
- *    default path is the common one; a key stored as a literal `null` is the
- *    case to be aware of.
+ * 2. `null`, a blank string and a boolean are MISSING, like `undefined`: they
+ *    take `fallback`, not 0 (or 1) clamped to `min` (MESITA-6177). Any other
+ *    value goes through `Number()`.
  */
 export function num(raw: unknown, fallback: number, min: number, max: number): number {
+  // null, a blank string and a boolean are missing, not 0 or 1.
+  if (raw === null || typeof raw === "boolean") return fallback;
+  if (typeof raw === "string" && raw.trim() === "") return fallback;
   const n = typeof raw === "number" ? raw : Number(raw);
   if (!Number.isFinite(n)) return fallback;
   return Math.min(max, Math.max(min, n));

@@ -6,7 +6,7 @@ services:
     runtime: node
     region: oregon
     rootDir: render
-    buildCommand: npm install
+    buildCommand: npm ci
     startCommand: npm start
     branch: main
     autoDeployTrigger: commit

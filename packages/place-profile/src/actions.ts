@@ -21,8 +21,7 @@ export type VoucherBasketItem = {
  *  "paid" or "processing" and stays on Pay to try again on "failed" (the
  *  host already said why). */
 /** `full` (MESITA-4923): the place cannot issue this much credit; not charged. */
-/** MESITA-5134: `welcome_first` (Small asked while this guest's Welcome
- *  here is unused), `price_changed` (the catalog moved since the page drew
+/** MESITA-5134: `price_changed` (the catalog moved since the page drew
  *  it) and `bank_declined` (the bank check failed or was abandoned) keep the
  *  basket and leave one line on the page; the host reloads the offer. */
 /** MESITA-5760: `daily_limit` (the guest's voucher purchases reached the
@@ -34,7 +33,6 @@ export type VoucherBuyOutcome =
   | "processing"
   | "failed"
   | "full"
-  | "welcome_first"
   | "price_changed"
   | "bank_declined"
   | "daily_limit"

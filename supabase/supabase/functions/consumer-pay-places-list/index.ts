@@ -7,7 +7,7 @@
 // Which places are listed, the radius and the cap are
 // _shared/pay-places.ts. MESITA-4708: no `card_ok` or `card_min_cents` (no
 // card for a bill).
-// consumer-web-start-payment is unchanged: this only lists.
+// consumer-bill-answer is unchanged: this only lists.
 //
 // The location is used for distance and dropped: never stored, never
 // logged, and neither is the body.

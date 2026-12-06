@@ -6,11 +6,13 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { consumerSelect, foldInstagram } from "../consumers/consumer-instagram.ts";
 import { nonBlank } from "../core/input.ts";
-import { toPlan } from "../social/place-activity.ts";
-import { authEmails, personName, readAllPages } from "./people.ts";
+import { effectivePlan, PLAN_COLUMNS } from "../consumers/guest-plan.ts";
+import { boostLivemode } from "../integrations/stripe/stripe.ts";
+import { afterNewest, authEmails, personName } from "./people.ts";
+import { readKeyset } from "./read-capped.ts";
 
 const CONSUMER_SELECT =
-  "id, code, full_name, first_name, last_name, phone, instagram_handle, instagram_verified_at, plan, is_test_guest, created_at";
+  `id, code, full_name, first_name, last_name, phone, instagram_handle, instagram_verified_at, ${PLAN_COLUMNS}, is_test_guest, created_at`;
 
 type ConsumerRaw = {
   id: string;
@@ -22,31 +24,43 @@ type ConsumerRaw = {
   instagram_handle: string | null;
   instagram_verified_at: string | null;
   plan: string | null;
+  plan_stripe_subscription: string | null;
+  plan_paid_until: string | null;
+  plan_livemode: boolean | null;
   is_test_guest: boolean | null;
   created_at: string;
 };
 
 export async function listConsumers(admin: SupabaseClient): Promise<Response> {
   let rows: ConsumerRaw[];
-  let managed: { consumer_id: string }[];
+  let managed: { id: string; consumer_id: string }[];
   let emails: Map<string, string>;
   try {
     [rows, managed, emails] = await Promise.all([
-      readAllPages<ConsumerRaw>((from, to) =>
-        admin.from("consumers").select(consumerSelect(CONSUMER_SELECT)).is("deleted_at", null)
-          .order("created_at", { ascending: false }).order("id").range(from, to) as unknown as PromiseLike<
-            { data: ConsumerRaw[] | null; error: { message: string } | null }
-          >
-      ),
-      readAllPages<{ consumer_id: string }>((from, to) =>
-        admin.from("place_members").select("consumer_id").is("revoked_at", null).order("id").range(from, to)
-      ),
+      readKeyset<ConsumerRaw>((after, limit) => {
+        let q = admin.from("consumers").select(consumerSelect(CONSUMER_SELECT)).is("deleted_at", null);
+        if (after) q = q.or(afterNewest(after));
+        return q.order("created_at", { ascending: false }).order("id", { ascending: false }).limit(limit) as unknown as PromiseLike<
+          { data: ConsumerRaw[] | null; error: { message: string } | null }
+        >;
+      }),
+      readKeyset<{ id: string; consumer_id: string }>((after, limit) => {
+        let q = admin.from("place_members").select("id, consumer_id").is("revoked_at", null);
+        if (after) q = q.gt("id", after.id);
+        return q.order("id", { ascending: true }).limit(limit) as unknown as PromiseLike<
+          { data: { id: string; consumer_id: string }[] | null; error: { message: string } | null }
+        >;
+      }),
       authEmails(admin),
     ]);
   } catch (err) {
     return json({ ok: false, error: `list_failed: ${err instanceof Error ? err.message : String(err)}` }, 500);
   }
 
+  // The plan that applies now, not the stored column (MESITA-6203): a lapsed
+  // subscription reads Free.
+  const now = Date.now();
+  const livemode = boostLivemode();
   const places = new Map<string, number>();
   for (const m of managed) places.set(m.consumer_id, (places.get(m.consumer_id) ?? 0) + 1);
 
@@ -59,7 +73,7 @@ export async function listConsumers(admin: SupabaseClient): Promise<Response> {
       email: emails.get(r.id) ?? null,
       phone: nonBlank(r.phone),
       instagram: nonBlank(r.instagram_verified_at) ? nonBlank(r.instagram_handle) : null,
-      plan: toPlan(r.plan),
+      plan: effectivePlan(r, now, livemode),
       managesPlaces: places.get(r.id) ?? 0,
       isTest: r.is_test_guest === true,
       createdAt: r.created_at,
@@ -87,15 +101,15 @@ export async function listManagers(admin: SupabaseClient): Promise<Response> {
   let rows: ManagerRaw[];
   let emails: Map<string, string>;
   try {
-    [rows, emails] = await Promise.all([
-      readAllPages<ManagerRaw>((from, to) =>
-        admin.from("place_members").select(MANAGER_SELECT).is("revoked_at", null)
-          .order("created_at", { ascending: false }).order("id").range(from, to) as unknown as PromiseLike<
-            { data: ManagerRaw[] | null; error: { message: string } | null }
-          >
-      ),
-      authEmails(admin),
-    ]);
+    rows = await readKeyset<ManagerRaw>((after, limit) => {
+      let q = admin.from("place_members").select(MANAGER_SELECT).is("revoked_at", null);
+      if (after) q = q.or(afterNewest(after));
+      return q.order("created_at", { ascending: false }).order("id", { ascending: false }).limit(limit) as unknown as PromiseLike<
+        { data: ManagerRaw[] | null; error: { message: string } | null }
+      >;
+    });
+    // Only the managers' accounts: the read stops once each has been found.
+    emails = await authEmails(admin, new Set(rows.map((r) => r.consumer_id)));
   } catch (err) {
     return json({ ok: false, error: `list_failed: ${err instanceof Error ? err.message : String(err)}` }, 500);
   }

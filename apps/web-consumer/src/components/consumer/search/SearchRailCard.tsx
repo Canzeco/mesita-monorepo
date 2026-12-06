@@ -1,6 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { isPremierPlace, SizedImage, type OfferInput } from "@mesita/place-profile";
 import type { Place } from "@/lib/api/places";
 import { href } from "@/lib/routes/href";
@@ -92,7 +91,6 @@ export function RailCard({
   saved,
   onSave,
   onShare,
-  photoOverlay,
 }: {
   place: Place;
   selected: boolean;
@@ -100,8 +98,6 @@ export function RailCard({
   saved: boolean;
   onSave: () => void;
   onShare: () => void;
-  /** Drawn over the photo, e.g. Search's score readout (MESITA-2877). */
-  photoOverlay?: ReactNode;
 }) {
   const photo = cardPhoto(place);
   const placeholder = placePlaceholder(place);
@@ -146,7 +142,6 @@ export function RailCard({
             )}
           </span>
         )}
-        {photoOverlay}
         {/* PREMIER ACROSS THE PHOTO'S TOP (Pato, 2026-11-29, MESITA-5205:
             "maybe the premier tag here must be 100% wide"): 8px in on both
             sides. It was Save's width (MESITA-5186) and, before that, ran

@@ -28,18 +28,14 @@ Deno.test("num: what Number() cannot read takes the fallback", () => {
   }
 });
 
-Deno.test("num: null / \"\" / [] read as 0, NOT as the fallback", () => {
-  // Inherited behaviour, pinned deliberately rather than fixed: `Number()` is
-  // what decides "is this a number", and Number(null) === Number("") ===
-  // Number([]) === 0. So a key stored as a literal JSON null reads 0 and then
-  // clamps to `min`. Only `undefined` — a key the blob does not carry — takes
-  // the fallback, which is the path a normalizer indexing a missing key hits.
-  assertEquals(num(null, 7, 0, 100), 0);
-  assertEquals(num("", 7, 0, 100), 0);
-  assertEquals(num(" ", 7, 0, 100), 0);
-  assertEquals(num([], 7, 0, 100), 0);
-  // …and the clamp still applies, so a floor above zero wins over that 0.
-  assertEquals(num(null, 7, 5, 100), 5);
+Deno.test("num: null, a blank string and a boolean are missing and take the fallback", () => {
+  // MESITA-6177: a knob saved as an explicit null used to read 0 and clamp to
+  // its minimum. null, "", " " and booleans are missing, like undefined.
+  for (const raw of [null, "", " ", true, false]) {
+    assertEquals(num(raw, 7, 0, 100), 7, `raw=${JSON.stringify(raw)}`);
+  }
+  // [] is still Number([]) === 0, clamped to the floor.
+  assertEquals(num([], 7, 5, 100), 5);
 });
 
 Deno.test("num: the fallback is returned as given, never clamped", () => {

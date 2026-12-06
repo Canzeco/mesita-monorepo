@@ -37,13 +37,16 @@ type WorkflowPage = {
   nextCursor: string | null;
 };
 
-/** Bearer tokens and vendor key shapes never reach the console. */
+/** Bearer tokens, JWTs, vendor key shapes and key=value secrets never reach
+ *  the console. */
 export function redactLine(message: string): string {
   return message
     .replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
-    .replace(/\brnd_[A-Za-z0-9_-]+\b/g, "[redacted]")
+    .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g, "[redacted]")
+    .replace(/\b(?:rnd|whsec|rk|apify_api|sb_secret)_[A-Za-z0-9_-]+\b/g, "[redacted]")
     .replace(/\bsk[-_][A-Za-z0-9_-]+\b/g, "[redacted]")
-    .replace(/\bAIza[A-Za-z0-9_-]+\b/g, "[redacted]");
+    .replace(/\bAIza[A-Za-z0-9_-]+\b/g, "[redacted]")
+    .replace(/\b([A-Za-z0-9_]*(?:key|token|secret))\s*([=:])\s*["']?[^\s"',;&]+["']?/gi, "$1$2[redacted]");
 }
 
 function asWorkflow(value: unknown): WorkflowRow | null {

@@ -231,40 +231,53 @@
       "expected": null
     }
   ],
-  "closesAt": [
+  "closesAtPeriods": [
     {
-      "lines": [],
+      "periods": null,
+      "timeZone": "America/Mexico_City",
+      "now": "2026-12-07T20:00:00Z",
       "expected": null
     },
     {
-      "lines": [
-        "Monday: Closed",
-        "Tuesday: 9:00 AM – 11:00 PM"
-      ],
+      "periods": [{ "open": { "day": 1, "hour": 9, "minute": 0 }, "close": { "day": 1, "hour": 22, "minute": 30 } }],
+      "timeZone": "America/Mexico_City",
+      "now": "2026-12-07T20:00:00Z",
+      "expected": "22:30"
+    },
+    {
+      "periods": [{ "open": { "day": 1, "hour": 18, "minute": 0 }, "close": { "day": 1, "hour": 23, "minute": 0 } }, { "open": { "day": 1, "hour": 9, "minute": 0 }, "close": { "day": 1, "hour": 14, "minute": 0 } }, { "open": { "day": 2, "hour": 9, "minute": 0 }, "close": { "day": 2, "hour": 12, "minute": 0 } }],
+      "timeZone": "America/Mexico_City",
+      "now": "2026-12-07T20:00:00Z",
       "expected": "23:00"
     },
     {
-      "lines": [
-        "Monday: 12:00 PM – 12:00 AM"
-      ],
-      "expected": "00:00"
-    },
-    {
-      "lines": [
-        "Lunes: 13:00–23:30"
-      ],
-      "expected": "23:30"
-    },
-    {
-      "lines": [
-        "Friday: 6:00 pm — 2:30 am"
-      ],
+      "periods": [{ "open": { "day": 1, "hour": 18, "minute": 0 }, "close": { "day": 2, "hour": 2, "minute": 30 } }],
+      "timeZone": "America/Mexico_City",
+      "now": "2026-12-07T20:00:00Z",
       "expected": "02:30"
     },
     {
-      "lines": [
-        "Sunday: Open 24 hours"
-      ],
+      "periods": [{ "open": { "day": 1, "hour": 9, "minute": 0 }, "close": { "day": 1, "hour": 22, "minute": 0 } }, { "open": { "day": 2, "hour": 9, "minute": 0 }, "close": { "day": 2, "hour": 20, "minute": 0 } }],
+      "timeZone": "America/Mexico_City",
+      "now": "2026-12-08T03:00:00Z",
+      "expected": "22:00"
+    },
+    {
+      "periods": [{ "open": { "day": 2, "hour": 9, "minute": 0 }, "close": { "day": 2, "hour": 20, "minute": 0 } }],
+      "timeZone": "America/Mexico_City",
+      "now": "2026-12-07T20:00:00Z",
+      "expected": null
+    },
+    {
+      "periods": [{ "open": { "day": 0, "hour": 0, "minute": 0 } }],
+      "timeZone": "America/Mexico_City",
+      "now": "2026-12-06T20:00:00Z",
+      "expected": null
+    },
+    {
+      "periods": [{ "open": { "day": 1, "hour": 9, "minute": 0 }, "close": { "day": 1, "hour": 22, "minute": 0 } }],
+      "timeZone": null,
+      "now": "2026-12-07T20:00:00Z",
       "expected": null
     }
   ],

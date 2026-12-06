@@ -52,12 +52,16 @@ if [[ -z "${TARGET_NUMBERS}" ]]; then
 fi
 
 API="https://api.twilio.com/2010-04-01/Accounts/${ACCOUNT_SID}"
-AUTH="${ACCOUNT_SID}:${AUTH_TOKEN}"
+# Credentials reach curl through a mode-600 config file, never argv (ps shows argv).
+CURL_AUTH="$(mktemp)"
+chmod 600 "${CURL_AUTH}"
+trap 'rm -f "${CURL_AUTH}"' EXIT
+printf 'user = "%s:%s"\n' "${ACCOUNT_SID}" "${AUTH_TOKEN}" | tee "${CURL_AUTH}" >/dev/null
 
 twilio_get() {
   local url="$1" tmp http
   tmp=$(mktemp)
-  http=$(curl -sS -u "${AUTH}" -o "${tmp}" -w "%{http_code}" "${url}") || { rm -f "${tmp}"; return 1; }
+  http=$(curl -sS --max-time 30 -K "${CURL_AUTH}" -o "${tmp}" -w "%{http_code}" "${url}") || { rm -f "${tmp}"; return 1; }
   if [[ "${http}" != "200" ]]; then
     echo "ERROR: GET ${url} → HTTP ${http}" >&2
     cat "${tmp}" >&2
@@ -72,7 +76,7 @@ twilio_post() {
   local url="$1" tmp http
   shift
   tmp=$(mktemp)
-  http=$(curl -sS -u "${AUTH}" -o "${tmp}" -w "%{http_code}" -X POST "${url}" "$@") || { rm -f "${tmp}"; return 1; }
+  http=$(curl -sS --max-time 30 -K "${CURL_AUTH}" -o "${tmp}" -w "%{http_code}" -X POST "${url}" "$@") || { rm -f "${tmp}"; return 1; }
   if [[ "${http}" != "200" && "${http}" != "201" ]]; then
     echo "ERROR: POST ${url} → HTTP ${http}" >&2
     cat "${tmp}" >&2

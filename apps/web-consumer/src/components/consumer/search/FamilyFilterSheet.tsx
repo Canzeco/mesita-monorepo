@@ -44,7 +44,7 @@ function Circle({
       className={TILE}
     >
       <span aria-hidden className={cn(CIRCLE, on ? CIRCLE_ON : CIRCLE_OFF)}>
-        <FamilyMark name={mark} on={on} />
+        <FamilyMark name={mark} />
       </span>
       <span
         className={cn(

@@ -5,11 +5,6 @@
 //
 //   pressKey   one key on the amount text; it can only produce "" or text
 //              readAmount accepts (≤ 7 integer digits, ≤ 2 decimals).
-//   draftAmount  an amount saved before the keypad (or typed "1,250") put
-//              into the keypad's own form, so a key never extends junk.
-//   readTip    a typed tip: readAmount, and 0 too (no tip is Other with 0
-//              typed, MESITA-3748; a bill is never 0).
-//   draftTip   draftAmount for a typed tip: it keeps the 0.
 //   amountShown  the typed amount in the app's money format (MESITA-3759):
 //              the formatter's own prefix and suffix for the currency, the
 //              whole part grouped, the decimals exactly as typed, and the
@@ -20,7 +15,6 @@
 // part of a bill (they weighed card against cash). Every peso is still the
 // server's; these only decide what the screen offers.
 
-import { amountText, readAmount } from "@mesita/place-profile/lib/money";
 import { money } from "@/lib/api/wallet";
 
 export type PadKey = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "." | "back";
@@ -47,28 +41,6 @@ export function pressKey(text: string, key: PadKey): string {
 /** Whether a key would change the text now (a dead key is dimmed). */
 export function keyLive(text: string, key: PadKey): boolean {
   return pressKey(text, key) !== text;
-}
-
-/** A saved amount in the keypad's form: what readAmount reads, or "". */
-export function draftAmount(text: string | undefined | null): string {
-  if (!text) return "";
-  const cents = readAmount(text);
-  return cents === null ? "" : amountText(cents);
-}
-
-/** A typed tip in cents: what readAmount reads, and 0 ("0", "0.", "0.00").
- *  Empty or junk is null: nothing typed yet. */
-export function readTip(text: string): number | null {
-  const cents = readAmount(text);
-  if (cents !== null) return cents;
-  return /^0(\.0{0,2})?$/.test(text.replace(/[,\s]/g, "")) ? 0 : null;
-}
-
-/** A saved Other tip in the keypad's form: what readTip reads, or "". */
-export function draftTip(text: string | undefined | null): string {
-  if (!text) return "";
-  const cents = readTip(text);
-  return cents === null ? "" : amountText(cents);
 }
 
 /** The typed amount as the screen draws it. `prefix` and `suffix` are what

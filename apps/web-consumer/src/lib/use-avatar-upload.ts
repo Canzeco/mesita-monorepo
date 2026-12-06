@@ -40,7 +40,7 @@ export function useAvatarUpload() {
         await apiUpdateConsumerProfile(supabase, { avatar_url: publicUrl });
         toast(t("me.photo.updated"));
       } catch (e) {
-        toast(errMsg(e, t("me.photo.uploadFailed")));
+        toast.error(errMsg(e, t("me.photo.uploadFailed")));
       } finally {
         setPreviewUrl(null);
         URL.revokeObjectURL(preview);

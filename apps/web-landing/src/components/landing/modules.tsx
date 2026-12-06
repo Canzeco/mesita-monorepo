@@ -1,4 +1,5 @@
 import { SolutionList } from "@/components/landing/solution-list";
+import { numberWord } from "@/lib/number-word";
 import { MODULES } from "@/components/landing/solutions";
 
 // 🦚 Main § 5, Restaurant Modules (MESITA-4994): the products that deliver the
@@ -14,7 +15,7 @@ function Modules() {
             Restaurant Modules
           </p>
           <h2 className="font-display text-3xl font-semibold tracking-tight md:text-4xl">
-            Eight modules, one console.
+            {numberWord(MODULES.length)} modules, one console.
           </h2>
           <p className="text-muted-foreground text-base leading-relaxed">
             A solution is what the owner receives. A module is the product that

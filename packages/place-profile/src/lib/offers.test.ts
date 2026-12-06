@@ -1,7 +1,7 @@
 // MESITA-5602: the voucher ticket says which credit can be spent now. A part
 // read as available while the server still holds it is a wrong balance.
 import { describe, expect, it } from "vitest";
-import { bonusWaitSec, bonusWaitWords, voucherParts } from "./offers";
+import { bonusWaitSec, bonusWaitWords, offerSlides, voucherParts } from "./offers";
 
 const now = new Date("2026-12-04T21:40:00.000Z");
 const base = { paidCents: 100_000, paidPending: false, bonusCents: 15_000, currency: "mxn" };
@@ -36,11 +36,23 @@ describe("voucherParts", () => {
 // MESITA-5937: the purchase confirm says "Bonus, now" or "Bonus, lands …"
 // from the rounded wait, so a wait under half a second never reads "lands now".
 describe("bonusWaitSec", () => {
-  it("rounds the wait the words say: under half a second is now", () => {
+  it("rounds the wait the words say: under a minute is now", () => {
     expect(bonusWaitSec(0.4)).toBe(0);
     expect(bonusWaitWords(0.4)).toBe("now");
-    expect(bonusWaitSec(0.6)).toBe(1);
+    expect(bonusWaitSec(0.6)).toBe(0);
+    expect(bonusWaitSec(59)).toBe(0);
+    expect(bonusWaitSec(60)).toBe(60);
     expect(bonusWaitSec(-5)).toBe(0);
     expect(bonusWaitSec(null)).toBe(3 * 60 * 60);
+  });
+});
+
+// MESITA-6146: the Wallet card's Buy Credits button is this slide; the server
+// sends the percent (consumer-wallet-get), and without it there is no offer.
+describe("offerSlides", () => {
+  it("is one Prepay slide at the server's percent, and none without one", () => {
+    const [slide] = offerSlides({ sell: ["voucher_1000"], voucher_pct: { voucher_1000: 15 } });
+    expect([slide?.key, slide?.bonus, slide?.voucher]).toEqual(["prepay", 15, "voucher_1000"]);
+    expect(offerSlides({ sell: ["voucher_1000"] })).toEqual([]);
   });
 });

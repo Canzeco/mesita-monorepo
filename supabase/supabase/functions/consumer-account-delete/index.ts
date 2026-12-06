@@ -18,7 +18,7 @@ import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { deleteConsumerAccount } from "../_shared/consumers/delete-history-free.ts";
 import { endGuestPlan } from "../_shared/consumers/guest-plan.ts";
 import { secretKeyFor, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
-import { closeGuard } from "./guard.ts";
+import { closeGuard, isSuperAdmin, managesPlace } from "./guard.ts";
 
 serveJson("consumer-account-delete", async (req) => {
   // Account close is self-only — the JWT identifies which row to
@@ -31,30 +31,8 @@ serveJson("consumer-account-delete", async (req) => {
   // MESITA-3777: a place owner or an admin keeps their account; refused
   // before anything touches Stripe or the tombstone.
   const guard = await closeGuard({
-    managesPlace: async () => {
-      const { count, error } = await admin
-        .from("place_members")
-        .select("id", { count: "exact", head: true })
-        .eq("consumer_id", userId)
-        .is("revoked_at", null);
-      return error ? { ok: false, error: error.message } : { ok: true, value: (count ?? 0) > 0 };
-    },
-    isSuperAdmin: async () => {
-      // By user id, and by email (a row whose user_id is not backfilled yet).
-      const byId = await admin
-        .from("super_admins")
-        .select("email", { count: "exact", head: true })
-        .eq("user_id", userId);
-      if (byId.error) return { ok: false, error: byId.error.message };
-      if ((byId.count ?? 0) > 0 || !user.emailLower) return { ok: true, value: (byId.count ?? 0) > 0 };
-      const byEmail = await admin
-        .from("super_admins")
-        .select("email", { count: "exact", head: true })
-        .eq("email", user.emailLower);
-      return byEmail.error
-        ? { ok: false, error: byEmail.error.message }
-        : { ok: true, value: (byEmail.count ?? 0) > 0 };
-    },
+    managesPlace: () => managesPlace(admin, userId),
+    isSuperAdmin: () => isSuperAdmin(admin, userId, user.emailLower),
   });
   if (!guard.ok) return json(guard.body, guard.status);
 

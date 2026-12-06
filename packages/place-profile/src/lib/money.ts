@@ -107,6 +107,7 @@ export function dateLocale(locale: string | null | undefined, fallback = "en-US"
  *  none. */
 export function clockTime(iso: string, now: Date = new Date(), locale?: string | null): string {
   const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
   const hm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
   const sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
   if (sameDay) return hm;

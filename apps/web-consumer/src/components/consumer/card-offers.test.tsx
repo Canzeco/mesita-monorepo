@@ -19,7 +19,7 @@ vi.mock("@/components/consumer/nav/PushLink", () => ({
 import type { OfferInput } from "@mesita/place-profile";
 import { cardOfferBoxes, PlaceBannerRow } from "./offer-button";
 
-const SELLS: OfferInput = { sell: ["voucher_1000", "voucher_200"], cashback_pct: 5, vouchers_on_sale: true };
+const SELLS: OfferInput = { sell: ["voucher_1000", "voucher_200"], voucher_pct: { voucher_1000: 15, voucher_200: 10 }, vouchers_on_sale: true };
 
 function row(props: Partial<Parameters<typeof PlaceBannerRow>[0]>): HTMLElement {
   const html = renderToStaticMarkup(
@@ -35,12 +35,12 @@ describe("Home card row (MESITA-5145)", () => {
     expect([...(row({ halves: true, reservable: true, offers: SELLS }).firstElementChild as HTMLElement).children].map((c) => c.textContent)).toEqual(["Reserve", "Buy Credits15%"]);
     expect([...(row({ halves: true, reservable: true }).firstElementChild as HTMLElement).children].map((c) => c.textContent)).toEqual(["Reserve"]);
     expect([...(row({ halves: true, offers: SELLS }).firstElementChild as HTMLElement).children].map((c) => c.textContent)).toEqual(["Buy Credits15%"]);
-    expect(row({ halves: true, offers: { sell: [], cashback_pct: 5 } }).innerHTML).toBe("");
+    expect(row({ halves: true, offers: { sell: [] } }).innerHTML).toBe("");
   });
 
   it("reads the viewer's first buyable voucher: a used Welcome is not in sell", () => {
-    expect(cardOfferBoxes({ sell: ["voucher_welcome", "voucher_1000"] })[0]?.words).toBe("Buy Credits +50%");
-    expect(cardOfferBoxes({ sell: ["voucher_1000", "voucher_200"] })[0]?.words).toBe("Buy Credits +15%");
+    expect(cardOfferBoxes({ sell: ["voucher_welcome", "voucher_1000"], voucher_pct: { voucher_welcome: 50, voucher_1000: 15 } })[0]?.words).toBe("Buy Credits +50%");
+    expect(cardOfferBoxes({ sell: ["voucher_1000", "voucher_200"], voucher_pct: { voucher_1000: 15, voucher_200: 10 } })[0]?.words).toBe("Buy Credits +15%");
   });
 });
 
@@ -57,12 +57,12 @@ describe("no cashback on a card (MESITA-5145)", () => {
     for (const props of [
       { halves: true, reservable: true, offers: SELLS },
       { mono: true, premier: true, reservable: true, offers: SELLS },
-      { halves: true, offers: { sell: [], cashback_pct: 10, returning_pct: 10 } as OfferInput },
+      { halves: true, offers: { sell: [], cashback_pct: 10, returning_pct: 10 } as unknown as OfferInput },
     ]) {
       const text = row(props).textContent ?? "";
       expect(text).not.toMatch(/cashback/i);
       expect(text).not.toMatch(/\bPay\s*\d+%/);
     }
-    expect(cardOfferBoxes({ sell: [], cashback_pct: 10 })).toEqual([]);
+    expect(cardOfferBoxes({ sell: [] })).toEqual([]);
   });
 });

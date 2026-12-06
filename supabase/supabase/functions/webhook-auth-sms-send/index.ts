@@ -24,7 +24,7 @@
 // everyone (sign_in_codes_per_day); a repeated webhook-id is refused.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { serveJson } from "../_shared/core/http.ts";
+import { readTextCapped, serveJson } from "../_shared/core/http.ts";
 import { adminClient, readEFEnv } from "../_shared/core/auth.ts";
 import { limitSubjectHash, limitTake } from "../_shared/core/limits.ts";
 import {
@@ -37,6 +37,9 @@ import {
   SIGN_IN_LIMIT_KEY,
   verifyHookSignature,
 } from "../_shared/consumers/sign-in-code.ts";
+
+// Auth's hook body is a phone and a code; anything past this is not ours.
+const MAX_BODY_BYTES = 64 * 1024;
 
 // Auth reads a hook's error only from a 200: any other status becomes a bare
 // "Unexpected status code returned from hook" (MESITA-3406). The real status
@@ -52,7 +55,8 @@ serveJson("webhook-auth-sms-send", async (req) => {
   if (req.method !== "POST") return hookError(405, "POST only");
   const secret = Deno.env.get("SEND_SMS_HOOK_SECRET");
   if (!secret) return hookError(500, "SMS hook is not configured");
-  const raw = await req.text();
+  const raw = await readTextCapped(req, MAX_BODY_BYTES);
+  if (raw === null) return hookError(413, "Hook body too large");
   if (!(await verifyHookSignature(secret, req.headers, raw))) return hookError(401, "Bad hook signature");
 
   let payload: {

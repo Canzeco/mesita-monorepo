@@ -46,10 +46,10 @@ function Hero() {
           </p>
 
           <p className="text-muted-foreground max-w-xl text-[15px] leading-relaxed">
-            Mesita lists every restaurant, café, bar and club in the city from
-            public sources, so a place is listed before it signs up. Restaurants
-            claim their profile for free, and can pay for Premier to rank
-            higher. Paid placements are always labeled Ad.
+            Mesita lists restaurants, cafés and bars in the city from public
+            sources, so a place is listed before it signs up. Restaurants claim
+            their profile for free, and can pay for Premier to rank higher. Paid
+            placements are always labeled Ad.
           </p>
 
           <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
@@ -115,10 +115,10 @@ function Hero() {
           </div>
 
           <span className="border-border/60 bg-background/90 absolute -top-4 -left-4 flex items-center gap-2 rounded-2xl border px-3.5 py-2 shadow-lg backdrop-blur-md md:-left-10">
-            <CalendarCheck className="text-whatsapp h-4 w-4" />
+            <CalendarCheck className="text-confirmed h-4 w-4" />
             <span className="text-[13px] leading-tight font-semibold">
               Table for 4 · Fri 9:00 pm
-              <span className="text-whatsapp block text-[11px] font-medium">
+              <span className="text-confirmed block text-[11px] font-medium">
                 Confirmed by phone ✓
               </span>
             </span>
