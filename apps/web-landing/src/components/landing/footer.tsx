@@ -20,7 +20,10 @@ function Footer() {
         <p className="text-muted-foreground text-[12px]">
           © Canzeco Inc · {year} · Launching in Monterrey
         </p>
-        <nav className="text-muted-foreground flex flex-wrap items-center gap-4 text-[12px]">
+        <nav
+          aria-label="Footer"
+          className="text-muted-foreground flex flex-wrap items-center gap-4 text-[12px]"
+        >
           {[...NAV_LINKS, ...LEGAL_LINKS].map((link) => (
             <Link
               key={link.href}
