@@ -112,7 +112,9 @@ function windowsForDate(dateIso: string, hours: WeeklyHours): { from: number; to
     const open = parseHhmm(range.open);
     const close = parseHhmm(range.close);
     if (open == null || close == null) continue;
-    const last = (close > open ? close : close + 1440) - LAST_TABLE_MINUTES;
+    // Open all day (open == close, or 00:00-24:00): no last-table cut at midnight.
+    const allDay = open === close || (open === 0 && close === 1440);
+    const last = allDay ? 1439 : (close > open ? close : close + 1440) - LAST_TABLE_MINUTES;
     if (last >= open) out.push({ from: open, to: Math.min(last, 1439) });
   }
   return out;
