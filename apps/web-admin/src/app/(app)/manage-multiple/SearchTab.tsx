@@ -28,14 +28,13 @@ import { splitSearchBarInput } from "./google-place-ids";
 import { QueryRow } from "./SearchQueryRows";
 import { DISCOVERY_SEARCH_BARS_HREF } from "@/app/(app)/filters-config/nav";
 import { ResultSummary } from "./SearchResultSummary";
+// One CSV cell with formula neutralising (a leading =, +, -, @ gets a quote):
+// a Google name or address is text anyone can write.
+import { csvCell } from "@/app/(app)/credit-lines/PlaceActions";
 
 const SEARCH_CSV_HEADER =
   "query,place_id,name,address,rating,reviews,in_mesita,created_at,updated_at";
 
-function csvCell(s: string): string {
-  if (/[",\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-  return s;
-}
 
 function buildSearchCsvRows(result: SearchResponse): string[] {
   const rows: string[] = [SEARCH_CSV_HEADER];

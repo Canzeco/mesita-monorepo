@@ -1,4 +1,12 @@
-import { AlertTriangle, CheckCircle2, CircleDot, Loader2, Sparkles, XCircle } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  CircleDot,
+  CircleHelp,
+  Loader2,
+  Sparkles,
+  XCircle,
+} from "lucide-react";
 
 export type BatchRowState =
   | "pending"
@@ -7,7 +15,9 @@ export type BatchRowState =
   | "existed"
   | "enriching"
   | "refused"
-  | "error";
+  | "error"
+  /** The batch threw and the re-check cannot say whether it landed. */
+  | "unknown";
 
 /** What each glyph says, for a screen reader and on hover: the colour alone
  *  is never the only signal. */
@@ -19,6 +29,7 @@ const STATE_NAME: Record<BatchRowState, string> = {
   enriching: "Enriching",
   refused: "Skipped",
   error: "Failed",
+  unknown: "Unknown, check before retrying",
 };
 
 const GLYPH = "h-4 w-4 shrink-0";
@@ -41,6 +52,8 @@ function Glyph({ state }: { state: BatchRowState }) {
   if (state === "enriching") return <Sparkles aria-hidden className={`text-warning ${GLYPH}`} />;
   if (state === "refused")
     return <AlertTriangle aria-hidden className={`text-warning ${GLYPH}`} />;
+  if (state === "unknown")
+    return <CircleHelp aria-hidden className={`text-warning ${GLYPH}`} />;
   if (state === "error") return <XCircle aria-hidden className={`text-destructive ${GLYPH}`} />;
   if (state === "running")
     return <Loader2 aria-hidden className={`text-muted-foreground animate-spin ${GLYPH}`} />;

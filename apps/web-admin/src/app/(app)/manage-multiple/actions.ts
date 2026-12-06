@@ -1,7 +1,7 @@
 "use server";
 
 import { efInvoke } from "@/lib/supabase-ef";
-import { enrichmentView, isEnrichedPlace } from "@/lib/place-enriched";
+import { enrichmentView } from "@/lib/place-enriched";
 import { type ReviewFoundFlags, reviewFoundFlags } from "@/lib/review-found";
 import type { PlaceStatesFacts } from "./place-state-cells";
 import { enrichOutcomes, type EnrichOutcome } from "./enrich-outcome";
@@ -12,12 +12,10 @@ import { MAX_CATALOG_BATCHES } from "./search-tab-constants";
 // functions. The operator's JWT email is in super_admins, which is the whole
 // gate _shared/core/auth.ts applies.
 //
-// These lived in the retired per-place admin console (`manage-single`) until
-// it was deleted (MESITA-1588); this page was their only surviving caller, so
-// they moved here. Single Place (MESITA-2084) imports them from here rather
-// than owning a copy — ONE caller set, so the two pages cannot drift on what
-// a button does. The per-place editor is Single Place (MESITA-2086); web-
-// business was deleted in MESITA-2089.
+// Single Place (`manage-single`) imports them from here rather than owning a
+// copy — ONE caller set, so the two pages cannot drift on what a button does.
+// Neither page edits a place: a place opens in the Business app
+// (apps/web-business, MESITA-3104), reached through lib/business-url.ts.
 // ════════════════════════════════════════════════════════════════════════
 
 // `code` is the EF's machine-readable failure (efInvoke already keeps it off
@@ -27,18 +25,6 @@ type Result<T> =
   | { ok: false; error: string; code?: string | null };
 
 // ── Place search ─────────────────────────────────────────────────────────
-
-/**
- * Why the enrichment queue stopped, straight off `crenupBlockedAt` in
- * `_shared/enrich/crenup-ladder.ts`. `failed` = the function ran and could not do its
- * job; `missing` = it has no event yet. The EF ships it beside the number,
- * because the number alone cannot tell those two apart at 0.
- */
-export type CrenupBlock = {
-  key: string;
-  index: number;
-  state: "failed" | "missing";
-};
 
 /** One Crenup function's state, as the EF's shared fold ships it (the same
  *  shape web-business's EnrichFunctionState had before MESITA-2089 deleted
@@ -57,13 +43,8 @@ export type PlaceHit = {
   /** Google's own label. The catalog table shows THIS, not `name`. */
   google_name: string | null;
   category: string | null;
-  category_label: string | null;
-  /** Families: Enricher-inferred (stored); membership derives live. */
-  family_keys?: string[] | null;
   state: string | null;
   address: string | null;
-  photo: string | null;
-  zone: string | null;
   google_stars_overall: number | null;
   google_review_count: number | null;
   content_state: string | null;
@@ -78,8 +59,6 @@ export type PlaceHit = {
   seeded: boolean;
   /** A guest can reach it: places.state, per the consumer RLS policy. */
   listed: boolean;
-  /** Derived has-demand for filters. Catalog State shows request_count. */
-  requested: boolean;
   /** Guest request count — enrich threshold only; not shown in state tables. */
   request_count: number;
   /** Enricher pipeline mid-flight (content_state generating). */
@@ -108,19 +87,10 @@ export type PlaceHit = {
    *  is silent, which is a third state and not OPERATIONAL. A FLAG, never a
    *  visibility gate — Listed above is the gate. */
   business_state: string | null;
-  /** When Operating was last observed. Without it a stale claim reads current. */
-  business_state_at: string | null;
   /** CRENUP: how far the eight-step queue got, 0-8 — the completeness
    *  meter, not the Enriched yes/no. 0 means it never started — or the place
    *  predates piece reporting and has no events. A Created place reads 1. */
   enrich_crenup: number;
-  /** The ladder's length, so nothing hardcodes 9. */
-  enrich_crenup_total: number;
-  /** The rung names in queue order, from the server. Never hand-copy this
-   *  list — a reorder would put the wrong name beside every row. */
-  enrich_crenup_labels: string[];
-  /** Why the queue stopped where it did — null once it has finished. */
-  enrich_crenup_blocked: CrenupBlock | null;
   /** The per-function map (MESITA-1611), keyed by Crenup function. Absent
    *  means the payload predates the field — the high-water above is still
    *  the fallback, and it alone cannot show a function that completed AFTER
@@ -140,11 +110,8 @@ function normalizePlaceHit(raw: RawPlaceHit): PlaceHit {
     name: raw.name,
     google_name: raw.google_name ?? null,
     category: raw.category ?? null,
-    category_label: raw.category_label ?? null,
     state: raw.state ?? null,
     address: raw.address ?? null,
-    photo: raw.photo ?? null,
-    zone: raw.zone ?? null,
     google_stars_overall:
       typeof raw.google_stars_overall === "number" ? raw.google_stars_overall : null,
     google_review_count:
@@ -167,27 +134,11 @@ function normalizePlaceHit(raw: RawPlaceHit): PlaceHit {
       typeof raw.request_count === "number" && Number.isFinite(raw.request_count)
         ? raw.request_count
         : 0,
-    requested:
-      typeof raw.requested === "boolean"
-        ? raw.requested
-        : !isEnrichedPlace(raw) &&
-          typeof raw.request_count === "number" &&
-          raw.request_count > 0,
     business_state:
       typeof raw.business_state === "string" ? raw.business_state : null,
-    business_state_at:
-      typeof raw.business_state_at === "string" ? raw.business_state_at : null,
+    // The eight-step ladder's high-water, 0-8, as the EF counts it. Absent
+    // reads 0 (never started), never a guessed rung.
     enrich_crenup: raw.enrich_crenup ?? 0,
-    // No `?? 9` here any more: the total and the labels come from the same
-    // server list, so a client fallback could only ever disagree with it. The
-    // label fallback subtracts one — the labels are indexed by function number
-    // with the Created floor label at 0, so eleven of them describe a 0-10 scale.
-    enrich_crenup_total: raw.enrich_crenup_total ??
-      (raw.enrich_crenup_labels ? raw.enrich_crenup_labels.length - 1 : 0),
-    enrich_crenup_labels: raw.enrich_crenup_labels ?? [],
-    // No invented fallback: absent means the payload predates the field, and
-    // defaulting to "missing" would claim a fact we did not read.
-    enrich_crenup_blocked: raw.enrich_crenup_blocked ?? null,
     // Same posture: absent stays absent so the strip knows to fall back to
     // the high-water, rather than a fabricated empty map reading as "nothing
     // has run yet".
@@ -239,7 +190,9 @@ export async function listPlacesBatch(
  * Every place on Mesita, sorted by name — Manage Single's empty search.
  * Loops listPlacesBatch until `next` is null, so the state filters cover
  * every place (MESITA-3595). `total` rides beside the rows, so a run that
- * stops short can say so.
+ * stops short can say so. Any failed batch is an error: a partial catalogue
+ * would read the missing places as not on Mesita (Single Place's page sets
+ * maxDuration for the whole loop).
  */
 export async function listAllPlaces(): Promise<
   Result<{ places: PlaceHit[]; total: number }>
@@ -341,16 +294,6 @@ export async function updatePlaceGoogle(placeId: string): Promise<Result<true>> 
   return { ok: true, data: true };
 }
 
-export async function updatePlacesGoogle(placeIds: string[]): Promise<Result<true>> {
-  const ids = placeIds.map((id) => id.trim()).filter(Boolean);
-  if (ids.length === 0) return { ok: false, error: "Missing placeId" };
-  for (const id of ids) {
-    const one = await updatePlaceGoogle(id);
-    if (!one.ok) return one;
-  }
-  return { ok: true, data: true };
-}
-
 // ── Name searches (Single Place › Find, MESITA-2116 · MESITA-2124) ───────
 
 /** One row as admin-places-suggest ships it, in any mode. `placeId` is
@@ -360,7 +303,7 @@ export type SuggestHit = {
   placeId: string;
   mainText: string;
   secondaryText: string;
-  state: "not_in_mesita" | "web_listed" | "verified_partner_other" | "verified_partner_self";
+  state: "not_in_mesita" | "web_listed";
   mesitaId?: string;
 };
 

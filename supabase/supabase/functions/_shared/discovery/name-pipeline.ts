@@ -78,11 +78,8 @@ export type SuggestPlacesMode = "fast" | "deep";
 /** Word's two entities: a place, or a region/city from Autocomplete. */
 export type LaneKind = "place" | "location";
 
-type PredictionState =
-  | "not_in_mesita"
-  | "web_listed"
-  | "verified_partner_other"
-  | "verified_partner_self";
+/** The two states a lane row carries: Google-only, or on Mesita. */
+type PredictionState = "not_in_mesita" | "web_listed";
 
 export type LaneItem = {
   placeId: string;

@@ -13,24 +13,16 @@ import { parseGooglePlaceIds } from "./google-place-ids";
 import type { CrenupAction } from "./pipeline";
 import { IdListField } from "./IdListField";
 import { StateIcon, type BatchRowState } from "./StateIcon";
+import { rowsAfterThrow, type BatchRow, type Recheck, type RecheckResult } from "./batch-throw";
 
-type Row = {
-  state: BatchRowState;
-  name?: string;
-  detail?: string;
-  error?: string;
-  placeId?: string;
-  alreadyExisted?: boolean;
-};
+type Row = BatchRow;
 
-type Found = { placeId: string; name: string; listed: boolean };
+type Found = Recheck;
 
 // Every Google Place ID in the box resolved to its Mesita place with ONE
 // search call — the EF takes the box's whole 250. An ID missing from the
 // map is not on Mesita.
-async function resolveMesitaIds(
-  googleIds: string[],
-): Promise<{ ok: true; found: Map<string, Found> } | { ok: false; error: string }> {
+async function resolveMesitaIds(googleIds: string[]): Promise<RecheckResult> {
   const r = await searchPlacesByGoogleIds(googleIds);
   if (!r.ok) return { ok: false, error: r.error };
   const found = new Map<string, Found>();
@@ -40,6 +32,8 @@ async function resolveMesitaIds(
       placeId: hit.id,
       name: hit.name || hit.google_name || "",
       listed: hit.listed,
+      state: hit.state,
+      enriching: hit.enriching,
     });
   }
   return { ok: true, found };
@@ -103,6 +97,9 @@ function places(n: number): string {
 
 /** The confirm a paid or visibility write needs before it runs, or null. */
 export function confirmFor(action: CrenupAction, n: number): string | null {
+  if (action === "create") {
+    return `Create ${places(n)}? Each create is a paid Google and OpenAI call.`;
+  }
   if (action === "enrich") {
     return `Deep Enrich: up to ${n} paid run${n === 1 ? "" : "s"}. Places with an owner are refused.`;
   }
@@ -146,12 +143,19 @@ export function WriteBox({
   const [ranIds, setRanIds] = useState<string[]>([]);
   const [running, setRunning] = useState<CrenupAction | null>(null);
   const [lastRun, setLastRun] = useState<CrenupAction | null>(null);
+  const [copyNote, setCopyNote] = useState<string | null>(null);
   const busy = running !== null || locked;
 
   const count = (pred: (s: BatchRowState | undefined) => boolean) =>
     ranIds.filter((id) => pred(results[id]?.state)).length;
   const done = count(
-    (s) => s === "ok" || s === "existed" || s === "enriching" || s === "refused" || s === "error",
+    (s) =>
+      s === "ok" ||
+      s === "existed" ||
+      s === "enriching" ||
+      s === "refused" ||
+      s === "error" ||
+      s === "unknown",
   );
   const created = count((s) => s === "ok");
   const existed = count((s) => s === "existed");
@@ -159,6 +163,7 @@ export function WriteBox({
   const skipped = count((s) => s === "refused");
   const written = count((s) => s === "ok" || s === "existed");
   const failed = count((s) => s === "error");
+  const unknown = count((s) => s === "unknown");
 
   async function run(action: CrenupAction) {
     if (busy || placeIds.length === 0) return;
@@ -176,35 +181,53 @@ export function WriteBox({
       if (!ok) return;
       if (n > DELETE_TYPE_OVER) {
         const typed = window.prompt(`Type ${n} to delete ${n} places`);
-        if (typed === null || parseInt(typed.trim(), 10) !== n) return;
+        if (typed === null || typed.trim() !== String(n)) return;
       }
     }
     const ids = [...placeIds];
     setRunning(action);
     setLastRun(action);
     setRanIds(ids);
+    setCopyNote(null);
     onRunStart();
     setResults(Object.fromEntries(ids.map((id) => [id, { state: "pending" as const }])));
     try {
       if (action === "create") await runCreate(ids, setResults);
       else await runOnMesita(ids, action, setResults);
     } catch (err) {
+      // A throw lost the answer, not the writes: nothing reads failed until
+      // a fresh lookup says what landed (batch-throw.ts).
       const error = err instanceof Error ? err.message : "Unexpected error";
-      setResults(
-        Object.fromEntries(ids.map((id) => [id, { state: "error" as const, error }])),
+      setResults(rowsAfterThrow(action, ids, error, null));
+      const recheck = await resolveMesitaIds(ids).catch(
+        (e: unknown): RecheckResult => ({
+          ok: false,
+          error: e instanceof Error ? e.message : "Unexpected error",
+        }),
       );
+      setResults(rowsAfterThrow(action, ids, error, recheck));
     }
     setRunning(null);
     onRunEnd(action);
   }
 
-  function copyIds(state: BatchRowState) {
+  // Copies only the rows that FAILED: an unknown row is left out, since
+  // re-sending it could repeat a write that landed.
+  async function copyIds(state: BatchRowState) {
     const ids = ranIds.filter((id) => results[id]?.state === state);
-    void navigator.clipboard.writeText(ids.join("\n"));
+    try {
+      await navigator.clipboard.writeText(ids.join("\n"));
+      setCopyNote("Copied");
+      setTimeout(() => setCopyNote((c) => (c === "Copied" ? null : c)), 1500);
+    } catch {
+      setCopyNote("Could not copy: the browser refused the clipboard");
+    }
   }
 
+  const unknownNote = unknown > 0 ? ` · ${unknown} unknown, check before retrying` : "";
+
   const summary =
-    lastRun === "create"
+    (lastRun === "create"
       ? `${created} created · ${existed} already on Mesita · ${failed} failed`
       : lastRun === "enrich"
         ? `${enriching} started · ${skipped} skipped (owner or already enriching) · ${failed} failed`
@@ -214,7 +237,7 @@ export function WriteBox({
             ? `${written} disabled · ${failed} failed`
             : lastRun === "google-update" || lastRun === "reviews-update"
               ? `${written} refreshed · ${failed} failed`
-              : `${written} deleted · ${failed} failed`;
+              : `${written} deleted · ${failed} failed`) + unknownNote;
 
   // Buttons sit in labelled groups when the box has more than one group
   // (Mesita Edit: Refresh, Visibility); a one-button box is just the button.
@@ -283,9 +306,14 @@ export function WriteBox({
               </span>
             ) : null}
             {failed > 0 && !running ? (
-              <Button tone="ghost" size="sm" onClick={() => copyIds("error")}>
-                Copy failed IDs
+              <Button tone="ghost" size="sm" onClick={() => void copyIds("error")}>
+                {copyNote === "Copied" ? "Copied" : "Copy failed IDs"}
               </Button>
+            ) : null}
+            {copyNote && copyNote !== "Copied" ? (
+              <span className="text-destructive type-label" role="alert">
+                {copyNote}
+              </span>
             ) : null}
           </div>
         ) : null}
