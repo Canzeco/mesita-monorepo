@@ -532,7 +532,6 @@ export async function payCard(signal?: AbortSignal): Promise<PayCard | null> {
             last4: z.string().catch(""),
             exp_month: z.number().catch(0),
             exp_year: z.number().catch(0),
-            in_use: z.boolean().catch(false),
           }),
         )
         .catch([]),
@@ -540,7 +539,7 @@ export async function payCard(signal?: AbortSignal): Promise<PayCard | null> {
     { signal },
   ).then((answer) => {
     const live = answer.cards.filter((card) => !cardExpired(card));
-    const id = defaultCardId(live.map((c) => ({ id: c.id, inUse: c.in_use })), remembered);
+    const id = defaultCardId(live, remembered);
     const card = live.find((c) => c.id === id);
     return card ? { id: card.id, brand: card.brand, last4: card.last4 } : null;
   });

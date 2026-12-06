@@ -56,7 +56,7 @@
 //               from money_config.checkout_copy (defaults where none is saved),
 //             outcome?: "credited" | "already_paid" | "pending" | "expired" | "mismatch" | "none",
 //             settling?: true, pending_purchases?: [purchase ids],
-//             cards?: [{ id, brand, last4, exp_month, exp_year, in_use }] | null,
+//             cards?: [{ id, brand, last4, exp_month, exp_year }] | null,
 //             pay_method?: card|apple_pay|google_pay|null (with_cards only,
 //               MESITA-4526: the default the Wallet header shows) }
 

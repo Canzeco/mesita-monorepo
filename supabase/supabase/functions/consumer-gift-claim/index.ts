@@ -29,7 +29,7 @@ import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 serveJson("consumer-gift-claim", async (req) => {
   const ctx = await requireConsumerRequest(req, { signIn: "Sign in to take this credit" });
   if (ctx instanceof Response) return ctx;
-  const { admin, user } = ctx;
+  const { admin, user, env } = ctx;
   const userId = user.id;
 
   const bodyRes = await readJson<Record<string, unknown>>(req);
@@ -38,5 +38,5 @@ serveJson("consumer-gift-claim", async (req) => {
   const token = bodyRes.body.token;
   if (!isGiftToken(token)) return json({ ok: false, error: "token must be a credit link's key" }, 400);
 
-  return await claimCredit(admin, userId, { token, look: bodyRes.body.look === true, livemode });
+  return await claimCredit(admin, env, userId, { token, look: bodyRes.body.look === true, livemode });
 });

@@ -50,6 +50,9 @@ export const MONEY_CODES = [
   "locked",
   "taken",
   "gone",
+  // Sending credit at a place that is no longer there (MESITA-6198): its own
+  // refusal, not the link's "gone"
+  "place_gone",
   // Stripe
   "checkout_failed",
   "bad_signature",

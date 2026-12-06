@@ -236,6 +236,7 @@
       "too_many_open": "You have {{max}} links waiting here. Take one back first.",
       "taken": "That link was already sent.",
       "gone": "That link isn't here.",
+      "place_gone": "That place isn't here.",
       "claimed": "Someone already took this credit.",
       "taken_back": "Your friend took this credit back.",
       "own_gift": "This is your own link. Send it to a friend.",
@@ -332,7 +333,6 @@
     "cardRefusal": {
       "sign_in": "Sign in to save a card.",
       "too_many": "You can save up to {{max}} cards. Remove one to add another.",
-      "in_use": "This card pays your Premier plan. Change it there first.",
       "not_found": "That card is already gone.",
       "setup_failed": "Couldn't open the card form. Try again.",
       "payments_unavailable": "Cards aren't available right now.",
@@ -1376,7 +1376,6 @@
       "addAgain": "You can add it again any time.",
       "expired": "Expired",
       "expires": "Expires {{date}}",
-      "expiresPremier": "Expires {{date}} · Pays your Premier plan",
       "notOnAccount": "This card is not on your account.",
       "cardFailed": "Couldn't load your card.",
       "opening": "Opening your card…",

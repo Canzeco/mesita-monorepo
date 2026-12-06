@@ -40,6 +40,9 @@ export async function expressPaySetup(
   }
   // No account that can charge: refused before any Stripe call.
   if (!account || !account.charges_enabled || account.livemode !== livemode) return no("no_account");
+  // The wallet sheet is drawn for the account's own country; one Stripe has
+  // not told us yet is not guessed (it was Mexico), the button just waits.
+  if (!account.account_country) return no("no_account");
 
   const key = paymentsStripeKey();
   const publishableKey = paymentsPublishableKey(livemode);
@@ -61,7 +64,7 @@ export async function expressPaySetup(
   // MESITA-5551: the offer's own lines, the stored prices.
   const lines = offer.catalog;
   const totalCents = units.reduce((sum, k) => sum + lines[k].price_cents, 0);
-  const country = (account.account_country ?? "MX").toUpperCase();
+  const country = account.account_country.toUpperCase();
   return json({
     ok: true,
     available: true,

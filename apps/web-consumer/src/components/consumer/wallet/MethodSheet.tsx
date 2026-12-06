@@ -28,9 +28,8 @@ export function CardBody({ card, onRemove }: { card: SavedCard; onRemove?: (card
       </div>
       <div className="mt-4 flex flex-col gap-3 text-sm leading-relaxed">
         <p>Saved on your Mesita account. Stripe keeps the card number; Mesita only sees the last four digits.</p>
-        {card.in_use ? <p data-card-in-use>This card pays your Premier plan. To remove it, change the plan&apos;s card first.</p> : null}
       </div>
-      {card.in_use || !onRemove ? null : (
+      {!onRemove ? null : (
         <button
           type="button"
           disabled={busy}

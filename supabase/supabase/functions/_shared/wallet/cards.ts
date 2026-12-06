@@ -11,9 +11,9 @@
 // never sees the number). The list and the remove read Stripe itself: no
 // card row is stored in Postgres.
 //
-// A card a live Premier pledge renewed with was "in use" (remove refused it).
 // Nothing renews on a saved card since MESITA-5423 (a place is never billed),
-// so every read passes NO_CARD_IN_USE and `in_use` stays false on the wire.
+// so no card is ever "in use": a remove refuses only a card that is not the
+// caller's.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { readCustomer } from "../premier/boost.ts";
@@ -26,8 +26,6 @@ export type SavedCard = {
   last4: string;
   exp_month: number;
   exp_year: number;
-  /** A live Premier pledge renews with it: Remove is refused. */
-  in_use: boolean;
 };
 
 /** How many cards one guest may save: three (Pato, 2026-11-21, MESITA-4590,
@@ -41,7 +39,7 @@ export const MAX_CARDS = 3;
  *  removes every one. */
 const LIST_LIMIT = 10;
 
-export function cardOf(pm: Record<string, unknown>, inUse: ReadonlySet<string>): SavedCard | null {
+export function cardOf(pm: Record<string, unknown>): SavedCard | null {
   const id = typeof pm.id === "string" ? pm.id : null;
   const card = (pm.card ?? null) as Record<string, unknown> | null;
   if (!id || !card) return null;
@@ -51,13 +49,12 @@ export function cardOf(pm: Record<string, unknown>, inUse: ReadonlySet<string>):
     last4: typeof card.last4 === "string" ? card.last4 : "",
     exp_month: Number(card.exp_month) || 0,
     exp_year: Number(card.exp_year) || 0,
-    in_use: inUse.has(id),
   };
 }
 
 /** The guest's cards on their platform customer, newest first (Stripe's
  *  order). A customer Stripe no longer knows reads as no cards. */
-export async function listCards(stripe: StripeCall, customer: string, inUse: ReadonlySet<string>): Promise<SavedCard[]> {
+export async function listCards(stripe: StripeCall, customer: string): Promise<SavedCard[]> {
   let res: Record<string, unknown>;
   try {
     res = await stripe("GET", `customers/${encodeURIComponent(customer)}/payment_methods`, {
@@ -69,7 +66,7 @@ export async function listCards(stripe: StripeCall, customer: string, inUse: Rea
     throw err;
   }
   const data = Array.isArray(res.data) ? (res.data as Record<string, unknown>[]) : [];
-  return data.map((pm) => cardOf(pm, inUse)).filter((c): c is SavedCard => c !== null);
+  return data.map((pm) => cardOf(pm)).filter((c): c is SavedCard => c !== null);
 }
 
 /** The guest's default way to pay (MESITA-4502 column, read since
@@ -93,9 +90,6 @@ export async function readPayMethod(admin: SupabaseClient, consumerId: string): 
   return payMethodOf((data as { pay_method?: unknown } | null)?.pay_method);
 }
 
-/** No saved card is in use: nothing renews on one since MESITA-5423. */
-export const NO_CARD_IN_USE: ReadonlySet<string> = new Set();
-
 /** The guest's saved cards for the Wallet's one read (MESITA-3814,
  *  consumer-wallet-get `with_cards`): [] with no customer yet, null when
  *  Stripe is off or failed (the Wallet says the cards couldn't load and
@@ -106,7 +100,7 @@ export async function readSavedCards(admin: SupabaseClient, consumerId: string, 
     if (!customer) return [];
     const key = paymentsStripeKey();
     if (!key) return null;
-    return await listCards(stripeClient(key), customer, NO_CARD_IN_USE);
+    return await listCards(stripeClient(key), customer);
   } catch (err) {
     console.error("[readSavedCards]", JSON.stringify({ error: errorMessage(err) }));
     return null;
@@ -133,22 +127,14 @@ export function cardSetupIntentParams(args: { customer: string; consumerId: stri
   };
 }
 
-export type RemoveRefusal = { ok: false; status: number; code: "not_found" | "in_use"; error: string };
+export type RemoveRefusal = { ok: false; status: number; code: "not_found"; error: string };
 
 /** Whether a remove may detach this card: it must be on the caller's own
- *  customer (a payment method id from the browser is never trusted) and no
- *  live Premier pledge may renew with it. */
-export function removeCheck(
-  pm: Record<string, unknown> | null,
-  customer: string | null,
-  inUse: ReadonlySet<string>,
-): { ok: true } | RemoveRefusal {
+ *  customer (a payment method id from the browser is never trusted). */
+export function removeCheck(pm: Record<string, unknown> | null, customer: string | null): { ok: true } | RemoveRefusal {
   const owner = pm ? (typeof pm.customer === "string" ? pm.customer : (pm.customer as { id?: string } | null)?.id ?? null) : null;
   if (!pm || !customer || owner !== customer) {
     return { ok: false, status: 404, code: "not_found", error: "That card is not saved on your account" };
-  }
-  if (inUse.has(String(pm.id))) {
-    return { ok: false, status: 409, code: "in_use", error: "This card pays your Premier plan. Change it there first." };
   }
   return { ok: true };
 }

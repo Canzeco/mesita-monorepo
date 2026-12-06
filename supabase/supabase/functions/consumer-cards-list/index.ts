@@ -6,7 +6,7 @@
 //
 // Body: {}
 // Response: { ok: true, test_mode, cards: [{ id, brand, last4, exp_month,
-//             exp_year, in_use }], pay_method: card|apple_pay|google_pay|null }
+//             exp_year }], pay_method: card|apple_pay|google_pay|null }
 //   pay_method (MESITA-4526): the guest's default way to pay; checkout
 //   preselects a stored Apple Pay / Google Pay from it.
 //   401 sign_in · 503 (Stripe not configured) · 502 cards_failed
@@ -15,7 +15,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { readCustomer } from "../_shared/premier/boost.ts";
-import { listCards, NO_CARD_IN_USE, readPayMethod } from "../_shared/wallet/cards.ts";
+import { listCards, readPayMethod } from "../_shared/wallet/cards.ts";
 import { errorMessage } from "../_shared/core/errors.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 
@@ -32,7 +32,7 @@ serveJson("consumer-cards-list", async (req) => {
   const key = paymentsStripeKey();
   if (!key) return json({ ok: false, error: "Cards are not available right now" }, 503);
   try {
-    const cards = await listCards(stripeClient(key), customer, NO_CARD_IN_USE);
+    const cards = await listCards(stripeClient(key), customer);
     return json({ ok: true, test_mode: !livemode, cards, pay_method: await payMethodRead });
   } catch (err) {
     console.error("[consumer-cards-list]", JSON.stringify({ error: errorMessage(err) }));

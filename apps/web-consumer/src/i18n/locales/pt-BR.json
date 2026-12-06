@@ -236,6 +236,7 @@
       "too_many_open": "Você tem {{max}} links esperando aqui. Recupere um primeiro.",
       "taken": "Esse link já foi enviado.",
       "gone": "Esse link não está aqui.",
+      "place_gone": "Esse lugar não está mais aqui.",
       "claimed": "Alguém já pegou este crédito.",
       "taken_back": "Seu amigo pegou este crédito de volta.",
       "own_gift": "Este é o seu próprio link. Envie para um amigo.",
@@ -332,7 +333,6 @@
     "cardRefusal": {
       "sign_in": "Entre para salvar um cartão.",
       "too_many": "Você pode salvar até {{max}} cartões. Remova um para adicionar outro.",
-      "in_use": "Este cartão paga seu plano Premier. Troque-o lá primeiro.",
       "not_found": "Esse cartão já não está aqui.",
       "setup_failed": "Não foi possível abrir o formulário do cartão. Tente de novo.",
       "payments_unavailable": "Os cartões não estão disponíveis agora.",
@@ -1392,7 +1392,6 @@
       "addAgain": "Você pode adicioná-lo de novo quando quiser.",
       "expired": "Expired",
       "expires": "Vence {{date}}",
-      "expiresPremier": "Vence {{date}} · Paga seu plano Premier",
       "notOnAccount": "Este cartão não está na sua conta.",
       "cardFailed": "Não conseguimos carregar seu cartão.",
       "opening": "Abrindo seu cartão…",

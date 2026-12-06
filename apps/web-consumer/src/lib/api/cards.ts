@@ -14,8 +14,6 @@ export type SavedCard = {
   last4: string;
   exp_month: number;
   exp_year: number;
-  /** A Premier plan renews with it: Remove is refused. */
-  in_use: boolean;
 };
 
 /** How many cards a guest may save: three since MESITA-4590 (one under
@@ -92,7 +90,6 @@ export function expiryLabel(c: Pick<SavedCard, "exp_month" | "exp_year">): strin
  *  the moment it is read (MESITA-5954). */
 export const CARD_REFUSAL: Record<string, string> = sayMap("pay.cardRefusal", [
   "sign_in",
-  "in_use",
   "not_found",
   "setup_failed",
   "payments_unavailable",

@@ -15,7 +15,7 @@ import { runInBackground } from "../core/background.ts";
 import { sendCreditArrivedPush } from "./credit-push.ts";
 import { readCheckoutSession } from "./checkout-session.ts";
 import { VOUCHER_CATALOG } from "./money.ts";
-import { purchaseStore, settlePurchaseByPaymentIntent } from "./purchase-pi.ts";
+import { purchaseStore, recheckLimitAfterCredit, settlePurchaseByPaymentIntent } from "./purchase-pi.ts";
 import { expireOpenPurchase } from "./purchases.ts";
 import type { MoneyVoucherKey } from "./money-state.ts";
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
@@ -174,6 +174,7 @@ export async function settlePurchase(
   await tellPlace(admin, "voucher", purchase.id);
   // MESITA-5757: the guest's phone hears that the credit arrived.
   runInBackground(sendCreditArrivedPush(admin, res));
+  await recheckLimitAfterCredit(admin, purchase.id);
   return "credited";
 }
 

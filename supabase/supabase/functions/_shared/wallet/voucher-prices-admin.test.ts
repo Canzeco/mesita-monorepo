@@ -8,7 +8,6 @@ import { adminVoucherPrices } from "./voucher-prices-admin.ts";
 import { VOUCHER_PRICE_CENTS, VOUCHER_PRICE_MAX_CENTS } from "./money.ts";
 
 const SEED_ROW = {
-  welcome_bps: 0,
   returning_bps: 500,
   welcome_bonus_bps: 5000,
   small_bonus_bps: 1000,

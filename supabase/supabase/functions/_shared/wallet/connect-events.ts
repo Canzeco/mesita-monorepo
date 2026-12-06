@@ -66,7 +66,7 @@ import { tellPlace } from "../business/place-live.ts";
 import { runInBackground } from "../core/background.ts";
 import { sendCreditArrivedPush } from "./credit-push.ts";
 import { snapshotFromStripe, updateAccountByStripeId } from "../business/payments.ts";
-import { correctFeeMark, purchasesByPaymentIntent, purchaseStore, recordPayWith, spreadGone } from "./purchase-pi.ts";
+import { correctFeeMark, purchasesByPaymentIntent, purchaseStore, recheckLimitAfterCredit, recordPayWith, spreadGone } from "./purchase-pi.ts";
 import { expireOpenPurchase, flagPurchaseDispute } from "./purchases.ts";
 import { registerAndStamp } from "../business/pm-domains.ts";
 import { releasePayment, settlePaidPayment } from "../bills/settle-payment.ts";
@@ -76,7 +76,6 @@ import { fromStripeAmount } from "./money.ts";
 import { recordStripeFee, stripeFeeStore } from "./stripe-fee.ts";
 import { type FeeLedgerRow, recordFeeReturned } from "./fee.ts";
 import { availableAtFor, type CreditPart } from "./wallet.ts";
-import { recheckLimitAtSettle } from "./vouchers.ts";
 import { errorMessage } from "../core/errors.ts";
 import { applyPartnerAccountUpdate, partnerByAccount, type PartnerRow } from "../partners/connect.ts";
 
@@ -578,6 +577,8 @@ async function dispatch(
         await tellPlace(admin, "voucher", row.id);
         // MESITA-5757: the guest's phone hears that the credit arrived.
         runInBackground(sendCreditArrivedPush(admin, res));
+        // MESITA-5134: the Credits Limit again, as on every credit path.
+        await recheckLimitAfterCredit(admin, row.id);
       }
       // MESITA-5603: Stripe's own fee on the charge, by the one writer.
       if (pi) await recordStripeFee(stripeFeeStore(admin), deps.stripe, { paymentIntent: pi, account: event.account as string });
@@ -763,14 +764,18 @@ async function dispatch(
 
     case "account.updated": {
       // Stripe does not order delivery: an older event than the last one
-      // applied is acknowledged and ignored.
+      // applied is acknowledged and ignored. Two events in the same second
+      // cannot be ordered by `created`, so on a tie the account is read from
+      // Stripe now and that snapshot applied (as partnerEvent does).
       const created = event.created ?? 0;
-      if (acct.last_event_created !== null && created <= acct.last_event_created) {
+      const tied = acct.last_event_created !== null && created === acct.last_event_created;
+      if (acct.last_event_created !== null && created < acct.last_event_created) {
         console.log("[connect-events] account_stale", tag);
         return { status: 200, body: { ok: true, ignored: "stale_account_event" } };
       }
+      const account = tied ? await deps.stripe("GET", `accounts/${event.account as string}`) : obj;
       // livemode is the key's universe, never the event's: the row keeps it.
-      const { livemode: _mode, ...snapshot } = snapshotFromStripe(obj, deps.livemode);
+      const { livemode: _mode, ...snapshot } = snapshotFromStripe(account, deps.livemode);
       const { error } = await updateAccountByStripeId(admin, event.account as string, { ...snapshot, last_event_created: created, updated_at: new Date().toISOString() });
       if (error) throw new Error(`account_update: ${error.message}`);
       // MESITA-4384: an account that can charge gets mesita.ai as an Apple
@@ -845,9 +850,6 @@ async function voucherIntent(
     if (row.pay_source === "express") await recordPayWith(store, stripe, { leadId: row.id, account: event.account as string, pi: obj });
     // MESITA-5603: Stripe's own fee on the charge, by the one writer.
     await recordStripeFee(stripeFeeStore(admin), stripe, { paymentIntent: piId, account: event.account as string });
-    // MESITA-5134: the Credits Limit again at settlement. Over it, the
-    // payment is kept (the guest paid) and logged; the next sale is refused.
-    if (outcome === "credited") await recheckLimitAtSettle(admin, row.id);
     return { status: 200, body: { ok: true, purchase_id: row.id, outcome, ...basket } };
   }
   await store.release(row.id, "pi_canceled");

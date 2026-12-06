@@ -215,7 +215,6 @@ export function PaymentMethodsPage() {
 
 function cardLine(t: TFunction, card: SavedCard, expired: boolean): string {
   if (expired) return t("me.methods.expired");
-  if (card.in_use) return t("me.methods.expiresPremier", { date: expiryLabel(card) });
   return t("me.methods.expires", { date: expiryLabel(card) });
 }
 

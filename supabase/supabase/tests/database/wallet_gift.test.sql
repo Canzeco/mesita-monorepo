@@ -9,7 +9,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(31);
+select plan(32);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a3292'),
@@ -36,7 +36,7 @@ end $$;
 -- ━━━ Access ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 select ok(
-  not has_function_privilege('authenticated', 'public.wallet_send_credit(uuid, uuid, integer, text, boolean, uuid, text, integer, text, text)', 'EXECUTE')
+  not has_function_privilege('authenticated', 'public.wallet_send_credit(uuid, uuid, integer, text, boolean, uuid, text, integer, text)', 'EXECUTE')
     and not has_function_privilege('anon', 'public.wallet_claim_gift(text, uuid, boolean)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.wallet_claim_gift(text, uuid, boolean)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.wallet_take_back_gift(uuid, uuid)', 'EXECUTE'),
@@ -182,21 +182,13 @@ select is(
   'a taken-back link gives nothing'
 );
 
--- ━━━ Taking it by code (MESITA-3737) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+-- ━━━ Taking it by its key ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 create temp table coded as
   select wallet_send_credit('00000000-0000-4000-8000-0000000a3292', '00000000-0000-4000-8000-000000013292', 3000, 'mxn', false,
-                            '00000000-0000-4000-8000-00000000a003', repeat('e', 64), 10, repeat('1', 64)) as r;
+                            '00000000-0000-4000-8000-00000000a003', repeat('e', 64), 10) as r;
 
-select is((select r ->> 'outcome' from coded), 'sent', 'A sends MX$30 with a code');
-
-select throws_ok(
-  $$select wallet_send_credit('00000000-0000-4000-8000-0000000a3292', '00000000-0000-4000-8000-000000013292', 1000, 'mxn', false,
-                              '00000000-0000-4000-8000-00000000a004', repeat('9', 64), 10, repeat('1', 64))$$,
-  '23505',
-  null,
-  'a code is never issued twice'
-);
+select is((select r ->> 'outcome' from coded), 'sent', 'A sends MX$30');
 
 -- MESITA-5347: the code door (wallet_claim_gift_code) is dropped; a gift is
 -- a link only (MESITA-4223).
@@ -227,22 +219,45 @@ select is(
   'a link sent without a sealed key keeps none'
 );
 
-select ok(
-  (wallet_gift_link_guard('c:test-4390', 2) ->> 'ok')::boolean and (wallet_gift_link_guard('c:test-4390', 2, true) ->> 'ok')::boolean
-    and (wallet_gift_link_guard('c:test-4390', 2) ->> 'ok')::boolean,
-  'one wrong key leaves the bucket under a cap of two'
+-- MESITA-6198: one call counts the attempt and checks the cap, before the lookup.
+create temp table guard_calls (n integer, ok boolean);
+insert into guard_calls values (1, (wallet_gift_link_guard('c:test-4390', 2, true) ->> 'ok')::boolean);
+insert into guard_calls values (2, (wallet_gift_link_guard('c:test-4390', 2, true) ->> 'ok')::boolean);
+insert into guard_calls values (3, (wallet_gift_link_guard('c:test-4390', 2, true) ->> 'ok')::boolean);
+
+select is(
+  (select string_agg(ok::text, ',' order by n) from guard_calls),
+  'true,true,false',
+  'a cap of two lets two attempts through and refuses the third'
+);
+
+-- A real link gives its attempt back; another bucket is untouched.
+select is(
+  (wallet_gift_link_guard('c:test-4390', 2, false, true) ->> 'code'),
+  'cleared',
+  'a real link gives its attempt back'
+);
+
+insert into guard_calls values (4, (wallet_gift_link_guard('c:test-4390', 2, true) ->> 'ok')::boolean);
+insert into guard_calls values (5, (wallet_gift_link_guard('c:test-4390', 2, true) ->> 'ok')::boolean);
+insert into guard_calls values (6, (wallet_gift_link_guard('c:other-4390', 2, true) ->> 'ok')::boolean);
+
+select is(
+  (select string_agg(ok::text, ',' order by n) from guard_calls where n >= 4),
+  'true,false,true',
+  'the freed attempt is usable once, the bucket then closes, and only that bucket'
+);
+
+select is(
+  (select count(*)::integer from wallet_gift_link_misses where bucket = 'c:test-4390'),
+  2,
+  'a refused attempt is not counted'
 );
 
 select ok(
-  (wallet_gift_link_guard('c:test-4390', 2, true) ->> 'ok')::boolean and not (wallet_gift_link_guard('c:test-4390', 2) ->> 'ok')::boolean
-    and (wallet_gift_link_guard('c:other-4390', 2) ->> 'ok')::boolean,
-  'two wrong keys close that bucket, and only that bucket'
-);
-
-select ok(
-  not has_function_privilege('authenticated', 'public.wallet_gift_link_guard(text, integer, boolean)', 'EXECUTE')
+  not has_function_privilege('authenticated', 'public.wallet_gift_link_guard(text, integer, boolean, boolean)', 'EXECUTE')
     and not has_table_privilege('authenticated', 'public.wallet_gift_link_misses', 'SELECT')
-    and not has_function_privilege('authenticated', 'public.wallet_send_credit(uuid, uuid, integer, text, boolean, uuid, text, integer, text, text)', 'EXECUTE'),
+    and not has_function_privilege('authenticated', 'public.wallet_send_credit(uuid, uuid, integer, text, boolean, uuid, text, integer, text)', 'EXECUTE'),
   'client roles cannot call the guard, read the misses or send directly'
 );
 
