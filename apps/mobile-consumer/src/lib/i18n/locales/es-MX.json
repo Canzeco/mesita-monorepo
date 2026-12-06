@@ -794,6 +794,17 @@
         "unresolved": "<place>{{place}}</place> aún no confirma tu mesa.",
         "place_cancelled": "<place>{{place}}</place> canceló tu mesa.",
         "other": "<place>{{place}}</place> actualizó tu reservación."
+      },
+      "outcomeUnnamed": {
+        "made": "El lugar está recibiendo tu solicitud de mesa.",
+        "confirmed": "El lugar confirmó tu mesa.",
+        "declined": "El lugar no pudo darte la mesa.",
+        "counter_offer": "El lugar te ofreció otro horario.",
+        "change_proposed": "El lugar pidió cambiar tu mesa.",
+        "unreachable": "El lugar no contestó cuando Mesita llamó.",
+        "unresolved": "El lugar aún no confirma tu mesa.",
+        "place_cancelled": "El lugar canceló tu mesa.",
+        "other": "El lugar actualizó tu reservación."
       }
     }
   },

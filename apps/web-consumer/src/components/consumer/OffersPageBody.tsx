@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import {
   readyClock,
+  SizedImg,
   VouchersPane,
   type PlaceActions,
   type VoucherBasketItem,
@@ -196,8 +197,7 @@ export function OffersPageBody({ place: fetched }: { place: PlaceDetail }) {
             <ChevronLeft className="h-6 w-6" strokeWidth={2.25} />
           </button>
           {place.profilePhoto ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={place.profilePhoto} alt="" className="bg-paper/10 h-8 w-12 shrink-0 rounded-md object-cover max-[359px]:hidden" />
+            <SizedImg src={place.profilePhoto} size="thumb" alt="" className="bg-paper/10 h-8 w-12 shrink-0 rounded-md object-cover max-[359px]:hidden" />
           ) : null}
           <div
             className="min-w-0 flex-1"
