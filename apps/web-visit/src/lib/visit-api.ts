@@ -43,53 +43,24 @@ export type Proof = {
 };
 
 /** A refusal. `invalid` means the server read the token and refused it (no
- *  such proof); anything else is a failure to check, which staff retry. */
+ *  such proof); anything else is a failure to check, which staff retry. The
+ *  page words it from its own catalog. */
 export class VisitError extends Error {
   constructor(
-    message: string,
     readonly code: string | null,
     readonly invalid: boolean,
   ) {
-    super(message);
+    super(invalid ? "invalid" : "failed");
   }
 }
 
-/** What a refusal says, per page. */
-type Words = { invalid: string; failed: string };
-const PROOF_WORDS: Words = {
-  invalid: "This proof is not valid. Ask the guest to show it again.",
-  failed: "Couldn't check this proof. Try again.",
-};
-/** A page older than the server it talks to (the 409 `reload` answer). */
-const RELOAD_WORDS = "This page changed. Reload it.";
-
-async function call<T>(name: string, body: Record<string, unknown>, words: Words = PROOF_WORDS): Promise<T> {
-  let res: Response;
-  try {
-    res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/${name}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "",
-      },
-      body: JSON.stringify(body),
-    });
-  } catch {
-    throw new VisitError(words.failed, null, false);
-  }
-  const data = (await res.json().catch(() => null)) as ({ ok?: boolean; error?: string; code?: string } & T) | null;
-  if (data?.ok) return data;
-  const code = data?.code ?? null;
-  // `reload` first (MESITA-4264): the server changed under this page, which
-  // is never "this QR is not valid", whatever the status says.
-  if (code === "reload") throw new VisitError(RELOAD_WORDS, code, false);
+async function call<T>(name: string, body: Record<string, unknown>): Promise<T> {
+  const { res, data } = await post(name, body);
+  if (res === null) throw new VisitError(null, false);
+  if (data?.ok) return data as T;
+  const code = typeof data?.code === "string" ? data.code : null;
   // 404 gone and 400 (not a token) both mean this QR is no proof.
-  const invalid = code === "gone" || res.status === 400 || res.status === 404;
-  throw new VisitError(
-    invalid ? words.invalid : words.failed,
-    code,
-    invalid,
-  );
+  throw new VisitError(code, code === "gone" || res.status === 400 || res.status === 404);
 }
 
 export function getProof(token: string): Promise<Proof> {
@@ -100,14 +71,16 @@ export function markProofSeen(token: string): Promise<{ seen_at: string; already
   return call<{ seen_at: string; already?: boolean }>("service-proof-seen-mark", { token });
 }
 
-/** One Edge Function call, for this file and bill-api.ts. */
-/** `keepalive` (MESITA-5940) lets a call made as the page leaves the screen
+/** One Edge Function call, for this file and bill-api.ts. It gives up after
+ *  8 seconds (MESITA-6141), so a hung read ends as a failed one (`res` null)
+ *  and never stalls a loop. `keepalive` (MESITA-5940) lets a call made as the page leaves the screen
  *  outlive it. */
 export async function post(name: string, body: Record<string, unknown>, opts: { keepalive?: boolean } = {}): Promise<{ res: Response | null; data: Record<string, unknown> | null }> {
   try {
     const res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/${name}`, {
       method: "POST",
       keepalive: opts.keepalive === true,
+      signal: AbortSignal.timeout(8000),
       headers: {
         "Content-Type": "application/json",
         apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "",
