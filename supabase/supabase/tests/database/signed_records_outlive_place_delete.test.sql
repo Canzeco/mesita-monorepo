@@ -56,7 +56,9 @@ select is(
   (select count(*)::integer from public.place_credit_lines where place_id = '00000000-0000-4000-8000-000000016196'),
   1, 'and the credit line is still there'
 );
+select set_config('mesita.reset', 'on', true);  -- credit lines are signed records too (MESITA-6197)
 delete from public.place_credit_lines where place_id = '00000000-0000-4000-8000-000000016196';
+select set_config('mesita.reset', 'off', true);
 delete from public.places where id = '00000000-0000-4000-8000-000000016196';
 select is(
   (select count(*)::integer from public.places where id = '00000000-0000-4000-8000-000000016196'),

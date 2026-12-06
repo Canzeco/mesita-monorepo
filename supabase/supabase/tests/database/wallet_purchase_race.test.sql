@@ -41,6 +41,7 @@ create temp table race_ext as
 create extension if not exists dblink with schema extensions;
 
 create function pg_temp.sweep() returns void language sql as $$
+  select set_config('mesita.reset', 'on', true);  -- a signed credit line refuses deletes otherwise (MESITA-6197)
   delete from public.wallet_purchases where place_id = '00000000-0000-4000-8000-000000015552';
   delete from public.place_credit_lines where place_id = '00000000-0000-4000-8000-000000015552';
   delete from public.places where id = '00000000-0000-4000-8000-000000015552';
