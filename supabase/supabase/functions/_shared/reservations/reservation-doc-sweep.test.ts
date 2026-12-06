@@ -40,6 +40,8 @@ function parkedTicketAdmin(readAt: string, reparkedTo: string | null) {
         select: () => q,
         eq: () => q,
         in: () => q,
+        order: () => q,
+        range: () => q,
         then: (ok: (v: unknown) => unknown) =>
           Promise.resolve({ data: table === "reservations" ? [ticket] : [call], error: null }).then(ok),
       };

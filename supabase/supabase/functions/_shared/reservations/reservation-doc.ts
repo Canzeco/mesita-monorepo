@@ -1178,11 +1178,17 @@ async function ticketsAmong(
   where: (q: any) => any,
 ): Promise<SweepRow[]> {
   if (ids.length === 0) return [];
-  const { data, error } = await where(
-    admin.from("reservations").select(select).in("id", [...new Set(ids)]),
-  );
-  if (error) throw new Error(`reservations read failed: ${error.message}`);
-  return (data ?? []) as SweepRow[];
+  const unique = [...new Set(ids)];
+  const out: SweepRow[] = [];
+  // One `.in()` per 100 ids keeps the URL short, as withLegs does.
+  for (let i = 0; i < unique.length; i += 100) {
+    const { data, error } = await where(
+      admin.from("reservations").select(select).in("id", unique.slice(i, i + 100)),
+    );
+    if (error) throw new Error(`reservations read failed: ${error.message}`);
+    out.push(...((data ?? []) as SweepRow[]));
+  }
+  return out;
 }
 
 /** Ids of the tickets whose `kind` call is in `statuses` (and, when given,
@@ -1193,12 +1199,18 @@ async function callTicketIds(
   statuses: string[],
   conv?: "null" | "not_null",
 ): Promise<string[]> {
-  let q = callsOfKind(admin, kind).in("status", statuses);
-  if (conv === "null") q = q.is("conversation_id", null);
-  if (conv === "not_null") q = q.not("conversation_id", "is", null);
-  const { data, error } = await q;
-  if (error) throw new Error(`reservation_calls read failed: ${error.message}`);
-  return (data ?? []).map((c) => String((c as unknown as CallRow).reservation_id));
+  const ids: string[] = [];
+  // Paged: a bare read stops at the API's row cap and would hide the rest.
+  for (let from = 0;; from += 1000) {
+    let q = callsOfKind(admin, kind).in("status", statuses);
+    if (conv === "null") q = q.is("conversation_id", null);
+    if (conv === "not_null") q = q.not("conversation_id", "is", null);
+    const { data, error } = await q.order("reservation_id", { ascending: true }).range(from, from + 999);
+    if (error) throw new Error(`reservation_calls read failed: ${error.message}`);
+    ids.push(...(data ?? []).map((c) => String((c as unknown as CallRow).reservation_id)));
+    if ((data ?? []).length < 1000) break;
+  }
+  return ids;
 }
 
 /** Cron 0b: confirmed tables whose change nobody answered and that owe no
