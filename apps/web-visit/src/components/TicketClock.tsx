@@ -105,7 +105,7 @@ export function ReconnectingLine({ closesInS, readAtMs }: { closesInS: number | 
 /** The ✕: a 44 px target in the step bar. */
 export function CancelX({ disabled, onOpen }: { disabled?: boolean; onOpen: () => void }) {
   return (
-    <button type="button" className="wp-back wp-x" aria-label="Cancel ticket" aria-haspopup="dialog" disabled={disabled} onClick={onOpen}>
+    <button type="button" className="wp-back wp-x" aria-label="Cancel bill" aria-haspopup="dialog" disabled={disabled} onClick={onOpen}>
       ✕
     </button>
   );
