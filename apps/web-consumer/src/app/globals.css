@@ -469,7 +469,7 @@
   flex: 1 0 auto;
 }
 
-/* The type roles. Generated from src/lib/type-roles.ts — edit there first.
+/* The type roles, written here by hand.
    Named `type-*`, never `text-*`: tailwind-merge classifies an unrecognized
    `text-<word>` as a text COLOUR and silently drops it, so a `text-eyebrow`
    would vanish inside cn() with green tests (MESITA-1220).
