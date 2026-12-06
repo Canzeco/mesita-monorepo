@@ -5,7 +5,7 @@
 // over first (business-owner-transfer).
 //
 // Body: { place_id: uuid, manager_id?: uuid, invite_id?: uuid }
-// Response: { ok: true }   409 cannot_remove_owner · 403 owner_only · 404
+// Response: { ok: true }   409 cannot_remove_owner | member_changed · 403 owner_only · 404
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
@@ -55,8 +55,11 @@ serveJson("business-member-remove", async (req) => {
   if ((row.data as { role: string }).role === "owner") {
     return json({ ok: false, code: "cannot_remove_owner", error: "Make an editor the owner first" }, 409);
   }
-  const { error } = await revokeMember(admin, managerId as string, user.emailLower ?? user.id, now);
-  if (error) return failWithRequestId("business-member-remove", "Couldn't remove the member. Try again.", error, { step: "member_revoke" });
+  const revoked = await revokeMember(admin, managerId as string, placeId, user.emailLower ?? user.id, now);
+  if (revoked.error) return failWithRequestId("business-member-remove", "Couldn't remove the member. Try again.", revoked.error, { step: "member_revoke" });
+  // The read above and this write are not under one lock: a handover in
+  // between made this editor the owner (or another remove got there first).
+  if (!revoked.data) return json({ ok: false, code: "member_changed", error: "This member changed. Reload the team and try again." }, 409);
   await recordTeamChange(admin, {
     source: "business-member-remove",
     action: "member_remove",

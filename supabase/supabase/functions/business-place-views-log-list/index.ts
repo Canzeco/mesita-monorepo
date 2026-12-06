@@ -16,11 +16,11 @@
 // Branch on the missing consumer, never on `anonymous`: that flag also marks
 // a signed-in guest who hides their profile.
 //
-// Body: { place_id: uuid, before?: ISO timestamp, customer?: key }
+// Body: { place_id: uuid, before?: the `next` of the page before, customer?: key }
 // Response: { ok: true,
 //             events: [{ kind: "viewed" | "saved" | "shared", at,
 //                        customer, person: { name, avatarUrl, handle, followers, instagram } }],
-//             next: ISO timestamp | null }
+//             next: opaque page cursor | null }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
@@ -28,7 +28,7 @@ import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { isCustomerKey } from "../_shared/business/monitor.ts";
-import { listPlaceViewsLog } from "../_shared/business/place-views-log.ts";
+import { decodeCursor, listPlaceViewsLog } from "../_shared/business/place-views-log.ts";
 
 serveJson("business-place-views-log-list", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -39,8 +39,8 @@ serveJson("business-place-views-log-list", async (req) => {
   if (!bodyRes.ok) return bodyRes.response;
   const { place_id: placeId, before, customer } = bodyRes.body;
   if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
-  if (before !== undefined && (typeof before !== "string" || Number.isNaN(Date.parse(before)))) {
-    return json({ ok: false, error: "before must be a timestamp" }, 400);
+  if (before !== undefined && decodeCursor(before) === null) {
+    return json({ ok: false, error: "before must be a page cursor" }, 400);
   }
   if (customer != null && !isCustomerKey(customer)) return json({ ok: false, error: "customer must be a customer key" }, 400);
 

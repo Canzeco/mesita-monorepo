@@ -43,6 +43,7 @@ type World = {
   stored: { hash: string; attempts: number } | null;
   rpcs: { name: string; args: Record<string, unknown> }[];
   approved: number;
+  approveFails?: boolean;
 };
 
 function world(flags: World["flags"] = {}): World {
@@ -102,9 +103,13 @@ function fakeAdmin(w: World): SupabaseClient {
         w.stored.attempts += 1;
         return Promise.resolve({ data: w.stored.hash, error: null });
       }
-      if (name === "place_verification_approve") {
+      if (name === "place_code_spend_and_approve") {
+        // One transaction: a failed approval leaves the code where it was.
+        if (w.approveFails) return Promise.resolve({ data: null, error: { message: "approve failed" } });
+        if (!w.stored || w.stored.hash !== args.p_code_hash) return Promise.resolve({ data: { ok: false, code: "expired" }, error: null });
+        w.stored = null;
         w.approved += 1;
-        return Promise.resolve({ data: null, error: null });
+        return Promise.resolve({ data: { ok: true }, error: null });
       }
       throw new Error(`unexpected rpc ${name}`);
     },
@@ -216,6 +221,20 @@ Deno.test("two right codes at once write the guest in once (auth)", async () => 
     ]);
     assertEquals(both.map((r) => r.status).sort(), [200, 410]);
     assertEquals(w.approved, 1);
+  });
+});
+
+Deno.test("a failed approval answers 500 and the code is not spent (auth)", async () => {
+  const w = world({});
+  const admin = fakeAdmin(w);
+  await withFakeTwilio(async () => {
+    await callPlaceCode(admin, { id: GUEST }, PLACE);
+    w.approveFails = true;
+    assertEquals((await checkPlaceCode(admin, { id: GUEST }, PLACE, TEST_CODE)).status, 500);
+    assertEquals(w.approved, 0);
+    assertEquals(w.stored !== null, true);
+    w.approveFails = false;
+    assertEquals((await checkPlaceCode(admin, { id: GUEST }, PLACE, TEST_CODE)).status, 200);
   });
 });
 

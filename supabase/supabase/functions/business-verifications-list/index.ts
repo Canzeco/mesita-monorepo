@@ -27,10 +27,11 @@ serveJson("business-verifications-list", async (req) => {
     return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
   }
   if (isUuid(body.place_id)) {
-    const { owners, pending } = await listPlaceOwners(admin, body.place_id);
-    const named = await withPlaceNames(admin, pending, "business-verifications-list");
+    const listed = await listPlaceOwners(admin, body.place_id);
+    if ("error" in listed) return json({ ok: false, error: listed.error }, 500);
+    const named = await withPlaceNames(admin, listed.pending, "business-verifications-list");
     if ("error" in named) return json({ ok: false, error: named.error }, 500);
-    return json({ ok: true, owners, pending: named.pending });
+    return json({ ok: true, owners: listed.owners, pending: named.pending });
   }
   const result = await listPendingVerifications(admin, "business-verifications-list");
   if ("error" in result) return json({ ok: false, error: result.error }, 500);
