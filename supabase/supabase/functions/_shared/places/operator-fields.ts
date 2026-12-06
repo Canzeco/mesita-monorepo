@@ -11,16 +11,16 @@
 // only the operator's Reset (per row on Single Place › Basics) clears it, and
 // the next Enrich infers again.
 //
-// A cleared field is not owned: blanking the name (it follows Google again),
-// the Presentation, the tags or the families records nothing, so Enrich may
-// refill it.
+// A cleared name is not owned: blanking the name follows Google again. A
+// cleared Presentation or gallery IS owned (MESITA-6184): the owner emptied
+// it on purpose, so the next Enrich must not bring it back. A cleared tag or
+// family list records nothing, so Enrich may refill it.
 //
 // The bag is rebuilt wholesale by the paused stage path (S8), so like the
 // pins the marks must be carried forward explicitly (`withOperatorFields`).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { writePlace } from "./place-doc.ts";
-import { readPlaces } from "./place-read.ts";
+import { writePlaceOperatorFields } from "./place-doc.ts";
 
 export type OperatorField = "name" | "description" | "tags" | "family_keys" | "photos";
 
@@ -60,16 +60,21 @@ export function withOperatorFields(
 }
 
 /**
- * Which operator fields a save patch claims: a non-empty value. A null name
- * or Presentation and an empty tag or family list are a clearing, not an
- * edit.
+ * Which operator fields a save patch claims: a non-empty value, and for the
+ * Presentation and the gallery also an explicit clear (null, blank text, an
+ * empty list), which the owner means to keep. A null or blank name and an
+ * empty tag or family list are a clearing, not an edit.
  */
 export function operatorFieldsInPatch(patch: Record<string, unknown>): OperatorField[] {
   const out: OperatorField[] = [];
   for (const field of OPERATOR_FIELDS) {
     if (!(field in patch)) continue;
     const v = patch[field];
-    const owned = field === "tags" || field === "family_keys" || field === "photos"
+    const owned = field === "photos"
+      ? v === null || Array.isArray(v)
+      : field === "description"
+      ? v === null || typeof v === "string"
+      : field === "tags" || field === "family_keys"
       ? Array.isArray(v) && v.length > 0
       : typeof v === "string" && v.trim() !== "";
     if (owned) out.push(field);
@@ -99,32 +104,16 @@ export function stripOperatorFields<T extends Record<string, unknown>>(
 
 /**
  * Record an operator's edits and clear their Resets on the live row, in one
- * read-merge-write. `mark` wins over `clear` for a field in both.
+ * SQL call under a row lock (place_operator_fields_apply, MESITA-6184): two
+ * concurrent writes cannot drop each other's marks or the business pins.
+ * `mark` wins over `clear` for a field in both.
  */
 export async function markOperatorFields(
   admin: SupabaseClient,
   placeId: string,
   change: { mark: readonly OperatorField[]; clear: readonly OperatorField[] },
 ): Promise<{ ok: true; fields: OperatorField[] } | { ok: false; error: string }> {
-  const { data: row, error: readErr } = await readPlaces(admin, "enrichment_sources", { raw: true })
-    .eq("id", placeId)
-    .maybeSingle();
-  if (readErr) return { ok: false, error: readErr.message };
-  if (!row) return { ok: false, error: "place_profiles row missing" };
-  const rawSources = (row as { enrichment_sources?: unknown }).enrichment_sources;
-  const sources = rawSources && typeof rawSources === "object"
-    ? { ...(rawSources as Record<string, unknown>) }
-    : {};
-  const before = readOperatorFields(sources);
-  const after = OPERATOR_FIELDS.filter((f) =>
-    change.mark.includes(f) || (before.includes(f) && !change.clear.includes(f))
-  );
-  if (after.join() === before.join()) return { ok: true, fields: after };
-  const res = await writePlace(admin, {
-    mode: "update",
-    id: placeId,
-    patch: { enrichment_sources: withOperatorFields(sources, after) },
-  });
-  if (!res.ok) return { ok: false, error: res.error };
-  return { ok: true, fields: after };
+  const res = await writePlaceOperatorFields(admin, placeId, change);
+  if (!res.ok) return res;
+  return { ok: true, fields: OPERATOR_FIELDS.filter((f) => res.fields.includes(f)) };
 }

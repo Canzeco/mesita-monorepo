@@ -5,7 +5,9 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import { json } from "../core/http.ts";
 import { readAdminPlace } from "./admin-place.ts";
-import { writePlace } from "./place-doc.ts";
+import { writePlace, writePlaceSwitches } from "./place-doc.ts";
+import { revokePlaceMembers } from "../business/place-managers.ts";
+import { adminOffersStamp } from "../business/admin-offers.ts";
 import { recordAdminOperatorEvent } from "./admin-operator-events.ts";
 
 /** The terminal state — reserved by admin-place-listed-set's own
@@ -50,6 +52,30 @@ export async function archivePlace(
     return json({ ok: false, error: `state_update: ${updRes.error}` }, 500);
   }
   if (!updRes.row) return json({ ok: false, error: "Place not found" }, 404);
+
+  // An archived place loses its owners and its offers (MESITA-6184): the
+  // team's live rows are revoked and the voucher and pay switches go off, so
+  // nobody keeps managing or selling through a place that was deleted. Each
+  // step reports its own fault; the archive itself already stands.
+  const nowIso = new Date().toISOString();
+  const revoke = await revokePlaceMembers(admin, placeId, "place_archived", nowIso);
+  if (revoke.error) {
+    console.error(JSON.stringify({ event: "place_archive_revoke_failed", place: placeId, error: revoke.error.message }));
+  }
+  const switches = await writePlaceSwitches(
+    admin,
+    placeId,
+    adminOffersStamp({ placeId, vouchersOff: true, payOff: true, note: "Place archived" }, user.id, nowIso),
+  );
+  if (switches.error) {
+    console.error(JSON.stringify({ event: "place_archive_offers_failed", place: placeId, error: switches.error.message }));
+  }
+  if (revoke.error || switches.error) {
+    return json({
+      ok: false,
+      error: `archived_but_owners_or_offers_remain: ${revoke.error?.message ?? switches.error?.message}`,
+    }, 500);
+  }
 
   console.log(
     JSON.stringify({

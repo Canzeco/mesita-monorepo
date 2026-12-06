@@ -47,3 +47,13 @@ export async function revokeMember(admin: SupabaseClient, managerId: string, pla
     .select("id")
     .maybeSingle();
 }
+
+/** Every live member of one place, revoked at once (MESITA-6184): a deleted
+ *  place keeps no owner and no editor. */
+export async function revokePlaceMembers(admin: SupabaseClient, placeId: string, revokedBy: string, now: string) {
+  return await admin
+    .from("place_members")
+    .update({ revoked_at: now, revoked_by: revokedBy, updated_at: now })
+    .eq("place_id", placeId)
+    .is("revoked_at", null);
+}

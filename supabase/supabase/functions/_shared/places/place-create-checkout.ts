@@ -11,6 +11,8 @@ import { ensureCustomer } from "../premier/boost-writes.ts";
 import { loadEnrichmentConfigStrict } from "../enrich/enrichment-config.ts";
 import { readPlaceNoRefund } from "../wallet/money-config.ts";
 import { takePlaceAddSlot } from "./create-quota.ts";
+import { fetchPlacePreview, readGooglePlacesKey, stripPlacesPrefix } from "../integrations/google/google-places.ts";
+import { previewAddVerdict } from "./consumer-create-verdict.ts";
 import { partnerCodeForStart } from "../partners/code.ts";
 import {
   clientIp,
@@ -31,6 +33,10 @@ export async function startPlaceCreateCheckout(
   const { admin, user, env, headers } = ctx;
   const { googlePlaceId, name, returnUrl, plan, partnerCode } = input;
 
+  const address = clientIp(headers);
+  if (address === "unknown") {
+    return json({ ok: false, code: "address_unknown", error: "Couldn't start this payment. Try again." }, 400);
+  }
   const [config, plansOn] = await Promise.all([loadEnrichmentConfigStrict(admin), flagOn(admin, "genesis_premier_plans")]);
   const key = boostStripeKey();
   const stripe = key ? stripeClient(key) : null;
@@ -54,7 +60,21 @@ export async function startPlaceCreateCheckout(
       startsPerIpHour: config.enrichConsumerCreateStartsPerIpHour,
       plansOn,
     },
-    ipKey: await ipKeyOf(env.serviceKey, clientIp(headers)),
+    ipKey: await ipKeyOf(env.serviceKey, address),
+    checkAddable: async (placeId) => {
+      const keyRes = readGooglePlacesKey();
+      if (!keyRes.ok) return { status: 503, body: { ok: false, code: "google_unreachable", error: "Couldn't load that place right now." } };
+      const res = await fetchPlacePreview(stripPlacesPrefix(placeId.trim()), keyRes.key);
+      if (!res.ok) {
+        return res.reason === "not_found"
+          ? { status: 404, body: { ok: false, code: "preview_not_found", error: "Couldn't find that place on Google." } }
+          : { status: 502, body: { ok: false, code: "google_unreachable", error: "Couldn't load that place right now." } };
+      }
+      const verdict = await previewAddVerdict(admin, user.id, res.preview, config);
+      return verdict.canAdd
+        ? null
+        : { status: 200, body: { ok: false, code: verdict.code ?? "not_addable", error: verdict.message, reason: verdict.reason, values: verdict.values } };
+    },
     nowMs: Date.now(),
   }, { consumerId: user.id, googlePlaceId, name, returnUrl, plan, partnerCode });
   return json(answer.body, answer.status);
