@@ -11,6 +11,10 @@
 // them, their note in a quiet well, then the note to the guest and the kit's
 // Approve (the main action) and Reject. No requests is the Monitor frame's
 // empty line; a failed decision is an alert under the list.
+//
+// Approve hands over a place, so it asks first in the kit's ConfirmDialog,
+// naming the person and the place; a refused approval stays in the dialog.
+// The note goes only with Reject, as its placeholder says (MESITA-6022).
 
 import { WarningCircleIcon, WhatsappLogoIcon } from "@phosphor-icons/react/dist/ssr";
 import { useRouter } from "next/navigation";
@@ -19,7 +23,7 @@ import { decideVerification, type PendingRequest } from "@/lib/business-api";
 import { TagBox } from "@/components/place-manage/VoucherBadge";
 import { MonitorEmpty } from "@/components/place-manage/MonitorList";
 import { Button } from "@/components/ui/config";
-import { INPUT_BASE } from "@/components/ui/manage";
+import { ConfirmDialog, INPUT_BASE } from "@/components/ui/manage";
 import { day } from "@/lib/format";
 import { attempt } from "@/lib/attempt";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
@@ -39,6 +43,8 @@ export function VerificationQueue({ pending }: { pending: PendingRequest[] }) {
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [asking, setAsking] = useState<PendingRequest | null>(null);
+  const [approveError, setApproveError] = useState<string | null>(null);
 
   async function act(key: string, run: () => ReturnType<typeof decideVerification>) {
     setBusy(key);
@@ -46,6 +52,16 @@ export function VerificationQueue({ pending }: { pending: PendingRequest[] }) {
     const r = await attempt(run());
     setBusy(null);
     if (!r.ok) return setError(r.error);
+    router.refresh();
+  }
+
+  async function approve(r: PendingRequest) {
+    setBusy(`${r.id}:approve`);
+    setApproveError(null);
+    const res = await attempt(decideVerification({ requestId: r.id, decision: "approve" }));
+    setBusy(null);
+    if (!res.ok) return setApproveError(res.error);
+    setAsking(null);
     router.refresh();
   }
 
@@ -88,7 +104,10 @@ export function VerificationQueue({ pending }: { pending: PendingRequest[] }) {
               <Button
                 disabled={busy !== null}
                 pending={busy === `${r.id}:approve`}
-                onClick={() => void act(`${r.id}:approve`, () => decideVerification({ requestId: r.id, decision: "approve", note: notes[r.id] }))}
+                onClick={() => {
+                  setApproveError(null);
+                  setAsking(r);
+                }}
               >
                 Approve
               </Button>
@@ -110,6 +129,25 @@ export function VerificationQueue({ pending }: { pending: PendingRequest[] }) {
           {error}
         </p>
       ) : null}
+      <ConfirmDialog
+        open={asking !== null}
+        title="Approve this request?"
+        body={
+          asking ? (
+            <>
+              <span className="text-foreground font-semibold">{asking.name}</span> ({asking.role}) is verified for{" "}
+              <span className="text-foreground font-semibold">{asking.place_name ?? "this place"}</span> and can manage it. Settings › Team can revoke it later.
+            </>
+          ) : null
+        }
+        confirmLabel="Approve"
+        busy={asking !== null && busy === `${asking.id}:approve`}
+        error={approveError}
+        onConfirm={() => {
+          if (asking) void approve(asking);
+        }}
+        onCancel={() => setAsking(null)}
+      />
     </div>
   );
 }
