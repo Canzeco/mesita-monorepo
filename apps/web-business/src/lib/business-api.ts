@@ -736,7 +736,9 @@ export async function getPayouts(placeId: string, before?: string | null): Promi
   return { ok: true, data: r.data };
 }
 
-/** One switch: a way to pay or one voucher. Returns every switch as it now stands. */
+/** The place marks a guest's cash amount received (business-cash-receive,
+ *  MESITA-4502): the closed ticket is written; a second tap returns the first
+ *  outcome; a mismatched amount writes nothing. */
 export async function receiveGuestCash(placeId: string, attemptId: string, amountCents: number): Promise<Result<{ outcome: string }>> {
   const r = await efInvoke<{ outcome: string }>("business-cash-receive", {
     place_id: placeId,
@@ -747,7 +749,8 @@ export async function receiveGuestCash(placeId: string, attemptId: string, amoun
   return { ok: true, data: { outcome: r.data.outcome } };
 }
 
-/** One switch a call (MESITA-5134: each `voucher_*` offer is its own key;
+/** One switch a call: a way to pay or one voucher; returns every switch as it
+ *  now stands (MESITA-5134: each `voucher_*` offer is its own key;
  *  `loyalty_cards`, Cashback, is refused since MESITA-5145). Turning an offer on needs the
  *  credits agreement at the current version (409 `needs_contract`) and
  *  Stripe charging (409 `needs_stripe`); off is always allowed. A refusal

@@ -326,7 +326,7 @@ function locationAddress(place: AdminPlace): string {
 /** `more`: the day's later ranges (14:00–17:00, then 19:00–23:00). */
 type DayHours = { closed: boolean; open: string; close: string; more: { open: string; close: string }[] };
 // Address is deliberately absent: it is native (Google/Enricher-sourced) and
-// admin-web-update-place does not accept it — Location renders read-only.
+// business-place-update does not accept it — Location renders read-only.
 type Form = {
   /** The Mesita name → place_profiles.name (MESITA-2828). Blank ⇒ the place follows Google. */
   name: string;
@@ -375,7 +375,7 @@ function placeToForm(v: AdminPlace): Form {
   };
 }
 
-// Build a partial business-update-place patch for one Place box.
+// Build a partial business-place-update patch for one Place box.
 // Empty strings become null so a cleared field actually clears.
 type PlaceBox = "basics" | "time" | "channels";
 

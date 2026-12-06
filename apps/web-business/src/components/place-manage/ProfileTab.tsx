@@ -1,11 +1,8 @@
 "use client";
 
-// Profile — admin's Single Place profile editor: PlaceSection (basics ·
-// photos · location · hours · channels), saved through
-// business-place-update. Photos is the gallery editor (MESITA-3504).
-//
-// UNWIRED (Pato 2026-10-13): do not mount MenusSection (MESITA-2175) or
-// ProfileCompleteness (MESITA-2179). Both components stay in the repo.
+// Profile — the place's profile editor: PlaceSection (basics · photos ·
+// location · hours · channels), saved through business-place-update.
+// Photos is the gallery editor (MESITA-3504).
 
 import { PlaceSection } from "@/components/place-manage/sections/PlaceSection";
 import { usePlaceContext } from "@/components/place-manage/PlaceContext";

@@ -48,13 +48,16 @@ export function GoogleSignInButton({
           queryParams: { prompt: "select_account" },
         },
       });
+      // Supabase's own message goes to the console, never to the owner.
       if (oauthError) {
-        setError(oauthError.message);
+        console.error("[signin] signInWithOAuth failed", { status: oauthError.status, message: oauthError.message });
+        setError(t("signin.startFailed"));
         setPending(false);
       }
       // On success, the browser is already redirecting to Google.
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("signin.startFailed"));
+      console.error("[signin] signInWithOAuth threw", err);
+      setError(t("signin.startFailed"));
       setPending(false);
     }
   };

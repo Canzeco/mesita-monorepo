@@ -8,7 +8,7 @@ import { usePlaceContext } from "./PlaceContext";
 // their family"). A place's Mesita Families are 1–5 of the twenty-five, picked by
 // the Description step's model on Create and every Enrich (MESITA-2891) and
 // stored; the operator may set them here, saved with Basics through
-// admin-web-update-place. A hand-set list is operator-owned: Enrich keeps it
+// business-place-update. A hand-set list is operator-owned: Enrich keeps it
 // until the row's Reset (MESITA-2829's mark, the same as name, presentation
 // and tags). Clearing the list makes the place Undefined and owns nothing.
 
