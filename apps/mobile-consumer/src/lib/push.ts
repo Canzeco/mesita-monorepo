@@ -58,7 +58,10 @@ export function resumePush(): void {
 
 /** The retry for the install whose unregister failed. No other install. It
  *  takes its turn like the rest, so asked for as a session is adopted it
- *  runs before that guest's registration, never after it (MESITA-5987). */
+ *  runs before that guest's registration, never after it (MESITA-5987).
+ *  It runs as the session then signed in, and the server deletes only that
+ *  guest's rows: an earlier guest's row on this install is cleared by the
+ *  next registration (savePushToken), not by this call. */
 export function retryDropPush(): Promise<void> {
   return inTurn(async () => {
     const pending = await plain.get(PENDING);
