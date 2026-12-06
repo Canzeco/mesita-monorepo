@@ -154,9 +154,10 @@ backend = "postgres"
 
 # --- Sign-in (post-signin housekeeping) ---
 #
-# Runs AFTER the Supabase Auth phone-OTP call lands a session: stamps
-# app_metadata.role and lazy-creates the consumers row. verify_jwt = true
-# gates it to a real session.
+# Runs AFTER Supabase Auth lands a session by any method (phone code, Google,
+# Apple, email code): stamps app_metadata.role and lazy-creates the consumers
+# row. The name says "phone" for history; the EF name is its ACL. verify_jwt =
+# true gates it to a real session.
 [functions.consumer-phone-signin]
 verify_jwt = true
 
@@ -411,6 +412,7 @@ verify_jwt = true
 [functions.consumer-express-pay-setup]
 verify_jwt = true
 
+# Run by hand (no console button).
 [functions.admin-pm-domains-register]
 verify_jwt = true
 
@@ -560,9 +562,6 @@ verify_jwt = true
 [functions.consumer-person-get]
 verify_jwt = true
 
-[functions.consumer-place-likes-list]
-verify_jwt = true
-
 [functions.consumer-saved-places-list]
 verify_jwt = true
 
@@ -652,6 +651,7 @@ verify_jwt = true
 [functions.admin-place-google-update]
 verify_jwt = true
 
+# Run by hand (no console button).
 [functions.admin-visiting-hours-build]
 verify_jwt = true
 

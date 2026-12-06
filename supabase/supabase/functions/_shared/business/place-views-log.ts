@@ -1,6 +1,7 @@
 // Business › Views' log page (business-place-views-log-list, MESITA-5448):
 // the place_views_log rows shaped as events, a signed-out open as "Anonymous
-// user" and, when the view carried one, its session code (MESITA-5524).
+// user" and, when the view carried one, its session code (MESITA-5524, read
+// from the same row).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -22,6 +23,25 @@ export function anonymousName(anonymousId: string | null | undefined): string {
   return code ? `${ANONYMOUS_PERSON.name} · ${code}` : ANONYMOUS_PERSON.name;
 }
 
+/** The cursor after a page: the last row's `created_at|kind|event id`, one
+ *  opaque string the client sends back as `before`. Events that share a
+ *  timestamp keep their order, so none is lost at a page boundary (MESITA-6168). */
+export function encodeCursor(row: { created_at: string; kind: string; event_id: number }): string {
+  return `${row.created_at}|${row.kind}|${row.event_id}`;
+}
+
+/** The cursor back as RPC arguments; null when it is not one. A bare timestamp
+ *  (a client from before the compound cursor) pages by time alone. */
+export function decodeCursor(before: unknown): { at: string; kind: string | null; id: number | null } | null {
+  if (typeof before !== "string") return null;
+  const [at, kind, id, ...rest] = before.split("|");
+  if (Number.isNaN(Date.parse(at)) || rest.length > 0) return null;
+  if (kind === undefined) return { at, kind: null, id: null };
+  const n = Number(id);
+  if (!/^(viewed|saved|shared)$/.test(kind) || !Number.isSafeInteger(n)) return null;
+  return { at, kind, id: n };
+}
+
 /** One page of the log, newest first; `next` is the cursor for the page after. */
 export async function listPlaceViewsLog(
   admin: SupabaseClient,
@@ -29,38 +49,25 @@ export async function listPlaceViewsLog(
   input: { placeId: string; before: unknown; customer: unknown },
 ): Promise<Response> {
   const { placeId, before, customer } = input;
+  const cursor = decodeCursor(before);
   const { data, error } = await admin.rpc("place_views_log", {
     p_place_id: placeId,
-    p_before: typeof before === "string" ? before : null,
+    p_before: cursor?.at ?? null,
+    p_before_kind: cursor?.kind ?? null,
+    p_before_id: cursor?.id ?? null,
     p_limit: PAGE + 1,
     p_customer: customer ?? null,
   });
   if (error) return json({ ok: false, error: `place_views_log: ${error.message}` }, 500);
 
-  const rows = (data ?? []) as Array<Omit<ActivityRow, "consumer_id"> & { consumer_id: string | null; customer?: string | null }>;
+  const rows = (data ?? []) as Array<
+    Omit<ActivityRow, "consumer_id"> & { consumer_id: string | null; customer?: string | null; anonymous_id: string | null; event_id: number }
+  >;
   const page = rows.slice(0, PAGE);
 
-  // The session ids of this page's signed-out views (MESITA-5524), read from
-  // the table: place_views_log keeps its shape.
-  const anonymousAt = page.filter((row) => row.consumer_id == null).map((row) => row.created_at);
-  const sessions = new Map<number, string>();
-  if (anonymousAt.length > 0) {
-    const { data: ids, error: idsError } = await admin
-      .from("place_events")
-      .select("created_at, anonymous_id")
-      .eq("place_id", placeId)
-      .is("consumer_id", null)
-      .not("anonymous_id", "is", null)
-      .gte("created_at", anonymousAt[anonymousAt.length - 1])
-      .lte("created_at", anonymousAt[0]);
-    if (idsError) return json({ ok: false, error: `place_events: ${idsError.message}` }, 500);
-    for (const row of (ids ?? []) as Array<{ created_at: string; anonymous_id: string }>) {
-      sessions.set(Date.parse(row.created_at), row.anonymous_id);
-    }
-  }
   const events = page.map((row) => {
     if (row.consumer_id == null) {
-      return { kind: row.kind, at: row.created_at, customer: null, person: { ...ANONYMOUS_PERSON, name: anonymousName(sessions.get(Date.parse(row.created_at))) } };
+      return { kind: row.kind, at: row.created_at, customer: null, person: { ...ANONYMOUS_PERSON, name: anonymousName(row.anonymous_id) } };
     }
     const { name, avatarUrl, handle, followers, instagram } = toPerson({ ...row, consumer_id: row.consumer_id }, viewerId);
     return {
@@ -70,5 +77,5 @@ export async function listPlaceViewsLog(
       person: { name, avatarUrl, handle, followers, instagram },
     };
   });
-  return json({ ok: true, events, next: rows.length > PAGE ? page[page.length - 1].created_at : null });
+  return json({ ok: true, events, next: rows.length > PAGE ? encodeCursor(page[page.length - 1]) : null });
 }
