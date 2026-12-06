@@ -153,7 +153,7 @@ export const DM_REPLY = {
 
 // MESITA-3037: Instagram's long-lived user token lasts 60 days. The secret
 // META_IG_ACCESS_TOKEN seeds it; cron-instagram-token-refresh
-// refreshes it weekly into public.meta_instagram_token, and every caller
+// refreshes it weekly into Vault (service_instagram_token, MESITA-6200), and every caller
 // uses the stored one first. Without this the bot dies two months in.
 
 /** The token to call Meta with: the refreshed one when stored and not past

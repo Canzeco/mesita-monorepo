@@ -299,7 +299,6 @@ const ONE_WRITER: Record<string, string> = {
   place_shares: "consumer-place-share-track/index.ts",
   share_opens: "consumer-share-open-track/index.ts",
   place_enrichment_runs: "_shared/enrich/run-cost.ts",
-  meta_instagram_token: "cron-instagram-token-refresh/index.ts",
 };
 
 const SKIP_DIRS = new Set(["guards", "testing"]);

@@ -178,12 +178,11 @@ export async function receiveDms(
     console.log("instagram_dm", JSON.stringify({ outcome: "verification_off" }));
     return;
   }
-  const { data: stored, error: tokenErr } = await admin
-    .from("meta_instagram_token")
-    .select("access_token, expires_at")
-    .maybeSingle();
+  // The refreshed token lives in Vault (MESITA-6200), its expiry in the table.
+  const { data: stored, error: tokenErr } = await admin.rpc("service_instagram_token");
   if (tokenErr) console.error("ig_token_read_failed", tokenErr.message);
-  const live = { ...cfg, accessToken: pickAccessToken(stored?.access_token, cfg.accessToken, stored?.expires_at) };
+  const { data: expiry } = await admin.from("meta_instagram_token").select("expires_at").maybeSingle();
+  const live = { ...cfg, accessToken: pickAccessToken(stored as string | null, cfg.accessToken, expiry?.expires_at) };
 
   let body: unknown = null;
   try {

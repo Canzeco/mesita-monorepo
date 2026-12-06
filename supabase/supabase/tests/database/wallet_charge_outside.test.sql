@@ -1,14 +1,13 @@
 -- MESITA-3545 — Payments Flow v2, step A: the waiter's charge takes a tip;
 -- the outside start is capped under the pair lock (credit first, credit
 -- covering the bill answers credit_covers, two outside bills a guest a day
--- at a place); a replay never reopens an expired bill; Received tells a
--- cancel from a timeout; an outside bill refunds whole without Stripe.
+-- at a place); a replay never reopens an expired bill; an outside bill refunds whole without Stripe.
 
 begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(22);
+select plan(19);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a3545'), ('00000000-0000-4000-8000-0000000b3545');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a3545'), ('00000000-0000-4000-8000-0000000b3545');
@@ -76,28 +75,27 @@ select is(
 select is((select status from public.wallet_payments where request_id = '00000000-0000-4000-8000-000000103545'),
   'expired', 'and it stays closed');
 
--- ━━━ Received: a cancel is not a timeout ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-select is(
-  wallet_confirm_outside((select id from public.wallet_payments where request_id = '00000000-0000-4000-8000-000000103545'))->>'code',
-  'closed', 'Received after the guest cancelled reads closed');
-
+-- A bill that timed out, for the refund checks below. (The unused
+-- wallet_confirm_outside, and its closed / expired answers, went in
+-- MESITA-6200.)
 insert into public.wallet_payments (id, consumer_id, place_id, amount_cents, credit_cents, outside_cents, currency, status,
                                     expires_at)
 values ('00000000-0000-4000-8000-000000123545', '00000000-0000-4000-8000-0000000b3545', '00000000-0000-4000-8000-000000013545',
         10000, 0, 10000, 'mxn', 'expired', now() - interval '1 minute');
-select is(
-  wallet_confirm_outside('00000000-0000-4000-8000-000000123545')->>'code',
-  'expired', 'Received after the 30 minutes reads expired');
 
 -- ━━━ Received ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-select is(
-  wallet_confirm_outside((select (r->>'payment_id')::uuid from first))->>'outcome',
-  'paid', 'Received on an open bill confirms it');
+-- The waiter's Received (pay_bill_receive) leaves the bill paid by the waiter
+-- and its hold turned into the spend: the same two writes, for the refund.
+update public.wallet_payments
+   set status = 'paid', paid_at = now(), confirmed_by = 'waiter', updated_at = now()
+ where id = (select (r->>'payment_id')::uuid from first);
+insert into public.wallet_entries (consumer_id, place_id, kind, amount_cents, currency, payment_id, livemode, available_at)
+select consumer_id, place_id, 'spend', -credit_cents, currency, id, livemode, now()
+  from public.wallet_payments where id = (select (r->>'payment_id')::uuid from first);
 select is(
   (select status from public.wallet_payments where id = (select (r->>'payment_id')::uuid from first)),
-  'paid', 'and it is paid');
+  'paid', 'the bill is paid');
 
 -- ━━━ Refunding an outside bill ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
