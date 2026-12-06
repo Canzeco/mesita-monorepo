@@ -26,6 +26,8 @@ const outfit = Outfit({
 export const metadata: Metadata = {
   title: "Mesita Admin",
   description: "Internal admin console for Mesita.",
+  // Search engines never index or follow the console, as Business (MESITA-6023).
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({
