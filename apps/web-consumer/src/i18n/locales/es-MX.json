@@ -1318,6 +1318,7 @@
       "willRenew": "Mesita One se renovará.",
       "alreadyPro": "Ya tienes Mesita One.",
       "wontRenew": "Mesita One no se renovará. Sigue activo hasta {{date}}.",
+      "wontRenewEndOfMonth": "Mesita One no se renovará. Sigue activo hasta fin de mes.",
       "cancelFailed": "No se pudo cancelar. Inténtalo de nuevo.",
       "renews": "Se renueva el {{date}}",
       "ends": "Termina el {{date}}; luego pasas a Free.",

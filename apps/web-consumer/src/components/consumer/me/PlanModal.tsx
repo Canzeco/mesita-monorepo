@@ -158,10 +158,10 @@ function UsageCard({ view }: { view: GuestPlanView | null }) {
 function periodLine(
   t: TFunction,
   locale: string,
-  key: "renews" | "ends",
+  key: "renews" | "ends" | "wontRenew",
   iso: string | null,
 ): string {
-  if (!iso) return t(key === "renews" ? "me.plan.renewsEndOfMonth" : "me.plan.endsEndOfMonth");
+  if (!iso) return t(`me.plan.${key}EndOfMonth`);
   const date = new Date(iso).toLocaleDateString(locale === "en" ? "en-US" : locale, {
     month: "short",
     day: "numeric",
@@ -284,7 +284,7 @@ export function PlanModal({ fallback = false }: { fallback?: boolean }) {
     setNotice(null);
     try {
       const res = await apiCancelPlan(getSupabase());
-      setNotice(t("me.plan.wontRenew", { date: day(t, locale, res.paid_until) }));
+      setNotice(periodLine(t, locale, "wontRenew", res.paid_until));
       setReload((n) => n + 1);
     } catch (err) {
       setError(refusal(err, t("me.plan.cancelFailed")));

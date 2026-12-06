@@ -1302,6 +1302,7 @@
       "willRenew": "Mesita One will renew.",
       "alreadyPro": "You're already on Mesita One.",
       "wontRenew": "Mesita One won't renew. It stays on until {{date}}.",
+      "wontRenewEndOfMonth": "Mesita One won't renew. It stays on until the end of the month.",
       "cancelFailed": "Couldn't cancel. Try again.",
       "renews": "Renews {{date}}",
       "ends": "Ends {{date}}, then you're on Free.",
