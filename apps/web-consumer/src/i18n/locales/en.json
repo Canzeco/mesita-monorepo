@@ -928,7 +928,6 @@
       "started": "Started",
       "cashback": "{{amount}} cashback",
       "backToCard": "Back to your card",
-      "paidCash": "Paid in cash",
       "pending": "pending",
       "bonusAmount": "{{amount}} bonus",
       "bonusWhen": "Bonus {{when}}",
