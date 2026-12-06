@@ -82,7 +82,6 @@ export function ProfileClient() {
   ).length;
   // Only a bill Tickets shows (MESITA-3997): the guest's own lives on Pay.
   const billsOpen = (visits.data?.visits ?? []).filter((v) => isOpenVisit(v) && isTicketVisit(v)).length;
-  const noLastName = !!profile && !profile.last_name?.trim();
   const states: Record<string, TileState> = {
     [href("meNotifications")]: {
       count: unseen,
@@ -105,11 +104,6 @@ export function ProfileClient() {
       count: billsOpen,
       countTone: "red",
       label: billsOpen ? t("me.hub.state.open", { count: billsOpen }) : undefined,
-    },
-    [href("meProfile")]: {
-      count: noLastName ? 1 : 0,
-      countTone: "red",
-      label: noLastName ? t("me.hub.state.lastName") : undefined,
     },
   };
 

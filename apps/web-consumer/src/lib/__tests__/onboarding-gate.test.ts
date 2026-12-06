@@ -9,6 +9,7 @@ import {
   ONBOARD_FIELDS,
 } from "../consumer-onboarding";
 import { MIN_SIGNUP_AGE } from "../utils";
+import { ageFromBirthYear, ageStep, type OnboardDraft } from "../../app/onboard/onboard-draft";
 
 // The signup gate has hand-written copies in the Edge Functions and no shared
 // module with them (the EFs are Deno). That is exactly the shape that let
@@ -33,13 +34,21 @@ const complete = {
 };
 
 describe("consumerCanBrowse — the signup gate", () => {
-  it("passes only when first name, last name, birth year AND sex are all present", () => {
+  it("passes only when first name, birth year AND sex are all present", () => {
     expect(consumerCanBrowse(complete)).toBe(true);
+  });
+
+  // MESITA-6256: onboarding no longer asks the last name; the booking does.
+  // A gate that still required it would loop a new guest between /sign and
+  // the shell.
+  it("passes without a last name", () => {
+    expect(consumerCanBrowse({ ...complete, last_name: null })).toBe(true);
+    expect(consumerCanBrowse({ ...complete, last_name: "  " })).toBe(true);
   });
 
   // Each field gets its own case, so a predicate that silently stops checking
   // one of them fails here rather than passing on the strength of the others.
-  it.each(["first_name", "last_name", "birth_year", "sex"] as const)(
+  it.each(["first_name", "birth_year", "sex"] as const)(
     "fails when %s is missing",
     (field) => {
       expect(consumerCanBrowse({ ...complete, [field]: null })).toBe(false);
@@ -47,9 +56,7 @@ describe("consumerCanBrowse — the signup gate", () => {
     },
   );
 
-  // MESITA-4090: a blank last name is no last name.
-  it("fails on a whitespace-only name", () => {
-    expect(consumerCanBrowse({ ...complete, last_name: "  " })).toBe(false);
+  it("fails on a whitespace-only first name", () => {
     expect(consumerCanBrowse({ ...complete, first_name: "  " })).toBe(false);
   });
 
@@ -75,11 +82,10 @@ describe("consumerCanBrowse — the signup gate", () => {
   });
 });
 
-describe("the onboarding fields (MESITA-4312)", () => {
-  it("asks first name, last name, then sex, then year of birth", () => {
+describe("the onboarding fields (MESITA-6256)", () => {
+  it("asks first name, then sex, then age", () => {
     expect(ONBOARD_FIELDS.map((s) => s.key)).toEqual([
       "first_name",
-      "last_name",
       "sex",
       "birth_year",
     ]);
@@ -96,6 +102,36 @@ describe("the onboarding fields (MESITA-4312)", () => {
   });
 });
 
+// The typed age is the stored birth_year (MESITA-6256): a wrong conversion
+// saves a wrong age on every new account, or lets an under-age guest in.
+describe("the age step", () => {
+  const now = new Date(2026, 11, 6);
+  const draft = (age: string): OnboardDraft => ({ firstName: "Ana", sex: "female", age, instagram: "" });
+
+  it("stores this year minus the age", () => {
+    expect(ageStep(draft("27"), now)).toEqual({ birthYear: 1999, error: null });
+    expect(ageStep(draft(` ${MIN_SIGNUP_AGE} `), now)).toEqual({ birthYear: 2026 - MIN_SIGNUP_AGE, error: null });
+    expect(ageStep(draft("120"), now).birthYear).toBe(1906);
+  });
+
+  it("refuses an empty, under-age, too-old or non-numeric age", () => {
+    expect(ageStep(draft(""), now)).toEqual({ birthYear: null, error: "Add your age." });
+    expect(ageStep(draft(String(MIN_SIGNUP_AGE - 1)), now)).toEqual({
+      birthYear: null,
+      error: `Mesita is for ${MIN_SIGNUP_AGE} and over.`,
+    });
+    for (const bad of ["121", "999", "2a", "-5", "1999x"]) {
+      expect(ageStep(draft(bad), now)).toEqual({ birthYear: null, error: "Check your age." });
+    }
+  });
+
+  it("prefills a stored year as the age it saves back", () => {
+    expect(ageFromBirthYear(1999, now)).toBe("27");
+    expect(ageFromBirthYear(null, now)).toBe("");
+    expect(ageStep(draft(ageFromBirthYear(1999, now)), now).birthYear).toBe(1999);
+  });
+});
+
 describe("the gate's other copies", () => {
   // Not a behavioural test — a drift alarm. Each of these files re-implements
   // the predicate by hand and names all three fields when it is in lock-step.
@@ -107,7 +143,7 @@ describe("the gate's other copies", () => {
       "export function isOnboarded",
     ],
   ])(
-    "%s checks first_name, last_name, birth_year and sex",
+    "%s checks first_name, birth_year and sex, not last_name",
     (_name, path, anchor) => {
       const source = read(path);
       const at = source.indexOf(anchor);
@@ -115,9 +151,11 @@ describe("the gate's other copies", () => {
       // Just the predicate body, so a mention in a nearby comment cannot make
       // this pass on its own.
       const body = source.slice(at, at + 400);
-      for (const field of ["first_name", "last_name", "birth_year", "sex"]) {
+      for (const field of ["first_name", "birth_year", "sex"]) {
         expect(body, `${path} stopped checking ${field}`).toContain(field);
       }
+      const predicate = body.slice(0, body.indexOf("\n}"));
+      expect(predicate, `${path} still requires last_name`).not.toContain("last_name");
     },
   );
 

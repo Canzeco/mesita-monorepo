@@ -529,8 +529,7 @@
       "unseen_one": "{{count}} não vista",
       "unseen_other": "{{count}} não vistas",
       "open_one": "{{count}} aberto",
-      "open_other": "{{count}} abertos",
-      "lastNameMissing": "falta o sobrenome"
+      "open_other": "{{count}} abertos"
     },
     "saved": {
       "loadFailed": "Não foi possível carregar seus lugares curtidos",
@@ -606,7 +605,6 @@
         "sex": "Sexo"
       },
       "needFirst": "Diga seu primeiro nome.",
-      "needLast": "Adicione também seu sobrenome.",
       "sex": {
         "female": "Mulher",
         "male": "Homem",
@@ -617,19 +615,21 @@
     },
     "onboarding": {
       "nameTitle": "Qual é o seu nome?",
-      "nameLine": "Como aparece em uma reserva.",
-      "aboutTitle": "Um pouco sobre você",
-      "aboutLine": "Seu sexo e o ano em que você nasceu. Isso confirma que você tem idade para o Mesita; em um perfil público, os outros veem sua idade.",
-      "phoneTitle": "Seu número de telefone",
+      "nameLine": "Seu primeiro nome, como os lugares vão ver.",
+      "sexTitle": "Seu sexo",
+      "sexLine": "Toque em uma opção para continuar.",
+      "ageTitle": "Quantos anos você tem?",
+      "ageLine": "Você precisa ter {{age}} anos ou mais.",
+      "ageLabel": "Idade",
       "instagramTitle": "Seu Instagram",
-      "instagramLine": "Opcional. Encontre seus amigos no Mesita e veja aonde eles vão.",
-      "phoneSignedIn": "Verificado quando você entrou.",
-      "phoneMissing": "Adicione depois em Me.",
+      "instagramLine": "Opcional. Encontre seus amigos no Mesita.",
       "under18": "Perfis de menores de 18 são sempre privados, então seu Instagram não vai aparecer.",
       "instagramFailed": "Não foi possível salvar seu Instagram.",
       "instagramLater": "Você pode adicionar depois em Me.",
       "pickOne": "Escolha uma opção para continuar.",
-      "pickYear": "Escolha seu ano de nascimento.",
+      "ageEmpty": "Adicione sua idade.",
+      "ageTooYoung": "O Mesita é para maiores de {{age}} anos.",
+      "ageCheck": "Confira sua idade.",
       "notAHandle": "Isso não é um usuário do Instagram.",
       "unconfirmed": "Não foi possível confirmar que foi salvo. Tente novamente.",
       "stepSpoken": "Etapa {{n}} de {{count}}"

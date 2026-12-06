@@ -1,5 +1,4 @@
-import { Host, Picker } from "@expo/ui";
-import { useEffect, useRef, useState, type ComponentRef, type Ref } from "react";
+import { useEffect, useState } from "react";
 import { BackHandler, Pressable, ScrollView, StyleSheet, TextInput, View, type TextInputProps } from "react-native";
 import Animated, { Easing, FadeInDown, FadeInUp } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -13,45 +12,44 @@ import { errorCopy } from "@/lib/error-copy";
 import { isOutcomeUnknown } from "@/lib/reconcile";
 import { colors, disabledOpacity, maxFontSizeMultiplier, pressedStyle, radius, type } from "@/theme";
 
-import { birthYears, checkDraft, draftOf, SEXES, type Draft } from "../model";
+import { checkSignUp, MIN_AGE, SEXES, signUpDraftOf, type Sex, type SignUpDraft } from "../model";
 import { InstagramNotSaved, useCreateAccount, type InstagramChoice } from "../queries";
 import { useT } from "@/lib/i18n/useT";
 
-// FOUR STEPS, LIKE TYPEFORM (Pato, 2026-11-30, MESITA-5299), the web's
-// OnboardForm: Name · You (sex + year of birth) · Phone · Instagram, one per
-// screen, a thin progress line, a number badge, a big title, underline
-// answers, A/B/C rows for sex, the next step rising in from below and ‹ Back
-// beside the button. Nothing is sent until Create account; then the details,
-// then the handle (queries.ts createAccount). If the handle fails the account
-// exists: "Try again" or "Skip", no Back (Android's Back does nothing here).
-// The app signs in by phone, so step 3 shows that number, Verified. The
-// handle is saved shown for an adult by year; the photo yes stays in
-// Me › Instagram (MESITA-5233).
+// FOUR STEPS, FOUR PAGES (Pato, 2026-12-06, MESITA-6256), the web's
+// OnboardForm: Name (first only) · Sex · Age · Instagram, one question per
+// screen, in MESITA-5299's Typeform shell: a thin progress line, a number
+// badge, a big title, one grey line, underline answers, A/B/C rows for sex,
+// the next step rising in from below and ‹ Back beside the button. A tap on
+// a sex row picks it and moves on (no green button there). The age is typed
+// and saved as birth_year = this year − age (model.ts checkSignUp). No last
+// name (the booking asks it) and no phone step. Nothing is sent until Create
+// account; then the details, then the handle (queries.ts createAccount). If
+// the handle fails the account exists: "Try again" or "Skip", no Back
+// (Android's Back does nothing here). The handle is saved shown for an adult
+// by year; the photo yes stays in Me › Instagram (MESITA-5233).
 
 /** Surely an adult by the year alone, the server's own line (social-level). */
-function adultBy(year: string): boolean {
-  const n = Number(year);
-  return Number.isFinite(n) && n > 0 && new Date().getUTCFullYear() - n >= 19;
+function adultBy(year: number | null): boolean {
+  return year !== null && new Date().getUTCFullYear() - year >= 19;
 }
 
 // ─── Copy, one block, the same order as the web ────────────────────────────
 // Catalog keys (MESITA-5833), read with t().
 const STEPS = [
   { title: "me.onboarding.nameTitle", line: "me.onboarding.nameLine" },
-  { title: "me.onboarding.aboutTitle", line: "me.onboarding.aboutLine" },
-  // The app signs in by phone or Apple: the line says which (PHONE_*_LINE).
-  // A number is added and verified in Me › Phone, never here.
-  { title: "me.onboarding.phoneTitle", line: null },
+  { title: "me.onboarding.sexTitle", line: "me.onboarding.sexLine" },
+  { title: "me.onboarding.ageTitle", line: "me.onboarding.ageLine" },
   // FIND FRIENDS, NOT BE FOUND (Pato, MESITA-5322, the web's: "humans like to observe
   // but don't love to be observed"): the line says what the guest gets.
   { title: "me.onboarding.instagramTitle", line: "me.onboarding.instagramLine" },
 ] as const;
-const PHONE_SIGNED_IN_LINE = "me.onboarding.phoneSignedIn";
-const PHONE_MISSING_LINE = "me.onboarding.phoneMissing";
 const UNDER_18_NOTE = "me.onboarding.under18";
 const INSTAGRAM_FAILED = "me.onboarding.instagramFailed";
 const INSTAGRAM_LATER = "me.onboarding.instagramLater";
 const COUNT = STEPS.length;
+const SEX_STEP = 1;
+const AGE_STEP = 2;
 
 const MOTION = { duration: 400, easing: Easing.bezier(0.215, 0.61, 0.355, 1) };
 
@@ -63,7 +61,7 @@ export function OnboardingScreen() {
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
   // Typing wins over a profile that arrives late; a failed save keeps it all.
-  const [typed, setTyped] = useState<Partial<Draft>>({});
+  const [typed, setTyped] = useState<Partial<SignUpDraft>>({});
   const [instagram, setInstagram] = useState("");
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState<1 | -1>(1);
@@ -71,18 +69,17 @@ export function OnboardingScreen() {
   const [error, setError] = useState<string | null>(null);
   const { create, finish } = useCreateAccount();
   const busy = create.isPending || finish.isPending;
-  const lastName = useRef<ComponentRef<typeof TextInput>>(null);
 
-  const draft: Draft = { ...draftOf(profile), ...typed };
-  const set = (key: keyof Draft) => (value: string) => {
+  const draft: SignUpDraft = { ...signUpDraftOf(profile), ...typed };
+  const set = (key: keyof SignUpDraft) => (value: string) => {
     setTyped((t) => ({ ...t, [key]: value }));
     setError(null);
   };
-  const { details, errors } = checkDraft(draft);
+  const { details, errors } = checkSignUp(draft);
   // The web's check (MESITA-5985): a username or a profile link, else step 4 says so.
   const typedHandle = instagram.trim() !== "";
   const handle = normalizeInstagramHandle(instagram);
-  const adult = adultBy(draft.birthYear);
+  const adult = adultBy(details?.birthYear ?? null);
   const choice: InstagramChoice | null = handle ? { handle, show: adult } : null;
 
   function go(to: number) {
@@ -106,14 +103,9 @@ export function OnboardingScreen() {
   }, [busy, phase, step]);
 
   function stepError(): string | null {
-    if (step === 0) {
-      if (errors?.firstName) return t("me.profile.needFirst");
-      if (errors?.lastName) return t("me.profile.needLast");
-    }
-    if (step === 1) {
-      if (errors?.sex) return t("me.onboarding.pickOne");
-      if (errors?.birthYear) return draft.birthYear ? errors.birthYear : t("me.onboarding.pickYear");
-    }
+    if (step === 0 && errors?.firstName) return errors.firstName;
+    if (step === SEX_STEP && errors?.sex) return errors.sex;
+    if (step === AGE_STEP && errors?.age) return errors.age;
     if (step === COUNT - 1 && typedHandle && !handle) return t("me.onboarding.notAHandle");
     return null;
   }
@@ -138,7 +130,7 @@ export function OnboardingScreen() {
     if (step < COUNT - 1) return go(step + 1);
     if (!details) {
       // A field emptied after its step: go back to it.
-      return go(errors?.firstName || errors?.lastName ? 0 : 1);
+      return go(errors?.firstName ? 0 : errors?.sex ? SEX_STEP : AGE_STEP);
     }
     create.mutate(
       { details, instagram: choice },
@@ -151,16 +143,16 @@ export function OnboardingScreen() {
     );
   }
 
+  /** A tap on a sex row picks it and moves on, as on the web. */
+  function pickSex(sex: Sex) {
+    set("sex")(sex);
+    go(AGE_STEP);
+  }
+
   const meta = STEPS[step];
-  const phone = profile?.phone ?? null;
-  const label =
-    phase === "a1"
-      ? "Try again"
-      : step === COUNT - 1
-        ? "Create account"
-        : step === 2 && !phone
-          ? "Skip"
-          : "OK";
+  const label = phase === "a1" ? "Try again" : step === COUNT - 1 ? "Create account" : "Next";
+  // The sex step has no green button: a row is the answer and the way on.
+  const showPrimary = phase === "a1" || step !== SEX_STEP;
   const bottom = keyboard > 0 ? keyboard : insets.bottom;
 
   return (
@@ -183,110 +175,67 @@ export function OnboardingScreen() {
             {t(meta.title)}
           </Text>
           <Text tone="onInkSoft" style={styles.line}>
-            {t(meta.line ?? (phone ? PHONE_SIGNED_IN_LINE : PHONE_MISSING_LINE))}
+            {t(meta.line, { age: MIN_AGE })}
           </Text>
 
           <View style={styles.answers}>
             {step === 0 ? (
-              <>
-                <Underline
-                  label={t("me.profile.field.firstName")}
-                  value={draft.firstName}
-                  onChangeText={set("firstName")}
-                  placeholder="e.g. Ana"
-                  maxLength={60}
-                  textContentType="givenName"
-                  autoComplete="given-name"
-                  autoCapitalize="words"
-                  autoFocus
-                  returnKeyType="next"
-                  submitBehavior="submit"
-                  onSubmitEditing={() => lastName.current?.focus()}
-                  testID="first-name"
-                />
-                <Underline
-                  ref={lastName}
-                  label={t("me.profile.field.lastName")}
-                  value={draft.lastName}
-                  onChangeText={set("lastName")}
-                  placeholder="e.g. García"
-                  maxLength={60}
-                  textContentType="familyName"
-                  autoComplete="family-name"
-                  autoCapitalize="words"
-                  returnKeyType="go"
-                  onSubmitEditing={next}
-                  testID="last-name"
-                />
-              </>
+              <Underline
+                label={t("me.profile.field.firstName")}
+                value={draft.firstName}
+                onChangeText={set("firstName")}
+                placeholder="e.g. Ana"
+                maxLength={60}
+                textContentType="givenName"
+                autoComplete="given-name"
+                autoCapitalize="words"
+                autoFocus
+                returnKeyType="next"
+                onSubmitEditing={next}
+                testID="first-name"
+              />
             ) : null}
 
-            {step === 1 ? (
-              <>
-                <View style={styles.field}>
-                  <Text role="label" tone="onInkSoft">
-                    Sex
-                  </Text>
-                  <View style={styles.rows} accessibilityRole="radiogroup" accessibilityLabel="Sex">
-                    {SEXES.map(({ value }, i) => {
-                      const text = t(`me.profile.sex.${value}`);
-                      const on = draft.sex === value;
-                      return (
-                        <Pressable
-                          key={value}
-                          accessibilityRole="radio"
-                          accessibilityState={{ checked: on }}
-                          accessibilityLabel={text}
-                          onPress={() => set("sex")(value)}
-                          style={({ pressed }) => [styles.row, on && styles.rowOn, pressed && pressedStyle]}
-                        >
-                          <View style={[styles.letter, on && styles.letterOn]}>
-                            <Text role="label" tone={on ? "ink" : "onPhoto"}>
-                              {"ABC"[i]}
-                            </Text>
-                          </View>
-                          <Text tone="onPhoto">{text}</Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </View>
-                <View style={styles.field}>
-                  <Text role="label" tone="onInkSoft">
-                    {t("me.profile.field.birthYear")}
-                  </Text>
-                  <View style={styles.year}>
-                    <Text role="answer" tone={draft.birthYear ? "onPhoto" : "onPhotoPlaceholder"} style={styles.yearText}>
-                      {draft.birthYear || "Year"}
-                    </Text>
-                    <Icon strokeWidth={2.25} name="chevron-down" size={20} color={colors.onPhotoLine} />
-                    {/* The system's own list, opened by a tap anywhere on the field. */}
-                    <View style={styles.picker} testID="birth-year">
-                      <Host style={styles.host} colorScheme="dark" seedColor={colors.onPhoto}>
-                        <Picker selectedValue={draft.birthYear} onValueChange={set("birthYear")} accessibilityLabel={t("me.profile.field.birthYear")}>
-                          <Picker.Item label="Year" value="" />
-                          {birthYears().map((year) => (
-                            <Picker.Item key={year} label={year} value={year} />
-                          ))}
-                        </Picker>
-                      </Host>
-                    </View>
-                  </View>
-                </View>
-              </>
-            ) : null}
-
-            {step === 2 && phone ? (
-              <View style={styles.phone}>
-                <Text role="answer" tone="onPhoto" style={styles.numbers}>
-                  {phone}
-                </Text>
-                <View style={styles.verified}>
-                  <Text role="tag" tone="statusGreenInk">
-                    Verified
-                  </Text>
-                </View>
+            {step === SEX_STEP ? (
+              <View style={styles.rows} accessibilityRole="radiogroup" accessibilityLabel="Sex">
+                {SEXES.map(({ value }, i) => {
+                  const text = t(`me.profile.sex.${value}`);
+                  const on = draft.sex === value;
+                  return (
+                    <Pressable
+                      key={value}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: on }}
+                      accessibilityLabel={text}
+                      disabled={busy}
+                      onPress={() => pickSex(value)}
+                      style={({ pressed }) => [styles.row, on && styles.rowOn, pressed && pressedStyle]}
+                    >
+                      <View style={[styles.letter, on && styles.letterOn]}>
+                        <Text role="label" tone={on ? "ink" : "onPhoto"}>
+                          {"ABC"[i]}
+                        </Text>
+                      </View>
+                      <Text tone="onPhoto">{text}</Text>
+                    </Pressable>
+                  );
+                })}
               </View>
+            ) : null}
+
+            {step === AGE_STEP ? (
+              <Underline
+                label={t("me.onboarding.ageLabel")}
+                value={draft.age}
+                onChangeText={(v) => set("age")(v.replace(/\D/g, ""))}
+                placeholder="e.g. 27"
+                maxLength={3}
+                keyboardType="number-pad"
+                autoFocus
+                returnKeyType="next"
+                onSubmitEditing={next}
+                testID="age"
+              />
             ) : null}
 
             {step === 3 ? (
@@ -348,9 +297,11 @@ export function OnboardingScreen() {
               <Icon strokeWidth={2.25} name="chevron-left" size={24} color={colors.onPhoto} />
             </Pressable>
           ) : null}
-          <View style={styles.primary}>
-            <GreenButton label={label} busy={busy} onPress={next} testID="onboard-next" />
-          </View>
+          {showPrimary ? (
+            <View style={styles.primary}>
+              <GreenButton label={label} busy={busy} onPress={next} testID="onboard-next" />
+            </View>
+          ) : null}
         </View>
         {phase === "a1" ? (
           <Pressable
@@ -377,7 +328,7 @@ export function OnboardingScreen() {
 }
 
 /** A Typeform answer: a label, no box, a line under it that lights on focus. */
-function Underline({ label, ref, ...input }: TextInputProps & { label: string; ref?: Ref<ComponentRef<typeof TextInput>> }) {
+function Underline({ label, ...input }: TextInputProps & { label: string }) {
   const [focused, setFocused] = useState(false);
   return (
     <View style={styles.field}>
@@ -385,7 +336,6 @@ function Underline({ label, ref, ...input }: TextInputProps & { label: string; r
         {label}
       </Text>
       <TextInput
-        ref={ref}
         accessibilityLabel={label}
         placeholderTextColor={colors.onPhotoPlaceholder}
         selectionColor={colors.onPhoto}
@@ -445,25 +395,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.onPhotoTint,
   },
   letterOn: { backgroundColor: colors.onPhoto },
-  year: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.onPhotoLine,
-  },
-  yearText: { flex: 1 },
-  picker: { ...StyleSheet.absoluteFill, overflow: "hidden", opacity: 0.02 },
-  host: { flex: 1 },
-  phone: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12 },
-  numbers: { fontVariant: ["tabular-nums"] },
-  verified: {
-    height: 24,
-    justifyContent: "center",
-    paddingHorizontal: 10,
-    borderRadius: radius.full,
-    backgroundColor: colors.statusGreen,
-  },
   handle: {
     flexDirection: "row",
     alignItems: "center",

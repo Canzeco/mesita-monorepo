@@ -525,8 +525,7 @@
       "unseen_one": "{{count}} unseen",
       "unseen_other": "{{count}} unseen",
       "open_one": "{{count}} open",
-      "open_other": "{{count}} open",
-      "lastNameMissing": "last name missing"
+      "open_other": "{{count}} open"
     },
     "saved": {
       "loadFailed": "Couldn't load your liked places",
@@ -602,7 +601,6 @@
         "sex": "Sex"
       },
       "needFirst": "Tell us your first name.",
-      "needLast": "Add your last name too.",
       "sex": {
         "female": "Female",
         "male": "Male",
@@ -613,19 +611,21 @@
     },
     "onboarding": {
       "nameTitle": "What's your name?",
-      "nameLine": "As it shows on a reservation.",
-      "aboutTitle": "A bit about you",
-      "aboutLine": "Your sex and the year you were born. It confirms you're old enough for Mesita; on a public profile, guests see your age.",
-      "phoneTitle": "Your phone number",
+      "nameLine": "Your first name, as places will see it.",
+      "sexTitle": "Your sex",
+      "sexLine": "Tap one to continue.",
+      "ageTitle": "How old are you?",
+      "ageLine": "You must be {{age}} or over.",
+      "ageLabel": "Age",
       "instagramTitle": "Your Instagram",
-      "instagramLine": "Optional. Find your friends on Mesita and see where they go.",
-      "phoneSignedIn": "Verified when you signed in.",
-      "phoneMissing": "Add it later in Me.",
+      "instagramLine": "Optional. Find your friends on Mesita.",
       "under18": "Profiles of guests under 18 are always private, so your Instagram won't show.",
       "instagramFailed": "Couldn't save your Instagram.",
       "instagramLater": "You can add it later in Me.",
       "pickOne": "Pick one to continue.",
-      "pickYear": "Pick your year of birth.",
+      "ageEmpty": "Add your age.",
+      "ageTooYoung": "Mesita is for {{age}} and over.",
+      "ageCheck": "Check your age.",
       "notAHandle": "That isn't an Instagram username.",
       "unconfirmed": "We could not confirm this was saved. Try again.",
       "stepSpoken": "Step {{n}} of {{count}}"

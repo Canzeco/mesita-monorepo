@@ -1,19 +1,17 @@
-// The onboarding steps' plain logic (MESITA-5299): what each step checks, the
-// tab's draft and the Google name split. OnboardForm.tsx draws; this decides.
+// The onboarding steps' plain logic (MESITA-5299, MESITA-6256): what each
+// step checks, the tab's draft and the Google first name. OnboardForm.tsx
+// draws; this decides.
 
-import { birthYearOldEnough, isConsumerSex, tidyName, type ConsumerSex } from "@/lib/consumer-onboarding";
+import { isConsumerSex, tidyName, type ConsumerSex } from "@/lib/consumer-onboarding";
 import { normalizeInstagramHandle } from "@mesita/place-profile/lib/instagram-handle";
-import { parsePhone } from "@/lib/phone-number";
 import { MIN_SIGNUP_AGE } from "@/lib/utils";
 
 /** Everything the four steps collect, held in the browser until Create account. */
 export type OnboardDraft = {
   firstName: string;
-  lastName: string;
   sex: ConsumerSex | "";
-  birthYear: number | null;
-  countryCode: string;
-  localPhone: string;
+  /** The age as typed; saved as birth_year (ageStep). */
+  age: string;
   instagram: string;
 };
 
@@ -24,23 +22,30 @@ export const ONBOARD_STEP_COUNT = 4;
 // step can move on. The server checks the same rules again on save.
 
 export function nameStepError(d: OnboardDraft): string | null {
-  if (!tidyName(d.firstName)) return "Tell us your first name.";
-  if (!tidyName(d.lastName)) return "Add your last name too.";
-  return null;
+  return tidyName(d.firstName) ? null : "Tell us your first name.";
 }
 
-export function aboutStepError(d: OnboardDraft, now: Date = new Date()): string | null {
-  if (!isConsumerSex(d.sex)) return "Pick one to continue.";
-  if (d.birthYear === null) return "Pick your year of birth.";
-  if (!birthYearOldEnough(d.birthYear, now)) return `You must be at least ${MIN_SIGNUP_AGE} to use Mesita.`;
-  return null;
+export function sexStepError(d: OnboardDraft): string | null {
+  return isConsumerSex(d.sex) ? null : "Pick one to continue.";
 }
 
-/** The typed number as E.164, null when none was typed, or the error. */
-export function phoneStep(d: OnboardDraft): { phone: string | null; error: string | null } {
-  if (!d.localPhone.trim()) return { phone: null, error: null };
-  const parsed = parsePhone(d.countryCode, d.localPhone);
-  return parsed.ok ? { phone: parsed.e164, error: null } : { phone: null, error: parsed.error };
+/** The oldest age the field takes; past it, a typo. */
+const MAX_SIGNUP_AGE = 120;
+
+/** The typed age as the year stored (this year − age, MESITA-6256), or the
+ *  error. The floor is MIN_SIGNUP_AGE, by year, like consumer-profile-update. */
+export function ageStep(d: OnboardDraft, now: Date = new Date()): { birthYear: number | null; error: string | null } {
+  const typed = d.age.trim();
+  if (!typed) return { birthYear: null, error: "Add your age." };
+  const age = /^\d{1,3}$/.test(typed) ? Number(typed) : NaN;
+  if (Number.isNaN(age) || age > MAX_SIGNUP_AGE) return { birthYear: null, error: "Check your age." };
+  if (age < MIN_SIGNUP_AGE) return { birthYear: null, error: `Mesita is for ${MIN_SIGNUP_AGE} and over.` };
+  return { birthYear: now.getFullYear() - age, error: null };
+}
+
+/** A stored year of birth as the age the field starts with. */
+export function ageFromBirthYear(year: number | null, now: Date = new Date()): string {
+  return year === null ? "" : String(now.getFullYear() - year);
 }
 
 /** The handle as saved, null when none was typed, or the error. */
@@ -59,14 +64,13 @@ export function adultByYear(year: number | null, now: Date = new Date()): boolea
 // ─── The tab's draft (sessionStorage) ───────────────────────────────────────
 // A reload or a tap on the bar does not wipe the answers. One key per user,
 // so a "Not you? Sign out" and a new sign-in never sees the last guest's
-// answers; other users' keys are dropped, a draft older than a day is
-// dropped, and the phone is never stored (the most sensitive field, and
-// quick to type again). Storage that is full or blocked is ignored.
+// answers; other users' keys are dropped and a draft older than a day is
+// dropped. Storage that is full or blocked is ignored.
 
 const PREFIX = "mesita.onboard.";
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
-type Stored = Omit<OnboardDraft, "localPhone"> & { savedAt: number };
+type Stored = OnboardDraft & { savedAt: number };
 
 export function draftKey(userId: string): string {
   return `${PREFIX}${userId}`;
@@ -89,10 +93,8 @@ export function readDraft(userId: string, now: number = Date.now()): Partial<Onb
     }
     return {
       firstName: typeof saved.firstName === "string" ? saved.firstName : undefined,
-      lastName: typeof saved.lastName === "string" ? saved.lastName : undefined,
       sex: isConsumerSex(saved.sex) ? saved.sex : undefined,
-      birthYear: typeof saved.birthYear === "number" ? saved.birthYear : undefined,
-      countryCode: typeof saved.countryCode === "string" ? saved.countryCode : undefined,
+      age: typeof saved.age === "string" ? saved.age : undefined,
       instagram: typeof saved.instagram === "string" ? saved.instagram : undefined,
     };
   } catch {
@@ -104,10 +106,8 @@ export function writeDraft(userId: string, d: OnboardDraft, now: number = Date.n
   try {
     const stored: Stored = {
       firstName: d.firstName,
-      lastName: d.lastName,
       sex: d.sex,
-      birthYear: d.birthYear,
-      countryCode: d.countryCode,
+      age: d.age,
       instagram: d.instagram,
       savedAt: now,
     };
@@ -125,36 +125,31 @@ export function clearDraft(userId: string): void {
   }
 }
 
-// ─── The Google account's name ──────────────────────────────────────────────
-// Read on the server from the auth user's metadata: given_name/family_name
-// when Google sends them, else the full name split on its last space (one
-// word is a first name only).
+// ─── The Google account's first name ───────────────────────────────────────
+// Read on the server from the auth user's metadata: given_name when Google
+// sends it, else the full name less its last word (one word is a first name).
 
-export function googleNameOf(meta: Record<string, unknown> | null | undefined): { first: string; last: string } {
+export function googleFirstNameOf(meta: Record<string, unknown> | null | undefined): string {
   const text = (v: unknown) => (typeof v === "string" ? tidyName(v) : "");
   const given = text(meta?.given_name);
-  const family = text(meta?.family_name);
-  if (given || family) return { first: given, last: family };
+  if (given) return given;
   const full = text(meta?.full_name) || text(meta?.name);
-  if (!full) return { first: "", last: "" };
   const cut = full.lastIndexOf(" ");
-  return cut === -1 ? { first: full, last: "" } : { first: full.slice(0, cut), last: full.slice(cut + 1) };
+  return cut === -1 ? full : full.slice(0, cut);
 }
 
 /** The first answer each field starts with: draft, then the stored profile,
- *  then the Google name. */
+ *  then the Google first name. A stored year shows as an age. */
 export function startingDraft(
   draft: Partial<OnboardDraft> | null,
-  stored: { firstName: string; lastName: string; birthYear: number | null; sex: string },
-  google: { first: string; last: string },
+  stored: { firstName: string; birthYear: number | null; sex: string },
+  googleFirstName: string,
+  now: Date = new Date(),
 ): OnboardDraft {
   return {
-    firstName: draft?.firstName || stored.firstName || google.first,
-    lastName: draft?.lastName || stored.lastName || google.last,
+    firstName: draft?.firstName || stored.firstName || googleFirstName,
     sex: draft?.sex || (isConsumerSex(stored.sex) ? stored.sex : ""),
-    birthYear: draft?.birthYear ?? stored.birthYear,
-    countryCode: draft?.countryCode || "MX",
-    localPhone: "",
+    age: draft?.age || ageFromBirthYear(stored.birthYear, now),
     instagram: draft?.instagram ?? "",
   };
 }

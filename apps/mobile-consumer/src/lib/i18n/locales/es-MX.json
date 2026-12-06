@@ -529,8 +529,7 @@
       "unseen_one": "{{count}} sin ver",
       "unseen_other": "{{count}} sin ver",
       "open_one": "{{count}} abierto",
-      "open_other": "{{count}} abiertos",
-      "lastNameMissing": "falta el apellido"
+      "open_other": "{{count}} abiertos"
     },
     "saved": {
       "loadFailed": "No pudimos cargar los lugares que te gustan",
@@ -606,7 +605,6 @@
         "sex": "Sexo"
       },
       "needFirst": "Dinos tu nombre.",
-      "needLast": "Agrega también tu apellido.",
       "sex": {
         "female": "Mujer",
         "male": "Hombre",
@@ -617,19 +615,21 @@
     },
     "onboarding": {
       "nameTitle": "¿Cómo te llamas?",
-      "nameLine": "Como aparecerá en una reserva.",
-      "aboutTitle": "Un poco sobre ti",
-      "aboutLine": "Tu sexo y el año en que naciste. Confirma que tienes edad para Mesita; en un perfil público, los demás ven tu edad.",
-      "phoneTitle": "Tu número de teléfono",
+      "nameLine": "Tu nombre, como lo verán los lugares.",
+      "sexTitle": "Tu sexo",
+      "sexLine": "Toca una opción para continuar.",
+      "ageTitle": "¿Cuántos años tienes?",
+      "ageLine": "Debes tener {{age}} años o más.",
+      "ageLabel": "Edad",
       "instagramTitle": "Tu Instagram",
-      "instagramLine": "Opcional. Encuentra a tus amigos en Mesita y mira a dónde van.",
-      "phoneSignedIn": "Verificado cuando iniciaste sesión.",
-      "phoneMissing": "Agrégalo después en Me.",
+      "instagramLine": "Opcional. Encuentra a tus amigos en Mesita.",
       "under18": "Los perfiles de menores de 18 siempre son privados, así que tu Instagram no se mostrará.",
       "instagramFailed": "No pudimos guardar tu Instagram.",
       "instagramLater": "Puedes agregarlo después en Me.",
       "pickOne": "Elige una opción para continuar.",
-      "pickYear": "Elige tu año de nacimiento.",
+      "ageEmpty": "Agrega tu edad.",
+      "ageTooYoung": "Mesita es para mayores de {{age}} años.",
+      "ageCheck": "Revisa tu edad.",
       "notAHandle": "Eso no es un usuario de Instagram.",
       "unconfirmed": "No pudimos confirmar que se guardó. Inténtalo de nuevo.",
       "stepSpoken": "Paso {{n}} de {{count}}"

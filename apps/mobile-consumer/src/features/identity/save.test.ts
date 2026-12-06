@@ -1,7 +1,7 @@
 import { setMyProfile, setSession, rereadMyProfile, type Profile } from "@/features/auth";
 import { callEdge, EdgeError } from "@/lib/edge";
 
-import { checkDraft, type Details } from "./model";
+import { checkDraft, checkSignUp, signUpDraftOf, type Details } from "./model";
 import { createAccount, InstagramNotSaved, saveDetails } from "./queries";
 
 jest.mock("@/lib/edge", () => ({ ...jest.requireActual("@/lib/edge"), callEdge: jest.fn() }));
@@ -14,7 +14,7 @@ jest.mock("@/features/auth", () => ({
 const call = callEdge as jest.Mock;
 const reread = rereadMyProfile as jest.Mock;
 
-const ANA: Details = { firstName: "Ana", lastName: "López", sex: "female", birthYear: 1990 };
+const ANA = { firstName: "Ana", lastName: "López", sex: "female", birthYear: 1990 } satisfies Details;
 const saved: Profile = { id: "g1", phone: null,
   phoneVerified: false, instagramHandle: null, instagramProvedAt: null, instagramVipStatus: null, instagramFollowers: null, fullName: null, avatarUrl: null, socialLevel: null, socialLock: null, usePhoto: false, instagramPhotoState: null, locale: null, ...ANA };
 const noWait = async () => undefined;
@@ -58,6 +58,19 @@ test("a draft is checked field by field", () => {
   expect(checkDraft({ ...draft, birthYear: "2012" }, now).details).not.toBeNull();
   expect(checkDraft({ ...draft, birthYear: "2013" }, now).errors?.birthYear).toContain("14");
   for (const bad of ["90", "19900", "2030", "abcd"]) expect(checkDraft({ ...draft, birthYear: bad }, now).details).toBeNull();
+});
+
+// Sign-up (MESITA-6256): the typed age is the stored birth_year, and no last
+// name is sent, so a stored one is never blanked.
+test("sign-up saves this year minus the typed age, with no last name", () => {
+  const now = new Date(2026, 11, 6);
+  const draft = { firstName: " Ana ", sex: "female", age: "27" };
+  expect(checkSignUp(draft, now).details).toEqual({ firstName: "Ana", sex: "female", birthYear: 1999 });
+  expect(checkSignUp({ ...draft, age: "14" }, now).details?.birthYear).toBe(2012);
+  expect(Object.keys(checkSignUp({ firstName: " ", sex: "x", age: "" }, now).errors!)).toEqual(["firstName", "sex", "age"]);
+  for (const bad of ["13", "121", "2a", ""]) expect(checkSignUp({ ...draft, age: bad }, now).details).toBeNull();
+  expect(checkSignUp({ ...draft, age: "13" }, now).errors?.age).toContain("14");
+  expect(signUpDraftOf({ firstName: "Ana", sex: "female", birthYear: 1999 } as never, now).age).toBe("27");
 });
 
 // Create account (MESITA-5299): a handle that did not save must never mark

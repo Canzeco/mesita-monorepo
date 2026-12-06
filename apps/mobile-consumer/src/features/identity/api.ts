@@ -13,7 +13,7 @@ export async function saveMyDetails(details: Details): Promise<Profile> {
     "consumer-profile-update",
     {
       first_name: details.firstName,
-      last_name: details.lastName,
+      ...(details.lastName === undefined ? {} : { last_name: details.lastName }),
       sex: details.sex,
       birth_year: details.birthYear,
     },
