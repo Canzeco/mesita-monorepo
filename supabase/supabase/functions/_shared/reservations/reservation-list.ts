@@ -111,6 +111,9 @@ export async function listGuestReservations(
   consumerId: string,
   scope: ReservationListScope,
   limit: number,
+  /** One ticket by id (the reservation page): the caller's own row wherever it
+   *  sits in their history, never cut off by `limit`. */
+  id?: string,
 ): Promise<Response> {
   // NO place embed — reservations→places is a two-hop FK chain and PostgREST
   // rejects it ("no relationship … in the schema cache"). attachPlaces does the
@@ -135,6 +138,7 @@ export async function listGuestReservations(
     .eq("consumer_id", consumerId)
     .order("reserved_at", { ascending: scope === "past" ? false : true })
     .limit(limit);
+  if (id) q = q.eq("id", id);
 
   // Scope is DATE-AWARE, not state-only: a confirmed table whose slot came
   // and went is "passed" and belongs in History — it used to sit in Upcoming

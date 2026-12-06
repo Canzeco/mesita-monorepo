@@ -79,9 +79,6 @@ export type WeeklyHours = Partial<Record<DayKey, HourRange[]>>;
 
 export type ReservationSlot = {
   time: string;
-  /** Before 06:00. Since MESITA-4185 never offered (no table 00:00–06:00);
- *  kept so callers that still read it compile. */
-  afterMidnight: boolean;
 };
 
 const DAY_LABEL_TO_KEY = {
@@ -252,7 +249,7 @@ export function buildSlots(
   return [...minutes]
     .filter((m) => m >= NO_RESERVATIONS_BEFORE_MINUTE)
     .sort((a, b) => a - b)
-    .map((m) => ({ time: toHhmm(m), afterMidnight: m < 6 * 60 }));
+    .map((m) => ({ time: toHhmm(m) }));
 }
 
 /** Slots still ahead of the place's clock. */

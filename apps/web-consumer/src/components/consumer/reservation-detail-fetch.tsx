@@ -22,9 +22,8 @@ type State =
   | { state: "missing" }
   | { state: "failed" };
 
-// consumer-reservations-list has no get-by-id, so the detail surface pulls
-// the caller's full list once (scope "all") and finds the row. N is small — a
-// single account rarely holds more than a handful of bookings.
+// The detail surface asks consumer-reservations-list for its one row by id, so
+// the newest booking is found however long the caller's history is.
 export function useReservationById(id: string): {
   state: State;
   reload: () => void;
@@ -48,7 +47,8 @@ export function useReservationById(id: string): {
       try {
         const { reservations } = await apiListReservations(supabase, {
           scope: "all",
-          limit: 200,
+          limit: 1,
+          id,
         });
         const match = reservations.find((row) => row.id === id);
         if (!cancelled) {
