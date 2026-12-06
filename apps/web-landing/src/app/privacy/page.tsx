@@ -20,7 +20,7 @@ import {
 export const metadata: Metadata = {
   title: "Privacy policy",
   description:
-    "Plain-language draft of what Mesita collects and why — phone sign-in, profile details, device location, payments, what places and other guests see, and how to get your data or delete your account.",
+    "Plain-language draft of what Mesita collects and why — phone, Apple and Google sign-in, profile details, device location, payments, what places and other guests see, and how to get your data or delete your account.",
   alternates: { canonical: "/privacy" },
   // Draft text, not reviewed by a lawyer (legal.tsx banner): keep it out of
   // search results until it is. Drop this line when it is reviewed.
@@ -34,9 +34,15 @@ export default function PrivacyPage() {
       title="Privacy policy"
       lede={`What Mesita collects, why it needs it, and what you can do about it. Drafted ${DRAFT_DATE}.`}
     >
-      <LegalSection heading="Your phone number">
+      <LegalSection heading="Signing in">
         <p>
-          Signing in is your phone number and a one-time code we text you. The
+          You sign in with your phone number, with Apple or with Google. With
+          Apple or Google, that company confirms to us who you are and we
+          receive the sign-in details it shares, such as your name and email
+          address; we store them to recognise you the next time.
+        </p>
+        <p>
+          With your phone number and a one-time code we text you, the
           number is how we recognise you the next time you sign in, so we store
           it. It is also how the code gets to you: it is sent as an SMS through
           the messaging provider that delivers our sign-in codes.
@@ -140,10 +146,11 @@ export default function PrivacyPage() {
           Mesita does not sell your information. A handful of companies are part
           of making the app work, and what reaches each of them is limited to
           what it does: our hosting and database provider runs the accounts and
-          the app&apos;s data, a messaging provider delivers your sign-in code,
+          the app&apos;s data, a messaging provider delivers your sign-in code, Apple and Google confirm
+          your identity when you sign in with them,
           a voice provider carries the reservation agent&apos;s phone calls, AI
           providers answer what you ask Mesita, Stripe handles payments, and
-          public places data is what the catalog of restaurants, cafés and bars
+          public places data is what the catalog of restaurants, cafés, bars and clubs
           is built from.
         </p>
       </LegalSection>
@@ -167,7 +174,7 @@ export default function PrivacyPage() {
         </p>
         <p>
           If you never booked, paid or held credit, the account is erased. If
-          you did, it is closed: your name, phone number, photo, year of birth,
+          you did, it is closed: your name, phone number, email, photo, year of birth,
           sex, Instagram and saved locations are removed and nobody can sign in
           to it, but the records of those bookings and payments stay.
         </p>
