@@ -44,6 +44,8 @@ export function ProfileScreen() {
     onSuccess: (next) => setMyProfile(next),
   });
   const copy = useErrorCopy(save.error);
+  // A refused privacy change is said under its row, as on the web.
+  const privacyCopy = useErrorCopy(privacy.error);
   const draft: Draft = { ...draftOf(profile), ...typed };
   const set = (key: keyof Draft) => (value: string) => setTyped((current) => ({ ...current, [key]: value }));
   const { details, errors } = checkDraft(draft);
@@ -122,6 +124,9 @@ export function ProfileScreen() {
           <Text role="tag" tone="muted">{t("me.profile.field.privacy")}</Text>
           <Text role="label">{LEVELS.find((row) => row.level === (privacy.isPending ? privacy.variables : profile.socialLevel))?.title}</Text>
         </Pressable>
+      ) : null}
+      {privacy.error ? (
+        <FieldError>{isOutcomeUnknown(privacy.error) ? t("me.onboarding.unconfirmed") : privacyCopy.offline ? t("app.error.offline") : privacyCopy.message}</FieldError>
       ) : null}
       <Sheet open={privacyOpen} onClose={() => setPrivacyOpen(false)}>
         <Text role="title">{t("me.profile.field.privacy")}</Text>

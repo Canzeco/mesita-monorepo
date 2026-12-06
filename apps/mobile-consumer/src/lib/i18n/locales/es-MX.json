@@ -122,6 +122,8 @@
       "failed": "No pudimos completar la compra. Inténtalo de nuevo.",
       "in_progress": "Tu compra ya está en camino.",
       "needs_card_payments": "Este voucher llega con los pagos con tarjeta.",
+      "needs_instagram": "Este voucher necesita tu Instagram. Agrégalo en Me › Instagram.",
+      "needs_visit": "Uno por visita. Paga una cuenta aquí con tarjeta para comprar otro.",
       "no_account": "Este lugar aún no acepta pagos.",
       "not_available": "Este lugar no vende ese voucher.",
       "not_yet": "Este voucher aún no está a la venta.",
@@ -603,7 +605,6 @@
       "aboutTitle": "Un poco sobre ti",
       "aboutLine": "Tu sexo y el año en que naciste. Confirma que tienes edad para Mesita; en un perfil público, los demás ven tu edad.",
       "phoneTitle": "Tu número de teléfono",
-      "phoneLine": "Opcional. Los lugares te llaman ahí sobre una reserva.",
       "instagramTitle": "Tu Instagram",
       "instagramLine": "Opcional. Encuentra a tus amigos en Mesita y mira a dónde van.",
       "phoneSignedIn": "Verificado cuando iniciaste sesión.",
@@ -731,6 +732,9 @@
     },
     "notifications": {
       "empty": "Nada nuevo por ahora",
+      "allow": "Permitir notificaciones",
+      "off": "Las notificaciones de Mesita están apagadas. Actívalas en la Configuración de tu teléfono.",
+      "openSettings": "Abrir Configuración",
       "loadFailed": "No pudimos cargar tus notificaciones.",
       "older": "Las notificaciones más antiguas no se muestran",
       "arrived": {
