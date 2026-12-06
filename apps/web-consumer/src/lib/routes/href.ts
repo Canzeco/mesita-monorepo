@@ -42,8 +42,9 @@ export function href<Id extends RouteId>(id: Id, ...args: HrefArgs<Id>): string 
   return qs ? `${path}?${qs}` : path;
 }
 
-/** One credit movement's page: the entry is its kind and its time, which
- *  together name it on the guest's balance at the place. */
-export function creditEntryHref(placeId: string, e: { kind: string; at: string }): string {
-  return href("credit", { placeId, entry: `${e.kind}.${Date.parse(e.at)}` });
+/** One credit movement's page: the entry is its kind and the ledger row's
+ *  own id (MESITA-6106), so two same-kind entries never share an address. An
+ *  answer from before the id rides without one: kind and millisecond. */
+export function creditEntryHref(placeId: string, e: { kind: string; at: string; id?: string | null }): string {
+  return href("credit", { placeId, entry: `${e.kind}.${e.id ?? Date.parse(e.at)}` });
 }
