@@ -53,7 +53,7 @@ function sellsOneVoucher(p: PayPlace): boolean {
 }
 
 /** The place's bonus per box; null where it sells nothing for it. */
-export function placeBonuses(p: PayPlace): (number | null)[] {
+function placeBonuses(p: PayPlace): (number | null)[] {
   const sells = sellsOneVoucher(p);
   return TILES.map((k) => {
     if (!sells || p.offers?.sell.includes(k) !== true) return null;
@@ -66,7 +66,7 @@ export function placeBonuses(p: PayPlace): (number | null)[] {
  *  too below the place name ... imagine a franchise"): "350 m · Av. Garza
  *  Sada 2501", so two branches of one name can be told apart. The distance
  *  alone, the address alone, or null with neither. */
-export function placeWhere(p: Pick<PayPlace, "distance_m" | "address">): string | null {
+function placeWhere(p: Pick<PayPlace, "distance_m" | "address">): string | null {
   const m = p.distance_m;
   const far = m === null || m === undefined ? null : m < 1000 ? `${Math.round(m)} m` : `${m < 10000 ? (m / 1000).toFixed(1) : Math.round(m / 1000)} km`;
   const address = p.address?.trim() || null;

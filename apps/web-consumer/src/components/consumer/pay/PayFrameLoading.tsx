@@ -4,7 +4,6 @@ import { PayBillLoading } from "./PayBillLoading";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { PayHeader } from "./PayHeader";
 import { TicketsShortcut } from "./TicketsShortcut";
-import { PAY_ROW, PAY_THUMB } from "./pay-sections";
 import { MARK_WORD } from "./PayTiles";
 import { Tile } from "./PayTile";
 import { Wallet as WalletIcon } from "lucide-react";
@@ -51,19 +50,5 @@ export function PayFrameLoading({ body = "list" }: { body?: "list" | "bill" | "p
         <GuestPayLoading />
       </div>
     </Screen>
-  );
-}
-
-/** One Loyalty Cards row in bones (MESITA-4560): card, name and amount, one
- *  line since MESITA-4573. No box of its own: it sits in the Loyalty Cards box. */
-export function LoyaltyCardBoxSkeleton() {
-  return (
-    <div aria-hidden>
-      <span className={PAY_ROW}>
-        <Skeleton className={PAY_THUMB} />
-        <Skeleton className="h-4 w-32 rounded" />
-        <Skeleton className="ml-auto h-8 w-24 rounded-lg" />
-      </span>
-    </div>
   );
 }

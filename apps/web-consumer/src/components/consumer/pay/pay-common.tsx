@@ -14,8 +14,6 @@ import { say } from "@/i18n/say";
 /** "Couldn't reach Mesita. Tap again.", in the guest's language. */
 export const networkFailure = () => say("pay.networkFailure");
 
-export const FIELD_CLASS =
-  "border-border bg-background text-foreground placeholder:text-muted-foreground h-12 w-full rounded-xl border px-3 text-base outline-none focus:border-foreground";
 /** The quiet second button under the pink one: Done, Refresh. */
 export const QUIET_BUTTON_CLASS =
   "border-border bg-card hover:bg-muted min-h-12 w-full rounded-2xl border px-4 text-base font-semibold transition";
