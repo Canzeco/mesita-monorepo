@@ -7,7 +7,6 @@ import { DeploymentWatcher } from "@/components/consumer/DeploymentWatcher";
 import { ErrorNotifier } from "@/components/consumer/ErrorNotifier";
 import { CallLog } from "@/components/consumer/CallLog";
 import { RouteBadge } from "@/components/consumer/RouteBadge";
-import { ViewportLock } from "@/components/consumer/ViewportLock";
 import { OverlayScrollbars } from "@/components/shared/OverlayScrollbars";
 import { SHARE_CARD } from "@/lib/share-app";
 import { HEADLINE, VALUE_LINE } from "@/lib/value-line";
@@ -44,24 +43,16 @@ const outfit = Outfit({
 // dvh and bottom-0 stay honest with no JS at all. Safari ignores it, which is
 // what `useKeyboardInset` is for; the two compose, they do not double up.
 //
-// THE SURFACE IS A FIXED FRAME AND IT IS ALWAYS AT 100%. This is a phone-shaped
-// visualizer, not a document: every screen is already sized to the viewport by
-// `MobileFrame`, so a zoom level other than 1 can only ever crop it. Pinned
-// here, it holds on Chrome/Android and on desktop.
-//
-// iOS Safari has ignored `user-scalable` and `maximum-scale` for PINCH since
-// iOS 10 — deliberately, so a page can never take zoom away from a guest who
-// needs it. The other two thirds of the lock live where Safari does listen:
-// `ViewportLock` refuses Safari's own gesture events, and globals.css floors
-// form controls at 16px so focusing a field cannot trigger the auto-zoom that
-// caused this (a 14px `text-sm` input zoomed the whole app and left the tab
-// row bleeding off both edges).
+// THE GUEST CAN ALWAYS PINCH-ZOOM (MESITA-6043, WCAG 1.4.4). No maximum
+// scale and no user-scalable=no: Chrome, Android and desktop zoom like any
+// page, as iOS Safari always has. What stays is what stops the app zooming
+// ITSELF: globals.css floors form controls at 16px, so focusing a field
+// never triggers iOS's auto-zoom (a 14px `text-sm` input once zoomed the
+// whole app), and `touch-action: manipulation` drops double-tap zoom.
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   minimumScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   interactiveWidget: "resizes-content",
 };
 
@@ -132,15 +123,13 @@ export default async function RootLayout({
         {body}
         {/* The route, printed into the body — the preview panes and
             screenshot harnesses we QA in have no address bar. Mounted at
-            the root so it covers every surface, shell and pre-auth alike. */}
+            the root so it covers every surface, shell and pre-auth alike.
+            It and the call log draw nothing for a guest on production
+            (console-mode.ts, MESITA-6043). */}
         <RouteBadge />
         {/* Under it, every Edge Function call and screen change, timed
             (MESITA-3040). Desktop gutter only, never takes a click. */}
         <CallLog />
-        {/* The imperative half of the 100%-only lock: Safari ignores the
-            viewport meta for pinch, but it does honour a refused
-            gesturestart. See the viewport export above. */}
-        <ViewportLock />
         {/* Scrollbars that float over the content (MESITA-4109). */}
         <OverlayScrollbars />
         {/* Self-refresh an open session when a newer production build ships,

@@ -4,6 +4,8 @@ import { useSyncExternalStore } from "react";
 
 import {
   type ConsoleMode,
+  readConsoleEnabled,
+  readConsoleEnabledOnServer,
   readConsoleMode,
   readConsoleModeOnServer,
   subscribeConsoleMode,
@@ -28,6 +30,19 @@ export function useConsoleMode(): ConsoleMode {
 }
 
 const noop = () => () => {};
+
+/**
+ * Whether this browser shows the console (route badge, mode switch, call
+ * log) at all: every browser off production, an opted-in one on it
+ * (console-mode.ts, MESITA-6043). False in the server HTML.
+ */
+export function useConsoleEnabled(): boolean {
+  return useSyncExternalStore(
+    noop,
+    readConsoleEnabled,
+    readConsoleEnabledOnServer,
+  );
+}
 
 /**
  * False in the server HTML and during hydration, true after. The console

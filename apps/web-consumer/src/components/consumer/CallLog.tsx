@@ -14,14 +14,18 @@ import {
 } from "@/lib/call-log";
 import {
   CONSOLE_MODES,
-  CONSOLE_VISIBLE,
   setConsoleMode,
   type ConsoleMode,
 } from "@/lib/console-mode";
 import { cn } from "@/lib/utils";
 import { Z_ROUTE_BADGE } from "@/lib/z-index";
 
-import { BESIDE_CARD, useConsoleMode, useHydrated } from "./console-layout";
+import {
+  BESIDE_CARD,
+  useConsoleEnabled,
+  useConsoleMode,
+  useHydrated,
+} from "./console-layout";
 
 // Over this a line turns amber: slow enough to feel on a tap.
 const SLOW_MS = 800;
@@ -34,6 +38,8 @@ const SLOW_MS = 800;
  * line pins that call in the panel (MESITA-3089); "latest" lets it follow
  * the newest again. Under xl there is no room for the panel, so a clicked
  * line opens the same box over the log instead. Phones show none of it.
+ * Neither does a guest on production: only a browser the console is on
+ * for (console-mode.ts, MESITA-6043).
  *
  * A switch at the top right picks how much shows (MESITA-3575): Phone,
  * Functions (+ the log) or Terminal (+ the request/response panel).
@@ -93,15 +99,16 @@ export function CallLog() {
   }, [pathname]);
 
   const hydrated = useHydrated();
+  const enabled = useConsoleEnabled();
   const unpin = () => setPinnedId(null);
   const terminal = mode === "terminal";
 
   // Secondary: the phone paints first; the console joins after hydration.
-  if (!hydrated) return null;
+  if (!enabled || !hydrated) return null;
 
   return (
     <>
-      {CONSOLE_VISIBLE ? <ModeSwitch mode={mode} /> : null}
+      <ModeSwitch mode={mode} />
       {mode === "phone" ? null : (
         <div
           data-testid="call-log"
