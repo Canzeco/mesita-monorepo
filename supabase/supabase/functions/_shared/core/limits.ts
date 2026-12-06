@@ -25,6 +25,8 @@
 // A key with no row, and a row that is off, allow and log nothing.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { bearerToken, type EFEnv, isAnonymousBearer, verifyBearer } from "./auth.ts";
+import { json } from "./http.ts";
 
 export type LimitInfo = {
   /** What one take is, in the console's words. */
@@ -44,6 +46,8 @@ export const LIMITS = {
   partner_code_checks_per_session: { counts: "Partner-code checks", per: "session" },
   places_added_per_account_day: { counts: "Places added", per: "account" },
   credit_requests_per_place_month: { counts: "Credit requests", per: "place" },
+  google_suggests_per_caller_hour: { counts: "Google search suggestions", per: "caller" },
+  reverse_geocodes_per_caller_hour: { counts: "Google place-name lookups", per: "caller" },
 } as const satisfies Record<string, LimitInfo>;
 
 export type LimitKey = keyof typeof LIMITS;
@@ -186,4 +190,65 @@ export async function limitGiveBack(
   const { error: delErr } = await admin.from("app_limit_takes").delete().eq("id", id);
   if (delErr) return { ok: false, error: `limit_give_back_delete: ${delErr.message}` };
   return { ok: true };
+}
+
+// ── Doors open to anyone (MESITA-5969) ───────────────────────────────────
+//
+// consumer-places-suggest and consumer-geocode-reverse answer callers with
+// no session, and each call is a paid Google request. Their limits count per
+// caller: the signed-in user's id, else a keyed hash of the address the
+// platform's edge saw (cf-connecting-ip, then x-real-ip; never
+// x-forwarded-for, which the client writes). The address is never stored in
+// clear.
+
+/** Whose count a take at an open door is. `userId` is the caller's id when
+ *  the door already knows it; otherwise the bearer is read here (a project
+ *  key or an anon-role JWT is no person; a session that does not verify
+ *  counts by address). Null when neither an id nor an address is known: the
+ *  door then takes nothing. */
+export async function callerLimitSubject(
+  req: Request,
+  env: EFEnv,
+  userId?: string | null,
+): Promise<LimitSubject | null> {
+  let id = userId ?? null;
+  if (id === null && userId === undefined) {
+    const token = bearerToken(req);
+    if (!isAnonymousBearer(token, req, env.anonKey)) {
+      const user = await verifyBearer(token!, env).catch(() => null);
+      id = user?.id ?? null;
+    }
+  }
+  if (id && UUID_RE.test(id.trim().toLowerCase())) return limitSubjectId(id);
+  // The same read as bills/charge.ts clientAddress (probed live, MESITA-3535),
+  // which core may not import.
+  const address = req.headers.get("cf-connecting-ip")?.trim() || req.headers.get("x-real-ip")?.trim();
+  if (!address) return null;
+  return await limitSubjectHash(env.serviceKey, `address:${address}`);
+}
+
+/** Takes one slot of `key` for the caller at an open door, before the paid
+ *  call. Over the limit (the hit is logged by limit_take in app_limit_hits):
+ *  a 429 carrying `refusal.code`, `retry_at` and `refusal.error`. Null means
+ *  go on: allowed, no subject, or a take that could not be asked (an open
+ *  door fails open: a database hiccup never takes search down). */
+export async function callerLimitRefusal(
+  admin: SupabaseClient,
+  fnName: string,
+  key: LimitKey,
+  subject: LimitSubject | null,
+  refusal: { code: string; error: string },
+): Promise<Response | null> {
+  if (subject === null) {
+    console.warn(`[${fnName}] limit ${key}: no caller id or address, nothing taken`);
+    return null;
+  }
+  const take = await limitTake(admin, key, subject);
+  if (take.status === "failed") {
+    console.warn(`[${fnName}] limit ${key}: ${take.error}`);
+    return null;
+  }
+  if (take.status === "allowed") return null;
+  console.warn(`[${fnName}] limit ${key} hit by ${subject}`);
+  return json({ ok: false, code: refusal.code, limit: key, retry_at: take.retryAt, error: refusal.error }, 429);
 }

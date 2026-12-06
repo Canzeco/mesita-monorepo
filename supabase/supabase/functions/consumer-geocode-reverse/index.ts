@@ -25,11 +25,19 @@
 // One Google Geocoding (reverse) call per snapped point; repeats in this
 // isolate come from the caches below, one per precision, and the client
 // keeps each answer for the visit. Errors carry real statuses (400 bad input,
-// 401 sign_in_required, 502 for every Google failure, rate limits included);
+// 401 sign_in_required, 429 for Mesita's own per-caller limit, 502 for every
+// Google failure, rate limits included);
 // the client's invokeEF reads `code` from a non-2xx body and the pin picker
 // branches on `code`, never the status (MESITA-2855). `no_area_name` stays
 // 200: Google answered, it just had no name here, and the picker treats it
 // as final.
+//
+// Limited per caller (MESITA-5969): every call may be a paid Google request,
+// so each valid one takes one slot of reverse_geocodes_per_caller_hour
+// (Admin › Limits), counted by the signed-in user's id or else by a keyed
+// hash of the caller's address. Over it: 429 `google_over_query_limit` with
+// `retry_at`, a code the pin picker already reads as "try again later"; the
+// hit is logged in app_limit_hits.
 //
 // JWT-protected: clients send the Supabase anon JWT in Authorization.
 //
@@ -42,6 +50,7 @@ import { openRequest } from "../_shared/core/request.ts";
 import { getOptionalAuthedUser } from "../_shared/core/auth.ts";
 import { readPoint, readPrecision } from "../_shared/integrations/google/reverse-geocode.ts";
 import { namePoint } from "../_shared/discovery/name-point.ts";
+import { callerLimitRefusal, callerLimitSubject } from "../_shared/core/limits.ts";
 
 serveJson("consumer-geocode-reverse", async (req) => {
   const ctx = openRequest(req);
@@ -56,10 +65,21 @@ serveJson("consumer-geocode-reverse", async (req) => {
   if (!precision) {
     return json({ ok: false, code: "bad_precision", error: 'precision must be "pin" or omitted' }, 400);
   }
+  let userId: string | undefined;
   if (precision === "pin") {
     const { user } = await getOptionalAuthedUser(req, env);
     if (!user) return json({ ok: false, code: "sign_in_required", error: "Sign in to name a pin." }, 401);
+    userId = user.id;
   }
+
+  const refused = await callerLimitRefusal(
+    ctx.admin,
+    "consumer-geocode-reverse",
+    "reverse_geocodes_per_caller_hour",
+    await callerLimitSubject(req, env, userId),
+    { code: "google_over_query_limit", error: "Too many place-name lookups right now. Try again later." },
+  );
+  if (refused) return refused;
 
   return await namePoint(point, precision);
 });
