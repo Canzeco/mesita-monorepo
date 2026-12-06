@@ -16,7 +16,7 @@ import { openRequest } from "../_shared/core/request.ts";
 import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
 import { callTabRpc } from "../_shared/bills/tab.ts";
 import { hashPayCode, readSignInBy } from "../_shared/bills/pay-bill.ts";
-import { mintScanToken } from "../_shared/bills/scan-token.ts";
+import { mintScanToken, readScanEpoch, scanTokenSecret } from "../_shared/bills/scan-token.ts";
 
 serveJson("service-sign-in", async (req) => {
   const ctx = openRequest(req);
@@ -42,7 +42,7 @@ serveJson("service-sign-in", async (req) => {
     const placeRes = await readVoucherPlace(admin, placeId);
     if (!placeRes.ok) throw new Error(placeRes.error);
     if (!placeRes.place) throw new Error("sign_in: place gone");
-    const token = await mintScanToken(env.serviceKey, placeId, Date.now());
+    const token = await mintScanToken(scanTokenSecret(env.serviceKey), placeId, await readScanEpoch(admin, placeId), Date.now());
     console.log("[service-sign-in]", JSON.stringify({ outcome: "ok", place_id: placeId }));
     return json({ ok: true, place: { id: placeId, name: placeRes.place.name ?? null }, staff_token: token });
   } catch (err) {

@@ -40,7 +40,7 @@ import { isProofToken, mintProofToken, payCodeUrl } from "./proof.ts";
 import { callTabRpc } from "./tab.ts";
 import { readWalletPlaces } from "../wallet/wallet.ts";
 import { staffDeviceHash } from "./staff.ts";
-import { checkScanToken } from "./scan-token.ts";
+import { checkScanToken, readScanEpoch, scanTokenSecret } from "./scan-token.ts";
 import { insertConsumerNotification } from "../reservations/reservation-notification.ts";
 import { type TicketStatusKey, visitCancelReason, type VisitCancelReason, visitTicketStatus } from "../tickets/catalog.ts";
 import { tellPlace, tellPlaces } from "../business/place-live.ts";
@@ -323,17 +323,22 @@ export function readCents(v: unknown, min: number): number | null {
 
 // ── Staff ───────────────────────────────────────────────────────────────────
 
-/** The place this phone's scan token is for, or null: scan_needed. Answers
+/** The place this phone's scan token is for, or null: scan_needed (also when
+ *  the owner revoked the place's tokens, MESITA-6209). Answers
  *  the phone's hash (kept on the bill) too. MESITA-5464: no waiter codes. */
 export async function billStaff(
+  admin: SupabaseClient,
   serviceKey: string,
   body: Record<string, unknown>,
   nowMs: number,
 ): Promise<{ placeId: string; keyHash: string } | null> {
   const { place_id: placeId, staff_token: token } = body;
   if (!isUuid(placeId)) return null;
-  const key = await checkScanToken(serviceKey, placeId, token, nowMs);
-  return key ? { placeId, keyHash: await staffDeviceHash(key.jti) } : null;
+  const key = await checkScanToken(scanTokenSecret(serviceKey), placeId, token, nowMs);
+  // MESITA-6209: read only once the signature holds; a token minted before the
+  // owner bumped the place's epoch is revoked.
+  if (!key || key.epoch !== await readScanEpoch(admin, placeId)) return null;
+  return { placeId, keyHash: await staffDeviceHash(key.jti) };
 }
 
 // ── The database ────────────────────────────────────────────────────────────
@@ -842,7 +847,7 @@ export async function billCodeDoor(
 ): Promise<{ status: number; body: Record<string, unknown> }> {
   if (!isUuid(body.bill_id)) return { status: 400, body: { ok: false, code: "bad_request", error: "That is not a bill" } };
   if (!isWaiterCode(body.code)) return { status: 400, body: { ok: false, code: "bad_request", error: "Type the 4-digit code" } };
-  const staff = await billStaff(serviceKey, body, nowMs);
+  const staff = await billStaff(admin, serviceKey, body, nowMs);
   if (!staff) return { status: 403, body: { ok: false, code: "scan_needed", error: "Scan the guest's QR again" } };
   if (!(await flagOnOrThrow(admin, "waiter_codes"))) return billRefusal({ code: "not_available" });
   return await checkBillCode(admin, serviceKey, body.bill_id, staff.placeId, body.code, nowMs);

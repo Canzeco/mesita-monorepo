@@ -35,7 +35,7 @@ serveJson("service-bill-send", async (req) => {
   if (tip === null) return json({ ok: false, code: "amount_required", error: "Type a tip like 30 or 30.50" }, 400);
 
   try {
-    const staff = await billStaff(env.serviceKey, body, Date.now());
+    const staff = await billStaff(admin, env.serviceKey, body, Date.now());
     if (!staff) return json({ ok: false, code: "scan_needed", error: "Scan the guest's QR again" }, 403);
     const noCode = await billCodeRefusal(admin, body.bill_id, staff.placeId);
     if (noCode) return json(noCode.body, noCode.status);

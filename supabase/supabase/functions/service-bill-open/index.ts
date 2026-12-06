@@ -35,7 +35,7 @@ serveJson("service-bill-open", async (req) => {
   if (!by) return json({ ok: false, code: "bad_request", error: "That is not a guest's Mesita QR" }, 400);
 
   try {
-    const staff = await billStaff(env.serviceKey, body, Date.now());
+    const staff = await billStaff(admin, env.serviceKey, body, Date.now());
     if (!staff) return json({ ok: false, code: "scan_needed", error: "Scan the guest's QR again" }, 403);
     const placeRes = await readVoucherPlace(admin, staff.placeId);
     if (!placeRes.ok) throw new Error(placeRes.error);

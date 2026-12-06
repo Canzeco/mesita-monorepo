@@ -680,6 +680,8 @@ async function codeDb(o: {
   codes?: Array<{ name: string; digits: string; place?: string; disabled?: boolean }>;
   bill?: Partial<BillRow> & { code_tries?: number };
   endFails?: boolean;
+  /** place_scan_epochs.epoch of PLACE; absent = no row (epoch 0). */
+  epoch?: number;
 }) {
   const codes: Code[] = [];
   for (const [i, c] of (o.codes ?? []).entries()) {
@@ -704,6 +706,7 @@ async function codeDb(o: {
         if (o.limit === "error") return { data: null, error: { message: "down" } };
         return { data: o.limit === undefined ? { max: 5, enabled: true } : o.limit, error: null };
       }
+      if (table === "place_scan_epochs") return { data: o.epoch === undefined ? null : { epoch: o.epoch }, error: null };
       if (table === "pay_bills") return { data: filters.id === row.id ? { ...row } : null, error: null };
       if (table === "place_waiter_codes") {
         if (filters.id) {
@@ -977,14 +980,14 @@ Deno.test("MESITA-5933: flag unread, Send is refused 503 code_unchecked and noth
 });
 
 Deno.test("MESITA-5933: with no valid scan token the code door answers the same whatever the flag, and reads nothing (auth)", async () => {
-  const stale = await mintScanToken(KEY, PLACE, NOW - 24 * 3600_000);
-  const elsewhere = await mintScanToken(KEY, OTHER, NOW);
+  const stale = await mintScanToken(KEY, PLACE, 0, NOW - 24 * 3600_000);
+  const elsewhere = await mintScanToken(KEY, OTHER, 0, NOW);
   const bodies = [
     { bill_id: BILL_ID, place_id: PLACE, code: "1234" },
     { bill_id: BILL_ID, place_id: PLACE, code: "1234", staff_token: "s1.nope" },
     { bill_id: BILL_ID, place_id: PLACE, code: "1234", staff_token: stale },
     { bill_id: BILL_ID, place_id: PLACE, code: "1234", staff_token: elsewhere },
-    { bill_id: BILL_ID, place_id: PLACE, code: "1234", staff_token: await mintScanToken("another-key", PLACE, NOW) },
+    { bill_id: BILL_ID, place_id: PLACE, code: "1234", staff_token: await mintScanToken("another-key", PLACE, 0, NOW) },
   ];
   const answers = [];
   for (const flag of [true, false, "error"] as const) {
@@ -997,7 +1000,7 @@ Deno.test("MESITA-5933: with no valid scan token the code door answers the same 
 });
 
 Deno.test("MESITA-5933: with a valid token the door reads the flag: off not_available, unread throws, on checks the code", async () => {
-  const body = { bill_id: BILL_ID, place_id: PLACE, code: "1234", staff_token: await mintScanToken(KEY, PLACE, NOW) };
+  const body = { bill_id: BILL_ID, place_id: PLACE, code: "1234", staff_token: await mintScanToken(KEY, PLACE, 0, NOW) };
   const off = await codeDb({ flag: false, codes: [{ name: "Beto", digits: "1234" }] });
   assertEquals(await billCodeDoor(off.admin, KEY, body, NOW), { status: 404, body: { ok: false, code: "not_available", error: "Waiter codes are not on yet" } });
   assertEquals(off.rpcs, []);
@@ -1010,6 +1013,19 @@ Deno.test("MESITA-5933: with a valid token the door reads the flag: off not_avai
   // The body's shape is refused before the token, the same for every flag.
   assertEquals((await billCodeDoor(on.admin, KEY, { ...body, code: "12" }, NOW)).body.code, "bad_request");
   assertEquals((await billCodeDoor(on.admin, KEY, { ...body, bill_id: "x" }, NOW)).body.code, "bad_request");
+});
+
+Deno.test("MESITA-6209: bumping the place's epoch refuses every token minted before it, at once (auth)", async () => {
+  const old = await mintScanToken(KEY, PLACE, 0, NOW);
+  const db = await codeDb({ flag: true, codes: [{ name: "Beto", digits: "1234" }], epoch: 1 });
+  const refused = await captured(db.lines, () => billCodeDoor(db.admin, KEY, { bill_id: BILL_ID, place_id: PLACE, code: "1234", staff_token: old }, NOW));
+  assertEquals([refused.status, refused.body.code], [403, "scan_needed"]);
+  assertEquals(db.row.code_tries, 0);
+  // A token minted at the new epoch works; one minted ahead of it does not.
+  const fresh = await mintScanToken(KEY, PLACE, 1, NOW);
+  assertEquals((await captured(db.lines, () => billCodeDoor(db.admin, KEY, { bill_id: BILL_ID, place_id: PLACE, code: "1234", staff_token: fresh }, NOW))).status, 200);
+  const ahead = await mintScanToken(KEY, PLACE, 2, NOW);
+  assertEquals((await billCodeDoor(db.admin, KEY, { bill_id: BILL_ID, place_id: PLACE, code: "1234", staff_token: ahead }, NOW)).status, 403);
 });
 
 Deno.test("MESITA-5933: a matched code tells the place once; a replay or a wrong code tells nothing", async () => {
