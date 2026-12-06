@@ -69,7 +69,7 @@ serveJson("consumer-place-create", async (req) => {
     callerName: "consumer-place-create",
     lookup: "background",
     log,
-    gate: () => consumerCreateGate(admin, user.id, log),
+    gate: () => consumerCreateGate(admin, user.id, log, googlePlaceId),
     minGoogleReviews: (s) => s.minGoogleReviews,
     onVerdictRefused: consumerVerdictRefused(admin, user.id),
     reply: consumerCreateReply,

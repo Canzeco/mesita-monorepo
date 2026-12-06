@@ -11,7 +11,9 @@ import {
   existingFromDuplicate,
   findPlaceByGooglePlaceId,
   openedExistingPlace,
+  placeNotListedBody,
 } from "./create-place.ts";
+import { isPlaceListed } from "./place-state.ts";
 import { type PlaceOpenRecord, recordPlaceOpen } from "./place-open-events.ts";
 
 /** One place_open_events line for this open (business, consumer). */
@@ -49,9 +51,11 @@ export type CreatePlaceOptions<S> = {
   minGoogleReviews?: (state: S) => number;
   /** A failed create's extra audit (admin: the operator event). */
   onFailed?: (created: Extract<CreatePlaceOutcome, { ok: false }>) => Promise<void>;
-  /** MESITA-5896: the place's verdict refused it (createMinimalPlace's 422:
-   *  too few reviews, a category not on Mesita, permanently closed). Nothing
-   *  was added: the consumer and Business doors give the add's slot back. */
+  /** MESITA-5896: the add did not happen: the place's verdict refused it
+   *  (createMinimalPlace's 422: too few reviews, a category not on Mesita,
+   *  permanently closed), it failed with a server status (500 and up), or it
+   *  lost the race to a concurrent open (MESITA-6182). Nothing was added: the
+   *  consumer and Business doors give the add's slots back. */
   onVerdictRefused?: (state: S) => Promise<void>;
   /** After the created line: the caller's side effects and its 201. */
   reply: (created: CreatedOk, state: S) => Promise<Response>;
@@ -69,6 +73,13 @@ export async function handleCreatePlace<S>(
   // Get: a place Mesita holds opens without spending quota or Google money.
   if (options.lookup) {
     const existing = await findPlaceByGooglePlaceId(admin, googlePlaceId);
+    if (existing && !isPlaceListed(existing.state)) {
+      // Paused or archived: not opened as existing (MESITA-6182).
+      const answer = log!({ outcome: "refused", placeId: placeIdOf(existing), code: "place_not_listed" });
+      if (options.lookup === "background") runInBackground(answer);
+      else await answer;
+      return json(placeNotListedBody(existing), 409);
+    }
     if (existing) {
       if (options.lookup === "background") {
         // The guest is waiting on this open; the audit line is written after
@@ -95,14 +106,20 @@ export async function handleCreatePlace<S>(
     if (log) {
       // Lost the unique-index race to a concurrent open: that row is the answer.
       const raced = existingFromDuplicate(created);
+      if (raced && !isPlaceListed(raced.state)) {
+        await log({ outcome: "refused", placeId: placeIdOf(raced), code: "place_not_listed" });
+        if (options.onVerdictRefused) await options.onVerdictRefused(state);
+        return json(placeNotListedBody(raced), 409);
+      }
       if (raced) {
         await log({ outcome: "existing", placeId: placeIdOf(raced), code: "raced" });
+        if (options.onVerdictRefused) await options.onVerdictRefused(state);
         return json(openedExistingPlace(raced), 200);
       }
       await log({ outcome: "failed", code: `status_${created.status}` });
     }
     if (options.onFailed) await options.onFailed(created);
-    if (created.status === 422 && options.onVerdictRefused) await options.onVerdictRefused(state);
+    if ((created.status === 422 || created.status >= 500) && options.onVerdictRefused) await options.onVerdictRefused(state);
     return json(created.body, created.status);
   }
 

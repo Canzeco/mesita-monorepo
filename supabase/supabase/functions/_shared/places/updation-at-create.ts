@@ -98,11 +98,10 @@ export async function runUpdationAtCreate(
   }
   const runs: Promise<void>[] = [];
   if (due.fastUpdate) {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
     runs.push(
       (async () => {
         if (observation && await stampFastUpdateFromCreate(admin, placeId, observation, tag)) return;
-        const r = await runGooglePlaceUpdate(admin, placeId, { supabaseUrl });
+        const r = await runGooglePlaceUpdate(admin, placeId, { via: `${callerName}/updation-at-create` });
         if (!r.ok) console.error(`${tag} Fast Update did not run: ${r.error}`);
       })(),
     );

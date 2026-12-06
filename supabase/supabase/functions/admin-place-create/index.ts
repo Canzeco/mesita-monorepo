@@ -2,8 +2,8 @@
 //
 // The admin-app door for creating a place: an admin operator passes a Google
 // Places `placeId` and gets back the ugly profile (Create 1–4, content_state
-// ready, enriched_at null). Enricher is NOT queued — Enrich / Create+Enrich
-// is a second call; guests vote on the Enrich tab. Core: createMinimalPlace
+// ready, enriched_at null). Enricher is NOT queued, unless Deep Enrich's first-after is 0 —
+// Enrich / Create+Enrich is a second call; guests vote on the Enrich tab. Core: createMinimalPlace
 // (_shared/places/create-place.ts), which never seeds Enricher.
 //
 // business-place-create is the business app's door and is live: a business
