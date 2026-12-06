@@ -4,6 +4,7 @@ import {
   type PlaceHit,
   type SuggestHit,
 } from "@/app/(app)/manage-multiple/actions";
+import { readBulkSearch } from "@/lib/bulk-search-response";
 import type { SearchErrorResponse, SearchResponse } from "@/lib/places-types";
 import type { SourceResult, TextSearchResult } from "./find-results";
 import { GOOGLE_NAME_RESULTS } from "./single-place-lookup";
@@ -68,7 +69,7 @@ export async function searchTextSource(
         maxResultsPerQuery: maxResults,
       }),
     });
-    const data: SearchResponse | SearchErrorResponse = await res.json();
+    const data: SearchResponse | SearchErrorResponse = await readBulkSearch(res);
     if (!data.ok) {
       return { status: "error", error: data.error || `HTTP ${res.status}` };
     }
