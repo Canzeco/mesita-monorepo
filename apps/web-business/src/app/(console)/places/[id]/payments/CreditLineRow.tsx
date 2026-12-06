@@ -16,6 +16,7 @@ import { requestCreditLine, withdrawCreditLine } from "@/lib/business-api";
 import { afterSend, money, termsChangedSinceLastLine, type CreditLineCatalog, type CreditLineRowCase, type CreditLineView } from "@/lib/credit-lines";
 import { answersFromDraft, draftFromLast, refusedField, type AnswerDraft, type AnswerValue } from "@/lib/credit-questionnaire";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
+import { ConfirmDialog } from "@/components/ui/manage";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import type { StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
 import { ACTION, CONTROLS, MARK, QUIET, ROW, STACK, STACK_TEXT, VALUE } from "./rows";
@@ -247,6 +248,8 @@ export function CreditLineRow({
   mark?: boolean;
 }) {
   const t = useT();
+  // MESITA-6029: a withdraw asks first; a slip of the finger never pulls a request.
+  const [askingWithdraw, setAskingWithdraw] = useState(false);
   const value = room ? (room.over ? t("offers.creditOver", { amount: money(room.cents, currency) }) : t("offers.creditLeft", { amount: money(room.cents, currency) })) : null;
   const state = rowState(rowCase, lines);
   const button =
@@ -259,7 +262,7 @@ export function CreditLineRow({
         Request more
       </button>
     ) : rowCase.action === "withdraw" ? (
-      <button type="button" className={cn(ACTION, QUIET)} disabled={flow.busy !== null} onClick={() => void flow.withdraw()}>
+      <button type="button" className={cn(ACTION, QUIET)} disabled={flow.busy !== null} onClick={() => setAskingWithdraw(true)}>
         {flow.busy === "withdraw" ? "Withdrawing…" : "Withdraw"}
       </button>
     ) : null;
@@ -315,6 +318,20 @@ export function CreditLineRow({
         </div>
         {button}
       </div>
+      <ConfirmDialog
+        open={askingWithdraw}
+        danger
+        title={t("credit.withdrawTitle")}
+        body={t("credit.withdrawConfirm")}
+        confirmLabel="Withdraw"
+        cancelLabel="Keep it"
+        onConfirm={() => {
+          // The row says "Withdrawing…" and a failure lands on the page, as before.
+          setAskingWithdraw(false);
+          void flow.withdraw();
+        }}
+        onCancel={() => setAskingWithdraw(false)}
+      />
     </li>
   );
 }

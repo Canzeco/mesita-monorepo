@@ -5,6 +5,8 @@
   "decisionRejected": "A Mesita não aprovou seu pedido de uma linha de crédito de {{amount}}.",
   "decisionReason": "O motivo da Mesita: {{reason}}",
   "decisionNoReason": "Nenhum motivo foi informado.",
+  "withdrawTitle": "Retirar esta solicitação?",
+  "withdrawConfirm": "A Mesita para de analisá-la. Para pedir crédito de novo, você envia uma nova solicitação.",
   "loadError": "Credit não carregou.",
   "honored": "O crédito que seus clientes já têm é sempre honrado.",
   "ownerOnly": "Só o dono pode assinar ou pedir crédito.",

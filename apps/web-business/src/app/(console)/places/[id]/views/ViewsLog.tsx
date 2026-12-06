@@ -41,12 +41,16 @@ const MARK = "ring-card absolute -bottom-0.5 flex h-4 w-4 items-center justify-c
 /** The date's locale: English keeps the US form it always had. */
 const DATE_LOCALE: Record<ConsoleLanguage, string> = { en: "en-US", "es-MX": "es-MX", "pt-BR": "pt-BR" };
 
-/** "1.2K followers". */
+/** One decimal, no trailing ".0": 1.2, 15, 1.5. */
+const oneDecimal = (n: number) => String(Math.round(n * 10) / 10).replace(/\.0$/, "");
+
+/** "1.2K followers", "1.5M followers" (MESITA-6029: a count that rounds to
+ *  1000K reads 1M). */
 function useFollowersLine() {
   const t = useT();
   return (n: number): string | null => {
     if (n <= 0) return null;
-    const text = n < 1000 ? String(n) : `${String(Math.round(n / 100) / 10).replace(/\.0$/, "")}K`;
+    const text = n < 1000 ? String(n) : n < 999_950 ? `${oneDecimal(n / 1000)}K` : `${oneDecimal(n / 1_000_000)}M`;
     return t("views.followers", { count: n, n: text });
   };
 }
@@ -86,8 +90,9 @@ function Face({ person }: { person: PlaceViewEvent["person"] }) {
   );
 }
 
-/** An event's id in the URL: what happened and when. */
-const eventId = (e: PlaceViewEvent) => `${e.kind}-${e.at}`;
+/** An event's id in the URL: what happened, when and who (MESITA-6029: two
+ *  guests at the same instant open their own modal). */
+const eventId = (e: PlaceViewEvent) => `${e.kind}-${e.at}-${e.customer ?? "guest"}`;
 
 /** Their Instagram and followers, joined by dots; null when neither. */
 function Handle({ event, link }: { event: PlaceViewEvent; link?: boolean }) {
