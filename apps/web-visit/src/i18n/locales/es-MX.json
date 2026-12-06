@@ -61,6 +61,7 @@
     "wrong_code_limit": "Demasiados códigos de mesero incorrectos"
   },
   "cancel": {
+    "label": "Cancelar la cuenta",
     "title": "¿Por qué cancelas?",
     "sub": "La cuenta termina para ti y para el cliente.",
     "note": "Agrega una nota (opcional)",

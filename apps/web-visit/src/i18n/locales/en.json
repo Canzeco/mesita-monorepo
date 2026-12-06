@@ -61,6 +61,7 @@
     "wrong_code_limit": "Too many wrong waiter codes"
   },
   "cancel": {
+    "label": "Cancel bill",
     "title": "Why are you cancelling?",
     "sub": "The bill ends for you and the guest.",
     "note": "Add a note (optional)",

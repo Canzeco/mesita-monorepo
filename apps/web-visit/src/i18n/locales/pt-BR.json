@@ -61,6 +61,7 @@
     "wrong_code_limit": "Códigos de garçom errados demais"
   },
   "cancel": {
+    "label": "Cancelar a conta",
     "title": "Por que você está cancelando?",
     "sub": "A conta termina para você e para o cliente.",
     "note": "Adicione uma nota (opcional)",
