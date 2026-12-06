@@ -5,7 +5,8 @@
 // time, which is how the page and the guest's screen show "Already seen".
 //
 // Body: { token: 22 base64url chars }
-// Response: { ok: true, seen_at }
+// Response: { ok: true, seen_at, already } — already is true when an earlier
+//   tap set the stamp (MESITA-6144)
 //   400 (not a token) · 404 gone (no paid payment carries it)
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -28,5 +29,5 @@ serveJson("service-proof-seen-mark", async (req) => {
   if (!res.ok) return json({ ok: false, error: res.error }, 500);
   if (!res.seenAt) return json({ ok: false, code: "gone", error: "This proof is not valid. Ask the guest to show it again." }, 404);
   console.log("[service-proof-seen-mark]", JSON.stringify({ payment_id: res.paymentId, seen_at: res.seenAt }));
-  return json({ ok: true, seen_at: res.seenAt });
+  return json({ ok: true, seen_at: res.seenAt, already: res.already });
 });

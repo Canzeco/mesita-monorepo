@@ -95,8 +95,8 @@ export function getProof(token: string): Promise<Proof> {
   return call<Proof>("service-proof-get", { token });
 }
 
-export function markProofSeen(token: string): Promise<{ seen_at: string }> {
-  return call<{ seen_at: string }>("service-proof-seen-mark", { token });
+export function markProofSeen(token: string): Promise<{ seen_at: string; already?: boolean }> {
+  return call<{ seen_at: string; already?: boolean }>("service-proof-seen-mark", { token });
 }
 
 /** One Edge Function call, for this file and bill-api.ts. */
