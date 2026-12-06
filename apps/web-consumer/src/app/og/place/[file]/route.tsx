@@ -4,6 +4,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { PLACE_PREVIEW_SIZE, placePreviewLine } from "@/lib/place-preview";
 import { SHARE_CARD } from "@/lib/share-app";
 import { jpegResponse, loadGoogleFont } from "@/lib/og-draw";
+import { safeDecode } from "@/lib/safe-decode";
 
 // /og/place/<slug>.jpg — a shared place link's card (MESITA-4334, Pato
 // picked C): the place's first photo across the top, a white band with the
@@ -37,7 +38,7 @@ export async function GET(
   { params }: { params: Promise<{ file: string }> },
 ) {
   const { file } = await params;
-  const slug = decodeURIComponent(file).replace(/\.jpe?g$/i, "");
+  const slug = safeDecode(file).replace(/\.jpe?g$/i, "");
   if (!slug) return genericCard(req);
 
   const place = await apiFetchPlaceDetail(await createServerSupabase(), slug).catch(() => null);
