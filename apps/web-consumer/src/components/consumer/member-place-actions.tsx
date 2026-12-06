@@ -70,6 +70,7 @@ import { useViewer } from "@/lib/identity-context";
 import { trackEvent } from "@/lib/analytics/track";
 import { dropBoughtOffers } from "@/lib/catalog-modes";
 import { say } from "@/i18n/say";
+import { useLocale } from "@/i18n/useT";
 
 // One hook per member surface. Contact, Report, Upgrade and a menu file are
 // pages (MESITA-4111); More is rows at the foot. The shared renderer stays
@@ -210,6 +211,7 @@ export function useMemberPlaceActions(place: PlaceDetail): {
   // modal's yes. The links come from place data, so only safe schemes open:
   // tel: and mailto: hand off in place, http(s) opens a new tab, and every
   // other scheme (javascript:, data:, …) does nothing.
+  const locale = useLocale();
   const [mapsAsk, setMapsAsk] = useState<string | null>(null);
   const onOpenLink = useCallback((url: string) => {
     const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(url.trim())?.[1]?.toLowerCase();
@@ -237,7 +239,7 @@ export function useMemberPlaceActions(place: PlaceDetail): {
     // The guest's one live table here (MESITA-3640), under the four tiles.
     reservation: live
       ? {
-          when: whenLine(live.reserved_at, place.timezone || null),
+          when: whenLine(live.reserved_at, place.timezone || null, locale),
           status: statusLabel(live),
           confirmed: toReservationItem(live).state === "confirmed",
           onOpen: () =>

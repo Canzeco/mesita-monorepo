@@ -120,7 +120,7 @@ function noteFor(
 
 /** "Fri Dec 5 · 7:30 PM" on the place's clock; another locale writes its
  *  own words ("vie 5 dic · 7:30 p.m.", MESITA-5899). */
-function formatReservationWhen(
+export function formatReservationWhen(
   iso: string,
   tz: string | null | undefined,
   locale: string = "en-US",
