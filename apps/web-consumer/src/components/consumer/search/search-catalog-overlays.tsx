@@ -63,9 +63,8 @@ export const RAIL_LEAD_PAGES = 1;
  *  first (MESITA-2886; MESITA-2885 pinned a narrow button beside it). */
 const RAIL_ROW = "flex items-start pb-1";
 
-/** The carousel: snap pages, sideways, aligned to their foot so a card with a
- *  discount stands taller and every photo and button stays on one line
- *  (MESITA-3246). */
+/** The carousel: snap pages, sideways, stretched to one height so every
+ *  page is as tall as the tallest (MESITA-3246). */
 const RAIL_SCROLLER =
   "scrollbar-hide flex min-w-0 flex-1 snap-x snap-mandatory items-stretch overflow-x-auto";
 
@@ -99,12 +98,11 @@ export const SIGHT_BOTTOM_CSS = "var(--sight-bottom, 0.76)";
 /** The sight's `top`: the clear window's middle. */
 export const SIGHT_MID_TOP = `calc((${SIGHT_TOP_CSS} + ${SIGHT_BOTTOM_CSS}) * 50%)`;
 
-/** The map before its tiles paint: a solid green veil (MESITA-4803; no pulse,
- *  its see-through beat tinted the drawn map, MESITA-4814), the spinner ON THE CROSS
- *  (Pato, MESITA-2677: "the loading spin must be aligned with the cross"),
- *  at the sight, not the map's middle. SearchMap holds it until the tiles
- *  land; search/loading.tsx draws the same one (MESITA-2701). z-10: over
- *  the canvas, under the floating rail (z-20) and the header (z-30). */
+/** The map before its tiles paint: a solid green veil (MESITA-4803; no
+ *  pulse, its see-through beat tinted the drawn map, MESITA-4814). SearchMap
+ *  holds it until the tiles land; search/loading.tsx draws the same one
+ *  (MESITA-2701). z-10: over the canvas, under the floating rail (z-20) and
+ *  the header (z-30). */
 export function MapVeil() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 z-10">

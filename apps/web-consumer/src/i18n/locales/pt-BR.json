@@ -772,7 +772,7 @@
     "areaFailed": "Não foi possível carregar os lugares desta área.",
     "notInSnapshot": "Não foi possível abrir este lugar. Tente de novo em instantes.",
     "locationFailed": "Não foi possível abrir esse local agora.",
-    "liveMapSoon": "Mapa ao vivo em breve",
+    "liveMapSoon": "O mapa não está disponível agora",
     "askAiSoon": "Estamos adicionando o Ask AI na próxima versão do Mesita.",
     "results": {
       "signInTitle": "Entre para buscar por nome",

@@ -13,21 +13,17 @@
 // over Search (MESITA-4480). One token set: header-classes.ts. NO ADD
 // DISC (MESITA-2876's `+`), and no Add button since MESITA-2883: Add a
 // place has its own sheet (MESITA-2902). Under the bar's row one chip row:
-// THE FILTERS DISC AT THE FAR LEFT (Pato, MESITA-2882: "keep the Filters
-// icon at the super left"), pinned outside the scroll: a white icon-only
-// disc (MESITA-3006; MESITA-2999's worded chip "looks like [bad]"; Menu since MESITA-4466), then All (MESITA-5199;
-// Popular before), then every family, each with its emoji (Pato, MESITA-3760: "the emojis must exist
-// here too"; Home's column has worn them since MESITA-3683).
-// Popular, as on Home (Pato, MESITA-4466: "rename top to popular here and
-// follow rule and filters is menu"; Top since MESITA-2882). MENU, NOT
-// FILTERS: the grid mark and the word, a pill like Popular and every family
-// (Pato, MESITA-4829; a rounded square under MESITA-4466). THE DISC OPENS THE FILTERS SHEET
-// (Pato, MESITA-2903). ONE FAMILY (Pato, MESITA-4469: "not multiselector"):
-// the Menu opens Home's Categories modal and a tap picks that one family,
-// or Popular, and closes. A chip does the same. Popular is lit when none
-// is; tapping the only lit family goes back to Popular. Sent as the
-// server-side `familyKeys`. The Minimum Popularity stays the operator's,
-// Admin › Discovery › Area.
+// THE MENU AT THE FAR LEFT (Pato, MESITA-2882: "keep the Filters icon at the
+// super left"), pinned outside the scroll: a white pill with the grid mark and
+// the word (MESITA-4829; MESITA-4466 named it Menu), then All (MESITA-5199),
+// then every family, each with its emoji (Pato, MESITA-3760: "the emojis must
+// exist here too"; Home's column has worn them since MESITA-3683).
+// THE MENU OPENS THE FAMILIES SHEET (Pato, MESITA-2903). ONE FAMILY (Pato,
+// MESITA-4469: "not multiselector"): the Menu opens Home's Categories modal
+// and a tap picks that one family, or All, and closes. A chip does the same.
+// All is lit when none is; tapping the only lit family goes back to All. Sent
+// as the server-side `familyKeys`. The Minimum Popularity stays the
+// operator's, Admin › Discovery › Area.
 //
 // NO BAND (Pato, 2026-11-23, MESITA-4799: "make the searchbar background
 // transparent"; MESITA-3019's white band is gone): both rows float on the
@@ -38,7 +34,7 @@
 // on over the map (MESITA-2417); while the bar queries the chip row is not
 // drawn at all (MESITA-2487).
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Children, useEffect, useRef, useState, type ReactNode } from "react";
 import { LayoutGrid } from "lucide-react";
 import { AiSparkle } from "./AiSparkle";
 import { AskAiModal } from "./AskAiModal";
@@ -102,7 +98,9 @@ export function SearchHeader({
     strip.scrollBy({ left: at.left - box.left - (box.width - at.width) / 2, behavior: "smooth" });
   }, [litKey]);
   const filtered = filters.familyKeys.length > 0;
-  // Signed out, nothing is saved (MESITA-4325): no Saved chip.
+  // `children` can be a list of `false`s while nothing is querying: draw the
+  // wrapper only when something renders, or its strip eats the map's touches.
+  const hasOver = Children.toArray(children).length > 0;
   const [sheetOpen, setSheetOpen] = useState(false);
   const [askOpen, setAskOpen] = useState(false);
   return (
@@ -196,7 +194,7 @@ export function SearchHeader({
             })}
           </nav>
         </div>
-        {children ? (
+        {hasOver ? (
           <div
             className={cn(
               "pointer-events-auto absolute inset-x-3 top-0 z-10 flex flex-col gap-2 pt-3",

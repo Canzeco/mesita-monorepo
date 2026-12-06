@@ -1282,7 +1282,8 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
               openPlaceHref(`/search/add?${q.toString()}`, { motion: "drill" });
             }}
             setRailCardRef={(placeId, el) => {
-              railRefs.current.set(placeId, el);
+              if (el) railRefs.current.set(placeId, el);
+              else railRefs.current.delete(placeId);
             }}
           />
         )}
