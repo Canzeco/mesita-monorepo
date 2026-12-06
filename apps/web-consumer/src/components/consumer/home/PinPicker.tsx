@@ -148,6 +148,12 @@ export function PinPicker({
     titleRef.current?.focus();
   }, []);
 
+  // No Maps key in this build: no reload brings one, so the map says it is
+  // unavailable with Back alone, and the missing key is logged once.
+  useEffect(() => {
+    if (!apiKey) console.error("[pin-picker] maps_key_missing", { env: "NEXT_PUBLIC_GMP_KEY" });
+  }, [apiKey]);
+
   // Ask Google about the pin once the map has settled there.
   useEffect(() => {
     if (!lookupNeeded(state) || !state.center) return;
@@ -247,7 +253,7 @@ export function PinPicker({
             />
           </APIProvider>
         ) : (
-          <MapUnavailable canRetry={false} onRetry={() => {}} />
+          <MapUnavailable />
         )}
       </div>
 
@@ -488,7 +494,11 @@ function PinSearch() {
           setError(null);
         }
       } catch {
-        if (!cancelled) setError(i18n.t("home.pin.searchFailed"));
+        // A failed search shows no older query's matches under its error.
+        if (!cancelled) {
+          setResults([]);
+          setError(i18n.t("home.pin.searchFailed"));
+        }
       } finally {
         if (!cancelled) setSearching(false);
       }
@@ -546,7 +556,11 @@ function PinSearch() {
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
-            if (e.target.value.trim().length < 2) setResults([]);
+            // Under two letters no search runs, so nothing of the last one stays.
+            if (e.target.value.trim().length < 2) {
+              setResults([]);
+              setError(null);
+            }
           }}
           placeholder="Search an address or place"
           aria-label="Search the map"
@@ -693,18 +707,23 @@ function CenterPin({ lifted }: { lifted: boolean }) {
   );
 }
 
-function MapUnavailable({ canRetry, onRetry }: { canRetry: boolean; onRetry: () => void }) {
+/** The map could not load. With `onRetry`, Retry (or Reload once the
+ *  retries are spent); without it (no Maps key) the message alone, and the
+ *  header's Back is the way out. */
+function MapUnavailable({ canRetry = false, onRetry }: { canRetry?: boolean; onRetry?: () => void }) {
   const t = useT();
   return (
     <div className="bg-muted absolute inset-0 flex flex-col items-center justify-center gap-3" data-pin-picker-map-failed>
       <p className="text-muted-foreground text-sm">{t("home.pin.mapFailed")}</p>
-      <button
-        type="button"
-        onClick={() => (canRetry ? onRetry() : window.location.reload())}
-        className="bg-card border-border h-11 rounded-full border px-5 text-sm font-semibold"
-      >
-        {canRetry ? "Retry" : "Reload"}
-      </button>
+      {onRetry ? (
+        <button
+          type="button"
+          onClick={() => (canRetry ? onRetry() : window.location.reload())}
+          className="bg-card border-border h-11 rounded-full border px-5 text-sm font-semibold"
+        >
+          {canRetry ? "Retry" : "Reload"}
+        </button>
+      ) : null}
     </div>
   );
 }

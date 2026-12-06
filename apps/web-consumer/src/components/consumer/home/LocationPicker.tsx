@@ -13,7 +13,7 @@ import { LocationModal } from "@/components/consumer/home/LocationModal";
 // (MESITA-2452..2454), a borderless line (MESITA-2456), an oval
 // (MESITA-2459), beside the logo (MESITA-2470).
 //
-// A tap opens the location sheet (MESITA-2464): a search field over ONE card
+// A tap opens the location modal (MESITA-2464): a search field over ONE card
 // of rows (MESITA-2945, Pato: "all in one box") — Current location with its
 // neighbourhood, each saved pin with its address, and "Add a location", the
 // visible way to save one. MESITA-2919's bare lines read as nothing. "Around you"
@@ -100,8 +100,8 @@ export function LocationPicker({ list = false, wide = false }: { list?: boolean;
   return (
     <>
       {/* The header's right side, beside the logo (MESITA-2473, "A · Quiet"):
-          pin, name, a muted chevron. The tap target stays 44px tall; the
-          name truncates. */}
+          pin, name, a muted chevron. The box is 40px tall (h-10, the tabs'
+          height, MESITA-4749); the name truncates. */}
       <button
         type="button"
         onClick={() => setPicking(true)}

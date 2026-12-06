@@ -33,6 +33,7 @@
 // `legacyName` for the confirm screen's "Was:" line.
 
 import { useSyncExternalStore } from "react";
+import { useViewer } from "@/lib/identity-context";
 
 const STORAGE_KEY = "mesita:saved-locations";
 // Set once this browser's pre-server pins were pushed up (MESITA-2400).
@@ -463,6 +464,16 @@ export function readStoredLocations(raw: unknown): SavedLocation[] {
     : [];
 }
 
+const NONE: readonly SavedLocation[] = [];
+
+/** The guest's pins. SIGNED OUT, NONE (MESITA-6055, as useSavedPlaces does
+ *  for hearts, MESITA-4325): this browser's cache still holds the last
+ *  account's pins after it signs out, and the chooser listed them to the
+ *  visitor. Without an account the list reads empty, so the chooser, the
+ *  active location and the name backfill see none; the cache stays for
+ *  that account's return (ConsumerLocalDataGuard is not mounted with null,
+ *  which would wipe it). */
 export function useSavedLocations(): readonly SavedLocation[] {
-  return useSyncExternalStore(subscribe, getSavedLocations, getServerSnapshot);
+  const stored = useSyncExternalStore(subscribe, getSavedLocations, getServerSnapshot);
+  return useViewer() === "anonymous" ? NONE : stored;
 }
