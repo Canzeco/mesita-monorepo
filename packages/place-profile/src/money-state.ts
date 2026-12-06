@@ -100,13 +100,7 @@ export type VoucherReason =
   /** Welcome (MESITA-5746, Genesis C1): the guest's account lacks a verified
    *  phone, an Instagram handle or a profile photo; the offer's
    *  `welcome_missing` names which. */
-  | "requirements_missing"
-  /** Small, while this guest's Welcome here is still unbought (MESITA-5134):
-   *  Welcome is the first Small, so it shows and sells in Small's place. */
-  | "welcome_first"
-  /** One each new visit (MESITA-3463). No voucher is sold per visit since
-   *  VIP left (MESITA-5455); the reason stays until its readers go. */
-  | "needs_visit";
+  | "requirements_missing";
 
 /** Vouchers in the catalog that are not on sale, and why. Business ›
  *  Payments and the guest's Offers page list neither (both filter on this

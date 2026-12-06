@@ -14,9 +14,9 @@
 //     while the guest has not used it here, else Small.
 // Why the cap: the guest was going to pay this bill anyway, so every bonus
 // here is a discount on a sale the place already had (independent CEO
-// review, finding 1). If the buy door refuses the pick with place_cap or
-// welcome_first, the box tries the next larger voucher once
-// (retryBillOffer), under the same rules; otherwise it hides.
+// review, finding 1). If the buy door refuses the pick with place_cap, the
+// box tries the next larger voucher once (retryBillOffer), under the same
+// rules; otherwise it hides.
 
 /** A voucher key as the catalog names it (money-state's MoneyVoucherKey). */
 export type BillOfferKey = "voucher_welcome" | "voucher_200" | "voucher_1000" | "voucher_5000";
@@ -88,8 +88,7 @@ export function pickBillOffer(input: BillOfferInput): BillOffer | null {
   };
 }
 
-/** The one retry after the buy door refused `refused` (place_cap or
- *  welcome_first): the next larger voucher, under the same rules (at most
+/** The one retry after the buy door refused `refused` (place_cap): the next larger voucher, under the same rules (at most
  *  2x what is left, never Big), or null to hide the box. Pure. */
 export function retryBillOffer(input: BillOfferInput, refused: BillOfferKey): BillOffer | null {
   const refusedPrice = input.catalog[refused]?.price_cents ?? 0;

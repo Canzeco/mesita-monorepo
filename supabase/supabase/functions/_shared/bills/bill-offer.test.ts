@@ -58,7 +58,7 @@ Deno.test("nothing on sale, or only Big: no box", () => {
   assertEquals(pickBillOffer(at(5_000_00, { sell: ["voucher_5000"] })), null);
 });
 
-Deno.test("the retry after place_cap or welcome_first keeps the 2x and no-Big rules", () => {
+Deno.test("the retry after place_cap keeps the 2x and no-Big rules", () => {
   // Small refused on a 60 bill: Medium is over 2x, so no box.
   assertEquals(retryBillOffer(at(60_00, { welcomeUsed: true }), "voucher_200"), null);
   // Welcome refused: Small is not larger, so it is skipped too; Medium over 2x.

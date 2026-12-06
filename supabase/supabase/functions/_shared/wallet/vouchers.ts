@@ -658,8 +658,6 @@ export const REFUSAL_FOR: Record<VoucherReason, { code: MoneyCode; error: string
   used: { code: "welcome_used", error: "You already had your Welcome voucher here" },
   // MESITA-5746: buyRefusal names what is missing (welcomeRequirementsError).
   requirements_missing: { code: "requirements_missing", error: "Welcome needs a verified phone number, an Instagram handle and a profile photo" },
-  welcome_first: { code: "welcome_first", error: "Your first one here is Welcome: +50%." },
-  needs_visit: { code: "needs_visit", error: "One each visit: pay a bill here by card to buy it again" },
 };
 
 /** Why a voucher cannot be bought right now, or null when it can. */
@@ -816,7 +814,7 @@ export function parseBasket(body: { items?: unknown; voucher?: unknown; expected
     return { ok: true, items: [{ voucher: body.voucher, qty: 1, expected: expectedOf(body.expected_cents) }] };
   }
   if (!Array.isArray(body.items) || body.items.length === 0 || body.items.length > MONEY_VOUCHER_KEYS.length) {
-    return { ok: false, error: "items must list one to six vouchers" };
+    return { ok: false, error: `items must list one to ${MONEY_VOUCHER_KEYS.length} vouchers` };
   }
   const seen = new Set<string>();
   const items: BasketItem[] = [];

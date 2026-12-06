@@ -255,8 +255,12 @@ export function balancesOf(
   nowMs: number = Date.now(),
   spendable: Map<string, number> = new Map(),
   refunded: Map<string, number> = new Map(),
+  totals: Map<string, { available_cents: number; pending_cents: number }> = new Map(),
 ): Balance[] {
   const byKey = new Map<string, Balance>();
+  // MESITA-6199: the totals come from SQL (wallet_balances, every ledger row),
+  // never from the capped entries read, which only fills each entries list.
+  const fromSql = (key: string) => totals.get(key);
   for (const e of entries) {
     const key = balanceKey(e.place_id, e.currency);
     let b = byKey.get(key);
@@ -274,9 +278,11 @@ export function balancesOf(
       byKey.set(key, b);
     }
     const pending = !!e.available_at && Date.parse(e.available_at) > nowMs;
-    b.balance_cents += e.amount_cents;
-    if (pending) b.pending_cents += e.amount_cents;
-    else b.available_cents += e.amount_cents;
+    if (!fromSql(key)) {
+      b.balance_cents += e.amount_cents;
+      if (pending) b.pending_cents += e.amount_cents;
+      else b.available_cents += e.amount_cents;
+    }
     if (e.created_at > b.last_at) b.last_at = e.created_at;
     const refundedCents = e.purchase_id ? refunded.get(e.purchase_id) : undefined;
     b.entries.push({
@@ -292,6 +298,14 @@ export function balancesOf(
       reason: e.reason ?? null,
       ...(refundedCents === undefined ? {} : { refunded_cents: refundedCents }),
     });
+  }
+  for (const [key, t] of totals) {
+    const b = byKey.get(key);
+    if (b) {
+      b.available_cents = t.available_cents;
+      b.pending_cents = t.pending_cents;
+      b.balance_cents = t.available_cents + t.pending_cents;
+    }
   }
   const out = [...byKey.values()];
   for (const b of out) b.entries.sort((x, y) => (x.at < y.at ? 1 : x.at > y.at ? -1 : 0));

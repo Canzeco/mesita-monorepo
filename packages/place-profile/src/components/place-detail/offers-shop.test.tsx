@@ -252,7 +252,7 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
 
   // MESITA-5134: a stale page asking for Small while Welcome is unused, a
   // moved price, or a bank that said no: the basket stays, one line says why.
-  it("keeps the basket and says why on welcome_first, price_changed and a declined bank check", async () => {
+  it("keeps the basket and says why on price_changed and a declined bank check", async () => {
     for (const [out, line] of [
       ["price_changed", "Prices here changed. Check the new amounts."],
       ["bank_declined", "Your bank didn't approve the payment."],

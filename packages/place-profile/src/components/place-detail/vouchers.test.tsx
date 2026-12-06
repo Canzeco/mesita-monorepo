@@ -209,7 +209,7 @@ describe("placeMoneyFrom", () => {
       currency: "mxn",
       vouchers: { voucher_200: true, voucher_5000: true },
       sell: ["voucher_200", "bogus"],
-      unavailable: { voucher_5000: "needs_visit" },
+      unavailable: { voucher_5000: "needs_instagram" },
       catalog: {
         voucher_200: { price_cents: 20000, bonus_cents: 2000, credit_cents: 22000, available_after_sec: 3600 },
         voucher_5000: { price_cents: "100" },
@@ -217,7 +217,7 @@ describe("placeMoneyFrom", () => {
       balance: { available_cents: 22000, pending_cents: 0, held_cents: 0, spendable_cents: 22000 },
     });
     expect(m?.sell).toEqual(["voucher_200"]);
-    expect(m?.unavailable).toEqual({ voucher_5000: "needs_visit" });
+    expect(m?.unavailable).toEqual({ voucher_5000: "needs_instagram" });
     expect(m?.catalog.voucher_200?.credit_cents).toBe(22000);
     expect(m?.catalog.voucher_5000).toBeUndefined();
     expect(m?.balance?.available_cents).toBe(22000);

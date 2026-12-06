@@ -30,9 +30,7 @@
 // MESITA-5134, ONE PACKAGE: every line carries `expected_cents`, the one
 // unit's { price_cents, credit_cents } the guest was shown; a line that
 // differs from today's (or has none) answers 409 price_changed with the
-// current `lines`, before any row or charge. Small while the guest's Welcome
-// here is unbought answers 409 welcome_first (Welcome is the first Small).
-// Big (voucher_5000) is one a basket and asks the bank for 3-D Secure.
+// current `lines`, before any row or charge. Big (voucher_5000) is one a basket and asks the bank for 3-D Secure.
 //
 // Body: { place_id: uuid, voucher: voucher_200|voucher_1000|voucher_welcome|…,
 //         expected_cents: { price_cents, credit_cents } (with voucher),
@@ -61,7 +59,7 @@
 //   409 card_declined (+decline_code) | card_needs_auth | closed | in_progress
 //   404 place · 409 no_account | currency_mismatch | paused | not_available |
 //   not_yet | needs_card_payments | needs_instagram | voucher_retired |
-//   welcome_used | welcome_first | price_changed (+lines) |
+//   welcome_used | price_changed (+lines) |
 //   below_minimum | place_cap (MESITA-3947)
 //   429 daily_limit (+retry_at; MESITA-5760)
 //   502 card_failed | stripe_unreachable · 503 payments not configured

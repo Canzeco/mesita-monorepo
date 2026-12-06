@@ -670,7 +670,6 @@ export function usePlaceVouchers(
         if (action.kind === "full") return "full";
         // MESITA-5134: the Offers page says these under the basket and the
         // offer reloads (finally), so Welcome swaps in or the new prices show.
-        if (code === "welcome_first") return "welcome_first";
         if (code === "price_changed") return "price_changed";
         // MESITA-5760: the purchases reached the limit; the Offers page
         // says it in the guest's language, under the basket, with when it

@@ -77,7 +77,6 @@ test("Pay is locked while a Prepay processes, then reads the tip or Confirm", ()
 
 test("the error lines", () => {
   expect(billOfferErrorLine("place_cap")).toBe("This place's credit limit is reached.");
-  expect(billOfferErrorLine("welcome_first")).toBe("Buy Welcome first.");
   expect(billOfferErrorLine("price_changed", "MX$1,100")).toBe("The price changed: MX$1,100.");
   expect(billOfferErrorLine("declined")).toBe("Your card was declined. Pay this bill by card.");
   expect(billOfferErrorLine("expired")).toBe("We couldn't confirm your credit purchase. Pay by card; if it lands, it stays as credits.");

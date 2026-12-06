@@ -278,7 +278,7 @@ export async function apiBuyVoucherExpress(
 /** What the guest reads when the buy is refused, by the server's code. */
 // The lines live in the catalog (pay.buyRefusal.*, MESITA-5821) and read in
 // the guest's language at the moment they are said.
-export const BUY_REFUSAL: Record<string, string> = sayMap("pay.buyRefusal", ["sign_in", "no_account", "currency_mismatch", "paused", "not_available", "not_yet", "needs_card_payments", "welcome_used", "welcome_first", "price_changed", "needs_visit", "voucher_retired", "below_minimum", "place_cap", "daily_limit", "in_progress", "card_required", "card_not_found", "card_declined", "card_needs_auth", "card_failed", "stripe_unreachable", "unconfirmed", "unconfirmedChanged", "failed", "closed", "earlier_paid", "disabled", "payments_unavailable"]);
+export const BUY_REFUSAL: Record<string, string> = sayMap("pay.buyRefusal", ["sign_in", "no_account", "currency_mismatch", "paused", "not_available", "not_yet", "needs_card_payments", "welcome_used", "price_changed", "voucher_retired", "below_minimum", "place_cap", "daily_limit", "in_progress", "card_required", "card_not_found", "card_declined", "card_needs_auth", "card_failed", "stripe_unreachable", "unconfirmed", "unconfirmedChanged", "failed", "closed", "earlier_paid", "disabled", "payments_unavailable"]);
 
 /** What a refused buy does (MESITA-3549; MESITA-4065). card_required opens
  *  the card sheet; card_not_found lists the cards again and asks for another;
