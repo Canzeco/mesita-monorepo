@@ -89,6 +89,39 @@ export function newPriceOf(body: Record<string, unknown> | null | undefined): nu
   return null;
 }
 
+/** How often a bill Prepay buy whose answer was lost is sent again, under
+ *  the same request id, before the box says it could not confirm (MESITA-5993). */
+export const BUY_REPLAYS = 3;
+export const BUY_REPLAY_WAIT_MS = 2_000;
+
+/** The bill Prepay's buy, sent again with the same request id while its
+ *  answer is lost (no answer, a 5xx, in_progress: the phone's twin is
+ *  buyUntilAnswered in apps/mobile-consumer/src/features/pay/bill-offer.ts).
+ *  `answer` when the server answered with a purchase, `refused` with its
+ *  refusal, `lost` when every try lost its answer: never a decline, since
+ *  the purchase may exist. The server never charges one id twice. */
+export async function buyUntilAnswered<T>(o: {
+  send: () => Promise<T>;
+  lost: (err: unknown) => boolean;
+  tries?: number;
+  waitMs?: number;
+  sleep?: (ms: number) => Promise<void>;
+}): Promise<{ end: "answer"; answer: T } | { end: "refused"; err: unknown } | { end: "lost"; err: unknown }> {
+  const tries = o.tries ?? BUY_REPLAYS;
+  const sleep = o.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  let last: unknown = null;
+  for (let n = 0; n < tries; n += 1) {
+    if (n > 0) await sleep(o.waitMs ?? BUY_REPLAY_WAIT_MS);
+    try {
+      return { end: "answer", answer: await o.send() };
+    } catch (err) {
+      if (!o.lost(err)) return { end: "refused", err };
+      last = err;
+    }
+  }
+  return { end: "lost", err: last };
+}
+
 /** "Pay by card instead" wakes 60 seconds into a purchase. */
 export const CARD_INSTEAD_AFTER_MS = 60_000;
 /** The purchase's status is read this often while it processes, ONLY when
