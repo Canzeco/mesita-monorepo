@@ -89,7 +89,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
   const insets = useSafeAreaInsets();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   // No Saved (MESITA-4786), Nearby or Popular (MESITA-5199) on the map: All.
-  const shown: ChipKey = mapChip === "saved" || mapChip === "near" ? "all" : mapChip;
+  const shown: ChipKey = mapChip === "near" ? "all" : mapChip;
   const [drop, setDrop] = useState<CatalogPlace | null>(null);
   const [term, setTerm] = useState("");
   const [focused, setFocused] = useState(false);
@@ -124,7 +124,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
   const map = useMapPlaces(loadAt, shown);
   const querying = term.trim().length >= 2;
   const suggestions = usePlaceSearch(term, token, member, loadAt?.point ?? null);
-  const resolve = useResolveLocation();
+  const resolve = useResolveLocation(token);
 
   // The clear window between the chips and the cards; the sight is its middle.
   const sightY = sight.bottom > sight.top && size.height > 0 ? (sight.top + sight.bottom) / 2 / size.height : 0.5;

@@ -161,7 +161,9 @@ export function factsOf(p: CatalogPlace): Facts {
   const closes = state.open_now === true ? state.closes_at || null : (state.closes_at || null) ?? p.closesAt ?? null;
   const opens = p.opensAt ?? (state.opens_at || null);
   const km = p.distanceKm;
-  const distance = km !== null && km > 0 ? `${km < 10 ? km.toFixed(1) : Math.round(km)} km` : null;
+  // Rounded before the choice, so 9.95 to 9.99 read "10 km", never "10.0 km".
+  const tenths = km === null ? 0 : Math.round(km * 10) / 10;
+  const distance = km !== null && km > 0 ? `${tenths < 10 ? tenths.toFixed(1) : Math.round(km)} km` : null;
   return {
     kind,
     price: formatPlacePriceLevelSymbols(p.priceLevel) || priceFromRange(p.priceRange),

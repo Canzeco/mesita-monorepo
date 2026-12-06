@@ -41,15 +41,15 @@ const place = {
 };
 
 const home: HomeState[] = [
-  { kind: "loading" }, { kind: "no-location" }, { kind: "social" }, { kind: "empty" }, { kind: "nothing-saved" }, homeError, { ...homeError, offline: true },
+  { kind: "loading" }, { kind: "no-location" }, { kind: "social" }, { kind: "empty" }, homeError, { ...homeError, offline: true },
   { kind: "places", places: [place] },
   { kind: "places", places: [{ ...place, photo: null, googleOnly: true, googleId: "g1" }] },
   { kind: "places", places: [{ ...place, reservable: true, offers: { sell: ["voucher_1000"] } }] },
 ];
 test.each(home)("Home: $kind", async (state) => {
   const view = await render(
-    <HomeView state={state} location="Roma" chips={homeChips(true)} chip="all" onChip={nothing} lens="nearby" onLens={nothing} listKey="nearby:"
-      isSaved={() => true} onSave={nothing} onShare={nothing} onGenerate={nothing} rank={null} showScores more={false} refreshing={false} onRefresh={nothing} onRetry={nothing} refreshFailed={false} generation={0} onEnd={nothing}
+    <HomeView state={state} location="Roma" chips={homeChips()} chip="all" onChip={nothing} lens="nearby" onLens={nothing} listKey="nearby:"
+      isSaved={() => true} onSave={nothing} onShare={nothing} onGenerate={nothing} rank={null} showScores more={false} loadingMore={false} moreFailed={false} onMore={nothing} refreshing={false} onRefresh={nothing} onRetry={nothing} refreshFailed={false} generation={0} onEnd={nothing}
       onOpenPlace={nothing} onReserve={nothing} onOffers={nothing} onChooseLocation={nothing} onMenu={nothing} onWelcome={nothing} onAdd={nothing} onAddPlace={nothing} />,
   );
   expect(view.toJSON()).not.toBeNull();
