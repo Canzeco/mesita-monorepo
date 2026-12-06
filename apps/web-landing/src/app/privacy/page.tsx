@@ -42,10 +42,9 @@ export default function PrivacyPage() {
 
       <LegalSection heading="What you tell us about yourself">
         <p>
-          When you set up your account we ask for your first name, your year of
-          birth and your sex. Your last name is asked later, the first time you
-          book a table. The year of birth is what we check against the minimum
-          age of 14.
+          When you set up your account we ask for your first name, your last name,
+          your year of birth and your sex. The year of birth is what we check
+          against the minimum age of 14.
         </p>
         <p>
           A profile photo and an Instagram handle are optional. Sign-up asks
@@ -83,9 +82,11 @@ export default function PrivacyPage() {
         <p>
           The people who run a place see the guests who viewed, liked, shared,
           visited, paid or hold credit there: your first name, your photo, what you
-          did and what you spent there. They can
-          see that your Instagram is verified, never the handle. The Public and Private
-          choice is about other guests, not about the place.
+          did and what you spent there. When your
+          Instagram is verified and shown, they also see your handle, as a link
+          to it, and your follower count, and they can export the handle in the
+          Views CSV. Their Verifications list shows it too. The Public and
+          Private choice is about other guests, not about the place.
         </p>
         <p>
           When you pay at the table, the waiter&apos;s screen shows your first
