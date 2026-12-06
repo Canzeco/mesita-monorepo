@@ -770,7 +770,7 @@
     "areaFailed": "Couldn't load places in this area.",
     "notInSnapshot": "Couldn't open this place. Try again in a moment.",
     "locationFailed": "Couldn't open that location right now.",
-    "liveMapSoon": "Live map coming soon",
+    "liveMapSoon": "The map isn't available right now",
     "askAiSoon": "We're adding Ask AI in the next version of Mesita.",
     "results": {
       "signInTitle": "Sign in to search by name",

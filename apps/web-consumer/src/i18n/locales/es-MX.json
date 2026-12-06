@@ -777,7 +777,7 @@
     "areaFailed": "No pudimos cargar los lugares de esta zona.",
     "notInSnapshot": "No pudimos abrir este lugar. Inténtalo de nuevo en un momento.",
     "locationFailed": "No pudimos abrir esa ubicación en este momento.",
-    "liveMapSoon": "El mapa en vivo llega pronto",
+    "liveMapSoon": "El mapa no está disponible por ahora",
     "askAiSoon": "Estamos agregando Ask AI en la próxima versión de Mesita.",
     "results": {
       "signInTitle": "Inicia sesión para buscar por nombre",

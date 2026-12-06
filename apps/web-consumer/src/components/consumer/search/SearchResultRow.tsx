@@ -22,9 +22,6 @@ import { cn } from "@/lib/utils";
 export type PlaceRowAction = {
   onMesita: boolean;
   onClick: () => void;
-  /** A new place's price, when adding costs one (MESITA-5180): the button
-   *  reads "Add · US$1" instead of "Add". */
-  price?: string | null;
 };
 
 export function SearchResultRow({
@@ -40,8 +37,8 @@ export function SearchResultRow({
   mark: React.ReactNode;
   title: string;
   subtitle?: string | null;
-  /** The anchor tap. Without it the body is plain text (no tap). */
-  onRowClick?: () => void;
+  /** The anchor tap. */
+  onRowClick: () => void;
   /** Spoken name of the body button. */
   rowLabel?: string;
   action?: PlaceRowAction | null;
@@ -69,23 +66,19 @@ export function SearchResultRow({
 
   return (
     <div className={cn("flex items-center gap-3 py-3", className)}>
-      {onRowClick ? (
-        <button
-          type="button"
-          onClick={onRowClick}
-          disabled={pending}
-          aria-busy={pending}
-          aria-label={rowLabel}
-          className={cn(
-            "flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left transition active:opacity-70",
-            pending && "opacity-60",
-          )}
-        >
-          {body}
-        </button>
-      ) : (
-        <span className="flex min-w-0 flex-1 items-center gap-3">{body}</span>
-      )}
+      <button
+        type="button"
+        onClick={onRowClick}
+        disabled={pending}
+        aria-busy={pending}
+        aria-label={rowLabel}
+        className={cn(
+          "flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left transition active:opacity-70",
+          pending && "opacity-60",
+        )}
+      >
+        {body}
+      </button>
       {action ? (
         <button
           type="button"
@@ -93,9 +86,7 @@ export function SearchResultRow({
           aria-label={
             action.onMesita
               ? `Open ${title}`
-              : action.price
-                ? `Add ${title} to Mesita for ${action.price}`
-                : `Add ${title} to Mesita`
+              : `Add ${title} to Mesita`
           }
           className={cn(
             "inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-semibold transition active:scale-[0.97]",
@@ -108,13 +99,9 @@ export function SearchResultRow({
           {action.onMesita ? null : (
             <Sparkles className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden />
           )}
-          {action.onMesita
-            ? "Open"
-            : action.price
-              ? `Add · ${action.price}`
-              : // "ADD" (Pato, 2026-11-29, MESITA-5189: "change generate for
-                // add, add is shorter and cleaner").
-                "Add"}
+          {/* "ADD" (Pato, 2026-11-29, MESITA-5189: "change generate for add,
+              add is shorter and cleaner"). */}
+          {action.onMesita ? "Open" : "Add"}
         </button>
       ) : null}
     </div>
