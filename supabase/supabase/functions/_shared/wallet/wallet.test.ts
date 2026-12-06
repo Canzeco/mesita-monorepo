@@ -255,3 +255,27 @@ Deno.test("withTicketStatus adds ticket_status and changes no other field; a pay
   assertEquals(out.map((e) => e.ticket_status), ["completed", "sent", null, null]);
   assertEquals(out.map(({ ticket_status: _t, ...rest }) => rest), b.entries);
 });
+
+// MESITA-6199, money: the totals are the ledger's, not the capped read's.
+Deno.test("balancesOf: available, pending and balance come from SQL totals; the entries list is only what was read", () => {
+  const now = Date.parse("2026-11-07T12:00:00Z");
+  // The read stopped short: it holds one 100 entry of a ledger that sums to 2500 + 400 pending.
+  const b = balancesOf(
+    [{ place_id: "a", kind: "voucher", amount_cents: 10000, currency: "mxn", created_at: "2026-11-07T10:00:00Z" }],
+    now,
+    new Map(),
+    new Map(),
+    new Map([["a:mxn", { available_cents: 250000, pending_cents: 40000 }]]),
+  );
+  assertEquals(b.map((x) => [x.balance_cents, x.available_cents, x.pending_cents]), [[290000, 250000, 40000]]);
+  assertEquals(b[0].entries.length, 1);
+  // A place SQL does not total keeps the sum of its entries.
+  const c = balancesOf(
+    [{ place_id: "z", kind: "voucher", amount_cents: 700, currency: "mxn", created_at: "2026-11-07T10:00:00Z" }],
+    now,
+    new Map(),
+    new Map(),
+    new Map([["a:mxn", { available_cents: 1, pending_cents: 1 }]]),
+  );
+  assertEquals(c.map((x) => [x.place_id, x.balance_cents, x.available_cents]), [["z", 700, 700]]);
+});

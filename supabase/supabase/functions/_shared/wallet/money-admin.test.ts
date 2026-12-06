@@ -61,6 +61,8 @@ function fakeAdmin(calls: Call[], basket: PurchaseRow[] = []): SupabaseClient {
     },
     rpc(fn: string, args: Record<string, unknown>) {
       calls.push({ fn, args });
+      // wallet_refund_begin (MESITA-6199): the attempt claimed for its target.
+      if (fn === "wallet_refund_begin") return Promise.resolve({ data: { ok: true, attempt_id: `att-${++n}`, tries: 0 }, error: null });
       return Promise.resolve({ data: { ok: true, status: "refunded" }, error: null });
     },
     // deno-lint-ignore no-explicit-any
@@ -84,7 +86,7 @@ Deno.test("refundPurchase: one Stripe refund keyed by the attempt, on the place'
   const r = await refundPurchase({ admin: fakeAdmin(calls), stripe, actor: "op" }, PURCHASE, 5000);
   assertEquals(r.ok, true);
   assertEquals(seen.length, 1);
-  assertEquals(seen[0].opts?.idempotencyKey, "att-1");
+  assertEquals(seen[0].opts?.idempotencyKey, "refund:pu-1:5000:0");
   assertEquals(seen[0].opts?.stripeAccount, "acct_place");
   assertEquals(seen[0].params?.refund_application_fee, true);
   assertEquals(seen[0].params?.amount, 5000);
@@ -132,7 +134,7 @@ Deno.test("refundPurchase: after its own refund the row records the fee Stripe r
     { path: "charges/ch_1", account: "acct_place" },
     { path: "application_fees/fee_1", account: undefined },
   ]);
-  assertEquals(calls.filter((c) => c.fn.startsWith("wallet_")).map((c) => [c.fn, c.args]), [
+  assertEquals(calls.filter((c) => c.fn.startsWith("wallet_") && c.fn !== "wallet_refund_begin").map((c) => [c.fn, c.args]), [
     ["wallet_refund_purchase", { p_purchase_id: "pu-1", p_amount_refunded: 5000 }],
     ["wallet_fee_returned", { p_purchase_id: "pu-1", p_fee_returned: 250 }],
   ]);

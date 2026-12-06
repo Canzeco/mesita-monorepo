@@ -70,7 +70,6 @@
       "stays": "{{left}} + {{bonus}} de bônus ficam em {{place}} para sua próxima visita",
       "bought": "✓ Credits comprados · {{amount}} aplicado a esta conta",
       "placeCap": "Este lugar atingiu o limite de crédito.",
-      "welcomeFirst": "Compre o Welcome primeiro.",
       "priceChangedTo": "O preço mudou: {{price}}.",
       "priceChanged": "O preço mudou.",
       "declined": "Seu cartão foi recusado. Pague esta conta com cartão.",

@@ -72,8 +72,6 @@ const VOUCHER_REASON_SET: Record<VoucherReason, true> = {
   paused: true,
   used: true,
   requirements_missing: true,
-  welcome_first: true,
-  needs_visit: true,
 };
 const isVoucherReason = (x: unknown): x is VoucherReason => typeof x === "string" && Object.hasOwn(VOUCHER_REASON_SET, x);
 

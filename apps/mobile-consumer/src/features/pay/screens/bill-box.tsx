@@ -219,7 +219,7 @@ export function useBillOffer({ bill, active, refresh }: { bill: GuestBill | null
     if (!offer) return;
     const code = err instanceof EdgeError ? err.code : "declined";
     const why = errorOfCode(code);
-    if ((why === "place_cap" || why === "welcome_first") && !retried) {
+    if (why === "place_cap" && !retried) {
       // The next larger voucher, once, under the same rules (2×, never Big).
       const input = money ? { remainderCents: left, sell: money.sell, catalog: money.catalog, welcomeUsed: false, exclude } : null;
       const next = input ? retryBillOffer(input, offer.voucher) : null;

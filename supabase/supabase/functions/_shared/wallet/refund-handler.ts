@@ -7,6 +7,7 @@ import { tellPlace } from "../business/place-live.ts";
 import { json } from "../core/http.ts";
 import { errorMessage } from "../core/errors.ts";
 import {
+  CREDIT_SPENT_ERROR,
   PAYMENT_COLUMNS,
   paymentNeedsStripe,
   type PaymentRow,
@@ -36,6 +37,9 @@ export type RefundOptions = {
   stripeUpFront: boolean;
   /** The 409 error for a row of the other Stripe mode ("That row…" / "This row…"). */
   otherModeError: string;
+  /** Admin: the purchase refund re-checks the spent credit under the guest's
+   *  wallet lock, before Stripe (MESITA-6199). */
+  holdSpentCredit?: boolean;
   /** The caller's refusal for this row (admin credit_spent, business final_payment). */
   refuse: (row: RefundRow) => Promise<Response | null>;
   /** Admin: a throw from the refusal on answers 502 refund_pending_unknown,
@@ -78,7 +82,7 @@ export async function handleRefund(
   const refund = async (): Promise<Response> => {
     const refused = await options.refuse(row);
     if (refused) return refused;
-    const stripeDeps = { admin, stripe: key ? stripeClient(key) : null, actor: deps.actor };
+    const stripeDeps = { admin, stripe: key ? stripeClient(key) : null, actor: deps.actor, holdSpentCredit: options.holdSpentCredit === true };
     // An outside bill (MESITA-3545) never needs Stripe: its tip was paid at the table.
     const needsStripe = kind === "purchase" || paymentNeedsStripe(row);
     if (needsStripe && !stripeDeps.stripe) {
@@ -130,7 +134,7 @@ export function refuseSpentCredit(admin: SupabaseClient, kind: RefundKind) {
             code: "credit_spent",
             spent_cents: spent,
             currency: row.currency,
-            error: "The guest already spent part of this credit, so a full refund would leave them below zero. Settle it with the guest, then Mark resolved.",
+            error: CREDIT_SPENT_ERROR,
           }, 409);
         }
       }

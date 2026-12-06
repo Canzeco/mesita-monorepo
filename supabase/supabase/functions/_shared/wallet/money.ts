@@ -13,17 +13,9 @@
 import { isZeroDecimalCurrency, moneyLabel } from "../core/money-label.ts";
 import type { MoneyVoucherKey } from "./money-state.ts";
 
-/** Mesita's fee on a voucher purchase and on the card part of a payment,
- *  in basis points. 5% each [estimated: open with owners, MESITA-3273];
- *  changing one is a PR, never a knob. */
+/** Mesita's fee on a voucher purchase, in basis points. 5% [estimated: open
+ *  with owners, MESITA-3273]; changing it is a PR, never a knob. */
 export const MESITA_FEE_BPS_VOUCHER = 500;
-export const MESITA_FEE_BPS_PAYMENT = 500;
-
-/** Outside bills one guest may open at one place in a rolling day (open,
- *  paid or refunded; cancelled and expired ones do not count). Estimated:
- *  Pato sets the number (MESITA-3545, folds MESITA-3553). The RPC
- *  wallet_open_outside_capped takes it as p_max_per_day. */
-export const OUTSIDE_MAX_PER_DAY = 2;
 
 /** The fallback currency when a place's is unknown. Each place's own is
  *  places.currency, set from its country (MESITA-3913). */

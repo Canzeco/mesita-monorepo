@@ -165,8 +165,11 @@ export async function readWallet(
   if (sumsRes.error) return json({ ok: false, error: `balances: ${sumsRes.error.message}` }, 500);
   if (refundRes.error) return json({ ok: false, error: `refunds: ${refundRes.error.message}` }, 500);
   const spendable = new Map<string, number>();
-  for (const r of (sumsRes.data ?? []) as Array<{ place_id: string; currency: string; spendable_cents: number }>) {
-    spendable.set(balanceKey(r.place_id, r.currency), r.spendable_cents);
+  const totals = new Map<string, { available_cents: number; pending_cents: number }>();
+  for (const r of (sumsRes.data ?? []) as Array<{ place_id: string; currency: string; spendable_cents: number; available_cents: number; pending_cents: number }>) {
+    const key = balanceKey(r.place_id, r.currency);
+    spendable.set(key, r.spendable_cents);
+    totals.set(key, { available_cents: r.available_cents, pending_cents: r.pending_cents });
   }
   const entries = (entriesRes.data ?? []) as Entry[];
   const shownRes = await readShownPurchases(admin, entries, (refundRes.data ?? []) as PurchaseRow[]);
@@ -178,7 +181,7 @@ export async function readWallet(
   // A pinned place with no entries reads as a $0 card after the ones
   // holding money, never twice.
   if (!pinsRes.ok) return json({ ok: false, error: pinsRes.error }, 500);
-  const balances = withPins(balancesOf(entries, Date.now(), spendable, refunded), pinsRes.pins, MONEY_CURRENCY);
+  const balances = withPins(balancesOf(entries, Date.now(), spendable, refunded, totals), pinsRes.pins, MONEY_CURRENCY);
 
   // Tickets' one Gifts list, sender on the left, receiver on the right. The
   // open ones the guest sent are also the credit links (MESITA-3292), whose

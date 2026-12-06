@@ -9,12 +9,13 @@
 //
 // A purchase whose credit the guest already spent, even in part, is refused
 // with credit_spent and the amount spent: a full reversal would push the
-// guest's balance below zero. Resolve those with the guest and Mark resolved.
+// guest's balance below zero (read again under the guest's wallet lock before
+// Stripe is asked, MESITA-6199). Resolve those with the guest and Mark resolved.
 //
 // Body: { kind: "purchase" | "payment", id: uuid }
 // Response: { ok, card_refunded_cents, credit_refunded_cents, status }
 // Errors: 400 bad_request · 404 gone · 409 credit_spent (+spent_cents),
-//         nothing_to_refund, not_configured · 502 refund_failed (+stripe_code)
+//         nothing_to_refund, refund_in_progress, not_configured · 502 refund_failed (+stripe_code)
 //         · 503 not_configured
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -38,6 +39,7 @@ serveJson("admin-payment-refund", async (req) => {
     stripeUpFront: true,
     otherModeError: "That row belongs to the other Stripe mode",
     refuse: refuseSpentCredit(admin, kind),
+    holdSpentCredit: true,
     catchUnknownAs: "[admin-payment-refund]",
     reply: adminRefundReply(kind, id, ctx.user.id),
   });

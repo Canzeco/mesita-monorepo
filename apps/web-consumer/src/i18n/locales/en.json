@@ -70,7 +70,6 @@
       "stays": "{{left}} + {{bonus}} bonus stays at {{place}} for your next visit",
       "bought": "✓ Credits bought · {{amount}} applied to this bill",
       "placeCap": "This place's credit limit is reached.",
-      "welcomeFirst": "Buy Welcome first.",
       "priceChangedTo": "The price changed: {{price}}.",
       "priceChanged": "The price changed.",
       "declined": "Your card was declined. Pay this bill by card.",
