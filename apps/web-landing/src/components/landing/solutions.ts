@@ -1,5 +1,8 @@
 import { OFFER_NUMBERS as N } from "@/lib/offer-numbers";
 
+const pesos = (mult: number) =>
+  `MX$${(N.baseMxn * mult).toLocaleString("en-US")}`;
+
 // The page says what 🦚 Main says (MESITA-4994, Pato: "landing page must say
 // the shit notion says. don't mention soon for anything."). Main's own
 // sentences, trimmed of what only matters inside Mesita: § 3 Consumer
@@ -18,7 +21,7 @@ export type Solution = {
 export const GUEST_SOLUTIONS: Solution[] = [
   {
     name: "Global Discovery",
-    body: "Find somewhere to go out. Mesita builds and updates a catalog of restaurants, cafés, bars and clubs in each city it serves, using Google Places and other public sources, so places appear before they sign up. Browse nearby or popular places on Home, filter by category, explore the map or search directly. The Social feed shows what people nearby are viewing and liking. Paid Premier placements are labeled Ad.",
+    body: "Find somewhere to go out. Mesita builds and updates a catalog of restaurants, cafés and bars in each city it serves, using Google Places and other public sources, so places appear before they sign up. Browse nearby or popular places on Home, filter by category, explore the map or search directly. The Social feed shows what people nearby are viewing and liking. Paid Premier placements are labeled Ad.",
   },
   {
     name: "Reservations Agent",
@@ -26,7 +29,7 @@ export const GUEST_SOLUTIONS: Solution[] = [
   },
   {
     name: "Pay Ahead",
-    body: `Pay upfront and get more credit than you paid for: Small MX$100 (+${N.smallBonusBps / 100}%), Medium MX$1,000 (+${N.mediumBonusBps / 100}%) and Big MX$10,000 (+${N.bigBonusBps / 100}%), the same at every place. Your first Small at each place is the Welcome voucher, +${N.welcomeBonusBps / 100}%. You can use what you paid right away; the bonus lands 3 hours later. The credit works only at the place that issued it and never expires. Every reward is credit at that place; there are no discounts off the bill.`,
+    body: `Pay upfront and get more credit than you paid for: Small ${pesos(N.smallMult)} (+${N.smallBonusBps / 100}%), Medium ${pesos(N.mediumMult)} (+${N.mediumBonusBps / 100}%) and Big ${pesos(N.bigMult)} (+${N.bigBonusBps / 100}%), the same at every place. Your first Small at each place is the Welcome voucher, +${N.welcomeBonusBps / 100}%. You can use what you paid right away; the bonus lands 3 hours later. The credit works only at the place that issued it and never expires. Every reward is credit at that place; there are no discounts off the bill.`,
   },
   {
     name: "Gift Credits",
@@ -37,7 +40,7 @@ export const GUEST_SOLUTIONS: Solution[] = [
 export const PLACE_SOLUTIONS: Solution[] = [
   {
     name: "New Customers",
-    body: `Get discovered by diners who haven’t visited yet. Global Discovery puts the restaurant in front of people browsing or searching for somewhere to go, when it matches what they’re looking for. The Welcome voucher (pay MX$100, get +${N.welcomeBonusBps / 100}%, one per guest) makes the first visit a Mesita visit.`,
+    body: `Get discovered by diners who haven’t visited yet. Global Discovery puts the restaurant in front of people browsing or searching for somewhere to go, when it matches what they’re looking for. The Welcome voucher (pay ${pesos(N.welcomeMult)}, get +${N.welcomeBonusBps / 100}%, one per guest) makes the first visit a Mesita visit.`,
   },
   {
     name: "Returning Customers",

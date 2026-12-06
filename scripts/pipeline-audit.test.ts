@@ -113,7 +113,7 @@ function world() {
     membership: Object.keys(GOOGLE_TYPE_SUPER).sort().filter((slug) => familiesForGoogleType(slug).length > 0).map((slug) => ({ slug, enabled: true })) as { slug: string; enabled: boolean }[],
     failSql: null as Got | null,
     // The cloud cashback_defaults row (MESITA-5134), equal to the landing's OFFER_NUMBERS.
-    offers: [{ returning_bps: 500, welcome_bonus_bps: 5000, small_bonus_bps: 1000, medium_bonus_bps: 1500, big_bonus_bps: 5000 }] as Record<string, number>[],
+    offers: [{ returning_bps: 500, welcome_bonus_bps: 5000, small_bonus_bps: 1000, medium_bonus_bps: 1500, big_bonus_bps: 5000, base_mxn: 100, welcome_price_mult: 1, small_price_mult: 1, medium_price_mult: 10, big_price_mult: 100 }] as Record<string, number>[],
     // Every gift a Welcome buyer's own (sender_id, place_id, livemode) sent (MESITA-5139); empty by default.
     welcomeGifts: [] as WelcomeGiftRow[],
     vercel: vercelWorld(),

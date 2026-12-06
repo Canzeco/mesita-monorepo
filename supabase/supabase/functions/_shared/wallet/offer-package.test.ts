@@ -6,7 +6,7 @@
 // promise to guests, so the three are pinned equal; the weekly pipeline-audit
 // compares the landing with the LIVE row (an Admin save).
 import { assertEquals } from "jsr:@std/assert@1";
-import { OFFER_PACKAGE } from "./money.ts";
+import { OFFER_PACKAGE, VOUCHER_CURRENCY_LIST, VOUCHER_SIZES } from "./money.ts";
 
 const LANDING = new URL("../../../../../apps/web-landing/src/lib/offer-numbers.ts", import.meta.url);
 const MIGRATION = new URL("../../../migrations/20261128230000_offers_one_package.sql", import.meta.url);
@@ -42,4 +42,13 @@ Deno.test("the landing's numbers equal the cashback_defaults seed and the code's
   assertEquals(asSeed, vouchers, "landing vs migration seed");
   assertEquals(seed, { ...OFFER_PACKAGE }, "migration seed vs money.ts OFFER_PACKAGE");
   assertEquals(seed, { returning_bps: 500, welcome_bonus_bps: 5000, small_bonus_bps: 1000, medium_bonus_bps: 1500, big_bonus_bps: 5000 });
+});
+
+Deno.test("the landing's voucher prices equal the code's seed prices (MESITA-5551, MESITA-6129)", async () => {
+  const landing = await landingNumbers();
+  const mxn = VOUCHER_CURRENCY_LIST.find((c) => c.code === "MXN")!;
+  assertEquals(
+    [landing.baseMxn, landing.welcomeMult, landing.smallMult, landing.mediumMult, landing.bigMult],
+    [mxn.small, VOUCHER_SIZES.voucher_welcome.multiplier, VOUCHER_SIZES.voucher_200.multiplier, VOUCHER_SIZES.voucher_1000.multiplier, VOUCHER_SIZES.voucher_5000.multiplier],
+  );
 });
