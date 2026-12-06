@@ -189,6 +189,7 @@ select results_eq(
     ('places_added_per_account_day',                3,   86400, true),
     ('premier_ad_records_per_caller_day',         400,   86400, true),
     ('reverse_geocodes_per_caller_hour',          300,    3600, true),
+    ('share_opens_per_caller_hour',              120,    3600, true),
     ('sign_in_codes_per_day',                    2000,   86400, true),
     ('sign_in_codes_per_phone_hour',                5,    3600, true),
     ('voucher_buys_per_guest_day',                 10,   86400, true),

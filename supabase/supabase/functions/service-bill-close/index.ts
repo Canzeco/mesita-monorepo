@@ -8,14 +8,13 @@
 //   cancel     the waiter's ✕ (MESITA-5236): ends the ticket for both sides
 //              in any live state, before Send too, through endTicket, with
 //              the reason the waiter picked and a short note (MESITA-5777)
-//   received   an open page from before the handshake: accepted bills only
 //
-// Body: { bill_id, place_id, staff_token, action: receive | unreceive | cancel |
-//         received, version? (receive), reason? note? (cancel) }
+// Body: { bill_id, place_id, staff_token, action: receive | unreceive | cancel,
+//         version? (receive), reason? note? (cancel) }
 //   reason: not_same_person | wrong_amount | guest_left | technical_problem |
 //           guest_asked | other; none stores waiter_cancelled
 //   note:   plain text, trimmed, at most 140 characters; only with a reason
-// Response: { ok: true, outcome: paid | ready | undone | cancelled | received |
+// Response: { ok: true, outcome: paid | ready | undone | cancelled |
 //             already | confirming }
 //   400 bad_request · 403 scan_needed · 404 gone (also another place's bill) ·
 //   409 stale (+version) | accepted | not_accepted | expired | ended | paid |
@@ -36,7 +35,7 @@ serveJson("service-bill-close", async (req) => {
   if (!bodyRes.ok) return bodyRes.response;
   const body = bodyRes.body;
   if (
-    !isUuid(body.bill_id) || !["receive", "unreceive", "received", "cancel"].includes(String(body.action)) ||
+    !isUuid(body.bill_id) || !["receive", "unreceive", "cancel"].includes(String(body.action)) ||
     (body.action === "receive" && !Number.isInteger(body.version))
   ) {
     return json({ ok: false, code: "bad_request", error: "That is not a bill" }, 400);

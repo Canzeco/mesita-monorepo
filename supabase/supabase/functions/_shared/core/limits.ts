@@ -52,6 +52,7 @@ export const LIMITS = {
   ask_turns_per_member_day: { counts: "Ask turns", per: "member" },
   premier_ad_records_per_caller_day: { counts: "Premier ad impressions and taps", per: "caller" },
   anonymous_views_per_address_place_hour: { counts: "Signed-out place views", per: "address and place" },
+  share_opens_per_caller_hour: { counts: "Share-link opens recorded", per: "caller" },
 } as const satisfies Record<string, LimitInfo>;
 
 export type LimitKey = keyof typeof LIMITS;

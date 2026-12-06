@@ -48,6 +48,7 @@ export const LIMIT_CEILINGS: Record<LimitKey, number> = {
   ask_turns_per_member_day: 1000,
   premier_ad_records_per_caller_day: 10000,
   anonymous_views_per_address_place_hour: 1000,
+  share_opens_per_caller_hour: 5000,
 };
 
 /** How many of the newest hits the list carries. */

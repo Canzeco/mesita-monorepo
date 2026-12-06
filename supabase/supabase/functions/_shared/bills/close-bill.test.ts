@@ -176,7 +176,7 @@ Deno.test("MESITA-5777: two phones at once: the first cancel's reason is stored,
   const b = fakeDb();
   const [paid, cancelled] = await quietly(() =>
     Promise.all([
-      closeBillAction(b.admin, { ...bill, status: "accepted" }, staff, { action: "received" }).then((res) => res.status),
+      closeBillAction(b.admin, { ...bill, status: "accepted" }, staff, { action: "receive", version: 1 }).then((res) => res.status),
       cancel(b.admin, { reason: "technical_problem" }).then((res) => res.status),
     ])
   );
@@ -184,42 +184,8 @@ Deno.test("MESITA-5777: two phones at once: the first cancel's reason is stored,
   assertEquals([b.db.status, b.db.cancel_reason], ["paid", null]);
 });
 
-Deno.test("MESITA-6165: received on a bill the guest has not accepted answers 409 not_accepted and calls no RPC", async () => {
-  for (const status of ["sent", "open", "declined"] as const) {
-    const { calls, admin } = fakeDb();
-    const res = await quietly(() => closeBillAction(admin, { ...bill, status }, staff, { action: "received" }));
-    const body = await res.json() as Record<string, unknown>;
-    assertEquals([res.status, body.code], [409, "not_accepted"]);
-    assertEquals(calls.length, 0);
-  }
-});
-
-Deno.test("MESITA-6165: received on an accepted bill pays it at the bill's own version with the staff's key", async () => {
-  const { db, calls, admin } = fakeDb({ status: "accepted", version: 7 });
-  const res = await quietly(() => closeBillAction(admin, { ...bill, status: "accepted", version: 7 }, staff, { action: "received", version: 99 }));
-  assertEquals([res.status, (await res.json() as Record<string, unknown>).outcome], [200, "received"]);
-  assertEquals(calls.map((c) => c.fn), ["pay_bill_receive"]);
-  assertEquals(calls[0].args, { p_bill_id: "b", p_place_id: "p", p_version: 7, p_key_hash: "k" });
-  assertEquals(db.status, "paid");
-});
-
-Deno.test("MESITA-6165: received on a paid bill answers already and calls no RPC", async () => {
-  const { calls, admin } = fakeDb();
-  const res = await quietly(() => closeBillAction(admin, { ...bill, status: "paid" }, staff, { action: "received" }));
-  assertEquals([res.status, (await res.json() as Record<string, unknown>).outcome], [200, "already"]);
-  assertEquals(calls.length, 0);
-});
-
 Deno.test("MESITA-6165: receive passes the version on the waiter's screen, not the row's", async () => {
   const { calls, admin } = fakeDb({ status: "accepted" });
   await quietly(() => closeBillAction(admin, { ...bill, status: "accepted", version: 3 }, staff, { action: "receive", version: 2 }));
   assertEquals(calls.map((c) => [c.fn, c.args.p_version, c.args.p_key_hash]), [["pay_bill_receive", 2, "k"]]);
-});
-
-Deno.test("MESITA-6165: a received refused as ended answers 409 expired, the bill stays unpaid", async () => {
-  const { db, admin } = fakeDb({ status: "cancelled" });
-  const res = await quietly(() => closeBillAction(admin, { ...bill, status: "accepted" }, staff, { action: "received" }));
-  const body = await res.json() as Record<string, unknown>;
-  assertEquals([res.status, body.code], [409, "expired"]);
-  assertEquals(db.status, "cancelled");
 });

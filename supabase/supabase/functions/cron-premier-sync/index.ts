@@ -18,7 +18,7 @@
 // Auth: verify_jwt = true + requireInternalRequest (the pg_cron vault key).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
+import { json, readJsonOr, readLimit, serveJson } from "../_shared/core/http.ts";
 import { requireInternalRequest } from "../_shared/core/request.ts";
 import { PURCHASE_COLUMNS, type RefillPurchase, settleRefillPurchase } from "../_shared/premier/premier-purchase.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
@@ -34,7 +34,7 @@ serveJson("cron-premier-sync", async (req) => {
   const { admin } = ctx;
 
   const body = await readJsonOr<{ limit?: number }>(req, {});
-  const limit = Math.min(Math.max(Number(body.limit) || DEFAULT_LIMIT, 1), MAX_LIMIT);
+  const limit = readLimit(body.limit, DEFAULT_LIMIT, MAX_LIMIT);
   const key = boostStripeKey();
   if (!key) return json({ ok: true, skipped: "no_stripe_key" });
   const stripe = stripeClient(key);
@@ -64,7 +64,10 @@ serveJson("cron-premier-sync", async (req) => {
 
   // 2. Tiers follow time.
   const { error: recErr } = await admin.rpc("place_boosts_recompute_due");
-  if (recErr) console.error("[cron-premier-sync] recompute", recErr.message);
+  if (recErr) {
+    console.error("[cron-premier-sync] recompute", recErr.message);
+    return json({ ok: false, error: `recompute_failed: ${recErr.message}`, ...counts }, 500);
+  }
 
   return json({ ok: true, ...counts });
 });

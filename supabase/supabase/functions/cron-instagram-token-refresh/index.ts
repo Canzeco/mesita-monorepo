@@ -31,6 +31,10 @@ serveJson("cron-instagram-token-refresh", async (req) => {
   const { data: expiry } = await admin.from("meta_instagram_token").select("expires_at").maybeSingle();
   const current = pickAccessToken(stored as string | null, cfg.accessToken, expiry?.expires_at);
 
+  // A failed refresh is loud (MESITA-6162): the token dies at 60 days, so the
+  // answer says how long the stored one still lives and the cron's non-2xx is
+  // what the operator sees. A throw (network, unparsable body) is the same
+  // failure, never an unhandled 500 with no detail.
   const refresh = (token: string) =>
     fetch(
       `https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${
@@ -38,18 +42,32 @@ serveJson("cron-instagram-token-refresh", async (req) => {
       }`,
       { signal: AbortSignal.timeout(20_000) },
     );
-  let res = await refresh(current);
-  // The stored token is dead (revoked, or the secret was rotated since): try
-  // the secret before giving up, and store what it earns (MESITA-6190).
-  if (!res.ok && isTokenAuthFailure(res.status) && current !== cfg.accessToken) {
-    console.error("ig_token_refresh_stored_failed", res.status, (await res.text()).slice(0, 300));
-    res = await refresh(cfg.accessToken);
+  let status = 0;
+  let detail = "";
+  let answer: ReturnType<typeof readRefreshAnswer> = null;
+  try {
+    let res = await refresh(current);
+    // The stored token is dead (revoked, or the secret was rotated since): try
+    // the secret before giving up, and store what it earns (MESITA-6190).
+    if (!res.ok && isTokenAuthFailure(res.status) && current !== cfg.accessToken) {
+      console.error("ig_token_refresh_stored_failed", res.status, (await res.text()).slice(0, 300));
+      res = await refresh(cfg.accessToken);
+    }
+    status = res.status;
+    if (res.ok) {
+      answer = readRefreshAnswer(await res.json(), Date.now());
+      if (!answer) detail = "no token in answer";
+    } else {
+      detail = (await res.text()).slice(0, 300);
+    }
+  } catch (err) {
+    detail = err instanceof Error ? err.message : String(err);
   }
-  const answer = readRefreshAnswer(res.ok ? await res.json() : null, Date.now());
   if (!answer) {
-    const detail = res.ok ? "no token in answer" : (await res.text()).slice(0, 300);
-    console.error("ig_token_refresh_failed", res.status, detail);
-    return json({ ok: false, error: "refresh_failed", status: res.status }, 502);
+    const expiresAt = (await admin.from("meta_instagram_token").select("expires_at").maybeSingle()).data?.expires_at ?? null;
+    const daysLeft = typeof expiresAt === "string" ? Math.floor((Date.parse(expiresAt) - Date.now()) / 86_400_000) : null;
+    console.error("ig_token_refresh_failed", JSON.stringify({ status, detail, expiresAt, daysLeft }));
+    return json({ ok: false, error: "refresh_failed", status, expires_at: expiresAt, days_left: daysLeft }, 502);
   }
 
   const { error: writeErr } = await admin.rpc("service_instagram_token_set", {

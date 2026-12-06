@@ -46,16 +46,16 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
-import { openRequest } from "../_shared/core/request.ts";
-import { getOptionalAuthedUser } from "../_shared/core/auth.ts";
+import { consumerOrAnonymousRequest } from "../_shared/core/request.ts";
 import { readPoint, readPrecision } from "../_shared/integrations/google/reverse-geocode.ts";
 import { namePoint } from "../_shared/discovery/name-point.ts";
 import { callerLimitRefusal, callerLimitSubject } from "../_shared/core/limits.ts";
 
 serveJson("consumer-geocode-reverse", async (req) => {
-  const ctx = openRequest(req);
+  // A broken session is a 401, a suspended guest is refused; only no session reads as signed out (MESITA-6162).
+  const ctx = await consumerOrAnonymousRequest(req);
   if (ctx instanceof Response) return ctx;
-  const { env } = ctx;
+  const { env, user } = ctx;
 
   const bodyRes = await readJson<{ lat?: unknown; lng?: unknown; precision?: unknown }>(req);
   if (!bodyRes.ok) return bodyRes.response;
@@ -65,18 +65,15 @@ serveJson("consumer-geocode-reverse", async (req) => {
   if (!precision) {
     return json({ ok: false, code: "bad_precision", error: 'precision must be "pin" or omitted' }, 400);
   }
-  let userId: string | undefined;
-  if (precision === "pin") {
-    const { user } = await getOptionalAuthedUser(req, env);
-    if (!user) return json({ ok: false, code: "sign_in_required", error: "Sign in to name a pin." }, 401);
-    userId = user.id;
+  if (precision === "pin" && !user) {
+    return json({ ok: false, code: "sign_in_required", error: "Sign in to name a pin." }, 401);
   }
 
   const refused = await callerLimitRefusal(
     ctx.admin,
     "consumer-geocode-reverse",
     "reverse_geocodes_per_caller_hour",
-    await callerLimitSubject(req, env, userId),
+    await callerLimitSubject(req, env, user?.id ?? null),
     { code: "google_over_query_limit", error: "Too many place-name lookups right now. Try again later." },
   );
   if (refused) return refused;
