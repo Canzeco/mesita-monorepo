@@ -4,6 +4,8 @@
 // so the loading frame and the page say the same word. Visits and gift links
 // have their own pages, already "Visit" and "Gift".
 
+import { safeDecode } from "@/lib/safe-decode";
+
 const TITLE: Record<string, string> = {
   voucher: "Voucher",
   prepay: "Voucher",
@@ -20,6 +22,6 @@ const TITLE: Record<string, string> = {
 
 /** The header for /me/tickets/credits/<placeId>/<kind>.<ms>. */
 export function creditEntryTitle(entryKey: string | undefined): string {
-  const kind = decodeURIComponent(entryKey ?? "").split(".")[0];
+  const kind = safeDecode(entryKey ?? "").split(".")[0];
   return TITLE[kind] ?? "Credit";
 }
