@@ -310,6 +310,7 @@
       "familyEmptyTitle": "Nothing in {{family}} here yet",
       "loadingMore": "Loading more places",
       "loadingNew": "Loading new places",
+      "saveFailed": "Couldn't save that place. Tap its heart to try again.",
       "savedEmptyLine": "Tap the heart on a place and it lands here.",
       "savedEmptyTitle": "Nothing saved yet"
     },
@@ -320,6 +321,8 @@
       "pinHint": "Pan the map to place it exactly",
       "addHint": "Home, work — any spot on the map",
       "listFull": "8 saved · remove one first",
+      "removeTitle": "Remove {{name}}?",
+      "removeBody": "It leaves your saved locations. You can add it again any time.",
       "noMatches": "No matches yet",
       "searching": "Searching…",
       "shareHint": "Tap to share where you are",

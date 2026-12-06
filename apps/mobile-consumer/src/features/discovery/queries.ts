@@ -1,8 +1,9 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useState } from "react";
-import { AppState } from "react-native";
+import { Alert, AppState } from "react-native";
 
 import { useGate, useSession } from "@/features/auth";
+import i18n from "@/lib/i18n/config";
 import { takeSignIntent } from "@/lib/sign-gate";
 
 import {
@@ -13,6 +14,7 @@ import {
   rankCatalog,
   listSavedPins,
   recordShare,
+  removePin,
   resolveLocation,
   reverseGeocodePin,
   savePin,
@@ -21,6 +23,7 @@ import {
   suggestPlaces,
   type CatalogRank,
   type MapBounds,
+  type SavedPin,
   type SavedPlaces,
 } from "./api";
 import { familiesOf, questionKey, type ChipKey, type Question } from "./families";
@@ -36,6 +39,7 @@ export const discoveryKeys = {
     ["discovery", "map", point?.lat ?? null, point?.lng ?? null, chip, n] as const,
   saved: (guestId: string | null) => ["discovery", "saved", guestId] as const,
   locations: (input: string) => ["discovery", "locations", input] as const,
+  savedPins: ["saved-pins"] as const,
   /** The pin picker's reverse geocode, at the server's ~11 m pin snap. */
   pinName: (point: Point | null) => ["discovery", "pin-name", point?.lat.toFixed(4) ?? null, point?.lng.toFixed(4) ?? null] as const,
 };
@@ -133,12 +137,6 @@ export function useCatalog(location: ActiveLocation | null, question: Question, 
   };
 }
 
-/** The last rank a question got, read from the cache only: never a fetch. */
-export function useCachedRank(location: ActiveLocation | null, question: Question): CatalogRank | null {
-  const client = useQueryClient();
-  return client.getQueryData<{ pages: Page[] }>(discoveryKeys.catalog(location, question))?.pages[0]?.rank ?? null;
-}
-
 /** The map's places and its extra pins, for the families that are on, read
  *  at the sight (`at`, with the visible map). The last answer stays while a
  *  reload is in flight: the web dims the old cards, it never blanks them. */
@@ -190,9 +188,11 @@ export function usePendingSave(): void {
     if (gate !== "open" || !member) return;
     const intent = takeSignIntent();
     if (intent?.kind !== "save") return;
+    // Nothing on screen shows this save until it lands, so a failure says
+    // so: the heart stays empty and the guest knows to tap it again.
     void setSaved(intent.placeId, true)
       .then(() => client.invalidateQueries({ queryKey: discoveryKeys.saved(guestId) }))
-      .catch(() => undefined);
+      .catch(() => Alert.alert(i18n.t("home.catalog.saveFailed")));
   }, [gate, member, guestId, client]);
 }
 
@@ -253,23 +253,45 @@ export function usePlaceSearch(input: string, sessionToken: string, member: bool
   return { ...query, waiting: term.length >= 2 && term !== settled };
 }
 
-export function useLocationSearch(input: string, sessionToken: string, member: boolean) {
+/** The Location window's search waits this long after the last keystroke
+ *  (the web's LocationChooser). */
+const LOCATION_IDLE_MS = 250;
+/** The most matches the window lists (the web's slice(0, 8)). */
+const LOCATION_ROWS = 8;
+
+/** The Location window's search (the web's LocationChooser): one Google
+ *  call per rested term of 2 or more, inside the window's billing session,
+ *  ranked around `origin` (the active point, else the device's, else
+ *  Monterrey). `waiting` is true while a typed term has not rested yet. */
+export function useLocationSearch(input: string, sessionToken: string, member: boolean, origin: Point) {
   const term = input.trim();
-  return useQuery({
-    queryKey: discoveryKeys.locations(term),
-    queryFn: ({ signal }) => suggestLocations(term, sessionToken, signal),
-    enabled: member && term.length >= 3,
+  const [settled, setSettled] = useState(term);
+  useEffect(() => {
+    const id = setTimeout(() => setSettled(term), LOCATION_IDLE_MS);
+    return () => clearTimeout(id);
+  }, [term]);
+  const query = useQuery({
+    queryKey: discoveryKeys.locations(settled),
+    // `origin` only biases the ranking: a new point never re-runs a search.
+    queryFn: async ({ signal }) => (await suggestLocations(settled, sessionToken, origin, signal)).slice(0, LOCATION_ROWS),
+    enabled: member && settled.length >= 2 && term.length >= 2,
+    // A term asked once is never asked again while the app runs (a typed-back
+    // term, a remount): each ask is a Google call. Try again still refetches.
+    staleTime: "static",
     placeholderData: keepPreviousData,
   });
+  return { ...query, waiting: term.length >= 2 && term !== settled };
 }
 
-export function useResolveLocation() {
-  return useMutation({ mutationFn: (placeId: string) => resolveLocation(placeId) });
+/** `sessionToken` closes the search's billing session with the pick (a
+ *  search that has none, such as a map row, leaves it out). */
+export function useResolveLocation(sessionToken?: string) {
+  return useMutation({ mutationFn: (placeId: string) => resolveLocation(placeId, sessionToken) });
 }
 
 export function useSavedPins(member: boolean) {
   return useQuery({
-    queryKey: ["saved-pins"],
+    queryKey: discoveryKeys.savedPins,
     queryFn: ({ signal }) => listSavedPins(signal),
     enabled: member,
   });
@@ -279,7 +301,24 @@ export function useSavePin() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: savePin,
-    onSuccess: () => client.invalidateQueries({ queryKey: ["saved-pins"] }),
+    onSuccess: () => client.invalidateQueries({ queryKey: discoveryKeys.savedPins }),
+  });
+}
+
+/** Remove a saved pin: gone from the list at once, put back if it fails. */
+export function useRemovePin() {
+  const client = useQueryClient();
+  const key = discoveryKeys.savedPins;
+  return useMutation({
+    mutationFn: (id: string) => removePin(id),
+    onMutate: async (id) => {
+      await client.cancelQueries({ queryKey: key });
+      const before = client.getQueryData<SavedPin[]>(key);
+      client.setQueryData<SavedPin[]>(key, before?.filter((pin) => pin.id !== id));
+      return { before };
+    },
+    onError: (_err, _id, context) => client.setQueryData(key, context?.before),
+    onSettled: () => client.invalidateQueries({ queryKey: key }),
   });
 }
 

@@ -378,24 +378,26 @@ export async function suggestPlaces(input: string, sessionToken: string, origin:
   };
 }
 
-/** A read that costs a Google lookup: members only, as on the web. */
-export async function suggestLocations(input: string, sessionToken: string, signal?: AbortSignal) {
+/** A read that costs a Google lookup: members only, as on the web. Ranked
+ *  around `origin` (the web's apiSuggestPlaces bias). */
+export async function suggestLocations(input: string, sessionToken: string, origin: Point, signal?: AbortSignal) {
   const answer = await callEdge(
     "consumer-places-suggest",
-    { input, sessionToken, mode: "fast" },
+    { input, sessionToken, mode: "fast", lat: origin.lat, lng: origin.lng },
     z.object({ predictions: z.array(suggestionSchema) }),
     { signal },
   );
   return answer.predictions.filter((p) => p.kind === "location");
 }
 
-/** A read, once per pick: where the chosen location is. */
-/** A picked location's point and, when Google has one, its extent. */
-export async function resolveLocation(placeId: string): Promise<Point & { viewport: MapBounds | null }> {
+/** A read, once per pick: where the chosen location is and, when Google has
+ *  one, its extent. `sessionToken` is the search the pick ends, when there
+ *  was one. */
+export async function resolveLocation(placeId: string, sessionToken?: string): Promise<Point & { viewport: MapBounds | null }> {
   const corner = z.object({ lat: z.number(), lng: z.number() });
   const answer = await callEdge(
     "consumer-places-suggest",
-    { anchorPlaceId: placeId },
+    { anchorPlaceId: placeId, ...(sessionToken ? { sessionToken } : {}) },
     z.object({
       anchor: z.object({
         lat: z.number(),
@@ -528,6 +530,16 @@ export function savePin(pin: SavedPin): Promise<unknown> {
         legacyName: null,
       },
     },
+    z.object({ ok: z.boolean().optional() }).passthrough(),
+    { mutation: true },
+  );
+}
+
+/** Delete a saved pin (the web's apiRemoveSavedLocation); an unknown id is a no-op. */
+export function removePin(id: string): Promise<unknown> {
+  return callEdge(
+    "consumer-location-save",
+    { op: "remove", id },
     z.object({ ok: z.boolean().optional() }).passthrough(),
     { mutation: true },
   );

@@ -312,6 +312,7 @@
       "familyEmptyTitle": "Aún no hay nada de {{family}} aquí",
       "loadingMore": "Cargando más lugares",
       "loadingNew": "Cargando lugares nuevos",
+      "saveFailed": "No se pudo guardar ese lugar. Toca su corazón para intentarlo de nuevo.",
       "savedEmptyLine": "Toca el corazón de un lugar y aparecerá aquí.",
       "savedEmptyTitle": "Aún no guardas nada"
     },
@@ -322,6 +323,8 @@
       "pinHint": "Mueve el mapa para colocarlo con precisión",
       "addHint": "Home, Work o cualquier punto del mapa",
       "listFull": "8 guardados · borra uno primero",
+      "removeTitle": "¿Quitar {{name}}?",
+      "removeBody": "Sale de tus ubicaciones guardadas. Puedes agregarla de nuevo cuando quieras.",
       "noMatches": "Aún no hay resultados",
       "searching": "Buscando…",
       "shareHint": "Toca para compartir dónde estás",

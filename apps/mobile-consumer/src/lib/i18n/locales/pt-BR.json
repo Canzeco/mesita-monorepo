@@ -312,6 +312,7 @@
       "familyEmptyTitle": "Nada de {{family}} aqui ainda",
       "loadingMore": "Carregando mais lugares",
       "loadingNew": "Carregando novos lugares",
+      "saveFailed": "Não foi possível salvar esse lugar. Toque no coração para tentar de novo.",
       "savedEmptyLine": "Toque no coração de um lugar e ele aparece aqui.",
       "savedEmptyTitle": "Nada salvo ainda"
     },
@@ -322,6 +323,8 @@
       "pinHint": "Mova o mapa para posicionar com precisão",
       "addHint": "Home, Work ou qualquer ponto do mapa",
       "listFull": "8 salvos · remova um primeiro",
+      "removeTitle": "Remover {{name}}?",
+      "removeBody": "Ele sai dos seus locais salvos. Você pode adicioná-lo de novo quando quiser.",
       "noMatches": "Nenhum resultado ainda",
       "searching": "Buscando…",
       "shareHint": "Toque para compartilhar onde você está",
