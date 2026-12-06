@@ -295,6 +295,18 @@ function readSeenCounts(): SeenCounts {
  *  that seed's first page was counted. Memory only, like the seeds. */
 const seenHeld = new Map<string, { seed: number; ids: string[]; counted: boolean }>();
 
+/** Forget the seen-history (stored counts and the lists held per seed): the
+ *  next account on this browser starts with an empty one (MESITA-6079). */
+export function clearHomeSeenLocal(): void {
+  seenHeld.clear();
+  if (typeof localStorage === "undefined") return;
+  try {
+    localStorage.removeItem(HOME_SEEN_KEY);
+  } catch {
+    /* best effort */
+  }
+}
+
 /** The seen list to send with this mode's rank: read once per seed. */
 export function seenForRank(key: string, seed: number): string[] {
   const held = seenHeld.get(key);
