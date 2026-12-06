@@ -5,6 +5,7 @@ import { useGate, useMyProfile } from "@/features/auth";
 import { useActiveLocation } from "@/features/discovery";
 import { useUnseenCount } from "@/features/notifications";
 import { CONSUMER_TABS, type ConsumerTabId } from "@/generated/route-map";
+import { useT } from "@/lib/i18n/useT";
 import { report } from "@/lib/report";
 
 // THE DRAWN BAR (Pato, 2026-11-28, MESITA-5102): JavaScript tabs with
@@ -52,6 +53,7 @@ function Bar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const { member } = useGate();
   const avatarUrl = useMyProfile().data?.avatarUrl ?? null;
   const unseen = useUnseenCount(member);
+  const t = useT();
   const items = member ? MEMBER : ANONYMOUS;
   const { rollLens } = useActiveLocation();
   const focused = state.routes[state.index];
@@ -80,6 +82,7 @@ function Bar({ state, emitter, navigateToTab }: BottomTabBarProps) {
         onPress={press}
         avatarUrl={avatarUrl}
         unseen={unseen}
+        unseenSpoken={t("me.spoken.unseen", { count: unseen })}
         hidden={hidesBar(focused as typeof focused & Nested)}
       />
     </TabBarBoundary>

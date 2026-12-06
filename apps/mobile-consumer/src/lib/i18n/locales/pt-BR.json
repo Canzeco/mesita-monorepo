@@ -508,6 +508,13 @@
     }
   },
   "me": {
+    "spoken": {
+      "unseen_one": "{{count}} não vista",
+      "unseen_other": "{{count}} não vistas",
+      "open_one": "{{count}} aberto",
+      "open_other": "{{count}} abertos",
+      "lastNameMissing": "falta o sobrenome"
+    },
     "saved": {
       "loadFailed": "Não foi possível carregar seus lugares salvos",
       "removeTitle": "Remover de Saved?",
