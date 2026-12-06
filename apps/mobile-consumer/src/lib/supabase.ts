@@ -7,7 +7,9 @@ import { secret } from "@/lib/storage";
 
 // Supabase Auth: sign-in (phone, Apple, Google) and the session. Functions are called by
 // callEdge, and the database by nobody. Its Realtime socket carries the guest's one channel,
-// opened only by lib/realtime (MESITA-5814): nudges, never data.
+// opened only by lib/realtime (MESITA-5814): nudges, never data. Its one exception is Storage:
+// features/identity/avatar.ts uploads the profile photo straight to the consumer-avatars bucket,
+// as the web does (MESITA-5382), and consumer-profile-update then saves its URL.
 
 const SESSION = "mesita.session";
 
