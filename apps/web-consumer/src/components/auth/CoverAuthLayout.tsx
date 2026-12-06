@@ -6,42 +6,20 @@ import { MesitaBetaTag } from "@/components/brand/MesitaBetaTag";
 import { MesitaMark } from "@/components/brand/MesitaMark";
 import { VALUE_LINE } from "@/lib/value-line";
 
-// QUIET (Pato, 2026-11-18, MESITA-4317: "Make this far cleaner";
-// /plan-design-review, mock A): the headline, the value line, the phone
-// field, one green button and one quiet terms line. The default line is the
-// value in one sentence (Pato: "Discovery, reservations, discounts, and
-// gifts … the mobile app for restaurants and cafés and bars"), not how the
-// code comes; the Pay QR and gift doors pass their own. No "Call me instead".
+// The sign-in screen, QUIET and FULL BLEED (Pato, MESITA-4309 "Cover" mock
+// A; MESITA-4317 "Make this far cleaner"): one surface, no white panel and
+// no sheet. The terrace photo fills the screen with the wordmark at its
+// top; on the photo's solid dark foot sit the headline, one line, then the
+// caller's children (the ways in: the phone field and its green button,
+// Apple and Google) and a quiet terms line. The default line is the value
+// in one sentence (VALUE_LINE); the Pay QR and gift doors pass their own.
+// The form is on the page from the start (MESITA-4286): nothing opens over
+// the photo, and the shell's bar stays under it.
 //
-// FULL BLEED (Pato, 2026-11-17, MESITA-4309: "Cover", then "make a better
-// design for this. wtf is that", and he picked A of three mocks): one
-// surface. The terrace fills the whole screen, the wordmark at its top; the
-// headline, one line, the phone field, Text me the code, Call me instead
-// and the terms sit on the photo's dark foot. No white sheet and no second
-// title ("Continue with phone number" said a different thing from the
-// headline), so nothing is left empty. The form is styled for the photo
-// (PhoneOtpForm): white field, green button, white links.
-//
-// THE FORM IS ON THE PAGE (Pato, 2026-11-17, MESITA-4286: "sign must already
-// have phone and send code thing, not hidden. quick access … remove pop up
-// modal … don't hide the bottom menu"): the photo is a band at the top with
-// the wordmark and the headline, and the white panel under it already holds
-// the title, the phone field and the send buttons. No cover-then-sheet, no
-// X; one column that scrolls, so the keyboard never hides the field, and the
-// shell's bar stays under it. The history below is the cover it replaced.
-//
-// Sign-in opened on a photo, not a form (MESITA-3650). The first screen is
-// the cover, the wordmark, one line and ONE button, "Continue with phone number"
-// (MESITA-3920, undoing MESITA-3751's Sign up + Log in: both opened the same
-// form, and a tester read two buttons on the bottom edge as "scroll for
-// more"). The block sits lifted off the bottom, with a line under the button
-// that ends the screen. The button opens the sign-in form (the caller's
-// children: the phone code, the only way in since MESITA-3875) as a sheet
-// over the photo. The X lowers it back to the cover.
-//
-// It fills the MobileFrame card (flex-1, absolute layers), so it is the
-// same on a phone and in the desktop visualizer. The keyboard shrinks the
-// frame (--kb), which keeps the sheet above it.
+// Only the column scrolls, the photo stays put, so the keyboard never hides
+// the field. It fills the MobileFrame card (flex-1, absolute layers), the
+// same on a phone and in the desktop visualizer; the keyboard shrinks the
+// frame (--kb), which keeps the form above it.
 //
 // The name is the mark plus "Mesita" in Outfit 700, as the app's header
 // writes it (ModeTabs), not the lockup's lowercase "mesita." (MESITA-3653).
