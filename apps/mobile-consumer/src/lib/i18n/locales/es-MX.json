@@ -683,17 +683,6 @@
       "instagramSub": "Copia y pega en un chat",
       "copyMessageFailed": "No se pudo copiar el mensaje: pégalo tú mismo"
     },
-    "class": {
-      "guest": "Invitado",
-      "vipName": "{{name}}, VIP",
-      "vipLine": "Tienes la tarifa VIP de cada lugar en cada cuenta.",
-      "regularLine": "Una mejor tarifa en cada cuenta, en lugares con ofertas VIP.",
-      "regularNow": "Ahora eres Regular",
-      "upgrade": "Sube a VIP",
-      "instagramSub": "Más de 5,000 seguidores",
-      "codeSub": "12 dígitos",
-      "agencySub": "Agencias, creadores, promotores, hoteles"
-    },
     "settings": {
       "signOutAsk": "¿Cerrar sesión?",
       "contactSub": "Habla con una persona",

@@ -12,7 +12,6 @@ export type FeedItem = {
   avatarUrl: string | null;
   age: number | null;
   sex: "female" | "male" | "other" | null;
-  vip: boolean;
   /** Public + Instagram only (MESITA-5222); masked handles are dropped. */
   handle: string | null;
   /** MESITA-5296: the handle's mark, Verified or Not verified. */
@@ -40,7 +39,6 @@ const itemSchema = z
         handleLocked: z.boolean().nullish().catch(null),
         age: z.number().nullish().catch(null),
         sex,
-        guestClass: z.enum(["regular", "vip"]).nullish().catch(null),
         instagramVerified: z.boolean().nullish().catch(null),
       })
       .nullish()
@@ -66,7 +64,6 @@ const itemSchema = z
       avatarUrl: row.person?.avatarUrl ?? null,
       age: row.person?.age ?? null,
       sex: row.person?.sex ?? null,
-      vip: row.person?.guestClass === "vip",
       handle: row.person?.handle && !row.person.handleLocked ? row.person.handle : null,
       verified: row.person?.instagramVerified === true,
       placeName: row.place?.name ?? "A place",
@@ -107,7 +104,6 @@ export type Person = {
   avatarUrl: string | null;
   age: number | null;
   sex: "female" | "male" | "other" | null;
-  vip: boolean;
   handle: string | null;
   /** MESITA-5296: the handle's mark, Verified or Not verified. */
   verified: boolean;
@@ -148,7 +144,6 @@ export function getPerson(
           avatarUrl: text,
           age: z.number().nullish().catch(null),
           sex,
-          guestClass: z.enum(["regular", "vip"]).nullish().catch(null),
           handle: text,
           instagramVerified: z.boolean().nullish().catch(null),
         })
@@ -173,7 +168,6 @@ export function getPerson(
           avatarUrl: answer.person.avatarUrl ?? null,
           age: answer.person.age ?? null,
           sex: answer.person.sex ?? null,
-          vip: answer.person.guestClass === "vip",
           handle: answer.person.handle ?? null,
           verified: answer.person.instagramVerified === true,
           history: answer.items.map((item) => ({
