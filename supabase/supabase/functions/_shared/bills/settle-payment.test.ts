@@ -30,11 +30,11 @@ Deno.test("settlePayment: paid → wallet_settle_payment on the row's account; e
   assertEquals(fake.rpcs, [{ name: "wallet_settle_payment", args: { p_payment_id: ROW, p_payment_intent: "pi_1" } }]);
 
   const expired: StripeCall = () => Promise.resolve({ metadata: { payment_id: ROW }, status: "expired", payment_status: "unpaid" });
-  const fake2 = fakeAdmin({});
+  const fake2 = fakeAdmin({ rpc: () => ({ data: { ok: true } }) });
   assertEquals(await settlePayment(fake2.client, expired, payment, T0), "expired");
   assertEquals(fake2.rpcs[0].name, "wallet_release_payment");
 
-  const fake3 = fakeAdmin({});
+  const fake3 = fakeAdmin({ rpc: () => ({ data: { ok: true } }) });
   const noSession = { ...payment, stripe_checkout_session_id: null };
   assertEquals(await settlePayment(fake3.client, stripe, noSession, T0 + 1000), "pending");
   assertEquals(await settlePayment(fake3.client, stripe, noSession, T0 + (WALLET_CHECKOUT_TTL_SEC + 1) * 1000), "expired");
