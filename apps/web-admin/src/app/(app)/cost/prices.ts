@@ -30,6 +30,12 @@ export const MAPS_DETAILS_USD = 0.002;
 export const MAPS_REVIEW_USD = 0.0005;
 /** Apify Free, facebook-pages-scraper, one page. The old Updation card used $0.01. */
 export const FACEBOOK_PAGE_USD = 0.012;
+/** Firecrawl, one /search call. Enrich runs one per discovery channel. */
+export const FIRECRAWL_SEARCH_USD = 0.0076;
+/** Firecrawl, one website scrape. */
+export const FIRECRAWL_SCRAPE_USD = 0.0038;
+/** Perplexity Agent, one Scout or Resolver call, fallback rate. */
+export const PERPLEXITY_AGENT_USD = 0.02;
 
 /** One Maps run that asks for reviews. Zero reviews means the run does not fire. */
 export function apifyMapsUsd(reviews: number): number {
@@ -65,9 +71,9 @@ const ENRICH_LINES: CostLine[] = [
   { vendor: "Apify", what: "Instagram profile", count: 1, usd: 0.0026 },
   { vendor: "Apify", what: "Instagram posts", count: 10, usd: 0.027 },
   { vendor: "Apify", what: "Facebook page", count: 1, usd: FACEBOOK_PAGE_USD },
-  { vendor: "Firecrawl", what: "Search, five channels", count: 5, usd: 0.038 },
-  { vendor: "Firecrawl", what: "Website scrape", count: 1, usd: 0.0038 },
-  { vendor: "Perplexity", what: "Agent, Scout and Resolver, fallback rate", count: 2, usd: 0.04 },
+  { vendor: "Firecrawl", what: "Search, five channels", count: 5, usd: 5 * FIRECRAWL_SEARCH_USD },
+  { vendor: "Firecrawl", what: "Website scrape", count: 1, usd: FIRECRAWL_SCRAPE_USD },
+  { vendor: "Perplexity", what: "Agent, Scout and Resolver, fallback rate", count: 2, usd: 2 * PERPLEXITY_AGENT_USD },
   { vendor: "OpenAI", what: "Vision, ranking, synthesis", count: 1, usd: 0.0036 },
 ];
 

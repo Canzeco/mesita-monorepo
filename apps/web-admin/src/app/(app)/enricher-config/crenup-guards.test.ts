@@ -11,7 +11,6 @@ import {
 const seed: CrenupSettings = {
   gatherGoogleImages: 10,
   gatherInstagramDepth: 10,
-  gatherReviews: 100,
   imageVisionEnabled: true,
   saveImagesToStorage: true,
   saveTotalImages: 10,
@@ -125,7 +124,6 @@ describe("savePayload", () => {
   const s: CrenupSettings = {
     gatherGoogleImages: 7,
     gatherInstagramDepth: 21,
-    gatherReviews: 99,
     imageVisionEnabled: false,
     saveImagesToStorage: false,
     saveTotalImages: 6,
@@ -160,12 +158,11 @@ describe("savePayload", () => {
     reviewsUpdateEnabled: true,
   };
 
-  it("sends exactly these 33 keys and values", () => {
+  it("sends exactly these 32 keys and values", () => {
     expect(savePayload(s)).toEqual({
       gatherGoogleImages: 7,
       gatherInstagramDepth: 21,
       gatherInstagramPosts: 4,
-      gatherReviews: 99,
       imageVisionEnabled: false,
       saveImagesToStorage: false,
       saveTotalImages: 6,
@@ -203,7 +200,7 @@ describe("savePayload", () => {
       "createOnOpenAdmin", "createOnOpenConsumer", "discoverFacebookN",
       "discoverInstagramN", "discoverOpentableN", "discoverUbereatsN",
       "discoverWebsiteN", "enrichEveryViews", "gatherGoogleImages",
-      "gatherInstagramDepth", "gatherInstagramPosts", "gatherReviews",
+      "gatherInstagramDepth", "gatherInstagramPosts",
       "imageAnalysisPrompt", "imageSortingPrompt", "imageVisionEnabled",
       "requestThreshold", "reviewsUpdateEnabled", "reviewsUpdateEveryViews", "reviewsUpdateFirstAfterViews",
       "saveImagesToStorage", "saveTotalImages", "updateEnabled", "updateEveryViews", "updateFirstAfterViews",

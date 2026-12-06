@@ -94,6 +94,8 @@ export function CrenupClient({
 
   // A failed GET disables Save — defaults must not overwrite live (MESITA-737).
   const blocked = settingsLoadError;
+  // Creation's controls lock with Save, as Updation's do: no editing defaults.
+  const off = pending || !!blocked;
 
   const patch = (next: Partial<CrenupSettings>) => {
     // The funnel settles when a field is left and on Save, never per key: "2"
@@ -171,7 +173,7 @@ export function CrenupClient({
             icon={<Sparkles />}
             title="Create"
             subtitle="One function. It awaits steps 0, 1, 7 and 8."
-            right={<Chip>Low cost · one Google call</Chip>}
+            right={<Chip>Low cost · three Google calls and one prompt</Chip>}
           >
             <FlowPanel
               facts={[
@@ -223,25 +225,25 @@ export function CrenupClient({
               </p>
               <div className="mt-4 flex flex-col gap-3">
                 <p className="text-muted-foreground text-sm leading-relaxed">
-                  A Google result in a list is not a profile. Browsing the map,
-                  the Feed or a search list never creates one; tapping a pin or
-                  seeing a card never creates one. Opening the full profile
+                  A Google result in a list is not a profile. Browsing Home or a
+                  Search list never creates one; seeing a card never creates
+                  one. Opening the full profile
                   does: Mesita looks the place up by its Google Place ID and
                   creates its Mesita Place if none exists. Each app has its own
                   switch.
                 </p>
                 <SwitchRow
                   label="Create the profile on open · consumer app"
-                  hint="A guest opens a Google-only place from Map, the Feed, or Word."
+                  hint="A guest opens a Google-only place from Home, Search, or a place link."
                   checked={settings.createOnOpenConsumer}
-                  pending={pending}
+                  pending={off}
                   onCheckedChange={(next) => patch({ createOnOpenConsumer: next })}
                 />
                 <SwitchRow
                   label="Create the profile on open · admin app"
                   hint="An admin opens a Google-only row from Single Place › Find."
                   checked={settings.createOnOpenAdmin}
-                  pending={pending}
+                  pending={off}
                   onCheckedChange={(next) => patch({ createOnOpenAdmin: next })}
                 />
                 {/* Paid Add (MESITA-5180): a NEW place costs the guest a
@@ -250,7 +252,7 @@ export function CrenupClient({
                   label="Charge to add a place"
                   hint="Guests pay to add a new place. Opening a place already on Mesita stays free."
                   checked={settings.consumerCreatePaid}
-                  pending={pending}
+                  pending={off}
                   onCheckedChange={(next) => patch({ consumerCreatePaid: next })}
                 />
                 <Fields>
@@ -264,7 +266,7 @@ export function CrenupClient({
                     onChange={(v) =>
                       patch({ consumerCreatePriceCents: priceCentsFromDollars(v) })
                     }
-                    disabled={pending}
+                    disabled={off}
                   />
                   <NumberField
                     icon={<Timer className="text-muted-foreground h-4 w-4" />}
@@ -273,7 +275,7 @@ export function CrenupClient({
                     min={CREATE_STARTS_PER_IP_HOUR_MIN}
                     max={CREATE_STARTS_PER_IP_HOUR_MAX}
                     onChange={(v) => patch({ consumerCreateStartsPerIpHour: v })}
-                    disabled={pending}
+                    disabled={off}
                   />
                 </Fields>
                 <p className="text-muted-foreground text-sm leading-relaxed">
@@ -288,7 +290,7 @@ export function CrenupClient({
                     min={1}
                     max={10000}
                     onChange={(v) => patch({ consumerCreatesPerDay: v })}
-                    disabled={pending}
+                    disabled={off}
                   />
                 </Fields>
                 <p className="text-muted-foreground text-sm leading-relaxed">
@@ -307,7 +309,7 @@ export function CrenupClient({
                     min={0}
                     max={100000}
                     onChange={(v) => patch({ consumerMinGoogleReviews: v })}
-                    disabled={pending}
+                    disabled={off}
                   />
                   <NumberField
                     icon={<CalendarDays className="text-muted-foreground h-4 w-4" />}
@@ -316,7 +318,7 @@ export function CrenupClient({
                     min={1}
                     max={10000}
                     onChange={(v) => patch({ consumerCreatesPerMonth: v })}
-                    disabled={pending}
+                    disabled={off}
                   />
                 </Fields>
                 <p className="text-muted-foreground text-sm leading-relaxed">
@@ -336,7 +338,7 @@ export function CrenupClient({
                   label="Allow places outside Atlas's Google categories · every app"
                   hint="Off: Create refuses a place whose main Google category Atlas does not allow. On: it lands on Undefined. Rating and review floors still apply."
                   checked={settings.allowAnyGoogleCategory}
-                  pending={pending}
+                  pending={off}
                   onCheckedChange={(next) => patch({ allowAnyGoogleCategory: next })}
                 />
               </div>
