@@ -12,8 +12,8 @@
 //
 // PHOTO AT THE LEFT, NAME OVER INSTAGRAM AT ITS RIGHT (Pato, MESITA-4308:
 // "profile-photo, name / profile-photo, instagram"), plain text, no outlines,
-// Instagram's own profile header (D1 of the design review). The name is the
-// Me tiles' own text-sm bold, no new size (D2).
+// Instagram's own profile header (D1 of the design review). The name is
+// text-xl bold since MESITA-4313 (below).
 //
 //   ┌ring 63px┐ 14px  Patricio Canseco                 text-xl bold, ink
 //   │ photo   │
@@ -38,7 +38,7 @@ export const IDENTITY_PHOTO_CLASS =
  *  52px, centred against the 63px ring. */
 export const IDENTITY_LINES_CLASS = "flex min-w-0 flex-1 flex-col gap-1";
 
-/** Line one: the name, in the Me tiles' own style (text-sm bold). */
+/** Line one: the name, 20px bold (text-xl, MESITA-4313). */
 export const IDENTITY_NAME_CLASS =
   "text-foreground relative flex h-7 min-w-0 items-center text-xl font-bold tracking-tight";
 

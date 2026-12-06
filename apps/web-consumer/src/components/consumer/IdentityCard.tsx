@@ -62,6 +62,16 @@ const INSTAGRAM_TAP_CLASS =
 /** A door's hover: the line dims, no box to fill. */
 const DOOR_HOVER_CLASS = "transition-opacity hover:opacity-70";
 
+// THE MARK BESIDE THE LINK, NEVER IN IT (MESITA-6052): the status mark is a
+// button of its own, and a button inside a link is one control inside
+// another. In a pill the box is a plain wrapper, the link's ::after covers
+// it so the whole pill still opens, and the mark sits after the link, so it
+// paints above that cover and takes its own tap.
+
+/** The pill's link: its content in a row, its ::after the whole pill. */
+const PILL_LINK_CLASS =
+  "flex min-w-0 items-center gap-2 outline-none after:absolute after:inset-0 after:rounded-full after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-ring";
+
 export type IdentityInstagram = {
   /** Me: "@handle · ~25K followers" or "Connect Instagram"
    *  (MESITA-2606, MESITA-2696); Social: "@per*** · ~1.2K followers"
@@ -117,7 +127,9 @@ function NameLine({ name, href }: { name: string; href?: string }) {
 /** The Instagram line: a link on Me (opens /me/instagram), a fact on
  *  Social. */
 function InstagramLine({ instagram }: { instagram: IdentityInstagram }) {
+  const mark = instagram.verified != null && <InstagramStatusMark verified={instagram.verified} />;
   return instagram.href ? (
+    <span className="flex min-w-0 items-center gap-1.5">
     <PushLink
       href={instagram.href}
       // The logo says Instagram on screen (MESITA-3067); say it aloud.
@@ -135,14 +147,15 @@ function InstagramLine({ instagram }: { instagram: IdentityInstagram }) {
     >
       <InstagramBadge connected={instagram.connected} />
       <span className="truncate">{instagram.label}</span>
-      {instagram.verified != null && <InstagramStatusMark verified={instagram.verified} />}
     </PushLink>
+    {mark}
+    </span>
   ) : (
     <span className={IDENTITY_INSTAGRAM_CLASS} data-identity-instagram>
       <InstagramBadge connected={instagram.connected} />
       <span className="sr-only">Instagram:</span>
       <span className="truncate">{instagram.label}</span>
-      {instagram.verified != null && <InstagramStatusMark verified={instagram.verified} />}
+      {mark}
     </span>
   );
 }
@@ -192,10 +205,11 @@ export function IdentityCard({
 // followers on the right (opens Me › Instagram; "Connect Instagram" when
 // there is none). Social's member card keeps IdentityCard above.
 
-/** Me's header pill (MESITA-4543): full width, 48px, a 1px hairline,
- *  fully rounded, the content centred in ink. */
+/** Me's header pill (MESITA-4543): full width, 48px (over the 44px tap
+ *  floor, MESITA-6052), a 1px hairline, fully rounded, the content centred
+ *  in ink. */
 export const IDENTITY_PILL_CLASS =
-  "border-border bg-card text-foreground hover:bg-muted/60 flex h-10 w-full min-w-0 items-center justify-center gap-2 rounded-full border px-4 text-sm font-semibold transition";
+  "border-border bg-card text-foreground hover:bg-muted/60 flex h-12 w-full min-w-0 items-center justify-center gap-2 rounded-full border px-4 text-sm font-semibold transition";
 
 export function IdentityModules({
   name,
@@ -354,16 +368,17 @@ export function IdentityModules({
             "instagram must be in a box similar to name … same size"): the
             name pill's own class, the badge then the handle. */}
         {instagram && instagram.href ? (
-          <PushLink
-            href={instagram.href}
-            aria-label={instagram.label.startsWith("@") ? `Instagram: ${instagram.label}` : instagram.label}
-            className={IDENTITY_PILL_CLASS}
-            data-identity-instagram
-          >
-            <InstagramBadge connected={instagram.connected} />
-            <span className="truncate">{instagram.label}</span>
+          <span className={cn(IDENTITY_PILL_CLASS, "relative")} data-identity-instagram>
+            <PushLink
+              href={instagram.href}
+              aria-label={instagram.label.startsWith("@") ? `Instagram: ${instagram.label}` : instagram.label}
+              className={PILL_LINK_CLASS}
+            >
+              <InstagramBadge connected={instagram.connected} />
+              <span className="truncate">{instagram.label}</span>
+            </PushLink>
             {instagram.verified != null && <InstagramStatusMark verified={instagram.verified} size="md" />}
-          </PushLink>
+          </span>
         ) : instagram ? (
           <InstagramLine instagram={instagram} />
         ) : null}
@@ -440,18 +455,19 @@ export function PersonInstagramPill({
   onOpen?: () => void;
 }) {
   return (
-    <a
-      href={`https://www.instagram.com/${encodeURIComponent(handle)}/`}
-      target="_blank"
-      rel="noopener noreferrer"
-      onClick={onOpen}
-      className={IDENTITY_PILL_CLASS}
-      aria-label={`Instagram: @${handle}, ${verified ? "Verified" : "Not verified"}`}
-      data-identity-instagram
-    >
-      <InstagramBadge connected />
-      <span className="truncate">@{handle}</span>
+    <span className={cn(IDENTITY_PILL_CLASS, "relative")} data-identity-instagram>
+      <a
+        href={`https://www.instagram.com/${encodeURIComponent(handle)}/`}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={onOpen}
+        className={PILL_LINK_CLASS}
+        aria-label={`Instagram: @${handle}, ${verified ? "Verified" : "Not verified"}`}
+      >
+        <InstagramBadge connected />
+        <span className="truncate">@{handle}</span>
+      </a>
       <InstagramStatusMark verified={verified} size="md" />
-    </a>
+    </span>
   );
 }

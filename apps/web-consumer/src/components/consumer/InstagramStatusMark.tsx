@@ -41,8 +41,9 @@ export function InstagramStatusMark({
   const glyph = size === "md" ? "h-3 w-3" : "h-2.5 w-2.5";
   const label = verified ? "Verified on Mesita" : "Not verified on Mesita";
 
-  // The mark often sits inside a link (the handle pill opens Instagram): the
-  // tap is the mark's own, so the link neither navigates nor hears it.
+  // The mark sits beside a link, never inside one (MESITA-6052): the handle
+  // pill's link covers the pill, so the tap stays the mark's own and never
+  // reaches the pill.
   const toggle = (e: MouseEvent | KeyboardEvent) => {
     e.preventDefault();
     e.stopPropagation();
