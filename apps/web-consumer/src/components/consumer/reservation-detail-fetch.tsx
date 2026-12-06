@@ -50,7 +50,16 @@ export function useReservationById(id: string): {
           limit: 1,
           id,
         });
-        const match = reservations.find((row) => row.id === id);
+        let match = reservations.find((row) => row.id === id);
+        if (!match) {
+          // A function that has not learned the id filter yet answers with the
+          // oldest row: fall back to the wide read so the page never reads missing.
+          const wide = await apiListReservations(supabase, {
+            scope: "all",
+            limit: 200,
+          });
+          match = wide.reservations.find((row) => row.id === id);
+        }
         if (!cancelled) {
           setState(
             match
