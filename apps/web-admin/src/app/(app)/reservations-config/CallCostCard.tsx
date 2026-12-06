@@ -23,8 +23,10 @@ function money(usdAmount: number | null, rate: number | null): string {
 }
 
 function callLength(seconds: number): string {
-  const m = Math.floor(seconds / 60);
-  const s = Math.round(seconds % 60);
+  // Round first, then split, so 119.6 s reads "2m 0s", never "1m 60s".
+  const t = Math.round(seconds);
+  const m = Math.floor(t / 60);
+  const s = t % 60;
   return m > 0 ? `${m}m ${s}s` : `${s}s`;
 }
 
@@ -60,7 +62,9 @@ export async function CallCostCard() {
   const rate = c.mxnPerUsd ?? null;
   const priceHint =
     c.priceSource === "invoice"
-      ? `${c.plan} plan`
+      ? c.plan
+        ? `${c.plan} plan`
+        : "Invoice price"
       : c.priceSource === "list"
         ? `At the ${c.plan} list price`
         : c.plan

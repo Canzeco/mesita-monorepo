@@ -26,7 +26,10 @@ export type VoucherPriceRow = {
   key: string;
   kind: "open" | "earned";
   bonus_bps: number;
+  /** When the paid part is spendable; 0 = at once. */
   available_after_sec: number;
+  /** When the bonus lands (MESITA-5145: 3 hours); absent from an older build. */
+  bonus_after_sec?: number;
   on_sale: boolean;
   prices: Record<string, { price_cents: number; credit_cents: number }>;
 };

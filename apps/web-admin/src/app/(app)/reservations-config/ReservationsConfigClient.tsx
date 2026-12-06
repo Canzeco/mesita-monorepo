@@ -17,13 +17,18 @@
 //
 // WHOLE-BLOB save; `dirty` gates on loadError so a failed read can never
 // overwrite the live singleton (MESITA-737).
+//
+// A SAVE THAT RINGS REAL BUSINESSES ASKS FIRST (MESITA-6007): turning
+// Production on, or turning the monthly cap off, compared with the saved
+// config, opens a confirm naming what changes; any other save goes at once.
 
-import { useMemo } from "react";
-import { FaqCard, Notice } from "@/components/admin-ui";
+import { useMemo, useState } from "react";
+import { ConfirmDialog, FaqCard, Notice } from "@/components/admin-ui";
 import { SaveRow } from "@/components/admin-ui/config";
 import { useConfigEditor } from "@/components/admin-ui/use-config-editor";
 import { getReservationsConfig, updateReservationsConfig } from "./actions";
 import {
+  callMode,
   type ReservationsConfig,
   retryInvalid,
   testNumberInvalid,
@@ -78,7 +83,14 @@ export function ReservationsConfigClient({
     setOk(false);
   };
 
-  const save = () => {
+  // What this save turns on that rings real businesses, against the saved config.
+  const goesLive =
+    callMode(cfg.testCall) === "production" &&
+    callMode(saved.testCall) !== "production";
+  const liftsCap = cfg.unlimitedReservations && !saved.unlimitedReservations;
+  const [asking, setAsking] = useState(false);
+
+  const write = () => {
     if (blocked) return;
     saveWith(async (c) => {
       const payload: ReservationsConfig = {
@@ -87,6 +99,12 @@ export function ReservationsConfigClient({
       };
       return updateReservationsConfig(payload, updatedAt);
     });
+  };
+
+  const save = () => {
+    if (blocked) return;
+    if (goesLive || liftsCap) return setAsking(true);
+    write();
   };
 
   return (
@@ -110,6 +128,34 @@ export function ReservationsConfigClient({
       />
       {/* The column's gap spaces it; a margin of its own doubled the gap. */}
       {error && <Notice>{error}</Notice>}
+      <ConfirmDialog
+        open={asking}
+        danger
+        title={goesLive ? "Call real businesses?" : "Lift the monthly cap?"}
+        confirmLabel="Save"
+        busy={pending}
+        onCancel={() => setAsking(false)}
+        onConfirm={() => {
+          setAsking(false);
+          write();
+        }}
+        body={
+          <ul className="flex flex-col gap-1">
+            {goesLive ? (
+              <li>
+                Production: the agent calls the real business for every
+                reservation, not a test phone.
+              </li>
+            ) : null}
+            {liftsCap ? (
+              <li>
+                No monthly cap: every guest can book past it, and each booking
+                is a real call.
+              </li>
+            ) : null}
+          </ul>
+        }
+      />
       {children}
       {/* The Give up sentence states the number as saved, not as typed. */}
       <FaqCard
