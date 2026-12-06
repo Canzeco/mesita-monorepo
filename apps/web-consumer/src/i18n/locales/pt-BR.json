@@ -267,7 +267,6 @@
       "bankDeclined": "Seu banco não aprovou o pagamento."
     },
     "wallet": {
-      "cardsFailed": "Não foi possível carregar seus cartões salvos",
       "creditsFailed": "Não foi possível carregar seus créditos",
       "creditFailed": "Não foi possível carregar seu crédito",
       "walletFailed": "Não foi possível carregar sua Wallet",

@@ -267,7 +267,6 @@
       "bankDeclined": "Your bank didn't approve the payment."
     },
     "wallet": {
-      "cardsFailed": "Couldn't load your saved cards",
       "creditsFailed": "Couldn't load your credits",
       "creditFailed": "Couldn't load your credit",
       "walletFailed": "Couldn't load your Wallet",
