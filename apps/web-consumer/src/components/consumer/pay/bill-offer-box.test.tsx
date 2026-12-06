@@ -28,7 +28,10 @@ vi.mock("@/lib/api/bill-offer", () => ({
   apiGetVoucherPurchase: (_c: unknown, id: string) => api.status(id),
   apiCancelVoucher: (_c: unknown, id: string) => api.cancel(id),
 }));
-vi.mock("@/lib/api/wallet", () => ({ apiListVouchers: (_c: unknown, id: string) => api.vouchers(id) }));
+vi.mock("@/lib/api/wallet", async (actual) => ({
+  ...(await actual<typeof import("@/lib/api/wallet")>()),
+  apiListVouchers: (_c: unknown, id: string) => api.vouchers(id),
+}));
 vi.mock("@/lib/api/cards", () => ({ apiListCards: () => api.cards(), isExpired: () => false }));
 vi.mock("@/lib/api/tab", () => ({ runBankCheck: (s: unknown) => api.bank(s) }));
 
@@ -260,6 +263,26 @@ describe("the Pay Bill box (MESITA-5145)", () => {
     await mount(bill());
     await click("[data-bill-offer-prepay]");
     expect(host.textContent).toContain("The price changed: MX$1,200.");
+  });
+
+  it("MESITA-5993: a lost answer is sent again under the same request id, and is never a decline", async () => {
+    api.buy
+      .mockRejectedValueOnce(new EFError("network", { fn: "consumer-voucher-buy", code: null, status: null }))
+      .mockResolvedValueOnce({ purchase_id: "pu_lost", card: { status: "processing", payment_intent_id: "pi" } });
+    api.status.mockResolvedValue("processing");
+    const b = bill();
+    await mount(b);
+    await click("[data-bill-offer-prepay]");
+    // The replay waits BUY_REPLAY_WAIT_MS on the real clock.
+    await act(async () => new Promise((r) => setTimeout(r, 2_100)));
+    await flush();
+    expect(api.buy).toHaveBeenCalledTimes(2);
+    const [first, second] = api.buy.mock.calls.map((c) => (c[0] as { requestId: string }).requestId);
+    expect(second).toBe(first);
+    expect(q('[data-bill-offer="processing"]')).not.toBeNull();
+    expect(host.textContent).not.toContain("Your card was declined");
+    expect(q("[data-pay]")!.hasAttribute("disabled")).toBe(true);
+    openPrepays.clear(b.place.id ?? "");
   });
 
   it("keeps card pay locked for a resent bill while this place's Prepay runs", async () => {
