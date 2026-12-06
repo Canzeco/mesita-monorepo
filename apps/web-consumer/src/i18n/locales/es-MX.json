@@ -2,6 +2,8 @@
   "pay": {
     "prepay": "Buy Credits",
     "payBill": "Pay Bill",
+    "prepaySub": "Obtén un bono",
+    "payBillSub": "Tarjeta, efectivo o Credits",
     "payBillWithAmount": "Pay Bill: usa {{amount}} en la mesa",
     "noCheckout": "Sin checkout aquí",
     "checkoutReadFailed": "No pudimos revisar Pay aquí",
