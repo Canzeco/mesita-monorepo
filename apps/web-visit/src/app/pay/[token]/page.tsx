@@ -35,7 +35,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
   const { token } = use(params);
   const router = useRouter();
   const t = useT();
-  const [start, setStart] = useState<{ bill: number; tip: number } | undefined>();
+  const [start, setStart] = useState<{ bill: number; tip: number; pct?: number | null } | undefined>();
   const [view, setView] = useState<"start" | "refused" | "guest" | "type" | "ended">("start");
   const [found, setFound] = useState<Found | null>(null);
   const [busy, setBusy] = useState<"start" | "send" | "no" | "cancel" | "code" | null>("start");
@@ -65,9 +65,9 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     liveTyping(typing.current);
   }, [liveTyping]);
   const billId = found?.billId ?? null;
-  const onType = useCallback((bill: number, tip: number, step: "bill" | "tip") => {
+  const onType = useCallback((bill: number, tip: number, step: "bill" | "tip", pct: number | null) => {
     onTyping(bill, tip, step);
-    if (billId && bill > 0) keepBillDraft(billId, { bill, tip });
+    if (billId && bill > 0) keepBillDraft(billId, { bill, tip, pct });
   }, [billId, onTyping]);
   useEffect(() => {
     if (view === "start" || view === "guest") typing.current = { bill_cents: 0, tip_cents: 0, step: "bill" };
