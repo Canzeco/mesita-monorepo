@@ -37,6 +37,9 @@ export function OverlayScrollbars() {
     const thumbs = new Map<HTMLElement, HTMLDivElement>();
     let activeUntil = 0;
     let raf = 0;
+    // A rescan is wanted: set by the mutation observer, served at most once
+    // per animation frame, however many mutations arrived in between.
+    let rescan = false;
 
     const kick = (ms = 700) => {
       activeUntil = Math.max(activeUntil, performance.now() + ms);
@@ -96,6 +99,10 @@ export function OverlayScrollbars() {
 
     function frame() {
       raf = 0;
+      if (rescan) {
+        rescan = false;
+        track();
+      }
       draw();
       if (performance.now() < activeUntil) raf = requestAnimationFrame(frame);
     }
@@ -103,7 +110,15 @@ export function OverlayScrollbars() {
     const changes = new MutationObserver((records) => {
       // Our own thumbs moving is not a change in the page.
       if (records.every((m) => layer.contains(m.target))) return;
-      track();
+      // A class or state change on an ordinary element only needs a redraw
+      // (kick); the scroller list changes only when nodes come or go, or the
+      // changed element is, or just became, a scroller.
+      for (const m of records) {
+        if (m.type === "childList" || (m.target instanceof HTMLElement && (thumbs.has(m.target) || m.target.matches(SELECTOR)))) {
+          rescan = true;
+          break;
+        }
+      }
       kick();
     });
     changes.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "data-state", "hidden"] });
