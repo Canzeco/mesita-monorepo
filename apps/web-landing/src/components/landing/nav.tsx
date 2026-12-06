@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MesitaLogo } from "@/components/brand/MesitaLogo";
 import { BUSINESS_URL, CONSUMER_URL } from "@/components/landing/urls";
 
 // One anchor per section, in page order. `footer.tsx` prints the same list.
@@ -25,9 +26,9 @@ function Nav() {
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-3">
           <Link
             href="/"
-            className="text-primary font-display text-lg font-semibold tracking-tight"
+            className="text-primary"
           >
-            Mesita
+            <MesitaLogo className="h-7 w-auto" />
           </Link>
           <nav
             aria-label="Primary"

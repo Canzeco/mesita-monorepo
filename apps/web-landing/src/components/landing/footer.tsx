@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { NAV_LINKS } from "@/components/landing/nav";
+import { MesitaLogo } from "@/components/brand/MesitaLogo";
 
 const LEGAL_LINKS = [
   { href: "/terms", label: "Terms" },
@@ -13,9 +14,9 @@ function Footer() {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-5 py-10 md:flex-row md:items-center md:justify-between">
         <Link
           href="/"
-          className="text-foreground font-display text-lg font-semibold tracking-tight"
+          className="text-foreground"
         >
-          Mesita
+          <MesitaLogo className="h-6 w-auto" />
         </Link>
         <p className="text-muted-foreground text-[12px]">
           © Canzeco Inc · {year} · Launching in Monterrey
