@@ -174,8 +174,9 @@ end $$;
 
 -- ── 5. updated_at is kept by the database ───────────────────────────────────
 -- Every table in public that carries updated_at and has no trigger that
--- maintains it gets internal.touch_updated_at(): now() unless the statement
--- set updated_at itself (pay_bills reads the clock a function passes in).
+-- maintains it gets internal.touch_updated_at(): now(), never earlier than the
+-- row's own, unless the statement set updated_at itself (pay_bills keeps
+-- the clock a function passes in, and a test runs ahead of now()).
 -- Found at run time, so the list never goes stale; a table that has one
 -- already is left alone.
 create or replace function internal.touch_updated_at()
@@ -185,7 +186,7 @@ set search_path = pg_catalog
 as $$
 begin
   if new.updated_at is not distinct from old.updated_at then
-    new.updated_at := now();
+    new.updated_at := greatest(now(), old.updated_at);
   end if;
   return new;
 end;
