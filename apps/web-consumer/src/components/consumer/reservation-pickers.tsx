@@ -138,20 +138,15 @@ export function ReservationSection({
   title,
   aside,
   children,
-  flush,
-  className,
 }: {
   title: string;
   aside?: React.ReactNode;
   children?: React.ReactNode;
-  /** Rows that run edge to edge (split by hairlines), no inner padding. */
-  flush?: boolean;
-  className?: string;
 }) {
   return (
-    <Panel title={title} action={aside} className={className}>
+    <Panel title={title} action={aside}>
       {children ? (
-        <div className={flush ? "mt-3" : "px-4 pt-3 pb-4"}>{children}</div>
+        <div className="px-4 pt-3 pb-4">{children}</div>
       ) : (
         <div className="pb-4" />
       )}

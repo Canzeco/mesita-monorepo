@@ -140,12 +140,6 @@ export const CARD_BUTTON_BOX = "h-8 rounded-lg";
 // The place screen's action tile, on one line (MESITA-2650): the border grey
 // at 60% (MESITA-2647), CARD_BUTTON_BOX, 12px semibold ink; an invisible 6px
 // extension above and below keeps the 44px touch floor.
-/** A button that catches only its drawn box (Pato, MESITA-3706: "all the
- *  white section must be clickable … between the buttons and the text above
- *  its fucked"): no invisible 6px hit extension, and it takes taps although
- *  its row lets them through to the tile's link. Home's tile only. */
-export const EXACT_HIT = "pointer-events-auto after:hidden";
-
 const CARD_BUTTON = `${CARD_BUTTON_BOX} bg-border/60 text-foreground hover:bg-border/80 relative flex after:absolute after:inset-x-0 after:-inset-y-1.5 min-w-0 items-center justify-center gap-1.5 px-2 font-sans text-sm font-normal transition active:scale-[0.99]`;
 
 /**
@@ -169,7 +163,6 @@ export function CardActions({
   onShare,
   onGenerate,
   className,
-  buttonClassName,
 }: {
   name: string;
   saved: boolean;
@@ -177,8 +170,6 @@ export function CardActions({
   onShare: () => void;
   onGenerate?: () => void;
   className?: string;
-  /** Added to each button: Home's tile passes EXACT_HIT (MESITA-3706). */
-  buttonClassName?: string;
 }) {
   if (onGenerate) {
     return (
@@ -187,7 +178,7 @@ export function CardActions({
           type="button"
           onClick={onGenerate}
           aria-label={`Add ${name} to Mesita`}
-          className={cn(CARD_BUTTON, "col-span-2", buttonClassName)}
+          className={cn(CARD_BUTTON, "col-span-2")}
           data-tile-generate
         >
           <Sparkles
@@ -206,15 +197,14 @@ export function CardActions({
       <button
         type="button"
         onClick={onSave}
-        aria-label={
-          saved ? `Remove ${name} from favorites` : `Add ${name} to favorites`
-        }
+        // The spoken name matches the visible word (MESITA-6054).
+        aria-label={saved ? `Saved: remove ${name}` : `Save ${name}`}
+        aria-pressed={saved}
         // SAVED IS BLACK (Pato, 2026-11-30, MESITA-5310: "when I click save,
         // change the color"): white words and a filled white heart on ink;
         // Save stays grey. Only the heart filled before.
         className={cn(
           CARD_BUTTON,
-          buttonClassName,
           saved && "bg-foreground text-paper hover:bg-foreground/90",
         )}
         data-tile-save
@@ -234,7 +224,7 @@ export function CardActions({
         type="button"
         onClick={onShare}
         aria-label={`Share ${name}`}
-        className={cn(CARD_BUTTON, buttonClassName)}
+        className={CARD_BUTTON}
         data-tile-share
       >
         <Share2 className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden />

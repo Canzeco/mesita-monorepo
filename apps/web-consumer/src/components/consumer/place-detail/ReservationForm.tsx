@@ -178,6 +178,9 @@ export function ReservationForm({
   // if you want to be called back"): the profile's, editable here, for this
   // request only. Empty = no call to the guest; answers come in the app.
   const [phone, setPhone] = useState("");
+  // A number restored from a draft (the Checkout round trip, MESITA-6054)
+  // wins over the profile's, whichever lands first.
+  const phoneFromDraft = useRef(false);
   const [stepAt, setStepAt] = useState(0);
   const [timeWindow, setTimeWindow] = useState<ReservationTimeWindow>(DEFAULT_TIME_WINDOW);
   const [submitting, setSubmitting] = useState(false);
@@ -256,6 +259,10 @@ export function ReservationForm({
       if (d.lastName) setLastName(d.lastName);
       setOnConfirm(d.onConfirm as ReservationNotify);
       setOnReject(d.onReject as ReservationNotify);
+      if (d.phone !== undefined) {
+        phoneFromDraft.current = true;
+        setPhone(d.phone);
+      }
       const opts = buildDateOptions(hours, tz);
       const open =
         opts.some((o) => o.iso === d.dateChoice && !o.disabled) &&
@@ -279,6 +286,7 @@ export function ReservationForm({
     lastName,
     onConfirm,
     onReject,
+    phone,
     stepAt,
   });
   // A found duplicate locks submit until the guest answers the banner — the
@@ -297,7 +305,7 @@ export function ReservationForm({
       .catch(() => ({ first: "", last: "", phone: "" }))
       .then(({ first, last, phone: number }) => {
         if (cancelled) return;
-        setPhone(number);
+        if (!phoneFromDraft.current) setPhone(number);
         if (first) setFirstName((v) => v || first);
         if (last) setLastName((v) => v || last);
       });
@@ -358,7 +366,9 @@ export function ReservationForm({
       setError({ key: "bookings.reserve.needName" });
       return;
     }
-    const callbackPhone = callbackNumber(phone);
+    // A move keeps the table's own callback: the number is never read, so
+    // its format never blocks a reschedule (MESITA-6054).
+    const callbackPhone = rescheduling ? "" : callbackNumber(phone);
     if (callbackPhone === null) {
       setError({ key: "bookings.reserve.phoneFormat" });
       return;

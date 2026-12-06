@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiGetWallet, WALLET_CACHE_KEY, type Wallet, type WalletBalance } from "@/lib/api/wallet";
 import { useBalanceLive } from "@/lib/realtime/use-balance-live";
 import { writeCached } from "@/lib/screen-cache";
@@ -103,6 +103,9 @@ export function useWallet({ withCards = false }: { withCards?: boolean } = {}): 
   const [failed, setFailed] = useState(false);
   const [nonce, setNonce] = useState(0);
   const [awaiting, setAwaiting] = useState(false);
+  // The read's own copy of `awaiting`: a failed read retries while a purchase
+  // is confirming, but `awaiting` changing must not start a read by itself.
+  const awaitingRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -125,6 +128,7 @@ export function useWallet({ withCards = false }: { withCards?: boolean } = {}): 
         if (session) sayOutcome(w);
         // Still confirming: ask once more after a moment.
         const pending = w.settling || (session !== undefined && w.outcome === "pending");
+        awaitingRef.current = pending;
         setAwaiting(pending);
         if (pending) {
           timer = setTimeout(() => {
@@ -137,15 +141,13 @@ export function useWallet({ withCards = false }: { withCards?: boolean } = {}): 
         setFailed(true);
         // A purchase still confirming is asked about again: one lost read must
         // not leave "Confirming" on screen for good.
-        if (awaiting) timer = setTimeout(() => setNonce((n) => n + 1), SETTLING_RETRY_MS);
+        if (awaitingRef.current) timer = setTimeout(() => setNonce((n) => n + 1), SETTLING_RETRY_MS);
       });
     return () => {
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-    // getSupabase is a new function each render: listing it would loop.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nonce]);
+  }, [getSupabase, withCards, nonce]);
 
   // Derived, never stored: a balance that appears on a settling retry takes
   // its card on the next render.
