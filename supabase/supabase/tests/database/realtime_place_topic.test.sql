@@ -10,7 +10,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(11);
+select plan(12);
 
 create temp table probe_day on commit drop as
 select coalesce(
@@ -32,7 +32,8 @@ select ok(
 insert into auth.users (id, email)
 values ('00000000-0000-4000-8000-00000000a806', 'ana-5806@test.mesita'),
        ('00000000-0000-4000-8000-00000000b806', 'beto-5806@test.mesita'),
-       ('00000000-0000-4000-8000-00000000c806', 'caro-5806@test.mesita')
+       ('00000000-0000-4000-8000-00000000c806', 'caro-5806@test.mesita'),
+       ('00000000-0000-4000-8000-00000000d806', 'staff-5806@test.mesita')
 on conflict (id) do nothing;
 
 insert into public.consumers (id)
@@ -50,7 +51,9 @@ values ('00000000-0000-4000-8000-0000000a5806', '00000000-0000-4000-8000-0000000
        ('00000000-0000-4000-8000-0000000a5806', '00000000-0000-4000-8000-00000000b806', 'invite', 'editor', now(), 'infinity', now()),
        ('00000000-0000-4000-8000-0000000b5806', '00000000-0000-4000-8000-00000000c806', 'invite', 'editor', now(), 'infinity', null);
 
-insert into public.super_admins (email) values ('staff-5806@test.mesita') on conflict do nothing;
+insert into public.super_admins (email, user_id)
+values ('staff-5806@test.mesita', '00000000-0000-4000-8000-00000000d806')
+on conflict (email) do update set user_id = excluded.user_id;
 
 -- One event on each place's topic, as the server publishes it; A's topic
 -- also holds a presence row.
@@ -64,13 +67,14 @@ select t.topic, t.extension, 'change', '{"kind":"voucher"}'::jsonb, true, d.at
        ) as t(topic, extension);
 
 -- How many of a topic's rows a client reads when it joins that topic.
-create or replace function pg_temp.hears(p_role text, p_sub text, p_email text, p_topic text, p_extension text default 'broadcast')
+create or replace function pg_temp.hears(p_role text, p_sub text, p_email text, p_topic text, p_extension text default 'broadcast', p_provider text default 'google')
 returns bigint language plpgsql as $probe$
 declare n bigint;
 begin
   perform set_config('request.jwt.claims',
     case when p_sub is null then json_build_object('role', p_role)::text
-         else json_build_object('sub', p_sub, 'role', p_role, 'email', p_email)::text end, true);
+         else json_build_object('sub', p_sub, 'role', p_role, 'email', p_email,
+                           'app_metadata', json_build_object('provider', p_provider, 'providers', json_build_array(p_provider)))::text end, true);
   perform set_config('realtime.topic', p_topic, true);
   execute format('set local role %I', p_role);
   select count(*) into n from realtime.messages
@@ -143,6 +147,13 @@ select is(
                 'place:00000000-0000-4000-8000-0000000b5806'),
   1::bigint,
   'Mesita staff joining place:<B> reads its event'
+);
+
+select is(
+  pg_temp.hears('authenticated', '00000000-0000-4000-8000-00000000d806', 'staff-5806@test.mesita',
+                'place:00000000-0000-4000-8000-0000000b5806', 'broadcast', 'email'),
+  0::bigint,
+  'an email-code session with the operator email joins nothing (MESITA-6230)'
 );
 
 -- ━━━ Clients never send ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
