@@ -140,7 +140,7 @@ test("an expired session unregisters this install too, and a failure is retried 
   await verifyCode("+525512345678", "123456");
   // The app registers once it sees the member: the retry is already in line.
   await expect(registerPush("ExponentPushToken[b]", pushEpoch())).resolves.toBe(true);
-  expect(call.mock.calls.map((c) => c[0]).filter((name: string) => name.startsWith("consumer-push"))).toEqual([
+  expect(call.mock.calls.map((c) => c[0]).filter((name: string) => name.includes("-push-"))).toEqual([
     "consumer-push-unregister",
     "consumer-push-register",
   ]);
