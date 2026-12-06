@@ -209,7 +209,7 @@ export function cameraStep(
     return { kind: "fit", bounds: intent.bounds };
   }
   const target = { lat: intent.lat, lng: intent.lng };
-  // The target lands under the sight (SIGHT_Y, MESITA-2448), not the
+  // The target lands under the sight (sightY, MESITA-2448), not the
   // canvas centre, so it sits above the rail. With no view yet there is no
   // span to offset by: the centre itself.
   const under = (scale: number) =>

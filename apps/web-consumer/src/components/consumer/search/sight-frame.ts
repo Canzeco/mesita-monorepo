@@ -7,7 +7,7 @@
 // properties on the map frame, never React state (MESITA-3035): a measure
 // re-renders nothing, so it cannot loop the screen into React #185 the way
 // MESITA-3020's subscribed store did (MESITA-3032). The overlays are fixed pixels,
-// so a fixed share (SIGHT_Y = 0.38, MESITA-2672) drifted on every phone
+// so a fixed share (0.38, MESITA-2672) drifted on every phone
 // height but one.
 
 export type SightFrame = {
