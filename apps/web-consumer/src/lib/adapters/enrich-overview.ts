@@ -40,7 +40,7 @@ export function enrichPlaceOverview(v: Place): Place {
   const igFollowers = num(v.instagram_followers_count);
   const priceLevel = num(v.price_level);
   const currency = str(v.currency) ?? DEFAULT_CURRENCY;
-  const zone = str(v.zone) ?? "";
+  const zone = str(v.zone);
   const freshness = relativeLabel(str(v.enriched_at) ?? str(v.created_at));
 
   // Only trust the live open/closed math when the row actually carries an
@@ -80,7 +80,7 @@ export function enrichPlaceOverview(v: Place): Place {
     closes_at: open?.open_now === true
       ? open.closes_at || null
       : (open?.closes_at || null) ?? v.closes_at ?? null,
-    zone: v.zone ?? zone ?? null,
+    zone: v.zone || zone || null,
     last_updated_label: v.last_updated_label ?? freshness ?? null,
     is_enriching: isEnriching,
   };
