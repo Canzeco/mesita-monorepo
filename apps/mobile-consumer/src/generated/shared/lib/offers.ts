@@ -6,7 +6,7 @@ import type { RewardsSection } from "../rewards-section";
 import { PREVIEW_ORDER, type MoneyVoucherKey, type VoucherReason } from "../money-state";
 import type { VoucherCatalogLine } from "../place-detail";
 import { placeProfileWord, type PlaceProfileCatalogKey } from "../i18n/catalog";
-import { DEFAULT_CURRENCY, moneyLabel } from "./money";
+import { DEFAULT_CURRENCY, moneyLabel, timeOfDay } from "./money";
 
 /** One offer on the moving button (MESITA-3467). */
 export type OfferSlide = {
@@ -439,15 +439,10 @@ export function placeCreditWords(
   return placeProfileWord(locale, "placeCredit", { available: moneyLabel(available, currency), limit: moneyLabel(credit.limit_cents, currency) });
 }
 
-/** "18:40" in the place's timezone (the device's when unknown). */
+/** "18:40" in the place's timezone (the device's when unknown): the one
+ *  clock, timeOfDay (MESITA-6154). */
 export function placeClock(iso: string, timeZone?: string | null): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  try {
-    return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, ...(timeZone ? { timeZone } : {}) }).format(d);
-  } catch {
-    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-  }
+  return timeOfDay(iso, timeZone);
 }
 
 /** The receipt's bonus words: "+MX$150 lands at 18:40", or "+MX$150
