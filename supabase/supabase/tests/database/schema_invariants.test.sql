@@ -23,7 +23,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(189);
+select plan(190);
 
 -- ━━━ A place is five tables; the old views are gone (MESITA-5450) ━━━━━━━━━━━━
 
@@ -66,15 +66,17 @@ select is(
   'authenticated can actually READ a place and its public 1:1 columns'
 );
 
-select lives_ok(
+select throws_ok(
   $$set local role anon; select google_name from public.place_google limit 1$$,
-  'anon can read place_google: the guest place read embeds it (MESITA-6244)'
+  '42501', null,
+  'anon cannot read place_google: EF-only (MESITA-6248)'
 );
 reset role;
 
-select lives_ok(
+select throws_ok(
   $$set local role authenticated; select enriched_at from public.place_enrichment limit 1$$,
-  'authenticated can read place_enrichment: the guest place read embeds it (MESITA-6244)'
+  '42501', null,
+  'authenticated cannot read place_enrichment: EF-only (MESITA-6248)'
 );
 reset role;
 
@@ -259,8 +261,8 @@ select is(
 rollback to savepoint before_reservations_probe;
 
 -- ━━━ A place is five tables (MESITA-5494) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
--- Visibility stays in RLS (MESITA-1276): each 1:1 table shows a row when its
--- place is visible, and the owner's payment switches stay off the client key.
+-- place_settings shows a row when its place is visible (MESITA-1276); the
+-- Google, Foursquare and enrichment tables are EF-only (MESITA-6248).
 
 select is_empty(
   $$select t from unnest(array['place_google', 'place_foursquare', 'place_enrichment', 'place_settings']) t
@@ -270,10 +272,10 @@ select is_empty(
 
 select is_empty(
   $$select t from unnest(array['place_google', 'place_foursquare', 'place_enrichment']) t
-     where not exists (select 1 from pg_policy where polrelid = ('public.' || t)::regclass)
-        or not has_table_privilege('anon', 'public.' || t, 'SELECT')
-        or not has_table_privilege('authenticated', 'public.' || t, 'SELECT')$$,
-  'the Google, Foursquare and enrichment tables are guest-readable under RLS: the guest place read embeds them (MESITA-6244)'
+     where exists (select 1 from pg_policy where polrelid = ('public.' || t)::regclass)
+        or has_table_privilege('anon', 'public.' || t, 'SELECT')
+        or has_table_privilege('authenticated', 'public.' || t, 'SELECT')$$,
+  'the Google, Foursquare and enrichment tables are EF-only: no policy, no client grant (MESITA-6248)'
 );
 
 select ok(
@@ -1534,6 +1536,18 @@ select ok(
     where polrelid = 'public.places'::regclass
       and polname = 'places_select_public_visible'),
   'places_select_public_visible exists and names no retired label'
+);
+
+-- readPlaces' guestVisible applies this rule by hand to the service-role
+-- guest reads (GUEST_VISIBLE_STATE, _shared/places/place-read.ts, MESITA-6247):
+-- change both together.
+select is(
+  (select pg_get_expr(polqual, polrelid)
+     from pg_policy
+    where polrelid = 'public.places'::regclass
+      and polname = 'places_select_public_visible'),
+  '(status = ''active''::place_state)',
+  'places_select_public_visible is status = active, the rule readPlaces guestVisible copies'
 );
 
 select ok(
