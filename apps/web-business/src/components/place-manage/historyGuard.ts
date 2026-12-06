@@ -64,3 +64,32 @@ export function reduceHistoryGuard(
       return { state, effects: [] };
   }
 }
+
+/**
+ * Back (popstate) asks about unsaved profile edits on Profile only
+ * (MESITA-6026). Every other tab's own history steps, such as closing a
+ * Monitor row's `?open=` modal, pass: the draft stays in the mounted form.
+ */
+export function guardsPopstate(tab: string | null): boolean {
+  return tab === "profile";
+}
+
+/**
+ * The in-app address a link click leaves this place for, or null when the
+ * click stays (MESITA-6026). Leaving the place unmounts the profile form and
+ * its draft with it, so such a click asks first; a tab of the same place
+ * keeps the draft. Another origin is a full load, which `beforeunload` asks
+ * about already.
+ */
+export function leavesPlaceTo(href: string, origin: string, placeId: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(href, origin);
+  } catch {
+    return null;
+  }
+  if (url.origin !== origin) return null;
+  const base = `/places/${encodeURIComponent(placeId)}`;
+  if (url.pathname === base || url.pathname.startsWith(`${base}/`)) return null;
+  return `${url.pathname}${url.search}${url.hash}`;
+}

@@ -246,6 +246,33 @@ export function day(iso: string, timezone: string, lng?: string | null): string 
   return new Date(iso).toLocaleString(dateLocale(lng, "en-GB"), { day: "numeric", month: "short", timeZone: timezone });
 }
 
+/** "2026-11-21T14:32:05-06:00": an instant as ISO-8601 in the place's own
+ *  time with its offset, for every CSV export (MESITA-6026). */
+export function isoLocal(iso: string, timezone: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: timezone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    })
+      .formatToParts(d)
+      .map((p) => [p.type, p.value]),
+  );
+  const local = `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}`;
+  const offset = Math.round((Date.parse(`${local}Z`) - Math.floor(d.getTime() / 1000) * 1000) / 60000);
+  const abs = Math.abs(offset);
+  const hh = String(Math.floor(abs / 60)).padStart(2, "0");
+  const mm = String(abs % 60).padStart(2, "0");
+  return `${local}${offset < 0 ? "-" : "+"}${hh}:${mm}`;
+}
+
 /** "#A1B2C3": the first six hex of an id. The full id is the link target. */
 export function shortId(id: string): string {
   return `#${id.replace(/-/g, "").slice(0, 6).toUpperCase()}`;

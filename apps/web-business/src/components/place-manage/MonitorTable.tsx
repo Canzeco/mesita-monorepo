@@ -3,9 +3,8 @@
 // figures right-aligned. On a phone the table scrolls sideways inside its
 // card with a visible thin scrollbar; the guest column stays put on the left.
 // Columns come from lib/monitor-columns.ts, which the CSV export reads too.
-// With onOpen (MESITA-5379) the whole row opens its modal and no cell links.
+// The whole row opens its modal (MESITA-5379); no cell links.
 
-import Link from "next/link";
 import type { Column } from "@/lib/monitor-columns";
 import { cn } from "@/lib/utils";
 import { OPENS, rowOpener } from "./RowModal";
@@ -29,7 +28,6 @@ function groupRuns<R>(columns: Column<R>[]): { group: string | null; span: numbe
 }
 
 export function MonitorTable<R>({
-  placeId,
   rows,
   rowKey,
   rowId,
@@ -40,7 +38,6 @@ export function MonitorTable<R>({
   onOpen,
   fresh,
 }: {
-  placeId: string;
   rows: R[];
   rowKey: (row: R) => string;
   /** An anchor id for ?id= deep links. */
@@ -102,17 +99,12 @@ export function MonitorTable<R>({
               </th>
               {columns.map((c) => {
                 const text = c.text(row, timezone, language);
-                const href = onOpen ? null : (c.href?.(row, placeId) ?? null);
                 // A ticket's status wears the catalog's colour (MESITA-5581).
                 const color = c.tone?.(row) ?? null;
                 return (
                   <td key={c.label} className={cn(CELL, c.numeric && "text-right tabular-nums", c.label === "ID" && "text-muted-foreground font-mono text-xs")}>
                     {color ? (
                       <StatusBox label={text} color={color} />
-                    ) : href ? (
-                      <Link href={href} className="font-medium underline-offset-2 hover:underline">
-                        {text}
-                      </Link>
                     ) : (
                       text
                     )}

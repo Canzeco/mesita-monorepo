@@ -1,5 +1,6 @@
 // business-place-monitor-list's page (MESITA-5448): one page of a Monitor
-// list at one place, and on the first unfiltered page its analytics.
+// list at one place, and on the first unfiltered page its analytics (never
+// for `no_analytics`, the CSV export's read, MESITA-6026).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -31,6 +32,8 @@ export type MonitorListInput = {
   kind: string;
   customer?: unknown;
   id?: unknown;
+  /** The CSV export (MESITA-6026): never compute the analytics. */
+  no_analytics?: boolean;
 };
 
 /** One page of `b.kind` at the place; `before` already checked by the door. */
@@ -44,7 +47,7 @@ export async function listMonitor(
 
   const livemode = paymentsLivemode();
   const currency = placeCurrency(placeRes.place);
-  const wantsAnalytics = !before && b.customer == null && b.id == null && (b.kind === "visits" || b.kind === "vouchers" || b.kind === "gifts");
+  const wantsAnalytics = !b.no_analytics && !before && b.customer == null && b.id == null && (b.kind === "visits" || b.kind === "vouchers" || b.kind === "gifts");
   const analyticsP = wantsAnalytics ? readAnalytics(admin, b.place_id, livemode, b.kind as "visits" | "vouchers" | "gifts") : null;
   const { data, error } = await admin.rpc("place_monitor_list", {
     p_place_id: b.place_id,

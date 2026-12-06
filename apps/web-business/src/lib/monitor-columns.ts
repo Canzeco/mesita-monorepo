@@ -6,8 +6,7 @@
 import { voucherName } from "@/lib/ticket-desk";
 import {
   customerLabel,
-  customerListHref,
-  linkHref,
+  isoLocal,
   linkLabel,
   money,
   rowStatus,
@@ -41,12 +40,23 @@ export type Column<R> = {
   tone?: (row: R) => StatusColor | null;
   /** Columns that share this name sit under one header above them. */
   group?: string;
-  /** The cell links here on screen (the CSV keeps the words). */
-  href?: (row: R, placeId: string) => string | null;
   /** The screen shows the column only when this holds for the rows it lists
    *  (MESITA-6032); none: always. */
   shown?: (rows: readonly R[]) => boolean;
+  /** The CSV's value when it differs from the screen's: a date column writes
+   *  ISO-8601 in the place's time with its offset (MESITA-6026). */
+  csv?: (row: R, timezone: string) => string;
 };
+
+/** A column's CSV cell: its `csv` accessor, else its English words. */
+export function csvText<R>(c: Column<R>, row: R, timezone: string): string {
+  return c.csv ? c.csv(row, timezone) : c.text(row, timezone);
+}
+
+/** A date column: the screen's short time, the CSV's ISO instant. */
+function whenColumn<R>(label: string, at: (row: R) => string): Column<R> {
+  return { label, text: (r, tz, lng) => when(at(r), tz, lng), csv: (r, tz) => isoLocal(at(r), tz) };
+}
 
 const n = (row: MonitorRow, k: string) => Number(row.payload[k] ?? 0);
 const dash = (cents: number, currency: string) => (cents > 0 ? money(cents, currency) : "—");
@@ -65,7 +75,7 @@ export const MONITOR_COLUMNS: Record<TableKind, Column<MonitorRow>[]> = {
   // under one Bill header, read from the bill row (MESITA-4682); the tip
   // stands apart.
   visits: [
-    { label: "When", text: (r, tz, lng) => when(r.at, tz, lng) },
+    whenColumn<MonitorRow>("When", (r) => r.at),
     { label: "Status", text: (r) => (isSplit(r) ? `Split · ${n(r, "shares")}` : rowStatus("visits", r)), tone: tone("visits") },
     // CREDIT OR CASH, NEVER CARD (Pato, 2026-11-22, MESITA-4703: "credits or
     // cash, but never mesita pay, mesita pay only for vouchers"): no Card
@@ -100,7 +110,7 @@ export const MONITOR_COLUMNS: Record<TableKind, Column<MonitorRow>[]> = {
   ],
   vouchers: [
     { label: "Voucher", text: (r) => voucherName((r.payload.voucher as string | null) ?? null) },
-    { label: "When", text: (r, tz, lng) => when(r.at, tz, lng) },
+    whenColumn<MonitorRow>("When", (r) => r.at),
     { label: "Paid", numeric: true, text: (r) => money(n(r, "amount_cents"), r.currency) },
     { label: "Bonus", numeric: true, text: (r) => dash(n(r, "bonus_cents"), r.currency) },
     { label: "Refunded", numeric: true, text: (r) => dash(n(r, "refunded_cents"), r.currency) },
@@ -109,7 +119,7 @@ export const MONITOR_COLUMNS: Record<TableKind, Column<MonitorRow>[]> = {
   ],
   gifts: [
     { label: "To", text: (r) => r.other ?? (r.payload.status === "open" ? "Not taken yet" : "—") },
-    { label: "When", text: (r, tz, lng) => when(r.at, tz, lng) },
+    whenColumn<MonitorRow>("When", (r) => r.at),
     { label: "Amount", numeric: true, text: (r) => money(n(r, "amount_cents"), r.currency) },
     { label: "Status", text: (r) => rowStatus("gifts", r), tone: tone("gifts") },
     { label: "ID", text: (r) => shortId(r.id) },
@@ -117,17 +127,10 @@ export const MONITOR_COLUMNS: Record<TableKind, Column<MonitorRow>[]> = {
   // Stripe card charges only (MESITA-4682, Pato: "just mention the Stripe
   // Payments events"): no refund columns.
   payments: [
-    { label: "When", text: (r, tz, lng) => when(r.at, tz, lng) },
+    whenColumn<MonitorRow>("When", (r) => r.at),
     { label: "Amount", numeric: true, text: (r) => money(n(r, "card_cents") + n(r, "tip_cents"), r.currency) },
     { label: "Status", text: (r) => (r.payload.status === "paid" ? "Paid" : rowStatus("payments", r)) },
-    {
-      label: "Visit",
-      text: (r) => r.links.filter((l) => l.kind === "visit").map(linkLabel).join(" ") || "—",
-      href: (r, placeId) => {
-        const v = r.links.find((l) => l.kind === "visit");
-        return v ? linkHref(placeId, v) : null;
-      },
-    },
+    { label: "Visit", text: (r) => r.links.filter((l) => l.kind === "visit").map(linkLabel).join(" ") || "—" },
     { label: "ID", text: (r) => shortId(r.id) },
   ],
 };
@@ -139,11 +142,11 @@ export function columnsFor(kind: TableKind, rows: readonly MonitorRow[]): Column
 
 export const CUSTOMER_COLUMNS: Column<CustomerRow>[] = [
   { label: "Saved", text: (c) => (c.saved ? "Yes" : "—") },
-  { label: "Visits", numeric: true, text: (c) => String(c.visits), href: (c, placeId) => (c.visits > 0 ? customerListHref(placeId, "visits", c.customer) : null) },
+  { label: "Visits", numeric: true, text: (c) => String(c.visits) },
   { label: "Spent", numeric: true, text: (c) => money(c.spent_cents, c.currency) },
   { label: "Credit", numeric: true, text: (c) => money(c.owed_cents, c.currency) },
-  { label: "Vouchers", numeric: true, text: (c) => String(c.vouchers), href: (c, placeId) => (c.vouchers > 0 ? customerListHref(placeId, "vouchers", c.customer) : null) },
-  { label: "Last seen", text: (c, tz, lng) => when(c.last_seen, tz, lng) },
+  { label: "Vouchers", numeric: true, text: (c) => String(c.vouchers) },
+  whenColumn<CustomerRow>("Last seen", (c) => c.last_seen),
 ];
 
 export function customerGuestText(c: CustomerRow): string {

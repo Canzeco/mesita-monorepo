@@ -8,7 +8,8 @@
 // email and the member id never leave this function.
 //
 // Body: { place_id, kind: visits|vouchers|gifts|payments|credits,
-//         customer?: key, id?: uuid, before?: { rank, at, id } }
+//         customer?: key, id?: uuid, before?: { rank, at, id },
+//         no_analytics?: true (the CSV export: no analytics, MESITA-6026) }
 // Response: { ok, test_mode, kind, timezone, rows, next, analytics?, refund_note?, invoice_note? }
 //
 // MESITA-5649: a Vouchers page carries `refund_note` = { en, es }, the line
@@ -72,5 +73,5 @@ serveJson("business-place-monitor-list", async (req) => {
     return json({ ok: false, code: "owner_only", error: "Only the place's owner sees these" }, 403);
   }
 
-  return await listMonitor(admin, { place_id: b.place_id, kind: b.kind, customer: b.customer, id: b.id }, before);
+  return await listMonitor(admin, { place_id: b.place_id, kind: b.kind, customer: b.customer, id: b.id, no_analytics: b.no_analytics === true }, before);
 });

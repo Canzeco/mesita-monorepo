@@ -149,7 +149,6 @@ export function CustomersList({ placeId, initial, customer }: { placeId: string;
           </ul>
           <div className="hidden md:block">
             <MonitorTable
-              placeId={placeId}
               rows={page.rows}
               rowKey={(c) => c.customer}
               guestLabel="Guest"

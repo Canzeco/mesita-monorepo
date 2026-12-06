@@ -14,7 +14,8 @@
 // the first, unfiltered load, `analytics` is synthesized from every
 // place_customers row, paged to the end with its own cursor. Nothing stored.
 //
-// Body: { place_id, customer?: key, before?: { owed, last_seen, key } }
+// Body: { place_id, customer?: key, before?: { owed, last_seen, key },
+//         no_analytics?: true (the CSV export: no analytics, MESITA-6026) }
 // Response: { ok, test_mode, timezone, count, owed_cents, rows, next, analytics? }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -49,5 +50,5 @@ serveJson("business-place-customers-list", async (req) => {
     return json({ ok: false, code: "owner_only", error: "Only the place's owner sees these" }, 403);
   }
 
-  return await listCustomers(admin, { place_id: b.place_id, customer: b.customer }, before);
+  return await listCustomers(admin, { place_id: b.place_id, customer: b.customer, no_analytics: b.no_analytics === true }, before);
 });
