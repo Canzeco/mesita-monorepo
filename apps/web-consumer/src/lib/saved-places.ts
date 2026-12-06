@@ -279,13 +279,13 @@ export function clearSavedPlacesLocal(): void {
  * (not place rows) stay. Never throws: a failed read keeps the cache.
  */
 export async function syncSavedPlaces<T extends { id: string }>(
-  read: () => Promise<{ ids: string[]; places: T[] }>,
+  read: () => Promise<{ ids: string[]; places: T[]; truncated?: boolean }>,
   push: (placeId: string) => Promise<unknown>,
 ): Promise<void> {
   if (typeof window === "undefined") return;
   const begun = epoch;
   const since = Date.now() - WRITE_SETTLE_MS;
-  let server: { ids: string[]; places: T[] };
+  let server: { ids: string[]; places: T[]; truncated?: boolean };
   try {
     server = await read();
   } catch {
@@ -304,6 +304,8 @@ export async function syncSavedPlaces<T extends { id: string }>(
   if (firstSync) {
     for (const id of cache) {
       if (!UUID_RE.test(id) || onServer.has(id)) continue;
+      // A cut list (MESITA-6159) is not the whole list: an id it omits may be saved.
+      if (server.truncated) continue;
       // Unsaved while the pushes ran: never push it back.
       if (!cache.has(id)) continue;
       try {
@@ -337,6 +339,8 @@ export async function syncSavedPlaces<T extends { id: string }>(
     if (w.saved) next.add(id);
   }
   for (const id of cache) if (!UUID_RE.test(id)) next.add(id);
+  // The server's list was cut at its cap: the saves it did not send stay as cached.
+  if (server.truncated) for (const id of cache) next.add(id);
   // A DISABLED PLACE LEAVES SAVED (Pato, MESITA-4616: "if i disable a place …
   // it must not be visible in the consumer app even if its saved"). The
   // server returns cards only for listed places; a saved id with no card is

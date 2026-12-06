@@ -14,7 +14,7 @@
 // second, uncounted name — add here first, then use it.
 //
 // Auth: every instrumented screen sits behind (shell)/layout.tsx's auth
-// wall already, so this requires a session like the rest of consumer-web.
+// wall already, so this requires a session like the rest of consumer-*.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";

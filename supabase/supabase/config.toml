@@ -153,7 +153,7 @@ backend = "postgres"
 [functions.consumer-phone-signin]
 verify_jwt = true
 
-# Internal-only (supabase-edgefunc caller). verify_jwt = true so the gateway
+# Internal-only (internal-* caller). verify_jwt = true so the gateway
 # verifies the service_role JWT signature; requireInternalCaller then checks
 # role=service_role.
 [functions.internal-places-discover]

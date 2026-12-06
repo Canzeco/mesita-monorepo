@@ -45,6 +45,7 @@ export const LIMIT_CEILINGS: Record<LimitKey, number> = {
   google_suggests_per_caller_hour: 10000,
   reverse_geocodes_per_caller_hour: 5000,
   ask_turns_per_member_day: 1000,
+  premier_ad_records_per_caller_day: 10000,
 };
 
 /** How many of the newest hits the list carries. */
