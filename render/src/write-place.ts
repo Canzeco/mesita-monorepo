@@ -12,10 +12,12 @@ export type RunCost = {
   pricesReadOn: string;
   usd: number;
   steps: { step: string; vendor: string; usd: number; calls: number }[];
+  /** What queued the run, from the job; the write records it. */
+  trigger: string;
 };
 
-export function runCost(ledger: CostLedger, startedAt: string): RunCost {
-  return { startedAt, pricesReadOn: PRICES_READ_ON, usd: ledger.totalUsd(), steps: ledger.byStep() };
+export function runCost(ledger: CostLedger, startedAt: string, trigger = "manual"): RunCost {
+  return { startedAt, pricesReadOn: PRICES_READ_ON, usd: ledger.totalUsd(), steps: ledger.byStep(), trigger };
 }
 
 const WRITE_FUNCTION = "internal-enricher-place-write";

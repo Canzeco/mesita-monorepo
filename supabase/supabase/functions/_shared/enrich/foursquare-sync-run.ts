@@ -35,7 +35,8 @@ export async function runFoursquareSync(
     return json({ ok: false, code: "read_failed", error: "place read failed" }, 502);
   }
   const ids = ((data ?? []) as Array<{ id: string }>).map((r) => r.id);
-  const counts = { saved: 0, unmatched: 0, preserved: 0, skipped: 0 };
+  // A batch never dry-runs, so would_save stays 0; the key keeps counts typed.
+  const counts = { saved: 0, unmatched: 0, preserved: 0, skipped: 0, would_save: 0 };
   for (let i = 0; i < ids.length; i += PARALLEL) {
     const results = await Promise.all(ids.slice(i, i + PARALLEL).map((id) => syncFoursquare(admin, id)));
     for (const r of results) counts[r.status]++;

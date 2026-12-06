@@ -141,8 +141,9 @@ export async function writeEnrichment(
   if (gallery.length === 0) {
     patch = patchWithoutGallery(patch);
   } else if (!commit.mirrorPhotos) {
-    patch = { ...patchWithoutGallery(patch), photos: gallery };
-    stored = gallery.map((url) => ({ sourceUrl: url, publicUrl: url }));
+    // Instagram and Google CDN links expire: with mirroring off no gallery is
+    // written, so a dead link never becomes the place's photos.
+    patch = patchWithoutGallery(patch);
   } else {
     const durable = await mirrorPlacePhotos(admin, env.url, gallery);
     if (durable.length > 0) {
@@ -163,12 +164,14 @@ export async function writeEnrichment(
   });
   if (!written.ok) return json({ ok: false, error: written.error }, 500);
   if (Object.keys(split.found).length > 0) {
+    // The profile is already live: a failed flags write is logged, never a
+    // 500 that tells Render the commit failed. The next Sync sets them again.
     const flags = await writePlace(admin, {
       mode: "update",
       id: commit.placeId,
       patch: split.found,
     });
-    if (!flags.ok) return json({ ok: false, error: flags.error }, 500);
+    if (!flags.ok) console.error(`[enrich] ${commit.placeId}: found flags not stored: ${flags.error}`);
   }
   await saveGalleryAnalyses(
     admin,

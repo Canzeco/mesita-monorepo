@@ -61,6 +61,8 @@ export type EnrichJob = {
   knobs?: EnrichmentKnobs;
   /** Profile at the moment enriching was marked. The write refuses a newer row. */
   baseUpdatedAt?: string | null;
+  /** What queued the run (an enrich-triggers run trigger); the write records it. */
+  trigger?: string;
   /** The Scout's message for this place, built by the Edge Function. A job
    *  without one skips step 2. */
   scoutInput?: string;

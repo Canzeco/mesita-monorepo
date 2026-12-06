@@ -65,7 +65,7 @@ import {
   existingFromDuplicate,
   findPlaceByGooglePlaceId,
 } from "./create-place.ts";
-import { loadEnrichmentConfig } from "../enrich/enrichment-config.ts";
+import { loadEnrichmentConfigStrict } from "../enrich/enrichment-config.ts";
 import { readOutcome } from "../core/rpc-outcome.ts";
 import type { LimitTake } from "../core/limits.ts";
 import { DAILY_ADD_REFUSAL } from "./create-quota.ts";
@@ -412,7 +412,7 @@ export function supabasePlaceDeps(admin: SupabaseClient): PlaceDeps {
     async createPlace(googlePlaceId, rowId) {
       // The verdict runs again here (F8): the create core applies Creation's
       // minimum Google reviews, Atlas's category and Discovery's floors.
-      const config = await loadEnrichmentConfig(admin);
+      const config = await loadEnrichmentConfigStrict(admin);
       return await createMinimalPlace({
         admin,
         callerName: "place-create-payment",
