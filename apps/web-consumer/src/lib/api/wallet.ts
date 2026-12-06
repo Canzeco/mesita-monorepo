@@ -20,6 +20,9 @@ import { dateTag } from "@/i18n/date-tag";
 export const WALLET_CACHE_KEY = "activity-wallet";
 
 export type WalletEntry = {
+  /** The ledger row's id (MESITA-5989): a credit entry page is addressed by it
+   *  (MESITA-6106). Null on a row built in memory; absent from an older answer. */
+  id?: string | null;
   kind: string;
   amount_cents: number;
   at: string;
