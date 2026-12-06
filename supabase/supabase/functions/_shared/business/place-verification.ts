@@ -8,7 +8,8 @@
 // owner's invite (`invite`).
 //
 // The one writer of place_verification_requests (MESITA-5448); approval
-// closes a request inside the place_verification_approve RPC.
+// closes a request inside the place_verification_approve RPC; a staff reject
+// is place_verification_decide's (MESITA-6170).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { phoneDigits } from "../core/phone.ts";
@@ -69,8 +70,10 @@ export function whatsAppUrl(contact: string | null | undefined): string | null {
   return digits.length >= 8 && digits.length <= 15 ? `https://wa.me/${digits}` : null;
 }
 
-/** Each pending request with its place's name and its wa.me link; a failed
- *  name read is returned as the error, never shown as nameless places. */
+/** Each pending request with its place's name, its wa.me link, and whether the
+ *  place already has a live owner (an approval then makes the guest an editor,
+ *  MESITA-6170); a failed read is returned as the error, never shown as
+ *  nameless places. */
 export async function withPlaceNames(
   admin: SupabaseClient,
   pending: PendingRequestView[],
@@ -78,15 +81,33 @@ export async function withPlaceNames(
 ): Promise<{ pending: PendingVerification[] } | { error: string }> {
   const placeIds = [...new Set(pending.map((p) => p.place_id))];
   const names = new Map<string, string | null>();
+  const owned = new Set<string>();
   if (placeIds.length > 0) {
-    const { data, error } = await readPlaces(admin, "id, name").in("id", placeIds);
-    if (error) {
-      console.error(`[${source}] place names:`, error.message);
-      return { error: `place_names: ${error.message}` };
+    const [places, owners] = await Promise.all([
+      readPlaces(admin, "id, name").in("id", placeIds),
+      admin.from("place_members").select("place_id, expires_at").in("place_id", placeIds).eq("role", "owner").is("revoked_at", null),
+    ]);
+    if (places.error) {
+      console.error(`[${source}] place names:`, places.error.message);
+      return { error: `place_names: ${places.error.message}` };
     }
-    for (const r of (data ?? []) as Array<{ id: string; name: string | null }>) names.set(r.id, r.name);
+    for (const r of (places.data ?? []) as Array<{ id: string; name: string | null }>) names.set(r.id, r.name);
+    if (owners.error) {
+      console.error(`[${source}] place owners:`, owners.error.message);
+      return { error: `place_owners: ${owners.error.message}` };
+    }
+    for (const r of (owners.data ?? []) as Array<{ place_id: string; expires_at: string }>) {
+      if (isLiveManager({ revoked_at: null, expires_at: r.expires_at })) owned.add(r.place_id);
+    }
   }
-  return { pending: pending.map((p) => ({ ...p, place_name: names.get(p.place_id) ?? null, whatsapp_url: whatsAppUrl(p.contact) })) };
+  return {
+    pending: pending.map((p) => ({
+      ...p,
+      place_name: names.get(p.place_id) ?? null,
+      whatsapp_url: whatsAppUrl(p.contact),
+      place_has_owner: owned.has(p.place_id),
+    })),
+  };
 }
 
 /** How many pending requests one read of the queue returns. */
@@ -159,17 +180,6 @@ export function boundedText(v: unknown, max: number): string | null | undefined 
   const t = v.trim();
   if (!t) return null;
   return t.length > max ? undefined : t;
-}
-
-/** Rejects a request still pending (business-verification-decide); null data when already decided. */
-export async function rejectVerificationRequest(admin: SupabaseClient, requestId: string, reviewerEmail: string | null, note: string | null) {
-  return await admin
-    .from("place_verification_requests")
-    .update({ status: "rejected", decided_at: new Date().toISOString(), reviewer_email: reviewerEmail, decision_note: note })
-    .eq("id", requestId)
-    .eq("status", "pending")
-    .select("id")
-    .maybeSingle();
 }
 
 const REQUESTS_PER_DAY = 3;
