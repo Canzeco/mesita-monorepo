@@ -27,6 +27,8 @@ insert into public.places (id, slug, status, content_status, currency, name) val
 update public.place_google set google_name = 'Prepay Probe' where place_id = '00000000-0000-4000-8000-000000015145';
 update public.place_google set google_name = 'Unsigned Probe' where place_id = '00000000-0000-4000-8000-000000025145';
 -- The first place is signed and charging: everything Cashback needed before.
+-- The signer is a foreign key to auth.users (MESITA-6196).
+insert into auth.users (id) values ('00000000-0000-4000-8000-0000000f5145') on conflict (id) do nothing;
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
 values ('00000000-0000-4000-8000-000000015145', '00000000-0000-4000-8000-0000000f5145', 'owner', 'draft-2026-11', repeat('0', 64));
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)

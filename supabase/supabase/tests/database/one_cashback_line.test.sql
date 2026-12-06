@@ -54,6 +54,8 @@ select is(
   public.pay_bill_quote('00000000-0000-4000-8000-0000000b4789', '00000000-0000-4000-8000-000000014789', 'mxn', false, 50000, 0)->>'line',
   'returning', 'another guest''s first bill quotes the one Cashback line');
 
+-- The signer is a foreign key to auth.users (MESITA-6196).
+insert into auth.users (id) values ('00000000-0000-4000-8000-0000000f4789') on conflict (id) do nothing;
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
 values ('00000000-0000-4000-8000-000000014789', '00000000-0000-4000-8000-0000000f4789', 'owner', 'draft-2026-11', repeat('0', 64));
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)

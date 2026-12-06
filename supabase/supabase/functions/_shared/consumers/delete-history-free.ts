@@ -52,6 +52,8 @@ export const HISTORY = [
   ["wallet_loyalty_cards", "consumer_id"],
   ["wallet_payments", "consumer_id"],
   ["wallet_purchases", "consumer_id"],
+  // A signer's account stays: the contract rows hold a foreign key to it (MESITA-6196).
+  ["loyalty_cards_contracts", "signed_by"],
 ] as const;
 
 /** Personal rows a closed account has no use for; a hard delete cascades them. */

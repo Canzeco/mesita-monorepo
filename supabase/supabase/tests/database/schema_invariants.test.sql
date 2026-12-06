@@ -359,8 +359,8 @@ select ok(
 );
 
 select ok(
-  has_table_privilege('authenticated', 'public.consumers', 'SELECT'),
-  'authenticated keeps SELECT on public.consumers (self policy id = auth.uid())'
+  not has_table_privilege('authenticated', 'public.consumers', 'SELECT'),
+  'authenticated has no SELECT on public.consumers (no client reads it; Edge Functions answer the guest''s own row; MESITA-6196)'
 );
 
 select is_empty(
@@ -392,13 +392,8 @@ select has_column(
 );
 
 select ok(
-  exists (
-    select 1 from pg_policy
-     where polrelid = 'public.consumers'::regclass
-       and polname = 'consumers_select_self'
-       and pg_get_expr(polqual, polrelid) ilike '%deleted_at%'
-  ),
-  'consumers_select_self hides tombstoned rows'
+  not exists (select 1 from pg_policy where polrelid = 'public.consumers'::regclass),
+  'consumers carries no client policy (consumers_select_self went with the grant; MESITA-6196)'
 );
 
 -- MESITA-1305 taught that a Reset body which still writes a retired table or
@@ -1044,7 +1039,7 @@ select throws_ok(
 );
 
 select is(
-  (select public.place_family_keys(family_keys, null::jsonb, null::text) from public.places
+  (select public.place_family_keys(family_keys) from public.places
     where id = '00000000-0000-4000-8000-0000000fa111'),
   array['dinner', 'coffee']::text[],
   'readers get the stored Mesita Families (MESITA-2891)'
@@ -1089,7 +1084,7 @@ update public.places
  where id = '00000000-0000-4000-8000-0000000fa111';
 
 select is(
-  (select public.place_family_keys(family_keys, null::jsonb, null::text) from public.places
+  (select public.place_family_keys(family_keys) from public.places
     where id = '00000000-0000-4000-8000-0000000fa111'),
   array['undefined']::text[],
   'a category no longer decides families: none stored reads as Undefined (MESITA-2891)'
@@ -1426,24 +1421,14 @@ select ok(
   'the enrichment stage poller, its cron job and place_research are gone'
 );
 
--- web-admin uploads gallery photos and menus to these buckets straight from
--- the browser (lib/place-upload-utils.ts). Losing a write policy is a 403 on
--- every upload; keeping a member path open is a door for a role that no
--- longer exists. So: all nine exist, every one asks is_super_admin(), and
--- none asks anything else about the caller.
-select is(
-  (select count(*)::int from pg_policy
-    where polrelid = 'storage.objects'::regclass
-      and polname in (
-        'place_images_admin_insert', 'place_images_admin_update', 'place_images_admin_delete',
-        'menu_images_admin_insert', 'menu_images_admin_update', 'menu_images_admin_delete',
-        'menu_pdfs_admin_insert', 'menu_pdfs_admin_update', 'menu_pdfs_admin_delete')
-      and (coalesce(pg_get_expr(polqual, polrelid), '')
-           || coalesce(pg_get_expr(polwithcheck, polrelid), '')) like '%is_super_admin()%'
-      and (coalesce(pg_get_expr(polqual, polrelid), '')
-           || coalesce(pg_get_expr(polwithcheck, polrelid), '')) not like '%member%'),
-  9,
-  'the nine place-bucket write policies exist and admit super admins only'
+-- MESITA-6196: no client writes place-images (admin uploads run through Edge
+-- Functions with the service role), the menu buckets are gone, and with the
+-- nine *_admin_* policies went the client's EXECUTE on is_super_admin().
+select is_empty(
+  $$select polname from pg_policy
+     where polrelid = 'storage.objects'::regclass
+       and (polname like 'place\_images\_admin\_%' or polname like 'menu\_%')$$,
+  'no place-bucket write policy and no menu policy survives'
 );
 
 select is_empty(
@@ -1733,7 +1718,7 @@ update public.place_google
  where place_id = '00000000-0000-4000-8000-000000002790';
 
 select is(
-  (select array[p.category, public.place_family_keys(p.family_keys, null::jsonb, null::text)::text]
+  (select array[p.category, public.place_family_keys(p.family_keys)::text]
      from public.places p
     where p.id = '00000000-0000-4000-8000-000000002790'),
   (select array[g.google_types ->> 0, '{undefined}']

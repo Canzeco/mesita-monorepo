@@ -19,6 +19,8 @@ update public.place_google set google_name = 'Hand Nothing' where place_id = '00
 insert into public.place_cashback_settings (place_id, welcome_bps, returning_bps, small_bonus_bps) values
   ('00000000-0000-4000-8000-000000014889', 0, 1000, 2000),
   ('00000000-0000-4000-8000-000000024889', 0, 1000, 2000);
+-- The signer is a foreign key to auth.users (MESITA-6196).
+insert into auth.users (id) values ('00000000-0000-4000-8000-0000000f4889') on conflict (id) do nothing;
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
 values ('00000000-0000-4000-8000-000000024889', '00000000-0000-4000-8000-0000000f4889', 'owner', 'draft-2026-11', repeat('0', 64));
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)

@@ -47,10 +47,10 @@ export type PurgeOptions = {
   now?: () => number;
 };
 
-// Buckets a reset keeps. Empty on purpose: every bucket today (place-images,
-// menu-images, menu-pdfs) holds place-owned media whose owning rows are wiped,
-// so keeping any of it would just re-create the orphan problem. Add a bucket
-// here only if its contents outlive the places that produced them.
+// Buckets a reset keeps. Empty on purpose: place-images holds place-owned
+// media whose owning rows are wiped, so keeping it would just re-create the
+// orphan problem (consumer-avatars goes with the guests). Add a bucket here
+// only if its contents outlive the places that produced them.
 export const PRESERVED_BUCKETS: string[] = [];
 
 // 200 paths per Storage remove() call — well under the API's limit, small

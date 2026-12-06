@@ -71,6 +71,8 @@ insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a5709');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a5709');
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000015709', 'mesita-5709-terms', 'active', 'generating', 'MXN', 'Terms Probe');
+-- The signer is a foreign key to auth.users (MESITA-6196).
+insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a5709') on conflict (id) do nothing;
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
 values ('00000000-0000-4000-8000-000000015709', '00000000-0000-4000-8000-0000000a5709', 'owner',
         'package-2026-12', 'e5c38b5bb5ab967ec9f1b0d2ed5110b216372e4e747b2e98e6a2d549a0ccfd9b');

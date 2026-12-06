@@ -25,6 +25,8 @@ insert into public.place_cashback_settings (place_id, welcome_bps, returning_bps
 update public.cashback_defaults
    set returning_bps = 1000, small_bonus_bps = 2000, medium_bonus_bps = 2000, big_bonus_bps = 5000, welcome_bonus_bps = 5000
  where id;
+-- The signer is a foreign key to auth.users (MESITA-6196).
+insert into auth.users (id) values ('00000000-0000-4000-8000-0000000f4823') on conflict (id) do nothing;
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
 values ('00000000-0000-4000-8000-000000014823', '00000000-0000-4000-8000-0000000f4823', 'owner', 'draft-2026-11', repeat('0', 64));
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
@@ -131,6 +133,8 @@ insert into t select 'o5', public.pay_bill_open(repeat('7', 64), null, '00000000
 insert into t select 's5', public.pay_bill_send((select (v->>'bill_id')::uuid from t where k='o5'), '00000000-0000-4000-8000-000000024823', 0, 10000, 0, repeat('d', 64));
 -- MESITA-5145: a Prepay bought at the table settles; what was paid is
 -- spendable at once, so the bill now uses more credit.
+-- The signer is a foreign key to auth.users (MESITA-6196).
+insert into auth.users (id) values ('00000000-0000-4000-8000-0000000f4823') on conflict (id) do nothing;
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
 values ('00000000-0000-4000-8000-000000024823', '00000000-0000-4000-8000-0000000f4823', 'owner', 'draft-2026-11', repeat('0', 64));
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)

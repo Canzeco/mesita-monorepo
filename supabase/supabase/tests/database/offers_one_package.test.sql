@@ -84,6 +84,8 @@ select is(
 
 -- ━━━ Each offer needs Stripe and the agreement ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+-- The signer is a foreign key to auth.users (MESITA-6196).
+insert into auth.users (id) values ('00000000-0000-4000-8000-0000000f5134') on conflict (id) do nothing;
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
 values ('00000000-0000-4000-8000-000000015134', '00000000-0000-4000-8000-0000000f5134', 'owner', 'draft-2026-11', repeat('0', 64));
 -- (the place_settings row exists from the place's birth, MESITA-5494)
