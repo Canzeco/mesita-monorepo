@@ -6,7 +6,7 @@ import PrivacyPage from "@/app/privacy/page";
 import TermsPage from "@/app/terms/page";
 import Home from "@/app/page";
 
-// RETIRED NAMES STAY OFF mesita.ai. The page sells 🦚 Main's eleven products
+// RETIRED NAMES STAY OFF landing.mesita.ai. The page sells 🦚 Main's eleven products
 // (MESITA-3106), money products included. What Main retired must not come
 // back through the landing: the Wallet tab (now Pay), the Diamond and
 // membership tiers, staff tickets and tips, and the staff hosts the MVP
@@ -28,7 +28,7 @@ function visible(el: ReactElement): string {
   return `${text} ${hrefs.join(" ")}`;
 }
 
-describe("mesita.ai names no retired product", () => {
+describe("landing.mesita.ai names no retired product", () => {
   const pages: [string, ReactElement][] = [
     ["/", <Home key="home" />],
     ["/terms", <TermsPage key="terms" />],
