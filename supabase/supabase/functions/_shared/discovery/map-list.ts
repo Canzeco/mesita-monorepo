@@ -26,6 +26,17 @@ import { readPlaces } from "../places/place-read.ts";
 
 const MAX_LIMIT = 200;
 
+/** A pool place's `area` breakdown as the wire may carry it (MESITA-6175):
+ *  whole with Show Scores on; with it off only the two fields the Home chips
+ *  read (`familyKeys`, `source`), none of the score numbers. */
+export function areaForWire<A extends { familyKeys?: unknown; source?: unknown }>(
+  area: A | undefined,
+  showScores: boolean,
+): A | { familyKeys: A["familyKeys"]; source: A["source"] } | undefined {
+  if (showScores || !area) return area;
+  return { familyKeys: area.familyKeys, source: area.source };
+}
+
 /** Same wire shaping as consumer-catalog-list (MESITA-2736, MESITA-2740). */
 function wireMapPlace(row: PlaceProfileRow): PoolRow {
   const out = stripInternal(row);
@@ -190,14 +201,19 @@ export async function listMapPlaces(
           ...wired,
           // An ad pin (MESITA-4454): only a place in an ad slot wears "Ad".
           ...(ad === true ? { ad: true } : {}),
-          score: {
-            proximity: a.signals.proximity,
-            popularity: a.signals.popularity,
-            final: a.final,
-            selectedFactor: a.selectedFactor,
-            distanceKm: a.distanceKm,
-            premierBoost: a.premierBoost,
-          } satisfies WireScore,
+          // The breakdown rides only with Show Scores on (MESITA-6175).
+          ...(cfg.general.showScores
+            ? {
+              score: {
+                proximity: a.signals.proximity,
+                popularity: a.signals.popularity,
+                final: a.final,
+                selectedFactor: a.selectedFactor,
+                distanceKm: a.distanceKm,
+                premierBoost: a.premierBoost,
+              } satisfies WireScore,
+            }
+            : {}),
         };
       }) as CardRow[],
     ),

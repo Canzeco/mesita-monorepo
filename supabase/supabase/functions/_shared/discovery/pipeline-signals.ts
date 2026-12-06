@@ -171,7 +171,7 @@ export function rootPopularity(
 //   Google popularity = ((1 − w) × stars × reviews + w × growthBase) ^ GoogleExp
 //   Foursquare boost = 1 + factor × raw ^ exponent   (missing or 0 raw → 1×; exponent 0 → 2× at factor 1)
 //   Proximity = 1 ÷ (1 + (distance ÷ HalfDistance) ^ DistanceExp)   (Map: none)
-//   premierFactor = 1 · 2 · 5 (no plan · 2X · 5X); premierBoost = premierFactor ^ PremierExp
+//   premierFactor = 1 · 2 · 3 (none · Pro · Max); premierBoost = premierFactor ^ PremierExp
 //   w = 0 with no usable review history, so a cold place is (stars × reviews) ^ GoogleExp
 //
 // Every number is a recipe row (`params.recipes`, discovery-config.ts); the
@@ -252,7 +252,7 @@ export type Recipe = {
   premierExp: number;
   /** 0 means Offers is 1. Above 0, offer points raised to this. */
   offersExp: number;
-  /** Timing exponent (MESITA-5250): score × (0.5 + 0.5·x)^this. 0 = off.
+  /** Timing exponent (MESITA-5250): score × max(0.01, Rush)^this. 0 = off.
    *  Absent on an old literal = 0. */
   timingExp?: number;
   /** A Catalog lane's batch (MESITA-4517): how many places it gives each
