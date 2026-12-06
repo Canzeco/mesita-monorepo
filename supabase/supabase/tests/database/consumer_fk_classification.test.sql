@@ -23,7 +23,6 @@ select is(
   array[
     'admin_operator_events.actor_user_id',
     'app_config.updated_by',
-    'app_feedback.consumer_id',
     'business_search_attempts.account_id',
     'consumer_analytics_events.consumer_id',
     'consumer_bill_closures.consumer_id',
@@ -47,7 +46,6 @@ select is(
     'place_invites.invited_by',
     'place_members.consumer_id',
     'place_open_events.consumer_id',
-    'place_reports.consumer_id',
     'place_requests.consumer_id',
     'place_shares.consumer_id',
     'place_verification_codes.consumer_id',
