@@ -127,7 +127,7 @@ export function ReservationBodySkeleton() {
  *  Back, "Reservation") around the body silhouette, the same frame the fetch draws while it waits. */
 export function ReservationSlideOverSkeleton() {
   return (
-    <ReservationDetailModalShell placeName={null}>
+    <ReservationDetailModalShell>
       <ReservationBodySkeleton />
     </ReservationDetailModalShell>
   );

@@ -134,21 +134,13 @@ export function ReservationDetailFetcher({ id }: { id: string }) {
   return <ReservationDetailBody r={state.r} onChanged={reload} />;
 }
 
-// Intercepted soft-nav modal: owns the slide-over shell so the place name is
-// available for the share action once the row resolves. While it loads the
-// name is null and the share square waits, as it does in the segment's
-// loading.tsx (ReservationSlideOverSkeleton), so the two are one frame.
+// Intercepted soft-nav modal: owns the slide-over shell around the same
+// states the hard-nav fetcher draws; the segment's loading.tsx draws the same
+// shell around the same skeleton, so the two are one frame.
 export function ReservationDetailModalClient({ id }: { id: string }) {
-  const t = useT();
   const { state, reload, retry } = useReservationById(id);
-  const placeName =
-    state.state === "found"
-      ? state.r.placeName
-      : state.state === "missing" || state.state === "failed"
-        ? t("bookings.detail.yourReservation")
-        : null;
   return (
-    <ReservationDetailModalShell placeName={placeName}>
+    <ReservationDetailModalShell>
       {state.state === "loading" ? (
         <ReservationBodySkeleton />
       ) : state.state === "failed" ? (

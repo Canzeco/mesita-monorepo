@@ -2,20 +2,62 @@
 
 // THE SUSPENDED SCREEN (MESITA-4899): over the whole app, with the one way out.
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { ShieldAlert } from "lucide-react";
 import { MESITA_SUPPORT_EMAIL } from "@/lib/mesita-contact";
 import { onSuspended, readSuspended } from "@/lib/suspended";
+import { Z_SUSPENDED_SCREEN } from "@/lib/z-index";
+import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
+
+/** Marks everything outside `keep` inert, up to <body>: each ancestor's
+ *  other children. Returns the undo, which clears only what it set. */
+function inertOutside(keep: HTMLElement): () => void {
+  const set: HTMLElement[] = [];
+  let node: HTMLElement | null = keep;
+  while (node && node !== document.body) {
+    const parent: HTMLElement | null = node.parentElement;
+    if (!parent) break;
+    for (const sibling of Array.from(parent.children)) {
+      if (sibling === node || !(sibling instanceof HTMLElement)) continue;
+      if (sibling.inert || sibling.tagName === "SCRIPT") continue;
+      sibling.inert = true;
+      set.push(sibling);
+    }
+    node = parent;
+  }
+  return () => {
+    for (const el of set) el.inert = false;
+  };
+}
 
 export function SuspendedScreen() {
   const t = useT();
   const on = useSyncExternalStore(onSuspended, readSuspended, () => false);
+  const root = useRef<HTMLDivElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+  // A MODAL THAT ACTS ONE (MESITA-6058): on open the title takes focus and
+  // the rest of the app goes inert, so Tab and a screen reader stay here.
+  useEffect(() => {
+    if (!on || !root.current) return;
+    const undo = inertOutside(root.current);
+    title.current?.focus();
+    return undo;
+  }, [on]);
   if (!on) return null;
   return (
-    <div className="bg-card fixed inset-0 z-[1000] flex flex-col items-center justify-center gap-3 px-6 text-center" role="alertdialog" aria-modal aria-labelledby="suspended-title" data-suspended>
+    <div
+      ref={root}
+      className={cn("bg-card fixed inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center", Z_SUSPENDED_SCREEN)}
+      role="alertdialog"
+      aria-modal
+      aria-labelledby="suspended-title"
+      data-suspended
+    >
       <ShieldAlert className="h-12 w-12 text-red-700" aria-hidden />
-      <h1 id="suspended-title" className="text-xl font-semibold">{t("me.suspended.title")}</h1>
+      <h1 ref={title} id="suspended-title" tabIndex={-1} className="text-xl font-semibold outline-none">
+        {t("me.suspended.title")}
+      </h1>
       <p className="text-muted-foreground max-w-xs text-base">{t("me.suspended.line")}</p>
       <a href={`mailto:${MESITA_SUPPORT_EMAIL}`} className="bg-foreground text-background mt-2 flex min-h-12 items-center justify-center rounded-full px-6 text-base font-semibold">
         Write to us
