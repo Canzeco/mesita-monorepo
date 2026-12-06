@@ -246,6 +246,14 @@ export function OnboardPanel({
       // The next step opens when the server says this one is done.
       router.refresh();
     },
+    // MESITA-6029: no answer; the server's read says whether it signed.
+    onUnknown: () => {
+      void refetch().then((now) => {
+        if (!now?.contract?.signed) return;
+        setError(null);
+        router.refresh();
+      });
+    },
   });
 
   const live = lines.some((l) => l.state === "live");

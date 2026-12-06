@@ -35,6 +35,7 @@ import { blockSentence, bpsPct, closedReason, money, REQUEST_LIMIT, REQUEST_LIMI
 import { digitsOnly, isMoneyQuestion, type Question } from "@/lib/credit-questionnaire";
 import { useLanguage, useT } from "@/i18n/useT";
 import { useModalKeys } from "@/lib/use-modal-keys";
+import { onRovingKey, rovingStop } from "@/lib/roving-radio";
 import { QUIET } from "./rows";
 import type { UseCreditLines } from "./CreditLineRow";
 
@@ -63,19 +64,32 @@ function QuestionField({ q, currency, flow, disabled }: { q: Question; currency:
   ) : null;
 
   if (q.kind === "boolean") {
+    // MESITA-6029: one Tab stop and the arrow keys, as a radiogroup keeps them.
+    const yesNo = [true, false] as const;
+    const checked = typeof value === "boolean" ? value : null;
+    const stop = rovingStop(yesNo, checked);
     return (
-      <div className="flex flex-col gap-1.5" role="radiogroup" aria-labelledby={`${id}-label`} aria-invalid={bad || undefined} data-credit-question={q.key}>
+      <div className="flex flex-col gap-1.5" data-credit-question={q.key}>
         <span id={`${id}-label`} className={cn("font-medium", bad && "text-destructive")}>
           {q.label}
         </span>
-        <div className="flex gap-2">
-          {([true, false] as const).map((option) => (
+        <div
+          className="flex gap-2"
+          role="radiogroup"
+          aria-labelledby={`${id}-label`}
+          aria-invalid={bad || undefined}
+          onKeyDown={(e) => {
+            if (!disabled) onRovingKey(e, yesNo, checked, (o) => flow.answer(q.key, o));
+          }}
+        >
+          {yesNo.map((option) => (
             <button
               key={String(option)}
               id={option ? id : undefined}
               type="button"
               role="radio"
               aria-checked={value === option}
+              tabIndex={option === stop ? 0 : -1}
               disabled={disabled}
               className={cn(PILL_BUTTON_CLASS, "h-10 px-4 text-sm", value === option ? "" : QUIET)}
               onClick={() => flow.answer(q.key, option)}
@@ -152,6 +166,10 @@ export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: 
   const optionOpen = option !== null && sizeOpen(option);
   const closed = catalog.options.filter((o) => !sizeOpen(o));
   const firstOpen = catalog.options.findIndex(sizeOpen);
+  // The amount radiogroup's keys (MESITA-6029): sizes by their cents, only open ones pickable.
+  const sizes = catalog.options.map((o) => o.usd_cents);
+  const openSize = (cents: number) => catalog.options.some((o) => o.usd_cents === cents && sizeOpen(o));
+  const sizeStop = rovingStop(sizes, flow.usd, openSize);
   const questions = catalog.questionnaire?.questions ?? [];
 
   // Focus the first amount on open; give focus back to the opener on close.
@@ -203,7 +221,15 @@ export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: 
           Request a credit line
         </h2>
         <div className="-mx-5 -my-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5 py-1 sm:-mx-6 sm:px-6" data-credit-request-body>
-          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Amount">
+          <div
+            className="flex flex-wrap gap-2"
+            role="radiogroup"
+            aria-label="Amount"
+            // MESITA-6029: one Tab stop and the arrow keys over the open sizes.
+            onKeyDown={(e) => {
+              if (!sending) onRovingKey(e, sizes, flow.usd, flow.pick, openSize);
+            }}
+          >
             {catalog.options.map((o, i) => {
               const open = sizeOpen(o);
               return (
@@ -213,6 +239,7 @@ export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: 
                   type="button"
                   role="radio"
                   aria-checked={flow.usd === o.usd_cents}
+                  tabIndex={o.usd_cents === sizeStop ? 0 : -1}
                   aria-describedby={open ? undefined : `credit-size-${o.usd_cents}`}
                   disabled={sending || !open}
                   data-credit-size={o.usd_cents}

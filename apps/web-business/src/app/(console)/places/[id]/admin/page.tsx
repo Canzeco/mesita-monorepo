@@ -1,6 +1,6 @@
 import { ArrowRightIcon, SealCheckIcon } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { placeTabHref } from "@/lib/routes";
 import { getManagePlace } from "@/lib/place-view";
 import { listVerifications } from "@/lib/business-api";
@@ -17,14 +17,17 @@ export const metadata = { title: "Admin" };
 // Mesita staff only (MESITA-3103, MESITA-3104). The data is staff-only at the
 // source: business-place-get adds the internal fields only for a
 // super-admin, and every door these cards write through is a
-// business-* EF that refuses anyone else. This page also 404s for an
-// owner so the view is never drawn empty.
+// business-* EF that refuses anyone else. An owner who opens this address
+// lands on Profile (MESITA-6029): a 404 here would draw the place's
+// not-found page, which forgets the owner's own place in the side menu.
+// Only a place the server refused 404s.
 export default async function AdminPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   // Both at once (MESITA-5466). An owner's verifications call is refused by
   // the Edge Function and wasted; the page is staff-only either way.
   const [manage, queue] = await Promise.all([getManagePlace(id), listVerifications(id)]);
-  if (!manage || manage.role !== "superadmin") notFound();
+  if (!manage) notFound();
+  if (manage.role !== "superadmin") redirect(placeTabHref(id, "profile"));
   const waiting = queue.ok ? queue.data.pending.length : 0;
 
   return (

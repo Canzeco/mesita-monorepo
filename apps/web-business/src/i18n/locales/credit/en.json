@@ -5,6 +5,8 @@
   "decisionRejected": "Mesita didn't approve your request for a credit line of {{amount}}.",
   "decisionReason": "Mesita's reason: {{reason}}",
   "decisionNoReason": "No reason was given.",
+  "withdrawTitle": "Withdraw this request?",
+  "withdrawConfirm": "Mesita stops reviewing it. To ask for credit again, you send a new request.",
   "loadError": "Credit didn't load.",
   "honored": "Credit your guests already hold is always honored.",
   "ownerOnly": "Only the owner can sign or request credit.",

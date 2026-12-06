@@ -54,6 +54,10 @@ function accountCopy(a: PaymentAccount): { line: string; count?: number; button:
       };
     case "ready":
       return { line: a.payouts_enabled ? "offers.stripePayoutsOn" : "offers.stripePayoutsPending", button: "Open Stripe", open: true };
+    default:
+      // A state this build does not know yet (MESITA-6029): the onboarding
+      // copy, never a crash.
+      return { line: "offers.stripeOnboarding", button: "Continue setup", open: false };
   }
 }
 
@@ -108,7 +112,7 @@ export function StripeRow({
         </div>
       </div>
       <div className={CONTROLS}>
-        <p className={cn(VALUE, !ready && "text-muted-foreground")}>{STAGE_LABEL[stage]}</p>
+        <p className={cn(VALUE, !ready && "text-muted-foreground")}>{STAGE_LABEL[stage] ?? STAGE_LABEL.onboarding}</p>
         {copy.button ? (
           // Stripe's purple in every state (Pato, 2026-11-24, MESITA-4885).
           <button

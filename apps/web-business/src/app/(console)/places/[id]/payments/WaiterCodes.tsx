@@ -24,10 +24,11 @@
 // buttons stay English, the console's rule (MESITA-5825). A refusal shows the
 // server's sentence; an unknown outcome re-reads the list, never a guess.
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/useT";
 import { listWaiterCodes, saveWaiterCode, type WaiterCode } from "@/lib/business-api";
 import { attempt } from "@/lib/attempt";
+import { ReturnFocus, useModalKeys } from "@/lib/use-modal-keys";
 import { LoadFailed } from "@/components/shell/Page";
 import { ERROR_BOX_CLASS, PILL_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
@@ -58,6 +59,12 @@ export function WaiterCodes({ placeId, canEdit, payBillOn }: { placeId: string; 
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  // MESITA-6029: Tab stays in the box, Escape closes it (not while a call
+  // runs), and focus goes back to the button that opened it.
+  const box = useRef<HTMLDivElement | null>(null);
+  useModalKeys(box, dialog !== null, () => {
+    if (busy === null) close();
+  });
 
   const read = useCallback(
     () => attempt(listWaiterCodes(placeId)).then((r): Load => (r.ok ? { state: "ready", codes: r.data } : { state: "error", error: r.error })),
@@ -289,15 +296,16 @@ export function WaiterCodes({ placeId, canEdit, payBillOn }: { placeId: string; 
           // A click outside closes the name step; the code step closes only on
           // Done or Escape, so one stray click never loses the digits.
           onClick={() => busy === null && dialog?.step === "name" && close()}
-          onKeyDown={(e) => e.key === "Escape" && busy === null && close()}
         >
           <div
+            ref={box}
             role="dialog"
             aria-modal="true"
             aria-labelledby="waiter-code-dialog-title"
             className="bg-background w-full max-w-sm rounded-2xl p-6 text-sm shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
+            <ReturnFocus />
             {dialog.step === "name" ? (
               <form
                 onSubmit={(e) => {

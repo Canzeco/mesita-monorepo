@@ -23,6 +23,7 @@ import { usePlaceContext } from "../PlaceContext";
 import { useSectionSaver } from "../useSectionDirty";
 import { attempt } from "@/lib/attempt";
 import { useT } from "@/i18n/useT";
+import { useModalKeys, useReturnFocus } from "@/lib/use-modal-keys";
 
 const ACCEPT = "image/jpeg,image/png,image/webp";
 /** The server action's body cap is 4 MB; the shrunk JPEG is far below it. */
@@ -349,9 +350,13 @@ function PhotoDialog({
   onStep: (dir: -1 | 1) => void;
   onClose: () => void;
 }) {
+  // MESITA-6029: Tab stays in the box and Escape closes it (useModalKeys);
+  // focus starts on Close and goes back to the photo that opened it.
+  const box = useRef<HTMLDivElement | null>(null);
+  useModalKeys(box, true, onClose);
+  useReturnFocus();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
       if (e.key === "ArrowLeft") onStep(-1);
       if (e.key === "ArrowRight") onStep(1);
     };
@@ -367,6 +372,7 @@ function PhotoDialog({
 
   return createPortal(
     <div
+      ref={box}
       role="dialog"
       aria-modal="true"
       aria-label={`Photo ${index + 1} of ${count}`}
@@ -403,7 +409,7 @@ function PhotoDialog({
               </p>
               <p className="text-muted-foreground text-sm">{sourceLabel(place, url)}</p>
             </div>
-            <button type="button" aria-label="Close" onClick={onClose} className="text-muted-foreground hover:text-foreground">
+            <button type="button" aria-label="Close" autoFocus onClick={onClose} className="text-muted-foreground hover:text-foreground">
               <X className="size-5" />
             </button>
           </div>
