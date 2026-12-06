@@ -62,18 +62,27 @@ jobs:
             supabase:
               - 'supabase/**'
               - '.github/workflows/supabase.yml'
-              # Tests in this suite STRING-SCAN the two apps:
+              # Tests in this suite STRING-SCAN files outside supabase/:
               # `config-section-callers.test.ts` reads web-admin's source,
               # `place-families-parity.test.ts` reads web-consumer's family
               # twin and forbids the retired family vocabulary across both,
               # and `ef-caller-acl.test.ts` checks every EF call site. A PR
               # that touches only apps/** must still run them. Anything a
-              # supabase test reads belongs in this filter.
+              # supabase test reads belongs in this filter (MESITA-5980):
+              # `app-ef-calls-exist.test.ts` and `offer-package.test.ts` read
+              # web-landing, the twin tests and `offer-lists.test.ts` read
+              # packages/place-profile, `mirror.test.ts` reads elevenlabs/,
+              # `leftover-efs.test.ts` reads supabase-deploy.yml and
+              # `place-families-parity.test.ts` scans every workflow.
               - 'apps/web-admin/src/**'
               - 'apps/web-consumer/src/**'
               - 'apps/web-business/src/**'
               - 'apps/web-visit/src/**'
+              - 'apps/web-landing/src/**'
               - 'apps/mobile-consumer/src/**'
+              - 'packages/place-profile/src/**'
+              - 'elevenlabs/**'
+              - '.github/workflows/**'
             schema:
               - 'supabase/supabase/migrations/**'
               - 'supabase/supabase/tests/**'
@@ -160,6 +169,10 @@ jobs:
       # newest one on the line of supabase/supabase/migrations.newest. Two PRs
       # that each add a migration then change the same line: the moment one
       # lands, the other conflicts with main and GitHub refuses the merge.
+      #
+      # Versions run ahead of the calendar and never go back, so an author
+      # takes the next one from `deno task migration-next` (MESITA-5980), not
+      # from today's date.
       - name: New migrations are later than everything on main now (MESITA-5636)
         if: github.event_name == 'pull_request'
         working-directory: ${{ github.workspace }}/supabase
