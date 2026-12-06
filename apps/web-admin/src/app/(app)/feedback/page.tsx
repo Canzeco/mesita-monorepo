@@ -11,10 +11,10 @@ export default async function FeedbackPage() {
       <PageHeader title="Feedback" description="Everything guests send, newest first." />
       <FeedbackClient
         reports={res.ok ? res.reports : []}
-        capped={res.ok ? res.capped : false}
+        cut={res.ok ? res.cut : null}
         loadError={res.ok ? null : res.error}
         appFeedback={app.ok ? app.feedback : []}
-        appCapped={app.ok ? app.capped : false}
+        appCut={app.ok ? app.cut : null}
         appLoadError={app.ok ? null : app.error}
       />
     </PageContainer>

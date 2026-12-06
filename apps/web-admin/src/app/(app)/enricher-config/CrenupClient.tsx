@@ -26,7 +26,7 @@ import {
   computeEnrichTickCost,
 } from "./cost-model";
 import { UpdationView } from "./UpdationView";
-import { DISCOVERY_MAP_HREF } from "@/app/(app)/filters-config/nav";
+import { DISCOVERY_SEARCH_BARS_HREF } from "@/app/(app)/filters-config/nav";
 import {
   updateAtlasConfig,
   type CrenupPrompt,
@@ -56,9 +56,10 @@ const CREATE_BOX_HREF = "/manage-multiple#create";
 // THE CRENUP PAGES (MESITA-2083: two rail rows, two pages, one client).
 //   Creation    Models (a link to /models-config) · Create
 //   Updation    Fast Update · Deep Update · Deep Enrich (UpdationView.tsx, MESITA-3939)
-// Discovery-shaped. One Save for atlas_* on both. Search eligibility lives
-// on Discovery › Map. Creation had a third module, Verification, until
-// MESITA-2106: the MVP has no business app, so nobody proves ownership.
+// Discovery-shaped. One Save for atlas_* on both. What Create and Google
+// Search may admit lives on Discovery › Search bars. The steps follow one
+// ladder, 0 Seed → 1 Details → 2 Serp → 3 Links → … → 8 Vectors
+// (crenup-steps.ts).
 
 
 export function CrenupClient({
@@ -183,7 +184,7 @@ export function CrenupClient({
                     <>
                       A person or Memo adds a place.{" "}
                       <Link
-                        href={DISCOVERY_MAP_HREF}
+                        href={DISCOVERY_SEARCH_BARS_HREF}
                         className="text-foreground underline underline-offset-2"
                       >
                         Discovery&apos;s place rules
