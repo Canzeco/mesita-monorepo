@@ -18,7 +18,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/supabase-ef", () => ({ efInvoke: vi.fn() }));
 
 import { efInvoke } from "@/lib/supabase-ef";
-import { getDiscoveryConfig, updateDiscoveryConfig, type DiscoverySlice } from "./actions";
+import { getDiscoveryConfig, updateDiscoveryConfig } from "./actions";
+import type { DiscoverySlice } from "./catalog";
 import {
   coerceConfig,
   DEFAULT_CONFIG,
@@ -385,13 +386,6 @@ describe("the Name boxes", () => {
     expect(after.name).toEqual(live.name);
   });
 
-  it("Deep and the Chat prompt write only themselves", async () => {
-    const srv = server(storedBlob());
-    const live = coerceConfig(srv.stored);
-    await updateDiscoveryConfig(editedEverywhere(live), ["deep"], srv.updatedAt);
-    expect(coerceConfig(srv.stored).deep.limit).toBe(9);
-    expect(coerceConfig(srv.stored).chat).toEqual(live.chat);
-  });
 });
 
 describe("the cards' slices", () => {

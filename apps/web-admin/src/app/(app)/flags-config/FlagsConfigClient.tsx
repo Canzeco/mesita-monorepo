@@ -52,7 +52,7 @@ export function FlagsConfigClient({
     setOk(false);
   };
 
-  const save = () => saveWith((rows) => updateFlags(flagChanges(rows, saved), updatedAt));
+  const save = () => saveWith((rows) => updateFlags(flagChanges(rows, saved), updatedAt, saved));
 
   // A refused save (someone saved since this page loaded) and a failed read
   // both clear on a fresh load; any other save error is the server's words.

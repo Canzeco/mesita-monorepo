@@ -86,6 +86,7 @@ describe("flagChanges: a Save sends only the flags that moved", () => {
 
 describe("updateFlags: the save carries the stamp the page last saw", () => {
   beforeEach(() => mockInvoke.mockReset());
+  const loaded = [row("genesis_onboard", false)];
 
   it("sends the changes and expectedUpdatedAt, and answers the saved rows and the new stamp", async () => {
     mockInvoke.mockResolvedValue({
@@ -93,7 +94,7 @@ describe("updateFlags: the save carries the stamp the page last saw", () => {
       status: 200,
       data: { config: { genesis_onboard: true }, known: KNOWN, updatedAt: "2026-12-04T10:00:01.000Z" },
     });
-    const r = await updateFlags({ genesis_onboard: true }, "2026-12-04T10:00:00.000Z");
+    const r = await updateFlags({ genesis_onboard: true }, "2026-12-04T10:00:00.000Z", loaded);
     expect(mockInvoke).toHaveBeenCalledWith("admin-config-update", {
       section: "flags",
       config: { genesis_onboard: true },
@@ -115,7 +116,7 @@ describe("updateFlags: the save carries the stamp the page last saw", () => {
       error: "expectedUpdatedAt is required: reload, then save",
       data: null,
     });
-    const r = await updateFlags({ genesis_onboard: true }, null);
+    const r = await updateFlags({ genesis_onboard: true }, null, loaded);
     expect(mockInvoke).toHaveBeenCalledWith("admin-config-update", {
       section: "flags",
       config: { genesis_onboard: true },
@@ -133,7 +134,7 @@ describe("updateFlags: the save carries the stamp the page last saw", () => {
       error: "config changed, reload",
       data: null,
     });
-    const r = await updateFlags({ genesis_onboard: false }, "2026-12-04T10:00:00.000Z");
+    const r = await updateFlags({ genesis_onboard: false }, "2026-12-04T10:00:00.000Z", loaded);
     expect(r).toEqual({ ok: false, error: "Config changed, reload" });
   });
 
@@ -146,7 +147,7 @@ describe("updateFlags: the save carries the stamp the page last saw", () => {
       error: "genesis_onboard must be true or false",
       data: null,
     });
-    const r = await updateFlags({ genesis_onboard: false }, "2026-12-04T10:00:00.000Z");
+    const r = await updateFlags({ genesis_onboard: false }, "2026-12-04T10:00:00.000Z", loaded);
     expect(r).toEqual({ ok: false, error: "genesis_onboard must be true or false" });
   });
 });

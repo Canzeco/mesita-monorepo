@@ -25,13 +25,14 @@ import { num } from "@/lib/config-coerce";
  *  (MESITA-5181). Mirrors RankMode in _shared/pipeline-signals.ts. */
 export type RankMode = "nearby" | "popular";
 
-/** One recipe row (MESITA-5030). `halfKm` and `distanceExp` are null on the
- *  Map's rows (no Proximity there); `premierExp` is 0 on every Organic row;
- *  `offersExp` is 0 except on Pay and Prepay.
+/** One recipe row (MESITA-5030). `coerceRecipes` gives every key a number:
+ *  a missing one reads the default table. The Map's rows store `halfKm` and
+ *  `distanceExp` but nothing scores them (no Proximity there); `premierExp` is
+ *  0 on every Organic row; `offersExp` is 0 except on Pay and Prepay.
  *  Mirrors Recipe in _shared/pipeline-signals.ts. */
 export type Recipe = {
-  halfKm: number | null;
-  distanceExp: number | null;
+  halfKm: number;
+  distanceExp: number;
   googleExp: number;
   /** Stars exponent (MESITA-5510): × (Google stars ÷ 5)^this. 0 = off. */
   starsExp: number;
@@ -44,8 +45,8 @@ export type Recipe = {
    *  hour = 1). 0 = off. */
   timingExp: number;
   /** A lane's batch per weave (MESITA-4517); the Map's lanes too since
-   *  MESITA-5151. The type keeps null: a row stored before then reads 10. */
-  batch: number | null;
+   *  MESITA-5151. A row stored before then reads the default table's. */
+  batch: number;
 };
 
 /** Every Recipe key, once (MESITA-5151). The Lanes box owns every key,
@@ -120,7 +121,10 @@ export type SignalParams = {
   popularity: { root: number; starsPower: number };
   /** Home's shuffle after the sort; 0 = none (MESITA-4153). UNREAD since
    *  MESITA-4454 (`mix.temperature` per mode replaces it); kept until the
-   *  follow-up migration deletes it. `proximity` and `popularity` likewise. */
+   *  follow-up migration deletes it. `proximity` and `popularity.starsPower`
+   *  likewise. `popularity.root` is still read: the guest search bar's
+   *  Minimum Google compares each Google place at that exponent. No control
+   *  edits it; Search bars shows it read-only beside Minimum Google. */
   shuffle: { temperature: number };
   /** The eight recipe rows (MESITA-4454): the Ranking card. */
   recipes: Recipes;
@@ -509,8 +513,8 @@ export function coerceRecipes(raw: unknown): Recipes {
     const v = asRecord(r[row] ?? fallbackRow(r, row));
     const d = DEFAULT_RECIPES[row];
     out[row] = {
-      halfKm: bounds(v.halfKm, d.halfKm as number, RECIPE_BOUNDS.halfKm),
-      distanceExp: bounds(v.distanceExp, d.distanceExp as number, RECIPE_BOUNDS.distanceExp),
+      halfKm: bounds(v.halfKm, d.halfKm, RECIPE_BOUNDS.halfKm),
+      distanceExp: bounds(v.distanceExp, d.distanceExp, RECIPE_BOUNDS.distanceExp),
       googleExp: bounds(v.googleExp, d.googleExp, RECIPE_BOUNDS.googleExp),
       starsExp: bounds(v.starsExp, d.starsExp, RECIPE_BOUNDS.starsExp),
       foursquareFactor: 1,
@@ -518,7 +522,7 @@ export function coerceRecipes(raw: unknown): Recipes {
       premierExp: isOrganicRow(row) ? 0 : bounds(v.premierExp, d.premierExp, RECIPE_BOUNDS.premierExp),
       offersExp: offersOpen(row) ? bounds(v.offersExp, d.offersExp, RECIPE_BOUNDS.offersExp) : 0,
       timingExp: bounds(v.timingExp, d.timingExp, RECIPE_BOUNDS.timingExp),
-      batch: bounds(v.batch, d.batch as number, RECIPE_BOUNDS.batch),
+      batch: bounds(v.batch, d.batch, RECIPE_BOUNDS.batch),
     };
   }
   return out;
@@ -724,4 +728,116 @@ function coerceMap(raw: unknown): MapConfig {
       num(m.catalogPageSize, DEFAULT_MAP.catalogPageSize, CATALOG_PAGE_SIZE_MIN, CATALOG_PAGE_SIZE_MAX),
     ),
   };
+}
+
+// ── What each card saves (MESITA-4454) ─────────────────────────────────────
+
+/** A card's share of the blob. Each Discovery card names its own in
+ *  PipelineBoxes.tsx's BOX_SLICES; no two cards share one. */
+export type DiscoverySlice =
+  // The Score overlay card (MESITA-4757): `general.showScores` alone, never
+  // `requireActive`.
+  | "scoreOverlay"
+  // The Map display card (MESITA-4454): the reload timing of `map`, never
+  // the Catalog's page size or the floors. The pin counts moved to
+  // `mapSize` (MESITA-5267).
+  | "mapDisplay"
+  // The Map's pins and marks: `map.placesShown` and `map.dotsShown`, nothing
+  // else. Lanes' Size column under MESITA-5267; Feeds' Map section since MESITA-5276.
+  | "mapSize"
+  | "nameDeep"
+  // The Lanes card (MESITA-5151, was Ranking): every recipe row's keys
+  // (`LANE_KEYS`, `batch` included since MESITA-5262), laid over the live rows.
+  | "lanes"
+  // The Feeds card (MESITA-5151, was Mixing): `params.mix` only (the batches
+  // moved to Lanes, MESITA-5262). `map.catalogPageSize` stays unwritten (MESITA-4517).
+  | "feeds"
+  // The Social card (MESITA-4572): `social`, sent whole: the feed's length
+  // and the three likes ranking parameters (MESITA-5693).
+  | "social"
+  // Name's Locations switch (MESITA-2319).
+  | "nameLocations"
+  // Name's idle seconds and Name by Admin's caps (MESITA-2322).
+  | "nameIdle"
+  | "nameAdmin"
+  // Name's Minimum Popularity (MESITA-3086): only the Search bars card writes it.
+  | "nameFloor";
+
+/** The `map` keys the Map display card owns (MESITA-4454): reload timing
+ *  since MESITA-5267. */
+const MAP_DISPLAY_KEYS = ["reloadIdleSec", "reloadMinViewportPct"] as const;
+/** The `map` keys Feeds' Map section owns (MESITA-5276; Lanes' Size under MESITA-5267). */
+const MAP_SIZE_KEYS = ["placesShown", "dotsShown"] as const;
+
+function pick<T extends object, K extends keyof T>(o: T, keys: readonly K[]): Pick<T, K> {
+  const out = {} as Pick<T, K>;
+  for (const k of keys) out[k] = o[k];
+  return out;
+}
+
+/** `keys` of every row in `sent`, laid over `live` row by row, over the
+ *  union of both row sets so no row is dropped (MESITA-5151). */
+function layRecipes(live: Recipes, sent: Recipes, keys: readonly (keyof Recipe)[]): Recipes {
+  const out = { ...live } as Recipes;
+  const rows = new Set<RecipeRow>([...(Object.keys(live) as RecipeRow[]), ...(Object.keys(sent) as RecipeRow[])]);
+  for (const row of rows) {
+    const from = sent[row];
+    const base = live[row] ?? from;
+    if (!base) continue;
+    const next = { ...base };
+    if (from) for (const k of keys) (next as Record<string, unknown>)[k] = from[k];
+    out[row] = next;
+  }
+  return out;
+}
+
+/** `live` with the `slices` of `edited` laid over it, and nothing else of
+ *  `edited`. A save lays a card's edits over a fresh read this way, and a card
+ *  lays its own edits over another card's saved answer the same way
+ *  (MESITA-6015), so the numbers it shows from other cards are never stale. */
+export function laySlices(
+  live: DiscoveryConfig,
+  edited: DiscoveryConfig,
+  slices: readonly DiscoverySlice[],
+): DiscoveryConfig {
+  const keys = new Set(slices);
+  return {
+    ...live,
+    general: {
+      ...live.general,
+      ...(keys.has("scoreOverlay") ? { showScores: edited.general.showScores } : null),
+    },
+    map: {
+      ...live.map,
+      ...(keys.has("mapDisplay") ? pick(edited.map, MAP_DISPLAY_KEYS) : null),
+      ...(keys.has("mapSize") ? pick(edited.map, MAP_SIZE_KEYS) : null),
+    },
+    name: {
+      ...live.name,
+      deep: keys.has("nameDeep") ? edited.name.deep : live.name.deep,
+      locations: keys.has("nameLocations") ? edited.name.locations : live.name.locations,
+      idleSec: keys.has("nameIdle") ? edited.name.idleSec : live.name.idleSec,
+      admin: keys.has("nameAdmin") ? edited.name.admin : live.name.admin,
+      popularityFloor: keys.has("nameFloor") ? edited.name.popularityFloor : live.name.popularityFloor,
+    },
+    params: {
+      ...live.params,
+      recipes: keys.has("lanes")
+        ? layRecipes(live.params.recipes, edited.params.recipes, LANE_KEYS)
+        : live.params.recipes,
+      ...(keys.has("feeds") ? { mix: edited.params.mix } : null),
+    },
+    social: keys.has("social") ? edited.social : live.social,
+  };
+}
+
+/** True when the `slices` read the same in `loaded` and `fresh`: what a card
+ *  loaded still stands, so a 409 caused by another card's or another
+ *  section's save is safe to resend on the fresh stamp (MESITA-6015). */
+export function sameSlices(
+  loaded: DiscoveryConfig,
+  fresh: DiscoveryConfig,
+  slices: readonly DiscoverySlice[],
+): boolean {
+  return JSON.stringify(laySlices(fresh, loaded, slices)) === JSON.stringify(fresh);
 }
