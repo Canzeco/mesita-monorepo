@@ -113,3 +113,18 @@ export function clockTime(iso: string, now: Date = new Date(), locale?: string |
   const day = d.toLocaleDateString(dateLocale(locale, "en-GB"), { day: "numeric", month: "short" });
   return `${day} · ${hm}`;
 }
+
+/** THE ONE CLOCK (MESITA-6154): a time of day, 24-hour, "18:40", in
+ *  `timeZone` (an IANA name) or the device's when none is given or the name is
+ *  not one the runtime knows. Fixed, not locale-driven, so a guest never reads
+ *  "6:40 pm" on one screen and "18:40" on the next; every bonus, receipt,
+ *  ticket and limit time goes through here. */
+export function timeOfDay(at: Date | number | string, timeZone?: string | null): string {
+  const d = at instanceof Date ? at : new Date(at);
+  if (Number.isNaN(d.getTime())) return "";
+  try {
+    return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", ...(timeZone ? { timeZone } : {}) }).format(d);
+  } catch {
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  }
+}

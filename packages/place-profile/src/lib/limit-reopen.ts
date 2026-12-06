@@ -5,7 +5,9 @@
 // language. Web (place-profile's Offers, web-consumer's Pay Bill box) and
 // the phone (sync-shared copies this file) read the one rule.
 //
-// Pure: no imports, no browser globals. `nowMs` comes in so the tests pin it.
+// Pure: no browser globals (its one import is the clock, lib/money). `nowMs` comes in so the tests pin it.
+
+import { timeOfDay } from "./money";
 
 /** The catalog key the line reads, and the values it fills. */
 export type LimitReopenLine =
@@ -30,13 +32,13 @@ function localDay(ms: number): number {
 export function limitReopenLine(retryAt: string | null | undefined, nowMs: number, locale: string): LimitReopenLine {
   const at = typeof retryAt === "string" ? Date.parse(retryAt) : Number.NaN;
   if (!Number.isFinite(at) || at <= nowMs) return { key: "dailyLimit", values: {} };
-  const time = new Date(at).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
+  const time = timeOfDay(at);
   const day = localDay(at);
   if (day === localDay(nowMs)) return { key: "dailyLimitToday", values: { time } };
   // Noon of today plus a day is tomorrow whatever the clock change.
   const noon = new Date(nowMs);
   noon.setHours(12, 0, 0, 0);
   if (day === localDay(noon.getTime() + DAY_MS)) return { key: "dailyLimitTomorrow", values: { time } };
-  const date = new Date(at).toLocaleString(locale, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  const date = new Date(at).toLocaleString(locale, { weekday: "short", day: "numeric", month: "short" }) + ` · ${time}`;
   return { key: "dailyLimitOn", values: { date } };
 }

@@ -11,6 +11,7 @@
 //
 // A plain module: no React, so lists and tests share it.
 
+import { timeOfDay } from "@mesita/place-profile/lib/money";
 import { say, sayLocale } from "@/i18n/say";
 import { dateTag } from "@/i18n/date-tag";
 
@@ -40,7 +41,7 @@ export function visitMoment(iso: string, nowMs: number = Date.now(), lng?: strin
             day: "numeric",
             year: d.getFullYear() === now.getFullYear() ? undefined : "numeric",
           });
-  return `${date} · ${d.toLocaleTimeString(tag, { hour: "numeric", minute: "2-digit" })}`;
+  return `${date} · ${timeOfDay(d)}`;
 }
 
 /** `iso` as "now", "5m", "2h", "3d" or "Nov 10", measured from `nowMs`. A
