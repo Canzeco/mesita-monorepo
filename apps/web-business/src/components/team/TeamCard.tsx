@@ -15,7 +15,13 @@
 // wears its consequence while armed: Remove and Revoke turn destructive, Make
 // owner turns the near-black of the owner's main action. The invite field and
 // its Invite button share one row at every width.
+//
+// MESITA-6031: an armed tap disarms on blur, Escape or after five quiet
+// seconds, and Cancel invite asks twice too. A team write refreshes the
+// server's render, so the rest of the console reads the new role (a handover
+// leaves the old owner an editor) instead of the one the page loaded with.
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { StatusBox, TagBox } from "@/components/place-manage/VoucherBadge";
 import { Card, LoadFailed } from "@/components/shell/Page";
@@ -40,6 +46,9 @@ const QUIET = cn(
 const ARMED_DANGER = "border-destructive bg-destructive text-destructive-foreground hover:bg-destructive hover:opacity-90";
 /** An armed two-tap button: the second tap hands the place over. */
 const ARMED_MAIN = "border-action-business bg-action-business text-action-business-foreground hover:bg-action-business hover:opacity-90";
+
+/** How long an armed two-tap button waits for its second tap. */
+const ARM_MS = 5000;
 
 const ROLE: Record<TeamMember["role"], string> = { owner: "Owner", editor: "Editor" };
 
@@ -75,6 +84,7 @@ function Person({ m, children }: { m: TeamMember; children?: React.ReactNode }) 
 
 export function TeamCard({ placeId }: { placeId: string }) {
   const t = useT();
+  const router = useRouter();
   const { language } = useLanguage();
   const [team, setTeam] = useState<Team | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -111,8 +121,27 @@ export function TeamCard({ placeId }: { placeId: string }) {
       return false;
     }
     await load();
+    // The console's role (nav, other cards) is a server render: read it again.
+    router.refresh();
     return true;
   }
+
+  // An armed tap never waits forever: Escape or five quiet seconds disarm it.
+  useEffect(() => {
+    if (confirm === null) return;
+    const timer = window.setTimeout(() => setConfirm(null), ARM_MS);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setConfirm(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [confirm]);
+
+  /** Leaving an armed button disarms it. */
+  const disarm = (key: string) => () => setConfirm((c) => (c === key ? null : c));
 
   /** Two taps for anything that takes access away or hands the place over. */
   const twoTap = (key: string, fn: () => Promise<{ ok: boolean; error?: string; code?: string | null }>) =>
@@ -165,6 +194,7 @@ export function TeamCard({ placeId }: { placeId: string }) {
                 type="button"
                 disabled={busy !== null}
                 onClick={() => twoTap(`revoke:${owner.id}`, () => decideVerification({ managerId: owner.id, decision: "revoke" }))}
+                onBlur={disarm(`revoke:${owner.id}`)}
                 className={cn(QUIET, confirm === `revoke:${owner.id}` && ARMED_DANGER)}
               >
                 {confirm === `revoke:${owner.id}` ? "Tap to confirm" : "Revoke"}
@@ -180,6 +210,7 @@ export function TeamCard({ placeId }: { placeId: string }) {
                   type="button"
                   disabled={busy !== null || !m.live}
                   onClick={() => twoTap(`own:${m.id}`, () => transferOwner(placeId, m.id))}
+                  onBlur={disarm(`own:${m.id}`)}
                   className={cn(QUIET, confirm === `own:${m.id}` && ARMED_MAIN)}
                 >
                   {confirm === `own:${m.id}` ? "Tap to confirm" : "Make owner"}
@@ -189,6 +220,7 @@ export function TeamCard({ placeId }: { placeId: string }) {
                   aria-label={`Remove ${m.name ?? m.email ?? "editor"}`}
                   disabled={busy !== null}
                   onClick={() => twoTap(`rm:${m.id}`, () => removeMember(placeId, { managerId: m.id }))}
+                  onBlur={disarm(`rm:${m.id}`)}
                   className={cn(QUIET, confirm === `rm:${m.id}` && ARMED_DANGER)}
                 >
                   {confirm === `rm:${m.id}` ? "Tap to confirm" : "Remove"}
@@ -215,10 +247,11 @@ export function TeamCard({ placeId }: { placeId: string }) {
                   type="button"
                   aria-label={`Cancel the invite for ${i.email}`}
                   disabled={busy !== null}
-                  onClick={() => run(`inv:${i.id}`, () => removeMember(placeId, { inviteId: i.id }))}
-                  className={QUIET}
+                  onClick={() => twoTap(`inv:${i.id}`, () => removeMember(placeId, { inviteId: i.id }))}
+                  onBlur={disarm(`inv:${i.id}`)}
+                  className={cn(QUIET, confirm === `inv:${i.id}` && ARMED_DANGER)}
                 >
-                  Cancel
+                  {confirm === `inv:${i.id}` ? "Tap to confirm" : "Cancel"}
                 </button>
               </div>
             ) : null}
