@@ -52,47 +52,6 @@
 // Enricher never derived) were steps until then and are ignored on read,
 // never folded.
 
-export type StateBoolChip = "true" | "false" | "?" | "…";
-
-/** Chip for a binary State fact. Loading and unknown stay distinct. */
-export function stateBoolChip(
-  value: boolean | "unknown" | "loading" | null | undefined,
-): StateBoolChip {
-  if (value === "loading") return "…";
-  if (value === "unknown" || value == null) return "?";
-  return value ? "true" : "false";
-}
-
-/** Guest request count. Missing is "?"; the State fact is the number. */
-export function requestCountFromRow(
-  requestCount: unknown,
-): number | "unknown" {
-  if (requestCount == null || requestCount === "") return "unknown";
-  const n = Number(requestCount);
-  if (!Number.isFinite(n) || n < 0) return "unknown";
-  return Math.trunc(n);
-}
-
-/** Chip for Requested: `0` · `1` · `12` · … or `?`. Never true/false. */
-export function requestCountChip(requestCount: unknown): string {
-  const n = requestCountFromRow(requestCount);
-  return n === "unknown" ? "?" : String(n);
-}
-
-/** Profile stat count from overview `profile_stats`. */
-export function profileStatFromRow(value: unknown): number | "unknown" {
-  if (value == null || value === "") return "unknown";
-  const n = Number(value);
-  if (!Number.isFinite(n) || n < 0) return "unknown";
-  return Math.trunc(n);
-}
-
-/** Chip for Viewed / Saved: `0` · `1` · `12` · … or `?`. */
-export function profileStatCountChip(value: unknown): string {
-  const n = profileStatFromRow(value);
-  return n === "unknown" ? "?" : String(n);
-}
-
 /** The yes/no Profile States (Main §10, MESITA-3586), in the order the
  *  tables print them; Premier, a tier, prints after Enriched
  *  (premierTierChip). The same five web-business's vocabulary lists.
@@ -108,16 +67,8 @@ export const GENERAL_STATE_FACTS = [
   { key: "disabled", label: "Disabled" },
 ] as const;
 
-/** Profile Stats — unique member counts, read-only (MESITA-2735). */
-export const PROFILE_STATS_FACTS = [
-  { key: "viewed", label: "Viewed" },
-  { key: "saved", label: "Saved" },
-] as const;
-
-export type ProfileStatKey = (typeof PROFILE_STATS_FACTS)[number]["key"];
-
 /** Premier tier chip (MESITA-2925, was Boost — MESITA-2809): Premier is a
- *  tier, not a yes/no — `places.boost_tier` 0 · 1 · 2 · 3 reads
+ *  tier, not a yes/no — `places.boost_tier` 0 · 1 · 2 reads
  *  Off · 2X · 5X. */
 export const BOOST_TIER_LABELS = ["Off", "2X", "5X"] as const;
 
@@ -125,8 +76,6 @@ export function premierTierChip(tier: number | null | undefined): string {
   if (tier == null) return "?";
   return BOOST_TIER_LABELS[tier] ?? "?";
 }
-
-/** Guest request count helpers stay for legacy payloads; not shown in admin UI. */
 
 export type GeneralStateKey = (typeof GENERAL_STATE_FACTS)[number]["key"];
 
@@ -138,8 +87,6 @@ export const REVIEW_STATE_FACTS = [
   { key: "instagram_found", label: "Instagram Found" },
   { key: "facebook_found", label: "Facebook Found" },
 ] as const;
-
-export type ReviewStateKey = (typeof REVIEW_STATE_FACTS)[number]["key"];
 
 /** Facts where `true` is the problem: a Disabled place is switched off. The
  *  tables draw them rose when true and green when false. */
@@ -171,16 +118,6 @@ export const CRENUP_STEPS = [
 
 export type CrenupStepKey = (typeof CRENUP_STEPS)[number]["key"];
 
-/** Operator label: `0. Seed` … `8. Vectors`. The key stays `embedding`. */
-export function crenupStepLabel(n: number, label: string): string {
-  return `${n}. ${label}`;
-}
-
-/** Enrichment Steps on a place: `1. Details Enriched` … `8. Vectors Enriched`. */
-export function enrichmentStepLabel(n: number, label: string): string {
-  return `${n}. ${label} Enriched`;
-}
-
 /** True when Enrich runs this function. Seed is the only step this rejects. */
 export function stepEnriches(flows: readonly string[]): boolean {
   return flows.includes("enrich");
@@ -193,12 +130,4 @@ export function crenupFlowTag(flows: readonly string[]): string {
   if (create && enrich) return "Create + Enrich";
   if (create) return "Create";
   return "Enrich";
-}
-
-/**
- * Tag for a function Create also runs. Enrich-only returns null so the
- * Enrichment box does not repeat itself on every row.
- */
-export function creationFlowMark(flows: readonly string[]): string | null {
-  return flows.includes("create") ? crenupFlowTag(flows) : null;
 }
