@@ -10,7 +10,7 @@ import { clean } from "../core/input.ts";
 import { writeConsumer } from "./consumer-doc.ts";
 import { consumerSelect, foldInstagram } from "./consumer-instagram.ts";
 import { runInBackground } from "../core/background.ts";
-import { savePhotoSizes } from "../places/photo-sizes.ts";
+import { PHOTO_WIDTHS, savePhotoSizes, sizePath } from "../places/photo-sizes.ts";
 import { instagramPictureUrl, storeInstagramPhoto } from "../social/instagram-photo-store.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { accountDeletedResponse, isDeletedConsumer } from "./delete-history-free.ts";
@@ -24,6 +24,7 @@ import {
   parseLocale,
   parseName,
   parseProfilePhone,
+  replacedAvatarPath,
   parseSex,
   type UpdateProfileBody,
   notWritableKey,
@@ -210,6 +211,20 @@ export async function updateProfile(ctx: UserRequest, body: UpdateProfileBody): 
     const base = env.url.replace(/\/+$/, "");
     const path = avatarUrl.slice(`${base}/storage/v1/object/public/${AVATAR_BUCKET}/`.length);
     runInBackground(savePhotoSizes(admin, env.url, AVATAR_BUCKET, path));
+  }
+
+  // MESITA-6074: a replaced or cleared avatar is deleted from the public
+  // bucket (with its three sizes), so the old URL stops downloading. Only an
+  // object in this guest's own folder; the one the saved row now holds stays.
+  const savedAvatar = (update.row as { avatar_url?: string | null }).avatar_url ?? null;
+  const oldPath = patch.avatar_url !== undefined
+    ? replacedAvatarPath(existing.data?.avatar_url as string | null, savedAvatar, userId, env.url)
+    : null;
+  if (oldPath) {
+    runInBackground((async () => {
+      const rm = await admin.storage.from(AVATAR_BUCKET).remove([oldPath, ...PHOTO_WIDTHS.map((w) => sizePath(oldPath, w))]);
+      if (rm.error) console.error("avatar_cleanup_failed", JSON.stringify({ consumer_id: userId, orphan_path: oldPath }));
+    })());
   }
 
   // "Use my Instagram photo" copies the picture now, verified or not (Pato,

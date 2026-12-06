@@ -8,6 +8,7 @@ import {
   parseLocale,
   parseName,
   removedFieldResponse,
+  replacedAvatarPath,
 } from "./update-profile-fields.ts";
 import { updateProfile } from "./profile-update.ts";
 import type { UserRequest } from "../core/request.ts";
@@ -321,4 +322,18 @@ Deno.test("updateProfile: a refused language answers 400 and never reaches the d
     assertEquals(res.status, 400, JSON.stringify(raw));
     assertEquals((await res.json()).code, "bad_locale");
   }
+});
+
+// MESITA-6074: a replaced or cleared avatar's object is deleted, but only one
+// in the guest's own folder of consumer-avatars.
+Deno.test("replacedAvatarPath: only an own-folder object that changed", () => {
+  const base = "https://x.supabase.co";
+  const url = (p: string) => `${base}/storage/v1/object/public/consumer-avatars/${p}`;
+  assertEquals(replacedAvatarPath(url("u1/1-a.jpg"), null, "u1", base), "u1/1-a.jpg");
+  assertEquals(replacedAvatarPath(url("u1/1-a.jpg"), url("u1/2-b.jpg"), "u1", base), "u1/1-a.jpg");
+  assertEquals(replacedAvatarPath(url("u1/1-a.jpg"), url("u1/1-a.jpg"), "u1", base), null);
+  assertEquals(replacedAvatarPath(url("u2/1-a.jpg"), null, "u1", base), null);
+  assertEquals(replacedAvatarPath(url("u1/../u2/a.jpg"), null, "u1", base), null);
+  assertEquals(replacedAvatarPath("https://cdn.example.com/u1/a.jpg", null, "u1", base), null);
+  assertEquals(replacedAvatarPath(null, null, "u1", base), null);
 });
