@@ -11,7 +11,7 @@
 // site for both halves of its search→add pipeline.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { invokeEF } from "./_invoke";
+import { EFError, invokeEF } from "./_invoke";
 
 export {
   apiSuggestPlaces,
@@ -162,8 +162,10 @@ function isNearbyArea(a: unknown): a is NearbyArea {
  * Where the guest stands, for Home's location sheet (MESITA-2466,
  * MESITA-2471): the neighbourhood for the Current location row and the
  * areas for "Around you". One Geocoding call per ~110 m point on the
- * server; the caller keeps the answer for the visit. Null when Google had
- * nothing or the call failed: a nicety, never an error in the sheet.
+ * server; the caller keeps the answer for the visit. An empty success
+ * (Google had nothing here) is `{ name: null, areas: [] }` so the caller
+ * can keep it too; null only when the call failed (ask again next time):
+ * a nicety, never an error in the sheet.
  */
 export async function apiReverseGeocode(
   client: SupabaseClient,
@@ -177,8 +179,11 @@ export async function apiReverseGeocode(
     );
     const name = typeof res.name === "string" && res.name.trim() ? res.name.trim() : null;
     const areas = Array.isArray(res.areas) ? res.areas.filter(isNearbyArea) : [];
-    return name || areas.length > 0 ? { name, areas } : null;
-  } catch {
+    return { name, areas };
+  } catch (e) {
+    // The server answers "Google had nothing here" as 200 `ok: false`
+    // `no_area_name`, which invokeEF throws: that is a final answer, kept.
+    if (e instanceof EFError && e.code === "no_area_name") return { name: null, areas: [] };
     return null;
   }
 }
