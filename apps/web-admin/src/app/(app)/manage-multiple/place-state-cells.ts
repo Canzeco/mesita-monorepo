@@ -2,9 +2,8 @@
 // (MESITA-3595, Pato: "List all the states discussed in admin too"):
 //
 //   Profile  Created · Pulsing · Enriching · Enriched · Premier · Disabled
-//   Place    Owned · Stripe · Reservations · Loyalty Cards
-//            Contract · Loyalty Cards · Cash Payments · Mesita Payments
-//            · Mesita Prepayments
+//   Place    Owned · Stripe Account · Reservations · Credit Account
+//            · Pay Bill · Vouchers
 //
 // The Place chips come from @mesita/place-profile's place-states.ts, the
 // calculation Business › Admin's Place States card reads, over the raw facts

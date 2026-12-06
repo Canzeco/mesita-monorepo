@@ -25,7 +25,7 @@ import { PIPELINE_STEPS } from "./pipeline";
 export function PipelineNav() {
   return (
     <nav
-      aria-label={PIPELINE_STEPS.map((step) => step.label).join(", ")}
+      aria-label="Multiple Places sections"
       className={`${JUMP_BAR_CLASS} z-20`}
     >
       <ol className="flex gap-2 overflow-x-auto scrollbar-none sm:flex-wrap sm:overflow-x-visible">

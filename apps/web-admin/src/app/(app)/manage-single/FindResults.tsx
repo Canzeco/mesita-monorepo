@@ -189,7 +189,7 @@ export function FindResults({
                 </Fragment>
               ))}
               {/* Place States (Main §10, MESITA-3595): what the business
-                  decides, the same twelve Business › Admin prints. */}
+                  decides, the same six Business › Admin prints. */}
               <PlaceStateHeads className={STATE_HEAD} edgeClassName={GROUP_EDGE} />
               {QUICK_STATS.map((q, i) => (
                 <Th key={q.key} scope="col" numeric className={i === 0 ? GROUP_EDGE : undefined}>

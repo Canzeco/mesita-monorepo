@@ -88,13 +88,14 @@ export function MultiplePlacesClient() {
     jump(dest);
   }
 
-  // Focus the destination's first button once the new IDs have enabled it.
+  // Focus the destination's first write button (Create, Fast Update …) once
+  // the new IDs have enabled it; the box's Upload CSV / TXT is not one.
   useEffect(() => {
     const dest = focusDest.current;
     if (!dest) return;
     focusDest.current = null;
     document
-      .querySelector<HTMLButtonElement>(`#${dest} button:not([disabled])`)
+      .querySelector<HTMLButtonElement>(`#${dest} [data-write-action]:not([disabled])`)
       ?.focus({ preventScroll: true });
   }, [sends]);
 

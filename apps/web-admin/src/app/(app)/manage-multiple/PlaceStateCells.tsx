@@ -2,7 +2,7 @@
 
 // The Place States columns (Main §10, MESITA-3595), shared by the Mesita
 // Search table (Manage Multiple) and the Find table (Manage Single) so the
-// two pages print the same twelve states the same way Business › Admin's
+// two pages print the same six states the same way Business › Admin's
 // Place States card does. Chips are the card's words: Owned · Free · Paid
 // up · Connected · On · Signed · 5% … A chip that is on reads success; off is
 // neutral (an Off switch is a choice, not a defect); "?" is a failed read.
@@ -29,7 +29,7 @@ export function PlaceStateHeads({ className, edgeClassName = "" }: { className: 
   );
 }
 
-/** One row's twelve cells; `hit` null draws the row's own placeholder. */
+/** One row's six cells; `hit` null draws the row's own placeholder. */
 export function PlaceStateCells({
   hit,
   className,
