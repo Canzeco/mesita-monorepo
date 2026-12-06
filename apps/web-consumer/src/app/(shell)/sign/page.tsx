@@ -1,29 +1,17 @@
-import { cache } from "react";
 import type { Metadata, ResolvingMetadata } from "next";
-import { GIFT_PREVIEW_PAGE_TIMEOUT_MS, giftLine, giftMetadata } from "@/lib/gift-link-card";
 import { redirect } from "next/navigation";
-import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { SignOptions } from "@/components/auth/SignOptions";
+import { SignPanel, signPanelMetadata } from "@/components/auth/SignPanel";
 import { SignWords } from "@/components/auth/SignWords";
-import { appleSignInOn } from "@/lib/auth-providers";
-import { CoverAuthLayout } from "@/components/auth/CoverAuthLayout";
 import {
   OnboardForm,
   type OnboardInitialValues,
 } from "@/app/onboard/OnboardForm";
 import { googleNameOf } from "@/app/onboard/onboard-draft";
-import {
-  consumerAuthDestination,
-  giftTokenFromNext,
-  payPlaceFromNext,
-  safeNextPath,
-} from "@/lib/auth-redirect";
-import { apiGetGiftPreview, apiGetPayPlaceName } from "@/lib/api/auth";
+import { safeNextPath } from "@/lib/auth-redirect";
 import { apiFetchConsumerProfile } from "@/lib/api/profile";
 import { birthYearOf, consumerCanBrowse } from "@/lib/consumer-onboarding";
 import { href } from "@/lib/routes/href";
-import { signIntentFromNext } from "@/lib/sign-intent";
 import { isTransientAuthError } from "@/lib/stale-session";
 import { errMsg } from "@/lib/utils";
 
@@ -32,7 +20,7 @@ import { errMsg } from "@/lib/utils";
 // mostrado"). One page, the bar showing under it, three states decided
 // here on the server (the proxy cannot see onboarding):
 //
-//   no session              → Apple, Google or phone (SignOptions, MESITA-5404)
+//   no session              → Apple, Google or phone (SignPanel, MESITA-5404)
 //   signed in, not onboarded → the onboarding form
 //   onboarded               → `next`, or Me
 //
@@ -44,36 +32,12 @@ export const dynamic = "force-dynamic";
 
 type Params = { searchParams: Promise<{ next?: string; error?: string }> };
 
-// A friend's gift link: one read per request serves the page and its
-// metadata; a failure is the plain Sign.
-const readGift = cache(async (next: string | undefined) => {
-  const token = giftTokenFromNext(next);
-  if (!token) return null;
-  const preview = await apiGetGiftPreview(await createServerSupabase(), token, GIFT_PREVIEW_PAGE_TIMEOUT_MS);
-  if (!preview) return null;
-  const amount = moneyLabel(preview.amount_cents, preview.currency);
-  return {
-    line: giftLine(amount, preview.placeName, preview.claimed),
-    // The line's parts, for the page to say in the sign-in language
-    // (MESITA-5819); `line` stays English, the link card's.
-    amount,
-    placeName: preview.placeName,
-    // A claimed link says so (MESITA-4367).
-    claimed: preview.claimed,
-    // The link's card (MESITA-4363): the gift's token and its sender.
-    token,
-    senderName: preview.senderName,
-  };
-});
-
+// A friend's gift link keeps its card (SignPanel).
 export async function generateMetadata(
   { searchParams }: Params,
   parent: ResolvingMetadata,
 ): Promise<Metadata> {
-  const gift = await readGift((await searchParams).next);
-  if (!gift) return {};
-  const { openGraph, twitter } = await parent;
-  return giftMetadata(gift, { openGraph, twitter });
+  return signPanelMetadata(safeNextPath((await searchParams).next), parent);
 }
 
 export default async function SignPage({ searchParams }: Params) {
@@ -146,48 +110,13 @@ export default async function SignPage({ searchParams }: Params) {
     );
   }
 
-  // The phone step. Pay QR and gift links keep the lines they had on `/`.
-  const payPlaceId = payPlaceFromNext(next);
-  const payPlaceName = payPlaceId
-    ? await apiGetPayPlaceName(supabase, payPlaceId).catch(() => null)
-    : null;
-  const gift = payPlaceName ? null : await readGift(next ?? undefined);
-  const intent = signIntentFromNext(next);
-
+  // The ways in (SignPanel, MESITA-6046: `/` renders the same panel while
+  // ANONYMOUS_BROWSE is off).
   return (
-    <CoverAuthLayout
-      // IN THE SIGN-IN LANGUAGE (MESITA-5819): each line is a catalog key
-      // SignWords reads, the guest's language in the shell, else the
-      // browser's. "Pay" stays English (the glossary).
-      headline={
-        payPlaceName ? (
-          <SignWords k="signIn.payHeadline" values={{ place: payPlaceName }} />
-        ) : gift ? (
-          <SignWords k="signIn.gift.headline" />
-        ) : (
-          <SignWords k={intent.headlineKey} />
-        )
-      }
-      title={
-        payPlaceName ? (
-          <SignWords k="signIn.payTitle" values={{ place: payPlaceName }} />
-        ) : gift ? (
-          <SignWords
-            k={`signIn.gift.${gift.claimed ? "claimed" : "open"}${gift.placeName ? "" : "NoPlace"}`}
-            values={{ amount: gift.amount, place: gift.placeName ?? "" }}
-          />
-        ) : (
-          <SignWords k={intent.titleKey ?? "signIn.valueLine"} />
-        )
-      }
-      footer={<SignWords k="signIn.terms" />}
-    >
-      <SignOptions
-        redirectAfter={consumerAuthDestination(next ?? undefined)}
-        next={next}
-        oauthFailed={params.error === "oauth"}
-        appleOn={await appleSignInOn()}
-      />
-    </CoverAuthLayout>
+    <SignPanel
+      supabase={supabase}
+      next={next}
+      oauthFailed={params.error === "oauth"}
+    />
   );
 }
