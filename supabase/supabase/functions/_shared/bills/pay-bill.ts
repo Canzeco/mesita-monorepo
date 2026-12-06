@@ -524,8 +524,10 @@ export function endedOf(by: Exclude<EndBy, "guest">): { ended: "waiter" | "timer
 }
 
 /** The guest's Me › Notifications row for a ticket that ended unpaid: one
- *  per bill (the unique key). Words: a failed write is logged, never fails. */
-async function tellGuest(admin: SupabaseClient, b: BillRow, by: Exclude<EndBy, "guest">) {
+ *  per bill (the unique key). Words: a failed write is logged, never fails.
+ *  Exported for guest-bill.ts: pay_bill_accept ends an older expired bill
+ *  itself and answers its id (MESITA-6202). */
+export async function tellGuest(admin: SupabaseClient, b: BillRow, by: Exclude<EndBy, "guest">) {
   const places = await readWalletPlaces(admin, [b.place_id]);
   const place = places.ok ? places.places.get(b.place_id) : undefined;
   const { error } = await insertConsumerNotification(admin, {
