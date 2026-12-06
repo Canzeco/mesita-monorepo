@@ -322,6 +322,7 @@
       "searchPlaceholder": "Search a city, neighborhood or address",
       "pinHint": "Pan the map to place it exactly",
       "addHint": "Home, work — any spot on the map",
+      "addingHint": "Type an address above to save it",
       "listFull": "8 saved · remove one first",
       "removeTitle": "Remove {{name}}?",
       "removeBody": "It leaves your saved locations. You can add it again any time.",
@@ -610,6 +611,7 @@
       "instagramLater": "You can add it later in Me.",
       "pickOne": "Pick one to continue.",
       "pickYear": "Pick your year of birth.",
+      "notAHandle": "That isn't an Instagram username.",
       "unconfirmed": "We could not confirm this was saved. Try again.",
       "stepSpoken": "Step {{n}} of {{count}}"
     },

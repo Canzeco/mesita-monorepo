@@ -324,6 +324,7 @@
       "searchPlaceholder": "Busca una ciudad, colonia o dirección",
       "pinHint": "Mueve el mapa para colocarlo con precisión",
       "addHint": "Home, Work o cualquier punto del mapa",
+      "addingHint": "Escribe una dirección arriba para guardarla",
       "listFull": "8 guardados · borra uno primero",
       "removeTitle": "¿Quitar {{name}}?",
       "removeBody": "Sale de tus ubicaciones guardadas. Puedes agregarla de nuevo cuando quieras.",
@@ -614,6 +615,7 @@
       "instagramLater": "Puedes agregarlo después en Me.",
       "pickOne": "Elige una opción para continuar.",
       "pickYear": "Elige tu año de nacimiento.",
+      "notAHandle": "Eso no es un usuario de Instagram.",
       "unconfirmed": "No pudimos confirmar que se guardó. Inténtalo de nuevo.",
       "stepSpoken": "Paso {{n}} de {{count}}"
     },

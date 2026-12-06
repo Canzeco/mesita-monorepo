@@ -324,6 +324,7 @@
       "searchPlaceholder": "Busque uma cidade, bairro ou endereço",
       "pinHint": "Mova o mapa para posicionar com precisão",
       "addHint": "Home, Work ou qualquer ponto do mapa",
+      "addingHint": "Digite um endereço acima para salvá-lo",
       "listFull": "8 salvos · remova um primeiro",
       "removeTitle": "Remover {{name}}?",
       "removeBody": "Ele sai dos seus locais salvos. Você pode adicioná-lo de novo quando quiser.",
@@ -614,6 +615,7 @@
       "instagramLater": "Você pode adicionar depois em Me.",
       "pickOne": "Escolha uma opção para continuar.",
       "pickYear": "Escolha seu ano de nascimento.",
+      "notAHandle": "Isso não é um usuário do Instagram.",
       "unconfirmed": "Não foi possível confirmar que foi salvo. Tente novamente.",
       "stepSpoken": "Etapa {{n}} de {{count}}"
     },

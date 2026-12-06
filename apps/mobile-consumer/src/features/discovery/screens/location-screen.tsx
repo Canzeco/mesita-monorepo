@@ -1,6 +1,6 @@
 import * as Crypto from "expo-crypto";
 import * as Location from "expo-location";
-import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { Alert, AppState, Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { Icon, type IconName } from "@/components/icon";
@@ -9,7 +9,7 @@ import { Text } from "@/components/text";
 import { Window } from "@/components/window";
 import { useGate } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
-import { colors, maxFontSizeMultiplier, pressedStyle, radius, type } from "@/theme";
+import { colors, disabledOpacity, maxFontSizeMultiplier, pressedStyle, radius, type } from "@/theme";
 
 import type { SavedPin } from "../api";
 import { PinPicker } from "../components/pin-picker";
@@ -38,6 +38,7 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
   // web's PinPicker.
   const [pinMode, setPinMode] = useState(false);
   const [input, setInput] = useState("");
+  const field = useRef<ComponentRef<typeof TextInput>>(null);
   // Google bills Autocomplete per session: one token until a pick.
   const [sessionToken, setSessionToken] = useState(() => Crypto.randomUUID());
   // With no point yet the search leans on Distrito Tec, in Monterrey (the
@@ -51,6 +52,7 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
   const copy = useErrorCopy(failed);
 
   const done = (point: Point, name: string) => {
+    setAdding(false);
     choose({ ...point, name });
     onDone();
   };
@@ -98,7 +100,10 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
   const here = location?.name === HERE;
   const listFull = (pins.data?.length ?? 0) >= 8;
   return (
-    <Window title={pinMode ? undefined : "Location"} label="Location" onClose={onDone}>
+    <Window title={pinMode ? undefined : "Location"} label="Location" onClose={() => {
+      setAdding(false);
+      onDone();
+    }}>
       {pinMode ? (
         <PinPicker
           camera={location ?? DISTRITO_TEC}
@@ -113,6 +118,7 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
             <View style={styles.box}>
               <Icon strokeWidth={2.25} name="search" size={16} color={colors.muted} />
               <TextInput
+                ref={field}
                 accessibilityLabel="Search a location"
                 placeholder={t("home.location.searchPlaceholder")}
                 placeholderTextColor={colors.muted}
@@ -124,6 +130,11 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
                 style={styles.input}
               />
             </View>
+            {adding ? (
+              <Text role="caption" tone="muted" style={styles.adding} testID="adding-hint">
+                {t("home.location.addingHint")}
+              </Text>
+            ) : null}
           </View>
         ) : null}
         {input.trim().length >= 2 ? (
@@ -146,7 +157,8 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
                   // keystroke starts a new one.
                   onSettled: () => setSessionToken(Crypto.randomUUID()),
                   onSuccess: (point) => {
-                    if (!adding) return done(point, s.mainText);
+                    // A pick saves only while Add a location is on and the list has room.
+                    if (!adding || listFull) return done(point, s.mainText);
                     const pin = {
                       id: Crypto.randomUUID(),
                       lat: point.lat,
@@ -208,7 +220,13 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
                 icon="mark"
                 title="Add a location"
                 line={listFull ? t("home.location.listFull") : t("home.location.addHint")}
-                onPress={() => setAdding(true)}
+                disabled={listFull}
+                chosen={adding}
+                onPress={() => {
+                  // On: the search field takes the typing; a second tap turns it off.
+                  setAdding(!adding);
+                  if (!adding) field.current?.focus();
+                }}
                 testID="add-location"
               />
             ) : null}
@@ -248,6 +266,7 @@ type RowProps = {
   line: string | null;
   alert?: boolean;
   busy?: boolean;
+  disabled?: boolean;
   chosen?: boolean;
   onPress: () => void;
   testID?: string;
@@ -255,16 +274,16 @@ type RowProps = {
   trailing?: ReactNode;
 };
 
-function LocationRow({ icon, title, line, alert = false, busy = false, chosen = false, onPress, testID, trailing }: RowProps) {
+function LocationRow({ icon, title, line, alert = false, busy = false, disabled = false, chosen = false, onPress, testID, trailing }: RowProps) {
   const row = (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={[title, line].filter(Boolean).join(". ")}
-      accessibilityState={{ selected: chosen, busy }}
-      disabled={busy}
+      accessibilityState={{ selected: chosen, busy, disabled }}
+      disabled={busy || disabled}
       onPress={onPress}
       testID={testID}
-      style={({ pressed }) => [styles.row, trailing ? styles.rowBeside : null, pressed && pressedStyle]}
+      style={({ pressed }) => [styles.row, trailing ? styles.rowBeside : null, disabled && styles.off, pressed && pressedStyle]}
     >
       <View style={[styles.disc, chosen && styles.discOn]}>
         {busy ? <Spinner /> : <Icon strokeWidth={2.25} name={icon} size={16} color={chosen ? colors.onInk : colors.ink} />}
@@ -290,7 +309,9 @@ function LocationRow({ icon, title, line, alert = false, busy = false, chosen = 
 }
 
 const styles = StyleSheet.create({
-  search: { padding: 20 },
+  search: { padding: 20, gap: 8 },
+  adding: { paddingHorizontal: 4 },
+  off: { opacity: disabledOpacity },
   box: {
     height: 44,
     flexDirection: "row",

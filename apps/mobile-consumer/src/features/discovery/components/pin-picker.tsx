@@ -11,6 +11,7 @@ import { Text } from "@/components/text";
 import { colors, maxFontSizeMultiplier, radius, searchMapStyle, shadow, space } from "@/theme";
 
 import type { SavedPin } from "../api";
+import { findDevice } from "../device";
 import { START_ZOOM, type Region } from "../search-map";
 import type { Point } from "../model";
 import { useReverseGeocodePin, useSavePin } from "../queries";
@@ -53,7 +54,7 @@ export function PinPicker({
     try {
       const { granted } = await Location.requestForegroundPermissionsAsync();
       if (!granted) return;
-      const { coords } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const { coords } = await findDevice();
       mapRef.current?.animateToRegion({ latitude: coords.latitude, longitude: coords.longitude, latitudeDelta: 0.01, longitudeDelta: 0.01 }, 300);
     } catch {
       // No fix: the pin stays where it is.

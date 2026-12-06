@@ -73,7 +73,8 @@ const TWIN_FOLDER: Record<(typeof TWINS)[number], string> = {
 // lib/ticket-catalog.ts: every ticket's status word and colour (MESITA-5580).
 // lib/limit-reopen.ts: when buying opens again after daily_limit (MESITA-5896).
 // lib/likes.ts: Home's likes line, "Ana and 7,012 others like this" (MESITA-5910).
-export const MOBILE_MODULES = ["lib/anonymous-gate.ts", "lib/credits-help.ts", "lib/home-seen.ts", "lib/likes.ts", "lib/limit-reopen.ts", "lib/offers.ts", "lib/place-price.ts", "lib/reserve-times.ts", "lib/review-date.ts", "lib/ticket-catalog.ts", "place-to-detail.ts", "premier.ts"] as const;
+// lib/instagram-handle.ts: onboarding's Instagram username check (MESITA-5985).
+export const MOBILE_MODULES = ["lib/anonymous-gate.ts", "lib/credits-help.ts", "lib/home-seen.ts", "lib/instagram-handle.ts", "lib/likes.ts", "lib/limit-reopen.ts", "lib/offers.ts", "lib/place-price.ts", "lib/reserve-times.ts", "lib/review-date.ts", "lib/ticket-catalog.ts", "place-to-detail.ts", "premier.ts"] as const;
 
 /** Package modules the Edge Functions run too: each one's source under
  *  PACKAGE_DIR and its copy under SOURCE_DIR. Such a module imports nothing:

@@ -6,7 +6,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { Pressable, RefreshControl, Share, StyleSheet, View } from "react-native";
+import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
@@ -26,6 +26,7 @@ import {
 import { HomeHeader } from "../components/home-header";
 import { LensBar } from "../components/lens-bar";
 import { AddPlaceRow } from "../components/add-place-row";
+import { Gap } from "../components/list-gap";
 import { PlaceCard } from "../components/place-card";
 import {
   homeChips,
@@ -36,13 +37,12 @@ import {
   type Lens,
 } from "../families";
 import { useActiveLocation } from "../location-context";
-import { PAGE, roundAt, shareUrl, type CatalogPlace, type Point } from "../model";
+import { useSharePlace } from "../share-place";
+import { PAGE, roundAt, type CatalogPlace, type Point } from "../model";
 import type { CatalogRank } from "../api";
 import {
   useCatalog,
-  useRecordShare,
   useSaved,
-  useShareCode,
   useToggleSaved,
 } from "../queries";
 import { useT } from "@/lib/i18n/useT";
@@ -86,7 +86,7 @@ export function HomeScreen(nav: Nav) {
     useActiveLocation();
   // An account mid-onboarding browses as anonymous (MESITA-5522); only a
   // guest with no account at all is welcomed.
-  const { member, signedIn } = useGate();
+  const { signedIn } = useGate();
   const onSocial = lens === "social";
   // The lens times the family (MESITA-5176); Social asks nothing.
   const question = questionOf(rankLens, chip);
@@ -95,8 +95,7 @@ export function HomeScreen(nav: Nav) {
   const toggle = useToggleSaved();
   const [drop, setDrop] = useState<CatalogPlace | null>(null);
   const [generate, setGenerate] = useState<GenerateTarget | null>(null);
-  const recordShare = useRecordShare();
-  const shareCode = useShareCode();
+  const share = useSharePlace();
   const requireAccount = useRequireAccount();
   const { onWelcome } = nav;
 
@@ -120,15 +119,6 @@ export function HomeScreen(nav: Nav) {
 
   const savedIds = saved.data?.ids;
   const isSaved = (id: string) => savedIds?.includes(id) ?? false;
-
-  const share = async (place: CatalogPlace) => {
-    const url = shareUrl(place, shareCode);
-    const done = await Share.share({ message: `${place.name}\n${url}` }).catch(
-      () => null,
-    );
-    if (member && done?.action === Share.sharedAction)
-      recordShare.mutate(place.id);
-  };
 
   return (
     <>
@@ -462,11 +452,6 @@ function RefreshFailed() {
   );
 }
 
-/** One 8 pt step between rows (the web's ROW_LIST gap-2). */
-function Gap() {
-  return <View style={styles.gap} />;
-}
-
 /** The next batch's room (MESITA-5289) with the web's ring in it (MESITA-5351). */
 function Sentinel() {
   const t = useT();
@@ -552,7 +537,6 @@ const styles = StyleSheet.create({
   list: { padding: 8 },
   // The reload's ring over the old cards (MESITA-5351), the web's 64 band.
   reloading: { height: 64, alignItems: "center", justifyContent: "center" },
-  gap: { height: 8 },
   addRow: { marginTop: 8 },
   refreshFailed: {
     ...text.body,

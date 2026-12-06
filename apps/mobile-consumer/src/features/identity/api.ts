@@ -34,22 +34,6 @@ export async function saveSocialLevel(level: "private" | "public" | "instagram")
   return answer.consumer;
 }
 
-/** Names only. Sex and year stay as the profile already has them. */
-export async function saveNames(firstName: string, lastName: string, sex: string | null, birthYear: number | null): Promise<Profile> {
-  const answer = await callEdge(
-    "consumer-profile-update",
-    {
-      first_name: firstName.trim(),
-      last_name: lastName.trim(),
-      ...(sex ? { sex } : {}),
-      ...(birthYear ? { birth_year: birthYear } : {}),
-    },
-    z.object({ consumer: consumerSchema }),
-    { mutation: true },
-  );
-  return answer.consumer;
-}
-
 /** Sign-up's Instagram step (MESITA-5222): the handle, saved unverified,
  *  whether it shows in Social, and the photo yes (MESITA-5233). The server
  *  keeps a minor's hidden and their yes false. Throws when the handle saved

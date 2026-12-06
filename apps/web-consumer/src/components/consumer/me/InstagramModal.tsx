@@ -28,7 +28,7 @@ import {
   type InstagramChannel,
   type InstagramDmClaim,
 } from "@/lib/api/profile";
-import { normalizeInstagramHandle } from "@/lib/instagram-handle";
+import { normalizeInstagramHandle } from "@mesita/place-profile/lib/instagram-handle";
 import { SHEET_BODY_CLASS, SHEET_CANCEL_BUTTON_CLASS, SHEET_TITLE_CLASS } from "@/lib/ui-classes";
 import { LocalDialog } from "@/components/consumer/overlay/LocalOverlay";
 import { href } from "@/lib/routes/href";
