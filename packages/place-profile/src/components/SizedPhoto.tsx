@@ -2,12 +2,14 @@
 
 import { useState, type ImgHTMLAttributes } from "react";
 import Image, { type ImageProps } from "next/image";
+import { canOptimizeImage } from "../image-hosts";
 import { photoUrl, type PhotoSize } from "../photo-url";
 
 // A stored photo drawn at its saved size (MESITA-2966). The size is already
 // small WebP, so next/image does not resize it again (unoptimized). A size
 // that is missing (an upload seconds old, a failed render) falls back to the
-// original once.
+// original once. A host the optimiser does not serve (image-hosts.ts) draws
+// unoptimized too (MESITA-5973).
 
 function useSized(src: string, size: PhotoSize) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
@@ -36,7 +38,7 @@ export function SizedImage({
       {...rest}
       alt={alt}
       src={photo.url}
-      unoptimized={photo.sized || unoptimized}
+      unoptimized={photo.sized || unoptimized || !canOptimizeImage(photo.url)}
       onError={(e) => {
         photo.fail();
         onError?.(e);
