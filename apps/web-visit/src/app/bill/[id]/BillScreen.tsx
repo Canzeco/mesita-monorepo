@@ -34,7 +34,8 @@ import { UserIcon, XIcon } from "@/components/icons";
 // same 5 s read alone (MESITA-5824 took out the 200 ms and 1 s poll).
 //
 // The tip is never picked for the guest: None until the waiter asks. The
-// waiter never reads the guest's name or balance. Every peso is the server's.
+// waiter sees the guest's first name and photo, never the balance. Every peso
+// is the server's.
 //
 // WORDS (MESITA-5845): explanations read from the catalogs in the waiter's
 // language; buttons, the step bar and the statuses (Paid, Ready, Waiting,
