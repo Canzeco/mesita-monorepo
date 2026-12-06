@@ -3,7 +3,6 @@ import type { PlaceHit, SuggestHit } from "@/app/(app)/manage-multiple/actions";
 import type { PlaceLite } from "@/lib/places-types";
 import {
   catalogueList,
-  enrichmentMark,
   mergeFindResults,
   type FindInputs,
   type TextSearchResult,
@@ -98,9 +97,9 @@ describe("mergeFindResults", () => {
     expect(rows[2].placeHit).toBeNull();
   });
 
-  it("takes the address and rating from Text Search when it has them", () => {
+  it("takes the address from Text Search when it has it", () => {
     const { rows } = mergeFindResults(inputs());
-    expect(rows[1]).toMatchObject({ address: "Parque 455", rating: 4.7, reviews: 266 });
+    expect(rows[1]).toMatchObject({ address: "Parque 455" });
   });
 
   it("finds a held place's id in the whole catalogue when no Google source named it", () => {
@@ -166,21 +165,6 @@ describe("mergeFindResults", () => {
     expect(r.notes.map((n) => n.text)).toContainEqual(
       "Showing 1 of 500. The rest are past the catalogue ceiling.",
     );
-  });
-
-  it("reads an Enrichment cell off the function map, including a failed call", () => {
-    const place = hit({
-      enrich_functions: {
-        details: { state: "completed", at: null, detail: null },
-        serp: { state: "failed", at: null, detail: null },
-        semantic: { state: "completed", at: null, detail: null },
-      },
-    });
-    expect(enrichmentMark(place, "details")).toBe("yes");
-    expect(enrichmentMark(place, "serp")).toBe("fail");
-    expect(enrichmentMark(place, "links")).toBe("no");
-    expect(enrichmentMark(place, "embedding")).toBe("yes");
-    expect(enrichmentMark(hit({}), "details")).toBe("unknown");
   });
 
   it("is empty when every source is empty", () => {

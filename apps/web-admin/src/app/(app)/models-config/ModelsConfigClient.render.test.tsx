@@ -76,8 +76,9 @@ describe("Models page (MESITA-2126)", () => {
     const failed = render({ initialConfig: null, initialEnricher: null, loadError: "EF down" });
     expect(failed).toContain("EF down");
     expect(failed).toContain("unavailable");
-    expect(failed).not.toContain("gpt-4o");
+    expect(failed).not.toContain("gpt-6-luna");
     expect(failed).not.toContain("text-embedding");
+    expect(failed).not.toContain("<select");
     expect(radiosIn(failed)).toBe(0);
   });
 });

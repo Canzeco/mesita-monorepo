@@ -1,10 +1,5 @@
 import type { PlaceHit, SuggestHit } from "@/app/(app)/manage-multiple/actions";
 import type { PlaceLite } from "@/lib/places-types";
-import {
-  CRENUP_STEPS,
-  stepEnriches,
-  type CrenupStepKey,
-} from "@/lib/state-vocabulary";
 
 // Single Place › Find draws ONE table for a name (MESITA-2124): every place
 // either Google source returned, once, with a column per source saying
@@ -19,14 +14,15 @@ import {
 export type FindSource = "autocomplete" | "text";
 
 /** What a word search shows. The catalogue is the empty list, not a search.
- *  Autocomplete is not a column. Google is the deep search. `long` is what
- *  a screen reader says. */
+ *  Autocomplete is not a column, so the one rank column names the source it
+ *  reads: a row Autocomplete alone found shows a dash there, never "not
+ *  found by Google". `long` is what a screen reader says. */
 export const WORD_RANK_COLUMNS: readonly {
   key: "text";
   label: string;
   short: string;
   long: string;
-}[] = [{ key: "text", label: "Google", short: "Google", long: "Google" }];
+}[] = [{ key: "text", label: "Text Search", short: "Text", long: "Google Text Search" }];
 
 /** The sources a name merges. The table draws WORD_RANK_COLUMNS. */
 export const FIND_SOURCES: readonly {
@@ -44,25 +40,6 @@ const TIE_ORDER: readonly FindSource[] = ["text", "autocomplete"];
 
 /** Rows per page (MESITA-2335: 50, Previous · Next). */
 export const FIND_PAGE_ROWS = 50;
-
-/** Enrichment Steps columns: the Enrich pass, 1–8. Seed stays off. */
-export const ENRICHMENT_COLUMNS = CRENUP_STEPS.filter((step) =>
-  stepEnriches(step.flows),
-);
-
-/** What one Enrichment Steps cell says. `unknown` is a payload with no
- *  function map — never a confident no. */
-export type EnrichmentMark = "yes" | "no" | "fail" | "unknown";
-
-export function enrichmentMark(hit: PlaceHit, key: CrenupStepKey): EnrichmentMark {
-  const map = hit.enrich_functions;
-  if (map == null) return "unknown";
-  const state =
-    map[key]?.state ?? (key === "embedding" ? map.semantic?.state : undefined);
-  if (state === "completed") return "yes";
-  if (state === "failed") return "fail";
-  return "no";
-}
 
 export type SourceResult<T> = { status: "ok"; data: T } | { status: "error"; error: string };
 
@@ -96,11 +73,9 @@ export type FindRow = {
   held: boolean;
   name: string;
   address: string;
-  rating: number | null;
-  reviews: number | null;
-  /** Catalogue row when Mesita knows this place — drives the Profile and
-   *  Enrichment columns. Null when Google-only or held only per Text Search's
-   *  join without a catalogue row. */
+  /** Catalogue row when Mesita knows this place — drives the state columns.
+   *  Null when Google-only or held only per Text Search's join without a
+   *  catalogue row. */
   placeHit: PlaceHit | null;
   /** 1-based position in each source; null = that source missed it. */
   ranks: Record<FindSource, number | null>;
@@ -155,8 +130,6 @@ export function catalogueList(places: readonly PlaceHit[], total: number): FindR
         held: true,
         name: hit.name.trim() || "Unnamed place",
         address: hit.address ?? "",
-        rating: hit.google_stars_overall,
-        reviews: hit.google_review_count,
         placeHit: hit,
         ranks: { autocomplete: null, text: null },
       };
@@ -280,8 +253,6 @@ function toRow(
       record?.address ||
       d.autocomplete?.secondaryText ||
       "",
-    rating: d.text?.rating ?? null,
-    reviews: d.text?.userRatingCount ?? null,
     placeHit: record,
     ranks: d.ranks,
   };
@@ -309,10 +280,4 @@ function floorsLabel(minRating: number, minUserRatingCount: number): string {
   if (minRating > 0) parts.push(`rating ≥ ${minRating}`);
   if (minUserRatingCount > 0) parts.push(`reviews ≥ ${minUserRatingCount.toLocaleString()}`);
   return parts.join(", ");
-}
-
-/** "4.7 · 266 reviews", or null without a rating. */
-export function ratingLabel(row: Pick<FindRow, "rating" | "reviews">): string | null {
-  if (row.rating == null) return null;
-  return `${row.rating.toFixed(1)} · ${(row.reviews ?? 0).toLocaleString()} reviews`;
 }
