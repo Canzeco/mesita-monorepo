@@ -188,7 +188,9 @@ export async function verifyElevenSignature(
   if (!parsed.v0.some((got) => timingSafeEqual(got, want))) {
     return { ok: false, code: "bad_signature" };
   }
-  if (nowSec - parsed.t > toleranceSec) {
+  // Absolute: a signature stamped in the future never expires otherwise. A
+  // small skew either way is allowed by the same tolerance.
+  if (Math.abs(nowSec - parsed.t) > toleranceSec) {
     return { ok: false, code: "stale_event" };
   }
   return { ok: true };
@@ -626,7 +628,9 @@ function decideLeg(
       ? "not booked"
       : "counter-offer";
     const n = num(t.callback_attempts) + 1;
-    if (r.answered) {
+    // A voicemail or a menu that picked up did not reach the guest: it goes
+    // down the no-answer ladder below, not to "guest notified".
+    if (r.answered && !r.voicemail && r.machineReported !== true && r.machine !== true) {
       return {
         patch: {
           callback_attempts: n,

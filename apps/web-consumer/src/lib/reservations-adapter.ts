@@ -146,6 +146,23 @@ function formatReservationWhen(
   return `${weekday} ${monthDay} · ${time}`;
 }
 
+/** Twin of timeFromProse in supabase/functions/_shared/reservations/
+ *  reservation-alternatives.ts: an am/pm suffix is read, 24 h otherwise. */
+function timeFromProse(item: string): string | null {
+  const m = /\b(\d{1,2}):([0-5]\d)\b(\s*([ap])\.?\s?m\b\.?)?/i.exec(item);
+  if (!m) return null;
+  let h = Number(m[1]);
+  const mer = m[4]?.toLowerCase();
+  if (mer) {
+    if (h < 1 || h > 12) return null;
+    if (mer === "p" && h < 12) h += 12;
+    if (mer === "a" && h === 12) h = 0;
+  } else if (h > 23) {
+    return null;
+  }
+  return `${String(h).padStart(2, "0")}:${m[2]}`;
+}
+
 function normalizeClientAlternatives(
   raw: EFReservationRow["alternatives"],
 ): ReservationItem["alternatives"] {
@@ -153,10 +170,10 @@ function normalizeClientAlternatives(
   const out: NonNullable<ReservationItem["alternatives"]> = [];
   for (const item of raw.slice(0, 8)) {
     if (typeof item === "string") {
-      const t = /\b([01]?\d|2[0-3]):([0-5]\d)\b/.exec(item);
+      const t = timeFromProse(item);
       out.push(
         t
-          ? { time: `${t[1].padStart(2, "0")}:${t[2]}`, note: item.trim() }
+          ? { time: t, note: item.trim() }
           : { time: "", note: item.trim() },
       );
       continue;
