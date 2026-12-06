@@ -10,7 +10,7 @@ import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readWalletPlaces } from "../wallet/wallet.ts";
 import { readPayBillGrace } from "../wallet/money-config.ts";
 import { limitHitSince, limitSubjectId } from "../core/limits.ts";
-import { awayBill, type BillRow, billRefusal, billState, endTicket, guestBillView, hashPayCode, liveBillTopic, mintPayCode, readBill, readGuestActiveBill, readTyping, seeBill } from "./pay-bill.ts";
+import { awayBill, type BillRow, billRefusal, billState, endTicket, guestBillView, hashPayCode, liveBillTopic, mintPayCode, readBill, readGuestActiveBill, readTyping, seeBill, tellGuest } from "./pay-bill.ts";
 import { tellPlace } from "../business/place-live.ts";
 import { runInBackground } from "../core/background.ts";
 import { billPaidBy, sendBillPaidPush } from "./bill-paid-push.ts";
@@ -47,6 +47,10 @@ export async function answerBill(
       p_not_mine: action === "not_mine",
     });
   }
+  // MESITA-6202: an accept ends the guest's older expired bill under its lock;
+  // that ending owes the guest the same ticket_ended notice endTicket writes,
+  // whether or not the accept itself went through (too_many_open ends them too).
+  if (action === "accept") await tellEnded(admin, r.ended_ids);
   console.log("[consumer-bill-answer]", JSON.stringify({ action, bill_id: billId, outcome: r.ok === true ? r.outcome : r.code }));
   if (r.ok !== true) {
     const refusal = billRefusal(r);
@@ -64,6 +68,24 @@ export async function answerBill(
   // guest's bill_paid row, and its push goes after the answer.
   if (action === "accept" && billPaidBy(r)) runInBackground(sendBillPaidPush(admin, billId));
   return json({ ok: true, outcome: r.outcome, attempt_id: r.attempt_id ?? null, tab_id: r.tab_id ?? null, status: r.status ?? null });
+}
+
+/** The notice and the place's live read for each older bill pay_bill_accept
+ *  ended as the timer. Best-effort like endTicket's own: a failure is logged
+ *  and never fails the answer, which already moved money. */
+async function tellEnded(admin: SupabaseClient, ids: unknown): Promise<void> {
+  if (!Array.isArray(ids)) return;
+  for (const id of ids) {
+    if (!isUuid(id)) continue;
+    try {
+      const bill = await readBill(admin, id);
+      if (!bill) continue;
+      await tellGuest(admin, bill, "timer");
+      await tellPlace(admin, "bill", bill.id, bill.place_id);
+    } catch (e) {
+      console.error(`[consumer-bill-answer] ended bill ${id}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
 }
 
 /** Whether the guest's answer changed the bill the place sees: a fresh
