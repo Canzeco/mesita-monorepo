@@ -138,9 +138,6 @@ export type ActivityRow = {
    *  year never leaves the server. Absent elsewhere. */
   birth_year?: number | null;
   sex?: string | null;
-  /** place_activity_feed only (MESITA-2853): where the event happened. */
-  lat?: number | null;
-  lng?: number | null;
   total?: number | string | null;
 };
 
@@ -237,18 +234,6 @@ export function feedEvents(
         }]
         : []
     );
-}
-
-/** Where an event happened (MESITA-2853), as track-activity stores it: a device fix, or null when either
- *  half is missing or out of range. */
-export function eventPoint(
-  lat: unknown,
-  lng: unknown,
-): { lat: number; lng: number } | null {
-  if (typeof lat !== "number" || typeof lng !== "number") return null;
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
-  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
-  return { lat, lng };
 }
 
 /** Near you (MESITA-2532: "uner you radious or near you"): inside the

@@ -78,11 +78,17 @@ export async function readRecentLikers(
   admin: RpcClient,
   placeIds: string[],
   log: Record<string, unknown> = {},
+  /** A signed-in viewer: a member they blocked, or who blocked them, is no face (MESITA-6190). */
+  viewerId: string | null = null,
 ): Promise<Map<string, PlaceLikes> | null> {
   const ids = [...new Set(placeIds)].slice(0, 100);
   if (ids.length === 0) return new Map();
   try {
-    const { data, error } = await admin.rpc("place_recent_likers", { p_place_ids: ids, p_limit: LIKE_FACES });
+    const { data, error } = await admin.rpc("place_recent_likers", {
+      p_place_ids: ids,
+      p_limit: LIKE_FACES,
+      ...(viewerId ? { p_viewer: viewerId } : {}),
+    });
     if (error) throw new Error(error.message);
     return likesByPlace((data ?? []) as LikerRow[]);
   } catch (err) {

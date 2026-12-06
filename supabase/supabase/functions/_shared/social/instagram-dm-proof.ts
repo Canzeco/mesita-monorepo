@@ -180,10 +180,10 @@ export async function receiveDms(
   }
   const { data: stored, error: tokenErr } = await admin
     .from("meta_instagram_token")
-    .select("access_token")
+    .select("access_token, expires_at")
     .maybeSingle();
   if (tokenErr) console.error("ig_token_read_failed", tokenErr.message);
-  const live = { ...cfg, accessToken: pickAccessToken(stored?.access_token, cfg.accessToken) };
+  const live = { ...cfg, accessToken: pickAccessToken(stored?.access_token, cfg.accessToken, stored?.expires_at) };
 
   let body: unknown = null;
   try {
