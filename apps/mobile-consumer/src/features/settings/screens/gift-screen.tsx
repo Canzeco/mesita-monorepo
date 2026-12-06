@@ -83,7 +83,6 @@ function Body({ gift, step, now }: { gift: Gift; step: number; now: number }) {
   );
 }
 
-/** Send, Receive, and Receipt. Taking a gift back stays on the web. */
 // Catalog keys (MESITA-5833), the web's pay.giftRefusal.
 const REFUSAL: Record<string, string> = {
   claimed: "pay.giftRefusal.claimed",
@@ -91,6 +90,7 @@ const REFUSAL: Record<string, string> = {
   gone: "pay.giftRefusal.gone",
 };
 
+/** One gift ticket: Send, Receive and Receipt, and taking a sent gift back. */
 export function GiftScreen({ id }: { id: string }) {
   const t = useT();
   const router = useRouter();

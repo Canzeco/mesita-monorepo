@@ -17,9 +17,9 @@ import { PlacePhoto } from "./photo";
  *  PlaceList): the search, then a white card per place on a grey ground
  *  (MESITA-5249, the web's): the photo, the name and the guest's credits; on
  *  Buy Credits the four rates and one Buy Credits button, on Pay Bill a big
- *  Pay with Buy Credits at its left. Buying stays on the web, so a green
- *  button opens the place; the blue one opens the QR for it. Grey boxes in
- *  a bordered card before (MESITA-5200..5247). */
+ *  Pay with Buy Credits at its left. The green button opens the place,
+ *  where Buy Credits checks out in the app; the blue one opens the QR for
+ *  it. Grey boxes in a bordered card before (MESITA-5200..5247). */
 export function PlacesSheet({
   door,
   open,
@@ -76,6 +76,7 @@ export function PlacesSheet({
         value={query}
         onChangeText={setQuery}
         placeholder={t("pay.pick.searchPlace")}
+        accessibilityLabel={t("pay.pick.searchPlace")}
         placeholderTextColor={colors.muted}
         style={styles.search}
         autoCorrect={false}
