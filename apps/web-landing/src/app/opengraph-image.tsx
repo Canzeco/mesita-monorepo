@@ -3,7 +3,7 @@ import { ImageResponse } from "next/og";
 // The share card, drawn at build time so it says what the page says. It
 // replaced a San Francisco photo when the launch city became Monterrey
 // (MESITA-3106).
-export const alt = "Mesita — where are we going? going out.";
+export const alt = "Mesita, the app for going out: find a place, book a table, pay ahead.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
