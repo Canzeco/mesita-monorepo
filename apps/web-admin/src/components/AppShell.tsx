@@ -15,12 +15,26 @@ type AppShellProps = {
 // mobile/tablet (< lg) collapses it into a slide-in drawer triggered from a
 // topbar hamburger. Drawer closes on link navigation (onNavigate passed
 // to Sidebar), backdrop click, the close button, or Esc. Below lg the closed
-// drawer is `inert`, so Tab skips it; opening moves focus in, closing returns
-// it to the hamburger.
+// drawer is `inert`, so Tab skips it; the open drawer is a modal dialog and
+// the main column behind it is `inert`, so Tab cannot leave it. Opening moves
+// focus in, closing returns it to the hamburger. Widening to lg closes it, so
+// the drawer (hidden at lg) can never leave the page inert.
 export function AppShell({ children }: AppShellProps) {
   const [open, setOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const hamburgerRef = useRef<HTMLButtonElement>(null);
+
+  // `lg` is Tailwind's default 64rem.
+  useEffect(() => {
+    if (!open) return;
+    const lg = window.matchMedia("(min-width: 64rem)");
+    const onChange = () => {
+      if (lg.matches) setOpen(false);
+    };
+    onChange();
+    lg.addEventListener("change", onChange);
+    return () => lg.removeEventListener("change", onChange);
+  }, [open]);
 
   // Lock body scroll while drawer is open, and close on Esc.
   useEffect(() => {
@@ -87,6 +101,7 @@ export function AppShell({ children }: AppShellProps) {
             (open ? "translate-x-0" : "-translate-x-full")
           }
           role="dialog"
+          aria-modal="true"
           aria-label="Admin navigation"
         >
           <Sidebar onNavigate={close} />
@@ -107,7 +122,7 @@ export function AppShell({ children }: AppShellProps) {
         </div>
       </div>
 
-      <div className="flex min-w-0 min-h-0 flex-1 flex-col">
+      <div className="flex min-w-0 min-h-0 flex-1 flex-col" inert={open}>
         {/* Mobile / tablet topbar — hidden lg+ */}
         <header className="border-border bg-card/95 supports-[backdrop-filter]:bg-card/75 sticky top-0 z-30 flex shrink-0 items-center gap-3 border-b px-4 py-2.5 backdrop-blur lg:hidden">
           <Button
