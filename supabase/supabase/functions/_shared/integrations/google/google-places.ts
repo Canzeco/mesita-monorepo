@@ -89,13 +89,19 @@ export type LocationAnchorResult =
   | { ok: true; anchor: LocationAnchor }
   | { ok: false; reason: "not_found" | "upstream" };
 
+// The pick closes the Autocomplete session (MESITA-6225): Google bills a
+// session once, as Autocomplete requests plus the Details call that carries
+// the same `sessionToken`. Without it every keystroke and the pick bill apart.
 export async function fetchLocationAnchor(
   placeId: string,
   apiKey: string,
+  sessionToken?: string,
 ): Promise<LocationAnchorResult> {
   try {
+    const token = typeof sessionToken === "string" ? sessionToken.trim() : "";
+    const query = token ? `?sessionToken=${encodeURIComponent(token)}` : "";
     const r = await googleFetch(
-      `${GOOGLE_PLACES_DETAILS_BASE}/${encodeURIComponent(placeId)}`,
+      `${GOOGLE_PLACES_DETAILS_BASE}/${encodeURIComponent(placeId)}${query}`,
       { apiKey, fieldMask: "location,viewport" },
     );
     if (!r.ok) {
