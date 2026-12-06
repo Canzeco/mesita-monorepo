@@ -7,6 +7,7 @@ import type { TicketStatus } from "@/components/status-box";
 import { catalogStatus, statusFrom, type CatalogTicketStatus } from "@/lib/ticket-status";
 import { giftTicketStatus, visitTicketStatus, voucherTicketStatus } from "@/generated/shared/lib/ticket-catalog";
 import { consumerSchema, type Profile } from "@/features/auth";
+import { cardExpired } from "@/lib/card";
 import { callEdge } from "@/lib/edge";
 import type { AppLanguage } from "@/lib/i18n/language";
 
@@ -210,7 +211,7 @@ export function listCards(signal?: AbortSignal): Promise<{ cards: SavedCard[]; t
       last4: card.last4,
       exp: card.exp_month && card.exp_year ? `${String(card.exp_month).padStart(2, "0")}/${String(card.exp_year % 100).padStart(2, "0")}` : "",
       inUse: card.in_use,
-      expired: card.exp_month > 0 && card.exp_year > 0 && new Date(card.exp_year, card.exp_month, 0).getTime() < Date.now(),
+      expired: cardExpired(card),
     })),
   }));
 }

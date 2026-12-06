@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ScrollView, StyleSheet } from "react-native";
-import { CardField, confirmSetupIntent, initStripe, type CardFieldInput } from "@stripe/stripe-react-native";
+import { CardField, confirmSetupIntent, type CardFieldInput } from "@stripe/stripe-react-native";
 
 import { Button } from "@/components/button";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
+import { startStripe } from "@/lib/stripe";
 import { colors, radius, space } from "@/theme";
 
 import { CARD_REFUSAL, startCardSetup } from "../hub";
@@ -40,7 +41,7 @@ export function AddCardScreen({ onSaved }: { onSaved: (paymentMethodId: string) 
       try {
         const setup = await startCardSetup();
         if (cancelled) return;
-        await initStripe({ publishableKey: setup.publishableKey });
+        await startStripe({ publishableKey: setup.publishableKey });
         if (cancelled) return;
         clientSecret.current = setup.clientSecret;
         setPhase({ kind: "ready" });
