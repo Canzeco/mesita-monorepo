@@ -35,6 +35,7 @@ import {
   reservationStatus,
   type ReservationStatusKey,
 } from "@/lib/reservation-status";
+import { useLocale } from "@/i18n/useT";
 import { whenLine } from "@/lib/reservation-when";
 import { useLiveEvent, type LiveEvent } from "@/lib/realtime/use-live-event";
 import { invalidateCached } from "@/lib/screen-cache";
@@ -114,6 +115,7 @@ export type LiveTable = {
 
 export function useLiveReservations(): ReadonlyMap<string, LiveTable> {
   const supabase = useBrowserSupabase();
+  const locale = useLocale();
   const signedIn = useViewer() !== "anonymous";
   // Live: the tab's one listener drops this list (ReservationEventsProvider).
   const { data } = useCachedQuery(
@@ -129,19 +131,13 @@ export function useLiveReservations(): ReadonlyMap<string, LiveTable> {
     for (const row of data ?? []) {
       const placeId = row.place?.id;
       if (!placeId || byPlace.has(placeId)) continue;
-      // "Thu 19 Nov · 20:00" → "Thu 19 · 20:00": half a phone card is narrow.
-      const [day = "", time = ""] = whenLine(
-        row.reserved_at,
-        row.place?.timezone || null,
-      ).split(" · ");
-      const short = day.split(" ").slice(0, 2).join(" ");
       const status = reservationStatus(row);
       byPlace.set(placeId, {
-        when: time ? `${short} · ${time}` : short,
+        when: whenLine(row.reserved_at, row.place?.timezone || null, locale),
         status: status.key,
         label: status.label,
       });
     }
     return byPlace;
-  }, [data]);
+  }, [data, locale]);
 }
