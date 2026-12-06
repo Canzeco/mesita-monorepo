@@ -208,6 +208,7 @@ export function MoneyIssuesCard({ initial, loadError }: { initial: MoneyIssues |
         {loadError ? <Notice>{`Couldn't load money issues: ${loadError}`}</Notice> : null}
         {done ? <Notice tone="success">{done}</Notice> : null}
         {stale ? <Notice tone="warning">{stale}</Notice> : null}
+        {data?.capped ? <Notice tone="warning">More open money issues exist than are listed here: fix these and reload to see the rest.</Notice> : null}
 
         <Part icon={<WarningIcon aria-hidden />} title="Nightly money check" subtitle="Runs every night at 3:00 Monterrey time. A finding stays here until a later check no longer sees it, or you mark it resolved.">
           {failedChecks.map((c) => (

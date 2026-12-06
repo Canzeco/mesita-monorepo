@@ -35,6 +35,10 @@ export type ApifyUsage = {
     limitUsd: number | null;
     daily: { date: string; spendUsd: number }[];
   };
+  /** Why the month's spend or limit is missing (a failed Apify read), or null. */
+  monthError: string | null;
+  /** Scrapers whose Apify actor id did not resolve: their runs are not counted. */
+  unresolvedScrapers: string[];
   scrapers: ApifyScraper[];
   other: { runs: number; spendUsd: number };
 };
@@ -67,6 +71,8 @@ export function coerceApifyUsage(raw: unknown): ApifyUsage {
         })
         : [],
     },
+    monthError: s(r.monthError),
+    unresolvedScrapers: Array.isArray(r.unresolvedScrapers) ? r.unresolvedScrapers.filter((k): k is string => typeof k === "string") : [],
     scrapers: Array.isArray(r.scrapers)
       ? r.scrapers.flatMap((x) => {
         const row = obj(x);
