@@ -10,6 +10,7 @@
 //                 (MESITA-5580): Sent · Received · Taken back. The gift has
 //                 no words of its own any more.
 
+import { timeOfDay } from "@mesita/place-profile/lib/money";
 import { giftTicketStatus } from "@mesita/place-profile/lib/ticket-catalog";
 
 import type { GiftTicket, Wallet, WalletEntry } from "./api/wallet";
@@ -28,8 +29,7 @@ export const GIFT_STEP_KEYS = ["tickets.gift.stepSend", "tickets.gift.stepReceiv
 export { dateTag };
 
 /** A gift's date in the screen's language (MESITA-5951): "Sat, Dec 5",
- *  "sáb, 5 dic", "sáb., 5 de dez.", then the time in the same tag ("7:30 PM",
- *  "19:30"), as the phone's twin reads it. Empty for no date or one that does not parse, never "Invalid
+ *  "sáb, 5 dic", "sáb., 5 de dez.", then the 24-hour time ("19:30"), as the phone's twin reads it. Empty for no date or one that does not parse, never "Invalid
  *  Date · NaN:NaN" (MESITA-5954), as the phone's twin. */
 export function giftWhen(iso: string, lng: string | null | undefined): string {
   if (!iso) return "";
@@ -37,7 +37,7 @@ export function giftWhen(iso: string, lng: string | null | undefined): string {
   if (Number.isNaN(date.getTime())) return "";
   const tag = dateTag(lng);
   const day = date.toLocaleDateString(tag, { weekday: "short", month: "short", day: "numeric" });
-  const time = date.toLocaleTimeString(tag, { hour: "numeric", minute: "2-digit" });
+  const time = timeOfDay(date);
   return `${day} · ${time}`;
 }
 
