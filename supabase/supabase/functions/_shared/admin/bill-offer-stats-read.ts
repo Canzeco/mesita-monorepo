@@ -77,6 +77,6 @@ export async function readBillOfferStats(admin: SupabaseClient): Promise<Respons
     return json({ ok: true, stats: billOfferStats({ nowMs, ...inputs }), capped: r.capped });
   } catch (err) {
     console.error("[admin-bill-offer-stats-get]", errorMessage(err));
-    return json({ ok: false, error: "Could not read the bill-offer numbers" }, 500);
+    return json({ ok: false, error: "Couldn't read the bill-offer numbers" }, 500);
   }
 }

@@ -2,7 +2,8 @@
 // EVERY OPEN IS A VIEW (Pato, MESITA-3422: "if someone sees one profile twice,
 // it counts as two view events"): views come from place_view_counts, which
 // counts place_events (one row per open, the number Business shows). Likes
-// stay one per member (place_activity, kind saved).
+// stay one per member (place_activity, kind saved), and only the ones guests
+// see: a quiet save (MESITA-2460's backfill) is no like (MESITA-6190).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
@@ -16,7 +17,8 @@ async function countSaved(admin: SupabaseClient, placeId: string): Promise<numbe
     .from("place_activity")
     .select("*", { count: "exact", head: true })
     .eq("place_id", placeId)
-    .eq("kind", "saved");
+    .eq("kind", "saved")
+    .eq("quiet", false);
   if (error) {
     console.error("[place-activity-stats] saved:", error.message);
     return 0;

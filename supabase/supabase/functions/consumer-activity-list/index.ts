@@ -12,7 +12,8 @@
 // holds PAGE_ITEMS near the guest, or has walked MAX_SCANS. `next` is where the
 // following page starts, null at the end of the feed. A page can come back
 // short, or empty, with a `next` when the guest's circle is sparse. The cursor
-// is a time, never an offset: new events land on top while the guest scrolls.
+// is a place in the feed (the last row held, sealed), never an offset: new
+// events land on top while the guest scrolls.
 //
 // The other Social reads have their own names since MESITA-3042: one person's
 // events (consumer-person-get) and the guest's saves
@@ -33,8 +34,9 @@
 // all-places feed shows at most `discovery_config.social.latestEvents` events
 // (Admin › Discovery › Social discovery, default 100), then ends. The app
 // sends `shown`, how many it already holds. A place's own feed is not capped.
-// A signed-out visitor pages by `shown` too: their `next` is "more", never a
-// time (MESITA-4750).
+// A signed-out visitor's `next` is the same sealed cursor, so no exact
+// time leaves for them (MESITA-4750, MESITA-6190); the cap counts the events
+// the cursor says were delivered, not the `shown` the app sends.
 //
 // Body: { lat?, lng?, before?, place_id?, shown? }
 //   → { viewer: "member"|"anonymous", items: [{ placeId, kind, at, person, distanceKm, place }], next,
@@ -67,19 +69,14 @@ serveJson("consumer-activity-list", async (req) => {
   const bodyRes = await readJson<ActivityFeedBody>(req);
   if (!bodyRes.ok) return bodyRes.response;
   const body = bodyRes.body;
-  // SIGNED OUT, PAGED BY COUNT (Pato, 2026-11-23, MESITA-4750: "i want to
-  // load many events by scrolling"): an anonymous visitor's times are coarsened
-  // to the day, so an exact-time cursor would leak what coarseAt hides. They
-  // page by `shown` instead: the read starts at the newest event and skips the
-  // ones already held; their `next` is the opaque word "more", never a time.
-  const before = user ? (body.before ?? null) : null;
-  if (before != null && (typeof before !== "string" || !Number.isFinite(Date.parse(before)))) {
-    return json({ ok: false, error: "before must be a time" }, 400);
-  }
+  // The cursor (MESITA-6190) is sealed by the server: a member's `next` and a
+  // signed-out visitor's both come back as `before` and open only here; it
+  // shows no time, so nothing exact leaves for a visitor (MESITA-4750).
+  const before = body.before ?? null;
   const placeId = body.place_id ?? null;
   if (placeId != null && !isMesitaPlaceId(placeId)) {
     return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
   }
   const anon = anonClient(env);
-  return await listActivityFeed({ admin, anon, user }, { body, before, placeId });
+  return await listActivityFeed({ admin, anon, user, serviceKey: env.serviceKey }, { body, before, placeId });
 });
