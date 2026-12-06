@@ -10,11 +10,13 @@ name: pipeline audit
 # REQUIRES repo secret SUPABASE_ACCESS_TOKEN (the edge-function and
 # catalog-membership checks) and VERCEL_TOKEN (the vercel-deploys check, a
 # token that reads team canzeco's deployments; without it that check reports
-# it could not run and the sweep fails, MESITA-5820).
+# it could not run and the sweep fails, MESITA-5820). OPTIONAL LINEAR_API_KEY:
+# where the private details of the offer-numbers and welcome-gift checks go.
 on:
-  # Monday, after supabase-deploy's weekly cleanup (07:23 UTC).
+  # Monday, after supabase-deploy's weekly cleanup (07:23 UTC), off the top of
+  # the hour, when GitHub's scheduler is busiest and drops or delays runs.
   schedule:
-    - cron: "0 15 * * 1"
+    - cron: "37 15 * * 1"
   workflow_dispatch:
 
 # Read-only: every check reads, nothing here writes.
@@ -69,12 +71,17 @@ jobs:
           printf '%s' yjalywfzdelacdzccpgb > supabase/supabase/.temp/project-ref
           printf '%s' postgresql://postgres.yjalywfzdelacdzccpgb@aws-1-us-west-2.pooler.supabase.com:5432/postgres > supabase/supabase/.temp/pooler-url
 
-      # The report goes to the job summary as well as the log.
+      # The report goes to the job summary as well as the log. The repo is
+      # public, so --public keeps the live business numbers (the package's
+      # values, Welcome gift counts) out of both: the codes and verdicts stay,
+      # the details go to one Low Linear issue through LINEAR_API_KEY (unset,
+      # the report says to run the sweep locally to read them).
       - name: Audit
         env:
           GH_TOKEN: ${{ github.token }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
         run: |
           set -o pipefail
-          deno task pipeline-audit | tee -a "$GITHUB_STEP_SUMMARY"
+          deno task pipeline-audit --public | tee -a "$GITHUB_STEP_SUMMARY"
