@@ -5,7 +5,7 @@ import { type RunCost, succeededRunRecorded } from "./run-cost.ts";
 // Money: a lost commit response makes Render stop a run that already finished.
 // The stop must not record the run's cost a second time.
 
-const COST: RunCost = { startedAt: "2026-12-05T10:00:00.000Z", pricesReadOn: null, usd: 0.4, steps: [] };
+const COST: RunCost = { startedAt: "2026-12-05T10:00:00.000Z", pricesReadOn: null, usd: 0.4, steps: [], trigger: "manual" };
 
 function ledger(rows: { place_id: string; started_at: string; outcome: string }[]) {
   return {
