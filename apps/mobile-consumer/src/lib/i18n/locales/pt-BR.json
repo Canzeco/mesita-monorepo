@@ -146,7 +146,8 @@
       "notPriced": "Esta oferta ainda não tem preço.",
       "notOnSale": "Esta oferta não está à venda agora.",
       "payWith": "Pagar com",
-      "addCardLine": "Adicione um cartão para comprar crédito. Ele fica salvo para a próxima vez."
+      "addCardLine": "Adicione um cartão para comprar crédito. Ele fica salvo para a próxima vez.",
+      "cardFailed": "Não conseguimos ler seu cartão salvo."
     },
     "offer": {
       "button": "Buy Credits {{price}}",
@@ -250,8 +251,7 @@
     },
     "openBill": {
       "review": "Conta para revisar",
-      "atPlace": "Pague no lugar",
-      "left": "faltam {{time}}"
+      "atPlace": "Pague no lugar"
     }
   },
   "welcome": {

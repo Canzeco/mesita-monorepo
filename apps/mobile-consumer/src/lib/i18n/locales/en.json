@@ -146,7 +146,8 @@
       "notPriced": "This offer isn't priced yet.",
       "notOnSale": "This offer isn't on sale right now.",
       "payWith": "Pay with",
-      "addCardLine": "Add a card to buy credit. It stays saved for next time."
+      "addCardLine": "Add a card to buy credit. It stays saved for next time.",
+      "cardFailed": "Couldn't read your saved card."
     },
     "offer": {
       "button": "Buy Credits {{price}}",
@@ -250,8 +251,7 @@
     },
     "openBill": {
       "review": "Bill to review",
-      "atPlace": "Pay at the place",
-      "left": "{{time}} left"
+      "atPlace": "Pay at the place"
     }
   },
   "welcome": {

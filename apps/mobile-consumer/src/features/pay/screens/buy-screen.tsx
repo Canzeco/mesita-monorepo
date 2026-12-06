@@ -331,6 +331,12 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
             />
             <Text role="caption" tone="muted" style={styles.center}>{t("pay.buy.spentInPerson")}</Text>
           </>
+        ) : card.isError ? (
+          // MESITA-5993: a failed read is not "no card": read it again.
+          <>
+            {walletButton}
+            <Button label={t("pay.checkoutRetry")} kind="secondary" busy={card.isFetching} onPress={() => void card.refetch()} />
+          </>
         ) : (
           <>
             {walletButton}
@@ -366,6 +372,8 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
               <Text role="label">Change</Text>
             </Pressable>
           </View>
+        ) : card.isError ? (
+          <Text role="small" tone="danger" accessibilityRole="alert">{`${t("pay.buy.cardFailed")} ${t("pay.checkConnection")}`}</Text>
         ) : (
           <Text role="small" tone="muted">{t("pay.buy.addCardLine")}</Text>
         )}

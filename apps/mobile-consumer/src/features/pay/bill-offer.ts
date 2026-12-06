@@ -79,6 +79,58 @@ export function errorOfCode(code: string): BillOfferError {
   return "declined";
 }
 
+/** Whether a bill Prepay buy's answer was lost (MESITA-5993): no answer, a
+ *  5xx, an unreadable answer, or in_progress. The purchase may exist and may
+ *  have charged, so it is never a decline: the same request id is sent again
+ *  and its purchase answers. A 4xx is the server's refusal. */
+export function buyAnswerLost(status: number | null, code: string | null): boolean {
+  return !(status !== null && status >= 400 && status < 500 && code !== "in_progress");
+}
+
+/** How often a lost bill Prepay buy is sent again, under the same request id,
+ *  before the box gives up and says it could not confirm. */
+export const BUY_REPLAYS = 3;
+export const BUY_REPLAY_WAIT_MS = 2_000;
+
+/** The bill Prepay's buy, sent again with the same request id while its
+ *  answer is lost (MESITA-5993): `answer` when the server answered with a
+ *  purchase, `refused` with the server's refusal, `lost` when every try lost
+ *  its answer. `send` always carries the same request id: the server never
+ *  charges one id twice. */
+export async function buyUntilAnswered<T>(o: {
+  send: () => Promise<T>;
+  lost: (err: unknown) => boolean;
+  tries?: number;
+  waitMs?: number;
+  sleep?: (ms: number) => Promise<void>;
+}): Promise<{ end: "answer"; answer: T } | { end: "refused"; err: unknown } | { end: "lost"; err: unknown }> {
+  const tries = o.tries ?? BUY_REPLAYS;
+  const sleep = o.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  let last: unknown = null;
+  for (let n = 0; n < tries; n += 1) {
+    if (n > 0) await sleep(o.waitMs ?? BUY_REPLAY_WAIT_MS);
+    try {
+      return { end: "answer", answer: await o.send() };
+    } catch (err) {
+      if (!o.lost(err)) return { end: "refused", err };
+      last = err;
+    }
+  }
+  return { end: "lost", err: last };
+}
+
+/** A Prepay ends once (MESITA-5993): only paid, failed or expired end it, and
+ *  only for the purchase still open at this place. The status poll and the
+ *  read after the card's answer can both land; the second finds nothing open
+ *  and does nothing. Returns the open Prepay it closed, or null. */
+export function endPrepay(placeId: string, purchaseId: string, status: string): OpenPrepay | null {
+  if (status !== "paid" && status !== "failed" && status !== "expired") return null;
+  const open = openByPlace.get(placeId);
+  if (!open || open.purchaseId !== purchaseId) return null;
+  openByPlace.delete(placeId);
+  return open;
+}
+
 /** The device clock, read only in handlers and timers. */
 export function clockNow(): number {
   return Date.now();

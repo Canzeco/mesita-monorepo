@@ -30,12 +30,12 @@ export function PlanScreen() {
   const ratio = plan.cap > 0 ? Math.min(plan.used / plan.cap, 1) : full ? 1 : 0;
   return (
     <ScrollView contentContainerStyle={styles.page}>
-      <View style={styles.card} accessibilityLabel={t("me.plan.thisMonthLabel")}>
+      <View style={styles.card}>
         <View style={styles.row}>
           <Text role="label">{usedLine(plan.used, plan.cap)}</Text>
           {full ? <Text role="caption" tone="danger">{t("me.plan.reachedLabel")}</Text> : null}
         </View>
-        <View style={styles.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: plan.cap, now: Math.min(plan.used, plan.cap) }}>
+        <View style={styles.track} accessible accessibilityRole="progressbar" accessibilityLabel={t("me.plan.thisMonthLabel")} accessibilityValue={{ min: 0, max: plan.cap, now: Math.min(plan.used, plan.cap) }}>
           <View style={[styles.fillBar, { width: `${ratio * 100}%` }, full && styles.fillFull]} />
         </View>
       </View>
@@ -52,9 +52,9 @@ export function PlanScreen() {
 function PlanRow({ title, perk, soon }: { title: string; perk: string; soon?: string[] }) {
   const t = useT();
   return (
-    <View style={styles.card} accessibilityLabel={t("me.plan.yourPlan", { title })}>
+    <View style={styles.card}>
       <View style={styles.words}>
-        <Text role="heading">{t("me.plan.current", { title })}</Text>
+        <Text role="heading" accessibilityRole="header" accessibilityLabel={t("me.plan.yourPlan", { title })}>{t("me.plan.current", { title })}</Text>
         <Text role="small" tone="muted">{perk}</Text>
         {soon?.map((s) => <Text key={s} role="caption" tone="muted">{t("me.plan.soonLine", { perk: s })}</Text>)}
       </View>

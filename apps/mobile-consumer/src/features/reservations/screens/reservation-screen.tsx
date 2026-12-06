@@ -48,7 +48,7 @@ function LifecycleStepper({ phase }: { phase: ReservationStatusKey }) {
   const index = RESERVATION_FLOW.indexOf(phase);
   if (index < 0) return null;
   return (
-    <View style={styles.flow} accessibilityLabel={t("bookings.detail.progress")}>
+    <View style={styles.flow} accessible accessibilityRole="progressbar" accessibilityLabel={`${t("bookings.detail.progress")}: ${stepLabel(phase)}`}>
       {RESERVATION_FLOW.map((step, i) => {
         const done = i <= index;
         return (

@@ -103,7 +103,7 @@ function ReserveNav({
         <Text role="heading" numberOfLines={1} style={styles.navTitle}>{placeName}</Text>
       </View>
       <View style={styles.navSteps}>
-        <View style={styles.navBars} accessibilityLabel={t("pay.strip.stepOf", { n: at + 1, count: String(steps.length), name: t(STEP_LABEL[step]) })}>
+        <View style={styles.navBars} accessible accessibilityRole="progressbar" accessibilityLabel={t("pay.strip.stepOf", { n: at + 1, count: String(steps.length), name: t(STEP_LABEL[step]) })}>
           {steps.map((s, i) => (
             <View key={s} style={[styles.navBar, i <= at && styles.navBarOn]} />
           ))}
