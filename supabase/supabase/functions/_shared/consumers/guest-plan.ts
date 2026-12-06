@@ -79,7 +79,9 @@ export type SubscriptionRead = {
 };
 
 const ACTIVE = new Set(["active", "trialing"]);
-const ENDED = new Set(["canceled", "incomplete_expired", "unpaid"]);
+// "unpaid" is not over: Stripe keeps the subscription and it can still invoice,
+// so a close must cancel it (MESITA-6226).
+const ENDED = new Set(["canceled", "incomplete_expired"]);
 
 /** Reads a subscription object. The period end lives on the subscription in
  *  older API versions and on its first item in newer ones; both are read. */
