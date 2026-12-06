@@ -13,6 +13,10 @@
 // There is one Enrich (MESITA-2799): the whole ladder, replacing what it finds;
 // a person's edit survives only through its field pin, at the write.
 //
+// A start of more than one place is a batch: it is refused (402) when
+// Firecrawl holds fewer than FIRECRAWL_FLOOR credits or its balance cannot be
+// read, before any place is claimed (MESITA-5977).
+//
 // The Google place id and the Enrichment page knobs ride on the job: Render
 // has no database key. So do the Scout's and the Resolver's
 // instructions and the Scout's per-place message, built here from the same
@@ -178,6 +182,41 @@ export function ownedPlaceIds(
   return new Set(rows.filter((row) => isLiveManager(row, now)).map((row) => row.place_id));
 }
 
+/** Firecrawl credits that must remain before a run of many places starts
+ *  (MESITA-5977; the agent path's floor since MESITA-3242). Links spends about
+ *  15 a place, and an empty plan still spends Apify and OpenAI for nothing.
+ *  Render's twin (render/src/links.ts) stops starting waves under it. */
+export const FIRECRAWL_FLOOR = 100;
+
+/** Null when Firecrawl's balance may pay for a run, else why not. */
+export function firecrawlRefusal(remaining: number | null): string | null {
+  if (remaining === null) return "Firecrawl's balance could not be read; no run started.";
+  if (remaining < FIRECRAWL_FLOOR) {
+    return `Firecrawl has ${remaining} credits, under the floor of ${FIRECRAWL_FLOOR}; no run started.`;
+  }
+  return null;
+}
+
+/** Firecrawl's remaining credits, or null when the answer has none. */
+export async function firecrawlCredits(
+  env: { get(name: string): string | undefined },
+  fetchImpl: typeof fetch = fetch,
+): Promise<number | null> {
+  const key = (env.get("FIRECRAWL_KEY") ?? "").trim();
+  if (!key) return null;
+  try {
+    const res = await fetchImpl("https://api.firecrawl.dev/v2/team/credit-usage", {
+      headers: { Authorization: `Bearer ${key}` },
+    });
+    if (!res.ok) return null;
+    const body = await res.json() as { data?: Record<string, unknown> };
+    const n = body?.data?.remainingCredits ?? body?.data?.remaining_credits;
+    return typeof n === "number" && Number.isFinite(n) ? n : null;
+  } catch {
+    return null;
+  }
+}
+
 /** The answer when every place asked for is already enriching. */
 export const ALREADY_ENRICHING = "Already enriching.";
 
@@ -205,6 +244,8 @@ export async function startEnrichment(
     placeIds: readonly string[];
     env?: { get(name: string): string | undefined };
     fetchImpl?: typeof fetch;
+    /** The caller already held Firecrawl to the floor (the agent path). */
+    firecrawlChecked?: boolean;
   },
 ): Promise<EnrichStart> {
   const placeIds = [...new Set(opts.placeIds.map((id) => id.trim()).filter(Boolean))];
@@ -242,6 +283,14 @@ export async function startEnrichment(
 
   const key = renderApiKey(opts.env ?? Deno.env);
   if (!key) return { ok: false, status: 500, error: "Server misconfigured" };
+
+  // A batch is held to the Firecrawl floor before any place is claimed, so a
+  // refusal leaves nothing enriching (MESITA-5977). Render re-reads the
+  // balance before each later wave.
+  if (unowned.length > 1 && !opts.firecrawlChecked) {
+    const broke = firecrawlRefusal(await firecrawlCredits(opts.env ?? Deno.env, opts.fetchImpl));
+    if (broke) return { ok: false, status: 402, error: broke };
+  }
 
   const knobs = enrichmentKnobs(await loadEnrichConfig(admin));
   const marked = await Promise.all(unowned.map((id) =>
