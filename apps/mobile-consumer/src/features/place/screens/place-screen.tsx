@@ -33,7 +33,6 @@ type Nav = {
   onMenu: () => void;
   onOpenMenu: (index: number) => void;
   onContact: () => void;
-  onReport: () => void;
   onReserve: () => void;
   onOffers: () => void;
   /** The Credits box: the guest's Loyalty Card at this place. */
@@ -70,14 +69,13 @@ export function PlaceScreen({ id, center = null, ...nav }: Nav & { id: string; c
   return <PlaceView place={query.data} center={center} {...nav} />;
 }
 
-export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact, onReport, onReserve, onOffers, onCredits, onBack, saved, onSave }: Nav & { place: PlaceDetail; center?: { lat: number; lng: number } | null }) {
+export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact, onReserve, onOffers, onCredits, onBack, saved, onSave }: Nav & { place: PlaceDetail; center?: { lat: number; lng: number } | null }) {
   const t = useT();
   const insets = useSafeAreaInsets();
   const width = useWindowDimensions().width;
   const [tab, setTab] = useState<Tab>("Overview");
   const [photo, setPhoto] = useState(0);
   const [drop, setDrop] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
   const [off, setOff] = useState<"reserve" | "offers" | null>(null);
   const open = place.open_now;
   const when = open ? place.closes_at : place.opens_at;
@@ -104,17 +102,14 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
   return (
     <View style={styles.screen}>
       {/* THE TOP BAR, drawn, never the system's (MESITA-5102): 56pt, the
-          name left-aligned next to the chevron, the dots open a drawn More
-          sheet (PlaceTopBar.tsx; MESITA-5111). */}
+          name left-aligned next to the chevron (MESITA-5111). The dots
+          and their More sheet held only Report, which left (MESITA-6254). */}
       {/* Under the status bar, never behind it (MESITA-5435). */}
       <View style={[styles.top, { height: 56 + insets.top, paddingTop: insets.top }]}>
         <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={styles.iconBtn}>
           <Icon strokeWidth={2.25} name="arrow-left" size={22} />
         </Pressable>
         <Text role="strong" numberOfLines={1} style={styles.topName}>{place.name}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="More" onPress={() => setMoreOpen(true)} style={styles.iconBtn}>
-          <Icon strokeWidth={2.25} name="more-horizontal" size={22} />
-        </Pressable>
       </View>
       <ScrollView style={styles.fill} contentContainerStyle={styles.content} stickyHeaderIndices={[1]} testID="place">
         {/* The white band on the grey page (MESITA-5111): identity, facts,
@@ -228,14 +223,6 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
           onSave();
         }}
       />
-      <MoreSheet
-        open={moreOpen}
-        onClose={() => setMoreOpen(false)}
-        onReport={() => {
-          setMoreOpen(false);
-          onReport();
-        }}
-      />
       <OffSheet kind={off} onClose={() => setOff(null)} />
     </View>
   );
@@ -299,26 +286,6 @@ function OffSheet({ kind, onClose }: { kind: "reserve" | "offers" | null; onClos
           <Text role="small" tone="muted">{copy ? pt(copy.body) : null}</Text>
           <Pressable accessibilityRole="button" onPress={onClose} style={styles.sheetClose}>
             <Text role="strong" tone="onInk">Close</Text>
-          </Pressable>
-        </View>
-      </View>
-    </Modal>
-  );
-}
-
-/** The host's drawn menu of the place's actions (PlaceTopBar.tsx's
- *  usePlaceMoreMenu), never the system header (MESITA-5111). */
-function MoreSheet({ open, onClose, onReport }: { open: boolean; onClose: () => void; onReport: () => void }) {
-  return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      {/* THE SCRIM BEHIND THE CARD (MESITA-5994): a tap outside closes; a
-          tap on the card is the card's, never Close. */}
-      <View style={styles.sheetScrim}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close" style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View style={styles.sheetCard}>
-          <Pressable accessibilityRole="button" onPress={onReport} style={styles.sheetRow}>
-            <Icon name="flag" size={18} color={colors.ink} />
-            <Text role="body">Report</Text>
           </Pressable>
         </View>
       </View>
@@ -454,6 +421,5 @@ const styles = StyleSheet.create({
   row: { paddingVertical: space.md, borderBottomWidth: 1, borderColor: colors.border },
   sheetScrim: { flex: 1, backgroundColor: colors.scrim, justifyContent: "flex-end", padding: space.lg },
   sheetCard: { backgroundColor: colors.paper, borderRadius: radius["2xl"], padding: space.lg, gap: space.sm },
-  sheetRow: { flexDirection: "row", alignItems: "center", gap: space.sm, paddingVertical: space.sm },
   sheetClose: { minHeight: 48, borderRadius: 24, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", marginTop: space.sm },
 });

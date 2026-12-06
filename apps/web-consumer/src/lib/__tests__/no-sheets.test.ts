@@ -60,7 +60,7 @@ export const CONFIRM_FILES = [
   "components/consumer/wallet/RemoveCardDialog.tsx",
   "components/consumer/reservation-actions.tsx",
   // The place's three dots (MESITA-4621, decision: Pato asked for a modal
-  // menu top right): Claim this business, Report, Cancel.
+  // menu top right): Claim this business, Cancel (Report left, MESITA-6254).
   "components/consumer/place-detail/PlaceMoreMenu.tsx",
   // The phone's Offers button opens this page with a different guest signed
   // in than the app (MESITA-5113, the guest-hint warning): Continue or Cancel.

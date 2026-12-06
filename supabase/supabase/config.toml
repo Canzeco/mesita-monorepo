@@ -322,27 +322,10 @@ verify_jwt = true
 [functions.consumer-location-save]
 verify_jwt = true
 
-[functions.consumer-place-report]
-verify_jwt = true
-
 [functions.consumer-person-report]
 verify_jwt = true
 
 [functions.consumer-person-block]
-verify_jwt = true
-
-# Single Place › Admin › Reports (MESITA-2686): one place's guest reports,
-# newest first, with the guest's first name and member number. Super-admin
-# only. Read-only.
-[functions.admin-place-reports-list]
-verify_jwt = true
-
-# App feedback (MESITA-3029): Settings › Send feedback writes one row per
-# send to app_feedback; Activity › Feedback reads them (super-admin only).
-[functions.consumer-feedback-send]
-verify_jwt = true
-
-[functions.admin-app-feedback-list]
 verify_jwt = true
 
 # Manage › Reservations (MESITA-3960): every reservation ticket, read-only.

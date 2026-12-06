@@ -20,12 +20,12 @@ export default function Route() {
   const saved = useSaved();
   const toggle = useToggleSaved();
   const { member } = useGate();
-  // Reserve, Offers and Report ask a guest without an account first; Save
+  // Reserve and Offers ask a guest without an account first; Save
   // asks through the call table and is finished after sign-in (MESITA-5511).
   const memberPush = useMemberPush();
   const requireAccount = useRequireAccount();
   const on = saved.data?.ids.includes(placeId) ?? false;
-  const go = (page: "menu" | "contact" | "report" | "offers") =>
+  const go = (page: "menu" | "contact" | "offers") =>
     page === "menu" || page === "contact"
       ? router.push({ pathname: `/place/[id]/${page}`, params: { id: placeId } })
       : memberPush(`/place/${encodeURIComponent(placeId)}/${page}`);
@@ -43,7 +43,6 @@ export default function Route() {
       onMenu={() => go("menu")}
       onOpenMenu={(index) => router.push({ pathname: "/place/[id]/menu", params: { id: placeId, index: String(index) } })}
       onContact={() => go("contact")}
-      onReport={() => go("report")}
       onBack={() => router.back()}
     />
   );

@@ -9,7 +9,6 @@ import { BILLING_TEST_PARENT } from "@/app/(app)/billing-test/nav";
 import { COST_PARENT } from "@/app/(app)/cost/nav";
 import { LOGS_PARENT } from "@/app/(app)/logs/nav";
 import { DB_PARENT } from "@/app/(app)/manage-database/nav";
-import { FEEDBACK_PARENT } from "@/app/(app)/feedback/nav";
 import { MULTIPLE_PLACES_PARENT } from "@/app/(app)/manage-multiple/nav";
 import { SINGLE_PLACE_PARENT } from "@/app/(app)/manage-single/nav";
 import { MANAGE_RESERVATIONS_PARENT } from "@/app/(app)/manage-reservations/nav";
@@ -130,11 +129,11 @@ export const CONFIGURATIONS_NAV: NavItem[] = [
   PAYMENTS_PARENT,
 ];
 
-// Activity — platform observability (MESITA-2745): logs, then what guests
-// report from a place's three dots (MESITA-3034). The old Extra section merged
-// in (MESITA-6255): Ping probes the paid vendors, Cost is the per-place bill
-// (MESITA-4518).
-export const ACTIVITY_NAV: NavItem[] = [LOGS_PARENT, FEEDBACK_PARENT, BILLING_TEST_PARENT, COST_PARENT];
+// Activity — platform observability (MESITA-2745): logs. Feedback left
+// (MESITA-6254, Pato: "remove the feedback. only leave logs."). The old Extra
+// section merged in (MESITA-6255): Ping probes the paid vendors, Cost is the
+// per-place bill (MESITA-4518).
+export const ACTIVITY_NAV: NavItem[] = [LOGS_PARENT, BILLING_TEST_PARENT, COST_PARENT];
 
 const SIDEBAR_SECTIONS: {
   id: string;

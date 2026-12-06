@@ -201,13 +201,7 @@ const CONSUMER_READ_ALLOWLIST = [
   "_shared/consumers/consumer-doc.ts", // THE consumer door
   // Manage › Consumers (MESITA-5386): every guest. Read-only.
   "_shared/admin/people-list.ts", // admin-consumers-list (MESITA-5448)
-  // Single Place › Admin › Reports (MESITA-2686): first name and member
-  // number of each reporting guest, error checked. Read-only.
-  "_shared/places/place-reports-handler.ts",
-  // Activity › Feedback › App feedback (MESITA-3029): the same first name and
-  // member number for each guest who sent app feedback. Read-only.
-  "_shared/consumers/app-feedback-list.ts", // admin-app-feedback-list (MESITA-5448)
-  // Manage › Reservations (MESITA-3960): the same first name and member
+  // Manage › Reservations (MESITA-3960): first name and member
   // number for each guest who asked for a table. Read-only, error checked.
   "_shared/admin/reservations-list.ts",
   "_shared/reservations/reservation-book.ts",
