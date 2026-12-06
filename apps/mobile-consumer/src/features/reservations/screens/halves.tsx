@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Image } from "expo-image";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useFocusEffect } from "expo-router";
+import { AppState, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { StatusBox } from "@/components/status-box";
 import type { CatalogTicketStatus } from "@/lib/ticket-status";
@@ -65,7 +66,13 @@ export function ReservationRows({ rows, empty, action, onOpen }: { rows: Reserva
         const status = statusOf(row, nowMs);
         const dim = isOver(status.key);
         return (
-          <Pressable key={row.id} onPress={() => onOpen(row.id)} style={styles.row}>
+          <Pressable
+            key={row.id}
+            accessibilityRole="button"
+            accessibilityLabel={[row.placeName || "Place", whenLine(row.when, row.timezone), status.label].join(", ")}
+            onPress={() => onOpen(row.id)}
+            style={styles.row}
+          >
             {row.placePhoto ? <Image source={row.placePhoto} style={styles.photo} contentFit="cover" /> : <View style={styles.photo} />}
             <View style={styles.words}>
               {row.id === nextUpId ? <Text role="caption" tone="good">Next up</Text> : null}
@@ -82,8 +89,27 @@ export function ReservationRows({ rows, empty, action, onOpen }: { rows: Reserva
   );
 }
 
+/** How often an open Bookings screen reads the clock again. */
+const NOW_TICK_MS = 60_000;
+
+/** THE CLOCK THE BOOKINGS JUDGE BY (MESITA-5994): read when the screen gains
+ *  focus, when the app comes back to the front, and every minute while it is
+ *  open, so a table that passed while the tab sat open moves to Past and
+ *  loses its Cancel without a restart. */
 export function useNow(): number {
-  const [now] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
+  const tick = useCallback(() => setNow(Date.now()), []);
+  useFocusEffect(tick);
+  useEffect(() => {
+    const id = setInterval(tick, NOW_TICK_MS);
+    const app = AppState.addEventListener("change", (state) => {
+      if (state === "active") tick();
+    });
+    return () => {
+      clearInterval(id);
+      app.remove();
+    };
+  }, [tick]);
   return now;
 }
 
