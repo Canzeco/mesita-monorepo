@@ -68,7 +68,13 @@ comment on function public.sign_in_hook_first_seen(text) is
 
 -- ━━━ 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-alter table public.consumers add column if not exists avatar_key uuid not null default gen_random_uuid();
+-- No table rewrite: a volatile default added with the column rewrites the table
+-- under ACCESS EXCLUSIVE. Add it bare, set the default (new rows only), then
+-- backfill row by row; reads are never blocked. The column stays nullable and
+-- every reader treats null as "use the auth user id folder".
+alter table public.consumers add column if not exists avatar_key uuid;
+alter table public.consumers alter column avatar_key set default gen_random_uuid();
+update public.consumers set avatar_key = gen_random_uuid() where avatar_key is null;
 
 comment on column public.consumers.avatar_key is
   'MESITA-6174 The member''s folder in the consumer-avatars bucket, random so a shared avatar URL never names the auth user id. Never written by a client; the owner reads it from the profile.';
