@@ -1,4 +1,4 @@
-// Maps a public.places row (as returned by consumer-get-place, snake_case +
+// Maps a public.places row (as returned by consumer-place-get, snake_case +
 // JSONB) into the rich PlaceDetail shape the detail modal renders. Every
 // field is null-safe: enrichment leaves many columns empty, and the UI is
 // built to tolerate empties (no reviews → no reviews section, etc.).
@@ -30,7 +30,7 @@ import {
   str,
 } from "./place-to-detail-helpers";
 
-// Resolved tag as returned by consumer-get-place's `tags` array: only the
+// Resolved tag as returned by consumer-place-get's `tags` array: only the
 // place's selected tags, already ordered by sort_order. Display uses
 // label_en (MESITA-963); facet drives the per-facet chip tint in the modal.
 export type ResolvedTag = {
@@ -57,6 +57,26 @@ function profileStats(raw: unknown): PlaceDetail["profile_stats"] {
 // account's state, what is for sale and why the rest is not, the catalog and
 // the caller's credit. Any missing flag reads as off; no object reads as
 // absent; a catalog line with a bad number is dropped.
+/** The money currency of an answer that names none (lowercase ISO 4217). */
+const DEFAULT_MONEY_CURRENCY = "mxn";
+/** Requests that list a place when the row carries no threshold. */
+const DEFAULT_REQUEST_THRESHOLD = 5;
+/** Every VoucherReason, for filtering what the server sends (Record keeps it exhaustive). */
+const VOUCHER_REASON_SET: Record<VoucherReason, true> = {
+  off: true,
+  needs_account: true,
+  needs_loyalty_cards: true,
+  not_yet: true,
+  needs_card_payments: true,
+  needs_instagram: true,
+  paused: true,
+  used: true,
+  requirements_missing: true,
+  welcome_first: true,
+  needs_visit: true,
+};
+const isVoucherReason = (x: unknown): x is VoucherReason => typeof x === "string" && Object.hasOwn(VOUCHER_REASON_SET, x);
+
 export function placeMoneyFrom(raw: unknown): PlaceDetail["money"] {
   if (!raw || typeof raw !== "object") return undefined;
   const m = raw as Record<string, unknown>;
@@ -84,7 +104,7 @@ export function placeMoneyFrom(raw: unknown): PlaceDetail["money"] {
   }
   // MESITA-5583: the place's credit, two whole non-negative numbers or nothing.
   const pc = m.place_credit && typeof m.place_credit === "object" ? (m.place_credit as Record<string, unknown>) : null;
-  const cents = (x: unknown) => (typeof x === "number" && Number.isFinite(x) && x >= 0 ? Math.floor(x) : null);
+  const cents = (x: unknown) => (typeof x === "number" && Number.isInteger(x) && x >= 0 ? x : null);
   const pcAvailable = pc ? cents(pc.available_cents) : null;
   const pcLimit = pc ? cents(pc.limit_cents) : null;
   const placeCredit: PlaceMoney["place_credit"] =
@@ -93,7 +113,7 @@ export function placeMoneyFrom(raw: unknown): PlaceDetail["money"] {
   const checkoutCopy = checkoutCopyFrom(m.checkout_copy);
   const unavailable: PlaceMoney["unavailable"] = {};
   const u = (m.unavailable && typeof m.unavailable === "object" ? m.unavailable : {}) as Record<string, unknown>;
-  for (const k of VOUCHER_KEYS) if (typeof u[k] === "string") unavailable[k] = u[k] as VoucherReason;
+  for (const k of VOUCHER_KEYS) if (isVoucherReason(u[k])) unavailable[k] = u[k] as VoucherReason;
   // MESITA-5785: Welcome's missing requirements, the known names only, in
   // the fixed order; absent when the answer has none.
   const wm = Array.isArray(m.welcome_missing) ? m.welcome_missing : null;
@@ -105,9 +125,9 @@ export function placeMoneyFrom(raw: unknown): PlaceDetail["money"] {
     const line = c[k];
     if (!line || typeof line !== "object") continue;
     const l = line as Record<string, unknown>;
-    const price = n(l.price_cents);
-    const bonus = n(l.bonus_cents);
-    const credit = n(l.credit_cents);
+    const price = cents(l.price_cents);
+    const bonus = cents(l.bonus_cents);
+    const credit = cents(l.credit_cents);
     const after = n(l.available_after_sec);
     if (price === null || bonus === null || credit === null || after === null) continue;
     catalog[k] = { price_cents: price, bonus_cents: bonus, credit_cents: credit, available_after_sec: after };
@@ -145,7 +165,7 @@ export function placeMoneyFrom(raw: unknown): PlaceDetail["money"] {
     ...(typeof m.cash === "boolean" ? { cash: m.cash } : {}),
     vouchers,
     test_mode: m.test_mode === true,
-    currency: typeof m.currency === "string" ? m.currency : "mxn",
+    currency: typeof m.currency === "string" ? m.currency : DEFAULT_MONEY_CURRENCY,
     sell,
     ...(vouchersOnSale !== undefined ? { vouchers_on_sale: vouchersOnSale } : {}),
     ...(previewOrder && previewOrder.length > 0 ? { preview_order: previewOrder } : {}),
@@ -196,6 +216,8 @@ export function placeRowToDetail(row: Row, catalogTags?: ResolvedTag[]): PlaceDe
       ? (Math.round(level) as 1 | 2 | 3 | 4)
       : null;
 
+  // Like profile_photo, a gallery entry is an https string or it is dropped.
+  const photos = arr<unknown>(row.photos).filter((p): p is string => typeof p === "string" && p.startsWith("https://"));
   const openState = computeOpenState(row.hours, str(row.timezone));
   // Dates box: Created from created_at; Updated from enrichment (falls back
   // to creation). last_updated_label stays an alias for lean Place / overview.
@@ -245,7 +267,7 @@ export function placeRowToDetail(row: Row, catalogTags?: ResolvedTag[]): PlaceDe
     boost_tier: num(row.boost_tier) ?? 0,
     money: placeMoneyFrom(row.money),
     request_count: num(row.request_count) ?? 0,
-    request_threshold: num(row.request_threshold) ?? 5,
+    request_threshold: num(row.request_threshold) ?? DEFAULT_REQUEST_THRESHOLD,
     requested: row.requested === true,
     request_lifecycle:
       row.request_lifecycle === "requested" ||
@@ -259,11 +281,11 @@ export function placeRowToDetail(row: Row, catalogTags?: ResolvedTag[]): PlaceDe
             ? "requested"
             : "listed",
 
-    photos: arr<string>(row.photos),
+    photos,
     profilePhoto:
       typeof row.profile_photo === "string" && row.profile_photo.startsWith("https://")
         ? row.profile_photo
-        : arr<string>(row.photos)[0] ?? null,
+        : photos[0] ?? null,
 
     tags: profileTagChips(catalogTags, row.google_tags),
     families: familyChips(row.families),
@@ -280,12 +302,17 @@ export function placeRowToDetail(row: Row, catalogTags?: ResolvedTag[]): PlaceDe
     // { author, rating, text, published } — map those onto the detail shape
     // (quote/date) and keep the legacy keys as fallbacks. The author and any
     // photo are dropped here: guests see reviews anonymously (MESITA-2916).
-    google_reviews: arr<Record<string, unknown>>(row.google_reviews).map(
-      (r) => ({
-        rating: num(r.rating) ?? 0,
-        quote: str(r.text) ?? str(r.quote) ?? "",
-        date: str(r.published) ?? str(r.date) ?? "",
-      }),
+    // A review with no rating is dropped, never scored 0 stars.
+    google_reviews: arr<Record<string, unknown>>(row.google_reviews).flatMap(
+      (r) => {
+        const rating = num(r.rating);
+        if (rating == null) return [];
+        return [{
+          rating,
+          quote: str(r.text) ?? str(r.quote) ?? "",
+          date: str(r.published) ?? str(r.date) ?? "",
+        }];
+      },
     ),
 
     products: {
@@ -339,8 +366,8 @@ export function placeRowToDetail(row: Row, catalogTags?: ResolvedTag[]): PlaceDe
 
     long_description:
       str(row.description) ?? str(row.story) ?? str(row.pitch) ?? "",
-    // Spanish About translation (MESITA-926). Empty until Enricher/admin fills it.
 
+    hours: row.hours,
     hours_table: hoursTable(row.hours),
     popular_times: arr<Record<string, unknown>>(row.popular_times).map((p) => ({
       day: str(p.day) ?? "",
