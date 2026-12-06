@@ -279,7 +279,12 @@ export function readPlaceIdAlias(body: {
 }): string {
   for (const key of ["placeId", "projectId"] as const) {
     const v = body[key];
-    if (typeof v === "string" && v.trim() !== "") return v.trim();
+    if (typeof v === "string" && v.trim() !== "") {
+      const id = v.trim();
+      // Not a uuid reads as missing, so each caller's own 400 fires instead
+      // of a database cast error answering 500.
+      return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? id : "";
+    }
   }
   return "";
 }
