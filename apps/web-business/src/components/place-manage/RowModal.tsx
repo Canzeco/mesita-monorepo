@@ -51,23 +51,10 @@ export function useOpenRow(deepLink: string | null = null) {
   };
 }
 
-/** The keyboard and pointer props that make a table row open its modal. */
-export function rowOpener(open: () => void) {
-  return {
-    tabIndex: 0,
-    role: "button",
-    onClick: open,
-    onKeyDown: (e: React.KeyboardEvent) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        open();
-      }
-    },
-  } as const;
-}
-
-/** The hover and focus look of a row that opens a modal. */
-export const OPENS = "hover:bg-muted/40 focus-visible:bg-muted/40 cursor-pointer outline-none";
+/** The hover and focus look of a row that opens a modal: a visible inset
+ *  ring on keyboard focus, never a bare outline-none. */
+export const OPENS =
+  "hover:bg-muted/40 focus-visible:bg-muted/40 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
 
 export type ModalAction = { key: string; href: string; label: React.ReactNode; icon?: Icon };
 

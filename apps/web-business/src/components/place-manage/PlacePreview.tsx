@@ -11,13 +11,12 @@ import { LoadFailed } from "@/components/shell/Page";
 import { PlaceProfile } from "@mesita/place-profile";
 import { usePlaceContext } from "@/components/place-manage/PlaceContext";
 import { memberPreviewDetail } from "./member-preview";
+import { enrichmentView } from "@/lib/place-enriched";
 
 export function PlacePreview() {
   const { place, profile, isDirty } = usePlaceContext();
   const t = useT();
-  const enriched =
-    place.enriched === true ||
-    (typeof place.enriched_at === "string" && place.enriched_at.trim() !== "");
+  const { enriched } = enrichmentView(place);
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
