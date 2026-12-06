@@ -18,7 +18,7 @@ export const CREATION_FAQS: readonly Faq[] = [
     a: (
       <>
         <p>
-          A guest, by opening a Google-only place from the Map, the Feed or Word, when &ldquo;Create the profile on
+          A guest, by opening a Google-only place from Home, Search or a place link, when &ldquo;Create the profile on
           open · consumer app&rdquo; is on. An admin, by opening a Google-only row from Single Place › Find, when
           the admin switch is on.
         </p>

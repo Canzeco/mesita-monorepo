@@ -43,7 +43,6 @@ type AtlasConfigResponse = {
   enrichGatherGoogleImages: number;
   enrichGatherInstagramDepth: number;
   enrichGatherInstagramPosts: number;
-  enrichGatherReviews: number;
   enrichImageVisionEnabled: boolean;
   enrichAnalyzeGoogleImages: number;
   enrichImageAnalysisPrompt: string;
@@ -105,7 +104,6 @@ export async function updateAtlasConfig(patch: {
   gatherGoogleImages?: number;
   gatherInstagramDepth?: number;
   gatherInstagramPosts?: number;
-  gatherReviews?: number;
   imageVisionEnabled?: boolean;
   analyzeGoogleImages?: number;
   analyzeInstagramImages?: number;

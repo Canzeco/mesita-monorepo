@@ -17,7 +17,6 @@ import { type CrenupSettings } from "./crenup-guards";
 const SETTINGS_FALLBACK: CrenupSettings = {
   gatherGoogleImages: 10,
   gatherInstagramDepth: 10,
-  gatherReviews: 100,
   imageVisionEnabled: true,
   saveImagesToStorage: true,
   saveTotalImages: 10,
@@ -75,7 +74,6 @@ export async function CrenupPage({ view }: { view: CrenupView }) {
           ? {
               gatherGoogleImages: settings.data.enrichGatherGoogleImages,
               gatherInstagramDepth: settings.data.enrichGatherInstagramDepth,
-              gatherReviews: settings.data.enrichGatherReviews,
               imageVisionEnabled: settings.data.enrichImageVisionEnabled,
               saveImagesToStorage: settings.data.enrichSaveImagesToStorage,
               saveTotalImages: settings.data.enrichSaveTotalImages,

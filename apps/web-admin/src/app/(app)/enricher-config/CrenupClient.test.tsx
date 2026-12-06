@@ -13,7 +13,6 @@ import type { CrenupSettings } from "./crenup-guards";
 const SETTINGS: CrenupSettings = {
   gatherGoogleImages: 10,
   gatherInstagramDepth: 10,
-  gatherReviews: 100,
   imageVisionEnabled: true,
   saveImagesToStorage: true,
   saveTotalImages: 10,
@@ -61,7 +60,6 @@ describe("Creation › Create asks the two Create-on-open questions (MESITA-2298
     );
     expect(html).toContain("Create the profile on open · consumer app");
     expect(html).toContain("Create the profile on open · admin app");
-    expect(html).toContain("A guest opens a Google-only place from Map, the Feed, or Word.");
     expect(html).toContain("An admin opens a Google-only row from Single Place › Find.");
     expect(html).toMatch(
       /aria-checked="true"[^>]*aria-label="Create the profile on open · consumer app"/,

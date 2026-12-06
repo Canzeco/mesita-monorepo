@@ -369,8 +369,6 @@ export function UpdationView({
             </div>
             <PromptDisclosure prompt={promptFor("scout")} preset={settings.perplexityPreset} />
             <PromptDisclosure prompt={promptFor("presentation")} />
-            <PromptDisclosure prompt={promptFor("category")} />
-            <PromptDisclosure prompt={promptFor("family")} />
           </Collapsible>
         </div>
       </LevelCard>
