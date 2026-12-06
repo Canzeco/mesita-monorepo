@@ -270,10 +270,16 @@ export type PlacePremier = {
   upgrades: PremierUpgrade[];
   /** How often an ad slot showed this place, and how often a guest opened it (MESITA-4460). */
   ads: { impressions: number; taps: number };
+  /** Pro and Max as a guest buys them in the Mesita app (MESITA-6246), shown
+   *  read-only: a place is never billed. */
+  catalog: PremierCatalogLine[];
   shop: PremierShop | null;
 };
 
-type PremierRead = Omit<PlacePremier, "shop"> & {
+export type PremierCatalogLine = { tier: 1 | 2; days: number; price_cents: number; currency: string };
+
+type PremierRead = Omit<PlacePremier, "shop" | "catalog"> & {
+  catalog?: PremierCatalogLine[];
   plans?: boolean;
   plan?: PremierShop["plan"];
   packs?: PremierPack[];
@@ -307,6 +313,7 @@ export async function getPremier(placeId: string, sessionId?: string | null): Pr
       level: typeof d.level === "number" ? d.level : 0,
       upgrades: Array.isArray(d.upgrades) ? d.upgrades : [],
       ads: { impressions: Number(d.ads?.impressions) || 0, taps: Number(d.ads?.taps) || 0 },
+      catalog: Array.isArray(d.catalog) ? d.catalog.filter((c) => (c.tier === 1 || c.tier === 2) && c.price_cents > 0) : [],
       shop,
     },
   };
@@ -454,6 +461,10 @@ export type LoyaltyCardsContract = {
 /** The Stripe Account's seven values (Main §10). */
 export type StripeStage = "none" | "onboarding" | "in_review" | "connected" | "action_needed" | "payouts_paused" | "restricted";
 export type PaymentAccount = {
+  /** The stored account is from the other Stripe mode (a test account while
+   *  payments run live, MESITA-6246): `state` reads none, and Connect Stripe
+   *  replaces it. Older servers lack it. */
+  other_mode?: boolean;
   state: "none" | "onboarding" | "ready" | "restricted";
   /** Main §10's seven values; older servers lack it. */
   stage?: StripeStage;

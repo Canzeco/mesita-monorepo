@@ -28,6 +28,11 @@
 // again. The field starts empty on every visit: nothing remembers the last
 // code.
 //
+// Off, the read's `catalog` (MESITA-6246, Pato: "show, no buy button") draws
+// Pro and Max read-only under the level: the name, what each gives, the
+// price and period a guest pays in the Mesita app. No button: a place is
+// never billed (MESITA-5423).
+//
 // Every level, date, amount and count is the server's (business-premier-get).
 // Sentences read from the console catalogs (premier.*); buttons, labels and
 // the plan names stay English (Spanglish by design, Docs › Design §B Voice).
@@ -242,6 +247,26 @@ export function PremierPanel({
             </dl>
           ) : null}
         </div>
+
+        {!shop && data.catalog.length > 0 ? (
+          <div className="border-border border-t px-5 py-4 sm:px-6">
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {data.catalog.map((c) => (
+                <li key={c.tier} className="border-border flex flex-col rounded-2xl border p-4">
+                  <p className="font-display text-lg font-semibold">Premier {LEVEL_NAME[c.tier]}</p>
+                  <p className="text-muted-foreground text-sm">{visibility(t, c.tier)}</p>
+                  <p className="font-display mt-3 text-3xl font-semibold tracking-tight tabular-nums">
+                    {moneyLabel(c.price_cents, c.currency)}
+                  </p>
+                  <p className="text-muted-foreground text-sm">
+                    {c.days >= 365 && c.days <= 366 ? t("premier.perYear") : t("premier.forDays", { count: c.days })}
+                  </p>
+                </li>
+              ))}
+            </ul>
+            <p className="text-muted-foreground mt-3 text-sm">{t("premier.catalogNote")}</p>
+          </div>
+        ) : null}
 
         {shop ? (
           <PlanActions

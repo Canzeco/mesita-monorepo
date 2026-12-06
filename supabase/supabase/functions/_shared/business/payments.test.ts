@@ -56,6 +56,21 @@ Deno.test("the account's state is one of four words", () => {
   assertEquals(accountState({ charges_enabled: true, details_submitted: true, disabled_reason: null }), "ready");
 });
 
+Deno.test("a test account once payments run live reads as none, never Connected (MESITA-6246)", () => {
+  const view = accountView({
+    place_id: "p",
+    stripe_account_id: "acct_test",
+    livemode: false,
+    account_country: "MX",
+    charges_enabled: true,
+    details_submitted: true,
+    payouts_enabled: true,
+    requirements_due: [],
+    disabled_reason: null,
+  }, true);
+  assertEquals([view.other_mode, view.state, view.stage, view.charges_enabled, view.country], [true, "none", "none", false, null]);
+});
+
 Deno.test("the page never gets the account id or Stripe's words", () => {
   const view = accountView({
     place_id: "p",
@@ -67,8 +82,9 @@ Deno.test("the page never gets the account id or Stripe's words", () => {
     payouts_enabled: false,
     requirements_due: ["external_account", "individual.id_number"],
     disabled_reason: "requirements.past_due",
-  });
+  }, false);
   assertEquals(view, {
+    other_mode: false,
     state: "restricted",
     stage: "restricted",
     livemode: false,

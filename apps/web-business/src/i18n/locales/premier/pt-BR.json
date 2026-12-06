@@ -40,5 +40,6 @@
     "mesita": "Dado pela Mesita",
     "guest": "Comprado por um cliente",
     "owner": "Comprado pelo dono"
-  }
+  },
+  "catalogNote": "Os clientes compram para este lugar no app da Mesita."
 }

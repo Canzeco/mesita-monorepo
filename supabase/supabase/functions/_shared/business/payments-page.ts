@@ -346,7 +346,7 @@ export async function readPaymentsPage(
     fee_bps,
     ...sale,
     test_mode: !paymentsLivemode(),
-    account: accountView(account),
+    account: accountView(account, paymentsLivemode()),
     settings,
     currency,
     credit_limit,

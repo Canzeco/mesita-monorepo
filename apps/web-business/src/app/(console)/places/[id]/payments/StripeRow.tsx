@@ -42,7 +42,9 @@ function countryName(code: string, language: string): string {
 function accountCopy(a: PaymentAccount): { line: string; count?: number; button: string | null; open: boolean } {
   switch (a.state) {
     case "none":
-      return { line: "offers.stripeNone", button: "Connect Stripe", open: false };
+      // A test account once payments run live (MESITA-6246): say why it
+      // stopped counting; Connect Stripe makes the live one.
+      return { line: a.other_mode ? "offers.stripeOtherMode" : "offers.stripeNone", button: "Connect Stripe", open: false };
     case "onboarding":
       return { line: "offers.stripeOnboarding", button: "Continue setup", open: false };
     case "restricted":
