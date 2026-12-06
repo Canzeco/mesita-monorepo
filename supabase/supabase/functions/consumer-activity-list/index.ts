@@ -57,7 +57,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { consumerOrAnonymousRequest } from "../_shared/core/request.ts";
-import { anonClient } from "../_shared/core/auth.ts";
 import { isMesitaPlaceId } from "../_shared/social/place-activity.ts";
 import { type ActivityFeedBody, listActivityFeed } from "../_shared/social/activity-feed.ts";
 
@@ -77,6 +76,5 @@ serveJson("consumer-activity-list", async (req) => {
   if (placeId != null && !isMesitaPlaceId(placeId)) {
     return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
   }
-  const anon = anonClient(env);
-  return await listActivityFeed({ admin, anon, user, serviceKey: env.serviceKey }, { body, before, placeId });
+  return await listActivityFeed({ admin, user, serviceKey: env.serviceKey }, { body, before, placeId });
 });

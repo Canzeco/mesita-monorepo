@@ -1,6 +1,6 @@
 // consumer-activity-list's feed (MESITA-5448): the viewer's standing,
 // the latest-events cap, the blocks, and the page walk over
-// place_activity_feed with the place cards read through the anon client.
+// place_activity_feed with the place cards (readCards: guest-visible places only).
 //
 // THE CURSOR (MESITA-6190) is sealed (activity-cursor.ts) and names the last
 // row the page held: (created_at, consumer_id, place_id, kind), the order of
@@ -34,10 +34,10 @@ export type ActivityFeedBody = { lat?: number; lng?: number; before?: unknown; p
 
 /** One page of the Social feed, all places near the guest or one place's. */
 export async function listActivityFeed(
-  ctx: { admin: SupabaseClient; anon: SupabaseClient; user: AuthedUser | null; serviceKey: string },
+  ctx: { admin: SupabaseClient; user: AuthedUser | null; serviceKey: string },
   input: { body: ActivityFeedBody; before: unknown; placeId: string | null },
 ): Promise<Response> {
-  const { admin, anon, user, serviceKey } = ctx;
+  const { admin, user, serviceKey } = ctx;
   const { body, before, placeId } = input;
   const viewer = user ? "member" : "anonymous";
   const lat = finiteOrNull(body.lat);
@@ -96,7 +96,7 @@ export async function listActivityFeed(
       const [e] = user ? feedEvents([row], user.id, canSee) : anonymousFeedEvents([row]);
       return e ? [{ row, e }] : [];
     });
-    const cardsRes = await readCards(anon, [...new Set(events.map(({ e }) => e.placeId))]);
+    const cardsRes = await readCards(admin, [...new Set(events.map(({ e }) => e.placeId))]);
     if (!cardsRes.ok) return failWithRequestId("consumer-activity-list", "Couldn't load the feed. Try again.", cardsRes.error);
     for (const { row, e } of events) {
       const place = cardsRes.cards.get(e.placeId);

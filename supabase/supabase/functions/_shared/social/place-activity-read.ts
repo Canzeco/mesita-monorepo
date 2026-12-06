@@ -12,14 +12,14 @@ import { readPlaces } from "../places/place-read.ts";
 
 export type Card = Record<string, unknown> & { id: string; lat?: number | null; lng?: number | null };
 
-/** Place cards for ids, through the browse view (RLS keeps unlisted places
- *  out), keyed by id. */
+/** Place cards for ids, keyed by id: the service role (the cards embed
+ *  EF-only tables), only the places a guest may see (MESITA-6247). */
 export async function readCards(
-  anon: SupabaseClient,
+  admin: SupabaseClient,
   ids: string[],
 ): Promise<{ ok: true; cards: Map<string, Card> } | { ok: false; error: string }> {
   if (ids.length === 0) return { ok: true, cards: new Map() };
-  const { data, error } = await readPlaces(anon, PLACE_CARD_COLUMNS).in("id", ids);
+  const { data, error } = await readPlaces(admin, PLACE_CARD_COLUMNS, { guestVisible: true }).in("id", ids);
   if (error) return { ok: false, error: `cards: ${error.message}` };
   const rows = withFamilyKeysList(
     (data ?? []) as unknown as Array<Card & PlaceCategoryRow>,

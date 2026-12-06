@@ -12,7 +12,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { anonClient } from "../_shared/core/auth.ts";
 import { readCards } from "../_shared/social/place-activity-read.ts";
 
 const SAVED_CAP = 100;
@@ -20,7 +19,7 @@ const SAVED_CAP = 100;
 serveJson("consumer-saved-places-list", async (req) => {
   const ctx = await requireConsumerRequest(req);
   if (ctx instanceof Response) return ctx;
-  const { env, admin, user } = ctx;
+  const { admin, user } = ctx;
   const viewerId = user.id;
 
   const { data, error } = await admin
@@ -34,7 +33,7 @@ serveJson("consumer-saved-places-list", async (req) => {
   const rows = (data ?? []) as { place_id: string }[];
   const truncated = rows.length > SAVED_CAP;
   const ids = rows.slice(0, SAVED_CAP).map((r) => r.place_id);
-  const cardsRes = await readCards(anonClient(env), ids);
+  const cardsRes = await readCards(admin, ids);
   if (!cardsRes.ok) return failWithRequestId("consumer-saved-places-list", "Couldn't load your saves. Try again.", cardsRes.error, { step: "cards_read" });
   const places = ids.flatMap((id) => {
     const c = cardsRes.cards.get(id);

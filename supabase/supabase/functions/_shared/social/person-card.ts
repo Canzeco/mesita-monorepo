@@ -1,6 +1,6 @@
 // consumer-person-get's person card (MESITA-5448): the member behind one
 // feed event, the viewer's standing and blocks, their events and the first
-// page of place cards read through the anon client.
+// page of place cards (readCards: guest-visible places only).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -36,10 +36,10 @@ function firstPagePlaceIds(
 
 /** The member behind one feed event, and every one of their events. */
 export async function readPersonCard(
-  ctx: { admin: SupabaseClient; anon: SupabaseClient },
+  ctx: { admin: SupabaseClient },
   input: { viewerId: string; placeId: string; kind: ActivityKind; at: string; first: unknown },
 ): Promise<Response> {
-  const { admin, anon } = ctx;
+  const { admin } = ctx;
   const { viewerId, placeId, ...body } = input;
   const [histRes, seen] = await Promise.all([
     admin.rpc("place_activity_history_by", {
@@ -69,7 +69,7 @@ export async function readPersonCard(
     ? Math.min(Math.max(body.first as number, 1), PAGE_MAX)
     : null;
   const cardsRes = await readCards(
-    anon,
+    admin,
     first != null
       ? firstPagePlaceIds(events, first)
       : [...new Set(events.map((e) => e.placeId))],

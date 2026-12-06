@@ -64,3 +64,20 @@ Deno.test("readPlaces sends one places query with the filter's table embedded", 
   assertEquals(sent[1], ["eq", "place_google.google_place_id", "g"]);
   assertEquals(res.data, { id: "p1", name: "N" });
 });
+
+Deno.test("guestVisible: a service-role read keeps only the places a guest may see (MESITA-6247)", async () => {
+  const sent: unknown[][] = [];
+  const builder: Record<string, unknown> = {};
+  for (const m of ["eq", "in", "maybeSingle"]) {
+    builder[m] = (...args: unknown[]) => (sent.push([m, ...args]), builder);
+  }
+  builder.then = (resolve: (v: unknown) => void) => resolve({ data: [], error: null });
+  const client = {
+    from: (t: string) => ({ select: (s: string) => (sent.push(["from", t, s]), builder) }),
+  } as unknown as SupabaseClient;
+  await readPlaces(client, "id, google_name", { guestVisible: true }).in("id", ["p1"]);
+  assertEquals(sent[1], ["eq", "status", "active"]);
+  sent.length = 0;
+  await readPlaces(client, "id, google_name").in("id", ["p1"]);
+  assertEquals(sent.some((c) => c[0] === "eq"), false);
+});

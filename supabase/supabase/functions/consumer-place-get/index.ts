@@ -19,8 +19,8 @@ import { getPlaceDetail } from "../_shared/places/place-detail.ts";
 type Body = { id?: string; slug?: string };
 
 serveJson("consumer-place-get", async (req) => {
-  // Service role is required for the place_requests and threshold reads;
-  // place browse still goes through the anon client + profiles RLS.
+  // The place row reads through the service role, guest-visible places only
+  // (MESITA-6247); its tags through the anon client.
   const ctx = openRequest(req);
   if (ctx instanceof Response) return ctx;
   const { env, admin } = ctx;

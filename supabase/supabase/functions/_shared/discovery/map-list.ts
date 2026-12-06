@@ -1,6 +1,7 @@
 // consumer-places-list's Map pool (MESITA-5448): after the index's
 // refusals — the config read, the ring, the ranked pins, the vouchers and the
-// reply. The places read stays on the caller's anon client (RLS decides).
+// reply. The places read goes through the service role, guest-visible places
+// only (MESITA-6247).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { clampIntRange, json } from "../core/http.ts";
@@ -136,7 +137,8 @@ export async function listMapPlaces(
   let area: Awaited<ReturnType<typeof selectMapPool<PoolRow>>>;
   try {
     area = await selectMapPool<PoolRow>({
-      read: (columns) => readPlaces(supabase, columns) as unknown as PoolBuilder,
+      // The cards embed EF-only tables (MESITA-6247): the service role, guest-visible places only.
+      read: (columns) => readPlaces(admin ?? supabase, columns, { guestVisible: true }) as unknown as PoolBuilder,
       cfg,
       center,
       radiusKm,
