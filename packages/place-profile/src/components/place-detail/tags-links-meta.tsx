@@ -177,10 +177,15 @@ function showsExternalAction(key: string, url: string): boolean {
   if (key !== "opentable_url" && key !== "uber_eats_url") return true;
   try {
     const parsed = new URL(url);
+    const host = parsed.hostname.toLowerCase();
     if (key === "uber_eats_url") {
-      return parsed.hostname.includes("ubereats.com") && parsed.pathname.includes("/store/");
+      return (
+        (host === "ubereats.com" || host.endsWith(".ubereats.com")) &&
+        parsed.pathname.includes("/store/")
+      );
     }
-    return parsed.hostname.includes("opentable.") && parsed.pathname.startsWith("/r/");
+    // opentable.com, opentable.com.mx, opentable.co.uk ...
+    return /(^|\.)opentable\.[a-z.]+$/.test(host) && parsed.pathname.startsWith("/r/");
   } catch {
     return false;
   }

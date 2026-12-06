@@ -18,12 +18,6 @@
     "react": "^19",
     "react-dom": "^19"
   },
-  "peerDependenciesMeta": {
-    "lucide-react": { "optional": true },
-    "next": { "optional": true },
-    "react": { "optional": true },
-    "react-dom": { "optional": true }
-  },
   "dependencies": {
     "clsx": "^2.1.1",
     "tailwind-merge": "^3.7.1"
@@ -32,6 +26,10 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "happy-dom": "^21.0.4",
+    "lucide-react": "^1.83.0",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "typescript": "^7",
     "vitest": "^5.1.2"
   },
