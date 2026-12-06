@@ -6,9 +6,15 @@ import { AUTH_NEXT_COOKIE } from "@/components/auth/auth-ui";
 
 // Continue with Apple or Google lands here (MESITA-5295, MESITA-5404). The
 // provider sends `?code=…`; it becomes the session cookie, then post-signin
-// makes the consumers row and routes to onboarding or the guest's `next`. The redirectTo stays the bare
-// /auth/callback (one entry on Supabase's allow-list), so `next` rides in a
-// short cookie the button set, read once and cleared here.
+// makes the consumers row and routes to onboarding or the guest's `next`.
+// The redirectTo stays the bare /auth/callback (one entry on Supabase's
+// allow-list), so `next` rides in a short cookie the button set, read once
+// and cleared here on every answer.
+//
+// request.cookies already hands back the decoded value (the button wrote it
+// with encodeURIComponent), so it is not decoded again: a second decode
+// threw on a literal `%` (next=/x?q=50%25off) and turned a signed-in guest's
+// landing into a 500 that never cleared the cookie (MESITA-6039).
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
@@ -18,7 +24,7 @@ export async function GET(request: NextRequest) {
   if (code) {
     const supabase = await createServerSupabase();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) target = consumerAuthDestination(next ? decodeURIComponent(next) : undefined);
+    if (!error) target = consumerAuthDestination(next || undefined);
     else console.error("[consumer auth/callback] exchangeCodeForSession:", error.message);
   }
   const res = NextResponse.redirect(`${origin}${target}`);

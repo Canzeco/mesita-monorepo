@@ -5,7 +5,10 @@ import { safeNextPath, withNext } from "@/lib/auth-redirect";
 import { isTransientAuthError } from "@/lib/stale-session";
 
 // MESITA-3590: clears a session cookie whose user no longer exists, then
-// lands on `/` (the phone sign-in) keeping `next`. See lib/stale-session.ts.
+// redirects to `/` keeping `next`; with anonymous browsing on, the proxy
+// (lib/supabase/middleware.ts) sends a signed-out `/` to /sign with that
+// `next` (phone code, Apple or Google) or, with none, to Home.
+// See lib/stale-session.ts.
 //
 // It signs out ONLY when Auth says the session names no user, so a link to
 // this route cannot sign a live guest out: a live user is sent straight on
