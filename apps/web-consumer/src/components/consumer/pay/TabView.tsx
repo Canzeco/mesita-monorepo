@@ -8,6 +8,7 @@ import { EFError } from "@/lib/api/_invoke";
 import { apiGetTab, type GuestTab, type TabRead, tabOutcome } from "@/lib/api/tab";
 import { money, type PayPlace } from "@/lib/api/wallet";
 import { cn } from "@/lib/utils";
+import { Z_PAID_SCREEN } from "@/lib/z-index";
 import { useT } from "@/i18n/useT";
 import { GuestPayLoading } from "./GuestPayLoading";
 import { GuestTabView } from "./GuestTabView";
@@ -230,7 +231,7 @@ function PaidScreen({ tab, onDone }: { tab: GuestTab; onDone: () => void }) {
   ].filter(Boolean).join(" · ");
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-y-auto bg-green-700 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-white"
+      className={cn("fixed inset-0 flex flex-col items-center justify-center overflow-y-auto bg-green-700 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-white", Z_PAID_SCREEN)}
       role="status"
       data-pay-tab-paid
     >

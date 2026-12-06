@@ -287,15 +287,24 @@ export function ReservationDetailBody({
         </section>
       )}
 
+      {/* A failed acknowledge says so under its button (MESITA-6058), as
+          the offers and the change answer do in their own cards. */}
       {showAck && (
-        <button
-          type="button"
-          disabled={confirmBusy}
-          onClick={() => confirm()}
-          className="bg-primary text-primary-foreground inline-flex h-11 w-full items-center justify-center rounded-full text-sm font-semibold disabled:opacity-60"
-        >
-          {confirmBusy ? "Confirming…" : "Got it — confirm in app"}
-        </button>
+        <div className="flex flex-col gap-1">
+          <button
+            type="button"
+            disabled={confirmBusy}
+            onClick={() => confirm()}
+            className="bg-primary text-primary-foreground inline-flex h-11 w-full items-center justify-center rounded-full text-sm font-semibold disabled:opacity-60"
+          >
+            {confirmBusy ? "Confirming…" : "Got it — confirm in app"}
+          </button>
+          {confirmError && (
+            <p role="alert" className="text-destructive text-xs font-semibold">
+              {confirmError}
+            </p>
+          )}
+        </div>
       )}
 
       {/* Confirmed and still ahead: keep it in a calendar that follows

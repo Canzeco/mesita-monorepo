@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { Z_SCROLLBARS } from "@/lib/z-index";
 
 // THE SCROLLBAR FLOATS, IT NEVER PUSHES (MESITA-4109, Pato: "the scrollbar
 // should not push content to the left. it must be on top ... that should
@@ -28,7 +29,9 @@ export function OverlayScrollbars() {
     layer.dataset.overlayScrollbars = "";
     // Above the route and local overlays' surfaces; a covered thumb is
     // hidden by the hit test below, so the order only matters at the edge.
-    layer.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:135;overflow:hidden";
+    // The order is lib/z-index.ts's Z_SCROLLBARS.
+    layer.className = Z_SCROLLBARS;
+    layer.style.cssText = "position:fixed;inset:0;pointer-events:none;overflow:hidden";
     document.body.appendChild(layer);
 
     const thumbs = new Map<HTMLElement, HTMLDivElement>();

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { apiListActivityFeed, type ActivityFeedItem, type SocialBlocked } from "@/lib/api/activity";
@@ -21,6 +21,9 @@ import { useT } from "@/i18n/useT";
 // this place on the shared feed channel raises "N new posts" as the card's
 // first row; a tap reads the list again. The list never moves by itself, and
 // nothing polls.
+// SHOW MORE ANSWERS ONLY ITS OWN LIST (MESITA-6058): each read carries the
+// list's generation; a page that comes back after the place changed, or after
+// the list was read again, is dropped. A failed page says so above Show more.
 
 const CARD = "bg-card border-border divide-border flex flex-col divide-y overflow-hidden rounded-xl border";
 
@@ -28,7 +31,7 @@ type State =
   | { status: "loading" }
   | { status: "failed" }
   | { status: "blocked"; why: SocialBlocked }
-  | { status: "ready"; items: ActivityFeedItem[]; next: string | null; more: boolean };
+  | { status: "ready"; items: ActivityFeedItem[]; next: string | null; more: boolean; moreFailed: boolean };
 
 export function PlaceSocialList({ placeId }: { placeId: string }) {
   const supabase = useBrowserSupabase();
@@ -38,24 +41,33 @@ export function PlaceSocialList({ placeId }: { placeId: string }) {
   // New posts of this place heard since the list was read.
   const [newCount, setNewCount] = useState(0);
   const t = useT();
+  // The list's generation: bumped by every first read, so a Show more page
+  // read for an older list (another place, or before a re-read) is dropped.
+  const generation = useRef(0);
   useLiveFeed((event) => {
     if (!event.resync && event.id === placeId) setNewCount((n) => n + 1);
   });
 
   useEffect(() => {
     let live = true;
+    generation.current += 1;
     apiListActivityFeed(supabase, null, undefined, placeId)
       .then((page) => {
         if (!live) return;
+        // A Show more begun while this read was out belongs to the list
+        // this answer replaces.
+        generation.current += 1;
         setNewCount(0);
         setState(
           page.blocked
             ? { status: "blocked", why: page.blocked }
-            : { status: "ready", items: page.items, next: page.next, more: false },
+            : { status: "ready", items: page.items, next: page.next, more: false, moreFailed: false },
         );
       })
       .catch(() => {
-        if (live) setState({ status: "failed" });
+        if (!live) return;
+        generation.current += 1;
+        setState({ status: "failed" });
       });
     return () => {
       live = false;
@@ -65,12 +77,17 @@ export function PlaceSocialList({ placeId }: { placeId: string }) {
   const loadMore = () => {
     if (state.status !== "ready" || !state.next || state.more) return;
     const shown = state;
-    setState({ ...shown, more: true });
+    const mine = generation.current;
+    setState({ ...shown, more: true, moreFailed: false });
     apiListActivityFeed(supabase, null, shown.next ?? undefined, placeId)
-      .then((page) =>
-        setState({ status: "ready", items: [...shown.items, ...page.items], next: page.next, more: false }),
-      )
-      .catch(() => setState({ ...shown, more: false }));
+      .then((page) => {
+        if (generation.current !== mine) return;
+        setState({ status: "ready", items: [...shown.items, ...page.items], next: page.next, more: false, moreFailed: false });
+      })
+      .catch(() => {
+        if (generation.current !== mine) return;
+        setState({ ...shown, more: false, moreFailed: true });
+      });
   };
 
   const newPosts =
@@ -145,8 +162,11 @@ export function PlaceSocialList({ placeId }: { placeId: string }) {
     <div className={CARD} data-place-social="list">
       {newPosts}
       <ul className="divide-border flex flex-col divide-y">
-        {state.items.map((item) => (
-          <li key={`${item.at}-${item.kind}-${feedWho(item.person)}`} className="flex items-center gap-3 p-4">
+        {/* No row id from the EF: two rows can share time, kind and name,
+            so the position makes the key unique. The list only grows at its
+            end, so a row keeps its key across Show more. */}
+        {state.items.map((item, i) => (
+          <li key={`${i}-${item.at}-${item.kind}-${feedWho(item.person)}`} className="flex items-center gap-3 p-4">
             <Face person={item.person} />
             <span className="min-w-0 flex-1">
               <span className="text-foreground line-clamp-2 text-sm leading-snug">
@@ -160,6 +180,11 @@ export function PlaceSocialList({ placeId }: { placeId: string }) {
           </li>
         ))}
       </ul>
+      {state.moreFailed ? (
+        <p role="alert" className="text-muted-foreground px-4 py-3 text-center text-xs" data-place-social-more-failed>
+          Couldn&apos;t load more.
+        </p>
+      ) : null}
       {state.next ? (
         <button
           type="button"
