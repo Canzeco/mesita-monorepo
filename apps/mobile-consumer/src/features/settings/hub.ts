@@ -177,7 +177,8 @@ export function payMethodOf(value: unknown): PayMethod | null {
   return value === "card" || value === "apple_pay" || value === "google_pay" ? value : null;
 }
 
-/** How many cards a guest may save (the web's MAX_SAVED_CARDS, MESITA-4590). */
+/** How many cards a guest may save (the web's MAX_SAVED_CARDS, MESITA-4590);
+ *  the too_many refusal line reads it as {{max}} (MESITA-5999). */
 export const MAX_SAVED_CARDS = 3;
 
 export function listCards(signal?: AbortSignal): Promise<{ cards: SavedCard[]; testMode: boolean; payMethod: PayMethod | null }> {

@@ -616,12 +616,12 @@
     "methods": {
       "refusal": {
         "sign_in": "Sign in to save a card.",
-        "too_many": "You can save up to 3 cards. Remove one to add another.",
-        "in_use": "This card pays your Premier plan. Change it there first.",
+        "too_many": "You can save up to {{max}} cards. Remove one to add another.",
+        "in_use": "This card pays your Mesita One plan. Change it there first.",
         "not_found": "That card is already gone.",
         "setup_failed": "Couldn't open the card form. Try again.",
         "payments_unavailable": "Cards aren't available right now.",
-        "update_app": "Reload Mesita to add a card."
+        "update_app": "Update Mesita to add a card."
       },
       "bankDeclined": "Your bank didn't confirm this card.",
       "saveFailed": "Couldn't save the card. Try again.",
@@ -629,13 +629,13 @@
       "testMode": "Test mode. No real money is moving.",
       "noCard": "No card saved",
       "savedOn": "Saved on your Mesita account. Stripe keeps the card number; Mesita only sees the last four digits.",
-      "inUseLine": "This card pays your Premier plan. To remove it, change the plan's card first.",
+      "inUseLine": "This card pays your Mesita One plan. To remove it, change the plan's card first.",
       "addAgain": "You can add it again any time.",
       "cardsFailed": "Couldn't load your cards.",
       "defaultFailed": "Couldn't save your default. Try again.",
       "expired": "Expired",
       "expires": "Expires {{date}}",
-      "expiresPremier": "Expires {{date}} · Pays your Premier plan",
+      "expiresPremier": "Expires {{date}} · Pays your Mesita One plan",
       "explain": "Your default is picked for you when you pay. Stripe keeps the card number; Mesita only sees the last four digits.",
       "removeFailed": "Couldn't remove the card. Try again.",
       "removeTitle": "Remove {{card}}?",
