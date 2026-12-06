@@ -127,6 +127,9 @@ async function offerFor(
 /** The Premier tab's word on one purchase: its status and line. */
 export type PurchaseState = { status: string; line: string; tier: number; ends_at: string | null } | null;
 
+/** The most one Upgrade page read spends settling with Stripe. */
+export const SETTLE_BUDGET_MS = 3000;
+
 /** Settles this buyer's own open and paid purchases at the place through
  *  settleRefillPurchase (the one settle every runner uses; `stripe` null is
  *  no key, nothing settled), then, with `sessionId` (Checkout's return), what
@@ -148,12 +151,15 @@ export async function settleOwnPurchases(
     .eq("place_id", placeId)
     .eq("livemode", livemode)
     .in("status", ["open", "paid"])
-    .order("created_at", { ascending: true })
+    .order("created_at", { ascending: false })
     .limit(5);
   if (mineErr) return { ok: false, error: `purchases: ${mineErr.message}` };
   if (stripe && (mine ?? []).length > 0) {
     const now = Date.now();
+    // Newest first, inside a total budget: what is left waits for the cron
+    // sweep (MESITA-6187).
     for (const p of (mine ?? []) as RefillPurchase[]) {
+      if (Date.now() - now >= SETTLE_BUDGET_MS) break;
       try {
         await settleRefillPurchase(admin, stripe, p, now);
       } catch (err) {

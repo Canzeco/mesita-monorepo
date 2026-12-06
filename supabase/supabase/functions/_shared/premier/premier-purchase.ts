@@ -69,7 +69,7 @@ export function parseRefillStart(body: Record<string, unknown>): { ok: true; sta
   const placeId = body.place_id;
   if (!isUuid(placeId)) return { ok: false, code: "place_invalid", error: "place_id must be a Mesita place id" };
   const tier = Number(body.tier);
-  if (tier !== 1 && tier !== 2) return { ok: false, code: "tier_invalid", error: "tier must be 1 (2X) or 2 (5X)" };
+  if (tier !== 1 && tier !== 2) return { ok: false, code: "tier_invalid", error: "tier must be 1 (Pro) or 2 (Max)" };
   const returnUrl = body.return_url;
   if (typeof returnUrl !== "string" || !isAllowedReturnUrl(returnUrl)) {
     return { ok: false, code: "return_url_invalid", error: "return_url is not a Mesita address" };
@@ -331,7 +331,7 @@ export async function settleRefillPurchase(
       (purchase.list_amount_cents == null || purchase.list_amount_cents - (purchase.discount_cents ?? 0) !== purchase.amount_cents)
     ) {
       console.error("[premier-refill] session_mismatch", JSON.stringify({ purchase_id: purchase.id, why: "discount" }));
-      return "open";
+      return await closeStaleMismatch(admin, purchase, nowMs);
     }
     const verdict = await readCheckoutSession(stripe, sessionId, purchase.id, {
       amountCents: purchase.amount_cents,
@@ -340,7 +340,7 @@ export async function settleRefillPurchase(
     });
     if (verdict.kind === "mismatch") {
       console.error("[premier-refill] session_mismatch", JSON.stringify({ purchase_id: purchase.id, session_id: sessionId }));
-      return "open";
+      return await closeStaleMismatch(admin, purchase, nowMs);
     }
     if (verdict.kind === "pending") return "open";
     if (verdict.kind === "expired") return await expire(admin, purchase.id) ? "expired" : "open";
@@ -454,6 +454,15 @@ export async function setRefillSession(admin: SupabaseClient, id: string, sessio
 export async function expireOpenRefill(admin: SupabaseClient, id: string) {
   return await admin.from("premier_refill_purchases").update({ status: "expired", updated_at: new Date().toISOString() })
     .eq("id", id).eq("status", "open");
+}
+
+/** A row whose session or discount does not add up is never credited. Within
+ *  the Checkout window it stays open (the read repeats); past it Stripe can
+ *  take no payment on that session, so it ends as expired and the cron stops
+ *  retrying it (MESITA-6187). */
+async function closeStaleMismatch(admin: SupabaseClient, purchase: RefillPurchase, nowMs: number): Promise<PurchaseStatus> {
+  if (nowMs - Date.parse(purchase.created_at) <= CHECKOUT_TTL_SEC * 1000) return "open";
+  return await expire(admin, purchase.id) ? "expired" : "open";
 }
 
 async function expire(admin: SupabaseClient, id: string): Promise<boolean> {
