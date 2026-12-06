@@ -634,14 +634,8 @@ export function mergeFilledPlaces(pool: AreaPool, filled: readonly Place[], aske
 // kept verbatim because they are the wire:
 //   - not_in_mesita: Google has it, Mesita doesn't — show "Not on
 //     Mesita yet" + nudge users to ping us.
-//   - web_listed: Mesita has an unclaimed entry — the basic profile is there.
-//   - verified_partner_other / verified_partner_self: a claimed row (the
-//     caller's own, in the second case). This app reads neither apart.
-type PlacePredictionState =
-  | "not_in_mesita"
-  | "web_listed"
-  | "verified_partner_other"
-  | "verified_partner_self";
+//   - web_listed: Mesita has the place — its profile is there.
+type PlacePredictionState = "not_in_mesita" | "web_listed";
 
 export type PlacePrediction = {
   placeId: string;
