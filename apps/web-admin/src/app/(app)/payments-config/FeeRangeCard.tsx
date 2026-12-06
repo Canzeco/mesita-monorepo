@@ -10,14 +10,20 @@
 // admin saved the fee since, the server answers 409 and nothing is written.
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { PercentIcon } from "@phosphor-icons/react";
 import { Button, ConfirmDialog, Notice, SectionCard, TextField } from "@/components/admin-ui";
 import { saveFeeRange, type FeeRange } from "./actions";
 
 const toPct = (bps: number) => (bps / 100).toFixed(2);
-const toBps = (s: string): number | null => {
-  const n = Number(s.replace("%", "").trim());
-  return Number.isFinite(n) ? Math.round(n * 100) : null;
+
+/** A percent as typed ("2", "2.5", "2.50", "2.5 %") in basis points, or null.
+ *  Only plain digits with at most two decimals are a fee: a blank field is
+ *  not 0 %, and "1e1" is not 10 % (MESITA-6005). */
+export const toBps = (s: string): number | null => {
+  const t = s.replace("%", "").trim();
+  if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
+  return Math.round(Number(t) * 100);
 };
 
 /** The same rule as the server's: 0 ≤ min ≤ current ≤ max ≤ 20 %. */
@@ -37,6 +43,7 @@ export function FeeRangeCard({ initial, stamp: initialStamp }: { initial: FeeRan
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [pending, start] = useTransition();
+  const router = useRouter();
 
   const next = { min_bps: toBps(min), fee_bps: toBps(fee), max_bps: toBps(max) };
   const invalid = feeRangeError(next.min_bps, next.fee_bps, next.max_bps);
@@ -52,6 +59,8 @@ export function FeeRangeCard({ initial, stamp: initialStamp }: { initial: FeeRan
       setStamp(r.fee_stamp);
       setAsking(false);
       setDone(true);
+      // The Vouchers card prints the fee too: re-read the page so it shows the new one.
+      router.refresh();
     });
 
   return (
@@ -85,7 +94,9 @@ export function FeeRangeCard({ initial, stamp: initialStamp }: { initial: FeeRan
         title="Change Mesita's fee?"
         body={
           <p className="text-sm">
-            {`Range ${min}%–${max}%, ${fee}% today. New credit lines state this range. Places with a signed line pay ${fee}% kept inside their own line's range; the terms promise 30 days' notice for a change inside it.`}
+            {next.min_bps !== null && next.fee_bps !== null && next.max_bps !== null
+              ? `Range ${toPct(next.min_bps)}%–${toPct(next.max_bps)}%, ${toPct(next.fee_bps)}% today. New credit lines state this range. Places with a signed line pay ${toPct(next.fee_bps)}% kept inside their own line's range; the terms promise 30 days' notice for a change inside it.`
+              : "Write each as a percent, like 2.00"}
           </p>
         }
         confirmLabel="Save fee"

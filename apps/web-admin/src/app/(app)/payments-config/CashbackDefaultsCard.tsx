@@ -21,6 +21,7 @@
 // names it on the Small row, the one that has an input (MESITA-6007).
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowsClockwiseIcon } from "@phosphor-icons/react";
 import { Button, Chip, ConfirmDialog, Notice, NumberCell, SectionCard, Switch, TBody, THead, Table, Td, Th, Tr } from "@/components/admin-ui";
 import { saveCashbackDefaults } from "./actions";
@@ -60,6 +61,7 @@ export function CashbackDefaultsCard({
   const [asking, setAsking] = useState(false);
   const [landingTicked, setLandingTicked] = useState(false);
   const [pending, start] = useTransition();
+  const router = useRouter();
   const dirty = !!draft && !!saved && PACKAGE_FIELDS.some((k) => draft[k] !== saved[k]);
   const ruleErrors = draft ? packageRuleErrors(draft) : {};
   const broken = Object.keys(ruleErrors).length > 0;
@@ -78,6 +80,8 @@ export function CashbackDefaultsCard({
       setAsking(false);
       setLandingTicked(false);
       setDone(true);
+      // Other cards on the page print these bonuses: re-read the page so they show the new ones.
+      router.refresh();
     });
 
   return (

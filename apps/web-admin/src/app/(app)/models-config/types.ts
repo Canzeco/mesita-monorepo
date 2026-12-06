@@ -7,12 +7,13 @@
 // The page edits two stores (MESITA-2126 remake):
 //   app_config.models_config      memo.model (Discovery chat).
 //                                 Read by internal-memo-config-get.
-//   app_config.enrichment_config  enrichSynthesisQuality · enrichVisionQuality ·
-//                                 enrichPerplexityPreset (the Enricher). Saved as a
-//                                 PATCH through the enricher section.
+//   app_config.enrichment_config  enrichPerplexityPreset (the Enricher's web
+//                                 search). Saved as a PATCH through the
+//                                 enricher section.
+// The Enricher's writing and photos rows run the one tier (MESITA-3966) and
+// only name its model; nothing is picked, so no tier is held or sent here.
 // Shown read-only: embeddings.model (place search index) and enricher.model
-// (the Enricher's sorting/tagging model, and what the photos row's cheaper
-// tier runs — enricher-cron-enrich-place-analysis swaps it in for economy).
+// (the Enricher's sorting/tagging model), both stored on models_config.
 // models_config is saved WHOLE, as exactly these three models plus `v`.
 // Coercion drops every other key, so the dead supabase.model, ojo.model,
 // enricher.perplexity and memo.perplexity a stored blob may still carry are
@@ -21,15 +22,10 @@
 import type { PerplexityPreset } from "../enricher-config/actions";
 import { COST_RATES } from "../enricher-config/cost-model";
 import { money } from "@/lib/format";
-import {
-  ENRICHER_TIER_MODELS,
-  type SynthesisQuality,
-} from "@/lib/synthesis-quality";
+import { ENRICHER_TIER_MODELS } from "@/lib/synthesis-quality";
 
-/** Live Enricher model picks — stored on enrichment_config, edited on this page. */
+/** The Enricher's one live pick — stored on enrichment_config, edited on this page. */
 export type EnricherModelSettings = {
-  synthesisQuality: SynthesisQuality;
-  visionQuality: SynthesisQuality;
   perplexityPreset: PerplexityPreset;
 };
 
@@ -111,12 +107,6 @@ export function changedEnricherFields(
   next: EnricherModelSettings,
 ): Partial<EnricherModelSettings> {
   const patch: Partial<EnricherModelSettings> = {};
-  if (saved.synthesisQuality !== next.synthesisQuality) {
-    patch.synthesisQuality = next.synthesisQuality;
-  }
-  if (saved.visionQuality !== next.visionQuality) {
-    patch.visionQuality = next.visionQuality;
-  }
   if (saved.perplexityPreset !== next.perplexityPreset) {
     patch.perplexityPreset = next.perplexityPreset;
   }
