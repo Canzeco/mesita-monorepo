@@ -43,6 +43,26 @@ export function newestOf(names: string[]): string | undefined {
   return newest;
 }
 
+/** A UTC moment as a migration version, YYYYMMDDHHMMSS. */
+function stamp(d: Date): string {
+  return d.toISOString().replace(/\D/g, "").slice(0, 14);
+}
+
+/**
+ * MESITA-5980 — the version a new migration takes: one minute after the newest
+ * of `names` (main's files and the branch's own), or now (UTC, to the minute)
+ * when that is later. Versions already run ahead of the calendar and the
+ * ratchet (MESITA-2588) never goes back, so nobody types a stamp by hand.
+ */
+export function nextVersion(names: string[], now: Date): string {
+  const floor = new Date(Math.floor(now.getTime() / 60_000) * 60_000);
+  const newest = newestOf(names);
+  const m = newest && /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(versionOf(newest));
+  if (!m) return stamp(floor);
+  const next = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5] + 1, 0));
+  return stamp(next > floor ? next : floor);
+}
+
 /** The name `migrations.newest` holds: its one line that is neither blank nor a `#` comment. */
 export function namedNewest(text: string | null): string | undefined {
   const lines = (text ?? "").split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
