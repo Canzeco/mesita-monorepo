@@ -5,4 +5,4 @@
 # file conflicts and GitHub refuses the merge. Then: take main in, re-timestamp
 # your migration to a version later than the one main names here if it is not
 # later already, and put your file name on the line.
-20270126095200_place_member_leave.sql
+20270126095300_share_opens_limit.sql
