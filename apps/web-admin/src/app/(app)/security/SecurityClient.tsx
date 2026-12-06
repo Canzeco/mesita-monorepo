@@ -5,7 +5,7 @@
 // strictest limit"). Every limit comes from admin-limits-list with its number,
 // window, switch and hits; one number or switch saves through admin-limit-set
 // against the version the page read, and a 409 asks for a reload. Under the
-// limits, the last 50 hits. Suspension stays as the strictest limit, with
+// limits, the latest hits (as many as the server says). Suspension stays as the strictest limit, with
 // Reinstate (MESITA-4899). Closed tickets show only while there are some: no
 // waiter codes close tickets since MESITA-5464.
 //
@@ -57,7 +57,7 @@ import {
   type Suspension,
 } from "./actions";
 
-type Limits = { limits: AdminLimit[]; hits: LimitHit[] };
+type Limits = { limits: AdminLimit[]; hits: LimitHit[]; hitsCap: number | null };
 
 /** 3600 → "1 hour", 86400 → "1 day", 2592000 → "30 days". */
 function windowLabel(seconds: number | null): string {
@@ -112,7 +112,7 @@ function LimitsCard({
     const r = await listLimits();
     setPending(null);
     if (!r.ok) return setError(`Couldn't load the limits: ${r.error}`);
-    setData({ limits: r.limits, hits: r.hits });
+    setData({ limits: r.limits, hits: r.hits, hitsCap: r.hitsCap });
     setDrafts({});
     setStale(false);
     setError(null);
@@ -321,7 +321,7 @@ function LimitsCard({
       <SectionCard
         icon={<ProhibitIcon aria-hidden />}
         title="Recent hits"
-        subtitle="The last 50 actions a limit refused. The subject is an id or a hash, never a phone number."
+        subtitle={`${data?.hitsCap ? `The last ${data.hitsCap} actions` : "The latest actions"} a limit refused. The subject is an id or a hash, never a phone number.`}
         right={
           data && data.hits.length > 0 ? (
             <Chip>{count(data.hits.length, "hit", "hits")}</Chip>
@@ -396,7 +396,7 @@ export function SecurityClient({
   initialLimits,
   limitsError,
 }: {
-  initial: { suspensions: Suspension[]; closures: Closure[] } | null;
+  initial: { suspensions: Suspension[]; closures: Closure[]; closuresCap: number | null } | null;
   loadError: string | null;
   initialLimits: Limits | null;
   limitsError: string | null;
@@ -559,7 +559,7 @@ export function SecurityClient({
         <SectionCard
           icon={<ClockCounterClockwiseIcon aria-hidden />}
           title="Closed tickets"
-          subtitle="The last 50 closed tickets."
+          subtitle={data.closuresCap ? `The last ${data.closuresCap} closed tickets.` : "The latest closed tickets."}
           right={
             <Chip>{count(data.closures.length, "ticket", "tickets")}</Chip>
           }

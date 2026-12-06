@@ -209,5 +209,8 @@ export async function listEnrichmentLogs(key: string): Promise<Response> {
     },
     lines: page.lines,
     hasMore: page.hasMore,
+    // The most lines one read asks for, so the console prints the number it
+    // cut at instead of a copy of it (MESITA-6015).
+    cap: LOG_LIMIT,
   });
 }

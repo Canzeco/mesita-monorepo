@@ -10,7 +10,8 @@
 // Body: {}
 // Response: { ok: true, limits: [{ key, name, max, window_seconds, enabled,
 //             updated_at, ceiling, hits_24h, hits_7d }],
-//             hits: [{ key, at, subject }] }
+//             hits: [{ key, at, subject }], hitsCap }
+//   hitsCap is how many recent hits `hits` holds at most (MESITA-6015).
 //         | 401 signed out | 403 not a super-admin
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

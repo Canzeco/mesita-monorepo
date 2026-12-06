@@ -213,7 +213,10 @@ export function ReservationsTable({
           <ReservationTable reservations={reservations} />
         </>
       )}
-      {capped ? <p className="text-muted-foreground mt-3 type-meta">Showing the latest 500.</p> : null}
+      {/* A capped answer holds exactly the server's cap, so the count is the cap (MESITA-6015). */}
+      {capped ? (
+        <p className="text-muted-foreground mt-3 type-meta">Showing the latest {reservations.length}.</p>
+      ) : null}
     </SectionCard>
   );
 }

@@ -12,7 +12,7 @@ export default async function SecurityPage() {
       <SecurityClient
         initial={security.ok ? security : null}
         loadError={security.ok ? null : security.error}
-        initialLimits={limits.ok ? { limits: limits.limits, hits: limits.hits } : null}
+        initialLimits={limits.ok ? { limits: limits.limits, hits: limits.hits, hitsCap: limits.hitsCap } : null}
         limitsError={limits.ok ? null : limits.error}
       />
     </PageContainer>

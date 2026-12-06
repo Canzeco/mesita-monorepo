@@ -11,6 +11,9 @@ export type LogsPayload = {
   workflow: { id: string; name: string; slug: string };
   lines: LogLine[];
   hasMore: boolean;
+  /** The most lines admin-logs-list reads, as it says; null from a server
+   *  that does not say (MESITA-6015). */
+  cap: number | null;
 };
 
 /** A typed query matches the line, its level, or its task. Blank shows all. */

@@ -27,6 +27,10 @@ import {
 import { normalizeConfig } from "../reservations/reservations-config-normalize.ts";
 import { failedCalls, readTicketsAmong, withAttentionNotes } from "../reservations/reservation-doc.ts";
 
+/** The most reservations Logs › Needs attention lists; the answer carries it
+ *  as `needs_attention_cap` so the console prints it (MESITA-6015). */
+const NEEDS_ATTENTION_CAP = 30;
+
 export async function readReservationsSection(
   admin: SupabaseClient,
   section: ConfigSection,
@@ -66,7 +70,7 @@ export async function readReservationsSection(
         admin,
         ids,
         "id, reference_code, state, reserved_at, last_call_state, notice_state, notice_kind, attempts_state, callback_state, reminder_state, consumer_confirmed_at, is_test",
-        (q) => q.order("updated_at", { ascending: false }).limit(30),
+        (q) => q.order("updated_at", { ascending: false }).limit(NEEDS_ATTENTION_CAP),
       ),
       failed,
     );
@@ -79,7 +83,8 @@ export async function readReservationsSection(
     updatedAt: res.row.updated_at,
     needs_attention: attentionErr ? [] : (attention ?? []),
     needs_attention_error: attentionErr?.message ?? null,
-    needs_attention_more: !attentionErr && (count ?? 0) > 30,
+    needs_attention_more: !attentionErr && (count ?? 0) > NEEDS_ATTENTION_CAP,
+    needs_attention_cap: NEEDS_ATTENTION_CAP,
   });
 }
 

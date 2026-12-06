@@ -118,7 +118,7 @@ export async function listLimitsForAdmin(admin: SupabaseClient, now: number = Da
     const counts: Record<string, { day: number; week: number }> = {};
     LIMIT_KEYS.forEach((key, i) => counts[key] = { day: tallies[2 * i] as number, week: tallies[2 * i + 1] as number });
     const hits = ((hitsRes.data ?? []) as AdminLimitHit[]).map((h) => ({ key: h.key, at: h.at, subject: h.subject }));
-    return json({ ok: true, limits: foldLimits((rowsRes.data ?? []) as LimitRow[], counts), hits });
+    return json({ ok: true, limits: foldLimits((rowsRes.data ?? []) as LimitRow[], counts), hits, hitsCap: RECENT_HITS });
   } catch (err) {
     return json({ ok: false, error: err instanceof Error ? err.message : String(err) }, 500);
   }
