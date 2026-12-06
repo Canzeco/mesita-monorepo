@@ -1,6 +1,8 @@
 import path from "node:path";
 import type { NextConfig } from "next";
 
+import { IMAGE_REMOTE_PATTERNS } from "@mesita/place-profile/image-hosts";
+
 import {
   LEGACY_REDIRECTS,
   SURFACE_PREFIX_REDIRECTS,
@@ -57,11 +59,10 @@ const nextConfig: NextConfig = {
     staleTimes: { dynamic: 300, static: 300 },
   },
   images: {
-    // Photos can come from Google Places (lh*.googleusercontent.com),
-    // Firecrawl-scraped place sites, and partner CDNs.
-    // The wildcard accepts any HTTPS host — tighten if/when we want
-    // strict provenance.
-    remotePatterns: [{ protocol: "https", hostname: "**" }],
+    // Only Mesita's own image hosts (MESITA-5973). A photo from a scraped
+    // place site or a partner CDN draws unoptimized (SizedImage), so
+    // /_next/image is no open proxy.
+    remotePatterns: IMAGE_REMOTE_PATTERNS,
   },
   // The legacy table lives in src/lib/legacy-redirects.ts. The retired /web
   // and /mob prefixes (MESITA-3013) 308 to the bare path after it.
