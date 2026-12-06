@@ -9,9 +9,9 @@ select plan(2);
 select ok(
   (select relrowsecurity from pg_class where oid = 'public.place_shares'::regclass)
     and not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'place_shares')
-    and not has_table_privilege('anon', 'public.place_shares', 'SELECT')
-    and not has_table_privilege('authenticated', 'public.place_shares', 'SELECT')
-    and not has_table_privilege('authenticated', 'public.place_shares', 'INSERT'),
+    and not exists (select 1 from unnest(array['anon', 'authenticated']) r,
+                                  unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE']) t
+                     where has_table_privilege(r, 'public.place_shares', t)),
   'place_shares has RLS on, no policy, and client roles hold nothing'
 );
 

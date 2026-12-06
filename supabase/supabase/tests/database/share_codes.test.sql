@@ -12,9 +12,10 @@ select ok(
      where c.oid in ('public.share_codes'::regclass, 'public.share_opens'::regclass, 'public.share_signups'::regclass))
     and not exists (select 1 from pg_policies where schemaname = 'public'
                       and tablename in ('share_codes', 'share_opens', 'share_signups'))
-    and not has_table_privilege('anon', 'public.share_opens', 'INSERT')
-    and not has_table_privilege('authenticated', 'public.share_codes', 'SELECT')
-    and not has_table_privilege('authenticated', 'public.share_signups', 'SELECT'),
+    and not exists (select 1 from unnest(array['anon', 'authenticated']) r,
+                                  unnest(array['public.share_codes', 'public.share_opens', 'public.share_signups']) tbl,
+                                  unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE']) t
+                     where has_table_privilege(r, tbl, t)),
   'share tables have RLS on, no policy, and client roles hold nothing'
 );
 
