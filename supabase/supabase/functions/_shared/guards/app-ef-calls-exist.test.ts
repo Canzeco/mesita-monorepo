@@ -23,9 +23,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 
 const FUNCTIONS_DIR = new URL("../../", import.meta.url);
 const REPO_ROOT = new URL("../../../../../", import.meta.url);
-// mobile-consumer is parked during the backend refactor (MESITA-5445): a
-// function it still names may be renamed or retired under it.
-const APPS = ["web-admin", "web-consumer", "web-landing", "web-business", "web-visit"];
+const APPS = ["web-admin", "web-consumer", "web-landing", "web-business", "web-visit", "mobile-consumer"];
 const NAME = /["'`]((?:admin|business|consumer|service)-[a-z0-9-]+)["'`]/g;
 const SKIP_DIRS = new Set(["node_modules", ".next", "dist", ".vercel", "generated"]);
 

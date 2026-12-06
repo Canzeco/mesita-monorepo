@@ -38,10 +38,8 @@ const REPO_ROOT = new URL("../../../../../", import.meta.url);
  */
 const ACTOR_APPS: Record<string, readonly string[]> = {
   admin: ["web-admin"],
-  // MESITA-4930 made the phone app the guest's second client; MESITA-5445
-  // parked it during the backend refactor (P-MESITA-32), so its calls are
-  // no longer checked and may break.
-  consumer: ["web-consumer"],
+  // MESITA-4930 made the phone app the guest's second client.
+  consumer: ["web-consumer", "mobile-consumer"],
   // MESITA-3103: the place's own console is back, on real data.
   business: ["web-business"],
   // MESITA-3240: service.mesita.ai (apps/web-visit) closes a bill, with no
