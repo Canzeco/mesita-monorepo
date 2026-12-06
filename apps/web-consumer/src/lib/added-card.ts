@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 // opens ONE modal, AddCardModal, mounted once in the shell. The opener hands
 // a callback; on save the modal calls it with the new card's id and closes,
 // so the screen under it never moved and selects or lists the card at once.
-// /wallet/cards/new (AddCardPage) stays only for old links.
+// /me/methods/new (AddCardPage) stays only for old links.
 
 type Opened = { onAdded: (paymentMethodId: string) => void } | null;
 
@@ -49,19 +49,4 @@ export function useAddCardModal(onAdded: (paymentMethodId: string) => void): () 
     latest.current = onAdded;
   });
   return useCallback(() => openAddCardModal((id) => latest.current(id)), []);
-}
-
-// ---- The old page's hand-back (/wallet/cards/new?pick=1), kept for old links.
-
-const KEY = "mesita.added-card";
-/** The query that asks AddCardPage to hand the card back. */
-export const PICK_PARAM = "pick";
-
-/** AddCardPage, on save: leave the id for the screen under it. */
-export function handOverAddedCard(paymentMethodId: string): void {
-  try {
-    window.sessionStorage.setItem(KEY, paymentMethodId);
-  } catch {
-    // The card is saved either way; the screen just won't preselect it.
-  }
 }

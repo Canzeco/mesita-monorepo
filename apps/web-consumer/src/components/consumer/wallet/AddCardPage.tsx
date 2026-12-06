@@ -16,10 +16,9 @@ import { href } from "@/lib/routes/href";
 import { goBack, safeReturn } from "@/lib/navigate";
 import { invalidateCached } from "@/lib/screen-cache";
 import { toast } from "@/lib/toast";
-import { handOverAddedCard, PICK_PARAM } from "@/lib/added-card";
 import { useT } from "@/i18n/useT";
 
-// /wallet/cards/new, ADD A CARD ON ITS OWN PAGE (Pato, 2026-11-15,
+// /me/methods/new, ADD A CARD ON ITS OWN PAGE (Pato, 2026-11-15,
 // MESITA-4092: "ADD CARD MUST HAVE ITS OWN SUBPAGE ... NOT A MODAL FLOATING
 // 80% COVERING VERTICAL. OWN SUBPAGES IS CLEANER"), pushed from Wallet's Add
 // a card row. The same form as the sheet (useAddCard: one SetupIntent,
@@ -33,10 +32,9 @@ export function AddCardPage() {
   const t = useT();
   const form = useAddCard({
     active: true,
-    onSaved: (id) => {
+    onSaved: () => {
       const params = new URLSearchParams(window.location.search);
       const back = safeReturn(params.get("return"));
-      if (params.has(PICK_PARAM)) handOverAddedCard(id);
       toast.success(t("me.methods.saved"));
       invalidateCached(WALLET_CACHE_KEY);
       goBack(router, back ?? href("pay"));
