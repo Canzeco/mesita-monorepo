@@ -5,8 +5,9 @@
 // the areas around it, the sheet's "Around you" rows (Instagram's Add
 // location). Asked only while the sheet is open and a fix is held; one
 // answer per ~110 m point is kept for the visit (sessionStorage), so
-// reopening the sheet spends nothing. No answer — still loading, Google had
-// none, or the call failed — leaves the sheet as it was.
+// reopening the sheet spends nothing, a spot Google cannot name included
+// (MESITA-6110: the empty answer is kept too). Only a failed call is not
+// kept, so the next open asks again; no answer leaves the sheet as it was.
 
 import { useEffect, useState } from "react";
 import { apiReverseGeocode, type HereAnswer } from "@/lib/api/place-search";
