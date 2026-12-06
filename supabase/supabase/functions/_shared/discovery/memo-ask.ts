@@ -135,8 +135,8 @@ function chatPipelines(
     area: async (families) =>
       ((await areaMesitaPlaces(admin, discovery, { center: anchor, families, limit })) ?? [])
         .map(toChatPlace("area")),
-    deep: async (text) =>
-      (await runDeepPipeline({ query: text, config: discovery.deep, ...deepDepsFor(admin, discovery.general, openaiKey) }))
+    deep: async (text, families) =>
+      (await runDeepPipeline({ query: text, families, config: discovery.deep, ...deepDepsFor(admin, discovery.general, openaiKey) }))
         .places.map((p) => ({
           id: p.id,
           slug: p.slug,
