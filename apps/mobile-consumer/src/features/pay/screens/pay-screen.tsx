@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
+import { useIsFocused, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,8 +15,11 @@ import { colors, radius, space, text } from "@/theme";
 import { listCredits, readPayCode } from "../api";
 import { pendingLine } from "../open-bill";
 import type { PayDoor } from "../places";
-import { needsGuest } from "../visit";
+import { clockSkew, needsGuest } from "../visit";
 import { PlacesSheet } from "./places-screen";
+
+/** How often Pending Tickets reads the open bill while the Pay tab is in front. */
+const OPEN_BILL_READ_MS = 10_000;
 
 export function PayScreen({
   signedIn,
@@ -52,12 +55,17 @@ export function PayScreen({
   };
   const [addCard, setAddCard] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  // Pending Tickets follows the open bill while the tab is in front
+  // (MESITA-5993): a ticket sent, paid or ended elsewhere shows within a read.
+  const focused = useIsFocused();
   const openBill = useQuery({
     queryKey: ["open-bill"],
     queryFn: ({ signal }) => readPayCode({}, signal),
     enabled: signedIn,
+    refetchInterval: focused ? OPEN_BILL_READ_MS : false,
   });
   const bill = needsGuest(openBill.data?.bill ?? null) ? openBill.data?.bill ?? null : null;
+  const skew = openBill.data ? (clockSkew(openBill.data.serverTime, openBill.data.readAt) ?? 0) : 0;
   useEffect(() => {
     if (!bill) return;
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -90,7 +98,7 @@ export function PayScreen({
         <Pressable accessibilityRole="button" accessibilityLabel="Pending Tickets" onPress={() => onCode(bill.place.id ?? "")} style={styles.pending}>
           <Text role="strong">Pending Tickets</Text>
           <Text role="label" numberOfLines={1}>{bill.place.name ?? t("pay.pending.yourBill")}</Text>
-          <Text role="small" tone="muted">{pendingLine(bill, now)}</Text>
+          <Text role="small" tone="muted">{pendingLine(bill, now, skew)}</Text>
           <Text role="numeric">{moneyLabel((bill.quote ? bill.quote.outsideCents : (bill.billCents ?? 0) + bill.tipCents), bill.currency)}</Text>
         </Pressable>
       ) : null}

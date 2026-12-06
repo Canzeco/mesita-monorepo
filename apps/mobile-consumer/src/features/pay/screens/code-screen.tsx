@@ -1,5 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
-import { useNavigation } from "expo-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigation, useRouter } from "expo-router";
 import { type ComponentRef, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AccessibilityInfo, AppState, findNodeHandle, Pressable, StyleSheet, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
@@ -11,6 +11,7 @@ import { Screen } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
 import { StatusBox, type TicketStatus } from "@/components/status-box";
 import { Text } from "@/components/text";
+import { WALLET_KEY } from "@/features/wallet";
 import { EdgeError } from "@/lib/edge";
 import { useLiveBill } from "@/lib/realtime";
 import { useLocale, useT } from "@/lib/i18n/useT";
@@ -36,6 +37,9 @@ const CANCEL_FAILED = "pay.code.cancelFailed";
 const CONFIRMING_LINE = "pay.code.confirming";
 /** A payment stuck past the review cap (MESITA-5274), the web's. */
 const CHECKING_LINE = "pay.code.checking";
+/** The QR is minted again a minute before it expires, by the server's clock,
+ *  and never sooner than this after the last mint (MESITA-5993). */
+const REMINT_MIN_MS = 15_000;
 
 export function CodeScreen({
   placeId,
@@ -129,13 +133,17 @@ export function CodeScreen({
     };
   }, [mint]);
 
+  // The re-mint waits by the server's clock (the skew), a minute before the
+  // code expires; a code already near or past its end, or a phone clock far
+  // off, still waits REMINT_MIN_MS, so it never re-mints every second.
   useEffect(() => {
     const code = read?.code ?? kept;
     if (!code) return;
-    const wait = Math.max(Date.parse(code.expiresAt) - Date.now() - 60_000, 1000);
-    const id = setTimeout(() => void mint(), wait);
+    const expires = Date.parse(code.expiresAt);
+    const due = Number.isFinite(expires) ? expires - (Date.now() + (skew ?? 0)) - 60_000 : 0;
+    const id = setTimeout(() => void mint(), Math.max(due, REMINT_MIN_MS));
     return () => clearTimeout(id);
-  }, [read?.code, kept, mint]);
+  }, [read?.code, kept, mint, skew]);
 
   // The poll restarts only when what it waits on changes, not on every answer.
   const billLive = isLive(read?.bill ?? null);
@@ -233,6 +241,28 @@ export function CodeScreen({
   });
   const stale = hidePayable(misses);
 
+  // A PAID BILL OPENS ITS RECEIPT (MESITA-5993, the web's PayCodeScreen):
+  // once, in place of this screen. The bill's attempt id is its visit id (one
+  // row, guestBillView), so the receipt is the visit. Wallet and Tickets read
+  // the new visit and its credits.
+  const router = useRouter();
+  const queries = useQueryClient();
+  const receiptId = phase === "paid" ? (bill?.attemptId ?? null) : null;
+  const opened = useRef(false);
+  const openReceipt = useCallback(
+    (id: string) => {
+      void queries.invalidateQueries({ queryKey: WALLET_KEY });
+      void queries.invalidateQueries({ queryKey: ["tickets"] });
+      router.replace({ pathname: "/me/visit", params: { id } });
+    },
+    [queries, router],
+  );
+  useEffect(() => {
+    if (!receiptId || opened.current) return;
+    opened.current = true;
+    openReceipt(receiptId);
+  }, [receiptId, openReceipt]);
+
   // PREPAY INSIDE PAY BILL (MESITA-5145): the box sits on the Payment step.
   const offer = useBillOffer({ bill, active: phase === "sent" && !!bill?.quote && !stale, refresh });
 
@@ -281,7 +311,8 @@ export function CodeScreen({
     } catch (error) {
       if (alive.current && cancelSeq.current === n) {
         const code = error instanceof EdgeError ? error.code : null;
-        // Paid opens the receipt and ended shows who ended it, on the read below.
+        // Paid opens the receipt (the effect on `receiptId`) and ended shows
+        // who ended it, both on the read below.
         if (code === "confirming") setNote(i18n.t(CONFIRMING_LINE));
         else if (code !== "paid" && code !== "ended") setNote(error instanceof EdgeError && error.status !== null && error.status < 500 && code !== "try_again" ? error.message : i18n.t(CANCEL_FAILED));
       }
@@ -326,7 +357,7 @@ export function CodeScreen({
     <Screen
       tint={over ? colors.statusRed : undefined}
       footer={
-        <Footer phase={phase} bill={bill} busy={busy} stale={stale} armed={now < armedAt} prepay={{ processing: offer.processing, bought: offer.bought }} onAnswer={(action) => void answer(action)} onQr={() => { setShowQr(true); void mint(); }} onHideQr={() => setShowQr(false)} onWriting={() => setQrAt(changeKey)} onBack={onClose} onClose={onClose} backLabel={t("pay.backToPay")} />
+        <Footer phase={phase} bill={bill} busy={busy} stale={stale} armed={now < armedAt} prepay={{ processing: offer.processing, bought: offer.bought }} receipt={receiptId ? () => openReceipt(receiptId) : null} onAnswer={(action) => void answer(action)} onQr={() => { setShowQr(true); void mint(); }} onHideQr={() => setShowQr(false)} onWriting={() => setQrAt(changeKey)} onBack={onClose} onClose={onClose} backLabel={t("pay.backToPay")} />
       }
     >
       {/* ONE STRIP AT THE TOP (MESITA-5290): the counter, then the step bar;
@@ -377,6 +408,7 @@ function Footer({
   stale,
   armed,
   prepay,
+  receipt,
   onAnswer,
   onQr,
   onHideQr,
@@ -391,6 +423,7 @@ function Footer({
   stale: boolean;
   armed: boolean;
   prepay: { processing: boolean; bought: boolean };
+  receipt: (() => void) | null;
   onAnswer: (action: "accept" | "decline" | "not_mine") => void;
   onQr: () => void;
   onHideQr: () => void;
@@ -429,6 +462,7 @@ function Footer({
       </View>
     );
   }
+  if (phase === "paid" && receipt) return <Button label="See receipt" kind="secondary" onPress={receipt} />;
   return <Button label="Close" kind="secondary" onPress={onClose} />;
 }
 
@@ -452,7 +486,7 @@ function Qr({ code, failed, open, onRetry }: { code: PayCode | null; failed: boo
       <Text role="heading">{t("pay.code.showWaiter")}</Text>
       {open ? <Text role="small" tone="muted">{t("pay.code.waitingWaiter")}</Text> : null}
       {code ? (
-        <View accessibilityLabel="Your Mesita QR" style={styles.qr}>
+        <View accessible accessibilityRole="image" accessibilityLabel="Your Mesita QR" style={styles.qr}>
           <QRCode value={code.url} size={240} color={colors.ink} backgroundColor={colors.paper} />
         </View>
       ) : failed ? (
@@ -608,7 +642,7 @@ function Steps({ at }: { at: number }) {
   const t = useT();
   const steps = STEP_KEYS.map((key) => (key === "QR" ? key : t(key)));
   return (
-    <View style={styles.steps} accessibilityLabel={t("pay.strip.stepOf", { n: at, count: String(steps.length), name: steps[at - 1] })}>
+    <View style={styles.steps} accessible accessibilityRole="progressbar" accessibilityLabel={t("pay.strip.stepOf", { n: at, count: String(steps.length), name: steps[at - 1] })}>
       {steps.map((name, i) => (
         <View key={name} style={styles.step}>
           <View style={[styles.stepBar, i < at ? styles.stepOn : null]} />
