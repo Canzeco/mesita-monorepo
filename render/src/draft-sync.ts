@@ -2,6 +2,7 @@
 // The result stays in the draft until the one profile commit.
 
 import { charge, syncSourcesUsd } from "./cost.ts";
+import { deadline, SYNC_TIMEOUT_MS } from "./timeout.ts";
 
 export type DraftLinks = {
   googlePlaceId: string;
@@ -28,7 +29,9 @@ export async function fetchDraftSync(
           Authorization: `Bearer ${writeKey}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(links),
+        // The spine already read the rating and count from Details.
+        body: JSON.stringify({ ...links, skipGoogleSummary: true }),
+        signal: deadline(SYNC_TIMEOUT_MS),
       },
     );
     const body = await res.json().catch(() => null) as

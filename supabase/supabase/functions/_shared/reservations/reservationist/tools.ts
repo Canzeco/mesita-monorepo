@@ -1,5 +1,5 @@
-// The webhook tools the four agents call, one Edge Function each
-// (caller family eleven-a1-* … eleven-a4-*, plus the shared
+// The webhook tools the three agents call, one Edge Function each
+// (caller family eleven-a1-* … eleven-a3-*, plus the shared
 // agent-reservation-get). Every tool is a plain HTTPS webhook: the anon
 // key passes the gateway, x-agent-secret is the app lock.
 //
@@ -216,8 +216,9 @@ const SPECS: ToolSpec[] = [
     name: "get_reservation",
     ef: "agent-reservation-get",
     description:
-      "Busca una reservación solo por su código de 8 dígitos, dictado por quien llama. Nunca por nombre: un nombre no prueba que la reservación sea de quien llama. Regresa lugar, fecha, hora, personas, estado y a nombre de quién. No regresa teléfonos.",
-    schema: body("El código de 8 dígitos que dictaron.", ["reference_code"], {
+      "Busca una reservación solo por su código de 8 dígitos, dictado por quien llama. Nunca por nombre: un nombre no prueba que la reservación sea de quien llama. Si el número de quien llama es el de la reservación, regresa lugar, fecha, hora, personas, estado y a nombre de quién; a cualquier otro solo le regresa lugar, fecha y estado. No regresa teléfonos.",
+    schema: body("El código de 8 dígitos que dictaron.", ["caller_phone", "reference_code"], {
+      caller_phone: CALLER_PHONE,
       reference_code: { type: "string", description: "Código de 8 dígitos que dictaron (ej. 48291057)." },
     }),
   },
@@ -227,7 +228,7 @@ const SPECS: ToolSpec[] = [
 export function toolConfigs(
   supabaseUrl: string,
   anonKey: string,
-  toolSecret: string,
+  toolSecret: string | { secret_id: string },
 ): Array<{ name: ToolName; config: Record<string, unknown> }> {
   return SPECS.map((s) => ({
     name: s.name,

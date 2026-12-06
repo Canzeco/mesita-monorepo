@@ -28,7 +28,7 @@ const TALK = [
   `- "reminder": la mesa en {{venue_name}} ya está confirmada para el {{reservation_date}} a las {{reservation_time}}. Recuérdale los datos.`,
   `- "cancelled_by_venue": después del sí, di exactamente esta frase y nada más: «{{venue_name}} tuvo que cancelar su reservación del {{reservation_date}} a las {{reservation_time}}. Una disculpa de parte de Mesita: desde la app puede reservar en otro lugar.» Luego cuelga con end_call y toma la rama de aviso de cancelación del restaurante.`,
   `Cuando el comensal ya decidió, no lo confirmes ni te despidas: toma la rama en ese momento; el paso de cierre se lo dice una sola vez.`,
-  `El comensal puede aceptar, elegir una opción, proponer otra fecha u hora (conviértela con {{system__time_utc}} como referencia), o cancelar: toma la rama que toque sin colgar. Si contesta otra persona o un buzón, toma su rama. El código {{reference_code}} solo si lo pide.`,
+  `El comensal puede aceptar, elegir una opción, proponer otra fecha u hora (conviértela con {{today_local}} (la fecha de hoy en la zona del lugar) como referencia), o cancelar: toma la rama que toque sin colgar. Si contesta otra persona o un buzón, toma su rama. El código {{reference_code}} solo si lo pide.`,
 ].join("\n");
 
 export const A2: FleetAgent = {

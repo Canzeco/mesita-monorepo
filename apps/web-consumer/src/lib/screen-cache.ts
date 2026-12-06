@@ -94,11 +94,15 @@ export function screenCacheEpoch(): number {
   return epoch;
 }
 
-/** One request per key at a time; the answer is kept. */
+/** One request per key at a time; the answer is kept. `force` (a reload)
+ *  drops the read already out, as invalidateCached does, and asks again: that
+ *  read began before the change the reload answers. */
 export function fetchCached<T>(
   key: string,
   fetch: () => Promise<T>,
+  { force = false }: { force?: boolean } = {},
 ): Promise<T> {
+  if (force) inflight.delete(key);
   const running = inflight.get(key) as Promise<T> | undefined;
   if (running) return running;
   const born = epoch;

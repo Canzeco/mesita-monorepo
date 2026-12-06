@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ChevronRight, Plus, Trash2 } from "lucide-react";
-import { LocalDialog } from "@/components/consumer/overlay/LocalOverlay";
 import { EFError } from "@/lib/api/_invoke";
 import { Screen } from "@/components/consumer/nav/Screen";
 import { PushLink } from "@/components/consumer/nav/PushLink";
@@ -12,12 +11,12 @@ import { apiRemoveCard, apiSetPayMethod, brandLabel, CARD_REFUSAL, expiryLabel, 
 import { openAddCardModal } from "@/lib/added-card";
 import { href as hrefTo } from "@/lib/routes/href";
 import { readLastCard, writeLastCard } from "@/lib/guest-pay-draft";
-import { defaultMethod, useApplePhone, walletInBrowser } from "@/lib/pay-wallet";
+import { defaultMethod, useBrowserWallets, walletInBrowser } from "@/lib/pay-wallet";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { SavedCardChip, WALLET_PANEL, WALLET_ROWS } from "./WalletLists";
-import { PRIMARY, SECONDARY } from "./wallet-buttons";
+import { RemoveCardDialog } from "./RemoveCardDialog";
 import { useWallet } from "./use-wallet";
 import { useT } from "@/i18n/useT";
 import type { TFunction } from "i18next";
@@ -48,18 +47,32 @@ export function PaymentMethodsPage() {
   // Me › Method's lines in the guest's language (MESITA-5819); buttons, the
   // title and Default stay English.
   const t = useT();
-  const applePhone = useApplePhone();
+  const here = useBrowserWallets(getSupabase);
   const { wallet, failed, reread } = useWallet({ withCards: true });
   // The guest's last pick here, shown before the server answers and kept
   // after: the reread still holds the old one until it lands.
   const [picked, setPicked] = useState<PayMethod | null>(null);
   const [saving, setSaving] = useState(false);
+  // The signed-in account: the default card is kept once per account.
+  const [userId, setUserId] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    getSupabase()
+      .auth.getSession()
+      .then(({ data }) => {
+        if (live) setUserId(data.session?.user.id ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [getSupabase]);
 
   const cards = wallet?.cards ?? null;
   const loading = !failed && wallet === null;
   const cardsFailed = failed || (wallet !== null && wallet.cards === null);
   const stored = picked ?? wallet?.pay_method ?? null;
-  const way = defaultMethod(stored, cards ?? [], applePhone, readLastCard());
+  const way = defaultMethod(stored, cards ?? [], here, readLastCard(userId));
   const checked: PayMethod | null = way === null ? null : way.kind;
   const checkedCard = way?.kind === "card" ? way.card.id : null;
   // The card asked about in the Remove confirm, and the remove in flight.
@@ -83,7 +96,7 @@ export function PaymentMethodsPage() {
 
   async function choose(next: PayMethod, cardId?: string) {
     if (saving || (checked === next && (next !== "card" || !cardId || cardId === checkedCard))) return;
-    if (cardId) writeLastCard(cardId);
+    if (cardId) writeLastCard(userId, cardId);
     const before = picked;
     setPicked(next);
     setSaving(true);
@@ -120,14 +133,14 @@ export function PaymentMethodsPage() {
     );
   }
   for (const w of PHONE_WALLETS) {
-    const here = walletInBrowser(w.key, applePhone);
+    const inBrowser = walletInBrowser(w.key, here);
     rows.push(
       <MethodRow
         key={w.key}
         chip={w.chip}
         title={w.title}
-        line={here ? t("me.methods.inBrowser") : t("me.methods.notInBrowser")}
-        radio={here ? { on: checked === w.key, busy: saving, onPick: () => void choose(w.key) } : null}
+        line={inBrowser ? t("me.methods.inBrowser") : t("me.methods.notInBrowser")}
+        radio={inBrowser ? { on: checked === w.key, busy: saving, onPick: () => void choose(w.key) } : null}
       />,
     );
   }
@@ -184,31 +197,7 @@ export function PaymentMethodsPage() {
           </>
         )}
       </div>
-      <LocalDialog open={removing !== null} onClose={() => (removeBusy ? undefined : setRemoving(null))} ariaLabel="Remove this card">
-        <div className="flex flex-col px-4 pt-5 pb-8" data-remove-card-confirm>
-          <h2 className="text-xl font-semibold">
-            {removing
-              ? t("me.methods.removeTitle", { card: `${brandLabel(removing.brand)} •••• ${removing.last4}` })
-              : t("me.methods.removeThis")}
-          </h2>
-          <p className="text-muted-foreground mt-1 text-sm leading-relaxed">{t("me.methods.addAgain")}</p>
-          <div className="mt-4 flex flex-col gap-2">
-            <button
-              type="button"
-              disabled={removeBusy}
-              className={cn(PRIMARY, "disabled:opacity-60")}
-              onClick={() => {
-                if (removing) void remove(removing);
-              }}
-            >
-              {removeBusy ? "Removing…" : "Remove"}
-            </button>
-            <button type="button" disabled={removeBusy} className={SECONDARY} onClick={() => setRemoving(null)}>
-              Cancel
-            </button>
-          </div>
-        </div>
-      </LocalDialog>
+      <RemoveCardDialog card={removing} busy={removeBusy} onConfirm={(c) => void remove(c)} onCancel={() => setRemoving(null)} />
     </Screen>
   );
 }
@@ -275,8 +264,7 @@ function MethodRow({
       {radio ? (
         <button
           type="button"
-          role="radio"
-          aria-checked={radio.on}
+          aria-pressed={radio.on}
           aria-label={`Make ${title} your default`}
           disabled={radio.busy}
           onClick={radio.onPick}

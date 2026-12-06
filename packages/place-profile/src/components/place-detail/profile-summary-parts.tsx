@@ -223,11 +223,15 @@ export function RunningFact({
           : "border-emerald-600 bg-emerald-600",
       )}
     >
-      <Spinner
-        size="sm"
-        label={label}
-        className="border-paper/35 border-t-paper h-3.5 w-3.5"
-      />
+      {/* The word beside it names the fact; the spinner's own status name
+          would read it twice. */}
+      <span aria-hidden className="flex">
+        <Spinner
+          size="sm"
+          label={label}
+          className="border-paper/35 border-t-paper h-3.5 w-3.5"
+        />
+      </span>
       {label}
     </ProfileFact>
   );

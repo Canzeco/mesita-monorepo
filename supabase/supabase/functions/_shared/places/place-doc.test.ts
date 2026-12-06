@@ -26,7 +26,7 @@ import {
   validatePlacePatch,
   PLACE_COLUMN_TABLE,
   writePlace,
-  writePlaceEnrichmentSources,
+  writePlaceEnrichmentPins,
 } from "./place-doc.ts";
 
 // ── structural guards ───────────────────────────────────────────────────────
@@ -404,10 +404,10 @@ Deno.test("writePlace: refuses to update google_place_id, before validation even
   assertEquals(res.error, "google_place_id is immutable once set — only the create path may write it");
 });
 
-type Call = { table: string; op: "insert" | "update" | "delete" | "select"; value?: Record<string, unknown>; eq: [string, unknown][] };
+type Call = { table: string; op: "insert" | "update" | "delete" | "select" | "rpc"; value?: Record<string, unknown>; eq: [string, unknown][] };
 
 /** A Supabase mock recording every call; `rows` answers reads per table. */
-function fakePlaceAdmin(opts: { rows?: Record<string, Record<string, unknown> | null>; errorCode?: string; errorOn?: string } = {}) {
+function fakePlaceAdmin(opts: { rows?: Record<string, Record<string, unknown> | null>; errorCode?: string; errorOn?: string; rpcAnswer?: unknown } = {}) {
   const calls: Call[] = [];
   const admin = {
     from: (table: string) => {
@@ -433,6 +433,10 @@ function fakePlaceAdmin(opts: { rows?: Record<string, Record<string, unknown> | 
         select: () => chain({ table, op: "select", eq: [] }),
       };
     },
+    rpc: (fn: string, args: Record<string, unknown>) => {
+      calls.push({ table: fn, op: "rpc", value: args, eq: [] });
+      return Promise.resolve({ data: opts.rpcAnswer ?? { ok: true }, error: null });
+    },
   } as unknown as SupabaseClient;
   return { admin, calls };
 }
@@ -452,12 +456,29 @@ Deno.test("writePlace: an update reaches each table with only its own columns", 
   });
   assert(res.ok);
   assertEquals(res.row, null);
-  assertEquals(calls.map((c) => [c.table, c.op, c.value, c.eq]), [
-    ["places", "update", { name: "Nuevo", status: "active" }, [["id", "place-1"]]],
-    ["place_enrichment", "update", { instagram_followers_count: 3000 }, [["place_id", "place-1"]]],
-    ["place_settings", "update", { reservations_enabled: false }, [["place_id", "place-1"]]],
-    ["place_google", "update", { google_name: "G" }, [["place_id", "place-1"]]],
+  // One SQL call, so the four tables commit or roll back together.
+  assertEquals(calls.map((c) => [c.table, c.op, c.value]), [
+    ["place_write", "rpc", {
+      p_id: "place-1",
+      p_parts: {
+        places: { name: "Nuevo", status: "active" },
+        place_enrichment: { instagram_followers_count: 3000 },
+        place_settings: { reservations_enabled: false },
+        place_google: { google_name: "G" },
+      },
+    }],
   ]);
+});
+
+Deno.test("writePlace: a multi-table update of a place that does not exist says no row", async () => {
+  const { admin } = fakePlaceAdmin({ rpcAnswer: { ok: false, code: "no_row" } });
+  const res = await writePlace(admin, {
+    mode: "update",
+    id: "gone",
+    patch: { name: "Nuevo", google_name: "G" },
+  });
+  assert(!res.ok);
+  assertEquals(res.error, "no row");
 });
 
 Deno.test("writePlace: an insert writes places first, then the 1:1 rows by place_id", async () => {
@@ -515,7 +536,7 @@ Deno.test("writePlace: a failed 1:1 write after the insert deletes the place and
 Deno.test("writePlace: a blank name in a patch with a new Google label takes the label", async () => {
   const { admin, calls } = fakePlaceAdmin();
   await writePlace(admin, { mode: "update", id: "place-1", patch: { name: "  ", google_name: " Nuevo " } });
-  assertEquals(calls[0].value, { name: "Nuevo" });
+  assertEquals((calls[0].value as { p_parts: Record<string, unknown> }).p_parts.places, { name: "Nuevo" });
 });
 
 Deno.test("writePlace: delete removes the places row (the 1:1 rows cascade)", async () => {
@@ -556,10 +577,13 @@ Deno.test("writePlace: a guarded update that matches no row writes nothing else"
   assertEquals(calls[0].eq, [["id", "place-1"], ["!content_status", "generating"]]);
 });
 
-Deno.test("writePlaceEnrichmentSources writes place_enrichment by place_id", async () => {
+Deno.test("writePlaceEnrichmentPins merges the pins in one SQL call", async () => {
   const { admin, calls } = fakePlaceAdmin();
-  await writePlaceEnrichmentSources(admin, "place-1", { operator_fields: [] });
-  assertEquals(calls.map((c) => [c.table, c.op, c.eq]), [["place_enrichment", "update", [["place_id", "place-1"]]]]);
+  const res = await writePlaceEnrichmentPins(admin, "place-1", { name: { source: "business" } });
+  assertEquals(res.error, null);
+  assertEquals(calls.map((c) => [c.table, c.op, c.value]), [
+    ["place_enrichment_pins_merge", "rpc", { p_place: "place-1", p_pins: { name: { source: "business" } } }],
+  ]);
 });
 
 // MESITA-2785: Google's Table B markers never reach google_types.

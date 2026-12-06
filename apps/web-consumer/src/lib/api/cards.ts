@@ -33,9 +33,18 @@ export function payMethodOf(value: unknown): PayMethod | null {
 
 export async function apiListCards(
   client: SupabaseClient,
-): Promise<{ cards: SavedCard[]; test_mode: boolean; pay_method: PayMethod | null }> {
-  const r = await invokeEF<{ cards: SavedCard[]; test_mode: boolean; pay_method?: unknown }>(client, "consumer-cards-list", {});
-  return { cards: Array.isArray(r.cards) ? r.cards : [], test_mode: r.test_mode === true, pay_method: payMethodOf(r.pay_method) };
+): Promise<{ cards: SavedCard[]; test_mode: boolean; pay_method: PayMethod | null; publishable_key: string | null }> {
+  const r = await invokeEF<{ cards: SavedCard[]; test_mode: boolean; pay_method?: unknown; publishable_key?: unknown }>(
+    client,
+    "consumer-cards-list",
+    {},
+  );
+  return {
+    cards: Array.isArray(r.cards) ? r.cards : [],
+    test_mode: r.test_mode === true,
+    pay_method: payMethodOf(r.pay_method),
+    publishable_key: typeof r.publishable_key === "string" && r.publishable_key ? r.publishable_key : null,
+  };
 }
 
 /** Save the default way to pay (consumer-pay-method-set, MESITA-4502). */
@@ -92,7 +101,7 @@ export function expiryLabel(c: Pick<SavedCard, "exp_month" | "exp_year">): strin
  *  the moment it is read (MESITA-5954). */
 export const CARD_REFUSAL: Record<string, string> = sayMap("pay.cardRefusal", [
   "sign_in",
-  "in_use",
+  "cards_failed",
   "not_found",
   "setup_failed",
   "payments_unavailable",

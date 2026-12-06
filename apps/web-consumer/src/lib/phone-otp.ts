@@ -20,8 +20,6 @@ export const RESEND_COOLDOWN_SECONDS = 60;
 
 /** Digits Supabase's phone provider issues (dashboard: SMS OTP length). */
 export const OTP_LENGTH = 6;
-/** The email code's length: the cloud's mailer_otp_length (MESITA-3777). */
-export const EMAIL_OTP_LENGTH = 8;
 
 /**
  * Map a Supabase Auth error to copy a guest can act on. Falls through to

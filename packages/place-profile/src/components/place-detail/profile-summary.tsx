@@ -1,6 +1,7 @@
 "use client";
 
 import type React from "react";
+import { useLiveOpenState } from "./ten-minute-clock";
 import { Banknote, Clock, MapPin, Navigation, Star, Tag, UserStar, Users } from "lucide-react";
 
 import type { PlaceActions } from "../../actions";
@@ -77,12 +78,13 @@ export function ProfileSummary({
   // Open or Closed, and until when (Pato, MESITA-3246: "open or closed and until
   // x am or pm"). The cards keep the bare word (MESITA-3229). Unknown hours draw
   // nothing; a state with no next time is the bare word.
-  const untilAt = place.open_now ? place.closes_at : place.opens_at;
+  const live = useLiveOpenState(place);
+  const untilAt = live.open_now ? live.closes_at : live.opens_at;
   const stateWord =
-    place.open_now === true ? "Open" : place.open_now === false ? "Closed" : null;
+    live.open_now === true ? "Open" : live.open_now === false ? "Closed" : null;
   const stateValue =
     stateWord && untilAt ? `${stateWord} until ${toAmPm(untilAt)}` : stateWord;
-  const isOpen = place.open_now === true;
+  const isOpen = live.open_now === true;
   // GOOGLE'S STARS AND REVIEWS IN THE FACTS TOO (Pato, MESITA-3440: "also
   // mention the number of reviews of google and the stars, even if its
   // redundant with the top"): "4.7 (8.6K)" behind an amber star.
@@ -180,7 +182,7 @@ export function ProfileSummary({
           <ProfileFact
             icon={Clock}
             strong={isOpen}
-            iconClassName={place.open_now === false ? "text-red-600" : isOpen ? "text-green-600" : undefined}
+            iconClassName={live.open_now === false ? "text-red-600" : isOpen ? "text-green-600" : undefined}
           >
             {stateValue}
           </ProfileFact>

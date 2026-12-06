@@ -22,6 +22,9 @@ export type OpenAIChatResult =
   | { ok: true; status: number; content: string; parsed?: unknown }
   | { ok: false; status: number | null; errorBody?: string; error?: unknown };
 
+/** How long a chat completion may take when the caller sets no signal. */
+const OPENAI_TIMEOUT_MS = 90_000;
+
 /**
  * POST one OpenAI chat completion. Never throws: every failure comes back as
  * `ok: false`, so each caller keeps its own fallback. `json` asks for a JSON
@@ -49,7 +52,8 @@ export async function openaiChat(opts: {
         ...(opts.json ? { response_format: { type: "json_object" } } : {}),
         messages: opts.messages,
       }),
-      signal: opts.signal,
+      // No caller signal: cut the call off rather than hold the function open.
+      signal: opts.signal ?? AbortSignal.timeout(OPENAI_TIMEOUT_MS),
     });
     if (!r.ok) {
       const errorBody = await r.text().catch(() => "");
@@ -115,10 +119,6 @@ export type EnrichConfig = {
   // Instagram: DEPTH = newest posts pulled. POSTS (likes-keep) follows vision Y
   // from Crenup (≤ depth). Google photos already come best-first — no likes step.
   gatherInstagramDepth: number;
-  gatherInstagramPosts: number;
-  // How many Google reviews the Apify Maps scrape pulls (0–googleReviews.max),
-  // for synthesis grounding. Hard ceiling = ENRICH_FIELD_LIMITS.googleReviews.
-  gatherReviews: number;
   // Per-source Firecrawl Search candidate counts for link discovery (S4).
   // Keyed by ChannelField-ish source name; 0 disables a source.
   discoverCandidates: {
@@ -151,8 +151,6 @@ export async function loadEnrichConfig(admin: SupabaseClient): Promise<EnrichCon
     perplexityPreset: blob.enrichPerplexityPreset,
     gatherGoogleImages: blob.enrichGatherGoogleImages,
     gatherInstagramDepth: blob.enrichGatherInstagramDepth,
-    gatherInstagramPosts: blob.enrichGatherInstagramPosts,
-    gatherReviews: blob.enrichGatherReviews,
     discoverCandidates: {
       website_url: blob.enrichDiscoverWebsiteN,
       instagram_url: blob.enrichDiscoverInstagramN,

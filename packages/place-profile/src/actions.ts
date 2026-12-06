@@ -21,8 +21,7 @@ export type VoucherBasketItem = {
  *  "paid" or "processing" and stays on Pay to try again on "failed" (the
  *  host already said why). */
 /** `full` (MESITA-4923): the place cannot issue this much credit; not charged. */
-/** MESITA-5134: `welcome_first` (Small asked while this guest's Welcome
- *  here is unused), `price_changed` (the catalog moved since the page drew
+/** MESITA-5134: `price_changed` (the catalog moved since the page drew
  *  it) and `bank_declined` (the bank check failed or was abandoned) keep the
  *  basket and leave one line on the page; the host reloads the offer. */
 /** MESITA-5760: `daily_limit` (the guest's voucher purchases reached the
@@ -34,7 +33,6 @@ export type VoucherBuyOutcome =
   | "processing"
   | "failed"
   | "full"
-  | "welcome_first"
   | "price_changed"
   | "bank_declined"
   | "daily_limit"
@@ -50,7 +48,7 @@ export type PlaceCreatingView = {
 };
 
 /** Optional member actions. A missing callback renders the control and does
- *  not run it. The consumer passes the live ones; admin passes none. */
+ *  not run it. The consumer passes the live ones; the Business preview passes none. */
 export type PlaceActions = {
   onSave?: () => void;
   saved?: boolean;
@@ -63,9 +61,9 @@ export type PlaceActions = {
   /** The guest's live reservation here (MESITA-3640): a guest holds at most
    *  one per place. Since MESITA-4404 it takes the Reserve tile's place, red,
    *  Booking or Booked; a tap runs `onReserve` (`onOpen` without one).
-   *  `when` ("Fri 13 Nov · 21:00") and `status` ("Confirmed", "Booking…")
-   *  are the host's words. Absent or null: the Reserve tile. */
-  reservation?: { when: string; status: string; confirmed: boolean; onOpen: () => void } | null;
+   *  `weekday` ("Fri"), `date` ("13 Nov") and `time` ("21:00") are the
+   *  host's words, on the place's clock. Absent or null: the Reserve tile. */
+  reservation?: { weekday: string; date: string; time: string; confirmed: boolean; onOpen: () => void } | null;
   /** The fifth tile, Upgrade (MESITA-3200): opens the host's sheet (MESITA-3201). */
   onBoost?: () => void;
   /** FOUR TILES, NOT FIVE (Pato, 2026-12-04, MESITA-5669: once a place is
@@ -80,7 +78,7 @@ export type PlaceActions = {
    *  page since MESITA-4065): pays the guest's selection with the card the
    *  page drew as selected, one charge for all, on the place's account. No
    *  second sheet. `cardId` null: no usable card, the host opens its card
-   *  sheet. Absent, the button is inert (admin's preview). Resolves with how
+   *  sheet. Absent, the button is inert (the Business preview). Resolves with how
    *  it ended (MESITA-4224); a host that returns nothing leaves the sheet open. */
   onBuyVoucher?: (items: VoucherBasketItem[], cardId: string | null) => void | Promise<VoucherBuyOutcome>;
   /** offer_sheet_opened (MESITA-4375): a voucher's first + on the Offers shop (MESITA-4647);
@@ -110,23 +108,18 @@ export type PlaceActions = {
    *  Rewards rows keep their colour and show a bone where Buy goes. */
   vouchersLoading?: boolean;
   /** The Social tab's body (MESITA-3417): this place's activity, read and
-   *  drawn by the host; called only while the tab is open. Absent (admin's
+   *  drawn by the host; called only while the tab is open. Absent (the Business
    *  Preview, a Google-only card), the tab shows an empty screen. */
   renderSocial?: () => ReactNode;
   /** The Offers tile's voucher slides (MESITA-3412, MESITA-4151): open the
-   *  host's Offers page at a section. Absent, the tile is inert (admin's preview). */
+   *  host's Offers page at a section. Absent, the tile is inert (the Business preview). */
   onOpenRewards?: (section: RewardsSection) => void;
   /** The Credits box (MESITA-5142): opens the guest's Loyalty Card at this
    *  place; signed out, the host's sign gate. Absent, the box is inert
-   *  (admin's preview). */
+   *  (the Business preview). */
   onOpenCredits?: () => void;
-  /** The grey Welcome row that names what the guest still lacks
-   *  (MESITA-5785): opens the host's Me › Welcome list (web `/me/welcome`,
-   *  the phone's Welcome screen). The package knows no route. Absent, the
-   *  row says the same words and is not a link. */
-  onOpenWelcome?: () => void;
   /** The Offers tile's Pay slide (MESITA-3352, MESITA-4151): opens the
-   *  host's Pay page. Absent, that slide is inert (admin's preview). */
+   *  host's Pay page. Absent, that slide is inert (the Business preview). */
   onPay?: () => void;
 };
 

@@ -56,7 +56,18 @@ export async function identifyCaller(
   type C = { id: string; full_name: string | null; first_name: string | null; last_name: string | null; phone: string | null };
   const matches = ((candidates ?? []) as C[]).filter((c) => sameLine(c.phone, tail));
   let guest: Record<string, unknown> | null = null;
-  if (matches.length > 0) {
+  if (matches.length > 1) {
+    // One number on several accounts: whose bookings these are cannot be told
+    // from the caller ID, so none are read out under the first account's
+    // name. The agent asks for the reference code instead (ticketByCode).
+    guest = {
+      name: "(sin nombre)",
+      first_name: "",
+      tickets: [],
+      ambiguous: true,
+      say: "Este número está en más de una cuenta: pida el código de referencia de la reservación.",
+    };
+  } else if (matches.length > 0) {
     const tickets = await ticketsOfConsumers(admin, matches.map((m) => m.id), 5);
     const names = await placeNames(admin, [...new Set(tickets.map((t) => t.project_id))]);
     guest = {

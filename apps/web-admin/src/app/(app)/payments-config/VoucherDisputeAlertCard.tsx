@@ -33,6 +33,7 @@ import type { VoucherSize } from "./package-rules";
  *  Stripe is deciding. Every other status is closed. */
 const OPEN_DISPUTE_STATUSES = new Set(["needs_response", "warning_needs_response", "under_review", "warning_under_review"]);
 
+// "Welcome" names only an old sale: none sells in the MVP (MESITA-6212).
 const SIZE_NAME: Record<VoucherSize, string> = { welcome: "Welcome", small: "Small", medium: "Medium", big: "Big" };
 
 /** `ticketStatus` is the purchase's catalog status: a lost dispute that still

@@ -13,7 +13,7 @@
 // and the consumer's backfill names it again.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, serveJson } from "../_shared/core/http.ts";
+import { failWithRequestId, json, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import {
   SAVED_LOCATION_COLUMNS,
@@ -33,9 +33,7 @@ serveJson("consumer-saved-locations-list", async (req) => {
     .eq("consumer_id", user.id)
     .order("ordered_at", { ascending: false })
     .limit(SAVED_LOCATIONS_MAX);
-  if (error) {
-    return json({ ok: false, error: `saved_locations_read: ${error.message}` }, 500);
-  }
+  if (error) return failWithRequestId("consumer-saved-locations-list", "Couldn't load your saved places. Try again.", error, { step: "saved_locations_read" });
 
   return json({
     ok: true,

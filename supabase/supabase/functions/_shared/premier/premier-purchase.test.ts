@@ -148,6 +148,18 @@ Deno.test("settle: a session with another amount, currency or mode never adds da
   }
 });
 
+Deno.test("settle (money, MESITA-6187): a mismatched session past the window closes only when Stripe says unpaid, never when paid", async () => {
+  const late = Date.parse(OPEN.created_at) + 32 * 60 * 1000;
+  const paid = fakeAdmin({});
+  const s1 = fakeStripe({ "GET checkout/sessions/cs_1": { ...PAID_SESSION, amount_total: 1500 } });
+  assertEquals(await settleRefillPurchase(paid.admin, s1.stripe, OPEN, late), "open");
+  assertEquals(paid.log, []);
+
+  const unpaid = fakeAdmin({ "premier_refill_purchases.update": [{ data: [{ id: "u1" }], error: null }] });
+  const s2 = fakeStripe({ "GET checkout/sessions/cs_1": { ...PAID_SESSION, amount_total: 1500, payment_status: "unpaid", status: "open" } });
+  assertEquals(await settleRefillPurchase(unpaid.admin, s2.stripe, OPEN, late), "expired");
+});
+
 Deno.test("settle: an unpaid session waits; an expired one closes the purchase", async () => {
   const pending = fakeAdmin({});
   const s1 = fakeStripe({ "GET checkout/sessions/cs_1": { ...PAID_SESSION, payment_status: "unpaid", status: "open" } });

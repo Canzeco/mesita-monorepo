@@ -69,9 +69,9 @@ update public.places set family_keys = array['tacos'], lat = 25.670, lng = -100.
 update public.place_google set google_name = 'Package Off', google_stars_overall = 4.5, google_review_count = 100 where place_id = '00000000-0000-4000-8000-000000025134';
 update public.place_enrichment set enrichment_sources = '{}'::jsonb where place_id = '00000000-0000-4000-8000-000000025134';
 update public.places set content_status = 'generating' where id::text not like '00000000-0000-4000-8000-0000000_5134';
--- A parked place row that says 10%: never read.
-insert into public.place_cashback_settings (place_id, returning_bps, small_bonus_bps)
-values ('00000000-0000-4000-8000-000000015134', 1000, 2000);
+-- A place row of its own: never read (its rate columns are dropped, MESITA-6195).
+insert into public.place_cashback_settings (place_id)
+values ('00000000-0000-4000-8000-000000015134');
 
 select is((select returning_bps from public.place_cashback_rates('00000000-0000-4000-8000-000000015134')), 500,
   'a place with its own parked row reads the package');
@@ -84,8 +84,6 @@ select is(
 
 -- ━━━ Each offer needs Stripe and the agreement ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
--- The signer is a foreign key to auth.users (MESITA-6196).
-insert into auth.users (id) values ('00000000-0000-4000-8000-0000000f5134') on conflict (id) do nothing;
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
 values ('00000000-0000-4000-8000-000000015134', '00000000-0000-4000-8000-0000000f5134', 'owner', 'draft-2026-11', repeat('0', 64));
 -- (the place_settings row exists from the place's birth, MESITA-5494)

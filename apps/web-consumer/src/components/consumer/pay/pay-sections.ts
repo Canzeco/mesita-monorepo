@@ -57,4 +57,6 @@ export const PAY_FILL: Record<PayModal, string> = {
 /** A tile: half the row, a square (Pato, 2026-11-29, MESITA-5191: "return
  *  to squares"; 5:8 under MESITA-5190, a square under MESITA-5188, 3:2
  *  under MESITA-4855). */
-export const PAY_TILE = "flex aspect-square min-w-0 flex-col items-center justify-center gap-3 rounded-2xl p-1 max-[374px]:gap-2 text-center";
+// SQUARES AGAIN (Pato, 2026-12-06, MESITA-6216: "this must be squares"): the
+// mark on top, the word under it; one row of two wide buttons under MESITA-6212.
+export const PAY_TILE = "flex aspect-square min-w-0 flex-col items-center justify-center gap-3 rounded-2xl p-1 text-center max-[374px]:gap-2";

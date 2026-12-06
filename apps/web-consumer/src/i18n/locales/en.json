@@ -70,7 +70,6 @@
       "stays": "{{left}} + {{bonus}} bonus stays at {{place}} for your next visit",
       "bought": "✓ Credits bought · {{amount}} applied to this bill",
       "placeCap": "This place's credit limit is reached.",
-      "welcomeFirst": "Buy Welcome first.",
       "priceChangedTo": "The price changed: {{price}}.",
       "priceChanged": "The price changed.",
       "declined": "Your card was declined. Pay this bill by card.",
@@ -163,11 +162,6 @@
       "openFailed": "Couldn't open this payment"
     },
     "checkConnection": "Check your connection and try again.",
-    "tile": {
-      "prepay": "Prepay to Get Bonus",
-      "pay": "Cash, Card, or Credits",
-      "seeBill": "See your bill"
-    },
     "pending": {
       "review": "Bill to review",
       "atPlace": "Pay at the place",
@@ -197,17 +191,12 @@
       "askSupportShort": "Ask Mesita support to use it"
     },
     "buyRefusal": {
-      "sign_in": "Sign in to buy a voucher.",
       "no_account": "This place isn't taking payments yet.",
       "currency_mismatch": "This place can't sell vouchers in its currency yet.",
       "paused": "Voucher sales are paused for a moment. Try again later.",
       "not_available": "This place doesn't sell that voucher.",
-      "not_yet": "This voucher isn't on sale yet.",
-      "needs_card_payments": "This voucher arrives with card payments.",
       "welcome_used": "You already had your Welcome voucher here.",
-      "welcome_first": "Your first one here is the Welcome voucher.",
       "price_changed": "Prices here changed. Check the new amounts.",
-      "needs_visit": "One per visit. Pay a bill here by card to buy another.",
       "voucher_retired": "This voucher isn't sold any more.",
       "below_minimum": "This amount is below the card minimum.",
       "place_cap": "This place can't take more credit for now. Try again later.",
@@ -267,7 +256,6 @@
       "bankDeclined": "Your bank didn't approve the payment."
     },
     "wallet": {
-      "cardsFailed": "Couldn't load your saved cards",
       "creditsFailed": "Couldn't load your credits",
       "creditFailed": "Couldn't load your credit",
       "walletFailed": "Couldn't load your Wallet",
@@ -332,7 +320,7 @@
     "cardRefusal": {
       "sign_in": "Sign in to save a card.",
       "too_many": "You can save up to {{max}} cards. Remove one to add another.",
-      "in_use": "This card pays your Premier plan. Change it there first.",
+      "cards_failed": "Couldn't load your cards. Try again.",
       "not_found": "That card is already gone.",
       "setup_failed": "Couldn't open the card form. Try again.",
       "payments_unavailable": "Cards aren't available right now.",
@@ -350,19 +338,6 @@
       "giftLine": "A friend sends you credits for a place."
     },
     "confirmingPayment": "Confirming your payment…"
-  },
-  "welcome": {
-    "unlocks": "Finish these three to unlock the Welcome voucher at every place.",
-    "phone": "Verify your phone",
-    "instagram": "Add your Instagram",
-    "photo": "Add a profile photo",
-    "done": "Done",
-    "todo": "To do",
-    "left": "{{count}} to finish",
-    "complete": "complete",
-    "errorTitle": "Couldn't load your list",
-    "errorLine": "Check your connection and try again.",
-    "retry": "Try again"
   },
   "settings": {
     "language": "Language",
@@ -771,7 +746,7 @@
     "areaFailed": "Couldn't load places in this area.",
     "notInSnapshot": "Couldn't open this place. Try again in a moment.",
     "locationFailed": "Couldn't open that location right now.",
-    "liveMapSoon": "Live map coming soon",
+    "liveMapSoon": "The map isn't available right now",
     "askAiSoon": "We're adding Ask AI in the next version of Mesita.",
     "results": {
       "signInTitle": "Sign in to search by name",
@@ -934,7 +909,6 @@
       "started": "Started",
       "cashback": "{{amount}} cashback",
       "backToCard": "Back to your card",
-      "paidCash": "Paid in cash",
       "pending": "pending",
       "bonusAmount": "{{amount}} bonus",
       "bonusWhen": "Bonus {{when}}",
@@ -1142,7 +1116,6 @@
   },
   "me": {
     "hub": {
-      "welcome": "Three to finish",
       "profile": "Name and photo",
       "saved": "Places you liked",
       "phone": "Add and verify",
@@ -1226,10 +1199,7 @@
     "phone": {
       "line": "Optional. Only you and Mesita see it.",
       "notSet": "Not set",
-      "saveFailed": "Couldn't save your phone.",
-      "enterCode": "Enter the {{digits}}-digit code we texted you.",
-      "texted": "We texted a {{digits}}-digit code to <phone>{{phone}}</phone>.",
-      "willText": "We'll text a {{digits}}-digit code to <phone>{{phone}}</phone>."
+      "saveFailed": "Couldn't save your phone."
     },
     "settings": {
       "integrationsSub": "Calendar",

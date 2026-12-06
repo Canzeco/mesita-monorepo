@@ -39,15 +39,22 @@ export function isReservedAvatarName(objectName: string): boolean {
   return last.startsWith("instagram-");
 }
 
-/** Is this avatar URL this guest's Instagram copy? */
+/** Is this avatar URL this guest's Instagram copy? `uid` is the folder of
+ *  the guest's auth user id; `avatarKey` (MESITA-6174) is their random
+ *  folder, where new copies go. */
 export function isInstagramCopy(
   url: string | null | undefined,
   uid: string,
   supabaseUrl: string,
+  avatarKey?: string | null,
 ): boolean {
   if (!url) return false;
-  const prefix = `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/${AVATAR_BUCKET}/${uid}/instagram-`;
-  return decodedLower(url).startsWith(prefix.toLowerCase());
+  const decoded = decodedLower(url);
+  return [uid, avatarKey].some((folder) => {
+    if (!folder) return false;
+    const prefix = `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/${AVATAR_BUCKET}/${folder}/instagram-`;
+    return decoded.startsWith(prefix.toLowerCase());
+  });
 }
 
 /** The object path inside the bucket for one of our avatar URLs, else null. */
@@ -89,6 +96,8 @@ export type CopyFacts = {
   birthYear: number | null;
   avatarUrl: string | null;
   uid: string;
+  /** The guest's random avatar folder (MESITA-6174). */
+  avatarKey?: string | null;
   supabaseUrl: string;
   enabled: boolean;
 };
@@ -115,7 +124,7 @@ export function photoAskWaitMinutes(askedAt: string | null | undefined, now: Dat
 export function shouldCopyPhoto(f: CopyFacts, now: Date = new Date()): boolean {
   if (!f.enabled || f.outcome !== "verified" || !f.usePhoto) return false;
   if (!photoYesAllowed(f.birthYear, now)) return false;
-  return !f.avatarUrl || isInstagramCopy(f.avatarUrl, f.uid, f.supabaseUrl);
+  return !f.avatarUrl || isInstagramCopy(f.avatarUrl, f.uid, f.supabaseUrl, f.avatarKey);
 }
 
 /** Only Meta's CDNs, over https. */

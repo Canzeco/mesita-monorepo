@@ -1,63 +1,51 @@
 // business-verification-decide's decision (MESITA-5448): revoke a manager,
-// or approve / reject a pending request, and log it in admin_operator_events.
+// or approve / reject a pending request. One RPC decides it and writes the
+// audit row, note included, in the same transaction (MESITA-6170).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
-import { rejectVerificationRequest, VERIFICATION_DAYS } from "./place-verification.ts";
-import { revokeManagerByStaff } from "./place-managers.ts";
-import { recordAdminOperatorEvent } from "../places/admin-operator-events.ts";
+import { readOutcome } from "../core/rpc-outcome.ts";
+import { VERIFICATION_DAYS } from "./place-verification.ts";
+import { decideVerificationRpc } from "./place-managers.ts";
 
-const SOURCE = "business-verification-decide";
-
-/** One checked decision by a super-admin. */
+/** One checked decision by a super-admin. Answers `{ ok: true, role }` on an
+ *  approval (the role the guest now holds: "editor" when the place already had
+ *  an owner) and `{ ok: true, successor_id }` on a revoke (who now owns the
+ *  place when the owner was revoked). */
 export async function decideVerification(
   admin: SupabaseClient,
   user: { id: string; emailLower: string | null },
-  input: { decision: "approve" | "reject" | "revoke"; requestId: string; managerId: string; note: string | null },
+  input: {
+    decision: "approve" | "reject" | "revoke";
+    requestId: string;
+    managerId: string;
+    successorId?: string | null;
+    note: string | null;
+  },
 ): Promise<Response> {
-  const { decision, requestId, managerId, note } = input;
-  if (decision === "revoke") {
-    const { data, error } = await revokeManagerByStaff(admin, managerId, user.emailLower, note);
-    if (error) return json({ ok: false, error: error.message }, 500);
-    if (!data) return json({ ok: false, error: "Not found or already revoked" }, 404);
-    await recordAdminOperatorEvent(admin, {
-      verb: "update", outcome: "succeeded", placeId: data.place_id, actorUserId: user.id, source: SOURCE,
-      detail: { decision: "revoke", manager_id: managerId, consumer_id: data.consumer_id },
-    });
-    return json({ ok: true });
-  }
+  const revoke = input.decision === "revoke";
+  const { data, error } = await decideVerificationRpc(admin, {
+    decision: input.decision,
+    requestId: revoke ? null : input.requestId,
+    managerId: revoke ? input.managerId : null,
+    successorId: revoke ? input.successorId ?? null : null,
+    reviewer: user.emailLower,
+    note: input.note,
+    actorUserId: user.id,
+    days: VERIFICATION_DAYS,
+  });
+  if (error) return json({ ok: false, error: error.message }, 500);
 
-  const { data: request, error: readErr } = await admin
-    .from("place_verification_requests")
-    .select("id, place_id, consumer_id, status")
-    .eq("id", requestId)
-    .maybeSingle();
-  if (readErr) return json({ ok: false, error: readErr.message }, 500);
-  if (!request || request.status !== "pending") {
+  const outcome = readOutcome(data);
+  if (!outcome.ok) {
+    if (outcome.code === "not_found") return json({ ok: false, error: "Not found or already revoked" }, 404);
+    if (outcome.code === "bad_successor") {
+      return json({ ok: false, code: "bad_successor", error: "The new owner must be a live editor of this place" }, 400);
+    }
     return json({ ok: false, code: "not_pending", error: "This request was already decided" }, 409);
   }
-
-  if (decision === "approve") {
-    const { data, error } = await admin.rpc("place_verification_approve", {
-      p_place_id: request.place_id,
-      p_consumer_id: request.consumer_id,
-      p_method: "review",
-      p_days: VERIFICATION_DAYS,
-      p_request_id: request.id,
-      p_reviewer: user.emailLower,
-      p_note: note,
-    });
-    if (error) return json({ ok: false, error: error.message }, 500);
-    if (!data) return json({ ok: false, code: "not_pending", error: "This request was already decided" }, 409);
-  } else {
-    const { data, error } = await rejectVerificationRequest(admin, request.id, user.emailLower, note);
-    if (error) return json({ ok: false, error: error.message }, 500);
-    if (!data) return json({ ok: false, code: "not_pending", error: "This request was already decided" }, 409);
-  }
-
-  await recordAdminOperatorEvent(admin, {
-    verb: "update", outcome: "succeeded", placeId: request.place_id, actorUserId: user.id, source: SOURCE,
-    detail: { decision, request_id: request.id, consumer_id: request.consumer_id },
-  });
+  const d = data as { role?: string | null; successor_id?: string | null };
+  if (input.decision === "approve") return json({ ok: true, role: d.role ?? null });
+  if (revoke) return json({ ok: true, successor_id: d.successor_id ?? null });
   return json({ ok: true });
 }

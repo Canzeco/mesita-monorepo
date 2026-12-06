@@ -25,7 +25,8 @@
       "modification_of_time": "",
       "window_from": "8:00 p.m.",
       "window_to": "9:00 p.m.",
-      "seating": "afuera"
+      "seating": "afuera",
+      "today_local": "viernes 20 de noviembre (2026-11-20)"
     },
     "maxTurns": 8,
     "mocks": {
@@ -57,7 +58,8 @@
       "modification_of_time": "",
       "window_from": "8:00 p.m.",
       "window_to": "9:00 p.m.",
-      "seating": "afuera"
+      "seating": "afuera",
+      "today_local": "viernes 20 de noviembre (2026-11-20)"
     },
     "maxTurns": 8,
     "mocks": {
@@ -90,7 +92,8 @@
       "modification_of_time": "",
       "window_from": "",
       "window_to": "",
-      "seating": ""
+      "seating": "",
+      "today_local": "viernes 20 de noviembre (2026-11-20)"
     },
     "maxTurns": 6
   },
@@ -122,7 +125,8 @@
       "modification_of_time": "",
       "window_from": "",
       "window_to": "",
-      "seating": ""
+      "seating": "",
+      "today_local": "viernes 20 de noviembre (2026-11-20)"
     },
     "maxTurns": 6,
     "mocks": {
@@ -155,7 +159,8 @@
       "modification_of_time": "",
       "window_from": "",
       "window_to": "",
-      "seating": ""
+      "seating": "",
+      "today_local": "viernes 20 de noviembre (2026-11-20)"
     },
     "maxTurns": 6,
     "mocks": {
@@ -188,7 +193,8 @@
       "modification_of_time": "",
       "window_from": "",
       "window_to": "",
-      "seating": ""
+      "seating": "",
+      "today_local": "viernes 20 de noviembre (2026-11-20)"
     },
     "maxTurns": 8,
     "mocks": {
@@ -221,7 +227,8 @@
       "modification_of_time": "",
       "window_from": "",
       "window_to": "",
-      "seating": ""
+      "seating": "",
+      "today_local": "viernes 20 de noviembre (2026-11-20)"
     },
     "maxTurns": 10,
     "mocks": {
@@ -254,7 +261,8 @@
       "modification_of_time": "",
       "window_from": "",
       "window_to": "",
-      "seating": ""
+      "seating": "",
+      "today_local": "viernes 20 de noviembre (2026-11-20)"
     },
     "maxTurns": 8,
     "mocks": {
@@ -288,7 +296,8 @@
       "modification_of_time": "8:30 p.m.",
       "window_from": "",
       "window_to": "",
-      "seating": ""
+      "seating": "",
+      "today_local": "viernes 20 de noviembre (2026-11-20)"
     },
     "maxTurns": 8,
     "mocks": {
@@ -321,7 +330,8 @@
       "modification_of_time": "8:30 p.m.",
       "window_from": "",
       "window_to": "",
-      "seating": ""
+      "seating": "",
+      "today_local": "viernes 20 de noviembre (2026-11-20)"
     },
     "maxTurns": 6,
     "mocks": {
@@ -354,7 +364,8 @@
       "modification_of_time": "",
       "window_from": "",
       "window_to": "",
-      "seating": ""
+      "seating": "",
+      "today_local": "viernes 20 de noviembre (2026-11-20)"
     },
     "maxTurns": 8
   },
@@ -384,7 +395,8 @@
       "modification_of_time": "",
       "window_from": "",
       "window_to": "",
-      "seating": ""
+      "seating": "",
+      "today_local": "viernes 20 de noviembre (2026-11-20)"
     },
     "maxTurns": 6
   },
@@ -415,7 +427,8 @@
       "modification_of_time": "",
       "window_from": "",
       "window_to": "",
-      "seating": ""
+      "seating": "",
+      "today_local": "viernes 20 de noviembre (2026-11-20)"
     },
     "maxTurns": 6
   },
@@ -444,7 +457,8 @@
       "modification_of_time": "",
       "window_from": "",
       "window_to": "",
-      "seating": ""
+      "seating": "",
+      "today_local": "viernes 20 de noviembre (2026-11-20)"
     },
     "maxTurns": 6,
     "mocks": {
@@ -476,7 +490,8 @@
       "modification_of_time": "",
       "window_from": "",
       "window_to": "",
-      "seating": ""
+      "seating": "",
+      "today_local": "viernes 20 de noviembre (2026-11-20)"
     },
     "maxTurns": 6,
     "mocks": {
@@ -509,7 +524,8 @@
       "modification_of_time": "",
       "window_from": "",
       "window_to": "",
-      "seating": ""
+      "seating": "",
+      "today_local": "viernes 20 de noviembre (2026-11-20)"
     },
     "maxTurns": 8,
     "mocks": {
@@ -541,7 +557,8 @@
       "modification_of_time": "",
       "window_from": "",
       "window_to": "",
-      "seating": ""
+      "seating": "",
+      "today_local": "viernes 20 de noviembre (2026-11-20)"
     },
     "maxTurns": 6,
     "mocks": {
@@ -573,7 +590,8 @@
       "modification_of_time": "",
       "window_from": "",
       "window_to": "",
-      "seating": ""
+      "seating": "",
+      "today_local": "viernes 20 de noviembre (2026-11-20)"
     },
     "maxTurns": 8,
     "mocks": {
@@ -607,7 +625,8 @@
       "modification_of_time": "",
       "window_from": "",
       "window_to": "",
-      "seating": ""
+      "seating": "",
+      "today_local": "viernes 20 de noviembre (2026-11-20)"
     },
     "maxTurns": 8,
     "mocks": {
@@ -641,7 +660,8 @@
       "modification_of_time": "",
       "window_from": "",
       "window_to": "",
-      "seating": ""
+      "seating": "",
+      "today_local": "viernes 20 de noviembre (2026-11-20)"
     },
     "maxTurns": 8
   },
@@ -671,7 +691,8 @@
       "modification_of_time": "",
       "window_from": "",
       "window_to": "",
-      "seating": ""
+      "seating": "",
+      "today_local": "viernes 20 de noviembre (2026-11-20)"
     },
     "maxTurns": 8
   },
@@ -702,7 +723,8 @@
       "modification_of_time": "",
       "window_from": "",
       "window_to": "",
-      "seating": ""
+      "seating": "",
+      "today_local": "viernes 20 de noviembre (2026-11-20)"
     },
     "maxTurns": 10,
     "mocks": {
@@ -734,7 +756,8 @@
       "modification_of_time": "",
       "window_from": "",
       "window_to": "",
-      "seating": ""
+      "seating": "",
+      "today_local": "viernes 20 de noviembre (2026-11-20)"
     },
     "maxTurns": 6
   },
@@ -1033,7 +1056,8 @@
       "modification_of_time": "",
       "window_from": "",
       "window_to": "",
-      "seating": ""
+      "seating": "",
+      "today_local": "viernes 20 de noviembre (2026-11-20)"
     },
     "maxTurns": 8,
     "failing": [

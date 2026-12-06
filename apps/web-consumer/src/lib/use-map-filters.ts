@@ -1,21 +1,22 @@
 "use client";
 
 // Search-map filter store: the families, none (Top) or any number of them
-// (MESITA-2903; one at a time from MESITA-2412). A persisted
-// v6 blob's `placesScope` (MESITA-2298) and `minReviews` (MESITA-2417, the
-// operator's now) are ignored.
+// (MESITA-2903; one at a time from MESITA-2412). A persisted v6 blob's
+// `placesScope` (MESITA-2298) and `minReviews` (MESITA-2417, the operator's
+// now) are ignored.
 
 import { useSyncExternalStore } from "react";
 import { MAP_FILTER_DEFAULTS, type MapFilters } from "@/lib/map-filters-engine";
 import { FILTERABLE_PLACE_FAMILIES, type FamilyKey } from "@/lib/place-families";
 
-// v6: v5 held `resultLimit` (How many). That stop is operator
-// the operator's source switches (MESITA-2703) again; this key holds Family, Places scope and
-// Popularity. Bumping rather than widening the parser drops a forgotten
-// How many from a v5 session instead of pretending it is still a guest
-// knob. sessionStorage, so the cost of the bump is one forgotten sheet state.
+// v6: v5 held `resultLimit` (How many). That stop is the operator's source
+// switches' (MESITA-2703) again; this key holds `familyKeys` only
+// (readPersisted forces `special` to null). Bumping rather than widening the
+// parser drops a forgotten How many from a v5 session instead of pretending
+// it is still a guest knob. sessionStorage, so the cost of the bump is one
+// forgotten sheet state.
 const STORAGE_KEY = "mesita_map_filters_v6";
-// Hydrate from the FILTERABLE twenty, never `undefined`.
+// Hydrate from the FILTERABLE twenty-five, never `undefined`.
 // A persisted key the sheet no longer renders is a filter the guest cannot
 // see or clear (MESITA-1857).
 const KNOWN_FAMILY_KEYS = new Set<string>(

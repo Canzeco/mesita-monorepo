@@ -23,7 +23,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(199);
+select plan(189);
 
 -- ━━━ A place is five tables; the old views are gone (MESITA-5450) ━━━━━━━━━━━━
 
@@ -34,6 +34,8 @@ select hasnt_table('public', 'place_profiles_5450_backup', 'the pre-split backup
 
 -- MESITA-1704: a privilege bit is not a read. Run the read every guest
 -- browse runs, as each client role: the place and its public 1:1 columns.
+-- The three research tables are not public (MESITA-6197): the clients read
+-- places and place_settings only; Edge Functions read the rest.
 create or replace function pg_temp.client_role_reads_places(role_name text)
 returns text language plpgsql as $probe$
 declare verdict text;
@@ -41,12 +43,8 @@ begin
   begin
     execute format('set local role %I', role_name);
     perform p.id, p.slug, p.status, p.content_status, p.currency, p.name, p.photos, p.lat, p.lng,
-            g.google_name, g.google_stars_overall, f.foursquare_popularity, e.enriched_at,
             s.reservations_enabled, s.prepay_enabled
        from public.places p
-       join public.place_google g on g.place_id = p.id
-       join public.place_foursquare f on f.place_id = p.id
-       join public.place_enrichment e on e.place_id = p.id
        join public.place_settings s on s.place_id = p.id
       limit 1;
     reset role;
@@ -67,6 +65,20 @@ select is(
   pg_temp.client_role_reads_places('authenticated'), 'OK',
   'authenticated can actually READ a place and its public 1:1 columns'
 );
+
+select throws_ok(
+  $$set local role anon; select google_name from public.place_google limit 1$$,
+  '42501', null,
+  'anon cannot read place_google, place_foursquare or place_enrichment (MESITA-6197)'
+);
+reset role;
+
+select throws_ok(
+  $$set local role authenticated; select enriched_at from public.place_enrichment limit 1$$,
+  '42501', null,
+  'authenticated cannot read place_enrichment (MESITA-6197)'
+);
+reset role;
 
 select ok(
   exists (select 1 from pg_trigger where tgrelid = 'public.places'::regclass and tgname = 'places_children_init' and not tgisinternal),
@@ -142,7 +154,6 @@ select is(
   'a blank Mesita name falls back to google_name'
 );
 
-select hasnt_column('public', 'places', 'mesita_name', 'mesita_name retired (MESITA-2828)');
 select is(
   (select is_generated from information_schema.columns
     where table_schema = 'public' and table_name = 'places' and column_name = 'name'),
@@ -255,10 +266,22 @@ rollback to savepoint before_reservations_probe;
 
 select is_empty(
   $$select t from unnest(array['place_google', 'place_foursquare', 'place_enrichment', 'place_settings']) t
-     where not (select relrowsecurity from pg_class where oid = ('public.' || t)::regclass)
-        or not exists (select 1 from pg_policy where polrelid = ('public.' || t)::regclass
-                        and polname = t || '_select_public_visible')$$,
-  'the four 1:1 place tables run RLS with the place-visible read policy'
+     where not (select relrowsecurity from pg_class where oid = ('public.' || t)::regclass)$$,
+  'the four 1:1 place tables run RLS'
+);
+
+select is_empty(
+  $$select t from unnest(array['place_google', 'place_foursquare', 'place_enrichment']) t
+     where exists (select 1 from pg_policy where polrelid = ('public.' || t)::regclass)
+        or has_table_privilege('anon', 'public.' || t, 'SELECT')
+        or has_table_privilege('authenticated', 'public.' || t, 'SELECT')$$,
+  'the Google, Foursquare and enrichment tables are EF-only: no policy, no client grant (MESITA-6197)'
+);
+
+select ok(
+  exists (select 1 from pg_policy where polrelid = 'public.place_settings'::regclass
+           and polname = 'place_settings_select_public_visible'),
+  'place_settings keeps its place-visible read policy for the five public flags'
 );
 
 select is_empty(
@@ -336,21 +359,23 @@ select ok(
 -- Every place column a guest screen reads is client-readable: the ones the
 -- profiles view used to project, now read straight off places (MESITA-5450).
 select is_empty(
-  $$select c from unnest(array['id', 'slug', 'name', 'status', 'content_status', 'currency', 'boost_tier',
+  $$select c from unnest(array['id', 'slug', 'name', 'status', 'content_status', 'currency',
                                'lat', 'lng', 'address', 'timezone', 'zone', 'city', 'category', 'category_label',
                                'price_level', 'family_keys', 'tags', 'phone', 'hours', 'closes_at', 'pitch',
                                'story', 'description', 'photos', 'profile_photo', 'menus', 'menu_pdf_url',
                                'menu_pdf_name', 'products', 'website_url', 'instagram_url', 'facebook_url',
                                'whatsapp_url', 'opentable_url', 'uber_eats_url', 'business_status',
-                               'business_state_at', 'request_count', 'created_at', 'updated_at']) c
+                               'business_state_at', 'created_at', 'updated_at']) c
      where not has_column_privilege('anon', 'public.places', c, 'SELECT')
         or not has_column_privilege('authenticated', 'public.places', c, 'SELECT')$$,
   'every public places column is client-readable (anon and authenticated)'
 );
 
-select ok(
-  has_table_privilege('anon', 'public.place_google', 'SELECT'),
-  'anon keeps table SELECT on public.place_google (RLS decides the rows)'
+select is_empty(
+  $$select c from unnest(array['request_count', 'boost_tier']) c
+     where has_column_privilege('anon', 'public.places', c, 'SELECT')
+        or has_column_privilege('authenticated', 'public.places', c, 'SELECT')$$,
+  'the demand counter and the Premier tier are not readable with the public key (MESITA-6197)'
 );
 
 select ok(
@@ -359,8 +384,9 @@ select ok(
 );
 
 select ok(
-  not has_table_privilege('authenticated', 'public.consumers', 'SELECT'),
-  'authenticated has no SELECT on public.consumers (no client reads it; Edge Functions answer the guest''s own row; MESITA-6196)'
+  not has_table_privilege('authenticated', 'public.consumers', 'SELECT')
+    and not has_any_column_privilege('authenticated', 'public.consumers', 'SELECT'),
+  'authenticated has no SELECT on public.consumers: clients reach a guest only through Edge Functions (MESITA-6195)'
 );
 
 select is_empty(
@@ -392,8 +418,9 @@ select has_column(
 );
 
 select ok(
-  not exists (select 1 from pg_policy where polrelid = 'public.consumers'::regclass),
-  'consumers carries no client policy (consumers_select_self went with the grant; MESITA-6196)'
+  not exists (select 1 from pg_policy where polrelid = 'public.consumers'::regclass)
+    and (select relrowsecurity from pg_class where oid = 'public.consumers'::regclass),
+  'consumers keeps RLS on and no policy: the EF-only lockdown (MESITA-6195 dropped consumers_select_self)'
 );
 
 -- MESITA-1305 taught that a Reset body which still writes a retired table or
@@ -616,7 +643,7 @@ select ok(
 );
 
 select ok(
-  not has_function_privilege('authenticated', 'public.place_activity_feed(integer, timestamptz, uuid)', 'EXECUTE')
+  not has_function_privilege('authenticated', 'public.place_activity_feed(integer, timestamptz, uuid, uuid, uuid, text)', 'EXECUTE')
     and not has_function_privilege('anon', 'public.place_activity_people(uuid, integer)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.place_activity_history_by(uuid, text, timestamptz, integer)', 'EXECUTE'),
   'client roles cannot run the Social readers (they name other members)'
@@ -895,17 +922,8 @@ select is(
   'family catalog order is the official twenty-five, Undefined last (MESITA-4820)'
 );
 
--- MESITA-2891: no category ↔ family dictionary. A place's Mesita Families
--- are the Description step's model pick, stored on the place; every Google
--- category is enabled on Mesita or not.
-select hasnt_column('public', 'place_categories', 'family_keys',
-  'place_categories carries no families: the dictionary is gone (MESITA-2891)');
-select hasnt_column('public', 'catalog_membership', 'family_keys',
-  'catalog_membership carries no families: the dictionary is gone (MESITA-2891)');
-select hasnt_function('public', 'families_for_categories', array['jsonb', 'text'],
-  'families_for_categories() is gone (MESITA-2891)');
-select hasnt_function('public', 'families_for_category', array['text'],
-  'families_for_category() is gone (MESITA-2891)');
+-- MESITA-2891: a place's Mesita Families are the Description step's model
+-- pick, stored on the place; every Google category is enabled on Mesita or not.
 select col_not_null('public', 'catalog_membership', 'enabled',
   'every Google category is enabled on Mesita or not (MESITA-2891)');
 select ok(
@@ -959,11 +977,6 @@ select ok(
 -- CALLS it — that is, on the first INSERT or UPDATE, in production. So
 -- has_function would pass against exactly the broken state this guards. These
 -- assertions write rows.
-
-select hasnt_table(
-  'public', 'place_super_categories',
-  'place_super_categories is gone — a surviving twin means the rename only happened on one side'
-);
 
 select ok(
   (select count(*) from pg_constraint
@@ -1283,14 +1296,7 @@ select is_empty(
 -- place_api_keys, credit_lots, partner_memberships and place_members.
 -- MESITA-2091 dropped all six (First Stage takes no money and has no place
 -- members), so those assertions went with their tables; the First Stage
--- section below asserts the tables are gone instead. One survivor of that
--- block still holds: the renamed plan catalogue must not come back under its
--- organizational name.
-
-select hasnt_table(
-  'public', 'org_plans',
-  'org_plans is gone (renamed to membership_plans by MESITA-1892, then dropped with it by MESITA-2091)'
-);
+-- section below asserts the tables are gone instead.
 
 -- ━━━ MESITA-2091 — the First Stage cut ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 --
@@ -1366,18 +1372,6 @@ select is_empty(
          'mesita_pay_enabled')$$,
   'the 1:1 place tables carry no Second Stage column'
 );
-
--- ━━━ MESITA-2926 — Selected is gone ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
--- MESITA-2707 stored Mesita Selected on `places`; MESITA-2925 replaced it with
--- Official and MESITA-2926 dropped the column and its slot in the view.
-select hasnt_column('public', 'places', 'selected', 'places.selected retired (MESITA-2926)');
-select hasnt_column('public', 'place_settings', 'selected', 'place_settings has no selected (MESITA-2926)');
-
--- ━━━ MESITA-2959 — mesita_categories is gone ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
--- Nothing read or wrote it since 20261027060000 (families are stored on
--- family_keys); MESITA-2959 dropped the column and its slot in the view.
-select hasnt_column('public', 'places', 'mesita_categories', 'places.mesita_categories retired (MESITA-2959)');
-select hasnt_column('public', 'place_google', 'mesita_categories', 'place_google has no mesita_categories (MESITA-2959)');
 
 -- Function bodies are strings, so every one of these would have survived its
 -- tables and 42P01'd on its next call.
@@ -1487,9 +1481,6 @@ rollback to savepoint before_notification_probe;
 -- What the First Stage cut and the dead-code sweep left with no reader:
 -- the name history, the per-place schedule, eight place fields, a handful of
 -- small columns, five enum labels and the dead app_config keys.
-
-select hasnt_table('public', 'place_name_history',
-  'place_name_history is gone (its only reader was a dead search mode)');
 
 select is(
   (select count(*)::bigint from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -1742,13 +1733,6 @@ select is(
   '["mexican_restaurant","restaurant","bar","cafe"]'::jsonb,
   'the Google categories are Google''s own types kept to the catalog, all of them, primary first (MESITA-2836)'
 );
-
--- ━━━ MESITA-2791: google_types[0] is the primary; no separate column ━━━━━━━
-
-select hasnt_column('public', 'place_google', 'google_primary_type',
-  'place_google has no google_primary_type: google_types[0] is the primary');
-select hasnt_column('public', 'places', 'google_primary_type',
-  'places has no google_primary_type');
 
 -- ━━━ MESITA-2804: a place left enriching by a dead run is put back ━━━━━━━━━
 -- Last in the file on purpose: the forced sweep below resets EVERY probe

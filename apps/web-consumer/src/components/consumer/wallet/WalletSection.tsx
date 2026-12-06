@@ -12,7 +12,7 @@ import { PlaceActionRow } from "@/components/consumer/pay/PlaceActionRow";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { PAY_ROW, PAY_ROW_TEXT, PAY_THUMB } from "@/components/consumer/pay/pay-sections";
 import { cn } from "@/lib/utils";
-import { useWallet } from "./use-wallet";
+import type { useWallet } from "./use-wallet";
 import { money } from "@/lib/api/wallet";
 import { useT } from "@/i18n/useT";
 
@@ -39,13 +39,17 @@ function decodeAll(urls: string[], ms: number): Promise<void> {
 // so every card is listed here and draws its own pending box.
 export function WalletSection({
   onReady,
+  state,
 }: {
   /** Told once the Wallet has painted (MESITA-4376): /pay keeps its buttons in bones until then. */
   onReady?: () => void;
+  /** The page's one Wallet read (MESITA-6212: Pay's Payment method card
+   *  reads the same answer, with saved cards). */
+  state: ReturnType<typeof useWallet>;
 }) {
   const t = useT();
   const router = useRouter();
-  const { wallet, failed, credits, reread } = useWallet();
+  const { wallet, failed, credits, reread } = state;
   const [addOpen, setAddOpen] = useState(false);
 
   // The first Credits photos, decoded before the page shows.

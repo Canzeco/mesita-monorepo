@@ -8,8 +8,11 @@
 //   refundPayment    one payment: its card part (card + tip) through Stripe
 //                    first, then its credit part given back as credit.
 //
-// Every Stripe refund starts as a wallet_refund_attempts row whose id is the
-// Idempotency-Key, carries Stripe-Account, and returns Mesita's fee with the
+// Every Stripe refund starts as a wallet_refund_attempts row, claimed by
+// wallet_refund_begin for the cumulative amount it takes the row to (MESITA-6199:
+// one pending or done attempt per row and target, so a double tap or a retry
+// never refunds twice). Its Idempotency-Key is derived from that target, it
+// carries Stripe-Account, and returns Mesita's fee with the
 // money (refund_application_fee) only on a charge that carried one
 // (fee_collected = application_fee: fee.ts, MESITA-5548; none while
 // money_config.collect_fee is off). On such a charge the fee the row records
@@ -41,7 +44,14 @@ export function maskGuest(name: string | null | undefined, email: string | null 
 
 // ── Refunds ───────────────────────────────────────────────────────────────
 
-export type RefundDeps = { admin: SupabaseClient; stripe: StripeCall; actor: string | null };
+export type RefundDeps = {
+  admin: SupabaseClient;
+  stripe: StripeCall;
+  actor: string | null;
+  /** Admin's purchase refund: re-check, under the guest's wallet lock and
+   *  before any Stripe call, that the credit is not spent (MESITA-6199). */
+  holdSpentCredit?: boolean;
+};
 
 export type PurchaseRow = {
   id: string;
@@ -106,23 +116,60 @@ export function paymentNeedsStripe(row: PaymentRow): boolean {
   return paymentCardCents(row) > row.refunded_cents;
 }
 
+/** The answer to an admin refund of credit the guest already spent. */
+export const CREDIT_SPENT_ERROR =
+  "The guest already spent part of this credit, so a full refund would leave them below zero. Settle it with the guest, then Mark resolved.";
+
+export type RefundFailure = {
+  ok: false;
+  code: "nothing_to_refund" | "refund_failed" | "refund_in_progress" | "credit_spent";
+  stripe_code?: string;
+  /** credit_spent: what the guest already spent, in `currency`. */
+  spent_cents?: number;
+  currency?: string;
+  error: string;
+};
+
 export type RefundResult =
   | { ok: true; card_refunded_cents: number; credit_refunded_cents: number; status: string | null }
-  | { ok: false; code: "nothing_to_refund" | "refund_failed"; stripe_code?: string; error: string };
+  | RefundFailure;
 
-/** One Stripe refund of a direct charge, keyed by a fresh attempt row. */
+/** One Stripe refund of a direct charge. The attempt is claimed first for the
+ *  cumulative amount `target` the row goes to (wallet_refund_begin), and the
+ *  Stripe key comes from (row, target, earlier failed tries), never from a
+ *  fresh id: the same refund asked twice is one refund. */
 async function stripeRefund(
   deps: RefundDeps,
   target: { purchase_id?: string; payment_id?: string },
-  args: { paymentIntent: string; account: string; amount: number; withFee: boolean; currency?: string | null },
-): Promise<{ ok: true; chargeId: string | null } | { ok: false; stripe_code: string; error: string }> {
-  const { data, error } = await deps.admin
-    .from("wallet_refund_attempts")
-    .insert({ ...target, amount_cents: args.amount, created_by: deps.actor })
-    .select("id")
-    .single();
-  if (error || !data) throw new Error(`wallet_refund_attempts: ${error?.message ?? "no row"}`);
-  const attemptId = (data as { id: string }).id;
+  args: { paymentIntent: string; account: string; amount: number; targetCents: number; withFee: boolean; currency?: string | null },
+): Promise<{ ok: true; chargeId: string | null } | RefundFailure> {
+  const { data, error } = await deps.admin.rpc("wallet_refund_begin", {
+    p_purchase_id: target.purchase_id ?? null,
+    p_payment_id: target.payment_id ?? null,
+    p_amount_cents: args.amount,
+    p_target_cents: args.targetCents,
+    p_created_by: deps.actor,
+    p_check_spent: deps.holdSpentCredit === true && target.purchase_id !== undefined,
+  });
+  if (error) throw new Error(`wallet_refund_begin: ${error.message}`);
+  const begun = (data ?? {}) as { ok?: boolean; code?: string; attempt_id?: string; tries?: number; spent_cents?: number; currency?: string };
+  if (begun.ok !== true || !begun.attempt_id) {
+    if (begun.code === "refund_in_progress") {
+      return { ok: false, code: "refund_in_progress", error: "This refund is already under way or done. Reload before trying again." };
+    }
+    if (begun.code === "credit_spent") {
+      return {
+        ok: false,
+        code: "credit_spent",
+        spent_cents: Number(begun.spent_cents ?? 0),
+        currency: String(begun.currency ?? args.currency ?? ""),
+        error: CREDIT_SPENT_ERROR,
+      };
+    }
+    throw new Error(`wallet_refund_begin: ${String(begun.code ?? "failed")}`);
+  }
+  const attemptId = begun.attempt_id;
+  const idempotencyKey = `refund:${target.purchase_id ?? target.payment_id}:${args.targetCents}:${begun.tries ?? 0}`;
   try {
     const refund = await deps.stripe(
       "POST",
@@ -133,7 +180,7 @@ async function stripeRefund(
         ...(args.withFee ? { refund_application_fee: true } : {}),
         metadata: { attempt_id: attemptId },
       },
-      { idempotencyKey: attemptId, stripeAccount: args.account },
+      { idempotencyKey, stripeAccount: args.account },
     );
     await deps.admin
       .from("wallet_refund_attempts")
@@ -148,7 +195,7 @@ async function stripeRefund(
       .from("wallet_refund_attempts")
       .update({ status: "failed", error_code: code, updated_at: new Date().toISOString() })
       .eq("id", attemptId);
-    return { ok: false, stripe_code: code, error: errorMessage(err) };
+    return { ok: false, code: "refund_failed", stripe_code: code, error: errorMessage(err) };
   }
 }
 
@@ -205,10 +252,11 @@ export async function refundPurchase(deps: RefundDeps, row: PurchaseRow, amount?
     paymentIntent: row.stripe_payment_intent_id,
     account: row.stripe_account_id,
     amount: want,
+    targetCents: row.refunded_cents + want,
     withFee: feeAtCharge(row),
     currency: row.currency,
   });
-  if (!r.ok) return { ok: false, code: "refund_failed", stripe_code: r.stripe_code, error: r.error };
+  if (!r.ok) return r;
   const total = row.refunded_cents + want;
   const res = await rpcOk(deps.admin, "wallet_refund_purchase", { p_purchase_id: row.id, p_amount_refunded: total });
   await noteFeeReturned(deps, row.stripe_account_id, r.chargeId, [row]);
@@ -223,14 +271,18 @@ async function refundBasket(deps: RefundDeps, row: PurchaseRow, rows: PurchaseRo
   if (!row.paid_at || want <= 0 || !row.stripe_payment_intent_id) {
     return { ok: false, code: "nothing_to_refund", error: "Nothing left to refund on this purchase" };
   }
-  const r = await stripeRefund(deps, { purchase_id: row.id }, {
+  // The attempt sits on one fixed row of the basket (the smallest id), whichever
+  // row was tapped: two taps on two rows of one charge are one target.
+  const guard = rows.map((r) => r.id).sort()[0];
+  const r = await stripeRefund(deps, { purchase_id: guard }, {
     paymentIntent: row.stripe_payment_intent_id,
     account: row.stripe_account_id,
     amount: want,
+    targetCents: refunded + want,
     withFee: rows.some(feeAtCharge),
     currency: row.currency,
   });
-  if (!r.ok) return { ok: false, code: "refund_failed", stripe_code: r.stripe_code, error: r.error };
+  if (!r.ok) return r;
   let status: string | null = null;
   for (const share of spreadGone(rows, refunded + want)) {
     const before = rows.find((x) => x.id === share.id)!;
@@ -288,10 +340,11 @@ export async function refundPayment(deps: RefundDeps, row: PaymentRow, amount?: 
       paymentIntent: row.stripe_payment_intent_id,
       account: row.stripe_account_id,
       amount: card,
+      targetCents: row.refunded_cents + card,
       withFee: feeAtCharge(row),
       currency: row.currency,
     });
-    if (!r.ok) return { ok: false, code: "refund_failed", stripe_code: r.stripe_code, error: r.error };
+    if (!r.ok) return r;
     const total = row.refunded_cents + card;
     const res = await rpcOk(deps.admin, "wallet_refund_payment", { p_payment_id: row.id, p_amount_refunded: total });
     status = (res.status as string) ?? null;

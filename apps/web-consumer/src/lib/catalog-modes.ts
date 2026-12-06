@@ -1,7 +1,7 @@
-// HOME'S THREE QUESTIONS, EACH ITS OWN LIST (MESITA-4454, Discovery ranking
-// v2). Nearby (chip `near`), Popular (chip `all`) and every family chip ask
-// consumer-catalog-list their own `rankMode`; they no longer share one
-// pool (MESITA-4423 had Near read Top's).
+// HOME'S TWO QUESTIONS, EACH ITS OWN LIST (MESITA-4454, Discovery ranking
+// v2). Nearby (chip `near`) and Popular (chip `all` and any family key) ask
+// consumer-catalog-list their own `rankMode`; they do not share one pool
+// (MESITA-4423 had Near read Top's). The Family mode is gone (MESITA-5181).
 //
 //   SEED   one per page load and mode (C2, DX-a), in memory only: a reload
 //          draws a new feed (MESITA-4463, MESITA-5170, Pato: "after each new
@@ -280,7 +280,7 @@ export function readRankAdIds(data: { lanes?: unknown; adIds?: unknown }): {
 // seed is made and held with it, so a same-seed re-rank (a config change, a
 // dropped pool, a retry) sends the same list and returns the same page 1.
 
-export { bumpSeen, oftenSeen, recentSeen, SEEN_OFTEN } from "@mesita/place-profile/lib/home-seen";
+export { bumpSeen, recentSeen } from "@mesita/place-profile/lib/home-seen";
 
 function readSeenCounts(): SeenCounts {
   if (typeof localStorage === "undefined") return {};
@@ -294,6 +294,18 @@ function readSeenCounts(): SeenCounts {
 /** mode key → the seed its seen list was read for, the list, and whether
  *  that seed's first page was counted. Memory only, like the seeds. */
 const seenHeld = new Map<string, { seed: number; ids: string[]; counted: boolean }>();
+
+/** Forget the seen-history (stored counts and the lists held per seed): the
+ *  next account on this browser starts with an empty one (MESITA-6079). */
+export function clearHomeSeenLocal(): void {
+  seenHeld.clear();
+  if (typeof localStorage === "undefined") return;
+  try {
+    localStorage.removeItem(HOME_SEEN_KEY);
+  } catch {
+    /* best effort */
+  }
+}
 
 /** The seen list to send with this mode's rank: read once per seed. */
 export function seenForRank(key: string, seed: number): string[] {

@@ -24,12 +24,15 @@ describe("the last card", () => {
   });
 
   it("remembers the last card (a voucher's default), and drops a blank id", () => {
-    expect(readLastCard()).toBeNull();
-    writeLastCard("pm_1");
-    expect(readLastCard()).toBe("pm_1");
-    writeLastCard(null);
-    expect(readLastCard()).toBe("pm_1");
-    writeLastCard("");
-    expect(readLastCard()).toBe("pm_1");
+    expect(readLastCard("u1")).toBeNull();
+    writeLastCard("u1", "pm_1");
+    expect(readLastCard("u1")).toBe("pm_1");
+    writeLastCard("u1", null);
+    expect(readLastCard("u1")).toBe("pm_1");
+    writeLastCard("u1", "");
+    expect(readLastCard("u1")).toBe("pm_1");
+    // the next account never inherits it
+    expect(readLastCard("u2")).toBeNull();
+    expect(readLastCard(null)).toBeNull();
   });
 });

@@ -146,7 +146,7 @@ export function pdfColors(bytes: Uint8Array): string[] {
 
 // A colour that holds this share of a PNG's opaque pixels is a drawn colour,
 // not the blend along an edge. The smallest drawn colour today is the badge's
-// white flame; the largest edge blend is far under one in a thousand.
+// white mark; the largest edge blend is far under one in a thousand.
 const DRAWN = 0.02;
 
 const same = (a: string[], b: string[]) => [...a].sort().join() === [...b].sort().join();

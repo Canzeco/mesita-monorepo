@@ -20,11 +20,6 @@ export type PlaceProfileLocale = "en" | "es-MX" | "pt-BR";
 // `retry_at` (lib/limit-reopen.ts picks the key): at a time today
 // (`{time}`), tomorrow at a time, or on a date (`{date}`); `dailyLimit`
 // alone when the answer named no time.
-// WELCOME'S MISSING REQUIREMENTS (MESITA-5785): the grey Welcome row names
-// what the server lists as missing, "Verify your phone and add a photo to
-// unlock". One phrase per requirement, the word that joins the last two,
-// and the sentence around them (`{items}`); lib/offers.ts welcomeMissingWords
-// composes it, web and phone alike (this file travels to the phone with it).
 // PREPAY'S WAIT SCENE (MESITA-5951): its title (`prepaySceneWait`, the wait
 // in braces) and the bare wait the clock shows (`waitSpan*`, "3 hours" with
 // no "in"; lib/offers.ts bonusWaitSpan). The other scenes' Pay and Get and
@@ -39,11 +34,6 @@ export type PlaceProfileCatalogKey =
   | "dailyLimitToday"
   | "dailyLimitTomorrow"
   | "dailyLimitOn"
-  | "welcomeNeedsPhone"
-  | "welcomeNeedsInstagram"
-  | "welcomeNeedsPhoto"
-  | "listAnd"
-  | "welcomeUnlock"
   // THE PLACE SCREEN (MESITA-5822): its explanations, hints, empty states
   // and errors. Buttons, tiles, tab names, box titles and product names stay
   // English words in the components (Pato, 2026-12-04: only explanations and
@@ -65,9 +55,6 @@ export type PlaceProfileCatalogKey =
   | "soonWhere"
   | "soonMenu"
   | "soonComing"
-  | "noMenuTitle"
-  | "noMenuLine"
-  | "menuReference"
   | "creditsHowTitle"
   | "creditsHowLead"
   | "prepayHowTitle"
@@ -82,12 +69,11 @@ export type PlaceProfileCatalogKey =
   | "waitSpanMinute"
   | "waitSpanMinutes"
   | "prepayHowNote"
-  | "welcomeFirst"
-  | "welcomeFirstBonus"
   | "priceChanged"
   | "bankDeclined"
   | "soldOutAll"
-  | "noPrepayOffers"
+  | "offersLoadFailed"
+  | "retry"
   | "cardsLoadFailed"
   | "confirmTitle"
   | "confirmPayNow"
@@ -147,7 +133,6 @@ export type PlaceProfileCatalogKey =
   | "lockOff"
   | "lockPaused"
   | "lockNotHere"
-  | "welcomeOnlyOne"
   | "waitNow"
   | "waitHour"
   | "waitHours"
@@ -196,11 +181,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     dailyLimitToday: "You've reached the purchase limit for now. You can buy again at {time}.",
     dailyLimitTomorrow: "You've reached the purchase limit for now. You can buy again tomorrow at {time}.",
     dailyLimitOn: "You've reached the purchase limit for now. You can buy again on {date}.",
-    welcomeNeedsPhone: "verify your phone",
-    welcomeNeedsInstagram: "add your Instagram",
-    welcomeNeedsPhoto: "add a photo",
-    listAnd: "and",
-    welcomeUnlock: "{items} to unlock",
     noOverviewTitle: "No overview yet",
     noOverviewLine: "The overview of this place will show up here.",
     noActivityTitle: "No activity here",
@@ -216,14 +196,11 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     soonWhere: "At your table or for takeaway.",
     soonMenu: "See photos and videos of every dish, and ask AI about ingredients, calories and more.",
     soonComing: "Coming soon",
-    noMenuTitle: "No menu available yet",
-    noMenuLine: "This place hasn't uploaded a menu yet.",
-    menuReference: "Reference only — current product prices may differ at the place.",
     creditsHowTitle: "How credits work",
     creditsHowLead: "Prepay at this place and get a bonus to spend on your visits here.",
     prepayHowTitle: "How Prepay works",
     prepayHowLead: "Prepay now and get a bonus to spend here on your next visits.",
-    prepayStepPay: "Tap it, then pay with your card.",
+    prepayStepPay: "Tap it, then pay.",
     prepayStepGet: "What you paid is in your Wallet right away, as credits to spend here.",
     prepayStepWait: "Nothing to do. Your bonus lands by itself.",
     prepayStepBonus: "Your bonus is added: {get} in credits from the {pay} you paid.",
@@ -234,18 +211,17 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     waitSpanMinutes: "{n} minutes",
     prepayHowNote:
       "Welcome is only one per place, your first time here. Small, Medium and Big you can buy again, while the place has credit left to sell. To spend your credit, open Pay and show your QR to your waiter: it pays any bill at this place, never the tip, and never expires. You can also send it to a friend as a gift.",
-    welcomeFirst: "Your first one here is Welcome.",
-    welcomeFirstBonus: "Your first one here is {bonus}.",
     priceChanged: "Prices here changed. Check the new amounts.",
     bankDeclined: "Your bank didn't approve the payment.",
     soldOutAll: "This place has sold all its credit for now.",
-    noPrepayOffers: "No Prepay offers yet.",
+    offersLoadFailed: "Couldn't load the offers.",
+    retry: "Retry",
     cardsLoadFailed: "Couldn't load your cards",
     confirmTitle: "Confirm your purchase",
     confirmPayNow: "You pay now",
     confirmCreditNow: "Credit, ready now",
     placeFullTitle: "Full for now",
-    placeFullLine: "{name} can't give out this much credit right now. You weren't charged. Try fewer bonuses, or come back later.",
+    placeFullLine: "{name} can't give out this much credit right now. You weren't charged. Try a smaller one, or come back later.",
     receiptConfirmingTitle: "Confirming your payment",
     receiptConfirmingLine: "Your bank is confirming it. Your credits show once it does.",
     receiptYouPaid: "You paid",
@@ -254,19 +230,19 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     receiptReadyNow: "Ready now",
     receiptYouGet: "You get",
     receiptBonusAt: "Bonus lands at {time}",
-    receiptBonusLater: "Bonus in 3 hours",
+    receiptBonusLater: "Bonus {wait}",
     inPersonTitle: "In person, with the Mesita app",
     inPersonText:
-      "Credits are for visits inside the restaurant, and you pay with them only in the Mesita app: open Pay Bill and show your QR to your waiter. They don't work in Uber Eats, DoorDash, Rappi or any other delivery app.",
+      "Credits are for visits at the place, and you pay with them only in the Mesita app: open Pay Bill and show your QR to your waiter. They don't work in Uber Eats, DoorDash, Rappi or any other delivery app.",
     creditsFooter: "Credits work only here, in person, with the Mesita app, and never expire.",
     ruleBuyTitle: "Buy credits",
-    ruleBuyText: "Pick an offer and pay with your card. What you pay is yours to use right away.",
+    ruleBuyText: "Pick an offer and pay. What you pay is yours to use right away.",
     ruleBonusTitle: "Get your bonus",
     ruleBonusText: "Your bonus lands 3 hours later, by itself.",
     ruleTableTitle: "Pay at the table",
     ruleTableText: "Open Pay Bill and show your QR to your waiter. Credits pay any bill at this place, never the tip.",
     ruleExpireTitle: "Never expire",
-    ruleExpireText: "Credits stay on your card until you use them.",
+    ruleExpireText: "Credits stay on your Loyalty Card until you use them.",
     ruleGiftTitle: "Send a gift",
     ruleGiftText: "Tap Send Gift to share a link. The first friend who accepts it gets the credit.",
     answerNo: "No.",
@@ -284,7 +260,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     faqHowQ: "How do I pay with credits?",
     faqHowA: "At the place, open Pay Bill and show your QR to your waiter.",
     faqGiftQ: "Can I send credits to a friend?",
-    faqGiftA: "Yes. On the place's card, tap Send Gift and share the link. The first person who accepts it gets the credit. Until then, you can take it back.",
+    faqGiftA: "Yes. On the place's Loyalty Card, tap Send Gift and share the link. The first person who accepts it gets the credit. Until then, you can take it back.",
     faqRefundQ: "Can I get a refund?",
     faqRefundA: "Ask the place, or write to us from Contact. A refunded purchase takes back its credits and bonus. Refunds show in Settings › Refunds.",
     faqVerifiedQ: "What does Verified mean on Instagram?",
@@ -296,7 +272,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     lockOff: "Not available",
     lockPaused: "Paused for now",
     lockNotHere: "Not at this place yet",
-    welcomeOnlyOne: "Only one per guest",
     waitNow: "now",
     waitHour: "in 1 hour",
     waitHours: "in {n} hours",
@@ -344,11 +319,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     dailyLimitToday: "Llegaste al límite de compras por ahora. Puedes volver a comprar hoy desde las {time}.",
     dailyLimitTomorrow: "Llegaste al límite de compras por ahora. Puedes volver a comprar mañana desde las {time}.",
     dailyLimitOn: "Llegaste al límite de compras por ahora. Puedes volver a comprar el {date}.",
-    welcomeNeedsPhone: "verifica tu teléfono",
-    welcomeNeedsInstagram: "agrega tu Instagram",
-    welcomeNeedsPhoto: "agrega una foto",
-    listAnd: "y",
-    welcomeUnlock: "{items} para desbloquear",
     noOverviewTitle: "Aún no hay resumen",
     noOverviewLine: "El resumen de este lugar aparecerá aquí.",
     noActivityTitle: "Aún no hay actividad",
@@ -364,14 +334,11 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     soonWhere: "En tu mesa o para llevar.",
     soonMenu: "Mira fotos y videos de cada platillo, y pregúntale a la IA por ingredientes, calorías y más.",
     soonComing: "Muy pronto",
-    noMenuTitle: "Aún no hay menú",
-    noMenuLine: "Este lugar todavía no ha subido su menú.",
-    menuReference: "Solo de referencia — los precios actuales pueden variar en el lugar.",
     creditsHowTitle: "Cómo funcionan los créditos",
     creditsHowLead: "Haz Prepay en este lugar y recibe un bono para gastar en tus visitas aquí.",
     prepayHowTitle: "Cómo funciona Prepay",
     prepayHowLead: "Haz Prepay ahora y recibe un bono para gastar aquí en tus próximas visitas.",
-    prepayStepPay: "Tócala y paga con tu tarjeta.",
+    prepayStepPay: "Tócala y paga.",
     prepayStepGet: "Lo que pagaste queda en tu Wallet al instante, como créditos para gastar aquí.",
     prepayStepWait: "No tienes que hacer nada. Tu bono llega solo.",
     prepayStepBonus: "Se suma tu bono: {get} en créditos por los {pay} que pagaste.",
@@ -382,18 +349,17 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     waitSpanMinutes: "{n} minutos",
     prepayHowNote:
       "Welcome es solo uno por lugar, tu primera vez aquí. Small, Medium y Big los puedes volver a comprar mientras el lugar tenga crédito para vender. Para usar tu crédito, abre Pay y muestra tu QR a tu mesero: paga cualquier cuenta en este lugar, nunca la propina, y nunca vence. También puedes enviarlo a un amigo como regalo.",
-    welcomeFirst: "Tu primera compra aquí es Welcome.",
-    welcomeFirstBonus: "Tu primera compra aquí es {bonus}.",
     priceChanged: "Los precios aquí cambiaron. Revisa los nuevos montos.",
     bankDeclined: "Tu banco no aprobó el pago.",
     soldOutAll: "Este lugar vendió todo su crédito por ahora.",
-    noPrepayOffers: "Aún no hay ofertas de Prepay.",
+    offersLoadFailed: "No se pudieron cargar las ofertas.",
+    retry: "Reintentar",
     cardsLoadFailed: "No se pudieron cargar tus tarjetas",
     confirmTitle: "Confirma tu compra",
     confirmPayNow: "Pagas ahora",
     confirmCreditNow: "Crédito, listo ya",
     placeFullTitle: "Lleno por ahora",
-    placeFullLine: "{name} no puede dar tanto crédito en este momento. No se te cobró. Prueba con menos bonos o vuelve más tarde.",
+    placeFullLine: "{name} no puede dar tanto crédito en este momento. No se te cobró. Prueba con uno más pequeño o vuelve más tarde.",
     receiptConfirmingTitle: "Confirmando tu pago",
     receiptConfirmingLine: "Tu banco lo está confirmando. Tus créditos aparecen en cuanto lo haga.",
     receiptYouPaid: "Pagaste",
@@ -402,19 +368,19 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     receiptReadyNow: "Listo ya",
     receiptYouGet: "Recibes",
     receiptBonusAt: "El bono llega a las {time}",
-    receiptBonusLater: "Bono en 3 horas",
+    receiptBonusLater: "Bono {wait}",
     inPersonTitle: "En persona, con la app de Mesita",
     inPersonText:
-      "Los créditos son para visitas dentro del restaurante, y solo pagas con ellos en la app de Mesita: abre Pay Bill y muestra tu QR a tu mesero. No funcionan en Uber Eats, DoorDash, Rappi ni en ninguna otra app de entregas.",
+      "Los créditos son para visitas en el lugar, y solo pagas con ellos en la app de Mesita: abre Pay Bill y muestra tu QR a tu mesero. No funcionan en Uber Eats, DoorDash, Rappi ni en ninguna otra app de entregas.",
     creditsFooter: "Los créditos solo funcionan aquí, en persona, con la app de Mesita, y nunca vencen.",
     ruleBuyTitle: "Compra créditos",
-    ruleBuyText: "Elige una oferta y paga con tu tarjeta. Lo que pagas es tuyo para usarlo de inmediato.",
+    ruleBuyText: "Elige una oferta y paga. Lo que pagas es tuyo para usarlo de inmediato.",
     ruleBonusTitle: "Recibe tu bono",
     ruleBonusText: "Tu bono llega 3 horas después, solo.",
     ruleTableTitle: "Paga en la mesa",
     ruleTableText: "Abre Pay Bill y muestra tu QR a tu mesero. Los créditos pagan cualquier cuenta en este lugar, nunca la propina.",
     ruleExpireTitle: "Nunca vencen",
-    ruleExpireText: "Los créditos se quedan en tu tarjeta hasta que los uses.",
+    ruleExpireText: "Los créditos se quedan en tu Loyalty Card hasta que los uses.",
     ruleGiftTitle: "Envía un regalo",
     ruleGiftText: "Toca Send Gift para compartir un enlace. El primer amigo que lo acepte recibe el crédito.",
     answerNo: "No.",
@@ -432,7 +398,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     faqHowQ: "¿Cómo pago con créditos?",
     faqHowA: "En el lugar, abre Pay Bill y muestra tu QR a tu mesero.",
     faqGiftQ: "¿Puedo enviar créditos a un amigo?",
-    faqGiftA: "Sí. En la tarjeta del lugar, toca Send Gift y comparte el enlace. La primera persona que lo acepte recibe el crédito. Hasta entonces, puedes recuperarlo.",
+    faqGiftA: "Sí. En la Loyalty Card del lugar, toca Send Gift y comparte el enlace. La primera persona que lo acepte recibe el crédito. Hasta entonces, puedes recuperarlo.",
     faqRefundQ: "¿Puedo pedir un reembolso?",
     faqRefundA: "Pregúntale al lugar o escríbenos desde Contact. Una compra reembolsada retira sus créditos y su bono. Los reembolsos aparecen en Settings › Refunds.",
     faqVerifiedQ: "¿Qué significa Verified en Instagram?",
@@ -444,7 +410,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     lockOff: "No disponible",
     lockPaused: "En pausa por ahora",
     lockNotHere: "Aún no en este lugar",
-    welcomeOnlyOne: "Solo uno por persona",
     waitNow: "ahora",
     waitHour: "en 1 hora",
     waitHours: "en {n} horas",
@@ -492,11 +457,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     dailyLimitToday: "Você atingiu o limite de compras por agora. Pode comprar de novo hoje a partir das {time}.",
     dailyLimitTomorrow: "Você atingiu o limite de compras por agora. Pode comprar de novo amanhã a partir das {time}.",
     dailyLimitOn: "Você atingiu o limite de compras por agora. Pode comprar de novo em {date}.",
-    welcomeNeedsPhone: "verifique seu telefone",
-    welcomeNeedsInstagram: "adicione seu Instagram",
-    welcomeNeedsPhoto: "adicione uma foto",
-    listAnd: "e",
-    welcomeUnlock: "{items} para desbloquear",
     noOverviewTitle: "Ainda não há resumo",
     noOverviewLine: "O resumo deste lugar vai aparecer aqui.",
     noActivityTitle: "Ainda não há atividade",
@@ -512,14 +472,11 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     soonWhere: "Na sua mesa ou para viagem.",
     soonMenu: "Veja fotos e vídeos de cada prato, e pergunte à IA sobre ingredientes, calorias e mais.",
     soonComing: "Em breve",
-    noMenuTitle: "Ainda não há cardápio",
-    noMenuLine: "Este lugar ainda não enviou um cardápio.",
-    menuReference: "Apenas referência — os preços atuais podem ser diferentes no lugar.",
     creditsHowTitle: "Como funcionam os créditos",
     creditsHowLead: "Faça Prepay neste lugar e ganhe um bônus para gastar nas suas visitas aqui.",
     prepayHowTitle: "Como funciona o Prepay",
     prepayHowLead: "Faça Prepay agora e ganhe um bônus para gastar aqui nas próximas visitas.",
-    prepayStepPay: "Toque nela e pague com seu cartão.",
+    prepayStepPay: "Toque nela e pague.",
     prepayStepGet: "O que você pagou já fica na sua Wallet, como créditos para gastar aqui.",
     prepayStepWait: "Você não precisa fazer nada. Seu bônus chega sozinho.",
     prepayStepBonus: "Seu bônus é somado: {get} em créditos pelos {pay} que você pagou.",
@@ -530,18 +487,17 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     waitSpanMinutes: "{n} minutos",
     prepayHowNote:
       "Welcome é só um por lugar, na sua primeira vez aqui. Small, Medium e Big você pode comprar de novo, enquanto o lugar tiver crédito para vender. Para usar seu crédito, abra Pay e mostre seu QR ao garçom: ele paga qualquer conta neste lugar, nunca a gorjeta, e nunca expira. Você também pode enviá-lo a um amigo como presente.",
-    welcomeFirst: "Sua primeira compra aqui é Welcome.",
-    welcomeFirstBonus: "Sua primeira compra aqui é {bonus}.",
     priceChanged: "Os preços aqui mudaram. Confira os novos valores.",
     bankDeclined: "Seu banco não aprovou o pagamento.",
     soldOutAll: "Este lugar vendeu todo o seu crédito por enquanto.",
-    noPrepayOffers: "Ainda não há ofertas de Prepay.",
+    offersLoadFailed: "Não foi possível carregar as ofertas.",
+    retry: "Tentar de novo",
     cardsLoadFailed: "Não foi possível carregar seus cartões",
     confirmTitle: "Confirme sua compra",
     confirmPayNow: "Você paga agora",
     confirmCreditNow: "Crédito, pronto agora",
     placeFullTitle: "Lotado por enquanto",
-    placeFullLine: "{name} não pode dar tanto crédito agora. Você não foi cobrado. Tente menos bônus ou volte mais tarde.",
+    placeFullLine: "{name} não pode dar tanto crédito agora. Você não foi cobrado. Tente um menor ou volte mais tarde.",
     receiptConfirmingTitle: "Confirmando seu pagamento",
     receiptConfirmingLine: "Seu banco está confirmando. Seus créditos aparecem assim que ele confirmar.",
     receiptYouPaid: "Você pagou",
@@ -550,19 +506,19 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     receiptReadyNow: "Pronto agora",
     receiptYouGet: "Você recebe",
     receiptBonusAt: "O bônus chega às {time}",
-    receiptBonusLater: "Bônus em 3 horas",
+    receiptBonusLater: "Bônus {wait}",
     inPersonTitle: "Pessoalmente, com o app Mesita",
     inPersonText:
-      "Os créditos são para visitas dentro do restaurante, e você paga com eles só no app Mesita: abra Pay Bill e mostre seu QR ao garçom. Eles não funcionam no Uber Eats, DoorDash, Rappi nem em nenhum outro app de delivery.",
+      "Os créditos são para visitas no lugar, e você paga com eles só no app Mesita: abra Pay Bill e mostre seu QR ao garçom. Eles não funcionam no Uber Eats, DoorDash, Rappi nem em nenhum outro app de delivery.",
     creditsFooter: "Os créditos só funcionam aqui, pessoalmente, com o app Mesita, e nunca expiram.",
     ruleBuyTitle: "Compre créditos",
-    ruleBuyText: "Escolha uma oferta e pague com seu cartão. O que você paga já é seu para usar na hora.",
+    ruleBuyText: "Escolha uma oferta e pague. O que você paga já é seu para usar na hora.",
     ruleBonusTitle: "Receba seu bônus",
     ruleBonusText: "Seu bônus chega 3 horas depois, sozinho.",
     ruleTableTitle: "Pague na mesa",
     ruleTableText: "Abra Pay Bill e mostre seu QR ao garçom. Os créditos pagam qualquer conta neste lugar, nunca a gorjeta.",
     ruleExpireTitle: "Nunca expiram",
-    ruleExpireText: "Os créditos ficam no seu cartão até você usá-los.",
+    ruleExpireText: "Os créditos ficam no seu Loyalty Card até você usá-los.",
     ruleGiftTitle: "Envie um presente",
     ruleGiftText: "Toque em Send Gift para compartilhar um link. O primeiro amigo que aceitar recebe o crédito.",
     answerNo: "Não.",
@@ -580,7 +536,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     faqHowQ: "Como pago com créditos?",
     faqHowA: "No lugar, abra Pay Bill e mostre seu QR ao garçom.",
     faqGiftQ: "Posso enviar créditos a um amigo?",
-    faqGiftA: "Sim. No cartão do lugar, toque em Send Gift e compartilhe o link. A primeira pessoa que aceitar recebe o crédito. Até lá, você pode pegá-lo de volta.",
+    faqGiftA: "Sim. No Loyalty Card do lugar, toque em Send Gift e compartilhe o link. A primeira pessoa que aceitar recebe o crédito. Até lá, você pode pegá-lo de volta.",
     faqRefundQ: "Posso pedir reembolso?",
     faqRefundA: "Pergunte ao lugar ou escreva para nós em Contact. Uma compra reembolsada retira seus créditos e o bônus. Os reembolsos aparecem em Settings › Refunds.",
     faqVerifiedQ: "O que significa Verified no Instagram?",
@@ -592,7 +548,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     lockOff: "Indisponível",
     lockPaused: "Pausado por enquanto",
     lockNotHere: "Ainda não neste lugar",
-    welcomeOnlyOne: "Só um por pessoa",
     waitNow: "agora",
     waitHour: "em 1 hora",
     waitHours: "em {n} horas",

@@ -108,9 +108,9 @@ Deno.test("unknown, malformed and deactivated codes do not exist", async () => {
 });
 
 Deno.test("a code past expires_at has expired", async () => {
-  const { client } = fakeAdmin({ table: db([codeRow({ expires_at: "2026-12-05T11:59:59Z" })]) });
+  const { client } = fakeAdmin({ table: db([codeRow({ expires_at: "2026-12-05T11:59:59Z" })]), rpc: () => ({ data: false }) });
   assertEquals(await checkPartnerCode(client, { code: "MESA2026", payerId: PAYER }, NOW), { status: "expired" });
-  const atExpiry = fakeAdmin({ table: db([codeRow({ expires_at: "2026-12-05T12:00:00Z" })]) });
+  const atExpiry = fakeAdmin({ table: db([codeRow({ expires_at: "2026-12-05T12:00:00Z" })]), rpc: () => ({ data: false }) });
   assertEquals(await checkPartnerCode(atExpiry.client, { code: "MESA2026", payerId: PAYER }, NOW), { status: "expired" });
 });
 
@@ -178,7 +178,7 @@ Deno.test("a failed read throws, never answers not_found", async () => {
 });
 
 Deno.test("the reply: ok carries the code and the percent, never the partner", async () => {
-  const { client, rpcs } = fakeAdmin({ table: db([codeRow({ expires_at: "2099-01-01T00:00:00Z" })]) });
+  const { client, rpcs } = fakeAdmin({ table: db([codeRow({ expires_at: "2099-01-01T00:00:00Z" })]), rpc: () => ({ data: { ok: true } }) });
   const res = await answerPartnerCodeCheck(client, user(), { code: "mesa2026" }, "consumer-partner-code-check");
   assertEquals(res.status, 200);
   const body = await res.json();
@@ -188,7 +188,7 @@ Deno.test("the reply: ok carries the code and the percent, never the partner", a
 });
 
 Deno.test("the reply: refusals carry the word and both sentences", async () => {
-  const { client } = fakeAdmin({ table: db([codeRow({ expires_at: "2020-01-01T00:00:00Z" })]) });
+  const { client } = fakeAdmin({ table: db([codeRow({ expires_at: "2020-01-01T00:00:00Z" })]), rpc: () => ({ data: { ok: true } }) });
   const expired = await (await answerPartnerCodeCheck(client, user(), { code: "MESA2026" }, "f")).json();
   assertEquals(expired, {
     ok: false,
@@ -317,7 +317,7 @@ Deno.test("start: no code sent reads nothing; flag off reads no code and the sta
 // ── The price on the screen is the server's (MESITA-5894) ──────────────────
 
 Deno.test("money: the check answers each list amount's charge with the start's own rounding", async () => {
-  const { client } = fakeAdmin({ table: db([codeRow({ expires_at: "2099-01-01T00:00:00Z" })]) });
+  const { client } = fakeAdmin({ table: db([codeRow({ expires_at: "2099-01-01T00:00:00Z" })]), rpc: () => ({ data: { ok: true } }) });
   const amounts = [10900, 99900, 49315, 100];
   const body = await (await answerPartnerCodeCheck(client, user(), { code: "mesa2026", list_cents: amounts }, "f")).json();
   assertEquals(body.prices, amounts.map((list) => ({ list_cents: list, charge_cents: partnerPrice(list, "MESA2026").charge_cents })));

@@ -9,7 +9,9 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { PaymentSettings } from "../business/payments.ts";
 import { moneyState } from "../wallet/money-state.ts";
 import { billRefusal, payBillOff } from "./pay-bill.ts";
-import { openBillCashOk } from "./tab-poll.ts";
+import { openBillCashOk, pollGuestTab } from "./tab-poll.ts";
+import { readGuestPayment } from "./payment-poll.ts";
+import { fakeAdmin } from "../testing/fake-admin.ts";
 
 const OWNER: PaymentSettings = {
   stripe_payments: true,
@@ -49,4 +51,29 @@ Deno.test("new bills stay refused: the place read says no way to pay, and the op
   assertEquals(await payBillOff(admin({ admin_pay_off: true }), "p"), true);
   assertEquals(await payBillOff(admin({ admin_pay_off: false }), "p"), false);
   assertEquals(billRefusal({ code: "pay_off" }).status, 409);
+});
+
+// MESITA-6165: whose tab a poll may read and reissue the QR of.
+const BILL = "00000000-0000-4000-8000-000000006166";
+
+Deno.test("pollGuestTab: another guest's bill, or one never accepted, answers 404 not_found and reissues no token", async () => {
+  for (const row of [{ consumer_id: "other", tender: "cash" }, { consumer_id: "me", tender: null }, null]) {
+    const fake = fakeAdmin({
+      rpc: () => ({ data: { ok: true } }),
+      table: (op) => op.table === "pay_bills" ? { data: row && { id: BILL, status: "accepted", deadline_at: "2099-01-01T00:00:00Z", ...row } } : { data: [] },
+    });
+    const res = await pollGuestTab(fake.client, { id: "me" }, { tabId: BILL, remint: true });
+    const body = await res.json() as Record<string, unknown>;
+    assertEquals([res.status, body.code], [404, "not_found"]);
+    assertEquals(fake.rpcs.length, 0);
+  }
+});
+
+Deno.test("readGuestPayment: a payment that is not the guest's answers 404 gone", async () => {
+  const fake = fakeAdmin({ rpc: () => ({ data: null }), table: () => ({ data: null }) });
+  const res = await readGuestPayment(fake.client, { id: "me" }, "pay-1");
+  const body = await res.json() as Record<string, unknown>;
+  assertEquals([res.status, body.code], [404, "gone"]);
+  // The read is scoped to the guest in the query itself.
+  assertEquals(fake.ops.find((o) => o.table === "wallet_payments")?.filters.consumer_id, "me");
 });

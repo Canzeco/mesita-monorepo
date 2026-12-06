@@ -14,7 +14,7 @@
 // name, coordinates or a rectangle) is read for its key only.
 
 import { useMemo, useSyncExternalStore } from "react";
-import { currentViewer } from "@/lib/anonymous";
+import { useViewer } from "@/lib/identity-context";
 import { useNoDeviceFix } from "@/lib/use-user-location";
 import {
   displayName,
@@ -211,11 +211,12 @@ export function useActiveLocationKey(): string | null {
   const here = useSyncExternalStore(subscribe, getExplicitHere, serverFalse);
   const noFix = useNoDeviceFix();
   const saved = useSavedLocations();
+  const viewer = useViewer();
   const raw = fallbackLocationKey({
     chosen,
     remembered: last,
     noFix,
-    anonymous: currentViewer() === "anonymous",
+    anonymous: viewer === "anonymous",
     explicitHere: here,
   });
   // A remembered pin that is gone is no location: Distrito Tec stands in.
@@ -227,11 +228,12 @@ export function useActiveLocation(): ActiveLocation | null {
   const key = useActiveLocationKey();
   const saved = useSavedLocations();
   const noFix = useNoDeviceFix();
+  const viewer = useViewer();
   const resolved = resolveActiveLocation(key, saved);
   // A remembered pin that is gone: the same stand-in as no location at all.
   const standIn =
     resolved ??
-    (key && (currentViewer() === "anonymous" || noFix) ? distritoActive() : null);
+    (key && (viewer === "anonymous" || noFix) ? distritoActive() : null);
   // One object per (key, pin, name), so effects keyed on it stay quiet when
   // nothing they read changed.
   const outKey = standIn?.key ?? null;

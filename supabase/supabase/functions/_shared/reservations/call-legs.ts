@@ -26,7 +26,7 @@ import {
   resolveElevenLabsKey,
   resolvePhoneNumberId,
 } from "../integrations/elevenlabs/elevenlabs.ts";
-import { atOrAfterOpening, firstCallPlan, lateTryNote, nextAttemptAt, tryInTime } from "./reservation-retry.ts";
+import { atOrAfterOpening, lateTryNote, nextAttemptAt, tryInTime } from "./reservation-retry.ts";
 import { deferToCallableHour, nextGuestCallAt, spentLadderPatch } from "./reservation-callback.ts";
 import { beforeTable, hadUnreadCall, unreadCallNote } from "./reservation-call-outcome.ts";
 import { readReservable } from "./place-reservable.ts";
@@ -66,35 +66,57 @@ function closeAtPlacement(entry: ReservationAttempt, outcome: string): void {
 // Thrown by a guarded write whose run was orphaned (reschedule / cancel /
 // console action rotated run_id). The runner must STOP — its ticket moved on,
 // and a placed call can't be recalled, so the check happens before dialing.
-class OrphanedRunError extends Error {
+export class OrphanedRunError extends Error {
   constructor() {
     super("run orphaned — run_id rotated");
   }
 }
 
 // Guarded ticket write: lands only while `runId` still owns the row. Zero
-// rows affected = another actor rotated run_id → abort the whole runner.
-// Routed through the reservation write door (MESITA-1280) — id + a single
-// `.eq()` match is exactly the shape `writeReservation` models, so this is
-// the door itself, not a hand-built query. Any failure — a rejected patch,
-// a zero-row match, or a genuine DB error — throws OrphanedRunError, same as
-// the pre-door code (it read only `data?.length` and never inspected
-// `error`); this refactor validates what leaves the runner, not when it
-// decides to stop.
-async function guardedRecord(
+// rows affected (PGRST116) = another actor rotated run_id → abort the whole
+// runner. Routed through the reservation write door (MESITA-1280) — id + a
+// single `.eq()` match is exactly the shape `writeReservation` models.
+// Only a lost guard means the run is orphaned: any other failure (a database
+// hiccup after the call was placed) is retried a few times and, if it still
+// fails, thrown as a plain error with the conversation id logged, so the
+// runner never mistakes it for a lost run and never dials a second time
+// (MESITA-6188).
+const GUARDED_WRITE_DELAYS_MS = [250, 750];
+
+export function conversationIdOf(patch: Record<string, unknown>): string | null {
+  for (const k of ["last_conversation_id", "callback_conversation_id", "notice_conversation_id", "reminder_conversation_id"]) {
+    if (typeof patch[k] === "string") return patch[k] as string;
+  }
+  return null;
+}
+
+export async function guardedRecord(
   admin: SupabaseClient,
   reservationId: string,
   runId: string,
   patch: Record<string, unknown>,
 ): Promise<void> {
-  const result = await writeReservation(admin, {
-    mode: "update",
-    id: reservationId,
-    patch: patch as ReservationPatch,
-    match: { run_id: runId },
-    select: "id",
-  });
-  if (!result.ok || !result.row) throw new OrphanedRunError();
+  let lastError = "";
+  for (let i = 0; i <= GUARDED_WRITE_DELAYS_MS.length; i++) {
+    const result = await writeReservation(admin, {
+      mode: "update",
+      id: reservationId,
+      patch: patch as ReservationPatch,
+      match: { run_id: runId },
+      select: "id",
+    });
+    if (result.ok && result.row) return;
+    if (result.ok || result.code === "PGRST116") throw new OrphanedRunError();
+    lastError = result.error;
+    if (i < GUARDED_WRITE_DELAYS_MS.length) {
+      await new Promise((r) => setTimeout(r, GUARDED_WRITE_DELAYS_MS[i]));
+    }
+  }
+  console.error(
+    `[reservation-call] guarded write failed for ${reservationId}` +
+      ` (conversation ${conversationIdOf(patch) ?? "none"}): ${lastError}`,
+  );
+  throw new Error(`guarded write failed: ${lastError}`);
 }
 
 // Per-place daily place-call meter (abuse guard): atomic bump, returns the
@@ -114,6 +136,21 @@ async function bumpPlaceCalls(
     return null;
   }
   return typeof data === "number" ? data : null;
+}
+
+// Takes back one count of the place-call meter for a call that never rang
+// (not placed, or no line to place it on): the meter counts calls that rang,
+// not tries (MESITA-6188). Best effort: the meter is a guard, not a ledger.
+async function releasePlaceCall(
+  admin: SupabaseClient,
+  projectId: string,
+  placeTz: string,
+): Promise<void> {
+  const { error } = await admin.rpc("reservation_call_counter_release", {
+    pid: projectId,
+    local_day: placeCallDay(placeTz),
+  });
+  if (error) console.error(`[reservation-call] place-call counter release failed: ${error.message}`);
 }
 
 // One line per audience: the place leg dials from the business line, the guest
@@ -155,7 +192,9 @@ async function callGuest(input: {
   reservationId: string;
   runId: string;
   key: string;
-  phoneNumberId: string;
+  /** null = the lines did not resolve (lineError says why): park, don't end. */
+  phoneNumberId: string | null;
+  lineError?: string;
   context: GuestCallContext;
   alternativesText: string;
   consumerNumber: string;
@@ -243,6 +282,12 @@ async function callGuest(input: {
       });
     }
   };
+  if (!input.phoneNumberId) {
+    // Our platform's trouble, not the guest's: the outage clock, no rung spent
+    // (MESITA-6188).
+    await outagePark(`line resolution failed: ${input.lineError ?? "unknown"}`);
+    return;
+  }
   const call = await placeOutboundCall(input.key, {
     agentId: input.confirmerAgentId,
     agentPhoneNumberId: input.phoneNumberId,
@@ -294,15 +339,11 @@ export async function runCallbackRetry(input: {
 }): Promise<void> {
   try {
     const lines = await resolveLines(input.key);
-    if (!lines.ok) {
-      await guardedRecord(input.admin, input.reservationId, input.runId, {
-        callback_state: "failed",
-        callback_next_attempt_at: null,
-        last_call_state: `callback retry — line resolution failed: ${lines.error}`.slice(0, 200),
-      });
-      return;
-    }
-    await callGuest({ ...input, phoneNumberId: lines.guestLineId });
+    await callGuest(
+      lines.ok
+        ? { ...input, phoneNumberId: lines.guestLineId }
+        : { ...input, phoneNumberId: null, lineError: lines.error },
+    );
   } catch (e) {
     if (e instanceof OrphanedRunError) return; // ticket moved on — stop quietly
     console.error(`[reservation-call] callback retry crashed: ${e}`);
@@ -360,15 +401,6 @@ export async function runReminder(input: {
       });
       return;
     }
-    const lines = await resolveLines(input.key);
-    if (!lines.ok) {
-      await record({
-        reminder_state: "failed",
-        reminder_at: null,
-        last_call_state: `reminder — line resolution failed: ${lines.error}`.slice(0, 200),
-      });
-      return;
-    }
     if (!input.consumerNumber) {
       await record({
         reminder_state: "skipped",
@@ -380,10 +412,12 @@ export async function runReminder(input: {
     const outagePark = async (why: string) => {
       const next = outageRetryAt(input.outageRetries);
       if (next) {
+        // The guest's quiet hours hold on the outage clock too (MESITA-6188).
+        const at = deferToCallableHour(next.at, input.placeTz).at;
         await record({
           outage_retries: input.outageRetries + 1,
           reminder_state: "scheduled",
-          reminder_at: next.at.toISOString(),
+          reminder_at: at.toISOString(),
           last_call_state: `reminder — ${why} — ${next.reason}`.slice(0, 200),
         });
       } else {
@@ -395,6 +429,12 @@ export async function runReminder(input: {
         });
       }
     };
+    const lines = await resolveLines(input.key);
+    if (!lines.ok) {
+      // Our platform's trouble, not the guest's: the outage clock, not an end.
+      await outagePark(`line resolution failed: ${lines.error}`);
+      return;
+    }
     const call = await placeOutboundCall(input.key, {
       agentId: input.confirmerAgentId,
       agentPhoneNumberId: lines.guestLineId,
@@ -572,6 +612,7 @@ export async function runCancelNotice(input: {
     }
     const lines = await resolveLines(input.key);
     if (!lines.ok) {
+      if (isPlaceSide) await releasePlaceCall(admin, input.projectId, input.placeTz);
       await park(`line resolution failed: ${lines.error}`);
       return;
     }
@@ -587,6 +628,7 @@ export async function runCancelNotice(input: {
       }),
     });
     if (!call.ok) {
+      if (isPlaceSide) await releasePlaceCall(admin, input.projectId, input.placeTz);
       if (classifyPlacementFailure(call.httpStatus) === "platform") {
         await outagePark(`not placed (HTTP ${call.httpStatus ?? "network"})`);
       } else {
@@ -696,22 +738,11 @@ export async function runIntents(input: {
   // Tries that rang or were placed, for the end note (MESITA-5640).
   let made = input.attemptsDone;
   try {
-    // The call rings now even when the place is closed (MESITA-5009). The
-    // only stop here is the table's own time: nothing rings at or after it.
-    {
-      const plan = firstCallPlan(input.placeHours, input.placeTz, new Date(input.reservedAtIso));
-      if (plan.kind === "too_late" || !beforeTable(new Date(), input.reservedAtIso)) {
-        await end(plan.kind === "too_late" ? "closed" : "expired", plan.kind === "too_late" ? plan.reason : "the table's time passed — not calling");
-        return;
-      }
-      if (plan.kind === "wait") {
-        await record({
-          attempts_state: "scheduled",
-          next_attempt_at: plan.at.toISOString(),
-          last_call_state: plan.reason.slice(0, 200),
-        });
-        return;
-      }
+    // The first call rings now even when the place is closed (MESITA-5009).
+    // The only stop here is the table's own time: nothing rings at or after it.
+    if (!beforeTable(new Date(), input.reservedAtIso)) {
+      await end("expired", "the table's time passed — not calling");
+      return;
     }
     const reservable = await readReservable(admin, input.projectId);
     if (reservable.error) {
@@ -827,6 +858,7 @@ export async function runIntents(input: {
           { callContext: input.modificationOfIso ? "modification" : "booking" },
         ),
       });
+      if (!call.ok) await releasePlaceCall(admin, input.projectId, input.placeTz);
 
       // OUR outage (quota, 5xx, network) is not the place's silence: the
       // attempt is uncharged and the ticket parks on the outage clock.

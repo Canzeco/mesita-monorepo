@@ -1,13 +1,15 @@
-// Single source of truth for the columns we SELECT off public.place_profiles.
+// Single source of truth for the columns the place readers ask readPlaces for
+// (the five place tables: places, place_google, place_foursquare,
+// place_enrichment, place_settings).
 //
-// Before this file existed, every EF that read place_profiles maintained its own
+// Before this file existed, every EF that read a place maintained its own
 // hand-typed PLACE_PROFILE_COLUMNS string and they drifted: consumer EFs were missing
 // the columns added by the Place redesign (timezone, hours, description,
 // menu_pdf_url, tags, the signal
 // fields, etc.), so consumers literally couldn't see what businesses had just
 // edited. Importing from here keeps every read in lock-step.
 //
-// If you add a column to place_profiles, update this file once and every reader
+// If you add a place column, update this file once and every reader
 // gets it.
 
 const COLUMNS: readonly string[] = [

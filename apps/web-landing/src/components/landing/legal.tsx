@@ -78,30 +78,32 @@ function LegalPage({
   children: React.ReactNode;
 }) {
   return (
-    <main className="bg-background min-h-screen">
+    <div className="bg-background min-h-screen">
       <Nav />
-      <DraftNotice />
-      <article className="mx-auto w-full max-w-3xl px-5 py-14 md:py-20">
-        <p className="text-primary text-xs font-semibold tracking-[0.18em] uppercase">
-          {eyebrow}
-        </p>
-        <h1 className="font-display mt-2 text-4xl font-semibold tracking-tight md:text-5xl">
-          {title}
-        </h1>
-        <p className="text-muted-foreground mt-4 text-lg leading-relaxed">
-          {lede}
-        </p>
-        <div className="mt-12">{children}</div>
-        <Link
-          href="/"
-          className="text-muted-foreground hover:text-foreground mt-14 inline-flex items-center gap-2 text-sm transition"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden />
-          Back to mesita.ai
-        </Link>
-      </article>
+      <main id="main" className="scroll-mt-16">
+        <DraftNotice />
+        <article className="mx-auto w-full max-w-3xl px-5 py-14 md:py-20">
+          <p className="text-primary text-xs font-semibold tracking-[0.18em] uppercase">
+            {eyebrow}
+          </p>
+          <h1 className="font-display mt-2 text-4xl font-semibold tracking-tight md:text-5xl">
+            {title}
+          </h1>
+          <p className="text-muted-foreground mt-4 text-lg leading-relaxed">
+            {lede}
+          </p>
+          <div className="mt-12">{children}</div>
+          <Link
+            href="/"
+            className="text-muted-foreground hover:text-foreground mt-14 inline-flex items-center gap-2 text-sm transition"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden />
+            Back to the home page
+          </Link>
+        </article>
+      </main>
       <Footer />
-    </main>
+    </div>
   );
 }
 

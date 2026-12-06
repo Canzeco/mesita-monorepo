@@ -39,7 +39,7 @@ serveJson("business-place-customers-list", async (req) => {
   const before = (b.before ?? null) as { owed?: unknown; last_seen?: unknown; key?: unknown } | null;
   if (
     before &&
-    (!Number.isInteger(Number(before.owed)) || typeof before.last_seen !== "string" || Number.isNaN(Date.parse(before.last_seen)) || !isCustomerKey(before.key))
+    (!(typeof before.owed === "number" && Number.isInteger(before.owed)) || typeof before.last_seen !== "string" || Number.isNaN(Date.parse(before.last_seen)) || !isCustomerKey(before.key))
   ) {
     return json({ ok: false, error: "before must be { owed, last_seen, key }" }, 400);
   }

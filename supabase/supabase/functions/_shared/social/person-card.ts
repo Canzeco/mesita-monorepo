@@ -6,6 +6,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { type ActivityKind, type ActivityRow, feedEvents, toPerson } from "./place-activity.ts";
 import { readCards, readViewer, withInstagramProof } from "./place-activity-read.ts";
+import { isBlockedBetween } from "./social-blocks.ts";
 
 const HISTORY_ROWS = 200;
 /** The most cards one read returns when it is paged. */
@@ -57,13 +58,10 @@ export async function readPersonCard(
   // MESITA-5296: Verified or Not verified beside the handle.
   const rows = await withInstagramProof(admin, (histRes.data ?? []) as ActivityRow[]);
   if (rows.length === 0) return json({ ok: true, person: null, items: [] });
-  const blocked = await admin
-    .from("social_blocks")
-    .select("blocked_id")
-    .eq("consumer_id", viewerId)
-    .eq("blocked_id", rows[0].consumer_id)
-    .limit(1);
-  if (!blocked.error && (blocked.data?.length ?? 0) > 0) return json({ ok: true, person: null, items: [] });
+  // Blocks work both ways, and a failed read is a failed card (MESITA-6190).
+  const pair = await isBlockedBetween(admin, viewerId, rows[0].consumer_id);
+  if (!pair.ok) return json({ ok: false, error: pair.error }, 500);
+  if (pair.blocked) return json({ ok: true, person: null, items: [] });
   // One member, every row the same: the person comes from the first.
   const person = toPerson(rows[0], viewerId, canSee);
   const events = feedEvents(rows, viewerId, canSee);

@@ -4,14 +4,14 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
-import { readCashbackDefaults, readPreviewOrder } from "./cashback.ts";
+import { readCashbackDefaults, readPreviewOrder, voucherBonusFrom } from "./cashback.ts";
 import { errorMessage } from "../core/errors.ts";
 import { chunked, ID_CHUNK } from "../core/postgrest.ts";
 import { cashbackOffer, chargesEnabledByPlace, listRowMoney, type PaymentKey, SETTINGS_COLUMNS, settingsFromRow } from "../business/payments.ts";
 import { readMoneyConfig, sendingOn } from "./money-config.ts";
 import { guestCheckoutCopy } from "./checkout-copy.ts";
 import { readPins, withPins } from "./loyalty-cards.ts";
-import { MONEY_CURRENCY } from "./money.ts";
+import { MONEY_CURRENCY, voucherBonusBps } from "./money.ts";
 import {
   balanceKey,
   balancesOf,
@@ -25,7 +25,7 @@ import {
   withTicketStatus,
 } from "./wallet.ts";
 import { readPayMethod, readSavedCards } from "./cards.ts";
-import { guestSell, readGuestBlocks } from "./vouchers.ts";
+import { guestSell } from "./vouchers.ts";
 import { type GiftEntryRow, giftPeopleIds, type GiftRow, giftTickets, type PersonRow } from "./wallet-gifts.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 
@@ -165,8 +165,11 @@ export async function readWallet(
   if (sumsRes.error) return json({ ok: false, error: `balances: ${sumsRes.error.message}` }, 500);
   if (refundRes.error) return json({ ok: false, error: `refunds: ${refundRes.error.message}` }, 500);
   const spendable = new Map<string, number>();
-  for (const r of (sumsRes.data ?? []) as Array<{ place_id: string; currency: string; spendable_cents: number }>) {
-    spendable.set(balanceKey(r.place_id, r.currency), r.spendable_cents);
+  const totals = new Map<string, { available_cents: number; pending_cents: number }>();
+  for (const r of (sumsRes.data ?? []) as Array<{ place_id: string; currency: string; spendable_cents: number; available_cents: number; pending_cents: number }>) {
+    const key = balanceKey(r.place_id, r.currency);
+    spendable.set(key, r.spendable_cents);
+    totals.set(key, { available_cents: r.available_cents, pending_cents: r.pending_cents });
   }
   const entries = (entriesRes.data ?? []) as Entry[];
   const shownRes = await readShownPurchases(admin, entries, (refundRes.data ?? []) as PurchaseRow[]);
@@ -178,7 +181,7 @@ export async function readWallet(
   // A pinned place with no entries reads as a $0 card after the ones
   // holding money, never twice.
   if (!pinsRes.ok) return json({ ok: false, error: pinsRes.error }, 500);
-  const balances = withPins(balancesOf(entries, Date.now(), spendable, refunded), pinsRes.pins, MONEY_CURRENCY);
+  const balances = withPins(balancesOf(entries, Date.now(), spendable, refunded, totals), pinsRes.pins, MONEY_CURRENCY);
 
   // Tickets' one Gifts list, sender on the left, receiver on the right. The
   // open ones the guest sent are also the credit links (MESITA-3292), whose
@@ -197,7 +200,7 @@ export async function readWallet(
   const empty = { data: [], error: null };
 
   // ── Wave 2: what needs the place ids ──────────────────────────────────
-  const [peopleRes, giftEntriesRes, placesRes, charging, settingsRes, guestBlocks, doneRes, olderGiftsRes] = await Promise.all([
+  const [peopleRes, giftEntriesRes, placesRes, charging, settingsRes, doneRes, olderGiftsRes] = await Promise.all([
     // The people and the guest's own ledger lines behind the gifts. A failed
     // read only blanks names and entry links; the money is unaffected.
     giftIds.length === 0 ? empty : admin.from("consumers").select("id, first_name, avatar_url").in("id", giftPeopleIds(gifts)),
@@ -207,9 +210,6 @@ export async function readWallet(
     readWalletPlaces(admin, ids),
     chargesEnabledByPlace(admin, ids, livemode),
     ids.length > 0 ? admin.from("place_settings").select(`place_id, ${SETTINGS_COLUMNS}`).in("place_id", ids) : empty,
-    // ONLY WHAT THIS GUEST CAN BUY (MESITA-4611, MESITA-4207): a used
-    // Welcome and the rest withGuestOffers drops.
-    readGuestBlocks(admin, userId, balances.map((b) => b.place_id)),
     // Settled already (a reload of Checkout's return page).
     sessionId && outcome === "none"
       ? admin.from("wallet_purchases").select("status").eq("consumer_id", userId).eq("stripe_checkout_session_id", sessionId).maybeSingle()
@@ -252,8 +252,7 @@ export async function readWallet(
   // THE OFFERS (MESITA-4262, Pato: "important to display offers inside
   // wallet too … a super important selling point"): each card's switching
   // offers, the list rows' rule (listRowMoney, the buying_paused kill
-  // switch), narrowed to what this guest can buy (guestSell; a failed
-  // guest read keeps the place's list). MESITA-4702: the Loyalty Card
+  // switch), never an off-sale voucher (guestSell: Welcome, MESITA-6212). MESITA-4702: the Loyalty Card
   // carousel's green "Pay · N% Cashback" slide where Loyalty Cards is On;
   // MESITA-4766: only where credit is born.
   const credits = (id: string) => settingsFromRow(settingsById.get(id) ?? null).loyalty_cards === true;
@@ -262,8 +261,13 @@ export async function readWallet(
     const sell = moneyConfig.buying_paused
       ? []
       : listRowMoney(settingsFromRow(settingsById.get(b.place_id) ?? null), charging?.has(b.place_id) ?? false).sell;
+    const guestOn = guestSell(sell);
+    // THE BONUS WORDS (MESITA-6146): the card's Prepay slide prints the
+    // server's one rounded percent per voucher, as the list rows send it.
+    const bonus = voucherBonusFrom(cashbackDefaults);
     return [b.place_id, {
-      sell: guestSell(sell, guestBlocks?.get(b.place_id)),
+      sell: guestOn,
+      voucher_pct: Object.fromEntries(guestOn.map((k) => [k, Math.round(voucherBonusBps(k, bonus) / 100)])),
       ...cashbackOf(b.place_id),
       preview_order: previewOrder,
     }];

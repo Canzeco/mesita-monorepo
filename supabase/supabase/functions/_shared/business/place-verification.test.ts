@@ -82,12 +82,10 @@ async function request(contact: string, currency: string): Promise<{ status: num
         return reply([{ id: "p1", state: "active", currency }]);
       case "/rest/v1/place_members":
         return reply([]);
+      case "/rest/v1/rpc/place_verification_request_create":
+        inserted.push(await req.json());
+        return reply({ ok: true, outcome: "pending" });
       case "/rest/v1/place_verification_requests":
-        if (req.method === "POST") {
-          inserted.push(await req.json());
-          return reply(null, 201);
-        }
-        if (req.method === "HEAD") return reply(null, 200, { "Content-Range": "*/0" });
         return reply([]);
     }
     throw new Error(`unexpected fetch ${url}`);
@@ -104,7 +102,7 @@ async function request(contact: string, currency: string): Promise<{ status: num
 Deno.test("a request at a Mexican place stores the local number as +52", async () => {
   const { status, body, inserted } = await request("55 1234 5678", "MXN");
   assertEquals([status, body.outcome], [200, "pending"]);
-  assertEquals((inserted[0] as { contact: string }).contact, "+525512345678");
+  assertEquals((inserted[0] as { p_contact: string }).p_contact, "+525512345678");
 });
 
 Deno.test("a request whose number cannot be read is invalid_contact and nothing is stored", async () => {

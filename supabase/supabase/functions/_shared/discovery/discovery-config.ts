@@ -1,13 +1,14 @@
 // Discovery config — the operator's half of the Discovery model (Docs ›
 // Discovery, MESITA-2327).
 //
-// Keys: params · general · map · name · deep · chat · premier · social.
+// Keys: params · general · map · name · deep · chat · social.
 // Admin: one page, five pipeline boxes (Admin Name · Consumer Name · Consumer
 // Map · Consumer Catalog · Consumer Deep); each box saves only its own slices.
 //
-//   params     Proximity's half distance and exponent (the Catalog
-//              pipeline's, MESITA-2909, MESITA-3083) and Popularity's root
-//              (pipeline-signals.ts). The Catalog box edits all three.
+//   params     The recipe table (`params.recipes`: seven lanes, Nearby ·
+//              Nearby Premier · Popular · Popular Premier · Map · Map Premier
+//              · Pay) and the mix (`params.mix`); see DISCOVERY RANKING v2
+//              below.
 //   general    Discovery-wide. requireActive — the post-Google wipe
 //              (discovery-general-gate.ts). No reviews floor: the
 //              Popularity floor is the quality cut (MESITA-2721).
@@ -59,13 +60,17 @@
 // Migration 20261028233000 strips them from the stored row.
 
 //
-// DISCOVERY RANKING v2 (MESITA-4454): `params.recipes` (five lanes since
-// MESITA-5162: Nearby · Popular · Premier · Pay · Prepay) and `params.mix` (per-mode Temperature, ad floor,
+// DISCOVERY RANKING v2 (MESITA-4454): `params.recipes` (seven lanes: Nearby ·
+// Nearby Premier · Popular · Popular Premier · Map · Map Premier · Pay, with
+// `credits` Pay's mirror) and `params.mix` (per-mode Temperature, ad floor,
 // ad cadence) are what the Map, the Catalog and Chat read now. Seeded by
 // migration 20261119060000; a missing key reads its default. The keys they
-// replace (`params.proximity`, `params.popularity.root` and `.starsPower`,
+// replace (`params.proximity`, `params.popularity.starsPower`,
 // `params.shuffle.temperature`, `map.popularityRoot`) are still normalized
 // and kept, but UNREAD, until a follow-up migration deletes them (F8).
+// `params.popularity.root` is NOT unread: the Name floor reads it
+// (name-pipeline.ts, demoteGoogleUnderFloor) and no editor sets it, so it
+// stays at its default.
 //
 // UNKNOWN KEYS SURVIVE (H-2): under `params` and `map` the normalized object
 // is the raw one with the typed keys overlaid, so a key this build does not
@@ -199,8 +204,8 @@ export const DEFAULT_RECIPES: Recipes = {
 /** A lane's batch when a caller's row has none (MESITA-4517). */
 export const LANE_BATCH_DEFAULT = 10;
 export const LANE_BATCH_MIN = 1;
-/** 25: a weave (a lane plus Premier) stays within one 100-id fill. */
-export const LANE_BATCH_MAX = 100;
+/** 50: a weave (a lane plus Premier) stays within one 100-id fill. */
+export const LANE_BATCH_MAX = 50;
 
 export const DEFAULT_MIX: MixParams = {
   temperature: { nearby: 0.5, popular: 0.5 },
@@ -615,6 +620,14 @@ export const DISCOVERY_DEFAULTS: DiscoveryConfig = {
   social: DEFAULT_SOCIAL,
 };
 
+/** What a failed config read serves: the defaults, with the score overlay
+ *  OFF. The stored default is ON (MESITA-4757), but an operator who hid the
+ *  scores must not see them reappear on a read error. */
+export const DISCOVERY_READ_FAILED: DiscoveryConfig = {
+  ...DISCOVERY_DEFAULTS,
+  general: { ...DEFAULT_GENERAL, showScores: false },
+};
+
 
 export function normalizeDeepConfig(raw: unknown): DeepConfig {
   const r = (raw ?? {}) as Record<string, unknown>;
@@ -622,6 +635,17 @@ export function normalizeDeepConfig(raw: unknown): DeepConfig {
     limit: Math.round(num(r.limit, DEFAULT_DEEP.limit, DEEP_LIMIT_MIN, DEEP_LIMIT_MAX)),
     minSimilarity: Math.round(num(r.minSimilarity, DEFAULT_DEEP.minSimilarity, 0, 1) * 100) / 100,
   };
+}
+
+/** The reason a SAVED chat prompt is refused, or null. A save over
+ *  `CHAT_PROMPT_MAX` is 400, not silently cut; `normalizeChatPrompt` keeps its
+ *  slice for rows read back. */
+export function chatPromptError(raw: unknown): string | null {
+  const prompt = asRecord(raw).prompt;
+  if (typeof prompt === "string" && prompt.length > CHAT_PROMPT_MAX) {
+    return `chat.prompt is ${prompt.length} characters; the limit is ${CHAT_PROMPT_MAX}`;
+  }
+  return null;
 }
 
 export function normalizeChatPrompt(raw: unknown): string {
@@ -970,7 +994,8 @@ export type LoadedDiscoveryConfig = {
  *
  * An engine must never fail to serve a deck because a config read failed —
  * falling back to defaults degrades the ordering, while throwing would empty
- * the guest's screen. The read error is logged, not raised.
+ * the guest's screen. The read error is logged, not raised. The fallback keeps
+ * the score overlay off (`DISCOVERY_READ_FAILED`).
  */
 export async function loadDiscoveryConfigWithMeta(
   admin: SupabaseClient,
@@ -984,7 +1009,7 @@ export async function loadDiscoveryConfigWithMeta(
       .maybeSingle();
     if (error) {
       console.error("[discovery-config] read:", error.message);
-      return { cfg: DISCOVERY_DEFAULTS, updatedAt: null, clamped };
+      return { cfg: DISCOVERY_READ_FAILED, updatedAt: null, clamped };
     }
     const row = (data ?? null) as { discovery_config?: unknown; updated_at?: unknown } | null;
     return {
@@ -994,7 +1019,7 @@ export async function loadDiscoveryConfigWithMeta(
     };
   } catch (e) {
     console.error("[discovery-config] read threw:", errorMessage(e));
-    return { cfg: DISCOVERY_DEFAULTS, updatedAt: null, clamped };
+    return { cfg: DISCOVERY_READ_FAILED, updatedAt: null, clamped };
   }
 }
 

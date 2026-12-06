@@ -1,0 +1,29 @@
+// A place's team changes leave a record (MESITA-6156): who (actor id + role),
+// what (transfer, remove, invite, leave) and to whom. One row on the operator
+// ledger; best effort, a ledger miss never fails the change.
+
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { recordAdminOperatorEvent } from "../places/admin-operator-events.ts";
+
+export type TeamAction = "owner_transfer" | "member_remove" | "invite_cancel" | "editor_invite" | "place_leave";
+
+export async function recordTeamChange(
+  admin: SupabaseClient,
+  rec: {
+    source: string;
+    action: TeamAction;
+    placeId: string;
+    actorId: string;
+    actorRole: string;
+    target?: Record<string, unknown>;
+  },
+): Promise<void> {
+  await recordAdminOperatorEvent(admin, {
+    verb: "edit",
+    outcome: "succeeded",
+    placeId: rec.placeId,
+    actorUserId: rec.actorId,
+    source: rec.source,
+    detail: { action: rec.action, actor_role: rec.actorRole, ...(rec.target ?? {}) },
+  });
+}

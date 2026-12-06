@@ -7,11 +7,10 @@ import { clampIntRange, json } from "../core/http.ts";
 import { adminClient, readEFEnv } from "../core/auth.ts";
 import type { NearbyDecision } from "../core/geo.ts";
 import { PLACE_CARD_COLUMNS } from "../places/place-columns.ts";
-import { withFamilyKeysList } from "../places/place-family-keys.ts";
 import type { FamilyKey } from "../places/place-taxonomy.ts";
 import { withVouchersUpTo } from "../business/payments.ts";
 import { loadDiscoveryConfig } from "./discovery-config.ts";
-import { DISCOVERY_DEFAULTS, NO_SCREEN_RADIUS_KM } from "./discovery-config.ts";
+import { DISCOVERY_READ_FAILED, NO_SCREEN_RADIUS_KM } from "./discovery-config.ts";
 import {
   CatalogReadError,
   type PoolBuilder,
@@ -26,6 +25,17 @@ import {
 import { readPlaces } from "../places/place-read.ts";
 
 const MAX_LIMIT = 200;
+
+/** A pool place's `area` breakdown as the wire may carry it (MESITA-6175):
+ *  whole with Show Scores on; with it off only the two fields the Home chips
+ *  read (`familyKeys`, `source`), none of the score numbers. */
+export function areaForWire<A extends { familyKeys?: unknown; source?: unknown }>(
+  area: A | undefined,
+  showScores: boolean,
+): A | { familyKeys: A["familyKeys"]; source: A["source"] } | undefined {
+  if (showScores || !area) return area;
+  return { familyKeys: area.familyKeys, source: area.source };
+}
 
 /** Same wire shaping as consumer-catalog-list (MESITA-2736, MESITA-2740). */
 function wireMapPlace(row: PlaceProfileRow): PoolRow {
@@ -102,9 +112,19 @@ export async function listMapPlaces(
 
   const efEnv = readEFEnv();
   const admin = efEnv.ok ? adminClient(efEnv.env) : null;
+  // No EF env: the Map still answers on the defaults (a config read must
+  // never empty the guest's screen), but the miss is an error event, not a
+  // silent fallback.
+  if (!efEnv.ok) {
+    console.error(JSON.stringify({
+      fn: "consumer-places-list",
+      event: "config_unavailable",
+      error: "EF env missing: serving DISCOVERY_READ_FAILED defaults",
+    }));
+  }
   const cfg = admin
     ? await loadDiscoveryConfig(admin)
-    : DISCOVERY_DEFAULTS;
+    : DISCOVERY_READ_FAILED;
   const center = { lat: nearbyDecision.lat, lng: nearbyDecision.lng };
   // The screen radius, or the fixed fallback when there is no screen to read.
   const screenKm = screenRadiusKm(body.bounds, center);
@@ -159,7 +179,7 @@ export async function listMapPlaces(
     // The Map's lanes (MESITA-4454): always Popular; a family only gates
     // (MESITA-5181).
     mode: "popular",
-    radius: screenKm === null ? "operator" : "screen",
+    radius: screenKm === null ? "fallback" : "screen",
     radiusKm,
     ...area.summary,
     lastId: area.summary.scanCapped ? area.lastId : undefined,
@@ -170,29 +190,32 @@ export async function listMapPlaces(
   // row, two batched reads for the page, as list-catalog does (MESITA-3312).
   // No EF env (a local run with no service key): the strip just stays off.
   // Every offer the place sells, whoever looks (MESITA-4292).
-  const money = efEnv.ok ? adminClient(efEnv.env) : null;
+  // `wireMapPlace` (stripInternal) already adds `family_keys` and `enriched`.
   return json({
     ok: true,
-    places: withFamilyKeysList(
-      await withVouchersUpTo(
-        money,
-        places.map(({ area: a, ad, ...p }) => {
+    places: await withVouchersUpTo(
+      admin,
+      places.map(({ area: a, ad, ...p }) => {
         const wired = wireMapPlace(p as PlaceProfileRow);
         return {
           ...wired,
           // An ad pin (MESITA-4454): only a place in an ad slot wears "Ad".
           ...(ad === true ? { ad: true } : {}),
-          score: {
-            proximity: a.signals.proximity,
-            popularity: a.signals.popularity,
-            final: a.final,
-            selectedFactor: a.selectedFactor,
-            distanceKm: a.distanceKm,
-            premierBoost: a.premierBoost,
-          } satisfies WireScore,
+          // The breakdown rides only with Show Scores on (MESITA-6175).
+          ...(cfg.general.showScores
+            ? {
+              score: {
+                proximity: a.signals.proximity,
+                popularity: a.signals.popularity,
+                final: a.final,
+                selectedFactor: a.selectedFactor,
+                distanceKm: a.distanceKm,
+                premierBoost: a.premierBoost,
+              } satisfies WireScore,
+            }
+            : {}),
         };
       }) as CardRow[],
-      ),
     ),
     // Places n+1…m of this view: where they are, nothing else (MESITA-3980).
     dots: area.dots,

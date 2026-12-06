@@ -27,7 +27,7 @@
 //   • `place_profiles.name` is the stored Mesita name (MESITA-2828; it was a
 //     GENERATED coalesce(mesita_name, google_name) before). Three writers
 //     only: Create seeds it, the name door (_shared/places/place-name-door.ts)
-//     lands the Description step's inference, admin-web-update-place takes
+//     lands the Description step's inference, business-place-update takes
 //     the operator's edit. `_shared/guards/place-name-writes.test.ts` source-scans
 //     every other enrich-path write for a bare `name:`.
 //   • `google_place_id` is the immutable external identity spine once set.
@@ -47,7 +47,7 @@
 // Deliberately NOT here: URL shape (`isUrl`), hours structure
 // (`sanitiseHours`), tag normalization, phone E.164 shape, category
 // resolution. None of those are DB constraints — they are HTTP-input
-// business rules admin-web-update-place (and friends) already own and
+// business rules business-place-update (and friends) already own and
 // validate before a patch ever reaches this door. This validator checks the
 // STORED SHAPE Postgres itself would reject, same posture consumer-doc.ts
 // took for birthday / avatar_url.
@@ -763,19 +763,53 @@ export type PlaceWriteArgs =
   }
   | { mode: "delete"; id: string };
 
-/** The business console's field pins (MESITA-2029): one raw update of
- *  `enrichment_sources`, which writePlace's patch whitelist does not carry.
- *  It lives here so this file stays the one writer of place_enrichment
- *  (MESITA-5448); field-correction-writer.ts builds the value. */
-export async function writePlaceEnrichmentSources(
+/** The business console's field pins (MESITA-2029): merge these pins into
+ *  `enrichment_sources.pins` in one SQL call (place_enrichment_pins_merge,
+ *  MESITA-6184), so a concurrent write to another key or another pin is never
+ *  dropped. It lives here so this file stays the one writer of
+ *  place_enrichment (MESITA-5448); field-correction-writer.ts builds the pins. */
+export async function writePlaceEnrichmentPins(
   admin: SupabaseClient,
   placeId: string,
-  sources: unknown,
+  pins: Record<string, unknown>,
 ): Promise<{ error: { message: string } | null }> {
+  const { data, error } = await admin.rpc("place_enrichment_pins_merge", { p_place: placeId, p_pins: pins });
+  if (error) return { error };
+  if ((data as { ok?: boolean } | null)?.ok !== true) return { error: { message: "place_enrichment row missing" } };
+  return { error: null };
+}
+
+/** The owner's operator-field marks (MESITA-2829): mark and clear in one SQL
+ *  call that locks the row (place_operator_fields_apply, MESITA-6184). */
+export async function writePlaceOperatorFields(
+  admin: SupabaseClient,
+  placeId: string,
+  change: { mark: readonly string[]; clear: readonly string[] },
+): Promise<{ ok: true; fields: string[] } | { ok: false; error: string }> {
+  const { data, error } = await admin.rpc("place_operator_fields_apply", {
+    p_place: placeId,
+    p_mark: [...change.mark],
+    p_clear: [...change.clear],
+  });
+  if (error) return { ok: false, error: error.message };
+  const answer = data as { ok?: boolean; fields?: unknown } | null;
+  if (answer?.ok !== true || !Array.isArray(answer.fields)) return { ok: false, error: "place_enrichment row missing" };
+  return { ok: true, fields: answer.fields.filter((f): f is string => typeof f === "string") };
+}
+
+/** The Visiting hours backfill's stamp (MESITA-6180): these places were tried
+ *  and built no table, so the next run reads the never-tried first. It lives
+ *  here so this file stays the one writer of place_enrichment. */
+export async function writeVisitingHoursAttempts(
+  admin: SupabaseClient,
+  placeIds: string[],
+  at: string,
+): Promise<{ error: { message: string } | null }> {
+  if (placeIds.length === 0) return { error: null };
   const { error } = await admin
     .from("place_enrichment")
-    .update({ enrichment_sources: sources })
-    .eq("place_id", placeId);
+    .update({ visiting_hours_attempted_at: at })
+    .in("place_id", placeIds);
   return { error };
 }
 
@@ -822,8 +856,10 @@ async function writeChildren(
   for (const table of CHILD_TABLES) {
     const part = parts.get(table);
     if (!part) continue;
-    const { error } = await admin.from(table).update(part).eq("place_id", id);
+    const { data, error } = await admin.from(table).update(part).eq("place_id", id).select("place_id");
     if (error) return { ok: false, error: error.message, code: error.code };
+    // A place that does not exist has no 1:1 row: say so instead of reporting success.
+    if (Array.isArray(data) && data.length === 0) return { ok: false, error: "no row" };
   }
   return null;
 }
@@ -835,9 +871,12 @@ async function writeChildren(
  * table that holds each column (PLACE_COLUMN_TABLE). `places` is written
  * first (its row decides whether a guarded update matches), the 1:1 tables
  * after, Google last so a new Google category wins over a category in the
- * same patch, as it did when one trigger saw both. Not one transaction: a
- * failed 1:1 write after a written `places` row returns the error; an insert
- * that fails after its `places` row deletes that row again.
+ * same patch, as it did when one trigger saw both. An unguarded update that
+ * spans more than one table is ONE transaction (place_write, MESITA-6184): a
+ * failed 1:1 write rolls the `places` write back. A guarded update, a category
+ * after Google and an insert are still separate calls: a failed 1:1 write
+ * after a written `places` row returns the error; an insert that fails after
+ * its `places` row deletes that row again (and logs it when that delete fails).
  * `select` reads columns of `places` back.
  */
 export async function writePlace(
@@ -894,7 +933,15 @@ export async function writePlace(
     }
     if (failed) {
       // Compensate: a create leaves a whole place or none.
-      await admin.from("places").delete().eq("id", id);
+      const undo = await admin.from("places").delete().eq("id", id);
+      if (undo.error) {
+        console.error(JSON.stringify({
+          event: "place_insert_rollback_failed",
+          place: id,
+          error: undo.error.message,
+          cause: failed.ok ? null : failed.error,
+        }));
+      }
       return failed;
     }
     return { ok: true, row: args.select ? inserted.row : null };
@@ -907,6 +954,15 @@ export async function writePlace(
     if (category) return await writeCategoryAfterGoogle(admin, args, parts, placesPart, category);
   }
   const guarded = !!(args.onlyWhile || args.unlessWhile);
+  if (!guarded && parts.size > 1) {
+    const { data, error } = await admin.rpc("place_write", { p_id: args.id, p_parts: Object.fromEntries(parts) });
+    if (error) return { ok: false, error: error.message, code: error.code };
+    if ((data as { ok?: boolean } | null)?.ok !== true) return { ok: false, error: "no row" };
+    if (!args.select) return { ok: true, row: null };
+    const read = await admin.from("places").select(placeDbSelect(args.select)).eq("id", args.id).maybeSingle();
+    if (read.error) return { ok: false, error: read.error.message, code: read.error.code };
+    return { ok: true, row: read.data as unknown as Record<string, unknown> | null };
+  }
   if (Object.keys(placesPart).length > 0 || guarded || args.select) {
     let builder = Object.keys(placesPart).length > 0
       ? admin.from("places").update(placesPart).eq("id", args.id)
@@ -943,4 +999,24 @@ export async function writePlace(
   const failed = await writeChildren(admin, args.id, parts);
   if (failed) return failed;
   return { ok: true, row: null };
+}
+
+/**
+ * Compare-and-swap of place_enrichment.enrichment (MESITA-6176): writes `next`
+ * only while the stored map still equals `expected` (null = nothing stored),
+ * so two stages merging the step map at once cannot drop each other's pieces.
+ * `swapped` is false when another writer got there first.
+ */
+export async function swapEnrichmentMap(
+  admin: SupabaseClient,
+  placeId: string,
+  expected: unknown | null,
+  next: unknown,
+): Promise<{ ok: true; swapped: boolean } | { ok: false; error: string }> {
+  const base = admin.from("place_enrichment").update({ enrichment: next }).eq("place_id", placeId);
+  const { data, error } = await (expected === null
+    ? base.is("enrichment", null)
+    : base.eq("enrichment", JSON.stringify(expected))).select("place_id");
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, swapped: (data ?? []).length > 0 };
 }

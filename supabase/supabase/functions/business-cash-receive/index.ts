@@ -21,10 +21,11 @@ serveJson("business-cash-receive", async (req) => {
   const bodyRes = await readJson<Record<string, unknown>>(req);
   if (!bodyRes.ok) return bodyRes.response;
   const placeId = bodyRes.body.place_id;
-  const attemptId = bodyRes.body.attempt_id;
+  // bill_id names the bill; attempt_id is the older name for the same id.
+  const attemptId = bodyRes.body.bill_id ?? bodyRes.body.attempt_id;
   const amount = bodyRes.body.amount_cents;
   if (!isUuid(placeId) || !isUuid(attemptId) || typeof amount !== "number" || !Number.isInteger(amount)) {
-    return json({ ok: false, code: "bad_request", error: "place_id, attempt_id, and amount_cents are required" }, 400);
+    return json({ ok: false, code: "bad_request", error: "place_id, bill_id, and amount_cents are required" }, 400);
   }
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;
@@ -38,7 +39,11 @@ serveJson("business-cash-receive", async (req) => {
   });
   if (r.ok !== true) {
     const refusal = rpcRefusal(r);
-    const status = refusal.code === "forbidden" ? 403 : refusal.code === "amount_changed" ? 409 : 409;
+    const status = refusal.code === "forbidden"
+      ? 403
+      : refusal.code === "gone" || refusal.code === "not_found"
+      ? 404
+      : 409;
     return json({ ok: false, code: refusal.code, error: refusal.code === "amount_changed" ? "Amount changed. Refresh this list." : refusal.error }, status);
   }
   // MESITA-5806: the place's open Monitor shows the paid visit. MESITA-5892:

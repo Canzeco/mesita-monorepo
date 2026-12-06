@@ -8,7 +8,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { runInBackground } from "../core/background.ts";
 import {
-  coerceReservationsCallConfig,
+  readReservationsConfig,
   type ReservationsCallConfig,
 } from "./reservations-config.ts";
 import { reservationAgentId, resolveElevenLabsKey } from "../integrations/elevenlabs/elevenlabs.ts";
@@ -43,6 +43,7 @@ import { loadPlaceNotes, notesForCall } from "../places/place-notes.ts";
 import { type GuestCallContext, runCallbackRetry, runCancelNotice, runIntents, runReminder } from "./call-legs.ts";
 import { cancelOwedAfter, NOT_BOOKED_STATES } from "./reservation-call-outcome.ts";
 import { asLog } from "./call-log.ts";
+import { deferToCallableHour } from "./reservation-callback.ts";
 import { readPlaces } from "../places/place-read.ts";
 
 // intent: "book" (default) = the two-leg booking run · "callback_retry" =
@@ -90,6 +91,26 @@ type TicketRow = {
   change_reserved_at: string | null;
   change_party_size: number | null;
 };
+
+/**
+ * Every call leg of a ticket writes under the ticket's one run_id, so a leg
+ * that claims while another is dialing or on the line would rotate it and
+ * strand the other (MESITA-6188). A leg's claim therefore carries guards that
+ * refuse it while any OTHER leg is in flight; the leg stays waiting and the
+ * cron wakes it again once the line is free. The booking claim is not guarded
+ * here: it supersedes a guest call by design.
+ */
+const IN_FLIGHT: Record<"attempts_state" | "callback_state" | "notice_state" | "reminder_state", string> = {
+  attempts_state: "running",
+  callback_state: "calling",
+  notice_state: "running",
+  reminder_state: "calling",
+};
+export function otherLegsIdle(own: keyof typeof IN_FLIGHT): FlatGuard[] {
+  return (Object.keys(IN_FLIGHT) as Array<keyof typeof IN_FLIGHT>)
+    .filter((field) => field !== own)
+    .map((field) => ({ field, op: "neq" as const, v: IN_FLIGHT[field] }));
+}
 
 /** Everything the handler resolved before an intent claims its ticket. */
 type LaunchCtx = {
@@ -151,13 +172,13 @@ export function noticeGate(
   if (noticeKind === "change_declined" || noticeKind === "offer_taken") {
     return state === "confirmed"
       ? { ring: true }
-      : { ring: false, why: `reservation is ${state} — the ${noticeKind} notice is moot`, moot: noticeKind === "offer_taken" };
+      : { ring: false, why: `reservation is ${state} — the ${noticeKind} notice is moot`, moot: true };
   }
   if (state === "pending" || state === "confirmed") {
     return { ring: false, why: `reservation is ${state} — no notice while live` };
   }
   if (noticeKind !== "place_cancel" && noticeKind !== "guest_cancel") {
-    return { ring: false, why: "no cancellation notice owed" };
+    return { ring: false, why: "no cancellation notice owed", moot: true };
   }
   return { ring: true };
 }
@@ -295,8 +316,8 @@ async function launchCancelNotice(ctx: LaunchCtx): Promise<Response> {
   if (!noticeClaimValidated.ok) {
     return json({ ok: false, error: noticeClaimValidated.error }, 500);
   }
-  const { data: claimed } = await claimNoticeLeg(admin, reservationId, noticeClaimValidated.patch);
-  if (!claimed?.length) return json({ ok: true, skipped: "notice already claimed" });
+  const { data: claimed } = await claimNoticeLeg(admin, reservationId, noticeClaimValidated.patch, otherLegsIdle("notice_state"));
+  if (!claimed?.length) return json({ ok: true, skipped: "notice already claimed, or another leg is calling" });
   // A place RELEASE speaks about the OLD slot — the one the place is still
   // holding — not the ticket's new ask. That includes a guest who cancelled
   // a pending move: the new time was never confirmed, so modification_of is
@@ -416,10 +437,11 @@ async function launchCallbackRetry(ctx: LaunchCtx): Promise<Response> {
       claimed_at: new Date().toISOString(),
     },
     match: { callback_state: "scheduled" },
+    guards: otherLegsIdle("callback_state"),
     select: "id",
   });
   if (!callbackClaim.ok || !callbackClaim.row) {
-    return json({ ok: true, skipped: "callback already claimed" });
+    return json({ ok: true, skipped: "callback already claimed, or another leg is calling" });
   }
   runInBackground(
     runCallbackRetry({
@@ -484,10 +506,11 @@ async function launchReminder(ctx: LaunchCtx): Promise<Response> {
       claimed_at: new Date().toISOString(),
     },
     match: { reminder_state: "scheduled" },
+    guards: otherLegsIdle("reminder_state"),
     select: "id",
   });
   if (!reminderClaim.ok || !reminderClaim.row) {
-    return json({ ok: true, skipped: "reminder already claimed" });
+    return json({ ok: true, skipped: "reminder already claimed, or another leg is calling" });
   }
   runInBackground(
     runReminder({
@@ -679,15 +702,15 @@ export async function launchReservationCall(
     // notices about a live table ring a confirmed one (noticeGate).
     const gate = noticeGate(r.state, r.notice_kind);
     if (!gate.ring) {
-      // A pick's notice on a table that left 'confirmed' (the guest moved
-      // or cancelled it; that call speaks to the place instead) is closed,
-      // so the minute sweep stops waking it.
+      // A notice that is never owed (a live-table notice on a table that left
+      // 'confirmed', or no cancellation notice owed at all) is closed, so the
+      // minute sweep stops waking it.
       if (gate.moot) {
         await writeReservation(admin, {
           mode: "update",
           id: reservationId,
           patch: { notice_state: "skipped", notice_next_at: null, last_call_state: gate.why },
-          match: { notice_kind: "offer_taken" },
+          match: { state: r.state },
         });
       }
       return json({ ok: true, skipped: gate.why });
@@ -745,16 +768,40 @@ export async function launchReservationCall(
     return json({ ok: false, error: "ELEVENLABS_KEY not configured" }, 503);
   }
 
-  const { data: settings } = await admin
+  // A failed read dials nothing: the seeds (test line on, kill switch off)
+  // must never stand in for what Admin › Reservations saved. The errand stays
+  // as it was and the cron wakes it again (MESITA-6188).
+  const cfgRead = await readReservationsConfig(admin);
+  if (!cfgRead.ok) {
+    console.error(`[reservation-call] reservations config read failed: ${cfgRead.error}`);
+    return json({ ok: false, error: "reservations config unreadable" }, 503);
+  }
+  const cfg = cfgRead.config;
+  const { data: agentsRow, error: agentsErr } = await admin
     .from("app_config")
-    .select("reservations_config, agents_config")
+    .select("agents_config")
     .eq("id", 1)
     .maybeSingle();
-  const cfg = coerceReservationsCallConfig(settings?.reservations_config);
+  if (agentsErr) {
+    console.error(`[reservation-call] agents config read failed: ${agentsErr.message}`);
+    return json({ ok: false, error: "agents config unreadable" }, 503);
+  }
+  const settings = agentsRow as { agents_config?: unknown } | null;
 
   if (intent === "reminder" && !cfg.reminder.enabled) {
     return json({ ok: true, skipped: "reminder knob off" });
   }
+
+  const { data: placeRow, error: placeErr } = await readPlaces(admin, `name, photos, phone, reservation_target, hours, ${PLACE_ZONE_COLUMNS}`, { raw: true })
+    .eq("id", placeId)
+    .maybeSingle();
+  // A failed read is not "this place has no number": write nothing, so the
+  // cron wakes the errand again (MESITA-6188).
+  if (placeErr) {
+    console.error(`[reservation-call] place read failed: ${placeErr.message}`);
+    return json({ ok: false, error: "place read failed" }, 500);
+  }
+  const place = (placeRow ?? null) as PlaceRow | null;
 
   // ── Kill switch: no outbound reservation call of ANY kind while on ────────
   // Park (not drop) so flipping the switch off resumes everything via the
@@ -766,13 +813,27 @@ export async function launchReservationCall(
       : intent === "callback_retry"
       ? { callback_state: "scheduled", callback_next_attempt_at: inHalfHour }
       : intent === "reminder"
-      ? { reminder_state: "scheduled", reminder_at: inHalfHour }
+      // A parked reminder still keeps the guest's quiet hours (MESITA-6188).
+      ? { reminder_state: "scheduled", reminder_at: deferToCallableHour(new Date(inHalfHour), placeZone(place)).at.toISOString() }
       : { notice_state: "scheduled", notice_next_at: inHalfHour };
-    await writeReservation(admin, {
+    // Only a leg still WAITING is parked: a finished or in-flight one would
+    // be brought back to life by the write (MESITA-6188).
+    const waiting: FlatGuard[] = intent === "book"
+      ? [{ field: "state", op: "eq", v: "pending" }, { field: "attempts_state", op: "in", v: ["idle", "scheduled"] }]
+      : intent === "callback_retry"
+      ? [{ field: "callback_state", op: "eq", v: "scheduled" }]
+      : intent === "reminder"
+      ? [{ field: "reminder_state", op: "eq", v: "scheduled" }]
+      : [{ field: "notice_state", op: "in", v: ["pending", "scheduled"] }];
+    const parked = await writeReservation(admin, {
       mode: "update",
       id: reservationId,
       patch: { ...parkPatch, last_call_state: "kill switch on — all calls held" },
+      guards: waiting,
     });
+    if (!parked.ok && parked.code !== "PGRST116") {
+      console.error(`[reservation-call] kill-switch park failed: ${parked.error}`);
+    }
     return json({ ok: true, skipped: "kill switch on — parked 30 min" });
   }
 
@@ -783,11 +844,6 @@ export async function launchReservationCall(
     | null;
   const bookerAgentId = fleet?.a1?.id?.trim() || reservationAgentId();
   const confirmerAgentId = fleet?.a2?.id?.trim() || reservationAgentId();
-
-  const { data: placeRow } = await readPlaces(admin, `name, photos, phone, reservation_target, hours, ${PLACE_ZONE_COLUMNS}`, { raw: true })
-    .eq("id", placeId)
-    .maybeSingle();
-  const place = (placeRow ?? null) as PlaceRow | null;
 
   const consumer = (r.consumer ?? null) as ConsumerName | null;
   const consumerNumber = (r.consumer_phone ?? consumer?.phone ?? "").trim();
@@ -881,6 +937,7 @@ export async function launchReservationCall(
     placeName: place?.name?.trim() || "el lugar",
     guestName: ticketGuestName({ guest_first_name: r.guest_first_name, guest_last_name: r.guest_last_name, consumer }, "el cliente"),
     referenceCode: (r.reference_code ?? "").trim(),
+    zone: placeTz,
     partySize: r.party_size,
     dateEs: esDate(r.reserved_at, placeTz),
     timeEs: esTime(r.reserved_at, placeTz),

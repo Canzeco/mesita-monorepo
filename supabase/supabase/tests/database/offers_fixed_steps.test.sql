@@ -29,8 +29,6 @@ values ('00000000-0000-4000-8000-0000000d4747', now(), 500, now());
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000014717', 'mesita-4717-probe', 'active', 'generating', 'MXN', 'Steps Probe');
 update public.place_google set google_name = 'Steps Probe' where place_id = '00000000-0000-4000-8000-000000014717';
--- The signer is a foreign key to auth.users (MESITA-6196).
-insert into auth.users (id) values ('00000000-0000-4000-8000-0000000c4717') on conflict (id) do nothing;
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
 values ('00000000-0000-4000-8000-000000014717', '00000000-0000-4000-8000-0000000c4717', 'owner', 'draft-2026-11', repeat('0', 64));
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)

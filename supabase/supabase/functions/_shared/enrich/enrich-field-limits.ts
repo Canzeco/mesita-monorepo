@@ -14,10 +14,10 @@ export const ENRICH_FIELD_LIMITS = {
   // the INDEX reads (`_shared/enrich/crenup-ladder.ts`). Words, enforced at word
   // boundaries in place-embeddings.ts (never a mid-word char slice).
   embeddingSourceText: { max: 60 },
-  // The Enricher always writes exactly 20 tags; the editor allows up to 20.
+  // The Enricher writes up to the configured limit (enrichTagsMax); the editor allows up to 20.
   tagsPerPlace: { max: 20 },
-  // Mesita Families per place: the Description step picks 1–7 (MESITA-3087;
-  // 1–5 until then) and the Basics editor allows up to 7. The taxonomy trigger
+  // Mesita Families per place: the Description step picks up to the configured
+  // limit (enrichFamiliesMax, 1–7) and the Basics editor allows up to 7. The taxonomy trigger
   // refuses an eighth, so this number and the trigger's literal are one.
   familiesPerPlace: { max: 7 },
   tagSlugLength: { max: 40 },
@@ -30,7 +30,7 @@ export const ENRICH_FIELD_LIMITS = {
   // at most 10 URLs per call — the two are not the same knob.
   photos: { max: 10 },
   // Hard Apify scrape ceiling (EF wall-clock + cost). Live gather count is
-  // app_config.enrichment_config.enrichGatherReviews (0–100); this is the profile-spec max the
+  // fixed at 100 (MESITA-3939; the gatherReviews knob is gone); this is the profile-spec max the
   // pipeline may never exceed.
   googleReviews: { max: 100 },
 } as const;

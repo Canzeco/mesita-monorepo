@@ -52,7 +52,11 @@ export const MAIN = "origin/main";
 export const ACCEPTED_FILE = "scripts/pipeline-audit.accepted.json";
 /** The sweep's own workflow: its last run is boot's line, not one of its findings. */
 export const SELF = "pipeline-audit.yml";
-export const MERGED_PRS = 5;
+/** checkMerged walks every merge of the last week: the audit runs weekly, so none goes unread. */
+export const MERGED_DAYS = 7;
+/** A merge costs about three GitHub calls and the workflow token allows 1,000 an hour a repo, so the
+ *  walk reads the newest merges first and stops here with a note rather than going blind on a 403. */
+export const MAX_MERGES = 150;
 export const PR_RUNS = 20;
 export const MIN_PR_RUNS = 4;
 export const BOT_PR_DAYS = 7;
@@ -101,7 +105,7 @@ export type Io = {
 
 export type Finding = { code: string; detail: string };
 export type Unknown = { endpoint: string; status: number | null; permission: string; message: string };
-export type CheckId = "required-checks" | "merged-prs" | "workflows" | "edge-functions" | "bot-prs" | "catalog-membership" | "offer-numbers" | "welcome-gift" | "vercel-deploys";
+export type CheckId = "required-checks" | "merged-prs" | "workflows" | "edge-functions" | "bot-prs" | "catalog-membership" | "offer-numbers" | "welcome-gift" | "search-path" | "vercel-deploys";
 export type CheckResult = { check: CheckId; findings: Finding[]; notes: string[]; unknown?: Unknown };
 
 export type Accepted = Record<string, { reason: string; until: string }>;
@@ -126,6 +130,7 @@ export const CHECK_OF: Record<string, CheckId> = {
   "PA-BOT-PR": "bot-prs",
   "PA-MEMBERSHIP-DRIFT": "catalog-membership",
   "PA-OFFER-DRIFT": "offer-numbers",
+  "PA-SEARCH-PATH": "search-path",
   "PA-VERCEL-DRIFT": "vercel-deploys",
 };
 
@@ -304,7 +309,7 @@ async function checkRequired(io: Io): Promise<Omit<CheckResult, "check">> {
 }
 
 /**
- * Each of the last merges passed every required check it owed. A name is owed when the ruleset
+ * Each merge of the last week passed every required check it owed. A name is owed when the ruleset
  * requires it now AND the PR's own branch declared it in .github/required-checks.json. A branch
  * cut before a check existed never ran its job, even when it merged after main declared it, so a
  * check added later never fails an older PR. A miss means a bypass, or a check renamed under the
@@ -314,7 +319,9 @@ async function checkMerged(io: Io): Promise<Omit<CheckResult, "check">> {
   const enforced = rulesetChecks(await gh(io, RULESET, NEEDS.ruleset));
   const findings: Finding[] = [];
   const misses = new Map<string, string[]>();
-  for (const sha of lines(await git(io, ["log", "--first-parent", `-n${MERGED_PRS}`, "--format=%H", MAIN]))) {
+  const merges = lines(await git(io, ["log", "--first-parent", `--since=${MERGED_DAYS}.days.ago`, "--format=%H", MAIN]));
+  const notes = merges.length > MAX_MERGES ? [`merged-prs read the newest ${MAX_MERGES} of ${merges.length} merges of the last ${MERGED_DAYS} days: the GitHub rate limit bounds one run`] : [];
+  for (const sha of merges.slice(0, MAX_MERGES)) {
     const pulls = await gh(io, `repos/${REPO}/commits/${sha}/pulls`, NEEDS.pulls) as Pull[];
     const pr = pulls.find((p) => p.merge_commit_sha === sha);
     if (!pr) {
@@ -334,7 +341,7 @@ async function checkMerged(io: Io): Promise<Omit<CheckResult, "check">> {
   for (const [name, prs] of misses) {
     findings.push({ code: `PA-MERGED-WITHOUT:${name}`, detail: `merged without this required check passing: ${prs.join(", ")}` });
   }
-  return { findings, notes: [] };
+  return { findings, notes };
 }
 
 /**
@@ -533,7 +540,7 @@ async function checkMembership(io: Io): Promise<Omit<CheckResult, "check">> {
 
 /** The read the offer-numbers check runs against the cloud. */
 export const OFFERS_SQL =
-  "select returning_bps, welcome_bonus_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps from public.cashback_defaults where id";
+  "select returning_bps, welcome_bonus_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps, (voucher_base_cents->>'mxn')::numeric / 100 as base_mxn, welcome_price_mult, small_price_mult, medium_price_mult, big_price_mult from public.cashback_defaults where id";
 
 /** The landing constant's key for each cashback_defaults column the landing
  *  prints. returning_bps (Cashback) is not printed: Cashback is off in the
@@ -543,10 +550,16 @@ export const OFFER_COLUMNS: Record<string, keyof typeof OFFER_NUMBERS> = {
   small_bonus_bps: "smallBonusBps",
   medium_bonus_bps: "mediumBonusBps",
   big_bonus_bps: "bigBonusBps",
+  // The voucher prices the landing prints (MESITA-6129): the peso base and the four multipliers.
+  base_mxn: "baseMxn",
+  welcome_price_mult: "welcomeMult",
+  small_price_mult: "smallMult",
+  medium_price_mult: "mediumMult",
+  big_price_mult: "bigMult",
 };
 
 // One package for every place lives in the cashback_defaults row, which Admin › Offers saves
-// for every place at once; the landing prints the same four voucher bonuses from OFFER_NUMBERS
+// for every place at once; the landing prints the same four voucher bonuses and prices from OFFER_NUMBERS
 // (apps/web-landing/src/lib/offer-numbers.ts), and its own test pins them to the seed only.
 // A save the landing did not follow is a promise the product no longer keeps.
 export async function checkOfferNumbers(io: Io, landing: Record<string, number> = OFFER_NUMBERS): Promise<Omit<CheckResult, "check">> {
@@ -638,6 +651,41 @@ async function checkWelcomeGift(io: Io): Promise<Omit<CheckResult, "check">> {
   return {
     findings: [],
     notes: [`${purchases} Welcome purchase(s) in the last ${WELCOME_GIFT_LOOKBACK_DAYS} days had their credit gifted onward within ${WELCOME_GIFT_WINDOW_DAYS} days, to ${receivers} distinct receiver(s): watch this, no block yet (MESITA-5139)`],
+  };
+}
+
+// ── SECURITY DEFINER search_path (MESITA-6202) ─────────────────────────────
+
+/** Every SECURITY DEFINER function of ours (public and internal, not an
+ *  extension's) with the search_path it pins, or null for none. */
+export const SEARCH_PATH_SQL =
+  "select p.oid::regprocedure::text as fn, (select substr(c, 13) from unnest(p.proconfig) c where c like 'search_path=%') as search_path from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.prosecdef and n.nspname in ('public', 'internal') and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e') order by 1";
+
+/** Whether a pinned search_path reads pg_catalog first and pg_temp last, the
+ *  one form a SECURITY DEFINER function may carry: without pg_temp listed
+ *  Postgres searches it first for relations. Schemas between them are kept
+ *  (storage, auth, vault, extensions). Pure. */
+export function searchPathOk(value: string | null): boolean {
+  if (value === null) return false;
+  const parts = value.split(",").map((x) => x.trim().replace(/^"|"$/g, ""));
+  return parts.length >= 2 && parts[0] === "pg_catalog" && parts[parts.length - 1] === "pg_temp";
+}
+
+async function checkSearchPath(io: Io): Promise<Omit<CheckResult, "check">> {
+  const got = await io.sql(SEARCH_PATH_SQL);
+  if (!got.ok) {
+    throw new Blind({ endpoint: `supabase db query --linked "${SEARCH_PATH_SQL}"`, status: got.status, permission: NEEDS.membership, message: got.message });
+  }
+  if (!Array.isArray(got.data)) throw new Error("the search_path query did not return a JSON list");
+  const bad = got.data
+    .map((r) => r as Record<string, unknown>)
+    .filter((r) => !searchPathOk(typeof r.search_path === "string" ? r.search_path : null))
+    .map((r) => String(r.fn));
+  if (bad.length === 0) return { findings: [], notes: [] };
+  const few = `${bad.slice(0, 5).join(", ")}${bad.length > 5 ? ` and ${bad.length - 5} more` : ""}`;
+  return {
+    findings: [{ code: "PA-SEARCH-PATH:form", detail: `${bad.length} SECURITY DEFINER function(s) do not pin search_path = pg_catalog, public, pg_temp (pg_catalog first, pg_temp last): ${few}: write set search_path = pg_catalog, public, pg_temp in the function, or ALTER FUNCTION ... SET search_path` }],
+    notes: [],
   };
 }
 
@@ -772,6 +820,7 @@ const CHECKS: [CheckId, (io: Io) => Promise<Omit<CheckResult, "check">>][] = [
   ["catalog-membership", checkMembership],
   ["offer-numbers", (io) => checkOfferNumbers(io)],
   ["welcome-gift", checkWelcomeGift],
+  ["search-path", checkSearchPath],
   ["vercel-deploys", checkVercel],
 ];
 

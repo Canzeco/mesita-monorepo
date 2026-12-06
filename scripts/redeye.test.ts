@@ -15,6 +15,7 @@ import {
   backupForArm,
   BYPASS,
   disarm,
+  restoreMode,
   expiryLine,
   isArmed,
   isExpired,
@@ -208,4 +209,12 @@ Deno.test("the expiry line says this session started armed and the next one prom
   assert(line.includes("2026-10-18T00:00:00.000Z"));
   assert(line.includes("next session prompts again"));
   assert(line.includes("deno task redeye"));
+});
+
+Deno.test("disarming keeps a permission added while armed and restores only the mode", () => {
+  const now = { permissions: { defaultMode: BYPASS, allow: ["Bash(git status*)", "Bash(ls*)"] } };
+  assertEquals(restoreMode(now, { permissions: { defaultMode: "acceptEdits", allow: ["Bash(git status*)"] } }), {
+    permissions: { defaultMode: "acceptEdits", allow: ["Bash(git status*)", "Bash(ls*)"] },
+  });
+  assertEquals(restoreMode(now, { permissions: { allow: ["Bash(git status*)"] } }), { permissions: { allow: ["Bash(git status*)", "Bash(ls*)"] } });
 });

@@ -7,9 +7,10 @@ import { stripInsecurePhotos } from "@/lib/api/places";
 import type { LocationAnchor, PlacePrediction } from "@/lib/api/place-search";
 import { haversineKm } from "@/lib/utils";
 
+import { predictionOnMesita } from "./search-pins";
 import { getSightFrame } from "./sight-frame";
 
-// Stable per-page-session token, passed on every consumer-suggest-places
+// Stable per-page-session token, passed on every consumer-places-suggest
 // call so Google bills the autocomplete keystrokes as one session.
 export function newSessionToken(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
@@ -67,6 +68,9 @@ export function anchorPlaceFromPrediction(
   ) {
     return null;
   }
+  // One definition of "on Mesita" (predictionOnMesita); a Mesita row with no
+  // id cannot anchor as a card, and must not turn into a Google stub.
+  if (predictionOnMesita(prediction) && !prediction.mesitaId) return null;
   const onMesita = Boolean(prediction.mesitaId);
   // Every place pick carries its card (MESITA-2678): a Google-only row the
   // stub Text Search sends (MESITA-2325), a Mesita row its own catalog card. Its
@@ -183,26 +187,10 @@ export function anchorViewportBounds(
   };
 }
 
-/**
- * Where the map's sight sits, as a share of the map's height from its top
- * (Pato, MESITA-2448: "put the cruz more at the top … the carousel is
- * taking some space at the bottom"); 45% (MESITA-2505); THE MIDDLE since
- * MESITA-2514 ("circle must be veritcally centered"): the rail has its own
- * band under the map since MESITA-2506, so nothing covers the bottom, and
- * the ring's gaps above and below are equal. The crosshair draws here,
- * every viewport load is centred here, and a camera centre puts its target
- * here.
- */
-// 0.38 since MESITA-2672 (Pato: "the cross must be vertically aligned as if
-// the carousel were still in its own box"): the carousel floats over the
-// map's foot since MESITA-2670, ~150px of a ~600px map on a phone, so the
-// middle of the map above it sits ~38% down.
-// Since MESITA-3020 it is only the default: the sight is the middle of the
-// measured clear window (sight-frame.ts), and SIGHT_Y is that window's
-// middle before the first measure.
-export const SIGHT_Y = 0.38;
-
-/** The sight now: the clear window's middle, a share of the map's height. */
+/** Where the map's sight sits, a share of the map's height from its top: the
+ *  middle of the measured clear window (sight-frame.ts), 0.38 before the
+ *  first measure. The crosshair draws here, every viewport load is centred
+ *  here, and a camera centre puts its target here. */
 export function sightY(): number {
   const f = getSightFrame();
   return (f.top + f.bottom) / 2;
@@ -213,7 +201,7 @@ const mercatorY = (lat: number) =>
 const latOfMercatorY = (y: number) =>
   ((2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180) / Math.PI;
 
-/** The point under the sight: SIGHT_Y down the view, Mercator-exact. */
+/** The point under the sight: sightY() down the view, Mercator-exact. */
 export function viewportSight(box: {
   south: number;
   west: number;
@@ -280,34 +268,10 @@ export function boxBounds(box: Box | null): MapBounds | null {
  *  margin"). The client mirror of the EF's SCREEN_RING_INSET. */
 export const RING_INSET = 0.9;
 
-/**
- * The screen radius the NEXT load would send (MESITA-2512): RING_INSET of
- * the cross's distance to the nearest edge of `box`, km — the client mirror of the
- * EF's `screenRadiusKm` (MESITA-2511), at least 0.05, no ceiling (MESITA-2918). Null with no view,
- * across the dateline, or a cross off the view.
- */
-export function viewRadiusKm(
-  box: Box | null,
-  cross: { lat: number; lng: number } | null,
-): number | null {
-  if (!boxBounds(box) || !box || !cross) return null;
-  box = clearBox(box);
-  if (
-    cross.lat < box.south ||
-    cross.lat > box.north ||
-    cross.lng < box.west ||
-    cross.lng > box.east
-  ) {
-    return null;
-  }
-  const r = Math.min(
-    haversineKm(cross.lat, cross.lng, cross.lat, box.west),
-    haversineKm(cross.lat, cross.lng, cross.lat, box.east),
-    haversineKm(cross.lat, cross.lng, box.south, cross.lng),
-    haversineKm(cross.lat, cross.lng, box.north, cross.lng),
-  );
-  return Number.isFinite(r) ? Math.max(0.05, r * RING_INSET) : null;
-}
+/** Before Word's first answer the search bar waits this long (ms), then the
+ *  idle seconds Discovery › Word returns (MESITA-2322). Search and Add a place
+ *  start from the same wait. */
+export const DEFAULT_IDLE_MS = 1000;
 
 /** The view `box` becomes once `target` sits under the sight at the same
  *  zoom (MESITA-2499): a load that leaves before its camera move lands (a
@@ -372,7 +336,8 @@ export function catalogIsStale(
   );
 }
 
-/** Which rail page is centered. Page width is 80% of the rail. */
+/** Which rail page is centered, given the page width in px
+ *  (railPageWidth: the carousel less RAIL_PAGE_INSET_PX). */
 export function railCenterIndex(
   scrollLeft: number,
   pageWidth: number,
@@ -382,8 +347,6 @@ export function railCenterIndex(
   return Math.max(0, Math.min(Math.round(scrollLeft / pageWidth), count - 1));
 }
 
-/** First catalog card is selected until a pin or a scroll picks another.
- *  A stale id (an auto-reload replaced the set) falls back to the first card. */
 /**
  * Centre the rail card for the selected place?
  *
@@ -404,6 +367,8 @@ export function shouldCenterRailCard(
   return idx !== railIndex;
 }
 
+/** First catalog card is selected until a pin or a scroll picks another.
+ *  A stale id (an auto-reload replaced the set) falls back to the first card. */
 export function defaultRailSelection(
   ids: readonly string[],
   current: string | null,

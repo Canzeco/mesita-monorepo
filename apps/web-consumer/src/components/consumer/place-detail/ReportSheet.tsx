@@ -103,7 +103,7 @@ function ReportForm({
   return (
     <div className="px-5 py-2">
       <p className="text-sm font-semibold">{t("place.report.why")}</p>
-      <div className="mt-2" role="radiogroup" aria-label="Reason">
+      <div className="mt-2" role="group" aria-label="Reason">
         <SettingsGroup flat>
           {PLACE_REPORT_REASONS.map((r, i) => {
             const picked = reason === r.key;
@@ -112,8 +112,7 @@ function ReportForm({
                 {i > 0 && <RowDivider />}
                 <button
                   type="button"
-                  role="radio"
-                  aria-checked={picked}
+                  aria-pressed={picked}
                   onClick={() => setReason(r.key)}
                   className="hover:bg-muted flex min-h-11 w-full items-center gap-3 px-4 py-3 text-left text-sm font-semibold transition"
                 >

@@ -67,18 +67,25 @@ function Pricing() {
             Free to claim. Free to use.
           </h2>
           <p className="text-muted-foreground text-base leading-relaxed md:text-lg">
-            A restaurant pays only to rank higher, and a 5% fee when guests pay
-            it through Mesita.
+            A restaurant pays only to rank higher, and a 5% fee on vouchers
+            guests buy through Mesita.
           </p>
         </div>
 
         <div className="border-border bg-card shadow-elev overflow-hidden rounded-3xl border">
           <table className="w-full text-left text-[15px]">
+            <thead className="sr-only">
+              <tr>
+                <th scope="col">Plan</th>
+                <th scope="col">Price</th>
+                <th scope="col">What you get</th>
+              </tr>
+            </thead>
             {GROUPS.map(({ who, plans }) => (
               <tbody key={who} className="divide-border divide-y">
                 <tr className="bg-muted/40">
                   <th
-                    scope="colgroup"
+                    scope="rowgroup"
                     colSpan={3}
                     className="text-muted-foreground px-5 py-3 text-xs font-semibold tracking-wide uppercase md:px-7"
                   >

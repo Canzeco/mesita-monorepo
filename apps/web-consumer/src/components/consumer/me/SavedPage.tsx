@@ -60,7 +60,6 @@ export function SavedPage() {
             <PlaceRowCard
               key={place.id}
               place={withUserDistance(place, coords)}
-              showScores={false}
               saved={cards.isSaved(place)}
               table={tables.get(place.id) ?? null}
               onToggle={() => cards.toggle(place, i + 1)}

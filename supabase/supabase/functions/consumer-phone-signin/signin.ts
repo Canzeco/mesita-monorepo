@@ -19,6 +19,9 @@
 // predicate as web lib/consumer-onboarding.ts `consumerCanBrowse`
 // (MESITA-1829). Keep them in lock-step or the guest ping-pongs.
 
+/** The one 410 body, the words accountDeletedResponse and ensureConsumer say. */
+const ACCOUNT_CLOSED = { ok: false, error: "This account is closed.", code: "account_deleted" };
+
 export type SigninRow = {
   id: string;
   code: string | null;
@@ -61,7 +64,7 @@ export function isOnboarded(row: SigninRow | null): boolean {
 
 export async function handleSignin(user: SigninUser, deps: SigninDeps): Promise<SigninReply> {
   if (!user.phone && !user.email) {
-    return { status: 400, body: { ok: false, code: "no_identity", error: "Sign in with a phone, Google or email." } };
+    return { status: 400, body: { ok: false, code: "no_identity", error: "Sign in with Apple, Google or your phone." } };
   }
   // One line per sign-in: which doors this account has. No email or phone.
   deps.log(`[consumer-phone-signin] user=${user.id} providers=${providersOf(user.appMetadata).join(",") || "none"}`);
@@ -75,13 +78,14 @@ export async function handleSignin(user: SigninUser, deps: SigninDeps): Promise<
 
   const created = await deps.createRow();
   if (!created.ok) {
+    if (created.code === "account_deleted") return { status: 410, body: ACCOUNT_CLOSED };
     return { status: created.status, body: { ok: false, error: created.error, ...(created.code ? { code: created.code } : {}) } };
   }
   const read = await deps.readRow();
   if (!read.ok) return { status: 500, body: { ok: false, error: `consumer_read: ${read.error}` } };
   let row = read.row;
   if (row && typeof row.deleted_at === "string" && row.deleted_at.length > 0) {
-    return { status: 410, body: { ok: false, error: "This account is closed.", code: "account_deleted" } };
+    return { status: 410, body: ACCOUNT_CLOSED };
   }
   if (row && "deleted_at" in row) {
     row = { ...row };

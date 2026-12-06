@@ -8,11 +8,11 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { runInBackground } from "../core/background.ts";
+import { sniffImage } from "../social/instagram-photo.ts";
 import { savePhotoSizes } from "./photo-sizes.ts";
 import { writePlace } from "./place-doc.ts";
 import type { SavedAnalysis, StoredPhoto } from "../enrich/photo-analysis.ts";
 import {
-  extFor,
   imageIdFromPath,
   sanitiseAssets,
   sanitiseUrls,
@@ -25,7 +25,9 @@ const FETCH_TIMEOUT_MS = 15_000;
 /**
  * CREATE Details: mirror ONE Google photo now so a Created (not-yet-Enriched)
  * place still has a thumb in the app. Awaits the upload. Enrich Images later
- * replaces this with the ranked gallery. Mirror failure keeps the source URL.
+ * replaces this with the ranked gallery. A failed mirror leaves the place's
+ * photos alone (a Google photo URL is short-lived, so it is never saved as the
+ * thumb) and keeps the asset row 'failed' for a retry or Enrich (MESITA-6204).
  */
 export async function storeFirstPlaceImage(
   admin: SupabaseClient,
@@ -76,19 +78,18 @@ export async function storeFirstPlaceImage(
     console.error("[store-first-place-image] asset_update:", updateErr.message);
   }
 
-  const finalUrl = mirrored.ok ? mirrored.url : url;
+  if (!mirrored.ok) {
+    return { ok: false, error: mirrored.error ?? "mirror_failed", url };
+  }
   const placeRes = await writePlace(admin, {
     mode: "update",
     id: projectId,
-    patch: { photos: [finalUrl] },
+    patch: { photos: [mirrored.url] },
   });
   if (!placeRes.ok) {
-    return { ok: false, error: `place_update: ${placeRes.error}`, url: finalUrl };
+    return { ok: false, error: `place_update: ${placeRes.error}`, url };
   }
-  if (!mirrored.ok) {
-    return { ok: false, error: mirrored.error ?? "mirror_failed", url: finalUrl };
-  }
-  return { ok: true, url: finalUrl };
+  return { ok: true, url: mirrored.url };
 }
 
 /** Copy source images into the bucket and return each durable URL with the
@@ -166,51 +167,38 @@ async function mirrorOne(
     };
   }
 
+  const failed = (error: string, contentType: string | null = null, size: number | null = null) => ({
+    ok: false as const,
+    url: sourceUrl,
+    imageId: null,
+    path: null,
+    publicUrl: null,
+    contentType,
+    bytes: size,
+    error,
+  });
+  if (!sourceUrl.startsWith("https://")) return failed("not_https");
+
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
   try {
     const res = await fetch(sourceUrl, { signal: ctrl.signal });
     if (!res.ok) {
-      return {
-        ok: false,
-        url: sourceUrl,
-        imageId: null,
-        path: null,
-        publicUrl: null,
-        contentType: null,
-        bytes: null,
-        error: `fetch_http_${res.status}`,
-      };
+      await res.body?.cancel();
+      return failed(`fetch_http_${res.status}`);
     }
-    const contentType = res.headers.get("content-type") ?? "image/jpeg";
-    if (!contentType.startsWith("image/")) {
-      return {
-        ok: false,
-        url: sourceUrl,
-        imageId: null,
-        path: null,
-        publicUrl: null,
-        contentType,
-        bytes: null,
-        error: "not_image",
-      };
-    }
-    const bytes = new Uint8Array(await res.arrayBuffer());
-    if (bytes.byteLength === 0 || bytes.byteLength > MAX_FETCH_BYTES) {
-      return {
-        ok: false,
-        url: sourceUrl,
-        imageId: null,
-        path: null,
-        publicUrl: null,
-        contentType,
-        bytes: bytes.byteLength,
-        error: "invalid_size",
-      };
-    }
+    // Stream with a byte cap: a huge body is cut off, never held whole.
+    const read = await readCapped(res, MAX_FETCH_BYTES);
+    if (!read.ok) return failed("invalid_size", null, read.bytes);
+    const bytes = read.data;
+    if (bytes.byteLength === 0) return failed("invalid_size", null, 0);
+    // The bytes decide the type, not the remote header: JPG, PNG or WEBP only.
+    const image = sniffImage(bytes);
+    if (!image) return failed("not_image", res.headers.get("content-type"), bytes.byteLength);
+    const contentType = image.contentType;
 
     const imageId = await hashBytes(bytes);
-    const path = `images/${imageId}.${extFor(contentType)}`;
+    const path = `images/${imageId}.${image.ext}`;
     const { error: uploadErr } = await admin.storage
       .from(IMAGE_BUCKET)
       .upload(path, bytes, { contentType, upsert: true });
@@ -253,6 +241,38 @@ async function mirrorOne(
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function readCapped(
+  res: Response,
+  max: number,
+): Promise<{ ok: true; data: Uint8Array } | { ok: false; bytes: number }> {
+  const declared = Number(res.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > max) {
+    await res.body?.cancel();
+    return { ok: false, bytes: declared };
+  }
+  if (!res.body) return { ok: true, data: new Uint8Array() };
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) {
+      await reader.cancel();
+      return { ok: false, bytes: total };
+    }
+    chunks.push(value);
+  }
+  const data = new Uint8Array(total);
+  let at = 0;
+  for (const chunk of chunks) {
+    data.set(chunk, at);
+    at += chunk.byteLength;
+  }
+  return { ok: true, data };
 }
 
 async function hashBytes(input: Uint8Array): Promise<string> {

@@ -87,8 +87,11 @@ export const WEEK_KEYS = [
   "saturday",
 ] as const;
 
+/** The same days, short: Sunday-first, in WEEK_KEYS' order. */
+export const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+
 /** Shift an instant into place wall-clock, readable through the UTC getters. */
-function placeClock(at: number, tz?: string | null): Date {
+function shiftedClock(at: number, tz?: string | null): Date {
   return new Date(at + placeOffsetMinutes(tz, at) * 60_000);
 }
 
@@ -101,7 +104,7 @@ function placeNow(at: number = Date.now(), tz?: string | null): {
   iso: string;
   minutes: number;
 } {
-  const t = placeClock(at, tz);
+  const t = shiftedClock(at, tz);
   return {
     iso: `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`,
     minutes: t.getUTCHours() * 60 + t.getUTCMinutes(),
@@ -114,7 +117,7 @@ export function placeDateIso(
   tz?: string | null,
   at: number = Date.now(),
 ): string {
-  const t = placeClock(at, tz);
+  const t = shiftedClock(at, tz);
   t.setUTCDate(t.getUTCDate() + offsetDays);
   return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`;
 }
@@ -180,7 +183,7 @@ export function placeDateTime(
 ): { date: string; time: string } | null {
   const parsed = new Date(iso);
   if (Number.isNaN(parsed.getTime())) return null;
-  const t = placeClock(parsed.getTime(), tz);
+  const t = shiftedClock(parsed.getTime(), tz);
   return {
     date: `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`,
     time: `${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}`,

@@ -18,7 +18,8 @@ describe("formatPlacePriceChip", () => {
 
   it("builds the range from the price level with the place's currency", () => {
     expect(formatPlacePriceChip({ priceLevel: 2 })).toBe("MX$200–300 per person");
-    expect(formatPlacePriceChip({ priceLevel: 4, currency: "USD" })).toBe("US$500–800 per person");
+    // Peso ranges are never printed under another currency's prefix.
+    expect(formatPlacePriceChip({ priceLevel: 4, currency: "USD" })).toBe("$$$$");
   });
 
   it("gives the prefix an amount being typed reads with", () => {

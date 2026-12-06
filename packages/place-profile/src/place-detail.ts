@@ -1,9 +1,9 @@
 // The rich place shape the detail screen renders. `placeRowToDetail`
-// (lib/adapters/place-to-detail.ts) maps a consumer-place-get row onto
+// (place-to-detail.ts) maps a consumer-place-get row onto
 // it; every field is null-safe on the adapter side, so the view never guards
 // against a missing column — an empty list simply hides its box.
 
-import type { VoucherReason } from "./money-state";
+import type { MoneyVoucherKey, VoucherReason } from "./money-state";
 
 /** The vouchers a place can switch on (MESITA-3296). */
 export const VOUCHER_KEYS = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"] as const;
@@ -24,13 +24,6 @@ export type VoucherCatalogLine = {
    *  callers read 3 hours (offers.ts bonusAfterSec). */
   bonus_after_sec?: number;
 };
-
-/** WELCOME'S THREE ACCOUNT REQUIREMENTS (MESITA-5746, Genesis C1), in the
- *  order a screen names them: a verified phone, an Instagram handle, a
- *  profile photo. The server's words (`welcome_missing`); the screen only
- *  names them (MESITA-5785). */
-export const WELCOME_REQUIREMENTS = ["phone", "instagram", "photo"] as const;
-export type WelcomeRequirement = (typeof WELCOME_REQUIREMENTS)[number];
 
 /** The guest's credit at this place (consumer-vouchers-list). */
 export type PlaceBalance = {
@@ -78,11 +71,6 @@ export type PlaceMoney = {
   place_credit?: { available_cents: number; limit_cents: number } | null;
   /** Every other voucher and why. */
   unavailable: Partial<Record<VoucherKey, VoucherReason>>;
-  /** MESITA-5746: which of Welcome's requirements this signed-in guest
-   *  lacks, while the Welcome rules are on; Welcome then reads
-   *  `requirements_missing`. Absent signed out, with the rules off, and on
-   *  older reads. */
-  welcome_missing?: WelcomeRequirement[];
   catalog: Partial<Record<VoucherKey, VoucherCatalogLine>>;
   /** The signed-in guest's credit here; null when signed out or unknown. */
   balance: PlaceBalance | null;
@@ -91,7 +79,7 @@ export type PlaceMoney = {
   cashback?: PlaceCashback | null;
   /** MESITA-5158: Admin › Offers' preview order (the four voucher keys);
    *  absent reads the fixed order (previewVoucherOf). */
-  preview_order?: string[];
+  preview_order?: MoneyVoucherKey[];
   /** MESITA-5655: the no-refund statement and the invoice line, each in
    *  English and Spanish, from money_config.checkout_copy (Admin › Offers);
    *  Buy Credits prints them in the guest's language (checkoutLines). A line
@@ -268,6 +256,9 @@ export type PlaceDetail = {
   long_description: string;
 
   // Hours / popular times
+  /** The weekly `hours` as stored, so the open line can be recomputed live
+   *  (MESITA-6167); absent on a shape built without it. */
+  hours?: unknown;
   hours_table: Array<{
     day: string;
     range: string;

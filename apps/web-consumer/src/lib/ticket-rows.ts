@@ -8,6 +8,7 @@ import { entryKindLabel, money, type Wallet, type WalletEntry } from "@/lib/api/
 import type { GuestVisit } from "@/lib/api/tab";
 import { href as hrefTo, creditEntryHref } from "@/lib/routes/href";
 import { visitMoment } from "@/lib/time-ago";
+import { timeOfDay } from "@mesita/place-profile/lib/money";
 import { bonusLandsWords } from "@mesita/place-profile/lib/offers";
 import { visitTicketStatus, voucherTicketStatus } from "@mesita/place-profile/lib/ticket-catalog";
 import type { TicketKind } from "@/lib/ticket-kinds";
@@ -19,9 +20,9 @@ import type {
 import { say, sayLocale } from "@/i18n/say";
 import { dateTag } from "@/i18n/date-tag";
 
-/** A list of tickets: Reservations, or one kind of ticket. */
-/** Refunds are a list of their own in Settings since MESITA-4402, not a
- *  ticket kind; their rows are still read here. */
+/** A list of tickets: Reservations, or one kind of ticket. Refunds are a
+ *  list of their own in Settings since MESITA-4402, not a ticket kind; their
+ *  rows are still read here. */
 export type ListType = "reservations" | TicketKind | "refunds";
 
 /** One ticket and where it sorts: Upcoming soonest first, then Past newest
@@ -132,8 +133,6 @@ export function voucherStatus(
   });
 }
 
-/** `notes`: each payment's few words by its id, written on the Visit it
- *  paid (MESITA-3697: the payment lives on its Visit's card). */
 /** A bill still open: the live pay screen, Tickets' "Open now" card, and
  *  the red dot on Me's Tickets box (MESITA-3885). */
 export function isOpenVisit(v: Pick<GuestVisit, "ticket_status" | "state">): boolean {
@@ -242,7 +241,7 @@ export const backToCard = (reversals: WalletEntry[]) =>
   reversals.find((x) => x.refunded_cents !== undefined)?.refunded_cents ?? Math.abs(sum(reversals));
 const sum = (es: WalletEntry[]) => es.reduce((n, e) => n + e.amount_cents, 0);
 
-/** When a held bonus turns spendable, in the guest's own clock: "at 6:40 PM"
+/** When a held bonus turns spendable, in the guest's own clock: "at 18:40"
  *  today, "on Dec 2" later, "soon" when the read has no time (MESITA-5229).
  *  In `lng` when given, else the shared instance's language: "a las 18:40",
  *  "el 2 dic", "pronto" (MESITA-5954). */
@@ -252,7 +251,7 @@ export function landsWhen(at: string | null | undefined, now: Date = new Date(),
   if (Number.isNaN(d.getTime()) || d.getTime() <= now.getTime()) return say("tickets.lands.soon", undefined, lng);
   const tag = dateTag(sayLocale(lng));
   if (d.toDateString() === now.toDateString())
-    return say("tickets.lands.at", { time: d.toLocaleTimeString(tag, { hour: "numeric", minute: "2-digit" }) }, lng);
+    return say("tickets.lands.at", { time: timeOfDay(d) }, lng);
   return say("tickets.lands.on", { date: d.toLocaleDateString(tag, { month: "short", day: "numeric" }) }, lng);
 }
 
@@ -405,9 +404,9 @@ export function walletRows(w: Wallet): Row[] {
 }
 
 /** One payment that paid no Visit (MESITA-4001): credits spent read
- *  "−$X" (credit went out), legacy extra credit alone "+$X" (credit came
- *  in), cash or card with neither has no sign. Refunds folded into it are
- *  words on its line. */
+ *  "−$X" (credit went out); with no spend line it is not claimed as cash: it
+ *  reads "Payment", in words, with no sign. Refunds folded into it are words
+ *  on its line. */
 export function paymentRow(
   key: string,
   place: string,
@@ -441,8 +440,8 @@ export function paymentRow(
     // A payment is a paid bill: Completed. What was refunded on it is words
     // on its line (foldedNotes), never a status of its own (MESITA-5580).
     status: catalogStatus("visit", "completed"),
-    big: spent ? money(facts.credits, cur) : say("tickets.row.paidCash"),
-    money: true,
+    big: spent ? money(facts.credits, cur) : say("pay.strip.payment"),
+    money: spent,
     line: join(
       spent ? "Credits" : null,
       ...foldedNotes(facts),

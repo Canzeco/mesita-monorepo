@@ -18,8 +18,8 @@
 //     canceled; a purchase paid with a saved card (MESITA-3552) the same
 //   a stored expires_at in the past that Stripe reports expired: settled
 //     once (released) and not re-read
-//   wallet_expire_outside expires outside bills (MESITA-5457: called
-//     directly; place_charges_sweep only wrapped it)
+//   wallet_expire_outside expires the held cash-bill rows (outside bills;
+//     MESITA-5457: called directly; place_charges_sweep only wrapped it)
 //   each tick logs the needs_review count with console.error
 //   Pending credit that turned Available writes one Me › Notifications row
 //     per guest, place and ready time (wallet_notify_ready_credit_rows,
@@ -251,10 +251,13 @@ export async function runSettleTick(deps: TickDeps, cfg: SettleConfig): Promise<
     await sendBonusReadyPushes(deps.admin, ready.data as ReadyRow[]);
   }
 
+  // This key's universe only, and a failed count is reported, never read as 0.
   const [p, y] = await Promise.all([
-    deps.admin.from("wallet_purchases").select("id", { count: "exact", head: true }).eq("status", "needs_review"),
-    deps.admin.from("wallet_payments").select("id", { count: "exact", head: true }).eq("status", "needs_review"),
+    deps.admin.from("wallet_purchases").select("id", { count: "exact", head: true }).eq("status", "needs_review").eq("livemode", deps.livemode),
+    deps.admin.from("wallet_payments").select("id", { count: "exact", head: true }).eq("status", "needs_review").eq("livemode", deps.livemode),
   ]);
+  if (p.error) console.error("[settle-cron] needs_review count wallet_purchases", p.error.message);
+  if (y.error) console.error("[settle-cron] needs_review count wallet_payments", y.error.message);
   const needsReview = (p.count ?? 0) + (y.count ?? 0);
   if (needsReview > 0) console.error("[settle-cron] needs_review", JSON.stringify({ count: needsReview }));
 

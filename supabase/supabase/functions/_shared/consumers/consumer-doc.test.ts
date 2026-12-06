@@ -30,7 +30,6 @@ Deno.test("validateConsumerPatch: accepts a well-formed profile patch", () => {
   const res = validateConsumerPatch({
     first_name: "Ana",
     last_name: "García",
-    full_name: "Ana García",
     sex: "female",
     birthday: "2000-05-14",
     phone: "+525512345678",
@@ -182,11 +181,16 @@ Deno.test("writeConsumer: an invalid patch never reaches the DB", async () => {
 // Minimal Supabase mock recording every write, with its table.
 function fakeConsumerAdmin(opts: { row?: Record<string, unknown>; errorCode?: string } = {}): {
   admin: SupabaseClient;
-  calls: { table: string; op: "insert" | "update" | "upsert"; value: Record<string, unknown> }[];
+  calls: { table: string; op: "insert" | "update" | "upsert" | "rpc"; value: Record<string, unknown> }[];
 } {
-  const calls: { table: string; op: "insert" | "update" | "upsert"; value: Record<string, unknown> }[] = [];
+  const calls: { table: string; op: "insert" | "update" | "upsert" | "rpc"; value: Record<string, unknown> }[] = [];
   const error = opts.errorCode ? { message: "conflict", code: opts.errorCode } : null;
   const admin = {
+    // MESITA-6169: both halves of a write go to one SQL function.
+    rpc(fn: string, args: Record<string, unknown>) {
+      calls.push({ table: fn, op: "rpc", value: args });
+      return Promise.resolve({ data: 1, error });
+    },
     from: (table: string) => ({
       insert(value: Record<string, unknown>) {
         calls.push({ table, op: "insert", value });
@@ -206,7 +210,7 @@ function fakeConsumerAdmin(opts: { row?: Record<string, unknown>; errorCode?: st
   return { admin, calls };
 }
 
-Deno.test("writeConsumer: an Instagram field goes to consumer_instagram only (MESITA-5507)", async () => {
+Deno.test("writeConsumer: an Instagram field goes to the Instagram half of one write (MESITA-5507)", async () => {
   const { admin, calls } = fakeConsumerAdmin();
   const res = await writeConsumer(admin, {
     mode: "update",
@@ -216,17 +220,19 @@ Deno.test("writeConsumer: an Instagram field goes to consumer_instagram only (ME
   assert(res.ok);
   assertEquals(res.row, null);
   assertEquals(calls, [{
-    table: "consumer_instagram",
-    op: "upsert",
+    table: "consumer_write",
+    op: "rpc",
     value: {
-      consumer_id: "consumer-1",
-      instagram_followers_count: 3000,
-      instagram_synced_at: "2026-12-04T18:00:00.000Z",
+      p_mode: "update",
+      p_id: "consumer-1",
+      p_consumer: {},
+      p_instagram: { instagram_followers_count: 3000, instagram_synced_at: "2026-12-04T18:00:00.000Z" },
+      p_match: {},
     },
   }]);
 });
 
-Deno.test("writeConsumer: a mixed patch is split between the two tables (MESITA-5507)", async () => {
+Deno.test("writeConsumer: a mixed patch is split in two halves of ONE call (MESITA-6169)", async () => {
   const { admin, calls } = fakeConsumerAdmin();
   const res = await writeConsumer(admin, {
     mode: "update",
@@ -234,10 +240,16 @@ Deno.test("writeConsumer: a mixed patch is split between the two tables (MESITA-
     patch: { first_name: "Ana", instagram_handle_shown: null },
   });
   assert(res.ok);
-  assertEquals(calls, [
-    { table: "consumers", op: "update", value: { first_name: "Ana" } },
-    { table: "consumer_instagram", op: "upsert", value: { consumer_id: "consumer-1", instagram_handle_shown: null } },
-  ]);
+  assertEquals(calls.length, 1, "one transaction, not one write per table");
+  assertEquals(calls[0].value.p_consumer, { first_name: "Ana" });
+  assertEquals(calls[0].value.p_instagram, { instagram_handle_shown: null });
+});
+
+Deno.test("writeConsumer: a patch that names no field is no write (MESITA-6169)", async () => {
+  const { admin, calls } = fakeConsumerAdmin();
+  const res = await writeConsumer(admin, { mode: "update", id: "consumer-1", patch: {} });
+  assert(res.ok);
+  assertEquals(calls, []);
 });
 
 Deno.test("writeConsumer: insert mode with select returns the re-read row", async () => {
@@ -284,6 +296,10 @@ function recordingAdmin(row: Record<string, unknown>) {
     maybeSingle: () => Promise.resolve({ data: row, error: null }),
   };
   const admin = {
+    rpc(fn: string, args: Record<string, unknown>) {
+      if (fn === "consumer_write") updates.push({ consumer_id: args.p_id, ...(args.p_consumer as object), ...(args.p_instagram as object) });
+      return Promise.resolve({ data: 1, error: null });
+    },
     from: () => ({
       select: () => read,
       update(value: Record<string, unknown>) {
@@ -316,16 +332,22 @@ Deno.test("disconnectInstagram: the sharing choice goes back to no choice (hidde
   assertEquals(updates[0].instagram_synced_at, null);
 });
 
-Deno.test("tombstoneDeletedConsumer: account deletion clears the sharing choice", async () => {
-  const { admin, updates } = recordingAdmin({});
+Deno.test("tombstoneDeletedConsumer: account deletion deletes the Instagram row and with it the sharing choice", async () => {
+  const deleted: string[] = [];
+  const { admin } = recordingAdmin({});
+  const from = (admin as unknown as { from: (t: string) => Record<string, unknown> }).from;
+  (admin as unknown as { from: (t: string) => unknown }).from = (table: string) => ({
+    ...from(table),
+    delete: () => ({
+      eq: () => {
+        deleted.push(table);
+        return Promise.resolve({ error: null });
+      },
+    }),
+  });
   const res = await tombstoneDeletedConsumer(admin, "consumer-1");
   assert(res.ok);
-  const written = Object.assign({}, ...updates);
-  assertEquals(written.instagram_followers_count, null);
-  assertEquals("instagram_synced_at" in written, true);
-  assertEquals(written.instagram_synced_at, null);
-  assertEquals("instagram_handle_shown" in written, true);
-  assertEquals(written.instagram_handle_shown, null);
+  assert(deleted.includes("consumer_instagram"));
 });
 
 // ── MESITA-4690: Public profile was removed ────────────────────────────────

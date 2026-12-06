@@ -143,12 +143,20 @@ export async function sweepReservations(
     // deno-lint-ignore no-explicit-any
     where: (q: any) => any,
   ): Promise<string[]> => {
-    const { data, error } = await calls
-      .not("next_at", "is", null)
-      .lte("next_at", nowIso)
-      .order("next_at", { ascending: true });
-    if (error) throw new Error(`reservation_calls read failed: ${error.message}`);
-    const order = ((data ?? []) as CallRow[]).map((c) => c.reservation_id);
+    // Paged: a bare read stops at the API's row cap and would hide the rest.
+    const order: string[] = [];
+    for (let from = 0;; from += 1000) {
+      const { data, error } = await calls
+        .not("next_at", "is", null)
+        .lte("next_at", nowIso)
+        .order("next_at", { ascending: true })
+        .order("reservation_id", { ascending: true })
+        .range(from, from + 999);
+      if (error) throw new Error(`reservation_calls read failed: ${error.message}`);
+      const page = (data ?? []) as CallRow[];
+      order.push(...page.map((c) => c.reservation_id));
+      if (page.length < 1000) break;
+    }
     const kept = new Set(
       (await readTicketsAmong<{ id: string }>(admin, order, "id", where)).map((t) => t.id),
     );
@@ -204,16 +212,18 @@ export async function sweepReservations(
   // ── 0b · Changes nobody answered: keep the table, tell the place ──────────
   // A confirmed table with no notice owed gets the change_declined notice;
   // any other open proposal past its deadline just closes.
-  const { data: changeRows } = await expireUnansweredChanges(
+  const { data: changeRows, error: changeErr } = await expireUnansweredChanges(
     admin,
     validated(keepOriginalPatch("expired", "none", new Date(nowIso))),
     nowIso,
   );
-  const { data: changeClosedRows } = await closeUnansweredChanges(
+  if (changeErr) failed.push({ id: "*", intent: "expire_unanswered_changes", error: changeErr });
+  const { data: changeClosedRows, error: changeClosedErr } = await closeUnansweredChanges(
     admin,
     validated(keepOriginalPatch("expired", "running", new Date(nowIso))),
     nowIso,
   );
+  if (changeClosedErr) failed.push({ id: "*", intent: "close_unanswered_changes", error: changeClosedErr });
 
   // ── 1 · Expiry: end the tickets the protocol stops trying, FIRST ───────────
   // The retry protocol's last line (reservation-retry.ts, MESITA-5563): a
@@ -246,7 +256,7 @@ export async function sweepReservations(
   // The backstop: any pending ticket whose table's time passed 4 h ago
   // (parked on an outage clock, never launched, or left 'running' by a run
   // that died: no call is on the line that long after the table, MESITA-5564).
-  const { data: staleRows } = await expireStalePending(
+  const { data: staleRows, error: staleErr } = await expireStalePending(
     admin,
     validated(deadEndPatch(
       "expired",
@@ -254,6 +264,7 @@ export async function sweepReservations(
     )),
     expiryFloor,
   );
+  if (staleErr) failed.push({ id: "*", intent: "expire_stale_pending", error: staleErr });
   const expRows = [...(unconfirmedRows ?? []), ...(outOfTimeRows ?? []), ...(staleRows ?? [])];
   // A dead end tells the guest (_shared/reservations/reservation-dead-end.ts).
   const expired = expRows as Array<
@@ -302,13 +313,19 @@ export async function sweepReservations(
   // ── 2 · Moot notices: nobody needs a release call about a passed slot ──────
   // Each note lands on its own leg's call only (MESITA-5562, call-log.ts):
   // the booking call keeps the line that says why the ticket ended.
-  const { data: mootRows } = await skipMootNotices(admin, validated({ ...MOOT_NOTICE_PATCH }), expiryFloor);
+  const { data: mootRows, error: mootErr } = await skipMootNotices(
+    admin,
+    validated({ ...MOOT_NOTICE_PATCH }),
+    expiryFloor,
+  );
+  if (mootErr) failed.push({ id: "*", intent: "skip_moot_notices", error: mootErr });
 
-  const { data: mootReminderRows } = await skipMootReminders(
+  const { data: mootReminderRows, error: mootReminderErr } = await skipMootReminders(
     admin,
     validated({ ...MOOT_REMINDER_PATCH }),
     expiryFloor,
   );
+  if (mootReminderErr) failed.push({ id: "*", intent: "skip_moot_reminders", error: mootReminderErr });
 
   // ── 3 · Reaper: zombie claims self-heal here ───────────────────────────────
   // A claim 10 min old whose call was never placed, or a leg in flight with
@@ -458,6 +475,7 @@ export async function sweepReservations(
     callsOfKind(admin, "notice")
       .in("subkind", [...NOTICE_KINDS])
       .or(`status.eq.pending,and(status.eq.scheduled,next_at.lte.${nowIso})`)
+      .order("next_at", { ascending: true, nullsFirst: true })
       .limit(limit),
   ));
   const notices = { due: ntIds.length, woken: 0 };

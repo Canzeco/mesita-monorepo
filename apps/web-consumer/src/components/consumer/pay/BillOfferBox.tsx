@@ -307,7 +307,7 @@ export function useBillOffer(bill: GuestBill | null, refresh: () => Promise<void
   const refused = (err: unknown, requestId: string) => {
     if (!offer) return;
     const why = errorOfCode(err instanceof EFError ? err.code : null);
-    if ((why === "place_cap" || why === "welcome_first") && !retried && pickInput) {
+    if (why === "place_cap" && !retried && pickInput) {
       // The next larger voucher, once, under the same rules (2×, never Big).
       setRetried(true);
       const next = retryBillOffer(pickInput, offer.voucher as BillOfferKey);

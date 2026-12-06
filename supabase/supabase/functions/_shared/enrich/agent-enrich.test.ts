@@ -42,3 +42,13 @@ Deno.test("agent enrich carries at most the cap, unique and trimmed", () => {
   assertEquals(agentEnrichIds("a").ok, false);
   assertEquals(agentEnrichIds(Array.from({ length: AGENT_ENRICH_MAX + 1 }, (_, i) => `id${i}`)).ok, false);
 });
+
+// Money: Links spends about 15 credits a place, so a full 10-place call needs
+// more than the flat floor.
+Deno.test("agent enrich holds a call to 15 credits a place when that tops the floor", async () => {
+  const ids = Array.from({ length: AGENT_ENRICH_MAX }, (_, i) => `id${i}`);
+  const { render, fetchImpl } = vendors(AGENT_ENRICH_MAX * 15 - 1);
+  const res = await startAgentEnrich(untouchable, ids, { env: ENV, fetchImpl });
+  assertEquals(res.ok ? null : res.status, 402);
+  assertEquals(render.length, 0);
+});

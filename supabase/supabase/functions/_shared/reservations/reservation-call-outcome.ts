@@ -188,7 +188,9 @@ export async function verifyElevenSignature(
   if (!parsed.v0.some((got) => timingSafeEqual(got, want))) {
     return { ok: false, code: "bad_signature" };
   }
-  if (nowSec - parsed.t > toleranceSec) {
+  // Absolute: a signature stamped in the future never expires otherwise. A
+  // small skew either way is allowed by the same tolerance.
+  if (Math.abs(nowSec - parsed.t) > toleranceSec) {
     return { ok: false, code: "stale_event" };
   }
   return { ok: true };
@@ -626,7 +628,9 @@ function decideLeg(
       ? "not booked"
       : "counter-offer";
     const n = num(t.callback_attempts) + 1;
-    if (r.answered) {
+    // A voicemail or a menu that picked up did not reach the guest: it goes
+    // down the no-answer ladder below, not to "guest notified".
+    if (r.answered && !r.voicemail && r.machineReported !== true && r.machine !== true) {
       return {
         patch: {
           callback_attempts: n,
@@ -1237,6 +1241,9 @@ function decideBooking(
     setResult("confirmed");
     // MESITA-3957: a time a1 took inside the guest's window becomes the table.
     const tableAt = t.reported_time ?? t.reserved_at;
+    // The guest's phone rings only in callable hours (09:00-22:00 their
+    // time); a confirmation reached at night waits for the morning.
+    const confirmCall = callOnConfirm ? deferToCallableHour(now, zone) : null;
     return {
       patch: {
         ...(t.reported_time
@@ -1248,7 +1255,7 @@ function decideBooking(
         state: "confirmed",
         confirmed_at: nowIso,
         callback_at: nowIso,
-        callback_next_attempt_at: callOnConfirm ? nowIso : null,
+        callback_next_attempt_at: confirmCall ? confirmCall.at.toISOString() : null,
         callback_state: callOnConfirm ? "scheduled" : "skipped",
         // App only: the in-app state IS the guest's acknowledgement.
         ...(callOnConfirm ? {} : { consumer_confirmed_at: nowIso }),
@@ -1266,7 +1273,8 @@ function decideBooking(
           : `intent ${n}: place confirmed — the app tells the guest; no call`,
       },
       notify: "confirmed",
-      kickCallback: callOnConfirm,
+      // Deferred to the morning: the minute cron rings it when it is due.
+      kickCallback: !!confirmCall && !confirmCall.deferred,
     };
   }
   if (verdict === "counter_offer") {

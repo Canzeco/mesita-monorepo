@@ -32,11 +32,10 @@ Deno.test("verify: a test file goes to the package that owns it, never to a gues
     "apps/web-admin/src/lib/a.test.ts",
     "supabase/supabase/functions/_shared/wallet/b.test.ts",
     "supabase/supabase/tests/database/c.test.sql",
-    "prototypes/checkout/src/flow.test.ts",
     "elsewhere/d.test.ts",
   ]);
   assertEquals(r.groups.map((g) => [g.lane.tests!.cmd.join(" "), g.files.length]), [["pnpm run test", 1], ["deno test --allow-all", 1]]);
-  assertEquals(r.unchecked.map((u) => u.file), ["supabase/supabase/tests/database/c.test.sql", "prototypes/checkout/src/flow.test.ts"]);
+  assertEquals(r.unchecked.map((u) => u.file), ["supabase/supabase/tests/database/c.test.sql"]);
   assertEquals(r.unowned, ["elsewhere/d.test.ts"]);
 });
 

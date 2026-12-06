@@ -71,9 +71,8 @@ export const PROBES: ProbeSpec[] = [
     envKeys: ["APIFY_KEY"],
     run: async (keys) => {
       const key = firstKey(keys, ["APIFY_KEY"])!;
-      const res = await timedFetch(
-        `https://api.apify.com/v2/users/me?token=${encodeURIComponent(key)}`,
-      );
+      const auth = { headers: { Authorization: `Bearer ${key}` } };
+      const res = await timedFetch("https://api.apify.com/v2/users/me", auth);
 
       // /users/me proves the token, not the money. Spend lives on the usage
       // endpoint; without it a drained account reads "Healthy".
@@ -81,11 +80,7 @@ export const PROBES: ProbeSpec[] = [
       let spendUnknown = true;
       if (res.ok) {
         try {
-          const u = await timedFetch(
-            `https://api.apify.com/v2/users/me/usage/monthly?token=${
-              encodeURIComponent(key)
-            }`,
-          );
+          const u = await timedFetch("https://api.apify.com/v2/users/me/usage/monthly", auth);
           if (u.ok) {
             const b = await u.json();
             const used = num(b, "data", "totalUsageCreditsUsdBeforeVolumeDiscount") ??

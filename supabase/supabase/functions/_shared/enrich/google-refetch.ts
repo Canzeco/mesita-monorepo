@@ -11,7 +11,8 @@
 //   2. place_enrichment_run_open opens an on_reservation_failed run under the
 //      row's cooldown (24h by default), atomically, so a second wrong number
 //      inside the window does nothing;
-//   3. one Place Details call (fetchGoogleBasics, no photos);
+//   3. one Place Details call, field-masked to the phone and the status
+//      (the Pro tier; the full profile mask bills Enterprise + Atmosphere);
 //   4. Google's phone replaces the stored one unless a person pinned it, and a
 //      phone endpoint that held the old number follows it; business_state
 //      records what Google says;
@@ -23,7 +24,8 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { reportCrenupSteps, stepDone, stepFailed, type StepOutcome } from "./crenup-report.ts";
 import { activeFieldPins, readFieldPins, stripPinnedColumns, type FieldPins } from "./enrich-corrections.ts";
-import { fetchGoogleBasics } from "./enrich-google-basics.ts";
+import { internationalPhone } from "./enrich-google-basics-normalizers.ts";
+import { googleFetch } from "../integrations/google/google-fetch.ts";
 import { googlePlacesKeyOrNull } from "../integrations/google/google-places.ts";
 import { closeEnrichmentRun, openEnrichmentRun } from "./enrich-runs.ts";
 import type { SubprocessKey } from "./enrich-triggers.ts";
@@ -101,6 +103,37 @@ export function refetchOutcome(input: {
   );
 }
 
+/** What the refetch reads and nothing more: Places (New) bills by the mask. */
+export const REFETCH_FIELD_MASK = "internationalPhoneNumber,nationalPhoneNumber,businessStatus";
+
+/** One masked Place Details call: Google's phone and business status. A bare
+ *  national number is dropped (no country is known here, and a phone must
+ *  carry its country code). */
+export async function fetchPhoneAndStatus(
+  googlePlaceId: string,
+  apiKey: string,
+): Promise<{ ok: true; phone: string | null; businessStatus: string | null } | { ok: false; error: string }> {
+  try {
+    const res = await googleFetch(
+      `https://places.googleapis.com/v1/places/${encodeURIComponent(googlePlaceId)}?languageCode=es-MX&regionCode=MX`,
+      { apiKey, fieldMask: REFETCH_FIELD_MASK },
+    );
+    if (!res.ok) return { ok: false, error: `Google rejected the request (${res.status})` };
+    const body = (await res.json()) as {
+      internationalPhoneNumber?: string;
+      nationalPhoneNumber?: string;
+      businessStatus?: string;
+    };
+    return {
+      ok: true,
+      phone: internationalPhone(body, null),
+      businessStatus: body.businessStatus?.trim().toUpperCase() || null,
+    };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Google did not respond" };
+  }
+}
+
 export type RefetchResult =
   | { ran: false; reason: "no_google_id" | "enriching" | "cooldown" | "already_open" | "no_key" | "error"; error?: string }
   | { ran: true; phoneChanged: boolean };
@@ -147,7 +180,7 @@ export async function refetchGoogleAfterWrongNumber(
   if (!opened.ok) return { ran: false, reason: "error", error: opened.error };
   if (opened.blocked) return { ran: false, reason: opened.blocked };
 
-  const google = await fetchGoogleBasics(googlePlaceId, key, { maxPhotos: 0 });
+  const google = await fetchPhoneAndStatus(googlePlaceId, key);
   if (!google.ok) {
     await reportCrenupSteps(admin, placeId, {
       details: stepFailed(`Google refetch after a wrong number failed: ${google.error}`, { via: "refetch" }),
@@ -159,7 +192,7 @@ export async function refetchGoogleAfterWrongNumber(
   const pins = activeFieldPins(readFieldPins(place.enrichment_sources));
   const planned = refetchPatch({
     row: place as RefetchRow,
-    googlePhone: google.basics.phone,
+    googlePhone: google.phone,
     businessStatus: google.businessStatus,
     now: new Date().toISOString(),
     pins,
@@ -183,7 +216,7 @@ export async function refetchGoogleAfterWrongNumber(
       businessStatus: google.businessStatus,
       phoneChanged: planned.phoneChanged,
       pinned: planned.pinned,
-      googleHasPhone: !!google.basics.phone,
+      googleHasPhone: !!google.phone,
     }),
   });
   await closeEnrichmentRun(admin, opened.runId, "succeeded", {

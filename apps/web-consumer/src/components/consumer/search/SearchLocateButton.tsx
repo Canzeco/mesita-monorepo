@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { LocateFixed } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -33,15 +33,22 @@ export function SearchLocateButton({
   onClick: () => void;
 }) {
   const blocked = error !== null && !located && !locating;
+  // The refusal is toasted only after a tap of this button: the error is
+  // held app-wide, so a Search that mounts with one already set stays quiet.
+  const tapped = useRef(false);
   useEffect(() => {
-    if (!blocked || !error) return;
+    if (!blocked || !error || !tapped.current) return;
+    tapped.current = false;
     toast(LOCATION_HELP[error], { tone: "error" });
   }, [blocked, error]);
 
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={() => {
+        tapped.current = true;
+        onClick();
+      }}
       disabled={locating}
       data-active={located ? "true" : undefined}
       aria-busy={locating || undefined}

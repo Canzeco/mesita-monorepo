@@ -35,18 +35,14 @@ on:
   push:
     branches: [main]
     paths:
-      - "**/*.md"
-      - "**/*.MD"
-      - "**/*.mdx"
-      - "**/*.mdc"
-      - "**/*.icns"
-      - "**/*.ICNS"
-      - "**/*.jxl"
-      - "**/*.JXL"
-      - "**/*.heif"
-      - "**/*.HEIF"
-      - "**/*.heic"
-      - "**/*.HEIC"
+      - "**/*.[mM][dD]"
+      - "**/*.[mM][dD][xX]"
+      - "**/*.[mM][dD][cC]"
+      - "**/*.[mM][aA][rR][kK][dD][oO][wW][nN]"
+      - "**/*.[iI][cC][nN][sS]"
+      - "**/*.[jJ][xX][lL]"
+      - "**/*.[hH][eE][iI][fF]"
+      - "**/*.[hH][eE][iI][cC]"
       - "scripts/**"
       - "assets/i18n/**"
       - "apps/*/src/**"
@@ -82,18 +78,14 @@ jobs:
         with:
           filters: |
             rules:
-              - '**/*.md'
-              - '**/*.MD'
-              - '**/*.mdx'
-              - '**/*.mdc'
-              - '**/*.icns'
-              - '**/*.ICNS'
-              - '**/*.jxl'
-              - '**/*.JXL'
-              - '**/*.heif'
-              - '**/*.HEIF'
-              - '**/*.heic'
-              - '**/*.HEIC'
+              - '**/*.[mM][dD]'
+              - '**/*.[mM][dD][xX]'
+              - '**/*.[mM][dD][cC]'
+              - '**/*.[mM][aA][rR][kK][dD][oO][wW][nN]'
+              - '**/*.[iI][cC][nN][sS]'
+              - '**/*.[jJ][xX][lL]'
+              - '**/*.[hH][eE][iI][fF]'
+              - '**/*.[hH][eE][iI][cC]'
               - 'scripts/**'
               - 'assets/i18n/**'
               - 'apps/*/src/**'

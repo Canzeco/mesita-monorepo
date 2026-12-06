@@ -155,6 +155,9 @@ select ok(
 delete from realtime.messages
  where topic in ('user:00000000-0000-4000-8000-0000000a5803', 'user:00000000-0000-4000-8000-0000000b5803');
 
+-- Out of the gift dispute window (MESITA-6195): a fresh purchase cannot be gifted.
+update public.wallet_purchases set paid_at = now() - interval '200 days'
+ where consumer_id = '00000000-0000-4000-8000-0000000a5803' and status = 'paid';
 do $$ begin
   perform wallet_send_credit('00000000-0000-4000-8000-0000000a5803', '00000000-0000-4000-8000-000000015803', 5000, 'MXN', false,
                              '00000000-0000-4000-8000-00000000a803', repeat('c', 64));

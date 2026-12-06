@@ -4,40 +4,14 @@ import type { ComponentType } from "react";
 import { SquareArrowOutUpRight } from "lucide-react";
 
 import type { PlaceActions } from "../../actions";
-import type { PlaceDetail } from "../../place-detail";
 import { cn } from "../../lib/cn";
-import {
-  PLACE_BUTTON_CLASS,
-  PLACE_BUTTON_ICON_CLASS,
-  PLACE_OUTLINE_CHIP_CLASS,
-} from "../../lib/ui";
-
-
-export function TagChips({ tags }: { tags: PlaceDetail["tags"] }) {
-  // Render nothing when the place has no tags. Otherwise a flat, wrapping
-  // cluster in the incoming sort_order (the adapter preserves the EF order).
-  // OUTLINED, ACHROMATIC (MESITA-2636): the header facts' box, one style for
-  // every tag. The per-facet tints and dots broke the consumer's
-  // black-and-white rule (Docs › Design §D).
-  if (tags.length === 0) return null;
-  return (
-    <div className="flex flex-wrap gap-2">
-      {tags.map((t) => (
-        <span key={t.slug} className={PLACE_OUTLINE_CHIP_CLASS}>
-          {t.label}
-        </span>
-      ))}
-    </div>
-  );
-}
+import { PLACE_BUTTON_CLASS, PLACE_BUTTON_ICON_CLASS } from "../../lib/ui";
 
 export type ChannelChip = {
   key: string;
   label: string;
   Icon: ComponentType<{ className?: string; strokeWidth?: number }>;
   logo?: string;
-  logoWide?: boolean;
-  logoOnly?: boolean;
   url: string;
   /** The brand's colour for the mark alone (MESITA-3340); the chip stays
    *  grey. Ink without one. */
@@ -59,15 +33,10 @@ export function ChannelChips({
 }) {
   return (
     <div className="grid grid-cols-2 gap-2">
-      {chips.map(({ key, label, Icon, logo, logoWide, logoOnly, url, mark, logoAsIs }) => {
+      {chips.map(({ key, label, Icon, logo, url, mark, logoAsIs }) => {
         // decision: trailing SquareArrowOutUpRight on web destinations so
         // chips read as "leaves the app" — skip tel: (Phone opens dialer).
         const leavesApp = !url.startsWith("tel:");
-        const ariaLabel = logoOnly
-          ? leavesApp
-            ? `${label} (opens externally)`
-            : label
-          : undefined;
         // EVERY LINK IS THE GREY CHIP, ONLY ITS MARK IN THE BRAND'S COLOUR
         // (Pato, MESITA-3340: "keep discrete gray buttons, but logos with
         // colors"; MESITA-3320's tints and MESITA-3333's solid fills are
@@ -104,12 +73,12 @@ export function ChannelChips({
                 src={logo}
                 alt=""
                 aria-hidden
-                className={logoWide ? "h-4 w-auto" : PLACE_BUTTON_ICON_CLASS}
+                className={PLACE_BUTTON_ICON_CLASS}
               />
             ) : (
               <Icon className={cn(PLACE_BUTTON_ICON_CLASS, mark)} />
             )}
-            {!logoOnly && <span className="truncate">{label}</span>}
+            <span className="truncate">{label}</span>
             {leavesApp && (
               <SquareArrowOutUpRight
                 className="h-3 w-3 opacity-55"
@@ -125,7 +94,6 @@ export function ChannelChips({
               key={key}
               aria-disabled="true"
               tabIndex={-1}
-              aria-label={ariaLabel}
               className={className}
             >
               {body}
@@ -136,7 +104,7 @@ export function ChannelChips({
         // no scripted hop, so the tap opens the phone's dialer.
         if (!leavesApp) {
           return (
-            <a key={key} href={url} aria-label={ariaLabel} className={className}>
+            <a key={key} href={url} className={className}>
               {body}
             </a>
           );
@@ -147,7 +115,7 @@ export function ChannelChips({
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={ariaLabel}
+           
             className={className}
             onClick={(event) => {
               if (

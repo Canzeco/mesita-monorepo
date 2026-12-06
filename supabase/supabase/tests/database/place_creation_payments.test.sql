@@ -119,7 +119,7 @@ select is(
   'place_create_open is one function, no overload'
 );
 select ok(
-  (select prosecdef and proconfig @> array['search_path=public']
+  (select prosecdef and proconfig @> array['search_path=pg_catalog, public, pg_temp']
      from pg_proc where oid = 'public.place_create_open(uuid, text, text, integer, boolean, integer, smallint, integer, integer, text, integer, integer)'::regprocedure),
   'place_create_open is security definer with a pinned search_path'
 );
