@@ -6,7 +6,7 @@
 // exactly as consumer-phone-signin does.
 //
 // Body: {}
-// Response: { ok: true, email, phone, isSuperAdmin, hasAccount,
+// Response: { ok: true, email, phone, isSuperAdmin,
 //             places: [{ place_id, name, photo, state, role, method, expires_at, decision_note,
 //                        onboarding: { ever_approved_line } }],
 //             flags: { <flag>: boolean } }
@@ -50,7 +50,6 @@ serveJson("business-identity-get", async (req) => {
     email: user.email,
     phone: user.phone,
     isSuperAdmin,
-    hasAccount: consumer.consumerId !== null,
     places,
     flags,
   });

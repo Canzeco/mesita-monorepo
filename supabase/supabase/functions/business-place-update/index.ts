@@ -9,7 +9,9 @@
 // Response: { ok: true, place, familyStored }
 //
 // A save that changes the Instagram or Facebook link runs Update Reviews in
-// the background (MESITA-3161).
+// the background (MESITA-3161), at most once per place in ten minutes
+// (source_sync.lastSyncedAt, which every Update Reviews run writes), and not
+// at all when the row before the save could not be read.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
@@ -21,6 +23,15 @@ import type { UpdateBody } from "../_shared/places/place-update.ts";
 import { runInBackground } from "../_shared/core/background.ts";
 import { runReviewsUpdate } from "../_shared/places/reviews-update.ts";
 import { readPlaces } from "../_shared/places/place-read.ts";
+
+/** A place synced less than this long ago is not synced again by a link save. */
+const REVIEWS_COOLDOWN_MS = 10 * 60 * 1000;
+
+function syncedRecently(sourceSync: unknown, now = Date.now()): boolean {
+  if (!sourceSync || typeof sourceSync !== "object") return false;
+  const at = Date.parse(String((sourceSync as Record<string, unknown>).lastSyncedAt ?? ""));
+  return Number.isFinite(at) && now - at < REVIEWS_COOLDOWN_MS;
+}
 
 serveJson("business-place-update", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -40,9 +51,10 @@ serveJson("business-place-update", async (req) => {
   // link"), after the save answers. Compared with the row before the save.
   const body = bodyRes.body;
   const linkTouched = "instagram_url" in body || "facebook_url" in body;
-  const { data: before } = linkTouched
-    ? await readPlaces(admin, "instagram_url, facebook_url", { raw: true }).eq("id", placeId).maybeSingle()
-    : { data: null };
+  const { data: before, error: beforeError } = linkTouched
+    ? await readPlaces(admin, "instagram_url, facebook_url, source_sync", { raw: true }).eq("id", placeId).maybeSingle()
+    : { data: null, error: null };
+  if (beforeError) console.error(`[business-place-update] link pre-read failed, no Update Reviews: ${beforeError.message}`);
 
   const res = await applyPlaceUpdate(admin, body, {
     actor: access.role === "superadmin" ? "admin" : "owner",
@@ -51,7 +63,7 @@ serveJson("business-place-update", async (req) => {
   });
 
   const norm = (v: unknown) => (typeof v === "string" ? v.trim() : "") || null;
-  const changed = linkTouched && res.ok && (
+  const changed = linkTouched && !beforeError && res.ok && !syncedRecently(before?.source_sync) && (
     ("instagram_url" in body && norm(body.instagram_url) !== norm(before?.instagram_url)) ||
     ("facebook_url" in body && norm(body.facebook_url) !== norm(before?.facebook_url))
   );

@@ -2,6 +2,7 @@ import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SolutionList } from "@/components/landing/solution-list";
 import { GUEST_SOLUTIONS } from "@/components/landing/solutions";
+import { numberWord } from "@/lib/number-word";
 import { CONSUMER_URL } from "@/components/landing/urls";
 
 // 🦚 Main § 3, Consumer Solutions (MESITA-4994).
@@ -17,7 +18,8 @@ function Guests() {
             Find a place, book a table, pay ahead, give credit.
           </h2>
           <p className="text-muted-foreground text-base leading-relaxed">
-            Four things a guest gets from Mesita, all in one app.
+            {numberWord(GUEST_SOLUTIONS.length)} things a guest gets from
+            Mesita, all in one app.
           </p>
           <Button
             asChild

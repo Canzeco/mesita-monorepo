@@ -11,8 +11,10 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
 import { grantSuperAdmin } from "../_shared/core/auth-super-admin.ts";
+import { nonBlank, optString } from "../_shared/core/input.ts";
+import { recordAdminOperatorEvent } from "../_shared/places/admin-operator-events.ts";
 
-type Body = { email?: string; note?: string };
+type Body = { email?: unknown; note?: unknown };
 
 // Pragmatic email shape check — the same lenient pattern used elsewhere.
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -25,16 +27,24 @@ serveJson("admin-admin-grant", async (req) => {
   const bodyRes = await readJson<Body>(req);
   if (!bodyRes.ok) return bodyRes.response;
 
-  const email = (bodyRes.body.email ?? "").trim().toLowerCase();
+  const email = (nonBlank(bodyRes.body.email) ?? "").toLowerCase();
   if (!EMAIL_RE.test(email)) {
     return json({ ok: false, error: "A valid email is required" }, 400);
   }
-  const note = (bodyRes.body.note ?? "").trim().slice(0, 280) || null;
+  const note = optString(bodyRes.body.note, 280);
 
   const { data, error } = await grantSuperAdmin(admin, { email, note, added_by: user.id });
   if (error) {
     return json({ ok: false, error: `grant_failed: ${error.message}` }, 500);
   }
+
+  await recordAdminOperatorEvent(admin, {
+    verb: "update",
+    outcome: "succeeded",
+    actorUserId: user.id,
+    source: "admin-admin-grant",
+    detail: { action: "admin_grant", kind: "admin_grant", email },
+  });
 
   return json({ ok: true, admin: data });
 });

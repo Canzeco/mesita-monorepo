@@ -343,7 +343,6 @@ const SWALLOWED_TODAY = [
   "_shared/reservations/reservation-places.ts",
   "_shared/places/save-place.ts",
   "_shared/reservations/place-lane.ts",
-  "agent-reservation-get/index.ts",
   "_shared/reservations/call-launch.ts",
 ];
 

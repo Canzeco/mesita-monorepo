@@ -197,17 +197,12 @@
       "askSupportShort": "Ask Mesita support to use it"
     },
     "buyRefusal": {
-      "sign_in": "Sign in to buy a voucher.",
       "no_account": "This place isn't taking payments yet.",
       "currency_mismatch": "This place can't sell vouchers in its currency yet.",
       "paused": "Voucher sales are paused for a moment. Try again later.",
       "not_available": "This place doesn't sell that voucher.",
-      "not_yet": "This voucher isn't on sale yet.",
-      "needs_card_payments": "This voucher arrives with card payments.",
       "welcome_used": "You already had your Welcome voucher here.",
-      "welcome_first": "Your first one here is the Welcome voucher.",
       "price_changed": "Prices here changed. Check the new amounts.",
-      "needs_visit": "One per visit. Pay a bill here by card to buy another.",
       "voucher_retired": "This voucher isn't sold any more.",
       "below_minimum": "This amount is below the card minimum.",
       "place_cap": "This place can't take more credit for now. Try again later.",
@@ -267,7 +262,6 @@
       "bankDeclined": "Your bank didn't approve the payment."
     },
     "wallet": {
-      "cardsFailed": "Couldn't load your saved cards",
       "creditsFailed": "Couldn't load your credits",
       "creditFailed": "Couldn't load your credit",
       "walletFailed": "Couldn't load your Wallet",
@@ -771,7 +765,7 @@
     "areaFailed": "Couldn't load places in this area.",
     "notInSnapshot": "Couldn't open this place. Try again in a moment.",
     "locationFailed": "Couldn't open that location right now.",
-    "liveMapSoon": "Live map coming soon",
+    "liveMapSoon": "The map isn't available right now",
     "askAiSoon": "We're adding Ask AI in the next version of Mesita.",
     "results": {
       "signInTitle": "Sign in to search by name",
@@ -934,7 +928,6 @@
       "started": "Started",
       "cashback": "{{amount}} cashback",
       "backToCard": "Back to your card",
-      "paidCash": "Paid in cash",
       "pending": "pending",
       "bonusAmount": "{{amount}} bonus",
       "bonusWhen": "Bonus {{when}}",

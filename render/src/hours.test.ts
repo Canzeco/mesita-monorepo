@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { closesAtFromHours, weeklyHoursFromPeriods } from "./hours.ts";
+import { closesAtFromPeriods, weeklyHoursFromPeriods } from "./hours.ts";
 
 test("a weekday period becomes that day's open and close", () => {
   assert.deepEqual(
@@ -15,7 +15,10 @@ test("one midnight open with no close means every day", () => {
   assert.equal(hours?.saturday?.[0].open, "00:00");
 });
 
-test("a closing line becomes closes_at", () => {
-  assert.equal(closesAtFromHours(["Monday: 9:00 AM – 6:30 PM"]), "18:30");
-  assert.equal(closesAtFromHours([]), null);
+test("closes_at is today's closing time in the place's zone, p.m. kept", () => {
+  const monday = { open: { day: 1, hour: 9, minute: 0 }, close: { day: 1, hour: 18, minute: 30 } };
+  const mondayNight = new Date("2026-12-08T03:00:00Z");
+  assert.equal(closesAtFromPeriods([monday], "America/Mexico_City", mondayNight), "18:30");
+  assert.equal(closesAtFromPeriods([monday], "Asia/Tokyo", mondayNight), null);
+  assert.equal(closesAtFromPeriods([], "America/Mexico_City", mondayNight), null);
 });

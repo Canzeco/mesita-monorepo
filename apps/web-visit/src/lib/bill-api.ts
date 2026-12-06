@@ -1,5 +1,6 @@
 // Waiter-led pay (MESITA-4823), the waiter's calls. Every rule and peso is
-// the server's; nothing here names the guest.
+// the server's. The waiter sees the guest's first name and photo, never the
+// balance.
 
 import { WAITER_CANCEL_NOTE_MAX, type WaiterCancelReason } from "@mesita/place-profile/lib/ticket-catalog";
 import { post } from "./visit-api";
@@ -113,15 +114,17 @@ export function keepBillStaff(billId: string, staff: Staff | null) {
 }
 
 // What is typed and not sent yet, in this tab: a reload loses nothing (MESITA-4916).
+/** `pct` is the percent chip the tip was picked with; absent = typed (MESITA-6134). */
+export type BillDraft = { bill: number; tip: number; pct?: number | null };
 const draftOf = (billId: string) => `mesita.bill-draft.${billId}`;
-export function readBillDraft(billId: string): { bill: number; tip: number } | undefined {
+export function readBillDraft(billId: string): BillDraft | undefined {
   try {
-    return (JSON.parse(sessionStorage.getItem(draftOf(billId)) ?? "null") as { bill: number; tip: number } | null) ?? undefined;
+    return (JSON.parse(sessionStorage.getItem(draftOf(billId)) ?? "null") as BillDraft | null) ?? undefined;
   } catch {
     return undefined;
   }
 }
-export function keepBillDraft(billId: string, draft: { bill: number; tip: number } | null) {
+export function keepBillDraft(billId: string, draft: BillDraft | null) {
   try {
     if (draft) sessionStorage.setItem(draftOf(billId), JSON.stringify(draft));
     else sessionStorage.removeItem(draftOf(billId));

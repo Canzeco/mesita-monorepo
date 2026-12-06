@@ -7,6 +7,7 @@
 // describe keeps the order too. A photo the description judges black is removed
 // before the rank (MESITA-5479).
 
+import { deadline } from "./timeout.ts";
 import { APIFY_USD, charge, openaiUsd } from "./cost.ts";
 import { openaiParams } from "./openai-params.ts";
 
@@ -242,7 +243,14 @@ async function describePhotos(
   urls: string[],
   knobs: ImageKnobs,
 ): Promise<string[] | null> {
-  const descriptions = await Promise.all(urls.map((url) => describeOne(fetchImpl, apiKey, url, knobs)));
+  // One line per run, not one per photo: the first failure says why.
+  let logged = false;
+  const failed = (why: string) => {
+    if (logged) return;
+    logged = true;
+    console.error(`[images] vision call failed: ${why.slice(0, 200)}`);
+  };
+  const descriptions = await Promise.all(urls.map((url) => describeOne(fetchImpl, apiKey, url, knobs, failed)));
   return descriptions.every((line) => !line) ? null : descriptions;
 }
 
@@ -251,6 +259,7 @@ async function describeOne(
   apiKey: string,
   url: string,
   knobs: ImageKnobs,
+  failed: (why: string) => void = () => {},
 ): Promise<string> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 25000);
@@ -271,11 +280,16 @@ async function describeOne(
       }),
       signal: ctrl.signal,
     });
-    if (!res.ok) return "";
+    if (!res.ok) {
+      const text = (await res.text().catch(() => "")).replace(/\s+/g, " ").trim();
+      failed(`${res.status} ${text.slice(0, 200)}`);
+      return "";
+    }
     const body = await res.json() as ChatBody;
     charge("openai", openaiUsd(knobs.visionModel, body.usage), `vision ${knobs.visionModel}`);
     return (body.choices?.[0]?.message?.content ?? "").trim();
-  } catch {
+  } catch (err) {
+    failed(err instanceof Error ? err.message : String(err));
     return "";
   } finally {
     clearTimeout(timer);
@@ -304,6 +318,7 @@ async function rankPhotos(
       }],
       response_format: { type: "json_object" },
     }),
+    signal: deadline(),
   });
   if (!res.ok) return null;
   const body = await res.json() as ChatBody;

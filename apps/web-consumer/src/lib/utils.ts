@@ -96,18 +96,19 @@ export function formatKm(km: number): string {
   return `${km < 10 ? km.toFixed(1) : Math.round(km).toString()} km`;
 }
 
-/** Place-detail distance chip: null/≤0 means "couldn't calculate" → "- km". */
-export function formatDistanceKm(km: number | null | undefined): string {
-  if (km == null || km <= 0) return "- km";
-  return `${km} km`;
-}
-
-/** Compact count for chips: 1.2K / 12K / 1.5M. When `exact`, keep mid-range
- *  counts as locale integers (e.g. review totals as "1,891"). */
+/** Compact count for chips: 1.2K / 12K / 1.5M, a trailing ".0" dropped. A
+ *  value that rounds up to 1000 moves to the next unit (999,950 → "1M", never
+ *  "1000K"). When `exact`, keep mid-range counts as locale integers (e.g.
+ *  review totals as "1,891"). The place card and the link preview both read
+ *  this one formatter. */
 export function formatCompactCount(n: number, exact = false): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  const trim = (v: string) => v.replace(/\.0$/, "");
+  if (n >= 1_000_000) return `${trim((n / 1_000_000).toFixed(1))}M`;
   if (exact && n >= 1000) return n.toLocaleString("en-US");
-  if (n >= 1_000) return `${(n / 1_000).toFixed(n >= 10_000 ? 0 : 1)}K`;
+  if (n >= 1_000) {
+    const k = trim((n / 1_000).toFixed(n >= 10_000 ? 0 : 1));
+    return Number(k) >= 1000 ? "1M" : `${k}K`;
+  }
   return n.toString();
 }
 

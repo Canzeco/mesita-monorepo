@@ -116,14 +116,44 @@ async function checkStorageOnlyAllowed(admin: SupabaseClient): Promise<StorageOn
   };
 }
 
-export async function resetDatabase(admin: SupabaseClient, input: { storageOnly: boolean }): Promise<Response> {
+export type ResetActor = { id: string; email: string };
+
+/** MESITA-6173: the trail of who ran a reset. Best effort, like the operator
+ *  ledger: a failed insert is logged and never undoes or hides the wipe. */
+async function recordResetHistory(
+  admin: SupabaseClient,
+  actor: ResetActor,
+  storageOnly: boolean,
+  result: Record<string, unknown>,
+): Promise<void> {
+  try {
+    const { error } = await admin.from("admin_reset_history").insert({
+      actor_user_id: actor.id,
+      actor_email: actor.email,
+      storage_only: storageOnly,
+      result,
+    });
+    if (error) console.error("[admin-database-reset] history insert:", error.message);
+  } catch (err) {
+    console.error("[admin-database-reset] history insert threw:", err instanceof Error ? err.message : err);
+  }
+}
+
+export async function resetDatabase(
+  admin: SupabaseClient,
+  input: { storageOnly: boolean; actor: ResetActor },
+): Promise<Response> {
+  const { actor, storageOnly } = input;
+  console.log(`[admin-database-reset] actor=${actor.id} email=${actor.email} storageOnly=${storageOnly}`);
   let result: Record<string, unknown> = {};
-  if (input.storageOnly) {
+  const outcome = (o: string) => console.log(`[admin-database-reset] actor=${actor.id} email=${actor.email} storageOnly=${storageOnly} outcome=${o}`);
+  if (storageOnly) {
     // --- A continuation: files only, and only after a finished wipe. ---
     // Never re-runs the wipe (that would delete anything the operator created
     // since), but never purges files that live rows still use either.
     const check = await checkStorageOnlyAllowed(admin);
     if (!check.ok) {
+      outcome(check.status === 500 ? "check_failed" : "refused");
       if (check.status === 500) return json({ ok: false, error: check.error }, 500);
       return json({
         ok: false,
@@ -136,6 +166,7 @@ export async function resetDatabase(admin: SupabaseClient, input: { storageOnly:
     // --- Delegate the DB wipe to the locked-down SQL function. ---
     const { data, error } = await admin.rpc("admin_reset_database");
     if (error) {
+      outcome("failed");
       return json({ ok: false, error: `reset_failed: ${error.message}` }, 500);
     }
     result = (data ?? {}) as Record<string, unknown>;
@@ -143,6 +174,7 @@ export async function resetDatabase(admin: SupabaseClient, input: { storageOnly:
     // money is open or a Stripe row is live. Nothing was wiped, so the
     // storage purge must not run either: the files still belong to rows.
     if (result.ok === false) {
+      outcome("refused");
       return json({
         ok: false,
         code: "reset_refused",
@@ -158,14 +190,22 @@ export async function resetDatabase(admin: SupabaseClient, input: { storageOnly:
     console.error("[admin-database-reset] storage_purge:", purge.error);
   }
 
-  return json({
-    ok: true,
-    result: {
-      ...result,
-      purged_storage_objects: purge.purged,
-      remaining_storage_objects: purge.remaining,
-      storage_done: purge.done,
-      storage_purge_error: purge.error,
-    },
+  const final = {
+    ...result,
+    purged_storage_objects: purge.purged,
+    remaining_storage_objects: purge.remaining,
+    storage_done: purge.done,
+    storage_purge_error: purge.error,
+  };
+  console.log(
+    `[admin-database-reset] actor=${actor.id} email=${actor.email} storageOnly=${storageOnly} outcome=ok storage_done=${purge.done} purged=${purge.purged}`,
+  );
+  await recordResetHistory(admin, actor, storageOnly, {
+    wiped: !storageOnly,
+    purged_storage_objects: purge.purged,
+    remaining_storage_objects: purge.remaining,
+    storage_done: purge.done,
+    storage_purge_error: purge.error,
   });
+  return json({ ok: true, result: final });
 }

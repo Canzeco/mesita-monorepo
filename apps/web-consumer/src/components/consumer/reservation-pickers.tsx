@@ -1,14 +1,4 @@
-import {
-  CalendarClock,
-  CalendarDays,
-  ChevronLeft,
-  CircleCheck,
-  FlaskConical,
-  Minus,
-  Plus,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
+import { CalendarDays, ChevronLeft, Minus, Plus } from "lucide-react";
 import { Panel } from "@/components/shared/Panel";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
@@ -185,7 +175,7 @@ export function ReservationDatePicker({
           </span>
         ))}
       </div>
-      <div role="radiogroup" aria-label={t("bookings.reserve.date")} className="grid grid-cols-7 gap-1.5">
+      <div role="group" aria-label={t("bookings.reserve.date")} className="grid grid-cols-7 gap-1.5">
         {options.map((d, i) => {
           const active = d.iso === value;
           // The first of a month says the month over its number.
@@ -194,8 +184,7 @@ export function ReservationDatePicker({
             <button
               key={d.iso}
               type="button"
-              role="radio"
-              aria-checked={active}
+              aria-pressed={active}
               aria-label={`${d.weekday} ${d.day} ${d.month}${d.disabled ? ", no times" : ""}`}
               onClick={() => onChange(d.iso)}
               disabled={d.disabled}
@@ -224,9 +213,8 @@ export function ReservationDatePicker({
  * Time — every time still ahead of the place's clock in ONE grid, four 48px
  * chips a row (Pato, 2026-12-01, MESITA-5378: "don't separate hours in lunch
  * and dinner"; MESITA-4671 D2's Lunch and Dinner groups are gone, back to
- * MESITA-4183's one grid). After-midnight times go last: 01:30 belongs to
- * this date but reads as tonight, so it never leads the grid (MESITA-4166).
- * Only times inside the place's hours are listed (MESITA-3951).
+ * MESITA-4183's one grid). No table opens before 06:00, so every time is one
+ * of the day's own (MESITA-4185). Only times inside the place's hours are listed (MESITA-3951).
  */
 export function ReservationTimePicker({
   value,
@@ -249,25 +237,21 @@ export function ReservationTimePicker({
   const ahead = buildSlots(date ?? "", hours).filter(
     (slot) => !(date && isSlotPast(date, slot.time, tz)),
   );
-  const slots = [
-    ...ahead.filter((s) => !s.afterMidnight),
-    ...ahead.filter((s) => s.afterMidnight),
-  ];
+  const slots = ahead;
   return (
     <ReservationSection title={t("bookings.reserve.time")}>
       {slots.length === 0 ? (
         <p className="text-muted-foreground text-base">{t("bookings.reserve.noTimes")}</p>
       ) : (
-        <div role="radiogroup" aria-label={t("bookings.reserve.time")} className="grid grid-cols-4 gap-2">
+        <div role="group" aria-label={t("bookings.reserve.time")} className="grid grid-cols-4 gap-2">
           {slots.map((slot) => {
             const active = slot.time === value;
             return (
               <button
                 key={slot.time}
                 type="button"
-                role="radio"
-                aria-checked={active}
-                aria-label={slot.afterMidnight ? `${slot.time}, after midnight` : slot.time}
+                aria-pressed={active}
+                aria-label={slot.time}
                 onClick={() => onChange(slot.time)}
                 className={cn(CHOICE, "h-12", active ? CHOICE_ON : CHOICE_OFF)}
               >
@@ -422,15 +406,14 @@ export function ReservationWindowPicker({
   return (
     <div className="border-border mt-4 border-t pt-4">
       <p className="mb-2 text-base font-semibold">{t("bookings.reserve.howFlexible")}</p>
-      <div role="radiogroup" aria-label={t("bookings.reserve.howFlexible")} className="grid grid-cols-3 gap-2">
+      <div role="group" aria-label={t("bookings.reserve.howFlexible")} className="grid grid-cols-3 gap-2">
         {options.map((o) => {
           const active = o.value === value;
           return (
             <button
               key={o.value}
               type="button"
-              role="radio"
-              aria-checked={active}
+              aria-pressed={active}
               onClick={() => onChange(o.value)}
               // One selection look on the Reserve page (MESITA-4671 D6).
               className={cn(CHOICE, "h-12", active ? CHOICE_ON : CHOICE_OFF)}
@@ -479,15 +462,14 @@ function NotifyRow({
   return (
     <div>
       <p className="mb-2 text-base font-semibold">{label}</p>
-      <div role="radiogroup" aria-label={label} className="grid grid-cols-2 gap-2">
+      <div role="group" aria-label={label} className="grid grid-cols-2 gap-2">
         {options.map((o) => {
           const active = o.value === value;
           return (
             <button
               key={o.value}
               type="button"
-              role="radio"
-              aria-checked={active}
+              aria-pressed={active}
               onClick={() => onChange(o.value)}
               className={cn(CHOICE, "h-12 px-2", active ? CHOICE_ON : CHOICE_OFF)}
             >
@@ -533,7 +515,7 @@ export function ReservationUpdatesPicker({
 // kinda like the Pay view … make it not scrollable but in steps", then over
 // five: "less fucking steps", then over two: "3 STEPS, NOT 2 STEPS", then
 // (MESITA-4183) "Time · Details · Preview". The bar is Pay's StepNav
-// (pay-flow.tsx) in look: ‹ "Time · 1 of 3" › with the step's icon, thin
+// (pay-flow.tsx) in look: ‹ "Time · 1 of 3" › thin
 // segments, done and current ink.
 
 // MESITA-4259: When · Party · You (Pato: "first page … date and hour and
@@ -543,14 +525,14 @@ export function ReservationUpdatesPicker({
 // a live table here comes first, as Your table.
 export type ReserveStep = "table" | "when" | "party" | "you" | "test";
 
-export const STEP_META: Record<ReserveStep, { name: string; icon: LucideIcon }> = {
-  table: { name: "Your table", icon: CalendarClock },
-  when: { name: "When", icon: CalendarDays },
+export const STEP_META: Record<ReserveStep, { name: string }> = {
+  table: { name: "Your table" },
+  when: { name: "When" },
   // Plain names that match the boxes on screen (MESITA-5311 D7).
-  party: { name: "People", icon: Users },
-  you: { name: "Details", icon: CircleCheck },
+  party: { name: "People" },
+  you: { name: "Details" },
   // MESITA-5000: only while the agent dials a test number or the guest.
-  test: { name: "Test", icon: FlaskConical },
+  test: { name: "Test" },
 };
 
 /**

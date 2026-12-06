@@ -19,6 +19,7 @@ import { closedListingPatch, contentStateAfterStop, enrichmentStop } from "./sto
 import { enrichStepOutcomes } from "./steps.ts";
 import { readRunCost, recordRunCost } from "./run-cost.ts";
 import { readPlaces } from "../places/place-read.ts";
+import { embedStoredPresentation } from "../places/place-embeddings.ts";
 
 export async function writeEnrichment(
   ctx: { env: { url: string }; admin: SupabaseClient },
@@ -199,11 +200,19 @@ export async function writeEnrichment(
   if (filled.mesitaName && !owned.includes("name")) {
     await applyInferredPlaceName(admin, commit.placeId, filled.mesitaName);
   }
+  // Last, so the vector reads the profile as it is stored (MESITA-6149).
+  const embedded = await embedStoredPresentation(
+    admin,
+    commit.placeId,
+    Deno.env.get("OPENAI_KEY")?.trim(),
+    "internal-enricher-place-write",
+  );
   await reportCrenupSteps(
     admin,
     commit.placeId,
     enrichStepOutcomes({
       written: patch,
+      embedded: embedded !== null,
       steps: commit.steps,
       gallery: { sent: gallery.length, stored: stored.length },
     }),

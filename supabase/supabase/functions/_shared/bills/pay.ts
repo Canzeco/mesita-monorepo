@@ -145,14 +145,15 @@ export async function readProof(
 }
 
 /** Stamps the proof seen once and answers the stamp, whether this tap or an
- *  earlier one set it; null when no paid payment carries the token. The
+ *  earlier one set it; `already` is true when an earlier tap set it (a second
+ *  waiter's tap, MESITA-6144); null when no paid payment carries the token. The
  *  update only ever moves the stamp from null to a time, so reading it back
  *  after a no-op update is stable. */
 export async function markProofSeen(
   admin: SupabaseClient,
   token: string,
   nowIso: string,
-): Promise<{ ok: true; seenAt: string | null; paymentId: string | null } | { ok: false; error: string }> {
+): Promise<{ ok: true; seenAt: string | null; paymentId: string | null; already: boolean } | { ok: false; error: string }> {
   const { data: stamped, error: updErr } = await admin
     .from("wallet_payments")
     .update({ proof_seen_at: nowIso })
@@ -162,7 +163,7 @@ export async function markProofSeen(
     .select("id, proof_seen_at");
   if (updErr) return { ok: false, error: `seen: ${updErr.message}` };
   const first = (stamped as Array<{ id: string; proof_seen_at: string }> | null)?.[0];
-  if (first) return { ok: true, seenAt: first.proof_seen_at, paymentId: first.id };
+  if (first) return { ok: true, seenAt: first.proof_seen_at, paymentId: first.id, already: false };
 
   const { data, error } = await admin
     .from("wallet_payments")
@@ -172,7 +173,7 @@ export async function markProofSeen(
     .maybeSingle();
   if (error) return { ok: false, error: `seen_read: ${error.message}` };
   const row = data as { id: string; proof_seen_at: string | null } | null;
-  return { ok: true, seenAt: row?.proof_seen_at ?? null, paymentId: row?.id ?? null };
+  return { ok: true, seenAt: row?.proof_seen_at ?? null, paymentId: row?.id ?? null, already: true };
 }
 
 /** Admin › Money issues "Retry settle": needs_review → open with its tries

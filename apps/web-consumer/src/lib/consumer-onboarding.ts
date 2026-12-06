@@ -1,14 +1,14 @@
 // TWO predicates, not one — the signup gate and the booking gate ask
 // different questions (MESITA-1806).
 //
-// `consumerCanBrowse` is what /onboard collects before the app opens at all:
+// `consumerCanBrowse` is what /sign collects before the app opens at all:
 // first AND last name (Pato, MESITA-4090: "first and last name must be
 // mandatory when onboarding, not only first name"; two fields, First name
 // and Last name, since MESITA-4312), year of birth (MESITA-4302:
 // "Year of birth. Fuck specific age"; MIN_SIGNUP_AGE
 // is a ToS floor, and an age gate is only worth anything at account
 // creation), and sex (MESITA-1829). A profile without a last name is sent
-// back to /onboard once to add it (4 of 6 live rows when this shipped).
+// back to /sign once to add it (4 of 6 live rows when this shipped).
 //
 // The booking gate still checks the last name too, as a backstop:
 // consumer-reservation-create enforces it; `consumerNeedsLastName` is how
@@ -158,7 +158,7 @@ export const ONBOARD_FIELDS: readonly OnboardField[] = [
 
 /**
  * The one field the reservation flow may still have to ask for. Only the last
- * name on purpose: a profile that fails canBrowse is bounced to /onboard by
+ * name on purpose: a profile that fails canBrowse is bounced to /sign by
  * the (shell) gate and never reaches a booking form, so the only gap a booking
  * surface has to close is this one. consumer-reservation-create is the
  * real gate.

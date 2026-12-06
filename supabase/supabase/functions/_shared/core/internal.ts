@@ -1,15 +1,10 @@
 // Shared helpers for EF→EF hops: authenticating internal callers and invoking
 // internal endpoints (the list below) from product EFs and from each other.
 //
-// Background: product / vendor callers authenticate end users or vendors via
-// these LIVE folder prefixes (code is SoT; Notion closed-set may lag):
-//   admin-web · consumer-web · eleven-a1 · eleven-a2 ·
-//   eleven-a3 · eleven-a4 · eleven-agent
-// (MESITA-2090 retired business-web, validate-web, consumer-mcp, gift-web and
-// the Stripe webhook with the MVP First Stage cut, and MESITA-2128 the last
-// staff-web one.) The product agent
-// Reservationist runs as eleven-* mid-call tools — there is no
-// `reservationist-agent` folder prefix.
+// Background: an EF name's prefix names its one caller, from the closed set
+// admin · consumer · business · service · agent · webhook · cron · internal ·
+// public (Rules §2, supabase/CLAUDE.md). End users and vendors authenticate
+// through the doors in request.ts; this file is only for EF→EF and cron hops.
 // Internal endpoints are reusable services with no end-user session — they
 // exist so multiple product callers can share expensive pipelines without
 // duplicating hundreds of lines per product EF. Default modularization is

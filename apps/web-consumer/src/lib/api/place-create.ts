@@ -214,9 +214,8 @@ export async function apiStartPlaceCreate(
   } catch (err) {
     if (err instanceof EFError) {
       if (err.code === "free_mode") return { kind: "free" };
-      // invokeEF's own sign-in gate answers sign_in_required.
-      const code =
-        err.code === "sign_in_required" ? "sign_in" : (err.code ?? "network");
+      // invokeEF's own sign-in gate answers sign_in, as the server does.
+      const code = err.code ?? "network";
       const said =
         err.body && typeof err.body.error === "string" ? err.body.error : null;
       const message = partnerSentenceOf(err.body);

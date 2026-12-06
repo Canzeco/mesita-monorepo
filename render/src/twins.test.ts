@@ -7,14 +7,14 @@ import test from "node:test";
 import { priceLevelFromGoogle } from "./channels.ts";
 import { vectorLiteral } from "./embedding.ts";
 import { capPresentation, PRESENTATION_MAX } from "./google-spine.ts";
-import { closesAtFromHours, type GooglePeriod, weeklyHoursFromPeriods } from "./hours.ts";
+import { closesAtFromPeriods, type GooglePeriod, weeklyHoursFromPeriods } from "./hours.ts";
 import { defaultImageKnobs } from "./images.ts";
 import { resolverInput } from "./links.ts";
 import { openaiParams } from "./openai-params.ts";
 
 type Fixture = {
   hours: { periods: GooglePeriod[] | null; expected: unknown }[];
-  closesAt: { lines: string[]; expected: string | null }[];
+  closesAtPeriods: { periods: GooglePeriod[] | null; timeZone: string | null; now: string; expected: string | null }[];
   priceLevel: { value: string | null; range: Parameters<typeof priceLevelFromGoogle>[1] | null; expected: number | null }[];
   vectorLiteral: { values: number[]; expected: string }[];
   imagePrompts: { analysis: string; sorting: string };
@@ -40,8 +40,10 @@ test("twin: weeklyHoursFromPeriods matches _shared/enrich/enrich-google-hours.ts
   }
 });
 
-test("twin: closesAtFromHours matches _shared/enrich/enrich-google-hours.ts", () => {
-  for (const c of fixture.closesAt) assert.equal(closesAtFromHours(c.lines), c.expected, JSON.stringify(c.lines));
+test("twin: closesAtFromPeriods matches _shared/enrich/enrich-google-hours.ts", () => {
+  for (const c of fixture.closesAtPeriods) {
+    assert.equal(closesAtFromPeriods(c.periods ?? undefined, c.timeZone, new Date(c.now)), c.expected, JSON.stringify(c));
+  }
 });
 
 test("twin: priceLevelFromGoogle matches _shared/enrich/enrich-google-basics-normalizers.ts", () => {

@@ -235,18 +235,21 @@ function ensureHydrated() {
   hydrated = true;
 }
 
+// One storage listener serves every subscriber: attached with the first,
+// removed with the last.
+function onStorage(e: StorageEvent) {
+  if (e.key !== STORAGE_KEY) return;
+  cache = readFromStorage();
+  for (const l of listeners) l();
+}
+
 function subscribe(listener: Listener): () => void {
   ensureHydrated();
+  if (listeners.size === 0) window.addEventListener("storage", onStorage);
   listeners.add(listener);
-  function onStorage(e: StorageEvent) {
-    if (e.key !== STORAGE_KEY) return;
-    cache = readFromStorage();
-    for (const l of listeners) l();
-  }
-  window.addEventListener("storage", onStorage);
   return () => {
     listeners.delete(listener);
-    window.removeEventListener("storage", onStorage);
+    if (listeners.size === 0) window.removeEventListener("storage", onStorage);
   };
 }
 

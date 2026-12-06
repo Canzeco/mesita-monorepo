@@ -26,7 +26,7 @@ import { cn } from "@/lib/utils";
 // classes (globals.css), and tailwind-merge only reconciles Tailwind's own
 // recognized class groups — pairing a custom utility against a baked-in
 // default risks an "emission order, not what you wrote" race, exactly the
-// footgun src/lib/type-roles.ts documents for `type-eyebrow` + `font-*`. A
+// footgun the `type-*` notes in globals.css document for `type-eyebrow` + `font-*`. A
 // call site that wants the glow, a different weight, or a `type-*` role
 // passes it via `className`, never fighting a base default for it.
 const buttonVariants = cva(

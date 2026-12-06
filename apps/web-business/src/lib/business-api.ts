@@ -46,7 +46,6 @@ export type Identity = {
   email: string | null;
   phone: string | null;
   isSuperAdmin: boolean;
-  hasAccount: boolean;
   places: MyPlace[];
   /** MESITA-5537: every feature flag's state, the server's answer on each
    *  read. A flag the server did not send (an older server, a failed read)
@@ -66,9 +65,9 @@ export async function getIdentity(): Promise<Result<Identity>> {
     {},
   );
   if (!r.ok) return fail(r);
-  const { email, phone, isSuperAdmin, hasAccount } = r.data;
+  const { email, phone, isSuperAdmin } = r.data;
   const places = (r.data.places ?? []).map(({ onboarding, ...p }) => ({ ...p, onboarded: placeOnboarded(readOnboarding(onboarding)) }));
-  return { ok: true, data: { email, phone, isSuperAdmin, hasAccount, places, flags: readFlags(r.data.flags) } };
+  return { ok: true, data: { email, phone, isSuperAdmin, places, flags: readFlags(r.data.flags) } };
 }
 
 // ── Claim ───────────────────────────────────────────────────────────────
