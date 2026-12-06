@@ -50,3 +50,13 @@ Deno.test("slotInHours: no usable hours lets a daytime time through, never 00:00
   assertEquals(slotInHours({ sunday: [] }, ZONE, at("2026-11-15", "13:00")), null);
   assertEquals(slotInHours(null, ZONE, at("2026-11-15", "03:00")), false);
 });
+
+Deno.test("slotInHours: a place open all day takes 23:30 (MESITA-6093)", () => {
+  for (const close of ["00:00", "24:00"]) {
+    const h = { sunday: [{ open: "00:00", close }] };
+    assertEquals(slotInHours(h, ZONE, at("2026-11-15", "23:30")), true);
+  }
+  // A place that merely closes at midnight still stops its last table at 23:00.
+  const mid = { sunday: [{ open: "18:00", close: "00:00" }] };
+  assertEquals(slotInHours(mid, ZONE, at("2026-11-15", "23:30")), false);
+});
