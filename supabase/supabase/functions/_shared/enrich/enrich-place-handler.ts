@@ -40,7 +40,15 @@ export async function handleEnrichPlace(req: Request, source: string): Promise<R
       source: source,
       detail: { count: placeIds.length, error: started.error },
     });
-    return json({ ok: false, error: started.error }, started.status);
+    // `blocked` (409: every place has an owner, or a run already holds every
+    // place) tells a list caller nothing was started, so each place reads
+    // skipped rather than failed.
+    return json(
+      started.blocked
+        ? { ok: false, error: started.error, blocked: started.blocked }
+        : { ok: false, error: started.error },
+      started.status,
+    );
   }
   await recordAdminOperatorEvent(admin, {
     verb: "enrich",

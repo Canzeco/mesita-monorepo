@@ -89,9 +89,6 @@ const PLACE_COLUMNS: StateFilterColumn[] = PLACE_STATE_ROWS.map((r) => ({
 /** Every state of Main §10, Profile first, in the order the cards print. */
 export const STATE_FILTER_COLUMNS: readonly StateFilterColumn[] = [...PROFILE_COLUMNS, ...PLACE_COLUMNS];
 
-/** A pasted ID with no place is its own value, so counts add up to the run. */
-export const NOT_ON_MESITA = "Not on Mesita";
-
 export function stateValueOf(row: Row, column: StateFilterColumn): string {
-  return row.hit ? column.valueOf(row.hit) : NOT_ON_MESITA;
+  return column.valueOf(row.hit);
 }

@@ -4,7 +4,12 @@ import { efInvoke } from "@/lib/supabase-ef";
 import { enrichmentView } from "@/lib/place-enriched";
 import { type ReviewFoundFlags, reviewFoundFlags } from "@/lib/review-found";
 import type { PlaceStatesFacts } from "./place-state-cells";
-import { enrichOutcomes, type EnrichOutcome } from "./enrich-outcome";
+import {
+  enrichOutcomes,
+  readEnrichBlocked,
+  type EnrichOutcome,
+  type EnrichStart,
+} from "./enrich-outcome";
 import { MAX_CATALOG_BATCHES } from "./search-tab-constants";
 
 // ════════════════════════════════════════════════════════════════════════
@@ -252,17 +257,20 @@ export async function deletePlace(placeId: string): Promise<Result<true>> {
 // Start enrichment. One place starts enrich single place. A list starts
 // enrich multiple places once, and Render decides how many run at once.
 // The row reports the start, not the finish. There is one Enrich
-// (MESITA-2799): the whole pipeline, replacing what it finds.
-export async function enrichPlaces(
-  placeIds: string[],
-): Promise<Result<{ skipped: string[] }>> {
+// (MESITA-2799): the whole pipeline, replacing what it finds. A 409 that
+// started nothing carries `blocked` (every place owned, or every place already
+// enriching), so a list reads those places skipped, not failed (MESITA-6008).
+export async function enrichPlaces(placeIds: string[]): Promise<EnrichStart> {
   const ids = placeIds.map((id) => id.trim()).filter(Boolean);
   if (ids.length === 0) return { ok: false, error: "Missing placeId" };
   const r = await efInvoke<{ enrichmentTriggered: boolean; skipped?: string[] }>(
     "admin-place-enrich",
     ids.length === 1 ? { projectId: ids[0] } : { placeIds: ids },
   );
-  if (!r.ok) return { ok: false, error: r.error };
+  if (!r.ok) {
+    const blocked = r.status === 409 ? readEnrichBlocked(r.data) : undefined;
+    return blocked ? { ok: false, error: r.error, blocked } : { ok: false, error: r.error };
+  }
   return { ok: true, data: { skipped: Array.isArray(r.data.skipped) ? r.data.skipped : [] } };
 }
 

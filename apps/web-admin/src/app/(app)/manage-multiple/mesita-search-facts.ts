@@ -1,10 +1,10 @@
 import type { PlaceHit } from "./actions";
-import type { CRENUP_STEPS, GENERAL_STATE_FACTS } from "@/lib/state-vocabulary";
+import type { GENERAL_STATE_FACTS } from "@/lib/state-vocabulary";
 
-// One table row. A paste run keys by the pasted Google Place ID and may have
-// no hit ("Not on Mesita"); an All places run keys by the Mesita id and always
-// has one — a place with no google_place_id still belongs in the catalog.
-export type Row = { key: string; googleId: string | null; hit: PlaceHit | null };
+// One table row, keyed by the Mesita id. Every row is a place on Mesita (the
+// paste run that could miss was removed); a place with no google_place_id
+// still belongs in the catalog.
+export type Row = { key: string; googleId: string | null; hit: PlaceHit };
 
 // A fact this payload cannot answer is "unknown", NEVER false.
 //
@@ -33,26 +33,6 @@ export function factOn(
   if (key === "enriched") return hit.enriched;
   if (key === "enriching") return hit.enriching;
   return "unknown";
-}
-
-// CRENUP is a high-water: it stops counting at the first gap by design (its
-// own comment in _shared/enrich/crenup-ladder.ts says so), so a place where `links`
-// failed but `social`/`menu` later completed reads high-water 3 even though
-// 5 and 7 landed. `enrich_functions` (MESITA-1611) is the honest per-function
-// map — read it when the payload carries it, and only fall back to the
-// high-water comparison for a payload that predates the field. Seed is never
-// in that map (it is not a stamped Enrich function — the row existing IS the
-// seed), so it always reads off `seeded` directly.
-export function crenupCalled(
-  hit: PlaceHit,
-  fn: (typeof CRENUP_STEPS)[number],
-): boolean {
-  if (fn.key === "seed") return hit.seeded;
-  if (hit.enrich_functions) {
-    const state = hit.enrich_functions[fn.key]?.state;
-    return state === "completed" || state === "failed";
-  }
-  return hit.enrich_crenup >= fn.n;
 }
 
 // The Stripe filter (MESITA-3395) became a filter over every state of Main

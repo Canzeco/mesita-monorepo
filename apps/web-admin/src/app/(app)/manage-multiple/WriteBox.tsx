@@ -115,6 +115,29 @@ export function confirmFor(action: CrenupAction, n: number): string | null {
   return null;
 }
 
+/** The operator's answer to a confirm or a prompt; `window` in the page. */
+export type RunAsk = {
+  confirm: (message: string) => boolean;
+  prompt: (message: string) => string | null;
+};
+
+/** Whether a run may start: paid and visibility writes confirm BEFORE
+ *  anything runs. Delete writes places.state = 'archived' — reversible only by
+ *  a direct DB edit, never by any button here: one confirm naming the count,
+ *  and past 10 places the operator types the number. */
+export function confirmRun(action: CrenupAction, n: number, ask: RunAsk): boolean {
+  const message = confirmFor(action, n);
+  if (message !== null && !ask.confirm(message)) return false;
+  if (action === "delete") {
+    if (!ask.confirm(`Delete ${places(n)}? No Undo in this console.`)) return false;
+    if (n > DELETE_TYPE_OVER) {
+      const typed = ask.prompt(`Type ${n} to delete ${n} places`);
+      if (typed === null || typed.trim() !== String(n)) return false;
+    }
+  }
+  return true;
+}
+
 export function WriteBox({
   id,
   actions,
@@ -167,23 +190,7 @@ export function WriteBox({
 
   async function run(action: CrenupAction) {
     if (busy || placeIds.length === 0) return;
-    const n = placeIds.length;
-    // Paid and visibility writes confirm BEFORE anything runs.
-    const ask = confirmFor(action, n);
-    if (ask !== null && !window.confirm(ask)) return;
-    // Delete writes places.state = 'archived' — reversible only by a direct
-    // DB edit, never by any button here. One confirm naming the count, and
-    // past 10 places the operator types the number.
-    if (action === "delete") {
-      const ok = window.confirm(
-        `Delete ${places(n)}? No Undo in this console.`,
-      );
-      if (!ok) return;
-      if (n > DELETE_TYPE_OVER) {
-        const typed = window.prompt(`Type ${n} to delete ${n} places`);
-        if (typed === null || typed.trim() !== String(n)) return;
-      }
-    }
+    if (!confirmRun(action, placeIds.length, window)) return;
     const ids = [...placeIds];
     setRunning(action);
     setLastRun(action);
