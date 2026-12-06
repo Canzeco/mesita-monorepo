@@ -433,11 +433,11 @@ Deno.test("recipes: the eight lanes by default; organic Premier exponent forced 
   assertEquals(Object.keys(DEFAULT_RECIPES), ["nearby", "nearbyPremier", "popular", "popularPremier", "map", "mapPremier", "pay", "credits"]);
   assertEquals(DEFAULT_RECIPES.map, DEFAULT_RECIPES.popular);
   assertEquals(DEFAULT_RECIPES.mapPremier, DEFAULT_RECIPES.popularPremier);
-  // Timing (MESITA-5421, Rush now over five periods): Nearby 3, Popular and the Map 0.5, Pay off.
-  assertEquals(Object.values(DEFAULT_RECIPES).map((r) => r.timingExp), [3, 3, 0.5, 0.5, 0.5, 0.5, 0, 0]);
-  assertEquals(DEFAULT_RECIPES.nearby, { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, starsExp: 12, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 3, batch: 10 });
+  // Timing (MESITA-5421, Rush now over five periods; MESITA-6218): Nearby 4, Popular and the Map 0.5, Pay off.
+  assertEquals(Object.values(DEFAULT_RECIPES).map((r) => r.timingExp), [4, 4, 0.5, 0.5, 0.5, 0.5, 0, 0]);
+  assertEquals(DEFAULT_RECIPES.nearby, { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, starsExp: 12, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 4, batch: 10 });
   assertEquals(DEFAULT_RECIPES.popular, { halfKm: 5, distanceExp: 2, googleExp: 0.33, starsExp: 12, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 });
-  assertEquals(DEFAULT_RECIPES.nearbyPremier, { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 12, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 3, batch: 10 });
+  assertEquals(DEFAULT_RECIPES.nearbyPremier, { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 12, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 4, batch: 10 });
   assertEquals(DEFAULT_RECIPES.popularPremier, { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 12, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 0.5, batch: 10 });
   assertEquals(DEFAULT_RECIPES.pay.offersExp, 1);
   const clamps: Array<[string, unknown]> = [];

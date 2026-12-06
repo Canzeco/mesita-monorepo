@@ -15,15 +15,15 @@ const MIX: readonly [string, string, string][] = [
 // Rush now on a Wednesday at 13:00, no Visiting hours table: the place's
 // 1,680 units split evenly over its open hours, read through the five periods
 // (MESITA-5421, local-time.ts availability), and the Timing it gives at
-// Popular's exponent (0.5) and Nearby's (3).
+// Popular's exponent (0.5) and Nearby's (4).
 const TIMING_X: readonly [string, string, string, string][] = [
-  ["Lunch place, open 12:00–17:00", "2.46", "× 1.57", "× 14.82"],
-  ["Open 09:00–15:00", "2.02", "× 1.42", "× 8.30"],
-  ["Opens 14:00, closes 23:00", "1.19", "× 1.09", "× 1.70"],
-  ["Open 08:00–24:00", "1.17", "× 1.08", "× 1.61"],
+  ["Lunch place, open 12:00–17:00", "2.46", "× 1.57", "× 36.62"],
+  ["Open 09:00–15:00", "2.02", "× 1.42", "× 16.65"],
+  ["Opens 14:00, closes 23:00", "1.19", "× 1.09", "× 2.01"],
+  ["Open 08:00–24:00", "1.17", "× 1.08", "× 1.87"],
   ["Open around the clock", "1.00", "× 1.00", "× 1.00"],
-  ["Dinner place, opens 19:00", "0.68", "× 0.83", "× 0.32"],
-  ["Club, Friday and Saturday nights only", "0.55", "× 0.74", "× 0.16"],
+  ["Dinner place, opens 19:00", "0.68", "× 0.83", "× 0.21"],
+  ["Club, Friday and Saturday nights only", "0.55", "× 0.74", "× 0.09"],
 ];
 
 // Which screen reads which lane (the How ranking works card's list until
@@ -308,7 +308,7 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
                 <th className="pr-6 text-left font-medium">Place</th>
                 <th className="pr-6 text-left font-medium">Rush now</th>
                 <th className="pr-6 text-left font-medium">Timing at exponent 0.5</th>
-                <th className="text-left font-medium">Timing at exponent 3</th>
+                <th className="text-left font-medium">Timing at exponent 4</th>
               </tr>
             </thead>
             <tbody>
@@ -331,8 +331,8 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
     a: (
       <>
         <p>
-          It sets how hard Rush now moves the score. Nearby is 3: a guest there is going out now, so a typical open
-          place gets about × 2.2 and a closed one keeps about × 0.3. Popular and the Map are 0.5: there Timing only
+          It sets how hard Rush now moves the score. Nearby is 4: a guest there is going out now, so a typical open
+          place gets about × 2.9 and a closed one keeps about × 0.2. Popular and the Map are 0.5: there Timing only
           breaks ties between similar places (about × 1.1 open, × 0.8 closed), so the best places stay on top even
           when they open later. 0 turns Timing off.
         </p>
