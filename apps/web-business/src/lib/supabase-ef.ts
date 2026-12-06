@@ -1,18 +1,27 @@
 import { createServerSupabase } from "@/lib/supabase/server";
 
-// Server-side helper for calling Supabase Edge Functions from the admin
-// app. Auth is the operator's Supabase session (Google OAuth) — the
-// JWT is attached automatically by supabase-js. The EFs check the JWT's
-// email against public.super_admins.
+// Server-side helper for calling the business app's `business-*` Edge
+// Functions. Auth is the signed-in user's Supabase session (Google OAuth);
+// supabase-js attaches the JWT. Each EF decides who may open a place
+// (`_shared/business/place-access.ts`: a live place_members row, or a
+// super admin) and refuses any non-Google session (`google_only`).
 //
 // Error handling is Result-style (never throws): callers branch on `.ok`.
-// The consumer/business apps use a typed-throwing `EFError`
-// ({ code, status, fn, body }); admin keeps a deliberate Result-style
-// equivalent because every call site here already branches on `.ok`
-// (throwing would force a try/catch around ~15 sites). The failure
-// object carries the SAME machine-readable fields as EFError so call
-// sites can branch on a `code` (e.g. "place_already_exists") without
-// re-parsing `.data` — see EFFailure below.
+// The consumer app throws a typed `EFError` ({ code, status, fn, body });
+// this app returns the same machine-readable fields on its failure object,
+// so call sites can branch on a `code` (e.g. "place_already_exists")
+// without re-parsing `.data` — see EFFailure below.
+//
+// When the EF sends no `error` sentence of its own, the owner reads
+// UNREACHABLE and the function name, status and raw message go to the
+// server log only.
+
+/** What the owner reads when the EF gave no sentence of its own. */
+export const UNREACHABLE = "Couldn't reach Mesita. Try again.";
+
+function logFailure(fnName: string, status: number, detail: unknown) {
+  console.error(`[efInvoke] ${fnName} failed`, { status, detail });
+}
 
 /** Machine-readable failure, mirroring EFError's { code, status, fn, body }. */
 type EFFailure = {
@@ -23,7 +32,7 @@ type EFFailure = {
   code: string | null;
   /** The invoked edge-function name. */
   fn: string;
-  /** Human-readable message (EF body.error, else a synthesised fallback). */
+  /** Human-readable message (EF body.error, else UNREACHABLE). */
   error: string;
   /** The parsed error body (EFError's `body`), or null. */
   data: unknown;
@@ -52,14 +61,8 @@ export async function efInvoke<T>(
   try {
     supabase = await createServerSupabase();
   } catch (err) {
-    return {
-      ok: false,
-      status: 500,
-      code: null,
-      fn: fnName,
-      error: err instanceof Error ? err.message : "Supabase client init failed.",
-      data: null,
-    };
+    logFailure(fnName, 500, err instanceof Error ? err.message : "Supabase client init failed");
+    return { ok: false, status: 500, code: null, fn: fnName, error: UNREACHABLE, data: null };
   }
 
   const { data: parsed, error } = await supabase.functions.invoke<unknown>(
@@ -90,18 +93,8 @@ export async function efInvoke<T>(
     const code = readCodeField(inner);
     const status =
       ctx && typeof ctx.status === "number" ? ctx.status : 0;
-    return {
-      ok: false,
-      status,
-      code,
-      fn: fnName,
-      error:
-        innerError ??
-        (status ? `${fnName} failed (HTTP ${status})` : null) ??
-        error.message ??
-        `EF ${fnName} failed`,
-      data: inner,
-    };
+    if (innerError === null) logFailure(fnName, status, error.message);
+    return { ok: false, status, code, fn: fnName, error: innerError ?? UNREACHABLE, data: inner };
   }
 
   if (
@@ -109,7 +102,9 @@ export async function efInvoke<T>(
     typeof parsed !== "object" ||
     (parsed as { ok?: unknown }).ok !== true
   ) {
-    const errMsg = readErrorField(parsed) ?? `EF ${fnName} returned no ok body`;
+    const own = readErrorField(parsed);
+    if (own === null) logFailure(fnName, 0, "no ok body");
+    const errMsg = own ?? UNREACHABLE;
     const code = readCodeField(parsed);
     return { ok: false, status: 0, code, fn: fnName, error: errMsg, data: parsed };
   }
