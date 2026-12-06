@@ -34,10 +34,13 @@ import { TestingCard } from "./TestingCard";
 
 export function ReservationsConfigClient({
   initialConfig,
+  initialUpdatedAt,
   loadError,
   children,
 }: {
   initialConfig: ReservationsConfig;
+  /** The row's stamp at load: the save sends it back (MESITA-5979). */
+  initialUpdatedAt: string | null;
   loadError: string | null;
   /** Call cost, a server card that streams in between Save and the FAQs. */
   children?: React.ReactNode;
@@ -51,9 +54,11 @@ export function ReservationsConfigClient({
     error,
     loadBlocked,
     ok,
+    updatedAt,
     saveWith,
   } = useConfigEditor({
     initialConfig,
+    initialUpdatedAt,
     loadError,
     load: getReservationsConfig,
   });
@@ -80,7 +85,7 @@ export function ReservationsConfigClient({
         ...c,
         testCall: { ...c.testCall, number: c.testCall.number.trim() },
       };
-      return updateReservationsConfig(payload);
+      return updateReservationsConfig(payload, updatedAt);
     });
   };
 

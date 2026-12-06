@@ -86,9 +86,9 @@ export type ExpectedStamp =
  * THE check of a save's `expectedUpdatedAt` (the `updatedAt` the page
  * loaded), run by every section that takes one, before it reads or writes:
  *
- *   absent, null or ""    `stamp: null`. The section decides: flags and
- *                         discovery refuse with `stampRequired()`, money falls
- *                         back to the stamp it reads.
+ *   absent, null or ""    `stamp: null`, which every section refuses with
+ *                         `stampRequired()` (requireExpectedUpdatedAt does
+ *                         both steps, MESITA-5979).
  *   not a string          400.
  *   not an ISO timestamp  400 (whitespace, "abc", a date that does not exist).
  *   an ISO timestamp      `stamp`, verbatim, for writeAppConfig's condition.
@@ -110,66 +110,65 @@ export function readExpectedUpdatedAt(raw: unknown): ExpectedStamp {
   return { ok: true, stamp: raw };
 }
 
-/** The refusal of a save that sent no stamp, for the sections that require
- *  one: written blind it would land over whatever another admin just saved. */
+/** The refusal of a save that sent no stamp: written blind it would land over
+ *  whatever another admin just saved. Every section refuses one (MESITA-5979). */
 export function stampRequired(): Response {
   return configConflict("expectedUpdatedAt is required: reload, then save");
 }
 
+export type RequiredStamp =
+  | { ok: true; stamp: string }
+  | { ok: false; response: Response };
+
 /**
- * Patch the singleton and hand back the columns named in `columns`. `.single()`
- * on the way out, so a write that matched no row surfaces as a 500 rather than
- * a success with nothing saved.
- *
- * With `expectedUpdatedAt` the write is conditional (MESITA-4454, H-3):
+ * `readExpectedUpdatedAt`, then the refusal of a missing stamp: 400 for a
+ * stamp that is not a timestamp, 409 `stampRequired()` for none, else the
+ * stamp for writeAppConfig. Run before anything is read or written.
+ */
+export function requireExpectedUpdatedAt(raw: unknown): RequiredStamp {
+  const expected = readExpectedUpdatedAt(raw);
+  if (!expected.ok) return expected;
+  if (expected.stamp === null) return { ok: false, response: stampRequired() };
+  return { ok: true, stamp: expected.stamp };
+}
+
+/**
+ * Patch the singleton and hand back the columns named in `columns`, only if
+ * the row is still the one the page loaded (MESITA-4454, H-3; MESITA-5979):
  * `update … where id = 1 and updated_at = $expected`. Zero rows means someone
- * saved since the caller read, and the answer is 409 `config_conflict`; the
- * row's `app_config_set_updated_at` trigger stamps every write. A stamp that
- * is not a timestamp never reaches Postgres: 400, nothing written
- * (`readExpectedUpdatedAt` refuses it first; this is the door's own bolt).
+ * saved since the page read, and the answer is 409 `config_conflict`; the
+ * row's `app_config_set_updated_at` trigger stamps every write. There is no
+ * unconditional write: a section that has no stamp refuses before it gets
+ * here (`requireExpectedUpdatedAt`). A stamp that is not a timestamp never
+ * reaches Postgres: 400, nothing written (this is the door's own bolt).
  */
 export async function writeAppConfig(
   admin: SupabaseClient,
   patch: Record<string, unknown>,
   columns: string,
   errorPrefix: string,
-  opts: { expectedUpdatedAt?: string } = {},
+  opts: { expectedUpdatedAt: string },
 ): Promise<{ ok: true; row: AppConfigRow } | { ok: false; response: Response }> {
-  if (opts.expectedUpdatedAt !== undefined) {
-    if (!isIsoTimestamp(opts.expectedUpdatedAt)) {
-      return {
-        ok: false,
-        response: jsonError(`${errorPrefix}: expectedUpdatedAt is not an ISO timestamp`, 400),
-      };
-    }
-    const { data, error } = await admin
-      .from("app_config")
-      .update(patch)
-      .eq("id", 1)
-      .eq("updated_at", opts.expectedUpdatedAt)
-      .select(columns)
-      .maybeSingle();
-    if (error) {
-      return {
-        ok: false,
-        response: jsonError(`${errorPrefix}: ${error.message}`, 500),
-      };
-    }
-    if (!data) return { ok: false, response: configConflict() };
-    return { ok: true, row: data as unknown as AppConfigRow };
+  if (typeof opts?.expectedUpdatedAt !== "string" || !isIsoTimestamp(opts.expectedUpdatedAt)) {
+    return {
+      ok: false,
+      response: jsonError(`${errorPrefix}: expectedUpdatedAt is not an ISO timestamp`, 400),
+    };
   }
   const { data, error } = await admin
     .from("app_config")
     .update(patch)
     .eq("id", 1)
+    .eq("updated_at", opts.expectedUpdatedAt)
     .select(columns)
-    .single();
+    .maybeSingle();
   if (error) {
     return {
       ok: false,
       response: jsonError(`${errorPrefix}: ${error.message}`, 500),
     };
   }
+  if (!data) return { ok: false, response: configConflict() };
   return { ok: true, row: data as unknown as AppConfigRow };
 }
 

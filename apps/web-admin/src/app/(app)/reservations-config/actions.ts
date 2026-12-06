@@ -52,12 +52,16 @@ type UpdateReservationsConfigResult = ActionResult<{
   updatedAt: string | null;
 }>;
 
+/** `expectedUpdatedAt` is the `updatedAt` the page loaded (or its last save
+ *  answered). The server refuses a save without it, or with one someone saved
+ *  past, with 409 "reload" and writes nothing (MESITA-5979). */
 export async function updateReservationsConfig(
   config: ReservationsConfig,
+  expectedUpdatedAt: string | null,
 ): Promise<UpdateReservationsConfigResult> {
   const r = await efInvoke<{ config: unknown; updatedAt: string | null }>(
     "admin-config-update",
-    { section: "reservations", config },
+    { section: "reservations", config, expectedUpdatedAt },
   );
   if (!r.ok) return { ok: false, error: r.error };
   return { ok: true, config: coerceConfig(r.data.config), updatedAt: r.data.updatedAt ?? null };

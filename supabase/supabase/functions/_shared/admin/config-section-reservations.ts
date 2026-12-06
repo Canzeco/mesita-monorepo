@@ -12,11 +12,13 @@
 // READ owns a handler because the page is fed by TWO queries — the policy, and
 // the needs-attention feed below. WRITE owns one because its normalizer
 // REFUSES rather than coerces (an enabled test-call override with no plausible
-// number must 400, never quietly clamp into ringing the wrong phone), and the
-// saved row is echoed raw rather than re-normalized.
+// number must 400, never quietly clamp into ringing the wrong phone), the
+// saved row is echoed raw rather than re-normalized, and the save must carry
+// the `expectedUpdatedAt` the page loaded: none or a stale one is 409 and
+// nothing is written (MESITA-5979).
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { jsonError, jsonOk } from "../core/http.ts";
-import { readAppConfig, writeAppConfig } from "./write-config.ts";
+import { readAppConfig, requireExpectedUpdatedAt, writeAppConfig } from "./write-config.ts";
 import {
   appConfigMissing,
   type ConfigSection,
@@ -85,6 +87,8 @@ export async function writeReservationsSection(
   ctx: SectionWriteContext,
   section: ConfigSection,
 ): Promise<Response> {
+  const expected = requireExpectedUpdatedAt(ctx.body.expectedUpdatedAt);
+  if (!expected.ok) return expected.response;
   const norm = normalizeConfig(ctx.body.config);
   if (!norm.ok) return jsonError(norm.error, 400);
 
@@ -93,6 +97,7 @@ export async function writeReservationsSection(
     { [section.column]: norm.value, updated_by: ctx.userId },
     `${section.column}, updated_at`,
     `${section.column}_update`,
+    { expectedUpdatedAt: expected.stamp },
   );
   if (!saved.ok) return saved.response;
 

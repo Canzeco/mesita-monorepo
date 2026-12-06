@@ -5,7 +5,11 @@
 //
 //   POST admin-config-get     { }                  -> the Crenup payload
 //                                 { section: "<key>" } -> that section
-//   POST admin-config-update  { section: "<key>", … }
+//   POST admin-config-update  { section: "<key>", expectedUpdatedAt, … }
+//
+// Every section's save carries the `updatedAt` the page loaded as
+// `expectedUpdatedAt` and is written only if the row still has it: none is
+// 409 `stampRequired()`, a stale one 409 `config_conflict` (MESITA-5979).
 //
 // Both are thin dispatchers: CORS, method, env, auth, super-admin, look the
 // section up here, delegate. Everything a section does that is not "read the
@@ -87,7 +91,7 @@ export const CONFIG_SECTIONS: Record<string, ConfigSection> = {
   },
 
   // ── Own read AND write ───────────────────────────────────────────────────
-  // No updatedAt, no normalizer: the raw blob or null, rebuilt on write.
+  // No normalizer: the raw blob or null beside updatedAt, rebuilt on write.
   models: {
     column: "models_config",
     normalize: asIs,
