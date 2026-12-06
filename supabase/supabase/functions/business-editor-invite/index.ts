@@ -9,7 +9,7 @@
 //   409 already_invited · 403 owner_only
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
@@ -40,7 +40,7 @@ serveJson("business-editor-invite", async (req) => {
   const { data, error } = await insertInvite(admin, { place_id: placeId, email, invited_by: access.role === "superadmin" ? null : user.id });
   if (error) {
     if (error.code === "23505") return json({ ok: false, code: "already_invited", error: "That email is already invited" }, 409);
-    return json({ ok: false, error: error.message }, 500);
+    return failWithRequestId("business-editor-invite", "Couldn't send the invite. Try again.", error, { step: "invite_insert" });
   }
   await recordTeamChange(admin, {
     source: "business-editor-invite",

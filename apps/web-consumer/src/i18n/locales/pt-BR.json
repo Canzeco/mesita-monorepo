@@ -326,7 +326,7 @@
     "cardRefusal": {
       "sign_in": "Entre para salvar um cartão.",
       "too_many": "Você pode salvar até {{max}} cartões. Remova um para adicionar outro.",
-      "in_use": "Este cartão paga seu plano Premier. Troque-o lá primeiro.",
+      "cards_failed": "Não foi possível carregar seus cartões. Tente de novo.",
       "not_found": "Esse cartão já não está aqui.",
       "setup_failed": "Não foi possível abrir o formulário do cartão. Tente de novo.",
       "payments_unavailable": "Os cartões não estão disponíveis agora.",

@@ -326,7 +326,7 @@
     "cardRefusal": {
       "sign_in": "Inicia sesión para guardar una tarjeta.",
       "too_many": "Puedes guardar hasta {{max}} tarjetas. Quita una para agregar otra.",
-      "in_use": "Esta tarjeta paga tu plan Premier. Cámbiala ahí primero.",
+      "cards_failed": "No pudimos cargar tus tarjetas. Inténtalo de nuevo.",
       "not_found": "Esa tarjeta ya no está.",
       "setup_failed": "No pudimos abrir el formulario de tarjeta. Inténtalo de nuevo.",
       "payments_unavailable": "Las tarjetas no están disponibles ahora.",

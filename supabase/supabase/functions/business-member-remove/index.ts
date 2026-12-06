@@ -8,7 +8,7 @@
 // Response: { ok: true }   409 cannot_remove_owner · 403 owner_only · 404
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
@@ -35,7 +35,7 @@ serveJson("business-member-remove", async (req) => {
 
   if (isUuid(inviteId)) {
     const { data, error } = await revokeInvite(admin, inviteId, placeId, now);
-    if (error) return json({ ok: false, error: error.message }, 500);
+    if (error) return failWithRequestId("business-member-remove", "Couldn't remove the invite. Try again.", error, { step: "invite_revoke" });
     if (!data) return json({ ok: false, code: "not_found", error: "Invite not found" }, 404);
     await recordTeamChange(admin, {
       source: "business-member-remove",
@@ -50,13 +50,13 @@ serveJson("business-member-remove", async (req) => {
 
   const row = await admin.from("place_members").select("id, role").eq("id", managerId).eq("place_id", placeId)
     .is("revoked_at", null).maybeSingle();
-  if (row.error) return json({ ok: false, error: row.error.message }, 500);
+  if (row.error) return failWithRequestId("business-member-remove", "Couldn't remove the member. Try again.", row.error, { step: "member_read" });
   if (!row.data) return json({ ok: false, code: "not_found", error: "Member not found" }, 404);
   if ((row.data as { role: string }).role === "owner") {
     return json({ ok: false, code: "cannot_remove_owner", error: "Make an editor the owner first" }, 409);
   }
   const { error } = await revokeMember(admin, managerId as string, user.emailLower ?? user.id, now);
-  if (error) return json({ ok: false, error: error.message }, 500);
+  if (error) return failWithRequestId("business-member-remove", "Couldn't remove the member. Try again.", error, { step: "member_revoke" });
   await recordTeamChange(admin, {
     source: "business-member-remove",
     action: "member_remove",

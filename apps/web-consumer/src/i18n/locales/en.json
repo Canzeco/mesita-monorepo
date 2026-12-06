@@ -326,7 +326,7 @@
     "cardRefusal": {
       "sign_in": "Sign in to save a card.",
       "too_many": "You can save up to {{max}} cards. Remove one to add another.",
-      "in_use": "This card pays your Premier plan. Change it there first.",
+      "cards_failed": "Couldn't load your cards. Try again.",
       "not_found": "That card is already gone.",
       "setup_failed": "Couldn't open the card form. Try again.",
       "payments_unavailable": "Cards aren't available right now.",

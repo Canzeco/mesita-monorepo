@@ -11,7 +11,7 @@
 //   preselects a stored Apple Pay / Google Pay from it.
 //   publishable_key (MESITA-6091): Stripe.js's key for this universe, or null;
 //   the browser asks Stripe whether Google Pay works before offering it.
-//   401 sign_in · 503 (Stripe not configured) · 502 cards_failed
+//   401 sign_in · 503 payments_unavailable (Stripe not configured) · 502 cards_failed
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, serveJson } from "../_shared/core/http.ts";
@@ -33,7 +33,7 @@ serveJson("consumer-cards-list", async (req) => {
   const customer = await readCustomer(admin, userId, livemode);
   if (!customer) return json({ ok: true, test_mode: !livemode, cards: [], publishable_key, pay_method: await payMethodRead });
   const key = paymentsStripeKey();
-  if (!key) return json({ ok: false, error: "Cards are not available right now" }, 503);
+  if (!key) return json({ ok: false, code: "payments_unavailable", error: "Cards are not available right now" }, 503);
   try {
     const cards = await listCards(stripeClient(key), customer, NO_CARD_IN_USE);
     return json({ ok: true, test_mode: !livemode, cards, publishable_key, pay_method: await payMethodRead });
