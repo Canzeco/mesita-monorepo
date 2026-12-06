@@ -55,9 +55,9 @@
 // (`offers.*`); product names (Buy Credits, Pay Bill, Stripe, the voucher
 // names) and buttons stay English.
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
-import { moneyState, TestBand } from "@mesita/place-profile";
+import { TestBand } from "@mesita/place-profile";
 import type { Icon } from "@phosphor-icons/react";
 import { CheckCircleIcon, CircleIcon, CoinsIcon, ConfettiIcon, GaugeIcon, ReceiptIcon, TicketIcon } from "@phosphor-icons/react/dist/ssr";
 import { Card } from "@/components/shell/Page";
@@ -86,6 +86,8 @@ import {
   setPlacePayment,
 } from "@/lib/business-api";
 import { attempt } from "@/lib/attempt";
+import { afterReceive, offersSaleState, offersTestBand, saveSwitch } from "@/lib/offers-switch";
+import { useModalKeys, useReturnFocus } from "@/lib/use-modal-keys";
 
 /** ONE LAYOUT FOR EVERY BOX (Pato, 2026-11-24, MESITA-4885: "more standarized
  *  … prettier and cleaner … same sections, same params"): the row classes in
@@ -118,10 +120,6 @@ type SwitchKey = OfferKey | typeof PAY_BILL_KEY;
 /** The quiet grey pill (Cancel in the dialogs). */
 const QUIET_PILL_CLASS = QUIET;
 
-/** A refusal is the server's answer (it holds a code); no code, or 500
- *  `internal`, leaves the outcome unknown. */
-const refused = (r: { code?: string | null }) => !!r.code && r.code !== "internal";
-
 export function PaymentsPanel({
   placeId,
   initial,
@@ -143,7 +141,8 @@ export function PaymentsPanel({
   // The cash row being marked received (MESITA-4900: one request per tap).
   const [receiving, setReceiving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(back === "refresh" ? t("offers.stripeExpired") : null);
-  const { account, can_edit: canEdit, test_mode: testMode } = initial;
+  const { account, can_edit: canEdit } = initial;
+  const testMode = offersTestBand(initial);
   // The limit and what guests hold move when Offers flip or a line moves; refetched then.
   const [creditLimit, setCreditLimit] = useState<CreditLimit | null>(initial.credit_limit ?? null);
   // One owner for the server snapshot (MESITA-5432): refetch() moves the
@@ -151,6 +150,10 @@ export function PaymentsPanel({
   const [stock, setStock] = useState(initial.stock ?? null);
   const [lines, setLines] = useState<CreditLineView[]>(initial.credit_lines ?? []);
   const pending = !canEdit || busy !== null;
+  // The Turn off box keeps Tab inside it and gives focus back on close (MESITA-6029).
+  const offBox = useRef<HTMLDivElement | null>(null);
+  useModalKeys(offBox, askingOff !== null, () => setAskingOff(null));
+  useReturnFocus(askingOff !== null);
   // Step 1: the Stripe Account takes cards in the server's mode (the door
   // checks that mode; the database guard accepts either).
   const takesCards = stripeTakesCards(initial);
@@ -162,7 +165,7 @@ export function PaymentsPanel({
   const anyVoucherOn = OFFER_KEYS.some((k) => settings[k]);
   // The same rule the server sells by (money-state, one source), read from
   // what is saved: "paused" is about the live place.
-  const state = moneyState(settings, { charges_enabled: account.charges_enabled }, null);
+  const state = offersSaleState(settings, account);
   // The one Prepay flag (MESITA-5134): the server's, with the pause and the
   // Credits Limit folded in; an older server's read falls back to the rule.
   const [sale, setSale] = useState({ on: initial.vouchers_on_sale, why: initial.vouchers_paused });
@@ -179,6 +182,7 @@ export function PaymentsPanel({
     const r = await attempt(getPlacePayments(placeId, language));
     if (!r.ok) return null;
     setSettings(r.data.settings);
+    setCashDue(r.data.cash_due ?? []);
     setCreditLimit(r.data.credit_limit ?? null);
     setStock(r.data.stock ?? null);
     setLines(r.data.credit_lines ?? []);
@@ -202,19 +206,12 @@ export function PaymentsPanel({
     setBusy(key);
     setError(null);
     try {
-      for (let tries = 0; tries < 2; tries++) {
-        const r = await attempt(setPlacePayment(placeId, key as PaymentKey, enabled));
-        if (r.ok) {
-          setSettings(r.data);
-          void refetch();
-          return;
-        }
-        // The server said no: the switch stays where it was.
-        if (refused(r)) return setError(r.error);
-        // Unknown: show what the server holds, never a guess; one retry.
-        const now = await refetch();
-        if (now && now.settings[key] === enabled) return;
-        if (tries === 1 || !now) return setError(r.error);
+      // The money decision is ../../../../lib/offers-switch (saveSwitch).
+      const out = await saveSwitch(key, enabled, () => attempt(setPlacePayment(placeId, key as PaymentKey, enabled)), refetch);
+      if (!out.ok) return setError(out.error);
+      if (out.settings) {
+        setSettings(out.settings);
+        void refetch();
       }
     } finally {
       setBusy(null);
@@ -487,8 +484,11 @@ export function PaymentsPanel({
                       setError(null);
                       void attempt(receiveGuestCash(placeId, row.attempt_id, row.cash_cents)).then((r) => {
                         setReceiving(null);
-                        if (!r.ok) return setError(r.code === "amount_changed" ? t("offers.amountChanged") : r.error);
-                        setCashDue((rows) => rows.filter((x) => x.attempt_id !== row.attempt_id));
+                        const next = afterReceive(r);
+                        if (next.drop) setCashDue((rows) => rows.filter((x) => x.attempt_id !== row.attempt_id));
+                        // MESITA-6029: the list reads again, so the new amount is on screen.
+                        if (next.refetch) void refetch();
+                        if (next.error) setError(next.error === "amount_changed" ? t("offers.amountChanged") : next.error);
                       });
                     }}
                   >
@@ -507,8 +507,9 @@ export function PaymentsPanel({
       </div>
 
       {askingOff ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onClick={() => setAskingOff(null)} onKeyDown={(e) => e.key === "Escape" && setAskingOff(null)}>
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onClick={() => setAskingOff(null)}>
           <div
+            ref={offBox}
             role="dialog"
             aria-modal="true"
             aria-labelledby="hc-offers-off-title"

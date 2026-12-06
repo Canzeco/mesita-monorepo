@@ -68,7 +68,7 @@
   "stripeReviewing": "Stripe está revisando tu cuenta.",
   "stripePayoutsOn": "Pagos y depósitos activados",
   "stripePayoutsPending": "Los depósitos aún se están configurando",
-  "amountChanged": "El monto cambió. Actualiza esta lista.",
+  "amountChanged": "El monto cambió. La lista ya lo muestra; revísalo antes de marcarlo como recibido.",
   "testBand": "Sandbox de Stripe: los clientes pagan con tarjetas de prueba.",
   "inCredits": "{{amount}} en crédito",
   "markReceived": "¿Marcar {{amount}} como recibido?",

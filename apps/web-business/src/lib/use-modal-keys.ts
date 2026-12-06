@@ -39,6 +39,27 @@ export function nextFocus(items: readonly HTMLElement[], active: Element | null,
   return null;
 }
 
+/** Focus back to the control that opened the box once it closes
+ *  (MESITA-6029), for a box that has no opener effect of its own. The opener
+ *  is read on the render that opens the box, before the box's autoFocus
+ *  moves focus inside it. */
+export function useReturnFocus(open: boolean): void {
+  const opener = useRef<HTMLElement | null>(null);
+  const wasOpen = useRef(false);
+  if (open && !wasOpen.current && typeof document !== "undefined") {
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  }
+  wasOpen.current = open;
+  useEffect(() => {
+    if (!open) return;
+    return () => {
+      const el = opener.current;
+      opener.current = null;
+      if (el?.isConnected) el.focus();
+    };
+  }, [open]);
+}
+
 export function useModalKeys(box: RefObject<HTMLElement | null>, open: boolean, onEscape: () => void): void {
   // The newest onEscape, without re-adding the listener on every render.
   const escape = useRef(onEscape);
