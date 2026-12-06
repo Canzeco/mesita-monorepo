@@ -13,6 +13,7 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
+import { recordTeamChange } from "../_shared/business/team-audit.ts";
 import { insertInvite } from "../_shared/business/place-invites.ts";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -41,5 +42,13 @@ serveJson("business-editor-invite", async (req) => {
     if (error.code === "23505") return json({ ok: false, code: "already_invited", error: "That email is already invited" }, 409);
     return json({ ok: false, error: error.message }, 500);
   }
+  await recordTeamChange(admin, {
+    source: "business-editor-invite",
+    action: "editor_invite",
+    placeId,
+    actorId: user.id,
+    actorRole: access.role,
+    target: { email },
+  });
   return json({ ok: true, invite: data });
 });

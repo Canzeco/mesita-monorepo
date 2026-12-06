@@ -1,7 +1,8 @@
 // Supabase Edge Function — business-payments-get
 //
 // MESITA-3296: Business › Payments. The place's Stripe account as Stripe last
-// said it stands (re-read on every call: there is no webhook yet), and the
+// said it stands (re-read on every call; webhook-stripe-event, _shared/wallet/connect-events.ts,
+// refreshes it on account.updated), and the
 // money switches the owner has on. Any manager may read; the owner and Mesita
 // staff may change (can_edit).
 //
