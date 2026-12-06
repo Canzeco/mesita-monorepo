@@ -150,6 +150,26 @@ Deno.test("the tick expires outside bills and reports the needs_review count", a
   const r = await runSettleTick({ admin: fake.client, stripe: paidStripe, livemode: false, now: () => T0 }, SETTLE_DEFAULTS);
   assertEquals(r.outside_expired, 3);
   assertEquals(r.needs_review_total, 3);
+  // Only this key's universe is counted.
+  const counts = fake.ops.filter((o) => o.count && o.filters.status === "needs_review");
+  assertEquals(counts.map((o) => o.filters.livemode), [false, false]);
+});
+
+Deno.test("a failed needs_review count is reported, not read as zero", async () => {
+  const fake = fakeAdmin({
+    rpc: (name) => name === "wallet_settle_batch" ? { data: [] } : name === "wallet_expire_outside" ? { data: 0 } : { data: { ok: true } },
+    table: (op) => op.table === "wallet_payments" ? { data: null, error: { message: "boom" } } : { data: null, count: 1 },
+  });
+  const seen: string[] = [];
+  const { error } = console;
+  console.error = (...a: unknown[]) => void seen.push(a.join(" "));
+  try {
+    const r = await runSettleTick({ admin: fake.client, stripe: paidStripe, livemode: false, now: () => T0 }, SETTLE_DEFAULTS);
+    assertEquals(r.needs_review_total, 1);
+  } finally {
+    console.error = error;
+  }
+  assertEquals(seen.some((l) => l.includes("needs_review count wallet_payments") && l.includes("boom")), true);
 });
 
 // MESITA-5720: the bill sweep left the money tick for its own one-minute job

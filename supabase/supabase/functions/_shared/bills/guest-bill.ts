@@ -10,7 +10,7 @@ import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readWalletPlaces } from "../wallet/wallet.ts";
 import { readPayBillGrace } from "../wallet/money-config.ts";
 import { limitHitSince, limitSubjectId } from "../core/limits.ts";
-import { awayBill, BILL_PAY_MIN, type BillRow, billRefusal, billState, endTicket, guestBillView, hashPayCode, liveBillTopic, mintPayCode, readBill, readGuestActiveBill, readTyping, seeBill } from "./pay-bill.ts";
+import { awayBill, type BillRow, billRefusal, billState, endTicket, guestBillView, hashPayCode, liveBillTopic, mintPayCode, readBill, readGuestActiveBill, readTyping, seeBill } from "./pay-bill.ts";
 import { tellPlace } from "../business/place-live.ts";
 import { runInBackground } from "../core/background.ts";
 import { billPaidBy, sendBillPaidPush } from "./bill-paid-push.ts";
@@ -38,7 +38,6 @@ export async function answerBill(
       p_version: version,
       // The accepted bill's own key: nobody scans it, so its plaintext is dropped.
       p_token_hash: await hashTabToken(mintTabToken()),
-      p_window_minutes: BILL_PAY_MIN,
     });
   } else {
     r = await callTabRpc(admin, "pay_bill_decline", {
@@ -51,6 +50,9 @@ export async function answerBill(
   console.log("[consumer-bill-answer]", JSON.stringify({ action, bill_id: billId, outcome: r.ok === true ? r.outcome : r.code }));
   if (r.ok !== true) {
     const refusal = billRefusal(r);
+    // The sentence for `accepted` is the waiter's ("The guest already accepted
+    // this bill"); a guest who declines or cancels it is the guest.
+    if (r.code === "accepted") refusal.body = { ...refusal.body, error: "You already accepted this bill" };
     return json(refusal.body, refusal.status);
   }
   // MESITA-5806, MESITA-5892: a fresh answer moves the visit's status, the
