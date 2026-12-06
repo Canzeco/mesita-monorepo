@@ -736,7 +736,15 @@
           "description": "Así podrás ver lo que otras personas ven y les gusta."
         }
       },
-      "emptyPlace": "Nadie ha visto ni dado me gusta a este lugar todavía."
+      "emptyPlace": "Nadie ha visto ni dado me gusta a este lugar todavía.",
+      "blockTitle": "¿Bloquear a esta persona?",
+      "blockLine": "Desaparece de tu feed.",
+      "blockFailed": "No se pudo bloquear a esta persona. Inténtalo de nuevo.",
+      "reportWhy": "¿Por qué reportas a esta persona?",
+      "reportNeedNote": "Cuéntanos qué pasa",
+      "reportNote": "¿Algo que agregar? (opcional)",
+      "reportFailed": "No pudimos enviarlo. Inténtalo de nuevo.",
+      "reportThanks": "Gracias por avisarnos"
     },
     "location": {
       "searchFailed": "No pudimos buscar en este momento.",

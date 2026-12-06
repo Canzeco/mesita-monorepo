@@ -729,7 +729,15 @@
           "description": "Then you can see what other guests view and like."
         }
       },
-      "emptyPlace": "No one has viewed or liked this place yet."
+      "emptyPlace": "No one has viewed or liked this place yet.",
+      "blockTitle": "Block this person?",
+      "blockLine": "They disappear from your feed.",
+      "blockFailed": "Couldn't block this person. Try again.",
+      "reportWhy": "Why are you reporting this person?",
+      "reportNeedNote": "Tell us what's wrong",
+      "reportNote": "Anything to add? (optional)",
+      "reportFailed": "Couldn't send that. Try again.",
+      "reportThanks": "Thanks for letting us know"
     },
     "location": {
       "searchFailed": "Couldn't search right now.",
