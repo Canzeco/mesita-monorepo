@@ -446,7 +446,7 @@ Deno.test("recipes: the eight lanes by default; organic Premier exponent forced 
     popularPremier: { premierExp: 3, googleExp: "0.5" },
     nearby: { halfKm: null, distanceExp: "x", batch: 999, premierExp: 2 },
     catalogNearbyOrganic: { halfKm: 3 },
-    pay: { offersExp: 9, premierExp: 0.24 },
+    pay: { offersExp: 9, premierExp: 0.24, halfKm: 7, batch: 99 },
   }, (key, raw) => clamps.push([key, raw]));
   // C1: an organic row never carries a plan, and Home Offers stays 0.
   assertEquals(r.popular, { halfKm: 100, distanceExp: 0, googleExp: 0, starsExp: 12, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 });
@@ -479,12 +479,14 @@ Deno.test("recipes: the eight lanes by default; organic Premier exponent forced 
   assertEquals(normalizeRecipes({ nearby: { foursquareExponent: 0 } }).nearby.foursquareExponent, 0);
   // A fraction is kept to two decimals, never rounded to a whole number (MESITA-5132).
   assertEquals(normalizeRecipes({ nearby: { foursquareExponent: 0.5 } }).nearby.foursquareExponent, 0.5);
-  // Pay edits Premier and Offers. 9 clamps to 2. 0.24 rounds to 0.2.
-  assertEquals([r.pay.offersExp, r.pay.premierExp], [2, 0.2]);
+  // MESITA-6209: Pay and Credits keep only `batch`; every other stored number
+  // is the table's and is never reported. Credits reads Pay's row until migrated.
+  assertEquals(r.pay, { ...DEFAULT_RECIPES.pay, batch: 50 });
+  assertEquals(r.credits, { ...DEFAULT_RECIPES.credits, batch: 50 });
   // The Map's lanes read the stored Popular pair until migrated, so a bad
   // Popular value is reported for them too (MESITA-5202).
   assertEquals(clamps.map(([k]) => k).sort(), [
-    "params.recipes.credits.offersExp",
+    "params.recipes.credits.batch",
     "params.recipes.map.distanceExp",
     "params.recipes.map.googleExp",
     "params.recipes.map.halfKm",
@@ -492,7 +494,7 @@ Deno.test("recipes: the eight lanes by default; organic Premier exponent forced 
     "params.recipes.nearby.batch",
     "params.recipes.nearby.distanceExp",
     "params.recipes.nearby.halfKm",
-    "params.recipes.pay.offersExp",
+    "params.recipes.pay.batch",
     "params.recipes.popular.distanceExp",
     "params.recipes.popular.googleExp",
     "params.recipes.popular.halfKm",

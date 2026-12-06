@@ -183,6 +183,12 @@ export const isPremierRow = (row: string) =>
   row === "nearbyPremier" || row === "popularPremier" || row === "mapPremier";
 /** Home and Map keep Offers exponent at 0. Pay edits it. */
 export const offersOpen = (row: RecipeRow) => row === "pay" || row === "credits";
+/** MESITA-6209: Buy Credits and Pay Bill rank by credit (or a seller), then
+ *  distance (`orderForDoor`, bills/pay-places.ts), never a score: only
+ *  `batch` is read from their rows (`laneBatch`). Every other number on them
+ *  reads the recipe table whatever is stored, so a save can never keep a knob
+ *  that ranks nothing. Mirrors `laneScoreWired` in the admin's catalog.ts. */
+export const laneScoreWired = (row: RecipeRow) => row !== "pay" && row !== "credits";
 
 /** The recipe table (Pato, 2026-11-29). The Foursquare boost is 1 + raw^exponent (MESITA-6210).
  *  Nearby is short (half at 500 m, exponent 4), Popular long (half at 5 km,
@@ -842,6 +848,7 @@ function fallbackRow(r: Record<string, unknown>, row: RecipeRow): unknown {
  * number reads its default and is reported (L-1). Every organic row's
  * Premier exponent is 0 whatever is stored (C1): a plan never moves the
  * organic list. The Map leaves distance out at ranking time (`recipeFor`).
+ * Pay and Credits keep only `batch` (MESITA-6209): the rest is the table's.
  */
 export function normalizeRecipes(raw: unknown, onClamp?: OnClamp): Recipes {
   const r = asRecord(raw);
@@ -850,6 +857,10 @@ export function normalizeRecipes(raw: unknown, onClamp?: OnClamp): Recipes {
     const v = asRecord(r[row] ?? fallbackRow(r, row));
     const d = DEFAULT_RECIPES[row];
     const key = (f: string) => `params.recipes.${row}.${f}`;
+    if (!laneScoreWired(row)) {
+      out[row] = { ...d, batch: reportedParam(v.batch, d.batch as number, RECIPE_BOUNDS.batch, key("batch"), onClamp) };
+      continue;
+    }
     out[row] = {
       halfKm: reportedParam(v.halfKm, d.halfKm as number, RECIPE_BOUNDS.halfKm, key("halfKm"), onClamp),
       distanceExp: reportedParam(v.distanceExp, d.distanceExp as number, RECIPE_BOUNDS.distanceExp, key("distanceExp"), onClamp),

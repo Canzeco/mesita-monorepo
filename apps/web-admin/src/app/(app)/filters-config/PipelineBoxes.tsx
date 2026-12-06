@@ -474,10 +474,9 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
     if (isOrganicRow(row) && key === "premierExp") return <Fixed>0</Fixed>;
     if (onMapOnly(row) && (key === "halfKm" || key === "distanceExp")) return <Fixed>—</Fixed>;
     if (!offersOpen(row) && key === "offersExp") return <Fixed>0</Fixed>;
-    // MESITA-5155: every number but Batch size is stored and bounded, never
-    // read, on Buy Credits and Pay Bill — read-only so editing never implies
-    // it ranks anything.
-    if (!laneScoreWired(row) && key !== "batch") return <Fixed>{fmtProx(recipe[key])}</Fixed>;
+    // MESITA-5155, MESITA-6209: on Buy Credits and Pay Bill only Batch size
+    // is kept and read; every other number is the table's, so none is shown.
+    if (!laneScoreWired(row) && key !== "batch") return <Fixed>—</Fixed>;
     return (
       <NumberCell
         ariaLabel={`${rowName}, ${label}`}

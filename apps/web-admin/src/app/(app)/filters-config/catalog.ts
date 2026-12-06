@@ -99,9 +99,9 @@ export const offersOpen = (row: RecipeRow) => row === "pay" || row === "credits"
  *  `orderForDoor` (_shared/bills/pay-places.ts) — credit or a seller first, then
  *  distance, never a score. Only `batch` reaches those lists (`laneBatch`,
  *  _shared/discovery/discovery-config.ts); every other number on these two rows is
- *  stored and bounded but read by nothing, so the Lanes box shows them
- *  read-only with a Not wired state instead of letting the operator believe
- *  they rank anything. */
+ *  the recipe table's whatever is stored (MESITA-6209), and the Lanes box
+ *  shows a dash with a Not wired state instead of letting the operator
+ *  believe they rank anything. */
 export const laneScoreWired = (row: RecipeRow) => row !== "pay" && row !== "credits";
 
 /**
@@ -507,6 +507,11 @@ export function coerceRecipes(raw: unknown): Recipes {
   for (const row of RECIPE_ROWS) {
     const v = asRecord(r[row] ?? fallbackRow(r, row));
     const d = DEFAULT_RECIPES[row];
+    // Buy Credits and Pay Bill keep only `batch` (MESITA-6209): the rest is the table's.
+    if (!laneScoreWired(row)) {
+      out[row] = { ...d, batch: bounds(v.batch, d.batch, RECIPE_BOUNDS.batch) };
+      continue;
+    }
     out[row] = {
       halfKm: bounds(v.halfKm, d.halfKm, RECIPE_BOUNDS.halfKm),
       distanceExp: bounds(v.distanceExp, d.distanceExp, RECIPE_BOUNDS.distanceExp),

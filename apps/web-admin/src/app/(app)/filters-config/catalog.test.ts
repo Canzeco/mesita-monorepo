@@ -246,7 +246,7 @@ describe("recipes and mix (MESITA-4454), the twin of normalizeRecipes and normal
       popular: { halfKm: 500, distanceExp: -1, googleExp: -0.5, premierExp: 2 },
       popularPremier: { premierExp: 3, googleExp: "0.5" },
       nearby: { halfKm: null, distanceExp: "x", batch: 0 },
-      pay: { offersExp: 1.24 },
+      pay: { offersExp: 1.24, halfKm: 7, batch: 99 },
       catalogNearbyOrganic: { halfKm: 3 },
     });
     expect(r.popular).toEqual({ halfKm: 100, distanceExp: 0, googleExp: 0, starsExp: 12, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 });
@@ -265,7 +265,8 @@ describe("recipes and mix (MESITA-4454), the twin of normalizeRecipes and normal
     expect(coerceRecipes({ nearby: { foursquareFactor: 0 } }).nearby).not.toHaveProperty("foursquareFactor");
     // A fraction is kept, never rounded to a whole number (MESITA-5132).
     expect(coerceRecipes({}).popularPremier.foursquareExponent).toBe(0.5);
-    expect(r.pay.offersExp).toBe(1.2);
+    // MESITA-6209: Buy Credits and Pay Bill keep only `batch`; the rest is the table's.
+    expect(r.pay).toEqual({ ...DEFAULT_RECIPES.pay, batch: 50 });
     expect(coerceRecipes({ nearby: { offersExp: 2 } }).nearby.offersExp).toBe(0);
   });
 

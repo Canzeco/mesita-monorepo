@@ -46,7 +46,7 @@ serveJson("service-bill-close", async (req) => {
   }
 
   try {
-    const staff = await billStaff(env.serviceKey, body, Date.now());
+    const staff = await billStaff(admin, env.serviceKey, body, Date.now());
     if (!staff) return json({ ok: false, code: "scan_needed", error: "Scan the guest's QR again" }, 403);
     const bill = await readBill(admin, body.bill_id);
     if (!bill || bill.place_id !== staff.placeId) return json({ ok: false, code: "gone", error: "This bill is gone" }, 404);
