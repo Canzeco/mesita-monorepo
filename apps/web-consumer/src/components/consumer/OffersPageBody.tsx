@@ -243,7 +243,6 @@ export function OffersPageBody({ place: fetched }: { place: PlaceDetail }) {
         </div>
       </div>
       {/* The pay-with-a-card sheet the vouchers hook owns (MESITA-3552). */}
-      {vouchers.sheet}
       <GuestHintWarningDialog
         open={pendingBuy !== null}
         onCancel={() => {

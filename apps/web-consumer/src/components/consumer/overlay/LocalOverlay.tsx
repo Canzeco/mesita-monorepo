@@ -144,6 +144,38 @@ function useOverlayFocus(open: boolean) {
     };
   }, [open, remember]);
 
+  // Focus stays in (aria-modal): Tab past the last control wraps to the
+  // first, Shift+Tab before the first wraps to the last. Only the panel that
+  // holds focus acts, so a dialog over a sheet keeps its own loop.
+  useEffect(() => {
+    if (!open) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== "Tab") return;
+      const node = panel.current;
+      const active = document.activeElement;
+      if (!node || !(active instanceof HTMLElement) || !node.contains(active))
+        return;
+      const stops = Array.from(
+        node.querySelectorAll<HTMLElement>(ACTIONABLE),
+      ).filter((el) => el.getClientRects().length > 0);
+      const first = stops[0];
+      const last = stops.at(-1);
+      if (!first || !last) {
+        e.preventDefault();
+        return;
+      }
+      if (e.shiftKey && (active === first || active === node)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
   // Callback ref: the panel mounts a frame or two after `open` flips
   // (presence + portal resolve), so an effect on `open` would find nothing.
   return useCallback(
