@@ -15,7 +15,6 @@ import SettingsLoading from "./me/settings/(page)/loading";
 import ContactLoading from "./me/settings/contact/loading";
 import RefundsLoading from "./me/settings/refunds/loading";
 import PayLoading from "./wallet/(pay)/loading";
-import GiftLoading from "./me/gift/loading";
 import SavedLoading from "./me/saved/loading";
 import FeedbackLoading from "./me/settings/feedback/loading";
 import ReservationPageLoading from "./reservation/[id]/loading";
@@ -90,7 +89,6 @@ const FRAMES: Record<RouteId, () => ReactNode> = {
   meWelcome: () => <WelcomeLoading />,
   mePartners: () => <PartnersLoading />,
   mePlan: () => <PlanLoading />,
-  meGift: () => <GiftLoading />,
   meSaved: () => <SavedLoading />,
   meNotifications: () => <NotificationsLoading />,
   reservationsUpcoming: () => <ReservationsLoading />,
