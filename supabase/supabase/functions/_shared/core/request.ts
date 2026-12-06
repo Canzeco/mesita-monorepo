@@ -56,6 +56,9 @@ export function openRequest(req: Request, methods: readonly string[] = ["POST"])
 async function withUser(req: Request, ctx: OpenRequest, unauthorized?: Response, fresh = false): Promise<UserRequest | Response> {
   const authRes = await getAuthedUser(req, ctx.env, { fresh });
   if (!authRes.ok) return unauthorized ?? authRes.response;
+  // An anonymous Auth session is no one's sign-in (MESITA-2137): defense in
+  // depth, since anonymous sign-ins are off in config.toml.
+  if (authRes.user.raw?.is_anonymous === true) return unauthorized ?? json({ ok: false, code: "sign_in", error: "Sign in to continue" }, 401);
   return { ...ctx, user: authRes.user };
 }
 

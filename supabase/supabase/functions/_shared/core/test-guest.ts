@@ -24,15 +24,17 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-bill-answer": "pay",
   "consumer-memo-ask": "open",
   "consumer-person-block": "uncounted",
+  // MESITA-5145: the Pay Bill offer's Prepay; the test guest can buy none.
   "consumer-voucher-buy": "buy",
   "consumer-plan-cancel": "open",
   "consumer-reservation-cancel": "open",
   "consumer-bill-cancel": "open",
-  // MESITA-5145: the Pay Bill offer's Prepay; the test guest can buy none.
   "consumer-voucher-cancel": "open",
   "consumer-gift-claim": "credit",
   "consumer-instagram-claim": "open",
   "consumer-reservation-confirm": "reserve",
+  // MESITA-5180: a paid place add (platform Checkout); the test guest pays
+  // for none.
   "consumer-place-create": "open",
   "consumer-reservation-create": "reserve",
   "consumer-account-delete": "account",
@@ -48,7 +50,6 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-place-get": "open",
   "consumer-plan-get": "open",
   "consumer-premier-refill-get": "open",
-  // MESITA-5180: a paid place add; the test guest pays for none.
   "consumer-place-create-get": "open",
   // MESITA-5716: a partner-code check reads and writes nothing to a purchase.
   "consumer-partner-code-check": "open",
