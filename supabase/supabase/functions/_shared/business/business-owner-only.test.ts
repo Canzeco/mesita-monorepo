@@ -7,8 +7,6 @@ const DOORS = [
   "business-editor-invite",
   "business-member-remove",
   "business-owner-transfer",
-  // Owners refund their own place's rows (MESITA-3381).
-  "business-payment-refund",
   // Monitor lists and payouts (MESITA-4538): owner and staff only.
   "business-place-monitor-list",
   "business-place-customers-list",

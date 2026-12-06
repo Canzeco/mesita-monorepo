@@ -1,10 +1,10 @@
 // Supabase Edge Function — admin-payment-refund
 //
 // MESITA-5413 (named by MESITA-3307): Admin › Money issues "Refund". Pato
-// refunds one voucher purchase or one payment of any place, in full, through
-// the same path as the owner's business-payment-refund (money-admin.ts
-// refundPurchase / refundPayment): each Stripe refund is keyed by a
-// wallet_refund_attempts row (Idempotency-Key) with Stripe-Account, and the
+// refunds one voucher purchase or one payment of any place, in full
+// (money-admin.ts refundPurchase / refundPayment). It is the only refund door
+// (MESITA-6064, Genesis A6.5): a place's owner has none. Each Stripe refund
+// is keyed by a wallet_refund_attempts row (Idempotency-Key) with Stripe-Account, and the
 // ledger is written by the same RPCs the Connect receiver calls.
 //
 // A purchase whose credit the guest already spent, even in part, is refused

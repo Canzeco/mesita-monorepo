@@ -3,7 +3,7 @@
 // each in English and Spanish, stored under money_config.checkout_copy.
 // Beside them (MESITA-5649) sits `staff_refund`: the sentence a place's owner
 // reads where a refund of a voucher purchase would be, on the Business
-// Console's voucher row and as the 403 `staff_only` refusal. And
+// Console's voucher row. And
 // `place_no_refund` (MESITA-5670): the line for what a place pays Mesita
 // (adding a place, Premier Pro and Max, an upgrade, a renewal), answered by
 // consumer-place-create-get and consumer-premier-refill-get. The guest's
@@ -59,17 +59,6 @@ export type GuestCheckoutCopy = Pick<CheckoutCopy, "no_refund" | "invoice">;
 /** What the guest's offer carries: the owner's line stays out of it. Pure. */
 export function guestCheckoutCopy(copy: CheckoutCopy): GuestCheckoutCopy {
   return { no_refund: copy.no_refund, invoice: copy.invoice };
-}
-
-/** The language a caller asked for: `lang` when it names one ("es", "es-MX"),
- *  else the first language of Accept-Language, else English. Pure. */
-export function checkoutCopyLang(lang: unknown, acceptLanguage?: string | null): CheckoutCopyLang {
-  for (const v of [lang, (acceptLanguage ?? "").split(",")[0]]) {
-    if (typeof v !== "string") continue;
-    const tag = v.trim().toLowerCase().split(/[-_;]/)[0];
-    if ((CHECKOUT_COPY_LANGS as readonly string[]).includes(tag)) return tag as CheckoutCopyLang;
-  }
-  return "en";
 }
 
 /** A character that breaks the line or sits in it unprinted: a C0 control
