@@ -10,7 +10,7 @@
 // HTTP caller; it does not delete tickets itself.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { writeConsumer } from "./consumer-doc.ts";
+import { readAvatarKey, writeConsumer } from "./consumer-doc.ts";
 import { followerRead } from "./consumer-instagram.ts";
 import { json } from "../core/http.ts";
 import { TOMBSTONE_EMAIL_DOMAIN } from "./tombstone-email.ts";
@@ -62,11 +62,15 @@ export const AVATAR_BUCKET = "consumer-avatars";
 /** Every stored photo of theirs. Best effort: the account is closed either way. */
 async function removeAvatars(admin: SupabaseClient, userId: string): Promise<void> {
   const bucket = admin.storage.from(AVATAR_BUCKET);
-  const { data, error } = await bucket.list(userId, { limit: 1000 });
-  const removed = error || !data?.length
-    ? { error }
-    : await bucket.remove(data.map((o) => `${userId}/${o.name}`));
-  if (removed.error) console.error(`[delete-account] avatars of ${userId} stay: ${removed.error.message}`);
+  // The auth user id folder, and the random avatar_key folder (MESITA-6174).
+  for (const folder of [userId, await readAvatarKey(admin, userId)]) {
+    if (!folder) continue;
+    const { data, error } = await bucket.list(folder, { limit: 1000 });
+    const removed = error || !data?.length
+      ? { error }
+      : await bucket.remove(data.map((o) => `${folder}/${o.name}`));
+    if (removed.error) console.error(`[delete-account] avatars of ${userId} stay: ${removed.error.message}`);
+  }
 }
 
 export async function consumerHasTransactionHistory(

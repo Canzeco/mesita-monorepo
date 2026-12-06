@@ -17,13 +17,36 @@ import { phoneDigits } from "../core/phone.ts";
 import type { LimitKey, LimitTake } from "../core/limits.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
-/** The Messaging Service Supabase Auth sent through before the hook. */
-const DEFAULT_MESSAGING_SERVICE = "MG7e48a98519ee7d81d7cf1e49bb167b61";
+/** The host of the web app, for the WebOTP line (`@host #code`) that lets
+ *  the browser fill the code in from the text. */
+export const SIGN_IN_WEB_HOST = "mesita.ai";
 
-/** The SMS text — the same words Auth's template used. */
+/** The SMS text — the words of [auth.sms] template in config.toml, then the
+ *  WebOTP line. */
 export function signInSmsBody(code: string): string {
-  return `Your Mesita verification code is ${code}`;
+  return `Your Mesita code is ${code}\n\n@${SIGN_IN_WEB_HOST} #${code}`;
 }
+
+// ─── Where a code may be texted (MESITA-6174) ───────────────────────
+//
+// SMS pumping: a bot asks for codes to premium or far-off numbers, and each
+// text costs money. Two guards in deliverSignInCode, before Twilio is asked:
+// only these country calling codes are texted (Mexico first, then the
+// countries guests sign in from), and every text takes one slot of
+// sign_in_codes_per_day, one count for everyone (Admin › Limits).
+// Dashboard settings that belong with them, set in Supabase Auth (not in this
+// file's reach): rate limits for SMS sent per hour, and CAPTCHA protection
+// (Cloudflare Turnstile or hCaptcha) on sign-in; recorded in config.toml.
+
+export const SIGN_IN_ALLOWED_CALLING_CODES: ReadonlySet<string> = new Set([
+  "1", "52", "55", "54", "56", "57", "51", "34", "351", "44", "33", "49", "39",
+]);
+
+/** The refusal Auth shows for a country the hook does not text. */
+export const SIGN_IN_COUNTRY_MESSAGE = "Sign-in codes by text are not available for this country yet.";
+
+/** The refusal Auth shows when the day's global count is spent. */
+export const SIGN_IN_DAILY_MESSAGE = "Sign-in codes are paused for now. Try again later.";
 
 /** Auth hands the phone as digits ("528125680835"); the browser sends E.164.
  *  Both become "+528125680835", or null when it can't be a phone. */
@@ -57,6 +80,9 @@ export function hookTargetPhone(payload: {
 
 export const SIGN_IN_LIMIT_KEY: LimitKey = "sign_in_codes_per_phone_hour";
 
+/** The global count of texts a day (MESITA-6174). */
+export const SIGN_IN_DAILY_KEY: LimitKey = "sign_in_codes_per_day";
+
 /** The refusal's first words: web-consumer lib/phone-otp.ts matches them. */
 export const SIGN_IN_LIMIT_MESSAGE = "Too many codes for this number.";
 
@@ -75,6 +101,9 @@ export type SignInDelivery = { sid: string; sender: SmsSender; countryCode: stri
 export type SignInCodeDeps = {
   /** One take of SIGN_IN_LIMIT_KEY for this number (hashing is the caller's). */
   take: (phone: string) => Promise<LimitTake>;
+  /** One take of SIGN_IN_DAILY_KEY, the count for everyone together
+   *  (MESITA-6174). Left out, no daily cap is asked. */
+  takeDaily?: () => Promise<LimitTake>;
   send: (phone: string, code: string) => Promise<SmsResult>;
   /** Keeps the accepted text's row (MESITA-5855). A failure is logged and
    *  the guest still signs in: the code already went out. */
@@ -89,9 +118,15 @@ export type SignInCodeOutcome =
   | { ok: true; sid: string | null }
   | { ok: false; status: number; message: string };
 
-/** Takes the number's slot, then texts the code. */
+/** Checks the country, takes the number's slot and the day's slot, then texts
+ *  the code. */
 export async function deliverSignInCode(phone: string, code: string, deps: SignInCodeDeps): Promise<SignInCodeOutcome> {
   const fn = "webhook-auth-sms-send";
+  const country = callingCode(phone);
+  if (!country || !SIGN_IN_ALLOWED_CALLING_CODES.has(country)) {
+    deps.log({ fn, outcome: "country_refused", country_code: country });
+    return { ok: false, status: 403, message: SIGN_IN_COUNTRY_MESSAGE };
+  }
   let take: LimitTake;
   try {
     take = await deps.take(phone);
@@ -105,9 +140,25 @@ export async function deliverSignInCode(phone: string, code: string, deps: SignI
   if (take.status === "failed") {
     deps.log({ fn, outcome: "limit_take_failed", key: SIGN_IN_LIMIT_KEY, error: take.error });
   }
+  if (deps.takeDaily) {
+    let daily: LimitTake;
+    try {
+      daily = await deps.takeDaily();
+    } catch (err) {
+      daily = { status: "failed", error: String(err) };
+    }
+    if (daily.status === "refused") {
+      deps.log({ fn, outcome: "limit_refused", key: SIGN_IN_DAILY_KEY, retry_at: daily.retryAt });
+      return { ok: false, status: 429, message: SIGN_IN_DAILY_MESSAGE };
+    }
+    if (daily.status === "failed") {
+      deps.log({ fn, outcome: "limit_take_failed", key: SIGN_IN_DAILY_KEY, error: daily.error });
+    }
+  }
   const sms = await deps.send(phone, code);
   if (!sms.ok) {
-    deps.log({ fn, outcome: "sms_failed", error: sms.error });
+    // Twilio's code and link only: its message can quote the guest's number.
+    deps.log({ fn, outcome: "sms_failed", status: sms.status, twilio_code: sms.twilioCode ?? null, more_info: sms.moreInfo ?? null });
     return { ok: false, status: sms.status >= 400 && sms.status < 500 ? 422 : 502, message: sms.error };
   }
   const sender = sms.sender ?? "messaging";
@@ -205,11 +256,25 @@ export async function verifyHookSignature(
   });
 }
 
+/** MESITA-6174: whether this webhook-id was already handled (a replayed hook
+ *  call). A record that cannot be made says no and logs: the per-number and
+ *  daily limits still stand. */
+export async function hookReplayed(admin: SupabaseClient, webhookId: string | null): Promise<boolean> {
+  const seen = await admin.rpc("sign_in_hook_first_seen", { p_webhook_id: webhookId ?? "" });
+  if (seen.error) {
+    console.error(JSON.stringify({ fn: "webhook-auth-sms-send", outcome: "replay_check_failed", error: seen.error.message }));
+    return false;
+  }
+  if (seen.data !== false) return false;
+  console.error(JSON.stringify({ fn: "webhook-auth-sms-send", outcome: "replay_refused" }));
+  return true;
+}
+
 export type SmsSender = "messaging" | "verify";
 
 export type SmsResult =
   | { ok: true; sid: string | null; sender?: SmsSender }
-  | { ok: false; status: number; error: string };
+  | { ok: false; status: number; error: string; twilioCode?: number; moreInfo?: string };
 
 /** What a send reads: the environment and the network (tests pass stubs). */
 export type TwilioSendDeps = {
@@ -232,7 +297,13 @@ export function smsStatusCallbackUrl(supabaseUrl: string | undefined): string | 
 async function twilioRefusal(r: Response, fallback: string): Promise<SmsResult> {
   const body = await r.json().catch(() => ({})) as { code?: number; message?: string; more_info?: string };
   const more = body.more_info ?? (body.code ? `https://www.twilio.com/docs/errors/${body.code}` : "");
-  return { ok: false, status: r.status, error: `${body.message ?? fallback}${more ? ` More information: ${more}` : ""}` };
+  return {
+    ok: false,
+    status: r.status,
+    error: `${body.message ?? fallback}${more ? ` More information: ${more}` : ""}`,
+    ...(typeof body.code === "number" ? { twilioCode: body.code } : {}),
+    ...(more ? { moreInfo: more } : {}),
+  };
 }
 
 async function twilioPost(deps: TwilioSendDeps, url: string, auth: string, form: URLSearchParams): Promise<Response | SmsResult> {
@@ -268,7 +339,8 @@ export async function sendSignInSms(to: string, code: string, deps: TwilioSendDe
     return { ok: true, sid: body.sid ?? null, sender: "verify" };
   }
 
-  const service = deps.env("TWILIO_MESSAGE_SERVICE_SID")?.trim() || DEFAULT_MESSAGING_SERVICE;
+  const service = deps.env("TWILIO_MESSAGE_SERVICE_SID")?.trim();
+  if (!service) return { ok: false, status: 500, error: "Twilio is not configured" };
   const form = new URLSearchParams({ To: to, MessagingServiceSid: service, Body: signInSmsBody(code) });
   const callback = smsStatusCallbackUrl(deps.env("SUPABASE_URL"));
   if (callback) form.set("StatusCallback", callback);

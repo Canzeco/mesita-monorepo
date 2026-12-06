@@ -94,6 +94,13 @@ content_path = "./supabase/templates/email-code.html"
 # webhook-twilio-sms-status. [auth.sms.twilio] is what Auth uses with the
 # hook off (this local stack). Consumers (beside Google and email) + staff
 # sign in here; businesses + admins never see this provider.
+# MESITA-6174, SMS pumping: the hook texts only the countries in
+# SIGN_IN_ALLOWED_CALLING_CODES (_shared/consumers/sign-in-code.ts), within
+# sign_in_codes_per_phone_hour and sign_in_codes_per_day (Admin › Limits), and
+# refuses a repeated webhook-id. Set in the Supabase dashboard, which this
+# file cannot carry: Auth › Rate Limits, "Rate limit for sending SMS messages"
+# kept low; Auth › Attack Protection, CAPTCHA protection on (Turnstile or
+# hCaptcha).
 [auth.sms]
 enable_signup = true
 enable_confirmations = true

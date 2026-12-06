@@ -20,7 +20,7 @@ function instagramPhotoState(c: Record<string, unknown>, uid: string, supabaseUr
     // so the button is live while Apify can read; the DM copy keeps its flag.
     live: Boolean(Deno.env.get("APIFY_KEY")?.trim()) || (readInstagramDmConfig() !== null && photoCopyEnabled()),
     usePhoto: c.use_instagram_photo === true,
-    avatar: !avatar ? "none" : isInstagramCopy(avatar, uid, supabaseUrl) ? "instagram" : "upload",
+    avatar: !avatar ? "none" : isInstagramCopy(avatar, uid, supabaseUrl, (c.avatar_key as string | null) ?? null) ? "instagram" : "upload",
     provedAt: (c.instagram_proved_at as string | null) ?? null,
   });
 }
@@ -31,7 +31,7 @@ export async function readProfile(ctx: UserRequest): Promise<Response> {
   const userId = user.id;
 
   const CONSUMER_PROFILE_SELECT =
-    "id, code, full_name, first_name, last_name, sex, birthday, birth_year, phone, avatar_url, instagram_handle, instagram_followers_count, instagram_verified_at, instagram_proved_at, instagram_synced_at, use_instagram_photo, instagram_handle_shown, social_private, instagram_followers_emulated, locale, plan, deleted_at";
+    "id, code, full_name, first_name, last_name, sex, birthday, birth_year, phone, avatar_url, avatar_key, instagram_handle, instagram_followers_count, instagram_verified_at, instagram_proved_at, instagram_synced_at, use_instagram_photo, instagram_handle_shown, social_private, instagram_followers_emulated, locale, plan, deleted_at";
 
   // The guest app's flags (MESITA-5734, MESITA-5731), read once beside the
   // row: a failed read reads as off and never fails the profile.

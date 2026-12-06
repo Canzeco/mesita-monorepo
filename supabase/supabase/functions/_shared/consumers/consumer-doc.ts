@@ -551,10 +551,10 @@ export async function readInstagramPhotoFacts(
   admin: SupabaseClient,
   consumerId: string,
 ): Promise<
-  | { ok: true; usePhoto: boolean; avatarUrl: string | null; birthYear: number | null }
+  | { ok: true; usePhoto: boolean; avatarUrl: string | null; avatarKey: string | null; birthYear: number | null }
   | { ok: false; error: string }
 > {
-  const cols = "use_instagram_photo, avatar_url, birth_year";
+  const cols = "use_instagram_photo, avatar_url, avatar_key, birth_year";
   const { data: raw, error } = await admin
     .from("consumers")
     .select(consumerSelect(cols))
@@ -566,6 +566,7 @@ export async function readInstagramPhotoFacts(
     ok: true,
     usePhoto: data?.use_instagram_photo === true,
     avatarUrl: (data?.avatar_url as string | null) ?? null,
+    avatarKey: (data?.avatar_key as string | null) ?? null,
     birthYear: (data?.birth_year as number | null) ?? null,
   };
 }
@@ -632,13 +633,13 @@ export async function disconnectInstagram(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const { data, error } = await admin
     .from("consumers")
-    .select("avatar_url")
+    .select("avatar_url, avatar_key")
     .eq("id", consumerId)
     .maybeSingle();
   if (error) return { ok: false, error: error.message };
   const avatar = (data?.avatar_url as string | null) ?? null;
   const fromInstagram = supabaseUrl
-    ? isInstagramCopy(avatar, consumerId, supabaseUrl)
+    ? isInstagramCopy(avatar, consumerId, supabaseUrl, (data?.avatar_key as string | null) ?? null)
     : !!avatar && avatar.toLowerCase().includes(`${consumerId}/instagram-`);
   const written = await writeConsumer(admin, {
     mode: "update",
@@ -662,6 +663,19 @@ export async function disconnectInstagram(
     if (rmErr) console.error("ig_photo_remove_failed", JSON.stringify({ consumer_id: consumerId, orphan_path: path }));
   }
   return { ok: true };
+}
+
+/** The member's random folder in consumer-avatars (MESITA-6174), or null when
+ *  there is no row or it cannot be read: the caller then uses the auth user id
+ *  folder, which is always accepted. */
+export async function readAvatarKey(admin: SupabaseClient, consumerId: string): Promise<string | null> {
+  try {
+    const { data, error } = await admin.from("consumers").select("avatar_key").eq("id", consumerId).maybeSingle();
+    if (error) return null;
+    return (data?.avatar_key as string | null) ?? null;
+  } catch {
+    return null;
+  }
 }
 
 // ── readSocialStanding — what Social masks by (MESITA-2594) ───────────────

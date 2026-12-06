@@ -186,6 +186,7 @@ select results_eq(
     ('pay_bill_checkouts_per_guest_hour',          10,    3600, true),
     ('places_added_per_account_day',                3,   86400, true),
     ('reverse_geocodes_per_caller_hour',          300,    3600, true),
+    ('sign_in_codes_per_day',                    2000,   86400, true),
     ('sign_in_codes_per_phone_hour',                5,    3600, true),
     ('voucher_buys_per_guest_day',                 10,   86400, true),
     ('waiter_code_wrong_tries_per_checkout',        5,   86400, true)$$,

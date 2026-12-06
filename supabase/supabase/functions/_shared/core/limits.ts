@@ -43,6 +43,7 @@ export const LIMITS = {
   pay_bill_checkouts_per_guest_hour: { counts: "Pay Bill checkouts", per: "guest" },
   waiter_code_wrong_tries_per_checkout: { counts: "Wrong waiter-code tries", per: "checkout" },
   sign_in_codes_per_phone_hour: { counts: "Sign-in code requests", per: "phone number" },
+  sign_in_codes_per_day: { counts: "Sign-in code texts", per: "everyone together" },
   partner_code_checks_per_session: { counts: "Partner-code checks", per: "session" },
   places_added_per_account_day: { counts: "Places added", per: "account" },
   credit_requests_per_place_month: { counts: "Credit requests", per: "place" },
