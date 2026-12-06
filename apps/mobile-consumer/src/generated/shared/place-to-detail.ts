@@ -349,14 +349,14 @@ export function placeRowToDetail(row: Row, catalogTags?: ResolvedTag[]): PlaceDe
     })),
 
     channels: {
-      website_url: str(row.website_url),
-      whatsapp_url: str(row.whatsapp_url),
-      instagram_url: str(row.instagram_url),
-      facebook_url: str(row.facebook_url),
+      website_url: webUrl(row.website_url),
+      whatsapp_url: webUrl(row.whatsapp_url),
+      instagram_url: webUrl(row.instagram_url),
+      facebook_url: webUrl(row.facebook_url),
     },
     reservations: {
-      opentable_url: str(row.opentable_url),
-      uber_eats_url: str(row.uber_eats_url),
+      opentable_url: webUrl(row.opentable_url),
+      uber_eats_url: webUrl(row.uber_eats_url),
     },
     reviews_maps: {
       google_maps_url: str(row.google_maps_url),
@@ -365,6 +365,18 @@ export function placeRowToDetail(row: Row, catalogTags?: ResolvedTag[]): PlaceDe
 
     phone: str(row.phone),
   };
+}
+
+/** A link the screen may open: http(s) only (defense in depth, MESITA-6147). */
+function webUrl(v: unknown): string | undefined {
+  const u = str(v);
+  if (!u) return undefined;
+  try {
+    const { protocol } = new URL(u);
+    return protocol === "https:" || protocol === "http:" ? u : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** The EF's `families` (MESITA-2924), kept only when well formed. */
