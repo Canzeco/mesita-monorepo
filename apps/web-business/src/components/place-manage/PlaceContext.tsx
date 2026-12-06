@@ -114,8 +114,26 @@ const PlaceContext = createContext<PlaceContextValue | null>(null);
 
 const HISTORY_MARKER = { __mesitaPlaceDirty: true as const };
 
+let sentinelHref: string | null = null;
+
 function pushSentinel() {
+  sentinelHref = window.location.href;
   window.history.pushState(HISTORY_MARKER, "", window.location.href);
+}
+
+/** Step back off our sentinel, but only while it is still the entry we are
+ *  on: after a navigation away the current entry is someone else's, and a
+ *  back() there would undo that navigation (MESITA-6030). The popstate this
+ *  fires finds the trap already reset, so the listener lets it through. */
+function dropSentinel() {
+  const state: unknown = window.history.state;
+  const ours =
+    typeof state === "object" &&
+    state !== null &&
+    (state as { __mesitaPlaceDirty?: unknown }).__mesitaPlaceDirty === true &&
+    sentinelHref === window.location.href;
+  sentinelHref = null;
+  if (ours) window.history.back();
 }
 
 export function PlaceProvider({
@@ -256,6 +274,8 @@ export function PlaceProvider({
     for (const effect of effects) {
       if (effect === "push-sentinel" || effect === "reassert") {
         pushSentinel();
+      } else if (effect === "drop-sentinel") {
+        dropSentinel();
       }
     }
     return state;

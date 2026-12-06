@@ -6,6 +6,8 @@
 // sizes screens load (MESITA-2966). It does NOT touch the gallery: the
 // Profile save (business-place-update,
 // `photos`) puts it there, so a photo uploaded and never saved shows nowhere.
+// Each upload then sweeps the place's folder of uploads nothing shows any
+// more, a day old or older (MESITA-6030, _shared/places/business-photo-sweep.ts).
 //
 // Body: multipart/form-data { place_id: uuid, file: JPG | PNG | WEBP ≤ 8 MB (the bucket's own limits) }
 // Response: { ok: true, url }
@@ -18,6 +20,7 @@ import { requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { savePhotoSizes } from "../_shared/places/photo-sizes.ts";
 import { runInBackground } from "../_shared/core/background.ts";
 import { businessPhotoPrefix } from "../_shared/places/place-media-update.ts";
+import { sweepBusinessPhotos } from "../_shared/places/business-photo-sweep.ts";
 import { MAX_PHOTO_BYTES, photoObjectPath, sniffImageType } from "./photo-upload.ts";
 
 const BUCKET = "place-images";
@@ -60,5 +63,10 @@ serveJson("business-place-photo-upload", async (req) => {
   const url = `${businessPhotoPrefix(supabaseUrl, placeId)}${path.slice(`business/${placeId}/`.length)}`;
 
   runInBackground(savePhotoSizes(admin, supabaseUrl, BUCKET, path));
+  runInBackground(
+    sweepBusinessPhotos(admin, supabaseUrl, placeId).then((r) => {
+      if (r.error) console.error(`[business-place-photo-upload] sweep: ${r.error}`);
+    }),
+  );
   return json({ ok: true, url });
 });

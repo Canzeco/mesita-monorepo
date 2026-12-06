@@ -25,7 +25,7 @@
 import { useState } from "react";
 import { LightningIcon } from "@phosphor-icons/react/dist/ssr";
 import { Loader2 } from "lucide-react";
-import { enrichPlace, reloadPlaceReviews, setPlaceListed, updatePlaceGoogle, type AdminPlace } from "../actions";
+import { enrichPlace, getPlaceAndRole, reloadPlaceReviews, setPlaceListed, updatePlaceGoogle, type AdminPlace } from "../actions";
 import { isEnriching, listedFromState } from "../place-header-state";
 import { isEnrichedPlace } from "@/lib/place-enriched";
 import { ConfirmDialog, SectionCard } from "@/components/ui/manage";
@@ -75,9 +75,15 @@ export function SpecialActionsCard({ place }: { place: AdminPlace }) {
   const [busy, setBusy] = useState<Key | null>(null);
   const [note, setNote] = useState<Note | null>(null);
   const [confirmDisable, setConfirmDisable] = useState(false);
+  const [confirmEnrich, setConfirmEnrich] = useState(false);
+  // An Enrich this card started stays started: the button stays disabled
+  // until the card remounts, whatever the refreshed place says (MESITA-6030).
+  const [enrichStarted, setEnrichStarted] = useState(false);
 
   const listed = listedFromState(place.state);
-  const enriching = isEnriching({ content_state: typeof place.content_state === "string" ? place.content_state : null, last_enriched_at: null });
+  const enriching =
+    enrichStarted ||
+    isEnriching({ content_state: typeof place.content_state === "string" ? place.content_state : null, last_enriched_at: null });
   const hasGoogle = typeof place.google_place_id === "string" && place.google_place_id.trim() !== "";
   const noteFor = (key: Key) => (note?.key === key ? note : null);
 
@@ -85,8 +91,22 @@ export function SpecialActionsCard({ place }: { place: AdminPlace }) {
     setBusy(key);
     setNote(null);
     const r = await attempt(fn());
+    if (r.ok && key === "enrich") setEnrichStarted(true);
+    // Read the place again so every card shows what the action wrote, not
+    // the row from before it (MESITA-6030). A failed read keeps the old row.
+    if (r.ok) await refresh();
     setBusy(null);
     setNote(r.ok ? { key, ok: true, text: done } : { key, ok: false, text: r.error ?? "Something went wrong" });
+  }
+
+  async function refresh() {
+    const fresh = await attempt(getPlaceAndRole(place.id));
+    if (fresh.ok) setPlace(fresh.data.place);
+  }
+
+  function startEnrich() {
+    setConfirmEnrich(false);
+    void run("enrich", () => enrichPlace(place.id), "Started. The profile is written once the run finishes.");
   }
 
   const label = (key: Key, idle: string, working: string) =>
@@ -118,10 +138,7 @@ export function SpecialActionsCard({ place }: { place: AdminPlace }) {
           <button
             type="button"
             disabled={busy !== null || enriching || !hasGoogle}
-            onClick={() => {
-              if (isEnrichedPlace(place) && !window.confirm("This place is already enriched. Run Enrich again?")) return;
-              void run("enrich", () => enrichPlace(place.id), "Started. The profile is written once the run finishes.");
-            }}
+            onClick={() => (isEnrichedPlace(place) ? setConfirmEnrich(true) : startEnrich())}
             className={PRIMARY}
           >
             {enriching ? "Enriching…" : label("enrich", "Enrich", "Starting…")}
@@ -135,7 +152,7 @@ export function SpecialActionsCard({ place }: { place: AdminPlace }) {
           <button
             type="button"
             disabled={busy !== null || !hasGoogle}
-            onClick={() => void run("google", () => updatePlaceGoogle(place.id), "Updated from Google. Reload to see it.")}
+            onClick={() => void run("google", () => updatePlaceGoogle(place.id), "Updated from Google.")}
             className={QUIET}
           >
             {label("google", "Fast Update", "Updating…")}
@@ -149,7 +166,7 @@ export function SpecialActionsCard({ place }: { place: AdminPlace }) {
           <button
             type="button"
             disabled={busy !== null}
-            onClick={() => void run("reviews", () => reloadPlaceReviews(place.id, "sync"), "Reviews updated. Reload to see them.")}
+            onClick={() => void run("reviews", () => reloadPlaceReviews(place.id, "sync"), "Reviews updated.")}
             className={QUIET}
           >
             {label("reviews", "Deep Update", "Updating…")}
@@ -175,6 +192,14 @@ export function SpecialActionsCard({ place }: { place: AdminPlace }) {
         </Row>
       </div>
 
+      <ConfirmDialog
+        open={confirmEnrich}
+        title="Run Enrich again?"
+        confirmLabel="Enrich"
+        body={<p>This place is already enriched. A new run replaces what it finds.</p>}
+        onConfirm={startEnrich}
+        onCancel={() => setConfirmEnrich(false)}
+      />
       <ConfirmDialog
         open={confirmDisable}
         title="Disable this place?"

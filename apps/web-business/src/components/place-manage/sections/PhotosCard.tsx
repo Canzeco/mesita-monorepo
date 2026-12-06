@@ -316,13 +316,29 @@ export function PhotosCard({ place, staff = false }: { place: AdminPlace; staff?
   );
 }
 
-/** Where a photo came from, in words. */
+/** Google's photo hosts: a Google photo kept at its source URL (a mirror
+ *  that failed) still says Google. */
+const GOOGLE_PHOTO_HOSTS = ["googleusercontent.com", "ggpht.com", "googleapis.com"];
+
+function onHost(url: string, domains: readonly string[]): boolean {
+  let host: string;
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  return domains.some((d) => host === d || host.endsWith(`.${d}`));
+}
+
+/** Where a photo came from, in words. What no record names and no host
+ *  proves says so, never a guess (MESITA-6030). */
 function sourceLabel(place: AdminPlace, url: string): string {
   const source = place.photo_source?.[url];
   if (source === "google") return "Google";
   if (source === "instagram") return "Instagram";
   if (url.includes("/place-images/business/")) return "Uploaded here";
-  return "Google (from Create)";
+  if (onHost(url, GOOGLE_PHOTO_HOSTS)) return "Google";
+  return "Unknown source";
 }
 
 /**

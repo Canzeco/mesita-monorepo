@@ -93,15 +93,42 @@ const CHANNELS: {
 
 const EDITABLE_CHANNELS = CHANNELS.filter((c) => !c.readOnly);
 
+/** OpenTable's own domains, one per country it serves. */
+const OPENTABLE_DOMAINS = [
+  "opentable.com",
+  "opentable.com.mx",
+  "opentable.ca",
+  "opentable.co.uk",
+  "opentable.ie",
+  "opentable.de",
+  "opentable.es",
+  "opentable.it",
+  "opentable.nl",
+  "opentable.jp",
+  "opentable.com.au",
+  "opentable.ae",
+  "opentable.sg",
+  "opentable.hk",
+  "opentable.co.th",
+  "opentable.com.tw",
+];
+
+/** The host is the domain or one of its subdomains: never a look-alike such
+ *  as ubereats.com.evil.example or myopentable.example (MESITA-6030). */
+function hostIs(host: string, domains: readonly string[]): boolean {
+  const h = host.toLowerCase();
+  return domains.some((d) => h === d || h.endsWith(`.${d}`));
+}
+
 function verifiedAction(key: string, value: string): string | null {
   const raw = value.trim();
   if (!raw) return null;
   try {
     const url = new URL(raw);
-    if (key === "uber_eats_url" && url.hostname.includes("ubereats.com") && url.pathname.includes("/store/")) {
+    if (key === "uber_eats_url" && hostIs(url.hostname, ["ubereats.com"]) && url.pathname.includes("/store/")) {
       return "Uber Eats";
     }
-    if (key === "opentable_url" && url.hostname.includes("opentable.") && url.pathname.startsWith("/r/")) {
+    if (key === "opentable_url" && hostIs(url.hostname, OPENTABLE_DOMAINS) && url.pathname.startsWith("/r/")) {
       return "OpenTable";
     }
   } catch {
@@ -315,20 +342,10 @@ type Form = {
   hours: Record<Day, DayHours>;
 };
 
-// Limits arrive on the profile read. These match ENRICH_FIELD_LIMITS and
-// exist only so placeToForm can be called before the caller passes them.
-const FALLBACK_LIMITS: PlaceFieldLimits = {
-  placeNameMax: 80,
-  descriptionMax: 500,
-  tagsPerPlaceMax: 20,
-  familiesPerPlaceMax: 7,
-  photosMax: 10,
-};
-
-function placeToForm(
-  v: AdminPlace,
-  limits: PlaceFieldLimits = FALLBACK_LIMITS,
-): Form {
+// The form holds what is stored, whole: a stored text longer than today's
+// limit loads untruncated, and the limits bind only what the operator types
+// (the inputs' onChange) and what a save sends (MESITA-6030).
+function placeToForm(v: AdminPlace): Form {
   const hours = {} as Record<Day, DayHours>;
   for (const d of DAYS) {
     const ranges = v.hours?.[d];
@@ -345,15 +362,13 @@ function placeToForm(
   const channels: Record<string, string> = {};
   for (const c of CHANNELS) channels[c.key as string] = str(v[c.key]);
   return {
-    name: (v.name ?? "").slice(0, limits.placeNameMax),
-    description: (v.description ?? "").slice(0, limits.descriptionMax),
-    tags: (Array.isArray(v.tags) ? v.tags : [])
-      .filter((t): t is string => typeof t === "string")
-      .slice(0, limits.tagsPerPlaceMax),
+    name: v.name ?? "",
+    description: v.description ?? "",
+    tags: (Array.isArray(v.tags) ? v.tags : []).filter((t): t is string => typeof t === "string"),
     // Undefined is the view's word for "none stored", never a pick.
-    family_keys: (Array.isArray(v.family_keys) ? v.family_keys : [])
-      .filter((f): f is string => typeof f === "string" && f !== "undefined")
-      .slice(0, limits.familiesPerPlaceMax),
+    family_keys: (Array.isArray(v.family_keys) ? v.family_keys : []).filter(
+      (f): f is string => typeof f === "string" && f !== "undefined",
+    ),
     phone: v.phone ?? "",
     channels,
     hours,
@@ -369,22 +384,23 @@ function boxToPatch(
   f: Form,
   id: string,
   limits: PlaceFieldLimits,
-  opts: { familiesChanged?: boolean } = {},
+  saved?: Form,
 ): Record<string, unknown> & { id: string } {
   const nz = (s: string) => (s.trim() ? s.trim() : null);
   if (box === "basics") {
+    // Each Basics key rides only when it differs from what is saved
+    // (MESITA-2893 for families, MESITA-6030 for the rest): the door marks a
+    // sent key as operator-owned, and an untouched one must stay Enrich's.
+    const changed = (k: "name" | "description" | "tags" | "family_keys") =>
+      !saved || !sliceEqual(f[k], saved[k]);
     // An empty name clears it → the place follows google_name again.
     const name = f.name.trim().slice(0, limits.placeNameMax);
     return {
       id,
-      name: name.length > 0 ? name : null,
-      description: nz(f.description.slice(0, limits.descriptionMax)),
-      tags: f.tags.slice(0, limits.tagsPerPlaceMax),
-      // Families ride only when touched (MESITA-2893): the door marks a sent
-      // list as operator-owned, and an untouched list must stay the model's.
-      ...(opts.familiesChanged
-        ? { family_keys: f.family_keys.slice(0, limits.familiesPerPlaceMax) }
-        : {}),
+      ...(changed("name") ? { name: name.length > 0 ? name : null } : {}),
+      ...(changed("description") ? { description: nz(f.description.slice(0, limits.descriptionMax)) } : {}),
+      ...(changed("tags") ? { tags: f.tags.slice(0, limits.tagsPerPlaceMax) } : {}),
+      ...(changed("family_keys") ? { family_keys: f.family_keys.slice(0, limits.familiesPerPlaceMax) } : {}),
     };
   }
   if (box === "time") {
@@ -444,7 +460,7 @@ export function PlaceSection({ place, staff = false }: { place: AdminPlace; staf
       </span>
     ) : undefined;
   const limits = profile.fieldLimits;
-  const [form, setForm] = useState<Form>(() => placeToForm(place, limits));
+  const [form, setForm] = useState<Form>(() => placeToForm(place));
   const [saved, setSaved] = useState<Form>(form);
 
   const dirtyBasics = useMemo(
@@ -474,7 +490,6 @@ export function PlaceSection({ place, staff = false }: { place: AdminPlace; staf
       saved.family_keys,
     ],
   );
-  const familiesChanged = form.family_keys.join(",") !== saved.family_keys.join(",");
   const dirtyTime = useMemo(
     () => !sliceEqual(form.hours, saved.hours),
     [form.hours, saved.hours],
@@ -505,7 +520,7 @@ export function PlaceSection({ place, staff = false }: { place: AdminPlace; staf
       if (half) {
         return { kind: "invalid" as const, error: t("profile.hoursBothTimes", { day: weekdayName(half, language) }) };
       }
-      if (dirtyBasics) parts.push(boxToPatch("basics", form, place.id, limits, { familiesChanged }));
+      if (dirtyBasics) parts.push(boxToPatch("basics", form, place.id, limits, saved));
       if (dirtyTime) parts.push(boxToPatch("time", form, place.id, limits));
       if (dirtyChannels)
         parts.push(boxToPatch("channels", form, place.id, limits));
@@ -516,12 +531,12 @@ export function PlaceSection({ place, staff = false }: { place: AdminPlace; staf
       };
     },
     (fresh) => {
-      const next = placeToForm(fresh, limits);
+      const next = placeToForm(fresh);
       setForm(next);
       setSaved(next);
     },
     () => {
-      const next = placeToForm(place, limits);
+      const next = placeToForm(place);
       setForm(next);
       setSaved(next);
     },
