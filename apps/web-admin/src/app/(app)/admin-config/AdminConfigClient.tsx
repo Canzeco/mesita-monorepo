@@ -48,7 +48,7 @@ export function AdminConfigClient({
       }
       // Reconcile from the row the EF actually wrote (authoritative note,
       // created_at, added_by), then keep the list in created_at order to
-      // match admin-list-admins.
+      // match admin-admins-list.
       const row = r.admin;
       setAdmins((prev) =>
         [...prev.filter((a) => a.email !== row.email), row].sort((a, b) =>

@@ -25,8 +25,8 @@ const cutOf = (d: Capped, rows: number): FeedbackCut =>
     ? { cap: typeof d.cap === "number" ? d.cap : rows, oldest: typeof d.oldest === "string" ? d.oldest : null }
     : null;
 
-/** Every guest report across places, newest first (admin-web-list-place-
- *  reports with `all`, MESITA-3024). Read-only. */
+/** Every guest report across places, newest first (admin-place-reports-list
+ *  with `all`, MESITA-3024). Read-only. */
 export async function listFeedback(): Promise<ListFeedbackResult> {
   const r = await efInvoke<{ reports?: AdminPlaceReport[] } & Capped>(
     "admin-place-reports-list",

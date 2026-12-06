@@ -12,7 +12,15 @@ import { guestTag } from "@/lib/i18n/date-tag";
 // /me/gift too). Every amount is the server's (consumer-wallet-get);
 // these screens format, never add.
 
+// ONE WALLET READ (MESITA-5989): every screen that shows the wallet — the
+// Loyalty Card, Send Gift, Pay's credit rows, Tickets › Vouchers and Gifts,
+// a credit or gift ticket, Refunds, Delete account — shares the one
+// ["wallet"] query below, with this one schema, and derives its own view
+// through `select`. One cache entry, one shape, one fetch.
+
 const entrySchema = z.object({
+  /** The ledger line's id (MESITA-5989); null from an older server. */
+  id: z.string().nullish().catch(null),
   kind: z.string().catch(""),
   amount_cents: z.number().catch(0),
   at: z.string().catch(""),
@@ -21,18 +29,21 @@ const entrySchema = z.object({
   payment_id: z.string().nullish().catch(null),
   purchase_id: z.string().nullish().catch(null),
   gift_id: z.string().nullish().catch(null),
+  ticket_status: z.string().nullish().catch(null),
+  refunded_cents: z.number().nullish().catch(null),
   reason: z.string().nullish().catch(null),
 });
 export type WalletEntry = z.infer<typeof entrySchema>;
 
 const balanceSchema = z.object({
-  place_id: z.string(),
+  place_id: z.string().catch(""),
   place: z
     .object({
       id: z.string().catch(""),
       slug: z.string().nullish().catch(null),
       name: z.string().nullish().catch(null),
       photo: z.string().nullish().catch(null),
+      timezone: z.string().nullish().catch(null),
     })
     .nullish()
     .catch(null),
@@ -45,6 +56,7 @@ const balanceSchema = z.object({
   entries: z.array(entrySchema).catch([]),
   pinned: z.boolean().optional().catch(undefined),
 });
+export type WalletBalance = z.infer<typeof balanceSchema>;
 
 const sentLinkSchema = z.object({
   gift_id: z.string(),
@@ -55,6 +67,53 @@ const sentLinkSchema = z.object({
   can_share: z.boolean().optional().catch(undefined),
 });
 export type SentLink = z.infer<typeof sentLinkSchema>;
+
+const person = z.object({ name: z.string().catch(""), you: z.boolean().catch(false) }).nullish().catch(null);
+
+const giftSchema = z.object({
+  gift_id: z.string(),
+  place_id: z.string().catch(""),
+  amount_cents: z.number().catch(0),
+  currency: z.string().catch("mxn"),
+  status: z.string().catch(""),
+  ticket_status: z.string().nullish().catch(null),
+  role: z.string().catch(""),
+  created_at: z.string().catch(""),
+  claimed_at: z.string().nullish().catch(null),
+  taken_back_at: z.string().nullish().catch(null),
+  entry: z.object({ kind: z.string().catch(""), available_at: z.string().nullish().catch(null) }).nullish().catch(null),
+  place: z.object({ name: z.string().nullish().catch(null) }).nullish().catch(null),
+  sender: person,
+  recipient: person,
+});
+export type WalletGift = z.infer<typeof giftSchema>;
+
+const walletSchema = z.object({
+  test_mode: z.boolean().catch(false),
+  can_send: z.boolean().catch(false),
+  // MESITA-5655: the two legal lines, checked by checkoutCopyFrom.
+  checkout_copy: z.unknown(),
+  balances: z.array(balanceSchema).catch([]),
+  sent_links: z.array(sentLinkSchema).catch([]),
+  gifts: z.array(giftSchema).catch([]),
+});
+/** The wallet as consumer-wallet-get answers it, parsed once. */
+export type WalletRead = z.infer<typeof walletSchema>;
+
+export const WALLET_KEY = ["wallet"] as const;
+
+export function readWallet(signal?: AbortSignal): Promise<WalletRead> {
+  return callEdge("consumer-wallet-get", {}, walletSchema, { signal });
+}
+
+/** The one wallet query; each screen passes its own `select`. */
+export function walletQuery<T>(select: (read: WalletRead) => T) {
+  return {
+    queryKey: WALLET_KEY,
+    queryFn: ({ signal }: { signal?: AbortSignal }) => readWallet(signal),
+    select,
+  };
+}
 
 /** One Loyalty Card: a place the guest holds (or held) credit at. `gone`:
  *  the place left Mesita; the money stays the guest's. */
@@ -75,19 +134,9 @@ export type LoyaltyCard = {
 
 export type Wallet = { canSend: boolean; cards: LoyaltyCard[]; sentLinks: SentLink[] };
 
-export const WALLET_KEY = ["wallet"] as const;
-
-export function getWallet(signal?: AbortSignal): Promise<Wallet> {
-  return callEdge(
-    "consumer-wallet-get",
-    {},
-    z.object({
-      can_send: z.boolean().catch(false),
-      balances: z.array(balanceSchema).catch([]),
-      sent_links: z.array(sentLinkSchema).catch([]),
-    }),
-    { signal },
-  ).then((answer) => ({
+/** The Loyalty Card screens' view of the wallet read. */
+export function toWallet(answer: WalletRead): Wallet {
+  return {
     canSend: answer.can_send,
     sentLinks: answer.sent_links,
     cards: answer.balances.map((b) => ({
@@ -104,7 +153,19 @@ export function getWallet(signal?: AbortSignal): Promise<Wallet> {
       pinned: b.pinned === true,
       entries: b.entries,
     })),
-  }));
+  };
+}
+
+/** Credit the guest still holds, Available and Pending, one total per
+ *  currency, across every place (MESITA-5989): what Delete account says the
+ *  guest gives up. The server's amounts, only added per currency. */
+export function heldByCurrency(answer: Pick<WalletRead, "balances">): { currency: string; cents: number }[] {
+  const totals = new Map<string, number>();
+  for (const b of answer.balances) {
+    const currency = b.currency.toLowerCase();
+    totals.set(currency, (totals.get(currency) ?? 0) + b.available_cents + b.pending_cents);
+  }
+  return [...totals].map(([currency, cents]) => ({ currency, cents }));
 }
 
 /** The web's canRemoveLoyaltyCard (MESITA-3605): a card the guest pinned
@@ -239,13 +300,19 @@ export function entryLabel(e: WalletEntry): string {
   return key ? i18n.t(key) : (ENTRY_WORD[e.kind] ?? e.kind);
 }
 
+/** A credit line's key in a /me/credit link: its ledger id, else (an older
+ *  server) its kind and millisecond. */
+export function entryKeyOf(e: Pick<WalletEntry, "id" | "kind" | "at">): string {
+  return e.id ? e.id : `${e.kind}.${Date.parse(e.at)}`;
+}
+
 /** The rows with a page of their own: a bill's receipt, a credit movement's
  *  ticket (the web's entryHref). */
 export function entryPath(placeId: string, e: WalletEntry): string | null {
   if (e.kind === "spend") return e.payment_id ? `/pay/receipt?id=${encodeURIComponent(e.payment_id)}` : null;
   if (e.gift_id && (e.kind === "gift_out" || e.kind === "gift_in" || e.kind === "gift_back")) return `/me/gift?id=${encodeURIComponent(e.gift_id)}`;
   if (["prepay", "voucher", "bonus"].includes(e.kind) || (e.kind === "reversal" && e.purchase_id)) {
-    return `/me/credit?placeId=${encodeURIComponent(placeId)}&entry=${encodeURIComponent(`${e.kind}.${Date.parse(e.at)}`)}`;
+    return `/me/credit?placeId=${encodeURIComponent(placeId)}&entry=${encodeURIComponent(entryKeyOf(e))}`;
   }
   return null;
 }

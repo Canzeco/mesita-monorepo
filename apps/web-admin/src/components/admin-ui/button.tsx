@@ -58,7 +58,7 @@ export function Button(props: AsButton | AsLink) {
     const { href, disabled, title, onClick } = props;
     if (disabled || pending) {
       return (
-        <span aria-disabled="true" title={title} aria-label={props["aria-label"]} className={classes}>
+        <span role="link" aria-disabled="true" title={title} aria-label={props["aria-label"]} className={classes}>
           {body}
         </span>
       );

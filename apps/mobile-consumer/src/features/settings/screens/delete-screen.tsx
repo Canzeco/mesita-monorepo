@@ -8,10 +8,11 @@ import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { signOut } from "@/features/auth";
+import { heldByCurrency, walletQuery } from "@/features/wallet";
 import { errorCopy, useErrorCopy } from "@/lib/error-copy";
 import { space } from "@/theme";
 
-import { creditsHeld, deleteAccount } from "../account";
+import { deleteAccount } from "../account";
 import { useT } from "@/lib/i18n/useT";
 
 /** Shows the credits still held, one line per currency, then asks, then
@@ -19,7 +20,7 @@ import { useT } from "@/lib/i18n/useT";
  *  the account stays; the button waits while the request runs. */
 export function DeleteScreen() {
   const t = useT();
-  const query = useQuery({ queryKey: ["credits-held"], queryFn: ({ signal }) => creditsHeld(signal) });
+  const query = useQuery(walletQuery(heldByCurrency));
   const copy = useErrorCopy(query.error);
   const [busy, setBusy] = useState(false);
   if (query.isPending) return <Skeleton style={styles.fill} />;

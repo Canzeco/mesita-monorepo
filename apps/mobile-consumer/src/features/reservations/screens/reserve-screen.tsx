@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { useNavigation } from "expo-router";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -26,11 +26,10 @@ import {
   type ReserveNotify,
   type ReserveWindow,
 } from "../api";
+import { MAX_PARTY } from "../party";
 import { blocked, capApplies, left, resetDay } from "../reserve-plan";
 import { buildDateOptions, openSlots, parseHoursTable, resolveSlot, WEEK_HEAD } from "../slots";
 import { isLive } from "../status";
-
-const MAX_PARTY = 10;
 
 // THE STEP WIZARD (the web's ReservationForm/ReserveStepNav, reservation-pickers.tsx
 // STEP_META): one step a screen — When (date, time, how flexible), People
@@ -199,11 +198,12 @@ export function ReserveScreen({
   const tz = place.data?.timezone;
   const options = useMemo(() => buildDateOptions(hours, tz), [hours, tz]);
   const party = Number(draft.party) || 2;
-  const slots = openSlots(draft.date, hours, tz);
   // ONE GRID (MESITA-5378, the web's: "don't separate hours in lunch and
-  // dinner"); after-midnight times last.
-  const times = [...slots.filter((slot) => !slot.afterMidnight), ...slots.filter((slot) => slot.afterMidnight)];
-  const dirty = draft.notes.length > 0 || draft.party !== "2" || draft.date.length > 0 || draft.time.length > 0;
+  // dinner"), in clock order.
+  const times = openSlots(draft.date, hours, tz);
+  // The date and time this screen filled in by itself (MESITA-5989): closing
+  // an untouched wizard asks nothing, only a guest's own change does.
+  const seeded = useRef<{ date: string; time: string } | null>(null);
 
   const steps: readonly Step[] = awaitingChoice ? (["table"] as const) : testCall ? (["when", "party", "you", "test"] as const) : STEPS;
   const at = awaitingChoice ? 0 : Math.min(stepAt, steps.length - 1);
@@ -220,12 +220,19 @@ export function ReserveScreen({
       ? draft.date
       : (options.find((day) => !day.disabled)?.iso ?? "");
     const time = resolveSlot(date, draft.time || null, hours, tz) ?? "";
+    if (seeded.current === null) seeded.current = { date, time };
     if (date === draft.date && time === draft.time) return;
     onChange({ ...draft, date, time });
   }, [place.isPending, options, hours, tz, draft, onChange]);
 
   useEffect(() => {
     const sub = navigation.addListener("beforeRemove" as never, ((event: { preventDefault: () => void; data?: { action?: object } }) => {
+      const seed = seeded.current;
+      const dirty =
+        draft.notes.length > 0 ||
+        draft.party !== "2" ||
+        draft.date !== (seed?.date ?? "") ||
+        draft.time !== (seed?.time ?? "");
       if (!dirty || done || !event.data?.action) return;
       event.preventDefault();
       Alert.alert(t("bookings.reserve.discardTitle"), undefined, [
@@ -234,7 +241,7 @@ export function ReserveScreen({
       ]);
     }) as never);
     return () => sub();
-  }, [dirty, done, navigation, t]);
+  }, [draft, done, navigation, t]);
 
   const set = (patch: Partial<Draft>) => onChange({ ...draft, ...patch });
   const send = async () => {
@@ -244,7 +251,7 @@ export function ReserveScreen({
     }
     if (awaitingChoice) return;
     const party = Number(draft.party);
-    if (!draft.date || !draft.time || !Number.isInteger(party) || party < 1 || party > 10) {
+    if (!draft.date || !draft.time || !Number.isInteger(party) || party < 1 || party > MAX_PARTY) {
       setError("bookings.reserve.needWhen");
       return;
     }

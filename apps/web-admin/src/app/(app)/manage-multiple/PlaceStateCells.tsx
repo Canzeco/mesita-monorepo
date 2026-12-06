@@ -29,7 +29,9 @@ export function PlaceStateHeads({ className, edgeClassName = "" }: { className: 
   );
 }
 
-/** One row's six cells; `hit` null draws the row's own placeholder. */
+/** One row's six cells. `hit` is null only on Single Place's Find table
+ *  (a Google result not on Mesita), which draws its own placeholder; Mesita
+ *  Search rows always carry a place. */
 export function PlaceStateCells({
   hit,
   className,

@@ -22,7 +22,7 @@ const LEG_LABEL: Record<AdminReservationCallLeg["leg"], string> = {
  * know. Never the server's: a time under "place time" is the place's time
  * (MESITA-5654).
  */
-function callLogZone(timeZone: string | null | undefined): { timeZone: string; label: string } {
+export function callLogZone(timeZone: string | null | undefined): { timeZone: string; label: string } {
   if (timeZone) {
     try {
       new Intl.DateTimeFormat("en-GB", { timeZone });
@@ -139,7 +139,7 @@ export function CallLog({ legs, timeZone }: { legs: AdminReservationCallLeg[]; t
   if (calls === 0 && noted.length === 0) return null;
   const rows = rowsOf(legs);
   return (
-    <Collapsible summary={calls === 1 ? "1 call" : `${calls} calls`}>
+    <Collapsible summary={calls === 0 ? "Call notes" : calls === 1 ? "1 call" : `${calls} calls`}>
       {calls > 0 ? (
         <>
           <CallList rows={rows} zone={zone} />

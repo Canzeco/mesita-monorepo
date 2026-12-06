@@ -16,6 +16,11 @@ import { SinglePlaceClient } from "./SinglePlaceClient";
 // the place page draws its own heading there.
 export const dynamic = "force-dynamic";
 
+// Find's empty search is ONE server action that walks the whole catalogue
+// batch by batch (listAllPlaces); a big catalogue must not hit the default
+// timeout. A batch that fails still keeps the ones that loaded.
+export const maxDuration = 300;
+
 export default async function ManageSinglePlacePage() {
   const [settings, discovery] = await Promise.all([
     getAtlasSettings(),

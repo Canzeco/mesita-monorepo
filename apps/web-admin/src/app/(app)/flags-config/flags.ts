@@ -40,3 +40,14 @@ export function flagChanges(rows: FlagRow[], saved: FlagRow[]): Record<string, b
   for (const r of rows) if (before.get(r.name) !== r.on) changes[r.name] = r.on;
   return changes;
 }
+
+/** True when none of the flags in `changes` moved between what the page loaded
+ *  and what is stored now. `updated_at` is the whole app_config row's, so a
+ *  save of any other section answers this page 409; when its own flags are
+ *  untouched the save is safe to resend on the fresh stamp (the money-config.ts
+ *  pattern). A flag the page did not hold counts as off, as flagRows reads it. */
+export function flagsUntouched(changes: Record<string, boolean>, loaded: FlagRow[], fresh: FlagRow[]): boolean {
+  const was = new Map(loaded.map((r) => [r.name, r.on]));
+  const now = new Map(fresh.map((r) => [r.name, r.on]));
+  return Object.keys(changes).every((k) => (was.get(k) ?? false) === (now.get(k) ?? false));
+}

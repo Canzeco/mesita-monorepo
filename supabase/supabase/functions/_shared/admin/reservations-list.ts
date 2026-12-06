@@ -4,10 +4,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { attachPlaces } from "../reservations/reservation-places.ts";
-import {
-  PASSED_GRACE_MS,
-  ticketSelect,
-} from "../reservations/reservation-doc.ts";
+import { ticketSelect } from "../reservations/reservation-doc.ts";
 import { withTicketStatus } from "../reservations/reservation-list.ts";
 import {
   CALL_COLUMNS,
@@ -119,10 +116,7 @@ export async function listAllReservations(
     );
   }
 
-  // "Passed" is derived, never stored (same rule as the guest's list): a
-  // confirmed table whose time is more than PASSED_GRACE_MS behind us.
   const nowMs = Date.now();
-  const passedCutoff = nowMs - PASSED_GRACE_MS;
 
   return json({
     ok: true,
@@ -135,10 +129,8 @@ export async function listAllReservations(
         party_size: r.party_size,
         state: r.state,
         // The one status from the ticket catalog (MESITA-5546), beside the
-        // older `state`, `passed` and `attempts_state`.
+        // older `state` and `attempts_state`.
         ticket_status: withTicketStatus(r, nowMs).ticket_status,
-        passed: r.state === "confirmed" &&
-          Date.parse(r.reserved_at) < passedCutoff,
         reference_code: r.reference_code,
         notes: r.notes,
         guest_first_name: r.guest_first_name,

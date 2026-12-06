@@ -25,6 +25,7 @@ export default async function LogsPage() {
           rows={reservations.ok ? reservations.needsAttention : []}
           error={reservations.ok ? reservations.needsAttentionError : reservations.error}
           more={reservations.ok ? reservations.needsAttentionMore : false}
+          cap={reservations.ok ? reservations.needsAttentionCap : null}
         />
         <LogsClient initialLogs={initialLogs} initialSummary={initialSummary} />
       </div>

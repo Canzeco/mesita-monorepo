@@ -9,12 +9,13 @@ import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
 import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
+import { walletQuery } from "@/features/wallet";
 import { EdgeError } from "@/lib/edge";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, space } from "@/theme";
 
 import { backToTickets } from "../back-to-tickets";
-import { GIFT_STEP_KEYS, getGift, giftOutcome, giftSentence, giftStep, giftWhen as when, readyIn, takeBackGift, type Gift } from "../gift";
+import { GIFT_STEP_KEYS, giftFrom, giftOutcome, giftSentence, giftStep, giftWhen as when, readyIn, takeBackGift, type Gift } from "../gift";
 import { useLocale, useT } from "@/lib/i18n/useT";
 
 function Line({ label, value }: { label: string; value: string }) {
@@ -98,7 +99,7 @@ export function GiftScreen({ id }: { id: string }) {
   const [picked, setPicked] = useState<{ status: string; view: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
-  const query = useQuery({ queryKey: ["gift", id], queryFn: ({ signal }) => getGift(id, signal) });
+  const query = useQuery(walletQuery((read) => giftFrom(read, id)));
   const copy = useErrorCopy(query.error);
   if (query.isPending) return <Skeleton style={styles.fill} />;
   if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;

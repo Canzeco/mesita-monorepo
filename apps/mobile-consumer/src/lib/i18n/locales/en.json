@@ -675,7 +675,6 @@
       "backToCards": "Back to payment methods"
     },
     "phone": {
-      "enterFull": "Enter your full phone number.",
       "enterCode": "Enter the {{digits}}-digit code we texted you.",
       "line": "Optional. Only you and Mesita see it.",
       "notSet": "Not set",
@@ -967,7 +966,9 @@
       "giftIn": "From a friend",
       "purchaseRefunded": "Purchase refunded"
     },
-    "backToTickets": "Back to Tickets"
+    "backToTickets": "Back to Tickets",
+    "loadMore": "Load more",
+    "loadingMore": "Loading more"
   },
   "place": {
     "photos": {
@@ -1046,15 +1047,25 @@
   "signIn": {
     "phoneLabel": "Phone number",
     "otp": {
-      "justSent": "A code was just sent. Wait a minute and ask again.",
-      "tooManyTries": "Too many tries. Wait a few minutes and try again.",
-      "badCode": "That code isn't right or has expired. Check it or ask for a new one.",
-      "phoneOff": "Phone sign-in is unavailable right now. Try again shortly.",
       "generic": "Something went wrong. Try again.",
-      "sendFailed": "We couldn't send the code. Check the number and try again."
+      "sendFailed": "We couldn't send the code. Check the number and try again.",
+      "holdOnSeconds": "Hold on — you can ask for a new code in {{seconds}}s.",
+      "holdOn": "Hold on — you can ask for a new code in a moment.",
+      "tooManyAttempts": "Too many attempts. Wait a few minutes and try again.",
+      "expired": "That code isn't right or has expired. Check the {{digits}} digits or ask for a new one.",
+      "phoneExists": "This number belongs to another Mesita account.",
+      "disabled": "Phone sign-in is temporarily unavailable. Try again shortly.",
+      "wrongCode": "That code isn't right. Check the {{digits}} digits and try again.",
+      "emailUnavailable": "Email sign-in isn't available yet. Use your phone or Google.",
+      "tooManyEmails": "Too many emails sent. Wait a few minutes or use your phone."
     },
     "phone": {
-      "enterFull": "Enter your full phone number."
+      "enterFull": "Enter your full phone number.",
+      "empty": "Enter your phone number.",
+      "tooShortDigits": "That number is too short — {{country}} numbers have {{digits}} digits.",
+      "tooShort": "That number is too short for {{country}}.",
+      "tooLongDigits": "That number is too long — {{country}} numbers have {{digits}} digits.",
+      "tooLong": "That number is too long for {{country}}."
     },
     "resendIn": "Resend code in {{seconds}}s",
     "resend": "Didn't get it? Resend code",
@@ -1069,6 +1080,16 @@
     "tooManyCodes_one": "Too many codes for this number. Try again in {{count}} minute.",
     "tooManyCodes_other": "Too many codes for this number. Try again in {{count}} minutes.",
     "tooManyCodesLater": "Too many codes for this number. Try again in an hour.",
-    "valueLine": "Discovery, reservations, discounts and gifts at restaurants, cafés and bars."
+    "valueLine": "Discovery, reservations, discounts and gifts at restaurants, cafés and bars.",
+    "twilio": {
+      "21211": "That number doesn't look valid. Check it and try again.",
+      "21408": "We can't text that country yet. Try another number or reach out to us.",
+      "21610": "That number opted out of our messages. Reply START to re-enable.",
+      "21612": "We can't deliver a code to that number. Try another one.",
+      "21614": "That number can't receive SMS. Try a mobile number.",
+      "30003": "That phone is unreachable — check it's on and has signal.",
+      "30005": "That number doesn't exist. Check it and try again.",
+      "30006": "That's a landline. Use a mobile number."
+    }
   }
 }

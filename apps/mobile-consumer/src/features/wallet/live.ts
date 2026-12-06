@@ -24,7 +24,6 @@ export function useWalletLive(): void {
     fold.current = setTimeout(() => {
       fold.current = null;
       void client.invalidateQueries({ queryKey: WALLET_KEY });
-      void client.invalidateQueries({ queryKey: ["pay-credits"] });
     }, FOLD_MS);
   });
 }

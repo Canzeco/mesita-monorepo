@@ -13,8 +13,8 @@ import {
   countryOf,
   RESEND_SECONDS,
   sendPhoneChange,
+  phoneOf,
   setMyProfile,
-  toE164,
   useMyProfile,
   verifyPhoneChange,
   type CountryCode,
@@ -89,8 +89,9 @@ function PhoneCard({ profile }: { profile: Profile }) {
   };
 
   const saveNew = async () => {
-    const number = toE164(typed.trim().startsWith("+") ? typed : `+${country.dial}${typed}`);
-    if (!number) return setError(t("me.phone.enterFull"));
+    const parsed = phoneOf(country, typed);
+    if ("error" in parsed) return setError(parsed.error);
+    const number = parsed.e164;
     if (await write(number)) {
       setTyped("");
       setMode(number === phone && verified ? "view" : "verify");

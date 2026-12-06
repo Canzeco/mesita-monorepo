@@ -5,10 +5,12 @@ import { PAGE_BAND_CLASS, PageContainer } from "./layout";
 import { Skeleton as Bone } from "./ui/skeleton";
 import { Chip } from "./chip";
 
-/** Content loading: bones, never a spinner (MESITA-4378). */
-export function Spinner({ label }: { label?: string }) {
+/** Content loading: bones, never a spinner (MESITA-4378). A status region
+ *  whose hidden text names what is loading; the bones are decoration. */
+export function Spinner({ label = "Loading" }: { label?: string }) {
   return (
-    <div className="flex flex-col gap-3 py-4" aria-busy aria-label={label ?? "Loading"}>
+    <div role="status" aria-busy className="flex flex-col gap-3 py-4">
+      <span className="sr-only">{label}</span>
       <Bone className="h-4 w-40" />
       <Bone className="h-8 w-full" />
       <Bone className="h-8 w-full" />
@@ -21,7 +23,7 @@ export function Spinner({ label }: { label?: string }) {
 export function Skeleton({
   variant = "cards",
   count = 2,
-  label,
+  label = "Loading",
   className,
 }: {
   variant?: "cards" | "table";
@@ -32,7 +34,8 @@ export function Skeleton({
 }) {
   if (variant === "table") {
     return (
-      <div className={cn(CARD_CLASS, "flex flex-col gap-3", className)} aria-busy aria-label={label}>
+      <div role="status" aria-busy className={cn(CARD_CLASS, "flex flex-col gap-3", className)}>
+        <span className="sr-only">{label}</span>
         <Bone className="h-4 w-40" />
         {Array.from({ length: 6 }, (_, i) => (
           <Bone key={i} className="h-8 w-full" />
@@ -41,7 +44,8 @@ export function Skeleton({
     );
   }
   return (
-    <div className={cn("flex flex-col gap-6 sm:gap-8", className)} aria-busy aria-label={label}>
+    <div role="status" aria-busy className={cn("flex flex-col gap-6 sm:gap-8", className)}>
+      <span className="sr-only">{label}</span>
       {Array.from({ length: count }, (_, i) => (
         <div key={i} className={cn(CARD_CLASS, "flex flex-col gap-3")}>
           <Bone className="h-4 w-40" />
@@ -61,9 +65,6 @@ export function Skeleton({
 export function PageSkeleton({ variant = "cards" }: { variant?: "cards" | "table" }) {
   return (
     <PageContainer className="flex flex-col gap-6 sm:gap-8">
-      <span className="sr-only" role="status">
-        Loading
-      </span>
       <div aria-hidden className={PAGE_BAND_CLASS}>
         <div className="flex flex-col gap-1.5">
           <Bone className="h-8 w-40" />

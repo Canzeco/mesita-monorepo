@@ -4,9 +4,11 @@ import { catalogMap } from "@/lib/i18n/catalog-map";
 
 import type { MoneyCode } from "@/generated/shared/money-codes";
 import { moneyLabel } from "@/generated/shared/lib/money";
-import { pickCard } from "@/lib/card";
+import { cardExpired } from "@/lib/card";
 import { callEdge } from "@/lib/edge";
+import type { WalletRead } from "@/features/wallet";
 
+import { defaultCardId, readLastCard } from "./last-card";
 import type { PayDoor, PayPlace } from "./places";
 import type { BillTyping, GuestBill } from "./visit";
 
@@ -60,14 +62,6 @@ const placeSchema = z
     }),
   );
 
-const balanceSchema = z.object({
-  place_id: z.string(),
-  // Every place is in Mexico: a missing currency reads mxn, as everywhere else.
-  currency: z.string().catch("mxn"),
-  spendable_cents: z.number().catch(0),
-  place: z.object({ name: z.string().nullish().catch(null) }).nullish().catch(null),
-});
-
 export type Credit = { placeId: string; name: string; currency: string; spendableCents: number; canGift: boolean };
 
 export function listPayPlaces(at: { lat: number; lng: number } | null, signal?: AbortSignal): Promise<PayPlace[]> {
@@ -109,21 +103,14 @@ export function listPayPlacesPage(
 /** THE GIFT BUTTON ON PAY (MESITA-4520/5112, the web's PlaceActionRow
  *  giftHref): a black box beside a credit row, Send Gift's door, live only
  *  while the wallet can send and that card has something to send. */
-export function listCredits(signal?: AbortSignal): Promise<Credit[]> {
-  return callEdge(
-    "consumer-wallet-get",
-    {},
-    z.object({ can_send: z.boolean().catch(false), balances: z.array(balanceSchema).catch([]) }),
-    { signal },
-  ).then((answer) =>
-    answer.balances.map((row) => ({
-      placeId: row.place_id,
-      name: row.place?.name ?? i18n.t("pay.code.aPlace"),
-      currency: row.currency,
-      spendableCents: row.spendable_cents,
-      canGift: answer.can_send && row.spendable_cents > 0,
-    })),
-  );
+export function creditsFrom(answer: WalletRead): Credit[] {
+  return answer.balances.map((row) => ({
+    placeId: row.place_id,
+    name: row.place?.name ?? i18n.t("pay.code.aPlace"),
+    currency: row.currency,
+    spendableCents: row.spendable_cents,
+    canGift: answer.can_send && row.spendable_cents > 0,
+  }));
 }
 
 // ── A friend's gift link (MESITA-5387, the web's GiftClaimSheet) ────────────
@@ -390,8 +377,8 @@ export function getReceipt(id: string, signal?: AbortSignal): Promise<Receipt> {
 
 // ── Prepay inside Pay Bill (MESITA-5145) ─────────────────────────────────────
 
-/** The guest's usable saved card's id (the only buy method live today):
- *  payCard's pick. */
+/** The card Prepay charges: payCard's pick, the default card Payment
+ *  methods shows (the phone's last pick, MESITA-5989). */
 export function firstSavedCard(signal?: AbortSignal): Promise<string | null> {
   return payCard(signal).then((card) => card?.id ?? null);
 }
@@ -529,8 +516,10 @@ export function buyVoucherExpress(args: {
 
 export type PayCard = { id: string; brand: string; last4: string };
 
-/** The card a purchase uses: the first not expired (@/lib/card, the web's rule). */
-export function payCard(signal?: AbortSignal): Promise<PayCard | null> {
+/** The card a purchase uses: the default card Payment methods shows (the
+ *  phone's last pick), else the one in use, else the first unexpired. */
+export async function payCard(signal?: AbortSignal): Promise<PayCard | null> {
+  const remembered = await readLastCard();
   return callEdge(
     "consumer-cards-list",
     {},
@@ -543,13 +532,16 @@ export function payCard(signal?: AbortSignal): Promise<PayCard | null> {
             last4: z.string().catch(""),
             exp_month: z.number().catch(0),
             exp_year: z.number().catch(0),
+            in_use: z.boolean().catch(false),
           }),
         )
         .catch([]),
     }),
     { signal },
   ).then((answer) => {
-    const card = pickCard(answer.cards);
+    const live = answer.cards.filter((card) => !cardExpired(card));
+    const id = defaultCardId(live.map((c) => ({ id: c.id, inUse: c.in_use })), remembered);
+    const card = live.find((c) => c.id === id);
     return card ? { id: card.id, brand: card.brand, last4: card.last4 } : null;
   });
 }

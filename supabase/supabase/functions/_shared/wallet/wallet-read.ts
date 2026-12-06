@@ -38,7 +38,7 @@ function readLedger(admin: SupabaseClient, userId: string, livemode: boolean) {
   return Promise.all([
     admin
       .from("wallet_entries")
-      .select("place_id, kind, amount_cents, currency, created_at, available_at, payment_id, purchase_id, gift_id, reason")
+      .select("id, place_id, kind, amount_cents, currency, created_at, available_at, payment_id, purchase_id, gift_id, reason")
       .eq("consumer_id", userId)
       .eq("livemode", livemode)
       .order("created_at", { ascending: false })

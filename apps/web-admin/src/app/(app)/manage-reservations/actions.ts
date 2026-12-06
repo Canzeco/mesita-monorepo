@@ -38,8 +38,6 @@ export type AdminReservation = {
    *  (MESITA-5546): pending, calling, confirmed, declined, cancelled, expired
    *  or completed. Null only for a stored state the catalog does not know. */
   ticket_status: string | null;
-  /** Derived server-side: confirmed and its time more than 4 h behind us. */
-  passed: boolean;
   reference_code: string | null;
   notes: string | null;
   guest_first_name: string | null;

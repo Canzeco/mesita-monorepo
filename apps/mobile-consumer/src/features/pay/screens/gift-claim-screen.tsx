@@ -74,8 +74,6 @@ export function GiftClaimScreen({ token }: { token: string }) {
     claimGiftLink(token)
       .then((r) => {
         setClaimed({ amountCents: r.amountCents, currency: r.currency, placeId: r.placeId || gift.placeId });
-        // Pay's credits and the Loyalty Card read the new balance.
-        void queryClient.invalidateQueries({ queryKey: ["pay-credits"] });
         void queryClient.invalidateQueries({ queryKey: WALLET_KEY });
       })
       .catch((err: unknown) => {

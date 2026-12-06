@@ -7,13 +7,15 @@ import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, space } from "@/theme";
 
-import { listRefunds } from "../hub";
+import { walletQuery } from "@/features/wallet";
+
+import { refundsFrom } from "../hub";
 import { useT } from "@/lib/i18n/useT";
 import { guestTag } from "@/lib/i18n/date-tag";
 
 /** Money the wallet says was returned. */
 export function RefundsScreen() {
-  const query = useQuery({ queryKey: ["refunds"], queryFn: ({ signal }) => listRefunds(signal) });
+  const query = useQuery(walletQuery(refundsFrom));
   const t = useT();
   const copy = useErrorCopy(query.error);
   if (query.isPending) return <Skeleton style={styles.fill} />;

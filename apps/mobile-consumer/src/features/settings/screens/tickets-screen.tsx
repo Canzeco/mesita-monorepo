@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -7,10 +7,11 @@ import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
 import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
+import { walletQuery } from "@/features/wallet";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, radius, space } from "@/theme";
 
-import { listGiftTickets, listTickets, listVoucherTickets } from "../hub";
+import { giftTickets, listTicketsPage, voucherTickets } from "../hub";
 import { useT } from "@/lib/i18n/useT";
 
 const TABS = [
@@ -51,10 +52,20 @@ export function TicketsScreen({
     setLinked(initialTab);
     setTab(initialTab);
   }
-  const visits = useQuery({ queryKey: ["tickets"], queryFn: ({ signal }) => listTickets(signal) });
-  const vouchers = useQuery({ queryKey: ["voucher-tickets"], queryFn: ({ signal }) => listVoucherTickets(signal) });
-  const gifts = useQuery({ queryKey: ["gift-tickets"], queryFn: ({ signal }) => listGiftTickets(signal) });
+  // Every visit, a page at a time (MESITA-5989): the server sends 50 and
+  // says when more exist; Load more asks for the ones before the oldest held.
+  const visits = useInfiniteQuery({
+    queryKey: ["tickets", "pages"],
+    queryFn: ({ signal, pageParam }) => listTicketsPage(pageParam, signal),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.next,
+  });
+  const visitRows = visits.data?.pages.flatMap((page) => page.tickets) ?? [];
+  // Vouchers and Gifts: the one wallet read, each through its own select.
+  const vouchers = useQuery(walletQuery(voucherTickets));
+  const gifts = useQuery(walletQuery(giftTickets));
   const query = tab === "visits" ? visits : tab === "vouchers" ? vouchers : gifts;
+  const rows = tab === "visits" ? visitRows : tab === "vouchers" ? (vouchers.data ?? []) : (gifts.data ?? []);
   const copy = useErrorCopy(query.error);
   const emptyTab = TABS.find((row) => row.id === tab);
   return (
@@ -69,7 +80,7 @@ export function TicketsScreen({
       </View>
       {query.isPending ? <Skeleton style={styles.fill} /> : null}
       {query.isError ? <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} /> : null}
-      {query.isSuccess && query.data.length === 0 ? (
+      {query.isSuccess && rows.length === 0 ? (
         <ScrollView contentContainerStyle={styles.page}>
           <Text role="body">{emptyTab ? t(emptyTab.empty) : null}</Text>
           {emptyTab ? (
@@ -79,9 +90,9 @@ export function TicketsScreen({
           ) : null}
         </ScrollView>
       ) : null}
-      {tab === "visits" && visits.isSuccess && visits.data.length > 0 ? (
+      {tab === "visits" && visits.isSuccess && visitRows.length > 0 ? (
         <ScrollView contentContainerStyle={styles.page}>
-          {visits.data.map((row) => (
+          {visitRows.map((row) => (
             <Pressable key={row.id} accessibilityRole="button" onPress={() => onVisit(row.id)} style={styles.visit}>
               {row.photo ? <Image source={row.photo} style={styles.photo} contentFit="cover" /> : <View style={styles.photo} />}
               <View style={styles.words}>
@@ -92,6 +103,17 @@ export function TicketsScreen({
               <StatusBox status={row.state} />
             </Pressable>
           ))}
+          {visits.hasNextPage ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ busy: visits.isFetchingNextPage }}
+              disabled={visits.isFetchingNextPage}
+              onPress={() => void visits.fetchNextPage()}
+              style={styles.more}
+            >
+              <Text role="label">{t(visits.isFetchingNextPage ? "tickets.loadingMore" : "tickets.loadMore")}</Text>
+            </Pressable>
+          ) : null}
         </ScrollView>
       ) : null}
       {tab === "gifts" && gifts.isSuccess && gifts.data.length > 0 ? (
@@ -133,4 +155,5 @@ const styles = StyleSheet.create({
   visit: { flexDirection: "row", alignItems: "center", gap: space.md },
   photo: { width: 48, height: 48, borderRadius: radius.xl, backgroundColor: colors.fill },
   words: { flex: 1, gap: 2 },
+  more: { minHeight: 44, alignItems: "center", justifyContent: "center" },
 });

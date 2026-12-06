@@ -25,6 +25,7 @@ export async function listLogs(): Promise<ListLogsResult> {
     workflow?: { id?: unknown; name?: unknown; slug?: unknown };
     lines?: unknown;
     hasMore?: unknown;
+    cap?: unknown;
   }>("admin-logs-list", {});
   if (!r.ok) return { ok: false, error: r.error };
   const workflow = r.data.workflow;
@@ -43,5 +44,6 @@ export async function listLogs(): Promise<ListLogsResult> {
     },
     lines,
     hasMore: r.data.hasMore === true,
+    cap: typeof r.data.cap === "number" && Number.isInteger(r.data.cap) && r.data.cap > 0 ? r.data.cap : null,
   };
 }

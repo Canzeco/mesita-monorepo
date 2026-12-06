@@ -20,7 +20,11 @@ export function ResultSummary({
   const duplicatesCount =
     result.queries.reduce((n, q) => n + q.places.length, 0) -
     result.uniqueCount;
-  const filtersActive =
+  // Discovery's place rules drop results by type as well as by the two
+  // Google floors, so the line shows whenever anything was dropped, even
+  // with both floors at 0.
+  const dropped = result.filteredOutCount > 0;
+  const floorsActive =
     result.minRating > 0 || result.minUserRatingCount > 0;
   return (
     <SectionCard
@@ -74,7 +78,7 @@ export function ResultSummary({
           </>
         }
       />
-      {filtersActive && (
+      {(dropped || floorsActive) && (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
           <Link
             href={DISCOVERY_SEARCH_BARS_HREF}
@@ -94,7 +98,7 @@ export function ResultSummary({
           )}
           <span className="text-muted-foreground">
             · {result.filteredOutCount.toLocaleString()} of{" "}
-            {totalRawCount.toLocaleString()} dropped below the bar
+            {totalRawCount.toLocaleString()} removed by Discovery&apos;s place rules
           </span>
         </div>
       )}

@@ -9,10 +9,11 @@ import { HEADER_CONTROL, HEADER_HEIGHT } from "@/components/header";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useActiveLocation } from "@/features/discovery";
+import { walletQuery } from "@/features/wallet";
 import { useT } from "@/lib/i18n/useT";
 import { colors, radius, space, text } from "@/theme";
 
-import { listCredits, readPayCode } from "../api";
+import { creditsFrom, readPayCode } from "../api";
 import { pendingLine } from "../open-bill";
 import type { PayDoor } from "../places";
 import { clockSkew, needsGuest } from "../visit";
@@ -41,11 +42,7 @@ export function PayScreen({
   const at = location.location ? { lat: location.location.lat, lng: location.location.lng } : null;
   // The places are read by the sheet, one batch at a time, only while it is
   // open (MESITA-5323).
-  const credits = useQuery({
-    queryKey: ["pay-credits"],
-    queryFn: ({ signal }) => listCredits(signal),
-    enabled: signedIn,
-  });
+  const credits = useQuery({ ...walletQuery(creditsFrom), enabled: signedIn });
   const [open, setOpen] = useState(false);
   // The tile that opened the list: its title and order (MESITA-5207).
   const [door, setDoor] = useState<PayDoor>("pay");

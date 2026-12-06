@@ -183,6 +183,9 @@ async function expirePurchase(admin: SupabaseClient, id: string): Promise<void> 
 }
 
 export type Entry = {
+  /** The ledger row's own id (MESITA-5989): a credit ticket's page finds its
+   *  line by it, never by kind and instant. Missing on rows built in memory. */
+  id?: string | null;
   place_id: string;
   kind: string;
   amount_cents: number;
@@ -217,6 +220,8 @@ export type Balance = {
   /** `available_at` rides a pending entry only (MESITA-3549): the Wallet's
    *  method sheet counts down to it; an Available entry carries null. */
   entries: Array<{
+    /** The ledger row's id (MESITA-5989); null on a row built in memory. */
+    id: string | null;
     kind: string;
     amount_cents: number;
     at: string;
@@ -275,6 +280,7 @@ export function balancesOf(
     if (e.created_at > b.last_at) b.last_at = e.created_at;
     const refundedCents = e.purchase_id ? refunded.get(e.purchase_id) : undefined;
     b.entries.push({
+      id: e.id ?? null,
       kind: e.kind,
       amount_cents: e.amount_cents,
       at: e.created_at,

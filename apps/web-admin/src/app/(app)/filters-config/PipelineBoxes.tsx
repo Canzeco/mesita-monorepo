@@ -46,7 +46,7 @@ import { KnobState, SaveRow } from "@/components/admin-ui/config";
 import { cn } from "@/components/admin-ui/cn";
 import { useConfigEditor, type ConfigSeed } from "@/components/admin-ui/use-config-editor";
 import { formatShortDate } from "@/lib/format";
-import { getDiscoveryConfig, updateDiscoveryConfig, type DiscoverySlice } from "./actions";
+import { getDiscoveryConfig, updateDiscoveryConfig } from "./actions";
 import {
   isOrganicRow,
   isPremierRow,
@@ -76,6 +76,8 @@ import {
   NAME_POPULARITY_FLOOR_MIN,
   RECIPE_BOUNDS,
   type DiscoveryConfig,
+  type DiscoverySlice,
+  laySlices,
   type RankMode,
   type Recipe,
   type RecipeRow,
@@ -115,6 +117,12 @@ function timesFmt(x: number): string {
 // save from another tab since makes the server answer "Config changed,
 // reload". The same value feeds the page's one "Config last saved" line
 // (MESITA-6000: a per-card copy went stale as soon as another card saved).
+//
+// A card's save also hands the stored blob to every other card (MESITA-6015):
+// each lays its own slices over it, so Feeds shows the batch sizes Lanes just
+// saved, never the ones the page opened with.
+
+type Saved = (from: symbol, config: DiscoveryConfig) => void;
 
 type Stamp = {
   get: () => string | null;
@@ -127,6 +135,10 @@ type Stamp = {
   /** Each card says when it holds unsaved edits, for the leave guard. */
   markDirty: (card: string, dirty: boolean) => void;
   isDirty: () => boolean;
+  /** Tell every card what a card's save stored. */
+  publish: Saved;
+  /** Hear every card's save; the answer stops listening. */
+  subscribe: (listener: Saved) => () => void;
 };
 const PageStamp = createContext<Stamp | null>(null);
 const PageSavedAt = createContext<string | null>(null);
@@ -146,6 +158,7 @@ export function DiscoverySaveScope({
     let last: Promise<unknown> = Promise.resolve();
     let loading: ReturnType<typeof getDiscoveryConfig> | null = null;
     const dirtyCards = new Set<string>();
+    const listeners = new Set<Saved>();
     return {
       get: () => seen,
       set: (updatedAt) => {
@@ -163,6 +176,15 @@ export function DiscoverySaveScope({
         else dirtyCards.delete(card);
       },
       isDirty: () => dirtyCards.size > 0,
+      publish: (from, config) => {
+        for (const listener of listeners) listener(from, config);
+      },
+      subscribe: (listener) => {
+        listeners.add(listener);
+        return () => {
+          listeners.delete(listener);
+        };
+      },
     };
   });
   useLeaveGuard(stamp);
@@ -206,8 +228,9 @@ function useLeaveGuard(stamp: Stamp) {
   }, [stamp]);
 }
 
-function useDiscoveryEditor(seed: ConfigSeed<DiscoveryConfig>) {
+function useDiscoveryEditor(seed: ConfigSeed<DiscoveryConfig>, slices: readonly DiscoverySlice[]) {
   const stamp = useContext(PageStamp);
+  const [self] = useState(() => Symbol("discovery-card"));
   const editor = useConfigEditor({
     ...seed,
     load: stamp ? stamp.load : getDiscoveryConfig,
@@ -215,7 +238,18 @@ function useDiscoveryEditor(seed: ConfigSeed<DiscoveryConfig>) {
       stamp?.set(r.updatedAt);
     },
   });
-  return { ...editor, stamp };
+  const { setCfg } = editor;
+  // Another card saved: take what it stored, keep this card's own slices as
+  // edited. This card's dirty check reads only its own slices, so it stays
+  // as it was.
+  useEffect(() => {
+    if (!stamp) return;
+    return stamp.subscribe((from, stored) => {
+      if (from !== self) setCfg((c) => laySlices(stored, c, slices));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one listener per card
+  }, [stamp, self]);
+  return { ...editor, stamp, self, slices };
 }
 
 type Editor = ReturnType<typeof useDiscoveryEditor>;
@@ -223,13 +257,16 @@ type Editor = ReturnType<typeof useDiscoveryEditor>;
 /** Save and its states (unsaved · saving · saved · save failed); when the
  *  config was last saved is the page's one line (ConfigLastSaved). A refused save ("Config changed, reload", "Saved by an older
  *  server, retry") shows here and keeps the edits. */
-function Save({ editor, dirty, slices }: { editor: Editor; dirty: boolean; slices: readonly DiscoverySlice[] }) {
-  const { pending, ok, loadBlocked, error, updatedAt, saveWith, stamp } = editor;
+function Save({ editor, dirty }: { editor: Editor; dirty: boolean }) {
+  const { pending, ok, loadBlocked, error, updatedAt, saveWith, stamp, self, slices, saved } = editor;
   const save = () =>
     saveWith((c) => {
       const write = async () => {
-        const r = await updateDiscoveryConfig(c, [...slices], stamp ? stamp.get() : updatedAt);
-        if (r.ok) stamp?.set(r.updatedAt);
+        const r = await updateDiscoveryConfig(c, [...slices], stamp ? stamp.get() : updatedAt, saved);
+        if (r.ok) {
+          stamp?.set(r.updatedAt);
+          stamp?.publish(self, r.config);
+        }
         return r;
       };
       return stamp ? stamp.queue(write) : write();
@@ -391,7 +428,6 @@ function recipeEffect(row: RecipeRow, recipe: Recipe): string {
     ? ` · open now (1.4) ×${fmtProx(Math.pow(1.4, recipe.timingExp))} · closed now (0.7) ×${fmtProx(Math.pow(0.7, recipe.timingExp))}`
     : "";
   if (onMapOnly(row)) return `No distance on the Map${t}`;
-  if (h == null || e == null) return `No distance${t}`;
   return `½ at ${h} km · 2 km ${fmtProx(proximityAt(2, h, e))}${t}`;
 }
 
@@ -409,10 +445,10 @@ const MAP_SIZE = ["placesShown", "dotsShown"] as const;
 
 /** The Map feed's pins and marks in words, under Feeds' Map section
  *  (MESITA-5276). */
-function mapSizeHint(cfg: DiscoveryConfig, saved: DiscoveryConfig): string {
+function mapSizeHint(cfg: DiscoveryConfig): string {
   const pins = cfg.map.placesShown;
   const marks = cfg.map.dotsShown;
-  const w = feedWeave(saved, "map");
+  const w = feedWeave(cfg, "map");
   const per = w === null ? null : pins / w.total;
   const weaves = per === null ? "" : ` = ${Number.isInteger(per) ? per : per.toFixed(1)} ${per === 1 ? "weave" : "weaves"}`;
   const dots = marks <= pins ? "no dots" : `then ${marks - pins} dots`;
@@ -420,7 +456,7 @@ function mapSizeHint(cfg: DiscoveryConfig, saved: DiscoveryConfig): string {
 }
 
 export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
-  const editor = useDiscoveryEditor(seed);
+  const editor = useDiscoveryEditor(seed, BOX_SLICES.lanes);
   const { cfg, setCfg, saved, setOk, pending, loadBlocked } = editor;
   const off = pending || loadBlocked;
   const patch = (row: RecipeRow, p: Partial<Recipe>) => {
@@ -439,11 +475,11 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
     // MESITA-5155: every number but Batch size is stored and bounded, never
     // read, on Buy Credits and Pay Bill — read-only so editing never implies
     // it ranks anything.
-    if (!laneScoreWired(row) && key !== "batch") return <Fixed>{fmtProx(recipe[key] as number)}</Fixed>;
+    if (!laneScoreWired(row) && key !== "batch") return <Fixed>{fmtProx(recipe[key])}</Fixed>;
     return (
       <NumberCell
         ariaLabel={`${rowName}, ${label}`}
-        value={key === "batch" ? (recipe.batch ?? 10) : (recipe[key] as number)}
+        value={recipe[key]}
         min={RECIPE_BOUNDS[key].min}
         max={RECIPE_BOUNDS[key].max}
         decimals={key !== "batch"}
@@ -508,7 +544,7 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
           </TBody>
         </Table>
       </div>
-      <Save editor={editor} dirty={dirty} slices={BOX_SLICES.lanes} />
+      <Save editor={editor} dirty={dirty} />
       <Collapsible summary="How it works">
         <div className="flex flex-col gap-3">
         <Meta>
@@ -639,7 +675,7 @@ const isHomeFeed = (k: FeedKey): k is RankMode => k === "nearby" || k === "popul
 const lanesOf = (key: FeedKey) => [...FEEDS[key].organic, FEEDS[key].inorganic].map(laneName).join(" + ");
 
 export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
-  const editor = useDiscoveryEditor(seed);
+  const editor = useDiscoveryEditor(seed, BOX_SLICES.feeds);
   const { cfg, setCfg, saved, setOk, pending, loadBlocked } = editor;
   const off = pending || loadBlocked;
   const mix = cfg.params.mix;
@@ -769,7 +805,7 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
               onChange={(dotsShown) => patchMap({ dotsShown })}
             />
           </div>
-          <Meta>{mapSizeHint(cfg, saved)}</Meta>
+          <Meta>{mapSizeHint(cfg)}</Meta>
         </Group>
       </div>
       {noAds.length > 0 ? (
@@ -777,7 +813,7 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
           {noAds.join(", ")}: {NO_ADS}.
         </Notice>
       ) : null}
-      <Save editor={editor} dirty={dirty} slices={BOX_SLICES.feeds} />
+      <Save editor={editor} dirty={dirty} />
       <Collapsible summary="How it works">
         <div className="flex flex-col gap-3">
           <Meta>
@@ -793,7 +829,7 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
             mixes the top · 3+ ≈ random. Places this guest has already been shown move down either way; the
             first screen draws from Nearby&apos;s first round and Popular&apos;s first three. A reload (a new page load on the web; a pull, a cold start or 30 minutes away on the phone)
             and a move of more than 300 m make a new feed; the server keeps none. The Map: the same rounds,
-            never shuffled; Most pins shown and Most marks shown in the Map box cut it into pins and dots.
+            never shuffled; Most pins shown and Most marks shown in the Map section above cut it into pins and dots.
           </Meta>
         </div>
       </Collapsible>
@@ -815,7 +851,7 @@ const LIKES_HINTS: Record<SocialLikesKey, string> = {
 const LIKES_FIELDS = ["halfLifeHours", "followerCap", "unknownFollowers"] as const satisfies readonly SocialLikesKey[];
 
 export function SocialDiscoveryBox(seed: ConfigSeed<DiscoveryConfig>) {
-  const editor = useDiscoveryEditor(seed);
+  const editor = useDiscoveryEditor(seed, BOX_SLICES.social);
   const { cfg, setCfg, saved, setOk, pending, loadBlocked } = editor;
   const off = pending || loadBlocked;
   const dirty = !same(cfg.social, saved.social);
@@ -868,7 +904,7 @@ export function SocialDiscoveryBox(seed: ConfigSeed<DiscoveryConfig>) {
           </div>
         </Group>
       </div>
-      <Save editor={editor} dirty={dirty} slices={BOX_SLICES.social} />
+      <Save editor={editor} dirty={dirty} />
     </SectionCard>
   );
 }
@@ -879,7 +915,7 @@ export function SocialDiscoveryBox(seed: ConfigSeed<DiscoveryConfig>) {
 // not show it"). Display only: no rank changes. A Save moves the config
 // stamp, so Home drops its cached order and the next load reads it.
 export function ScoreOverlayBox(seed: ConfigSeed<DiscoveryConfig>) {
-  const editor = useDiscoveryEditor(seed);
+  const editor = useDiscoveryEditor(seed, BOX_SLICES.scoreOverlay);
   const { cfg, setCfg, saved, setOk, pending, loadBlocked } = editor;
   const off = pending || loadBlocked;
   const dirty = cfg.general.showScores !== saved.general.showScores;
@@ -904,7 +940,7 @@ export function ScoreOverlayBox(seed: ConfigSeed<DiscoveryConfig>) {
           }}
         />
       </div>
-      <Save editor={editor} dirty={dirty} slices={BOX_SLICES.scoreOverlay} />
+      <Save editor={editor} dirty={dirty} />
     </SectionCard>
   );
 }
@@ -914,7 +950,7 @@ export function ScoreOverlayBox(seed: ConfigSeed<DiscoveryConfig>) {
 const MAP_DISPLAY = ["reloadIdleSec", "reloadMinViewportPct"] as const;
 
 export function MapDisplayBox(seed: ConfigSeed<DiscoveryConfig>) {
-  const editor = useDiscoveryEditor(seed);
+  const editor = useDiscoveryEditor(seed, BOX_SLICES.mapDisplay);
   const { cfg, setCfg, saved, setOk, pending, loadBlocked } = editor;
   const off = pending || loadBlocked;
   const map = (p: Partial<DiscoveryConfig["map"]>) => {
@@ -957,7 +993,7 @@ export function MapDisplayBox(seed: ConfigSeed<DiscoveryConfig>) {
           </div>
         </Group>
       </div>
-      <Save editor={editor} dirty={dirty} slices={BOX_SLICES.mapDisplay} />
+      <Save editor={editor} dirty={dirty} />
       <Collapsible summary="How it works">
         <div className="flex flex-col gap-3">
           <Meta>
@@ -982,7 +1018,7 @@ export function MapDisplayBox(seed: ConfigSeed<DiscoveryConfig>) {
 // Single Place › Find, Business › Places) share one Save that writes both
 // Name slices and nothing else.
 export function SearchbarsBox(seed: ConfigSeed<DiscoveryConfig>) {
-  const editor = useDiscoveryEditor(seed);
+  const editor = useDiscoveryEditor(seed, BOX_SLICES.searchbars);
   const { cfg, setCfg, saved, setOk, pending, loadBlocked } = editor;
   const off = pending || loadBlocked;
   const name = (p: Partial<DiscoveryConfig["name"]>) => {
@@ -1004,9 +1040,9 @@ export function SearchbarsBox(seed: ConfigSeed<DiscoveryConfig>) {
     cfg.name.locations !== saved.name.locations ||
     cfg.name.idleSec !== saved.name.idleSec ||
     cfg.name.popularityFloor !== saved.name.popularityFloor;
-  // The floor is read at the SAVED Popularity exponent the Name pipeline still
-  // uses (`params.popularity.root`, retired by MESITA-4457): an unsaved edit
-  // elsewhere does not change this readout.
+  // The guest bar compares each Google place at the stored Popularity
+  // exponent (`params.popularity.root`). No control edits it, so the field
+  // shows it read-only beside the floor (MESITA-6015).
   const floor = cfg.name.popularityFloor;
   const floorExp = saved.params.popularity.root;
   const floorReviews = Math.max(0, (Math.pow(floor, 1 / floorExp) - 1) / 4);
@@ -1071,7 +1107,7 @@ export function SearchbarsBox(seed: ConfigSeed<DiscoveryConfig>) {
               max={NAME_POPULARITY_FLOOR_MAX}
               decimals
               disabled={off}
-              hint={floorHint}
+              hint={`${floorHint} Google score = (1 + reviews × stars)^${floorExp}; the exponent is fixed.`}
               onChange={(popularityFloor) => name({ popularityFloor })}
             />
           </div>
@@ -1106,7 +1142,7 @@ export function SearchbarsBox(seed: ConfigSeed<DiscoveryConfig>) {
           </div>
         </Group>
       </div>
-      <Save editor={editor} dirty={dirty} slices={BOX_SLICES.searchbars} />
+      <Save editor={editor} dirty={dirty} />
       <HowItWorks
         pipeline="name"
         summary="How it works"

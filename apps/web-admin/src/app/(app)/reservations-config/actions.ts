@@ -22,6 +22,8 @@ type GetReservationsConfigResult = ActionResult<{
   needsAttention: NeedsAttentionRow[];
   needsAttentionError: string | null;
   needsAttentionMore: boolean;
+  /** The most rows the server lists; null from a server that does not say. */
+  needsAttentionCap: number | null;
 }>;
 
 export async function getReservationsConfig(): Promise<GetReservationsConfigResult> {
@@ -31,6 +33,7 @@ export async function getReservationsConfig(): Promise<GetReservationsConfigResu
     needs_attention?: NeedsAttentionRow[];
     needs_attention_error?: string | null;
     needs_attention_more?: boolean;
+    needs_attention_cap?: unknown;
   }>(
     "admin-config-get",
     { section: "reservations" },
@@ -43,6 +46,9 @@ export async function getReservationsConfig(): Promise<GetReservationsConfigResu
     needsAttention: Array.isArray(r.data.needs_attention) ? r.data.needs_attention : [],
     needsAttentionError: typeof r.data.needs_attention_error === "string" ? r.data.needs_attention_error : null,
     needsAttentionMore: r.data.needs_attention_more === true,
+    needsAttentionCap: typeof r.data.needs_attention_cap === "number" && r.data.needs_attention_cap > 0
+      ? r.data.needs_attention_cap
+      : null,
   };
 }
 
