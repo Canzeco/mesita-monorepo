@@ -114,7 +114,6 @@ export const placeSchema = z
             avatarUrl: z.string().nullable().catch(null),
             sex: z.enum(["female", "male", "other"]).nullable().catch(null),
             age: z.number().nullable().catch(null),
-            guestClass: z.enum(["regular", "vip"]).catch("regular"),
             initials: z.string().nullish().transform((v) => v ?? null).catch(null),
           }),
         ),
@@ -379,24 +378,26 @@ export async function suggestPlaces(input: string, sessionToken: string, origin:
   };
 }
 
-/** A read that costs a Google lookup: members only, as on the web. */
-export async function suggestLocations(input: string, sessionToken: string, signal?: AbortSignal) {
+/** A read that costs a Google lookup: members only, as on the web. Ranked
+ *  around `origin` (the web's apiSuggestPlaces bias). */
+export async function suggestLocations(input: string, sessionToken: string, origin: Point, signal?: AbortSignal) {
   const answer = await callEdge(
     "consumer-places-suggest",
-    { input, sessionToken, mode: "fast" },
+    { input, sessionToken, mode: "fast", lat: origin.lat, lng: origin.lng },
     z.object({ predictions: z.array(suggestionSchema) }),
     { signal },
   );
   return answer.predictions.filter((p) => p.kind === "location");
 }
 
-/** A read, once per pick: where the chosen location is. */
-/** A picked location's point and, when Google has one, its extent. */
-export async function resolveLocation(placeId: string): Promise<Point & { viewport: MapBounds | null }> {
+/** A read, once per pick: the chosen location's point and, when Google has
+ *  one, its extent. `sessionToken` is the search the pick ends, when there
+ *  was one. */
+export async function resolveLocation(placeId: string, sessionToken?: string): Promise<Point & { viewport: MapBounds | null }> {
   const corner = z.object({ lat: z.number(), lng: z.number() });
   const answer = await callEdge(
     "consumer-places-suggest",
-    { anchorPlaceId: placeId },
+    { anchorPlaceId: placeId, ...(sessionToken ? { sessionToken } : {}) },
     z.object({
       anchor: z.object({
         lat: z.number(),
@@ -460,6 +461,9 @@ export type SavedPin = {
    *  (a search pick) means `name` IS the suggestion, as before. */
   nameEdited?: boolean;
   suggestedName?: string | null;
+  /** The list's own: the guest named it (a customName), so a ninth save
+   *  never drops it. */
+  named?: boolean;
 };
 
 export type PinNames = { suggestedName: string | null; formattedAddress: string | null };
@@ -505,10 +509,29 @@ export async function listSavedPins(signal?: AbortSignal): Promise<SavedPin[]> {
     lng: row.lng,
     name: pinName(row),
     line: row.formattedAddress?.trim() || null,
+    named: Boolean(row.customName?.trim()),
   }));
 }
 
-/** Save a confirmed pin and put it first. */
+/** At most this many pins (the server's SAVED_LOCATIONS_MAX). */
+export const SAVED_PINS_MAX = 8;
+
+/** Which pin a new save drops, as the web's evictionFor: the oldest one the
+ *  guest never named that is not the active location. Null when the list
+ *  has room; undefined when it is full of named pins (the save waits for the
+ *  guest to remove one). The list is newest first. */
+export function pinToDrop(list: readonly SavedPin[], active: Point | null | undefined): SavedPin | null | undefined {
+  if (list.length < SAVED_PINS_MAX) return null;
+  for (let i = list.length - 1; i >= 0; i--) {
+    const pin = list[i];
+    const isActive = active != null && pin.lat === active.lat && pin.lng === active.lng;
+    if (!pin.named && !isActive) return pin;
+  }
+  return undefined;
+}
+
+/** Save a confirmed pin and put it first. The server refuses a ninth pin
+ *  (409 full): the caller drops one first (useSavePin). */
 export function savePin(pin: SavedPin): Promise<unknown> {
   return callEdge(
     "consumer-location-save",
@@ -529,6 +552,16 @@ export function savePin(pin: SavedPin): Promise<unknown> {
         legacyName: null,
       },
     },
+    z.object({ ok: z.boolean().optional() }).passthrough(),
+    { mutation: true },
+  );
+}
+
+/** Delete a saved pin (the web's apiRemoveSavedLocation); an unknown id is a no-op. */
+export function removePin(id: string): Promise<unknown> {
+  return callEdge(
+    "consumer-location-save",
+    { op: "remove", id },
     z.object({ ok: z.boolean().optional() }).passthrough(),
     { mutation: true },
   );

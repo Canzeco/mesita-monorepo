@@ -52,6 +52,7 @@ create function pg_temp.clean() returns void language plpgsql as $$
 declare p uuid := '00000000-0000-4000-8000-000000025578';
 begin
   delete from public.wallet_dispute_holds where place_id = p;
+  perform set_config('mesita.reset', 'on', true);  -- the ledger refuses deletes otherwise (MESITA-5964)
   delete from public.wallet_entries where place_id = p;
   delete from public.wallet_payments where place_id = p;
   delete from public.pay_bills where place_id = p;

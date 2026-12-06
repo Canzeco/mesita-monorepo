@@ -35,6 +35,10 @@ import { FOCUS_RING_ON_DARK_CLASS } from "@/components/admin-ui";
 
 type SidebarProps = {
   onNavigate?: () => void;
+  /** Credit lines' pending badge. AppShell reads it once per navigation
+   *  (useCreditLinesBadge) and hands the same value to both rail copies, so
+   *  the always-mounted drawer does not double the request (MESITA-6013). */
+  creditBadge?: string | null;
 };
 
 type NavItem = {
@@ -129,7 +133,7 @@ export const CONFIGURATIONS_NAV: NavItem[] = [
   // Discovery.
   FILTERS_PARENT,
   RESERVATIONS_PARENT,
-  // Payments: the voucher catalog, read-only (MESITA-3918).
+  // Offers: the editable money and offers configuration (MESITA-3918).
   PAYMENTS_PARENT,
   // Flags: the switches unfinished work ships behind (MESITA-5537).
   FLAGS_PARENT,
@@ -207,23 +211,46 @@ function NavLink({
       </span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {badge ? (
-        <span className="bg-background/15 text-background shrink-0 rounded-full px-2 py-0.5 text-xs font-medium">{badge}</span>
+        <span
+          className="bg-background/15 text-background shrink-0 rounded-full px-2 py-0.5 text-xs font-medium"
+          title={badge === CREDIT_BADGE_UNKNOWN ? "Couldn't read pending requests" : undefined}
+        >
+          {badge === CREDIT_BADGE_UNKNOWN ? (
+            <>
+              <span aria-hidden>{badge}</span>
+              <span className="sr-only">pending requests unknown</span>
+            </>
+          ) : (
+            badge
+          )}
+        </span>
       ) : null}
     </Link>
   );
 }
 
-/** MESITA-5409: Credit lines' pending badge, re-read on every navigation. */
+/** MESITA-6010: the badge when the pending read fails, so it never looks like nothing is waiting. */
+const CREDIT_BADGE_UNKNOWN = "?";
+
+/**
+ * MESITA-5409: Credit lines' pending badge, re-read on every navigation.
+ * A failed read (non-2xx, `ok: false`, bad JSON, network) shows "?" rather
+ * than an empty rail or a stale count (MESITA-6010).
+ */
 function useCreditLinesBadge(pathname: string): string | null {
   const [badge, setBadge] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
     fetch("/api/credit-lines-badge", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((b: { ok?: boolean; count?: number; oldest_signed_at?: string | null }) => {
-        if (live && b.ok) setBadge(creditLinesBadge(b.count ?? 0, b.oldest_signed_at ?? null));
+      .then(async (r) => {
+        const b = (await r.json()) as { ok?: boolean; count?: number; oldest_signed_at?: string | null };
+        if (!live) return;
+        if (!r.ok || !b.ok) setBadge(CREDIT_BADGE_UNKNOWN);
+        else setBadge(creditLinesBadge(b.count ?? 0, b.oldest_signed_at ?? null));
       })
-      .catch(() => {});
+      .catch(() => {
+        if (live) setBadge(CREDIT_BADGE_UNKNOWN);
+      });
     return () => {
       live = false;
     };
@@ -231,9 +258,11 @@ function useCreditLinesBadge(pathname: string): string | null {
   return badge;
 }
 
-export function Sidebar({ onNavigate }: SidebarProps) {
+// One caller: AppShell, once for both rails (MESITA-6013).
+export { useCreditLinesBadge };
+
+export function Sidebar({ onNavigate, creditBadge = null }: SidebarProps) {
   const pathname = usePathname();
-  const creditBadge = useCreditLinesBadge(pathname);
 
   // Width is the shell's call, so the rail fills its column. Only the groups
   // scroll, so Account stays reachable on a short window; `-mx-1 px-1` keeps

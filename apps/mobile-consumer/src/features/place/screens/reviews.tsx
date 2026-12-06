@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
 import { usePlaceT } from "@/lib/i18n/place-catalog";
 import { useLocale } from "@/lib/i18n/useT";
-import { Linking, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/text";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
 import { formatReviewDate } from "@/generated/shared/lib/review-date";
 import { colors, radius, space } from "@/theme";
+import { openExternal } from "@/lib/open-external";
 
 const PAGE = 5;
 const LONG = 220;
@@ -96,7 +97,7 @@ function Quote({ rating, date, text }: { rating: number; date: string; text: str
 
 function Leave({ url }: { url: string }) {
   return (
-    <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(url)} style={styles.leave}>
+    <Pressable accessibilityRole="link" onPress={() => void openExternal(url)} style={styles.leave}>
       <Text role="label">Leave a review on Google</Text>
     </Pressable>
   );

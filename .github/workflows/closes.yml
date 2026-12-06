@@ -26,24 +26,34 @@ jobs:
           BODY: ${{ github.event.pull_request.body }}
           HEAD: ${{ github.head_ref }}
         run: |
-          if ! printf '%s' "$BODY" | grep -Eq 'Closes MESITA-[0-9]+'; then
-            echo "::error::CLOSES MISSING: the PR body has no 'Closes MESITA-<id>' line — the join is the only link between intent and work — run deno task worktree pr, or add the line by hand (Rules I-3)"
+          # A body edited in the browser arrives with CRLF line ends: the carriage
+          # returns go first, so every line below is anchored at both ends. A
+          # Closes or Docs line is a line of its own, never words inside prose.
+          BODY=$(printf '%s' "$BODY" | tr -d '\r')
+          CLOSES=$(printf '%s\n' "$BODY" | grep -E '^Closes MESITA-[0-9]+[[:space:]]*$' | grep -Eo '[0-9]+' | sort -u || true)
+          if [ -z "$CLOSES" ]; then
+            echo "::error::CLOSES MISSING: the PR body has no 'Closes MESITA-<id>' line of its own — the join is the only link between intent and work — run deno task worktree pr, or add the line by hand (Rules I-3)"
             exit 1
           fi
-          if ! printf '%s' "$BODY" | grep -Eq '^Docs: (notion:[0-9a-f]{32}(,notion:[0-9a-f]{32})*|none (—|-) .+|handoff notion:[0-9a-f]{32})'; then
+          if [ "$(printf '%s\n' "$CLOSES" | wc -l)" -ne 1 ]; then
+            echo "::error::MORE THAN ONE CLOSES: the PR body closes $(printf '%s\n' "$CLOSES" | sed 's/^/MESITA-/' | tr '\n' ' ')— one code issue is one PR — keep the one Closes line this branch claims (Rules I-3)"
+            exit 1
+          fi
+          if ! printf '%s\n' "$BODY" | grep -Eq '^Docs: (notion:[0-9a-f]{32}(,notion:[0-9a-f]{32})*|none (—|-) .+|handoff notion:[0-9a-f]{32})[[:space:]]*$'; then
             echo "::error::DOCS LINE MISSING: the PR body has no 'Docs:' line — I-8 is read before, rewrite after, and this line is where a PR says which page — 'Docs: notion:<id>[,…]' for the pages the footprint touched, 'Docs: none — <why>' when no product knowledge changed, 'Docs: handoff notion:<id>' when a Work agent rewrites it — run deno task worktree pr --docs …, or add the line by hand (Rules I-8)"
             exit 1
           fi
-          ID=$(printf '%s' "$BODY" | grep -Eo 'Closes MESITA-[0-9]+' | head -1 | grep -Eo '[0-9]+')
+          ID=$CLOSES
           if ! printf '%s' "$HEAD" | grep -Eq "MESITA-${ID}([^0-9]|$)"; then
             echo "::error::BRANCH ID MISMATCH: head branch '$HEAD' does not carry MESITA-${ID} — the branch name is the machine-readable claim — git branch -m <prefix>/MESITA-${ID}-<slug> and push (Rules I-6)"
             exit 1
           fi
-          echo "ok: Closes MESITA-${ID} on ${HEAD}; $(printf '%s' "$BODY" | grep -E '^Docs: ' | head -1)"
+          echo "ok: Closes MESITA-${ID} on ${HEAD}; $(printf '%s\n' "$BODY" | grep -E '^Docs: ' | head -1)"
 
   # The twin rule (MESITA-5108): a web look change ships blind on phone unless the same PR
   # carries the mobile twin, or says why it needs none. "Look" paths are web-consumer's visual
-  # surface — components, page/layout trees, globals.css — plus place-profile's components,
+  # surface — components, the route look files (page, layout, loading, error, not-found,
+  # template, default) at every depth including the app root, globals.css — plus place-profile's components,
   # since mobile renders those too. Dependabot PRs carry no product code, so they are exempt
   # outright: the check step below does not run for them, which reports SKIPPED, not failure.
   # `edited` is in the trigger list (see the event comment above `on:`) so adding a Mobile: line
@@ -61,14 +71,15 @@ jobs:
           BODY: ${{ github.event.pull_request.body }}
         run: |
           set -euo pipefail
-          WEB_PATHS='^apps/web-consumer/src/components/|^apps/web-consumer/src/app/.*/(page|layout)\.tsx$|^apps/web-consumer/src/app/globals\.css$|^packages/place-profile/src/components/'
+          WEB_PATHS='^apps/web-consumer/src/components/|^apps/web-consumer/src/app/(.*/)?(page|layout|loading|error|not-found|template|default)\.tsx$|^apps/web-consumer/src/app/globals\.css$|^packages/place-profile/src/components/'
           MOBILE_PATHS='^apps/mobile-consumer/'
           if ! FILES=$(gh api "repos/${REPO}/pulls/${PR}/files" --paginate --jq '.[].filename'); then
-            echo "::error::GITHUB API ERROR: could not list MESITA-${PR}'s changed files, so the twin rule cannot be checked — a required check must fail loudly here, never pass blind (Rules I-2) — re-run the job once the API call succeeds"
+            echo "::error::GITHUB API ERROR: could not list PR #${PR}'s changed files, so the twin rule cannot be checked — a required check must fail loudly here, never pass blind (Rules I-2) — re-run the job once the API call succeeds"
             exit 1
           fi
           if printf '%s\n' "$FILES" | grep -Eq "$WEB_PATHS" && ! printf '%s\n' "$FILES" | grep -Eq "$MOBILE_PATHS"; then
-            if ! printf '%s' "$BODY" | grep -Eq '^Mobile: none (—|-) .+'; then
+            BODY=$(printf '%s' "$BODY" | tr -d '\r')
+            if ! printf '%s\n' "$BODY" | grep -Eq '^Mobile: none (—|-) .+'; then
               echo "::error::MOBILE LINE MISSING: this PR changes a watched web look path but nothing under apps/mobile-consumer, and the body has no 'Mobile: none — <why>' line — a look change needs its phone twin in the same PR, or this line saying why mobile needs none — run deno task worktree pr --mobile none:<why>, or add the line by hand"
               exit 1
             fi

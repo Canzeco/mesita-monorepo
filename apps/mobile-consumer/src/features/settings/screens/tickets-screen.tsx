@@ -44,6 +44,13 @@ export function TicketsScreen({
 }) {
   const t = useT();
   const [tab, setTab] = useState<Tab>(initialTab);
+  // A new ?tab link reaching a Tickets screen already open moves it to that
+  // tab (adjusted during render, never in an effect).
+  const [linked, setLinked] = useState<Tab>(initialTab);
+  if (linked !== initialTab) {
+    setLinked(initialTab);
+    setTab(initialTab);
+  }
   const visits = useQuery({ queryKey: ["tickets"], queryFn: ({ signal }) => listTickets(signal) });
   const vouchers = useQuery({ queryKey: ["voucher-tickets"], queryFn: ({ signal }) => listVoucherTickets(signal) });
   const gifts = useQuery({ queryKey: ["gift-tickets"], queryFn: ({ signal }) => listGiftTickets(signal) });

@@ -9,6 +9,3 @@ export const REFILL_ORIGIN: Record<RefillOrigin, string> = {
   guest: "Bought by a guest",
   owner: "Bought by the owner",
 };
-
-/** place_manual_premier.source → its origin. */
-export const ORIGIN_OF_SOURCE: Record<string, RefillOrigin> = { admin: "mesita", purchase: "guest" };

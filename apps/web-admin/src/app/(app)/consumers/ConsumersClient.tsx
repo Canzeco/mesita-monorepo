@@ -148,7 +148,8 @@ export function ConsumersClient({
   const consumers = initialConsumers;
   const [q, setQ] = useState("");
   const shown = useMemo(() => {
-    const needle = q.replace(/^[@#]/, "").trim().toLowerCase();
+    // Trim first: " @ana" strips its @ only once the space is gone.
+    const needle = q.trim().replace(/^[@#]/, "").trim().toLowerCase();
     if (!consumers || !needle) return consumers;
     return consumers.filter((c) => haystack(c).includes(needle));
   }, [consumers, q]);

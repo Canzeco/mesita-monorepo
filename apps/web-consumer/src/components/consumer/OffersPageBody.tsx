@@ -18,7 +18,7 @@ import { href } from "@/lib/routes/href";
 import { goBack, navigateTo } from "@/lib/navigate";
 import { useKeptScroll } from "@/lib/use-kept-scroll";
 import { useConsumerProfile } from "@/lib/use-consumer-profile";
-import { guestHintMismatches } from "@/lib/guest-hint";
+import { createBuyHold, guestHintMismatches } from "@/lib/guest-hint";
 import type { PlaceDetail } from "@/lib/place-detail";
 import { say } from "@/i18n/say";
 import { useLocale } from "@/i18n/useT";
@@ -90,6 +90,8 @@ export function OffersPageBody({ place: fetched }: { place: PlaceDetail }) {
   // same way: a reload never retriggers the warning mid-basket.
   const [appGuestHint] = useState<string | null>(() => params?.get("appGuest") ?? null);
   const [pendingBuy, setPendingBuy] = useState<{ items: VoucherBasketItem[]; cardId: string | null } | null>(null);
+  // The held charge's promise (MESITA-6058): open while the warning asks.
+  const [held] = useState(() => createBuyHold<VoucherBuyOutcome>("failed"));
   const keep = useKeptScroll<HTMLDivElement>();
 
   // A PAID VOUCHER ENDS ON THE LOYALTY CARD (Pato, MESITA-4055: "don't
@@ -121,17 +123,22 @@ export function OffersPageBody({ place: fetched }: { place: PlaceDetail }) {
   // THE GUEST-HINT WARNING (MESITA-5113): a charge this signed-in guest
   // differs from the phone's holds here first, asking Continue or Cancel,
   // instead of silently charging this web account.
+  // THE PANE WAITS FOR THE ANSWER (MESITA-6058): the pane gets a promise
+  // held open until the dialog answers. Continue runs the purchase and
+  // answers it with that outcome, so Pay stays busy through the charge and
+  // the receipt shows; Cancel, or leaving the page, answers "failed".
   const { buy } = vouchers;
   const handleBuyVoucher = useCallback(
     async (items: VoucherBasketItem[], cardId: string | null): Promise<VoucherBuyOutcome> => {
       if (guestHintMismatches(profile?.id ?? null, appGuestHint)) {
         setPendingBuy({ items, cardId });
-        return "failed";
+        return held.hold();
       }
       return buy(items, cardId);
     },
-    [buy, profile?.id, appGuestHint],
+    [buy, held, profile?.id, appGuestHint],
   );
+  useEffect(() => () => held.cancel(), [held]);
 
   const actions: PlaceActions = {
     // MESITA-4699: Checkout's purple Pay Bill (MESITA-4710), a push to this
@@ -239,11 +246,15 @@ export function OffersPageBody({ place: fetched }: { place: PlaceDetail }) {
       {vouchers.sheet}
       <GuestHintWarningDialog
         open={pendingBuy !== null}
-        onCancel={() => setPendingBuy(null)}
-        onConfirm={() => {
-          const held = pendingBuy;
+        onCancel={() => {
           setPendingBuy(null);
-          if (held) void buy(held.items, held.cardId);
+          held.cancel();
+        }}
+        onConfirm={() => {
+          const asked = pendingBuy;
+          setPendingBuy(null);
+          if (asked) held.confirm(() => buy(asked.items, asked.cardId));
+          else held.cancel();
         }}
       />
     </div>

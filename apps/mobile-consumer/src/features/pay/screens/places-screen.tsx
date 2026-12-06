@@ -10,16 +10,16 @@ import { useT } from "@/lib/i18n/useT";
 import { colors, radius, space } from "@/theme";
 
 import { listPayPlacesPage } from "../api";
-import { checkoutOn, placeBonuses, placeWhere, PREPAY_TILE_NAMES, PREPAY_TILES, type PayDoor, type PayPlace } from "../places";
+import { checkoutOn, placeWhere, prepayBonuses, PREPAY_TILE_NAMES, VOUCHERS, type PayDoor, type PayPlace } from "../places";
 import { PlacePhoto } from "./photo";
 
 /** PREPAY OR PAY, ONE LIST (Pato, 2026-11-29, MESITA-5197, the web's
  *  PlaceList): the search, then a white card per place on a grey ground
  *  (MESITA-5249, the web's): the photo, the name and the guest's credits; on
  *  Buy Credits the four rates and one Buy Credits button, on Pay Bill a big
- *  Pay with Buy Credits at its left. Buying stays on the web, so a green
- *  button opens the place; the blue one opens the QR for it. Grey boxes in
- *  a bordered card before (MESITA-5200..5247). */
+ *  Pay with Buy Credits at its left. The green button opens the place,
+ *  where Buy Credits checks out in the app; the blue one opens the QR for
+ *  it. Grey boxes in a bordered card before (MESITA-5200..5247). */
 export function PlacesSheet({
   door,
   open,
@@ -76,6 +76,7 @@ export function PlacesSheet({
         value={query}
         onChangeText={setQuery}
         placeholder={t("pay.pick.searchPlace")}
+        accessibilityLabel={t("pay.pick.searchPlace")}
         placeholderTextColor={colors.muted}
         style={styles.search}
         autoCorrect={false}
@@ -135,7 +136,7 @@ function Who({ place, name, note }: { place: PayPlace; name: string; note?: stri
  *  nothing is who alone, with "No offers" under its name. */
 function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayDoor; onPick: (id: string) => void; onPay: (id: string) => void }) {
   const name = place.name ?? "A Mesita place";
-  const bonuses = placeBonuses(place);
+  const bonuses = prepayBonuses(place);
   const sellsAny = bonuses.some((b) => b !== null && b !== undefined);
   const t = useT();
   if (door === "pay") {
@@ -148,13 +149,13 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
     const noCheckout = payable ? null : t("pay.noCheckout");
     if (!payable && !sellsAny) {
       return (
-        <View style={styles.card} accessibilityLabel={name}>
+        <View style={styles.card}>
           <Who place={place} name={name} note={noCheckout} />
         </View>
       );
     }
     return (
-      <View style={styles.card} accessibilityLabel={name}>
+      <View style={styles.card}>
         <Who place={place} name={name} note={noCheckout} />
         <View style={styles.acts}>
           {sellsAny ? (
@@ -176,15 +177,22 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
     );
   }
   return (
-    <View style={styles.card} accessibilityLabel={name}>
+    <View style={styles.card}>
       <Who place={place} name={name} note={sellsAny ? null : t("pay.pick.noOffers")} />
       {/* THE TIERS, SUPER VISIBLE (MESITA-5251, the web's): each one it
           sells is a solid green box with the percent big and bold; one it
           does not sell is a grey box with a dash (MESITA-5255). The button is black. */}
       {sellsAny ? (
         <View style={styles.grid}>
-          <View style={styles.rates} accessibilityLabel={t("pay.pick.bonusAt", { place: name })}>
-            {PREPAY_TILES.map((key, i) => {
+          {/* One stop for the screen reader: the place and every tier's bonus
+              (a label on a View is read only when the View is accessible). */}
+          <View
+            style={styles.rates}
+            accessible
+            accessibilityRole="text"
+            accessibilityLabel={`${t("pay.pick.bonusAt", { place: name })}: ${VOUCHERS.map((_, i) => `${PREPAY_TILE_NAMES[i]} ${bonuses[i] === null || bonuses[i] === undefined ? "no bonus" : `+${bonuses[i]}%`}`).join(", ")}`}
+          >
+            {VOUCHERS.map((key, i) => {
               const pct = bonuses[i];
               const off = pct === null || pct === undefined;
               return (

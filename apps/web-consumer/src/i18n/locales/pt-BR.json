@@ -152,7 +152,7 @@
     "proof": {
       "notYours": "Este pagamento não está na sua conta",
       "stillConfirming": "Ainda confirmando",
-      "stripeSlow": "Vamos mostrar o comprovante assim que a Stripe responder.",
+      "placeSlow": "Vamos mostrar o comprovante assim que o lugar confirmar seu pagamento.",
       "failed": "O pagamento não foi concluído",
       "review": "Estamos verificando este pagamento.",
       "showStaff": "Mostre isto à equipe",
@@ -172,7 +172,9 @@
       "review": "Conta para revisar",
       "atPlace": "Pague no lugar",
       "yourBill": "Sua conta",
-      "waitingWaiter": "Aguardando o garçom"
+      "waitingWaiter": "Aguardando o garçom",
+      "payAmount": "Pay {{amount}}",
+      "confirming": "Confirmando…"
     },
     "pick": {
       "searchDown": "A busca não está disponível agora.",
@@ -203,7 +205,7 @@
       "not_yet": "Este voucher ainda não está à venda.",
       "needs_card_payments": "Este voucher chega com os pagamentos com cartão.",
       "welcome_used": "Você já teve seu voucher Welcome aqui.",
-      "welcome_first": "O seu primeiro aqui é o Welcome: +50%.",
+      "welcome_first": "O seu primeiro aqui é o voucher Welcome.",
       "price_changed": "Os preços aqui mudaram. Confira os novos valores.",
       "needs_visit": "Um por visita. Pague uma conta aqui com cartão para comprar outro.",
       "voucher_retired": "Este voucher não é mais vendido.",
@@ -231,7 +233,7 @@
       "amount_required": "Digite um valor para enviar.",
       "above_cap": "Isso é mais do que um link pode levar.",
       "insufficient": "Isso é mais do que você pode enviar aqui.",
-      "too_many_open": "Você tem 10 links esperando aqui. Recupere um primeiro.",
+      "too_many_open": "Você tem {{max}} links esperando aqui. Recupere um primeiro.",
       "taken": "Esse link já foi enviado.",
       "gone": "Esse link não está aqui.",
       "claimed": "Alguém já pegou este crédito.",
@@ -329,7 +331,7 @@
     },
     "cardRefusal": {
       "sign_in": "Entre para salvar um cartão.",
-      "too_many": "Você pode salvar até 3 cartões. Remova um para adicionar outro.",
+      "too_many": "Você pode salvar até {{max}} cartões. Remova um para adicionar outro.",
       "in_use": "Este cartão paga seu plano Premier. Troque-o lá primeiro.",
       "not_found": "Esse cartão já não está aqui.",
       "setup_failed": "Não foi possível abrir o formulário do cartão. Tente de novo.",
@@ -452,6 +454,7 @@
       "emptyPast": "Nenhuma reserva passada",
       "loadFailed": "Não foi possível carregar suas reservas",
       "checkConnection": "Verifique sua conexão e tente novamente.",
+      "latestOnly": "Mostrando suas últimas {{n}} reservas.",
       "people_one": "{{count}} pessoa",
       "people_other": "{{count}} pessoas",
       "people_many": "{{count}} pessoas"
@@ -736,7 +739,15 @@
           "description": "Assim você poderá ver o que outras pessoas veem e curtem."
         }
       },
-      "emptyPlace": "Ninguém viu nem curtiu este lugar ainda."
+      "emptyPlace": "Ninguém viu nem curtiu este lugar ainda.",
+      "blockTitle": "Bloquear esta pessoa?",
+      "blockLine": "Ela some do seu feed.",
+      "blockFailed": "Não foi possível bloquear esta pessoa. Tente novamente.",
+      "reportWhy": "Por que você está denunciando esta pessoa?",
+      "reportNeedNote": "Conte o que está errado",
+      "reportNote": "Algo a acrescentar? (opcional)",
+      "reportFailed": "Não foi possível enviar. Tente novamente.",
+      "reportThanks": "Obrigado por nos avisar"
     },
     "location": {
       "searchFailed": "Não foi possível buscar agora.",
@@ -1011,7 +1022,6 @@
     "empty": {
       "gifts": "Ainda não há presentes",
       "reservations": "Ainda não há reservas",
-      "all": "Ainda não há tickets",
       "visits": "Ainda não há visitas",
       "vouchers": "Ainda não há vouchers",
       "refunds": "Sem reembolsos"
@@ -1055,7 +1065,6 @@
       "giftSent": "Presente enviado"
     },
     "loadFailed": {
-      "all": "Não foi possível carregar seus tickets",
       "visits": "Não foi possível carregar suas visitas",
       "vouchers": "Não foi possível carregar seus vouchers",
       "gifts": "Não foi possível carregar seus presentes",
@@ -1063,6 +1072,7 @@
     },
     "paymentsFailed": "Não foi possível carregar seus pagamentos. Visits mostra só suas mesas.",
     "openNow": "Abertos agora",
+    "loadMoreFailed": "Não foi possível carregar mais. Tente novamente.",
     "entry": {
       "prepay": "Pré-pago",
       "bonus": "Bônus",

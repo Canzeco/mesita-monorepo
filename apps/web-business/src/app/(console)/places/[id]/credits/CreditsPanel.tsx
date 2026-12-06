@@ -95,6 +95,12 @@ export function CreditsPanel({
       setContract(signed);
       void refetch();
     },
+    // MESITA-6029: no answer; the server's read says whether it signed.
+    onUnknown: () => {
+      void refetch().then((now) => {
+        if (now?.contract?.signed) setError(null);
+      });
+    },
   });
 
   return (

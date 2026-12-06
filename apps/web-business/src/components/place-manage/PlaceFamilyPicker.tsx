@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Check, Pencil, Plus, Search, X } from "lucide-react";
 import { usePlaceContext } from "./PlaceContext";
 import { FOCUS_RING_CLASS, TOUCH_TARGET_CLASS } from "@/lib/ui-classes";
+import { useModalKeys, useReturnFocus } from "@/lib/use-modal-keys";
 import type { PlaceFamilyOption } from "./actions";
 import { useT } from "@/i18n/useT";
 
@@ -142,13 +143,11 @@ function FamiliesModal({
   onClose: () => void;
 }) {
   const t = useT();
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  // MESITA-6029: Tab stays in the box, Escape closes it, and focus goes back
+  // to the button that opened it (the search field takes it on open).
+  const box = useRef<HTMLDivElement | null>(null);
+  useModalKeys(box, true, onClose);
+  useReturnFocus();
 
   return (
     <div
@@ -157,6 +156,7 @@ function FamiliesModal({
     >
       <div
         className="border-border bg-card shadow-elev flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border sm:max-h-[85dvh] sm:rounded-2xl"
+        ref={box}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"

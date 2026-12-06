@@ -15,6 +15,7 @@ import { colors, radius, space } from "@/theme";
 import { answerReservationChange, cancelReservation, confirmReservation, listReservations, type Reservation } from "../api";
 import { canCancel, isLive, RESERVATION_FLOW, reservationStatus, stepLabel, type ReservationStatusKey } from "../status";
 import { whenLine } from "../when";
+import { useNow } from "./halves";
 import { KeepInCalendar } from "./keep-in-calendar";
 
 /** THE TICKET HEADER (MESITA-4097/4115, the web's activity/TicketParts
@@ -48,7 +49,7 @@ function LifecycleStepper({ phase }: { phase: ReservationStatusKey }) {
   const index = RESERVATION_FLOW.indexOf(phase);
   if (index < 0) return null;
   return (
-    <View style={styles.flow} accessibilityLabel={t("bookings.detail.progress")}>
+    <View style={styles.flow} accessible accessibilityRole="progressbar" accessibilityLabel={`${t("bookings.detail.progress")}: ${stepLabel(phase)}`}>
       {RESERVATION_FLOW.map((step, i) => {
         const done = i <= index;
         return (
@@ -156,7 +157,7 @@ export function ReservationScreen({
 }) {
   const t = useT();
   const queryClient = useQueryClient();
-  const [now] = useState(() => Date.now());
+  const now = useNow();
   const [ask, setAsk] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -271,7 +272,7 @@ export function ReservationScreen({
       {row.notes ? <Text role="body">{row.notes}</Text> : null}
       {showOffers ? <OfferedTimes alternatives={row.alternatives} busy={actionBusy} onPick={(alt) => void pickOffer(alt)} /> : null}
       {showChange ? <PendingChange row={row} busy={actionBusy} onAnswer={(accept) => void answerChange(accept)} /> : null}
-      {actionError ? <Text role="small">{t(actionError)}</Text> : null}
+      {actionError ? <Text role="small" tone="danger" accessibilityRole="alert">{t(actionError)}</Text> : null}
       {showAck ? (
         <Button label={actionBusy ? "Confirming…" : "Got it — confirm in app"} busy={actionBusy} disabled={actionBusy} onPress={() => void confirmAck()} />
       ) : null}

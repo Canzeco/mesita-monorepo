@@ -13,6 +13,7 @@ import { ConfirmDialog } from "@/components/ui/manage";
 import { useT } from "@/i18n/useT";
 import { leavePlace } from "@/lib/business-api";
 import { PLACES } from "@/lib/routes";
+import { forgetShellPlace } from "@/lib/shell-place";
 import { attempt } from "@/lib/attempt";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
@@ -33,6 +34,8 @@ export function LeavePlace({ placeId, owner }: { placeId: string; owner: boolean
       return setError(r.code === "transfer_first" ? t("general.leaveTransferFirst") : r.error);
     }
     // Stay busy on success: the dialog keeps Leave place disabled while the page navigates away.
+    // The side menu stops naming the place you just left (MESITA-6029).
+    forgetShellPlace(placeId);
     router.push(PLACES);
     router.refresh();
   }

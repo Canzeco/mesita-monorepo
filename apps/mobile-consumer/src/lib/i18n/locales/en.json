@@ -122,6 +122,8 @@
       "failed": "Couldn't complete the purchase. Try again.",
       "in_progress": "Your purchase is already on its way.",
       "needs_card_payments": "This voucher arrives with card payments.",
+      "needs_instagram": "This voucher needs your Instagram. Add it in Me › Instagram.",
+      "needs_visit": "One per visit. Once a bill here is paid by card, you can buy another.",
       "no_account": "This place isn't taking payments yet.",
       "not_available": "This place doesn't sell that voucher.",
       "not_yet": "This voucher isn't on sale yet.",
@@ -144,7 +146,8 @@
       "notPriced": "This offer isn't priced yet.",
       "notOnSale": "This offer isn't on sale right now.",
       "payWith": "Pay with",
-      "addCardLine": "Add a card to buy credit. It stays saved for next time."
+      "addCardLine": "Add a card to buy credit. It stays saved for next time.",
+      "cardFailed": "Couldn't read your saved card."
     },
     "offer": {
       "button": "Buy Credits {{price}}",
@@ -175,7 +178,6 @@
       "taken": "It's in your Wallet at {{place}} now. Spend it there with Pay."
     },
     "home": {
-      "signInLine": "Sign in to pay the way you do on the web.",
       "buyAtPlace": "Buy credits at a place",
       "buyLine": "Buy credits on its page and get a bonus.",
       "getGift": "Get a gift"
@@ -193,7 +195,8 @@
     "checkConnection": "Check your connection and try again.",
     "checkoutRetry": "Try again",
     "pending": {
-      "yourBill": "Your bill"
+      "yourBill": "Your bill",
+      "rowLabel": "Pending Tickets · {{place}}, {{line}}, {{amount}}"
     },
     "row": {
       "sendGift": "Send a gift from {{place}}"
@@ -244,12 +247,20 @@
       "landsSoon": "{{amount}} lands soon"
     },
     "receipt": {
-      "seen": "Seen · {{time}}"
+      "seen": "Seen · {{time}}",
+      "paid": "Paid · {{time}}",
+      "refunded": "Refunded {{amount}}",
+      "status": {
+        "open": "Waiting for payment",
+        "expired": "Expired",
+        "failed": "Payment didn't go through",
+        "review": "We're checking this payment.",
+        "notPaid": "Not paid"
+      }
     },
     "openBill": {
       "review": "Bill to review",
-      "atPlace": "Pay at the place",
-      "left": "{{time}} left"
+      "atPlace": "Pay at the place"
     }
   },
   "welcome": {
@@ -310,6 +321,7 @@
       "familyEmptyTitle": "Nothing in {{family}} here yet",
       "loadingMore": "Loading more places",
       "loadingNew": "Loading new places",
+      "saveFailed": "Couldn't save that place. Tap its heart to try again.",
       "savedEmptyLine": "Tap the heart on a place and it lands here.",
       "savedEmptyTitle": "Nothing saved yet"
     },
@@ -319,7 +331,10 @@
       "searchPlaceholder": "Search a city, neighborhood or address",
       "pinHint": "Pan the map to place it exactly",
       "addHint": "Home, work — any spot on the map",
+      "addingHint": "Type an address above to save it",
       "listFull": "8 saved · remove one first",
+      "removeTitle": "Remove {{name}}?",
+      "removeBody": "It leaves your saved locations. You can add it again any time.",
       "noMatches": "No matches yet",
       "searching": "Searching…",
       "shareHint": "Tap to share where you are",
@@ -357,7 +372,8 @@
       "row": {
         "saved": "<who>{{who}}</who> liked <place>{{place}}</place>",
         "viewed": "<who>{{who}}</who> viewed <place>{{place}}</place>"
-      }
+      },
+      "blockFailed": "Couldn't block this person"
     },
     "addPlace": {
       "aiBuilds": "Add it, and an AI builds its profile",
@@ -365,7 +381,12 @@
     },
     "pin": {
       "adjust": "Move the map to adjust the pin",
-      "finding": "Finding the address…"
+      "finding": "Finding the address…",
+      "cancel": "Cancel",
+      "deniedLine": "Turn on Location for Mesita in Settings to find where you are.",
+      "deniedTitle": "Location is off",
+      "noAddress": "No address here",
+      "openSettings": "Open Settings"
     }
   },
   "notifications": {
@@ -485,7 +506,8 @@
       "linksMade": "New links made. Add your calendars again.",
       "synced": "Synced",
       "syncedNow": "Synced just now",
-      "syncedAgo": "Synced {{ago}} ago"
+      "syncedAgo": "Synced {{ago}} ago",
+      "openFailed": "Couldn't open {{app}}."
     },
     "actions": {
       "cancelBody": "{{place}} · {{when}}. We'll stop calling and let the place know. You can always book again.",
@@ -501,6 +523,13 @@
     }
   },
   "me": {
+    "spoken": {
+      "unseen_one": "{{count}} unseen",
+      "unseen_other": "{{count}} unseen",
+      "open_one": "{{count}} open",
+      "open_other": "{{count}} open",
+      "lastNameMissing": "last name missing"
+    },
     "saved": {
       "loadFailed": "Couldn't load your saved places",
       "removeTitle": "Remove from Saved?",
@@ -558,7 +587,8 @@
         "notPublic": "Your account is private; VIP needs a public one.",
         "unconfirmed": "Instagram didn't confirm your account is public."
       },
-      "codeSpoken": "Your code {{code}}, tap to copy"
+      "codeSpoken": "Your code {{code}}, tap to copy",
+      "codeCopied": "Code copied"
     },
     "profile": {
       "enterFirst": "Enter your first name.",
@@ -589,7 +619,6 @@
       "aboutTitle": "A bit about you",
       "aboutLine": "Your sex and the year you were born. It confirms you're old enough for Mesita; on a public profile, guests see your age.",
       "phoneTitle": "Your phone number",
-      "phoneLine": "Optional. Places call you back on it about a reservation.",
       "instagramTitle": "Your Instagram",
       "instagramLine": "Optional. Find your friends on Mesita and see where they go.",
       "phoneSignedIn": "Verified when you signed in.",
@@ -599,6 +628,7 @@
       "instagramLater": "You can add it later in Me.",
       "pickOne": "Pick one to continue.",
       "pickYear": "Pick your year of birth.",
+      "notAHandle": "That isn't an Instagram username.",
       "unconfirmed": "We could not confirm this was saved. Try again.",
       "stepSpoken": "Step {{n}} of {{count}}"
     },
@@ -616,12 +646,12 @@
     "methods": {
       "refusal": {
         "sign_in": "Sign in to save a card.",
-        "too_many": "You can save up to 3 cards. Remove one to add another.",
-        "in_use": "This card pays your Premier plan. Change it there first.",
+        "too_many": "You can save up to {{max}} cards. Remove one to add another.",
+        "in_use": "This card pays your Mesita One plan. Change it there first.",
         "not_found": "That card is already gone.",
         "setup_failed": "Couldn't open the card form. Try again.",
         "payments_unavailable": "Cards aren't available right now.",
-        "update_app": "Reload Mesita to add a card."
+        "update_app": "Update Mesita to add a card."
       },
       "bankDeclined": "Your bank didn't confirm this card.",
       "saveFailed": "Couldn't save the card. Try again.",
@@ -629,19 +659,20 @@
       "testMode": "Test mode. No real money is moving.",
       "noCard": "No card saved",
       "savedOn": "Saved on your Mesita account. Stripe keeps the card number; Mesita only sees the last four digits.",
-      "inUseLine": "This card pays your Premier plan. To remove it, change the plan's card first.",
+      "inUseLine": "This card pays your Mesita One plan. To remove it, change the plan's card first.",
       "addAgain": "You can add it again any time.",
       "cardsFailed": "Couldn't load your cards.",
       "defaultFailed": "Couldn't save your default. Try again.",
       "expired": "Expired",
       "expires": "Expires {{date}}",
-      "expiresPremier": "Expires {{date}} · Pays your Premier plan",
+      "expiresPremier": "Expires {{date}} · Pays your Mesita One plan",
       "explain": "Your default is picked for you when you pay. Stripe keeps the card number; Mesita only sees the last four digits.",
       "removeFailed": "Couldn't remove the card. Try again.",
       "removeTitle": "Remove {{card}}?",
       "notYet": "Not available yet",
       "onPhone": "On this phone",
-      "notOnPhone": "Not on this phone"
+      "notOnPhone": "Not on this phone",
+      "backToCards": "Back to payment methods"
     },
     "phone": {
       "enterFull": "Enter your full phone number.",
@@ -650,7 +681,8 @@
       "notSet": "Not set",
       "saveFailed": "Couldn't save your phone.",
       "texted": "We texted a {{digits}}-digit code to <phone>{{phone}}</phone>.",
-      "willText": "We'll text a {{digits}}-digit code to <phone>{{phone}}</phone>."
+      "willText": "We'll text a {{digits}}-digit code to <phone>{{phone}}</phone>.",
+      "rereadFailed": "Your number is verified, but this screen didn't update. Try again."
     },
     "plan": {
       "reachedLabel": "Limit reached",
@@ -671,23 +703,13 @@
     "delete": {
       "askTitle": "Delete your account?",
       "askBody": "You hold {{amount}} in credits. This cannot be undone.",
-      "body": "This is the credit still on your account. Deleting the account does not pay it out."
+      "body": "This is the credit still on your account. Deleting the account does not pay it out.",
+      "failedTitle": "Your account wasn't deleted"
     },
     "share": {
       "message": "Stop asking me where to eat. Use this. 🙄",
       "instagramSub": "Copy, then paste in a chat",
       "copyMessageFailed": "Couldn't copy the message: paste it yourself"
-    },
-    "class": {
-      "guest": "Guest",
-      "vipName": "{{name}}, VIP",
-      "vipLine": "You get each place's VIP rate on every bill.",
-      "regularLine": "A better rate on every bill, at places with VIP offers.",
-      "regularNow": "You're Regular now",
-      "upgrade": "Upgrade to VIP",
-      "instagramSub": "More than 5,000 followers",
-      "codeSub": "12 digits",
-      "agencySub": "Agencies, creators, promoters, hotels"
     },
     "settings": {
       "signOutAsk": "Sign out?",
@@ -727,6 +749,9 @@
     },
     "notifications": {
       "empty": "Nothing new yet",
+      "allow": "Allow notifications",
+      "off": "Notifications are off for Mesita. Turn them on in your phone's Settings.",
+      "openSettings": "Open Settings",
       "loadFailed": "Couldn't load notifications.",
       "older": "Older notifications aren't shown",
       "arrived": {
@@ -785,7 +810,11 @@
       "line": "Too many of your tickets were closed. Your credits are safe.",
       "deleteBody": "This can't be undone."
     },
-    "openInBrowser": "This page opens in the browser"
+    "openInBrowser": "This page opens in the browser",
+    "openFailed": {
+      "title": "Couldn't open the link",
+      "line": "Nothing on this phone could open it. Try again later."
+    }
   },
   "search": {
     "generate": {
@@ -937,7 +966,8 @@
       "giftOut": "Sent to a friend",
       "giftIn": "From a friend",
       "purchaseRefunded": "Purchase refunded"
-    }
+    },
+    "backToTickets": "Back to Tickets"
   },
   "place": {
     "photos": {
@@ -953,7 +983,8 @@
     },
     "gone": "This place is gone",
     "offers": {
-      "onePerGuest": "Only one per guest"
+      "onePerGuest": "Only one per guest",
+      "howItWorks": "1. Pay. 2. Get what you paid as credits, right away. 3. Wait {{wait}}. 4. Get your bonus. Welcome is only one per place, your first time here. Small, Medium and Big you can buy again, while the place has credit left to sell. To spend your credit, open Pay and show your QR to your waiter: it pays any bill at this place, never the tip, and never expires. You can also send it to a friend as a gift."
     },
     "mapsLabel": "Open {{place}} in Google Maps",
     "creditsLabel": "Credits here: {{amount}}. Opens your Loyalty Card.",

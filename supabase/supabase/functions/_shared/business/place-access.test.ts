@@ -27,7 +27,7 @@ function admin(tables: { super_admins: Res; place_members: Res }): SupabaseClien
   } as unknown as SupabaseClient;
 }
 
-const user = { id: "u1", email: "a@b.c", emailLower: "a@b.c", phone: null, raw: {} } as unknown as AuthedUser;
+const user = { id: "u1", email: "a@b.c", emailLower: "a@b.c", phone: null, raw: { app_metadata: { providers: ["google"] } } } as unknown as AuthedUser;
 const staff: Res = { data: { email: "a@b.c", user_id: "u1" }, error: null };
 const notStaff: Res = { data: null, error: null };
 const broken: Res = { data: null, error: { message: "boom" } };

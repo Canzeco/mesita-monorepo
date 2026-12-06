@@ -21,7 +21,6 @@ export const consumerSchema = z
     birth_year: z.number().nullish().catch(null),
     phone: text,
     phone_verified: z.boolean().nullish().catch(null),
-    guest_class: text,
     instagram_handle: text,
     instagram_proved_at: text,
     instagram_vip_status: text,
@@ -43,7 +42,6 @@ export const consumerSchema = z
       birthYear: c.birth_year ?? null,
       phone: c.phone ?? null,
       phoneVerified: c.phone_verified === true,
-      isVip: c.guest_class === "vip",
       instagramHandle: c.instagram_handle ?? null,
       instagramProvedAt: c.instagram_proved_at ?? null,
       instagramVipStatus:

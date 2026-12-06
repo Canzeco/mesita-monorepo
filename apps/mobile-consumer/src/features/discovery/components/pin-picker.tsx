@@ -1,20 +1,25 @@
 import * as Crypto from "expo-crypto";
 import * as Location from "expo-location";
 import { useRef, useState, type ComponentRef } from "react";
-import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Alert, Linking, Pressable, StyleSheet, TextInput, View } from "react-native";
 import MapView, { PROVIDER_GOOGLE } from "react-native-maps";
 
 import { Button } from "@/components/button";
 import { Icon } from "@/components/icon";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
-import { colors, maxFontSizeMultiplier, radius, searchMapStyle, shadow, space } from "@/theme";
+import { useErrorCopy } from "@/lib/error-copy";
+import { colors, maxFontSizeMultiplier, pressedStyle, radius, searchMapStyle, shadow, space } from "@/theme";
 
 import type { SavedPin } from "../api";
+import { findDevice } from "../device";
 import { START_ZOOM, type Region } from "../search-map";
 import type { Point } from "../model";
-import { useReverseGeocodePin, useSavePin } from "../queries";
+import { PinsFullError, useReverseGeocodePin, useSavePin } from "../queries";
 import { useT } from "@/lib/i18n/useT";
+
+/** One-tap names (the web's QUICK_NAMES, MESITA-2945); typing still wins. */
+const QUICK_NAMES = ["Home", "Work", "Gym", "Family"] as const;
 
 /** The guest places a pin by panning the map under it, instead of only
  *  searching an address (MESITA-5388, web's PinPicker: drop or drag a pin
@@ -38,22 +43,38 @@ export function PinPicker({
   const [moving, setMoving] = useState(false);
   const [point, setPoint] = useState<Point>(camera);
   const [nameEdited, setNameEdited] = useState(false);
+  const [nameFocused, setNameFocused] = useState(false);
   const [name, setName] = useState("");
   const [locating, setLocating] = useState(false);
   const geocode = useReverseGeocodePin(point, !moving);
   const save = useSavePin();
+  const saveCopy = useErrorCopy(save.error);
 
   const suggestedName = geocode.data?.suggestedName ?? null;
   const formattedAddress = geocode.data?.formattedAddress ?? null;
-  const shownName = nameEdited ? name : suggestedName ?? "";
-  const street = moving ? null : formattedAddress ?? (geocode.isFetching ? null : t("home.pin.finding"));
+  // The guest's own text while typed or focused; Google's suggestion only
+  // until then (the web's pin-picker reducer).
+  const shownName = nameEdited || nameFocused ? name : suggestedName ?? "";
+  const typeName = (value: string) => {
+    setName(value);
+    setNameEdited(value.trim() !== "");
+  };
+  // Settled with no address (Google has none here, or the lookup failed)
+  // says so, instead of looking forever.
+  const street = moving || geocode.isPending || geocode.isFetching ? t("home.pin.finding") : formattedAddress ?? t("home.pin.noAddress");
 
   const findMe = async () => {
     setLocating(true);
     try {
       const { granted } = await Location.requestForegroundPermissionsAsync();
-      if (!granted) return;
-      const { coords } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      if (!granted) {
+        Alert.alert(t("home.pin.deniedTitle"), t("home.pin.deniedLine"), [
+          { text: t("home.pin.cancel"), style: "cancel" },
+          { text: t("home.pin.openSettings"), onPress: () => void Linking.openSettings() },
+        ]);
+        return;
+      }
+      const { coords } = await findDevice();
       mapRef.current?.animateToRegion({ latitude: coords.latitude, longitude: coords.longitude, latitudeDelta: 0.01, longitudeDelta: 0.01 }, 300);
     } catch {
       // No fix: the pin stays where it is.
@@ -63,7 +84,8 @@ export function PinPicker({
   };
 
   const finalName = (nameEdited ? name.trim() : "") || suggestedName || "Saved location";
-  const disabled = moving || save.isPending || (listFull && !save.isSuccess);
+  const full = listFull || save.error instanceof PinsFullError;
+  const disabled = moving || geocode.isFetching || save.isPending || (full && !save.isSuccess);
 
   const save_ = () => {
     const pin: SavedPin = {
@@ -118,7 +140,7 @@ export function PinPicker({
           </View>
           <View style={styles.addressWords}>
             <Text role="label" numberOfLines={1}>
-              {street ?? t("home.pin.finding")}
+              {street}
             </Text>
             <Text role="caption" tone="muted" numberOfLines={1}>
               {t("home.pin.adjust")}
@@ -131,11 +153,13 @@ export function PinPicker({
           </Text>
           <TextInput
             value={shownName}
-            onFocus={() => setNameEdited(false)}
-            onChangeText={(v) => {
-              setNameEdited(true);
-              setName(v);
+            onFocus={() => {
+              setNameFocused(true);
+              if (!nameEdited) setName(suggestedName ?? "");
             }}
+            onBlur={() => setNameFocused(false)}
+            onChangeText={typeName}
+            selectTextOnFocus
             placeholder="Saved location"
             placeholderTextColor={colors.muted}
             maxFontSizeMultiplier={maxFontSizeMultiplier}
@@ -145,13 +169,31 @@ export function PinPicker({
             style={styles.input}
           />
         </View>
-        {save.isError ? (
-          <Text role="caption" tone="danger">
-            Couldn&apos;t keep this spot on this device
-          </Text>
-        ) : listFull ? (
+        <View style={styles.chips}>
+          {QUICK_NAMES.map((n) => {
+            const on = nameEdited && name.trim() === n;
+            return (
+              <Pressable
+                key={n}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                onPress={() => typeName(n)}
+                style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && pressedStyle]}
+              >
+                <Text role="caption" tone={on ? "onInk" : undefined}>
+                  {n}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        {full ? (
           <Text role="caption" tone="muted">
-            8 saved · remove one first
+            {t("home.location.listFull")}
+          </Text>
+        ) : save.isError ? (
+          <Text role="caption" tone="danger">
+            {saveCopy.offline ? t("app.error.offline") : saveCopy.message}
           </Text>
         ) : null}
         <Button label="Save" busy={save.isPending} disabled={disabled} onPress={save_} testID="pin-picker-save" />
@@ -193,5 +235,8 @@ const styles = StyleSheet.create({
   disc: { width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: 18, backgroundColor: colors.ink },
   addressWords: { flex: 1, gap: 2 },
   nameField: { gap: space.xs },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: space.xs, marginTop: -space.xs },
+  chip: { height: 32, paddingHorizontal: space.sm, justifyContent: "center", borderWidth: 1, borderColor: colors.border, borderRadius: radius.full, backgroundColor: colors.paper },
+  chipOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   input: { height: 44, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: space.sm, color: colors.ink },
 });

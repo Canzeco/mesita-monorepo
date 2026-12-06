@@ -11,9 +11,14 @@
 // old → new for each number and the "I will update the landing" tick: the
 // landing prints these numbers (apps/web-landing/src/lib/offer-numbers.ts).
 // Vouchers already bought keep their bonus.
+// A STALE TAB CANNOT UNDO A NEWER SAVE (MESITA-6016): the save sends only the
+// numbers changed here, with the `package_stamp` this page read; when another
+// admin saved the bonuses since, the server answers 409 and nothing is written.
 // CASHBACK OFF IN THE MVP (MESITA-5145): the Cashback row reads "Off in the
 // MVP" and is not editable; its stored rate rides along unchanged on a save
 // (the row's 1–10% CHECK still holds), so bringing it back is one migration.
+// The ladder still holds Small's bonus above that stored rate; packageRuleErrors
+// names it on the Small row, the one that has an input (MESITA-6007).
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -38,8 +43,18 @@ const LINES: { key: PackageField; name: string; who: string; plus: boolean }[] =
  *  none is written in this file. */
 export type PackagePriceLabels = Partial<Record<PackageField, string>>;
 
-export function CashbackDefaultsCard({ initial, priceLabels = {} }: { initial: CashbackDefaults | null; priceLabels?: PackagePriceLabels }) {
+export function CashbackDefaultsCard({
+  initial,
+  stamp: initialStamp,
+  priceLabels = {},
+}: {
+  initial: CashbackDefaults | null;
+  /** The stored bonuses' stamp (MESITA-6016), the next save's. */
+  stamp: string | null;
+  priceLabels?: PackagePriceLabels;
+}) {
   const [saved, setSaved] = useState<CashbackDefaults | null>(initial);
+  const [stamp, setStamp] = useState<string | null>(initialStamp);
   const [draft, setDraft] = useState<CashbackDefaults | null>(initial);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -53,13 +68,14 @@ export function CashbackDefaultsCard({ initial, priceLabels = {} }: { initial: C
 
   const save = () =>
     start(async () => {
-      if (!draft) return;
+      if (!draft || !saved) return;
       if (!landingTicked) return setError("Tick “I will update the landing” first.");
       setError(null);
       setDone(false);
-      const r = await saveCashbackDefaults(draft);
+      const r = await saveCashbackDefaults(draft, saved, stamp);
       if (!r.ok) return setError(r.error);
       setSaved(r.cashback_defaults);
+      setStamp(r.package_stamp);
       setDraft(r.cashback_defaults);
       setAsking(false);
       setLandingTicked(false);

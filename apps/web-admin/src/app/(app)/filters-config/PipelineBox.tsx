@@ -40,8 +40,6 @@ function Part({ label, children }: { label: string; children: React.ReactNode })
 
 const sourceLabel = (key: Parameters<typeof sourceByKey>[0]) => sourceByKey(key).label;
 
-/** How a pipeline orders its rows, in a few words: its signals, then the
- *  Premier factor; a pipeline with no signal keeps Google's order. */
 /** The closed "How it works" of one pipeline, drawn from the model. */
 export function HowItWorks({
   pipeline,
@@ -110,8 +108,8 @@ export function HowItWorks({
                 <span className="text-muted-foreground">Missing data: {sig.missing}</span>
                 <span className="text-muted-foreground">Normalization: {sig.normalization}</span>
                 <span className="text-muted-foreground type-meta">
-                  {COMPUTATION[sig.computation]}. {sig.cost} Fed by{" "}
-                  {fed.map(sourceLabel).join(" · ")}. Used by{" "}
+                  {COMPUTATION[sig.computation]}. {sig.cost}
+                  {fed.length > 0 ? ` Fed by ${fed.map(sourceLabel).join(" · ")}.` : ""} Used by{" "}
                   {pipelinesUsingSignal(key).map(pipelineLabel).join(" · ")}.
                 </span>
               </li>

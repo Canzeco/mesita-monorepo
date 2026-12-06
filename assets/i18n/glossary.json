@@ -369,12 +369,6 @@
       "reason": "The act of searching named in a field hint, not a screen name, as the web's pay.pick.searchPlace (MESITA-5833)."
     },
     {
-      "file": "apps/mobile-consumer/src/lib/i18n/locales/es-MX.json",
-      "key": "me.class.upgrade",
-      "term": "Upgrade",
-      "reason": "A heading over the two ways to VIP on the phone's Class page, not the Upgrade page's name or a button (MESITA-5833)."
-    },
-    {
       "file": "apps/mobile-consumer/src/lib/i18n/locales/pt-BR.json",
       "key": "search.add.placeholder",
       "term": "Search",
@@ -385,12 +379,6 @@
       "key": "home.location.searchPlaceholder",
       "term": "Search",
       "reason": "The act of searching named in a field hint, not a screen name, as the web's pay.pick.searchPlace (MESITA-5833)."
-    },
-    {
-      "file": "apps/mobile-consumer/src/lib/i18n/locales/pt-BR.json",
-      "key": "me.class.upgrade",
-      "term": "Upgrade",
-      "reason": "A heading over the two ways to VIP on the phone's Class page, not the Upgrade page's name or a button (MESITA-5833)."
     },
     {
       "file": "apps/mobile-consumer/src/lib/i18n/locales/es-MX.json",

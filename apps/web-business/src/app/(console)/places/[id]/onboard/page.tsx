@@ -16,7 +16,8 @@ export const metadata = { title: "Onboard" };
 // Stripe Connect, a signed Credit Account and an approved credit line, in that
 // order; the owner sees the three steps on one screen.
 // BEHIND `genesis_onboard`: the server's flag (business-identity-get). Off,
-// this address is a 404 and the menu has no row for it.
+// this address lands on Offers and the menu has no row for it (MESITA-6029:
+// not a 404, whose page forgets the place in the side menu).
 // Two reads, both already made for the place: the onboarding state
 // (business-place-get, the layout's request-cached read) says which steps are
 // locked; business-payments-get (the Offers and Credit read) fills the rows.
@@ -34,7 +35,7 @@ export default async function OnboardPage({
   searchParams: Promise<{ stripe?: string }>;
 }) {
   const [{ id }, { stripe }, on, t] = await Promise.all([params, searchParams, flagOn("genesis_onboard"), getServerT()]);
-  if (!on) notFound();
+  if (!on) redirect(onboardGateHref(id, "payments", stripe));
   const [manage, payments] = await Promise.all([getManagePlace(id), getPlacePayments(id)]);
   if (!manage) notFound();
   // Asked again after the Stripe refresh when the two reads disagree

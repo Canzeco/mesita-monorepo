@@ -68,7 +68,7 @@
   "stripeReviewing": "Stripe is reviewing your account.",
   "stripePayoutsOn": "Payments and payouts on",
   "stripePayoutsPending": "Payouts still being set up",
-  "amountChanged": "Amount changed. Refresh this list.",
+  "amountChanged": "The amount changed. The list shows it now; check it before you mark it received.",
   "testBand": "Stripe sandbox: guests pay with test cards.",
   "inCredits": "{{amount}} in credits",
   "markReceived": "Mark {{amount}} received?",

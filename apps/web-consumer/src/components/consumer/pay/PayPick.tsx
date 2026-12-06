@@ -20,7 +20,7 @@ import { href } from "@/lib/routes/href";
 import { PlacePhoto } from "./pay-common";
 import { PAY_FILL, type PayModal } from "./pay-sections";
 import type { Loc } from "./pay-location";
-import { usePayPlaceCheckout, usePayPlacePages } from "./use-pay-places";
+import { usePayPlaceCheckout, usePayPlacePages, usePlaceOffers } from "./use-pay-places";
 import { say } from "@/i18n/say";
 
 // PREPAY OR PAY, ONE LIST (Pato, 2026-11-29, MESITA-5197: "Prepay and Pay
@@ -35,20 +35,21 @@ import { say } from "@/i18n/say";
 // two lists (MESITA-4838), a sheet (MESITA-4232), /wallet/buy (MESITA-4597),
 // Nearby Offers (MESITA-4765) and /pay/pick (MESITA-4837).
 
-/** The vouchers a place may sell, Welcome first (MESITA-5178). */
-const VOUCHERS_SHOWN = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"] as const;
-
-/** THREE BOXES, NO WELCOME (Pato, 2026-11-29, MESITA-5194: "for prepay just
- *  keep the three offers, don't include welcome"): Small · Medium · Big, by
- *  name, not amount; the price is the server's catalog line on Offers. */
+/** FOUR BOXES, WELCOME FIRST (MESITA-5178): Welcome · Small · Medium · Big,
+ *  by name, not amount; the price is the server's catalog line on Offers.
+ *  One list: a card's boxes and the vouchers that count as "it sells". */
 const TILES = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"] as const;
 const TILE_NAMES = ["Welcome", "Small", "Medium", "Big"] as const;
 
 /** Prepay is on sale here (the server's flag, MESITA-5134) and it sells at
  *  least one of the four. */
+function sellsOne(sell: readonly string[] | null | undefined, onSale: boolean | undefined): boolean {
+  if (!sell || !prepayOnSale({ sell: [...sell], vouchers_on_sale: onSale })) return false;
+  return TILES.some((k) => sell.includes(k));
+}
+
 function sellsOneVoucher(p: PayPlace): boolean {
-  if (!p.offers || !prepayOnSale({ sell: p.offers.sell, vouchers_on_sale: p.vouchers_on_sale })) return false;
-  return VOUCHERS_SHOWN.some((k) => p.offers?.sell.includes(k) === true);
+  return sellsOne(p.offers?.sell, p.vouchers_on_sale);
 }
 
 /** The place's bonus per box; null where it sells nothing for it. */
@@ -262,9 +263,10 @@ export function PlaceList({
 
 /** The typed bar (MESITA-4975): every place, not the nearby list. A Mesita
  *  place the list already holds is its box, the same one; another Mesita
- *  place is a box with Buy Credits, or on Pay Bill with Pay once its own
- *  checkout flag says yes (MESITA-5782; its numbers are not read here). A
- *  Google-only row stays, with a mark and no way to add it. */
+ *  place is a box with Buy Credits once its own offers read says it sells
+ *  (MESITA-6053; "No offers" when it sells none), or on Pay Bill with Pay
+ *  once its own checkout flag says yes (MESITA-5782). A Google-only row
+ *  stays, with a mark and no way to add it. */
 function SearchHits({
   door,
   hits,
@@ -286,7 +288,13 @@ function SearchHits({
 }) {
   const t = useT();
   if (searching && hits.length === 0) return <RowsSkeleton />;
-  if (error && hits.length === 0) return <p className="text-muted-foreground px-3.5 py-4 text-sm">{error}</p>;
+  if (error && hits.length === 0) {
+    return (
+      <p className="text-muted-foreground px-3.5 py-4 text-sm" role="alert">
+        {error}
+      </p>
+    );
+  }
   if (hits.length === 0) {
     return <p className="text-muted-foreground px-3.5 py-4 text-sm">{t("pay.pick.noMatch", { query })}</p>;
   }
@@ -332,6 +340,12 @@ function SearchHit({
   // SAYS SO (MESITA-5908): a gray note under the name and a Try again that
   // asks once more; an answer is kept per place, so typing never re-asks.
   const { ok: checkout, failed: checkoutFailed, retry: retryCheckout } = usePayPlaceCheckout(id && door === "pay" ? id : null);
+  // NO OFFERS, NO BUY CREDITS (MESITA-6053): on Buy Credits the hit's offers
+  // are read first. Loading: no button; sells none: "No offers" under the
+  // name, as a listed card says it; a failed read keeps Buy Credits, whose
+  // Offers page reads the place again and says what is on sale.
+  const { offers, failed: offersFailed } = usePlaceOffers(id && door !== "pay" ? id : null);
+  const sells = offers ? sellsOne(offers.sell, offers.vouchers_on_sale) : null;
   return (
     <article className={CARD} data-pay-search-hit>
       <div className="flex min-h-12 min-w-0 items-center gap-3">
@@ -341,6 +355,9 @@ function SearchHit({
           {hit.secondaryText ? <span className="text-muted-foreground block truncate text-sm">{hit.secondaryText}</span> : null}
           {id && door === "pay" && checkout === false ? (
             <span className="text-muted-foreground block text-sm leading-tight" data-pay-no-checkout>{t("pay.noCheckout")}</span>
+          ) : null}
+          {id && door !== "pay" && sells === false ? (
+            <span className="text-muted-foreground block text-sm leading-tight" data-pay-no-offers>{t("pay.pick.noOffers")}</span>
           ) : null}
           {id && door === "pay" && checkoutFailed ? (
             <span className="text-muted-foreground block text-sm leading-tight" data-pay-checkout-failed>{t("pay.checkoutReadFailed")}</span>
@@ -365,9 +382,9 @@ function SearchHit({
               {t("pay.checkoutRetry")}
             </button>
           ) : null
-        ) : (
+        ) : sells === true || offersFailed ? (
           <BuyCredits name={hit.mainText} onBuy={() => onPick(id, null)} />
-        )
+        ) : null
       ) : null}
     </article>
   );

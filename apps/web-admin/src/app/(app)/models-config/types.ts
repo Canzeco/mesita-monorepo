@@ -125,7 +125,20 @@ export function tierLabel(row: "writing" | "photos"): string {
   return `${ENRICHER_TIER_MODELS.efficient} · ${TIER_PRICE[row]}`;
 }
 
-type Saved<T> = { ok: true; data: T } | { ok: false; error: string };
+type Saved<T> = { ok: true; data: T; updatedAt: string | null } | { ok: false; error: string };
+
+/**
+ * The row stamp the page loaded, from its two reads (models_config and
+ * enrichment_config share the one app_config row, so one stamp). Two reads
+ * that straddle a save answer different stamps: the earlier one is kept, so
+ * the half read before that save can never be written over it (the server
+ * answers 409 "reload"). A read with no stamp gives none, which the server
+ * refuses the same way (MESITA-5979).
+ */
+export function loadedStamp(a: string | null, b: string | null): string | null {
+  if (!a || !b) return null;
+  return Date.parse(b) < Date.parse(a) ? b : a;
+}
 
 export type SaveOutcome = {
   savedModels: ModelsConfig;
@@ -134,13 +147,17 @@ export type SaveOutcome = {
   enricherSaved: boolean;
   modelsError: string | null;
   enricherError: string | null;
+  /** The row's stamp after the save: the next save sends it. */
+  stamp: string | null;
 };
 
 /**
  * Save what changed, in two independent halves: Memo's model (models_config,
  * whole blob) then the Enricher's (enrichment_config, PATCH of changed fields).
  * A failure in one half never stops the other, and a half that saved keeps its
- * new baseline either way.
+ * new baseline either way. Each half sends the row's stamp as the server last
+ * answered it: the page's, then the one the models half's save returned, since
+ * both halves live on the one app_config row (MESITA-5979).
  */
 export async function runSave(
   state: {
@@ -148,11 +165,13 @@ export async function runSave(
     nextModels: ModelsConfig;
     savedEnricher: EnricherModelSettings;
     nextEnricher: EnricherModelSettings;
+    stamp: string | null;
   },
   io: {
-    updateModels: (cfg: ModelsConfig) => Promise<Saved<ModelsConfig>>;
+    updateModels: (cfg: ModelsConfig, stamp: string | null) => Promise<Saved<ModelsConfig>>;
     updateEnricher: (
       patch: Partial<EnricherModelSettings>,
+      stamp: string | null,
     ) => Promise<Saved<EnricherModelSettings>>;
   },
 ): Promise<SaveOutcome> {
@@ -163,22 +182,25 @@ export async function runSave(
     enricherSaved: false,
     modelsError: null,
     enricherError: null,
+    stamp: state.stamp,
   };
   if (memoDirty(state.savedModels, state.nextModels)) {
-    const r = await io.updateModels(state.nextModels);
+    const r = await io.updateModels(state.nextModels, out.stamp);
     if (r.ok) {
       out.savedModels = r.data;
       out.modelsSaved = true;
+      out.stamp = r.updatedAt;
     } else {
       out.modelsError = r.error;
     }
   }
   const patch = changedEnricherFields(state.savedEnricher, state.nextEnricher);
   if (Object.keys(patch).length > 0) {
-    const r = await io.updateEnricher(patch);
+    const r = await io.updateEnricher(patch, out.stamp);
     if (r.ok) {
       out.savedEnricher = r.data;
       out.enricherSaved = true;
+      out.stamp = r.updatedAt;
     } else {
       out.enricherError = r.error;
     }

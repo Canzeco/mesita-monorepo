@@ -8,11 +8,14 @@ import { EFError } from "@/lib/api/_invoke";
 import { apiGetTab, type GuestTab, type TabRead, tabOutcome } from "@/lib/api/tab";
 import { money, type PayPlace } from "@/lib/api/wallet";
 import { cn } from "@/lib/utils";
+import { Z_PAID_SCREEN } from "@/lib/z-index";
 import { useT } from "@/i18n/useT";
 import { GuestPayLoading } from "./GuestPayLoading";
-import { GuestTabView } from "./GuestTabView";
+import { type CloseAction, GuestTabView } from "./GuestTabView";
 import { LiveClock } from "./LiveClock";
 import { QUIET_BUTTON_CLASS } from "./pay-common";
+
+export type { CloseAction };
 
 // A BILL BY ITS ID, at /pay/bill/<id>: the waiter-led flow's receipt
 // (PayCodeScreen opens it once a bill is paid, MESITA-4823) and an open
@@ -52,8 +55,8 @@ export function TabView({
   onDone: () => void;
   /** The header's back arrow asks this first. */
   registerBack?: (back: (() => boolean) | null) => void;
-  /** The header's X in place of Back (MESITA-3880, the guest's Confirm). */
-  registerClose?: (close: (() => void) | null) => void;
+  /** The header's ✕ and its spoken label (MESITA-3880, MESITA-6053). */
+  registerClose?: (close: CloseAction | null) => void;
 }) {
   const t = useT();
   const tabId = start.tabId;
@@ -216,8 +219,6 @@ function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 
-// ── 4. Paid ──────────────────────────────────────────────────────────────────
-
 function PaidScreen({ tab, onDone }: { tab: GuestTab; onDone: () => void }) {
   const t = useT();
   const m = (c: number) => money(c, tab.currency);
@@ -230,7 +231,7 @@ function PaidScreen({ tab, onDone }: { tab: GuestTab; onDone: () => void }) {
   ].filter(Boolean).join(" · ");
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-y-auto bg-green-700 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-white"
+      className={cn("fixed inset-0 flex flex-col items-center justify-center overflow-y-auto bg-green-700 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-white", Z_PAID_SCREEN)}
       role="status"
       data-pay-tab-paid
     >

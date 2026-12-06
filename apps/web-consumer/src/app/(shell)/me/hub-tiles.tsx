@@ -17,7 +17,7 @@ import { Instagram } from "@/components/shared/instagram-icon";
 import { href } from "@/lib/routes/href";
 import { DestGrid, type DestShape } from "./profile-sections";
 
-// ─── Me's ten cells and the page they sit on ─────────────────────────────────
+// ─── Me's cells and the page they sit on ──────────────────────────────────────
 //
 // ONE SOURCE FOR THE HUB (Pato, MESITA-2701: "the placeholders must be
 // similar to the page you are loading, like the sizes"). ProfileClient draws
@@ -26,99 +26,23 @@ import { DestGrid, type DestShape } from "./profile-sections";
 // so nothing jumps when the page lands. The cells, their order, the grid and
 // the scroller are written once, here.
 //
-// THREE UP (Pato, MESITA-3450: "Here in Me do 3 columns for boxes instead of
-// 2"). Nine cells fill a 3×3 grid, each one an icon over its title; a third
-// of a phone is too narrow for the chip beside the words. Settings is the
-// tenth: a full-width row under the grid, in the old row shape, so no cell
-// sits alone on a fourth row.
+// TWO UP: each cell is the icon chip beside its title (MESITA-3469), ten
+// cells with Settings closing the grid as one cell like the rest
+// (MESITA-4673). The order is Pato's (MESITA-5346), read left to right in
+// pairs, Welcome first while its list is open (MESITA-5748):
+//
+//   Welcome · Profile / Saved · Phone / Instagram · Method /
+//   Notifications · Tickets / Plan · Settings
+//
+// Partners joins as a full-width row when the program is on (MESITA-5790,
+// see ME_HUB_PARTNERS below). Method opens /me/methods. There is no Share
+// cell (MESITA-5346); /share redirects to /me (MESITA-5444).
+// route-structure T8 pins the cells.
 //
 // A PLAIN MODULE, NOT A CLIENT ONE: (hub)/loading.tsx is a server component
 // and reads these cells directly. It never hands an Icon to a client
 // component (a function cannot cross that line, MESITA-2129); it passes the
 // words only.
-//
-// The order is Pato's (MESITA-2562; Support left for Settings, MESITA-2169),
-// read left to right in threes since MESITA-3450:
-//
-//   Profile · Instagram · Class
-//   Plan · Notifications · Reservations
-//   Favorites · Connector · Share
-//   Settings                      (full width)
-//
-// Share left the bar (MESITA-2871) and came here (MESITA-2887).
-//
-// TWELVE CELLS, A FULL 3×4 SINCE MESITA-3465 (Pato: "this looks like shit.
-// add two other boxes, maybe some for transactions ... or the other 2 boxes
-// as pending ... invent something"): Transactions (every money line, real)
-// and Cards (saved ways to pay, Soon) sit after Favorites, and Settings is
-// the twelfth cell, no longer a full-width row under the grid:
-//
-//   Profile · Instagram · Class
-//   Plan · Notifications · Reservations
-//   Favorites · Transactions · Cards
-//   Connector · Share · Settings
-//
-// THIRTEEN SINCE MESITA-3517: Refunds sits after Cards, the money cells
-// together, and Settings closes the page across both columns, so no cell
-// sits alone on the last row (two columns since MESITA-3469):
-//
-//   Profile · Instagram / Class · Plan / Notifications · Reservations /
-//   Favorites · Transactions / Cards · Refunds / Connector · Share /
-//   Settings (full width)
-//
-// NINE SINCE MESITA-3855 (Pato, 2026-11-14: "Home Search Pay Share Me"):
-// Activity left the bar, so its Notifications, Reservations and Tickets are
-// Me's pages; Share went to the bar, so Settings closed the grid alone.
-//
-// ELEVEN SINCE MESITA-3867 (Pato, 2026-11-14: "share also here even if
-// redundant i don't care"; then "add MCP here with soon, before settings"):
-// a Share cell, a jump to the bar's Share tab (/share), and MCP back as a
-// Soon cell (it left Me under MESITA-3771), then Settings alone at the left:
-//
-//   Profile · Instagram / Class · Plan /
-//   Notifications · Reservations / Gift · Tickets /
-//   Share · MCP (Soon) / Settings
-//
-// TEN SINCE MESITA-3880 (Pato, 2026-11-14: "remove share button from here
-// is redundant"): the Share cell left, the bar's Share tab stays, and MCP
-// and Settings share the last row:
-//
-//   Profile · Instagram / Class · Plan /
-//   Notifications · Reservations / Gift · Tickets /
-//   MCP (Soon) · Settings
-//
-// Then Tickets before Gift (MESITA-3885), and the boxes show their state:
-// see DestTile's TileState and ProfileClient.
-//
-// SHARE REPLACES GIFT (MESITA-3940, Pato: "here add share instead of gift"):
-//
-//   Profile · Instagram / Class · Plan /
-//   Notifications · Reservations / Tickets · Share /
-//   MCP (Soon) · Settings
-//
-// CLASS LEFT (MESITA-4306, Pato, 2026-11-17: "LETS REMOVE THE CLASS. MAYBE
-// WE CAN RETURN THEM IN THE FUTURE"): nine cells, Settings closing them:
-//
-//   Profile · Instagram / Plan · Notifications /
-//   Reservations · Tickets / Share · Integrations /
-//   Settings
-//
-// GIFT ACROSS BOTH COLUMNS (MESITA-4420, Pato, 2026-11-18: "add gift being
-// double size / two colums for gift"): /me/gift is back on Me as a
-// full-width row (chip beside title and summary). It led the grid, then
-// closes the page under Settings (MESITA-4424: "Gift must be at the
-// bottom"). Share stays:
-//
-//   Profile · Instagram / Plan · Saved / Notifications · Reservations /
-//   Tickets · Share / Integrations · Settings /
-//   Gift (full width)
-//
-// CLASS BACK, INTEGRATIONS INTO SETTINGS (MESITA-4657, Pato 2026-11-22):
-//
-//   Profile · Instagram / Class · Plan / Notifications · Reservations /
-//   Saved · Tickets / Share · Settings
-//
-// route-structure T8 pins them.
 //
 // NO TILE PRINTS A GUEST FACT (Pato, MESITA-2607: "in the boxes below don't
 // display anything of info of the user ... don't display info
@@ -142,8 +66,6 @@ export type HubTile = {
    *  stays English, it names the page. */
   summary: string;
   href: string;
-  /** Opens nothing yet: a Soon pill, no link (Plan, MESITA-3855). */
-  soon?: boolean;
 };
 
 /** The grid cells, in reading order; Settings is the last (MESITA-5346:
@@ -163,7 +85,7 @@ export const ME_HUB_GRID: readonly HubTile[] = [
   // / ... so on"), two to a row; the rest keep MESITA-5223's order
   // ("Profile. Instagram. / Saved. Method. / Notifications. Tickets. /
   // Plan. Settings"). NO SHARE ("nobody will use it. they will share a place
-  // but not mesita directly"); /share stays a live address. History:
+  // but not mesita directly"); /share redirects to /me. History:
   // MESITA-4736 grouped by topic; MESITA-4863 took Instagram off Me;
   // MESITA-5220 took Bookings (the bar's tab); MESITA-4740 Gift; MESITA-5083
   // Class.
@@ -200,7 +122,7 @@ export const ME_HUB_GRID: readonly HubTile[] = [
     href: href("meInstagram"),
   },
   // METHOD (Pato, 2026-11-29, MESITA-5223; "Card" since MESITA-4742): the
-  // saved card, Apple Pay and Google Pay (/wallet/methods), which buy
+  // saved card, Apple Pay and Google Pay (/me/methods), which buy
   // vouchers. AN ACTUAL CARD for the icon (MESITA-4706).
   {
     Icon: CreditCard,

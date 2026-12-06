@@ -5,6 +5,7 @@ import { enrichmentView, isEnrichedPlace } from "@/lib/place-enriched";
 import { type ReviewFoundFlags, reviewFoundFlags } from "@/lib/review-found";
 import type { PlaceStatesFacts } from "./place-state-cells";
 import { enrichOutcomes, type EnrichOutcome } from "./enrich-outcome";
+import { MAX_CATALOG_BATCHES } from "./search-tab-constants";
 
 // ════════════════════════════════════════════════════════════════════════
 // Places — a super-admin drives MANY places at once through the admin-* edge
@@ -208,11 +209,6 @@ export async function searchPlacesByGoogleIds(
   return { ok: true, data: (r.data.places ?? []).map(normalizePlaceHit) };
 }
 
-/** The most batches one All places run asks for (2,000 places each). A
- *  run that stops here reads "N of total (capped)", never as complete.
- *  Mesita Search's loop stops at the same count. */
-const ALL_MAX_BATCHES = 50;
-
 type AllBatch = { places: RawPlaceHit[]; total?: number | null; next?: string | null };
 
 /**
@@ -251,7 +247,7 @@ export async function listAllPlaces(): Promise<
   const places: PlaceHit[] = [];
   let total: number | null = null;
   let after: string | null = null;
-  for (let batch = 0; batch < ALL_MAX_BATCHES; batch++) {
+  for (let batch = 0; batch < MAX_CATALOG_BATCHES; batch++) {
     const r = await listPlacesBatch(after);
     if (!r.ok) return { ok: false, error: r.error };
     places.push(...r.data.places);

@@ -69,7 +69,11 @@ export function useAddCard({
   const [inlineError, setInlineError] = useState<string | null>(null);
   const mountRef = useRef<HTMLDivElement | null>(null);
   const stripeRef = useRef<{ stripe: Stripe; elements: StripeElements } | null>(null);
-  const known = useRef<readonly string[]>(knownCardIds ?? []);
+  // The cards before this form: the baseline that tells a card that landed
+  // from one that was there already. null = unknown (the list failed), and
+  // then nothing is inferred: the guest gets the retry line (MESITA-6052).
+  const known = useRef<readonly string[] | null>(knownCardIds ?? null);
+  const saving = useRef(false);
   const listFirst = knownCardIds === undefined;
   useEffect(() => {
     if (knownCardIds) known.current = knownCardIds;
@@ -85,8 +89,8 @@ export function useAddCard({
       try {
         if (listFirst) {
           known.current = await apiListCards(getSupabase())
-            .then((r) => r.cards.map((c) => c.id))
-            .catch(() => []);
+            .then((r): readonly string[] | null => r.cards.map((c) => c.id))
+            .catch(() => null);
         }
         const setup = await apiStartCardSetup(getSupabase());
         const { loadStripe } = await import("@stripe/stripe-js");
@@ -140,7 +144,24 @@ export function useAddCard({
 
   const save = async () => {
     const s = stripeRef.current;
-    if (!s || phase.kind !== "ready") return;
+    // The ref, not only the phase: two taps before a re-render share one
+    // closure and must still confirm one SetupIntent (MESITA-6052).
+    if (!s || phase.kind !== "ready" || saving.current) return;
+    saving.current = true;
+    try {
+      const id = await confirmCard(s);
+      if (!id) return;
+      setPhase({ kind: "loading" });
+      // Outside every try: a throw inside the caller never reaches the
+      // unknown-outcome path, so onSaved runs once (MESITA-6052).
+      onSaved(id);
+    } finally {
+      saving.current = false;
+    }
+  };
+
+  /** The card's id once it is saved, or null with the sheet back to ready. */
+  const confirmCard = async (s: { stripe: Stripe; elements: StripeElements }): Promise<string | null> => {
     setPhase({ kind: "saving" });
     setInlineError(null);
     try {
@@ -153,28 +174,29 @@ export function useAddCard({
             : "Your bank didn't confirm this card.",
         );
         setPhase({ kind: "ready" });
-        return;
+        return null;
       }
       const pm = res.setupIntent?.payment_method;
       const id = typeof pm === "string" ? pm : pm?.id ?? null;
       if (!id) throw new Error("no_payment_method");
-      setPhase({ kind: "loading" });
-      onSaved(id);
+      return id;
     } catch {
-      // Unknown outcome: the card may have landed. Look before asking again.
-      try {
-        const { cards } = await apiListCards(getSupabase());
-        const fresh = cards.find((c) => !known.current.includes(c.id));
-        if (fresh) {
-          setPhase({ kind: "loading" });
-          onSaved(fresh.id);
-          return;
+      // Unknown outcome: the card may have landed. Look before asking again,
+      // but only against a baseline: without one an old card would pass for
+      // the new one and be selected to pay (MESITA-6052).
+      const baseline = known.current;
+      if (baseline) {
+        try {
+          const { cards } = await apiListCards(getSupabase());
+          const fresh = cards.find((c) => !baseline.includes(c.id));
+          if (fresh) return fresh.id;
+        } catch {
+          // fall through to the retry line
         }
-      } catch {
-        // fall through to the retry line
       }
       setInlineError("Couldn't save the card. Try again.");
       setPhase({ kind: "ready" });
+      return null;
     }
   };
 

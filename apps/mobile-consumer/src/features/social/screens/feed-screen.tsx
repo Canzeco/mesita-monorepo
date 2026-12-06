@@ -1,8 +1,9 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { FlashList } from "@shopify/flash-list";
+import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useIsFocused } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
@@ -10,13 +11,15 @@ import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useActiveLocation } from "@/features/discovery";
+import { type ActivityCursor, FIRST_ACTIVITY_PAGE } from "@/lib/activity-paging";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { useLiveFeed } from "@/lib/realtime";
 import { flagEmoji, placeCountry } from "@/lib/place-country";
+import { ago } from "@/lib/when";
 import { colors, radius, space, type as typeRoles } from "@/theme";
 
-import { listFeed, type FeedItem } from "../api";
+import { listFeed, type FeedItem, type FeedPage } from "../api";
 import { countsAsNew } from "../new-posts";
 
 // The title and body are catalog keys (MESITA-5833), the web's
@@ -54,16 +57,6 @@ function rowParts(sentence: string): { kind: "who" | "place" | "text"; text: str
 
 const SEX = { female: colors.faceFemale, male: colors.faceMale, other: colors.faceOther } as const;
 
-function ago(iso: string): string {
-  const mins = Math.floor(Math.max(0, Date.now() - Date.parse(iso)) / 60_000);
-  if (!Number.isFinite(mins) || mins < 1) return "now";
-  if (mins < 60) return `${mins}m`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h`;
-  const days = Math.floor(hrs / 24);
-  if (days < 7) return `${days}d`;
-  return `${Math.floor(days / 7)}w`;
-}
 
 function km(value: number): string {
   return `${value < 10 ? value.toFixed(1) : Math.round(value).toString()} km`;
@@ -131,7 +124,7 @@ function Row({ item, onPerson, onPlace }: { item: FeedItem; onPerson: () => void
   const sentence = t(`home.social.row.${item.kind === "saved" ? "saved" : "viewed"}`, { who: WHO, place: PLACE });
   return (
     <View style={styles.row}>
-      <Pressable accessibilityLabel={t("home.social.profileOf", { name: item.name })} onPress={onPerson} style={styles.person}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("home.social.profileOf", { name: item.name })} onPress={onPerson} style={styles.person}>
         <Face item={item} />
         <View style={styles.sentence}>
           <Text role="small">
@@ -158,7 +151,7 @@ function Row({ item, onPerson, onPlace }: { item: FeedItem; onPerson: () => void
           </View>
         </View>
       </Pressable>
-      <Pressable accessibilityLabel={item.placeName} onPress={onPlace} style={styles.thumbWrap}>
+      <Pressable accessibilityRole="button" accessibilityLabel={item.placeName} onPress={onPlace} style={styles.thumbWrap}>
         {item.photo ? (
           <Image source={item.photo} style={styles.thumb} contentFit="cover" />
         ) : (
@@ -206,11 +199,14 @@ export function FeedScreen({
     if (event.resync) resynced.current?.();
     else if (countsAsNew(event.id, shownPlaces.current)) setHeld((n) => n + 1);
   }, focused);
+  const queryClient = useQueryClient();
+  const queryKey = ["social", point?.lat ?? null, point?.lng ?? null];
   const query = useInfiniteQuery({
-    queryKey: ["social", point?.lat ?? null, point?.lng ?? null],
+    queryKey,
     queryFn: ({ pageParam, signal }) => listFeed(point, pageParam, signal),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (page) => page.next ?? undefined,
+    // Paged by `before` and `shown` (MESITA-5994): signed out, `shown` alone.
+    initialPageParam: FIRST_ACTIVITY_PAGE,
+    getNextPageParam: (page) => page.cursor ?? undefined,
     enabled: location !== undefined,
     // Live, as the web (MESITA-2532): new events land at the top. Only while
     // the feed's channel is not joined (MESITA-5814), and only on screen
@@ -220,9 +216,15 @@ export function FeedScreen({
   // Coming back to the top reads again (MESITA-5204); never while resting there.
   const away = useRef(false);
   const busy = query.isRefetching && !query.isFetchingNextPage;
+  // A read the guest asks for (the strip, a pull, back at the top) starts
+  // again from the newest page: the pages below it are dropped first, so a
+  // long scroll is never read again page by page.
   const reread = () => {
     if (busy) return;
     setHeld(0);
+    queryClient.setQueryData<InfiniteData<FeedPage, ActivityCursor>>(queryKey, (data) =>
+      data && data.pages.length > 1 ? { pages: data.pages.slice(0, 1), pageParams: data.pageParams.slice(0, 1) } : data,
+    );
     void query.refetch();
   };
   useEffect(() => {
@@ -239,7 +241,8 @@ export function FeedScreen({
     <View style={styles.page}>
       {onPlaces ? <Switch onPlaces={onPlaces} social /> : null}
       {location === undefined || query.isPending ? <Skeleton style={styles.fill} /> : null}
-      {query.isError ? <ErrorState message={copy.message} offline={copy.offline} onRetry={() => void query.refetch()} /> : null}
+      {/* Over a list already on screen, a failed re-read keeps the list. */}
+      {query.isError && !query.data ? <ErrorState message={copy.message} offline={copy.offline} onRetry={() => void query.refetch()} /> : null}
       {notice ? (
         <View style={styles.pad}>
           <Text role="heading">{t(notice.title)}</Text>
@@ -248,7 +251,9 @@ export function FeedScreen({
         </View>
       ) : null}
       {query.data && !blocked ? (
-        <ScrollView
+        <FlashList
+          data={items}
+          keyExtractor={(item) => `${item.placeId}-${item.kind}-${item.at}-${item.name}`}
           contentContainerStyle={styles.list}
           scrollEventThrottle={100}
           onScroll={(e) => {
@@ -261,26 +266,20 @@ export function FeedScreen({
             }
           }}
           refreshControl={<RefreshControl refreshing={false} onRefresh={reread} tintColor={colors.muted} />}
-        >
-          <Strip busy={busy} held={held} onPress={reread} />
-          {items.length === 0 ? (
+          ListHeaderComponent={<Strip busy={busy} held={held} onPress={reread} />}
+          ListEmptyComponent={
             <View style={styles.pad}>
               <Text role="heading">{t("home.social.emptyTitle")}</Text>
               <Text role="body" tone="muted">{t("home.social.emptyLine")}</Text>
             </View>
-          ) : null}
-          {items.map((item) => (
-            <Row
-              key={`${item.placeId}-${item.kind}-${item.at}-${item.name}`}
-              item={item}
-              onPerson={() => onOpen(item)}
-              onPlace={() => onOpenPlace(item.placeId)}
-            />
-          ))}
-          {query.hasNextPage ? (
-            <Button label="More" kind="secondary" busy={query.isFetchingNextPage} onPress={() => void query.fetchNextPage()} />
-          ) : null}
-        </ScrollView>
+          }
+          renderItem={({ item }) => <Row item={item} onPerson={() => onOpen(item)} onPlace={() => onOpenPlace(item.placeId)} />}
+          ListFooterComponent={
+            query.hasNextPage ? (
+              <Button label="More" kind="secondary" busy={query.isFetchingNextPage} onPress={() => void query.fetchNextPage()} />
+            ) : null
+          }
+        />
       ) : null}
     </View>
   );

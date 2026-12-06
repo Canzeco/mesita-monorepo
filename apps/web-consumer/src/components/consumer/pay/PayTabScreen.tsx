@@ -7,7 +7,7 @@ import { goBack, navigateTo } from "@/lib/navigate";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { locationSnapshot } from "@/lib/use-user-location";
 import { PayHeadContext, TicketHeader, type PayHead } from "./pay-flow";
-import { TabView, type TabStart } from "./TabView";
+import { TabView, type CloseAction, type TabStart } from "./TabView";
 import { usePayPlaces } from "./use-pay-places";
 
 // A BILL BY ITS ID (TabView.tsx), at /pay/bill/<id>: the waiter-led flow's
@@ -42,12 +42,15 @@ export function PayTabScreen({ start }: { start: TabStart }) {
   const back = () => {
     if (!stepBack.current?.()) leave();
   };
-  // MESITA-3880: the guest's X sits top left, beside "Pay", in Back's place.
+  // THE STEP'S ✕ (MESITA-3880, at the header's right since MESITA-4600):
+  // the step registers what ✕ does and what it is called together
+  // (MESITA-6053), so a screen reader hears "Cancel this bill" only while
+  // ✕ asks to cancel one, and "Close" once the bill is done.
   const close = useRef<(() => void) | null>(null);
-  const [hasClose, setHasClose] = useState(false);
-  const registerClose = useCallback((fn: (() => void) | null) => {
-    close.current = fn;
-    setHasClose(fn !== null);
+  const [closeLabel, setCloseLabel] = useState<string | null>(null);
+  const registerClose = useCallback((c: CloseAction | null) => {
+    close.current = c?.run ?? null;
+    setCloseLabel(c?.label ?? null);
   }, []);
 
   // The screen's title and whether ← steps back (MESITA-4600): each step
@@ -63,8 +66,8 @@ export function PayTabScreen({ start }: { start: TabStart }) {
         <TicketHeader
           title={head?.title ?? "Pay"}
           onBack={!head || head.back ? back : undefined}
-          onClose={hasClose ? () => close.current?.() : undefined}
-          closeLabel="Close and discard this payment"
+          onClose={closeLabel !== null ? () => close.current?.() : undefined}
+          closeLabel={closeLabel ?? "Close"}
         />
         {/* MESITA-3739: white, no tab bar, and a fixed height chain down to
           each step's flexible part. A guest step's body scrolls only when its

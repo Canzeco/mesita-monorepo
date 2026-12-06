@@ -6,7 +6,12 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { Z_ROUTE_BADGE } from "@/lib/z-index";
 
-import { BESIDE_CARD, useConsoleMode, useHydrated } from "./console-layout";
+import {
+  BESIDE_CARD,
+  useConsoleEnabled,
+  useConsoleMode,
+  useHydrated,
+} from "./console-layout";
 
 /**
  * Prints the current route into the page.
@@ -17,6 +22,10 @@ import { BESIDE_CARD, useConsoleMode, useHydrated } from "./console-layout";
  * more than in most apps, because the route carries meaning the pixels
  * don't: `/place/[id]` lights Home while `/reservation/[id]` lights Me, and
  * an `@modal` intercept looks identical to its hard twin.
+ *
+ * Shown only where the console is on (console-mode.ts): every browser off
+ * production, and on production only a browser an operator opted in with
+ * `?console=on` (MESITA-6043).
  *
  * Placement follows the frame. On desktop it parks right of the card,
  * over the call log, overlapping nothing. Narrow viewports have no gutter, so it
@@ -30,8 +39,12 @@ export function RouteBadge() {
   // query string fills in on hydration.
   const pathname = usePathname() ?? "/";
   const mode = useConsoleMode();
+  // Never on production for a guest: the path carries a gift link's token
+  // (MESITA-6043). Off production every browser sees it.
+  const enabled = useConsoleEnabled();
   // Secondary to the phone: joins after hydration, never in the first paint.
-  if (!useHydrated()) return null;
+  const hydrated = useHydrated();
+  if (!enabled || !hydrated) return null;
 
   return (
     <div

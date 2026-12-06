@@ -17,7 +17,7 @@
 //     the first line is approved (MESITA-5683), from
 //     the first frame and one-way (MESITA-5865)
 //   …
-//   Account   — at the foot: email, sign-out
+//   Account   — at the foot: one row to /account (email, sign-out live there)
 //
 // The place's pages sit in two labelled groups (Pato: "if you use boxes it's
 // clearer to understand"). No colour (Pato, MESITA-3148, reversing
@@ -273,7 +273,6 @@ export function BusinessShell({
   isSuperAdmin: boolean;
   /** The `genesis_onboard` flag, as the server answered (MESITA-5597). */
   onboard?: boolean;
-  email: string | null;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();

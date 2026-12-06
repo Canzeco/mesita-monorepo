@@ -5,7 +5,7 @@ import { href } from "@/lib/routes/href";
 
 export const dynamic = "force-dynamic";
 
-// /pay/bill/<billId> — the bill at the table (MESITA-3564, MESITA-3614).
+// /wallet/bill/<billId> — the bill at the table (MESITA-3564, MESITA-3614).
 // The address says bill, the word the guest reads; the wire keeps `tab`
 // (pay_bills, the EF bodies), so the id is handed on as `tabId` (MESITA-4013).
 export default async function Page({ params }: { params: Promise<{ billId: string }> }) {

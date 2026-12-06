@@ -2,7 +2,7 @@
 // tab's draft and the Google name split. OnboardForm.tsx draws; this decides.
 
 import { birthYearOldEnough, isConsumerSex, tidyName, type ConsumerSex } from "@/lib/consumer-onboarding";
-import { normalizeInstagramHandle } from "@/lib/instagram-handle";
+import { normalizeInstagramHandle } from "@mesita/place-profile/lib/instagram-handle";
 import { parsePhone } from "@/lib/phone-number";
 import { MIN_SIGNUP_AGE } from "@/lib/utils";
 

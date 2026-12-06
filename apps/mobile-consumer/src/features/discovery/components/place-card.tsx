@@ -65,7 +65,9 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
     <View style={[styles.card, map && styles.flex]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={i18n.t("place.spoken.open", { place: place.name })}
+        accessibilityLabel={google ? `Add ${place.name} to Mesita` : i18n.t("place.spoken.open", { place: place.name })}
+        accessibilityState={{ disabled: google && !onGenerate }}
+        disabled={google && !onGenerate}
         onPress={google ? onGenerate : onOpen}
         style={[styles.photoBox, map && styles.five]}
       >
@@ -173,7 +175,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
             // RESERVE | PREPAY ON ONE ROW (Pato's sketch, MESITA-5171).
             <View style={styles.actions} testID="map-offer-row">
               {reservable ? reserveButton(place.name, onReserve ?? onOpen, marks) : null}
-              {prepay ? prepayButton(place.name, prepay, onPrepay ?? onOpen, true, marks) : null}
+              {prepay ? prepayButton(place.name, prepay, onPrepay ?? onOpen, marks) : null}
             </View>
           ) : null}
           {likes ? <LikesBar likes={likes} /> : null}
@@ -183,7 +185,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
           {!map && (prepay || reservable) ? (
             <View style={styles.actions} testID="offer-row">
               {reservable ? reserveButton(place.name, onReserve ?? onOpen, marks) : null}
-              {prepay ? prepayButton(place.name, prepay, onPrepay ?? onOpen, true, marks) : null}
+              {prepay ? prepayButton(place.name, prepay, onPrepay ?? onOpen, marks) : null}
             </View>
           ) : null}
           {onGenerate && google ? (
@@ -218,25 +220,19 @@ function reserveButton(name: string, onPress: () => void, marks = true) {
   );
 }
 
-/** `bare`: the word only, no "+N%" box (Home's card, MESITA-5348).
+/** The word only, no "+N%" box (MESITA-5348).
  *  `marks` false: no discounts mark either, sharing the row with Reserve
  *  (MESITA-5539, the web's PlaceBannerRow): "Buy Credits" with its mark is
  *  86 pt and half the row is 77 pt on a 375 pt phone. The word shrinks
  *  before it clips on a narrower phone or with larger system type. */
-function prepayButton(name: string, prepay: { words: string; word: string; pct: number }, onPress: () => void, bare = false, marks = true) {
+function prepayButton(name: string, prepay: { words: string; word: string; pct: number }, onPress: () => void, marks = true) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("place.spoken.wordsAt", { words: prepay.words, place: name })} onPress={onPress} style={[styles.reserve, styles.prepay, styles.tight, styles.flex, !marks && styles.wordOnly]}>
       {/* Words only, with the Pay page's discounts mark (MESITA-5348). */}
-      {bare && marks ? <Icon strokeWidth={2} name="badge-percent" size={16} color={colors.onPrepay} /> : null}
+      {marks ? <Icon strokeWidth={2} name="badge-percent" size={16} color={colors.onPrepay} /> : null}
       <Text numberOfLines={1} adjustsFontSizeToFit={!marks} minimumFontScale={0.75} style={[styles.reserveWord, styles.onPrepay, !marks && styles.shrink]}>
         {prepay.word}
       </Text>
-      {bare ? null : (
-        <View style={styles.pctBox}>
-        <Icon strokeWidth={3.5} name="plus" size={10} color={colors.onInk} />
-        <Text numberOfLines={1} style={styles.pctWords}>{`${prepay.pct}%`}</Text>
-      </View>
-      )}
     </Pressable>
   );
 }
@@ -308,8 +304,6 @@ const styles = StyleSheet.create({
   tight: { gap: 2 },
   // The word alone: 3 in, the web's BANNER_CELL, so "Buy Credits" has the half.
   wordOnly: { paddingHorizontal: 3 },
-  pctBox: { flexDirection: "row", alignItems: "center", gap: 1, paddingHorizontal: 3, paddingVertical: 2, borderRadius: radius.base, backgroundColor: colors.percentBox },
-  pctWords: { ...text.xs, lineHeight: text.xs.fontSize, fontWeight: weight.semibold, fontVariant: ["tabular-nums"], color: colors.onInk },
   info: {
     flex: 1,
     gap: STEP,

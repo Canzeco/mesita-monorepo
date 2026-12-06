@@ -194,7 +194,7 @@ const CASES: Record<string, SectionCase> = {
     // FLAT knobs, not { config } — the one section shaped that way. Google
     // keep and Google analyze move together because the funnel lock below
     // reads BOTH the incoming keys and the stored ones.
-    valid: { gatherGoogleImages: 8, analyzeGoogleImages: 8, gatherReviews: 20 },
+    valid: { gatherGoogleImages: 8, analyzeGoogleImages: 8, gatherReviews: 20, expectedUpdatedAt: STAMP },
     assertSaved: (saved, row) => {
       // The success shape spreads the config at the top level; there is no
       // `config` key and the console reads atlas* straight off the body.
@@ -202,7 +202,7 @@ const CASES: Record<string, SectionCase> = {
       assertEquals(saved.enrichGatherReviews, 20);
       assertEquals((row.enrichment_config as Row).enrichGatherGoogleImages, 8);
     },
-    invalid: { gatherGoogleImages: 99 },
+    invalid: { gatherGoogleImages: 99, expectedUpdatedAt: STAMP },
     refuse: { status: 400, contains: "gatherGoogleImages must be an integer 1-10" },
   },
 
@@ -211,11 +211,12 @@ const CASES: Record<string, SectionCase> = {
     // (MESITA-2144, MESITA-4766): the save lands, and they are not written back.
     valid: {
       config: { memo: { model: "gpt-4o" }, supabase: { model: "gpt-4o" }, ojo: { model: "gpt-4o" }, stories: { model: "gpt-4o" } },
+      expectedUpdatedAt: STAMP,
     },
     assertSaved: (saved, row) => {
       assertEquals(((saved.config as Row).memo as Row).model, "gpt-4o");
-      // This section alone returns no updatedAt — the console's coerce owns it.
-      assertEquals("updatedAt" in saved, false);
+      // The new stamp, which the page's next save sends back (MESITA-5979).
+      assertEquals(saved.updatedAt, stampAfter(1));
       const stored = row.models_config as Row;
       assertEquals(stored.v, 1);
       // MESITA-4766: the story check's model went with Stories; a sent
@@ -223,7 +224,7 @@ const CASES: Record<string, SectionCase> = {
       assertEquals(Object.keys(stored).sort(), ["embeddings", "enricher", "memo", "v"]);
       assertEquals(stored.enricher, { model: "gpt-6-luna" });
     },
-    invalid: { config: "not an object" },
+    invalid: { config: "not an object", expectedUpdatedAt: STAMP },
     refuse: { status: 400, contains: "config must be an object" },
   },
 
@@ -233,6 +234,7 @@ const CASES: Record<string, SectionCase> = {
     // save lands, and they are not written back.
     valid: {
       config: { priority: ["phone"], disabled: [], respectAdminOverride: true, attempts: 2 },
+      expectedUpdatedAt: STAMP,
     },
     assertSaved: (saved, row) => {
       assertEquals((saved.config as Row).reminder, { enabled: false });
@@ -243,6 +245,7 @@ const CASES: Record<string, SectionCase> = {
     },
     invalid: {
       config: { testCall: "yes" },
+      expectedUpdatedAt: STAMP,
     },
     refuse: { status: 400, contains: "testCall must be an object" },
   },
@@ -277,7 +280,7 @@ const CASES: Record<string, SectionCase> = {
   money: {
     // One card's save: the pay window alone. The keys it did not send read
     // their defaults, and only the sent key is written to the blob.
-    valid: { config: { guest_pay_window_minutes: 15 } },
+    valid: { config: { guest_pay_window_minutes: 15 }, expectedUpdatedAt: STAMP },
     assertSaved: (saved, row) => {
       assertEquals(saved.config, {
         buying_paused: false,
@@ -289,7 +292,7 @@ const CASES: Record<string, SectionCase> = {
       assertEquals(row.money_config, { guest_pay_window_minutes: 15 });
     },
     // Refused, never read as the default: 4 minutes is under the window.
-    invalid: { config: { guest_pay_window_minutes: 4 } },
+    invalid: { config: { guest_pay_window_minutes: 4 }, expectedUpdatedAt: STAMP },
     refuse: { status: 400, contains: "guest_pay_window_minutes must be an integer 5-120" },
   },
 
@@ -297,7 +300,7 @@ const CASES: Record<string, SectionCase> = {
     // One line in one language (MESITA-5600). The lines it did not send read
     // their defaults, and only the sent line is written, under its own key
     // of money_config.
-    valid: { config: { no_refund: { es: "Sin reembolsos." } } },
+    valid: { config: { no_refund: { es: "Sin reembolsos." } }, expectedUpdatedAt: STAMP },
     assertSaved: (saved, row) => {
       assertEquals(saved.config, {
         no_refund: { en: "Credits are not refundable.", es: "Sin reembolsos." },
@@ -317,7 +320,7 @@ const CASES: Record<string, SectionCase> = {
       assertEquals(row.money_config, { checkout_copy: { no_refund: { es: "Sin reembolsos." } } });
     },
     // Refused, never read as the default: an empty legal line.
-    invalid: { config: { invoice: { en: "" } } },
+    invalid: { config: { invoice: { en: "" } }, expectedUpdatedAt: STAMP },
     refuse: { status: 400, contains: "invoice.en must not be empty" },
   },
 
@@ -395,7 +398,7 @@ Deno.test("enricher: the image-funnel lock reads the STORED knobs, not just the 
   // has to compare the merged funnel or a one-knob save could quietly ask the
   // pipeline to analyze more images than it downloads.
   const res = await writeConfigSection(
-    { admin: fakeAdmin(row), userId: USER, body: { gatherGoogleImages: 5 } },
+    { admin: fakeAdmin(row), userId: USER, body: { gatherGoogleImages: 5, expectedUpdatedAt: STAMP } },
     "enricher",
   );
   assertEquals(res.status, 400);
@@ -740,16 +743,43 @@ Deno.test("discovery: a save with no expectedUpdatedAt gets 409 config_conflict 
   assertEquals((((row.discovery_config as Row).params as Row).mix as Row).adEvery, 9);
 });
 
-/** A save each stamped section takes when its stamp is the row's. */
+/** A save each section takes when its stamp is the row's: every section, since
+ *  none writes without one (MESITA-5979). The enricher's knobs are flat. */
 const STAMPED_SAVES: Record<string, Row> = {
-  flags: { genesis_onboard: true },
-  notifications: { other: true },
-  discovery: { params: { mix: { adEvery: 9 } } },
-  money: { buying_paused: true },
-  checkout_copy: { invoice: { en: "Ask the restaurant." } },
+  flags: { config: { genesis_onboard: true } },
+  notifications: { config: { other: true } },
+  discovery: { config: { params: { mix: { adEvery: 9 } } } },
+  money: { config: { buying_paused: true } },
+  checkout_copy: { config: { invoice: { en: "Ask the restaurant." } } },
+  enricher: { gatherReviews: 20 },
+  models: { config: { memo: { model: "gpt-4o" } } },
+  reservations: { config: { testCall: { enabled: false } } },
 };
 
-for (const [key, config] of Object.entries(STAMPED_SAVES)) {
+Deno.test("every section's save is stamped: STAMPED_SAVES names every registry key", () => {
+  assertEquals(Object.keys(STAMPED_SAVES).sort(), CONFIG_SECTION_KEYS);
+});
+
+for (const [key, save] of Object.entries(STAMPED_SAVES)) {
+  // MESITA-5979: written blind, a save would land over whatever another admin
+  // just saved. No stamp is the stamp-required 409, and nothing is written.
+  Deno.test(`${key}: a save with no expectedUpdatedAt is 409 stamp-required and writes nothing`, async () => {
+    const row = seedRow();
+    const admin = fakeAdmin(row);
+    const before = structuredClone(row);
+    for (const missing of [{}, { expectedUpdatedAt: null }, { expectedUpdatedAt: "" }, { expectedUpdatedAt: undefined }]) {
+      const res = await writeConfigSection(
+        { admin, userId: USER, body: { ...save, ...missing } },
+        key,
+      );
+      const refused = await body(res);
+      assertEquals(res.status, 409, `${key} answered ${res.status} to ${JSON.stringify(missing)}: ${JSON.stringify(refused)}`);
+      assertEquals([refused.ok, refused.code], [false, "config_conflict"]);
+      assertStringIncludes(String(refused.error), "expectedUpdatedAt is required");
+      assertEquals(row, before, `${key} wrote with ${JSON.stringify(missing)}`);
+    }
+  });
+
   Deno.test(`${key}: a stamp that is not a timestamp is 400 and writes nothing; the row's own stamp lands`, async () => {
     const row = seedRow();
     const admin = fakeAdmin(row);
@@ -770,7 +800,7 @@ for (const [key, config] of Object.entries(STAMPED_SAVES)) {
       ]
     ) {
       const res = await writeConfigSection(
-        { admin, userId: USER, body: { config, expectedUpdatedAt: bad } },
+        { admin, userId: USER, body: { ...save, expectedUpdatedAt: bad } },
         key,
       );
       const refused = await body(res);
@@ -781,7 +811,7 @@ for (const [key, config] of Object.entries(STAMPED_SAVES)) {
     }
     // A stale stamp, well formed, is still the 409.
     const stale = await writeConfigSection(
-      { admin, userId: USER, body: { config, expectedUpdatedAt: "2026-09-08T00:00:00.000Z" } },
+      { admin, userId: USER, body: { ...save, expectedUpdatedAt: "2026-09-08T00:00:00.000Z" } },
       key,
     );
     assertEquals(stale.status, 409);
@@ -789,10 +819,10 @@ for (const [key, config] of Object.entries(STAMPED_SAVES)) {
     assertEquals(row, before);
     // The current one lands.
     const ok = await writeConfigSection(
-      { admin, userId: USER, body: { config, expectedUpdatedAt: STAMP } },
+      { admin, userId: USER, body: { ...save, expectedUpdatedAt: STAMP } },
       key,
     );
-    assertEquals(ok.status, 200);
+    assertEquals(ok.status, 200, `${key}: ${await ok.clone().text()}`);
     assert(row.updated_at !== STAMP, "the save did not move updatedAt");
   });
 }
@@ -873,7 +903,8 @@ Deno.test("discovery: valid likes parameters land, an out-of-range one is 400 an
 Deno.test("money: a grace under the floor is 400 and writes nothing; the floor, the defaults and the ceiling save", async () => {
   const row = seedRow();
   const admin = fakeAdmin(row);
-  const save = (config: Row) => writeConfigSection({ admin, userId: USER, body: { config } }, "money");
+  const save = (config: Row) =>
+    writeConfigSection({ admin, userId: USER, body: { config, expectedUpdatedAt: row.updated_at } }, "money");
 
   const read = await body(await readConfigSection(admin, "money"));
   const { min, max } = (read.limits as Record<string, { min: number; max: number }>).guest_grace_seconds;

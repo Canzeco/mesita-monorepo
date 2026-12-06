@@ -16,14 +16,15 @@ import {
 } from "@/components/consumer/me/settings-rows";
 import { useT } from "@/i18n/useT";
 
-// Contact sheet opened from the Me page's Contact box — the direct lines to
-// Mesita: support email, help, and Instagram DMs.
+// /me/settings/contact, opened from Me › Settings' Contact row: the direct
+// lines to Mesita, one card of three rows — Email us, Get help (the same
+// address with a help subject), and Instagram DMs.
 //
 // THE FRAME IS ContactFrame, AND THE FALLBACK WEARS IT (MESITA-2701): the
-// title, the reply-time lead line, and the white card under it
-// exist once; /me/settings/contact's loading.tsx fills the card with row
-// silhouettes (Pato, MESITA-2701: "the placeholders must be similar to the
-// page you are loading, like the sizes").
+// title and the white card under it exist once; /me/settings/contact's
+// loading.tsx fills the card with row silhouettes (Pato, MESITA-2701: "the
+// placeholders must be similar to the page you are loading, like the
+// sizes").
 
 /** Contact's page, its rows passed in: the page's three lines out, or the
  *  fallback's silhouettes. `children` lands after the card (the fallback's

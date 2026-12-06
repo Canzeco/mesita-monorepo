@@ -11,10 +11,11 @@
 //                                               (MESITA-3024)
 //   anything else                             — 400 (_shared/places/place-reports.ts)
 //
-// Response: { ok: true, capped, reports: AdminPlaceReport[] }
+// Response: { ok: true, capped, cap, oldest, reports: AdminPlaceReport[] }
 //   AdminPlaceReport = { id, place_id, place_name, consumer_id, first_name,
 //                        member_number, reason, note, created_at }
-//   capped is true only when more than ROW_CAP rows exist.
+//   capped is true only when more than ROW_CAP rows exist; cap is ROW_CAP
+//   and oldest the created_at of the oldest row returned (null when none).
 // Auth:     caller's JWT email must be in public.super_admins.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

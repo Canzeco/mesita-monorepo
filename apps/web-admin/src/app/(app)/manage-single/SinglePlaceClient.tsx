@@ -24,6 +24,7 @@ import {
   type SuggestHit,
 } from "@/app/(app)/manage-multiple/actions";
 import { StatePill } from "@/app/(app)/manage-multiple/PlaceFacts";
+import { confirmFor } from "@/app/(app)/manage-multiple/WriteBox";
 import { StateIcon, type BatchRowState } from "@/app/(app)/manage-multiple/StateIcon";
 import {
   Button,
@@ -35,6 +36,7 @@ import {
   TextField,
 } from "@/components/admin-ui";
 import { businessPlaceHref } from "@/lib/business-url";
+import { readBulkSearch } from "@/lib/bulk-search-response";
 import type { PlaceLite, SearchErrorResponse, SearchResponse } from "@/lib/places-types";
 
 import {
@@ -45,7 +47,6 @@ import {
   type SourceResult,
 } from "./find-results";
 import {
-  loadCatalogSource,
   loadCatalogueWithTotal,
   searchAutocompleteSource,
   searchTextSource,
@@ -80,7 +81,8 @@ export function SinglePlaceClient({
   // The opening list is on its way (nothing is, with the empty query off).
   const [listing, setListing] = useState(findCaps.emptyQuery);
   const [note, setNote] = useState<Note | null>(null);
-  // The catalogue, read once per page life (and again after a Create).
+  // The catalogue, read once per page life, and again after an Enrich (its
+  // states moved) or, for the list, after a Create (one more place).
   const [catalog, setCatalog] = useState<PlaceHit[] | null>(null);
   const [catalogTotal, setCatalogTotal] = useState<number | null>(null);
   // `findSeq` drops a reply that lands after a newer Find and keys the table,
@@ -96,17 +98,20 @@ export function SinglePlaceClient({
   const enrichFlight = useRef(new Set<string>());
 
   const lookup = useMemo(() => classifyLookup(text), [text]);
+
+  /** A fresh catalogue read is the truth about Enriching: each row's
+   *  `placeHit.enriching` says it now, so this page's own marks go. */
+  function takeCatalogue(places: PlaceHit[], total: number) {
+    setCatalog(places);
+    setCatalogTotal(total);
+    setEnrichingIds((s) => (s.size === 0 ? s : new Set()));
+  }
   const isBusy = busy !== null;
 
   // A place opens in the Business app (MESITA-3104), where its whole page
-  // lives now. Unset NEXT_PUBLIC_BUSINESS_URL: say so instead of a dead push.
+  // lives now.
   function open(placeId: string) {
-    const href = businessPlaceHref(placeId, "admin");
-    if (!href) {
-      setError("The Business app's address is not set (NEXT_PUBLIC_BUSINESS_URL).");
-      return;
-    }
-    window.location.assign(href);
+    window.location.assign(businessPlaceHref(placeId, "admin"));
   }
 
   async function find() {
@@ -151,8 +156,7 @@ export function SinglePlaceClient({
       setView(null);
       return;
     }
-    setCatalog(all.data.places);
-    setCatalogTotal(all.data.total);
+    takeCatalogue(all.data.places, all.data.total);
     setTableKey(seq);
     setView({
       kind: "matches",
@@ -194,9 +198,11 @@ export function SinglePlaceClient({
    *  Mesita already holds; it is not a search. */
   async function findByName(query: string) {
     const seq = findSeq.current;
-    const catalogue: Promise<SourceResult<PlaceHit[]>> = catalog
-      ? Promise.resolve({ status: "ok", data: catalog })
-      : loadCatalogSource();
+    // A fresh read keeps its total too, so the next empty Find lists from
+    // the cache. `total: null` is the cache answering.
+    const catalogue: Promise<SourceResult<{ places: PlaceHit[]; total: number | null }>> = catalog
+      ? Promise.resolve({ status: "ok", data: { places: catalog, total: null } })
+      : loadCatalogueWithTotal();
     const [all, textSearch, autocomplete] = await Promise.all([
       catalogue,
       searchTextSource(query, findCaps.textCount),
@@ -205,14 +211,22 @@ export function SinglePlaceClient({
         : Promise.resolve<SourceResult<SuggestHit[]>>({ status: "ok", data: [] }),
     ]);
     if (findSeq.current !== seq) return;
-    if (all.status === "ok") setCatalog(all.data);
+    let held: PlaceHit[] = [];
+    if (all.status === "error") {
+      setError(
+        `Catalogue failed: ${all.error}. On Mesita reads Text Search's own lookup only, and the states of held places are unknown.`,
+      );
+    } else {
+      held = all.data.places;
+      if (all.data.total != null) takeCatalogue(all.data.places, all.data.total);
+    }
     setTableKey(seq);
     setView({
       kind: "matches",
       query,
       variant: "search",
       result: mergeFindResults({
-        catalog: all.status === "ok" ? all.data : [],
+        catalog: held,
         autocomplete,
         text: textSearch,
       }),
@@ -241,6 +255,15 @@ export function SinglePlaceClient({
     }
   }
 
+  /** A new place: the cached catalogue still answers which hits Mesita
+   *  holds (`added` carries the new one), so a name search reads no more.
+   *  The list would miss it, so its total goes and the next empty Find
+   *  reads the catalogue again. No row is invented for it: its states are
+   *  the server's to say. */
+  function placeCreated() {
+    setCatalogTotal(null);
+  }
+
   /** A row's Create mints the place in place and leaves the table up, so one
    *  search can create several; the row then opens the place. Create builds
    *  the basic profile only: it never enriches. */
@@ -253,8 +276,7 @@ export function SinglePlaceClient({
       const r = await createPlaceFromGooglePlaceId(googleId);
       if (r.ok) {
         setAdded((m) => new Map(m).set(googleId, r.placeId));
-        setCatalog(null);
-        setCatalogTotal(null);
+        if (!r.alreadyExisted) placeCreated();
         rowNote = {
           state: r.alreadyExisted ? "existed" : "ok",
           text: r.alreadyExisted ? "Already on Mesita" : "Created · not enriched",
@@ -281,8 +303,7 @@ export function SinglePlaceClient({
       const r = await createPlaceFromGooglePlaceId(googleId, { onOpen: true });
       if (r.ok) {
         setAdded((m) => new Map(m).set(googleId, r.placeId));
-        setCatalog(null);
-        setCatalogTotal(null);
+        if (!r.alreadyExisted) placeCreated();
         openId = r.placeId;
         rowNote = {
           state: r.alreadyExisted ? "existed" : "ok",
@@ -298,15 +319,18 @@ export function SinglePlaceClient({
     if (openId) open(openId);
   }
 
-  /** Same Enrich as the Admin card. Starting… while the call is in flight,
-   *  then Enriching. A second click does nothing. Failure puts the verbs back. */
+  /** Same Enrich as the Admin card, a paid run, so it asks first, the
+   *  confirm Multiple Places asks for one place. Starting… while the call is
+   *  in flight, then Enriching until a fresh catalogue read says otherwise.
+   *  A second click does nothing. Failure puts the verbs back. */
   async function enrichRow(row: FindRow) {
     const id = row.mesitaId ?? (row.googleId ? added.get(row.googleId) : undefined);
     if (!id || enrichFlight.current.has(id)) return;
     if (row.placeHit?.enriching === true || enrichingIds.has(id)) return;
-    if (row.placeHit?.enriched) {
-      const ok = window.confirm("This place is already enriched. Run Enrich again?");
-      if (!ok) return;
+    const ask = confirmFor("enrich", 1);
+    if (ask) {
+      const text = row.placeHit?.enriched ? `This place is already enriched. ${ask}` : ask;
+      if (!window.confirm(text)) return;
     }
     enrichFlight.current.add(id);
     setStartingIds((s) => new Set(s).add(id));
@@ -336,20 +360,22 @@ export function SinglePlaceClient({
       return;
     }
     setEnrichingIds((s) => new Set(s).add(id));
+    // Its states moved: the next Find reads the catalogue again.
+    setCatalog(null);
+    setCatalogTotal(null);
   }
 
   async function create() {
     if (isBusy || view?.kind !== "absent") return;
     setBusy("create");
     setNote({ state: "running", text: "Creating…" });
-    setCatalog(null);
-    setCatalogTotal(null);
     try {
       const r = await createPlaceFromGooglePlaceId(view.googleId);
       if (!r.ok) {
         setNote({ state: "error", text: r.error });
         return;
       }
+      if (!r.alreadyExisted) placeCreated();
       setNote({
         state: r.alreadyExisted ? "existed" : "ok",
         text: r.alreadyExisted
@@ -454,7 +480,7 @@ async function peekGoogle(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ queries: [], placeIds: [googleId], maxResultsPerQuery: 1 }),
     });
-    const data: SearchResponse | SearchErrorResponse = await res.json();
+    const data: SearchResponse | SearchErrorResponse = await readBulkSearch(res);
     if (!data.ok) return { place: null, note: data.error || `Google lookup failed (HTTP ${res.status})` };
     const place = data.uniquePlaces.find((p) => p.id === googleId) ?? data.uniquePlaces[0] ?? null;
     return {
@@ -502,7 +528,9 @@ export function AbsentCard({
         </ReadField>
         <ReadField label="Google rating">
           {g && g.rating != null
-            ? `${g.rating.toFixed(1)} · ${(g.userRatingCount ?? 0).toLocaleString()} reviews`
+            ? g.userRatingCount != null
+              ? `${g.rating.toFixed(1)} · ${g.userRatingCount.toLocaleString()} reviews`
+              : g.rating.toFixed(1)
             : "—"}
         </ReadField>
         <ReadField

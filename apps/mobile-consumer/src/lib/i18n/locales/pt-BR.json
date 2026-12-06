@@ -122,6 +122,8 @@
       "failed": "Não foi possível concluir a compra. Tente de novo.",
       "in_progress": "Sua compra já está a caminho.",
       "needs_card_payments": "Este voucher chega com os pagamentos com cartão.",
+      "needs_instagram": "Este voucher precisa do seu Instagram. Adicione em Me › Instagram.",
+      "needs_visit": "Um por visita. Pague uma conta aqui com cartão para comprar outro.",
       "no_account": "Este lugar ainda não aceita pagamentos.",
       "not_available": "Este lugar não vende esse voucher.",
       "not_yet": "Este voucher ainda não está à venda.",
@@ -144,7 +146,8 @@
       "notPriced": "Esta oferta ainda não tem preço.",
       "notOnSale": "Esta oferta não está à venda agora.",
       "payWith": "Pagar com",
-      "addCardLine": "Adicione um cartão para comprar crédito. Ele fica salvo para a próxima vez."
+      "addCardLine": "Adicione um cartão para comprar crédito. Ele fica salvo para a próxima vez.",
+      "cardFailed": "Não conseguimos ler seu cartão salvo."
     },
     "offer": {
       "button": "Buy Credits {{price}}",
@@ -175,7 +178,6 @@
       "taken": "Já está na sua Wallet em {{place}}. Use lá com Pay."
     },
     "home": {
-      "signInLine": "Entre para pagar como você faz na web.",
       "buyAtPlace": "Compre créditos em um lugar",
       "buyLine": "Compre créditos na página dele e ganhe um bônus.",
       "getGift": "Receba um presente"
@@ -193,7 +195,8 @@
     "checkConnection": "Verifique sua conexão e tente novamente.",
     "checkoutRetry": "Tentar novamente",
     "pending": {
-      "yourBill": "Sua conta"
+      "yourBill": "Sua conta",
+      "rowLabel": "Pending Tickets · {{place}}, {{line}}, {{amount}}"
     },
     "row": {
       "sendGift": "Envie um presente de {{place}}"
@@ -244,12 +247,20 @@
       "landsSoon": "{{amount}} chega em breve"
     },
     "receipt": {
-      "seen": "Visto · {{time}}"
+      "seen": "Visto · {{time}}",
+      "paid": "Pago · {{time}}",
+      "refunded": "Refunded {{amount}}",
+      "status": {
+        "open": "Aguardando o pagamento",
+        "expired": "Expired",
+        "failed": "O pagamento não foi concluído",
+        "review": "Estamos verificando este pagamento.",
+        "notPaid": "Não pago"
+      }
     },
     "openBill": {
       "review": "Conta para revisar",
-      "atPlace": "Pague no lugar",
-      "left": "faltam {{time}}"
+      "atPlace": "Pague no lugar"
     }
   },
   "welcome": {
@@ -312,6 +323,7 @@
       "familyEmptyTitle": "Nada de {{family}} aqui ainda",
       "loadingMore": "Carregando mais lugares",
       "loadingNew": "Carregando novos lugares",
+      "saveFailed": "Não foi possível salvar esse lugar. Toque no coração para tentar de novo.",
       "savedEmptyLine": "Toque no coração de um lugar e ele aparece aqui.",
       "savedEmptyTitle": "Nada salvo ainda"
     },
@@ -321,7 +333,10 @@
       "searchPlaceholder": "Busque uma cidade, bairro ou endereço",
       "pinHint": "Mova o mapa para posicionar com precisão",
       "addHint": "Home, Work ou qualquer ponto do mapa",
+      "addingHint": "Digite um endereço acima para salvá-lo",
       "listFull": "8 salvos · remova um primeiro",
+      "removeTitle": "Remover {{name}}?",
+      "removeBody": "Ele sai dos seus locais salvos. Você pode adicioná-lo de novo quando quiser.",
       "noMatches": "Nenhum resultado ainda",
       "searching": "Buscando…",
       "shareHint": "Toque para compartilhar onde você está",
@@ -359,7 +374,8 @@
       "row": {
         "saved": "<who>{{who}}</who> curtiu <place>{{place}}</place>",
         "viewed": "<who>{{who}}</who> viu <place>{{place}}</place>"
-      }
+      },
+      "blockFailed": "Não foi possível bloquear esta pessoa"
     },
     "addPlace": {
       "aiBuilds": "Adicione e uma IA monta o perfil",
@@ -367,7 +383,12 @@
     },
     "pin": {
       "adjust": "Mova o mapa para ajustar o pino",
-      "finding": "Buscando o endereço…"
+      "finding": "Buscando o endereço…",
+      "cancel": "Cancelar",
+      "deniedLine": "Ative a localização do Mesita em Ajustes para encontrar onde você está.",
+      "deniedTitle": "A localização está desligada",
+      "noAddress": "Sem endereço aqui",
+      "openSettings": "Abrir Ajustes"
     }
   },
   "notifications": {
@@ -488,7 +509,8 @@
       "linksMade": "Novos links criados. Adicione seus calendários de novo.",
       "synced": "Sincronizado",
       "syncedNow": "Sincronizado agora mesmo",
-      "syncedAgo": "Sincronizado há {{ago}}"
+      "syncedAgo": "Sincronizado há {{ago}}",
+      "openFailed": "Não foi possível abrir {{app}}."
     },
     "actions": {
       "cancelBody": "{{place}} · {{when}}. Vamos parar de ligar e avisar o lugar. Você sempre pode reservar de novo.",
@@ -505,6 +527,13 @@
     }
   },
   "me": {
+    "spoken": {
+      "unseen_one": "{{count}} não vista",
+      "unseen_other": "{{count}} não vistas",
+      "open_one": "{{count}} aberto",
+      "open_other": "{{count}} abertos",
+      "lastNameMissing": "falta o sobrenome"
+    },
     "saved": {
       "loadFailed": "Não foi possível carregar seus lugares salvos",
       "removeTitle": "Remover de Saved?",
@@ -562,7 +591,8 @@
         "notPublic": "Sua conta é privada; VIP precisa de uma pública.",
         "unconfirmed": "O Instagram não confirmou que sua conta é pública."
       },
-      "codeSpoken": "Seu código {{code}}, toque para copiar"
+      "codeSpoken": "Seu código {{code}}, toque para copiar",
+      "codeCopied": "Código copiado"
     },
     "profile": {
       "enterFirst": "Digite seu nome.",
@@ -593,7 +623,6 @@
       "aboutTitle": "Um pouco sobre você",
       "aboutLine": "Seu sexo e o ano em que você nasceu. Isso confirma que você tem idade para o Mesita; em um perfil público, os outros veem sua idade.",
       "phoneTitle": "Seu número de telefone",
-      "phoneLine": "Opcional. Os lugares ligam para você nele sobre uma reserva.",
       "instagramTitle": "Seu Instagram",
       "instagramLine": "Opcional. Encontre seus amigos no Mesita e veja aonde eles vão.",
       "phoneSignedIn": "Verificado quando você entrou.",
@@ -603,6 +632,7 @@
       "instagramLater": "Você pode adicionar depois em Me.",
       "pickOne": "Escolha uma opção para continuar.",
       "pickYear": "Escolha seu ano de nascimento.",
+      "notAHandle": "Isso não é um usuário do Instagram.",
       "unconfirmed": "Não foi possível confirmar que foi salvo. Tente novamente.",
       "stepSpoken": "Etapa {{n}} de {{count}}"
     },
@@ -620,12 +650,12 @@
     "methods": {
       "refusal": {
         "sign_in": "Entre para salvar um cartão.",
-        "too_many": "Você pode salvar até 3 cartões. Remova um para adicionar outro.",
-        "in_use": "Este cartão paga seu plano Premier. Troque lá primeiro.",
+        "too_many": "Você pode salvar até {{max}} cartões. Remova um para adicionar outro.",
+        "in_use": "Este cartão paga seu plano Mesita One. Troque lá primeiro.",
         "not_found": "Esse cartão já não está aqui.",
         "setup_failed": "Não foi possível abrir o formulário do cartão. Tente de novo.",
         "payments_unavailable": "Os cartões não estão disponíveis agora.",
-        "update_app": "Reabra o Mesita para adicionar um cartão."
+        "update_app": "Atualize o Mesita para adicionar um cartão."
       },
       "bankDeclined": "Seu banco não confirmou este cartão.",
       "saveFailed": "Não foi possível salvar o cartão. Tente de novo.",
@@ -633,19 +663,20 @@
       "testMode": "Modo de teste. Nenhum dinheiro real se move.",
       "noCard": "Nenhum cartão salvo",
       "savedOn": "Salvo na sua conta do Mesita. O Stripe guarda o número do cartão; o Mesita só vê os últimos quatro dígitos.",
-      "inUseLine": "Este cartão paga seu plano Premier. Para removê-lo, troque primeiro o cartão do plano.",
+      "inUseLine": "Este cartão paga seu plano Mesita One. Para removê-lo, troque primeiro o cartão do plano.",
       "addAgain": "Você pode adicioná-lo de novo quando quiser.",
       "cardsFailed": "Não conseguimos carregar seus cartões.",
       "defaultFailed": "Não foi possível salvar seu método padrão. Tente de novo.",
       "expired": "Expired",
       "expires": "Vence {{date}}",
-      "expiresPremier": "Vence {{date}} · Paga seu plano Premier",
+      "expiresPremier": "Vence {{date}} · Paga seu plano Mesita One",
       "explain": "Seu método padrão é escolhido para você quando você paga. A Stripe guarda o número do cartão; a Mesita só vê os últimos quatro dígitos.",
       "removeFailed": "Não foi possível remover o cartão. Tente de novo.",
       "removeTitle": "Remover {{card}}?",
       "notYet": "Ainda não disponível",
       "onPhone": "Neste celular",
-      "notOnPhone": "Não está neste celular"
+      "notOnPhone": "Não está neste celular",
+      "backToCards": "Voltar para formas de pagamento"
     },
     "phone": {
       "enterFull": "Digite seu número de telefone completo.",
@@ -654,7 +685,8 @@
       "notSet": "Não adicionado",
       "saveFailed": "Não conseguimos salvar seu telefone.",
       "texted": "Enviamos um código de {{digits}} dígitos para <phone>{{phone}}</phone>.",
-      "willText": "Vamos enviar um código de {{digits}} dígitos para <phone>{{phone}}</phone>."
+      "willText": "Vamos enviar um código de {{digits}} dígitos para <phone>{{phone}}</phone>.",
+      "rereadFailed": "Seu número está verificado, mas esta tela não atualizou. Tente de novo."
     },
     "plan": {
       "reachedLabel": "Limite atingido",
@@ -676,23 +708,13 @@
     "delete": {
       "askTitle": "Excluir sua conta?",
       "askBody": "Você tem {{amount}} em créditos. Isso não pode ser desfeito.",
-      "body": "Este é o crédito que ainda está na sua conta. Excluir a conta não paga esse valor."
+      "body": "Este é o crédito que ainda está na sua conta. Excluir a conta não paga esse valor.",
+      "failedTitle": "Sua conta não foi excluída"
     },
     "share": {
       "message": "Para de me perguntar onde comer. Usa isso. 🙄",
       "instagramSub": "Copie e cole em uma conversa",
       "copyMessageFailed": "Não foi possível copiar a mensagem: cole você mesmo"
-    },
-    "class": {
-      "guest": "Convidado",
-      "vipName": "{{name}}, VIP",
-      "vipLine": "Você tem a tarifa VIP de cada lugar em cada conta.",
-      "regularLine": "Uma tarifa melhor em cada conta, nos lugares com ofertas VIP.",
-      "regularNow": "Agora você é Regular",
-      "upgrade": "Suba para VIP",
-      "instagramSub": "Mais de 5.000 seguidores",
-      "codeSub": "12 dígitos",
-      "agencySub": "Agências, criadores, promotores, hotéis"
     },
     "settings": {
       "signOutAsk": "Sair?",
@@ -732,6 +754,9 @@
     },
     "notifications": {
       "empty": "Nada de novo por enquanto",
+      "allow": "Permitir notificações",
+      "off": "As notificações do Mesita estão desligadas. Ative-as nos Ajustes do seu celular.",
+      "openSettings": "Abrir Ajustes",
       "loadFailed": "Não conseguimos carregar suas notificações.",
       "older": "Notificações mais antigas não aparecem",
       "arrived": {
@@ -792,7 +817,11 @@
       "line": "Muitos dos seus tickets foram encerrados. Seus créditos estão seguros.",
       "deleteBody": "Isso não pode ser desfeito."
     },
-    "openInBrowser": "Esta página abre no navegador"
+    "openInBrowser": "Esta página abre no navegador",
+    "openFailed": {
+      "title": "Não foi possível abrir o link",
+      "line": "Nada neste celular conseguiu abrir. Tente mais tarde."
+    }
   },
   "search": {
     "generate": {
@@ -944,7 +973,8 @@
       "giftOut": "Enviado a um amigo",
       "giftIn": "De um amigo",
       "purchaseRefunded": "Compra reembolsada"
-    }
+    },
+    "backToTickets": "Voltar para Tickets"
   },
   "place": {
     "photos": {
@@ -960,7 +990,8 @@
     },
     "gone": "Este lugar não existe mais",
     "offers": {
-      "onePerGuest": "Só um por pessoa"
+      "onePerGuest": "Só um por pessoa",
+      "howItWorks": "1. Pague. 2. Receba o que pagou como créditos, na hora. 3. Espere {{wait}}. 4. Receba seu bônus. Welcome é só um por lugar, na sua primeira vez aqui. Small, Medium e Big você pode comprar de novo, enquanto o lugar tiver crédito para vender. Para gastar seu crédito, abra Pay e mostre seu QR ao garçom: ele paga qualquer conta neste lugar, nunca a gorjeta, e nunca expira. Você também pode enviá-lo a um amigo como presente."
     },
     "mapsLabel": "Abrir {{place}} no Google Maps",
     "creditsLabel": "Créditos aqui: {{amount}}. Abre seu Loyalty Card.",

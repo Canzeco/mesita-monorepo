@@ -3,12 +3,13 @@ import { Stack } from "expo-router";
 import { headerOptions } from "@/components/header";
 import { ME_PAGES, useGate } from "@/features/auth";
 
+export { RouteError as ErrorBoundary } from "@/features/auth";
+
 const TITLE: Record<string, string> = {
   profile: "Profile",
   phone: "Phone",
   welcome: "Welcome",
   partners: "Partners",
-  class: "Class",
   reservations: "Reservations",
   notifications: "Notifications",
   tickets: "Tickets",

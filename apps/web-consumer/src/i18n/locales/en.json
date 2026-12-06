@@ -152,7 +152,7 @@
     "proof": {
       "notYours": "This payment isn't on your account",
       "stillConfirming": "Still confirming",
-      "stripeSlow": "We'll show the proof as soon as Stripe answers.",
+      "placeSlow": "We'll show the proof as soon as the place confirms your payment.",
       "failed": "Payment didn't go through",
       "review": "We're checking this payment.",
       "showStaff": "Show this to the staff",
@@ -172,7 +172,9 @@
       "review": "Bill to review",
       "atPlace": "Pay at the place",
       "yourBill": "Your bill",
-      "waitingWaiter": "Waiting for the waiter"
+      "waitingWaiter": "Waiting for the waiter",
+      "payAmount": "Pay {{amount}}",
+      "confirming": "Confirming…"
     },
     "pick": {
       "searchDown": "Search is unavailable right now.",
@@ -203,7 +205,7 @@
       "not_yet": "This voucher isn't on sale yet.",
       "needs_card_payments": "This voucher arrives with card payments.",
       "welcome_used": "You already had your Welcome voucher here.",
-      "welcome_first": "Your first one here is Welcome: +50%.",
+      "welcome_first": "Your first one here is the Welcome voucher.",
       "price_changed": "Prices here changed. Check the new amounts.",
       "needs_visit": "One per visit. Pay a bill here by card to buy another.",
       "voucher_retired": "This voucher isn't sold any more.",
@@ -231,7 +233,7 @@
       "amount_required": "Type an amount to send.",
       "above_cap": "That's more than one link can carry.",
       "insufficient": "That's more than you can send here.",
-      "too_many_open": "You have 10 links waiting here. Take one back first.",
+      "too_many_open": "You have {{max}} links waiting here. Take one back first.",
       "taken": "That link was already sent.",
       "gone": "That link isn't here.",
       "claimed": "Someone already took this credit.",
@@ -329,7 +331,7 @@
     },
     "cardRefusal": {
       "sign_in": "Sign in to save a card.",
-      "too_many": "You can save up to 3 cards. Remove one to add another.",
+      "too_many": "You can save up to {{max}} cards. Remove one to add another.",
       "in_use": "This card pays your Premier plan. Change it there first.",
       "not_found": "That card is already gone.",
       "setup_failed": "Couldn't open the card form. Try again.",
@@ -452,6 +454,7 @@
       "emptyPast": "No past reservations",
       "loadFailed": "Couldn't load your reservations",
       "checkConnection": "Check your connection and try again.",
+      "latestOnly": "Showing your latest {{n}} reservations.",
       "people_one": "{{count}} person",
       "people_other": "{{count}} people"
     },
@@ -729,7 +732,15 @@
           "description": "Then you can see what other guests view and like."
         }
       },
-      "emptyPlace": "No one has viewed or liked this place yet."
+      "emptyPlace": "No one has viewed or liked this place yet.",
+      "blockTitle": "Block this person?",
+      "blockLine": "They disappear from your feed.",
+      "blockFailed": "Couldn't block this person. Try again.",
+      "reportWhy": "Why are you reporting this person?",
+      "reportNeedNote": "Tell us what's wrong",
+      "reportNote": "Anything to add? (optional)",
+      "reportFailed": "Couldn't send that. Try again.",
+      "reportThanks": "Thanks for letting us know"
     },
     "location": {
       "searchFailed": "Couldn't search right now.",
@@ -1004,7 +1015,6 @@
     "empty": {
       "gifts": "No gifts yet",
       "reservations": "No reservations yet",
-      "all": "No tickets yet",
       "visits": "No visits yet",
       "vouchers": "No vouchers yet",
       "refunds": "No refunds"
@@ -1048,7 +1058,6 @@
       "giftSent": "Gift sent"
     },
     "loadFailed": {
-      "all": "Couldn't load your tickets",
       "visits": "Couldn't load your visits",
       "vouchers": "Couldn't load your vouchers",
       "gifts": "Couldn't load your gifts",
@@ -1056,6 +1065,7 @@
     },
     "paymentsFailed": "Couldn't load your payments. Visits shows your tables only.",
     "openNow": "Open now",
+    "loadMoreFailed": "Couldn't load more. Try again.",
     "entry": {
       "prepay": "Prepaid",
       "bonus": "Bonus",

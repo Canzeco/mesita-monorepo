@@ -6,7 +6,7 @@ import { Copy, Send } from "lucide-react";
 import { Instagram } from "@/components/shared/instagram-icon";
 import { cn, errMsg } from "@/lib/utils";
 import { toast } from "@/lib/toast";
-import { Skeleton, SkeletonLine, Spinner } from "@/components/shared";
+import { EmptyState, Skeleton, SkeletonLine, Spinner } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { InstagramStatusMark } from "@/components/consumer/InstagramStatusMark";
 import { MeScreen } from "@/components/consumer/me/MeScreen";
@@ -28,7 +28,7 @@ import {
   type InstagramChannel,
   type InstagramDmClaim,
 } from "@/lib/api/profile";
-import { normalizeInstagramHandle } from "@/lib/instagram-handle";
+import { normalizeInstagramHandle } from "@mesita/place-profile/lib/instagram-handle";
 import { SHEET_BODY_CLASS, SHEET_CANCEL_BUTTON_CLASS, SHEET_TITLE_CLASS } from "@/lib/ui-classes";
 import { LocalDialog } from "@/components/consumer/overlay/LocalOverlay";
 import { href } from "@/lib/routes/href";
@@ -81,10 +81,24 @@ export function InstagramPage() {
   useEffect(() => {
     if (viewer === "anonymous") router.replace(signHref(here));
   }, [viewer, router, here]);
-  const { data: profile } = useConsumerProfile();
+  const t = useT();
+  const { data: profile, error, reload } = useConsumerProfile();
   return (
     <MeScreen title="Instagram">
-      {profile ? <InstagramSettings profile={profile} /> : <InstagramSettingsSkeleton />}
+      {/* A failed read is the centred empty state with Try again, never a
+          skeleton that waits forever (MESITA-6050). */}
+      {profile ? (
+        <InstagramSettings profile={profile} />
+      ) : error ? (
+        <EmptyState
+          icon={Instagram}
+          title={t("me.routeError.title")}
+          description={t("me.checkConnection")}
+          action={{ label: "Try again", onClick: reload }}
+        />
+      ) : (
+        <InstagramSettingsSkeleton />
+      )}
     </MeScreen>
   );
 }
@@ -415,10 +429,13 @@ function VerifyCard({ profile, handle, onEdit }: { profile: ConsumerProfile; han
               type="button"
               onClick={() => {
                 setSent(true);
-                navigator.clipboard.writeText(claim.code).then(
-                  () => toast(t("me.instagram.codeCopied")),
-                  () => toast(t("me.instagram.copyFailed")),
-                );
+                // No clipboard rejects too: the tap says so, never throws.
+                void Promise.resolve()
+                  .then(() => navigator.clipboard.writeText(claim.code))
+                  .then(
+                    () => toast(t("me.instagram.codeCopied")),
+                    () => toast.error(t("me.instagram.copyFailed")),
+                  );
               }}
               aria-label={`Your code ${claim.code}, tap to copy`}
               className={cn(QUIET_BUTTON_CLASS, "h-12 w-full rounded-xl text-base font-semibold tabular-nums")}
@@ -508,14 +525,19 @@ function RemoveDialog({ open, handle, onClose }: { open: boolean; handle: string
   }
 
   return (
-    <LocalDialog open={open} onClose={onClose} ariaLabel="Remove Instagram">
+    <LocalDialog open={open} onClose={() => !busy && onClose()} ariaLabel="Remove Instagram">
       <div className={SHEET_BODY_CLASS}>
         <h2 className={SHEET_TITLE_CLASS}>{t("me.instagram.removeTitle", { handle })}</h2>
         <p className="text-muted-foreground type-body mt-2 leading-snug">
           {t("me.instagram.removeBody")}
         </p>
         <div className="mt-4 flex gap-2">
-          <button type="button" onClick={onClose} className={SHEET_CANCEL_BUTTON_CLASS}>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={busy}
+            className={`${SHEET_CANCEL_BUTTON_CLASS} disabled:opacity-60`}
+          >
             Cancel
           </button>
           <button

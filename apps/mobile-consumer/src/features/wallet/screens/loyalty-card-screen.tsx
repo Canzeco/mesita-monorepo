@@ -34,7 +34,7 @@ import {
 // and Remove from Wallet for a pinned empty card. One read paints it: the
 // Wallet. No card here: back to Pay.
 
-/** One tick a minute for the pending countdowns. */
+/** One tick every 30 seconds for the pending countdowns. */
 const TICK_MS = 30_000;
 
 export function LoyaltyCardScreen({ placeId }: { placeId: string }) {

@@ -27,8 +27,9 @@ jobs:
     needs: [preflight]
     type: fingerprint
     environment: preview
-    # The profile's own env (eas.json, a test keeps them equal): without it the
-    # fingerprint is another variant's and no build is ever reused.
+    # The simulator profile's own env (eas.json, a test keeps them equal):
+    # without it the fingerprint is another variant's and no build is ever
+    # reused. Its EXPO_PUBLIC_PAIR_STATES lets the flows force the gates.
     env: &env
       APP_VARIANT: "preview"
       EXPO_PUBLIC_SUPABASE_URL: "https://yjalywfzdelacdzccpgb.supabase.co"
@@ -50,7 +51,7 @@ jobs:
     type: get-build
     params:
       platform: android
-      profile: preview
+      profile: simulator
       fingerprint_hash: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
       wait_for_in_progress: true
 
@@ -68,7 +69,7 @@ jobs:
     type: build
     params:
       platform: android
-      profile: preview
+      profile: simulator
 
   # A reused build gets this branch's JavaScript, so the flows test this commit.
   repack_ios:

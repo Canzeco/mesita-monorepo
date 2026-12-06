@@ -234,8 +234,12 @@ export function BottomNav() {
           const here = isHome
             ? isHomeTabPath(pathname)
             : pathname === item.href;
+          const modified = (event: PointerEvent | MouseEvent) =>
+            event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
           const down = (event: PointerEvent) => {
-            if (event.button !== 0) return;
+            // A modified press is the browser's (a new tab or window): the
+            // plain href, no push here (MESITA-6052).
+            if (event.button !== 0 || modified(event)) return;
             pushedByPointer.current = true;
             if (!here && pending !== item.href) {
               setPendingTab(item.href, pathname);
@@ -257,7 +261,7 @@ export function BottomNav() {
             }
             // A keyboard Home rolls too (MESITA-5436); a modified click
             // (a new browser tab) keeps the plain href.
-            if (isHome && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
+            if (isHome && !modified(event)) {
               event.preventDefault();
               router.push(rollHomePath());
             }
@@ -266,6 +270,7 @@ export function BottomNav() {
             <Link
               key={item.href}
               href={item.href}
+              aria-current={active ? "page" : undefined}
               onPointerDown={down}
               onClick={click}
               className={className}

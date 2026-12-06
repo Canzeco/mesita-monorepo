@@ -33,6 +33,7 @@ import { parseHoursTable, resolveSlot } from "@/lib/reservation-slots";
 import { noteValues, toReservationItem } from "@/lib/reservations-adapter";
 import { Panel } from "@/components/shared/Panel";
 import { PushLink } from "@/components/consumer/nav/PushLink";
+import { rescheduleChanges } from "@/components/consumer/reservation-actions";
 import { PlacePhotoMark } from "@/components/consumer/wallet/PlaceCredit";
 import { href } from "@/lib/routes/href";
 import { trackEvent } from "@/lib/analytics/track";
@@ -96,6 +97,8 @@ function resolveSubmitLabel(args: {
   rescheduling: boolean;
   whenLabel: string;
   missing: string | null;
+  /** A move with the booked time, party and note: nothing to send. */
+  unchanged: boolean;
   /** "Choose an option above", in the guest's language (MESITA-5923). */
   chooseAbove: string;
 }): string {
@@ -104,6 +107,7 @@ function resolveSubmitLabel(args: {
   if (!args.time) return "No times left";
   // The button says what is missing instead of greying out mutely.
   if (args.missing) return args.missing;
+  if (args.unchanged) return "Pick a new time or party";
   return args.rescheduling
     ? `Move to ${args.whenLabel}`
     : `Reserve · ${args.whenLabel}`;
@@ -318,6 +322,26 @@ export function ReservationForm({
   // A new table needs both names (MESITA-3629, Pato: "first and last names
   // must be mandatory"); Reserve stays off until they are typed.
   const needsName = !rescheduling && (!firstName.trim() || !lastName.trim());
+
+  // A move sends only what changed; the booked time, party and note
+  // unchanged send nothing, and the button waits (rescheduleChanges).
+  const moveChanges = rescheduling
+    ? rescheduleChanges(
+        { reservedAt: existing.reserved_at, party: existing.party_size, notes: existing.notes },
+        { reservedAt: date && time ? placeInstantIso(date, time, tz) : null, party, notes },
+      )
+    : null;
+  const unchanged = rescheduling && moveChanges === null;
+
+  // A refusal is about the booking it answered: changing the booking clears
+  // it (set during render, React's pattern for state that follows other
+  // state).
+  const bookingKey = [date, time, party, timeWindow, notes, firstName, lastName, phone].join("|");
+  const [errorFor, setErrorFor] = useState(bookingKey);
+  if (errorFor !== bookingKey) {
+    setErrorFor(bookingKey);
+    if (error) setError(null);
+  }
   const missing = rescheduling
     ? null
     : !firstName.trim()
@@ -327,7 +351,7 @@ export function ReservationForm({
         : null;
 
   async function submit() {
-    if (!date || !time || submitting || checking || awaitingChoice) return;
+    if (!date || !time || submitting || checking || awaitingChoice || unchanged) return;
     // Rescheduling moves a table that is already booked under a name, so it
     // never asks for one.
     if (!rescheduling && (!firstName.trim() || !lastName.trim())) {
@@ -347,9 +371,7 @@ export function ReservationForm({
         setDoneId(existing.id);
         await apiUpdateReservation(supabase, {
           reservationId: existing.id,
-          reservedAt,
-          partySize: party,
-          notes,
+          ...moveChanges,
         });
       } else {
         const created = await apiCreateReservation(supabase, {
@@ -364,7 +386,7 @@ export function ReservationForm({
           lastName,
           timeWindowMinutes: timeWindow,
           requestId: requestIdFor(
-            [place.id, reservedAt, party, notes.trim(), firstName.trim(), lastName.trim(), onConfirm, onReject, timeWindow].join("|"),
+            [place.id, reservedAt, party, notes.trim(), firstName.trim(), lastName.trim(), callbackPhone, onConfirm, onReject, timeWindow].join("|"),
           ),
         });
         setDoneId(created.reservation.id);
@@ -409,6 +431,7 @@ export function ReservationForm({
     rescheduling,
     whenLabel,
     missing,
+    unchanged,
     chooseAbove: t("bookings.reserve.chooseAbove"),
   });
 
@@ -419,11 +442,9 @@ export function ReservationForm({
   const testCall = !rescheduling && !existing && plan.view?.test_call === true;
   const steps: ReserveStep[] = existing
     ? ["table", "when", "party"]
-    : rescheduling
-      ? ["when", "party"]
-      : testCall
-        ? ["when", "party", "you", "test"]
-        : ["when", "party", "you"];
+    : testCall
+      ? ["when", "party", "you", "test"]
+      : ["when", "party", "you"];
   // A table found mid-flow (a 409 re-read, a restored draft) is answered
   // first: its step opens wherever the guest was.
   const at = awaitingChoice ? 0 : Math.min(stepAt, steps.length - 1);
@@ -522,8 +543,8 @@ export function ReservationForm({
   // THE STEPS (MESITA-4259, Pato's order):
   //   When   date, time, and how flexible (inside the Time box)
   //   Party  people and the optional notes, in a bigger box
-  //   You    the name (prefilled), the phone (shown, not edited), how we
-  //          tell you, and Reserve
+  //   You    the name (prefilled), the callback phone (prefilled,
+  //          editable for this request), how we tell you, and Reserve
   // Changing a reservation keeps its name, phone and choices, so it stops at
   // Party (D3): no empty third page. Each step fits a phone screen.
   // A live table here is its own first step (MESITA-4403, Pato: "if you
@@ -599,6 +620,7 @@ export function ReservationForm({
             busy={plan.busy}
             pending={plan.pending}
             checkFailed={plan.checkFailed}
+            retrying={plan.retrying}
             onUpgrade={() => {
               trackEvent(supabase, "reserve_upgrade_tap");
               void plan.upgrade(draftNow());
@@ -723,7 +745,9 @@ export function ReservationForm({
             {t("bookings.reserve.onMesitaOne")}
           </p>
         )}
-        {!plan.pro && error && last && (
+        {/* The submit's refusal, on the last step and on Your table, where
+            a 409 already_reserved lands once the list is read again. */}
+        {!plan.pro && error && (last || step === "table") && (
           <p className="text-base bg-destructive/10 text-destructive mb-3 rounded-xl px-3 py-2 font-semibold">
             {"key" in error ? t(error.key) : error.text}
             {/* The cap's refusal leads to Plan, where Pro lifts it
@@ -793,7 +817,7 @@ export function ReservationForm({
           <button
             type="button"
             onClick={submit}
-            disabled={submitting || checking || awaitingChoice || !time || needsName}
+            disabled={submitting || checking || awaitingChoice || !time || needsName || unchanged}
             className="bg-reserve text-reserve-foreground inline-flex h-14 w-full items-center justify-center gap-2 rounded-full text-base font-semibold transition active:scale-[0.99] disabled:opacity-50"
           >
             {submitting ? (

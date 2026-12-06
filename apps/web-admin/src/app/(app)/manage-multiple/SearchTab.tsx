@@ -15,6 +15,7 @@ import {
   TextAreaField,
 } from "@/components/admin-ui";
 import { PlacesMap } from "@/components/PlacesMap";
+import { readBulkSearch } from "@/lib/bulk-search-response";
 import type { SearchErrorResponse, SearchResponse } from "@/lib/places-types";
 
 import { estimateSearchCost } from "./search-cost";
@@ -25,7 +26,7 @@ import {
 } from "./search-tab-constants";
 import { splitSearchBarInput } from "./google-place-ids";
 import { QueryRow } from "./SearchQueryRows";
-import { DISCOVERY_MAP_HREF } from "@/app/(app)/filters-config/nav";
+import { DISCOVERY_SEARCH_BARS_HREF } from "@/app/(app)/filters-config/nav";
 import { ResultSummary } from "./SearchResultSummary";
 
 const SEARCH_CSV_HEADER =
@@ -104,7 +105,7 @@ export function SearchTab({
           maxResultsPerQuery: maxResults,
         }),
       });
-      const data: SearchResponse | SearchErrorResponse = await res.json();
+      const data: SearchResponse | SearchErrorResponse = await readBulkSearch(res);
       if (!data.ok) {
         setError(data.error || `Search failed (HTTP ${res.status})`);
         return;
@@ -182,7 +183,7 @@ export function SearchTab({
             {unitCount > 0 ? ` · ~${estimatedApiCalls} Google API calls` : ""}
             {" · "}
             <Link
-              href={DISCOVERY_MAP_HREF}
+              href={DISCOVERY_SEARCH_BARS_HREF}
               className="text-foreground underline-offset-2 hover:underline"
             >
               Discovery › place rules

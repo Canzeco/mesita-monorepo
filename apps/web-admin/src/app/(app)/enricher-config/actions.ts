@@ -6,9 +6,9 @@ import type { SynthesisQuality } from "@/lib/synthesis-quality";
 
 // ─── Settings read ─────────────────────────────────────────────────────────
 
-// Perplexity Agent preset — the "search model" for the Enricher's function 3
-// (the Scout, the SERP Summary) + function 4 (the Resolver, channel link discovery,
-// which grounds on function 3's text). Mirrors the Perplexity Agent API
+// Perplexity Agent preset — the "search model" for the Enricher's step 2 Serp
+// (the SERP Summary) and step 3 Links (channel link discovery, which grounds
+// on Serp's text), on the ladder 0 Seed → 1 Details → 2 Serp → 3 Links. Mirrors the Perplexity Agent API
 // preset names (docs.perplexity.ai/docs/agent-api/presets).
 export type PerplexityPreset =
   | "fast-search"
@@ -43,7 +43,6 @@ type AtlasConfigResponse = {
   enrichGatherGoogleImages: number;
   enrichGatherInstagramDepth: number;
   enrichGatherInstagramPosts: number;
-  enrichGatherReviews: number;
   enrichImageVisionEnabled: boolean;
   enrichAnalyzeGoogleImages: number;
   enrichImageAnalysisPrompt: string;
@@ -100,12 +99,14 @@ type UpdateAtlasConfigResult = ActionResult<{ data: AtlasConfigResponse }>;
 
 // Partial update — pass only the fields you want to change. The `enricher`
 // section takes its knobs FLAT on the body, not under `config`, which is why
-// the patch is spread rather than nested.
+// the patch is spread rather than nested. `expectedUpdatedAt` is the
+// `updatedAt` the page loaded (or its last save answered): the server refuses
+// a save without it, or with one someone saved past, with 409 "reload" and
+// writes nothing (MESITA-5979).
 export async function updateAtlasConfig(patch: {
   gatherGoogleImages?: number;
   gatherInstagramDepth?: number;
   gatherInstagramPosts?: number;
-  gatherReviews?: number;
   imageVisionEnabled?: boolean;
   analyzeGoogleImages?: number;
   analyzeInstagramImages?: number;
@@ -138,10 +139,10 @@ export async function updateAtlasConfig(patch: {
   consumerCreatePaid?: boolean;
   consumerCreatePriceCents?: number;
   consumerCreateStartsPerIpHour?: number;
-}): Promise<UpdateAtlasConfigResult> {
+}, expectedUpdatedAt: string | null): Promise<UpdateAtlasConfigResult> {
   const r = await efInvoke<AtlasConfigResponse>(
     "admin-config-update",
-    { section: "enricher", ...patch },
+    { section: "enricher", ...patch, expectedUpdatedAt },
   );
   if (!r.ok) return { ok: false, error: r.error };
   return { ok: true, data: r.data };

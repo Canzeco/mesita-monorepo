@@ -95,11 +95,14 @@ function Unavailable() {
 export function ModelsConfigClient({
   initialConfig,
   initialEnricher,
+  initialUpdatedAt,
   loadError,
 }: {
   /** null when the load failed — the page then shows "unavailable", never defaults. */
   initialConfig: ModelsConfig | null;
   initialEnricher: EnricherModelSettings | null;
+  /** The row's stamp at load; each save sends it and adopts the next (MESITA-5979). */
+  initialUpdatedAt: string | null;
   loadError: string | null;
 }) {
   const ids = useId();
@@ -108,6 +111,7 @@ export function ModelsConfigClient({
   const [saved, setSaved] = useState(initialConfig);
   const [enricher, setEnricher] = useState(initialEnricher);
   const [savedEnricher, setSavedEnricher] = useState(initialEnricher);
+  const [stamp, setStamp] = useState(initialUpdatedAt);
   const [pending, startTransition] = useTransition();
   const [modelsError, setModelsError] = useState<string | null>(null);
   const [enricherError, setEnricherError] = useState<string | null>(null);
@@ -145,9 +149,10 @@ export function ModelsConfigClient({
     setEnricherError(null);
     startTransition(async () => {
       const out = await runSave(
-        { savedModels: saved, nextModels: cfg, savedEnricher, nextEnricher: enricher },
+        { savedModels: saved, nextModels: cfg, savedEnricher, nextEnricher: enricher, stamp },
         { updateModels: updateModelsConfig, updateEnricher: updateEnricherModelSettings },
       );
+      setStamp(out.stamp);
       if (out.modelsSaved) {
         setSaved(out.savedModels);
         setCfg(out.savedModels);

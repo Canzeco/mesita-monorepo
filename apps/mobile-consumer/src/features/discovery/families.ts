@@ -3,7 +3,6 @@
 // Search's chips; Home asks them from its top bar (Pato, MESITA-5176).
 
 export const CHIPS = [
-  { key: "saved", label: "Saved", picture: require("../../../assets/families/saved.svg") },
   { key: "near", label: "Nearby", picture: require("../../../assets/families/near.svg") },
   { key: "all", label: "Popular", picture: require("../../../assets/families/all.svg") },
   { key: "restaurants", label: "Restaurants", picture: require("../../../assets/families/restaurants.svg") },
@@ -40,14 +39,14 @@ export type Chip = {
   picture: number;
 };
 
-const SPECIAL: readonly ChipKey[] = ["saved", "near", "all"];
+const SPECIAL: readonly ChipKey[] = ["near", "all"];
 export const isSpecial = (key: ChipKey) => SPECIAL.includes(key);
 
-/** Search's chips: All, then every family, Home's row without Saved. No
- *  Nearby or Popular on the map (Pato, 2026-11-29, MESITA-5199: "its just
- *  all and then the places"). */
+/** Search's chips: All, then every family, as Home's row. No Nearby or
+ *  Popular on the map (Pato, 2026-11-29, MESITA-5199: "its just all and
+ *  then the places"). */
 export function chipsFor(): readonly Chip[] {
-  return homeChips(false);
+  return homeChips();
 }
 
 /** Home's top bar, three equal segments (Pato, MESITA-5176): the lens the
@@ -62,12 +61,12 @@ export const LENSES = [
 export type Lens = (typeof LENSES)[number]["key"];
 export type RankLens = Exclude<Lens, "social">;
 
-/** Home's family row and Menu: Saved (a member's), All (every family, in the
- *  star Popular wore), then the families. Nearby and Popular left for the
- *  top bar (MESITA-5176). */
-export function homeChips(member: boolean): readonly Chip[] {
+/** Home's family row and Menu: All (every family, in the star Popular
+ *  wore), then the families. Nearby and Popular left for the top bar
+ *  (MESITA-5176); Saved is Me › Saved (MESITA-5161, MESITA-5463). */
+export function homeChips(): readonly Chip[] {
   return CHIPS.flatMap((c): Chip[] => {
-    if (c.key === "near" || (c.key === "saved" && !member)) return [];
+    if (c.key === "near") return [];
     // All wears its own flat storefront (MESITA-5184; a line store under
     // MESITA-5183): the ⭐ is Popular's, on the top bar (MESITA-5177).
     return [c.key === "all" ? { ...c, label: "All", picture: require("../../../assets/families/every.svg") as number } : c];

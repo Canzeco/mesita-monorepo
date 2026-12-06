@@ -4,8 +4,13 @@ import { useState } from "react";
 import { Spinner } from "@/components/shared";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { cn } from "@/lib/utils";
-import { AUTH_ALT_BUTTON, AUTH_BUTTON_SIZE, AUTH_NEXT_COOKIE } from "./auth-ui";
-import { LastUsedTag, rememberSignWay } from "./last-sign-in";
+import {
+  AUTH_ALT_BUTTON,
+  AUTH_BUTTON_SIZE,
+  AUTH_NEXT_COOKIE,
+  AUTH_WAY_COOKIE,
+} from "./auth-ui";
+import { LastUsedTag } from "./last-sign-in";
 
 // Continue with Apple or Google (MESITA-5295 Google, MESITA-5404 Apple):
 // an outlined pill on the sign photo, the same size as the phone's green
@@ -32,9 +37,13 @@ export function OAuthSignInButton({
   const start = async () => {
     setPending(true);
     setError(null);
+    // Both ride the round trip to /auth/callback, which reads them once:
+    // where to land, and which way to mark "Last used" if the code turns
+    // into a session (MESITA-6048). Secure, like every auth cookie.
     document.cookie = next
-      ? `${AUTH_NEXT_COOKIE}=${encodeURIComponent(next)}; path=/; max-age=600; samesite=lax`
-      : `${AUTH_NEXT_COOKIE}=; path=/; max-age=0`;
+      ? `${AUTH_NEXT_COOKIE}=${encodeURIComponent(next)}; path=/; max-age=600; samesite=lax; secure`
+      : `${AUTH_NEXT_COOKIE}=; path=/; max-age=0; samesite=lax; secure`;
+    document.cookie = `${AUTH_WAY_COOKIE}=${provider}; path=/; max-age=600; samesite=lax; secure`;
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider,
       options: {
@@ -46,9 +55,7 @@ export function OAuthSignInButton({
     if (oauthError) {
       setError(`${LABEL[provider]} sign-in didn't start. Try again.`);
       setPending(false);
-      return;
     }
-    rememberSignWay(provider);
   };
 
   return (
@@ -69,7 +76,11 @@ export function OAuthSignInButton({
         Continue with {LABEL[provider]}
         {lastUsed && <LastUsedTag />}
       </button>
-      {error && <p className="text-destructive rounded-lg bg-white px-3 py-2 text-sm">{error}</p>}
+      {error && (
+        <p role="alert" className="text-destructive rounded-lg bg-white px-3 py-2 text-sm">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

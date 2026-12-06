@@ -23,17 +23,14 @@ import { usePlaceMoreMenu } from "@/components/consumer/place-detail/PlaceMoreMe
 // chip in the profile summary (PlaceDetailBody), not the title row.
 //   1. PlaceTopBar (shrink-0) — back · name · ⋯
 //   2. Scroll area (flex-1 overflow-y-auto) — PlaceDetailBody (ugly
-//      Create profile included). Enrich is a tab until Enriched.
+//      Create profile included).
 
 export function PlaceDetailModalShell({
   children,
   place,
-  footer,
 }: {
   children: React.ReactNode;
   place: PlaceDetail;
-  /** More rows at the foot of the scroller (MESITA-4111). */
-  footer?: React.ReactNode;
 }) {
   const close = useSlideOverClose();
   // BACK FINDS THE PLACE WHERE YOU LEFT IT (MESITA-4379): Offers and
@@ -68,7 +65,6 @@ export function PlaceDetailModalShell({
         className="scrollbar-thin-dark bg-background min-h-0 flex-1 overflow-y-auto"
       >
         {children}
-        {footer}
       </div>
     </>
   );

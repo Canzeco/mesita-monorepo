@@ -106,6 +106,8 @@ function PlaceLines({ places }: { places: Manager[] }) {
 export default async function ManagersPage() {
   const res = await listManagers();
   const people = res.ok ? byPerson(res.managers) : [];
+  // A row is one person on one place; two people on one place is one place.
+  const placeCount = res.ok ? new Set(res.managers.map((m) => m.placeId)).size : 0;
   return (
     <PageContainer className="flex flex-col gap-6 sm:gap-8">
       <PageHeader
@@ -118,7 +120,7 @@ export default async function ManagersPage() {
         <SectionCard
           icon={<StorefrontIcon aria-hidden />}
           title="Managers"
-          subtitle={`${count(people.length)} ${people.length === 1 ? "person" : "people"} · ${count(res.managers.length)} ${res.managers.length === 1 ? "place" : "places"}`}
+          subtitle={`${count(people.length)} ${people.length === 1 ? "person" : "people"} · ${count(placeCount)} ${placeCount === 1 ? "place" : "places"}`}
         >
           <div className="mt-4">
             {people.length === 0 ? (

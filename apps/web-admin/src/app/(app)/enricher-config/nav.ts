@@ -1,12 +1,12 @@
 import { StackIcon, MapPinPlusIcon } from "@phosphor-icons/react/dist/ssr";
 
-// Two sidebar entries since MESITA-2083 — "Creating" and "Enriching" (were
-// Creation and Enrichment until MESITA-2800, one -ing verb per row) — over
-// the one Crenup client (CrenupClient's `view`). Pato: "Models, Creation,
-// Enrichment, Discovery, Reservations".
+// Two sidebar entries, Creation and Updation, over the one Crenup client
+// (CrenupClient's `view`; two pages since MESITA-2083, Updation since
+// MESITA-3934).
 //
-// Creation is Models (read-only) · Create; Enrichment is
-// Enrich · Functions. What may appear in Search lives on Discovery › Map.
+// Creation is Models (a link to /models-config) · Create; Updation is Fast
+// Update · Deep Update · Deep Enrich. What Create and Google Search may admit
+// lives on Discovery › Search bars (DISCOVERY_SEARCH_BARS_HREF).
 // THE ROUTE PREFIX IS FROZEN: /enricher-config, atlas_* columns,
 // admin-*-enricher-config. Bare /enricher-config 308s to Creation.
 //

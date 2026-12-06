@@ -99,6 +99,18 @@ const FULL_MODAL = {
     "A full-screen Modal starts behind the status bar: use <Sheet> from @/components/sheet, which pads it. A card over the dimmed screen says `transparent`.",
 };
 
+// EVERY ROUTE CATCHES ITS OWN CRASH (MESITA-5997). Each route file and each
+// _layout.tsx under app/ exports RouteError as its ErrorBoundary, so a render
+// error shows that screen's error state and is reported, while the tab bar
+// and the screens around it keep working. Expo Router's own + files are not
+// screens.
+const ROUTE_ERROR = {
+  selector:
+    "Program:not(:has(ExportSpecifier[local.name='RouteError'][exported.name='ErrorBoundary']))",
+  message:
+    'Every route and layout catches its own crash: add `export { RouteError as ErrorBoundary } from "@/features/auth";`.',
+};
+
 /** The flat-config entries that enforce the layer rule under `src`. */
 export function layers(src) {
   const files = (glob) => [
@@ -125,6 +137,12 @@ export function layers(src) {
     },
     // The one file that writes a full-screen Modal: it pads the status bar.
     { files: [`${src}/${SHEET}`], rules: { "no-restricted-syntax": ["error", ...TOKENS] } },
+    // A route or a layout: the same syntax rules, and its ErrorBoundary.
+    {
+      files: [`${src}/app/*.tsx`, `${src}/app/**/*.tsx`],
+      ignores: [`${src}/app/**/+*`, `${src}/app/+*`],
+      rules: { "no-restricted-syntax": ["error", ...TOKENS, FULL_MODAL, ROUTE_ERROR] },
+    },
     // Another feature, only through its index.ts (the alias form; the zones
     // above hold the relative form).
     ...FEATURES.map((name) => ({

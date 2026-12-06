@@ -56,8 +56,10 @@ enable_signup = true
 # (Authentication › Sign In / Providers › Allow anonymous sign-ins), also off;
 # this line only makes the local stack match it.
 enable_anonymous_sign_ins = false
-# MFA — required only for admin sign-in, kept available so businesses can
-# enrol if they want. Admin-side enforcement lives in admin-signin-email.
+# No MFA is required anywhere. The admin console signs in with Google only;
+# every admin-* function admits a Google-only account (no email, password or
+# phone identity linked) bound to its super_admins
+# row (_shared/core/auth-super-admin.ts, MESITA-5967), never an email alone.
 enable_manual_linking = false
 
 # Email — a one-time code (MESITA-3777): consumers can sign in with an email
@@ -598,9 +600,10 @@ verify_jwt = true
 [functions.admin-place-delete]
 verify_jwt = true
 
-# The place page's Reviews Sync (web-business since MESITA-3104; was
-# admin-web-reload-place-reviews). Not a second fetch path.
-[functions.business-place-reviews-reload]
+# The place page's Reviews Sync, a super-admin action on web-business's
+# Special Actions card (admin-* since MESITA-5981: requireAdminRequest).
+# Not a second fetch path.
+[functions.admin-place-reviews-reload]
 verify_jwt = true
 
 # Enrichment asks for the same Sync and does not write here.
@@ -643,7 +646,7 @@ verify_jwt = true
 [functions.admin-place-reviews-update]
 verify_jwt = true
 
-[functions.business-place-enrichment-get]
+[functions.admin-place-enrichment-get]
 verify_jwt = true
 
 [functions.admin-place-listed-set]

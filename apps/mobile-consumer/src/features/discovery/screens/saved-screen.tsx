@@ -1,6 +1,6 @@
 import { FlashList } from "@shopify/flash-list";
 import { useState } from "react";
-import { RefreshControl, Share, StyleSheet, View } from "react-native";
+import { RefreshControl, StyleSheet, View } from "react-native";
 
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
@@ -8,9 +8,11 @@ import { RemoveSaved } from "@/components/remove-saved";
 import { Skeleton } from "@/components/skeleton";
 import { colors, radius, space } from "@/theme";
 
+import { Gap, listPadding } from "../components/list-gap";
 import { PlaceCard } from "../components/place-card";
-import { shareUrl, type CatalogPlace } from "../model";
-import { useRecordShare, useSaved, useShareCode, useToggleSaved } from "../queries";
+import type { CatalogPlace } from "../model";
+import { useSaved, useToggleSaved } from "../queries";
+import { useSharePlace } from "../share-place";
 import { useT } from "@/lib/i18n/useT";
 
 // ME › SAVED, ITS OWN PAGE (the web's /me/saved, SavedPage, MESITA-5373;
@@ -28,14 +30,8 @@ export function SavedScreen({ nav }: { nav: Nav }) {
   const t = useT();
   const saved = useSaved();
   const toggle = useToggleSaved();
-  const recordShare = useRecordShare();
-  const shareCode = useShareCode();
+  const share = useSharePlace();
   const [drop, setDrop] = useState<CatalogPlace | null>(null);
-
-  const share = async (place: CatalogPlace) => {
-    const done = await Share.share({ message: `${place.name}\n${shareUrl(place, shareCode)}` }).catch(() => null);
-    if (done?.action === Share.sharedAction) recordShare.mutate(place.id);
-  };
 
   let body;
   if (saved.isError && !saved.data) {
@@ -55,6 +51,8 @@ export function SavedScreen({ nav }: { nav: Nav }) {
       <FlashList
         data={saved.data.places}
         keyExtractor={(place) => place.id}
+        contentContainerStyle={listPadding}
+        ItemSeparatorComponent={Gap}
         refreshControl={<RefreshControl refreshing={saved.isRefetching} onRefresh={() => void saved.refetch()} />}
         renderItem={({ item }) => (
           <PlaceCard

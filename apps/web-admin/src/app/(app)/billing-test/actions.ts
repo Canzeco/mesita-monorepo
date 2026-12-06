@@ -30,15 +30,15 @@ type RunProbesResult =
 /**
  * Run health probes.
  *
- * @param providers Explicit provider ids. The page always names them — one
- *   card's id, or every id behind the single Run button.
+ * @param providers One card's id. Left out by the single Run button, so the EF
+ *   runs every probe in its own PROBES registry, not a copy of it held here.
  */
 export async function runApiHealthProbes(
-  providers: string[],
+  providers?: string[],
 ): Promise<RunProbesResult> {
   const r = await efInvoke<{ checkedAt?: string; results?: unknown }>(
     "admin-api-health-check",
-    { providers },
+    providers ? { providers } : {},
   );
 
   if (!r.ok) return { ok: false, error: r.error };

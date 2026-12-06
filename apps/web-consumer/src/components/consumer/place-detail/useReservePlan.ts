@@ -187,9 +187,22 @@ export function useReservePlan(args: {
     return v;
   }, [read]);
 
+  // One check at a time: a second tap while one is out does nothing, and
+  // the button says Checking… until it answers.
+  const [retrying, setRetrying] = useState(false);
+  const retryingRef = useRef(false);
   async function retryPayment() {
+    if (retryingRef.current) return;
+    retryingRef.current = true;
+    setRetrying(true);
     setError(null);
-    const v = await reread();
+    let v: GuestPlanView | null;
+    try {
+      v = await reread();
+    } finally {
+      retryingRef.current = false;
+      setRetrying(false);
+    }
     if (!v) {
       setError(tRef.current(CHECK_FAILED));
       return;
@@ -214,32 +227,37 @@ export function useReservePlan(args: {
     setBusy(true);
     setError(null);
     try {
-      try {
-        storage()?.setItem(
-          draftKey(placeId),
-          encodeDraft({ ...draft, savedAt: Date.now() }),
-        );
-      } catch {
-        // No draft (private mode, quota): Checkout still works.
-      }
-      const back = proReturnUrl(window.location.href);
-      // The browser's Back from Checkout lands on this entry: mark it too.
-      window.history.replaceState(window.history.state, "", back);
-      const res = await startUpgrade(supabase, back);
-      if (res.kind === "redirect") {
-        window.location.assign(res.url);
-        return;
-      }
-      if (res.kind === "error") {
-        setError(res.message);
-        return;
-      }
-      // resumed or already Pro: nothing to pay; read again and go back.
-      await reread();
-      setPro(false);
-    } finally {
-      setBusy(false);
+      storage()?.setItem(
+        draftKey(placeId),
+        encodeDraft({ ...draft, savedAt: Date.now() }),
+      );
+    } catch {
+      // No draft (private mode, quota): Checkout still works.
     }
+    const here = window.location.href;
+    const back = proReturnUrl(here);
+    // The browser's Back from Checkout lands on this entry: mark it too.
+    window.history.replaceState(window.history.state, "", back);
+    const res = await startUpgrade(supabase, back);
+    if (res.kind === "redirect") {
+      // Busy stays on while the browser leaves for Stripe; a Back out of
+      // the back-forward cache turns it off (pageshow above).
+      window.location.assign(res.url);
+      return;
+    }
+    // No Checkout this time: the page is not coming back from Stripe, so
+    // the return marker and the draft go.
+    window.history.replaceState(window.history.state, "", here);
+    clearDraft();
+    if (res.kind === "error") {
+      setError(res.message);
+      setBusy(false);
+      return;
+    }
+    // resumed or already Pro: nothing to pay; read again and go back.
+    await reread();
+    setPro(false);
+    setBusy(false);
   }
 
   function clearDraft() {
@@ -274,6 +292,7 @@ export function useReservePlan(args: {
     upgrade,
     reread,
     retryPayment,
+    retrying,
     clearDraft,
   };
 }

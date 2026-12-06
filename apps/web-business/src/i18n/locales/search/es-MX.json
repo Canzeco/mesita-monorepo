@@ -6,6 +6,7 @@
   "aria": "Busca tu lugar",
   "onMesita": "En Mesita",
   "searching": "Buscando en Mesita y en Google Maps…",
+  "tooShort": "Escribe al menos {{n}} letras.",
   "empty": "Google Maps tampoco conoce ese nombre. Revisa cómo se escribe, o agrega la ciudad.",
   "failed": "La búsqueda no respondió.",
   "mineOwner": "Tú manejas este lugar",

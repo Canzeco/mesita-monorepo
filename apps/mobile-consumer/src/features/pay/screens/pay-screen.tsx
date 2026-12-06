@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
+import { useIsFocused, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,8 +15,11 @@ import { colors, radius, space, text } from "@/theme";
 import { listCredits, readPayCode } from "../api";
 import { pendingLine } from "../open-bill";
 import type { PayDoor } from "../places";
-import { needsGuest } from "../visit";
+import { clockSkew, needsGuest } from "../visit";
 import { PlacesSheet } from "./places-screen";
+
+/** How often Pending Tickets reads the open bill while the Pay tab is in front. */
+const OPEN_BILL_READ_MS = 10_000;
 
 export function PayScreen({
   signedIn,
@@ -52,12 +55,17 @@ export function PayScreen({
   };
   const [addCard, setAddCard] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  // Pending Tickets follows the open bill while the tab is in front
+  // (MESITA-5993): a ticket sent, paid or ended elsewhere shows within a read.
+  const focused = useIsFocused();
   const openBill = useQuery({
     queryKey: ["open-bill"],
     queryFn: ({ signal }) => readPayCode({}, signal),
     enabled: signedIn,
+    refetchInterval: focused ? OPEN_BILL_READ_MS : false,
   });
   const bill = needsGuest(openBill.data?.bill ?? null) ? openBill.data?.bill ?? null : null;
+  const skew = openBill.data ? (clockSkew(openBill.data.serverTime, openBill.data.readAt) ?? 0) : 0;
   useEffect(() => {
     if (!bill) return;
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -68,7 +76,8 @@ export function PayScreen({
     return (
       <View style={styles.signedOut}>
         <Text role="heading">Pay</Text>
-        <Text role="body" tone="muted">{t("pay.home.signInLine")}</Text>
+        {/* The web's signed-out line (sign-in's value line, MESITA-5994). */}
+        <Text role="body" tone="muted">{t("signIn.valueLine")}</Text>
         <Pressable accessibilityRole="button" onPress={onSignIn} style={styles.signIn}>
           <Text role="strong" tone="onInk">Sign in</Text>
         </Pressable>
@@ -87,12 +96,12 @@ export function PayScreen({
         </Pressable>
       </View>
       {bill ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Pending Tickets" onPress={() => onCode(bill.place.id ?? "")} style={styles.pending}>
-          <Text role="strong">Pending Tickets</Text>
-          <Text role="label" numberOfLines={1}>{bill.place.name ?? t("pay.pending.yourBill")}</Text>
-          <Text role="small" tone="muted">{pendingLine(bill, now)}</Text>
-          <Text role="numeric">{moneyLabel((bill.quote ? bill.quote.outsideCents : (bill.billCents ?? 0) + bill.tipCents), bill.currency)}</Text>
-        </Pressable>
+        <PendingTicket
+          place={bill.place.name ?? t("pay.pending.yourBill")}
+          line={pendingLine(bill, now, skew)}
+          amount={moneyLabel(bill.quote ? bill.quote.outsideCents : (bill.billCents ?? 0) + bill.tipCents, bill.currency)}
+          onPress={() => onCode(bill.place.id ?? "")}
+        />
       ) : null}
       <View style={styles.tiles}>
         <Tile label="Buy Credits" line={t("pay.tile.prepay")} mark="%" color={colors.prepay} ink={colors.onPrepay} bubble={colors.paper} bubbleInk={colors.prepay} onPress={() => openList("prepay")} />
@@ -183,6 +192,20 @@ function AddCard({ open, onClose, onFind }: { open: boolean; onClose: () => void
         </View>
       </View>
     </Modal>
+  );
+}
+
+/** The open bill's row (MESITA-4823). A screen reader hears what it shows
+ *  (MESITA-5994): the place, the state and its clock, and the amount. */
+function PendingTicket({ place, line, amount, onPress }: { place: string; line: string; amount: string; onPress: () => void }) {
+  const t = useT();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={t("pay.pending.rowLabel", { place, line, amount })} onPress={onPress} style={styles.pending}>
+      <Text role="strong">Pending Tickets</Text>
+      <Text role="label" numberOfLines={1}>{place}</Text>
+      <Text role="small" tone="muted">{line}</Text>
+      <Text role="numeric">{amount}</Text>
+    </Pressable>
   );
 }
 

@@ -31,6 +31,16 @@ import type { PlaceDetail } from "@/lib/place-detail";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 
+/** Only an `https:` menu is framed; any other scheme falls back to the
+ *  open-in-new-tab link (MESITA-5972). */
+function isHttpsUrl(url: string): boolean {
+  try {
+    return new URL(url).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 type MenuViewerItem = {
   name: string;
   url: string;
@@ -109,10 +119,14 @@ function MenuViewerBody({
 
   const previewUrl =
     menu.kind === "drive" ? (drivePreviewUrl(menu.url) ?? menu.url) : menu.url;
+  const framed = menu.kind !== "image" && menu.kind !== "pdf";
+  // An owner-supplied URL is framed only over https; anything else shows the
+  // open-in-new-tab fallback instead of an iframe.
+  const showFallback = embedFailed || (framed && !isHttpsUrl(previewUrl));
   const kindLabel = menuKindLabel(menu.kind);
   // Image and PDF panes render in-app and support pinch-free zoom controls;
   // Drive stays an embed (Google's own /preview viewer handles paging).
-  const zoomable = menu.kind !== "drive" && !embedFailed;
+  const zoomable = menu.kind !== "drive" && !showFallback;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -120,7 +134,8 @@ function MenuViewerBody({
         <button
           type="button"
           onClick={onBack}
-          className="text-foreground inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+          // 44px, the tap floor (MESITA-6052).
+          className="text-foreground -ml-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
           aria-label="Back"
         >
           <ChevronLeft className="h-5 w-5" strokeWidth={2.25} />
@@ -162,7 +177,7 @@ function MenuViewerBody({
       </header>
 
       <div className="bg-muted/40 relative min-h-0 flex-1 overflow-hidden">
-        {embedFailed ? (
+        {showFallback ? (
           <EmbedFallback url={menu.url} kind={menu.kind} />
         ) : menu.kind === "image" ? (
           <ImagePane
@@ -203,10 +218,12 @@ function MenuViewerBody({
               setEmbedFailed(true);
             }}
             allow="autoplay"
+            sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+            referrerPolicy="no-referrer"
           />
         )}
 
-        {loading && !embedFailed ? (
+        {loading && !showFallback ? (
           <div
             className="absolute inset-0 flex flex-col gap-3 p-5"
             aria-busy="true"
@@ -220,8 +237,15 @@ function MenuViewerBody({
         ) : null}
       </div>
 
+      {/* THE PRICE CAVEAT ON EVERY MENU (MESITA-6052): an image or PDF menu
+          is as old as a Drive one; the zoom row sits under it. */}
       {zoomable ? (
-        <div className="border-border flex shrink-0 items-center justify-center gap-3 border-t px-4 py-2.5">
+        <p className="border-border text-muted-foreground type-body shrink-0 border-t px-4 pt-2.5 leading-snug">
+          {t("place.menu.pricesDiffer")}
+        </p>
+      ) : null}
+      {zoomable ? (
+        <div className="flex shrink-0 items-center justify-center gap-3 px-4 py-2.5">
           <button
             type="button"
             disabled={zoom <= 0.75}

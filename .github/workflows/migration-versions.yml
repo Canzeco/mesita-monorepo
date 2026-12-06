@@ -103,7 +103,8 @@ jobs:
           set -uo pipefail
           problems=0
           gh pr list --state open --base main --limit 500 --json number,headRefOid \
-            --jq '.[] | "\(.number) \(.headRefOid)"' > "$RUNNER_TEMP/prs.txt"
+            --jq '.[] | "\(.number) \(.headRefOid)"' > "$RUNNER_TEMP/prs.txt" \
+            || { echo '::error::gh pr list failed, so no open PR was judged against this main'; exit 1; }
           while read -r pr sha <&3; do
             # refs/pull/<n>/merge is GitHub's merge of the PR into main; its
             # first parent is the main it was made on, so the diff is exactly

@@ -3,6 +3,8 @@ import { Stack } from "expo-router";
 import { headerOptions } from "@/components/header";
 import { useGate, useSignInHref } from "@/features/auth";
 
+export { RouteError as ErrorBoundary } from "@/features/auth";
+
 /** Adding a place is a member's (MESITA-5511, the web's /search/add). */
 export default function Layout() {
   const { member } = useGate();

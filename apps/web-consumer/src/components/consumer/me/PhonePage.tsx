@@ -2,7 +2,8 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Skeleton } from "@/components/shared";
+import { Phone } from "lucide-react";
+import { EmptyState, Skeleton } from "@/components/shared";
 import { MeScreen } from "@/components/consumer/me/MeScreen";
 import { PhoneCard } from "@/components/consumer/me/PhoneCard";
 import { href } from "@/lib/routes/href";
@@ -30,13 +31,25 @@ export function PhonePage() {
   useEffect(() => {
     if (viewer === "anonymous") router.replace(signHref(here));
   }, [viewer, router, here]);
-  const { data: profile } = useConsumerProfile();
+  const t = useT();
+  const { data: profile, error, reload } = useConsumerProfile();
   return (
     <MeScreen title="Phone">
-      <div className="flex flex-col gap-3">
-        {profile ? <PhoneCard profile={profile} /> : <PhoneCardSkeleton />}
-        <PhoneLine />
-      </div>
+      {/* A failed read is the centred empty state with Try again, never a
+          skeleton that waits forever (MESITA-6050). */}
+      {!profile && error ? (
+        <EmptyState
+          icon={Phone}
+          title={t("me.routeError.title")}
+          description={t("me.checkConnection")}
+          action={{ label: "Try again", onClick: reload }}
+        />
+      ) : (
+        <div className="flex flex-col gap-3">
+          {profile ? <PhoneCard profile={profile} /> : <PhoneCardSkeleton />}
+          <PhoneLine />
+        </div>
+      )}
     </MeScreen>
   );
 }

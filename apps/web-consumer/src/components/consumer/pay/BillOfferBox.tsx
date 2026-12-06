@@ -13,13 +13,14 @@ import { apiBuyBillPrepay, apiCancelVoucher, apiGetVoucherPurchase } from "@/lib
 import { apiListCards, isExpired } from "@/lib/api/cards";
 import type { GuestBill } from "@/lib/api/pay-bill";
 import { runBankCheck } from "@/lib/api/tab";
-import { apiListVouchers } from "@/lib/api/wallet";
+import { apiListVouchers, isDefinitiveRefusal, isServerAnswer } from "@/lib/api/wallet";
 import {
   billLeftCents,
   billOfferErrorLine,
   billOfferRequestId,
   billOfferWords,
   boughtWords,
+  buyUntilAnswered,
   CARD_INSTEAD_AFTER_MS,
   errorOfCode,
   firstShow,
@@ -91,6 +92,9 @@ export function useBillOffer(bill: GuestBill | null, refresh: () => Promise<void
   const [startedAt, setStartedAt] = useState(0);
   const [reload, setReload] = useState(0);
   const checked = useRef<string | null>(null);
+  const buying = useRef(false);
+  // How often each request id was sent: card_failed frees the id only on its first try.
+  const sends = useRef(new Map<string, number>());
 
   // A new bill is a new box; a Prepay still running here keeps card pay locked.
   const [forBill, setForBill] = useState(billId);
@@ -234,9 +238,15 @@ export function useBillOffer(bill: GuestBill | null, refresh: () => Promise<void
   }, [phase, placeId, live]);
 
   const buy = async () => {
-    if (!bill || !offer || !card || phase !== "idle") return;
+    // The ref stops a second click in the same frame, before the phase is drawn.
+    if (!bill || !offer || !card || phase !== "idle" || buying.current) return;
+    buying.current = true;
     const client = getSupabase();
     const part = offer.to_bill_cents;
+    // MESITA-5993: a lost answer keeps the attempt's request id; the buy is
+    // sent again under it and its purchase answers. Only a closed purchase
+    // moves to the next attempt (isDefinitiveRefusal, MESITA-5848).
+    const requestId = billOfferRequestId({ billId: bill.id, voucher: offer.voucher, cardId: card, attempt });
     setError(null);
     setNewPrice(null);
     const started = Date.now();
@@ -245,14 +255,29 @@ export function useBillOffer(bill: GuestBill | null, refresh: () => Promise<void
     setPhase("processing");
     missed.current = false;
     try {
-      const r = await apiBuyBillPrepay(client, {
-        placeId,
-        requestId: billOfferRequestId({ billId: bill.id, voucher: offer.voucher, cardId: card, attempt }),
-        cardId: card,
-        voucher: offer.voucher as VoucherKey,
-        priceCents: offer.price_cents,
-        creditCents: offer.price_cents + offer.bonus_cents,
+      const sent = await buyUntilAnswered({
+        send: () => {
+          sends.current.set(requestId, (sends.current.get(requestId) ?? 0) + 1);
+          return apiBuyBillPrepay(client, {
+            placeId,
+            requestId,
+            cardId: card,
+            voucher: offer.voucher as VoucherKey,
+            priceCents: offer.price_cents,
+            creditCents: offer.price_cents + offer.bonus_cents,
+          });
+        },
+        lost: (err) => !(err instanceof EFError) || !isServerAnswer(err.status, err.code),
       });
+      if (sent.end === "lost") {
+        // Not a decline: the purchase may exist. The id stays; card pay
+        // opens, and a Prepay that lands stays as credits ("expired"'s line).
+        setError("expired");
+        setPhase("card");
+        return;
+      }
+      if (sent.end === "refused") return refused(sent.err, requestId);
+      const r = sent.answer;
       openPrepays.set(placeId, { purchaseId: r.purchase_id, startedAt: started, voucher: offer.voucher, partCents: part });
       // An event heard before the id was known: read it now.
       if (missed.current && r.card.status === "processing") {
@@ -272,42 +297,50 @@ export function useBillOffer(bill: GuestBill | null, refresh: () => Promise<void
         const status = await apiGetVoucherPurchase(client, r.purchase_id).catch(() => "processing" as const);
         if (status === "paid" || status === "failed" || status === "expired") await finish(status);
       }
-    } catch (err) {
-      const why = errorOfCode(err instanceof EFError ? err.code : null);
-      if ((why === "place_cap" || why === "welcome_first") && !retried && pickInput) {
-        // The next larger voucher, once, under the same rules (2×, never Big).
-        setRetried(true);
-        const next = retryBillOffer(pickInput, offer.voucher as BillOfferKey);
-        const refused = offer.price_cents;
-        setExclude((was) => [
-          ...was,
-          ...Object.keys(money?.catalog ?? {}).filter((k) => k === offer.voucher || (money?.catalog[k as VoucherKey]?.price_cents ?? 0) <= refused),
-        ]);
-        if (next) {
-          setPhase("idle");
-          return;
-        }
-        setError(why);
-        setPhase("card");
-        return;
-      }
-      if (why === "price_changed") {
-        const cents = err instanceof EFError ? newPriceOf(err.body) : null;
-        setNewPrice(cents !== null ? moneyLabel(cents, currency) : null);
-        setError("price_changed");
+    } finally {
+      buying.current = false;
+    }
+  };
+
+  // The server refused the buy (a 4xx): its line, and the next attempt only
+  // when the purchase under this id is closed.
+  const refused = (err: unknown, requestId: string) => {
+    if (!offer) return;
+    const why = errorOfCode(err instanceof EFError ? err.code : null);
+    if ((why === "place_cap" || why === "welcome_first") && !retried && pickInput) {
+      // The next larger voucher, once, under the same rules (2×, never Big).
+      setRetried(true);
+      const next = retryBillOffer(pickInput, offer.voucher as BillOfferKey);
+      const refusedCents = offer.price_cents;
+      setExclude((was) => [
+        ...was,
+        ...Object.keys(money?.catalog ?? {}).filter((k) => k === offer.voucher || (money?.catalog[k as VoucherKey]?.price_cents ?? 0) <= refusedCents),
+      ]);
+      if (next) {
         setPhase("idle");
-        setReload((n) => n + 1);
         return;
-      }
-      setAttempt((n) => n + 1);
-      if (why === "daily_limit") {
-        const retryAt = err instanceof EFError && typeof err.body?.retry_at === "string" ? err.body.retry_at : null;
-        const reopen = limitReopenLine(retryAt, Date.now(), locale);
-        setLimitLine(t(reopen.key, reopen.values));
       }
       setError(why);
       setPhase("card");
+      return;
     }
+    if (why === "price_changed") {
+      const cents = err instanceof EFError ? newPriceOf(err.body) : null;
+      setNewPrice(cents !== null ? moneyLabel(cents, currency) : null);
+      setError("price_changed");
+      setPhase("idle");
+      setReload((n) => n + 1);
+      return;
+    }
+    const e = err instanceof EFError ? err : null;
+    if (isDefinitiveRefusal(e?.status ?? null, e?.code ?? null, sends.current.get(requestId) === 1)) setAttempt((n) => n + 1);
+    if (why === "daily_limit") {
+      const retryAt = e && typeof e.body?.retry_at === "string" ? e.body.retry_at : null;
+      const reopen = limitReopenLine(retryAt, Date.now(), locale);
+      setLimitLine(t(reopen.key, reopen.values));
+    }
+    setError(why);
+    setPhase("card");
   };
 
   const cardInstead = async () => {

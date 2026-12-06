@@ -555,7 +555,9 @@ export function GiftClaimSheet({ token, onClose, onClaimed }: { token: string | 
   if (error) {
     body = (
       <>
-        <p className="text-sm">{error}</p>
+        <p className="text-sm" role="alert">
+          {error}
+        </p>
         {canRetry ? (
           <button type="button" className={`${PRIMARY} mt-6`} onClick={retry}>
             Try again

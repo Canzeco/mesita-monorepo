@@ -67,7 +67,10 @@ jobs:
           else
             list=$(printf '%s\n' "$COMMIT_MESSAGE" | sed -n 's/^[[:space:]*-]*Agent-tests:[[:space:]]*//p')
           fi
-          { echo "list<<__EOF__"; printf '%s\n' "$list"; echo "__EOF__"; } >>"$GITHUB_OUTPUT"
+          # A random delimiter: a fixed one could be written into the commit
+          # message and end the value early.
+          d="EOF_$(openssl rand -hex 8)"
+          { echo "list<<$d"; printf '%s\n' "$list"; echo "$d"; } >>"$GITHUB_OUTPUT"
           echo "calls: $(printf '%s' "$list" | awk 'NF' | wc -l | tr -d ' ')"
 
       - name: Wait for the deploy, sync, test

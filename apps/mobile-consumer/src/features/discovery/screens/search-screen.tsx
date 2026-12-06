@@ -1,7 +1,7 @@
 import * as Crypto from "expo-crypto";
 import * as Location from "expo-location";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ComponentRef } from "react";
-import { Alert, Platform, Pressable, ScrollView, Share, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -11,6 +11,8 @@ import { Pulse, Skeleton } from "@/components/skeleton";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useGate } from "@/features/auth";
+import type { SignIntent } from "@/generated/shared/lib/anonymous-gate";
+import { useErrorCopy } from "@/lib/error-copy";
 import { colors, radius, searchMapStyle, shadow, text, weight } from "@/theme";
 
 import type { MapAnswer, MapBounds, Suggestion } from "../api";
@@ -19,9 +21,10 @@ import { ResultsPanel, SmallButton } from "../components/results-panel";
 import { AddCard, EmptyAddCard, SearchCard, SearchCardSkeleton } from "../components/search-card";
 import { SearchHeader, type Locate } from "../components/search-header";
 import { chipsFor, type ChipKey } from "../families";
+import { findDevice } from "../device";
 import { useActiveLocation } from "../location-context";
-import { shareUrl, type CatalogPlace, type Point } from "../model";
-import { useMapPlaces, usePlaceSearch, useResolveLocation, useSaved, useShareCode, useToggleSaved } from "../queries";
+import type { CatalogPlace, Point } from "../model";
+import { useMapPlaces, usePlaceSearch, useResolveLocation, useSaved, useToggleSaved } from "../queries";
 import {
   ANCHOR_DROP_KM,
   boundsOf,
@@ -48,6 +51,7 @@ import {
   type Box,
   type Region,
 } from "../search-map";
+import { useSharePlace } from "../share-place";
 import { useT } from "@/lib/i18n/useT";
 
 type Nav = {
@@ -59,7 +63,9 @@ type Nav = {
   onOffers?: (placeId: string) => void;
   /** Add a place, leaning to the map's point. */
   onAdd?: (at: Point | null, q?: string) => void;
-  onSignIn: () => void;
+  /** Asks a guest for an account; a Save passes its intent so the place
+   *  is saved once they sign in, as on Home and Place (MESITA-5991). */
+  onSignIn: (intent?: SignIntent | null) => void;
   /** A Google place opened by its id (MESITA-5400, /place/google/<gid>):
    *  the same Generate sheet a tap on a googleOnly result opens, shown on
    *  mount instead of from the results list. */
@@ -85,11 +91,11 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
   // Adding a new place is paid: Add opens mesita.ai, never an in-app payment (MESITA-5180).
   const saved = useSaved();
   const toggle = useToggleSaved();
-  const shareCode = useShareCode();
+  const share = useSharePlace();
   const insets = useSafeAreaInsets();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   // No Saved (MESITA-4786), Nearby or Popular (MESITA-5199) on the map: All.
-  const shown: ChipKey = mapChip === "saved" || mapChip === "near" ? "all" : mapChip;
+  const shown: ChipKey = mapChip === "near" ? "all" : mapChip;
   const [drop, setDrop] = useState<CatalogPlace | null>(null);
   const [term, setTerm] = useState("");
   const [focused, setFocused] = useState(false);
@@ -102,6 +108,13 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
   const [generate, setGenerate] = useState<GenerateTarget | null>(
     initialGid ? { gid: initialGid, name: "", address: null } : null,
   );
+  // A later /place/google/<gid> link on the mounted screen opens its sheet
+  // too (React's state-from-props step, during render, not an effect).
+  const [linked, setLinked] = useState(initialGid);
+  if (linked !== initialGid) {
+    setLinked(initialGid);
+    if (initialGid) setGenerate({ gid: initialGid, name: "", address: null });
+  }
   const [you, setYou] = useState<Point | null>(null);
   const [locate, setLocate] = useState<Locate>("idle");
   const [mapReady, setMapReady] = useState(false);
@@ -124,7 +137,8 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
   const map = useMapPlaces(loadAt, shown);
   const querying = term.trim().length >= 2;
   const suggestions = usePlaceSearch(term, token, member, loadAt?.point ?? null);
-  const resolve = useResolveLocation();
+  const resolve = useResolveLocation(token);
+  const resolveCopy = useErrorCopy(resolve.error);
 
   // The clear window between the chips and the cards; the sight is its middle.
   const sightY = sight.bottom > sight.top && size.height > 0 ? (sight.top + sight.bottom) / 2 / size.height : 0.5;
@@ -227,17 +241,21 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
     return () => clearTimeout(id);
   }, [location, mapReady, sight.bottom]);
 
-  // The device's own point: the blue dot, and Locate's recentre.
+  // The device's own point: the blue dot, and Locate's recentre. Only Locate
+  // asks for the permission; on open the dot shows when it is already given.
   const findMe = async (recentre: boolean) => {
+    if (!recentre) {
+      const had = await Location.getForegroundPermissionsAsync().catch(() => null);
+      if (!had?.granted) return;
+    }
     setLocate("locating");
     try {
-      const perm = await Location.requestForegroundPermissionsAsync();
-      if (perm.status !== "granted") {
+      if (recentre && !(await Location.requestForegroundPermissionsAsync()).granted) {
         setLocate("blocked");
-        if (recentre) Alert.alert(t("search.locationOffTitle"), t("search.locationOffLine"));
+        Alert.alert(t("search.locationOffTitle"), t("search.locationOffLine"));
         return;
       }
-      const pos = await Location.getCurrentPositionAsync({});
+      const pos = await findDevice();
       const p = { lat: pos.coords.latitude, lng: pos.coords.longitude };
       setYou(p);
       setLocate("located");
@@ -373,6 +391,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
   // Every bar pick anchors the map; a Google-only place opens Generate at once.
   const pickRow = (row: Suggestion) => {
     if (row.kind === "location") {
+      const typed = term;
       setTerm("");
       renew();
       field.current?.blur();
@@ -396,6 +415,8 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
           setRegion(next);
           load(boxOf(next));
         },
+        // Not found: the words come back with the reason under them.
+        onError: () => setTerm(typed),
       });
       return;
     }
@@ -427,7 +448,11 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
     else setGenerate({ gid: row.placeId, name: row.mainText, address: row.secondaryText });
   };
 
-  const searchError = suggestions.isError
+  const searchError = resolve.isError
+    ? resolveCopy.offline
+      ? t("app.error.offline")
+      : resolveCopy.message
+    : suggestions.isError
     ? (suggestions.error as { status?: number } | null)?.status === 502
       ? t(SEARCH_UNAVAILABLE)
       : t(SEARCH_FAILED)
@@ -440,9 +465,9 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
   };
 
   const savedIds = saved.data?.ids ?? [];
-  const onSave =(place: CatalogPlace) => {
+  const onSave = (place: CatalogPlace) => {
     if (!member) {
-      onSignIn();
+      onSignIn({ kind: "save", placeId: place.id });
       return;
     }
     if (savedIds.includes(place.id)) setDrop(place);
@@ -508,6 +533,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
           term={term}
           onTerm={(next) => {
             if (next.trim().length < 2 && term.trim().length >= 2) renew();
+            if (resolve.isError) resolve.reset();
             setTerm(next);
           }}
           field={field}
@@ -526,10 +552,13 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
               searching={suggestions.waiting || suggestions.isFetching}
               error={searchError}
               maxHeight={Math.round(screenHeight * 0.55)}
-              onSignIn={member ? undefined : onSignIn}
+              onSignIn={member ? undefined : () => onSignIn()}
               onPick={pickRow}
               onAction={actRow}
-              onRetry={() => void suggestions.refetch()}
+              onRetry={() => {
+                resolve.reset();
+                void suggestions.refetch();
+              }}
               onClear={() => {
                 setTerm("");
                 renew();
@@ -626,7 +655,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
                     onReserve={() => (onReserve ? onReserve(place.id) : onOpen(place.id))}
                     onPrepay={() => (onOffers ? onOffers(place.id) : onOpen(place.id))}
                     onSave={() => onSave(place)}
-                    onShare={() => void Share.share({ message: `${place.name}\n${shareUrl(place, shareCode)}` })}
+                    onShare={() => void share(place)}
                   />
                 </View>
               ))}

@@ -65,7 +65,7 @@ import {
 // shit", picked A of three mocks, then "firt name and last name"): this
 // replaces MESITA-4052's layout below. No Details box and no heading; the
 // name is no longer printed under the photo (it showed three times). The
-// photo is 88px in a hairline ring with "Change photo" under it, no black
+// photo is 96px in a hairline ring with "Change photo" under it, no black
 // badge. Name is two fields, First name and Last name, each saved as typed
 // (no splitting); both are required because bookings need a last name.
 // Save sits right under the last field, not pinned to the footer band, so
@@ -98,7 +98,7 @@ const FIELD_LABEL = {
 // THE FORM'S BOXES, ONCE (MESITA-2701): each string below is the box the
 // form draws and the box its skeleton pulses.
 
-/** The 88px photo, in a hairline ring. */
+/** The 96px photo, in a hairline ring. */
 const PHOTO_BOX_CLASS = "h-24 w-24 shrink-0 rounded-full";
 
 /** The photo and "Change photo", centred above the fields. */
@@ -137,16 +137,19 @@ export function EditProfileSheet() {
   const { data: profile, error, reload } = useConsumerProfile();
   const t = useT();
 
+  // The failed read keeps the page's title and Back (MESITA-6052).
   if (!profile && error) {
     return (
-      <div className="px-4 pt-4">
-        <p className={cn(ERROR_BOX_CLASS, "rounded-xl text-sm")}>
-          {t("me.profile.loadFailed")}
-        </p>
-        <Button className="mt-3 h-11 w-full" onClick={reload}>
-          Try again
-        </Button>
-      </div>
+      <MeScreen title="Profile">
+        <div className="pt-4">
+          <p className={cn(ERROR_BOX_CLASS, "rounded-xl text-sm")}>
+            {t("me.profile.loadFailed")}
+          </p>
+          <Button className="mt-3 h-11 w-full" onClick={reload}>
+            Try again
+          </Button>
+        </div>
+      </MeScreen>
     );
   }
   if (!profile) return <EditProfileSkeleton />;
@@ -165,8 +168,8 @@ export function EditProfileSheet() {
  *
  * The fixed words are drawn as themselves — the field labels — from the form's own components and constants, so they wrap
  * exactly as the form's do; what the read brings (photo, values) and
- * every control is a block at its box: Save's box in the header, the 64px
- * photo with the camera badge on its corner, the two
+ * every control is a block at its box: Save's box under the fields, the
+ * 96px photo with "Change photo" under it, the two
  * Name field as its own empty control (FIELD_SKELETON_CLASS), Sex's
  * switch with its words hidden, the year select empty.
  * /me/profile/loading.tsx draws this same one.
@@ -217,6 +220,14 @@ function EditProfileForm({ profile }: { profile: ConsumerProfile }) {
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const { pick: onPhotoPicked, uploading: uploadingPhoto, previewUrl } = useAvatarUpload();
+  // An edit clears the last save's error: it spoke of the old value
+  // (MESITA-6052).
+  const edit =
+    <T,>(set: (value: T) => void) =>
+    (value: T) => {
+      setSaveError(null);
+      set(value);
+    };
 
   const displayAvatarUrl = previewUrl ?? profile.avatar_url ?? null;
 
@@ -274,8 +285,7 @@ function EditProfileForm({ profile }: { profile: ConsumerProfile }) {
         </p>
       )}
       <Button
-        type="button"
-        onClick={() => void save()}
+        type="submit"
         disabled={!dirty || saving || uploadingPhoto}
         className={SAVE_BUTTON_CLASS}
       >
@@ -322,7 +332,7 @@ function EditProfileForm({ profile }: { profile: ConsumerProfile }) {
                 size="thumb"
                 alt="Profile photo"
                 fill
-                sizes="88px"
+                sizes="96px"
                 className="object-cover"
                 unoptimized={Boolean(previewUrl)}
               />
@@ -356,19 +366,27 @@ function EditProfileForm({ profile }: { profile: ConsumerProfile }) {
         </button>
       </div>
 
-      <div className={FIELDS_CLASS}>
+      {/* A form, so the keyboard's Enter / Done in a name field saves as
+          Save does (MESITA-6050). */}
+      <form
+        className={FIELDS_CLASS}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!uploadingPhoto) void save();
+        }}
+      >
         <div className={CARD_CLASS}>
           <SheetField
             label={t(FIELD_LABEL.firstName)}
             value={firstName}
-            onChange={setFirstName}
+            onChange={edit(setFirstName)}
             placeholder={t(FIELD_LABEL.firstName)}
             autoComplete="given-name"
           />
           <SheetField
             label={t(FIELD_LABEL.lastName)}
             value={lastName}
-            onChange={setLastName}
+            onChange={edit(setLastName)}
             placeholder={t(FIELD_LABEL.lastName)}
             autoComplete="family-name"
           />
@@ -382,7 +400,7 @@ function EditProfileForm({ profile }: { profile: ConsumerProfile }) {
             <span className={ROW_LABEL_CLASS}>{t(FIELD_LABEL.sex)}</span>
             <select
               value={sex}
-              onChange={(e) => setSex(e.target.value)}
+              onChange={(e) => edit(setSex)(e.target.value)}
               autoComplete="sex"
               data-profile-sex=""
               className={cn(
@@ -413,7 +431,7 @@ function EditProfileForm({ profile }: { profile: ConsumerProfile }) {
               // server refuses a change too.
               disabled={profile.social_lock === "minor"}
               onChange={(e) =>
-                setBirthYear(e.target.value ? Number(e.target.value) : null)
+                edit(setBirthYear)(e.target.value ? Number(e.target.value) : null)
               }
               autoComplete="bday-year"
               className={cn(
@@ -440,7 +458,7 @@ function EditProfileForm({ profile }: { profile: ConsumerProfile }) {
           <PrivacyLevels profile={profile} rowClass={ROW_CLASS} labelClass={ROW_LABEL_CLASS} valueClass={ROW_INPUT_CLASS} />
         </div>
         {saveButton}
-      </div>
+      </form>
     </MeScreen>
   );
 }

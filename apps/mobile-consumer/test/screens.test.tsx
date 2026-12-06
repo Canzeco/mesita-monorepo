@@ -1,4 +1,6 @@
-// Every screen in every state it has. It renders: never its layout or copy.
+// A render smoke test of the screens listed here (Home, Me, Update, sign-in,
+// Search and the shared states): each state renders. Never its layout or copy;
+// money logic is tested at the function level.
 
 import { render } from "@testing-library/react-native";
 import * as Updates from "expo-updates";
@@ -41,21 +43,21 @@ const place = {
 };
 
 const home: HomeState[] = [
-  { kind: "loading" }, { kind: "no-location" }, { kind: "social" }, { kind: "empty" }, { kind: "nothing-saved" }, homeError, { ...homeError, offline: true },
+  { kind: "loading" }, { kind: "no-location" }, { kind: "social" }, { kind: "empty" }, homeError, { ...homeError, offline: true },
   { kind: "places", places: [place] },
   { kind: "places", places: [{ ...place, photo: null, googleOnly: true, googleId: "g1" }] },
   { kind: "places", places: [{ ...place, reservable: true, offers: { sell: ["voucher_1000"] } }] },
 ];
 test.each(home)("Home: $kind", async (state) => {
   const view = await render(
-    <HomeView state={state} location="Roma" chips={homeChips(true)} chip="all" onChip={nothing} lens="nearby" onLens={nothing} listKey="nearby:"
-      isSaved={() => true} onSave={nothing} onShare={nothing} onGenerate={nothing} rank={null} showScores more={false} refreshing={false} onRefresh={nothing} onRetry={nothing} refreshFailed={false} generation={0} onEnd={nothing}
+    <HomeView state={state} location="Roma" chips={homeChips()} chip="all" onChip={nothing} lens="nearby" onLens={nothing} listKey="nearby:"
+      isSaved={() => true} onSave={nothing} onShare={nothing} onGenerate={nothing} rank={null} showScores more={false} loadingMore={false} moreFailed={false} onMore={nothing} refreshing={false} onRefresh={nothing} onRetry={nothing} refreshFailed={false} generation={0} onEnd={nothing}
       onOpenPlace={nothing} onReserve={nothing} onOffers={nothing} onChooseLocation={nothing} onMenu={nothing} onWelcome={nothing} onAdd={nothing} onAddPlace={nothing} />,
   );
   expect(view.toJSON()).not.toBeNull();
 });
 
-const profile = { id: "g", firstName: "Ana", lastName: null, sex: null, birthYear: null, phone: null, phoneVerified: false, isVip: true, instagramHandle: null, instagramProvedAt: null, instagramVipStatus: null, instagramFollowers: null, fullName: null, avatarUrl: null, socialLevel: null, socialLock: null, usePhoto: false, instagramPhotoState: null, locale: null };
+const profile = { id: "g", firstName: "Ana", lastName: null, sex: null, birthYear: null, phone: null, phoneVerified: false, instagramHandle: null, instagramProvedAt: null, instagramVipStatus: null, instagramFollowers: null, fullName: null, avatarUrl: null, socialLevel: null, socialLock: null, usePhoto: false, instagramPhotoState: null, locale: null };
 const me: MeState[] = [
   { kind: "anonymous" }, { kind: "loading" }, error, { ...error, offline: true },
   { kind: "profile", profile, lastUpdated: null }, { kind: "profile", profile, lastUpdated: 1 },

@@ -18,8 +18,6 @@ export function ReservationDetailModalShell({
   children,
 }: {
   children: React.ReactNode;
-  /** Kept for the callers; the header no longer uses it. */
-  placeName?: string | null;
 }) {
   return (
     <div className="bg-card flex min-h-0 flex-1 flex-col">

@@ -2,9 +2,11 @@
 
 // Discovery's jump row (MESITA-4694): the Multiple Places bar (the same shell
 // and numbered chips, from the kit's class strings) over the page's seven
-// sections (How ranking works became FAQs, MESITA-5280). One line that scrolls sideways at every width: seven chips do not
-// fit one line on a narrow pane, and a wrapped bar would be taller than the
-// cards' scroll margin. z-30: the Ranking table's pinned header cell is z-20.
+// cards in render order: Score overlay, Lanes, Timing periods, Feeds, Map,
+// Search bars, Social (How ranking works became FAQs, MESITA-5280). One line
+// that scrolls sideways at every width: seven chips do not fit one line on a
+// narrow pane, and a wrapped bar would be taller than the cards' scroll
+// margin. z-30: the Lanes table's pinned header cell is z-20.
 //
 // A jump REPLACES the hash, so Back leaves the page in one press. The links
 // are real anchors; only a plain left click is taken over.

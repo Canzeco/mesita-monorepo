@@ -8,7 +8,8 @@ import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useKeyboardHeight } from "@/components/use-keyboard-height";
 import { GreenButton, signOut, useMyProfile } from "@/features/auth";
-import { useErrorCopy } from "@/lib/error-copy";
+import { normalizeInstagramHandle } from "@/generated/shared/lib/instagram-handle";
+import { errorCopy } from "@/lib/error-copy";
 import { isOutcomeUnknown } from "@/lib/reconcile";
 import { colors, disabledOpacity, maxFontSizeMultiplier, pressedStyle, radius, type } from "@/theme";
 
@@ -38,7 +39,9 @@ function adultBy(year: string): boolean {
 const STEPS = [
   { title: "me.onboarding.nameTitle", line: "me.onboarding.nameLine" },
   { title: "me.onboarding.aboutTitle", line: "me.onboarding.aboutLine" },
-  { title: "me.onboarding.phoneTitle", line: "me.onboarding.phoneLine" },
+  // The app signs in by phone or Apple: the line says which (PHONE_*_LINE).
+  // A number is added and verified in Me › Phone, never here.
+  { title: "me.onboarding.phoneTitle", line: null },
   // FIND FRIENDS, NOT BE FOUND (Pato, MESITA-5322, the web's: "humans like to observe
   // but don't love to be observed"): the line says what the guest gets.
   { title: "me.onboarding.instagramTitle", line: "me.onboarding.instagramLine" },
@@ -68,7 +71,6 @@ export function OnboardingScreen() {
   const [error, setError] = useState<string | null>(null);
   const { create, finish } = useCreateAccount();
   const busy = create.isPending || finish.isPending;
-  const copy = useErrorCopy(create.error ?? finish.error);
   const lastName = useRef<ComponentRef<typeof TextInput>>(null);
 
   const draft: Draft = { ...draftOf(profile), ...typed };
@@ -77,7 +79,9 @@ export function OnboardingScreen() {
     setError(null);
   };
   const { details, errors } = checkDraft(draft);
-  const handle = instagram.trim().replace(/^@+/, "");
+  // The web's check (MESITA-5985): a username or a profile link, else step 4 says so.
+  const typedHandle = instagram.trim() !== "";
+  const handle = normalizeInstagramHandle(instagram);
   const adult = adultBy(draft.birthYear);
   const choice: InstagramChoice | null = handle ? { handle, show: adult } : null;
 
@@ -110,18 +114,22 @@ export function OnboardingScreen() {
       if (errors?.sex) return t("me.onboarding.pickOne");
       if (errors?.birthYear) return draft.birthYear ? errors.birthYear : t("me.onboarding.pickYear");
     }
+    if (step === COUNT - 1 && typedHandle && !handle) return t("me.onboarding.notAHandle");
     return null;
   }
 
   function failureLine(err: unknown): string {
     if (err instanceof InstagramNotSaved) return `${err.message || t(INSTAGRAM_FAILED)} ${t(INSTAGRAM_LATER)}`;
     if (isOutcomeUnknown(err)) return t("me.onboarding.unconfirmed");
+    // This error's own words, not the render's: the first failure has not reached the hook yet.
+    const copy = errorCopy(err, false);
     return copy.offline ? t("app.error.offline") : copy.message;
   }
 
   function next() {
     if (busy) return;
     if (phase === "a1") {
+      if (typedHandle && !handle) return setError(t("me.onboarding.notAHandle"));
       finish.mutate(choice, { onError: (err) => setError(failureLine(err)) });
       return;
     }
@@ -175,7 +183,7 @@ export function OnboardingScreen() {
             {t(meta.title)}
           </Text>
           <Text tone="onInkSoft" style={styles.line}>
-            {t(step === 2 ? (phone ? PHONE_SIGNED_IN_LINE : PHONE_MISSING_LINE) : meta.line)}
+            {t(meta.line ?? (phone ? PHONE_SIGNED_IN_LINE : PHONE_MISSING_LINE))}
           </Text>
 
           <View style={styles.answers}>

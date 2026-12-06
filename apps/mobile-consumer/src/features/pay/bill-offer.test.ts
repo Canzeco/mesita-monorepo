@@ -3,7 +3,11 @@ import {
   billOfferErrorLine,
   billOfferRequestId,
   billOfferWords,
+  buyAnswerLost,
+  buyUntilAnswered,
+  endPrepay,
   firstShow,
+  openPrepays,
   payLabel,
   pickBillOffer,
   retryBillOffer,
@@ -79,4 +83,79 @@ test("the error lines", () => {
   expect(billOfferErrorLine("expired")).toBe("We couldn't confirm your credit purchase. Pay by card; if it lands, it stays as credits.");
   expect(billOfferErrorLine("credited")).toBe("Your credit purchase went through; credits applied.");
   expect(billOfferErrorLine("bill_expired")).toBe("This bill expired; your waiter will resend it. Your credit purchase is safe.");
+});
+
+// ── Money (MESITA-5993): a lost answer is never a decline, and a Prepay ends once ──
+
+describe("a bill Prepay buy whose answer is lost", () => {
+  const lost = (err: unknown) => buyAnswerLost((err as { status: number | null }).status, (err as { code: string | null }).code);
+  const noWait = () => Promise.resolve();
+
+  test("no answer, a 5xx, an unreadable answer and in_progress are lost; a 4xx is the server's refusal", () => {
+    expect(buyAnswerLost(null, "network")).toBe(true);
+    expect(buyAnswerLost(null, "timeout")).toBe(true);
+    expect(buyAnswerLost(502, "card_failed")).toBe(true);
+    expect(buyAnswerLost(500, "http_500")).toBe(true);
+    expect(buyAnswerLost(409, "in_progress")).toBe(true);
+    expect(buyAnswerLost(402, "card_declined")).toBe(false);
+    expect(buyAnswerLost(409, "place_cap")).toBe(false);
+  });
+
+  test("is sent again under the same request id until its purchase answers", async () => {
+    const ids: string[] = [];
+    const answers = [{ status: null, code: "network" }, { status: 502, code: "stripe_unreachable" }];
+    const end = await buyUntilAnswered({
+      send: async () => {
+        ids.push("req-1");
+        const next = answers.shift();
+        if (next) throw next;
+        return { purchaseId: "p-1" };
+      },
+      lost,
+      sleep: noWait,
+    });
+    expect(end).toEqual({ end: "answer", answer: { purchaseId: "p-1" } });
+    expect(ids).toEqual(["req-1", "req-1", "req-1"]);
+  });
+
+  test("stops at the server's refusal, and gives up as lost (never declined) when every try is lost", async () => {
+    let sent = 0;
+    const refusal = { status: 402, code: "card_declined" };
+    expect(
+      await buyUntilAnswered({
+        send: async () => {
+          sent += 1;
+          throw refusal;
+        },
+        lost,
+        sleep: noWait,
+      }),
+    ).toEqual({ end: "refused", err: refusal });
+    expect(sent).toBe(1);
+    const gone = { status: null, code: "timeout" };
+    expect(await buyUntilAnswered({ send: () => Promise.reject(gone), lost, tries: 3, sleep: noWait })).toEqual({ end: "lost", err: gone });
+  });
+});
+
+describe("a bill Prepay ends once", () => {
+  test("only paid, failed or expired end it, only for the purchase still open", () => {
+    openPrepays.set("place-a", { purchaseId: "p-1", startedAt: 0, voucher: "voucher_200", partCents: 5_000 });
+    expect(endPrepay("place-a", "p-1", "processing")).toBeNull();
+    expect(endPrepay("place-a", "p-1", "unknown")).toBeNull();
+    expect(endPrepay("place-a", "p-old", "paid")).toBeNull();
+    expect(openPrepays.get("place-a")?.purchaseId).toBe("p-1");
+    expect(endPrepay("place-a", "p-1", "paid")?.partCents).toBe(5_000);
+    expect(openPrepays.get("place-a")).toBeNull();
+  });
+
+  test("concurrent: the poll and the read after the card's answer both land paid, and only one finishes it", async () => {
+    openPrepays.set("place-b", { purchaseId: "p-2", startedAt: 0, voucher: "voucher_200", partCents: 7_000 });
+    const finished: number[] = [];
+    const read = (status: string) => Promise.resolve(status).then((s) => {
+      const open = endPrepay("place-b", "p-2", s);
+      if (open) finished.push(open.partCents);
+    });
+    await Promise.all([read("paid"), read("paid")]);
+    expect(finished).toEqual([7_000]);
+  });
 });

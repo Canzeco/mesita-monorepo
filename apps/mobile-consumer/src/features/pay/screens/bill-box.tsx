@@ -15,13 +15,17 @@ import { colors, radius, space, weight } from "@/theme";
 
 import { buyBillPrepay, cancelPrepay, firstSavedCard, readPrepayStatus, trackBillOffer } from "../api";
 import { runBankCheck } from "../bank-check";
+import { buyAttemptClosed } from "../buy-attempt";
 import {
   billLeftCents,
   billOfferErrorLine,
   billOfferRequestId,
   billOfferWords,
+  buyAnswerLost,
+  buyUntilAnswered,
   CARD_INSTEAD_AFTER_MS,
   clockNow,
+  endPrepay,
   errorOfCode,
   firstShow,
   openPrepays,
@@ -29,6 +33,7 @@ import {
   POLL_MS,
   retryBillOffer,
   type BillOfferError,
+  type OpenPrepay,
 } from "../bill-offer";
 import type { GuestBill } from "../visit";
 
@@ -65,6 +70,9 @@ export function useBillOffer({ bill, active, refresh }: { bill: GuestBill | null
   const [partCents, setPartCents] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const checked = useRef<string | null>(null);
+  const buying = useRef(false);
+  // How often each request id was sent: card_failed frees the id only on its first try.
+  const sends = useRef(new Map<string, number>());
 
   // A new bill is a new box.
   const [forBill, setForBill] = useState(billId);
@@ -101,12 +109,13 @@ export function useBillOffer({ bill, active, refresh }: { bill: GuestBill | null
     if (showing && offer && firstShow(billId)) trackBillOffer("pay_bill_offer_shown", { place_id: placeId, voucher: offer.voucher, bill_id: billId });
   }, [showing, offer, billId, placeId]);
 
+  // A Prepay ends once (endPrepay): the poll and the read after the card's
+  // answer can both land, and only the first closes it.
   const finish = useCallback(
-    async (end: "paid" | "failed" | "expired") => {
-      const open = openPrepays.get(placeId);
-      openPrepays.clear(placeId);
+    async (end: "paid" | "failed" | "expired", open: OpenPrepay, credited = false) => {
       if (end === "paid") {
-        if (open) setPartCents(open.partCents);
+        setPartCents(open.partCents);
+        setError(credited ? "credited" : null);
         setPhase("bought");
         await refresh();
         return;
@@ -115,7 +124,14 @@ export function useBillOffer({ bill, active, refresh }: { bill: GuestBill | null
       setError(end === "expired" ? "expired" : "declined");
       setPhase("card");
     },
-    [placeId, refresh],
+    [refresh],
+  );
+  const settle = useCallback(
+    (purchaseId: string, status: string) => {
+      const open = endPrepay(placeId, purchaseId, status);
+      if (open) void finish(status as "paid" | "failed" | "expired", open);
+    },
+    [placeId, finish],
   );
 
   // While a Prepay processes: the clock for "Pay by card instead" and the
@@ -127,39 +143,62 @@ export function useBillOffer({ bill, active, refresh }: { bill: GuestBill | null
       const open = openPrepays.get(placeId);
       if (!open) return;
       void readPrepayStatus(open.purchaseId)
-        .then((status) => {
-          if (status === "paid" || status === "failed" || status === "expired") void finish(status);
-        })
+        .then((status) => settle(open.purchaseId, status))
         .catch(() => undefined);
     }, POLL_MS);
     return () => {
       clearInterval(tick);
       clearInterval(poll);
     };
-  }, [phase, placeId, finish]);
+  }, [phase, placeId, settle]);
 
   // The bill window ended while the Prepay ran: the waiter resends it.
   const billGone = phase === "processing" && !!bill && (bill.state === "expired" || bill.state === "cancelled");
 
   const buy = async () => {
-    if (!bill || !offer || !card || phase !== "idle") return;
+    // The ref stops a second tap in the same frame, before the phase is drawn.
+    if (!bill || !offer || !card || phase !== "idle" || buying.current) return;
+    buying.current = true;
     const part = offer.to_bill_cents;
+    // MESITA-5993: one request id per bill, voucher, card and attempt. A lost
+    // answer keeps it: the buy is sent again under it and its purchase
+    // answers; only a closed purchase moves to the next attempt.
+    const requestId = billOfferRequestId({ billId: bill.id, voucher: offer.voucher, cardId: card, attempt });
     setError(null);
     setNewPrice(null);
     setPhase("processing");
     setNow(clockNow());
     try {
-      const { purchaseId, card: step } = await buyBillPrepay({
-        placeId,
-        requestId: billOfferRequestId({ billId: bill.id, voucher: offer.voucher, cardId: card, attempt }),
-        cardId: card,
-        voucher: offer.voucher,
-        priceCents: offer.price_cents,
-        creditCents: offer.price_cents + offer.bonus_cents,
+      const sent = await buyUntilAnswered({
+        send: () => {
+          sends.current.set(requestId, (sends.current.get(requestId) ?? 0) + 1);
+          return buyBillPrepay({
+            placeId,
+            requestId,
+            cardId: card,
+            voucher: offer.voucher,
+            priceCents: offer.price_cents,
+            creditCents: offer.price_cents + offer.bonus_cents,
+          });
+        },
+        lost: (err) => !(err instanceof EdgeError) || buyAnswerLost(err.status, err.code),
       });
+      if (sent.end === "lost") {
+        // Not a decline: the purchase may exist. The id stays, so a later
+        // buy for this bill reads the same purchase; card pay opens, and a
+        // Prepay that lands stays as credits ("expired"'s line says so).
+        setError("expired");
+        setPhase("card");
+        return;
+      }
+      if (sent.end === "refused") return refused(sent.err, requestId);
+      const { purchaseId, card: step } = sent.answer;
       openPrepays.set(placeId, { purchaseId, startedAt: clockNow(), voucher: offer.voucher, partCents: part });
       if (step.status === "succeeded") {
-        await finish("paid");
+        // MESITA-5993: the card's "succeeded" is not the purchase's "paid":
+        // the purchase says so, or the box stays processing and the poll reads on.
+        const status = await readPrepayStatus(purchaseId).catch(() => "processing" as const);
+        settle(purchaseId, status);
         return;
       }
       if (step.status === "requires_action" && checked.current !== purchaseId) {
@@ -167,44 +206,51 @@ export function useBillOffer({ bill, active, refresh }: { bill: GuestBill | null
         // The bank's check opens inline; the status read goes on after it.
         await runBankCheck(step).catch(() => undefined);
         const status = await readPrepayStatus(purchaseId).catch(() => "processing" as const);
-        if (status === "paid" || status === "failed" || status === "expired") await finish(status);
+        settle(purchaseId, status);
       }
-    } catch (err) {
-      const code = err instanceof EdgeError ? err.code : "declined";
-      const why = errorOfCode(code);
-      if ((why === "place_cap" || why === "welcome_first") && !retried) {
-        // The next larger voucher, once, under the same rules (2×, never Big).
-        const input = money ? { remainderCents: left, sell: money.sell, catalog: money.catalog, welcomeUsed: false, exclude } : null;
-        const next = input ? retryBillOffer(input, offer.voucher) : null;
-        setRetried(true);
-        // As retryBillOffer: the refused voucher and every one no larger are out.
-        const refused = offer.price_cents;
-        setExclude((was) => [...was, ...RETRY_KEYS.filter((k) => k === offer.voucher || (money?.catalog[k]?.price_cents ?? 0) <= refused)]);
-        if (next) {
-          setPhase("idle");
-          return;
-        }
-        setError(why);
-        setPhase("card");
-        return;
-      }
-      if (why === "price_changed") {
-        const cents = err instanceof EdgeError ? priceOf(err.body) : null;
-        setNewPrice(cents !== null ? moneyLabel(cents, currency) : null);
-        setError("price_changed");
+    } finally {
+      buying.current = false;
+    }
+  };
+
+  // The server refused the buy (a 4xx): its line, and the next attempt only
+  // when the purchase under this id is closed (buyAttemptClosed, MESITA-5848).
+  const refused = (err: unknown, requestId: string) => {
+    if (!offer) return;
+    const code = err instanceof EdgeError ? err.code : "declined";
+    const why = errorOfCode(code);
+    if ((why === "place_cap" || why === "welcome_first") && !retried) {
+      // The next larger voucher, once, under the same rules (2×, never Big).
+      const input = money ? { remainderCents: left, sell: money.sell, catalog: money.catalog, welcomeUsed: false, exclude } : null;
+      const next = input ? retryBillOffer(input, offer.voucher) : null;
+      setRetried(true);
+      // As retryBillOffer: the refused voucher and every one no larger are out.
+      const refusedCents = offer.price_cents;
+      setExclude((was) => [...was, ...RETRY_KEYS.filter((k) => k === offer.voucher || (money?.catalog[k]?.price_cents ?? 0) <= refusedCents)]);
+      if (next) {
         setPhase("idle");
-        void context.refetch();
         return;
-      }
-      setAttempt((n) => n + 1);
-      if (why === "daily_limit") {
-        const retryAt = err instanceof EdgeError && typeof err.body.retry_at === "string" ? err.body.retry_at : null;
-        const reopen = limitReopenLine(retryAt, Date.now(), locale);
-        setLimitLine(t(`pay.${reopen.key}`, reopen.values));
       }
       setError(why);
       setPhase("card");
+      return;
     }
+    if (why === "price_changed") {
+      const cents = err instanceof EdgeError ? priceOf(err.body) : null;
+      setNewPrice(cents !== null ? moneyLabel(cents, currency) : null);
+      setError("price_changed");
+      setPhase("idle");
+      void context.refetch();
+      return;
+    }
+    if (buyAttemptClosed(code, sends.current.get(requestId) === 1)) setAttempt((n) => n + 1);
+    if (why === "daily_limit") {
+      const retryAt = err instanceof EdgeError && typeof err.body.retry_at === "string" ? err.body.retry_at : null;
+      const reopen = limitReopenLine(retryAt, Date.now(), locale);
+      setLimitLine(t(`pay.${reopen.key}`, reopen.values));
+    }
+    setError(why);
+    setPhase("card");
   };
 
   const cardInstead = async () => {
@@ -216,8 +262,8 @@ export function useBillOffer({ bill, active, refresh }: { bill: GuestBill | null
     try {
       const result = await cancelPrepay(open.purchaseId);
       if (result === "credited") {
-        setError("credited");
-        await finish("paid");
+        const ended = endPrepay(placeId, open.purchaseId, "paid");
+        if (ended) await finish("paid", ended, true);
         return;
       }
       openPrepays.clear(placeId);
@@ -235,7 +281,8 @@ export function useBillOffer({ bill, active, refresh }: { bill: GuestBill | null
 
   const place = bill?.place.name ?? "this place";
   let box: ReactNode = null;
-  if (!active || !bill) box = null;
+  // A Prepay still processing keeps its box when the bill stops waiting.
+  if (!bill || (!active && phase !== "processing")) box = null;
   else if (phase === "processing") {
     const open = openPrepays.get(placeId);
     const waited = open ? now - open.startedAt : 0;
@@ -261,8 +308,9 @@ export function useBillOffer({ bill, active, refresh }: { bill: GuestBill | null
     );
   } else if (phase === "card" || (phase === "idle" && !offer && error)) {
     box = error ? <Text role="small" tone="danger" testID="bill-offer-line">{line(error, newPrice)}</Text> : null;
-  } else if (phase === "idle" && context.isPending) {
-    // Holds the box's space while the place's offer loads.
+  } else if (phase === "idle" && placeId && context.isLoading) {
+    // Holds the box's space while the place's offer loads; a bill with no
+    // place, or a read that failed, shows no box.
     box = <Skeleton style={styles.skeleton} />;
   } else if (showing && offer) {
     const words = billOfferWords(offer, currency, place);

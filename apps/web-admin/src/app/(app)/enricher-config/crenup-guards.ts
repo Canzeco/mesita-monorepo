@@ -10,7 +10,6 @@ export const MAX_SAVE_IMAGES = 10; // DB CHECK app_config_atlas_save_total_image
 export type CrenupSettings = {
   gatherGoogleImages: number;
   gatherInstagramDepth: number;
-  gatherReviews: number;
   imageVisionEnabled: boolean;
   saveImagesToStorage: boolean;
   saveTotalImages: number;
@@ -125,7 +124,6 @@ export function savePayload(s: CrenupSettings) {
     gatherGoogleImages: s.gatherGoogleImages,
     gatherInstagramDepth: s.gatherInstagramDepth,
     gatherInstagramPosts: s.analyzeInstagramImages,
-    gatherReviews: s.gatherReviews,
     imageVisionEnabled: s.imageVisionEnabled,
     saveImagesToStorage: s.saveImagesToStorage,
     saveTotalImages: s.saveTotalImages,

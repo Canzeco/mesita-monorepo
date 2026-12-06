@@ -50,6 +50,9 @@ const PREPAY_NAME: Record<string, string> = {
   voucher_welcome: "Welcome Bonus",
 };
 
+/** What the header's ✕ does on this step, and what a screen reader calls it. */
+export type CloseAction = { run: () => void; label: string };
+
 export function GuestTabView({
   tab: first,
   place,
@@ -66,8 +69,9 @@ export function GuestTabView({
   /** Back to the bill at this place, everything typed. */
   onPayAgain: (placeId: string) => void;
   onDone: () => void;
-  /** The header's X (MESITA-3880): on Confirm it closes; the bill keeps waiting (MESITA-3908). */
-  registerClose?: (close: (() => void) | null) => void;
+  /** The header's ✕ and its label (MESITA-3880, MESITA-6053): "Cancel this
+   *  bill" while it waits, "Close" otherwise. */
+  registerClose?: (close: CloseAction | null) => void;
   /** The header's ← (MESITA-4618): while the bill waits, back to Bill. */
   registerBack?: (back: (() => boolean) | null) => void;
 }) {
@@ -201,7 +205,7 @@ export function GuestTabView({
   const waiting = signing;
   useEffect(() => {
     if (!registerClose) return;
-    registerClose(waiting ? () => setConfirmCancel(true) : onDone);
+    registerClose(waiting ? { run: () => setConfirmCancel(true), label: "Cancel this bill" } : { run: onDone, label: "Close" });
     return () => registerClose(null);
   }, [registerClose, onDone, waiting]);
 

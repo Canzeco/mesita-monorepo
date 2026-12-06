@@ -7,6 +7,7 @@ import type { TicketStatus } from "@/components/status-box";
 import { catalogStatus, statusFrom, type CatalogTicketStatus } from "@/lib/ticket-status";
 import { giftTicketStatus, visitTicketStatus, voucherTicketStatus } from "@/generated/shared/lib/ticket-catalog";
 import { consumerSchema, type Profile } from "@/features/auth";
+import { cardExpired } from "@/lib/card";
 import { callEdge } from "@/lib/edge";
 import type { AppLanguage } from "@/lib/i18n/language";
 
@@ -177,7 +178,8 @@ export function payMethodOf(value: unknown): PayMethod | null {
   return value === "card" || value === "apple_pay" || value === "google_pay" ? value : null;
 }
 
-/** How many cards a guest may save (the web's MAX_SAVED_CARDS, MESITA-4590). */
+/** How many cards a guest may save (the web's MAX_SAVED_CARDS, MESITA-4590);
+ *  the too_many refusal line reads it as {{max}} (MESITA-5999). */
 export const MAX_SAVED_CARDS = 3;
 
 export function listCards(signal?: AbortSignal): Promise<{ cards: SavedCard[]; testMode: boolean; payMethod: PayMethod | null }> {
@@ -210,7 +212,7 @@ export function listCards(signal?: AbortSignal): Promise<{ cards: SavedCard[]; t
       last4: card.last4,
       exp: card.exp_month && card.exp_year ? `${String(card.exp_month).padStart(2, "0")}/${String(card.exp_year % 100).padStart(2, "0")}` : "",
       inUse: card.in_use,
-      expired: card.exp_month > 0 && card.exp_year > 0 && new Date(card.exp_year, card.exp_month, 0).getTime() < Date.now(),
+      expired: cardExpired(card),
     })),
   }));
 }

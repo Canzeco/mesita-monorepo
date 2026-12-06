@@ -24,6 +24,7 @@ describe("Models page (MESITA-2126)", () => {
   const html = render({
     initialConfig: coerceModelsConfig({ embeddings: { model: "text-embedding-3-small" } }),
     initialEnricher: ENRICHER,
+    initialUpdatedAt: "2026-12-04T10:00:00.000Z",
     loadError: null,
   });
 
@@ -64,17 +65,19 @@ describe("Models page (MESITA-2126)", () => {
     const off = render({
       initialConfig: coerceModelsConfig({ memo: { model: "gpt-4.5-preview" } }),
       initialEnricher: ENRICHER,
+      initialUpdatedAt: "2026-12-04T10:00:00.000Z",
       loadError: null,
     });
     expect(off).toContain("gpt-4.5-preview (current, not in list)");
   });
 
   it("shows unavailable, never a default, when the load failed", () => {
-    const failed = render({ initialConfig: null, initialEnricher: null, loadError: "EF down" });
+    const failed = render({ initialConfig: null, initialEnricher: null, initialUpdatedAt: null, loadError: "EF down" });
     expect(failed).toContain("EF down");
     expect(failed).toContain("unavailable");
-    expect(failed).not.toContain("gpt-4o");
+    expect(failed).not.toContain("gpt-6-luna");
     expect(failed).not.toContain("text-embedding");
+    expect(failed).not.toContain("<select");
     expect(radiosIn(failed)).toBe(0);
   });
 });

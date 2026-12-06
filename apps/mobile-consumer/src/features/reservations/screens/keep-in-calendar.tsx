@@ -20,6 +20,9 @@ export function KeepInCalendar() {
   const query = useQuery({ queryKey: CALENDARS_KEY, queryFn: ({ signal }) => loadCalendars({}, signal) });
   const [added, setAdded] = useState<Kind | null>(null);
   const [pending, setPending] = useState<Kind | null>(null);
+  // WHAT WENT WRONG, SAID (MESITA-5994): a turn-on the server refused, or a
+  // calendar app that would not open, is a danger line, never silence.
+  const [failure, setFailure] = useState<string | null>(null);
   const { refetch } = query;
 
   // Back from the calendar app: ask again, so a calendar that just read its
@@ -39,11 +42,34 @@ export function KeepInCalendar() {
 
   const turnOn = (kind: Kind) => {
     setPending(kind);
+    setFailure(null);
     void loadCalendars({ calendar: kind, on: true })
       .then((next) => queryClient.setQueryData(CALENDARS_KEY, next))
-      .catch(() => undefined)
+      .catch(() => setFailure(t("bookings.calendar.changeFailed")))
       .finally(() => setPending(null));
   };
+
+  // Added only once the calendar app really opened its link.
+  const subscribe = async (kind: Kind, app: string, url: string) => {
+    setFailure(null);
+    try {
+      await Linking.openURL(subscribeUrl(kind, url));
+      setAdded(kind);
+    } catch {
+      setFailure(t("bookings.calendar.openFailed", { app }));
+    }
+  };
+
+  // A failed first read only: a failed re-read keeps what is on screen.
+  if (query.isError && !query.data) {
+    return (
+      <View style={styles.box} testID="keep-in-calendar">
+        <Text role="heading">{t("bookings.calendar.keepTitle")}</Text>
+        <Text role="small" tone="danger" accessibilityRole="alert">{t("bookings.calendar.loadFailedTitle")}</Text>
+        <Button label="Try again" kind="secondary" busy={query.isFetching} disabled={query.isFetching} onPress={() => void refetch()} />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.box} testID="keep-in-calendar">
@@ -79,14 +105,14 @@ export function KeepInCalendar() {
                 onPress={() => {
                   if (!feed?.url) return;
                   if (off) return turnOn(row.kind);
-                  setAdded(row.kind);
-                  void Linking.openURL(subscribeUrl(row.kind, feed.url));
+                  void subscribe(row.kind, row.app, feed.url);
                 }}
               />
             );
           })}
         </>
       )}
+      {failure ? <Text role="small" tone="danger" accessibilityRole="alert">{failure}</Text> : null}
     </View>
   );
 }

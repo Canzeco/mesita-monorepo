@@ -1,6 +1,6 @@
 import { INPUT_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
-import { normalizeInstagramHandle } from "@/lib/instagram-handle";
+import { normalizeInstagramHandle } from "@mesita/place-profile/lib/instagram-handle";
 import { useT } from "@/i18n/useT";
 
 /** The Instagram username field (MESITA-4858), onboarding's and Me's.

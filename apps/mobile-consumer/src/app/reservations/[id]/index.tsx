@@ -2,6 +2,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { ReservationScreen } from "@/features/reservations/screens/reservation-screen";
 
+export { RouteError as ErrorBoundary } from "@/features/auth";
+
 export default function Route() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();

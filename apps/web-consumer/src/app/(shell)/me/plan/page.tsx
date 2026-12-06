@@ -1,7 +1,8 @@
 import { PlanFromProfile } from "./PlanFromProfile";
 
-// /me/plan — the plan you are on, Free or Pro (MESITA-2134, MESITA-2553).
-// It reads the profile the shell already holds (MESITA-3014).
+// /me/plan — the plan you are on, Free or Mesita One (MESITA-2134,
+// MESITA-5167). PlanModal reads its own server answer, consumer-plan-get
+// (MESITA-3870), not the profile.
 export const dynamic = "force-dynamic";
 
 export default function Page() {

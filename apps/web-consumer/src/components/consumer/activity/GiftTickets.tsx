@@ -291,7 +291,7 @@ export function GiftTickets({
       <EmptyState
         icon={Gift}
         title={t("tickets.empty.gifts")}
-        action={{ label: "Send Gift", href: href("meGift") }}
+        action={{ label: "Send Gift", href: href("walletSend") }}
       />
     );
   }

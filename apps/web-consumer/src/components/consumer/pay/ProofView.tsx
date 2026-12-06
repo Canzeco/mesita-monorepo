@@ -21,11 +21,13 @@ import { isGone, isOpen, networkFailure, QUIET_BUTTON_CLASS } from "./pay-common
 // on Seen, while hidden or after 15 minutes, and reads once on becoming
 // visible again; "Paid" swaps to "Seen · HH:mm" in a polite live region. Two
 // failed reads grey the line with "Reconnecting"; a 403/404 stops polling
-// with "This payment isn't on your account". A paid return from Stripe
-// reads "Confirming…" for 30 s, then "Still confirming" with Refresh;
-// "Payment didn't go through" only when the server says expired or failed.
+// with "This payment isn't on your account". A payment still open (a bill
+// paid outside Mesita, waiting for the place to confirm it; no Stripe part
+// since MESITA-4708) reads "Confirming…" for 30 s, then "Still confirming"
+// with Refresh and a line that waits on the place (MESITA-6053); "Payment
+// didn't go through" only when the server says expired or failed.
 
-/** How long a paid return reads "Confirming…" before "Still confirming". */
+/** How long an open payment reads "Confirming…" before "Still confirming". */
 const CONFIRM_PATIENCE_MS = 30_000;
 /** The proof re-reads the payment this often while visible (MESITA-3459). */
 const POLL_MS = 5_000;
@@ -47,7 +49,7 @@ export function ProofView({
   const partly = proof.status === "partly_refunded";
   // Still open (a bill paid outside, waiting for the waiter): no proof yet.
   const open = proof.status === "open" || proof.status === "opening";
-  // Closed with no money: Stripe expired it, or refused it.
+  // Closed with no money: it expired, or was refused.
   const closed = proof.status === "expired" || proof.status === "failed";
   const review = proof.status === "needs_review";
   const seen = proof.proof_seen_at;
@@ -57,7 +59,7 @@ export function ProofView({
   const [failures, setFailures] = useState(0);
   const reconnecting = failures >= 2;
   const watch = !gone && ((!seen && !refunded && !closed && !review) || open);
-  // A paid return reads "Confirming…" for 30 s, then "Still confirming".
+  // An open payment reads "Confirming…" for 30 s, then "Still confirming".
   const [slow, setSlow] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const m = (cents: number) => money(cents, proof.currency);
@@ -175,7 +177,7 @@ export function ProofView({
           slow ? (
             <>
               <p className="text-sm font-semibold" role="status">{tr("pay.proof.stillConfirming")}</p>
-              <p className="text-muted-foreground mt-1 text-sm">{tr("pay.proof.stripeSlow")}</p>
+              <p className="text-muted-foreground mt-1 text-sm">{tr("pay.proof.placeSlow")}</p>
             </>
           ) : (
             <p className="text-sm font-semibold" role="status">Confirming…</p>

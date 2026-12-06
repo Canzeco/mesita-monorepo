@@ -1,6 +1,7 @@
 // The release workflow's step. Before store release 1 it holds: it publishes
-// nothing and leaves MOBILE_MIN_CONTRACT unset. After it, the fast order is
-// planRelease's, and a refusal exits 1 so the minimum is not raised.
+// nothing and leaves MOBILE_MIN_CONTRACT unset. After it, planRelease decides,
+// and it is handed no install count (nothing reads one from Expo yet), so it
+// refuses and exits 1: the slow order applies and the minimum is not raised.
 
 import { readFileSync } from "node:fs";
 
@@ -15,10 +16,5 @@ const decision = planRelease({
   total: null,
 });
 
-if (decision.action === "raise") {
-  console.error("The raise is refused until the install count is read from Expo. The slow order applies.");
-  process.exit(1);
-}
-
 console.log(decision.reason);
-process.exit(decision.action === "refuse" ? 1 : 0);
+process.exit(decision.action === "hold" ? 0 : 1);

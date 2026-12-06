@@ -4,11 +4,19 @@ import { join } from "node:path";
 const ROOT = join(__dirname, "..");
 const { build } = JSON.parse(readFileSync(join(ROOT, "eas.json"), "utf8"));
 
-test.each(["step-end", "screens", "deliver"])("%s runs with the preview profile's own env", (name) => {
+// step-end and screens test the simulator builds; deliver publishes to the
+// preview channel, which TestFlight phones read.
+test.each([
+  ["step-end", "simulator"],
+  ["screens", "simulator"],
+  ["deliver", "preview"],
+])("%s runs with the %s profile's own env", (name, profile) => {
   const text = readFileSync(join(ROOT, `.eas/workflows/${name}.yml`), "utf8");
-  for (const [key, value] of Object.entries(build.preview.env)) expect(text).toContain(`      ${key}: "${value}"\n`);
+  const env: Record<string, string> = build[profile].env;
+  for (const [key, value] of Object.entries(env)) expect(text).toContain(`      ${key}: "${value}"\n`);
+  if (!("EXPO_PUBLIC_PAIR_STATES" in env)) expect(text).not.toContain("EXPO_PUBLIC_PAIR_STATES");
 });
 
-test("the two profiles a preview build comes from share one env", () => {
-  expect(build.simulator.env).toEqual(build.preview.env);
+test("a simulator build is the preview build plus the pair-state constant", () => {
+  expect(build.simulator.env).toEqual({ ...build.preview.env, EXPO_PUBLIC_PAIR_STATES: "1" });
 });

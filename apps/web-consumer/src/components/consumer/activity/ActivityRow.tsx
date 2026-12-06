@@ -222,12 +222,17 @@ export function ActivityRow({ t }: { t: ActivityItem }) {
         <PushLink
           href={t.href}
           className={cn(cls, "hover:bg-muted/40 active:bg-muted/60 transition")}
+          // What the row shows, said once and in order: its label ("Next
+          // up"), what it is, the name it leads with, its status, the
+          // amount, the facts line and how long ago.
           aria-label={[
+            t.label,
             t.kind && KIND_WORD[t.kind],
-            scoped ? line : t.place,
+            name,
             t.status.label,
             t.money ? amount : t.big,
-            t.line,
+            line,
+            t.when && !t.plain ? timeAgo(t.when) : "",
           ]
             .filter(Boolean)
             .join(", ")}

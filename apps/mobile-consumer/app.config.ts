@@ -18,10 +18,28 @@ const variant = VARIANTS[name as keyof typeof VARIANTS];
 // Public Google Maps keys (MESITA-4944). One key serves both platforms: Expo's
 // EXPO_PUBLIC_GMP_KEY, Google Cloud's EXPO_GMP_KEY (MESITA-5415); a
 // per-platform key, if one is ever set, wins. Without any the map is blank.
-const gmpKey = process.env.EXPO_PUBLIC_GMP_KEY;
+const gmpKey = process.env.EXPO_PUBLIC_GMP_KEY?.trim();
+const iosMapsKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_IOS_KEY?.trim() || gmpKey;
+const androidMapsKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY?.trim() || gmpKey;
+
+// A preview (TestFlight, internal, simulator) or store build on EAS stops on a
+// missing key instead of shipping a blank map or an app that reports nothing.
+// The keys live in the EAS environment of the profile (eas.json
+// `environment`); a local run, an export and an update never stop here.
+if (process.env.EAS_BUILD === "true" && name !== "development") {
+  const missing = [
+    !iosMapsKey && "EXPO_PUBLIC_GMP_KEY (or EXPO_PUBLIC_GOOGLE_MAPS_IOS_KEY)",
+    !androidMapsKey && "EXPO_PUBLIC_GMP_KEY (or EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY)",
+    name === "production" && !process.env.EXPO_PUBLIC_SENTRY_DSN?.trim() && "EXPO_PUBLIC_SENTRY_DSN",
+  ].filter(Boolean);
+  if (missing.length) {
+    throw new Error(`The ${name} build needs ${[...new Set(missing)].join(", ")} in its EAS environment.`);
+  }
+}
+
 const mapsKeys = {
-  iosGoogleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_IOS_KEY || gmpKey || "unset",
-  androidGoogleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY || gmpKey || "unset",
+  iosGoogleMapsApiKey: iosMapsKey || "unset",
+  androidGoogleMapsApiKey: androidMapsKey || "unset",
 };
 
 // Apple Pay's merchant id (MESITA-5842), the same name src/lib/env.ts reads.

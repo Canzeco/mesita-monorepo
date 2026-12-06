@@ -1,4 +1,4 @@
-// One review source reloaded by one click (business-place-reviews-reload,
+// One review source reloaded by one click (admin-place-reviews-reload,
 // MESITA-2189; moved out of its index.ts, MESITA-5448).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";

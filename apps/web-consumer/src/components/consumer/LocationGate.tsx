@@ -72,6 +72,7 @@ export function LocationGate() {
   const here = needsLocation(usePathname() ?? "");
   const asking = here && answered && !hasPoint;
   const wasAsking = useRef(false);
+  const openButton = useRef<HTMLButtonElement>(null);
   const hasPointRef = useRef(hasPoint);
   useEffect(() => {
     hasPointRef.current = hasPoint;
@@ -94,6 +95,13 @@ export function LocationGate() {
     }
   }, [asking, hasPoint, supabase]);
 
+  // THE ASK TAKES FOCUS, NOT THE PAGE (MESITA-6052): it is a region, not a
+  // modal, because the tab bar stays reachable under it; focus lands on its
+  // one button when it appears, so a keyboard or screen reader starts there.
+  useEffect(() => {
+    if (asking) openButton.current?.focus();
+  }, [asking]);
+
   // A fix that lands mid-pin must not take the map away: the pin step stays
   // until the guest saves it or goes back.
   const pinning = here && open && picker !== null;
@@ -107,8 +115,7 @@ export function LocationGate() {
   return (
     <div
       className={cn("bg-background absolute inset-0 flex flex-col items-center justify-center p-6", Z_LOCATION_GATE)}
-      role="dialog"
-      aria-modal="true"
+      role="region"
       aria-label="Choose location"
       data-location-gate
     >
@@ -116,6 +123,7 @@ export function LocationGate() {
           location button, and then you click the button and you open a modal
           for the locations. Not all in one run"). */}
       <button
+        ref={openButton}
         type="button"
         onClick={() => setOpen(true)}
         className={cn(PRIMARY_BUTTON_CLASS, "max-w-xs")}

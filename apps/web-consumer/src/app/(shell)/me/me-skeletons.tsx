@@ -40,7 +40,7 @@ export const IDENTITY_BAR_BODY_CLASS =
  *  placeholders must be similar to the page you are loading, like the
  *  sizes"). */
 export function IdentityCardSkeleton() {
-  // The header (MESITA-4774): the 72px photo in its ring, then the 40px
+  // The header (MESITA-4774): the 72px photo in its ring, then the 48px
   // pills: the name with its Class, and Instagram.
   return (
     <div aria-hidden className="flex w-full min-w-0 flex-col items-center gap-3">
@@ -52,7 +52,7 @@ export function IdentityCardSkeleton() {
           words as a bone, so the second one never pushes the tiles down. */}
       <span className="flex w-full flex-col gap-2">
         {["w-28", "w-32"].map((w) => (
-          <span key={w} className="border-border bg-card flex h-10 w-full items-center justify-center rounded-full border px-4">
+          <span key={w} className="border-border bg-card flex h-12 w-full items-center justify-center rounded-full border px-4">
             <Skeleton className={`h-3.5 ${w} rounded-full`} />
           </span>
         ))}

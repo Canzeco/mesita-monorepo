@@ -31,8 +31,8 @@ import { useT } from "@/i18n/useT";
 // loading, like the sizes"). TEN CELLS, AND THAT IS THE WHOLE PAGE.
 // route-structure T8 pins them.
 //
-// EVERY CELL IS A ROUTE (Pato, MESITA-1789), or Soon and opens nothing
-// (Plan, MESITA-3855). Sheets over this hub stacked history as overlays.
+// EVERY CELL IS A ROUTE (Pato, MESITA-1789); none waits as Soon. Sheets
+// over this hub stacked history as overlays.
 // DestTiles Link to /me/<box>.
 //
 // THERE IS NO PASSPORT (Pato, MESITA-2043: "we don't have passports");
@@ -150,7 +150,6 @@ export function ProfileClient() {
           title={cell.title}
           summary={cell.summary}
           href={cell.href}
-          soon={cell.soon}
           state={states[cell.href]}
         />
       )}

@@ -6,6 +6,7 @@
   "aria": "Your place's name",
   "onMesita": "On Mesita",
   "searching": "Looking on Mesita and Google Maps…",
+  "tooShort": "Type at least {{n}} letters.",
   "empty": "Google Maps doesn't know that name either. Check the spelling, or add the city.",
   "failed": "The search didn't answer.",
   "mineOwner": "You run this place",

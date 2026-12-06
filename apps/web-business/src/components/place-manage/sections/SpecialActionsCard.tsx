@@ -2,15 +2,16 @@
 
 // Special actions (Pato, MESITA-3159: "Enrich, Update Google, Update
 // Reviews, Enable, Disable… edit is too vague"). The five writes Mesita
-// staff run on one place, one row each, one button each:
+// staff run on one place, one row each, one button each; Update Google and
+// Update Reviews read Fast Update and Deep Update on screen:
 //
 //   Enrich          the whole Enricher run (business-place-enrich)
-//   Update Google   Google's factuals, never the photos, pins kept
+//   Fast Update     Google's factuals, never the photos, pins kept
 //                   (business-place-google-update); also runs by itself
 //                   every N views (admin › Uprich)
-//   Update Reviews  the Reviews Sync: Google stars, the Apify review list,
+//   Deep Update     the Reviews Sync: Google stars, the Apify review list,
 //                   Instagram and Facebook followers
-//                   (business-place-reviews-reload, source "sync"); also
+//                   (admin-place-reviews-reload, source "sync"); also
 //                   every N views, far less often
 //   Enable/Disable  guest visibility, places.state (business-place-listed-set);
 //                   Disable is confirmed

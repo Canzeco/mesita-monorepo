@@ -26,25 +26,31 @@ import {
   type ModelsConfig,
 } from "./types";
 
-export async function getModelsConfig(): Promise<ActionResult<{ data: ModelsConfig }>> {
-  const r = await efInvoke<{ config: unknown }>(
+// Every read answers the row's `updatedAt` and every save sends it back as
+// `expectedUpdatedAt`: the server refuses a save without it, or with one
+// someone saved past, with 409 "reload" and writes nothing (MESITA-5979).
+type Stamped<T> = ActionResult<{ data: T; updatedAt: string | null }>;
+
+export async function getModelsConfig(): Promise<Stamped<ModelsConfig>> {
+  const r = await efInvoke<{ config: unknown; updatedAt?: string | null }>(
     "admin-config-get",
     { section: "models" },
   );
   if (!r.ok) return { ok: false, error: r.error };
   // The EF returns { config: blob | null }; coerce merges null/partial → defaults.
-  return { ok: true, data: coerceModelsConfig(r.data.config) };
+  return { ok: true, data: coerceModelsConfig(r.data.config), updatedAt: r.data.updatedAt ?? null };
 }
 
 export async function updateModelsConfig(
   config: ModelsConfig,
-): Promise<ActionResult<{ data: ModelsConfig }>> {
-  const r = await efInvoke<{ config: unknown }>(
+  expectedUpdatedAt: string | null,
+): Promise<Stamped<ModelsConfig>> {
+  const r = await efInvoke<{ config: unknown; updatedAt?: string | null }>(
     "admin-config-update",
-    { section: "models", config },
+    { section: "models", config, expectedUpdatedAt },
   );
   if (!r.ok) return { ok: false, error: r.error };
-  return { ok: true, data: coerceModelsConfig(r.data.config) };
+  return { ok: true, data: coerceModelsConfig(r.data.config), updatedAt: r.data.updatedAt ?? null };
 }
 
 type AtlasModelFields = {
@@ -58,19 +64,18 @@ function toSettings(d: AtlasModelFields): EnricherModelSettings {
 }
 
 /** The Enricher's web-search preset — enrichment_config. */
-export async function getEnricherModelSettings(): Promise<
-  ActionResult<{ data: EnricherModelSettings }>
-> {
-  const r = await efInvoke<AtlasModelFields>("admin-config-get", {});
+export async function getEnricherModelSettings(): Promise<Stamped<EnricherModelSettings>> {
+  const r = await efInvoke<AtlasModelFields & { updatedAt?: string | null }>("admin-config-get", {});
   if (!r.ok) return { ok: false, error: r.error };
-  return { ok: true, data: toSettings(r.data) };
+  return { ok: true, data: toSettings(r.data), updatedAt: r.data.updatedAt ?? null };
 }
 
 /** PATCH only the fields that changed; returns the stored settings. */
 export async function updateEnricherModelSettings(
   patch: Partial<EnricherModelSettings>,
-): Promise<ActionResult<{ data: EnricherModelSettings }>> {
-  const r = await updateAtlasConfig(patch);
+  expectedUpdatedAt: string | null,
+): Promise<Stamped<EnricherModelSettings>> {
+  const r = await updateAtlasConfig(patch, expectedUpdatedAt);
   if (!r.ok) return { ok: false, error: r.error };
-  return { ok: true, data: toSettings(r.data) };
+  return { ok: true, data: toSettings(r.data), updatedAt: r.data.updatedAt ?? null };
 }

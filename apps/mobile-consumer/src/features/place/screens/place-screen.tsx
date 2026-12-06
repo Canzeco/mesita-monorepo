@@ -3,7 +3,7 @@ import { usePlaceT } from "@/lib/i18n/place-catalog";
 import { useT } from "@/lib/i18n/useT";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { Linking, Modal, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
+import { Modal, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ErrorState } from "@/components/error-state";
@@ -20,6 +20,7 @@ import { toAmPm } from "@/generated/shared/lib/place-time";
 import { DEFAULT_CURRENCY, moneyLabel } from "@/generated/shared/lib/money";
 import { rowOfferSlides } from "@/generated/shared/lib/offers";
 import { reserveTimes } from "@/generated/shared/lib/reserve-times";
+import { openExternal } from "@/lib/open-external";
 
 import { getPlaceDetail } from "../api";
 import { useRecordView } from "../queries";
@@ -97,7 +98,7 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
   const share = () => void Share.share({ message: `${place.name}\nhttps://mesita.ai/place/${place.id}` });
   const maps = () => {
     if (place.lat == null || place.lng == null) return;
-    void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`);
+    void openExternal(`https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`);
   };
 
   return (
@@ -144,7 +145,8 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
           </View>
           <View style={styles.actions}>
             <Black label={saved ? "Saved" : "Save"} icon={saved ? "heart-filled" : "heart"} onPress={() => (saved ? setDrop(true) : onSave())} />
-            <Black label="Maps" icon="map-pin" onPress={maps} />
+            {/* No point, no Maps (MESITA-5994): the tile never does nothing. */}
+            {place.lat != null && place.lng != null ? <Black label="Maps" icon="map-pin" onPress={maps} /> : null}
             <Black label="Contact" icon="phone" onPress={onContact} />
             <Black label="Share" icon="share-2" onPress={share} />
           </View>
@@ -288,7 +290,10 @@ function OffSheet({ kind, onClose }: { kind: "reserve" | "offers" | null; onClos
   const copy = kind ? OFF_COPY[kind] : null;
   return (
     <Modal visible={kind !== null} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.sheetScrim} onPress={onClose}>
+      {/* THE SCRIM BEHIND THE CARD (MESITA-5994): a tap outside closes; a
+          tap on the card is the card's, never Close. */}
+      <View style={styles.sheetScrim}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close" style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={styles.sheetCard}>
           <Text role="heading">{copy?.title}</Text>
           <Text role="small" tone="muted">{copy ? pt(copy.body) : null}</Text>
@@ -296,7 +301,7 @@ function OffSheet({ kind, onClose }: { kind: "reserve" | "offers" | null; onClos
             <Text role="strong" tone="onInk">Close</Text>
           </Pressable>
         </View>
-      </Pressable>
+      </View>
     </Modal>
   );
 }
@@ -306,14 +311,17 @@ function OffSheet({ kind, onClose }: { kind: "reserve" | "offers" | null; onClos
 function MoreSheet({ open, onClose, onReport }: { open: boolean; onClose: () => void; onReport: () => void }) {
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.sheetScrim} onPress={onClose}>
+      {/* THE SCRIM BEHIND THE CARD (MESITA-5994): a tap outside closes; a
+          tap on the card is the card's, never Close. */}
+      <View style={styles.sheetScrim}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close" style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={styles.sheetCard}>
           <Pressable accessibilityRole="button" onPress={onReport} style={styles.sheetRow}>
             <Icon name="flag" size={18} color={colors.ink} />
             <Text role="body">Report</Text>
           </Pressable>
         </View>
-      </Pressable>
+      </View>
     </Modal>
   );
 }
@@ -357,7 +365,6 @@ function Third({
   tone,
   lead,
   value,
-  wraps = false,
 }: {
   icon: "calendar-check" | "tag";
   word: string;
@@ -367,7 +374,6 @@ function Third({
   tone: "onInk" | "onInkSoft" | "ink" | "onPay" | "onPrepay";
   lead?: string;
   value: string;
-  wraps?: boolean;
 }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.third, pressed && pressedStyle]}>
@@ -377,13 +383,7 @@ function Third({
       </View>
       <View style={[styles.chip, styles.halfChip, chip]}>
         {lead ? <Text role="meta" tone={tone} numberOfLines={1} style={styles.lead}>{lead}</Text> : null}
-        <Text
-          role="button"
-          tone={tone}
-          numberOfLines={wraps ? 2 : 1}
-          adjustsFontSizeToFit={!wraps}
-          style={[styles.value, wraps && styles.wraps]}
-        >
+        <Text role="button" tone={tone} numberOfLines={1} adjustsFontSizeToFit style={styles.value}>
           {value}
         </Text>
       </View>
@@ -442,7 +442,6 @@ const styles = StyleSheet.create({
   offChip: { backgroundColor: colors.onPhotoFill },
   lead: { flexShrink: 1, textTransform: "uppercase" },
   value: { flexShrink: 0, fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
-  wraps: { flexShrink: 1, textAlign: "center" },
   // Pinned on scroll, the band scrolling away above it (MESITA-5111).
   tabs: { flexDirection: "row", backgroundColor: colors.paper, borderBottomWidth: 1, borderColor: colors.border },
   tab: { flex: 1, alignItems: "center", paddingVertical: space.md },

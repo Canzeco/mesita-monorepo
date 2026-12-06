@@ -54,8 +54,10 @@ function ToastCard({ t }: { t: Toast }) {
         : "text-foreground";
   return (
     <div
-      role="status"
-      aria-live="polite"
+      // An error interrupts (MESITA-6058): said at once, not after what
+      // the reader is saying now; the rest wait their turn.
+      role={t.tone === "error" ? "alert" : "status"}
+      aria-live={t.tone === "error" ? "assertive" : "polite"}
       aria-atomic="true"
       className={cn(
         "animate-in slide-in-from-top-2 fade-in bg-card/95 shadow-elev pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border px-4 py-2.5 text-sm backdrop-blur duration-200",
@@ -82,7 +84,9 @@ function ToastCard({ t }: { t: Toast }) {
         type="button"
         aria-label="Dismiss"
         onClick={() => toast.dismiss(t.id)}
-        className="text-muted-foreground hover:bg-muted -mr-1 shrink-0 rounded-full p-1"
+        // A 44px target (MESITA-6058) around the small cross; the negative
+        // margins keep the toast its old size.
+        className="text-muted-foreground hover:bg-muted -my-2.5 -mr-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
       >
         <X className="h-3 w-3" />
       </button>

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
 
 import { ErrorState } from "@/components/error-state";
 import { SettingsGroup, SettingsRow } from "@/components/settings-row";
@@ -12,6 +12,7 @@ import { queryClient } from "@/lib/query";
 import { colors, space } from "@/theme";
 
 import { CALENDARS_KEY, type Feed, type Kind, loadCalendars, ROWS, subscribeUrl, synced } from "@/features/reservations";
+import { openExternal } from "@/lib/open-external";
 
 /** Google, Apple, and Outlook. A calendar that has read its link switches on and off. */
 export function CalendarScreen() {
@@ -79,7 +80,7 @@ export function CalendarScreen() {
             onAdd={() => {
               setAdded((current) => ({ ...current, [row.kind]: true }));
               const url = rows[row.kind].url;
-              if (url) void Linking.openURL(subscribeUrl(row.kind, url));
+              if (url) void openExternal(subscribeUrl(row.kind, url));
             }}
             onSwitch={(on) => (on ? flip(row.kind, row.app, true) : askOff(row.kind, row.app))}
           />

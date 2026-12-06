@@ -22,6 +22,7 @@ export default async function ReservationsConfigPage() {
           sentence reads the config as saved (MESITA-5641). */}
       <ReservationsConfigClient
         initialConfig={res.ok ? res.config : DEFAULT_CONFIG}
+        initialUpdatedAt={res.ok ? res.updatedAt : null}
         loadError={res.ok ? null : res.error}
       >
         <Suspense

@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useT } from "@/lib/i18n/useT";
-import { Alert, Linking, Pressable, StyleSheet, View } from "react-native";
+import { Alert, Pressable, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { FieldError } from "@/components/field";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { colors, pressedStyle } from "@/theme";
+import { openExternal } from "@/lib/open-external";
 
 import { deleteAccount, signOut } from "../session";
 
@@ -43,7 +44,7 @@ export function SuspendedScreen() {
       </Text>
       <Pressable
         accessibilityRole="link"
-        onPress={() => void Linking.openURL(`mailto:${SUPPORT}`)}
+        onPress={() => void openExternal(`mailto:${SUPPORT}`)}
         style={({ pressed }) => [styles.write, pressed && pressedStyle]}
       >
         <Text role="strong" tone="onInk">

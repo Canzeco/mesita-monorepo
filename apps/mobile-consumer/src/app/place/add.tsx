@@ -2,6 +2,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { AddPlaceScreen } from "@/features/place/screens/add-screen";
 
+export { RouteError as ErrorBoundary } from "@/features/auth";
+
 export default function Route() {
   const router = useRouter();
   const { lat, lng, q } = useLocalSearchParams<{ lat?: string; lng?: string; q?: string }>();

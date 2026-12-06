@@ -24,11 +24,11 @@
 // a value out of range is a 400, never quietly the default. A key this
 // section does not own is ignored, sent or not.
 //
-// The merge is read, then write, so the write is always conditional on the
-// row's updated_at: the page's `expectedUpdatedAt` when it sends one, else
-// the stamp this handler just read. Two saves that race cannot drop each
-// other's key; the loser gets 409 `config_conflict` and reloads. A sent stamp
-// that is not a timestamp is 400 (MESITA-5631).
+// The merge is read, then write, and the write is conditional on the
+// `expectedUpdatedAt` the page loaded, which the save must carry: none is 409
+// `stampRequired()` (MESITA-5979), a stale one 409 `config_conflict`, and
+// nothing is written. Two saves that race cannot drop each other's key; the
+// loser reloads. A sent stamp that is not a timestamp is 400 (MESITA-5631).
 //
 // MESITA-5595, for the card on Admin › Offers: every answer carries `limits`,
 // the ranges the validator below refuses by, so the screen prints the
@@ -61,7 +61,7 @@ import {
   payBillGraceFrom,
   SEEN_STAMP_SECONDS,
 } from "../wallet/money-config.ts";
-import { readAppConfig, readExpectedUpdatedAt, writeAppConfig } from "./write-config.ts";
+import { readAppConfig, requireExpectedUpdatedAt, writeAppConfig } from "./write-config.ts";
 import {
   appConfigMissing,
   type ConfigSection,
@@ -226,18 +226,14 @@ export async function writeMoneySection(
   ctx: SectionWriteContext,
   section: ConfigSection,
 ): Promise<Response> {
-  const expected = readExpectedUpdatedAt(ctx.body.expectedUpdatedAt);
+  const expected = requireExpectedUpdatedAt(ctx.body.expectedUpdatedAt);
   if (!expected.ok) return expected.response;
   const checked = validateMoneyChanges(ctx.body.config);
   if (!checked.ok) return jsonError(checked.error, 400);
 
-  const cur = await readAppConfig(ctx.admin, `${section.column}, updated_at`, `${section.column}_read`);
+  const cur = await readAppConfig(ctx.admin, section.column, `${section.column}_read`);
   if (!cur.ok) return cur.response;
   if (!cur.row) return appConfigMissing();
-  const readAt = cur.row.updated_at;
-  if (expected.stamp === null && typeof readAt !== "string") {
-    return jsonError(`${section.column}_read: app_config has no updated_at`, 500);
-  }
 
   // Every stored key stays (sending_live, the settle bounds); only the sent
   // keys are laid over.
@@ -247,7 +243,7 @@ export async function writeMoneySection(
     { [section.column]: next, updated_by: ctx.userId },
     `${section.column}, updated_at`,
     `${section.column}_update`,
-    { expectedUpdatedAt: expected.stamp ?? readAt as string },
+    { expectedUpdatedAt: expected.stamp },
   );
   if (!saved.ok) return saved.response;
   return jsonOk({

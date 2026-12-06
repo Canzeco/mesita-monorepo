@@ -180,7 +180,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   const [codeFailed, setCodeFailed] = useState(false);
   const [bill, setBill] = useState<GuestBill | null>(null);
   const [misses, setMisses] = useState(0);
-  const [busy, setBusy] = useState<"accept" | "decline" | "cancel" | null>(null);
+  const [busy, setBusy] = useState<"accept" | "decline" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
   // The waiter lost the bill's page: the QR again, for the accepted bill (MESITA-4831).
@@ -387,7 +387,8 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   }, [endedId]);
   useWakeLock(showing || live);
 
-  async function answer(action: "accept" | "decline" | "not_mine" | "cancel") {
+  // The guest's ✕ is cancelTicket's, never an answer.
+  async function answer(action: "accept" | "decline" | "not_mine") {
     if (!bill || busy) return;
     setBusy(action === "not_mine" ? "decline" : action);
     setShowAgain(false);
@@ -629,9 +630,11 @@ export function PayCodeScreen({ from }: { from: string | null }) {
           </PaySection>
         ) : null}
         <PaySection className="flex min-h-0 flex-1 flex-col items-center gap-3 p-4 text-center">
-          <h2 className="text-base font-semibold" role="status">
-            {tr("pay.code.showWaiter")}
-          </h2>
+          {/* A HEADING STAYS A HEADING (MESITA-6053): the live region is the
+              wrapper, so the outline keeps the step's h2. */}
+          <div role="status">
+            <h2 className="text-base font-semibold">{tr("pay.code.showWaiter")}</h2>
+          </div>
           {bill?.state === "open" ? <p className="text-muted-foreground text-sm">{tr("pay.code.waitingWaiter")}</p> : null}
           {limited && bill?.state !== "open" ? (
             <p className="text-destructive text-sm" role="alert" data-pay-checkout-limit>
@@ -686,9 +689,9 @@ export function PayCodeScreen({ from }: { from: string | null }) {
       "Bill",
       <PaySection className="flex flex-col items-center p-4 text-center" data-pay-declined>
         <Loader2 className="text-muted-foreground h-8 w-8 animate-spin motion-reduce:animate-none" aria-hidden />
-        <h2 className="mt-2 text-base font-semibold" role="status">
-          {tr("pay.code.declined")}
-        </h2>
+        <div role="status" className="mt-2">
+          <h2 className="text-base font-semibold">{tr("pay.code.declined")}</h2>
+        </div>
         <p className="text-muted-foreground mt-1 max-w-xs text-sm">
           {took !== null && took > 0 ? tr("pay.code.declinedTook", { amount: m(took) }) : tr("pay.code.declinedBody")}
         </p>
@@ -708,9 +711,11 @@ export function PayCodeScreen({ from }: { from: string | null }) {
         <TicketHeader title={tr("pay.checkoutEnded")} onClose={leave} closeLabel="Close" />
         <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-5 py-6 text-center">
           <XCircle className="h-14 w-14 shrink-0" strokeWidth={1.75} aria-hidden />
-          <h2 ref={endedHeading} tabIndex={-1} className="mt-3 text-2xl font-bold tracking-tight outline-none" role="status">
-            {tr("pay.checkoutEnded")}
-          </h2>
+          <div role="status" className="mt-3">
+            <h2 ref={endedHeading} tabIndex={-1} className="text-2xl font-bold tracking-tight outline-none">
+              {tr("pay.checkoutEnded")}
+            </h2>
+          </div>
           <p className="mt-2 max-w-xs text-base" data-pay-ended-why>
             {ticketEndedSentence(bill, locale)}
           </p>
@@ -834,9 +839,9 @@ export function PayCodeScreen({ from }: { from: string | null }) {
       bill.state === "paid" ? "Paid" : "Confirming…",
       <PaySection className="flex flex-col items-center p-4 text-center">
         <Loader2 className="h-10 w-10 animate-spin motion-reduce:animate-none" aria-hidden />
-        <h2 className="mt-2 text-xl font-semibold" role="status">
-          {bill.state === "paid" ? tr("pay.code.paidOpening") : "Confirming…"}
-        </h2>
+        <div role="status" className="mt-2">
+          <h2 className="text-xl font-semibold">{bill.state === "paid" ? tr("pay.code.paidOpening") : "Confirming…"}</h2>
+        </div>
         {bill.state === "confirming" ? <p className="text-muted-foreground mt-1 text-sm">{tr(bill.checking ? CHECKING_LINE : CONFIRMING_LINE)}</p> : null}
       </PaySection>,
       bill.state === "paid" && bill.attempt_id ? (
@@ -920,7 +925,6 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   );
 }
 
-/** The screen's shape while it loads. */
 /** YOUR CREDITS UNDER THE QR (Pato, 2026-11-29, MESITA-5194: "B Pay"):
  *  Pay Bill opens this page with no place picked, so every place the guest
  *  holds credits at shows here, most first; the waiter's code names the
@@ -947,6 +951,7 @@ function YourCredits({ places }: { places: PayPlace[] | null }) {
   );
 }
 
+/** The screen's shape while it loads. */
 export function PayCodeLoading() {
   const router = useRouter();
   return (

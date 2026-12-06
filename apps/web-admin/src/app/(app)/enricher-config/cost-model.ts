@@ -1,5 +1,11 @@
 import type { SynthesisQuality } from "@/lib/synthesis-quality";
-import { apifyMapsUsd, FACEBOOK_PAGE_USD } from "@/app/(app)/cost/prices";
+import {
+  apifyMapsUsd,
+  FACEBOOK_PAGE_USD,
+  FIRECRAWL_SCRAPE_USD,
+  FIRECRAWL_SEARCH_USD,
+  PERPLEXITY_AGENT_USD,
+} from "@/app/(app)/cost/prices";
 import type { CrenupSettings } from "./crenup-guards";
 import { money as moneyText } from "@/lib/format";
 
@@ -11,17 +17,17 @@ import { money as moneyText } from "@/lib/format";
 // configurations and bound spend, not for billing. Each line carries a label, a per-place cost, a duration and a
 // stage; the Estimate card lists the active lines.
 //
-// Sources:
-//   • Google Maps Platform pricing list (Places API New, first volume tier):
-//     Place Details Enterprise+Atmosphere $25/1k · Place Photo $7/1k ·
-//     Time Zone API $5/1k.
-//   • Apify Store actor pages (pay-per-event): compass/crawler-google-places
-//     $1.50/1k places + reviews $0.50/100 + place details $0.20/place ·
-//     apify/instagram-profile-scraper $2.60/1k · apify/instagram-post-scraper
-//     $2.70/1k · apify/facebook-pages-scraper $10/1k pages.
-//   • Firecrawl pricing: /search 2 credits / 10 results (~$0.0008/credit, Std).
-//   • Perplexity pricing: Agent API web-search $0.005/call + sonar tokens.
-//   • OpenAI pricing: gpt-4o $2.50/$10 per 1M in/out · gpt-4o-mini $0.15/$0.60.
+// Sources: the vendor rates the Cost page bills come from cost/prices.ts, one
+// rate card for both pages:
+//   • Google Maps Platform (Places API New, first volume tier): Place Details
+//     Enterprise+Atmosphere $25/1k · Place Photo $7/1k · Time Zone $5/1k.
+//   • Apify Free (pay-per-event): compass/crawler-google-places per place,
+//     details and review (apifyMapsUsd) · instagram-profile-scraper $2.60/1k ·
+//     instagram-post-scraper $2.70/1k · facebook-pages-scraper $12/1k pages.
+//   • Firecrawl: FIRECRAWL_SEARCH_USD per /search, FIRECRAWL_SCRAPE_USD per
+//     website scrape.
+//   • Perplexity Agent: PERPLEXITY_AGENT_USD per Scout or Resolver call.
+//   • OpenAI: gpt-6-luna for vision, sorting and synthesis (estimated).
 export const COST_RATES = {
   // Google — Places API (New), Place Details. Field mask requests reviews +
   // editorialSummary + generativeSummary + reviewSummary → billed at the
@@ -35,8 +41,9 @@ export const COST_RATES = {
   apifyInstagramPost: 0.0027, // IG post scraper, $2.70/1k results, per post pulled
   apifyInstagramVerify: 0.01, // identity check: Perplexity fallback + 2nd scrape (worst case)
   apifyFacebook: FACEBOOK_PAGE_USD, // FB pages scraper, Free plan $12/1k pages
-  firecrawlSearchPerField: 0.001, // one channel-discovery search (~1–2 credits)
-  perplexityAgent: 0.01, // Perplexity Agent call: web search $0.005 + sonar tokens
+  firecrawlSearch: FIRECRAWL_SEARCH_USD, // one channel-discovery search
+  firecrawlScrape: FIRECRAWL_SCRAPE_USD, // one website scrape
+  perplexityAgent: PERPLEXITY_AGENT_USD, // one Scout or Resolver call
   visionEfficient: 0.0007, // gpt-6-luna vision, one image (estimated from $0.10/$0.50 per 1M)
   sort: 0.001, // gpt-6-luna text sort / short judge
   synthEfficient: 0.0015, // gpt-6-luna synthesis, reasoning none (estimated)
@@ -70,10 +77,9 @@ const TIME_RATES = {
 } as const;
 
 // Vision describes every analyzed image CONCURRENTLY (the enricher fires the
-// whole analyze pool at once). Up to 40
-// run in flight; the analyze caps top out at 60 (Google ≤10 + Instagram ≤50),
-// so a typical config is one round and the absolute max is two — analysis time
-// ≈ one describe (or two), not N of them.
+// whole analyze pool at once). Up to 40 run in flight; the analyze caps top
+// out at 40 (Google ≤10 + Instagram ≤30, crenup-guards.ts), so every config is
+// one round — analysis time ≈ one describe, not N of them.
 const VISION_CONCURRENCY = 40;
 
 /** A dollar estimate with its currency, three decimals: "US$0.004" (MESITA-5829). */
@@ -88,8 +94,10 @@ export const fmtTime = (secs: number) => {
     const r = s % 60;
     return r ? `${m}m ${r}s` : `${m}m`;
   }
-  const h = Math.floor(s / 3600);
-  const m = Math.round((s % 3600) / 60);
+  // Whole minutes first, so 1h 59m 45s reads 2h, never 1h 60m.
+  const tm = Math.round(s / 60);
+  const h = Math.floor(tm / 60);
+  const m = tm % 60;
   return m ? `${h}h ${m}m` : `${h}h`;
 };
 
@@ -109,26 +117,27 @@ type CostLine = {
 type CostParams = {
   // Models box.
   quality: SynthesisQuality; // profile text model
-  imageModel: SynthesisQuality; // image vision model
   // Images box — Collection (candidate pool per source) + Analysis (how many
   // of each pool the vision model reads; also what gets kept).
   gCollect: number; // Google collect (1–10) → Place Photo fetches
-  igCollect: number; // Instagram collect (1–50) → Apify posts pulled
+  igCollect: number; // Instagram collect (1–30) → Apify posts pulled
   gAnalyze: number; // Analyze Google (0–10, ≤ collect) → vision calls
-  igAnalyze: number; // Analyze Instagram (0–50, ≤ collect) → vision calls
+  igAnalyze: number; // Analyze Instagram (0–30, ≤ collect) → vision calls
   // Links box — per-channel Firecrawl Search candidate counts (0 disables).
   links: LinkCounts;
-  // Reviews box — 0 skips the Apify Google Maps scrape.
+  // 5 · Reviews — 0 skips the Apify Google Maps scrape.
   reviews?: number;
-  // Social (5) has no knobs; Create never runs it. Default on for a full enrich.
+  // 4 · Social has no knobs; Create never runs it. Default on for a full enrich.
   social?: boolean;
   // 2 · Serp. Create never runs it.
   serp?: boolean;
-  // 7 · Description. Create does not write the Presentation.
+  // 3 · Links scrapes the website it finds. Create never runs it.
+  scrape?: boolean;
+  // 7 · Description.
   synth?: boolean;
 };
 
-/** Reviews Enrich and Deep Update pull, always (no knob reads gatherReviews). */
+/** Reviews Enrich and Deep Update pull, always: no setting changes it. */
 export const REVIEWS_FIXED = 100;
 
 export type CostEstimate = {
@@ -144,25 +153,23 @@ export type CostEstimate = {
 // IG-post volumes, Links drives how many channels are searched, and Analysis
 // drives the vision calls (which zero out only when both analyze counts are 0).
 //
-// LABELS CARRY THE FUNCTION NUMBER (Docs › Crenup §A), not a stage
-// S-number. They held S1–S9 — the retired three-stage numbering — which put a
-// second ladder on the very page that states the queue is 0–8, and disagreed
-// with it: "S3 · link discovery" sat beside a Links box labelled 4. Several
-// functions legitimately own more than one line (6 describes AND ranks; 7
-// writes, categorises and persists), and one line legitimately serves two
-// functions — the Place Details call, which 1 and 2 share. That is a mapping,
-// not a numbering: never renumber these to make them one-to-one.
+// LABELS NAME THE SPEND, NOT A STEP: the step ladder is 0–8 (crenup-steps.ts)
+// and the labels never carry a second numbering. Several steps own more than
+// one line (6 · Images describes AND ranks; 7 · Description writes,
+// categorises and persists), and one line serves two steps — the Place
+// Details call, which 0 · Seed and 1 · Details share. That is a mapping, not
+// a numbering: never renumber these to make them one-to-one.
 export function computeEnrichmentCost({
   quality,
-  imageModel: _imageModel,
   gCollect,
   igCollect,
   gAnalyze,
   igAnalyze,
   links,
-  reviews = 55,
+  reviews = REVIEWS_FIXED,
   social = true,
   serp = true,
+  scrape = true,
   synth = true,
 }: CostParams): CostEstimate {
   // One tier since MESITA-3966 (efficient, gpt-6-luna).
@@ -182,7 +189,7 @@ export function computeEnrichmentCost({
   const reviewsActive = reviews > 0;
   const igActive = social && igCollect > 0;
   const enabledChannels = LINK_CHANNELS.filter((c) => links[c] > 0).length;
-  const discoverySearchCost = COST_RATES.firecrawlSearchPerField * enabledChannels;
+  const discoverySearchCost = COST_RATES.firecrawlSearch * enabledChannels;
   const discoveryActive = enabledChannels > 0;
 
   // Each line: cost (USD) + secs (duration) + stage for the wall-clock model.
@@ -224,6 +231,13 @@ export function computeEnrichmentCost({
       active: discoveryActive,
     },
     {
+      label: "Website scrape",
+      cost: COST_RATES.firecrawlScrape,
+      secs: 0,
+      stage: "pre",
+      active: scrape,
+    },
+    {
       label: "Agent validate + contacts",
       cost: COST_RATES.perplexityAgent,
       secs: TIME_RATES.discoveryAgent,
@@ -231,8 +245,8 @@ export function computeEnrichmentCost({
       active: discoveryActive,
     },
     {
-      // Function 8 costs land HERE, between 4 and 5, and that is not a typo:
-      // the Apify Google Maps scrape fires into the background early and is
+      // 5 · Reviews costs land HERE, between 3 · Links and 4 · Social, and
+      // that is not a typo: the Apify Google Maps scrape fires into the background early and is
       // collected at the end, so it overlaps everything after it. The rows are
       // in SPEND order, which is wall-clock order — not queue order.
       label: "Google reviews + images",
@@ -320,7 +334,6 @@ function costParamsFromSettings(s: CrenupSettings): CostParams {
   const vision = s.imageVisionEnabled;
   return {
     quality: s.synthesisQuality,
-    imageModel: s.visionQuality,
     gCollect: s.gatherGoogleImages,
     igCollect: s.gatherInstagramDepth,
     gAnalyze: vision ? s.analyzeGoogleImages : 0,
@@ -333,10 +346,11 @@ function costParamsFromSettings(s: CrenupSettings): CostParams {
       ubereats: s.discoverUbereatsN,
     },
     // Fixed (MESITA-3939): Enrich and Deep Update pull the 100 newest
-    // reviews; nothing reads gatherReviews, and Updation says "fixed".
+    // reviews, and Updation says "fixed".
     reviews: REVIEWS_FIXED,
     social: true,
     serp: true,
+    scrape: true,
     synth: true,
   };
 }
@@ -358,6 +372,7 @@ export function computeCreateCost(s: CrenupSettings): CostEstimate {
     reviews: 0,
     social: false,
     serp: false,
+    scrape: false,
     synth: true,
   });
 }

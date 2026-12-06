@@ -27,8 +27,6 @@ function row(over: Partial<FindRow>): FindRow {
     held: true,
     name: "Café Nin",
     address: "Calle Havre 73, Juárez",
-    rating: null,
-    reviews: null,
     placeHit: null,
     ranks: { autocomplete: 2, text: 1 },
     ...over,
@@ -79,8 +77,6 @@ const NEW = row({
   held: false,
   name: "Dos Amores Brunch & Meal",
   address: "Parque Central 455",
-  rating: 4.7,
-  reviews: 266,
   ranks: { autocomplete: 1, text: 2 },
 });
 
@@ -111,7 +107,7 @@ describe("Find › one table", () => {
       { query: "", variant: "catalogue" },
     );
     expect(html).not.toContain(">Catalogue<");
-    expect(html).not.toContain(">Google<");
+    expect(html).not.toContain(">Text Search<");
     expect(html).not.toContain("Catalogue #1");
     expect(html).toContain("Every place on Mesita, with its states");
     expect(html).not.toContain("General States");
@@ -156,13 +152,12 @@ describe("Find › one table", () => {
     expect(google).not.toContain(">Mesita</span>");
   });
 
-  it("a word shows Google, not Catalogue or Autocomplete", () => {
+  it("a word shows the Text Search rank, not Catalogue or Autocomplete", () => {
     const html = render(OK);
     expect(html).not.toContain("Name Search");
-    expect(html).toContain(">Google<");
+    expect(html).toContain(">Text Search<");
     expect(html).not.toContain(">Catalogue<");
     expect(html).not.toContain(">Autocomplete<");
-    expect(html).not.toContain(">Text Search<");
     expect(html).toContain('scope="row"');
   });
 
@@ -170,8 +165,8 @@ describe("Find › one table", () => {
     const missed = row({ key: "k-miss", googleId: null, ranks: { autocomplete: 1, text: null } });
     const html = render({ rows: [HELD, NEW, missed], failed: [], notes: [] });
     expect(html).toContain(">#2<");
-    expect(html).toContain("Google: rank 2");
-    expect(html).toContain("Not found by Google");
+    expect(html).toContain("Google Text Search: rank 2");
+    expect(html).toContain("Not found by Google Text Search");
     expect(html).toContain(">—<");
   });
 
@@ -230,8 +225,6 @@ describe("Find › one table", () => {
               links: { state: "pending", at: null, detail: null },
             },
           }),
-          rating: 4.7,
-          reviews: 266,
         }),
       ],
       failed: [],
@@ -325,8 +318,8 @@ describe("Find › one table", () => {
 
   it("folds the rank into one line for a phone", () => {
     const html = render(OK);
-    expect(html).toContain("Google #2");
-    expect(html).toContain("Google #1");
+    expect(html).toContain("Text #2");
+    expect(html).toContain("Text #1");
   });
 
   it("treats a row this page created as Mesita's", () => {
@@ -349,7 +342,7 @@ describe("Find › one table", () => {
       failed: ["text"],
       notes: [{ tone: "error", text: "Google Text Search failed: quota" }],
     });
-    expect(html).toContain('title="Google failed"');
+    expect(html).toContain('title="Google Text Search failed"');
     expect(html).toContain("Google Text Search failed: quota");
   });
 

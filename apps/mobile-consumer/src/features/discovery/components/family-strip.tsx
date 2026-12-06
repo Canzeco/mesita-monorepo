@@ -44,7 +44,8 @@ export function FamilyStrip({ chips, chosen, onSelect, onMenu, menuOpen = false,
     <View style={styles.strip}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={filtered ? "All families, a family is chosen" : "All families"}
+        accessibilityLabel={filtered ? "Menu, a family is chosen" : "Menu"}
+        accessibilityState={{ expanded: menuOpen }}
         onPress={onMenu}
         testID="menu"
         style={({ pressed }) => [styles.menu, pressed && styles.pressed]}

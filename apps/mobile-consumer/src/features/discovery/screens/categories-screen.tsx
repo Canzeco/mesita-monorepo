@@ -1,7 +1,6 @@
 import { ScrollView, StyleSheet, View } from "react-native";
 
 import { Window } from "@/components/window";
-import { useGate } from "@/features/auth";
 import { colors } from "@/theme";
 
 import { FamilyChip } from "../components/family-chip";
@@ -18,14 +17,13 @@ export function CategoriesScreen({
   home?: boolean;
 }) {
   const context = useActiveLocation();
-  const member = useGate().member;
   // Home's window writes Home's chip; Search's writes the map's own.
   const chip = home ? context.chip : context.mapChip;
   const selectChip = home ? context.selectChip : context.selectMapChip;
   // Home's window: All, then the families; Nearby, Popular and
   // Social live in Home's top bar (MESITA-5176). Search's: All, then the
   // families (MESITA-5199).
-  const chips = home ? homeChips(member) : chipsFor();
+  const chips = home ? homeChips() : chipsFor();
   const families = chips.filter((c) => !isSpecial(c.key));
   // Rows of five equal columns, 2 apart: the web's grid-cols-5 gap-x-0.5.
   const rows = Array.from({ length: Math.ceil(families.length / 5) }, (_, i) => families.slice(i * 5, i * 5 + 5));
@@ -40,9 +38,9 @@ export function CategoriesScreen({
     <Window title="Categories" label="Categories" onClose={onClose}>
       <ScrollView>
         <View style={styles.specials}>
-          {/* All on Home, Nearby Popular on Search; Saved left the window
+          {/* All, on Home and on Search alike; Saved left the window
               (Pato, 2026-12-02, MESITA-5463). */}
-          {chips.filter((c) => isSpecial(c.key) && c.key !== "saved").map(draw)}
+          {chips.filter((c) => isSpecial(c.key)).map(draw)}
         </View>
         <View style={styles.rule} />
         <View style={styles.grid}>

@@ -365,7 +365,9 @@ export type OwnerView = {
   phone: string | null;
   instagram_handle: string | null;
   member_number: string | null;
-  method: string;
+  /** How the manager was verified; the server's `ManagerRow["method"]`. */
+  method: "phone_match" | "phone_code" | "review" | "invite";
+  role: "owner" | "editor";
   verified_at: string;
   expires_at: string;
   live: boolean;
@@ -501,6 +503,9 @@ export type PlacePayments = {
   credit_lines: CreditLineView[] | null;
   /** MESITA-5409: the request box (today's rate, the catalog, the fee, the terms). */
   credit_line_catalog: CreditLineCatalog | null;
+  /** MESITA-5975: the place's IANA zone, the clock its cash due prints in;
+   *  America/Mexico_City from an older server (the server's own last resort). */
+  timezone: string;
 };
 
 /** MESITA-5134: the one package, in basis points. `returning_bps` is the
@@ -619,6 +624,7 @@ export async function getPlacePayments(placeId: string, lang?: ConsoleLanguage):
       credit_limit: readCreditLimit(r.data.credit_limit),
       credit_lines: readCreditLines((r.data as { credit_lines?: unknown }).credit_lines),
       credit_line_catalog: catalogWithQuestionnaire(r.data),
+      timezone: typeof r.data.timezone === "string" && r.data.timezone ? r.data.timezone : "America/Mexico_City",
     },
   };
 }
@@ -718,33 +724,6 @@ export async function getPayouts(placeId: string, before?: string | null): Promi
   });
   if (!r.ok) return fail(r);
   return { ok: true, data: r.data };
-}
-
-/** What one owner refund gave back (MESITA-3381): the card part through
- *  Stripe, then the credit part as credit. */
-export type MoneyRefund = { card_refunded_cents: number; credit_refunded_cents: number; status: string | null };
-
-/** The owner refunds one payment of their own place, full (no amount) or
- *  partial. Owners and Mesita staff only; an editor gets `forbidden`. A
- *  voucher purchase is never sent from here (MESITA-5649): only Mesita staff
- *  refund one, the server answers an owner 403 `staff_only`, and the voucher
- *  row draws `refund_note` where a button would be. */
-export async function refundPlacePayment(
-  placeId: string,
-  paymentId: string,
-  amountCents: number | null,
-): Promise<Result<MoneyRefund>> {
-  const r = await efInvoke<MoneyRefund>("business-payment-refund", {
-    place_id: placeId,
-    kind: "payment",
-    id: paymentId,
-    ...(amountCents ? { amount_cents: amountCents } : {}),
-  });
-  if (!r.ok) return fail(r);
-  return {
-    ok: true,
-    data: { card_refunded_cents: r.data.card_refunded_cents, credit_refunded_cents: r.data.credit_refunded_cents, status: r.data.status ?? null },
-  };
 }
 
 /** One switch: a way to pay or one voucher. Returns every switch as it now stands. */

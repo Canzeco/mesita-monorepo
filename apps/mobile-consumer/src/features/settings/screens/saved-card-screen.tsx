@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, ScrollView, StyleSheet } from "react-native";
 
 import { Button } from "@/components/button";
+import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
@@ -24,7 +25,10 @@ export function SavedCardScreen({ id, onRemoved }: { id: string; onRemoved: () =
   if (query.isPending) return <Skeleton style={styles.fill} />;
   if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
   const card = query.data.cards.find((row) => row.id === id);
-  if (!card) return <Text role="body">{t("me.methods.refusal.not_found")}</Text>;
+  // A card already gone: say so, with the way back to the card list.
+  if (!card) {
+    return <EmptyState icon="card" title={t("me.methods.refusal.not_found")} action={{ label: t("me.methods.backToCards"), onPress: onRemoved }} />;
+  }
   const brand = card.brand ? card.brand.charAt(0).toUpperCase() + card.brand.slice(1) : "Card";
   const remove = () => {
     Alert.alert(t("me.methods.removeTitle", { card: `${brand} ···· ${card.last4}` }), t("me.methods.addAgain"), [

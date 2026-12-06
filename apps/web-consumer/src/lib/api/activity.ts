@@ -78,22 +78,22 @@ export async function apiTrackActivity(
 ): Promise<{ enriching: boolean }> {
   if (!isMesitaPlaceId(input.placeId)) return { enriching: false };
   // A `viewed` says whether the place is mid-Enrich after it (MESITA-2952).
-  const res = await invokeEF<{ kind: ActivityKind; on: boolean; enriching?: boolean }>(
-    client,
-    "consumer-activity-track",
-    {
-      kind: input.kind,
-      place_id: input.placeId,
-      on: input.on ?? true,
-      // A backfilled pre-Social save stays out of the feed (MESITA-2460).
-      ...(input.quiet ? { quiet: true } : {}),
-      ...(input.at ? { lat: input.at.lat, lng: input.at.lng } : {}),
-      // A signed-out view carries the visitor's session id (MESITA-5524).
-      ...(input.kind === "viewed" && currentViewer() === "anonymous"
-        ? { anonymous_id: anonymousSessionId() }
-        : {}),
-    },
-  );
+  const res = await invokeEF<{
+    kind: ActivityKind;
+    on: boolean;
+    enriching?: boolean;
+  }>(client, "consumer-activity-track", {
+    kind: input.kind,
+    place_id: input.placeId,
+    on: input.on ?? true,
+    // A backfilled pre-Social save stays out of the feed (MESITA-2460).
+    ...(input.quiet ? { quiet: true } : {}),
+    ...(input.at ? { lat: input.at.lat, lng: input.at.lng } : {}),
+    // A signed-out view carries the visitor's session id (MESITA-5524).
+    ...(input.kind === "viewed" && currentViewer() === "anonymous"
+      ? { anonymous_id: anonymousSessionId() }
+      : {}),
+  });
   return { enriching: res.enriching === true };
 }
 
@@ -108,13 +108,20 @@ export type ActivityFeedPage = {
 export type SocialBlocked = "private" | "minor" | "no_birth_year";
 
 /** What a private member reads where activity would be. */
-export const SOCIAL_BLOCKED: Record<SocialBlocked, { title: string; description: string; fix: string | null }> = {
+export const SOCIAL_BLOCKED: Record<
+  SocialBlocked,
+  { title: string; description: string; fix: string | null }
+> = {
   private: {
     title: "Your profile is private",
     description: "Make it public to see what other guests view and like.",
     fix: "Change privacy",
   },
-  minor: { title: "Social is for guests over 18", description: "Your profile is always private.", fix: null },
+  minor: {
+    title: "Social is for guests over 18",
+    description: "Your profile is always private.",
+    fix: null,
+  },
   no_birth_year: {
     title: "Add your year of birth",
     description: "Then you can see what other guests view and like.",
@@ -201,4 +208,43 @@ export async function apiMemberHistoryCards(
     { fill: placeIds },
   );
   return places;
+}
+
+/** Why a guest reports a member: consumer-person-report's REASONS. "other"
+ *  needs a note. */
+export const PERSON_REPORT_REASONS = [
+  "harassment",
+  "spam",
+  "inappropriate",
+  "other",
+] as const;
+export type PersonReportReason = (typeof PERSON_REPORT_REASONS)[number];
+
+/** The guest stops seeing the member behind one Social event. */
+export async function apiBlockPerson(
+  client: SupabaseClient,
+  event: Pick<ActivityFeedItem, "placeId" | "kind" | "at">,
+): Promise<void> {
+  await invokeEF<Record<string, never>>(client, "consumer-person-block", {
+    place_id: event.placeId,
+    kind: event.kind,
+    at: event.at,
+  });
+}
+
+/** The guest reports the member behind one Social event. */
+export async function apiReportPerson(
+  client: SupabaseClient,
+  event: Pick<ActivityFeedItem, "placeId" | "kind" | "at">,
+  reason: PersonReportReason,
+  note: string,
+): Promise<void> {
+  const trimmed = note.trim();
+  await invokeEF<Record<string, never>>(client, "consumer-person-report", {
+    place_id: event.placeId,
+    kind: event.kind,
+    at: event.at,
+    reason,
+    ...(trimmed ? { note: trimmed } : {}),
+  });
 }

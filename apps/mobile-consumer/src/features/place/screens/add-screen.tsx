@@ -1,5 +1,5 @@
 import * as Crypto from "expo-crypto";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { EmptyState } from "@/components/empty-state";
@@ -11,6 +11,10 @@ import { colors, maxFontSizeMultiplier, radius, space, type } from "@/theme";
 import { ADD_CLOSED_LINE, createPlace, suggestPlaces } from "../api";
 import { useAddPaid } from "../queries";
 import { useT } from "@/lib/i18n/useT";
+
+/** How long the field rests before it asks Google (MESITA-5994): one lookup
+ *  per pause, not one per letter. */
+const LOOKUP_REST_MS = 250;
 
 /** Members add a Google place Mesita does not have yet. A guest is sent to sign in. */
 export function AddPlaceScreen({
@@ -35,6 +39,20 @@ export function AddPlaceScreen({
   const paid = useAddPaid();
   // A 402 from the create: charging turned on after the pricing was read.
   const [refused, setRefused] = useState(false);
+  // THE LOOKUP (MESITA-5994): waits LOOKUP_REST_MS after the last letter, and
+  // only the newest question's answer lands, so a slow early answer never
+  // replaces a newer list. `adding` holds the rows while a create runs: a
+  // second tap never creates twice.
+  const asked = useRef(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [adding, setAdding] = useState(false);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+      asked.current += 1;
+    },
+    [],
+  );
   if (member && (paid || refused)) {
     return (
       <View style={styles.page}>
@@ -52,16 +70,25 @@ export function AddPlaceScreen({
       </View>
     );
   }
-  const look = async (value: string) => {
+  const look = (value: string) => {
     setTerm(value);
+    if (timer.current) clearTimeout(timer.current);
+    const n = ++asked.current;
     if (value.trim().length < 2) {
       setRows([]);
       return;
     }
-    const found = await suggestPlaces(value.trim(), token, near).catch(() => []);
-    setRows(found);
+    timer.current = setTimeout(() => {
+      void suggestPlaces(value.trim(), token, near)
+        .catch(() => [])
+        .then((found) => {
+          if (n === asked.current) setRows(found);
+        });
+    }, LOOKUP_REST_MS);
   };
   const add = async (placeId: string) => {
+    if (adding) return;
+    setAdding(true);
     setError(null);
     try {
       const place = await createPlace(placeId);
@@ -72,6 +99,8 @@ export function AddPlaceScreen({
       onCreated(place.id);
     } catch {
       setError("search.generate.addFailed");
+    } finally {
+      setAdding(false);
     }
   };
   // The web's Add a place (MESITA-5203): Pay's grey 48px field, an empty
@@ -80,7 +109,7 @@ export function AddPlaceScreen({
     <View style={styles.page}>
       <TextInput
         value={term}
-        onChangeText={(value) => void look(value)}
+        onChangeText={look}
         placeholder={t("search.add.placeholder")}
         placeholderTextColor={colors.muted}
         accessibilityLabel="Search a place to add"
@@ -101,8 +130,10 @@ export function AddPlaceScreen({
               key={row.placeId}
               accessibilityRole="button"
               accessibilityLabel={`Add ${row.mainText} to Mesita`}
+              disabled={adding}
+              accessibilityState={{ disabled: adding }}
               onPress={() => void add(row.placeId)}
-              style={({ pressed }) => [styles.row, i > 0 && styles.rowRule, pressed && styles.rowPressed]}
+              style={({ pressed }) => [styles.row, i > 0 && styles.rowRule, (pressed || adding) && styles.rowPressed]}
             >
               <Icon name="map-pin" size={20} color={colors.danger} strokeWidth={2.25} />
               <View style={styles.rowText}>

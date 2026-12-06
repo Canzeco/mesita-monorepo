@@ -24,7 +24,7 @@
     "react-i18next": "^18.0.3"
   },
   "devDependencies": {
-    "@types/node": "^26",
+    "@types/node": "^22.20.7",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "eslint": "^9",

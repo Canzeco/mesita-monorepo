@@ -64,11 +64,10 @@ function hasCalls(r: AdminReservation): boolean {
 
 /** The place, opening in the Business app; the name breaks rather than widen the row. */
 function PlaceName({ r }: { r: AdminReservation }) {
-  const href = r.place ? businessPlaceHref(r.place.id, "profile") : null;
-  if (r.place && href) {
+  if (r.place) {
     return (
       <a
-        href={href}
+        href={businessPlaceHref(r.place.id, "profile")}
         target="_blank"
         rel="noopener noreferrer"
         className="text-foreground font-medium [overflow-wrap:anywhere] underline-offset-4 hover:underline"
@@ -77,7 +76,7 @@ function PlaceName({ r }: { r: AdminReservation }) {
       </a>
     );
   }
-  return <span className="[overflow-wrap:anywhere]">{r.place?.name ?? "—"}</span>;
+  return <span className="[overflow-wrap:anywhere]">—</span>;
 }
 
 /** The catalog status, with Test beside it on a test ticket. */

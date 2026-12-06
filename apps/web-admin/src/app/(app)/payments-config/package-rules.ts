@@ -35,23 +35,33 @@ export const PACKAGE_SEED: CashbackDefaults = {
 
 const pct = (bps: number) => `${bps / 100}%`;
 
-/** Each number's broken rule, in the server's words; empty when it saves. */
+/** Each number's broken rule, in the server's words (packageRuleBroken in
+ *  supabase/functions/_shared/wallet/cashback.ts); empty when it saves.
+ *  CASHBACK OFF IN THE MVP (MESITA-5145): the Cashback row has no input, so
+ *  the one rule that ties it to an editable number, cashback below Small's
+ *  bonus, is named on the Small row, where the operator can fix it. */
 export function packageRuleErrors(d: CashbackDefaults): Partial<Record<PackageField, string>> {
   const out: Partial<Record<PackageField, string>> = {};
-  if (d.returning_bps < 100 || d.returning_bps > 1000) out.returning_bps = "Cashback must be between 1% and 10%.";
-  else if (d.returning_bps >= d.small_bonus_bps) out.returning_bps = `Cashback must be below Small's bonus (${pct(d.small_bonus_bps)}).`;
-  const names: [PackageField, string][] = [
-    ["welcome_bonus_bps", "Welcome"],
-    ["small_bonus_bps", "Small"],
-    ["medium_bonus_bps", "Medium"],
-    ["big_bonus_bps", "Big"],
-  ];
-  for (const [k, name] of names) {
-    if (d[k] < 0 || d[k] > 5000) out[k] = `${name}'s bonus must be between 0% and +50%.`;
+  const names: Record<PackageField, string> = {
+    returning_bps: "Cashback",
+    welcome_bonus_bps: "Welcome's bonus",
+    small_bonus_bps: "Small's bonus",
+    medium_bonus_bps: "Medium's bonus",
+    big_bonus_bps: "Big's bonus",
+  };
+  for (const k of PACKAGE_FIELDS) {
+    if (!Number.isInteger(d[k])) out[k] = `${names[k]} must be a whole number of basis points.`;
   }
-  if (!out.welcome_bonus_bps && d.welcome_bonus_bps < d.small_bonus_bps) out.welcome_bonus_bps = "Welcome's bonus must be at least Small's.";
-  if (!out.medium_bonus_bps && d.medium_bonus_bps < d.small_bonus_bps) out.medium_bonus_bps = "Medium's bonus must be at least Small's.";
-  if (!out.big_bonus_bps && d.big_bonus_bps < d.medium_bonus_bps) out.big_bonus_bps = "Big's bonus must be at least Medium's.";
+  if (!out.returning_bps && (d.returning_bps < 100 || d.returning_bps > 1000)) out.returning_bps = "Cashback must be between 1% and 10%.";
+  for (const k of ["welcome_bonus_bps", "small_bonus_bps", "medium_bonus_bps", "big_bonus_bps"] as const) {
+    if (!out[k] && (d[k] < 0 || d[k] > 5000)) out[k] = `${names[k]} must be between 0% and 50%.`;
+  }
+  if (!out.returning_bps && !out.small_bonus_bps && d.returning_bps >= d.small_bonus_bps) {
+    out.small_bonus_bps = `Small's bonus must be above the stored cashback, ${pct(d.returning_bps)}.`;
+  }
+  if (!out.welcome_bonus_bps && d.welcome_bonus_bps < d.small_bonus_bps) out.welcome_bonus_bps = `Welcome's bonus must be at least Small's (${pct(d.small_bonus_bps)}).`;
+  if (!out.medium_bonus_bps && d.medium_bonus_bps < d.small_bonus_bps) out.medium_bonus_bps = `Medium's bonus must be at least Small's (${pct(d.small_bonus_bps)}).`;
+  if (!out.big_bonus_bps && d.big_bonus_bps < d.medium_bonus_bps) out.big_bonus_bps = `Big's bonus must be at least Medium's (${pct(d.medium_bonus_bps)}).`;
   return out;
 }
 

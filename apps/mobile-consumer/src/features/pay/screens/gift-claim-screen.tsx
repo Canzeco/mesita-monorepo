@@ -10,6 +10,7 @@ import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useRequireAccount } from "@/features/auth";
+import { WALLET_KEY } from "@/features/wallet";
 import { EdgeError } from "@/lib/edge";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, radius, space } from "@/theme";
@@ -23,6 +24,9 @@ import i18n from "@/lib/i18n/config";
  *  holds, then Take. Taking a gift requires an account; looking at it does
  *  not, so a signed-out friend still sees what they were sent before being
  *  asked to sign in. */
+/** The refusals that end the link: taking it again cannot work. */
+const FINAL_REFUSALS = new Set(["gone", "claimed", "taken_back", "own_gift"]);
+
 export function GiftClaimScreen({ token }: { token: string }) {
   const t = useT();
   const router = useRouter();
@@ -30,6 +34,8 @@ export function GiftClaimScreen({ token }: { token: string }) {
   const requireAccount = useRequireAccount();
   const [busy, setBusy] = useState(false);
   const [claimError, setClaimError] = useState<string | null>(null);
+  // A refusal that ends the link (MESITA-5993): no Try again under it.
+  const [claimFinal, setClaimFinal] = useState(false);
   const [claimed, setClaimed] = useState<{ amountCents: number; currency: string; placeId: string | null } | null>(null);
   const look = useQuery({
     queryKey: ["gift-link", token],
@@ -68,10 +74,13 @@ export function GiftClaimScreen({ token }: { token: string }) {
     claimGiftLink(token)
       .then((r) => {
         setClaimed({ amountCents: r.amountCents, currency: r.currency, placeId: r.placeId || gift.placeId });
+        // Pay's credits and the Loyalty Card read the new balance.
         void queryClient.invalidateQueries({ queryKey: ["pay-credits"] });
+        void queryClient.invalidateQueries({ queryKey: WALLET_KEY });
       })
       .catch((err: unknown) => {
         const code = err instanceof EdgeError ? err.code : "";
+        setClaimFinal(FINAL_REFUSALS.has(code));
         setClaimError(GIFT_LINK_REFUSAL[code] ?? i18n.t("pay.send.takeFailed"));
       })
       .finally(() => setBusy(false));
@@ -86,7 +95,14 @@ export function GiftClaimScreen({ token }: { token: string }) {
       </>
     );
   } else if (claimError) {
-    body = <Text role="small">{claimError}</Text>;
+    // Any other failure (no connection, too many tries, a server error) keeps
+    // the button under its line, so the guest can try again.
+    body = (
+      <>
+        <Text role="small" accessibilityRole="alert">{claimError}</Text>
+        {claimFinal ? null : <Button label={busy ? "Taking…" : "Take the credit"} busy={busy} onPress={take} />}
+      </>
+    );
   } else if (gift.yours || gift.status === "claimed") {
     body = (
       <Text role="small">
@@ -95,6 +111,9 @@ export function GiftClaimScreen({ token }: { token: string }) {
     );
   } else if (gift.status === "taken_back") {
     body = <Text role="small">{GIFT_LINK_REFUSAL.taken_back}</Text>;
+  } else if (gift.status === "unknown") {
+    // A status this build does not know: never offer Take on it.
+    body = <Text role="small">{t("pay.send.openFailed")}</Text>;
   } else if (gift.mine) {
     body = <Text role="small">{GIFT_LINK_REFUSAL.own_gift}</Text>;
   } else {

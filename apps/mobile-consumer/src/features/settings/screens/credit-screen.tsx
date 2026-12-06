@@ -152,7 +152,7 @@ function Body({ credit, now }: { credit: Credit; now: number }) {
   );
 }
 
-/** One credit ticket. Buying and sending stay on the web. */
+/** One credit ticket: what was paid, what is available, and its Gift credit. */
 export function CreditScreen({ placeId, entryKey }: { placeId: string; entryKey: string }) {
   const t = useT();
   const router = useRouter();

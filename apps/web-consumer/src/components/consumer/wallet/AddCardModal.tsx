@@ -49,7 +49,7 @@ export function AddCardModal() {
             onClick={close}
             disabled={saving}
             aria-label="Close"
-            className="border-border hover:bg-muted flex h-9 w-9 items-center justify-center rounded-full border disabled:opacity-40"
+            className="border-border hover:bg-muted flex h-11 w-11 items-center justify-center rounded-full border disabled:opacity-40"
           >
             <X className="h-4 w-4" />
           </button>

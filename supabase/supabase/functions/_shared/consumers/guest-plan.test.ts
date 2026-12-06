@@ -4,9 +4,12 @@
 // period (or an operator's grant) may lift the reservation cap to Pro's.
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import {
   blockingSubscription,
   effectivePlan,
+  endGuestPlan,
   findBlockingSubscription,
   mayAdopt,
   needsRefresh,
@@ -142,4 +145,158 @@ Deno.test("findBlockingSubscription: closes only the guest's Pro Checkouts, befo
   }, "cus_1", "c1");
   assertEquals(calls, ["GET checkout/sessions", "POST checkout/sessions/cs_a/expire", "GET subscriptions"]);
   assertEquals(found?.id, "sub_incomplete");
+});
+
+// ── Closing an account ends Mesita One at Stripe first (MESITA-5976) ──────
+
+type FakeSub = { status: string; customer: string; metadata: Record<string, unknown> };
+
+/** One Stripe universe that remembers what it was told. DELETE of a
+ *  subscription already over is refused, as Stripe does; `failDelete` makes
+ *  every DELETE fail with an API error. */
+function fakeStripe(subs: Record<string, FakeSub>, opts: { failDelete?: boolean; sessions?: Array<Record<string, unknown>> } = {}) {
+  const calls: string[] = [];
+  const keys: Array<string | undefined> = [];
+  const call: StripeCall = async (method, path, _params, o) => {
+    calls.push(`${method} ${path}`);
+    await Promise.resolve(); // let a concurrent close interleave
+    if (method === "GET" && path === "checkout/sessions") return { data: opts.sessions ?? [] };
+    if (method === "POST" && path.startsWith("checkout/sessions/")) return {};
+    if (method === "GET" && path === "subscriptions") {
+      return { data: Object.entries(subs).map(([id, v]) => ({ id, ...v })) };
+    }
+    const id = decodeURIComponent(path.replace("subscriptions/", ""));
+    const sub = subs[id];
+    if (!sub) throw new StripeError(path, "invalid_request_error", "resource_missing", 404, `No such subscription: '${id}'`);
+    if (method === "GET") return { id, ...sub };
+    keys.push(o?.idempotencyKey);
+    if (opts.failDelete) throw new StripeError(path, "api_error", "", 500, "Stripe is down");
+    if (sub.status === "canceled") {
+      throw new StripeError(path, "invalid_request_error", "", 400, "This subscription is already canceled.");
+    }
+    sub.status = "canceled";
+    return { id, ...sub };
+  };
+  return { call, calls, keys };
+}
+
+/** consumers + consumer_stripe_customers for one guest; records plan writes. */
+function fakePlanAdmin(row: Record<string, unknown> | null, customers: Array<{ livemode: boolean; stripe_customer: string }>) {
+  const writes: Record<string, unknown>[] = [];
+  const admin = {
+    from(table: string) {
+      if (table === "consumers") {
+        return {
+          select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: row, error: null }) }) }),
+          update: (patch: Record<string, unknown>) => {
+            writes.push(patch);
+            return { eq: () => ({ is: () => ({ select: () => Promise.resolve({ data: [patch], error: null }) }) }) };
+          },
+        };
+      }
+      if (table === "consumer_stripe_customers") {
+        return { select: () => ({ eq: () => Promise.resolve({ data: customers, error: null }) }) };
+      }
+      throw new Error(`unexpected table ${table}`);
+    },
+  } as unknown as SupabaseClient;
+  return { admin, writes };
+}
+
+const GUEST = { mesita_kind: "guest_plan", consumer_id: "c1", plan: "premium" };
+
+Deno.test("endGuestPlan: no Mesita One and no customer calls Stripe for nothing", async () => {
+  const { admin, writes } = fakePlanAdmin({ plan: "free", plan_stripe_subscription: null }, []);
+  const res = await endGuestPlan(admin, "c1", () => {
+    throw new Error("no Stripe needed");
+  });
+  assertEquals(res, { ok: true, ended: [] });
+  assertEquals(writes, []);
+});
+
+Deno.test("endGuestPlan: the subscription on file is cancelled now, with its own universe's key", async () => {
+  const live = fakeStripe({ sub_1: { status: "active", customer: "cus_l", metadata: GUEST } });
+  const asked: boolean[] = [];
+  const { admin, writes } = fakePlanAdmin(paid({ plan_livemode: true }), []);
+  const res = await endGuestPlan(admin, "c1", (livemode) => {
+    asked.push(livemode);
+    return livemode ? live.call : null;
+  });
+  assertEquals(res, { ok: true, ended: ["sub_1"] });
+  assertEquals(asked, [true]);
+  assertEquals(live.calls, ["DELETE subscriptions/sub_1"]);
+  assertEquals(live.keys, ["guest-plan-end-sub_1"]);
+  // The row stops saying Pro.
+  assertEquals(writes, [{
+    plan: "free",
+    plan_stripe_subscription: null,
+    plan_livemode: null,
+    plan_paid_until: null,
+    plan_cancel_at_period_end: false,
+  }]);
+});
+
+Deno.test("endGuestPlan: a Pro not on file and an open Checkout on the customer are ended too", async () => {
+  const subs: Record<string, FakeSub> = {
+    sub_pending: { status: "incomplete", customer: "cus_t", metadata: GUEST },
+    sub_old: { status: "canceled", customer: "cus_t", metadata: GUEST },
+    sub_other: { status: "active", customer: "cus_t", metadata: { mesita_kind: "something_else" } },
+  };
+  const test = fakeStripe(subs, { sessions: [{ id: "cs_1", metadata: GUEST }] });
+  const { admin } = fakePlanAdmin({ plan: "free", plan_stripe_subscription: null }, [{ livemode: false, stripe_customer: "cus_t" }]);
+  const res = await endGuestPlan(admin, "c1", (livemode) => (livemode ? null : test.call));
+  assertEquals(res, { ok: true, ended: ["sub_pending"] });
+  assertEquals(test.calls, [
+    "GET checkout/sessions",
+    "POST checkout/sessions/cs_1/expire",
+    "GET subscriptions",
+    "DELETE subscriptions/sub_pending",
+  ]);
+  assertEquals(subs.sub_other.status, "active");
+});
+
+Deno.test("endGuestPlan: Stripe failing refuses with 502 and leaves the row as it was", async () => {
+  const subs = { sub_1: { status: "active", customer: "cus_t", metadata: GUEST } };
+  const test = fakeStripe(subs, { failDelete: true });
+  const { admin, writes } = fakePlanAdmin(paid(), []);
+  const res = await endGuestPlan(admin, "c1", () => test.call);
+  assertEquals(res.ok, false);
+  if (!res.ok) {
+    assertEquals(res.status, 502);
+    assertEquals(res.code, "plan_cancel_failed");
+  }
+  assertEquals(writes, []);
+  assertEquals(subs.sub_1.status, "active");
+});
+
+Deno.test("endGuestPlan: no key for the subscription's universe refuses with 503 before any call", async () => {
+  const { admin, writes } = fakePlanAdmin(paid({ plan_livemode: true }), []);
+  const res = await endGuestPlan(admin, "c1", () => null);
+  assertEquals(res.ok, false);
+  if (!res.ok) assertEquals([res.status, res.code], [503, "stripe_unavailable"]);
+  assertEquals(writes, []);
+});
+
+Deno.test("endGuestPlan: one already over (or gone) at Stripe counts as ended", async () => {
+  const test = fakeStripe({ sub_1: { status: "canceled", customer: "cus_t", metadata: GUEST } });
+  const r1 = await endGuestPlan(fakePlanAdmin(paid(), []).admin, "c1", () => test.call);
+  assertEquals(r1, { ok: true, ended: [] });
+  const gone = fakeStripe({});
+  const r2 = await endGuestPlan(fakePlanAdmin(paid(), []).admin, "c1", () => gone.call);
+  assertEquals(r2, { ok: true, ended: [] });
+});
+
+Deno.test("endGuestPlan: two closes at once both succeed and cancel once", async () => {
+  const subs = { sub_1: { status: "active", customer: "cus_t", metadata: GUEST } };
+  const test = fakeStripe(subs);
+  const customers = [{ livemode: false, stripe_customer: "cus_t" }];
+  const [a, b] = await Promise.all([
+    endGuestPlan(fakePlanAdmin(paid(), customers).admin, "c1", () => test.call),
+    endGuestPlan(fakePlanAdmin(paid(), customers).admin, "c1", () => test.call),
+  ]);
+  assert(a.ok && b.ok);
+  assertEquals([...a.ended, ...b.ended], ["sub_1"]);
+  assertEquals(subs.sub_1.status, "canceled");
+  // Both used the same idempotency key, so Stripe ends it once either way.
+  assertEquals(test.keys, ["guest-plan-end-sub_1", "guest-plan-end-sub_1"]);
 });

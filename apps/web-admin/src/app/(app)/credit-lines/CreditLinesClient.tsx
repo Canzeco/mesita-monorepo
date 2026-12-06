@@ -166,10 +166,20 @@ export function CreditLinesClient({
   const [grantAmount, setGrantAmount] = useState("");
   const [grantNote, setGrantNote] = useState("");
   const [statementOf, setStatementOf] = useState<string | null>(null);
+  // The re-read after a change failed: the change saved, the list did not move.
+  const [stale, setStale] = useState<string | null>(null);
 
   const reload = async () => {
-    const next = await listCreditLines();
-    if (next.ok) setData(next);
+    const next = await listCreditLines().catch((e) => ({
+      ok: false as const,
+      error: e instanceof Error ? e.message : String(e),
+    }));
+    if (next.ok) {
+      setData(next);
+      setStale(null);
+    } else {
+      setStale(`The change saved, but the list could not be read again (${next.error}). What you see may be out of date: reload the page.`);
+    }
   };
 
   const lines = data?.lines ?? [];
@@ -180,6 +190,7 @@ export function CreditLinesClient({
   const confirm = async () => {
     if (!asking) return;
     setError(null);
+    setDone(null);
     setBusy(true);
     try {
       if (asking.action === "grant") {
@@ -194,7 +205,8 @@ export function CreditLinesClient({
         const r = await decideCreditLine(asking.line.id, asking.action, note.trim() || null);
         if (!r.ok) return setError(r.error);
         const word = asking.action === "approve" ? "Approved" : asking.action === "reject" ? "Rejected" : "Ended";
-        setDone(`${word}. ${asking.line.place_name}'s limit: ${money(r.limit_before_cents, asking.line.currency)} → ${money(r.limit_after_cents, asking.line.currency)}.`);
+        // The limit is the place's, in the place's currency, not the line's.
+        setDone(`${word}. ${asking.line.place_name}'s limit: ${money(r.limit_before_cents, asking.line.place_currency)} → ${money(r.limit_after_cents, asking.line.place_currency)}.`);
       }
       setAsking(null);
       setNote("");
@@ -356,6 +368,14 @@ export function CreditLinesClient({
   };
 
   const toggle = (l: AdminCreditLine) => setOpen(open === l.id ? null : l.id);
+  // A line's details render once per layout (stacked below md, the table from
+  // md), so each toggle names its own panel.
+  type Where = "row" | "table";
+  const panelId = (l: AdminCreditLine, where: Where) => `credit-line-details-${where}-${l.id}`;
+  const toggleProps = (l: AdminCreditLine, where: Where) => ({
+    "aria-expanded": open === l.id,
+    "aria-controls": open === l.id ? panelId(l, where) : undefined,
+  });
 
   /** The line's state as a chip: a request, a live line, or the last decision. */
   const stateChip = (l: AdminCreditLine, kind: "pending" | "live" | "history") => {
@@ -371,17 +391,17 @@ export function CreditLinesClient({
   const usedOf = (l: AdminCreditLine) => (l.limit_cents ? `${Math.round((l.outstanding_cents / l.limit_cents) * 100)}%` : "—");
 
   /** Approve · Reject (a request), End (a live line); with the answers beside them. */
-  const decide = (l: AdminCreditLine, kind: "pending" | "live" | "history") => {
+  const decide = (l: AdminCreditLine, kind: "pending" | "live" | "history", where: Where) => {
     if (kind === "pending") {
       const block = approveBlock(l);
       return (
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap gap-2 md:justify-end">
-            <Button tone="ghost" size="sm" onClick={() => toggle(l)}>
+            <Button tone="ghost" size="sm" {...toggleProps(l, where)} onClick={() => toggle(l)}>
               {open === l.id ? "Hide details" : "Details"}
             </Button>
-            <Button size="sm" disabled={!!block} title={block ?? undefined} onClick={() => { setError(null); setNote(""); setAsking({ action: "approve", line: l }); }}>Approve</Button>
-            <Button tone="secondary" size="sm" onClick={() => { setError(null); setNote(""); setAsking({ action: "reject", line: l }); }}>Reject</Button>
+            <Button size="sm" disabled={!!block} title={block ?? undefined} onClick={() => { setError(null); setDone(null); setNote(""); setAsking({ action: "approve", line: l }); }}>Approve</Button>
+            <Button tone="secondary" size="sm" onClick={() => { setError(null); setDone(null); setNote(""); setAsking({ action: "reject", line: l }); }}>Reject</Button>
           </div>
           {block ? <div className="text-muted-foreground text-xs">{block}</div> : null}
         </div>
@@ -391,7 +411,7 @@ export function CreditLinesClient({
     return (
       <div className="flex flex-col gap-1 md:items-end">
         {kind === "live" ? (
-          <Button tone="secondary" size="sm" onClick={() => { setError(null); setNote(""); setAsking({ action: "end", line: l }); }}>End</Button>
+          <Button tone="secondary" size="sm" onClick={() => { setError(null); setDone(null); setNote(""); setAsking({ action: "end", line: l }); }}>End</Button>
         ) : (
           <span className="hidden md:inline-flex">{stateChip(l, kind)}</span>
         )}
@@ -436,13 +456,13 @@ export function CreditLinesClient({
         ["Used", usedOf(l)],
         ["Stripe", stripeChip(l)],
       ])}
-      {decide(l, kind)}
+      {decide(l, kind, "row")}
       {kind === "pending" ? null : (
-        <Button tone="ghost" size="sm" className="-ml-3 self-start" onClick={() => toggle(l)}>
+        <Button tone="ghost" size="sm" className="-ml-3 self-start" {...toggleProps(l, "row")} onClick={() => toggle(l)}>
           {open === l.id ? "Hide details" : "Risk, answers and details"}
         </Button>
       )}
-      {open === l.id ? <div className="bg-muted/40 rounded-xl p-4">{detailsBody(l)}</div> : null}
+      {open === l.id ? <div id={panelId(l, "row")} className="bg-muted/40 rounded-xl p-4">{detailsBody(l)}</div> : null}
     </li>
   );
 
@@ -473,7 +493,7 @@ export function CreditLinesClient({
                     <Td className="align-top font-semibold">
                       <div className="break-words">{l.place_name || l.place_id}</div>
                       {kind === "pending" ? null : (
-                        <Button tone="ghost" size="sm" className="-ml-3" onClick={() => toggle(l)}>
+                        <Button tone="ghost" size="sm" className="-ml-3" {...toggleProps(l, "table")} onClick={() => toggle(l)}>
                           {open === l.id ? "Hide details" : "Risk, answers and details"}
                         </Button>
                       )}
@@ -487,10 +507,10 @@ export function CreditLinesClient({
                     <Td className="align-top">{stripeChip(l)}</Td>
                     <Td numeric className="align-top">{money(l.limit_cents, l.place_currency)}</Td>
                     <Td numeric className="align-top whitespace-nowrap">{usedOf(l)}</Td>
-                    <Td numeric className="align-top">{decide(l, kind)}</Td>
+                    <Td numeric className="align-top">{decide(l, kind, "table")}</Td>
                   </Tr>
                   {open === l.id ? (
-                    <Tr>
+                    <Tr id={panelId(l, "table")}>
                       <Td colSpan={8} className="bg-muted/40">{detailsBody(l)}</Td>
                     </Tr>
                   ) : null}
@@ -535,10 +555,17 @@ export function CreditLinesClient({
         </div>
       );
     }
+    // The limit is in the place's currency. A line signed in another currency
+    // no longer counts toward it, so ending one subtracts nothing.
+    const sameCurrency = l.currency === l.place_currency;
     const after = (l.limit_cents ?? 0) - l.local_cents;
     return (
       <div className="flex flex-col gap-2 text-sm">
-        <p>{`Limit drops from ${money(l.limit_cents, l.currency)} to ${money(after, l.currency)}; new sales above ${money(after, l.currency)} are refused. Credit already sold stays honoured.`}</p>
+        <p>
+          {sameCurrency
+            ? `Limit drops from ${money(l.limit_cents, l.place_currency)} to ${money(after, l.place_currency)}; new sales above ${money(after, l.place_currency)} are refused. Credit already sold stays honoured.`
+            : `This line is in ${l.currency} and the place now sells in ${l.place_currency}, so the line no longer counts toward the place's limit of ${money(l.limit_cents, l.place_currency)}. Ending it leaves that limit as it is. Credit already sold stays honoured.`}
+        </p>
         <TextAreaField label="Note (the place sees it)" rows={3} maxLength={500} value={note} onChange={setNote} />
       </div>
     );
@@ -593,6 +620,7 @@ export function CreditLinesClient({
   return (
     <>
       {done ? <Notice tone="success">{done}</Notice> : null}
+      {stale ? <Notice tone="warning">{stale}</Notice> : null}
       <div className="flex flex-wrap items-center gap-2">
         <ChoicePill active={tab === "lines"} onClick={() => setTab("lines")}>Credit lines</ChoicePill>
         <ChoicePill active={tab === "all"} onClick={() => setTab("all")}>All places</ChoicePill>
@@ -627,6 +655,7 @@ export function CreditLinesClient({
                 onClick={() => {
                   if (!grantTarget) return;
                   setError(null);
+                  setDone(null);
                   setAsking({ action: "grant", placeId: grantTarget.place_id, placeName: grantTarget.place_name, currency: grantTarget.currency, cents: grantCents, limit: grantTarget.limit_cents });
                 }}
               >

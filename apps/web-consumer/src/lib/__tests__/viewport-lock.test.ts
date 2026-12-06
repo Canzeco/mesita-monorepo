@@ -3,50 +3,28 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// THE APP IS ALWAYS 100% OF THE VISIBLE FRAME.
+// THE APP NEVER ZOOMS ITSELF; THE GUEST CAN ALWAYS PINCH (MESITA-6043).
 //
-// MobileFrame is `h-dvh` and `max-w-md`: every screen is already sized to the
-// viewport, so a zoom level other than 1 cannot reveal anything — it can only
-// crop. The reported failure was a tap on the search input scaling the whole
-// app, which left the Discover tab row bleeding off both edges and the fixed
-// RouteBadge drifting over the chrome.
+// The reported failure was a tap on the search input scaling the whole app:
+// iOS zooms the page whenever a focused field renders below 16px. The fix is
+// the CAUSE — a 16px floor on touch form controls — not a lock on the guest's
+// own pinch, which WCAG 1.4.4 requires the page to allow.
 //
 // This is a source-level guard on purpose: the behaviour needs a real engine
-// with a real pinch and a real soft keyboard, which jsdom has neither of. What
-// it CAN prove is that all three parts of the lock are still wired — each one
-// covers an engine the other two do not, so a well-meaning cleanup that drops
-// any single part looks harmless and silently reopens the bug.
+// with a real soft keyboard, which jsdom has not.
 
 const SRC = join(__dirname, "..", "..");
 const read = (p: string) => readFileSync(join(SRC, p), "utf8");
 
-describe("the frame never zooms", () => {
-  it("pins scale at 1 in the viewport export — Chrome, Android, desktop", () => {
+describe("the frame never zooms itself", () => {
+  it("leaves pinch-zoom to the guest — no maximum scale, no user-scalable=no", () => {
     const layout = read("app/layout.tsx");
     expect(layout).toContain("export const viewport");
-    expect(layout).toContain("maximumScale: 1");
-    expect(layout).toContain("minimumScale: 1");
-    expect(layout).toContain("userScalable: false");
-    // The keyboard fix shares this export and is unrelated to the zoom lock;
-    // pin it here too so neither edit can quietly drop the other.
+    expect(layout).not.toContain("maximumScale");
+    expect(layout).not.toContain("userScalable");
+    // The keyboard fix shares this export; pin it so the zoom edit cannot
+    // quietly drop it.
     expect(layout).toContain('interactiveWidget: "resizes-content"');
-  });
-
-  it("refuses Safari's gesture events, which is where the meta is ignored", () => {
-    const layout = read("app/layout.tsx");
-    expect(layout).toContain("<ViewportLock />");
-
-    const lock = read("components/consumer/ViewportLock.tsx");
-    // All THREE: Safari re-fires the zoom on gesturechange, so refusing only
-    // gesturestart still lets a sustained pinch through.
-    expect(lock).toContain('"gesturestart"');
-    expect(lock).toContain('"gesturechange"');
-    expect(lock).toContain('"gestureend"');
-    expect(lock).toContain("event.preventDefault()");
-    // A passive listener CANNOT preventDefault, and Safari defaults
-    // touch-family listeners on document to passive. Without this the
-    // component is a no-op that still looks correct.
-    expect(lock).toContain("{ passive: false }");
   });
 
   it("floors touch form controls at 16px — the CAUSE, not the gesture", () => {

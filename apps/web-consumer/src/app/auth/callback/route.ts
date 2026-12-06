@@ -2,26 +2,51 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { consumerAuthDestination } from "@/lib/auth-redirect";
 import { href } from "@/lib/routes/href";
-import { AUTH_NEXT_COOKIE } from "@/components/auth/auth-ui";
+import {
+  AUTH_NEXT_COOKIE,
+  AUTH_WAY_COOKIE,
+  LAST_SIGN_IN_COOKIE,
+  LAST_SIGN_IN_MAX_AGE,
+} from "@/components/auth/auth-ui";
 
 // Continue with Apple or Google lands here (MESITA-5295, MESITA-5404). The
 // provider sends `?code=…`; it becomes the session cookie, then post-signin
-// makes the consumers row and routes to onboarding or the guest's `next`. The redirectTo stays the bare
-// /auth/callback (one entry on Supabase's allow-list), so `next` rides in a
-// short cookie the button set, read once and cleared here.
+// makes the consumers row and routes to onboarding or the guest's `next`.
+// The redirectTo stays the bare /auth/callback (one entry on Supabase's
+// allow-list), so `next` rides in a short cookie the button set, read once
+// and cleared here on every answer.
+//
+// request.cookies already hands back the decoded value (the button wrote it
+// with encodeURIComponent), so it is not decoded again: a second decode
+// threw on a literal `%` (next=/x?q=50%25off) and turned a signed-in guest's
+// landing into a 500 that never cleared the cookie (MESITA-6039).
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
   const next = request.cookies.get(AUTH_NEXT_COOKIE)?.value;
 
-  let target = `${href("sign")}?error=oauth`;
+  const failed = `${href("sign")}?error=oauth`;
+  let target = failed;
   if (code) {
     const supabase = await createServerSupabase();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) target = consumerAuthDestination(next ? decodeURIComponent(next) : undefined);
+    if (!error) target = consumerAuthDestination(next || undefined);
     else console.error("[consumer auth/callback] exchangeCodeForSession:", error.message);
   }
   const res = NextResponse.redirect(`${origin}${target}`);
   res.cookies.delete(AUTH_NEXT_COOKIE);
+  // "Last used" (MESITA-6048): the way the button left with becomes the
+  // device's last way only here, after the code became a session; a guest
+  // who cancels at Apple or Google keeps the tag they had.
+  const way = request.cookies.get(AUTH_WAY_COOKIE)?.value;
+  if (target !== failed && (way === "apple" || way === "google")) {
+    res.cookies.set(LAST_SIGN_IN_COOKIE, way, {
+      path: "/",
+      maxAge: LAST_SIGN_IN_MAX_AGE,
+      sameSite: "lax",
+      secure: true,
+    });
+  }
+  res.cookies.delete(AUTH_WAY_COOKIE);
   return res;
 }

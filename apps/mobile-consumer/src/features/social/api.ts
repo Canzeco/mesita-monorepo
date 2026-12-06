@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { type ActivityCursor, FIRST_ACTIVITY_PAGE, nextCursor, pagingBody } from "@/lib/activity-paging";
 import { callEdge } from "@/lib/edge";
 
 const text = z.string().nullish().catch(null);
@@ -12,7 +13,6 @@ export type FeedItem = {
   avatarUrl: string | null;
   age: number | null;
   sex: "female" | "male" | "other" | null;
-  vip: boolean;
   /** Public + Instagram only (MESITA-5222); masked handles are dropped. */
   handle: string | null;
   /** MESITA-5296: the handle's mark, Verified or Not verified. */
@@ -40,7 +40,6 @@ const itemSchema = z
         handleLocked: z.boolean().nullish().catch(null),
         age: z.number().nullish().catch(null),
         sex,
-        guestClass: z.enum(["regular", "vip"]).nullish().catch(null),
         instagramVerified: z.boolean().nullish().catch(null),
       })
       .nullish()
@@ -66,7 +65,6 @@ const itemSchema = z
       avatarUrl: row.person?.avatarUrl ?? null,
       age: row.person?.age ?? null,
       sex: row.person?.sex ?? null,
-      vip: row.person?.guestClass === "vip",
       handle: row.person?.handle && !row.person.handleLocked ? row.person.handle : null,
       verified: row.person?.instagramVerified === true,
       placeName: row.place?.name ?? "A place",
@@ -76,19 +74,25 @@ const itemSchema = z
     };
   });
 
-export type FeedPage = { items: FeedItem[]; next: string | null; blocked: string | null };
+/** `cursor` is the page after this one (MESITA-5994), or null at the end. */
+export type FeedPage = { items: FeedItem[]; next: string | null; cursor: ActivityCursor | null; blocked: string | null };
 
-export function listFeed(point: { lat: number; lng: number } | null, before?: string, signal?: AbortSignal): Promise<FeedPage> {
+export function listFeed(point: { lat: number; lng: number } | null, cursor: ActivityCursor = FIRST_ACTIVITY_PAGE, signal?: AbortSignal): Promise<FeedPage> {
   return callEdge(
     "consumer-activity-list",
-    { ...(point ? { lat: point.lat, lng: point.lng } : {}), ...(before ? { before } : {}) },
+    { ...(point ? { lat: point.lat, lng: point.lng } : {}), ...pagingBody(cursor) },
     z.object({
       items: z.array(itemSchema).catch([]),
       next: text,
       blocked: text,
     }),
     { signal },
-  ).then((answer) => ({ items: answer.items, next: answer.next ?? null, blocked: answer.blocked ?? null }));
+  ).then((answer) => ({
+    items: answer.items,
+    next: answer.next ?? null,
+    cursor: nextCursor(cursor, answer.next ?? null, answer.items.length),
+    blocked: answer.blocked ?? null,
+  }));
 }
 
 /** Place cards fetched at a time (MESITA-5389, matching web's HISTORY_BATCH
@@ -107,7 +111,6 @@ export type Person = {
   avatarUrl: string | null;
   age: number | null;
   sex: "female" | "male" | "other" | null;
-  vip: boolean;
   handle: string | null;
   /** MESITA-5296: the handle's mark, Verified or Not verified. */
   verified: boolean;
@@ -148,7 +151,6 @@ export function getPerson(
           avatarUrl: text,
           age: z.number().nullish().catch(null),
           sex,
-          guestClass: z.enum(["regular", "vip"]).nullish().catch(null),
           handle: text,
           instagramVerified: z.boolean().nullish().catch(null),
         })
@@ -173,7 +175,6 @@ export function getPerson(
           avatarUrl: answer.person.avatarUrl ?? null,
           age: answer.person.age ?? null,
           sex: answer.person.sex ?? null,
-          vip: answer.person.guestClass === "vip",
           handle: answer.person.handle ?? null,
           verified: answer.person.instagramVerified === true,
           history: answer.items.map((item) => ({

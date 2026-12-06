@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useRouter } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
+import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
 import { StatusBox } from "@/components/status-box";
@@ -10,18 +11,10 @@ import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, radius, space } from "@/theme";
 
+import { backToTickets } from "../back-to-tickets";
 import { getVisit } from "../visit";
 import { useT } from "@/lib/i18n/useT";
-import { guestTag } from "@/lib/i18n/date-tag";
-
-function when(iso: string | null): string {
-  if (!iso) return "";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  // The guest's language (MESITA-5954): "sáb, 5 dic · 19:30".
-  const tag = guestTag();
-  return `${date.toLocaleDateString(tag, { weekday: "short", month: "short", day: "numeric" })} · ${date.toLocaleTimeString(tag, { hour: "numeric", minute: "2-digit" })}`;
-}
+import { when } from "@/lib/when";
 
 function Line({ label, value, sub }: { label: string; value: string; sub?: string | null }) {
   return (
@@ -53,7 +46,15 @@ export function VisitScreen({ id }: { id: string }) {
   if (query.isPending) return <Skeleton style={styles.fill} />;
   if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
   const visit = query.data;
-  if (!visit) return <Text role="body">{t("tickets.visit.loadFailed")}</Text>;
+  if (!visit) {
+    return (
+      <EmptyState
+        icon="receipt"
+        title={t("tickets.visit.loadFailed")}
+        action={{ label: t("tickets.backToTickets"), onPress: () => backToTickets(router, "visits") }}
+      />
+    );
+  }
   // The catalog status alone (MESITA-5804), never the older tab word.
   const paid = visit.state.key === "completed";
   const open = visit.state.key === "in_progress";

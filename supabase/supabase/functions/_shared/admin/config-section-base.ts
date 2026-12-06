@@ -18,7 +18,7 @@
 // acyclic: the section modules import this, the registry imports them.
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { jsonError, jsonOk } from "../core/http.ts";
-import { readAppConfig, writeAppConfig } from "./write-config.ts";
+import { readAppConfig, requireExpectedUpdatedAt, writeAppConfig } from "./write-config.ts";
 
 /** What a per-section write handler is handed. */
 export type SectionWriteContext = {
@@ -77,17 +77,24 @@ export async function readSectionColumn(
  * exponents that only mean anything against each other), so the console sends
  * the complete policy and the normalizer rebuilds it — a per-key merge could
  * persist half a rebalance nobody designed.
+ *
+ * Like every section's, the write is conditional on the `expectedUpdatedAt`
+ * the page loaded: none is 409 `stampRequired()`, a stale one 409
+ * `config_conflict`, and nothing is written (MESITA-5979).
  */
 export async function writeSectionColumn(
   ctx: SectionWriteContext,
   section: ConfigSection,
 ): Promise<Response> {
+  const expected = requireExpectedUpdatedAt(ctx.body.expectedUpdatedAt);
+  if (!expected.ok) return expected.response;
   const next = section.normalize(ctx.body.config);
   const res = await writeAppConfig(
     ctx.admin,
     { [section.column]: next, updated_by: ctx.userId },
     `${section.column}, updated_at`,
     `${section.column}_update`,
+    { expectedUpdatedAt: expected.stamp },
   );
   if (!res.ok) return res.response;
   return jsonOk({

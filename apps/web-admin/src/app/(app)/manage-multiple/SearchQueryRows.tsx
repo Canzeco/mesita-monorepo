@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Check, CheckCircle2, ChevronRight, Copy, Star } from "lucide-react";
 
-import { DISCOVERY_MAP_HREF } from "@/app/(app)/filters-config/nav";
+import { DISCOVERY_SEARCH_BARS_HREF } from "@/app/(app)/filters-config/nav";
 import { Button, Chip, FOCUS_RING_CLASS, Notice } from "@/components/admin-ui";
 import { formatShortDate } from "@/lib/format";
 import type { PlaceLite, QueryResult } from "@/lib/places-types";
@@ -95,9 +95,9 @@ export function QueryRow({
               {q.rawCount > 0 ? (
                 <>
                   {q.rawCount} {q.rawCount === 1 ? "place" : "places"} found,
-                  but {q.rawCount === 1 ? "it is" : "none are"} allowed by{" "}
+                  but {q.rawCount === 1 ? "it is not" : "none are"} allowed by{" "}
                   <Link
-                    href={DISCOVERY_MAP_HREF}
+                    href={DISCOVERY_SEARCH_BARS_HREF}
                     className="text-foreground underline underline-offset-2"
                   >
                     Discovery&apos;s place rules
@@ -117,7 +117,7 @@ export function QueryRow({
                     Showing {q.places.length} of {q.rawCount} — {filteredOut}{" "}
                     blocked by{" "}
                     <Link
-                      href={DISCOVERY_MAP_HREF}
+                      href={DISCOVERY_SEARCH_BARS_HREF}
                       className="text-foreground underline underline-offset-2"
                     >
                       Discovery&apos;s place rules

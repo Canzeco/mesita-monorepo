@@ -70,6 +70,10 @@ Deno.test("removing any key either fails the schema by its path or generates no 
   const baseline = await run(brand());
   assertEquals(baseline.code, 0, baseline.stderr);
   const expected = await holes(baseline.out);
+  // A file the baseline does not write for one app (targets.components gives
+  // it fewer brand components) is held to the same file of another app.
+  const anyApp = (file: string) => file.replace(/^\/apps\/[^/]+\//, "/apps/*/");
+  const expectedAnyApp = new Map([...expected].map(([file, n]) => [anyApp(file), n]));
 
   const optional: string[][] = [];
   for (const path of keyPaths(brand())) {
@@ -92,7 +96,7 @@ Deno.test("removing any key either fails the schema by its path or generates no 
           return;
         }
         for (const [file, n] of await holes(r.out)) {
-          assertEquals(n, expected.get(file) ?? 0, `removing ${name} writes undefined or NaN into ${file}`);
+          assertEquals(n, expected.get(file) ?? expectedAnyApp.get(anyApp(file)) ?? 0,`removing ${name} writes undefined or NaN into ${file}`);
         }
       } finally {
         await Deno.remove(dirname(r.out), { recursive: true });

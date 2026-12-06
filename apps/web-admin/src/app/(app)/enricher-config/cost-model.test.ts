@@ -9,7 +9,6 @@ import type { CrenupSettings } from "./crenup-guards";
 
 const base = {
   quality: "efficient" as const,
-  imageModel: "efficient" as const,
   gCollect: 5,
   igCollect: 10,
   gAnalyze: 5,
@@ -71,7 +70,6 @@ describe("computeEnrichmentCost", () => {
 const settings: CrenupSettings = {
   gatherGoogleImages: 10,
   gatherInstagramDepth: 10,
-  gatherReviews: 100,
   imageVisionEnabled: true,
   saveImagesToStorage: true,
   saveTotalImages: 10,
@@ -136,7 +134,6 @@ describe("instance estimates", () => {
     const e = computeEnrichTickCost({
       ...settings,
       imageVisionEnabled: false,
-      gatherReviews: 0,
     });
     expect(e.active.some((l) => l.label === "Image descriptions")).toBe(false);
     expect(e.active.some((l) => l.label === "Google reviews + images")).toBe(true);

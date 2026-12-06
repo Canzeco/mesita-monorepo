@@ -91,6 +91,6 @@ test("a registration asked for before the member left is never sent", async () =
 test("a failed Allow notifications is reported with its reason and does not throw", async () => {
   const { n, load } = phone(false);
   n.requestPermissionsAsync.mockRejectedValueOnce(Object.assign(new Error("no"), { code: "E_PERMISSIONS" }));
-  await expect(askForPush("en-US", load)).resolves.toBeUndefined();
+  await expect(askForPush("en-US", load)).resolves.toBe("ask");
   expect(reported).toHaveBeenCalledWith(expect.any(Error), { name: "push_register", code: "E_PERMISSIONS" });
 });

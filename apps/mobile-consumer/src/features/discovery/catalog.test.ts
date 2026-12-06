@@ -53,8 +53,7 @@ test("Home asks the lens times the family, never rankMode family (MESITA-5176)",
   expect(questionKey(questionOf("nearby", "tacos"))).not.toBe(questionKey(questionOf("popular", "tacos")));
   expect(questionKey(questionOf("nearby", "tacos"))).not.toBe(questionKey(questionOf("nearby", "all")));
   expect(chipsFor().map((c) => c.key).slice(0, 2)).toEqual(["all", "restaurants"]);
-  expect(homeChips(false).map((c) => c.key).slice(0, 2)).toEqual(["all", "restaurants"]);
-  expect(homeChips(true)[0].key).toBe("saved");
+  expect(homeChips().map((c) => c.key).slice(0, 2)).toEqual(["all", "restaurants"]);
 });
 
 test("saving shows at once and unsaving takes it back", () => {
