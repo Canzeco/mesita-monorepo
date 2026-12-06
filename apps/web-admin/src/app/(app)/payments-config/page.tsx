@@ -77,6 +77,16 @@ function priceLabelsOf(rows: readonly VoucherPriceRow[], currencies: readonly st
 
 const wait = (sec: number) => (sec <= 0 ? "At once" : sec % 3600 === 0 ? `${sec / 3600} h` : `${Math.round(sec / 60)} min`);
 
+/** When a voucher's money is spendable (MESITA-6007): the paid part, then the
+ *  bonus, which waits (MESITA-5145: 3 hours). An older server that sends no
+ *  bonus wait names only the paid part. */
+function readyText(v: VoucherPriceRow): string {
+  const paid = v.available_after_sec <= 0 ? "Paid part at once" : `Paid part after ${wait(v.available_after_sec)}`;
+  const b = v.bonus_after_sec;
+  if (typeof b !== "number" || !Number.isFinite(b)) return paid;
+  return b <= 0 ? `${paid} · bonus at once` : `${paid} · bonus after ${wait(b)}`;
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default async function PaymentsConfigPage({ searchParams }: { searchParams: Promise<{ ticket?: string }> }) {
@@ -208,7 +218,8 @@ function Group({ id, title, children }: { id: string; title: string; children: R
 type PricesRead = Awaited<ReturnType<typeof getVoucherPrices>>;
 
 /** The catalog every place sells from, read-only: a table from `sm`, one
- *  stacked row per voucher on a phone, so nothing scrolls sideways at 375 px. */
+ *  stacked row per voucher on a phone, so nothing scrolls sideways at 375 px.
+ *  Only vouchers on sale are listed, so no row carries a status. */
 function VouchersCard({ res, rows }: { res: PricesRead; rows: VoucherPriceRow[] }) {
   return (
     <SectionCard
@@ -232,9 +243,6 @@ function VouchersCard({ res, rows }: { res: PricesRead; rows: VoucherPriceRow[] 
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold">{NAME[v.key] ?? v.key}</span>
                   <span className="text-muted-foreground tabular-nums">+{v.bonus_bps / 100}% bonus</span>
-                  <Chip tone="success" className="ml-auto">
-                    On sale
-                  </Chip>
                 </div>
                 {res.currencies.map((c) => {
                   const p = v.prices[c];
@@ -245,7 +253,7 @@ function VouchersCard({ res, rows }: { res: PricesRead; rows: VoucherPriceRow[] 
                   ) : null;
                 })}
                 <p className="text-muted-foreground">
-                  {WHO[v.key] ?? ""} · {v.available_after_sec <= 0 ? "bonus ready at once" : `bonus ready after ${wait(v.available_after_sec)}`}
+                  {WHO[v.key] ?? ""} · {readyText(v)}
                 </p>
               </li>
             ))}
@@ -263,7 +271,6 @@ function VouchersCard({ res, rows }: { res: PricesRead; rows: VoucherPriceRow[] 
                   ))}
                   <Th>Ready</Th>
                   <Th>Who</Th>
-                  <Th>Status</Th>
                 </Tr>
               </THead>
               <TBody>
@@ -279,11 +286,8 @@ function VouchersCard({ res, rows }: { res: PricesRead; rows: VoucherPriceRow[] 
                         </Td>
                       );
                     })}
-                    <Td className="whitespace-nowrap">{wait(v.available_after_sec)}</Td>
+                    <Td>{readyText(v)}</Td>
                     <Td className="text-muted-foreground">{WHO[v.key] ?? ""}</Td>
-                    <Td>
-                      <Chip tone="success">On sale</Chip>
-                    </Td>
                   </Tr>
                 ))}
               </TBody>

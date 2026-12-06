@@ -129,7 +129,7 @@ export const CONFIGURATIONS_NAV: NavItem[] = [
   // Discovery.
   FILTERS_PARENT,
   RESERVATIONS_PARENT,
-  // Payments: the voucher catalog, read-only (MESITA-3918).
+  // Offers: the editable money and offers configuration (MESITA-3918).
   PAYMENTS_PARENT,
   // Flags: the switches unfinished work ships behind (MESITA-5537).
   FLAGS_PARENT,

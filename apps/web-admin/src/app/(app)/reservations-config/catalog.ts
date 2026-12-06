@@ -14,17 +14,18 @@
 // WhatsApp / Instagram are not serving paths (no Twilio Messages.json; fleet
 // is voice-only).
 //
-// The blob is shared with the Edge Functions
-// (admin-web-{get,update}-reservations-config). The channel is phone, fixed in
+// The blob is read and saved through admin-config-get / admin-config-update
+// (section `reservations`). The channel is phone, fixed in
 // code (MESITA-2144). The testCall knob and the retry numbers are read by the
 // calling orchestration; they persist through the same whole-blob save.
 
 export type ReservationsConfig = {
   /**
-   * Testing override. While enabled, EVERY reservation call dials `number`
-   * instead of the place's real line — no matter which place the guest booked —
-   * so we never ring a real business during testing (reserve from the consumer
-   * app to test end-to-end).
+   * Testing override. While enabled, EVERY reservation call dials the test
+   * `number` (target "number") or the phone of the guest who booked (target
+   * "guest") instead of the place's real line — no matter which place the
+   * guest booked — so we never ring a real business during testing (reserve
+   * from the consumer app to test end-to-end).
    */
   testCall: { enabled: boolean; number: string; target: TestCallTarget };
   /**

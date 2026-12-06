@@ -14,6 +14,8 @@
 // CASHBACK OFF IN THE MVP (MESITA-5145): the Cashback row reads "Off in the
 // MVP" and is not editable; its stored rate rides along unchanged on a save
 // (the row's 1–10% CHECK still holds), so bringing it back is one migration.
+// The ladder still holds Small's bonus above that stored rate; packageRuleErrors
+// names it on the Small row, the one that has an input (MESITA-6007).
 
 import { useState, useTransition } from "react";
 import { ArrowsClockwiseIcon } from "@phosphor-icons/react";

@@ -29,8 +29,9 @@ export const reservationsFaqs = (expireBeforeMinutes: number | null): readonly F
     q: "Who does the agent call?",
     a: (
       <p>
-        In Testing it calls the test number, never the place. In Production it calls the real business. Stay on
-        Testing until a real run.
+        It depends on the mode under Testing. Test number: it calls the test number, never the place.
+        Guest&apos;s phone: it calls the guest who booked, never the place. Production: it calls the real
+        business. Stay on a test mode until a real run.
       </p>
     ),
   },

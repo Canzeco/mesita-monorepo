@@ -1,8 +1,7 @@
 "use server";
 
 // Server actions for Reservations Config. Thin wrappers over the admin-*
-// Edge Functions via the Result-style efInvoke (never throws) — same contract as
-// the Sourcing / Memo / Atlas config actions.
+// Edge Functions via the Result-style efInvoke (never throws).
 //
 // Backed by the `reservations` section of admin-config-get /
 // admin-config-update, which read and write the reservations_config jsonb
