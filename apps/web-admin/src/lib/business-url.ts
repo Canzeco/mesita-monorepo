@@ -5,7 +5,7 @@
 
 const BUSINESS_PRODUCTION_URL = "https://business.mesita.ai";
 
-export function businessBaseUrl(): string | null {
+export function businessBaseUrl(): string {
   const raw = process.env.NEXT_PUBLIC_BUSINESS_URL?.trim() || BUSINESS_PRODUCTION_URL;
   return raw.endsWith("/") ? raw.slice(0, -1) : raw;
 }
@@ -14,8 +14,7 @@ export function businessBaseUrl(): string | null {
  *  Reviews, Preview, Premier and Internal there. */
 export type BusinessPlaceView = "profile" | "reviews" | "preview" | "premier" | "settings" | "admin";
 
-/** A Business app place view, or null when the app's address is not set. */
-export function businessPlaceHref(placeId: string, view: BusinessPlaceView): string | null {
-  const base = businessBaseUrl();
-  return base ? `${base}/places/${encodeURIComponent(placeId)}/${view}` : null;
+/** A Business app place view's address; the app's address always resolves. */
+export function businessPlaceHref(placeId: string, view: BusinessPlaceView): string {
+  return `${businessBaseUrl()}/places/${encodeURIComponent(placeId)}/${view}`;
 }
