@@ -1,4 +1,4 @@
-// Deploy watch (MESITA-5433): every 15 minutes, read the last half hour of
+// Deploy watch (MESITA-5433): every 15 minutes, read the last 90 minutes of
 // Postgres and Edge Function logs for a missing column (42703), table
 // (42P01) or function (42883). Each new one opens a GitHub issue (label
 // deploy-watch) naming the code, the fingerprint, the functions that logged
@@ -157,7 +157,7 @@ async function main() {
   const dry = Deno.args.includes("--dry-run");
   const token = Deno.env.get("SUPABASE_ACCESS_TOKEN");
   if (!token) throw new Error("SUPABASE_ACCESS_TOKEN is not set");
-  // --until=<ISO> replays an older half hour (with --dry-run, to test).
+  // --until=<ISO> replays an older 90 minutes (with --dry-run, to test).
   const until = Deno.args.find((a) => a.startsWith("--until="))?.slice("--until=".length);
   const end = until ? new Date(until) : new Date();
   const start = new Date(end.getTime() - WINDOW_MIN * 60_000);

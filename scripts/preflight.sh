@@ -390,10 +390,19 @@ relative_args() {
     last=""
     for word in $seg; do
       case "$word" in
-        -* | /* | '~'* | '$'* | '>'* | '<'* | *=* | [0-7][0-7][0-7] | [0-7][0-7][0-7][0-7] | [ugoa+=-]*[+=-][rwxXst]*) continue ;;
+        *'>'* | *'<'*) continue ;;
+        -* | /* | '~'* | '$'* | *=* | [0-7][0-7][0-7] | [0-7][0-7][0-7][0-7] | [ugoa+=-]*[+=-][rwxXst]*) continue ;;
       esac
-      if [ "$verb" = cp ] || [ "$verb" = install ]; then last=$word; else rel=0; fi
+      if [ "$verb" != cp ] && [ "$verb" != install ]; then rel=0; fi
     done
+    if [ "$verb" = cp ] || [ "$verb" = install ]; then
+      last=""
+      for word in $seg; do
+        case "$word" in *'>'* | *'<'* | -*) continue ;; esac
+        last=$word
+      done
+      case "$last" in /* | '~'* | '$'* | "") last="" ;; esac
+    fi
     [ -z "$last" ] || rel=0
   done < <(printf '%s\n' "$1" | grep -oE "${LEAD}(${WRAP})?(rm|mv|cp|mkdir|touch|truncate|chmod|chown|ln|install|tee|dd|patch)([[:space:]][^;&|]*)?" || true)
   [ "$rel" -ne 0 ] || printf '.\n'
