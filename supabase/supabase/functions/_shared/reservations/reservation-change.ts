@@ -27,6 +27,9 @@
 import type { ReservationPatch } from "./reservation-doc.ts";
 import { onTheSpotConfirmPatch, resolveRequestedSlot } from "./reservation-confirm.ts";
 import { esDate, esTime } from "./es-speak.ts";
+import { isBeyondBookingHorizon } from "./reservation-bounds.ts";
+import { NO_RESERVATIONS_BEFORE_MINUTE } from "./reservation-hours.ts";
+import { localClock } from "../core/local-time.ts";
 
 /** The guest answers until this long before the earlier of the two times. */
 export const ANSWER_BEFORE_SLOT_MS = 2 * 3600_000;
@@ -117,6 +120,15 @@ export function judgeProposal(
   }
   if (next && next.getTime() < now.getTime() + PROPOSED_MIN_LEAD_MS) {
     return refuse(422, "too_soon", "the proposed time is in the past or less than 30 minutes away");
+  }
+  if (next) {
+    const clock = localClock(zone, next);
+    if (clock && clock.minutes < NO_RESERVATIONS_BEFORE_MINUTE) {
+      return refuse(422, "closed_hours", "the proposed time is between 00:00 and 06:00; Mesita books no table then");
+    }
+    if (isBeyondBookingHorizon(next, now, zone)) {
+      return refuse(422, "too_far", "the proposed time is more than one month ahead");
+    }
   }
   const expiresAt = answerDeadline(current, next, now);
   if (!expiresAt) {

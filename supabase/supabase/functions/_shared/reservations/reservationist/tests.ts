@@ -110,6 +110,7 @@ const BOOKING = {
   window_from: "",
   window_to: "",
   seating: "",
+  today_local: "viernes 20 de noviembre (2026-11-20)",
 };
 
 /** What `venue_notes` carries on the call after one Mesita never read: the

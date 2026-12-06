@@ -65,7 +65,7 @@
       "turn_model": "turn_v3",
       "turn_timeout": 7,
       "turn_eagerness": "normal",
-      "silence_end_call_timeout": -1,
+      "silence_end_call_timeout": 40,
       "initial_wait_time": 3
     },
     "conversation": {

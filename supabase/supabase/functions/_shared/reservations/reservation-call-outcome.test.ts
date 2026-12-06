@@ -220,7 +220,8 @@ Deno.test("apply: a guest who asked for a call on confirmation gets a2, kicked n
   const { store, table, notified, kicked } = memoryStore(
     placedBooking({ reported_verdict: "confirmed", confirm_notify: "call" }),
   );
-  const first = await applyCallResult(store, "conv_1", DONE_SUCCESS);
+  // Noon at the place, a callable hour whatever the wall clock says.
+  const first = await applyCallResult(store, "conv_1", DONE_SUCCESS, new Date("2026-12-07T18:00:00Z"));
   assertEquals(first.applied, true);
   assertEquals(table.row.state, "confirmed");
   assertEquals(table.row.callback_state, "scheduled");

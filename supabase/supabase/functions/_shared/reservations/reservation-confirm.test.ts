@@ -41,6 +41,7 @@ Deno.test("on-the-spot confirm: the a2 phone door's patch (notify call)", () => 
       attempts_state: "answered",
       callback_state: "skipped",
       callback_next_attempt_at: null,
+      modification_of: null,
       reminder_state: "scheduled",
       reminder_at: "2026-08-10T23:00:00.000Z",
       // a2 never trimmed — the raw time rides into the note.
@@ -76,6 +77,7 @@ Deno.test("on-the-spot confirm: the app door's patch (notify app skips the remin
       attempts_state: "answered",
       callback_state: "skipped",
       callback_next_attempt_at: null,
+      modification_of: null,
       reminder_state: "skipped",
       reminder_at: null,
       last_call_state: "guest took the place's own 2026-08-10 20:00 offer in the app — confirmed on the spot",
