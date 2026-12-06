@@ -21,7 +21,7 @@
 // Auth: verify_jwt = true + requireInternalRequest (the pg_cron vault key).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
+import { json, readJsonOr, readLimit, serveJson } from "../_shared/core/http.ts";
 import { requireInternalRequest } from "../_shared/core/request.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { supabasePlaceCreateDb, supabasePlaceDeps, sweepPlaceCreates } from "../_shared/places/place-create-payment.ts";
@@ -38,7 +38,7 @@ serveJson("cron-place-creates-sync", async (req) => {
   const { admin } = ctx;
 
   const body = await readJsonOr<{ limit?: number }>(req, {});
-  const limit = Math.min(Math.max(Number(body.limit) || DEFAULT_LIMIT, 1), MAX_LIMIT);
+  const limit = readLimit(body.limit, DEFAULT_LIMIT, MAX_LIMIT);
   const key = boostStripeKey();
   if (!key) return json({ ok: true, skipped: "no_stripe_key" });
 

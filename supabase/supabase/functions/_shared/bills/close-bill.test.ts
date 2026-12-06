@@ -176,7 +176,7 @@ Deno.test("MESITA-5777: two phones at once: the first cancel's reason is stored,
   const b = fakeDb();
   const [paid, cancelled] = await quietly(() =>
     Promise.all([
-      closeBillAction(b.admin, { ...bill, status: "accepted" }, staff, { action: "received" }).then((res) => res.status),
+      closeBillAction(b.admin, { ...bill, status: "accepted" }, staff, { action: "receive", version: 1 }).then((res) => res.status),
       cancel(b.admin, { reason: "technical_problem" }).then((res) => res.status),
     ])
   );

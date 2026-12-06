@@ -7,18 +7,19 @@
 // records nothing.
 //
 // Body: { code: string, visitor: string, place?: uuid | slug }
-// Response: { ok: true }
+// Response: { ok: true }; 429 code limit past share_opens_per_caller_hour
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
+import { callerLimitRefusal, callerLimitSubject } from "../_shared/core/limits.ts";
 import { isPlaceRef, isShareCode, isVisitorId } from "../_shared/social/share-codes.ts";
 import { resolvePlaceRef } from "../_shared/social/share-place-ref.ts";
 
 serveJson("consumer-share-open-track", async (req) => {
   const ctx = openRequest(req);
   if (ctx instanceof Response) return ctx;
-  const { admin } = ctx;
+  const { admin, env } = ctx;
 
   const bodyRes = await readJson<Record<string, unknown>>(req);
   if (!bodyRes.ok) return bodyRes.response;
@@ -29,6 +30,17 @@ serveJson("consumer-share-open-track", async (req) => {
 
   const placeId = await resolvePlaceRef(admin, (place as string | undefined) ?? null);
   if (place != null && !placeId) return json({ ok: true }); // a place that is gone
+
+  // MESITA-6162: the door is public and `visitor` is any id the caller makes
+  // up, so the row count is bounded per caller (the address), not per visitor.
+  const refused = await callerLimitRefusal(
+    admin,
+    "consumer-share-open-track",
+    "share_opens_per_caller_hour",
+    await callerLimitSubject(req, env),
+    { code: "limit", error: "Too many link opens right now." },
+  );
+  if (refused) return refused;
 
   const { error } = await admin.from("share_opens").insert({ code, visitor, place_id: placeId });
   // 23505: this browser already opened this code's link to this place.

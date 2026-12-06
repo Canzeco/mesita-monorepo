@@ -63,9 +63,11 @@ serveJson("consumer-voucher-purchase-get", async (req) => {
   if (status === "paid") {
     // MESITA-5422: the credit re-prices a bill waiting on this guest here.
     await requoteLiveBill(admin, user.id, row.place_id);
-    const { data } = await admin.from("wallet_entries").select("available_at").eq("purchase_id", row.id).eq("kind", "bonus")
-      .gt("amount_cents", 0).maybeSingle();
-    bonusAt = (data as { available_at: string | null } | null)?.available_at ?? null;
+    const { data, error: bonusErr } = await admin.from("wallet_entries").select("available_at").eq("purchase_id", row.id)
+      .eq("kind", "bonus").gt("amount_cents", 0).order("available_at", { ascending: false, nullsFirst: false }).limit(1);
+    // MESITA-6162: a failed read is logged; the answer then carries no bonus time.
+    if (bonusErr) console.error("[consumer-voucher-purchase-get] bonus_read", JSON.stringify({ purchase_id: row.id, error: bonusErr.message }));
+    bonusAt = (data as Array<{ available_at: string | null }> | null)?.[0]?.available_at ?? null;
   }
   return json({
     ok: true,

@@ -28,7 +28,13 @@ serveJson("cron-wallet-settle", async (req) => {
   const key = paymentsStripeKey();
   if (!key) return json({ ok: true, skipped: "no_stripe_key" });
   const cfgRes = await readAppConfig(admin, "money_config", "money_config_read");
-  const cfg = settleConfigFrom(cfgRes.ok ? (cfgRes.row as { money_config?: unknown } | null)?.money_config : null);
+  // The bounds are the owner's money config: a failed read is a failed tick
+  // (logged, 500), never a tick on default settings (MESITA-6162).
+  if (!cfgRes.ok) {
+    console.error("[cron-wallet-settle] money_config read failed; tick skipped");
+    return cfgRes.response;
+  }
+  const cfg = settleConfigFrom((cfgRes.row as { money_config?: unknown } | null)?.money_config);
 
   const report = await runSettleTick({ admin, stripe: stripeClient(key), livemode: paymentsLivemode(), now: () => Date.now() }, cfg);
   console.log("[cron-wallet-settle]", JSON.stringify(report));

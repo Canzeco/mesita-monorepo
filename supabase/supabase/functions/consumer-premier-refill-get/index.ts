@@ -38,16 +38,15 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
-import { openRequest } from "../_shared/core/request.ts";
-import { getOptionalAuthedUser } from "../_shared/core/auth.ts";
+import { consumerOrAnonymousRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { readRefill } from "../_shared/premier/refill-read.ts";
 
 serveJson("consumer-premier-refill-get", async (req) => {
-  const ctx = openRequest(req);
+  // A broken session is a 401, a suspended guest is refused; only no session reads as signed out (MESITA-6162).
+  const ctx = await consumerOrAnonymousRequest(req);
   if (ctx instanceof Response) return ctx;
-  const { env, admin } = ctx;
-  const { user } = await getOptionalAuthedUser(req, env);
+  const { admin, user } = ctx;
 
   const bodyRes = await readJson<Record<string, unknown>>(req);
   if (!bodyRes.ok) return bodyRes.response;

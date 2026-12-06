@@ -22,7 +22,7 @@
 // Auth: verify_jwt = true + requireInternalRequest (service-role bearer).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { json, readJson, readLimit, serveJson } from "../_shared/core/http.ts";
 import { requireInternalRequest } from "../_shared/core/request.ts";
 import { runFoursquareSync } from "../_shared/enrich/foursquare-sync-run.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
@@ -46,8 +46,7 @@ serveJson("internal-foursquare-sync", async (req) => {
   if (after !== null && !isUuid(after)) {
     return json({ ok: false, code: "bad_request", error: "after is a place id" }, 400);
   }
-  const rawLimit = typeof body.limit === "number" && Number.isFinite(body.limit) ? Math.floor(body.limit) : LIMIT_DEFAULT;
-  const limit = Math.min(LIMIT_MAX, Math.max(1, rawLimit));
+  const limit = readLimit(body.limit, LIMIT_DEFAULT, LIMIT_MAX);
   const linked = body.linked === true;
 
   return await runFoursquareSync({ admin, callerName }, { kind: "batch", after, limit, linked });

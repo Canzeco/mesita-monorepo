@@ -1,4 +1,4 @@
-// The waiter's side of the handshake: receive, unreceive, cancel, received
+// The waiter's side of the handshake: receive, unreceive, cancel
 // (service-bill-close, MESITA-5448). The caller has checked the staff token
 // and that the bill is this place's.
 
@@ -41,7 +41,7 @@ export function cancelWhy(
   return { ok: true, reason, note };
 }
 
-/** One waiter action on `bill`; `body.action` is already one of the four. */
+/** One waiter action on `bill`; `body.action` is already one of the three. */
 export async function closeBillAction(
   admin: SupabaseClient,
   bill: BillRow,
@@ -50,37 +50,6 @@ export async function closeBillAction(
 ): Promise<Response> {
   const log = (outcome: unknown) =>
     console.log("[service-bill-close]", JSON.stringify({ bill_id: bill.id, place_id: staff.placeId, action: body.action, outcome }));
-
-  // Received on a bill the guest accepted: the waiter's half pays it
-  // (pay_bill_receive at the bill's own version). No card pays a bill
-  // (MESITA-4708): no Stripe here.
-  if (body.action === "received") {
-    if (bill.status === "paid") {
-      log("already");
-      return json({ ok: true, outcome: "already" });
-    }
-    if (bill.status !== "accepted") {
-      log("not_accepted");
-      return json({ ok: false, code: "not_accepted", error: "The guest has not accepted this bill yet" }, 409);
-    }
-    const r = await callTabRpc(admin, "pay_bill_receive", {
-      p_bill_id: bill.id,
-      p_place_id: staff.placeId,
-      p_version: bill.version,
-      p_key_hash: staff.keyHash,
-    });
-    log(r.ok === true ? r.outcome : r.code);
-    if (r.ok !== true) {
-      if (r.code === "ended") return json({ ok: false, code: "expired", error: "This bill expired. Send it again." }, 409);
-      const refusal = billRefusal(r);
-      return json(refusal.body, refusal.status);
-    }
-    // MESITA-5806: the bill is paid; the place's open Monitor shows the visit.
-    await tellPlace(admin, "bill", bill.id, staff.placeId);
-    // MESITA-5809: SQL wrote the guest's bill_paid row; its push goes after the answer.
-    if (billPaidBy(r)) runInBackground(sendBillPaidPush(admin, bill.id));
-    return json({ ok: true, outcome: "received" });
-  }
 
   if (body.action === "receive" || body.action === "unreceive") {
     const r = body.action === "receive"

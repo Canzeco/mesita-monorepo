@@ -48,6 +48,7 @@ export const LIMITS = {
   credit_requests_per_place_month: { counts: "Credit requests", per: "place" },
   google_suggests_per_caller_hour: { counts: "Google search suggestions", per: "caller" },
   reverse_geocodes_per_caller_hour: { counts: "Google place-name lookups", per: "caller" },
+  share_opens_per_caller_hour: { counts: "Share-link opens recorded", per: "caller" },
 } as const satisfies Record<string, LimitInfo>;
 
 export type LimitKey = keyof typeof LIMITS;

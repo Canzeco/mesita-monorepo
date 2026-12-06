@@ -90,11 +90,15 @@ serveJson("internal-reservation-call-place", async (req) => {
   if (!reservationId || typeof reservationId !== "string") {
     return json({ ok: false, error: "reservation_id required" }, 400);
   }
-  const intent: Intent = bodyRes.body.intent === "callback_retry" ||
-      bodyRes.body.intent === "cancel_notice" ||
-      bodyRes.body.intent === "reminder"
-    ? bodyRes.body.intent
-    : "book";
+  // A missing intent is a booking call; any other value outside the closed
+  // set is refused, never dialed as a booking (MESITA-6162).
+  const rawIntent = bodyRes.body.intent;
+  const intent: Intent | null = rawIntent === undefined || rawIntent === null || rawIntent === "book"
+    ? "book"
+    : rawIntent === "callback_retry" || rawIntent === "cancel_notice" || rawIntent === "reminder"
+    ? rawIntent
+    : null;
+  if (!intent) return json({ ok: false, error: "intent must be book, callback_retry, cancel_notice or reminder" }, 400);
 
   return launchReservationCall(admin, reservationId, intent);
 });

@@ -22,7 +22,7 @@
 
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { json, readJson, readLimit, serveJson } from "../_shared/core/http.ts";
 import { requireInternalRequest } from "../_shared/core/request.ts";
 import { runDeepUpdateBatch } from "../_shared/places/deep-update-batch.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
@@ -41,9 +41,8 @@ serveJson("internal-places-deep-update", async (req) => {
   if (after !== null && !isUuid(after)) {
     return json({ ok: false, code: "bad_request", error: "after is a place id" }, 400);
   }
-  const rawLimit = typeof body.limit === "number" && Number.isFinite(body.limit) ? Math.floor(body.limit) : LIMIT_DEFAULT;
   const measure = body.measure === "google" || body.measure === "model" ? body.measure : null;
-  const limit = Math.min(measure ? 10 : LIMIT_MAX, Math.max(1, rawLimit));
+  const limit = readLimit(body.limit, LIMIT_DEFAULT, measure ? 10 : LIMIT_MAX);
   const rushOnly = body.rushOnly === true;
 
   return await runDeepUpdateBatch({ admin, callerName }, { after, limit, measure, rushOnly });

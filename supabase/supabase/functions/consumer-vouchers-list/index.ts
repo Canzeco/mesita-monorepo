@@ -27,8 +27,7 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
-import { openRequest } from "../_shared/core/request.ts";
-import { getOptionalAuthedUser } from "../_shared/core/auth.ts";
+import { consumerOrAnonymousRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
 import { voucherOffer } from "../_shared/wallet/vouchers.ts";
@@ -37,15 +36,16 @@ import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 import { placeCashbackFor } from "../_shared/wallet/cashback.ts";
 
 serveJson("consumer-vouchers-list", async (req) => {
-  const ctx = openRequest(req);
+  // A broken session is a 401, a suspended guest is refused; only no session reads as signed out (MESITA-6162).
+  const ctx = await consumerOrAnonymousRequest(req);
   if (ctx instanceof Response) return ctx;
-  const { env, admin } = ctx;
+  const { admin, user } = ctx;
   const bodyRes = await readJson<Record<string, unknown>>(req);
   if (!bodyRes.ok) return bodyRes.response;
   const placeId = bodyRes.body.place_id;
   if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
 
-  const [{ user }, placeRes] = await Promise.all([getOptionalAuthedUser(req, env), readVoucherPlace(admin, placeId)]);
+  const placeRes = await readVoucherPlace(admin, placeId);
   if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
   if (!placeRes.place) return json({ ok: false, error: "Place not found" }, 404);
 
