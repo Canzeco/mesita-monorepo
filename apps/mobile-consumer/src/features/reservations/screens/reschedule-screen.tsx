@@ -14,9 +14,9 @@ import { colors, space } from "@/theme";
 
 import { listReservations, updateReservation } from "../api";
 import { isLive } from "../status";
+import { MAX_PARTY } from "../party";
 import { buildDateOptions, openSlots, parseHoursTable, resolveSlot, WEEK_HEAD } from "../slots";
-
-const MAX_PARTY = 10;
+import { whenLine } from "../when";
 
 /** Move a table. It stays until the place says yes. */
 export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => void }) {
@@ -48,12 +48,12 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
   const party = picked?.party ?? (row?.party ? String(row.party) : "2");
   const choose = (next: Partial<{ date: string; time: string; party: string }>) =>
     setPicked({ date, time, party, ...next });
-  const slots = openSlots(date, hours, tz);
   // ONE GRID (MESITA-5378, the web's: "don't separate hours in lunch and
-  // dinner"); after-midnight times last.
-  const times = [...slots.filter((slot) => !slot.afterMidnight), ...slots.filter((slot) => slot.afterMidnight)];
+  // dinner"), in clock order.
+  const times = openSlots(date, hours, tz);
 
   const send = async () => {
+    setError(null);
     const size = Number(party);
     if (!date || !time || !Number.isInteger(size)) {
       setError("bookings.reschedule.needWhen");
@@ -90,7 +90,7 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <Text role="title">{t("bookings.reschedule.title")}</Text>
-      <Text role="small" tone="muted">{t("bookings.reschedule.now", { place, when: held ? `${held.date} ${held.time}` : "" })}</Text>
+      <Text role="small" tone="muted">{t("bookings.reschedule.now", { place, when: whenLine(row.when, tz ?? row.timezone) })}</Text>
       <Text role="body" tone="muted">{t("bookings.reschedule.explain", { place })}</Text>
       {/* A MONTH CALENDAR (MESITA-5378, the web's: Pato, 2026-12-01, "A · Month"):
           every bookable day under a Monday to Sunday head line, each in its
@@ -154,11 +154,11 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
       <View style={styles.heading}>
         <Text role="label">{t("bookings.reserve.people")}</Text>
         <View style={styles.stepper}>
-          <Pressable accessibilityLabel="Fewer people" disabled={size <= 1} onPress={() => choose({ party: String(Math.max(1, size - 1)) })} style={styles.step}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Fewer people" disabled={size <= 1} onPress={() => choose({ party: String(Math.max(1, size - 1)) })} style={styles.step}>
             <Text role="strong">−</Text>
           </Pressable>
           <Text role="strong">{String(size || party)}</Text>
-          <Pressable accessibilityLabel="More people" disabled={size >= MAX_PARTY} onPress={() => choose({ party: String(Math.min(MAX_PARTY, size + 1)) })} style={styles.step}>
+          <Pressable accessibilityRole="button" accessibilityLabel="More people" disabled={size >= MAX_PARTY} onPress={() => choose({ party: String(Math.min(MAX_PARTY, size + 1)) })} style={styles.step}>
             <Text role="strong">+</Text>
           </Pressable>
         </View>
