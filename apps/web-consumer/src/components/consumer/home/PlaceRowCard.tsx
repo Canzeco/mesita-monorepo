@@ -325,8 +325,6 @@ export function PlaceRowCard({
             halves
             bare
             offers={prepay ? offersOf : null}
-            hours={place.hours}
-            timezone={place.timezone}
             reservable={reservable}
             reserveLabel={table && !google ? table.label : undefined}
             reserveStatus={table && !google ? table.status : undefined}

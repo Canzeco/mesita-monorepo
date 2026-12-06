@@ -25,8 +25,9 @@ import { cn } from "@/lib/utils";
 // that the segment's layout.tsx mounts, so the panel slides in once and the
 // silhouette resolves to content in place. The reservation ones stand in
 // the loaded screen's own frames (ReservationDetailModalShell,
-// ReservationPageFrame) and draw one metadata row per label the body lists,
-// so neither header nor card is a copy.
+// ReservationPageFrame) and draw the body's one ticket panel (header,
+// stepper, Reference row) and its action rows, so neither header nor card
+// is a copy.
 // Client only for the live Backs (useSlideOverClose, the router); nothing
 // here holds state.
 
@@ -134,8 +135,8 @@ export function ReservationSlideOverSkeleton() {
 }
 
 /** The hard-nav reservation (/reservation/[id]): the page's own frame
- *  (ReservationPageFrame: its header, the back circle a live link to Me,
- *  and its scroller), then the body silhouette. */
+ *  (ReservationPageFrame: Screen's header with its live Back to Me ›
+ *  Reservations, and its scroller), then the body silhouette. */
 export function ReservationPageSkeleton() {
   return (
     <ReservationPageFrame>

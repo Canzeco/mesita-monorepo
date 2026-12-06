@@ -20,7 +20,7 @@ import { Panel } from "@/components/shared/Panel";
 // already its own card.
 
 /** The small uppercase label, for the flat sheet groups only. */
-export function SectionEyebrow({ children }: { children: ReactNode }) {
+function SectionEyebrow({ children }: { children: ReactNode }) {
   return (
     <p className="text-foreground/60 type-meta font-semibold tracking-[0.14em] uppercase">
       {children}
@@ -201,44 +201,6 @@ export function SettingsLinkRow({
     <PushLink href={href} className={className}>
       {inner}
     </PushLink>
-  );
-}
-
-/** A door that opens a dialog, not a page (Instagram › Disconnect;
- *  Settings › Delete account until MESITA-3468). SettingsLinkRow's chrome; `destructive` inks the label. */
-export function SettingsActionRow({
-  Icon,
-  label,
-  sub,
-  destructive,
-  disabled,
-  onClick,
-}: {
-  Icon: LucideIcon;
-  label: string;
-  sub?: string;
-  destructive?: boolean;
-  disabled?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className="hover:bg-muted flex w-full items-center gap-3 px-4 py-3 text-left transition disabled:pointer-events-none disabled:opacity-60"
-    >
-      <IconChip>
-        <Icon
-          className={cn("h-[18px] w-[18px]", destructive && "text-destructive")}
-        />
-      </IconChip>
-      <RowText label={label} sub={sub} destructive={destructive} />
-      <ChevronRight
-        className="text-muted-foreground h-4 w-4 shrink-0"
-        aria-hidden
-      />
-    </button>
   );
 }
 

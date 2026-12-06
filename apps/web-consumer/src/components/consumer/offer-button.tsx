@@ -148,26 +148,6 @@ export function cardOfferBoxes(offers: OfferInput | null | undefined): CardOffer
     : [];
 }
 
-/** HOME'S PREPAY ON THE PHOTO (Pato, 2026-11-28, MESITA-5153: "make reserve
- *  full length and move prepay where credits is"): the green Prepay box at
- *  the photo's bottom, Reserve's size, Credits stacked above it when the
- *  guest holds any. A label, not a link, like Credits: the photo is already
- *  the link to the same place screen, and a link cannot sit inside a link. */
-export function CardPrepayBox({ offers, className }: { offers: OfferInput | null | undefined; className?: string }) {
-  const b = cardOfferBoxes(offers)[0];
-  if (!b) return null;
-  return (
-    <span
-      className={cn(CARD_BUTTON_BOX, BANNER_CELL, "pointer-events-none gap-0.5", b.tone, className)}
-      aria-label={b.words}
-      data-card-offer={b.key}
-    >
-      {b.word}
-      <PercentBox pct={b.pct} />
-    </span>
-  );
-}
-
 /** A list card may show Reserve (MESITA-5021). The switch has to be on and
  *  the row has to carry a phone: with neither, the call cannot be placed, and
  *  a missing flag is not a yes. The Reservations phone stays off this payload;
@@ -255,9 +235,6 @@ export function PlaceBannerRow({
    *  map card only; Home keeps Premier on its photo. A label: a tap opens
    *  nothing. */
   premier?: boolean;
-  /** Read by the place screen's times; the still card does not need them. */
-  hours?: unknown;
-  timezone?: string | null;
   reserveHref: string;
   offerHref: string;
   reservable: boolean;
@@ -376,36 +353,6 @@ export function PremierPill({
  *  row is full. */
 export const BANNER_CELL =
   "pointer-events-auto relative flex min-w-0 items-center justify-center gap-1 px-[3px] font-sans text-xs font-semibold whitespace-nowrap focus-visible:ring-primary outline-none focus-visible:ring-2";
-
-/** The Search map card's top strip (MESITA-3444): the same slides on the
- *  same beat (MESITA-3467), part of the card (its tap opens the place). */
-export function OfferStrip({
-  name,
-  slides,
-  className,
-}: {
-  name: string;
-  slides: OfferSlide[];
-  className?: string;
-}) {
-  const live = useOfferSlide(slides);
-  if (slides.length === 0) return null;
-  return (
-    <p
-      className={cn(
-        CARD_BUTTON_BOX,
-        OFFER_BOX,
-        slides[live.index].tone,
-        "pointer-events-none",
-        className,
-      )}
-      aria-label={offersLabel(name, slides)}
-      data-tile-bonus
-    >
-      <OfferTrack slides={slides} index={live.index} previous={live.previous} />
-    </p>
-  );
-}
 
 /** Where a slide's tap goes: the place's Offers page (/place/<id>/offers
  *  since MESITA-4379), no offer's sheet open (MESITA-4358; it ticked the
