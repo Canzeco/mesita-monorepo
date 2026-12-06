@@ -1,4 +1,4 @@
-// The map store hydrates its family list from the twenty. The Feed has no
+// The map store hydrates its family list from the filterable families. The Feed has no
 // filter store any more (MESITA-2298).
 //
 // `undefined` is the live case: it is a real key in PLACE_FAMILIES, so the old
@@ -44,8 +44,11 @@ afterEach(() => {
   delete (globalThis as { window?: unknown }).window;
 });
 
-describe("persisted familyKeys hydrate from the filterable twenty", () => {
-  it("drops undefined and wellness_spa from a Map session", async () => {
+// Picking the family that is the ONLY hydrated key toggles back to All ([]);
+// any other hydrated set would be replaced by [that key]. So an empty
+// write-back proves the hydrated set was exactly that one key.
+describe("persisted familyKeys hydrate from the filterable families", () => {
+  it("drops undefined and wellness_spa from a Map session, keeping coffee", async () => {
     store.set(
       MAP_KEY,
       JSON.stringify({
@@ -56,26 +59,23 @@ describe("persisted familyKeys hydrate from the filterable twenty", () => {
     );
 
     const mod = await import("@/lib/use-map-filters");
-    mod.selectMapFamily("dinner");
+    mod.selectMapFamily("coffee");
 
-    // A chip picks its family alone (MESITA-2412): Dinner replaces Coffee.
-    expect(persistedFamilyKeys(store, MAP_KEY)).toEqual(["dinner"]);
+    expect(persistedFamilyKeys(store, MAP_KEY)).toEqual([]);
   });
 
   it("keeps every key the Map sheet still renders", async () => {
     const { FILTERABLE_PLACE_FAMILIES } = await import("@/lib/place-families");
-    const all = FILTERABLE_PLACE_FAMILIES.map((f) => f.key);
-    store.set(
-      MAP_KEY,
-      JSON.stringify({ familyKeys: all, placesScope: "all", minReviews: 0 }),
-    );
-
-    const mod = await import("@/lib/use-map-filters");
-    mod.selectMapFamily("dinner");
-
-    // A stored set survives hydration (MESITA-2903: several families);
-    // a chip pick replaces it with that family alone.
-    expect(persistedFamilyKeys(store, MAP_KEY)).toEqual(["dinner"]);
+    for (const { key } of FILTERABLE_PLACE_FAMILIES) {
+      vi.resetModules();
+      store.set(
+        MAP_KEY,
+        JSON.stringify({ familyKeys: [key], placesScope: "all", minReviews: 0 }),
+      );
+      const mod = await import("@/lib/use-map-filters");
+      mod.selectMapFamily(key);
+      expect(persistedFamilyKeys(store, MAP_KEY), key).toEqual([]);
+    }
   });
 
   it("drops a stored scope word and reviews stop: both are the operator's (MESITA-2384, MESITA-2417)", async () => {
