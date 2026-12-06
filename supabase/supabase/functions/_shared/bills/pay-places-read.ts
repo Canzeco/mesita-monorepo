@@ -6,7 +6,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { MONEY_CURRENCY } from "../wallet/money.ts";
 import { moneyState, previewVoucher } from "../wallet/money-state.ts";
-import { guestSell, readGuestBlocks } from "../wallet/vouchers.ts";
+import { guestSell } from "../wallet/vouchers.ts";
 import { type AdminOffKey, listRowMoney, NO_LIST_ROW_OFFERS, type PaymentKey, type PaymentSettings, SELLING_VOUCHER_KEYS, SETTINGS_COLUMNS, settingsFromRow, withVouchersUpTo } from "../business/payments.ts";
 import { type PayBillOffBy, payBillOffBy } from "./pay-bill.ts";
 import { checkoutOk, type Coords, matchingName, orderForDoor, PAID_RECENT_HOURS, pageOf, type PayDoor, type PayPlaceInput, payPlaces } from "./pay-places.ts";
@@ -171,16 +171,11 @@ export async function listPayPlaces(
   // The offer slides (MESITA-4519): one batched read for the listed places,
   // the same rule as Home's rows. It logs its own failures and answers no
   // offers then, so Pay still lists.
-  // MESITA-5134: `offers.sell` narrowed to what THIS guest can buy (Welcome
-  // used drops it; Small sells beside Welcome, MESITA-5336), as Home's
-  // rows; a failed guest read keeps the place's list. WAVE 3: both reads
-  // together (withGuestOffers' rule, guestSell, applied after).
+  // MESITA-6212: `offers.sell` never carries Welcome (off sale for the MVP;
+  // guestSell), so there is no guest read any more.
   const listedIds = listed.map((p) => p.place_id);
-  const [withOffers, guestBlocks] = await Promise.all([
-    withVouchersUpTo(admin, listedIds.map((id) => ({ id }))),
-    readGuestBlocks(admin, userId, listedIds),
-  ]);
-  const offers = new Map(withOffers.map((r) => [r.id, { ...r.offers, sell: guestSell(r.offers.sell, guestBlocks?.get(r.id)) }]));
+  const withOffers = await withVouchersUpTo(admin, listedIds.map((id) => ({ id })));
+  const offers = new Map(withOffers.map((r) => [r.id, { ...r.offers, sell: guestSell(r.offers.sell) }]));
   const onSale = new Map(withOffers.map((r) => [r.id, r.vouchers_on_sale]));
   return json({
     ok: true,

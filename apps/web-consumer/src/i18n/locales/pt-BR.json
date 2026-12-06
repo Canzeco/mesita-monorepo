@@ -164,7 +164,7 @@
     },
     "checkConnection": "Verifique sua conexão e tente novamente.",
     "tile": {
-      "prepay": "Prepay para ganhar bônus",
+      "prepay": "Prepay e ganhe um bônus",
       "pay": "Dinheiro, cartão ou Credits",
       "seeBill": "Ver sua conta"
     },
@@ -344,19 +344,6 @@
       "giftLine": "Um amigo envia créditos para um lugar."
     },
     "confirmingPayment": "Confirmando seu pagamento…"
-  },
-  "welcome": {
-    "unlocks": "Complete estes três para desbloquear o voucher Welcome em todos os lugares.",
-    "phone": "Verifique seu telefone",
-    "instagram": "Adicione seu Instagram",
-    "photo": "Adicione uma foto de perfil",
-    "done": "Pronto",
-    "todo": "Pendente",
-    "left": "{{count}} para concluir",
-    "complete": "completo",
-    "errorTitle": "Não foi possível carregar sua lista",
-    "errorLine": "Verifique sua conexão e tente novamente.",
-    "retry": "Tentar novamente"
   },
   "settings": {
     "language": "Idioma",
@@ -1142,7 +1129,6 @@
   },
   "me": {
     "hub": {
-      "welcome": "Três para concluir",
       "profile": "Nome e foto",
       "saved": "Lugares que você curtiu",
       "phone": "Adicione e verifique",
@@ -1232,10 +1218,7 @@
     "phone": {
       "line": "Opcional. Só você e a Mesita veem.",
       "notSet": "Não adicionado",
-      "saveFailed": "Não conseguimos salvar seu telefone.",
-      "enterCode": "Digite o código de {{digits}} dígitos que enviamos por SMS.",
-      "texted": "Enviamos um código de {{digits}} dígitos para <phone>{{phone}}</phone>.",
-      "willText": "Vamos enviar um código de {{digits}} dígitos para <phone>{{phone}}</phone>."
+      "saveFailed": "Não conseguimos salvar seu telefone."
     },
     "settings": {
       "integrationsSub": "Calendário",

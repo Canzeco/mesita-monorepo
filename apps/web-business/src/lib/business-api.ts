@@ -423,6 +423,8 @@ export type PaymentKey =
   | "cash_payments"
   | "pay_cards"
   | "prepayments"
+  /** No Welcome in the MVP (MESITA-6212): the server still sends the key
+   *  (MoneySettings carries it); no screen reads or sets it. */
   | "voucher_welcome"
   | "voucher_200"
   | "voucher_1000"
@@ -487,7 +489,7 @@ export type PlacePayments = {
   /** MESITA-5134: the package's voucher lines in the place's currency (the
    *  server's prices; the table never works one out). Empty from an older
    *  server. */
-  catalog: Partial<Record<"voucher_welcome" | "voucher_200" | "voucher_1000" | "voucher_5000", VoucherLine>>;
+  catalog: Partial<Record<"voucher_200" | "voucher_1000" | "voucher_5000", VoucherLine>>;
   /** MESITA-5695: the place's own fee in basis points, the one the buy
    *  charges; null when the server could not read it (or an older server). */
   fee_bps: number | null;
@@ -511,7 +513,6 @@ export type PlacePayments = {
  *  cashback (a renamed key resets live config). */
 export type OffersPackage = {
   returning_bps: number;
-  welcome_bonus_bps: number;
   small_bonus_bps: number;
   medium_bonus_bps: number;
   big_bonus_bps: number;
@@ -520,7 +521,7 @@ export type OffersPackage = {
 function readPackage(v: unknown): OffersPackage | null {
   if (!v || typeof v !== "object") return null;
   const o = v as Record<string, unknown>;
-  const keys = ["returning_bps", "welcome_bonus_bps", "small_bonus_bps", "medium_bonus_bps", "big_bonus_bps"] as const;
+  const keys = ["returning_bps", "small_bonus_bps", "medium_bonus_bps", "big_bonus_bps"] as const;
   if (!keys.every((k) => typeof o[k] === "number")) return null;
   return Object.fromEntries(keys.map((k) => [k, o[k] as number])) as OffersPackage;
 }
@@ -543,7 +544,7 @@ const num = (x: unknown) => (typeof x === "number" ? x : null);
 function readCatalog(v: unknown): PlacePayments["catalog"] {
   const out: PlacePayments["catalog"] = {};
   if (!v || typeof v !== "object") return out;
-  for (const k of ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"] as const) {
+  for (const k of ["voucher_200", "voucher_1000", "voucher_5000"] as const) {
     const l = (v as Record<string, unknown>)[k] as Record<string, unknown> | undefined;
     if (l && typeof l.price_cents === "number" && typeof l.bonus_cents === "number" && typeof l.credit_cents === "number") {
       // A split that does not add up to the price is no split (never shown half right).

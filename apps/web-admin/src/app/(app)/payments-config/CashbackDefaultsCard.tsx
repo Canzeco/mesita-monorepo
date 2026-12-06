@@ -2,7 +2,7 @@
 
 // Admin › Offers › The package (MESITA-5134, Pato 2026-11-28: "only one
 // package fits all"). ONE PACKAGE FOR EVERY PLACE: the five numbers every
-// place with Offers on runs, Cashback and the four voucher bonuses, saved
+// place with Offers on runs, Cashback and the voucher bonuses, saved
 // for all places at once through admin-cashback-defaults-save (the
 // `cashback_defaults` row; the place rows are no longer read). The rules are
 // the server's (range CHECKs equal to the credits agreement's ceilings, and
@@ -19,6 +19,8 @@
 // (the row's 1–10% CHECK still holds), so bringing it back is one migration.
 // The ladder still holds Small's bonus above that stored rate; packageRuleErrors
 // names it on the Small row, the one that has an input (MESITA-6007).
+// NO WELCOME IN THE MVP (MESITA-6212): no Welcome row; its stored bonus is
+// never sent, so a save leaves it as it is.
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -32,7 +34,6 @@ const pct = (bps: number) => `${bps / 100}%`;
 // In Business's words: the same rows its read-only table shows.
 const LINES: { key: PackageField; name: string; who: string; plus: boolean }[] = [
   { key: "returning_bps", name: "Cashback", who: "Every bill, on the part paid outside credits", plus: false },
-  { key: "welcome_bonus_bps", name: "Welcome", who: "A guest's first time at each place, once", plus: true },
   { key: "small_bonus_bps", name: "Small", who: "", plus: true },
   { key: "medium_bonus_bps", name: "Medium", who: "", plus: true },
   { key: "big_bonus_bps", name: "Big", who: "", plus: true },

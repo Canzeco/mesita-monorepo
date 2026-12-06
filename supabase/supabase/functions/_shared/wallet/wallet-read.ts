@@ -25,7 +25,7 @@ import {
   withTicketStatus,
 } from "./wallet.ts";
 import { readPayMethod, readSavedCards } from "./cards.ts";
-import { guestSell, readGuestBlocks } from "./vouchers.ts";
+import { guestSell } from "./vouchers.ts";
 import { type GiftEntryRow, giftPeopleIds, type GiftRow, giftTickets, type PersonRow } from "./wallet-gifts.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 
@@ -197,7 +197,7 @@ export async function readWallet(
   const empty = { data: [], error: null };
 
   // ── Wave 2: what needs the place ids ──────────────────────────────────
-  const [peopleRes, giftEntriesRes, placesRes, charging, settingsRes, guestBlocks, doneRes, olderGiftsRes] = await Promise.all([
+  const [peopleRes, giftEntriesRes, placesRes, charging, settingsRes, doneRes, olderGiftsRes] = await Promise.all([
     // The people and the guest's own ledger lines behind the gifts. A failed
     // read only blanks names and entry links; the money is unaffected.
     giftIds.length === 0 ? empty : admin.from("consumers").select("id, first_name, avatar_url").in("id", giftPeopleIds(gifts)),
@@ -207,9 +207,6 @@ export async function readWallet(
     readWalletPlaces(admin, ids),
     chargesEnabledByPlace(admin, ids, livemode),
     ids.length > 0 ? admin.from("place_settings").select(`place_id, ${SETTINGS_COLUMNS}`).in("place_id", ids) : empty,
-    // ONLY WHAT THIS GUEST CAN BUY (MESITA-4611, MESITA-4207): a used
-    // Welcome and the rest withGuestOffers drops.
-    readGuestBlocks(admin, userId, balances.map((b) => b.place_id)),
     // Settled already (a reload of Checkout's return page).
     sessionId && outcome === "none"
       ? admin.from("wallet_purchases").select("status").eq("consumer_id", userId).eq("stripe_checkout_session_id", sessionId).maybeSingle()
@@ -252,8 +249,7 @@ export async function readWallet(
   // THE OFFERS (MESITA-4262, Pato: "important to display offers inside
   // wallet too … a super important selling point"): each card's switching
   // offers, the list rows' rule (listRowMoney, the buying_paused kill
-  // switch), narrowed to what this guest can buy (guestSell; a failed
-  // guest read keeps the place's list). MESITA-4702: the Loyalty Card
+  // switch), never an off-sale voucher (guestSell: Welcome, MESITA-6212). MESITA-4702: the Loyalty Card
   // carousel's green "Pay · N% Cashback" slide where Loyalty Cards is On;
   // MESITA-4766: only where credit is born.
   const credits = (id: string) => settingsFromRow(settingsById.get(id) ?? null).loyalty_cards === true;
@@ -262,7 +258,7 @@ export async function readWallet(
     const sell = moneyConfig.buying_paused
       ? []
       : listRowMoney(settingsFromRow(settingsById.get(b.place_id) ?? null), charging?.has(b.place_id) ?? false).sell;
-    const guestOn = guestSell(sell, guestBlocks?.get(b.place_id));
+    const guestOn = guestSell(sell);
     // THE BONUS WORDS (MESITA-6146): the card's Prepay slide prints the
     // server's one rounded percent per voucher, as the list rows send it.
     const bonus = voucherBonusFrom(cashbackDefaults);

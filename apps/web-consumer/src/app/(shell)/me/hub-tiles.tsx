@@ -2,7 +2,6 @@ import { KeptScroll } from "@/components/consumer/nav/KeptScroll";
 import { Fragment, type ReactNode } from "react";
 import {
   Bell,
-  CircleCheck,
   CreditCard,
   Gem,
   HandCoins,
@@ -29,10 +28,10 @@ import { DestGrid, type DestShape } from "./profile-sections";
 // TWO UP: each cell is the icon chip beside its title (MESITA-3469), ten
 // cells with Settings closing the grid as one cell like the rest
 // (MESITA-4673). The order is Pato's (MESITA-5346), read left to right in
-// pairs, Welcome first while its list is open (MESITA-5748):
+// pairs (the Welcome cell left with the Welcome voucher, MESITA-6212):
 //
-//   Welcome · Profile / Saved · Phone / Instagram · Method /
-//   Notifications · Tickets / Plan · Settings
+//   Profile · Liked / Phone · Instagram / Method · Notifications /
+//   Tickets · Plan / Settings
 //
 // Partners joins as a full-width row when the program is on (MESITA-5790,
 // see ME_HUB_PARTNERS below). Method opens /me/methods. There is no Share
@@ -49,14 +48,6 @@ import { DestGrid, type DestShape } from "./profile-sections";
 // preliminarily"). The header card holds the four facts; every summary is a
 // static description of what its page holds.
 //
-// WELCOME IS THE ONE EXCEPTION (Pato, 2026-12-04, Genesis C2, MESITA-5748:
-// "the Me page gets one more box in its grid, named Welcome, one word"). Its
-// cell says whether the guest's three-item list is complete: the number
-// still to do, or a check. So its place moves too: first in the grid while
-// any of the three is missing, last before Settings once all are done (it
-// stays, because losing an item reopens it). `meHubGrid` holds that order;
-// never the header.
-
 /** One cell: a destination, a route to `/me/<box>`. */
 export type HubTile = {
   Icon: LucideIcon;
@@ -72,15 +63,6 @@ export type HubTile = {
  *  Profile · Saved / Phone · Instagram / Method · Notifications /
  *  Tickets · Plan / Settings). */
 export const ME_HUB_GRID: readonly HubTile[] = [
-  // WELCOME LEADS WHILE ITS LIST IS OPEN (MESITA-5748), the order a guest
-  // with nothing done sees and the fallback draws; `meHubGrid(true)` moves
-  // it to the end. "Welcome" stays English in every language.
-  {
-    Icon: CircleCheck,
-    title: "Welcome",
-    summary: "me.hub.welcome",
-    href: href("meWelcome"),
-  },
   // PATO'S ORDER (2026-11-30, MESITA-5346: "Profile Saved / Phone Instagram
   // / ... so on"), two to a row; the rest keep MESITA-5223's order
   // ("Profile. Instagram. / Saved. Method. / Notifications. Tickets. /
@@ -163,15 +145,6 @@ export const ME_HUB_SETTINGS: HubTile = {
   href: href("meSettings"),
 };
 
-/** The grid in the order this guest sees (MESITA-5748): Welcome first while
- *  its list is open, last before Settings once the three are done. */
-export function meHubGrid(welcomeDone: boolean): readonly HubTile[] {
-  if (!welcomeDone) return ME_HUB_GRID;
-  const welcome = ME_HUB_GRID.filter((cell) => cell.href === href("meWelcome"));
-  const rest = ME_HUB_GRID.filter((cell) => cell.href !== href("meWelcome"));
-  return [...rest, ...welcome];
-}
-
 // PARTNERS (Pato, 2026-12-04, Genesis I4, MESITA-5790: "a new box in Me,
 // next to Profile and Instagram. It opens a short page that explains the
 // program: bring new restaurants to Mesita and earn 30%. Default name of the
@@ -184,13 +157,10 @@ export function meHubGrid(welcomeDone: boolean): readonly HubTile[] {
 // alone on the last row (the orphan MESITA-4673 accepted only for Settings),
 // so Partners is a full-width row, the chip beside its title and summary,
 // placed after the pair that holds Instagram: every row above and below it
-// stays a pair, whether Welcome leads or closes the grid.
+// stays a pair.
 //
-//   Welcome · Profile / Saved · Phone / Instagram · Method /
-//   Partners (full width) / Notifications · Tickets / Plan · Settings
-//
-//   Profile · Saved / Phone · Instagram / Partners (full width) /
-//   Method · Notifications / Tickets · Plan / Welcome · Settings
+//   Profile · Liked / Phone · Instagram / Partners (full width) /
+//   Method · Notifications / Tickets · Plan / Settings
 
 /** The Partners row (MESITA-5790): /me/partners. "Partners" stays English
  *  in every language (the glossary). */
@@ -208,8 +178,8 @@ export type HubEntry = { cell: HubTile; shape: DestShape };
 /** Everything the hub draws, in order (Settings last): the grid in this
  *  guest's order, with the Partners row after the pair that holds Instagram
  *  when the program is on. */
-export function meHubEntries(welcomeDone: boolean, partners: boolean): HubEntry[] {
-  const cells: HubEntry[] = [...meHubGrid(welcomeDone), ME_HUB_SETTINGS].map((cell) => ({
+export function meHubEntries(partners: boolean): HubEntry[] {
+  const cells: HubEntry[] = [...ME_HUB_GRID, ME_HUB_SETTINGS].map((cell) => ({
     cell,
     shape: "cell",
   }));
@@ -232,7 +202,6 @@ export function meHubEntries(welcomeDone: boolean, partners: boolean): HubEntry[
 export function MeHubFrame({
   bar,
   lead,
-  welcomeDone = false,
   partners = false,
   tile,
   children,
@@ -240,9 +209,6 @@ export function MeHubFrame({
   bar: ReactNode;
   /** One row above the grid. */
   lead?: ReactNode;
-  /** The guest's Welcome list is complete: its cell goes last (MESITA-5748).
-   *  The fallback knows no guest, so it draws the open order. */
-  welcomeDone?: boolean;
   /** The server's Partners program is on: its row joins the grid
    *  (MESITA-5790). The fallback knows no answer, so it draws none. */
   partners?: boolean;
@@ -263,7 +229,7 @@ export function MeHubFrame({
                 asymmetric"); it spanned both columns for one deploy
                 (MESITA-4670). Partners, when on, is the one row across both
                 columns (MESITA-5790). */}
-            {meHubEntries(welcomeDone, partners).map(({ cell, shape }) =>
+            {meHubEntries(partners).map(({ cell, shape }) =>
               shape === "row" ? (
                 <div key={cell.title} className="col-span-2 flex">
                   {tile(cell, shape)}

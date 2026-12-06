@@ -1,9 +1,7 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { withGuestOffers } from "./vouchers.ts";
 import { withVouchersUpTo } from "../business/payments.ts";
 
 const PLACE = "11111111-1111-4111-8111-111111111111";
-const GUEST = "22222222-2222-4222-8222-222222222222";
 
 function query(data: unknown) {
   const done = Promise.resolve({ data, error: null });
@@ -61,14 +59,12 @@ function admin(opts: { paused: boolean; handle: string | null; followers: number
   };
 }
 
-Deno.test("withGuestOffers keeps a Welcome the guest never bought", async () => {
+Deno.test("MESITA-6212: a list row never sells Welcome, even with its stored switch on", async () => {
   Deno.env.set("PAYMENTS_STRIPE_MODE", "test");
-  const rows = await withGuestOffers(
-    admin({ paused: false, handle: null, followers: 0 }) as never,
-    GUEST,
-    [{ id: PLACE, offers: { sell: ["voucher_welcome", "voucher_200"] as const } }],
-  );
-  assertEquals(rows[0].offers.sell, ["voucher_welcome", "voucher_200"]);
+  const rows = await withVouchersUpTo(admin({ paused: false, handle: null, followers: 0, limitCents: 6_000_000 }) as never, [{ id: PLACE }]);
+  assertEquals(rows[0].offers.sell.includes("voucher_welcome"), false);
+  assertEquals(rows[0].preview_voucher, "voucher_1000");
+  assertEquals("voucher_welcome" in rows[0].offers.voucher_pct, false);
 });
 
 Deno.test("withVouchersUpTo sells nothing while buying is paused", async () => {
@@ -92,7 +88,7 @@ Deno.test("withVouchersUpTo: no credit line is off sale; a line approved sells a
   assertEquals([noLine[0].vouchers_on_sale, noLine[0].mesita_pay], [false, true]);
   const line = await withVouchersUpTo(admin({ ...base, limitCents: 6_000_000 }) as never, [{ id: PLACE }]);
   assertEquals(line[0].vouchers_on_sale, true);
-  assertEquals(line[0].offers.sell, ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"]);
+  assertEquals(line[0].offers.sell, ["voucher_200", "voucher_1000", "voucher_5000"]);
   const usedUp = await withVouchersUpTo(admin({ ...base, limitCents: 6_000_000, outstandingCents: 6_000_000 }) as never, [{ id: PLACE }]);
   assertEquals(usedUp[0].vouchers_on_sale, false);
   const unknown = await withVouchersUpTo(admin(base) as never, [{ id: PLACE }]);

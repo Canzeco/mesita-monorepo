@@ -107,8 +107,6 @@ export const ROUTE_MAP = {
   meProfile: row("/me/profile", "me", "page", "me"),
   meInstagram: row("/me/instagram", "me", "page", "me"),
   mePhone: row("/me/phone", "me", "page", "me"),
-  // The Welcome list: phone, Instagram, photo (MESITA-5748).
-  meWelcome: row("/me/welcome", "me", "page", "me"),
   // What the Partners program is, and the way to partners.mesita.ai
   // (MESITA-5790), while the server's genesis_partners is on.
   mePartners: row("/me/partners", "me", "page", "me"),

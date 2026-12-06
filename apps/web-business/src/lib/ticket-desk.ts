@@ -10,6 +10,7 @@ const VOUCHER: Record<string, string> = {
   voucher_200: "Small Voucher",
   voucher_1000: "Medium Voucher",
   voucher_5000: "Big Voucher",
+  // Welcome is gone for the MVP (MESITA-6212); old sales still carry its name.
   voucher_welcome: "Welcome Voucher",
 };
 

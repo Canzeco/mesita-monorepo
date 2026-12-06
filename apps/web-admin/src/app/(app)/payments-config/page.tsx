@@ -43,22 +43,19 @@ import { OFFERS_FAQS } from "./faqs";
 export const dynamic = "force-dynamic";
 
 const NAME: Record<string, string> = {
-  voucher_welcome: "Welcome",
   voucher_200: "Small",
   voucher_1000: "Medium",
   voucher_5000: "Big",
 };
-// Welcome, then the sizes (MESITA-4645: "WELCOME AND THEN THE OTHER BONUSES").
-const ORDER = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"];
+// The sizes; no Welcome in the MVP (MESITA-6212), so it is never listed.
+const ORDER = ["voucher_200", "voucher_1000", "voucher_5000"];
 const WHO: Record<string, string> = {
-  voucher_welcome: "A guest's first time at each place, once",
   voucher_200: "As many as they like",
   voucher_1000: "As many as they like",
   voucher_5000: "One per purchase",
 };
 
 const BONUS_FIELD = {
-  voucher_welcome: "welcome_bonus_bps",
   voucher_200: "small_bonus_bps",
   voucher_1000: "medium_bonus_bps",
   voucher_5000: "big_bonus_bps",
@@ -104,7 +101,7 @@ export default async function PaymentsConfigPage({ searchParams }: { searchParam
   ]);
   const rows: VoucherPriceRow[] = res.ok
     ? [...res.vouchers]
-        // Only what sells is listed: Welcome is a voucher again (MESITA-5124).
+        // Only what sells is listed, and never Welcome (MESITA-6212).
         .filter((v) => v.on_sale && ORDER.includes(v.key))
         .sort((a, b) => ORDER.indexOf(a.key) - ORDER.indexOf(b.key))
     : [];
@@ -120,7 +117,7 @@ export default async function PaymentsConfigPage({ searchParams }: { searchParam
     <PageContainer className="flex flex-col gap-6 sm:gap-8">
       <PageHeader
         title="Offers"
-        description="The same offer at every place: four vouchers, each switched on or off by the place, at the prices and rates set here. Cashback is off in the MVP."
+        description="The same offer at every place: three vouchers, each switched on or off by the place, at the prices and rates set here. Cashback is off in the MVP."
       />
       {/* MESITA-5138: the chargeback alert, first; hidden when there is none. */}
       {sales.ok ? <VoucherDisputeAlertCard disputes={sales.disputes} /> : <Notice>Couldn&apos;t load voucher disputes: {sales.error}</Notice>}
@@ -152,7 +149,6 @@ export default async function PaymentsConfigPage({ searchParams }: { searchParam
           bonusBps={
             res.ok && res.cashback_defaults
               ? {
-                  voucher_welcome: res.cashback_defaults.welcome_bonus_bps,
                   voucher_1000: res.cashback_defaults.medium_bonus_bps,
                   voucher_200: res.cashback_defaults.small_bonus_bps,
                   voucher_5000: res.cashback_defaults.big_bonus_bps,
@@ -185,7 +181,7 @@ export default async function PaymentsConfigPage({ searchParams }: { searchParam
       </Group>
 
       <Group id="offers-going" title="How it is going">
-        {/* MESITA-5138: counts and money, Welcome/Small/Medium/Big, by week. */}
+        {/* MESITA-5138: counts and money, Small/Medium/Big, by week (Welcome only for old sales). */}
         {sales.ok ? (
           <VoucherSalesCard capped={sales.capped} weeks={sales.weeks} windowWeeks={sales.window_weeks} purchases={sales.purchases} ticket={ticket} />
         ) : (

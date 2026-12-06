@@ -4,7 +4,7 @@
 
 import type { RewardsSection } from "../rewards-section";
 import { PREVIEW_ORDER, type MoneyVoucherKey, type VoucherReason } from "../money-state";
-import { WELCOME_REQUIREMENTS, type VoucherCatalogLine, type WelcomeRequirement } from "../place-detail";
+import type { VoucherCatalogLine } from "../place-detail";
 import { placeProfileWord, type PlaceProfileCatalogKey } from "../i18n/catalog";
 import { DEFAULT_CURRENCY, moneyLabel } from "./money";
 
@@ -66,7 +66,7 @@ export function previewVoucherOf(
   o: Pick<OfferInput, "sell" | "vouchers_on_sale" | "preview_order"> | null | undefined,
 ): MoneyVoucherKey | null {
   if (!o || !prepayOnSale(o)) return null;
-  return previewOrder(o.preview_order).find((k) => o.sell.includes(k)) ?? null;
+  return previewOrder(o.preview_order).find((k) => !RETIRED_VOUCHERS.includes(k) && o.sell.includes(k)) ?? null;
 }
 
 /** THE PREVIEW ORDER (Pato, 2026-11-28, MESITA-5158: "first the welcome if
@@ -91,7 +91,13 @@ export function previewOrder(order: readonly string[] | null | undefined): Money
  *  can't buy is a locked tile with offerLockWord, never a missing one.
  *  Reverses MESITA-4603's "hide what the place doesn't
  *  offer". */
-export const ALWAYS_SHOWN: readonly MoneyVoucherKey[] = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"];
+// WELCOME IS GONE FOR THE MVP (Pato, 2026-12-06, MESITA-6212: "Remove
+// Welcome Discount from all the app"): three packs, Small · Medium · Big.
+export const ALWAYS_SHOWN: readonly MoneyVoucherKey[] = ["voucher_200", "voucher_1000", "voucher_5000"];
+
+/** A voucher no guest surface shows or sells (MESITA-6212). The key stays in
+ *  the catalog types for historic purchases only. */
+export const RETIRED_VOUCHERS: readonly string[] = ["voucher_welcome"];
 
 /** The money read an offer's lock needs (PlaceMoney's fields). */
 export type OfferLockInput = {
@@ -100,8 +106,6 @@ export type OfferLockInput = {
   vouchers_on_sale?: boolean | null;
   vouchers_paused?: "off" | "stripe" | "paused" | "no_line" | "limit" | null;
   stock?: Partial<Record<string, { state: "plenty" | "sold_out" }>> | null;
-  /** MESITA-5746: Welcome's requirements this guest lacks (the server's). */
-  welcome_missing?: readonly string[] | null;
 };
 
 /** ONE LABEL PER GREY VOUCHER (Pato, 2026-12-04, Genesis B2 point 5,
@@ -133,47 +137,7 @@ export function offerLockWord(m: OfferLockInput | null | undefined, key: MoneyVo
   const reason = m.unavailable[key];
   if (reason === "used" || reason === "off") return offerReasonWord(reason, locale);
   if (m.vouchers_paused === "paused" || m.vouchers_paused === "stripe") return offerReasonWord("paused", locale);
-  // MESITA-5785: Welcome names what the guest still lacks.
-  const missing = offerWelcomeMissing(m, key);
-  if (missing) return welcomeMissingWords(missing, locale ?? "en");
   return offerReasonWord(reason, locale);
-}
-
-/** WELCOME SAYS WHAT IS MISSING (Pato, 2026-12-04, Genesis C3 and B2 point 8,
- *  MESITA-5785: "when requirements are missing, the Welcome card … is gray
- *  and names what is missing, with a link straight to the Welcome list"):
- *  the requirements the server lists for this guest, in the fixed order,
- *  when Welcome is locked for that reason alone; null otherwise (on sale,
- *  sold out, paused, no credit line, already had, signed out). The server
- *  decides; this only reads its answer. */
-export function offerWelcomeMissing(m: OfferLockInput | null | undefined, key: MoneyVoucherKey): WelcomeRequirement[] | null {
-  if (!m || key !== "voucher_welcome") return null;
-  if (m.vouchers_on_sale === false || m.stock?.[key]?.state === "sold_out" || m.sell.includes(key)) return null;
-  if (m.unavailable[key] !== "requirements_missing") return null;
-  if (m.vouchers_paused === "paused" || m.vouchers_paused === "stripe") return null;
-  const listed = m.welcome_missing ?? [];
-  const missing = WELCOME_REQUIREMENTS.filter((r) => listed.includes(r));
-  return missing.length > 0 ? missing : null;
-}
-
-const NEEDS_WORD: Record<WelcomeRequirement, PlaceProfileCatalogKey> = {
-  phone: "welcomeNeedsPhone",
-  instagram: "welcomeNeedsInstagram",
-  photo: "welcomeNeedsPhoto",
-};
-
-/** "Verify your phone and add a photo to unlock", in the guest's language
- *  (en, es-MX, pt-BR; anything else reads English): one phrase per missing
- *  requirement, the last two joined by "and", commas before. Null with
- *  nothing to name. */
-export function welcomeMissingWords(missing: readonly WelcomeRequirement[] | null | undefined, locale: string | null | undefined): string | null {
-  const items = WELCOME_REQUIREMENTS.filter((r) => missing?.includes(r));
-  if (items.length === 0) return null;
-  const word = (k: PlaceProfileCatalogKey) => placeProfileWord(locale, k);
-  const phrases = items.map((r) => word(NEEDS_WORD[r]));
-  const list = phrases.length === 1 ? phrases[0] : `${phrases.slice(0, -1).join(", ")} ${word("listAnd")} ${phrases[phrases.length - 1]}`;
-  const sentence = word("welcomeUnlock").replace("{items}", list);
-  return sentence.charAt(0).toUpperCase() + sentence.slice(1);
 }
 
 /** Prepay is on sale here: the server's flag when it sent one, else `sell`. */
@@ -318,7 +282,7 @@ export function rowOfferSlides(
   // never a price worked out from its key name (voucher_200 sells MX$100,
   // voucher_5000 MX$10,000).
   if (!prepayOnSale(offers)) return out;
-  const sell = offers.sell.includes("voucher_welcome") ? offers.sell.filter((k) => k !== "voucher_200") : offers.sell;
+  const sell = offers.sell.filter((k) => !RETIRED_VOUCHERS.includes(k));
   const vouchers = previewOrder(offers.preview_order)
     .filter((k) => sell.includes(k))
     .flatMap((key) => {
