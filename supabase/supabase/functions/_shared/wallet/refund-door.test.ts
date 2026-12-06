@@ -27,7 +27,7 @@ Deno.test("no place-facing refund function exists, in the repo or in config.toml
 Deno.test("admin-payment-refund is the staff door: it requires an admin request before it reads the body", async () => {
   const src = await Deno.readTextFile(new URL("admin-payment-refund/index.ts", functionsDir));
   const code = src.split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
-  const gate = code.indexOf("await requireAdminRequest(req)");
+  const gate = code.indexOf("await requireAdminRequest(");
   assert(gate > 0, "the door asks for an admin");
-  assert(gate < code.indexOf("await readJson("),"the admin check comes before the body is read");
+  assert(gate < code.indexOf("await readJson<"),"the admin check comes before the body is read");
 });
