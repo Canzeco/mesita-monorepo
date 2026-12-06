@@ -67,7 +67,7 @@ function Bar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   return (
     <TabBarBoundary
       items={items}
-      onError={(error) => report(error, { where: "tab-bar" })}
+      onError={(error) => report(error, { name: "tab-bar" })}
       onPick={(name) => {
         const route = state.routes.find((r) => r.name === name);
         if (route) navigateToTab(route.key);
