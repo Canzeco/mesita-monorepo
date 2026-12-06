@@ -8,7 +8,6 @@ import { priceLimitsText, readPriceConfig, readPriceLimits, samePrices, voucherP
 const LIMITS: VoucherPriceLimits = { base_min_cents: 100, base_max_cents: 1_000_000, mult_max: 1000, price_max_cents: 99_999_999, base_floor_cents: { mxn: 1000, usd: 50, cad: 50 } };
 const SEED: VoucherPriceConfig = {
   voucher_base_cents: { mxn: 10000, usd: 500, cad: 500 },
-  welcome_price_mult: 1,
   small_price_mult: 1,
   medium_price_mult: 10,
   big_price_mult: 100,
@@ -29,11 +28,8 @@ describe("voucher price rules (MESITA-5586)", () => {
     });
   });
 
-  it("the cap holds for every currency and for Welcome, which is outside the size ladder", () => {
+  it("the cap holds for every currency", () => {
     expect(voucherPriceErrors({ ...SEED, voucher_base_cents: { mxn: 10000, usd: 1_000_000, cad: 500 } }, LIMITS).big_price_mult).toMatch(/^Big in USD would cost US\$1,000,000: a price must be at most US\$999,999\.99/);
-    expect(voucherPriceErrors({ ...SEED, voucher_base_cents: { mxn: 10000, usd: 500, cad: 200_000 }, welcome_price_mult: 1000 }, LIMITS).welcome_price_mult).toMatch(
-      /^Welcome in CAD would cost CA\$2,000,000:/,
-    );
   });
 
   it("the ranges and the ladder are named, each beside its own number", () => {

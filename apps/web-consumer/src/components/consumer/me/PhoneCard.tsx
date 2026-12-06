@@ -10,7 +10,7 @@ import { ChevronRight } from "lucide-react";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { ME_BUTTON_CLASS } from "./settings-rows";
 import { cn, errMsg } from "@/lib/utils";
-import { PhonePill, PhoneVerify } from "./PhoneVerify";
+import { PhonePill } from "./PhonePill";
 import { useT } from "@/i18n/useT";
 
 // THE PHONE ON ME › PROFILE (MESITA-5295, Pato 2026-11-30: "phone number
@@ -23,6 +23,9 @@ import { useT } from "@/i18n/useT";
 // A tap opens the field and real buttons in the card: one black button like
 // the page's Save, quiet grey Change and Remove. Underlined links and
 // "None · optional" before.
+// NO SMS VERIFY HERE (Pato, 2026-12-06, MESITA-6212: "you only verify phone
+// when you auth with phone"): a number typed here is saved as is; it reads
+// Verified only when it is the number the guest signs in with.
 const CARD = "border-border bg-card divide-border overflow-hidden rounded-2xl border divide-y";
 const ROW = "flex h-14 w-full min-w-0 items-center gap-3 px-4 text-left";
 const LABEL = "text-muted-foreground w-28 shrink-0 text-sm";
@@ -34,7 +37,7 @@ export function PhoneCard({ profile }: { profile: ConsumerProfile }) {
   const t = useT();
   const phone = profile.phone?.trim() || null;
   const verified = profile.phone_verified === true;
-  const [mode, setMode] = useState<"view" | "open" | "edit" | "verify">("view");
+  const [mode, setMode] = useState<"view" | "open" | "edit">("view");
   const [countryCode, setCountryCode] = useState("MX");
   const [localPhone, setLocalPhone] = useState("");
   const [busy, setBusy] = useState(false);
@@ -59,7 +62,7 @@ export function PhoneCard({ profile }: { profile: ConsumerProfile }) {
     if (!parsed.ok) return setError(t(`signIn.phone.${parsed.code}`, parsed.values));
     if (await write(parsed.e164)) {
       setLocalPhone("");
-      setMode(parsed.e164 === phone && verified ? "view" : "verify");
+      setMode("view");
     }
   };
 
@@ -77,7 +80,7 @@ export function PhoneCard({ profile }: { profile: ConsumerProfile }) {
         {phone ? (
           <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
             <span className="truncate text-base font-semibold tabular-nums">{phone}</span>
-            <PhonePill verified={verified} />
+            {verified ? <PhonePill verified /> : null}
           </span>
         ) : (
           <span className="text-muted-foreground flex-1 text-base">Add</span>
@@ -90,11 +93,6 @@ export function PhoneCard({ profile }: { profile: ConsumerProfile }) {
 
       {mode === "open" && phone && (
         <div className="flex flex-col gap-3 p-4">
-          {!verified && (
-            <button type="button" className={MAIN_BUTTON} onClick={() => setMode("verify")}>
-              Verify
-            </button>
-          )}
           <div className="flex gap-3">
             <button type="button" className={QUIET_BUTTON} onClick={() => setMode("edit")}>
               Change
@@ -138,12 +136,6 @@ export function PhoneCard({ profile }: { profile: ConsumerProfile }) {
             Cancel
           </button>
         </form>
-      )}
-
-      {mode === "verify" && phone && (
-        <div className="p-4">
-          <PhoneVerify phone={phone} onVerified={close} onCancel={close} />
-        </div>
       )}
 
       {error && (

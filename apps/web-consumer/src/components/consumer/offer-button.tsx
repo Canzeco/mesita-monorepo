@@ -138,7 +138,9 @@ function PercentBox({ pct, invert = false }: { pct: number; invert?: boolean }) 
  *  Buy Credits"): the word and the spoken label, the same in every language
  *  (Genesis L2). "Prepay" under MESITA-5224 before. The key stays `prepay`:
  *  it names the cell for the tests, no guest reads it. */
-const CARD_OFFER_WORD = "Buy Credits";
+// "OFFERS" WITH A DISCOUNT MARK (Pato, 2026-12-06, MESITA-6212: "green button
+// there must be called offers and a discount icon … easier to understand").
+const CARD_OFFER_WORD = "Offers";
 type CardOfferBox = { key: "prepay"; words: string; word: string; pct: number; tone: string; voucher: string };
 export function cardOfferBoxes(offers: OfferInput | null | undefined): CardOfferBox[] {
   if (!offers) return [];
@@ -253,7 +255,10 @@ export function PlaceBannerRow({
   const boxes = cardOfferBoxes(offers);
   const showReserve = reservable || holding;
   if (!showReserve && boxes.length === 0 && !premier) return null;
-  const marks = !(bare && showReserve && boxes.length > 0);
+  // EVERY CELL KEEPS ITS MARK (MESITA-6212: "add reserve icon to reserve
+  // button"): "Offers" is short enough to sit beside Reserve with both marks;
+  // MESITA-5539 dropped them because "Buy Credits" was not.
+  const marks = true;
   const kinds = [...(premier ? ["premier"] : []), ...(showReserve ? ["reserve"] : []), ...boxes.map((b) => b.key)];
   const ink = "bg-neutral-950 text-white border-l border-white/25 first:border-l-0";
   return (

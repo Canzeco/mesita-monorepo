@@ -7,27 +7,28 @@
 
 import { money } from "@/lib/format";
 
-/** The five numbers, in basis points. Stored as `returning_bps` for the
- *  cashback (a renamed key resets live config). */
+/** The four numbers, in basis points. Stored as `returning_bps` for the
+ *  cashback (a renamed key resets live config). NO WELCOME IN THE MVP
+ *  (MESITA-6212): `welcome_bonus_bps` is neither read nor sent; a save leaves
+ *  the stored one as it is (absent keeps the saved value). */
 export type CashbackDefaults = {
   returning_bps: number;
-  welcome_bonus_bps: number;
   small_bonus_bps: number;
   medium_bonus_bps: number;
   big_bonus_bps: number;
 };
 export type PackageField = keyof CashbackDefaults;
-export const PACKAGE_FIELDS: readonly PackageField[] = ["returning_bps", "welcome_bonus_bps", "small_bonus_bps", "medium_bonus_bps", "big_bonus_bps"];
+export const PACKAGE_FIELDS: readonly PackageField[] = ["returning_bps", "small_bonus_bps", "medium_bonus_bps", "big_bonus_bps"];
 
-/** MESITA-5138: the four sizes Admin › Offers' voucher sales table and
- *  dispute alert read, Welcome first (MESITA-4645). */
+/** MESITA-5138: the sizes Admin › Offers' voucher sales table and dispute
+ *  alert read. `welcome` is only for old sales (no Welcome in the MVP,
+ *  MESITA-6212); VOUCHER_SIZES are the sizes on sale. */
 export type VoucherSize = "welcome" | "small" | "medium" | "big";
-export const VOUCHER_SIZES: readonly VoucherSize[] = ["welcome", "small", "medium", "big"];
+export const VOUCHER_SIZES: readonly VoucherSize[] = ["small", "medium", "big"];
 
-/** The package Mesita ships (the seed row): 5% · +50 · +10 · +15 · +50. */
+/** The package Mesita ships (the seed row): 5% · +10 · +15 · +50. */
 export const PACKAGE_SEED: CashbackDefaults = {
   returning_bps: 500,
-  welcome_bonus_bps: 5000,
   small_bonus_bps: 1000,
   medium_bonus_bps: 1500,
   big_bonus_bps: 5000,
@@ -44,7 +45,6 @@ export function packageRuleErrors(d: CashbackDefaults): Partial<Record<PackageFi
   const out: Partial<Record<PackageField, string>> = {};
   const names: Record<PackageField, string> = {
     returning_bps: "Cashback",
-    welcome_bonus_bps: "Welcome's bonus",
     small_bonus_bps: "Small's bonus",
     medium_bonus_bps: "Medium's bonus",
     big_bonus_bps: "Big's bonus",
@@ -53,13 +53,12 @@ export function packageRuleErrors(d: CashbackDefaults): Partial<Record<PackageFi
     if (!Number.isInteger(d[k])) out[k] = `${names[k]} must be a whole number of basis points.`;
   }
   if (!out.returning_bps && (d.returning_bps < 100 || d.returning_bps > 1000)) out.returning_bps = "Cashback must be between 1% and 10%.";
-  for (const k of ["welcome_bonus_bps", "small_bonus_bps", "medium_bonus_bps", "big_bonus_bps"] as const) {
+  for (const k of ["small_bonus_bps", "medium_bonus_bps", "big_bonus_bps"] as const) {
     if (!out[k] && (d[k] < 0 || d[k] > 5000)) out[k] = `${names[k]} must be between 0% and 50%.`;
   }
   if (!out.returning_bps && !out.small_bonus_bps && d.returning_bps >= d.small_bonus_bps) {
     out.small_bonus_bps = `Small's bonus must be above the stored cashback, ${pct(d.returning_bps)}.`;
   }
-  if (!out.welcome_bonus_bps && d.welcome_bonus_bps < d.small_bonus_bps) out.welcome_bonus_bps = `Welcome's bonus must be at least Small's (${pct(d.small_bonus_bps)}).`;
   if (!out.medium_bonus_bps && d.medium_bonus_bps < d.small_bonus_bps) out.medium_bonus_bps = `Medium's bonus must be at least Small's (${pct(d.small_bonus_bps)}).`;
   if (!out.big_bonus_bps && d.big_bonus_bps < d.medium_bonus_bps) out.big_bonus_bps = `Big's bonus must be at least Medium's (${pct(d.medium_bonus_bps)}).`;
   return out;
@@ -67,12 +66,11 @@ export function packageRuleErrors(d: CashbackDefaults): Partial<Record<PackageFi
 
 /** Each voucher's bonus field in the package. */
 const BONUS_FIELD: Record<string, PackageField> = {
-  voucher_welcome: "welcome_bonus_bps",
   voucher_200: "small_bonus_bps",
   voucher_1000: "medium_bonus_bps",
   voucher_5000: "big_bonus_bps",
 };
-const COST_NAME: Record<string, string> = { voucher_welcome: "Welcome", voucher_200: "Small", voucher_1000: "Medium", voucher_5000: "Big" };
+const COST_NAME: Record<string, string> = { voucher_200: "Small", voucher_1000: "Medium", voucher_5000: "Big" };
 
 /** WHAT A VOUCHER COSTS THE PLACE (MESITA-5145), from the one global row:
  *  "Big: the guest pays MX$10,000 and gets MX$15,000 to spend. The bonus
@@ -106,25 +104,25 @@ export function readDefaults(d: Partial<Record<PackageField, unknown>> | null | 
 }
 
 // ── THE VOUCHER PRICES (MESITA-5586) ──────────────────────────────────────
-// The four prices are configuration (MESITA-5551): a base per currency times
+// The prices are configuration (MESITA-5551): a base per currency times
 // a multiplier per voucher, on the same row as the bonuses. The server owns
 // the rules (voucherPriceRuleBroken in _shared/wallet/money.ts, the row's
 // CHECKs, and admin-cashback-defaults-save's 400 `invalid_prices`); this only
 // says the broken rule beside its number before a save, from the limits the
 // server sent (`price_limits`), so no number is copied here.
 
-/** The four multiplier fields, Welcome first. */
-export const PRICE_MULT_FIELDS = ["welcome_price_mult", "small_price_mult", "medium_price_mult", "big_price_mult"] as const;
+/** The three multiplier fields. No Welcome in the MVP (MESITA-6212):
+ *  `welcome_price_mult` is neither read nor sent, so a save keeps the stored one. */
+export const PRICE_MULT_FIELDS = ["small_price_mult", "medium_price_mult", "big_price_mult"] as const;
 export type PriceMultField = (typeof PRICE_MULT_FIELDS)[number];
 export const PRICE_MULT_NAME: Record<PriceMultField, string> = {
-  welcome_price_mult: "Welcome",
   small_price_mult: "Small",
   medium_price_mult: "Medium",
   big_price_mult: "Big",
 };
 
 /** The stored prices, in the save's own shape: the base per currency in
- *  cents (lower-case code) and the four multipliers. */
+ *  cents (lower-case code) and the three multipliers. */
 export type VoucherPriceConfig = { voucher_base_cents: Record<string, number> } & Record<PriceMultField, number>;
 
 /** The save's ranges and Stripe's cap, as the server sent them.
@@ -162,7 +160,6 @@ export function readPriceConfig(v: unknown): VoucherPriceConfig | null {
   if (!PRICE_MULT_FIELDS.every((f) => whole(r[f]))) return null;
   return {
     voucher_base_cents: Object.fromEntries(entries) as Record<string, number>,
-    welcome_price_mult: r.welcome_price_mult as number,
     small_price_mult: r.small_price_mult as number,
     medium_price_mult: r.medium_price_mult as number,
     big_price_mult: r.big_price_mult as number,

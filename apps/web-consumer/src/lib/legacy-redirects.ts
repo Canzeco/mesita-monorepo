@@ -257,6 +257,8 @@ export const LEGACY_REDIRECTS: Redirect[] = [
   // own addresses are gone, not forwarded. Never add one back here.
   // /share had no link left (MESITA-5444, Pato's gate answer): Me.
   { source: "/share", destination: "/me", permanent: true },
+  // The Welcome list left Me with the Welcome voucher (MESITA-6212).
+  { source: "/me/welcome", destination: "/me", permanent: false },
   { source: "/invite", destination: "/me", permanent: true },
   // The retired Home hub's leaves (2026-09-01). /home ITSELF went to Places
   // when each tab got its own address (MESITA-2597), and to Nearby since

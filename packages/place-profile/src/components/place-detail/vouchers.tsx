@@ -11,7 +11,7 @@ import { cn } from "../../lib/cn";
 import { limitReopenLine } from "../../lib/limit-reopen";
 import { dateLocale, moneyLabel } from "../../lib/money";
 import { checkoutLines, creditsHelp } from "../../lib/credits-help";
-import { ALWAYS_SHOWN, bonusAfterSec, bonusLandsWords, bonusWaitSec, bonusWaitSpan, bonusWaitWords, offerLockWord, offerReasonWord, offerWelcomeMissing, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords, VOUCHER_TONE, welcomeMissingWords } from "../../lib/offers";
+import { ALWAYS_SHOWN, bonusAfterSec, bonusLandsWords, bonusWaitSec, bonusWaitSpan, bonusWaitWords, offerLockWord, offerReasonWord, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords, VOUCHER_TONE } from "../../lib/offers";
 import { MONEY_VOUCHER_KEYS, moneyState, type MoneyVoucherKey, NOT_YET_SELLABLE, type VoucherReason } from "../../money-state";
 import type { PlaceDetail, VoucherCatalogLine } from "../../place-detail";
 
@@ -100,11 +100,9 @@ const STANDARD: Product[] = [
 // or 60%) $100MX just one"): a cashback line from MESITA-4698 until then.
 // Welcome and Small both sell (MESITA-5336; MESITA-5134 hid Small while
 // Welcome sold). The numbers are the server's catalog line.
-const SPECIAL: Product[] = [
-  // "Only one per guest" (MESITA-5291); "Only one" (MESITA-5254) and
-  // "First time here · once" before.
-  { key: "voucher_welcome", name: "Welcome Bonus", limit: "Only one.", short: "Welcome", brief: "welcomeOnlyOne" },
-];
+// WELCOME IS GONE FOR THE MVP (Pato, 2026-12-06, MESITA-6212): no special
+// offer; the page lists Small · Medium · Big.
+const SPECIAL: Product[] = [];
 
 /** "MX$1,200" from cents: the one money format (moneyLabel, MESITA-5559).
  *  Formatting only, never arithmetic. */
@@ -233,8 +231,6 @@ function offerRules(money: PlaceDetail["money"], locale?: string | null) {
     // The place doesn't offer it (switched off, no account, Loyalty Cards
     // off, card payments off, not yet sellable): gone.
     if (reason !== undefined && !GUEST_SIDE_REASONS.has(reason)) return "hidden";
-    // Welcome is once per place: once had, it is never shown again.
-    if (k === "voucher_welcome" && reason === "used") return "hidden";
     return buyable(k) ? "available" : "blocked";
   };
   // MESITA-5300: the stock word and how many fit (the basket cap otherwise).
@@ -249,12 +245,9 @@ function offerRules(money: PlaceDetail["money"], locale?: string | null) {
   // sells it reads its client-side reason in the same words (MESITA-5719).
   // In the guest's language (MESITA-5923).
   const lockWord = (k: MoneyVoucherKey): string => offerLockWord(money, k, locale) ?? offerReasonWord(unavailable[k], locale);
-  // MESITA-5785: Welcome locked only for what the guest still lacks; the
-  // row names it and links to Me › Welcome.
-  const welcomeMissing = (k: MoneyVoucherKey) => offerWelcomeMissing(money, k);
   // The place's credit in one line (MESITA-5599); null draws no line.
   const creditLine = placeCreditWords(money?.place_credit, money?.currency ?? "mxn", locale);
-  return { unavailable, dim, buyable, show, stockOf, maxQty, soldOutAll, lockWord, welcomeMissing, creditLine };
+  return { unavailable, dim, buyable, show, stockOf, maxQty, soldOutAll, lockWord, creditLine };
 }
 
 /** How a voucher stands on the Offers page for this guest (MESITA-4603). */
@@ -840,12 +833,7 @@ function PrepaySection({
             const stock = stockOf(p.key);
             const soldOut = stock?.state === "sold_out";
             const blocked = !loading && !can;
-            // WELCOME NAMES WHAT IS MISSING (MESITA-5785): "Verify your
-            // phone and add a photo to unlock", in the guest's language; the
-            // row opens Me › Welcome when the host wires it.
-            const missing = blocked && !soldOut ? co.welcomeMissing(p.key) : null;
-            const why = missing ? (welcomeMissingWords(missing, locale) ?? "") : blocked && !soldOut ? co.lockWord(p.key) : "";
-            const toWelcome = missing && actions?.onOpenWelcome ? actions.onOpenWelcome : null;
+            const why = blocked && !soldOut ? co.lockWord(p.key) : "";
             // The rule: Welcome keeps "Only one per guest"; the others say
             // nothing while they fit (Pato, 2026-12-01, MESITA-5362: "Yes,
             // drop it"; "Few left" went with MESITA-5583, Genesis B4).
@@ -877,7 +865,7 @@ function PrepaySection({
                       Sold out
                     </span>
                   ) : blocked ? (
-                    <span className={cn("text-foreground text-xs font-semibold", toWelcome && "underline underline-offset-2")} data-voucher-why {...(missing ? { "data-welcome-missing": missing.join(" ") } : {})}>
+                    <span className="text-foreground text-xs font-semibold" data-voucher-why>
                       {why.replace(/\.$/, "")}
                     </span>
                   ) : rules.length ? (
@@ -913,10 +901,6 @@ function PrepaySection({
                     className="flex min-h-16 w-full items-stretch gap-2.5 text-left"
                     data-offer-pick
                   >
-                    {row}
-                  </button>
-                ) : toWelcome ? (
-                  <button type="button" onClick={toWelcome} className="flex min-h-16 w-full items-stretch gap-2.5 text-left" data-welcome-link>
                     {row}
                   </button>
                 ) : (

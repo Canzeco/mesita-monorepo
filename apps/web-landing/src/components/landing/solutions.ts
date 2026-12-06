@@ -8,7 +8,7 @@ const pesos = (mult: number) =>
 // sentences, trimmed of what only matters inside Mesita: § 3 Consumer
 // Solutions, § 4 Restaurant Solutions, § 5 Restaurant Modules. Checkout is
 // led by the waiter (MESITA-4999) and offers are what the app sells
-// (MESITA-5126): four vouchers, one package for
+// (MESITA-5126): three vouchers (no Welcome in the MVP, MESITA-6212), one package for
 // every place (MESITA-5134, numbers from OFFER_NUMBERS), every reward credit,
 // no discounts. Main's Instagram Stories is left out until
 // the app pays a Story Reward. Change Main first.
@@ -29,7 +29,7 @@ export const GUEST_SOLUTIONS: Solution[] = [
   },
   {
     name: "Pay Ahead",
-    body: `Pay upfront and get more credit than you paid for: Small ${pesos(N.smallMult)} (+${N.smallBonusBps / 100}%), Medium ${pesos(N.mediumMult)} (+${N.mediumBonusBps / 100}%) and Big ${pesos(N.bigMult)} (+${N.bigBonusBps / 100}%), the same at every place. Your first Small at each place is the Welcome voucher, +${N.welcomeBonusBps / 100}%. You can use what you paid right away; the bonus lands 3 hours later. The credit works only at the place that issued it and never expires. Every reward is credit at that place; there are no discounts off the bill.`,
+    body: `Pay upfront and get more credit than you paid for: Small ${pesos(N.smallMult)} (+${N.smallBonusBps / 100}%), Medium ${pesos(N.mediumMult)} (+${N.mediumBonusBps / 100}%) and Big ${pesos(N.bigMult)} (+${N.bigBonusBps / 100}%), the same at every place. You can use what you paid right away; the bonus lands 3 hours later. The credit works only at the place that issued it and never expires. Every reward is credit at that place; there are no discounts off the bill.`,
   },
   {
     name: "Gift Credits",
@@ -40,7 +40,7 @@ export const GUEST_SOLUTIONS: Solution[] = [
 export const PLACE_SOLUTIONS: Solution[] = [
   {
     name: "New Customers",
-    body: `Get discovered by diners who haven’t visited yet. Global Discovery puts the restaurant in front of people browsing or searching for somewhere to go, when it matches what they’re looking for. The Welcome voucher (pay ${pesos(N.welcomeMult)}, get +${N.welcomeBonusBps / 100}%, one per guest) makes the first visit a Mesita visit.`,
+    body: `Get discovered by diners who haven’t visited yet. Global Discovery puts the restaurant in front of people browsing or searching for somewhere to go, when it matches what they’re looking for.`,
   },
   {
     name: "Returning Customers",

@@ -554,35 +554,6 @@ export async function readInstagramPhotoFacts(
   };
 }
 
-// ── readWelcomeAccount — the Welcome voucher's account facts (MESITA-5746) ──
-
-/** The three account facts a Welcome voucher needs (Genesis C1): the
- *  profile's phone, the picture and the Instagram handle (the handle from
- *  consumer_instagram; no row reads null). A guest with no row reads all
- *  null. A failed read is reported, never read as "nothing missing". */
-export async function readWelcomeAccount(
-  admin: SupabaseClient,
-  consumerId: string,
-): Promise<
-  | { ok: true; phone: string | null; avatarUrl: string | null; instagramHandle: string | null }
-  | { ok: false; error: string }
-> {
-  const cols = "phone, avatar_url, instagram_handle";
-  const { data: raw, error } = await admin
-    .from("consumers")
-    .select(consumerSelect(cols))
-    .eq("id", consumerId)
-    .maybeSingle();
-  if (error) return { ok: false, error: error.message };
-  const data = foldInstagram(raw as Record<string, unknown> | null, cols);
-  return {
-    ok: true,
-    phone: (data?.phone as string | null) ?? null,
-    avatarUrl: (data?.avatar_url as string | null) ?? null,
-    instagramHandle: (data?.instagram_handle as string | null) ?? null,
-  };
-}
-
 // ── readGuestLocale — the language a push is written in (MESITA-5826) ──────
 
 /** The guest's saved language (consumers.locale): one of GUEST_LOCALES, or

@@ -7,7 +7,6 @@ import SearchLoading from "./(discovery)/search/loading";
 import MeLoading from "./me/(hub)/loading";
 import InstagramLoading from "./me/instagram/loading";
 import PhoneLoading from "./me/phone/loading";
-import WelcomeLoading from "./me/welcome/loading";
 import PartnersLoading from "./me/partners/loading";
 import PlanLoading from "./me/plan/loading";
 import ProfileLoading from "./me/profile/loading";
@@ -89,7 +88,6 @@ const FRAMES: Record<RouteId, () => ReactNode> = {
   meProfile: () => <ProfileLoading />,
   meInstagram: () => <InstagramLoading />,
   mePhone: () => <PhoneLoading />,
-  meWelcome: () => <WelcomeLoading />,
   mePartners: () => <PartnersLoading />,
   mePlan: () => <PlanLoading />,
   meSaved: () => <SavedLoading />,
