@@ -152,7 +152,17 @@
       "additionalProperties": false,
       "properties": {
         "web": { "type": "array", "items": { "type": "string" } },
-        "native": { "type": "array", "items": { "type": "string" } }
+        "native": { "type": "array", "items": { "type": "string" } },
+        "components": {
+          "type": "object",
+          "description": "The brand components each web app of targets.web is given, by file name without extension; an app not named gets every one, and sync-brand removes a component an app is no longer given. `_` is the note.",
+          "properties": { "_": { "type": "string" } },
+          "additionalProperties": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "enum": ["brand-data", "MesitaMark", "MesitaWordmark", "MesitaBetaTag", "MesitaLogo"] }
+          }
+        }
       }
     },
     "appIcons": {
