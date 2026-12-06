@@ -1,7 +1,7 @@
-// HOME'S THREE QUESTIONS, EACH ITS OWN LIST (MESITA-4454, Discovery ranking
-// v2). Nearby (chip `near`), Popular (chip `all`) and every family chip ask
-// consumer-catalog-list their own `rankMode`; they no longer share one
-// pool (MESITA-4423 had Near read Top's).
+// HOME'S TWO QUESTIONS, EACH ITS OWN LIST (MESITA-4454, Discovery ranking
+// v2). Nearby (chip `near`) and Popular (chip `all` and any family key) ask
+// consumer-catalog-list their own `rankMode`; they do not share one pool
+// (MESITA-4423 had Near read Top's). The Family mode is gone (MESITA-5181).
 //
 //   SEED   one per page load and mode (C2, DX-a), in memory only: a reload
 //          draws a new feed (MESITA-4463, MESITA-5170, Pato: "after each new
