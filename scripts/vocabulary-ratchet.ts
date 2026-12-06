@@ -122,35 +122,16 @@ export function extractHumanStrings(source: string): { text: string; index: numb
   return hits;
 }
 
-function isCarvedOut(token: string, text: string, file: string): boolean {
-  const lower = text.toLowerCase();
+function isCarvedOut(token: string, text: string): boolean {
   switch (token) {
-    case "unit":
-      return /\bunit test\b/i.test(text) || /\b100-unit\b/i.test(text) ||
-        /\bquota unit\b/i.test(text);
-    case "user":
-      return /role:\s*["']user["']/.test(text) ||
-        /\blucide-react/.test(file);
-    case "business":
-      return /\bbusiness_state\b/.test(text) ||
-        /\bbusinessStatus\b/.test(text) ||
-        /\bbusiness_plans\b/.test(text);
-    case "status":
-      return /\bResponse\.status\b/.test(text) ||
-        /\bhttpStatus\b/.test(text) ||
-        /\bbusinessStatus\b/.test(text);
     case "Crenup":
       return /\bCrenupPage\b/.test(text) ||
         /\bCRENUP_/.test(text);
-    case "Active":
-      return /\bOnly active places\b/.test(text);
     case "membership":
       return /\bfamily membership\b/i.test(text);
-    case "Listed":
-      return false;
     case "Intake":
-    case "Intaker":
-      return /\bintake\b/.test(lower) && !/\bIntaker\b/.test(text);
+      // The word only counts as banned when it is capitalised; a lowercase "intake" is plain English.
+      return /\bintake\b/.test(text);
     default:
       return false;
   }
@@ -165,7 +146,7 @@ function checkLiteral(
   re: RegExp,
 ): Violation | null {
   if (!re.test(text)) return null;
-  if (isCarvedOut(token, text, file)) return null;
+  if (isCarvedOut(token, text)) return null;
   const line = lineNumberAt(source, index);
   const excerpt = text.length > 80 ? `${text.slice(0, 77)}...` : text;
   return { file, line, token, excerpt };
@@ -240,9 +221,7 @@ export function scanSource(relPath: string, source: string): Violation[] {
     pushIf("Agent Y", /Agent Y/i, text, index);
     pushIf("Intaker", /\bIntaker\b/, text, index);
     pushIf("Intake", /\bIntake\b/, text, index);
-    if (/\bmanager\b/i.test(text) && !isCarvedOut("manager", text, relPath)) {
-      pushIf("manager", /\bmanager\b/i, text, index);
-    }
+    pushIf("manager", /\bmanager\b/i, text, index);
   }
   return violations;
 }
