@@ -6,8 +6,8 @@ export const dynamic = "force-dynamic";
 // Catch-all for unknown /me/<segment> leftovers. Static folders
 // (/me/profile, /me/settings, …) win over this dynamic route, and a
 // next.config redirect runs BEFORE routing, so a retired segment with an entry
-// there lands on its successor rather than here. Anything else 308s onto the
-// hub.
+// there lands on its successor rather than here. Anything else 307s onto the
+// hub (redirect() is temporary).
 
 export default async function LegacyMeTabPage({
   searchParams,

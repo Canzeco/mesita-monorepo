@@ -5,7 +5,7 @@ import { isRouteId } from "@/lib/routes/map";
 
 export const dynamic = "force-dynamic";
 
-// /me/tickets/credit/<placeId>/<kind>.<ms> — one credit movement (MESITA-3782; under Me › Tickets since MESITA-3855).
+// /me/tickets/credits/<placeId>/<kind>.<ms> — one credit movement (MESITA-3782; under Me › Tickets since MESITA-3855).
 export default async function Page({ params }: { params: Promise<{ placeId: string; entry: string }> }) {
   const { placeId, entry } = await params;
   if (!isRouteId(placeId) || !/^[a-z_]+\.\d+$/.test(entry)) redirect(ticketsHref("vouchers"));

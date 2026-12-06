@@ -5,7 +5,7 @@ import { href } from "@/lib/routes/href";
 
 export const dynamic = "force-dynamic";
 
-// /pay/receipt/<paymentId> — a paid bill's proof (MESITA-3459, MESITA-3614).
+// /wallet/receipt/<paymentId> — a paid bill's proof (MESITA-3459, MESITA-3614).
 export default async function Page({ params }: { params: Promise<{ paymentId: string }> }) {
   const { paymentId } = await params;
   if (!isRouteId(paymentId)) redirect(href("pay"));

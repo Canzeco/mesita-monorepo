@@ -678,12 +678,8 @@ describe("T8 — Me's grid is ten cells and the Partners row, every one a live d
       "Plan",
       "Settings",
     ]);
-    // No Soon cell since MESITA-3954: MCP is a Soon row on Integrations.
-    expect(
-      cells()
-        .filter((c) => c.soon)
-        .map((c) => c.title),
-    ).toEqual([]);
+    // No Soon cell since MESITA-3954 (MCP is a Soon row on Integrations);
+    // HubTile has no Soon state since MESITA-6045, every cell opens a page.
     expect(existsSync(join(SHELL, "me", "settings", "integrations", "page.tsx"))).toBe(
       true,
     );
@@ -830,7 +826,9 @@ describe("T8 — Me's grid is ten cells and the Partners row, every one a live d
     expect(rows).toContain(
       '"flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"',
     );
-    expect(src).toContain("className={DEST_CHIP} aria-hidden data-dest-chip");
+    expect(src).toContain(
+      'className={cn(DEST_CHIP, "relative")} aria-hidden data-dest-chip',
+    );
     expect(src).not.toContain("opacity-[0.22]");
     expect(src).not.toMatch(/absolute right-2\.5 bottom-2/);
     expect(src).not.toMatch(/\btint\??:/);

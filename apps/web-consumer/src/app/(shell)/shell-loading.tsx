@@ -42,6 +42,9 @@ import ReservationsLoading from "./reservations/upcoming/loading";
 import TicketsLoading from "./me/tickets/loading";
 import IntegrationsLoading from "./me/settings/integrations/loading";
 import SignLoading from "./sign/loading";
+import CardMethodLoading from "./me/methods/[cardId]/loading";
+import RescheduleLoading from "./reservation/[id]/reschedule/loading";
+import SocialPersonLoading from "./home/social/person/loading";
 
 // One frame per screen in the route map (MESITA-3646): a screen without one
 // is a type error, never a blank card.
@@ -49,7 +52,7 @@ const FRAMES: Record<RouteId, () => ReactNode> = {
   home: () => <HomeLoadingFrame />,
   homePopular: () => <HomeLoadingFrame />,
   homeSocial: () => <HomeLoadingFrame />,
-  homeSocialPerson: () => <HomeLoadingFrame />,
+  homeSocialPerson: () => <SocialPersonLoading />,
   search: () => <SearchLoading />,
   searchAdd: () => <SearchLoading />,
   searchGenerate: () => <SearchLoading />,
@@ -67,7 +70,7 @@ const FRAMES: Record<RouteId, () => ReactNode> = {
   placeUpgrade: () => <PlaceUpgradeLoading />,
   placeMenu: () => <PlaceMenuLoading />,
   reservation: () => <ReservationPageLoading />,
-  reservationReschedule: () => <ReservationPageLoading />,
+  reservationReschedule: () => <RescheduleLoading />,
   pay: () => <PayLoading />,
   payCode: () => <PayCodeLoading />,
   payBill: () => <PayTabLoading />,
@@ -75,7 +78,7 @@ const FRAMES: Record<RouteId, () => ReactNode> = {
   walletPlace: () => <WalletPlaceLoading />,
   walletGift: () => <WalletGiftLoading />,
   meMethodsNew: () => <WalletAddCardLoading />,
-  meMethod: () => <WalletAddCardLoading />,
+  meMethod: () => <CardMethodLoading />,
   meMethods: () => <WalletMethodsLoading />,
   walletSend: () => <WalletSendLoading />,
   walletPlaceSend: () => <WalletPlaceSendLoading />,

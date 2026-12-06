@@ -48,8 +48,12 @@ function AddPlaceBody() {
     };
   }, [supabase]);
   const paidCents = pricing?.paid ? pricing.price_cents : null;
-  const lat = Number(params.get("lat"));
-  const lng = Number(params.get("lng"));
+  // A missing or empty lat/lng is Monterrey, not 0,0: Number(null) and
+  // Number("") are both 0, so read the raw params before converting.
+  const rawLat = params.get("lat");
+  const rawLng = params.get("lng");
+  const lat = rawLat ? Number(rawLat) : NaN;
+  const lng = rawLng ? Number(rawLng) : NaN;
   const origin =
     Number.isFinite(lat) && Number.isFinite(lng)
       ? { lat, lng }

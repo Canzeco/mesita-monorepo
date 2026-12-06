@@ -18,7 +18,7 @@ const TITLE: Record<string, string> = {
   refund: "Refund",
 };
 
-/** The header for /me/tickets/credit/<placeId>/<kind>.<ms>. */
+/** The header for /me/tickets/credits/<placeId>/<kind>.<ms>. */
 export function creditEntryTitle(entryKey: string | undefined): string {
   const kind = decodeURIComponent(entryKey ?? "").split(".")[0];
   return TITLE[kind] ?? "Credit";
