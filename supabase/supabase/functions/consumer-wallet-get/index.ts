@@ -24,7 +24,7 @@
 //               offers: { sell } (MESITA-4262, what Home's offer button says),
 //                          balance_cents, available_cents, pending_cents,
 //                          spendable_cents, last_at, pinned,
-//                          entries: [{ kind, amount_cents, at, pending, available_at, payment_id, purchase_id, gift_id, refunded_cents?, ticket_status }] }],
+//                          entries: [{ id, kind, amount_cents, at, pending, available_at, payment_id, purchase_id, gift_id, refunded_cents?, ticket_status }] }],
 //   ticket_status (MESITA-5545): the ticket catalog's status
 //   (_shared/tickets/catalog.ts) of the purchase or gift behind an entry
 //   (voucher: processing | paid_bonus_pending | completed | failed |
