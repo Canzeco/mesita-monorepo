@@ -66,17 +66,15 @@ select is(
   'authenticated can actually READ a place and its public 1:1 columns'
 );
 
-select throws_ok(
+select lives_ok(
   $$set local role anon; select google_name from public.place_google limit 1$$,
-  '42501', null,
-  'anon cannot read place_google, place_foursquare or place_enrichment (MESITA-6197)'
+  'anon can read place_google: the guest place read embeds it (MESITA-6244)'
 );
 reset role;
 
-select throws_ok(
+select lives_ok(
   $$set local role authenticated; select enriched_at from public.place_enrichment limit 1$$,
-  '42501', null,
-  'authenticated cannot read place_enrichment (MESITA-6197)'
+  'authenticated can read place_enrichment: the guest place read embeds it (MESITA-6244)'
 );
 reset role;
 
@@ -272,10 +270,10 @@ select is_empty(
 
 select is_empty(
   $$select t from unnest(array['place_google', 'place_foursquare', 'place_enrichment']) t
-     where exists (select 1 from pg_policy where polrelid = ('public.' || t)::regclass)
-        or has_table_privilege('anon', 'public.' || t, 'SELECT')
-        or has_table_privilege('authenticated', 'public.' || t, 'SELECT')$$,
-  'the Google, Foursquare and enrichment tables are EF-only: no policy, no client grant (MESITA-6197)'
+     where not exists (select 1 from pg_policy where polrelid = ('public.' || t)::regclass)
+        or not has_table_privilege('anon', 'public.' || t, 'SELECT')
+        or not has_table_privilege('authenticated', 'public.' || t, 'SELECT')$$,
+  'the Google, Foursquare and enrichment tables are guest-readable under RLS: the guest place read embeds them (MESITA-6244)'
 );
 
 select ok(
