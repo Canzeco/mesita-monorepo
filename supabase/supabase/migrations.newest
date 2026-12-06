@@ -5,4 +5,4 @@
 # file conflicts and GitHub refuses the merge. Then: take main in, re-timestamp
 # your migration to a version later than the one main names here if it is not
 # later already, and put your file name on the line.
-20270126100200_reservation_insert_capped_consumer_phone.sql
+20270126100300_verification_decide_and_views_summary.sql

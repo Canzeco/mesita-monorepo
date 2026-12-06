@@ -27,4 +27,6 @@ export type PendingRequestView = {
 export type PendingVerification = PendingRequestView & {
   place_name: string | null;
   whatsapp_url: string | null;
+  /** The place already has a live owner: approving makes the guest an editor. */
+  place_has_owner: boolean;
 };
