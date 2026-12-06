@@ -1,68 +1,28 @@
 "use client";
 
-// Me › Plan (/me/plan). SOLD AGAIN (Pato, 2026-11-14, MESITA-3870: "Add the
-// Plan again. 2 Reservations per month is Free. 10 Reservations per month if
-// Pro. thats it. and make it 2 dollar per month. Easy peasy."):
+// Me › Plan (/me/plan), the Mesita One screen. Top to bottom:
 //
-// Then $1 and "Max" (MESITA-3881), then a usage bar over two plan cards
-// (MESITA-3899, /plan-design-review "Better design for Free and Pro"):
+//   This month   "{used} of {cap} reservations used", a red "Limit reached"
+//                pill at or over the cap, the bar, the reset day and, for a
+//                Free guest at the cap, how many more Mesita One gives
+//                (UsageCard).
+//   Free         one white line: a ticket mark, its reservations per month,
+//                "US$0" (FreeLine).
+//   Mesita One   ProOffer's card: a pink band with the name and the price,
+//                one row per perk, then the action the guest's plan calls
+//                for — Upgrade to Mesita One (Free), Renews · Cancel Mesita
+//                One (paid), Keep Mesita One (cancelled), or nothing (an
+//                operator's grant, or a payment still processing).
+//   Notices      a failed read with Try again, an error, or a notice (paid,
+//                processing, won't renew). A payment still processing
+//                rechecks on its own for a while, then offers Check again
+//                (MESITA-6050).
 //
-//   ┌ 1 of 2 reservations used ──────┐   red and "Limit reached this
-//   │ ████████░░░░░░░░               │   month · N used" at or over
-//   │ Resets Dec 1                   │
-//   └────────────────────────────────┘
-//   ┌ Free  Current             Free ┐
-//   │ ✓ Max 3 reservation tickets a month │
-//   └────────────────────────────────┘
-//   ┏ Pro            $1 USD a month ┓   2px ink border
-//   ┃ ✓ Max 10 reservation tickets a month ┃
-//   ┃ ✓ MCP for ChatGPT or Claude Soon┃
-//   ┃ [ Upgrade to Pro ]              ┃  Free guests
-//   ┃ Renews Dec 14 · Cancel Pro      ┃  paid Pro
-//   ┃ Ends Dec 14 · [ Keep Pro ]      ┃  cancelled Pro
-//   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-//
-// IN BOXES SINCE MESITA-4052 (Pato 2026-11-15: "put sections into boxes …
-// the button module or section must also have a hr line dividing stuff from
-// white land"; decision 1D): the guest's CURRENT plan is the first box, with
-// its Current pill and this month's usage inside it; the other plan is the
-// box under it. Upgrade to Pro and Keep Pro sit in MeScreen's footer band
-// under a hairline; Renews · Cancel Pro stays in Pro's box. Before the read
-// both plans sit in one box, under the usage box, nothing marked.
-//
-// LIMIT FIRST, ONE PLANS CARD SINCE MESITA-4359 (/plan-design-review "Better
-// design for the plan", Pato 2026-11-18, eleven picks): the "This month" box
-// first ("Limit reached · 8 of 3 used", and a Free guest at or over the cap
-// reads "Pro gives you 2 more now"), then one "Plans" box: Free, then Pro,
-// always in that order, Current on the guest's row. Free's price is "$0";
-// Pro's is the name's size. Under Upgrade: "Billed monthly in USD · Cancel
-// anytime". The loaded page and the loading frame are one shape; the "Your
-// plan" / "Other plan" boxes above are gone.
-//
-// PLANS AS PRODUCTS SINCE MESITA-4385 (Pato 2026-11-18 on the page above:
-// "omg. this looks like shit … add boxes and shit. add colors. must look
-// like fucking products"; mock B "Pro hero"): the usage card, then Mesita
-// Pro as a card with a brand-pink band (name, "$1" large, "USD a month"),
-// two pink stat tiles (10 tickets a month, +7 more than Free), the Soon
-// perk, and its action inside the card (Upgrade with the terms, Renews ·
-// Cancel Pro, or Keep Pro); then Free as one grey line with a ticket mark
-// and "$0". No footer band and no Plans/Your plan boxes. Pro is the one
-// coloured product on Me; the rest of the app stays achromatic.
-//
-// CLEANER SINCE MESITA-4388 (Pato: "free on top of pro. and chill out with
-// your fucking shadows and ilumaination..its just a fucking subscription"):
-// Free sits above Pro, white; Pro has a hairline border and no shadow or
-// glow, a slimmer band with "$1 USD a month", two grey boxes (Pro's
-// reservations per month", "MCP connector · Soon"; no "+7 more than Free"),
-// and the app's ink Upgrade button. Since MESITA-5461 the perks are one
-// box of three rows, one per perk (see ProOffer).
-//
-// One capability, nothing else (Pato: "only that capability for the moment").
-// The server decides it all (consumer-plan-get, -start-plan,
-// -cancel-plan; supabase/functions/_shared/consumers/guest-plan.ts): Upgrade opens
-// Stripe Checkout and comes back here with ?plan=<session>, which the read
-// confirms. No Plan pill in the header (MESITA-3830 took it out; the grid's
-// Plan tile is the door).
+// Before the read the same shape draws with no pill and no button. The
+// numbers are lib/plan-perks.ts's, never a literal. The server decides it all
+// (consumer-plan-get, -start-plan, -cancel-plan;
+// supabase/functions/_shared/consumers/guest-plan.ts): Upgrade opens Stripe
+// Checkout and comes back here with ?plan=<session>, which the read confirms.
 //
 // Plan copy never names Class, and Class copy never names a plan (MESITA-2553).
 
@@ -201,6 +161,11 @@ function day(t: TFunction, locale: string, iso: string | null): string {
   });
 }
 
+/** A payment still processing is read again this often, this many times
+ *  (about a minute), then the notice offers Check again (MESITA-6050). */
+const PENDING_RECHECK_MS = 4_000;
+const PENDING_RECHECKS = 15;
+
 /** Checkout's return id (`?plan=cs_…`). It stays in the address until a read
  *  says paid or failed: nothing else ties the payment to the guest (no webhook). */
 function sessionIdInUrl(): string | undefined {
@@ -224,6 +189,7 @@ export function PlanModal({ fallback = false }: { fallback?: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+  const [rechecks, setRechecks] = useState(0);
 
   useEffect(() => {
     if (fallback) return;
@@ -257,6 +223,24 @@ export function PlanModal({ fallback = false }: { fallback?: boolean }) {
       live = false;
     };
   }, [fallback, getSupabase, reload, t]);
+
+  // Processing: each answer still pending waits, then reads again, until
+  // the bound; the session id stays in the address, so each read asks
+  // about the same payment.
+  const pending = view?.confirmed === "pending";
+  useEffect(() => {
+    if (fallback || !pending || rechecks >= PENDING_RECHECKS) return;
+    const timer = window.setTimeout(() => {
+      setRechecks((n) => n + 1);
+      setReload((n) => n + 1);
+    }, PENDING_RECHECK_MS);
+    return () => window.clearTimeout(timer);
+  }, [fallback, pending, view, rechecks]);
+
+  function checkAgain() {
+    setRechecks(0);
+    setReload((n) => n + 1);
+  }
 
   async function upgrade() {
     if (busy) return;
@@ -376,6 +360,19 @@ export function PlanModal({ fallback = false }: { fallback?: boolean }) {
         {notice && (
           <p className={cn(INFO_BOX_CLASS, "text-foreground text-sm")}>
             {notice}
+            {pending && rechecks >= PENDING_RECHECKS && (
+              <>
+                {" "}
+                <button
+                  type="button"
+                  onClick={checkAgain}
+                  className="font-semibold underline"
+                  data-plan-check-again=""
+                >
+                  Check again
+                </button>
+              </>
+            )}
           </p>
         )}
       </div>

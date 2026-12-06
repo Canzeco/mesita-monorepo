@@ -29,11 +29,12 @@ import {
   apiGetCalendarFeeds,
   CALENDAR_FEEDS_KEY,
   type CalendarFeed,
+  type CalendarFeeds,
   type CalendarKind,
   subscribeUrl,
 } from "@/lib/api/calendar";
 import { calendarOrder } from "@/lib/add-to-calendar";
-import { writeCached } from "@/lib/screen-cache";
+import { readCached, writeCached } from "@/lib/screen-cache";
 import { toast } from "@/lib/toast";
 import {
   SHEET_BODY_CLASS,
@@ -155,7 +156,9 @@ export function CalendarPanel() {
   const feeds = useCalendarFeeds();
   const { getSupabase } = feeds;
   const [added, setAdded] = useState<Partial<Record<CalendarKind, boolean>>>({});
-  const [pending, setPending] = useState<CalendarKind | null>(null);
+  // Each calendar's flip runs on its own: two flipped quickly both stay
+  // pending, and a failure rolls back only its own row (MESITA-6050).
+  const [pending, setPending] = useState<ReadonlySet<CalendarKind>>(() => new Set());
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [turnOff, setTurnOff] = useState<{ kind: CalendarKind; app: string } | null>(null);
@@ -163,17 +166,29 @@ export function CalendarPanel() {
   const { reload } = feeds;
 
   const flip = async (kind: CalendarKind, app: string, on: boolean) => {
-    if (!data) return;
-    setPending(kind);
-    writeCached(KEY, { ...data, [kind]: { ...data[kind], on } });
+    if (!data || pending.has(kind)) return;
+    const before = data[kind];
+    setPending((cur) => new Set(cur).add(kind));
+    // Every write reads the cache as it is now, so another row's flip in
+    // flight is never overwritten.
+    const putRow = (row: CalendarFeed) => {
+      const now = readCached<CalendarFeeds>(KEY);
+      if (now) writeCached(KEY, { ...now, [kind]: row });
+    };
+    putRow({ ...before, on });
     try {
-      writeCached(KEY, await apiGetCalendarFeeds(getSupabase(), { set: { calendar: kind, on } }));
+      const fresh = await apiGetCalendarFeeds(getSupabase(), { set: { calendar: kind, on } });
+      putRow(fresh[kind]);
       toast.success(on ? t("bookings.calendar.isOn", { app }) : t("bookings.calendar.isOff", { app }));
     } catch (e) {
-      writeCached(KEY, data);
+      putRow(before);
       toast.error(errMsg(e, t("bookings.calendar.changeFailed")));
     } finally {
-      setPending(null);
+      setPending((cur) => {
+        const next = new Set(cur);
+        next.delete(kind);
+        return next;
+      });
     }
   };
 
@@ -205,7 +220,7 @@ export function CalendarPanel() {
                 label={label}
                 app={app}
                 feed={data?.[kind] ?? null}
-                pending={pending === kind}
+                pending={pending.has(kind)}
                 added={!!added[kind]}
                 onAdd={() => setAdded((a) => ({ ...a, [kind]: true }))}
                 onSwitch={(on) => (on ? flip(kind, app, true) : setTurnOff({ kind, app }))}
@@ -227,14 +242,19 @@ export function CalendarPanel() {
           </button>
         )}
       </div>
-      <LocalDialog open={confirm} onClose={() => setConfirm(false)} ariaLabel="Make new links">
+      <LocalDialog open={confirm} onClose={() => !busy && setConfirm(false)} ariaLabel="Make new links">
         <div className={SHEET_BODY_CLASS}>
           <h2 className={SHEET_TITLE_CLASS}>{t("bookings.calendar.linksTitle")}</h2>
           <p className="text-muted-foreground type-body mt-2 leading-snug">
             {t("bookings.calendar.linksBody")}
           </p>
           <div className="mt-4 flex gap-2">
-            <button type="button" onClick={() => setConfirm(false)} className={SHEET_CANCEL_BUTTON_CLASS}>
+            <button
+              type="button"
+              onClick={() => setConfirm(false)}
+              disabled={busy}
+              className={`${SHEET_CANCEL_BUTTON_CLASS} disabled:opacity-60`}
+            >
               Cancel
             </button>
             <button

@@ -111,8 +111,16 @@ export function PhoneCard({ profile }: { profile: ConsumerProfile }) {
         </div>
       )}
 
+      {/* A form, so the keyboard's Enter / Done saves as Save does
+          (MESITA-6050). */}
       {mode === "edit" && (
-        <div className="flex flex-col gap-3 p-4">
+        <form
+          className="flex flex-col gap-3 p-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!busy && localPhone.trim()) void saveNew();
+          }}
+        >
           <PhoneInputWithCountry
             tone="page"
             value={localPhone}
@@ -123,13 +131,13 @@ export function PhoneCard({ profile }: { profile: ConsumerProfile }) {
             countryCode={countryCode}
             onCountryChange={setCountryCode}
           />
-          <button type="button" disabled={busy || !localPhone.trim()} onClick={() => void saveNew()} className={MAIN_BUTTON}>
+          <button type="submit" disabled={busy || !localPhone.trim()} className={MAIN_BUTTON}>
             {busy ? <Spinner size="sm" className="border-white/40 border-t-white" /> : "Save"}
           </button>
           <button type="button" disabled={busy} onClick={close} className={QUIET_BUTTON}>
             Cancel
           </button>
-        </div>
+        </form>
       )}
 
       {mode === "verify" && phone && (

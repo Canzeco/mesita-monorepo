@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Spinner } from "@/components/shared";
-import { apiUpdateConsumerProfile } from "@/lib/api/profile";
+import { apiUpdateConsumerProfile, type ConsumerProfile } from "@/lib/api/profile";
+import { PROFILE_KEY, readCached, writeCached } from "@/lib/screen-cache";
 import { OTP_LENGTH, otpErrorMessage } from "@/lib/phone-otp";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { ERROR_BOX_CLASS, INPUT_CLASS, PRIMARY_BUTTON_CLASS } from "@/lib/ui-classes";
@@ -81,11 +82,21 @@ export function PhoneVerify({
       return;
     }
     // Re-save the same number: the reply carries phone_verified and every
-    // screen's cached profile picks it up.
-    try {
-      await apiUpdateConsumerProfile(supabase, { phone });
-    } catch (err) {
-      console.warn("[PhoneVerify] profile refresh:", errMsg(err, "failed"));
+    // screen's cached profile picks it up. The code was good either way, so
+    // a refresh that fails twice still marks the held profile Verified
+    // (MESITA-6050); the next read brings the server's own row.
+    let refreshed = false;
+    for (let tries = 0; tries < 2 && !refreshed; tries += 1) {
+      try {
+        await apiUpdateConsumerProfile(supabase, { phone });
+        refreshed = true;
+      } catch (err) {
+        console.warn("[PhoneVerify] profile refresh:", errMsg(err, "failed"));
+      }
+    }
+    if (!refreshed) {
+      const held = readCached<ConsumerProfile>(PROFILE_KEY);
+      if (held && held.phone === phone) writeCached(PROFILE_KEY, { ...held, phone_verified: true });
     }
     setLoading(false);
     onVerified();
