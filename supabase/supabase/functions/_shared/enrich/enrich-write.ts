@@ -91,25 +91,10 @@ export async function writeEnrichment(
     .eq("id", commit.placeId)
     .maybeSingle();
   if (versionErr) return json({ ok: false, error: versionErr.message }, 500);
-  if (commit.baseUpdatedAt) {
-    const current = (versionRow?.updated_at ?? null) as string | null;
-    if (enrichmentConflicts(current, commit.baseUpdatedAt)) {
-      const next = contentStateAfterStop({
-        content_state: (versionRow?.content_state ?? null) as string | null,
-        enriched_at: (versionRow?.enriched_at ?? null) as string | null,
-      });
-      if (next) {
-        await writePlace(admin, {
-          mode: "update",
-          id: commit.placeId,
-          patch: { content_state: next },
-        });
-      }
-      return json({
-        ok: false,
-        error: "The profile changed during enrichment. The previous profile was kept.",
-      }, 409);
-    }
+  // An early look, so a run that already lost skips the synthesis and the
+  // mirror. The write below checks again in the same SQL call (MESITA-6260).
+  if (commit.baseUpdatedAt && enrichmentConflicts((versionRow?.updated_at ?? null) as string | null, commit.baseUpdatedAt)) {
+    return await keepPreviousProfile(admin, commit.placeId);
   }
   const validated = validateProfilePatch(commit.patch);
   if (!validated.ok) return json({ ok: false, error: validated.error }, 400);
@@ -160,11 +145,15 @@ export async function writeEnrichment(
     }
   }
   const split = withoutFoundFlags(patch);
+  // The version check and the write are one SQL call: a person's save that
+  // landed during the synthesis or the mirror is kept, never overwritten.
   const written = await writePlace(admin, {
     mode: "update",
     id: commit.placeId,
     patch: split.profile,
+    ...(commit.baseUpdatedAt ? { onlyIfUpdatedAt: commit.baseUpdatedAt } : {}),
   });
+  if (!written.ok && written.code === "stale") return await keepPreviousProfile(admin, commit.placeId);
   if (!written.ok) return json({ ok: false, error: written.error }, 500);
   if (Object.keys(split.found).length > 0) {
     // The profile is already live: a failed flags write is logged, never a
@@ -228,4 +217,31 @@ export async function writeEnrichment(
   );
   await recordRunCost(admin, commit.placeId, runCost, "succeeded");
   return json({ ok: true, placeId: commit.placeId, content_state: "ready" });
+}
+
+/** A person saved the place after the run started: the run's profile is
+ *  dropped and the place leaves enriching by the stop's ready-or-failed rule.
+ *  The write that clears it matches only a row still generating. */
+async function keepPreviousProfile(admin: SupabaseClient, placeId: string): Promise<Response> {
+  const { data, error } = await readPlaces(admin, "content_state, enriched_at").eq("id", placeId).maybeSingle();
+  // Unread, the place stays enriching for Render's stop, which follows this 409.
+  if (error) console.error(`[enrich] ${placeId}: state not read after a refused commit: ${error.message}`);
+  const next = error ? null : contentStateAfterStop({
+    content_state: (data?.content_state ?? null) as string | null,
+    enriched_at: (data?.enriched_at ?? null) as string | null,
+  });
+  if (next) {
+    await writePlace(admin, {
+      mode: "update",
+      id: placeId,
+      patch: { content_state: next },
+      onlyWhile: "generating",
+      select: "content_state",
+      selectMode: "maybeSingle",
+    });
+  }
+  return json({
+    ok: false,
+    error: "The profile changed during enrichment. The previous profile was kept.",
+  }, 409);
 }

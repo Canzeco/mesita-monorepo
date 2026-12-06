@@ -6,7 +6,16 @@
 import { charge, PERPLEXITY_CALL_FALLBACK_USD, perplexityUsd } from "./cost.ts";
 
 const AGENT_URL = "https://api.perplexity.ai/v1/agent";
+/** fast-search and pro-search answer in seconds. */
 export const AGENT_TIMEOUT_MS = 45_000;
+/** deep-research and advanced-deep-research take minutes (MESITA-6260): cut
+ *  at 45 s they timed out on every call, were billed, and found nothing. */
+export const DEEP_AGENT_TIMEOUT_MS = 300_000;
+
+/** How long one Agent call may take on this preset. */
+export function agentTimeoutMs(preset: string): number {
+  return preset.trim().toLowerCase().includes("deep-research") ? DEEP_AGENT_TIMEOUT_MS : AGENT_TIMEOUT_MS;
+}
 
 type FetchImpl = typeof fetch;
 
@@ -23,8 +32,9 @@ export async function callAgent(opts: {
   fetchImpl?: FetchImpl;
   timeoutMs?: number;
 }): Promise<AgentAnswer | null> {
+  const timeoutMs = opts.timeoutMs ?? agentTimeoutMs(opts.preset);
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), opts.timeoutMs ?? AGENT_TIMEOUT_MS);
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const res = await (opts.fetchImpl ?? fetch)(AGENT_URL, {
       method: "POST",
@@ -49,7 +59,7 @@ export async function callAgent(opts: {
     return agentResult(payload);
   } catch (err) {
     const why = ctrl.signal.aborted
-      ? `timeout after ${opts.timeoutMs ?? AGENT_TIMEOUT_MS}ms`
+      ? `timeout after ${timeoutMs}ms`
       : (err instanceof Error ? err.message : String(err)).slice(0, 200);
     console.error(`[${opts.tag}] perplexity ${why}`);
     // A call that was sent and timed out was most likely still run, and billed.

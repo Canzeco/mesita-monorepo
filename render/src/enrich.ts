@@ -26,9 +26,11 @@ import { CostLedger, inStep } from "./cost.ts";
 export const NO_RETRY = { maxRetries: 0, waitDurationMs: 1000, backoffScaling: 1 };
 // One place is minutes of work, every fetch in it has its own deadline
 // (timeout.ts). A task that outlives these is stuck, so the platform ends it
-// and the stop turns the place back. 50 places at two a time stay under the
-// 6 hours after which the hourly sweep frees a place on its own.
-export const PLACE_TIMEOUT_SECONDS = 20 * 60;
+// and the stop turns the place back. 30 minutes holds the slowest place: two
+// deep-research calls (5 min each), Sync, Images and a 7-minute write wait
+// (MESITA-6260). 50 places at two a time, at their usual few minutes, stay
+// under the 6 hours after which the hourly sweep frees a place on its own.
+export const PLACE_TIMEOUT_SECONDS = 30 * 60;
 export const PLACES_TIMEOUT_SECONDS = 5 * 3600;
 // Two places at a time. Each one already calls Google and, when needed, OpenAI.
 export const AT_ONCE = 2;

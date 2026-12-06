@@ -71,7 +71,26 @@ export async function recordRunCost(
   endReason: string | null = null,
 ): Promise<void> {
   if (!cost) return;
-  const { error } = await admin.from("place_enrichment_runs").insert(runCostRow(placeId, cost, outcome, endReason));
+  const row = runCostRow(placeId, cost, outcome, endReason);
+  if (outcome === "succeeded") {
+    // A stop can land while the commit is still finishing (MESITA-6260): it
+    // found no succeeded row and recorded the run failed. The finished commit
+    // turns that row into the success instead of adding a second one.
+    const { data, error } = await admin
+      .from("place_enrichment_runs")
+      .update(row)
+      .eq("place_id", placeId)
+      .eq("started_at", cost.startedAt)
+      .eq("seeded_by", "render")
+      .eq("outcome", "failed")
+      .select("place_id");
+    if (!error && (data ?? []).length > 0) {
+      console.log(`[enrich] ${placeId}: run cost $${cost.usd.toFixed(4)} (succeeded, replaced a failed row)`);
+      return;
+    }
+    if (error) console.error(`[enrich] ${placeId}: failed run row not checked: ${error.message}`);
+  }
+  const { error } = await admin.from("place_enrichment_runs").insert(row);
   if (error) console.error(`[enrich] ${placeId}: run cost not stored: ${error.message}`);
   else console.log(`[enrich] ${placeId}: run cost $${cost.usd.toFixed(4)} (${outcome})`);
 }
