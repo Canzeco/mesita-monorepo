@@ -1,5 +1,5 @@
 import type { PlaceDetail } from "./place-detail";
-import { WEEK_KEYS } from "./lib/place-time";
+import { WEEKDAY_SHORT, WEEK_KEYS } from "./lib/place-time";
 
 // Loose row type — the EF returns the full place projection; helpers read it
 // defensively because enrichment leaves many columns empty.
@@ -174,16 +174,7 @@ export function computeOpenState(
     const wd = parts.find((p) => p.type === "weekday")?.value ?? "";
     const hr = Number(parts.find((p) => p.type === "hour")?.value ?? "0");
     const mn = Number(parts.find((p) => p.type === "minute")?.value ?? "0");
-    const wdMap = {
-      Sun: 0,
-      Mon: 1,
-      Tue: 2,
-      Wed: 3,
-      Thu: 4,
-      Fri: 5,
-      Sat: 6,
-    } as const;
-    dayIdx = wdMap[wd as keyof typeof wdMap] ?? 0;
+    dayIdx = Math.max(0, WEEKDAY_SHORT.indexOf(wd as (typeof WEEKDAY_SHORT)[number]));
     nowMin = hr * 60 + mn;
   } catch {
     return fallback;
@@ -246,8 +237,6 @@ export function computeOpenState(
   }
   return fallback;
 }
-
-const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 /**
  * `opens_at` for an opening on a LATER day: "tomorrow 08:30", "Wed 08:30",

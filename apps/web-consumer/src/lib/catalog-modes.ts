@@ -280,7 +280,7 @@ export function readRankAdIds(data: { lanes?: unknown; adIds?: unknown }): {
 // seed is made and held with it, so a same-seed re-rank (a config change, a
 // dropped pool, a retry) sends the same list and returns the same page 1.
 
-export { bumpSeen, oftenSeen, recentSeen, SEEN_OFTEN } from "@mesita/place-profile/lib/home-seen";
+export { bumpSeen, recentSeen } from "@mesita/place-profile/lib/home-seen";
 
 function readSeenCounts(): SeenCounts {
   if (typeof localStorage === "undefined") return {};
