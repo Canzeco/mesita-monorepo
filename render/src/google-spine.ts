@@ -3,17 +3,14 @@
 // and copied into storage by the write.
 
 import { openaiParams } from "./openai-params.ts";
+import { deadline } from "./timeout.ts";
 import { charge, openaiUsd } from "./cost.ts";
 import {
   channelFromUrl,
   priceLevelFromGoogle,
   type GooglePriceRange,
 } from "./channels.ts";
-import {
-  closesAtFromHours,
-  weeklyHoursFromPeriods,
-  type GooglePeriod,
-} from "./hours.ts";
+import { weeklyHoursFromPeriods, type GooglePeriod } from "./hours.ts";
 
 const FIELD_MASK = [
   "id",
@@ -34,7 +31,6 @@ const FIELD_MASK = [
   "editorialSummary",
   "generativeSummary",
   "regularOpeningHours",
-  "reviews",
   "photos",
 ].join(",");
 
@@ -63,7 +59,6 @@ export type GooglePlace = {
   editorialSummary?: { text?: string };
   generativeSummary?: { overview?: { text?: string } };
   regularOpeningHours?: {
-    weekdayDescriptions?: string[];
     periods?: GooglePeriod[];
   };
   reviews?: {
@@ -108,11 +103,8 @@ export function profileFromGoogle(
   const editorial = details.editorialSummary?.text?.trim() ?? "";
   const generative = details.generativeSummary?.overview?.text?.trim() ?? "";
   const description = capPresentation(editorial || generative);
-  const phone = (
-    details.internationalPhoneNumber ||
-    details.nationalPhoneNumber ||
-    ""
-  ).trim();
+  const country = details.addressComponents?.find((row) => row.types?.includes("country"))?.longText ?? null;
+  const phone = internationalPhone(details, country) ?? "";
   const channel = channelFromUrl(details.websiteUri);
   const website = channel?.key === "website_url" ? channel.url : null;
   const placeId = (details.id ?? requestedId).trim();
@@ -159,10 +151,8 @@ export function profileFromGoogle(
   }
   const hours = weeklyHoursFromPeriods(details.regularOpeningHours?.periods);
   if (hours) patch.hours = hours;
-  const closesAt = closesAtFromHours(
-    details.regularOpeningHours?.weekdayDescriptions,
-  );
-  if (closesAt) patch.closes_at = closesAt;
+  // closes_at needs the place's zone, which the Time Zone call gives after
+  // this (buildEnrichment sets it with closesAtFromPeriods).
   // Places returns at most five reviews. The review list is Apify's, written
   // by buildEnrichment. Copying these five would be the list the guest sees.
   if (editorial) patch.pitch = capPresentation(editorial);
@@ -191,21 +181,48 @@ export function profileFromGoogle(
   return { ok: true, description, facts, patch };
 }
 
+// Twin of internationalPhone in supabase _shared/enrich/enrich-google-basics-normalizers.ts:
+// the phone always carries the country code; a bare national number is kept
+// only when the place's country calling code is known.
+const COUNTRY_CALLING_CODES: Record<string, string> = {
+  "México": "+52",
+  "Mexico": "+52",
+};
+
+export function internationalPhone(
+  details: { internationalPhoneNumber?: string; nationalPhoneNumber?: string },
+  country: string | null,
+): string | null {
+  const intl = details.internationalPhoneNumber?.trim();
+  if (intl) return intl.startsWith("+") ? intl : `+${intl}`;
+  const national = details.nationalPhoneNumber?.trim();
+  if (!national) return null;
+  if (national.startsWith("+")) return national;
+  const code = country ? COUNTRY_CALLING_CODES[country] : undefined;
+  return code ? `${code} ${national}` : null;
+}
+
+// A failed or silent Time Zone call is no zone, never a failed run.
 export async function fetchTimezone(
   lat: number,
   lng: number,
   apiKey: string,
 ): Promise<string | null> {
-  const stamp = Math.floor(Date.now() / 1000);
-  const res = await fetch(
-    `https://maps.googleapis.com/maps/api/timezone/json?location=${lat},${lng}&timestamp=${stamp}&key=${encodeURIComponent(apiKey)}`,
-  );
-  if (!res.ok) return null;
-  const body = (await res.json().catch(() => null)) as {
-    status?: string;
-    timeZoneId?: string;
-  } | null;
-  return body?.status === "OK" && body.timeZoneId ? body.timeZoneId : null;
+  try {
+    const stamp = Math.floor(Date.now() / 1000);
+    const res = await fetch(
+      `https://maps.googleapis.com/maps/api/timezone/json?location=${lat},${lng}&timestamp=${stamp}&key=${encodeURIComponent(apiKey)}`,
+      { signal: deadline() },
+    );
+    if (!res.ok) return null;
+    const body = (await res.json().catch(() => null)) as {
+      status?: string;
+      timeZoneId?: string;
+    } | null;
+    return body?.status === "OK" && body.timeZoneId ? body.timeZoneId : null;
+  } catch {
+    return null;
+  }
 }
 
 const PHOTO_CAP = 10;
@@ -239,9 +256,9 @@ export async function fetchGooglePhotoUrls(
     names.map(async (name) => {
       const res = await fetch(
         `https://places.googleapis.com/v1/${name}/media?maxHeightPx=1600&skipHttpRedirect=true`,
-        { headers: { "X-Goog-Api-Key": apiKey } },
-      );
-      if (!res.ok) return {};
+        { headers: { "X-Goog-Api-Key": apiKey }, signal: deadline() },
+      ).catch(() => null);
+      if (!res?.ok) return {};
       return (await res.json().catch(() => ({}))) as { photoUri?: string };
     }),
   );
@@ -255,6 +272,7 @@ export async function fetchGooglePlace(
   const url = `https://places.googleapis.com/v1/places/${encodeURIComponent(googlePlaceId)}?languageCode=es-MX&regionCode=MX`;
   const res = await fetch(url, {
     headers: { "X-Goog-Api-Key": apiKey, "X-Goog-FieldMask": FIELD_MASK },
+    signal: deadline(),
   });
   if (!res.ok) {
     const text = await res.text();
@@ -289,6 +307,7 @@ export async function describeFromFacts(
         { role: "user", content: facts },
       ],
     }),
+    signal: deadline(),
   });
   const body = (await res.json().catch(() => null)) as {
     choices?: { message?: { content?: string } }[];

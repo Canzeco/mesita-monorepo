@@ -75,6 +75,8 @@ export function enrichStepOutcomes(input: {
   steps: TaskSteps;
   /** Photo links the run sent, and how many durable ones landed. */
   gallery: { sent: number; stored: number };
+  /** The write function embedded the stored Presentation after the profile landed. */
+  embedded?: boolean;
 }): Partial<Record<StampableCrenupStep, StepOutcome>> {
   const written = input.written;
   const business = typeof written.business_state === "string" ? ` Google says ${written.business_state}.` : "";
@@ -121,7 +123,7 @@ export function enrichStepOutcomes(input: {
     )
     : stepFailed("No Presentation was written.", META);
 
-  out.embedding = filled(written.embedding)
+  out.embedding = input.embedded || filled(written.embedding)
     ? stepDone("Summary vector written.", META)
     : stepFailed("The summary vector did not write. Re-enrich to retry.", META);
 

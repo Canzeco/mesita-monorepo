@@ -52,7 +52,7 @@ export default async function PostSigninPage({
     consumerResult = await apiConsumerSigninPhone(supabase, share);
   } catch (err) {
     console.error(
-      "[post-signin] consumer-signin-phone:",
+      "[post-signin] consumer-phone-signin:",
       errMsg(err, "signin failed"),
     );
   }

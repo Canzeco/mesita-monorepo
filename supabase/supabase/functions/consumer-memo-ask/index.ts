@@ -11,35 +11,31 @@
 // nothing here writes. Greeting / prompt / model come from
 // internal-memo-config-get (which reads discovery_config.chat).
 //
-// Members only since MESITA-4246: no session (or the project key) is a 401
-// `auth_required`, a broken session a 401 `session_invalid`.
+// Members only since MESITA-4246, through the consumer door (MESITA-6161): no
+// session (or the project key) is a 401 `sign_in`, a broken session a 401
+// `session_invalid`, a suspended guest a 403 `suspended`. Each turn takes one
+// slot of ask_turns_per_member_day (Admin › Limits) before OpenAI or Google
+// is asked: over it, a 429 `limit`.
 //
 // Secrets: OPENAI_KEY. Never leaves Supabase.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
-import { openRequest } from "../_shared/core/request.ts";
-import { classifyCaller } from "../_shared/core/auth.ts";
-import { askMemo, type MemoBody } from "../_shared/discovery/memo-ask.ts";
+import { readJson, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
+import { askMemo, askTurnRefusal, type MemoBody } from "../_shared/discovery/memo-ask.ts";
 
 serveJson("consumer-memo-ask", async (req) => {
-  const ctx = openRequest(req);
+  // Members only (MESITA-4246): every answer is a paid model call.
+  const ctx = await requireConsumerRequest(req, { signIn: "Sign in to use Ask" });
   if (ctx instanceof Response) return ctx;
-  const { env, admin } = ctx;
-  // Members only (MESITA-4246): every answer is a paid model call, and an
-  // anonymous visitor's Ask sends them to Sign.
-  const who = await classifyCaller(req, env);
-  if (!who.ok) return who.response;
-  if (!who.user) {
-    return json(
-      { ok: false, code: "auth_required", error: "Sign in to use Ask", fix: "/sign?next=/search/chat" },
-      401,
-    );
-  }
+  const { env, admin, user } = ctx;
 
   const bodyRes = await readJson<MemoBody>(req);
   if (!bodyRes.ok) return bodyRes.response;
   const body = bodyRes.body;
+
+  const refused = await askTurnRefusal(admin, user.id, body);
+  if (refused) return refused;
 
   return await askMemo({ env, admin }, body);
 });

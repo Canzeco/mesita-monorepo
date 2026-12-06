@@ -20,7 +20,7 @@
 // Deploy: supabase functions deploy agent-confirmer-reservation-confirm
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { readJsonOr, serveJson } from "../_shared/core/http.ts";
+import { readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAgentRequest } from "../_shared/core/request.ts";
 import { type GuestAnswerBody, recordGuestAnswer } from "../_shared/reservations/guest-answer.ts";
 
@@ -29,7 +29,9 @@ serveJson("agent-confirmer-reservation-confirm", async (req) => {
   if (ctx instanceof Response) return ctx;
   const { env, admin } = ctx;
 
-  const body = await readJsonOr<GuestAnswerBody>(req, {});
+  const bodyRes = await readJson<GuestAnswerBody>(req);
+  if (!bodyRes.ok) return bodyRes.response;
+  const body = bodyRes.body;
 
   return await recordGuestAnswer({ env, admin }, body);
 });

@@ -48,6 +48,7 @@ export const LIMITS = {
   credit_requests_per_place_month: { counts: "Credit requests", per: "place" },
   google_suggests_per_caller_hour: { counts: "Google search suggestions", per: "caller" },
   reverse_geocodes_per_caller_hour: { counts: "Google place-name lookups", per: "caller" },
+  ask_turns_per_member_day: { counts: "Ask turns", per: "member" },
   premier_ad_records_per_caller_day: { counts: "Premier ad impressions and taps", per: "caller" },
 } as const satisfies Record<string, LimitInfo>;
 

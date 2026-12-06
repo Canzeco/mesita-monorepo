@@ -199,7 +199,11 @@ export type AreaDiagnostics = {
   /** Timing's x, Rush now (MESITA-5421); null when the
    *  place has no hours (MESITA-5253, the score tags). */
   timingX: number | null;
-  /** Proximity (1 when n/a) × Popularity × premierBoost × timing. */
+  /** Proximity (1 when n/a) × Popularity × premierBoost × timing. No Offers
+   *  factor: the offer-points count is read only in SQL (`catalog_rank_lanes`),
+   *  which orders Home; this score orders the Map and Chat's Area lane, and
+   *  is the card's diagnostic on Home. Do not multiply `offers` in without
+   *  loading `offerPoints` (it is 0 for no points). */
   final: number;
   formula: "point" | "none";
 };

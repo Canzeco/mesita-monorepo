@@ -124,13 +124,17 @@ export function candidateLine(candidate: Hit): string {
 }
 
 // Host and path, ignoring www and a trailing slash. Query strings are not
-// identity: a tracking parameter must not make a sourced URL look new.
+// identity: a tracking parameter must not make a sourced URL look new. The one
+// exception is Facebook's profile.php, whose page is its id parameter.
 export function sameOfficialUrl(a: string, b: string): boolean {
   try {
     const left = new URL(a);
     const right = new URL(b);
     const host = (value: URL) => value.hostname.toLowerCase().replace(/^www\./, "");
-    const path = (value: URL) => value.pathname.replace(/\/$/, "").toLowerCase() || "/";
+    const path = (value: URL) => {
+      const base = value.pathname.replace(/\/$/, "").toLowerCase() || "/";
+      return base === "/profile.php" ? `${base}?id=${value.searchParams.get("id") ?? ""}` : base;
+    };
     return host(left) === host(right) && path(left) === path(right);
   } catch {
     return false;
@@ -156,7 +160,6 @@ type DiscoverOptions = {
   category?: string | null;
   /** What Google already lists. Its website names a chain's brand and is read for links. */
   google?: Partial<Record<LinkField, string | null>>;
-  have: Partial<Record<LinkField, string | null>>;
   counts?: LinkCounts;
   preset?: string;
   instructions?: string;
@@ -176,8 +179,8 @@ export async function discoverLinks(opts: DiscoverOptions): Promise<{
   const firecrawlKey = opts.firecrawlKey?.trim() ?? "";
   const perplexityKey = opts.perplexityKey?.trim() ?? "";
   const counts = linkCounts(opts.counts);
-  const missing = LINK_FIELDS.filter((field) => !opts.have[field] && counts[field] > 0);
-  if (!missing.length) return { links: {}, report: completed("Every link was already known; nothing to look for.") };
+  const missing = LINK_FIELDS.filter((field) => counts[field] > 0);
+  if (!missing.length) return { links: {}, report: completed("No link was asked for (all counts are 0).") };
   if (!firecrawlKey || !perplexityKey) {
     console.error("[links] Firecrawl and Perplexity are both required; no new links");
     return { links: {}, report: failed("Render is missing FIRECRAWL_KEY or PERPLEXITY_KEY, so no link was looked for.") };
@@ -325,11 +328,21 @@ async function gatherPools(
   return { pools, failed, lost, noCredits: false };
 }
 
+// Words that name a kind of place or join a name, never one place. Twin of the
+// list foursquareQueries drops (supabase _shared/enrich/foursquare-places.ts).
+const GENERIC_NAME_WORDS = new Set([
+  "taqueria", "tacos", "restaurante", "restaurant", "bar", "cafe", "coffee", "cocina", "grill", "kitchen",
+  "food", "comida", "cantina", "pizzeria", "pizza", "casa", "the", "los", "las", "del", "and",
+  "club", "lounge", "bistro", "mariscos", "burger", "burgers", "sushi", "bakery", "panaderia",
+]);
+
 // With no website from Google, the search's first result whose host carries a
-// word of the name is the site worth reading. Any other host names no one.
+// distinctive word of the name is the site worth reading. A generic word
+// ("tacos", "cafe") is in every other host, so it never counts. Any other host
+// names no one.
 export function ownSiteAmong(name: string, pool: Hit[]): string | null {
   const fold = (value: string) => value.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
-  const words = fold(name).split(/[^a-z0-9]+/).filter((word) => word.length >= 4);
+  const words = fold(name).split(/[^a-z0-9]+/).filter((word) => word.length >= 4 && !GENERIC_NAME_WORDS.has(word));
   for (const { url } of pool) {
     try {
       const host = fold(new URL(url).hostname).replace(/[^a-z0-9.]/g, "");

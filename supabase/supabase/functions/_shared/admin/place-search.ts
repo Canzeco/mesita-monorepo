@@ -45,7 +45,8 @@ export async function searchPlaces(
   const { all, googlePlaceIds, limit } = input;
   // The catalog table is the PIPELINE in one row — seeded → active → listed →
   // enriching → enriched. Everything except the id-scoped enrichment read
-  // below lives on profiles, so no join is required here.
+  // below lives on the places table (read through readPlaces), so no join is
+  // required here.
   // google_place_id is the seeded spine; business_state is Google's
   // OPERATIONAL fact (Active).
   // Keep as a single string literal so supabase-js can type the select.
@@ -101,7 +102,7 @@ export async function searchPlaces(
     rows = (data ?? []) as Record<string, unknown>[];
   }
 
-  // ── One id-scoped read for the flag that is NOT on profiles. ──
+  // ── One id-scoped read for the flag that is NOT in the catalog batch. ──
   //
   // The CRENUP high-water (0-8, folded from place_enrichment_events by
   // crenupHighWater) is the completeness meter, NOT Enriched. Enriched is
@@ -114,14 +115,13 @@ export async function searchPlaces(
 
   // MESITA-1249: enrichment is READ, not folded — crenupHighWater/
   // crenupBlockedAt already ran once, at write time, in crenup-report.ts.
-  // `places`, not `profiles`: this jsonb blob is deliberately NOT in the
-  // profiles view's column list (same reasoning as details/google_reviews/
-  // popular_times staying out of PLACE_CARD_COLUMNS, MESITA-1283) — adding
-  // it there means rebuilding the view + its two INSTEAD OF triggers, a
-  // documented recurring pain point, for a field only two admin EFs need.
+  // A separate id-scoped readPlaces read: this jsonb blob is heavy and only
+  // two admin EFs need it, so the catalog batch above does not carry it (same
+  // reasoning as details/google_reviews/popular_times staying out of
+  // PLACE_CARD_COLUMNS, MESITA-1283).
   const enrichment = new Map<string, EnrichmentMap>();
-  // Found flags live on place_profiles, not the profiles view. Same read as
-  // the enrichment map so a catalog row can show the three Reviews states.
+  // Found flags are read as stored ({ raw: true }), not the computed columns
+  // the catalog batch gets. Same read as the enrichment map so a catalog row can show the three Reviews states.
   const reviewFound = new Map<string, ReviewFoundFlags>();
   // Stripe (MESITA-3394, MESITA-3395): none · onboarding · charging in the
   // current Stripe mode. Read per chunk beside the enrichment read; a chunk

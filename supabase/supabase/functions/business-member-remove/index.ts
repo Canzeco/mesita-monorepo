@@ -8,10 +8,11 @@
 // Response: { ok: true }   409 cannot_remove_owner · 403 owner_only · 404
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
+import { recordTeamChange } from "../_shared/business/team-audit.ts";
 import { revokeMember } from "../_shared/business/place-managers.ts";
 import { revokeInvite } from "../_shared/business/place-invites.ts";
 
@@ -25,6 +26,7 @@ serveJson("business-member-remove", async (req) => {
   const { place_id: placeId, manager_id: managerId, invite_id: inviteId } = bodyRes.body;
   if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
   if (!isUuid(managerId) && !isUuid(inviteId)) return json({ ok: false, error: "manager_id or invite_id is required" }, 400);
+  if (managerId != null && inviteId != null) return json({ ok: false, error: "Send manager_id or invite_id, not both" }, 400);
 
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;
@@ -33,19 +35,35 @@ serveJson("business-member-remove", async (req) => {
 
   if (isUuid(inviteId)) {
     const { data, error } = await revokeInvite(admin, inviteId, placeId, now);
-    if (error) return json({ ok: false, error: error.message }, 500);
+    if (error) return failWithRequestId("business-member-remove", "Couldn't remove the invite. Try again.", error, { step: "invite_revoke" });
     if (!data) return json({ ok: false, code: "not_found", error: "Invite not found" }, 404);
+    await recordTeamChange(admin, {
+      source: "business-member-remove",
+      action: "invite_cancel",
+      placeId,
+      actorId: user.id,
+      actorRole: access.role,
+      target: { invite_id: inviteId },
+    });
     return json({ ok: true });
   }
 
   const row = await admin.from("place_members").select("id, role").eq("id", managerId).eq("place_id", placeId)
     .is("revoked_at", null).maybeSingle();
-  if (row.error) return json({ ok: false, error: row.error.message }, 500);
+  if (row.error) return failWithRequestId("business-member-remove", "Couldn't remove the member. Try again.", row.error, { step: "member_read" });
   if (!row.data) return json({ ok: false, code: "not_found", error: "Member not found" }, 404);
   if ((row.data as { role: string }).role === "owner") {
     return json({ ok: false, code: "cannot_remove_owner", error: "Make an editor the owner first" }, 409);
   }
-  const { error } = await revokeMember(admin, managerId as string, access.role === "superadmin" ? (user.emailLower ?? "staff") : "owner", now);
-  if (error) return json({ ok: false, error: error.message }, 500);
+  const { error } = await revokeMember(admin, managerId as string, user.emailLower ?? user.id, now);
+  if (error) return failWithRequestId("business-member-remove", "Couldn't remove the member. Try again.", error, { step: "member_revoke" });
+  await recordTeamChange(admin, {
+    source: "business-member-remove",
+    action: "member_remove",
+    placeId,
+    actorId: user.id,
+    actorRole: access.role,
+    target: { manager_id: managerId },
+  });
   return json({ ok: true });
 });

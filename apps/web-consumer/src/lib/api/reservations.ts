@@ -273,7 +273,7 @@ export function apiUpdateReservation(
 
 export function apiListReservations(
   client: SupabaseClient,
-  args: { scope?: ReservationScope; limit?: number } = {},
+  args: { scope?: ReservationScope; limit?: number; id?: string } = {},
 ): Promise<{ reservations: EFReservationRow[] }> {
   return invokeEF<{ reservations: EFReservationRow[] }>(
     client,
@@ -281,6 +281,7 @@ export function apiListReservations(
     {
       ...(args.scope ? { scope: args.scope } : {}),
       ...(typeof args.limit === "number" ? { limit: args.limit } : {}),
+      ...(args.id ? { id: args.id } : {}),
     },
     "Couldn't load your reservations",
   );

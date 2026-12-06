@@ -64,8 +64,6 @@ export function FamilyMark({
   className,
 }: {
   name: string;
-  /** Kept for callers; the picture is the same on the chosen ink circle. */
-  on?: boolean;
   size?: number;
   className?: string;
 }) {

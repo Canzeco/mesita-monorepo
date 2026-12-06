@@ -33,7 +33,7 @@ const eslintConfig = defineConfig([
   {
     files: ["src/**/*.ts", "src/**/*.tsx"],
     // ── The type-role guard (MESITA-1220) ──────────────────────────────────
-    // Source of truth for the roles: src/lib/type-roles.ts.
+    // The roles are the `type-*` @utility blocks in src/app/globals.css.
     // AST-based on purpose: a regex over source files flags the COMMENT in
     // ProfileSummaryCard that quotes the law, and misses every size inside a
     // cn() array or a cva variant map. ESLint sees string literals and
@@ -56,8 +56,8 @@ const eslintConfig = defineConfig([
             "  Do NOT round to the nearest px — read the block and pick the ROLE.\n" +
             "  clamp() is allowed for fluid display type; a fractional size a\n" +
             "  machine computed is fine, one a human typed is always a bug.\n\n" +
-            "  THE LAW LIVES IN NOTION: Docs > Design §C/§D. src/lib/type-roles.ts\n" +
-            "  mirrors it. Widening the set is a Notion edit FIRST, then that\n" +
+            "  THE LAW LIVES IN NOTION: Docs > Design §C/§D. src/app/globals.css\n" +
+            "  carries it. Widening the set is a Notion edit FIRST, then that\n" +
             "  file, same session — a role that exists only in code is drift\n" +
             "  with a nicer name.",
         },
@@ -83,7 +83,7 @@ const eslintConfig = defineConfig([
             "  type-eyebrow sets 600. A font-* alongside it lands in the same utilities layer at equal specificity, so\n" +
             "  the winner is emission order, not what you wrote — the silent\n" +
             "  trap that made .eyebrow lose to its own call sites.\n\n" +
-            "  Drop the font-*, or add a role in src/lib/type-roles.ts.\n\n" +
+            "  Drop the font-*, or add a role in src/app/globals.css.\n\n" +
             "  (type-meta, type-label and type-body set SIZE only — pairing\n" +
             "  those with a weight or a colour is correct and intended.)",
         },

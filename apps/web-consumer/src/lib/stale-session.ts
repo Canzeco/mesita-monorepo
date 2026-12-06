@@ -52,7 +52,7 @@ export function shouldLeaveDeadSession(
   lastLeftAt: number | null,
   now: number,
 ): boolean {
-  if (path === "/" || path.startsWith("/auth/") || path === "/onboard") {
+  if (path === "/" || path.startsWith("/auth/") || path === "/sign") {
     return false;
   }
   return lastLeftAt == null || now - lastLeftAt >= LEAVE_EVERY_MS;

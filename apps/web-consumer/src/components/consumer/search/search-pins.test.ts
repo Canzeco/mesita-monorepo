@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Place } from "@/lib/api/places";
 import { placeSearchScope } from "@/lib/map-filters-engine";
 import {
-  MAP_GOOGLE_PIN_COLOR,
+  MAP_PLACE_PIN_COLOR,
   MAP_PREMIER_PIN_COLOR,
   MAP_PIN_HIT_SIZE,
   MAP_PIN_STROKE_COLOR,
@@ -118,30 +118,30 @@ describe("pin tones — premier > mesita > google", () => {
   it("uses an amber for Mesita Premier and black for everything else (MESITA-2316, MESITA-5154, MESITA-5156, MESITA-5261)", () => {
     expect(pinToneColor("premier")).toBe(MAP_PREMIER_PIN_COLOR);
     // A Mesita place that is not Premier is black like a Google row.
-    expect(pinToneColor("mesita")).toBe(MAP_GOOGLE_PIN_COLOR);
-    expect(pinToneColor("google")).toBe(MAP_GOOGLE_PIN_COLOR);
+    expect(pinToneColor("mesita")).toBe(MAP_PLACE_PIN_COLOR);
+    expect(pinToneColor("google")).toBe(MAP_PLACE_PIN_COLOR);
     expect(MAP_PREMIER_PIN_COLOR).toBe("#FF9F00");
-    expect(MAP_GOOGLE_PIN_COLOR).toBe("#111111");
-    expect(MAP_PREMIER_PIN_COLOR).not.toBe(MAP_GOOGLE_PIN_COLOR);
+    expect(MAP_PLACE_PIN_COLOR).toBe("#111111");
+    expect(MAP_PREMIER_PIN_COLOR).not.toBe(MAP_PLACE_PIN_COLOR);
   });
 
   it("rings every place pin white; a held pin CHANGES colour (MESITA-2488, MESITA-3992)", () => {
     expect(pinFillColor("premier")).toBe(MAP_PREMIER_PIN_COLOR);
-    expect(pinFillColor("mesita")).toBe(MAP_GOOGLE_PIN_COLOR);
-    expect(pinFillColor("google")).toBe(MAP_GOOGLE_PIN_COLOR);
+    expect(pinFillColor("mesita")).toBe(MAP_PLACE_PIN_COLOR);
+    expect(pinFillColor("google")).toBe(MAP_PLACE_PIN_COLOR);
     // Held (tapped): red fill (MESITA-5154), the same white ring, whatever the tone was.
     expect(MAP_SELECTED_PIN_COLOR).toBe("#7c3aed");
     expect(pinFillColor("premier", true)).toBe(MAP_SELECTED_PIN_COLOR);
     expect(pinFillColor("google", true)).toBe(MAP_SELECTED_PIN_COLOR);
     expect(MAP_SELECTED_PIN_COLOR).not.toBe(MAP_PREMIER_PIN_COLOR);
-    expect(MAP_SELECTED_PIN_COLOR).not.toBe(MAP_GOOGLE_PIN_COLOR);
+    expect(MAP_SELECTED_PIN_COLOR).not.toBe(MAP_PLACE_PIN_COLOR);
     expect(pinStrokeColor(false)).toBe("#ffffff");
     expect(pinStrokeColor(true)).toBe("#ffffff");
     // One ring weight everywhere (MESITA-3998): no thicker selected ring.
     expect(pinStrokeWeight(true)).toBe(pinStrokeWeight(false));
     expect(
       mapPinSvg(
-        MAP_GOOGLE_PIN_COLOR,
+        MAP_PLACE_PIN_COLOR,
         pinStrokeColor(true),
         pinStrokeWeight(true),
       ),

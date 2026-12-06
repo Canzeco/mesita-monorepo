@@ -1,5 +1,5 @@
 import { task, type TaskContext } from "@renderinc/sdk/workflows";
-import { buildEnrichment, DAY, NO_RETRY, type EnrichJob } from "./enrich.ts";
+import { buildEnrichment, NO_RETRY, PLACE_TIMEOUT_SECONDS, type EnrichJob } from "./enrich.ts";
 import { buildCommit, runLog, stepsLine, thrownMessage } from "./run-log.ts";
 import { runCost, stopEnriching, writeFinishedPlace } from "./write-place.ts";
 import { CostLedger } from "./cost.ts";
@@ -12,7 +12,7 @@ import { CostLedger } from "./cost.ts";
 // line each, so Testing › Logs shows the run. What the run spent rides the
 // write or the stop (MESITA-2806), and the finish line prints the total.
 export const enrichSinglePlace = task(
-  { name: "enrich-single-place", retry: NO_RETRY, timeoutSeconds: DAY },
+  { name: "enrich-single-place", retry: NO_RETRY, timeoutSeconds: PLACE_TIMEOUT_SECONDS },
   async function enrichSinglePlace(_ctx: TaskContext, job: EnrichJob): Promise<{ placeId: string }> {
     const placeId = job?.placeId ?? "";
     console.log(runLog("start", `${placeId} commit=${buildCommit()}`));

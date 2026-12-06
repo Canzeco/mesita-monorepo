@@ -118,11 +118,14 @@
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.18 0.06 15);
 
-  /* Hot pink-red primary (buttons, brand) */
-  --primary: var(--brand-pink);
+  /* Primary: button fills, small pink text (text-primary) and dots/icons. Pink 600
+     so white labels on it and pink text on white both clear AA (4.77:1);
+     --brand-pink (500) is 3.66:1 and stays for large display uses only. */
+  --primary: var(--brand-pink-text);
   --primary-foreground: oklch(0.99 0.005 10);
 
-  /* Deeper rose for accents / "part" italics */
+  /* Deeper rose (pink 700, 6.47:1): section eyebrow labels (text-secondary) and
+     the tinted chips on the hero and solution list. */
   --secondary: var(--brand-pink-deep);
   --secondary-foreground: oklch(0.99 0.005 10);
 
@@ -136,8 +139,8 @@
   --input: oklch(0.94 0.015 10);
   --ring: var(--brand-pink);
 
-  /* WhatsApp validator green — brand-matched to WhatsApp */
-  --whatsapp: oklch(0.66 0.17 152);
+  /* Confirmed green: the hero mock's "confirmed" booking state (calendar icon and label) */
+  --confirmed: oklch(0.66 0.17 152);
 
   --gradient-hero:
     radial-gradient(
@@ -210,7 +213,7 @@
   .shadow-elev {
     box-shadow: var(--shadow-elev);
   }
-  .text-whatsapp {
-    color: var(--whatsapp);
+  .text-confirmed {
+    color: var(--confirmed);
   }
 }

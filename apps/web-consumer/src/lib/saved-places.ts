@@ -13,6 +13,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { currentViewer, requestSignIn } from "@/lib/anonymous";
 import { useViewer } from "@/lib/identity-context";
+import { EFError } from "@/lib/api/_invoke";
 
 const STORAGE_KEY = "mesita:saved-places";
 const PREVIEW_STORAGE_KEY = "mesita:saved-place-previews";
@@ -87,19 +88,21 @@ function emit() {
   for (const l of listeners) l();
 }
 
+// Cross-tab sync: a save in tab B should reflect in tab A. One listener serves
+// every subscriber: it is attached with the first and removed with the last.
+function onStorage(e: StorageEvent) {
+  if (e.key !== STORAGE_KEY) return;
+  cache = readFromStorage();
+  emit();
+}
+
 function subscribe(listener: Listener): () => void {
   ensureHydrated();
+  if (listeners.size === 0) window.addEventListener("storage", onStorage);
   listeners.add(listener);
-  // Cross-tab sync: a save in tab B should reflect in tab A.
-  function onStorage(e: StorageEvent) {
-    if (e.key !== STORAGE_KEY) return;
-    cache = readFromStorage();
-    emit();
-  }
-  window.addEventListener("storage", onStorage);
   return () => {
     listeners.delete(listener);
-    window.removeEventListener("storage", onStorage);
+    if (listeners.size === 0) window.removeEventListener("storage", onStorage);
   };
 }
 
@@ -184,7 +187,9 @@ function anonymousSave(placeId: string): boolean {
 
 function toggleSavedPlace(placeId: string): boolean {
   ensureHydrated();
-  if (!cache.has(placeId) && anonymousSave(placeId)) return false;
+  // A signed-out tap is a save intent whatever the last account's cache holds
+  // (the hook reads it empty): it asks to sign in and touches nothing.
+  if (anonymousSave(placeId)) return false;
   const next = new Set(cache);
   let nowSaved: boolean;
   if (next.has(placeId)) {
@@ -196,6 +201,7 @@ function toggleSavedPlace(placeId: string): boolean {
   }
   cache = next;
   writeToStorage(cache);
+  if (!nowSaved) removeSavedPlacePreview(placeId);
   emit();
   writeThrough(placeId, nowSaved);
   return nowSaved;
@@ -216,6 +222,7 @@ function setLocal(placeId: string, saved: boolean): boolean {
   else next.delete(placeId);
   cache = next;
   writeToStorage(cache);
+  if (!saved) removeSavedPlacePreview(placeId);
   emit();
   return true;
 }
@@ -304,8 +311,16 @@ export async function syncSavedPlaces<T extends { id: string }>(
       try {
         await push(id);
         pushed.push(id);
-      } catch {
-        /* the place may be gone; it drops out below */
+      } catch (err) {
+        // A definite 4xx: the place is gone, it drops out below. Anything
+        // else (offline, 5xx) leaves the save unpushed: stop before SYNCED_KEY
+        // is written or the cache replaced, so the next sync retries.
+        const gone =
+          err instanceof EFError &&
+          err.status !== null &&
+          err.status >= 400 &&
+          err.status < 500;
+        if (!gone) return;
       }
       if (begun !== epoch) return;
     }
@@ -315,16 +330,6 @@ export async function syncSavedPlaces<T extends { id: string }>(
       /* best effort */
     }
   }
-  // A DISABLED PLACE LEAVES SAVED (Pato, MESITA-4616: "if i disable a place …
-  // it must not be visible in the consumer app even if its saved"). The
-  // server returns cards only for listed places; a saved id with no card is
-  // unlisted (or gone), so its cached card goes and the row stops drawing it.
-  // The save stays: re-enabling the place brings it back. Nothing is said.
-  const map = readPreviewStorage<T>();
-  const listed = new Set(server.places.map((p) => p.id));
-  for (const id of server.ids) if (!listed.has(id)) map.delete(id);
-  for (const p of server.places) map.set(p.id, p);
-  writePreviewStorage(map);
   // Insertion order is oldest first (savedPlaceList reverses it).
   const next = new Set<string>([...server.ids].reverse());
   for (const id of pushed) next.add(id);
@@ -336,6 +341,18 @@ export async function syncSavedPlaces<T extends { id: string }>(
   for (const id of cache) if (!UUID_RE.test(id)) next.add(id);
   // The server's list was cut at its cap: the saves it did not send stay as cached.
   if (server.truncated) for (const id of cache) next.add(id);
+  // A DISABLED PLACE LEAVES SAVED (Pato, MESITA-4616: "if i disable a place …
+  // it must not be visible in the consumer app even if its saved"). The
+  // server returns cards only for listed places; a saved id with no card is
+  // unlisted (or gone), so its cached card goes and the row stops drawing it.
+  // The save stays: re-enabling the place brings it back. Nothing is said.
+  // A card outlives its save nowhere: only the new saved set keeps one.
+  const map = readPreviewStorage<T>();
+  const listed = new Set(server.places.map((p) => p.id));
+  for (const id of server.ids) if (!listed.has(id)) map.delete(id);
+  for (const p of server.places) map.set(p.id, p);
+  for (const id of [...map.keys()]) if (!next.has(id)) map.delete(id);
+  writePreviewStorage(map);
   cache = next;
   hydrated = true;
   writeToStorage(cache);

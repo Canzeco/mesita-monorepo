@@ -79,9 +79,6 @@ export type WeeklyHours = Partial<Record<DayKey, HourRange[]>>;
 
 export type ReservationSlot = {
   time: string;
-  /** Before 06:00. Since MESITA-4185 never offered (no table 00:00–06:00);
- *  kept so callers that still read it compile. */
-  afterMidnight: boolean;
 };
 
 const DAY_LABEL_TO_KEY = {
@@ -217,7 +214,9 @@ function windowsForDate(
     const c = parseHhmm(r.close);
     if (o == null || c == null) continue;
     // `close <= open` closes the next day; this date keeps up to 23:59.
-    const last = (c > o ? c : c + 1440) - LAST_TABLE_MINUTES;
+    // Open all day (open == close, or 00:00-24:00): no last-table cut at midnight.
+    const allDay = o === c || (o === 0 && c === 1440);
+    const last = allDay ? 1439 : (c > o ? c : c + 1440) - LAST_TABLE_MINUTES;
     if (last >= o) out.push({ from: o, to: Math.min(last, 1439) });
   }
   // Yesterday's overnight shift spills into this date's small hours.
@@ -252,7 +251,7 @@ export function buildSlots(
   return [...minutes]
     .filter((m) => m >= NO_RESERVATIONS_BEFORE_MINUTE)
     .sort((a, b) => a - b)
-    .map((m) => ({ time: toHhmm(m), afterMidnight: m < 6 * 60 }));
+    .map((m) => ({ time: toHhmm(m) }));
 }
 
 /** Slots still ahead of the place's clock. */

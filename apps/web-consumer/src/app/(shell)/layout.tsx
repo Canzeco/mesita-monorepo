@@ -121,7 +121,7 @@ export default async function ConsumerShellLayout({
     }
   }
 
-  // consumer-get-profile lazily creates the row, so a brand-new account still
+  // consumer-profile-get lazily creates the row, so a brand-new account still
   // reads back successfully (just with null fields). The row is read ONCE
   // here and its identity (Instagram) is threaded into the shell
   // through ConsumerIdentityProvider; pages never re-fetch it.
@@ -162,7 +162,7 @@ export default async function ConsumerShellLayout({
       instagramFollowers = profile.instagram_followers_count ?? null;
     } else {
       console.error(
-        "[consumer/shell] consumer-get-profile:",
+        "[consumer/shell] consumer-profile-get:",
         errMsg(read.error, "profile fetch failed"),
       );
       profileUnavailable = true;

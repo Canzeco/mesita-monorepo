@@ -9,6 +9,7 @@ import type { PlaceProfileRow } from "./place-pool-shape.ts";
 import { PLACE_CARD_COLUMNS } from "../places/place-columns.ts";
 import {
   CATALOG_PAGE_SIZE_MAX,
+  isPremierRow,
   loadDiscoveryConfigWithMeta,
   type RecipeRow,
 } from "./discovery-config.ts";
@@ -48,7 +49,6 @@ export type CatalogBody = {
   familyKeys?: unknown;
   /** Ignored since MESITA-3058: every non-fill request is a rank. */
   ids?: unknown;
-  /** Sort by distance alone (the Reward tab, MESITA-3214). */
   /** Ids from an `order` whose cards Home wants (MESITA-3057). */
   fill?: unknown;
   /** nearby | popular | family (MESITA-4454). */
@@ -120,6 +120,21 @@ export function catalogRefusal(requestId: string, mode: "fill" | "rank") {
     console.warn(JSON.stringify({ fn: "consumer-catalog-list", event: code, requestId, mode, ...extra }));
     return json({ ok: false, code, error, ...extra, requestId }, 400);
   };
+}
+
+/** `demoteSeen` that leaves the fixed ids (ad slots) where they are. */
+function demoteSeenAround(
+  order: readonly string[],
+  seen: readonly string[],
+  page: number,
+  fixed: ReadonlySet<string>,
+): string[] {
+  const n = Math.min(order.length, Math.max(0, Math.floor(page)));
+  const head = order.slice(0, n);
+  const movable = head.filter((id) => !fixed.has(id));
+  const moved = demoteSeen(movable, seen, movable.length);
+  let next = 0;
+  return [...head.map((id) => (fixed.has(id) ? id : moved[next++])), ...order.slice(n)];
 }
 
 /** A rank (no `fill`) or a fill, once every up-front refusal has passed. */
@@ -201,6 +216,8 @@ export async function listCatalog(
         families,
         cardColumns: PLACE_CARD_COLUMNS,
         wire: wirePlaces,
+        // A later page scores on the same growth terms as page 1.
+        growthBases: (args) => admin.rpc("discovery_growth_bases", args),
         ids,
         mode: rankMode,
         adIds,
@@ -262,7 +279,12 @@ export async function listCatalog(
   const page = pool.summary.pageSize ?? pool.places.length;
   // Older builds (no `seenV: 2`): sink ids shown 3+ times on page 1. A
   // `seenV: 2` list already ordered the pool, so nothing is demoted twice.
-  const order = seenV2 ? pool.order : demoteSeen(pool.order, readSeen(body.seen), page);
+  // Ad slots are fixed: the demotion moves only the other ids around them.
+  const fixed = new Set([
+    ...pool.adIds,
+    ...Object.entries(pool.laneOf).filter(([, row]) => isPremierRow(row)).map(([id]) => id),
+  ]);
+  const order = seenV2 ? pool.order : demoteSeenAround(pool.order, readSeen(body.seen), page, fixed);
   const byId = new Map(pool.places.map((p) => [p.id, p]));
   const shown = [];
   for (const id of order.slice(0, page)) {

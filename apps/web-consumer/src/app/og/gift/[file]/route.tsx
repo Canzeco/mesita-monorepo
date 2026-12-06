@@ -4,6 +4,7 @@ import { apiGetGiftPreview } from "@/lib/api/auth";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { jpegResponse, loadGoogleFont } from "@/lib/og-draw";
 import { SHARE_CARD } from "@/lib/share-app";
+import { safeDecode } from "@/lib/safe-decode";
 
 // /og/gift/<token>.jpg — a gift link's card (Pato, 2026-11-18, MESITA-4363:
 // "the image must be the actual gift card and place … profile and place and
@@ -46,7 +47,7 @@ export async function GET(
   { params }: { params: Promise<{ file: string }> },
 ) {
   const { file } = await params;
-  const token = decodeURIComponent(file).replace(/\.jpe?g$/i, "");
+  const token = safeDecode(file).replace(/\.jpe?g$/i, "");
   if (!token) return mesitaCard(req);
 
   const gift = await apiGetGiftPreview(await createServerSupabase(), token, 4000).catch(() => null);

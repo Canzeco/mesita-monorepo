@@ -102,10 +102,32 @@ export function ReconnectingLine({ closesInS, readAtMs }: { closesInS: number | 
   );
 }
 
+/** A MODAL KEEPS FOCUS INSIDE AND GIVES IT BACK (MESITA-6135). While `active`
+ *  every other child of <body> is `inert` (no Tab, no click, hidden from
+ *  assistive tech) and the dialog portalled into <body> stays live; on close
+ *  the inert marks come off and focus returns to the element that opened it.
+ *  Call it before any effect that moves focus into the dialog. */
+export function useModalFocus(active = true) {
+  useEffect(() => {
+    if (!active) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const marked: Element[] = [];
+    for (const el of Array.from(document.body.children)) {
+      if (el.matches(".why-modal") || el.hasAttribute("inert")) continue;
+      el.setAttribute("inert", "");
+      marked.push(el);
+    }
+    return () => {
+      for (const el of marked) el.removeAttribute("inert");
+      if (opener?.isConnected) opener.focus();
+    };
+  }, [active]);
+}
+
 /** The ✕: a 44 px target in the step bar. */
 export function CancelX({ disabled, onOpen }: { disabled?: boolean; onOpen: () => void }) {
   return (
-    <button type="button" className="wp-back wp-x" aria-label="Cancel ticket" aria-haspopup="dialog" disabled={disabled} onClick={onOpen}>
+    <button type="button" className="wp-back" aria-label="Cancel bill" aria-haspopup="dialog" disabled={disabled} onClick={onOpen}>
       ✕
     </button>
   );
@@ -137,6 +159,7 @@ function PickerCard({ waiting, onKeep, onCancel }: { waiting: boolean; onKeep: (
   const sent = useRef(false);
   const t = useT();
   const title = t("cancel.title");
+  useModalFocus();
   useEffect(() => {
     keep.current?.focus();
   }, []);

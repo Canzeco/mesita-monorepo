@@ -10,7 +10,7 @@
 //   the guest holds more, so the app never reads a cut list as the whole one.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, serveJson } from "../_shared/core/http.ts";
+import { failWithRequestId, json, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { anonClient } from "../_shared/core/auth.ts";
 import { readCards } from "../_shared/social/place-activity-read.ts";
@@ -30,12 +30,12 @@ serveJson("consumer-saved-places-list", async (req) => {
     .eq("kind", "saved")
     .order("created_at", { ascending: false })
     .limit(SAVED_CAP + 1);
-  if (error) return json({ ok: false, error: `saved: ${error.message}` }, 500);
+  if (error) return failWithRequestId("consumer-saved-places-list", "Couldn't load your saves. Try again.", error, { step: "saved_read" });
   const rows = (data ?? []) as { place_id: string }[];
   const truncated = rows.length > SAVED_CAP;
   const ids = rows.slice(0, SAVED_CAP).map((r) => r.place_id);
   const cardsRes = await readCards(anonClient(env), ids);
-  if (!cardsRes.ok) return json({ ok: false, error: cardsRes.error }, 500);
+  if (!cardsRes.ok) return failWithRequestId("consumer-saved-places-list", "Couldn't load your saves. Try again.", cardsRes.error, { step: "cards_read" });
   const places = ids.flatMap((id) => {
     const c = cardsRes.cards.get(id);
     return c ? [c] : [];

@@ -13,7 +13,7 @@ import { say } from "@/i18n/say";
 // The single CTA points at "/" on purpose: it's the one entry point that
 // routes correctly for BOTH states — signed-out visitors see the auth
 // surface, signed-in visitors get bounced through /auth/post-signin to
-// /home or /onboard. Hard-coding /home instead would wrongly send a
+// /home or /sign. Hard-coding /home instead would wrongly send a
 // signed-out user into the auth wall.
 
 export const metadata = {

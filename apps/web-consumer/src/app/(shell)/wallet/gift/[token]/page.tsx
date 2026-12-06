@@ -1,4 +1,5 @@
 import { WalletPage } from "@/components/consumer/wallet/WalletPage";
+import { safeDecode } from "@/lib/safe-decode";
 
 export const dynamic = "force-dynamic";
 
@@ -7,5 +8,5 @@ export const dynamic = "force-dynamic";
 // It draws the Wallet tab's page (MESITA-3722).
 export default async function Page({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  return <WalletPage giftToken={decodeURIComponent(token)} />;
+  return <WalletPage giftToken={safeDecode(token)} />;
 }
