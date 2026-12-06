@@ -16,8 +16,9 @@ function getAuthBaseUrl() {
 // Single "Sign in with Google" button. The OAuth redirectTo is the bare
 // `/auth/callback` so it matches the Supabase allow-list verbatim —
 // stashing extra state in query params would force every operator to
-// register a wildcard variant. The admin shell always re-routes to /
-// after signin; deep-link state isn't preserved (low-stakes for admin).
+// register a wildcard variant. The deep link survives anyway: the proxy
+// parks `next` in the mb_next cookie (NEXT_COOKIE, lib/safe-next.ts) when
+// it sends a signed-out visit to sign-in, and /auth/post-signin honours it.
 export function GoogleSignInButton({
   label = "Sign in with Google",
   className,
