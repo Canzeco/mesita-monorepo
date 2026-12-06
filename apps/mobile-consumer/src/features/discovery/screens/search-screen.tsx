@@ -20,7 +20,7 @@ import { ResultsPanel, SmallButton } from "../components/results-panel";
 import { AddCard, EmptyAddCard, SearchCard, SearchCardSkeleton } from "../components/search-card";
 import { SearchHeader, type Locate } from "../components/search-header";
 import { chipsFor, type ChipKey } from "../families";
-import { findDevice } from "../device-location";
+import { findDevice } from "../device";
 import { useActiveLocation } from "../location-context";
 import type { CatalogPlace, Point } from "../model";
 import { useMapPlaces, usePlaceSearch, useResolveLocation, useSaved, useToggleSaved } from "../queries";
@@ -92,7 +92,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
   const insets = useSafeAreaInsets();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   // No Saved (MESITA-4786), Nearby or Popular (MESITA-5199) on the map: All.
-  const shown: ChipKey = mapChip === "saved" || mapChip === "near" ? "all" : mapChip;
+  const shown: ChipKey = mapChip === "near" ? "all" : mapChip;
   const [drop, setDrop] = useState<CatalogPlace | null>(null);
   const [term, setTerm] = useState("");
   const [focused, setFocused] = useState(false);
@@ -134,7 +134,7 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
   const map = useMapPlaces(loadAt, shown);
   const querying = term.trim().length >= 2;
   const suggestions = usePlaceSearch(term, token, member, loadAt?.point ?? null);
-  const resolve = useResolveLocation();
+  const resolve = useResolveLocation(token);
   const resolveCopy = useErrorCopy(resolve.error);
 
   // The clear window between the chips and the cards; the sight is its middle.

@@ -1,6 +1,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { AGENT_ENRICH_MAX, agentEnrichIds, FIRECRAWL_FLOOR, startAgentEnrich } from "./agent-enrich.ts";
+import { AGENT_ENRICH_MAX, agentEnrichIds, startAgentEnrich } from "./agent-enrich.ts";
+import { FIRECRAWL_FLOOR } from "./enrich-start.ts";
 
 // Money: an agent start must never reach Render (or the catalog) when
 // Firecrawl cannot pay for Links, nor carry more than AGENT_ENRICH_MAX places.

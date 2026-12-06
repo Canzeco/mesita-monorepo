@@ -18,7 +18,7 @@
 
 import { UNCOUNTED_STATES_FILTER } from "../reservations/reservation-cap.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import type { StripeCall } from "../integrations/stripe/stripe.ts";
+import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { type ConsumerPlanPatch, writeConsumerPlan } from "./consumer-doc.ts";
 
 /** Pro's price: $1.00 a month (MESITA-5135, Pato: "make the plan $1/month
@@ -213,15 +213,14 @@ export function blockingSubscription(
   };
 }
 
-/** Before a new Checkout: closes the guest's other open Pro Checkouts, so two
- *  tabs cannot both pay, then reads the customer's subscriptions from Stripe.
- *  In that order: a Checkout paid in between shows up as a subscription.
- *  Throws when Stripe fails; nothing is sold then. */
-export async function findBlockingSubscription(
+/** Closes the guest's open Pro Checkouts, so none can be paid later, then
+ *  reads the customer's subscriptions from Stripe. In that order: a Checkout
+ *  paid in between shows up as a subscription. Throws when Stripe fails. */
+async function closeCheckoutsThenReadSubscriptions(
   stripe: StripeCall,
   customer: string,
   consumerId: string,
-): Promise<ReturnType<typeof blockingSubscription>> {
+): Promise<Array<Record<string, unknown>>> {
   const open = await stripe("GET", "checkout/sessions", { customer, status: "open", limit: 100 });
   for (const s of (open.data ?? []) as Array<Record<string, unknown>>) {
     if (typeof s.id !== "string" || !isGuestPlan(s, consumerId)) continue;
@@ -233,7 +232,125 @@ export async function findBlockingSubscription(
     limit: 100,
     expand: ["data.latest_invoice"],
   });
-  return blockingSubscription((subs.data ?? []) as Array<Record<string, unknown>>, consumerId, Date.now());
+  return (subs.data ?? []) as Array<Record<string, unknown>>;
+}
+
+/** Before a new Checkout: two tabs cannot both pay, and a Pro not over blocks
+ *  a second one. Throws when Stripe fails; nothing is sold then. */
+export async function findBlockingSubscription(
+  stripe: StripeCall,
+  customer: string,
+  consumerId: string,
+): Promise<ReturnType<typeof blockingSubscription>> {
+  const subs = await closeCheckoutsThenReadSubscriptions(stripe, customer, consumerId);
+  return blockingSubscription(subs, consumerId, Date.now());
+}
+
+/** A Stripe client for one universe, or null when that universe's key is not
+ *  set (secretKeyFor in stripe.ts). */
+export type StripeFor = (livemode: boolean) => StripeCall | null;
+
+export type EndPlanResult =
+  | { ok: true; ended: string[] }
+  | { ok: false; status: 500 | 502 | 503; code: string; error: string };
+
+/** Ends one subscription now. A cancel that fails is read back: a
+ *  subscription already over (another close got there first, or it lapsed)
+ *  counts as ended. Returns true when this call ended it; throws when it may
+ *  still bill. */
+async function endSubscription(stripe: StripeCall, id: string): Promise<boolean> {
+  const path = `subscriptions/${encodeURIComponent(id)}`;
+  try {
+    await stripe("DELETE", path, undefined, { idempotencyKey: `guest-plan-end-${id}` });
+    return true;
+  } catch (err) {
+    if (err instanceof StripeError && err.code === "resource_missing") return false;
+    const sub = await stripe("GET", path);
+    if (ENDED.has(String(sub.status ?? ""))) return false;
+    throw err;
+  }
+}
+
+/** Closing an account ends Mesita One at Stripe first (MESITA-5976): a closed
+ *  guest is never billed again. Ends the subscription on file, with the key of
+ *  the universe it was sold in (plan_livemode), and every Pro subscription not
+ *  over on the guest's Stripe customers, after closing their open Pro
+ *  Checkouts. Anything not ended refuses the close: 503 when the key of the
+ *  subscription on file is not set, 502 when Stripe fails. Pro is cancelled
+ *  now, not at the period's end: the account it pays for is gone. */
+export async function endGuestPlan(
+  admin: SupabaseClient,
+  consumerId: string,
+  stripeFor: StripeFor,
+): Promise<EndPlanResult> {
+  const plan = await admin.from("consumers").select(PLAN_COLUMNS).eq("id", consumerId).maybeSingle();
+  if (plan.error) return { ok: false, status: 500, code: "plan_read", error: `plan_read: ${plan.error.message}` };
+  const customers = await admin
+    .from("consumer_stripe_customers")
+    .select("livemode, stripe_customer")
+    .eq("consumer_id", consumerId);
+  if (customers.error) {
+    return { ok: false, status: 500, code: "customer_read", error: `customer_read: ${customers.error.message}` };
+  }
+
+  const row = (plan.data ?? null) as PlanRow | null;
+  const onFile = typeof row?.plan_stripe_subscription === "string" && row.plan_stripe_subscription !== ""
+    ? { id: row.plan_stripe_subscription, livemode: row.plan_livemode === true }
+    : null;
+  const onFileStripe = onFile ? stripeFor(onFile.livemode) : null;
+  if (onFile && !onFileStripe) {
+    return {
+      ok: false,
+      status: 503,
+      code: "stripe_unavailable",
+      error: "We couldn't cancel your Mesita One right now, so your account is still open. Try again later.",
+    };
+  }
+
+  const ended: string[] = [];
+  try {
+    const targets = new Map<string, StripeCall>();
+    if (onFile && onFileStripe) targets.set(onFile.id, onFileStripe);
+    for (const c of (customers.data ?? []) as Array<{ livemode: boolean; stripe_customer: string }>) {
+      // A universe without a key holds nothing this close can reach; the
+      // subscription on file (the one Pro the guest sees) was checked above.
+      const stripe = stripeFor(c.livemode === true);
+      if (!stripe || typeof c.stripe_customer !== "string") continue;
+      const subs = await closeCheckoutsThenReadSubscriptions(stripe, c.stripe_customer, consumerId);
+      for (const s of subs) {
+        if (typeof s.id !== "string" || !isGuestPlan(s, consumerId) || ENDED.has(String(s.status ?? ""))) continue;
+        targets.set(s.id, stripe);
+      }
+    }
+    for (const [id, stripe] of targets) {
+      if (await endSubscription(stripe, id)) ended.push(id);
+    }
+  } catch (err) {
+    const requestId = crypto.randomUUID();
+    console.error(
+      "[consumer-account-delete] plan_cancel_failed",
+      JSON.stringify({ request_id: requestId, consumer_id: consumerId, ended, error: String(err) }),
+    );
+    return {
+      ok: false,
+      status: 502,
+      code: "plan_cancel_failed",
+      error: "We couldn't cancel your Mesita One, so your account is still open. Try again.",
+    };
+  }
+
+  if (onFile) {
+    // The row stops saying Pro. Best effort: the close goes on either way, and
+    // any later read of the subscription writes the same.
+    const r = await writeConsumerPlan(admin, consumerId, planPatch(onFile.id, onFile.livemode, {
+      active: false,
+      paidUntil: null,
+      cancelAtPeriodEnd: false,
+      ended: true,
+    }) as unknown as ConsumerPlanPatch);
+    if (!r.ok) console.error(`[consumer-account-delete] plan row of ${consumerId} stays: ${r.error}`);
+  }
+  return { ok: true, ended };
 }
 
 /** Checkout lives 30 minutes: a stale tab cannot pay later. */

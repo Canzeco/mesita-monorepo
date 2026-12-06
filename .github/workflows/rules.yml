@@ -15,6 +15,10 @@ name: rules
 # vocabulary-ratchet.test.ts holds to both filters below) and the files
 # `deno task test:rules` pins: the workflows and .github/required-checks.json.
 #
+# And the agent hook configs (.claude/, .codex/, .cursor/): the write gate's
+# hooks live there, and `deno task test:worktree` runs each configured hook, so
+# a config change must run the test that pins it.
+#
 # And the glossary of words that stay in English (assets/i18n/glossary.json,
 # MESITA-5704): the catalogs it is held against are under apps/*/src and
 # packages/*/src, already listed.
@@ -51,6 +55,9 @@ on:
       - "deno.json"
       - ".github/workflows/**"
       - ".github/required-checks.json"
+      - ".claude/**"
+      - ".codex/**"
+      - ".cursor/**"
   # Every PR runs this workflow; the `changes` job decides whether the check
   # has anything to do.
   pull_request: {}
@@ -95,6 +102,9 @@ jobs:
               - 'deno.json'
               - '.github/workflows/**'
               - '.github/required-checks.json'
+              - '.claude/**'
+              - '.codex/**'
+              - '.cursor/**'
 
   # SKIPPED when the PR touches nothing in scope, which merges. If `changes`
   # fails, its output is empty, not 'false', and the check runs.

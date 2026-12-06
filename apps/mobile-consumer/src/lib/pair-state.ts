@@ -7,8 +7,9 @@ export const PAIR_STATES = ["main", "loading", "empty", "error", "long"] as cons
 export type PairState = (typeof PAIR_STATES)[number];
 
 /** The build-profile constant. Expo inlines the literal, and only the
- *  development, simulator and preview profiles of eas.json set it: in the
- *  store profile this is `false` and the bundler drops every branch on it. */
+ *  development and simulator profiles of eas.json set it: in the preview
+ *  (TestFlight) and store profiles this is `false` and the bundler drops every
+ *  branch on it. It also lets a link force a gate (+native-intent.tsx). */
 export const PAIR_STATES_ON = process.env.EXPO_PUBLIC_PAIR_STATES === "1";
 
 const LONG = "Restaurante y Cantina La Muy Noble y Leal Ciudad de Nuestra Señora de Monterrey";

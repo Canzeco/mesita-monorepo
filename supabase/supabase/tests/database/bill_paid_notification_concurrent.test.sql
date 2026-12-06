@@ -49,6 +49,7 @@ create function pg_temp.clean() returns void language plpgsql as $$
 declare p uuid := '00000000-0000-4000-8000-000000025809';
 begin
   delete from public.consumer_notifications where consumer_id::text like '00000000-0000-4000-8000-00009___5809';
+  perform set_config('mesita.reset', 'on', true);  -- the ledger refuses deletes otherwise (MESITA-5964)
   delete from public.wallet_entries where place_id = p;
   delete from public.wallet_payments where place_id = p;
   delete from public.pay_bills where place_id = p;

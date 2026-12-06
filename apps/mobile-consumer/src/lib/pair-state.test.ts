@@ -5,8 +5,8 @@ import { forcedFetch, forcedPairState, forcePairState, PAIR_STATES_ON, readPairS
 
 const { build } = JSON.parse(readFileSync(join(__dirname, "../../eas.json"), "utf8"));
 
-test("the store profile never sets the constant", () => {
-  expect(build.production.env).not.toHaveProperty("EXPO_PUBLIC_PAIR_STATES");
+test.each(["preview", "production"])("the %s profile (TestFlight, the store) never sets the constant", (profile) => {
+  expect(build[profile].env).not.toHaveProperty("EXPO_PUBLIC_PAIR_STATES");
 });
 
 test("without the constant nothing can be forced", () => {

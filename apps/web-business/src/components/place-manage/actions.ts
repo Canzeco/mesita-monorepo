@@ -432,7 +432,7 @@ export async function reloadPlaceReviews(
   placeId: string,
   source: ReviewsReloadSource,
 ): Promise<Result<ReviewsReloadPayload>> {
-  const r = await efInvoke<ReviewsReloadPayload>("business-place-reviews-reload", { placeId, source });
+  const r = await efInvoke<ReviewsReloadPayload>("admin-place-reviews-reload", { placeId, source });
   if (!r.ok) return { ok: false, error: r.error, code: r.code };
   return {
     ok: true,
@@ -521,7 +521,7 @@ export async function getPlaceEnrichment(
   placeId: string,
 ): Promise<Result<PlaceEnrichment>> {
   const r = await efInvoke<PlaceEnrichment>(
-    "business-place-enrichment-get",
+    "admin-place-enrichment-get",
     // Wire key stays `projectId` — this EF's MESITA-26 alias base.
     { projectId: placeId },
   );

@@ -501,6 +501,9 @@ export type PlacePayments = {
   credit_lines: CreditLineView[] | null;
   /** MESITA-5409: the request box (today's rate, the catalog, the fee, the terms). */
   credit_line_catalog: CreditLineCatalog | null;
+  /** MESITA-5975: the place's IANA zone, the clock its cash due prints in;
+   *  America/Mexico_City from an older server (the server's own last resort). */
+  timezone: string;
 };
 
 /** MESITA-5134: the one package, in basis points. `returning_bps` is the
@@ -619,6 +622,7 @@ export async function getPlacePayments(placeId: string, lang?: ConsoleLanguage):
       credit_limit: readCreditLimit(r.data.credit_limit),
       credit_lines: readCreditLines((r.data as { credit_lines?: unknown }).credit_lines),
       credit_line_catalog: catalogWithQuestionnaire(r.data),
+      timezone: typeof r.data.timezone === "string" && r.data.timezone ? r.data.timezone : "America/Mexico_City",
     },
   };
 }

@@ -19,6 +19,14 @@
 // JWT-protected: clients send the Supabase anon JWT in Authorization.
 // Anonymous (anon key only, no user session) still get predictions.
 //
+// Limited per caller (MESITA-5969): every call is a paid Google request, so
+// each one (a search, an anchor, a preview) first takes one slot of the limit
+// google_suggests_per_caller_hour (Admin › Limits), counted by the signed-in
+// user's id or else by a keyed hash of the caller's address. Over it: 429
+// `google_over_query_limit` with `retry_at`, Google's own "try later" code,
+// which the bar shows as its plain error line; the hit is logged in
+// app_limit_hits.
+//
 // Local:  supabase functions serve consumer-places-suggest
 // Deploy: supabase functions deploy consumer-places-suggest
 
@@ -28,6 +36,7 @@ import { openRequest } from "../_shared/core/request.ts";
 import { classifyCaller } from "../_shared/core/auth.ts";
 import { runConsumerNamePipeline } from "../_shared/discovery/name-pipeline.ts";
 import { runLocationAnchor, runPlacePreview } from "./handlers.ts";
+import { callerLimitRefusal, callerLimitSubject } from "../_shared/core/limits.ts";
 
 type Body = {
   input?: string;
@@ -49,6 +58,15 @@ serveJson("consumer-places-suggest", async (req) => {
   const bodyRes = await readJson<Body>(req);
   if (!bodyRes.ok) return bodyRes.response;
   const body = bodyRes.body;
+
+  const refused = await callerLimitRefusal(
+    ctx.admin,
+    "consumer-places-suggest",
+    "google_suggests_per_caller_hour",
+    await callerLimitSubject(req, env),
+    { code: "google_over_query_limit", error: "Too many searches right now. Try again later." },
+  );
+  if (refused) return refused;
 
   if (typeof body.anchorPlaceId === "string" && body.anchorPlaceId.trim()) {
     return await runLocationAnchor(body.anchorPlaceId);

@@ -8,7 +8,6 @@ const TITLE: Record<string, string> = {
   phone: "Phone",
   welcome: "Welcome",
   partners: "Partners",
-  class: "Class",
   reservations: "Reservations",
   notifications: "Notifications",
   tickets: "Tickets",

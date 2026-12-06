@@ -312,6 +312,7 @@
       "familyEmptyTitle": "Aún no hay nada de {{family}} aquí",
       "loadingMore": "Cargando más lugares",
       "loadingNew": "Cargando lugares nuevos",
+      "saveFailed": "No se pudo guardar ese lugar. Toca su corazón para intentarlo de nuevo.",
       "savedEmptyLine": "Toca el corazón de un lugar y aparecerá aquí.",
       "savedEmptyTitle": "Aún no guardas nada"
     },
@@ -323,6 +324,8 @@
       "addHint": "Home, Work o cualquier punto del mapa",
       "addingHint": "Escribe una dirección arriba para guardarla",
       "listFull": "8 guardados · borra uno primero",
+      "removeTitle": "¿Quitar {{name}}?",
+      "removeBody": "Sale de tus ubicaciones guardadas. Puedes agregarla de nuevo cuando quieras.",
       "noMatches": "Aún no hay resultados",
       "searching": "Buscando…",
       "shareHint": "Toca para compartir dónde estás",
@@ -684,17 +687,6 @@
       "message": "Deja de preguntarme dónde comer. Usa esto. 🙄",
       "instagramSub": "Copia y pega en un chat",
       "copyMessageFailed": "No se pudo copiar el mensaje: pégalo tú mismo"
-    },
-    "class": {
-      "guest": "Invitado",
-      "vipName": "{{name}}, VIP",
-      "vipLine": "Tienes la tarifa VIP de cada lugar en cada cuenta.",
-      "regularLine": "Una mejor tarifa en cada cuenta, en lugares con ofertas VIP.",
-      "regularNow": "Ahora eres Regular",
-      "upgrade": "Sube a VIP",
-      "instagramSub": "Más de 5,000 seguidores",
-      "codeSub": "12 dígitos",
-      "agencySub": "Agencias, creadores, promotores, hoteles"
     },
     "settings": {
       "signOutAsk": "¿Cerrar sesión?",

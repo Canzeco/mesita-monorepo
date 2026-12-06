@@ -1,10 +1,12 @@
 name: shared
 
-# The money modules the place screen and the Edge Functions both run
-# (moneyState, the money codes; the Pay split left with the bill's card part,
-# MESITA-4708) have one source in _shared and a generated
-# copy in packages/place-profile (MESITA-3302). The phone app carries copies of
-# those two and of the pure place-profile modules it uses (MESITA-4930). The
+# The three money modules the place screen and the Edge Functions both run
+# (sync-shared.ts TWINS: money-state, money-codes, bill-offer; the Pay split
+# left with the bill's card part, MESITA-4708) have one source in _shared and a
+# generated copy in packages/place-profile (MESITA-3302). The phone app carries
+# copies of those three and of the pure place-profile modules it uses
+# (MESITA-4930). sync-shared.ts imports stripComments from
+# scripts/vocabulary-ratchet.ts, so that file is in both lists too. The
 # ticket status catalog travels the other way: its source is in
 # packages/place-profile and its copy is _shared/tickets/catalog.ts
 # (MESITA-5538). This fails a PR whose copy drifted from its source, so every
@@ -21,6 +23,7 @@ on:
       - "packages/place-profile/src/**"
       - "apps/mobile-consumer/src/generated/**"
       - "scripts/sync-shared.ts"
+      - "scripts/vocabulary-ratchet.ts"
       - "deno.json"
       - ".github/workflows/shared.yml"
   # Every PR runs this workflow; the `changes` job decides whether the check
@@ -55,6 +58,7 @@ jobs:
               - 'packages/place-profile/src/**'
               - 'apps/mobile-consumer/src/generated/**'
               - 'scripts/sync-shared.ts'
+              - 'scripts/vocabulary-ratchet.ts'
               - 'deno.json'
               - '.github/workflows/shared.yml'
 

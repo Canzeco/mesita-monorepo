@@ -131,7 +131,7 @@ function Row({ item, onPerson, onPlace }: { item: FeedItem; onPerson: () => void
   const sentence = t(`home.social.row.${item.kind === "saved" ? "saved" : "viewed"}`, { who: WHO, place: PLACE });
   return (
     <View style={styles.row}>
-      <Pressable accessibilityLabel={t("home.social.profileOf", { name: item.name })} onPress={onPerson} style={styles.person}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("home.social.profileOf", { name: item.name })} onPress={onPerson} style={styles.person}>
         <Face item={item} />
         <View style={styles.sentence}>
           <Text role="small">
@@ -158,7 +158,7 @@ function Row({ item, onPerson, onPlace }: { item: FeedItem; onPerson: () => void
           </View>
         </View>
       </Pressable>
-      <Pressable accessibilityLabel={item.placeName} onPress={onPlace} style={styles.thumbWrap}>
+      <Pressable accessibilityRole="button" accessibilityLabel={item.placeName} onPress={onPlace} style={styles.thumbWrap}>
         {item.photo ? (
           <Image source={item.photo} style={styles.thumb} contentFit="cover" />
         ) : (

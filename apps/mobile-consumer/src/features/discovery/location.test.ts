@@ -1,6 +1,6 @@
 import * as Location from "expo-location";
 
-import { findDevice } from "./device-location";
+import { findDevice } from "./device";
 
 jest.mock("expo-location", () => ({
   Accuracy: { Balanced: 3 },

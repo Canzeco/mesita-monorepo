@@ -6,7 +6,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { RefreshControl, StyleSheet, View } from "react-native";
+import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
@@ -16,7 +16,7 @@ import { Skeleton } from "@/components/skeleton";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { useGate, useRequireAccount } from "@/features/auth";
-import { colors, radius, text } from "@/theme";
+import { colors, pressedStyle, radius, text } from "@/theme";
 
 import { FamilyStrip } from "../components/family-strip";
 import {
@@ -41,7 +41,6 @@ import { useSharePlace } from "../share-place";
 import { PAGE, roundAt, type CatalogPlace, type Point } from "../model";
 import type { CatalogRank } from "../api";
 import {
-  useCachedRank,
   useCatalog,
   useSaved,
   useToggleSaved,
@@ -69,7 +68,6 @@ export type HomeState =
   | { kind: "no-location" }
   | { kind: "social" }
   | { kind: "empty" }
-  | { kind: "nothing-saved" }
   | { kind: "error"; offline: boolean }
   | { kind: "places"; places: CatalogPlace[] };
 
@@ -84,29 +82,21 @@ const keepStripX = (x: number) => {
 };
 
 export function HomeScreen(nav: Nav) {
-  const { location, lens, selectLens, rankLens, chip, selectChip, pool } =
+  const { location, lens, selectLens, rankLens, chip, selectChip } =
     useActiveLocation();
   // An account mid-onboarding browses as anonymous (MESITA-5522); only a
   // guest with no account at all is welcomed.
-  const { member, signedIn } = useGate();
-  const shown: ChipKey = chip === "saved" && !member ? "all" : chip;
+  const { signedIn } = useGate();
   const onSocial = lens === "social";
-  // The lens times the family (MESITA-5176); Social and Saved ask nothing.
-  const question = questionOf(rankLens, shown);
-  const catalog = useCatalog(
-    location ?? null,
-    question,
-    !onSocial && shown !== "saved",
-  );
-  const pooled = useCachedRank(location ?? null, pool);
+  // The lens times the family (MESITA-5176); Social asks nothing.
+  const question = questionOf(rankLens, chip);
+  const catalog = useCatalog(location ?? null, question, !onSocial);
   const saved = useSaved();
   const toggle = useToggleSaved();
   const [drop, setDrop] = useState<CatalogPlace | null>(null);
   const [generate, setGenerate] = useState<GenerateTarget | null>(null);
   const share = useSharePlace();
   const requireAccount = useRequireAccount();
-  const onSaved = !onSocial && shown === "saved";
-  const read = onSaved ? saved : catalog;
   const { onWelcome } = nav;
 
   useEffect(() => {
@@ -119,15 +109,16 @@ export function HomeScreen(nav: Nav) {
     if (location === undefined) return { kind: "loading" };
     if (location === null) return { kind: "no-location" };
     if (onSocial) return { kind: "social" };
-    const places = onSaved ? (saved.data?.places ?? []) : catalog.places;
+    const places = catalog.places;
     if (places.length > 0) return { kind: "places", places };
-    if (read.fetchStatus === "paused") return { kind: "error", offline: true };
-    if (read.isError) return { kind: "error", offline: false };
-    if (read.isPending) return { kind: "loading" };
-    return onSaved ? { kind: "nothing-saved" } : { kind: "empty" };
+    if (catalog.fetchStatus === "paused") return { kind: "error", offline: true };
+    if (catalog.isError) return { kind: "error", offline: false };
+    if (catalog.isPending) return { kind: "loading" };
+    return { kind: "empty" };
   };
 
-  const isSaved = (id: string) => saved.data?.ids.includes(id) ?? false;
+  const savedIds = saved.data?.ids;
+  const isSaved = (id: string) => savedIds?.includes(id) ?? false;
 
   return (
     <>
@@ -148,18 +139,19 @@ export function HomeScreen(nav: Nav) {
         {...nav}
         state={state()}
         location={location === undefined ? null : (location?.name ?? null)}
-        chips={homeChips(member)}
-        chip={shown}
+        chips={homeChips()}
+        chip={chip}
         onChip={selectChip}
         lens={lens}
         onLens={selectLens}
-        listKey={onSaved ? "saved" : questionKey(question)}
+        listKey={questionKey(question)}
         isSaved={isSaved}
-        // Saved rows have no rank (never an ad, no score position) but follow
-        // the last rank's score switch, as on the web.
-        rank={onSaved ? null : catalog.rank}
-        showScores={(catalog.rank ?? pooled)?.showScores !== false}
-        more={!onSaved && catalog.hasNextPage === true}
+        rank={catalog.rank}
+        showScores={catalog.rank?.showScores !== false}
+        more={catalog.hasNextPage === true}
+        loadingMore={catalog.isFetchingNextPage}
+        moreFailed={catalog.isFetchNextPageError}
+        onMore={() => void catalog.fetchNextPage()}
         onSave={(place) => {
           if (!requireAccount("/", { kind: "save", placeId: place.id })) return;
           if (isSaved(place.id)) setDrop(place);
@@ -175,15 +167,16 @@ export function HomeScreen(nav: Nav) {
               })
             : undefined
         }
-        refreshing={onSaved ? saved.isRefetching : catalog.reloading}
+        refreshing={catalog.reloading}
         // A pull is a reload (MESITA-5170): a new seed and new places first.
-        onRefresh={() => void (onSaved ? saved.refetch() : catalog.reload())}
+        onRefresh={() => void catalog.reload()}
         // The error state's Try again is not a reload: same seed, same order.
-        onRetry={() => void read.refetch()}
-        refreshFailed={!onSaved && catalog.reloadFailed}
+        onRetry={() => void catalog.refetch()}
+        refreshFailed={catalog.reloadFailed}
         generation={catalog.generation}
         onEnd={() => {
-          if (!onSaved && catalog.hasNextPage && !catalog.isFetching)
+          // A failed next page waits for its Try again, never a scroll.
+          if (catalog.hasNextPage && !catalog.isFetching && !catalog.isFetchNextPageError)
             void catalog.fetchNextPage();
         }}
         onAddPlace={() => {
@@ -204,13 +197,18 @@ type ViewProps = Nav & {
   /** The top bar's segment (MESITA-5176). */
   lens: Lens;
   onLens: (lens: Lens) => void;
-  /** The list's identity (the question, or Saved): a change remounts it at the top. */
+  /** The list's identity (the question): a change remounts it at the top. */
   listKey: string;
   isSaved: (id: string) => boolean;
   rank: CatalogRank | null;
   showScores: boolean;
   /** Another page is coming: the ring under the last row (MESITA-5351). */
   more: boolean;
+  /** The next page is on its way. */
+  loadingMore: boolean;
+  /** The next page failed: a Try again under the last row, not the ring. */
+  moreFailed: boolean;
+  onMore: () => void;
   onSave: (place: CatalogPlace) => void;
   onShare: (place: CatalogPlace) => void;
   onGenerate: (place: CatalogPlace) => void;
@@ -254,12 +252,12 @@ export function HomeView(props: ViewProps) {
   }
   // The strip shows once there is a point (the web hides it before).
   const point = props.location !== null;
-  // Saved is not in the row (MESITA-5161): the Categories window and Me hold it.
+  // Saved is not in the row (MESITA-5161): Me › Saved holds it.
   // NO FAMILIES ON SOCIAL (Pato, MESITA-5177: "in social remove the categories").
   const strip =
     point && props.lens !== "social" ? (
       <FamilyStrip
-        chips={props.chips.filter((c) => c.key !== "saved")}
+        chips={props.chips}
         chosen={props.chip}
         onSelect={props.onChip}
         onMenu={props.onMenu}
@@ -302,7 +300,12 @@ function Body({
   listRef: RefObject<FlashListRef<CatalogPlace> | null>;
 }) {
   const t = useT();
-  const { state } = props;
+  const { state, rank, isSaved } = props;
+  // The React Compiler keeps both per saved set and rank: one list redraw
+  // when either changes, and each row's batch round read from one id→round
+  // map, never two scans of the order per row.
+  const extraData = [isSaved, rank];
+  const rounds = roundsOf(rank);
   if (state.kind === "loading") return <RowsSkeleton />;
   if (state.kind === "social") return <>{props.social}</>;
   if (state.kind === "error") {
@@ -312,15 +315,6 @@ function Body({
         message={t("home.catalog.failedLine")}
         offline={state.offline}
         onRetry={props.onRetry}
-      />
-    );
-  }
-  if (state.kind === "nothing-saved") {
-    return (
-      <EmptyState
-        icon="heart"
-        title={t("home.catalog.savedEmptyTitle")}
-        message={t("home.catalog.savedEmptyLine")}
       />
     );
   }
@@ -336,14 +330,14 @@ function Body({
       />
     );
   }
-  const { rank, showScores } = props;
+  const { showScores } = props;
   return (
     <FlashList
       ref={listRef}
       key={`${props.listKey}:${props.generation}`}
       testID="catalog"
       data={state.places}
-      extraData={[props.isSaved, rank]}
+      extraData={extraData}
       keyExtractor={(place) => place.id}
       // ONE SPINNER, TOP AND BOTTOM (Pato, 2026-11-30, MESITA-5351: "use a
       // spinning bar, both if I reload the feed scrolling to the top, or when
@@ -373,7 +367,15 @@ function Body({
           {props.refreshFailed ? <RefreshFailed /> : null}
         </>
       }
-      ListFooterComponent={props.more ? Sentinel : null}
+      ListFooterComponent={
+        props.loadingMore ? (
+          <Sentinel />
+        ) : props.moreFailed ? (
+          <MoreFailed onPress={props.onMore} />
+        ) : props.more ? (
+          <Sentinel />
+        ) : null
+      }
       renderItem={({ item, index }) => (
         <>
           <PlaceCard
@@ -399,7 +401,7 @@ function Body({
           {/* ADD A PLACE CLOSES EACH BATCH (MESITA-5257, MESITA-5283, the
             web's CatalogRails): after every page of ranked places, before
             the next loads, and after the last row once nothing is left. */}
-          {rank && closesBatch(rank, state.places, index, props.more) ? (
+          {rank && closesBatch(rank, rounds, state.places, index, props.more) ? (
             <View style={styles.addRow}>
               <AddPlaceRow tall onPress={props.onAddPlace} />
             </View>
@@ -410,20 +412,37 @@ function Body({
   );
 }
 
-/** A failed pull keeps the old list; this line says so (MESITA-5170). */
+/** Each ranked id's batch round, once per rank (MESITA-5429). */
+function roundsOf(rank: CatalogRank | null): Map<string, number> {
+  const rounds = new Map<string, number>();
+  if (!rank || rank.weaves.length === 0) return rounds;
+  rank.order.forEach((id, at) => {
+    const round = roundAt(at, rank.weaves);
+    if (round !== null && !rounds.has(id)) rounds.set(id, round);
+  });
+  return rounds;
+}
+
 /** Whether row `i` closes a batch round (MESITA-5429, the web's
  *  closesBatch): the next row sits in a later round, or it is the last row
  *  loaded. An older EF with no rounds: every PAGE rows, and the last row
  *  once nothing is left. */
-function closesBatch(rank: CatalogRank, places: readonly CatalogPlace[], i: number, more: boolean): boolean {
-  const rounds = rank.weaves.length > 0;
-  if (i + 1 === places.length) return !more || rounds;
-  if (!rounds) return (i + 1) % PAGE === 0;
-  const here = roundAt(rank.order.indexOf(places[i].id), rank.weaves);
-  const next = roundAt(rank.order.indexOf(places[i + 1].id), rank.weaves);
-  return here !== null && next !== null && here !== next;
+function closesBatch(
+  rank: CatalogRank,
+  rounds: ReadonlyMap<string, number>,
+  places: readonly CatalogPlace[],
+  i: number,
+  more: boolean,
+): boolean {
+  const woven = rank.weaves.length > 0;
+  if (i + 1 === places.length) return !more || woven;
+  if (!woven) return (i + 1) % PAGE === 0;
+  const here = rounds.get(places[i].id);
+  const next = rounds.get(places[i + 1].id);
+  return here !== undefined && next !== undefined && here !== next;
 }
 
+/** A failed pull keeps the old list; this line says so (MESITA-5170). */
 function RefreshFailed() {
   const t = useT();
   return (
@@ -440,6 +459,23 @@ function Sentinel() {
     <View style={styles.sentinel}>
       <Spinner size="md" label={t("home.catalog.loadingMore")} />
     </View>
+  );
+}
+
+/** A failed next page: the list stays, and a tap asks for that page again. */
+function MoreFailed({ onPress }: { onPress: () => void }) {
+  const t = useT();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      testID="more-failed"
+      style={({ pressed }) => [styles.sentinel, pressed && pressedStyle]}
+    >
+      <Text role="label" tone="muted">
+        {t("home.social.moreFailed")}
+      </Text>
+    </Pressable>
   );
 }
 

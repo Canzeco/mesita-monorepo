@@ -11,7 +11,7 @@ import { Text } from "@/components/text";
 import { colors, maxFontSizeMultiplier, radius, searchMapStyle, shadow, space } from "@/theme";
 
 import type { SavedPin } from "../api";
-import { findDevice } from "../device-location";
+import { findDevice } from "../device";
 import { START_ZOOM, type Region } from "../search-map";
 import type { Point } from "../model";
 import { useReverseGeocodePin, useSavePin } from "../queries";

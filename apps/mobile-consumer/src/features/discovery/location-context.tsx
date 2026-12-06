@@ -1,11 +1,16 @@
-import { createContext, use, useCallback, useEffect, useState, type ReactNode } from "react";
+import * as Location from "expo-location";
+import { createContext, use, useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
+import { AppState } from "react-native";
 
 import { plain } from "@/lib/storage";
 
-import { questionOf, type ChipKey, type Lens, type Question, type RankLens } from "./families";
+import { findDevice, HERE, metresBetween } from "./device";
+import { type ChipKey, type Lens, type RankLens } from "./families";
 import { readActiveLocation, withDefaultLocation, type ActiveLocation } from "./model";
 
 const NAME = "mesita.location";
+/** How far the phone moves before Current location takes its new point. */
+const MOVED_M = 100;
 
 type Value = {
   /** Undefined until the device's storage has answered. */
@@ -19,13 +24,10 @@ type Value = {
   rollLens: () => void;
   /** The last ranked lens: a family tapped on Social goes back to it. */
   rankLens: RankLens;
-  /** Home's family row (All, Saved or a family); the Categories window
-   *  writes it too. Switching the lens keeps it. */
+  /** Home's family row (All or a family); the Categories window writes it
+   *  too. Switching the lens keeps it. */
   chip: ChipKey;
   selectChip: (chip: ChipKey) => void;
-  /** The last question that asked for a rank (not Saved, not Social):
-   *  Saved's rows follow its score switch, as the web's poolChip. */
-  pool: Question;
   /** Search keeps its own chip (the web's map filters), Popular at first. */
   mapChip: ChipKey;
   selectMapChip: (chip: ChipKey) => void;
@@ -49,7 +51,6 @@ export function LocationProvider({ children }: { children: ReactNode }) {
   const [lens, setLens] = useState<Lens>(first);
   const [rankLens, setRankLens] = useState<RankLens>(first === "social" ? "nearby" : first);
   const [chip, setChip] = useState<ChipKey>("all");
-  const [poolChip, setPoolChip] = useState<ChipKey>("all");
   const [mapChip, selectMapChip] = useState<ChipKey>("all");
   const selectLens = useCallback((next: Lens) => {
     setLens(next);
@@ -63,19 +64,42 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     setLens(next);
     setRankLens(next === "social" ? "nearby" : next);
     setChip("all");
-    setPoolChip("all");
   }, []);
-  // A family (or Saved) leaves Social for the last ranked lens: the feed
-  // has no families, so the tap would show nothing otherwise.
+  // A family leaves Social for the last ranked lens: the feed has no
+  // families, so the tap would show nothing otherwise.
   const selectChip = useCallback(
     (next: ChipKey) => {
       setChip(next);
       setLens((now) => (now === "social" ? rankLens : now));
-      if (next !== "saved") setPoolChip(next);
     },
     [rankLens],
   );
-  const pool = questionOf(rankLens, poolChip);
+  const choose = useCallback((next: ActiveLocation) => {
+    setLocation(next);
+    plain.set(NAME, JSON.stringify(next)).catch(() => undefined);
+  }, []);
+  // CURRENT LOCATION FOLLOWS THE PHONE: on launch and on each return to the
+  // app, a chosen Current location takes the phone's point again. Only when
+  // Location is already allowed (never asked here) and the phone moved
+  // MOVED_M or more, so a jiggle never re-ranks Home.
+  const latest = useRef(location);
+  useEffect(() => {
+    latest.current = location;
+  }, [location]);
+  const follow = useEffectEvent(async (from: ActiveLocation | null | undefined) => {
+    if (from?.name !== HERE) return;
+    try {
+      const { granted } = await Location.getForegroundPermissionsAsync();
+      if (!granted) return;
+      const { coords } = await findDevice();
+      const to = { lat: coords.latitude, lng: coords.longitude };
+      // A choice made while the fix was on its way stands.
+      if (latest.current !== from) return;
+      if (metresBetween(from, to) >= MOVED_M) choose({ ...to, name: HERE });
+    } catch {
+      // No fix: the last point stays.
+    }
+  });
   useEffect(() => {
     let live = true;
     plain
@@ -87,16 +111,20 @@ export function LocationProvider({ children }: { children: ReactNode }) {
         const next = withDefaultLocation(stored);
         setLocation((chosen) => (chosen === undefined ? next : chosen));
         if (!stored) plain.set(NAME, JSON.stringify(next)).catch(() => undefined);
+        // Launch: a stored Current location takes the phone's point again.
+        void follow(stored);
       });
     return () => {
       live = false;
     };
   }, []);
-  const choose = useCallback((next: ActiveLocation) => {
-    setLocation(next);
-    plain.set(NAME, JSON.stringify(next)).catch(() => undefined);
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s === "active") void follow(latest.current);
+    });
+    return () => sub.remove();
   }, []);
-  return <Context value={{ location, choose, lens, selectLens, rollLens, rankLens, chip, selectChip, pool, mapChip, selectMapChip }}>{children}</Context>;
+  return <Context value={{ location, choose, lens, selectLens, rollLens, rankLens, chip, selectChip, mapChip, selectMapChip }}>{children}</Context>;
 }
 
 export function useActiveLocation(): Value {

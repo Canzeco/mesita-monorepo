@@ -10,6 +10,7 @@ import {
   ownedPlaceIds,
   renderApiKey,
   scoutInputFor,
+  FIRECRAWL_FLOOR,
   splitClaims,
   startEnrichment,
 } from "./enrich-start.ts";
@@ -200,13 +201,71 @@ Deno.test("a double press starts one run: the first claims, the second is refuse
   assertEquals(bodies.length, 1);
 });
 
+const BATCH_ENV = { get: (name: string) => (name === "RENDER_KEY" || name === "FIRECRAWL_KEY" ? "key" : undefined) };
+
+/** Firecrawl answers `remaining`; every other call is Render's. */
+function vendors(remaining: number | null) {
+  const render: { input: unknown[] }[] = [];
+  const fetchImpl = ((url: string, init?: RequestInit) => {
+    if (String(url).includes("firecrawl")) {
+      return Promise.resolve(new Response(JSON.stringify({ data: remaining === null ? {} : { remainingCredits: remaining } })));
+    }
+    render.push(JSON.parse(String(init?.body)));
+    return Promise.resolve(new Response("{}"));
+  }) as unknown as typeof fetch;
+  return { render, fetchImpl };
+}
+
+// Money (MESITA-5977): an admin batch never claims a place or pays Render
+// when Firecrawl cannot pay for Links.
+Deno.test("a batch under the Firecrawl floor, or with an unreadable balance, is refused before any claim", async () => {
+  for (const remaining of [null, 0, FIRECRAWL_FLOOR - 1]) {
+    const { admin, writes } = fakeAdmin(new Set());
+    const { render, fetchImpl } = vendors(remaining);
+    const started = await startEnrichment(admin, { placeIds: ["place-1", "place-3"], env: BATCH_ENV, fetchImpl });
+    assertEquals(started.ok ? null : started.status, 402);
+    assertEquals(writes, []);
+    assertEquals(render.length, 0);
+  }
+});
+
+Deno.test("a batch at the floor starts; one place is not held to it", async () => {
+  const batch = vendors(FIRECRAWL_FLOOR);
+  const many = await startEnrichment(fakeAdmin(new Set()).admin, {
+    placeIds: ["place-1", "place-3"],
+    env: BATCH_ENV,
+    fetchImpl: batch.fetchImpl,
+  });
+  assertEquals(many.ok, true);
+  assertEquals(batch.render.length, 1);
+  const single = vendors(0);
+  const one = await startEnrichment(fakeAdmin(new Set()).admin, { placeIds: ["place-1"], env: ENV, fetchImpl: single.fetchImpl });
+  assertEquals(one.ok, true);
+});
+
+Deno.test("two batches pressed at once claim each place once, past the floor check", async () => {
+  const { admin, writes } = fakeAdmin(new Set());
+  const { render, fetchImpl } = vendors(500);
+  const [a, b] = await Promise.all([
+    startEnrichment(admin, { placeIds: ["place-1", "place-3"], env: BATCH_ENV, fetchImpl }),
+    startEnrichment(admin, { placeIds: ["place-1", "place-3"], env: BATCH_ENV, fetchImpl }),
+  ]);
+  const started = [a, b].flatMap((res) => res.ok ? res.started : []);
+  assertEquals(started.sort(), ["place-1", "place-3"]);
+  assertEquals(writes.sort(), ["place-1", "place-3"]);
+  assertEquals(render.length, [a, b].filter((res) => res.ok).length);
+});
+
 Deno.test("a list skips the places already enriching and starts the rest", async () => {
   const { admin, writes } = fakeAdmin(new Set(["place-2"]));
   const bodies: { input: unknown[] }[] = [];
   const started = await startEnrichment(admin, {
     placeIds: ["place-1", "place-2", "place-3"],
-    env: ENV,
-    fetchImpl: ((_url: string, init?: RequestInit) => {
+    env: BATCH_ENV,
+    fetchImpl: ((url: string, init?: RequestInit) => {
+      if (String(url).includes("firecrawl")) {
+        return Promise.resolve(new Response(JSON.stringify({ data: { remainingCredits: 500 } })));
+      }
       bodies.push(JSON.parse(String(init?.body)));
       return Promise.resolve(new Response("{}"));
     }) as unknown as typeof fetch,

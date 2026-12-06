@@ -41,7 +41,7 @@ const user = (over: Partial<AuthedUser> = {}) =>
     email: "guest@example.com",
     emailLower: "guest@example.com",
     phone: null,
-    raw: {},
+    raw: { app_metadata: { provider: "google", providers: ["google"] } },
     ...over,
   }) as unknown as AuthedUser;
 

@@ -28,6 +28,7 @@ import {
 } from "./credit-lines.ts";
 import { type AnswerValue, prefillAnswers, type Question, type QuestionnaireLanguage, storedQuestionnaire } from "./credit-questionnaire.ts";
 import { readPlaces } from "../places/place-read.ts";
+import { PLACE_ZONE_COLUMNS, placeZone } from "../core/local-time.ts";
 import { readOnboardingState } from "./onboarding-state.ts";
 
 type CreditLimitStep = { step: "credits" | "stripe"; limit_cents: number };
@@ -241,8 +242,9 @@ export async function readPaymentsPage(
       return { ...CASHBACK_DEFAULTS };
     }),
     // MESITA-4732: the Credit Limit box and the read-only Place Username.
+    // MESITA-5975: with the place's own clock, the one cash due prints in.
     admin.rpc("place_credit_limit_info", { p_place_id: placeId, p_livemode: livemode }),
-    readPlaces(admin, "instagram_url", { raw: true }).eq("id", placeId).maybeSingle(),
+    readPlaces(admin, `instagram_url, ${PLACE_ZONE_COLUMNS}`, { raw: true }).eq("id", placeId).maybeSingle(),
     // MESITA-5069: guests who came back to spend cashback; null when the read fails.
     readCameBack(admin, placeId, livemode).catch((err) => {
       console.error(`[business-payments-get] came_back: ${errorMessage(err)}`);
@@ -333,6 +335,8 @@ export async function readPaymentsPage(
     : null;
   const igRaw = (profileRes.data as { instagram_url?: unknown } | null)?.instagram_url;
   const instagram_url = typeof igRaw === "string" && igRaw.trim() ? igRaw.trim() : null;
+  // A failed read still answers a zone: the longitude guess's last resort.
+  const timezone = placeZone(profileRes.data as { timezone?: unknown; lng?: unknown } | null);
   timer.log(placeId);
   return json({
     ok: true,
@@ -351,6 +355,7 @@ export async function readPaymentsPage(
     credit_questionnaire: creditQuestionnaireView(lineRows ? lineRows[0] : null, canEdit, currency, lang),
     stock,
     instagram_url,
+    timezone,
     contract: { ...contract, text: (await termsP).text },
     credits_balance,
     came_back,

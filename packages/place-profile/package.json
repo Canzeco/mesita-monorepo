@@ -9,6 +9,7 @@
     "./map": "./src/place-to-detail.ts",
     "./helpers": "./src/place-to-detail-helpers.ts",
     "./photo": "./src/photo-url.ts",
+    "./image-hosts": "./src/image-hosts.ts",
     "./lib/*": "./src/lib/*.ts"
   },
   "peerDependencies": {

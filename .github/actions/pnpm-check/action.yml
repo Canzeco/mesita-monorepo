@@ -40,13 +40,13 @@ runs:
         SCRIPTS: ${{ inputs.scripts }}
       run: |
         if [ -z "${SCRIPTS// /}" ]; then
-          echo "::error::$PKG: no scripts named; required by web.yml"
+          echo "::error::$PKG: no scripts named; required by the calling workflow"
           exit 1
         fi
         missing=0
         for s in $SCRIPTS; do
           if ! node -e 'const p = JSON.parse(require("fs").readFileSync("package.json", "utf8")); process.exit(p.scripts && p.scripts[process.argv[1]] ? 0 : 1)' "$s"; then
-            echo "::error::$PKG has no \"$s\" script; required by web.yml"
+            echo "::error::$PKG has no \"$s\" script; required by the calling workflow"
             missing=1
           fi
         done

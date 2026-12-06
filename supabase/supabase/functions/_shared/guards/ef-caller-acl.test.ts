@@ -38,10 +38,8 @@ const REPO_ROOT = new URL("../../../../../", import.meta.url);
  */
 const ACTOR_APPS: Record<string, readonly string[]> = {
   admin: ["web-admin"],
-  // MESITA-4930 made the phone app the guest's second client; MESITA-5445
-  // parked it during the backend refactor (P-MESITA-32), so its calls are
-  // no longer checked and may break.
-  consumer: ["web-consumer"],
+  // MESITA-4930 made the phone app the guest's second client.
+  consumer: ["web-consumer", "mobile-consumer"],
   // MESITA-3103: the place's own console is back, on real data.
   business: ["web-business"],
   // MESITA-3240: service.mesita.ai (apps/web-visit) closes a bill, with no
@@ -60,8 +58,16 @@ const ACTOR_APPS: Record<string, readonly string[]> = {
  * — reroute the caller, or rename the EF if it legitimately serves both
  * consoles — removes its line here in the same PR. The eight
  * `admin-*:web-business` entries left with that app (MESITA-2089).
+ *
+ * Reviewed exceptions (MESITA-5981): the place page's Special Actions card
+ * in web-business, shown only to super-admins, calls two functions that
+ * open through requireAdminRequest. Their name says the door (admin-*);
+ * the card says the screen. Moving the card into web-admin removes both.
  */
-const GRANDFATHERED_VIOLATIONS = new Set<string>([]);
+const GRANDFATHERED_VIOLATIONS = new Set<string>([
+  "admin-place-enrichment-get:web-business",
+  "admin-place-reviews-reload:web-business",
+]);
 
 async function efActorPrefixes(): Promise<string[]> {
   const names: string[] = [];
