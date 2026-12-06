@@ -6,6 +6,8 @@
 // of its newest signed credit line; a place with only a carried-over line
 // pays 5 %. The fee is on each voucher's price, never on the bonus. Changes
 // inside a signed range need 30 days' notice to the places (the terms say so).
+// MESITA-6016: a save carries the `fee_stamp` this page read; when another
+// admin saved the fee since, the server answers 409 and nothing is written.
 
 import { useState, useTransition } from "react";
 import { PercentIcon } from "@phosphor-icons/react";
@@ -25,8 +27,9 @@ export function feeRangeError(min: number | null, fee: number | null, max: numbe
   return null;
 }
 
-export function FeeRangeCard({ initial }: { initial: FeeRange | null }) {
+export function FeeRangeCard({ initial, stamp: initialStamp }: { initial: FeeRange | null; stamp: string | null }) {
   const [saved, setSaved] = useState(initial);
+  const [stamp, setStamp] = useState<string | null>(initialStamp);
   const [min, setMin] = useState(initial ? toPct(initial.min_bps) : "");
   const [fee, setFee] = useState(initial ? toPct(initial.fee_bps) : "");
   const [max, setMax] = useState(initial ? toPct(initial.max_bps) : "");
@@ -43,9 +46,10 @@ export function FeeRangeCard({ initial }: { initial: FeeRange | null }) {
     start(async () => {
       if (invalid || next.min_bps === null || next.fee_bps === null || next.max_bps === null) return;
       setError(null);
-      const r = await saveFeeRange({ min_bps: next.min_bps, fee_bps: next.fee_bps, max_bps: next.max_bps });
+      const r = await saveFeeRange({ min_bps: next.min_bps, fee_bps: next.fee_bps, max_bps: next.max_bps }, stamp);
       if (!r.ok) return setError(r.error);
       setSaved(r.fee_range);
+      setStamp(r.fee_stamp);
       setAsking(false);
       setDone(true);
     });

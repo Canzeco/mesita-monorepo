@@ -273,6 +273,38 @@ export function voucherPriceStamp(c: VoucherPriceConfig): string {
   return `v1:${bases.join(",")}:${mults.join(",")}`;
 }
 
+/** THE PACKAGE STAMP (MESITA-6016): the five stored rates as one opaque
+ *  string, made the way the price stamp is and for the same reason (a price,
+ *  order or fee save from the same page must not make it stale).
+ *  admin-voucher-prices-get answers it (`package_stamp`); a save that carries
+ *  a rate sends it back (`expected_package_stamp`) and is refused with 409 when
+ *  the stored rates are no longer those, so a tab opened before another
+ *  admin's bonus change cannot undo it. Pure. */
+export function packageStamp(r: Partial<Record<PackageField, unknown>>): string {
+  return `p1:${PACKAGE_FIELDS.map((f) => r[f]).join(",")}`;
+}
+
+/** The three fee keys a save may carry (MESITA-5409). */
+export const FEE_INPUT_FIELDS = ["voucher_fee_min_bps", "voucher_fee_max_bps", "voucher_fee_bps"] as const;
+
+/** THE FEE STAMP (MESITA-6016): Mesita's stored fee range and fee today as one
+ *  opaque string; `fee_stamp` in admin-voucher-prices-get, sent back by a fee
+ *  save as `expected_fee_stamp` (409 when stale). Pure. */
+export function feeStamp(f: { min_bps: number; max_bps: number; fee_bps: number }): string {
+  return `f1:${f.min_bps},${f.max_bps},${f.fee_bps}`;
+}
+
+/** True when the save's body carries one of the five rates. */
+export function hasPackageInput(body: Record<string, unknown>): boolean {
+  return PACKAGE_FIELDS.some((f) => body[f] !== undefined);
+}
+
+/** True when the save's body carries a fee number (null keeps the saved one,
+ *  as readFeeInput reads it). */
+export function hasFeeInput(body: Record<string, unknown>): boolean {
+  return FEE_INPUT_FIELDS.some((f) => body[f] !== undefined && body[f] !== null);
+}
+
 /** "10.00": centavos as a plain amount, for a rule's sentence. */
 export const centsText = (cents: number) => (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 

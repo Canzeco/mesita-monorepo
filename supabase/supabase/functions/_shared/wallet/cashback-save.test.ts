@@ -9,10 +9,12 @@
 // answers its own sentence, no base goes under Stripe's minimum charge, and a
 // price save carries the stamp its page read: a stale one, a missing one, or
 // a save another save landed under answers 409 and writes nothing.
+// MESITA-6016: the bonuses and the fee carry their own stamps the same way: a
+// tab opened before another admin's save cannot undo it.
 import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { saveCashbackDefaults } from "./cashback-save.ts";
-import { voucherBaseFloorCents, voucherPriceStamp } from "./cashback.ts";
+import { feeStamp, packageStamp, voucherBaseFloorCents, voucherPriceStamp } from "./cashback.ts";
 import { MIN_CHARGE_CENTS, VOUCHER_CURRENCY_LIST, VOUCHER_PRICE_MAX_CENTS } from "./money.ts";
 
 const SEED = {
@@ -127,6 +129,12 @@ function fakeAdmin(opts: { priceReadError?: { code: string; message: string }; r
 const USER = { id: "u1", email: "pato@mesita" };
 /** The stamp admin-voucher-prices-get would answer for the row as it is now. */
 const stampOf = (f: ReturnType<typeof fakeAdmin>) => voucherPriceStamp((f.state.row ?? SEED) as Row);
+/** The bonuses' and the fee's stamps admin-voucher-prices-get would answer now (MESITA-6016). */
+const pkgStampOf = (f: ReturnType<typeof fakeAdmin>) => packageStamp((f.state.row ?? SEED) as Row);
+const feeStampOf = (f: ReturnType<typeof fakeAdmin>) => {
+  const r = (f.state.row ?? SEED) as Row;
+  return feeStamp({ min_bps: r.voucher_fee_min_bps, max_bps: r.voucher_fee_max_bps, fee_bps: r.voucher_fee_bps });
+};
 const raw = (f: ReturnType<typeof fakeAdmin>, body: Record<string, unknown>) => saveCashbackDefaults({ admin: f.admin, user: USER }, body);
 /** A price save from a page that has just loaded: it carries the current stamp. */
 const save = (f: ReturnType<typeof fakeAdmin>, body: Record<string, unknown>) => raw(f, { expected_price_stamp: stampOf(f), ...body });
@@ -150,7 +158,7 @@ Deno.test("a price save writes the new base and multiplier, answers the stored r
 
 Deno.test("a save with no price key reads no price, needs no stamp and writes no price column: a bonus save never moves a price (MESITA-5586)", async () => {
   const f = fakeAdmin({ priceReadError: { code: "XX000", message: "prices unreadable" } });
-  const res = await raw(f, { big_bonus_bps: 4000 });
+  const res = await raw(f, { expected_package_stamp: pkgStampOf(f), big_bonus_bps: 4000 });
   assertEquals(res.status, 200);
   assertEquals(f.state.priceReads, 0);
   const sent = f.state.writes[0];
@@ -336,8 +344,8 @@ Deno.test("a price save with a stale stamp, or with none, answers 409 and writes
 Deno.test("a bonus, order or fee save from the same page does not make the page's price stamp stale (MESITA-5634)", async () => {
   const f = fakeAdmin();
   const loaded = stampOf(f);
-  assertEquals((await raw(f, { big_bonus_bps: 4000 })).status, 200);
-  assertEquals((await raw(f, { voucher_fee_bps: 500 })).status, 200);
+  assertEquals((await raw(f, { expected_package_stamp: pkgStampOf(f), big_bonus_bps: 4000 })).status, 200);
+  assertEquals((await raw(f, { expected_fee_stamp: feeStampOf(f), voucher_fee_bps: 500 })).status, 200);
   const res = await raw(f, { expected_price_stamp: loaded, big_price_mult: 50 });
   assertEquals(res.status, 200);
   assertEquals(f.state.row!.big_price_mult, 50);
@@ -367,4 +375,88 @@ Deno.test("the race: two price saves from two pages that loaded the same prices;
   const again = await (await save(f, { big_price_mult: 101 })).json();
   assertEquals(again.error.startsWith("Big in MXN would cost"), true, again.error);
   assertEquals(f.state.writes.length, 1);
+});
+
+Deno.test("a bonus save from a tab opened before another admin's bonus save answers 409 and writes nothing; so does one with no stamp (MESITA-6016)", async () => {
+  const f = fakeAdmin();
+  const loaded = pkgStampOf(f);
+  // Another admin raises Big's bonus after this tab loaded.
+  const other = await raw(f, { expected_package_stamp: loaded, big_bonus_bps: 4500 });
+  assertEquals(other.status, 200);
+  const before = structuredClone(f.state.row);
+
+  // The old tab saves Medium only: it would have written Big back to 50 %.
+  const stale = await raw(f, { expected_package_stamp: loaded, medium_bonus_bps: 2000 });
+  assertEquals(stale.status, 409);
+  const out = await stale.json();
+  assertEquals(out.code, "config_conflict");
+  assertEquals(out.error, "The bonuses changed since this page loaded. Reload, then save.");
+  for (const stamp of [undefined, null, "", 7]) {
+    const res = await raw(f, { expected_package_stamp: stamp, medium_bonus_bps: 2000 });
+    assertEquals(res.status, 409, JSON.stringify(stamp));
+    assertEquals((await res.json()).code, "config_conflict");
+  }
+  assertEquals(f.state.writes.length, 1);
+  assertEquals(f.state.row, before);
+  assertEquals(f.state.row!.big_bonus_bps, 4500);
+
+  // The other admin's answer carries the next stamp: a reloaded tab saves.
+  const next = (await other.json()).package_stamp;
+  assertEquals(next, pkgStampOf(f));
+  assertEquals((await raw(f, { expected_package_stamp: next, medium_bonus_bps: 2000 })).status, 200);
+  assertEquals([f.state.row!.medium_bonus_bps, f.state.row!.big_bonus_bps], [2000, 4500]);
+});
+
+Deno.test("a fee save from a tab opened before another admin's fee save answers 409 and writes nothing; so does one with no stamp (MESITA-6016)", async () => {
+  const f = fakeAdmin();
+  const loaded = feeStampOf(f);
+  const other = await raw(f, { expected_fee_stamp: loaded, voucher_fee_max_bps: 800 });
+  assertEquals(other.status, 200);
+  const before = structuredClone(f.state.row);
+
+  const stale = await raw(f, { expected_fee_stamp: loaded, voucher_fee_min_bps: 500, voucher_fee_max_bps: 500, voucher_fee_bps: 500 });
+  assertEquals(stale.status, 409);
+  const out = await stale.json();
+  assertEquals(out.code, "config_conflict");
+  assertEquals(out.error, "Mesita's fee changed since this page loaded. Reload, then save.");
+  for (const stamp of [undefined, null, ""]) {
+    assertEquals((await raw(f, { expected_fee_stamp: stamp, voucher_fee_bps: 600 })).status, 409, JSON.stringify(stamp));
+  }
+  assertEquals(f.state.writes.length, 1);
+  assertEquals(f.state.row, before);
+  assertEquals(f.state.row!.voucher_fee_max_bps, 800);
+  assertEquals((await other.json()).fee_stamp, feeStampOf(f));
+});
+
+Deno.test("the race: two bonus saves and two fee saves from pages that loaded the same row; one of each lands, the other answers 409 and writes nothing (MESITA-6016)", async () => {
+  const f = fakeAdmin();
+  const pkg = pkgStampOf(f);
+  const [a, b] = await Promise.all([
+    raw(f, { expected_package_stamp: pkg, big_bonus_bps: 4000 }),
+    raw(f, { expected_package_stamp: pkg, medium_bonus_bps: 2000 }),
+  ]);
+  assertEquals([a.status, b.status].sort(), [200, 409]);
+  assertEquals(f.state.writes.length, 1);
+  // Exactly one of the two changes is stored, never one undoing the other.
+  const r = f.state.row!;
+  assertEquals((r.big_bonus_bps === 4000) !== (r.medium_bonus_bps === 2000), true);
+
+  const fee = feeStampOf(f);
+  const [c, d] = await Promise.all([
+    raw(f, { expected_fee_stamp: fee, voucher_fee_max_bps: 900 }),
+    raw(f, { expected_package_stamp: pkgStampOf(f), small_bonus_bps: 1200 }),
+  ]);
+  // Different sections, one row: the second write finds the row moved.
+  assertEquals([c.status, d.status].sort(), [200, 409]);
+  assertEquals(f.state.writes.length, 2);
+});
+
+Deno.test("a fee save does not make the page's bonus stamp stale, nor a bonus save its fee stamp (MESITA-6016)", async () => {
+  const f = fakeAdmin();
+  const pkg = pkgStampOf(f);
+  const fee = feeStampOf(f);
+  assertEquals((await raw(f, { expected_fee_stamp: fee, voucher_fee_max_bps: 700 })).status, 200);
+  assertEquals((await raw(f, { expected_package_stamp: pkg, big_bonus_bps: 4000 })).status, 200);
+  assertEquals((await raw(f, { expected_fee_stamp: feeStampOf(f), voucher_fee_bps: 600 })).status, 200);
+  assertEquals([f.state.row!.big_bonus_bps, f.state.row!.voucher_fee_max_bps, f.state.row!.voucher_fee_bps], [4000, 700, 600]);
 });

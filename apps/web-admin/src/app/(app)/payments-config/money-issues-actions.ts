@@ -39,7 +39,12 @@ export type Finding = {
 export type CheckRun = { check_key: string; ran_at: string; ok: boolean; found: number; error: string | null };
 export type MoneyIssues = { livemode: boolean; purchases: IssueRow[]; payments: IssueRow[]; findings: Finding[]; checks: CheckRun[] };
 
-type Result<T> = ({ ok: true } & T) | { ok: false; error: string; code?: string; spent_cents?: number };
+/** A refused fix keeps the server's own facts (MESITA-6016): its `code`, and
+ *  for a refund the credit already spent (`spent_cents` in `currency`) or
+ *  Stripe's own code (`stripe_code`), so the card can show them. */
+type Result<T> =
+  | ({ ok: true } & T)
+  | { ok: false; error: string; code?: string | null; spent_cents?: number; currency?: string; stripe_code?: string | null };
 
 export async function listMoneyIssues(): Promise<Result<MoneyIssues>> {
   const r = await efInvoke<Partial<MoneyIssues>>("admin-money-issues-list", {});
@@ -61,7 +66,17 @@ export async function retrySettle(kind: "purchase" | "payment", id: string): Pro
 
 export async function refundIssue(kind: "purchase" | "payment", id: string): Promise<Result<{ status: string | null }>> {
   const r = await efInvoke<{ status?: string | null }>("admin-payment-refund", { kind, id });
-  return r.ok ? { ok: true, status: r.data.status ?? null } : { ok: false, error: r.error };
+  if (r.ok) return { ok: true, status: r.data.status ?? null };
+  // 409 credit_spent carries spent_cents and currency; 502 refund_failed carries stripe_code.
+  const b = (r.data && typeof r.data === "object" ? r.data : {}) as Record<string, unknown>;
+  return {
+    ok: false,
+    error: r.error,
+    code: r.code,
+    ...(typeof b.spent_cents === "number" && Number.isFinite(b.spent_cents) ? { spent_cents: b.spent_cents } : {}),
+    ...(typeof b.currency === "string" && b.currency ? { currency: b.currency } : {}),
+    ...(typeof b.stripe_code === "string" && b.stripe_code ? { stripe_code: b.stripe_code } : {}),
+  };
 }
 
 export async function resolveIssue(kind: "purchase" | "payment" | "finding", id: string, note: string): Promise<Result<Record<never, never>>> {

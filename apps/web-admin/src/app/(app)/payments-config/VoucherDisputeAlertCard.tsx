@@ -7,8 +7,8 @@ import type { VoucherDispute } from "./actions";
 import type { VoucherSize } from "./package-rules";
 
 // THE CHARGEBACK ALERT (MESITA-5138): every voucher purchase Stripe has
-// ever disputed, Big ($MX10,000 at +50% bonus) first by `voucherDisputes`'
-// own sort. Written by connect-events.ts's charge.dispute.created /
+// ever disputed, newest first by `voucherDisputes`' own sort; a lost one and
+// then a Big one break a tie on age. Written by connect-events.ts's charge.dispute.created /
 // charge.dispute.closed handler onto wallet_purchases.dispute_status; read
 // straight back here, same card shape as Logs' NeedsAttentionCard — the
 // one alert style this console has left after Pato killed the Alerts rail
@@ -24,6 +24,14 @@ import type { VoucherSize } from "./package-rules";
 // was not taken back (the purchase is still stored paid) stays Disputed, in
 // red, and its sentence says so; a refund of a part says the part,
 // "Refunded MX$200 of MX$1,000", never the bare word.
+//
+// MESITA-6016: the title counts only the disputes still open (a response is
+// due, or Stripe is reviewing); a status this card does not know reads
+// "Unknown status", never "Open".
+
+/** Stripe's dispute statuses that are still open: a response is due, or
+ *  Stripe is deciding. Every other status is closed. */
+const OPEN_DISPUTE_STATUSES = new Set(["needs_response", "warning_needs_response", "under_review", "warning_under_review"]);
 
 const SIZE_NAME: Record<VoucherSize, string> = { welcome: "Welcome", small: "Small", medium: "Medium", big: "Big" };
 
@@ -42,18 +50,22 @@ function statusWord(status: string, ticketStatus: string | null): string {
     case "under_review":
     case "warning_under_review":
       return "Under review";
-    default:
+    case "needs_response":
+    case "warning_needs_response":
       return "Open: needs a response";
+    default:
+      return `Unknown status: ${status || "none"}`;
   }
 }
 
 export function VoucherDisputeAlertCard({ disputes }: { disputes: VoucherDispute[] }) {
   if (disputes.length === 0) return null;
+  const open = disputes.filter((d) => OPEN_DISPUTE_STATUSES.has(d.dispute_status)).length;
   return (
     <SectionCard
       icon={<AlertTriangle />}
-      title={`Voucher disputes and chargebacks (${disputes.length})`}
-      subtitle="Stripe opened these against a voucher purchase. A lost one takes the credit back and then reads Refunded; the rest still wait on Stripe."
+      title={`Voucher disputes and chargebacks (${open} open)`}
+      subtitle="Stripe opened these against a voucher purchase. An open one waits on a response or on Stripe's decision; a lost one takes the credit back and then reads Refunded; the others are closed."
       id="voucher-disputes"
     >
       <ul className="mt-4 flex flex-col gap-2" data-admin-voucher-disputes>

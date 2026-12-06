@@ -18,6 +18,9 @@
 // price save sends it back as `expected_price_stamp` and is refused (409)
 // when the stored prices are no longer those. `price_limits.base_floor_cents`
 // is Stripe's minimum charge per selling currency, the least a base may be.
+// MESITA-6016: `package_stamp` (the five stored rates) and `fee_stamp`
+// (Mesita's stored fee range and fee today) work the same way: a bonus save
+// sends `expected_package_stamp`, a fee save `expected_fee_stamp`.
 // MESITA-5134: the bonuses are THE PACKAGE, the cashback_defaults row that
 // Admin › Offers edits for every place (admin-cashback-defaults-save);
 // each voucher also names its size.
@@ -26,7 +29,7 @@
 //             unsupported, cashback_defaults, preview_order, prices_stored,
 //             price_config: { voucher_base_cents: { mxn, usd, cad }, welcome_price_mult,
 //                             small_price_mult, medium_price_mult, big_price_mult } | null,
-//             price_stamp: string | null,
+//             price_stamp: string | null, package_stamp: string | null, fee_stamp: string,
 //             price_limits: { base_min_cents, base_max_cents, mult_max, price_max_cents,
 //                             base_floor_cents: { mxn, usd, cad } } }
 // Super-admins only. The body lives in _shared/wallet/voucher-prices-admin.ts.

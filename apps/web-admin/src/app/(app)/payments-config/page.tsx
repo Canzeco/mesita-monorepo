@@ -127,7 +127,7 @@ export default async function PaymentsConfigPage({ searchParams }: { searchParam
 
       <Group id="offers-sells" title="What every place sells">
         {/* MESITA-4698: Stage 1 of a place's Offers; editable since MESITA-4700. */}
-        <CashbackDefaultsCard initial={res.ok ? res.cashback_defaults : null} priceLabels={res.ok ? priceLabelsOf(rows, res.currencies) : {}} />
+        <CashbackDefaultsCard initial={res.ok ? res.cashback_defaults : null} stamp={res.ok ? res.package_stamp : null} priceLabels={res.ok ? priceLabelsOf(rows, res.currencies) : {}} />
         {/* MESITA-5586: the voucher prices, a base per currency and a
             multiplier per voucher; a save is the price at the next read. */}
         <VoucherPricesCard initial={res.ok ? res.price_config : null} limits={res.ok ? res.price_limits : null} stamp={res.ok ? res.price_stamp : null} />
@@ -174,7 +174,7 @@ export default async function PaymentsConfigPage({ searchParams }: { searchParam
           loadError={money.ok ? null : money.error}
         />
         {/* MESITA-5409: Mesita's fee range (Credits Limit is now Manage › Credit lines). */}
-        <FeeRangeCard initial={res.ok ? res.fee_range : null} />
+        <FeeRangeCard initial={res.ok ? res.fee_range : null} stamp={res.ok ? res.fee_stamp : null} />
         {/* MESITA-5653: the legal lines about refunds and invoices, in English
             and Spanish: the `checkout_copy` section, edited without a deploy. */}
         <CheckoutCopyCard
