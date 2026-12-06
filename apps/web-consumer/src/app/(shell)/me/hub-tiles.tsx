@@ -2,7 +2,6 @@ import { KeptScroll } from "@/components/consumer/nav/KeptScroll";
 import { Fragment, type ReactNode } from "react";
 import {
   Bell,
-  CreditCard,
   Gem,
   HandCoins,
   Heart,
@@ -25,16 +24,17 @@ import { DestGrid, type DestShape } from "./profile-sections";
 // so nothing jumps when the page lands. The cells, their order, the grid and
 // the scroller are written once, here.
 //
-// TWO UP: each cell is the icon chip beside its title (MESITA-3469), ten
+// TWO UP: each cell is the icon chip beside its title (MESITA-3469), eight
 // cells with Settings closing the grid as one cell like the rest
-// (MESITA-4673). The order is Pato's (MESITA-5346), read left to right in
-// pairs (the Welcome cell left with the Welcome voucher, MESITA-6212):
+// (MESITA-4673). The order is Pato's (MESITA-6258), read left to right in
+// pairs:
 //
-//   Profile · Liked / Phone · Instagram / Method · Notifications /
-//   Tickets · Plan / Settings
+//   Profile · Plan / Instagram · Phone / Notifications · Tickets /
+//   Liked · Settings
 //
 // Partners joins as a full-width row when the program is on (MESITA-5790,
-// see ME_HUB_PARTNERS below). Method opens /me/methods. There is no Share
+// see ME_HUB_PARTNERS below). No Method cell: Pay's Payment method card
+// opens /me/methods (MESITA-6258). There is no Share
 // cell (MESITA-5346); /share redirects to /me (MESITA-5444).
 // route-structure T8 pins the cells.
 //
@@ -59,15 +59,16 @@ export type HubTile = {
   href: string;
 };
 
-/** The grid cells, in reading order; Settings is the last (MESITA-5346:
- *  Profile · Saved / Phone · Instagram / Method · Notifications /
- *  Tickets · Plan / Settings). */
+/** The grid cells, in reading order; Settings is the last (MESITA-6258:
+ *  Profile · Plan / Instagram · Phone / Notifications · Tickets /
+ *  Liked · Settings). */
 export const ME_HUB_GRID: readonly HubTile[] = [
-  // PATO'S ORDER (2026-11-30, MESITA-5346: "Profile Saved / Phone Instagram
-  // / ... so on"), two to a row; the rest keep MESITA-5223's order
-  // ("Profile. Instagram. / Saved. Method. / Notifications. Tickets. /
-  // Plan. Settings"). NO SHARE ("nobody will use it. they will share a place
-  // but not mesita directly"); /share redirects to /me. History:
+  // PATO'S ORDER (2026-12-06, MESITA-6258: "remove method from here. is
+  // redundant. Profile. Plan / Instagram Phone. / Notifications. Tickets. /
+  // Liked. Settings."), two to a row. Method left: Pay's Payment method card
+  // (MESITA-6212) opens /me/methods. Before: Profile · Liked / Phone ·
+  // Instagram / Method · Notifications / Tickets · Plan (MESITA-5346).
+  // NO SHARE (MESITA-5346); /share redirects to /me. History:
   // MESITA-4736 grouped by topic; MESITA-4863 took Instagram off Me;
   // MESITA-5220 took Bookings (the bar's tab); MESITA-4740 Gift; MESITA-5083
   // Class.
@@ -78,23 +79,12 @@ export const ME_HUB_GRID: readonly HubTile[] = [
     summary: "me.hub.profile",
     href: href("meProfile"),
   },
-  // SAVED, ITS OWN PAGE (Pato, 2026-12-01, MESITA-5373: "when i click
-  // saved, saved must has its own page"). A shortcut to Home on its ❤️ Saved
-  // row before (MESITA-4327). Read Liked since MESITA-6041: the heart is
-  // one verb, Like, everywhere; the route stays /me/saved.
+  // PLAN (MESITA-3870): Free or Mesita One. A GEM, NOT A CARD (MESITA-4706).
   {
-    Icon: Heart,
-    title: "Liked",
-    summary: "me.hub.saved",
-    href: href("meSaved"),
-  },
-  // PHONE, ITS OWN CELL AND PAGE (Pato, 2026-11-30, MESITA-5346: "phone
-  // must be a modal on its own"): beside Instagram, the two contact facts.
-  {
-    Icon: Phone,
-    title: "Phone",
-    summary: "me.hub.phone",
-    href: href("mePhone"),
+    Icon: Gem,
+    title: "Plan",
+    summary: "me.hub.plan",
+    href: href("mePlan"),
   },
   // INSTAGRAM BACK (MESITA-5223; beside Profile since MESITA-2080, gone with
   // MESITA-4863). The handle is also under the name in the header.
@@ -104,14 +94,13 @@ export const ME_HUB_GRID: readonly HubTile[] = [
     summary: "me.hub.instagram",
     href: href("meInstagram"),
   },
-  // METHOD (Pato, 2026-11-29, MESITA-5223; "Card" since MESITA-4742): the
-  // saved card, Apple Pay and Google Pay (/me/methods), which buy
-  // vouchers. AN ACTUAL CARD for the icon (MESITA-4706).
+  // PHONE, ITS OWN CELL AND PAGE (Pato, 2026-11-30, MESITA-5346: "phone
+  // must be a modal on its own"): beside Instagram, the two contact facts.
   {
-    Icon: CreditCard,
-    title: "Method",
-    summary: "me.hub.method",
-    href: href("meMethods"),
+    Icon: Phone,
+    title: "Phone",
+    summary: "me.hub.phone",
+    href: href("mePhone"),
   },
   // The Notifications cell wears the red dot (MESITA-3717).
   {
@@ -127,12 +116,14 @@ export const ME_HUB_GRID: readonly HubTile[] = [
     summary: "me.hub.tickets",
     href: href("meTicketsVisits"),
   },
-  // PLAN (MESITA-3870): Free or Mesita One. A GEM, NOT A CARD (MESITA-4706).
+  // LIKED, ITS OWN PAGE (Pato, 2026-12-01, MESITA-5373: "when i click
+  // saved, saved must has its own page"). Read Liked since MESITA-6041: the
+  // heart is one verb, Like, everywhere; the route stays /me/saved.
   {
-    Icon: Gem,
-    title: "Plan",
-    summary: "me.hub.plan",
-    href: href("mePlan"),
+    Icon: Heart,
+    title: "Liked",
+    summary: "me.hub.saved",
+    href: href("meSaved"),
   },
 ];
 
@@ -153,14 +144,14 @@ export const ME_HUB_SETTINGS: HubTile = {
 // `not_available` keeps Me as it was).
 //
 // A ROW ACROSS BOTH COLUMNS, under the row that holds Instagram. The grid is
-// two up and ten cells with Settings; an eleventh cell would leave Settings
+// two up and eight cells with Settings; an eleventh cell would leave Settings
 // alone on the last row (the orphan MESITA-4673 accepted only for Settings),
 // so Partners is a full-width row, the chip beside its title and summary,
 // placed after the pair that holds Instagram: every row above and below it
 // stays a pair.
 //
-//   Profile · Liked / Phone · Instagram / Partners (full width) /
-//   Method · Notifications / Tickets · Plan / Settings
+//   Profile · Plan / Instagram · Phone / Partners (full width) /
+//   Notifications · Tickets / Liked · Settings
 
 /** The Partners row (MESITA-5790): /me/partners. "Partners" stays English
  *  in every language (the glossary). */
