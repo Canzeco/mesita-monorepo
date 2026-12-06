@@ -23,11 +23,10 @@ export const PRO_GRADIENT_CLASS =
 // Inline, since the type-role lint reads any `text-[…]` as a font size.
 export const PRO_INK = { color: "var(--brand-pink-600)" } as const;
 
-/** Mesita Pro (MESITA-4385, cleaned in MESITA-4388, Pato: "chill out with
- *  your fucking shadows and ilumaination..its just a fucking subscription.
- *  make stuff cleaner"): the Me card's hairline border, no shadow; a pink
- *  band with the name and price; then one row per perk (Pro's reservations per month,
- *  then Better prepay rates and MCP connector, both Soon) and the action the guest's plan calls for
+/** The Mesita One card: a hairline border, no shadow; a pink band with the
+ *  name, a Current pill on the guest's own plan, and the price a month; then
+ *  one muted box with a row per perk (its reservations per month, then the
+ *  Soon perks of plan-words.ts) and the action the guest's plan calls for
  *  (`children`). */
 export function ProOffer({
   current,

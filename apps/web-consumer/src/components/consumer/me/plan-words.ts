@@ -11,14 +11,10 @@ import {
 // component, and a value it imports from a "use client" file arrives as a
 // client reference, not the words.
 //
-// ONE CAPABILITY (Pato, 2026-11-14, MESITA-3870: "2 Reservations per month is
-// Free. 10 Reservations per month if Pro. thats it. and make it 2 dollar per
-// month ... only that capability for the moment nothing else"): each plan is
-// its reservations a month and its price. The MCP perk left with it, and
-// came back on Pro as a Soon line (MESITA-3881, Pato: "mention MCP also but
-// with soon"). MCP shipped on Me › Integrations for an hour (MESITA-3971)
-// and came back here as Soon (MESITA-3976, Pato: "I don't really want an MCP
-// rn. just leave it as soon in the pro plan").
+// EACH PLAN IS ITS RESERVATIONS A MONTH AND ITS PRICE (MESITA-3870): Free
+// and Mesita One, their numbers lib/plan-perks.ts's. Mesita One also lists
+// perks not built yet, each with a Soon mark (Better prepay rates, MESITA-5007;
+// MCP connector, MESITA-5135).
 
 // IN THE GUEST'S LANGUAGE (MESITA-5819): a perk is its catalog key and
 // count (`me.plan.*`), read where it is drawn; the plan's name and its price

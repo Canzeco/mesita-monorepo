@@ -850,9 +850,13 @@ function HistoryList({
     const el = footRef.current;
     if (!nextKey || gaveUp || !el) return;
     const ids = nextKey.split(",");
+    // A page that fails waits before the next try; leaving the member, or a
+    // new page key, drops that wait and any late answer (MESITA-6050).
+    let cancelled = false;
+    let retry: number | undefined;
     const settle = () => {
       filling.current = false;
-      setRound((n) => n + 1);
+      if (!cancelled) setRound((n) => n + 1);
     };
     const io = new IntersectionObserver(
       (seen) => {
@@ -877,13 +881,23 @@ function HistoryList({
             );
             fails.current += 1;
             if (fails.current >= HISTORY_FILL_TRIES) setGaveUp(true);
-            setTimeout(settle, HISTORY_FILL_RETRY_MS);
+            if (cancelled) {
+              filling.current = false;
+              return;
+            }
+            retry = window.setTimeout(settle, HISTORY_FILL_RETRY_MS);
           });
       },
       { rootMargin: `${HISTORY_AHEAD} 0px` },
     );
     io.observe(el);
-    return () => io.disconnect();
+    return () => {
+      cancelled = true;
+      window.clearTimeout(retry);
+      // A cleared wait never settles: free the next observer to ask.
+      if (retry !== undefined) filling.current = false;
+      io.disconnect();
+    };
   }, [nextKey, round, gaveUp, memoryKey, supabase]);
   return (
     <>

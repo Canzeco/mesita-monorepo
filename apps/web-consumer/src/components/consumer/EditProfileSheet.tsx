@@ -274,8 +274,7 @@ function EditProfileForm({ profile }: { profile: ConsumerProfile }) {
         </p>
       )}
       <Button
-        type="button"
-        onClick={() => void save()}
+        type="submit"
         disabled={!dirty || saving || uploadingPhoto}
         className={SAVE_BUTTON_CLASS}
       >
@@ -356,7 +355,15 @@ function EditProfileForm({ profile }: { profile: ConsumerProfile }) {
         </button>
       </div>
 
-      <div className={FIELDS_CLASS}>
+      {/* A form, so the keyboard's Enter / Done in a name field saves as
+          Save does (MESITA-6050). */}
+      <form
+        className={FIELDS_CLASS}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!uploadingPhoto) void save();
+        }}
+      >
         <div className={CARD_CLASS}>
           <SheetField
             label={t(FIELD_LABEL.firstName)}
@@ -440,7 +447,7 @@ function EditProfileForm({ profile }: { profile: ConsumerProfile }) {
           <PrivacyLevels profile={profile} rowClass={ROW_CLASS} labelClass={ROW_LABEL_CLASS} valueClass={ROW_INPUT_CLASS} />
         </div>
         {saveButton}
-      </div>
+      </form>
     </MeScreen>
   );
 }

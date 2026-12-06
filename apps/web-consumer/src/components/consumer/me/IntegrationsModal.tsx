@@ -1,9 +1,10 @@
 "use client";
 
-// /me/integrations (MESITA-3954): one card of rows, behind Me's
-// Integrations cell. Calendar opens Bookings' Calendar tab (MESITA-5201); MCP is Soon and opens nothing
-// (MESITA-3976, Pato: "MCP to soon, we said" — it was a working connector
-// for an hour under MESITA-3971). Pro's plan card says Soon too.
+// /me/settings/integrations (MESITA-3954): one card of rows, opened from
+// Me › Settings' Integrations row. Calendar opens Bookings' Calendar tab
+// (MESITA-5201); MCP is Soon and opens nothing (MESITA-3976, Pato: "MCP to
+// soon, we said" — it was a working connector for an hour under
+// MESITA-3971): a plain row, not a control, so it carries no disabled state.
 //
 // THE APPS' OWN MARKS AT EACH ROW'S RIGHT (MESITA-3984, Pato: "add them
 // inside integrations, even if redundant … ALSO ADD ICONS FOR CHATGPT AND
@@ -53,7 +54,7 @@ export function IntegrationsModal() {
           <ChevronRight className="text-muted-foreground h-4 w-4 shrink-0" aria-hidden />
         </PushLink>
         <RowDivider />
-        <div className={ROW_CLASS} aria-disabled>
+        <div className={ROW_CLASS}>
           <RowBody
             icon={<Plug className="h-[18px] w-[18px]" />}
             title={
