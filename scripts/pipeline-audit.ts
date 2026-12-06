@@ -908,7 +908,12 @@ export const WITHHELD = "withheld from the public log (live business numbers)";
 
 /** A row a private check owns, or an accepted-file row about one (PA-ACCEPTED-*:PA-OFFER-DRIFT:…). */
 function isPrivateCode(code: string): boolean {
-  return code.split(":").some((part) => PRIVATE_CHECKS.has(CHECK_OF[part]));
+  const parts = code.split(":");
+  if (parts.some((part) => PRIVATE_CHECKS.has(CHECK_OF[part]))) return true;
+  // PA-UNKNOWN:<check> carries a check id, not a code prefix: private when that check is private,
+  // and when the id is not a check this audit knows (fail closed on an unreadable row).
+  const known = new Set<string>(Object.values(CHECK_OF));
+  return parts.some((part, i) => parts[i - 1] === "PA-UNKNOWN" && (PRIVATE_CHECKS.has(part as CheckId) || !known.has(part)));
 }
 
 /** The report with every private detail and note replaced, and the lines it took out. Pure. */
