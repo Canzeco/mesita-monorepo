@@ -31,6 +31,9 @@ serveJson("business-payment-onboarding-start", async (req) => {
   if (!bodyRes.ok) return bodyRes.response;
   const { place_id: placeId, return_url: returnUrl } = bodyRes.body;
   if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
+  const access = await requirePlaceAccess(admin, user, placeId);
+  if (access instanceof Response) return access;
+  if (!canManage(access.role)) return ownerOnly();
   const resolved = await connectCountryFor(admin, placeId, bodyRes.body.country);
   if (resolved instanceof Response) return resolved;
   const { country } = resolved;
@@ -39,10 +42,6 @@ serveJson("business-payment-onboarding-start", async (req) => {
   }
   // Permanent on the account Stripe is about to create, so checked first.
   if (!isConnectCountry(country)) return json({ ok: false, code: "invalid", error: "Stripe doesn't take accounts in this place's country yet" }, 400);
-
-  const access = await requirePlaceAccess(admin, user, placeId);
-  if (access instanceof Response) return access;
-  if (!canManage(access.role)) return ownerOnly();
 
   return await startPaymentOnboarding(admin, { placeId, user }, { country, returnUrl });
 });

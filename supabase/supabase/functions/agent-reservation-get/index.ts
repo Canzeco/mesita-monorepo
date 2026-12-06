@@ -9,7 +9,9 @@
 // Looks up a reservation ticket in REAL TIME on the ONE reservations table
 // (sandbox retired 2026-07-27; is_test rows are included on purpose — the
 // agent must resolve operator test calls too). ONE lookup key:
-//   { reference_code }              — the 8-digit code (exact)
+//   { reference_code, caller_phone? } — the 8-digit code (exact). Only the
+//   guest whose number matches the ticket hears the name, notes, party size
+//   and time; anyone else hears the place, the date and the state.
 // The name search is gone (MESITA-3973): this tool serves a3's unknown-number
 // lane, and a name let any caller hear another guest's table ("la reservación
 // a nombre de Juan Pérez"). A known caller hears only their own tickets
@@ -29,22 +31,27 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAgentRequest } from "../_shared/core/request.ts";
 import { phoneDigits } from "../_shared/core/phone.ts";
-import { codeLookupKey, placeNames, speakable, type SpeakableTicket } from "../_shared/reservations/agent-tools.ts";
+import { codeLookupKey, guestOwnsTicket, placeNames, speakable, type SpeakableTicket } from "../_shared/reservations/agent-tools.ts";
 import { placeZone } from "../_shared/core/local-time.ts";
 
 type Body = {
   reference_code?: unknown;
+  caller_phone?: unknown;
 };
 
 /** speakable's shape: place-local es-MX date + time the agent can speak back. */
 type AgentTicket = ReturnType<typeof speakable>;
 
-async function searchReservations(admin: SupabaseClient, code: string): Promise<AgentTicket[]> {
+/** What a caller who is not the ticket's guest hears: the place, the date and
+ *  the state, never the name, the notes, the party size or the time. */
+type StrangerTicket = Pick<AgentTicket, "reference_code" | "place_name" | "date_es" | "state" | "is_test">;
+
+async function searchReservations(admin: SupabaseClient, code: string, callerPhone: unknown): Promise<Array<{ ticket: AgentTicket; own: boolean }>> {
   type Row = SpeakableTicket & { place_id: string };
   const { data, error } = await admin
     .from("reservations")
     .select(
-      "reference_code, reserved_at, party_size, state:status, notes, is_test, place_id, guest_first_name, guest_last_name, consumer:consumers(full_name, first_name, last_name)",
+      "reference_code, reserved_at, party_size, state:status, notes, is_test, place_id, guest_first_name, guest_last_name, consumer:consumers(full_name, first_name, last_name, phone)",
     )
     .eq("reference_code", code)
     .limit(5);
@@ -57,7 +64,10 @@ async function searchReservations(admin: SupabaseClient, code: string): Promise<
   // reservations.place_id has no PostgREST FK hint to places — batch the
   // place names separately (same workaround as the engine).
   const placeName = await placeNames(admin, [...new Set(rows.map((r) => r.place_id))], "");
-  return rows.map((r) => speakable(r, placeName.get(r.place_id)?.name ?? "", placeName.get(r.place_id)?.zone ?? placeZone(null)));
+  return rows.map((r) => {
+    const t = speakable(r, placeName.get(r.place_id)?.name ?? "", placeName.get(r.place_id)?.zone ?? placeZone(null));
+    return { ticket: t, own: guestOwnsTicket(r as { consumer?: { phone?: string | null } | null }, callerPhone) };
+  });
 }
 
 serveJson("agent-reservation-get", async (req) => {
@@ -77,16 +87,21 @@ serveJson("agent-reservation-get", async (req) => {
     return json({ ok: false, error: "Pass reference_code (8 digits); names are not searched" }, 400);
   }
 
-  let found: AgentTicket[];
+  let found: Array<{ ticket: AgentTicket; own: boolean }>;
   try {
-    found = await searchReservations(admin, code);
+    found = await searchReservations(admin, code, body.caller_phone);
   } catch (err) {
     console.error("[agent-reservation-get]", err instanceof Error ? err.message : String(err));
     return json({ ok: false, error: "Could not look the reservation up right now" }, 500);
   }
-  const tickets = found
-    .sort((a, b) => (a.reserved_at < b.reserved_at ? 1 : -1))
-    .slice(0, 5);
+  const tickets: Array<AgentTicket | StrangerTicket> = found
+    .sort((a, b) => (a.ticket.reserved_at < b.ticket.reserved_at ? 1 : -1))
+    .slice(0, 5)
+    .map(({ ticket, own }) => {
+      if (own) return ticket;
+      const { reference_code, place_name, date_es, state, is_test } = ticket;
+      return { reference_code, place_name, date_es, state, is_test };
+    });
 
   return json({ ok: true, found: tickets.length, tickets });
 });
