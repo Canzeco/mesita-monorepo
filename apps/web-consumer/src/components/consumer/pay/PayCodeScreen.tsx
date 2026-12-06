@@ -658,7 +658,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
             </div>
           </div>
         </PaySection>
-        {here ? null : <YourCredits places={places} />}
+        {from ? null : <YourCredits places={places} />}
       </>,
       rescan ? (
         <button type="button" className={QUIET_BUTTON_CLASS} onClick={() => setShowAgain(false)}>
