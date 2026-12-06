@@ -10,7 +10,7 @@
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { runIntents } from "./call-legs.ts";
+import { guardedRecord, OrphanedRunError, runIntents } from "./call-legs.ts";
 import { LOG_CAP } from "./call-log.ts";
 import type { ReservationAttempt } from "./reservation-doc.ts";
 import type { ReservationOutcome } from "./reservation-notification.ts";
@@ -42,6 +42,7 @@ function fakeAdmin(meter: number, reservationsEnabled = true) {
         return Promise.resolve({ data: true, error: null });
       }
       if (fn === "reservation_call_counter_bump") return Promise.resolve({ data: meter, error: null });
+      if (fn === "reservation_call_counter_release") return Promise.resolve({ data: 0, error: null });
       return Promise.resolve({ data: null, error: { message: `unexpected rpc ${fn}` } });
     },
   } as unknown as SupabaseClient;
@@ -224,4 +225,50 @@ Deno.test("a launch dead end schedules a2's not_booked call for an App + call gu
   assertEquals(app.last.p_row.status, "unresolved");
   assertEquals(app.last.p_calls.callback.status, "skipped");
   assertEquals(app.last.p_calls.callback.next_at, null);
+});
+
+// MESITA-6188: only a lost run_id guard orphans a run. A database error after
+// the call was placed is retried, then thrown as itself, never as a lost run
+// (which would stop the runner and let the place be dialled again).
+function guardAdmin(answers: Array<{ data: unknown; error: { message: string; code?: string } | null }>) {
+  let n = 0;
+  const admin = {
+    rpc: () => Promise.resolve(answers[Math.min(n++, answers.length - 1)]),
+    from: () => {
+      // deno-lint-ignore no-explicit-any
+      const q: any = { select: () => q, eq: () => q, maybeSingle: () => q, then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: { id: "t1" }, error: null }).then(ok) };
+      return q;
+    },
+  } as unknown as SupabaseClient;
+  return { admin, calls: () => n };
+}
+
+Deno.test("guardedRecord: a lost guard (zero rows) orphans the run at once", async () => {
+  const g = guardAdmin([{ data: false, error: null }]);
+  let err: unknown;
+  try {
+    await guardedRecord(g.admin, "t1", "run-a", { last_call_state: "x" });
+  } catch (e) {
+    err = e;
+  }
+  assert(err instanceof OrphanedRunError);
+  assertEquals(g.calls(), 1);
+});
+
+Deno.test("guardedRecord: a database error is retried and lands; it never orphans the run", async () => {
+  const g = guardAdmin([{ data: null, error: { message: "connection reset" } }, { data: true, error: null }]);
+  await guardedRecord(g.admin, "t1", "run-a", { last_call_state: "x" });
+  assertEquals(g.calls(), 2);
+});
+
+Deno.test("guardedRecord: a database error that persists is thrown as itself, not as a lost run", async () => {
+  const g = guardAdmin([{ data: null, error: { message: "connection reset" } }]);
+  let err: unknown;
+  try {
+    await guardedRecord(g.admin, "t1", "run-a", { last_call_state: "x", last_conversation_id: "conv-9" });
+  } catch (e) {
+    err = e;
+  }
+  assert(err instanceof Error && !(err instanceof OrphanedRunError));
+  assertEquals(g.calls(), 3);
 });

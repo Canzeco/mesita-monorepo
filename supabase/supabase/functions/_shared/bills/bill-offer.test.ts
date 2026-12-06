@@ -26,11 +26,11 @@ Deno.test("bill 500: Medium, $500 to the bill, $500 stays, +$150 in 3 hours", ()
   });
 });
 
-Deno.test("bill 50: Welcome while unused, else Small", () => {
-  assertEquals(pickBillOffer(at(50_00))?.voucher, "voucher_welcome");
+Deno.test("bill 50: Small, never Welcome (gone for the MVP, MESITA-6212)", () => {
+  assertEquals(pickBillOffer(at(50_00))?.voucher, "voucher_200");
   assertEquals(pickBillOffer(at(50_00, { welcomeUsed: true }))?.voucher, "voucher_200");
-  // Welcome not on sale for this guest: Small.
-  assertEquals(pickBillOffer(at(50_00, { sell: ["voucher_200", "voucher_1000"] }))?.voucher, "voucher_200");
+  // Even a sell list naming only Welcome gets no box.
+  assertEquals(pickBillOffer(at(50_00, { sell: ["voucher_welcome"] })), null);
 });
 
 Deno.test("bill 2,000 and bill 20,000: no box (Medium does not cover; Big is never offered)", () => {
@@ -58,7 +58,7 @@ Deno.test("nothing on sale, or only Big: no box", () => {
   assertEquals(pickBillOffer(at(5_000_00, { sell: ["voucher_5000"] })), null);
 });
 
-Deno.test("the retry after place_cap or welcome_first keeps the 2x and no-Big rules", () => {
+Deno.test("the retry after place_cap keeps the 2x and no-Big rules", () => {
   // Small refused on a 60 bill: Medium is over 2x, so no box.
   assertEquals(retryBillOffer(at(60_00, { welcomeUsed: true }), "voucher_200"), null);
   // Welcome refused: Small is not larger, so it is skipped too; Medium over 2x.

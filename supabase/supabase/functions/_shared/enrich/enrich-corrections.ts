@@ -55,6 +55,11 @@ export type CorrectableField =
   | "phone"
   | "reservation_target"
   | "website_url"
+  | "instagram_url"
+  | "facebook_url"
+  | "whatsapp_url"
+  | "opentable_url"
+  | "uber_eats_url"
   | "address"
   | "closes_at";
 
@@ -76,7 +81,12 @@ export const CORRECTABLE_FIELD_COLUMNS: Record<
   phone: ["phone"],
   reservation_target: ["reservation_channel", "reservation_target"],
   website_url: ["website_url"],
-  address: ["address"],
+  instagram_url: ["instagram_url"],
+  facebook_url: ["facebook_url"],
+  whatsapp_url: ["whatsapp_url"],
+  opentable_url: ["opentable_url"],
+  uber_eats_url: ["uber_eats_url"],
+  address: ["address", "lat", "lng", "google_address"],
   closes_at: ["closes_at"],
 };
 
@@ -167,13 +177,20 @@ export function readFieldPins(enrichmentSources: unknown): FieldPins {
   return out;
 }
 
-/** The fields still pinned at `now` — an expired pin is not a pin. */
+/**
+ * A place's own team's edit (`business`) never expires (MESITA-6182): the
+ * hours, phone and links an owner saved stay theirs against every Enrich and
+ * Google Update. Only the other sources' pins run out.
+ */
+export const NEVER_EXPIRES = "9999-12-31T00:00:00.000Z";
+
+/** The fields still pinned at `now` — an expired pin is not a pin, except an owner's. */
 export function activeFieldPins(pins: FieldPins, now = new Date()): FieldPins {
   const t = now.getTime();
   const out: FieldPins = {};
   for (const field of CORRECTABLE_FIELDS) {
     const pin = pins[field];
-    if (pin && Date.parse(pin.pinnedUntil) > t) out[field] = pin;
+    if (pin && (pin.source === "business" || Date.parse(pin.pinnedUntil) > t)) out[field] = pin;
   }
   return out;
 }
@@ -221,7 +238,7 @@ export function buildFieldPin(
   return {
     source,
     confidence,
-    pinnedUntil: pinnedUntilFromNow(now),
+    pinnedUntil: source === "business" ? NEVER_EXPIRES : pinnedUntilFromNow(now),
     observedAt,
   };
 }

@@ -33,8 +33,8 @@ import {
   isServerAnswer,
 } from "@/lib/api/wallet";
 import { apiListCards, brandLabel } from "@/lib/api/cards";
-import { readLastCard as readDefaultCard } from "@/lib/guest-pay-draft";
-import { isApplePhone, walletInBrowser } from "@/lib/pay-wallet";
+import { readLastCard, writeLastCard } from "@/lib/guest-pay-draft";
+import { isApplePhone, probeGooglePay, walletInBrowser } from "@/lib/pay-wallet";
 import { runBankCheck } from "@/lib/api/tab";
 import { useAddCardModal } from "@/lib/added-card";
 import {
@@ -62,7 +62,7 @@ import {
   apiListReservations,
   type EFReservationRow,
 } from "@/lib/api/reservations";
-import { statusLabel, whenLine } from "@/lib/reservation-when";
+import { whenParts } from "@/lib/reservation-when";
 import { toReservationItem } from "@/lib/reservations-adapter";
 import { toast } from "@/lib/toast";
 import { openSignGate } from "@/lib/anonymous";
@@ -70,6 +70,7 @@ import { useViewer } from "@/lib/identity-context";
 import { trackEvent } from "@/lib/analytics/track";
 import { dropBoughtOffers } from "@/lib/catalog-modes";
 import { say } from "@/i18n/say";
+import { useLocale } from "@/i18n/useT";
 
 // One hook per member surface. Contact, Report, Upgrade and a menu file are
 // pages (MESITA-4111); More is rows at the foot. The shared renderer stays
@@ -210,6 +211,7 @@ export function useMemberPlaceActions(place: PlaceDetail): {
   // modal's yes. The links come from place data, so only safe schemes open:
   // tel: and mailto: hand off in place, http(s) opens a new tab, and every
   // other scheme (javascript:, data:, …) does nothing.
+  const locale = useLocale();
   const [mapsAsk, setMapsAsk] = useState<string | null>(null);
   const onOpenLink = useCallback((url: string) => {
     const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(url.trim())?.[1]?.toLowerCase();
@@ -237,8 +239,7 @@ export function useMemberPlaceActions(place: PlaceDetail): {
     // The guest's one live table here (MESITA-3640), under the four tiles.
     reservation: live
       ? {
-          when: whenLine(live.reserved_at, place.timezone || null),
-          status: statusLabel(live),
+          ...(whenParts(live.reserved_at, place.timezone || null, locale) ?? { weekday: "", date: "", time: "" }),
           confirmed: toReservationItem(live).state === "confirmed",
           onOpen: () =>
             navigateTo(router, hrefTo("reservation", { id: live.id }), { motion: "drill" }),
@@ -477,7 +478,7 @@ export function usePlaceVouchers(
     );
     try {
       const supabase = getSupabase();
-      const [{ cards, pay_method }, session] = await Promise.all([
+      const [{ cards, pay_method, publishable_key }, session] = await Promise.all([
         apiListCards(supabase),
         supabase.auth.getSession(),
       ]);
@@ -490,15 +491,16 @@ export function usePlaceVouchers(
         exp_month: c.exp_month,
         exp_year: c.exp_year,
       }));
+      const google = pay_method === "google_pay" && (await probeGooglePay(publishable_key));
       // The card leads the pay box when it is the guest's default way to pay
       // (MESITA-4529): chosen as card, or a phone wallet this browser lacks.
       const cardFirst =
         pay_method === "card" ||
-        ((pay_method === "apple_pay" || pay_method === "google_pay") && !walletInBrowser(pay_method, isApplePhone()));
+        ((pay_method === "apple_pay" || pay_method === "google_pay") && !walletInBrowser(pay_method, { apple: isApplePhone(), google }));
       setPayCards({ state: "ready", cards: list, cardFirst });
-      // The default picked on Payment methods, else the last card paid with.
-      const chosen = readDefaultCard();
-      const remembered = chosen && pickPayCard(list, chosen) === chosen ? chosen : readLastCard(userKey.current);
+      // The default picked on Payment methods or the last card paid with.
+      const chosen = readLastCard(userKey.current);
+      const remembered = chosen && pickPayCard(list, chosen) === chosen ? chosen : null;
       setPayCardId((prev) =>
         prev && list.some((c) => c.id === prev)
           ? prev
@@ -668,9 +670,10 @@ export function usePlaceVouchers(
         if (action.kind === "reload_cards") void loadCards();
         // The shop's own window says it (MESITA-4923): no toast.
         if (action.kind === "full") return "full";
+        // The gate opened the sign-in sheet: nothing failed, so no toast.
+        if (action.kind === "sign_in") return "failed";
         // MESITA-5134: the Offers page says these under the basket and the
-        // offer reloads (finally), so Welcome swaps in or the new prices show.
-        if (code === "welcome_first") return "welcome_first";
+        // offer reloads (finally), so the new prices show.
         if (code === "price_changed") return "price_changed";
         // MESITA-5760: the purchases reached the limit; the Offers page
         // says it in the guest's language, under the basket, with when it
@@ -729,26 +732,6 @@ export function usePlaceVouchers(
     addCard: () => openAddCard(),
     loadCards,
   };
-}
-
-/** The last card the guest paid with, per user on this device (MESITA-4065).
- *  Storage can throw (private mode): then nothing is remembered. */
-const LAST_CARD_KEY = "mesita.pay.last-card.";
-function readLastCard(user: string | null): string | null {
-  if (!user) return null;
-  try {
-    return window.localStorage.getItem(LAST_CARD_KEY + user);
-  } catch {
-    return null;
-  }
-}
-function writeLastCard(user: string | null, cardId: string): void {
-  if (!user) return;
-  try {
-    window.localStorage.setItem(LAST_CARD_KEY + user, cardId);
-  } catch {
-    // nothing remembered
-  }
 }
 
 function usePlaceActivity(placeId: string): {

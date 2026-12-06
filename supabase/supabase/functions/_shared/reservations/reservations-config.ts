@@ -164,7 +164,7 @@ function coerceLimits(raw: unknown): ReservationLimits {
     ? raw as Record<string, unknown>
     : {};
   const posInt = (v: unknown, seed: number) =>
-    typeof v === "number" && Number.isFinite(v) && v >= 1 ? Math.trunc(v) : seed;
+    typeof v === "number" && Number.isFinite(v) && v >= 1 ? Math.min(Math.trunc(v), 1000) : seed;
   return {
     reschedulesPerTicketPerDay: posInt(
       l.reschedulesPerTicketPerDay,

@@ -38,14 +38,14 @@
 // reads not-enriched everywhere — gray pin, outside the Mesita ring, out of
 // Swipe and Catalog (MESITA-2154). Guests vote on the Enrich tab and the Crenup threshold seeds
 // the queue (place-requests.ts); admin Enrich / Create+Enrich is a second
-// call. The opt-in `queueEnrich` path that seeded from the trigger matrix's
-// on_create row had no caller once business create retired (MESITA-2090) and
-// left in MESITA-2151.
+// call. The one exception is Updation's "First after 0 views" for Deep
+// Enrich (updation-at-create.ts, MESITA-5285): it starts Enrich right after
+// the create, past the response, and the reply says so in `enrichmentTriggered`.
 //
-// Callers: admin-place-create and consumer-place-create
-// (business-place-create and the consumer-web-schedule-place-creation
-// compat alias were retired in MESITA-2090). All create IMMEDIATELY (MESITA-127/128 dropped the staggered
-// queue); only auth and response shaping differ per EF.
+// Callers: admin-place-create, consumer-place-create and business-place-create
+// (and the paid add's place-create-payment.ts). All create IMMEDIATELY
+// (MESITA-127/128 dropped the staggered queue); only auth and response
+// shaping differ per EF.
 
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { fetchGoogleBasics } from "../enrich/enrich-google-basics.ts";
@@ -71,6 +71,7 @@ import { runInBackground } from "../core/background.ts";
 import { decideReservations } from "../reservations/infer-place-reservations.ts";
 import { googleMetricsFromDetails, reviewSourcePatch } from "../enrich/review-sources.ts";
 import { readPlaces } from "./place-read.ts";
+import { isPlaceListed } from "./place-state.ts";
 /** The Google numbers a create stores: the same patch a Reviews reload
  *  writes (`google_found` + stars + count), built from the Details response
  *  already in hand. Found is true because Details answered; a listing with
@@ -98,9 +99,10 @@ export type CreatedPlace = {
   state: string;
 };
 
-// The `enrichment` block every create response carries. Create never seeds
-// the Enricher, so `enrichmentTriggered` is always false and
-// `enrichmentError` always null; the shape stays for the admin client's read.
+// The `enrichment` block every create response carries. `enrichmentTriggered`
+// is true when Deep Enrich's first-after is 0 and Create started it at
+// create (updation-at-create.ts); `enrichmentError` is always null; the
+// shape stays for the admin client's read.
 export type EnrichmentSummary = {
   photoCount: number;
   enrichmentTriggered: boolean;
@@ -135,6 +137,20 @@ export function openedExistingPlace(
       enrichmentTriggered: false,
       enrichmentError: null,
     },
+  };
+}
+
+/** MESITA-6182: a place Mesita holds but does not list (paused, archived) is
+ *  not opened or answered as "existing": the guest cannot reach it, so the
+ *  door says so with its own code. */
+export const PLACE_NOT_LISTED_CODE = "place_not_listed";
+
+export function placeNotListedBody(existing: CreatedPlace): Record<string, unknown> {
+  return {
+    ok: false,
+    code: PLACE_NOT_LISTED_CODE,
+    error: "This place isn't available on Mesita right now.",
+    existing,
   };
 }
 
@@ -198,6 +214,9 @@ export async function createMinimalPlace(opts: {
   // place_profiles BEFORE spending any budget. savePlaceData dedupes again as a race
   // guard; gating here keeps a duplicate click cheap. ──
   const existing = await findPlaceByGooglePlaceId(admin, googlePlaceId);
+  if (existing && !isPlaceListed(existing.state)) {
+    return { ok: false, status: 409, body: placeNotListedBody(existing) };
+  }
   if (existing) {
     return {
       ok: false,
@@ -356,6 +375,11 @@ export async function createMinimalPlace(opts: {
   // ── 2) Persist the minimal rows (in-process). The mint lands 'ready' with
   // enriched_at null — the ugly profile is viewable; Enriched stays no until
   // an Enricher run finishes. ──
+  // The first Google photo is mirrored after the insert; its short-lived URL
+  // never lands on the row (MESITA-6204), so the insert carries no photos then.
+  const firstPhoto = Array.isArray(place.photos) ? place.photos[0] : null;
+  const supabaseUrl = Deno.env.get("SUPABASE_URL")?.trim();
+  if (typeof firstPhoto === "string" && firstPhoto && supabaseUrl) place.photos = [];
   const saveRes = await savePlaceData(admin, place, "ready", {
     creationPaymentId: opts.creationPaymentId,
   });
@@ -369,9 +393,7 @@ export async function createMinimalPlace(opts: {
   // Enrich Images (function 6) later ranks and replaces the gallery. Created
   // but not-yet-Enriched place_profiles still need ONE thumb in the app. Awaited so
   // the row the caller just got already has a public URL. Mirror failure
-  // keeps the Google URI on the row and never fails the create.
-  const firstPhoto = Array.isArray(place.photos) ? place.photos[0] : null;
-  const supabaseUrl = Deno.env.get("SUPABASE_URL")?.trim();
+  // leaves the row without a photo (the asset row stays failed; Enrich mirrors it) and never fails the create.
   if (typeof firstPhoto === "string" && firstPhoto && supabaseUrl) {
     try {
       const stored = await storeFirstPlaceImage(
@@ -380,7 +402,7 @@ export async function createMinimalPlace(opts: {
         saved.place_id,
         firstPhoto,
       );
-      place.photos = [stored.url];
+      if (stored.ok) place.photos = [stored.url];
     } catch (err) {
       console.error(`[${callerName}/on-create] first-photo:`, err);
     }
@@ -462,11 +484,14 @@ export async function createMinimalPlace(opts: {
         });
         reservationsSeeded = doorWrite.ok;
         if (door.mesitaNameCandidate) {
-          await applyInferredPlaceName(
+          const named = await applyInferredPlaceName(
             admin,
             saved.place_id,
             door.mesitaNameCandidate,
           );
+          if (!["written", "unchanged", "operator"].includes(named.reason)) {
+            console.error(JSON.stringify({ fn: "create-place", step: "name_door", placeId: saved.place_id, reason: named.reason, error: named.error ?? null }));
+          }
         }
         await reportCrenupSteps(admin, saved.place_id, {
           description: doorWrite.ok
@@ -517,7 +542,10 @@ export async function createMinimalPlace(opts: {
   // (MESITA-5285).
   const atCreate = updationAtCreate(creation);
   if (anyAtCreate(atCreate)) {
-    runInBackground(runUpdationAtCreate(admin, saved.place_id, atCreate, callerName));
+    runInBackground(runUpdationAtCreate(admin, saved.place_id, atCreate, callerName, {
+      googlePlaceId: String(place.google_place_id ?? ""),
+      reviewPatch: googleReviewsAtCreate(basicsRes.basics),
+    }));
   }
   // Visiting hours (MESITA-5363, Pato: "it should also be run on creation"):
   // a new place gets its table now, not at its first Deep Update (50 views
@@ -541,7 +569,7 @@ export async function createMinimalPlace(opts: {
     },
     enrichment: {
       photoCount: Array.isArray(place.photos) ? place.photos.length : 0,
-      enrichmentTriggered: false,
+      enrichmentTriggered: atCreate.deepEnrich,
       enrichmentError: null,
     },
   };

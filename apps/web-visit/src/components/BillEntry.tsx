@@ -272,14 +272,15 @@ export type BillEntryProps = {
   /** The bill's currency (ISO 4217, any case), from the server's bill. Null
    *  while the caller has not read it: then no amount is printed. */
   currency: string | null;
-  /** Cents to start from, on an edit. */
-  start?: { bill: number; tip: number };
+  /** Cents to start from, on an edit. `pct` is the percent chip the tip was
+   *  picked with (MESITA-6134): without it the tip comes back as typed. */
+  start?: { bill: number; tip: number; pct?: number | null };
   busy: boolean;
   error: string | null;
   /** Above the amount: the test band, or why it is typed again. */
   top?: React.ReactNode;
   /** Every key, for the guest's screen (MESITA-4883). */
-  onTyping?: (billCents: number, tipCents: number, step: "bill" | "tip") => void;
+  onTyping?: (billCents: number, tipCents: number, step: "bill" | "tip", pct: number | null) => void;
   onSend: (billCents: number, tipCents: number) => void;
   /** Back only navigates: the ticket stays live. */
   onLeave?: () => void;
@@ -297,9 +298,11 @@ export function BillEntry({ currency, start, busy, error, top, onTyping, onSend,
   const t = useT();
   const [step, setStep] = useState(0);
   const [bill, setBill] = useState(start?.bill ? amountText(start.bill) : "");
-  // A tip is a picked percent, which follows the bill, or typed.
+  // A tip is a picked percent, which follows the bill, or typed. On an edit it
+  // is a percent only when it was picked as one: a typed tip that happens to
+  // equal 10/15/20% stays the amount the guest agreed to (MESITA-6134).
   const [picked, setPicked] = useState<number | null>(() =>
-    start?.tip ? (TIP_PCTS.find((p) => percentTip(start.bill, p) === start.tip) ?? null) : null,
+    start?.tip ? (TIP_PCTS.find((p) => p === start.pct && percentTip(start.bill, p) === start.tip) ?? null) : null,
   );
   const [typed, setTyped] = useState(start?.tip && picked === null ? amountText(start.tip) : "");
   const [other, setOther] = useState(false);
@@ -312,8 +315,8 @@ export function BillEntry({ currency, start, busy, error, top, onTyping, onSend,
   const ready = !busy && billCents !== null;
 
   useEffect(() => {
-    onTyping?.(billCents ?? 0, tipCents, step === 0 ? "bill" : "tip");
-  }, [onTyping, billCents, tipCents, step]);
+    onTyping?.(billCents ?? 0, tipCents, step === 0 ? "bill" : "tip", picked);
+  }, [onTyping, billCents, tipCents, step, picked]);
 
   const go = () => {
     if (!ready || billCents === null) return;

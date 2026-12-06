@@ -127,11 +127,16 @@ export function cardSetupIntentParams(args: { customer: string; consumerId: stri
   };
 }
 
-export type RemoveRefusal = { ok: false; status: number; code: "not_found"; error: string };
+export type RemoveRefusal = { ok: false; status: 404; code: "not_found"; error: string };
 
 /** Whether a remove may detach this card: it must be on the caller's own
- *  customer (a payment method id from the browser is never trusted). */
-export function removeCheck(pm: Record<string, unknown> | null, customer: string | null): { ok: true } | RemoveRefusal {
+ *  customer (a payment method id from the browser is never trusted). No card
+ *  is in use: nothing renews on a saved card (MESITA-5423), and Pro is paid
+ *  by its own Checkout (MESITA-6161 decision). */
+export function removeCheck(
+  pm: Record<string, unknown> | null,
+  customer: string | null,
+): { ok: true } | RemoveRefusal {
   const owner = pm ? (typeof pm.customer === "string" ? pm.customer : (pm.customer as { id?: string } | null)?.id ?? null) : null;
   if (!pm || !customer || owner !== customer) {
     return { ok: false, status: 404, code: "not_found", error: "That card is not saved on your account" };

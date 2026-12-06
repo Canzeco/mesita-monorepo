@@ -1,26 +1,30 @@
-import { placeDateTime } from "@mesita/place-profile/lib/place-time";
-import type { EFReservationRow } from "@/lib/api/reservations";
-import { reservationStatus } from "@/lib/reservation-status";
+import { formatReservationWhen } from "@/lib/reservations-adapter";
+import { placeTz } from "@mesita/place-profile/lib/place-time";
 
-// How a guest's reservation reads in one line: the Reserve page's list
-// (MESITA-3609) and the place screen's button (MESITA-3640) share it.
+// How a guest's reservation reads: the Reserve page's list (MESITA-3609) and
+// the place screen's button (MESITA-3640) share it.
 
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTHS = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
-
-/** "Fri 13 Nov · 21:00", on the place's clock (`tz`, the place's zone). */
-export function whenLine(iso: string, tz: string | null): string {
-  const t = placeDateTime(iso, tz);
-  if (!t) return "";
-  const [y, m, d] = t.date.split("-").map(Number);
-  const day = new Date(Date.UTC(y, m - 1, d));
-  return `${WEEKDAYS[day.getUTCDay()]} ${d} ${MONTHS[m - 1]} · ${t.time}`;
+/** "Fri Dec 5 · 7:30 PM", on the place's clock (`tz`) in the guest's
+ *  `locale`: the one writer of a reservation's time on the web
+ *  (formatReservationWhen). */
+export function whenLine(iso: string, tz: string | null, locale?: string): string {
+  return formatReservationWhen(iso, tz, locale);
 }
 
-/** The reservation's status in the catalog's word (MESITA-5580). */
-export function statusLabel(row: EFReservationRow): string {
-  return reservationStatus(row).label;
+/** The reservation's day and time as parts, on the place's clock (`tz`) in
+ *  the guest's `locale`: { weekday: "Fri", date: "Dec 5", time: "7:30 PM" }. */
+export function whenParts(
+  iso: string,
+  tz: string | null,
+  locale?: string,
+): { weekday: string; date: string; time: string } | null {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  const lang = !locale || locale === "en" ? "en-US" : locale;
+  const timeZone = placeTz(tz);
+  return {
+    weekday: d.toLocaleDateString(lang, { weekday: "short", timeZone }),
+    date: d.toLocaleDateString(lang, { month: "short", day: "numeric", timeZone }),
+    time: d.toLocaleTimeString(lang, { hour: "numeric", minute: "2-digit", timeZone }),
+  };
 }

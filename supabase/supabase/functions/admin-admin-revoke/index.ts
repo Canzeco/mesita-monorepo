@@ -11,8 +11,13 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
+import { nonBlank } from "../_shared/core/input.ts";
+import { recordAdminOperatorEvent } from "../_shared/places/admin-operator-events.ts";
 
-type Body = { email?: string };
+type Body = { email?: unknown };
+
+// Pragmatic email shape check, the same lenient pattern admin-admin-grant uses.
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 serveJson("admin-admin-revoke", async (req) => {
   const ctx = await requireAdminRequest(req);
@@ -22,9 +27,9 @@ serveJson("admin-admin-revoke", async (req) => {
   const bodyRes = await readJson<Body>(req);
   if (!bodyRes.ok) return bodyRes.response;
 
-  const email = (bodyRes.body.email ?? "").trim().toLowerCase();
-  if (!email) {
-    return json({ ok: false, error: "An email is required" }, 400);
+  const email = (nonBlank(bodyRes.body.email) ?? "").toLowerCase();
+  if (!EMAIL_RE.test(email)) {
+    return json({ ok: false, error: "A valid email is required" }, 400);
   }
 
   // Guard: no self-lockout. (The "never empty the allowlist" guard lives in
@@ -50,5 +55,14 @@ serveJson("admin-admin-revoke", async (req) => {
     return json({ ok: false, error: `revoke_failed: ${error.message}` }, 500);
   }
 
-  return json({ ok: true, removed: typeof data === "number" ? data : 0 });
+  const removed = typeof data === "number" ? data : 0;
+  await recordAdminOperatorEvent(admin, {
+    verb: "update",
+    outcome: "succeeded",
+    actorUserId: user.id,
+    source: "admin-admin-revoke",
+    detail: { action: "admin_revoke", kind: "admin_revoke", email, removed },
+  });
+
+  return json({ ok: true, removed });
 });

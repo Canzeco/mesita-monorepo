@@ -9,14 +9,13 @@ import { PlaceDetailTitle } from "./PlaceDetailTitle";
 // THE PLACE SCREEN'S TOP BAR, ONE COMPONENT (MESITA-2627). Instagram's
 // profile bar (Pato, MESITA-2619: "make the header look more instagramish,
 // with the three dots"): a bare chevron, the name in bold sans at its left
-// with the Premier mark after it (MESITA-2925), and the three dots at the
-// right edge. THE DOTS OPEN A MENU (Pato, MESITA-2692: "three dots in place
+// and the three dots at the right edge. THE DOTS OPEN A MENU (Pato, MESITA-2692: "three dots in place
 // profile is not only to report"): the host's sheet of the place's actions,
 // Report last. They opened Report alone (MESITA-2684), and the share sheet
 // before that.
 //
 // Both ways a place opens draw THIS: PlaceProfile (the direct-link page and
-// the admin phone) and the consumer's in-app slide-over
+// the Business preview) and the consumer's in-app slide-over
 // (PlaceDetailModalShell). Until MESITA-2627 the slide-over kept its own
 // header, a bordered back square and a centred serif name, so the guest saw
 // the old bar every time they opened a place from inside the app.
@@ -31,7 +30,6 @@ import { PlaceDetailTitle } from "./PlaceDetailTitle";
 // there is nothing yet to name or act on.
 export function PlaceTopBar({
   name,
-  premierTier = 0,
   onBack,
   onMore,
   backOnly = false,
@@ -42,10 +40,6 @@ export function PlaceTopBar({
    *  wallet pill, MESITA-3483). */
   right?: React.ReactNode;
   name: string | null;
-  /** `boost_tier`; 1..3 draws "Premier 2X" after the name (MESITA-2925). */
-  premierTier?: number;
-  /** The place's account can charge: the green Mesita Payments mark after the
-   *  Premier one (MESITA-3321). */
   onBack?: () => void;
   onMore?: () => void;
   /** Chevron only: no title, no menu (a place still being generated). */
@@ -70,7 +64,7 @@ export function PlaceTopBar({
       </button>
       {backOnly ? null : (
         <>
-          <PlaceDetailTitle placeName={name} premierTier={premierTier} />
+          <PlaceDetailTitle placeName={name} />
           {right ??
             (moreHidden ? (
               <span className="h-11 w-11 shrink-0" aria-hidden />

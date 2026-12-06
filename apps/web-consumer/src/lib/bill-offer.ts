@@ -46,15 +46,13 @@ export function boughtWords(partCents: number, currency: string, lng?: string): 
   return say("pay.offer.bought", { amount: moneyLabel(partCents, currency) }, lng);
 }
 
-export type BillOfferError = "place_cap" | "welcome_first" | "price_changed" | "declined" | "expired" | "credited" | "bill_expired" | "daily_limit";
+export type BillOfferError = "place_cap" | "price_changed" | "declined" | "expired" | "credited" | "bill_expired" | "daily_limit";
 
 /** The one-line reasons, verbatim from the plan's Design decisions. */
 export function billOfferErrorLine(error: BillOfferError, newPrice?: string | null, lng?: string): string {
   switch (error) {
     case "place_cap":
       return say("pay.offer.placeCap", undefined, lng);
-    case "welcome_first":
-      return say("pay.offer.welcomeFirst", undefined, lng);
     case "price_changed":
       return newPrice ? say("pay.offer.priceChangedTo", { price: newPrice }, lng) : say("pay.offer.priceChanged", undefined, lng);
     case "declined":
@@ -74,7 +72,7 @@ export function billOfferErrorLine(error: BillOfferError, newPrice?: string | nu
 
 /** The buy door's refusals and the status door's ends, as the box's errors. */
 export function errorOfCode(code: string | null | undefined): BillOfferError {
-  if (code === "place_cap" || code === "welcome_first" || code === "price_changed" || code === "expired" || code === "daily_limit") return code;
+  if (code === "place_cap" || code === "price_changed" || code === "expired" || code === "daily_limit") return code;
   return "declined";
 }
 

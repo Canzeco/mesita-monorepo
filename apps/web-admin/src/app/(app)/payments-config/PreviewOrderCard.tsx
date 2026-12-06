@@ -4,8 +4,10 @@
 // welcome if available, then medium if available, then small if available,
 // then big available … add that configuration to decide which item must be
 // shown at the top"). Home's card, Search, the Wallet and the place screen
-// show ONE voucher: the first in this order that the place sells to the guest
-// (Welcome and Small both sell since MESITA-5336). One order for every place, saved on the package row
+// show ONE voucher: the first in this order that the place sells to the guest.
+// NO WELCOME IN THE MVP (MESITA-6212): it is not listed here, but the server
+// still wants all four keys once each, so a save puts Welcome back where it
+// was stored. One order for every place, saved on the package row
 // (cashback_defaults.preview_order) through admin-cashback-defaults-save.
 // Read-only until the server sends an order (the minutes after a deploy, before
 // the Edge Functions update).
@@ -17,11 +19,24 @@ import { Button, Notice, SectionCard } from "@/components/admin-ui";
 import { savePreviewOrder } from "./actions";
 
 const NAME: Record<string, string> = {
-  voucher_welcome: "Welcome",
   voucher_1000: "Medium",
   voucher_200: "Small",
   voucher_5000: "Big",
 };
+
+const HIDDEN = "voucher_welcome";
+
+/** The order shown: the stored one without Welcome. */
+const shown = (order: string[] | null) => (order ? order.filter((k) => k !== HIDDEN) : null);
+
+/** The order sent: the shown one with Welcome back at its stored place. */
+function withHidden(order: string[], stored: string[]): string[] {
+  const at = stored.indexOf(HIDDEN);
+  if (at < 0) return order;
+  const out = [...order];
+  out.splice(Math.min(at, out.length), 0, HIDDEN);
+  return out;
+}
 
 export function PreviewOrderCard({
   initial,
@@ -33,8 +48,10 @@ export function PreviewOrderCard({
   bonusBps: Partial<Record<string, number>>;
 }) {
   const router = useRouter();
-  const [saved, setSaved] = useState<string[] | null>(initial);
-  const [draft, setDraft] = useState<string[] | null>(initial);
+  // The full stored order (Welcome included), and the shown order's draft.
+  const [stored, setStored] = useState<string[] | null>(initial);
+  const saved = shown(stored);
+  const [draft, setDraft] = useState<string[] | null>(shown(initial));
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [pending, start] = useTransition();
@@ -49,15 +66,15 @@ export function PreviewOrderCard({
     });
   const save = () =>
     start(async () => {
-      if (!draft) return;
+      if (!draft || !stored) return;
       setError(null);
-      const r = await savePreviewOrder(draft);
+      const r = await savePreviewOrder(withHidden(draft, stored));
       if (!r.ok) {
         setError(r.error);
         return;
       }
-      setSaved(r.preview_order);
-      setDraft(r.preview_order);
+      setStored(r.preview_order);
+      setDraft(shown(r.preview_order));
       setDone(true);
       router.refresh();
     });
@@ -112,7 +129,7 @@ export function PreviewOrderCard({
         </div>
       ) : (
         <p className="text-muted-foreground mt-4 text-sm">
-          Welcome, Medium, Small, Big. The order can be changed once the server finishes updating; reload in a few minutes.
+          Medium, Small, Big. The order can be changed once the server finishes updating; reload in a few minutes.
         </p>
       )}
     </SectionCard>

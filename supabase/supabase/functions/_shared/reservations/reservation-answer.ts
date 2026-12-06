@@ -124,14 +124,20 @@ export async function answerReservation(
     const write = await writeReservation(admin, {
       mode: "update",
       id: ticket.id,
-      match: { consumer_id: consumerId },
+      // Compare-and-swap on the state read above: a ticket the cron released
+      // or the place moved meanwhile is not stamped or its callback skipped.
+      match: { consumer_id: consumerId, state: ticket.state },
       patch: {
         consumer_confirmed_at: nowIso,
         callback_state: "skipped",
         callback_next_attempt_at: null,
         last_call_state: "guest confirmed in the app",
       },
+      select: "id",
     });
+    if (!write.ok && write.code === "PGRST116") {
+      return json({ ok: false, error: "the reservation changed meanwhile, try again" }, 409);
+    }
     if (!write.ok) return json({ ok: false, error: write.error }, 500);
     return json({
       ok: true,
@@ -181,6 +187,11 @@ export async function answerReservation(
       ok: false,
       error: "That time isn't one of the place's offers. Pick an alternative or reschedule.",
     }, 400);
+  }
+
+  // An offer whose time has gone by is no longer held.
+  if (next.getTime() <= Date.now()) {
+    return json({ ok: false, code: OFFERS_GONE_CODE, error: "esa hora ya pasó: that time has already passed" }, 409);
   }
 
   const guestNotify: "call" | "app" = ticket.consumer_notify === "app" ? "app" : "call";

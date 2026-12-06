@@ -32,7 +32,7 @@ serveJson("admin-credit-line-grant", async (req) => {
     return creditLineError("note_required", "Write a note (up to 500 characters) saying why");
   }
   const { data, error } = await ctx.admin.rpc("admin_grant_credit_line", {
-    p_place_id: placeId, p_livemode: paymentsLivemode(), p_local_cents: cents, p_note: note,
+    p_place_id: placeId, p_livemode: paymentsLivemode(), p_local_cents: cents, p_note: note.trim(),
     p_admin: ctx.user.id, p_admin_email: ctx.user.email,
   });
   if (error) return json({ ok: false, error: `admin_grant_credit_line: ${error.message}` }, 500);
@@ -40,7 +40,8 @@ serveJson("admin-credit-line-grant", async (req) => {
   if (!res.ok) {
     if (res.code === "not_found") return creditLineError("not_found", "Place not found");
     if (res.code === "bad_amount") return creditLineError("bad_amount", "The amount is out of range");
-    return creditLineError("note_required", "Write a note (up to 500 characters) saying why");
+    if (res.code === "note_required") return creditLineError("note_required", "Write a note (up to 500 characters) saying why");
+    return creditLineError("bad_request", `The grant was refused (${res.code ?? "unknown"})`);
   }
   console.log("[admin-credit-line-grant]", JSON.stringify({ place_id: placeId, line_id: res.line_id, local_cents: cents, by: ctx.user.id }));
   return json({ ok: true, line_id: res.line_id, limit_before_cents: res.limit_before_cents, limit_after_cents: res.limit_after_cents });

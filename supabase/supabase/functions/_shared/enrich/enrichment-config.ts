@@ -371,18 +371,46 @@ export function normalizeEnrichmentConfig(raw: unknown): EnrichmentConfig {
   };
 }
 
-// Read + normalize app_config.enrichment_config (row id=1). A read error or a
-// missing row yields the defaults. The select is a single string LITERAL on
-// purpose: supabase-js infers the row type only from a literal argument.
-export async function loadEnrichmentConfig(
+// Read + normalize app_config.enrichment_config (row id=1). A missing row
+// yields the defaults; a read ERROR does not: the result says so, and a
+// money or quota caller fails closed on it instead of charging or counting by
+// code defaults the operator may have changed. The select is a single string
+// LITERAL on purpose: supabase-js infers the row type only from a literal
+// argument.
+export async function readEnrichmentConfig(
   admin: SupabaseClient,
-): Promise<EnrichmentConfig> {
-  const { data } = await admin
+): Promise<{ ok: true; config: EnrichmentConfig } | { ok: false; error: string }> {
+  const { data, error } = await admin
     .from("app_config")
     .select("enrichment_config")
     .eq("id", 1)
     .maybeSingle();
-  return normalizeEnrichmentConfig(
-    (data as { enrichment_config?: unknown } | null)?.enrichment_config,
-  );
+  if (error) return { ok: false, error: error.message };
+  return {
+    ok: true,
+    config: normalizeEnrichmentConfig(
+      (data as { enrichment_config?: unknown } | null)?.enrichment_config,
+    ),
+  };
+}
+
+/** For callers whose wrong default is harmless (a limit on a prompt, a read
+ *  screen): a read error is logged and the defaults answer. */
+export async function loadEnrichmentConfig(
+  admin: SupabaseClient,
+): Promise<EnrichmentConfig> {
+  const read = await readEnrichmentConfig(admin);
+  if (read.ok) return read.config;
+  console.error(`[enrichment-config] read failed, using defaults: ${read.error}`);
+  return DEFAULT_ENRICHMENT_CONFIG;
+}
+
+/** For money and quota callers (price, paid switch, preview meter): a read
+ *  error throws, so the request fails instead of using defaults. */
+export async function loadEnrichmentConfigStrict(
+  admin: SupabaseClient,
+): Promise<EnrichmentConfig> {
+  const read = await readEnrichmentConfig(admin);
+  if (!read.ok) throw new Error(`enrichment_config read failed: ${read.error}`);
+  return read.config;
 }

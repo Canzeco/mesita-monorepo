@@ -38,7 +38,7 @@ serveJson("consumer-pay-place-name-get", async (req) => {
   const { data, error } = await readPlaces(anonClient(env), "name, state")
     .eq("id", placeId)
     .maybeSingle();
-  if (error) return json({ ok: false, error: error.message }, 500);
+  if (error) return failWithRequestId("consumer-pay-place-name-get", "Couldn't read the place. Try again.", error, { step: "place_read" });
 
   const name = typeof data?.name === "string" && data.name.trim() ? data.name.trim() : null;
   // Only a place the public catalog shows is asked about: a hidden one

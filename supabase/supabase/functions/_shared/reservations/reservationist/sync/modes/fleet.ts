@@ -28,13 +28,43 @@ import {
 } from "../../index.ts";
 import { TTS, TTS_VOICE_NAME } from "../../settings.ts";
 
+const TOOL_SECRET_NAME = "mesita_agent_tool_secret";
+
+/** The workspace secret `name` holds `value`: created, or updated in place. */
+async function ensureWorkspaceSecret(
+  key: string,
+  name: string,
+  value: string,
+): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+  const listed = await elFetch(key, "/v1/convai/secrets");
+  if (!listed.ok) return { ok: false, error: listed.error };
+  const rows = (listed.body as { secrets?: Array<{ secret_id?: string; name?: string }> } | null)?.secrets ?? [];
+  const existing = rows.find((r) => r.name === name && r.secret_id)?.secret_id;
+  if (existing) {
+    const upd = await elFetch(key, `/v1/convai/secrets/${encodeURIComponent(existing)}`, {
+      method: "PATCH",
+      body: { type: "update", name, value },
+    });
+    return upd.ok ? { ok: true, id: existing } : { ok: false, error: upd.error };
+  }
+  const crt = await elFetch(key, "/v1/convai/secrets", { method: "POST", body: { type: "new", name, value } });
+  if (!crt.ok) return { ok: false, error: crt.error };
+  const id = (crt.body as { secret_id?: string } | null)?.secret_id;
+  return id ? { ok: true, id } : { ok: false, error: "secret created but no secret_id" };
+}
+
 export async function fleet(ctx: WorkspaceCtx): Promise<Response> {
   const { key, mode, env, agentsConfig, configuredAgents, toolIdByName, toolSecret, listedAgents, saveAgentsConfig } =
     ctx;
 
+  // 0 · The tool secret lives in the workspace's secret store; the tools point
+  // at it by id, so the value is never written into a tool config.
+  const secret = await ensureWorkspaceSecret(key, TOOL_SECRET_NAME, toolSecret);
+  if (!secret.ok) return json({ ok: false, error: `tool secret: ${secret.error}` }, 502);
+
   // 1 · The nine webhook tools.
   const toolReport: Array<{ name: string; id: string; action: string }> = [];
-  for (const def of toolConfigs(env.url, env.anonKey, toolSecret)) {
+  for (const def of toolConfigs(env.url, env.anonKey, { secret_id: secret.id })) {
     const up = await upsertTool(key, toolIdByName, def.name, def.config);
     if (!up.ok) return json({ ok: false, error: `tool ${def.name}: ${up.error}` }, 502);
     toolIdByName.set(def.name, up.id);
@@ -60,7 +90,12 @@ export async function fleet(ctx: WorkspaceCtx): Promise<Response> {
 
     if (id) {
       const before = await elFetch(key, `/v1/convai/agents/${encodeURIComponent(id)}`);
-      if (!before.ok) id = null; // deleted in the console — create below
+      // Only a 404 means the agent is gone (deleted in the console): create below.
+      // Any other failed read is not proof, so it never makes a second copy.
+      if (!before.ok && before.status !== 404) {
+        return json({ ok: false, error: `agent ${spec.key}: ${before.error}` }, 502);
+      }
+      if (!before.ok) id = null;
       else {
         // Versioned agents: target Main via ?branch_id — a bare PATCH can land
         // on a draft while Main keeps serving the old config.
@@ -114,8 +149,18 @@ export async function fleet(ctx: WorkspaceCtx): Promise<Response> {
     if (!created.ok) return json({ ok: false, error: `agent ${spec.key}: ${created.error}` }, 502);
     const newId = (created.body as { agent_id?: string } | null)?.agent_id ?? null;
     if (!newId) return json({ ok: false, error: `agent ${spec.key} created but no agent_id` }, 502);
+    // Read the created agent back before reporting ok.
+    const readBack = await elFetch(key, `/v1/convai/agents/${encodeURIComponent(newId)}`);
     agentsOut[spec.key] = { id: newId, name: spec.name, hash };
-    agentReport.push({ key: spec.key, id: newId, action: "created", hash, tool_ids: toolIds, ok: true });
+    agentReport.push({
+      key: spec.key,
+      id: newId,
+      action: "created",
+      hash,
+      tool_ids: toolIds,
+      ok: readBack.ok,
+      ...(readBack.ok ? {} : { read_back_error: readBack.error }),
+    });
   }
 
   // 3 · The call engine reads agents.a1/.a2 ids from here.

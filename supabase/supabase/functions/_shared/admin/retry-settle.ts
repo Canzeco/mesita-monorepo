@@ -24,13 +24,20 @@ export async function retrySettle(
   const table = kind === "purchase" ? "wallet_purchases" : "wallet_payments";
   const cols = kind === "purchase"
     ? "id, consumer_id, place_id, stripe_checkout_session_id, stripe_account_id, created_at, settle_tries, status, voucher, livemode, paid_at, uncovered_cents"
-    : "id, consumer_id, place_id, stripe_checkout_session_id, stripe_account_id, created_at, expires_at, settle_tries, status, livemode, paid_at, uncovered_cents";
+    : "id, consumer_id, place_id, stripe_checkout_session_id, stripe_payment_intent_id, bill_id, stripe_account_id, created_at, expires_at, settle_tries, status, livemode, paid_at, uncovered_cents";
   const { data, error } = await admin.from(table).select(cols).eq("id", id).maybeSingle();
   if (error) return json({ ok: false, error: `${table}: ${error.message}` }, 500);
   if (!data) return json({ ok: false, code: "gone", error: "No such row" }, 404);
   const row = data as unknown as Record<string, unknown>;
   if (row.livemode !== livemode) {
     return json({ ok: false, code: "not_configured", error: "That row belongs to the other Stripe mode" }, 409);
+  }
+  // A bill's hold row (a payment that belongs to a bill and has no Stripe
+  // session or intent) holds credit, not a charge: there is nothing for Stripe
+  // to settle, and settleRow would release it as failed/no_session. Refuse
+  // before anything is reopened or released.
+  if (kind === "payment" && row.bill_id && !row.stripe_checkout_session_id && !row.stripe_payment_intent_id) {
+    return json({ ok: false, code: "nothing_to_settle", error: "This is a bill's hold: it has no Stripe payment to settle. Retry settle can't release it." }, 409);
   }
   const decision = retryDecision({ status: String(row.status), paid_at: (row.paid_at as string | null) ?? null, uncovered_cents: (row.uncovered_cents as number | null) ?? 0 });
   if (!decision.ok) {

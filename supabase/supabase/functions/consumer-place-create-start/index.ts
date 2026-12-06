@@ -22,7 +22,7 @@
 //         partner's code: 10% off the whole payment, rounded half up, checked
 //         again here. Refused: not_found · expired · own_code, no Checkout.
 //         Flag off: a sent code is refused with partner_codes_off, nothing opens.
-// Response (HTTP 200 unless noted):
+// Response (HTTP 200 unless noted; 401 sign_in, 400 invalid, as consumer-place-create):
 //   { ok: true, exists: true, place: { id, slug } }
 //   { ok: true, url, row_id, amount_cents, currency: "usd" }
 //     (+ plan, place_cents, plan_cents when a plan was bought; amount_cents
@@ -41,6 +41,7 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isAllowedReturnUrl } from "../_shared/integrations/stripe/stripe.ts";
 import { startPlaceCreateCheckout } from "../_shared/places/place-create-checkout.ts";
+import { parseGooglePlaceId } from "../_shared/places/place-id.ts";
 import { parsePlan } from "../_shared/places/place-create-payment.ts";
 
 serveJson("consumer-place-create-start", async (req) => {
@@ -48,23 +49,23 @@ serveJson("consumer-place-create-start", async (req) => {
   if (ctx instanceof Response) return ctx;
   const { user } = ctx;
   if (user.raw?.is_anonymous === true) {
-    return json({ ok: false, code: "sign_in", error: "Sign in to add places to Mesita." });
+    return json({ ok: false, code: "sign_in", error: "Sign in to add places to Mesita." }, 401);
   }
 
   const bodyRes = await readJson<Record<string, unknown>>(req);
   if (!bodyRes.ok) return bodyRes.response;
   const body = bodyRes.body;
-  const googlePlaceId = typeof body.google_place_id === "string" ? body.google_place_id.trim() : "";
+  const googlePlaceId = parseGooglePlaceId(body.google_place_id);
   const returnUrl = typeof body.return_url === "string" ? body.return_url : "";
   const name = typeof body.name === "string" && body.name.trim() ? body.name.trim().slice(0, 300) : null;
-  if (!googlePlaceId || googlePlaceId.length > 512) {
-    return json({ ok: false, code: "invalid", error: "google_place_id is required" });
+  if (!googlePlaceId) {
+    return json({ ok: false, code: "invalid", error: "google_place_id is required" }, 400);
   }
   if (!isAllowedReturnUrl(returnUrl)) {
-    return json({ ok: false, code: "invalid", error: "return_url is not a Mesita address" });
+    return json({ ok: false, code: "invalid", error: "return_url is not a Mesita address" }, 400);
   }
   const plan = parsePlan(body.plan);
-  if (plan === null) return json({ ok: false, code: "invalid", error: "plan must be 0, 1 or 2" });
+  if (plan === null) return json({ ok: false, code: "invalid", error: "plan must be 0, 1 or 2" }, 400);
 
   return await startPlaceCreateCheckout({ ...ctx, headers: req.headers }, {
     googlePlaceId,

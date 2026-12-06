@@ -184,10 +184,6 @@ form {
   font-size: 16px;
 }
 
-.secret {
-  -webkit-text-security: disc;
-}
-
 button {
   display: block;
   width: 100%;
@@ -244,7 +240,6 @@ button.quiet {
   color: #171717;
 }
 
-
 .proof-status.warn {
   align-self: stretch;
   padding: 10px 12px;
@@ -295,444 +290,10 @@ button.quiet {
   font-weight: 700;
 }
 
-/* ── The waiter's charge (MESITA-3306) ─────────────────────────────────── */
-
-.charge-code {
-  margin: 8px 0 0;
-  font-size: 72px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  /* the trailing letter-spacing, mirrored, keeps the digits centred */
-  padding-left: 0.12em;
-  line-height: 1;
-  color: #171717;
-  font-variant-numeric: tabular-nums;
-}
-
-.charge-amount {
-  font-size: 40px;
-}
-
-/* Paid: one green tick, the screen's one authored motion. */
-.charge-tick {
-  display: grid;
-  place-items: center;
-  width: 72px;
-  height: 72px;
-  margin-top: 24px;
-  border-radius: 999px;
-  background: #16a34a;
-  color: #ffffff;
-  font-size: 44px;
-  font-weight: 800;
-  animation: charge-tick-in 320ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
-}
-
-@keyframes charge-tick-in {
-  from {
-    transform: scale(0.4);
-    opacity: 0;
-  }
-  to {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .charge-tick {
-    animation: none;
-  }
-}
-
-/* ── The staff list of payments (MESITA-3462) ──────────────────────────── */
-
-.payments {
-  align-self: stretch;
-}
-
-.payments li {
-  padding: 6px 0;
-}
-
-/* Two failed reads: the list greys under "Reconnecting". */
-.payments.stale {
-  opacity: 0.45;
-}
-
-.payment-main {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.payment-amount {
-  font-size: 18px;
-  font-weight: 600;
-  color: #171717;
-  font-variant-numeric: tabular-nums;
-}
-
-.payment-meta {
-  font-size: 14px;
-  color: #525252;
-}
-
-.payment-seen {
-  font-size: 14px;
-  color: #525252;
-}
-
-.payment-unseen {
-  font-size: 14px;
-  font-weight: 700;
-  color: #171717;
-}
-
-.payments-empty {
-  margin-top: 24px;
-}
-
-/* ── Pay at the table: Paid (MESITA-3565) ──────────────────────────────── */
-
-/* The whole screen turns green-700: the waiter sees it from arm's length. */
-.tab-paid {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  background: #15803d;
-  color: #ffffff;
-  text-align: center;
-}
-
-.tab-paid .test-band {
-  position: absolute;
-  top: 16px;
-  left: 16px;
-  right: 16px;
-  margin: 0;
-}
-
-.tab-paid-tick {
-  display: grid;
-  place-items: center;
-  width: 72px;
-  height: 72px;
-  border-radius: 999px;
-  background: #ffffff;
-  color: #15803d;
-  font-size: 44px;
-  font-weight: 800;
-  animation: charge-tick-in 320ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
-}
-
-.tab-paid-title {
-  margin: 12px 0 0;
-  font-size: 28px;
-  font-weight: 800;
-  color: #ffffff;
-}
-
-.tab-paid-amount {
-  margin: 8px 0 0;
-  font-size: 44px;
-  font-weight: 700;
-  line-height: 1.1;
-  color: #ffffff;
-  font-variant-numeric: tabular-nums;
-}
-
-.tab-paid-line {
-  margin: 8px 0 0;
-  font-size: 16px;
-  color: #dcfce7;
-  font-variant-numeric: tabular-nums;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tab-paid-tick {
-    animation: none;
-  }
-}
-
-/* MESITA-3695: a split bill's shares on the waiter's screen. */
-.split-shares {
-  align-self: stretch;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid #e5e5e5;
-}
-
-.split-share {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 48px;
-  border-bottom: 1px solid #e5e5e5;
-  font-size: 16px;
-  text-align: left;
-  font-variant-numeric: tabular-nums;
-}
-
-.split-share button {
-  width: auto;
-  margin: 0;
-  padding: 0 16px;
-  min-height: 44px;
-}
-
-.split-share-status {
-  color: #525252;
-  font-weight: 600;
-}
-
-/* ── Guest pays, waiter verifies (MESITA-3708) ─────────────────────────── */
-
-/* The Sign page fits one 375x667 screen with no scroll, worst case: cash
-   owed, a ticket, an error line (MESITA-3818). */
-.proof.verify {
-  padding-top: 0;
-}
-
-.verify-head {
-  display: flex;
-  align-self: stretch;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.verify-clock {
-  font-size: 14px;
-  color: #525252;
-  font-variant-numeric: tabular-nums;
-}
-
-/* The ticket, when the payment carries one (MESITA-3776, MESITA-3796). */
-.verify-ticket {
-  margin: 8px 0 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: #171717;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-
-/* The amount before tip: the page's one big thing. */
-.verify-amount {
-  margin: 8px 0 0;
-  font-size: 44px;
-  font-weight: 700;
-  line-height: 1.1;
-  color: #171717;
-  font-variant-numeric: tabular-nums;
-}
-
-.verify-ticket + .verify-amount {
-  margin-top: 2px;
-}
-
-.verify-tip {
-  margin: 2px 0 0;
-  font-size: 16px;
-  color: #171717;
-  font-variant-numeric: tabular-nums;
-}
-
-/* How it was paid, one line: the guest's checklist, compacted. */
-.verify-parts {
-  margin: 8px 0 0;
-  font-size: 14px;
-  color: #525252;
-  font-variant-numeric: tabular-nums;
-}
-
-.verify-form {
-  align-self: stretch;
-}
-
-.verify-form .proof-status.warn {
-  margin-top: 12px;
-  padding: 8px 12px;
-  font-size: 15px;
-}
-
-.verify-sign {
-  height: 48px;
-  margin-top: 12px;
-}
-
-.proof.verify .proof-place {
-  margin-top: 12px;
-}
-
-/* The cash question (MESITA-3799): one yes/no pair, nothing picked at start. */
-.cash-question {
-  margin-top: 16px;
-  text-align: left;
-}
-
-.cash-question-label {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: #171717;
-}
-
-.yes-no {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: 6px;
-}
-
-.yes-no button {
-  height: 48px;
-  margin: 0;
-  border: 1px solid #d4d4d4;
-  border-radius: 12px;
-  background: #ffffff;
-  color: #171717;
-  font-size: 18px;
-}
-
-.yes-no button[aria-pressed="true"] {
-  border-color: #171717;
-  background: #171717;
-  color: #ffffff;
-}
-
-/* Already verified by this phone: the warning tone. */
-.tab-paid.tab-paid-notice {
-  background: #b45309;
-}
-
-/* Verified by another phone: red outranks green. */
-.tab-paid.tab-paid-alert {
-  background: #b91c1c;
-}
-
-.tab-paid.tab-paid-alert .tab-paid-tick {
-  color: #b91c1c;
-}
-
-/* ── The waiter's screen, guest-lead (MESITA-3857) ─────────────────────── */
-
 .pay-icon {
   width: 20px;
   height: 20px;
   flex-shrink: 0;
-}
-
-.pay-icon-xl {
-  width: 56px;
-  height: 56px;
-}
-
-.pay-guest {
-  display: flex;
-  align-self: stretch;
-  align-items: center;
-  gap: 12px;
-  margin-top: 0;
-  text-align: left;
-}
-
-.pay-guest-photo {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  overflow: hidden;
-  border-radius: 999px;
-  background: #f5f5f5;
-  color: #525252;
-}
-
-.pay-guest-photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.pay-guest-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.pay-guest-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: #171717;
-}
-
-.pay-guest-place {
-  font-size: 14px;
-  color: #525252;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* The lines, one card of rows, each with the guest's icon. */
-.pay-lines {
-  align-self: stretch;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-  border: 1px solid #e5e5e5;
-  border-radius: 16px;
-  overflow: hidden;
-}
-
-.pay-lines li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 40px;
-  padding: 0 14px;
-  font-size: 16px;
-  font-weight: 600;
-  color: #171717;
-  text-align: left;
-  font-variant-numeric: tabular-nums;
-}
-
-.pay-lines li + li {
-  border-top: 1px solid #e5e5e5;
-}
-
-.pay-with-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-button.quiet.pay-with-icon {
-  margin-top: 0;
-  min-height: 48px;
-}
-
-/* Reject a third, Sign two thirds, one row (MESITA-4103). */
-.verify-actions {
-  display: grid;
-  grid-template-columns: 1fr 2fr;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.verify-actions button {
-  margin: 0;
 }
 
 /* Reject in red, as tall as Sign · final (MESITA-4108); "Yes, reject" too. */
@@ -746,12 +307,6 @@ button.verify-reject {
 
 button.verify-reject:disabled {
   opacity: 0.5;
-}
-
-/* The total on the guest row's right (MESITA-4103). */
-.pay-guest .verify-amount {
-  margin: 0 0 0 auto;
-  font-size: 32px;
 }
 
 .pay-final-line {
@@ -770,93 +325,10 @@ button.verify-reject:disabled {
   min-height: 80vh;
 }
 
-.pay-end-mark {
-  display: grid;
-  place-items: center;
-  color: #737373;
-}
-
-.pay-end-mark.pay-bad {
-  color: #b91c1c;
-}
-
-.pay-spinner {
-  width: 56px;
-  height: 56px;
-  border: 5px solid #e5e5e5;
-  border-top-color: #171717;
-  border-radius: 999px;
-  animation: pay-spin 900ms linear infinite;
-}
-
-@keyframes pay-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pay-spinner {
-    animation-duration: 3s;
-  }
-}
-
-/* The reject confirmation's question (MESITA-4105). */
 .pay-reject-title {
   margin: 0;
   font-weight: 600;
   color: #171717;
-}
-
-
-/* ── MODULAR, IN BOXES (MESITA-4108, Pato: "make a cleaner design ... modular
-   in boxes. optimize vertical space") ─────────────────────────────────────
-   The same border, radius and 12px inset for every box. Rows 40px, 8px
-   between boxes. */
-.verify-box {
-  align-self: stretch;
-  margin-top: 8px;
-  border: 1px solid #e5e5e5;
-  border-radius: 16px;
-  background: #ffffff;
-  overflow: hidden;
-}
-
-.verify-box .pay-guest {
-  padding: 10px 12px;
-}
-
-.verify-box .pay-guest .verify-amount {
-  font-size: 26px;
-}
-
-.verify-box .pay-lines {
-  margin: 0;
-  border: 0;
-  border-top: 1px solid #e5e5e5;
-  border-radius: 0;
-}
-
-.verify-box .pay-lines li {
-  padding: 0 12px;
-  font-size: 15px;
-  font-weight: 500;
-}
-
-.pay-line-label {
-  flex: 1;
-  min-width: 0;
-  color: #525252;
-}
-
-.pay-line-value {
-  font-weight: 600;
-  color: #171717;
-}
-
-.pay-line-good .pay-line-value,
-.pay-line-good .pay-icon {
-  color: #15803d;
 }
 
 /* ── Loading bones (MESITA-4378): every load is a placeholder ─────────── */
@@ -885,6 +357,7 @@ button.verify-reject:disabled {
   .bone {
     animation: none;
   }
+
 }
 
 /* ── The waiter types (MESITA-4871): one thing per screen, keys in the page ── */
@@ -1022,20 +495,6 @@ button.wp-back {
   color: #ffffff;
 }
 
-.wp-input {
-  width: 100%;
-  max-width: 352px;
-  height: 52px;
-  margin-top: 16px;
-  padding: 0 16px;
-  border: 1px solid #d4d4d4;
-  border-radius: 12px;
-  background: #fff;
-  color: #171717;
-  font-size: 18px;
-  text-align: center;
-}
-
 .wp-pad {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -1147,6 +606,7 @@ button.wp-no {
   .wp-dots.wp-shake {
     animation: none;
   }
+
 }
 
 .wp-waiter {
@@ -1298,6 +758,7 @@ button.wp-no {
   .tk-dots i {
     animation: none;
   }
+
 }
 
 .wp-space {

@@ -238,7 +238,7 @@ Deno.test("completed but unpaid credits nothing", async () => {
 // ── checkout.session.expired ───────────────────────────────────────────────
 
 Deno.test("expired: a payment's hold is released through wallet_release_payment; a purchase is closed", async () => {
-  const fake = fakeAdmin({ table: accountTable(true) });
+  const fake = fakeAdmin({ table: accountTable(true), rpc: () => ({ data: { ok: true } }) });
   const r = await handleConnectEvent({ admin: fake.client, stripe: noStripe, livemode: false }, event("checkout.session.expired", { id: "cs_6", metadata: { payment_id: PAYMENT } }));
   assertEquals(r.body, { ok: true, payment_id: PAYMENT, outcome: "expired" });
   assertEquals(fake.rpcs, [{ name: "wallet_release_payment", args: { p_payment_id: PAYMENT, p_status: "expired", p_error: null } }]);

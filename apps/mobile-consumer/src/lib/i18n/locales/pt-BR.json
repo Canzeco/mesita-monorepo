@@ -124,7 +124,6 @@
       "in_progress": "Sua compra já está a caminho.",
       "needs_card_payments": "Este voucher chega com os pagamentos com cartão.",
       "needs_instagram": "Este voucher precisa do seu Instagram. Adicione em Me › Instagram.",
-      "needs_visit": "Um por visita. Pague uma conta aqui com cartão para comprar outro.",
       "no_account": "Este lugar ainda não aceita pagamentos.",
       "not_available": "Este lugar não vende esse voucher.",
       "not_yet": "Este voucher ainda não está à venda.",
@@ -134,7 +133,6 @@
       "price_changed": "Os preços aqui mudaram. Confira os novos valores.",
       "stripe_unreachable": "Não conseguimos falar com o banco. Tente de novo.",
       "voucher_retired": "Este voucher não é mais vendido.",
-      "welcome_first": "O seu primeiro aqui é o Welcome: +50%.",
       "welcome_used": "Você já teve seu voucher Welcome aqui."
     },
     "buy": {
@@ -171,8 +169,7 @@
       "placeCap": "Este lugar atingiu o limite de crédito.",
       "priceChanged": "O preço mudou.",
       "priceChangedTo": "O preço mudou: {{price}}.",
-      "stays": "{{left}} + {{bonus}} de bônus ficam em {{place}} para sua próxima visita",
-      "welcomeFirst": "Compre o Welcome primeiro."
+      "stays": "{{left}} + {{bonus}} de bônus ficam em {{place}} para sua próxima visita"
     },
     "claim": {
       "openFailed": "Não foi possível abrir este link",

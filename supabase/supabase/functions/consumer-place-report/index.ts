@@ -11,6 +11,7 @@
 //   note    trimmed, at most 500 characters; required for `other`
 // Response: { ok: true }
 // Errors: 400 bad body (`note_required` for a blank `other`) · 404 place gone
+//         or not listed (a paused or deleted place reads as not found, MESITA-6159)
 //         · 429 too_many_reports (20 in the last hour from this guest)
 //
 // The flood cap counts, then inserts: two sends racing can land 21 or 22 in
@@ -23,6 +24,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
+import { readPlaceListed } from "../_shared/places/place-listed-read.ts";
 import { parsePlaceReport } from "../_shared/places/place-reports.ts";
 
 const HOURLY_CAP = 20;
@@ -38,6 +40,13 @@ serveJson("consumer-place-report", async (req) => {
   if (!parsed.ok) return json({ ok: false, error: parsed.error }, 400);
   const { placeId, reason, note } = parsed.report;
   const consumerId = user.id;
+
+  const listed = await readPlaceListed(admin, placeId);
+  if (!listed.ok) {
+    console.error("[consumer-place-report]", listed.error);
+    return json({ ok: false, error: "unavailable" }, 500);
+  }
+  if (!listed.listed) return json({ ok: false, error: "place not found" }, 404);
 
   const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
   const count = await admin

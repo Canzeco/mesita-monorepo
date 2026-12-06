@@ -468,9 +468,12 @@ async function runOnMesita(
     );
     return;
   }
+  // A deleted (archived) place is never sent to a paid write.
+  const paid = action === "enrich" || action === "google-update" || action === "reviews-update";
   const placeIds = googleIds
-    .map((id) => lookup.found.get(id)?.placeId)
-    .filter((id): id is string => Boolean(id));
+    .map((id) => lookup.found.get(id))
+    .filter((found): found is Found => Boolean(found) && !(paid && found?.state === "archived"))
+    .map((found) => found.placeId);
   const written: Record<
     string,
     { ok: true; data: unknown } | { ok: false; error: string }
@@ -485,6 +488,9 @@ async function runOnMesita(
       googleIds.map((googleId): [string, Row] => {
         const found = lookup.found.get(googleId);
         if (!found) return [googleId, { state: "error", error: "Not on Mesita" }];
+        if (paid && found.state === "archived") {
+          return [googleId, { state: "refused", name: found.name, detail: "Deleted" }];
+        }
         const r = written[found.placeId];
         if (!r) return [googleId, { state: "error", name: found.name, error: "No result" }];
         if (!r.ok) return [googleId, { state: "error", name: found.name, error: r.error }];

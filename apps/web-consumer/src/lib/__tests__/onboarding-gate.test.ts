@@ -126,7 +126,10 @@ describe("the gate's other copies", () => {
     const source = read(path);
     // The gate requiring a field that no form collects is precisely the
     // failure this issue fixed; it must not come back.
-    expect(source, `${path} does not collect sex`).toMatch(/\bsex\b/i);
-    expect(source).toContain("radiogroup");
+    const at = source.indexOf('role="radiogroup"');
+    expect(at, `${path} has no sex radiogroup`).toBeGreaterThan(-1);
+    const group = source.slice(at, at + 1200);
+    expect(group).toContain('aria-label="Sex"');
+    expect(group).toContain("data-sex-option");
   });
 });

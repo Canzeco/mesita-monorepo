@@ -4,4 +4,20 @@
 // Admin save the landing does not follow fails until this file does.
 // CASHBACK OFF IN THE MVP (MESITA-5145): no cashback number; the landing
 // promises none. The seed's returning_bps stays, unprinted.
-export const OFFER_NUMBERS = { welcomeBonusBps: 5000, smallBonusBps: 1000, mediumBonusBps: 1500, bigBonusBps: 5000 } as const;
+// VOUCHER PRICES (MESITA-5551, MESITA-6129): Admin edits them, so the landing
+// reads them here: a price in pesos is baseMxn times the voucher's multiplier
+// (cashback_defaults.voucher_base_cents->mxn / 100 and the four *_price_mult).
+// NO WELCOME IN THE MVP (MESITA-6212): the landing prints no Welcome row or
+// sentence; welcomeBonusBps and welcomeMult stay only as the seed's twins,
+// read by offer-package.test.ts and pipeline-audit, never printed.
+export const OFFER_NUMBERS = {
+  welcomeBonusBps: 5000,
+  smallBonusBps: 1000,
+  mediumBonusBps: 1500,
+  bigBonusBps: 5000,
+  baseMxn: 100,
+  welcomeMult: 1,
+  smallMult: 1,
+  mediumMult: 10,
+  bigMult: 100,
+} as const;

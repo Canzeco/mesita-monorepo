@@ -1,5 +1,5 @@
 import type { PlaceDetail } from "./place-detail";
-import { WEEK_KEYS } from "./lib/place-time";
+import { WEEKDAY_SHORT, WEEK_KEYS } from "./lib/place-time";
 
 // Loose row type — the EF returns the full place projection; helpers read it
 // defensively because enrichment leaves many columns empty.
@@ -64,6 +64,9 @@ const DAY_ORDER = [
   "saturday",
   "sunday",
 ] as const;
+
+/** The hours table's line for an all-day range; reserve-times reads it back. */
+export const OPEN_24_HOURS = "Open 24 hours";
 
 const DAY_LABELS = {
   monday: "Monday",
@@ -171,16 +174,7 @@ export function computeOpenState(
     const wd = parts.find((p) => p.type === "weekday")?.value ?? "";
     const hr = Number(parts.find((p) => p.type === "hour")?.value ?? "0");
     const mn = Number(parts.find((p) => p.type === "minute")?.value ?? "0");
-    const wdMap = {
-      Sun: 0,
-      Mon: 1,
-      Tue: 2,
-      Wed: 3,
-      Thu: 4,
-      Fri: 5,
-      Sat: 6,
-    } as const;
-    dayIdx = wdMap[wd as keyof typeof wdMap] ?? 0;
+    dayIdx = Math.max(0, WEEKDAY_SHORT.indexOf(wd as (typeof WEEKDAY_SHORT)[number]));
     nowMin = hr * 60 + mn;
   } catch {
     return fallback;
@@ -226,19 +220,23 @@ export function computeOpenState(
   // Closed today already — first opening of the next day with any hours.
   for (let i = 1; i <= 7; i += 1) {
     const k = WEEK_KEYS[(dayIdx + i) % 7];
-    const ranges = arr<HourRange>(h[k]);
-    if (ranges.length > 0 && ranges[0].open) {
+    // The day's earliest valid opening, whatever order the ranges are stored in.
+    let first: { min: number; at: string } | null = null;
+    for (const r of arr<HourRange>(h[k])) {
+      const o = parseMinutes(r.open);
+      if (o == null || !r.open) continue;
+      if (!first || o < first.min) first = { min: o, at: r.open };
+    }
+    if (first) {
       return {
         open_now: false,
-        opens_at: opensOnDay(i, dayIdx, ranges[0].open),
+        opens_at: opensOnDay(i, dayIdx, first.at),
         closes_at: "",
       };
     }
   }
   return fallback;
 }
-
-const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 /**
  * `opens_at` for an opening on a LATER day: "tomorrow 08:30", "Wed 08:30",
@@ -269,10 +267,14 @@ export function hoursTable(hours: unknown): PlaceDetail["hours_table"] {
       out.push({ day: DAY_LABELS[day], range: "Closed" });
       continue;
     }
+    // A whole day reads "Open 24 hours", never "00:00–23:59"; a range with a
+    // time that does not parse is skipped, never printed as a dangling dash.
     const label = ranges
-      .map((r) => `${r.open ?? ""}–${r.close ?? ""}`)
+      .filter((r) => parseMinutes(r.open) != null && parseMinutes(r.close) != null)
+      .map((r) => (isAllDay(r) ? OPEN_24_HOURS : `${r.open}–${r.close}`))
       .join(", ");
-    out.push({ day: DAY_LABELS[day], range: label });
+    // Nothing valid stored for the day is unknown, not "Closed".
+    if (label) out.push({ day: DAY_LABELS[day], range: label });
   }
   return out;
 }

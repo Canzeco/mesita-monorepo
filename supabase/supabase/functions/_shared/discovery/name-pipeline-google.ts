@@ -118,7 +118,7 @@ export type ListedRow = {
   lng: number | null;
   content_state: string | null;
   enriched_at: string | null;
-  /** Premier's paid tier, 0..3 (MESITA-2925). */
+  /** Premier's paid tier, 0..2: none · Pro · Max (MESITA-2925). */
   boost_tier?: number | null;
   business_state: string | null;
   google_review_count: number | null;
@@ -128,9 +128,9 @@ export type ListedRow = {
   description?: string | null;
 };
 
-/** A stored `boost_tier` as Premier's tier, 0..3; anything else reads 0. */
+/** A stored `boost_tier` as Premier's tier, 0..2; anything else reads 0. */
 export function premierTier(v: unknown): number {
-  return typeof v === "number" && Number.isFinite(v) ? Math.min(Math.max(Math.trunc(v), 0), 3) : 0;
+  return typeof v === "number" && Number.isFinite(v) ? Math.min(Math.max(Math.trunc(v), 0), 2) : 0;
 }
 
 function listedToLane(row: ListedRow): LaneItem | null {
@@ -165,8 +165,11 @@ export function applyResolvedMesitaName(
   item: LaneItem,
   mesita: LaneItem,
 ): LaneItem {
+  // A Text Search Location row that is a Mesita place is a place, not a
+  // destination: it sheds the Location kind and type (MESITA-6175).
+  const { kind: _kind, locationType: _locationType, ...rest } = item;
   return {
-    ...item,
+    ...rest,
     state: mesita.state,
     // The entity is Mesita's now, so its enrichment fact and its Premier
     // tier travel with it.
@@ -413,6 +416,9 @@ export async function stampGoogleAgainstCatalog(
   const extra = missingIds.length > 0
     ? await fetchListedByGoogleIds(admin, missingIds)
     : [];
+  // A failed lookup is not "Mesita holds none": naming Mesita places
+  // Google-only would offer to create what exists (MESITA-6175).
+  if (extra === null) throw new MesitaLookupError();
   for (const row of extra) {
     if (row.google_place_id) byGoogleId.set(row.google_place_id, row);
   }
@@ -515,10 +521,20 @@ export async function attachMesitaCards(
   });
 }
 
+/** The Mesita catalog read failed mid-search: the answer would show
+ *  Mesita places as Google-only, so the search refuses instead. */
+export class MesitaLookupError extends Error {
+  constructor() {
+    super("Mesita places lookup failed");
+    this.name = "MesitaLookupError";
+  }
+}
+
+/** The listed Mesita rows for these Google ids; null when the read failed. */
 async function fetchListedByGoogleIds(
   admin: SupabaseClient,
   placeIds: string[],
-): Promise<ListedRow[]> {
+): Promise<ListedRow[] | null> {
   const { data, error } = await readPlaces(admin, LISTED_COLUMNS)
     // The path that resolves a Google hit onto a Mesita row: the lane fields
     // and the Discovery › General inputs.
@@ -526,7 +542,7 @@ async function fetchListedByGoogleIds(
     .eq("state", "active");
   if (error) {
     console.error("[name-pipeline] enrich:", error.message);
-    return [];
+    return null;
   }
   return (data ?? []) as ListedRow[];
 }

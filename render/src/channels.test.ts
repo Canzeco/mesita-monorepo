@@ -10,6 +10,12 @@ test("an Instagram profile is not stored as the website", () => {
   assert.equal(channelFromUrl("https://www.instagram.com/p/Cabc123/"), null);
 });
 
+test("OpenTable is its own domains and an Instagram path is read from the URL host", () => {
+  assert.equal(channelFromUrl("https://www.opentable.com.mx/r/pujol")?.key, "opentable_url");
+  assert.equal(channelFromUrl("https://opentable.evil.com/r/pujol")?.key, "website_url");
+  assert.equal(channelFromUrl("https://pujol.com.mx/menu?next=instagram.com/pujol")?.key, "website_url");
+});
+
 test("a Facebook page is kept and a reserved path is dropped", () => {
   assert.equal(channelFromUrl("https://m.facebook.com/pujolmx")?.key, "facebook_url");
   assert.equal(channelFromUrl("https://www.facebook.com/events/123456789"), null);

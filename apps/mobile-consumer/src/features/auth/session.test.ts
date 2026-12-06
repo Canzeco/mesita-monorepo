@@ -1,3 +1,4 @@
+import { waitFor } from "@testing-library/react-native";
 import kv from "expo-sqlite/kv-store";
 
 import { callEdge, EdgeError } from "@/lib/edge";
@@ -110,8 +111,8 @@ test("deleting the account does too; a refused deletion keeps everything", async
 test("a suspension empties the reads and says the server's sentence", async () => {
   await memberWithReads();
   hear({ code: "suspended", message: "Write to us." });
-  await new Promise((done) => setTimeout(done, 20));
-  nothingLeft();
+  // forgetReads is not handed back by hear: wait on what it does, not on a clock.
+  await waitFor(nothingLeft);
   expect(getSession()).toMatchObject({ guestId: "g1", suspended: "Write to us." });
 });
 
@@ -151,7 +152,8 @@ test("a dead session heard twice, or by a visitor, is heard once", async () => {
   await memberWithReads();
   hear({ code: "session" });
   hear({ code: "session" });
-  await new Promise((done) => setTimeout(done, 20));
+  // The one way out in progress: expire() joins it, so this awaits the real promise.
+  await expire();
   expect(supabase.auth.signOut).toHaveBeenCalledTimes(1);
   expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
 });

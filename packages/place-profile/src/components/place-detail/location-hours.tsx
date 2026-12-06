@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useSyncExternalStore, type ReactNode } from "react";
-import { Clock, MapPin } from "lucide-react";
+import { Clock } from "lucide-react";
+import { useLiveOpenState } from "./ten-minute-clock";
 
 import type { PlaceActions } from "../../actions";
 import type { PlaceDetail } from "../../place-detail";
@@ -9,11 +10,12 @@ import { buildUberDropoffUrl } from "../../lib/uber-link";
 import { cn } from "../../lib/cn";
 import { formatDistanceKm } from "../../lib/format";
 import { toAmPm } from "../../lib/place-time";
-import { PLACE_BODY_CLASS, PLACE_MAP_WAIT_CLASS, PLACE_META_CLASS } from "../../lib/ui";
+import { PLACE_BODY_CLASS, PLACE_MAP_WAIT_CLASS } from "../../lib/ui";
 import { PLACE_BUTTON_CLASS } from "../../lib/ui";
 
 import { GoogleMapsMark } from "../BrandLogos";
 import { Box } from "./box";
+import { CHANNEL_UBER_BADGE } from "../../lib/channel-icons";
 
 const noSubscribe = () => () => {};
 
@@ -51,6 +53,16 @@ export function LocationBox({
   place: PlaceDetail;
   onOpenLink?: PlaceActions["onOpenLink"];
 }) {
+  const hasGeo =
+    typeof place.lat === "number" &&
+    Number.isFinite(place.lat) &&
+    typeof place.lng === "number" &&
+    Number.isFinite(place.lng);
+  // Nothing to point at, nothing to draw: no address, no coordinates and no
+  // Maps link leave the Location box (and its Maps/Uber buttons) out.
+  if (!place.address && !hasGeo && !place.reviews_maps.google_maps_url) {
+    return null;
+  }
   const mapsUrl =
     place.reviews_maps.google_maps_url ??
     `https://maps.google.com/?q=${encodeURIComponent(place.address)}`;
@@ -58,19 +70,12 @@ export function LocationBox({
   // place as dropoff (name + address + lat/lng when present). Legacy
   // m.uber.com/ul/?action=setPickup often fails to prefill destination.
   const uberUrl = buildUberDropoffUrl(place);
-  const hasGeo =
-    typeof place.lat === "number" &&
-    Number.isFinite(place.lat) &&
-    typeof place.lng === "number" &&
-    Number.isFinite(place.lng);
   const embedUrl = hasGeo
     ? `https://maps.google.com/maps?q=${place.lat},${place.lng}&z=16&output=embed`
     : null;
   return (
     <Box
       title="Location"
-      icon={MapPin}
-      iconColor="text-muted-foreground"
       right={
         place.distance_km != null && place.distance_km > 0
           ? formatDistanceKm(place.distance_km)
@@ -114,7 +119,7 @@ export function LocationBox({
           {/* decision: Pato — Uber badge = black bg + white letters */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/channels/uber-badge.svg"
+            src={CHANNEL_UBER_BADGE}
             alt=""
             aria-hidden
             className="h-4 w-auto shrink-0"
@@ -136,9 +141,8 @@ function todayWeekdayLabel(tz: string): string {
       weekday: "long",
     }).format(new Date());
   } catch {
-    return new Intl.DateTimeFormat("en-US", { weekday: "long" }).format(
-      new Date(),
-    );
+    // A zone Intl rejects: no "today", never the device's weekday.
+    return "";
   }
 }
 
@@ -152,6 +156,11 @@ function todayWeekdayLabel(tz: string): string {
  *  the list's hairlines; 32px rows in an outlined table until then. */
 export const HOURS_ROW_CLASS =
   "flex min-w-0 items-center justify-between gap-3 py-2 text-sm first:pt-0 last:pb-0";
+
+/** "13:00–22:00" → "1 PM–10 PM": the rows read on the same 12-hour clock as
+ *  the Now row. Only the display changes; the stored range stays 24-hour. */
+const rangeAmPm = (range: string) =>
+  range.replace(/\d{1,2}:\d{2}/g, (t) => toAmPm(t));
 
 function HoursDayRow({
   row,
@@ -187,13 +196,14 @@ function HoursDayRow({
               : "text-foreground",
         )}
       >
-        {row.range}
+        {rangeAmPm(row.range)}
       </span>
     </li>
   );
 }
 
 export function HoursBox({ place }: { place: PlaceDetail }) {
+  const live = useLiveOpenState(place);
   // decision: Pato — Hours below Location (full-width stack); keep timezone
   // No timezone, no "today": the device's day can be the wrong one.
   //
@@ -209,18 +219,14 @@ export function HoursBox({ place }: { place: PlaceDetail }) {
   // like open or closed"): the header's own words, "Open until 4 AM" or
   // "Closed until 1 PM" (MESITA-3246), after today's name; the word in
   // green or red. Unknown hours draw no line.
-  const untilAt = place.open_now ? place.closes_at : place.opens_at;
+  const untilAt = live.open_now ? live.closes_at : live.opens_at;
   const stateWord =
-    place.open_now === true ? "Open" : place.open_now === false ? "Closed" : null;
+    live.open_now === true ? "Open" : live.open_now === false ? "Closed" : null;
   const stateValue =
     stateWord && untilAt ? `${stateWord} until ${toAmPm(untilAt)}` : stateWord;
 
   return (
-    <Box
-      title="Hours"
-      icon={Clock}
-      iconColor="text-muted-foreground"
-    >
+    <Box title="Hours">
       {/* IN THE GREY PANEL (Pato, MESITA-3440: "hours must go inside a gray
           box too ... what we did with presentation"): the AboutBox panel. */}
       <ul className="divide-border bg-muted divide-y rounded-lg px-4 py-3" data-hours-week>
@@ -238,7 +244,7 @@ export function HoursBox({ place }: { place: PlaceDetail }) {
             <span
               className={cn(
                 "min-w-0 truncate text-right font-semibold",
-                place.open_now ? "text-emerald-600" : "text-red-600",
+                live.open_now ? "text-emerald-600" : "text-red-600",
               )}
             >
               {stateValue}

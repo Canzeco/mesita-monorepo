@@ -5,6 +5,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { errorMessage } from "../core/errors.ts";
+import { chunked, ID_CHUNK } from "../core/postgrest.ts";
 import { parseCldrRegionCode } from "./sourcing.ts";
 import type { MapConfig } from "./discovery-config.ts";
 import { evaluatePlaceForMap } from "./map-engine.ts";
@@ -156,13 +157,19 @@ export async function discoverPlaces(
   if (uniquePlaces.length > 0) {
     try {
       const ids = uniquePlaces.map((p) => p.id);
-      const { data, error } = await readPlaces(admin, "google_place_id, created_at, updated_at")
-        .in("google_place_id", ids);
-      if (error) {
-        mesitaLookupError = `Mesita lookup failed: ${error.message}`;
+      // The ids ride the URL, so they are read ID_CHUNK at a time, in parallel.
+      const reads = await Promise.all(
+        chunked(ids, ID_CHUNK).map((some) =>
+          readPlaces(admin, "google_place_id, created_at, updated_at")
+            .in("google_place_id", some)
+        ),
+      );
+      const failed = reads.find((r) => r.error);
+      if (failed?.error) {
+        mesitaLookupError = `Mesita lookup failed: ${failed.error.message}`;
       } else {
         const byId = new Map<string, { created_at: string; updated_at: string }>();
-        for (const row of data ?? []) {
+        for (const row of reads.flatMap((r) => r.data ?? [])) {
           if (row.google_place_id) {
             byId.set(row.google_place_id, {
               created_at: row.created_at,

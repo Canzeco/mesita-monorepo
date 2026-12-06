@@ -71,4 +71,18 @@ describe("screen cache", () => {
     await expect(b).resolves.toBe("rows");
     expect(c.readCached("notifications")).toBe("rows");
   });
+
+  it("a forced read drops the one already out and keeps the newer answer", async () => {
+    const c = await import("@/lib/screen-cache");
+    const releases: Array<(v: string) => void> = [];
+    const fetch = () => new Promise<string>((r) => releases.push(r));
+    const old = c.fetchCached("reload", fetch);
+    const fresh = c.fetchCached("reload", fetch, { force: true });
+    expect(releases.length).toBe(2);
+    releases[1]("after");
+    await expect(fresh).resolves.toBe("after");
+    releases[0]("before");
+    await old;
+    expect(c.readCached("reload")).toBe("after");
+  });
 });

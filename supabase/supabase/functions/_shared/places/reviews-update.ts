@@ -13,18 +13,21 @@ import { writePlace } from "./place-doc.ts";
 import { runPlaceSync } from "../enrich/place-sync-run.ts";
 import { buildVisitingHours } from "../discovery/visiting-hours-build.ts";
 import { readPlaces } from "./place-read.ts";
+import { isPlaceDeleted } from "./place-state.ts";
 
 export type ReviewsUpdateResult =
   | { ok: true; synced: Awaited<ReturnType<typeof runPlaceSync>> }
   | { ok: false; status: number; error: string };
 
 export async function runReviewsUpdate(admin: SupabaseClient, placeId: string): Promise<ReviewsUpdateResult> {
-  const { data, error } = await readPlaces(admin, "id, google_place_id, instagram_url, facebook_url", { raw: true })
+  const { data, error } = await readPlaces(admin, "id, state, google_place_id, instagram_url, facebook_url", { raw: true })
     .eq("id", placeId)
     .maybeSingle();
   if (error) return { ok: false, status: 500, error: error.message };
   if (!data) return { ok: false, status: 404, error: "Place not found" };
-  const place = data as { google_place_id: string | null; instagram_url: string | null; facebook_url: string | null };
+  const place = data as { state: string | null; google_place_id: string | null; instagram_url: string | null; facebook_url: string | null };
+  // A deleted place is never sent to the paid Apify and OpenAI calls below.
+  if (isPlaceDeleted(place.state)) return { ok: false, status: 409, error: "Place is deleted: reviews are not updated." };
   let popularTimes: unknown = undefined;
   const synced = await runPlaceSync({
     googlePlaceId: place.google_place_id,

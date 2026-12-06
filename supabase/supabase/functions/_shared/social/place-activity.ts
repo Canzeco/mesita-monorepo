@@ -4,12 +4,9 @@
 // consumer × place × kind in public.place_activity. There is no `went` for now
 // (Pato, MESITA-2567: "there is no visited. there is only viewed and liked"):
 // it is refused on write and dropped on read; the table's CHECK still allows
-// it, so it can come back without a migration. Who may appear (a verified
-// Instagram + not deleted, and never for a view, MESITA-2594; every profile is
-// public since MESITA-4690)
-// is decided in SQL (the readers).
-// Since MESITA-4850 the readers apply consumer_social_level: private members
-// never come back, and a name, photo or handle only at the instagram level.
+// it, so it can come back without a migration. Who may appear is decided in
+// SQL (the readers) by consumer_social_level: private members never come
+// back, and a name, photo or handle only at the instagram level.
 // This module only
 // shapes what those readers return, and masks handles for a viewer who does
 // not show their own (seesHandles):
@@ -141,9 +138,6 @@ export type ActivityRow = {
    *  year never leaves the server. Absent elsewhere. */
   birth_year?: number | null;
   sex?: string | null;
-  /** place_activity_feed only (MESITA-2853): where the event happened. */
-  lat?: number | null;
-  lng?: number | null;
   total?: number | string | null;
 };
 
@@ -240,18 +234,6 @@ export function feedEvents(
         }]
         : []
     );
-}
-
-/** Where an event happened (MESITA-2853), as track-activity stores it: a device fix, or null when either
- *  half is missing or out of range. */
-export function eventPoint(
-  lat: unknown,
-  lng: unknown,
-): { lat: number; lng: number } | null {
-  if (typeof lat !== "number" || typeof lng !== "number") return null;
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
-  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
-  return { lat, lng };
 }
 
 /** Near you (MESITA-2532: "uner you radious or near you"): inside the

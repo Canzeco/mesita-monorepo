@@ -82,21 +82,16 @@ export const MONEY_CODES = [
   "taken_back",
   // A guest typed too many wrong gift codes this hour (MESITA-3737)
   "too_many_tries",
-  // One each new visit (MESITA-3463): bought for every visit. No voucher
-  // is sold per visit since VIP left (MESITA-5455).
-  "needs_visit",
   // A voucher no longer sold: Story (MESITA-4641)
   "voucher_retired",
   // A voucher buy without a saved card (MESITA-4065: no Stripe page; the
   // guest adds a card in the app first)
   "card_required",
-  // MESITA-5134, one package. Small asked while this guest's Welcome here is
-  // unbought (Welcome is the first Small); a basket line whose expected_cents
+  // MESITA-5134, one package. A basket line whose expected_cents
   // is not today's price (the answer carries the current lines); Accept
   // Stripe Payments off while Offers is on; Admin's package save breaks a
   // ceiling or the ladder (the error names the rule); an unexpected failure
   // (with a request_id; the real error is only in the log)
-  "welcome_first",
   "price_changed",
   "offers_on",
   "invalid_package",

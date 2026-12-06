@@ -41,7 +41,6 @@ export function billOfferWords(offer: BillOffer, currency: string, place: string
 
 export type BillOfferError =
   | "place_cap"
-  | "welcome_first"
   | "price_changed"
   | "declined"
   | "expired"
@@ -54,8 +53,6 @@ export function billOfferErrorLine(error: BillOfferError, newPrice?: string | nu
   switch (error) {
     case "place_cap":
       return i18n.t("pay.offer.placeCap");
-    case "welcome_first":
-      return i18n.t("pay.offer.welcomeFirst");
     case "price_changed":
       return newPrice ? i18n.t("pay.offer.priceChangedTo", { price: newPrice }) : i18n.t("pay.offer.priceChanged");
     case "declined":
@@ -74,7 +71,7 @@ export function billOfferErrorLine(error: BillOfferError, newPrice?: string | nu
 
 /** The buy door's refusals and the status door's ends, as the box's errors. */
 export function errorOfCode(code: string): BillOfferError {
-  if (code === "place_cap" || code === "welcome_first" || code === "price_changed" || code === "daily_limit") return code;
+  if (code === "place_cap" || code === "price_changed" || code === "daily_limit") return code;
   if (code === "expired") return "expired";
   return "declined";
 }

@@ -113,6 +113,17 @@ export async function creditShareSignup(
     });
     if (verdict !== "credit") return verdict;
     const placeId = await resolvePlaceRef(admin, claim.place);
+    // The claim is the client's word: a link to this code (and place) must
+    // have been opened inside the window, on record in share_opens.
+    let opens = admin
+      .from("share_opens")
+      .select("id")
+      .eq("code", claim.code)
+      .gte("opened_at", new Date(now.getTime() - SHARE_WINDOW_DAYS * 86_400_000).toISOString());
+    opens = placeId ? opens.eq("place_id", placeId) : opens.is("place_id", null);
+    const opened = await opens.limit(1);
+    if (opened.error) return "error";
+    if (!opened.data?.length) return "expired";
     const ins = await admin.from("share_signups").insert({
       consumer_id: consumerId,
       sharer_id: sharer.data!.consumer_id,

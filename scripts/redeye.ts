@@ -75,6 +75,17 @@ export function disarm(current: Settings): Settings {
   return next;
 }
 
+/**
+ * Disarming (--off and the expiry) keeps the file as it is NOW, so a permission added while armed
+ * survives, and puts back only the one key arming set: defaultMode takes the backup's value, or
+ * goes when the backup had none. Pure.
+ */
+export function restoreMode(current: Settings, backup: Settings): Settings {
+  const mode = backup.permissions?.defaultMode;
+  if (mode === undefined) return disarm(current);
+  return { ...current, permissions: { ...current.permissions, defaultMode: mode } };
+}
+
 export function isArmed(current: Settings): boolean {
   return current.permissions?.defaultMode === BYPASS;
 }
@@ -227,9 +238,9 @@ async function main(): Promise<void> {
 
   if (mode === "off") {
     if (stored) {
-      await writeJson(SETTINGS, parseBackup(stored, now).backup.settings);
+      await writeJson(SETTINGS, restoreMode(current, parseBackup(stored, now).backup.settings));
       await Deno.remove(BACKUP);
-      console.log("redeye: off — .claude/settings.local.json restored from the backup taken when it was armed");
+      console.log("redeye: off — .claude/settings.local.json back to its pre-arm mode; permissions added while armed are kept");
     } else {
       await writeJson(SETTINGS, disarm(current));
       console.log("redeye: off — no backup to restore, so the bypass key was dropped and the rest left alone");
@@ -247,7 +258,7 @@ async function main(): Promise<void> {
     if (migrated) {
       await writeJson(BACKUP, backup);
     } else if (isExpired(backup, now)) {
-      await writeJson(SETTINGS, backup.settings);
+      await writeJson(SETTINGS, restoreMode(current, backup.settings));
       await Deno.remove(BACKUP);
       console.log(expiryLine(backup));
     }

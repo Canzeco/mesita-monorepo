@@ -82,3 +82,13 @@ Deno.test("speech: reads back time, date and note", () => {
     "21:30 — en la terraza · 2026-08-11 20:00",
   );
 });
+
+Deno.test("normalize: an am/pm suffix in legacy prose is read, not dropped", () => {
+  const t = (s: string) => normalizeAlternatives([s])[0].time;
+  assertEquals(t("7:30 PM"), "19:30");
+  assertEquals(t("a las 12:15 pm"), "12:15");
+  assertEquals(t("12:05 a.m."), "00:05");
+  assertEquals(t("9:00 am"), "09:00");
+  assertEquals(t("21:30"), "21:30");
+  assertEquals(t("15:00 PM"), "");
+});

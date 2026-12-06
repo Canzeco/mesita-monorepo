@@ -28,7 +28,7 @@
 // (reservation-call-outcome.ts).
 
 import type { ReservationPatch } from "./reservation-doc.ts";
-import { owedNotice, PASSED_GRACE_MS } from "./reservation-doc.ts";
+import { owedNotice } from "./reservation-doc.ts";
 import { normalizeAlternatives } from "./reservation-alternatives.ts";
 import { zoneDay, zonedInstant } from "../core/local-time.ts";
 import { CUTOFF_BEFORE_SLOT_MS } from "./reservation-callback.ts";
@@ -106,12 +106,17 @@ export function offerOpen(t: OfferTicket): boolean {
     t.reported_verdict === OPEN_OFFER_MATCH.reported_verdict;
 }
 
+/** The furthest an offer may keep waiting past the requested slot: the
+ *  booking horizon (one month). expireStalePending buries anything older. */
+export const OFFER_MAX_AHEAD_MS = 31 * 86_400_000;
+
 /**
  * When an open offer stops waiting for the guest: 30 min before the LATEST
  * slot the place offered (an earlier one may pass while a later one is still
- * takeable), never later than 30 min before the expiry sweep would bury the
- * ticket (reserved_at + 4 h). Offers with no readable time fall back to the
- * requested slot.
+ * takeable, and a later DAY keeps the offer open that long), never more than
+ * OFFER_MAX_AHEAD_MS past the requested slot. The expiry backstop leaves an
+ * open offer alone until then (expireStalePending). Offers with no readable
+ * time fall back to the requested slot.
  */
 export function offerDeadline(t: Pick<OfferTicket, "reserved_at" | "alternatives">, zone: string): Date {
   const reserved = new Date(t.reserved_at).getTime();
@@ -122,7 +127,7 @@ export function offerDeadline(t: Pick<OfferTicket, "reserved_at" | "alternatives
     const at = zonedInstant(a.date ?? ticketDay, a.time, zone);
     if (at && (latest === null || at.getTime() > latest)) latest = at.getTime();
   }
-  const anchor = Math.min(latest ?? reserved, reserved + PASSED_GRACE_MS);
+  const anchor = Math.min(latest ?? reserved, reserved + OFFER_MAX_AHEAD_MS);
   return new Date(anchor - CUTOFF_BEFORE_SLOT_MS);
 }
 

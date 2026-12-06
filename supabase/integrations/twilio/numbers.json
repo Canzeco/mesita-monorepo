@@ -32,7 +32,7 @@
       "releasable": false,
       "recordIncoming": false,
       "smsWebhook": "elevenlabs",
-      "purpose": "Place-facing reservation line. a1 dials places from it; a4 answers places on it. Imported into ElevenLabs; its Twilio voice + messaging webhooks belong to ElevenLabs. Code default: ELEVENLABS_FROM_NUMBER in _shared/elevenlabs.ts."
+      "purpose": "The one reservation line (MESITA-3974). a1 dials places and a2 dials guests from it; a3 answers it and recognises the caller by number. Imported into ElevenLabs; its Twilio voice + messaging webhooks belong to ElevenLabs. Code default: ELEVENLABS_FROM_NUMBER in _shared/elevenlabs.ts."
     },
     {
       "e164": "+16282968794",
@@ -42,7 +42,7 @@
       "releasable": false,
       "recordIncoming": false,
       "smsWebhook": "elevenlabs",
-      "purpose": "Guest-facing reservation line. a2 dials guests from it; a3 answers guests on it. REUSED 2026-08-03 — this was the retired staff WhatsApp sender, renamed and repurposed instead of buying a new number, so anything that still calls it 'Mesita Ops' or lists it as releasable is stale. Imported into ElevenLabs; its Twilio webhooks now belong to ElevenLabs. EF secret: ELEVENLABS_CONSUMER_FROM_NUMBER."
+      "purpose": "Legacy inbound only: the old guest-facing line. Nothing dials from it; it stays bound to the inbound agent a3 so a guest who saved it can still call. REUSED 2026-08-03 — this was the retired staff WhatsApp sender, renamed and repurposed instead of buying a new number, so anything that still calls it 'Mesita Ops' or lists it as releasable is stale. Imported into ElevenLabs; its Twilio webhooks now belong to ElevenLabs. EF secret: ELEVENLABS_CONSUMER_FROM_NUMBER (legacyGuestLine)."
     },
     {
       "e164": "+16282784122",

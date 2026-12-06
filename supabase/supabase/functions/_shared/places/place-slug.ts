@@ -16,12 +16,15 @@ export async function ensureUniqueSlug(
   admin: SupabaseClient,
   base: string,
 ): Promise<string> {
-  let candidate = base || `place-${Date.now()}`;
+  const root = base || `place-${Date.now()}`;
+  let candidate = root;
   for (let i = 0; i < 5; i += 1) {
-    const { data } = await readPlaces(admin, "id").eq("slug", candidate)
+    const { data, error } = await readPlaces(admin, "id").eq("slug", candidate)
       .maybeSingle();
+    // A failed lookup says nothing about the slug: never call it free.
+    if (error) throw new Error(`slug lookup failed: ${error.message}`);
     if (!data) return candidate;
-    candidate = `${base}-${Math.random().toString(36).slice(2, 6)}`;
+    candidate = `${root}-${Math.random().toString(36).slice(2, 6)}`;
   }
-  return `${base}-${Date.now()}`;
+  return `${root}-${Date.now()}`;
 }

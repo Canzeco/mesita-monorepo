@@ -53,6 +53,8 @@ async function call(
         return reply([{ id: GUEST, first_name: "Ana", last_name: "Ruiz", phone: "+525512345678", code: "M-7" }]);
       case "/rest/v1/places":
         return reply([{ id: PLACE, name: "Casa Ana" }]);
+      case "/rest/v1/place_members":
+        return reply([]);
     }
     throw new Error(`unexpected fetch ${url}`);
   };

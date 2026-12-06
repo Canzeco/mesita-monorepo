@@ -26,7 +26,7 @@ const pick = (remainderCents: number, sell = all) => pickBillOffer({ remainderCe
 
 test("the phone reads the shared pick: smallest that covers, at most twice what is left, never Big", () => {
   expect(pick(50_000)?.voucher).toBe("voucher_1000");
-  expect(pick(5_000)?.voucher).toBe("voucher_welcome");
+  expect(pick(5_000)?.voucher).toBe("voucher_200"); // never Welcome (MESITA-6212)
   expect(pick(5_000, all.filter((k) => k !== "voucher_welcome"))?.voucher).toBe("voucher_200");
   expect(pick(200_000)).toBeNull();
   expect(pick(2_000_000)).toBeNull();
@@ -77,7 +77,6 @@ test("Pay is locked while a Prepay processes, then reads the tip or Confirm", ()
 
 test("the error lines", () => {
   expect(billOfferErrorLine("place_cap")).toBe("This place's credit limit is reached.");
-  expect(billOfferErrorLine("welcome_first")).toBe("Buy Welcome first.");
   expect(billOfferErrorLine("price_changed", "MX$1,100")).toBe("The price changed: MX$1,100.");
   expect(billOfferErrorLine("declined")).toBe("Your card was declined. Pay this bill by card.");
   expect(billOfferErrorLine("expired")).toBe("We couldn't confirm your credit purchase. Pay by card; if it lands, it stays as credits.");

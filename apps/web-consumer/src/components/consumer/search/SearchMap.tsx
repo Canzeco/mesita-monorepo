@@ -6,7 +6,7 @@
 // top of it. Pin taps report up (onTapPlacePin / onSelectPin) so the page
 // can count them: select, fly there, open (MESITA-2488).
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MapPin } from "lucide-react";
 import {
   APIProvider,
@@ -88,8 +88,8 @@ function mapsPinIcon(
   };
 }
 
-/** `held` is the tapped pin (red). Premier is amber (MESITA-5154, MESITA-5156, MESITA-5261). Every disk is the
- *  same size (MESITA-5001, Pato: the red dot matches black, purple, blue). */
+/** `held` is the tapped pin (purple). Premier is amber (MESITA-5154, MESITA-5156, MESITA-5261). Every disk is the
+ *  same size (MESITA-5001, Pato: the amber dot matches black, purple, blue). */
 function placeIcon(tone: PinTone, held: boolean) {
   return mapsPinIcon(
     pinFillColor(tone, held),
@@ -98,7 +98,7 @@ function placeIcon(tone: PinTone, held: boolean) {
   );
 }
 
-/** The dot (MESITA-3980): the pin's own colour — black, or red for
+/** The dot (MESITA-3980): the pin's own colour — black, or amber for
  *  Premier (MESITA-3992) — ringed white so it reads on the basemap. */
 function dotIcon(premier: boolean) {
   const raw = mapDotIcon(
@@ -198,7 +198,6 @@ export function SearchMap({
   onMapFailed,
   onUserViewport,
   onCameraMoveStart,
-  onLiveViewport,
 }: {
   apiKey: string;
   /** Where the map opens with no device fix. */
@@ -228,9 +227,6 @@ export function SearchMap({
   onUserViewport?: (box: ViewportBox, meta: ViewportMeta) => void;
   /** The camera started moving: a pending reload is cancelled. */
   onCameraMoveStart?: () => void;
-  /** Every camera change, once a frame, while dragging too: the view as it
-   *  is now, for the live readout (MESITA-2512). Never loads. */
-  onLiveViewport?: (box: ViewportBox) => void;
 }) {
   const t = useT();
   // The Maps SDK bootstrap + first tile paint leave the canvas blank for a
@@ -238,6 +234,17 @@ export function SearchMap({
   // (or the SDK load fails, so the veil can't sit there forever).
   const [mapReady, setMapReady] = useState(false);
   const handleMapReady = useCallback(() => setMapReady(true), []);
+
+  // No key, no map, so no viewport will ever report: tell the page, which
+  // loads the rail from the guest's point (or Monterrey). The same report
+  // the Maps script failing gives (MapFailureReporter).
+  const noKey = !apiKey;
+  useEffect(() => {
+    if (noKey) console.error("SearchMap: the Google Maps API key is missing");
+  }, [noKey]);
+  useEffect(() => {
+    if (noKey) onMapFailed?.();
+  }, [noKey, onMapFailed]);
 
   // No key → the overlays (search, Ask AI, rail) still work; the base
   // layer degrades to a branded hero wash instead of a dead screen.
@@ -271,7 +278,6 @@ export function SearchMap({
           onFirstViewport={onFirstViewport}
           onUserViewport={onUserViewport}
           onCameraMoveStart={onCameraMoveStart}
-          onLiveViewport={onLiveViewport}
         />
         {!mapReady && <MapLoadingVeil onGiveUp={handleMapReady} />}
         <MapFailureReporter onFailed={onMapFailed} />
@@ -409,7 +415,6 @@ function SearchMapCanvas({
   onFirstViewport,
   onUserViewport,
   onCameraMoveStart,
-  onLiveViewport,
 }: {
   places: Place[];
   dots: MapDot[];
@@ -426,12 +431,31 @@ function SearchMapCanvas({
   onFirstViewport?: (box: ViewportBox) => void;
   onUserViewport?: (box: ViewportBox, meta: ViewportMeta) => void;
   onCameraMoveStart?: () => void;
-  onLiveViewport?: (box: ViewportBox) => void;
 }) {
-  const located = places.filter(hasCoords);
+  const located = useMemo(() => places.filter(hasCoords), [places]);
   // A chosen pin wins over the phone (MESITA-5008): Distrito Tec, or any
   // saved location, is where the map opens. Current location is no pin.
   const opensAt = chosenLocation ?? userLocation;
+
+  // One array per pins/places change, so the labels draw when the pins did,
+  // not on every render of the map.
+  const labelItems = useMemo(
+    () =>
+      pins != null
+        ? pins.map((pin) => ({
+            id: pin.id,
+            lat: pin.lat,
+            lng: pin.lng,
+            title: pin.title,
+          }))
+        : located.map((place) => ({
+            id: place.id,
+            lat: place.lat,
+            lng: place.lng,
+            title: place.name,
+          })),
+    [pins, located],
+  );
 
   return (
     <Map
@@ -511,29 +535,11 @@ function SearchMapCanvas({
             />
           ))}
       {cameraIntent && <CameraDirector intent={cameraIntent} />}
-      <SearchMapPinLabels
-        focusedId={selectedId}
-        items={
-          pins != null
-            ? pins.map((pin) => ({
-                id: pin.id,
-                lat: pin.lat,
-                lng: pin.lng,
-                title: pin.title,
-              }))
-            : located.map((place) => ({
-                id: place.id,
-                lat: place.lat,
-                lng: place.lng,
-                title: place.name,
-              }))
-        }
-      />
+      <SearchMapPinLabels focusedId={selectedId} items={labelItems} />
       <ViewportReporter
         onFirst={onFirstViewport}
         onUser={onUserViewport}
         onMoveStart={onCameraMoveStart}
-        onLive={onLiveViewport}
       />
     </Map>
   );
@@ -543,12 +549,10 @@ function ViewportReporter({
   onFirst,
   onUser,
   onMoveStart,
-  onLive,
 }: {
   onFirst?: (box: ViewportBox) => void;
   onUser?: (box: ViewportBox, meta: ViewportMeta) => void;
   onMoveStart?: () => void;
-  onLive?: (box: ViewportBox) => void;
 }) {
   const map = useMap();
   const first = useRef(true);
@@ -570,17 +574,9 @@ function ViewportReporter({
       onMoveStart?.();
     });
     // Any camera change — drag, pinch, wheel, an animated pan — cancels a
-    // pending reload; the idle that ends it decides again. It also feeds
-    // the live readout, once a frame (MESITA-2512).
-    let frame: number | null = null;
+    // pending reload; the idle that ends it decides again.
     const moving = map.addListener("bounds_changed", () => {
       onMoveStart?.();
-      if (!onLive || frame !== null) return;
-      frame = requestAnimationFrame(() => {
-        frame = null;
-        const box = readViewportBox(map);
-        if (box) onLive(box);
-      });
     });
     const listener = map.addListener("idle", () => {
       const box = readViewportBox(map);
@@ -616,7 +612,6 @@ function ViewportReporter({
     window.addEventListener("pointerup", up, true);
     window.addEventListener("pointercancel", up, true);
     return () => {
-      if (frame !== null) cancelAnimationFrame(frame);
       drag.remove();
       moving.remove();
       listener.remove();
@@ -625,7 +620,7 @@ function ViewportReporter({
       window.removeEventListener("pointercancel", up, true);
       fingerOnMap = false;
     };
-  }, [map, onFirst, onUser, onMoveStart, onLive]);
+  }, [map, onFirst, onUser, onMoveStart]);
 
   return null;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { billRead, defaultMethod, methodFace, payHere, pickCard } from "@/lib/pay-wallet";
+import { type BrowserWallets, defaultMethod, methodFace, pickCard } from "@/lib/pay-wallet";
 import type { SavedCard } from "@/lib/api/cards";
 
 // MESITA-4526: the default way to pay decides which card or wallet checkout
@@ -10,47 +10,36 @@ describe("The default way to pay", () => {
   const a = card("pm_aaaa");
   const b = card("pm_bbbb");
   const old = card("pm_old0", 2025, 1);
+  const none: BrowserWallets = { apple: false, google: false };
+  const apple: BrowserWallets = { apple: true, google: false };
+  const google: BrowserWallets = { apple: false, google: true };
 
   it("a stored card, or nothing stored, is the first usable card", () => {
-    expect(defaultMethod("card", [a, b], false, null, now)).toEqual({ kind: "card", card: a });
-    expect(defaultMethod(null, [a, b], false, null, now)).toEqual({ kind: "card", card: a });
-    expect(defaultMethod("junk", [a], false, null, now)).toEqual({ kind: "card", card: a });
+    expect(defaultMethod("card", [a, b], none, null, now)).toEqual({ kind: "card", card: a });
+    expect(defaultMethod(null, [a, b], none, null, now)).toEqual({ kind: "card", card: a });
+    expect(defaultMethod("junk", [a], none, null, now)).toEqual({ kind: "card", card: a });
   });
 
   it("the remembered card wins while it is saved and usable; a removed one falls back", () => {
-    expect(defaultMethod("card", [a, b], false, "pm_bbbb", now)).toEqual({ kind: "card", card: b });
-    expect(defaultMethod("card", [a], false, "pm_bbbb", now)).toEqual({ kind: "card", card: a });
-    expect(defaultMethod("card", [old, a], false, "pm_old0", now)).toEqual({ kind: "card", card: a });
+    expect(defaultMethod("card", [a, b], none, "pm_bbbb", now)).toEqual({ kind: "card", card: b });
+    expect(defaultMethod("card", [a], none, "pm_bbbb", now)).toEqual({ kind: "card", card: a });
+    expect(defaultMethod("card", [old, a], none, "pm_old0", now)).toEqual({ kind: "card", card: a });
   });
 
   it("an expired card is never the default; no usable card is null", () => {
-    expect(defaultMethod("card", [old], false, null, now)).toBeNull();
-    expect(defaultMethod("card", [], false, null, now)).toBeNull();
-    expect(defaultMethod(null, [], false, null, now)).toBeNull();
+    expect(defaultMethod("card", [old], none, null, now)).toBeNull();
+    expect(defaultMethod("card", [], none, null, now)).toBeNull();
+    expect(defaultMethod(null, [], none, null, now)).toBeNull();
   });
 
   it("a stored wallet is the default only in a browser that has it", () => {
-    expect(defaultMethod("apple_pay", [a], true, null, now)).toEqual({ kind: "apple_pay" });
-    expect(defaultMethod("apple_pay", [a], false, null, now)).toEqual({ kind: "card", card: a });
-    expect(defaultMethod("google_pay", [], false, null, now)).toEqual({ kind: "google_pay" });
-    expect(defaultMethod("google_pay", [a], true, null, now)).toEqual({ kind: "card", card: a });
-    expect(defaultMethod("google_pay", [], true, null, now)).toBeNull();
-  });
-});
-
-describe("Pay while a bill may be open", () => {
-  it("only a clear read starts a checkout; an open bill is where every Pay lands", () => {
-    expect(payHere("clear")).toBe("checkout");
-    expect(payHere("open")).toBe("bill");
-  });
-
-  it("a failed visits read, a draft, or an unresolved local id does not start a second bill", () => {
-    expect(billRead({ visitsOk: false, missed: false, live: 0, draft: false })).toBe("unknown");
-    expect(payHere("unknown")).toBe("recheck");
-    expect(billRead({ visitsOk: true, missed: false, live: 0, draft: true })).toBe("open");
-    expect(payHere("open")).toBe("bill");
-    expect(billRead({ visitsOk: true, missed: true, live: 0, draft: false })).toBe("unknown");
-    expect(payHere("loading")).toBe("wait");
+    expect(defaultMethod("apple_pay", [a], apple, null, now)).toEqual({ kind: "apple_pay" });
+    expect(defaultMethod("apple_pay", [a], none, null, now)).toEqual({ kind: "card", card: a });
+    expect(defaultMethod("google_pay", [], google, null, now)).toEqual({ kind: "google_pay" });
+    expect(defaultMethod("google_pay", [a], apple, null, now)).toEqual({ kind: "card", card: a });
+    expect(defaultMethod("google_pay", [a], none, null, now)).toEqual({ kind: "card", card: a });
+    expect(defaultMethod("google_pay", [], apple, null, now)).toBeNull();
+    expect(defaultMethod("google_pay", [], none, null, now)).toBeNull();
   });
 });
 
@@ -60,10 +49,6 @@ describe("Method", () => {
     expect(methodFace(null)).toBe("retry");
     expect(methodFace([])).toBe("add");
     expect(methodFace([{ last4: "4242" }])).toBe("card");
-  });
-
-  it("a clear bill read starts a checkout", () => {
-    expect(payHere("clear")).toBe("checkout");
   });
 });
 

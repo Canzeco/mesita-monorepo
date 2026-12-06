@@ -15,17 +15,17 @@ const DOORS = [
   "business-place-payouts-get",
 ];
 
-const WRITES = [".insert(", ".update(", ".delete(", ".upsert(", ".rpc("];
-
 for (const door of DOORS) {
-  Deno.test(`${door} refuses editors before any write`, async () => {
+  Deno.test(`${door} refuses editors before it does anything after the access check`, async () => {
     const src = await Deno.readTextFile(new URL(`../../${door}/index.ts`, import.meta.url));
     const code = src.split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
+    const access = code.indexOf("await requirePlaceAccess(");
+    assert(access > 0, `${door} reads the caller's access`);
     const gate = code.indexOf("canManage(access.role)");
-    assert(gate > 0, `${door} calls canManage`);
-    for (const w of WRITES) {
-      const at = code.indexOf(w);
-      if (at >= 0) assert(gate < at, `${door}: canManage comes before ${w}`);
-    }
+    assert(gate > access, `${door} calls canManage after the access read`);
+    // MESITA-6171: the first await after the access read is the door's own
+    // work (a write, an rpc, a handler); canManage must come before it.
+    const next = code.indexOf("await ", access + "await requirePlaceAccess(".length);
+    assert(next < 0 || gate < next, `${door}: canManage comes before the first await after requirePlaceAccess`);
   });
 }

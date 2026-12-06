@@ -39,7 +39,7 @@ export function samePinSpot(a: LatLng | null, b: LatLng | null): boolean {
 export type LookupFailure = "transient" | "operator" | "terminal";
 
 const TRANSIENT = new Set(["google_unreachable", "google_over_query_limit", "google_unknown_error"]);
-const OPERATOR = new Set(["google_request_denied", "google_over_daily_limit", "sign_in_required"]);
+const OPERATOR = new Set(["google_request_denied", "google_over_daily_limit", "sign_in"]);
 
 export function classifyLookupFailure(code: string | null, status: number | null = null): LookupFailure {
   if (code && TRANSIENT.has(code)) return "transient";

@@ -2,13 +2,14 @@
 //
 // MESITA-3523: Remove on a saved card's sheet. Detaches the card from the
 // guest's platform customer. The card must be on the caller's own customer
-// (the id from the browser is checked with Stripe). A card already gone
-// answers ok: removing is idempotent.
+// (the id from the browser is checked with Stripe). Any such card may go:
+// nothing renews on a saved card (MESITA-5423), and Pro is paid by its own
+// Checkout. A card already gone answers ok: removing is idempotent.
 //
 // Body: { payment_method_id: string }
 // Response: { ok: true }
 //   400 (malformed id) · 401 sign_in · 404 not_found ·
-//   503 (Stripe not configured) · 502 remove_failed
+//   503 payments_unavailable (Stripe not configured) · 502 remove_failed
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
@@ -30,7 +31,7 @@ serveJson("consumer-card-remove", async (req) => {
   if (typeof pmId !== "string" || !PM_ID.test(pmId)) return json({ ok: false, error: "payment_method_id is not a card id" }, 400);
 
   const key = paymentsStripeKey();
-  if (!key) return json({ ok: false, error: "Cards are not available right now" }, 503);
+  if (!key) return json({ ok: false, code: "payments_unavailable", error: "Cards are not available right now" }, 503);
   const userId = user.id;
   const livemode = paymentsLivemode();
   const stripe = stripeClient(key);

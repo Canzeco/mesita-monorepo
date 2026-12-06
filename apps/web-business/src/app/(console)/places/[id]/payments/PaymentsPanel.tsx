@@ -2,8 +2,7 @@
 
 // Offers (MESITA-3296; the Place states of Main §10 since MESITA-3589).
 // FIXED RATES, ONE SWITCH EACH (MESITA-5134, Pato 2026-11-28): the numbers
-// are Mesita's, the same at every place (Welcome +50% at
-// MX$100, Small +10% at MX$100, Medium +15% at MX$1,000, Big +50% at
+// are Mesita's, the same at every place (Small +10% at MX$100, Medium +15% at MX$1,000, Big +50% at
 // MX$10,000); a place tunes none of them, it turns EACH offer on or off.
 // One page, four cards (MESITA-5440 split the setup box; MESITA-5460 moved
 // the credit half to its own page, Pato 2026-12-02: "separate offers and
@@ -14,9 +13,10 @@
 //                                            cards in the server's mode
 //   Credit shortcut    #credits-account    · room left and the agreement, one
 //                                            link to the Credit page
-//   Buy Credits        #prepaid-vouchers   · THE GREEN CARD, FOUR VOUCHERS
-//                                            (Cashback off in the MVP, MESITA-5145):
-//                                            Welcome, Small, Medium, Big
+//   Buy Credits        #prepaid-vouchers   · THE GREEN CARD, THREE VOUCHERS
+//                                            (Cashback off in the MVP, MESITA-5145;
+//                                            Welcome gone for the MVP, MESITA-6212):
+//                                            Small, Medium, Big
 //                                            (`voucher_*`), each a pack: what
 //                                            the guest pays, what the guest
 //                                            gets, the bonus as the row's
@@ -59,7 +59,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { TestBand } from "@mesita/place-profile";
 import type { Icon } from "@phosphor-icons/react";
-import { CheckCircleIcon, CircleIcon, CoinsIcon, ConfettiIcon, GaugeIcon, ReceiptIcon, TicketIcon } from "@phosphor-icons/react/dist/ssr";
+import { CheckCircleIcon, CircleIcon, CoinsIcon, GaugeIcon, ReceiptIcon, TicketIcon } from "@phosphor-icons/react/dist/ssr";
 import { Card } from "@/components/shell/Page";
 import { ACTION, BUY_CREDITS, BUY_CREDITS_TINT, PAY_BILL, QUIET, STRIPE_BAR, TEXT, VALUE, WAITING } from "./rows";
 import { openStripe, StripeRow } from "./StripeRow";
@@ -96,17 +96,16 @@ import { ReturnFocus, useModalKeys } from "@/lib/use-modal-keys";
 const FOOT = "border-border bg-muted/40 text-muted-foreground space-y-1 border-t px-5 py-3 text-xs sm:px-6";
 const SECTION = "flex flex-col overflow-hidden p-0 sm:p-0";
 
-// THE FOUR VOUCHERS (MESITA-5134), in this order. The voucher prices are the
+// THE THREE VOUCHERS (MESITA-5134; Welcome gone for the MVP, MESITA-6212), in this order. The voucher prices are the
 // server's catalog in the place's currency (MX$100 · 1,000 · 10,000; US$5 ·
 // 50 · 500); an older server without one falls back to BASE, the twin of
-// VOUCHER_PRICE_CENTS in _shared/wallet/money.ts (Welcome and Small ×1, Medium ×10,
+// VOUCHER_PRICE_CENTS in _shared/wallet/money.ts (Small ×1, Medium ×10,
 // Big ×100). Display only: the guest's buy is priced by the server.
 const BASE: Record<string, number> = { MXN: 100, USD: 5, CAD: 5 };
 type VoucherRowKey = keyof PlacePayments["catalog"];
 type OfferRow = { key: OfferKey; name: string; note: string; field: keyof OffersPackage; times: number; mark: Icon };
-// The marks are the Vouchers list's (VoucherBadge): confetti for Welcome, the ticket for a size.
+// The marks are the Vouchers list's (VoucherBadge): the ticket for a size.
 const OFFER_ROWS: OfferRow[] = [
-  { key: "voucher_welcome", name: "Welcome", note: "offers.noteWelcome", field: "welcome_bonus_bps", times: 1, mark: ConfettiIcon },
   { key: "voucher_200", name: "Small", note: "offers.noteMany", field: "small_bonus_bps", times: 1, mark: TicketIcon },
   { key: "voucher_1000", name: "Medium", note: "offers.noteMany", field: "medium_bonus_bps", times: 10, mark: TicketIcon },
   { key: "voucher_5000", name: "Big", note: "offers.noteOne", field: "big_bonus_bps", times: 100, mark: TicketIcon },
@@ -114,7 +113,7 @@ const OFFER_ROWS: OfferRow[] = [
 
 const pct = (bps: number) => `${bps / 100}%`;
 
-/** Every switch on this page: the four offers and Pay Bill (MESITA-5605). */
+/** Every switch on this page: the three offers and Pay Bill (MESITA-5605). */
 type SwitchKey = OfferKey | typeof PAY_BILL_KEY;
 
 /** The quiet grey pill (Cancel in the dialogs). */
@@ -313,7 +312,7 @@ export function PaymentsPanel({
         </Card>
       </div>
 
-      {/* BUY CREDITS (MESITA-5134; its look MESITA-5795): the four vouchers
+      {/* BUY CREDITS (MESITA-5134; its look MESITA-5795): the three vouchers
           in the Buy Credits green, each its fixed rate and price and its own
           switch. The anchor keeps its old name: Monitor's "Turn on in Offers"
           links here (CapabilityOff). */}

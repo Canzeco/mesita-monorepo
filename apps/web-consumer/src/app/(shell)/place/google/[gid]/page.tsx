@@ -1,4 +1,5 @@
 import { OpeningGooglePlace } from "@/components/consumer/OpeningGooglePlace";
+import { safeDecode } from "@/lib/safe-decode";
 
 // Hard twin of the opening slide-over (MESITA-2311): a reload or a pasted
 // link lands here full-page. The client still creates the profile and
@@ -15,7 +16,7 @@ export default async function OpeningGooglePlacePage({
   return (
     <div className="flex h-full min-h-0 flex-col">
       <OpeningGooglePlace
-        gid={decodeURIComponent(gid)}
+        gid={safeDecode(gid)}
         name={typeof name === "string" ? name : ""}
         variant="page"
       />

@@ -19,7 +19,6 @@ export {
 
 // Cloud secret is GMP_KEY; SUPA_GMP_KEY is the legacy name, kept as a fallback
 // for environments that haven't been renamed yet.
-const GOOGLE_PLACES_KEY_ENVS = ["GMP_KEY", "SUPA_GMP_KEY"] as const;
 
 /**
  * The Google Places key from GMP_KEY (SUPA_GMP_KEY fallback), trimmed, or
@@ -52,11 +51,7 @@ export function stripPlacesPrefix(id: string): string {
 export function readGooglePlacesKey():
   | { ok: true; key: string }
   | { ok: false; response: Response } {
-  let key: string | undefined;
-  for (const env of GOOGLE_PLACES_KEY_ENVS) {
-    key = Deno.env.get(env);
-    if (key) break;
-  }
+  const key = googlePlacesKeyOrNull();
   if (!key) {
     return {
       ok: false,

@@ -70,7 +70,6 @@
       "stays": "{{left}} + {{bonus}} de bônus ficam em {{place}} para sua próxima visita",
       "bought": "✓ Credits comprados · {{amount}} aplicado a esta conta",
       "placeCap": "Este lugar atingiu o limite de crédito.",
-      "welcomeFirst": "Compre o Welcome primeiro.",
       "priceChangedTo": "O preço mudou: {{price}}.",
       "priceChanged": "O preço mudou.",
       "declined": "Seu cartão foi recusado. Pague esta conta com cartão.",
@@ -163,11 +162,6 @@
       "openFailed": "Não foi possível abrir este pagamento"
     },
     "checkConnection": "Verifique sua conexão e tente novamente.",
-    "tile": {
-      "prepay": "Prepay para ganhar bônus",
-      "pay": "Dinheiro, cartão ou Credits",
-      "seeBill": "Ver sua conta"
-    },
     "pending": {
       "review": "Conta para revisar",
       "atPlace": "Pague no lugar",
@@ -197,17 +191,12 @@
       "askSupportShort": "Peça ao suporte do Mesita para usá-lo"
     },
     "buyRefusal": {
-      "sign_in": "Entre para comprar um voucher.",
       "no_account": "Este lugar ainda não aceita pagamentos.",
       "currency_mismatch": "Este lugar ainda não pode vender vouchers na sua moeda.",
       "paused": "A venda de vouchers está pausada por um momento. Tente mais tarde.",
       "not_available": "Este lugar não vende esse voucher.",
-      "not_yet": "Este voucher ainda não está à venda.",
-      "needs_card_payments": "Este voucher chega com os pagamentos com cartão.",
       "welcome_used": "Você já teve seu voucher Welcome aqui.",
-      "welcome_first": "O seu primeiro aqui é o voucher Welcome.",
       "price_changed": "Os preços aqui mudaram. Confira os novos valores.",
-      "needs_visit": "Um por visita. Pague uma conta aqui com cartão para comprar outro.",
       "voucher_retired": "Este voucher não é mais vendido.",
       "below_minimum": "Este valor está abaixo do mínimo do cartão.",
       "place_cap": "Este lugar não pode receber mais crédito por enquanto. Tente mais tarde.",
@@ -268,7 +257,6 @@
       "bankDeclined": "Seu banco não aprovou o pagamento."
     },
     "wallet": {
-      "cardsFailed": "Não foi possível carregar seus cartões salvos",
       "creditsFailed": "Não foi possível carregar seus créditos",
       "creditFailed": "Não foi possível carregar seu crédito",
       "walletFailed": "Não foi possível carregar sua Wallet",
@@ -333,6 +321,7 @@
     "cardRefusal": {
       "sign_in": "Entre para salvar um cartão.",
       "too_many": "Você pode salvar até {{max}} cartões. Remova um para adicionar outro.",
+      "cards_failed": "Não foi possível carregar seus cartões. Tente de novo.",
       "not_found": "Esse cartão já não está aqui.",
       "setup_failed": "Não foi possível abrir o formulário do cartão. Tente de novo.",
       "payments_unavailable": "Os cartões não estão disponíveis agora.",
@@ -350,19 +339,6 @@
       "giftLine": "Um amigo envia créditos para um lugar."
     },
     "confirmingPayment": "Confirmando seu pagamento…"
-  },
-  "welcome": {
-    "unlocks": "Complete estes três para desbloquear o voucher Welcome em todos os lugares.",
-    "phone": "Verifique seu telefone",
-    "instagram": "Adicione seu Instagram",
-    "photo": "Adicione uma foto de perfil",
-    "done": "Pronto",
-    "todo": "Pendente",
-    "left": "{{count}} para concluir",
-    "complete": "completo",
-    "errorTitle": "Não foi possível carregar sua lista",
-    "errorLine": "Verifique sua conexão e tente novamente.",
-    "retry": "Tentar novamente"
   },
   "settings": {
     "language": "Idioma",
@@ -778,7 +754,7 @@
     "areaFailed": "Não foi possível carregar os lugares desta área.",
     "notInSnapshot": "Não foi possível abrir este lugar. Tente de novo em instantes.",
     "locationFailed": "Não foi possível abrir esse local agora.",
-    "liveMapSoon": "Mapa ao vivo em breve",
+    "liveMapSoon": "O mapa não está disponível agora",
     "askAiSoon": "Estamos adicionando o Ask AI na próxima versão do Mesita.",
     "results": {
       "signInTitle": "Entre para buscar por nome",
@@ -941,7 +917,6 @@
       "started": "Iniciada",
       "cashback": "{{amount}} de cashback",
       "backToCard": "De volta ao seu cartão",
-      "paidCash": "Pago em dinheiro",
       "pending": "pendente",
       "bonusAmount": "{{amount}} de bônus",
       "bonusWhen": "Bônus {{when}}",
@@ -1149,7 +1124,6 @@
   },
   "me": {
     "hub": {
-      "welcome": "Três para concluir",
       "profile": "Nome e foto",
       "saved": "Lugares que você curtiu",
       "phone": "Adicione e verifique",
@@ -1239,10 +1213,7 @@
     "phone": {
       "line": "Opcional. Só você e a Mesita veem.",
       "notSet": "Não adicionado",
-      "saveFailed": "Não conseguimos salvar seu telefone.",
-      "enterCode": "Digite o código de {{digits}} dígitos que enviamos por SMS.",
-      "texted": "Enviamos um código de {{digits}} dígitos para <phone>{{phone}}</phone>.",
-      "willText": "Vamos enviar um código de {{digits}} dígitos para <phone>{{phone}}</phone>."
+      "saveFailed": "Não conseguimos salvar seu telefone."
     },
     "settings": {
       "integrationsSub": "Calendário",

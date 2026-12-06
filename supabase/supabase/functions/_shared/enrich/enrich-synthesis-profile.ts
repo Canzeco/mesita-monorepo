@@ -4,12 +4,6 @@ export type ProfileResult = {
   /** Mesita Zone (MESITA-2937): filtered by the caller through pickZone. */
   zone?: string | null;
   city?: string | null;
-  /**
-   * The LLM's English blurb. A classifier INPUT the contents stage reads off
-   * `parsed` — NOT applied by applyProfileToUpdate, because it is no longer a
-   * place_profiles column (MESITA-2144).
-   */
-  editorial_summary?: string | null;
   /** Canonical Presentation — always English (Mesita core language). */
   description?: string | null;
   /**

@@ -5,10 +5,12 @@
 //
 // Body: { place_id: uuid }
 // Response: { ok: true }
+// Errors: 400 bad body · 404 place gone or not listed (MESITA-6159)
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
+import { readPlaceListed } from "../_shared/places/place-listed-read.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 
 serveJson("consumer-place-share-track", async (req) => {
@@ -20,6 +22,13 @@ serveJson("consumer-place-share-track", async (req) => {
   if (!bodyRes.ok) return bodyRes.response;
   const placeId = bodyRes.body.place_id;
   if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
+
+  const listed = await readPlaceListed(admin, placeId);
+  if (!listed.ok) {
+    console.error("[consumer-place-share-track]", listed.error);
+    return json({ ok: false, error: "unavailable" }, 500);
+  }
+  if (!listed.listed) return json({ ok: false, error: "place not found" }, 404);
 
   if (testGuest) return json({ ok: true }); // counts nowhere (MESITA-4931)
   const { error } = await admin.from("place_shares").upsert(

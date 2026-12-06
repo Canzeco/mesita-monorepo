@@ -22,7 +22,7 @@
 // Deploy: supabase functions deploy agent-place-reservation-change
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { readJsonOr, serveJson } from "../_shared/core/http.ts";
+import { readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAgentRequest } from "../_shared/core/request.ts";
 import { type ChangeBody, proposeChangeForPlaceLine } from "../_shared/reservations/place-lane.ts";
 
@@ -31,7 +31,9 @@ serveJson("agent-place-reservation-change", async (req) => {
   if (ctx instanceof Response) return ctx;
   const { admin } = ctx;
 
-  const body = await readJsonOr<ChangeBody>(req, {});
+  const bodyRes = await readJson<ChangeBody>(req);
+  if (!bodyRes.ok) return bodyRes.response;
+  const body = bodyRes.body;
 
   return await proposeChangeForPlaceLine(admin, body);
 });

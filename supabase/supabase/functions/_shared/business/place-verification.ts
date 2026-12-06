@@ -3,11 +3,13 @@
 // super-admin approves or rejects in the Business app's Internal page.
 // (`phone_match` rows from before stay valid until they expire.)
 //
-// MESITA-3093's code channel (Twilio Verify to the listing phone, `phone_code`)
-// writes the same rows when it ships; until then it does not exist.
+// Three channels write place_members: the call to the listing phone
+// (`phone_code`, the default: business-place-code-check), this review, and the
+// owner's invite (`invite`).
 //
 // The one writer of place_verification_requests (MESITA-5448); approval
-// closes a request inside the place_verification_approve RPC.
+// closes a request inside the place_verification_approve RPC; a staff reject
+// is place_verification_decide's (MESITA-6170).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { phoneDigits } from "../core/phone.ts";
@@ -68,17 +70,44 @@ export function whatsAppUrl(contact: string | null | undefined): string | null {
   return digits.length >= 8 && digits.length <= 15 ? `https://wa.me/${digits}` : null;
 }
 
-/** Each pending request with its place's name (null when the place cannot be
- *  read) and its wa.me link. */
-export async function withPlaceNames(admin: SupabaseClient, pending: PendingRequestView[], source: string): Promise<PendingVerification[]> {
+/** Each pending request with its place's name, its wa.me link, and whether the
+ *  place already has a live owner (an approval then makes the guest an editor,
+ *  MESITA-6170); a failed read is returned as the error, never shown as
+ *  nameless places. */
+export async function withPlaceNames(
+  admin: SupabaseClient,
+  pending: PendingRequestView[],
+  source: string,
+): Promise<{ pending: PendingVerification[] } | { error: string }> {
   const placeIds = [...new Set(pending.map((p) => p.place_id))];
   const names = new Map<string, string | null>();
+  const owned = new Set<string>();
   if (placeIds.length > 0) {
-    const { data, error } = await readPlaces(admin, "id, name").in("id", placeIds);
-    if (error) console.error(`[${source}] place names:`, error.message);
-    for (const r of (data ?? []) as Array<{ id: string; name: string | null }>) names.set(r.id, r.name);
+    const [places, owners] = await Promise.all([
+      readPlaces(admin, "id, name").in("id", placeIds),
+      admin.from("place_members").select("place_id, expires_at").in("place_id", placeIds).eq("role", "owner").is("revoked_at", null),
+    ]);
+    if (places.error) {
+      console.error(`[${source}] place names:`, places.error.message);
+      return { error: `place_names: ${places.error.message}` };
+    }
+    for (const r of (places.data ?? []) as Array<{ id: string; name: string | null }>) names.set(r.id, r.name);
+    if (owners.error) {
+      console.error(`[${source}] place owners:`, owners.error.message);
+      return { error: `place_owners: ${owners.error.message}` };
+    }
+    for (const r of (owners.data ?? []) as Array<{ place_id: string; expires_at: string }>) {
+      if (isLiveManager({ revoked_at: null, expires_at: r.expires_at })) owned.add(r.place_id);
+    }
   }
-  return pending.map((p) => ({ ...p, place_name: names.get(p.place_id) ?? null, whatsapp_url: whatsAppUrl(p.contact) }));
+  return {
+    pending: pending.map((p) => ({
+      ...p,
+      place_name: names.get(p.place_id) ?? null,
+      whatsapp_url: whatsAppUrl(p.contact),
+      place_has_owner: owned.has(p.place_id),
+    })),
+  };
 }
 
 /** How many pending requests one read of the queue returns. */
@@ -103,7 +132,9 @@ export async function listPendingVerifications(
   const rows = (data ?? []) as Parameters<typeof shapeOwners>[2];
   const more = rows.length > PENDING_CAP;
   const { pending } = await shapeOwners(admin, [], rows.slice(0, PENDING_CAP));
-  return { pending: await withPlaceNames(admin, pending, source), more };
+  const named = await withPlaceNames(admin, pending, source);
+  if ("error" in named) return named;
+  return { pending: named.pending, more };
 }
 
 /** admin-verifications-list (MESITA-5674): the queue for the admin console,
@@ -116,7 +147,9 @@ export async function handleAdminVerificationsList(req: Request): Promise<Respon
   return json({ ok: true, pending: result.pending, more: result.more });
 }
 
-/** How long a verification lasts before the guest proves it again. */
+/** The `p_days` the approve RPC range-checks (1 to 730) and ignores: since
+ *  MESITA-3179 a row is written with expires_at 'infinity', so ownership never
+ *  expires and only revoked_at ends it. */
 export const VERIFICATION_DAYS = 365;
 
 /** The listing phone as a guest may see it before proving anything:
@@ -149,25 +182,6 @@ export function boundedText(v: unknown, max: number): string | null | undefined 
   return t.length > max ? undefined : t;
 }
 
-/** The pending request row (business-verification-request); 23505 when one is already pending. */
-export function insertVerificationRequest(
-  admin: SupabaseClient,
-  row: { place_id: string; consumer_id: string; name: string; role: string; contact: string; note: string | null },
-) {
-  return admin.from("place_verification_requests").insert(row);
-}
-
-/** Rejects a request still pending (business-verification-decide); null data when already decided. */
-export async function rejectVerificationRequest(admin: SupabaseClient, requestId: string, reviewerEmail: string | null, note: string | null) {
-  return await admin
-    .from("place_verification_requests")
-    .update({ status: "rejected", decided_at: new Date().toISOString(), reviewer_email: reviewerEmail, decision_note: note })
-    .eq("id", requestId)
-    .eq("status", "pending")
-    .select("id")
-    .maybeSingle();
-}
-
 const REQUESTS_PER_DAY = 3;
 
 /** "This is my place" for a signed-in guest with an account
@@ -195,13 +209,14 @@ export async function requestVerification(
     return json({ ok: false, error: String(err) }, 500);
   }
 
-  const { data: pending } = await admin
+  const { data: pending, error: pendingErr } = await admin
     .from("place_verification_requests")
     .select("id")
     .eq("place_id", placeId)
     .eq("consumer_id", userId)
     .eq("status", "pending")
     .maybeSingle();
+  if (pendingErr) return json({ ok: false, error: pendingErr.message }, 500);
   if (pending) return json({ ok: true, outcome: "already_pending" });
 
   const name = boundedText(body.name, 80);
@@ -223,22 +238,24 @@ export async function requestVerification(
     }, 400);
   }
 
-  const since = new Date(Date.now() - 86_400_000).toISOString();
-  const { count, error: countErr } = await admin
-    .from("place_verification_requests")
-    .select("id", { count: "exact", head: true })
-    .eq("consumer_id", userId)
-    .gte("created_at", since);
-  if (countErr) return json({ ok: false, error: countErr.message }, 500);
-  if ((count ?? 0) >= REQUESTS_PER_DAY) {
+  // The count and the insert run in one RPC under a lock on the guest, so
+  // parallel requests cannot all pass the count (MESITA-6168).
+  const { data, error } = await admin.rpc("place_verification_request_create", {
+    p_place_id: placeId,
+    p_consumer_id: userId,
+    p_name: name,
+    p_role: role,
+    p_contact: whatsapp,
+    p_note: note,
+    p_max: REQUESTS_PER_DAY,
+  });
+  if (error) return json({ ok: false, error: error.message }, 500);
+  const made = data as { ok?: boolean; code?: string; outcome?: string } | null;
+  if (made?.code === "too_many_requests") {
     return json({ ok: false, code: "too_many_requests", error: "You can send three requests a day. Try again tomorrow." }, 429);
   }
-
-  const { error } = await insertVerificationRequest(admin, { place_id: placeId, consumer_id: userId, name, role, contact: whatsapp, note });
-  if (error) {
-    if (error.code === "23505") return json({ ok: true, outcome: "already_pending" });
-    return json({ ok: false, error: error.message }, 500);
-  }
+  if (made?.ok !== true) return json({ ok: false, error: "The request could not be saved" }, 500);
+  if (made.outcome === "already_pending") return json({ ok: true, outcome: "already_pending" });
   console.log(JSON.stringify({ fn: "business-verification-request", place_id: placeId, outcome: "pending" }));
   return json({ ok: true, outcome: "pending" });
 }

@@ -20,6 +20,7 @@
 // toggles) are deliberately NOT cleared: those belong to the browser/device, not
 // to the account, so they should persist across sign-ins.
 
+import { clearHomeSeenLocal } from "./catalog-modes";
 import { clearNotificationsSeenLocal } from "./notifications-seen";
 import { clearSavedLocationsLocal } from "./saved-locations";
 import { clearSavedPlacesLocal } from "./saved-places";
@@ -61,6 +62,8 @@ export function reconcileConsumerLocalOwner(consumerId: string | null): void {
   clearSavedPlacesLocal();
   clearSavedLocationsLocal();
   clearNotificationsSeenLocal();
+  // MESITA-6079: what the last guest was shown must not order the next feed.
+  clearHomeSeenLocal();
   // MESITA-5060: the share code names its guest; the next one gets their own.
   forgetShareCode();
 
