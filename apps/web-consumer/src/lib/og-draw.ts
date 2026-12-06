@@ -7,22 +7,30 @@ import sharp from "sharp";
 const DAY = 60 * 60 * 24;
 
 // Google serves TTF to a client that names no browser, which is what Satori
-// reads (never woff2). Kept for the instance.
+// reads (never woff2). A font that downloaded is kept for the instance; a
+// failed download is dropped so the next card retries (MESITA-6087).
 const fonts = new Map<string, Promise<ArrayBuffer | null>>();
 export function loadGoogleFont(query: string): Promise<ArrayBuffer | null> {
   let font = fonts.get(query);
   if (!font) {
     font = (async (): Promise<ArrayBuffer | null> => {
       try {
-        const css = await fetch(`https://fonts.googleapis.com/css2?${query}&display=swap`).then((r) => r.text());
+        const cssRes = await fetch(`https://fonts.googleapis.com/css2?${query}&display=swap`);
+        if (!cssRes.ok) return null;
+        const css = await cssRes.text();
         const src = css.match(/src: url\((.+?)\) format\('(?:truetype|opentype)'\)/)?.[1];
         if (!src) return null;
-        return await fetch(src).then((r) => r.arrayBuffer());
+        const fontRes = await fetch(src);
+        if (!fontRes.ok) return null;
+        return await fontRes.arrayBuffer();
       } catch {
         return null;
       }
     })();
     fonts.set(query, font);
+    void font.then((buf) => {
+      if (!buf && fonts.get(query) === font) fonts.delete(query);
+    });
   }
   return font;
 }
