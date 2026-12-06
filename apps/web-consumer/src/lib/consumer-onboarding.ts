@@ -90,7 +90,7 @@ export function birthYearOf(
   return Number.isInteger(y) && y > 1900 ? y : null;
 }
 
-/** The years the picker offers, newest allowed first, 100 years back. */
+/** The years the picker offers, newest allowed first, 87 years (back to age MIN_SIGNUP_AGE + 86). */
 export function birthYearOptions(now: Date = new Date()): number[] {
   const newest = now.getFullYear() - MIN_SIGNUP_AGE;
   return Array.from({ length: 87 }, (_, i) => newest - i);
@@ -166,7 +166,7 @@ export const ONBOARD_FIELDS: readonly OnboardField[] = [
 export function consumerNeedsLastName(
   profile: OnboardableProfile | null | undefined,
 ): boolean {
-  return !profile?.last_name;
+  return !profile?.last_name?.trim();
 }
 
 /** The EF code consumer-reservation-create returns when the gate bites. */
