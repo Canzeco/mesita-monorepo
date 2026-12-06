@@ -118,7 +118,11 @@ export function useCardSaveShare(
       if (!pending) return;
       const { place, rank } = pending;
       setPending(null);
-      if (isGoogleOnlyPlace(place)) void saveGoogle(place, true, rank);
+      // A remove never get-or-creates: a Google-only card reads Saved only
+      // through a known created id (isSaved), so unsave that row directly.
+      const gid = isGoogleOnlyPlace(place) ? googlePlaceIdOf(place) : null;
+      const madeId = gid ? createdIds[gid] : undefined;
+      if (madeId) toggleSaved({ ...place, id: madeId }, true, rank);
       else toggleSaved(place, true, rank);
     },
     cancelRemove: () => setPending(null),
