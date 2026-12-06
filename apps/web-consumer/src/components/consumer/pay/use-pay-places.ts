@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { apiListPayPlacesBatched, apiListPayPlacesPage, apiPayPlaceCheckout, PAY_BATCH_DEFAULT, type PayDoor, type PayPlace } from "@/lib/api/wallet";
+import { apiListPayPlacesBatched, apiListPayPlacesPage, apiListVouchers, apiPayPlaceCheckout, PAY_BATCH_DEFAULT, type PayDoor, type PayPlace } from "@/lib/api/wallet";
 import { useBalanceLive } from "@/lib/realtime/use-balance-live";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 
@@ -180,6 +180,61 @@ function readCheckout(getSupabase: () => Parameters<typeof apiPayPlaceCheckout>[
     .finally(() => checkoutReads.delete(placeId));
   checkoutReads.set(placeId, read);
   return read;
+}
+
+/** A SEARCH HIT'S OFFERS (MESITA-6053): a Mesita place found by name on Buy
+ *  Credits is not in the loaded list either, so what it sells is read alone
+ *  (consumer-vouchers-list, the place's Offers read) before the hit offers
+ *  Buy Credits. `sell` and `vouchers_on_sale` come back as the list's
+ *  PayPlace carries them. Kept per place like the checkout answer; a failed
+ *  read is forgotten so a retry asks again. */
+const offerAnswers = new Map<string, PlaceOffersRead>();
+const offerReads = new Map<string, Promise<PlaceOffersRead>>();
+
+export type PlaceOffersRead = { sell: string[]; vouchers_on_sale: boolean | undefined };
+
+function readOffers(getSupabase: () => Parameters<typeof apiListVouchers>[0], placeId: string): Promise<PlaceOffersRead> {
+  const inFlight = offerReads.get(placeId);
+  if (inFlight) return inFlight;
+  const read = apiListVouchers(getSupabase(), placeId)
+    .then(({ money }) => {
+      const answer: PlaceOffersRead = { sell: money?.sell ?? [], vouchers_on_sale: money?.vouchers_on_sale };
+      offerAnswers.set(placeId, answer);
+      return answer;
+    })
+    .finally(() => offerReads.delete(placeId));
+  offerReads.set(placeId, read);
+  return read;
+}
+
+/** What a search hit sells: null while it loads and after a failed read.
+ *  Nothing is read while `placeId` is null. */
+export function usePlaceOffers(placeId: string | null): { offers: PlaceOffersRead | null; failed: boolean } {
+  const getSupabase = useLazyBrowserSupabase();
+  const [answer, setAnswer] = useState<{ id: string; offers: PlaceOffersRead | null; failed: boolean } | null>(null);
+  const kept = placeId ? offerAnswers.get(placeId) : undefined;
+
+  useEffect(() => {
+    if (!placeId || offerAnswers.has(placeId)) return;
+    let cancelled = false;
+    void readOffers(getSupabase, placeId)
+      .then((offers) => {
+        if (!cancelled) setAnswer({ id: placeId, offers, failed: false });
+      })
+      .catch(() => {
+        if (!cancelled) setAnswer({ id: placeId, offers: null, failed: true });
+      });
+    return () => {
+      cancelled = true;
+    };
+    // getSupabase is a new function each render (useLazyBrowserSupabase).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [placeId]);
+
+  if (!placeId) return { offers: null, failed: false };
+  if (kept !== undefined) return { offers: kept, failed: false };
+  const mine = answer?.id === placeId ? answer : null;
+  return { offers: mine?.offers ?? null, failed: mine?.failed === true };
 }
 
 /** A SEARCH HIT'S CHECKOUT (Pato, 2026-12-04, MESITA-5782): a Mesita place
