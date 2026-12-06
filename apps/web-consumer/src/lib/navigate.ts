@@ -248,22 +248,6 @@ export function forgetTrail(): void {
   }
 }
 
-/** The pathname of the history entry under this one, when the browser
- *  exposes the Navigation API. Null when it does not, or this is the first entry. */
-export function previousEntryPath(): string | null {
-  const nav = navigation();
-  const index = nav?.currentEntry?.index;
-  const entries = nav?.entries?.();
-  if (index == null || !entries || index < 1) return null;
-  const url = entries[index - 1]?.url;
-  if (!url) return null;
-  try {
-    return new URL(url, window.location.origin).pathname;
-  } catch {
-    return null;
-  }
-}
-
 /** Is there a screen of ours under this one? */
 export function hasInAppBack(): boolean {
   const at = entryIndex();
