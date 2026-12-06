@@ -23,6 +23,7 @@ import {
   type Io,
   parseAccepted,
   parseWelcomeGiftRows,
+  publicView,
   render,
   type Report,
   runtimeImports,
@@ -745,6 +746,32 @@ Deno.test("bundleOf follows imports across folders, once each, and stops at a mi
   assertEquals(reads.length, 4);
 });
 
+// ── The public view (MESITA-5982) ───────────────────────────────────────────
+
+Deno.test("the public view keeps the codes and verdicts and takes out every live business number", () => {
+  const report: Report = {
+    head: "abc1234",
+    rows: [
+      { status: "fail", code: "PA-OFFER-DRIFT:landing", detail: "the live package and the landing disagree (welcome 25 vs 30)" },
+      { status: "fail", code: "PA-ACCEPTED-EXPIRED:PA-OFFER-DRIFT:landing", detail: "accepted to 2026-01-01: the 25 promo" },
+      { status: "fail", code: "PA-RED-MAIN:web.yml", detail: "red on main" },
+    ],
+    notes: ["welcome-gift: 3 Welcome purchase(s) in the last 30 days had their credit gifted onward", "workflows: a note"],
+    checks: [{ check: "offer-numbers", findings: [], notes: [] }],
+    failed: 3,
+  };
+  const { report: shown, withheld } = publicView(report);
+  const out = render(shown, NOW);
+  for (const secret of ["welcome 25", "the 25 promo", "3 Welcome purchase"]) assert(!out.includes(secret), `${secret} leaked:\n${out}`);
+  assertStringIncludes(out, "PA-OFFER-DRIFT:landing");
+  assertStringIncludes(out, "PA-ACCEPTED-EXPIRED:PA-OFFER-DRIFT:landing");
+  assertStringIncludes(out, "red on main");
+  assertStringIncludes(out, "workflows: a note");
+  assertEquals(shown.failed, 3);
+  assertEquals(withheld.length, 3);
+  assertStringIncludes(withheld.join("\n"), "welcome 25 vs 30");
+});
+
 // ── The workflow ────────────────────────────────────────────────────────────
 
 Deno.test("the workflow runs weekly and on dispatch, on main only, with its permissions spelled out", async () => {
@@ -753,7 +780,7 @@ Deno.test("the workflow runs weekly and on dispatch, on main only, with its perm
     permissions: Record<string, string>;
     jobs: Record<string, { if?: string; steps: { run?: string; env?: Record<string, string> }[] }>;
   };
-  assertEquals(doc.on.schedule, [{ cron: "0 15 * * 1" }]);
+  assertEquals(doc.on.schedule, [{ cron: "37 15 * * 1" }]);
   assert("workflow_dispatch" in doc.on);
   assertEquals(doc.permissions, { contents: "read", actions: "read", checks: "read", "pull-requests": "read" });
   const [job] = Object.values(doc.jobs);
@@ -761,11 +788,13 @@ Deno.test("the workflow runs weekly and on dispatch, on main only, with its perm
   const audit = job.steps.find((s) => s.run?.includes("deno task pipeline-audit"));
   assert(audit, "no step runs deno task pipeline-audit");
   assertStringIncludes(audit.run!, "set -o pipefail");
-  assertEquals(Object.keys(audit.env ?? {}).sort(), ["GH_TOKEN", "SUPABASE_ACCESS_TOKEN", "VERCEL_TOKEN"]);
+  assertEquals(Object.keys(audit.env ?? {}).sort(), ["GH_TOKEN", "LINEAR_API_KEY", "SUPABASE_ACCESS_TOKEN", "VERCEL_TOKEN"]);
   assertEquals(audit.env?.VERCEL_TOKEN, "${{ secrets.VERCEL_TOKEN }}");
+  // The repo is public: the CI run keeps the live business numbers out of its log (MESITA-5982).
+  assertStringIncludes(audit.run!, "deno task pipeline-audit --public");
   const tasks = JSON.parse(await Deno.readTextFile(join(repoRoot, "deno.json"))).tasks;
   assertStringIncludes(tasks["pipeline-audit"], "scripts/pipeline-audit.ts");
-  assertStringIncludes(tasks["pipeline-audit"], "--allow-env=VERCEL_TOKEN --allow-net=api.vercel.com");
+  assertStringIncludes(tasks["pipeline-audit"], "--allow-env=VERCEL_TOKEN,LINEAR_API_KEY --allow-net=api.vercel.com,api.linear.app");
   assertStringIncludes(tasks["test:rules"], "scripts/pipeline-audit.test.ts");
 });
 

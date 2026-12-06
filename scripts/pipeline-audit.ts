@@ -2,6 +2,9 @@
 //
 //   deno task pipeline-audit                     audit origin/main; a markdown report on stdout
 //   deno task pipeline-audit --ef-deploy <sha>   did every function <sha> changed redeploy after it?
+//   deno task pipeline-audit --public            the CI run: the repo is public, so the offer-numbers
+//                                                and welcome-gift details leave the report and go to
+//                                                one Low Linear issue (LINEAR_API_KEY), never the log
 //
 // Every PR already runs the static gates: scripts/sync-rules.test.ts pins the one gating pattern,
 // that each name in .github/required-checks.json is exactly one job, and that every PR job is
@@ -38,6 +41,7 @@ import { dirname, fromFileUrl, join } from "@std/path";
 import { GOOGLE_TYPE_SUPER } from "../supabase/supabase/functions/_shared/integrations/google/google-type-super.ts";
 import { familiesForGoogleType } from "../supabase/supabase/functions/_shared/discovery/sourcing.ts";
 import { OFFER_NUMBERS } from "../apps/web-landing/src/lib/offer-numbers.ts";
+import { linearIssue } from "./deploy-watch.ts";
 
 const repoRoot = dirname(dirname(fromFileUrl(import.meta.url)));
 
@@ -845,6 +849,35 @@ export async function audit(io: Io, rawAccepted: unknown): Promise<Report> {
   return { head, rows, notes: checks.flatMap((c) => c.notes.map((n) => `${c.check}: ${n}`)), checks, failed: rows.filter((r) => r.status !== "accepted").length };
 }
 
+// ── The public view ─────────────────────────────────────────────────────────
+
+/** The checks whose details are live business numbers (the package's values, Welcome gift
+ *  counts). The repo is public, and so are its job summaries and logs: there the sweep
+ *  prints only their codes and verdicts, and the details go to Linear. */
+export const PRIVATE_CHECKS: ReadonlySet<CheckId> = new Set<CheckId>(["offer-numbers", "welcome-gift"]);
+export const WITHHELD = "withheld from the public log (live business numbers)";
+
+/** A row a private check owns, or an accepted-file row about one (PA-ACCEPTED-*:PA-OFFER-DRIFT:…). */
+function isPrivateCode(code: string): boolean {
+  return code.split(":").some((part) => PRIVATE_CHECKS.has(CHECK_OF[part]));
+}
+
+/** The report with every private detail and note replaced, and the lines it took out. Pure. */
+export function publicView(report: Report): { report: Report; withheld: string[] } {
+  const withheld: string[] = [];
+  const rows = report.rows.map((r) => {
+    if (!isPrivateCode(r.code)) return r;
+    withheld.push(`${r.status} \`${r.code}\`: ${r.detail}`);
+    return { ...r, detail: WITHHELD };
+  });
+  const notes = report.notes.filter((n) => {
+    const own = [...PRIVATE_CHECKS].some((c) => n.startsWith(`${c}: `));
+    if (own) withheld.push(n);
+    return !own;
+  });
+  return { report: { ...report, rows, notes }, withheld };
+}
+
 const cell = (s: string) => s.replaceAll("|", "\\|").replaceAll("\n", " ");
 
 export function render(report: Report, now: Date, extraNotes: string[] = []): string {
@@ -870,7 +903,23 @@ export function render(report: Report, now: Date, extraNotes: string[] = []): st
 
 // ── CLI ─────────────────────────────────────────────────────────────────────
 
-export const USAGE = "usage: deno task pipeline-audit [--ef-deploy <sha>]";
+export const USAGE = "usage: deno task pipeline-audit [--public] [--ef-deploy <sha>]";
+
+/** Files the withheld lines as one Low Linear issue; the line the public log prints instead. */
+async function fileWithheld(withheld: string[], head: string, now: Date): Promise<string> {
+  const n = `${withheld.length} private line(s) withheld from this public log`;
+  const key = Deno.env.get("LINEAR_API_KEY");
+  if (!key) return `${n}; LINEAR_API_KEY is not set, so read them with \`deno task pipeline-audit\` locally`;
+  const title = `Pipeline audit ${now.toISOString().slice(0, 10)}: the private numbers`;
+  const body = [`The weekly pipeline audit of ${MAIN} ${head} (scripts/pipeline-audit.ts). These lines stay out of the public job summary.`, "", ...withheld.map((l) => `- ${l}`)].join("\n");
+  let id: string | null = null;
+  try {
+    id = await linearIssue(key, title, body, 4);
+  } catch {
+    id = null;
+  }
+  return id ? `${n}; filed to Linear as ${id}` : `${n}; filing them to Linear failed, so read them with \`deno task pipeline-audit\` locally`;
+}
 
 async function exec(cmd: string, args: string[], cwd: string): Promise<Exec> {
   try {
@@ -910,7 +959,9 @@ function liveIo(): Io {
   };
 }
 
-async function main(args: string[]): Promise<number> {
+async function main(argv: string[]): Promise<number> {
+  const isPublic = argv[0] === "--public";
+  const args = isPublic ? argv.slice(1) : argv;
   const io = liveIo();
   const fetched = await io.git(["fetch", "--quiet", "origin", "main"]);
   const notes = fetched.code === 0 ? [] : [`git fetch origin main failed (${firstLine(fetched.stderr)}); audited the local ${MAIN}`];
@@ -930,7 +981,13 @@ async function main(args: string[]): Promise<number> {
     raw = e instanceof Deno.errors.NotFound ? {} : null; // null: unreadable, reported as invalid
   }
   const report = await audit(io, raw);
-  console.log(render(report, io.now, notes));
+  if (isPublic) {
+    const { report: shown, withheld } = publicView(report);
+    if (withheld.length > 0) notes.push(await fileWithheld(withheld, report.head, io.now));
+    console.log(render(shown, io.now, notes));
+  } else {
+    console.log(render(report, io.now, notes));
+  }
   return report.failed === 0 ? 0 : 1;
 }
 
