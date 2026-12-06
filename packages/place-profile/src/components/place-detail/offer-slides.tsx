@@ -64,14 +64,20 @@ function beatFor(ms: number): Beat {
           b.count += 1;
           for (const l of listeners) l();
         }, ms);
-        // Capture: lists scroll inside their own boxes, not the window.
-        document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+        // Capture: lists scroll inside their own boxes, not the window. The
+        // row beat ignores scrolling, so it never listens.
+        if (pausesOnScroll) {
+          document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+        }
       }
       return () => {
         listeners.delete(listener);
         if (listeners.size === 0 && timer) {
           clearInterval(timer);
           timer = null;
+          if (pausesOnScroll) {
+            document.removeEventListener("scroll", onScroll, { capture: true });
+          }
         }
       };
     },

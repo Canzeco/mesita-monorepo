@@ -65,9 +65,6 @@ export type PlaceProfileCatalogKey =
   | "soonWhere"
   | "soonMenu"
   | "soonComing"
-  | "noMenuTitle"
-  | "noMenuLine"
-  | "menuReference"
   | "creditsHowTitle"
   | "creditsHowLead"
   | "prepayHowTitle"
@@ -216,9 +213,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     soonWhere: "At your table or for takeaway.",
     soonMenu: "See photos and videos of every dish, and ask AI about ingredients, calories and more.",
     soonComing: "Coming soon",
-    noMenuTitle: "No menu available yet",
-    noMenuLine: "This place hasn't uploaded a menu yet.",
-    menuReference: "Reference only — current product prices may differ at the place.",
     creditsHowTitle: "How credits work",
     creditsHowLead: "Prepay at this place and get a bonus to spend on your visits here.",
     prepayHowTitle: "How Prepay works",
@@ -254,7 +248,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     receiptReadyNow: "Ready now",
     receiptYouGet: "You get",
     receiptBonusAt: "Bonus lands at {time}",
-    receiptBonusLater: "Bonus in 3 hours",
+    receiptBonusLater: "Bonus {wait}",
     inPersonTitle: "In person, with the Mesita app",
     inPersonText:
       "Credits are for visits inside the restaurant, and you pay with them only in the Mesita app: open Pay Bill and show your QR to your waiter. They don't work in Uber Eats, DoorDash, Rappi or any other delivery app.",
@@ -364,9 +358,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     soonWhere: "En tu mesa o para llevar.",
     soonMenu: "Mira fotos y videos de cada platillo, y pregúntale a la IA por ingredientes, calorías y más.",
     soonComing: "Muy pronto",
-    noMenuTitle: "Aún no hay menú",
-    noMenuLine: "Este lugar todavía no ha subido su menú.",
-    menuReference: "Solo de referencia — los precios actuales pueden variar en el lugar.",
     creditsHowTitle: "Cómo funcionan los créditos",
     creditsHowLead: "Haz Prepay en este lugar y recibe un bono para gastar en tus visitas aquí.",
     prepayHowTitle: "Cómo funciona Prepay",
@@ -402,7 +393,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     receiptReadyNow: "Listo ya",
     receiptYouGet: "Recibes",
     receiptBonusAt: "El bono llega a las {time}",
-    receiptBonusLater: "Bono en 3 horas",
+    receiptBonusLater: "Bono {wait}",
     inPersonTitle: "En persona, con la app de Mesita",
     inPersonText:
       "Los créditos son para visitas dentro del restaurante, y solo pagas con ellos en la app de Mesita: abre Pay Bill y muestra tu QR a tu mesero. No funcionan en Uber Eats, DoorDash, Rappi ni en ninguna otra app de entregas.",
@@ -512,9 +503,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     soonWhere: "Na sua mesa ou para viagem.",
     soonMenu: "Veja fotos e vídeos de cada prato, e pergunte à IA sobre ingredientes, calorias e mais.",
     soonComing: "Em breve",
-    noMenuTitle: "Ainda não há cardápio",
-    noMenuLine: "Este lugar ainda não enviou um cardápio.",
-    menuReference: "Apenas referência — os preços atuais podem ser diferentes no lugar.",
     creditsHowTitle: "Como funcionam os créditos",
     creditsHowLead: "Faça Prepay neste lugar e ganhe um bônus para gastar nas suas visitas aqui.",
     prepayHowTitle: "Como funciona o Prepay",
@@ -550,7 +538,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     receiptReadyNow: "Pronto agora",
     receiptYouGet: "Você recebe",
     receiptBonusAt: "O bônus chega às {time}",
-    receiptBonusLater: "Bônus em 3 horas",
+    receiptBonusLater: "Bônus {wait}",
     inPersonTitle: "Pessoalmente, com o app Mesita",
     inPersonText:
       "Os créditos são para visitas dentro do restaurante, e você paga com eles só no app Mesita: abra Pay Bill e mostre seu QR ao garçom. Eles não funcionam no Uber Eats, DoorDash, Rappi nem em nenhum outro app de delivery.",
