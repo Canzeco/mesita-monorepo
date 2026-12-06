@@ -1,13 +1,62 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { NEXT_COOKIE } from "@/lib/safe-next";
+import { isSameOriginRequest } from "@/lib/same-origin";
 
-// Ends a session the Business app does not take (a phone sign-in left in the
-// browser; MESITA-3105) and sends the visitor back to the Google button with
-// the reason.
-export async function GET(request: Request) {
-  const { origin, searchParams } = new URL(request.url);
+// Ends the session in this browser and sends the visitor back to the Google
+// button, with the reason when there is one. The app's own redirects use it
+// as a GET: post-signin with no user (MESITA-5898) and any session that is
+// not a Google account, a phone sign-in left in the browser (MESITA-3105).
+//
+// MESITA-6035:
+//   - scope "local": this browser only, never the account's sessions on
+//     other devices or in the consumer and admin apps (as MESITA-3808 did for
+//     the consumer app).
+//   - Only the app itself may end a session (no logout CSRF): a request
+//     another site started gets a page with a Sign out button instead, which
+//     posts here from our own origin. It is never a redirect, so a cross-site
+//     redirect chain cannot loop between here, `/` and post-signin.
+//   - The parked deep link (mb_next) goes with the session.
+
+export const dynamic = "force-dynamic";
+
+function reasonOf(url: URL): string {
+  return url.searchParams.get("error") === "google_only" ? "?error=google_only" : "";
+}
+
+async function signOut(url: URL): Promise<NextResponse> {
   const supabase = await createServerSupabase();
-  await supabase.auth.signOut();
-  const reason = searchParams.get("error") === "google_only" ? "?error=google_only" : "";
-  return NextResponse.redirect(`${origin}/${reason}`);
+  await supabase.auth.signOut({ scope: "local" });
+  // 303: a POST lands on `/` as a GET.
+  const response = NextResponse.redirect(`${url.origin}/${reasonOf(url)}`, 303);
+  response.cookies.delete({ name: NEXT_COOKIE, path: "/" });
+  return response;
+}
+
+function confirmPage(url: URL): NextResponse {
+  const action = `/auth/signout${reasonOf(url)}`;
+  const html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Sign out · Mesita for places</title></head>
+<body style="font-family:system-ui,sans-serif;max-width:24rem;margin:20vh auto;padding:0 1rem;text-align:center">
+<p>Sign out of Mesita for places?</p>
+<form method="post" action="${action}"><button type="submit" style="padding:.6rem 1.4rem;border-radius:999px;border:0;background:#111;color:#fff;font-size:1rem">Sign out</button></form>
+<p><a href="/">Stay signed in</a></p>
+</body></html>`;
+  return new NextResponse(html, {
+    status: 200,
+    headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
+  });
+}
+
+export async function GET(request: Request) {
+  const url = new URL(request.url);
+  if (!isSameOriginRequest(request.headers, url.origin)) return confirmPage(url);
+  return signOut(url);
+}
+
+export async function POST(request: Request) {
+  const url = new URL(request.url);
+  if (!isSameOriginRequest(request.headers, url.origin)) return confirmPage(url);
+  return signOut(url);
 }
