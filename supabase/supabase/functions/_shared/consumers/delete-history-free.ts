@@ -74,12 +74,10 @@ export const PERSONAL = [
   ["share_codes", "consumer_id"],
   ["share_signups", "consumer_id"],
   ["share_signups", "sharer_id"],
-  ["app_feedback", "consumer_id"],
   ["pay_codes", "consumer_id"],
   ["place_activity", "consumer_id"],
   ["place_events", "consumer_id"],
   ["place_shares", "consumer_id"],
-  ["place_reports", "consumer_id"],
   ["place_requests", "consumer_id"],
   ["place_creation_attempts", "consumer_id"],
   ["place_verification_codes", "consumer_id"],
@@ -117,6 +115,10 @@ export const KEPT: Record<string, string> = {
   "admin_operator_events.actor_user_id": "an operator's audit log",
   "app_config.updated_by": "an operator's audit log",
   "place_enrichment_runs.actor_user_id": "an operator's audit log",
+  // MESITA-6262: retired with guest feedback (MESITA-6254), empty, dropped by
+  // MESITA-6261's migration; a hard delete still cascades them until then.
+  "app_feedback.consumer_id": "retired and empty; MESITA-6261 drops the table",
+  "place_reports.consumer_id": "retired and empty; MESITA-6261 drops the table",
 };
 
 export const AVATAR_BUCKET = "consumer-avatars";
