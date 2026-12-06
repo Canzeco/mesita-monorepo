@@ -331,7 +331,7 @@ export async function settleRefillPurchase(
       (purchase.list_amount_cents == null || purchase.list_amount_cents - (purchase.discount_cents ?? 0) !== purchase.amount_cents)
     ) {
       console.error("[premier-refill] session_mismatch", JSON.stringify({ purchase_id: purchase.id, why: "discount" }));
-      return await closeStaleMismatch(admin, purchase, nowMs);
+      return "open"; // an internal inconsistency is no Stripe verdict: never closed, the session may be paid
     }
     const verdict = await readCheckoutSession(stripe, sessionId, purchase.id, {
       amountCents: purchase.amount_cents,
@@ -340,7 +340,7 @@ export async function settleRefillPurchase(
     });
     if (verdict.kind === "mismatch") {
       console.error("[premier-refill] session_mismatch", JSON.stringify({ purchase_id: purchase.id, session_id: sessionId }));
-      return await closeStaleMismatch(admin, purchase, nowMs);
+      return await closeStaleMismatch(admin, stripe, purchase, sessionId, nowMs);
     }
     if (verdict.kind === "pending") return "open";
     if (verdict.kind === "expired") return await expire(admin, purchase.id) ? "expired" : "open";
@@ -456,12 +456,20 @@ export async function expireOpenRefill(admin: SupabaseClient, id: string) {
     .eq("id", id).eq("status", "open");
 }
 
-/** A row whose session or discount does not add up is never credited. Within
- *  the Checkout window it stays open (the read repeats); past it Stripe can
- *  take no payment on that session, so it ends as expired and the cron stops
- *  retrying it (MESITA-6187). */
-async function closeStaleMismatch(admin: SupabaseClient, purchase: RefillPurchase, nowMs: number): Promise<PurchaseStatus> {
+/** A row whose session does not add up is never credited. Within the Checkout
+ *  window it stays open (the read repeats). Past it the row ends as expired
+ *  only when Stripe reports the session unpaid: a mismatched session that was
+ *  paid stays open, so the money never loses its signal (MESITA-6187). */
+async function closeStaleMismatch(
+  admin: SupabaseClient,
+  stripe: StripeCall,
+  purchase: RefillPurchase,
+  sessionId: string,
+  nowMs: number,
+): Promise<PurchaseStatus> {
   if (nowMs - Date.parse(purchase.created_at) <= CHECKOUT_TTL_SEC * 1000) return "open";
+  const session = await stripe("GET", `checkout/sessions/${encodeURIComponent(sessionId)}`);
+  if (session.payment_status !== "unpaid") return "open";
   return await expire(admin, purchase.id) ? "expired" : "open";
 }
 
