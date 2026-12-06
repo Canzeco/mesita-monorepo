@@ -4,7 +4,7 @@
 // MESITA-2187, MESITA-2188). A row per place. The first column says whether
 // Mesita holds it or it is Google only — the first fact to read. Then the
 // states (Premier is a tier: Off · 2X · 5X, MESITA-2925), then Views · Likes,
-// then, on a word, Google's rank. 50 rows a page
+// then, on a word, Google Text Search's rank. 50 rows a page
 // (MESITA-2335); no group header over the states.
 // Reviews stay off this table (MESITA-2222). The action sits at the row end.
 // Drawn once both have settled, so no row ever moves under the cursor.
@@ -171,7 +171,7 @@ export function FindResults({
         <Table>
           <caption className="sr-only">
             {ranks
-              ? `Places matching “${query}”, with their states, and where Google ranked them`
+              ? `Places matching “${query}”, with their states, and where Google Text Search ranked them`
               : "Every place on Mesita, with its states"}
           </caption>
           <THead>
@@ -539,7 +539,8 @@ function PremierPill({ tier }: { tier: number | null | undefined }) {
 function StatCount({ value, label }: { value: number | null | undefined; label: string }) {
   if (value == null) return <StatePill on="unknown" />;
   return (
-    <span className="type-label font-semibold" aria-label={`${label}: ${value}`}>
+    <span className="type-label font-semibold">
+      <span className="sr-only">{label}: </span>
       {value}
     </span>
   );
