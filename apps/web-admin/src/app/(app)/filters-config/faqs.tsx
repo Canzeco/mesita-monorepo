@@ -13,17 +13,17 @@ const MIX: readonly [string, string, string][] = [
 ];
 
 // Rush now on a Wednesday at 13:00, no Visiting hours table: the place's
-// 1,680 units split evenly over its open hours, read through the six periods
+// 1,680 units split evenly over its open hours, read through the five periods
 // (MESITA-5421, local-time.ts availability), and the Timing it gives at
 // Popular's exponent (0.5) and Nearby's (3).
 const TIMING_X: readonly [string, string, string, string][] = [
-  ["Lunch place, open 12:00–17:00", "1.83", "× 1.35", "× 6.12"],
-  ["Open 09:00–15:00", "1.50", "× 1.22", "× 3.35"],
-  ["Opens 14:00, closes 23:00", "1.37", "× 1.17", "× 2.56"],
-  ["Open 08:00–24:00", "1.32", "× 1.15", "× 2.33"],
-  ["Open around the clock", "1.17", "× 1.08", "× 1.59"],
-  ["Dinner place, opens 19:00", "0.89", "× 0.94", "× 0.70"],
-  ["Club, Friday and Saturday nights only", "0.47", "× 0.69", "× 0.11"],
+  ["Lunch place, open 12:00–17:00", "2.46", "× 1.57", "× 14.82"],
+  ["Open 09:00–15:00", "2.02", "× 1.42", "× 8.30"],
+  ["Opens 14:00, closes 23:00", "1.19", "× 1.09", "× 1.70"],
+  ["Open 08:00–24:00", "1.17", "× 1.08", "× 1.61"],
+  ["Open around the clock", "1.00", "× 1.00", "× 1.00"],
+  ["Dinner place, opens 19:00", "0.68", "× 0.83", "× 0.32"],
+  ["Club, Friday and Saturday nights only", "0.55", "× 0.74", "× 0.16"],
 ];
 
 // Which screen reads which lane (the How ranking works card's list until
@@ -283,12 +283,12 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
           reads 10 an hour.
         </p>
         <p>
-          Timing then reads that table from <strong>this hour</strong>, on the place&apos;s own clock, in six periods
-          (the Timing periods box). Each period is worth the same, 1/6:
+          Timing then reads that table from <strong>this hour</strong>, on the place&apos;s own clock, in five periods
+          (the Timing periods box). Each period is worth the same, 1/5:
         </p>
         <ul className="list-disc space-y-1 pl-5">
-          <li>p0, now: 2 when the place is open this minute, 0 when it is closed. It is the Open or Closed on the card.</li>
-          <li>p1 to p5: its average Rush over the next 1, 8, 27, 64 and 125 hours. The last one cycles past the end of the week.</li>
+          <li>p0, now: the Rush of this hour when the place is open this minute, 0 when it is closed. Open or closed is the one on the card.</li>
+          <li>p1 to p4: its average Rush over the next 1, 16, 81 and 256 hours. The last one cycles past the end of the week.</li>
           <li>Rush is read with an average hour of the week as 1 (10 units).</li>
           <li>A place with no opening hours reads as always closed and ranks last.</li>
         </ul>
@@ -296,8 +296,8 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
           Timing = Rush now ^ Timing exponent
         </code>
         <p>
-          Rush now is the average of the six periods. The whole score is multiplied by Timing, and the exponent is
-          applied once, at the end. Rush now 1 is × 1. A typical place reads about 1.4 while it is open and about 0.7
+          Rush now is the average of the five periods. The whole score is multiplied by Timing, and the exponent is
+          applied once, at the end. Rush now 1 is × 1. A typical place reads about 1.3 while it is open and about 0.7
           while it is closed. On a Wednesday at 13:00, for places with no Visiting hours table (a place open fewer
           hours holds more units in each):
         </p>
@@ -332,8 +332,8 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
       <>
         <p>
           It sets how hard Rush now moves the score. Nearby is 3: a guest there is going out now, so a typical open
-          place gets about × 2.7 and a closed one keeps about × 0.3. Popular and the Map are 0.5: there Timing only
-          breaks ties between similar places (about × 1.2 open, × 0.8 closed), so the best places stay on top even
+          place gets about × 2.2 and a closed one keeps about × 0.3. Popular and the Map are 0.5: there Timing only
+          breaks ties between similar places (about × 1.1 open, × 0.8 closed), so the best places stay on top even
           when they open later. 0 turns Timing off.
         </p>
         <p>

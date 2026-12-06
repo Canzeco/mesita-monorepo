@@ -5,13 +5,13 @@
 
 import { Clock } from "lucide-react";
 import { SectionCard, Table, TBody, Td, Th, THead, Tr } from "@/components/admin-ui";
-import { TIMING_OPEN_NOW, TIMING_PERIOD_HOURS } from "./catalog";
+import { TIMING_PERIOD_HOURS } from "./catalog";
 
 const COUNT = 1 + TIMING_PERIOD_HOURS.length;
 
 /** One row per period: p0 is this hour, then each span starts where the last ended. */
 const ROWS: readonly { name: string; ahead: string; hours: number; reads: string }[] = [
-  { name: "p0", ahead: "now", hours: 1, reads: `Open this minute: ${TIMING_OPEN_NOW}. Closed: 0` },
+  { name: "p0", ahead: "now", hours: 1, reads: "Open this minute: the Rush of this hour. Closed: 0" },
   ...TIMING_PERIOD_HOURS.map((hours, i) => {
     const from = 1 + TIMING_PERIOD_HOURS.slice(0, i).reduce((a, b) => a + b, 0);
     const to = from + hours - 1;
@@ -30,7 +30,7 @@ export function TimingWeightsBox() {
       id="s-timing"
       icon={<Clock />}
       title="Timing periods"
-      subtitle="How Timing reads a place's Rush table from this hour: six periods, each worth the same."
+      subtitle="How Timing reads a place's Rush table from this hour: five periods, each worth the same."
       className="scroll-mt-20"
     >
       <div className="mt-4 flex flex-col gap-3">

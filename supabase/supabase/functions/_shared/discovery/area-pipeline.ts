@@ -105,7 +105,7 @@ export function mesitaCandidate(row: Record<string, unknown>): AreaCandidate {
   };
 }
 
-/** Timing's x (MESITA-5250, MESITA-5421): the row's Rush now, six periods from this hour,
+/** Timing's x (MESITA-5250, MESITA-5421): the row's Rush now, five periods from this hour,
  *  read from its weekly `hours` on its own zone's clock. Null when it has no
  *  hours (Timing reads the 0.01 floor). */
 export function availabilityOf(row: Record<string, unknown>, at: Date = new Date()): number | null {

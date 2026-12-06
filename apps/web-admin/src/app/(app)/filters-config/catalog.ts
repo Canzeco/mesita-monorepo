@@ -40,7 +40,7 @@ export type Recipe = {
   premierExp: number;
   offersExp: number;
   /** Timing exponent (MESITA-5250, MESITA-5421): score × Rush now ^ this,
-   *  Rush now the average of six periods read from this hour (an average
+   *  Rush now the average of five periods read from this hour (an average
    *  hour = 1). 0 = off. */
   timingExp: number;
   /** A lane's batch per weave (MESITA-4517); the Map's lanes too since
@@ -274,13 +274,11 @@ export const PREMIER_EXP_MAX = 2;
 export const OFFERS_EXP_MIN = 0;
 export const OFFERS_EXP_MAX = 2;
 /** Timing's periods (MESITA-5421), designed with Pato: hours in each period
- *  after this hour, p1 to p5 (the cubes 1 to 5); p0 is this hour, read as
+ *  after this hour, p1 to p4 (the fourth powers 1 to 4); p0 is this hour, read as
  *  open or closed. ADMIN TWIN of local-time.ts TIMING_PERIOD_HOURS and
  *  public.discovery_timing_periods(); timing-weights.test.ts pins them
  *  equal. Shown, not edited. */
-export const TIMING_PERIOD_HOURS: readonly number[] = [1, 8, 27, 64, 125];
-/** What p0 reads when the place is open this minute, in average hours. */
-export const TIMING_OPEN_NOW = 2;
+export const TIMING_PERIOD_HOURS: readonly number[] = [1, 16, 81, 256];
 export const TIMING_EXP_MIN = 0;
 export const TIMING_EXP_MAX = 10;
 export const FOURSQUARE_EXPONENT_MIN = 0;

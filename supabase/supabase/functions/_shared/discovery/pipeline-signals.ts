@@ -207,7 +207,7 @@ export const PREMIER_EXP_MAX = 2;
 export const OFFERS_EXP_MIN = 0;
 export const OFFERS_EXP_MAX = 2;
 /** Timing exponent (MESITA-5250, MESITA-5364, MESITA-5421): Timing = R^exp,
- *  R the place's Rush now (local-time.ts availability: six periods from this
+ *  R the place's Rush now (local-time.ts availability: five periods from this
  *  hour, an average hour = 1). 0 = off. Nearby 3, Popular and the Map 0.5. */
 export const TIMING_EXP_MIN = 0;
 export const TIMING_EXP_MAX = 10;
