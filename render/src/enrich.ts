@@ -7,7 +7,6 @@ import {
   profileFromGoogle,
   type GooglePlace,
 } from "./google-spine.ts";
-import { embedSummary, embeddingFields, writtenSubject } from "./embedding.ts";
 import {
   defaultImageKnobs,
   fetchInstagramPosts,
@@ -17,6 +16,7 @@ import {
   type PhotoAnalysis,
 } from "./images.ts";
 import { discoverLinks, LINK_FIELDS, linkCounts, type LinkField } from "./links.ts";
+import { closesAtFromPeriods } from "./hours.ts";
 import { fetchDraftSync } from "./draft-sync.ts";
 import { scoutPlace } from "./scout.ts";
 import type { RanSteps } from "./steps.ts";
@@ -24,7 +24,12 @@ import { CostLedger, inStep } from "./cost.ts";
 
 // Paid vendor calls must not be replayed by the platform.
 export const NO_RETRY = { maxRetries: 0, waitDurationMs: 1000, backoffScaling: 1 };
-export const DAY = 86400;
+// One place is minutes of work, every fetch in it has its own deadline
+// (timeout.ts). A task that outlives these is stuck, so the platform ends it
+// and the stop turns the place back. 50 places at two a time stay under the
+// 6 hours after which the hourly sweep frees a place on its own.
+export const PLACE_TIMEOUT_SECONDS = 20 * 60;
+export const PLACES_TIMEOUT_SECONDS = 5 * 3600;
 // Two places at a time. Each one already calls Google and, when needed, OpenAI.
 export const AT_ONCE = 2;
 
@@ -94,8 +99,7 @@ export function isPermanentlyClosed(details: { businessStatus?: string }): boole
 // official links Firecrawl sourced and the Resolver kept, the gallery the
 // Enrichment page asked for, the 100 newest Google reviews from Apify, and a
 // description: Google's own summary when it has one, otherwise one written
-// from those facts. It is never a column: it gates the run and feeds the
-// summary vector. The stored Presentation is the write's: it infers the
+// from those facts. It is never a column: it gates the run. The stored Presentation is the write's: it infers the
 // families and tags from the saved row on every run and synthesizes the
 // Presentation, falling back to Google's summary (pitch/story, capped at the
 // same 2000 as _shared/discovery/presentation-cap.ts). A listing Google calls permanently
@@ -131,7 +135,12 @@ export async function buildEnrichment(
   const lng = spine.patch.lng;
   if (typeof lat === "number" && typeof lng === "number") {
     const timezone = await fetchTimezone(lat, lng, googleKey);
-    if (timezone) spine.patch.timezone = timezone;
+    if (timezone) {
+      spine.patch.timezone = timezone;
+      // Today's closing time, read in the place's own zone.
+      const closesAt = closesAtFromPeriods(details.regularOpeningHours?.periods, timezone);
+      if (closesAt) spine.patch.closes_at = closesAt;
+    }
   }
   const name = typeof spine.patch.google_name === "string" ? spine.patch.google_name : "";
   const city = addressPart(details, ["locality", "administrative_area_level_2"])?.longText?.trim() || null;
@@ -215,15 +224,8 @@ export async function buildEnrichment(
     // its own synthesis gives none. Google's summary already rides as pitch/story.
     ...(generated ? { story: capPresentation(description) } : {}),
   });
-  // The summary vector reads the profile this run writes, with its description.
-  const subject = writtenSubject({ ...patch, description });
-  if (openaiKey && subject) {
-    const fields = await timed("embedding", async () => {
-      const vector = await embedSummary(subject.facts, openaiKey);
-      return embeddingFields(vector, subject.facts);
-    }, (written) => written ? "written" : "none");
-    if (fields) Object.assign(patch, fields);
-  }
+  // The summary vector is the write function's: it embeds the Presentation it
+  // stores, which Render does not know yet.
   const steps: RanSteps = { links: discovered.report };
   if (scout) steps.serp = scout.report;
   return {

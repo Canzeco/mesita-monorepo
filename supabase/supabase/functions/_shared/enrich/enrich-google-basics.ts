@@ -19,7 +19,7 @@ import { ENRICH_FIELD_LIMITS } from "./enrich-field-limits.ts";
 import { mapGoogleReviews } from "./enrich-google-review-snippets.ts";
 import { GoogleReviewsSchema } from "../places/place-jsonb-schemas.ts";
 import {
-  closesAtFromHours,
+  closesAtFromPeriods,
   type GooglePeriod,
   type WeeklyHours,
   weeklyHoursFromPeriods,
@@ -52,13 +52,11 @@ const GOOGLE_FIELD_MASK = [
   "googleMapsUri",
   "websiteUri",
   "regularOpeningHours",
-  "currentOpeningHours",
   "priceLevel",
   "priceRange",
   "businessStatus",
   "editorialSummary",
   "generativeSummary",
-  "reviewSummary",
   "reviews",
   "photos",
   ...GOOGLE_ATMOSPHERE_FIELDS.map((field) => field.field),
@@ -84,14 +82,7 @@ type GoogleDetails = {
   userRatingCount?: number;
   websiteUri?: string;
   googleMapsUri?: string;
-  regularOpeningHours?: {
-    weekdayDescriptions?: string[];
-    periods?: GooglePeriod[];
-  };
-  currentOpeningHours?: {
-    weekdayDescriptions?: string[];
-    periods?: GooglePeriod[];
-  };
+  regularOpeningHours?: { periods?: GooglePeriod[] };
   priceLevel?: string;
   priceRange?: GooglePriceRange;
   businessStatus?: string;
@@ -100,7 +91,6 @@ type GoogleDetails = {
     overview?: { text?: string };
     description?: { text?: string };
   };
-  reviewSummary?: { text?: { text?: string } };
   reviews?: {
     rating?: number;
     text?: { text?: string };
@@ -317,8 +307,9 @@ export async function fetchGoogleBasics(
   const categoryLabel = humanizeCategorySlug(categorySlug);
 
   const hours = weeklyHoursFromPeriods(details.regularOpeningHours?.periods);
-  const closesAt = closesAtFromHours(
-    details.regularOpeningHours?.weekdayDescriptions ?? [],
+  const closesAt = closesAtFromPeriods(
+    details.regularOpeningHours?.periods,
+    timezone,
   );
 
   const placeName = name.slice(0, ENRICH_FIELD_LIMITS.placeName.max);
