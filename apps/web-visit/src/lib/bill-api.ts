@@ -1,5 +1,6 @@
 // Waiter-led pay (MESITA-4823), the waiter's calls. Every rule and peso is
-// the server's; nothing here names the guest.
+// the server's. The waiter sees the guest's first name and photo, never the
+// balance.
 
 import { WAITER_CANCEL_NOTE_MAX, type WaiterCancelReason } from "@mesita/place-profile/lib/ticket-catalog";
 import { post } from "./visit-api";
