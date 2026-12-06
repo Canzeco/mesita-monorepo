@@ -58,6 +58,10 @@ export type ReviewVerify = {
   profile?: Record<string, unknown> | null;
   /** Log only. Never written to the place. */
   reason?: string;
+  /** True when the check itself failed (no key, actor error, timeout, rate
+   *  limit, a non-404 HTTP error): says nothing about the profile, so the
+   *  stored numbers and flag stay as they are. */
+  technical?: boolean;
 };
 
 type ReviewSourceName = "google" | "instagram" | "facebook";
@@ -92,6 +96,10 @@ function notFound(reason: string): ReviewVerify {
   return { found: false, metrics: emptyReviewMetrics(), profile: null, reason };
 }
 
+function technicalFailure(reason: string): ReviewVerify {
+  return { ...notFound(reason), technical: true };
+}
+
 function logMiss(source: string, reason: string) {
   console.error(`[review-sources] ${source}: ${reason}`);
 }
@@ -123,7 +131,9 @@ export function googleMetricsFromDetails(
 }
 
 /** Found stores the new numbers. Not found, or a cleared link, stores false and nulls them.
- *  The link argument is the latest one, including one that did not resolve. */
+ *  A technical failure (result.technical) stores neither the flag nor numbers: only
+ *  the link, when one was given. The link argument is the latest one, including one
+ *  that did not resolve. */
 export function reviewSourcePatch(opts: {
   source: ReviewSourceName;
   link?: string | null;
@@ -133,6 +143,7 @@ export function reviewSourcePatch(opts: {
   if (opts.source !== "google" && opts.link !== undefined) {
     patch[LINK[opts.source]] = opts.link;
   }
+  if (opts.link !== null && opts.result?.technical === true) return patch;
   const found = opts.link === null ? false : opts.result?.found === true;
   patch[FLAG[opts.source]] = found;
   const metrics = opts.result?.metrics;
@@ -152,7 +163,7 @@ export async function verifyInstagram(
   const key = apifyKey ?? Deno.env.get("APIFY_KEY")?.trim();
   if (!key) {
     logMiss("instagram", "no_apify_key");
-    return notFound("no_apify_key");
+    return technicalFailure("no_apify_key");
   }
   const run = await runApifyActor<Record<string, unknown>>(
     APIFY_ACTORS.instagramProfile,
@@ -163,7 +174,7 @@ export async function verifyInstagram(
   if (run.error) {
     const reason = apifyActorError(run.error);
     logMiss("instagram", reason);
-    return notFound(reason);
+    return technicalFailure(reason);
   }
   const profile = run.items?.[0];
   if (!profile || isDeadIgStub(profile)) return notFound("not_a_profile");
@@ -185,7 +196,7 @@ export async function verifyFacebook(
   const key = apifyKey ?? Deno.env.get("APIFY_KEY")?.trim();
   if (!key) {
     logMiss("facebook", "no_apify_key");
-    return notFound("no_apify_key");
+    return technicalFailure("no_apify_key");
   }
   const run = await runApifyActor<Record<string, unknown>>(
     APIFY_ACTORS.facebookPages,
@@ -196,7 +207,7 @@ export async function verifyFacebook(
   if (run.error) {
     const reason = apifyActorError(run.error);
     logMiss("facebook", reason);
-    return notFound(reason);
+    return technicalFailure(reason);
   }
   const page = run.items?.[0];
   if (!page) return notFound("no_page");
@@ -216,7 +227,7 @@ export async function verifyGoogle(
   const key = readGooglePlacesKey();
   if (!key.ok) {
     logMiss("google", "no_google_key");
-    return notFound("no_google_key");
+    return technicalFailure("no_google_key");
   }
   let response: Response;
   try {
@@ -233,11 +244,14 @@ export async function verifyGoogle(
   } catch (e) {
     const reason = errorMessage(e);
     logMiss("google", reason);
-    return notFound(reason);
+    return technicalFailure(reason);
   }
   if (!response.ok) {
     logMiss("google", `http_${response.status}`);
-    return notFound(`http_${response.status}`);
+    // 404 is Google saying the place is gone; any other status is a failed call.
+    return response.status === 404
+      ? notFound("http_404")
+      : technicalFailure(`http_${response.status}`);
   }
   const body = await response.json().catch(() => null) as {
     rating?: unknown;
