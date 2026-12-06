@@ -415,10 +415,13 @@ function VerifyCard({ profile, handle, onEdit }: { profile: ConsumerProfile; han
               type="button"
               onClick={() => {
                 setSent(true);
-                navigator.clipboard.writeText(claim.code).then(
-                  () => toast(t("me.instagram.codeCopied")),
-                  () => toast(t("me.instagram.copyFailed")),
-                );
+                // No clipboard rejects too: the tap says so, never throws.
+                void Promise.resolve()
+                  .then(() => navigator.clipboard.writeText(claim.code))
+                  .then(
+                    () => toast(t("me.instagram.codeCopied")),
+                    () => toast.error(t("me.instagram.copyFailed")),
+                  );
               }}
               aria-label={`Your code ${claim.code}, tap to copy`}
               className={cn(QUIET_BUTTON_CLASS, "h-12 w-full rounded-xl text-base font-semibold tabular-nums")}

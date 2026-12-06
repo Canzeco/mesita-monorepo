@@ -452,6 +452,7 @@
       "emptyPast": "Nenhuma reserva passada",
       "loadFailed": "Não foi possível carregar suas reservas",
       "checkConnection": "Verifique sua conexão e tente novamente.",
+      "latestOnly": "Mostrando suas últimas {{n}} reservas.",
       "people_one": "{{count}} pessoa",
       "people_other": "{{count}} pessoas",
       "people_many": "{{count}} pessoas"
@@ -1019,7 +1020,6 @@
     "empty": {
       "gifts": "Ainda não há presentes",
       "reservations": "Ainda não há reservas",
-      "all": "Ainda não há tickets",
       "visits": "Ainda não há visitas",
       "vouchers": "Ainda não há vouchers",
       "refunds": "Sem reembolsos"
@@ -1063,7 +1063,6 @@
       "giftSent": "Presente enviado"
     },
     "loadFailed": {
-      "all": "Não foi possível carregar seus tickets",
       "visits": "Não foi possível carregar suas visitas",
       "vouchers": "Não foi possível carregar seus vouchers",
       "gifts": "Não foi possível carregar seus presentes",
@@ -1071,6 +1070,7 @@
     },
     "paymentsFailed": "Não foi possível carregar seus pagamentos. Visits mostra só suas mesas.",
     "openNow": "Abertos agora",
+    "loadMoreFailed": "Não foi possível carregar mais. Tente novamente.",
     "entry": {
       "prepay": "Pré-pago",
       "bonus": "Bônus",

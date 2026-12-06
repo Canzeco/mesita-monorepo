@@ -16,17 +16,18 @@
 //                       A ticket is money that moved (MESITA-3997): a bill
 //                       cancelled or expired is never one, and the guest's
 //                       own bill waiting for its signature lives on Pay. The
-//                       chips All · Visits · Vouchers · Gifts are always
-//                       there (MESITA-3882), Refunds once it holds one; a
-//                       chip narrows the list, /me/tickets/<kind>:
+//                       tabs Vouchers · Visits · Gifts are always there
+//                       (MESITA-4623); a tab is the list, /me/tickets/<kind>,
+//                       bare /me/tickets is Visits:
+//     Vouchers  credits bought, bonuses
 //     Visits    the guest's tabs (consumer-visits-list) AND the
 //               payments. A payment that paid a tab is written on that
 //               Visit's card (one meal, one ticket); any other payment is
 //               its own ticket
-//     Vouchers  credits bought, bonuses
 //     Gifts     every gift sent or received, sender → receiver
 //               (GiftTickets, MESITA-4036; Gifts-In and Gifts-Out before)
-//     Refunds   purchases refunded; its own tab again since MESITA-3949
+//   /me/settings/refunds  purchases refunded: RefundsPage, a Settings page
+//                       since MESITA-4402, no longer a Tickets tab
 //
 // Every source loads on mount and fails on its own; a chip's count shows only
 // once its sources answered. Nothing here computes a balance: it lists and
@@ -43,7 +44,6 @@ import {
   Gift,
   HandCoins,
   History,
-  Ticket,
   UtensilsCrossed,
   type LucideIcon,
 } from "lucide-react";
@@ -65,6 +65,7 @@ import { useBalanceLive } from "@/lib/realtime/use-balance-live";
 import { href } from "@/lib/routes/href";
 import { ticketsHref, type TicketKind } from "@/lib/ticket-kinds";
 import { reportError } from "@/lib/report-error";
+import { toast } from "@/lib/toast";
 import { toReservationItem } from "@/lib/reservations-adapter";
 import { isOver } from "@/lib/reservation-status";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
@@ -92,7 +93,12 @@ const TTL = 2 * 60 * 1000;
 
 // ─── Reservations ───────────────────────────────────────────────────────────
 
-type ReservationsRead = { rows: EFReservationRow[]; full: boolean };
+/** `full`: the half whose read came back at the cap, so older ones may sit
+ *  on the server unread; its list says it shows only the latest. */
+type ReservationsRead = {
+  rows: EFReservationRow[];
+  full: Record<ReservationHalf, boolean>;
+};
 
 function reservationRows(rows: EFReservationRow[], nowMs: number, t: TFunction): Row[] {
   return rows.map((row) => {
@@ -164,9 +170,10 @@ export function useReservations() {
       ]);
       return {
         rows: [...up.reservations, ...past.reservations],
-        full:
-          up.reservations.length >= RESERVATIONS_PAGE ||
-          past.reservations.length >= RESERVATIONS_PAGE,
+        full: {
+          upcoming: up.reservations.length >= RESERVATIONS_PAGE,
+          past: past.reservations.length >= RESERVATIONS_PAGE,
+        },
       };
     },
     { ttl: TTL },
@@ -175,8 +182,24 @@ export function useReservations() {
     if (reservations.error)
       reportError("me reservations failed", reservations.error);
   }, [reservations.error]);
-  // The clock the page judges "upcoming" and "within a day" by: read once.
-  const [nowMs] = useState(() => Date.now());
+  // The clock the page judges "upcoming" and "within a day" by: read again
+  // each minute and whenever the guest comes back to the tab, so a table
+  // whose time passed while the page sat open moves to Past.
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    const tick = () => setNowMs(Date.now());
+    const onVisible = () => {
+      if (document.visibilityState === "visible") tick();
+    };
+    const every = window.setInterval(tick, 60_000);
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", tick);
+    return () => {
+      window.clearInterval(every);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", tick);
+    };
+  }, []);
   const rows = useMemo(
     () =>
       reservations.data ? reservationRows(reservations.data.rows, nowMs, t) : null,
@@ -188,17 +211,13 @@ export function useReservations() {
 // ─── The pages ──────────────────────────────────────────────────────────────
 
 const EMPTY: Record<
-  ListType | "all",
+  ListType,
   { title: string; action?: { label: string; href: string } }
 > = {
   // Catalog keys (MESITA-5821): the list says them with useT().
   reservations: {
     title: "tickets.empty.reservations",
     action: { label: "Find a place", href: href("home") },
-  },
-  all: {
-    title: "tickets.empty.all",
-    action: { label: "Pay", href: href("payCode") },
   },
   visits: {
     title: "tickets.empty.visits",
@@ -220,10 +239,9 @@ const EMPTY: Record<
 };
 
 /** Tickets' tabs (MESITA-3893, Pato: "remove all. just Visits. Vouchers.
- *  Gifts"). REFUNDS IS ITS OWN TAB AGAIN (MESITA-3949, Pato: "add Refunds
- *  here ... Refunds is important in tickets"), last. */
+ *  Gifts"), shown Vouchers · Visits · Gifts (MESITA-4623). Refunds is not
+ *  one: it lives under /me/settings/refunds, RefundsPage (MESITA-4402). */
 export type TicketTab = "visits" | "vouchers" | "gifts";
-// REFUNDS LEFT FOR SETTINGS (MESITA-4402): /me/settings/refunds, RefundsPage.
 // AN ICON ON EACH (MESITA-3900, Pato: "add icons to the top menu here"):
 // the ones the page's empty states already wear. Gifts became Gifts-In and
 // Gifts-Out (MESITA-3941), hyphenated (MESITA-3949, Pato: "use \"-\""), and
@@ -250,9 +268,8 @@ function ticketTabOf(seg: string | undefined): TicketTab {
   return "visits";
 }
 
-const ICON: Record<ListType | "all", LucideIcon> = {
+const ICON: Record<ListType, LucideIcon> = {
   reservations: CalendarCheck,
-  all: Ticket,
   visits: UtensilsCrossed,
   vouchers: BadgeDollarSign,
   gifts: Gift,
@@ -351,7 +368,13 @@ export function ReservationsPage() {
           ready={!reservations.loading}
           failed={!!reservations.error}
           retry={reservations.reload}
-          note={null}
+          // THE CAP, SAID (the read brings at most RESERVATIONS_PAGE per
+          // half and the EF has no next page): never a silent cut.
+          note={
+            reservations.data?.full?.[half]
+              ? t("bookings.list.latestOnly", { n: RESERVATIONS_PAGE })
+              : null
+          }
           edge
           empty={{ ...EMPTY_HALF[half], title: t(EMPTY_HALF[half].title) }}
         />
@@ -578,7 +601,11 @@ export function TicketsBoard({
       .then((r) =>
         setOlder({ base, visits: [...(olderPages?.visits ?? []), ...r.visits], truncated: r.truncated }),
       )
-      .catch((e: unknown) => reportError("me tickets older visits failed", e))
+      .catch((e: unknown) => {
+        reportError("me tickets older visits failed", e);
+        // Never silent: the button stays, the guest is told to try again.
+        toast.error(say("tickets.loadMoreFailed"));
+      })
       .finally(() => setFetchingOlder(false));
   };
   const visitList = useMemo(
@@ -714,7 +741,7 @@ function TicketList({
   more = null,
   empty,
 }: {
-  type: ListType | "all";
+  type: ListType;
   rows: Row[] | null;
   ready: boolean;
   failed: boolean;
@@ -904,11 +931,17 @@ function TopMenu<K extends string>({
               {t.icon ? <t.icon className="h-4 w-4 shrink-0" strokeWidth={2.25} aria-hidden /> : null}
               {t.label}
               {pending[t.kind] ? (
-                <span
-                  className={cn("h-2 w-2 shrink-0 rounded-full", t.kind === "vouchers" ? "bg-blue-500" : "bg-amber-400")}
-                  aria-label="pending"
-                  data-tab-pending
-                />
+                <>
+                  {/* The dot is drawn; the word is what a screen reader
+                      hears, inside the button's name (an aria-label on a
+                      role-less span is skipped). */}
+                  <span
+                    className={cn("h-2 w-2 shrink-0 rounded-full", t.kind === "vouchers" ? "bg-blue-500" : "bg-amber-400")}
+                    aria-hidden
+                    data-tab-pending
+                  />
+                  <span className="sr-only">pending</span>
+                </>
               ) : null}
             </button>
           );

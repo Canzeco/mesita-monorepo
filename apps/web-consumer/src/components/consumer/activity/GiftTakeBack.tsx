@@ -49,6 +49,12 @@ export function TakeBack({
   const amount = money(g.amount_cents, g.currency);
   const place = g.place?.name ?? "this place";
 
+  // Each opening starts clean: an earlier failure's line never shows again.
+  const openDialog = () => {
+    setError(null);
+    setOpen(true);
+  };
+
   async function confirm() {
     setBusy(true);
     setError(null);
@@ -58,11 +64,15 @@ export function TakeBack({
       setOpen(false);
       onDone();
     } catch (err) {
-      setError(
+      const message =
         err instanceof EFError && err.code && GIFT_REFUSAL[err.code]
           ? GIFT_REFUSAL[err.code]
-          : say("pay.send.takeBackFailed"),
-      );
+          : say("pay.send.takeBackFailed");
+      setError(message);
+      // A TOAST TOO: the read again below can move the gift off "open" (a
+      // friend took it meanwhile), which unmounts this dialog with its
+      // line; the toast outlives it.
+      toast.error(message);
       // A friend may have taken it meanwhile: read again either way.
       onDone();
     } finally {
@@ -72,11 +82,11 @@ export function TakeBack({
 
   return (
     <>
-      {trigger ? trigger(() => setOpen(true)) : (
+      {trigger ? trigger(openDialog) : (
       <button
         type="button"
         className={variant === "pill" ? PILL : FILLED}
-        onClick={() => setOpen(true)}
+        onClick={openDialog}
         aria-label={variant === "pill" ? `Take back ${amount}` : undefined}
         data-gift-take-back
       >
