@@ -175,7 +175,7 @@ export function SearchHeader({
               className={cn(CHIP, everyFamily ? CHIP_ON : CHIP_OFF)}
               data-search-chip-top
             >
-              <FamilyMark name={EVERY_CHIP} on={everyFamily} size={16} className={CHIP_MARK} />
+              <FamilyMark name={EVERY_CHIP} size={16} className={CHIP_MARK} />
               <span>{EVERY_LABEL}</span>
             </button>
             {FILTERABLE_PLACE_FAMILIES.map((family) => {
@@ -189,7 +189,7 @@ export function SearchHeader({
                   aria-pressed={on}
                   className={cn(CHIP, on ? CHIP_ON : CHIP_OFF)}
                 >
-                  <FamilyMark name={family.key} on={on} size={16} className={CHIP_MARK} />
+                  <FamilyMark name={family.key} size={16} className={CHIP_MARK} />
                   <span>{family.label}</span>
                 </button>
               );
