@@ -1,6 +1,7 @@
-// An Instagram username as the app accepts it: the client twin of
+// An Instagram username as the apps accept it: the client twin of
 // normalizeHandle in supabase/.../_shared/social/instagram-claim.ts, so a bad
-// username is caught before the call. The server checks again.
+// username is caught before the call. The server checks again. One rule for
+// the web and the phone (MESITA-5985): the phone reads its sync-shared copy.
 
 const HANDLE_RE = /^[a-z0-9._]{1,30}$/;
 const PROFILE_URL_RE = /^(?:https?:\/\/)?(?:www\.|m\.)?instagram\.com\/@?([^/?#]+)\/?(?:[?#].*)?$/i;
