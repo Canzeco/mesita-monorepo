@@ -781,6 +781,27 @@ Deno.test("the public view keeps the codes and verdicts and takes out every live
   assertStringIncludes(withheld.join("\n"), "welcome 25 vs 30");
 });
 
+Deno.test("the public view withholds PA-UNKNOWN rows of private or unrecognised checks, and keeps the others", () => {
+  const report: Report = {
+    head: "abc1234",
+    rows: [
+      { status: "unknown", code: "PA-UNKNOWN:welcome-gift", detail: "secret-gift-detail" },
+      { status: "unknown", code: "PA-UNKNOWN:offer-numbers", detail: "secret-offer-detail" },
+      { status: "unknown", code: "PA-UNKNOWN:brand-new-check", detail: "secret-new-detail" },
+      { status: "unknown", code: "PA-UNKNOWN:merged-prs", detail: "public-prs-detail" },
+    ],
+    notes: [],
+    checks: [],
+    failed: 4,
+  };
+  const { report: shown, withheld } = publicView(report);
+  const out = render(shown, NOW);
+  for (const secret of ["secret-gift-detail", "secret-offer-detail", "secret-new-detail"]) assert(!out.includes(secret), `${secret} leaked`);
+  assertStringIncludes(out, "PA-UNKNOWN:welcome-gift");
+  assertStringIncludes(out, "public-prs-detail");
+  assertEquals(withheld.length, 3);
+});
+
 // ── The workflow ────────────────────────────────────────────────────────────
 
 Deno.test("the workflow runs weekly and on dispatch, on main only, with its permissions spelled out", async () => {
