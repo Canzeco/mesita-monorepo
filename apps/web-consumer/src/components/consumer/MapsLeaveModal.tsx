@@ -10,7 +10,15 @@ import { PhotoSignCard } from "@/components/consumer/anonymous/PhotoSignCard";
 // Google Maps in a new tab; this says so first, on the mountain card every
 // modal wears (MESITA-4338). Open Google Maps opens it; Not now stays.
 
-/** A Google Maps address: google.com/maps, maps.google.*, the goo.gl links. */
+/** Google's own hosts: google.com, a country's google.<cc>, google.co.<cc>
+ *  or google.com.<cc>, each with or without maps. in front. The suffix is
+ *  closed (com, or a two-letter country code under nothing, co. or com.), so
+ *  a look-alike such as google.evil.com or maps.google.attacker.net is not
+ *  Google and never gets the "Open Google Maps" ask (MESITA-6052). */
+const GOOGLE_HOST = /^(?:maps\.)?google\.(?:com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$/;
+
+/** A Google Maps address: google.<suffix>/maps, maps.google.<suffix>, the
+ *  goo.gl links, over http(s). */
 export function isGoogleMapsUrl(url: string): boolean {
   let u: URL;
   try {
@@ -18,11 +26,12 @@ export function isGoogleMapsUrl(url: string): boolean {
   } catch {
     return false;
   }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return false;
   const host = u.hostname.replace(/^www\./, "");
-  if (host.startsWith("maps.google.")) return true;
   if (host === "maps.app.goo.gl") return true;
-  if (host === "goo.gl" && u.pathname.startsWith("/maps")) return true;
-  return /^google\.[a-z.]+$/.test(host) && u.pathname.startsWith("/maps");
+  if (host === "goo.gl") return u.pathname.startsWith("/maps");
+  if (!GOOGLE_HOST.test(host)) return false;
+  return host.startsWith("maps.") || u.pathname.startsWith("/maps");
 }
 
 export function MapsLeaveModal({

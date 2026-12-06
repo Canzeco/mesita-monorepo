@@ -120,7 +120,8 @@ function MenuViewerBody({
         <button
           type="button"
           onClick={onBack}
-          className="text-foreground inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+          // 44px, the tap floor (MESITA-6052).
+          className="text-foreground -ml-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
           aria-label="Back"
         >
           <ChevronLeft className="h-5 w-5" strokeWidth={2.25} />
@@ -220,8 +221,15 @@ function MenuViewerBody({
         ) : null}
       </div>
 
+      {/* THE PRICE CAVEAT ON EVERY MENU (MESITA-6052): an image or PDF menu
+          is as old as a Drive one; the zoom row sits under it. */}
       {zoomable ? (
-        <div className="border-border flex shrink-0 items-center justify-center gap-3 border-t px-4 py-2.5">
+        <p className="border-border text-muted-foreground type-body shrink-0 border-t px-4 pt-2.5 leading-snug">
+          {t("place.menu.pricesDiffer")}
+        </p>
+      ) : null}
+      {zoomable ? (
+        <div className="flex shrink-0 items-center justify-center gap-3 px-4 py-2.5">
           <button
             type="button"
             disabled={zoom <= 0.75}

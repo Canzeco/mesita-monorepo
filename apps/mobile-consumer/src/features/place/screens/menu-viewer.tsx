@@ -48,6 +48,12 @@ export function MenuViewer({ menu, placeName }: { menu: Menu; placeName: string 
           </Pressable>
         </View>
       )}
+      {/* The price caveat on every menu, the web's MenuViewer (MESITA-6052). */}
+      {zoomable ? (
+        <View style={styles.caveat}>
+          <Text role="body" tone="muted">{t("place.menu.pricesDiffer")}</Text>
+        </View>
+      ) : null}
       {zoomable ? (
         <View style={styles.zoom}>
           <Pressable accessibilityRole="button" accessibilityLabel="Zoom out" disabled={zoom <= 0.75} onPress={() => setZoom((z) => Math.max(0.75, +(z - 0.25).toFixed(2)))} style={styles.zoomBtn}>
@@ -71,6 +77,7 @@ const styles = StyleSheet.create({
   stage: { flexGrow: 1, alignItems: "center", justifyContent: "center", padding: space.md },
   image: { width: "100%", height: 480 },
   missing: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.md, padding: space.lg },
+  caveat: { paddingHorizontal: space.md, paddingTop: space.sm, backgroundColor: colors.paper },
   zoom: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.md, padding: space.sm, backgroundColor: colors.paper },
   zoomBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
 });

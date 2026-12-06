@@ -34,10 +34,11 @@ type Form = ReturnType<typeof useAddCard>;
 let form: Form;
 function Harness({ onSaved, known }: { onSaved: (id: string) => void; known?: readonly string[] }) {
   const f = useAddCard({ active: true, onSaved, knownCardIds: known });
+  const { mountRef } = f;
   useEffect(() => {
     form = f;
   });
-  return <div ref={f.mountRef} />;
+  return <div ref={mountRef} />;
 }
 
 let root: Root;
