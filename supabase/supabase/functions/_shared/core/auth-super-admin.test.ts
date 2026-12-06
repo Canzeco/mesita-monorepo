@@ -119,6 +119,24 @@ Deno.test("requireSuperAdmin: a listed email on a session without Google is a 40
   }
 });
 
+Deno.test("requireSuperAdmin: a bound operator account that also holds a password or phone identity is a 403, with no lookup", async () => {
+  // A password sign-up auto-linked to Google later carries providers
+  // ["email","google"]: its password session reaches the same user.id.
+  for (
+    const app_metadata of [
+      { provider: "email", providers: ["email", "google"] },
+      { provider: "google", providers: ["google", "email"] },
+      { provider: "phone", providers: ["phone", "google"] },
+    ]
+  ) {
+    const { admin, lookups } = fakeAdmin({ email: "ops@example.com" });
+    const res = await requireSuperAdmin(admin, user({ raw: { app_metadata } } as Partial<AuthedUser>));
+    assert(!res.ok);
+    assertEquals(res.response.status, 403);
+    assertEquals(lookups, []);
+  }
+});
+
 Deno.test("requireSuperAdmin: a listed email bound to another auth user is a 403", async () => {
   const { admin, binds } = fakeAdmin({ email: "ops@example.com", userId: "00000000-0000-4000-8000-000000000002" });
   const res = await requireSuperAdmin(admin, user());

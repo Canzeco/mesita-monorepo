@@ -57,7 +57,8 @@ enable_signup = true
 # this line only makes the local stack match it.
 enable_anonymous_sign_ins = false
 # No MFA is required anywhere. The admin console signs in with Google only;
-# every admin-* function admits a Google account bound to its super_admins
+# every admin-* function admits a Google-only account (no email, password or
+# phone identity linked) bound to its super_admins
 # row (_shared/core/auth-super-admin.ts, MESITA-5967), never an email alone.
 enable_manual_linking = false
 

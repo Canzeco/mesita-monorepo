@@ -22,18 +22,33 @@ export function isGoogleAccount(user: Pick<AuthedUser, "emailLower" | "raw">): b
   return meta.provider === "google" || providers.includes("google");
 }
 
+/** An account whose every identity is Google: the operator test. The
+ *  providers list names every identity linked to the user, not how this
+ *  session signed in, so an account that also holds an email/password or
+ *  phone identity could reach the same user.id without Google; it is
+ *  refused. Pure. */
+export function isGoogleOnlyAccount(user: Pick<AuthedUser, "emailLower" | "raw">): boolean {
+  if (!user.emailLower) return false;
+  const meta = (user.raw?.app_metadata ?? {}) as { provider?: unknown; providers?: unknown };
+  const providers = Array.isArray(meta.providers) ? meta.providers : [];
+  if (providers.length === 0 || !providers.every((p) => p === "google")) return false;
+  return meta.provider === undefined || meta.provider === "google";
+}
+
 // An operator is a Google account whose auth user IS the row's user_id
 // (MESITA-5967). The email only finds the row, its PK: admin-admin-grant
 // writes an email and nothing else. A row is bound to the first Google
 // account that signs in with that email, and from then on only that user
 // passes: another auth user who comes to hold the email (an email-code
-// sign-up, a re-created account) is refused. A session without a Google
-// identity (a phone-only consumer, an email-code account) costs no lookup.
+// sign-up, a re-created account) is refused. An account holding any
+// identity besides Google (a phone-only consumer, an email-code account, a
+// password sign-up later auto-linked to Google) costs no lookup and is
+// refused: the bound user could otherwise be reached by its other door.
 export async function checkSuperAdmin(
   admin: SupabaseClient,
   user: AuthedUser,
 ): Promise<boolean> {
-  if (!isGoogleAccount(user)) return false;
+  if (!isGoogleOnlyAccount(user)) return false;
 
   type SaRow = { email: string; user_id: string | null };
   const { data } = await admin
