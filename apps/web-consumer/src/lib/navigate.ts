@@ -8,6 +8,7 @@
 // re-ran the shell's two Oregon reads, so a slow tap became the slowest
 // possible navigation.
 
+import { safeNextPath } from "@/lib/auth-redirect";
 import { isModalContractPath, parentHref } from "@/lib/routes/map";
 
 type NavOptions = { transitionTypes?: string[] };
@@ -285,18 +286,7 @@ export function replaceAddress(href: string): void {
  *  one absolute path is dropped: a protocol, a protocol-relative URL, a
  *  backslash, or an encoded slash that decodes into one of those. */
 export function safeReturn(v: string | null | undefined): string | null {
-  if (typeof v !== "string") return null;
-  const raw = v.trim();
-  if (!raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\") || raw.includes("://")) return null;
-  let path: string;
-  try {
-    path = decodeURIComponent(raw);
-  } catch {
-    return null;
-  }
-  if (!path.startsWith("/") || path.startsWith("//") || path.includes("\\") || path.includes("://")) return null;
-  if (/^\/\s*javascript:/i.test(path)) return null;
-  return path;
+  return typeof v === "string" ? safeNextPath(v.trim()) : null;
 }
 
 /** Back to the screen under this one, or, when this one was opened from
