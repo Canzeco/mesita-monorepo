@@ -370,7 +370,7 @@ export async function startOwnerRefill(
   try {
     access = await placeAccess(admin, user, start.placeId);
   } catch (err) {
-    return json({ ok: false, error: err instanceof Error ? err.message : "Access check failed" }, 500);
+    return failWithRequestId("business-premier-start", "Couldn't check your access. Try again.", err);
   }
   // No seat here, or an editor's: the plan is the owner's alone.
   if (!access || !canManage(access.role)) return ownerOnly();

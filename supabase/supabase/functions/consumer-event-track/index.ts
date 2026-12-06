@@ -45,7 +45,9 @@ serveJson("consumer-event-track", async (req) => {
     event,
     payload,
   });
-  if (error) return failWithRequestId("consumer-event-track", "Couldn't record that.", error, { step: "track_insert" });
+  if (error) {
+    return failWithRequestId("consumer-event-track", "Couldn't record that. Try again.", error, { step: "track_insert" });
+  }
 
   return json({ ok: true });
 });

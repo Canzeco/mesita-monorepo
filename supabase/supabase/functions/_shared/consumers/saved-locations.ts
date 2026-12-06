@@ -83,7 +83,9 @@ export function fromWire(
   }
   // Google's names are kept only with the time they were fetched: the 30-day
   // rule (saved_location_names_expire) runs on named_at.
-  const namedAtMs = finite(o.namedAt) && o.namedAt > 0 ? o.namedAt : null;
+  // A time past a day from now (or past Date's range) is no fetch time: it
+  // would throw in toISOString() and the pin could never be saved.
+  const namedAtMs = finite(o.namedAt) && o.namedAt > 0 && o.namedAt <= Date.now() + 86_400_000 ? o.namedAt : null;
   return {
     ok: true,
     row: {

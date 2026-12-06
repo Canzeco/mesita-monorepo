@@ -3,7 +3,7 @@
 // Enrich / Update / Update Reviews counts, once the index has checked the body.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { json } from "../core/http.ts";
+import { failWithRequestId, json } from "../core/http.ts";
 import type { AuthedUser } from "../core/auth.ts";
 import { type ActivityKind, eventPoint } from "./place-activity.ts";
 import { isUuid } from "../places/place-id.ts";
@@ -46,15 +46,15 @@ export async function recordActivity(
         .eq("place_id", placeId)
         .gt("created_at", new Date(Date.now() - SAME_VIEW_MS).toISOString())
         .limit(1);
-      if (seenError) return json({ ok: false, error: `anonymous_view: ${seenError.message}` }, 500);
+      if (seenError) return failWithRequestId("consumer-activity-track", "Couldn't record that. Try again.", seenError.message);
       if (seen && seen.length > 0) return json({ ok: true, kind, on: true, enriching: false });
     }
     const { error } = await admin
       .from("place_events")
       .insert({ consumer_id: null, place_id: placeId, kind: "viewed", anonymous_id: anonymousId });
     if (error) {
-      const status = error.code === "23503" ? 404 : 500;
-      return json({ ok: false, error: `anonymous_view: ${error.message}` }, status);
+      if (error.code === "23503") return json({ ok: false, error: "That place isn't available" }, 404);
+      return failWithRequestId("consumer-activity-track", "Couldn't record that. Try again.", error.message);
     }
     return json({ ok: true, kind, on: true, enriching: false });
   }
@@ -81,8 +81,8 @@ export async function recordActivity(
     );
     if (error) {
       // 23503: the place (or the consumer row) does not exist.
-      const status = error.code === "23503" ? 404 : 500;
-      return json({ ok: false, error: `activity_upsert: ${error.message}` }, status);
+      if (error.code === "23503") return json({ ok: false, error: "That place isn't available" }, 404);
+      return failWithRequestId("consumer-activity-track", "Couldn't record that. Try again.", error.message);
     }
   } else {
     const { error } = await admin
@@ -92,7 +92,7 @@ export async function recordActivity(
       .eq("place_id", placeId)
       .eq("kind", kind);
     if (error) {
-      return json({ ok: false, error: `activity_delete: ${error.message}` }, 500);
+      return failWithRequestId("consumer-activity-track", "Couldn't record that. Try again.", error.message);
     }
   }
 

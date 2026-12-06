@@ -13,7 +13,7 @@
 // Deploy: supabase functions deploy consumer-account-delete
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, serveJson } from "../_shared/core/http.ts";
+import { failWithRequestId, json, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { deleteConsumerAccount } from "../_shared/consumers/delete-history-free.ts";
 import { endGuestPlan } from "../_shared/consumers/guest-plan.ts";
@@ -45,7 +45,10 @@ serveJson("consumer-account-delete", async (req) => {
     stripeFor,
   });
   if (!closed.ok) {
-    return json({ ok: false, error: closed.error, ...(closed.code ? { code: closed.code } : {}) }, closed.status ?? 500);
+    if ((closed.status ?? 500) === 500) {
+      return failWithRequestId("consumer-account-delete", "Couldn't close your account. Try again.", closed.error, closed.code ? { code: closed.code } : {});
+    }
+    return json({ ok: false, error: closed.error, ...(closed.code ? { code: closed.code } : {}) }, closed.status);
   }
 
   return json({
