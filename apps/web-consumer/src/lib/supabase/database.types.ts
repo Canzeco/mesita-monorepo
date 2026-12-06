@@ -174,36 +174,6 @@ export type Database = {
         }
         Relationships: []
       }
-      app_feedback: {
-        Row: {
-          consumer_id: string
-          created_at: string
-          id: string
-          note: string
-        }
-        ComputedFields: never
-        Insert: {
-          consumer_id: string
-          created_at?: string
-          id?: string
-          note: string
-        }
-        Update: {
-          consumer_id?: string
-          created_at?: string
-          id?: string
-          note?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "app_feedback_consumer_id_fkey"
-            columns: ["consumer_id"]
-            isOneToOne: false
-            referencedRelation: "consumers"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       app_limit_hits: {
         Row: {
           at: string
@@ -2625,49 +2595,6 @@ export type Database = {
             foreignKeyName: "place_payment_accounts_place_id_fkey"
             columns: ["place_id"]
             isOneToOne: true
-            referencedRelation: "places"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      place_reports: {
-        Row: {
-          consumer_id: string
-          created_at: string
-          id: string
-          note: string | null
-          place_id: string
-          reason: string
-        }
-        ComputedFields: never
-        Insert: {
-          consumer_id: string
-          created_at?: string
-          id?: string
-          note?: string | null
-          place_id: string
-          reason: string
-        }
-        Update: {
-          consumer_id?: string
-          created_at?: string
-          id?: string
-          note?: string | null
-          place_id?: string
-          reason?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "place_reports_consumer_id_fkey"
-            columns: ["consumer_id"]
-            isOneToOne: false
-            referencedRelation: "consumers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "place_reports_place_id_fkey"
-            columns: ["place_id"]
-            isOneToOne: false
             referencedRelation: "places"
             referencedColumns: ["id"]
           },
@@ -5720,7 +5647,10 @@ export type Database = {
         }
         Returns: number
       }
-      place_write: { Args: { p_id: string; p_parts: Json }; Returns: Json }
+      place_write: {
+        Args: { p_expect_updated_at?: string; p_id: string; p_parts: Json }
+        Returns: Json
+      }
       premier_ad_record: {
         Args: { p_kind: string; p_place: string }
         Returns: undefined
