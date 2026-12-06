@@ -49,7 +49,6 @@ export type CatalogBody = {
   familyKeys?: unknown;
   /** Ignored since MESITA-3058: every non-fill request is a rank. */
   ids?: unknown;
-  /** Sort by distance alone (the Reward tab, MESITA-3214). */
   /** Ids from an `order` whose cards Home wants (MESITA-3057). */
   fill?: unknown;
   /** nearby | popular | family (MESITA-4454). */

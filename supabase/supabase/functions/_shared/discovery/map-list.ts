@@ -7,11 +7,10 @@ import { clampIntRange, json } from "../core/http.ts";
 import { adminClient, readEFEnv } from "../core/auth.ts";
 import type { NearbyDecision } from "../core/geo.ts";
 import { PLACE_CARD_COLUMNS } from "../places/place-columns.ts";
-import { withFamilyKeysList } from "../places/place-family-keys.ts";
 import type { FamilyKey } from "../places/place-taxonomy.ts";
 import { withVouchersUpTo } from "../business/payments.ts";
 import { loadDiscoveryConfig } from "./discovery-config.ts";
-import { DISCOVERY_DEFAULTS, NO_SCREEN_RADIUS_KM } from "./discovery-config.ts";
+import { DISCOVERY_READ_FAILED, NO_SCREEN_RADIUS_KM } from "./discovery-config.ts";
 import {
   CatalogReadError,
   type PoolBuilder,
@@ -102,9 +101,19 @@ export async function listMapPlaces(
 
   const efEnv = readEFEnv();
   const admin = efEnv.ok ? adminClient(efEnv.env) : null;
+  // No EF env: the Map still answers on the defaults (a config read must
+  // never empty the guest's screen), but the miss is an error event, not a
+  // silent fallback.
+  if (!efEnv.ok) {
+    console.error(JSON.stringify({
+      fn: "consumer-places-list",
+      event: "config_unavailable",
+      error: "EF env missing: serving DISCOVERY_READ_FAILED defaults",
+    }));
+  }
   const cfg = admin
     ? await loadDiscoveryConfig(admin)
-    : DISCOVERY_DEFAULTS;
+    : DISCOVERY_READ_FAILED;
   const center = { lat: nearbyDecision.lat, lng: nearbyDecision.lng };
   // The screen radius, or the fixed fallback when there is no screen to read.
   const screenKm = screenRadiusKm(body.bounds, center);
@@ -159,7 +168,7 @@ export async function listMapPlaces(
     // The Map's lanes (MESITA-4454): always Popular; a family only gates
     // (MESITA-5181).
     mode: "popular",
-    radius: screenKm === null ? "operator" : "screen",
+    radius: screenKm === null ? "fallback" : "screen",
     radiusKm,
     ...area.summary,
     lastId: area.summary.scanCapped ? area.lastId : undefined,
@@ -170,13 +179,12 @@ export async function listMapPlaces(
   // row, two batched reads for the page, as list-catalog does (MESITA-3312).
   // No EF env (a local run with no service key): the strip just stays off.
   // Every offer the place sells, whoever looks (MESITA-4292).
-  const money = efEnv.ok ? adminClient(efEnv.env) : null;
+  // `wireMapPlace` (stripInternal) already adds `family_keys` and `enriched`.
   return json({
     ok: true,
-    places: withFamilyKeysList(
-      await withVouchersUpTo(
-        money,
-        places.map(({ area: a, ad, ...p }) => {
+    places: await withVouchersUpTo(
+      admin,
+      places.map(({ area: a, ad, ...p }) => {
         const wired = wireMapPlace(p as PlaceProfileRow);
         return {
           ...wired,
@@ -192,7 +200,6 @@ export async function listMapPlaces(
           } satisfies WireScore,
         };
       }) as CardRow[],
-      ),
     ),
     // Places n+1…m of this view: where they are, nothing else (MESITA-3980).
     dots: area.dots,

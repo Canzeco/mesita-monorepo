@@ -468,7 +468,7 @@ Deno.test("recipes: the eight lanes by default; organic Premier exponent forced 
   assertEquals(own.map.googleExp, 0.1);
   // L-1: a null distance number reads the default and is reported.
   assertEquals([r.nearby.halfKm, r.nearby.distanceExp], [0.5, 4]);
-  assertEquals(r.nearby.batch, 100); // 1–100 since MESITA-5268
+  assertEquals(r.nearby.batch, 50); // 1–50: a weave stays within one 100-id fill (MESITA-6179)
   assertEquals(r.nearby.premierExp, 0);
   // A retired row is dropped, never read (MESITA-5162).
   assertEquals("catalogNearbyOrganic" in r, false);
