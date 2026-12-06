@@ -14,10 +14,10 @@ select plan(13);
 select has_trigger('public', 'wallet_entries', 'wallet_entries_refuse_delete', 'wallet_entries has its BEFORE DELETE guard');
 select has_trigger('public', 'wallet_entries', 'wallet_entries_refuse_truncate', 'wallet_entries has its BEFORE TRUNCATE guard');
 select ok(
-  (select p.proconfig @> array['mesita.reset=on']
+  (select p.prosrc like '%set_config(''mesita.reset'', ''on'', true)%'
      from pg_proc p
     where p.oid = 'public.admin_reset_database()'::regprocedure),
-  'admin_reset_database sets mesita.reset for its own call (a CREATE OR REPLACE must keep the SET clause)'
+  'admin_reset_database turns mesita.reset on for its truncate (a CREATE OR REPLACE must keep the set_config)'
 );
 
 insert into public.super_admins (email)
