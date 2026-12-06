@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
-// MESITA-5145, Prepay-only MVP: Home's Reserve · Prepay row, Search's map band
-// (Premier · Reserve · Prepay, Reserve and Prepay black) and no cashback on
-// any card.
+// MESITA-5145, Prepay-only MVP: what Home's card and Search's map band offer
+// (Reserve, Buy Credits at the viewer's first buyable voucher, Premier on the
+// band) and no cashback on any card. Their classes and layout are not pinned
+// (MESITA-6055).
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -30,22 +31,8 @@ function row(props: Partial<Parameters<typeof PlaceBannerRow>[0]>): HTMLElement 
 }
 
 describe("Home card row (MESITA-5145)", () => {
-  it("puts Reserve and Prepay in one row of equal halves", () => {
-    const host = row({ halves: true, reservable: true, offers: SELLS, className: "gap-2" });
-    const grid = host.firstElementChild as HTMLElement;
-    expect(grid.className).toContain("auto-cols-fr");
-    expect(grid.className).toContain("gap-2");
-    const cells = [...grid.children];
-    expect(cells.map((c) => c.textContent)).toEqual(["Reserve", "Buy Credits15%"]);
-    // Reserve red with its calendar; Prepay green, its plus inside the percent box (MESITA-5153).
-    expect(cells[0].className).toContain("bg-reserve");
-    expect(cells[0].querySelector("svg")).not.toBeNull();
-    expect(cells[1].className).toContain("bg-[#00D66F]");
-    expect(cells[1].querySelector("[data-card-percent] svg")).not.toBeNull();
-    expect(cells[1].querySelectorAll("svg")).toHaveLength(1);
-  });
-
-  it("gives either one alone the full row, and draws nothing with neither", () => {
+  it("offers Reserve and Buy Credits, either one alone, and nothing with neither", () => {
+    expect([...(row({ halves: true, reservable: true, offers: SELLS }).firstElementChild as HTMLElement).children].map((c) => c.textContent)).toEqual(["Reserve", "Buy Credits15%"]);
     expect([...(row({ halves: true, reservable: true }).firstElementChild as HTMLElement).children].map((c) => c.textContent)).toEqual(["Reserve"]);
     expect([...(row({ halves: true, offers: SELLS }).firstElementChild as HTMLElement).children].map((c) => c.textContent)).toEqual(["Buy Credits15%"]);
     expect(row({ halves: true, offers: { sell: [], cashback_pct: 5 } }).innerHTML).toBe("");
@@ -58,15 +45,10 @@ describe("Home card row (MESITA-5145)", () => {
 });
 
 describe("Search map band (MESITA-5145)", () => {
-  it("shows only Premier, Reserve and Prepay, with Reserve and Prepay black", () => {
+  it("shows only Premier, Reserve and Buy Credits", () => {
     const host = row({ mono: true, premier: true, reservable: true, offers: SELLS });
-    const grid = host.firstElementChild as HTMLElement;
-    expect(grid.getAttribute("data-place-banner")).toBe("premier-reserve-prepay");
-    const cells = [...grid.children] as HTMLElement[];
+    const cells = [...(host.firstElementChild as HTMLElement).children];
     expect(cells.map((c) => c.textContent)).toEqual(["Premier", "Reserve", "Buy Credits15%"]);
-    expect(cells[0].className).toContain("bg-[#E9C46A]");
-    expect(cells[1].className).toContain("bg-neutral-950");
-    expect(cells[2].className).toContain("bg-neutral-950");
   });
 });
 
