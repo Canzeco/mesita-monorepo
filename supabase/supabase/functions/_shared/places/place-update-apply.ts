@@ -188,7 +188,7 @@ export async function applyPlaceUpdate(
       }));
     }
 
-    const pinRes = await persistBusinessFieldPins(admin, placeId, update);
+    const pinRes = await persistBusinessFieldPins(admin, placeId, update, actor);
     if (!pinRes.ok) return json({ ok: false, error: `field_pin: ${pinRes.error}` }, 500);
   } else {
     const { data: row, error } = await readPlaces(admin, PLACE_PROFILE_COLUMNS)

@@ -11,6 +11,7 @@ import {
   existingFromDuplicate,
   findPlaceByGooglePlaceId,
   openedExistingPlace,
+  PLACE_NOT_LISTED_CODE,
   placeNotListedBody,
 } from "./create-place.ts";
 import { isPlaceListed } from "./place-state.ts";
@@ -119,7 +120,9 @@ export async function handleCreatePlace<S>(
       await log({ outcome: "failed", code: `status_${created.status}` });
     }
     if (options.onFailed) await options.onFailed(created);
-    if ((created.status === 422 || created.status >= 500) && options.onVerdictRefused) await options.onVerdictRefused(state);
+    const notListed = created.status === 409 &&
+      (created.body as { code?: unknown } | undefined)?.code === PLACE_NOT_LISTED_CODE;
+    if ((created.status === 422 || created.status >= 500 || notListed) && options.onVerdictRefused) await options.onVerdictRefused(state);
     return json(created.body, created.status);
   }
 
