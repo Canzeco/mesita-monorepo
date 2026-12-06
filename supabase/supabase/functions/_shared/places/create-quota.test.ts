@@ -139,7 +139,7 @@ Deno.test("a refused verdict gives back its own slot, never an added place's", a
 
 Deno.test("source: both free doors give the slot back on the verdict's 422, a server failure and a lost race", async () => {
   const handler = await Deno.readTextFile(new URL("./create-place-handler.ts", import.meta.url));
-  assert(/\(created\.status === 422 \|\| created\.status >= 500\) && options\.onVerdictRefused\) await options\.onVerdictRefused\(state\)/.test(handler));
+  assert(/\(created\.status === 422 \|\| created\.status >= 500 \|\| notListed\) && options\.onVerdictRefused\) await options\.onVerdictRefused\(state\)/.test(handler));
   assert(/code: "raced" \}\);\n\s+if \(options\.onVerdictRefused\) await options\.onVerdictRefused\(state\)/.test(handler));
   const consumer = await Deno.readTextFile(new URL("../../consumer-place-create/index.ts", import.meta.url));
   assert(consumer.includes("onVerdictRefused: consumerVerdictRefused(admin, user.id)"));
