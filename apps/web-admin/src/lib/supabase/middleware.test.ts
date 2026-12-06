@@ -9,7 +9,7 @@ vi.mock("@supabase/ssr", () => ({
   createServerClient: () => ({
     auth: {
       getClaims: async () => ({
-        data: state.signedIn ? { claims: { sub: "admin-1" } } : null,
+        data: state.signedIn ? { claims: { sub: "user-1" } } : null,
       }),
     },
   }),
