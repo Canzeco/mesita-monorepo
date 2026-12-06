@@ -1,6 +1,6 @@
 import * as Crypto from "expo-crypto";
 import * as Location from "expo-location";
-import { useState } from "react";
+import { useRef, useState, type ComponentRef } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { Icon, type IconName } from "@/components/icon";
@@ -9,38 +9,14 @@ import { Text } from "@/components/text";
 import { Window } from "@/components/window";
 import { useGate } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
-import { colors, maxFontSizeMultiplier, pressedStyle, radius, type } from "@/theme";
+import { colors, disabledOpacity, maxFontSizeMultiplier, pressedStyle, radius, type } from "@/theme";
 
 import { PinPicker } from "../components/pin-picker";
+import { findDevice } from "../device-location";
 import { useActiveLocation } from "../location-context";
 import { DISTRITO_TEC, type Point } from "../model";
 import { useLocationSearch, useResolveLocation, useSavePin, useSavedPins } from "../queries";
 import { useT } from "@/lib/i18n/useT";
-
-const FIX_MS = 10_000;
-
-/** The phone's place now; with no fix in ten seconds (indoors, a phone that
- *  never got one), the last it knew. Throws when there is neither. */
-export async function findDevice(): Promise<Location.LocationObject> {
-  const request = Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }).catch(() => null);
-  // A simulator often delivers the fix just after the first wait. Keep the
-  // same request; a second call starts over and misses it.
-  const first = await firstOf(request, FIX_MS);
-  if (first) return first;
-  const last = await Location.getLastKnownPositionAsync();
-  if (last) return last;
-  const late = await firstOf(request, FIX_MS);
-  if (late) return late;
-  throw new Error("no location");
-}
-
-function firstOf<T>(pending: Promise<T | null>, ms: number): Promise<T | null> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const slow = new Promise<null>((done) => {
-    timer = setTimeout(() => done(null), ms);
-  });
-  return Promise.race([pending, slow]).finally(() => clearTimeout(timer));
-}
 
 const HERE = "Current location";
 
@@ -63,6 +39,7 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
   // web's PinPicker.
   const [pinMode, setPinMode] = useState(false);
   const [input, setInput] = useState("");
+  const field = useRef<ComponentRef<typeof TextInput>>(null);
   const [sessionToken] = useState(() => Crypto.randomUUID());
   const search = useLocationSearch(input, sessionToken, member);
   const resolve = useResolveLocation();
@@ -72,6 +49,7 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
   const copy = useErrorCopy(failed);
 
   const done = (point: Point, name: string) => {
+    setAdding(false);
     choose({ ...point, name });
     onDone();
   };
@@ -93,7 +71,10 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
   const here = location?.name === HERE;
   const listFull = (pins.data?.length ?? 0) >= 8;
   return (
-    <Window title={pinMode ? undefined : "Location"} label="Location" onClose={onDone}>
+    <Window title={pinMode ? undefined : "Location"} label="Location" onClose={() => {
+      setAdding(false);
+      onDone();
+    }}>
       {pinMode ? (
         <PinPicker
           camera={location ?? DISTRITO_TEC}
@@ -108,6 +89,7 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
             <View style={styles.box}>
               <Icon strokeWidth={2.25} name="search" size={16} color={colors.muted} />
               <TextInput
+                ref={field}
                 accessibilityLabel="Search a location"
                 placeholder={t("home.location.searchPlaceholder")}
                 placeholderTextColor={colors.muted}
@@ -119,6 +101,11 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
                 style={styles.input}
               />
             </View>
+            {adding ? (
+              <Text role="caption" tone="muted" style={styles.adding} testID="adding-hint">
+                {t("home.location.addingHint")}
+              </Text>
+            ) : null}
           </View>
         ) : null}
         {input.trim().length >= 3 ? (
@@ -134,7 +121,8 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
               onPress={() =>
                 resolve.mutate(s.placeId, {
                   onSuccess: (point) => {
-                    if (!adding) return done(point, s.mainText);
+                    // A pick saves only while Add a location is on and the list has room.
+                    if (!adding || listFull) return done(point, s.mainText);
                     const pin = {
                       id: Crypto.randomUUID(),
                       lat: point.lat,
@@ -183,7 +171,13 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
                 icon="mark"
                 title="Add a location"
                 line={listFull ? t("home.location.listFull") : t("home.location.addHint")}
-                onPress={() => setAdding(true)}
+                disabled={listFull}
+                chosen={adding}
+                onPress={() => {
+                  // On: the search field takes the typing; a second tap turns it off.
+                  setAdding(!adding);
+                  if (!adding) field.current?.focus();
+                }}
                 testID="add-location"
               />
             ) : null}
@@ -223,21 +217,22 @@ type RowProps = {
   line: string | null;
   alert?: boolean;
   busy?: boolean;
+  disabled?: boolean;
   chosen?: boolean;
   onPress: () => void;
   testID?: string;
 };
 
-function LocationRow({ icon, title, line, alert = false, busy = false, chosen = false, onPress, testID }: RowProps) {
+function LocationRow({ icon, title, line, alert = false, busy = false, disabled = false, chosen = false, onPress, testID }: RowProps) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={[title, line].filter(Boolean).join(". ")}
-      accessibilityState={{ selected: chosen, busy }}
-      disabled={busy}
+      accessibilityState={{ selected: chosen, busy, disabled }}
+      disabled={busy || disabled}
       onPress={onPress}
       testID={testID}
-      style={({ pressed }) => [styles.row, pressed && pressedStyle]}
+      style={({ pressed }) => [styles.row, disabled && styles.off, pressed && pressedStyle]}
     >
       <View style={[styles.disc, chosen && styles.discOn]}>
         {busy ? <Spinner /> : <Icon strokeWidth={2.25} name={icon} size={16} color={chosen ? colors.onInk : colors.ink} />}
@@ -256,7 +251,9 @@ function LocationRow({ icon, title, line, alert = false, busy = false, chosen = 
 }
 
 const styles = StyleSheet.create({
-  search: { padding: 20 },
+  search: { padding: 20, gap: 8 },
+  adding: { paddingHorizontal: 4 },
+  off: { opacity: disabledOpacity },
   box: {
     height: 44,
     flexDirection: "row",

@@ -1,3 +1,4 @@
+import * as Crypto from "expo-crypto";
 import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { useCallback, useState } from "react";
@@ -99,7 +100,7 @@ async function shrink(asset: ImagePicker.ImagePickerAsset): Promise<{ bytes: Uin
 
 /** Upload a shrunk avatar and return its public URL. */
 async function uploadAvatar(userId: string, shrunk: { bytes: Uint8Array; ext: "jpg" }): Promise<string> {
-  const path = `${userId}/${Date.now()}-${crypto.randomUUID()}.${shrunk.ext}`;
+  const path = `${userId}/${Date.now()}-${Crypto.randomUUID()}.${shrunk.ext}`;
   const { error } = await supabase.storage.from(AVATAR_BUCKET).upload(path, shrunk.bytes, {
     upsert: false,
     contentType: "image/jpeg",
@@ -120,18 +121,20 @@ export function useAvatarUpload() {
 
   const open = useCallback(async () => {
     if (uploading) return;
-    const source = await pickSource();
-    if (!source) return;
-    const asset = await pick(source);
-    if (!asset) return;
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) {
-      Alert.alert(i18n.t("me.photo.signInAgain"));
-      return;
-    }
-    setPreviewUrl(asset.uri);
-    setUploading(true);
+    // Everything after the guard, the pickers and the session read too, ends
+    // here: a failure is reported and said, never an unhandled rejection.
     try {
+      const source = await pickSource();
+      if (!source) return;
+      const asset = await pick(source);
+      if (!asset) return;
+      const { data } = await supabase.auth.getUser();
+      if (!data.user) {
+        Alert.alert(i18n.t("me.photo.signInAgain"));
+        return;
+      }
+      setPreviewUrl(asset.uri);
+      setUploading(true);
       const shrunk = await shrink(asset);
       const publicUrl = await uploadAvatar(data.user.id, shrunk);
       setMyProfile(await saveAvatar(publicUrl));
