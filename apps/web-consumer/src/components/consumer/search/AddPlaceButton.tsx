@@ -43,12 +43,18 @@ function useAddPrice(): string | null {
   const [price, setPrice] = useState<string | null>(null);
   useEffect(() => {
     if (!priceRead || Date.now() - priceRead.at > PRICE_FOR_MS) {
-      priceRead = {
+      const read = {
         at: Date.now(),
         label: apiGetPlaceCreatePricing(supabase).then((p) =>
           p?.paid ? placeCreatePrice(p.price_cents) : null,
         ),
       };
+      priceRead = read;
+      // Only a price is kept: a null (signed out, a failed read, free) is
+      // read again on the next mount, so a guest who signs in sees it.
+      void read.label.then((label) => {
+        if (label === null && priceRead === read) priceRead = null;
+      });
     }
     let live = true;
     void priceRead.label.then((label) => {
