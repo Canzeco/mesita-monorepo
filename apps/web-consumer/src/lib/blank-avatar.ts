@@ -10,11 +10,13 @@ const SATURATION = 0.2;
 /** Share of the square that is the icon's light background. */
 const LIGHT_SHARE = 0.45;
 /** The icon is flat: a few grey levels. A black-and-white photograph spreads
- *  across the tones, so its three busiest 16-level bins hold less than this
- *  share (MESITA-6076). */
+ *  across the tones, so its busiest 16-level bins hold less than this share
+ *  (MESITA-6076). Loose on purpose: missing the icon hides the camera for
+ *  every guest with no photo, missing a grey photo is rare. The icon's
+ *  anti-aliased edges and a tone split across a bin edge need the margin. */
 const BIN = 16;
-const FLAT_SHARE = 0.85;
-const FLAT_BINS = 3;
+const FLAT_SHARE = 0.75;
+const FLAT_BINS = 4;
 
 /** True when this loaded image is the grey person, not a photograph. */
 export function isBlankPersonIcon(img: HTMLImageElement): boolean {
@@ -44,11 +46,11 @@ export function isBlankPersonIcon(img: HTMLImageElement): boolean {
     // Rec. 709 luminance, integer: 0.2126, 0.7152, 0.0722.
     const lum = (54 * r + 183 * g + 18 * b) >> 8;
     if (lum > LIGHT) light += 1;
-    const bin = Math.min(lum, 255) >> 4; // BIN = 16
+    const bin = Math.floor(lum / BIN);
     bins[bin] = (bins[bin] ?? 0) + 1;
   }
   if (light / pixels < LIGHT_SHARE) return false;
-  const flat = bins
+  const flat = [...bins]
     .sort((a, b) => b - a)
     .slice(0, FLAT_BINS)
     .reduce((a, b) => a + b, 0);
