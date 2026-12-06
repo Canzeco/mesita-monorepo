@@ -960,3 +960,23 @@ export async function writePlace(
   if (failed) return failed;
   return { ok: true, row: null };
 }
+
+/**
+ * Compare-and-swap of place_enrichment.enrichment (MESITA-6176): writes `next`
+ * only while the stored map still equals `expected` (null = nothing stored),
+ * so two stages merging the step map at once cannot drop each other's pieces.
+ * `swapped` is false when another writer got there first.
+ */
+export async function swapEnrichmentMap(
+  admin: SupabaseClient,
+  placeId: string,
+  expected: unknown | null,
+  next: unknown,
+): Promise<{ ok: true; swapped: boolean } | { ok: false; error: string }> {
+  const base = admin.from("place_enrichment").update({ enrichment: next }).eq("place_id", placeId);
+  const { data, error } = await (expected === null
+    ? base.is("enrichment", null)
+    : base.eq("enrichment", JSON.stringify(expected))).select("place_id");
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, swapped: (data ?? []).length > 0 };
+}

@@ -76,6 +76,27 @@ export async function recordRunCost(
   else console.log(`[enrich] ${placeId}: run cost $${cost.usd.toFixed(4)} (${outcome})`);
 }
 
+/** True when this run already has its succeeded row: the commit landed and
+ *  only its response was lost, so Render's retry stops a run that finished.
+ *  Recording the stop too would bill the one run twice. A failed lookup reads
+ *  false: a missed cost is the lesser error only when nothing was recorded. */
+export async function succeededRunRecorded(
+  admin: SupabaseClient,
+  placeId: string,
+  cost: RunCost | null,
+): Promise<boolean> {
+  if (!cost) return false;
+  const { data, error } = await admin
+    .from("place_enrichment_runs")
+    .select("place_id")
+    .eq("place_id", placeId)
+    .eq("started_at", cost.startedAt)
+    .eq("outcome", "succeeded")
+    .limit(1);
+  if (error) return false;
+  return (data ?? []).length > 0;
+}
+
 function usdOf(value: unknown): number | null {
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return null;
   return Math.min(MAX_USD, Math.round(value * 10000) / 10000);

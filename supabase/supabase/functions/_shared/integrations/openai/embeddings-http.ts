@@ -21,6 +21,7 @@ export function callEmbeddings(
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ model, input }),
+    signal: AbortSignal.timeout(30_000),
   });
 }
 

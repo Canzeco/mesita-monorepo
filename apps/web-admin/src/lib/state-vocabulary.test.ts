@@ -10,7 +10,7 @@ import {
 } from "./state-vocabulary";
 
 describe("state vocabulary", () => {
-  it("is five yes/no profile facts plus nine Crenup steps 0–8", () => {
+  it("is six yes/no profile facts plus nine Crenup steps 0–8", () => {
     // The MVP First Stage cut the commercial facts: Verified (MESITA-2106),
     // then Owned · Partnered · Rewards · Mesita Pay · Mesita Credits
     // (MESITA-2115). Stripe came back as one fact (MESITA-3394), then moved
@@ -21,13 +21,14 @@ describe("state vocabulary", () => {
       "Enriching",
       "Enriched",
       "Disabled",
+      "Deleted",
     ]);
     expect(REVIEW_STATE_FACTS.map((f) => f.label)).toEqual([
       "Google Found",
       "Instagram Found",
       "Facebook Found",
     ]);
-    expect([...BAD_WHEN_TRUE]).toEqual(["disabled"]);
+    expect([...BAD_WHEN_TRUE]).toEqual(["disabled", "deleted"]);
     expect(CRENUP_STEPS.map((f) => `${f.n}. ${f.label}`)).toEqual([
       "0. Seed",
       "1. Details",

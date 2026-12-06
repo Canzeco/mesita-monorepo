@@ -11,6 +11,9 @@ import { phoneDigits } from "../../core/phone.ts";
 
 export const EL_BASE = "https://api.elevenlabs.io";
 
+/** How long one ElevenLabs request may take. */
+const EL_TIMEOUT_MS = 30_000;
+
 // Fallback agent = eleven-a1 (es-mx) · c2b outbound booker. The old single
 // donor ("XD" / agent_2201kxsktw0me9rb2kdtqerrgzha) was deleted — the fleet
 // is the only agents in the workspace.
@@ -49,6 +52,7 @@ async function elevenLabsKeyFromVault(): Promise<string | null> {
         "Content-Type": "application/json",
       },
       body: "{}",
+      signal: AbortSignal.timeout(EL_TIMEOUT_MS),
     });
     if (!r.ok) return null;
     const data: unknown = await r.json();
@@ -114,7 +118,7 @@ export async function resolvePhoneNumberId(
 ): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   let r: Response;
   try {
-    r = await fetch(`${EL_BASE}/v1/convai/phone-numbers`, { headers: elHeaders(key) });
+    r = await fetch(`${EL_BASE}/v1/convai/phone-numbers`, { headers: elHeaders(key), signal: AbortSignal.timeout(EL_TIMEOUT_MS) });
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "phone-numbers fetch failed" };
   }
@@ -159,7 +163,7 @@ export async function fetchConversation(
   try {
     r = await fetch(
       `${EL_BASE}/v1/convai/conversations/${encodeURIComponent(conversationId)}`,
-      { headers: elHeaders(key) },
+      { headers: elHeaders(key), signal: AbortSignal.timeout(EL_TIMEOUT_MS) },
     );
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "conversation fetch failed" };
@@ -217,6 +221,7 @@ export async function placeOutboundCall(
     r = await fetch(`${EL_BASE}/v1/convai/twilio/outbound-call`, {
       method: "POST",
       headers: elHeaders(key),
+      signal: AbortSignal.timeout(EL_TIMEOUT_MS),
       body: JSON.stringify({
         agent_id: input.agentId,
         agent_phone_number_id: input.agentPhoneNumberId,

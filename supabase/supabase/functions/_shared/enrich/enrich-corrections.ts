@@ -76,7 +76,7 @@ export const CORRECTABLE_FIELD_COLUMNS: Record<
   phone: ["phone"],
   reservation_target: ["reservation_channel", "reservation_target"],
   website_url: ["website_url"],
-  address: ["address"],
+  address: ["address", "lat", "lng", "google_address"],
   closes_at: ["closes_at"],
 };
 

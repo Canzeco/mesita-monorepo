@@ -69,7 +69,7 @@ export type StateFilterColumn = {
 const yesNo = (v: boolean | "unknown") => (v === "unknown" ? "?" : v ? "yes" : "no");
 
 const PROFILE_COLUMNS: StateFilterColumn[] = [
-  ...GENERAL_STATE_FACTS.filter((f) => f.key !== "disabled").map((f) => ({
+  ...GENERAL_STATE_FACTS.filter((f) => f.key !== "disabled" && f.key !== "deleted").map((f) => ({
     key: f.key,
     group: "Profile" as const,
     label: f.label,
@@ -77,6 +77,7 @@ const PROFILE_COLUMNS: StateFilterColumn[] = [
   })),
   { key: "premier", group: "Profile", label: "Premier", valueOf: (hit) => premierTierChip(hit.boost_tier) },
   { key: "disabled", group: "Profile", label: "Disabled", valueOf: (hit) => yesNo(factOn(hit, "disabled")) },
+  { key: "deleted", group: "Profile", label: "Deleted", valueOf: (hit) => yesNo(factOn(hit, "deleted")) },
 ];
 
 const PLACE_COLUMNS: StateFilterColumn[] = PLACE_STATE_ROWS.map((r) => ({
