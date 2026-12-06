@@ -228,7 +228,7 @@ const SPECS: ToolSpec[] = [
 export function toolConfigs(
   supabaseUrl: string,
   anonKey: string,
-  toolSecret: string,
+  toolSecret: string | { secret_id: string },
 ): Array<{ name: ToolName; config: Record<string, unknown> }> {
   return SPECS.map((s) => ({
     name: s.name,
