@@ -10,7 +10,7 @@
 // Response: { ok: true }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
 import { isPlaceRef, isShareCode, isVisitorId } from "../_shared/social/share-codes.ts";
 import { resolvePlaceRef } from "../_shared/social/share-place-ref.ts";
@@ -34,7 +34,7 @@ serveJson("consumer-share-open-track", async (req) => {
   // 23505: this browser already opened this code's link to this place.
   // 23503: no such code.
   if (error && error.code !== "23505" && error.code !== "23503") {
-    return json({ ok: false, error: `share_opens: ${error.message}` }, 500);
+    return failWithRequestId("consumer-share-open-track", "Couldn't record that.", error, { step: "share_opens" });
   }
   return json({ ok: true });
 });

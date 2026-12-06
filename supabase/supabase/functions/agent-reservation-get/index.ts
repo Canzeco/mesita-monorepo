@@ -9,7 +9,9 @@
 // Looks up a reservation ticket in REAL TIME on the ONE reservations table
 // (sandbox retired 2026-07-27; is_test rows are included on purpose — the
 // agent must resolve operator test calls too). ONE lookup key:
-//   { reference_code }              — the 8-digit code (exact)
+//   { reference_code, caller_phone? } — the 8-digit code (exact). Only the
+//   guest whose number matches the ticket hears the name, notes, party size
+//   and time; anyone else hears the place, the date and the state.
 // The name search is gone (MESITA-3973): this tool serves a3's unknown-number
 // lane, and a name let any caller hear another guest's table ("la reservación
 // a nombre de Juan Pérez"). A known caller hears only their own tickets
@@ -25,39 +27,16 @@
 // Deploy: supabase functions deploy agent-reservation-get
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAgentRequest } from "../_shared/core/request.ts";
 import { phoneDigits } from "../_shared/core/phone.ts";
-import { codeLookupKey, placeNames, speakable, type SpeakableTicket } from "../_shared/reservations/agent-tools.ts";
-import { placeZone } from "../_shared/core/local-time.ts";
+import { codeLookupKey } from "../_shared/reservations/agent-tools.ts";
+import { lookupTickets } from "../_shared/reservations/reservation-lookup.ts";
 
 type Body = {
   reference_code?: unknown;
+  caller_phone?: unknown;
 };
-
-/** speakable's shape: place-local es-MX date + time the agent can speak back. */
-type AgentTicket = ReturnType<typeof speakable>;
-
-async function searchReservations(admin: SupabaseClient, code: string): Promise<AgentTicket[]> {
-  type Row = SpeakableTicket & { place_id: string };
-  const { data } = await admin
-    .from("reservations")
-    .select(
-      "reference_code, reserved_at, party_size, state:status, notes, is_test, place_id, guest_first_name, guest_last_name, consumer:consumers(full_name, first_name, last_name)",
-    )
-    .eq("reference_code", code)
-    .limit(5);
-  // supabase-js types an embedded to-one relation as an ARRAY, so the direct
-  // cast is "insufficiently overlapping" (TS2352); the runtime shape is one
-  // object. Go through unknown rather than widen Row to a lie.
-  const rows = (data ?? []) as unknown as Row[];
-  if (rows.length === 0) return [];
-  // reservations.place_id has no PostgREST FK hint to places — batch the
-  // place names separately (same workaround as the engine).
-  const placeName = await placeNames(admin, [...new Set(rows.map((r) => r.place_id))], "");
-  return rows.map((r) => speakable(r, placeName.get(r.place_id)?.name ?? "", placeName.get(r.place_id)?.zone ?? placeZone(null)));
-}
 
 serveJson("agent-reservation-get", async (req) => {
   // Lock 2 (lock 1 is the gateway's verify_jwt): the shared tool secret.
@@ -65,7 +44,9 @@ serveJson("agent-reservation-get", async (req) => {
   if (ctx instanceof Response) return ctx;
   const { admin } = ctx;
 
-  const body = await readJsonOr<Body>(req, {});
+  const bodyRes = await readJson<Body>(req);
+  if (!bodyRes.ok) return bodyRes.response;
+  const body = bodyRes.body;
   const codeDigits = typeof body.reference_code === "string"
     ? phoneDigits(body.reference_code)
     : "";
@@ -74,9 +55,11 @@ serveJson("agent-reservation-get", async (req) => {
     return json({ ok: false, error: "Pass reference_code (8 digits); names are not searched" }, 400);
   }
 
-  const tickets = (await searchReservations(admin, code))
-    .sort((a, b) => (a.reserved_at < b.reserved_at ? 1 : -1))
-    .slice(0, 5);
-
-  return json({ ok: true, found: tickets.length, tickets });
+  try {
+    const tickets = await lookupTickets(admin, code, body.caller_phone);
+    return json({ ok: true, found: tickets.length, tickets });
+  } catch (err) {
+    console.error("[agent-reservation-get]", err instanceof Error ? err.message : String(err));
+    return json({ ok: false, error: "Could not look the reservation up right now" }, 500);
+  }
 });

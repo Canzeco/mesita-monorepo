@@ -187,7 +187,7 @@ export default async function PaymentsConfigPage({ searchParams }: { searchParam
       <Group id="offers-going" title="How it is going">
         {/* MESITA-5138: counts and money, Welcome/Small/Medium/Big, by week. */}
         {sales.ok ? (
-          <VoucherSalesCard weeks={sales.weeks} windowWeeks={sales.window_weeks} purchases={sales.purchases} ticket={ticket} />
+          <VoucherSalesCard capped={sales.capped} weeks={sales.weeks} windowWeeks={sales.window_weeks} purchases={sales.purchases} ticket={ticket} />
         ) : (
           <Notice>Couldn&apos;t load voucher sales: {sales.error}</Notice>
         )}

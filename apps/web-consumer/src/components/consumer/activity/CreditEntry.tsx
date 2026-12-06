@@ -88,11 +88,14 @@ import { useCachedQuery } from "@/lib/use-cached-query";
 
 const BOUGHT = new Set(["prepay", "voucher"]);
 
-/** The page's entry: by kind and instant; when several share them (a
- *  purchase's reversals), the largest amount (MESITA-4004). */
+/** The page's entry: by its ledger id ("<kind>.<id>", MESITA-6106); a link
+ *  made before that names kind and instant, and when several share them (a
+ *  purchase's reversals) the largest amount wins (MESITA-4004). */
 function findEntry(wallet: Wallet, placeId: string, entryKey: string) {
   const b = wallet.balances.find((x) => x.place_id === placeId);
   const [kind, ms] = entryKey.split(".");
+  const byId = b?.entries.find((x) => x.id && x.kind === kind && x.id === ms);
+  if (byId) return { b, e: byId };
   const e = b?.entries
     .filter((x) => x.kind === kind && String(Date.parse(x.at)) === ms)
     .sort((x, y) => Math.abs(y.amount_cents) - Math.abs(x.amount_cents))[0];

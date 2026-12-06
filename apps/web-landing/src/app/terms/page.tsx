@@ -9,7 +9,7 @@ import {
 // /terms — server component, no client state (MESITA-1888).
 //
 // Every statement below describes behaviour that exists in this repo today:
-// phone + one-time-code sign-in, the age floor of 14, the reservation agent
+// phone + one-time-code, Apple and Google sign-in, the age floor of 14, the reservation agent
 // booking on your behalf, prepayments and credits on the place's own Stripe
 // account (MESITA-4918), suspension (MESITA-4899) and account deletion from
 // Settings. Nothing here promises a
@@ -21,6 +21,9 @@ export const metadata: Metadata = {
   description:
     "Plain-language draft of the terms for using Mesita — who can sign up, what an account is, how places and bookings work, and how to close your account.",
   alternates: { canonical: "/terms" },
+  // Draft text, not reviewed by a lawyer (legal.tsx banner): keep it out of
+  // search results until it is. Drop this line when it is reviewed.
+  robots: { index: false },
 };
 
 export default function TermsPage() {
@@ -32,16 +35,15 @@ export default function TermsPage() {
     >
       <LegalSection heading="What Mesita is">
         <p>
-          Mesita is an app for going out. It lists restaurants, cafés and bars,
+          Mesita is an app for going out. It lists restaurants, cafés, bars and clubs,
           helps you find one, and books a table for you: Mesita&apos;s
           reservation agent phones the place on your behalf and tells you how it
           went. At places that turn it on, you can also pay ahead and pay your
           bill with credit.
         </p>
         <p>
-          Mesita is in development. Some parts of the app are live, some are
-          being built, and what you can do today may change from one release to
-          the next.
+          Mesita is live and keeps changing: what you can do today may change
+          from one release to the next.
         </p>
       </LegalSection>
 
@@ -55,11 +57,13 @@ export default function TermsPage() {
 
       <LegalSection heading="Your account">
         <p>
-          You sign in with your phone number. We text you a one-time code and
-          you type it back — there is no password. That means whoever can read
-          the codes sent to your number can get into your account, so keep your
-          phone and your number under your control and tell us if either changes
-          hands.
+          You sign in with your phone number, with Apple or with Google. With
+          your phone number, we text you a one-time code and you type it back —
+          there is no password. That means whoever can read the codes sent to
+          your number can get into your account, so keep your phone and your
+          number under your control and tell us if either changes hands. With
+          Apple or Google, whoever can get into that Apple or Google account can
+          get into your Mesita account, so keep it safe too.
         </p>
         <p>
           An account is yours personally. Use your own phone number and give us
@@ -86,8 +90,8 @@ export default function TermsPage() {
           When you pay a place ahead, the charge is made on that place&apos;s
           own Stripe account, so the place is the one that sells to you. You get
           what you paid as credit you can use right away, plus the bonus shown
-          before you pay, which arrives 3 hours later. Card payments are being tested while Mesita is
-          in development, and the app marks a place in test mode.
+          before you pay, which arrives 3 hours later. At a place the app marks
+          as in test mode, card payments are tests and no real money moves.
         </p>
         <p>
           Credit is the place&apos;s debt to you. It spends only at that place,

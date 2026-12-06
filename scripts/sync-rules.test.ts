@@ -29,11 +29,14 @@ import {
   findStamp,
   findStrayMarkdown,
   FORBIDDEN_ASSET_EXTS,
+  caseInsensitiveGlob,
   FORBIDDEN_ASSET_GLOBS,
   forbiddenAssetMessage,
   groupSkillDocs,
   isToolingCard,
   MD_ALLOW_DIRS,
+  hasExt,
+  MD_SCAN_EXTS,
   MD_SCAN_GLOBS,
   missingStampMessage,
   missingTestMessage,
@@ -253,7 +256,7 @@ async function wordsUnder(dir: string): Promise<number> {
   for await (const entry of Deno.readDir(dir)) {
     const path = join(dir, entry.name);
     if (entry.isDirectory) words += await wordsUnder(path);
-    else if (entry.isFile && /\.(md|MD|mdx|mdc)$/.test(entry.name)) {
+    else if (entry.isFile && hasExt(entry.name, MD_SCAN_EXTS)) {
       words += countWords(await Deno.readTextFile(path));
     }
   }
@@ -383,7 +386,8 @@ Deno.test("findStrayMarkdown treats a package CLAUDE.md of an unregistered packa
 // ── The cross-file coupling that YAML cannot import ──────────────────────────
 
 Deno.test("MD_SCAN_GLOBS scans .mdc — Cursor reads it as rules (SADLC adapters)", () => {
-  assert(MD_SCAN_GLOBS.includes("*.mdc"));
+  assert(MD_SCAN_GLOBS.includes("*.[mM][dD][cC]"));
+  assert(MD_SCAN_GLOBS.includes("*.[mM][aA][rR][kK][dD][oO][wW][nN]"));
 });
 
 Deno.test("every scanned extension also triggers rules.yml on push, and pull_request stays unfiltered", async () => {
@@ -420,13 +424,13 @@ Deno.test("MD_ALLOW_DIRS entries are root-anchored directory prefixes", () => {
 
 // ── Forbidden assets (MESITA-1077) ───────────────────────────────────────────
 
-Deno.test("FORBIDDEN_ASSET_GLOBS spells out both cases of every extension", () => {
+Deno.test("FORBIDDEN_ASSET_GLOBS matches every case of every extension", () => {
   // git pathspecs and GitHub path filters are both case-sensitive, and the
   // likeliest arrival of a HEIC is an iPhone export named IMG_1234.HEIC.
   for (const ext of FORBIDDEN_ASSET_EXTS) {
-    assert(FORBIDDEN_ASSET_GLOBS.includes(`*${ext}`), `*${ext} missing`);
-    assert(FORBIDDEN_ASSET_GLOBS.includes(`*${ext.toUpperCase()}`), `*${ext.toUpperCase()} missing`);
+    assert(FORBIDDEN_ASSET_GLOBS.includes(caseInsensitiveGlob(ext)), `${ext} missing`);
   }
+  assertEquals(caseInsensitiveGlob(".md"), "*.[mM][dD]");
 });
 
 Deno.test("findForbiddenAssets catches every vulnerable format, in any case", () => {

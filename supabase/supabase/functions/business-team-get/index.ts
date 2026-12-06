@@ -35,10 +35,13 @@ serveJson("business-team-get", async (req) => {
 
   // Google emails come from auth (consumers rows carry none).
   const emails = new Map<string, string | null>();
-  await Promise.all(managers.map(async (m) => {
+  const lookups = await Promise.all(managers.map(async (m) => {
     const u = await admin.auth.admin.getUserById(m.consumer_id);
-    emails.set(m.consumer_id, u.data.user?.email ?? null);
+    if (!u.error) emails.set(m.consumer_id, u.data.user?.email ?? null);
+    return u.error?.message ?? null;
   }));
+  const lookupError = lookups.find((e) => e !== null);
+  if (lookupError) return json({ ok: false, error: `member_email: ${lookupError}` }, 500);
 
   let invites: Array<{ id: string; email: string; created_at: string }> = [];
   if (canManage(access.role)) {

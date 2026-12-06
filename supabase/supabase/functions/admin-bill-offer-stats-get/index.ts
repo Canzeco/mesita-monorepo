@@ -17,7 +17,7 @@
 // Body: none (POST {}).
 // Response: { ok: true, stats: { window_days, shown, not_now, bought,
 //   net_cost_bps, net_cost_n, follow_through_bps, follow_through_n, review,
-//   oldest_purchase_at } } (see stats.ts)
+//   oldest_purchase_at } } (see _shared/admin/bill-offer-stats.ts)
 // Refusals: 401 · 403 (not a super_admin) · 500 { error }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

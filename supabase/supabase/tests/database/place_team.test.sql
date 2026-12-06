@@ -4,7 +4,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(9);
+select plan(15);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a3120'),
@@ -68,6 +68,20 @@ select is(
     where place_id = '00000000-0000-4000-8000-000000003120' and revoked_at is null),
   'editor,owner,editor', 'after a transfer there is still exactly one owner'
 );
+
+-- Leaving (MESITA-6164): an owner with a team hands over first; a sole owner
+-- leaves and takes the open invites with them; a second leave finds nothing.
+select is(place_member_leave('00000000-0000-4000-8000-000000003120', '00000000-0000-4000-8000-0000000b3120'), 'transfer_first', 'an owner with editors cannot leave');
+select is(place_member_leave('00000000-0000-4000-8000-000000003120', '00000000-0000-4000-8000-0000000a3120'), 'left', 'an editor leaves');
+select is(place_member_leave('00000000-0000-4000-8000-000000003120', '00000000-0000-4000-8000-0000000c3120'), 'left', 'the last editor leaves');
+insert into public.place_invites (place_id, email, invited_by)
+values ('00000000-0000-4000-8000-000000003120', 'late@example.com', '00000000-0000-4000-8000-0000000b3120');
+select is(place_member_leave('00000000-0000-4000-8000-000000003120', '00000000-0000-4000-8000-0000000b3120'), 'left', 'a sole owner leaves');
+select ok(
+  not exists (select 1 from public.place_invites where place_id = '00000000-0000-4000-8000-000000003120' and accepted_at is null and revoked_at is null),
+  'the sole owner''s open invites leave with them'
+);
+select is(place_member_leave('00000000-0000-4000-8000-000000003120', '00000000-0000-4000-8000-0000000b3120'), 'not_found', 'leaving twice finds nothing');
 
 select * from finish();
 rollback;

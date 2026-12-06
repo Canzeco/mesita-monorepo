@@ -5,7 +5,7 @@
 #   bash scripts/preflight.sh claude            Claude Code and Codex PreToolUse (stdin JSON); exit 2 refuses the write.
 #                                               File tools, apply_patch, and a shell command that writes. A command
 #                                               that does not write is allowed, including in the lobby.
-#   bash scripts/preflight.sh pre-commit        git pre-commit hook, installed by `deno task boot` / `worktree add` (or `install-hook`); exit 1 refuses the commit
+#   bash scripts/preflight.sh pre-commit        git pre-commit hook (also pre-merge-commit and pre-rebase), installed by `deno task boot` / `worktree add` (or `install-hook`); exit 1 refuses the commit
 #   bash scripts/preflight.sh cursor            Cursor beforeShellExecution and preToolUse (stdin JSON). Same rule,
 #                                               answered as {"permission":"deny"|"allow"}.
 #   bash scripts/preflight.sh session-start     Claude Code and Codex SessionStart: installs the git hook (and deno in a cloud clone), prints the verdict as context
@@ -32,6 +32,9 @@ set -u
 SELF="$(cd "$(dirname "$0")" && pwd -P)/$(basename "$0")"
 ENTER="enter it (Claude Code: EnterWorktree path=<printed path>; Cursor: open that worktree; Codex: cd into it)"
 V_MSG=""
+# A command's start, and the wrappers that may stand before its verb (sudo, xargs -0 -I {}, env A=1, nice -n 5, timeout 60).
+LEAD='(^|[;&|`(]|&&|\|\|)[[:space:]]*'
+WRAP='((sudo|xargs|env|nice|timeout|command|exec)([[:space:]]+(-[^[:space:]]*|[0-9]+[smhd]?|[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*|\{\}))*[[:space:]]+)+'
 
 say() { V_MSG=$1; }
 
@@ -145,7 +148,7 @@ print(d if isinstance(d, str) else "")' "$path" 2>/dev/null
   esac
 }
 
-json_escape() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\n' ' '; }
+json_escape() { printf '%s' "$1" | tr '\n\t\r' '   ' | tr -d '\000-\010\013\014\016-\037' | sed 's/\\/\\\\/g; s/"/\\"/g'; }
 
 # ── what a shell command writes ──────────────────────────────────────────────
 # Quoted text is dropped first, so a message that mentions `git commit` is not a command.
@@ -361,7 +364,7 @@ sed_escape() { printf '%s' "$1" | sed 's/[\\&#]/\\&/g'; }
 # what the shell puts there, so $HOME/x is judged at the real place and not by its tail (/x).
 # Each expression runs twice: one match eats the blank after it, which the next word needs.
 expand_home() {
-  local b='(^|[[:space:]=>;&|(`])' home tmp script=""
+  local b='(^|[[:space:]=>;&|(`"'"'"'])' home tmp script=""
   home=$(sed_escape "${HOME:-}")
   tmp=$(sed_escape "${TMPDIR:-/tmp}")
   if [ -n "$home" ]; then
@@ -374,21 +377,58 @@ expand_home() {
   printf '%s' "$1" | sed -E "$script$script"
 }
 
+# relative_args <stripped>: prints "." when a simple writer (rm, mv, touch, tee ...) names a
+# relative path, which lands where the command runs, even when it also names an absolute one.
+# cp and install write only their last argument; every other writer writes each one. Options,
+# modes (755, +x), KEY=value words and absolute or home paths are not relative paths.
+relative_args() {
+  local seg word last verb rel=1
+  while IFS= read -r seg; do
+    seg=$(printf '%s' "$seg" | sed -E 's/^[;&|`(]+[[:space:]]*//' | sed -E "s/^${WRAP}//")
+    verb=${seg%%[[:space:]]*}
+    seg=${seg#"$verb"}
+    last=""
+    for word in $seg; do
+      case "$word" in
+        *'>'* | *'<'*) continue ;;
+        -* | /* | '~'* | '$'* | *=* | [0-7][0-7][0-7] | [0-7][0-7][0-7][0-7] | [ugoa+=-]*[+=-][rwxXst]*) continue ;;
+      esac
+      if [ "$verb" != cp ] && [ "$verb" != install ]; then rel=0; fi
+    done
+    if [ "$verb" = cp ] || [ "$verb" = install ]; then
+      last=""
+      for word in $seg; do
+        case "$word" in *'>'* | *'<'* | -*) continue ;; esac
+        last=$word
+      done
+      case "$last" in /* | '~'* | '$'* | "") last="" ;; esac
+    fi
+    [ -z "$last" ] || rel=0
+  done < <(printf '%s\n' "$1" | grep -oE "${LEAD}(${WRAP})?(rm|mv|cp|mkdir|touch|truncate|chmod|chown|ln|install|tee|dd|patch)([[:space:]][^;&|]*)?" || true)
+  [ "$rel" -ne 0 ] || printf '.\n'
+}
+
 shell_targets() {
-  local cmd=$1 stripped redir writes=1 verb=1
+  local cmd=$1 stripped redir writes=1 verb=1 simple=1 w="(${WRAP})?"
   stripped=$(expand_home "$(shell_text "$cmd")")
   if printf '%s' "$cmd" | grep -qE '(^|[;&|`(]|&&|\|\|)[[:space:]]*(sudo[[:space:]]+)?(python3?|node|deno|ruby)([[:space:]]|$)' \
     && printf '%s' "$cmd" | grep -qE 'writeFile|writeFileSync|write_text|writeTextFile|Deno\.write|fs\.writeFile|os\.WriteFile|open\([^)]*['\''\"][wa]'; then
     writes=0; verb=0
   fi
-  if printf '%s' "$stripped" | grep -qE '(^|[;&|`(]|&&|\|\|)[[:space:]]*(sudo[[:space:]]+)?(rm|mv|cp|mkdir|touch|truncate|chmod|chown|ln|install|tee|dd|patch)([[:space:]]|$)'; then
-    writes=0; verb=0
+  if printf '%s' "$stripped" | grep -qE "${LEAD}${w}(rm|mv|cp|mkdir|touch|truncate|chmod|chown|ln|install|tee|dd|patch)([[:space:]]|\$)"; then
+    writes=0; verb=0; simple=0
   fi
   # git's own options may stand before the subcommand: git -C <dir> commit writes in <dir>.
-  if printf '%s' "$stripped" | grep -qE '(^|[;&|`(]|&&|\|\|)[[:space:]]*(sudo[[:space:]]+)?git([[:space:]]+(-[Cc]|--git-dir|--work-tree|--namespace)[[:space:]]+[^[:space:];&|]+|[[:space:]]+-[^[:space:];&|]*)*[[:space:]]+(commit|push|merge|rebase|cherry-pick|revert|am|add|checkout|switch|reset|clean|stash|mv|rm|apply|restore)([[:space:]]|$)'; then
+  # pull, fetch, branch, tag and worktree stay out on purpose: the lobby runs them to read and to
+  # fast-forward (git pull --ff-only), and the lobby's own refusal would block that.
+  if printf '%s' "$stripped" | grep -qE "${LEAD}${w}git([[:space:]]+(-[Cc]|--git-dir|--work-tree|--namespace)[[:space:]]+[^[:space:];&|]+|[[:space:]]+-[^[:space:];&|]*)*[[:space:]]+(commit|push|merge|rebase|cherry-pick|revert|am|add|checkout|switch|reset|clean|stash|mv|rm|apply|restore|update-ref)([[:space:]]|\$)"; then
     writes=0; verb=0
   fi
-  if printf '%s' "$stripped" | grep -qE '(^|[;&|`(]|&&|\|\|)[[:space:]]*(sudo[[:space:]]+)?(sed|perl)([[:space:]]+[^;&|]*)?[[:space:]](-[A-Za-z]*i|--in-place)'; then
+  if printf '%s' "$stripped" | grep -qE "${LEAD}${w}(sed|perl)([[:space:]]+[^;&|]*)?[[:space:]](-[A-Za-z]*i|--in-place)"; then
+    writes=0; verb=0
+  fi
+  # find that deletes or executes, a download to a file, an install, a formatter run with --write.
+  if printf '%s' "$stripped" | grep -qE "${LEAD}${w}find([[:space:]]+[^;&|]*)?[[:space:]]-(delete|exec|execdir|fprint)([[:space:]]|\$)|${LEAD}${w}curl([[:space:]]+[^;&|]*)?[[:space:]](-[A-Za-z]*[oO]|--output|--remote-name)([[:space:]]|\$)|${LEAD}${w}wget([[:space:]]|\$)|${LEAD}${w}(pnpm|npm|yarn|bun)[[:space:]]+(install|i|add|ci)([[:space:]]|\$)|(^|[[:space:]])--write([[:space:]=]|\$)"; then
     writes=0; verb=0
   fi
   if printf '%s' "$stripped" | grep -qiE '(^|[;&|`(]|&&|\|\|)[[:space:]]*(Set-Content|Add-Content|Out-File|Remove-Item|Move-Item|Copy-Item|New-Item|Clear-Content)([[:space:]]|$)'; then
@@ -402,9 +442,15 @@ shell_targets() {
   {
     printf '%s\n' "$redir" | grep -oE '[0-9]*>>?[[:space:]]*[^[:space:];&|]+' | sed -E 's/^[0-9]*>>?[[:space:]]*//' || true
     printf '%s\n' "$stripped" | grep -oE '/[^[:space:];|&<>'\''"`]+' || true
+    # A simple writer's quoted absolute path is stripped from the text above and kept here.
+    if [ "$simple" -eq 0 ]; then
+      expand_home "$cmd" | grep -oE "[\"']/[^\"'[:space:]]+" | sed -E "s/^[\"']//" || true
+    fi
     # A relative path that climbs with `..` can leave the place the command runs: it is judged
     # whole, from there (judge_targets), and not by the tail the line above pulls out of it.
     printf '%s\n' "$stripped" | grep -oE '[^[:space:];|&<>()'\''"`]+' | sed -E 's/^.*=//' | grep -E '(^|/)\.\.(/|$)' | grep -v '^/' || true
+    # A simple writer's relative path lands where the command runs, even beside an absolute one.
+    if [ "$simple" -eq 0 ]; then relative_args "$stripped"; fi
   } | while IFS= read -r t; do
     [ -n "$t" ] || continue
     case "$t" in
@@ -531,22 +577,29 @@ verdict() {
 # it execs the committing checkout's own copy of this file (updates flow with the tree). A cloud
 # session's harness sets core.hooksPath to passthrough stubs that chain-call exactly this path.
 install_hook() {
-  local top=$1 common hook hp
+  local top=$1 common hook hp name
   common=$(common_dir "$top") || return 0
-  hook="$common/hooks/pre-commit"
   mkdir -p "$common/hooks"
+  hook="$common/hooks/pre-commit"
   if [ -f "$hook" ] && ! grep -q "mesita preflight" "$hook" 2>/dev/null; then
     echo "preflight: $hook exists and is not ours — chain 'bash scripts/preflight.sh pre-commit' into it by hand"
     return 0
   fi
-  cat >"$hook" <<EOF
+  # A merge commit and a rebase write the working tree like a commit does; a fast-forward pull runs
+  # none of these hooks, so the lobby still fast-forwards.
+  for name in pre-commit pre-merge-commit pre-rebase; do
+    hook="$common/hooks/$name"
+    if [ -f "$hook" ] && ! grep -q "mesita preflight" "$hook" 2>/dev/null; then continue; fi
+    cat >"$hook" <<EOF
 #!/bin/sh
 # mesita preflight — generated by scripts/preflight.sh install-hook; the law is scripts/preflight.sh (Rules I-3, I-4)
 top=\$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 if [ -f "\$top/scripts/preflight.sh" ]; then exec bash "\$top/scripts/preflight.sh" pre-commit; fi
 exit 0
 EOF
-  chmod +x "$hook"
+    chmod +x "$hook"
+  done
+  hook="$common/hooks/pre-commit"
   hp=$(git -C "$top" config --get core.hooksPath 2>/dev/null || true)
   case "$hp" in
     "" | *ccr-git-hooks*) echo "preflight: pre-commit hook installed at $hook" ;;

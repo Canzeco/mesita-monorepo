@@ -5,9 +5,10 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { ShieldAlert } from "lucide-react";
 import { MESITA_SUPPORT_EMAIL } from "@/lib/mesita-contact";
-import { onSuspended, readSuspended } from "@/lib/suspended";
+import { clearSuspended, onSuspended, readSuspended } from "@/lib/suspended";
 import { Z_SUSPENDED_SCREEN } from "@/lib/z-index";
 import { cn } from "@/lib/utils";
+import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { useT } from "@/i18n/useT";
 
 /** Marks everything outside `keep` inert, up to <body>: each ancestor's
@@ -33,7 +34,19 @@ function inertOutside(keep: HTMLElement): () => void {
 
 export function SuspendedScreen() {
   const t = useT();
+  const supabase = useBrowserSupabase();
   const on = useSyncExternalStore(onSuspended, readSuspended, () => false);
+  // SIGNING OUT OR CHANGING ACCOUNT lifts it (MESITA-6105): the flag belongs
+  // to the account that was answered `suspended`, not to the tab.
+  useEffect(() => {
+    let owner: string | null | undefined;
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      const id = session?.user?.id ?? null;
+      if (event === "SIGNED_OUT" || (owner !== undefined && id !== owner)) clearSuspended();
+      owner = id;
+    });
+    return () => data.subscription.unsubscribe();
+  }, [supabase]);
   const root = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   // A MODAL THAT ACTS ONE (MESITA-6058): on open the title takes focus and

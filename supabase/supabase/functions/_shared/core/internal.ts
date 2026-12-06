@@ -1,15 +1,10 @@
 // Shared helpers for EF→EF hops: authenticating internal callers and invoking
 // internal endpoints (the list below) from product EFs and from each other.
 //
-// Background: product / vendor callers authenticate end users or vendors via
-// these LIVE folder prefixes (code is SoT; Notion closed-set may lag):
-//   admin-web · consumer-web · eleven-a1 · eleven-a2 ·
-//   eleven-a3 · eleven-a4 · eleven-agent
-// (MESITA-2090 retired business-web, validate-web, consumer-mcp, gift-web and
-// the Stripe webhook with the MVP First Stage cut, and MESITA-2128 the last
-// staff-web one.) The product agent
-// Reservationist runs as eleven-* mid-call tools — there is no
-// `reservationist-agent` folder prefix.
+// Background: an EF name's prefix names its one caller, from the closed set
+// admin · consumer · business · service · agent · webhook · cron · internal ·
+// public (Rules §2, supabase/CLAUDE.md). End users and vendors authenticate
+// through the doors in request.ts; this file is only for EF→EF and cron hops.
 // Internal endpoints are reusable services with no end-user session — they
 // exist so multiple product callers can share expensive pipelines without
 // duplicating hundreds of lines per product EF. Default modularization is
@@ -71,6 +66,11 @@ import type { EFEnv } from "./auth.ts";
 import { json } from "./http.ts";
 import { timingSafeEqual } from "./timing-safe-equal.ts";
 
+// An internal hop that has not answered by now is a failed hop: the caller
+// gets { ok:false, status:0, error:"timeout" } instead of waiting on the
+// Edge Function's own wall clock.
+const INTERNAL_CALL_TIMEOUT_MS = 55_000;
+
 // Base64url-decode + JSON.parse the JWT payload (middle segment). Returns null
 // on any malformed input — callers treat null as "reject". We do NOT verify the
 // signature here; the gateway already did (see the invariant above).
@@ -121,7 +121,17 @@ export function requireInternalCaller(
   }
   const token = authHeader.slice("Bearer ".length).trim();
   const payload = decodeJwtPayload(token);
-  const jwtOk = !!payload && payload.role === "service_role";
+  // A JWT bearer must say role service_role and not be expired. When our own
+  // service key is itself a JWT (a legacy deploy), the bearer must be exactly
+  // that key, compared in constant time. When it is an sb_secret key the
+  // legacy service_role JWT (the Vault scheduler secret) cannot be compared,
+  // so the gateway's signature check (verify_jwt = true) is what makes the
+  // payload authentic. A JWT whose role is not service_role is never
+  // compared against serviceKey, and never passes.
+  const keyIsJwt = env.serviceKey.split(".").length === 3;
+  const notExpired = typeof payload?.exp !== "number" || payload.exp * 1000 > Date.now();
+  const jwtOk = !!payload && payload.role === "service_role" && notExpired &&
+    (!keyIsJwt || timingSafeEqual(token, env.serviceKey));
   const secretKeyOk = !payload && timingSafeEqual(token, env.serviceKey);
   if (!jwtOk && !secretKeyOk) {
     return {
@@ -161,8 +171,12 @@ export async function invokeInternalCaller<T = unknown>(
         "X-Internal-Caller": callerName,
       },
       body: JSON.stringify(body ?? {}),
+      signal: AbortSignal.timeout(INTERNAL_CALL_TIMEOUT_MS),
     });
   } catch (err) {
+    if (err instanceof DOMException && err.name === "TimeoutError") {
+      return { ok: false, error: "timeout", status: 0 };
+    }
     return {
       ok: false,
       error: err instanceof Error ? err.message : `network error calling ${internalName}`,

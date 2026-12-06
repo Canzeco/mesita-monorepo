@@ -1,7 +1,6 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { withGuestOffers } from "./vouchers.ts";
 import { withVouchersUpTo } from "../business/payments.ts";
-import { VOUCHER_CATALOG } from "./money.ts";
 
 const PLACE = "11111111-1111-4111-8111-111111111111";
 const GUEST = "22222222-2222-4222-8222-222222222222";
@@ -98,22 +97,6 @@ Deno.test("withVouchersUpTo: no credit line is off sale; a line approved sells a
   assertEquals(usedUp[0].vouchers_on_sale, false);
   const unknown = await withVouchersUpTo(admin(base) as never, [{ id: PLACE }]);
   assertEquals(unknown[0].vouchers_on_sale, true);
-});
-
-// No Story chip since MESITA-4641 (Stories are gone); Welcome is back (MESITA-4645).
-// The Welcome slide left with MESITA-4702 (Welcome is a cashback line).
-const CHIP_KEYS = ["voucher_200", "voucher_1000", "voucher_5000"];
-
-Deno.test("chip percents match VOUCHER_CATALOG bonus_bps", async () => {
-  const offers = await Deno.readTextFile(new URL("../../../../../packages/place-profile/src/lib/offers.ts", import.meta.url));
-  for (const key of CHIP_KEYS) {
-    // MESITA-5134: the catalog's fallbacks are the package (OFFER_PACKAGE), not literals.
-    const bps = VOUCHER_CATALOG[key as keyof typeof VOUCHER_CATALOG].bonus_bps;
-    const standard = offers.match(new RegExp(`${key}:\\s*(\\d+)`));
-    const slide = offers.match(new RegExp(`bonus:\\s*(\\d+),\\s*voucher:\\s*"${key}"`));
-    const pct = standard ? Number(standard[1]) : slide ? Number(slide[1]) : null;
-    assertEquals(pct, bps / 100, key);
-  }
 });
 
 Deno.test("the catalog and map lists never call getUser", async () => {

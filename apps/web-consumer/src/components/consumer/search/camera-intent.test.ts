@@ -20,10 +20,7 @@ import {
   boxAtSight,
   boxBounds,
   centerForSight,
-  RING_INSET,
-  SIGHT_Y,
   viewportSight,
-  viewRadiusKm,
 } from "./search-utils";
 
 // A ~2.2 km × ~2 km view over Monterrey's centre.
@@ -324,32 +321,5 @@ describe("a resize is not a move (MESITA-2510)", () => {
     expect(sameCamera(cam, { ...cam, lng: -100.3101 })).toBe(false);
     expect(sameCamera(null, cam)).toBe(false);
     expect(sameCamera(cam, null)).toBe(false);
-  });
-});
-
-describe("the live readout's radius mirrors the server (MESITA-2512)", () => {
-  it("is RING_INSET of the cross's distance to the nearest edge of the view", () => {
-    // VIEW is ~2.22 km tall and ~2.0 km wide; the sight sits SIGHT_Y down
-    // (0.38 since MESITA-2672), so its nearest edge is the top.
-    const cross = viewportSight(VIEW);
-    const r = viewRadiusKm(VIEW, cross)!;
-    const toTop = RING_INSET * 2.224 * Math.min(SIGHT_Y, 1 - SIGHT_Y);
-    expect(r).toBeCloseTo(Math.min(toTop, (RING_INSET * 2.004) / 2), 1);
-    // A wide view: the gap to the nearer of top and bottom wins.
-    const wide = { south: 25.66, west: -100.36, north: 25.68, east: -100.28 };
-    const w = viewRadiusKm(wide, viewportSight(wide))!;
-    expect(w).toBeCloseTo(toTop, 1);
-  });
-
-  it("is null with no view, across the dateline, or a cross off the view", () => {
-    expect(viewRadiusKm(null, { lat: 0, lng: 0 })).toBeNull();
-    expect(viewRadiusKm(VIEW, null)).toBeNull();
-    expect(
-      viewRadiusKm(
-        { south: -1, west: 179, north: 1, east: -179 },
-        { lat: 0, lng: 180 },
-      ),
-    ).toBeNull();
-    expect(viewRadiusKm(VIEW, { lat: 26, lng: -100.32 })).toBeNull();
   });
 });

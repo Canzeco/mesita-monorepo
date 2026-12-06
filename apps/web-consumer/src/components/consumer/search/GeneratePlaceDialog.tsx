@@ -12,11 +12,11 @@
 //
 // ONE CARD, THREE STATES, ONE HEIGHT (design review, 2026-10-28). Confirm,
 // generating and error share the tile, the title line, the body line and the
-// place box; only the words change. The footer is a fixed 48px slot whose
-// two layers cross-fade: the button row (confirm: Cancel · Generate; error:
-// Cancel · Try again) and the step line (GenerateSteps, about ten seconds,
-// measured). Nothing jumps (D6); the icon stays still (D8); the error keeps
-// two full-size buttons (D10). Focus moves with the state: Generate on
+// place box; only the words change. The footer is a fixed slot (5.5rem)
+// whose two layers cross-fade: the buttons (one full-width 48px primary, the
+// Generate, Pay or Try again, with Cancel a quiet word under it) and the
+// step line (GenerateSteps, about ten seconds, measured). Nothing jumps
+// (D6); the icon stays still (D8). Focus moves with the state: Generate on
 // open, the card while it runs (the status is announced), Try again on an
 // error (D11). While the create runs a backdrop tap or Esc does nothing.
 //
@@ -135,16 +135,6 @@ export type GenerateTarget = {
 // start is out, or the browser is on its way to Checkout.
 type Phase = "confirm" | "generating" | "paying" | "opening" | "error";
 
-export function generateHref(target: {
-  gid: string;
-  name: string;
-  address?: string | null;
-}): string {
-  const q = new URLSearchParams({ gid: target.gid, name: target.name });
-  if (target.address) q.set("address", target.address);
-  return `/search/generate?${q.toString()}`;
-}
-
 /** FLOATING, NOT A PAGE (Pato, 2026-11-22, MESITA-4665: "the modal to add
  *  new place must be floating, not its own subpage"): Search and Add a place
  *  open the confirm in the app's floating card over the screen they came
@@ -236,6 +226,10 @@ function GenerateBody({
   const t = useT();
   const supabase = useBrowserSupabase();
   const [phase, setPhase] = useState<Phase>("confirm");
+  const phaseRef = useRef<Phase>(phase);
+  useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const run = useRef(0);
@@ -243,7 +237,7 @@ function GenerateBody({
   const primaryRef = useRef<HTMLButtonElement | null>(null);
   // undefined while the read runs, null when it failed.
   const [preview, setPreview] = useState<GooglePlacePreview | null | undefined>(
-    target.preview ?? undefined,
+    target.preview,
   );
   // The price when adding costs one: the card asks to pay (MESITA-5180).
   const [paidCents, setPaidCents] = useState<number | null>(
@@ -298,15 +292,35 @@ function GenerateBody({
   }, [supabase, target.gid, handedPreview]);
 
   // Focus follows the state (D11). The dialog fades in over a frame, so the
-  // first focus waits one.
+  // first focus waits one. A refused place turns the primary off: the card
+  // takes focus then, so it never falls to the page behind.
+  const noAdd = preview?.addable != null && !preview.addable.canAdd;
   useEffect(() => {
     const raf = requestAnimationFrame(() => {
-      if (phase === "generating" || phase === "paying" || phase === "opening")
+      if (
+        phase === "generating" ||
+        phase === "paying" ||
+        phase === "opening" ||
+        (noAdd && phase !== "error")
+      )
         cardRef.current?.focus();
       else primaryRef.current?.focus();
     });
     return () => cancelAnimationFrame(raf);
-  }, [phase]);
+  }, [phase, noAdd]);
+
+  // Back from Stripe restores this page from the browser's cache with the card
+  // still on "Opening checkout…": show the confirm again.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (!e.persisted || phaseRef.current !== "paying") return;
+      run.current += 1;
+      setPhase("confirm");
+      onBusy(false);
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, [onBusy]);
 
   const generate = async () => {
     const mine = ++run.current;
@@ -892,7 +906,7 @@ function PreviewHero({
   );
 }
 
-/** One line of what adding buys: the network's mark, its name, one fact. */
+/** One line of what adding buys: its mark (PerkMark), its name, one fact. */
 function Perk({ mark, title, line }: { mark: ReactNode; title: string; line: string }) {
   return (
     <li className="flex items-center gap-3">

@@ -117,12 +117,16 @@ function MenuViewerBody({
   const [embedFailed, setEmbedFailed] = useState(false);
   const [pageCount, setPageCount] = useState(0);
 
-  const previewUrl =
-    menu.kind === "drive" ? (drivePreviewUrl(menu.url) ?? menu.url) : menu.url;
+  // A Drive menu is framed only through its /preview embed; a Drive link with
+  // no embed (a folder, a share page) is never framed raw.
+  const drivePreview = menu.kind === "drive" ? drivePreviewUrl(menu.url) : null;
+  const previewUrl = menu.kind === "drive" ? (drivePreview ?? menu.url) : menu.url;
   const framed = menu.kind !== "image" && menu.kind !== "pdf";
   // An owner-supplied URL is framed only over https; anything else shows the
   // open-in-new-tab fallback instead of an iframe.
-  const showFallback = embedFailed || (framed && !isHttpsUrl(previewUrl));
+  const showFallback =
+    embedFailed ||
+    (framed && (!isHttpsUrl(previewUrl) || (menu.kind === "drive" && !drivePreview)));
   const kindLabel = menuKindLabel(menu.kind);
   // Image and PDF panes render in-app and support pinch-free zoom controls;
   // Drive stays an embed (Google's own /preview viewer handles paging).

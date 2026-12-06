@@ -147,7 +147,7 @@ const RESERVATION_TICKET_READ_ALLOWLIST = [
   // Me › Plan's "this month: N of cap" (MESITA-3870): a head-only count by
   // consumer_id, the same count create-reservation's cap runs. No place_id.
   "_shared/consumers/guest-plan.ts",
-  "agent-reservation-get/index.ts",
+  "_shared/reservations/reservation-lookup.ts",
 ];
 
 Deno.test("RESERVATION READ: no new raw reader of reservations outside the allowlist", async () => {
@@ -343,7 +343,6 @@ const SWALLOWED_TODAY = [
   "_shared/reservations/reservation-places.ts",
   "_shared/places/save-place.ts",
   "_shared/reservations/place-lane.ts",
-  "agent-reservation-get/index.ts",
   "_shared/reservations/call-launch.ts",
 ];
 

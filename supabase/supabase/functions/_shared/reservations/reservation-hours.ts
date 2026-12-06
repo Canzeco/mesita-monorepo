@@ -51,7 +51,9 @@ export function slotInHours(hours: unknown, zone: string | null, at: Date): bool
     const c = toMinutes(r?.close);
     if (o === null || c === null) continue;
     // `close <= open` closes the next day.
-    const last = (c > o ? c : c + 1440) - LAST_TABLE_MINUTES;
+    // Open all day (open == close, or 00:00-24:00): no last-table cut at midnight.
+    const allDay = o === c || (o === 0 && c === 1440);
+    const last = allDay ? 1439 : (c > o ? c : c + 1440) - LAST_TABLE_MINUTES;
     if (min >= o && min <= last) return true;
   }
   // Yesterday's overnight shift carries into today's small hours.

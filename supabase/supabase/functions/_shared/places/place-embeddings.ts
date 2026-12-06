@@ -241,6 +241,48 @@ export async function runPlaceEmbeddingsOnUpdate(
   return computeAndPersistPlaceEmbedding(admin, place, apiKey, logPrefix, via, mode);
 }
 
+/**
+ * The summary vector of the Presentation a place has stored. Enrich's write
+ * calls it last, so the vector reads the saved profile (name, address and the
+ * Presentation as they landed, pins and operator edits included), never
+ * Google's summary or a draft. The facts become the stored text, then the
+ * embed-only path (mode "stored") embeds exactly that text.
+ */
+export async function embedStoredPresentation(
+  admin: SupabaseClient,
+  placeId: string,
+  apiKey: string | undefined,
+  logPrefix = "place-embeddings",
+): Promise<PlaceEmbeddingWrite | null> {
+  if (!apiKey) {
+    console.error(`[${logPrefix}] OPENAI_KEY missing — skip`);
+    return null;
+  }
+  const place = await loadEmbeddablePlace(admin, placeId);
+  if (!place?.name) {
+    console.error(`[${logPrefix}] place not found:`, placeId);
+    return null;
+  }
+  const text = placeEmbeddingFacts(place);
+  const saved = await writePlace(admin, {
+    mode: "update",
+    id: placeId,
+    patch: { embedding_source_text: text },
+  });
+  if (!saved.ok) {
+    console.error(`[${logPrefix}] source text:`, saved.error);
+    return null;
+  }
+  return computeAndPersistPlaceEmbedding(
+    admin,
+    { ...place, embedding_source_text: text },
+    apiKey,
+    logPrefix,
+    "update",
+    "stored",
+  );
+}
+
 export function queuePlaceEmbeddingsOnUpdate(opts: {
   admin: SupabaseClient;
   placeId: string;

@@ -11,7 +11,7 @@
 //   • one place to evolve the contract (telemetry, retry, etc.).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { noteSuspended } from "@/lib/suspended";
+import { clearSuspended, noteSuspended } from "@/lib/suspended";
 import { logCall } from "@/lib/call-log";
 import { reportEFFailure } from "@/lib/report-error";
 import {
@@ -92,7 +92,7 @@ export async function invokeEF<T>(
   }
   if (gate.kind === "sign") {
     requestSignIn(gate.intent);
-    throw new EFError("Sign in to continue", { fn, code: "sign_in_required", status: 401 });
+    throw new EFError("Sign in to continue", { fn, code: "sign_in", status: 401 });
   }
   const started = Date.now();
   const { data, error } = await client.functions.invoke<EFResult<T>>(
@@ -103,7 +103,9 @@ export async function invokeEF<T>(
 
   if (error) {
     const parsed = await parseInvokeErrorBody(error);
-    const message = pickErrorMessage(parsed) ?? error.message;
+    // Never supabase-js's own "non-2xx status code" text: with no error line
+    // in the body, the caller's fallback speaks.
+    const message = pickErrorMessage(parsed) ?? fallback;
     const code = parsed && typeof parsed.code === "string" ? parsed.code : null;
     const status = readInvokeStatus(error);
     logCall({
@@ -114,7 +116,7 @@ export async function invokeEF<T>(
       request: body,
       response: parsed ?? { error: error.message },
     });
-    if (code === "suspended") noteSuspended();
+    if (code === "suspended") noteSuspended(fn);
     reportEFFailure(fn, message, status, code);
     throw new EFError(message, {
       fn,
@@ -143,6 +145,8 @@ export async function invokeEF<T>(
   }
   // After the ok check TS narrows away the failure arm; drop the
   // discriminator before returning.
+  // A normal answer means the account is no longer suspended (MESITA-6105).
+  clearSuspended(fn, started);
   const { ok: _ok, ...rest } = data;
   return rest as T;
 }

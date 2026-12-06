@@ -179,7 +179,7 @@ Deno.test("purgeStorageObjects: reports a lister failure without throwing", asyn
   const { client } = fakeClient([], { rpcError: "permission denied" });
   assertEquals(await purgeStorageObjects(client), {
     purged: 0,
-    remaining: 0,
+    remaining: null,
     done: false,
     error: "list_objects: permission denied",
   });

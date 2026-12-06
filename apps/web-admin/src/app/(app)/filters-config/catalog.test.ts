@@ -261,7 +261,7 @@ describe("recipes and mix (MESITA-4454), the twin of normalizeRecipes and normal
     expect(r.nearby.batch).toBe(1);
     expect(r).not.toHaveProperty("catalogNearbyOrganic");
     expect(coerceRecipes({ nearby: { halfKm: 0.123 } }).nearby.halfKm).toBe(0.12);
-    expect(coerceRecipes({ nearbyPremier: { batch: 300 } }).nearbyPremier.batch).toBe(100); // 1–100 since MESITA-5268
+    expect(coerceRecipes({ nearbyPremier: { batch: 300 } }).nearbyPremier.batch).toBe(50); // 1–50: a weave stays within one 100-id fill (MESITA-6179)
     expect(coerceRecipes({ nearby: { foursquareFactor: 0 } }).nearby.foursquareFactor).toBe(1);
     // A fraction is kept, never rounded to a whole number (MESITA-5132).
     expect(coerceRecipes({}).popularPremier.foursquareExponent).toBe(0.5);

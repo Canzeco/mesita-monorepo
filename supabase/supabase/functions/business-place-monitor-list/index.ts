@@ -62,7 +62,7 @@ serveJson("business-place-monitor-list", async (req) => {
   const before = (b.before ?? null) as { rank?: unknown; at?: unknown; id?: unknown } | null;
   if (
     before &&
-    (typeof before.at !== "string" || Number.isNaN(Date.parse(before.at)) || !isUuid(before.id) || !Number.isInteger(Number(before.rank)))
+    (typeof before.at !== "string" || Number.isNaN(Date.parse(before.at)) || !isUuid(before.id) || !(typeof before.rank === "number" && Number.isInteger(before.rank)))
   ) {
     return json({ ok: false, error: "before must be { rank, at, id }" }, 400);
   }

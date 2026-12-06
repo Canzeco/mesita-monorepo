@@ -1,7 +1,6 @@
 // Supabase Edge Function — admin-config-get
 //
-// THE admin config read. Two behaviours, one door (MESITA-1724, which folded
-// nine per-page getters in here):
+// THE admin config read. Two behaviours, one door (MESITA-1724):
 //
 //   { }                  the Crenup payload below — enrichment config,
 //                        triggers, and the two read-only
@@ -10,7 +9,8 @@
 //                        because this IS the Crenup page's load.
 //   { section: "<key>" } one section of public.app_config —
 //                        { ok, config, updatedAt }, per
-//                        _shared/config-sections.ts.
+//                        _shared/admin/config-sections.ts (discovery, enricher, models,
+//                        reservations, flags, notifications, money, checkout_copy).
 //
 // The payload carried autoVerifyAiCall / autoVerifyAiEmail until MESITA-2106:
 // the MVP has no business app, so no one proves ownership and the Creation

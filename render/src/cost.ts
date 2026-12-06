@@ -6,8 +6,10 @@
 // Perplexity reports its own cost and Firecrawl its own credits, so those two
 // follow the vendor; OpenAI is its token usage × the table; Apify's run-sync
 // endpoint returns only the dataset, so Apify is results × the Free-plan
-// rate. Google Places is not metered (it has a monthly free tier), nor is the
-// write's own synthesis call (it runs in the Edge Function, not here).
+// rate. cost_usd EXCLUDES Google Places (Details, photo media and Time Zone
+// calls: a monthly free tier, no per-call meter here) and the write's own
+// OpenAI synthesis (it runs in the Edge Function, not here). Read it as the
+// vendor spend Render can see, not the whole bill.
 // Recording only: nothing here caps a run.
 
 import { AsyncLocalStorage } from "node:async_hooks";

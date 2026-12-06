@@ -11,4 +11,7 @@ export const CORS = {
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type",
+  // A preflight answer is good for a day, so the browser asks once, not
+  // before every call.
+  "Access-Control-Max-Age": "86400",
 } as const;

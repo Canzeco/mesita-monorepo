@@ -10,16 +10,33 @@ export function personName(r: { full_name?: unknown; first_name?: unknown; last_
     ([nonBlank(r.first_name), nonBlank(r.last_name)].filter(Boolean).join(" ") || "No name yet");
 }
 
-/** Every auth user's email by id, a page at a time. Throws on a failed page. */
-export async function authEmails(admin: SupabaseClient): Promise<Map<string, string>> {
+/** Auth users' emails by id, a page at a time. With `wanted`, reading stops
+ *  as soon as every wanted id has an email (MESITA-6203): a list of a few
+ *  managers does not walk every account. Throws on a failed page. */
+export async function authEmails(admin: SupabaseClient, wanted?: ReadonlySet<string>): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   const perPage = 1000;
+  const missing = wanted ? new Set(wanted) : null;
+  if (missing && missing.size === 0) return out;
   for (let page = 1;; page++) {
     const { data, error } = await admin.auth.admin.listUsers({ page, perPage });
     if (error) throw new Error(error.message);
-    for (const u of data.users) if (u.email) out.set(u.id, u.email);
-    if (data.users.length < perPage) return out;
+    for (const u of data.users) {
+      if (!u.email) continue;
+      out.set(u.id, u.email);
+      missing?.delete(u.id);
+    }
+    if (data.users.length < perPage || (missing && missing.size === 0)) return out;
   }
+}
+
+/** The filter that continues a (created_at desc, id desc) read after `row`:
+ *  a key, not an offset, so a guest created mid-read is never skipped or
+ *  shown twice (MESITA-6203). */
+export function afterNewest(row: { created_at: string; id: string }): string {
+  const at = `"${row.created_at}"`;
+  const id = `"${row.id}"`;
+  return `created_at.lt.${at},and(created_at.eq.${at},id.lt.${id})`;
 }
 
 const PAGE = 500;

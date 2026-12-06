@@ -383,7 +383,7 @@ export function PlaceCredit({
         </div>
       )}
       {held ? (
-        <p className="text-muted-foreground mt-4 text-sm" data-loyalty-card-held>
+        <p className="mt-4 text-sm text-white/70" data-loyalty-card-held>
           {t("pay.card.held")}
         </p>
       ) : null}
@@ -473,7 +473,7 @@ export function PlaceCredit({
               <button
                 type="button"
                 disabled={removing}
-                className={`${PRIMARY} disabled:opacity-60`}
+                className={PRIMARY}
                 onClick={() => {
                   setRemoving(true);
                   void onRemove(row.placeId).finally(() => {

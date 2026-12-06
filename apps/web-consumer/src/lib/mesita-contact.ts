@@ -1,12 +1,14 @@
 // Public Mesita URLs and contact lines — one place so Me › Contact, Settings
 // and the account-deletion copy cannot drift apart.
 //
-// THE HOST IS THE APEX, NO `www.` (MESITA-1888). web-landing canonicalizes on
-// https://mesita.ai in layout.tsx `metadataBase`, sitemap.ts and robots.ts;
-// these constants said `www.` and the two legal rows below pointed at routes
-// that did not exist, so Me › Help › Legal 404'd in production. The routes
-// exist now, on the apex. Do not reintroduce a `www.` host here —
-// mesita-contact.test.ts fails the build if one comes back.
+// THE LEGAL PAGES LIVE ON landing.mesita.ai, NO `www.` (MESITA-1888,
+// MESITA-3399). The consumer app is on the apex mesita.ai; web-landing
+// canonicalizes on https://landing.mesita.ai in layout.tsx `metadataBase`,
+// sitemap.ts and robots.ts, and serves /terms and /privacy there. The
+// constants once said `www.` and the two legal rows below pointed at routes
+// that did not exist, so Me › Help › Legal 404'd in production. Do not
+// reintroduce a `www.` host here — __tests__/mesita-contact.test.ts fails the
+// build if one comes back.
 
 export const MESITA_SUPPORT_EMAIL = "support@mesita.ai";
 /** The place's ownership box: a phone, not an email (Pato, MESITA-3906: "don't

@@ -207,6 +207,36 @@ export async function readJson<T>(
   }
 }
 
+// A webhook body read under a byte cap (MESITA-6163). A declared content-length
+// over the cap is refused unread; otherwise the stream is read chunk by chunk
+// and aborted the moment it passes the cap, so a body with no content-length
+// is never buffered whole. Returns the text, or null when it is over the cap.
+export async function readTextCapped(req: Request, maxBytes: number): Promise<string | null> {
+  const declared = Number(req.headers.get("content-length") ?? "0");
+  if (declared > maxBytes) return null;
+  if (!req.body) return "";
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(total);
+  let at = 0;
+  for (const c of chunks) {
+    all.set(c, at);
+    at += c.byteLength;
+  }
+  return new TextDecoder().decode(all);
+}
+
 // Lenient variant for endpoints where the body is OPTIONAL — anonymous
 // browse, optional pagination/filter fields, etc. Returns `fallback` when
 // the body is absent or unparseable instead of erroring:
@@ -249,7 +279,12 @@ export function readPlaceIdAlias(body: {
 }): string {
   for (const key of ["placeId", "projectId"] as const) {
     const v = body[key];
-    if (typeof v === "string" && v.trim() !== "") return v.trim();
+    if (typeof v === "string" && v.trim() !== "") {
+      const id = v.trim();
+      // Not a uuid reads as missing, so each caller's own 400 fires instead
+      // of a database cast error answering 500.
+      return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? id : "";
+    }
   }
   return "";
 }

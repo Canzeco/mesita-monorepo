@@ -32,7 +32,8 @@ serveJson("business-credit-line-withdraw", async (req) => {
   const { data, error } = await withdrawCreditLine(admin, lineId, placeId, user.id);
   if (error) return json({ ok: false, error: `place_credit_lines: ${error.message}` }, 500);
   if ((data ?? []).length === 0) {
-    const { data: row } = await admin.from("place_credit_lines").select("status").eq("id", lineId).eq("place_id", placeId).maybeSingle();
+    const { data: row, error: readError } = await admin.from("place_credit_lines").select("status").eq("id", lineId).eq("place_id", placeId).maybeSingle();
+    if (readError) return json({ ok: false, error: `place_credit_lines: ${readError.message}` }, 500);
     if (!row) return creditLineError("not_found", "No such credit line");
     return creditLineError("not_pending", "That request is no longer waiting", { status: (row as { status: string }).status });
   }

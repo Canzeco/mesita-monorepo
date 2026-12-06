@@ -3,6 +3,7 @@
 // has let a member in and parsed the body.
 
 import { json } from "../core/http.ts";
+import { callerLimitRefusal, limitSubjectId } from "../core/limits.ts";
 import type { EFEnv } from "../core/auth.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type DiscoveryConfig, loadDiscoveryConfig } from "./discovery-config.ts";
@@ -39,6 +40,27 @@ function anchorOf(lat: unknown, lng: unknown): { lat: number; lng: number } | nu
 }
 
 const CONFIG_CACHE_MS = 30_000;
+/** The longest question one Ask turn takes (MESITA-6161): every character is
+ *  model input. */
+export const ASK_QUERY_MAX = 1000;
+
+/** Whether the body is a turn that reaches a model: a question of 2 or more
+ *  characters (an empty query is only the greeting). Pure. */
+export function askQueryIsTurn(body: MemoBody): boolean {
+  return (body.query ?? "").toString().trim().length >= 2;
+}
+
+/** The 429 when this member is over ask_turns_per_member_day, taken before
+ *  OpenAI or Google is asked; null otherwise. The greeting (an empty query)
+ *  costs nothing and takes no slot. A take that could not be asked lets the
+ *  turn through (callerLimitRefusal): an outage never locks Ask. */
+export function askTurnRefusal(admin: SupabaseClient, userId: string, body: MemoBody): Promise<Response | null> {
+  if (!askQueryIsTurn(body)) return Promise.resolve(null);
+  return callerLimitRefusal(admin, "consumer-memo-ask", "ask_turns_per_member_day", limitSubjectId(userId), {
+    code: "limit",
+    error: "You've asked a lot today. Try again later.",
+  });
+}
 const LINE_DROPPED =
   "Hmm, my line dropped for a second — give it another try in a moment.";
 
@@ -67,6 +89,9 @@ export async function askMemo(
   }
   if (query.length < 2) {
     return json({ ok: false, error: "Ask me something first." }, 400);
+  }
+  if (query.length > ASK_QUERY_MAX) {
+    return json({ ok: false, code: "query_too_long", error: "That's too long. Ask in a few words." }, 400);
   }
 
   const openaiKey = Deno.env.get("OPENAI_KEY") ?? "";
@@ -135,8 +160,8 @@ function chatPipelines(
     area: async (families) =>
       ((await areaMesitaPlaces(admin, discovery, { center: anchor, families, limit })) ?? [])
         .map(toChatPlace("area")),
-    deep: async (text) =>
-      (await runDeepPipeline({ query: text, config: discovery.deep, ...deepDepsFor(admin, discovery.general, openaiKey) }))
+    deep: async (text, families) =>
+      (await runDeepPipeline({ query: text, families, config: discovery.deep, ...deepDepsFor(admin, discovery.general, openaiKey) }))
         .places.map((p) => ({
           id: p.id,
           slug: p.slug,

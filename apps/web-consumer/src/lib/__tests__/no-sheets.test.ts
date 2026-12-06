@@ -55,8 +55,9 @@ export const CONFIRM_FILES = [
   "components/consumer/pay/PayPage.tsx",
   // Remove a Loyalty Card that holds nothing (MESITA-4112).
   "components/consumer/wallet/PlaceCredit.tsx",
-  // Remove a saved card right from Payment methods (MESITA-4590).
-  "components/consumer/wallet/PaymentMethodsPage.tsx",
+  // Remove a saved card, from Payment methods and from the card's own page
+  // (MESITA-4590, MESITA-6077): Remove or Cancel.
+  "components/consumer/wallet/RemoveCardDialog.tsx",
   "components/consumer/reservation-actions.tsx",
   // The place's three dots (MESITA-4621, decision: Pato asked for a modal
   // menu top right): Claim this business, Report, Cancel.

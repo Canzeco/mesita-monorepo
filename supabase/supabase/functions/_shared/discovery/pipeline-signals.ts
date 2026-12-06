@@ -69,8 +69,8 @@ export const PROXIMITY_EXPONENT_MAX = 10;
  * pipeline (Home) and Chat read it; the Map ranks by Popularity alone and
  * uses distance only as its screen (MESITA-2909). A distance that is not a
  * number cannot be placed, so it scores 0; so does any distance past the
- * point when D is not positive. An exponent that is not a positive number
- * reads the default.
+ * point when D is not positive. A negative or non-finite exponent reads
+ * the default.
  */
 export function proximityFromDistance(
   distanceKm: number,
