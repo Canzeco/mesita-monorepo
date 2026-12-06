@@ -27,7 +27,7 @@
 //   • `place_profiles.name` is the stored Mesita name (MESITA-2828; it was a
 //     GENERATED coalesce(mesita_name, google_name) before). Three writers
 //     only: Create seeds it, the name door (_shared/places/place-name-door.ts)
-//     lands the Description step's inference, admin-web-update-place takes
+//     lands the Description step's inference, business-place-update takes
 //     the operator's edit. `_shared/guards/place-name-writes.test.ts` source-scans
 //     every other enrich-path write for a bare `name:`.
 //   • `google_place_id` is the immutable external identity spine once set.
@@ -47,7 +47,7 @@
 // Deliberately NOT here: URL shape (`isUrl`), hours structure
 // (`sanitiseHours`), tag normalization, phone E.164 shape, category
 // resolution. None of those are DB constraints — they are HTTP-input
-// business rules admin-web-update-place (and friends) already own and
+// business rules business-place-update (and friends) already own and
 // validate before a patch ever reaches this door. This validator checks the
 // STORED SHAPE Postgres itself would reject, same posture consumer-doc.ts
 // took for birthday / avatar_url.

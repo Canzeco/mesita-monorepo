@@ -25,7 +25,9 @@ import { readPlaces } from "./place-read.ts";
 
 export type PlaceNameDoorResult = {
   wrote: boolean;
-  reason: "written" | "operator" | "empty" | "unchanged" | "read_failed";
+  reason: "written" | "operator" | "empty" | "unchanged" | "read_failed" | "write_failed";
+  /** The database error behind read_failed or write_failed. */
+  error?: string;
 };
 
 /** Where the door keeps the last name it wrote. */
@@ -46,7 +48,7 @@ export async function applyInferredPlaceName(
   const { data, error } = await readPlaces(admin, "name, enrichment_sources", { raw: true })
     .eq("id", placeId)
     .maybeSingle();
-  if (error || !data) return { wrote: false, reason: "read_failed" };
+  if (error || !data) return { wrote: false, reason: "read_failed", error: error?.message ?? "no row" };
 
   const current = norm(data.name);
   const sources = (data.enrichment_sources ?? {}) as Record<string, unknown>;
@@ -59,13 +61,14 @@ export async function applyInferredPlaceName(
     // Still record provenance so a later identical google rename cannot
     // reclassify this machine value as an operator's.
     if (lastInferred !== candidate) {
-      await writePlace(admin, {
+      const prov = await writePlace(admin, {
         mode: "update",
         id: placeId,
         patch: {
           enrichment_sources: { ...sources, [NAME_INFERRED_KEY]: candidate },
         },
       });
+      if (!prov.ok) return { wrote: false, reason: "write_failed", error: prov.error };
     }
     return { wrote: false, reason: "unchanged" };
   }
@@ -78,6 +81,6 @@ export async function applyInferredPlaceName(
       enrichment_sources: { ...sources, [NAME_INFERRED_KEY]: candidate },
     },
   });
-  if (!res.ok) return { wrote: false, reason: "read_failed" };
+  if (!res.ok) return { wrote: false, reason: "write_failed", error: res.error };
   return { wrote: true, reason: "written" };
 }
