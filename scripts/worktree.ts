@@ -632,13 +632,14 @@ export async function repairLobby(env: Env, main: string, opts: { apply: boolean
   const stamp = env.now().toISOString().replace(/[:.]/g, "-");
   const ownCommits = Number((await gitOk(env, main, "rev-list", "--count", "origin/main..HEAD")).trim());
   if (!opts.apply) {
-    notes.push(`would reset the shared checkout to origin/main (${origin.slice(0, 9)}); index at an older main tree${unstaged ? "; unstaged edits would be stashed" : ""}${ownCommits ? `; ${ownCommits} own commit(s) would be backed up` : ""}`);
+    notes.push(`would reset the shared checkout to origin/main (${origin.slice(0, 9)}); index at an older main tree${unstaged ? "; unstaged edits would be saved under refs/lobby-backup/" : ""}${ownCommits ? `; ${ownCommits} own commit(s) would be backed up` : ""}`);
     return notes;
   }
   if (unstaged) {
-    const name = `lobby-${stamp}-${head.slice(0, 9)}`;
-    await gitOk(env, main, "stash", "push", "-m", name);
-    notes.push(`LOBBY HAD EDITS: stashed as ${name} — the shared checkout carried unstaged edits — recover with git stash list (I-4)`);
+    const ref = `refs/lobby-backup/${stamp}-${head.slice(0, 9)}`;
+    const sha = (await gitOk(env, main, "stash", "create")).trim();
+    if (sha) await gitOk(env, main, "update-ref", ref, sha);
+    notes.push(`LOBBY HAD EDITS: saved under ${ref} — the shared checkout carried unstaged edits — recover with git stash apply ${ref} (I-4)`);
   }
   if (ownCommits > 0) {
     const name = `backup/lobby-${stamp}`;
