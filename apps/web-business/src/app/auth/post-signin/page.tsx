@@ -1,13 +1,13 @@
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getIdentity } from "@/lib/business-api";
-import { NEXT_COOKIE, safeNextPath } from "@/lib/safe-next";
+import { safeNextPath } from "@/lib/safe-next";
 import { PLACES, placeTabHref } from "@/lib/routes";
 
 // Where every sign-in lands (MESITA-3103). business-identity-get creates
 // the owner's account on a first Google sign-in, then we route:
-//   a deep link (`next`, or the cookie the Google path parked) → there;
+//   a deep link (`next`: the proxy's, or the one auth/callback took from the
+//   mb_next cookie and cleared, MESITA-6035) → there;
 //   one place they run → its profile;
 //   several, none, or staff → Places, whose search claims or opens a place.
 
@@ -28,8 +28,7 @@ export default async function PostSigninPage({
   if (!user) redirect("/auth/signout");
 
   const params = await searchParams;
-  const jar = await cookies();
-  const next = safeNextPath(params.next) ?? safeNextPath(jar.get(NEXT_COOKIE)?.value);
+  const next = safeNextPath(params.next);
 
   const identity = await getIdentity();
   // A session that is not a Google account (a phone sign-in) is refused by
