@@ -5,4 +5,4 @@
 # file conflicts and GitHub refuses the merge. Then: take main in, re-timestamp
 # your migration to a version later than the one main names here if it is not
 # later already, and put your file name on the line.
-20270126103000_is_super_admin_google_user_id.sql
+20270126103100_refund_attempt_stale_takeover.sql

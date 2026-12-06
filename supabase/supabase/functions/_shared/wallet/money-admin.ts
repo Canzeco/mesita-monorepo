@@ -134,10 +134,38 @@ export type RefundResult =
   | { ok: true; card_refunded_cents: number; credit_refunded_cents: number; status: string | null }
   | RefundFailure;
 
+/** Whether a Stripe error leaves the refund's fate unknown: the request may
+ *  have reached Stripe and made the refund. A network error or timeout (not a
+ *  StripeError at all), a 5xx, a 408, a 409 (the key is still in flight) and a
+ *  429 are ambiguous. Any other 4xx is Stripe's definite refusal: nothing was
+ *  refunded. Pure (MESITA-6233). */
+export function isAmbiguousStripeError(err: unknown): boolean {
+  if (!(err instanceof StripeError)) return true;
+  const s = err.httpStatus;
+  return s >= 500 || s === 408 || s === 409 || s === 429;
+}
+
+/** Stripe keeps an Idempotency-Key for 24 hours; a pending attempt older than
+ *  this is reconciled against Stripe's refunds before it is sent again. */
+const KEY_SAFE_SECONDS = 23 * 3600;
+
+/** A refund that an attempt's request already made, found by the attempt id
+ *  Mesita put in its metadata. Read only on an old takeover, where Stripe's
+ *  key replay can no longer be relied on. */
+async function refundOfAttempt(deps: RefundDeps, paymentIntent: string, account: string, attemptId: string): Promise<Record<string, unknown> | null> {
+  const list = await deps.stripe("GET", `refunds?payment_intent=${encodeURIComponent(paymentIntent)}&limit=100`, undefined, { stripeAccount: account });
+  const rows = Array.isArray(list.data) ? (list.data as { id?: unknown; metadata?: { attempt_id?: unknown } | null }[]) : [];
+  return (rows.find((r) => r.metadata?.attempt_id === attemptId && r.id) as Record<string, unknown> | undefined) ?? null;
+}
+
 /** One Stripe refund of a direct charge. The attempt is claimed first for the
  *  cumulative amount `target` the row goes to (wallet_refund_begin), and the
- *  Stripe key comes from (row, target, earlier failed tries), never from a
- *  fresh id: the same refund asked twice is one refund. */
+ *  Stripe key comes from (row, target, earlier definitely refused tries), never
+ *  from a fresh id: the same refund asked twice is one refund. An ambiguous
+ *  error (network, timeout, 5xx) leaves the attempt pending, not failed: after
+ *  the takeover age (MESITA-6233) wallet_refund_begin hands the same row to a
+ *  retry, which sends the same key, so Stripe answers the first request's
+ *  refund instead of making a second. Only a definite refusal marks failed. */
 async function stripeRefund(
   deps: RefundDeps,
   target: { purchase_id?: string; payment_id?: string },
@@ -152,7 +180,17 @@ async function stripeRefund(
     p_check_spent: deps.holdSpentCredit === true && target.purchase_id !== undefined,
   });
   if (error) throw new Error(`wallet_refund_begin: ${error.message}`);
-  const begun = (data ?? {}) as { ok?: boolean; code?: string; attempt_id?: string; tries?: number; spent_cents?: number; currency?: string };
+  const begun = (data ?? {}) as {
+    ok?: boolean;
+    code?: string;
+    attempt_id?: string;
+    tries?: number;
+    spent_cents?: number;
+    currency?: string;
+    taken_over?: boolean;
+    amount_cents?: number;
+    age_seconds?: number;
+  };
   if (begun.ok !== true || !begun.attempt_id) {
     if (begun.code === "refund_in_progress") {
       return { ok: false, code: "refund_in_progress", error: "This refund is already under way or done. Reload before trying again." };
@@ -169,27 +207,39 @@ async function stripeRefund(
     throw new Error(`wallet_refund_begin: ${String(begun.code ?? "failed")}`);
   }
   const attemptId = begun.attempt_id;
+  // A takeover resends the first call's own amount: the same key must carry the same body.
+  const amount = begun.taken_over === true && typeof begun.amount_cents === "number" ? begun.amount_cents : args.amount;
   const idempotencyKey = `refund:${target.purchase_id ?? target.payment_id}:${args.targetCents}:${begun.tries ?? 0}`;
+  let refund: Record<string, unknown> | null = null;
   try {
-    const refund = await deps.stripe(
+    if (begun.taken_over === true && Number(begun.age_seconds ?? 0) > KEY_SAFE_SECONDS) {
+      // The key may have expired at Stripe: look for the refund this attempt may
+      // already have made before sending another.
+      refund = await refundOfAttempt(deps, args.paymentIntent, args.account, attemptId);
+    }
+    refund ??= await deps.stripe(
       "POST",
       "refunds",
       {
         payment_intent: args.paymentIntent,
-        amount: toStripeAmount(args.amount, args.currency),
+        amount: toStripeAmount(amount, args.currency),
         ...(args.withFee ? { refund_application_fee: true } : {}),
         metadata: { attempt_id: attemptId },
       },
       { idempotencyKey, stripeAccount: args.account },
     );
-    await deps.admin
-      .from("wallet_refund_attempts")
-      .update({ status: "done", stripe_refund_id: String(refund.id ?? ""), updated_at: new Date().toISOString() })
-      .eq("id", attemptId);
-    const charge = refund.charge;
-    const chargeId = typeof charge === "string" ? charge : String((charge as { id?: unknown } | null)?.id ?? "");
-    return { ok: true, chargeId: chargeId || null };
   } catch (err) {
+    if (isAmbiguousStripeError(err)) {
+      // Unknown whether Stripe made the refund: the attempt stays pending, and
+      // its takeover retries under the same key.
+      const code = err instanceof StripeError ? (err.code || err.type || String(err.httpStatus)) : "network";
+      return {
+        ok: false,
+        code: "refund_failed",
+        stripe_code: code,
+        error: `${errorMessage(err)}. The result is not known: do not start another refund; retry in about 15 minutes.`,
+      };
+    }
     const code = err instanceof StripeError ? (err.code || err.type || String(err.httpStatus)) : "network";
     await deps.admin
       .from("wallet_refund_attempts")
@@ -197,6 +247,13 @@ async function stripeRefund(
       .eq("id", attemptId);
     return { ok: false, code: "refund_failed", stripe_code: code, error: errorMessage(err) };
   }
+  await deps.admin
+    .from("wallet_refund_attempts")
+    .update({ status: "done", stripe_refund_id: String(refund.id ?? ""), updated_at: new Date().toISOString() })
+    .eq("id", attemptId);
+  const charge = refund.charge;
+  const chargeId = typeof charge === "string" ? charge : String((charge as { id?: unknown } | null)?.id ?? "");
+  return { ok: true, chargeId: chargeId || null };
 }
 
 /** After Mesita's own refund of a charge that carried the fee: what Stripe

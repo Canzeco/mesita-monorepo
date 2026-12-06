@@ -7,8 +7,8 @@
 
 import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { maskGuest, paymentNeedsStripe, type PaymentRow, type PurchaseRow, refundPayment, refundPurchase, splitPaymentRefund } from "./money-admin.ts";
-import { type StripeCall } from "../integrations/stripe/stripe.ts";
+import { isAmbiguousStripeError, maskGuest, paymentNeedsStripe, type PaymentRow, type PurchaseRow, refundPayment, refundPurchase, splitPaymentRefund } from "./money-admin.ts";
+import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { FEE_AT_CHARGE } from "./fee.ts";
 
 Deno.test("maskGuest: the name when set, else two characters of the email's local part, never the email", () => {
@@ -22,7 +22,7 @@ type Call = { fn: string; args: Record<string, unknown> };
 
 /** `basket`: the rows a PaymentIntent pays (MESITA-3841); [] reads as a
  *  single purchase. */
-function fakeAdmin(calls: Call[], basket: PurchaseRow[] = []): SupabaseClient {
+function fakeAdmin(calls: Call[], basket: PurchaseRow[] = [], begin?: (args: Record<string, unknown>) => Record<string, unknown>): SupabaseClient {
   let n = 0;
   return {
     from(table: string) {
@@ -62,7 +62,9 @@ function fakeAdmin(calls: Call[], basket: PurchaseRow[] = []): SupabaseClient {
     rpc(fn: string, args: Record<string, unknown>) {
       calls.push({ fn, args });
       // wallet_refund_begin (MESITA-6199): the attempt claimed for its target.
-      if (fn === "wallet_refund_begin") return Promise.resolve({ data: { ok: true, attempt_id: `att-${++n}`, tries: 0 }, error: null });
+      if (fn === "wallet_refund_begin") {
+        return Promise.resolve({ data: begin ? begin(args) : { ok: true, attempt_id: `att-${++n}`, tries: 0 }, error: null });
+      }
       return Promise.resolve({ data: { ok: true, status: "refunded" }, error: null });
     },
     // deno-lint-ignore no-explicit-any
@@ -290,4 +292,145 @@ Deno.test("refundPurchase on a basket: a partial amount fills the rows in order,
     { p_purchase_id: "lead", p_amount_refunded: 20000 },
     { p_purchase_id: "f-1", p_amount_refunded: 15000 },
   ]);
+});
+
+// ── MESITA-6233 (money): ambiguous Stripe errors, stale takeover, one winner ──
+
+const statuses = (calls: Call[]) => calls.filter((c) => c.fn === "update:wallet_refund_attempts").map((c) => c.args.status);
+
+Deno.test("isAmbiguousStripeError: a network error, a timeout and a 5xx are ambiguous; a 4xx refusal is definite", () => {
+  assertEquals(isAmbiguousStripeError(new TypeError("fetch failed")), true);
+  assertEquals(isAmbiguousStripeError(new DOMException("timed out", "TimeoutError")), true);
+  assertEquals(isAmbiguousStripeError(new StripeError("refunds", "api_error", "", 503, "down")), true);
+  assertEquals(isAmbiguousStripeError(new StripeError("refunds", "api_error", "", 500, "boom")), true);
+  assertEquals(isAmbiguousStripeError(new StripeError("refunds", "invalid_request_error", "idempotency_key_in_use", 409, "in use")), true);
+  assertEquals(isAmbiguousStripeError(new StripeError("refunds", "invalid_request_error", "rate_limit", 429, "slow down")), true);
+  assertEquals(isAmbiguousStripeError(new StripeError("refunds", "invalid_request_error", "charge_already_refunded", 400, "refunded")), false);
+  assertEquals(isAmbiguousStripeError(new StripeError("refunds", "card_error", "", 402, "declined")), false);
+});
+
+Deno.test("refundPurchase: a network error leaves the attempt pending, never failed, and says the result is unknown", async () => {
+  const calls: Call[] = [];
+  const stripe: StripeCall = () => Promise.reject(new TypeError("fetch failed"));
+  const r = await refundPurchase({ admin: fakeAdmin(calls), stripe, actor: "op" }, PURCHASE, 5000);
+  assertEquals(r.ok, false);
+  if (!r.ok) assertEquals(r.code, "refund_failed");
+  assertEquals(statuses(calls), []);
+  assertEquals(calls.some((c) => c.fn === "wallet_refund_purchase"), false);
+});
+
+Deno.test("refundPurchase: a Stripe 5xx leaves the attempt pending", async () => {
+  const calls: Call[] = [];
+  const stripe: StripeCall = () => Promise.reject(new StripeError("refunds", "api_error", "", 502, "bad gateway"));
+  const r = await refundPurchase({ admin: fakeAdmin(calls), stripe, actor: "op" }, PURCHASE, 5000);
+  assertEquals(r.ok, false);
+  assertEquals(statuses(calls), []);
+});
+
+Deno.test("refundPurchase: a definite Stripe refusal marks the attempt failed with its code", async () => {
+  const calls: Call[] = [];
+  const stripe: StripeCall = () => Promise.reject(new StripeError("refunds", "invalid_request_error", "charge_already_refunded", 400, "refunded"));
+  const r = await refundPurchase({ admin: fakeAdmin(calls), stripe, actor: "op" }, PURCHASE, 5000);
+  assertEquals(r.ok, false);
+  if (!r.ok) assertEquals(r.stripe_code, "charge_already_refunded");
+  assertEquals(statuses(calls), ["failed"]);
+});
+
+/** The claim as wallet_refund_begin makes it, in memory: one pending or done
+ *  attempt per target; a pending one idle past the stale age goes to exactly
+ *  one taker (the compare-and-set); the key's count is the failed tries. */
+function fakeClaims(staleMs = 15 * 60_000) {
+  const attempt = { id: "att-1", amount: 0, status: "none" as string, touched: 0, created: 0, tries: 0 };
+  let now = 1_000_000_000;
+  const begin = (args: Record<string, unknown>): Record<string, unknown> => {
+    if (attempt.status === "none" || attempt.status === "failed") {
+      attempt.tries += attempt.status === "failed" ? 1 : 0;
+      Object.assign(attempt, { status: "pending", amount: args.p_amount_cents, touched: now, created: now });
+      return { ok: true, attempt_id: attempt.id, tries: attempt.tries, taken_over: false, amount_cents: attempt.amount, age_seconds: 0 };
+    }
+    if (attempt.status === "pending" && now - attempt.touched >= staleMs) {
+      attempt.touched = now;
+      return { ok: true, attempt_id: attempt.id, tries: attempt.tries, taken_over: true, amount_cents: attempt.amount, age_seconds: Math.floor((now - attempt.created) / 1000) };
+    }
+    return { ok: false, code: "refund_in_progress" };
+  };
+  return { attempt, begin, advance: (ms: number) => (now += ms) };
+}
+
+Deno.test("refundPurchase: two taps at once on one target make one Stripe refund; the other is refund_in_progress", async () => {
+  const claims = fakeClaims();
+  const calls: Call[] = [];
+  let stripeCalls = 0;
+  const stripe: StripeCall = async () => {
+    stripeCalls++;
+    await new Promise((r) => setTimeout(r, 5));
+    return { id: "re_1" };
+  };
+  const deps = { admin: fakeAdmin(calls, [], claims.begin), stripe, actor: "op" };
+  const [a, b] = await Promise.all([refundPurchase(deps, PURCHASE, 5000), refundPurchase(deps, PURCHASE, 5000)]);
+  assertEquals(stripeCalls, 1);
+  assertEquals([a.ok, b.ok].sort(), [false, true]);
+  const loser = a.ok ? b : a;
+  if (!loser.ok) assertEquals(loser.code, "refund_in_progress");
+});
+
+Deno.test("refundPurchase: an ambiguous error, then the takeover after the stale age, retries under the same key and amount", async () => {
+  const claims = fakeClaims();
+  const calls: Call[] = [];
+  const sent: { key: unknown; amount: unknown }[] = [];
+  let fail = true;
+  const stripe: StripeCall = (_m, _p, params, opts) => {
+    sent.push({ key: opts?.idempotencyKey, amount: params?.amount });
+    return fail ? Promise.reject(new TypeError("fetch failed")) : Promise.resolve({ id: "re_1" });
+  };
+  const deps = { admin: fakeAdmin(calls, [], claims.begin), stripe, actor: "op" };
+  assertEquals((await refundPurchase(deps, PURCHASE, 5000)).ok, false);
+  // Right after: the attempt is pending, so a retry is refused and sends nothing.
+  const early = await refundPurchase(deps, PURCHASE, 5000);
+  assertEquals(!early.ok && early.code, "refund_in_progress");
+  assertEquals(sent.length, 1);
+  // After the stale age, the retry takes the same attempt over (even if it
+  // now asks for another amount) and sends the same key and body.
+  claims.advance(16 * 60_000);
+  fail = false;
+  const retry = await refundPurchase(deps, PURCHASE, 5000);
+  assertEquals(retry.ok, true);
+  assertEquals(sent.length, 2);
+  assertEquals(sent[1], sent[0]);
+  assertEquals(statuses(calls), ["done"]);
+});
+
+Deno.test("refundPurchase: a takeover race on a stale attempt has one winner and one Stripe call", async () => {
+  const claims = fakeClaims();
+  const calls: Call[] = [];
+  let stripeCalls = 0;
+  let fail = true;
+  const stripe: StripeCall = async () => {
+    stripeCalls++;
+    await new Promise((r) => setTimeout(r, 5));
+    return fail ? Promise.reject(new TypeError("fetch failed")) : { id: "re_1" };
+  };
+  const deps = { admin: fakeAdmin(calls, [], claims.begin), stripe, actor: "op" };
+  await refundPurchase(deps, PURCHASE, 5000);
+  claims.advance(20 * 60_000);
+  fail = false;
+  const [a, b] = await Promise.all([refundPurchase(deps, PURCHASE, 5000), refundPurchase(deps, PURCHASE, 5000)]);
+  assertEquals(stripeCalls, 2);
+  assertEquals([a.ok, b.ok].sort(), [false, true]);
+});
+
+Deno.test("refundPurchase: a takeover of an attempt older than Stripe's key life first looks for the refund it already made", async () => {
+  const calls: Call[] = [];
+  const paths: string[] = [];
+  const stripe: StripeCall = (_m, path) => {
+    paths.push(path);
+    if (path.startsWith("refunds?")) return Promise.resolve({ data: [{ id: "re_old", charge: "ch_1", metadata: { attempt_id: "att-9" } }] });
+    return Promise.reject(new Error(`unexpected ${path}`));
+  };
+  const begin = () => ({ ok: true, attempt_id: "att-9", tries: 0, taken_over: true, amount_cents: 5000, age_seconds: 30 * 3600 });
+  const r = await refundPurchase({ admin: fakeAdmin(calls, [], begin), stripe, actor: "op" }, { ...PURCHASE, fee_collected: "invoice" }, 5000);
+  assertEquals(r.ok, true);
+  assertEquals(paths.length, 1);
+  assertEquals(calls.find((c) => c.fn === "update:wallet_refund_attempts")?.args.stripe_refund_id, "re_old");
+  assertEquals(calls.find((c) => c.fn === "wallet_refund_purchase")?.args, { p_purchase_id: "pu-1", p_amount_refunded: 5000 });
 });
