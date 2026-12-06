@@ -17,7 +17,10 @@ Deno.test("an adult's level", () => {
   assertEquals(socialLevel({ ...open, birth_year: 1990, social_private: true }, NOW), "private");
   assertEquals(socialLevel({ ...open, birth_year: 1990, instagram_handle_shown: null }, NOW), "public");
   assertEquals(socialLevel({ ...open, birth_year: 1990, instagram_verified_at: null }, NOW), "public");
-  assertEquals(levelPatch("private"), { social_private: true, instagram_handle_shown: false });
+  assertEquals(levelPatch("private"), { social_private: true });
+  // MESITA-6264: two choices; the old third one is Public.
+  assertEquals(levelPatch("public"), { social_private: false });
+  assertEquals(levelPatch("instagram"), { social_private: false });
 });
 
 Deno.test("a minor's age and sex are never shown", () => {

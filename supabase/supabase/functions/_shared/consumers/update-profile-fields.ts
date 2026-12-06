@@ -381,7 +381,8 @@ export function privacyRefusal(
   if (lock === "no_birth_year") {
     return json({ ok: false, code: "birth_year_needed", error: "Add your year of birth first." }, 409);
   }
-  if (level === "instagram" || body.instagram_handle_shown === true) {
+  // "instagram" is Public since MESITA-6264; only the raw flag needs a handle.
+  if (body.instagram_handle_shown === true) {
     if (!stored?.instagram_handle || !stored.instagram_verified_at) {
       return json({ ok: false, code: "instagram_needed", error: "Add your Instagram first." }, 409);
     }
@@ -448,7 +449,7 @@ export function buildProfilePatch(
     }
     patch.instagram_handle_shown = body.instagram_handle_shown;
   }
-  // Checked by privacyRefusal; the level's two flags move together.
+  // Checked by privacyRefusal; the level writes social_private only (MESITA-6264).
   if (isSocialLevel(body.social_level)) {
     Object.assign(patch, levelPatch(body.social_level));
   }

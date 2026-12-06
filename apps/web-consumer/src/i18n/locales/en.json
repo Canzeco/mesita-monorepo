@@ -1261,7 +1261,7 @@
     },
     "privacy": {
       "private": "Other guests never see you or your activity, and you don't see theirs.",
-      "public": "Your activity shows with your first name, age and sex. No photo, no Instagram.",
+      "public": "Your activity shows with your first name, age and sex. If you added your Instagram, everyone sees it and your photo too.",
       "instagram": "Your photo shows too, and a link to your Instagram. Your Instagram may show your full name.",
       "changeFailed": "Couldn't change that.",
       "minor": "Profiles of guests under 18 are always private and don't see Social. This can't be changed.",

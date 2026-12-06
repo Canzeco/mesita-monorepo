@@ -1277,7 +1277,7 @@
     },
     "privacy": {
       "private": "Otros invitados nunca te ven a ti ni tu actividad, y tú no ves la suya.",
-      "public": "Tu actividad aparece con tu nombre, edad y sexo. Sin foto ni Instagram.",
+      "public": "Tu actividad aparece con tu nombre, edad y sexo. Si agregaste tu Instagram, todos lo ven, y también tu foto.",
       "instagram": "También aparece tu foto y un enlace a tu Instagram. Tu Instagram puede mostrar tu nombre completo.",
       "changeFailed": "No se pudo cambiar.",
       "minor": "Los perfiles de invitados menores de 18 siempre son privados y no ven Social. Esto no se puede cambiar.",
