@@ -445,7 +445,14 @@
     ],
     "native": [
       "mobile-consumer"
-    ]
+    ],
+    "components": {
+      "_": "The brand components a web app is given, when not every one: only what its own code imports, so no app carries a generated file nothing uses (MESITA-6047). An app not named here gets them all.",
+      "web-consumer": [
+        "MesitaMark",
+        "MesitaBetaTag"
+      ]
+    }
   },
   "appIcons": {
     "_": "One tile colour per app so tabs, home screens and the Vercel dashboard tell them apart (MESITA-3402). The mark is always the white M; consumer keeps the brand pink.",

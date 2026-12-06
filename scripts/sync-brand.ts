@@ -11,7 +11,9 @@
 //   assets/brand/tokens.css  = FULLY GENERATED canonical token layer.
 //   app globals.css          = generated BRAND-TOKENS block between the markers;
 //                              everything outside the markers is the app's own.
-//   app components/brand/*   = FULLY GENERATED logo components and the Beta tag.
+//   app components/brand/*   = FULLY GENERATED logo components and the Beta tag,
+//                              the set brand.json targets.components gives
+//                              the app (every one when it names none).
 //   app generated/brand.ts   = FULLY GENERATED typed values for the native app.
 //   app public/brand/*.svg   = FULLY GENERATED copies of the canonical assets.
 //
@@ -132,7 +134,7 @@ type Brand = {
     clearSpace: number;
     minSize: Record<string, number>;
   };
-  targets: { web: string[]; native: string[] };
+  targets: { web: string[]; native: string[]; components?: Record<string, string[] | string> };
   appIcons: Record<string, string>;
 };
 
@@ -275,6 +277,19 @@ for (const [what, t] of [...Object.entries(FAMILIES), ...WEIGHTS.map(([n, w]) =>
     if (!ALL_APPS.includes(app)) brandErrors.push(`assets/brand/brand.json type.${what}.apps: "${app}" is not in targets`);
   }
 }
+// The brand components each web app is given (targets.components; an app it
+// does not name gets every one). The names themselves are the schema's enum.
+const COMPONENT_SETS = entries<string[]>(brand.targets.components ?? {});
+for (const [app] of COMPONENT_SETS) {
+  if (!brand.targets.web.includes(app)) {
+    brandErrors.push(`assets/brand/brand.json targets.components.${app}: "${app}" is not in targets.web`);
+  }
+}
+/** Whether a web app is given a brand component (its file name, no extension). */
+const givenComponent = (app: string, component: string) => {
+  const set = COMPONENT_SETS.find(([a]) => a === app)?.[1];
+  return set === undefined || set.includes(component);
+};
 for (const [name, step] of SCALE) {
   if (!(step.size > 0) || !(step.line >= step.size)) {
     brandErrors.push(`assets/brand/brand.json type.scale.${name}: a line of ${step.line} under a size of ${step.size}`);
@@ -506,6 +521,27 @@ async function write(relPath: string, next: string): Promise<void> {
   await Deno.writeTextFile(path, next);
   updated++;
   console.log(`updated: ${relPath}`);
+}
+
+/** Remove a generated file the source no longer gives its app: a file left
+ *  behind is drift, as a stale one is. */
+async function unwrite(relPath: string): Promise<void> {
+  if (outRoot !== undefined) return;
+  const path = join(repoRoot, relPath);
+  try {
+    await Deno.lstat(path);
+  } catch (e) {
+    if (e instanceof Deno.errors.NotFound) return;
+    throw e;
+  }
+  drifted++;
+  if (check) {
+    console.error(`OUT OF SYNC: ${relPath} (no longer generated for its app; remove it)`);
+    return;
+  }
+  await Deno.remove(path);
+  updated++;
+  console.log(`removed: ${relPath}`);
 }
 
 /** Replace the region between markers, leaving the rest of the file alone. */
@@ -985,8 +1021,12 @@ const webComponents = (app: string): Record<string, string> => ({
 });
 
 for (const app of brand.targets.web) {
+  // Only the components brand.json gives the app (targets.components); one it
+  // is no longer given is removed, so no app carries a file nothing imports.
   for (const [file, source] of Object.entries(webComponents(app))) {
-    await write(`apps/${app}/src/components/brand/${file}`, source);
+    const relPath = `apps/${app}/src/components/brand/${file}`;
+    if (givenComponent(app, file.replace(/\.tsx?$/, ""))) await write(relPath, source);
+    else await unwrite(relPath);
   }
   // public copies for OG images, <img> tags, and anything outside React
   for (const a of ASSETS) {
