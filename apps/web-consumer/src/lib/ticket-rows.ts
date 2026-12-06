@@ -19,9 +19,9 @@ import type {
 import { say, sayLocale } from "@/i18n/say";
 import { dateTag } from "@/i18n/date-tag";
 
-/** A list of tickets: Reservations, or one kind of ticket. */
-/** Refunds are a list of their own in Settings since MESITA-4402, not a
- *  ticket kind; their rows are still read here. */
+/** A list of tickets: Reservations, or one kind of ticket. Refunds are a
+ *  list of their own in Settings since MESITA-4402, not a ticket kind; their
+ *  rows are still read here. */
 export type ListType = "reservations" | TicketKind | "refunds";
 
 /** One ticket and where it sorts: Upcoming soonest first, then Past newest
@@ -132,8 +132,6 @@ export function voucherStatus(
   });
 }
 
-/** `notes`: each payment's few words by its id, written on the Visit it
- *  paid (MESITA-3697: the payment lives on its Visit's card). */
 /** A bill still open: the live pay screen, Tickets' "Open now" card, and
  *  the red dot on Me's Tickets box (MESITA-3885). */
 export function isOpenVisit(v: Pick<GuestVisit, "ticket_status" | "state">): boolean {
@@ -242,18 +240,32 @@ export const backToCard = (reversals: WalletEntry[]) =>
   reversals.find((x) => x.refunded_cents !== undefined)?.refunded_cents ?? Math.abs(sum(reversals));
 const sum = (es: WalletEntry[]) => es.reduce((n, e) => n + e.amount_cents, 0);
 
-/** When a held bonus turns spendable, in the guest's own clock: "at 6:40 PM"
- *  today, "on Dec 2" later, "soon" when the read has no time (MESITA-5229).
- *  In `lng` when given, else the shared instance's language: "a las 18:40",
- *  "el 2 dic", "pronto" (MESITA-5954). */
-export function landsWhen(at: string | null | undefined, now: Date = new Date(), lng?: string): string {
+/** A time zone the runtime knows, else undefined (the device's own). */
+function validZone(tz: string | null | undefined): string | undefined {
+  if (!tz) return undefined;
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: tz });
+    return tz;
+  } catch {
+    return undefined;
+  }
+}
+
+/** When a held bonus turns spendable, in the guest's own clock unless a
+ *  `timeZone` is given: "at 6:40 PM" today, "on Dec 2" later, "soon" when the
+ *  read has no time (MESITA-5229). In `lng` when given, else the shared
+ *  instance's language: "a las 18:40", "el 2 dic", "pronto" (MESITA-5954).
+ *  Tickets rows and the bill receipt both read it, one rule (MESITA-6112). */
+export function landsWhen(at: string | null | undefined, now: Date = new Date(), lng?: string, timeZone?: string | null): string {
   if (!at) return say("tickets.lands.soon", undefined, lng);
   const d = new Date(at);
   if (Number.isNaN(d.getTime()) || d.getTime() <= now.getTime()) return say("tickets.lands.soon", undefined, lng);
   const tag = dateTag(sayLocale(lng));
-  if (d.toDateString() === now.toDateString())
-    return say("tickets.lands.at", { time: d.toLocaleTimeString(tag, { hour: "numeric", minute: "2-digit" }) }, lng);
-  return say("tickets.lands.on", { date: d.toLocaleDateString(tag, { month: "short", day: "numeric" }) }, lng);
+  const tz = validZone(timeZone);
+  const day = (x: Date) => x.toLocaleDateString("en-CA", { timeZone: tz });
+  if (day(d) === day(now))
+    return say("tickets.lands.at", { time: d.toLocaleTimeString(tag, { hour: "numeric", minute: "2-digit", timeZone: tz }) }, lng);
+  return say("tickets.lands.on", { date: d.toLocaleDateString(tag, { month: "short", day: "numeric", timeZone: tz }) }, lng);
 }
 
 /** A voucher's bonus on its line: "+MX$200 bonus", or while you still
@@ -405,9 +417,9 @@ export function walletRows(w: Wallet): Row[] {
 }
 
 /** One payment that paid no Visit (MESITA-4001): credits spent read
- *  "−$X" (credit went out), legacy extra credit alone "+$X" (credit came
- *  in), cash or card with neither has no sign. Refunds folded into it are
- *  words on its line. */
+ *  "−$X" (credit went out); with no spend line it is not claimed as cash: it
+ *  reads "Payment", in words, with no sign. Refunds folded into it are words
+ *  on its line. */
 export function paymentRow(
   key: string,
   place: string,
@@ -441,8 +453,8 @@ export function paymentRow(
     // A payment is a paid bill: Completed. What was refunded on it is words
     // on its line (foldedNotes), never a status of its own (MESITA-5580).
     status: catalogStatus("visit", "completed"),
-    big: spent ? money(facts.credits, cur) : say("tickets.row.paidCash"),
-    money: true,
+    big: spent ? money(facts.credits, cur) : say("pay.strip.payment"),
+    money: spent,
     line: join(
       spent ? "Credits" : null,
       ...foldedNotes(facts),
@@ -457,7 +469,7 @@ export function paymentRow(
 /** Whenever credit paid part of a bill: "Paid with your credits: MX$500",
  *  from the tab's credits-applied amount whatever the credit's source, then
  *  "Left at <place>: MX$500", with the next bonus when one waits ("+MX$150
- *  lands at 18:40" in the place's timezone, "landed" once passed, "· more
+ *  lands at 18:40" in `timeZone`, else the device's like Tickets, "landed" once passed, "· more
  *  pending" with several; "+$X pending" when its time is unknown). Null when
  *  no credit paid the bill. */
 export function billCreditLines(args: {
