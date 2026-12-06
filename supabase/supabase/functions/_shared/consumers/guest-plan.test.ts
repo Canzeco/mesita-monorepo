@@ -67,7 +67,7 @@ Deno.test("readSubscription: active with a future period end; the end is read fr
   assert(!readSubscription({ status: "past_due", current_period_end: end }, NOW).active);
   assert(!readSubscription({ status: "incomplete", current_period_end: end }, NOW).active);
   assert(readSubscription({ status: "canceled" }, NOW).ended);
-  assert(!readSubscription({ status: "unpaid" }, NOW).ended);
+  assert(readSubscription({ status: "unpaid" }, NOW).ended);
 });
 
 Deno.test("planPatch: ended forgets the subscription; inactive writes Free", () => {

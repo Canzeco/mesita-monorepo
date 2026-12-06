@@ -79,9 +79,11 @@ export type SubscriptionRead = {
 };
 
 const ACTIVE = new Set(["active", "trialing"]);
-// "unpaid" is not over: Stripe keeps the subscription and it can still invoice,
-// so a close must cancel it (MESITA-6226).
-const ENDED = new Set(["canceled", "incomplete_expired"]);
+const ENDED = new Set(["canceled", "incomplete_expired", "unpaid"]);
+// A close ends more than the plan reads as over: "unpaid" is over for the plan
+// but Stripe keeps the subscription and it can still invoice, so an account
+// close cancels it (MESITA-6226).
+const CLOSE_OVER = new Set(["canceled", "incomplete_expired"]);
 
 /** Reads a subscription object. The period end lives on the subscription in
  *  older API versions and on its first item in newer ones; both are read. */
@@ -268,7 +270,7 @@ async function endSubscription(stripe: StripeCall, id: string): Promise<boolean>
   } catch (err) {
     if (err instanceof StripeError && err.code === "resource_missing") return false;
     const sub = await stripe("GET", path);
-    if (ENDED.has(String(sub.status ?? ""))) return false;
+    if (CLOSE_OVER.has(String(sub.status ?? ""))) return false;
     throw err;
   }
 }
@@ -320,7 +322,7 @@ export async function endGuestPlan(
       if (!stripe || typeof c.stripe_customer !== "string") continue;
       const subs = await closeCheckoutsThenReadSubscriptions(stripe, c.stripe_customer, consumerId);
       for (const s of subs) {
-        if (typeof s.id !== "string" || !isGuestPlan(s, consumerId) || ENDED.has(String(s.status ?? ""))) continue;
+        if (typeof s.id !== "string" || !isGuestPlan(s, consumerId) || CLOSE_OVER.has(String(s.status ?? ""))) continue;
         targets.set(s.id, stripe);
       }
     }
