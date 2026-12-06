@@ -44,6 +44,7 @@ create extension if not exists dblink with schema extensions;
 -- Places 1 and 2; accounts a and b (the same phone, one after the other),
 -- c (the same phone again, later), d (another phone).
 create function pg_temp.sweep() returns void language sql as $$
+  select set_config('mesita.reset', 'on', true);  -- a signed credit line refuses deletes otherwise (MESITA-6197)
   delete from public.wallet_purchases where place_id in ('00000000-0000-4000-8000-000000015783', '00000000-0000-4000-8000-000000025783');
   delete from public.place_credit_lines where place_id in ('00000000-0000-4000-8000-000000015783', '00000000-0000-4000-8000-000000025783');
   delete from public.places where id in ('00000000-0000-4000-8000-000000015783', '00000000-0000-4000-8000-000000025783');

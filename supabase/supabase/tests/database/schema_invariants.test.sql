@@ -23,7 +23,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(185);
+select plan(187);
 
 -- ━━━ A place is five tables; the old views are gone (MESITA-5450) ━━━━━━━━━━━━
 
@@ -254,10 +254,22 @@ rollback to savepoint before_reservations_probe;
 
 select is_empty(
   $$select t from unnest(array['place_google', 'place_foursquare', 'place_enrichment', 'place_settings']) t
-     where not (select relrowsecurity from pg_class where oid = ('public.' || t)::regclass)
-        or not exists (select 1 from pg_policy where polrelid = ('public.' || t)::regclass
-                        and polname = t || '_select_public_visible')$$,
-  'the four 1:1 place tables run RLS with the place-visible read policy'
+     where not (select relrowsecurity from pg_class where oid = ('public.' || t)::regclass)$$,
+  'the four 1:1 place tables run RLS'
+);
+
+select is_empty(
+  $$select t from unnest(array['place_google', 'place_foursquare', 'place_enrichment']) t
+     where exists (select 1 from pg_policy where polrelid = ('public.' || t)::regclass)
+        or has_table_privilege('anon', 'public.' || t, 'SELECT')
+        or has_table_privilege('authenticated', 'public.' || t, 'SELECT')$$,
+  'the Google, Foursquare and enrichment tables are EF-only: no policy, no client grant (MESITA-6197)'
+);
+
+select ok(
+  exists (select 1 from pg_policy where polrelid = 'public.place_settings'::regclass
+           and polname = 'place_settings_select_public_visible'),
+  'place_settings keeps its place-visible read policy for the five public flags'
 );
 
 select is_empty(
@@ -335,21 +347,23 @@ select ok(
 -- Every place column a guest screen reads is client-readable: the ones the
 -- profiles view used to project, now read straight off places (MESITA-5450).
 select is_empty(
-  $$select c from unnest(array['id', 'slug', 'name', 'status', 'content_status', 'currency', 'boost_tier',
+  $$select c from unnest(array['id', 'slug', 'name', 'status', 'content_status', 'currency',
                                'lat', 'lng', 'address', 'timezone', 'zone', 'city', 'category', 'category_label',
                                'price_level', 'family_keys', 'tags', 'phone', 'hours', 'closes_at', 'pitch',
                                'story', 'description', 'photos', 'profile_photo', 'menus', 'menu_pdf_url',
                                'menu_pdf_name', 'products', 'website_url', 'instagram_url', 'facebook_url',
                                'whatsapp_url', 'opentable_url', 'uber_eats_url', 'business_status',
-                               'business_state_at', 'request_count', 'created_at', 'updated_at']) c
+                               'business_state_at', 'created_at', 'updated_at']) c
      where not has_column_privilege('anon', 'public.places', c, 'SELECT')
         or not has_column_privilege('authenticated', 'public.places', c, 'SELECT')$$,
   'every public places column is client-readable (anon and authenticated)'
 );
 
-select ok(
-  has_table_privilege('anon', 'public.place_google', 'SELECT'),
-  'anon keeps table SELECT on public.place_google (RLS decides the rows)'
+select is_empty(
+  $$select c from unnest(array['request_count', 'boost_tier']) c
+     where has_column_privilege('anon', 'public.places', c, 'SELECT')
+        or has_column_privilege('authenticated', 'public.places', c, 'SELECT')$$,
+  'the demand counter and the Premier tier are not readable with the public key (MESITA-6197)'
 );
 
 select ok(

@@ -44,6 +44,7 @@ create extension if not exists dblink with schema extensions;
 
 -- Places 1 and 2; guests a (the rules), b (another guest), c (the race).
 create function pg_temp.sweep() returns void language sql as $$
+  select set_config('mesita.reset', 'on', true);  -- a signed credit line refuses deletes otherwise (MESITA-6197)
   delete from public.wallet_purchases where place_id in ('00000000-0000-4000-8000-000000015848', '00000000-0000-4000-8000-000000025848')
     and basket_lead_id is not null;
   delete from public.wallet_purchases where place_id in ('00000000-0000-4000-8000-000000015848', '00000000-0000-4000-8000-000000025848');
