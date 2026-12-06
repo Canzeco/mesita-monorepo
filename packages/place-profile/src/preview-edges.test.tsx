@@ -62,10 +62,9 @@ describe("member preview edges", () => {
     expect(html).not.toContain('role="dialog"');
   });
 
-  it("carries the overview threshold, and prints no vote count (MESITA-2642)", () => {
+  it("carries the overview threshold (MESITA-2642)", () => {
     const place = detail({ request_threshold: 12, request_count: 3, enriched_at: "" });
     expect(place.request_threshold).toBe(12);
-    const html = renderToStaticMarkup(<PlaceProfile place={place} />);
   });
 
   it("does not treat a listed-false row as hidden", () => {

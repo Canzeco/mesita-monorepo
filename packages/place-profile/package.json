@@ -18,6 +18,12 @@
     "react": "^19",
     "react-dom": "^19"
   },
+  "peerDependenciesMeta": {
+    "lucide-react": { "optional": true },
+    "next": { "optional": true },
+    "react": { "optional": true },
+    "react-dom": { "optional": true }
+  },
   "dependencies": {
     "clsx": "^2.1.1",
     "tailwind-merge": "^3.7.1"
