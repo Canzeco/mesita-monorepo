@@ -341,7 +341,6 @@ const SWALLOWED_TODAY = [
   "_shared/reservations/agent-tools.ts",
   "_shared/reservations/reservation-places.ts",
   "_shared/reservations/place-lane.ts",
-  "_shared/reservations/call-launch.ts",
 ];
 
 Deno.test("READ SURFACE: no NEW raw read of a doored table discards its error", async () => {

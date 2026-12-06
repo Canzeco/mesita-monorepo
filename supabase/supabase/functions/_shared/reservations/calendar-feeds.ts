@@ -24,10 +24,11 @@ export async function upsertCalendarFeeds(
     last_read_at: null;
     off: boolean;
   }>,
+  opts: { ignoreDuplicates?: boolean } = {},
 ) {
   return await admin
     .from("consumer_calendar_feeds")
-    .upsert(rows, { onConflict: "consumer_id,calendar" });
+    .upsert(rows, { onConflict: "consumer_id,calendar", ignoreDuplicates: opts.ignoreDuplicates === true });
 }
 
 /** Switch one of the guest's calendar links off (true) or on (false). */

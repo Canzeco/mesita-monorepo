@@ -1,5 +1,5 @@
 // Voice, LLM, speech recognition, turn-taking and conversation settings — the
-// same for all four agents, in code. Seeded 2026-11-09 from the live a1
+// same for all three agents, in code. Seeded 2026-11-09 from the live a1
 // (agent_0101kyjcfjecfk69ty20rmcf12gn); before that they lived only in the
 // ElevenLabs console and were copied from a1 at agent creation.
 // internal-reservationist-sync mode "fleet" pushes them on every run.

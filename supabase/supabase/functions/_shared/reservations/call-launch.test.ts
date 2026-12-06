@@ -62,6 +62,11 @@ function fakeDb(row: Row, notice: Partial<Notice>, place: Row = { phone: PLACE_P
     stale: null as { row: Row; notice: Notice } | null,
     reads: 0,
     claims: 0,
+    writes: 0,
+    /** The other legs' call statuses, as reservation_calls holds them. */
+    legs: { attempt: "idle", callback: "none", reminder: "idle" } as Record<string, string>,
+    /** Tables whose reads answer an error (MESITA-6188). */
+    failReads: new Set<string>(),
   };
   /** Holds every write until this many ticket reads happened (two engines
    *  that both read before either writes). */
@@ -85,7 +90,13 @@ function fakeDb(row: Row, notice: Partial<Notice>, place: Row = { phone: PLACE_P
       updated_at: "2026-12-05T10:00:00.000Z",
     }));
   const actual = (g: SqlGuard): unknown =>
-    g.t === "row" ? db.row[g.c] ?? null : g.t === "notice" ? (db.notice as Record<string, unknown>)[g.c] ?? null : null;
+    g.t === "row"
+      ? db.row[g.c] ?? null
+      : g.t === "notice"
+      ? (db.notice as Record<string, unknown>)[g.c] ?? null
+      : g.c === "status"
+      ? db.legs[g.t] ?? null
+      : null;
   const holds = (g: SqlGuard) => {
     const v = actual(g);
     const list = Array.isArray(g.v) ? g.v : [];
@@ -123,6 +134,7 @@ function fakeDb(row: Row, notice: Partial<Notice>, place: Row = { phone: PLACE_P
                 : table === "app_config"
                 ? (single ? { reservations_config: { testCall: { enabled: false } }, agents_config: null } : [])
                 : (single ? null : []);
+              if (db.failReads.has(table)) return Promise.resolve({ data: null, error: { message: `${table} read failed` } }).then(ok, bad);
               return Promise.resolve({ data, error: null }).then(ok, bad);
             };
           }
@@ -139,10 +151,12 @@ function fakeDb(row: Row, notice: Partial<Notice>, place: Row = { phone: PLACE_P
     },
     async rpc(fn: string, args: Record<string, unknown>) {
       if (fn === "reservation_call_counter_bump") return { data: 1, error: null };
+      if (fn === "reservation_call_counter_release") return { data: 0, error: null };
       if (fn !== "reservation_write") return { data: null, error: { message: `${fn} not faked` } };
       await barrierOpen;
       const ok = (args.p_guards as SqlGuard[]).every(holds);
       if (ok) {
+        db.writes++;
         Object.assign(db.row, args.p_row as Row);
         const notice = (args.p_calls as Record<string, Row>).notice;
         if (notice) {
@@ -370,4 +384,42 @@ Deno.test("wrongLineStop: only a place release after a wrong number, to the same
   assertEquals(wrongLineStop({ ...r, notice_kind: "guest_cancel" }, "5512345678"), null);
   // No pinned number to compare: the release is not rung blind.
   assert(wrongLineStop({ ...r, place_phone: null }, "5512345678"));
+});
+
+// MESITA-6188: a failed read is not an answer. The engine dials and writes
+// nothing on it, so the cron wakes the errand again.
+Deno.test("a failed config read dials nothing and writes nothing: the seeds never stand in for what Admin saved (MESITA-6188)", async () => {
+  const t = fakeDb({ status: "cancelled", cancelled_by: "consumer" }, { subkind: "place_cancel", status: "scheduled", attempts: 0 });
+  t.db.failReads.add("app_config");
+  const res = await withEngine(async (outbound) => {
+    const r = await launchReservationCall(t.admin, "t1", "cancel_notice");
+    return { status: r.status, outbound };
+  });
+  assertEquals(res.status, 503);
+  assertEquals(res.outbound, []);
+  assertEquals(t.db.writes, 0);
+  assertEquals(t.db.notice.status, "scheduled");
+});
+
+Deno.test("a failed place read is not 'no number': 500, nothing written, nothing dialled (MESITA-6188)", async () => {
+  const t = fakeDb({ status: "cancelled", cancelled_by: "consumer" }, { subkind: "place_cancel", status: "scheduled", attempts: 0 });
+  t.db.failReads.add("places");
+  const res = await withEngine(async (outbound) => {
+    const r = await launchReservationCall(t.admin, "t1", "cancel_notice");
+    return { status: r.status, outbound };
+  });
+  assertEquals(res.status, 500);
+  assertEquals(res.outbound, []);
+  assertEquals(t.db.writes, 0);
+  assertEquals(t.db.notice.status, "scheduled");
+});
+
+Deno.test("a notice never claims while another leg of the ticket is on the line: the shared run_id is not rotated (MESITA-6188)", async () => {
+  const t = fakeDb({ status: "cancelled", cancelled_by: "consumer" }, { subkind: "place_cancel", status: "scheduled", attempts: 0 });
+  t.db.legs.callback = "calling";
+  const body = await withEngine(async () => await (await launchReservationCall(t.admin, "t1", "cancel_notice")).json());
+  assertEquals(t.db.claims, 0);
+  assertEquals(t.db.row.run_id, "run-0");
+  assertEquals(t.db.notice.status, "scheduled");
+  assert(String(body.skipped).includes("claimed"));
 });

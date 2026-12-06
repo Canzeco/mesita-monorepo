@@ -1,11 +1,12 @@
-// Shared implementation for the eleven-a1..a4 caller families — the FOUR
+// Shared implementation for the eleven-a1..a3 caller families — the THREE
 // Reservationist agents' mid-call server tools (plain webhook tools on the
 // ElevenLabs agents; MCP deliberately unused). One agent = one caller prefix:
 //
 //   eleven-a1-*  c2b outbound — the Booker calls the place for the guest
 //   eleven-a2-*  b2c outbound — the Confirmer calls the human guest
-//   eleven-a3-*  c inbound   — a consumer calls Mesita (support / cancel)
-//   eleven-a4-*  b inbound   — a business calls Mesita (support / changes)
+//   eleven-a3-*  inbound     — anyone calls Mesita's one number; the caller
+//                id picks the lane (place, guest or unknown). The a4_* tool
+//                names are the place lane's tools, kept as they are.
 //
 // Endpoints stay THIN — one capability per EF, auth + data shaping here.
 // Auth (two locks, same as agent-reservation-get): gateway verify_jwt

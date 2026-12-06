@@ -1,5 +1,5 @@
-// The webhook tools the four agents call, one Edge Function each
-// (caller family eleven-a1-* … eleven-a4-*, plus the shared
+// The webhook tools the three agents call, one Edge Function each
+// (caller family eleven-a1-* … eleven-a3-*, plus the shared
 // agent-reservation-get). Every tool is a plain HTTPS webhook: the anon
 // key passes the gateway, x-agent-secret is the app lock.
 //
