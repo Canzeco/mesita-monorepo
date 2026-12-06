@@ -8,6 +8,7 @@ import { catalogStatus, statusFrom, type CatalogTicketStatus } from "@/lib/ticke
 import { giftTicketStatus, visitTicketStatus, voucherTicketStatus } from "@/generated/shared/lib/ticket-catalog";
 import { consumerSchema, type Profile } from "@/features/auth";
 import { cardExpired } from "@/lib/card";
+import { entryKeyOf, type WalletRead } from "@/features/wallet";
 import { callEdge } from "@/lib/edge";
 import type { AppLanguage } from "@/lib/i18n/language";
 
@@ -30,40 +31,22 @@ export type Refund = { id: string; place: string; amount: string; when: string }
 
 const money = (cents: number | null, currency: string) => (cents == null ? null : moneyLabel(cents, currency));
 
-/** Money the server says went back to the card. */
-export function listRefunds(signal?: AbortSignal): Promise<Refund[]> {
-  return callEdge(
-    "consumer-wallet-get",
-    {},
-    z.object({
-      balances: z.array(z.object({
-        place: z.object({ name: z.string().nullish().catch(null) }).nullish().catch(null),
-        currency: z.string().catch("mxn"),
-        entries: z.array(z.object({
-          kind: z.string().catch(""),
-          amount_cents: z.number().catch(0),
-          at: z.string().catch(""),
-          refunded_cents: z.number().nullish().catch(null),
-        })).catch([]),
-      })).catch([]),
-    }),
-    { signal },
-  ).then((answer) => {
-    const rows: Refund[] = [];
-    for (const balance of answer.balances) {
-      balance.entries.forEach((entry, index) => {
-        if (entry.kind !== "reversal" && entry.kind !== "refund") return;
-        const cents = entry.refunded_cents ?? Math.abs(entry.amount_cents);
-        rows.push({
-          id: `${balance.place?.name ?? "place"}-${entry.at}-${index}`,
-          place: balance.place?.name ?? i18n.t("pay.code.aPlace"),
-          amount: money(cents, balance.currency) ?? "",
-          when: entry.at,
-        });
+/** Money the server says went back to the card, from the one wallet read. */
+export function refundsFrom(answer: Pick<WalletRead, "balances">): Refund[] {
+  const rows: Refund[] = [];
+  for (const balance of answer.balances) {
+    balance.entries.forEach((entry, index) => {
+      if (entry.kind !== "reversal" && entry.kind !== "refund") return;
+      const cents = entry.refunded_cents ?? Math.abs(entry.amount_cents);
+      rows.push({
+        id: entry.id ?? `${balance.place?.name ?? "place"}-${entry.at}-${index}`,
+        place: balance.place?.name ?? i18n.t("pay.code.aPlace"),
+        amount: money(cents, balance.currency) ?? "",
+        when: entry.at,
       });
-    }
-    return rows;
-  });
+    });
+  }
+  return rows;
 }
 
 export type Ticket = { id: string; place: string; photo: string | null; mark: string; headline: string; amount: string | null; state: CatalogTicketStatus<"visit"> };
@@ -123,15 +106,22 @@ export function giftStatus(g: { status: string; ticket_status?: string | null })
   return statusFrom("gift", g.ticket_status, () => giftTicketStatus(g) ?? "sent");
 }
 
-export function listTickets(signal?: AbortSignal): Promise<Ticket[]> {
+/** One page of visits, newest first. `before`: the oldest visit's
+ *  created_at the screen already holds (Load more, MESITA-4595); `next` is
+ *  the next page's `before`, null when the server says there is no more. */
+export type TicketsPage = { tickets: Ticket[]; next: string | null };
+
+export function listTicketsPage(before: string | null, signal?: AbortSignal): Promise<TicketsPage> {
   return callEdge(
     "consumer-visits-list",
-    {},
+    before ? { before } : {},
     z.object({
+      truncated: z.boolean().catch(false),
       visits: z
         .array(
           z.object({
             tab_id: z.string(),
+            created_at: z.string().nullish().catch(null),
             ticket_status: z.string().nullish().catch(null),
             state: z.string().nullish().catch(null),
             currency: z.string().catch("mxn"),
@@ -146,8 +136,12 @@ export function listTickets(signal?: AbortSignal): Promise<Ticket[]> {
         .catch([]),
     }),
     { signal },
-  ).then((answer) =>
-    answer.visits.map((row) => {
+  ).then((answer) => {
+    const oldest = answer.visits.reduce<string | null>(
+      (min, row) => (row.created_at && (min === null || row.created_at < min) ? row.created_at : min),
+      null,
+    );
+    const tickets = answer.visits.map((row) => {
       const tip = row.tip_cents ?? 0;
       const total = row.bill_cents == null ? null : (row.bill_cents + tip);
       // Open and the label are one read of the catalog status (MESITA-5642):
@@ -164,8 +158,14 @@ export function listTickets(signal?: AbortSignal): Promise<Ticket[]> {
         headline: total == null ? (open ? i18n.t("tickets.row.waitingBill") : "") : (money(total, row.currency) ?? ""),
         amount: money(row.bill_cents ?? null, row.currency),
       };
-    }),
-  );
+    });
+    return { tickets, next: answer.truncated && oldest ? oldest : null };
+  });
+}
+
+/** The newest page of visits: Me's open-ticket count. */
+export function listTickets(signal?: AbortSignal): Promise<Ticket[]> {
+  return listTicketsPage(null, signal).then((page) => page.tickets);
 }
 
 export type SavedCard = { id: string; brand: string; last4: string; exp: string; inUse: boolean; expired: boolean };
@@ -293,25 +293,25 @@ export type WalletLine = { id: string; place: string; placeId: string; entryKey:
 
 const BOUGHT = new Set(["prepay", "voucher"]);
 
-type WalletEntry = { kind: string; amount_cents: number; at: string; pending: boolean; purchase_id?: string | null; payment_id?: string | null; ticket_status?: string | null };
-type WalletBalance = { place_id: string; place?: { id?: string | null; name?: string | null } | null; currency: string; entries: WalletEntry[] };
+type LineEntry = { id?: string | null; kind: string; amount_cents: number; at: string; pending: boolean; purchase_id?: string | null; payment_id?: string | null; ticket_status?: string | null };
+type LineBalance = { place_id: string; place?: { id?: string | null; name?: string | null } | null; currency: string; entries: LineEntry[] };
 
 /** One line per voucher bought, as the web's Tickets › Vouchers: its bonus
  *  folds into it (same purchase, else the same instant), a refund turns it
  *  Refunded, and a bonus with no purchase beside it is its own line. */
-export function voucherLines(balances: WalletBalance[]): WalletLine[] {
+export function voucherLines(balances: LineBalance[]): WalletLine[] {
   const out: WalletLine[] = [];
   for (const balance of balances) {
     const placeId = balance.place_id || balance.place?.id || "";
     const place = balance.place?.name ?? i18n.t("pay.code.aPlace");
     const cur = balance.currency;
     const bonuses = balance.entries.filter((e) => e.kind === "bonus");
-    const used = new Set<WalletEntry>();
-    const line = (entry: WalletEntry, index: number, words: string, state: TicketStatus) => ({
-      id: `${placeId}-${entry.kind}-${entry.at}-${index}`,
+    const used = new Set<LineEntry>();
+    const line = (entry: LineEntry, index: number, words: string, state: TicketStatus) => ({
+      id: entry.id ?? `${placeId}-${entry.kind}-${entry.at}-${index}`,
       place,
       placeId,
-      entryKey: `${entry.kind}.${Date.parse(entry.at)}`,
+      entryKey: entryKeyOf(entry),
       line: words,
       state,
     });
@@ -338,57 +338,26 @@ export function voucherLines(balances: WalletBalance[]): WalletLine[] {
   return out;
 }
 
-export function listVoucherTickets(signal?: AbortSignal): Promise<WalletLine[]> {
-  return walletLines(signal).then((rows) => rows.vouchers);
+/** Tickets › Vouchers, from the one wallet read. */
+export function voucherTickets(answer: Pick<WalletRead, "balances">): WalletLine[] {
+  return voucherLines(answer.balances);
 }
 
-export function listGiftTickets(signal?: AbortSignal): Promise<WalletLine[]> {
-  return walletLines(signal).then((rows) => rows.gifts);
-}
-
-function walletLines(signal?: AbortSignal): Promise<{ vouchers: WalletLine[]; gifts: WalletLine[] }> {
-  return callEdge(
-    "consumer-wallet-get",
-    {},
-    z.object({
-      balances: z.array(z.object({
-        place_id: z.string().catch(""),
-        place: z.object({ id: z.string().nullish().catch(null), name: z.string().nullish().catch(null) }).nullish().catch(null),
-        currency: z.string().catch("mxn"),
-        entries: z.array(z.object({
-          kind: z.string().catch(""),
-          amount_cents: z.number().catch(0),
-          at: z.string().catch(""),
-          pending: z.boolean().catch(false),
-          purchase_id: z.string().nullish().catch(null),
-          payment_id: z.string().nullish().catch(null),
-          ticket_status: z.string().nullish().catch(null),
-        })).catch([]),
-      })).catch([]),
-      gifts: z.array(z.object({
-        gift_id: z.string(),
-        amount_cents: z.number().catch(0),
-        currency: z.string().catch("mxn"),
-        status: z.string().catch(""),
-        ticket_status: z.string().nullish().catch(null),
-        role: z.string().catch(""),
-        place: z.object({ name: z.string().nullish().catch(null) }).nullish().catch(null),
-        sender: z.object({ name: z.string().catch("") }).catch({ name: "" }),
-      })).catch([]),
-    }),
-    { signal },
-  ).then((answer) => {
-    const vouchers = voucherLines(answer.balances);
-    const gifts = answer.gifts.map((gift) => ({
-      id: gift.gift_id,
-      place: gift.place?.name ?? i18n.t("pay.code.aPlace"),
-      placeId: "",
-      entryKey: "",
-      line: [gift.role === "sender" ? "Sent" : i18n.t("tickets.gift.fromName", { name: gift.sender.name }), money(gift.amount_cents, gift.currency) ?? ""].filter(Boolean).join(" · "),
-      state: giftStatus(gift),
-    }));
-    return { vouchers, gifts };
-  });
+/** Tickets › Gifts, from the one wallet read. */
+export function giftTickets(answer: Pick<WalletRead, "gifts">): WalletLine[] {
+  return answer.gifts.map((gift) => ({
+    id: gift.gift_id,
+    place: gift.place?.name ?? i18n.t("pay.code.aPlace"),
+    placeId: "",
+    entryKey: "",
+    line: [
+      gift.role === "sender" ? "Sent" : i18n.t("tickets.gift.fromName", { name: gift.sender?.name || i18n.t("tickets.gift.someone") }),
+      money(gift.amount_cents, gift.currency) ?? "",
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    state: giftStatus(gift),
+  }));
 }
 
 export type InstagramChannel = { channel: "dm"; account: string; link: string } | { channel: "off" };
@@ -404,10 +373,10 @@ export function instagramChannel(signal?: AbortSignal): Promise<InstagramChannel
 
 export type InstagramClaim = { code: string; handle: string; account: string; link: string };
 
-export function startInstagramDm(vipCheck: boolean): Promise<InstagramClaim> {
+export function startInstagramDm(): Promise<InstagramClaim> {
   return callEdge(
     "consumer-instagram-claim",
-    { action: "start_dm", vipCheck },
+    { action: "start_dm" },
     z.object({ code: z.string(), handle: z.string().catch(""), account: z.string(), link: z.string().catch("") }),
     { mutation: true },
   );

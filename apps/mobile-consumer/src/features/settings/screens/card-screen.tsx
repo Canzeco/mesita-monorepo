@@ -7,6 +7,7 @@ import { ErrorState } from "@/components/error-state";
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
+import { defaultCardId, LAST_CARD_KEY, readLastCard, writeLastCard } from "@/features/pay";
 import { EdgeError } from "@/lib/edge";
 import { env } from "@/lib/env";
 import { useErrorCopy } from "@/lib/error-copy";
@@ -42,6 +43,9 @@ export function CardScreen({ onOpen, onAddCard }: { onOpen: (id: string) => void
   const query = useQuery({ queryKey: ["cards"], queryFn: ({ signal }) => listCards(signal) });
   const copy = useErrorCopy(query.error);
   const walletReady = useWalletSupport(query.data?.testMode ?? false);
+  // Which saved card is the default: this phone's last pick (the web's
+  // lastCard), else the one in use, else the first usable (MESITA-5989).
+  const lastCard = useQuery({ queryKey: LAST_CARD_KEY, queryFn: readLastCard, staleTime: Infinity });
   // The guest's last pick here, shown before the server answers and kept
   // after (the web's `picked`, PaymentMethodsPage.tsx).
   const [picked, setPicked] = useState<PayMethod | null>(null);
@@ -53,10 +57,15 @@ export function CardScreen({ onOpen, onAddCard }: { onOpen: (id: string) => void
 
   const { cards, testMode, payMethod } = query.data;
   const checked = picked ?? payMethod;
+  const defaultCard = defaultCardId(cards.filter((card) => !card.expired), lastCard.data ?? null);
 
-  const choose = (next: PayMethod) => {
-    if (saving || checked === next) return;
+  const choose = (next: PayMethod, cardId?: string) => {
+    if (saving || (checked === next && (next !== "card" || !cardId || cardId === defaultCard))) return;
     setSaid(null);
+    if (cardId) {
+      queryClient.setQueryData(LAST_CARD_KEY, cardId);
+      void writeLastCard(cardId).then(() => queryClient.invalidateQueries({ queryKey: ["pay-card"] }));
+    }
     const before = picked;
     setPicked(next);
     setSaving(true);
@@ -83,7 +92,7 @@ export function CardScreen({ onOpen, onAddCard }: { onOpen: (id: string) => void
             : card.exp
               ? t("me.methods.expires", { date: card.exp })
               : "";
-        const on = checked === "card" && !card.expired;
+        const on = checked !== "apple_pay" && checked !== "google_pay" && !card.expired && card.id === defaultCard;
         return (
           // Open and Make default are two sibling controls, so VoiceOver and
           // TalkBack reach each one; the row itself is not a button.
@@ -91,7 +100,7 @@ export function CardScreen({ onOpen, onAddCard }: { onOpen: (id: string) => void
             <Row
               title={`${brand} ···· ${card.last4}`}
               line={exp}
-              radio={card.expired ? null : { on, onPick: () => choose("card") }}
+              radio={card.expired ? null : { on, onPick: () => choose("card", card.id) }}
               saving={saving}
               onOpen={() => onOpen(card.id)}
             />

@@ -967,7 +967,9 @@
       "giftIn": "From a friend",
       "purchaseRefunded": "Purchase refunded"
     },
-    "backToTickets": "Back to Tickets"
+    "backToTickets": "Back to Tickets",
+    "loadMore": "Load more",
+    "loadingMore": "Loading more"
   },
   "place": {
     "photos": {

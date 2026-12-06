@@ -201,14 +201,9 @@ export function ReserveScreen({
   // ONE GRID (MESITA-5378, the web's: "don't separate hours in lunch and
   // dinner"), in clock order.
   const times = openSlots(draft.date, hours, tz);
-  // The date and time this screen filled in by itself: closing an untouched
-  // wizard asks nothing, only a guest's own change does.
+  // The date and time this screen filled in by itself (MESITA-5989): closing
+  // an untouched wizard asks nothing, only a guest's own change does.
   const seeded = useRef<{ date: string; time: string } | null>(null);
-  const dirty =
-    draft.notes.length > 0 ||
-    draft.party !== "2" ||
-    draft.date !== (seeded.current?.date ?? "") ||
-    draft.time !== (seeded.current?.time ?? "");
 
   const steps: readonly Step[] = awaitingChoice ? (["table"] as const) : testCall ? (["when", "party", "you", "test"] as const) : STEPS;
   const at = awaitingChoice ? 0 : Math.min(stepAt, steps.length - 1);
@@ -232,6 +227,12 @@ export function ReserveScreen({
 
   useEffect(() => {
     const sub = navigation.addListener("beforeRemove" as never, ((event: { preventDefault: () => void; data?: { action?: object } }) => {
+      const seed = seeded.current;
+      const dirty =
+        draft.notes.length > 0 ||
+        draft.party !== "2" ||
+        draft.date !== (seed?.date ?? "") ||
+        draft.time !== (seed?.time ?? "");
       if (!dirty || done || !event.data?.action) return;
       event.preventDefault();
       Alert.alert(t("bookings.reserve.discardTitle"), undefined, [
@@ -240,7 +241,7 @@ export function ReserveScreen({
       ]);
     }) as never);
     return () => sub();
-  }, [dirty, done, navigation, t]);
+  }, [draft, done, navigation, t]);
 
   const set = (patch: Partial<Draft>) => onChange({ ...draft, ...patch });
   const send = async () => {

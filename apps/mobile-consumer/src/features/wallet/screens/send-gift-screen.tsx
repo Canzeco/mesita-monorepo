@@ -19,7 +19,8 @@ import { colors, pressedStyle, radius, space } from "@/theme";
 import {
   entryDate,
   getGiftLink,
-  getWallet,
+  toWallet,
+  walletQuery,
   giftLink,
   GIFT_PENDING,
   giftRefusal,
@@ -48,7 +49,7 @@ export function SendGiftScreen({ placeId }: { placeId: string }) {
   const t = useT();
   const router = useRouter();
   const client = useQueryClient();
-  const wallet = useQuery({ queryKey: WALLET_KEY, queryFn: ({ signal }) => getWallet(signal) });
+  const wallet = useQuery(walletQuery(toWallet));
   const live = wallet.data?.cards.find((c) => c.placeId === placeId) ?? null;
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
@@ -62,7 +63,6 @@ export function SendGiftScreen({ placeId }: { placeId: string }) {
   // Pay's Credits list reads the same wallet under its own key.
   const reread = () => {
     void client.invalidateQueries({ queryKey: WALLET_KEY });
-    void client.invalidateQueries({ queryKey: ["pay-credits"] });
   };
 
   useEffect(() => {

@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
-import { getWallet, WALLET_KEY } from "../api";
+import { toWallet, walletQuery } from "../api";
 import { Mark } from "./loyalty-card-screen";
 import { useT } from "@/lib/i18n/useT";
 
@@ -22,7 +22,7 @@ import { useT } from "@/lib/i18n/useT";
 export function SendPickerScreen() {
   const t = useT();
   const router = useRouter();
-  const wallet = useQuery({ queryKey: WALLET_KEY, queryFn: ({ signal }) => getWallet(signal) });
+  const wallet = useQuery(walletQuery(toWallet));
 
   let body;
   if (wallet.isError && !wallet.data) {

@@ -106,7 +106,7 @@ export function InstagramScreen() {
     if (busy) return;
     setBusy(true);
     setProblem(null);
-    void startInstagramDm(false)
+    void startInstagramDm()
       .then((next) => {
         setClaim(next);
         setSent(false);
