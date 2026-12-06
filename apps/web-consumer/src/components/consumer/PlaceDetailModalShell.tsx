@@ -1,7 +1,7 @@
 "use client";
 
 import { PlaceTopBar } from "@mesita/place-profile";
-import { useSlideOverClose } from "@/components/consumer/overlay/SlideOverShell";
+import { SlideOverTitle, useSlideOverClose } from "@/components/consumer/overlay/SlideOverShell";
 import { useKeptScroll } from "@/lib/use-kept-scroll";
 import type { PlaceDetail } from "@/lib/place-detail";
 import { usePlaceMoreMenu } from "@/components/consumer/place-detail/PlaceMoreMenu";
@@ -47,6 +47,8 @@ export function PlaceDetailModalShell({
         onMore={more.onMore}
         moreHidden={!more.onMore}
       />
+      {/* The panel's name (MESITA-6057): the place, not "Details". */}
+      <SlideOverTitle>{place.name}</SlideOverTitle>
       {more.menu}
       {/*
         `min-h-0` is the load-bearing class here: without it, a flex-1 child

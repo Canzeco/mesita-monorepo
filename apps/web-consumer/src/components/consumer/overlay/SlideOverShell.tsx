@@ -1,7 +1,7 @@
 "use client";
 
 import { ScreenHeader } from "@/components/consumer/nav/Screen";
-import { createContext, useContext } from "react";
+import { createContext, useContext, useId, useMemo } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
@@ -9,6 +9,7 @@ import {
   OVERLAY_EASE,
   useOverlayPresence,
 } from "@/components/consumer/overlay/overlay-presence";
+import { useOverlayFocus } from "@/components/consumer/overlay/LocalOverlay";
 import { isModalContractPath } from "@/lib/routes/map";
 import { markPanelExit } from "@/lib/navigate";
 
@@ -27,15 +28,28 @@ import { markPanelExit } from "@/lib/navigate";
 //
 // Dismiss is router.back() (after the exit transition) so the URL restores
 // to whichever surface the user came from with its state intact.
+//
+// Focus and name (MESITA-6057): the panel takes focus as LocalOverlay's
+// panels do (useOverlayFocus) and gives it back on close, and its dialog is
+// named by its own title (SlideOverTitle, which SlideOverHeader draws),
+// not "Details" for every panel. "Details" stays only while a skeleton,
+// which has no title yet, fills it.
 
-const SlideOverCloseContext = createContext<(() => void) | null>(null);
+const SlideOverContext = createContext<{
+  close: () => void;
+  titleId: string;
+} | null>(null);
+
+// What had focus before a panel opened, shared by the loading shell and the
+// segment's shell that replaces it (useOverlayFocus).
+const panelOpener: { current: HTMLElement | null } = { current: null };
 
 // Animated close for anything rendered inside the panel (header back button,
 // action bars, body links that should dismiss the modal first).
 /** Close the slide-over the same way its own header does (the place
  *  screen's shared top bar uses it, MESITA-2627). */
 export function useSlideOverClose() {
-  const close = useContext(SlideOverCloseContext);
+  const close = useContext(SlideOverContext)?.close;
   const router = useRouter();
   return close ?? (() => router.back());
 }
@@ -55,6 +69,12 @@ export function SlideOverShell({
       router.back();
     },
     { active: onModalRoute },
+  );
+  const panelRef = useOverlayFocus(open, panelOpener);
+  const titleId = useId();
+  const context = useMemo(
+    () => ({ close: requestClose, titleId }),
+    [requestClose, titleId],
   );
 
   // Stale-slot guard: Next.js keeps an unmatched @modal slot's last active
@@ -84,16 +104,20 @@ export function SlideOverShell({
         role="dialog"
         aria-modal="true"
         aria-label="Details"
+        aria-labelledby={titleId}
+        ref={panelRef}
+        tabIndex={-1}
+        data-overlay-panel
         className={cn(
-          "bg-paper shadow-sheet-left absolute inset-y-0 right-0 flex w-full flex-col overflow-hidden",
+          "bg-paper shadow-sheet-left absolute inset-y-0 right-0 flex w-full flex-col overflow-hidden outline-none",
           "transition-transform duration-300 motion-reduce:transition-none",
           OVERLAY_EASE,
           open ? "translate-x-0" : "translate-x-full",
         )}
       >
-        <SlideOverCloseContext.Provider value={requestClose}>
+        <SlideOverContext.Provider value={context}>
           {children}
-        </SlideOverCloseContext.Provider>
+        </SlideOverContext.Provider>
       </div>
     </div>
   );
@@ -111,5 +135,24 @@ export function SlideOverHeader({
 }) {
   const close = useSlideOverClose();
   // The same header a pushed page wears (MESITA-4097): one header app-wide.
-  return <ScreenHeader title={title} onBack={close} action={actions} />;
+  return (
+    <>
+      <ScreenHeader title={title} onBack={close} action={actions} />
+      <SlideOverTitle>{title}</SlideOverTitle>
+    </>
+  );
+}
+
+/** The panel's accessible name (MESITA-6057): the dialog's aria-labelledby
+ *  points here. Hidden, so a screen reader reads the visible title once;
+ *  a name reference still reads hidden text. For a panel whose header is
+ *  not SlideOverHeader (the place screen's PlaceTopBar). */
+export function SlideOverTitle({ children }: { children: string }) {
+  const titleId = useContext(SlideOverContext)?.titleId;
+  if (!titleId) return null;
+  return (
+    <span id={titleId} hidden>
+      {children}
+    </span>
+  );
 }

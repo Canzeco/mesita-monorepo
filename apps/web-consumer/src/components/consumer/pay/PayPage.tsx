@@ -167,7 +167,7 @@ function PlaceModal({
   // Credits" or "Pay Bill"; one "Prepay or Pay" under MESITA-5197.
   const { word } = TILES[door];
   return (
-    <LocalSheet open={open} onClose={onClose} ariaLabel={word} fullScreen startShown={back}>
+    <LocalSheet open={open} onClose={onClose} ariaLabel={word} startShown={back}>
       <div className="border-border bg-card text-foreground shrink-0 border-b pt-[env(safe-area-inset-top)]" data-pay-modal>
         <div className="flex h-14 items-center gap-1 pr-1.5 pl-4">
           {/* Focus lands on the title, so no ring is drawn on ✕ at opening. */}
