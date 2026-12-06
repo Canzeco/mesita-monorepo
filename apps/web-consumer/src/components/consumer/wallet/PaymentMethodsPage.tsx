@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ChevronRight, Plus, Trash2 } from "lucide-react";
 import { LocalDialog } from "@/components/consumer/overlay/LocalOverlay";
 import { EFError } from "@/lib/api/_invoke";
@@ -54,12 +54,26 @@ export function PaymentMethodsPage() {
   // after: the reread still holds the old one until it lands.
   const [picked, setPicked] = useState<PayMethod | null>(null);
   const [saving, setSaving] = useState(false);
+  // The signed-in account: the default card is kept once per account.
+  const [userId, setUserId] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    getSupabase()
+      .auth.getSession()
+      .then(({ data }) => {
+        if (live) setUserId(data.session?.user.id ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [getSupabase]);
 
   const cards = wallet?.cards ?? null;
   const loading = !failed && wallet === null;
   const cardsFailed = failed || (wallet !== null && wallet.cards === null);
   const stored = picked ?? wallet?.pay_method ?? null;
-  const way = defaultMethod(stored, cards ?? [], applePhone, readLastCard());
+  const way = defaultMethod(stored, cards ?? [], applePhone, readLastCard(userId));
   const checked: PayMethod | null = way === null ? null : way.kind;
   const checkedCard = way?.kind === "card" ? way.card.id : null;
   // The card asked about in the Remove confirm, and the remove in flight.
@@ -83,7 +97,7 @@ export function PaymentMethodsPage() {
 
   async function choose(next: PayMethod, cardId?: string) {
     if (saving || (checked === next && (next !== "card" || !cardId || cardId === checkedCard))) return;
-    if (cardId) writeLastCard(cardId);
+    if (cardId) writeLastCard(userId, cardId);
     const before = picked;
     setPicked(next);
     setSaving(true);

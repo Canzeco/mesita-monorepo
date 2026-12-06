@@ -33,7 +33,7 @@ import {
   isServerAnswer,
 } from "@/lib/api/wallet";
 import { apiListCards, brandLabel } from "@/lib/api/cards";
-import { readLastCard as readDefaultCard } from "@/lib/guest-pay-draft";
+import { readLastCard, writeLastCard } from "@/lib/guest-pay-draft";
 import { isApplePhone, walletInBrowser } from "@/lib/pay-wallet";
 import { runBankCheck } from "@/lib/api/tab";
 import { useAddCardModal } from "@/lib/added-card";
@@ -496,9 +496,9 @@ export function usePlaceVouchers(
         pay_method === "card" ||
         ((pay_method === "apple_pay" || pay_method === "google_pay") && !walletInBrowser(pay_method, isApplePhone()));
       setPayCards({ state: "ready", cards: list, cardFirst });
-      // The default picked on Payment methods, else the last card paid with.
-      const chosen = readDefaultCard();
-      const remembered = chosen && pickPayCard(list, chosen) === chosen ? chosen : readLastCard(userKey.current);
+      // The default picked on Payment methods or the last card paid with.
+      const chosen = readLastCard(userKey.current);
+      const remembered = chosen && pickPayCard(list, chosen) === chosen ? chosen : null;
       setPayCardId((prev) =>
         prev && list.some((c) => c.id === prev)
           ? prev
@@ -729,26 +729,6 @@ export function usePlaceVouchers(
     addCard: () => openAddCard(),
     loadCards,
   };
-}
-
-/** The last card the guest paid with, per user on this device (MESITA-4065).
- *  Storage can throw (private mode): then nothing is remembered. */
-const LAST_CARD_KEY = "mesita.pay.last-card.";
-function readLastCard(user: string | null): string | null {
-  if (!user) return null;
-  try {
-    return window.localStorage.getItem(LAST_CARD_KEY + user);
-  } catch {
-    return null;
-  }
-}
-function writeLastCard(user: string | null, cardId: string): void {
-  if (!user) return;
-  try {
-    window.localStorage.setItem(LAST_CARD_KEY + user, cardId);
-  } catch {
-    // nothing remembered
-  }
 }
 
 function usePlaceActivity(placeId: string): {
