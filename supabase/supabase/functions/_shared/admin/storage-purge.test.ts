@@ -13,12 +13,12 @@ import {
 Deno.test("groupByBucket: one remove() call per bucket, order preserved", () => {
   const grouped = groupByBucket([
     { bucket_id: "place-images", name: "images/a.jpg" },
-    { bucket_id: "menu-pdfs", name: "menus/x.pdf" },
+    { bucket_id: "consumer-avatars", name: "u1/x.jpg" },
     { bucket_id: "place-images", name: "images/b.jpg" },
   ]);
-  assertEquals([...grouped.keys()], ["place-images", "menu-pdfs"]);
+  assertEquals([...grouped.keys()], ["place-images", "consumer-avatars"]);
   assertEquals(grouped.get("place-images"), ["images/a.jpg", "images/b.jpg"]);
-  assertEquals(grouped.get("menu-pdfs"), ["menus/x.pdf"]);
+  assertEquals(grouped.get("consumer-avatars"), ["u1/x.jpg"]);
 });
 
 Deno.test("groupByBucket: skips malformed rows instead of removing ''", () => {
@@ -97,7 +97,7 @@ Deno.test("purgeStorageObjects: drains every bucket across batches", async () =>
       bucket_id: "place-images",
       name: `images/${i}.jpg`,
     })),
-    { bucket_id: "menu-pdfs", name: "menus/x.pdf" },
+    { bucket_id: "consumer-avatars", name: "u1/x.jpg" },
   ];
   const { client, live } = fakeClient(objects);
 

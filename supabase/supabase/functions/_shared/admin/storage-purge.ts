@@ -49,11 +49,12 @@ export type PurgeOptions = {
 };
 
 // Buckets a reset keeps. Empty on purpose: every live bucket (place-images,
-// menu-images, menu-pdfs, story-media, story-emulator, atlas, atlas-snapshots)
-// holds media or snapshots whose owning rows the reset wipes, so keeping any
-// of it would just re-create the orphan problem. (ticket-proofs and
-// venue-images were dropped by their own migrations.) Add a bucket here only
-// if its contents outlive the places that produced them.
+// story-media, story-emulator, atlas, atlas-snapshots) holds media or
+// snapshots whose owning rows the reset wipes, so keeping any of it would
+// just re-create the orphan problem (consumer-avatars goes with the guests).
+// (ticket-proofs, venue-images, menu-images and menu-pdfs were dropped by
+// their own migrations.) Add a bucket here only if its contents outlive the
+// places that produced them.
 export const PRESERVED_BUCKETS: string[] = [];
 
 // 200 paths per Storage remove() call — well under the API's limit, small
