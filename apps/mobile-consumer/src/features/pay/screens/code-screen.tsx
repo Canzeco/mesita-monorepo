@@ -82,9 +82,17 @@ export function CodeScreen({
   const seen = useRef("");
   const alive = useRef(true);
 
+  // The re-mint timer reads these, never re-arms on them: the skew moves a
+  // little on every read, and a re-arm must not push the deadline forward.
+  const skewRef = useRef<number | null>(null);
+  const lastMintAt = useRef(0);
+
   const apply = useCallback((next: PayCodeRead) => {
     const k = clockSkew(next.serverTime, next.readAt);
-    if (k !== null) setSkew(k);
+    if (k !== null) {
+      skewRef.current = k;
+      setSkew(k);
+    }
     setMisses(0);
     setFailed(false);
     if (next.code) setKept(next.code);
@@ -116,6 +124,7 @@ export function CodeScreen({
   }, [apply]);
 
   const mint = useCallback(async () => {
+    lastMintAt.current = Date.now();
     try {
       const next = await readPayCode({ mint: true, placeId, billId: following.current ?? undefined });
       if (alive.current) apply(next);
@@ -135,15 +144,18 @@ export function CodeScreen({
 
   // The re-mint waits by the server's clock (the skew), a minute before the
   // code expires; a code already near or past its end, or a phone clock far
-  // off, still waits REMINT_MIN_MS, so it never re-mints every second.
+  // off, still waits REMINT_MIN_MS after the last mint, so it never re-mints
+  // every second.
   useEffect(() => {
     const code = read?.code ?? kept;
     if (!code) return;
     const expires = Date.parse(code.expiresAt);
-    const due = Number.isFinite(expires) ? expires - (Date.now() + (skew ?? 0)) - 60_000 : 0;
-    const id = setTimeout(() => void mint(), Math.max(due, REMINT_MIN_MS));
+    const now = Date.now();
+    const due = Number.isFinite(expires) ? expires - (now + (skewRef.current ?? 0)) - 60_000 : 0;
+    const floor = lastMintAt.current + REMINT_MIN_MS - now;
+    const id = setTimeout(() => void mint(), Math.max(due, floor, 0));
     return () => clearTimeout(id);
-  }, [read?.code, kept, mint, skew]);
+  }, [read?.code, kept, mint]);
 
   // The poll restarts only when what it waits on changes, not on every answer.
   const billLive = isLive(read?.bill ?? null);
