@@ -710,7 +710,10 @@ export async function launchReservationCall(
           mode: "update",
           id: reservationId,
           patch: { notice_state: "skipped", notice_next_at: null, last_call_state: gate.why },
+          // The close is owed to the notice it judged: a notice that moved on
+          // meanwhile (a turn to another kind) is not this one's to close.
           match: { state: r.state },
+          guards: [{ field: "notice_kind", op: r.notice_kind === null ? "is_null" : "eq", v: r.notice_kind }],
         });
       }
       return json({ ok: true, skipped: gate.why });
