@@ -11,6 +11,7 @@ import {
   PERSON_REPORT_REASONS,
   type PersonReportReason,
 } from "@/lib/api/activity";
+import { useViewer } from "@/lib/identity-context";
 import { goBack } from "@/lib/navigate";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 
@@ -40,7 +41,10 @@ export function PersonSafety() {
   const router = useRouter();
   const params = useSearchParams();
   const supabase = useBrowserSupabase();
-  const event = params ? cardEventOf(params) : null;
+  // A signed-out visitor sees no card on the feed, so no Block or Report here
+  // either: both Edge Functions require a signed-in guest.
+  const signedOut = useViewer() === "anonymous";
+  const event = params && !signedOut ? cardEventOf(params) : null;
   const [open, setOpen] = useState<Open>("none");
   const [reason, setReason] = useState<PersonReportReason | null>(null);
   const [note, setNote] = useState("");
