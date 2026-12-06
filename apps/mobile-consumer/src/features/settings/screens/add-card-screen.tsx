@@ -9,7 +9,7 @@ import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
 import { colors, radius, space } from "@/theme";
 
-import { CARD_REFUSAL, startCardSetup } from "../hub";
+import { CARD_REFUSAL, MAX_SAVED_CARDS, startCardSetup } from "../hub";
 import { useT } from "@/lib/i18n/useT";
 
 // ADD A CARD, NATIVELY (MESITA-5399, the web's AddCardSheet/useAddCard):
@@ -80,7 +80,7 @@ export function AddCardScreen({ onSaved }: { onSaved: (paymentMethodId: string) 
       {phase.kind === "loading" ? <Skeleton style={styles.field} /> : null}
       {phase.kind === "failed" ? (
         <>
-          <Text role="body">{t(phase.line)}</Text>
+          <Text role="body">{t(phase.line, { max: MAX_SAVED_CARDS })}</Text>
           <Button
             label="Retry"
             kind="secondary"
