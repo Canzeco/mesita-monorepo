@@ -228,7 +228,7 @@ export function CardActions({
           strokeWidth={2}
           aria-hidden
         />
-        {saved ? "Saved" : "Save"}
+        {saved ? "Liked" : "Like"}
       </button>
       <button
         type="button"

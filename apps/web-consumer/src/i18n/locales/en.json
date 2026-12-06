@@ -459,8 +459,8 @@
       "people_other": "{{count}} people"
     },
     "note": {
-      "retryAt": "The place didn't pick up. Mesita tries again {{when}}.",
-      "retrySoon": "The place didn't pick up. Mesita tries again soon.",
+      "retryAt": "Mesita calls the place again {{when}}.",
+      "retrySoon": "Mesita calls the place again soon.",
       "asking": "Mesita is asking the place to move your table. Until it says yes, your table stays as it was.",
       "callsAt": "Mesita calls the place {{when}}.",
       "working": "Mesita is working on your booking. You'll see the answer here.",
@@ -654,7 +654,7 @@
         "headline": "Sign in to buy this offer"
       },
       "place": {
-        "headline": "Sign in to save places"
+        "headline": "Sign in to like places"
       },
       "social": {
         "headline": "Sign in to see people"
@@ -692,7 +692,7 @@
     "catalog": {
       "loadingNew": "Loading new places",
       "loadingMore": "Loading more places",
-      "savedEmptyTitle": "Nothing saved yet",
+      "savedEmptyTitle": "Nothing liked yet",
       "savedEmptyLine": "Tap the heart on a place and it lands here.",
       "failedTitle": "Couldn't load the catalog",
       "failedLine": "Tonight's places didn't come back. Try again in a moment.",
@@ -769,7 +769,7 @@
     "unavailable": "Search is unavailable right now. Try again.",
     "failed": "Search failed — try again.",
     "areaFailed": "Couldn't load places in this area.",
-    "notInSnapshot": "This place is on Mesita but isn't in the map snapshot yet — opening it from search is coming soon.",
+    "notInSnapshot": "Couldn't open this place. Try again in a moment.",
     "locationFailed": "Couldn't open that location right now.",
     "liveMapSoon": "Live map coming soon",
     "askAiSoon": "We're adding Ask AI in the next version of Mesita.",
@@ -785,6 +785,9 @@
       "nothingFor": "Nothing here for {{family}} yet. Takes under 10 seconds.",
       "nothing": "Nothing here yet. Takes under 10 seconds.",
       "notYet": "Not on Mesita yet? Takes under 10 seconds.",
+      "nothingForPrice": "Nothing here for {{family}} yet. Add one for {{price}}, in under 10 seconds.",
+      "nothingPrice": "Nothing here yet. Add one for {{price}}, in under 10 seconds.",
+      "notYetPrice": "Not on Mesita yet? Add it for {{price}}, in under 10 seconds.",
       "googleFailed": "Couldn't search Google right now.",
       "searchingGoogle": "Searching Google",
       "searchingGoogleNow": "Searching Google…",
@@ -802,7 +805,7 @@
       "adding": "Adding…",
       "addThis": "Add this place?",
       "onePayment": "One payment of {{price}}",
-      "fromGoogle": "We'll build its profile from Google.",
+      "fromGoogle": "An AI builds its profile from the web.",
       "failed": "Couldn't add that place right now.",
       "perkAiTitle": "An AI builds its profile",
       "perkAiLine": "It searches the web for the place's details",
@@ -1129,9 +1132,9 @@
       "leave": "You'll leave Mesita to get directions."
     },
     "saved": {
-      "added": "Added {{place}} to Saved",
-      "removed": "Removed {{place}} from Saved",
-      "removedPlain": "Removed from Saved"
+      "added": "Liked {{place}}",
+      "removed": "Removed {{place}} from Liked",
+      "removedPlain": "Removed from Liked"
     },
     "gone": "That place isn't on Mesita anymore",
     "linkCopied": "Link copied",
@@ -1141,7 +1144,7 @@
     "hub": {
       "welcome": "Three to finish",
       "profile": "Name and photo",
-      "saved": "Places you saved",
+      "saved": "Places you liked",
       "phone": "Add and verify",
       "instagram": "Your account",
       "method": "Ways to pay",
@@ -1218,7 +1221,7 @@
       "willText": "We'll text a {{digits}}-digit code to <phone>{{phone}}</phone>."
     },
     "settings": {
-      "integrationsSub": "Calendar and MCP",
+      "integrationsSub": "Calendar",
       "refundsSub": "Money returned to you",
       "contactSub": "Talk to a person",
       "feedbackSub": "Tell us what to fix"
@@ -1293,7 +1296,8 @@
       "resets": "Resets {{date}}",
       "proMore_one": "Mesita One gives you {{count}} more now",
       "proMore_other": "Mesita One gives you {{count}} more now",
-      "endOfMonth": "the end of the month",
+      "renewsEndOfMonth": "Renews at the end of the month",
+      "endsEndOfMonth": "Ends at the end of the month, then you're on Free.",
       "checkFailed": "Couldn't check your payment. Reload to try again.",
       "willRenew": "Mesita One will renew.",
       "alreadyPro": "You're already on Mesita One.",
@@ -1313,9 +1317,9 @@
       "instagramFirst": "Add your Instagram first."
     },
     "saved": {
-      "removeTitle": "Remove from Saved?",
-      "removeNamed": "{{name}} will leave your Saved places.",
-      "removePlace": "This place will leave your Saved places."
+      "removeTitle": "Remove from Liked?",
+      "removeNamed": "{{name}} will leave your Liked places.",
+      "removePlace": "This place will leave your Liked places."
     },
     "profile": {
       "field": {

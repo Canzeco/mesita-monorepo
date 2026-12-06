@@ -152,13 +152,21 @@ function UsageCard({ view }: { view: GuestPlanView | null }) {
   );
 }
 
-/** "Dec 14". */
-function day(t: TFunction, locale: string, iso: string | null): string {
-  if (!iso) return t("me.plan.endOfMonth");
-  return new Date(iso).toLocaleDateString(locale === "en" ? "en-US" : locale, {
+/** "Renews Dec 14" / "Ends Dec 14, …". With no paid-until date the line names
+ *  the end of the month in its own words ("Renews at the end of the month"),
+ *  never a date slot filled with a phrase (MESITA-6041). */
+function periodLine(
+  t: TFunction,
+  locale: string,
+  key: "renews" | "ends",
+  iso: string | null,
+): string {
+  if (!iso) return t(key === "renews" ? "me.plan.renewsEndOfMonth" : "me.plan.endsEndOfMonth");
+  const date = new Date(iso).toLocaleDateString(locale === "en" ? "en-US" : locale, {
     month: "short",
     day: "numeric",
   });
+  return t(`me.plan.${key}`, { date });
 }
 
 /** A payment still processing is read again this often, this many times
@@ -311,7 +319,7 @@ export function PlanModal({ fallback = false }: { fallback?: boolean }) {
       <UpgradeAction onUpgrade={upgrade} busy={busy} />
     ) : paidPro && view && !view.cancel_at_period_end ? (
       <p className="text-muted-foreground type-label">
-        {t("me.plan.renews", { date: day(t, locale, view.paid_until) })} ·{" "}
+        {periodLine(t, locale, "renews", view.paid_until)} ·{" "}
         <button
           type="button"
           onClick={cancel}
@@ -327,7 +335,7 @@ export function PlanModal({ fallback = false }: { fallback?: boolean }) {
       <div className="mt-1 flex flex-col gap-2">
         {proButton("Keep Mesita One", { "data-plan-keep": "" })}
         <p className="text-muted-foreground type-label text-center">
-          {t("me.plan.ends", { date: day(t, locale, view.paid_until) })}
+          {periodLine(t, locale, "ends", view.paid_until)}
         </p>
       </div>
     ) : null;

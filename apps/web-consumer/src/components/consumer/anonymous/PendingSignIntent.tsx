@@ -24,7 +24,7 @@ export function PendingSignIntent() {
     if (intent?.kind === "save") {
       setSaved(intent.placeId, true);
       fetchSavedPlaceCard(supabase, intent.placeId);
-      toast.success("Saved");
+      toast.success("Liked");
     }
   }, [viewer, setSaved, supabase]);
   return null;

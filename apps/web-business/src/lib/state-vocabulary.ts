@@ -5,7 +5,7 @@
 //                 died MESITA-2925):
 //                 Created · Pulsing (Google active) · Enriching · Enriched ·
 //                 Disabled.
-//   PROFILE STATS (2)  their own box (MESITA-2735): Viewed · Saved — unique
+//   PROFILE STATS (2)  their own box (MESITA-2735): Viewed · Liked — unique
 //                 members from place_activity. No request count.
 //                 Premier (MESITA-2925, was Boost) is a tier, not a bool —
 //                 the paid `places.boost_tier`; see `premierTierChip`.

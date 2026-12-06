@@ -669,7 +669,7 @@ describe("T8 — Me's grid is ten cells and the Partners row, every one a live d
     expect(gridTitles()).toEqual([
       "Welcome",
       "Profile",
-      "Saved",
+      "Liked",
       "Phone",
       "Instagram",
       "Method",
@@ -717,7 +717,7 @@ describe("T8 — Me's grid is ten cells and the Partners row, every one a live d
     expect(titles(false, true)).toEqual([
       "Welcome",
       "Profile",
-      "Saved",
+      "Liked",
       "Phone",
       "Instagram",
       "Method",
@@ -729,7 +729,7 @@ describe("T8 — Me's grid is ten cells and the Partners row, every one a live d
     ]);
     expect(titles(true, true)).toEqual([
       "Profile",
-      "Saved",
+      "Liked",
       "Phone",
       "Instagram",
       "[Partners]",

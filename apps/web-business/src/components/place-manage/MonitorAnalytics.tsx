@@ -54,7 +54,7 @@ export function CustomersAnalyticsCard({ a, currency }: { a: CustomersAnalytics;
     <AnalyticsCard
       rows={[
         ["Customers", count(a.customers)],
-        ["Saved your place", count(a.saved)],
+        ["Liked your place", count(a.saved)],
         ["Visited", count(a.visited)],
         ["Returning", count(a.returning)],
         ["Bought vouchers", count(a.bought)],

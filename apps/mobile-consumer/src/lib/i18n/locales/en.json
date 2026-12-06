@@ -323,7 +323,7 @@
       "loadingNew": "Loading new places",
       "saveFailed": "Couldn't save that place. Tap its heart to try again.",
       "savedEmptyLine": "Tap the heart on a place and it lands here.",
-      "savedEmptyTitle": "Nothing saved yet"
+      "savedEmptyTitle": "Nothing liked yet"
     },
     "location": {
       "deniedHint": "Location is off for Mesita. Tap to open Settings.",
@@ -531,10 +531,10 @@
       "lastNameMissing": "last name missing"
     },
     "saved": {
-      "loadFailed": "Couldn't load your saved places",
-      "removeTitle": "Remove from Saved?",
-      "removeNamed": "{{name}} will leave your Saved places.",
-      "removePlace": "This place will leave your Saved places."
+      "loadFailed": "Couldn't load your liked places",
+      "removeTitle": "Remove from Liked?",
+      "removeNamed": "{{name}} will leave your Liked places.",
+      "removePlace": "This place will leave your Liked places."
     },
     "instagram": {
       "dmOff": "Verifying by DM is off right now. The handle is saved.",
@@ -714,7 +714,7 @@
       "signOutAsk": "Sign out?",
       "contactSub": "Talk to a person",
       "feedbackSub": "Tell us what to fix",
-      "integrationsSub": "Calendar and MCP",
+      "integrationsSub": "Calendar",
       "refundsSub": "Money returned to you"
     },
     "refunds": {
@@ -824,7 +824,7 @@
       "addThis": "Add this place?",
       "adding": "Adding…",
       "failedTitle": "Couldn't add this place",
-      "fromGoogle": "We'll build its profile from Google.",
+      "fromGoogle": "An AI builds its profile from the web.",
       "openingProfile": "Opening profile…",
       "perkAiLine": "It searches the web for the place's details",
       "perkAiTitle": "An AI builds its profile",

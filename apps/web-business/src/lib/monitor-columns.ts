@@ -141,7 +141,7 @@ export function columnsFor(kind: TableKind, rows: readonly MonitorRow[]): Column
 }
 
 export const CUSTOMER_COLUMNS: Column<CustomerRow>[] = [
-  { label: "Saved", text: (c) => (c.saved ? "Yes" : "—") },
+  { label: "Liked", text: (c) => (c.saved ? "Yes" : "—") },
   { label: "Visits", numeric: true, text: (c) => String(c.visits) },
   { label: "Spent", numeric: true, text: (c) => money(c.spent_cents, c.currency) },
   { label: "Credit", numeric: true, text: (c) => money(c.owed_cents, c.currency) },

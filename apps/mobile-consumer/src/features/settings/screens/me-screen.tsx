@@ -51,7 +51,7 @@ const WELCOME: Tile = { key: "onWelcome", label: "Welcome", icon: "circle-check"
  *  Instagram / ... so on"); Phone is its own page. No Share. */
 const TILES: Tile[] = [
   { key: "onProfile", label: "Profile", icon: "user" },
-  { key: "onSaved", label: "Saved", icon: "heart" },
+  { key: "onSaved", label: "Liked", icon: "heart" },
   { key: "onPhone", label: "Phone", icon: "phone" },
   { key: "onInstagram", label: "Instagram", icon: "instagram" },
   { key: "onMethod", label: "Method", icon: "card" },

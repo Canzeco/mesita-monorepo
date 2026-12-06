@@ -144,7 +144,7 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
             {distance != null ? <Fact icon="navigation" iconColor={colors.distance} label={formatDistanceKm(distance)} /> : null}
           </View>
           <View style={styles.actions}>
-            <Black label={saved ? "Saved" : "Save"} icon={saved ? "heart-filled" : "heart"} onPress={() => (saved ? setDrop(true) : onSave())} />
+            <Black label={saved ? "Liked" : "Like"} icon={saved ? "heart-filled" : "heart"} onPress={() => (saved ? setDrop(true) : onSave())} />
             {/* No point, no Maps (MESITA-5994): the tile never does nothing. */}
             {place.lat != null && place.lng != null ? <Black label="Maps" icon="map-pin" onPress={maps} /> : null}
             <Black label="Contact" icon="phone" onPress={onContact} />

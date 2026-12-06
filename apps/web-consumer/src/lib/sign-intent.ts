@@ -51,7 +51,7 @@ export function signIntentFromNext(raw: string | null | undefined): {
     case "offers":
       return words("Sign in to buy this offer", undefined, "offers");
     case "place":
-      return words("Sign in to save places", undefined, "place");
+      return words("Sign in to like places", undefined, "place");
     case "social":
       return words("Sign in to see people", undefined, "social");
     // THE PROMISE, PLAIN (Pato, 2026-11-30, MESITA-5343: "'Your table is

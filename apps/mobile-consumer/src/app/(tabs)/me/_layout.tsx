@@ -29,7 +29,7 @@ const TITLE: Record<string, string> = {
   calendar: "Calendar",
   instagram: "Instagram",
   delete: "Delete account",
-  saved: "Saved",
+  saved: "Liked",
 };
 
 /** Every Me page but index is a member's. */

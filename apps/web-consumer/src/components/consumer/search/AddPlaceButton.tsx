@@ -1,7 +1,11 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Zap } from "lucide-react";
 
+import { apiGetPlaceCreatePricing } from "@/lib/api/place-create";
+import { placeCreatePrice } from "@/lib/place-create";
+import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 
@@ -23,6 +27,39 @@ import { useT } from "@/i18n/useT";
 // place cards that is their height (MESITA-5177); in an empty area
 // SearchRailOverlay sizes the box with a hidden RailCardSkeleton. It had its
 // own 13:6 there and stood ~50px taller.
+//
+// THE PRICE ON THE CARD (MESITA-6041): while adding costs one, the line says
+// it, as Add a place's own line does (findLinePrice), and keeps the
+// 10-second promise (MESITA-2904). The server's price, read once a few
+// minutes; a read that fails or says free keeps the plain line.
+
+const PRICE_FOR_MS = 5 * 60_000;
+let priceRead: { at: number; label: Promise<string | null> } | null = null;
+
+/** The add price as the guest reads it ("US$1"), or null when adding is
+ *  free or the price can't be read. */
+function useAddPrice(): string | null {
+  const supabase = useBrowserSupabase();
+  const [price, setPrice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!priceRead || Date.now() - priceRead.at > PRICE_FOR_MS) {
+      priceRead = {
+        at: Date.now(),
+        label: apiGetPlaceCreatePricing(supabase).then((p) =>
+          p?.paid ? placeCreatePrice(p.price_cents) : null,
+        ),
+      };
+    }
+    let live = true;
+    void priceRead.label.then((label) => {
+      if (live) setPrice(label);
+    });
+    return () => {
+      live = false;
+    };
+  }, [supabase]);
+  return price;
+}
 
 export function AddPlaceButton({
   onAdd,
@@ -38,6 +75,18 @@ export function AddPlaceButton({
   filterLabel?: string | null;
 }) {
   const t = useT();
+  const price = useAddPrice();
+  const line = price
+    ? empty && filterLabel
+      ? t("search.add.nothingForPrice", { family: filterLabel, price })
+      : empty
+      ? t("search.add.nothingPrice", { price })
+      : t("search.add.notYetPrice", { price })
+    : empty && filterLabel
+    ? t("search.add.nothingFor", { family: filterLabel })
+    : empty
+    ? t("search.add.nothing")
+    : t("search.add.notYet");
   return (
     <button
       type="button"
@@ -51,11 +100,7 @@ export function AddPlaceButton({
         Add a new place to Mesita
       </span>
       <span className="text-paper/70 text-sm leading-5">
-        {empty && filterLabel
-          ? t("search.add.nothingFor", { family: filterLabel })
-          : empty
-          ? t("search.add.nothing")
-          : t("search.add.notYet")}
+        {line}
       </span>
       <span
         className="bg-paper text-foreground mt-2 flex h-9 items-center gap-1.5 rounded-full px-5 text-sm font-semibold transition group-active:scale-[0.96]"

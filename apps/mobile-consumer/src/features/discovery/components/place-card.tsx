@@ -196,7 +196,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
             <View style={styles.actions}>
               <CardButton
                 icon={saved ? "heart-filled" : "heart"}
-                label={saved ? "Saved" : "Save"}
+                label={saved ? "Liked" : "Like"}
                 spoken={i18n.t(saved ? "place.spoken.unfavorite" : "place.spoken.favorite", { place: place.name })}
                 onPress={onSave}
                 on={saved}
