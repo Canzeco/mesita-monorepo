@@ -22,6 +22,9 @@ export const metadata: Metadata = {
   description:
     "Plain-language draft of what Mesita collects and why — phone sign-in, profile details, device location, payments, what places and other guests see, and how to get your data or delete your account.",
   alternates: { canonical: "/privacy" },
+  // Draft text, not reviewed by a lawyer (legal.tsx banner): keep it out of
+  // search results until it is. Drop this line when it is reviewed.
+  robots: { index: false },
 };
 
 export default function PrivacyPage() {

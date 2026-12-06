@@ -21,6 +21,9 @@ export const metadata: Metadata = {
   description:
     "Plain-language draft of the terms for using Mesita — who can sign up, what an account is, how places and bookings work, and how to close your account.",
   alternates: { canonical: "/terms" },
+  // Draft text, not reviewed by a lawyer (legal.tsx banner): keep it out of
+  // search results until it is. Drop this line when it is reviewed.
+  robots: { index: false },
 };
 
 export default function TermsPage() {
