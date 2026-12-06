@@ -84,8 +84,9 @@ export async function recordGuestAnswer(
   // Dates and times a2 hears and says are the place's (MESITA-3626).
   const zone = await placeZoneOf(admin, ticket.project_id);
 
-  // ── No change: the guest accepts what the place confirmed ──────────────────
-  if (!wantsChange) {
+  // The guest accepts what the place confirmed: no change asked, or a change
+  // that names the time the ticket already has.
+  const acceptAsIs = async (): Promise<Response> => {
     // Only a table the place confirmed can be accepted: a pending, declined
     // or released ticket has nothing for the guest to confirm.
     if (ticket.state !== "confirmed") {
@@ -130,7 +131,10 @@ export async function recordGuestAnswer(
       date_es: esDate(ticket.reserved_at, zone),
       time_es: esTime(ticket.reserved_at, zone),
     });
-  }
+  };
+
+  // ── No change ───────────────────────────────────────────────────────────────
+  if (!wantsChange) return await acceptAsIs();
 
   // ── Change: alternative picked or a new proposal → new place call ──────────
   // Only a live ticket negotiates: one that ended (an unanswered offer was
@@ -159,6 +163,11 @@ export async function recordGuestAnswer(
       ok: false,
       error: "new_date must be YYYY-MM-DD and new_time HH:mm (place-local)",
     }, 400);
+  }
+  // An empty or unchanged time is the ticket's own: take the plain accept,
+  // never a new round that would re-open a confirmed table (MESITA-6188).
+  if (ticket.state === "confirmed" && next.getTime() === new Date(ticket.reserved_at).getTime()) {
+    return await acceptAsIs();
   }
 
   // ── Did the guest just accept one of the place's OWN offers? ─────────────

@@ -1471,9 +1471,12 @@ export async function claimNoticeLeg(
   admin: SupabaseClient,
   reservationId: string,
   patch: Record<string, unknown>,
+  /** More conditions the claim must meet, e.g. no other leg in flight. */
+  extra: FlatGuard[] = [],
 ) {
   return await sweepWrite(admin, [{ id: reservationId }], patch, [
     { field: "notice_state", op: "in", v: ["pending", "scheduled"] },
+    ...extra,
   ]);
 }
 
