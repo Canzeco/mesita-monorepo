@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ChevronDown, Lock, Search } from "lucide-react";
 import { cn } from "./cn";
 
@@ -19,6 +19,7 @@ export function FieldWell({
   labelRight,
   well = false,
   as = "label",
+  hintId,
   className,
   children,
 }: {
@@ -32,6 +33,8 @@ export function FieldWell({
   well?: boolean;
   /** `div` when the control is a group of buttons, not one input. */
   as?: "label" | "div";
+  /** An id on the hint, for a control's aria-describedby. */
+  hintId?: string;
   className?: string;
   children: React.ReactNode;
 }) {
@@ -52,7 +55,11 @@ export function FieldWell({
         {labelRight}
       </span>
       {children}
-      {hint ? <span className="text-muted-foreground type-meta">{hint}</span> : null}
+      {hint ? (
+        <span id={hintId} className="text-muted-foreground type-meta">
+          {hint}
+        </span>
+      ) : null}
     </Root>
   );
 }
@@ -200,6 +207,16 @@ export function numberDraftAllowed(raw: string, decimals: boolean, min: number):
 }
 
 /**
+ * A decimal draft in the form `numberDraftAllowed` reads. A comma grouping
+ * thousands ("1,000", "12,500.5") is dropped; any other first comma is a
+ * decimal comma ("0,5" is 0.5).
+ */
+export function normalizeDecimalDraft(raw: string): string {
+  if (/^-?\d{1,3}(,\d{3})+(\.\d*)?$/.test(raw)) return raw.replace(/,/g, "");
+  return raw.replace(",", ".");
+}
+
+/**
  * A finished draft becomes a number. `null` means leave the stored value:
  * the draft is unfinished, or it is outside the range and `clamp` is off
  * (live typing). Blur passes `clamp` so a finished number lands inside
@@ -209,7 +226,7 @@ export function commitNumberDraft(
   raw: string,
   opts: { decimals: boolean; min: number; max: number; clamp: boolean },
 ): number | null {
-  const body = opts.decimals ? raw.trim().replace(",", ".") : raw.trim();
+  const body = opts.decimals ? normalizeDecimalDraft(raw.trim()) : raw.trim();
   if (!numberDraftAllowed(body, opts.decimals, opts.min)) return null;
   if (body === "" || body === "-" || body === "." || body === "-." || body.endsWith(".")) return null;
   const n = Number(body);
@@ -250,6 +267,10 @@ export function NumberField({
   const [draft, setDraft] = useState<string | null>(null);
   const fractional = !!decimals;
   const shown = draft ?? String(value);
+  // The input's name is the label alone; the range and the hint describe it.
+  const id = useId();
+  const rangeId = `${id}-range`;
+  const hintId = `${id}-hint`;
 
   function apply(raw: string, clamp: boolean) {
     const next = commitNumberDraft(raw, { decimals: fractional, min, max, clamp });
@@ -258,17 +279,21 @@ export function NumberField({
 
   return (
     <FieldWell
-      label={label}
+      as="div"
+      label={<label htmlFor={id}>{label}</label>}
       icon={icon}
       hint={hint}
+      hintId={hintId}
       well={well}
       labelRight={
-        <span className="text-muted-foreground type-meta shrink-0 tabular-nums">
+        <span id={rangeId} className="text-muted-foreground type-meta shrink-0 tabular-nums">
           {min}–{max}
         </span>
       }
     >
       <Input
+        id={id}
+        aria-describedby={hint ? `${rangeId} ${hintId}` : rangeId}
         type="text"
         inputMode={fractional ? "decimal" : "numeric"}
         autoComplete="off"
@@ -278,8 +303,8 @@ export function NumberField({
         disabled={disabled}
         onFocus={(e) => e.currentTarget.select()}
         onChange={(e) => {
-          const next = fractional ? e.target.value.replace(",", ".") : e.target.value;
-          if (!numberDraftAllowed(next, fractional, min)) return;
+          const next = e.target.value;
+          if (!numberDraftAllowed(fractional ? normalizeDecimalDraft(next) : next, fractional, min)) return;
           setDraft(next);
           apply(next, false);
         }}
@@ -341,8 +366,8 @@ export function NumberCell({
       disabled={disabled}
       onFocus={(e) => e.currentTarget.select()}
       onChange={(e) => {
-        const next = fractional ? e.target.value.replace(",", ".") : e.target.value;
-        if (!numberDraftAllowed(next, fractional, min)) return;
+        const next = e.target.value;
+        if (!numberDraftAllowed(fractional ? normalizeDecimalDraft(next) : next, fractional, min)) return;
         setDraft(next);
         apply(next, false);
       }}

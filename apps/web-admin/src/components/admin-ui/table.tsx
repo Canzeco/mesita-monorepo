@@ -3,7 +3,7 @@ import { STICKY_COL_CELL, STICKY_COL_HEAD } from "./classes";
 import { Table as UiTable, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 
 // The one table: scrolls inside its card on a phone; numbers right-aligned
-// and tabular; hover only on clickable rows; `sticky` pins the identity column.
+// and tabular; `sticky` pins the identity column.
 
 export function Table({ className, ...rest }: React.ComponentProps<"table">) {
   return <UiTable className={className} {...rest} />;
@@ -15,13 +15,7 @@ export function THead({ children }: { children: React.ReactNode }) {
 
 export const TBody = TableBody;
 
-export function Tr({
-  clickable,
-  className,
-  ...rest
-}: { clickable?: boolean } & React.ComponentProps<"tr">) {
-  return <TableRow className={cn(clickable && "hover:bg-muted/50 cursor-pointer", className)} {...rest} />;
-}
+export const Tr = TableRow;
 
 export function Th({
   numeric,
