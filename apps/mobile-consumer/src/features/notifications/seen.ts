@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
+import { useMyProfile } from "@/features/auth";
 import { LIVE, useLiveEvent } from "@/lib/realtime";
 import { plain } from "@/lib/storage";
 
@@ -9,10 +10,17 @@ import { listNotices, type Notice } from "./api";
 // THE BAR'S RED BUBBLE COUNTS WHAT THIS DEVICE HAS NOT SHOWN (the web's
 // use-unseen-notifications.ts and lib/notifications-seen.ts): a notice newer
 // than the newest one Notifications last showed. Opening Notifications clears
-// it. Nothing shown yet: every notice counts.
+// it. Nothing shown yet: every notice counts. The mark is the guest's, kept
+// under their id (MESITA-5992): the next account on this phone starts its own.
 
 const KEY = "mesita.notifications-seen-at";
-const seenKey = ["notices-seen-at"] as const;
+const keyOf = (guestId: string) => `${KEY}:${guestId}`;
+const seenKey = (guestId: string | null) => ["notices-seen-at", guestId] as const;
+
+/** The signed-in guest's id; none before their profile is read. */
+function useGuestId(): string | null {
+  return useMyProfile().data?.id ?? null;
+}
 
 /** Is `at` later than what was seen? Nothing seen yet: yes. */
 export function isUnseen(at: string, seenAt: string | null): boolean {
@@ -54,21 +62,23 @@ export function useUnseenCount(enabled: boolean): number {
   useLiveEvent(LIVE.notification, () => {
     if (enabled) foldNoticeRead(client);
   });
+  const guestId = useGuestId();
   const notices = useQuery({ queryKey: noticesKey, queryFn: ({ signal }) => listNotices(signal), enabled });
-  const seen = useQuery({ queryKey: seenKey, queryFn: () => plain.get(KEY), enabled });
-  if (!enabled || !notices.data || seen.isPending) return 0;
+  const seen = useQuery({ queryKey: seenKey(guestId), queryFn: () => plain.get(keyOf(guestId ?? "")), enabled: enabled && guestId !== null });
+  if (!enabled || !notices.data || guestId === null || seen.isPending) return 0;
   return notices.data.filter((row) => isUnseen(row.when, seen.data ?? null)).length;
 }
 
 /** Notifications calls this once its list is on screen. */
 export function useMarkSeen(rows: readonly Notice[] | undefined): void {
   const client = useQueryClient();
+  const guestId = useGuestId();
   const newest = rows?.reduce<string | null>((max, row) => (max === null || row.when > max ? row.when : max), null) ?? null;
   useEffect(() => {
-    if (!newest) return;
+    if (!newest || !guestId) return;
     // Never move the mark backwards (the web's notifications-seen.ts).
-    const seen = client.getQueryData<string | null>(seenKey);
+    const seen = client.getQueryData<string | null>(seenKey(guestId));
     if (seen && !isUnseen(newest, seen)) return;
-    void plain.set(KEY, newest).then(() => client.setQueryData(seenKey, newest));
-  }, [client, newest]);
+    void plain.set(keyOf(guestId), newest).then(() => client.setQueryData(seenKey(guestId), newest));
+  }, [client, newest, guestId]);
 }

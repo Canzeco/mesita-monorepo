@@ -6,6 +6,7 @@ import { checkoutCopyFrom } from "@/generated/shared/lib/credits-help";
 import type { TicketStatus } from "@/components/status-box";
 import { callEdge } from "@/lib/edge";
 import { catalogStatus } from "@/lib/ticket-status";
+import { when } from "@/lib/when";
 
 import { creditEntryStatus } from "./hub";
 import i18n from "@/lib/i18n/config";
@@ -95,15 +96,6 @@ function dated(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
   return date.toLocaleDateString(guestTag(), { month: "short", day: "numeric", year: "numeric" });
-}
-
-function when(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  const tag = guestTag();
-  const day = date.toLocaleDateString(tag, { weekday: "short", month: "short", day: "numeric" });
-  const time = date.toLocaleTimeString(tag, { hour: "numeric", minute: "2-digit" });
-  return `${day} · ${time}`;
 }
 
 function labelOf(entry: Entry): string {
