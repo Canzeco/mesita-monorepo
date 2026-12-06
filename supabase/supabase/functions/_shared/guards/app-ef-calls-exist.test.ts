@@ -7,9 +7,17 @@
 // supabase-deploy.yml cleanup then deletes it from the cloud. That is how
 // Testing › Billing → admin-api-health-check would have shipped broken.
 //
-// So: every quoted `<actor>-web-<verb>` string in a surviving app's source must
-// name a folder under supabase/supabase/functions. Generated DB types are
-// skipped (they are not calls).
+// So: every quoted `<caller>-…` string in a surviving app's source, for the
+// callers with an app of their own (admin, business, consumer, service —
+// Rules §2), must name a folder under supabase/supabase/functions. The
+// retired `<caller>-web-*` spelling starts with the same caller word, so it
+// is caught too. Generated DB types are skipped (they are not calls).
+//
+// The scan reads quoted literals, not a call graph, so a few literals that
+// share a caller word are not calls at all; NOT_CALLS names each one
+// (MESITA-5968). Before MESITA-5968 the pattern only read `-web-` names and
+// matched nothing after the renames, so it passed vacuously: the matched
+// count below keeps that from happening again.
 
 import { assertEquals } from "jsr:@std/assert@1";
 
@@ -18,8 +26,19 @@ const REPO_ROOT = new URL("../../../../../", import.meta.url);
 // mobile-consumer is parked during the backend refactor (MESITA-5445): a
 // function it still names may be renamed or retired under it.
 const APPS = ["web-admin", "web-consumer", "web-landing", "web-business", "web-visit"];
-const NAME = /["'`]((?:admin|consumer|business|visit)-web-[a-z0-9-]+)["'`]/g;
+const NAME = /["'`]((?:admin|business|consumer|service)-[a-z0-9-]+)["'`]/g;
 const SKIP_DIRS = new Set(["node_modules", ".next", "dist", ".vercel", "generated"]);
+
+/**
+ * Quoted literals that start with a caller word but are not Edge Function
+ * calls. Keep this small: a name belongs here only if it can never be a
+ * function name.
+ */
+const NOT_CALLS = new Set<string>([
+  "admin-config", // web-admin Sidebar: a nav-group key named in a comment
+  "business-menu", // web-business BusinessShell: a DOM id
+  "consumer-avatars", // web-consumer avatar-upload: a storage bucket
+]);
 
 async function* sourceFiles(dir: URL): AsyncGenerator<URL> {
   let entries: Deno.DirEntry[];
@@ -46,19 +65,24 @@ Deno.test("every Edge Function an app names has a folder", async () => {
   }
   const missing: string[] = [];
   let scanned = 0;
+  let matched = 0;
   for (const app of APPS) {
     for await (const file of sourceFiles(new URL(`apps/${app}/src/`, REPO_ROOT))) {
       scanned++;
       const text = await Deno.readTextFile(file);
       for (const m of text.matchAll(NAME)) {
+        if (NOT_CALLS.has(m[1])) continue;
+        matched++;
         if (!folders.has(m[1])) {
           missing.push(`${file.pathname.split("/apps/")[1]} → ${m[1]}`);
         }
       }
     }
   }
-  // A walk that found nothing would pass vacuously.
+  // A walk that found nothing, or a pattern that matches nothing, would pass
+  // vacuously.
   assertEquals(scanned > 100, true, `scanned only ${scanned} app files`);
+  assertEquals(matched > 100, true, `matched only ${matched} Edge Function names`);
   assertEquals(
     [...new Set(missing)],
     [],
