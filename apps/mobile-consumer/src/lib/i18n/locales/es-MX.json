@@ -679,7 +679,6 @@
       "backToCards": "Volver a métodos de pago"
     },
     "phone": {
-      "enterFull": "Escribe tu número de teléfono completo.",
       "enterCode": "Escribe el código de {{digits}} dígitos que te enviamos por SMS.",
       "line": "Opcional. Solo tú y Mesita lo ven.",
       "notSet": "Sin agregar",
@@ -1053,15 +1052,25 @@
   "signIn": {
     "phoneLabel": "Número de teléfono",
     "otp": {
-      "justSent": "Acabamos de enviar un código. Espera un minuto y vuelve a pedirlo.",
-      "tooManyTries": "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
-      "badCode": "Ese código no es correcto o ya expiró. Revísalo o pide uno nuevo.",
-      "phoneOff": "Entrar con teléfono no está disponible ahora. Inténtalo en un rato.",
       "generic": "Algo salió mal. Inténtalo de nuevo.",
-      "sendFailed": "No pudimos enviar el código. Revisa el número e inténtalo de nuevo."
+      "sendFailed": "No pudimos enviar el código. Revisa el número e inténtalo de nuevo.",
+      "holdOnSeconds": "Espera: puedes pedir un código nuevo en {{seconds}} s.",
+      "holdOn": "Espera: en un momento puedes pedir un código nuevo.",
+      "tooManyAttempts": "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
+      "expired": "Ese código no es correcto o ya expiró. Revisa los {{digits}} dígitos o pide uno nuevo.",
+      "phoneExists": "Este número pertenece a otra cuenta de Mesita.",
+      "disabled": "Entrar con teléfono no está disponible por ahora. Inténtalo en un rato.",
+      "wrongCode": "Ese código no es correcto. Revisa los {{digits}} dígitos e inténtalo de nuevo.",
+      "emailUnavailable": "Aún no puedes entrar con correo. Usa tu teléfono o Google.",
+      "tooManyEmails": "Enviamos demasiados correos. Espera unos minutos o usa tu teléfono."
     },
     "phone": {
-      "enterFull": "Escribe tu número de teléfono completo."
+      "enterFull": "Escribe tu número de teléfono completo.",
+      "empty": "Escribe tu número de teléfono.",
+      "tooShortDigits": "Ese número es muy corto: los números de {{country}} tienen {{digits}} dígitos.",
+      "tooShort": "Ese número es muy corto para {{country}}.",
+      "tooLongDigits": "Ese número es muy largo: los números de {{country}} tienen {{digits}} dígitos.",
+      "tooLong": "Ese número es muy largo para {{country}}."
     },
     "resendIn": "Reenviar código en {{seconds}} s",
     "resend": "¿No te llegó? Reenviar código",
@@ -1077,6 +1086,16 @@
     "tooManyCodes_other": "Pediste demasiados códigos para este número. Intenta de nuevo en {{count}} minutos.",
     "tooManyCodes_many": "Pediste demasiados códigos para este número. Intenta de nuevo en {{count}} minutos.",
     "tooManyCodesLater": "Pediste demasiados códigos para este número. Intenta de nuevo en una hora.",
-    "valueLine": "Descubrimiento, reservaciones, descuentos y regalos en restaurantes, cafés y bares."
+    "valueLine": "Descubrimiento, reservaciones, descuentos y regalos en restaurantes, cafés y bares.",
+    "twilio": {
+      "21211": "Ese número no parece válido. Revísalo e inténtalo de nuevo.",
+      "21408": "Aún no enviamos SMS a ese país. Prueba otro número o escríbenos.",
+      "21610": "Ese número dejó de recibir nuestros mensajes. Responde START para activarlos de nuevo.",
+      "21612": "No podemos entregar un código a ese número. Prueba otro.",
+      "21614": "Ese número no recibe SMS. Usa un número celular.",
+      "30003": "Ese teléfono no está disponible: revisa que esté encendido y con señal.",
+      "30005": "Ese número no existe. Revísalo e inténtalo de nuevo.",
+      "30006": "Ese es un teléfono fijo. Usa un número celular."
+    }
   }
 }

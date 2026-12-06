@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { consumerSchema } from "./api";
 import { readLink } from "./links";
 import { COUNTRIES, countryOf } from "./countries";
-import { authMessage, gateOf, SIGNED_OUT, toE164, type Profile, type Session } from "./model";
+import { authMessage, gateOf, phoneOf, SIGNED_OUT, toE164, type Profile, type Session } from "./model";
 import { isAppPath, ME_PAGES, ROUTE_GROUPS } from "./routes";
 
 const ANA: Profile = {
@@ -56,12 +56,28 @@ test("a phone number is sent whole or not at all", () => {
   expect(toE164("+52 55 1234 5678")).toBe("+525512345678");
   expect(toE164("+1 (415) 555-0100")).toBe("+14155550100");
   for (const bad of ["55 1234 5678", "+52 55", "+52 1 55 1234 5678", "", "+", "+0012345678"]) expect(toE164(bad)).toBeNull();
+  // The web's rule (MESITA-5987): Mexico's old 1 and 044/045 prefixes go, a short number is never texted.
+  expect(phoneOf(countryOf("MX"), "1 55 1234 5678")).toEqual({ e164: "+525512345678" });
+  expect(phoneOf(countryOf("MX"), "044 55 1234 5678")).toEqual({ e164: "+525512345678" });
+  expect(phoneOf(countryOf("GB"), "07700 900123")).toEqual({ e164: "+447700900123" });
+  expect(phoneOf(countryOf("MX"), "55 1234")).toEqual({ error: "That number is too short — Mexico numbers have 10 digits." });
+  expect(phoneOf(countryOf("MX"), "+52 55 1234 5678")).toEqual({ e164: "+525512345678" });
 });
 
-test("a wrong and an expired code share one message", () => {
+test("a wrong or expired code says so, and only a code refusal does", () => {
   const wrong = authMessage({ code: "otp_expired", message: "Token has expired or is invalid" });
-  expect(authMessage({ message: "Invalid token" })).toBe(wrong);
+  expect(wrong).toBe("That code isn't right or has expired. Check the 6 digits or ask for a new one.");
+  expect(authMessage({ message: "Invalid token" })).toBe("That code isn't right. Check the 6 digits and try again.");
   expect(authMessage({ status: 429 })).not.toBe(wrong);
+  // A failed send or a switched-off sign-in never reads as a wrong code (MESITA-5987).
+  expect(authMessage({ code: "sms_send_failed", message: "Error sending confirmation OTP to provider" })).toBe(
+    "We couldn't send the code. Check the number and try again.",
+  );
+  expect(authMessage({ code: "otp_disabled", message: "Signups not allowed for otp" })).not.toBe(wrong);
+  expect(authMessage({ code: "phone_exists" })).toBe("This number belongs to another Mesita account.");
+  expect(
+    authMessage({ code: "sms_send_failed", message: "Error sending OTP. More information: https://www.twilio.com/docs/errors/30006" }),
+  ).toBe("That's a landline. Use a mobile number.");
 });
 
 test("the per-number code limit names the server's minutes", () => {
@@ -69,7 +85,7 @@ test("the per-number code limit names the server's minutes", () => {
   expect(authMessage(refused)).toBe("Too many codes for this number. Try again in 42 minutes.");
   expect(authMessage({ ...refused, message: "Too many codes for this number. Try again in 1 minute." })).toContain("in 1 minute.");
   expect(authMessage({ ...refused, message: "Too many codes for this number. Try again in an hour." })).toContain("in an hour");
-  expect(authMessage({ status: 429, message: "Request rate limit reached" })).toBe("Too many tries. Wait a few minutes and try again.");
+  expect(authMessage({ status: 429, message: "Request rate limit reached" })).toBe("Too many attempts. Wait a few minutes and try again.");
 });
 
 describe("links", () => {
