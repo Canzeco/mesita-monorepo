@@ -181,8 +181,10 @@ export function resolveDay(raw: string, now: Date, zone: string): string | null 
   const iso = raw.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (iso) return iso[0];
   const today = zoneDay(now, zone);
-  // "de la mañana" is a time of day, not tomorrow.
-  const s = withoutHours(full).replace(/\bde la manana\b/g, " ");
+  // "esta mañana" is today; "de / por / en la mañana" is a time of day, not tomorrow.
+  const s = withoutHours(full)
+    .replace(/\besta manana\b/g, " hoy ")
+    .replace(/\b(?:de|por|en) la manana\b/g, " ");
 
   const dm = s.match(/(?:^|\D)(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?(?:\D|$)/);
   if (dm) {
