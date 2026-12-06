@@ -43,7 +43,7 @@ const eslintConfig = defineConfig([
         "error",
         {
           selector:
-            "Literal[value=/text-\\[(?!clamp\\(|length:var\\(|[\\d.]+rem\\])/]",
+            "Literal[value=/text-\\[(?!clamp\\(|length:var\\(|[\\d.]+rem\\])/], TemplateElement[value.raw=/text-\\[(?!clamp\\(|length:var\\(|[\\d.]+rem\\])/]",
           message:
             "Off-scale font size.\n\n" +
             "  WHY: an arbitrary px size is frozen for every guest, while a rem\n" +
@@ -63,7 +63,7 @@ const eslintConfig = defineConfig([
         },
         {
           selector:
-            "Literal[value=/^(?=.*\\buppercase\\b)(?=.*\\btracking-)(?=.*\\btext-xs\\b)(?!.*\\btype-)/]",
+            "Literal[value=/^(?=.*\\buppercase\\b)(?=.*\\btracking-)(?=.*\\btext-xs\\b)(?!.*\\btype-)/], TemplateElement[value.raw=/^(?=.*\\buppercase\\b)(?=.*\\btracking-)(?=.*\\btext-xs\\b)(?!.*\\btype-)/]",
           message:
             "Hand-rolled eyebrow.\n\n" +
             "  A 12px uppercase tracked label IS §C's eyebrow role. Spelled by\n" +
@@ -77,10 +77,10 @@ const eslintConfig = defineConfig([
         },
         {
           selector:
-            "Literal[value=/^(?=.*\\btype-eyebrow\\b)(?=.*\\bfont-(thin|light|normal|medium|semibold|bold|extrabold|black)\\b)/]",
+            "Literal[value=/^(?=.*\\btype-eyebrow\\b)(?=.*\\bfont-(thin|light|normal|medium|semibold|bold|extrabold|black)\\b)/], TemplateElement[value.raw=/^(?=.*\\btype-eyebrow\\b)(?=.*\\bfont-(thin|light|normal|medium|semibold|bold|extrabold|black)\\b)/]",
           message:
             "This role already sets font-weight.\n\n" +
-            "  type-eyebrow sets 500. A font-* alongside it lands in the same utilities layer at equal specificity, so\n" +
+            "  type-eyebrow sets 600. A font-* alongside it lands in the same utilities layer at equal specificity, so\n" +
             "  the winner is emission order, not what you wrote — the silent\n" +
             "  trap that made .eyebrow lose to its own call sites.\n\n" +
             "  Drop the font-*, or add a role in src/lib/type-roles.ts.\n\n" +
@@ -89,7 +89,7 @@ const eslintConfig = defineConfig([
         },
         {
           selector:
-            "Literal[value=/^(?=.*\\btype-eyebrow\\b)(?=.*\\btracking-)/]",
+            "Literal[value=/^(?=.*\\btype-eyebrow\\b)(?=.*\\btracking-)/], TemplateElement[value.raw=/^(?=.*\\btype-eyebrow\\b)(?=.*\\btracking-)/]",
           message:
             "type-eyebrow already sets letter-spacing (0.14em, per §C).\n\n" +
             "  Same equal-specificity race. If you need the other legal value\n" +
