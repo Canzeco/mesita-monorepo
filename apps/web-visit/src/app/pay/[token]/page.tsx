@@ -2,6 +2,7 @@
 
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { TEST_BAND_TEXT } from "@mesita/place-profile/lib/test-band";
 import { BillEntry, GuestCheck } from "@/components/BillEntry";
 import { Bones } from "@/components/Bones";
 import { useT } from "@/i18n/I18nProvider";
@@ -27,7 +28,7 @@ import { awayBill, type CancelWhy, checkCode, closeBill, type CodeStep, getBill,
 // waiter's heartbeat). No topic, or the join failing: the same 5 s read
 // alone (MESITA-5824 took out the 250 ms typing loop and the 500 ms read).
 
-type Found = { billId: string; staff: Staff; version: number; currency: string; name: string | null; photo: string | null; guestCheck: boolean; codeStep: CodeStep; waiter: string | null };
+type Found = { billId: string; staff: Staff; version: number; currency: string; name: string | null; photo: string | null; guestCheck: boolean; codeStep: CodeStep; waiter: string | null; testMode: boolean };
 /** Why this page's own ended screen shows: "Not this guest", too many wrong codes, or a plain cancel. */
 type EndedWhy = "not_guest" | "locked" | "plain";
 
@@ -80,7 +81,6 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
 
   const go = useCallback((billId: string, staff: Staff) => {
     keepBillStaff(billId, staff);
-    keepBillDraft(billId, null);
     router.replace(`/bill/${billId}`);
   }, [router]);
 
@@ -112,11 +112,16 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
           const r = await getBill(polled.staff, polled.billId);
           if (!alive) return;
           if (r !== "failed" && !quiet.current) {
-            if ("refused" in r) return go(polled.billId, polled.staff);
-            const readAt = Date.now();
-            setClock((c) => clockOf(r.bill.deadline_at ?? r.bill.expires_at, r.server_time, readAt, c));
-            setTopic(r.bill.topic ?? null);
-            if (r.bill.state !== "open") return go(polled.billId, polled.staff);
+            // Only a bill that is gone or a key that is needed leaves the keys;
+            // any other refusal reads like a lost read (MESITA-6137).
+            if ("refused" in r) {
+              if (r.code === "gone" || r.code === SCAN_NEEDED) return go(polled.billId, polled.staff);
+            } else {
+              const readAt = Date.now();
+              setClock((c) => clockOf(r.bill.deadline_at ?? r.bill.expires_at, r.server_time, readAt, c));
+              setTopic(r.bill.topic ?? null);
+              if (r.bill.state !== "open") return go(polled.billId, polled.staff);
+            }
           }
         }
       } finally {
@@ -178,7 +183,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     if (now.bill.state !== "open") return go(opened.bill_id, staff);
     const guestCheck = now.guest_check === true;
     const codeStep = now.bill.code_step ?? "off";
-    setFound({ billId: opened.bill_id, staff, version: now.bill.version, currency: now.bill.currency, name: now.guest_name ?? null, photo: now.guest_photo, guestCheck, codeStep, waiter: now.bill.waiter_name ?? null });
+    setFound({ billId: opened.bill_id, staff, version: now.bill.version, currency: now.bill.currency, name: now.guest_name ?? null, photo: now.guest_photo, guestCheck, codeStep, waiter: now.bill.waiter_name ?? null, testMode: now.bill.test_mode === true });
     // A code already matched on this bill (a reload): it confirmed the guest.
     if (guestCheck && codeStep !== "done") {
       setView("guest");
@@ -235,6 +240,9 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
       if (["accepted", "stale", "expired", "ended", "gone", SCAN_NEEDED].includes(r.code)) return go(at.billId, at.staff);
       return say(r);
     }
+    // Sent: the typed bill has done its work (MESITA-6137).
+    keepBillDraft(found.billId, null);
+    keepBillDraft(at.billId, null);
     go(at.billId, at.staff);
   }
 
@@ -342,6 +350,16 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
   const confirm = <CancelPicker open={cancelling} waiting={busy === "cancel"} onKeep={keepTicket} onCancel={(why) => void cancelTicket(why)} />;
   // THE GUEST LEFT THE TOPIC (MESITA-5812): amber; it ends nothing.
   const away = live.guestAway ? <ReconnectingLine closesInS={null} readAtMs={0} /> : null;
+  const top = (
+    <>
+      {found?.testMode ? (
+        <p className="test-band" role="status" data-test-band>
+          {TEST_BAND_TEXT}
+        </p>
+      ) : null}
+      {away}
+    </>
+  );
   if (view === "guest" && found) {
     return (
       <>
@@ -369,7 +387,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
         onNo={() => void no()}
         timer={timer}
         cancel={cancelX}
-        top={away}
+        top={top}
       />
       {confirm}
       </>
@@ -384,7 +402,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
         busy={busy === "send"}
         error={error}
         onSend={(bill, tip) => void send(bill, tip)}
-        top={away}
+        top={top}
         timer={timer}
         cancel={cancelX}
         guest={found?.guestCheck === true}
