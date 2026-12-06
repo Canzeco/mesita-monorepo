@@ -148,8 +148,13 @@ export async function requireBusinessRequest(req: Request): Promise<UserRequest 
 export async function requireBusinessSuperAdmin(req: Request): Promise<UserRequest | Response> {
   const ctx = await requireBusinessRequest(req);
   if (ctx instanceof Response) return ctx;
-  if (!(await checkSuperAdmin(ctx.admin, ctx.user))) {
-    return json({ ok: false, error: "Not a super-admin" }, 403);
+  try {
+    if (!(await checkSuperAdmin(ctx.admin, ctx.user))) {
+      return json({ ok: false, error: "Not a super-admin" }, 403);
+    }
+  } catch (err) {
+    console.error("super_admins read failed", err instanceof Error ? err.message : err);
+    return json({ ok: false, error: "Access check failed" }, 500);
   }
   return ctx;
 }

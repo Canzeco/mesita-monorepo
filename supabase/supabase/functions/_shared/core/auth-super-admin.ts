@@ -51,11 +51,14 @@ export async function checkSuperAdmin(
   if (!isGoogleOnlyAccount(user)) return false;
 
   type SaRow = { email: string; user_id: string | null };
-  const { data } = await admin
+  const { data, error: readError } = await admin
     .from("super_admins")
     .select("email, user_id")
     .eq("email", user.emailLower)
     .maybeSingle();
+  // A failed read is a fault, not "not an admin": it throws, so the caller
+  // answers 500 and placeAccess never reads it as non-staff.
+  if (readError) throw new Error(`super_admins: ${readError.message}`);
   const saRow = (data as SaRow | null) ?? null;
   if (!saRow) return false;
 
@@ -99,7 +102,7 @@ export async function grantSuperAdmin(
 // `public.super_admins` row). The 401 for "no identity on session" stays
 // explicit because every admin EF wants to distinguish "I don't know who you
 // are" from "I know but you can't". A phone-only or email-code session is
-// someone we know, so it gets the 403.
+// someone we know, so it gets the 403. A failed super_admins read is a 500.
 export async function requireSuperAdmin(
   admin: SupabaseClient,
   user: AuthedUser,
@@ -111,7 +114,13 @@ export async function requireSuperAdmin(
       response: json({ ok: false, error: "No identity on session" }, 401),
     };
   }
-  const ok = await checkSuperAdmin(admin, user);
+  let ok: boolean;
+  try {
+    ok = await checkSuperAdmin(admin, user);
+  } catch (err) {
+    console.error("super_admins read failed", err instanceof Error ? err.message : err);
+    return { ok: false, response: json({ ok: false, error: "Access check failed" }, 500) };
+  }
   if (!ok) {
     return {
       ok: false,
