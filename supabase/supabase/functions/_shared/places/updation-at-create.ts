@@ -9,7 +9,7 @@
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type EnrichmentConfig } from "../enrich/enrichment-config.ts";
 import { startEnrichment } from "../enrich/enrich-start.ts";
-import { reviewSnapshotFromPatch, runGooglePlaceUpdate } from "./admin-google-place-update.ts";
+import { reviewSnapshotFromPatch, runGooglePlaceUpdate, writeReviewObservation } from "./admin-google-place-update.ts";
 import { writePlace } from "./place-doc.ts";
 import { readPlaces } from "./place-read.ts";
 import { runReviewsUpdate } from "./reviews-update.ts";
@@ -74,14 +74,8 @@ async function stampFastUpdateFromCreate(
   }
   const snapshot = reviewSnapshotFromPatch(observation.reviewPatch, observation.googlePlaceId, now);
   if (snapshot) {
-    const { error: snapErr } = await admin.from("google_review_observations").upsert({
-      place_id: placeId,
-      google_place_id: snapshot.googlePlaceId,
-      observed_at: snapshot.observedAt,
-      review_count: snapshot.reviewCount,
-      stars: snapshot.stars,
-    }, { onConflict: "place_id,observed_at", ignoreDuplicates: true });
-    if (snapErr) console.error(`${tag} Fast Update snapshot: ${snapErr.message}`);
+    const snapErr = await writeReviewObservation(admin, placeId, snapshot);
+    if (snapErr) console.error(`${tag} Fast Update snapshot: ${snapErr}`);
   }
   return true;
 }

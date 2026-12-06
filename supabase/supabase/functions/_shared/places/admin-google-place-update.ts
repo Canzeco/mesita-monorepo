@@ -141,6 +141,23 @@ export function reviewSnapshotFromPatch(
   };
 }
 
+/** The one write of a Fast Update snapshot row (google_review_observations).
+ *  Returns the error message, or null when written. */
+export async function writeReviewObservation(
+  admin: SupabaseClient,
+  placeId: string,
+  snapshot: NonNullable<ReturnType<typeof reviewSnapshotFromPatch>>,
+): Promise<string | null> {
+  const { error } = await admin.from("google_review_observations").upsert({
+    place_id: placeId,
+    google_place_id: snapshot.googlePlaceId,
+    observed_at: snapshot.observedAt,
+    review_count: snapshot.reviewCount,
+    stars: snapshot.stars,
+  }, { onConflict: "place_id,observed_at", ignoreDuplicates: true });
+  return error ? error.message : null;
+}
+
 /** True when this fetch is at least as new as the place's last Fast Update.
  *  An older request that finishes later must not overwrite the newer row. */
 export function fastUpdateShouldWrite(
@@ -258,14 +275,8 @@ export async function runGooglePlaceUpdate(
   }
 
   if (snapshot) {
-    const { error: snapErr } = await admin.from("google_review_observations").upsert({
-      place_id: placeId,
-      google_place_id: snapshot.googlePlaceId,
-      observed_at: snapshot.observedAt,
-      review_count: snapshot.reviewCount,
-      stars: snapshot.stars,
-    }, { onConflict: "place_id,observed_at", ignoreDuplicates: true });
-    if (snapErr) return { ok: false, status: 500, error: snapErr.message };
+    const snapErr = await writeReviewObservation(admin, placeId, snapshot);
+    if (snapErr) return { ok: false, status: 500, error: snapErr };
   }
 
   return {
