@@ -28,6 +28,8 @@ const UNAVAILABLE = "unavailable";
 // the full row width on a phone (MESITA-5698).
 const CONTROL = "w-full min-w-0 sm:w-80";
 
+// `id` names the control the row's label is for. A row with nothing to pick
+// (or whose control did not load) has no id, and its name is plain text.
 function JobRow({
   id,
   label,
@@ -35,7 +37,7 @@ function JobRow({
   note,
   children,
 }: {
-  id: string;
+  id?: string;
   label: string;
   usedBy: string;
   note?: string;
@@ -44,9 +46,13 @@ function JobRow({
   return (
     <div className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6">
       <div className="min-w-0">
-        <label htmlFor={id} id={`${id}-label`} className="text-sm font-medium">
-          {label}
-        </label>
+        {id ? (
+          <label htmlFor={id} className="text-sm font-medium">
+            {label}
+          </label>
+        ) : (
+          <p className="text-sm font-medium">{label}</p>
+        )}
         <p className="text-muted-foreground type-label leading-relaxed">{usedBy}</p>
         {note ? (
           <p className="text-muted-foreground type-label leading-relaxed">{note}</p>
@@ -167,14 +173,7 @@ export function ModelsConfigClient({
       : OPENAI_CHAT_MODELS.map((m) => ({ value: m, label: m }));
 
   // One tier since MESITA-3966: the row names the model it runs, nothing to pick.
-  const tierRow = (row: "writing" | "photos", id: string) =>
-    cfg ? (
-      <p id={id} className="text-sm">
-        {tierLabel(row)}
-      </p>
-    ) : (
-      <Unavailable />
-    );
+  const tierRow = (row: "writing" | "photos") => <p className="text-sm">{tierLabel(row)}</p>;
 
   const id = (k: string) => `${ids}-${k}`;
 
@@ -182,7 +181,7 @@ export function ModelsConfigClient({
     <SectionCard
       icon={<Cpu />}
       title="AI jobs"
-      subtitle="Each job below runs on the model you pick. A change applies from the next run and changes what each run costs."
+      subtitle="Two choices: the model Discovery chat answers with, and the web-search preset the Enricher uses. A change applies from the next run and changes what each run costs."
     >
       {loadError && (
         <Notice tone="error" className="mt-4">
@@ -193,7 +192,7 @@ export function ModelsConfigClient({
       <GroupLabel>Discovery</GroupLabel>
       <div className="divide-border divide-y">
         <JobRow
-          id={id("memo-model")}
+          id={cfg ? id("memo-model") : undefined}
           label="Discovery chat"
           usedBy="Memo, the chat on Home › Chat."
         >
@@ -226,21 +225,19 @@ export function ModelsConfigClient({
       <GroupLabel>Enricher</GroupLabel>
       <div className="divide-border divide-y">
         <JobRow
-          id={id("writing")}
           label="Enricher writing"
           usedBy="Writes each place's description and ranks its photos."
         >
-          {enricher ? tierRow("writing", id("writing")) : <Unavailable />}
+          {enricher ? tierRow("writing") : <Unavailable />}
         </JobRow>
         <JobRow
-          id={id("photos")}
           label="Enricher photos"
           usedBy="Reads each photo while a place is enriched."
         >
-          {enricher ? tierRow("photos", id("photos")) : <Unavailable />}
+          {enricher ? tierRow("photos") : <Unavailable />}
         </JobRow>
         <JobRow
-          id={id("search")}
+          id={enricher ? id("search") : undefined}
           label="Enricher web search"
           usedBy="Finds a place's links and press while it is enriched."
         >
@@ -268,7 +265,7 @@ export function ModelsConfigClient({
       </div>
       {enricherError && (
         <Notice tone="error" className="mt-4">
-          {`Couldn't save Enricher writing, photos or web search: ${enricherError}.${
+          {`Couldn't save Enricher web search: ${enricherError}.${
             savedNote.models ? " Discovery chat changes were saved." : ""
           }`}
         </Notice>
@@ -276,7 +273,7 @@ export function ModelsConfigClient({
 
       <GroupLabel>Not editable here</GroupLabel>
       <p className="text-muted-foreground type-label">
-        Set in code. Changing them needs a code change and a re-index.
+        Stored in config, not editable here; changing the index model needs a re-index.
       </p>
       <dl className="divide-border mt-1 divide-y">
         <ReadOnlyRow label="Place search index" value={cfg ? cfg.embeddings.model : null} />

@@ -7,16 +7,15 @@
 // models_config: the `models` section of admin-config-get /
 // admin-config-update (whole blob). The Enricher's three picks live on
 // enrichment_config and go through the `enricher` section as a PATCH of only
-// the changed fields (MESITA-2126). Tiers are normalized here, on the way in
-// and on the way out, so a stored legacy "high" never reaches the page and
-// never makes it look dirty. No client ever touches the DB.
+// the changed fields (MESITA-2126). Only the web-search preset is read and
+// sent: the writing and photos tiers are the one tier (MESITA-3966), named on
+// the page, never picked. No client ever touches the DB.
 //
 // Types + catalogs live in ./types (not here) — "use server" modules may only
 // export async functions to the client.
 
 import type { ActionResult } from "@/lib/action-result";
 import { efInvoke } from "@/lib/supabase-ef";
-import { normalizeTier } from "@/lib/synthesis-quality";
 import {
   updateAtlasConfig,
   type PerplexityPreset,
@@ -49,20 +48,16 @@ export async function updateModelsConfig(
 }
 
 type AtlasModelFields = {
-  enrichSynthesisQuality?: unknown;
-  enrichVisionQuality?: unknown;
   enrichPerplexityPreset?: PerplexityPreset | null;
 };
 
 function toSettings(d: AtlasModelFields): EnricherModelSettings {
   return {
-    synthesisQuality: normalizeTier(d.enrichSynthesisQuality),
-    visionQuality: normalizeTier(d.enrichVisionQuality),
     perplexityPreset: d.enrichPerplexityPreset ?? "pro-search",
   };
 }
 
-/** Enricher quality tiers + search preset — enrichment_config, tiers normalized. */
+/** The Enricher's web-search preset — enrichment_config. */
 export async function getEnricherModelSettings(): Promise<
   ActionResult<{ data: EnricherModelSettings }>
 > {
@@ -71,7 +66,7 @@ export async function getEnricherModelSettings(): Promise<
   return { ok: true, data: toSettings(r.data) };
 }
 
-/** PATCH only the fields that changed; returns the stored settings, normalized. */
+/** PATCH only the fields that changed; returns the stored settings. */
 export async function updateEnricherModelSettings(
   patch: Partial<EnricherModelSettings>,
 ): Promise<ActionResult<{ data: EnricherModelSettings }>> {

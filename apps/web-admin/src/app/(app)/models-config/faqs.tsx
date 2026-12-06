@@ -3,6 +3,18 @@ import type { Faq } from "@/components/admin-ui";
 // Models' FAQs (MESITA-5232).
 export const MODELS_FAQS: readonly Faq[] = [
   {
+    q: "What can I change here?",
+    a: (
+      <>
+        <p>
+          Two things: the model <strong>Discovery chat</strong> answers with, and the preset the Enricher&apos;s{" "}
+          <strong>web search</strong> runs. Enricher writing and photos run one fixed model; the page names it and its
+          price, with nothing to pick.
+        </p>
+      </>
+    ),
+  },
+  {
     q: "What is each job?",
     a: (
       <>
@@ -31,11 +43,11 @@ export const MODELS_FAQS: readonly Faq[] = [
     ),
   },
   {
-    q: "Does a bigger model cost more?",
+    q: "Does a change cost more?",
     a: (
       <p>
-        Yes. Every Create and Deep Enrich pays for the model it uses, so a bigger model raises the estimates on
-        Configurations › Creation and Updation.
+        It can. Discovery chat pays its model for every message, and a slower web-search preset costs more on every
+        Create and Deep Enrich, so it raises the estimates on Configurations › Creation and Updation.
       </p>
     ),
   },

@@ -10,8 +10,6 @@ import {
 } from "./types";
 
 const ENRICHER: EnricherModelSettings = {
-  synthesisQuality: "efficient",
-  visionQuality: "efficient",
   perplexityPreset: "pro-search",
 };
 

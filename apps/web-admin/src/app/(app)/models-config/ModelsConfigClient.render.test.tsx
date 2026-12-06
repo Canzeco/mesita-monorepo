@@ -12,8 +12,6 @@ import { ModelsConfigClient } from "./ModelsConfigClient";
 import { coerceModelsConfig, type EnricherModelSettings } from "./types";
 
 const ENRICHER: EnricherModelSettings = {
-  synthesisQuality: "efficient",
-  visionQuality: "efficient",
   perplexityPreset: "pro-search",
 };
 
@@ -29,14 +27,13 @@ describe("Models page (MESITA-2126)", () => {
     loadError: null,
   });
 
-  it("asks four questions, each named by its job", () => {
-    for (const label of [
-      "Discovery chat",
-      "Enricher writing",
-      "Enricher photos",
-      "Enricher web search",
-    ]) {
+  it("names four jobs; only the two with a choice label a control (MESITA-6005)", () => {
+    for (const label of ["Discovery chat", "Enricher web search"]) {
       expect(html).toContain(`>${label}</label>`);
+    }
+    for (const name of ["Enricher writing", "Enricher photos"]) {
+      expect(html).toContain(`>${name}</p>`);
+      expect(html).not.toContain(`>${name}</label>`);
     }
     expect(html).toContain("Memo, the chat on Home › Chat.");
   });
