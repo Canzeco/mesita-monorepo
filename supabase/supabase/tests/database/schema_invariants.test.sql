@@ -23,7 +23,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(190);
+select plan(184);
 
 -- ━━━ A place is five tables; the old views are gone (MESITA-5450) ━━━━━━━━━━━━
 
@@ -651,16 +651,6 @@ select ok(
   'client roles cannot run the Social readers (they name other members)'
 );
 
--- MESITA-2684: a guest's report names the guest; EF-only like place_activity.
-select ok(
-  (select relrowsecurity from pg_class
-    where oid = 'public.place_reports'::regclass)
-    and not has_table_privilege('anon', 'public.place_reports', 'SELECT')
-    and not has_table_privilege('authenticated', 'public.place_reports', 'SELECT')
-    and not has_table_privilege('authenticated', 'public.place_reports', 'INSERT'),
-  'place_reports is EF-only (RLS on, no client SELECT or INSERT)'
-);
-
 select ok(
   (select relrowsecurity from pg_class where oid = 'public.social_reports'::regclass)
     and not has_table_privilege('anon', 'public.social_reports', 'SELECT')
@@ -673,16 +663,6 @@ select ok(
     and not has_table_privilege('anon', 'public.social_blocks', 'SELECT')
     and not has_table_privilege('authenticated', 'public.social_blocks', 'INSERT'),
   'social_blocks is EF-only'
-);
-
--- MESITA-3029: app feedback names the guest; EF-only like place_reports.
-select ok(
-  (select relrowsecurity from pg_class
-    where oid = 'public.app_feedback'::regclass)
-    and not has_table_privilege('anon', 'public.app_feedback', 'SELECT')
-    and not has_table_privilege('authenticated', 'public.app_feedback', 'SELECT')
-    and not has_table_privilege('authenticated', 'public.app_feedback', 'INSERT'),
-  'app_feedback is EF-only (RLS on, no client SELECT or INSERT)'
 );
 
 -- MESITA-2553: Plan defaults to free.
@@ -1788,45 +1768,6 @@ select is(
   (select content_status::text from public.places where id = '00000000-0000-4000-8000-000000002805'),
   'failed',
   'a stuck place never enriched goes to failed'
-);
-
--- MESITA-3024: guest feedback is append-only. Two reports from one guest on
--- one place are two rows; the reason CHECK takes wrong_links and nothing
--- unknown; the hourly flood cap has its (consumer_id, created_at) index.
-insert into public.places (id, slug, status, content_status, currency, name) values
-  ('00000000-0000-4000-8000-000000003024', 'mesita-3024-probe', 'active', 'ready', 'USD', 'Feedback Probe');
-update public.place_google set google_name = 'Feedback Probe' where place_id = '00000000-0000-4000-8000-000000003024';
-insert into auth.users (id) values ('00000000-0000-4000-8000-0000000c3024');
-insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000c3024');
-insert into public.place_reports (consumer_id, place_id, reason, note) values
-  ('00000000-0000-4000-8000-0000000c3024', '00000000-0000-4000-8000-000000003024', 'wrong_links', 'Instagram'),
-  ('00000000-0000-4000-8000-0000000c3024', '00000000-0000-4000-8000-000000003024', 'closed', null);
-
-select is(
-  (select count(*)::int from public.place_reports
-    where consumer_id = '00000000-0000-4000-8000-0000000c3024'
-      and place_id = '00000000-0000-4000-8000-000000003024'),
-  2,
-  'a second report from the same guest on the same place is a second row'
-);
-
-select lives_ok(
-  $$insert into public.place_reports (consumer_id, place_id, reason)
-    values ('00000000-0000-4000-8000-0000000c3024', '00000000-0000-4000-8000-000000003024', 'wrong_links')$$,
-  'place_reports takes the wrong_links reason'
-);
-
-select throws_ok(
-  $$insert into public.place_reports (consumer_id, place_id, reason)
-    values ('00000000-0000-4000-8000-0000000c3024', '00000000-0000-4000-8000-000000003024', 'bogus')$$,
-  '23514', null,
-  'place_reports refuses an unknown reason'
-);
-
-select has_index(
-  'public', 'place_reports', 'place_reports_consumer_recent_idx',
-  array['consumer_id', 'created_at'],
-  'the flood cap counts on (consumer_id, created_at)'
 );
 
 select has_index(

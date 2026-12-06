@@ -115,10 +115,6 @@ export const KEPT: Record<string, string> = {
   "admin_operator_events.actor_user_id": "an operator's audit log",
   "app_config.updated_by": "an operator's audit log",
   "place_enrichment_runs.actor_user_id": "an operator's audit log",
-  // MESITA-6262: retired with guest feedback (MESITA-6254), empty, dropped by
-  // MESITA-6261's migration; a hard delete still cascades them until then.
-  "app_feedback.consumer_id": "retired and empty; MESITA-6261 drops the table",
-  "place_reports.consumer_id": "retired and empty; MESITA-6261 drops the table",
 };
 
 export const AVATAR_BUCKET = "consumer-avatars";
