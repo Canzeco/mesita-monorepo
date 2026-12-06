@@ -180,6 +180,7 @@ export function CreditLinesClient({
   const confirm = async () => {
     if (!asking) return;
     setError(null);
+    setDone(null);
     setBusy(true);
     try {
       if (asking.action === "grant") {
@@ -194,7 +195,8 @@ export function CreditLinesClient({
         const r = await decideCreditLine(asking.line.id, asking.action, note.trim() || null);
         if (!r.ok) return setError(r.error);
         const word = asking.action === "approve" ? "Approved" : asking.action === "reject" ? "Rejected" : "Ended";
-        setDone(`${word}. ${asking.line.place_name}'s limit: ${money(r.limit_before_cents, asking.line.currency)} → ${money(r.limit_after_cents, asking.line.currency)}.`);
+        // The limit is the place's, in the place's currency, not the line's.
+        setDone(`${word}. ${asking.line.place_name}'s limit: ${money(r.limit_before_cents, asking.line.place_currency)} → ${money(r.limit_after_cents, asking.line.place_currency)}.`);
       }
       setAsking(null);
       setNote("");
@@ -380,8 +382,8 @@ export function CreditLinesClient({
             <Button tone="ghost" size="sm" onClick={() => toggle(l)}>
               {open === l.id ? "Hide details" : "Details"}
             </Button>
-            <Button size="sm" disabled={!!block} title={block ?? undefined} onClick={() => { setError(null); setNote(""); setAsking({ action: "approve", line: l }); }}>Approve</Button>
-            <Button tone="secondary" size="sm" onClick={() => { setError(null); setNote(""); setAsking({ action: "reject", line: l }); }}>Reject</Button>
+            <Button size="sm" disabled={!!block} title={block ?? undefined} onClick={() => { setError(null); setDone(null); setNote(""); setAsking({ action: "approve", line: l }); }}>Approve</Button>
+            <Button tone="secondary" size="sm" onClick={() => { setError(null); setDone(null); setNote(""); setAsking({ action: "reject", line: l }); }}>Reject</Button>
           </div>
           {block ? <div className="text-muted-foreground text-xs">{block}</div> : null}
         </div>
@@ -391,7 +393,7 @@ export function CreditLinesClient({
     return (
       <div className="flex flex-col gap-1 md:items-end">
         {kind === "live" ? (
-          <Button tone="secondary" size="sm" onClick={() => { setError(null); setNote(""); setAsking({ action: "end", line: l }); }}>End</Button>
+          <Button tone="secondary" size="sm" onClick={() => { setError(null); setDone(null); setNote(""); setAsking({ action: "end", line: l }); }}>End</Button>
         ) : (
           <span className="hidden md:inline-flex">{stateChip(l, kind)}</span>
         )}
@@ -535,10 +537,17 @@ export function CreditLinesClient({
         </div>
       );
     }
+    // The limit is in the place's currency. A line signed in another currency
+    // no longer counts toward it, so ending one subtracts nothing.
+    const sameCurrency = l.currency === l.place_currency;
     const after = (l.limit_cents ?? 0) - l.local_cents;
     return (
       <div className="flex flex-col gap-2 text-sm">
-        <p>{`Limit drops from ${money(l.limit_cents, l.currency)} to ${money(after, l.currency)}; new sales above ${money(after, l.currency)} are refused. Credit already sold stays honoured.`}</p>
+        <p>
+          {sameCurrency
+            ? `Limit drops from ${money(l.limit_cents, l.place_currency)} to ${money(after, l.place_currency)}; new sales above ${money(after, l.place_currency)} are refused. Credit already sold stays honoured.`
+            : `This line is in ${l.currency} and the place now sells in ${l.place_currency}, so the line no longer counts toward the place's limit of ${money(l.limit_cents, l.place_currency)}. Ending it leaves that limit as it is. Credit already sold stays honoured.`}
+        </p>
         <TextAreaField label="Note (the place sees it)" rows={3} maxLength={500} value={note} onChange={setNote} />
       </div>
     );
@@ -627,6 +636,7 @@ export function CreditLinesClient({
                 onClick={() => {
                   if (!grantTarget) return;
                   setError(null);
+                  setDone(null);
                   setAsking({ action: "grant", placeId: grantTarget.place_id, placeName: grantTarget.place_name, currency: grantTarget.currency, cents: grantCents, limit: grantTarget.limit_cents });
                 }}
               >
