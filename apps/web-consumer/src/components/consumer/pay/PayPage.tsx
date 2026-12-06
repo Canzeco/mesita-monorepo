@@ -15,7 +15,7 @@ import { roundLocation, usePayLocation, type Loc } from "./pay-location";
 import { useActiveLocation } from "@/lib/active-location";
 import { useUserLocation } from "@/lib/use-user-location";
 import { useOpenBill } from "./use-open-bill";
-import type { GuestBill } from "@/lib/api/pay-bill";
+import { billCanCancel, pendingTicketLine, ticketClock, type GuestBill } from "@/lib/api/pay-bill";
 import { PayHeader } from "./PayHeader";
 import { PayFrameLoading } from "./PayFrameLoading";
 import { MARK_WORD, TILES } from "./PayTiles";
@@ -24,7 +24,7 @@ import { PlaceList, prepayPath } from "./PayPick";
 import { TicketsShortcut } from "./TicketsShortcut";
 import { type PayModal, payModalPath, readPayModal, SECTION_CARD, SECTION_ROWS, SECTION_TITLE } from "./pay-sections";
 import { WalletSection } from "@/components/consumer/wallet/WalletSection";
-import { useT } from "@/i18n/useT";
+import { useLocale, useT } from "@/i18n/useT";
 
 // THE WALLET, /pay (Pato, 2026-11-24, MESITA-4846, /plan-design-review: "Build
 // A, full page"):
@@ -82,7 +82,8 @@ export function PayPage({
   // The places are read by the list itself, one batch at a time and only
   // while it is open (MESITA-5312); the page under it reads none.
   // The guest's one open bill (MESITA-4823); undefined while it is read.
-  const bill = useOpenBill();
+  // Its countdown runs on the server's clock (MESITA-6053).
+  const { bill, skew } = useOpenBill();
 
   const [walletReady, setWalletReady] = useState(false);
   const onWalletReady = useCallback(() => setWalletReady(true), []);
@@ -100,12 +101,12 @@ export function PayPage({
     <>
       {shown ? null : <PayFrameLoading />}
       <div className={cn("bg-card flex h-full min-h-0 flex-col px-2", !shown && "hidden")}>
-        <PayHeader title="Mesita" action={<TicketsShortcut icon />} />
+        <PayHeader title="Mesita" action={<TicketsShortcut />} />
         {bill ? (
           <section className={cn(SECTION_CARD, "shrink-0")} aria-label="Pending Tickets" data-pay-pending>
             <h2 className={SECTION_TITLE}>Pending Tickets</h2>
             <div className={SECTION_ROWS}>
-              <OpenBillPanel bill={bill} />
+              <OpenBillPanel bill={bill} skew={skew} />
             </div>
           </section>
         ) : null}
@@ -184,17 +185,22 @@ function PlaceModal({
 }
 
 /** The open bill on /pay (MESITA-4086, MESITA-4823): one row of Pending
- *  Tickets: the place, what it waits for with the time left, the amount. */
-function OpenBillPanel({ bill }: { bill: GuestBill }) {
+ *  Tickets: the place, what it waits for (the banner's line, MESITA-6053)
+ *  with the time left, the amount. The time left is the QR screen's: the
+ *  ticket's deadline_at on the server's clock, drawn only once a read gave
+ *  that clock and only while the ticket can still be cancelled (confirming
+ *  has none). */
+function OpenBillPanel({ bill, skew }: { bill: GuestBill; skew: number | null }) {
   const t = useT();
+  const locale = useLocale();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
-  const secs = Math.max(0, Math.ceil((Date.parse(bill.expires_at) - now) / 1000));
-  const left = t("pay.code.clockLeft", { time: `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}` });
-  const line = `${bill.state === "sent" ? t("pay.pending.review") : t("pay.pending.atPlace")} · ${left}`;
+  const clock = billCanCancel(bill) && skew !== null ? ticketClock(bill.deadline_at ?? bill.expires_at, skew, now, bill.state, locale) : null;
+  const what = pendingTicketLine(bill.state, locale);
+  const line = clock ? `${what} · ${clock.text}` : what;
   const amount = bill.quote ? bill.quote.outside_cents : (bill.bill_cents ?? 0) + bill.tip_cents;
   return (
     <Link href={hrefTo("payCode")} className={PENDING_ROW} data-pay-open-bill>
@@ -216,6 +222,3 @@ function OpenBillPanel({ bill }: { bill: GuestBill }) {
 const PENDING_ROW =
   "hover:bg-muted/40 flex min-h-14 w-full items-center gap-3 px-3 py-2.5 text-left transition";
 const PENDING_LINE = "text-muted-foreground block truncate text-sm tabular-nums";
-
-// A plain % (Pato, MESITA-4876; a badge around it under MESITA-4859) and
-// the QR, the same marks everywhere.

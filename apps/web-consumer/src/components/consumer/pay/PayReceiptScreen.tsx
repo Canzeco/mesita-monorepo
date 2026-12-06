@@ -10,11 +10,9 @@ import { apiGetPayment, type PayProof } from "@/lib/api/wallet";
 import { href } from "@/lib/routes/href";
 import { goBack, replaceAddress } from "@/lib/navigate";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
-import { toast } from "@/lib/toast";
-import { isGone, networkFailure } from "./pay-common";
+import { isGone } from "./pay-common";
 import { ProofSkeleton, ProofView } from "./ProofView";
 import { useT } from "@/i18n/useT";
-import { say } from "@/i18n/say";
 
 // A PAID BILL'S PROOF, /pay/receipt/<paymentId> (MESITA-3459; its own
 // address since MESITA-3614). Reached from the bill or the form when the
@@ -28,12 +26,18 @@ import { say } from "@/i18n/say";
 
 const CHECKOUT_PARAM = "checkout";
 
+/** WHY IT DID NOT OPEN (MESITA-6053): not this guest's payment, no such
+ *  payment, or no answer at all. Only the last one blames the connection
+ *  and offers Try again. */
+type Failure = "gone" | "missing" | "network";
+
 export function PayReceiptScreen({ paymentId }: { paymentId: string }) {
   const t = useT();
   const router = useRouter();
   const getSupabase = useLazyBrowserSupabase();
   const [proof, setProof] = useState<PayProof | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<Failure | null>(null);
+  const [tries, setTries] = useState(0);
   const leave = () => goBack(router);
 
   useEffect(() => {
@@ -49,16 +53,13 @@ export function PayReceiptScreen({ paymentId }: { paymentId: string }) {
       })
       .catch((e) => {
         if (cancelled) return;
-        if (isGone(e)) toast(say("pay.proof.notYours"), { tone: "error" });
-        else if (e instanceof EFError && e.code) toast(say("pay.proof.notHere"), { tone: "error" });
-        else toast(networkFailure(), { tone: "error" });
-        setFailed(true);
+        setFailed(isGone(e) ? "gone" : e instanceof EFError && e.code ? "missing" : "network");
       });
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [paymentId]);
+  }, [paymentId, tries]);
 
   return (
     <Screen title="Pay" onBack={leave} flush paper>
@@ -69,8 +70,18 @@ export function PayReceiptScreen({ paymentId }: { paymentId: string }) {
           <EmptyState
             icon={ReceiptText}
             title={t("pay.proof.openFailed")}
-            description={t("pay.checkConnection")}
-            action={{ label: "Back to Pay", onClick: leave }}
+            description={failed === "gone" ? t("pay.proof.notYours") : failed === "missing" ? t("pay.proof.notHere") : t("pay.checkConnection")}
+            action={
+              failed === "network"
+                ? {
+                    label: "Try again",
+                    onClick: () => {
+                      setFailed(null);
+                      setTries((n) => n + 1);
+                    },
+                  }
+                : { label: "Back", onClick: leave }
+            }
           />
         ) : (
           <ProofSkeleton />

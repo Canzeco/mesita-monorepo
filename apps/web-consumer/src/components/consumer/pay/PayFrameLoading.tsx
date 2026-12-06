@@ -20,7 +20,7 @@ export function PayFrameLoading({ body = "list" }: { body?: "list" | "bill" | "p
     // grey, so nothing grows or turns black when the page lands).
     return (
       <div className="bg-card flex h-full min-h-0 flex-col px-2" aria-busy>
-        <PayHeader title="Mesita" action={<TicketsShortcut icon />} />
+        <PayHeader title="Mesita" action={<TicketsShortcut />} />
         <div className="mt-2 grid shrink-0 grid-cols-2 gap-2">
           <Tile id="prepay" />
           <Tile id="pay" />
