@@ -452,6 +452,7 @@
       "emptyPast": "No past reservations",
       "loadFailed": "Couldn't load your reservations",
       "checkConnection": "Check your connection and try again.",
+      "latestOnly": "Showing your latest {{n}} reservations.",
       "people_one": "{{count}} person",
       "people_other": "{{count}} people"
     },
@@ -1004,7 +1005,6 @@
     "empty": {
       "gifts": "No gifts yet",
       "reservations": "No reservations yet",
-      "all": "No tickets yet",
       "visits": "No visits yet",
       "vouchers": "No vouchers yet",
       "refunds": "No refunds"
@@ -1048,7 +1048,6 @@
       "giftSent": "Gift sent"
     },
     "loadFailed": {
-      "all": "Couldn't load your tickets",
       "visits": "Couldn't load your visits",
       "vouchers": "Couldn't load your vouchers",
       "gifts": "Couldn't load your gifts",
@@ -1056,6 +1055,7 @@
     },
     "paymentsFailed": "Couldn't load your payments. Visits shows your tables only.",
     "openNow": "Open now",
+    "loadMoreFailed": "Couldn't load more. Try again.",
     "entry": {
       "prepay": "Prepaid",
       "bonus": "Bonus",

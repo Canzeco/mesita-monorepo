@@ -67,6 +67,7 @@ import {
   TimelinePanel,
 } from "./TicketParts";
 import { ticketsHref } from "@/lib/ticket-kinds";
+import { goBack } from "@/lib/navigate";
 import {
   apiGetWallet,
   entryDate,
@@ -152,8 +153,10 @@ function CopyPurchaseId({ id }: { id: string }) {
       aria-label={t("tickets.credit.copyNumber")}
       className="text-muted-foreground hover:bg-muted/60 -mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition"
       onClick={() => {
-        void navigator.clipboard
-          .writeText(id)
+        // No clipboard (an old browser, an insecure page) rejects too, so
+        // the tap says it failed instead of throwing.
+        void Promise.resolve()
+          .then(() => navigator.clipboard.writeText(id))
           .then(() => toast(say("tickets.copied")))
           .catch(() => toast.error(say("tickets.copyFailed")));
       }}
@@ -208,7 +211,8 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
           icon={BadgeDollarSign}
           title={t("tickets.credit.gone")}
           description={t("tickets.moved")}
-          action={{ label: "Back to Tickets", href: ticketsHref() }}
+          // Back pops: the list is under this page.
+          action={{ label: "Back to Tickets", onClick: () => goBack(router, ticketsHref()) }}
         />
       );
     }

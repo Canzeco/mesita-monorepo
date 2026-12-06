@@ -168,8 +168,10 @@ function CopyVisitId({ id }: { id: string }) {
       aria-label={t("tickets.visit.copyNumber")}
       className="text-muted-foreground hover:bg-muted/60 -mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition"
       onClick={() => {
-        void navigator.clipboard
-          .writeText(id)
+        // No clipboard (an old browser, an insecure page) rejects too, so
+        // the tap says it failed instead of throwing.
+        void Promise.resolve()
+          .then(() => navigator.clipboard.writeText(id))
           .then(() => toast(say("tickets.copied")))
           .catch(() => toast.error(say("tickets.copyFailed")));
       }}

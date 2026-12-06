@@ -214,7 +214,8 @@ export function GiftPage({ giftId }: { giftId: string }) {
                 icon={Gift}
                 title={t("tickets.gift.gone")}
                 description={t("tickets.moved")}
-                action={{ label: "Back to Gifts", href: ticketsHref("gifts") }}
+                // Back pops, as ✕ does: the list is under this page.
+                action={{ label: "Back to Gifts", onClick: () => goBack(router, ticketsHref("gifts")) }}
               />
             )}
           </div>
