@@ -234,7 +234,8 @@ const ONE_WRITER: Record<string, string> = {
   place_verification_codes: "_shared/business/place-call-code.ts",
   place_invites: "_shared/business/place-invites.ts",
   place_members: "_shared/business/place-managers.ts",
-  place_verification_requests: "_shared/business/place-verification.ts",
+  // Every request write is an RPC now (create MESITA-6168, decide MESITA-6170); only a closed account's rows are deleted here.
+  place_verification_requests: "_shared/consumers/delete-history-free.ts",
   consumers: "_shared/consumers/consumer-doc.ts",
   // MESITA-5507: a guest's Instagram is written with the consumer (consumer_write, one SQL
   // function); only a closed account's row is deleted here (MESITA-6169).
