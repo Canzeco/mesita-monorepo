@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, Heart, Link2, Phone, Tags } from "lucide-react";
+import { Eye, Heart, Phone } from "lucide-react";
 import { cn } from "../../lib/cn";
 
 import type { ComponentType } from "react";
@@ -20,7 +20,7 @@ import {
 import { Box } from "./box";
 import { ChannelChips, type ChannelChip } from "./place-link-chips";
 
-// ── 9. About lives in @/components/consumer/AboutBox (client). ──────────
+// ── 9. About lives in ../AboutBox (client). ─────────────────────────────
 
 // ── 9b. Families ────────────────────────────────────────────────────────
 
@@ -47,7 +47,7 @@ export function TagsBox({ place }: { place: PlaceDetail }) {
   const tags = place.tags.filter((t) => !familyLabels.has(t.label.trim().toLowerCase()));
   if (place.families.length === 0 && tags.length === 0) return null;
   return (
-    <Box title="Tags" icon={Tags} iconColor="text-muted-foreground">
+    <Box title="Tags">
       <div className="flex flex-wrap gap-2" data-place-tags>
         {place.families.map((f) => (
           <span key={`family-${f.key}`} className={PLACE_OUTLINE_CHIP_CLASS} data-place-family={f.key}>
@@ -157,8 +157,6 @@ type LinkChipDef = {
   label: string;
   Icon: ChipIcon;
   logo?: string;
-  logoWide?: boolean;
-  logoOnly?: boolean;
   mark?: string;
   logoAsIs?: boolean;
 };
@@ -166,11 +164,19 @@ type LinkChipDef = {
 function linkChipLogo(def: LinkChipDef) {
   return {
     logo: def.logo,
-    logoWide: def.logoWide,
-    logoOnly: def.logoOnly,
     mark: def.mark,
     logoAsIs: def.logoAsIs,
   };
+}
+
+/** A stored link opens only over https: a javascript:, data: or http: URL in a
+ *  channel, reservation or review column never reaches an href. */
+function isHttps(url: string): boolean {
+  try {
+    return new URL(url).protocol === "https:";
+  } catch {
+    return false;
+  }
 }
 
 function showsExternalAction(key: string, url: string): boolean {
@@ -208,7 +214,7 @@ export function LinksBox({
   }
   for (const def of CHANNEL_DEFS) {
     const url = place.channels[def.key];
-    if (url)
+    if (url && isHttps(url))
       chips.push({
         key: def.key,
         label: def.label,
@@ -219,7 +225,7 @@ export function LinksBox({
   }
   for (const def of RESERVATION_DEFS) {
     const url = place.reservations[def.key];
-    if (url && showsExternalAction(def.key, url))
+    if (url && isHttps(url) && showsExternalAction(def.key, url))
       chips.push({
         key: def.key,
         label: def.label,
@@ -230,7 +236,7 @@ export function LinksBox({
   }
   for (const def of REVIEW_DEFS) {
     const url = place.reviews_maps[def.key];
-    if (url)
+    if (url && isHttps(url))
       chips.push({
         key: def.key,
         label: def.label,
@@ -248,7 +254,7 @@ export function LinksBox({
   // grid with 2 columns"): every link is a full-width cell of one height,
   // never a wrapping pill cluster that leaves a ragged last row.
   return (
-    <Box title="Links" icon={Link2} iconColor="text-muted-foreground">
+    <Box title="Links">
       <ChannelChips chips={chips} onOpenLink={onOpenLink} />
     </Box>
   );
