@@ -81,19 +81,33 @@ export type ParseAvatarResult =
   | { ok: true; avatarUrl: string | null | undefined }
   | { ok: false; response: Response };
 
+// The caller's folders in consumer-avatars (MESITA-6174): the random
+// avatar_key folder new uploads go under, and the auth user id folder older
+// builds and existing photos use.
+export type AvatarFolders = string | readonly (string | null | undefined)[];
+
+function avatarFolderList(folders: AvatarFolders): string[] {
+  return (typeof folders === "string" ? [folders] : [...folders]).filter((f): f is string => !!f);
+}
+
 // avatar_url must be omitted, null (clear), or a public object URL under
-// this caller's folder in consumer-avatars. Blocks arbitrary remote URLs.
+// one of this caller's folders in consumer-avatars. Blocks arbitrary remote
+// URLs; anything that is not a string is a 400, never a crash.
 export function parseAvatarUrl(
-  raw: string | null | undefined,
-  userId: string,
+  raw: unknown,
+  folders: AvatarFolders,
   supabaseUrl: string,
 ): ParseAvatarResult {
   if (raw === undefined) return { ok: true, avatarUrl: undefined };
   if (raw === null || raw === "") return { ok: true, avatarUrl: null };
+  if (typeof raw !== "string") {
+    return { ok: false, response: json({ ok: false, error: "avatar_url must be a text link or null" }, 400) };
+  }
   const trimmed = raw.trim();
   const base = supabaseUrl.replace(/\/+$/, "");
-  const prefix = `${base}/storage/v1/object/public/${AVATAR_BUCKET}/${userId}/`;
-  if (!trimmed.startsWith(prefix)) {
+  const prefixes = avatarFolderList(folders).map((f) => `${base}/storage/v1/object/public/${AVATAR_BUCKET}/${f}/`);
+  const prefix = prefixes.find((p) => trimmed.startsWith(p));
+  if (!prefix) {
     return {
       ok: false,
       response: json(
@@ -137,15 +151,17 @@ export function parseAvatarUrl(
 export function replacedAvatarPath(
   before: string | null | undefined,
   after: string | null | undefined,
-  userId: string,
+  folders: AvatarFolders,
   supabaseUrl: string,
 ): string | null {
   if (!before || before === after) return null;
   const base = `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/${AVATAR_BUCKET}/`;
   if (!before.startsWith(base)) return null;
   const path = before.slice(base.length);
-  const rest = path.slice(userId.length + 1);
-  if (!path.startsWith(`${userId}/`) || !rest) return null;
+  const folder = avatarFolderList(folders).find((f) => path.startsWith(`${f}/`));
+  if (!folder) return null;
+  const rest = path.slice(folder.length + 1);
+  if (!rest) return null;
   if (rest.includes("/") || rest.includes("..") || rest.includes("?") || rest.includes("#") || rest.includes("%")) return null;
   return path;
 }

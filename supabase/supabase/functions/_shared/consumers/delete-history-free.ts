@@ -10,7 +10,7 @@
 // HTTP caller; it does not delete tickets itself.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { writeConsumer } from "./consumer-doc.ts";
+import { readAvatarKey, writeConsumer } from "./consumer-doc.ts";
 import { followerRead } from "./consumer-instagram.ts";
 import { json } from "../core/http.ts";
 import { TOMBSTONE_EMAIL_DOMAIN } from "./tombstone-email.ts";
@@ -60,13 +60,17 @@ const PERSONAL = ["saved_locations", "consumer_calendar_feeds", "consumer_notifi
 export const AVATAR_BUCKET = "consumer-avatars";
 
 /** Every stored photo of theirs. Best effort: the account is closed either way. */
-async function removeAvatars(admin: SupabaseClient, userId: string): Promise<void> {
+async function removeAvatars(admin: SupabaseClient, userId: string, avatarKey: string | null): Promise<void> {
   const bucket = admin.storage.from(AVATAR_BUCKET);
-  const { data, error } = await bucket.list(userId, { limit: 1000 });
-  const removed = error || !data?.length
-    ? { error }
-    : await bucket.remove(data.map((o) => `${userId}/${o.name}`));
-  if (removed.error) console.error(`[delete-account] avatars of ${userId} stay: ${removed.error.message}`);
+  // The auth user id folder, and the random avatar_key folder (MESITA-6174).
+  for (const folder of [userId, avatarKey]) {
+    if (!folder) continue;
+    const { data, error } = await bucket.list(folder, { limit: 1000 });
+    const removed = error || !data?.length
+      ? { error }
+      : await bucket.remove(data.map((o) => `${folder}/${o.name}`));
+    if (removed.error) console.error(`[delete-account] avatars of ${userId} stay: ${removed.error.message}`);
+  }
 }
 
 export async function consumerHasTransactionHistory(
@@ -158,15 +162,18 @@ export async function deleteConsumerAccount(
   const plan = await deps.endPlan();
   if (!plan.ok) return { ok: false, error: plan.error, status: plan.status, code: plan.code };
 
+  // Read before the hard delete cascades the consumers row away.
+  const avatarKey = await readAvatarKey(admin, userId);
+
   if (history.hasHistory) {
     const tomb = await tombstoneDeletedConsumer(admin, userId);
     if (!tomb.ok) return tomb;
-    await removeAvatars(admin, userId);
+    await removeAvatars(admin, userId, avatarKey);
     return { ok: true, mode: "soft" };
   }
 
   const { error } = await admin.auth.admin.deleteUser(userId);
   if (error) return { ok: false, error: `auth_delete: ${error.message}` };
-  await removeAvatars(admin, userId);
+  await removeAvatars(admin, userId, avatarKey);
   return { ok: true, mode: "hard" };
 }

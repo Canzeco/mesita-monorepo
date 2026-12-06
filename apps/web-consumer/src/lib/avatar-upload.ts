@@ -64,10 +64,13 @@ export function validateAvatarFile(
   return null;
 }
 
-/** Upload a validated avatar and return its public URL. */
+/** Upload a validated avatar and return its public URL. `folder` is the
+ *  member's avatar_key from their profile (MESITA-6174), so the shared URL
+ *  never names their user id; the user id still works for a profile that
+ *  carries no key. */
 export async function uploadConsumerAvatar(
   client: SupabaseClient,
-  userId: string,
+  folder: string,
   file: File,
 ): Promise<string> {
   // useAvatarUpload refuses these first, in the guest's language; this is
@@ -86,7 +89,7 @@ export async function uploadConsumerAvatar(
   }
 
   const ext = extForMime(shrunk.type) ?? "jpg";
-  const path = `${userId}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
+  const path = `${folder}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
   const { error: uploadError } = await client.storage
     .from(AVATAR_BUCKET)
     .upload(path, shrunk, {

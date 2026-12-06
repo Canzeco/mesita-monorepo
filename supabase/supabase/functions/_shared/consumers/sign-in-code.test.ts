@@ -6,6 +6,8 @@ import {
   type SignInDelivery,
   hookTargetPhone,
   phoneVerified,
+  SIGN_IN_COUNTRY_MESSAGE,
+  SIGN_IN_DAILY_MESSAGE,
   SIGN_IN_LIMIT_KEY,
   SIGN_IN_LIMIT_MESSAGE,
   signInLimitMessage,
@@ -218,7 +220,11 @@ function stubTwilio(env: Record<string, string>, status = 201, body: Record<stri
   return { calls, deps };
 }
 
-const TWILIO = { TWILIO_ACCOUNT_SID: "AC00000000000000000000000000000001", TWILIO_AUTH_TOKEN: "test-token" };
+const TWILIO = {
+  TWILIO_ACCOUNT_SID: "AC00000000000000000000000000000001",
+  TWILIO_AUTH_TOKEN: "test-token",
+  TWILIO_MESSAGE_SERVICE_SID: "MG0000000000000000000000000000001",
+};
 const VE = "VEfedcba9876543210fedcba9876543210";
 const SM = "SMfedcba9876543210fedcba9876543210";
 
@@ -240,8 +246,8 @@ Deno.test("with no Verify Service, the Messaging Service texts the code as befor
   const r = await sendSignInSms(PHONE, "048213", deps);
   assertEquals(r, { ok: true, sid: SM, sender: "messaging" });
   assertEquals(calls[0].url, "https://api.twilio.com/2010-04-01/Accounts/AC00000000000000000000000000000001/Messages.json");
-  assertEquals(calls[0].form.get("MessagingServiceSid"), "MG7e48a98519ee7d81d7cf1e49bb167b61");
-  assertEquals(calls[0].form.get("Body"), "Your Mesita verification code is 048213");
+  assertEquals(calls[0].form.get("MessagingServiceSid"), "MG0000000000000000000000000000001");
+  assertEquals(calls[0].form.get("Body"), "Your Mesita code is 048213\n\n@mesita.ai #048213");
   assertEquals(calls[0].form.get("StatusCallback"), "https://example.supabase.co/functions/v1/webhook-twilio-sms-status");
   // A blank Verify SID is no Verify SID.
   const blank = stubTwilio({ ...TWILIO, TWILIO_VERIFY_SERVICE_SID: "  " }, 201, { sid: SM });
@@ -256,7 +262,13 @@ Deno.test("a Twilio refusal keeps its error number for the sign-in form, through
     more_info: "https://www.twilio.com/docs/errors/60200",
   });
   const v = await sendSignInSms(PHONE, "048213", verify.deps);
-  assertEquals(v, { ok: false, status: 400, error: "Invalid parameter: To More information: https://www.twilio.com/docs/errors/60200" });
+  assertEquals(v, {
+    ok: false,
+    status: 400,
+    error: "Invalid parameter: To More information: https://www.twilio.com/docs/errors/60200",
+    twilioCode: 60200,
+    moreInfo: "https://www.twilio.com/docs/errors/60200",
+  });
   const messaging = stubTwilio(TWILIO, 400, { code: 21211, message: "The 'To' number is not a valid phone number." });
   const m = await sendSignInSms(PHONE, "048213", messaging.deps);
   assertEquals(m.ok, false);
@@ -337,3 +349,74 @@ Deno.test("calling codes: one, two or three digits", () => {
   assertEquals(callingCode("+79161234567"), "7");
   assertEquals(callingCode("12"), null);
 });
+
+// ─── MESITA-6174: where a code may go, and how many a day ───────────────────
+
+const allowed = () => Promise.resolve({ status: "allowed" } as LimitTake);
+
+Deno.test("a number outside the allowed countries is refused before any slot or text", async () => {
+  let taken = 0;
+  let sent = 0;
+  const out = await deliverSignInCode("+2348012345678", "123456", {
+    take: () => (taken++, allowed()),
+    takeDaily: () => (taken++, allowed()),
+    send: () => (sent++, Promise.resolve({ ok: true, sid: SM } as SmsResult)),
+    log: () => {},
+  });
+  assertEquals(out, { ok: false, status: 403, message: SIGN_IN_COUNTRY_MESSAGE });
+  assertEquals([taken, sent], [0, 0]);
+});
+
+Deno.test("the day's count spent refuses the text; a failed count lets it through", async () => {
+  let sent = 0;
+  const send = () => (sent++, Promise.resolve({ ok: true, sid: SM } as SmsResult));
+  const spent = await deliverSignInCode(PHONE, "123456", {
+    take: allowed,
+    takeDaily: () => Promise.resolve({ status: "refused", retryAt: null } as LimitTake),
+    send,
+    log: () => {},
+  });
+  assertEquals(spent, { ok: false, status: 429, message: SIGN_IN_DAILY_MESSAGE });
+  assertEquals(sent, 0);
+  const broken = await deliverSignInCode(PHONE, "123456", {
+    take: allowed,
+    takeDaily: () => Promise.resolve({ status: "failed", error: "down" } as LimitTake),
+    send,
+    log: () => {},
+  });
+  assertEquals(broken.ok, true);
+  assertEquals(sent, 1);
+});
+
+Deno.test("a refused number does not spend the day's count", async () => {
+  let daily = 0;
+  const out = await deliverSignInCode(PHONE, "123456", {
+    take: () => Promise.resolve({ status: "refused", retryAt: null } as LimitTake),
+    takeDaily: () => (daily++, allowed()),
+    send: () => Promise.resolve({ ok: true, sid: SM } as SmsResult),
+    log: () => {},
+  });
+  assertEquals(out.ok, false);
+  assertEquals(daily, 0);
+});
+
+Deno.test("a failed send logs Twilio's code and link, never its message", async () => {
+  const logs: string[] = [];
+  await deliverSignInCode(PHONE, "123456", {
+    take: allowed,
+    send: () => Promise.resolve({ ok: false, status: 400, error: "The number +528125680835 is bad", twilioCode: 21211, moreInfo: "https://www.twilio.com/docs/errors/21211" } as SmsResult),
+    log: (line) => logs.push(JSON.stringify(line)),
+  });
+  const line = logs.join("\n");
+  assert(line.includes("21211"), line);
+  assert(!line.includes("8125680835"), line);
+});
+
+Deno.test("no Messaging Service SID and no Verify Service: nothing is texted", async () => {
+  const { calls, deps } = stubTwilio(TWILIO_NO_SERVICE);
+  const r = await sendSignInSms(PHONE, "048213", deps);
+  assertEquals(r, { ok: false, status: 500, error: "Twilio is not configured" });
+  assertEquals(calls.length, 0);
+});
+
+const TWILIO_NO_SERVICE = { TWILIO_ACCOUNT_SID: "AC00000000000000000000000000000001", TWILIO_AUTH_TOKEN: "test-token" };

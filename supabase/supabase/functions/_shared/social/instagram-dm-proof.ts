@@ -93,7 +93,7 @@ async function reply(d: HandleDeps, igsid: string, message: string): Promise<voi
   }
 }
 
-type ConsumerFacts = { use_instagram_photo: boolean; avatar_url: string | null; birth_year: number | null };
+type ConsumerFacts = { use_instagram_photo: boolean; avatar_url: string | null; avatar_key: string | null; birth_year: number | null };
 
 /** Copy Meta's picture into the guest's avatar (the shared copier,
  *  MESITA-5342). Never throws; logs a reason. */
@@ -124,8 +124,8 @@ export async function handleDm(d: HandleDeps, senderId: string, code: string): P
   // A failed read never blocks the proof: it only means no photo this time.
   if (!read.ok) console.error("ig_photo_facts_failed", JSON.stringify({ consumer_id: consumerId }));
   const facts: ConsumerFacts = read.ok
-    ? { use_instagram_photo: read.usePhoto, avatar_url: read.avatarUrl, birth_year: read.birthYear }
-    : { use_instagram_photo: false, avatar_url: null, birth_year: null };
+    ? { use_instagram_photo: read.usePhoto, avatar_url: read.avatarUrl, avatar_key: read.avatarKey, birth_year: read.birthYear }
+    : { use_instagram_photo: false, avatar_url: null, avatar_key: null, birth_year: null };
   const photo = d.copyEnabled && facts.use_instagram_photo;
   if (!d.copyEnabled && facts.use_instagram_photo) console.log("ig_photo_copy_disabled", JSON.stringify({ consumer_id: consumerId }));
 
@@ -155,6 +155,7 @@ export async function handleDm(d: HandleDeps, senderId: string, code: string): P
     birthYear: facts.birth_year,
     avatarUrl: facts.avatar_url,
     uid: consumerId,
+    avatarKey: facts.avatar_key,
     supabaseUrl: d.supabaseUrl,
     enabled: d.copyEnabled,
   }, (d.now ?? (() => new Date()))());

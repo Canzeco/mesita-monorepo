@@ -7,7 +7,7 @@ import { photoAskWaitMinutes, photoYesAllowed } from "../social/instagram-photo.
 import { json } from "../core/http.ts";
 import type { UserRequest } from "../core/request.ts";
 import { clean } from "../core/input.ts";
-import { writeConsumer } from "./consumer-doc.ts";
+import { readAvatarKey, writeConsumer } from "./consumer-doc.ts";
 import { consumerSelect, foldInstagram } from "./consumer-instagram.ts";
 import { runInBackground } from "../core/background.ts";
 import { PHOTO_WIDTHS, savePhotoSizes, sizePath } from "../places/photo-sizes.ts";
@@ -38,7 +38,7 @@ const EXISTING_SELECT =
   "id, code, deleted_at, first_name, last_name, avatar_url, birth_year, social_private, instagram_handle, instagram_verified_at, instagram_handle_shown, instagram_photo_asked_at";
 
 const CONSUMER_PROFILE_SELECT =
-  "id, code, full_name, first_name, last_name, sex, birthday, birth_year, phone, avatar_url, use_instagram_photo, instagram_handle_shown, instagram_handle, instagram_followers_count, instagram_verified_at, instagram_proved_at, instagram_synced_at, social_private, instagram_followers_emulated, locale, plan";
+  "id, code, full_name, first_name, last_name, sex, birthday, birth_year, phone, avatar_url, avatar_key, use_instagram_photo, instagram_handle_shown, instagram_handle, instagram_followers_count, instagram_verified_at, instagram_proved_at, instagram_synced_at, social_private, instagram_followers_emulated, locale, plan";
 
 /** The whole update for the signed-in guest; `body` is the parsed JSON. */
 export async function updateProfile(ctx: UserRequest, body: UpdateProfileBody): Promise<Response> {
@@ -92,7 +92,10 @@ export async function updateProfile(ctx: UserRequest, body: UpdateProfileBody): 
   const localeRes = parseLocale(body.locale);
   if (!localeRes.ok) return localeRes.response;
 
-  const avatarRes = parseAvatarUrl(body.avatar_url, userId, env.url);
+  // MESITA-6174: the caller's folders in consumer-avatars: the random
+  // avatar_key one, and the auth user id one older builds still upload to.
+  const avatarFolders = [body.avatar_url !== undefined ? await readAvatarKey(admin, userId) : null, userId];
+  const avatarRes = parseAvatarUrl(body.avatar_url, avatarFolders, env.url);
   if (!avatarRes.ok) return avatarRes.response;
   const { avatarUrl } = avatarRes;
 
@@ -218,7 +221,7 @@ export async function updateProfile(ctx: UserRequest, body: UpdateProfileBody): 
   // object in this guest's own folder; the one the saved row now holds stays.
   const savedAvatar = (update.row as { avatar_url?: string | null }).avatar_url ?? null;
   const oldPath = patch.avatar_url !== undefined
-    ? replacedAvatarPath(existing.data?.avatar_url as string | null, savedAvatar, userId, env.url)
+    ? replacedAvatarPath(existing.data?.avatar_url as string | null, savedAvatar, avatarFolders, env.url)
     : null;
   if (oldPath) {
     runInBackground((async () => {
