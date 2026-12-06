@@ -26,7 +26,7 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAgentRequest } from "../_shared/core/request.ts";
 import { phoneDigits } from "../_shared/core/phone.ts";
 import { codeLookupKey, placeNames, speakable, type SpeakableTicket } from "../_shared/reservations/agent-tools.ts";
@@ -41,13 +41,14 @@ type AgentTicket = ReturnType<typeof speakable>;
 
 async function searchReservations(admin: SupabaseClient, code: string): Promise<AgentTicket[]> {
   type Row = SpeakableTicket & { place_id: string };
-  const { data } = await admin
+  const { data, error } = await admin
     .from("reservations")
     .select(
       "reference_code, reserved_at, party_size, state:status, notes, is_test, place_id, guest_first_name, guest_last_name, consumer:consumers(full_name, first_name, last_name)",
     )
     .eq("reference_code", code)
     .limit(5);
+  if (error) throw new Error(`reservations: ${error.message}`);
   // supabase-js types an embedded to-one relation as an ARRAY, so the direct
   // cast is "insufficiently overlapping" (TS2352); the runtime shape is one
   // object. Go through unknown rather than widen Row to a lie.
@@ -65,7 +66,9 @@ serveJson("agent-reservation-get", async (req) => {
   if (ctx instanceof Response) return ctx;
   const { admin } = ctx;
 
-  const body = await readJsonOr<Body>(req, {});
+  const bodyRes = await readJson<Body>(req);
+  if (!bodyRes.ok) return bodyRes.response;
+  const body = bodyRes.body;
   const codeDigits = typeof body.reference_code === "string"
     ? phoneDigits(body.reference_code)
     : "";
@@ -74,7 +77,14 @@ serveJson("agent-reservation-get", async (req) => {
     return json({ ok: false, error: "Pass reference_code (8 digits); names are not searched" }, 400);
   }
 
-  const tickets = (await searchReservations(admin, code))
+  let found: AgentTicket[];
+  try {
+    found = await searchReservations(admin, code);
+  } catch (err) {
+    console.error("[agent-reservation-get]", err instanceof Error ? err.message : String(err));
+    return json({ ok: false, error: "Could not look the reservation up right now" }, 500);
+  }
+  const tickets = found
     .sort((a, b) => (a.reserved_at < b.reserved_at ? 1 : -1))
     .slice(0, 5);
 
