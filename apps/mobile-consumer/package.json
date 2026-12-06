@@ -15,7 +15,7 @@
     }
   },
   "scripts": {
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm export",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm export && pnpm exec expo install --check",
     "lint": "expo lint --max-warnings 0 && node lint/check-fixture.mjs && node lint/check-top-band.mjs && node scripts/sync-icons.mjs --check",
     "icons": "node scripts/sync-icons.mjs",
     "typecheck": "expo customize tsconfig.json && tsc --noEmit",
