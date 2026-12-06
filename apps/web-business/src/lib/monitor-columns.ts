@@ -9,6 +9,7 @@ import {
   isoLocal,
   linkLabel,
   money,
+  paymentCents,
   rowStatus,
   rowTicket,
   shortId,
@@ -19,9 +20,6 @@ import {
   type MonitorRow,
 } from "@/lib/monitor";
 import type { StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
-
-export type TableKind = "visits" | "vouchers" | "gifts" | "payments";
-export const TABLE_KINDS: readonly MonitorKind[] = ["visits", "vouchers", "gifts", "payments"];
 
 /** What a bill collected: the printed bill plus the tip. */
 export function collectedCents(row: MonitorRow): number {
@@ -62,14 +60,14 @@ const n = (row: MonitorRow, k: string) => Number(row.payload[k] ?? 0);
 const dash = (cents: number, currency: string) => (cents > 0 ? money(cents, currency) : "—");
 const isSplit = (row: MonitorRow) => row.payload.split === true;
 /** The Status cell of a ticket table: the catalog's colour for the row. */
-const tone = (kind: TableKind) => (row: MonitorRow) => rowTicket(kind, row)?.color ?? null;
+const tone = (kind: MonitorKind) => (row: MonitorRow) => rowTicket(kind, row)?.color ?? null;
 
 /** The guest cell's words, for the CSV (the screen draws face and name). */
 export function guestText(row: MonitorRow): string {
   return row.guest ?? "Deleted guest";
 }
 
-export const MONITOR_COLUMNS: Record<TableKind, Column<MonitorRow>[]> = {
+export const MONITOR_COLUMNS: Record<MonitorKind, Column<MonitorRow>[]> = {
   // How each bill was paid (MESITA-4684, Pato: "Like amount paid in x, in y,
   // in z … the tip is another type of payment"): Card, Outside and Credit
   // under one Bill header, read from the bill row (MESITA-4682); the tip
@@ -128,7 +126,7 @@ export const MONITOR_COLUMNS: Record<TableKind, Column<MonitorRow>[]> = {
   // Payments events"): no refund columns.
   payments: [
     whenColumn<MonitorRow>("When", (r) => r.at),
-    { label: "Amount", numeric: true, text: (r) => money(n(r, "card_cents") + n(r, "tip_cents"), r.currency) },
+    { label: "Amount", numeric: true, text: (r) => money(paymentCents(r), r.currency) },
     { label: "Status", text: (r) => (r.payload.status === "paid" ? "Paid" : rowStatus("payments", r)) },
     { label: "Visit", text: (r) => r.links.filter((l) => l.kind === "visit").map(linkLabel).join(" ") || "—" },
     { label: "ID", text: (r) => shortId(r.id) },
@@ -136,7 +134,7 @@ export const MONITOR_COLUMNS: Record<TableKind, Column<MonitorRow>[]> = {
 };
 
 /** The columns the screen shows for these rows (MESITA-6032). */
-export function columnsFor(kind: TableKind, rows: readonly MonitorRow[]): Column<MonitorRow>[] {
+export function columnsFor(kind: MonitorKind, rows: readonly MonitorRow[]): Column<MonitorRow>[] {
   return MONITOR_COLUMNS[kind].filter((c) => !c.shown || c.shown(rows));
 }
 

@@ -11,7 +11,7 @@ import { ExportButton, MonitorToolbar } from "./ExportButton";
 import { Payouts } from "./Payouts";
 import { MonitorAnalytics } from "./MonitorAnalytics";
 import { CapabilityNote, CapabilityOff, monitorCapabilityOff } from "./CapabilityOff";
-import { MONITOR_COLUMNS, TABLE_KINDS, type TableKind } from "@/lib/monitor-columns";
+import { MONITOR_COLUMNS } from "@/lib/monitor-columns";
 import { LiveRefresh } from "@/lib/realtime/live-page";
 
 export type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -37,9 +37,7 @@ export async function MonitorPage({
   const off = capKind && payments?.ok ? monitorCapabilityOff(capKind, payments.data) : null;
   const filtered = Boolean(filter.id || filter.customer);
   if (off && !filtered && r.data.rows.length === 0) {
-    const columns = TABLE_KINDS.includes(kind)
-      ? ["Guest", ...MONITOR_COLUMNS[kind as TableKind].map((c) => c.label)]
-      : undefined;
+    const columns = ["Guest", ...MONITOR_COLUMNS[kind].map((c) => c.label)];
     return (
       <div className="flex flex-col gap-4 pb-8">
         <LiveRefresh />

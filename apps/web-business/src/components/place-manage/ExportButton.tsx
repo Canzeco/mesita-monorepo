@@ -11,24 +11,17 @@ import { useState } from "react";
 import { DownloadSimpleIcon } from "@phosphor-icons/react/dist/ssr";
 import { listCustomers, listMonitor, listPlaceViewsLog } from "@/lib/business-api";
 import {
-  creditLabel,
   customerLabel,
   isoLocal,
-  linkLabel,
-  rowAmount,
-  rowDetail,
-  rowStatus,
-  shortId,
   type CustomerCursor,
   type MonitorCursor,
   type MonitorFilter,
   type MonitorKind,
 } from "@/lib/monitor";
-import { voucherName } from "@/lib/ticket-desk";
 import { HeaderActions } from "@/components/shell/HeaderActions";
 import { FOCUS_RING_CLASS, TOUCH_TARGET_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
-import { CUSTOMER_COLUMNS, MONITOR_COLUMNS, TABLE_KINDS, csvText, guestText, safeCell, type TableKind } from "@/lib/monitor-columns";
+import { CUSTOMER_COLUMNS, MONITOR_COLUMNS, csvText, guestText, safeCell } from "@/lib/monitor-columns";
 
 const MAX = 5000;
 /** Every export's first two columns, in this order (MESITA-6026). */
@@ -48,8 +41,9 @@ function csv(rows: string[][]): string {
   return "﻿" + rows.map((r) => r.map(cell).join(",")).join("\n");
 }
 
-/** A table's CSV: the same columns the screen shows (MESITA-4682). */
-async function tableRows(placeId: string, kind: TableKind, filter: MonitorFilter): Promise<string[][]> {
+/** A Monitor list's CSV: the same columns the screen shows (MESITA-4682);
+ *  every Monitor kind is a table (MESITA-6038). */
+async function monitorRows(placeId: string, kind: MonitorKind, filter: MonitorFilter): Promise<string[][]> {
   const cols = MONITOR_COLUMNS[kind];
   const out: string[][] = [[...WHO, ...cols.map((c) => (c.group ? `${c.group} ${c.label}` : c.label))]];
   let before: MonitorCursor = null;
@@ -58,30 +52,6 @@ async function tableRows(placeId: string, kind: TableKind, filter: MonitorFilter
     if (!r.ok) throw new Error(r.error);
     for (const row of r.data.rows) {
       out.push([guestText(row), row.customer ? customerLabel(row.customer) : "", ...cols.map((c) => csvText(c, row, r.data.timezone))]);
-    }
-    before = r.data.next;
-  } while (before && out.length <= MAX);
-  return out;
-}
-
-async function monitorRows(placeId: string, kind: MonitorKind, filter: MonitorFilter): Promise<string[][]> {
-  if (TABLE_KINDS.includes(kind)) return tableRows(placeId, kind as TableKind, filter);
-  const out: string[][] = [[...WHO, "ID", "Date", "Status", "Detail", "Amount", "Related"]];
-  let before: MonitorCursor = null;
-  do {
-    const r = await listMonitor(placeId, kind, filter, before, true);
-    if (!r.ok) throw new Error(r.error);
-    for (const row of r.data.rows) {
-      out.push([
-        guestText(row),
-        row.customer ? customerLabel(row.customer) : "",
-        shortId(row.id),
-        isoLocal(row.at, r.data.timezone),
-        kind === "credits" ? creditLabel(row) : kind === "vouchers" ? `${voucherName((row.payload.voucher as string | null) ?? null)} · ${rowStatus(kind, row)}` : rowStatus(kind, row),
-        rowDetail(kind, row) ?? "",
-        rowAmount(kind, row),
-        row.links.map(linkLabel).join(" "),
-      ]);
     }
     before = r.data.next;
   } while (before && out.length <= MAX);

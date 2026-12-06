@@ -25,21 +25,17 @@ import { EyeIcon, UserCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import { DefaultAvatar, SizedImg } from "@mesita/place-profile";
 import { listCustomers, listPlaceViewsLog, type PlaceViewEvent, type PlaceViewsLog } from "@/lib/business-api";
 import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
-import { customerHref, customerListHref, type CustomerRow } from "@/lib/monitor";
+import { customerHref, customerListHref, when, type CustomerRow } from "@/lib/monitor";
 import { CUSTOMER_COLUMNS } from "@/lib/monitor-columns";
 import { FilterBanner, MonitorCard, MonitorEmpty } from "@/components/place-manage/MonitorList";
 import { Line, OPENS, RowModal, useOpenRow } from "@/components/place-manage/RowModal";
 import { useLanguage, useT } from "@/i18n/useT";
-import type { ConsoleLanguage } from "@/i18n/languages";
 import { cn } from "@/lib/utils";
 import { attempt } from "@/lib/attempt";
 
 /** face · name and verb over the meta line · the time. */
 const ROW = "grid min-h-14 grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-2.5 text-sm sm:px-5";
 const MARK = "ring-card absolute -bottom-0.5 flex h-4 w-4 items-center justify-center rounded-full ring-2";
-
-/** The date's locale: English keeps the US form it always had. */
-const DATE_LOCALE: Record<ConsoleLanguage, string> = { en: "en-US", "es-MX": "es-MX", "pt-BR": "pt-BR" };
 
 /** One decimal, no trailing ".0": 1.2, 15, 1.5. */
 const oneDecimal = (n: number) => String(Math.round(n * 10) / 10).replace(/\.0$/, "");
@@ -55,16 +51,11 @@ function useFollowersLine() {
   };
 }
 
+/** Monitor's one clock ("21 Nov, 14:32", MESITA-6038), in the console's
+ *  language. */
 function useWhen() {
   const { language } = useLanguage();
-  return (iso: string, timezone: string): string =>
-    new Date(iso).toLocaleString(DATE_LOCALE[language], {
-      month: "short",
-      day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-      timeZone: timezone,
-    });
+  return (iso: string, timezone: string): string => when(iso, timezone, language);
 }
 
 function Face({ person }: { person: PlaceViewEvent["person"] }) {

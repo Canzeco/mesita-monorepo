@@ -3,7 +3,6 @@
     "visits": "No visits yet.",
     "vouchers": "No vouchers yet.",
     "payments": "No payments yet.",
-    "credits": "No credit movements yet.",
     "gifts": "No gifts claimed yet."
   },
   "emptyFiltered": "Nothing matches this filter.",
@@ -11,14 +10,12 @@
     "visits": "Showing visit {{id}}",
     "vouchers": "Showing voucher {{id}}",
     "payments": "Showing payment {{id}}",
-    "credits": "Showing credit movement {{id}}",
     "gifts": "Showing gift {{id}}"
   },
   "showingGuest": {
     "visits": "Showing {{guest}}'s visits",
     "vouchers": "Showing {{guest}}'s vouchers",
     "payments": "Showing {{guest}}'s payments",
-    "credits": "Showing {{guest}}'s credit movements",
     "gifts": "Showing {{guest}}'s gifts"
   },
   "thisGuest": "this guest",
@@ -52,29 +49,6 @@
     "wrong_code_limit": "Too many wrong waiter codes"
   },
   "notTakenYet": "not taken yet",
-  "credit": {
-    "bought": "Credit bought",
-    "bonus": "Bonus credit",
-    "cashback": "Cashback on a bill",
-    "story": "Instagram Story credit",
-    "spend": "Spent on a visit",
-    "refund": "Returned by a refund",
-    "reversal": "Taken back (refund or dispute)",
-    "giftOpen": "Gift link (open)",
-    "giftTo": "Gift sent to {{name}}",
-    "giftFrom": "Gift from {{name}}",
-    "giftBack": "Gift link taken back",
-    "aFriend": "a friend"
-  },
-  "detail": {
-    "ticket": "Ticket {{ticket}}",
-    "bonus": "+{{amount}} bonus",
-    "card": "Card {{amount}}",
-    "credit": "Credit {{amount}}",
-    "cash": "Cash {{amount}}",
-    "tip": "Tip {{amount}}",
-    "refunded": "{{amount}} refunded"
-  },
   "split": {
     "paid": "What the guest paid",
     "issued": "Credits the place issued"
