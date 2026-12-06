@@ -477,7 +477,7 @@ Deno.test("discovery: an old-shape save keeps params.recipes, params.mix and ret
   const stored = row.discovery_config as Row;
   const params = stored.params as Row;
   assertEquals((params.recipes as Row).nearby, {
-    halfKm: 0.3, distanceExp: 4, googleExp: 0.33, starsExp: 12, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 3, batch: 10,
+    halfKm: 0.3, distanceExp: 4, googleExp: 0.33, starsExp: 12, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 3, batch: 10,
   });
   assertEquals((params.mix as Row).adEvery, 3);
   assertEquals((params.popularity as Row).root, 0.5);

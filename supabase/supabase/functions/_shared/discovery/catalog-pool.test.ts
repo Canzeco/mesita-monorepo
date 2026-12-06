@@ -249,8 +249,8 @@ Deno.test("catalog_rank_lanes' arguments are the mode's two recipe rows, the gat
     [i.halfKm, i.distanceExp, i.googleExp, i.premierExp],
   );
   assertEquals(
-    [c.organic.foursquareFactor, c.organic.foursquareExponent, c.ad.foursquareFactor, c.ad.foursquareExponent],
-    [o.foursquareFactor, o.foursquareExponent, i.foursquareFactor, i.foursquareExponent],
+    [c.organic.foursquareExponent, c.ad.foursquareExponent],
+    [o.foursquareExponent, i.foursquareExponent],
   );
   assertEquals([c.organic.offersExp, c.ad.offersExp], [o.offersExp, i.offersExp]);
   // One jsonb, not 25 numbers (MESITA-5454): no positional recipe argument is sent.

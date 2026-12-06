@@ -48,7 +48,6 @@ export function explainPlaceScores(input: {
   googleExp: number;
   /** Stars exponent (MESITA-5510); absent = 0. */
   starsExp?: number;
-  foursquareFactor: number;
   foursquareExponent: number;
   premierExp: number;
   history: string;
@@ -68,7 +67,7 @@ export function explainPlaceScores(input: {
     input.googleExp,
     input.term,
   );
-  const boost = foursquareBoost(input.foursquarePopularity, input.foursquareFactor, input.foursquareExponent);
+  const boost = foursquareBoost(input.foursquarePopularity, input.foursquareExponent);
   const starsX = starsMultiplier(input.rating, input.starsExp);
   const factor = input.tier === 2 ? PREMIER_FACTOR[2] : input.tier === 1 ? PREMIER_FACTOR[1] : 1;
   const effective = premierBoost(factor, input.premierExp);
@@ -197,7 +196,6 @@ export async function loadPlaceScores(admin: SupabaseClient, placeId: string): P
     tier: typeof tierRow.data?.boost_tier === "number" ? tierRow.data.boost_tier : 0,
     googleExp: recipe.googleExp,
     starsExp: recipe.starsExp,
-    foursquareFactor: recipe.foursquareFactor,
     foursquareExponent: recipe.foursquareExponent,
     premierExp: recipe.premierExp,
     history: historySentence(observations, term),

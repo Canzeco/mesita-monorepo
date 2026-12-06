@@ -3,7 +3,7 @@ import { HowItWorks } from "./PipelineBox";
 
 // Discovery's FAQs (MESITA-5232). Every number here is the code's:
 // review-growth.ts (the schedule), discovery_growth_bases (the 90 days, the 8
-// peers), pipeline-signals.ts foursquareBoost (factor fixed at 1).
+// peers), pipeline-signals.ts foursquareBoost (1 + raw^exponent).
 
 const MIX: readonly [string, string, string][] = [
   ["Under 7 days", "0%", "100%"],

@@ -435,10 +435,10 @@ Deno.test("recipes: the eight lanes by default; organic Premier exponent forced 
   assertEquals(DEFAULT_RECIPES.mapPremier, DEFAULT_RECIPES.popularPremier);
   // Timing (MESITA-5421, Rush now over six periods): Nearby 3, Popular and the Map 0.5, Pay off.
   assertEquals(Object.values(DEFAULT_RECIPES).map((r) => r.timingExp), [3, 3, 0.5, 0.5, 0.5, 0.5, 0, 0]);
-  assertEquals(DEFAULT_RECIPES.nearby, { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, starsExp: 12, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 3, batch: 10 });
-  assertEquals(DEFAULT_RECIPES.popular, { halfKm: 5, distanceExp: 2, googleExp: 0.33, starsExp: 12, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 });
-  assertEquals(DEFAULT_RECIPES.nearbyPremier, { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 12, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 3, batch: 10 });
-  assertEquals(DEFAULT_RECIPES.popularPremier, { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 12, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 0.5, batch: 10 });
+  assertEquals(DEFAULT_RECIPES.nearby, { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, starsExp: 12, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 3, batch: 10 });
+  assertEquals(DEFAULT_RECIPES.popular, { halfKm: 5, distanceExp: 2, googleExp: 0.33, starsExp: 12, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 });
+  assertEquals(DEFAULT_RECIPES.nearbyPremier, { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 12, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 3, batch: 10 });
+  assertEquals(DEFAULT_RECIPES.popularPremier, { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 12, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 0.5, batch: 10 });
   assertEquals(DEFAULT_RECIPES.pay.offersExp, 1);
   const clamps: Array<[string, unknown]> = [];
   const r = normalizeRecipes({
@@ -449,7 +449,7 @@ Deno.test("recipes: the eight lanes by default; organic Premier exponent forced 
     pay: { offersExp: 9, premierExp: 0.24 },
   }, (key, raw) => clamps.push([key, raw]));
   // C1: an organic row never carries a plan, and Home Offers stays 0.
-  assertEquals(r.popular, { halfKm: 100, distanceExp: 0, googleExp: 0, starsExp: 12, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 });
+  assertEquals(r.popular, { halfKm: 100, distanceExp: 0, googleExp: 0, starsExp: 12, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 });
   assertEquals(r.popularPremier.premierExp, 2);
   assertEquals(r.popularPremier.googleExp, 0.5);
   assertEquals(r.popularPremier.offersExp, 0);
@@ -472,10 +472,9 @@ Deno.test("recipes: the eight lanes by default; organic Premier exponent forced 
   assertEquals(r.nearby.premierExp, 0);
   // A retired row is dropped, never read (MESITA-5162).
   assertEquals("catalogNearbyOrganic" in r, false);
-  // The Foursquare factor is always 1, and an old 0.5 is not reported.
-  assertEquals(r.nearby.foursquareFactor, 1);
+  // The Foursquare factor is gone (MESITA-6210): an old stored one is dropped.
   const kept = normalizeRecipes({ nearby: { foursquareFactor: 0.5, foursquareExponent: 20 } });
-  assertEquals(kept.nearby.foursquareFactor, 1);
+  assertEquals("foursquareFactor" in kept.nearby, false);
   assertEquals(kept.nearby.foursquareExponent, 20);
   assertEquals(normalizeRecipes({ nearby: { foursquareExponent: 0 } }).nearby.foursquareExponent, 0);
   // A fraction is kept to two decimals, never rounded to a whole number (MESITA-5132).

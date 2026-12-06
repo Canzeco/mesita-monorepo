@@ -719,7 +719,6 @@ function laneConfig(row: ReturnType<typeof recipeRow>) {
     googleExp: row.googleExp,
     starsExp: row.starsExp ?? 0,
     premierExp: row.premierExp,
-    foursquareFactor: row.foursquareFactor,
     foursquareExponent: row.foursquareExponent,
     offersExp: row.offersExp,
     timingExp: row.timingExp ?? 0,

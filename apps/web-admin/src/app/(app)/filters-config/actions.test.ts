@@ -184,6 +184,18 @@ describe("each card writes its own slice and nothing else (MESITA-4454)", () => 
     });
   });
 
+  it("Search bars writes the Popularity root, never the stars power or a recipe key (MESITA-6210)", async () => {
+    const srv = server(storedBlob());
+    const before = coerceConfig(srv.stored);
+    const edited = editedEverywhere(before);
+    const r = await updateDiscoveryConfig(edited, [...BOX_SLICES.searchbars], srv.updatedAt);
+    expect(r.ok).toBe(true);
+    const after = coerceConfig(srv.stored);
+    expect(after.params.popularity).toEqual({ ...before.params.popularity, root: 0.5 });
+    expect(after.params.recipes).toEqual(before.params.recipes);
+    expect(after.params.mix).toEqual(before.params.mix);
+  });
+
   it("Feeds writes the mix and the Map's pins and marks, never a recipe key or the reload timing (MESITA-5151, MESITA-5262, MESITA-5276)", async () => {
     const srv = server(storedBlob());
     const before = coerceConfig(srv.stored);
@@ -396,7 +408,7 @@ describe("the Name boxes", () => {
     expect(after.name.idleSec).toBe(live.name.idleSec);
   });
 
-  it("the Searchbars card writes both bars and not general, map or params (MESITA-4463)", async () => {
+  it("the Searchbars card writes both bars and not general, map or params but the Popularity root (MESITA-4463, MESITA-6210)", async () => {
     const srv = server(storedBlob());
     const live = coerceConfig(srv.stored);
     await updateDiscoveryConfig(editedEverywhere(live), [...BOX_SLICES.searchbars], srv.updatedAt);
@@ -406,7 +418,7 @@ describe("the Name boxes", () => {
     expect(after.name.admin.textCount).toBe(3);
     expect(after.general).toEqual(live.general);
     expect(after.map).toEqual(live.map);
-    expect(after.params).toEqual(live.params);
+    expect(after.params).toEqual({ ...live.params, popularity: { ...live.params.popularity, root: 0.5 } });
   });
 
   it("Name by Admin writes its caps and nothing the guest's bar reads", async () => {

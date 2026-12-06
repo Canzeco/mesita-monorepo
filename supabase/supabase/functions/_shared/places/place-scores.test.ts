@@ -10,7 +10,6 @@ const BASE = {
   foursquareUrl: "https://foursquare.com/v/abc",
   tier: 2,
   googleExp: 0.5,
-  foursquareFactor: 1,
   foursquareExponent: 20,
   premierExp: 0,
   history: "Collecting history.",
@@ -22,7 +21,7 @@ Deno.test("the profile card uses Popular Organic and the same boost as ranking",
   assertEquals(missing.rows[0].value, explainPlaceScores({ ...BASE, foursquarePopularity: 0 }).rows[0].value);
   const full = explainPlaceScores({ ...BASE, foursquarePopularity: 1 });
   const google = googlePopularity({ rating: 4, reviewCount: 100 }, 0.5);
-  assertAlmostEquals(Number(full.rows[0].value), google * foursquareBoost(1, 1, 20), 1e-9);
+  assertAlmostEquals(Number(full.rows[0].value), google * foursquareBoost(1, 20), 1e-9);
   assertEquals(full.rows[5].href, "https://foursquare.com/v/abc");
   assertEquals(full.rows[5].detail, "2×");
   const unavailable = explainPlaceScores(BASE);

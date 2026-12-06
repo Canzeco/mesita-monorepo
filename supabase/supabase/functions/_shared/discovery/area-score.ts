@@ -151,7 +151,7 @@ export function premierFactor(c: Pick<AreaCandidate, "source" | "premierTier">):
 function popularityOrNull(c: AreaCandidate, ctx: AreaContext): number | null {
   const google = googleOrNull(c, ctx);
   if (google === null) return null;
-  return google * foursquareBoost(c.foursquarePopularity, ctx.recipe.foursquareFactor, ctx.recipe.foursquareExponent) *
+  return google * foursquareBoost(c.foursquarePopularity, ctx.recipe.foursquareExponent) *
     starsMultiplier(c.rating, ctx.recipe.starsExp);
 }
 
@@ -247,7 +247,7 @@ export function areaScore(c: AreaCandidate, ctx: AreaContext): AreaScore {
       raw: typeof c.foursquarePopularity === "number" && Number.isFinite(c.foursquarePopularity)
         ? c.foursquarePopularity
         : null,
-      boost: foursquareBoost(c.foursquarePopularity, ctx.recipe.foursquareFactor, ctx.recipe.foursquareExponent),
+      boost: foursquareBoost(c.foursquarePopularity, ctx.recipe.foursquareExponent),
     },
     source: c.source,
     selectedFactor: sel,

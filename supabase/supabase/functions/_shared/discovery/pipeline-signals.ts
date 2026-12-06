@@ -218,13 +218,10 @@ export const TIMING_UNKNOWN_X = 0;
 /** The least R Timing reads, so a place with no hours ranks last by its other
  *  signals instead of scoring 0. Every place with a Rush table reads above it. */
 export const TIMING_FLOOR = 0.01;
-/** Foursquare boost: 1 + factor × raw^exponent. Factor 0 turns the boost off.
- *  Exponent 0 is raw^0, so any present score is 1 + factor. */
-export const FOURSQUARE_FACTOR_MIN = 0;
-export const FOURSQUARE_FACTOR_MAX = 5;
+/** Foursquare boost: 1 + raw^exponent (the factor was always 1 and is gone,
+ *  MESITA-6210). Exponent 0 is raw^0, so any present score is 2×. */
 export const FOURSQUARE_EXPONENT_MIN = 0;
 export const FOURSQUARE_EXPONENT_MAX = 40;
-export const FOURSQUARE_FACTOR_DEFAULT = 1;
 export const FOURSQUARE_EXPONENT_DEFAULT = 20;
 /** The mix: per-mode Temperature (the shuffle's) and the ad cadence. No ad
  *  floor since MESITA-5029. */
@@ -245,9 +242,7 @@ export type Recipe = {
   /** Stars exponent (MESITA-5510): × (R ÷ 5)^this. 0 = off. Absent on an
    *  old literal = 0. */
   starsExp?: number;
-  /** Coefficient on the Foursquare term. 0 disables the boost. 1 allows up to 2×. */
-  foursquareFactor: number;
-  /** Applied to raw Foursquare popularity (0–1) before the factor. */
+  /** Applied to raw Foursquare popularity (0–1): the boost is 1 + raw^this, up to 2×. */
   foursquareExponent: number;
   premierExp: number;
   /** 0 means Offers is 1. Above 0, offer points raised to this. */
@@ -279,23 +274,20 @@ export function googlePopularity(
 }
 
 /**
- * 1 + factor × raw^exponent. A missing score, a measured 0, or factor 0 is
- * exactly 1×. Raw is Foursquare's 0–1 popularity; values outside that clip.
- * Exponent 0 is raw^0 = 1, so any present score is 1 + factor (2× at factor 1).
- * A missing exponent falls back to the default. A negative one is 1×.
+ * 1 + raw^exponent. A missing score or a measured 0 is exactly 1×. Raw is
+ * Foursquare's 0–1 popularity; values outside that clip. Exponent 0 is
+ * raw^0 = 1, so any present score is 2×. A missing exponent falls back to the
+ * default. A negative one is 1×.
  */
 export function foursquareBoost(
   raw: number | null | undefined,
-  factor: number,
   exponent: number,
 ): number {
-  const f = Number.isFinite(factor) ? factor : FOURSQUARE_FACTOR_DEFAULT;
-  if (!(f > 0)) return 1;
   if (typeof raw !== "number" || !Number.isFinite(raw) || raw <= 0) return 1;
   const e = Number.isFinite(exponent) ? exponent : FOURSQUARE_EXPONENT_DEFAULT;
   if (e < 0) return 1;
   const clipped = Math.min(1, Math.max(0, raw));
-  return 1 + f * Math.pow(clipped, e);
+  return 1 + Math.pow(clipped, e);
 }
 
 /** premierFactor ^ PremierExp: 1 whenever the exponent is 0. */
@@ -366,7 +358,6 @@ export function recipeScore(
   const google = googlePopularity(candidate, recipe.googleExp, growth?.term, growth?.cap);
   const popularity = google * foursquareBoost(
     candidate.foursquarePopularity,
-    recipe.foursquareFactor ?? FOURSQUARE_FACTOR_DEFAULT,
     recipe.foursquareExponent ?? FOURSQUARE_EXPONENT_DEFAULT,
   ) * starsMultiplier(candidate.rating, recipe.starsExp);
   const boost = premierBoost(premierFactor, recipe.premierExp);
