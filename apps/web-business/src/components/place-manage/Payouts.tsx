@@ -15,6 +15,7 @@ import {
   day,
   money,
   payoutStatus,
+  when,
   type Payout,
   type PayoutsAnswer,
 } from "@/lib/monitor";
@@ -30,7 +31,6 @@ import { cn } from "@/lib/utils";
 import { PayoutsAnalyticsCard } from "./MonitorAnalytics";
 import { StatusBox } from "./VoucherBadge";
 
-// Stripe's arrival_date is a calendar date at midnight UTC, never a place time.
 const BANK = (size: number) => (
   <span className="bg-muted text-muted-foreground grid shrink-0 place-items-center rounded-full" style={{ width: size, height: size }}>
     <BankIcon size={size / 2} aria-hidden />
@@ -52,6 +52,8 @@ function PayoutState({ status }: { status: string }) {
   return <StatusBox label={payoutStatus(status)} color={PAYOUT_TONE[status] ?? "grey"} />;
 }
 
+// Stripe's arrival_date is a calendar date at midnight UTC, never a place
+// time: it reads in UTC. `created` is an instant: it reads in the place's.
 function arrival(p: Payout, t: TFunction, lng: string): string | null {
   if (!p.arrival_date) return null;
   return t(p.status === "paid" ? "payouts.arrived" : "payouts.arrives", { date: day(p.arrival_date, "UTC", lng) });
@@ -139,7 +141,7 @@ function PayoutsNoAccount({ placeId }: { placeId: string }) {
 }
 
 /** One payout's modal (MESITA-5379): the bank, the amount, when, and why it failed. */
-function PayoutModal({ p, onClose }: { p: Payout; onClose: () => void }) {
+function PayoutModal({ p, timezone, onClose }: { p: Payout; timezone: string; onClose: () => void }) {
   const t = useT();
   const { language } = useLanguage();
   return (
@@ -154,7 +156,7 @@ function PayoutModal({ p, onClose }: { p: Payout; onClose: () => void }) {
     >
       <dl className="flex flex-col">
         <Line label="Status" value={payoutStatus(p.status)} />
-        {p.created ? <Line label="Started" value={day(p.created, "UTC", language)} /> : null}
+        {p.created ? <Line label="Started" value={when(p.created, timezone, language)} /> : null}
         {p.arrival_date ? <Line label={p.status === "paid" ? "Arrived" : "Arrives"} value={day(p.arrival_date, "UTC", language)} /> : null}
         {p.failure_message ? <Line label="Why" value={p.failure_message} /> : null}
       </dl>
@@ -162,7 +164,8 @@ function PayoutModal({ p, onClose }: { p: Payout; onClose: () => void }) {
   );
 }
 
-export function Payouts({ placeId }: { placeId: string }) {
+/** `timezone`: the place's, for when a payout started (MESITA-6026). */
+export function Payouts({ placeId, timezone }: { placeId: string; timezone: string }) {
   const t = useT();
   const [answer, setAnswer] = useState<PayoutsAnswer | null>(null);
   const [rows, setRows] = useState<Payout[]>([]);
@@ -244,7 +247,7 @@ export function Payouts({ placeId }: { placeId: string }) {
           ) : null}
         </section>
       </MonitorCard>
-      {open ? <PayoutModal p={open} onClose={modal.close} /> : null}
+      {open ? <PayoutModal p={open} timezone={timezone} onClose={modal.close} /> : null}
     </>
   );
 }

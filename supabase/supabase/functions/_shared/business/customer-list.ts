@@ -12,7 +12,7 @@ import { placeCurrency } from "./monitor.ts";
 /** One page of customers; `before` already checked by the door. */
 export async function listCustomers(
   admin: SupabaseClient,
-  b: { place_id: string; customer?: unknown },
+  b: { place_id: string; customer?: unknown; no_analytics?: boolean },
   before: { owed?: unknown; last_seen?: unknown; key?: unknown } | null,
 ): Promise<Response> {
   const placeRes = await readBoostPlace(admin, b.place_id);
@@ -23,7 +23,7 @@ export async function listCustomers(
   // and every row say it, so no screen guesses one.
   const currency = placeCurrency(placeRes.place);
   const customerRow = (r: Record<string, unknown>) => ({ ...customerFigures(r), currency });
-  const page =(cursor: unknown) =>
+  const page = (cursor: unknown) =>
     admin.rpc("place_customers", {
       p_place_id: b.place_id,
       p_livemode: livemode,
@@ -41,7 +41,9 @@ export async function listCustomers(
 
   // Every customer, for the analytics: this page, then the rest by cursor.
   let analytics = null;
-  if (!before && b.customer == null) {
+  // `no_analytics` (MESITA-6026): the CSV export pages on its own and would
+  // throw these away, so the read of every customer is skipped.
+  if (!b.no_analytics && !before && b.customer == null) {
     const all = [...rows];
     for (let next = s.next ?? null; next; ) {
       const more = await page(next);

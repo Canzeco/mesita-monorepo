@@ -328,7 +328,6 @@ export function MonitorList({
         <MonitorEmpty text={filtered ? t("monitor.emptyFiltered") : t(`monitor.empty.${kind}`)} />
       ) : TABLE_KINDS.includes(kind) ? (
         <MonitorTable
-          placeId={placeId}
           rows={page.rows}
           rowKey={(row) => row.id}
           rowId={(row) => row.id}

@@ -29,7 +29,6 @@ export function PlaceSaveBar() {
     isDirty,
     dirtyLabels,
     savePending,
-    saveLabel,
     saveError,
     saveOk,
     saveAll,
@@ -54,7 +53,7 @@ export function PlaceSaveBar() {
           {savePending ? (
             <>
               <Loader2 className="text-muted-foreground h-4 w-4 shrink-0 animate-spin" />
-              <span className="text-sm font-semibold">{saveLabel}</span>
+              <span className="text-sm font-semibold">Saving…</span>
             </>
           ) : saveOk && !isDirty ? (
             <>

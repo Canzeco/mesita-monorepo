@@ -690,6 +690,8 @@ export async function listMonitor(
   kind: MonitorKind,
   filter: MonitorFilter = {},
   before?: MonitorCursor,
+  /** The CSV export (MESITA-6026): the server skips the analytics it would throw away. */
+  noAnalytics = false,
 ): Promise<Result<MonitorPage>> {
   const r = await efInvoke<MonitorPage>("business-place-monitor-list", {
     place_id: placeId,
@@ -697,6 +699,7 @@ export async function listMonitor(
     ...(filter.customer ? { customer: filter.customer } : {}),
     ...(filter.id ? { id: filter.id } : {}),
     ...(before ? { before } : {}),
+    ...(noAnalytics ? { no_analytics: true } : {}),
   });
   if (!r.ok) return fail(r);
   // MESITA-5850: every amount reads in the currency the server names.
@@ -705,11 +708,18 @@ export async function listMonitor(
 }
 
 /** Monitor › Customers: guests with money rows here, what the place owes each. */
-export async function listCustomers(placeId: string, customer?: string | null, before?: CustomerCursor): Promise<Result<CustomersPage>> {
+export async function listCustomers(
+  placeId: string,
+  customer?: string | null,
+  before?: CustomerCursor,
+  /** The CSV export (MESITA-6026): no analytics, so no read of every customer. */
+  noAnalytics = false,
+): Promise<Result<CustomersPage>> {
   const r = await efInvoke<CustomersPage>("business-place-customers-list", {
     place_id: placeId,
     ...(customer ? { customer } : {}),
     ...(before ? { before } : {}),
+    ...(noAnalytics ? { no_analytics: true } : {}),
   });
   if (!r.ok) return fail(r);
   if (!namesCurrency(r.data)) return { ok: false, error: EN_T("monitor.currencyMissing"), code: CURRENCY_MISSING };

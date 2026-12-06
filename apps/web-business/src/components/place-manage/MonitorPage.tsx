@@ -78,7 +78,8 @@ export async function MonitorPage({
 
 /** Payouts to the bank, its own page (MESITA-4679; the right column of
  *  Payments since MESITA-4564). The payments read is the door (an editor gets
- *  the owner-only card) and gives the place's timezone. */
+ *  the owner-only card) and gives the place's timezone, which a payout's
+ *  start reads in (MESITA-6026). */
 export async function PayoutsPage({ placeId }: { placeId: string }) {
   const [r, payments] = await Promise.all([listMonitor(placeId, "payments"), getPlacePayments(placeId)]);
   if (!r.ok) return <MonitorError code={r.code} error={r.error} retryHref={monitorPageHref(placeId, "payouts")} />;
@@ -102,7 +103,7 @@ export async function PayoutsPage({ placeId }: { placeId: string }) {
         </MonitorToolbar>
       ) : null}
       {off ? <CapabilityNote placeId={placeId} off={off} /> : null}
-      <Payouts placeId={placeId} />
+      <Payouts placeId={placeId} timezone={r.data.timezone} />
     </div>
   );
 }

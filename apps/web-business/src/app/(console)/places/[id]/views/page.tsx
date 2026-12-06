@@ -20,16 +20,17 @@ export default async function ViewsPage({ params, searchParams }: { params: Prom
   const customer = customerParam((await searchParams).customer);
   const [views, log] = await Promise.all([getPlaceViews(id), listPlaceViewsLog(id, undefined, customer)]);
   if (!log.ok) return <MonitorError code={log.code} error={log.error} retryHref={monitorPageHref(id, "views", { customer })} />;
+  const timezone = views.ok ? views.data.timezone : "America/Mexico_City";
   return (
     <div className="flex flex-col gap-4 pb-8">
       <MonitorToolbar>
-        <ExportButton placeId={id} kind="views" filter={{ customer }} name="views" />
+        <ExportButton placeId={id} kind="views" filter={{ customer }} name="views" timezone={timezone} />
       </MonitorToolbar>
       {customer ? null : views.ok ? <ViewsAnalytics data={views.data} /> : <ViewsSummaryMissing />}
       <ViewsLog
         key={customer ?? ""}
         placeId={id}
-        timezone={views.ok ? views.data.timezone : "America/Mexico_City"}
+        timezone={timezone}
         initial={log.data}
         customer={customer}
       />

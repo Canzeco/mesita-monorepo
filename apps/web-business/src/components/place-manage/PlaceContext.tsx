@@ -23,17 +23,21 @@ import {
 } from "./dirtySections";
 import {
   INITIAL_HISTORY_GUARD,
+  guardsPopstate,
+  leavesPlaceTo,
   reduceHistoryGuard,
   type HistoryGuardState,
 } from "./historyGuard";
+import { useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/components/ui/manage";
 import { attempt } from "@/lib/attempt";
 import { useT } from "@/i18n/useT";
+import { usePlaceTab } from "@/lib/place-tab";
 
 /** Something that would throw away unsaved edits if it ran right now. */
 type GuardedIntent = {
-  /** Picks the confirm copy. */
-  kind: "reenrich" | "back";
+  /** Picks the confirm copy. "leave": an in-app link out of this place. */
+  kind: "reenrich" | "back" | "leave";
   /** Runs only after the operator confirms the discard. */
   run: () => void;
 };
@@ -92,8 +96,6 @@ type PlaceContextValue = {
   dirtyLabels: string[];
   /** A page-level save is in flight. */
   savePending: boolean;
-  /** What the bar says while the save is in flight. */
-  saveLabel: string;
   /** The last save's failure, or null. Cleared when a new save starts. */
   saveError: string | null;
   /** True briefly after a save lands, for the confirmation state. */
@@ -138,7 +140,6 @@ export function PlaceProvider({
   const historyRef = useRef<HistoryGuardState>(INITIAL_HISTORY_GUARD);
   const isDirtyRef = useRef(false);
   const [savePending, setSavePending] = useState(false);
-  const [saveLabel, setSaveLabel] = useState("Saving…");
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveOk, setSaveOk] = useState(false);
 
@@ -208,7 +209,6 @@ export function PlaceProvider({
     } & Record<string, unknown>;
     setSaveError(null);
     setSaveOk(false);
-    setSaveLabel("Saving…");
     setSavePending(true);
     void (async () => {
       const r = await attempt(updatePlace(patch));
@@ -274,8 +274,19 @@ export function PlaceProvider({
     else applyHistory({ type: "dirty-off" });
   }, [isDirty, applyHistory]);
 
+  // The tab being left when Back fires: the ref still holds it, since the
+  // address's re-render comes after the popstate listeners run.
+  const tab = usePlaceTab();
+  const tabRef = useRef(tab);
+  useEffect(() => {
+    tabRef.current = tab;
+  }, [tab]);
+
   useEffect(() => {
     const onPopState = () => {
+      // MESITA-6026: Back asks on Profile only. Closing a Monitor row's
+      // modal (?open=) or Back between other tabs keeps the mounted draft.
+      if (!guardsPopstate(tabRef.current)) return;
       // Prefer the ref so a just-unmounted section's cleanup hasn't raced us
       // into thinking we're clean before the trap can reassert.
       if (!isDirtyRef.current && !historyRef.current.trapping) return;
@@ -303,6 +314,28 @@ export function PlaceProvider({
     },
     [isDirty],
   );
+
+  // MESITA-6026: an in-app link out of this place (Places, Account, another
+  // place) unmounts the form and its draft, so while dirty it asks first.
+  // Captured on the document, before Next's Link handles the click; a click
+  // that opens a new tab or window, or a download, passes untouched.
+  const router = useRouter();
+  useEffect(() => {
+    if (!isDirty) return;
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = e.target instanceof Element ? e.target.closest("a[href]") : null;
+      if (!(a instanceof HTMLAnchorElement) || a.hasAttribute("download")) return;
+      if (a.target && a.target !== "_self") return;
+      const to = leavesPlaceTo(a.href, window.location.origin, placeId);
+      if (!to) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setPending({ kind: "leave", run: () => router.push(to) });
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, [isDirty, placeId, router]);
 
   const confirmDiscard = useCallback(() => {
     if (!pending) return;
@@ -332,7 +365,6 @@ export function PlaceProvider({
       registerSaver,
       dirtyLabels,
       savePending,
-      saveLabel,
       saveError,
       saveOk,
       saveAll,
@@ -350,7 +382,6 @@ export function PlaceProvider({
       registerSaver,
       dirtyLabels,
       savePending,
-      saveLabel,
       saveError,
       saveOk,
       saveAll,
