@@ -2,6 +2,7 @@
 // and fold them by week with voucher-sales.ts. Read-only.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { readAllCapped } from "./read-capped.ts";
 import { json } from "../core/http.ts";
 import { errorMessage } from "../core/errors.ts";
 import { type DisputeInput, type SoldVoucher, voucherDisputes, voucherSalesByWeek, WINDOW_WEEKS } from "./voucher-sales.ts";
@@ -11,10 +12,6 @@ import { adminVoucherTicket, recentVoucherPurchases, TICKET_COLUMNS, type Ticket
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 import { recordStripeFee, stripeFeeStore } from "../wallet/stripe-fee.ts";
 
-const PAGE = 1000;
-/** A ceiling on any one read, so a runaway table never times the page out;
- *  hitting it is logged (the numbers are then a floor). */
-const MAX_ROWS = 50_000;
 /** A purchase this far along has really sold the voucher, refunded,
  *  disputed or still under review alike — the same set bill-offer stats
  *  reads (admin-bill-offer-stats-get). */
@@ -25,17 +22,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export const SIDE_CHUNK = 100;
 
 // deno-lint-ignore no-explicit-any
-async function readAll<T>(where: string, page: (from: number, to: number) => PromiseLike<{ data: any; error: { message: string } | null }>): Promise<T[]> {
-  const out: T[] = [];
-  for (let from = 0; from < MAX_ROWS; from += PAGE) {
-    const { data, error } = await page(from, from + PAGE - 1);
-    if (error) throw new Error(`${where}: ${error.message}`);
-    const rows = Array.isArray(data) ? (data as T[]) : [];
-    out.push(...rows);
-    if (rows.length < PAGE) return out;
-  }
-  console.error("[admin-voucher-sales-get] capped", JSON.stringify({ where, rows: out.length }));
-  return out;
+type PageRead = (from: number, to: number) => PromiseLike<{ data: any; error: { message: string } | null }>;
+
+function readAll<T>(where: string, page: PageRead) {
+  return readAllCapped<T>("admin-voucher-sales-get", where, page);
 }
 
 const SALES_COLUMNS = "id, place_id, voucher, amount_cents, bonus_cents, currency, paid_at";
@@ -72,7 +62,7 @@ async function readBonusTimes(admin: SupabaseClient, purchaseIds: readonly strin
   const times = new Map<string, string>();
   try {
     for (const chunk of chunked([...new Set(purchaseIds)], SIDE_CHUNK)) {
-      const rows = await readAll<{ purchase_id: string | null; available_at: string | null }>("bonus_times", (a, b) =>
+      const { rows } = await readAll<{ purchase_id: string | null; available_at: string | null }>("bonus_times", (a, b) =>
         admin.from("wallet_entries").select("purchase_id, available_at").eq("kind", "bonus").gt("amount_cents", 0).in("purchase_id", chunk)
           .order("id", { ascending: true }).range(a, b));
       for (const row of rows) {
@@ -91,7 +81,7 @@ export async function readVoucherSales(admin: SupabaseClient): Promise<Response>
   const nowMs = Date.now();
   const since = new Date(nowMs - WINDOW_WEEKS * 7 * DAY_MS).toISOString();
   try {
-    const [sold, disputed] = await Promise.all([
+    const [soldRead, disputedRead] = await Promise.all([
       readAll<SoldVoucher>("sold", (a, b) =>
         admin.from("wallet_purchases").select(SALES_COLUMNS).not("voucher", "is", null).in("status", SOLD).gte("paid_at", since)
           .order("paid_at", { ascending: true }).order("id", { ascending: true }).range(a, b)),
@@ -99,6 +89,8 @@ export async function readVoucherSales(admin: SupabaseClient): Promise<Response>
         admin.from("wallet_purchases").select(DISPUTE_COLUMNS).not("voucher", "is", null).not("dispute_status", "is", null)
           .order("disputed_at", { ascending: true }).order("id", { ascending: true }).range(a, b)),
     ]);
+    const sold = soldRead.rows;
+    const disputed = disputedRead.rows;
     const [names, bonusTimes] = await Promise.all([
       readPlaceNames(admin, [...sold.map((p) => p.place_id), ...disputed.map((p) => p.place_id)]),
       readBonusTimes(admin, disputed.map((p) => p.id)),
@@ -108,7 +100,7 @@ export async function readVoucherSales(admin: SupabaseClient): Promise<Response>
     const disputes = voucherDisputes(disputed, nameOf, nowMs, (id) => bonusTimes.get(id) ?? null);
     // MESITA-5603: the newest sold vouchers, each a ticket to open.
     const purchases = recentVoucherPurchases(sold, nameOf);
-    return json({ ok: true, window_weeks: WINDOW_WEEKS, weeks, disputes, purchases });
+    return json({ ok: true, window_weeks: WINDOW_WEEKS, weeks, disputes, purchases, capped: soldRead.capped || disputedRead.capped });
   } catch (err) {
     console.error("[admin-voucher-sales-get]", errorMessage(err));
     return json({ ok: false, error: "Could not read the voucher sales numbers" }, 500);
