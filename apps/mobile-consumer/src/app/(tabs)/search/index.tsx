@@ -22,7 +22,7 @@ export default function Route() {
       onReserve={(id) => memberPush(`/reserve/${encodeURIComponent(id)}`)}
       onOffers={(id) => memberPush(`/place/${encodeURIComponent(id)}/offers`)}
       onAdd={(at, q) => memberPush(`/place/add?${new URLSearchParams({ ...(at ? { lat: String(at.lat), lng: String(at.lng) } : {}), ...(q ? { q } : {}) }).toString()}`)}
-      onSignIn={() => requireAccount("/search")}
+      onSignIn={(intent) => requireAccount("/search", intent)}
     />
   );
 }
