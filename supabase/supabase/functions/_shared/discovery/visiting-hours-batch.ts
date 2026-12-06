@@ -6,6 +6,7 @@ import type { AuthedUser } from "../core/auth.ts";
 import { json } from "../core/http.ts";
 import { buildVisitingHours } from "./visiting-hours-build.ts";
 import { recordAdminOperatorEvent } from "../places/admin-operator-events.ts";
+import { writeVisitingHoursAttempts } from "../places/place-doc.ts";
 import { readPlaces } from "../places/place-read.ts";
 
 const BUDGET_MS = 100_000;
@@ -63,14 +64,10 @@ export async function buildMissingVisitingHours(
       }
     });
   }
-  if (unbuilt.length > 0) {
-    const { error: stampError } = await admin
-      .from("place_enrichment")
-      .update({ visiting_hours_attempted_at: new Date().toISOString() })
-      .in("place_id", unbuilt);
-    if (stampError) console.error("[visiting-hours-batch] stamp", stampError.message);
-  }
-  const { count } = await READY(readPlaces(admin, "id", { count: "exact", head: true }));
+  const { error: stampError } = await writeVisitingHoursAttempts(admin, unbuilt, new Date().toISOString());
+  if (stampError) console.error("[visiting-hours-batch] stamp", stampError.message);
+  const { count, error: countError } = await READY(readPlaces(admin, "id", { count: "exact", head: true }));
+  if (countError) console.error("[visiting-hours-batch] remaining", countError.message);
   const remaining = count ?? 0;
   const builtAny = built.google + built.model > 0;
   await recordAdminOperatorEvent(admin, {
