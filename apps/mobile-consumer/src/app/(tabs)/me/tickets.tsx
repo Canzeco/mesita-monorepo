@@ -3,6 +3,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { TicketsScreen, ticketsTab } from "@/features/settings/screens/tickets-screen";
 
+export { RouteError as ErrorBoundary } from "@/features/auth";
+
 export default function Route() {
   const router = useRouter();
   const { tab } = useLocalSearchParams<{ tab?: string }>();

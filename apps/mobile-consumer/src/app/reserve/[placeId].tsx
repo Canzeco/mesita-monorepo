@@ -4,6 +4,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { rememberTarget } from "@/features/auth";
 import { ReserveScreen } from "@/features/reservations/screens/reserve-screen";
 
+export { RouteError as ErrorBoundary } from "@/features/auth";
+
 function one(value: string | string[] | undefined): string {
   return typeof value === "string" ? value : "";
 }

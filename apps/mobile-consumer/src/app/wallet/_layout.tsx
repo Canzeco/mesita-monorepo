@@ -2,6 +2,8 @@ import { Stack } from "expo-router";
 
 import { headerOptions } from "@/components/header";
 
+export { RouteError as ErrorBoundary } from "@/features/auth";
+
 // The Wallet's own pages (MESITA-5428): a member's only (ROUTE_GROUPS).
 export default function Layout() {
   return (

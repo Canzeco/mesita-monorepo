@@ -3,6 +3,8 @@ import { Stack } from "expo-router";
 import { headerOptions } from "@/components/header";
 import { useGate, useSignInHref } from "@/features/auth";
 
+export { RouteError as ErrorBoundary } from "@/features/auth";
+
 /** A place, its menu and its contact are open to everyone; Offers and Report
  *  are a member's (MESITA-5511, the web's OPEN_ROUTES). */
 export default function Layout() {
