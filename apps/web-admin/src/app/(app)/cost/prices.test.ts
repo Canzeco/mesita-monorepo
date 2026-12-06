@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COST_JOBS, apifyMapsUsd, first300Viewers, jobTotal, jobsIn } from "./prices";
+import { COST_JOBS, DEFAULT_SCHEDULE, apifyMapsUsd, first300Viewers, jobTotal, jobsIn } from "./prices";
 
 describe("published place costs", () => {
   it("pins the four jobs and puts only Create in Fixed", () => {
@@ -28,6 +28,25 @@ describe("published place costs", () => {
   });
 
   it("prices the first 300 viewers without adding Create again", () => {
-    expect(first300Viewers()).toEqual({ fast: 0.87, deepUpdate: 0.546, enrich: 0.303 });
+    expect(first300Viewers()).toEqual({
+      fast: 0.87,
+      deepUpdate: 0.546,
+      enrich: 0.303,
+      runs: { fast: 29, deepUpdate: 6, enrich: 1 },
+    });
+  });
+
+  it("counts the runs from Updation's saved schedule, not the defaults", () => {
+    // Enrich at create and every 100; Fast Update off; Deep Update every 25.
+    const { runs } = first300Viewers({
+      ...DEFAULT_SCHEDULE,
+      fastEnabled: false,
+      deepFirst: 25,
+      deepEvery: 25,
+      enrichFirst: 0,
+      enrichEvery: 100,
+    });
+    // Enrich at 0, 100, 200, 300; Deep Update at 25…300 less those three views.
+    expect(runs).toEqual({ fast: 0, deepUpdate: 9, enrich: 4 });
   });
 });

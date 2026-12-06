@@ -166,10 +166,20 @@ export function CreditLinesClient({
   const [grantAmount, setGrantAmount] = useState("");
   const [grantNote, setGrantNote] = useState("");
   const [statementOf, setStatementOf] = useState<string | null>(null);
+  // The re-read after a change failed: the change saved, the list did not move.
+  const [stale, setStale] = useState<string | null>(null);
 
   const reload = async () => {
-    const next = await listCreditLines();
-    if (next.ok) setData(next);
+    const next = await listCreditLines().catch((e) => ({
+      ok: false as const,
+      error: e instanceof Error ? e.message : String(e),
+    }));
+    if (next.ok) {
+      setData(next);
+      setStale(null);
+    } else {
+      setStale(`The change saved, but the list could not be read again (${next.error}). What you see may be out of date: reload the page.`);
+    }
   };
 
   const lines = data?.lines ?? [];
@@ -356,6 +366,14 @@ export function CreditLinesClient({
   };
 
   const toggle = (l: AdminCreditLine) => setOpen(open === l.id ? null : l.id);
+  // A line's details render once per layout (stacked below md, the table from
+  // md), so each toggle names its own panel.
+  type Where = "row" | "table";
+  const panelId = (l: AdminCreditLine, where: Where) => `credit-line-details-${where}-${l.id}`;
+  const toggleProps = (l: AdminCreditLine, where: Where) => ({
+    "aria-expanded": open === l.id,
+    "aria-controls": open === l.id ? panelId(l, where) : undefined,
+  });
 
   /** The line's state as a chip: a request, a live line, or the last decision. */
   const stateChip = (l: AdminCreditLine, kind: "pending" | "live" | "history") => {
@@ -371,13 +389,13 @@ export function CreditLinesClient({
   const usedOf = (l: AdminCreditLine) => (l.limit_cents ? `${Math.round((l.outstanding_cents / l.limit_cents) * 100)}%` : "—");
 
   /** Approve · Reject (a request), End (a live line); with the answers beside them. */
-  const decide = (l: AdminCreditLine, kind: "pending" | "live" | "history") => {
+  const decide = (l: AdminCreditLine, kind: "pending" | "live" | "history", where: Where) => {
     if (kind === "pending") {
       const block = approveBlock(l);
       return (
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap gap-2 md:justify-end">
-            <Button tone="ghost" size="sm" onClick={() => toggle(l)}>
+            <Button tone="ghost" size="sm" {...toggleProps(l, where)} onClick={() => toggle(l)}>
               {open === l.id ? "Hide details" : "Details"}
             </Button>
             <Button size="sm" disabled={!!block} title={block ?? undefined} onClick={() => { setError(null); setNote(""); setAsking({ action: "approve", line: l }); }}>Approve</Button>
@@ -436,13 +454,13 @@ export function CreditLinesClient({
         ["Used", usedOf(l)],
         ["Stripe", stripeChip(l)],
       ])}
-      {decide(l, kind)}
+      {decide(l, kind, "row")}
       {kind === "pending" ? null : (
-        <Button tone="ghost" size="sm" className="-ml-3 self-start" onClick={() => toggle(l)}>
+        <Button tone="ghost" size="sm" className="-ml-3 self-start" {...toggleProps(l, "row")} onClick={() => toggle(l)}>
           {open === l.id ? "Hide details" : "Risk, answers and details"}
         </Button>
       )}
-      {open === l.id ? <div className="bg-muted/40 rounded-xl p-4">{detailsBody(l)}</div> : null}
+      {open === l.id ? <div id={panelId(l, "row")} className="bg-muted/40 rounded-xl p-4">{detailsBody(l)}</div> : null}
     </li>
   );
 
@@ -473,7 +491,7 @@ export function CreditLinesClient({
                     <Td className="align-top font-semibold">
                       <div className="break-words">{l.place_name || l.place_id}</div>
                       {kind === "pending" ? null : (
-                        <Button tone="ghost" size="sm" className="-ml-3" onClick={() => toggle(l)}>
+                        <Button tone="ghost" size="sm" className="-ml-3" {...toggleProps(l, "table")} onClick={() => toggle(l)}>
                           {open === l.id ? "Hide details" : "Risk, answers and details"}
                         </Button>
                       )}
@@ -487,10 +505,10 @@ export function CreditLinesClient({
                     <Td className="align-top">{stripeChip(l)}</Td>
                     <Td numeric className="align-top">{money(l.limit_cents, l.place_currency)}</Td>
                     <Td numeric className="align-top whitespace-nowrap">{usedOf(l)}</Td>
-                    <Td numeric className="align-top">{decide(l, kind)}</Td>
+                    <Td numeric className="align-top">{decide(l, kind, "table")}</Td>
                   </Tr>
                   {open === l.id ? (
-                    <Tr>
+                    <Tr id={panelId(l, "table")}>
                       <Td colSpan={8} className="bg-muted/40">{detailsBody(l)}</Td>
                     </Tr>
                   ) : null}
@@ -593,6 +611,7 @@ export function CreditLinesClient({
   return (
     <>
       {done ? <Notice tone="success">{done}</Notice> : null}
+      {stale ? <Notice tone="warning">{stale}</Notice> : null}
       <div className="flex flex-wrap items-center gap-2">
         <ChoicePill active={tab === "lines"} onClick={() => setTab("lines")}>Credit lines</ChoicePill>
         <ChoicePill active={tab === "all"} onClick={() => setTab("all")}>All places</ChoicePill>
