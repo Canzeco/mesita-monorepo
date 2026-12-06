@@ -88,6 +88,7 @@ begin
      where table_schema = 'public' and table_name = 'places'
        and column_name in ('lat', 'lng') and data_type = 'numeric'
   ) then
+    -- contract-drop-ok: unused no function reads the column's type: every reader gets a JSON number either way
     alter table public.places
       alter column lat type double precision using lat::double precision,
       alter column lng type double precision using lng::double precision;
@@ -98,6 +99,7 @@ begin
      where table_schema = 'public' and table_name = 'google_review_observations'
        and column_name = 'stars' and data_type = 'double precision'
   ) then
+    -- contract-drop-ok: unused no function reads the column's type: every reader gets a JSON number either way
     alter table public.google_review_observations
       alter column stars type numeric(2,1) using round(stars::numeric, 1);
   end if;
