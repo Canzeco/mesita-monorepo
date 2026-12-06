@@ -197,17 +197,12 @@
       "askSupportShort": "Ask Mesita support to use it"
     },
     "buyRefusal": {
-      "sign_in": "Sign in to buy a voucher.",
       "no_account": "This place isn't taking payments yet.",
       "currency_mismatch": "This place can't sell vouchers in its currency yet.",
       "paused": "Voucher sales are paused for a moment. Try again later.",
       "not_available": "This place doesn't sell that voucher.",
-      "not_yet": "This voucher isn't on sale yet.",
-      "needs_card_payments": "This voucher arrives with card payments.",
       "welcome_used": "You already had your Welcome voucher here.",
-      "welcome_first": "Your first one here is the Welcome voucher.",
       "price_changed": "Prices here changed. Check the new amounts.",
-      "needs_visit": "One per visit. Pay a bill here by card to buy another.",
       "voucher_retired": "This voucher isn't sold any more.",
       "below_minimum": "This amount is below the card minimum.",
       "place_cap": "This place can't take more credit for now. Try again later.",

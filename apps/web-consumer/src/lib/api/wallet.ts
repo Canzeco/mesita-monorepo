@@ -255,7 +255,12 @@ export type ExpressStep =
 
 export type ExpressBasket = { place_id: string } & (
   | { voucher: VoucherKey; items?: never }
-  | { items: Array<{ voucher: VoucherKey; qty: number }>; voucher?: never }
+  | {
+    // The price and credit the guest saw (as the card buy sends them): the
+    // door answers 409 price_changed when they are not today's, or absent.
+    items: Array<{ voucher: VoucherKey; qty: number; expected_cents: { price_cents: number; credit_cents: number } }>;
+    voucher?: never;
+  }
 );
 
 export async function apiExpressSetup(
@@ -278,7 +283,7 @@ export async function apiBuyVoucherExpress(
 /** What the guest reads when the buy is refused, by the server's code. */
 // The lines live in the catalog (pay.buyRefusal.*, MESITA-5821) and read in
 // the guest's language at the moment they are said.
-export const BUY_REFUSAL: Record<string, string> = sayMap("pay.buyRefusal", ["sign_in", "no_account", "currency_mismatch", "paused", "not_available", "not_yet", "needs_card_payments", "welcome_used", "welcome_first", "price_changed", "needs_visit", "voucher_retired", "below_minimum", "place_cap", "daily_limit", "in_progress", "card_required", "card_not_found", "card_declined", "card_needs_auth", "card_failed", "stripe_unreachable", "unconfirmed", "unconfirmedChanged", "failed", "closed", "earlier_paid", "disabled", "payments_unavailable"]);
+export const BUY_REFUSAL: Record<string, string> = sayMap("pay.buyRefusal", ["no_account", "currency_mismatch", "paused", "not_available", "welcome_used", "price_changed", "voucher_retired", "below_minimum", "place_cap", "daily_limit", "in_progress", "card_required", "card_not_found", "card_declined", "card_needs_auth", "card_failed", "stripe_unreachable", "unconfirmed", "unconfirmedChanged", "failed", "closed", "earlier_paid", "disabled", "payments_unavailable"]);
 
 /** What a refused buy does (MESITA-3549; MESITA-4065). card_required opens
  *  the card sheet; card_not_found lists the cards again and asks for another;
@@ -288,9 +293,12 @@ export type BuyRefusalAction =
   | { kind: "add_card"; line: string }
   | { kind: "reload_cards"; line: string }
   | { kind: "full"; line: string }
+  // Signed out: the gate opened the sign-in sheet, which says why (no toast).
+  | { kind: "sign_in" }
   | { kind: "say"; line: string; reload: boolean };
 
 export function buyRefusalAction(code: string | null): BuyRefusalAction {
+  if (code === "sign_in") return { kind: "sign_in" };
   if (code === "card_required") return { kind: "add_card", line: BUY_REFUSAL.card_required };
   if (code === "card_not_found") return { kind: "reload_cards", line: BUY_REFUSAL.card_not_found };
   if (code === "place_cap") return { kind: "full", line: BUY_REFUSAL.place_cap };
@@ -571,7 +579,8 @@ export function attemptFor(
 /** "Nov 1, 2026", "1 nov 2026", "1 de nov. de 2026": in `lng` when given
  *  (MESITA-5954), else the shared instance's language. */
 export function entryDate(iso: string, lng?: string): string {
-  return new Date(iso).toLocaleDateString(dateTag(sayLocale(lng)), { month: "short", day: "numeric", year: "numeric" });
+  // Mexico City, the product's day (as reset-day.ts), not the device's.
+  return new Date(iso).toLocaleDateString(dateTag(sayLocale(lng)), { month: "short", day: "numeric", year: "numeric", timeZone: "America/Mexico_City" });
 }
 
 /** The words that name an entry and stay English in every language: product

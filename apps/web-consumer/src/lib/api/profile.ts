@@ -238,15 +238,3 @@ export function dmVerified(status: InstagramDmStatus, handle: string): boolean {
     status.provedAt != null
   );
 }
-
-// ─── Account deletion ────────────────────────────────────────────────────
-
-// consumer-account-delete: irreversibly closes the caller's account —
-// Premier pledges ended first, then the account tombstoned or deleted. The
-// session is dead server-side afterwards; callers must locally sign out and
-// hard-navigate.
-export async function apiDeleteConsumerAccount(
-  client: SupabaseClient,
-): Promise<void> {
-  await invokeEF<{ id: string }>(client, "consumer-account-delete", {});
-}

@@ -9,7 +9,7 @@ import { haversineKm } from "@/lib/utils";
 
 import { getSightFrame } from "./sight-frame";
 
-// Stable per-page-session token, passed on every consumer-suggest-places
+// Stable per-page-session token, passed on every consumer-places-suggest
 // call so Google bills the autocomplete keystrokes as one session.
 export function newSessionToken(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {

@@ -197,17 +197,12 @@
       "askSupportShort": "Pide ayuda al soporte de Mesita para usarla"
     },
     "buyRefusal": {
-      "sign_in": "Inicia sesión para comprar un voucher.",
       "no_account": "Este lugar aún no acepta pagos.",
       "currency_mismatch": "Este lugar aún no puede vender vouchers en su moneda.",
       "paused": "La venta de vouchers está en pausa por un momento. Inténtalo más tarde.",
       "not_available": "Este lugar no vende ese voucher.",
-      "not_yet": "Este voucher aún no está a la venta.",
-      "needs_card_payments": "Este voucher llega con los pagos con tarjeta.",
       "welcome_used": "Ya tuviste tu voucher Welcome aquí.",
-      "welcome_first": "Tu primero aquí es el voucher Welcome.",
       "price_changed": "Los precios aquí cambiaron. Revisa los nuevos montos.",
-      "needs_visit": "Uno por visita. Paga una cuenta aquí con tarjeta para comprar otro.",
       "voucher_retired": "Este voucher ya no se vende.",
       "below_minimum": "Este monto está por debajo del mínimo de la tarjeta.",
       "place_cap": "Este lugar no puede recibir más crédito por ahora. Inténtalo más tarde.",
