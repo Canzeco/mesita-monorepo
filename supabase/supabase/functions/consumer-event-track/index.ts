@@ -19,10 +19,11 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
+import { nonBlank } from "../_shared/core/input.ts";
 
 import { ALLOWED_EVENTS, missingBillOfferField, storedPayload } from "./events.ts";
 
-type Body = { event?: string; payload?: Record<string, unknown> };
+type Body = { event?: unknown; payload?: Record<string, unknown> };
 
 serveJson("consumer-event-track", async (req) => {
   const ctx = await requireConsumerRequest(req);
@@ -31,7 +32,7 @@ serveJson("consumer-event-track", async (req) => {
 
   const bodyRes = await readJson<Body>(req);
   if (!bodyRes.ok) return bodyRes.response;
-  const event = (bodyRes.body.event ?? "").trim();
+  const event = nonBlank(bodyRes.body.event) ?? "";
   if (!ALLOWED_EVENTS.has(event)) {
     return json({ ok: false, error: `Unknown event: ${event}` }, 400);
   }

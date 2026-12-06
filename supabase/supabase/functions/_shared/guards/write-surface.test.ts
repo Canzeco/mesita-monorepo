@@ -280,6 +280,7 @@ const ONE_WRITER: Record<string, string> = {
   place_activity: "_shared/social/activity-record.ts",
   place_events: "_shared/social/activity-record.ts",
   consumer_analytics_events: "consumer-event-track/index.ts",
+  admin_reset_history: "_shared/admin/reset-database.ts",
   place_shares: "consumer-place-share-track/index.ts",
   share_opens: "consumer-share-open-track/index.ts",
   place_enrichment_runs: "_shared/enrich/run-cost.ts",
