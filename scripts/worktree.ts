@@ -657,8 +657,11 @@ export async function seedFrom(env: Env, main: string, target: string): Promise<
   const r = await git(env, main, "ls-files", "-o", "-i", "--exclude-from=.worktreeinclude", "-z");
   if (r.code !== 0) return { copied: 0, missing: true };
   const files = r.stdout.split("\0").filter(Boolean);
+  // A tracked file belongs to git, not to the seed: copying over it dirties the workspace (UNCLEAN).
+  const tracked = new Set((await git(env, target, "ls-files", "-z")).stdout.split("\0").filter(Boolean));
   let copied = 0;
   for (const f of files) {
+    if (tracked.has(f)) continue;
     const src = join(main, f);
     const dst = join(target, f);
     try {
