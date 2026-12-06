@@ -45,8 +45,14 @@
 //
 // The caller repeats the second form until `storage_done`. Resuming is safe
 // by construction: the lister only ever returns objects that are still there,
-// so a continuation can't double-delete or skip. `storageOnly` never touches
+// so a continuation can't double-delete or skip. `storageOnly` never writes
 // the DB, so a stuck purge can also be drained later without re-wiping.
+//
+// But `storageOnly` purges EVERY stored file, so it runs only as the
+// continuation of a finished wipe (MESITA-5966): a read-only check first
+// refuses with 409 reset_refused while open live money, a live Stripe row, or
+// any row in a table that owns files or money (places, place_media_assets,
+// the money tables) is still there. A read error refuses too (500).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
