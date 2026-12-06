@@ -12,7 +12,6 @@ export default function Route() {
         onIntegrations: () => router.push("/me/integrations"),
         onRefunds: () => router.push("/me/refunds"),
         onContact: () => router.push("/me/contact"),
-        onFeedback: () => router.push("/me/feedback"),
       }}
     />
   );

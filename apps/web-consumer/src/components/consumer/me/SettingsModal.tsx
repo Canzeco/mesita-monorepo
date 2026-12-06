@@ -5,7 +5,6 @@ import {
   FileText,
   HandCoins,
   MessageSquare,
-  MessageSquareHeart,
   Plug,
   ScrollText,
 } from "lucide-react";
@@ -31,8 +30,8 @@ import { useT } from "@/i18n/useT";
 // Delete account went with them (Pato, MESITA-2589: "remove stupid fake
 // buttons from settings"), came back (MESITA-3049) and left again
 // (MESITA-3468: "remove the stupid delete account button"); Contact is the
-// way to ask, and Send feedback (MESITA-3029) the way to tell us about the
-// app itself. The one server write here is Sign out.
+// way to ask. Send feedback (MESITA-3029) left (MESITA-6254, Pato: "remove
+// feedback from all the app"). The one server write here is Sign out.
 // No privacy row here: the privacy choice (Private, Public, Public +
 // Instagram, MESITA-4850) is PrivacyLevels, on Me › Profile.
 //
@@ -43,7 +42,7 @@ import { useT } from "@/i18n/useT";
 //   INTEGRATIONS  Integrations (a door; Me's old Integrations cell)
 //   ACCOUNT       Phone (a fact) · Language (a choice, behind the
 //                 guest_language flag, MESITA-5734) · Refunds (a door)
-//   HELP          Contact · Send feedback
+//   HELP          Contact
 //   FAQs          short answers about credits, Instagram and adding a place,
 //                 each opening in place
 //   LEGAL         Terms of use · Privacy policy (an arrow out: they leave
@@ -152,14 +151,6 @@ export function SettingsModal() {
             href={href("meSettingsContact")}
             label="Contact"
             sub={t("me.settings.contactSub")}
-          />
-          <RowDivider />
-          <SettingsLinkRow
-            Icon={MessageSquareHeart}
-            tint="muted"
-            href={href("meSettingsFeedback")}
-            label="Send feedback"
-            sub={t("me.settings.feedbackSub")}
           />
         </>
       }

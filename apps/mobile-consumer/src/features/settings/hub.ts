@@ -12,13 +12,6 @@ import { entryKeyOf, type WalletRead } from "@/features/wallet";
 import { callEdge } from "@/lib/edge";
 import type { AppLanguage } from "@/lib/i18n/language";
 
-export const FEEDBACK_MAX = 1000;
-
-/** Words about the app itself. The server stores them. */
-export function sendFeedback(note: string): Promise<void> {
-  return callEdge("consumer-feedback-send", { note: note.trim() }, z.object({}), { mutation: true }).then(() => undefined);
-}
-
 /** Settings › Language (MESITA-5827): a catalog code, or null for Device
  *  language. The same value written again changes nothing. */
 export function saveLanguage(locale: AppLanguage | null): Promise<Profile> {

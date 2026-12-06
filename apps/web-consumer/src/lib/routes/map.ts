@@ -74,7 +74,6 @@ export const ROUTE_MAP = {
   placeReserve: row("/place/:id/reserve", "home", "page", "place", false),
   placeOffers: row("/place/:id/offers", "home", "page", "place", false),
   placeContact: row("/place/:id/contact", "home", "page", "place", false),
-  placeReport: row("/place/:id/report", "home", "page", "place", false),
   placeUpgrade: row("/place/:id/upgrade", "home", "page", "place", false),
   // One stored menu file; menuId is its index in products.menu.
   placeMenu: row("/place/:id/menu/:menuId", "home", "page", "place", false),
@@ -127,7 +126,6 @@ export const ROUTE_MAP = {
   meSettings: row("/me/settings", "me", "page", "me"),
   meSettingsContact: row("/me/settings/contact", "me", "page", "meSettings"),
   meSettingsRefunds: row("/me/settings/refunds", "me", "page", "meSettings"),
-  meSettingsFeedback: row("/me/settings/feedback", "me", "page", "meSettings"),
   meIntegrations: row("/me/settings/integrations", "me", "page", "meSettings"),
   // Payment methods, a Me cell: the saved card, Apple Pay, Google Pay.
   meMethods: row("/me/methods", "me", "page", "me", false),

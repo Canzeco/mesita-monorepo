@@ -14,7 +14,7 @@ import { MeWords } from "@/components/consumer/me/MeWords";
 //
 //   Account   Phone (a fact) · Refunds (a door). No Public profile row:
 //             every Mesita profile is public (Pato, MESITA-4690)
-//   Help      Contact · Send feedback                      60px rows
+//   Help      Contact                                      60px rows
 //   Legal     Terms · Privacy                              60px rows
 //   Sign out  one centred row, 52px (MESITA-3793)
 //
@@ -34,8 +34,6 @@ export default function SettingsLoading() {
       }
       help={
         <>
-          <SettingsRowSkeleton />
-          <RowDivider />
           <SettingsRowSkeleton />
         </>
       }

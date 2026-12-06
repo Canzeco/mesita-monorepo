@@ -74,7 +74,6 @@ const ACTION: ReadonlySet<string> = new Set([
   "consumer-voucher-buy",
   "consumer-loyalty-card-add",
   "consumer-location-save",
-  "consumer-place-report",
   "consumer-memo-ask",
   "consumer-gift-claim",
   "consumer-gift-send",

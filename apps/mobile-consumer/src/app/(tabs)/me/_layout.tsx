@@ -23,7 +23,6 @@ const TITLE: Record<string, string> = {
   share: "Share Mesita",
   settings: "Settings",
   contact: "Contact",
-  feedback: "Send feedback",
   refunds: "Refunds",
   integrations: "Integrations",
   calendar: "Calendar",

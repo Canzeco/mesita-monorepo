@@ -15,7 +15,6 @@ import ContactLoading from "./me/settings/contact/loading";
 import RefundsLoading from "./me/settings/refunds/loading";
 import PayLoading from "./wallet/(pay)/loading";
 import SavedLoading from "./me/saved/loading";
-import FeedbackLoading from "./me/settings/feedback/loading";
 import ReservationPageLoading from "./reservation/[id]/loading";
 import WalletPlaceLoading from "./wallet/place/[placeId]/loading";
 import WalletGiftLoading from "./wallet/gift/[token]/loading";
@@ -26,7 +25,6 @@ import WalletPlaceSendLoading from "./wallet/place/[placeId]/send/loading";
 import PlaceReserveLoading from "./place/[id]/reserve/loading";
 import PlaceOffersLoading from "./place/[id]/offers/loading";
 import PlaceContactLoading from "./place/[id]/contact/loading";
-import PlaceReportLoading from "./place/[id]/report/loading";
 import PlaceUpgradeLoading from "./place/[id]/upgrade/loading";
 import PlaceMenuLoading from "./place/[id]/menu/[menuId]/loading";
 import PayCodeLoading from "./wallet/pay/loading";
@@ -64,7 +62,6 @@ const FRAMES: Record<RouteId, () => ReactNode> = {
   placeReserve: () => <PlaceReserveLoading />,
   placeOffers: () => <PlaceOffersLoading />,
   placeContact: () => <PlaceContactLoading />,
-  placeReport: () => <PlaceReportLoading />,
   placeUpgrade: () => <PlaceUpgradeLoading />,
   placeMenu: () => <PlaceMenuLoading />,
   reservation: () => <ReservationPageLoading />,
@@ -100,7 +97,6 @@ const FRAMES: Record<RouteId, () => ReactNode> = {
   meSettings: () => <SettingsLoading />,
   meSettingsContact: () => <ContactLoading />,
   meSettingsRefunds: () => <RefundsLoading />,
-  meSettingsFeedback: () => <FeedbackLoading />,
   meIntegrations: () => <IntegrationsLoading />,
 };
 

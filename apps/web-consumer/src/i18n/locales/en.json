@@ -1066,7 +1066,6 @@
   },
   "place": {
     "claimSub": "Is this place yours? Manage it on Mesita",
-    "reportSub": "Something wrong with this place",
     "contact": {
       "whatsappSub": "Chat on WhatsApp",
       "instagramSub": "Send a direct message",
@@ -1078,31 +1077,6 @@
       "pricesDiffer": "Prices may differ at the place.",
       "previewFailed": "Couldn't preview this {{kind}}",
       "openInTab": "Open it in a new tab to view the full menu."
-    },
-    "report": {
-      "nothing": "Nothing to report for this place yet.",
-      "why": "Why are you reporting this place?",
-      "thanks": "Thanks for letting us know",
-      "tooMany": "You've sent a lot of reports. Try again later.",
-      "failed": "Couldn't send your report. Try again.",
-      "reason": {
-        "closed": "Permanently closed",
-        "wrong_info": "Wrong information",
-        "wrong_links": "Wrong or broken link",
-        "wrong_location": "Wrong location",
-        "inappropriate_photos": "Inappropriate photos",
-        "duplicate": "Duplicate place",
-        "other": "Something else"
-      },
-      "prompt": {
-        "closed": "Anything to add? (optional)",
-        "wrong_info": "What's wrong? (optional)",
-        "wrong_links": "Which link? Instagram, Facebook, website, menu…",
-        "wrong_location": "Anything to add? (optional)",
-        "inappropriate_photos": "Anything to add? (optional)",
-        "duplicate": "Anything to add? (optional)",
-        "other": "Tell us what's wrong"
-      }
     },
     "maps": {
       "title": "Open Google Maps?",
@@ -1208,17 +1182,10 @@
     "settings": {
       "integrationsSub": "Calendar",
       "refundsSub": "Money returned to you",
-      "contactSub": "Talk to a person",
-      "feedbackSub": "Tell us what to fix"
+      "contactSub": "Talk to a person"
     },
     "contact": {
       "helpSub": "Report a problem or ask a question"
-    },
-    "feedback": {
-      "thanks": "Thanks for your feedback",
-      "tooMuch": "You've sent a lot of feedback. Try again later.",
-      "failed": "Couldn't send your feedback. Try again.",
-      "placeholder": "Tell us about the app"
     },
     "integrations": {
       "calendarSub": "Google, Apple or Outlook",

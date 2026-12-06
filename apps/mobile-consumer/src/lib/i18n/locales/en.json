@@ -708,7 +708,6 @@
     "settings": {
       "signOutAsk": "Sign out?",
       "contactSub": "Talk to a person",
-      "feedbackSub": "Tell us what to fix",
       "integrationsSub": "Calendar",
       "refundsSub": "Money returned to you"
     },
@@ -722,12 +721,6 @@
     },
     "contact": {
       "helpSub": "Report a problem or ask a question"
-    },
-    "feedback": {
-      "failed": "Couldn't send your feedback. Try again.",
-      "placeholder": "Tell us about the app",
-      "thanks": "Thanks for your feedback",
-      "tooMuch": "You've sent a lot of feedback. Try again later."
     },
     "integrations": {
       "calendarSub": "Google, Apple or Outlook",
@@ -1005,30 +998,8 @@
       "none": "No contact details yet."
     },
     "report": {
-      "failed": "Couldn't send your report. Try again.",
-      "prompt": {
-        "closed": "Anything to add? (optional)",
-        "duplicate": "Anything to add? (optional)",
-        "inappropriate_photos": "Anything to add? (optional)",
-        "other": "Tell us what's wrong",
-        "wrong_info": "What's wrong? (optional)",
-        "wrong_links": "Which link? Instagram, Facebook, website, menu…",
-        "wrong_location": "Anything to add? (optional)"
-      },
-      "reason": {
-        "closed": "Permanently closed",
-        "duplicate": "Duplicate place",
-        "inappropriate_photos": "Inappropriate photos",
-        "other": "Something else",
-        "wrong_info": "Wrong information",
-        "wrong_links": "Wrong or broken link",
-        "wrong_location": "Wrong location"
-      },
-      "thanks": "Thanks for letting us know",
-      "tooMany": "You've sent a lot of reports. Try again later.",
-      "why": "Why are you reporting this place?"
+      "thanks": "Thanks for letting us know"
     },
-    "reportSub": "Something wrong with this place",
     "hours": {
       "open": "Open",
       "closed": "Closed",

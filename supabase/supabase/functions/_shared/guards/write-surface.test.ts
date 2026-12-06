@@ -293,8 +293,9 @@ const ONE_WRITER: Record<string, string> = {
   social_blocks: "consumer-person-block/index.ts",
   consumer_instagram_claims: "_shared/social/instagram-claim-actions.ts",
   social_reports: "consumer-person-report/index.ts",
-  place_reports: "consumer-place-report/index.ts",
-  app_feedback: "consumer-feedback-send/index.ts",
+  // MESITA-6254: the guest feedback features left; only a closed account's rows are deleted here until the tables go.
+  place_reports: "_shared/consumers/delete-history-free.ts",
+  app_feedback: "_shared/consumers/delete-history-free.ts",
   place_activity: "_shared/social/activity-record.ts",
   place_events: "_shared/social/activity-record.ts",
   consumer_analytics_events: "consumer-event-track/index.ts",

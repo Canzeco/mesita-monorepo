@@ -105,30 +105,6 @@ export async function getPlaceDetail(id: string, signal?: AbortSignal): Promise<
   }
 }
 
-/** The reasons the web sheet offers, in its order. The keys are the server's;
- *  label and prompt are catalog keys (MESITA-5833). */
-export const REPORT_REASONS = [
-  { key: "closed", label: "place.report.reason.closed", prompt: "place.report.prompt.closed" },
-  { key: "wrong_info", label: "place.report.reason.wrong_info", prompt: "place.report.prompt.wrong_info" },
-  { key: "wrong_links", label: "place.report.reason.wrong_links", prompt: "place.report.prompt.wrong_links" },
-  { key: "wrong_location", label: "place.report.reason.wrong_location", prompt: "place.report.prompt.wrong_location" },
-  { key: "inappropriate_photos", label: "place.report.reason.inappropriate_photos", prompt: "place.report.prompt.inappropriate_photos" },
-  { key: "duplicate", label: "place.report.reason.duplicate", prompt: "place.report.prompt.duplicate" },
-  { key: "other", label: "place.report.reason.other", prompt: "place.report.prompt.other" },
-] as const;
-
-export type ReportReason = (typeof REPORT_REASONS)[number]["key"];
-
-export async function reportPlace(placeId: string, reason: ReportReason, note: string): Promise<void> {
-  const trimmed = note.trim();
-  await callEdge(
-    "consumer-place-report",
-    { place_id: placeId, reason, ...(trimmed ? { note: trimmed } : {}) },
-    z.object({}),
-    { mutation: true },
-  );
-}
-
 const suggestionSchema = z.object({
   placeId: z.string(),
   mainText: z.string(),

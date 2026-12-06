@@ -713,7 +713,6 @@
     "settings": {
       "signOutAsk": "¿Cerrar sesión?",
       "contactSub": "Habla con una persona",
-      "feedbackSub": "Dinos qué arreglar",
       "integrationsSub": "Calendario",
       "refundsSub": "Dinero que te devolvieron"
     },
@@ -727,12 +726,6 @@
     },
     "contact": {
       "helpSub": "Reporta un problema o haz una pregunta"
-    },
-    "feedback": {
-      "failed": "No pudimos enviar tus comentarios. Inténtalo de nuevo.",
-      "placeholder": "Cuéntanos sobre la app",
-      "thanks": "Gracias por tus comentarios",
-      "tooMuch": "Ya enviaste muchos comentarios. Inténtalo más tarde."
     },
     "integrations": {
       "calendarSub": "Google, Apple u Outlook",
@@ -1012,30 +1005,8 @@
       "none": "Aún no hay datos de contacto."
     },
     "report": {
-      "failed": "No se pudo enviar tu reporte. Inténtalo de nuevo.",
-      "prompt": {
-        "closed": "¿Algo que agregar? (opcional)",
-        "duplicate": "¿Algo que agregar? (opcional)",
-        "inappropriate_photos": "¿Algo que agregar? (opcional)",
-        "other": "Cuéntanos qué está mal",
-        "wrong_info": "¿Qué está mal? (opcional)",
-        "wrong_links": "¿Cuál enlace? Instagram, Facebook, sitio web, menú…",
-        "wrong_location": "¿Algo que agregar? (opcional)"
-      },
-      "reason": {
-        "closed": "Cerró definitivamente",
-        "duplicate": "Lugar duplicado",
-        "inappropriate_photos": "Fotos inapropiadas",
-        "other": "Otra cosa",
-        "wrong_info": "Información incorrecta",
-        "wrong_links": "Enlace incorrecto o roto",
-        "wrong_location": "Ubicación incorrecta"
-      },
-      "thanks": "Gracias por avisarnos",
-      "tooMany": "Enviaste muchos reportes. Inténtalo más tarde.",
-      "why": "¿Por qué reportas este lugar?"
+      "thanks": "Gracias por avisarnos"
     },
-    "reportSub": "Algo está mal con este lugar",
     "hours": {
       "open": "Abierto",
       "closed": "Cerrado",

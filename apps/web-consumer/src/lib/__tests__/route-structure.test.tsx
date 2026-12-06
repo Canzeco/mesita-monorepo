@@ -769,7 +769,6 @@ describe("the route map", () => {
     expect(routeFor("/place/google/g1")).toBe("placeGoogle");
     expect(routeFor("/place/p1/reserve")).toBe("placeReserve");
     expect(routeFor("/place/p1/contact")).toBe("placeContact");
-    expect(routeFor("/place/p1/report")).toBe("placeReport");
     expect(routeFor("/place/p1/upgrade")).toBe("placeUpgrade");
     expect(routeFor("/place/p1/menu/0")).toBe("placeMenu");
     expect(routeFor("/wallet/bill/t1")).toBe("payBill");

@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { useT } from "@/lib/i18n/useT";
-import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { ScrollView, StyleSheet } from "react-native";
 
@@ -82,7 +81,6 @@ type ContactRow = {
 /** WhatsApp, Call, Instagram, Website, then Report. */
 export function PlaceContact({ id }: { id: string }) {
   const t = useT();
-  const router = useRouter();
   const query = useQuery({ queryKey: ["place-detail", id], queryFn: ({ signal }) => getPlaceDetail(id, signal) });
   const copy = useErrorCopy(query.error);
   if (query.isPending) return <Skeleton style={styles.fill} />;
@@ -115,9 +113,6 @@ export function PlaceContact({ id }: { id: string }) {
       ) : (
         <Text role="body" tone="muted">{t("place.contact.none")}</Text>
       )}
-      <SettingsGroup>
-        <SettingsRow icon="message" label="Report" sub={t("place.reportSub")} onPress={() => router.push({ pathname: "/place/[id]/report", params: { id } })} />
-      </SettingsGroup>
     </ScrollView>
   );
 }

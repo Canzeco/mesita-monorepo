@@ -20,7 +20,6 @@ export type SettingsNav = {
   onIntegrations: () => void;
   onRefunds: () => void;
   onContact: () => void;
-  onFeedback: () => void;
 };
 
 /** The web Settings page: Integrations, Account, Help, FAQs, Legal, then Sign out. */
@@ -45,7 +44,6 @@ export function SettingsScreen({ nav }: { nav: SettingsNav }) {
       </SettingsGroup>
       <SettingsGroup title="Help">
         <SettingsRow icon="message" label="Contact" sub={t("me.settings.contactSub")} onPress={nav.onContact} />
-        <SettingsRow icon="message" label="Send feedback" sub={t("me.settings.feedbackSub")} onPress={nav.onFeedback} />
       </SettingsGroup>
       {/* FAQs (MESITA-5302): the web's questions; a tap opens the answer. */}
       <SettingsGroup title="FAQs">
