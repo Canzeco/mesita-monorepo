@@ -152,7 +152,7 @@
     "proof": {
       "notYours": "This payment isn't on your account",
       "stillConfirming": "Still confirming",
-      "stripeSlow": "We'll show the proof as soon as Stripe answers.",
+      "placeSlow": "We'll show the proof as soon as the place confirms your payment.",
       "failed": "Payment didn't go through",
       "review": "We're checking this payment.",
       "showStaff": "Show this to the staff",
@@ -172,7 +172,9 @@
       "review": "Bill to review",
       "atPlace": "Pay at the place",
       "yourBill": "Your bill",
-      "waitingWaiter": "Waiting for the waiter"
+      "waitingWaiter": "Waiting for the waiter",
+      "payAmount": "Pay {{amount}}",
+      "confirming": "Confirming…"
     },
     "pick": {
       "searchDown": "Search is unavailable right now.",

@@ -6,8 +6,9 @@ import { ChevronRight, ReceiptText } from "lucide-react";
 import { money } from "@/lib/api/wallet";
 import { barShowsOn, isAtRoute } from "@/lib/routes/map";
 import { href as hrefTo } from "@/lib/routes/href";
+import { pendingTicketLine } from "@/lib/api/pay-bill";
 import { useOpenBill } from "./use-open-bill";
-import { useT } from "@/i18n/useT";
+import { useLocale } from "@/i18n/useT";
 
 // THE TICKET IN PROGRESS, ON EVERY TAB (MESITA-3906, Pato: "what happens if
 // the app closes ... if i open app in my profile"): while the guest has a
@@ -20,21 +21,21 @@ import { useT } from "@/i18n/useT";
 // Pato: "if I am in the pay page, then actually show the payment ticket
 // not in the header but in the center").
 //
-// A bill the waiter sent: to review, then to pay at the place (MESITA-4823).
+// What it waits for is pendingTicketLine's, the Wallet's Pending Tickets
+// line (MESITA-6053): review, pay, the waiter, or confirming.
 
 export function PendingTicketBanner() {
-  const t = useT();
+  const locale = useLocale();
   const pathname = usePathname() ?? "/";
   // /pay draws it in the page (OpenBillPanel); the bill's screens are it.
   const onPay = isAtRoute(pathname, hrefTo("pay"));
   // MESITA-4823: one open bill, read when the app opens, each time the guest
   // leaves Pay, and when the app comes back to the front.
-  const bill = useOpenBill(!onPay);
+  const { bill } = useOpenBill(!onPay);
   if (onPay || !barShowsOn(pathname) || !bill) return null;
   const href = hrefTo("payCode");
   const name = bill.place.name;
-  const what =
-    bill.state === "sent" ? t("pay.pending.review") : bill.quote ? `Pay ${money(bill.quote.outside_cents, bill.currency)}` : t("pay.pending.waitingWaiter");
+  const what = pendingTicketLine(bill.state, locale, bill.quote ? money(bill.quote.outside_cents, bill.currency) : undefined);
 
   return (
     <Link

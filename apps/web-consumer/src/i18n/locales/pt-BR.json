@@ -152,7 +152,7 @@
     "proof": {
       "notYours": "Este pagamento não está na sua conta",
       "stillConfirming": "Ainda confirmando",
-      "stripeSlow": "Vamos mostrar o comprovante assim que a Stripe responder.",
+      "placeSlow": "Vamos mostrar o comprovante assim que o lugar confirmar seu pagamento.",
       "failed": "O pagamento não foi concluído",
       "review": "Estamos verificando este pagamento.",
       "showStaff": "Mostre isto à equipe",
@@ -172,7 +172,9 @@
       "review": "Conta para revisar",
       "atPlace": "Pague no lugar",
       "yourBill": "Sua conta",
-      "waitingWaiter": "Aguardando o garçom"
+      "waitingWaiter": "Aguardando o garçom",
+      "payAmount": "Pay {{amount}}",
+      "confirming": "Confirmando…"
     },
     "pick": {
       "searchDown": "A busca não está disponível agora.",

@@ -128,6 +128,19 @@ export function billNeedsGuest(b: GuestBill | null): b is GuestBill {
   return !!b && (b.state === "sent" || b.state === "declined" || b.state === "accepted" || b.state === "confirming");
 }
 
+/** WHAT A PENDING TICKET WAITS FOR, ONE LINE (MESITA-6053): the Wallet's
+ *  Pending Tickets row and the banner on every other tab say the same. Sent:
+ *  review it. Accepted: pay at the place, or "Pay MX$120" where the line
+ *  carries the amount (`amount`, the quote's outside_cents already written).
+ *  Declined: the waiter fixes it. Confirming: the payment is going through.
+ *  Never "pay" on a ticket the guest cannot pay. `lng`: the screen's language. */
+export function pendingTicketLine(state: BillState, lng?: string, amount?: string): string {
+  if (state === "sent") return say("pay.pending.review", undefined, lng);
+  if (state === "accepted") return amount ? say("pay.pending.payAmount", { amount }, lng) : say("pay.pending.atPlace", undefined, lng);
+  if (state === "confirming") return say("pay.pending.confirming", undefined, lng);
+  return say("pay.pending.waitingWaiter", undefined, lng);
+}
+
 // THE TEN-MINUTE TICKET (MESITA-5236). The server's clock decides; these only
 // say it. Pure.
 
