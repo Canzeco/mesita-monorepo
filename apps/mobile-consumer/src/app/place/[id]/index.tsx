@@ -5,6 +5,8 @@ import { useGate, useMemberPush, useRequireAccount } from "@/features/auth";
 import { useActiveLocation, useSaved, useToggleSaved, type CatalogPlace } from "@/features/discovery";
 import { PlaceScreen } from "@/features/place/screens/place-screen";
 
+export { RouteError as ErrorBoundary } from "@/features/auth";
+
 const stub = (id: string): CatalogPlace => ({
   id, slug: null, name: "", category: null, photo: null, priceLevel: null, rating: null, reviews: null,
   hours: null, timezone: null, zone: null, distanceKm: null, isPremier: false, isAd: false, lat: null, lng: null,

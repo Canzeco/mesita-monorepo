@@ -16,3 +16,6 @@ export default function Layout() {
     </Stack>
   );
 }
+
+const RouteError = () => null;
+export { RouteError as ErrorBoundary };

@@ -8,6 +8,8 @@ import { CONSUMER_TABS, type ConsumerTabId } from "@/generated/route-map";
 import { useT } from "@/lib/i18n/useT";
 import { report } from "@/lib/report";
 
+export { RouteError as ErrorBoundary } from "@/features/auth";
+
 // THE DRAWN BAR (Pato, 2026-11-28, MESITA-5102): JavaScript tabs with
 // Mesita's own bar, not the system's glass one. CONSUMER_TABS (generated,
 // sync-brand-mobile.ts, MESITA-5109, from routes/map.ts's

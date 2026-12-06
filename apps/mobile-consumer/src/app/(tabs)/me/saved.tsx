@@ -2,6 +2,8 @@ import { useRouter } from "expo-router";
 
 import { SavedScreen } from "@/features/discovery/screens/saved-screen";
 
+export { RouteError as ErrorBoundary } from "@/features/auth";
+
 export default function Route() {
   const router = useRouter();
   return (
