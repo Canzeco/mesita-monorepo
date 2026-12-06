@@ -150,7 +150,7 @@ export function PayPage({
             scrolls inside. */}
         <section className={cn(SECTION_CARD, "mb-2 flex min-h-0 flex-1 flex-col")} aria-labelledby="pay-credits" data-pay-credits>
           <h2 id="pay-credits" className={cn(SECTION_TITLE, "shrink-0")}>
-            Credits
+            Loyalty Cards
           </h2>
           <KeptScroll className="scrollbar-thin-dark min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <WalletSection onReady={onWalletReady} state={walletState} />

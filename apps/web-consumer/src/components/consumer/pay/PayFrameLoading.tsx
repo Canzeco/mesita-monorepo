@@ -27,7 +27,7 @@ export function PayFrameLoading({ body = "list" }: { body?: "list" | "bill" | "p
         <PayMethodCardLoading />
         <div className={cn(SECTION_CARD, "mb-2 flex min-h-0 flex-1 flex-col")}>
           <p className={cn(SECTION_TITLE, "shrink-0")} aria-hidden>
-            Credits
+            Loyalty Cards
           </p>
           <div className="flex flex-col gap-2 p-2">
             <Skeleton className="h-14 w-full rounded-xl" aria-hidden />

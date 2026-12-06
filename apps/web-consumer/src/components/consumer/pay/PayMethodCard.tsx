@@ -36,20 +36,26 @@ export function PayMethodCard({ wallet, failed }: { wallet: Wallet | null; faile
   return (
     <section className={cn(SECTION_CARD, "shrink-0")} aria-labelledby="pay-method" data-pay-method>
       <h2 id="pay-method" className={SECTION_TITLE}>
-        Payment method
+        Payment Method
       </h2>
-      {loading ? (
-        <div className={PAY_ROW} aria-hidden>
-          <Skeleton className="h-8 w-[3.2rem] rounded-md" />
-          <Skeleton className="h-4 w-32 rounded" />
-        </div>
-      ) : (
-        <PushLink href={href("meMethods")} className={cn(PAY_ROW, "hover:bg-muted transition")} data-pay-method-row={way?.kind ?? "add"}>
-          {face.chip}
-          <span className={cn(PAY_ROW_TEXT, "min-w-0 flex-1 truncate")}>{face.title}</span>
-          <ChevronRight className="text-muted-foreground h-5 w-5 shrink-0" strokeWidth={2} aria-hidden />
-        </PushLink>
-      )}
+      {/* A SUB-BOX, LIKE CREDITS' ROWS (Pato, 2026-12-06, MESITA-6263: "i
+          don't like that payment method is not in a sub box but credits
+          is"): the row is a bordered rounded box 8px inside the card, the
+          shape of Add Loyalty Card (WalletSection). */}
+      <div className="p-2">
+        {loading ? (
+          <div className={cn(PAY_ROW, METHOD_BOX)} aria-hidden>
+            <Skeleton className="h-8 w-[3.2rem] rounded-md" />
+            <Skeleton className="h-4 w-32 rounded" />
+          </div>
+        ) : (
+          <PushLink href={href("meMethods")} className={cn(PAY_ROW, METHOD_BOX, "hover:bg-muted transition")} data-pay-method-row={way?.kind ?? "add"}>
+            {face.chip}
+            <span className={cn(PAY_ROW_TEXT, "min-w-0 flex-1 truncate")}>{face.title}</span>
+            <ChevronRight className="text-muted-foreground h-5 w-5 shrink-0" strokeWidth={2} aria-hidden />
+          </PushLink>
+        )}
+      </div>
     </section>
   );
 }
@@ -58,11 +64,16 @@ export function PayMethodCard({ wallet, failed }: { wallet: Wallet | null; faile
 export function PayMethodCardLoading() {
   return (
     <div className={cn(SECTION_CARD, "shrink-0")} aria-hidden>
-      <p className={SECTION_TITLE}>Payment method</p>
-      <div className={PAY_ROW}>
-        <Skeleton className="h-8 w-[3.2rem] rounded-md" />
-        <Skeleton className="h-4 w-32 rounded" />
+      <p className={SECTION_TITLE}>Payment Method</p>
+      <div className="p-2">
+        <div className={cn(PAY_ROW, METHOD_BOX)}>
+          <Skeleton className="h-8 w-[3.2rem] rounded-md" />
+          <Skeleton className="h-4 w-32 rounded" />
+        </div>
       </div>
     </div>
   );
 }
+
+/** The row's own box: Add Loyalty Card's border and corners (MESITA-6263). */
+const METHOD_BOX = "bg-card border-border rounded-xl border";
