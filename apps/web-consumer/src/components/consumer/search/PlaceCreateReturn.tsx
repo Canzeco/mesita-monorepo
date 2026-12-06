@@ -7,7 +7,8 @@
 // the status says (lib/place-create.ts › placeCreateReturnView): created
 // opens the place; refunded says the money is on its way back; still going
 // after 30 s says it'll be on Mesita in a few minutes (the cron finishes
-// it). A cancel asks once with `cancel`, then says nothing was charged —
+// it). A read that throws keeps asking the same way (a dropped connection
+// after paying is not a failed payment); only a 4xx says it failed. A cancel asks once with `cancel`, then says nothing was charged —
 // unless Stripe had already taken the payment, which then carries on.
 
 import { useEffect, useState } from "react";
@@ -20,6 +21,7 @@ import { apiGetPlaceCreate } from "@/lib/api/place-create";
 import { href } from "@/lib/routes/href";
 import { goBack, navigateTo } from "@/lib/navigate";
 import {
+  placeCreateReadFailureView,
   placeCreateReturnView,
   RETURN_POLL_MS,
   type ReturnView,
@@ -49,11 +51,15 @@ export function PlaceCreateReturn({
     let live = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const startedAt = Date.now();
-    const ask = async (first: boolean) => {
+    // The cancel rides every ask until one read lands, so a dropped first
+    // read does not lose it.
+    let cancelSent = false;
+    const ask = async () => {
       try {
         const payment = await apiGetPlaceCreate(supabase, rowId, {
-          cancel: cancelled && first,
+          cancel: cancelled && !cancelSent,
         });
+        cancelSent = true;
         if (!live) return;
         const view = placeCreateReturnView(payment, {
           elapsedMs: Date.now() - startedAt,
@@ -66,16 +72,24 @@ export function PlaceCreateReturn({
           return;
         }
         setShown(view);
-        if (view.kind === "poll") timer = setTimeout(() => void ask(false), RETURN_POLL_MS);
+        if (view.kind === "poll") timer = setTimeout(() => void ask(), RETURN_POLL_MS);
       } catch (err) {
-        if (live)
+        if (!live) return;
+        // One failed read after paying is not a failed payment.
+        const next = placeCreateReadFailureView(err, Date.now() - startedAt);
+        if (next === "retry") {
+          timer = setTimeout(() => void ask(), RETURN_POLL_MS);
+        } else if (next === "failed") {
           setShown({
             kind: "failed",
             line: errMsg(err, i18n.t("search.return.notFound")),
           });
+        } else {
+          setShown(next);
+        }
       }
     };
-    void ask(true);
+    void ask();
     return () => {
       live = false;
       if (timer) clearTimeout(timer);

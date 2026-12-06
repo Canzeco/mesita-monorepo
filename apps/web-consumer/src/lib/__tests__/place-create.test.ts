@@ -22,6 +22,7 @@ import {
   placeCreateOptionRow,
   placeCreatePrice,
   placeCreateReturnUrl,
+  placeCreateReadFailureView,
   placeCreateReturnView,
   pricingForPaidCard,
   RETURN_POLL_FOR_MS,
@@ -423,5 +424,21 @@ describe("the card after a late 402, and in Spanish", () => {
       });
     }
     expect(placeCreateCardWords("pt-BR").tryAgain).toBe("Tentar de novo");
+  });
+});
+
+describe("a failed status read after paying (MESITA-6070)", () => {
+  const ef = (status: number | null) => new EFError("x", { fn: "f", status });
+  it("keeps asking on a network or 5xx failure until 30 s, then says a few minutes", () => {
+    for (const e of [new TypeError("Failed to fetch"), ef(null), ef(503)]) {
+      expect(placeCreateReadFailureView(e, 2_000)).toBe("retry");
+      expect(placeCreateReadFailureView(e, RETURN_POLL_FOR_MS)).toMatchObject({
+        kind: "done",
+        line: expect.stringContaining("a few minutes"),
+      });
+    }
+  });
+  it("fails only on a 4xx", () => {
+    expect(placeCreateReadFailureView(ef(404), 0)).toBe("failed");
   });
 });

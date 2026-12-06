@@ -4,30 +4,30 @@ import { Sparkles } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-// ONE ROW FOR BOTH PLACE LISTS (Pato, MESITA-2931: "this top bar and the
-// other shit must look really similar in the sense that you can add a place
-// super easily"). The Search bar's results and the Add a place sheet draw
-// the same row: a mark, the name over its address, and one button on the
-// right — "Generate" (ink, sparkles: Pato, MESITA-2935, "use word generate,
-// it feels more AI, and use AI icon") for a place Google holds alone, "Open"
-// (muted) for one Mesita holds. A Location has no button: it is an area,
-// not a place.
+// A SEARCH RESULT'S ROW (Pato, MESITA-2931: "this top bar and the other
+// shit must look really similar in the sense that you can add a place
+// super easily"). SearchResultsPanel's one caller draws every result with it:
+// a mark, the name over its address, and one button on the right — "Add"
+// (ink, sparkles; "Add · US$1" when adding costs one) for a place Google
+// holds alone, "Open" (muted) for one Mesita holds. A Location has no
+// button: it is an area, not a place. (The Pay page's PlaceActionRow, in
+// pay/, is another component.)
 //
 // The button is small (Pato, 2026-11-22, MESITA-4681: "generate button
 // maybe smaller, Open button too"): the name leads the row.
 //
-// The body and the button are siblings, never nested: in the bar the body
-// anchors the map (MESITA-1405) and the button opens or creates.
+// The body and the button are siblings, never nested: the body anchors the
+// map (MESITA-1405) and the button opens or creates.
 
 export type PlaceRowAction = {
   onMesita: boolean;
   onClick: () => void;
   /** A new place's price, when adding costs one (MESITA-5180): the button
-   *  reads "Add · US$1" instead of Generate. */
+   *  reads "Add · US$1" instead of "Add". */
   price?: string | null;
 };
 
-export function PlaceActionRow({
+export function SearchResultRow({
   mark,
   title,
   subtitle,
@@ -35,16 +35,19 @@ export function PlaceActionRow({
   rowLabel,
   action,
   className,
+  pending = false,
 }: {
   mark: React.ReactNode;
   title: string;
   subtitle?: string | null;
-  /** The bar's anchor tap. Without it the body is plain text (the sheet). */
+  /** The anchor tap. Without it the body is plain text (no tap). */
   onRowClick?: () => void;
   /** Spoken name of the body button. */
   rowLabel?: string;
   action?: PlaceRowAction | null;
   className?: string;
+  /** The tap is resolving: the body reads busy and ignores taps. */
+  pending?: boolean;
 }) {
   const body = (
     <>
@@ -70,8 +73,13 @@ export function PlaceActionRow({
         <button
           type="button"
           onClick={onRowClick}
+          disabled={pending}
+          aria-busy={pending}
           aria-label={rowLabel}
-          className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left transition active:opacity-70"
+          className={cn(
+            "flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left transition active:opacity-70",
+            pending && "opacity-60",
+          )}
         >
           {body}
         </button>

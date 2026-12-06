@@ -102,9 +102,7 @@ import { EFError } from "@/lib/api/_invoke";
 import { enrichPlaceOverview } from "@/lib/adapters/enrich-overview";
 import { useMapFilters } from "@/lib/use-map-filters";
 import { FILTERABLE_PLACE_FAMILIES } from "@/lib/place-families";
-import { readSavedPlacePreviews, useSavedPlaces } from "@/lib/saved-places";
 import { useActiveLocation } from "@/lib/active-location";
-import { savedPlaceList } from "@/components/consumer/home/CatalogRails";
 import {
   buildSearchMapPins,
   catalogPlaceOnMesita,
@@ -140,7 +138,6 @@ import {
   railPageWidth,
   RAIL_PAGE_SIZE,
   SearchRailOverlay,
-  type LoadCoords,
 } from "./search-catalog-overlays";
 import { useGenerateModal } from "./GeneratePlaceDialog";
 import { SearchLocateButton } from "./SearchLocateButton";
@@ -243,9 +240,6 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
   const railRefs = useRef(new Map<string, HTMLElement | null>());
   const railScrollRef = useRef<HTMLDivElement | null>(null);
 
-  // The opening screen owns get-or-create now (MESITA-2311), so these stay
-  // empty: no Search row is mid-add, and a re-tap goes back through it.
-  const [addedProfiles] = useState<Record<string, string>>({});
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // Overlay pin first-tap stash so a later tap can still open (the profile,
   // through get-or-create for a Google-only row) after the suggest list is
@@ -261,8 +255,6 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
   // (MESITA-2499). The server is the one selector and ranks best first —
   // this component never recuts the catalog.
   const filters = useMapFilters();
-  const special = filters.special;
-  const { savedIds } = useSavedPlaces();
   // The chosen location wins over the device fix (MESITA-4589's gate).
   const chosen = useActiveLocation();
   const location = userLocation;
@@ -290,6 +282,11 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
   // coordinates, catalog reload there, chosen Place as card ONE. Cleared
   // when a reload lands away from the anchored place — the guest moved on.
   const [anchor, setAnchor] = useState<AnchorPick | null>(null);
+  // The Location pick on its way (MESITA-6070): a counter stamps each bar
+  // pick so a slow answer for an older pick is dropped, and the row shows
+  // busy meanwhile.
+  const locationPickRef = useRef(0);
+  const [pendingLocationId, setPendingLocationId] = useState<string | null>(null);
 
   // Distances follow the camera the catalog was fetched for, so a pan
   // ranks and labels the same nearby set. GPS still recenters the map.
@@ -326,28 +323,15 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
     const anchorRow = pick
       ? withDistances([enrichPlaceOverview(pick)], distanceCenter)[0]
       : null;
-    // SAVED AND NEARBY, AS ON HOME (Pato, 2026-11-21, MESITA-4592). Saved:
-    // the guest's saved places are the pins and the cards, wherever they
-    // are. NEARBY IS POPULAR AT THE GUEST'S POINT (Pato, 2026-11-24,
-    // MESITA-4847: "nearby does the same as popular. the only difference is
-    // that nearby redirects you to the point you are"): the same places in
-    // the same order; nearest first before.
-    if (special === "saved") {
-      return withDistances(
-        savedPlaceList(savedIds, readSavedPlacePreviews<Place>()).filter(catalogPlaceOnMesita),
-        distanceCenter,
-      );
-    }
     return prependAnchorPlace(nearby, anchorRow);
-  }, [nearby, anchor, createdPlaces, distanceCenter, special, savedIds]);
+  }, [nearby, anchor, createdPlaces, distanceCenter]);
   // A dot never doubles a pin: the bar's anchored pick can be one of the
   // dots, and then it is card ONE and a pin (MESITA-3980).
   const mapDots = useMemo(() => {
-    // Saved draws its own places only.
-    if (special === "saved" || dots.length === 0) return special === "saved" ? [] : dots;
+    if (dots.length === 0) return dots;
     const pinned = new Set(catalog.map((p) => p.id));
     return dots.filter((d) => !pinned.has(d.id));
-  }, [dots, catalog, special]);
+  }, [dots, catalog]);
   // TYPED SEARCH LIVES HERE, on the map. A found place needs somewhere to
   // land, and on a bare list it lands nowhere.
   //
@@ -384,6 +368,14 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
   // Search biases to the CAMERA, not the device: on a map you have panned to
   // another neighbourhood, results near your house are the wrong answer.
   const searchOrigin = cameraCenter ?? location ?? MONTERREY_CENTER;
+  // The suggest effect reads the origin through this ref: a catalog reload
+  // moves cameraCenter, and keying the effect on it sent another billed
+  // Google search for the same text (MESITA-6070). Declared before the
+  // effect, so it is current when the effect runs.
+  const searchOriginRef = useRef(searchOrigin);
+  useEffect(() => {
+    searchOriginRef.current = searchOrigin;
+  }, [searchOrigin]);
 
   // Derived search state stays in the handler, not an effect — the
   // set-state-in-effect lint rule bars resetting it there, and flagging
@@ -422,7 +414,7 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
           supabase,
           trimmedQuery,
           token,
-          searchOrigin,
+          searchOriginRef.current,
           "deep",
         );
         if (idleSec !== null) idleMsRef.current = Math.round(idleSec * 1000);
@@ -448,7 +440,7 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
       cancelled = true;
       window.clearTimeout(search);
     };
-  }, [supabase, trimmedQuery, searchOrigin, searchNonce]);
+  }, [supabase, trimmedQuery, searchNonce]);
 
   // The second pin source. null hands the map back its catalog pins, so the
   // basemap is never blank while you type — results ADD to what is there.
@@ -493,11 +485,8 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
     lastBoxRef.current = box;
   }, []);
 
-  // MESITA-2497/2498 debug readout: the blue dot read through a ref, so a
-  // GPS fix never changes `loadAt` (its identity change refetches the
-  // catalog).
-  // The readout is hidden (MESITA-2670); the load still records what it sent.
-  const [, setLoadCoords] = useState<LoadCoords | null>(null);
+  // The blue dot read through a ref, so a GPS fix never changes `loadAt`
+  // (its identity change refetches the catalog).
   const locationRef = useRef(location);
   useEffect(() => {
     locationRef.current = location;
@@ -531,12 +520,6 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
         setCameraCenter(nextCenter);
         setPlaces(result.places);
         setDots(result.dots);
-        setLoadCoords({
-          cross: lastBoxRef.current ? viewportSight(lastBoxRef.current) : null,
-          you: locationRef.current,
-          sent: nextCenter,
-          radiusKm: result.radiusKm ?? null,
-        });
         // A reload centered away from the anchored place ends the anchor —
         // the guest moved on. The pick's own forced load (and a filter
         // refetch at the same spot) lands ON the place, so it survives. A
@@ -721,11 +704,6 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
   const openMesitaProfileFromPrediction = useCallback(
     (prediction: PlacePrediction) => {
       resetSearchSession();
-      const fromAdd = addedProfiles[prediction.placeId];
-      if (fromAdd) {
-        openPlaceHref(placeHref(fromAdd));
-        return;
-      }
       const direct = prediction.mesitaSlug ?? prediction.mesitaId;
       if (direct) {
         openPlaceHref(placeHref(direct));
@@ -738,7 +716,7 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
       }
       toast(i18n.t(NOT_IN_SNAPSHOT));
     },
-    [addedProfiles, catalog, openPlaceHref, resetSearchSession],
+    [catalog, openPlaceHref, resetSearchSession],
   );
 
   // Get-or-create (MESITA-2298): the explicit open is the ONLY call that
@@ -769,12 +747,6 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
   // get-or-create and opens. A Google-only bar pick lands here too
   // (MESITA-2941); a Mesita bar pick anchors.
   const openGoogleOnly = (prediction: PlacePrediction, card?: Place) => {
-    const fromAdd = addedProfiles[prediction.placeId];
-    if (fromAdd) {
-      resetSearchSession();
-      openPlaceHref(placeHref(fromAdd));
-      return;
-    }
     if (predictionOnMesita(prediction)) {
       openMesitaProfileFromPrediction(prediction);
       return;
@@ -831,7 +803,17 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
   // reloads there, and the modal is one more tap away on the card or its
   // pin. The operator's cap never vetoes it.
   const handleBarPick = (prediction: PlacePrediction) => {
+    // A second tap on the Location already resolving is not a new ask.
+    if (
+      prediction.kind === "location" &&
+      pendingLocationId === prediction.placeId
+    ) {
+      return;
+    }
+    // Any other pick supersedes a Location still resolving.
+    const pick = ++locationPickRef.current;
     if (prediction.kind === "location") {
+      setPendingLocationId(prediction.placeId);
       // A Location is a camera destination, never a card. Coordinates are
       // resolved ON PICK — one Details call per selection, never per
       // keystroke — and the viewport decides the zoom.
@@ -841,6 +823,9 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
             supabase,
             prediction.placeId,
           );
+          // A newer pick, or the query cleared, answered first: drop this.
+          if (pick !== locationPickRef.current) return;
+          setPendingLocationId(null);
           anchorMapTo(
             {
               lat: resolved.lat,
@@ -850,11 +835,14 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
             null,
           );
         } catch (err) {
+          if (pick !== locationPickRef.current) return;
+          setPendingLocationId(null);
           toast.error(errMsg(err, i18n.t("search.locationFailed")));
         }
       })();
       return;
     }
+    setPendingLocationId(null);
     // A GOOGLE-ONLY PLACE OPENS GENERATE AT ONCE (Pato, MESITA-2941: "if
     // the place is not in mesita, directly open the modal, don't show it in
     // the map as if it existed"). No camera move, no pin, no card ONE; the
@@ -959,14 +947,18 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
   };
 
   const handleSelectPin = (pin: SearchMapPin) => {
-    // The suggest list was the other source of predictions; with the search
-    // bar gone the stash is the only one left. It is still needed: a Google-only
-    // catalog pin holds its prediction here between the select tap and the open.
+    // A search-result pin: the live predictions hold its row. A place outside
+    // the loaded catalog has no other source, so look there first; the stash
+    // covers a Google-only catalog pin between the select tap and the open
+    // and a pin whose results have since gone.
     const prediction =
-      heldOverlay &&
+      predictions.find(
+        (p) => p.placeId === pin.id || p.mesitaId === pin.id,
+      ) ??
+      (heldOverlay &&
       (heldOverlay.placeId === pin.id || heldOverlay.mesitaId === pin.id)
         ? heldOverlay
-        : null;
+        : null);
     const place = catalog.find((p) => p.id === pin.id);
     const action = overlayPinDecision({
       selectedId: railSelectedId,
@@ -1197,6 +1189,7 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
                 searchError={searchError}
                 predictions={predictions}
                 onPick={handleBarPick}
+                pendingId={pendingLocationId}
                 onAction={openGoogleOnly}
                 onClearSearch={() => updateQuery("")}
                 onRetry={() => {
@@ -1223,6 +1216,7 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
           {fetchError && (
             <div className="flex flex-col items-center gap-2">
               <p
+                role="alert"
                 className={cn(
                   ERROR_BOX_CLASS,
                   "w-full rounded-xl backdrop-blur",

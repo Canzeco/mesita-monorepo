@@ -173,7 +173,7 @@ export function OffersPageBody({ place: fetched }: { place: PlaceDetail }) {
           balance and header must be the same. like make a black header and
           there mention the amount … without the gift button there, just to
           return and keep everything super clean"). The Wallet's place row
-          (PlaceActionRow) in black: Back, the place's photo, its name over
+          (pay/PlaceActionRow, not the Search result row) in black: Back, the place's photo, its name over
           the guest's credits here, and "Offers" at the right where the row's
           chevron sits, so the page says what it is. It replaces the white
           name bar (MESITA-4224, 4881) and the black Credits card under it

@@ -83,7 +83,7 @@ export function SearchBar({
           type="button"
           onClick={onClear}
           aria-label="Clear search"
-          className="text-muted-foreground hover:text-foreground focus-visible:text-foreground flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition outline-none"
+          className="text-muted-foreground hover:text-foreground focus-visible:text-foreground flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <X className={HEADER_ICON} strokeWidth={HEADER_ICON_STROKE} />
         </button>

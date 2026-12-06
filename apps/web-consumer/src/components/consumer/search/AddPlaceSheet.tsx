@@ -133,7 +133,7 @@ export function AddPlaceSheet({
         />
       </div>
 
-      {error ? <p className={cn(ERROR_BOX_CLASS, "mt-3")}>{error}</p> : null}
+      {error ? <p role="alert" className={cn(ERROR_BOX_CLASS, "mt-3")}>{error}</p> : null}
 
       {typing ? (
         <ul
