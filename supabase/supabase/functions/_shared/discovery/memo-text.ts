@@ -6,13 +6,19 @@
 // Used by the consumer concierge (consumer-memo-ask). The admin
 // playground (admin-web-ask-memo) shared it until MESITA-2090 retired it.
 export function toPlainText(s: string): string {
-  // Links first: [text](url) → text (url). Then every URL span is kept
-  // verbatim, so its _ and # survive (MESITA-6175).
-  return s
+  // Links first: [text](url) → text (url). Every URL is lifted out behind a
+  // placeholder while the markers are stripped, so its _ and # survive and a
+  // bold/italic wrapper around it is still removed (MESITA-6175). The span
+  // never ends on a marker or punctuation, so the wrapper stays outside it.
+  const urls: string[] = [];
+  const lifted = s
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1 ($2)")
-    .split(/(https?:\/\/[^\s)]+)/)
-    .map((part, i) => (i % 2 === 1 ? part : stripMarkers(part)))
-    .join("")
+    .replace(/https?:\/\/[^\s)]*[^\s)*_~`.,;:!?'"]/g, (u) => {
+      urls.push(u);
+      return `\uE000${urls.length - 1}\uE001`;
+    });
+  return stripMarkers(lifted)
+    .replace(/\uE000(\d+)\uE001/g, (_, i) => urls[Number(i)])
     .trim();
 }
 
