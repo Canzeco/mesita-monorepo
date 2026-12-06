@@ -64,8 +64,15 @@ export async function updateSupabaseSession(request: NextRequest) {
     const next = pathname + request.nextUrl.search;
     signInUrl.search = `?next=${encodeURIComponent(next)}`;
     const redirect = NextResponse.redirect(signInUrl);
-    // For the Google path, which cannot carry `next` through OAuth.
-    redirect.cookies.set(NEXT_COOKIE, next.slice(0, 300), { path: "/", maxAge: 900, httpOnly: true, sameSite: "lax" });
+    // For the Google path, which cannot carry `next` through OAuth. Secure,
+    // and spent once by /auth/callback (MESITA-6036).
+    redirect.cookies.set(NEXT_COOKIE, next.slice(0, 300), {
+      path: "/",
+      maxAge: 900,
+      httpOnly: true,
+      secure: true,
+      sameSite: "lax",
+    });
     return redirect;
   }
 
