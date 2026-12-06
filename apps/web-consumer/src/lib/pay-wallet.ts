@@ -1,7 +1,7 @@
 // Wallet's Pay Here and Method (MESITA-4485). A failed bill read must not
 // look like a clear bill, and a missing card list must not look like Add card.
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { isExpired, payMethodOf, type PayMethod, type SavedCard } from "@/lib/api/cards";
 
 /** The remembered card if it is still saved, else the first, else none.
@@ -41,9 +41,53 @@ export function useApplePhone(): boolean {
   return useSyncExternalStore(noSubscribe, isApplePhone, () => false);
 }
 
+/** Which phone wallets this browser has: Apple Pay by Apple's own session,
+ *  Google Pay only after Stripe's canMakePayment says so (MESITA-6091). */
+export type BrowserWallets = { apple: boolean; google: boolean };
+
+let googleProbe: Promise<boolean> | null = null;
+
+/** Whether Stripe confirms Google Pay in this browser. Asked once; any
+ *  failure, a missing key or an Apple browser answers no, so the default
+ *  falls back to the card. */
+export function probeGooglePay(): Promise<boolean> {
+  const key = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
+  if (typeof window === "undefined" || !key || isApplePhone()) return Promise.resolve(false);
+  googleProbe ??= (async () => {
+    try {
+      const { loadStripe } = await import("@stripe/stripe-js");
+      const stripe = await loadStripe(key);
+      const ask = stripe?.paymentRequest({ country: "MX", currency: "mxn", total: { label: "Mesita", amount: 100 } });
+      // A check that never answers is a no, so the card is never held back.
+      const can = await Promise.race([ask?.canMakePayment(), new Promise<null>((r) => setTimeout(() => r(null), 4000))]);
+      return can?.googlePay === true;
+    } catch {
+      return false;
+    }
+  })();
+  return googleProbe;
+}
+
+/** The wallets this browser has, read after hydration: Apple at once, Google
+ *  once Stripe answers (false until then). */
+export function useBrowserWallets(): BrowserWallets {
+  const apple = useApplePhone();
+  const [google, setGoogle] = useState(false);
+  useEffect(() => {
+    let off = false;
+    void probeGooglePay().then((ok) => {
+      if (!off) setGoogle(ok);
+    });
+    return () => {
+      off = true;
+    };
+  }, []);
+  return { apple, google };
+}
+
 /** Whether a phone wallet can be used in this browser. */
-export function walletInBrowser(wallet: "apple_pay" | "google_pay", applePhone: boolean): boolean {
-  return (wallet === "apple_pay") === applePhone;
+export function walletInBrowser(wallet: "apple_pay" | "google_pay", here: BrowserWallets): boolean {
+  return wallet === "apple_pay" ? here.apple : here.google;
 }
 
 /** The card checkout preselects: remembered if still usable, else the first
@@ -57,39 +101,14 @@ export function defaultCard(cards: SavedCard[], remembered: string | null, now: 
 export function defaultMethod(
   stored: unknown,
   cards: SavedCard[],
-  applePhone: boolean,
+  here: BrowserWallets,
   remembered: string | null = null,
   now: Date = new Date(),
 ): DefaultMethod {
   const s: PayMethod | null = payMethodOf(stored);
-  if ((s === "apple_pay" || s === "google_pay") && walletInBrowser(s, applePhone)) return { kind: s };
+  if ((s === "apple_pay" || s === "google_pay") && walletInBrowser(s, here)) return { kind: s };
   const card = defaultCard(cards, remembered, now);
   return card ? { kind: "card", card } : null;
-}
-
-export type BillRead = "loading" | "clear" | "open" | "unknown";
-
-/** Clear only after a successful visits read, every local id resolved, and
- *  no draft. A loaded tab or a draft is open. Anything else stays unknown. */
-export function billRead(i: {
-  visitsOk: boolean;
-  missed: boolean;
-  live: number;
-  draft: boolean;
-}): Exclude<BillRead, "loading"> {
-  if (i.live > 0 || i.draft) return "open";
-  if (!i.visitsOk || i.missed) return "unknown";
-  return "clear";
-}
-
-/** What a row's Pay does (MESITA-4497). Only a clear read starts a checkout.
- *  With a bill open, every Pay opens that bill: a second one never starts.
- *  A failed read asks again; a read in flight waits. */
-export function payHere(bill: BillRead): "checkout" | "bill" | "recheck" | "wait" {
-  if (bill === "loading") return "wait";
-  if (bill === "unknown") return "recheck";
-  if (bill === "open") return "bill";
-  return "checkout";
 }
 
 /** undefined: not asked yet (bone). null: Stripe failed (Retry). []: Add card. */

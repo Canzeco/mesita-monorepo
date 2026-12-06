@@ -12,7 +12,7 @@ import { apiRemoveCard, apiSetPayMethod, brandLabel, CARD_REFUSAL, expiryLabel, 
 import { openAddCardModal } from "@/lib/added-card";
 import { href as hrefTo } from "@/lib/routes/href";
 import { readLastCard, writeLastCard } from "@/lib/guest-pay-draft";
-import { defaultMethod, useApplePhone, walletInBrowser } from "@/lib/pay-wallet";
+import { defaultMethod, useBrowserWallets, walletInBrowser } from "@/lib/pay-wallet";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -48,7 +48,7 @@ export function PaymentMethodsPage() {
   // Me › Method's lines in the guest's language (MESITA-5819); buttons, the
   // title and Default stay English.
   const t = useT();
-  const applePhone = useApplePhone();
+  const here = useBrowserWallets();
   const { wallet, failed, reread } = useWallet({ withCards: true });
   // The guest's last pick here, shown before the server answers and kept
   // after: the reread still holds the old one until it lands.
@@ -73,7 +73,7 @@ export function PaymentMethodsPage() {
   const loading = !failed && wallet === null;
   const cardsFailed = failed || (wallet !== null && wallet.cards === null);
   const stored = picked ?? wallet?.pay_method ?? null;
-  const way = defaultMethod(stored, cards ?? [], applePhone, readLastCard(userId));
+  const way = defaultMethod(stored, cards ?? [], here, readLastCard(userId));
   const checked: PayMethod | null = way === null ? null : way.kind;
   const checkedCard = way?.kind === "card" ? way.card.id : null;
   // The card asked about in the Remove confirm, and the remove in flight.
@@ -134,14 +134,14 @@ export function PaymentMethodsPage() {
     );
   }
   for (const w of PHONE_WALLETS) {
-    const here = walletInBrowser(w.key, applePhone);
+    const inBrowser = walletInBrowser(w.key, here);
     rows.push(
       <MethodRow
         key={w.key}
         chip={w.chip}
         title={w.title}
-        line={here ? t("me.methods.inBrowser") : t("me.methods.notInBrowser")}
-        radio={here ? { on: checked === w.key, busy: saving, onPick: () => void choose(w.key) } : null}
+        line={inBrowser ? t("me.methods.inBrowser") : t("me.methods.notInBrowser")}
+        radio={inBrowser ? { on: checked === w.key, busy: saving, onPick: () => void choose(w.key) } : null}
       />,
     );
   }
