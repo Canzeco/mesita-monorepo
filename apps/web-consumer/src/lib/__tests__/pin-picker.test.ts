@@ -215,6 +215,17 @@ describe("the backfill names saved pins", async () => {
     expect(store.getSavedLocations().find((l) => l.id === typed.id)).toMatchObject({ name: "Casa", suggestedName: "San Pedro", formattedAddress: "Calle 2" });
   });
 
+  it("a late answer never lands on a pin the guest moved meanwhile", async () => {
+    const a = seed();
+    let answer!: (v: unknown) => void;
+    reverse.mockReturnValueOnce(new Promise((r) => (answer = r)));
+    const done = backfillSavedLocation({} as never, a);
+    store.patchSavedLocationInPlace(a.id, { lat: 25.7, lng: -101.2, needsName: true, namedAt: null });
+    answer({ suggestedName: "Old street", formattedAddress: "Calle Vieja 1" });
+    await done;
+    expect(store.getSavedLocations().find((l) => l.id === a.id)).toMatchObject({ suggestedName: "San Pedro", formattedAddress: null, needsName: true, namedAt: null });
+  });
+
   it("terminal stops asking, operator leaves it waiting, transient retries once", async () => {
     const a = seed();
     reverse.mockRejectedValueOnce(new EFError("x", { fn: "f", code: "no_area_name" }));
