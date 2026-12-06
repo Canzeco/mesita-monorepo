@@ -399,6 +399,37 @@ async function firecrawlSiteLinks(fetchImpl: FetchImpl, apiKey: string, url: str
   return [];
 }
 
+/** Firecrawl credits that must remain before a batch starts another wave. The
+ *  twin of FIRECRAWL_FLOOR in supabase _shared/enrich/enrich-start.ts, which
+ *  gates the start: a place costs about 11 credits, 15 for a chain branch. */
+export const FIRECRAWL_FLOOR = 100;
+
+/** Firecrawl's remaining credits, or null when the key is missing or the
+ *  answer has none. The same read the start gate makes. */
+export async function firecrawlRemainingCredits(
+  apiKey: string | undefined,
+  fetchImpl: FetchImpl = fetch,
+): Promise<number | null> {
+  const key = apiKey?.trim() ?? "";
+  if (!key) return null;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 10000);
+  try {
+    const res = await fetchImpl("https://api.firecrawl.dev/v2/team/credit-usage", {
+      headers: { Authorization: `Bearer ${key}` },
+      signal: ctrl.signal,
+    });
+    if (!res.ok) return null;
+    const body = await res.json() as { data?: Record<string, unknown> };
+    const n = body?.data?.remainingCredits ?? body?.data?.remaining_credits;
+    return typeof n === "number" && Number.isFinite(n) ? n : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // A minute's window with two places running: a few waits always clear it.
 const RATE_LIMIT_ATTEMPTS = 6;
 

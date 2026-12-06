@@ -3,23 +3,21 @@
 // agent can re-enrich the places a fix was made for.
 //
 // Guards, in order: at most AGENT_ENRICH_MAX ids; Firecrawl must hold at
-// least FIRECRAWL_FLOOR credits (Links spends about 15 a place, and an empty
-// plan still spends Apify and OpenAI for nothing, MESITA-3242); each id must
+// least FIRECRAWL_FLOOR credits (enrich-start.ts, where every batch is held to
+// it too; Links spends about 15 a place, and an empty plan still spends Apify
+// and OpenAI for nothing, MESITA-3242); each id must
 // be in the catalog (never created here); a place changed in the last hour
 // is skipped (the smoke cooldown, so a caller in a loop starts each place at
 // most once an hour); then startEnrichment claims each place, so one already
 // enriching is skipped and Render is not called twice.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { startEnrichment } from "./enrich-start.ts";
+import { firecrawlCredits, firecrawlRefusal, startEnrichment } from "./enrich-start.ts";
 import { smokeCooldownRefusal } from "./smoke-enrich.ts";
 import { readPlaces } from "../places/place-read.ts";
 
 /** The most places one agent start may carry. */
 export const AGENT_ENRICH_MAX = 10;
-
-/** Firecrawl credits that must remain before a run starts. */
-export const FIRECRAWL_FLOOR = 100;
 
 type Env = { get(name: string): string | undefined };
 
@@ -42,32 +40,6 @@ export function agentEnrichIds(raw: unknown): { ok: true; ids: string[] } | { ok
     return { ok: false, error: `At most ${AGENT_ENRICH_MAX} places per agent enrich.` };
   }
   return { ok: true, ids };
-}
-
-/** Null when Firecrawl's balance may pay for a run, else why not. */
-export function firecrawlRefusal(remaining: number | null): string | null {
-  if (remaining === null) return "Firecrawl's balance could not be read; no run started.";
-  if (remaining < FIRECRAWL_FLOOR) {
-    return `Firecrawl has ${remaining} credits, under the floor of ${FIRECRAWL_FLOOR}; no run started.`;
-  }
-  return null;
-}
-
-/** Firecrawl's remaining credits, or null when the answer has none. */
-export async function firecrawlCredits(env: Env, fetchImpl: typeof fetch = fetch): Promise<number | null> {
-  const key = (env.get("FIRECRAWL_KEY") ?? "").trim();
-  if (!key) return null;
-  try {
-    const res = await fetchImpl("https://api.firecrawl.dev/v2/team/credit-usage", {
-      headers: { Authorization: `Bearer ${key}` },
-    });
-    if (!res.ok) return null;
-    const body = await res.json() as { data?: Record<string, unknown> };
-    const n = body?.data?.remainingCredits ?? body?.data?.remaining_credits;
-    return typeof n === "number" && Number.isFinite(n) ? n : null;
-  } catch {
-    return null;
-  }
 }
 
 export async function startAgentEnrich(
@@ -124,7 +96,12 @@ export async function startAgentEnrich(
     return { ok: false, status: 409, error: "No place left to start.", firecrawlCredits: credits };
   }
 
-  const started = await startEnrichment(admin, { placeIds: ready, env: opts.env, fetchImpl: opts.fetchImpl });
+  const started = await startEnrichment(admin, {
+    placeIds: ready,
+    env: opts.env,
+    fetchImpl: opts.fetchImpl,
+    firecrawlChecked: true,
+  });
   if (!started.ok) return { ok: false, status: started.status, error: started.error, firecrawlCredits: credits };
   for (const placeId of started.skipped) {
     skipped.push({ googlePlaceId: googleByPlace.get(placeId) ?? placeId, reason: "already enriching" });
