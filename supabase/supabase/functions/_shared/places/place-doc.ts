@@ -779,6 +779,22 @@ export async function writePlaceEnrichmentSources(
   return { error };
 }
 
+/** The Visiting hours backfill's stamp (MESITA-6180): these places were tried
+ *  and built no table, so the next run reads the never-tried first. It lives
+ *  here so this file stays the one writer of place_enrichment. */
+export async function writeVisitingHoursAttempts(
+  admin: SupabaseClient,
+  placeIds: string[],
+  at: string,
+): Promise<{ error: { message: string } | null }> {
+  if (placeIds.length === 0) return { error: null };
+  const { error } = await admin
+    .from("place_enrichment")
+    .update({ visiting_hours_attempted_at: at })
+    .in("place_id", placeIds);
+  return { error };
+}
+
 /** The owner's payment switches (business payment-switch.ts builds the stamp).
  *  Update the row, insert only when there is none (MESITA-3603): an upsert's
  *  INSERT half is CHECKed before ON CONFLICT, with the column defaults. Every

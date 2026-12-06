@@ -26,7 +26,7 @@ import { DAY_KEYS, VISITS_BLOCK_HOURS } from "../core/local-time.ts";
 /** Hours per block and blocks per day. */
 export const BLOCK_HOURS = VISITS_BLOCK_HOURS;
 export const BLOCKS_PER_DAY = 24 / BLOCK_HOURS;
-/** "00–03" … "21–24", for display. */
+/** "00–01" … "23–24", for display (one label per hour). */
 export const BLOCK_LABELS: readonly string[] = Array.from(
   { length: BLOCKS_PER_DAY },
   (_, i) => `${String(i * BLOCK_HOURS).padStart(2, "0")}–${String((i + 1) * BLOCK_HOURS).padStart(2, "0")}`,

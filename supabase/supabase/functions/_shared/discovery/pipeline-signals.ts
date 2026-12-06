@@ -9,8 +9,8 @@
 //                           (1 + reviews × stars)^root, MESITA-3083
 //   recipeScore             Discovery ranking v2 (MESITA-4454): the Map,
 //                           Catalog and Chat score, one recipe row per
-//                           screen, mode and lane; `mergeLanes` and
-//                           `cutAndShuffle` build Home's order
+//                           screen, mode and lane; `cutAndShuffle`
+//                           builds Home's order
 //
 // A signal scores; it never excludes (that is a gate's job, area-score.ts).
 // Each one states its own missing-data policy here, beside the formula, so a
@@ -132,7 +132,7 @@ export const STARS_POWER_MAX = 12;
 /** THE TEMPERATURE T (MESITA-4153): the operator's
  *  `params.shuffle.temperature`, 0–5 at two decimals, default 0.3. After
  *  the sort Home's order is drawn again, each place weighted
- *  1 ÷ rank^(1/T) (`shuffleByRank`). 0 = the sort exactly; 0.3 = neighbours
+ *  1 ÷ rank^(1/T) (`cutAndShuffle`). 0 = the sort exactly; 0.3 = neighbours
  *  swap; 1 = loose; 3+ = nearly random. */
 export const SHUFFLE_TEMPERATURE_DEFAULT = 0.3;
 export const SHUFFLE_TEMPERATURE_MIN = 0;
@@ -162,31 +162,6 @@ export function rootPopularity(
   const k = Number.isFinite(starsPower) && starsPower > 0 ? starsPower : 0;
   const stars = k > 0 ? Math.pow(Math.max(0, r) / 5, k) : 1;
   return Math.pow(1 + Math.max(0, n) * Math.max(0, r), a) * stars;
-}
-
-/**
- * THE SHUFFLE AFTER THE SORT (MESITA-4153, Pato: "after all the sorting is
- * done, pass that to a certain random sorting algorithm that you can
- * control with a temperature"). Plackett–Luce on rank, by the Gumbel trick:
- * the place at rank i (from 1) keys on −ln(i) ÷ T plus a Gumbel draw, and
- * the list sorts by key. That is drawing without replacement with weight
- * 1 ÷ i^(1/T). T ≤ 0 returns the order as it is. Never reads a score, so
- * the sort alone decides who is near the top.
- */
-export function shuffleByRank<T>(
-  order: readonly T[],
-  temperature: number,
-  random: () => number = Math.random,
-): T[] {
-  if (!(Number.isFinite(temperature) && temperature > 0) || order.length < 2) return [...order];
-  const gumbel = () => {
-    const u = Math.min(1 - 1e-12, Math.max(1e-12, random()));
-    return -Math.log(-Math.log(u));
-  };
-  return order
-    .map((item, i) => ({ item, key: -Math.log(i + 1) / temperature + gumbel() }))
-    .sort((a, b) => b.key - a.key)
-    .map((x) => x.item);
 }
 
 // ── Discovery ranking v2 (MESITA-4454): one formula, two lanes, three modes ──
@@ -376,7 +351,7 @@ export function recipeScore(
     rating?: number | null;
     reviewCount?: number | null;
     foursquarePopularity?: number | null;
-    /** Sum of the percents the place has on. Absent counts as 0. */
+    /** Vouchers on, 0-4 (place_vouchers_on). Absent counts as 0. */
     offerPoints?: number | null;
     /** Rush now (MESITA-5421; local-time.ts availability); null or
      *  absent = no hours, read as closed. */
@@ -503,20 +478,6 @@ export function weaveLanes(
   return { order, adIds, laneOf, weaves };
 }
 
-/**
- * BOTH, the Local Favorites Lane (MESITA-4517; every feed since
- * MESITA-4548): the places in the better half of the close ranking AND the
- * better half of the well-known ranking (index < n ÷ 2 in each), nearest
- * first: the close ranking's order and nothing else (MESITA-4674).
- */
-export function strongOnBoth(close: readonly string[], wellKnown: readonly string[]): string[] {
-  const rw = new Map(wellKnown.map((id, i) => [id, i] as const));
-  return close.filter((id, c) => {
-    const w = rw.get(id);
-    return w !== undefined && c * 2 < close.length && w * 2 < wellKnown.length;
-  });
-}
-
 /** A keyed uniform in (0, 1) from (seed, id): FNV-1a over the id, mixed
  *  with the seed, then a murmur3 finalizer. Same seed and id → same draw,
  *  whatever else is in the list (M-b). */
@@ -537,8 +498,7 @@ export function keyedUniform(seed: number, id: string): number {
 
 /**
  * THE SHUFFLE (MESITA-4454): the first `pageSize` ids are drawn again with
- * weight 1 ÷ rank^(1/T) (Plackett–Luce by the Gumbel trick, as
- * `shuffleByRank`), the noise keyed by hash(seed, id) so a place keeps its
+ * weight 1 ÷ rank^(1/T) (Plackett–Luce by the Gumbel trick), the noise keyed by hash(seed, id) so a place keeps its
  * draw when another enters the page (M-b); the ids after `pageSize` keep
  * their order. Home calls it once per weave group (`shuffleWeaves`,
  * MESITA-5170). T ≤ 0 is the identity. Every seed is valid, 0 included.
