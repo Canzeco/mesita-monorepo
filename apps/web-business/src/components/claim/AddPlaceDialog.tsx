@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import { MapPin, Plus, Star, X } from "lucide-react";
 import { previewGooglePlace, type FoundPlace, type GooglePreview } from "@/lib/business-api";
 import { GenerateSteps } from "@/components/place-manage/GenerateSteps";
+import { attempt } from "@/lib/attempt";
 import { useT } from "@/i18n/useT";
 
 export function AddPlaceDialog({
@@ -87,7 +88,8 @@ function Body({
 
   useEffect(() => {
     let live = true;
-    previewGooglePlace(place.google_place_id!).then((r) => {
+    // attempt(): a read that never answers ends as a failed read, not a pulse forever.
+    attempt(previewGooglePlace(place.google_place_id!)).then((r) => {
       if (live) setPreview(r.ok ? r.data : null);
     });
     return () => {

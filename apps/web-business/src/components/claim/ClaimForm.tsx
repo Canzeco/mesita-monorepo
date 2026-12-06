@@ -65,6 +65,11 @@ const QUIET_LINK = "text-muted-foreground hover:text-foreground text-sm transiti
 
 type Mode = "claimed" | "call" | "code" | "manual";
 
+/** What the owner typed for the hand check. It lives in ClaimForm, so a trip
+ *  to the Call step and back keeps it (ManualStep unmounts on the way). */
+type ManualFields = { name: string; role: string; contact: string; note: string };
+const NO_FIELDS: ManualFields = { name: "", role: "", contact: "", note: "" };
+
 /** The grey panel each step sits in. */
 function Panel({ icon: Icon, tone = "muted", title, children }: { icon: LucideIcon; tone?: "muted" | "done" | "warn"; title: string; children: React.ReactNode }) {
   return (
@@ -100,7 +105,7 @@ export function ClaimForm({ place }: { place: ClaimablePlace }) {
   // Why the place can't be called. `no_phone` also ends the way back to the
   // Call step; `call_failed` keeps it, since the next try may ring.
   const [noCall, setNoCall] = useState<NoCall | null>(canCall ? null : "no_phone");
-  const [note, setNote] = useState("");
+  const [fields, setFields] = useState<ManualFields>(NO_FIELDS);
   const [test, setTest] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -175,7 +180,7 @@ export function ClaimForm({ place }: { place: ClaimablePlace }) {
             type="button"
             onClick={() => {
               setError(null);
-              setNote(t("claim.reportNote"));
+              setFields((f) => ({ ...f, note: t("claim.reportNote") }));
               setMode("manual");
             }}
             className={PRIMARY}
@@ -211,7 +216,8 @@ export function ClaimForm({ place }: { place: ClaimablePlace }) {
         <ManualStep
           canCall={canCall && !claimed && noCall !== "no_phone"}
           reason={claimed || !noCall ? null : t(NO_CALL_KEY[noCall])}
-          initialNote={note}
+          fields={fields}
+          onFields={setFields}
           onBack={() => {
             setError(null);
             setNoCall(null);
@@ -245,7 +251,7 @@ export function ClaimForm({ place }: { place: ClaimablePlace }) {
 }
 
 /** Six boxes over one real input, so paste and one-time-code autofill work. */
-function CodeBoxes({ value, onChange, disabled, ariaLabel }: { value: string; onChange: (v: string) => void; disabled: boolean; ariaLabel: string }) {
+function CodeBoxes({ value, onChange, checking, ariaLabel }: { value: string; onChange: (v: string) => void; checking: boolean; ariaLabel: string }) {
   const input = useRef<HTMLInputElement | null>(null);
   const [focused, setFocused] = useState(true);
   return (
@@ -256,7 +262,10 @@ function CodeBoxes({ value, onChange, disabled, ariaLabel }: { value: string; on
         onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, CODE_LENGTH))}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        disabled={disabled}
+        // readOnly, not disabled: a disabled input drops focus, and after a
+        // wrong code the owner types the next one without tapping back in.
+        readOnly={checking}
+        aria-busy={checking}
         inputMode="numeric"
         autoComplete="one-time-code"
         autoFocus
@@ -338,7 +347,7 @@ function CodeStep({
       >
         <CodeBoxes
           value={code}
-          disabled={busy}
+          checking={busy}
           ariaLabel={t("claim.codeAria")}
           onChange={(v) => {
             setCode(v);
@@ -376,7 +385,8 @@ function ManualStep({
   placeId,
   canCall,
   reason,
-  initialNote,
+  fields,
+  onFields,
   onBack,
   onSent,
 }: {
@@ -384,16 +394,18 @@ function ManualStep({
   canCall: boolean;
   /** Why the place can't be called, when that is what brought the owner here. */
   reason: string | null;
-  initialNote: string;
+  fields: ManualFields;
+  onFields: (update: (f: ManualFields) => ManualFields) => void;
   onBack: () => void;
   onSent: (o: ClaimOutcome) => void;
 }) {
   const t = useT();
   const router = useRouter();
-  const [name, setName] = useState("");
-  const [role, setRole] = useState("");
-  const [contact, setContact] = useState("");
-  const [note, setNote] = useState(initialNote);
+  const { name, role, contact, note } = fields;
+  const set = (key: keyof ManualFields) => (e: { target: { value: string } }) => {
+    const value = e.target.value;
+    onFields((f) => ({ ...f, [key]: value }));
+  };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ready = !!name.trim() && !!role.trim() && contact.replace(/\D/g, "").length >= 7;
@@ -423,17 +435,17 @@ function ManualStep({
       </div>
       <label className="flex flex-col gap-1.5 text-sm font-medium">
         {t("claim.name")}
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="name" placeholder={t("claim.namePlaceholder")} className={field} />
+        <input value={name} onChange={set("name")} maxLength={80} autoComplete="name" placeholder={t("claim.namePlaceholder")} className={field} />
       </label>
       <label className="flex flex-col gap-1.5 text-sm font-medium">
         {t("claim.role")}
-        <input value={role} onChange={(e) => setRole(e.target.value)} maxLength={80} placeholder={t("claim.rolePlaceholder")} className={field} />
+        <input value={role} onChange={set("role")} maxLength={80} placeholder={t("claim.rolePlaceholder")} className={field} />
       </label>
       <label className="flex flex-col gap-1.5 text-sm font-medium">
         {t("claim.contact")}
         <input
           value={contact}
-          onChange={(e) => setContact(e.target.value)}
+          onChange={set("contact")}
           maxLength={40}
           type="tel"
           inputMode="tel"
@@ -448,7 +460,7 @@ function ManualStep({
         </span>
         <textarea
           value={note}
-          onChange={(e) => setNote(e.target.value)}
+          onChange={set("note")}
           maxLength={500}
           rows={3}
           placeholder={t("claim.notePlaceholder")}

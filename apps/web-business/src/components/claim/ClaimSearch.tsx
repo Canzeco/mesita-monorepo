@@ -85,9 +85,15 @@ export function ClaimSearch({ title = "all" }: { title?: "all" | "find" }) {
   const session = useRef<string | null>(null);
   const seq = useRef(0);
 
+  // A submitted query too short to search says so instead of doing nothing.
+  const [tooShort, setTooShort] = useState(false);
+
   async function search(text: string) {
     const query = text.trim();
-    if (query.length < MIN_QUERY) return;
+    if (query.length < MIN_QUERY) {
+      setTooShort(true);
+      return;
+    }
     const mine = ++seq.current;
     setBusy(true);
     setError(null);
@@ -101,7 +107,8 @@ export function ClaimSearch({ title = "all" }: { title?: "all" | "find" }) {
 
   useEffect(() => {
     let live = true;
-    void findPlaces({ q: "" }).then((r) => {
+    // attempt(): a read that never answers leaves the preliminary list empty.
+    void attempt(findPlaces({ q: "" })).then((r) => {
       if (live && r.ok) setPreliminary(r.data);
     });
     return () => {
@@ -138,8 +145,9 @@ export function ClaimSearch({ title = "all" }: { title?: "all" | "find" }) {
 
   const typed = q.trim().length >= MIN_QUERY;
   const empty = typed && rows !== null && rows.length === 0 && !busy;
-  // Until a search runs, the list is the preliminary results.
-  const shown = typed && rows !== null ? rows : preliminary;
+  // Until anything is typed, the list is the preliminary results. Typed text
+  // shows only its own answer: never another query's rows under it.
+  const shown = typed ? rows : preliminary;
   const unnamed = t("places.unnamed");
 
   return (
@@ -160,7 +168,16 @@ export function ClaimSearch({ title = "all" }: { title?: "all" | "find" }) {
       >
         <input
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => {
+            setQ(e.target.value);
+            // The rows answered the old text: drop them, and let no search
+            // still running for it land under the new text.
+            seq.current++;
+            setRows(null);
+            setBusy(false);
+            setError(null);
+            setTooShort(false);
+          }}
           placeholder={t("search.placeholder")}
           className={`${INPUT_BASE} h-11 min-w-0 px-3`}
           aria-label={t("search.aria")}
@@ -177,6 +194,7 @@ export function ClaimSearch({ title = "all" }: { title?: "all" | "find" }) {
           <span className="hidden sm:inline">{busy ? "Searching…" : "Search"}</span>
         </button>
       </form>
+      {tooShort && !typed ? <p className="text-muted-foreground text-sm">{t("search.tooShort", { n: MIN_QUERY })}</p> : null}
       {busy && typed ? (
         <p role="status" className="text-muted-foreground inline-flex items-center gap-2 text-sm">
           <Loader2 className="size-3.5 animate-spin" aria-hidden /> {t("search.searching")}
