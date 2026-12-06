@@ -6,7 +6,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(12);
+select plan(11);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a6168'),
