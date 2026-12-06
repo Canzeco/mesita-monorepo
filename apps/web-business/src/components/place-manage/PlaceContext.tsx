@@ -45,16 +45,14 @@ type GuardedIntent = {
 /**
  * ONE SAVE, and it is genuinely atomic.
  *
- * The page used to carry eight SaveBars — four inside PlaceSection plus Menus,
- * Visits, Orders, Reservations and Enrichment — so "have I saved?" was eight
- * separate questions and the answer to each was an amber dot inside whichever
- * card you last touched. Pato, 2026-08-22: make it one.
+ * The page has one SaveBar (Pato, 2026-08-22), so "have I saved?" is one
+ * question.
  *
  * All-or-nothing was his call over per-box partial success, and the code makes
- * that honest rather than aspirational: PlaceSection and MenusSection both
- * write through the SAME Edge Function (`updatePlace` →
- * admin-web-update-place) with a patch keyed by `id`, and their patch
- * fragments touch disjoint columns. So the whole page's edits merge
+ * that honest rather than aspirational: every section writes through the
+ * SAME Edge Function (`updatePlace` → business-place-update) with a patch
+ * keyed by `id`, and their patch fragments touch disjoint columns. So the
+ * whole page's edits merge
  * into ONE object and go over ONE call — one row write, which either lands or
  * does not. There is no compensating-write fiction here and no window where
  * half the page is saved.

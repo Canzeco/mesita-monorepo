@@ -46,7 +46,7 @@ export async function MonitorPage({
     );
   }
   // Analytics on top (MESITA-4677): the server sends them on the first,
-  // unfiltered page of Visits and Vouchers only.
+  // unfiltered page of Visits, Vouchers and Gifts only.
   const analytics =
     r.data.analytics && (kind === "visits" || kind === "vouchers" || kind === "gifts")
       ? ({ kind, ...r.data.analytics } as Parameters<typeof MonitorAnalytics>[0]["analytics"])
