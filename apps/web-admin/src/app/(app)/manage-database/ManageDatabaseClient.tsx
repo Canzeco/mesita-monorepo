@@ -141,7 +141,7 @@ function ResetCard({ purge }: { purge: PurgeStatus | null }) {
   const [warning, setWarning] = useState<string | null>(
     unfinished
       ? `An earlier reset emptied the database but left ${purge.remaining} stored file(s). ` +
-          `Type ${CONFIRM_PHRASE} and press "Finish clearing files" to remove them; never reset again.`
+          `Type ${CONFIRM_PHRASE} and press "Finish clearing files" to remove them; do not reset again.`
       : null,
   );
   const [error, setError] = useState<string | null>(null);
@@ -203,7 +203,7 @@ function ResetCard({ purge }: { purge: PurgeStatus | null }) {
       setFilesPending(true);
       setWarning(
         `The database is reset. If clearing stored files stops, type ${CONFIRM_PHRASE} ` +
-          `and press "Finish clearing files"; never reset again.`,
+          `and press "Finish clearing files"; do not reset again.`,
       );
       const phrase = confirm;
       setConfirm("");

@@ -315,6 +315,52 @@ describe("a stale page and an older server are refused aloud (H-2, H-3)", () => 
     expect(srv.stored).toEqual(before);
   });
 
+  it("a stamp moved only by another card's save is taken from the fresh read when the card's slices still read as loaded (MESITA-6015)", async () => {
+    const srv = server(storedBlob());
+    const seen = srv.updatedAt;
+    const loaded = coerceConfig(srv.stored);
+    const edited = editedEverywhere(loaded);
+    // Another tab saves the Searchbars card: the stamp moves, the lanes do not.
+    expect((await updateDiscoveryConfig(edited, [...BOX_SLICES.searchbars], seen)).ok).toBe(true);
+    const fresh = srv.updatedAt;
+    expect(fresh).not.toBe(seen);
+    const r = await updateDiscoveryConfig(edited, [...BOX_SLICES.lanes], seen, loaded);
+    expect(r.ok).toBe(true);
+    expect(mockInvoke.mock.calls.at(-1)?.[1]).toMatchObject({ section: "discovery", expectedUpdatedAt: fresh });
+    expect(coerceConfig(srv.stored).params.recipes.nearby.halfKm).toBe(0.3);
+  });
+
+  it("a card whose own slices moved under it is sent on the old stamp and refused, and the other save stands (MESITA-6015)", async () => {
+    const srv = server(storedBlob());
+    const seen = srv.updatedAt;
+    const loaded = coerceConfig(srv.stored);
+    // Another tab saves a different Lanes value first.
+    const theirs: DiscoveryConfig = {
+      ...loaded,
+      params: {
+        ...loaded.params,
+        recipes: { ...loaded.params.recipes, nearby: { ...loaded.params.recipes.nearby, halfKm: 0.7 } },
+      },
+    };
+    expect((await updateDiscoveryConfig(theirs, [...BOX_SLICES.lanes], seen, loaded)).ok).toBe(true);
+    const r = await updateDiscoveryConfig(editedEverywhere(loaded), [...BOX_SLICES.lanes], seen, loaded);
+    expect(mockInvoke.mock.calls.at(-1)?.[1]).toMatchObject({ section: "discovery", expectedUpdatedAt: seen });
+    expect(r).toEqual({ ok: false, error: "Config changed, reload" });
+    expect(coerceConfig(srv.stored).params.recipes.nearby.halfKm).toBe(0.7);
+  });
+
+  it("a page with no stamp is never moved onto the fresh one, even with `loaded` (MESITA-6015)", async () => {
+    const srv = server(storedBlob());
+    const before = structuredClone(srv.stored);
+    const loaded = coerceConfig(srv.stored);
+    for (const none of [null, ""]) {
+      const r = await updateDiscoveryConfig(editedEverywhere(loaded), [...BOX_SLICES.lanes], none, loaded);
+      expect(mockInvoke.mock.calls.at(-1)?.[1]).toHaveProperty("expectedUpdatedAt", null);
+      expect(r).toEqual({ ok: false, error: "Config changed, reload" });
+    }
+    expect(srv.stored).toEqual(before);
+  });
+
   it("an answer without the written slice reads Saved by an older server, retry", async () => {
     const srv = server(storedBlob(), { olderBuild: true });
     const live = coerceConfig(storedBlob());

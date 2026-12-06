@@ -6,7 +6,10 @@
 // place (photos, menus, stories) and no guest (avatars), which is what a
 // finished wipe leaves. A live environment has places, so its files never
 // read as leftovers. Nothing here writes; the purge itself stays behind the
-// typed phrase.
+// typed phrase. It assumes every bucket outside PRESERVED_BUCKETS (empty today)
+// holds place or guest files: a bucket of other files on an emptied
+// environment also reads as leftovers, and "Finish clearing files" then
+// clears it as a reset would.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
