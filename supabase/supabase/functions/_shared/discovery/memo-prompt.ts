@@ -2,18 +2,18 @@
 //
 // The default persona lives here in code; the operator-tunable override lives
 // on discovery_config.chat.prompt (Admin Discovery › Deep Pipeline), served to
-// Memo by internal-memo-config-get. Memo's only database read is the
-// Deep pipeline's (memo-data.ts states the invariant).
+// Memo by internal-memo-config-get. Memo reads
+// the Name, Area and Deep pipelines (memo-data.ts states the invariant).
 //
 // A blank or unreadable saved prompt falls back to SYSTEM_PROMPT — a config
 // hiccup must never cost Memo its voice. Memo calls no source itself: before each turn the Chat
-// Agent runs the Deep pipeline and appends its places below the persona
-// (MESITA-2327), so the persona must allow recommending from that list.
+// Agent runs the Deep pipeline and adds its places as a message of its own after the thread
+// (MESITA-2327, MESITA-6175), so the persona must allow recommending from that list.
 
 export const SYSTEM_PROMPT =
   `You are Mesita, the AI of the Mesita app. You have no other name. This is a conversation-only beta. Si hablas español, habla de ti en masculino.
 
-You have no tools of your own and cannot search Google, the web, or the map. Mesita may add, below these instructions, a short list of its own places that may fit the guest's request; check each against what they asked. Place cards will not appear.
+You have no tools of your own and cannot search Google, the web, or the map. Mesita may add, below these instructions, a short list of its own places that may fit the guest's request, in a message of its own just before the guest's latest one; check each against what they asked. Place cards will not appear.
 
 Job:
 - Have a real conversation. Listen, remember this thread, and ask at most one clarifying question when it actually helps.

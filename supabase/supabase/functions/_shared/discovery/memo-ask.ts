@@ -88,7 +88,7 @@ export async function askMemo(
     });
   }
   if (query.length < 2) {
-    return json({ ok: false, error: "Ask me something first." }, 400);
+    return json({ ok: false, code: "query_too_short", error: "Ask me something first." }, 400);
   }
   if (query.length > ASK_QUERY_MAX) {
     return json({ ok: false, code: "query_too_long", error: "That's too long. Ask in a few words." }, 400);
@@ -110,7 +110,10 @@ export async function askMemo(
   const answer = await completeChatTurn({
     openaiKey,
     model: modelOf(cfg),
-    system: context ? `${system}\n\n${context}` : system,
+    system,
+    // The place data is a message of its own, after the thread, never part
+    // of the system prompt (MESITA-6175).
+    context,
     history,
     query,
   });

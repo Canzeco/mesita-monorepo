@@ -29,6 +29,7 @@ import { readRecentLikers, withLikes } from "../social/place-likers.ts";
 import { isUuid } from "../places/place-id.ts";
 import { demoteSeen, readSeen } from "./catalog-seen.ts";
 import { readPlaces } from "../places/place-read.ts";
+import { areaForWire } from "./map-list.ts";
 
 export type CatalogBody = {
   lat?: number;
@@ -246,7 +247,14 @@ export async function listCatalog(
       withVouchersUpTo(admin, filled.places),
       readRecentLikers(admin, filled.places.map((p) => p.id), { requestId, mode }),
     ]);
-    return json({ ok: true, rankMode, places: withLikes(fillPlaces, fillLikes), summary: filled.summary });
+    return json({
+      ok: true,
+      rankMode,
+      places: withLikes(fillPlaces, fillLikes).map((p) =>
+        "area" in p ? { ...p, area: areaForWire(p.area as never, cfg.general.showScores) } : p
+      ),
+      summary: filled.summary,
+    });
   }
 
   const seenV2 = body.seenV === 2;
@@ -296,7 +304,9 @@ export async function listCatalog(
     withVouchersUpTo(admin, pageRows),
     readRecentLikers(admin, pageRows.map((p) => p.id), { requestId, mode }),
   ]);
-  const places = withLikes(vouchered, likes);
+  const places = withLikes(vouchered, likes).map((p) =>
+    "area" in p ? { ...p, area: areaForWire(p.area as never, cfg.general.showScores) } : p
+  );
 
   console.log(JSON.stringify({
     fn: "consumer-catalog-list",
@@ -336,7 +346,8 @@ export async function listCatalog(
     lanes: true,
     laneOf: pool.laneOf,
     weaves: pool.weaves,
-    preShuffle: pool.preShuffle,
+    // The pre-shuffle ranks are score readout: empty with Show Scores off.
+    preShuffle: cfg.general.showScores ? pool.preShuffle : {},
     seed: seeded.seed,
     updatedAt: loaded.updatedAt,
     showScores: cfg.general.showScores,
