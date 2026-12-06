@@ -31,6 +31,8 @@ describe("safeNextPath", () => {
     expect(safeNextPath("/auth/post-signin")).toBeNull();
     expect(safeNextPath("/./auth/callback")).toBeNull();
     expect(safeNextPath("/x/../auth/callback")).toBeNull();
+    // The cut value is what is judged: a tail past 300 cannot launder it.
+    expect(safeNextPath(`/x/../auth/${"a".repeat(300)}/../../places`)).toBeNull();
   });
 
   it("caps the length at 300", () => {

@@ -15,8 +15,10 @@ function hasUnsafeChar(raw: string): boolean {
   return false;
 }
 
-export function safeNextPath(raw: string | null | undefined): string | null {
-  if (!raw || typeof raw !== "string") return null;
+export function safeNextPath(input: string | null | undefined): string | null {
+  if (!input || typeof input !== "string") return null;
+  // Judge the exact value that is returned: cut first, then check.
+  const raw = input.slice(0, 300);
   if (hasUnsafeChar(raw)) return null;
   if (!raw.startsWith("/") || raw.startsWith("//")) return null;
   let url: URL;
