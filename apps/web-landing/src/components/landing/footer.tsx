@@ -8,7 +8,6 @@ const LEGAL_LINKS = [
 ];
 
 function Footer() {
-  const year = new Date().getFullYear();
   return (
     <footer className="bg-background">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-5 py-10 md:flex-row md:items-center md:justify-between">
@@ -19,7 +18,7 @@ function Footer() {
           <MesitaLogo className="h-6 w-auto" />
         </Link>
         <p className="text-muted-foreground text-[12px]">
-          © Canzeco Inc · {year} · Launching in Monterrey
+          © Canzeco Inc · Launching in Monterrey
         </p>
         <nav
           aria-label="Footer"

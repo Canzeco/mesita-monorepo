@@ -533,7 +533,7 @@ async function checkMembership(io: Io): Promise<Omit<CheckResult, "check">> {
 
 /** The read the offer-numbers check runs against the cloud. */
 export const OFFERS_SQL =
-  "select returning_bps, welcome_bonus_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps from public.cashback_defaults where id";
+  "select returning_bps, welcome_bonus_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps, (voucher_base_cents->>'mxn')::numeric / 100 as base_mxn, welcome_price_mult, small_price_mult, medium_price_mult, big_price_mult from public.cashback_defaults where id";
 
 /** The landing constant's key for each cashback_defaults column the landing
  *  prints. returning_bps (Cashback) is not printed: Cashback is off in the
@@ -543,10 +543,16 @@ export const OFFER_COLUMNS: Record<string, keyof typeof OFFER_NUMBERS> = {
   small_bonus_bps: "smallBonusBps",
   medium_bonus_bps: "mediumBonusBps",
   big_bonus_bps: "bigBonusBps",
+  // The voucher prices the landing prints (MESITA-6129): the peso base and the four multipliers.
+  base_mxn: "baseMxn",
+  welcome_price_mult: "welcomeMult",
+  small_price_mult: "smallMult",
+  medium_price_mult: "mediumMult",
+  big_price_mult: "bigMult",
 };
 
 // One package for every place lives in the cashback_defaults row, which Admin › Offers saves
-// for every place at once; the landing prints the same four voucher bonuses from OFFER_NUMBERS
+// for every place at once; the landing prints the same four voucher bonuses and prices from OFFER_NUMBERS
 // (apps/web-landing/src/lib/offer-numbers.ts), and its own test pins them to the seed only.
 // A save the landing did not follow is a promise the product no longer keeps.
 export async function checkOfferNumbers(io: Io, landing: Record<string, number> = OFFER_NUMBERS): Promise<Omit<CheckResult, "check">> {

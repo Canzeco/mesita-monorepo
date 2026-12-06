@@ -49,7 +49,7 @@ function Nav() {
               asChild
               size="sm"
               variant="ghost"
-              className="hidden min-h-9 rounded-full sm:inline-flex"
+              className="min-h-9 rounded-full px-3"
             >
               <a href={CONSUMER_URL}>Open Mesita</a>
             </Button>
@@ -61,6 +61,21 @@ function Nav() {
             </Button>
           </div>
         </div>
+        {/* Below md the section links scroll sideways under the header row. */}
+        <nav
+          aria-label="Sections"
+          className="border-border text-muted-foreground flex items-center gap-5 overflow-x-auto border-t px-5 text-sm md:hidden"
+        >
+          {NAV_LINKS.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className="hover:text-foreground py-2.5 whitespace-nowrap transition"
+            >
+              {link.label}
+            </Link>
+          ))}
+        </nav>
       </header>
     </>
   );

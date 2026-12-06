@@ -46,10 +46,10 @@ function Hero() {
           </p>
 
           <p className="text-muted-foreground max-w-xl text-[15px] leading-relaxed">
-            Mesita lists every restaurant, café, bar and club in the city from
-            public sources, so a place is listed before it signs up. Restaurants
-            claim their profile for free, and can pay for Premier to rank
-            higher. Paid placements are always labeled Ad.
+            Mesita lists restaurants, cafés and bars in the city from public
+            sources, so a place is listed before it signs up. Restaurants claim
+            their profile for free, and can pay for Premier to rank higher. Paid
+            placements are always labeled Ad.
           </p>
 
           <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
