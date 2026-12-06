@@ -377,8 +377,8 @@ export function getReceipt(id: string, signal?: AbortSignal): Promise<Receipt> {
 
 // ── Prepay inside Pay Bill (MESITA-5145) ─────────────────────────────────────
 
-/** The guest's usable saved card's id (the only buy method live today):
- *  payCard's pick. */
+/** The card Prepay charges: payCard's pick, the default card Payment
+ *  methods shows (the phone's last pick, MESITA-5989). */
 export function firstSavedCard(signal?: AbortSignal): Promise<string | null> {
   return payCard(signal).then((card) => card?.id ?? null);
 }

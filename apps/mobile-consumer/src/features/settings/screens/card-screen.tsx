@@ -62,17 +62,26 @@ export function CardScreen({ onOpen, onAddCard }: { onOpen: (id: string) => void
   const choose = (next: PayMethod, cardId?: string) => {
     if (saving || (checked === next && (next !== "card" || !cardId || cardId === defaultCard))) return;
     setSaid(null);
-    if (cardId) {
-      queryClient.setQueryData(LAST_CARD_KEY, cardId);
-      void writeLastCard(cardId).then(() => queryClient.invalidateQueries({ queryKey: ["pay-card"] }));
-    }
+    // The picked card lights at once; it is remembered (and the purchase and
+    // Prepay cards re-read) only once the server takes the method, and rolls
+    // back with it when refused.
+    const lastBefore = lastCard.data ?? null;
+    if (cardId) queryClient.setQueryData(LAST_CARD_KEY, cardId);
     const before = picked;
     setPicked(next);
     setSaving(true);
     void setPayMethod(next)
-      .then(() => queryClient.invalidateQueries({ queryKey: ["cards"] }))
+      .then(async () => {
+        if (cardId) {
+          await writeLastCard(cardId);
+          void queryClient.invalidateQueries({ queryKey: ["pay-card"] });
+          void queryClient.invalidateQueries({ queryKey: ["bill-offer"] });
+        }
+        await queryClient.invalidateQueries({ queryKey: ["cards"] });
+      })
       .catch((err: unknown) => {
         setPicked(before);
+        if (cardId) queryClient.setQueryData(LAST_CARD_KEY, lastBefore);
         const code = err instanceof EdgeError ? err.code : "";
         setSaid(t((code && CARD_REFUSAL[code]) || "me.methods.defaultFailed", { max: MAX_SAVED_CARDS }));
       })
