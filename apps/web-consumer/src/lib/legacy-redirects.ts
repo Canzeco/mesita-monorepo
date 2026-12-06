@@ -9,12 +9,17 @@
 //
 // A REDIRECT WHOSE SOURCE IS A LIVE ROUTE SHADOWS IT ENTIRELY — the page
 // never renders and typecheck, build and the whole vitest suite stay green.
-// Nothing here may name /home/nearby, /home/popular, /home/social, /pay,
-// /wallet, /search, /me or any live /me/<box>. Pay and Wallet have live children
-// (/pay/place/<placeId>, /pay/bill/<id>, /pay/receipt/<id>,
-// /wallet/place/<placeId>, /wallet/gift/<token>), so their old children are
-// listed by name, never as a `:param` that would swallow a live one. The
-// one `:param` under each (a bare place id, MESITA-4013) matches a Mesita id
+// Nothing here may name /home/nearby, /home/popular, /home/social, /search,
+// /me or any live /me/<box> as a source (/me/reservations, /me/tickets,
+// /me/favorites, /me/vip and /me/class are not live: they are redirected below).
+// Pay is /wallet (MESITA-5443): /pay and its children (/pay/code, /pay/bill/<id>,
+// /pay/receipt/<id>, /pay/place/<placeId>, /pay/pick) are retired and redirect
+// to /wallet. The bare /wallet source appears only as query rows (?gift=,
+// ?place=), which fire only with their query so the Wallet page is never
+// shadowed. /wallet's live children (/wallet/place/<placeId>,
+// /wallet/gift/<token>, /wallet/bill/<id>, /wallet/receipt/<id>, /wallet/pay)
+// are listed by name, never as a `:param` that would swallow a live one. The
+// one `:param` under /pay (a bare place id, MESITA-4013) matches a Mesita id
 // and nothing else.
 //
 // BARE ONLY. The /web and /mob surface prefixes are retired (MESITA-3013):
@@ -338,9 +343,9 @@ export const LEGACY_REDIRECTS: Redirect[] = [
   // THE PLACES TEST TAB DIED (MESITA-2405).
   { source: "/places", destination: "/home/nearby", permanent: true },
   // EVERY OLD ADDRESS OF FAVORITES, RESERVATIONS AND NOTIFICATIONS LANDS ON
-  // ITS ME PAGE IN ONE HOP (Activity's chip from MESITA-3688, Me's page
-  // again since MESITA-3855; /me/reservations and /me/notifications are live
-  // pages, so they are not here). Me's own pages (MESITA-2565),
+  // ITS PAGE IN ONE HOP (Activity's chip from MESITA-3688, Me's page
+  // again since MESITA-3855; /me/reservations now redirects to
+  // /reservations/upcoming, MESITA-5442). Me's own pages (MESITA-2565),
   // /saved (the bar's tab, MESITA-2521), /me/saved (Me's Saved,
   // MESITA-2561), the reservations list's top-level, Bookings and Saved
   // addresses. Next carries a held query across, so a held
@@ -352,9 +357,8 @@ export const LEGACY_REDIRECTS: Redirect[] = [
     destination: "/reservations/upcoming",
     permanent: true,
   })),
-  // Favorites left Activity (MESITA-3723): the hearts are Home's Saved row
-  // (MESITA-3718), so the old Favorites addresses land on Home.
-  // /me/saved is a live page again (MESITA-5373); the other two land on it.
+  // Favorites left Activity (MESITA-3723). /me/saved is a live page again
+  // (MESITA-5373); /saved and /me/favorites land on it.
   { source: "/saved", destination: "/me/saved", permanent: true },
   { source: "/me/favorites", destination: "/me/saved", permanent: true },
   // Bare /reservations is Bookings' default chip: a 307 (a default may change).
