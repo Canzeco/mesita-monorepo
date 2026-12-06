@@ -102,7 +102,7 @@ export async function readVoucherSales(admin: SupabaseClient): Promise<Response>
     return json({ ok: true, window_weeks: WINDOW_WEEKS, weeks, disputes, purchases, capped: soldRead.capped || disputedRead.capped });
   } catch (err) {
     console.error("[admin-voucher-sales-get]", errorMessage(err));
-    return json({ ok: false, error: "Could not read the voucher sales numbers" }, 500);
+    return json({ ok: false, error: "Couldn't read the voucher sales numbers" }, 500);
   }
 }
 
@@ -143,6 +143,6 @@ export async function readVoucherTicket(admin: SupabaseClient, purchaseId: strin
     return json({ ok: true, ticket: adminVoucherTicket(row, entries, names.get(row.place_id) ?? row.place_id, Date.now()) });
   } catch (err) {
     console.error("[admin-voucher-sales-get] ticket", errorMessage(err));
-    return json({ ok: false, error: "Could not read the voucher ticket" }, 500);
+    return json({ ok: false, error: "Couldn't read the voucher ticket" }, 500);
   }
 }

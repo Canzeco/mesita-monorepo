@@ -20,7 +20,7 @@ serveJson("consumer-pay-method-set", async (req) => {
     return json({ ok: false, code: "bad_method", error: "Choose a card, Apple Pay, or Google Pay." }, 400);
   }
   const r = await writeConsumerPayMethod(ctx.admin, ctx.user.id, method as PayMethod);
-  if (!r.ok) return json({ ok: false, code: "write_failed", error: "Could not save. Try again." }, 500);
+  if (!r.ok) return json({ ok: false, code: "write_failed", error: "Couldn't save. Try again." }, 500);
   if (!r.found) return json({ ok: false, code: "bad_method", error: "Choose a card, Apple Pay, or Google Pay." }, 400);
   return json({ ok: true, pay_method: method });
 });

@@ -358,8 +358,9 @@ select ok(
 );
 
 select ok(
-  has_table_privilege('authenticated', 'public.consumers', 'SELECT'),
-  'authenticated keeps SELECT on public.consumers (self policy id = auth.uid())'
+  not has_table_privilege('authenticated', 'public.consumers', 'SELECT')
+    and not has_any_column_privilege('authenticated', 'public.consumers', 'SELECT'),
+  'authenticated has no SELECT on public.consumers: clients reach a guest only through Edge Functions (MESITA-6195)'
 );
 
 select is_empty(
@@ -391,13 +392,9 @@ select has_column(
 );
 
 select ok(
-  exists (
-    select 1 from pg_policy
-     where polrelid = 'public.consumers'::regclass
-       and polname = 'consumers_select_self'
-       and pg_get_expr(polqual, polrelid) ilike '%deleted_at%'
-  ),
-  'consumers_select_self hides tombstoned rows'
+  not exists (select 1 from pg_policy where polrelid = 'public.consumers'::regclass)
+    and (select relrowsecurity from pg_class where oid = 'public.consumers'::regclass),
+  'consumers keeps RLS on and no policy: the EF-only lockdown (MESITA-6195 dropped consumers_select_self)'
 );
 
 -- MESITA-1305 taught that a Reset body which still writes a retired table or
@@ -620,7 +617,7 @@ select ok(
 );
 
 select ok(
-  not has_function_privilege('authenticated', 'public.place_activity_feed(integer, timestamptz, uuid)', 'EXECUTE')
+  not has_function_privilege('authenticated', 'public.place_activity_feed(integer, timestamptz, uuid, uuid, uuid, text)', 'EXECUTE')
     and not has_function_privilege('anon', 'public.place_activity_people(uuid, integer)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.place_activity_history_by(uuid, text, timestamptz, integer)', 'EXECUTE'),
   'client roles cannot run the Social readers (they name other members)'

@@ -16,9 +16,9 @@ update public.place_google set google_name = 'Waiter Probe' where place_id = '00
 update public.place_google set google_name = 'Other Probe' where place_id = '00000000-0000-4000-8000-000000024823';
 -- The second place has rates but no Credits Agreement yet: it earns nothing
 -- (Discount is gone, MESITA-5076).
-insert into public.place_cashback_settings (place_id, welcome_bps, returning_bps, small_bonus_bps) values
-  ('00000000-0000-4000-8000-000000014823', 0, 1000, 2000),
-  ('00000000-0000-4000-8000-000000024823', 0, 1000, 2000);
+insert into public.place_cashback_settings (place_id) values
+  ('00000000-0000-4000-8000-000000014823'),
+  ('00000000-0000-4000-8000-000000024823');
 -- MESITA-5134: every place reads the package (cashback_defaults), so this
 -- file sets it to 10% (Small +20%, within the ladder); the place rows above
 -- are parked.

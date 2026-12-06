@@ -51,6 +51,7 @@ export const LIMITS = {
   reverse_geocodes_per_caller_hour: { counts: "Google place-name lookups", per: "caller" },
   ask_turns_per_member_day: { counts: "Ask turns", per: "member" },
   premier_ad_records_per_caller_day: { counts: "Premier ad impressions and taps", per: "caller" },
+  anonymous_views_per_address_place_hour: { counts: "Signed-out place views", per: "address and place" },
 } as const satisfies Record<string, LimitInfo>;
 
 export type LimitKey = keyof typeof LIMITS;
@@ -227,9 +228,15 @@ export async function callerLimitSubject(
   if (id && UUID_RE.test(id.trim().toLowerCase())) return limitSubjectId(id);
   // The same read as bills/charge.ts clientAddress (probed live, MESITA-3535),
   // which core may not import.
-  const address = req.headers.get("cf-connecting-ip")?.trim() || req.headers.get("x-real-ip")?.trim();
+  const address = callerAddress(req);
   if (!address) return null;
   return await limitSubjectHash(env.serviceKey, `address:${address}`);
+}
+
+/** The address the platform's edge saw (cf-connecting-ip, then x-real-ip;
+ *  never x-forwarded-for, which the client writes), or null. */
+export function callerAddress(req: Request): string | null {
+  return req.headers.get("cf-connecting-ip")?.trim() || req.headers.get("x-real-ip")?.trim() || null;
 }
 
 /** Takes one slot of `key` for the caller at an open door, before the paid

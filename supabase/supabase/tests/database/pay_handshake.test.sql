@@ -16,9 +16,9 @@ update public.place_google set google_name = 'Hand Nothing' where place_id = '00
 -- The first place has rates but no Credits Agreement, so it earns nothing; the
 -- second earns cashback (Discount is gone, MESITA-5076). MESITA-5134: the
 -- rate is the package's 5% (cashback_defaults); the place rows are parked.
-insert into public.place_cashback_settings (place_id, welcome_bps, returning_bps, small_bonus_bps) values
-  ('00000000-0000-4000-8000-000000014889', 0, 1000, 2000),
-  ('00000000-0000-4000-8000-000000024889', 0, 1000, 2000);
+insert into public.place_cashback_settings (place_id) values
+  ('00000000-0000-4000-8000-000000014889'),
+  ('00000000-0000-4000-8000-000000024889');
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
 values ('00000000-0000-4000-8000-000000024889', '00000000-0000-4000-8000-0000000f4889', 'owner', 'draft-2026-11', repeat('0', 64));
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
@@ -87,8 +87,8 @@ select (row_number() over ())::integer, p.id, c.credit, c.bill, t.tip, f.first,
   cross join lateral (select case when c.credit then least(22000, c.bill) else 0 end as cred) d;
 -- The third place gives nothing: Cashback is off there (no switch row); its
 -- parked rates are not read.
-insert into public.place_cashback_settings (place_id, welcome_bps, returning_bps)
-values ('00000000-0000-4000-8000-000000034889', 0, 0);
+insert into public.place_cashback_settings (place_id)
+values ('00000000-0000-4000-8000-000000034889');
 do $$
 declare r record; b public.pay_bills;
 begin

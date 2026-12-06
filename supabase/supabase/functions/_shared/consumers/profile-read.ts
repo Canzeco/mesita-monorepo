@@ -79,7 +79,7 @@ export async function readProfile(ctx: UserRequest): Promise<Response> {
       }
     }
     if (!consumer) {
-      return failWithRequestId("consumer-profile-get", PROFILE_FAILED, "Could not assign a unique code");
+      return failWithRequestId("consumer-profile-get", PROFILE_FAILED, "Couldn't assign a unique code");
     }
   } else if (!consumer.code || !isCanonicalConsumerCode(consumer.code)) {
     // Missing or legacy alphanumeric code → allocate next sequential 8-digit code.

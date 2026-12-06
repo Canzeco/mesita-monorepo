@@ -18,7 +18,7 @@ import { socialLock } from "./social-level.ts";
 
 export type InstagramClaimBody = { action?: string; handle?: unknown; show?: unknown; usePhoto?: unknown };
 
-const DM_UNAVAILABLE = { ok: false, error: "Verifying isn’t available yet.", code: "dm_unavailable" } as const;
+const DM_UNAVAILABLE = { ok: false, error: "Verifying isn't available yet.", code: "dm_unavailable" } as const;
 
 /** The DM channel, or null while verifying is off: no Meta secrets, or the
  *  instagram_verification flag off (MESITA-5750). */
@@ -52,7 +52,7 @@ export async function runInstagramClaimAction(
   if (body.action === "set") {
     const handle = normalizeHandle(body.handle);
     if (!handle) {
-      return json({ ok: false, error: "That isn’t an Instagram username.", code: "invalid_username" }, 400);
+      return json({ ok: false, error: "That isn't an Instagram username.", code: "invalid_username" }, 400);
     }
     const usePhotoRes = parseUsePhoto(body.usePhoto);
     if (!usePhotoRes.ok) {
@@ -75,7 +75,7 @@ export async function runInstagramClaimAction(
     });
     if (error) {
       console.error("instagram_set_failed", error.message);
-      return jsonError("Couldn’t save your Instagram.", 500);
+      return jsonError("Couldn't save your Instagram.", 500);
     }
     // After the RPC: a new handle resets the yes (trigger), then this sets it.
     if (usePhoto !== undefined) {
