@@ -108,6 +108,7 @@ export function useWallet({ withCards = false }: { withCards?: boolean } = {}): 
   const awaitingRef = useRef(false);
   // The ?prepay checkout session, held until a read that carried it succeeds.
   const sessionRef = useRef<string | undefined>(undefined);
+  const toldPendingRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -125,7 +126,9 @@ export function useWallet({ withCards = false }: { withCards?: boolean } = {}): 
         writeCached(WALLET_CACHE_KEY, w);
         setFailed(false);
         if (session) {
-          sayOutcome(w);
+          // "Confirming" is said once, however many retries it takes.
+          if (w.outcome !== "pending" || !toldPendingRef.current) sayOutcome(w);
+          if (w.outcome === "pending") toldPendingRef.current = true;
           const params = new URLSearchParams(window.location.search);
           if (params.has(PREPAY_PARAM)) {
             params.delete(PREPAY_PARAM);
