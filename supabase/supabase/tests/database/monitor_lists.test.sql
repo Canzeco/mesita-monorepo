@@ -58,8 +58,8 @@ select ok(
   and not has_function_privilege('authenticated', 'public.place_customers(uuid,boolean,text,jsonb)', 'execute'),
   'place_customers is service-role only');
 select ok(
-  not has_function_privilege('anon', 'public.place_views_log(uuid,timestamptz,integer,text)', 'execute')
-  and not has_function_privilege('authenticated', 'public.place_views_log(uuid,timestamptz,integer,text)', 'execute'),
+  not has_function_privilege('anon', 'public.place_views_log(uuid,timestamptz,integer,text,text,bigint)', 'execute')
+  and not has_function_privilege('authenticated', 'public.place_views_log(uuid,timestamptz,integer,text,text,bigint)', 'execute'),
   'place_views_log is service-role only');
 
 select is(

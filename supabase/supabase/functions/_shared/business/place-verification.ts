@@ -3,8 +3,9 @@
 // super-admin approves or rejects in the Business app's Internal page.
 // (`phone_match` rows from before stay valid until they expire.)
 //
-// MESITA-3093's code channel (Twilio Verify to the listing phone, `phone_code`)
-// writes the same rows when it ships; until then it does not exist.
+// Three channels write place_members: the call to the listing phone
+// (`phone_code`, the default: business-place-code-check), this review, and the
+// owner's invite (`invite`).
 //
 // The one writer of place_verification_requests (MESITA-5448); approval
 // closes a request inside the place_verification_approve RPC.
@@ -125,7 +126,9 @@ export async function handleAdminVerificationsList(req: Request): Promise<Respon
   return json({ ok: true, pending: result.pending, more: result.more });
 }
 
-/** How long a verification lasts before the guest proves it again. */
+/** The `p_days` the approve RPC range-checks (1 to 730) and ignores: since
+ *  MESITA-3179 a row is written with expires_at 'infinity', so ownership never
+ *  expires and only revoked_at ends it. */
 export const VERIFICATION_DAYS = 365;
 
 /** The listing phone as a guest may see it before proving anything:
@@ -156,14 +159,6 @@ export function boundedText(v: unknown, max: number): string | null | undefined 
   const t = v.trim();
   if (!t) return null;
   return t.length > max ? undefined : t;
-}
-
-/** The pending request row (business-verification-request); 23505 when one is already pending. */
-export function insertVerificationRequest(
-  admin: SupabaseClient,
-  row: { place_id: string; consumer_id: string; name: string; role: string; contact: string; note: string | null },
-) {
-  return admin.from("place_verification_requests").insert(row);
 }
 
 /** Rejects a request still pending (business-verification-decide); null data when already decided. */
@@ -204,13 +199,14 @@ export async function requestVerification(
     return json({ ok: false, error: String(err) }, 500);
   }
 
-  const { data: pending } = await admin
+  const { data: pending, error: pendingErr } = await admin
     .from("place_verification_requests")
     .select("id")
     .eq("place_id", placeId)
     .eq("consumer_id", userId)
     .eq("status", "pending")
     .maybeSingle();
+  if (pendingErr) return json({ ok: false, error: pendingErr.message }, 500);
   if (pending) return json({ ok: true, outcome: "already_pending" });
 
   const name = boundedText(body.name, 80);
@@ -232,22 +228,24 @@ export async function requestVerification(
     }, 400);
   }
 
-  const since = new Date(Date.now() - 86_400_000).toISOString();
-  const { count, error: countErr } = await admin
-    .from("place_verification_requests")
-    .select("id", { count: "exact", head: true })
-    .eq("consumer_id", userId)
-    .gte("created_at", since);
-  if (countErr) return json({ ok: false, error: countErr.message }, 500);
-  if ((count ?? 0) >= REQUESTS_PER_DAY) {
+  // The count and the insert run in one RPC under a lock on the guest, so
+  // parallel requests cannot all pass the count (MESITA-6168).
+  const { data, error } = await admin.rpc("place_verification_request_create", {
+    p_place_id: placeId,
+    p_consumer_id: userId,
+    p_name: name,
+    p_role: role,
+    p_contact: whatsapp,
+    p_note: note,
+    p_max: REQUESTS_PER_DAY,
+  });
+  if (error) return json({ ok: false, error: error.message }, 500);
+  const made = data as { ok?: boolean; code?: string; outcome?: string } | null;
+  if (made?.code === "too_many_requests") {
     return json({ ok: false, code: "too_many_requests", error: "You can send three requests a day. Try again tomorrow." }, 429);
   }
-
-  const { error } = await insertVerificationRequest(admin, { place_id: placeId, consumer_id: userId, name, role, contact: whatsapp, note });
-  if (error) {
-    if (error.code === "23505") return json({ ok: true, outcome: "already_pending" });
-    return json({ ok: false, error: error.message }, 500);
-  }
+  if (made?.ok !== true) return json({ ok: false, error: "The request could not be saved" }, 500);
+  if (made.outcome === "already_pending") return json({ ok: true, outcome: "already_pending" });
   console.log(JSON.stringify({ fn: "business-verification-request", place_id: placeId, outcome: "pending" }));
   return json({ ok: true, outcome: "pending" });
 }

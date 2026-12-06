@@ -145,6 +145,7 @@ export async function buildPlaceOverview(
     );
     // Who runs this place (MESITA-3103): staff see it beside State.
     const owners = await listPlaceOwners(admin, placeId);
+    if ("error" in owners) return { ok: false, status: 500, error: owners.error };
     place.owners = owners.owners;
     place.pending_requests = owners.pending;
     // The matched Foursquare place's details (MESITA-4552), staff only.
