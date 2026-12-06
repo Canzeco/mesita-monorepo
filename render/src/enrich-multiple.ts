@@ -1,6 +1,6 @@
 import { task, type TaskContext } from "@renderinc/sdk/workflows";
 import { enrichSinglePlace } from "./enrich-single.ts";
-import { AT_ONCE, DAY, NO_RETRY, type EnrichJob } from "./enrich.ts";
+import { AT_ONCE, NO_RETRY, PLACES_TIMEOUT_SECONDS, type EnrichJob } from "./enrich.ts";
 import { FIRECRAWL_FLOOR, firecrawlRemainingCredits } from "./links.ts";
 import { runLog, thrownMessage } from "./run-log.ts";
 import { placesTheWaveDidNotFinish, runWaves } from "./wave-stop.ts";
@@ -13,7 +13,7 @@ import { stopEnriching } from "./write-place.ts";
 // and the places not started are stopped. Only a throw outside a place (never
 // expected) stops every place this run did not finish.
 export const enrichMultiplePlaces = task(
-  { name: "enrich-multiple-places", retry: NO_RETRY, timeoutSeconds: DAY },
+  { name: "enrich-multiple-places", retry: NO_RETRY, timeoutSeconds: PLACES_TIMEOUT_SECONDS },
   async function enrichMultiplePlaces(ctx: TaskContext, jobs: EnrichJob[]): Promise<{ placeId: string }[]> {
     const finished: { placeId: string }[] = [];
     console.log(runLog("start", `${jobs.length} places`));

@@ -8,6 +8,7 @@ import {
   hitsFromFirecrawl,
   rateLimitWaitMs,
   ownSiteAmong,
+  sameOfficialUrl,
   poolFromHits,
   resolverBackground,
   searchQueries,
@@ -448,6 +449,17 @@ test("with no website from Google, only a host carrying the name is read", () =>
   const pool = poolFromHits("website_url", [{ url: "https://news.example/tacos" }, { url: "https://www.orinoco.mx/" }]);
   assert.equal(ownSiteAmong("Taquería Orinoco", pool), "https://www.orinoco.mx/");
   assert.equal(ownSiteAmong("Pujol", pool), null);
+});
+
+test("a generic word of the name does not make a host the place's own", () => {
+  const pool = poolFromHits("website_url", [{ url: "https://www.tacosdelrey.com/" }, { url: "https://orinoco.mx/" }]);
+  assert.equal(ownSiteAmong("Tacos Cafe Restaurante", pool), null);
+  assert.equal(ownSiteAmong("Tacos Orinoco", pool), "https://orinoco.mx/");
+});
+
+test("two Facebook profile.php ids are two pages", () => {
+  assert.equal(sameOfficialUrl("https://facebook.com/profile.php?id=1", "https://www.facebook.com/profile.php?id=2"), false);
+  assert.equal(sameOfficialUrl("https://facebook.com/profile.php?id=1&ref=x", "https://www.facebook.com/profile.php?id=1"), true);
 });
 
 test("a rate-limited search waits as long as Firecrawl says and still lands in the pool", async () => {

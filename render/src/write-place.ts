@@ -3,6 +3,7 @@
 import type { PhotoAnalysis } from "./images.ts";
 import type { RanSteps } from "./steps.ts";
 import { type CostLedger, PRICES_READ_ON } from "./cost.ts";
+import { deadline, WRITE_TIMEOUT_MS } from "./timeout.ts";
 
 /** What the run spent, per step (MESITA-2806). The write stores it as one
  *  place_enrichment_runs row; an estimate, never a cap. */
@@ -68,6 +69,7 @@ export async function writeFinishedPlace(
       "Content-Type": "application/json",
     },
     body: JSON.stringify(commitBody(placeId, built, baseUpdatedAt, cost)),
+    signal: deadline(WRITE_TIMEOUT_MS),
   });
   const body = await res.json().catch(() => null) as { ok?: boolean; error?: string } | null;
   if (!res.ok || !body?.ok) {
@@ -102,7 +104,7 @@ export async function stopEnriching(
   const writeKey = process.env.ENRICH_WRITE_KEY?.trim() ?? "";
   if (!id) return;
   if (!supabaseUrl || !writeKey) {
-    // The place stays enriching until the hourly sweep (MESITA-2804) puts it back.
+    // The place stays enriching until the hourly sweep (MESITA-2804) frees it once it has been enriching for 6 hours.
     const missing = [!supabaseUrl && "SUPABASE_URL", !writeKey && "ENRICH_WRITE_KEY"].filter(Boolean).join(", ");
     console.error(`[enrich] stop enriching skipped for ${id}: missing ${missing}`);
     return;

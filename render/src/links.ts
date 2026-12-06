@@ -124,13 +124,17 @@ export function candidateLine(candidate: Hit): string {
 }
 
 // Host and path, ignoring www and a trailing slash. Query strings are not
-// identity: a tracking parameter must not make a sourced URL look new.
+// identity: a tracking parameter must not make a sourced URL look new. The one
+// exception is Facebook's profile.php, whose page is its id parameter.
 export function sameOfficialUrl(a: string, b: string): boolean {
   try {
     const left = new URL(a);
     const right = new URL(b);
     const host = (value: URL) => value.hostname.toLowerCase().replace(/^www\./, "");
-    const path = (value: URL) => value.pathname.replace(/\/$/, "").toLowerCase() || "/";
+    const path = (value: URL) => {
+      const base = value.pathname.replace(/\/$/, "").toLowerCase() || "/";
+      return base === "/profile.php" ? `${base}?id=${value.searchParams.get("id") ?? ""}` : base;
+    };
     return host(left) === host(right) && path(left) === path(right);
   } catch {
     return false;
@@ -324,11 +328,21 @@ async function gatherPools(
   return { pools, failed, lost, noCredits: false };
 }
 
+// Words that name a kind of place or join a name, never one place. Twin of the
+// list foursquareQueries drops (supabase _shared/enrich/foursquare-places.ts).
+const GENERIC_NAME_WORDS = new Set([
+  "taqueria", "tacos", "restaurante", "restaurant", "bar", "cafe", "coffee", "cocina", "grill", "kitchen",
+  "food", "comida", "cantina", "pizzeria", "pizza", "casa", "the", "los", "las", "del", "and",
+  "club", "lounge", "bistro", "mariscos", "burger", "burgers", "sushi", "bakery", "panaderia",
+]);
+
 // With no website from Google, the search's first result whose host carries a
-// word of the name is the site worth reading. Any other host names no one.
+// distinctive word of the name is the site worth reading. A generic word
+// ("tacos", "cafe") is in every other host, so it never counts. Any other host
+// names no one.
 export function ownSiteAmong(name: string, pool: Hit[]): string | null {
   const fold = (value: string) => value.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
-  const words = fold(name).split(/[^a-z0-9]+/).filter((word) => word.length >= 4);
+  const words = fold(name).split(/[^a-z0-9]+/).filter((word) => word.length >= 4 && !GENERIC_NAME_WORDS.has(word));
   for (const { url } of pool) {
     try {
       const host = fold(new URL(url).hostname).replace(/[^a-z0-9.]/g, "");

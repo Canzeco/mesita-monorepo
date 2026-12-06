@@ -225,8 +225,9 @@ export const ALREADY_ENRICHING = "Already enriching.";
  * not already. A place a run already holds is skipped, so a second press, or
  * a guest vote racing an admin press, never pays Render twice. When nothing
  * is left to start the answer is 409 `blocked: "enriching"` (MESITA-2805).
- * A run that died leaves the place enriching until the hourly sweep puts it
- * back (MESITA-2804), so the refusal cannot hold for long.
+ * A run that died leaves the place enriching until the hourly sweep frees it
+ * once it has been enriching for 6 hours (MESITA-2804), so the refusal holds
+ * for at most that long.
  */
 export function splitClaims(
   placeIds: readonly string[],
