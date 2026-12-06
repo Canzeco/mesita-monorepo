@@ -13,7 +13,7 @@ import { isDeletedConsumer } from "../consumers/delete-history-free.ts";
 export async function ensureConsumer(
   admin: SupabaseClient,
   user: AuthedUser,
-): Promise<{ ok: true; consumerId: string | null } | { ok: false; status: number; error: string; code?: string }> {
+): Promise<{ ok: true; consumerId: string } | { ok: false; status: number; error: string; code?: string }> {
   const existing = await admin.from("consumers").select("id, phone, deleted_at").eq("id", user.id).maybeSingle();
   if (existing.error) return { ok: false, status: 500, error: `consumer_read: ${existing.error.message}` };
   if (existing.data) {
