@@ -68,6 +68,11 @@ create trigger loyalty_cards_contracts_refuse_truncate
   before truncate on public.loyalty_cards_contracts
   for each statement execute function internal.signed_agreements_refuse_delete();
 
+-- MESITA-6195 (20270126100800) put the same refusal on loyalty_cards_contracts
+-- through its own function; the trigger above now runs the shared one, so the
+-- first function has no caller left.
+drop function if exists internal.loyalty_cards_contracts_refuse_delete();
+
 -- contract-drop-ok: no function of main deletes a place; the only delete paths are a manual cleanup and admin_reset_database, whose one truncate empties both tables with the places
 alter table public.place_credit_lines
   drop constraint if exists place_credit_lines_place_id_fkey,
