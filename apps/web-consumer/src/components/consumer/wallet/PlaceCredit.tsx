@@ -336,7 +336,7 @@ export function PlaceCredit({
               tile under the card. The discount badge is Prepay's one mark (MESITA-4843). */}
           {prepay ? (
             <PushLink
-              href={offerHref(href, prepay, true)}
+              href={offerHref(row.placeSlug, prepay, true)}
               className={ROUND}
               data-loyalty-card-prepay
             >

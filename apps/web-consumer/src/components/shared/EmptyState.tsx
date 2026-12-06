@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PushLink } from "@/components/consumer/nav/PushLink";
 import type { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -77,7 +77,7 @@ export function EmptyState({
             asChild
             className="mt-5 text-sm font-semibold active:scale-[0.98]"
           >
-            <Link href={action.href}>{action.label}</Link>
+            <PushLink href={action.href}>{action.label}</PushLink>
           </Button>
         ) : (
           <Button

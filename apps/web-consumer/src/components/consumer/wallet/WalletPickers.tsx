@@ -19,6 +19,18 @@
 // bottom of both the list of Buy Credits and Send Gift, add the add a Credits
 // Card option, and when clicked display the modal explaining how").
 
+import { type ReactNode, useState } from "react";
+import { Gift } from "lucide-react";
+
+import { Screen } from "@/components/consumer/nav/Screen";
+import { payModalPath } from "@/components/consumer/pay/pay-sections";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { href } from "@/lib/routes/href";
+import { useWallet } from "./use-wallet";
+import { AddCreditsCardDialog } from "./AddCreditsCardDialog";
+import { AddRow, CreditsRow, RowsSkeleton } from "./WalletLists";
+import { useT } from "@/i18n/useT";
+
 /** The last row of both pickers, and the explainer it opens. */
 function AddCreditsCardRow() {
   const t = useT();
@@ -31,29 +43,16 @@ function AddCreditsCardRow() {
   );
 }
 
-import { type ReactNode, useState } from "react";
-import { Gift } from "lucide-react";
-
-import { Screen } from "@/components/consumer/nav/Screen";
-import { payModalPath } from "@/components/consumer/pay/pay-sections";
-import { EmptyState } from "@/components/shared/EmptyState";
-import { href } from "@/lib/routes/href";
-import { placeHref } from "@/lib/place-route";
-import { useWallet } from "./use-wallet";
-import { AddCreditsCardDialog } from "./AddCreditsCardDialog";
-import { AddRow, CreditsRow, RowsSkeleton } from "./WalletLists";
-import { useT } from "@/i18n/useT";
-
 /** A place's prepay page from the Prepay picker: its Offers at Prepayments.
  *  A paid offer ends on the Loyalty Card, which replaces Offers (MESITA-4601). */
 export function prepayHref(placeIdOrSlug: string): string {
-  return `${placeHref(placeIdOrSlug)}/offers?rewards=prepayment`;
+  return href("placeOffers", { id: placeIdOrSlug }, { rewards: "prepayment" });
 }
 
 /** The same page from a screen the guest must come back to (Send Gift's Buy
  *  Credits): `from=wallet`, so a paid offer pops back to that screen. */
 export function prepayReturnHref(placeIdOrSlug: string): string {
-  return `${prepayHref(placeIdOrSlug)}&from=wallet`;
+  return href("placeOffers", { id: placeIdOrSlug }, { rewards: "prepayment", from: "wallet" });
 }
 
 /** /wallet/send — pick the Loyalty Card to send credit from. */

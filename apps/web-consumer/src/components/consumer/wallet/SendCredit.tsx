@@ -1,7 +1,6 @@
 "use client";
 
 import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { PushLink } from "@/components/consumer/nav/PushLink";
 import { useRouter } from "next/navigation";
 import { Gift } from "lucide-react";
@@ -587,12 +586,11 @@ export function GiftClaimSheet({ token, onClose, onClaimed }: { token: string | 
       <span className="bg-muted flex h-10 w-10 items-center justify-center rounded-full" aria-hidden>
         <Gift className="h-5 w-5" />
       </span>
-      <h2 className="mt-3 mb-3 text-xl font-semibold">{t("pay.send.creditFromFriend")}</h2>
-      {body}
+      <div className="mt-3">{body}</div>
       {look?.place?.slug ? (
-        <Link href={placeHref(look.place.slug)} className="mt-4 block py-2 text-sm font-semibold underline-offset-4 hover:underline">
+        <PushLink href={placeHref(look.place.slug)} className="mt-4 block py-2 text-sm font-semibold underline-offset-4 hover:underline">
           Open {name}
-        </Link>
+        </PushLink>
       ) : null}
       <button type="button" className="text-muted-foreground mt-6 text-sm font-semibold" onClick={onClose}>
         Back to Wallet
