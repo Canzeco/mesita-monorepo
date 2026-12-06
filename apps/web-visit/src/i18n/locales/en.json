@@ -7,7 +7,7 @@
     "guest": "Guest",
     "theGuest": "The guest",
     "aPlace": "A Mesita place",
-    "checkoutLimit": "This guest can't start another checkout right now. Try again later."
+    "checkoutLimit": "This guest can't start another bill right now. Try again later."
   },
   "scan": {
     "noBill": "No bill here",
@@ -26,7 +26,7 @@
     "waiter": "Waiter: {{name}}"
   },
   "ended": {
-    "title": "Checkout ended",
+    "title": "Bill ended",
     "notGuest": "You said this is not your guest. Nothing was sent.",
     "locked": "Too many wrong codes. Nothing was sent.",
     "plain": "Nothing was sent.",
@@ -41,7 +41,7 @@
       "guestLeft": "The guest left",
       "youLeft": "You left this screen",
       "notMine": "The guest said this isn't their bill",
-      "closed": "This ticket was closed"
+      "closed": "This bill was closed"
     }
   },
   "reason": {
@@ -62,7 +62,7 @@
   },
   "cancel": {
     "title": "Why are you cancelling?",
-    "sub": "The checkout ends for you and the guest.",
+    "sub": "The bill ends for you and the guest.",
     "note": "Add a note (optional)",
     "failed": "Couldn't cancel. Try again.",
     "dropNote": "Discard the note you typed?"
@@ -75,7 +75,7 @@
   },
   "live": {
     "closesIn": "closes in about {{time}}",
-    "mayClose": "Reconnecting… this checkout may close soon.",
+    "mayClose": "Reconnecting… this bill may close soon.",
     "quiet": "{{name}}'s phone isn't answering · closes in about {{time}}",
     "quietNow": "{{name}}'s phone isn't answering · closing now"
   },
@@ -122,10 +122,10 @@
     "stale": "The bill changed on another phone. Check it and try again.",
     "accepted": "The guest already accepted this bill",
     "expired": "This bill expired",
-    "ended": "This ticket ended",
+    "ended": "This bill ended",
     "paid": "This bill is already paid",
     "confirming": "Payment in progress. This can take a few seconds.",
-    "live": "This ticket is still running",
+    "live": "This bill is still running",
     "try_again": "Couldn't cancel. Try again.",
     "cancelled": "This bill was cancelled",
     "declined": "You declined this bill",
@@ -136,7 +136,7 @@
     "code_needed": "Type your waiter code first",
     "no_codes": "This place has no waiter codes yet. Ask the owner to create them.",
     "wrong_code": "That code didn't work. Check it and try again.",
-    "wrong_code_limit": "Too many wrong codes. This checkout ended.",
+    "wrong_code_limit": "Too many wrong codes. This bill ended.",
     "not_available": "Waiter codes are not on yet",
     "refused": "That did not go through. Try again."
   },

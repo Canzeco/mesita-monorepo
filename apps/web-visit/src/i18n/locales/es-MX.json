@@ -7,7 +7,7 @@
     "guest": "Cliente",
     "theGuest": "El cliente",
     "aPlace": "Un lugar de Mesita",
-    "checkoutLimit": "Este cliente no puede iniciar otro checkout por ahora. Inténtalo más tarde."
+    "checkoutLimit": "Este cliente no puede iniciar otra cuenta por ahora. Inténtalo más tarde."
   },
   "scan": {
     "noBill": "No hay cuenta aquí",
@@ -26,7 +26,7 @@
     "waiter": "Mesero: {{name}}"
   },
   "ended": {
-    "title": "Checkout terminado",
+    "title": "Cuenta terminada",
     "notGuest": "Dijiste que no es tu cliente. No se envió nada.",
     "locked": "Demasiados códigos incorrectos. No se envió nada.",
     "plain": "No se envió nada.",
@@ -41,7 +41,7 @@
       "guestLeft": "El cliente se fue",
       "youLeft": "Saliste de esta pantalla",
       "notMine": "El cliente dijo que no es su cuenta",
-      "closed": "Este ticket se cerró"
+      "closed": "Esta cuenta se cerró"
     }
   },
   "reason": {
@@ -62,7 +62,7 @@
   },
   "cancel": {
     "title": "¿Por qué cancelas?",
-    "sub": "El checkout termina para ti y para el cliente.",
+    "sub": "La cuenta termina para ti y para el cliente.",
     "note": "Agrega una nota (opcional)",
     "failed": "No se pudo cancelar. Inténtalo de nuevo.",
     "dropNote": "¿Descartar la nota que escribiste?"
@@ -75,7 +75,7 @@
   },
   "live": {
     "closesIn": "cierra en unos {{time}}",
-    "mayClose": "Reconectando… este checkout podría cerrarse pronto.",
+    "mayClose": "Reconectando… esta cuenta podría cerrarse pronto.",
     "quiet": "El teléfono de {{name}} no responde · cierra en unos {{time}}",
     "quietNow": "El teléfono de {{name}} no responde · cerrando ahora"
   },
@@ -122,10 +122,10 @@
     "stale": "La cuenta cambió en otro teléfono. Revísala e inténtalo de nuevo.",
     "accepted": "El cliente ya aceptó esta cuenta",
     "expired": "Esta cuenta expiró",
-    "ended": "Este ticket terminó",
+    "ended": "Esta cuenta terminó",
     "paid": "Esta cuenta ya está pagada",
     "confirming": "Pago en proceso. Puede tardar unos segundos.",
-    "live": "Este ticket sigue abierto",
+    "live": "Esta cuenta sigue abierta",
     "try_again": "No se pudo cancelar. Inténtalo de nuevo.",
     "cancelled": "Esta cuenta se canceló",
     "declined": "Rechazaste esta cuenta",
@@ -136,7 +136,7 @@
     "code_needed": "Primero escribe tu código de mesero",
     "no_codes": "Este lugar aún no tiene códigos de mesero. Pídele al dueño que los cree.",
     "wrong_code": "Ese código no funcionó. Revísalo e inténtalo de nuevo.",
-    "wrong_code_limit": "Demasiados códigos incorrectos. Este checkout terminó.",
+    "wrong_code_limit": "Demasiados códigos incorrectos. Esta cuenta terminó.",
     "not_available": "Los códigos de mesero aún no están activos",
     "refused": "No se pudo completar. Inténtalo de nuevo."
   },

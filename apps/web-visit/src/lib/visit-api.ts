@@ -1,6 +1,7 @@
-// The calls this app makes, with plain fetch: no sign-in on service.mesita.ai,
-// so supabase-js has no session to carry. The proof token in the URL is the
-// key (MESITA-3304). A refusal's words are the server's. The two
+// The calls this app makes, with plain fetch: supabase-js has no session to
+// carry. /pay and /bill sign in through service-sign-in at the scan and keep
+// the staff key in the tab's sessionStorage (bill-api.ts); /proof needs no
+// sign-in, its token in the URL is the key (MESITA-3304). A refusal's words are the server's. The two
 // NEXT_PUBLIC_SUPABASE_ variables are public and the build bakes them in, so
 // changing one in Vercel needs a new build, and only a commit under
 // apps/web-visit makes one.
