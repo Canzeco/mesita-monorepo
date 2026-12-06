@@ -16,7 +16,7 @@
 // background"), not a card of its own.
 // Me › Settings › Integrations' Calendar row opens the same tab.
 
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { CalendarMark } from "@/components/shared/calendar-marks";
 import {
   ME_BUTTON_CLASS,
@@ -33,7 +33,6 @@ import {
   type CalendarKind,
   subscribeUrl,
 } from "@/lib/api/calendar";
-import { calendarOrder } from "@/lib/add-to-calendar";
 import { readCached, writeCached } from "@/lib/screen-cache";
 import { toast } from "@/lib/toast";
 import {
@@ -41,7 +40,7 @@ import {
   SHEET_CANCEL_BUTTON_CLASS,
   SHEET_TITLE_CLASS,
 } from "@/lib/ui-classes";
-import { syncedLabel, useCalendarFeeds } from "@/lib/use-calendar-feeds";
+import { syncedLabel, useCalendarFeeds, useCalendarOrder } from "@/lib/use-calendar-feeds";
 import { errMsg } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 
@@ -142,17 +141,12 @@ function CalendarRow({
   );
 }
 
-const noSubscribe = () => () => {};
-const userAgent = () => navigator.userAgent;
-const serverAgent = () => "";
-
 /** The calendars and their dialogs, drawn in Bookings' body under its bar. */
 export function CalendarPanel() {
   const t = useT();
   // The phone's own calendar first (MESITA-4355): Apple on an iPhone, iPad
   // or Mac, Google elsewhere; Outlook last.
-  const ua = useSyncExternalStore(noSubscribe, userAgent, serverAgent);
-  const calendars = calendarOrder(ua).map((k) => CALENDARS.find((c) => c.kind === k)!);
+  const calendars = useCalendarOrder().map((k) => CALENDARS.find((c) => c.kind === k)!);
   const feeds = useCalendarFeeds();
   const { getSupabase } = feeds;
   const [added, setAdded] = useState<Partial<Record<CalendarKind, boolean>>>({});

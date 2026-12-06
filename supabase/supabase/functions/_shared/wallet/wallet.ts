@@ -353,19 +353,24 @@ export type VoucherPlace = {
   currency: string | null;
   /** The Premier tier, the red mark beside the name on a Pay proof (MESITA-3539). */
   boost_tier?: number | null;
+  /** The round photo (the view's profile_photo: the owner's pick, else the
+   *  cover), the Visit ticket's mark (MESITA-6055). */
+  photo?: string | null;
 };
 
-/** The place a guest buys a voucher at: its name for the receipt, its state
- *  and its currency. */
+/** The place a guest buys a voucher at: its name for the receipt, its state,
+ *  its currency and its round photo. */
 export async function readVoucherPlace(
   admin: SupabaseClient,
   placeId: string,
 ): Promise<{ ok: true; place: VoucherPlace | null } | { ok: false; error: string }> {
-  const { data, error } = await readPlaces(admin, "id, name, state, currency, boost_tier")
+  const { data, error } = await readPlaces(admin, "id, name, state, currency, boost_tier, profile_photo")
     .eq("id", placeId)
     .maybeSingle();
   if (error) return { ok: false, error: `place_read: ${error.message}` };
-  return { ok: true, place: (data as VoucherPlace | null) ?? null };
+  if (!data) return { ok: true, place: null };
+  const { profile_photo, ...row } = data as VoucherPlace & { profile_photo?: string | null };
+  return { ok: true, place: { ...row, photo: profile_photo ?? null } };
 }
 
 /** A Wallet card's place. `boost_tier` is Premier's stored tier (the red

@@ -31,7 +31,9 @@ export function tabOutcome(
 /** What consumer-bill-get answers. */
 export type GuestTab = {
   tab_id: string;
-  place: { id: string; name: string | null };
+  /** `photo_url`, the place's round photo (MESITA-6055), is absent from an
+   *  older answer. */
+  place: { id: string; name: string | null; photo_url?: string | null };
   /** The bill's status from the ticket catalog and, on a Cancelled one, why
    *  (MESITA-5543). Absent from an older answer. */
   ticket_status?: string | null;

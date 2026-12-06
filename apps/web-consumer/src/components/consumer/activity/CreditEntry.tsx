@@ -45,18 +45,18 @@
 
 import { creditEntryTitle } from "@/lib/credit-entry-title";
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BadgeDollarSign, Copy } from "lucide-react";
+import { BadgeDollarSign } from "lucide-react";
 import { readyIn } from "./VoucherSteps";
-import { clockTime } from "@mesita/place-profile/lib/money";
 import { voucherParts } from "@mesita/place-profile/lib/offers";
 import { useLocale, useT } from "@/i18n/useT";
 import { checkoutCopyFrom, checkoutLines } from "@mesita/place-profile/lib/credits-help";
 import { MeScreen } from "@/components/consumer/me/MeScreen";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { PushLink } from "@/components/consumer/nav/PushLink";
 import type { TicketRowKind } from "./ActivityRow";
 import {
+  CopyId,
   PlaceMark,
   TicketActions,
   TicketHero,
@@ -65,6 +65,7 @@ import {
   TicketPanel,
   TicketSkeleton,
   TimelinePanel,
+  when,
 } from "./TicketParts";
 import { ticketsHref } from "@/lib/ticket-kinds";
 import { goBack } from "@/lib/navigate";
@@ -83,16 +84,7 @@ import { GIFT_KINDS, giftEntryStatus, giftOfEntry } from "@/lib/gift-ticket";
 import { catalogStatus, type TicketStatus } from "@/lib/ticket-status";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { useBalanceLive } from "@/lib/realtime/use-balance-live";
-import { toast } from "@/lib/toast";
 import { useCachedQuery } from "@/lib/use-cached-query";
-import { say } from "@/i18n/say";
-import { dateTag } from "@/i18n/date-tag";
-
-// The date is already here: clockTime against its own day is the time alone.
-// The date reads in the guest's language (MESITA-5954): "Sat, Dec 5",
-// "sáb, 5 dic".
-const when = (iso: string, lng: string) =>
-  `${new Date(iso).toLocaleDateString(dateTag(lng), { weekday: "short", month: "short", day: "numeric" })} · ${clockTime(iso, new Date(iso))}`;
 
 const BOUGHT = new Set(["prepay", "voucher"]);
 
@@ -142,28 +134,6 @@ function statusOfEntry(
     paying: !isBonus && e.pending,
     bonus: isBonus ? e : bonus,
   });
-}
-
-/** The purchase number's copy button: the full id goes to the clipboard. */
-function CopyPurchaseId({ id }: { id: string }) {
-  const t = useT();
-  return (
-    <button
-      type="button"
-      aria-label={t("tickets.credit.copyNumber")}
-      className="text-muted-foreground hover:bg-muted/60 -mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition"
-      onClick={() => {
-        // No clipboard (an old browser, an insecure page) rejects too, so
-        // the tap says it failed instead of throwing.
-        void Promise.resolve()
-          .then(() => navigator.clipboard.writeText(id))
-          .then(() => toast(say("tickets.copied")))
-          .catch(() => toast.error(say("tickets.copyFailed")));
-      }}
-    >
-      <Copy className="h-4 w-4" aria-hidden />
-    </button>
-  );
 }
 
 export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: string }) {
@@ -268,15 +238,15 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
             <TicketLine
               label={t("tickets.credit.number")}
               value={pid.slice(0, 8).toUpperCase()}
-              trailing={<CopyPurchaseId id={pid} />}
+              trailing={<CopyId id={pid} label={t("tickets.credit.copyNumber")} />}
             />
           </TicketPanel>
-          <Link
+          <PushLink
             href={href("walletPlace", { placeId: placeId })}
             className="border-border bg-card hover:bg-muted/60 flex h-11 items-center justify-center rounded-full border text-sm font-semibold transition"
           >
             Open the Loyalty Card
-          </Link>
+          </PushLink>
         </TicketPage>
       );
     }
@@ -394,7 +364,7 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
               <TicketLine
                 label={t("tickets.credit.number")}
                 value={e.purchase_id.slice(0, 8).toUpperCase()}
-                trailing={<CopyPurchaseId id={e.purchase_id} />}
+                trailing={<CopyId id={e.purchase_id} label={t("tickets.credit.copyNumber")} />}
               />
             ) : null}
             <TicketLine
@@ -423,20 +393,20 @@ export function CreditEntry({ placeId, entryKey }: { placeId: string; entryKey: 
           // One action (MESITA-5215): Back already returns to the card.
           <TicketActions primary={{ label: t("pay.payBill"), href: href("payCode", { from: placeId }), pay: true }} />
         ) : (
-          <Link
+          <PushLink
             href={loyaltyCard.href}
             className="border-border bg-card hover:bg-muted/60 flex h-11 items-center justify-center rounded-full border text-sm font-semibold transition"
           >
             {loyaltyCard.label}
-          </Link>
+          </PushLink>
         )}
         {canGift ? (
-          <Link
+          <PushLink
             href={href("walletPlaceSend", { placeId: placeId })}
             className="text-muted-foreground hover:text-foreground -mt-2 self-center py-2 text-sm font-semibold underline-offset-4 transition hover:underline"
           >
             Gift credit
-          </Link>
+          </PushLink>
         ) : null}
       </TicketPage>
     );

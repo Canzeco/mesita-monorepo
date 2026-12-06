@@ -18,7 +18,8 @@
 //   TicketPanel      a titled box of lines (the shared Panel, MESITA-4071)
 //   TimelinePanel    the Timeline in its own box
 //   TicketLine       label (+ a quiet line) left, value (+ state) right
-//   TicketActions    one filled button, one outline, under the boxes
+//   TicketActions    the one filled button under the boxes
+//   CopyId           a ticket number's copy button
 //   TestModeNote     the "Test · no real money" chip
 //   TicketSkeleton   the boxes' bones, the loading frame of every ticket
 //
@@ -29,15 +30,26 @@
 // nothing reads red (a failed card part says "Didn't go through" in ink).
 
 import type { ReactNode } from "react";
-import Link from "next/link";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight, Copy } from "lucide-react";
+import { clockTime } from "@mesita/place-profile/lib/money";
 import { PushLink } from "@/components/consumer/nav/PushLink";
 import { Panel } from "@/components/shared/Panel";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { STATUS_BOX_CLASS, STATUS_TONE_CLASS, type StatusTone } from "@/lib/ticket-status";
 import { cn } from "@/lib/utils";
+import { toast } from "@/lib/toast";
+import { say } from "@/i18n/say";
+import { dateTag } from "@/i18n/date-tag";
 import type { TicketRowKind } from "./ActivityRow";
 import { KindBadge } from "./KindBadge";
+
+/** A ticket line's moment in the guest's language (MESITA-5954): "Sat, Dec 5
+ *  · 22:34", "sáb, 5 dic · 22:34". The date is already there, so clockTime
+ *  against its own day is the time alone. */
+export function when(iso: string, lng: string): string {
+  const day = new Date(iso).toLocaleDateString(dateTag(lng), { weekday: "short", month: "short", day: "numeric" });
+  return `${day} · ${clockTime(iso, new Date(iso))}`;
+}
 
 /** A state's colour (MESITA-5279): the catalog's five (lib/ticket-status.ts,
  *  MESITA-5580), and "ink" for a plain line that is no ticket's status. */
@@ -226,11 +238,11 @@ export function TicketPanel({ title, children }: { title: string; children: Reac
 }
 
 /** The Timeline in its own box; nothing when there are no steps. */
-export function TimelinePanel({ steps, open = false }: { steps: TicketStep[]; open?: boolean }) {
+export function TimelinePanel({ steps }: { steps: TicketStep[] }) {
   if (steps.length === 0) return null;
   return (
     <Panel className="px-4">
-      <TicketTimeline steps={steps} open={open} />
+      <TicketTimeline steps={steps} />
     </Panel>
   );
 }
@@ -293,10 +305,10 @@ export function TicketLine({
 export type TicketStep = { label: string; when: string; value?: string | null };
 
 /** Every step of the ticket, oldest first, closed until tapped. */
-export function TicketTimeline({ steps, open = false }: { steps: TicketStep[]; open?: boolean }) {
+export function TicketTimeline({ steps }: { steps: TicketStep[] }) {
   if (steps.length === 0) return null;
   return (
-    <details className="group" open={open}>
+    <details className="group">
       <summary className="hover:bg-muted/40 flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-3 transition [&::-webkit-details-marker]:hidden">
         <span className="text-muted-foreground text-sm">Timeline</span>
         <ChevronDown
@@ -313,35 +325,41 @@ export function TicketTimeline({ steps, open = false }: { steps: TicketStep[]; o
   );
 }
 
-/** One filled button and one outline, side by side; a button to pay is green
- *  (MESITA-4840). */
-export function TicketActions({
-  primary,
-  secondary,
-}: {
-  primary: { label: string; href: string; pay?: boolean };
-  secondary?: { label: string; href: string };
-}) {
+/** The ticket's one filled button, full width; a button to pay is green
+ *  (MESITA-4840). A tap pushes. */
+export function TicketActions({ primary }: { primary: { label: string; href: string; pay?: boolean } }) {
   return (
-    <div className="flex gap-2">
-      <Link
-        href={primary.href}
-        className={cn(
-          "flex h-11 flex-1 items-center justify-center rounded-full text-sm font-semibold transition",
-          primary.pay ? "bg-[#00D66F] text-neutral-950 hover:bg-[#00c265]" : "bg-foreground text-background hover:opacity-90",
-        )}
-      >
-        {primary.label}
-      </Link>
-      {secondary ? (
-        <Link
-          href={secondary.href}
-          className="border-border bg-card hover:bg-muted/60 flex h-11 flex-1 items-center justify-center rounded-full border text-sm font-semibold transition"
-        >
-          {secondary.label}
-        </Link>
-      ) : null}
-    </div>
+    <PushLink
+      href={primary.href}
+      className={cn(
+        "flex h-11 items-center justify-center rounded-full text-sm font-semibold transition",
+        primary.pay ? "bg-[#00D66F] text-neutral-950 hover:bg-[#00c265]" : "bg-foreground text-background hover:opacity-90",
+      )}
+    >
+      {primary.label}
+    </PushLink>
+  );
+}
+
+/** A ticket number's copy button: the full id goes to the clipboard; `label`
+ *  names it for a screen reader. */
+export function CopyId({ id, label }: { id: string; label: string }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      className="text-muted-foreground hover:bg-muted/60 -mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition"
+      onClick={() => {
+        // No clipboard (an old browser, an insecure page) rejects too, so
+        // the tap says it failed instead of throwing.
+        void Promise.resolve()
+          .then(() => navigator.clipboard.writeText(id))
+          .then(() => toast(say("tickets.copied")))
+          .catch(() => toast.error(say("tickets.copyFailed")));
+      }}
+    >
+      <Copy className="h-4 w-4" aria-hidden />
+    </button>
   );
 }
 

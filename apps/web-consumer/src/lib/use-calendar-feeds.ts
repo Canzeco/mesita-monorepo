@@ -6,11 +6,24 @@
 // when the guest comes back from the calendar's own tab, so a calendar that
 // just read its link shows Connected without a reload.
 
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+import type { CalendarKind } from "@/components/shared/calendar-marks";
+import { calendarOrder } from "@/lib/add-to-calendar";
 import { apiGetCalendarFeeds, CALENDAR_FEEDS_KEY, type CalendarFeeds } from "@/lib/api/calendar";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { timeAgo } from "@/lib/time-ago";
 import { useCachedQuery } from "@/lib/use-cached-query";
+
+const noSubscribe = () => () => {};
+const userAgent = () => navigator.userAgent;
+const serverAgent = () => "";
+
+/** The three calendars in this device's order (MESITA-4355): Apple first on
+ *  an iPhone, iPad or Mac, Google first elsewhere; Outlook last. The server
+ *  render reads no device. */
+export function useCalendarOrder(): CalendarKind[] {
+  return calendarOrder(useSyncExternalStore(noSubscribe, userAgent, serverAgent));
+}
 
 export function useCalendarFeeds() {
   const getSupabase = useLazyBrowserSupabase();

@@ -29,6 +29,8 @@
 //             cash_received_cents, card_bill_cents, card_tip_cents (0 since
 //             MESITA-4708), parts, paid_at, expires_at, updated_at,
 //             test_mode }, server_now }
+//   MESITA-6055: `tab.place` is { id, name, photo_url }: the place's round
+//   photo, so the Visit ticket wears it on a link or a reload.
 //   MESITA-5543: `tab.ticket_status` (in_progress | completed | cancelled) is
 //   the bill's status in the ticket catalog and `tab.cancel_reason` why a
 //   cancelled one ended (the catalog's VISIT_CANCEL_REASONS key; else null).
