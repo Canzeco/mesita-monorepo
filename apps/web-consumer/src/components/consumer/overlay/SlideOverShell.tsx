@@ -40,9 +40,6 @@ const SlideOverContext = createContext<{
   titleId: string;
 } | null>(null);
 
-// What had focus before a panel opened, shared by the loading shell and the
-// segment's shell that replaces it (useOverlayFocus).
-const panelOpener: { current: HTMLElement | null } = { current: null };
 
 // Animated close for anything rendered inside the panel (header back button,
 // action bars, body links that should dismiss the modal first).
@@ -70,7 +67,7 @@ export function SlideOverShell({
     },
     { active: onModalRoute },
   );
-  const panelRef = useOverlayFocus(open, panelOpener);
+  const panelRef = useOverlayFocus(open, { handOn: true });
   const titleId = useId();
   const context = useMemo(
     () => ({ close: requestClose, titleId }),

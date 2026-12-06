@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { LocalDialog } from "@/components/consumer/overlay/LocalOverlay";
 import { EFError } from "@/lib/api/_invoke";
 import { apiCancelTab, apiGetTab, type GuestTab, TAB_REFUSAL, type TabRead, tabOutcome } from "@/lib/api/tab";
-import { money, type PayPlace } from "@/lib/api/wallet";
+import { money } from "@/lib/api/wallet";
 import { billCreditLines } from "@/lib/ticket-rows";
 import { untilLabel } from "@/components/consumer/wallet/WalletLists";
 import { cn } from "@/lib/utils";
@@ -42,6 +42,11 @@ import { forgetGuestTab, networkFailure, QUIET_BUTTON_CLASS, readGuestQr, rememb
 // The page reads the bill every two seconds while it's open.
 
 const POLL_MS = 2000;
+
+/** The bill's place as the receipt draws it: the photo, and the guest's
+ *  credits there (null: not known, so no "left" line). */
+export type BillPlace = { photo: string | null; available_cents: number | null; pending_cents: number };
+
 /** Product names: English in every language (MESITA-5821). */
 const PREPAY_NAME: Record<string, string> = {
   voucher_200: "Small Bonus",
@@ -63,8 +68,8 @@ export function GuestTabView({
   registerBack,
 }: {
   tab: GuestTab;
-  /** The place's photo, from the Pay list (null while it loads). */
-  place: PayPlace | null;
+  /** The place's photo and the guest's credits there (null while it loads). */
+  place: BillPlace | null;
   getSupabase: () => Parameters<typeof apiGetTab>[0];
   /** Back to the bill at this place, everything typed. */
   onPayAgain: (placeId: string) => void;
@@ -105,7 +110,7 @@ export function GuestTabView({
     creditCents: tab.credit_cents,
     currency: tab.currency,
     placeName: tab.place.name ?? "this place",
-    leftCents: place ? place.available_cents : null,
+    leftCents: place?.available_cents ?? null,
     pendingCents: place?.pending_cents ?? 0,
   });
   const ended = outcome === "cancelled" || outcome === "expired";

@@ -160,42 +160,74 @@ export function firstShow(billId: string): boolean {
   return true;
 }
 
-export type OpenPrepay = { purchaseId: string; startedAt: number; voucher: string; partCents: number };
+// WHOSE ENTRY (MESITA-6057). The kept pay QR (PayCodeScreen) and the
+// Prepay lock below live in this tab's sessionStorage, which outlives a
+// sign-out and a sign-in as someone else: the next guest in the tab was
+// shown the last one's QR, and their card pay locked on the last one's
+// Prepay. Every entry now carries the signed-in guest's id and is read only
+// by that guest. No known guest (the profile read failed) reads nothing.
 
-const LOCK_KEY = "mesita.pay.billPrepay.";
-const openByPlace = new Map<string, OpenPrepay>();
-
-function stored(placeId: string): OpenPrepay | null {
+/** A session entry of the signed-in guest's, or null: another guest's,
+ *  unparsable, or none. */
+export function readOwned<T>(key: string, owner: string | null): T | null {
+  if (!owner) return null;
   try {
-    const raw = window.sessionStorage.getItem(LOCK_KEY + placeId);
-    const v = raw ? (JSON.parse(raw) as OpenPrepay) : null;
-    return v && typeof v.purchaseId === "string" ? v : null;
+    const raw = window.sessionStorage.getItem(key);
+    const kept = raw ? (JSON.parse(raw) as { owner?: unknown; value?: unknown }) : null;
+    return kept && kept.owner === owner && kept.value !== undefined ? (kept.value as T) : null;
   } catch {
     return null;
   }
 }
 
+/** Keep `value` for the signed-in guest. No known guest keeps nothing. */
+export function writeOwned(key: string, owner: string | null, value: unknown): void {
+  if (!owner) return;
+  try {
+    window.sessionStorage.setItem(key, JSON.stringify({ owner, value }));
+  } catch {
+    // Private mode: nothing is kept.
+  }
+}
+
+export function dropOwned(key: string): void {
+  try {
+    window.sessionStorage.removeItem(key);
+  } catch {
+    // Nothing was kept.
+  }
+}
+
+export type OpenPrepay = { purchaseId: string; startedAt: number; voucher: string; partCents: number };
+
+const LOCK_KEY = "mesita.pay.billPrepay.";
+const openByPlace = new Map<string, OpenPrepay>();
+let lockOwner: string | null = null;
+
 /** The processing lock is the guest's and the place's, never the bill's: a
  *  resent bill with a new id still sees the Prepay that is running. Kept in
- *  this tab's session too, so a reload keeps card pay locked. */
+ *  this tab's session too, so a reload keeps card pay locked, and only for
+ *  the guest who started it (MESITA-6057). */
 export const openPrepays = {
+  /** Who is signed in: PayCodeScreen sets it during its render, before
+   *  useBillOffer reads a lock (identity-context's setViewer pattern). A
+   *  new guest drops the last one's in-memory locks. */
+  owner(id: string | null): void {
+    if (id === lockOwner) return;
+    lockOwner = id;
+    openByPlace.clear();
+  },
   get(placeId: string): OpenPrepay | null {
-    return openByPlace.get(placeId) ?? stored(placeId);
+    const open = openByPlace.get(placeId) ?? readOwned<OpenPrepay>(LOCK_KEY + placeId, lockOwner);
+    return open && typeof open.purchaseId === "string" ? open : null;
   },
   set(placeId: string, open: OpenPrepay): void {
     openByPlace.set(placeId, open);
-    try {
-      window.sessionStorage.setItem(LOCK_KEY + placeId, JSON.stringify(open));
-    } catch {
-      // Private mode: the in-memory lock still holds.
-    }
+    // Private mode or no known guest: the in-memory lock still holds.
+    writeOwned(LOCK_KEY + placeId, lockOwner, open);
   },
   clear(placeId: string): void {
     openByPlace.delete(placeId);
-    try {
-      window.sessionStorage.removeItem(LOCK_KEY + placeId);
-    } catch {
-      // Nothing was kept.
-    }
+    dropOwned(LOCK_KEY + placeId);
   },
 };

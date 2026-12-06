@@ -27,7 +27,7 @@ import {
   TICKET_MINUTES,
 } from "@/lib/api/pay-bill";
 import { apiListVisits } from "@/lib/api/tab";
-import { money, type PayPlace, WALLET_CACHE_KEY } from "@/lib/api/wallet";
+import { money, WALLET_CACHE_KEY } from "@/lib/api/wallet";
 import { href } from "@/lib/routes/href";
 import { navigateTo } from "@/lib/navigate";
 import { fetchCached, invalidateCached } from "@/lib/screen-cache";
@@ -37,10 +37,11 @@ import { useLiveBill } from "@/lib/realtime/use-live-bill";
 import { useWakeLock } from "@/lib/use-wake-lock";
 import { cn } from "@/lib/utils";
 import { useBillOffer } from "./BillOfferBox";
+import { dropOwned, openPrepays, readOwned, writeOwned } from "@/lib/bill-offer";
+import { useServerProfile } from "@/lib/identity-context";
 import { PaySection, StepBody, StepStrip, TicketHeader, WAIT } from "./pay-flow";
-import { networkFailure, PlacePhoto, QUIET_BUTTON_CLASS } from "./pay-common";
+import { type CreditPlace, networkFailure, PlacePhoto, QUIET_BUTTON_CLASS, useCreditPlaces } from "./pay-common";
 import { STATUS_BOX_CLASS, STATUS_TONE_CLASS, type StatusTone } from "@/lib/ticket-status";
-import { usePayPlaces } from "./use-pay-places";
 
 // THE WAITER LEADS (Pato, 2026-11-24, MESITA-4823): /pay/code. The guest's one
 // general Mesita QR, never a place's; the waiter scans it and sends the bill;
@@ -150,22 +151,11 @@ function LiveDots() {
   );
 }
 
-function keptCode(): PayCode | null {
-  try {
-    const c = JSON.parse(window.sessionStorage.getItem(CODE_KEY) ?? "null") as PayCode | null;
-    return c && Date.parse(c.expires_at) > Date.now() ? c : null;
-  } catch {
-    return null;
-  }
-}
-
-/** A QR the server ended is never shown again, even with no signal. */
-function dropKeptCode() {
-  try {
-    window.sessionStorage.removeItem(CODE_KEY);
-  } catch {
-    // Private mode: nothing was kept.
-  }
+/** The QR kept for no signal, the signed-in guest's only (MESITA-6057:
+ *  the tab's next guest was shown the last one's QR). */
+function keptCode(owner: string | null): PayCode | null {
+  const c = readOwned<PayCode>(CODE_KEY, owner);
+  return c && typeof c.expires_at === "string" && Date.parse(c.expires_at) > Date.now() ? c : null;
 }
 
 export function PayCodeScreen({ from }: { from: string | null }) {
@@ -173,8 +163,12 @@ export function PayCodeScreen({ from }: { from: string | null }) {
   const tr = useT();
   const locale = useLocale();
   const getSupabase = useLazyBrowserSupabase();
-  const { places } = usePayPlaces(null);
+  const places = useCreditPlaces();
   const here = from ? (places?.find((p) => p.place_id === from) ?? null) : null;
+  // Whose QR and Prepay lock this tab keeps (MESITA-6057). The lock's owner
+  // is set during this render, before useBillOffer below reads it.
+  const owner = useServerProfile()?.id ?? null;
+  openPrepays.owner(owner);
 
   const [code, setCode] = useState<PayCode | null>(null);
   const [codeFailed, setCodeFailed] = useState(false);
@@ -294,11 +288,8 @@ export function PayCodeScreen({ from }: { from: string | null }) {
       setCodeFailed(false);
       if (r.code) {
         setCode(r.code);
-        try {
-          window.sessionStorage.setItem(CODE_KEY, JSON.stringify(r.code));
-        } catch {
-          // Private mode: a reload mints another.
-        }
+        // Private mode or no known guest: a reload mints another.
+        writeOwned(CODE_KEY, owner, r.code);
       }
       reads.current++;
       setLimited(r.checkout_limit === true);
@@ -306,11 +297,11 @@ export function PayCodeScreen({ from }: { from: string | null }) {
     } catch {
       if (!alive.current) return;
       // No signal: the last QR still works until it ends.
-      const kept = keptCode();
+      const kept = keptCode(owner);
       if (kept) setCode(kept);
       else setCodeFailed(true);
     }
-  }, [getSupabase, take, from]);
+  }, [getSupabase, take, from, owner]);
 
   const live = billIsLive(bill);
   // THE CLOCK STARTS AT THE SCAN (Pato, MESITA-5290: "it's a counter, it must
@@ -404,7 +395,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
         following.current = null;
         setBill(null);
         setCode(null);
-        dropKeptCode();
+        dropOwned(CODE_KEY);
         await mint();
       } else await refresh();
     } catch (e) {
@@ -929,7 +920,7 @@ export function PayCodeScreen({ from }: { from: string | null }) {
  *  Pay Bill opens this page with no place picked, so every place the guest
  *  holds credits at shows here, most first; the waiter's code names the
  *  place and its credits go first. Nothing while they load or with none. */
-function YourCredits({ places }: { places: PayPlace[] | null }) {
+function YourCredits({ places }: { places: CreditPlace[] | null }) {
   const t = useT();
   const held = (places ?? []).filter((p) => p.available_cents > 0).sort((a, b) => b.available_cents - a.available_cents);
   if (held.length === 0) return null;

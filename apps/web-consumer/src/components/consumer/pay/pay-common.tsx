@@ -2,7 +2,12 @@
 
 import { SizedImg } from "@mesita/place-profile";
 import { EFError } from "@/lib/api/_invoke";
-import type { PayPlace, PayProof } from "@/lib/api/wallet";
+import { apiGetWallet, WALLET_CACHE_KEY, type PayPlace, type PayProof, type Wallet } from "@/lib/api/wallet";
+import type { GuestVisit } from "@/lib/api/tab";
+import { useBalanceLive } from "@/lib/realtime/use-balance-live";
+import { readCached } from "@/lib/screen-cache";
+import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
+import { useCachedQuery } from "@/lib/use-cached-query";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { say } from "@/i18n/say";
@@ -87,6 +92,40 @@ export function readGuestQr(tabId: string): string | null {
   } catch {
     return null;
   }
+}
+
+/** A place as the QR and the bill draw it: its name, photo and the guest's
+ *  credits there. */
+export type CreditPlace = Pick<PayPlace, "place_id" | "name" | "photo" | "currency" | "available_cents" | "pending_cents">;
+
+/** THE GUEST'S CREDITS, ONE READ (MESITA-6057). The QR and the bill used to
+ *  load the whole Pay list (consumer-pay-places-list, every place the guest
+ *  can pay at) to find one place's name, photo and credits. They read the
+ *  Wallet instead, the guest's own places with money, kept under the key
+ *  Tickets and Me share, so it is usually in hand already; a balance move
+ *  re-reads it. Null while it loads or after a failed read. */
+export function useCreditPlaces(): CreditPlace[] | null {
+  const getSupabase = useLazyBrowserSupabase();
+  const wallet = useCachedQuery<Wallet>(WALLET_CACHE_KEY, () => apiGetWallet(getSupabase()), { ttl: 2 * 60 * 1000 });
+  useBalanceLive(wallet.reload);
+  const balances = wallet.data?.balances;
+  if (!balances) return null;
+  return balances.map((b) => ({
+    place_id: b.place_id,
+    name: b.place?.name ?? null,
+    photo: b.place?.photo ?? null,
+    currency: b.currency,
+    // What the Pay tab can spend there now, the Pay list's available_cents.
+    available_cents: b.spendable_cents,
+    pending_cents: b.pending_cents,
+  }));
+}
+
+/** A place's photo for a bill at a place the guest holds no credits at:
+ *  the visits read, when one is kept (PayCodeScreen reads it as the bill is
+ *  paid). Never a read of its own. */
+export function keptVisitPhoto(placeId: string): string | null {
+  return readCached<{ visits: GuestVisit[] }>("activity-visits")?.visits.find((v) => v.place.id === placeId)?.place.photo_url ?? null;
 }
 
 /** The place's profile picture, or its first letter: always a circle (Pato,

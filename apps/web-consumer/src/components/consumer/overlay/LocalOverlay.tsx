@@ -73,11 +73,11 @@ function useLocalPresence(open: boolean, startShown = false) {
 // instead. A child that already placed focus inside (GeneratePlaceDialog's
 // per-phase focus) is left alone. On close: return focus to the opener if it
 // is still in the document and focus has not moved elsewhere meanwhile.
-// The route panel (SlideOverShell) uses the same hook with a `shared`
-// opener: its slot's loading shell is replaced by the segment's own shell a
-// beat after it opens, and the opener passes to the panel that replaced it
-// (one marked data-overlay-panel that already holds focus) instead of being
-// dropped with the first.
+// The route panel (SlideOverShell) uses the same hook with `handOn`: its
+// slot's loading shell is replaced by the segment's own shell a beat after
+// it opens, so its opener is kept in one place for every route panel and
+// passes to the panel that replaced it (one marked data-overlay-panel that
+// already holds focus) instead of being dropped with the first.
 const ACTIONABLE =
   'button:not([disabled]):not([tabindex="-1"]), a[href]:not([tabindex="-1"]), input:not([disabled]):not([type="hidden"]):not([tabindex="-1"]), select:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]):not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])';
 
@@ -97,45 +97,52 @@ function isTextField(el: Element) {
   ].includes(el.type);
 }
 
+const panelOpener: { el: HTMLElement | null } = { el: null };
+
 export function useOverlayFocus(
   open: boolean,
-  shared?: { current: HTMLElement | null },
+  { handOn = false }: { handOn?: boolean } = {},
 ) {
   const own = useRef<HTMLElement | null>(null);
-  const opener = shared ?? own;
   const panel = useRef<HTMLDivElement | null>(null);
 
-  const remember = useCallback((within: HTMLElement | null) => {
-    if (opener.current) return;
-    const active = document.activeElement;
-    if (
-      active instanceof HTMLElement &&
-      active !== document.body &&
-      !within?.contains(active)
-    )
-      opener.current = active;
-  }, [opener]);
+  const remember = useCallback(
+    (within: HTMLElement | null) => {
+      if (handOn ? panelOpener.el : own.current) return;
+      const active = document.activeElement;
+      if (
+        active instanceof HTMLElement &&
+        active !== document.body &&
+        !within?.contains(active)
+      ) {
+        if (handOn) panelOpener.el = active;
+        else own.current = active;
+      }
+    },
+    [handOn],
+  );
 
   useEffect(() => {
     if (!open) return;
     remember(panel.current);
     return () => {
-      const back = opener.current;
+      const back = handOn ? panelOpener.el : own.current;
       const active = document.activeElement;
       const stray =
         !active ||
         active === document.body ||
         (panel.current?.contains(active) ?? false);
       const handedOn =
-        shared !== undefined &&
+        handOn &&
         !stray &&
         active instanceof HTMLElement &&
         active.closest("[data-overlay-panel]") !== null;
       if (handedOn) return;
-      opener.current = null;
+      if (handOn) panelOpener.el = null;
+      else own.current = null;
       if (back?.isConnected && stray) back.focus({ preventScroll: true });
     };
-  }, [open, remember, opener, shared]);
+  }, [open, remember, handOn]);
 
   // Callback ref: the panel mounts a frame or two after `open` flips
   // (presence + portal resolve), so an effect on `open` would find nothing.
