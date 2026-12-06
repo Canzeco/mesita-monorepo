@@ -15,6 +15,7 @@ import {
   TextAreaField,
 } from "@/components/admin-ui";
 import { PlacesMap } from "@/components/PlacesMap";
+import { readBulkSearch } from "@/lib/bulk-search-response";
 import type { SearchErrorResponse, SearchResponse } from "@/lib/places-types";
 
 import { estimateSearchCost } from "./search-cost";
@@ -104,7 +105,7 @@ export function SearchTab({
           maxResultsPerQuery: maxResults,
         }),
       });
-      const data: SearchResponse | SearchErrorResponse = await res.json();
+      const data: SearchResponse | SearchErrorResponse = await readBulkSearch(res);
       if (!data.ok) {
         setError(data.error || `Search failed (HTTP ${res.status})`);
         return;
