@@ -46,8 +46,9 @@ export const MODELS_FAQS: readonly Faq[] = [
     q: "Does a change cost more?",
     a: (
       <p>
-        It can. Discovery chat pays its model for every message, and a slower web-search preset costs more on every
-        Create and Deep Enrich, so it raises the estimates on Configurations › Creation and Updation.
+        It can. Discovery chat pays its model for every message, so a pricier Discovery chat model costs more per chat.
+        The web-search preset changes how the Enricher searches, not the estimates on Configurations › Creation and
+        Updation: those do not read it.
       </p>
     ),
   },
