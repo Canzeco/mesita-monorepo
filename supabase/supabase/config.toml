@@ -600,9 +600,10 @@ verify_jwt = true
 [functions.admin-place-delete]
 verify_jwt = true
 
-# The place page's Reviews Sync (web-business since MESITA-3104; was
-# admin-web-reload-place-reviews). Not a second fetch path.
-[functions.business-place-reviews-reload]
+# The place page's Reviews Sync, a super-admin action on web-business's
+# Special Actions card (admin-* since MESITA-5981: requireAdminRequest).
+# Not a second fetch path.
+[functions.admin-place-reviews-reload]
 verify_jwt = true
 
 # Enrichment asks for the same Sync and does not write here.
@@ -645,7 +646,7 @@ verify_jwt = true
 [functions.admin-place-reviews-update]
 verify_jwt = true
 
-[functions.business-place-enrichment-get]
+[functions.admin-place-enrichment-get]
 verify_jwt = true
 
 [functions.admin-place-listed-set]

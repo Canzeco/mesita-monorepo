@@ -10,7 +10,7 @@
 //                   every N views (admin › Uprich)
 //   Update Reviews  the Reviews Sync: Google stars, the Apify review list,
 //                   Instagram and Facebook followers
-//                   (business-place-reviews-reload, source "sync"); also
+//                   (admin-place-reviews-reload, source "sync"); also
 //                   every N views, far less often
 //   Enable/Disable  guest visibility, places.state (business-place-listed-set);
 //                   Disable is confirmed

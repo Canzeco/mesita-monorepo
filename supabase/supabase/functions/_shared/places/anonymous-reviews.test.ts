@@ -30,7 +30,7 @@ Deno.test("anonymousReviews reads a missing list as empty", () => {
 // door that answers `google_reviews` runs the list through anonymousReviews.
 // The one line allowed without it is the DB write (`patch: { google_reviews`).
 Deno.test("Business doors answer google_reviews only through anonymousReviews", async () => {
-  // business-place-reviews-reload' reply moved to places/reviews-reload.ts (MESITA-5448).
+  // admin-place-reviews-reload' reply moved to places/reviews-reload.ts (MESITA-5448).
   for (const door of ["business-place-get/index.ts", "_shared/places/reviews-reload.ts"]) {
     const src = await Deno.readTextFile(new URL(`../../${door}`, import.meta.url));
     const lines = src.split("\n").filter((l) => !l.trim().startsWith("//") && /google_reviews\s*:/.test(l));

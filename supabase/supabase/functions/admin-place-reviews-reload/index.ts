@@ -1,4 +1,4 @@
-// Supabase Edge Function — business-place-reviews-reload (MESITA-2189)
+// Supabase Edge Function — admin-place-reviews-reload (MESITA-2189)
 //
 // One source, one click. Calls the shared verifier and writes that
 // source's found flag and numbers. Does not touch enriched_at, photos, or google_reviews. Keeps no fetch of its own.
@@ -29,7 +29,7 @@ const SOURCES = new Set(["google", "google_reviews", "instagram", "facebook", "s
 
 type Body = { placeId?: string; projectId?: string; source?: string };
 
-serveJson("business-place-reviews-reload", async (req) => {
+serveJson("admin-place-reviews-reload", async (req) => {
   const ctx = await requireAdminRequest(req, "Only admins can reload reviews.");
   if (ctx instanceof Response) return ctx;
   const { admin } = ctx;

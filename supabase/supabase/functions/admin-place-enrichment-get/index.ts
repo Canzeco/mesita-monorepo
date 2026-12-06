@@ -1,16 +1,17 @@
-// Supabase Edge Function — business-place-enrichment-get (product caller / admin)
+// Supabase Edge Function — admin-place-enrichment-get (caller: a super-admin)
 //
-// Read-only per-place Enricher inspector for the admin console. Given a
+// Read-only per-place Enricher inspector, read by the place page's
+// Enrichment section in web-business for super-admins (MESITA-5981). Given a
 // place id, returns `state`: places.content_state and last_enriched_at
 // (enriched_at via the profiles view, the one Render write, MESITA-2811). The
 // place_research stage row and its SERP Summary went with the retired stage
 // path (MESITA-2424).
 //
-// Internal enricher output — super-admin gated, admin console only. Never
-// exposed through a shared business EF.
+// Internal enricher output — super-admin gated (requireAdminRequest), so
+// the name is admin-*. Never exposed through a business-* EF.
 //
-// Local:  supabase functions serve business-place-enrichment-get
-// Deploy: supabase functions deploy business-place-enrichment-get
+// Local:  supabase functions serve admin-place-enrichment-get
+// Deploy: supabase functions deploy admin-place-enrichment-get
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import {
@@ -25,7 +26,7 @@ import { readPlaces } from "../_shared/places/place-read.ts";
 
 type Body = { projectId?: string; placeId?: string };
 
-serveJson("business-place-enrichment-get", async (req) => {
+serveJson("admin-place-enrichment-get", async (req) => {
   const ctx = await requireAdminRequest(req);
   if (ctx instanceof Response) return ctx;
   const { admin } = ctx;
