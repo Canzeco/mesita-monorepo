@@ -101,7 +101,7 @@ export function PreviewOrderCard({
               </li>
             ))}
           </ol>
-          <p className="text-muted-foreground text-sm">Small never shows while Welcome is on sale: Welcome is a guest&apos;s first Small.</p>
+          <p className="text-muted-foreground text-sm">The first voucher in this order that the guest can buy is shown.</p>
           {error ? <Notice>{error}</Notice> : null}
           <div className="flex items-center justify-end gap-3">
             {done && !dirty ? <span className="text-muted-foreground text-sm">Saved. Every place shows it now.</span> : null}

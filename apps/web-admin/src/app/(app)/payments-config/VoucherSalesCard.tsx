@@ -36,7 +36,7 @@ function WeekTable({ week }: { week: VoucherSalesWeek }) {
   return (
     <div className="mt-6" data-admin-voucher-week={week.week_start}>
       <p className="text-sm font-semibold">
-        Week of {formatShortDate(week.week_start)} <span className="text-muted-foreground font-normal">· {week.currency}</span>
+        Week of {formatShortDate(`${week.week_start}T12:00:00Z`)} <span className="text-muted-foreground font-normal">· {week.currency}</span>
       </p>
       <div className="mt-2">
         <Table className="min-w-[640px]">
