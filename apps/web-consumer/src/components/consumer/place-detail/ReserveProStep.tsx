@@ -15,6 +15,8 @@
 // form's footer error line. Removing guest Pro later: this file, ProOffer,
 // plan-perks and the form's one conditional render.
 
+import { Loader2 } from "lucide-react";
+
 import { ProOffer, UpgradeAction } from "@/components/consumer/me/ProOffer";
 import type { GuestPlanView } from "@/lib/api/plan";
 import { resetDay } from "@/lib/reset-day";
@@ -25,6 +27,7 @@ export function ReserveProStep({
   busy,
   pending,
   checkFailed,
+  retrying,
   onUpgrade,
   onRetry,
   onNotNow,
@@ -35,6 +38,8 @@ export function ReserveProStep({
   pending: boolean;
   /** The payment could not be read back. */
   checkFailed: boolean;
+  /** A Try again check is out. */
+  retrying: boolean;
   onUpgrade: () => void;
   onRetry: () => void;
   onNotNow: () => void;
@@ -62,9 +67,11 @@ export function ReserveProStep({
             <button
               type="button"
               onClick={onRetry}
-              className="text-foreground -my-3 inline-flex min-h-11 items-center font-semibold underline"
+              disabled={retrying}
+              className="text-foreground -my-3 inline-flex min-h-11 items-center gap-1.5 font-semibold underline disabled:no-underline disabled:opacity-60"
             >
-              Try again
+              {retrying && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+              {retrying ? "Checking…" : "Try again"}
             </button>
           </p>
         ) : (

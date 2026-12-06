@@ -1,9 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PushLink } from "@/components/consumer/nav/PushLink";
 import { Screen } from "@/components/consumer/nav/Screen";
+import { ReservationBodySkeleton } from "@/components/consumer/overlay/DetailSkeletons";
+import {
+  ReservationLoadFailed,
+  useReservationById,
+} from "@/components/consumer/reservation-detail-fetch";
 import { PANEL_CLASS } from "@/components/shared/Panel";
 import { CalendarClock, CalendarPlus, Loader2, MapPin, XCircle } from "lucide-react";
 
@@ -17,10 +22,9 @@ import {
 } from "@/components/consumer/reservation-pickers";
 import {
   apiCancelReservation,
-  apiListReservations,
   apiUpdateReservation,
 } from "@/lib/api/reservations";
-import { reservationWhenIn, toReservationItem } from "@/lib/reservations-adapter";
+import { reservationWhenIn } from "@/lib/reservations-adapter";
 import type { ReservationItem } from "@/lib/reservation-types";
 import { placeHref } from "@/lib/place-route";
 import { href } from "@/lib/routes/href";
@@ -56,6 +60,39 @@ function localDate(iso: string | undefined, tz: string | null): string {
 
 function localTime(iso: string | undefined, tz: string | null): string {
   return (iso ? placeDateTime(iso, tz)?.time : DEFAULT_TIME) ?? DEFAULT_TIME;
+}
+
+/** The fields a move sends: only what the guest changed. */
+export type RescheduleChanges = {
+  reservedAt?: string;
+  partySize?: number;
+  notes?: string;
+};
+
+/**
+ * WHAT A MOVE CHANGES. Any change sends the table back to pending and has
+ * Mesita call the place again, so a move sends only the fields that differ
+ * from the booked row, and nothing changed is null: the button waits.
+ */
+export function rescheduleChanges(
+  booked: { reservedAt: string | undefined; party: number; notes?: string | null },
+  picked: { reservedAt: string | null; party: number; notes?: string },
+): RescheduleChanges | null {
+  const patch: RescheduleChanges = {};
+  if (
+    picked.reservedAt &&
+    Date.parse(picked.reservedAt) !== Date.parse(booked.reservedAt ?? "")
+  ) {
+    patch.reservedAt = picked.reservedAt;
+  }
+  if (picked.party !== booked.party) patch.partySize = picked.party;
+  if (
+    picked.notes !== undefined &&
+    picked.notes.trim() !== (booked.notes ?? "").trim()
+  ) {
+    patch.notes = picked.notes;
+  }
+  return Object.keys(patch).length > 0 ? patch : null;
 }
 
 export function ReservationActions({
@@ -132,7 +169,7 @@ export function ReservationActions({
 
       {canReschedule && (
         <PushLink
-          href={`/reservation/${r.id}/reschedule`}
+          href={href("reservationReschedule", { id: r.id })}
           className="hover:bg-muted flex items-center justify-between gap-3 px-4 py-3 text-left transition"
         >
           <span className="flex items-center gap-3">
@@ -241,18 +278,23 @@ export function RescheduleForm({ r }: { r: ReservationItem }) {
     r.reservedAt ? placeDateTime(r.reservedAt, tz) : null,
   );
 
+  // The booked slot and party send nothing: the button waits for a change.
+  const changes = rescheduleChanges(
+    { reservedAt: r.reservedAt, party: r.partySize },
+    { reservedAt: date && time ? placeInstantIso(date, time, tz) : null, party },
+  );
+
   async function submitReschedule() {
-    if (busy || !date || !time) return;
+    if (busy || !date || !time || !changes) return;
     setBusy(true);
     setError(null);
     try {
       await apiUpdateReservation(supabase, {
         reservationId: r.id,
-        reservedAt: placeInstantIso(date, time, tz),
-        partySize: party,
+        ...changes,
       });
       toast.success(t("bookings.reschedule.sent"));
-      router.replace(`/reservation/${r.id}`);
+      router.replace(href("reservation", { id: r.id }));
     } catch (e) {
       setError(errMsg(e, t("bookings.reschedule.failed")));
       setBusy(false);
@@ -295,7 +337,7 @@ export function RescheduleForm({ r }: { r: ReservationItem }) {
         <button
           type="button"
           onClick={submitReschedule}
-          disabled={busy || !date || !time}
+          disabled={busy || !date || !time || !changes}
           className="bg-primary text-primary-foreground mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full text-sm font-semibold transition active:scale-[0.99] disabled:opacity-60"
         >
           {busy && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -303,57 +345,32 @@ export function RescheduleForm({ r }: { r: ReservationItem }) {
             ? "Updating…"
             : !time
               ? "No times left"
-              : `Ask for ${party} ${guestNoun(party)} at ${time}`}
+              : !changes
+                ? "Pick a new time or party"
+                : `Ask for ${party} ${guestNoun(party)} at ${time}`}
         </button>
       </div>
     </Screen>
   );
 }
 
-type Loaded =
-  | { state: "loading" }
-  | { state: "failed" }
-  | { state: "missing" }
-  | { state: "found"; r: ReservationItem };
-
+// The table is read the way its own page reads it (useReservationById): the
+// reservation's silhouette while it loads, and Try again when the read fails.
 export function RescheduleRoute({ id }: { id: string }) {
   const t = useT();
-  const supabase = useBrowserSupabase();
-  const [loaded, setLoaded] = useState<Loaded>({ state: "loading" });
-
-  useEffect(() => {
-    let cancelled = false;
-    apiListReservations(supabase, { scope: "all", limit: 200 })
-      .then(({ reservations }) => {
-        if (cancelled) return;
-        const match = reservations.find((row) => row.id === id);
-        setLoaded(
-          match
-            ? { state: "found", r: toReservationItem(match) }
-            : { state: "missing" },
-        );
-      })
-      .catch(() => {
-        if (!cancelled) setLoaded({ state: "failed" });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [id, supabase]);
+  const { state: loaded, retry } = useReservationById(id);
 
   if (loaded.state === "loading") {
     return (
       <Screen title="Reschedule" scrolls>
-        <p className="text-muted-foreground px-4 py-6 text-sm">{t("bookings.reschedule.loading")}</p>
+        <ReservationBodySkeleton />
       </Screen>
     );
   }
   if (loaded.state === "failed") {
     return (
       <Screen title="Reschedule" scrolls>
-        <p className="text-muted-foreground px-4 py-6 text-sm">
-          {t("bookings.reschedule.loadFailed")}
-        </p>
+        <ReservationLoadFailed onRetry={retry} />
       </Screen>
     );
   }

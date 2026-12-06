@@ -25,7 +25,7 @@ type State =
 // consumer-reservations-list has no get-by-id, so the detail surface pulls
 // the caller's full list once (scope "all") and finds the row. N is small — a
 // single account rarely holds more than a handful of bookings.
-function useReservationById(id: string): {
+export function useReservationById(id: string): {
   state: State;
   reload: () => void;
   retry: () => void;
@@ -104,7 +104,7 @@ function ReservationNotFound() {
 }
 
 // The read failed: nothing is known about the reservation, so never "not found".
-function ReservationLoadFailed({ onRetry }: { onRetry: () => void }) {
+export function ReservationLoadFailed({ onRetry }: { onRetry: () => void }) {
   const t = useT();
   return (
     <EmptyState
