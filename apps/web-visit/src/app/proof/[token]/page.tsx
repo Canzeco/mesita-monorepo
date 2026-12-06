@@ -63,7 +63,10 @@ export default function ProofPage({ params }: { params: Promise<{ token: string 
     setMarkFailed(false);
     try {
       const r = await markProofSeen(token);
-      setSeenAt(r.seen_at);
+      // Another phone marked it first: lead with the warning, not green Seen
+      // (MESITA-6144).
+      if (r.already) setRead((cur) => (cur.kind === "ok" ? { ...cur, firstSeen: r.seen_at } : cur));
+      else setSeenAt(r.seen_at);
     } catch (e) {
       if (e instanceof VisitError && e.invalid) setRead({ kind: "invalid" });
       else setMarkFailed(true);
