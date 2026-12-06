@@ -460,8 +460,8 @@
       "people_many": "{{count}} personas"
     },
     "note": {
-      "retryAt": "El lugar no contestó. Mesita vuelve a intentar {{when}}.",
-      "retrySoon": "El lugar no contestó. Mesita vuelve a intentar pronto.",
+      "retryAt": "Mesita vuelve a llamar al lugar {{when}}.",
+      "retrySoon": "Mesita vuelve a llamar al lugar pronto.",
       "asking": "Mesita le está pidiendo al lugar mover tu mesa. Hasta que diga que sí, tu mesa sigue como estaba.",
       "callsAt": "Mesita llama al lugar {{when}}.",
       "working": "Mesita está trabajando en tu reserva. Aquí verás la respuesta.",
@@ -657,7 +657,7 @@
         "headline": "Entra para comprar esta oferta"
       },
       "place": {
-        "headline": "Entra para guardar lugares"
+        "headline": "Entra para darle me gusta a lugares"
       },
       "social": {
         "headline": "Entra para ver a otras personas"
@@ -699,7 +699,7 @@
     "catalog": {
       "loadingNew": "Cargando lugares nuevos",
       "loadingMore": "Cargando más lugares",
-      "savedEmptyTitle": "Aún no guardas nada",
+      "savedEmptyTitle": "Aún no te gusta ningún lugar",
       "savedEmptyLine": "Toca el corazón de un lugar y aparecerá aquí.",
       "failedTitle": "No pudimos cargar el catálogo",
       "failedLine": "Los lugares de hoy no llegaron. Inténtalo de nuevo en un momento.",
@@ -776,7 +776,7 @@
     "unavailable": "Search no está disponible ahora. Inténtalo de nuevo.",
     "failed": "Search falló; inténtalo de nuevo.",
     "areaFailed": "No pudimos cargar los lugares de esta zona.",
-    "notInSnapshot": "Este lugar está en Mesita pero aún no aparece en el mapa; pronto podrás abrirlo desde la búsqueda.",
+    "notInSnapshot": "No pudimos abrir este lugar. Inténtalo de nuevo en un momento.",
     "locationFailed": "No pudimos abrir esa ubicación en este momento.",
     "liveMapSoon": "El mapa en vivo llega pronto",
     "askAiSoon": "Estamos agregando Ask AI en la próxima versión de Mesita.",
@@ -792,6 +792,9 @@
       "nothingFor": "Aún no hay nada de {{family}} aquí. Toma menos de 10 segundos.",
       "nothing": "Aún no hay nada aquí. Toma menos de 10 segundos.",
       "notYet": "¿Aún no está en Mesita? Toma menos de 10 segundos.",
+      "nothingForPrice": "Aún no hay nada de {{family}} aquí. Agrega uno por {{price}}, en menos de 10 segundos.",
+      "nothingPrice": "Aún no hay nada aquí. Agrega uno por {{price}}, en menos de 10 segundos.",
+      "notYetPrice": "¿Aún no está en Mesita? Agrégalo por {{price}}, en menos de 10 segundos.",
       "googleFailed": "No pudimos buscar en Google en este momento.",
       "searchingGoogle": "Buscando en Google",
       "searchingGoogleNow": "Buscando en Google…",
@@ -809,7 +812,7 @@
       "adding": "Agregando…",
       "addThis": "¿Agregar este lugar?",
       "onePayment": "Un solo pago de {{price}}",
-      "fromGoogle": "Armaremos su perfil con datos de Google.",
+      "fromGoogle": "Una IA arma su perfil con información de la web.",
       "failed": "No pudimos agregar ese lugar en este momento.",
       "perkAiTitle": "Una IA arma su perfil",
       "perkAiLine": "Busca en la web los datos del lugar",
@@ -1136,9 +1139,9 @@
       "leave": "Saldrás de Mesita para ver cómo llegar."
     },
     "saved": {
-      "added": "{{place}} se agregó a Guardados",
-      "removed": "{{place}} se quitó de Guardados",
-      "removedPlain": "Se quitó de Guardados"
+      "added": "Te gusta {{place}}",
+      "removed": "{{place}} se quitó de Liked",
+      "removedPlain": "Se quitó de Liked"
     },
     "gone": "Ese lugar ya no está en Mesita",
     "linkCopied": "Enlace copiado",
@@ -1148,7 +1151,7 @@
     "hub": {
       "welcome": "Tres por completar",
       "profile": "Nombre y foto",
-      "saved": "Lugares que guardaste",
+      "saved": "Lugares que te gustan",
       "phone": "Agrega y verifica",
       "instagram": "Tu cuenta",
       "method": "Formas de pago",
@@ -1231,7 +1234,7 @@
       "willText": "Enviaremos un código de {{digits}} dígitos a <phone>{{phone}}</phone>."
     },
     "settings": {
-      "integrationsSub": "Calendario y MCP",
+      "integrationsSub": "Calendario",
       "refundsSub": "Dinero que te devolvieron",
       "contactSub": "Habla con una persona",
       "feedbackSub": "Dinos qué arreglar"
@@ -1309,11 +1312,13 @@
       "proMore_one": "Mesita One te da {{count}} más ahora",
       "proMore_other": "Mesita One te da {{count}} más ahora",
       "proMore_many": "Mesita One te da {{count}} más ahora",
-      "endOfMonth": "fin de mes",
+      "renewsEndOfMonth": "Se renueva a fin de mes",
+      "endsEndOfMonth": "Termina a fin de mes; luego pasas a Free.",
       "checkFailed": "No pudimos revisar tu pago. Recarga para intentarlo de nuevo.",
       "willRenew": "Mesita One se renovará.",
       "alreadyPro": "Ya tienes Mesita One.",
       "wontRenew": "Mesita One no se renovará. Sigue activo hasta {{date}}.",
+      "wontRenewEndOfMonth": "Mesita One no se renovará. Sigue activo hasta fin de mes.",
       "cancelFailed": "No se pudo cancelar. Inténtalo de nuevo.",
       "renews": "Se renueva el {{date}}",
       "ends": "Termina el {{date}}; luego pasas a Free.",
@@ -1329,9 +1334,9 @@
       "instagramFirst": "Primero agrega tu Instagram."
     },
     "saved": {
-      "removeTitle": "¿Quitar de Saved?",
-      "removeNamed": "{{name}} saldrá de tus lugares en Saved.",
-      "removePlace": "Este lugar saldrá de tus lugares en Saved."
+      "removeTitle": "¿Quitar de Liked?",
+      "removeNamed": "{{name}} saldrá de tus lugares en Liked.",
+      "removePlace": "Este lugar saldrá de tus lugares en Liked."
     },
     "profile": {
       "field": {

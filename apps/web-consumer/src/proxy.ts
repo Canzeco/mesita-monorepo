@@ -10,8 +10,10 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Skip static assets and Next.js internals — the session refresh only
-  // matters for routes that may render auth-aware content.
+  // matters for routes that may render auth-aware content. /api/version is
+  // polled by every open tab and reads no session; robots, sitemap and the
+  // web manifest are public files.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|icon.svg|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|api/version|favicon.ico|icon.svg|robots.txt|sitemap.xml|.*\\.webmanifest$|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

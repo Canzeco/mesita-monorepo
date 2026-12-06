@@ -23,9 +23,9 @@ export const ENGLISH_WORDS: ComponentWords = {
   notVerifiedOnMesita: "Not verified on Mesita",
   verifiedLine: "This Instagram account is verified on Mesita: its owner proved it by message.",
   notVerifiedLine: "This Instagram account hasn't been verified.",
-  removeSavedTitle: "Remove from Saved?",
-  removeSavedNamed: (name) => `${name} will leave your Saved places.`,
-  removeSavedPlace: "This place will leave your Saved places.",
+  removeSavedTitle: "Remove from Liked?",
+  removeSavedNamed: (name) => `${name} will leave your Liked places.`,
+  removeSavedPlace: "This place will leave your Liked places.",
 };
 
 const Words = createContext<ComponentWords>(ENGLISH_WORDS);

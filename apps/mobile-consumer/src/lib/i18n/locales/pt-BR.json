@@ -325,7 +325,7 @@
       "loadingNew": "Carregando novos lugares",
       "saveFailed": "Não foi possível salvar esse lugar. Toque no coração para tentar de novo.",
       "savedEmptyLine": "Toque no coração de um lugar e ele aparece aqui.",
-      "savedEmptyTitle": "Nada salvo ainda"
+      "savedEmptyTitle": "Nada curtido ainda"
     },
     "location": {
       "deniedHint": "A localização está desligada para o Mesita. Toque para abrir os Ajustes.",
@@ -535,10 +535,10 @@
       "lastNameMissing": "falta o sobrenome"
     },
     "saved": {
-      "loadFailed": "Não foi possível carregar seus lugares salvos",
-      "removeTitle": "Remover de Saved?",
-      "removeNamed": "{{name}} vai sair dos seus lugares em Saved.",
-      "removePlace": "Este lugar vai sair dos seus lugares em Saved."
+      "loadFailed": "Não foi possível carregar seus lugares curtidos",
+      "removeTitle": "Remover de Liked?",
+      "removeNamed": "{{name}} vai sair dos seus lugares em Liked.",
+      "removePlace": "Este lugar vai sair dos seus lugares em Liked."
     },
     "instagram": {
       "dmOff": "A verificação por DM está desligada agora. Seu usuário foi salvo.",
@@ -719,7 +719,7 @@
       "signOutAsk": "Sair?",
       "contactSub": "Fale com uma pessoa",
       "feedbackSub": "Diga o que consertar",
-      "integrationsSub": "Calendário e MCP",
+      "integrationsSub": "Calendário",
       "refundsSub": "Dinheiro devolvido a você"
     },
     "refunds": {
@@ -831,7 +831,7 @@
       "addThis": "Adicionar este lugar?",
       "adding": "Adicionando…",
       "failedTitle": "Não foi possível adicionar este lugar",
-      "fromGoogle": "Vamos montar o perfil com dados do Google.",
+      "fromGoogle": "Uma IA monta o perfil com informações da web.",
       "openingProfile": "Abrindo o perfil…",
       "perkAiLine": "Ela busca na web os dados do lugar",
       "perkAiTitle": "Uma IA monta o perfil",

@@ -98,10 +98,11 @@ export const ME_HUB_GRID: readonly HubTile[] = [
   },
   // SAVED, ITS OWN PAGE (Pato, 2026-12-01, MESITA-5373: "when i click
   // saved, saved must has its own page"). A shortcut to Home on its ❤️ Saved
-  // row before (MESITA-4327).
+  // row before (MESITA-4327). Read Liked since MESITA-6041: the heart is
+  // one verb, Like, everywhere; the route stays /me/saved.
   {
     Icon: Heart,
-    title: "Saved",
+    title: "Liked",
     summary: "me.hub.saved",
     href: href("meSaved"),
   },

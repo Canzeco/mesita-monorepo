@@ -251,7 +251,7 @@ export function ProfileActions({
           // SAVE, NOT LIKE (Pato, MESITA-2668: "use word save instead of
           // liked but keep the heart"), as on the Home tile and the Search
           // card.
-          label={saved ? "Saved" : "Save"}
+          label={saved ? "Liked" : "Like"}
           live={Boolean(onSave)}
           onClick={onSave}
           pressed={saved}

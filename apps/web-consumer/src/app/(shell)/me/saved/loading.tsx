@@ -5,7 +5,7 @@ import { RowFallback } from "@/components/consumer/home/DiscoverFallback";
 // bones the list shows until the local hearts are read (MESITA-5373).
 export default function SavedLoading() {
   return (
-    <MeScreen title="Saved">
+    <MeScreen title="Liked">
       <RowFallback />
     </MeScreen>
   );

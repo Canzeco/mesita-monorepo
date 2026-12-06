@@ -111,7 +111,7 @@ export function signHref(next: string): string {
 // ASK BEFORE SENDING (Pato, 2026-11-17, MESITA-4288: "likes or reservations
 // or offers require sign and display the modal before aggressively
 // redirecting"): a gated tap no longer jumps to Sign. It opens SignGateModal,
-// which says why ("Sign in to save places") and offers Sign in
+// which says why ("Sign in to like places") and offers Sign in
 // or Not now. Only Continue keeps the intent and goes to Sign.
 
 /** One pending ask: where Sign returns to, and the action it finishes. */

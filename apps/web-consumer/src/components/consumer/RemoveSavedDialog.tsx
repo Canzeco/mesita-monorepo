@@ -30,7 +30,7 @@ export function RemoveSavedDialog({
   const [named, setNamed] = useState<string | null>(name);
   if (name !== null && name !== named) setNamed(name);
   return (
-    <LocalDialog open={name !== null} onClose={onCancel} ariaLabel="Remove from Saved?">
+    <LocalDialog open={name !== null} onClose={onCancel} ariaLabel={t("me.saved.removeTitle")}>
       <div className="p-5" data-remove-saved>
         <p className="text-foreground text-lg font-semibold">{t("me.saved.removeTitle")}</p>
         <p className="text-muted-foreground mt-1 text-sm">

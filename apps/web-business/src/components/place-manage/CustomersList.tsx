@@ -65,7 +65,7 @@ function customerKey(c: CustomerRow): string {
  *  the guest's modal, as a table row does. */
 function CustomerItem({ c, timezone, onOpen, fresh }: { c: CustomerRow; timezone: string; onOpen: () => void; fresh: boolean }) {
   const { language } = useLanguage();
-  const did = [c.saved ? "Saved" : null, `Visits ${c.visits}`, `Vouchers ${c.vouchers}`, `Spent ${money(c.spent_cents, c.currency)}`].filter(Boolean);
+  const did = [c.saved ? "Liked" : null, `Visits ${c.visits}`, `Vouchers ${c.vouchers}`, `Spent ${money(c.spent_cents, c.currency)}`].filter(Boolean);
   return (
     <li className={cn(fresh && FRESH_ROW)}>
       <button

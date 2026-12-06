@@ -222,7 +222,8 @@ export const TOP_LABEL = "Popular";
 /** The guest's hearted places (MESITA-3718): read from the local saved
  *  store, never the pool. */
 export const SAVED_CHIP = "saved";
-export const SAVED_LABEL = "Saved";
+// Read Liked (MESITA-6041): the heart is one verb. The key stays `saved`.
+export const SAVED_LABEL = "Liked";
 
 /** NEAR (Pato, 2026-11-18, MESITA-4423): every family. Its own question
  *  since MESITA-4454 (`rankMode: "nearby"`), read as Nearby; the key stays
