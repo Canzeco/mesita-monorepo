@@ -38,9 +38,6 @@ export type Column<R> = {
   tone?: (row: R) => StatusColor | null;
   /** Columns that share this name sit under one header above them. */
   group?: string;
-  /** The screen shows the column only when this holds for the rows it lists
-   *  (MESITA-6032); none: always. */
-  shown?: (rows: readonly R[]) => boolean;
   /** The CSV's value when it differs from the screen's: a date column writes
    *  ISO-8601 in the place's time with its offset (MESITA-6026). */
   csv?: (row: R, timezone: string) => string;
@@ -91,15 +88,10 @@ export const MONITOR_COLUMNS: Record<MonitorKind, Column<MonitorRow>[]> = {
             ? "—"
             : money(collectedCents(r), r.currency),
     },
-    // The credit this bill earned (MESITA-4698), from the bill's cashback entry;
-    // shown only while some listed bill earned one (MESITA-6032), so a place
-    // with cashback off has no empty column, and an old bill still reads.
-    {
-      label: "Cashback",
-      numeric: true,
-      text: (r) => dash(n(r, "cashback_cents"), r.currency),
-      shown: (rows) => rows.some((r) => n(r, "cashback_cents") > 0),
-    },
+    // The credit this bill earned (MESITA-4698), from the bill's cashback entry.
+    // The CSV keeps it (MESITA-6032); the Visits screen is VisitRows, whose
+    // modal shows it only on a visit that earned one (MESITA-6065).
+    { label: "Cashback", numeric: true, text: (r) => dash(n(r, "cashback_cents"), r.currency) },
     { label: "Ticket", text: (r) => (r.payload.ticket ? String(r.payload.ticket) : "—") },
     // MESITA-5799: the waiter code that handled the bill, by its name; empty
     // for a visit no code was entered on.
@@ -132,11 +124,6 @@ export const MONITOR_COLUMNS: Record<MonitorKind, Column<MonitorRow>[]> = {
     { label: "ID", text: (r) => shortId(r.id) },
   ],
 };
-
-/** The columns the screen shows for these rows (MESITA-6032). */
-export function columnsFor(kind: MonitorKind, rows: readonly MonitorRow[]): Column<MonitorRow>[] {
-  return MONITOR_COLUMNS[kind].filter((c) => !c.shown || c.shown(rows));
-}
 
 export const CUSTOMER_COLUMNS: Column<CustomerRow>[] = [
   { label: "Liked", text: (c) => (c.saved ? "Yes" : "—") },

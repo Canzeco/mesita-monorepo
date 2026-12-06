@@ -1,6 +1,7 @@
 // A visit's modal body (MESITA-5379; its own file since MESITA-5799, so a test
 // can render it): who handled the bill, then the bill's breakdown, every part
-// the server sent; a zero part reads "—". A cancelled visit says why, and the
+// the server sent; a zero part reads "—", except Cashback earned, which has
+// no line on a visit that earned none (MESITA-6065). A cancelled visit says why, and the
 // waiter's note under the reason.
 
 import { cancelNote, cancelReason, money, waiterName, type MonitorRow } from "@/lib/monitor";
@@ -30,13 +31,14 @@ export function VisitBreakdown({ row, t = EN_T }: { row: MonitorRow; t?: TFuncti
   // no code was entered on.
   const waiter = waiterName(row);
   const waiterLine = waiter ? <Line label="Waiter" value={waiter} /> : null;
+  const cashbackLine = n(row, "cashback_cents") > 0 ? <Line label="Cashback earned" value={part("cashback_cents")} muted /> : null;
   if (isSplit(row)) {
     return (
       <dl className="flex flex-col">
         {waiterLine}
         <Line label="Shares" value={String(n(row, "shares"))} />
         <Line label="Tip" value={part("tip_cents")} />
-        <Line label="Cashback earned" value={part("cashback_cents")} muted />
+        {cashbackLine}
         <Line label="Total" value={money(n(row, "shares_total_cents"), row.currency)} strong top />
       </dl>
     );
@@ -64,7 +66,7 @@ export function VisitBreakdown({ row, t = EN_T }: { row: MonitorRow; t?: TFuncti
       {n(row, "card_cents") > 0 ? <Line label="Card" value={part("card_cents")} /> : null}
       <Line label="Cash" value={part("outside_cents")} />
       <Line label="Credit" value={part("credit_cents")} />
-      <Line label="Cashback earned" value={part("cashback_cents")} muted />
+      {cashbackLine}
       <Line label="Total" value={billed ? money(collectedCents(row), row.currency) : "—"} strong top />
     </dl>
   );
