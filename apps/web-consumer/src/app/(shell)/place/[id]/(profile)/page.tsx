@@ -51,7 +51,7 @@ export default async function PlaceDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const place = await loadPlaceOrLeave((await params).id);
-  // The arrow pops history (MESITA-1070); Home, rolled, is only where it
+  // The arrow pops history (MESITA-1070); Home (Nearby) is only where it
   // lands when this tab has none to pop (MESITA-5436).
   return <PlaceDetailPageBody place={place} />;
 }

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ROUTE_MAP, isModalContractPath } from "@/lib/routes/map";
 import { href as hrefTo } from "@/lib/routes/href";
-import { homeRollTarget, partnersHostRoute, shouldGate } from "@/lib/supabase/middleware";
+import { homeTarget, partnersHostRoute, shouldGate } from "@/lib/supabase/middleware";
 import {
   payPlaceFromNext,
   consumerAuthDestination,
@@ -94,15 +94,14 @@ describe("the redirect table", () => {
     expect(signActionFromNext("/wallet/send")).toBe("plain");
   });
 
-  // Bare /home and /home/places roll a tab in the proxy (MESITA-5442).
-  it("rolls bare Home to one of its tabs, keeping the query", () => {
-    expect(homeRollTarget("/home", "", 0.1)).toBe("/home/nearby");
-    expect(homeRollTarget("/home", "", 0.6)).toBe("/home/popular");
-    expect(homeRollTarget("/home/places", "", 0.9)).toBe("/home/social");
-    // A dead place's notice never rolls Social, and other keys ride along.
-    expect(homeRollTarget("/home", "?gone=abc&row=pizza", 0.9)).toBe("/home/popular?gone=abc&row=pizza");
-    expect(homeRollTarget("/home/nearby", "", 0.1)).toBeNull();
-    expect(homeRollTarget("/search", "", 0.1)).toBeNull();
+  // Bare /home and /home/places go to Nearby in the proxy (MESITA-5442,
+  // MESITA-6251).
+  it("sends bare Home to Nearby, keeping the query", () => {
+    expect(homeTarget("/home", "")).toBe("/home/nearby");
+    expect(homeTarget("/home/places", "")).toBe("/home/nearby");
+    expect(homeTarget("/home", "?gone=abc&row=pizza")).toBe("/home/nearby?gone=abc&row=pizza");
+    expect(homeTarget("/home/nearby", "")).toBeNull();
+    expect(homeTarget("/search", "")).toBeNull();
   });
 
   it("answers /reservations from the table, not a page (MESITA-2475)", () => {

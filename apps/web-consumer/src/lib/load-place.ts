@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { apiFetchPlaceDetail } from "@/lib/api/places";
-import { rollHomePath } from "@/lib/routes/map";
+import { homePath } from "@/lib/routes/map";
 import { toCanonicalPlaceHrefOrNull } from "@/lib/place-route";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -21,9 +21,9 @@ export const readPlaceOnce = cache(async (id: string) =>
 
 /** The place an /place/<id> address names, or a redirect Home. */
 export async function loadPlaceOrLeave(id: string) {
-  if (!toCanonicalPlaceHrefOrNull(id)) redirect(rollHomePath());
+  if (!toCanonicalPlaceHrefOrNull(id)) redirect(homePath());
   const place = await readPlaceOnce(id);
-  // Home rolls its tab, never Social, with the notice (MESITA-5436).
-  if (!place) redirect(rollHomePath({ gone: id }));
+  // Home (Nearby), with the notice (MESITA-5436).
+  if (!place) redirect(homePath({ gone: id }));
   return place;
 }

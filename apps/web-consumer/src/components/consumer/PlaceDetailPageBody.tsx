@@ -6,7 +6,7 @@ import { goBack } from "@/lib/navigate";
 import { useKeptScroll } from "@/lib/use-kept-scroll";
 import { PlaceProfile } from "@mesita/place-profile";
 import type { PlaceDetail } from "@/lib/place-detail";
-import { rollHomePath } from "@/lib/routes/map";
+import { homePath } from "@/lib/routes/map";
 import { useMeasuredPlace } from "@/lib/place-distance";
 import { usePlaceScore } from "@/lib/place-score";
 import { useMemberPlaceActions } from "./member-place-actions";
@@ -29,9 +29,9 @@ export function PlaceDetailPageBody({
   const { place, ready, actions, sheets } =
     useMemberPlaceActions(scored);
   // Back where you came from, or Home on a cold open (lib/navigate.ts),
-  // its tab rolled at the tap (MESITA-5436).
+  // Nearby at the tap (MESITA-5436).
   const onBack = useCallback(
-    () => goBack(router, fallbackHref ?? rollHomePath()),
+    () => goBack(router, fallbackHref ?? homePath()),
     [fallbackHref, router],
   );
   // Back from a page pushed over the place (Offers, Reserve) finds it

@@ -425,7 +425,7 @@ export function CatalogRails() {
   const tab = homeTabOf(pathname);
   const router = useRouter();
   // The top bar's feed (MESITA-5176) is the address (MESITA-5436), so the
-  // first paint already shows the rolled lens. Social shows none: the last
+  // first paint already shows its lens. Social shows none: the last
   // lens stays, for the rows a family tapped there opens. With no location
   // Nearby asks for it.
   const pathLens = homeLensOf(pathname);

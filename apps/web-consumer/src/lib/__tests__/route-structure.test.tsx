@@ -387,7 +387,7 @@ describe("T5b — Home's header and Search's header", () => {
   // home/social"). CatalogRails is mounted by Home's LAYOUT, so a tab switch
   // keeps its state; the pages only claim the addresses. /home and
   // /home/places are one-hop redirects to Nearby. No pane of Home is Soon.
-  it("Home is /home/nearby, /home/popular and /home/social; bare /home and /home/places roll in the proxy (MESITA-5442)", async () => {
+  it("Home is /home/nearby, /home/popular and /home/social; bare /home and /home/places go to Nearby in the proxy (MESITA-5442)", async () => {
     expect(hrefTo("home")).toBe("/home/nearby");
     expect(hrefTo("homePopular")).toBe("/home/popular");
     expect(hrefTo("homeSocial")).toBe("/home/social");
@@ -401,7 +401,7 @@ describe("T5b — Home's header and Search's header", () => {
     expect(pages).not.toContain("/discover");
     expect(pages).not.toContain("/discover/places");
     const redirects = await nextConfig.redirects!();
-    // No row catches them, so the proxy's roll (homeRollTarget) answers.
+    // No row catches them, so the proxy (homeTarget) answers.
     expect(firstRedirect(redirects, "/home")).toBeUndefined();
     expect(firstRedirect(redirects, "/home/places")).toBeUndefined();
     expect(firstRedirect(redirects, "/home/places?row=all")?.destination).toBe(hrefTo("homePopular"));

@@ -16,7 +16,7 @@ import { SizedImg } from "@mesita/place-profile";
 import { useConsumerProfile } from "@/lib/use-consumer-profile";
 import { useViewer } from "@/lib/identity-context";
 import { cn } from "@/lib/utils";
-import { type ConsumerTab, barShowsOn, isHomeTabPath, rollHomePath, tabFor } from "@/lib/routes/map";
+import { type ConsumerTab, barShowsOn, homePath, tabFor } from "@/lib/routes/map";
 import { href } from "@/lib/routes/href";
 import { trackEvent } from "@/lib/analytics/track";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
@@ -78,10 +78,9 @@ type Item = {
 
 const ITEMS: Item[] = [
   {
-    // Home lights on its three tabs (MESITA-2597). The href is Nearby, the
-    // same on server and client; a tap rolls the tab and goes straight to
-    // it (Pato, MESITA-5436: "don't load home/places and then try to
-    // redirect").
+    // Home lights on its three tabs (MESITA-2597). The href is Nearby, and
+    // a tap always goes straight there, from Popular and Social too (Pato,
+    // MESITA-6251: "always when i click home, open in nearby").
     href: href("home"),
     Icon: MesitaMark,
     label: "Home",
@@ -229,11 +228,10 @@ export function BottomNav() {
             </>
           );
           // The tab you are on does nothing: no push, no light, no load.
-          // Home is any of its three tabs (MESITA-5436).
+          // Home is only Nearby here: from Popular or Social a Home tap
+          // goes to Nearby (MESITA-6251).
           const isHome = item.href === href("home");
-          const here = isHome
-            ? isHomeTabPath(pathname)
-            : pathname === item.href;
+          const here = pathname === item.href;
           const modified = (event: PointerEvent | MouseEvent) =>
             event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
           const down = (event: PointerEvent) => {
@@ -243,7 +241,7 @@ export function BottomNav() {
             pushedByPointer.current = true;
             if (!here && pending !== item.href) {
               setPendingTab(item.href, pathname);
-              router.push(isHome ? rollHomePath() : item.href);
+              router.push(isHome ? homePath() : item.href);
             }
             // Analytics leaves after the navigation request, never before it.
             window.setTimeout(
@@ -259,11 +257,11 @@ export function BottomNav() {
               event.preventDefault();
               return;
             }
-            // A keyboard Home rolls too (MESITA-5436); a modified click
-            // (a new browser tab) keeps the plain href.
+            // A keyboard Home goes to Nearby too (MESITA-5436); a modified
+            // click (a new browser tab) keeps the plain href.
             if (isHome && !modified(event)) {
               event.preventDefault();
-              router.push(rollHomePath());
+              router.push(homePath());
             }
           };
           return (
