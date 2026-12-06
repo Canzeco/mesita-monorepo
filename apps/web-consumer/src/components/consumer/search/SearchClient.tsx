@@ -156,6 +156,7 @@ import {
   railCenterIndex,
   viewportSight,
   withDistances,
+  DEFAULT_IDLE_MS,
 } from "./search-utils";
 import {
   getSightFrame,
@@ -168,7 +169,6 @@ import i18n from "@/i18n/config";
 // (MESITA-2896) once the guest has stopped typing for Discovery › Word's
 // idle seconds. The EF returns that number with every answer; until the
 // first answer the bar waits DEFAULT_IDLE_MS.
-const DEFAULT_IDLE_MS = 1000;
 const MIN_QUERY = 2;
 /** Keys of the catalogs (MESITA-5818), read through i18n.t where they are
  *  set: in effects and callbacks, so a language switch never re-runs them. */

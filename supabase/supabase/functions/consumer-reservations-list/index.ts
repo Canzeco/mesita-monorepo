@@ -21,10 +21,11 @@ import { clampIntRange, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { listGuestReservations, type ReservationListScope } from "../_shared/reservations/reservation-list.ts";
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;
 
-type Body = { limit?: number; scope?: ReservationListScope };
+type Body = { limit?: number; scope?: ReservationListScope; id?: string };
 
 serveJson("consumer-reservations-list", async (req) => {
   const ctx = await requireConsumerRequest(req, { methods: ["GET", "POST"] });
@@ -34,13 +35,16 @@ serveJson("consumer-reservations-list", async (req) => {
 
   let limit = DEFAULT_LIMIT;
   let scope: ReservationListScope = "upcoming";
+  let id: string | undefined;
   if (req.method === "POST") {
     const body = await readJsonOr<Body>(req, {});
     if (typeof body.limit === "number") {
       limit = clampIntRange(body.limit, 1, MAX_LIMIT);
     }
     if (body.scope === "past" || body.scope === "all") scope = body.scope;
+    // One ticket by id: the reservation page reads its own row, not the first 200.
+    if (typeof body.id === "string" && UUID.test(body.id)) id = body.id;
   }
 
-  return await listGuestReservations(admin, consumerId, scope, limit);
+  return await listGuestReservations(admin, consumerId, scope, limit, id);
 });

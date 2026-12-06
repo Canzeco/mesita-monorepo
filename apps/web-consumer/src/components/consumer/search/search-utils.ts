@@ -280,34 +280,10 @@ export function boxBounds(box: Box | null): MapBounds | null {
  *  margin"). The client mirror of the EF's SCREEN_RING_INSET. */
 export const RING_INSET = 0.9;
 
-/**
- * The screen radius the NEXT load would send (MESITA-2512): RING_INSET of
- * the cross's distance to the nearest edge of `box`, km — the client mirror of the
- * EF's `screenRadiusKm` (MESITA-2511), at least 0.05, no ceiling (MESITA-2918). Null with no view,
- * across the dateline, or a cross off the view.
- */
-export function viewRadiusKm(
-  box: Box | null,
-  cross: { lat: number; lng: number } | null,
-): number | null {
-  if (!boxBounds(box) || !box || !cross) return null;
-  box = clearBox(box);
-  if (
-    cross.lat < box.south ||
-    cross.lat > box.north ||
-    cross.lng < box.west ||
-    cross.lng > box.east
-  ) {
-    return null;
-  }
-  const r = Math.min(
-    haversineKm(cross.lat, cross.lng, cross.lat, box.west),
-    haversineKm(cross.lat, cross.lng, cross.lat, box.east),
-    haversineKm(cross.lat, cross.lng, box.south, cross.lng),
-    haversineKm(cross.lat, cross.lng, box.north, cross.lng),
-  );
-  return Number.isFinite(r) ? Math.max(0.05, r * RING_INSET) : null;
-}
+/** Before Word's first answer the search bar waits this long (ms), then the
+ *  idle seconds Discovery › Word returns (MESITA-2322). Search and Add a place
+ *  start from the same wait. */
+export const DEFAULT_IDLE_MS = 1000;
 
 /** The view `box` becomes once `target` sits under the sight at the same
  *  zoom (MESITA-2499): a load that leaves before its camera move lands (a
