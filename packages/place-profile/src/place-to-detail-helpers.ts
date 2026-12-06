@@ -65,6 +65,9 @@ const DAY_ORDER = [
   "sunday",
 ] as const;
 
+/** The hours table's line for an all-day range; reserve-times reads it back. */
+export const OPEN_24_HOURS = "Open 24 hours";
+
 const DAY_LABELS = {
   monday: "Monday",
   tuesday: "Tuesday",
@@ -226,11 +229,17 @@ export function computeOpenState(
   // Closed today already — first opening of the next day with any hours.
   for (let i = 1; i <= 7; i += 1) {
     const k = WEEK_KEYS[(dayIdx + i) % 7];
-    const ranges = arr<HourRange>(h[k]);
-    if (ranges.length > 0 && ranges[0].open) {
+    // The day's earliest valid opening, whatever order the ranges are stored in.
+    let first: { min: number; at: string } | null = null;
+    for (const r of arr<HourRange>(h[k])) {
+      const o = parseMinutes(r.open);
+      if (o == null || !r.open) continue;
+      if (!first || o < first.min) first = { min: o, at: r.open };
+    }
+    if (first) {
       return {
         open_now: false,
-        opens_at: opensOnDay(i, dayIdx, ranges[0].open),
+        opens_at: opensOnDay(i, dayIdx, first.at),
         closes_at: "",
       };
     }
@@ -269,10 +278,14 @@ export function hoursTable(hours: unknown): PlaceDetail["hours_table"] {
       out.push({ day: DAY_LABELS[day], range: "Closed" });
       continue;
     }
+    // A whole day reads "Open 24 hours", never "00:00–23:59"; a range with a
+    // time that does not parse is skipped, never printed as a dangling dash.
     const label = ranges
-      .map((r) => `${r.open ?? ""}–${r.close ?? ""}`)
+      .filter((r) => parseMinutes(r.open) != null && parseMinutes(r.close) != null)
+      .map((r) => (isAllDay(r) ? OPEN_24_HOURS : `${r.open}–${r.close}`))
       .join(", ");
-    out.push({ day: DAY_LABELS[day], range: label });
+    // Nothing valid stored for the day is unknown, not "Closed".
+    if (label) out.push({ day: DAY_LABELS[day], range: label });
   }
   return out;
 }

@@ -165,7 +165,7 @@ function OfferWords({
   if (inline) {
     return (
       <span className={cn("absolute inset-0 flex items-center justify-center gap-1 px-1 leading-none whitespace-nowrap", className)}>
-        {slide.lead ? <span className="min-w-0 truncate type-meta font-bold tracking-wider uppercase opacity-90">{slide.lead}</span> : null}
+        {slide.lead ? <span className="min-w-0 truncate text-[0.625rem] leading-[1.4] font-bold tracking-wider uppercase opacity-90">{slide.lead}</span> : null}
         <span className="shrink-0">{slide.pillShort}</span>
       </span>
     );
@@ -208,7 +208,7 @@ function OfferWords({
       {plain && slide.stacked ? (
         <span className="flex min-w-0 flex-col items-center leading-none">
           <span className="max-w-full truncate">{slide.stacked.top}</span>
-          <span className="mt-0.5 max-w-full truncate type-meta font-bold tracking-wider uppercase opacity-75">{slide.stacked.under}</span>
+          <span className="mt-0.5 max-w-full truncate text-[0.625rem] leading-[1.4] font-bold tracking-wider uppercase opacity-75">{slide.stacked.under}</span>
         </span>
       ) : plain ? (
         // The chip's words alone (the place screen's row, MESITA-4160):
@@ -216,7 +216,7 @@ function OfferWords({
         // A small-caps caption over the big number (MESITA-4167): PREPAY /
         // +30%, TODAY / 20:30.
         <span className="flex min-w-0 flex-col items-center leading-none">
-          {slide.lead ? <span className="mb-0.5 max-w-full truncate type-meta font-bold tracking-wider uppercase opacity-75">{slide.lead}</span> : null}
+          {slide.lead ? <span className="mb-0.5 max-w-full truncate text-[0.625rem] leading-[1.4] font-bold tracking-wider uppercase opacity-75">{slide.lead}</span> : null}
           {/* No "Up to" in the small tile (MESITA-4709): "10% Back"; "Back", never "cashback", since MESITA-4725. */}
           <span className="max-w-full truncate">{slide.pillShort}</span>
         </span>

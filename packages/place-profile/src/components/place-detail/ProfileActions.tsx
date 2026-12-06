@@ -23,6 +23,7 @@ import { usePlaceProfileT } from "../../i18n";
 import { mesitaRowState } from "../../lib/mesita-row";
 import { DEFAULT_CURRENCY, moneyLabel } from "../../lib/money";
 import { reserveTimes } from "../../lib/reserve-times";
+import { TEN_MIN, useTenMinuteClock } from "./ten-minute-clock";
 import { OfferTrack, offersLabel, ROW_TICK_MS, ROW_TICKS_PER_CHANGE, useOfferSlide, type OfferSlide } from "./offer-slides";
 import { OffTileSheet, type OffTile } from "./OffTileSheet";
 import { buildDirectionsUrl } from "../../lib/maps-link";
@@ -417,18 +418,6 @@ function CreditsTile({ place, onOpen }: { place: PlaceDetail; onOpen?: () => voi
       <span className={cn(ROW_CHIP, CREDITS_CHIP, "text-base")}>{amount}</span>
     </button>
   );
-}
-
-/** The clock the Reserve box reads, in ten-minute steps: the server render
- *  and the first client render read null (no times), so they match; the
- *  times appear once the page runs, and move on as the hour passes. */
-const TEN_MIN = 600_000;
-function subscribeTenMin(listener: () => void) {
-  const id = setInterval(listener, TEN_MIN);
-  return () => clearInterval(id);
-}
-function useTenMinuteClock(): number | null {
-  return useSyncExternalStore(subscribeTenMin, () => Math.floor(Date.now() / TEN_MIN), () => null);
 }
 
 /** THE RESERVE BOX (Pato, 2026-11-16, MESITA-4159: "do the same with

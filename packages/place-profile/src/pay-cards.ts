@@ -38,7 +38,7 @@ export function pickPayCard(cards: readonly PayCard[], remembered: string | null
   return usable[0]?.id ?? null;
 }
 
-/** "Expires 08/29" */
+/** "08/29" */
 export function cardExpiry(c: Pick<PayCard, "exp_month" | "exp_year">): string {
   return `${String(c.exp_month).padStart(2, "0")}/${String(c.exp_year % 100).padStart(2, "0")}`;
 }

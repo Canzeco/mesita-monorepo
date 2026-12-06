@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { Clock } from "lucide-react";
+import { useLiveOpenState } from "./ten-minute-clock";
 
 import type { PlaceActions } from "../../actions";
 import type { PlaceDetail } from "../../place-detail";
@@ -201,6 +202,7 @@ function HoursDayRow({
 }
 
 export function HoursBox({ place }: { place: PlaceDetail }) {
+  const live = useLiveOpenState(place);
   // decision: Pato — Hours below Location (full-width stack); keep timezone
   // No timezone, no "today": the device's day can be the wrong one.
   //
@@ -216,9 +218,9 @@ export function HoursBox({ place }: { place: PlaceDetail }) {
   // like open or closed"): the header's own words, "Open until 4 AM" or
   // "Closed until 1 PM" (MESITA-3246), after today's name; the word in
   // green or red. Unknown hours draw no line.
-  const untilAt = place.open_now ? place.closes_at : place.opens_at;
+  const untilAt = live.open_now ? live.closes_at : live.opens_at;
   const stateWord =
-    place.open_now === true ? "Open" : place.open_now === false ? "Closed" : null;
+    live.open_now === true ? "Open" : live.open_now === false ? "Closed" : null;
   const stateValue =
     stateWord && untilAt ? `${stateWord} until ${toAmPm(untilAt)}` : stateWord;
 
@@ -241,7 +243,7 @@ export function HoursBox({ place }: { place: PlaceDetail }) {
             <span
               className={cn(
                 "min-w-0 truncate text-right font-semibold",
-                place.open_now ? "text-emerald-600" : "text-red-600",
+                live.open_now ? "text-emerald-600" : "text-red-600",
               )}
             >
               {stateValue}
