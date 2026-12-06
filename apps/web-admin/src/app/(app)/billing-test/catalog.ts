@@ -28,7 +28,9 @@ export type ProbeResult = {
  * There is no free/paid split here on purpose: two of these vendors expose no
  * unbilled endpoint that proves a key still works, so probing them costs a
  * token or a request unit — a rounding error against not knowing which vendor
- * went dark. One button runs the lot.
+ * went dark. One button runs the lot: it names no id, so the EF runs its whole
+ * PROBES registry, and a probe this list does not know still gets its own card
+ * from the response. This list is only the cards drawn before the first run.
  */
 export const KNOWN_PROBES: ReadonlyArray<{
   id: string;
@@ -79,9 +81,6 @@ export const KNOWN_PROBES: ReadonlyArray<{
       "Enrichment workflow host. A rejected key means no enrich run can start",
   },
 ];
-
-/** Every probe id, in registry order — what the one Run button sends. */
-export const ALL_PROBE_IDS: readonly string[] = KNOWN_PROBES.map((p) => p.id);
 
 function pickString(row: Record<string, unknown>, key: string, fallback: string): string {
   const v = row[key];
