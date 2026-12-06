@@ -85,7 +85,11 @@ describe("flagChanges: a Save sends only the flags that moved", () => {
 });
 
 describe("updateFlags: the save carries the stamp the page last saw", () => {
-  beforeEach(() => mockInvoke.mockReset());
+  // A block body: an arrow returning the mock would hand it to vitest as a cleanup hook.
+  beforeEach(() => {
+    mockInvoke.mockReset();
+  });
+  const loaded = [row("genesis_onboard", false)];
 
   it("sends the changes and expectedUpdatedAt, and answers the saved rows and the new stamp", async () => {
     mockInvoke.mockResolvedValue({
@@ -93,7 +97,7 @@ describe("updateFlags: the save carries the stamp the page last saw", () => {
       status: 200,
       data: { config: { genesis_onboard: true }, known: KNOWN, updatedAt: "2026-12-04T10:00:01.000Z" },
     });
-    const r = await updateFlags({ genesis_onboard: true }, "2026-12-04T10:00:00.000Z");
+    const r = await updateFlags({ genesis_onboard: true }, "2026-12-04T10:00:00.000Z", loaded);
     expect(mockInvoke).toHaveBeenCalledWith("admin-config-update", {
       section: "flags",
       config: { genesis_onboard: true },
@@ -115,7 +119,7 @@ describe("updateFlags: the save carries the stamp the page last saw", () => {
       error: "expectedUpdatedAt is required: reload, then save",
       data: null,
     });
-    const r = await updateFlags({ genesis_onboard: true }, null);
+    const r = await updateFlags({ genesis_onboard: true }, null, loaded);
     expect(mockInvoke).toHaveBeenCalledWith("admin-config-update", {
       section: "flags",
       config: { genesis_onboard: true },
@@ -133,8 +137,58 @@ describe("updateFlags: the save carries the stamp the page last saw", () => {
       error: "config changed, reload",
       data: null,
     });
-    const r = await updateFlags({ genesis_onboard: false }, "2026-12-04T10:00:00.000Z");
+    const r = await updateFlags({ genesis_onboard: false }, "2026-12-04T10:00:00.000Z", loaded);
     expect(r).toEqual({ ok: false, error: "Config changed, reload" });
+  });
+
+  // A stand-in for the flags section: a 409 on any stamp but `stamp`, then a
+  // fresh read answering `stored` (MESITA-6015).
+  function flagsServer(stored: Record<string, boolean>, stamp: string) {
+    mockInvoke.mockImplementation(async (fn: string, body: unknown) => {
+      if (fn === "admin-config-get") {
+        return { ok: true, status: 200, data: { config: stored, known: KNOWN, updatedAt: stamp } };
+      }
+      const b = body as { config: Record<string, boolean>; expectedUpdatedAt: string | null };
+      if (b.expectedUpdatedAt !== stamp) {
+        return { ok: false, status: 409, code: "config_conflict", fn, error: "config changed, reload", data: null };
+      }
+      return {
+        ok: true,
+        status: 200,
+        data: { config: { ...stored, ...b.config }, known: KNOWN, updatedAt: "2026-12-04T10:00:09.000Z" },
+      };
+    });
+  }
+  const updates = () => mockInvoke.mock.calls.filter((c) => c[0] === "admin-config-update");
+
+  it("a 409 caused by another section's save is resent once on the fresh stamp when the saved flags did not move (MESITA-6015)", async () => {
+    flagsServer({ genesis_onboard: false, credit_account_document: true }, "2026-12-04T10:00:05.000Z");
+    const r = await updateFlags({ genesis_onboard: true }, "2026-12-04T10:00:00.000Z", loaded);
+    expect(updates()).toHaveLength(2);
+    expect(updates()[1]?.[1]).toEqual({
+      section: "flags",
+      config: { genesis_onboard: true },
+      expectedUpdatedAt: "2026-12-04T10:00:05.000Z",
+    });
+    expect(r).toMatchObject({ ok: true, updatedAt: "2026-12-04T10:00:09.000Z" });
+  });
+
+  it("a 409 where a saved flag moved says to reload and sends nothing more (MESITA-6015)", async () => {
+    flagsServer({ genesis_onboard: true }, "2026-12-04T10:00:05.000Z");
+    const r = await updateFlags({ genesis_onboard: false }, "2026-12-04T10:00:00.000Z", loaded);
+    expect(r).toEqual({ ok: false, error: "Config changed, reload" });
+    expect(updates()).toHaveLength(1);
+  });
+
+  it("a 409 on a page with no stamp is never resent and reads nothing (MESITA-6015)", async () => {
+    flagsServer({ genesis_onboard: false }, "2026-12-04T10:00:05.000Z");
+    for (const none of [null, ""]) {
+      mockInvoke.mockClear();
+      const r = await updateFlags({ genesis_onboard: true }, none, loaded);
+      expect(r).toEqual({ ok: false, error: "Config changed, reload" });
+      expect(updates()).toHaveLength(1);
+      expect(mockInvoke.mock.calls.some((c) => c[0] === "admin-config-get")).toBe(false);
+    }
   });
 
   it("any other failure passes the server's words through", async () => {
@@ -146,7 +200,7 @@ describe("updateFlags: the save carries the stamp the page last saw", () => {
       error: "genesis_onboard must be true or false",
       data: null,
     });
-    const r = await updateFlags({ genesis_onboard: false }, "2026-12-04T10:00:00.000Z");
+    const r = await updateFlags({ genesis_onboard: false }, "2026-12-04T10:00:00.000Z", loaded);
     expect(r).toEqual({ ok: false, error: "genesis_onboard must be true or false" });
   });
 });

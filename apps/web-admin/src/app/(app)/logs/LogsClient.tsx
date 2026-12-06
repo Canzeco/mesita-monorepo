@@ -88,6 +88,7 @@ export function LogsClient({
   );
   const [refreshing, setRefreshing] = useState(false);
   const [hasMore, setHasMore] = useState(initialLogs.ok ? initialLogs.hasMore : false);
+  const [cap, setCap] = useState<number | null>(initialLogs.ok ? initialLogs.cap : null);
   const busy = useRef(false);
 
   const refresh = useCallback(async () => {
@@ -104,6 +105,7 @@ export function LogsClient({
         setLogsError(null);
         setLines(logsResult.lines);
         setHasMore(logsResult.hasMore);
+        setCap(logsResult.cap);
       }
       if (!summaryResult.ok) setSummaryError(summaryResult.error);
       else {
@@ -177,7 +179,9 @@ export function LogsClient({
               <span className="tabular-nums">
                 {shown.length} {shown.length === 1 ? "line" : "lines"}
               </span>
-              {hasMore ? <span>Newest 100. Older lines were left off.</span> : null}
+              {hasMore ? (
+                <span>{cap ? `Newest ${cap}. ` : "Only the newest. "}Older lines were left off.</span>
+              ) : null}
             </div>
           )}
           {shown.length === 0 ? (

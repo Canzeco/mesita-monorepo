@@ -39,10 +39,13 @@ export function NeedsAttentionCard({
   rows,
   error = null,
   more = false,
+  cap = null,
 }: {
   rows: NeedsAttentionRow[];
   error?: string | null;
   more?: boolean;
+  /** How many the server lists at most, as it says (MESITA-6015). */
+  cap?: number | null;
 }) {
   if (!error && rows.length === 0) return null;
   return (
@@ -53,7 +56,7 @@ export function NeedsAttentionCard({
         error
           ? "The list could not be read. This is not an empty list."
           : more
-            ? "These do not fix themselves. Showing the 30 newest. Older failures are not listed."
+            ? `These do not fix themselves. Showing the ${cap ?? rows.length} newest. Older failures are not listed.`
             : "These do not fix themselves."
       }
     >

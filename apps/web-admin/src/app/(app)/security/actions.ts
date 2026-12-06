@@ -31,10 +31,16 @@ export type LimitHit = { key: string; at: string; subject: string };
 /** The saved row admin-limit-set answers. */
 export type SavedLimit = { key: string; max: number; window_seconds: number; enabled: boolean; updated_at: string };
 
-export async function listSecurity(): Promise<{ ok: true; suspensions: Suspension[]; closures: Closure[] } | { ok: false; error: string }> {
-  const r = await efInvoke<{ suspensions?: Suspension[]; closures?: Closure[] }>("admin-security-list", {});
+/** A list's cap as the server says it; null from a server that does not
+ *  (MESITA-6015), so the page never prints a number of its own. */
+const capOf = (v: unknown): number | null => (typeof v === "number" && Number.isInteger(v) && v > 0 ? v : null);
+
+export async function listSecurity(): Promise<
+  { ok: true; suspensions: Suspension[]; closures: Closure[]; closuresCap: number | null } | { ok: false; error: string }
+> {
+  const r = await efInvoke<{ suspensions?: Suspension[]; closures?: Closure[]; closuresCap?: unknown }>("admin-security-list", {});
   if (!r.ok) return { ok: false, error: r.error };
-  return { ok: true, suspensions: r.data.suspensions ?? [], closures: r.data.closures ?? [] };
+  return { ok: true, suspensions: r.data.suspensions ?? [], closures: r.data.closures ?? [], closuresCap: capOf(r.data.closuresCap) };
 }
 
 export async function reinstateGuest(id: string): Promise<{ ok: true } | { ok: false; error: string }> {
@@ -42,10 +48,12 @@ export async function reinstateGuest(id: string): Promise<{ ok: true } | { ok: f
   return r.ok ? { ok: true } : { ok: false, error: r.error };
 }
 
-export async function listLimits(): Promise<{ ok: true; limits: AdminLimit[]; hits: LimitHit[] } | { ok: false; error: string }> {
-  const r = await efInvoke<{ limits?: AdminLimit[]; hits?: LimitHit[] }>("admin-limits-list", {});
+export async function listLimits(): Promise<
+  { ok: true; limits: AdminLimit[]; hits: LimitHit[]; hitsCap: number | null } | { ok: false; error: string }
+> {
+  const r = await efInvoke<{ limits?: AdminLimit[]; hits?: LimitHit[]; hitsCap?: unknown }>("admin-limits-list", {});
   if (!r.ok) return { ok: false, error: r.error };
-  return { ok: true, limits: r.data.limits ?? [], hits: r.data.hits ?? [] };
+  return { ok: true, limits: r.data.limits ?? [], hits: r.data.hits ?? [], hitsCap: capOf(r.data.hitsCap) };
 }
 
 // Not exported: a "use server" file exports async functions only.

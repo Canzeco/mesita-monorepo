@@ -14,7 +14,9 @@
 // another card's keys, and an unknown key survives (H-2). Every save carries
 // `expectedUpdatedAt`, the stamp the page last saw: the server refuses a
 // stale page, and a save with no stamp, with 409 `config_conflict` and writes
-// nothing (H-3, DX-g, MESITA-5631). After a save the answer
+// nothing (H-3, DX-g, MESITA-5631); a stamp moved only by a save that left
+// the card's own slices as it loaded them is taken from the fresh read
+// (MESITA-6015). After a save the answer
 // must carry what was written, or the server that took it is an older build
 // that dropped it.
 
@@ -23,11 +25,10 @@ import { efInvoke } from "@/lib/supabase-ef";
 import {
   coerceConfig,
   type DiscoveryConfig,
-  LANE_KEYS,
-  type Recipe,
-  type Recipes,
+  type DiscoverySlice,
+  laySlices,
   RECIPE_ROWS,
-  type RecipeRow,
+  sameSlices,
   socialLikesError,
 } from "./catalog";
 
@@ -50,50 +51,6 @@ type UpdateDiscoveryConfigResult = ActionResult<{
   updatedAt: string | null;
 }>;
 
-export type DiscoverySlice =
-  | "general"
-  // The Score overlay card (MESITA-4757): `general.showScores` alone, never
-  // `requireActive`.
-  | "scoreOverlay"
-  // The Map display card (MESITA-4454): the reload timing of `map`, never
-  // the Catalog's page size or the floors. The pin counts moved to
-  // `mapSize` (MESITA-5267).
-  | "mapDisplay"
-  // The Map's pins and marks: `map.placesShown` and `map.dotsShown`, nothing
-  // else. Lanes' Size column under MESITA-5267; Feeds' Map section since MESITA-5276.
-  | "mapSize"
-  // A narrow map slice (MESITA-1681): the Map floors write only
-  // its own fields of `map` (the Families switches, `mapSupers`, went in
-  // MESITA-2687).
-  | "mapFloors"
-  | "nameFast"
-  | "nameDeep"
-  // The Chat Agent's prompt (MESITA-2303), on the Deep box since MESITA-2327.
-  | "chat"
-  // The Lanes card (MESITA-5151, was Ranking): every recipe row's keys
-  // (`LANE_KEYS`, `batch` included since MESITA-5262), laid over the live rows.
-  | "lanes"
-  // The Feeds card (MESITA-5151, was Mixing): `params.mix` only (the batches
-  // moved to Lanes, MESITA-5262). `map.catalogPageSize` stays unwritten (MESITA-4517).
-  | "feeds"
-  | "deep"
-  // The Social card (MESITA-4572): `social`, sent whole: the feed's length
-  // and the three likes ranking parameters (MESITA-5693).
-  | "social"
-  // Name's Locations switch (MESITA-2319).
-  | "nameLocations"
-  // Name's idle seconds and Name by Admin's caps (MESITA-2322).
-  | "nameIdle"
-  | "nameAdmin"
-  // Name's Minimum Popularity (MESITA-3086): only the Name box writes it.
-  | "nameFloor";
-
-/** The `map` keys the Map display card owns (MESITA-4454): reload timing
- *  since MESITA-5267. */
-const MAP_DISPLAY_KEYS = ["reloadIdleSec", "reloadMinViewportPct"] as const;
-/** The `map` keys Feeds' Map section owns (MESITA-5276; Lanes' Size under MESITA-5267). */
-const MAP_SIZE_KEYS = ["placesShown", "dotsShown"] as const;
-
 /** Shown when the row moved since the page read it, or the page holds no
  *  stamp to save against (409 config_conflict). */
 const CONFLICT = "Config changed, reload";
@@ -104,28 +61,6 @@ const OLDER_SERVER = "Saved by an older server, retry";
  *  build before MESITA-5151 (it lands minutes after the admin). The other
  *  fields were stored. */
 const OLDER_SERVER_LANES = "The three lanes need the new server; retry in a few minutes";
-
-/** `keys` of every row in `sent`, laid over `live` row by row, over the
- *  union of both row sets so no row is dropped (MESITA-5151). */
-function layRecipes(live: Recipes, sent: Recipes, keys: readonly (keyof Recipe)[]): Recipes {
-  const out = { ...live } as Recipes;
-  const rows = new Set<RecipeRow>([...(Object.keys(live) as RecipeRow[]), ...(Object.keys(sent) as RecipeRow[])]);
-  for (const row of rows) {
-    const from = sent[row];
-    const base = live[row] ?? from;
-    if (!base) continue;
-    const next = { ...base };
-    if (from) for (const k of keys) (next as Record<string, unknown>)[k] = from[k];
-    out[row] = next;
-  }
-  return out;
-}
-
-function pick<T extends object, K extends keyof T>(o: T, keys: readonly K[]): Pick<T, K> {
-  const out = {} as Pick<T, K>;
-  for (const k of keys) out[k] = o[k];
-  return out;
-}
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === "object" && !Array.isArray(v);
@@ -156,11 +91,19 @@ function keepsEveryLane(raw: unknown): boolean {
  * Saves the slices named, laid over a fresh read. `expectedUpdatedAt` is the
  * stamp the page last saw and is required: it is always sent, null when the
  * page holds none, and the server answers that with 409 (MESITA-5631).
+ *
+ * `loaded` is what the card holds as stored. The stamp is the whole
+ * app_config row's, so a save of another section (Flags, Money) or of an older
+ * stamp's card moves it too. When the fresh read already carries a newer stamp
+ * and the card's own slices still read as `loaded`, nobody touched them: the
+ * save goes on the fresh stamp, and the server's own 409 still guards the gap
+ * between that read and the write (the money-config.ts pattern, MESITA-6015).
  */
 export async function updateDiscoveryConfig(
   config: DiscoveryConfig,
   slices: DiscoverySlice[],
   expectedUpdatedAt: string | null,
+  loaded?: DiscoveryConfig,
 ): Promise<UpdateDiscoveryConfigResult> {
   const keys = new Set(slices);
   // Refused here, before any read or write, with the field's name and range
@@ -171,51 +114,21 @@ export async function updateDiscoveryConfig(
   }
   const live = await getDiscoveryConfig();
   if (!live.ok) return live;
-  const next: DiscoveryConfig = {
-    ...live.config,
-    general: {
-      ...(keys.has("general") ? config.general : live.config.general),
-      ...(keys.has("scoreOverlay") ? { showScores: config.general.showScores } : null),
-    },
-    map: {
-      ...live.config.map,
-      ...(keys.has("mapDisplay") ? pick(config.map, MAP_DISPLAY_KEYS) : null),
-      ...(keys.has("mapSize") ? pick(config.map, MAP_SIZE_KEYS) : null),
-      ...(keys.has("mapFloors")
-        ? { minRating: config.map.minRating, minReviews: config.map.minReviews }
-        : null),
-    },
-    name: {
-      fast: keys.has("nameFast") ? config.name.fast : live.config.name.fast,
-      deep: keys.has("nameDeep") ? config.name.deep : live.config.name.deep,
-      locations: keys.has("nameLocations")
-        ? config.name.locations
-        : live.config.name.locations,
-      idleSec: keys.has("nameIdle") ? config.name.idleSec : live.config.name.idleSec,
-      admin: keys.has("nameAdmin") ? config.name.admin : live.config.name.admin,
-      popularityFloor: keys.has("nameFloor")
-        ? config.name.popularityFloor
-        : live.config.name.popularityFloor,
-    },
-    params: {
-      ...live.config.params,
-      recipes: (() => {
-        let recipes = live.config.params.recipes;
-        if (keys.has("lanes")) recipes = layRecipes(recipes, config.params.recipes, LANE_KEYS);
-        return recipes;
-      })(),
-      ...(keys.has("feeds") ? { mix: config.params.mix } : null),
-    },
-    deep: keys.has("deep") ? config.deep : live.config.deep,
-    chat: keys.has("chat") ? config.chat : live.config.chat,
-    social: keys.has("social") ? config.social : live.config.social,
-  };
+  const next = laySlices(live.config, config, slices);
+  const stamp =
+    expectedUpdatedAt &&
+    loaded &&
+    live.updatedAt &&
+    live.updatedAt !== expectedUpdatedAt &&
+    sameSlices(loaded, live.config, slices)
+      ? live.updatedAt
+      : expectedUpdatedAt;
   const r = await efInvoke<{ config: unknown; updatedAt: string | null }>(
     "admin-config-update",
     {
       section: "discovery",
       config: next,
-      expectedUpdatedAt: expectedUpdatedAt || null,
+      expectedUpdatedAt: stamp || null,
     },
   );
   if (!r.ok) {
