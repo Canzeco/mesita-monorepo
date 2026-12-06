@@ -23,8 +23,12 @@ describe("the gate", () => {
   test("a member with a whole profile is in the open gate", () => {
     expect(gateOf(at({ guestId: "g1" }), ANA)).toBe("open");
   });
-  test.each(["firstName", "lastName", "sex", "birthYear"] as const)("a read profile with no %s is onboarding", (key) => {
+  test.each(["firstName", "sex", "birthYear"] as const)("a read profile with no %s is onboarding", (key) => {
     expect(gateOf(at({ guestId: "g1" }), { ...ANA, [key]: null })).toBe("onboarding");
+  });
+  // MESITA-6256: onboarding asks no last name; the booking does.
+  test("a read profile with no last name is open", () => {
+    expect(gateOf(at({ guestId: "g1" }), { ...ANA, lastName: null })).toBe("open");
   });
   test("a sex a newer backend sends is not a missing one's twin: it asks again", () => {
     expect(gateOf(at({ guestId: "g1" }), { ...ANA, sex: "unknown" })).toBe("onboarding");

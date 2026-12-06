@@ -7,7 +7,7 @@ import {
   OnboardForm,
   type OnboardInitialValues,
 } from "@/app/onboard/OnboardForm";
-import { googleNameOf } from "@/app/onboard/onboard-draft";
+import { googleFirstNameOf } from "@/app/onboard/onboard-draft";
 import { safeNextPath } from "@/lib/auth-redirect";
 import { apiFetchConsumerProfile } from "@/lib/api/profile";
 import { birthYearOf, consumerCanBrowse } from "@/lib/consumer-onboarding";
@@ -62,7 +62,6 @@ export default async function SignPage({ searchParams }: Params) {
       onboarded = consumerCanBrowse(profile);
       initial = {
         firstName: profile.first_name?.trim() ?? "",
-        lastName: profile.last_name?.trim() ?? "",
         birthYear: birthYearOf(profile),
         sex: profile.sex ?? "",
       };
@@ -101,9 +100,8 @@ export default async function SignPage({ searchParams }: Params) {
         <OnboardForm
           initial={initial}
           next={next}
-          signInPhone={user.phone ? `+${user.phone.replace(/\D/g, "")}` : null}
           userId={user.id}
-          googleName={googleNameOf(user.user_metadata)}
+          googleFirstName={googleFirstNameOf(user.user_metadata)}
           identity={identity}
         />
       </div>

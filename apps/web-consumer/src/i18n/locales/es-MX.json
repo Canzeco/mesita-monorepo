@@ -1122,8 +1122,7 @@
         "upcoming_many": "{{count}} próximas",
         "open_one": "{{count}} abierta",
         "open_other": "{{count}} abiertas",
-        "open_many": "{{count}} abiertas",
-        "lastName": "agrega tu apellido"
+        "open_many": "{{count}} abiertas"
       }
     },
     "identity": {

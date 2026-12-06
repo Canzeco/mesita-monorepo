@@ -14,8 +14,8 @@
 //   writes it back.
 //   200 { role, consumer, onboarded }
 //
-// `onboarded` is the browse gate: first + last name, birth_year (MESITA-4302)
-// and sex, the same
+// `onboarded` is the browse gate: first name, birth_year (MESITA-4302) and
+// sex — no last name since MESITA-6256 (the booking asks it) — the same
 // predicate as web lib/consumer-onboarding.ts `consumerCanBrowse`
 // (MESITA-1829). Keep them in lock-step or the guest ping-pongs.
 
@@ -59,7 +59,7 @@ export function providersOf(appMetadata: Record<string, unknown> | null): string
 }
 
 export function isOnboarded(row: SigninRow | null): boolean {
-  return !!row?.first_name?.trim() && !!row?.last_name?.trim() && row?.birth_year != null && (row?.sex === "male" || row?.sex === "female" || row?.sex === "other");
+  return !!row?.first_name?.trim() && row?.birth_year != null && (row?.sex === "male" || row?.sex === "female" || row?.sex === "other");
 }
 
 export async function handleSignin(user: SigninUser, deps: SigninDeps): Promise<SigninReply> {
