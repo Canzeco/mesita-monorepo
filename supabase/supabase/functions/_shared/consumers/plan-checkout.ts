@@ -40,7 +40,7 @@ export async function startPlan(ctx: UserRequest, input: { returnUrl: string }):
         return json({ ok: true, url: found.payUrl });
       }
       if (found && effectivePlan(row, Date.now(), livemode) !== "premium") {
-        return json({ ok: false, code: "payment_pending", error: "Your last payment is still processing. Check back in a minute." });
+        return json({ ok: false, code: "payment_pending", error: "Your last payment is still processing. Check back in a minute." }, 409);
       }
     }
 
@@ -51,7 +51,7 @@ export async function startPlan(ctx: UserRequest, input: { returnUrl: string }):
         await syncPlan(admin, stripe, user.id, liveSub, livemode);
         return json({ ok: true, resumed: true });
       }
-      return json({ ok: false, code: "already_pro", error: "You're already on Mesita One." });
+      return json({ ok: false, code: "already_pro", error: "You're already on Mesita One." }, 409);
     }
 
     const session = await stripe(

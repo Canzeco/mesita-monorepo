@@ -1,8 +1,8 @@
 // Supabase Edge Function — consumer-account-delete
 //
 // Authenticated. Closes the caller's own consumer account. Tickets are NEVER
-// wiped here (Atlas §C / MESITA-1250): reservation rows stay so ON DELETE
-// RESTRICT remains honest. Mesita One is cancelled at Stripe before anything
+// wiped here (Atlas §C / MESITA-1250): reservation rows stay, ON DELETE
+// RESTRICT (MESITA-6169) refuses a delete that would take them. Mesita One is cancelled at Stripe before anything
 // closes (MESITA-5976); a cancel that fails refuses the close. THE blessed door is
 // `_shared/consumers/delete-history-free.ts` — history → `consumers.deleted_at` + auth
 // tombstone (phone/email freed for a new uid); history-free → delete auth
@@ -36,12 +36,13 @@ serveJson("consumer-account-delete", async (req) => {
   });
   if (!guard.ok) return json(guard.body, guard.status);
 
+  const stripeFor = (livemode: boolean) => {
+    const key = secretKeyFor(livemode);
+    return key ? stripeClient(key) : null;
+  };
   const closed = await deleteConsumerAccount(admin, userId, {
-    endPlan: () =>
-      endGuestPlan(admin, userId, (livemode) => {
-        const key = secretKeyFor(livemode);
-        return key ? stripeClient(key) : null;
-      }),
+    endPlan: () => endGuestPlan(admin, userId, stripeFor),
+    stripeFor,
   });
   if (!closed.ok) {
     return json({ ok: false, error: closed.error, ...(closed.code ? { code: closed.code } : {}) }, closed.status ?? 500);

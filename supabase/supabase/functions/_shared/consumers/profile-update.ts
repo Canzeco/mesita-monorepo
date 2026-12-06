@@ -106,8 +106,6 @@ export async function updateProfile(ctx: UserRequest, body: UpdateProfileBody): 
 
   // Ensure a consumer row exists. If not, create it with a generated code so
   // the validator can scan the QR immediately after onboarding.
-  // first_name/last_name ride along because full_name is derived from BOTH
-  // and a caller may send only one of them (MESITA-1806).
   const read = await admin
     .from("consumers")
     .select(consumerSelect(EXISTING_SELECT))
@@ -138,21 +136,9 @@ export async function updateProfile(ctx: UserRequest, body: UpdateProfileBody): 
     }
   }
 
-  // full_name is the MERGED join, not the join of what this request carried:
-  // onboarding sends first_name alone and the reservation sheet sends
-  // last_name alone, so joining only the body would blank the other half on
-  // the exact write that is supposed to complete the booking name. An absent
-  // half falls back to what is already stored (null on a row created above).
-  const storedFirst = (existing.data?.first_name as string | null) ?? null;
-  const storedLast = (existing.data?.last_name as string | null) ?? null;
-  const mergedFirst = body.first_name !== undefined ? firstName : storedFirst;
-  const mergedLast = body.last_name !== undefined ? lastName : storedLast;
-  const fullName = [mergedFirst, mergedLast].filter(Boolean).join(" ") || null;
-
   const built = buildProfilePatch(body, {
     firstName,
     lastName,
-    fullName,
     sex,
     birthday,
     birthYear,

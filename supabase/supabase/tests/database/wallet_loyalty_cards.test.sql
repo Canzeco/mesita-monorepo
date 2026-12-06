@@ -68,19 +68,17 @@ select throws_ok(
   'a pin names a real place'
 );
 
--- ━━━ Cascades ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+-- ━━━ History does not cascade away (MESITA-6169) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-delete from public.consumers where id = '00000000-0000-4000-8000-0000000b3582';
-select is(
-  (select count(*)::int from public.wallet_loyalty_cards where consumer_id = '00000000-0000-4000-8000-0000000b3582'),
-  0,
-  'a deleted guest takes their pins with them'
+select throws_ok(
+  $$delete from public.consumers where id = '00000000-0000-4000-8000-0000000b3582'$$,
+  '23503', null,
+  'a guest with a pin is not deleted: the pins stay'
 );
-delete from public.places where id = '00000000-0000-4000-8000-000000013582';
-select is(
-  (select count(*)::int from public.wallet_loyalty_cards where place_id = '00000000-0000-4000-8000-000000013582'),
-  0,
-  'a deleted place takes its pins with it'
+select throws_ok(
+  $$delete from public.places where id = '00000000-0000-4000-8000-000000013582'$$,
+  '23503', null,
+  'a place with pins is not deleted: the pins stay'
 );
 
 select * from finish();
