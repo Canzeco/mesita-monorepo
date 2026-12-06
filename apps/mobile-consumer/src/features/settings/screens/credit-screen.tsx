@@ -8,13 +8,14 @@ import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
 import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
+import { walletQuery } from "@/features/wallet";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useLocale, useT } from "@/lib/i18n/useT";
 import { checkoutLines } from "@/generated/shared/lib/credits-help";
 import { colors, radius, space } from "@/theme";
 
 import { backToTickets } from "../back-to-tickets";
-import { getCredit, type Credit } from "../credit";
+import { creditFrom, type Credit } from "../credit";
 import { readyIn } from "../gift";
 
 function Line({ label, value, sub }: { label: string; value: string; sub?: string | null }) {
@@ -158,8 +159,7 @@ export function CreditScreen({ placeId, entryKey }: { placeId: string; entryKey:
   const router = useRouter();
   const [now] = useState(() => Date.now());
   const query = useQuery({
-    queryKey: ["credit", placeId, entryKey],
-    queryFn: ({ signal }) => getCredit(placeId, entryKey, signal, now),
+    ...walletQuery((read) => creditFrom(read, placeId, entryKey, now)),
     enabled: placeId.length > 0 && entryKey.length > 0,
   });
   const copy = useErrorCopy(query.error);

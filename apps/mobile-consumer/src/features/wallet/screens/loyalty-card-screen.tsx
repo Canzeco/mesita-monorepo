@@ -20,7 +20,8 @@ import {
   entryDate,
   entryLabel,
   entryPath,
-  getWallet,
+  toWallet,
+  walletQuery,
   giftAction,
   removeLoyaltyCard,
   WALLET_KEY,
@@ -41,7 +42,7 @@ export function LoyaltyCardScreen({ placeId }: { placeId: string }) {
   const t = useT();
   const router = useRouter();
   const client = useQueryClient();
-  const wallet = useQuery({ queryKey: WALLET_KEY, queryFn: ({ signal }) => getWallet(signal) });
+  const wallet = useQuery(walletQuery(toWallet));
   const card = wallet.data?.cards.find((c) => c.placeId === placeId) ?? null;
   const [now, setNow] = useState(() => Date.now());
   const counting = card?.entries.some((e) => e.pending) ?? false;

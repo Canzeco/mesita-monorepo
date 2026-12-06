@@ -974,7 +974,9 @@
       "giftIn": "De un amigo",
       "purchaseRefunded": "Compra reembolsada"
     },
-    "backToTickets": "Volver a Tickets"
+    "backToTickets": "Volver a Tickets",
+    "loadMore": "Cargar más",
+    "loadingMore": "Cargando más"
   },
   "place": {
     "photos": {

@@ -40,8 +40,8 @@ export function PlanScreen() {
           <View style={[styles.fillBar, { width: `${ratio * 100}%` }, full && styles.fillFull]} />
         </View>
       </View>
-      {/* The perk is the server's cap for the guest's own plan (MESITA-5135's
-          numbers live in Admin, not here); no cap read, no perk line. */}
+      {/* The guest's own plan's cap is the server's (consumer-plan-get's
+          `cap`, MESITA-5989), never a number written here. */}
       {plan.name === "Mesita One" ? (
         <PlanRow title="Mesita One" perk={perk} soon={[t("me.plan.soon.prepay"), t("me.plan.soon.mcp")]} />
       ) : (

@@ -23,7 +23,7 @@ const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Se
 type DayKey = (typeof WEEK_KEYS)[number];
 type HourRange = { open: string; close: string };
 export type WeeklyHours = Partial<Record<DayKey, HourRange[]>>;
-export type ReservationSlot = { time: string; afterMidnight: boolean };
+export type ReservationSlot = { time: string };
 
 export type DateOption = {
   iso: string;
@@ -107,7 +107,6 @@ export function parseHoursTable(table: { day: string; range: string }[] | null |
 function windowsForDate(dateIso: string, hours: WeeklyHours): { from: number; to: number }[] {
   const { weekday } = placeDateParts(dateIso);
   const today = WEEK_KEYS[weekday];
-  const yesterday = WEEK_KEYS[(weekday + 6) % 7];
   const out: { from: number; to: number }[] = [];
   for (const range of hours[today] ?? []) {
     const open = parseHhmm(range.open);
@@ -115,12 +114,6 @@ function windowsForDate(dateIso: string, hours: WeeklyHours): { from: number; to
     if (open == null || close == null) continue;
     const last = (close > open ? close : close + 1440) - LAST_TABLE_MINUTES;
     if (last >= open) out.push({ from: open, to: Math.min(last, 1439) });
-  }
-  for (const range of hours[yesterday] ?? []) {
-    const open = parseHhmm(range.open);
-    const close = parseHhmm(range.close);
-    if (open == null || close == null) continue;
-    if (close <= open && close - LAST_TABLE_MINUTES >= 0) out.push({ from: 0, to: close - LAST_TABLE_MINUTES });
   }
   return out;
 }
@@ -137,7 +130,7 @@ export function buildSlots(dateIso: string, hours: WeeklyHours | null | undefine
   return [...minutes]
     .filter((minute) => minute >= NO_RESERVATIONS_BEFORE_MINUTE)
     .sort((a, b) => a - b)
-    .map((minute) => ({ time: toHhmm(minute), afterMidnight: minute < 6 * 60 }));
+    .map((minute) => ({ time: toHhmm(minute) }));
 }
 
 function futureSlots(dateIso: string, hours: WeeklyHours | null | undefined, tz?: string | null): ReservationSlot[] {

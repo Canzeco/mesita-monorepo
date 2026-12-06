@@ -168,7 +168,6 @@ export function BuyScreen({ placeId, voucher, name }: { placeId: string; voucher
   const done = (purchaseId: string, earlier: boolean, charged: ChargedCard | null = null) => {
     paidPurchases.note(placeId, purchaseId);
     void client.invalidateQueries({ queryKey: ["wallet"] });
-    void client.invalidateQueries({ queryKey: ["pay-credits"] });
     void client.invalidateQueries({ queryKey: ["place-detail", placeId] });
     if (!alive.current) return;
     if (earlier) Alert.alert(EARLIER_WENT_THROUGH.title, earlierWentThroughMessage(charged));

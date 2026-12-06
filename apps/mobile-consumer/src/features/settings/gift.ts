@@ -2,36 +2,12 @@ import { z } from "zod";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
 import type { TicketStatus } from "@/components/status-box";
+import type { WalletRead } from "@/features/wallet";
 import { callEdge } from "@/lib/edge";
 
 import { giftStatus } from "./hub";
 import i18n from "@/lib/i18n/config";
 import { dateTag } from "@/lib/i18n/date-tag";
-
-const person = z.object({
-  name: z.string().catch(""),
-  you: z.boolean().catch(false),
-}).nullish().catch(null);
-
-const giftSchema = z.object({
-  gift_id: z.string(),
-  place_id: z.string().catch(""),
-  amount_cents: z.number().catch(0),
-  currency: z.string().catch("mxn"),
-  status: z.string().catch(""),
-  ticket_status: z.string().nullish().catch(null),
-  role: z.string().catch(""),
-  created_at: z.string().catch(""),
-  claimed_at: z.string().nullish().catch(null),
-  taken_back_at: z.string().nullish().catch(null),
-  entry: z.object({
-    kind: z.string().catch(""),
-    available_at: z.string().nullish().catch(null),
-  }).nullish().catch(null),
-  place: z.object({ name: z.string().nullish().catch(null) }).nullish().catch(null),
-  sender: person,
-  recipient: person,
-});
 
 export type Gift = {
   id: string;
@@ -51,33 +27,26 @@ export type Gift = {
   recipient: { name: string; you: boolean } | null;
 };
 
-/** One gift from the wallet the Tickets page already reads. */
-export function getGift(id: string, signal?: AbortSignal): Promise<Gift | null> {
-  return callEdge(
-    "consumer-wallet-get",
-    {},
-    z.object({ gifts: z.array(giftSchema).catch([]) }),
-    { signal },
-  ).then((answer) => {
-    const gift = answer.gifts.find((row) => row.gift_id === id);
-    if (!gift) return null;
-    return {
-      id: gift.gift_id,
-      placeId: gift.place_id,
-      place: gift.place?.name ?? i18n.t("pay.code.aPlace"),
-      amountCents: gift.amount_cents,
-      currency: gift.currency,
-      status: gift.status,
-      state: giftStatus(gift),
-      role: gift.role,
-      createdAt: gift.created_at,
-      availableAt: gift.entry?.kind === "gift_in" ? gift.entry.available_at ?? null : null,
-      claimedAt: gift.claimed_at ?? null,
-      takenBackAt: gift.taken_back_at ?? null,
-      sender: gift.sender ?? { name: i18n.t("tickets.gift.someone"), you: false },
-      recipient: gift.recipient ?? null,
-    };
-  });
+/** One gift, from the one wallet read the Tickets page already holds. */
+export function giftFrom(answer: Pick<WalletRead, "gifts">, id: string): Gift | null {
+  const gift = answer.gifts.find((row) => row.gift_id === id);
+  if (!gift) return null;
+  return {
+    id: gift.gift_id,
+    placeId: gift.place_id,
+    place: gift.place?.name ?? i18n.t("pay.code.aPlace"),
+    amountCents: gift.amount_cents,
+    currency: gift.currency,
+    status: gift.status,
+    state: giftStatus(gift),
+    role: gift.role,
+    createdAt: gift.created_at,
+    availableAt: gift.entry?.kind === "gift_in" ? gift.entry.available_at ?? null : null,
+    claimedAt: gift.claimed_at ?? null,
+    takenBackAt: gift.taken_back_at ?? null,
+    sender: gift.sender ?? { name: i18n.t("tickets.gift.someone"), you: false },
+    recipient: gift.recipient ?? null,
+  };
 }
 
 function who(person: { name: string; you: boolean } | null, none: string): string {
@@ -89,8 +58,9 @@ function who(person: { name: string; you: boolean } | null, none: string): strin
 export function giftSentence(gift: Gift): string {
   const amount = moneyLabel(gift.amountCents, gift.currency);
   if (gift.sender.you) return i18n.t("tickets.gift.youSent", { amount });
-  if (gift.recipient?.you) return i18n.t("tickets.gift.sentYou", { name: gift.sender.name, amount });
-  return i18n.t("tickets.gift.theySent", { name: gift.sender.name, amount });
+  const sender = who(gift.sender, i18n.t("tickets.gift.someone"));
+  if (gift.recipient?.you) return i18n.t("tickets.gift.sentYou", { name: sender, amount });
+  return i18n.t("tickets.gift.theySent", { name: sender, amount });
 }
 
 export function giftOutcome(gift: Gift): string {
@@ -99,9 +69,9 @@ export function giftOutcome(gift: Gift): string {
   if (gift.status === "taken_back") {
     return gift.sender.you
       ? i18n.t("tickets.gift.youTookBack", { amount })
-      : i18n.t("tickets.gift.theyTookBack", { name: gift.sender.name });
+      : i18n.t("tickets.gift.theyTookBack", { name: who(gift.sender, i18n.t("tickets.gift.someone")) });
   }
-  if (gift.recipient?.you) return i18n.t("tickets.gift.youTook", { amount, name: gift.sender.name });
+  if (gift.recipient?.you) return i18n.t("tickets.gift.youTook", { amount, name: who(gift.sender, i18n.t("tickets.gift.someone")) });
   return i18n.t("tickets.gift.theyTook", { name: who(gift.recipient, i18n.t("tickets.gift.aFriend")), amount });
 }
 
