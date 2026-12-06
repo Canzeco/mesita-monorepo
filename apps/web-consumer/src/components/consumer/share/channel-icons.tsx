@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 // with colors" — a loud button is an invitation to leave the app). Copy link
 // and More are Mesita's own actions, in ink.
 
-/** WhatsApp's mark (the same path as public/channels/whatsapp.svg). */
+/** WhatsApp's mark (the same path as the package's CHANNEL_WHATSAPP). */
 function WhatsAppMark() {
   return (
     <svg
