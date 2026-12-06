@@ -55,15 +55,14 @@ export async function fetchPlaceProfileStats(
 
 /** Views and likes for many places at once — the Single Place table
  *  (MESITA-2809). Views from place_view_counts (every open, MESITA-3422);
- *  likes page place_activity by 1000 per id chunk, since a capped read would
- *  undercount. Best-effort: a failed read leaves the place out,
+ *  likes from the stored totals in place_like_counts (no row = no likes).
+ *  Best-effort: a failed read leaves the place out,
  *  and the table says "?" for it rather than a false 0. */
 export async function fetchPlaceProfileStatsMany(
   admin: SupabaseClient,
   placeIds: readonly string[],
 ): Promise<Map<string, PlaceProfileStats>> {
   const out = new Map<string, PlaceProfileStats>();
-  const PAGE = 1000;
   for (let i = 0; i < placeIds.length; i += 100) {
     const chunk = placeIds.slice(i, i + 100);
     const counts = new Map<string, PlaceProfileStats>(
@@ -75,27 +74,20 @@ export async function fetchPlaceProfileStatsMany(
       const c = counts.get(id);
       if (c) c.viewed = n;
     }
-    for (let from = 0; ok; from += PAGE) {
+    if (ok) {
       const { data, error } = await admin
-        .from("place_activity")
-        .select("place_id, kind")
-        .in("place_id", chunk)
-        .eq("kind", "saved")
-        .order("place_id")
-        .order("consumer_id")
-        .order("kind")
-        .range(from, from + PAGE - 1);
+        .from("place_like_counts")
+        .select("place_id, likes")
+        .in("place_id", chunk);
       if (error) {
         console.error("[place-activity-stats] many:", error.message);
         ok = false;
-        break;
+      } else {
+        for (const r of (data ?? []) as { place_id: string; likes: number }[]) {
+          const c = counts.get(r.place_id);
+          if (c) c.saved = Number(r.likes) || 0;
+        }
       }
-      for (const r of (data ?? []) as { place_id: string; kind: string }[]) {
-        const c = counts.get(r.place_id);
-        if (!c) continue;
-        if (r.kind === "saved") c.saved++;
-      }
-      if (!data || data.length < PAGE) break;
     }
     if (ok) for (const [id, c] of counts) out.set(id, c);
   }

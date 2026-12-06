@@ -52,7 +52,7 @@ function store(opts: { flag: boolean; rows?: PartnerRow[]; placeAccount?: string
       (!("stripe_account_id" in op.filters) || r.stripe_account_id === op.filters.stripe_account_id) &&
       (!("stripe_account_id:is" in op.filters) || r.stripe_account_id === null);
     if (op.kind === "select") return { data: rows.find(match) ?? null };
-    if (op.kind === "insert") {
+    if (op.kind === "upsert") {
       if (opts.noConsumer) return { error: { code: "23503", message: "partners_consumer_id_fkey" } };
       const p = op.payload as { consumer_id: string };
       if (!rows.some((r) => r.consumer_id === p.consumer_id)) {

@@ -3,7 +3,7 @@
 
 import { phoneVerified } from "./sign-in-code.ts";
 import { type SocialFacts, socialLevel, socialLock } from "../social/social-level.ts";
-import { json } from "../core/http.ts";
+import { failWithRequestId, json } from "../core/http.ts";
 import type { UserRequest } from "../core/request.ts";
 import { isCanonicalConsumerCode, writeConsumer } from "./consumer-doc.ts";
 import { consumerSelect, foldInstagram } from "./consumer-instagram.ts";
@@ -13,6 +13,8 @@ import { isInstagramCopy, photoCopyEnabled, photoState } from "../social/instagr
 import { accountDeletedResponse, isDeletedConsumer } from "./delete-history-free.ts";
 import { readFlags } from "../core/flags.ts";
 
+const PROFILE_FAILED = "Couldn't load your profile. Try again.";
+
 function instagramPhotoState(c: Record<string, unknown>, uid: string, supabaseUrl: string) {
   const avatar = (c.avatar_url as string | null) ?? null;
   return photoState({
@@ -20,7 +22,7 @@ function instagramPhotoState(c: Record<string, unknown>, uid: string, supabaseUr
     // so the button is live while Apify can read; the DM copy keeps its flag.
     live: Boolean(Deno.env.get("APIFY_KEY")?.trim()) || (readInstagramDmConfig() !== null && photoCopyEnabled()),
     usePhoto: c.use_instagram_photo === true,
-    avatar: !avatar ? "none" : isInstagramCopy(avatar, uid, supabaseUrl) ? "instagram" : "upload",
+    avatar: !avatar ? "none" : isInstagramCopy(avatar, uid, supabaseUrl, (c.avatar_key as string | null) ?? null) ? "instagram" : "upload",
     provedAt: (c.instagram_proved_at as string | null) ?? null,
   });
 }
@@ -31,7 +33,7 @@ export async function readProfile(ctx: UserRequest): Promise<Response> {
   const userId = user.id;
 
   const CONSUMER_PROFILE_SELECT =
-    "id, code, full_name, first_name, last_name, sex, birthday, birth_year, phone, avatar_url, instagram_handle, instagram_followers_count, instagram_verified_at, instagram_proved_at, instagram_synced_at, use_instagram_photo, instagram_handle_shown, social_private, instagram_followers_emulated, locale, plan, deleted_at";
+    "id, code, full_name, first_name, last_name, sex, birthday, birth_year, phone, avatar_url, avatar_key, instagram_handle, instagram_followers_count, instagram_verified_at, instagram_proved_at, instagram_synced_at, use_instagram_photo, instagram_handle_shown, social_private, instagram_followers_emulated, locale, plan, deleted_at";
 
   // The guest app's flags (MESITA-5734, MESITA-5731), read once beside the
   // row: a failed read reads as off and never fails the profile.
@@ -44,7 +46,7 @@ export async function readProfile(ctx: UserRequest): Promise<Response> {
     .eq("id", userId)
     .maybeSingle();
   if (existing.error) {
-    return json({ ok: false, error: `consumer_read: ${existing.error.message}` }, 500);
+    return failWithRequestId("consumer-profile-get", PROFILE_FAILED, existing.error.message);
   }
 
   // deno-lint-ignore no-explicit-any
@@ -59,12 +61,12 @@ export async function readProfile(ctx: UserRequest): Promise<Response> {
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const codeResult = await admin.rpc("consumer_code_generate");
       if (codeResult.error) {
-        return json({ ok: false, error: `code_gen: ${codeResult.error.message}` }, 500);
+        return failWithRequestId("consumer-profile-get", PROFILE_FAILED, codeResult.error.message);
       }
       const inserted = await writeConsumer(admin, {
         mode: "insert",
         id: userId,
-        patch: { code: codeResult.data as string },
+        patch: { code: codeResult.data as string, phone: user.phone ?? null },
         select: CONSUMER_PROFILE_SELECT,
       });
       if (inserted.ok) {
@@ -73,17 +75,17 @@ export async function readProfile(ctx: UserRequest): Promise<Response> {
       }
       // Unique-violation on code → retry. Anything else: bail out.
       if (inserted.code !== "23505") {
-        return json({ ok: false, error: `consumer_create: ${inserted.error}` }, 500);
+        return failWithRequestId("consumer-profile-get", PROFILE_FAILED, inserted.error);
       }
     }
     if (!consumer) {
-      return json({ ok: false, error: "Could not assign a unique code" }, 500);
+      return failWithRequestId("consumer-profile-get", PROFILE_FAILED, "Could not assign a unique code");
     }
   } else if (!consumer.code || !isCanonicalConsumerCode(consumer.code)) {
     // Missing or legacy alphanumeric code → allocate next sequential 8-digit code.
     const codeResult = await admin.rpc("consumer_code_generate");
     if (codeResult.error) {
-      return json({ ok: false, error: `code_gen: ${codeResult.error.message}` }, 500);
+      return failWithRequestId("consumer-profile-get", PROFILE_FAILED, codeResult.error.message);
     }
     const updated = await writeConsumer(admin, {
       mode: "update",
@@ -92,7 +94,7 @@ export async function readProfile(ctx: UserRequest): Promise<Response> {
       select: CONSUMER_PROFILE_SELECT,
     });
     if (!updated.ok) {
-      return json({ ok: false, error: `consumer_code_set: ${updated.error}` }, 500);
+      return failWithRequestId("consumer-profile-get", PROFILE_FAILED, updated.error);
     }
     consumer = updated.row as typeof consumer;
   }

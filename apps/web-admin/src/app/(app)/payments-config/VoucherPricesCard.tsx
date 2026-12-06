@@ -158,9 +158,7 @@ export function VoucherPricesCard({ initial, limits, stamp: initialStamp }: { in
                 <Tr key={f} data-price-mult={f}>
                   <Td>
                     <span className="font-semibold">{PRICE_MULT_NAME[f]}</span>
-                    <span className="text-muted-foreground block text-sm">
-                      {f === "welcome_price_mult" ? "A guest's first time at each place, once" : "Small ≤ Medium ≤ Big"}
-                    </span>
+                    <span className="text-muted-foreground block text-sm">Small ≤ Medium ≤ Big</span>
                     {ruleErrors[f] ? (
                       <span className="text-destructive mt-1 block text-sm font-medium" role="alert" data-price-rule={f}>
                         {ruleErrors[f]}

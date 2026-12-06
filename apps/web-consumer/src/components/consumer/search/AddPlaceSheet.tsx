@@ -5,7 +5,7 @@ import { ChevronRight, MapPin } from "lucide-react";
 import { MesitaMark } from "@/components/brand/MesitaMark";
 
 import { EmptyState, Spinner } from "@/components/shared";
-import { apiSuggestPlaces, type PlacePrediction } from "@/lib/api/place-search";
+import { apiSuggestPlacesWithIdle, type PlacePrediction } from "@/lib/api/place-search";
 import { useBrowserSupabase } from "@/lib/supabase/browser";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn, errMsg } from "@/lib/utils";
@@ -15,7 +15,7 @@ import { useT } from "@/i18n/useT";
 import { BAR } from "./header-classes";
 import { SearchBar } from "./SearchBar";
 import { predictionOnMesita } from "./search-pins";
-import { newSessionToken } from "./search-utils";
+import { DEFAULT_IDLE_MS, newSessionToken } from "./search-utils";
 
 // ADD A PLACE (Pato, MESITA-2902: "open a new modal and write a searchbar of
 // the place to add, and actually show the results … and click the create new
@@ -29,7 +29,6 @@ import { newSessionToken } from "./search-utils";
 // places, so they never list here.
 
 const MIN_QUERY = 2;
-const SEARCH_DELAY_MS = 400;
 
 export function AddPlaceSheet({
   origin,
@@ -51,11 +50,16 @@ export function AddPlaceSheet({
   const supabase = useBrowserSupabase();
   const [query, setQuery] = useState(initialQuery);
   const [results, setResults] = useState<PlacePrediction[]>([]);
-  const [searching, setSearching] = useState(false);
+  // A prefilled query searches at once: it never reads "no match" first.
+  const [searching, setSearching] = useState(
+    () => initialQuery.trim().length >= MIN_QUERY,
+  );
   const [error, setError] = useState<string | null>(null);
   const tokenRef = useRef(newSessionToken());
   const inputRef = useRef<HTMLInputElement | null>(null);
   const originRef = useRef(origin);
+  // Word's idle wait, refreshed from every answer (as the Search bar does).
+  const idleMsRef = useRef(DEFAULT_IDLE_MS);
   useEffect(() => {
     originRef.current = origin;
   }, [origin]);
@@ -71,7 +75,7 @@ export function AddPlaceSheet({
     let cancelled = false;
     const t = window.setTimeout(async () => {
       try {
-        const rows = await apiSuggestPlaces(
+        const { predictions: rows, idleSec } = await apiSuggestPlacesWithIdle(
           supabase,
           trimmed,
           tokenRef.current,
@@ -79,6 +83,7 @@ export function AddPlaceSheet({
           "deep",
         );
         if (cancelled) return;
+        if (idleSec !== null) idleMsRef.current = Math.round(idleSec * 1000);
         setResults(rows.filter((r) => r.kind !== "location"));
         setError(null);
       } catch (err) {
@@ -88,7 +93,7 @@ export function AddPlaceSheet({
       } finally {
         if (!cancelled) setSearching(false);
       }
-    }, SEARCH_DELAY_MS);
+    }, idleMsRef.current);
     return () => {
       cancelled = true;
       window.clearTimeout(t);
@@ -98,6 +103,8 @@ export function AddPlaceSheet({
   const change = (next: string) => {
     setQuery(next);
     if (next.trim().length < MIN_QUERY) {
+      // A cleared query ends Google's billing session; the next one is new.
+      tokenRef.current = newSessionToken();
       setResults([]);
       setSearching(false);
       setError(null);

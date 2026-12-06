@@ -11,72 +11,33 @@ import { cn } from "../../lib/cn";
 import { limitReopenLine } from "../../lib/limit-reopen";
 import { dateLocale, moneyLabel } from "../../lib/money";
 import { checkoutLines, creditsHelp } from "../../lib/credits-help";
-import { ALWAYS_SHOWN, bonusAfterSec, bonusLandsWords, bonusWaitSec, bonusWaitSpan, bonusWaitWords, offerLockWord, offerReasonWord, offerWelcomeMissing, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords, VOUCHER_TONE, welcomeMissingWords } from "../../lib/offers";
+import { ALWAYS_SHOWN, bonusAfterSec, bonusLandsWords, bonusWaitSec, bonusWaitSpan, bonusWaitWords, offerLockWord, offerReasonWord, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords, VOUCHER_TONE } from "../../lib/offers";
 import { MONEY_VOUCHER_KEYS, moneyState, type MoneyVoucherKey, NOT_YET_SELLABLE, type VoucherReason } from "../../money-state";
 import type { PlaceDetail, VoucherCatalogLine } from "../../place-detail";
 
-// THE VOUCHERS TAB IS SIX DIGITAL PRODUCTS IN ONE VERTICAL LIST (Pato,
-// MESITA-3309: "Make the Vouchers graphics. It must look like 6 digital
-// products"; then MESITA-3310, with the two shelves scrolling sideways:
-// "Make the vouchers vertical, not scrollable horizontally. Just a list of
-// 6 items vertical"). The six vouchers are one catalog on the server
-// (VOUCHER_CATALOG, MESITA-3302) and the six cards Business › Payments draws
-// (MESITA-3298): Standard MX$200 · MX$1,000 · MX$5,000, each with the same mark and colour on both sides (one mark
-// everywhere). A guest sees them as A CATALOG (Pato, MESITA-3323: "make a
-// catalog, like it must feel e commerce like products"; MESITA-3326: "use
-// vertical list catalog with e-commerce vibes here. Not 2*3 but 1*6"): six
-// full-width product cards stacked down the page (the 2×3 grid lasted an
-// hour; MESITA-3310's card of rows read boring), specials first: each card
-// a square face on the left, the mark big on its colour with the bonus in
-// a corner, and on the right the price as the product's name, the credit it
-// buys in one objective line (Pato: "be super objective"), the condition,
-// how many a guest can have (MESITA-3328, Pato: "mention the inventory,
-// like one or renews each visit"), and Buy or the tag. SPECIALS FIRST
-// (MESITA-3328). The
-// titles are Title Case, Pato's spelling (MESITA-3328: "Pre-Payment
-// Promos", "Payment Promos"), over the screen's sentence
-// case. THE STANDARD THREE SHARE ONE MARK AND ONE COLOUR, the
-// wallet on emerald (MESITA-3326, Pato: "the standard deals/promos must
-// have the same icon and the same color"). Under the title, one
-// line reads "Pay $X · Get $Y"; the (i) says what the guest paid is ready at
-// once and the bonus 3 hours later, every voucher (MESITA-4214; one hour for
-// all of it from MESITA-3323).
-// PREPAYMENTS ONLY (Pato, 2026-11-15, MESITA-4062: "remove payments from the
-// prepayments page. it is confusing. just leave prepayments offerings
-// there"): the Payments card is gone. Nothing scrolls sideways.
+// THE PREPAYMENT OFFERS: FOUR ROWS AND ONE PAY BAR. Welcome, Small, Medium
+// and Big are the server's voucher catalog (VOUCHER_CATALOG), one row each
+// in one list, Welcome first. A row reads "Pay $X · Get $Y", its size name
+// and limit small under it, and the bonus as a pill; the guest picks how many
+// of each (BASKET_MAX) and the one Pay bar under the list buys the basket
+// (ConfirmPay, then the receipt). What the guest pays is credit at once and
+// the bonus lands after the wait the catalog line names (bonusAfterSec).
 //
 // Every row is always there, so the tab never reads as empty and never
-// pretends: a voucher this place sells is lit and carries Buy (MESITA-3303),
-// and one it does not (the owner's switch off, no Stripe account, not
-// sellable by any wave yet, sales paused, or Welcome already had) is dimmed
-// with one tag. The server decides which is which: `place.money.sell` from
-// consumer-vouchers-list (moneyState's twin plus the kill switch and
-// Welcome-once); a read with no `sell` (an older EF, a Google-only card)
-// falls back to moneyState alone, with nothing for sale. The numbers on a
-// row are the server's catalog when the read carries one, else the copy
-// here; this file formats cents and never adds. The guest's credit here
-// leads the tab when they have any; the TestBand leads everything while
-// Stripe is in test mode.
+// pretends: a voucher this place sells is lit, and one it does not (the
+// owner's switch off, no Stripe account, not sellable by any wave yet, sales
+// paused, or Welcome already had) is dimmed with one tag. The server decides
+// which is which: `place.money.sell` from consumer-vouchers-list (moneyState's
+// twin plus the kill switch and Welcome-once); a read with no `sell` (an older
+// EF, a Google-only card) falls back to moneyState alone, with nothing for
+// sale. The numbers on a row are the server's catalog when the read carries
+// one; this file formats cents and never adds. The guest's credit leads the
+// tab when they have any. The TestBand (components/TestBand.tsx, exported for
+// the Business console) is not drawn here.
 //
 // decision: the marks carry colour on an achromatic screen (MESITA-2636): a
 // voucher is a product with its own face, as a brand's logo is, and the same
 // face the owner sees on Payments.
-
-//
-// A LIST LIKE INKIND'S (Pato, MESITA-3397, with inKind's "Load your wallet"
-// screen: "more like this"; MESITA-3397 before it: "make the text clearer,
-// Pay X, Get Y. easy peasy."): one card of rows split by hairlines, each row
-// a radio, the deal in one line, "Pay MX$100, Get MX$130", the name and the
-// limit small under it, and the bonus as a green pill on the right. ONE Buy
-// under the card buys the chosen row; the first row for sale starts chosen.
-// The coloured product faces of MESITA-3347 went: the screen is the list.
-
-//
-// PREPAYMENT OFFERS (MESITA-3446): the vouchers as cards that swipe
-// sideways (snap), specials first; each card
-// is the name and its bonus pill, Pay over Get with Get big in green, the
-// limit, and its own Buy. The radio list and its one Buy went. A voucher not
-// for sale keeps its card, dimmed outside test mode, its tag where Buy goes.
 
 type Product = {
   key: MoneyVoucherKey;
@@ -139,11 +100,9 @@ const STANDARD: Product[] = [
 // or 60%) $100MX just one"): a cashback line from MESITA-4698 until then.
 // Welcome and Small both sell (MESITA-5336; MESITA-5134 hid Small while
 // Welcome sold). The numbers are the server's catalog line.
-const SPECIAL: Product[] = [
-  // "Only one per guest" (MESITA-5291); "Only one" (MESITA-5254) and
-  // "First time here · once" before.
-  { key: "voucher_welcome", name: "Welcome Bonus", limit: "Only one.", short: "Welcome", brief: "welcomeOnlyOne" },
-];
+// WELCOME IS GONE FOR THE MVP (Pato, 2026-12-06, MESITA-6212): no special
+// offer; the page lists Small · Medium · Big.
+const SPECIAL: Product[] = [];
 
 /** "MX$1,200" from cents: the one money format (moneyLabel, MESITA-5559).
  *  Formatting only, never arithmetic. */
@@ -175,14 +134,6 @@ export function payGetAmounts(line: Pick<VoucherCatalogLine, "price_cents" | "bo
 function priceValue(line: VoucherCatalogLine | undefined, currency: string): string {
   return line ? pesos(line.price_cents, currency) : UNREAD;
 }
-
-/** Every voucher row ends with it when its catalog line is not read yet.
- *  PAID NOW, BONUS IN 3 HOURS (Pato, 2026-11-28, MESITA-5145): what the
- *  guest pays is credit at once; the bonus lands 3 hours later. A read line
- *  says it in numbers (prepaySplitWords). */
-export const READY_LINE = "Use it right away · bonus in 3 hours";
-
-
 
 /** A section title on the one-screen Offers page: 16px (MESITA-3452). */
 // The Panel heading's face since MESITA-4196 (16px display, as the Reserve page).
@@ -220,12 +171,6 @@ const FACES: Record<MoneyVoucherKey, Face> = (() => {
   };
 })();
 
-
-/** ALL OF IT IN 3 HOURS (Pato, 2026-11-23, MESITA-4717: "Pay X, Wait 3
- *  hours, Receive Y (you now receive all in one run)"): every voucher. The
- *  row and the button say only "Pay $X · Get $Y"; the steps say when. Your
- *  money now and the bonus later was MESITA-4214. */
-const READY_IN = "bonus in 3 hr";
 
 /** Who may buy what, once for every list of the six vouchers (VouchersPane,
  *  and the Loyalty Card's Vouchers via voucherOffers, MESITA-3822). */
@@ -286,8 +231,6 @@ function offerRules(money: PlaceDetail["money"], locale?: string | null) {
     // The place doesn't offer it (switched off, no account, Loyalty Cards
     // off, card payments off, not yet sellable): gone.
     if (reason !== undefined && !GUEST_SIDE_REASONS.has(reason)) return "hidden";
-    // Welcome is once per place: once had, it is never shown again.
-    if (k === "voucher_welcome" && reason === "used") return "hidden";
     return buyable(k) ? "available" : "blocked";
   };
   // MESITA-5300: the stock word and how many fit (the basket cap otherwise).
@@ -302,12 +245,9 @@ function offerRules(money: PlaceDetail["money"], locale?: string | null) {
   // sells it reads its client-side reason in the same words (MESITA-5719).
   // In the guest's language (MESITA-5923).
   const lockWord = (k: MoneyVoucherKey): string => offerLockWord(money, k, locale) ?? offerReasonWord(unavailable[k], locale);
-  // MESITA-5785: Welcome locked only for what the guest still lacks; the
-  // row names it and links to Me › Welcome.
-  const welcomeMissing = (k: MoneyVoucherKey) => offerWelcomeMissing(money, k);
   // The place's credit in one line (MESITA-5599); null draws no line.
   const creditLine = placeCreditWords(money?.place_credit, money?.currency ?? "mxn", locale);
-  return { unavailable, dim, buyable, show, stockOf, maxQty, soldOutAll, lockWord, welcomeMissing, creditLine };
+  return { unavailable, dim, buyable, show, stockOf, maxQty, soldOutAll, lockWord, creditLine };
 }
 
 /** How a voucher stands on the Offers page for this guest (MESITA-4603). */
@@ -330,7 +270,8 @@ export type VoucherOffer = {
   bonus: string;
   pay: string;
   get: string;
-  /** "bonus in 3 hr" (MESITA-5145: what was paid is ready at once). */
+  /** "bonus in 3 hours": the line's own wait (MESITA-5145: what was paid is
+   *  ready at once). */
   ready: string;
   /** This guest can buy it now. */
   buyable: boolean;
@@ -378,7 +319,7 @@ export function voucherOffers(money: PlaceDetail["money"], locale?: string | nul
       bonus: bonusValue(line),
       pay: priceValue(line, currency),
       get: creditValue(line, currency),
-      ready: READY_IN,
+      ready: `bonus ${bonusWaitWords(bonusAfterSec(line), locale)}`,
       buyable: can,
       dimmed: !can && dim,
       why: can ? null : lockWord(p.key),
@@ -442,6 +383,8 @@ type Receipt = {
   get: string;
   /** When the bonus lands (MESITA-5145: the paid part is ready at once). */
   readyAt: string | null;
+  /** The bonus wait of the purchase, in seconds. */
+  waitSec: number;
   /** The receipt's words, in cents, for "ready now" and "+$Y lands at". */
   priceCents: number;
   bonusCents: number;
@@ -803,6 +746,7 @@ function PrepayHowItWorks({ products, co }: { products: Product[]; co: Checkout 
 
 type Checkout = ReturnType<typeof useOfferCheckout> & { notice?: string | null };
 
+
 /** PREPAY (MESITA-4710): the four vouchers as rows and the pay bar. A
  *  section of its own, so a page that stacks the sections again can reuse it;
  *  the selection stays in VouchersPane. */
@@ -889,12 +833,7 @@ function PrepaySection({
             const stock = stockOf(p.key);
             const soldOut = stock?.state === "sold_out";
             const blocked = !loading && !can;
-            // WELCOME NAMES WHAT IS MISSING (MESITA-5785): "Verify your
-            // phone and add a photo to unlock", in the guest's language; the
-            // row opens Me › Welcome when the host wires it.
-            const missing = blocked && !soldOut ? co.welcomeMissing(p.key) : null;
-            const why = missing ? (welcomeMissingWords(missing, locale) ?? "") : blocked && !soldOut ? co.lockWord(p.key) : "";
-            const toWelcome = missing && actions?.onOpenWelcome ? actions.onOpenWelcome : null;
+            const why = blocked && !soldOut ? co.lockWord(p.key) : "";
             // The rule: Welcome keeps "Only one per guest"; the others say
             // nothing while they fit (Pato, 2026-12-01, MESITA-5362: "Yes,
             // drop it"; "Few left" went with MESITA-5583, Genesis B4).
@@ -926,7 +865,7 @@ function PrepaySection({
                       Sold out
                     </span>
                   ) : blocked ? (
-                    <span className={cn("text-foreground text-xs font-semibold", toWelcome && "underline underline-offset-2")} data-voucher-why {...(missing ? { "data-welcome-missing": missing.join(" ") } : {})}>
+                    <span className="text-foreground text-xs font-semibold" data-voucher-why>
                       {why.replace(/\.$/, "")}
                     </span>
                   ) : rules.length ? (
@@ -962,10 +901,6 @@ function PrepaySection({
                     className="flex min-h-16 w-full items-stretch gap-2.5 text-left"
                     data-offer-pick
                   >
-                    {row}
-                  </button>
-                ) : toWelcome ? (
-                  <button type="button" onClick={toWelcome} className="flex min-h-16 w-full items-stretch gap-2.5 text-left" data-welcome-link>
                     {row}
                   </button>
                 ) : (
@@ -1059,8 +994,8 @@ export function VouchersPane({
   const legal = checkoutLines(place.money?.checkout_copy, locale);
   const t = usePlaceProfileT();
   const { loading, buyable, catalog, currency } = co;
-  // The one line a refused buy leaves on the list
-  // (price_changed, a bank that said no, today's limit); the basket stays.
+  // The one line a refused buy leaves on the list (price_changed,
+  // a bank that said no, today's limit); the basket stays.
   const [notice, setNotice] = useState<string | null>(null);
   // ONE ROW AT A TIME (MESITA-5584): the guest's own pick; until the first
   // tap (undefined), an asked voucher is the pick. Null after a purchase.
@@ -1134,6 +1069,7 @@ export function VouchersPane({
         bonus: sentTotals.bonus > 0 ? pesos(sentTotals.bonus, currency) : null,
         get: pesos(sentTotals.credit, currency),
         readyAt: new Date(Date.now() + sentTotals.wait * 1000).toISOString(),
+        waitSec: sentTotals.wait,
         priceCents: sentTotals.price,
         bonusCents: sentTotals.bonus,
         currency,
@@ -1374,7 +1310,7 @@ function BasketReceipt({ receipt, onDone }: { receipt: Receipt; onDone: () => vo
           {/* Still confirming (tickets audit #2, MESITA-5313): nothing is
               ready yet, so no Ready now, bonus or You get until it is paid. */}
           {paid ? <ReceiptRow label={t("receiptReadyNow")} value={receipt.pay} /> : null}
-          {paid && receipt.bonus ? <ReceiptRow label={bonusAt ? t("receiptBonusAt", { time: bonusAt }) : t("receiptBonusLater")} value={`+${receipt.bonus}`} green /> : null}
+          {paid && receipt.bonus ? <ReceiptRow label={bonusAt ? t("receiptBonusAt", { time: bonusAt }) : t("receiptBonusLater", { wait: bonusWaitWords(receipt.waitSec, locale) })} value={`+${receipt.bonus}`} green /> : null}
           {paid ? <ReceiptRow label={t("receiptYouGet")} value={receipt.get} green /> : null}
         </div>
       </section>

@@ -67,6 +67,9 @@ async function myStates(admin: SupabaseClient, userId: string, ids: string[]): P
     admin.from("place_verification_requests").select("place_id").eq("consumer_id", userId).eq("status", "pending").in("place_id", ids),
     admin.from("place_members").select(MANAGER_COLUMNS).eq("role", "owner").is("revoked_at", null).neq("consumer_id", userId).in("place_id", ids),
   ]);
+  // MESITA-6171: a failed read is a 500 upstream, never "unclaimed".
+  const failed = managers.error ?? reqs.error ?? owners.error;
+  if (failed) throw new Error(`claim_states: ${failed.message}`);
   for (const r of (reqs.data ?? []) as Array<{ place_id: string }>) mine.set(r.place_id, "pending");
   for (const r of (managers.data ?? []) as ManagerRow[]) mine.set(r.place_id, isLiveManager(r) ? "owner" : "expired");
   const seats = ((owners.data ?? []) as ManagerRow[]).filter((r) => isLiveManager(r));

@@ -1,12 +1,12 @@
 // business-place-code-check's check (MESITA-3127, MESITA-5688): one try is
 // spent, the typed code is compared with the stored one, and the right code
-// is spent and writes the guest in. While claim_calls_live is on, only a code
+// is spent and approves the guest in one SQL function. While claim_calls_live is on, only a code
 // a call said counts: a test code stored while calls were off is refused.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { VERIFICATION_DAYS } from "./place-verification.ts";
-import { callsLive, CODE_TRIES, codeMatches, spendCode } from "./place-call-code.ts";
+import { callsLive, CODE_TRIES, codeMatches } from "./place-call-code.ts";
 
 const EXPIRED = { ok: false, code: "expired", error: "This code ended. Call the place again for a new one." };
 
@@ -36,18 +36,16 @@ export async function checkPlaceCode(
     return json({ ok: false, code: "wrong_code", tries_left: triesLeft, error: `That's not the code the call said. ${tries}.` }, 400);
   }
 
-  // Spend the code first: only one request can delete the row.
-  const { data: spent, error: delErr } = await spendCode(admin, placeId, user.id, hash);
-  if (delErr) return json({ ok: false, error: delErr.message }, 500);
-  if (!spent || spent.length === 0) return json(EXPIRED, 410);
-
-  const { error } = await admin.rpc("place_verification_approve", {
+  // Spend the code and approve in one transaction (MESITA-6168): only one
+  // request can delete the row, and a failed approval puts the code back.
+  const { data, error } = await admin.rpc("place_code_spend_and_approve", {
     p_place_id: placeId,
     p_consumer_id: user.id,
-    p_method: "phone_code",
+    p_code_hash: hash,
     p_days: VERIFICATION_DAYS,
   });
   if (error) return json({ ok: false, error: error.message }, 500);
+  if ((data as { ok?: boolean } | null)?.ok !== true) return json(EXPIRED, 410);
   console.log(JSON.stringify({ fn: "business-place-code-check", place_id: placeId, outcome: "verified" }));
   return json({ ok: true, outcome: "verified" });
 }

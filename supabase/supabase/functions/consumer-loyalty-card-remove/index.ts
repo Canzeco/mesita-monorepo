@@ -10,7 +10,7 @@
 //   400 (not a place id) · 401 sign_in · 409 has_credit · 500
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { balanceAt, unpinLoyaltyCard } from "../_shared/wallet/loyalty-cards.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
@@ -27,12 +27,12 @@ serveJson("consumer-loyalty-card-remove", async (req) => {
 
   const userId = user.id;
   const bal = await balanceAt(admin, userId, placeId, paymentsLivemode());
-  if (!bal.ok) return json({ ok: false, error: bal.error }, 500);
+  if (!bal.ok) return failWithRequestId("consumer-loyalty-card-remove", "Couldn't remove the card. Try again.", bal.error);
   if (bal.cents !== 0) {
     return json({ ok: false, code: "has_credit", error: "This card has credit, so it stays in your Wallet" }, 409);
   }
   const { error } = await unpinLoyaltyCard(admin, userId, placeId);
-  if (error) return json({ ok: false, error: `loyalty_cards: ${error.message}` }, 500);
+  if (error) return failWithRequestId("consumer-loyalty-card-remove", "Couldn't remove the card. Try again.", error.message);
   console.log("[consumer-loyalty-card-remove]", JSON.stringify({ outcome: "removed" }));
   return json({ ok: true });
 });

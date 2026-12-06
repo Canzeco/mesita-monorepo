@@ -61,8 +61,9 @@
 // Deploy: supabase functions deploy consumer-places-list
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { corsPreflight, json, readJsonOr, rejectUnlessMethods, serveJson } from "../_shared/core/http.ts";
-import { anonClient, readAnonEnv } from "../_shared/core/auth.ts";
+import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
+import { openRequest } from "../_shared/core/request.ts";
+import { anonClient } from "../_shared/core/auth.ts";
 import { readGuestFamilyKeys } from "../_shared/places/place-taxonomy.ts";
 import { decideNearby, wantsGoogleFill } from "../_shared/core/geo.ts";
 import { type ListBody, listMapPlaces } from "../_shared/discovery/map-list.ts";
@@ -70,17 +71,13 @@ import { type ListBody, listMapPlaces } from "../_shared/discovery/map-list.ts";
 // Anonymous on purpose (MESITA-4208): the map shows the place's offers,
 // so an anon token is never resolved into a user.
 serveJson("consumer-places-list", async (req) => {
-  if (req.method === "OPTIONS") return corsPreflight();
-  const methodReject = rejectUnlessMethods(req, "POST");
-  if (methodReject) return methodReject;
-
-  const envRes = readAnonEnv();
-  if (!envRes.ok) return envRes.response;
+  const ctx = openRequest(req);
+  if (ctx instanceof Response) return ctx;
 
   // Anon client is sufficient: the places RLS policy already restricts SELECT
   // to listed rows (state 'active') for anon + authenticated. This is the
   // single source of truth for what consumers are allowed to see.
-  const supabase = anonClient(envRes.env);
+  const supabase = anonClient(ctx.env);
 
   const body = await readJsonOr<ListBody>(req, {});
   const nearbyDecision = decideNearby(body as Record<string, unknown>);
@@ -101,7 +98,7 @@ serveJson("consumer-places-list", async (req) => {
   ) {
     return json({
       ok: false,
-      error: "list-places answers web Search only: POST { google: true, lat, lng }",
+      error: "consumer-places-list answers web Search only: POST { google: true, lat, lng }",
       code: "web_search_only",
     }, 400);
   }

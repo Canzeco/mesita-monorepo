@@ -20,9 +20,9 @@ select plan(25);
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000a3307', 'maria.lopez@example.com'),
   ('00000000-0000-4000-8000-0000000b3307', null);
-insert into public.consumers (id, full_name) values
-  ('00000000-0000-4000-8000-0000000a3307', null),
-  ('00000000-0000-4000-8000-0000000b3307', 'Ana Ruiz');
+insert into public.consumers (id, first_name, last_name) values
+  ('00000000-0000-4000-8000-0000000a3307', null, null),
+  ('00000000-0000-4000-8000-0000000b3307', 'Ana', 'Ruiz');
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000013307', 'mesita-3307-probe', 'active', 'generating', 'MXN', 'Money Probe'),
   ('00000000-0000-4000-8000-000000023307', 'mesita-3307-other', 'active', 'generating', 'MXN', 'Other Probe');

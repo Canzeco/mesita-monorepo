@@ -17,7 +17,7 @@ import {
   snapshotFromStripe,
   upsertAccount,
 } from "./payments.ts";
-import { paymentsLivemode, paymentsStripeKey, stripeClient, StripeError } from "../integrations/stripe/stripe.ts";
+import { paymentsLivemode, paymentsStripeKey, type ReadEnv, stripeClient, type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { errorMessage } from "../core/errors.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
 import { countryForCurrency } from "../wallet/money.ts";
@@ -42,13 +42,15 @@ export async function startPaymentOnboarding(
   admin: SupabaseClient,
   ctx: { placeId: string; user: AuthedUser },
   input: { country: ConnectCountry; returnUrl: string },
+  /** The env reader and the Stripe caller; parameters only so a test can answer them. */
+  deps: { env?: ReadEnv; stripe?: StripeCall } = {},
 ): Promise<Response> {
   const { placeId, user } = ctx;
   const { country, returnUrl } = input;
-  const key = paymentsStripeKey();
+  const key = paymentsStripeKey(deps.env);
   if (!key) return json({ ok: false, code: "stripe_off", error: "Stripe isn't set up on this server" }, 503);
-  const stripe = stripeClient(key);
-  const livemode = paymentsLivemode();
+  const stripe = deps.stripe ?? stripeClient(key);
+  const livemode = paymentsLivemode(deps.env);
 
   try {
     let account = await readAccount(admin, placeId);

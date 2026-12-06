@@ -5,14 +5,14 @@
 // the normalized blob, or normalize the whole blob the console sent and write
 // it back.
 //
-// Ten sections live on app_config, and the premise that they were the same
-// function ten times is FALSE — four of the writes carry real per-section
-// validation (verification's read-merge-write, models' structural rebuild,
-// rewards' v12 blob and its stale-save 409, the enricher's twenty-odd ranged
-// knobs and its image-funnel lock). So a section DECLARES its column and its
-// normalizer here and MAY override read, write, or both with its own module.
-// The uniform six are one registry line each; nothing is flattened into an
-// if/else and nothing is dropped because "the generic path covers it".
+// The sections are registered in config-sections.ts (discovery, enricher,
+// models, reservations, flags, notifications, money, checkout_copy). They are
+// not the same function eight times: most writes carry real per-section
+// validation (the enricher's ranged knobs and image-funnel lock, models'
+// structural rebuild, the per-key merges and the stale-save 409). So a section
+// DECLARES its column and its normalizer here and MAY override read, write, or
+// both with its own module. Nothing is flattened into an if/else and nothing
+// is dropped because "the generic path covers it".
 //
 // Lives apart from config-sections.ts (the registry) only to keep the imports
 // acyclic: the section modules import this, the registry imports them.

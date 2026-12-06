@@ -1,8 +1,8 @@
 # apps/web-visit — the staff page (service.mesita.ai)
 
-> Read root [`CLAUDE.md`](../../CLAUDE.md) first. Package law only.
+> Root [`CLAUDE.md`](../../CLAUDE.md) first.
 
-- No sign-in. `/proof/<token>`: the token is the key (MESITA-3304).
-- From `@mesita/place-profile`, plain `lib/*` modules only.
-- **Edge Functions:** `service-*` only. Every rule and peso is the server's.
-- Light theme, no index by search engines.
+- `/pay`, `/bill`: the scan signs in via `service-sign-in`; the staff key lives in the tab's sessionStorage. `/proof/<token>`: no sign-in, the token is the key (MESITA-3304).
+- From `@mesita/place-profile`: `lib/*` only.
+- **Edge Functions:** `service-*` only. Rules and pesos are the server's.
+- Light theme, no search index.

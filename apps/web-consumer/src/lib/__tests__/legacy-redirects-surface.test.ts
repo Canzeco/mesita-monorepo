@@ -22,17 +22,6 @@ describe("retired surface prefixes", () => {
     ]);
   });
 
-  it("/web and /mob, bare or with a path, land on the bare path", () => {
-    expect(SURFACE_PREFIX_REDIRECTS).toEqual([
-      { source: "/:surface(web|mob)", destination: "/", permanent: true },
-      {
-        source: "/:surface(web|mob)/:path*",
-        destination: "/:path*",
-        permanent: true,
-      },
-    ]);
-  });
-
   it("no legacy source is itself surface-prefixed", () => {
     expect(
       LEGACY_REDIRECTS.filter((r) => /^\/(web|mob)(\/|$)/.test(r.source)),

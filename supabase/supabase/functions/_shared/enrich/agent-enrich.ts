@@ -3,8 +3,8 @@
 // agent can re-enrich the places a fix was made for.
 //
 // Guards, in order: at most AGENT_ENRICH_MAX ids; Firecrawl must hold at
-// least FIRECRAWL_FLOOR credits (enrich-start.ts, where every batch is held to
-// it too; Links spends about 15 a place, and an empty plan still spends Apify
+// least max(FIRECRAWL_FLOOR, 15 a place) credits (enrich-start.ts, where every batch is held to
+// the floor too; Links spends about 15 a place, and an empty plan still spends Apify
 // and OpenAI for nothing, MESITA-3242); each id must
 // be in the catalog (never created here); a place changed in the last hour
 // is skipped (the smoke cooldown, so a caller in a loop starts each place at
@@ -52,7 +52,7 @@ export async function startAgentEnrich(
   const env = opts.env ?? Deno.env;
 
   const credits = await firecrawlCredits(env, opts.fetchImpl);
-  const broke = firecrawlRefusal(credits);
+  const broke = firecrawlRefusal(credits, parsed.ids.length);
   if (broke) return { ok: false, status: 402, error: broke, firecrawlCredits: credits };
 
   const { data: profiles, error } = await readPlaces(admin, "id, google_place_id", { raw: true })
@@ -103,8 +103,12 @@ export async function startAgentEnrich(
     firecrawlChecked: true,
   });
   if (!started.ok) return { ok: false, status: started.status, error: started.error, firecrawlCredits: credits };
+  const why = new Map(started.skippedWhy.map((row) => [row.placeId, row.reason]));
   for (const placeId of started.skipped) {
-    skipped.push({ googlePlaceId: googleByPlace.get(placeId) ?? placeId, reason: "already enriching" });
+    skipped.push({
+      googlePlaceId: googleByPlace.get(placeId) ?? placeId,
+      reason: why.get(placeId) ?? "already enriching",
+    });
   }
   return { ok: true, task: started.task, started: started.started, skipped, firecrawlCredits: credits! };
 }

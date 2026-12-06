@@ -1,19 +1,26 @@
 // Supabase Edge Function — admin-place-reviews-reload (MESITA-2189)
 //
-// One source, one click. Calls the shared verifier and writes that
-// source's found flag and numbers. Does not touch enriched_at, photos, or google_reviews. Keeps no fetch of its own.
+// One source, one click. The shared verifier (reloadPlaceReviews) runs the
+// source and writes its found flag and numbers. Keeps no fetch of its own.
 //
-//   instagram       saved instagram_url → follower count
-//   facebook        saved facebook_url  → follower count
+//   instagram       saved instagram_url → follower count and instagram_found
+//   facebook        saved facebook_url  → follower count and facebook_found
 //   google          google_place_id     → Places rating + userRatingCount
+//                                         and google_found
 //   google_reviews  google_place_id     → the individual review list
+//                                         (google_reviews only)
+//   sync            Update Reviews (runReviewsUpdate, the same body as
+//                   admin-place-reviews-update): Google stars and count, the
+//                   Apify review list, Instagram and Facebook followers, the
+//                   Foursquare score and the rush table, in one write
 //
 // Stars and the list are separate clicks. The star click does not write
-// google_reviews. The list click does not write the star average or the count.
+// google_reviews. The list click does not write the star average or the
+// count. Only sync writes both. None of them touches enriched_at or photos.
 //
-// A technical failure is not found: the flag is false and the numbers
-// are nulled. The reason stays in the verifier's log. No link is 400
-// and writes nothing. A failed list scrape writes nothing.
+// A technical failure of a single source is not found: the flag is false and
+// the numbers are nulled. The reason stays in the verifier's log. No link is
+// 400 and writes nothing. A failed list scrape writes nothing.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import {

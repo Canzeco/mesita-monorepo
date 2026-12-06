@@ -12,7 +12,7 @@ SRC="${ROOT}/.env.twilio.local"
 DEST="${ROOT}/.env"
 
 if [[ ! -f "${SRC}" ]]; then
-  echo "Missing ${SRC}. Copy from .env.twilio.local.example"
+  echo "Missing ${SRC}. Create it with TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_MESSAGE_SERVICE_SID"
   exit 1
 fi
 
@@ -29,7 +29,7 @@ done
 
 touch "${DEST}"
 tmp="$(mktemp)"
-grep -v '^TWILIO_ACCOUNT_SID=' "${DEST}" | grep -v '^TWILIO_AUTH_TOKEN=' | grep -v '^TWILIO_MESSAGE_SERVICE_SID=' | grep -v '^# Twilio (synced from .env.twilio.local)' > "${tmp}" || true
+grep -v '^TWILIO_ACCOUNT_SID=' "${DEST}" | grep -v '^TWILIO_AUTH_TOKEN=' | grep -v '^TWILIO_MESSAGE_SERVICE_SID=' | grep -v '^# Twilio (synced from' > "${tmp}" || true
 
 {
   cat "${tmp}"

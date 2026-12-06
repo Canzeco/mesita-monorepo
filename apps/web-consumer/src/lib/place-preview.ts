@@ -8,15 +8,10 @@
 
 import type { PlaceDetail } from "@mesita/place-profile";
 
+import { formatCompactCount } from "@/lib/utils";
+
 /** The card's size: the standard large link preview. */
 export const PLACE_PREVIEW_SIZE = { width: 1200, height: 630 } as const;
-
-/** 8587 → "8.6K", 950 → "950". */
-export function compactCount(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1).replace(/\.0$/, "")}K`;
-  return String(n);
-}
 
 /** "★ 4.7 (8.6K) · $$ · 🌮 Tacos · Tecnológico": what is known, in that
  *  order; a missing part is left out, never guessed. */
@@ -26,7 +21,7 @@ export function placePreviewLine(
   const parts: string[] = [];
   const { rating, count } = place.google;
   if (rating != null) {
-    parts.push(`★ ${rating.toFixed(1)}${count ? ` (${compactCount(count)})` : ""}`);
+    parts.push(`★ ${rating.toFixed(1)}${count ? ` (${formatCompactCount(count)})` : ""}`);
   }
   if (place.price_level) parts.push("$".repeat(place.price_level));
   const family = place.families[0];

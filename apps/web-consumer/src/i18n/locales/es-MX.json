@@ -163,7 +163,7 @@
     },
     "checkConnection": "Revisa tu conexión e inténtalo de nuevo.",
     "tile": {
-      "prepay": "Prepay para ganar bono",
+      "prepay": "Prepay y gana un bono",
       "pay": "Efectivo, tarjeta o Credits",
       "seeBill": "Ver tu cuenta"
     },
@@ -196,13 +196,10 @@
       "askSupportShort": "Pide ayuda al soporte de Mesita para usarla"
     },
     "buyRefusal": {
-      "sign_in": "Inicia sesión para comprar un voucher.",
       "no_account": "Este lugar aún no acepta pagos.",
       "currency_mismatch": "Este lugar aún no puede vender vouchers en su moneda.",
       "paused": "La venta de vouchers está en pausa por un momento. Inténtalo más tarde.",
       "not_available": "Este lugar no vende ese voucher.",
-      "not_yet": "Este voucher aún no está a la venta.",
-      "needs_card_payments": "Este voucher llega con los pagos con tarjeta.",
       "welcome_used": "Ya tuviste tu voucher Welcome aquí.",
       "price_changed": "Los precios aquí cambiaron. Revisa los nuevos montos.",
       "voucher_retired": "Este voucher ya no se vende.",
@@ -264,7 +261,6 @@
       "bankDeclined": "Tu banco no aprobó el pago."
     },
     "wallet": {
-      "cardsFailed": "No pudimos cargar tus tarjetas guardadas",
       "creditsFailed": "No pudimos cargar tus créditos",
       "creditFailed": "No pudimos cargar tu crédito",
       "walletFailed": "No pudimos cargar tu Wallet",
@@ -329,7 +325,7 @@
     "cardRefusal": {
       "sign_in": "Inicia sesión para guardar una tarjeta.",
       "too_many": "Puedes guardar hasta {{max}} tarjetas. Quita una para agregar otra.",
-      "in_use": "Esta tarjeta paga tu plan Premier. Cámbiala ahí primero.",
+      "cards_failed": "No pudimos cargar tus tarjetas. Inténtalo de nuevo.",
       "not_found": "Esa tarjeta ya no está.",
       "setup_failed": "No pudimos abrir el formulario de tarjeta. Inténtalo de nuevo.",
       "payments_unavailable": "Las tarjetas no están disponibles ahora.",
@@ -347,19 +343,6 @@
       "giftLine": "Un amigo te envía créditos para un lugar."
     },
     "confirmingPayment": "Confirmando tu pago…"
-  },
-  "welcome": {
-    "unlocks": "Completa estos tres para desbloquear el voucher Welcome en cada lugar.",
-    "phone": "Verifica tu teléfono",
-    "instagram": "Agrega tu Instagram",
-    "photo": "Agrega una foto de perfil",
-    "done": "Listo",
-    "todo": "Pendiente",
-    "left": "{{count}} por completar",
-    "complete": "completo",
-    "errorTitle": "No pudimos cargar tu lista",
-    "errorLine": "Revisa tu conexión e inténtalo de nuevo.",
-    "retry": "Reintentar"
   },
   "settings": {
     "language": "Idioma",
@@ -775,7 +758,7 @@
     "areaFailed": "No pudimos cargar los lugares de esta zona.",
     "notInSnapshot": "No pudimos abrir este lugar. Inténtalo de nuevo en un momento.",
     "locationFailed": "No pudimos abrir esa ubicación en este momento.",
-    "liveMapSoon": "El mapa en vivo llega pronto",
+    "liveMapSoon": "El mapa no está disponible por ahora",
     "askAiSoon": "Estamos agregando Ask AI en la próxima versión de Mesita.",
     "results": {
       "signInTitle": "Inicia sesión para buscar por nombre",
@@ -938,7 +921,6 @@
       "started": "Iniciada",
       "cashback": "{{amount}} de cashback",
       "backToCard": "De vuelta a tu tarjeta",
-      "paidCash": "Pagado en efectivo",
       "pending": "pendiente",
       "bonusAmount": "{{amount}} de bono",
       "bonusWhen": "Bono {{when}}",
@@ -1146,7 +1128,6 @@
   },
   "me": {
     "hub": {
-      "welcome": "Tres por completar",
       "profile": "Nombre y foto",
       "saved": "Lugares que te gustan",
       "phone": "Agrega y verifica",
@@ -1236,10 +1217,7 @@
     "phone": {
       "line": "Opcional. Solo tú y Mesita lo ven.",
       "notSet": "Sin agregar",
-      "saveFailed": "No pudimos guardar tu teléfono.",
-      "enterCode": "Escribe el código de {{digits}} dígitos que te enviamos por SMS.",
-      "texted": "Enviamos un código de {{digits}} dígitos a <phone>{{phone}}</phone>.",
-      "willText": "Enviaremos un código de {{digits}} dígitos a <phone>{{phone}}</phone>."
+      "saveFailed": "No pudimos guardar tu teléfono."
     },
     "settings": {
       "integrationsSub": "Calendario",

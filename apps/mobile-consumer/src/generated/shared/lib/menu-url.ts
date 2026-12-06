@@ -12,10 +12,10 @@ function isDriveMenuUrl(url: string): boolean {
     const parsed = new URL(
       /^[a-z]+:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`,
     );
+    // The host itself, never a host that merely contains the name
+    // ("drive.google.com.evil.example", "evil.example/drive.google.com").
     const host = parsed.hostname.toLowerCase();
-    return (
-      host.includes("drive.google.com") || host.includes("docs.google.com")
-    );
+    return host === "drive.google.com" || host === "docs.google.com";
   } catch {
     return false;
   }
@@ -56,7 +56,7 @@ export function drivePreviewUrl(url: string): string | null {
     }
 
     // docs.google.com/{document|spreadsheets|presentation}/d/<id>/…
-    if (host.includes("docs.google.com")) {
+    if (host === "docs.google.com") {
       const docMatch = path.match(
         /\/(document|spreadsheets|presentation)\/d\/([^/]+)/,
       );

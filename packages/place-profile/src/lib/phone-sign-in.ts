@@ -67,9 +67,16 @@ export type PhoneParse =
 /** Strict E.164 (`+<dial><national>`, no spaces) from the picker's country
  *  and what the guest typed, or why not. */
 export function parsePhone(country: PhoneCountry, raw: string): PhoneParse {
-  const digits = nationalDigits(country.code, raw);
+  let digits = nationalDigits(country.code, raw);
   if (!digits) return { ok: false, code: "empty", values: {} };
   const { min, max } = NATIONAL_LENGTH[country.code] ?? DEFAULT_LENGTH;
+  // MESITA-6089: a pasted "+52 81 1234 5678" is too long for a national
+  // number but is one with its dial code on: drop the code when what is left
+  // reads as a valid national number. A number that already fits is left be.
+  if (digits.length > max && digits.startsWith(country.dial)) {
+    const rest = nationalDigits(country.code, digits.slice(country.dial.length));
+    if (rest.length >= min && rest.length <= max) digits = rest;
+  }
   const values = { country: country.name, digits: min };
   if (digits.length < min) return { ok: false, code: min === max ? "tooShortDigits" : "tooShort", values };
   if (digits.length > max) return { ok: false, code: min === max ? "tooLongDigits" : "tooLong", values };

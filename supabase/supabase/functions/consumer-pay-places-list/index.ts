@@ -7,7 +7,7 @@
 // Which places are listed, the radius and the cap are
 // _shared/pay-places.ts. MESITA-4708: no `card_ok` or `card_min_cents` (no
 // card for a bill).
-// consumer-web-start-payment is unchanged: this only lists.
+// consumer-bill-answer is unchanged: this only lists.
 //
 // The location is used for distance and dropped: never stored, never
 // logged, and neither is the body.
@@ -23,7 +23,7 @@
 //   MESITA-5134: vouchers_on_sale = a voucher switched on, Stripe charging and
 //   sales not paused (the Prepay columns show only then; the Credits Limit is
 //   the buy door's); offers.sell = the voucher keys THIS guest can buy here
-//   (Welcome and Small both sell, MESITA-5336); preview_voucher =
+//   (never Welcome: gone for the MVP, MESITA-6212); preview_voucher =
 //   PREVIEW_ORDER's first of them.
 //   MESITA-4748: welcome_pct | returning_pct, the two Back lines apart, for
 //   the Pay Bill sheet's two boxes.

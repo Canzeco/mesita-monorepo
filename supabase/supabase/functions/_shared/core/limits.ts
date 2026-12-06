@@ -43,11 +43,14 @@ export const LIMITS = {
   pay_bill_checkouts_per_guest_hour: { counts: "Pay Bill checkouts", per: "guest" },
   waiter_code_wrong_tries_per_checkout: { counts: "Wrong waiter-code tries", per: "checkout" },
   sign_in_codes_per_phone_hour: { counts: "Sign-in code requests", per: "phone number" },
+  sign_in_codes_per_day: { counts: "Sign-in code texts", per: "everyone together" },
   partner_code_checks_per_session: { counts: "Partner-code checks", per: "session" },
   places_added_per_account_day: { counts: "Places added", per: "account" },
   credit_requests_per_place_month: { counts: "Credit requests", per: "place" },
   google_suggests_per_caller_hour: { counts: "Google search suggestions", per: "caller" },
   reverse_geocodes_per_caller_hour: { counts: "Google place-name lookups", per: "caller" },
+  ask_turns_per_member_day: { counts: "Ask turns", per: "member" },
+  premier_ad_records_per_caller_day: { counts: "Premier ad impressions and taps", per: "caller" },
 } as const satisfies Record<string, LimitInfo>;
 
 export type LimitKey = keyof typeof LIMITS;
@@ -84,8 +87,10 @@ export async function limitSubjectHash(serviceKey: string, value: string): Promi
 }
 
 export type LimitTake =
-  /** One more take is recorded, or the limit is off or has no row. */
-  | { status: "allowed" }
+  /** One more take is recorded, or the limit is off or has no row. `again`
+   *  is set when the take's ref was already taken inside the window: the act
+   *  is a repeat and took no slot (MESITA-6159 dedupes Premier ads by it). */
+  | { status: "allowed"; again?: true }
   /** Over the number: a hit is logged. retryAt is when a slot frees (ISO). */
   | { status: "refused"; retryAt: string | null }
   /** The take could not be asked. Nothing is known: the door decides. */
@@ -97,7 +102,7 @@ export type LimitTake =
 export function readLimitTake(data: unknown): LimitTake {
   if (data && typeof data === "object" && !Array.isArray(data)) {
     const o = data as { ok?: unknown; code?: unknown; retry_at?: unknown };
-    if (o.ok === true) return { status: "allowed" };
+    if (o.ok === true) return o.code === "again" ? { status: "allowed", again: true } : { status: "allowed" };
     if (o.ok === false && o.code === "limit") {
       return { status: "refused", retryAt: typeof o.retry_at === "string" ? o.retry_at : null };
     }

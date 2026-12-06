@@ -26,7 +26,7 @@ const pick = (remainderCents: number, sell = all) => pickBillOffer({ remainderCe
 
 test("the phone reads the shared pick: smallest that covers, at most twice what is left, never Big", () => {
   expect(pick(50_000)?.voucher).toBe("voucher_1000");
-  expect(pick(5_000)?.voucher).toBe("voucher_welcome");
+  expect(pick(5_000)?.voucher).toBe("voucher_200"); // never Welcome (MESITA-6212)
   expect(pick(5_000, all.filter((k) => k !== "voucher_welcome"))?.voucher).toBe("voucher_200");
   expect(pick(200_000)).toBeNull();
   expect(pick(2_000_000)).toBeNull();

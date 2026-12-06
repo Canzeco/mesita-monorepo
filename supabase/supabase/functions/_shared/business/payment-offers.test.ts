@@ -53,7 +53,8 @@ Deno.test("prepayments follows the vouchers in the same update; Cashback never t
 
 Deno.test("Accept Stripe Payments stays on while any offer is on (offers_on)", () => {
   assertEquals(anyOfferOn(OFF), false);
-  for (const key of OFFER_SWITCH_KEYS) assertEquals(anyOfferOn({ ...OFF, [key]: true }), true, key);
+  for (const key of OFFER_SWITCH_KEYS) assertEquals(anyOfferOn({ ...OFF, [key]: true }), key !== "voucher_welcome", key);
+  // MESITA-6212: a stored Welcome sells nothing, so it never holds Stripe on.
   assertEquals(anyOfferOn({ ...OFF, pay_cards: true, cash_payments: true }), false);
 });
 

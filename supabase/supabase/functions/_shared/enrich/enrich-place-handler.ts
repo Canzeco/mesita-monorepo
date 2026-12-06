@@ -58,5 +58,5 @@ export async function handleEnrichPlace(req: Request, source: string): Promise<R
     source: source,
     detail: { count: started.started.length, skipped: started.skipped.length },
   });
-  return json({ ok: true, enrichmentTriggered: true, task: started.task, skipped: started.skipped });
+  return json({ ok: true, enrichmentTriggered: true, task: started.task, skipped: started.skipped, skippedWhy: started.skippedWhy });
 }

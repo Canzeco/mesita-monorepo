@@ -1,4 +1,4 @@
-import { Percent, QrCode, type LucideIcon } from "lucide-react";
+import { BadgePercent, QrCode, type LucideIcon } from "lucide-react";
 import { type PayModal } from "./pay-sections";
 
 // The Wallet's two tiles and its one word size, shared by the page and its
@@ -15,7 +15,10 @@ export const TILES: Record<PayModal, { word: string; line: string; icon: LucideI
   // BUY CREDITS ON THE PAY PAGE ONLY (Pato, 2026-11-29, MESITA-5224: "buy
   // credits WILL only be used in the pay page, in home and in map ... we
   // leave Prepay"): the tile and its page; "Prepay Credits" before.
-  prepay: { word: "Buy Credits", line: "Prepay to Get Bonus", icon: Percent, ink: "bg-neutral-950 text-white" },
+  // OFFERS (Pato, 2026-12-06, MESITA-6212: "called offers and a discount
+  // icon … something easier to understand"): the cards' word, the discount
+  // mark.
+  prepay: { word: "Offers", line: "Prepay, get a bonus", icon: BadgePercent, ink: "bg-neutral-950 text-white" },
   pay: { word: "Pay Bill", line: "Cash, Card, or Credits", icon: QrCode, ink: "bg-neutral-950 text-white" },
 };
 

@@ -12,7 +12,7 @@
 //
 // LAZY: the query is embedded only here, once, and only for a usable query.
 // No other pipeline pays for an embedding it does not read. Candidate
-// summary vectors are precomputed (`place_profiles.embedding`).
+// summary vectors are precomputed (`place_enrichment.embedding`).
 //
 // NO POOL CAP (MESITA-2330): the kNN runs in Postgres (`deep_knn`), which
 // orders EVERY gated place by cosine distance and returns the nearest
@@ -22,6 +22,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { descriptionSimilarity } from "./pipeline-signals.ts";
+import { familyGate } from "./area-score.ts";
 import type { DeepConfig, GeneralConfig } from "./discovery-config.ts";
 import { embedSingle } from "../integrations/openai/embeddings-http.ts";
 import { resolveEmbeddingModel } from "../integrations/openai/embeddings.ts";
@@ -57,6 +58,8 @@ export type DeepPlace = {
 
 export type DeepDeps = {
   query: string;
+  /** The kinds of place the guest asked for; empty or absent = no gate. */
+  families?: readonly string[];
   config: DeepConfig;
   /** Embeds the query; called at most once. Null = cannot embed. */
   embed: (text: string) => Promise<number[] | null>;
@@ -66,17 +69,31 @@ export type DeepDeps = {
 };
 
 const ABOUT_MAX = 280;
+/** A query longer than this is cut before it is embedded (one embedding's
+ *  input is bounded; the Chat's own intent read cuts at the same length). */
+export const DEEP_QUERY_MAX = 2000;
+/** When the guest asked for kinds of place, the kNN returns this many times
+ *  Deep's limit so the Family gate still leaves `limit` places. */
+export const DEEP_FAMILY_OVERFETCH = 4;
 
 export async function runDeepPipeline(
   deps: DeepDeps,
 ): Promise<{ places: DeepPlace[]; embedded: boolean }> {
-  const query = deps.query.trim();
+  const query = deps.query.trim().slice(0, DEEP_QUERY_MAX).trim();
   if (query.length < DEEP_MIN_QUERY) return { places: [], embedded: false };
   const vector = await deps.embed(query);
   if (!vector) return { places: [], embedded: false };
-  const rows = await deps.pool(vector, deps.config);
+  // The kNN's top-N is taken before any Family gate, so a question for one
+  // kind of place reads more rows and gates them, then keeps `limit`.
+  const families = deps.families ?? [];
+  const gated = families.length > 0;
+  const rows = await deps.pool(
+    vector,
+    gated ? { ...deps.config, limit: deps.config.limit * DEEP_FAMILY_OVERFETCH } : deps.config,
+  );
   if (!rows) return { places: [], embedded: true };
   const places = rows
+    .filter((row) => !gated || familyGate(Array.isArray(row.family_keys) ? row.family_keys : [], families) === 1)
     .map((row) => ({ row, sim: descriptionSimilarity(vector, row.embedding) }))
     .filter((x): x is { row: DeepRow; sim: number } =>
       x.sim !== null && x.sim >= deps.config.minSimilarity && Boolean(String(x.row.name ?? "").trim())

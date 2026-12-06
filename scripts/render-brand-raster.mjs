@@ -102,9 +102,9 @@ for (const t of TARGETS) {
 }
 
 // Favicons: browser tabs take the bare pink mark; iOS home screens can't do
-// transparency well, so they take the pink badge with the white flame.
+// transparency well, so they take the pink badge with the white mark.
 render("mark-color.svg", "../favicon/browser", 512, { pdf: false });
 render("mark-badge.svg", "../favicon/iphone", 1024, { opaque: true, pdf: false });
 
 rmSync(tmp, { recursive: true, force: true });
-console.log(`\nrender-brand-raster: ${n + 2} files written.`);
+console.log(`\nrender-brand-raster: ${n} files written.`);

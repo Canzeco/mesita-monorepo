@@ -12,7 +12,7 @@
 //   contact is stored in E.164 (MESITA-5909): a local number takes the place's
 //   country (MXN → +52, USD → +1); one that cannot be read is invalid_contact.
 // Response: { ok: true, outcome: "pending" | "already_pending" | "already_owner" | "needs_details" }
-//         | { ok: false, code: "no_account" | "too_many_requests" | "invalid" | "invalid_contact", error }
+//         | { ok: false, code: "too_many_requests" | "invalid" | "invalid_contact", error }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
@@ -33,9 +33,6 @@ serveJson("business-verification-request", async (req) => {
 
   const consumer = await ensureConsumer(admin, user);
   if (!consumer.ok) return json({ ok: false, error: consumer.error, code: consumer.code ?? null }, consumer.status);
-  if (!consumer.consumerId) {
-    return json({ ok: false, code: "no_account", error: "Sign in with your phone number to claim a place" }, 400);
-  }
 
   return await requestVerification(admin, user.id, placeId, bodyRes.body);
 });

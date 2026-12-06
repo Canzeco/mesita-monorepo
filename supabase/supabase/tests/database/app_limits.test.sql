@@ -180,12 +180,15 @@ select is(
 select results_eq(
   $$select key, max, window_seconds, enabled from public.app_limits where key <> 'test_limit_5708' order by key$$,
   $$values
+    ('ask_turns_per_member_day'::text,             60,   86400, true),
     ('credit_requests_per_place_month'::text,       3, 2592000, true),
     ('google_suggests_per_caller_hour',           600,    3600, true),
     ('partner_code_checks_per_session',            10,   86400, true),
     ('pay_bill_checkouts_per_guest_hour',          10,    3600, true),
     ('places_added_per_account_day',                3,   86400, true),
+    ('premier_ad_records_per_caller_day',         400,   86400, true),
     ('reverse_geocodes_per_caller_hour',          300,    3600, true),
+    ('sign_in_codes_per_day',                    2000,   86400, true),
     ('sign_in_codes_per_phone_hour',                5,    3600, true),
     ('voucher_buys_per_guest_day',                 10,   86400, true),
     ('waiter_code_wrong_tries_per_checkout',        5,   86400, true)$$,

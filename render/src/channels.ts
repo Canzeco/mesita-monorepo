@@ -91,7 +91,8 @@ export function channelFromUrl(
   ) {
     return null;
   }
-  if (host.startsWith("opentable.")) return { key: "opentable_url", url };
+  if (OPENTABLE_HOSTS.some((item) => host === item || host.endsWith(`.${item}`)))
+    return { key: "opentable_url", url };
   if (host === "ubereats.com" || host.endsWith(".ubereats.com"))
     return { key: "uber_eats_url", url };
   // MESITA-4569: X, Threads, Reddit, Resy and DiDi Food are no channel
@@ -106,6 +107,24 @@ export function channelFromUrl(
   }
   return { key: "website_url", url };
 }
+
+// OpenTable's own registrable domains. A host that merely starts with
+// "opentable." (opentable.evil.com) is not OpenTable.
+const OPENTABLE_HOSTS = [
+  "opentable.com",
+  "opentable.com.mx",
+  "opentable.co.uk",
+  "opentable.ca",
+  "opentable.ie",
+  "opentable.de",
+  "opentable.es",
+  "opentable.nl",
+  "opentable.co.jp",
+  "opentable.com.au",
+  "opentable.sg",
+  "opentable.ae",
+  "opentable.com.hk",
+];
 
 function canonical(raw: string | undefined): string | null {
   const text = raw?.trim() ?? "";
@@ -132,17 +151,25 @@ function bareHost(url: string): string | null {
   }
 }
 
+/** Path words that are Instagram pages, not profiles. Twin: _shared/integrations/apify/apify.ts
+ *  INSTAGRAM_RESERVED, pinned by twins.test.ts. */
+export const INSTAGRAM_RESERVED: readonly string[] = [
+  "p", "reel", "reels", "explore", "stories", "tv", "accounts", "about", "developer", "directory", "legal", "popular", "web",
+];
+
 function instagramProfile(url: string): string | null {
-  const match = /instagram\.com\/([^/?#]+)/i.exec(url);
-  if (!match) return null;
-  const handle = match[1].replace(/^@/, "").trim();
-  if (!handle) return null;
-  if (
-    new Set(["p", "reel", "reels", "explore", "stories", "tv", "accounts", "about", "developer", "directory", "legal", "popular", "web"]).has(
-      handle.toLowerCase(),
-    )
-  )
+  const host = bareHost(url);
+  if (!host || (host !== "instagram.com" && !host.endsWith(".instagram.com")))
     return null;
+  let first: string | undefined;
+  try {
+    first = new URL(url).pathname.split("/")[1];
+  } catch {
+    return null;
+  }
+  const handle = (first ?? "").replace(/^@/, "").trim();
+  if (!handle) return null;
+  if (INSTAGRAM_RESERVED.includes(handle.toLowerCase())) return null;
   return `https://www.instagram.com/${handle}`;
 }
 

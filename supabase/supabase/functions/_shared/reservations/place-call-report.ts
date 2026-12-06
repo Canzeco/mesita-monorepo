@@ -5,13 +5,14 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { cleanNote, placeNames, staleRunReply, ticketByCode } from "./agent-tools.ts";
 import { normalizeAlternatives } from "./reservation-alternatives.ts";
-import { type ReportedVerdict, writeReservation } from "./reservation-doc.ts";
+import { type ReportedVerdict, type ReservationWriteResult, writeReservation } from "./reservation-doc.ts";
 import { loadEnrichmentTriggers, subprocessesFor } from "../enrich/enrich-triggers.ts";
 import { refetchGoogleAfterWrongNumber } from "../enrich/google-refetch.ts";
 import { runInBackground } from "../core/background.ts";
 import { errorMessage } from "../core/errors.ts";
 import { judgeReportedTime } from "./reservation-legs.ts";
-import { DEFAULT_ZONE } from "../core/local-time.ts";
+import { DEFAULT_ZONE, localClock } from "../core/local-time.ts";
+import { NO_RESERVATIONS_BEFORE_MINUTE } from "./reservation-hours.ts";
 
 export const VERDICTS = [
   "confirmed",
@@ -23,6 +24,12 @@ export const VERDICTS = [
   // the engine counts the call as no answer.
   "machine",
 ] as const;
+
+/** A guarded write whose guards no longer held: with `select`, writeReservation
+ *  answers ok:false code PGRST116 rather than a null row. */
+function lostRace(write: ReservationWriteResult): boolean {
+  return (!write.ok && write.code === "PGRST116") || (write.ok && !write.row);
+}
 
 export type ReportBody = {
   reference_code?: unknown;
@@ -78,6 +85,17 @@ export async function reportPlaceOutcome(
 
   // MESITA-3957: a time other than the asked one is a1's to take only inside
   // the guest's window.
+  // A counter-offer the guest cannot be offered anything from is not a
+  // report: a1 asks the place again for times it can read out.
+  if (verdict === "counter_offer" && !alternatives.some((a) => a.time)) {
+    return json({
+      ok: false,
+      error: "counter_offer needs at least one alternative with a time",
+      say:
+        "No registré ninguna opción con hora. Pregúntele al restaurante a qué hora sí puede, y vuelva a registrar el resultado con esas opciones (hora en formato HH:mm).",
+    }, 422);
+  }
+
   let reportedTime: string | null = null;
   const confirmedTime = typeof body.confirmed_time === "string" ? body.confirmed_time.trim() : "";
   if (verdict === "confirmed" && confirmedTime) {
@@ -88,7 +106,14 @@ export async function reportPlaceOutcome(
       confirmedTime,
       zone,
     );
-    if (judged.kind === "outside") {
+    // A time a1 takes alone must still be bookable: after now and not in
+    // the 00:00-06:00 ban. Otherwise it is the guest's to decide, like any
+    // time outside the window.
+    const inside = judged.kind === "inside" ? new Date(judged.iso) : null;
+    const clock = inside ? localClock(zone, inside) : null;
+    const unbookable = !!inside &&
+      (inside.getTime() <= Date.now() || (!!clock && clock.minutes < NO_RESERVATIONS_BEFORE_MINUTE));
+    if (judged.kind === "outside" || unbookable) {
       return json({
         ok: false,
         error: "outside_window",
@@ -113,7 +138,20 @@ export async function reportPlaceOutcome(
       reported_time: reportedTime,
       confirmed_terms: terms || null,
     },
+    // Compare-and-swap on the run read above: a guest who cancelled or
+    // rescheduled mid-call rotates run_id, and this report then writes nothing.
+    ...(ticket.run_id ? { match: { run_id: ticket.run_id }, select: "id" } : {}),
   });
+  if (lostRace(write)) {
+    return stale ?? json({
+      ok: true,
+      stale_run: true,
+      ignored: true,
+      release_now: true,
+      say:
+        "El comensal acaba de cambiar su solicitud desde la app. Dígale al restaurante, con una disculpa, que no aparte esta mesa ni las opciones; Mesita vuelve a llamar con los nuevos datos.",
+    });
+  }
   if (!write.ok) return json({ ok: false, error: write.error }, 500);
 
   if (verdict === "wrong_number") {

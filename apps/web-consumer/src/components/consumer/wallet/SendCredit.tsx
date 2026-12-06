@@ -32,13 +32,16 @@ import { toast } from "@/lib/toast";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Panel } from "@/components/shared/Panel";
 import { Skeleton } from "@/components/shared/Skeleton";
+import { cn } from "@/lib/utils";
 import { GIFT_PENDING } from "@/lib/wallet-card";
 import { AmountDisplay, AmountKeypad } from "@/components/consumer/pay/AmountKeypad";
 import { PaySection } from "@/components/consumer/pay/pay-flow";
 import { pressKey } from "@/lib/pay-keypad";
+import { PAY_FILL } from "@/components/consumer/pay/pay-sections";
 import { GiftCardFace, GiftCardMini } from "./GiftCardFace";
 import { PlacePhotoMark } from "./PlaceCredit";
 import { type CreditRow, useWallet } from "./use-wallet";
+import { PRIMARY, SECONDARY } from "./wallet-buttons";
 import { prepayReturnHref } from "./WalletPickers";
 import { useLocale, useT } from "@/i18n/useT";
 import { say } from "@/i18n/say";
@@ -49,13 +52,11 @@ import { say } from "@/i18n/say";
 // takes it at the same place; until then the sender can take it back. Every
 // amount and refusal is the server's; this screen formats, never adds.
 
-const PRIMARY =
-  "bg-foreground text-paper flex h-12 w-full items-center justify-center rounded-xl text-sm font-semibold transition hover:opacity-90 active:scale-[0.99] disabled:opacity-50";
-/** A button to prepay is purple (MESITA-4840). */
-const PREPAY =
-  "flex h-12 w-full items-center justify-center rounded-xl bg-[#635BFF] text-sm font-semibold text-white transition hover:bg-[#5249e6] active:scale-[0.99]";
-const SECONDARY =
-  "border-border bg-card hover:bg-muted flex h-12 w-full items-center justify-center rounded-xl border text-sm font-semibold transition disabled:opacity-50";
+/** A button to prepay wears Prepay's own green (MESITA-5145). */
+const PREPAY = cn(
+  "flex h-12 w-full items-center justify-center rounded-xl text-sm font-semibold transition hover:opacity-90 active:scale-[0.99]",
+  PAY_FILL.prepay,
+);
 
 function refusal(err: unknown, fallback: string, currency = "mxn"): string {
   if (err instanceof EFError) {
@@ -564,8 +565,15 @@ export function GiftClaimSheet({ token, onClose, onClaimed }: { token: string | 
         ) : null}
       </>
     );
-  } else if (!look) body = <p className="text-muted-foreground text-sm">{t("pay.send.opening")}</p>;
-  else if (look.yours || look.status === "claimed") {
+  } else if (!look) {
+    body = (
+      <div aria-hidden>
+        <Skeleton className="h-9 w-40" />
+        <Skeleton className="mt-2 h-4 w-56" />
+        <Skeleton className="mt-6 h-12 w-full rounded-xl" />
+      </div>
+    );
+  } else if (look.yours || look.status === "claimed") {
     body = <p className="text-sm">{look.yours ? t("pay.send.alreadyYours", { place: name }) : GIFT_REFUSAL.claimed}</p>;
   } else if (look.status === "taken_back") body = <p className="text-sm">{GIFT_REFUSAL.taken_back}</p>;
   else if (look.mine) body = <p className="text-sm">{GIFT_REFUSAL.own_gift}</p>;

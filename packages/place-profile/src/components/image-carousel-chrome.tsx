@@ -32,7 +32,7 @@ export function CarouselPillDots({
           >
             <span
               className={cn(
-                "drop-shadow-media bg-on-media h-1.5 rounded-full transition-all duration-200",
+                "h-1.5 bg-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.5)] rounded-full transition-all duration-200",
                 i === activeIdx ? "w-5 opacity-100" : "w-1.5 opacity-60",
               )}
             />
@@ -47,7 +47,7 @@ export function CarouselPillDots({
         <span
           key={i}
           className={cn(
-            "drop-shadow-media h-1.5 rounded-full bg-white transition-all duration-200",
+            "h-1.5 rounded-full bg-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.5)] transition-all duration-200",
             i === activeIdx ? "w-5 opacity-100" : "w-1.5 opacity-60",
           )}
         />
@@ -69,13 +69,20 @@ export function CarouselTapZones({
   onKeyLeft: () => void;
   onKeyRight: () => void;
 }) {
-  const onKey =
-    (activate: () => void) => (e: React.KeyboardEvent<HTMLButtonElement>) => {
-      if (e.key !== "Enter" && e.key !== " ") return;
-      e.preventDefault();
+  // A pointer tap pages in onPointerUp (it can tell a tap from a swipe). A
+  // click with no pointer behind it (detail 0: a keyboard's Enter or Space, a
+  // screen reader's activation) pages here; a pointer's click is skipped so a
+  // tap never pages twice.
+  const onClick =
+    (activate: () => void) => (e: React.MouseEvent<HTMLButtonElement>) => {
       e.stopPropagation();
+      if (e.detail !== 0) return;
       activate();
     };
+  // Enter and Space stay on the zone, off the host's own key handlers.
+  const onKey = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === "Enter" || e.key === " ") e.stopPropagation();
+  };
   return (
     <>
       <button
@@ -83,7 +90,8 @@ export function CarouselTapZones({
         aria-label="Previous photo"
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUpLeft}
-        onKeyDown={onKey(onKeyLeft)}
+        onClick={onClick(onKeyLeft)}
+        onKeyDown={onKey}
         className="absolute inset-y-0 left-0 z-10 w-1/3 cursor-default bg-transparent"
       />
       <button
@@ -91,7 +99,8 @@ export function CarouselTapZones({
         aria-label="Next photo"
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUpRight}
-        onKeyDown={onKey(onKeyRight)}
+        onClick={onClick(onKeyRight)}
+        onKeyDown={onKey}
         className="absolute inset-y-0 right-0 z-10 w-1/3 cursor-default bg-transparent"
       />
     </>
@@ -108,7 +117,7 @@ export function CarouselSlideCounter({
   return (
     // The pill corner and the scale's 12px floor (MESITA-3379; it was a
     // rounded-full pill on the host's 10px type-meta utility).
-    <div className="shadow-media pointer-events-none absolute top-3 right-3 z-10 rounded-md bg-black/60 px-2 py-0.5 text-xs leading-none font-semibold text-white backdrop-blur">
+    <div className="pointer-events-none shadow-[0_1px_4px_rgba(0,0,0,0.5)] absolute top-3 right-3 z-10 rounded-md bg-black/60 px-2 py-0.5 text-xs leading-none font-semibold text-white backdrop-blur">
       {idx + 1} / {count}
     </div>
   );

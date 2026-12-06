@@ -8,9 +8,7 @@
 
 export const GROWTH_MIN_SPAN_DAYS = 7;
 export const GROWTH_FULL_SPAN_DAYS = 30;
-export const GROWTH_W_AT_MIN = 0.2;
 export const GROWTH_CAP_DEFAULT = 0.5;
-export const GROWTH_CAP_MAX = 0.8;
 
 /** Why a place did or did not receive a growth base. */
 export type GrowthKind = "missing" | "short" | "flat" | "grow" | "fallback";
@@ -26,12 +24,6 @@ export type GrowthTerm = {
 };
 
 const KINDS = new Set<GrowthKind>(["missing", "short", "flat", "grow", "fallback"]);
-
-/** Cap used by the schedule. Out of range values clamp. A missing cap is the launch 0.50. */
-export function growthCap(raw: number | null | undefined): number {
-  const n = typeof raw === "number" && Number.isFinite(raw) ? raw : GROWTH_CAP_DEFAULT;
-  return Math.min(GROWTH_CAP_MAX, Math.max(0, n));
-}
 
 /**
  * Growth's share of Popularity once two snapshots are at least 7 days apart.

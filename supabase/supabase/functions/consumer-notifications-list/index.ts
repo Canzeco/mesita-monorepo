@@ -8,10 +8,10 @@
 // writes once per voucher purchase (MESITA-5757), and the bill_paid row pay_bill_pay
 // writes once per paid bill (MESITA-5809). The EF's name predates the screen.
 //
-// Body: { limit?: number }  // 1..100, default 100
+// Body: { limit?: number }  // optional; a number is cut to a whole 1..100, anything else is 100
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { failWithRequestId, json, readJsonOr, readLimit, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { CONSUMER_NOTIFICATION_KINDS } from "../_shared/reservations/reservation-notification.ts";
 
@@ -25,13 +25,8 @@ serveJson("consumer-notifications-list", async (req) => {
   const { admin, user } = ctx;
   const consumerId = user.id;
 
-  const bodyRes = await readJson<Body>(req);
-  if (!bodyRes.ok) return bodyRes.response;
-  const body = bodyRes.body;
-
-  const limit = typeof body.limit === "number" && body.limit > 0
-    ? Math.min(body.limit, 100)
-    : 100;
+  const body = await readJsonOr<Body>(req, {});
+  const limit = readLimit(body.limit, 100, 100);
 
   const { data, error } = await admin
     .from("consumer_notifications")
@@ -40,9 +35,7 @@ serveJson("consumer-notifications-list", async (req) => {
     .in("kind", [...CONSUMER_NOTIFICATION_KINDS])
     .order("created_at", { ascending: false })
     .limit(limit);
-  if (error) {
-    return json({ ok: false, error: error.message }, 500);
-  }
+  if (error) return failWithRequestId("consumer-notifications-list", "Couldn't load your notifications. Try again.", error, { step: "notifications_read" });
 
   return json({ ok: true, notifications: data ?? [] });
 });

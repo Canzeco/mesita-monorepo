@@ -14,8 +14,9 @@
 import { useEffect } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { apiReverseGeocodePin } from "@/lib/api/place-search";
-import { classifyThrown } from "@/lib/pin-picker-state";
+import { classifyThrown, samePinSpot } from "@/lib/pin-picker-state";
 import {
+  getSavedLocations,
   patchSavedLocationInPlace,
   SAVED_NAME_TTL_MS,
   useSavedLocations,
@@ -37,6 +38,14 @@ export const BACKFILL_RETRY_MS = 15_000;
 const started = new Set<string>();
 const startKey = (l: SavedLocation) => `${l.id}@${l.lat.toFixed(4)},${l.lng.toFixed(4)}`;
 
+/** Write an answer only while the entry still stands where it was asked: a
+ *  guest who moved the pin meanwhile keeps the new pin's own naming. */
+function patchIfUnmoved(entry: SavedLocation, patch: Parameters<typeof patchSavedLocationInPlace>[1]): void {
+  const now = getSavedLocations().find((l) => l.id === entry.id);
+  if (!now || !samePinSpot(now, entry)) return;
+  patchSavedLocationInPlace(entry.id, patch);
+}
+
 /** Fetch one entry's names; `retry` is spent by a transient failure. */
 export async function backfillSavedLocation(
   supabase: SupabaseClient,
@@ -45,7 +54,7 @@ export async function backfillSavedLocation(
 ): Promise<void> {
   try {
     const names = await apiReverseGeocodePin(supabase, { lat: entry.lat, lng: entry.lng });
-    patchSavedLocationInPlace(entry.id, {
+    patchIfUnmoved(entry, {
       // The guest's edited name is never overwritten; the street always
       // follows the pin.
       ...(entry.nameEdited ? {} : { suggestedName: names.suggestedName }),
@@ -56,7 +65,7 @@ export async function backfillSavedLocation(
   } catch (err) {
     const failure = classifyThrown(err);
     if (failure === "terminal") {
-      patchSavedLocationInPlace(entry.id, { needsName: false, namedAt: Date.now() });
+      patchIfUnmoved(entry, { needsName: false, namedAt: Date.now() });
     } else if (failure === "transient" && retry) {
       await new Promise((r) => setTimeout(r, BACKFILL_RETRY_MS));
       await backfillSavedLocation(supabase, entry, false);

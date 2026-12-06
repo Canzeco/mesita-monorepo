@@ -14,16 +14,14 @@ type Body = { placeId?: string; projectId?: string };
 export async function handleGooglePlaceUpdate(req: Request, source: string): Promise<Response> {
   const ctx = await requireAdminRequest(req, "Only admins can update Google data.");
   if (ctx instanceof Response) return ctx;
-  const { env, admin, user } = ctx;
+  const { admin, user } = ctx;
 
   const bodyRes = await readJson<Body>(req);
   if (!bodyRes.ok) return bodyRes.response;
   const placeId = readPlaceIdAlias(bodyRes.body);
   if (!placeId) return json({ ok: false, error: "placeId is required" }, 400);
 
-  const result = await runGooglePlaceUpdate(admin, placeId, {
-    supabaseUrl: env.url,
-  });
+  const result = await runGooglePlaceUpdate(admin, placeId, { via: source });
   if (!result.ok) {
     await recordAdminOperatorEvent(admin, {
       verb: "update",

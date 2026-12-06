@@ -1,11 +1,13 @@
 // Copy an Instagram profile picture into a guest's avatar (MESITA-5233),
 // shared by the DM check (webhook-instagram-message) and the guest's own
 // "Use my Instagram photo" (consumer-profile-update, MESITA-5342). The
-// copy is `consumer-avatars/<uid>/instagram-photo-<ms>.<ext>`.
+// copy is `consumer-avatars/<avatar_key>/instagram-photo-<ms>.<ext>` (the
+// folder is the member's random avatar_key, never the auth user id,
+// MESITA-6174; a row with no key falls back to the id).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { APIFY_ACTORS, runApifyActor } from "../integrations/apify/apify.ts";
-import { writeConsumer } from "../consumers/consumer-doc.ts";
+import { readAvatarKey, writeConsumer } from "../consumers/consumer-doc.ts";
 import { AVATAR_BUCKET, avatarObjectPath, checkPhotoUrl, downloadPhoto, isInstagramCopy } from "./instagram-photo.ts";
 import { PHOTO_WIDTHS, savePhotoSizes, sizePath } from "../places/photo-sizes.ts";
 
@@ -35,7 +37,8 @@ export async function storeInstagramPhoto(
   const got = await downloadPhoto(photoUrl, d.fetchImpl ?? fetch);
   if (!got.ok) return fail(got.reason, got.status ? { http_status: got.status } : {});
   const now = (d.now ?? (() => new Date()))();
-  const path = `${consumerId}/instagram-photo-${now.getTime()}.${got.image.ext}`;
+  const avatarKey = await readAvatarKey(d.admin, consumerId);
+  const path = `${avatarKey ?? consumerId}/instagram-photo-${now.getTime()}.${got.image.ext}`;
   const storage = d.admin.storage.from(AVATAR_BUCKET);
   const up = await storage.upload(path, got.bytes, { contentType: got.image.contentType, upsert: false });
   if (up.error) return fail("upload", { bytes: got.bytes.length });
@@ -57,7 +60,7 @@ export async function storeInstagramPhoto(
   } catch {
     fail("sizes");
   }
-  const old = before && isInstagramCopy(before, consumerId, d.supabaseUrl) ? avatarObjectPath(before, d.supabaseUrl) : null;
+  const old = before && isInstagramCopy(before, consumerId, d.supabaseUrl, avatarKey) ? avatarObjectPath(before, d.supabaseUrl) : null;
   if (old) {
     const rm = await storage.remove([old, ...PHOTO_WIDTHS.map((w) => sizePath(old, w))]);
     if (rm.error) console.error("ig_photo_copy_failed", JSON.stringify({ reason: "cleanup", consumer_id: consumerId, orphan_path: old }));

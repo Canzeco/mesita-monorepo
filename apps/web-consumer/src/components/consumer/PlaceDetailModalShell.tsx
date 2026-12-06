@@ -42,7 +42,6 @@ export function PlaceDetailModalShell({
     <>
       <PlaceTopBar
         name={place.name}
-        premierTier={place.boost_tier ?? 0}
         onBack={close}
         onMore={more.onMore}
         moreHidden={!more.onMore}

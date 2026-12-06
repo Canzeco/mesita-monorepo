@@ -114,8 +114,10 @@ export function ConsumerIdentityProvider({
     return null;
   });
   // The call gate (lib/anonymous.ts) reads the viewer outside React, so the
-  // module copy is set during render, before any child can call out.
-  setViewer(viewer);
+  // module copy is set during render, before any child can call out. Browser
+  // only: a server module global is shared by every streamed request, so
+  // render-time readers use ViewerContext (useViewer) instead (MESITA-6090).
+  if (typeof window !== "undefined") setViewer(viewer);
 
   return (
     <ViewerContext.Provider value={viewer}>

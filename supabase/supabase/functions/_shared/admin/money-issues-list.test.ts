@@ -54,3 +54,27 @@ Deno.test("money issues: an unresolved finding older than 30 days still lists, a
   assertEquals(Object.keys(read.filters), ["or"]);
   assertEquals(read.filters.or, "livemode.eq.false,livemode.is.null");
 });
+
+// MESITA-6203 (money): 200 resolved purchases never hide an open one behind
+// them.
+Deno.test("money issues: an open purchase behind 200 resolved ones still lists", async () => {
+  let purchaseReads = 0;
+  const resolvedRows = Array.from({ length: 200 }, (_, i) => ({ id: `done-${i}`, place_id: "pl", created_at: ago(1) }));
+  const admin = fakeAdmin({
+    table: (op) => {
+      if (op.table === "wallet_purchases") {
+        purchaseReads++;
+        return { data: purchaseReads === 1 ? resolvedRows : [{ id: "open-1", place_id: "pl", created_at: ago(2) }] };
+      }
+      if (op.table === "wallet_money_issue_resolutions") {
+        const ids = (op.filters["subject_id:in"] ?? []) as string[];
+        return { data: ids.filter((i) => i.startsWith("done-")).map((subject_id) => ({ subject_id })) };
+      }
+      if (op.table === "places") return { data: [{ id: "pl", name: "Place" }] };
+      return { data: [] };
+    },
+  });
+  const body = await (await listMoneyIssues(admin.client)).json();
+  assertEquals(body.purchases.map((p: { id: string }) => p.id), ["open-1"]);
+  assertEquals(body.capped, false);
+});

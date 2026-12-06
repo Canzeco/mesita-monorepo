@@ -53,7 +53,7 @@ export function useCachedQuery<T>(
     const fresh = at != null && Date.now() - at < ttl && !forced;
     if (fresh) return;
     let cancelled = false;
-    fetchCached(key, fetch).then(
+    fetchCached(key, fetch, { force: forced }).then(
       () => setFailed((f) => (f?.key === key ? null : f)),
       (e: unknown) => {
         if (cancelled) return;

@@ -17,7 +17,7 @@
 //   note:   plain text, trimmed, at most 140 characters; only with a reason
 // Response: { ok: true, outcome: paid | ready | undone | cancelled | received |
 //             already | confirming }
-//   400 bad_request · 403 scan_needed | forbidden · 404 gone ·
+//   400 bad_request · 403 scan_needed · 404 gone (also another place's bill) ·
 //   409 stale (+version) | accepted | not_accepted | expired | ended | paid |
 //   confirming | already_final · 503 try_again
 
@@ -50,8 +50,7 @@ serveJson("service-bill-close", async (req) => {
     const staff = await billStaff(env.serviceKey, body, Date.now());
     if (!staff) return json({ ok: false, code: "scan_needed", error: "Scan the guest's QR again" }, 403);
     const bill = await readBill(admin, body.bill_id);
-    if (!bill) return json({ ok: false, code: "gone", error: "This bill is gone" }, 404);
-    if (bill.place_id !== staff.placeId) return json({ ok: false, code: "forbidden", error: "This bill is for another place" }, 403);
+    if (!bill || bill.place_id !== staff.placeId) return json({ ok: false, code: "gone", error: "This bill is gone" }, 404);
     return await closeBillAction(admin, bill, staff, body);
   } catch (err) {
     return failWithRequestId("service-bill-close", "Couldn't reach Mesita. Tap again.", err);

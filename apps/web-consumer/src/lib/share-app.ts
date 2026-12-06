@@ -1,35 +1,12 @@
-// SHARING THE APP: the app's share link and card, used by the share sheets
-// and the link previews. No referral reward, no counter.
+import { HEADLINE, VALUE_LINE } from "@/lib/value-line";
+
+// SHARING THE APP: the app's share card and the Instagram inbox address, used
+// by the share sheets and the link previews. No referral reward, no counter.
 //
-// THE LINK IS THE APP'S FRONT DOOR AND NOTHING ELSE: the production address,
-// the sign-in page for a friend and Home for a member. No referral code, no
-// guest id, no tracking param, no reward — the same rule as a place link
-// (share-place.ts). It is the production address on every deployment, so a
-// preview never hands a friend a preview URL.
-
-export const APP_SHARE_URL = "https://mesita.ai/";
-
-// ONE MESSAGE (Pato, MESITA-2622). The message travels, then the link; the
-// link unfurls into the share card below in the friend's chat. No image is
-// sent.
-
-/** The one message the button sends. */
-export const SHARE_MESSAGE = "Stop asking me where to eat. Use this. 🙄";
-
-/** What a channel row sends: the message, then the link. Copy link and
- *  More's no-sheet fallback copy APP_SHARE_URL alone, so "Link copied" is
- *  true. */
-export const SHARE_BODY = `${SHARE_MESSAGE} ${APP_SHARE_URL}`;
-
-/** The channels that can be prefilled from the web with the message and
- *  link. */
-export const SHARE_LINKS = (() => {
-  const body = encodeURIComponent(SHARE_BODY);
-  return {
-    sms: `sms:?&body=${body}`,
-    whatsapp: `https://wa.me/?text=${body}`,
-  } as const;
-})();
+// THE APP LINK IS BARE: the production address (https://mesita.ai/), no
+// referral code, no guest id, no tracking param. A place link is different: it
+// carries the guest's opaque ?s= share code so a share's new guests can be
+// counted (share-place.ts, MESITA-5060).
 
 // INSTAGRAM HAS NO WEB LINK THAT PREFILLS A MESSAGE. The row copies the
 // message and link, then the browser opens Instagram's inbox (the app, where
@@ -51,5 +28,5 @@ export const SHARE_CARD = {
   src: "/og/mesita.jpg?v=4361",
   width: 1200,
   height: 630,
-  alt: "Mesita — Discover your next favorite place. Discovery, reservations, discounts and gifts at restaurants, cafés and bars. mesita.ai",
+  alt: `Mesita — ${HEADLINE} ${VALUE_LINE} mesita.ai`,
 } as const;

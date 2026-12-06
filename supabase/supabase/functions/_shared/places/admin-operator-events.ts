@@ -22,7 +22,9 @@ export type AdminOperatorEventInsert = {
   detail?: Record<string, unknown>;
 };
 
-/** Best effort: a ledger miss is logged and never fails the admin action. */
+/** Best effort: a ledger miss is logged and never fails the admin action.
+ *  A staff verification decision is the exception: place_verification_decide
+ *  writes its own row in the decision's transaction (MESITA-6170). */
 export async function recordAdminOperatorEvent(
   admin: SupabaseClient,
   rec: AdminOperatorEventInsert,

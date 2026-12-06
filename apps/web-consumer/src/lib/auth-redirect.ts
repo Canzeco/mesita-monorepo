@@ -23,7 +23,7 @@ export function safeNextPath(raw: string | undefined | null): string | null {
 
 /**
  * After phone OTP (or a signed-in visit to /?next=…), always run
- * post-signin so consumer-signin-phone stamps role + profile.
+ * post-signin so consumer-phone-signin stamps role + profile.
  */
 export function consumerAuthDestination(raw: string | undefined): string {
   const target = safeNextPath(raw);
@@ -35,7 +35,7 @@ export function consumerAuthDestination(raw: string | undefined): string {
  * Append `?next=` to an in-app route, dropping it when the target isn't a
  * safe path. Used for every hop that has to hand the user's real
  * destination to the next surface: the auth wall → `/`, and both
- * `/auth/post-signin` and the (shell) gate → `/onboard`.
+ * `/auth/post-signin` and the (shell) gate → `/sign`.
  *
  * Without this the destination dies at whichever hop forgets it — a guest
  * who opens a shared place link, signs in, and onboards used to be dumped

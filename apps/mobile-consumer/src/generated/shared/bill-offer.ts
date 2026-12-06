@@ -9,9 +9,7 @@
 // before tip, minus spendable credit; the tip is never paid with credit):
 //   - the smallest voucher on sale whose price covers the remainder, but only
 //     when that price is at most 2x the remainder;
-//   - never Big (voucher_5000);
-//   - when Welcome and Small both cover (both the base price), Welcome wins
-//     while the guest has not used it here, else Small.
+//   - never Big (voucher_5000), never Welcome (gone for the MVP, MESITA-6212).
 // Why the cap: the guest was going to pay this bill anyway, so every bonus
 // here is a discount on a sale the place already had (independent CEO
 // review, finding 1). If the buy door refuses the pick with place_cap, the
@@ -31,8 +29,9 @@ export type BillOfferInput = {
   catalog: Partial<Record<BillOfferKey, BillOfferLine>>;
   /** The vouchers this guest can buy here now. */
   sell: readonly string[];
-  /** This guest's Welcome at this place is used (or bought). */
-  welcomeUsed: boolean;
+  /** This guest's Welcome at this place is used (or bought). Unread since
+   *  MESITA-6212 (Welcome is never offered); kept so callers compile. */
+  welcomeUsed?: boolean;
   /** Keys the box must not offer (a refused pick, on the retry). */
   exclude?: readonly string[];
 };
@@ -48,18 +47,17 @@ export type BillOffer = {
   bonus_after_sec: number;
 };
 
-/** The bill box never offers these (Big: a +50 % discount on a sale the
- *  place already had). */
-export const BILL_OFFER_NEVER: readonly BillOfferKey[] = ["voucher_5000"];
-
 /** The most a pick may cost, as a multiple of what is left to pay. */
 export const BILL_OFFER_MAX_MULTIPLE = 2;
 
 /** The bonus wait when a line does not carry one (3 hours). */
 const BONUS_WAIT_SEC = 3 * 60 * 60;
 
-/** The order among equal prices: Welcome before Small. */
-const TIE_ORDER: readonly BillOfferKey[] = ["voucher_welcome", "voucher_200", "voucher_1000"];
+/** The vouchers the box may offer, in the order among equal prices. Big
+ *  (voucher_5000) is not here, so it is never offered: its bonus is set in the
+ *  catalog and a discount on a sale the place already had. Welcome is not here
+ *  either: it is off sale for the MVP (MESITA-6212). */
+const TIE_ORDER: readonly BillOfferKey[] = ["voucher_200", "voucher_1000"];
 
 /** The voucher the Pay Bill box offers, or null for no box. Pure. */
 export function pickBillOffer(input: BillOfferInput): BillOffer | null {
@@ -69,12 +67,10 @@ export function pickBillOffer(input: BillOfferInput): BillOffer | null {
   let best: { key: BillOfferKey; line: BillOfferLine } | null = null;
   for (const key of TIE_ORDER) {
     if (!input.sell.includes(key) || exclude.has(key)) continue;
-    if ((BILL_OFFER_NEVER as readonly string[]).includes(key)) continue;
-    if (key === "voucher_welcome" && input.welcomeUsed) continue;
     const line = input.catalog[key];
     if (!line || line.price_cents <= 0) continue;
     if (line.price_cents < remainder || line.price_cents > remainder * BILL_OFFER_MAX_MULTIPLE) continue;
-    // Strictly smaller wins, so an equal price keeps the earlier key (Welcome).
+    // Strictly smaller wins, so an equal price keeps the earlier key.
     if (!best || line.price_cents < best.line.price_cents) best = { key, line };
   }
   if (!best) return null;

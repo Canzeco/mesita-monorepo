@@ -10,7 +10,7 @@
 
 import type { EFReservationRow } from "@/lib/api/reservations";
 import { placeTz } from "@mesita/place-profile/lib/place-time";
-import { isOver, offerWaits, reservationStatus, type ReservationStatusKey } from "@/lib/reservation-status";
+import { changeWaits, isOver, offerWaits, reservationStatus, type ReservationStatusKey } from "@/lib/reservation-status";
 import type { ReservationItem, ReservationNote } from "@/lib/reservation-types";
 
 // reserved_at is an instant; we render it back on the PLACE's wall clock (its
@@ -120,7 +120,7 @@ function noteFor(
 
 /** "Fri Dec 5 · 7:30 PM" on the place's clock; another locale writes its
  *  own words ("vie 5 dic · 7:30 p.m.", MESITA-5899). */
-function formatReservationWhen(
+export function formatReservationWhen(
   iso: string,
   tz: string | null | undefined,
   locale: string = "en-US",
@@ -146,6 +146,23 @@ function formatReservationWhen(
   return `${weekday} ${monthDay} · ${time}`;
 }
 
+/** Twin of timeFromProse in supabase/functions/_shared/reservations/
+ *  reservation-alternatives.ts: an am/pm suffix is read, 24 h otherwise. */
+function timeFromProse(item: string): string | null {
+  const m = /\b(\d{1,2}):([0-5]\d)\b(\s*([ap])\.?\s?m\b\.?)?/i.exec(item);
+  if (!m) return null;
+  let h = Number(m[1]);
+  const mer = m[4]?.toLowerCase();
+  if (mer) {
+    if (h < 1 || h > 12) return null;
+    if (mer === "p" && h < 12) h += 12;
+    if (mer === "a" && h === 12) h = 0;
+  } else if (h > 23) {
+    return null;
+  }
+  return `${String(h).padStart(2, "0")}:${m[2]}`;
+}
+
 function normalizeClientAlternatives(
   raw: EFReservationRow["alternatives"],
 ): ReservationItem["alternatives"] {
@@ -153,10 +170,10 @@ function normalizeClientAlternatives(
   const out: NonNullable<ReservationItem["alternatives"]> = [];
   for (const item of raw.slice(0, 8)) {
     if (typeof item === "string") {
-      const t = /\b([01]?\d|2[0-3]):([0-5]\d)\b/.exec(item);
+      const t = timeFromProse(item);
       out.push(
         t
-          ? { time: `${t[1].padStart(2, "0")}:${t[2]}`, note: item.trim() }
+          ? { time: t, note: item.trim() }
           : { time: "", note: item.trim() },
       );
       continue;
@@ -174,10 +191,8 @@ function normalizeClientAlternatives(
 }
 
 /** The place's proposed change, while the guest can still answer it. */
-function pendingChangeOf(row: EFReservationRow): ReservationItem["pendingChange"] {
-  if (row.state !== "confirmed" || row.change_state !== "proposed") return undefined;
-  const exp = row.change_expires_at ? new Date(row.change_expires_at).getTime() : NaN;
-  if (!Number.isFinite(exp) || exp <= Date.now()) return undefined;
+function pendingChangeOf(row: EFReservationRow, nowMs: number): ReservationItem["pendingChange"] {
+  if (!changeWaits(row, nowMs)) return undefined;
   const when = row.change_reserved_at
     ? formatReservationWhen(row.change_reserved_at, row.place?.timezone)
     : "";
@@ -202,7 +217,7 @@ export function toReservationItem(row: EFReservationRow, nowMs: number = Date.no
   const alternatives = normalizeClientAlternatives(row.alternatives);
   // Not while the call that brought the offers is still on (MESITA-5282).
   const counterOffer = offerWaits(row) && (alternatives?.length ?? 0) > 0;
-  const pendingChange = pendingChangeOf(row);
+  const pendingChange = pendingChangeOf(row, nowMs);
   return {
     id: row.id,
     projectId: row.place?.id ?? "",

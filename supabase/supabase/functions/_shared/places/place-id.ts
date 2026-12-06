@@ -43,3 +43,14 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export function isUuid(v: unknown): v is string {
   return typeof v === "string" && UUID_RE.test(v);
 }
+
+/** The longest Google place id any add door takes. */
+export const GOOGLE_PLACE_ID_MAX = 300;
+
+/** A Google place id from a request body: trimmed, 1..GOOGLE_PLACE_ID_MAX
+ *  characters, else null. The one rule every add door shares. */
+export function parseGooglePlaceId(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const id = v.trim();
+  return id.length > 0 && id.length <= GOOGLE_PLACE_ID_MAX ? id : null;
+}

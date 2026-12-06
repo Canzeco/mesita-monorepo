@@ -42,6 +42,25 @@ export async function savePushToken(
   );
 }
 
+/** Installs kept per guest (MESITA-6159): a phone, a tablet and a few spares. */
+export const MAX_PUSH_INSTALLS = 10;
+
+/** Keeps only the guest's newest `max` installs (by updated_at), dropping the
+ *  rest. Run after a save, so the one just written is always among the newest. */
+export async function capPushInstalls(admin: SupabaseClient, consumerId: string, max = MAX_PUSH_INSTALLS) {
+  const read = await admin
+    .from("consumer_push_tokens")
+    .select("install_id")
+    .eq("consumer_id", consumerId)
+    .order("updated_at", { ascending: false })
+    .order("install_id", { ascending: true })
+    .range(max, max + 200);
+  if (read.error) return read;
+  const stale = ((read.data ?? []) as { install_id: string }[]).map((r) => r.install_id);
+  if (stale.length === 0) return read;
+  return await admin.from("consumer_push_tokens").delete().eq("consumer_id", consumerId).in("install_id", stale);
+}
+
 /** Drop one install's token for the guest. */
 export async function deletePushToken(
   admin: SupabaseClient,

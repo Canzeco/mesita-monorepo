@@ -20,11 +20,6 @@ export type PlaceProfileLocale = "en" | "es-MX" | "pt-BR";
 // `retry_at` (lib/limit-reopen.ts picks the key): at a time today
 // (`{time}`), tomorrow at a time, or on a date (`{date}`); `dailyLimit`
 // alone when the answer named no time.
-// WELCOME'S MISSING REQUIREMENTS (MESITA-5785): the grey Welcome row names
-// what the server lists as missing, "Verify your phone and add a photo to
-// unlock". One phrase per requirement, the word that joins the last two,
-// and the sentence around them (`{items}`); lib/offers.ts welcomeMissingWords
-// composes it, web and phone alike (this file travels to the phone with it).
 // PREPAY'S WAIT SCENE (MESITA-5951): its title (`prepaySceneWait`, the wait
 // in braces) and the bare wait the clock shows (`waitSpan*`, "3 hours" with
 // no "in"; lib/offers.ts bonusWaitSpan). The other scenes' Pay and Get and
@@ -39,11 +34,6 @@ export type PlaceProfileCatalogKey =
   | "dailyLimitToday"
   | "dailyLimitTomorrow"
   | "dailyLimitOn"
-  | "welcomeNeedsPhone"
-  | "welcomeNeedsInstagram"
-  | "welcomeNeedsPhoto"
-  | "listAnd"
-  | "welcomeUnlock"
   // THE PLACE SCREEN (MESITA-5822): its explanations, hints, empty states
   // and errors. Buttons, tiles, tab names, box titles and product names stay
   // English words in the components (Pato, 2026-12-04: only explanations and
@@ -65,9 +55,6 @@ export type PlaceProfileCatalogKey =
   | "soonWhere"
   | "soonMenu"
   | "soonComing"
-  | "noMenuTitle"
-  | "noMenuLine"
-  | "menuReference"
   | "creditsHowTitle"
   | "creditsHowLead"
   | "prepayHowTitle"
@@ -145,7 +132,6 @@ export type PlaceProfileCatalogKey =
   | "lockOff"
   | "lockPaused"
   | "lockNotHere"
-  | "welcomeOnlyOne"
   | "waitNow"
   | "waitHour"
   | "waitHours"
@@ -194,11 +180,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     dailyLimitToday: "You've reached the purchase limit for now. You can buy again at {time}.",
     dailyLimitTomorrow: "You've reached the purchase limit for now. You can buy again tomorrow at {time}.",
     dailyLimitOn: "You've reached the purchase limit for now. You can buy again on {date}.",
-    welcomeNeedsPhone: "verify your phone",
-    welcomeNeedsInstagram: "add your Instagram",
-    welcomeNeedsPhoto: "add a photo",
-    listAnd: "and",
-    welcomeUnlock: "{items} to unlock",
     noOverviewTitle: "No overview yet",
     noOverviewLine: "The overview of this place will show up here.",
     noActivityTitle: "No activity here",
@@ -214,9 +195,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     soonWhere: "At your table or for takeaway.",
     soonMenu: "See photos and videos of every dish, and ask AI about ingredients, calories and more.",
     soonComing: "Coming soon",
-    noMenuTitle: "No menu available yet",
-    noMenuLine: "This place hasn't uploaded a menu yet.",
-    menuReference: "Reference only — current product prices may differ at the place.",
     creditsHowTitle: "How credits work",
     creditsHowLead: "Prepay at this place and get a bonus to spend on your visits here.",
     prepayHowTitle: "How Prepay works",
@@ -250,7 +228,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     receiptReadyNow: "Ready now",
     receiptYouGet: "You get",
     receiptBonusAt: "Bonus lands at {time}",
-    receiptBonusLater: "Bonus in 3 hours",
+    receiptBonusLater: "Bonus {wait}",
     inPersonTitle: "In person, with the Mesita app",
     inPersonText:
       "Credits are for visits inside the restaurant, and you pay with them only in the Mesita app: open Pay Bill and show your QR to your waiter. They don't work in Uber Eats, DoorDash, Rappi or any other delivery app.",
@@ -292,7 +270,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     lockOff: "Not available",
     lockPaused: "Paused for now",
     lockNotHere: "Not at this place yet",
-    welcomeOnlyOne: "Only one per guest",
     waitNow: "now",
     waitHour: "in 1 hour",
     waitHours: "in {n} hours",
@@ -340,11 +317,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     dailyLimitToday: "Llegaste al límite de compras por ahora. Puedes volver a comprar hoy desde las {time}.",
     dailyLimitTomorrow: "Llegaste al límite de compras por ahora. Puedes volver a comprar mañana desde las {time}.",
     dailyLimitOn: "Llegaste al límite de compras por ahora. Puedes volver a comprar el {date}.",
-    welcomeNeedsPhone: "verifica tu teléfono",
-    welcomeNeedsInstagram: "agrega tu Instagram",
-    welcomeNeedsPhoto: "agrega una foto",
-    listAnd: "y",
-    welcomeUnlock: "{items} para desbloquear",
     noOverviewTitle: "Aún no hay resumen",
     noOverviewLine: "El resumen de este lugar aparecerá aquí.",
     noActivityTitle: "Aún no hay actividad",
@@ -360,9 +332,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     soonWhere: "En tu mesa o para llevar.",
     soonMenu: "Mira fotos y videos de cada platillo, y pregúntale a la IA por ingredientes, calorías y más.",
     soonComing: "Muy pronto",
-    noMenuTitle: "Aún no hay menú",
-    noMenuLine: "Este lugar todavía no ha subido su menú.",
-    menuReference: "Solo de referencia — los precios actuales pueden variar en el lugar.",
     creditsHowTitle: "Cómo funcionan los créditos",
     creditsHowLead: "Haz Prepay en este lugar y recibe un bono para gastar en tus visitas aquí.",
     prepayHowTitle: "Cómo funciona Prepay",
@@ -396,7 +365,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     receiptReadyNow: "Listo ya",
     receiptYouGet: "Recibes",
     receiptBonusAt: "El bono llega a las {time}",
-    receiptBonusLater: "Bono en 3 horas",
+    receiptBonusLater: "Bono {wait}",
     inPersonTitle: "En persona, con la app de Mesita",
     inPersonText:
       "Los créditos son para visitas dentro del restaurante, y solo pagas con ellos en la app de Mesita: abre Pay Bill y muestra tu QR a tu mesero. No funcionan en Uber Eats, DoorDash, Rappi ni en ninguna otra app de entregas.",
@@ -438,7 +407,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     lockOff: "No disponible",
     lockPaused: "En pausa por ahora",
     lockNotHere: "Aún no en este lugar",
-    welcomeOnlyOne: "Solo uno por persona",
     waitNow: "ahora",
     waitHour: "en 1 hora",
     waitHours: "en {n} horas",
@@ -486,11 +454,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     dailyLimitToday: "Você atingiu o limite de compras por agora. Pode comprar de novo hoje a partir das {time}.",
     dailyLimitTomorrow: "Você atingiu o limite de compras por agora. Pode comprar de novo amanhã a partir das {time}.",
     dailyLimitOn: "Você atingiu o limite de compras por agora. Pode comprar de novo em {date}.",
-    welcomeNeedsPhone: "verifique seu telefone",
-    welcomeNeedsInstagram: "adicione seu Instagram",
-    welcomeNeedsPhoto: "adicione uma foto",
-    listAnd: "e",
-    welcomeUnlock: "{items} para desbloquear",
     noOverviewTitle: "Ainda não há resumo",
     noOverviewLine: "O resumo deste lugar vai aparecer aqui.",
     noActivityTitle: "Ainda não há atividade",
@@ -506,9 +469,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     soonWhere: "Na sua mesa ou para viagem.",
     soonMenu: "Veja fotos e vídeos de cada prato, e pergunte à IA sobre ingredientes, calorias e mais.",
     soonComing: "Em breve",
-    noMenuTitle: "Ainda não há cardápio",
-    noMenuLine: "Este lugar ainda não enviou um cardápio.",
-    menuReference: "Apenas referência — os preços atuais podem ser diferentes no lugar.",
     creditsHowTitle: "Como funcionam os créditos",
     creditsHowLead: "Faça Prepay neste lugar e ganhe um bônus para gastar nas suas visitas aqui.",
     prepayHowTitle: "Como funciona o Prepay",
@@ -542,7 +502,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     receiptReadyNow: "Pronto agora",
     receiptYouGet: "Você recebe",
     receiptBonusAt: "O bônus chega às {time}",
-    receiptBonusLater: "Bônus em 3 horas",
+    receiptBonusLater: "Bônus {wait}",
     inPersonTitle: "Pessoalmente, com o app Mesita",
     inPersonText:
       "Os créditos são para visitas dentro do restaurante, e você paga com eles só no app Mesita: abra Pay Bill e mostre seu QR ao garçom. Eles não funcionam no Uber Eats, DoorDash, Rappi nem em nenhum outro app de delivery.",
@@ -584,7 +544,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     lockOff: "Indisponível",
     lockPaused: "Pausado por enquanto",
     lockNotHere: "Ainda não neste lugar",
-    welcomeOnlyOne: "Só um por pessoa",
     waitNow: "agora",
     waitHour: "em 1 hora",
     waitHours: "em {n} horas",

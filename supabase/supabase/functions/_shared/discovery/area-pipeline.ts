@@ -107,7 +107,7 @@ export function mesitaCandidate(row: Record<string, unknown>): AreaCandidate {
 
 /** Timing's x (MESITA-5250, MESITA-5421): the row's Rush now, six periods from this hour,
  *  read from its weekly `hours` on its own zone's clock. Null when it has no
- *  hours (Timing reads 0.5). */
+ *  hours (Timing reads the 0.01 floor). */
 export function availabilityOf(row: Record<string, unknown>, at: Date = new Date()): number | null {
   // Visiting hours (MESITA-5287) weight each usable hour by how busy it is.
   return availability(row.hours, placeZone(row), at, row.visiting_hours ?? null);
@@ -217,7 +217,7 @@ export type AreaPoolDeps<T extends PoolRow> = {
 
 /** The breakdown a pool place carries (diagnostics only, no card draws it). */
 export type AreaPoolDiagnostics = AreaDiagnostics & {
-  /** Km from the anchor, 2 decimals; null with no point (MESITA-2830). */
+  /** Km from the anchor, 1 decimal; null with no point (MESITA-2830). */
   distanceKm: number | null;
   /** The half distance Proximity read (km); null on the Map (MESITA-2909). */
   halfKm: number | null;
@@ -897,21 +897,14 @@ export async function selectCatalogPool<T extends PoolRow>(
   },
 ): Promise<CatalogPool> {
   const mode: RankMode = deps.mode ?? "popular";
-  const growth = deps.growthBases
-    ? await fetchGrowthTerms(
-      deps.growthBases,
-      deps.cfg.general.requireActive === true,
-      KNOWN_FAMILY_SLUGS,
-    )
-    : undefined;
   const mix = mixFor(deps.cfg);
-  const { answer, organicLanes, premier, woven } = await weaveCatalog(
-    deps.rankLanes,
-    deps.cfg,
-    deps.location,
-    deps.families,
-    mode,
-  );
+  // The growth read and the SQL rank do not depend on each other.
+  const [growth, { answer, organicLanes, premier, woven }] = await Promise.all([
+    deps.growthBases
+      ? fetchGrowthTerms(deps.growthBases, deps.cfg.general.requireActive === true, KNOWN_FAMILY_SLUGS)
+      : Promise.resolve(undefined),
+    weaveCatalog(deps.rankLanes, deps.cfg, deps.location, deps.families, mode),
+  ]);
   let laneOf = woven.laneOf as Record<string, RecipeRow>;
   let adIds = woven.adIds;
   // Cut at the cap on a weave boundary first (MESITA-5170), then shuffle:
@@ -1001,15 +994,23 @@ export async function selectCatalogFill<T extends PoolRow>(
     growth?: ReadonlyMap<string, GrowthTerm>;
   },
 ): Promise<{ places: AreaPoolPlace[]; summary: { asked: number; returned: number; chunks: number; ads: number } }> {
-  const cards = await cardsForIds(
-    deps.read,
-    deps.cfg,
-    { families: deps.families },
-    deps.cardColumns,
-    deps.ids,
-  );
-  // The card columns hold every scoring column, so the scorer reads the
-  // cards themselves.
+  // The scorer reads the cards themselves, so the card read adds Visiting
+  // hours (a scoring column the card does not carry) and drops it after.
+  const withVisiting = !/\bvisiting_hours\b/.test(deps.cardColumns);
+  // Page 1's rank passes its growth terms; a later page fetches them here,
+  // beside the card read, so every card scores on the same terms.
+  const [cards, growth] = await Promise.all([
+    cardsForIds(
+      deps.read,
+      deps.cfg,
+      { families: deps.families },
+      withVisiting ? `${deps.cardColumns}, visiting_hours` : deps.cardColumns,
+      deps.ids,
+    ),
+    deps.growth !== undefined || !deps.growthBases
+      ? Promise.resolve(deps.growth)
+      : fetchGrowthTerms(deps.growthBases, deps.cfg.general.requireActive === true, KNOWN_FAMILY_SLUGS),
+  ]);
   const asked = new Set(deps.ids);
   const scored = await selectAreaPool({
     surface: "catalog",
@@ -1020,12 +1021,15 @@ export async function selectCatalogFill<T extends PoolRow>(
     mode: deps.mode,
     adIds: (deps.adIds ?? []).filter((id) => asked.has(id)),
     laneOf: deps.laneOf,
-    growth: deps.growth,
+    growth,
   });
   const byId = new Map(scored.places.map((p) => [p.id, p]));
   const places = deps.ids.flatMap((id) => {
     const p = byId.get(id);
-    return p ? [p] : [];
+    if (!p) return [];
+    if (!withVisiting) return [p];
+    const { visiting_hours: _v, ...card } = p as AreaPoolPlace & { visiting_hours?: unknown };
+    return [card as AreaPoolPlace];
   });
   return {
     places,
@@ -1100,9 +1104,10 @@ export function rankMesitaPlaces<T extends Record<string, unknown>>(
 
 /** What a non-view caller needs of a Mesita place, About included. */
 const AREA_MESITA_COLUMNS =
-  "id, slug, name, address, lat, lng, family_keys, google_stars_overall, google_review_count, foursquare_popularity, description, enriched_at, content_state, boost_tier";
-/** The pool cap for a non-view caller: a few answers, not a map. */
-const AREA_MESITA_POOL = 300;
+  "id, slug, name, address, lat, lng, family_keys, google_stars_overall, google_review_count, foursquare_popularity, description, enriched_at, content_state, boost_tier, hours, timezone, visiting_hours";
+/** The pages a non-view caller walks before it ranks: the whole box, as the
+ *  Map's walk does, not the lowest ids. */
+const AREA_MESITA_PAGES_MAX = CATALOG_SCAN_PAGES_MAX;
 
 /**
  * Ready Mesita places for a caller that is not a view — the Chat Agent
@@ -1116,22 +1121,35 @@ export async function areaMesitaPlaces(
   cfg: Pick<DiscoveryConfig, "general" | "map" | "params">,
   opts: { center: LatLng | null; families: readonly string[]; limit: number },
 ): Promise<Array<Record<string, unknown> & { distance_km: number | null }> | null> {
-  const { data, error } = await mesitaPoolQuery(
-    readPlaces(admin, AREA_MESITA_COLUMNS)
-      .eq("state", "active") as unknown as PoolBuilder,
-    cfg,
-    { center: opts.center, radiusKm: NO_SCREEN_RADIUS_KM, families: opts.families },
-  ).limit(AREA_MESITA_POOL);
-  if (error) {
-    console.error("[area-pipeline] mesita:", error.message);
-    return null;
-  }
-  const growth = await fetchGrowthTerms(
+  // Every gated place in the box, walked by id (a capped slice would rank
+  // only the lowest ids), then ranked; the growth read runs beside the walk.
+  const growthPromise = fetchGrowthTerms(
     (args) => admin.rpc("discovery_growth_bases", args),
     cfg.general.requireActive === true,
     KNOWN_FAMILY_SLUGS,
   );
-  return rankMesitaPlaces((data ?? []) as Record<string, unknown>[], {
+  const rows: Record<string, unknown>[] = [];
+  let last: string | null = null;
+  for (let page = 0; page < AREA_MESITA_PAGES_MAX; page++) {
+    let q = mesitaPoolQuery(
+      readPlaces(admin, AREA_MESITA_COLUMNS)
+        .eq("state", "active") as unknown as PoolBuilder,
+      cfg,
+      { center: opts.center, radiusKm: NO_SCREEN_RADIUS_KM, families: opts.families },
+    );
+    if (last !== null) q = q.gt("id", last);
+    const { data, error } = await q.limit(CATALOG_SCAN_PAGE);
+    if (error) {
+      console.error("[area-pipeline] mesita:", error.message);
+      return null;
+    }
+    const batch = (data ?? []) as Record<string, unknown>[];
+    if (batch.length === 0) break;
+    rows.push(...batch);
+    last = String(batch[batch.length - 1].id);
+  }
+  const growth = await growthPromise;
+  return rankMesitaPlaces(rows, {
     center: opts.center,
     radiusKm: NO_SCREEN_RADIUS_KM,
     families: opts.families,

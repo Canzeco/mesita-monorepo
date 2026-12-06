@@ -3,6 +3,8 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
+import { chunked } from "../core/postgrest.ts";
+import { readKeyset } from "./read-capped.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { rate4 } from "../business/fx.ts";
 import { readPlaces } from "../places/place-read.ts";
@@ -52,34 +54,49 @@ export async function listCreditLines(admin: SupabaseClient, input: { pendingOnl
   const livemode = paymentsLivemode();
 
   if (input.pendingOnly) {
-    const { data, error } = await admin.from("place_credit_lines").select("signed_at")
-      .eq("livemode", livemode).eq("status", "pending").order("signed_at", { ascending: true });
-    if (error) return json({ ok: false, error: `place_credit_lines: ${error.message}` }, 500);
-    const rows = (data ?? []) as { signed_at: string }[];
-    return json({ ok: true, test_mode: !livemode, pending: { count: rows.length, oldest_signed_at: rows[0]?.signed_at ?? null } });
+    // A count and the oldest one row: no list to cap (MESITA-6203).
+    const [countRes, oldestRes] = await Promise.all([
+      admin.from("place_credit_lines").select("id", { count: "exact", head: true }).eq("livemode", livemode).eq("status", "pending"),
+      admin.from("place_credit_lines").select("signed_at").eq("livemode", livemode).eq("status", "pending").order("signed_at", { ascending: true }).limit(1),
+    ]);
+    if (countRes.error) return json({ ok: false, error: `place_credit_lines: ${countRes.error.message}` }, 500);
+    if (oldestRes.error) return json({ ok: false, error: `place_credit_lines: ${oldestRes.error.message}` }, 500);
+    const oldest = ((oldestRes.data ?? []) as { signed_at: string }[])[0]?.signed_at ?? null;
+    return json({ ok: true, test_mode: !livemode, pending: { count: countRes.count ?? 0, oldest_signed_at: oldest } });
   }
 
-  const [linesRes, accountsRes] = await Promise.all([
+  // Every account, a key page at a time: no place past a cap goes missing.
+  const [linesRes, accounts] = await Promise.all([
     admin.rpc("admin_credit_lines", { p_livemode: livemode }),
-    admin.from("place_payment_accounts").select("place_id").eq("livemode", livemode).limit(500),
+    readKeyset<{ place_id: string }>((after, limit) => {
+      let q = admin.from("place_payment_accounts").select("place_id").eq("livemode", livemode);
+      if (after) q = q.gt("place_id", after.place_id);
+      return q.order("place_id", { ascending: true }).limit(limit) as unknown as PromiseLike<{ data: { place_id: string }[] | null; error: { message: string } | null }>;
+    }).then((data) => ({ data, error: null }), (e: unknown) => ({ data: null, error: { message: e instanceof Error ? e.message : String(e) } })),
   ]);
   if (linesRes.error) return json({ ok: false, error: `admin_credit_lines: ${linesRes.error.message}` }, 500);
-  if (accountsRes.error) return json({ ok: false, error: `place_payment_accounts: ${accountsRes.error.message}` }, 500);
+  if (accounts.error) return json({ ok: false, error: `place_payment_accounts: ${accounts.error.message}` }, 500);
   const lines = (((linesRes.data ?? {}) as { lines?: Line[] }).lines ?? [])
     .map((l) => ({ ...l, fx_rate: l.fx_rate === null ? null : rate4(String(l.fx_rate)) }));
   const pending = lines.filter((l) => l.status === "pending").sort((a, b) => a.signed_at.localeCompare(b.signed_at));
-  const ids = ((accountsRes.data ?? []) as { place_id: string }[]).map((a) => a.place_id);
+  const ids = (accounts.data ?? []).map((a) => a.place_id);
   // The "All places" tab and Grant's picker: every place with a Stripe
   // account in this mode, with its limit and outstanding in one batched read.
   // MESITA-5724: and Mesita's two switches per place (place_settings, set
   // by admin-place-offers-set), so the tab shows them as stored.
   // MESITA-5735: and the closed stamp (places.closed_*, MESITA-5579).
+  // The `in` lists ride in the URL: read them 100 ids at a time.
+  const inChunks = async <T>(read: (chunk: string[]) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>) => {
+    const parts = await Promise.all(chunked(ids, 100).map(read));
+    const failed = parts.find((p) => p.error);
+    return { data: parts.flatMap((p) => p.data ?? []), error: failed?.error ?? null };
+  };
   const [profilesRes, roomRes, offersRes, closedRes] = ids.length
     ? await Promise.all([
-      readPlaces(admin, "id, name, google_name", { raw: true }).in("id", ids),
+      inChunks((c) => readPlaces(admin, "id, name, google_name", { raw: true }).in("id", c)),
       admin.rpc("place_credit_room_batch", { p_place_ids: ids, p_livemode: livemode }),
-      admin.from("place_settings").select(`place_id, ${ADMIN_OFFERS_COLUMNS}`).in("place_id", ids),
-      readPlaces(admin, "id, closed_at, closed_by, closed_note", { raw: true }).in("id", ids).not("closed_at", "is", null),
+      inChunks((c) => admin.from("place_settings").select(`place_id, ${ADMIN_OFFERS_COLUMNS}`).in("place_id", c)),
+      inChunks((c) => readPlaces(admin, "id, closed_at, closed_by, closed_note", { raw: true }).in("id", c).not("closed_at", "is", null)),
     ])
     : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
   if (profilesRes.error) return json({ ok: false, error: `place_profiles: ${profilesRes.error.message}` }, 500);

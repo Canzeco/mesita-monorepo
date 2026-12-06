@@ -8,7 +8,6 @@
 // on every amount; tabSplit is only what the screen proposes.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { SIGN } from "@mesita/place-profile/lib/pay-steps";
 import { say, sayMap } from "@/i18n/say";
 import { invokeEF } from "./_invoke";
 
@@ -192,12 +191,12 @@ export async function apiCancelTab(
 }
 
 /** What the guest reads when a tap is refused, by the server's code, in the
- *  guest's language (pay.tabRefusal.*, MESITA-5821). `verified` is the
- *  place-profile package's own line. */
+ *  guest's language (pay.tabRefusal.*, MESITA-5821). `verified` (the wire
+ *  name of the waiter's Confirm) is this file's own line. */
 export const TAB_REFUSAL: Record<string, string> = Object.defineProperty(
   sayMap("pay.tabRefusal", ["split_locked", "share_too_big", "nothing_left", "table_closed", "paid_part", "stale", "insufficient", "outside_limit", "not_billed", "paying", "paid", "expired", "cancelled", "cards_off", "closed", "too_many_open", "amount_required", "cash_off", "above_cap", "guest_tab", "parts"]),
   "verified",
-  { enumerable: true, get: () => SIGN.alreadySigned },
+  { enumerable: true, get: () => "The waiter already confirmed this payment." },
 );
 
 /** One of the guest's visits, as consumer-visits-list answers it

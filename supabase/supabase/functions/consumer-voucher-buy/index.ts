@@ -15,7 +15,7 @@
 //
 // MESITA-3841: a BASKET. `items: [{ voucher, qty }]` buys several vouchers
 // with ONE charge, all or nothing (the old `voucher` field is a basket of
-// one). Small and Medium take qty 1..5; Welcome and Big at most 1. Every gate
+// one). Small and Medium take qty 1..5; Big at most 1. Every gate
 // runs per voucher; the place cap counts the whole basket. One row per unit:
 // the lead under request_id, the others pointing to it (basket_lead_id).
 //
@@ -30,7 +30,12 @@
 // MESITA-5134, ONE PACKAGE: every line carries `expected_cents`, the one
 // unit's { price_cents, credit_cents } the guest was shown; a line that
 // differs from today's (or has none) answers 409 price_changed with the
-// current `lines`, before any row or charge. Big (voucher_5000) is one a basket and asks the bank for 3-D Secure.
+// current `lines`, before any row or charge.
+// Big (voucher_5000) is one a basket and asks the bank for 3-D Secure.
+//
+// MESITA-6212, WELCOME IS GONE FOR THE MVP: a basket naming voucher_welcome
+// (alone or with others) answers 409 not_available, "This place does not
+// sell that voucher", before any row or charge.
 //
 // Body: { place_id: uuid, voucher: voucher_200|voucher_1000|voucher_welcome|…,
 //         expected_cents: { price_cents, credit_cents } (with voucher),
@@ -59,7 +64,7 @@
 //   409 card_declined (+decline_code) | card_needs_auth | closed | in_progress
 //   404 place · 409 no_account | currency_mismatch | paused | not_available |
 //   not_yet | needs_card_payments | needs_instagram | voucher_retired |
-//   welcome_used | price_changed (+lines) |
+//   price_changed (+lines) |
 //   below_minimum | place_cap (MESITA-3947)
 //   429 daily_limit (+retry_at; MESITA-5760)
 //   502 card_failed | stripe_unreachable · 503 payments not configured

@@ -35,6 +35,7 @@ serveJson("cron-instagram-token-refresh", async (req) => {
     `https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${
       encodeURIComponent(current)
     }`,
+    { signal: AbortSignal.timeout(20_000) },
   );
   const answer = readRefreshAnswer(res.ok ? await res.json() : null, Date.now());
   if (!answer) {

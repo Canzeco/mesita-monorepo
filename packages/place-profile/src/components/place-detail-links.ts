@@ -1,8 +1,16 @@
 import { Bike, CalendarCheck, Globe, MapPin, MessageCircle } from "lucide-react";
 
 import { Facebook, Instagram } from "./brand-icons";
+import {
+  CHANNEL_FACEBOOK,
+  CHANNEL_GOOGLE,
+  CHANNEL_INSTAGRAM,
+  CHANNEL_OPENTABLE,
+  CHANNEL_UBEREATS_MARK,
+  CHANNEL_WHATSAPP,
+} from "../lib/channel-icons";
 
-// `logo` points at a real brand mark in /public/channels (simple-icons SVG,
+// `logo` is a real brand mark bundled in lib/channel-icons (simple-icons SVG,
 // brand colour baked in) so the Channels chips read as the actual apps.
 // Channels without an available brand SVG (Website generic) keep their
 // neutral lucide `Icon` fallback. X, Threads, Reddit, Resy and DiDi Food
@@ -22,21 +30,21 @@ export const CHANNEL_DEFS = [
     key: "whatsapp_url",
     label: "WhatsApp",
     Icon: MessageCircle,
-    logo: "/channels/whatsapp.svg",
+    logo: CHANNEL_WHATSAPP,
     mark: "text-[#25D366]",
   },
   {
     key: "instagram_url",
     label: "Instagram",
     Icon: Instagram,
-    logo: "/channels/instagram.svg",
+    logo: CHANNEL_INSTAGRAM,
     mark: "text-[#E4405F]",
   },
   {
     key: "facebook_url",
     label: "Facebook",
     Icon: Facebook,
-    logo: "/channels/facebook.svg",
+    logo: CHANNEL_FACEBOOK,
     mark: "text-[#0866FF]",
   },
 ] as const;
@@ -49,7 +57,7 @@ export const RESERVATION_DEFS = [
     key: "opentable_url",
     label: "OpenTable",
     Icon: CalendarCheck,
-    logo: "/channels/opentable.svg",
+    logo: CHANNEL_OPENTABLE,
     mark: "text-[#DA3743]",
   },
   {
@@ -60,7 +68,7 @@ export const RESERVATION_DEFS = [
     // don't say pedir").
     label: "Uber Eats",
     Icon: Bike,
-    logo: "/channels/ubereats-mark.svg",
+    logo: CHANNEL_UBEREATS_MARK,
     // Uber Eats green with the Uber Eats mark (Pato, MESITA-3320, MESITA-3333).
     mark: "text-[#06C167]",
   },
@@ -73,7 +81,7 @@ export const REVIEW_DEFS = [
     Icon: MapPin,
     // The Google G, not the Maps pin (Pato, MESITA-2927: "use the fucking
     // google logo"), on Google's light grey tile (MESITA-2963).
-    logo: "/channels/google.svg",
+    logo: CHANNEL_GOOGLE,
     logoAsIs: true,
   },
 ] as const;

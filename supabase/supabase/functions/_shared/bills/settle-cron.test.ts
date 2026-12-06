@@ -92,7 +92,7 @@ Deno.test("no row starts past the deadline; those left are counted, not touched"
 });
 
 Deno.test("the 49th tick gives up: needs_review with give_up, Stripe not asked", async () => {
-  const fake = fakeAdmin({});
+  const fake = fakeAdmin({ rpc: () => ({ data: { ok: true } }) });
   const deps = { admin: fake.client, stripe: () => Promise.reject(new Error("not asked")), livemode: false, now: () => T0 };
   assertEquals(await settleRow(deps, SETTLE_DEFAULTS, row(2, { settle_tries: 49 })), "needs_review");
   assertEquals(fake.rpcs, [{ name: "wallet_give_up", args: { p_kind: "payment", p_row_id: row(2).id, p_error: "give_up" } }]);
@@ -103,7 +103,7 @@ Deno.test("the 49th tick gives up: needs_review with give_up, Stripe not asked",
 
 Deno.test("a Stripe 404 gives up at once with Stripe's code; any other Stripe error stays open for the next tick", async () => {
   const gone: StripeCall = () => Promise.reject(new StripeError("checkout/sessions/cs_x", "invalid_request_error", "resource_missing", 404, "No such checkout.session"));
-  const fake = fakeAdmin({});
+  const fake = fakeAdmin({ rpc: () => ({ data: { ok: true } }) });
   assertEquals(await settleRow({ admin: fake.client, stripe: gone, livemode: false, now: () => T0 }, SETTLE_DEFAULTS, row(3)), "needs_review");
   assertEquals(fake.rpcs[0], { name: "wallet_give_up", args: { p_kind: "purchase", p_row_id: row(3).id, p_error: "resource_missing" } });
 
@@ -118,7 +118,7 @@ Deno.test("a Stripe 404 gives up at once with Stripe's code; any other Stripe er
 });
 
 Deno.test("an opening row older than 10 minutes never got its Checkout: failed, no Stripe read", async () => {
-  const fake = fakeAdmin({});
+  const fake = fakeAdmin({ table: () => ({ data: null }), rpc: () => ({ data: { ok: true } }) });
   const deps = { admin: fake.client, stripe: () => Promise.reject(new Error("not asked")), livemode: false, now: () => T0 };
   const stale = row(2, { status: "opening", stripe_checkout_session_id: null, created_at: new Date(T0 - 11 * 60_000).toISOString() });
   assertEquals(await settleRow(deps, SETTLE_DEFAULTS, stale), "failed_stale");
@@ -133,7 +133,7 @@ Deno.test("an expired session releases a payment's hold once and ends a purchase
     const idx = Number((path.split("/").pop() ?? "").replace("cs_", ""));
     return Promise.resolve({ metadata: { [idx % 2 === 0 ? "payment_id" : "purchase_id"]: row(idx).id }, status: "expired", payment_status: "unpaid" });
   };
-  const fake = fakeAdmin({ table: () => ({ data: null }) });
+  const fake = fakeAdmin({ table: () => ({ data: null }), rpc: () => ({ data: { ok: true } }) });
   const deps = { admin: fake.client, stripe: expired, livemode: false, now: () => T0 };
   assertEquals(await settleRow(deps, SETTLE_DEFAULTS, row(2)), "expired");
   assertEquals(fake.rpcs, [{ name: "wallet_release_payment", args: { p_payment_id: row(2).id, p_status: "expired", p_error: null } }]);
@@ -150,6 +150,26 @@ Deno.test("the tick expires outside bills and reports the needs_review count", a
   const r = await runSettleTick({ admin: fake.client, stripe: paidStripe, livemode: false, now: () => T0 }, SETTLE_DEFAULTS);
   assertEquals(r.outside_expired, 3);
   assertEquals(r.needs_review_total, 3);
+  // Only this key's universe is counted.
+  const counts = fake.ops.filter((o) => o.count && o.filters.status === "needs_review");
+  assertEquals(counts.map((o) => o.filters.livemode), [false, false]);
+});
+
+Deno.test("a failed needs_review count is reported, not read as zero", async () => {
+  const fake = fakeAdmin({
+    rpc: (name) => name === "wallet_settle_batch" ? { data: [] } : name === "wallet_expire_outside" ? { data: 0 } : { data: { ok: true } },
+    table: (op) => op.table === "wallet_payments" ? { data: null, error: { message: "boom" } } : { data: null, count: 1 },
+  });
+  const seen: string[] = [];
+  const { error } = console;
+  console.error = (...a: unknown[]) => void seen.push(a.join(" "));
+  try {
+    const r = await runSettleTick({ admin: fake.client, stripe: paidStripe, livemode: false, now: () => T0 }, SETTLE_DEFAULTS);
+    assertEquals(r.needs_review_total, 1);
+  } finally {
+    console.error = error;
+  }
+  assertEquals(seen.some((l) => l.includes("needs_review count wallet_payments") && l.includes("boom")), true);
 });
 
 // MESITA-5720: the bill sweep left the money tick for its own one-minute job

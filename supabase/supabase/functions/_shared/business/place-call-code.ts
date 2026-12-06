@@ -81,12 +81,6 @@ export async function dropCode(admin: SupabaseClient, placeId: string, consumerI
   return await admin.from("place_verification_codes").delete().eq("place_id", placeId).eq("consumer_id", consumerId);
 }
 
-/** Spends the code that matched: only one request can delete the row. */
-export async function spendCode(admin: SupabaseClient, placeId: string, consumerId: string, codeHash: string) {
-  return await admin.from("place_verification_codes").delete()
-    .eq("place_id", placeId).eq("consumer_id", consumerId).eq("code_hash", codeHash).select("place_id");
-}
-
 /** The listing phone as E.164 (`+` and digits), or null when it can't be one. */
 export function toE164(raw: string | null | undefined): string | null {
   if (!raw || !raw.trim().startsWith("+")) return null;
