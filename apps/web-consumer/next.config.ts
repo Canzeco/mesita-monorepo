@@ -31,6 +31,38 @@ const buildSha =
   process.env.NEXT_PUBLIC_BUILD_SHA ??
   "dev";
 
+// Security headers on every response (MESITA-5970). Pages may only be framed
+// by this app. The full policy is report-only until a follow-up issue
+// enforces it: Supabase (auth, Edge Functions, Realtime), photos from any
+// HTTPS host, the Google Maps embed, and menus, which come from any HTTPS
+// host (a Drive preview frame, or a PDF that pdf.js fetches and renders with
+// its worker from this build). Stripe.js loads from js.stripe.com for adding
+// a card and paying ahead (AddCardSheet, lib/api/tab.ts), runs its Payment
+// Element in Stripe frames and calls api.stripe.com; Checkout is a redirect.
+const CSP_REPORT_ONLY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://js.stripe.com",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "connect-src 'self' https://api.stripe.com https: wss://*.supabase.co",
+  "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https: blob:",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+].join("; ");
+
+const SECURITY_HEADERS = [
+  { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Strict-Transport-Security", value: "max-age=63072000" },
+  { key: "Content-Security-Policy-Report-Only", value: CSP_REPORT_ONLY },
+];
+
 const nextConfig: NextConfig = {
   agentRules: false,
   transpilePackages: ["@mesita/place-profile"],
@@ -63,6 +95,9 @@ const nextConfig: NextConfig = {
     // place site or a partner CDN draws unoptimized (SizedImage), so
     // /_next/image is no open proxy.
     remotePatterns: IMAGE_REMOTE_PATTERNS,
+  },
+  async headers() {
+    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },
   // The legacy table lives in src/lib/legacy-redirects.ts. The retired /web
   // and /mob prefixes (MESITA-3013) 308 to the bare path after it.
