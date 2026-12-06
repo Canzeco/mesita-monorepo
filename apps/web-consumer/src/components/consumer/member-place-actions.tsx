@@ -62,7 +62,7 @@ import {
   apiListReservations,
   type EFReservationRow,
 } from "@/lib/api/reservations";
-import { statusLabel, whenLine } from "@/lib/reservation-when";
+import { whenParts } from "@/lib/reservation-when";
 import { toReservationItem } from "@/lib/reservations-adapter";
 import { toast } from "@/lib/toast";
 import { openSignGate } from "@/lib/anonymous";
@@ -239,8 +239,7 @@ export function useMemberPlaceActions(place: PlaceDetail): {
     // The guest's one live table here (MESITA-3640), under the four tiles.
     reservation: live
       ? {
-          when: whenLine(live.reserved_at, place.timezone || null, locale),
-          status: statusLabel(live),
+          ...(whenParts(live.reserved_at, place.timezone || null, locale) ?? { weekday: "", date: "", time: "" }),
           confirmed: toReservationItem(live).state === "confirmed",
           onOpen: () =>
             navigateTo(router, hrefTo("reservation", { id: live.id }), { motion: "drill" }),
