@@ -34,6 +34,8 @@ import {
   RESERVATIONS_OFF_CODE,
   readReservable,
 } from "./place-reservable.ts";
+import { isBeyondBookingHorizon } from "./reservation-bounds.ts";
+import { slotInHours } from "./reservation-hours.ts";
 import {
   MAX_NEGOTIATION_ROUNDS,
   negotiationRoundPatch,
@@ -50,6 +52,10 @@ export type GuestAnswerBody = {
 /** a2's line when the place's offers were released before the guest's pick landed. */
 export const OFFERS_GONE_SAY =
   "Esas opciones ya no están apartadas en el restaurante. Puede pedir una nueva reservación desde la app de Mesita.";
+
+/** a2's line when the time the guest picked has already gone by. */
+export const SLOT_PASSED_SAY =
+  "Esa hora ya pasó, así que no puedo pedirla. Dígame otra hora que todavía no haya pasado.";
 
 /** A guarded write whose guards no longer held (MESITA-5944): with `select`,
  *  writeReservation answers ok:false code PGRST116 rather than a null row. */
@@ -78,24 +84,57 @@ export async function recordGuestAnswer(
   // Dates and times a2 hears and says are the place's (MESITA-3626).
   const zone = await placeZoneOf(admin, ticket.project_id);
 
-  // ── No change: the guest accepts what the place confirmed ──────────────────
-  if (!wantsChange) {
+  // The guest accepts what the place confirmed: no change asked, or a change
+  // that names the time the ticket already has.
+  const acceptAsIs = async (): Promise<Response> => {
+    // Only a table the place confirmed can be accepted: a pending, declined
+    // or released ticket has nothing for the guest to confirm.
+    if (ticket.state !== "confirmed") {
+      return json({
+        ok: false,
+        changed: false,
+        reference_code: ticket.reference_code,
+        error: `this reservation is ${ticket.state}`,
+        say:
+          "Esa reservación ya se cerró, así que no puedo cambiarla. Puede pedir una nueva desde la app de Mesita.",
+      }, 409);
+    }
     const patch: ReservationPatch = {
       consumer_confirmed_at: new Date().toISOString(),
     };
     if (note) patch.outcome_note = note;
-    const write = await writeReservation(admin, { mode: "update", id: ticket.id, patch });
+    // Compare-and-swap on the state and run read above: a ticket that moved
+    // meanwhile is not stamped as confirmed.
+    const write = await writeReservation(admin, {
+      mode: "update",
+      id: ticket.id,
+      patch,
+      match: { state: "confirmed", ...(ticket.run_id ? { run_id: ticket.run_id } : {}) },
+      select: "id",
+    });
+    if (lostRace(write)) {
+      return json({
+        ok: false,
+        changed: false,
+        reference_code: ticket.reference_code,
+        error: "the reservation changed meanwhile",
+        say: "Esa reservación acaba de cambiar; Mesita le avisa por la app cómo quedó.",
+      }, 409);
+    }
     if (!write.ok) return json({ ok: false, error: write.error }, 500);
     return json({
       ok: true,
       guest_confirmed: true,
       changed: false,
-      both_confirmed: ticket.state === "confirmed",
+      both_confirmed: true,
       reference_code: ticket.reference_code,
       date_es: esDate(ticket.reserved_at, zone),
       time_es: esTime(ticket.reserved_at, zone),
     });
-  }
+  };
+
+  // ── No change ───────────────────────────────────────────────────────────────
+  if (!wantsChange) return await acceptAsIs();
 
   // ── Change: alternative picked or a new proposal → new place call ──────────
   // Only a live ticket negotiates: one that ended (an unanswered offer was
@@ -125,6 +164,11 @@ export async function recordGuestAnswer(
       error: "new_date must be YYYY-MM-DD and new_time HH:mm (place-local)",
     }, 400);
   }
+  // An empty or unchanged time is the ticket's own: take the plain accept,
+  // never a new round that would re-open a confirmed table (MESITA-6188).
+  if (ticket.state === "confirmed" && next.getTime() === new Date(ticket.reserved_at).getTime()) {
+    return await acceptAsIs();
+  }
 
   // ── Did the guest just accept one of the place's OWN offers? ─────────────
   // If so the place has already said that slot is free — re-calling it to ask
@@ -136,6 +180,16 @@ export async function recordGuestAnswer(
   // others are free, in one notice call (offer_taken, MESITA-5918).
   const offered = normalizeAlternatives(ticket.alternatives);
   if (matchesOffer(offered, date, time, placeLocalDate(ticket.reserved_at, zone))) {
+    // An offer whose time has gone by is no longer held.
+    if (next.getTime() <= Date.now()) {
+      return json({
+        ok: false,
+        changed: false,
+        reference_code: ticket.reference_code,
+        error: "that time has already passed",
+        say: SLOT_PASSED_SAY,
+      }, 409);
+    }
     // a2 is ON the phone with the guest right now — there is nothing left
     // to call them back about.
     const patch: ReservationPatch = {
@@ -198,6 +252,38 @@ export async function recordGuestAnswer(
       reference_code: ticket.reference_code,
       say:
         "Por ahora el restaurante no está recibiendo reservaciones por Mesita, así que no puedo pedirle ese cambio. Su reservación queda como estaba.",
+    }, 409);
+  }
+
+  // A new slot is judged like the app's reschedule: not in the past, inside
+  // the place's hours (never 00:00-06:00), within the booking horizon.
+  const slotZone = reservable.zone || zone;
+  if (next.getTime() < Date.now()) {
+    return json({
+      ok: false,
+      changed: false,
+      reference_code: ticket.reference_code,
+      error: "that time has already passed",
+      say: SLOT_PASSED_SAY,
+    }, 409);
+  }
+  if (slotInHours(reservable.hours, slotZone, next) === false) {
+    return json({
+      ok: false,
+      changed: false,
+      reference_code: ticket.reference_code,
+      error: "the place is closed at that time",
+      say:
+        "El restaurante está cerrado a esa hora. Dígame otra hora dentro de su horario.",
+    }, 409);
+  }
+  if (isBeyondBookingHorizon(next, new Date(), slotZone)) {
+    return json({
+      ok: false,
+      changed: false,
+      reference_code: ticket.reference_code,
+      error: "that time is more than a month ahead",
+      say: "Solo se puede reservar con un mes de anticipación. Dígame una fecha más cercana.",
     }, 409);
   }
 

@@ -23,7 +23,12 @@ Deno.test("fetchPlaceProfileStats counts every open and each like", async () => 
               return {
                 eq(col2: string, kind: string) {
                   calls.push(`${col2}=${kind}`);
-                  return Promise.resolve({ count: 1, error: null });
+                  return {
+                    eq(col3: string, quiet: boolean) {
+                      calls.push(`${col3}=${quiet}`);
+                      return Promise.resolve({ count: 1, error: null });
+                    },
+                  };
                 },
               };
             },
@@ -34,14 +39,14 @@ Deno.test("fetchPlaceProfileStats counts every open and each like", async () => 
   };
   const stats = await fetchPlaceProfileStats(admin as never, "p1");
   assertEquals(stats, { viewed: 3, saved: 1 });
-  assertEquals(calls, ["place_id=p1", "kind=saved"]);
+  assertEquals(calls, ["place_id=p1", "kind=saved", "quiet=false"]);
 });
 
 Deno.test("fetchPlaceProfileStats reads 0 views when the place has none", async () => {
   const admin = {
     rpc: () => Promise.resolve({ data: [], error: null }),
     from: () => ({
-      select: () => ({ eq: () => ({ eq: () => Promise.resolve({ count: 0, error: null }) }) }),
+      select: () => ({ eq: () => ({ eq: () => ({ eq: () => Promise.resolve({ count: 0, error: null }) }) }) }),
     }),
   };
   assertEquals(await fetchPlaceProfileStats(admin as never, "p1"), { viewed: 0, saved: 0 });

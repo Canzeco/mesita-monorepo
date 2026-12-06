@@ -194,12 +194,11 @@ const CASES: Record<string, SectionCase> = {
     // FLAT knobs, not { config } — the one section shaped that way. Google
     // keep and Google analyze move together because the funnel lock below
     // reads BOTH the incoming keys and the stored ones.
-    valid: { gatherGoogleImages: 8, analyzeGoogleImages: 8, gatherReviews: 20, expectedUpdatedAt: STAMP },
+    valid: { gatherGoogleImages: 8, analyzeGoogleImages: 8, expectedUpdatedAt: STAMP },
     assertSaved: (saved, row) => {
       // The success shape spreads the config at the top level; there is no
       // `config` key and the console reads atlas* straight off the body.
       assertEquals(saved.enrichGatherGoogleImages, 8);
-      assertEquals(saved.enrichGatherReviews, 20);
       assertEquals((row.enrichment_config as Row).enrichGatherGoogleImages, 8);
     },
     invalid: { gatherGoogleImages: 99, expectedUpdatedAt: STAMP },
@@ -751,7 +750,7 @@ const STAMPED_SAVES: Record<string, Row> = {
   discovery: { config: { params: { mix: { adEvery: 9 } } } },
   money: { config: { buying_paused: true } },
   checkout_copy: { config: { invoice: { en: "Ask the restaurant." } } },
-  enricher: { gatherReviews: 20 },
+  enricher: { gatherGoogleImages: 8, analyzeGoogleImages: 8 },
   models: { config: { memo: { model: "gpt-4o" } } },
   reservations: { config: { testCall: { enabled: false } } },
 };

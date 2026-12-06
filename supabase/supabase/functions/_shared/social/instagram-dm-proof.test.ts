@@ -61,7 +61,14 @@ function fakeAdmin(w: World): SupabaseClient {
         },
       };
     },
-    rpc: () => Promise.resolve({ data: { ok: w.outcome === "verified", code: w.outcome }, error: null }),
+    rpc: (fn: string, args: Record<string, unknown>) => {
+      // MESITA-6169: the consumer write door is one SQL function.
+      if (fn === "consumer_write") {
+        w.updates.push(args.p_consumer as Record<string, unknown>);
+        return Promise.resolve({ data: w.raceLost ? 0 : 1, error: null });
+      }
+      return Promise.resolve({ data: { ok: w.outcome === "verified", code: w.outcome }, error: null });
+    },
     storage: {
       from: () => ({
         upload: (path: string) => {

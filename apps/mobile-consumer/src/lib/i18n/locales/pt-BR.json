@@ -62,6 +62,7 @@
     "giftRefusal": {
       "claimed": "Alguém já pegou este crédito.",
       "gone": "Esse link não está aqui.",
+      "place_gone": "Esse lugar não está mais aqui.",
       "taken_back": "Seu amigo pegou este crédito de volta.",
       "own_gift": "Este é o seu próprio link. Envie para um amigo.",
       "too_many_tries": "Links errados demais. Tente de novo em uma hora.",
@@ -123,7 +124,6 @@
       "in_progress": "Sua compra já está a caminho.",
       "needs_card_payments": "Este voucher chega com os pagamentos com cartão.",
       "needs_instagram": "Este voucher precisa do seu Instagram. Adicione em Me › Instagram.",
-      "needs_visit": "Um por visita. Pague uma conta aqui com cartão para comprar outro.",
       "no_account": "Este lugar ainda não aceita pagamentos.",
       "not_available": "Este lugar não vende esse voucher.",
       "not_yet": "Este voucher ainda não está à venda.",
@@ -133,7 +133,6 @@
       "price_changed": "Os preços aqui mudaram. Confira os novos valores.",
       "stripe_unreachable": "Não conseguimos falar com o banco. Tente de novo.",
       "voucher_retired": "Este voucher não é mais vendido.",
-      "welcome_first": "O seu primeiro aqui é o Welcome: +50%.",
       "welcome_used": "Você já teve seu voucher Welcome aqui."
     },
     "buy": {
@@ -170,8 +169,7 @@
       "placeCap": "Este lugar atingiu o limite de crédito.",
       "priceChanged": "O preço mudou.",
       "priceChangedTo": "O preço mudou: {{price}}.",
-      "stays": "{{left}} + {{bonus}} de bônus ficam em {{place}} para sua próxima visita",
-      "welcomeFirst": "Compre o Welcome primeiro."
+      "stays": "{{left}} + {{bonus}} de bônus ficam em {{place}} para sua próxima visita"
     },
     "claim": {
       "openFailed": "Não foi possível abrir este link",
@@ -651,7 +649,6 @@
       "refusal": {
         "sign_in": "Entre para salvar um cartão.",
         "too_many": "Você pode salvar até {{max}} cartões. Remova um para adicionar outro.",
-        "in_use": "Este cartão paga seu plano Mesita One. Troque lá primeiro.",
         "not_found": "Esse cartão já não está aqui.",
         "setup_failed": "Não foi possível abrir o formulário do cartão. Tente de novo.",
         "payments_unavailable": "Os cartões não estão disponíveis agora.",
@@ -663,13 +660,11 @@
       "testMode": "Modo de teste. Nenhum dinheiro real se move.",
       "noCard": "Nenhum cartão salvo",
       "savedOn": "Salvo na sua conta do Mesita. O Stripe guarda o número do cartão; o Mesita só vê os últimos quatro dígitos.",
-      "inUseLine": "Este cartão paga seu plano Mesita One. Para removê-lo, troque primeiro o cartão do plano.",
       "addAgain": "Você pode adicioná-lo de novo quando quiser.",
       "cardsFailed": "Não conseguimos carregar seus cartões.",
       "defaultFailed": "Não foi possível salvar seu método padrão. Tente de novo.",
       "expired": "Expired",
       "expires": "Vence {{date}}",
-      "expiresPremier": "Vence {{date}} · Paga seu plano Mesita One",
       "explain": "Seu método padrão é escolhido para você quando você paga. A Stripe guarda o número do cartão; a Mesita só vê os últimos quatro dígitos.",
       "removeFailed": "Não foi possível remover o cartão. Tente de novo.",
       "removeTitle": "Remover {{card}}?",

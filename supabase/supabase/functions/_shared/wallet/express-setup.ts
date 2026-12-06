@@ -11,13 +11,15 @@ import { basketUnits, type BasketItem, buyRefusal, voucherName, voucherOffer } f
 import { toStripeAmount } from "./money.ts";
 import { walletDomainsForSetup } from "../business/pm-domains.ts";
 import { expressLabel, expressWalletsFor } from "./express-pay.ts";
-import { paymentsLivemode, paymentsPublishableKey, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
+import { paymentsLivemode, paymentsPublishableKey, paymentsStripeKey, type ReadEnv, stripeClient } from "../integrations/stripe/stripe.ts";
 
 /** The express slot for `items` at `placeId`, or { available: false, code }. */
 export async function expressPaySetup(
   admin: SupabaseClient,
   user: { id: string },
   input: { placeId: string; items: BasketItem[]; native?: boolean },
+  /** The env reader; a parameter only so a test can answer it. */
+  env?: ReadEnv,
 ): Promise<Response> {
   const { placeId } = input;
   const units = basketUnits(input.items);
@@ -32,7 +34,7 @@ export async function expressPaySetup(
   const place = placeRes.place;
   if (!place || place.state !== "active") return json({ ok: false, error: "This place can't sell vouchers" }, 404);
 
-  const livemode = paymentsLivemode();
+  const livemode = paymentsLivemode(env);
   const [offer, account] = await Promise.all([voucherOffer(admin, place, user.id, livemode), readAccount(admin, placeId)]);
   for (const k of kinds) {
     const refusal = buyRefusal(offer, k, account);
@@ -40,9 +42,12 @@ export async function expressPaySetup(
   }
   // No account that can charge: refused before any Stripe call.
   if (!account || !account.charges_enabled || account.livemode !== livemode) return no("no_account");
+  // The wallet sheet is drawn for the account's own country; one Stripe has
+  // not told us yet is not guessed (it was Mexico), the button just waits.
+  if (!account.account_country) return no("no_account");
 
-  const key = paymentsStripeKey();
-  const publishableKey = paymentsPublishableKey(livemode);
+  const key = paymentsStripeKey(env);
+  const publishableKey = paymentsPublishableKey(livemode, env);
   if (!key || !publishableKey) return json({ ok: false, error: "Payments are not available right now" }, 503);
 
   // MESITA-5929: payment method domains are the web's (Stripe's Express
@@ -61,7 +66,7 @@ export async function expressPaySetup(
   // MESITA-5551: the offer's own lines, the stored prices.
   const lines = offer.catalog;
   const totalCents = units.reduce((sum, k) => sum + lines[k].price_cents, 0);
-  const country = (account.account_country ?? "MX").toUpperCase();
+  const country = account.account_country.toUpperCase();
   return json({
     ok: true,
     available: true,

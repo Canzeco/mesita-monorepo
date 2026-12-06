@@ -80,12 +80,12 @@ export type AreaCandidate = {
   ready?: 1 | null;
   reviews?: 1 | null;
   /** Premier (MESITA-2925, was Boost MESITA-2789): the paid tier,
-   *  `places.boost_tier` (0 · 1 · 2 = none · 2X · 5X); absent = 0. */
+   *  `places.boost_tier` (0 · 1 · 2 = none · Pro · Max, factors 1·2·3); absent = 0. */
   premierTier?: number;
   /** Raw Foursquare popularity, 0–1. Null is a missing score, a 1× boost. */
   foursquarePopularity?: number | null;
   /** Rush now (MESITA-5421; local-time.ts availability), in the place's own zone
-   *  (MESITA-5250 Timing); null or absent = no hours, read as 0.5. */
+   *  (MESITA-5250 Timing); null or absent = no hours, read as the 0.01 floor. */
   timingX?: number | null;
 };
 
@@ -194,12 +194,16 @@ export type AreaDiagnostics = {
   /** premierFactor ^ PremierExp, the scored value (DX-e): 1 on every
    *  Organic row (MESITA-4454). */
   premierBoost: number;
-  /** (0.5 + 0.5·x)^Timing exponent (MESITA-5250): 1 when the exponent is 0. */
+  /** max(0.01, Rush now)^Timing exponent (MESITA-5250): 1 when the exponent is 0. */
   timing: number;
   /** Timing's x, Rush now (MESITA-5421); null when the
    *  place has no hours (MESITA-5253, the score tags). */
   timingX: number | null;
-  /** Proximity (1 when n/a) × Popularity × premierBoost × timing. */
+  /** Proximity (1 when n/a) × Popularity × premierBoost × timing. No Offers
+   *  factor: the offer-points count is read only in SQL (`catalog_rank_lanes`),
+   *  which orders Home; this score orders the Map and Chat's Area lane, and
+   *  is the card's diagnostic on Home. Do not multiply `offers` in without
+   *  loading `offerPoints` (it is 0 for no points). */
   final: number;
   formula: "point" | "none";
 };

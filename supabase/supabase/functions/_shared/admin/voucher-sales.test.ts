@@ -1,6 +1,6 @@
 // MESITA-5138: voucher sales by size/week/place, and the dispute alert.
 import { assertEquals } from "jsr:@std/assert@1";
-import { type DisputeInput, type SoldVoucher, voucherDisputes, voucherSalesByWeek, weekStartOf } from "./voucher-sales.ts";
+import { type DisputeInput, type SoldVoucher, voucherDisputes, voucherSalesByWeek, weekStartOf, windowStartMs } from "./voucher-sales.ts";
 
 const NAMES: Record<string, string> = { p1: "La Terraza", p2: "El Jardin" };
 const nameOf = (id: string) => NAMES[id] ?? id;
@@ -185,4 +185,12 @@ Deno.test("disputes: each row carries how much went back, so a part refund is to
 Deno.test("disputes: with no bonus time given, a won dispute reads Completed", () => {
   const [row] = voucherDisputes([disputeRow({ status: "paid", dispute_status: "won" })], nameOf, NOW);
   assertEquals(row.ticket_status, "completed");
+});
+
+Deno.test("weeks are Mexico City weeks, and the window opens on a whole one (MESITA-6166)", () => {
+  // Sunday 22:00 in Mexico City is Monday 04:00 UTC: still the old week.
+  assertEquals(weekStartOf("2026-12-07T04:00:00Z"), "2026-11-30");
+  assertEquals(weekStartOf("2026-12-07T06:00:00Z"), "2026-12-07");
+  // Wed 2026-12-09 12:00 UTC: this week began Mon 2026-12-07 00:00 MX (06:00 UTC); 11 weeks back.
+  assertEquals(new Date(windowStartMs(Date.parse("2026-12-09T12:00:00Z"))).toISOString(), "2026-09-21T06:00:00.000Z");
 });

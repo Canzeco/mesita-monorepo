@@ -3,12 +3,11 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(9);
+select plan(8);
 
 select has_column('public', 'place_foursquare', 'foursquare_place_id', 'the matched branch id is stored');
 select has_column('public', 'place_foursquare', 'foursquare_url', 'the venue link is stored');
 select has_column('public', 'place_foursquare', 'foursquare_popularity', 'raw popularity is stored');
-select has_column('public', 'place_foursquare', 'foursquare_place_id', 'the Foursquare id sits beside its popularity');
 
 select ok(abs(public.discovery_foursquare_boost(null, 1, 20) - 1) < 1e-9, 'a missing score is 1x');
 select ok(abs(public.discovery_foursquare_boost(0, 1, 20) - 1) < 1e-9, 'a measured zero is 1x');

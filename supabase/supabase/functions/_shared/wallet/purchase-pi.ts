@@ -120,6 +120,15 @@ export type PurchaseStore = {
   unmarkFee?(id: string, pi: string): Promise<void>;
 };
 
+/** MESITA-5134: the Credits Limit again once a credit lands, on EVERY path
+ *  that credits (the webhook, the Wallet's read, a saved-card buy). Over the
+ *  limit the payment is kept and logged. vouchers.ts reads this file through
+ *  wallet.ts, so it is imported here when needed, not at load. Never throws. */
+export async function recheckLimitAfterCredit(admin: SupabaseClient, purchaseId: string): Promise<void> {
+  const { recheckLimitAtSettle } = await import("./vouchers.ts");
+  await recheckLimitAtSettle(admin, purchaseId);
+}
+
 export function purchaseStore(admin: SupabaseClient): PurchaseStore {
   const read = async (id: string): Promise<PurchaseCardRow | null> => {
     const { data, error } = await admin.from("wallet_purchases").select(COLUMNS).eq("id", id).maybeSingle();
@@ -165,6 +174,7 @@ export function purchaseStore(admin: SupabaseClient): PurchaseStore {
       await tellPlace(admin, "voucher", id);
       // MESITA-5757: the guest's phone hears that the credit arrived.
       runInBackground(sendCreditArrivedPush(admin, res));
+      await recheckLimitAfterCredit(admin, id);
       return "credited";
     },
     async payWith(id, wallet) {

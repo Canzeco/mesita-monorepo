@@ -96,11 +96,9 @@ export function CardScreen({ onOpen, onAddCard }: { onOpen: (id: string) => void
         const brand = card.brand ? card.brand.charAt(0).toUpperCase() + card.brand.slice(1) : "Card";
         const exp = card.expired
           ? t("me.methods.expired")
-          : card.inUse
-            ? t("me.methods.expiresPremier", { date: card.exp })
-            : card.exp
-              ? t("me.methods.expires", { date: card.exp })
-              : "";
+          : card.exp
+            ? t("me.methods.expires", { date: card.exp })
+            : "";
         const on = checked !== "apple_pay" && checked !== "google_pay" && !card.expired && card.id === defaultCard;
         return (
           // Open and Make default are two sibling controls, so VoiceOver and

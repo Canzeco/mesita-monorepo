@@ -15,7 +15,7 @@ import {
   rescheduleStateAllowed,
   slotHasPassed,
 } from "./reservation-bounds.ts";
-import { DEFAULT_ZONE } from "../core/local-time.ts";
+import { DEFAULT_ZONE, zoneDay } from "../core/local-time.ts";
 import { loadReservationsConfig } from "./reservations-config.ts";
 import { REMINDER_CLEAR } from "./reservation-reminder.ts";
 import { freshPlaceRound } from "./reservation-negotiation.ts";
@@ -146,7 +146,8 @@ export async function rescheduleReservation(
   // The write checks it again under the ticket's lock (writeRescheduled):
   // two reschedules at once cannot both take the last one (MESITA-5890).
   const limits = (await loadReservationsConfig(admin)).limits;
-  const todayStr = new Date().toISOString().slice(0, 10);
+  // The day rolls over at the place's midnight, not UTC's (18:00 in Mexico City).
+  const todayStr = zoneDay(new Date(), reservable.zone || DEFAULT_ZONE);
   const usedToday = reschedulesUsed(row, todayStr);
   if (usedToday >= limits.reschedulesPerTicketPerDay) {
     return json({ ok: false, error: overLimitMessage(usedToday) }, 429);
@@ -239,7 +240,7 @@ export function reschedulePatch(
   };
 }
 
-/** The reschedules this ticket already used on `todayStr` (UTC day). */
+/** The reschedules this ticket already used on `todayStr` (the place-local day). */
 export function reschedulesUsed(row: RescheduleRow, todayStr: string): number {
   return row.reschedules_day === todayStr && typeof row.reschedules_today === "number"
     ? row.reschedules_today

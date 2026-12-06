@@ -318,13 +318,24 @@ export async function runRepick(
 
   // Whole-catalog dry run: what a run would touch, no model calls.
   if (req.dryRun && !req.placeIds) {
-    const { data, error } = await admin.from("places").select(PLACE_SELECT).order("id");
-    if (error) throw new Error(`places: ${error.message}`);
-    const all = (data ?? []).map((r) => snapshot(r as Record<string, unknown>));
-    for (const p of all) bump(preSkip(p, enabled) ?? "to_process");
+    // Paged by id (PostgREST caps one select), so a big catalogue is counted whole.
+    const PAGE = 1000;
+    let total = 0;
+    let after: string | null = null;
+    for (;;) {
+      let page = admin.from("places").select(PLACE_SELECT).order("id").limit(PAGE);
+      if (after) page = page.gt("id", after);
+      const { data, error } = await page;
+      if (error) throw new Error(`places: ${error.message}`);
+      const rows = (data ?? []) as Record<string, unknown>[];
+      for (const r of rows) bump(preSkip(snapshot(r), enabled) ?? "to_process");
+      total += rows.length;
+      if (rows.length < PAGE) break;
+      after = String(rows[rows.length - 1].id);
+    }
     return {
       ok: true, run_id: req.runId, dry_run: true, arm: req.arm, model, rows: [], counts,
-      next_cursor: null, done: true, total: all.length,
+      next_cursor: null, done: true, total,
     };
   }
 

@@ -34,12 +34,14 @@
 //     counter-offer the ticket STAYS pending — the guest's pick lands through
 //     agent-confirmer-reservation-confirm, which re-fires this engine (≤2 rounds).
 //
-// RETRIES ARE OPEN-HOURS AWARE (no longer seconds apart): a no-answer parks
-// the ticket with attempts_state='scheduled' + next_attempt_at — +5 min if the
-// place is open right now, else ~30 min after it next opens — and
+// RETRIES FOLLOW THE RETRY PROTOCOL (_shared/reservations/reservation-retry.ts):
+// a no-answer parks the ticket with attempts_state='scheduled' +
+// next_attempt_at — try 2 five minutes on, open or closed; try 3 on 30 min
+// after the place next opens (30 min from now if it is open); later tries
+// every 30 min while it is open — until retry.maxAttempts, and
 // cron-reservations-retry wakes it. A run therefore places ONE call
 // and returns; the run that resumes reads call_attempts and continues the
-// sequence. See _shared/reservation-retry.ts.
+// sequence. See _shared/reservations/reservation-retry.ts.
 //
 // Number resolution, per side:
 //   business — reservations.place_phone when pre-resolved (test tickets),
@@ -51,8 +53,8 @@
 //
 // And per LINE: leg 1 dials FROM the place-facing line, leg 2 FROM the
 // guest-facing one, so each side saves a different caller ID and a callback
-// reaches the right inbound agent (a4 for places, a3 for guests) without a
-// caller-ID lookup. An unresolvable consumer line degrades to the business
+// reaches the one inbound agent (a3), which tells place from guest by the
+// caller id. An unresolvable consumer line degrades to the business
 // line rather than dropping a reservation that may already be confirmed.
 //
 // State transitions (reservation_state enum): pending → confirmed |

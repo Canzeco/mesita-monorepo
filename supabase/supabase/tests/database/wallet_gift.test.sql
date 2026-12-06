@@ -9,7 +9,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(31);
+select plan(36);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a3292'),
@@ -32,11 +32,15 @@ values ('00000000-0000-4000-8000-0000000d3292', '00000000-0000-4000-8000-0000000
 do $$ begin
   perform wallet_credit_purchase('00000000-0000-4000-8000-0000000d3292', 'pi_test_3292', now() - interval '1 minute', now() - interval '1 minute');
 end $$;
+-- Bought long ago: out of the gift dispute window (MESITA-6195), so the
+-- credit can be gifted. The window itself is tested at the end of this file.
+update public.wallet_purchases set paid_at = now() - interval '200 days'
+ where id = '00000000-0000-4000-8000-0000000d3292';
 
 -- ━━━ Access ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 select ok(
-  not has_function_privilege('authenticated', 'public.wallet_send_credit(uuid, uuid, integer, text, boolean, uuid, text, integer, text, text)', 'EXECUTE')
+  not has_function_privilege('authenticated', 'public.wallet_send_credit(uuid, uuid, integer, text, boolean, uuid, text, integer, text)', 'EXECUTE')
     and not has_function_privilege('anon', 'public.wallet_claim_gift(text, uuid, boolean)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.wallet_claim_gift(text, uuid, boolean)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.wallet_take_back_gift(uuid, uuid)', 'EXECUTE'),
@@ -182,21 +186,13 @@ select is(
   'a taken-back link gives nothing'
 );
 
--- ━━━ Taking it by code (MESITA-3737) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+-- ━━━ Taking it by its key ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 create temp table coded as
   select wallet_send_credit('00000000-0000-4000-8000-0000000a3292', '00000000-0000-4000-8000-000000013292', 3000, 'mxn', false,
-                            '00000000-0000-4000-8000-00000000a003', repeat('e', 64), 10, repeat('1', 64)) as r;
+                            '00000000-0000-4000-8000-00000000a003', repeat('e', 64), 10) as r;
 
-select is((select r ->> 'outcome' from coded), 'sent', 'A sends MX$30 with a code');
-
-select throws_ok(
-  $$select wallet_send_credit('00000000-0000-4000-8000-0000000a3292', '00000000-0000-4000-8000-000000013292', 1000, 'mxn', false,
-                              '00000000-0000-4000-8000-00000000a004', repeat('9', 64), 10, repeat('1', 64))$$,
-  '23505',
-  null,
-  'a code is never issued twice'
-);
+select is((select r ->> 'outcome' from coded), 'sent', 'A sends MX$30');
 
 -- MESITA-5347: the code door (wallet_claim_gift_code) is dropped; a gift is
 -- a link only (MESITA-4223).
@@ -227,23 +223,104 @@ select is(
   'a link sent without a sealed key keeps none'
 );
 
-select ok(
-  (wallet_gift_link_guard('c:test-4390', 2) ->> 'ok')::boolean and (wallet_gift_link_guard('c:test-4390', 2, true) ->> 'ok')::boolean
-    and (wallet_gift_link_guard('c:test-4390', 2) ->> 'ok')::boolean,
-  'one wrong key leaves the bucket under a cap of two'
+-- MESITA-6198: one call counts the attempt and checks the cap, before the lookup.
+create temp table guard_calls (n integer, ok boolean);
+insert into guard_calls values (1, (wallet_gift_link_guard('c:test-4390', 2, true) ->> 'ok')::boolean);
+insert into guard_calls values (2, (wallet_gift_link_guard('c:test-4390', 2, true) ->> 'ok')::boolean);
+insert into guard_calls values (3, (wallet_gift_link_guard('c:test-4390', 2, true) ->> 'ok')::boolean);
+
+select is(
+  (select string_agg(ok::text, ',' order by n) from guard_calls),
+  'true,true,false',
+  'a cap of two lets two attempts through and refuses the third'
+);
+
+-- A real link gives its attempt back; another bucket is untouched.
+select is(
+  (wallet_gift_link_guard('c:test-4390', 2, false, true) ->> 'code'),
+  'cleared',
+  'a real link gives its attempt back'
+);
+
+insert into guard_calls values (4, (wallet_gift_link_guard('c:test-4390', 2, true) ->> 'ok')::boolean);
+insert into guard_calls values (5, (wallet_gift_link_guard('c:test-4390', 2, true) ->> 'ok')::boolean);
+insert into guard_calls values (6, (wallet_gift_link_guard('c:other-4390', 2, true) ->> 'ok')::boolean);
+
+select is(
+  (select string_agg(ok::text, ',' order by n) from guard_calls where n >= 4),
+  'true,false,true',
+  'the freed attempt is usable once, the bucket then closes, and only that bucket'
+);
+
+select is(
+  (select count(*)::integer from wallet_gift_link_misses where bucket = 'c:test-4390'),
+  2,
+  'a refused attempt is not counted'
 );
 
 select ok(
-  (wallet_gift_link_guard('c:test-4390', 2, true) ->> 'ok')::boolean and not (wallet_gift_link_guard('c:test-4390', 2) ->> 'ok')::boolean
-    and (wallet_gift_link_guard('c:other-4390', 2) ->> 'ok')::boolean,
-  'two wrong keys close that bucket, and only that bucket'
-);
-
-select ok(
-  not has_function_privilege('authenticated', 'public.wallet_gift_link_guard(text, integer, boolean)', 'EXECUTE')
+  not has_function_privilege('authenticated', 'public.wallet_gift_link_guard(text, integer, boolean, boolean)', 'EXECUTE')
     and not has_table_privilege('authenticated', 'public.wallet_gift_link_misses', 'SELECT')
-    and not has_function_privilege('authenticated', 'public.wallet_send_credit(uuid, uuid, integer, text, boolean, uuid, text, integer, text, text)', 'EXECUTE'),
+    and not has_function_privilege('authenticated', 'public.wallet_send_credit(uuid, uuid, integer, text, boolean, uuid, text, integer, text)', 'EXECUTE'),
   'client roles cannot call the guard, read the misses or send directly'
+);
+
+-- ━━━ The dispute window (MESITA-6195) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+-- Credit bought with a card cannot be gifted while its dispute window is open:
+-- spendable less the face value (price plus bonus) of the sender's purchases
+-- at the place paid inside money_config.gift_dispute_window_days (90 when
+-- unset). A balance rule: the guest below gifts from the same pool.
+
+insert into auth.users (id) values
+  ('00000000-0000-4000-8000-0000000e6195'),
+  ('00000000-0000-4000-8000-0000000f6195');
+insert into public.consumers (id) values
+  ('00000000-0000-4000-8000-0000000e6195'),
+  ('00000000-0000-4000-8000-0000000f6195');
+insert into public.wallet_purchases (id, consumer_id, place_id, amount_cents, currency, status, stripe_account_id,
+                                     voucher, bonus_cents, application_fee_cents, stripe_checkout_session_id)
+values ('00000000-0000-4000-8000-0000000a6195', '00000000-0000-4000-8000-0000000e6195',
+        '00000000-0000-4000-8000-000000013292', 20000, 'mxn', 'open', 'acct_test_3292', 'voucher_200', 2000, 1000, 'cs_test_6195_e'),
+       ('00000000-0000-4000-8000-0000000b6195', '00000000-0000-4000-8000-0000000f6195',
+        '00000000-0000-4000-8000-000000013292', 20000, 'mxn', 'open', 'acct_test_3292', 'voucher_200', 2000, 1000, 'cs_test_6195_f');
+do $$ begin
+  perform wallet_credit_purchase('00000000-0000-4000-8000-0000000a6195', 'pi_test_6195_e', now() - interval '1 minute', now() - interval '1 minute');
+  perform wallet_credit_purchase('00000000-0000-4000-8000-0000000b6195', 'pi_test_6195_f', now() - interval '1 minute', now() - interval '1 minute');
+end $$;
+
+select is(
+  (wallet_send_credit('00000000-0000-4000-8000-0000000e6195', '00000000-0000-4000-8000-000000013292', 100, 'MXN', false,
+                      '00000000-0000-4000-8000-00000000a1e5', repeat('1', 64)) ->> 'code') || ':' ||
+  (wallet_send_credit('00000000-0000-4000-8000-0000000e6195', '00000000-0000-4000-8000-000000013292', 100, 'MXN', false,
+                      '00000000-0000-4000-8000-00000000a1e5', repeat('1', 64)) ->> 'spendable_cents'),
+  'insufficient:0',
+  'credit bought just now cannot be gifted, and the answer says none is giftable'
+);
+
+update public.wallet_purchases set paid_at = now() - interval '91 days'
+ where id = '00000000-0000-4000-8000-0000000a6195';
+select is(
+  wallet_send_credit('00000000-0000-4000-8000-0000000e6195', '00000000-0000-4000-8000-000000013292', 22000, 'MXN', false,
+                     '00000000-0000-4000-8000-00000000a2e5', repeat('2', 64)) ->> 'outcome',
+  'sent',
+  'bought 91 days ago, past the default 90-day window: all MX$220 can be gifted'
+);
+
+update public.app_config set money_config = money_config || '{"gift_dispute_window_days": 120}'::jsonb where id = 1;
+update public.wallet_purchases set paid_at = now() - interval '91 days'
+ where id = '00000000-0000-4000-8000-0000000b6195';
+select is(
+  wallet_send_credit('00000000-0000-4000-8000-0000000f6195', '00000000-0000-4000-8000-000000013292', 100, 'MXN', false,
+                     '00000000-0000-4000-8000-00000000a3e5', repeat('3', 64)) ->> 'code',
+  'insufficient',
+  'the window is money_config.gift_dispute_window_days: at 120 days, 91 days is still inside it'
+);
+update public.app_config set money_config = money_config || '{"gift_dispute_window_days": 30}'::jsonb where id = 1;
+select is(
+  wallet_send_credit('00000000-0000-4000-8000-0000000f6195', '00000000-0000-4000-8000-000000013292', 22000, 'MXN', false,
+                     '00000000-0000-4000-8000-00000000a4e5', repeat('4', 64)) ->> 'outcome',
+  'sent',
+  'and at 30 days it is out: the whole balance can be gifted'
 );
 
 select * from finish();

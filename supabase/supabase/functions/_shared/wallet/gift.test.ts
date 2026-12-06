@@ -2,7 +2,8 @@
 // link's key is stored only as a prefixed hash, and every code the gift EFs
 // answer is a money code the client knows.
 import { assert, assertEquals, assertNotEquals } from "jsr:@std/assert@1";
-import { giftRefusalStatus, hashGiftToken, mintGiftToken, readSendBody } from "./gift.ts";
+import { giftRefusalStatus, legacyGiftHash, mintGiftToken, readSendBody } from "./gift.ts";
+import { hmacGiftToken } from "./gift-seal.ts";
 import { MONEY_CODES } from "./money-codes.ts";
 import { MAX_PAYMENT_INPUT_CENTS } from "./money.ts";
 import { moneyConfigFrom, sendingOn } from "./money-config.ts";
@@ -22,17 +23,21 @@ Deno.test("readSendBody takes a whole positive amount within the cap", () => {
   assert(!readSendBody({ place_id: PLACE, amount_cents: 1 }).ok);
 });
 
-Deno.test("the link's key is stored as a prefixed sha256, never in clear", async () => {
+Deno.test("the link's key is stored as an HMAC under the server secret, never in clear nor as a bare sha256 (MESITA-6198)", async () => {
   const token = mintGiftToken();
-  const hash = await hashGiftToken(token);
+  const hash = await hmacGiftToken(token, "secret-a");
   assert(/^[0-9a-f]{64}$/.test(hash));
   assertNotEquals(hash, token);
-  assertEquals(hash, await hashGiftToken(token));
-  assertNotEquals(hash, await hashGiftToken(mintGiftToken()));
+  assertEquals(hash, await hmacGiftToken(token, "secret-a"));
+  assertNotEquals(hash, await hmacGiftToken(mintGiftToken(), "secret-a"));
+  // A copy of the database without the secret cannot recompute it: another
+  // secret gives another hash, and the old unsalted hash is not it.
+  assertNotEquals(hash, await hmacGiftToken(token, "secret-b"));
+  assertNotEquals(hash, await legacyGiftHash(token));
 });
 
 Deno.test("every gift refusal is a money code with a client status", () => {
-  for (const code of ["gone", "insufficient", "taken", "too_many_open", "own_gift", "claimed", "taken_back", "not_live", "too_many_tries"]) {
+  for (const code of ["gone", "insufficient", "taken", "too_many_open", "own_gift", "claimed", "taken_back", "not_live", "too_many_tries", "place_gone"]) {
     assert((MONEY_CODES as readonly string[]).includes(code), code);
   }
   assertEquals(giftRefusalStatus("own_gift"), 409);

@@ -70,7 +70,6 @@
       "stays": "{{left}} + {{bonus}} de bônus ficam em {{place}} para sua próxima visita",
       "bought": "✓ Credits comprados · {{amount}} aplicado a esta conta",
       "placeCap": "Este lugar atingiu o limite de crédito.",
-      "welcomeFirst": "Compre o Welcome primeiro.",
       "priceChangedTo": "O preço mudou: {{price}}.",
       "priceChanged": "O preço mudou.",
       "declined": "Seu cartão foi recusado. Pague esta conta com cartão.",
@@ -163,11 +162,6 @@
       "openFailed": "Não foi possível abrir este pagamento"
     },
     "checkConnection": "Verifique sua conexão e tente novamente.",
-    "tile": {
-      "prepay": "Prepay para ganhar bônus",
-      "pay": "Dinheiro, cartão ou Credits",
-      "seeBill": "Ver sua conta"
-    },
     "pending": {
       "review": "Conta para revisar",
       "atPlace": "Pague no lugar",
@@ -231,6 +225,7 @@
       "too_many_open": "Você tem {{max}} links esperando aqui. Recupere um primeiro.",
       "taken": "Esse link já foi enviado.",
       "gone": "Esse link não está aqui.",
+      "place_gone": "Esse lugar não está mais aqui.",
       "claimed": "Alguém já pegou este crédito.",
       "taken_back": "Seu amigo pegou este crédito de volta.",
       "own_gift": "Este é o seu próprio link. Envie para um amigo.",
@@ -326,7 +321,7 @@
     "cardRefusal": {
       "sign_in": "Entre para salvar um cartão.",
       "too_many": "Você pode salvar até {{max}} cartões. Remova um para adicionar outro.",
-      "in_use": "Este cartão paga seu plano Premier. Troque-o lá primeiro.",
+      "cards_failed": "Não foi possível carregar seus cartões. Tente de novo.",
       "not_found": "Esse cartão já não está aqui.",
       "setup_failed": "Não foi possível abrir o formulário do cartão. Tente de novo.",
       "payments_unavailable": "Os cartões não estão disponíveis agora.",
@@ -344,19 +339,6 @@
       "giftLine": "Um amigo envia créditos para um lugar."
     },
     "confirmingPayment": "Confirmando seu pagamento…"
-  },
-  "welcome": {
-    "unlocks": "Complete estes três para desbloquear o voucher Welcome em todos os lugares.",
-    "phone": "Verifique seu telefone",
-    "instagram": "Adicione seu Instagram",
-    "photo": "Adicione uma foto de perfil",
-    "done": "Pronto",
-    "todo": "Pendente",
-    "left": "{{count}} para concluir",
-    "complete": "completo",
-    "errorTitle": "Não foi possível carregar sua lista",
-    "errorLine": "Verifique sua conexão e tente novamente.",
-    "retry": "Tentar novamente"
   },
   "settings": {
     "language": "Idioma",
@@ -1142,7 +1124,6 @@
   },
   "me": {
     "hub": {
-      "welcome": "Três para concluir",
       "profile": "Nome e foto",
       "saved": "Lugares que você curtiu",
       "phone": "Adicione e verifique",
@@ -1232,10 +1213,7 @@
     "phone": {
       "line": "Opcional. Só você e a Mesita veem.",
       "notSet": "Não adicionado",
-      "saveFailed": "Não conseguimos salvar seu telefone.",
-      "enterCode": "Digite o código de {{digits}} dígitos que enviamos por SMS.",
-      "texted": "Enviamos um código de {{digits}} dígitos para <phone>{{phone}}</phone>.",
-      "willText": "Vamos enviar um código de {{digits}} dígitos para <phone>{{phone}}</phone>."
+      "saveFailed": "Não conseguimos salvar seu telefone."
     },
     "settings": {
       "integrationsSub": "Calendário",
@@ -1385,7 +1363,6 @@
       "addAgain": "Você pode adicioná-lo de novo quando quiser.",
       "expired": "Expired",
       "expires": "Vence {{date}}",
-      "expiresPremier": "Vence {{date}} · Paga seu plano Premier",
       "notOnAccount": "Este cartão não está na sua conta.",
       "cardFailed": "Não conseguimos carregar seu cartão.",
       "opening": "Abrindo seu cartão…",

@@ -8,7 +8,7 @@
 // _shared/core/auth.ts checkSuperAdmin).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
 import { grantSuperAdmin } from "../_shared/core/auth-super-admin.ts";
 import { nonBlank, optString } from "../_shared/core/input.ts";
@@ -35,7 +35,7 @@ serveJson("admin-admin-grant", async (req) => {
 
   const { data, error } = await grantSuperAdmin(admin, { email, note, added_by: user.id });
   if (error) {
-    return json({ ok: false, error: `grant_failed: ${error.message}` }, 500);
+    return failWithRequestId("admin-admin-grant", "Couldn't add the admin. Try again.", error, { step: "grant_failed" });
   }
 
   await recordAdminOperatorEvent(admin, {

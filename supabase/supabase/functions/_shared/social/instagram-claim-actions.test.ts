@@ -41,7 +41,6 @@ function fakeAdmin(w: World): SupabaseClient {
     app_config: () => ({ feature_flags: w.flags }),
     consumer_instagram: () => ({ instagram_handle: w.handle, instagram_proved_at: null }),
     consumer_instagram_claims: () => w.claim,
-    meta_instagram_token: () => null,
     consumers: () => ({
       avatar_url: null,
       birth_year: 1990,
@@ -61,6 +60,8 @@ function fakeAdmin(w: World): SupabaseClient {
       return q;
     },
     rpc(fn: string, args: Record<string, unknown>) {
+      // The stored token read (Vault, MESITA-6200) is not a claim action.
+      if (fn === "service_instagram_token") return Promise.resolve({ data: null, error: null });
       w.rpcs.push({ fn, args });
       if (fn === "consumer_instagram_prove") return Promise.resolve({ data: { ok: true, code: "verified" }, error: null });
       return Promise.resolve({ data: false, error: null });

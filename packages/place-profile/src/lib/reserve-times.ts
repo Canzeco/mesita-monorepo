@@ -8,7 +8,7 @@
 
 import type { PlaceDetail } from "../place-detail";
 import { OPEN_24_HOURS } from "../place-to-detail-helpers";
-import { placeOffsetMinutes } from "./place-time";
+import { placeOffsetMinutes, WEEKDAY_SHORT, WEEK_KEYS } from "./place-time";
 
 /** A place with no hours: the Reserve page's dinner window, these only. */
 const NO_HOURS_TIMES = ["19:30", "20:00", "20:30", "21:00"];
@@ -23,14 +23,12 @@ const WINDOW_MINUTES = 24 * 60;
  *  open in the next 24 hours, look up to a week ahead and show the 24 hours
  *  from the next open time, by weekday ("Sat 12:30"). */
 const FAR_MINUTES = 7 * 24 * 60;
-const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 /** The Reserve page's slot step. */
 const STEP_MINUTES = 30;
 /** No table before 06:00 (MESITA-4185, Pato: "from 0 am to 6 am just don't
  *  enable reservations nowhere"): a place open until 3 AM never shows 02:00.
  *  The server refuses the same (_shared/reservations/reservation-hours.ts). */
 const EARLIEST_MINUTE = 6 * 60;
-const DAY_KEYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
 export type ReserveTime = { day: string; time: string };
 
@@ -53,7 +51,7 @@ function weekly(table: PlaceDetail["hours_table"]): Map<string, Array<[number, n
   let found = false;
   for (const row of table ?? []) {
     const key = String(row?.day ?? "").toLowerCase();
-    if (!DAY_KEYS.includes(key)) continue;
+    if (!(WEEK_KEYS as readonly string[]).includes(key)) continue;
     const shifts: Array<[number, number]> = [];
     // A recognised day marked Closed is known: a week with no open shifts
     // returns no times, never the no-hours dinner defaults (MESITA-6167).
@@ -78,8 +76,8 @@ function weekly(table: PlaceDetail["hours_table"]): Map<string, Array<[number, n
   // A shift ending at midnight (23:59 or 24:00) runs on into the next day's
   // shift that starts at 00:00: one stretch, not two.
   for (let i = 0; i < 7; i++) {
-    const shifts = out.get(DAY_KEYS[i]);
-    const next = out.get(DAY_KEYS[(i + 1) % 7]);
+    const shifts = out.get(WEEK_KEYS[i]);
+    const next = out.get(WEEK_KEYS[(i + 1) % 7]);
     if (!shifts || !next) continue;
     const from = next.find(([o]) => o === 0);
     if (!from) continue;
@@ -103,7 +101,7 @@ export function reserveTimes(place: Pick<PlaceDetail, "hours_table" | "timezone"
     const seat = (shifts: Array<[number, number]> | undefined, at: number) =>
       (shifts ?? []).some(([o, c]) => at >= o && at <= c - LAST_TABLE_MINUTES);
     // That day's shifts, or the day before's running past midnight.
-    return seat(hours.get(DAY_KEYS[(today + d) % 7]), mm) || seat(hours.get(DAY_KEYS[(today + d + 6) % 7]), mm + 1440);
+    return seat(hours.get(WEEK_KEYS[(today + d) % 7]), mm) || seat(hours.get(WEEK_KEYS[(today + d + 6) % 7]), mm + 1440);
   };
   const out: ReserveTime[] = [];
   const first = Math.ceil((nowMin + LEAD_MINUTES) / STEP_MINUTES) * STEP_MINUTES;
@@ -119,7 +117,7 @@ export function reserveTimes(place: Pick<PlaceDetail, "hours_table" | "timezone"
     if (mm < EARLIEST_MINUTE || !open(d, mm)) continue;
     if (out.length === 0 && m > end) end = m + WINDOW_MINUTES;
     out.push({
-      day: d === 0 ? "Today" : d === 1 ? "Tomorrow" : WEEKDAY[(today + d) % 7],
+      day: d === 0 ? "Today" : d === 1 ? "Tomorrow" : WEEKDAY_SHORT[(today + d) % 7],
       time: `${String(Math.floor(mm / 60)).padStart(2, "0")}:${String(mm % 60).padStart(2, "0")}`,
     });
   }

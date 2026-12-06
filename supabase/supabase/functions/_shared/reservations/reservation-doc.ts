@@ -1178,11 +1178,17 @@ async function ticketsAmong(
   where: (q: any) => any,
 ): Promise<SweepRow[]> {
   if (ids.length === 0) return [];
-  const { data, error } = await where(
-    admin.from("reservations").select(select).in("id", [...new Set(ids)]),
-  );
-  if (error) throw new Error(`reservations read failed: ${error.message}`);
-  return (data ?? []) as SweepRow[];
+  const unique = [...new Set(ids)];
+  const out: SweepRow[] = [];
+  // One `.in()` per 100 ids keeps the URL short, as withLegs does.
+  for (let i = 0; i < unique.length; i += 100) {
+    const { data, error } = await where(
+      admin.from("reservations").select(select).in("id", unique.slice(i, i + 100)),
+    );
+    if (error) throw new Error(`reservations read failed: ${error.message}`);
+    out.push(...((data ?? []) as SweepRow[]));
+  }
+  return out;
 }
 
 /** Ids of the tickets whose `kind` call is in `statuses` (and, when given,
@@ -1193,12 +1199,18 @@ async function callTicketIds(
   statuses: string[],
   conv?: "null" | "not_null",
 ): Promise<string[]> {
-  let q = callsOfKind(admin, kind).in("status", statuses);
-  if (conv === "null") q = q.is("conversation_id", null);
-  if (conv === "not_null") q = q.not("conversation_id", "is", null);
-  const { data, error } = await q;
-  if (error) throw new Error(`reservation_calls read failed: ${error.message}`);
-  return (data ?? []).map((c) => String((c as unknown as CallRow).reservation_id));
+  const ids: string[] = [];
+  // Paged: a bare read stops at the API's row cap and would hide the rest.
+  for (let from = 0;; from += 1000) {
+    let q = callsOfKind(admin, kind).in("status", statuses);
+    if (conv === "null") q = q.is("conversation_id", null);
+    if (conv === "not_null") q = q.not("conversation_id", "is", null);
+    const { data, error } = await q.order("reservation_id", { ascending: true }).range(from, from + 999);
+    if (error) throw new Error(`reservation_calls read failed: ${error.message}`);
+    ids.push(...(data ?? []).map((c) => String((c as unknown as CallRow).reservation_id)));
+    if ((data ?? []).length < 1000) break;
+  }
+  return ids;
 }
 
 /** Cron 0b: confirmed tables whose change nobody answered and that owe no
@@ -1244,11 +1256,19 @@ export async function expireStalePending(
 ) {
   const { data, error } = await admin
     .from("reservations")
-    .select("id, consumer_id, reference_code, place_id")
+    .select("id, consumer_id, reference_code, place_id, reserved_at, attempts_state, reported_verdict")
     .eq("status", "pending")
     .lt("reserved_at", expiryFloor);
   if (error) return { data: [] as SweepRow[], error: error.message };
-  return await sweepWrite(admin, (data ?? []) as SweepRow[], patch, [
+  // An open counter-offer waits until its own deadline, which may be a later
+  // day than the requested slot; the sweep's step 0 releases it then
+  // (offerDeadline, MESITA-6194). Past the longest wait it is buried here.
+  const offerFloor = new Date(new Date(expiryFloor).getTime() - 31 * 86_400_000).toISOString();
+  const rows = ((data ?? []) as Array<SweepRow & Record<string, unknown>>).filter((r) =>
+    !(r.attempts_state === "answered" && r.reported_verdict === "counter_offer" &&
+      typeof r.reserved_at === "string" && r.reserved_at >= offerFloor)
+  );
+  return await sweepWrite(admin, rows as SweepRow[], patch, [
     { field: "state", op: "eq", v: "pending" },
     { field: "reserved_at", op: "lt", v: expiryFloor },
   ]);
@@ -1451,9 +1471,12 @@ export async function claimNoticeLeg(
   admin: SupabaseClient,
   reservationId: string,
   patch: Record<string, unknown>,
+  /** More conditions the claim must meet, e.g. no other leg in flight. */
+  extra: FlatGuard[] = [],
 ) {
   return await sweepWrite(admin, [{ id: reservationId }], patch, [
     { field: "notice_state", op: "in", v: ["pending", "scheduled"] },
+    ...extra,
   ]);
 }
 

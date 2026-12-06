@@ -238,7 +238,7 @@ Deno.test("completed but unpaid credits nothing", async () => {
 // ── checkout.session.expired ───────────────────────────────────────────────
 
 Deno.test("expired: a payment's hold is released through wallet_release_payment; a purchase is closed", async () => {
-  const fake = fakeAdmin({ table: accountTable(true) });
+  const fake = fakeAdmin({ table: accountTable(true), rpc: () => ({ data: { ok: true } }) });
   const r = await handleConnectEvent({ admin: fake.client, stripe: noStripe, livemode: false }, event("checkout.session.expired", { id: "cs_6", metadata: { payment_id: PAYMENT } }));
   assertEquals(r.body, { ok: true, payment_id: PAYMENT, outcome: "expired" });
   assertEquals(fake.rpcs, [{ name: "wallet_release_payment", args: { p_payment_id: PAYMENT, p_status: "expired", p_error: null } }]);
@@ -502,6 +502,21 @@ Deno.test("account.updated out of order: the newer event writes the snapshot, an
   const older = await handleConnectEvent(deps, event("account.updated", { id: ACCT, charges_enabled: false }, { created: 1_500 }));
   assertEquals(older.body.ignored, "stale_account_event");
   assertEquals(fake.ops.filter((o) => o.table === "place_payment_accounts" && o.kind === "update").length, 1);
+});
+
+Deno.test("account.updated in the same second as the last one is not dropped: Stripe's account now is applied", async () => {
+  const fake = fakeAdmin({ table: accountTable(true, 2_000) });
+  const calls: string[] = [];
+  const stripe: StripeCall = (m, path) => {
+    calls.push(`${m} ${path}`);
+    return Promise.resolve({ id: ACCT, charges_enabled: false, details_submitted: true, payouts_enabled: false, country: "MX", requirements: { currently_due: ["x"] } });
+  };
+  // The event itself says nothing was submitted: the snapshot read now wins.
+  const r = await handleConnectEvent({ admin: fake.client, stripe, livemode: false }, event("account.updated", { id: ACCT, charges_enabled: false, details_submitted: false }, { created: 2_000 }));
+  assertEquals(r.body.outcome, "account_updated");
+  assertEquals(calls, [`GET accounts/${ACCT}`]);
+  const upd = fake.ops.find((o) => o.table === "place_payment_accounts" && o.kind === "update");
+  assertEquals((upd?.payload as Record<string, unknown>).requirements_due, ["x"]);
 });
 
 Deno.test("an event type outside the handled ones is acknowledged and ignored", async () => {

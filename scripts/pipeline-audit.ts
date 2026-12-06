@@ -105,7 +105,7 @@ export type Io = {
 
 export type Finding = { code: string; detail: string };
 export type Unknown = { endpoint: string; status: number | null; permission: string; message: string };
-export type CheckId = "required-checks" | "merged-prs" | "workflows" | "edge-functions" | "bot-prs" | "catalog-membership" | "offer-numbers" | "welcome-gift" | "vercel-deploys";
+export type CheckId = "required-checks" | "merged-prs" | "workflows" | "edge-functions" | "bot-prs" | "catalog-membership" | "offer-numbers" | "welcome-gift" | "search-path" | "vercel-deploys";
 export type CheckResult = { check: CheckId; findings: Finding[]; notes: string[]; unknown?: Unknown };
 
 export type Accepted = Record<string, { reason: string; until: string }>;
@@ -130,6 +130,7 @@ export const CHECK_OF: Record<string, CheckId> = {
   "PA-BOT-PR": "bot-prs",
   "PA-MEMBERSHIP-DRIFT": "catalog-membership",
   "PA-OFFER-DRIFT": "offer-numbers",
+  "PA-SEARCH-PATH": "search-path",
   "PA-VERCEL-DRIFT": "vercel-deploys",
 };
 
@@ -653,6 +654,41 @@ async function checkWelcomeGift(io: Io): Promise<Omit<CheckResult, "check">> {
   };
 }
 
+// ── SECURITY DEFINER search_path (MESITA-6202) ─────────────────────────────
+
+/** Every SECURITY DEFINER function of ours (public and internal, not an
+ *  extension's) with the search_path it pins, or null for none. */
+export const SEARCH_PATH_SQL =
+  "select p.oid::regprocedure::text as fn, (select substr(c, 13) from unnest(p.proconfig) c where c like 'search_path=%') as search_path from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.prosecdef and n.nspname in ('public', 'internal') and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e') order by 1";
+
+/** Whether a pinned search_path reads pg_catalog first and pg_temp last, the
+ *  one form a SECURITY DEFINER function may carry: without pg_temp listed
+ *  Postgres searches it first for relations. Schemas between them are kept
+ *  (storage, auth, vault, extensions). Pure. */
+export function searchPathOk(value: string | null): boolean {
+  if (value === null) return false;
+  const parts = value.split(",").map((x) => x.trim().replace(/^"|"$/g, ""));
+  return parts.length >= 2 && parts[0] === "pg_catalog" && parts[parts.length - 1] === "pg_temp";
+}
+
+async function checkSearchPath(io: Io): Promise<Omit<CheckResult, "check">> {
+  const got = await io.sql(SEARCH_PATH_SQL);
+  if (!got.ok) {
+    throw new Blind({ endpoint: `supabase db query --linked "${SEARCH_PATH_SQL}"`, status: got.status, permission: NEEDS.membership, message: got.message });
+  }
+  if (!Array.isArray(got.data)) throw new Error("the search_path query did not return a JSON list");
+  const bad = got.data
+    .map((r) => r as Record<string, unknown>)
+    .filter((r) => !searchPathOk(typeof r.search_path === "string" ? r.search_path : null))
+    .map((r) => String(r.fn));
+  if (bad.length === 0) return { findings: [], notes: [] };
+  const few = `${bad.slice(0, 5).join(", ")}${bad.length > 5 ? ` and ${bad.length - 5} more` : ""}`;
+  return {
+    findings: [{ code: "PA-SEARCH-PATH:form", detail: `${bad.length} SECURITY DEFINER function(s) do not pin search_path = pg_catalog, public, pg_temp (pg_catalog first, pg_temp last): ${few}: write set search_path = pg_catalog, public, pg_temp in the function, or ALTER FUNCTION ... SET search_path` }],
+    notes: [],
+  };
+}
+
 // ── Vercel production deploys (MESITA-5959) ─────────────────────────────────
 
 export const VERCEL_API = "https://api.vercel.com";
@@ -784,6 +820,7 @@ const CHECKS: [CheckId, (io: Io) => Promise<Omit<CheckResult, "check">>][] = [
   ["catalog-membership", checkMembership],
   ["offer-numbers", (io) => checkOfferNumbers(io)],
   ["welcome-gift", checkWelcomeGift],
+  ["search-path", checkSearchPath],
   ["vercel-deploys", checkVercel],
 ];
 

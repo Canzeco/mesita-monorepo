@@ -154,13 +154,13 @@ export async function apiListActivityFeed(
 
 export async function apiSavedActivity(
   client: SupabaseClient,
-): Promise<{ ids: string[]; places: Place[] }> {
-  const { ids, places } = await invokeEF<{ ids: string[]; places: Place[] }>(
-    client,
-    "consumer-saved-places-list",
-    {},
-  );
-  return { ids, places };
+): Promise<{ ids: string[]; places: Place[]; truncated: boolean }> {
+  const { ids, places, truncated } = await invokeEF<{
+    ids: string[];
+    places: Place[];
+    truncated?: boolean;
+  }>(client, "consumer-saved-places-list", {});
+  return { ids, places, truncated: truncated === true };
 }
 
 /** One event in a member's history: what they did, where, when. */

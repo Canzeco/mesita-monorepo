@@ -66,10 +66,13 @@ export function ImageCarousel({
   onIdxChange?: (idx: number) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [idx, setIdx] = useState(0);
+  const [rawIdx, setIdx] = useState(0);
   const [warm, setWarm] = useState(false);
 
   const items: MediaItem[] = photos.map((src) => ({ src }));
+  // The photo list can shrink under the carousel: the index never points past
+  // its last photo.
+  const idx = Math.max(0, Math.min(rawIdx, items.length - 1));
 
   const goTo = (i: number) => {
     const el = ref.current;
@@ -140,6 +143,7 @@ export function ImageCarousel({
       <div
         ref={ref}
         tabIndex={interactiveDots && items.length > 1 ? 0 : undefined}
+        role={interactiveDots && items.length > 1 ? "group" : undefined}
         aria-label={
           interactiveDots && items.length > 1
             ? `${alt}, photo ${idx + 1} of ${items.length}`
@@ -147,7 +151,8 @@ export function ImageCarousel({
         }
         onScroll={(e) => {
           const el = e.currentTarget;
-          const i = Math.round(el.scrollLeft / el.clientWidth);
+          const i =
+            el.clientWidth > 0 ? Math.round(el.scrollLeft / el.clientWidth) : 0;
           if (i !== idx) {
             setIdx(i);
             onIdxChange?.(i);

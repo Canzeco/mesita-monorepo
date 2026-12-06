@@ -136,7 +136,9 @@ export async function listGuestReservations(
     // A ticket booked in test mode (is_test, MESITA-5921) is the guest's own
     // and is listed like any other.
     .eq("consumer_id", consumerId)
-    .order("reserved_at", { ascending: scope === "past" ? false : true })
+    // "upcoming" reads soonest first; "past" and "all" read newest first, so
+    // the limit cuts the oldest tickets and never the guest's newest bookings.
+    .order("reserved_at", { ascending: scope === "upcoming" })
     .limit(limit);
   if (id) q = q.eq("id", id);
 

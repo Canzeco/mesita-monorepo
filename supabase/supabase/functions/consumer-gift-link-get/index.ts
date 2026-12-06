@@ -14,7 +14,7 @@
 //   400 · 401 sign_in · 404 gone (not the caller's, not open, other mode) · 500
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { isGiftToken } from "../_shared/wallet/gift.ts";
@@ -37,7 +37,7 @@ serveJson("consumer-gift-link-get", async (req) => {
     .eq("id", giftId)
     .eq("sender_id", user.id)
     .maybeSingle();
-  if (error) return json({ ok: false, error: `gift: ${error.message}` }, 500);
+  if (error) return failWithRequestId("consumer-gift-link-get", "Couldn't open your gift. Try again.", error.message);
   const gift = data as {
     id: string; place_id: string; amount_cents: number; currency: string;
     status: string; livemode: boolean; token_sealed: string | null;

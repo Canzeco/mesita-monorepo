@@ -14,7 +14,7 @@ describe("limitReopenLine", () => {
   it("names the time when a slot frees later today", () => {
     const line = limitReopenLine(new Date(local(0, 16, 5)).toISOString(), NOW, "en");
     expect(line.key).toBe("dailyLimitToday");
-    expect(line.values).toEqual({ time: new Date(local(0, 16, 5)).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" }) });
+    expect(line.values).toEqual({ time: "16:05" });
   });
 
   it("says tomorrow and the time when it frees tomorrow", () => {

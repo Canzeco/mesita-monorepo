@@ -116,6 +116,8 @@ function world() {
     offers: [{ returning_bps: 500, welcome_bonus_bps: 5000, small_bonus_bps: 1000, medium_bonus_bps: 1500, big_bonus_bps: 5000, base_mxn: 100, welcome_price_mult: 1, small_price_mult: 1, medium_price_mult: 10, big_price_mult: 100 }] as Record<string, number>[],
     // Every gift a Welcome buyer's own (sender_id, place_id, livemode) sent (MESITA-5139); empty by default.
     welcomeGifts: [] as WelcomeGiftRow[],
+    // Every SECURITY DEFINER function and its pinned search_path (MESITA-6202).
+    definers: [{ fn: "public.a(uuid)", search_path: "pg_catalog, public, pg_temp" }, { fn: "internal.b()", search_path: "pg_catalog, vault, public, pg_temp" }] as Record<string, string | null>[],
     vercel: vercelWorld(),
     failVercel: null as Got | null,
   };
@@ -255,7 +257,9 @@ function ioFor(w: World): Io & { calls: string[] } {
   const functions = () => Promise.resolve(w.failFunctions ?? ok(w.cloud));
   const sql = (query: string) =>
     Promise.resolve(
-      query.includes("wallet_purchases")
+      query.includes("prosecdef")
+        ? ok(w.definers)
+        : query.includes("wallet_purchases")
         ? ok(w.welcomeGifts)
         : query.includes("cashback_defaults")
         ? ok(w.offers)
@@ -283,6 +287,7 @@ Deno.test("a clean pipeline passes, and every check ran", async () => {
     ["catalog-membership", true],
     ["offer-numbers", true],
     ["welcome-gift", true],
+    ["search-path", true],
     ["vercel-deploys", true],
   ]);
   assertStringIncludes(render(r, NOW), "**PASS**");
@@ -335,6 +340,10 @@ const CASES: [string, (w: World) => void, string][] = [
   // MESITA-5134: an Admin save of the package that the landing did not follow.
   ["a live package the landing does not print", (w) => (w.offers[0].big_bonus_bps = 3000), "PA-OFFER-DRIFT:landing"],
   ["no cashback_defaults row in the cloud", (w) => (w.offers = []), "PA-OFFER-DRIFT:missing"],
+  // MESITA-6202: a SECURITY DEFINER function with pg_temp implicitly first, or none pinned.
+  ["a function pinning search_path = public", (w) => w.definers.push({ fn: "public.c()", search_path: "public" }), "PA-SEARCH-PATH:form"],
+  ["a function pinning no search_path", (w) => w.definers.push({ fn: "public.d()", search_path: null }), "PA-SEARCH-PATH:form"],
+  ["a function with pg_catalog not first", (w) => w.definers.push({ fn: "public.e()", search_path: "public, pg_catalog, pg_temp" }), "PA-SEARCH-PATH:form"],
   // MESITA-5959: a merge that touched the app and whose production build failed.
   ["an app commit whose production build failed", (w) => (w.vercel["mesita-web-admin"].deploys[1].state = "ERROR"), "PA-VERCEL-DRIFT:mesita-web-admin"],
   ["an app commit Vercel never built", (w) => w.vercel["mesita-web-landing"].deploys.splice(1, 1), "PA-VERCEL-DRIFT:mesita-web-landing"],

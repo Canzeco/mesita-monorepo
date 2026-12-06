@@ -2,10 +2,10 @@ import { OFFER_NUMBERS } from "@/lib/offer-numbers";
 import { numberWord } from "@/lib/number-word";
 
 // 🦚 Main § 7, Voucher Offers (MESITA-5126): what the app sells. ONE PACKAGE
-// FOR EVERY PLACE (MESITA-5134): the same four vouchers everywhere, read from
+// FOR EVERY PLACE (MESITA-5134): the same three vouchers everywhere, read from
 // OFFER_NUMBERS (the twin of the
 // `cashback_defaults` row). No credit back on bills: cashback is off in the
-// MVP (MESITA-5145). Welcome is a guest's first Small at each place.
+// MVP (MESITA-5145). No Welcome voucher in the MVP (MESITA-6212).
 // Every reward is credit: there are no discounts. No Post
 // reward is named while Post is not built. Guest words: credit and bonus.
 const pct = (bps: number) => `${bps / 100}%`;
@@ -16,13 +16,6 @@ const credit = (pesos: number, bps: number) =>
 const N = OFFER_NUMBERS;
 const price = (mult: number) => N.baseMxn * mult;
 const VOUCHERS = [
-  {
-    name: "Welcome",
-    note: "Your first Small at each place, once",
-    pay: mx(price(N.welcomeMult)),
-    gets: mx(credit(price(N.welcomeMult), N.welcomeBonusBps)),
-    bonus: `+${pct(N.welcomeBonusBps)}`,
-  },
   {
     name: "Small",
     pay: mx(price(N.smallMult)),
@@ -89,15 +82,10 @@ function Offers() {
               </tr>
             </thead>
             <tbody className="divide-border divide-y">
-              {VOUCHERS.map(({ name, note, pay, gets, bonus }) => (
+              {VOUCHERS.map(({ name, pay, gets, bonus }) => (
                 <tr key={name} className="align-top">
                   <th scope="row" className={`${TH} font-semibold`}>
                     {name}
-                    {note && (
-                      <span className="text-muted-foreground mt-1 block text-sm font-normal">
-                        {note}
-                      </span>
-                    )}
                   </th>
                   <td className={`${TH} tabular-nums`}>{pay}</td>
                   <td className={`${TH} hidden tabular-nums md:table-cell`}>

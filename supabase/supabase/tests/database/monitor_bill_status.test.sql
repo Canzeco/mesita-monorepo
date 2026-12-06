@@ -52,7 +52,7 @@ declare
   v_paying boolean := p_status in ('accepted', 'paid');
 begin
   insert into auth.users (id, email) values (v_consumer, v_consumer::text || '@example.com');
-  insert into public.consumers (id, full_name) values (v_consumer, 'Guest ' || left(v_consumer::text, 8));
+  insert into public.consumers (id, first_name) values (v_consumer, 'Guest ' || left(v_consumer::text, 8));
   insert into public.pay_bills (id, consumer_id, place_id, livemode, currency, status, version, bill_cents, tip_cents, quote,
                                 staff_key_hash, deadline_at, expires_at, tender, credit_cents, cash_cents, card_cents,
                                 held_at, charging_at, paid_at, ended_by, left_by, not_mine, ending_at, cancel_reason)
@@ -301,7 +301,7 @@ declare
   v_bill uuid := gen_random_uuid();
 begin
   insert into auth.users (id, email) values (v_consumer, v_consumer::text || '@example.com');
-  insert into public.consumers (id, full_name) values (v_consumer, 'Guest ' || left(v_consumer::text, 8));
+  insert into public.consumers (id, first_name) values (v_consumer, 'Guest ' || left(v_consumer::text, 8));
   insert into public.pay_bills (id, consumer_id, place_id, livemode, currency, status, version, bill_cents, tip_cents, quote,
                                 staff_key_hash, deadline_at, expires_at, tender, credit_cents, cash_cents, card_cents,
                                 held_at, charging_at, paid_at, ended_by, waiter_code_id, cancel_reason, cancel_note)

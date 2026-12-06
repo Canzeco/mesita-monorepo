@@ -25,13 +25,6 @@ export type VoucherCatalogLine = {
   bonus_after_sec?: number;
 };
 
-/** WELCOME'S THREE ACCOUNT REQUIREMENTS (MESITA-5746, Genesis C1), in the
- *  order a screen names them: a verified phone, an Instagram handle, a
- *  profile photo. The server's words (`welcome_missing`); the screen only
- *  names them (MESITA-5785). */
-export const WELCOME_REQUIREMENTS = ["phone", "instagram", "photo"] as const;
-export type WelcomeRequirement = (typeof WELCOME_REQUIREMENTS)[number];
-
 /** The guest's credit at this place (consumer-vouchers-list). */
 export type PlaceBalance = {
   available_cents: number;
@@ -78,11 +71,6 @@ export type PlaceMoney = {
   place_credit?: { available_cents: number; limit_cents: number } | null;
   /** Every other voucher and why. */
   unavailable: Partial<Record<VoucherKey, VoucherReason>>;
-  /** MESITA-5746: which of Welcome's requirements this signed-in guest
-   *  lacks, while the Welcome rules are on; Welcome then reads
-   *  `requirements_missing`. Absent signed out, with the rules off, and on
-   *  older reads. */
-  welcome_missing?: WelcomeRequirement[];
   catalog: Partial<Record<VoucherKey, VoucherCatalogLine>>;
   /** The signed-in guest's credit here; null when signed out or unknown. */
   balance: PlaceBalance | null;

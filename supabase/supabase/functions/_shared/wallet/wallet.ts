@@ -15,7 +15,7 @@ import { runInBackground } from "../core/background.ts";
 import { sendCreditArrivedPush } from "./credit-push.ts";
 import { readCheckoutSession } from "./checkout-session.ts";
 import { VOUCHER_CATALOG } from "./money.ts";
-import { purchaseStore, settlePurchaseByPaymentIntent } from "./purchase-pi.ts";
+import { purchaseStore, recheckLimitAfterCredit, settlePurchaseByPaymentIntent } from "./purchase-pi.ts";
 import { expireOpenPurchase } from "./purchases.ts";
 import type { MoneyVoucherKey } from "./money-state.ts";
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
@@ -174,6 +174,7 @@ export async function settlePurchase(
   await tellPlace(admin, "voucher", purchase.id);
   // MESITA-5757: the guest's phone hears that the credit arrived.
   runInBackground(sendCreditArrivedPush(admin, res));
+  await recheckLimitAfterCredit(admin, purchase.id);
   return "credited";
 }
 
@@ -255,8 +256,12 @@ export function balancesOf(
   nowMs: number = Date.now(),
   spendable: Map<string, number> = new Map(),
   refunded: Map<string, number> = new Map(),
+  totals: Map<string, { available_cents: number; pending_cents: number }> = new Map(),
 ): Balance[] {
   const byKey = new Map<string, Balance>();
+  // MESITA-6199: the totals come from SQL (wallet_balances, every ledger row),
+  // never from the capped entries read, which only fills each entries list.
+  const fromSql = (key: string) => totals.get(key);
   for (const e of entries) {
     const key = balanceKey(e.place_id, e.currency);
     let b = byKey.get(key);
@@ -274,9 +279,11 @@ export function balancesOf(
       byKey.set(key, b);
     }
     const pending = !!e.available_at && Date.parse(e.available_at) > nowMs;
-    b.balance_cents += e.amount_cents;
-    if (pending) b.pending_cents += e.amount_cents;
-    else b.available_cents += e.amount_cents;
+    if (!fromSql(key)) {
+      b.balance_cents += e.amount_cents;
+      if (pending) b.pending_cents += e.amount_cents;
+      else b.available_cents += e.amount_cents;
+    }
     if (e.created_at > b.last_at) b.last_at = e.created_at;
     const refundedCents = e.purchase_id ? refunded.get(e.purchase_id) : undefined;
     b.entries.push({
@@ -292,6 +299,14 @@ export function balancesOf(
       reason: e.reason ?? null,
       ...(refundedCents === undefined ? {} : { refunded_cents: refundedCents }),
     });
+  }
+  for (const [key, t] of totals) {
+    const b = byKey.get(key);
+    if (b) {
+      b.available_cents = t.available_cents;
+      b.pending_cents = t.pending_cents;
+      b.balance_cents = t.available_cents + t.pending_cents;
+    }
   }
   const out = [...byKey.values()];
   for (const b of out) b.entries.sort((x, y) => (x.at < y.at ? 1 : x.at > y.at ? -1 : 0));

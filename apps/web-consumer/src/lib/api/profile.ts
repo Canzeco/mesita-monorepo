@@ -55,6 +55,9 @@ export type ConsumerProfile = {
   // Consumer avatar public URL (consumer-avatars bucket). Optional — missing
   // falls back to DefaultAvatar on Me / Profile (MESITA-880/953).
   avatar_url?: string | null;
+  // MESITA-6174: the member's random folder in consumer-avatars; uploads go
+  // under it, so a shared photo URL never carries the user id.
+  avatar_key?: string | null;
   // MESITA-2553: the Plan (free or pro). Set by an operator only; absent or
   // unknown reads as the plain value (lib/guest-standing).
   plan?: string;

@@ -17,7 +17,7 @@ import { withoutFoundFlags } from "../places/profile-patch-found.ts";
 import { galleryFromPatch, patchWithoutGallery } from "./photos.ts";
 import { closedListingPatch, contentStateAfterStop, enrichmentStop } from "./stop.ts";
 import { enrichStepOutcomes } from "./steps.ts";
-import { readRunCost, recordRunCost } from "./run-cost.ts";
+import { readRunCost, recordRunCost, succeededRunRecorded } from "./run-cost.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { embedStoredPresentation } from "../places/place-embeddings.ts";
 
@@ -31,13 +31,16 @@ export async function writeEnrichment(
   if (stop.kind === "invalid") return json({ ok: false, error: stop.error }, 400);
   if (stop.kind === "stop") {
     // A failed run still paid; a closed listing stopped before the paid steps.
-    await recordRunCost(
-      admin,
-      stop.placeId,
-      runCost,
-      stop.closed ? "abandoned" : "failed",
-      stop.closed ? "Google reports the place permanently closed" : "The Render task failed",
-    );
+    // A run whose commit landed (the response was lost) is already recorded.
+    if (!await succeededRunRecorded(admin, stop.placeId, runCost)) {
+      await recordRunCost(
+        admin,
+        stop.placeId,
+        runCost,
+        stop.closed ? "abandoned" : "failed",
+        stop.closed ? "Google reports the place permanently closed" : "The Render task failed",
+      );
+    }
     if (stop.closed) {
       // Recorded first, so the fact stays queryable whatever the clear does.
       const recorded = await writePlace(admin, {
@@ -141,8 +144,9 @@ export async function writeEnrichment(
   if (gallery.length === 0) {
     patch = patchWithoutGallery(patch);
   } else if (!commit.mirrorPhotos) {
-    patch = { ...patchWithoutGallery(patch), photos: gallery };
-    stored = gallery.map((url) => ({ sourceUrl: url, publicUrl: url }));
+    // Instagram and Google CDN links expire: with mirroring off no gallery is
+    // written, so a dead link never becomes the place's photos.
+    patch = patchWithoutGallery(patch);
   } else {
     const durable = await mirrorPlacePhotos(admin, env.url, gallery);
     if (durable.length > 0) {
@@ -163,12 +167,14 @@ export async function writeEnrichment(
   });
   if (!written.ok) return json({ ok: false, error: written.error }, 500);
   if (Object.keys(split.found).length > 0) {
+    // The profile is already live: a failed flags write is logged, never a
+    // 500 that tells Render the commit failed. The next Sync sets them again.
     const flags = await writePlace(admin, {
       mode: "update",
       id: commit.placeId,
       patch: split.found,
     });
-    if (!flags.ok) return json({ ok: false, error: flags.error }, 500);
+    if (!flags.ok) console.error(`[enrich] ${commit.placeId}: found flags not stored: ${flags.error}`);
   }
   await saveGalleryAnalyses(
     admin,
@@ -198,7 +204,10 @@ export async function writeEnrichment(
   // After the profile, so the door sees this run's google_name. It writes
   // only over a name the machine owns; an operator's name stays.
   if (filled.mesitaName && !owned.includes("name")) {
-    await applyInferredPlaceName(admin, commit.placeId, filled.mesitaName);
+    const named = await applyInferredPlaceName(admin, commit.placeId, filled.mesitaName);
+    if (!["written", "unchanged", "operator"].includes(named.reason)) {
+      console.error(JSON.stringify({ fn: "enrich-write", step: "name_door", placeId: commit.placeId, reason: named.reason, error: named.error ?? null }));
+    }
   }
   // Last, so the vector reads the profile as it is stored (MESITA-6149).
   const embedded = await embedStoredPresentation(

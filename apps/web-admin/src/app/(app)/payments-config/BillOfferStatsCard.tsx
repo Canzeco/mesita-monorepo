@@ -42,6 +42,9 @@ function BillOfferBody({ s }: { s: BillOfferStats }) {
   const span = days(s.window_days);
   return (
     <div className="mt-4 flex flex-col gap-3 text-sm" data-admin-bill-offer>
+      {s.capped ? (
+        <Notice tone="warning">The read hit its ceiling: these counts are a floor, not exact.</Notice>
+      ) : null}
       {/* The three counts as stat blocks: three across even at 375 px. */}
       <div className="grid grid-cols-3 gap-3" data-bill-offer-counts>
         <Stat label="Shown" value={s.shown} hint={s.shown === 1 ? "bill" : "bills"} />

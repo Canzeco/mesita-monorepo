@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect } from "react";
 import { createPortal } from "react-dom";
 
 import { usePlaceProfileT, type PlaceProfileCatalogKey } from "../../i18n";
 import { cn } from "../../lib/cn";
+import { useModal } from "./use-modal";
 
 /** Which Off tile of the pinned row was tapped (MESITA-3583; Reserve ·
  *  Offers since MESITA-4151). */
@@ -33,11 +33,7 @@ export function OffTileSheet({
   onClose: () => void;
 }) {
   const t = usePlaceProfileT();
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  const dialog = useModal<HTMLSpanElement>(onClose);
   if (typeof document === "undefined") return null;
   const host = document.getElementById("mesita-app-card");
   const { title } = OFF_TILE_TEXT[tile];
@@ -49,6 +45,7 @@ export function OffTileSheet({
       data-off-sheet={tile}
     >
       <span
+        ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-label={`${title}: ${text}`}
@@ -61,7 +58,6 @@ export function OffTileSheet({
           <button
             type="button"
             onClick={onClose}
-            autoFocus
             className="bg-foreground text-paper h-11 flex-1 rounded-xl text-sm font-semibold hover:opacity-90"
           >
             Close

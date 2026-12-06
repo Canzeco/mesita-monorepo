@@ -37,6 +37,9 @@ const CHECK_NAMES: Record<string, string> = {
   partner_commission_held: "A commission waits for a partner who left the program",
   // MESITA-5952: Stripe keeps rejecting the reversal; the sweep retries it.
   partner_take_back_stuck: "A partner's commission take-back hasn't settled for over a day",
+  // MESITA-6205: credit on a purchase never paid; a cron call that failed.
+  credit_on_unpaid_purchase: "A purchase that was never paid has credit on the ledger",
+  cron_http_failed: "A scheduled job's call to its function failed",
   // MESITA-5839: written by the refund paths, not the nightly run.
   fee_currency_mismatch: "Mesita's fee at Stripe is in another currency than its purchase",
   fee_returned_failed: "Couldn't read from Stripe how much of Mesita's fee a refund returned",
@@ -208,6 +211,7 @@ export function MoneyIssuesCard({ initial, loadError }: { initial: MoneyIssues |
         {loadError ? <Notice>{`Couldn't load money issues: ${loadError}`}</Notice> : null}
         {done ? <Notice tone="success">{done}</Notice> : null}
         {stale ? <Notice tone="warning">{stale}</Notice> : null}
+        {data?.capped ? <Notice tone="warning">More open money issues exist than are listed here: fix these and reload to see the rest.</Notice> : null}
 
         <Part icon={<WarningIcon aria-hidden />} title="Nightly money check" subtitle="Runs every night at 3:00 Monterrey time. A finding stays here until a later check no longer sees it, or you mark it resolved.">
           {failedChecks.map((c) => (

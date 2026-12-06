@@ -31,8 +31,8 @@
 // waits on the line for a person; a menu that never hands over is `machine`.
 //
 // decision: a1 never gives the guest's phone to the place — Mesita relays,
-// same rule as a4 (MESITA-3615). The place calls back the line a1 dialed
-// from, which a4 answers.
+// same rule as a3's place lane (MESITA-3615). The place calls back the line
+// a1 dialed from, which a3 answers.
 
 import { CLOSING, NATURAL } from "./closing.ts";
 import { AGENT_NAME, AGENT_SELF } from "./settings.ts";

@@ -1,7 +1,7 @@
 // consumer-plan-get's work past the door and the body read (MESITA-5448):
 // Me › Plan's answer, synced from Stripe first when a Pro is on file.
 
-import { json } from "../core/http.ts";
+import { failWithRequestId, json } from "../core/http.ts";
 import type { UserRequest } from "../core/request.ts";
 import { boostLivemode, boostStripeKey, StripeError, stripeClient } from "../integrations/stripe/stripe.ts";
 import {
@@ -31,7 +31,7 @@ export async function readPlan(ctx: UserRequest, input: PlanReadInput): Promise<
   const { rawSession, sessionId, light } = input;
 
   const { data, error } = await admin.from("consumers").select(PLAN_COLUMNS).eq("id", user.id).maybeSingle();
-  if (error) return json({ ok: false, error: error.message }, 500);
+  if (error) return failWithRequestId("consumer-plan-get", "Couldn't load your plan. Try again.", error.message);
   let row = (data ?? null) as PlanRow | null;
   if (!row) return json({ ok: false, code: "no_account", error: "Sign in to see your plan." }, 404);
 
@@ -81,7 +81,7 @@ export async function readPlan(ctx: UserRequest, input: PlanReadInput): Promise<
   try {
     used = await reservationsThisMonth(admin, user.id, zoneMonthStart(new Date(now), DEFAULT_ZONE).toISOString());
   } catch (err) {
-    return json({ ok: false, error: String(err) }, 500);
+    return failWithRequestId("consumer-plan-get", "Couldn't load your plan. Try again.", err);
   }
 
   // The testing switch, read as consumer-reservation-create reads it

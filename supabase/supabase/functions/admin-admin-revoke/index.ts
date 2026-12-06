@@ -16,6 +16,9 @@ import { recordAdminOperatorEvent } from "../_shared/places/admin-operator-event
 
 type Body = { email?: unknown };
 
+// Pragmatic email shape check, the same lenient pattern admin-admin-grant uses.
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 serveJson("admin-admin-revoke", async (req) => {
   const ctx = await requireAdminRequest(req);
   if (ctx instanceof Response) return ctx;
@@ -25,8 +28,8 @@ serveJson("admin-admin-revoke", async (req) => {
   if (!bodyRes.ok) return bodyRes.response;
 
   const email = (nonBlank(bodyRes.body.email) ?? "").toLowerCase();
-  if (!email) {
-    return json({ ok: false, error: "An email is required" }, 400);
+  if (!EMAIL_RE.test(email)) {
+    return json({ ok: false, error: "A valid email is required" }, 400);
   }
 
   // Guard: no self-lockout. (The "never empty the allowlist" guard lives in

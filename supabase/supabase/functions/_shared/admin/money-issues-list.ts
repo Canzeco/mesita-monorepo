@@ -67,6 +67,71 @@ async function resolvedIds(admin: SupabaseClient, kind: string, ids: string[]): 
   return out;
 }
 
+/** Rows read per page, and pages at most: the unresolved issues are read
+ *  until LIMIT of them are found, so 200 resolved ones never hide an open one
+ *  (MESITA-6203). Past MAX_PAGES the answer says it is capped. */
+const ISSUE_PAGE = 200;
+const MAX_ISSUE_PAGES = 10;
+
+type IssueRead = { rows: Array<Record<string, unknown> & { id: string; place_id: string }>; capped: boolean };
+
+async function readUnresolved(
+  admin: SupabaseClient,
+  table: "wallet_purchases" | "wallet_payments",
+  fields: string,
+  kind: "purchase" | "payment",
+  livemode: boolean,
+  nowMs: number,
+): Promise<IssueRead> {
+  const rows: IssueRead["rows"] = [];
+  for (let page = 0; page < MAX_ISSUE_PAGES; page++) {
+    const { data, error } = await admin.from(table).select(fields).eq("livemode", livemode).or(issueFilter(nowMs))
+      .order("created_at", { ascending: false }).order("id", { ascending: false })
+      .range(page * ISSUE_PAGE, (page + 1) * ISSUE_PAGE - 1);
+    if (error) throw new Error(`${table}: ${error.message}`);
+    const got = (data ?? []) as unknown as IssueRead["rows"];
+    const done = await resolvedIds(admin, kind, got.map((r) => r.id));
+    for (const r of got) if (!done.has(r.id)) rows.push(r);
+    // Enough open ones: more may follow, so say so.
+    if (rows.length >= LIMIT) return { rows: rows.slice(0, LIMIT), capped: rows.length > LIMIT || got.length === ISSUE_PAGE };
+    if (got.length < ISSUE_PAGE) return { rows, capped: false };
+  }
+  return { rows, capped: true };
+}
+
+/** Each check's latest run and latest ok run, read per check_key: a global
+ *  newest-N window lets a busy check push another's last ok run out of it
+ *  (MESITA-6203). The keys are the checks seen in a recent window or holding a
+ *  finding. */
+async function readChecks(admin: SupabaseClient, findingKeys: string[]) {
+  const recent = await admin.from("wallet_reconcile_runs").select("check_key").order("ran_at", { ascending: false }).limit(100);
+  if (recent.error) throw new Error(`runs: ${recent.error.message}`);
+  const keys = [...new Set([...((recent.data ?? []) as { check_key: string }[]).map((r) => r.check_key), ...findingKeys])];
+  const cols = "check_key, ran_at, ok, found, error";
+  const per = await Promise.all(keys.map(async (key) => {
+    const [last, ok] = await Promise.all([
+      admin.from("wallet_reconcile_runs").select(cols).eq("check_key", key).order("ran_at", { ascending: false }).limit(1),
+      admin.from("wallet_reconcile_runs").select("ran_at").eq("check_key", key).eq("ok", true).order("ran_at", { ascending: false }).limit(1),
+    ]);
+    if (last.error) throw new Error(`runs: ${last.error.message}`);
+    if (ok.error) throw new Error(`runs: ${ok.error.message}`);
+    return {
+      latest: ((last.data ?? []) as CheckRun[])[0] ?? null,
+      lastOk: ((ok.data ?? []) as { ran_at: string }[])[0]?.ran_at ?? null,
+      key,
+    };
+  }));
+  const latest: CheckRun[] = [];
+  const lastOk = new Map<string, string>();
+  for (const r of per) {
+    if (r.latest) latest.push(r.latest);
+    if (r.lastOk) lastOk.set(r.key, r.lastOk);
+  }
+  return { latest, lastOk };
+}
+
+type CheckRun = { check_key: string; ran_at: string; ok: boolean; found: number; error: string | null };
+
 /** A finding's amounts are minor units with no currency of their own
  *  (purchase_credit_sum, refund_over_charge): the card reads them in the
  *  currency of the purchase or payment the finding is about (MESITA-5706). */
@@ -85,29 +150,21 @@ export async function listMoneyIssues(admin: SupabaseClient): Promise<Response> 
   const livemode = paymentsLivemode();
   const nowMs = Date.now();
   try {
-    const [pRes, wRes, fRes, rRes] = await Promise.all([
-      admin.from("wallet_purchases").select(PURCHASE_FIELDS).eq("livemode", livemode).or(issueFilter(nowMs))
-        .order("created_at", { ascending: false }).limit(LIMIT),
-      admin.from("wallet_payments").select(PAYMENT_FIELDS).eq("livemode", livemode).or(issueFilter(nowMs))
-        .order("created_at", { ascending: false }).limit(LIMIT),
+    const [pRead, wRead, fRes] = await Promise.all([
+      readUnresolved(admin, "wallet_purchases", PURCHASE_FIELDS, "purchase", livemode, nowMs),
+      readUnresolved(admin, "wallet_payments", PAYMENT_FIELDS, "payment", livemode, nowMs),
       admin.from("wallet_reconcile_findings").select("id, check_key, subject_kind, subject_id, detail, first_seen_at, last_seen_at")
         .or(findingModeFilter(livemode)).order("last_seen_at", { ascending: false }).limit(FINDINGS_READ_LIMIT),
-      admin.from("wallet_reconcile_runs").select("check_key, ran_at, ok, found, error")
-        .order("ran_at", { ascending: false }).limit(100),
     ]);
-    for (const [label, r] of [["purchases", pRes], ["payments", wRes], ["findings", fRes], ["runs", rRes]] as const) {
-      if (r.error) throw new Error(`${label}: ${r.error.message}`);
-    }
-    type Row = Record<string, unknown> & { id: string; place_id: string };
-    const purchases = (pRes.data ?? []) as Row[];
-    const payments = (wRes.data ?? []) as Row[];
+    if (fRes.error) throw new Error(`findings: ${fRes.error.message}`);
+    const purchases = pRead.rows;
+    const payments = wRead.rows;
+    type Row = (typeof purchases)[number];
     const findings = (fRes.data ?? []) as unknown as { id: string; check_key: string; subject_kind: string; subject_id: string; last_seen_at: string }[];
-    const runs = (rRes.data ?? []) as { check_key: string; ran_at: string; ok: boolean; found: number; error: string | null }[];
+    const { latest: checks, lastOk } = await readChecks(admin, [...new Set(findings.map((f) => f.check_key))]);
 
     const subjects = (kind: string) => findings.filter((f) => f.subject_kind === kind).map((f) => f.subject_id);
-    const [doneP, doneW, doneF, placeNames, purchaseCur, paymentCur] = await Promise.all([
-      resolvedIds(admin, "purchase", purchases.map((r) => r.id)),
-      resolvedIds(admin, "payment", payments.map((r) => r.id)),
+    const [doneF, placeNames, purchaseCur, paymentCur] = await Promise.all([
       resolvedIds(admin, "finding", findings.map((r) => r.id)),
       names(admin, [...purchases, ...payments].map((r) => r.place_id)),
       subjectCurrencies(admin, "wallet_purchases", subjects("purchase")),
@@ -116,25 +173,21 @@ export async function listMoneyIssues(admin: SupabaseClient): Promise<Response> 
     const currencyOf = (f: (typeof findings)[number]) =>
       (f.subject_kind === "purchase" ? purchaseCur : f.subject_kind === "payment" ? paymentCur : null)?.get(f.subject_id) ?? null;
 
-    const latest = new Map<string, (typeof runs)[number]>();
-    const lastOk = new Map<string, string>();
-    for (const r of runs) {
-      if (!latest.has(r.check_key)) latest.set(r.check_key, r);
-      if (r.ok && !lastOk.has(r.check_key)) lastOk.set(r.check_key, r.ran_at);
-    }
-
     const place = (r: Row) => ({ ...r, place_name: placeNames.get(r.place_id) ?? r.place_id });
     return json({
       ok: true,
       livemode,
-      purchases: purchases.filter((r) => !doneP.has(r.id)).map(place),
-      payments: payments.filter((r) => !doneW.has(r.id)).map(place),
+      purchases: purchases.map(place),
+      payments: payments.map(place),
       findings: findings
         .map((f) => ({ ...f, currency: currencyOf(f), state: findingState(f, lastOk.get(f.check_key) ?? null, doneF.has(f.id), nowMs) }))
         .filter((f) => f.state === "open" || f.state === "cleared")
         .sort((a, b) => (a.state === b.state ? 0 : a.state === "open" ? -1 : 1))
         .slice(0, LIMIT),
-      checks: [...latest.values()],
+      checks,
+      // The purchases, payments or findings read hit a ceiling: more open
+      // ones may exist than are listed.
+      capped: pRead.capped || wRead.capped || findings.length >= FINDINGS_READ_LIMIT,
     });
   } catch (e) {
     console.error("[admin-money-issues-list]", errorMessage(e));

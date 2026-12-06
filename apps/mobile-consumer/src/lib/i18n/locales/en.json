@@ -62,6 +62,7 @@
     "giftRefusal": {
       "claimed": "Someone already took this credit.",
       "gone": "That link isn't here.",
+      "place_gone": "That place isn't here.",
       "taken_back": "Your friend took this credit back.",
       "own_gift": "This is your own link. Send it to a friend.",
       "too_many_tries": "Too many wrong links. Try again in an hour.",
@@ -123,7 +124,6 @@
       "in_progress": "Your purchase is already on its way.",
       "needs_card_payments": "This voucher arrives with card payments.",
       "needs_instagram": "This voucher needs your Instagram. Add it in Me › Instagram.",
-      "needs_visit": "One per visit. Once a bill here is paid by card, you can buy another.",
       "no_account": "This place isn't taking payments yet.",
       "not_available": "This place doesn't sell that voucher.",
       "not_yet": "This voucher isn't on sale yet.",
@@ -133,7 +133,6 @@
       "price_changed": "Prices here changed. Check the new amounts.",
       "stripe_unreachable": "We couldn't reach the bank. Try again.",
       "voucher_retired": "This voucher isn't sold any more.",
-      "welcome_first": "Your first one here is Welcome: +50%.",
       "welcome_used": "You already had your Welcome voucher here."
     },
     "buy": {
@@ -170,8 +169,7 @@
       "placeCap": "This place's credit limit is reached.",
       "priceChanged": "The price changed.",
       "priceChangedTo": "The price changed: {{price}}.",
-      "stays": "{{left}} + {{bonus}} bonus stays at {{place}} for your next visit",
-      "welcomeFirst": "Buy Welcome first."
+      "stays": "{{left}} + {{bonus}} bonus stays at {{place}} for your next visit"
     },
     "claim": {
       "openFailed": "Couldn't open this link",
@@ -647,7 +645,6 @@
       "refusal": {
         "sign_in": "Sign in to save a card.",
         "too_many": "You can save up to {{max}} cards. Remove one to add another.",
-        "in_use": "This card pays your Mesita One plan. Change it there first.",
         "not_found": "That card is already gone.",
         "setup_failed": "Couldn't open the card form. Try again.",
         "payments_unavailable": "Cards aren't available right now.",
@@ -659,13 +656,11 @@
       "testMode": "Test mode. No real money is moving.",
       "noCard": "No card saved",
       "savedOn": "Saved on your Mesita account. Stripe keeps the card number; Mesita only sees the last four digits.",
-      "inUseLine": "This card pays your Mesita One plan. To remove it, change the plan's card first.",
       "addAgain": "You can add it again any time.",
       "cardsFailed": "Couldn't load your cards.",
       "defaultFailed": "Couldn't save your default. Try again.",
       "expired": "Expired",
       "expires": "Expires {{date}}",
-      "expiresPremier": "Expires {{date}} · Pays your Mesita One plan",
       "explain": "Your default is picked for you when you pay. Stripe keeps the card number; Mesita only sees the last four digits.",
       "removeFailed": "Couldn't remove the card. Try again.",
       "removeTitle": "Remove {{card}}?",

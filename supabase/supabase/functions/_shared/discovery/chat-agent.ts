@@ -34,7 +34,7 @@ import type { ChatTurn } from "./memo-openai-turn.ts";
 export type ChatIntent = {
   /** A specific place the guest names, as they wrote it. */
   placeName: string | null;
-  /** Guest families they ask for (the twenty catalog slugs). */
+  /** Guest families they ask for (the catalog family slugs). */
   families: string[];
   /** They mean around themselves ("near me", "close by", "por aquí"). */
   nearby: boolean;
@@ -65,7 +65,7 @@ export type ChatPlace = {
 export type ChatPipelines = {
   name: (placeName: string) => Promise<ChatPlace[]>;
   area: (families: string[]) => Promise<ChatPlace[]>;
-  deep: (text: string) => Promise<ChatPlace[]>;
+  deep: (text: string, families: string[]) => Promise<ChatPlace[]>;
   /** True when the guest shared a location (Area has an anchor). */
   hasAnchor: boolean;
 };
@@ -165,7 +165,7 @@ export async function runChatAgent(
   }
   if (!intent) {
     // The intent read failed: Deep on the guest's message, as before.
-    const places = await soft(pipelines.deep(query), "deep");
+    const places = await soft(pipelines.deep(query, []), "deep");
     return { intent: NO_INTENT, invoked: ["deep"], places: mergeUnique(places).slice(0, cap) };
   }
 
@@ -177,7 +177,9 @@ export async function runChatAgent(
     // Deep embeds the guest's whole message, so the kind of place they named
     // shapes the meaning, and the Family gate applies when they asked for
     // one: a café never answers "sushi barato" as a fit.
-    return soft(pipelines.deep(query), "deep").then((list) =>
+    // The pipeline over-fetches and gates by Family itself; the gate here
+    // keeps a pipeline that does not (a test double) from leaking a kind.
+    return soft(pipelines.deep(query, families), "deep").then((list) =>
       families.length === 0 ? list : list.filter((p) => familyGate(p.familyKeys, families) === 1)
     );
   }));

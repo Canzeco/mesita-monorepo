@@ -33,10 +33,14 @@
 // `loyalty_cards` is refused as a key (400 unknown_switch); the SQL guard
 // raises cashback_off: on any attempt to turn it on.
 //
+// MESITA-6212, WELCOME IS GONE FOR THE MVP: `voucher_welcome` On is refused
+// (400 unknown_switch); Off is still taken, so a stale On can be cleared.
+// Its stored value sells nothing either way (moneyState never lists it).
+//
 // MESITA-5727: `guest_check` is no key either (400 unknown_switch): "Is this
 // your guest?" is asked on every checkout (service-bill-get), not per place.
 //
-// Body: { place_id: uuid, key: voucher_welcome|voucher_200|voucher_1000|voucher_5000|stripe_payments|cash_payments|pay_cards, enabled: boolean }
+// Body: { place_id: uuid, key: voucher_welcome (Off only)|voucher_200|voucher_1000|voucher_5000|stripe_payments|cash_payments|pay_cards, enabled: boolean }
 // Response: { ok: true, settings: { ...every setting } }
 //   400 { code: unknown_switch | invalid }
 //   409 { code: needs_contract | needs_stripe | offers_on | cashback_off | pay_off_by_mesita }
@@ -70,6 +74,7 @@ serveJson("business-payment-set", async (req) => {
   if (typeof enabled !== "boolean") {
     return json({ ok: false, code: "invalid", error: "enabled must be true or false" }, 400);
   }
+  if (key === "voucher_welcome" && enabled) return json(UNKNOWN_SWITCH, 400);
 
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;

@@ -1,6 +1,8 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import {
   DEFAULT_ENRICHMENT_CONFIG,
+  loadEnrichmentConfigStrict,
+  readEnrichmentConfig,
   normalizeEnrichmentConfig,
   stageFieldLimits,
 } from "./enrichment-config.ts";
@@ -169,4 +171,28 @@ Deno.test("normalizeEnrichmentConfig: paid adds default on at 1000 cents and 10 
   assertEquals(normalizeEnrichmentConfig({ enrichConsumerCreatePriceCents: 999999 }).enrichConsumerCreatePriceCents, 10000);
   assertEquals(normalizeEnrichmentConfig({ enrichConsumerCreateStartsPerIpHour: 0 }).enrichConsumerCreateStartsPerIpHour, 1);
   assertEquals(normalizeEnrichmentConfig({ enrichConsumerCreateStartsPerIpHour: 500 }).enrichConsumerCreateStartsPerIpHour, 100);
+});
+
+// Money and quota callers charge by this config: a failed read must not
+// quietly answer with code defaults.
+function configClient(result: { data: unknown; error: { message: string } | null }) {
+  const query = { select: () => query, eq: () => query, maybeSingle: () => Promise.resolve(result) };
+  return { from: () => query } as never;
+}
+
+Deno.test("a failed enrichment_config read is an error, and the strict load throws", async () => {
+  const failing = configClient({ data: null, error: { message: "connection reset" } });
+  assertEquals(await readEnrichmentConfig(failing), { ok: false, error: "connection reset" });
+  let threw = false;
+  try {
+    await loadEnrichmentConfigStrict(failing);
+  } catch {
+    threw = true;
+  }
+  assertEquals(threw, true);
+});
+
+Deno.test("a missing enrichment_config row reads as the defaults", async () => {
+  const out = await readEnrichmentConfig(configClient({ data: null, error: null }));
+  assertEquals(out, { ok: true, config: DEFAULT_ENRICHMENT_CONFIG });
 });

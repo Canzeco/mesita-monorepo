@@ -25,8 +25,31 @@ import { readPlaces } from "./place-read.ts";
 
 export type PlaceNameDoorResult = {
   wrote: boolean;
-  reason: "written" | "operator" | "empty" | "unchanged" | "read_failed";
+  reason: "written" | "operator" | "empty" | "unchanged" | "read_failed" | "write_failed" | "unrelated";
+  /** The database error behind read_failed or write_failed. */
+  error?: string;
 };
+
+const NAME_FILLER = new Set([
+  "the", "and", "los", "las", "del", "de", "la", "el", "restaurant", "restaurante",
+  "cafe", "bar", "grill", "bistro", "kitchen", "place",
+]);
+
+function nameTokens(value: string): Set<string> {
+  return new Set(
+    value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+      .split(/[^a-z0-9]+/).filter((t) => t.length >= 3 && !NAME_FILLER.has(t)),
+  );
+}
+
+/** A public name must still be this place: it shares a distinctive word with
+ *  Google's name. A blank Google name cannot judge, so it passes. */
+export function namesShareToken(candidate: string, googleName: string): boolean {
+  const google = nameTokens(googleName);
+  if (google.size === 0) return true;
+  for (const t of nameTokens(candidate)) if (google.has(t)) return true;
+  return false;
+}
 
 /** Where the door keeps the last name it wrote. */
 export const NAME_INFERRED_KEY = "name_inferred";
@@ -43,10 +66,14 @@ export async function applyInferredPlaceName(
   const candidate = norm(candidateRaw).slice(0, max);
   if (!candidate) return { wrote: false, reason: "empty" };
 
-  const { data, error } = await readPlaces(admin, "name, enrichment_sources", { raw: true })
+  const { data, error } = await readPlaces(admin, "name, google_name, enrichment_sources", { raw: true })
     .eq("id", placeId)
     .maybeSingle();
-  if (error || !data) return { wrote: false, reason: "read_failed" };
+  if (error || !data) return { wrote: false, reason: "read_failed", error: error?.message ?? "no row" };
+
+  // Review or web text may have steered the model: a name with nothing of
+  // Google's name in it is refused.
+  if (!namesShareToken(candidate, norm(data.google_name))) return { wrote: false, reason: "unrelated" };
 
   const current = norm(data.name);
   const sources = (data.enrichment_sources ?? {}) as Record<string, unknown>;
@@ -59,13 +86,14 @@ export async function applyInferredPlaceName(
     // Still record provenance so a later identical google rename cannot
     // reclassify this machine value as an operator's.
     if (lastInferred !== candidate) {
-      await writePlace(admin, {
+      const prov = await writePlace(admin, {
         mode: "update",
         id: placeId,
         patch: {
           enrichment_sources: { ...sources, [NAME_INFERRED_KEY]: candidate },
         },
       });
+      if (!prov.ok) return { wrote: false, reason: "write_failed", error: prov.error };
     }
     return { wrote: false, reason: "unchanged" };
   }
@@ -78,6 +106,6 @@ export async function applyInferredPlaceName(
       enrichment_sources: { ...sources, [NAME_INFERRED_KEY]: candidate },
     },
   });
-  if (!res.ok) return { wrote: false, reason: "read_failed" };
+  if (!res.ok) return { wrote: false, reason: "write_failed", error: res.error };
   return { wrote: true, reason: "written" };
 }

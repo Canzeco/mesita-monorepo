@@ -9,7 +9,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { EFEnv } from "../core/auth.ts";
 import type { OpenRequest } from "../core/request.ts";
-import { lostRace, OFFERS_GONE_SAY, recordGuestAnswer } from "./guest-answer.ts";
+import { lostRace, OFFERS_GONE_SAY, recordGuestAnswer, SLOT_PASSED_SAY } from "./guest-answer.ts";
 import {
   ALREADY_CONFIRMED_CODE,
   answerReservation,
@@ -17,10 +17,13 @@ import {
   OFFERS_GONE_CODE,
 } from "./reservation-answer.ts";
 
-// 2026-08-09 19:00 in CDMX; the place offered 20:00 that night.
-const RESERVED_AT = "2026-08-10T01:00:00.000Z";
-// 2026-08-09 20:00 in CDMX: the offered time.
-const OFFER_AT = "2026-08-10T02:00:00.000Z";
+// Two days ahead (an offer in the past is refused): 19:00 in CDMX the evening
+// before D, the place offered 20:00 that night.
+const D = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+const DAY_BEFORE = new Date(Date.parse(`${D}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+const RESERVED_AT = `${D}T01:00:00.000Z`;
+// 20:00 in CDMX: the offered time.
+const OFFER_AT = `${D}T02:00:00.000Z`;
 const ZONE = "America/Mexico_City";
 
 /** One ticket the reads return; the write's guards fail (another writer got
@@ -125,7 +128,7 @@ function ctx(admin: SupabaseClient): OpenRequest {
 Deno.test("app: a second tap after the first confirmed reads as already confirmed", async () => {
   const done = appTicket({ state: "confirmed", reserved_at: OFFER_AT });
   const { admin, rpcs } = fakeAdmin({ ...done });
-  const res = await answerReservation(ctx(admin), "c1", { reservation_id: "t1", new_date: "2026-08-09", new_time: "20:00" }, done);
+  const res = await answerReservation(ctx(admin), "c1", { reservation_id: "t1", new_date: DAY_BEFORE, new_time: "20:00" }, done);
   assertEquals(res.status, 409);
   assertEquals((await res.json()).code, ALREADY_CONFIRMED_CODE);
   assertEquals(rpcs, []);
@@ -153,4 +156,37 @@ Deno.test("app: a confirmed table asked for another time is still refused", asyn
   const res = await answerReservation(ctx(admin), "c1", { reservation_id: "t1", new_time: "21:00" }, done);
   assertEquals(res.status, 409);
   assertEquals((await res.json()).code, undefined);
+});
+
+Deno.test("a2: a plain acceptance of a ticket the place has not confirmed is refused and writes nothing", async () => {
+  const { admin, rpcs } = fakeAdmin({
+    id: "t1",
+    reference_code: "12345678",
+    state: "pending",
+    reserved_at: RESERVED_AT,
+    alternatives: [],
+    place_id: "p1",
+    run_id: null,
+    negotiation_rounds: 0,
+  });
+  const res = await recordGuestAnswer({ env: ENV, admin }, { reference_code: "12345678" });
+  assertEquals(res.status, 409);
+  assertEquals(rpcs, []);
+});
+
+Deno.test("a2: an offer whose time has passed is refused, not confirmed", async () => {
+  const { admin, rpcs } = fakeAdmin({
+    id: "t1",
+    reference_code: "12345678",
+    state: "pending",
+    reserved_at: "2020-01-02T01:00:00.000Z",
+    alternatives: [{ time: "20:00" }],
+    place_id: "p1",
+    run_id: null,
+    negotiation_rounds: 0,
+  });
+  const res = await recordGuestAnswer({ env: ENV, admin }, { reference_code: "12345678", new_time: "20:00" });
+  assertEquals(res.status, 409);
+  assertEquals((await res.json()).say, SLOT_PASSED_SAY);
+  assertEquals(rpcs, []);
 });

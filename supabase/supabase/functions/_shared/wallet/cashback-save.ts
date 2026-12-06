@@ -103,7 +103,7 @@ async function readPackageState(admin: SupabaseClient): Promise<{ rates: Cashbac
   }
   const d = data as unknown as CashbackRates & { voucher_fee_min_bps: number; voucher_fee_max_bps: number; voucher_fee_bps: number; updated_at?: unknown };
   return {
-    rates: { welcome_bps: d.welcome_bps, returning_bps: d.returning_bps, welcome_bonus_bps: d.welcome_bonus_bps, small_bonus_bps: d.small_bonus_bps, medium_bonus_bps: d.medium_bonus_bps, big_bonus_bps: d.big_bonus_bps },
+    rates: { returning_bps: d.returning_bps, welcome_bonus_bps: d.welcome_bonus_bps, small_bonus_bps: d.small_bonus_bps, medium_bonus_bps: d.medium_bonus_bps, big_bonus_bps: d.big_bonus_bps },
     fee: { min_bps: d.voucher_fee_min_bps, max_bps: d.voucher_fee_max_bps, fee_bps: d.voucher_fee_bps },
     updatedAt: typeof d.updated_at === "string" && d.updated_at ? d.updated_at : null,
   };

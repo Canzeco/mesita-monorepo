@@ -212,22 +212,3 @@ export function parkedOutOfTime(
   if (!Number.isFinite(at)) return false;
   return !tryInTime(new Date(at), t.reserved_at, t.call_attempts, expireBeforeMinutes);
 }
-
-export type FirstCallPlan =
-  | { kind: "now"; reason: string }
-  | { kind: "wait"; at: Date; reason: string }
-  | { kind: "too_late"; reason: string };
-
-/**
- * When the first booking call rings. Always now (MESITA-5009; the protocol's
- * try 1). `wait` and `too_late` stay on the type because the call legs still
- * handle them; this function does not return them.
- */
-export function firstCallPlan(
-  _hours: unknown,
-  _zone: string | null,
-  _reservedAt: Date | null,
-  _now: Date = new Date(),
-): FirstCallPlan {
-  return { kind: "now", reason: "calling now" };
-}

@@ -100,13 +100,13 @@ export type ConsumerDoc = {
 };
 
 // Every field a patch may touch — everything except `id` (identity, set only
-// via the insert path below) and `created_at` (server-stamped, never
-// patched). `as const satisfies` makes a typo here a compile error.
+// via the insert path below), `created_at` (server-stamped, never patched) and
+// `full_name` (the database derives it from first_name + last_name,
+// MESITA-6169). `as const satisfies` makes a typo here a compile error.
 export const CONSUMER_PATCH_KEYS = [
   "code",
   "first_name",
   "last_name",
-  "full_name",
   "sex",
   "birthday",
   "birth_year",
@@ -123,14 +123,14 @@ export const CONSUMER_PATCH_KEYS = [
   "instagram_followers_emulated",
   "locale",
   "deleted_at",
-] as const satisfies readonly (keyof Omit<ConsumerDoc, "id" | "created_at">)[];
+] as const satisfies readonly (keyof Omit<ConsumerDoc, "id" | "created_at" | "full_name">)[];
 
 // Compile-time exhaustiveness check the other direction: if a field is ever
 // added to ConsumerDoc and this array is forgotten, `_exhaustive` fails to
 // type as `true` and the file stops compiling — the same discipline
 // FUNCTION_STATE_KEYS borrows from CRENUP_STEP_META (MESITA-1222).
 type _MissingFromPatchKeys = Exclude<
-  keyof Omit<ConsumerDoc, "id" | "created_at">,
+  keyof Omit<ConsumerDoc, "id" | "created_at" | "full_name">,
   typeof CONSUMER_PATCH_KEYS[number]
 >;
 const _assertNoMissingPatchKeys: _MissingFromPatchKeys extends never ? true
@@ -143,6 +143,11 @@ void _assertNoMissingPatchKeys;
 export type ConsumerPatch = Partial<
   Pick<ConsumerDoc, typeof CONSUMER_PATCH_KEYS[number]>
 >;
+
+/** A string Date can read, or null: the check every timestamp field shares. */
+function isTimestampOrNull(v: unknown): v is string | null {
+  return v === null || (typeof v === "string" && !Number.isNaN(Date.parse(v)));
+}
 
 // ── validateConsumerPatch — belt 2 ─────────────────────────────────────────
 
@@ -230,7 +235,6 @@ export function validateConsumerPatch(
     const key of [
       "first_name",
       "last_name",
-      "full_name",
       "phone",
       "avatar_url",
     ] as const
@@ -293,7 +297,7 @@ export function validateConsumerPatch(
   }
   if ("instagram_synced_at" in raw) {
     const v = raw.instagram_synced_at;
-    if (v !== null && (typeof v !== "string" || Number.isNaN(Date.parse(v)))) {
+    if (!isTimestampOrNull(v)) {
       return { ok: false, error: "instagram_synced_at must be an ISO timestamp string or null" };
     }
     patch.instagram_synced_at = v as string | null;
@@ -302,7 +306,7 @@ export function validateConsumerPatch(
   if (pairError) return { ok: false, error: pairError };
   if ("instagram_verified_at" in raw) {
     const v = raw.instagram_verified_at;
-    if (!isNullableString(v)) {
+    if (!isTimestampOrNull(v)) {
       return {
         ok: false,
         error: "instagram_verified_at must be an ISO timestamp string or null",
@@ -319,7 +323,7 @@ export function validateConsumerPatch(
   }
   if ("instagram_photo_asked_at" in raw) {
     const v = raw.instagram_photo_asked_at;
-    if (!isNullableString(v)) {
+    if (!isTimestampOrNull(v)) {
       return { ok: false, error: "instagram_photo_asked_at must be an ISO timestamp string or null" };
     }
     patch.instagram_photo_asked_at = v;
@@ -357,7 +361,7 @@ export function validateConsumerPatch(
   }
   if ("deleted_at" in raw) {
     const v = raw.deleted_at;
-    if (!isNullableString(v)) {
+    if (!isTimestampOrNull(v)) {
       return {
         ok: false,
         error: "deleted_at must be an ISO timestamp string or null",
@@ -404,14 +408,12 @@ export async function writeConsumer(
     return { ok: false, error: validated.error, code: validated.code };
   }
   // MESITA-5507: the Instagram fields are written to consumer_instagram.
+  // MESITA-6169: both halves go to one SQL function, one transaction.
   const { consumer, instagram } = splitPatch(validated.patch);
-  const hasConsumer = Object.keys(consumer).length > 0;
-
-  if (args.mode === "insert") {
-    const { error } = await admin.from("consumers").insert({ id: args.id, ...consumer });
-    if (error) return { ok: false, error: error.message, code: error.code };
-  } else if (args.match) {
+  let match: Record<string, unknown> = {};
+  if (args.mode === "update" && args.match) {
     const { consumer: matchConsumer, instagram: matchInstagram } = splitPatch(args.match);
+    match = matchConsumer;
     // The Instagram half of a match is read first: a row that no longer
     // holds those values is not written (count 0).
     if (Object.keys(matchInstagram).length > 0) {
@@ -423,30 +425,24 @@ export async function writeConsumer(
       const now = foldInstagram({ consumer_instagram: data } as Record<string, unknown>, Object.keys(matchInstagram).join(","));
       if (Object.entries(matchInstagram).some(([k, v]) => now[k] !== v)) return { ok: true, row: null, count: 0 };
     }
-    // deno-lint-ignore no-explicit-any
-    const where = (q: any) =>
-      Object.entries(matchConsumer).reduce(
-        (acc, [col, v]) => v === null ? acc.is(col, null) : acc.eq(col, v),
-        q.eq("id", args.id),
-      );
-    // Nothing to write on consumers: the match is only checked there.
-    const { data, error } = hasConsumer
-      ? await where(admin.from("consumers").update(consumer)).select("id")
-      : await where(admin.from("consumers").select("id"));
-    if (error) return { ok: false, error: error.message, code: error.code };
-    const count = (data ?? []).length;
-    if (count > 0) {
-      const ig = await writeInstagram(admin, args.id, instagram);
-      if (!ig.ok) return ig;
-    }
-    return { ok: true, row: null, count };
-  } else if (hasConsumer) {
-    const { error } = await admin.from("consumers").update(consumer).eq("id", args.id);
-    if (error) return { ok: false, error: error.message, code: error.code };
   }
 
-  const ig = await writeInstagram(admin, args.id, instagram);
-  if (!ig.ok) return ig;
+  const nothingToWrite = Object.keys(consumer).length === 0 && Object.keys(instagram).length === 0 &&
+    Object.keys(match).length === 0;
+  let count = 0;
+  if (args.mode === "insert" || !nothingToWrite) {
+    const { data, error } = await admin.rpc("consumer_write", {
+      p_mode: args.mode,
+      p_id: args.id,
+      p_consumer: consumer,
+      p_instagram: instagram,
+      p_match: match,
+    });
+    if (error) return { ok: false, error: error.message, code: error.code };
+    count = typeof data === "number" ? data : 0;
+  }
+  if (args.mode === "update" && args.match) return { ok: true, row: null, count };
+
   if (!args.select) return { ok: true, row: null };
   const { data, error } = await admin
     .from("consumers")
@@ -455,19 +451,6 @@ export async function writeConsumer(
     .single();
   if (error) return { ok: false, error: error.message, code: error.code };
   return { ok: true, row: foldInstagram(data as unknown as Record<string, unknown>, args.select) };
-}
-
-/** The Instagram half of a write: one upsert of only the fields given. */
-async function writeInstagram(
-  admin: SupabaseClient,
-  consumerId: string,
-  fields: Record<string, unknown>,
-): Promise<{ ok: true } | { ok: false; error: string; code?: string }> {
-  if (Object.keys(fields).length === 0) return { ok: true };
-  const { error } = await admin
-    .from("consumer_instagram")
-    .upsert({ consumer_id: consumerId, ...fields }, { onConflict: "consumer_id" });
-  return error ? { ok: false, error: error.message, code: error.code } : { ok: true };
 }
 
 // ── The two writes outside the patch door (MESITA-5454) ────────────────────
@@ -551,10 +534,10 @@ export async function readInstagramPhotoFacts(
   admin: SupabaseClient,
   consumerId: string,
 ): Promise<
-  | { ok: true; usePhoto: boolean; avatarUrl: string | null; birthYear: number | null }
+  | { ok: true; usePhoto: boolean; avatarUrl: string | null; avatarKey: string | null; birthYear: number | null }
   | { ok: false; error: string }
 > {
-  const cols = "use_instagram_photo, avatar_url, birth_year";
+  const cols = "use_instagram_photo, avatar_url, avatar_key, birth_year";
   const { data: raw, error } = await admin
     .from("consumers")
     .select(consumerSelect(cols))
@@ -566,36 +549,8 @@ export async function readInstagramPhotoFacts(
     ok: true,
     usePhoto: data?.use_instagram_photo === true,
     avatarUrl: (data?.avatar_url as string | null) ?? null,
+    avatarKey: (data?.avatar_key as string | null) ?? null,
     birthYear: (data?.birth_year as number | null) ?? null,
-  };
-}
-
-// ── readWelcomeAccount — the Welcome voucher's account facts (MESITA-5746) ──
-
-/** The three account facts a Welcome voucher needs (Genesis C1): the
- *  profile's phone, the picture and the Instagram handle (the handle from
- *  consumer_instagram; no row reads null). A guest with no row reads all
- *  null. A failed read is reported, never read as "nothing missing". */
-export async function readWelcomeAccount(
-  admin: SupabaseClient,
-  consumerId: string,
-): Promise<
-  | { ok: true; phone: string | null; avatarUrl: string | null; instagramHandle: string | null }
-  | { ok: false; error: string }
-> {
-  const cols = "phone, avatar_url, instagram_handle";
-  const { data: raw, error } = await admin
-    .from("consumers")
-    .select(consumerSelect(cols))
-    .eq("id", consumerId)
-    .maybeSingle();
-  if (error) return { ok: false, error: error.message };
-  const data = foldInstagram(raw as Record<string, unknown> | null, cols);
-  return {
-    ok: true,
-    phone: (data?.phone as string | null) ?? null,
-    avatarUrl: (data?.avatar_url as string | null) ?? null,
-    instagramHandle: (data?.instagram_handle as string | null) ?? null,
   };
 }
 
@@ -632,13 +587,13 @@ export async function disconnectInstagram(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const { data, error } = await admin
     .from("consumers")
-    .select("avatar_url")
+    .select("avatar_url, avatar_key")
     .eq("id", consumerId)
     .maybeSingle();
   if (error) return { ok: false, error: error.message };
   const avatar = (data?.avatar_url as string | null) ?? null;
   const fromInstagram = supabaseUrl
-    ? isInstagramCopy(avatar, consumerId, supabaseUrl)
+    ? isInstagramCopy(avatar, consumerId, supabaseUrl, (data?.avatar_key as string | null) ?? null)
     : !!avatar && avatar.toLowerCase().includes(`${consumerId}/instagram-`);
   const written = await writeConsumer(admin, {
     mode: "update",
@@ -662,6 +617,19 @@ export async function disconnectInstagram(
     if (rmErr) console.error("ig_photo_remove_failed", JSON.stringify({ consumer_id: consumerId, orphan_path: path }));
   }
   return { ok: true };
+}
+
+/** The member's random folder in consumer-avatars (MESITA-6174), or null when
+ *  there is no row or it cannot be read: the caller then uses the auth user id
+ *  folder, which is always accepted. */
+export async function readAvatarKey(admin: SupabaseClient, consumerId: string): Promise<string | null> {
+  try {
+    const { data, error } = await admin.from("consumers").select("avatar_key").eq("id", consumerId).maybeSingle();
+    if (error) return null;
+    return (data?.avatar_key as string | null) ?? null;
+  } catch {
+    return null;
+  }
 }
 
 // ── readSocialStanding — what Social masks by (MESITA-2594) ───────────────

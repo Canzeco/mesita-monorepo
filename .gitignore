@@ -14,6 +14,9 @@ node_modules/
 .claude/settings.local.json
 .claude/.redeye-backup.json
 
+# the raster script's scratch folder (scripts/render-brand-raster.mjs removes it when done)
+.brand-render-tmp/
+
 # gstack's per-repo scratch; the verify policy is tracked
 .gstack/*
 !.gstack/pregate.json

@@ -168,7 +168,7 @@ export function listTickets(signal?: AbortSignal): Promise<Ticket[]> {
   return listTicketsPage(null, signal).then((page) => page.tickets);
 }
 
-export type SavedCard = { id: string; brand: string; last4: string; exp: string; inUse: boolean; expired: boolean };
+export type SavedCard = { id: string; brand: string; last4: string; exp: string; expired: boolean };
 
 /** The guest's default way to pay (consumers.pay_method, MESITA-4502/4526):
  *  the web's PayMethod. Null: never chosen, which reads as the saved card. */
@@ -197,7 +197,6 @@ export function listCards(signal?: AbortSignal): Promise<{ cards: SavedCard[]; t
             last4: z.string().catch(""),
             exp_month: z.number().catch(0),
             exp_year: z.number().catch(0),
-            in_use: z.boolean().catch(false),
           }),
         )
         .catch([]),
@@ -211,7 +210,6 @@ export function listCards(signal?: AbortSignal): Promise<{ cards: SavedCard[]; t
       brand: card.brand,
       last4: card.last4,
       exp: card.exp_month && card.exp_year ? `${String(card.exp_month).padStart(2, "0")}/${String(card.exp_year % 100).padStart(2, "0")}` : "",
-      inUse: card.in_use,
       expired: cardExpired(card),
     })),
   }));
@@ -254,7 +252,6 @@ export function startCardSetup(): Promise<{ clientSecret: string; publishableKey
 export const CARD_REFUSAL: Record<string, string> = {
   sign_in: "me.methods.refusal.sign_in",
   too_many: "me.methods.refusal.too_many",
-  in_use: "me.methods.refusal.in_use",
   not_found: "me.methods.refusal.not_found",
   setup_failed: "me.methods.refusal.setup_failed",
   payments_unavailable: "me.methods.refusal.payments_unavailable",

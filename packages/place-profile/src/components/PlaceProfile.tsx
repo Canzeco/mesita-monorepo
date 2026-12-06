@@ -10,7 +10,7 @@ import { PlaceTopBar } from "./PlaceTopBar";
 // Header, then the scrolling body. There is no pinned bar: the one action
 // row (the heart, Reserve · Directions, then Contact) sits in the
 // profile summary (MESITA-2321, reshaped MESITA-2618/2619). The consumer
-// page and the admin phone both render this. Omitted callbacks stay visible
+// page and the Business preview (web-business PlacePreview) both render this. Omitted callbacks stay visible
 // and do nothing.
 //
 // THE TOP BAR IS INSTAGRAM'S PROFILE BAR (PlaceTopBar, shared with the
@@ -44,7 +44,7 @@ export function PlaceProfile({
    *  (MESITA-4379: the consumer's useKeptScroll). */
   scrollRef?: (el: HTMLDivElement | null) => void;
   /** The consumer's More card, last in the place column (MESITA-4508).
-   *  Admin's preview passes nothing. */
+   *  The Business preview passes nothing. */
   footer?: React.ReactNode;
   /** Hides the three dots. The consumer's More rows are the menu. */
   hideMore?: boolean;
@@ -53,7 +53,6 @@ export function PlaceProfile({
     <div className="bg-background relative flex min-h-0 flex-1 flex-col overflow-hidden">
       <PlaceTopBar
         name={place.name}
-        premierTier={place.boost_tier ?? 0}
         onBack={onBack}
         onMore={hideMore ? undefined : actions?.onMore}
         moreHidden={hideMore}
@@ -62,6 +61,7 @@ export function PlaceProfile({
         ref={scrollRef}
         className="scrollbar-thin-dark min-h-0 flex-1 overflow-y-auto"
         tabIndex={scrollLabel ? 0 : undefined}
+        role={scrollLabel ? "region" : undefined}
         aria-label={scrollLabel}
       >
         <PlaceDetailBody

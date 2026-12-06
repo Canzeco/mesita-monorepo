@@ -106,7 +106,7 @@ export function verifyHandshake(
   verifyToken: string,
 ): string | null {
   return params.get("hub.mode") === "subscribe" &&
-      params.get("hub.verify_token") === verifyToken
+      timingSafeEqual(params.get("hub.verify_token") ?? "", verifyToken)
     ? params.get("hub.challenge")
     : null;
 }
@@ -153,12 +153,27 @@ export const DM_REPLY = {
 
 // MESITA-3037: Instagram's long-lived user token lasts 60 days. The secret
 // META_IG_ACCESS_TOKEN seeds it; cron-instagram-token-refresh
-// refreshes it weekly into public.meta_instagram_token, and every caller
+// refreshes it weekly into Vault (service_instagram_token, MESITA-6200), and every caller
 // uses the stored one first. Without this the bot dies two months in.
 
-/** The token to call Meta with: the refreshed one when stored, else the secret. */
-export function pickAccessToken(stored: string | null | undefined, secret: string): string {
-  return typeof stored === "string" && stored.trim() ? stored.trim() : secret;
+/** The token to call Meta with: the refreshed one when stored and not past
+ *  its expires_at (MESITA-6190), else the secret. */
+export function pickAccessToken(
+  stored: string | null | undefined,
+  secret: string,
+  expiresAt?: string | null,
+  now: number = Date.now(),
+): string {
+  if (typeof stored !== "string" || !stored.trim()) return secret;
+  const until = typeof expiresAt === "string" ? Date.parse(expiresAt) : NaN;
+  if (Number.isFinite(until) && until <= now) return secret;
+  return stored.trim();
+}
+
+/** Whether Meta's refusal of a token is about the token itself (a 400 or 401:
+ *  expired, revoked, or not the secret's), so the secret is worth a try. */
+export function isTokenAuthFailure(status: number): boolean {
+  return status === 400 || status === 401 || status === 403;
 }
 
 /** Meta's refresh_access_token answer, checked; null when it holds no token. */

@@ -56,6 +56,7 @@ begin
   delete from public.wallet_payments where place_id = p;
   delete from public.pay_bills where place_id = p;
   delete from public.wallet_purchases where place_id = p;
+  delete from public.place_credit_lines where place_id = p;
   delete from public.places where id = p;
   delete from public.consumers where id::text like '00000000-0000-4000-8000-00009___5553';
   delete from auth.users where id::text like '00000000-0000-4000-8000-00009___5553';
@@ -176,17 +177,27 @@ declare
   a jsonb;
   b jsonb;
   v_busy integer;
+  v_pid integer;
+  v_until timestamptz;
+  v_locked boolean;
 begin
   perform pg_temp.dial();
   perform dblink_exec('a5553', 'begin');
   select r into a from dblink('a5553', p_first) as t(r jsonb);
+  select pid into v_pid from dblink('b5553', 'select pg_backend_pid()') as t(pid integer);
   perform dblink_send_query('b5553', p_second);
-  perform pg_sleep(0.5);
+  -- Waited = the second backend holds a lock that is not granted (15 s cap), not a fixed sleep.
+  v_until := clock_timestamp() + interval '15 seconds';
+  loop
+    v_locked := exists (select 1 from pg_locks where pid = v_pid and not granted);
+    exit when v_locked or clock_timestamp() > v_until;
+    perform pg_sleep(0.02);
+  end loop;
   v_busy := dblink_is_busy('b5553');
   perform dblink_exec('a5553', 'commit');
   select r into b from dblink_get_result('b5553') as t(r jsonb);
   perform pg_temp.hang_up();
-  return jsonb_build_object('first', a, 'second', b, 'waited', v_busy = 1);
+  return jsonb_build_object('first', a, 'second', b, 'waited', v_locked and v_busy = 1);
 exception when others then
   perform pg_temp.hang_up();
   return jsonb_build_object('error', sqlerrm);

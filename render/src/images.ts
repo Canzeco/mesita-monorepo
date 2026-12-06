@@ -7,6 +7,7 @@
 // describe keeps the order too. A photo the description judges black is removed
 // before the rank (MESITA-5479).
 
+import { INSTAGRAM_RESERVED } from "./channels.ts";
 import { deadline } from "./timeout.ts";
 import { APIFY_USD, charge, openaiUsd } from "./cost.ts";
 import { openaiParams } from "./openai-params.ts";
@@ -105,7 +106,7 @@ export function instagramHandle(url: string | null | undefined): string | null {
   if (!match) return null;
   const handle = match[1].replace(/^@/, "").trim();
   if (!handle) return null;
-  if (new Set(["p", "reel", "reels", "explore", "stories", "tv"]).has(handle.toLowerCase())) return null;
+  if (INSTAGRAM_RESERVED.includes(handle.toLowerCase())) return null;
   return handle;
 }
 
@@ -124,10 +125,10 @@ export async function fetchInstagramPosts(opts: {
   const timer = setTimeout(() => ctrl.abort(), 60_000);
   try {
     const res = await fetchImpl(
-      `https://api.apify.com/v2/acts/apify~instagram-post-scraper/run-sync-get-dataset-items?token=${encodeURIComponent(key)}`,
+      `https://api.apify.com/v2/acts/apify~instagram-post-scraper/run-sync-get-dataset-items`,
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
         body: JSON.stringify({ username: [handle], resultsLimit: depth, skipPinnedPosts: true }),
         signal: ctrl.signal,
       },

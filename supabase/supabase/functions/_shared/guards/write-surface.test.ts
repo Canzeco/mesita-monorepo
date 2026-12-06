@@ -139,6 +139,7 @@ Deno.test("CONSUMER: no new writer of consumers outside the allowlist", async ()
 // ── RESERVATION (reservations) ───────────────────────────────────
 const RESERVATION_ALLOWLIST = [
   "_shared/reservations/reservation-doc.ts", // THE reservation door (writeReservation, MESITA-1280) and its one writer (MESITA-5448)
+  "_shared/consumers/delete-history-free.ts", // a closed account's name and phone come off its bookings (MESITA-6169)
 ];
 
 Deno.test("RESERVATION: no new writer of reservations outside the allowlist", async () => {
@@ -199,7 +200,14 @@ Deno.test("DELETION LAW (refusal half): no new hard DELETE on a place/consumer/r
 /** Writers whose table is a value: the tables each one may write. */
 const DISPATCH: Record<string, string[]> = {
   "_shared/places/place-doc.ts": ["place_google", "place_foursquare", "place_enrichment", "place_settings"], // writePlace's 1:1 tables (MESITA-5494)
-  "_shared/consumers/delete-history-free.ts": ["saved_locations", "consumer_calendar_feeds", "consumer_notifications"], // PERSONAL
+  // PERSONAL, SCRUBBED and NULLED (MESITA-6169)
+  "_shared/consumers/delete-history-free.ts": [
+    "saved_locations", "consumer_calendar_feeds", "consumer_notifications", "consumer_push_tokens", "consumer_instagram",
+    "consumer_instagram_claims", "share_codes", "share_signups", "app_feedback", "pay_codes", "place_activity", "place_events",
+    "place_shares", "place_reports", "place_requests", "place_creation_attempts", "place_verification_codes",
+    "place_verification_sends", "social_blocks", "social_reports", "business_search_attempts", "consumer_stripe_customers",
+    "reservations", "place_verification_requests", "consumer_analytics_events", "place_open_events",
+  ],
 };
 
 /** The account-deletion door (MESITA-1250) deletes a closed account's
@@ -220,16 +228,26 @@ const ONE_WRITER: Record<string, string> = {
   // MESITA-5855: one row per accepted sign-in text (its status moves by RPC).
   sign_in_sms_deliveries: "_shared/consumers/sign-in-code.ts",
   wallet_payments: "_shared/bills/pay.ts",
+  // MESITA-6198: upgradeLegacyGiftHash moves an old gift key hash onto its HMAC;
+  // every other write is an RPC (wallet_send_credit, wallet_claim_gift, ...).
+  wallet_gifts: "_shared/wallet/gift.ts",
   place_credit_lines: "_shared/business/credit-lines.ts",
   fx_daily_rates: "_shared/business/fx.ts",
   place_payment_accounts: "_shared/business/payments.ts",
   place_verification_codes: "_shared/business/place-call-code.ts",
   place_invites: "_shared/business/place-invites.ts",
   place_members: "_shared/business/place-managers.ts",
-  place_verification_requests: "_shared/business/place-verification.ts",
+  // Every request write is an RPC now (create MESITA-6168, decide MESITA-6170); only a closed account's rows are deleted here.
+  place_verification_requests: "_shared/consumers/delete-history-free.ts",
   consumers: "_shared/consumers/consumer-doc.ts",
-  // MESITA-5507: a guest's Instagram, written through the same door.
-  consumer_instagram: "_shared/consumers/consumer-doc.ts",
+  // MESITA-5507: a guest's Instagram is written with the consumer (consumer_write, one SQL
+  // function); only a closed account's row is deleted here (MESITA-6169).
+  consumer_instagram: "_shared/consumers/delete-history-free.ts",
+  // MESITA-6169: these have no other Edge Function writer; a closed account's rows are deleted here.
+  pay_codes: "_shared/consumers/delete-history-free.ts",
+  place_requests: "_shared/consumers/delete-history-free.ts",
+  place_verification_sends: "_shared/consumers/delete-history-free.ts",
+  business_search_attempts: "_shared/consumers/delete-history-free.ts",
   pay_bills: "_shared/consumers/delete-history-free.ts",
   consumer_push_tokens: "_shared/consumers/push-tokens.ts",
   saved_locations: "_shared/consumers/saved-location-write.ts",
@@ -284,7 +302,6 @@ const ONE_WRITER: Record<string, string> = {
   place_shares: "consumer-place-share-track/index.ts",
   share_opens: "consumer-share-open-track/index.ts",
   place_enrichment_runs: "_shared/enrich/run-cost.ts",
-  meta_instagram_token: "cron-instagram-token-refresh/index.ts",
 };
 
 const SKIP_DIRS = new Set(["guards", "testing"]);

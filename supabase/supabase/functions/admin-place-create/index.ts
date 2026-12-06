@@ -2,8 +2,8 @@
 //
 // The admin-app door for creating a place: an admin operator passes a Google
 // Places `placeId` and gets back the ugly profile (Create 1–4, content_state
-// ready, enriched_at null). Enricher is NOT queued — Enrich / Create+Enrich
-// is a second call; guests vote on the Enrich tab. Core: createMinimalPlace
+// ready, enriched_at null). Enricher is NOT queued, unless Deep Enrich's first-after is 0 —
+// Enrich / Create+Enrich is a second call; guests vote on the Enrich tab. Core: createMinimalPlace
 // (_shared/places/create-place.ts), which never seeds Enricher.
 //
 // business-place-create is the business app's door and is live: a business
@@ -29,6 +29,7 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
 import { handleCreatePlace } from "../_shared/places/create-place-handler.ts";
 import { adminCreateFailed, adminCreateOnOpenGate, adminCreateReply } from "../_shared/places/create-place-gates.ts";
+import { parseGooglePlaceId } from "../_shared/places/place-id.ts";
 
 type Body = { placeId?: string; onOpen?: boolean };
 
@@ -40,7 +41,7 @@ serveJson("admin-place-create", async (req) => {
   // Parse input.
   const bodyRes = await readJson<Body>(req);
   if (!bodyRes.ok) return bodyRes.response;
-  const placeId = (bodyRes.body.placeId ?? "").toString().trim();
+  const placeId = parseGooglePlaceId(bodyRes.body.placeId);
   if (!placeId) return json({ ok: false, error: "placeId is required" }, 400);
 
   // No lookup and no race answer: a held id is createMinimalPlace's 409.

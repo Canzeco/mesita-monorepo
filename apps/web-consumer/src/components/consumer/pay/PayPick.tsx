@@ -35,11 +35,12 @@ import { say } from "@/i18n/say";
 // two lists (MESITA-4838), a sheet (MESITA-4232), /wallet/buy (MESITA-4597),
 // Nearby Offers (MESITA-4765) and /pay/pick (MESITA-4837).
 
-/** FOUR BOXES, WELCOME FIRST (MESITA-5178): Welcome · Small · Medium · Big,
- *  by name, not amount; the price is the server's catalog line on Offers.
- *  One list: a card's boxes and the vouchers that count as "it sells". */
-const TILES = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"] as const;
-const TILE_NAMES = ["Welcome", "Small", "Medium", "Big"] as const;
+/** THREE BOXES (MESITA-6212: Welcome is gone for the MVP): Small · Medium ·
+ *  Big, by name, not amount; the price is the server's catalog line on
+ *  Offers. One list: a card's boxes and the vouchers that count as "it
+ *  sells". Four with Welcome first under MESITA-5178. */
+const TILES = ["voucher_200", "voucher_1000", "voucher_5000"] as const;
+const TILE_NAMES = ["Small", "Medium", "Big"] as const;
 
 /** Prepay is on sale here (the server's flag, MESITA-5134) and it sells at
  *  least one of the four. */
@@ -538,7 +539,7 @@ function PlaceCard({
           (Pato, 2026-11-30, MESITA-5278: "make text here smaller"). */}
       {sellsAny ? (
         <div className="flex flex-col gap-2">
-          <dl className="grid grid-cols-4 gap-2" aria-label={`Bonus at ${name}`}>
+          <dl className="grid grid-cols-3 gap-2" aria-label={`Bonus at ${name}`}>
             {TILES.map((k, i) => {
               const pct = bonuses[i];
               return (

@@ -7,7 +7,6 @@ import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
-import { EdgeError } from "@/lib/edge";
 import { useErrorCopy } from "@/lib/error-copy";
 import { colors, space } from "@/theme";
 
@@ -44,9 +43,8 @@ export function SavedCardScreen({ id, onRemoved }: { id: string; onRemoved: () =
               await queryClient.invalidateQueries({ queryKey: ["cards"] });
               onRemoved();
             })
-            .catch((err: unknown) => {
-              const code = err instanceof EdgeError ? err.code : "";
-              setSaid(t(code === "in_use" ? "me.methods.refusal.in_use" : "me.methods.removeFailed"));
+            .catch(() => {
+              setSaid(t("me.methods.removeFailed"));
               setBusy(false);
             });
         },
@@ -58,9 +56,8 @@ export function SavedCardScreen({ id, onRemoved }: { id: string; onRemoved: () =
       <Text role="title">{`${brand} ···· ${card.last4}`}</Text>
       {card.exp ? <Text role="body">{t("me.methods.expires", { date: card.exp })}</Text> : null}
       <Text role="small" tone="muted">{t("me.methods.savedOn")}</Text>
-      {card.inUse ? <Text role="small">{t("me.methods.inUseLine")}</Text> : null}
       {said ? <Text role="small">{said}</Text> : null}
-      {card.inUse ? null : <Button label={busy ? "Removing…" : "Remove card"} kind="danger" busy={busy} onPress={remove} />}
+      <Button label={busy ? "Removing…" : "Remove card"} kind="danger" busy={busy} onPress={remove} />
     </ScrollView>
   );
 }

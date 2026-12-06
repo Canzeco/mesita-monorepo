@@ -8,9 +8,9 @@
 // basis points. Each is optional (absent keeps the saved one); the whole
 // package must keep the credits agreement's ceilings and the ladder (each
 // bonus 0..+50 %, cashback 1..10 % and below Small's bonus, Welcome ≥ Small,
-// Small ≤ Medium ≤ Big), the same rules as the row's CHECKs. Welcome's
-// cashback is written 0; an older console's welcome_bps, cap_cents or VIP
-// rates are ignored (MESITA-5455: the VIP columns are never written).
+// Small ≤ Medium ≤ Big), the same rules as the row's CHECKs. An older
+// console's welcome_bps, cap_cents or VIP rates are ignored (MESITA-5455:
+// the VIP columns are never written; welcome_bps is no column).
 //
 // Every save writes the old and the new row, who and when to
 // cashback_defaults_history (an AFTER UPDATE trigger, so the save and its

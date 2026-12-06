@@ -14,16 +14,15 @@
 // second, uncounted name — add here first, then use it.
 //
 // Auth: every instrumented screen sits behind (shell)/layout.tsx's auth
-// wall already, so this requires a session like the rest of consumer-web.
+// wall already, so this requires a session like the rest of consumer-*.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { nonBlank } from "../_shared/core/input.ts";
 
-import { ALLOWED_EVENTS, missingBillOfferField, storedPayload } from "./events.ts";
+import { ALLOWED_EVENTS, missingBillOfferField, payloadTooBig, storedPayload } from "./events.ts";
 
-type Body = { event?: unknown; payload?: Record<string, unknown> };
+type Body = { event?: unknown; payload?: unknown };
 
 serveJson("consumer-event-track", async (req) => {
   const ctx = await requireConsumerRequest(req);
@@ -32,11 +31,12 @@ serveJson("consumer-event-track", async (req) => {
 
   const bodyRes = await readJson<Body>(req);
   if (!bodyRes.ok) return bodyRes.response;
-  const event = nonBlank(bodyRes.body.event) ?? "";
+  const event = typeof bodyRes.body.event === "string" ? bodyRes.body.event.trim() : "";
   if (!ALLOWED_EVENTS.has(event)) {
-    return json({ ok: false, error: `Unknown event: ${event}` }, 400);
+    return json({ ok: false, code: "unknown_event", error: "Unknown event" }, 400);
   }
   const payload = storedPayload(bodyRes.body.payload);
+  if (payloadTooBig(payload)) return json({ ok: false, code: "payload_too_big", error: "payload is too large" }, 400);
   const missing = missingBillOfferField(event, payload);
   if (missing) return json({ ok: false, error: `${event} needs ${missing}` }, 400);
 
@@ -46,7 +46,7 @@ serveJson("consumer-event-track", async (req) => {
     payload,
   });
   if (error) {
-    return json({ ok: false, error: `track_insert: ${error.message}` }, 500);
+    return failWithRequestId("consumer-event-track", "Couldn't record that. Try again.", error, { step: "track_insert" });
   }
 
   return json({ ok: true });
