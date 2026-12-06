@@ -3,7 +3,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { signInPhone } from "../consumers/sign-in-code.ts";
-import { tellGuestSoon, writeReservation } from "./reservation-doc.ts";
+import { tellGuestSoon } from "./reservation-doc.ts";
 import { json } from "../core/http.ts";
 import type { UserRequest } from "../core/request.ts";
 import { invokeInternalCaller } from "../core/internal.ts";
@@ -371,6 +371,7 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
     p_cap: cap,
     p_live_since: liveSince,
     p_is_test: isTest,
+    p_consumer_phone: callbackPhone ?? null,
   });
   if (inserted.kind === "replay") {
     const [withPlace] = await attachPlaces(admin, [inserted.row as { project_id?: string | null }]);
@@ -406,17 +407,6 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
   const [withPlace] = await attachPlaces(admin, [
     reservation as { project_id?: string | null },
   ]);
-
-  // MESITA-5295: the callback number rides on the ticket before the call
-  // starts (the Reservationist reads reservations.consumer_phone first).
-  if (callbackPhone !== undefined) {
-    const wrote = await writeReservation(admin, {
-      mode: "update",
-      id: reservation.id,
-      patch: { consumer_phone: callbackPhone },
-    });
-    if (!wrote.ok) console.error("[consumer-reservation-create] consumer_phone:", wrote.error);
-  }
 
   // Me › Notifications says the table is being asked for, and the phone hears
   // it when the "Reservation made" switch is on (MESITA-5723). After the
@@ -470,6 +460,8 @@ export type CappedInsertArgs = {
   p_live_since: string;
   /** Test mode was on when the booking was made (MESITA-5921). */
   p_is_test: boolean;
+  /** The guest's callback number, written in the insert (MESITA-6192); null = none. */
+  p_consumer_phone: string | null;
 };
 
 type TicketRow = { id: string } & Record<string, unknown>;

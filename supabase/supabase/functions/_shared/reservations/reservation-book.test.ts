@@ -60,6 +60,7 @@ const ARGS: CappedInsertArgs = {
   p_cap: null,
   p_live_since: "2026-12-05T00:00:00.000Z",
   p_is_test: false,
+  p_consumer_phone: null,
 };
 
 function messages(body: unknown): Array<{ topic: string; payload: unknown }> {

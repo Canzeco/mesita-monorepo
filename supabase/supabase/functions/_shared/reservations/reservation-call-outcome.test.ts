@@ -77,6 +77,16 @@ Deno.test("signature: a good signature older than 30 minutes is stale_event", as
   });
 });
 
+Deno.test("signature: a timestamp far in the future is stale_event too", async () => {
+  const header = await signElevenPayload(SECRET, BODY, NOW + 31 * 60);
+  assertEquals(await verifyElevenSignature(BODY, header, SECRET, NOW), {
+    ok: false,
+    code: "stale_event",
+  });
+  const skew = await signElevenPayload(SECRET, BODY, NOW + 60);
+  assertEquals(await verifyElevenSignature(BODY, skew, SECRET, NOW), { ok: true });
+});
+
 // ── An in-memory ticket table ──────────────────────────────────────────────
 
 function placedBooking(over: Partial<OutcomeTicket> = {}): OutcomeTicket {
@@ -746,7 +756,8 @@ Deno.test("a person who answered, or a call with no transcript, still reads no_v
   await applyCallResult(yes.store, "conv_1", VOICEMAIL);
   assertEquals(yes.table.row.state, "confirmed");
 
-  // The other legs keep their own rule: a guest's voicemail is a told guest.
+  // The guest callback is not told by a voicemail: it climbs the no-answer
+  // ladder (MESITA-6192).
   const guest = memoryStore(placedBooking({
     state: "confirmed",
     attempts_state: "answered",
@@ -755,7 +766,7 @@ Deno.test("a person who answered, or a call with no transcript, still reads no_v
     callback_conversation_id: "conv_1",
   }));
   await applyCallResult(guest.store, "conv_1", VOICEMAIL);
-  assertEquals(guest.table.row.callback_state, "answered");
+  assertEquals(guest.table.row.callback_state, "scheduled");
 });
 
 // A phone menu that talks (MESITA-5859): the callee has turns and no voicemail
