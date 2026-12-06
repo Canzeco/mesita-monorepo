@@ -5,7 +5,7 @@ import { OFFER_NUMBERS as N } from "@/lib/offer-numbers";
 // sentences, trimmed of what only matters inside Mesita: § 3 Consumer
 // Solutions, § 4 Restaurant Solutions, § 5 Restaurant Modules. Checkout is
 // led by the waiter (MESITA-4999) and offers are what the app sells
-// (MESITA-5126): four vouchers and one credit-back rate, one package for
+// (MESITA-5126): four vouchers, one package for
 // every place (MESITA-5134, numbers from OFFER_NUMBERS), every reward credit,
 // no discounts. Main's Instagram Stories is left out until
 // the app pays a Story Reward. Change Main first.
@@ -13,8 +13,6 @@ import { OFFER_NUMBERS as N } from "@/lib/offer-numbers";
 export type Solution = {
   name: string;
   body: string;
-  /** Discovery's five ways, printed as chips under the body. */
-  ways?: string[];
 };
 
 export const GUEST_SOLUTIONS: Solution[] = [
@@ -24,10 +22,10 @@ export const GUEST_SOLUTIONS: Solution[] = [
   },
   {
     name: "Reservations Agent",
-    body: "Ask Mesita to book a table. Give it a date, time and party size, and its voice agent calls the place for you. It reports back with a confirmation, other times the place offered, or a clear answer that it couldn’t book. It can call places that haven’t signed up. Free guests get 10 reservation requests a month, and Pro guests get 30.",
+    body: "Ask Mesita to book a table. Give it a date, time and party size, and its voice agent calls the place for you. It reports back with a confirmation, other times the place offered, or a clear answer that it couldn’t book. It can call places that haven’t signed up. Free guests get 3 reservation requests a month, and Mesita One guests get 10.",
   },
   {
-    name: "Visit Discounts",
+    name: "Pay Ahead",
     body: `Pay upfront and get more credit than you paid for: Small MX$100 (+${N.smallBonusBps / 100}%), Medium MX$1,000 (+${N.mediumBonusBps / 100}%) and Big MX$10,000 (+${N.bigBonusBps / 100}%), the same at every place. Your first Small at each place is the Welcome voucher, +${N.welcomeBonusBps / 100}%. You can use what you paid right away; the bonus lands 3 hours later. The credit works only at the place that issued it and never expires. Every reward is credit at that place; there are no discounts off the bill.`,
   },
   {
@@ -47,7 +45,7 @@ export const PLACE_SOLUTIONS: Solution[] = [
   },
   {
     name: "Wholesale Presale",
-    body: "Sell several visits upfront at a better price. Regulars who eat there often get a discount when they buy enough credit for several meals in one purchase. The restaurant gets paid upfront, and the guests spend the credit over time.",
+    body: "Sell several visits upfront at a better price. Regulars who eat there often get bonus credit when they buy enough credit for several meals in one purchase. The restaurant gets paid upfront, and the guests spend the credit over time.",
   },
 ];
 
@@ -66,7 +64,7 @@ export const MODULES: Solution[] = [
   },
   {
     name: "Payments",
-    body: "The place’s own Stripe account and the payments made through it by card, Apple Pay and Google Pay. Mesita’s fee is 5%. The money goes straight to the place; Mesita never holds it.",
+    body: "The place’s own Stripe account and the payments made through it by card, Apple Pay and Google Pay. Mesita’s fee is 5% of each voucher’s price; bills and spending credit carry no fee. The money goes straight to the place; Mesita never holds it.",
   },
   {
     name: "Credits",

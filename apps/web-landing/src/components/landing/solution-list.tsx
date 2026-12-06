@@ -11,7 +11,7 @@ function SolutionList({
 }) {
   return (
     <ol className="border-border bg-card divide-border shadow-elev divide-y overflow-hidden rounded-3xl border">
-      {items.map(({ name, body, ways }, i) => (
+      {items.map(({ name, body }, i) => (
         <li
           key={name}
           className="flex gap-4 px-5 py-5 md:gap-6 md:px-7 md:py-6"
@@ -29,18 +29,6 @@ function SolutionList({
             <p className="text-muted-foreground text-[15px] leading-relaxed">
               {body}
             </p>
-            {ways && (
-              <ul className="flex flex-wrap gap-1.5 pt-1.5">
-                {ways.map((w) => (
-                  <li
-                    key={w}
-                    className="bg-primary/10 text-secondary rounded-full px-2.5 py-1 text-xs font-medium"
-                  >
-                    {w}
-                  </li>
-                ))}
-              </ul>
-            )}
           </div>
         </li>
       ))}

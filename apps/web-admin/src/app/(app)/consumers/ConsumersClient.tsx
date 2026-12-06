@@ -42,13 +42,13 @@ function contacts(c: Consumer): { label: string; value: string }[] {
 
 const managesLabel = (n: number) => `Manages ${count(n)} ${n === 1 ? "place" : "places"}`;
 
-/** Name, then the Test and Premium chips; the name breaks rather than widen the row. */
+/** Name, then the Test and Mesita One chips; the name breaks rather than widen the row. */
 function GuestName({ c }: { c: Consumer }) {
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
       <span className="text-foreground min-w-0 font-semibold break-words">{c.name}</span>
       {c.isTest ? <Chip tone="neutral">Test</Chip> : null}
-      {c.plan === "premium" ? <Chip tone="neutral">Premium</Chip> : null}
+      {c.plan === "premium" ? <Chip tone="neutral">Mesita One</Chip> : null}
     </div>
   );
 }
@@ -124,7 +124,7 @@ function GuestTable({ rows }: { rows: Consumer[] }) {
                     <span className="text-muted-foreground">—</span>
                   )}
                 </Td>
-                <Td className="align-top">{c.plan === "premium" ? "Premium" : "Free"}</Td>
+                <Td className="align-top">{c.plan === "premium" ? "Mesita One" : "Free"}</Td>
                 <Td numeric className="align-top">
                   {c.managesPlaces > 0 ? count(c.managesPlaces) : "—"}
                 </Td>
