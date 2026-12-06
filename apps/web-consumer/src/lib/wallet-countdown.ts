@@ -19,7 +19,7 @@ export function countdownLabel(availableAt: string | null | undefined, nowMs: nu
   return `in ${Math.max(1, Math.ceil(left / MIN))} min`;
 }
 
-/** The latest moment among these that is still ahead, for one re-read. */
+/** The soonest moment among these that is still ahead, for one re-read. */
 export function nextAvailableMs(availableAts: Array<string | null | undefined>, nowMs: number): number | null {
   let next: number | null = null;
   for (const a of availableAts) {
