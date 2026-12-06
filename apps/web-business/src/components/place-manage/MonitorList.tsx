@@ -46,7 +46,7 @@ import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { GuestAvatar } from "./GuestAvatar";
 import { MonitorTable } from "./MonitorTable";
-import { MONITOR_COLUMNS, TABLE_KINDS, type TableKind } from "@/lib/monitor-columns";
+import { TABLE_KINDS, columnsFor, type TableKind } from "@/lib/monitor-columns";
 import { CardBadge, CashBadge, CreditBadge, StatusBox, VisitBadge, VoucherBadge } from "./VoucherBadge";
 import type { Icon } from "@phosphor-icons/react";
 import { CoinsIcon, CreditCardIcon, ReceiptIcon, TicketIcon, TrayIcon, UserCircleIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
@@ -164,7 +164,7 @@ export function MonitorRowModal({
         <Line key={f.label} label={f.label} value={f.status ? <StatusBox label={f.value} color={f.status} /> : f.value} />
       ))
     : TABLE_KINDS.includes(kind)
-    ? MONITOR_COLUMNS[kind as TableKind]
+    ? columnsFor(kind as TableKind, [row])
         .filter((c) => c.label !== "When" && c.label !== "ID" && !(kind === "gifts" && c.label === "To"))
         .map((c) => {
           const color = c.tone?.(row) ?? null;
@@ -334,7 +334,7 @@ export function MonitorList({
           rowId={(row) => row.id}
           guestLabel={kind === "gifts" ? "From" : "Guest"}
           guest={(row) => <GuestCell row={row} />}
-          columns={MONITOR_COLUMNS[kind as TableKind]}
+          columns={columnsFor(kind as TableKind, page.rows)}
           timezone={page.timezone}
           onOpen={(row) => modal.open(row.id)}
           fresh={(row) => fresh.has(row.id)}

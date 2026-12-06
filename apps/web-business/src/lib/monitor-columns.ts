@@ -43,6 +43,9 @@ export type Column<R> = {
   group?: string;
   /** The cell links here on screen (the CSV keeps the words). */
   href?: (row: R, placeId: string) => string | null;
+  /** The screen shows the column only when this holds for the rows it lists
+   *  (MESITA-6032); none: always. */
+  shown?: (rows: readonly R[]) => boolean;
 };
 
 const n = (row: MonitorRow, k: string) => Number(row.payload[k] ?? 0);
@@ -80,8 +83,15 @@ export const MONITOR_COLUMNS: Record<TableKind, Column<MonitorRow>[]> = {
             ? "—"
             : money(collectedCents(r), r.currency),
     },
-    // The credit this bill earned (MESITA-4698), from the bill's cashback entry.
-    { label: "Cashback", numeric: true, text: (r) => dash(n(r, "cashback_cents"), r.currency) },
+    // The credit this bill earned (MESITA-4698), from the bill's cashback entry;
+    // shown only while some listed bill earned one (MESITA-6032), so a place
+    // with cashback off has no empty column, and an old bill still reads.
+    {
+      label: "Cashback",
+      numeric: true,
+      text: (r) => dash(n(r, "cashback_cents"), r.currency),
+      shown: (rows) => rows.some((r) => n(r, "cashback_cents") > 0),
+    },
     { label: "Ticket", text: (r) => (r.payload.ticket ? String(r.payload.ticket) : "—") },
     // MESITA-5799: the waiter code that handled the bill, by its name; empty
     // for a visit no code was entered on.
@@ -122,6 +132,11 @@ export const MONITOR_COLUMNS: Record<TableKind, Column<MonitorRow>[]> = {
   ],
 };
 
+/** The columns the screen shows for these rows (MESITA-6032). */
+export function columnsFor(kind: TableKind, rows: readonly MonitorRow[]): Column<MonitorRow>[] {
+  return MONITOR_COLUMNS[kind].filter((c) => !c.shown || c.shown(rows));
+}
+
 export const CUSTOMER_COLUMNS: Column<CustomerRow>[] = [
   { label: "Saved", text: (c) => (c.saved ? "Yes" : "—") },
   { label: "Visits", numeric: true, text: (c) => String(c.visits), href: (c, placeId) => (c.visits > 0 ? customerListHref(placeId, "visits", c.customer) : null) },
@@ -135,7 +150,8 @@ export function customerGuestText(c: CustomerRow): string {
   return `${c.guest} (${customerLabel(c.customer)})`;
 }
 
-/** A CSV cell a spreadsheet will not run as a formula. */
+/** A CSV cell a spreadsheet will not run as a formula: only a complete
+ *  number keeps a leading minus unquoted (MESITA-6032). */
 export function safeCell(v: string): string {
-  return /^[=+\-@\t\r]/.test(v) && !/^-?\d/.test(v) ? `'${v}` : v;
+  return /^[=+\-@\t\r]/.test(v) && !/^-?\d+([.,]\d+)?$/.test(v) ? `'${v}` : v;
 }
