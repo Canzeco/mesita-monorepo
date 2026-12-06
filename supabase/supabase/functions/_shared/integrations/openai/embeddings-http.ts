@@ -1,7 +1,6 @@
-// Low-level OpenAI embeddings HTTP — used by name-pipeline.ts (embeds
-// the search query), consumer-catalog-list (embeds its rail queries) and
-// place-embeddings.ts (On-Update path) so model/dims/request shape cannot
-// drift. No DB imports; safe for either side of the synth↔embed cycle.
+// Low-level OpenAI embeddings HTTP — used by deep-pipeline.ts (embeds
+// the search query) and place-embeddings.ts (the one place-vector writer) so model/dims/request shape
+// cannot drift. No DB imports; safe for either side of the synth↔embed cycle.
 // Default model string mirrors models_config.embeddings.model (MESITA-941/943,
 // key renamed off `lineup` in MESITA-1216).
 
@@ -36,19 +35,4 @@ export async function embedSingle(
   const v = data.data?.[0]?.embedding;
   if (!v || v.length !== EMBEDDING_DIMS) throw new Error("embed: bad shape");
   return v;
-}
-
-export async function embedBatch(
-  texts: string[],
-  apiKey: string,
-  model = DEFAULT_EMBEDDING_MODEL,
-): Promise<number[][]> {
-  const r = await callEmbeddings(texts, apiKey, model);
-  if (!r.ok) throw new Error(`embedBatch HTTP ${r.status}`);
-  const data = (await r.json()) as {
-    data?: { embedding: number[]; index: number }[];
-  };
-  const out: number[][] = new Array(texts.length);
-  for (const d of data.data ?? []) out[d.index] = d.embedding;
-  return out;
 }
