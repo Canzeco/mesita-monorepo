@@ -9,10 +9,11 @@
 // once focus has left it.
 //
 // One hook for every console dialog: the box's ref, whether it is open, and
-// what Escape does. Focus on open and back to the opener on close stay each
-// dialog's own (autoFocus, or its own effect).
+// what Escape does. Focus on open is each dialog's own (autoFocus); focus
+// back to the opener on close is its own effect, or useReturnFocus /
+// <ReturnFocus /> below (MESITA-6029).
 
-import { type RefObject, useEffect, useRef } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 
 const FOCUSABLE = [
   "a[href]",
@@ -40,24 +41,25 @@ export function nextFocus(items: readonly HTMLElement[], active: Element | null,
 }
 
 /** Focus back to the control that opened the box once it closes
- *  (MESITA-6029), for a box that has no opener effect of its own. The opener
- *  is read on the render that opens the box, before the box's autoFocus
- *  moves focus inside it. */
-export function useReturnFocus(open: boolean): void {
-  const opener = useRef<HTMLElement | null>(null);
-  const wasOpen = useRef(false);
-  if (open && !wasOpen.current && typeof document !== "undefined") {
-    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  }
-  wasOpen.current = open;
-  useEffect(() => {
-    if (!open) return;
-    return () => {
-      const el = opener.current;
-      opener.current = null;
-      if (el?.isConnected) el.focus();
-    };
-  }, [open]);
+ *  (MESITA-6029), for a box with no opener effect of its own. Call it in the
+ *  component that mounts with the box (or render <ReturnFocus /> inside the
+ *  box): the opener is read on the first render, before the box's autoFocus
+ *  moves focus inside it, and focused again when the box unmounts. */
+export function useReturnFocus(): void {
+  const [opener] = useState(() => (typeof document !== "undefined" && document.activeElement instanceof HTMLElement ? document.activeElement : null));
+  useEffect(
+    () => () => {
+      if (opener?.isConnected) opener.focus();
+    },
+    [opener],
+  );
+}
+
+/** useReturnFocus as an element, for a box drawn inside a component that
+ *  stays mounted while it is closed. */
+export function ReturnFocus(): null {
+  useReturnFocus();
+  return null;
 }
 
 export function useModalKeys(box: RefObject<HTMLElement | null>, open: boolean, onEscape: () => void): void {

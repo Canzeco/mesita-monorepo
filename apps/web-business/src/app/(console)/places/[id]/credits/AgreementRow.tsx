@@ -50,15 +50,19 @@ export type UseAgreement = {
 };
 
 /** The sign flow: the dialog's state and the one call. A refusal is the
- *  server's sentence, handed to the page's alert. */
+ *  server's sentence, handed to the page's alert. A call with no answer may
+ *  have signed (MESITA-6029): `onUnknown` lets the page read what the server
+ *  holds, so the row never stays "Not signed" over a signature. */
 export function useAgreement({
   placeId,
   onSigned,
   onError,
+  onUnknown,
 }: {
   placeId: string;
   onSigned: (contract: LoyaltyCardsContract) => void;
   onError: (message: string | null) => void;
+  onUnknown: () => void;
 }): UseAgreement {
   const [agreeing, setAgreeing] = useState(false);
   const [signing, setSigning] = useState(false);
@@ -69,7 +73,12 @@ export function useAgreement({
     const r = await attempt(signLoyaltyCardsContract(placeId));
     setSigning(false);
     setAgreeing(false);
-    if (!r.ok) return onError(r.error);
+    if (!r.ok) {
+      onError(r.error);
+      // No answer, or 500 `internal`: the outcome is unknown.
+      if (!r.code || r.code === "internal") onUnknown();
+      return;
+    }
     onSigned(r.data);
   }
 

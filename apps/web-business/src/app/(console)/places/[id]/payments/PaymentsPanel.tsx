@@ -87,7 +87,7 @@ import {
 } from "@/lib/business-api";
 import { attempt } from "@/lib/attempt";
 import { afterReceive, offersSaleState, offersTestBand, saveSwitch } from "@/lib/offers-switch";
-import { useModalKeys, useReturnFocus } from "@/lib/use-modal-keys";
+import { ReturnFocus, useModalKeys } from "@/lib/use-modal-keys";
 
 /** ONE LAYOUT FOR EVERY BOX (Pato, 2026-11-24, MESITA-4885: "more standarized
  *  … prettier and cleaner … same sections, same params"): the row classes in
@@ -153,7 +153,6 @@ export function PaymentsPanel({
   // The Turn off box keeps Tab inside it and gives focus back on close (MESITA-6029).
   const offBox = useRef<HTMLDivElement | null>(null);
   useModalKeys(offBox, askingOff !== null, () => setAskingOff(null));
-  useReturnFocus(askingOff !== null);
   // Step 1: the Stripe Account takes cards in the server's mode (the door
   // checks that mode; the database guard accepts either).
   const takesCards = stripeTakesCards(initial);
@@ -516,6 +515,7 @@ export function PaymentsPanel({
             className="bg-background w-full max-w-sm rounded-2xl p-6 text-sm shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
+            <ReturnFocus />
             <h2 id="hc-offers-off-title" className="text-base font-semibold">
               {t("offers.turnOffTitle", { name: askingOff === PAY_BILL_KEY ? "Pay Bill" : OFFER_ROWS.find((r) => r.key === askingOff)?.name ?? "this offer" })}
             </h2>
