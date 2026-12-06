@@ -3,7 +3,6 @@
     "visits": "Aún no hay visitas.",
     "vouchers": "Aún no hay vouchers.",
     "payments": "Aún no hay pagos.",
-    "credits": "Aún no hay movimientos de crédito.",
     "gifts": "Aún no se ha reclamado ningún regalo."
   },
   "emptyFiltered": "Nada coincide con este filtro.",
@@ -11,14 +10,12 @@
     "visits": "Mostrando la visita {{id}}",
     "vouchers": "Mostrando el voucher {{id}}",
     "payments": "Mostrando el pago {{id}}",
-    "credits": "Mostrando el movimiento de crédito {{id}}",
     "gifts": "Mostrando el regalo {{id}}"
   },
   "showingGuest": {
     "visits": "Mostrando las visitas de {{guest}}",
     "vouchers": "Mostrando los vouchers de {{guest}}",
     "payments": "Mostrando los pagos de {{guest}}",
-    "credits": "Mostrando los movimientos de crédito de {{guest}}",
     "gifts": "Mostrando los regalos de {{guest}}"
   },
   "thisGuest": "este cliente",
@@ -52,29 +49,6 @@
     "wrong_code_limit": "Demasiados códigos de mesero incorrectos"
   },
   "notTakenYet": "aún sin tomar",
-  "credit": {
-    "bought": "Crédito comprado",
-    "bonus": "Crédito de bono",
-    "cashback": "Cashback en una cuenta",
-    "story": "Crédito por Instagram Story",
-    "spend": "Usado en una visita",
-    "refund": "Devuelto por un reembolso",
-    "reversal": "Taken back (reembolso o disputa)",
-    "giftOpen": "Link de regalo (abierto)",
-    "giftTo": "Regalo enviado a {{name}}",
-    "giftFrom": "Regalo de {{name}}",
-    "giftBack": "Link de regalo retirado",
-    "aFriend": "un amigo"
-  },
-  "detail": {
-    "ticket": "Ticket {{ticket}}",
-    "bonus": "+{{amount}} de bono",
-    "card": "Tarjeta {{amount}}",
-    "credit": "Crédito {{amount}}",
-    "cash": "Efectivo {{amount}}",
-    "tip": "Propina {{amount}}",
-    "refunded": "{{amount}} reembolsado"
-  },
   "split": {
     "paid": "Lo que pagó el cliente",
     "issued": "Credits que emitió el lugar"

@@ -5,7 +5,6 @@
 
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import {
-  giftTicketStatus,
   ticketStatus,
   VISIT_CANCEL_REASONS,
   voucherRefundedLabel,
@@ -15,8 +14,11 @@ import {
 import type { TFunction } from "i18next";
 import { EN_T } from "@/i18n/english";
 import { dateLocale } from "@/i18n/date-locale";
+import { ENGLISH_DATES } from "@/lib/format";
 
-export const MONITOR_KINDS = ["visits", "vouchers", "gifts", "payments", "credits"] as const;
+// No credit ledger kind (MESITA-6038): no route ever rendered one, and the
+// Credit page (MESITA-5460) is its own thing.
+export const MONITOR_KINDS = ["visits", "vouchers", "gifts", "payments"] as const;
 export type MonitorKind = (typeof MONITOR_KINDS)[number];
 
 export type LinkKind = "visit" | "payment" | "voucher" | "credit";
@@ -224,26 +226,27 @@ export function namesCurrency(page: { currency?: unknown; rows?: Array<{ currenc
  *  page says `monitor.currencyMissing` in the owner's language. */
 export const CURRENCY_MISSING = "currency_missing";
 
-/** "+MX$50" / "−MX$50" for the credit ledger, in normal ink. */
-export function signedMoney(cents: number, currency: string): string {
-  if (cents === 0) return money(0, currency);
-  return `${cents > 0 ? "+" : "−"}${money(Math.abs(cents), currency)}`;
-}
-
 /** "21 Nov, 14:32"; the year only when it is not this year. In the
- *  console's language when given ("21 nov, 14:32", MESITA-5954). */
+ *  console's language when given ("21 nov, 14:32", MESITA-5954). The one
+ *  clock every Monitor page and the Views log print (MESITA-6038): English
+ *  is ENGLISH_DATES, day before month, and every language reads 24-hour. A
+ *  stamp that does not parse is a dash, never "Invalid Date". */
 export function when(iso: string, timezone: string, lng?: string | null): string {
   const d = new Date(iso);
-  const thisYear = new Date().toLocaleString("en-GB", { year: "numeric", timeZone: timezone });
-  const year = d.toLocaleString("en-GB", { year: "numeric", timeZone: timezone });
-  const day = d.toLocaleString(dateLocale(lng, "en-GB"), { day: "numeric", month: "short", timeZone: timezone });
-  const time = d.toLocaleString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: timezone });
+  if (Number.isNaN(d.getTime())) return "—";
+  const thisYear = new Date().toLocaleString(ENGLISH_DATES, { year: "numeric", timeZone: timezone });
+  const year = d.toLocaleString(ENGLISH_DATES, { year: "numeric", timeZone: timezone });
+  const day = d.toLocaleString(dateLocale(lng, ENGLISH_DATES), { day: "numeric", month: "short", timeZone: timezone });
+  const time = d.toLocaleString(ENGLISH_DATES, { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: timezone });
   return `${day}${year === thisYear ? "" : ` ${year}`}, ${time}`;
 }
 
-/** "23 Nov" for a payout's arrival, in the console's language when given. */
+/** "23 Nov" for a payout's arrival, in the console's language when given; a
+ *  dash for a date that does not parse. */
 export function day(iso: string, timezone: string, lng?: string | null): string {
-  return new Date(iso).toLocaleString(dateLocale(lng, "en-GB"), { day: "numeric", month: "short", timeZone: timezone });
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleString(dateLocale(lng, ENGLISH_DATES), { day: "numeric", month: "short", timeZone: timezone });
 }
 
 /** "2026-11-21T14:32:05-06:00": an instant as ISO-8601 in the place's own
@@ -365,113 +368,36 @@ const PAYOUT: Record<string, string> = {
   failed: "Failed",
   canceled: "Canceled",
 };
-/** The cashback line a credit came from (wallet_entries.reason). One line
- *  since MESITA-5124, stored as "returning"; Welcome names receipts from
- *  before. */
-const CASHBACK_REASON: Record<string, string> = {
-  welcome: "Welcome Cashback",
-  returning: "Cashback",
-};
-
-/** A cashback line's name, or null for a reason this app does not know. */
-export function cashbackReason(reason: unknown): string | null {
-  return typeof reason === "string" ? (CASHBACK_REASON[reason] ?? null) : null;
-}
-
 export function payoutStatus(status: string): string {
   return PAYOUT[status] ?? raw(status);
 }
 
-/** The one status word on a row. */
-export function rowStatus(kind: MonitorKind, row: MonitorRow, t: TFunction = EN_T): string {
+/** The one status word on a row: a ticket's from the catalog, a payment's
+ *  own. */
+export function rowStatus(kind: MonitorKind, row: MonitorRow): string {
   const ticket = rowTicket(kind, row);
   if (ticket) return ticket.label;
-  if (kind === "payments") return PAYMENT[String(row.payload.status)] ?? raw(row.payload.status);
-  return creditLabel(row, t);
+  return PAYMENT[String(row.payload.status)] ?? raw(row.payload.status);
 }
 
-/** A gift's stored status (wallet_gifts.status) as the catalog's word. */
-function giftWord(stored: unknown): string {
-  const key = giftTicketStatus({ status: String(stored) });
-  return (key && ticketStatus("gift", key)?.label) ?? raw(stored);
+/** A payment's Amount (MESITA-6038): what was charged on the card, the bill's
+ *  card part plus the tip. Payments lists Stripe card charges only
+ *  (MESITA-4682), so the table's Amount column, the modal's big figure and
+ *  the CSV all read this one number; the credit and cash parts are never
+ *  added in. */
+export function paymentCents(row: MonitorRow): number {
+  const n = (k: string) => Number(row.payload[k] ?? 0);
+  return n("card_cents") + n("tip_cents");
 }
 
-/** What a credit ledger row is (MESITA-4538, the wallet_entries kind map). */
-export function creditLabel(row: MonitorRow, t: TFunction = EN_T): string {
-  const p = row.payload;
-  const other = row.other ?? t("monitor.credit.aFriend");
-  switch (p.kind) {
-    case "prepay":
-    case "voucher":
-      return t("monitor.credit.bought");
-    case "bonus":
-      return t("monitor.credit.bonus");
-    case "cashback": {
-      const line = cashbackReason(p.reason);
-      return line ? `${t("monitor.credit.cashback")} · ${line}` : t("monitor.credit.cashback");
-    }
-    // Instagram Stories are gone (MESITA-4766); old story credits still show.
-    case "story":
-      return t("monitor.credit.story");
-    case "spend":
-      return t("monitor.credit.spend");
-    case "refund":
-      return t("monitor.credit.refund");
-    case "reversal":
-      return t("monitor.credit.reversal");
-    case "gift_out":
-      if (p.gift_status === "open") return t("monitor.credit.giftOpen");
-      return `${t("monitor.credit.giftTo", { name: other })} · ${giftWord(p.gift_status)}`;
-    case "gift_in":
-      return t("monitor.credit.giftFrom", { name: other });
-    case "gift_back":
-      return t("monitor.credit.giftBack");
-    default:
-      return raw(p.kind);
-  }
-}
-
-/** Whether the status word is worth showing: "Paid" on a paid card payment
- *  is the normal case and only adds noise (MESITA-4554). A ticket always
- *  says its status. */
-export function statusWorthShowing(kind: MonitorKind, row: MonitorRow): boolean {
-  if (kind === "payments") return row.payload.status !== "paid";
-  return true;
-}
-
-/** The grey detail after the status: what the row is about. */
-export function rowDetail(kind: MonitorKind, row: MonitorRow, t: TFunction = EN_T): string | null {
-  const p = row.payload;
-  const n = (k: string) => Number(p[k] ?? 0);
-  if (kind === "visits") {
-    return p.ticket ? t("monitor.detail.ticket", { ticket: String(p.ticket) }) : null;
-  }
-  if (kind === "vouchers") {
-    // The voucher's name is its badge (VoucherBadge); the line keeps the bonus.
-    return n("bonus_cents") > 0 ? t("monitor.detail.bonus", { amount: money(n("bonus_cents"), row.currency) }) : null;
-  }
-  if (kind === "payments") {
-    const parts = [
-      n("card_cents") > 0 ? t("monitor.detail.card", { amount: money(n("card_cents"), row.currency) }) : null,
-      n("credit_cents") > 0 ? t("monitor.detail.credit", { amount: money(n("credit_cents"), row.currency) }) : null,
-      n("outside_cents") > 0 ? t("monitor.detail.cash", { amount: money(n("outside_cents"), row.currency) }) : null,
-      n("tip_cents") > 0 ? t("monitor.detail.tip", { amount: money(n("tip_cents"), row.currency) }) : null,
-      n("refunded_cents") + n("credit_refunded_cents") > 0 ? t("monitor.detail.refunded", { amount: money(n("refunded_cents") + n("credit_refunded_cents"), row.currency) }) : null,
-    ].filter(Boolean);
-    return parts.join(" · ") || null;
-  }
-  return null;
-}
-
-/** The row's amount on the right, in the row's currency. */
+/** The row's amount, in the row's currency: the figure its table's Amount,
+ *  Total or Paid column says. */
 export function rowAmount(kind: MonitorKind, row: MonitorRow, t: TFunction = EN_T): string {
   const p = row.payload;
   const n = (k: string) => Number(p[k] ?? 0);
   if (kind === "visits") return p.bill_cents == null ? t("monitor.waitingBill") : money(n("bill_cents") + n("tip_cents"), row.currency);
-  if (kind === "vouchers") return money(n("amount_cents"), row.currency);
-  if (kind === "payments") return money(n("amount_cents") + n("tip_cents") + n("outside_cents"), row.currency);
-  if (kind === "gifts") return money(n("amount_cents"), row.currency);
-  return signedMoney(n("amount_cents"), row.currency);
+  if (kind === "payments") return money(paymentCents(row), row.currency);
+  return money(n("amount_cents"), row.currency);
 }
 
 // ── The voucher ticket ──────────────────────────────────────────────────
@@ -649,10 +575,10 @@ export function linkKindPage(kind: LinkKind): "visits" | "money" | "vouchers" | 
   return null;
 }
 
-/** A uuid from a search param, or null. */
+/** A uuid from a search param (8-4-4-4-12 hex), or null. */
 export function uuidParam(v: string | string[] | undefined): string | null {
   const s = Array.isArray(v) ? v[0] : v;
-  return s && /^[0-9a-f-]{36}$/i.test(s) ? s : null;
+  return s && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s) ? s : null;
 }
 
 /** A per-place guest key from a search param, or null. */
@@ -665,6 +591,5 @@ export const NOUN: Record<MonitorKind, { one: string; many: string }> = {
   visits: { one: "visit", many: "visits" },
   vouchers: { one: "voucher", many: "vouchers" },
   payments: { one: "payment", many: "payments" },
-  credits: { one: "credit movement", many: "credit movements" },
   gifts: { one: "gift", many: "gifts" },
 };

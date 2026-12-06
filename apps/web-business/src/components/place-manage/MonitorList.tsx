@@ -1,19 +1,16 @@
 "use client";
 
 // One Monitor list (MESITA-4538, Pato: "SIMPLE LISTS. NOTHING ELSE … the
-// lists have ids and those ids redirect to other tickets"; the row redrawn by
-// MESITA-4554, Pato: "more friendly profile picture"). One card, newest first,
-// 50 at a time with Older. A row reads like a contacts list: the guest's face,
-// their name, one quiet line of what happened and when, small chips to the
-// related rows; the amount and the row's own #ID on the right. No buttons on a
-// row (Pato: "don't add button to refund"). The server names guests (masked)
-// and refuses editors before this renders. Since MESITA-5379 a click on a row
-// opens its modal, and the row's links live there.
+// lists have ids and those ids redirect to other tickets"). One card, newest
+// first, 50 at a time with Older; every kind is a table (MESITA-4682, the
+// credit ledger list gone since MESITA-6038). No buttons on a row (Pato:
+// "don't add button to refund"). The server names guests (masked) and refuses
+// editors before this renders. Since MESITA-5379 a click on a row opens its
+// modal, and the row's links live there.
 
 import { useState } from "react";
 import Link from "next/link";
 import { useLivePage } from "@/lib/realtime/live-page";
-import { FRESH_ROW } from "@/lib/realtime/live-merge";
 import { Card, LoadFailed } from "@/components/shell/Page";
 import { listMonitor } from "@/lib/business-api";
 import {
@@ -27,11 +24,9 @@ import {
   NOUN,
   refundNote,
   rowAmount,
-  rowDetail,
   rowStatus,
   rowTicket,
   shortId,
-  statusWorthShowing,
   VOUCHER_INVOICE_LINE,
   voucherTicket,
   when,
@@ -46,18 +41,17 @@ import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { GuestAvatar } from "./GuestAvatar";
 import { MonitorTable } from "./MonitorTable";
-import { TABLE_KINDS, columnsFor, type TableKind } from "@/lib/monitor-columns";
+import { columnsFor } from "@/lib/monitor-columns";
 import { CardBadge, CashBadge, CreditBadge, StatusBox, VisitBadge, VoucherBadge } from "./VoucherBadge";
 import type { Icon } from "@phosphor-icons/react";
 import { CoinsIcon, CreditCardIcon, ReceiptIcon, TicketIcon, TrayIcon, UserCircleIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
-import { Line, OPENS, RowModal, SplitBarView, useOpenRow, type ModalAction } from "./RowModal";
+import { Line, RowModal, SplitBarView, useOpenRow, type ModalAction } from "./RowModal";
 import { attempt } from "@/lib/attempt";
 import { useLanguage, useT } from "@/i18n/useT";
 import type { TFunction } from "i18next";
 
 /** The row grid every Monitor list shares: face · text · amount. */
 export const ROW = "grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-2.5 text-sm sm:px-5";
-const META = "text-muted-foreground text-sm";
 
 /** Every link wears its kind's icon (Pato: "USE ICONS ALWAYS"). */
 const LINK_ICON: Record<LinkKind | "customer", Icon> = {
@@ -69,12 +63,11 @@ const LINK_ICON: Record<LinkKind | "customer", Icon> = {
 };
 
 /** Each kind's own page, for "all their …". */
-const KIND_PAGE: Record<MonitorKind, "visits" | "vouchers" | "gifts" | "money" | null> = {
+const KIND_PAGE: Record<MonitorKind, "visits" | "vouchers" | "gifts" | "money"> = {
   visits: "visits",
   vouchers: "vouchers",
   gifts: "gifts",
   payments: "money",
-  credits: null,
 };
 
 /** Where a row leads, for its modal's buttons (MESITA-5379: the row's links
@@ -85,11 +78,10 @@ export function rowActions(placeId: string, kind: MonitorKind, row: MonitorRow):
   const a: ModalAction[] = [];
   if (row.customer) {
     a.push({ key: "customer", href: customerHref(placeId, row.customer), label: "Customer card", icon: UserCircleIcon });
-    const page = KIND_PAGE[kind];
-    if (page) a.push({ key: "theirs", href: customerListHref(placeId, page, row.customer), label: `All their ${NOUN[kind].many}` });
+    a.push({ key: "theirs", href: customerListHref(placeId, KIND_PAGE[kind], row.customer), label: `All their ${NOUN[kind].many}` });
   }
   const byKind = new Map<LinkKind, MonitorLink[]>();
-  // Credits (MESITA-4555) have no list, so their links have nowhere to land;
+  // A credit movement has no list, so its links have nowhere to land;
   // a kind this app does not know (an old Story, MESITA-4641) neither.
   for (const l of row.links) if (l.kind !== "credit" && l.kind in LINK_ICON) byKind.set(l.kind, [...(byKind.get(l.kind) ?? []), l]);
   for (const [k, links] of byKind) {
@@ -118,19 +110,19 @@ function MethodBadges({ row }: { row: MonitorRow }) {
   );
 }
 
-/** The row's badge: the voucher, the visit's status, how it was paid, or the credit's kind. */
+/** The row's badge: the voucher, the visit's status, how it was paid, or the gift. */
 function RowBadge({ kind, row }: { kind: MonitorKind; row: MonitorRow }) {
   if (kind === "vouchers") return <VoucherBadge code={(row.payload.voucher as string | null) ?? null} />;
   if (kind === "visits") return <VisitBadge status={rowStatus(kind, row)} color={rowTicket(kind, row)?.color ?? "grey"} />;
   // Card, Cash or Credit, one badge per part (MESITA-4567, Pato: "payments
   // must include cash option").
   if (kind === "payments") return <MethodBadges row={row} />;
-  return <CreditBadge kind={kind === "gifts" ? "gift" : String(row.payload.kind ?? "")} voucher={(row.payload.voucher as string | null) ?? null} />;
+  return <CreditBadge kind="gift" voucher={(row.payload.voucher as string | null) ?? null} />;
 }
 
-/** One row's modal (MESITA-5379). A table kind lists its own columns, so the
- *  modal and the table never disagree; the credit ledger lists its status and
- *  detail. */
+/** One row's modal (MESITA-5379). It lists the row's own table columns and
+ *  its big figure is rowAmount, the figure of the table's Amount, Total or
+ *  Paid column (MESITA-6038), so the modal and the table never disagree. */
 export function MonitorRowModal({
   placeId,
   kind,
@@ -163,18 +155,13 @@ export function MonitorRowModal({
     ? voucher.fields.map((f) => (
         <Line key={f.label} label={f.label} value={f.status ? <StatusBox label={f.value} color={f.status} /> : f.value} />
       ))
-    : TABLE_KINDS.includes(kind)
-    ? columnsFor(kind as TableKind, [row])
+    : columnsFor(kind, [row])
         .filter((c) => c.label !== "When" && c.label !== "ID" && !(kind === "gifts" && c.label === "To"))
         .map((c) => {
           const color = c.tone?.(row) ?? null;
           const text = c.text(row, timezone, language);
           return <Line key={c.label} label={c.group ? `${c.group} · ${c.label}` : c.label} value={color ? <StatusBox label={text} color={color} /> : text} />;
-        })
-    : [
-        <Line key="status" label="Status" value={rowStatus(kind, row, t)} />,
-        ...(rowDetail(kind, row, t) ? [<Line key="detail" label="Detail" value={rowDetail(kind, row, t)} />] : []),
-      ];
+        });
   return (
     <RowModal
       face={<GuestAvatar face={row.customer ? (row.face ?? null) : null} size={40} />}
@@ -192,46 +179,6 @@ export function MonitorRowModal({
       {kind === "vouchers" && note ? <p className="text-muted-foreground border-border mt-2 border-t pt-3 text-sm">{note}</p> : null}
       {voucher ? <p className="text-muted-foreground pt-2 text-sm">{invoice}</p> : null}
     </RowModal>
-  );
-}
-
-/** A list row (the credit ledger): face · name, badge, one quiet line · the
- *  amount. The whole row opens its modal; no links on it (MESITA-5379). */
-export function MonitorRowItem({
-  kind,
-  row,
-  timezone,
-  onOpen,
-  fresh = false,
-}: {
-  kind: MonitorKind;
-  row: MonitorRow;
-  timezone: string;
-  onOpen: () => void;
-  /** Just arrived over Realtime (MESITA-5806): marked for a moment. */
-  fresh?: boolean;
-}) {
-  const t = useT();
-  const { language } = useLanguage();
-  const detail = rowDetail(kind, row, t);
-  const lead = statusWorthShowing(kind, row) ? rowStatus(kind, row, t) : null;
-  const name = row.guest ?? "Deleted guest";
-  return (
-    <li id={row.id} className={cn(fresh && FRESH_ROW)}>
-      <button type="button" onClick={onOpen} className={cn(ROW, OPENS, "w-full text-left")}>
-        <GuestAvatar face={row.customer ? (row.face ?? null) : null} size={32} />
-        {/* One line that wraps (Pato: "too big … make it cleaner"). */}
-        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <span className={cn("truncate font-medium", !row.customer && "text-muted-foreground")}>{name}</span>
-          <RowBadge kind={kind} row={row} />
-          <span className={META}>{[kind === "visits" ? null : lead, detail, when(row.at, timezone, language)].filter(Boolean).join(" · ")}</span>
-        </span>
-        <span className="text-right">
-          <span className="block font-semibold whitespace-nowrap tabular-nums">{rowAmount(kind, row, t)}</span>
-          <span className="text-muted-foreground/70 block font-mono text-xs tabular-nums">{shortId(row.id)}</span>
-        </span>
-      </button>
-    </li>
   );
 }
 
@@ -326,31 +273,18 @@ export function MonitorList({
       ) : null}
       {page.rows.length === 0 ? (
         <MonitorEmpty text={filtered ? t("monitor.emptyFiltered") : t(`monitor.empty.${kind}`)} />
-      ) : TABLE_KINDS.includes(kind) ? (
+      ) : (
         <MonitorTable
           rows={page.rows}
           rowKey={(row) => row.id}
           rowId={(row) => row.id}
           guestLabel={kind === "gifts" ? "From" : "Guest"}
           guest={(row) => <GuestCell row={row} />}
-          columns={columnsFor(kind as TableKind, page.rows)}
+          columns={columnsFor(kind, page.rows)}
           timezone={page.timezone}
           onOpen={(row) => modal.open(row.id)}
           fresh={(row) => fresh.has(row.id)}
         />
-      ) : (
-        <ul className="divide-border divide-y">
-          {page.rows.map((row) => (
-            <MonitorRowItem
-              key={row.id}
-              kind={kind}
-              row={row}
-              timezone={page.timezone}
-              onOpen={() => modal.open(row.id)}
-              fresh={fresh.has(row.id)}
-            />
-          ))}
-        </ul>
       )}
       {error ? <p className={cn(ERROR_BOX_CLASS, "mx-5 my-3 sm:mx-6")}>{error}</p> : null}
       {page.next ? (

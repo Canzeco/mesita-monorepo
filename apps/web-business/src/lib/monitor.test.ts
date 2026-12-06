@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { TICKET_CATALOG, VISIT_CANCEL_REASONS } from "@mesita/place-profile/lib/ticket-catalog";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { CHECKOUT_COPY_DEFAULTS } from "../../../../supabase/supabase/functions/_shared/wallet/checkout-copy";
-import { cancelNote, cancelReason, creditLabel, invoiceLine, money, namesCurrency, payoutStatus, rowAmount, rowDetail, rowStatus, rowTicket, signedMoney, statusWorthShowing, VOUCHER_INVOICE_LINE, voucherTicket, waiterName, type CustomerRow, type MonitorRow } from "@/lib/monitor";
+import { cancelNote, cancelReason, invoiceLine, money, namesCurrency, payoutStatus, rowAmount, rowStatus, rowTicket, VOUCHER_INVOICE_LINE, voucherTicket, waiterName, type CustomerRow, type MonitorRow } from "@/lib/monitor";
 import { CUSTOMER_COLUMNS, MONITOR_COLUMNS } from "@/lib/monitor-columns";
 
 const row = (payload: Record<string, unknown>, over: Partial<MonitorRow> = {}): MonitorRow => ({
@@ -122,45 +122,24 @@ describe("Monitor amounts read in the one money format", () => {
     expect(money(115_000, "MXN")).toBe(moneyLabel(115_000, "MXN"));
     expect(rowAmount("visits", row({ bill_cents: 100_000, tip_cents: 15_000 }))).toBe("MX$1,150");
     expect(rowAmount("vouchers", row({ amount_cents: 100_000 }))).toBe("MX$1,000");
-    expect(rowAmount("payments", row({ amount_cents: 10_000, tip_cents: 1_050, outside_cents: 0 }))).toBe("MX$110.50");
+    expect(rowAmount("payments", row({ amount_cents: 10_000, card_cents: 10_000, tip_cents: 1_050, outside_cents: 0 }))).toBe("MX$110.50");
     expect(rowAmount("gifts", row({ amount_cents: 2_000, currency: "usd" }, { currency: "USD" }))).toBe("US$20");
-    expect(rowDetail("vouchers", row({ bonus_cents: 10_000 }))).toBe("+MX$100 bonus");
-    expect(rowDetail("payments", row({ card_cents: 50_000, credit_cents: 20_050, tip_cents: 5_000 }))).toBe("Card MX$500 · Credit MX$200.50 · Tip MX$50");
     const amount = (kind: "vouchers" | "gifts" | "payments") => MONITOR_COLUMNS[kind].find((c) => c.label === "Paid" || c.label === "Amount")!;
     expect(amount("vouchers").text(row({ amount_cents: 100_000 }), "America/Mexico_City")).toBe("MX$1,000");
     expect(amount("gifts").text(row({ amount_cents: 2_000, currency: "usd" }, { currency: "USD" }), "America/Mexico_City")).toBe("US$20");
-  });
-
-  it("keeps the + and the − on the credit ledger", () => {
-    expect(signedMoney(5_000, "MXN")).toBe("+MX$50");
-    expect(signedMoney(-5_000, "MXN")).toBe("−MX$50");
-    expect(signedMoney(-1_250, "USD")).toBe("−US$12.50");
-    expect(signedMoney(0, "MXN")).toBe("MX$0");
-    expect(rowAmount("credits", row({ kind: "spend", amount_cents: -115_000, currency: "mxn" }))).toBe("−MX$1,150");
-    expect(rowAmount("credits", row({ kind: "bonus", amount_cents: 10_000 }))).toBe("+MX$100");
   });
 });
 
 describe("Monitor rows that are not tickets", () => {
   it("reads payments and payouts as before", () => {
     expect(rowTicket("payments", row({ status: "paid", ticket_status: "completed" }))).toBeNull();
-    expect(rowTicket("credits", row({ kind: "spend" }))).toBeNull();
     expect(rowStatus("payments", row({ status: "partly_refunded" }))).toBe("Partly refunded");
     expect(rowStatus("payments", row({ status: "needs_review" }))).toBe("Needs review");
     expect(rowStatus("payments", row({ status: "opening" }))).toBe("Opening");
-    expect(statusWorthShowing("payments", row({ status: "paid" }))).toBe(false);
-    expect(statusWorthShowing("payments", row({ status: "refunded" }))).toBe(true);
     expect(payoutStatus("in_transit")).toBe("In transit");
     expect(payoutStatus("canceled")).toBe("Canceled");
     expect(payoutStatus("something_else")).toBe("Something else");
     expect(MONITOR_COLUMNS.payments.find((c) => c.label === "Status")!.tone).toBeUndefined();
-  });
-
-  it("names a gift on the credit ledger in the catalog's word", () => {
-    expect(creditLabel(row({ kind: "gift_out", gift_status: "claimed" }, { other: "Luis" }))).toBe("Gift sent to Luis · Received");
-    expect(creditLabel(row({ kind: "gift_out", gift_status: "taken_back" }, { other: "Luis" }))).toBe("Gift sent to Luis · Taken back");
-    expect(creditLabel(row({ kind: "gift_out", gift_status: "open" }))).toBe("Gift link (open)");
-    expect(creditLabel(row({ kind: "spend" }))).toBe("Spent on a visit");
   });
 });
 
@@ -300,26 +279,22 @@ describe("Monitor amounts read in the row's currency", () => {
     const c = cells("vouchers", usd(sold));
     expect([c.Paid, c.Bonus, c.Refunded, c.Status]).toEqual(["US$1,000", "US$150", "US$200", "Refunded US$200 of US$1,000"]);
     expect(rowAmount("vouchers", usd(sold))).toBe("US$1,000");
-    expect(rowDetail("vouchers", usd(sold))).toBe("+US$150 bonus");
-    allUsd([...Object.values(c), rowAmount("vouchers", usd(sold)), rowDetail("vouchers", usd(sold))!]);
+    allUsd([...Object.values(c), rowAmount("vouchers", usd(sold))]);
     expect(cells("vouchers", row({ ...sold, currency: "mxn" })).Status).toBe("Refunded MX$200 of MX$1,000");
   });
 
   it("payments", () => {
     const charge = { status: "partly_refunded", amount_cents: 10_000, card_cents: 5_000, credit_cents: 2_050, outside_cents: 3_000, tip_cents: 500, refunded_cents: 1_000, credit_refunded_cents: 200, currency: "usd" };
     expect(cells("payments", usd(charge)).Amount).toBe("US$55");
-    expect(rowAmount("payments", usd(charge))).toBe("US$135");
-    expect(rowDetail("payments", usd(charge))).toBe("Card US$50 · Credit US$20.50 · Cash US$30 · Tip US$5 · US$12 refunded");
-    allUsd([...Object.values(cells("payments", usd(charge))), rowAmount("payments", usd(charge)), rowDetail("payments", usd(charge))!]);
-    expect(rowDetail("payments", row({ ...charge, currency: "mxn" }))).toBe("Card MX$50 · Credit MX$20.50 · Cash MX$30 · Tip MX$5 · MX$12 refunded");
+    // The modal's big figure is the table's Amount, never the bill total (MESITA-6038).
+    expect(rowAmount("payments", usd(charge))).toBe("US$55");
+    allUsd([...Object.values(cells("payments", usd(charge))), rowAmount("payments", usd(charge))]);
   });
 
-  it("gifts and the credit ledger", () => {
+  it("gifts", () => {
     const gift = { status: "claimed", ticket_status: "received", amount_cents: 2_000, currency: "cad" };
     expect(cells("gifts", row(gift, { currency: "CAD" })).Amount).toBe("CA$20");
     expect(rowAmount("gifts", usd(gift))).toBe("US$20");
-    expect(rowAmount("credits", usd({ kind: "spend", amount_cents: -1_250 }))).toBe("−US$12.50");
-    expect(rowAmount("credits", usd({ kind: "bonus", amount_cents: 10_000 }))).toBe("+US$100");
   });
 
   it("customers", () => {
