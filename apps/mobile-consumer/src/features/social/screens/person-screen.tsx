@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useState } from "react";
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
@@ -9,7 +9,8 @@ import { InstagramMark } from "@/components/instagram-mark";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useGate } from "@/features/auth";
-import { useErrorCopy } from "@/lib/error-copy";
+import { errorCopy, useErrorCopy } from "@/lib/error-copy";
+import { openExternal } from "@/lib/open-external";
 import { colors, space } from "@/theme";
 
 import { blockPerson, getPerson, getPersonCards, HISTORY_BATCH } from "../api";
@@ -66,10 +67,17 @@ export function PersonScreen({
         text: "Block",
         style: "destructive",
         onPress: () => {
-          void blockPerson(event).then(async () => {
-            await queryClient.invalidateQueries({ queryKey: ["social"] });
-            onBlocked();
-          });
+          // A failed block says so and leaves Block on the screen to try again.
+          blockPerson(event).then(
+            async () => {
+              await queryClient.invalidateQueries({ queryKey: ["social"] });
+              onBlocked();
+            },
+            (err: unknown) => {
+              const failed = errorCopy(err, false);
+              Alert.alert(t("home.social.blockFailed"), failed.offline ? t("app.error.offline") : failed.message);
+            },
+          );
         },
       },
     ]);
@@ -94,7 +102,7 @@ export function PersonScreen({
               accessibilityRole="link"
               accessibilityLabel={t(person.verified ? "social.person.instagramVerified" : "social.person.instagramUnverified", { handle: person.handle })}
               style={styles.handleRow}
-              onPress={() => void Linking.openURL(`https://www.instagram.com/${encodeURIComponent(person.handle ?? "")}/`)}
+              onPress={() => void openExternal(`https://www.instagram.com/${encodeURIComponent(person.handle ?? "")}/`)}
             >
               <Text role="small" tone="muted">@{person.handle}</Text>
               <InstagramMark verified={person.verified} size="md" />

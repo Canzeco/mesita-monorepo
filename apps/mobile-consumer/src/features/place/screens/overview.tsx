@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import { useT } from "@/lib/i18n/useT";
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
 
 import { Icon, type IconName } from "@/components/icon";
@@ -11,6 +11,7 @@ import type { PlaceDetail } from "@/generated/shared/place-detail";
 import { formatDistanceKm } from "@/generated/shared/lib/format";
 import { toAmPm } from "@/generated/shared/lib/place-time";
 import { colors, radius, searchMapStyle, space } from "@/theme";
+import { openExternal } from "@/lib/open-external";
 
 /** A boxed section, titled, white on the grey page (box.tsx; MESITA-5111). */
 function Box({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
@@ -124,7 +125,7 @@ function Location({ place }: { place: PlaceDetail }) {
       {hasCoords ? (
         // The web's embedded map (location-hours.tsx h-36/144px); tap opens
         // Google Maps, as the web's iframe does (MESITA-5111).
-        <Pressable accessibilityRole="link" accessibilityLabel={t("place.mapsLabel", { place: place.name })} onPress={() => (maps ? void Linking.openURL(maps) : null)} style={styles.mapBox}>
+        <Pressable accessibilityRole="link" accessibilityLabel={t("place.mapsLabel", { place: place.name })} onPress={() => (maps ? void openExternal(maps) : null)} style={styles.mapBox}>
           <MapView
             provider={PROVIDER_GOOGLE}
             style={styles.map}
@@ -142,11 +143,11 @@ function Location({ place }: { place: PlaceDetail }) {
       ) : null}
       <View style={styles.hour}>
         {maps ? (
-          <Pressable accessibilityRole="link" accessibilityLabel={t("place.mapsLabel", { place: place.name })} onPress={() => void Linking.openURL(maps)} style={styles.mapBtn}>
+          <Pressable accessibilityRole="link" accessibilityLabel={t("place.mapsLabel", { place: place.name })} onPress={() => void openExternal(maps)} style={styles.mapBtn}>
             <Text role="label">Google Maps</Text>
           </Pressable>
         ) : null}
-        <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(uberUrl(place))} style={styles.mapBtn}>
+        <Pressable accessibilityRole="link" onPress={() => void openExternal(uberUrl(place))} style={styles.mapBtn}>
           <Text role="label">Ask Uber</Text>
         </Pressable>
       </View>
@@ -327,7 +328,7 @@ function Links({ place }: { place: PlaceDetail }) {
     <Box title="Links">
       <View style={styles.links}>
         {channels.map((channel) => (
-          <Pressable key={channel.key} accessibilityRole="link" accessibilityLabel={channel.label} onPress={() => void Linking.openURL(channel.url)} style={styles.linkChip}>
+          <Pressable key={channel.key} accessibilityRole="link" accessibilityLabel={channel.label} onPress={() => void openExternal(channel.url)} style={styles.linkChip}>
             <Icon name={channel.icon} size={16} color={channel.color} />
             <Text role="label" numberOfLines={1}>{channel.label}</Text>
           </Pressable>

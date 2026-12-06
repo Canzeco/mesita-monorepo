@@ -75,10 +75,19 @@ const itemSchema = z
 
 export type FeedPage = { items: FeedItem[]; next: string | null; blocked: string | null };
 
-export function listFeed(point: { lat: number; lng: number } | null, before?: string, signal?: AbortSignal): Promise<FeedPage> {
+/** Where the next page starts: the server's `next` time, and how many events
+ *  the list already holds (`shown`), so the all-places feed ends at Admin ›
+ *  Discovery's latest-events cap (MESITA-4572) as the web's does. */
+export type FeedCursor = { before: string; shown: number };
+
+export function listFeed(point: { lat: number; lng: number } | null, cursor?: FeedCursor, signal?: AbortSignal): Promise<FeedPage> {
   return callEdge(
     "consumer-activity-list",
-    { ...(point ? { lat: point.lat, lng: point.lng } : {}), ...(before ? { before } : {}) },
+    {
+      ...(point ? { lat: point.lat, lng: point.lng } : {}),
+      ...(cursor ? { before: cursor.before } : {}),
+      ...(cursor && cursor.shown > 0 ? { shown: cursor.shown } : {}),
+    },
     z.object({
       items: z.array(itemSchema).catch([]),
       next: text,

@@ -3,7 +3,7 @@ import { usePlaceT } from "@/lib/i18n/place-catalog";
 import { useT } from "@/lib/i18n/useT";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { Linking, Modal, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
+import { Modal, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ErrorState } from "@/components/error-state";
@@ -20,6 +20,7 @@ import { toAmPm } from "@/generated/shared/lib/place-time";
 import { DEFAULT_CURRENCY, moneyLabel } from "@/generated/shared/lib/money";
 import { rowOfferSlides } from "@/generated/shared/lib/offers";
 import { reserveTimes } from "@/generated/shared/lib/reserve-times";
+import { openExternal } from "@/lib/open-external";
 
 import { getPlaceDetail } from "../api";
 import { useRecordView } from "../queries";
@@ -97,7 +98,7 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
   const share = () => void Share.share({ message: `${place.name}\nhttps://mesita.ai/place/${place.id}` });
   const maps = () => {
     if (place.lat == null || place.lng == null) return;
-    void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`);
+    void openExternal(`https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`);
   };
 
   return (

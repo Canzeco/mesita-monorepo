@@ -1,8 +1,9 @@
-import { Linking, ScrollView, StyleSheet } from "react-native";
+import { ScrollView, StyleSheet } from "react-native";
 
 import { SettingsGroup, SettingsRow } from "@/components/settings-row";
 import { colors, space } from "@/theme";
 import { useT } from "@/lib/i18n/useT";
+import { openExternal } from "@/lib/open-external";
 
 const EMAIL = "support@mesita.ai";
 const INSTAGRAM = "https://instagram.com/mesita.ai";
@@ -12,14 +13,14 @@ export function ContactScreen() {
   const t = useT();
   const mail = (subject?: string) => {
     const query = subject ? `?subject=${encodeURIComponent(subject)}` : "";
-    void Linking.openURL(`mailto:${EMAIL}${query}`);
+    void openExternal(`mailto:${EMAIL}${query}`);
   };
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content}>
       <SettingsGroup>
         <SettingsRow icon="mail" label="Email us" sub={EMAIL} onPress={() => mail()} />
         <SettingsRow icon="message" label="Get help" sub={t("me.contact.helpSub")} onPress={() => mail("I need help with Mesita")} />
-        <SettingsRow icon="sparkles" label="Instagram" sub="@mesita.ai" onPress={() => void Linking.openURL(INSTAGRAM)} />
+        <SettingsRow icon="sparkles" label="Instagram" sub="@mesita.ai" onPress={() => void openExternal(INSTAGRAM)} />
       </SettingsGroup>
     </ScrollView>
   );

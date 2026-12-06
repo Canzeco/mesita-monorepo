@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { SettingsGroup, SettingsRow } from "@/components/settings-row";
@@ -11,6 +11,7 @@ import { colors, pressedStyle, space } from "@/theme";
 
 import { LanguageRow } from "../components/language-row";
 import { useT } from "@/lib/i18n/useT";
+import { openExternal } from "@/lib/open-external";
 
 const TERMS = "https://landing.mesita.ai/terms";
 const PRIVACY = "https://landing.mesita.ai/privacy";
@@ -53,8 +54,8 @@ export function SettingsScreen({ nav }: { nav: SettingsNav }) {
         ))}
       </SettingsGroup>
       <SettingsGroup title="Legal">
-        <SettingsRow icon="scroll" label="Terms of use" onPress={() => void Linking.openURL(TERMS)} />
-        <SettingsRow icon="scroll" label="Privacy policy" onPress={() => void Linking.openURL(PRIVACY)} />
+        <SettingsRow icon="scroll" label="Terms of use" onPress={() => void openExternal(TERMS)} />
+        <SettingsRow icon="scroll" label="Privacy policy" onPress={() => void openExternal(PRIVACY)} />
       </SettingsGroup>
       <SettingsGroup>
         <Pressable accessibilityRole="button" testID="sign-out" onPress={askSignOut} style={({ pressed }) => [styles.signOut, pressed && pressedStyle]}>
