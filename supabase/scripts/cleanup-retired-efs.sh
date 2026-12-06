@@ -7,7 +7,7 @@
 # `supabase functions deploy` deletes a function whose folder is gone, so it
 # stays callable until something deletes its slug. This script is that
 # something. .github/workflows/supabase-deploy.yml runs it on main after every
-# merge that touches functions, and once a week.
+# merge that touches functions, and once a day.
 #
 # A cloud slug is deleted only when all of these hold:
 #   · origin/main, fetched at run time, has no folder for it under
