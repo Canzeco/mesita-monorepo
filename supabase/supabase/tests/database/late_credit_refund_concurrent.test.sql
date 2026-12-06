@@ -105,7 +105,7 @@ begin
   insert into public.consumers (id, first_name) values (g, 'Guest') on conflict do nothing;
   insert into public.wallet_purchases (id, consumer_id, place_id, amount_cents, currency, status, stripe_account_id,
                                        voucher, bonus_cents, stripe_payment_intent_id)
-  values (o, g, '00000000-0000-4000-8000-000000026205', 50000, 'mxn', 'open', 'acct_test_6205c', 'voucher_500', 0,
+  values (o, g, '00000000-0000-4000-8000-000000026205', 50000, 'mxn', 'open', 'acct_test_6205c', null, 0,
           'pi_test_6205c_o' || p_n);
   perform public.wallet_credit_purchase(o, 'pi_test_6205c_o' || p_n, now() - interval '1 minute', now() - interval '1 minute');
   insert into public.wallet_purchases (id, consumer_id, place_id, amount_cents, currency, status, stripe_account_id,

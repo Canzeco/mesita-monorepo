@@ -13,7 +13,7 @@ select plan(15);
 create function pg_temp.guest() returns uuid language sql as $$ select '00000000-0000-4000-8000-0000000a6205'::uuid $$;
 create function pg_temp.place() returns uuid language sql as $$ select '00000000-0000-4000-8000-000000006205'::uuid $$;
 create function pg_temp.pid(p_n integer) returns uuid language sql as $$
-  select ('00000000-0000-4000-8000-00000000' || lpad(p_n::text, 2, '0') || '6205')::uuid $$;
+  select ('00000000-0000-4000-8000-000000' || lpad(p_n::text, 2, '0') || '6205')::uuid $$;
 
 insert into auth.users (id) values (pg_temp.guest());
 insert into public.consumers (id) values (pg_temp.guest());
