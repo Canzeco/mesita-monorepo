@@ -56,6 +56,7 @@ begin
   delete from public.wallet_payments where place_id = p;
   delete from public.pay_bills where place_id = p;
   delete from public.wallet_purchases where place_id = p;
+  delete from public.place_credit_lines where place_id = p;
   delete from public.places where id = p;
   delete from public.consumers where id::text like '00000000-0000-4000-8000-00009___5553';
   delete from auth.users where id::text like '00000000-0000-4000-8000-00009___5553';

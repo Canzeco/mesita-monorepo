@@ -1,8 +1,7 @@
 -- MESITA-5647 — a place Mesita switched off (place_settings.admin_vouchers_off)
--- earns no voucher ranking points (catalog_rank_lanes offer_points) and does
--- not read as selling credits (place_credit_limit_tier credits_on), whatever
--- the owner's switches say; clearing the switch restores both with no other
--- write. Both read one expression, place_vouchers_on.
+-- earns no voucher ranking points (catalog_rank_lanes offer_points), whatever
+-- the owner's switches say; clearing the switch restores them with no other
+-- write. place_credit_limit_tier, the other reader, was dropped (MESITA-6195).
 --
 -- Two fixture places, 1 and 2, the same in everything but distance: 1 is at
 -- the point, 2 about 110 m away. Both sell one voucher.
@@ -11,7 +10,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(13);
+select plan(9);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000f5647');
 insert into public.places (id, slug, status, content_status, currency, name) values
@@ -85,9 +84,6 @@ select is(
 
 select is(pg_temp.digits(pg_temp.lanes(1) -> 'ids') || ':' || pg_temp.digits(pg_temp.lanes(1) -> 'inorganic'), '12:12',
   'both sell a voucher: the nearer place leads both lanes');
-select is(
-  public.place_credit_limit_tier('00000000-0000-4000-8000-000000564701', false) ->> 'tier', 'stripe',
-  'a charging place with a voucher on reads as selling credits');
 
 -- ━━━ Mesita switches place 1 off ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -102,17 +98,10 @@ select is(pg_temp.digits(pg_temp.lanes(1) -> 'inorganic'), '21',
 select is(pg_temp.digits(pg_temp.lanes(0) -> 'ids'), '12',
   'with the Offers exponent at 0 the switch moves nothing in the ranking');
 select is(
-  public.place_credit_limit_tier('00000000-0000-4000-8000-000000564701', false) - 'currency' - 'next',
-  jsonb_build_object('limit_cents', 0, 'tier', 'none'),
-  'credits_on is false: the place reads as selling no credits');
-select is(
   (select array[voucher_200, prepayments] from public.place_settings
     where place_id = '00000000-0000-4000-8000-000000564701'),
   array[true, true],
   'whatever the owner''s switches say: they are still on');
-select is(
-  public.place_credit_limit_tier('00000000-0000-4000-8000-000000564702', false) ->> 'tier', 'stripe',
-  'the other place is untouched');
 
 -- ━━━ Mesita clears the switch ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -121,9 +110,6 @@ update public.place_settings set admin_vouchers_off = false
 
 select is(pg_temp.digits(pg_temp.lanes(1) -> 'ids') || ':' || pg_temp.digits(pg_temp.lanes(1) -> 'inorganic'), '12:12',
   'clearing the switch restores the ranking points with no other write');
-select is(
-  public.place_credit_limit_tier('00000000-0000-4000-8000-000000564701', false) ->> 'tier', 'stripe',
-  'and credits_on');
 
 select * from finish();
 rollback;

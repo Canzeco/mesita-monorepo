@@ -11,7 +11,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(10);
+select plan(6);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a4789'),
@@ -24,24 +24,10 @@ insert into public.consumers (id) values
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000014789', 'mesita-5072-probe', 'active', 'generating', 'MXN', 'One Line Probe');
 update public.place_google set google_name = 'One Line Probe' where place_id = '00000000-0000-4000-8000-000000014789';
--- A parked place row saying 10% (Small at +20%): never read since MESITA-5134.
-insert into public.place_cashback_settings (place_id, returning_bps, small_bonus_bps)
-values ('00000000-0000-4000-8000-000000014789', 1000, 2000);
+-- A place row of its own: never read since MESITA-5134 (its rate columns are dropped, MESITA-6195).
+insert into public.place_cashback_settings (place_id)
+values ('00000000-0000-4000-8000-000000014789');
 
-select throws_ok(
-  $$update public.place_cashback_settings set welcome_bps = 1000 where place_id = '00000000-0000-4000-8000-000000014789'$$,
-  '23514', null, 'a Welcome cashback rate is refused: Welcome is a voucher');
-select is(
-  (select welcome_bonus_bps from public.place_cashback_settings where place_id = '00000000-0000-4000-8000-000000014789'),
-  5000, 'a parked Welcome bonus defaults to the package''s +50% (MESITA-5134)');
-update public.place_cashback_settings set welcome_bonus_bps = 6000 where place_id = '00000000-0000-4000-8000-000000014789';
-select throws_ok(
-  $$update public.place_cashback_settings set welcome_bonus_bps = 10001 where place_id = '00000000-0000-4000-8000-000000014789'$$,
-  '23514', null, 'a parked column keeps a wide CHECK: 0 to 100%');
-
-select lives_ok(
-  $$update public.place_cashback_settings set small_bonus_bps = 1000 where place_id = '00000000-0000-4000-8000-000000014789'$$,
-  'the ladder lives on the package row now, not on the parked columns (MESITA-5134)');
 select is(
   (select r.welcome_bps from public.place_cashback_rates('00000000-0000-4000-8000-000000014789') r),
   0, 'place_cashback_rates reads Welcome as 0');
