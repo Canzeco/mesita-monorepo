@@ -25,7 +25,7 @@ export const OFFERS_FAQS: readonly Faq[] = [
     a: (
       <p>
         Its credit lines. The most credit a place may owe its guests at once is the sum of its live credit lines,
-        on Manage › Credit lines. A voucher buy that would pass it is refused.
+        on Places › Credit Lines. A voucher buy that would pass it is refused.
       </p>
     ),
   },

@@ -622,7 +622,7 @@ export function CreditLinesClient({
       {done ? <Notice tone="success">{done}</Notice> : null}
       {stale ? <Notice tone="warning">{stale}</Notice> : null}
       <div className="flex flex-wrap items-center gap-2">
-        <ChoicePill active={tab === "lines"} onClick={() => setTab("lines")}>Credit lines</ChoicePill>
+        <ChoicePill active={tab === "lines"} onClick={() => setTab("lines")}>Credit Lines</ChoicePill>
         <ChoicePill active={tab === "all"} onClick={() => setTab("all")}>All places</ChoicePill>
         {data.test_mode ? <Chip tone="warning">Test mode</Chip> : null}
       </div>
