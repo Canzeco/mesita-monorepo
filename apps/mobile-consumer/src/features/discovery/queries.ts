@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { Alert, AppState } from "react-native";
 
 import { useGate, useSession } from "@/features/auth";
+import { EdgeError } from "@/lib/edge";
 import i18n from "@/lib/i18n/config";
 import { takeSignIntent } from "@/lib/sign-gate";
 
@@ -13,6 +14,7 @@ import {
   listSaved,
   rankCatalog,
   listSavedPins,
+  pinToDrop,
   recordShare,
   removePin,
   resolveLocation,
@@ -27,6 +29,7 @@ import {
   type SavedPlaces,
 } from "./api";
 import { familiesOf, questionKey, type ChipKey, type Question } from "./families";
+import { useActiveLocation } from "./location-context";
 import { dropAll, entryFor, isStale, noteShown } from "./reload";
 import { pageIds, uniquePlaces, type ActiveLocation, type CatalogPlace, type Point } from "./model";
 
@@ -289,19 +292,58 @@ export function useResolveLocation(sessionToken?: string) {
   return useMutation({ mutationFn: (placeId: string) => resolveLocation(placeId, sessionToken) });
 }
 
+const savedPinsQuery = {
+  queryKey: discoveryKeys.savedPins,
+  queryFn: ({ signal }: { signal?: AbortSignal }) => listSavedPins(signal),
+};
+
 export function useSavedPins(member: boolean) {
-  return useQuery({
-    queryKey: discoveryKeys.savedPins,
-    queryFn: ({ signal }) => listSavedPins(signal),
-    enabled: member,
-  });
+  return useQuery({ ...savedPinsQuery, enabled: member });
+}
+
+/** Eight pins the guest named, and none to drop: a new one waits until the
+ *  guest removes one. */
+export class PinsFullError extends Error {
+  constructor() {
+    super("saved pins full");
+    this.name = "PinsFullError";
+  }
+}
+
+const isFull = (err: unknown) => err instanceof EdgeError && err.code === "full";
+
+/** A new pin makes room first, as the web's addSavedLocation: the server
+ *  refuses a ninth (409 full), so the oldest unnamed pin that is not the
+ *  active location goes before the save. */
+async function saveWithRoom(pin: SavedPin, list: readonly SavedPin[], active: Point | null | undefined) {
+  if (!list.some((p) => p.id === pin.id)) {
+    const drop = pinToDrop(list, active);
+    if (drop === undefined) throw new PinsFullError();
+    if (drop) await removePin(drop.id);
+  }
+  await savePin(pin);
 }
 
 export function useSavePin() {
   const client = useQueryClient();
+  const active = useActiveLocation().location;
   return useMutation({
-    mutationFn: savePin,
-    onSuccess: () => client.invalidateQueries({ queryKey: discoveryKeys.savedPins }),
+    mutationFn: async (pin: SavedPin) => {
+      const known = await client.ensureQueryData(savedPinsQuery);
+      try {
+        await saveWithRoom(pin, known, active);
+      } catch (err) {
+        if (!isFull(err)) throw err;
+        // Another device saved since the list was read: read it again, once.
+        const fresh = await client.fetchQuery({ ...savedPinsQuery, staleTime: 0 });
+        try {
+          await saveWithRoom(pin, fresh, active);
+        } catch (again) {
+          throw isFull(again) ? new PinsFullError() : again;
+        }
+      }
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: discoveryKeys.savedPins }),
   });
 }
 

@@ -374,7 +374,12 @@
     },
     "pin": {
       "adjust": "Mova o mapa para ajustar o pino",
-      "finding": "Buscando o endereço…"
+      "finding": "Buscando o endereço…",
+      "cancel": "Cancelar",
+      "deniedLine": "Ative a localização do Mesita em Ajustes para encontrar onde você está.",
+      "deniedTitle": "A localização está desligada",
+      "noAddress": "Sem endereço aqui",
+      "openSettings": "Abrir Ajustes"
     }
   },
   "notifications": {

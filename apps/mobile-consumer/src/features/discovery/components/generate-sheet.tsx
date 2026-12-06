@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icon";
@@ -34,40 +34,54 @@ export function GenerateSheet({
   const paid = useAddPaid();
   const [refused402, setRefused402] = useState(false);
   const create = useMutation({
-    mutationFn: () => createPlace(target?.gid ?? ""),
+    mutationFn: (gid: string) => createPlace(gid),
     onSuccess: (place) => {
       if (place.kind === "opened") setOpeningId(place.id);
       else setRefused402(true);
     },
   });
-  // A new sheet starts from the pricing again, not from the last place's 402.
+  // A new sheet starts from the pricing again, not from the last place's 402,
+  // failed add or opening.
   const [shownGid, setShownGid] = useState(target?.gid);
   if (shownGid !== target?.gid) {
     setShownGid(target?.gid);
     setRefused402(false);
+    setOpeningId(null);
   }
+  // The add's state is this place's only: another place's failed or
+  // running add never shows here.
+  const mine = create.variables === target?.gid;
+  const adding = mine && create.isPending;
+  const failed = mine && create.isError;
   const closed = paid || refused402;
+  // The sheet closes, then the place opens: once, whatever re-renders the
+  // parent in between (onOpen is read at the moment, never a dependency).
+  const openAdded = useEffectEvent((id: string) => {
+    setOpeningId(null);
+    onClose();
+    onOpen(id);
+  });
   useEffect(() => {
     if (!openingId) return;
-    const id = setTimeout(() => onOpen(openingId), 400);
+    const id = setTimeout(() => openAdded(openingId), 400);
     return () => clearTimeout(id);
-  }, [openingId, onOpen]);
+  }, [openingId]);
   const facts = preview.data;
   const refused = facts !== undefined && !facts.canAdd;
   const name = facts?.name || target?.name || "";
   const address = facts?.address || target?.address;
   const title = openingId
     ? t("search.generate.openingProfile")
-    : create.isPending
+    : adding
       ? t("search.generate.adding")
-      : create.isError
+      : failed
         ? t("search.generate.failedTitle")
         : refused
           ? t("search.generate.refusedTitle")
           : closed
             ? t("search.generate.notYetTitle")
             : t("search.generate.addThis");
-  const body = create.isError
+  const body = failed
     ? t("bookings.calendar.tryAgainLine")
     : refused
       ? facts?.message || t("search.generate.refusedTitle")
@@ -75,7 +89,7 @@ export function GenerateSheet({
         ? t(ADD_CLOSED_LINE)
         : t("search.generate.fromGoogle");
   return (
-    <Modal visible={target !== null} transparent animationType="fade" onRequestClose={() => { if (!create.isPending) onClose(); }}>
+    <Modal visible={target !== null} transparent animationType="fade" onRequestClose={() => { if (!adding) onClose(); }}>
       <View style={styles.scrim}>
         <View style={styles.card}>
           {facts?.photoUrl ? <Image source={facts.photoUrl} style={styles.photo} contentFit="cover" /> : <Icon strokeWidth={2.25} name="sparkles" size={28} />}
@@ -95,7 +109,7 @@ export function GenerateSheet({
             </View>
           </View>
           {/* What adding buys (MESITA-5258, the web's GeneratePlaceDialog). */}
-          {!create.isError && !refused && !closed && !create.isPending && !openingId ? (
+          {!failed && !refused && !closed && !adding && !openingId ? (
             <View style={styles.perks}>
               {/* No network names (MESITA-5265: "more subtle … an AI generates your profile"). */}
               <Perk icon="sparkles" title={t("search.generate.perkAiTitle")} line={t("search.generate.perkAiLine")} />
@@ -103,16 +117,16 @@ export function GenerateSheet({
               <Perk icon="users" title={t("search.generate.perkSeenTitle")} line={t("search.generate.perkSeenLine")} />
             </View>
           ) : null}
-          {create.isPending || openingId ? null : (
+          {adding || openingId ? null : (
             <View style={styles.stack}>
               {closed ? null : (
                 <Pressable
                   accessibilityRole="button"
                   disabled={refused}
-                  onPress={() => create.mutate()}
+                  onPress={() => { if (target) create.mutate(target.gid); }}
                   style={[styles.go, refused && styles.off]}
                 >
-                  <Text role="strong" tone="onInk">{create.isError ? "Try again" : "Add"}</Text>
+                  <Text role="strong" tone="onInk">{failed ? "Try again" : "Add"}</Text>
                 </Pressable>
               )}
               {/* One strong button, Cancel a quiet word under it (MESITA-5258). */}

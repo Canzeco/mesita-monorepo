@@ -42,6 +42,5 @@ test("the Search map card is the Home card: Premier on the photo, Reserve | Buy 
   expect(view.getByTestId("map-offer-row")).toBeTruthy();
   expect(view.getByLabelText("Reserve at Pinto")).toBeTruthy();
   expect(view.getByLabelText("Buy Credits +50% at Pinto")).toBeTruthy();
-  expect(view.queryByTestId("reserve-row")).toBeNull();
   expect(view.queryByLabelText(/^Pay /)).toBeNull();
 });

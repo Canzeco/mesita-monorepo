@@ -372,7 +372,12 @@
     },
     "pin": {
       "adjust": "Move the map to adjust the pin",
-      "finding": "Finding the address…"
+      "finding": "Finding the address…",
+      "cancel": "Cancel",
+      "deniedLine": "Turn on Location for Mesita in Settings to find where you are.",
+      "deniedTitle": "Location is off",
+      "noAddress": "No address here",
+      "openSettings": "Open Settings"
     }
   },
   "notifications": {
