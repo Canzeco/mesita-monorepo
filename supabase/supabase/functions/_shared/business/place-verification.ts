@@ -68,17 +68,24 @@ export function whatsAppUrl(contact: string | null | undefined): string | null {
   return digits.length >= 8 && digits.length <= 15 ? `https://wa.me/${digits}` : null;
 }
 
-/** Each pending request with its place's name (null when the place cannot be
- *  read) and its wa.me link. */
-export async function withPlaceNames(admin: SupabaseClient, pending: PendingRequestView[], source: string): Promise<PendingVerification[]> {
+/** Each pending request with its place's name and its wa.me link; a failed
+ *  name read is returned as the error, never shown as nameless places. */
+export async function withPlaceNames(
+  admin: SupabaseClient,
+  pending: PendingRequestView[],
+  source: string,
+): Promise<{ pending: PendingVerification[] } | { error: string }> {
   const placeIds = [...new Set(pending.map((p) => p.place_id))];
   const names = new Map<string, string | null>();
   if (placeIds.length > 0) {
     const { data, error } = await readPlaces(admin, "id, name").in("id", placeIds);
-    if (error) console.error(`[${source}] place names:`, error.message);
+    if (error) {
+      console.error(`[${source}] place names:`, error.message);
+      return { error: `place_names: ${error.message}` };
+    }
     for (const r of (data ?? []) as Array<{ id: string; name: string | null }>) names.set(r.id, r.name);
   }
-  return pending.map((p) => ({ ...p, place_name: names.get(p.place_id) ?? null, whatsapp_url: whatsAppUrl(p.contact) }));
+  return { pending: pending.map((p) => ({ ...p, place_name: names.get(p.place_id) ?? null, whatsapp_url: whatsAppUrl(p.contact) })) };
 }
 
 /** How many pending requests one read of the queue returns. */
@@ -103,7 +110,9 @@ export async function listPendingVerifications(
   const rows = (data ?? []) as Parameters<typeof shapeOwners>[2];
   const more = rows.length > PENDING_CAP;
   const { pending } = await shapeOwners(admin, [], rows.slice(0, PENDING_CAP));
-  return { pending: await withPlaceNames(admin, pending, source), more };
+  const named = await withPlaceNames(admin, pending, source);
+  if ("error" in named) return named;
+  return { pending: named.pending, more };
 }
 
 /** admin-verifications-list (MESITA-5674): the queue for the admin console,
