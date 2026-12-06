@@ -36,7 +36,6 @@ export type Recipe = {
   googleExp: number;
   /** Stars exponent (MESITA-5510): × (Google stars ÷ 5)^this. 0 = off. */
   starsExp: number;
-  foursquareFactor: number;
   foursquareExponent: number;
   premierExp: number;
   offersExp: number;
@@ -59,7 +58,6 @@ export const RECIPE_KEYS = [
   "distanceExp",
   "googleExp",
   "starsExp",
-  "foursquareFactor",
   "foursquareExponent",
   "premierExp",
   "offersExp",
@@ -123,8 +121,8 @@ export type SignalParams = {
    *  MESITA-4454 (`mix.temperature` per mode replaces it); kept until the
    *  follow-up migration deletes it. `proximity` and `popularity.starsPower`
    *  likewise. `popularity.root` is still read: the guest search bar's
-   *  Minimum Google compares each Google place at that exponent. No control
-   *  edits it; Search bars shows it read-only beside Minimum Google. */
+   *  Minimum Google compares each Google place at that exponent. The Search
+   *  bars card edits it (MESITA-6210). */
   shuffle: { temperature: number };
   /** The eight recipe rows (MESITA-4454): the Ranking card. */
   recipes: Recipes;
@@ -285,8 +283,6 @@ export const TIMING_PERIOD_HOURS: readonly number[] = [1, 8, 27, 64, 125];
 export const TIMING_OPEN_NOW = 2;
 export const TIMING_EXP_MIN = 0;
 export const TIMING_EXP_MAX = 10;
-export const FOURSQUARE_FACTOR_MIN = 0;
-export const FOURSQUARE_FACTOR_MAX = 5;
 export const FOURSQUARE_EXPONENT_MIN = 0;
 export const FOURSQUARE_EXPONENT_MAX = 40;
 export const LANE_BATCH_MIN = 1;
@@ -304,7 +300,6 @@ export const RECIPE_BOUNDS = {
   distanceExp: { min: EXPONENT_MIN, max: EXPONENT_MAX, decimals: 1 },
   googleExp: { min: GOOGLE_EXP_MIN, max: GOOGLE_EXP_MAX, decimals: 2 },
   starsExp: { min: STARS_EXP_MIN, max: STARS_EXP_MAX, decimals: 1 },
-  foursquareFactor: { min: FOURSQUARE_FACTOR_MIN, max: FOURSQUARE_FACTOR_MAX, decimals: 2 },
   foursquareExponent: { min: FOURSQUARE_EXPONENT_MIN, max: FOURSQUARE_EXPONENT_MAX, decimals: 2 },
   premierExp: { min: PREMIER_EXP_MIN, max: PREMIER_EXP_MAX, decimals: 1 },
   offersExp: { min: OFFERS_EXP_MIN, max: OFFERS_EXP_MAX, decimals: 1 },
@@ -320,14 +315,14 @@ export const MIX_BOUNDS = {
 
 /** The recipe table (Pato, 2026-11-29). Mirrors DEFAULT_RECIPES. */
 export const DEFAULT_RECIPES: Recipes = {
-  nearby: { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, starsExp: 12, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 3, batch: 10 },
-  nearbyPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 12, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 3, batch: 10 },
-  popular: { halfKm: 5, distanceExp: 2, googleExp: 0.33, starsExp: 12, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 },
-  popularPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 12, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 0.5, batch: 10 },
-  map: { halfKm: 5, distanceExp: 2, googleExp: 0.33, starsExp: 12, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 },
-  mapPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 12, foursquareFactor: 1, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 0.5, batch: 10 },
-  pay: { halfKm: 2, distanceExp: 2, googleExp: 0.33, starsExp: 12, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, timingExp: 0, batch: 20 },
-  credits: { halfKm: 2, distanceExp: 2, googleExp: 0.33, starsExp: 12, foursquareFactor: 1, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, timingExp: 0, batch: 20 },
+  nearby: { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, starsExp: 12, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 3, batch: 10 },
+  nearbyPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 12, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 3, batch: 10 },
+  popular: { halfKm: 5, distanceExp: 2, googleExp: 0.33, starsExp: 12, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 },
+  popularPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 12, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 0.5, batch: 10 },
+  map: { halfKm: 5, distanceExp: 2, googleExp: 0.33, starsExp: 12, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 },
+  mapPremier: { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 12, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 0.5, batch: 10 },
+  pay: { halfKm: 2, distanceExp: 2, googleExp: 0.33, starsExp: 12, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, timingExp: 0, batch: 20 },
+  credits: { halfKm: 2, distanceExp: 2, googleExp: 0.33, starsExp: 12, foursquareExponent: 20, premierExp: 0.2, offersExp: 1, timingExp: 0, batch: 20 },
 };
 
 /** Mirrors DEFAULT_MIX. */
@@ -517,7 +512,6 @@ export function coerceRecipes(raw: unknown): Recipes {
       distanceExp: bounds(v.distanceExp, d.distanceExp, RECIPE_BOUNDS.distanceExp),
       googleExp: bounds(v.googleExp, d.googleExp, RECIPE_BOUNDS.googleExp),
       starsExp: bounds(v.starsExp, d.starsExp, RECIPE_BOUNDS.starsExp),
-      foursquareFactor: 1,
       foursquareExponent: bounds(v.foursquareExponent, d.foursquareExponent, RECIPE_BOUNDS.foursquareExponent),
       premierExp: isOrganicRow(row) ? 0 : bounds(v.premierExp, d.premierExp, RECIPE_BOUNDS.premierExp),
       offersExp: offersOpen(row) ? bounds(v.offersExp, d.offersExp, RECIPE_BOUNDS.offersExp) : 0,
@@ -761,7 +755,9 @@ export type DiscoverySlice =
   | "nameIdle"
   | "nameAdmin"
   // Name's Minimum Popularity (MESITA-3086): only the Search bars card writes it.
-  | "nameFloor";
+  | "nameFloor"
+  // `params.popularity.root` (MESITA-6210): only the Search bars card writes it.
+  | "popularityRoot";
 
 /** The `map` keys the Map display card owns (MESITA-4454): reload timing
  *  since MESITA-5267. */
@@ -822,6 +818,9 @@ export function laySlices(
     },
     params: {
       ...live.params,
+      popularity: keys.has("popularityRoot")
+        ? { ...live.params.popularity, root: edited.params.popularity.root }
+        : live.params.popularity,
       recipes: keys.has("lanes")
         ? layRecipes(live.params.recipes, edited.params.recipes, LANE_KEYS)
         : live.params.recipes,

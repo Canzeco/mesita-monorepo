@@ -74,6 +74,8 @@ import {
   NAME_LANE_COUNT_MAX,
   NAME_POPULARITY_FLOOR_MAX,
   NAME_POPULARITY_FLOOR_MIN,
+  POPULARITY_ROOT_MAX,
+  POPULARITY_ROOT_MIN,
   RECIPE_BOUNDS,
   type DiscoveryConfig,
   type DiscoverySlice,
@@ -90,7 +92,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 /** What each card's Save writes (actions.ts `DiscoverySlice`). Exported so
  *  actions.test.ts proves exactly these sets cannot reach each other. */
 export const BOX_SLICES = {
-  searchbars: ["nameDeep", "nameLocations", "nameIdle", "nameFloor", "nameAdmin"],
+  searchbars: ["nameDeep", "nameLocations", "nameIdle", "nameFloor", "popularityRoot", "nameAdmin"],
   lanes: ["lanes"],
   // Feeds saves its Map section's pins and marks too (MESITA-5276; in Lanes'
   // Size column under MESITA-5267).
@@ -1033,18 +1035,23 @@ export function SearchbarsBox(seed: ConfigSeed<DiscoveryConfig>) {
     setOk(false);
     setCfg((c) => ({ ...c, name: { ...c.name, admin: { ...c.name.admin, ...p } } }));
   };
+  const root = (popularityRoot: number) => {
+    setOk(false);
+    setCfg((c) => ({ ...c, params: { ...c.params, popularity: { ...c.params.popularity, root: popularityRoot } } }));
+  };
   const a = cfg.name.admin;
   const dirty =
+    cfg.params.popularity.root !== saved.params.popularity.root ||
     !same(cfg.name.deep, saved.name.deep) ||
     !same(cfg.name.admin, saved.name.admin) ||
     cfg.name.locations !== saved.name.locations ||
     cfg.name.idleSec !== saved.name.idleSec ||
     cfg.name.popularityFloor !== saved.name.popularityFloor;
-  // The guest bar compares each Google place at the stored Popularity
-  // exponent (`params.popularity.root`). No control edits it, so the field
-  // shows it read-only beside the floor (MESITA-6015).
+  // The guest bar compares each Google place at the Popularity root
+  // (`params.popularity.root`), edited in the field beside the floor
+  // (MESITA-6210).
   const floor = cfg.name.popularityFloor;
-  const floorExp = saved.params.popularity.root;
+  const floorExp = cfg.params.popularity.root;
   const floorReviews = Math.max(0, (Math.pow(floor, 1 / floorExp) - 1) / 4);
   // The field's one line, computed from its current value.
   const floorHint =
@@ -1107,8 +1114,18 @@ export function SearchbarsBox(seed: ConfigSeed<DiscoveryConfig>) {
               max={NAME_POPULARITY_FLOOR_MAX}
               decimals
               disabled={off}
-              hint={`${floorHint} Google score = (1 + reviews × stars)^${floorExp}; the exponent is fixed.`}
+              hint={`${floorHint} Google score = (1 + reviews × stars)^${floorExp}.`}
               onChange={(popularityFloor) => name({ popularityFloor })}
+            />
+            <NumberField
+              label="Popularity root"
+              value={cfg.params.popularity.root}
+              min={POPULARITY_ROOT_MIN}
+              max={POPULARITY_ROOT_MAX}
+              decimals
+              disabled={off}
+              hint="The exponent of Google score: 0.33 is the cube root, 1 the plain count. Moves Minimum Google, the Map and Chat."
+              onChange={root}
             />
           </div>
         </Group>
