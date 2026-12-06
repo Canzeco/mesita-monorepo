@@ -5,7 +5,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { readAllCapped } from "./read-capped.ts";
 import { json } from "../core/http.ts";
 import { errorMessage } from "../core/errors.ts";
-import { type DisputeInput, type SoldVoucher, voucherDisputes, voucherSalesByWeek, WINDOW_WEEKS } from "./voucher-sales.ts";
+import { type DisputeInput, type SoldVoucher, voucherDisputes, voucherSalesByWeek, WINDOW_WEEKS, windowStartMs } from "./voucher-sales.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { chunked } from "../core/postgrest.ts";
 import { adminVoucherTicket, recentVoucherPurchases, TICKET_COLUMNS, type TicketPurchaseRow } from "./voucher-ticket.ts";
@@ -16,7 +16,6 @@ import { recordStripeFee, stripeFeeStore } from "../wallet/stripe-fee.ts";
  *  disputed or still under review alike — the same set bill-offer stats
  *  reads (admin-bill-offer-stats-get). */
 const SOLD = ["paid", "refunded", "partly_refunded", "needs_review"];
-const DAY_MS = 24 * 60 * 60 * 1000;
 /** Ids per side read (MESITA-5652): an `in` list rides in the URL, and 500
  *  uuids is a request that can be refused for its length. */
 export const SIDE_CHUNK = 100;
@@ -79,7 +78,7 @@ async function readBonusTimes(admin: SupabaseClient, purchaseIds: readonly strin
  *  place names and the bonus times are side reads: they never fail it. */
 export async function readVoucherSales(admin: SupabaseClient): Promise<Response> {
   const nowMs = Date.now();
-  const since = new Date(nowMs - WINDOW_WEEKS * 7 * DAY_MS).toISOString();
+  const since = new Date(windowStartMs(nowMs)).toISOString();
   try {
     const [soldRead, disputedRead] = await Promise.all([
       readAll<SoldVoucher>("sold", (a, b) =>
