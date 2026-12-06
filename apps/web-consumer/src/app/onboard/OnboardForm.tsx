@@ -537,17 +537,15 @@ function OnboardSteps({
         {step === 0 && phase === "steps" ? (
           <div className="mt-3 flex items-center justify-between gap-3 text-sm text-white/70">
             <span className="truncate">{identity ?? "Your account"}</span>
-            <span
-              className="contents"
-              onClickCapture={() => clearDraft(userId)}
-              onSubmitCapture={() => clearDraft(userId)}
-            >
-              <SignOutButton
-                redirectTo={href("sign")}
-                label="Not you? Sign out"
-                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 font-semibold text-white/70 underline underline-offset-2 transition hover:text-white"
-              />
-            </span>
+            {/* Inside this form: a plain button, never a nested <form>, or the
+                click is this step's OK and nobody is signed out (MESITA-6040). */}
+            <SignOutButton
+              insideForm
+              onSignOut={() => clearDraft(userId)}
+              redirectTo={href("sign")}
+              label="Not you? Sign out"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 font-semibold text-white/70 underline underline-offset-2 transition hover:text-white disabled:opacity-60"
+            />
           </div>
         ) : null}
       </div>
