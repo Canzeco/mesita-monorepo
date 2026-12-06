@@ -2,6 +2,7 @@ import {
   describeFromFacts,
   fetchGooglePhotoUrls,
   fetchGooglePlace,
+  capPresentation,
   fetchTimezone,
   profileFromGoogle,
   type GooglePlace,
@@ -156,8 +157,7 @@ export async function buildEnrichment(
     country: addressPart(details, ["country"])?.shortText?.trim() || null,
     category: details.primaryType ?? null,
     google: Object.fromEntries(LINK_FIELDS.map((field) => [field, stringField(spine.patch[field])])),
-    // Every link is looked for again; one the Resolver keeps replaces the saved one.
-    have: {},
+    // Every counted link is looked for again; one the Resolver keeps replaces the saved one.
     counts,
     preset: knobs.perplexityPreset,
     instructions: knobs.resolverInstructions,
@@ -196,10 +196,12 @@ export async function buildEnrichment(
   if (photos.urls.length > 0) spine.patch.photos = photos.urls;
 
   let description = spine.description;
+  let generated = false;
   if (!description) {
     if (!openaiKey) throw new Error("Google has no summary and Render is missing OPENAI_KEY");
     description = await timed("description", () => describeFromFacts(factsWithLinks(spine.facts, links), openaiKey),
       (text) => text ? "generated" : "none");
+    generated = true;
   } else {
     ran.push({ step: "description", ms: 0, produced: "google" });
   }
@@ -209,6 +211,9 @@ export async function buildEnrichment(
     ...spine.patch,
     content_state: "ready",
     enriched_at: new Date().toISOString(),
+    // Paid for, so sent: the write falls back to it as the Presentation when
+    // its own synthesis gives none. Google's summary already rides as pitch/story.
+    ...(generated ? { story: capPresentation(description) } : {}),
   });
   // The summary vector reads the profile this run writes, with its description.
   const subject = writtenSubject({ ...patch, description });

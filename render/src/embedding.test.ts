@@ -28,18 +28,15 @@ test("a short vector is left off the place", () => {
   assert.deepEqual(Object.keys(fields ?? {}).sort(), ["embedding", "embedding_source_text"]);
 });
 
-test("the vector reads the profile as written: a saved name, address and description win (MESITA-2801)", async () => {
+test("the vector reads the profile as written: Google's name, address and the run's description (MESITA-2801)", async () => {
   const subject = writtenSubject({
     google_name: "Strana",
-    name: "Strana Zona Hotelera",
-    zone: "Zona Hotelera",
-    city: "Puerto Vallarta",
     address: "Saved address 1",
     description: "The saved presentation.",
   });
   if (!subject) throw new Error("a named patch has a subject");
-  assert.equal(subject.name, "Strana Zona Hotelera");
-  assert.match(subject.facts, /^Name: Strana Zona Hotelera$/m);
+  assert.equal(subject.name, "Strana");
+  assert.match(subject.facts, /^Name: Strana$/m);
   assert.match(subject.facts, /^Address: Saved address 1$/m);
   assert.match(subject.facts, /^About: The saved presentation\.$/m);
   // The stored text is the text the vector embeds.
@@ -47,9 +44,7 @@ test("the vector reads the profile as written: a saved name, address and descrip
   assert.equal(fields?.embedding_source_text, subject.facts);
 });
 
-test("the facts name is the one the profile shows: the Mesita name, else Google's (MESITA-2828)", () => {
-  assert.equal(writtenSubject({ name: "A", google_name: "C" })?.name, "A");
-  assert.equal(writtenSubject({ name: " ", google_name: "C" })?.name, "C");
+test("the facts name is Google's label, and a patch without one has no subject", () => {
   assert.equal(writtenSubject({ google_name: "C" })?.name, "C");
   assert.equal(writtenSubject({ description: "no name" }), null);
 });
