@@ -163,11 +163,6 @@
       "openFailed": "Não foi possível abrir este pagamento"
     },
     "checkConnection": "Verifique sua conexão e tente novamente.",
-    "tile": {
-      "prepay": "Prepay e ganhe um bônus",
-      "pay": "Dinheiro, cartão ou Credits",
-      "seeBill": "Ver sua conta"
-    },
     "pending": {
       "review": "Conta para revisar",
       "atPlace": "Pague no lugar",

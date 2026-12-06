@@ -163,11 +163,6 @@
       "openFailed": "Couldn't open this payment"
     },
     "checkConnection": "Check your connection and try again.",
-    "tile": {
-      "prepay": "Prepay, get a bonus",
-      "pay": "Cash, Card, or Credits",
-      "seeBill": "See your bill"
-    },
     "pending": {
       "review": "Bill to review",
       "atPlace": "Pay at the place",
