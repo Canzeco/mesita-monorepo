@@ -59,8 +59,8 @@ select is(place_invite_accept('cook@example.com', '00000000-0000-4000-8000-00000
 
 -- An invite open for more than 14 days is not taken (MESITA-6171).
 insert into public.place_invites (place_id, email, invited_by, created_at)
-values ('00000000-0000-4000-8000-000000003120', 'late@example.com', '00000000-0000-4000-8000-0000000a3120', now() - interval '15 days');
-select is(place_invite_accept('late@example.com', '00000000-0000-4000-8000-0000000c3120'), 0, 'an invite older than 14 days is not taken');
+values ('00000000-0000-4000-8000-000000003120', 'stale@example.com', '00000000-0000-4000-8000-0000000a3120', now() - interval '15 days');
+select is(place_invite_accept('stale@example.com', '00000000-0000-4000-8000-0000000c3120'), 0, 'an invite older than 14 days is not taken');
 
 -- Transfer: the owner hands the place to an editor; the old owner stays an editor.
 select ok(
