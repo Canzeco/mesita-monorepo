@@ -268,7 +268,7 @@ export function GuestTabView({
   // 7 RECEIPT (MESITA-4135, Pato: "a better design when the tickets are gone
   // ... keep the structure"). The same three
   // parts as before, green Paid, one panel of rows, Done, now under the step
-  // panel ("Receipt · 6 of 6", the sixth segment shown only here): Paid carries the cash or card, Signed by staff
+  // panel ("Receipt · 6 of 6", the sixth segment shown only here): Paid carries the bill's total, Signed by staff
   // carries its check, and the footer is Done.
   if (signed) {
     return (
@@ -277,11 +277,13 @@ export function GuestTabView({
         <StepBody className="min-h-0 flex-1">
           {/* Paid, one green row with the total (it was a full-bleed band
               140px tall; under the step panel the rows and the gift must
-              still fit a small phone). No time once signed (MESITA-4133). */}
+              still fit a small phone). No time once signed (MESITA-4133).
+              The total, credits and waiter part together, the Total row's
+              figure (MESITA-6057): it showed only the waiter part. */}
           <div className="flex shrink-0 items-center gap-3 rounded-2xl bg-green-700 px-4 py-3 text-left text-white" data-guest-paid>
             <CircleCheck className="h-8 w-8 shrink-0" aria-hidden />
             <h2 className="flex-1 text-xl font-semibold">Paid</h2>
-            <p className="text-2xl font-semibold tabular-nums">{m(cash)}</p>
+            <p className="text-2xl font-semibold tabular-nums">{m(total)}</p>
           </div>
           {/* One panel (MESITA-4072): the place, the money rows, and what the
               bill earned as its last row, hairlines between. */}
