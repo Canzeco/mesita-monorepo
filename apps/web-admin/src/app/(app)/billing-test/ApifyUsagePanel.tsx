@@ -12,8 +12,12 @@ import { APIFY_WINDOWS, type ApifyScraper, type ApifyUsage, type ApifyWindow } f
 const usd = (v: number | null, digits?: number) => money(v === null ? null : v * 100, "USD", { digits });
 const pct = (v: number | null) => (v === null ? "—" : `${Math.round(v * 100)}%`);
 const when = (iso: string | null) => (iso ? formatDateTime(iso) : "—");
-const secs = (v: number | null) =>
-  v === null ? "—" : v >= 60 ? `${Math.floor(v / 60)}m ${Math.round(v % 60)}s` : `${v}s`;
+// Round once, then split: 119.6 s reads "2m 0s", never "1m 60s".
+function secs(v: number | null): string {
+  if (v === null) return "—";
+  const t = Math.round(v);
+  return t >= 60 ? `${Math.floor(t / 60)}m ${t % 60}s` : `${t}s`;
+}
 
 function rateTone(rate: number | null): string {
   if (rate === null) return "text-muted-foreground";
@@ -25,12 +29,17 @@ function rateTone(rate: number | null): string {
 function DailyBars({ daily }: { daily: ApifyUsage["month"]["daily"] }) {
   if (daily.length === 0) return null;
   const max = Math.max(...daily.map((d) => d.spendUsd), 0.0001);
+  const total = daily.reduce((a, d) => a + d.spendUsd, 0);
+  const peak = daily.reduce((a, d) => (d.spendUsd > a.spendUsd ? d : a), daily[0]);
+  const summary =
+    `Spend per day from ${daily[0].date} to ${daily[daily.length - 1].date}: ` +
+    `${usd(total)} over ${daily.length} days, highest ${usd(peak.spendUsd, 3)} on ${peak.date}.`;
   return (
     <div>
       <p className="text-muted-foreground type-eyebrow">
         Spend per day, this billing cycle
       </p>
-      <div className="mt-2 flex h-20 items-end gap-0.5">
+      <div role="img" aria-label={summary} className="mt-2 flex h-20 items-end gap-0.5">
         {daily.map((d) => (
           <div
             key={d.date}
@@ -94,11 +103,13 @@ export function ApifyUsagePanel({ initial }: { initial: ActionResult<{ usage: Ap
   const [days, setDays] = useState<ApifyWindow>(30);
   const [loading, setLoading] = useState(false);
 
+  // The pill moves only when the new window's numbers arrive: a failed read
+  // keeps the old window selected beside the old numbers and shows the error.
   async function load(next: ApifyWindow) {
-    setDays(next);
     setLoading(true);
     const r = await getApifyUsage(next).catch((e) => ({ ok: false as const, error: e instanceof Error ? e.message : String(e) }));
     if (r.ok) {
+      setDays(next);
       setUsage(r.usage);
       setError(null);
     } else {

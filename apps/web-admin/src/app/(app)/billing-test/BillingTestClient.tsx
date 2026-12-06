@@ -5,7 +5,7 @@ import { Play } from "lucide-react";
 import { Button, Chip, type ChipTone, Notice, SectionCard } from "@/components/admin-ui";
 import { formatDateTime } from "@/lib/format";
 import { runApiHealthProbes } from "./actions";
-import { ALL_PROBE_IDS, KNOWN_PROBES, type ProbeResult, type Verdict } from "./catalog";
+import { KNOWN_PROBES, type ProbeResult, type Verdict } from "./catalog";
 
 const VERDICT_STYLE: Record<Verdict, { label: string; tone: ChipTone }> = {
   ok: { label: "Healthy", tone: "success" },
@@ -82,13 +82,24 @@ export function BillingTestClient() {
   const [error, setError] = useState<string | null>(null);
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
 
-  /** @param sweep true when this is the "run everything" button, not one card. */
-  async function run(ids: string[], sweep = false) {
+  // The cards drawn before any run, then every probe the server answered for:
+  // a probe the EF gained after this list was written still gets its card.
+  const cards = [
+    ...KNOWN_PROBES,
+    ...Object.values(results)
+      .filter((r) => !KNOWN_PROBES.some((p) => p.id === r.id))
+      .map((r) => ({ id: r.id, label: r.label, impact: r.impact })),
+  ];
+
+  /** @param id One card's probe; left out for the "run everything" button. */
+  async function run(id?: string) {
+    const sweep = id === undefined;
+    const ids = sweep ? cards.map((c) => c.id) : [id];
     if (sweep) setSweeping(true);
     setRunning((prev) => new Set([...prev, ...ids]));
     setError(null);
 
-    const res = await runApiHealthProbes(ids).catch((e) => ({ ok: false as const, error: e instanceof Error ? e.message : String(e) }));
+    const res = await runApiHealthProbes(sweep ? undefined : [id]).catch((e) => ({ ok: false as const, error: e instanceof Error ? e.message : String(e) }));
 
     if (res.ok) {
       setResults((prev) => {
@@ -115,7 +126,7 @@ export function BillingTestClient() {
         title="Run every probe"
         subtitle={
           <>
-            All {KNOWN_PROBES.length} vendors at once. Two of them (Perplexity,
+            Every vendor the server probes, at once. Two of them (Perplexity,
             Google Places) bill a token per run — pennies against not knowing
             who went dark.
             {checkedAt
@@ -127,7 +138,7 @@ export function BillingTestClient() {
           <Button
             pending={sweeping}
             icon={<Play className="h-3.5 w-3.5" />}
-            onClick={() => run([...ALL_PROBE_IDS], true)}
+            onClick={() => run()}
           >
             Run all tests
           </Button>
@@ -143,14 +154,14 @@ export function BillingTestClient() {
         {/* Per-card Run stays: attributing an outage to one vendor is the whole
             point of the page, and after a key fix you want to retest that one. */}
         <div className="mt-3 grid gap-3 md:grid-cols-2">
-          {KNOWN_PROBES.map((p) => (
+          {cards.map((p) => (
             <ProbeCard
               key={p.id}
               label={p.label}
               impact={results[p.id]?.impact || p.impact}
               result={results[p.id]}
               busy={running.has(p.id)}
-              onRun={() => run([p.id])}
+              onRun={() => run(p.id)}
             />
           ))}
         </div>

@@ -143,6 +143,15 @@ const WORDMARK_STEP = BRAND_TYPE_SCALE.find((s) => s.step === "3xl") ?? BRAND_TY
 const SMALL_STEP = BRAND_TYPE_SCALE.find((s) => s.step === "sm") ?? BRAND_TYPE_SCALE[0];
 const BOLD = BRAND_TYPE_WEIGHTS.find((w) => w.name === "bold") ?? BRAND_TYPE_WEIGHTS[0];
 
+/** The ramp step a role points at ("pink.600" → the 600 row), from brand-data. */
+function rampStepOf(token: string) {
+  const ref = BRAND_ROLES.find((r) => r.token === token)?.ref ?? "";
+  const step = Number(ref.replace(/^pink\./, ""));
+  return BRAND_PINK_RAMP.find((s) => s.step === step) ?? null;
+}
+const PINK_STEP = rampStepOf("--brand-pink");
+const PINK_TEXT_STEP = rampStepOf("--brand-pink-text");
+
 /** The word Mesita set as type with its Beta tag, as the products write their name. */
 function WrittenWordmarkWithTag({ sizeToken }: { sizeToken: string }) {
   return (
@@ -352,7 +361,7 @@ export default function BrandPage() {
         <div className="border-border mt-4 rounded-xl border p-4">
           <p className="type-body font-semibold">The rule that bites</p>
           <p className="text-muted-foreground mt-1.5 type-body leading-relaxed">
-            Mesita Pink is 3.66:1 on white — AA for large text and UI
+            Mesita Pink is {PINK_STEP?.onWhite ?? "—"}:1 on white — AA for large text and UI
             components, <strong>not</strong> for body text. White on a pink
             button needs ≥16px semibold. Pink text on white at body size must
             use <code className="font-mono">--brand-pink-text</code>.
@@ -368,7 +377,7 @@ export default function BrandPage() {
               className="type-body font-medium"
               style={{ color: "var(--brand-pink-text)" }}
             >
-              Pink body text uses 600
+              Pink body text uses {PINK_TEXT_STEP?.step ?? "--brand-pink-text"}
             </span>
           </div>
         </div>
