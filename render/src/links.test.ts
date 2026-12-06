@@ -111,7 +111,6 @@ test("a sourced link is kept and an invented one is dropped", async () => {
   const found = (await discoverLinks({
     name: "Pujol",
     city: "Mexico City",
-    have: { website_url: null, instagram_url: null, facebook_url: null, opentable_url: null, uber_eats_url: null },
     counts: { website_url: 5, instagram_url: 7, facebook_url: 3, opentable_url: 3, uber_eats_url: 3 },
     preset: "pro-search",
     instructions: "Never fabricate a URL.",
@@ -149,7 +148,6 @@ test("a count of zero does not search that source", async () => {
   const found = (await discoverLinks({
     name: "Pujol",
     city: "Mexico City",
-    have: {},
     counts: { website_url: 5, instagram_url: 0, facebook_url: 0, opentable_url: 0, uber_eats_url: 0 },
     firecrawlKey: "fc",
     perplexityKey: "px",
@@ -167,7 +165,6 @@ test("only the Resolver's answer selects: a citation is never a pick, and an unr
   const run = (text: string) => discoverLinks({
     name: "Pujol",
     city: "Mexico City",
-    have: {},
     firecrawlKey: "fc",
     perplexityKey: "px",
     fetchImpl: (async (url, init) => String(url).includes("firecrawl") ? search(url, init) : Response.json({
@@ -182,7 +179,7 @@ test("only the Resolver's answer selects: a citation is never a pick, and an unr
   assert.equal(unreadable.report.state, "failed");
 });
 
-test("Google's own link is not searched again", async () => {
+test("a link with a count of 0 is not searched", async () => {
   const queries: string[] = [];
   const fetchImpl: typeof fetch = async (input, init) => {
     const url = String(input);
@@ -196,13 +193,7 @@ test("Google's own link is not searched again", async () => {
   const found = (await discoverLinks({
     name: "Pujol",
     city: "Mexico City",
-    have: {
-      website_url: "https://pujol.com.mx",
-      instagram_url: null,
-      facebook_url: null,
-      opentable_url: null,
-      uber_eats_url: null,
-    },
+    counts: { website_url: 0, instagram_url: 3, facebook_url: 0, opentable_url: 0, uber_eats_url: 0 },
     firecrawlKey: "fc",
     perplexityKey: "px",
     fetchImpl,
@@ -216,7 +207,6 @@ test("missing vendor keys write no links and make no request", async () => {
   const found = (await discoverLinks({
     name: "Pujol",
     city: null,
-    have: {},
     fetchImpl: async () => {
       throw new Error("network");
     },
@@ -239,7 +229,6 @@ test("the Scout's read reaches the Resolver as background, in the console's word
   const out = await discoverLinks({
     name: "Pujol",
     city: "Mexico City",
-    have: {},
     counts: { website_url: 0, instagram_url: 7, facebook_url: 0, opentable_url: 0, uber_eats_url: 0 },
     context: "A tasting-menu landmark in Polanco.",
     firecrawlKey: "fc",
@@ -256,7 +245,6 @@ test("Links reports absence as a result and a silent vendor as a failure", async
   const empty = await discoverLinks({
     name: "Pujol",
     city: null,
-    have: {},
     firecrawlKey: "fc",
     perplexityKey: "px",
     fetchImpl: async () => Response.json({ data: { web: [] } }),
@@ -266,7 +254,6 @@ test("Links reports absence as a result and a silent vendor as a failure", async
   const firecrawlDown = await discoverLinks({
     name: "Pujol",
     city: null,
-    have: {},
     firecrawlKey: "fc",
     perplexityKey: "px",
     fetchImpl: async () => new Response("down", { status: 500 }),
@@ -276,7 +263,6 @@ test("Links reports absence as a result and a silent vendor as a failure", async
   const resolverDown = await discoverLinks({
     name: "Pujol",
     city: null,
-    have: {},
     firecrawlKey: "fc",
     perplexityKey: "px",
     fetchImpl: async (input) =>
@@ -289,17 +275,11 @@ test("Links reports absence as a result and a silent vendor as a failure", async
   const known = await discoverLinks({
     name: "Pujol",
     city: null,
-    have: {
-      website_url: "https://pujol.com.mx",
-      instagram_url: "https://www.instagram.com/pujol",
-      facebook_url: "https://www.facebook.com/pujol",
-      opentable_url: "https://www.opentable.com/r/pujol",
-      uber_eats_url: "https://www.ubereats.com/mx/store/pujol/abc",
-    },
+    counts: { website_url: 0, instagram_url: 0, facebook_url: 0, opentable_url: 0, uber_eats_url: 0 },
   });
   assert.equal(known.report.state, "completed");
 
-  const noKeys = await discoverLinks({ name: "Pujol", city: null, have: {} });
+  const noKeys = await discoverLinks({ name: "Pujol", city: null });
   assert.equal(noKeys.report.state, "failed");
 });
 
@@ -341,7 +321,6 @@ test("the brand account found by the brand search reaches the Resolver and is ke
     name: "Starbucks Biblioteca ITESM MTY II",
     city: "Monterrey",
     google: { website_url: "https://www.starbucks.com.mx/" },
-    have: {},
     counts: { website_url: 0, instagram_url: 7, facebook_url: 0, opentable_url: 0, uber_eats_url: 0 },
     firecrawlKey: "fc",
     perplexityKey: "px",
@@ -378,7 +357,6 @@ test("the place's own website is read, its links reach the Resolver marked, and 
     country: "MX",
     category: "night_club",
     google: { website_url: "https://grupoalme.mx/strana" },
-    have: {},
     counts: SOCIAL_ONLY,
     firecrawlKey: "fc",
     perplexityKey: "px",
@@ -410,7 +388,6 @@ test("Google's link is context, never a candidate: Perplexity cannot pick it unl
     name: "Pujol",
     city: "Mexico City",
     google: { website_url: "https://pujol.com.mx" },
-    have: {},
     counts: { website_url: 5, instagram_url: 0, facebook_url: 0, opentable_url: 0, uber_eats_url: 0 },
     firecrawlKey: "fc",
     perplexityKey: "px",
@@ -431,7 +408,6 @@ test("running out of Firecrawl credits stops at the first refusal and says so", 
     name: "Pujol",
     city: "Mexico City",
     google: { website_url: "https://pujol.com.mx" },
-    have: {},
     firecrawlKey: "fc",
     perplexityKey: "px",
     fetchImpl,
@@ -460,7 +436,6 @@ test("a link on the website keeps what a search said about it, and a site found 
   await discoverLinks({
     name: "Orinoco",
     city: "Monterrey",
-    have: {},
     counts: { website_url: 5, instagram_url: 0, facebook_url: 3, opentable_url: 0, uber_eats_url: 0 },
     firecrawlKey: "fc",
     perplexityKey: "px",
@@ -491,8 +466,7 @@ test("a rate-limited search waits as long as Firecrawl says and still lands in t
     const out = await discoverLinks({
       name: "Pujol",
       city: "Mexico City",
-      have: {},
-      counts: { website_url: 0, instagram_url: 7, facebook_url: 0, opentable_url: 0, uber_eats_url: 0 },
+        counts: { website_url: 0, instagram_url: 7, facebook_url: 0, opentable_url: 0, uber_eats_url: 0 },
       firecrawlKey: "fc",
       perplexityKey: "px",
       fetchImpl,
@@ -519,7 +493,6 @@ test("a search that never answers says so on a completed step", async () => {
     name: "Starbucks Polanco",
     city: "Mexico City",
     google: { website_url: "https://www.starbucks.com.mx/" },
-    have: {},
     counts: { website_url: 0, instagram_url: 7, facebook_url: 0, opentable_url: 0, uber_eats_url: 0 },
     firecrawlKey: "fc",
     perplexityKey: "px",

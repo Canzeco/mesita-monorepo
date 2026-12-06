@@ -24,21 +24,20 @@ export function embeddingFacts(place: {
   return lines.join("\n");
 }
 
-/** The vector describes the profile as it is written (MESITA-2801). The name
- *  in its facts is what the profile shows: the Mesita name, else Google's label (MESITA-2828). */
+/** The vector describes the profile as Render writes it (MESITA-2801): Google's
+ *  name, address and the description of this run. The patch carries no Mesita
+ *  name, zone or city (the write EF owns those), so none is read here. */
 export function writtenSubject(patch: Record<string, unknown>): { name: string; facts: string } | null {
   const text = (key: string) => {
     const value = patch[key];
     return typeof value === "string" && value.trim() ? value.trim() : null;
   };
-  const name = text("name") ?? text("google_name");
+  const name = text("google_name");
   if (!name) return null;
   return {
     name,
     facts: embeddingFacts({
       name,
-      zone: text("zone"),
-      city: text("city"),
       address: text("address"),
       description: text("description"),
     }),

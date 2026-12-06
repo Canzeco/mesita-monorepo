@@ -156,7 +156,6 @@ type DiscoverOptions = {
   category?: string | null;
   /** What Google already lists. Its website names a chain's brand and is read for links. */
   google?: Partial<Record<LinkField, string | null>>;
-  have: Partial<Record<LinkField, string | null>>;
   counts?: LinkCounts;
   preset?: string;
   instructions?: string;
@@ -176,8 +175,8 @@ export async function discoverLinks(opts: DiscoverOptions): Promise<{
   const firecrawlKey = opts.firecrawlKey?.trim() ?? "";
   const perplexityKey = opts.perplexityKey?.trim() ?? "";
   const counts = linkCounts(opts.counts);
-  const missing = LINK_FIELDS.filter((field) => !opts.have[field] && counts[field] > 0);
-  if (!missing.length) return { links: {}, report: completed("Every link was already known; nothing to look for.") };
+  const missing = LINK_FIELDS.filter((field) => counts[field] > 0);
+  if (!missing.length) return { links: {}, report: completed("No link was asked for (all counts are 0).") };
   if (!firecrawlKey || !perplexityKey) {
     console.error("[links] Firecrawl and Perplexity are both required; no new links");
     return { links: {}, report: failed("Render is missing FIRECRAWL_KEY or PERPLEXITY_KEY, so no link was looked for.") };
