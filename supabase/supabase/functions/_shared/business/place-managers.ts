@@ -15,18 +15,6 @@ export async function revokeManagerByStaff(admin: SupabaseClient, managerId: str
     .maybeSingle();
 }
 
-/** The caller leaves a place (business-place-leave): their own live row, revoked by "self". */
-export async function revokeOwnManager(admin: SupabaseClient, placeId: string, consumerId: string) {
-  return await admin
-    .from("place_members")
-    .update({ revoked_at: new Date().toISOString(), revoked_by: "self", updated_at: new Date().toISOString() })
-    .eq("place_id", placeId)
-    .eq("consumer_id", consumerId)
-    .is("revoked_at", null)
-    .select("id")
-    .maybeSingle();
-}
-
 /** The owner (or staff) removes an editor (business-member-remove). */
 export async function revokeMember(admin: SupabaseClient, managerId: string, revokedBy: string, now: string) {
   return await admin.from("place_members")

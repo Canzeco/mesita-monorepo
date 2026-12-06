@@ -6,19 +6,23 @@
 #   every pnpm root (a tracked pnpm-lock.yaml), installed from its lockfile
 #
 # The repo carries no copy of gstack: the home install is the only one, so a skill never runs
-# prose older than its bins. Any failing step stops the install; a pnpm root that fails names
-# itself on stderr.
+# prose older than its bins. gstack and bun are pinned (GSTACK_SHA, BUN_VERSION below). Any
+# failing step stops the install except two best-effort ones, each of which prints a warning
+# when it fails: the playwright chromium download and clearing stale gstack links.
+# A pnpm root that fails names itself on stderr. Bump a pin by editing it here.
 
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 printf '>>> [install] start\n'
 
-# --- bun (gstack requirement) ---
+# --- bun (gstack requirement), pinned ---
+BUN_VERSION=1.4.4
+GSTACK_SHA=5a0f2a3f69db9f9da6bdc092d9631d7f2afbcd1b
 export BUN_INSTALL="$HOME/.bun"
 export PATH="$BUN_INSTALL/bin:$PATH"
 if ! command -v bun >/dev/null 2>&1; then
-  curl -fsSL https://bun.sh/install | bash
+  curl -fsSL https://bun.sh/install | bash -s "bun-v$BUN_VERSION"
 fi
 if ! grep -q 'BUN_INSTALL' "$HOME/.bashrc" 2>/dev/null; then
   printf '\nexport BUN_INSTALL="$HOME/.bun"\nexport PATH="$BUN_INSTALL/bin:$PATH"\n' >>"$HOME/.bashrc"
@@ -41,22 +45,24 @@ fi
 GSTACK_DIR="$HOME/gstack"
 CURSOR_SKILLS="$HOME/.cursor/skills"
 CURSOR_GSTACK="$CURSOR_SKILLS/gstack"
-if [ -d "$GSTACK_DIR/.git" ]; then
-  git -C "$GSTACK_DIR" pull --ff-only || true
-else
+if [ ! -d "$GSTACK_DIR/.git" ]; then
   rm -rf "$GSTACK_DIR"
-  git clone --single-branch --depth 1 https://github.com/garrytan/gstack.git "$GSTACK_DIR"
+  git init -q "$GSTACK_DIR"
+  git -C "$GSTACK_DIR" remote add origin https://github.com/garrytan/gstack.git
 fi
+git -C "$GSTACK_DIR" fetch --depth 1 origin "$GSTACK_SHA"
+git -C "$GSTACK_DIR" checkout -q --detach FETCH_HEAD
 (
   cd "$GSTACK_DIR"
-  bun install --frozen-lockfile 2>/dev/null || bun install
+  bun install --frozen-lockfile
   bun run build
   bun run gen:skill-docs --host cursor
-  bunx playwright install chromium || true
+  bunx playwright install chromium || printf 'cursor-install: warning: playwright chromium did not install; browse skills will not run\n' >&2
 )
 mkdir -p "$CURSOR_SKILLS" "$CURSOR_GSTACK" "$CURSOR_GSTACK/browse" "$CURSOR_GSTACK/gstack-upgrade" "$CURSOR_GSTACK/review"
 GEN_DIR="$GSTACK_DIR/.cursor/skills"
-find "$CURSOR_SKILLS" -maxdepth 1 \( -type l -o -type d \) -name 'gstack*' ! -path "$CURSOR_GSTACK" -exec rm -rf {} + 2>/dev/null || true
+find "$CURSOR_SKILLS" -maxdepth 1 \( -type l -o -type d \) -name 'gstack*' ! -path "$CURSOR_GSTACK" -exec rm -rf {} + ||
+  printf 'cursor-install: warning: could not clear stale gstack links in %s\n' "$CURSOR_SKILLS" >&2
 if [ -f "$GEN_DIR/gstack/SKILL.md" ]; then ln -snf "$GEN_DIR/gstack/SKILL.md" "$CURSOR_GSTACK/SKILL.md"; fi
 ln -snf "$GSTACK_DIR/bin" "$CURSOR_GSTACK/bin"
 [ -d "$GSTACK_DIR/browse/dist" ] && ln -snf "$GSTACK_DIR/browse/dist" "$CURSOR_GSTACK/browse/dist"

@@ -52,7 +52,11 @@ export const MAIN = "origin/main";
 export const ACCEPTED_FILE = "scripts/pipeline-audit.accepted.json";
 /** The sweep's own workflow: its last run is boot's line, not one of its findings. */
 export const SELF = "pipeline-audit.yml";
-export const MERGED_PRS = 5;
+/** checkMerged walks every merge of the last week: the audit runs weekly, so none goes unread. */
+export const MERGED_DAYS = 7;
+/** A merge costs about three GitHub calls and the workflow token allows 1,000 an hour a repo, so the
+ *  walk reads the newest merges first and stops here with a note rather than going blind on a 403. */
+export const MAX_MERGES = 150;
 export const PR_RUNS = 20;
 export const MIN_PR_RUNS = 4;
 export const BOT_PR_DAYS = 7;
@@ -304,7 +308,7 @@ async function checkRequired(io: Io): Promise<Omit<CheckResult, "check">> {
 }
 
 /**
- * Each of the last merges passed every required check it owed. A name is owed when the ruleset
+ * Each merge of the last week passed every required check it owed. A name is owed when the ruleset
  * requires it now AND the PR's own branch declared it in .github/required-checks.json. A branch
  * cut before a check existed never ran its job, even when it merged after main declared it, so a
  * check added later never fails an older PR. A miss means a bypass, or a check renamed under the
@@ -314,7 +318,9 @@ async function checkMerged(io: Io): Promise<Omit<CheckResult, "check">> {
   const enforced = rulesetChecks(await gh(io, RULESET, NEEDS.ruleset));
   const findings: Finding[] = [];
   const misses = new Map<string, string[]>();
-  for (const sha of lines(await git(io, ["log", "--first-parent", `-n${MERGED_PRS}`, "--format=%H", MAIN]))) {
+  const merges = lines(await git(io, ["log", "--first-parent", `--since=${MERGED_DAYS}.days.ago`, "--format=%H", MAIN]));
+  const notes = merges.length > MAX_MERGES ? [`merged-prs read the newest ${MAX_MERGES} of ${merges.length} merges of the last ${MERGED_DAYS} days: the GitHub rate limit bounds one run`] : [];
+  for (const sha of merges.slice(0, MAX_MERGES)) {
     const pulls = await gh(io, `repos/${REPO}/commits/${sha}/pulls`, NEEDS.pulls) as Pull[];
     const pr = pulls.find((p) => p.merge_commit_sha === sha);
     if (!pr) {
@@ -334,7 +340,7 @@ async function checkMerged(io: Io): Promise<Omit<CheckResult, "check">> {
   for (const [name, prs] of misses) {
     findings.push({ code: `PA-MERGED-WITHOUT:${name}`, detail: `merged without this required check passing: ${prs.join(", ")}` });
   }
-  return { findings, notes: [] };
+  return { findings, notes };
 }
 
 /**
