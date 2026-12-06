@@ -110,7 +110,7 @@ type CreatedProject = {
  *
  * Calls consumer-place-create, which runs Create only (dedupe → Google
  * spine → ready row, enriched_at null). Enricher is not queued. The place
- * modal opens on the Enrich vote tab until the Crenup threshold is hit.
+ * opens with its three sections, and Views enrich it.
  */
 export async function apiCreateProject(
   client: SupabaseClient,

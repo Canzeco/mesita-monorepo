@@ -23,7 +23,7 @@ export function safeNextPath(raw: string | undefined | null): string | null {
 
 /**
  * After phone OTP (or a signed-in visit to /?next=…), always run
- * post-signin so consumer-signin-phone stamps role + profile.
+ * post-signin so consumer-phone-signin stamps role + profile.
  */
 export function consumerAuthDestination(raw: string | undefined): string {
   const target = safeNextPath(raw);

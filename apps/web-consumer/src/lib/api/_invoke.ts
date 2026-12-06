@@ -92,7 +92,7 @@ export async function invokeEF<T>(
   }
   if (gate.kind === "sign") {
     requestSignIn(gate.intent);
-    throw new EFError("Sign in to continue", { fn, code: "sign_in_required", status: 401 });
+    throw new EFError("Sign in to continue", { fn, code: "sign_in", status: 401 });
   }
   const started = Date.now();
   const { data, error } = await client.functions.invoke<EFResult<T>>(
@@ -103,7 +103,9 @@ export async function invokeEF<T>(
 
   if (error) {
     const parsed = await parseInvokeErrorBody(error);
-    const message = pickErrorMessage(parsed) ?? error.message;
+    // Never supabase-js's own "non-2xx status code" text: with no error line
+    // in the body, the caller's fallback speaks.
+    const message = pickErrorMessage(parsed) ?? fallback;
     const code = parsed && typeof parsed.code === "string" ? parsed.code : null;
     const status = readInvokeStatus(error);
     logCall({

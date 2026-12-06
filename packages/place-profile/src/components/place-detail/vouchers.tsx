@@ -803,12 +803,6 @@ function PrepayHowItWorks({ products, co }: { products: Product[]; co: Checkout 
 
 type Checkout = ReturnType<typeof useOfferCheckout> & { notice?: string | null };
 
-/** The lines a refused buy leaves on the Offers page (MESITA-5134), in the
- *  guest's language from the place screen's catalog (MESITA-5822). */
-export function welcomeFirst(welcome: VoucherCatalogLine | undefined, t: ReturnType<typeof usePlaceProfileT>): string {
-  const bonus = bonusValue(welcome);
-  return bonus === UNREAD ? t("welcomeFirst") : t("welcomeFirstBonus", { bonus });
-}
 
 /** PREPAY (MESITA-4710): the four vouchers as rows and the pay bar. A
  *  section of its own, so a page that stacks the sections again can reuse it;
@@ -1066,8 +1060,8 @@ export function VouchersPane({
   const legal = checkoutLines(place.money?.checkout_copy, locale);
   const t = usePlaceProfileT();
   const { loading, buyable, catalog, currency } = co;
-  // The one line a refused buy leaves on the list (welcome_first,
-  // price_changed, a bank that said no, today's limit); the basket stays.
+  // The one line a refused buy leaves on the list (price_changed,
+  // a bank that said no, today's limit); the basket stays.
   const [notice, setNotice] = useState<string | null>(null);
   // ONE ROW AT A TIME (MESITA-5584): the guest's own pick; until the first
   // tap (undefined), an asked voucher is the pick. Null after a purchase.
@@ -1124,7 +1118,6 @@ export function VouchersPane({
       setNotice(null);
       const out = await actions?.onBuyVoucher?.(sent, co.signedOut ? null : card?.id ?? null);
       if (out === "full") setFull(true);
-      if (out === "welcome_first") setNotice(welcomeFirst(catalog.voucher_welcome, t));
       if (out === "price_changed") setNotice(t("priceChanged"));
       if (out === "bank_declined") setNotice(t("bankDeclined"));
       // MESITA-5760: the guest's purchases reached the limit; MESITA-5896:

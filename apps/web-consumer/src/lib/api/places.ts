@@ -336,7 +336,7 @@ export async function apiFetchPlaceCard(
     return place ? cleanPlace(place) : null;
   } catch (err) {
     if (!(err instanceof EFError && err.status === 404)) {
-      console.error(`[apiFetchPlaceCard] consumer-get-place failed for "${id}":`, err);
+      console.error(`[apiFetchPlaceCard] consumer-place-get failed for "${id}":`, err);
     }
     return null;
   }
@@ -630,7 +630,7 @@ export function mergeFilledPlaces(pool: AreaPool, filled: readonly Place[], aske
   };
 }
 
-// Per-row state mirrored from atlas-suggest-places — the server's words,
+// Per-row state mirrored from consumer-places-suggest — the server's words,
 // kept verbatim because they are the wire:
 //   - not_in_mesita: Google has it, Mesita doesn't — show "Not on
 //     Mesita yet" + nudge users to ping us.
@@ -663,7 +663,7 @@ export type PlacePrediction = {
   kind?: "place" | "location";
   /** Most specific Google type on a Location row (e.g. "locality"). */
   locationType?: string;
-  // Forward-compatible Mesita identity: consumer-suggest-places is adding
+  // Forward-compatible Mesita identity: consumer-places-suggest is adding
   // these to its payload for on-Mesita rows. When present, clients navigate
   // via placeHref(slug ?? id) directly instead of the fuzzy name join.
   mesitaId?: string;

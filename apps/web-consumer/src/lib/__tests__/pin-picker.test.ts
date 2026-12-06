@@ -133,7 +133,7 @@ describe("what a failed reverse geocode means", () => {
     expect(classifyLookupFailure("google_over_query_limit")).toBe("transient");
     expect(classifyLookupFailure("google_request_denied")).toBe("operator");
     expect(classifyLookupFailure("google_over_daily_limit")).toBe("operator");
-    expect(classifyLookupFailure("sign_in_required")).toBe("operator");
+    expect(classifyLookupFailure("sign_in")).toBe("operator");
     expect(classifyLookupFailure("no_area_name")).toBe("terminal");
     expect(classifyLookupFailure("bad_point")).toBe("terminal");
     // No code: a 5xx is the function (e.g. a missing key), else the network.
