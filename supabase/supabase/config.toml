@@ -6,7 +6,7 @@ project_id = "yjalywfzdelacdzccpgb"
 [api]
 enabled = true
 port = 54321
-schemas = ["public", "graphql_public"]
+schemas = ["public"]
 extra_search_path = ["public", "extensions"]
 max_rows = 1000
 
@@ -43,6 +43,9 @@ file_size_limit = "50MiB"
 # site_url at localhost. Hosted auth changes go through the Management API
 # (PATCH /v1/projects/<ref>/config/auth) under an issue; secrets stay human.
 # To check what production actually has, probe it (the three auth doors: Rules §2).
+# Leaked-password protection (Auth's password_hibp_enabled, a Management API
+# setting the CLI config has no key for) belongs ON in production; recorded here
+# because this file cannot carry it.
 [auth]
 enabled = true
 site_url = "http://127.0.0.1:3000"
@@ -133,13 +136,14 @@ enabled = true
 port = 54327
 backend = "postgres"
 
-# Per-function overrides. Naming rule: <caller>-<origin>-<verb>-<noun> (e.g.
-# admin-place-create, consumer-places-list). The closed caller set is
-# consumer · admin · enricher · eleven · supabase · meta (MESITA-2575: Meta's
-# Instagram webhook).
-# Every function verifies the JWT except the three public consumer ones (the
-# catalog reads, which RLS gates, and Memo) and the two enricher endpoints
-# Render calls with ENRICH_WRITE_KEY.
+# Per-function overrides. Naming rule: <caller>-<thing>-<verb> (e.g.
+# admin-place-create, consumer-places-list). The closed caller set (Rules §2,
+# supabase/CLAUDE.md) is admin · consumer · business · service · agent ·
+# webhook · cron · internal · public.
+# Every function verifies the JWT except the 27 blocks below with
+# verify_jwt = false: they answer a caller with no Supabase session (public
+# reads, service-* and consumer-* doors that check their own proof, vendor webhooks, the two enricher
+# endpoints Render calls with ENRICH_WRITE_KEY) and check their own proof in code.
 
 # --- Sign-in (post-signin housekeeping) ---
 #
@@ -239,11 +243,12 @@ verify_jwt = false
 verify_jwt = false
 
 # Memo — the consumer AI concierge (Mesita's third agent, alongside the
-# Enricher/Atlas and the Reservationist). Public like the catalog reads:
-# decision — the concierge answers signed-out visitors. Each message is one
-# stateless OpenAI turn over the thread the client resends; it reads no auth,
-# no catalog and no profile, and holds no database client. Greeting, persona
-# and model come from internal-memo-config-get.
+# Enricher/Atlas and the Reservationist). Members only (MESITA-4246): the code
+# runs classifyCaller itself and answers 401 auth_required to a signed-out
+# visitor, so verify_jwt stays false (the gateway would hide that code from the
+# client). Each message is one stateless OpenAI turn over the thread the client
+# resends; the pipelines run with the admin client. Greeting, persona and model
+# come from internal-memo-config-get.
 [functions.consumer-memo-ask]
 verify_jwt = false
 

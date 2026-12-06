@@ -3,18 +3,20 @@
 // door it uses:
 //
 //   door                        callers                     who gets in
-//   openRequest                 service-*, public reads   anyone (POST)
-//   requireConsumerRequest      consumer-*              a signed-in guest
-//   consumerOrAnonymousRequest  consumer-* (Social)     a guest, or nobody
-//   requireBusinessRequest      business-*              a Google sign-in
-//   requireBusinessSuperAdmin   business-* (ops only)   ...who is a super-admin
-//   requireAdminRequest         admin-*                 a super-admin
-//   requireAgentRequest         eleven-*                    x-agent-secret
-//   requireInternalRequest      supabase-cron-*, -edgefunc  a service-role bearer
-//   requireEnrichWriteRequest   enricher-edgefunc-*         ENRICH_WRITE_KEY
+//   openRequest                 service-*, public-*,        anyone (POST); the handler
+//                               consumer-* with its own     checks its own proof
+//                               in-code auth
+//   requireConsumerRequest      consumer-*                  a signed-in guest
+//   consumerOrAnonymousRequest  consumer-* (Social)         a guest, or nobody
+//   requireBusinessRequest      business-*                  a Google sign-in
+//   requireBusinessSuperAdmin   business-* (ops only)       ...who is a super-admin
+//   requireAdminRequest         admin-*                     a super-admin
+//   requireAgentRequest         agent-*                     x-agent-secret
+//   requireInternalRequest      cron-*, internal-*          a service-role bearer
+//   requireEnrichWriteRequest   internal-enricher-*         ENRICH_WRITE_KEY
 //
-// Webhooks (meta-*, stripe-*, supabase-auth-*, eleven-webhook-*) answer their vendor's own
-// protocol (signatures, plain text, hook envelopes) and open by hand.
+// Webhooks (webhook-*) answer their vendor's own protocol (signatures, plain
+// text, hook envelopes) and open by hand.
 //
 // Every door runs openRequest first, in this order: CORS preflight, method
 // (405), env (500), service-role client. Then its own check. A door returns
