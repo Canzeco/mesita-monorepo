@@ -76,8 +76,8 @@ function weekly(table: PlaceDetail["hours_table"]): Map<string, Array<[number, n
   // A shift ending at midnight (23:59 or 24:00) runs on into the next day's
   // shift that starts at 00:00: one stretch, not two.
   for (let i = 0; i < 7; i++) {
-    const shifts = out.get(DAY_KEYS[i]);
-    const next = out.get(DAY_KEYS[(i + 1) % 7]);
+    const shifts = out.get(WEEK_KEYS[i]);
+    const next = out.get(WEEK_KEYS[(i + 1) % 7]);
     if (!shifts || !next) continue;
     const from = next.find(([o]) => o === 0);
     if (!from) continue;
