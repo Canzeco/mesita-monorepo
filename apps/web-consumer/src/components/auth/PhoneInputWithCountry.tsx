@@ -30,6 +30,9 @@ type Props = {
   tone?: "photo" | "page";
   /** Focus the number on mount (the sign-in swap, MESITA-5334). */
   autoFocus?: boolean;
+  /** The number field's id, so a caller's <label htmlFor> names it
+   *  (MESITA-6048). Without one the field keeps its "Phone number" name. */
+  id?: string;
 };
 
 export function PhoneInputWithCountry({
@@ -41,6 +44,7 @@ export function PhoneInputWithCountry({
   required,
   tone = "photo",
   autoFocus,
+  id,
 }: Props) {
   const country: Country = COUNTRY_BY_CODE[countryCode] ?? COUNTRY_BY_CODE.MX;
 
@@ -52,12 +56,13 @@ export function PhoneInputWithCountry({
           : "bg-card text-foreground relative flex h-14 w-full items-stretch overflow-hidden rounded-full border border-transparent transition focus-within:border-white focus-within:ring-2 focus-within:ring-white/40"
       }
     >
-      {/* Country picker chip + transparent native select overlaying just
-          the chip width. The select is absolutely positioned to the left
-          half of the row so the phone input on the right stays clickable. */}
-      {/* No line between the code and the number on the sign-in pill
+      {/* The country chip with a transparent native select laid exactly
+          over it (MESITA-6048: a fixed-width select left the chip's right
+          edge dead on long dial codes): a tap anywhere on the chip opens
+          the OS picker, and the number field on the right stays its own.
+          No line between the code and the number on the sign-in pill
           (MESITA-5298); the Me page keeps it. */}
-      <div className={cn("flex shrink-0 items-center gap-1.5 pr-2", tone === "page" ? "border-border border-r pl-3" : "pl-5")}>
+      <div className={cn("relative flex shrink-0 items-center gap-1.5 pr-2", tone === "page" ? "border-border border-r pl-3" : "pl-5")}>
         <span className="text-base leading-none" aria-hidden>
           {country.flag}
         </span>
@@ -65,23 +70,24 @@ export function PhoneInputWithCountry({
           +{country.dial}
         </span>
         <ChevronDown className="text-muted-foreground h-3 w-3" aria-hidden />
+        <select
+          value={countryCode}
+          onChange={(e) => onCountryChange(e.target.value)}
+          aria-label="Country dial code"
+          className="absolute inset-0 cursor-pointer appearance-none bg-transparent text-transparent opacity-0"
+        >
+          {COUNTRIES.map((c) => (
+            <option key={c.code} value={c.code}>
+              {c.flag} +{c.dial} {c.name}
+            </option>
+          ))}
+        </select>
       </div>
-      <select
-        value={countryCode}
-        onChange={(e) => onCountryChange(e.target.value)}
-        aria-label="Country dial code"
-        className="absolute inset-y-0 left-0 w-[5.5rem] cursor-pointer appearance-none bg-transparent text-transparent opacity-0"
-      >
-        {COUNTRIES.map((c) => (
-          <option key={c.code} value={c.code}>
-            {c.flag} +{c.dial} {c.name}
-          </option>
-        ))}
-      </select>
 
       <input
+        id={id}
         type="tel"
-        aria-label="Phone number"
+        aria-label={id ? undefined : "Phone number"}
         inputMode="tel"
         value={value}
         onChange={(e) => onChange(e.target.value)}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { Spinner } from "@/components/shared";
@@ -59,6 +59,9 @@ export function PhoneOtpForm({ redirectAfter, autoFocus = false }: { redirectAft
   const say = (key: string, values: Record<string, unknown> = {}) =>
     t(key, { lng: language, ...values });
 
+  // The visible "Phone number" label names the number field, not the
+  // country picker that sits first inside the pill (MESITA-6048).
+  const phoneId = useId();
   const [step, setStep] = useState<Step>("phone");
   const [countryCode, setCountryCode] = useState("MX");
   const [localPhone, setLocalPhone] = useState("");
@@ -171,11 +174,14 @@ export function PhoneOtpForm({ redirectAfter, autoFocus = false }: { redirectAft
         }}
         className="flex flex-col gap-3"
       >
-        <label className="block">
+        <div>
           {/* A visible label (MESITA-5298): the placeholder alone was the
-              only name the field had. */}
-          <span className="mb-1.5 block text-sm font-semibold text-white/70">{say("signIn.phoneLabel")}</span>
+              only name the field had. A tap on it focuses the number. */}
+          <label htmlFor={phoneId} className="mb-1.5 block text-sm font-semibold text-white/70">
+            {say("signIn.phoneLabel")}
+          </label>
           <PhoneInputWithCountry
+            id={phoneId}
             value={localPhone}
             onChange={setLocalPhone}
             countryCode={countryCode}
@@ -184,9 +190,13 @@ export function PhoneOtpForm({ redirectAfter, autoFocus = false }: { redirectAft
             required
             autoFocus={autoFocus}
           />
-        </label>
+        </div>
 
-        {error && <p className={AUTH_ERROR_ON_PHOTO}>{error}</p>}
+        {error && (
+          <p role="alert" className={AUTH_ERROR_ON_PHOTO}>
+            {error}
+          </p>
+        )}
 
         {/* The one button (MESITA-4317). Never greyed out while typing: a
             short number answers on tap. */}
@@ -261,8 +271,18 @@ export function PhoneOtpForm({ redirectAfter, autoFocus = false }: { redirectAft
         />
       </label>
 
-      {info && <p className={INFO_ON_PHOTO}>{info}</p>}
-      {error && <p className={AUTH_ERROR_ON_PHOTO}>{error}</p>}
+      {/* Announced as they appear (MESITA-6048): the note politely, an
+          error at once. */}
+      {info && (
+        <p role="status" className={INFO_ON_PHOTO}>
+          {info}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className={AUTH_ERROR_ON_PHOTO}>
+          {error}
+        </p>
+      )}
 
       <button
         type="submit"
