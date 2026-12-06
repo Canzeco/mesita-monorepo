@@ -108,7 +108,7 @@ export const MAP_MINIMAL_STYLES = [
   },
 ] as const;
 
-// One circle for every map pin: place (black/red/purple) and you-are-here
+// One circle for every map pin: place (black/amber/purple) and you-are-here
 // (blue). r=7 (Pato, MESITA-2757: "make the dots a bit smaller"; was 10)
 // — the 44px pad keeps it tappable, and a cluster still shows the map.
 // Every pin wears the same thin white ring (MESITA-3992, MESITA-3998); the
@@ -116,7 +116,7 @@ export const MAP_MINIMAL_STYLES = [
 // The visible circle sits in a 44px pad so the hit box is a finger, not
 // the painted disk. Cursor stays default — never the pointing hand.
 export const MAP_PLACE_PIN_RADIUS = 7;
-// Premier (red) is this same radius (MESITA-5001, Pato: "red dot must be
+// Premier (amber) is this same radius (MESITA-5001, Pato: "red dot must be
 // same size as black dot or purple dot or blue dot"). It was r 9.
 // The selected (purple) pin is the plain pin's size, like the blue dot
 // (Pato, MESITA-4014: "purple and blue and black same size"; MESITA-3998
@@ -131,7 +131,7 @@ export const MAP_PIN_STROKE_WEIGHT = 1.25;
 export const MAP_SELECTED_PIN_STROKE_WEIGHT = MAP_PIN_STROKE_WEIGHT;
 
 /** SVG for the Search pin: near-invisible full pad + the coloured disk.
- *  Boost's ⚡ badge is gone (MESITA-2925): Premier is the red disk alone. */
+ *  Boost's ⚡ badge is gone (MESITA-2925): Premier is the amber disk alone. */
 export function mapPinSvg(
   fillColor: string,
   strokeColor: string,
@@ -152,7 +152,7 @@ export function mapPinSvg(
  *  something here, zoom in". Not a hit target, so the pad is the disk. */
 // A black dot is r 3: MESITA-3994 set 3.5 (between the first 2.5 and
 // MESITA-3992's 4.5), and MESITA-4231 took half a pixel more off (Pato: "just
-// a bit smaller"). A red Premier dot is this same r 3 (MESITA-5001); it was 4.5.
+// a bit smaller"). An amber Premier dot is this same r 3 (MESITA-5001); it was 4.5.
 export const MAP_DOT_RADIUS = 3;
 export const MAP_DOT_SIZE = 12;
 
@@ -192,22 +192,22 @@ export function mapPinIcon(
 // Search pins — same hexes as the results-row dots. THE LAW (Pato,
 // 2026-10-12, MESITA-2158; 2026-10-18, MESITA-2316):
 //
-//   red     Mesita Premier Places  — a paid tier, `boost_tier` 1..3
-//   gray    everything else         — a Mesita place that is not Premier
+//   amber   Mesita Premier Places  — a paid tier, `boost_tier` 1..3
+//   black   everything else         — a Mesita place that is not Premier
 //                                     and a Google row alike
 //
 // The paint IS the set law, not a second opinion about it:
 //
 //   Google Places ⊃ Mesita Places ⊃ Mesita Premier Places
 //
-// Red is Premier (Pato, MESITA-2925: "Kill Select and Boosted. Just
+// Amber is Premier (Pato, MESITA-2925: "Kill Select and Boosted. Just
 // Premier"). It was the operator's Selected mark (MESITA-2707), an Enrich
 // run before that; enrichment paints nothing on the map. The brand-ink
 // middle tone is gone (MESITA-2316).
 //
 // Blue is the guest's current location and is never a place pin.
 //
-// BLACK, RED, PURPLE, BLUE (Pato, MESITA-3992: "the non-premier places must
+// BLACK, AMBER, PURPLE, BLUE (Pato, MESITA-3992: "the non-premier places must
 // be black dots. the selected place must be purple. the premier are the red
 // dots. location is blue"): every place that is not Premier is black (it
 // was a neutral grey, MESITA-2469), pins and dots alike.
@@ -220,7 +220,7 @@ export function mapPinIcon(
 // be more visible here. make the yellow kinda orange"): #FFC700 washed out on
 // the light map.
 export const MAP_PREMIER_PIN_COLOR = "#FF9F00";
-export const MAP_GOOGLE_PIN_COLOR = "#111111";
+export const MAP_PLACE_PIN_COLOR = "#111111";
 // iOS systemBlue: the one blue on the screen, and it means "you"
 // (MESITA-2469; was Tailwind #2563eb).
 export const MAP_USER_LOCATION_PIN_COLOR = "#007aff";

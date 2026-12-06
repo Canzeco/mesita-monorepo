@@ -23,7 +23,7 @@
 
 import { isPremierPlace } from "@mesita/place-profile";
 import {
-  MAP_GOOGLE_PIN_COLOR,
+  MAP_PLACE_PIN_COLOR,
   MAP_PREMIER_PIN_COLOR,
   MAP_PIN_STROKE_COLOR,
   MAP_PIN_STROKE_WEIGHT,
@@ -59,8 +59,8 @@ export function catalogPlaceOnMesita(place: {
 const TONE_COLORS: Record<PinTone, string> = {
   premier: MAP_PREMIER_PIN_COLOR,
   // A Mesita place that is not Premier is black like a Google row (MESITA-3992).
-  mesita: MAP_GOOGLE_PIN_COLOR,
-  google: MAP_GOOGLE_PIN_COLOR,
+  mesita: MAP_PLACE_PIN_COLOR,
+  google: MAP_PLACE_PIN_COLOR,
 };
 
 /**
