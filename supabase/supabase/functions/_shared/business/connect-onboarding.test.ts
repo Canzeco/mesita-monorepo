@@ -68,7 +68,7 @@ Deno.test("no Stripe key: 503 stripe_off, nothing read or written", async () => 
 Deno.test("a place with no account gets one Connect account (idempotency key) stored once, then a link", async () => {
   const d = fakeAdmin({
     table: (op) =>
-      op.kind === "insert"
+      op.kind === "upsert"
         ? {
           data: {
             place_id: PLACE,
@@ -94,7 +94,7 @@ Deno.test("a place with no account gets one Connect account (idempotency key) st
   assertEquals(creates[0].idempotencyKey, `connect:${PLACE}:test:express`);
   assertEquals(s.calls.filter((c) => c.path === "account_links").length, 1);
   const stored = d.ops.filter((o) =>
-    o.table === "place_payment_accounts" && o.kind === "insert"
+    o.table === "place_payment_accounts" && o.kind === "upsert"
   );
   assertEquals(stored.length, 1);
   assertEquals(

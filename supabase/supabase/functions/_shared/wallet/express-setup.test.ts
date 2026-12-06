@@ -114,6 +114,7 @@ function selling(account: Record<string, unknown> | null = ACCOUNT) {
       if (op.table === "place_payment_accounts") return { data: account };
       return { data: null };
     },
+    rpc: () => ({ data: null }),
   });
 }
 
