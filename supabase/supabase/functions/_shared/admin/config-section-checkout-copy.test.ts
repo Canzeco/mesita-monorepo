@@ -68,8 +68,14 @@ function fakeAdmin(row: Row, hooks: { beforeWrite?: () => void; readError?: stri
   } as any as SupabaseClient;
 }
 
+/** A save from a page that loaded the row at stamp(0), as the console's
+ *  always does: every save carries the stamp it loaded (MESITA-5979). A case
+ *  that sends another, or none, names its own `expectedUpdatedAt`. */
 const save = (admin: SupabaseClient, body: Row) =>
-  writeConfigSection({ admin, userId: USER, body: { section: "checkout_copy", ...body } }, "checkout_copy");
+  writeConfigSection(
+    { admin, userId: USER, body: { section: "checkout_copy", expectedUpdatedAt: stamp(0), ...body } },
+    "checkout_copy",
+  );
 
 const LAWYER = {
   no_refund: { en: "All sales are final. Credits cannot be refunded.", es: "Todas las ventas son finales. Los créditos no se reembolsan." },
@@ -325,7 +331,7 @@ Deno.test("checkout_copy: a later save keeps the lines an earlier one stored", a
 Deno.test("checkout_copy: a money save keeps the stored copy", async () => {
   const row: Row = { money_config: { checkout_copy: LAWYER }, updated_at: stamp(0), updated_by: null };
   const res = await writeConfigSection(
-    { admin: fakeAdmin(row), userId: USER, body: { section: "money", config: { buying_paused: true } } },
+    { admin: fakeAdmin(row), userId: USER, body: { section: "money", config: { buying_paused: true }, expectedUpdatedAt: stamp(0) } },
     "money",
   );
   assertEquals(res.status, 200);
@@ -339,6 +345,19 @@ Deno.test("checkout_copy: a refused save writes nothing", async () => {
     const res = await save(fakeAdmin(row), { config });
     assertEquals(res.status, 400);
     assertEquals((await res.json()).ok, false);
+  }
+  assertEquals(row, before);
+});
+
+Deno.test("checkout_copy: a save with no expectedUpdatedAt is 409 stamp-required and writes nothing (MESITA-5979)", async () => {
+  const row: Row = { money_config: { buying_paused: true, checkout_copy: LAWYER }, updated_at: stamp(0), updated_by: null };
+  const before = structuredClone(row);
+  for (const missing of [undefined, null, ""]) {
+    const res = await save(fakeAdmin(row), { config: { invoice: { en: "Ask us." } }, expectedUpdatedAt: missing });
+    assertEquals(res.status, 409, String(missing));
+    const body = await res.json();
+    assertEquals(body.code, "config_conflict");
+    assertStringIncludes(body.error, "expectedUpdatedAt is required");
   }
   assertEquals(row, before);
 });
@@ -363,7 +382,8 @@ Deno.test("checkout_copy: a money save that lands between this save's read and w
   assertEquals(res.status, 409);
   assertEquals((await res.json()).code, "config_conflict");
   assertEquals(row.money_config, { buying_paused: true }, "the racing save was overwritten");
-  const retry = await save(admin, { config: { invoice: { en: LAWYER.invoice.en } } });
+  // The retry, from the reloaded page.
+  const retry = await save(admin, { config: { invoice: { en: LAWYER.invoice.en } }, expectedUpdatedAt: stamp(59) });
   assertEquals(retry.status, 200);
   assertEquals(row.money_config, { buying_paused: true, checkout_copy: { invoice: { en: LAWYER.invoice.en } } });
 });
@@ -373,7 +393,7 @@ Deno.test("checkout_copy: a copy save and a money save fired together, one lands
   const admin = fakeAdmin(row);
   const [a, b] = await Promise.all([
     save(admin, { config: { no_refund: { en: LAWYER.no_refund.en } } }),
-    writeConfigSection({ admin, userId: USER, body: { section: "money", config: { buying_paused: true } } }, "money"),
+    writeConfigSection({ admin, userId: USER, body: { section: "money", config: { buying_paused: true }, expectedUpdatedAt: stamp(0) } }, "money"),
   ]);
   assertEquals([a.status, b.status].sort(), [200, 409]);
   const stored = row.money_config as Row;

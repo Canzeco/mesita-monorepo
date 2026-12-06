@@ -6,13 +6,16 @@
 // → the client falls back to its DEFAULTS". See 20260726000000_models_config.sql
 // for the column + shape.
 //
-// The READ is its own handler because it is the one section that returns no
-// `updatedAt` and no normalizer: the console's coerceModelsConfig owns the
-// merge, and the raw blob (or null) is what it wants.
+// The READ is its own handler because it has no normalizer: the console's
+// coerceModelsConfig owns the merge, and the raw blob (or null) is what it
+// wants, beside the row's `updatedAt`, which the save sends back as
+// `expectedUpdatedAt` (MESITA-5979).
 //
 // The WRITE is its own handler because it REBUILDS the blob from scratch rather
 // than coercing it in place. Whole-blob writes only — the Models Config page
-// always saves its full form, so partial patches would only invite drift.
+// always saves its full form, so partial patches would only invite drift. It
+// is conditional on the page's `expectedUpdatedAt`: none or a stale one is
+// 409 and nothing is written (MESITA-5979).
 //
 // The MAIN model is always OpenAI (a chat model, or an embedding model under
 // the `embeddings` key). The blob has no Perplexity key — the Enricher's search
@@ -36,7 +39,7 @@
 // it too — recommender-rank-map is deleted, so don't look for it.)
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { jsonError, jsonOk } from "../core/http.ts";
-import { readAppConfig, writeAppConfig } from "./write-config.ts";
+import { readAppConfig, requireExpectedUpdatedAt, writeAppConfig } from "./write-config.ts";
 import { appConfigMissing } from "./config-section-base.ts";
 import type { ConfigSection, SectionWriteContext } from "./config-section-base.ts";
 
@@ -89,7 +92,7 @@ export async function readModelsSection(
 ): Promise<Response> {
   const res = await readAppConfig(
     admin,
-    section.column,
+    `${section.column}, updated_at`,
     section.readError ?? `${section.column}_read`,
   );
   if (!res.ok) return res.response;
@@ -101,23 +104,26 @@ export async function readModelsSection(
   // asserted as a required survivor before admin_reset_database truncates, but
   // the two readers should not disagree about it.
   if (!res.row) return appConfigMissing();
-  return jsonOk({ config: res.row[section.column] ?? null });
+  return jsonOk({ config: res.row[section.column] ?? null, updatedAt: res.row.updated_at });
 }
 
 export async function writeModelsSection(
   ctx: SectionWriteContext,
   section: ConfigSection,
 ): Promise<Response> {
+  const expected = requireExpectedUpdatedAt(ctx.body.expectedUpdatedAt);
+  if (!expected.ok) return expected.response;
   const v = validateModelsConfig(ctx.body.config);
   if (!v.ok) return jsonError(v.error, 400);
 
   const saved = await writeAppConfig(
     ctx.admin,
     { [section.column]: v.config, updated_by: ctx.userId },
-    section.column,
+    `${section.column}, updated_at`,
     `${section.column}_update`,
+    { expectedUpdatedAt: expected.stamp },
   );
   if (!saved.ok) return saved.response;
 
-  return jsonOk({ config: saved.row[section.column] });
+  return jsonOk({ config: saved.row[section.column], updatedAt: saved.row.updated_at });
 }
