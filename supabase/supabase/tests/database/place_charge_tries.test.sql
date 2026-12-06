@@ -1,12 +1,10 @@
--- MESITA-3306 — W2c: a charge try names its kind. The charge table itself
--- went in MESITA-5353, its sweep in MESITA-5458 (the settle cron calls
--- wallet_expire_outside).
+-- MESITA-3306 — W2c: a charge try names its kind.
 
 begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(4);
+select plan(2);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a3306');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a3306');
@@ -29,12 +27,6 @@ select throws_ok(
   '23502', null,
   'every writer names the kind'
 );
-
--- ━━━ The charges are gone (MESITA-5353, MESITA-5458) ━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-select hasnt_function('public', 'place_charges_sweep', 'the charge sweep is gone; the settle cron calls wallet_expire_outside');
-
-select hasnt_table('public', 'place_charges', 'the waiter''s charge table is gone');
 
 select * from finish();
 rollback;

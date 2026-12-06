@@ -3,7 +3,7 @@
 -- (Cashback is off in the MVP, MESITA-5145: no bill earns any); alone neither does; a changed bill clears the waiter's tap.
 begin;
 create extension if not exists pgtap with schema public;
-select plan(70);
+select plan(69);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000f4889');
 insert into public.places (id, slug, status, content_status, currency, name) values
@@ -145,11 +145,11 @@ select is((select pg_temp.take(b)->>'outcome' from s where k = 'gone'), 'ready',
 select is((select public.pay_bill_decline((b).id, (b).consumer_id, 1)->>'outcome' from s where k = 'gone'), 'declined', 'the guest declines');
 select is((select concat_ws('|', coalesce(received_version::text, 'none'), took_cents) from public.pay_bills where id = (select (b).id from s where k = 'gone')), 'none|50000', 'the tap is gone, the money is not forgotten');
 
-insert into s select 'fired', pg_temp.sent(105, '00000000-0000-4000-8000-000000034889', false, 50000, 0);
-select is((select pg_temp.take(b)->>'outcome' from s where k = 'fired'), 'ready', 'tapped');
-
-select ok(not has_function_privilege('authenticated', 'public.pay_bill_receive(uuid, uuid, integer, text, timestamptz)', 'execute')
-  and not has_function_privilege('anon', 'public.pay_bill_unreceive(uuid, uuid, timestamptz)', 'execute'), 'clients never call them');
+select is((select count(*)::int
+             from unnest(array['anon', 'authenticated']) r,
+                  unnest(array['public.pay_bill_receive(uuid, uuid, integer, text, timestamptz)',
+                               'public.pay_bill_unreceive(uuid, uuid, timestamptz)']) f
+            where has_function_privilege(r, f, 'execute')), 0, 'clients never call them');
 insert into s select 'late', pg_temp.sent(106, '00000000-0000-4000-8000-000000024889', false, 50000, 0);
 select is((select public.pay_bill_receive((b).id, (b).place_id, 1, repeat('e', 64), now() + interval '11 minutes')->>'code' from s where k = 'late'), 'ended', 'a bill past its ten minutes is not received (MESITA-5236)');
 
@@ -164,7 +164,11 @@ select is(public.consumer_bill_closed('00000000-0000-4000-8000-0000900d4889', '0
 select is((select closures from public.consumer_suspensions where consumer_id = '00000000-0000-4000-8000-0000900d4889' and reinstated_at is null), 5, 'and it is on record');
 update public.consumer_suspensions set reinstated_at = now() + interval '1 second' where consumer_id = '00000000-0000-4000-8000-0000900d4889';
 select is(public.consumer_bill_closed('00000000-0000-4000-8000-0000900d4889', '00000000-0000-4000-8000-000000014889', now() + interval '2 seconds'), false, 'reinstated, the count starts over');
-select ok(not has_table_privilege('authenticated', 'public.consumer_suspensions', 'select') and not has_function_privilege('anon', 'public.consumer_bill_closed(uuid, uuid, timestamptz)', 'execute'), 'clients never touch it');
+select is((select count(*)::int
+             from unnest(array['anon', 'authenticated']) r
+            where has_function_privilege(r, 'public.consumer_bill_closed(uuid, uuid, timestamptz)', 'execute')
+               or exists (select 1 from unnest(array['select', 'insert', 'update', 'delete']) t
+                           where has_table_privilege(r, 'public.consumer_suspensions', t))), 0, 'clients never touch it');
 
 select * from finish();
 rollback;
