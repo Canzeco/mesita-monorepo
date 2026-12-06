@@ -59,10 +59,40 @@ const REDIRECTS: Array<{ source: string; destination: string }> = [
 // compares it with the live /api/version (MESITA-3181).
 const buildSha = process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.NEXT_PUBLIC_BUILD_SHA ?? "dev";
 
+// Security headers on every response (MESITA-5970). The console is never
+// framed. The full policy is report-only until a follow-up issue enforces it:
+// Supabase (auth, Edge Functions, Realtime), photos from any HTTPS host, and
+// the Google Maps embeds (Profile and the place profile preview).
+const CSP_REPORT_ONLY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
+  "frame-src https://maps.google.com https://www.google.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
+const SECURITY_HEADERS = [
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Strict-Transport-Security", value: "max-age=63072000" },
+  { key: "Content-Security-Policy-Report-Only", value: CSP_REPORT_ONLY },
+];
+
 const nextConfig: NextConfig = {
   agentRules: false,
   env: {
     NEXT_PUBLIC_BUILD_SHA: buildSha,
+  },
+  async headers() {
+    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },
   async redirects() {
     return REDIRECTS.map((r) => ({ ...r, permanent: false }));
