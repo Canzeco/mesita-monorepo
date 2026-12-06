@@ -209,6 +209,9 @@ declare
 begin
   delete from auth.identities where user_id = p_user;
   get diagnostics v_count = row_count;
+  -- Auth's admin update merges user_metadata key by key, so {} clears nothing:
+  -- the provider's name, avatar_url and email are wiped here.
+  update auth.users set raw_user_meta_data = '{}'::jsonb where id = p_user;
   return v_count;
 end;
 $function$;
