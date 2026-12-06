@@ -1,6 +1,6 @@
 name: deploy watch
 
-# Every 15 minutes (MESITA-5433): the last half hour of Postgres and Edge
+# Every 15 minutes (MESITA-5433): the last 90 minutes of Postgres and Edge
 # Function logs, read for a missing column, table or function (42703, 42P01,
 # 42883). A new one opens a GitHub issue labelled deploy-watch and fails
 # this run, which GitHub emails; scripts/deploy-watch.ts says what it reads.
@@ -45,6 +45,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
-        run: |
-          set -o pipefail
-          deno task deploy-watch | tee -a "$GITHUB_STEP_SUMMARY"
+        # The log is public: the script prints counts and fingerprints only.
+        run: deno task deploy-watch
