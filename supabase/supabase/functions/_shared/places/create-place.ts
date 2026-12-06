@@ -38,14 +38,14 @@
 // reads not-enriched everywhere — gray pin, outside the Mesita ring, out of
 // Swipe and Catalog (MESITA-2154). Guests vote on the Enrich tab and the Crenup threshold seeds
 // the queue (place-requests.ts); admin Enrich / Create+Enrich is a second
-// call. The opt-in `queueEnrich` path that seeded from the trigger matrix's
-// on_create row had no caller once business create retired (MESITA-2090) and
-// left in MESITA-2151.
+// call. The one exception is Updation's "First after 0 views" for Deep
+// Enrich (updation-at-create.ts, MESITA-5285): it starts Enrich right after
+// the create, past the response, and the reply says so in `enrichmentTriggered`.
 //
-// Callers: admin-place-create and consumer-place-create
-// (business-place-create and the consumer-web-schedule-place-creation
-// compat alias were retired in MESITA-2090). All create IMMEDIATELY (MESITA-127/128 dropped the staggered
-// queue); only auth and response shaping differ per EF.
+// Callers: admin-place-create, consumer-place-create and business-place-create
+// (and the paid add's place-create-payment.ts). All create IMMEDIATELY
+// (MESITA-127/128 dropped the staggered queue); only auth and response
+// shaping differ per EF.
 
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { fetchGoogleBasics } from "../enrich/enrich-google-basics.ts";
@@ -71,6 +71,7 @@ import { runInBackground } from "../core/background.ts";
 import { decideReservations } from "../reservations/infer-place-reservations.ts";
 import { googleMetricsFromDetails, reviewSourcePatch } from "../enrich/review-sources.ts";
 import { readPlaces } from "./place-read.ts";
+import { isPlaceListed } from "./place-state.ts";
 /** The Google numbers a create stores: the same patch a Reviews reload
  *  writes (`google_found` + stars + count), built from the Details response
  *  already in hand. Found is true because Details answered; a listing with
@@ -98,9 +99,10 @@ export type CreatedPlace = {
   state: string;
 };
 
-// The `enrichment` block every create response carries. Create never seeds
-// the Enricher, so `enrichmentTriggered` is always false and
-// `enrichmentError` always null; the shape stays for the admin client's read.
+// The `enrichment` block every create response carries. `enrichmentTriggered`
+// is true when Deep Enrich's first-after is 0 and Create started it at
+// create (updation-at-create.ts); `enrichmentError` is always null; the
+// shape stays for the admin client's read.
 export type EnrichmentSummary = {
   photoCount: number;
   enrichmentTriggered: boolean;
@@ -135,6 +137,20 @@ export function openedExistingPlace(
       enrichmentTriggered: false,
       enrichmentError: null,
     },
+  };
+}
+
+/** MESITA-6182: a place Mesita holds but does not list (paused, archived) is
+ *  not opened or answered as "existing": the guest cannot reach it, so the
+ *  door says so with its own code. */
+export const PLACE_NOT_LISTED_CODE = "place_not_listed";
+
+export function placeNotListedBody(existing: CreatedPlace): Record<string, unknown> {
+  return {
+    ok: false,
+    code: PLACE_NOT_LISTED_CODE,
+    error: "This place isn't available on Mesita right now.",
+    existing,
   };
 }
 
@@ -198,6 +214,9 @@ export async function createMinimalPlace(opts: {
   // place_profiles BEFORE spending any budget. savePlaceData dedupes again as a race
   // guard; gating here keeps a duplicate click cheap. ──
   const existing = await findPlaceByGooglePlaceId(admin, googlePlaceId);
+  if (existing && !isPlaceListed(existing.state)) {
+    return { ok: false, status: 409, body: placeNotListedBody(existing) };
+  }
   if (existing) {
     return {
       ok: false,
@@ -550,7 +569,7 @@ export async function createMinimalPlace(opts: {
     },
     enrichment: {
       photoCount: Array.isArray(place.photos) ? place.photos.length : 0,
-      enrichmentTriggered: false,
+      enrichmentTriggered: atCreate.deepEnrich,
       enrichmentError: null,
     },
   };

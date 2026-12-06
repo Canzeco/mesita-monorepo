@@ -67,7 +67,7 @@ Deno.test("an expired pin is not a pin", () => {
     googlePhone: "+52 55 2222 2222",
     businessStatus: null,
     now: NOW,
-    pins: { phone: { source: "business", confidence: 1, pinnedUntil: "2026-01-01T00:00:00.000Z" } },
+    pins: { phone: { source: "reservationist", confidence: 1, pinnedUntil: "2026-01-01T00:00:00.000Z" } },
   });
   assertEquals(out.patch.phone, "+52 55 2222 2222");
 });
