@@ -72,23 +72,20 @@ function TileText({
   shape,
   title,
   summary,
-  soon = false,
 }: {
   shape: DestShape;
   title: string;
   summary: string;
-  soon?: boolean;
 }) {
   const t = useT();
   if (shape === "cell") {
     // The title alone, centred and `truncate`d: a long one ends in "…" at
-    // 320px rather than pushing the grid. A Soon cell says so beside it.
+    // 320px rather than pushing the grid.
     return (
       <span className="flex min-w-0 flex-1 items-center gap-1.5">
         <span className="block min-w-0 truncate text-sm font-bold tracking-tight">
           {title}
         </span>
-        {soon ? <SoonPill /> : null}
       </span>
     );
   }
@@ -101,16 +98,6 @@ function TileText({
       <span className="text-muted-foreground mt-0.5 block text-xs leading-snug">
         {t(summary)}
       </span>
-    </span>
-  );
-}
-
-/** "Soon" beside a cell that opens nothing yet (Plan, MESITA-3855): the
- *  pill Class's sheet wears (MESITA-3027). */
-function SoonPill() {
-  return (
-    <span className="bg-muted text-muted-foreground type-meta shrink-0 rounded-full px-1.5 py-0.5 font-semibold">
-      Soon
     </span>
   );
 }
@@ -130,15 +117,14 @@ export type TileState = {
   label?: string;
 };
 
-/** One cell: a DESTINATION, a route Link to `/me/<box>` — or, `soon`, the
- *  same box that opens nothing yet (Plan, MESITA-3855: "Class Plan(Soon)"). */
+/** One cell: a DESTINATION, a route Link to `/me/<box>`. Every cell opens
+ *  its page; none waits as Soon. */
 export function DestTile({
   shape,
   Icon,
   title,
   summary,
   href,
-  soon = false,
   state,
 }: {
   shape: DestShape;
@@ -147,27 +133,10 @@ export function DestTile({
   /** THREE WORDS OR FEWER — see the note above; its catalog key. */
   summary: string;
   href: string;
-  /** Opens nothing yet: no link, a Soon pill beside the title. */
-  soon?: boolean;
   /** The box's state (MESITA-3885), its count on the icon (MESITA-4875). */
   state?: TileState;
 }) {
   const t = useT();
-  if (soon) {
-    return (
-      <div
-        aria-label={`${title}, soon`}
-        aria-disabled
-        className={TILE_FRAME[shape]}
-        data-dest-soon
-      >
-        <span className={DEST_CHIP} aria-hidden data-dest-chip>
-          <Icon className="h-[19px] w-[19px]" strokeWidth={2.1} />
-        </span>
-        <TileText shape={shape} title={title} summary={summary} soon />
-      </div>
-    );
-  }
   return (
     <PushLink
       href={href}
@@ -215,17 +184,15 @@ export function DestTileSkeleton({
   shape,
   title,
   summary,
-  soon = false,
 }: {
   shape: DestShape;
   title: string;
   summary: string;
-  soon?: boolean;
 }) {
   return (
     <div aria-hidden className={TILE_FRAME[shape]}>
       <Skeleton className={DEST_CHIP} />
-      <TileText shape={shape} title={title} summary={summary} soon={soon} />
+      <TileText shape={shape} title={title} summary={summary} />
     </div>
   );
 }

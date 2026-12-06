@@ -47,14 +47,15 @@ import { clearSessionHref, isTransientAuthError } from "@/lib/stale-session";
 // exits with a "Missing NEXT_PUBLIC_SUPABASE_URL" error.
 export const dynamic = "force-dynamic";
 
-// The bar's four destinations, whose placeholders PendingScreen paints the
-// moment a tab is touched (MESITA-2846). A client module's exports are only
-// references here, so the list is BottomNav's hrefs, restated. Share, the
-// fourth slot, is a button with no screen (MESITA-3855).
+// The bar's five tabs, Home, Search, Pay, Bookings and Me, whose
+// placeholders PendingScreen paints the moment a tab is touched
+// (MESITA-2846). A client module's exports are only references here, so the
+// list is BottomNav's hrefs, restated.
 const BAR_HREFS = [
   hrefTo("home"),
   hrefTo("search"),
   hrefTo("pay"),
+  hrefTo("reservationsUpcoming"),
   hrefTo("me"),
 ] as const;
 

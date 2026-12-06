@@ -118,8 +118,8 @@ export default async function SignPage({ searchParams }: Params) {
           </p>
           <a
             href={
-              params.next
-                ? `${href("sign")}?next=${encodeURIComponent(next ?? "")}`
+              next
+                ? `${href("sign")}?next=${encodeURIComponent(next)}`
                 : href("sign")
             }
             className="text-foreground min-h-11 font-semibold underline underline-offset-2"
