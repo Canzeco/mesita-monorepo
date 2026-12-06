@@ -109,7 +109,7 @@ export const KEPT: Record<string, string> = {
   "social_reports.reported_id": "a report about the guest is evidence, not their data",
   "partners.consumer_id": "partner commission money; the key goes null if the row is ever hard-deleted",
   "wallet_dispute_holds.consumer_id": "money; the key goes null if the row is ever hard-deleted",
-  "place_members.consumer_id": "membership audit; a close is refused while a membership is active",
+  "place_members.consumer_id": "the role audit; a close is refused while a role is active",
   "place_invites.accepted_by": "the place's invite record; the key goes null on delete",
   "place_invites.invited_by": "the place's invite record; the key goes null on delete",
   "super_admins.user_id": "a super admin cannot close the account",
