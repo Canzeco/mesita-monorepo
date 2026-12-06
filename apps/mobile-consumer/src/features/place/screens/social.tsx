@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { Text } from "@/components/text";
+import { FIRST_ACTIVITY_PAGE } from "@/lib/activity-paging";
 import { ago } from "@/lib/when";
 import { colors, radius, space } from "@/theme";
 
@@ -27,9 +28,10 @@ export function Social({ placeId }: { placeId: string }) {
   const [now] = useState(() => Date.now());
   const query = useInfiniteQuery({
     queryKey: ["place-activity", placeId],
-    initialPageParam: undefined as string | undefined,
+    // Paged by `before` and `shown` (MESITA-5994): signed out, `shown` alone.
+    initialPageParam: FIRST_ACTIVITY_PAGE,
     queryFn: ({ pageParam, signal }) => listPlaceActivity(placeId, pageParam, signal),
-    getNextPageParam: (last) => last.next ?? undefined,
+    getNextPageParam: (last) => last.cursor ?? undefined,
   });
   if (query.isPending) return <ActivitySkeleton />;
   if (query.isError) {

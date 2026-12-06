@@ -178,7 +178,6 @@
       "taken": "It's in your Wallet at {{place}} now. Spend it there with Pay."
     },
     "home": {
-      "signInLine": "Sign in to pay the way you do on the web.",
       "buyAtPlace": "Buy credits at a place",
       "buyLine": "Buy credits on its page and get a bonus.",
       "getGift": "Get a gift"
@@ -196,7 +195,8 @@
     "checkConnection": "Check your connection and try again.",
     "checkoutRetry": "Try again",
     "pending": {
-      "yourBill": "Your bill"
+      "yourBill": "Your bill",
+      "rowLabel": "Pending Tickets · {{place}}, {{line}}, {{amount}}"
     },
     "row": {
       "sendGift": "Send a gift from {{place}}"
@@ -247,7 +247,16 @@
       "landsSoon": "{{amount}} lands soon"
     },
     "receipt": {
-      "seen": "Seen · {{time}}"
+      "seen": "Seen · {{time}}",
+      "paid": "Paid · {{time}}",
+      "refunded": "Refunded {{amount}}",
+      "status": {
+        "open": "Waiting for payment",
+        "expired": "Expired",
+        "failed": "Payment didn't go through",
+        "review": "We're checking this payment.",
+        "notPaid": "Not paid"
+      }
     },
     "openBill": {
       "review": "Bill to review",
@@ -497,7 +506,8 @@
       "linksMade": "New links made. Add your calendars again.",
       "synced": "Synced",
       "syncedNow": "Synced just now",
-      "syncedAgo": "Synced {{ago}} ago"
+      "syncedAgo": "Synced {{ago}} ago",
+      "openFailed": "Couldn't open {{app}}."
     },
     "actions": {
       "cancelBody": "{{place}} · {{when}}. We'll stop calling and let the place know. You can always book again.",
@@ -973,7 +983,8 @@
     },
     "gone": "This place is gone",
     "offers": {
-      "onePerGuest": "Only one per guest"
+      "onePerGuest": "Only one per guest",
+      "howItWorks": "1. Pay. 2. Get what you paid as credits, right away. 3. Wait {{wait}}. 4. Get your bonus. Welcome is only one per place, your first time here. Small, Medium and Big you can buy again, while the place has credit left to sell. To spend your credit, open Pay and show your QR to your waiter: it pays any bill at this place, never the tip, and never expires. You can also send it to a friend as a gift."
     },
     "mapsLabel": "Open {{place}} in Google Maps",
     "creditsLabel": "Credits here: {{amount}}. Opens your Loyalty Card.",

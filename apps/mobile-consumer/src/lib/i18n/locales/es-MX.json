@@ -178,7 +178,6 @@
       "taken": "Ya está en tu Wallet en {{place}}. Úsalo ahí con Pay."
     },
     "home": {
-      "signInLine": "Inicia sesión para pagar como lo haces en la web.",
       "buyAtPlace": "Compra créditos en un lugar",
       "buyLine": "Compra créditos en su página y recibe un bono.",
       "getGift": "Recibe un regalo"
@@ -196,7 +195,8 @@
     "checkConnection": "Revisa tu conexión e inténtalo de nuevo.",
     "checkoutRetry": "Reintentar",
     "pending": {
-      "yourBill": "Tu cuenta"
+      "yourBill": "Tu cuenta",
+      "rowLabel": "Pending Tickets · {{place}}, {{line}}, {{amount}}"
     },
     "row": {
       "sendGift": "Envía un regalo de {{place}}"
@@ -247,7 +247,16 @@
       "landsSoon": "{{amount}} llega pronto"
     },
     "receipt": {
-      "seen": "Visto · {{time}}"
+      "seen": "Visto · {{time}}",
+      "paid": "Pagado · {{time}}",
+      "refunded": "Refunded {{amount}}",
+      "status": {
+        "open": "Esperando el pago",
+        "expired": "Expired",
+        "failed": "El pago no se completó",
+        "review": "Estamos revisando este pago.",
+        "notPaid": "Sin pagar"
+      }
     },
     "openBill": {
       "review": "Cuenta por revisar",
@@ -500,7 +509,8 @@
       "linksMade": "Enlaces nuevos listos. Vuelve a agregar tus calendarios.",
       "synced": "Sincronizado",
       "syncedNow": "Sincronizado hace un momento",
-      "syncedAgo": "Sincronizado hace {{ago}}"
+      "syncedAgo": "Sincronizado hace {{ago}}",
+      "openFailed": "No pudimos abrir {{app}}."
     },
     "actions": {
       "cancelBody": "{{place}} · {{when}}. Dejaremos de llamar y le avisaremos al lugar. Siempre puedes reservar de nuevo.",
@@ -980,7 +990,8 @@
     },
     "gone": "Este lugar ya no está",
     "offers": {
-      "onePerGuest": "Solo uno por persona"
+      "onePerGuest": "Solo uno por persona",
+      "howItWorks": "1. Paga. 2. Recibe lo que pagaste como créditos, al momento. 3. Espera {{wait}}. 4. Recibe tu bono. Welcome es solo uno por lugar, tu primera vez aquí. Small, Medium y Big los puedes comprar otra vez, mientras el lugar tenga crédito por vender. Para gastar tu crédito, abre Pay y muestra tu QR a tu mesero: paga cualquier cuenta en este lugar, nunca la propina, y nunca vence. También puedes enviarlo a un amigo como regalo."
     },
     "mapsLabel": "Abrir {{place}} en Google Maps",
     "creditsLabel": "Créditos aquí: {{amount}}. Abre tu Loyalty Card.",

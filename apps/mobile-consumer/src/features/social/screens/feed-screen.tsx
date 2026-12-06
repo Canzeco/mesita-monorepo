@@ -11,6 +11,7 @@ import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useActiveLocation } from "@/features/discovery";
+import { type ActivityCursor, FIRST_ACTIVITY_PAGE } from "@/lib/activity-paging";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { useLiveFeed } from "@/lib/realtime";
@@ -18,7 +19,7 @@ import { flagEmoji, placeCountry } from "@/lib/place-country";
 import { ago } from "@/lib/when";
 import { colors, radius, space, type as typeRoles } from "@/theme";
 
-import { listFeed, type FeedCursor, type FeedItem, type FeedPage } from "../api";
+import { listFeed, type FeedItem, type FeedPage } from "../api";
 import { countsAsNew } from "../new-posts";
 
 // The title and body are catalog keys (MESITA-5833), the web's
@@ -203,11 +204,9 @@ export function FeedScreen({
   const query = useInfiniteQuery({
     queryKey,
     queryFn: ({ pageParam, signal }) => listFeed(point, pageParam, signal),
-    initialPageParam: undefined as FeedCursor | undefined,
-    // The next page carries how many events the list holds (`shown`), so the
-    // feed ends at Admin's latest-events number (MESITA-4572), as the web's.
-    getNextPageParam: (page, pages) =>
-      page.next ? { before: page.next, shown: pages.reduce((sum, p) => sum + p.items.length, 0) } : undefined,
+    // Paged by `before` and `shown` (MESITA-5994): signed out, `shown` alone.
+    initialPageParam: FIRST_ACTIVITY_PAGE,
+    getNextPageParam: (page) => page.cursor ?? undefined,
     enabled: location !== undefined,
     // Live, as the web (MESITA-2532): new events land at the top. Only while
     // the feed's channel is not joined (MESITA-5814), and only on screen
@@ -223,7 +222,7 @@ export function FeedScreen({
   const reread = () => {
     if (busy) return;
     setHeld(0);
-    queryClient.setQueryData<InfiniteData<FeedPage, FeedCursor | undefined>>(queryKey, (data) =>
+    queryClient.setQueryData<InfiniteData<FeedPage, ActivityCursor>>(queryKey, (data) =>
       data && data.pages.length > 1 ? { pages: data.pages.slice(0, 1), pageParams: data.pageParams.slice(0, 1) } : data,
     );
     void query.refetch();

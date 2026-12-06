@@ -76,7 +76,8 @@ export function PayScreen({
     return (
       <View style={styles.signedOut}>
         <Text role="heading">Pay</Text>
-        <Text role="body" tone="muted">{t("pay.home.signInLine")}</Text>
+        {/* The web's signed-out line (sign-in's value line, MESITA-5994). */}
+        <Text role="body" tone="muted">{t("signIn.valueLine")}</Text>
         <Pressable accessibilityRole="button" onPress={onSignIn} style={styles.signIn}>
           <Text role="strong" tone="onInk">Sign in</Text>
         </Pressable>
@@ -95,12 +96,12 @@ export function PayScreen({
         </Pressable>
       </View>
       {bill ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Pending Tickets" onPress={() => onCode(bill.place.id ?? "")} style={styles.pending}>
-          <Text role="strong">Pending Tickets</Text>
-          <Text role="label" numberOfLines={1}>{bill.place.name ?? t("pay.pending.yourBill")}</Text>
-          <Text role="small" tone="muted">{pendingLine(bill, now, skew)}</Text>
-          <Text role="numeric">{moneyLabel((bill.quote ? bill.quote.outsideCents : (bill.billCents ?? 0) + bill.tipCents), bill.currency)}</Text>
-        </Pressable>
+        <PendingTicket
+          place={bill.place.name ?? t("pay.pending.yourBill")}
+          line={pendingLine(bill, now, skew)}
+          amount={moneyLabel(bill.quote ? bill.quote.outsideCents : (bill.billCents ?? 0) + bill.tipCents, bill.currency)}
+          onPress={() => onCode(bill.place.id ?? "")}
+        />
       ) : null}
       <View style={styles.tiles}>
         <Tile label="Buy Credits" line={t("pay.tile.prepay")} mark="%" color={colors.prepay} ink={colors.onPrepay} bubble={colors.paper} bubbleInk={colors.prepay} onPress={() => openList("prepay")} />
@@ -191,6 +192,20 @@ function AddCard({ open, onClose, onFind }: { open: boolean; onClose: () => void
         </View>
       </View>
     </Modal>
+  );
+}
+
+/** The open bill's row (MESITA-4823). A screen reader hears what it shows
+ *  (MESITA-5994): the place, the state and its clock, and the amount. */
+function PendingTicket({ place, line, amount, onPress }: { place: string; line: string; amount: string; onPress: () => void }) {
+  const t = useT();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={t("pay.pending.rowLabel", { place, line, amount })} onPress={onPress} style={styles.pending}>
+      <Text role="strong">Pending Tickets</Text>
+      <Text role="label" numberOfLines={1}>{place}</Text>
+      <Text role="small" tone="muted">{line}</Text>
+      <Text role="numeric">{amount}</Text>
+    </Pressable>
   );
 }
 
