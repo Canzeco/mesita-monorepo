@@ -1,9 +1,11 @@
 // Deploy watch (MESITA-5433): every 15 minutes, read the last half hour of
 // Postgres and Edge Function logs for a missing column (42703), table
 // (42P01) or function (42883). Each new one opens a GitHub issue (label
-// deploy-watch) naming the error, the failing query, the functions that
-// logged it and the last merge before it, and fails the run, so GitHub
-// emails it. With LINEAR_API_KEY set it also files an Urgent Linear issue.
+// deploy-watch) naming the code, the fingerprint, the functions that logged
+// it and the last merge before it, and fails the run, so GitHub emails it.
+// The repo is public: the failing query, the database user and the raw
+// message never reach a GitHub issue or an Actions log. With LINEAR_API_KEY
+// set it also files an Urgent Linear issue, which is where they go.
 //
 // The backstop for what the contract-drops guard (MESITA-5427) cannot see:
 // plpgsql, trigger and cron readers, two merges landing before the first
@@ -19,7 +21,9 @@
 
 const PROJECT = "yjalywfzdelacdzccpgb";
 const API = `https://api.supabase.com/v1/projects/${PROJECT}`;
-const WINDOW_MIN = 30;
+// Wider than the 15 minute cron gap, so a skipped or delayed run loses nothing;
+// the open issue's fingerprint keeps the overlap from filing twice.
+const WINDOW_MIN = 90;
 const LABEL = "deploy-watch";
 export const CODES = ["42703", "42P01", "42883"] as const;
 
@@ -27,10 +31,10 @@ export type PgRow = { code: string; message: string; query: string; usr: string;
 export type FnRow = { function_id: string; message: string; n: number };
 export type Finding = PgRow & { fingerprint: string; functions: string[] };
 
-/** One outage per code and message. Hex-free, quote-free, so the same
+/** One outage per code and message. Hex-free, digit-free, quote-free, so the same
  *  missing object always lands in the same issue. Pure. */
 export function fingerprint(code: string, message: string): string {
-  return `${code} ${message.replace(/["']/g, "").replace(/\s+/g, " ").trim()}`;
+  return `${code} ${message.replace(/["']/g, "").replace(/\b[0-9a-f]{6,}\b|\d+/gi, "#").replace(/\s+/g, " ").trim()}`;
 }
 
 /** The functions whose own error log names the same missing object. Pure. */
@@ -97,22 +101,32 @@ async function mergeBefore(iso: string): Promise<string> {
   }
 }
 
+/** The public GitHub issue: no query, no database user, no raw message. */
 function issueBody(f: Finding, merge: string): string {
   return [
-    `**${f.code}**: \`${f.message}\``,
+    `**${f.code}** (see the fingerprint)`,
     "",
-    `- Seen ${f.n}× between ${f.first} and ${f.last} UTC (by \`${f.usr}\` via \`${f.app || "?"}\`)`,
+    `- Seen ${f.n}× between ${f.first} and ${f.last} UTC`,
     `- Functions that logged it: ${f.functions.length ? f.functions.map((x) => `\`${x}\``).join(", ") : "none found (a SQL function, trigger or cron)"}`,
     `- Last merge to main before it: ${merge}`,
+    "",
+    `fingerprint: ${f.fingerprint}`,
+    "",
+    "Filed by scripts/deploy-watch.ts (MESITA-5433). The failing query is in the Linear issue. Close it when fixed; the same error again opens a new one.",
+  ].join("\n");
+}
+
+/** The private Linear issue: the public body plus what must not be public. */
+function privateBody(f: Finding, merge: string): string {
+  return [
+    issueBody(f, merge),
+    "",
+    `Error: \`${f.message}\` (by \`${f.usr}\` via \`${f.app || "?"}\`)`,
     "",
     "Failing query:",
     "```sql",
     f.query.slice(0, 1500),
     "```",
-    "",
-    `fingerprint: ${f.fingerprint}`,
-    "",
-    "Filed by scripts/deploy-watch.ts (MESITA-5433). Close it when fixed; the same error again opens a new one.",
   ].join("\n");
 }
 
@@ -181,19 +195,23 @@ async function main() {
   const open = dry ? [] : JSON.parse(await run("gh", ["issue", "list", "--label", LABEL, "--state", "open", "--limit", "100", "--json", "body"])) as Array<{ body: string }>;
   let filed = 0;
   for (const f of findings) {
-    const title = `Outage? ${f.code} ${f.message}`.slice(0, 200);
+    const title = `Outage? ${f.fingerprint}`.slice(0, 200);
     if (open.some((i) => i.body.includes(`fingerprint: ${f.fingerprint}`))) {
       console.log(`already open: ${f.fingerprint}`);
       continue;
     }
-    const body = issueBody(f, await mergeBefore(f.first));
-    console.log(`\n## ${title}\n${body}`);
-    if (dry) continue;
+    const merge = await mergeBefore(f.first);
+    const body = issueBody(f, merge);
+    console.log(`\n## ${title}`);
+    if (dry) {
+      console.log(privateBody(f, merge));
+      continue;
+    }
     if (filed === 0) await run("gh", ["label", "create", LABEL, "--color", "B60205", "--description", "Missing-object errors after a deploy (MESITA-5433)", "--force"]);
     const url = await run("gh", ["issue", "create", "--title", title, "--label", LABEL, "--body-file", "-"], body);
     console.log(`opened ${url}`);
     const key = Deno.env.get("LINEAR_API_KEY");
-    if (key) console.log(`linear: ${await linearIssue(key, title, `${body}\n\nGitHub: ${url}`) ?? "failed"}`);
+    if (key) console.log(`linear: ${await linearIssue(key, title, `${privateBody(f, merge)}\n\nGitHub: ${url}`) ?? "failed"}`);
     filed++;
   }
   // A failed run is GitHub's email to the repo owner.
