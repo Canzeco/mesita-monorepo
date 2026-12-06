@@ -727,6 +727,40 @@ async function writeCategoryAfterGoogle(
   return { ok: true, row: data as unknown as Record<string, unknown> | null };
 }
 
+/** A stamp-guarded update (MESITA-6260): the check and every table's write are
+ *  one place_write call, so nothing can land between them. It takes no
+ *  content_state guard and no Google-category handoff: its one caller, the
+ *  Enrich commit, sends neither. */
+async function writeIfUnchanged(
+  admin: SupabaseClient,
+  args: Extract<PlaceWriteArgs, { mode: "update" }>,
+  parts: Map<PlaceTable, Record<string, unknown>>,
+): Promise<PlaceWriteResult> {
+  const googlePart = parts.get("place_google") ?? {};
+  if (args.onlyWhile || args.unlessWhile || "google_types" in googlePart || "google_source_types" in googlePart) {
+    return { ok: false, error: "a stamp-guarded write takes no content_state guard and no Google types" };
+  }
+  if (Object.keys(parts.get("places") ?? {}).length === 0) {
+    return { ok: false, error: "a stamp-guarded write needs a places column" };
+  }
+  const { data, error } = await admin.rpc("place_write", {
+    p_id: args.id,
+    p_parts: Object.fromEntries(parts),
+    p_expect_updated_at: args.onlyIfUpdatedAt,
+  });
+  if (error) return { ok: false, error: error.message, code: error.code };
+  const answer = data as { ok?: boolean; code?: string } | null;
+  if (answer?.ok !== true) {
+    return answer?.code === "stale"
+      ? { ok: false, error: "the place changed since the stamp", code: "stale" }
+      : { ok: false, error: "no row" };
+  }
+  if (!args.select) return { ok: true, row: null };
+  const read = await admin.from("places").select(placeDbSelect(args.select)).eq("id", args.id).maybeSingle();
+  if (read.error) return { ok: false, error: read.error.message, code: read.error.code };
+  return { ok: true, row: read.data as unknown as Record<string, unknown> | null };
+}
+
 // ── writePlace — THE write door ─────────────────────────────────────────────
 
 export type PlaceWriteResult =
@@ -760,6 +794,10 @@ export type PlaceWriteArgs =
     onlyWhile?: "generating";
     /** Match only a row NOT in this content_state: a claim that loses to a run already in flight. */
     unlessWhile?: "generating";
+    /** Write only while places.updated_at still equals this stamp, in the same
+     *  SQL call as the write (MESITA-6260). A row that moved answers code
+     *  "stale" and nothing is written. Needs a `places` column in the patch. */
+    onlyIfUpdatedAt?: string;
   }
   | { mode: "delete"; id: string };
 
@@ -948,6 +986,7 @@ export async function writePlace(
   }
 
   // mode === "update"
+  if (args.onlyIfUpdatedAt) return await writeIfUnchanged(admin, args, parts);
   const googlePart = parts.get("place_google") ?? {};
   if ("google_types" in googlePart || "google_source_types" in googlePart) {
     const category = takeCategory(placesPart);

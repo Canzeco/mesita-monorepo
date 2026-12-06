@@ -470,6 +470,38 @@ Deno.test("writePlace: an update reaches each table with only its own columns", 
   ]);
 });
 
+// Data loss (MESITA-6260): the Enrich commit's version check rides the one
+// write call, so a person's save that landed mid-commit is never overwritten.
+Deno.test("writePlace: a stamp-guarded update sends the stamp in the one write call", async () => {
+  const { admin, calls } = fakePlaceAdmin();
+  const res = await writePlace(admin, {
+    mode: "update",
+    id: "place-1",
+    patch: { content_state: "ready", name: "Nuevo" },
+    onlyIfUpdatedAt: "2026-12-06T10:00:00.123456+00:00",
+  });
+  assert(res.ok);
+  assertEquals(calls.map((c) => [c.table, c.op, c.value]), [
+    ["place_write", "rpc", {
+      p_id: "place-1",
+      p_parts: { places: { content_status: "ready", name: "Nuevo" } },
+      p_expect_updated_at: "2026-12-06T10:00:00.123456+00:00",
+    }],
+  ]);
+});
+
+Deno.test("writePlace: a stamp that no longer matches answers stale", async () => {
+  const { admin } = fakePlaceAdmin({ rpcAnswer: { ok: false, code: "stale" } });
+  const res = await writePlace(admin, {
+    mode: "update",
+    id: "place-1",
+    patch: { content_state: "ready", name: "Nuevo" },
+    onlyIfUpdatedAt: "2026-12-06T10:00:00.123456+00:00",
+  });
+  assert(!res.ok);
+  assertEquals(res.code, "stale");
+});
+
 Deno.test("writePlace: a multi-table update of a place that does not exist says no row", async () => {
   const { admin } = fakePlaceAdmin({ rpcAnswer: { ok: false, code: "no_row" } });
   const res = await writePlace(admin, {

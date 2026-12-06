@@ -5,8 +5,11 @@
 export const FETCH_TIMEOUT_MS = 60_000;
 /** Sync reads Instagram, Facebook and Google reviews through Apify before it answers. */
 export const SYNC_TIMEOUT_MS = 150_000;
-/** The one write: it also mirrors photos into storage. */
-export const WRITE_TIMEOUT_MS = 90_000;
+/** The one write: it also synthesizes the Presentation and mirrors photos into
+ *  storage. Longer than the write Edge Function's ~400 s wall clock
+ *  (MESITA-6260): when Render gives up, the write is already dead, so the stop
+ *  it sends can never race a commit that is still landing. */
+export const WRITE_TIMEOUT_MS = 420_000;
 
 export function deadline(ms: number = FETCH_TIMEOUT_MS): AbortSignal {
   return AbortSignal.timeout(ms);
