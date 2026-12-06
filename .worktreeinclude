@@ -5,5 +5,4 @@ apps/*/.env
 apps/*/.env.*
 supabase/.env
 supabase/.env.*
-!supabase/.env.twilio.local.example
 supabase/supabase/.temp/
