@@ -2,7 +2,6 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { ChevronRight, Plus, Trash2 } from "lucide-react";
-import { LocalDialog } from "@/components/consumer/overlay/LocalOverlay";
 import { EFError } from "@/lib/api/_invoke";
 import { Screen } from "@/components/consumer/nav/Screen";
 import { PushLink } from "@/components/consumer/nav/PushLink";
@@ -17,7 +16,7 @@ import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { SavedCardChip, WALLET_PANEL, WALLET_ROWS } from "./WalletLists";
-import { PRIMARY, SECONDARY } from "./wallet-buttons";
+import { RemoveCardDialog } from "./RemoveCardDialog";
 import { useWallet } from "./use-wallet";
 import { useT } from "@/i18n/useT";
 import type { TFunction } from "i18next";
@@ -198,31 +197,7 @@ export function PaymentMethodsPage() {
           </>
         )}
       </div>
-      <LocalDialog open={removing !== null} onClose={() => (removeBusy ? undefined : setRemoving(null))} ariaLabel="Remove this card">
-        <div className="flex flex-col px-4 pt-5 pb-8" data-remove-card-confirm>
-          <h2 className="text-xl font-semibold">
-            {removing
-              ? t("me.methods.removeTitle", { card: `${brandLabel(removing.brand)} •••• ${removing.last4}` })
-              : t("me.methods.removeThis")}
-          </h2>
-          <p className="text-muted-foreground mt-1 text-sm leading-relaxed">{t("me.methods.addAgain")}</p>
-          <div className="mt-4 flex flex-col gap-2">
-            <button
-              type="button"
-              disabled={removeBusy}
-              className={cn(PRIMARY, "disabled:opacity-60")}
-              onClick={() => {
-                if (removing) void remove(removing);
-              }}
-            >
-              {removeBusy ? "Removing…" : "Remove"}
-            </button>
-            <button type="button" disabled={removeBusy} className={SECONDARY} onClick={() => setRemoving(null)}>
-              Cancel
-            </button>
-          </div>
-        </div>
-      </LocalDialog>
+      <RemoveCardDialog card={removing} busy={removeBusy} onConfirm={(c) => void remove(c)} onCancel={() => setRemoving(null)} />
     </Screen>
   );
 }
@@ -289,8 +264,7 @@ function MethodRow({
       {radio ? (
         <button
           type="button"
-          role="radio"
-          aria-checked={radio.on}
+          aria-pressed={radio.on}
           aria-label={`Make ${title} your default`}
           disabled={radio.busy}
           onClick={radio.onPick}

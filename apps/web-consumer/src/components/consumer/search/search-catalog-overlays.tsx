@@ -2,8 +2,7 @@ import type { RefObject } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { RemoveSavedDialog } from "@/components/consumer/RemoveSavedDialog";
-import type { MapScore, Place } from "@/lib/api/places";
-import type { Coords } from "@/lib/use-user-location";
+import type { Place } from "@/lib/api/places";
 import { useCardSaveShare } from "@/lib/use-card-save-share";
 import { MAP_WAIT_CLASS } from "@/lib/map-defaults";
 import { cn } from "@/lib/utils";
@@ -107,125 +106,6 @@ export function MapVeil() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 z-10">
       <div className={cn("absolute inset-0", MAP_WAIT_CLASS)} />
-    </div>
-  );
-}
-
-export type LoadCoords = {
-  cross: Coords | null;
-  you: Coords | null;
-  sent: Coords;
-  /** The circle the server gated on, km (MESITA-2504). */
-  radiusKm: number | null;
-};
-
-/** A signal or score for the readout: two decimals, "n/a" when absent. */
-function fmtScore(v: number | null | undefined): string {
-  return typeof v === "number" && Number.isFinite(v) ? v.toFixed(2) : "n/a";
-}
-
-/** " (0.42 km, k 2)": what Proximity read; empty from an older EF. */
-function proximityInputs(
-  score: Pick<MapScore, "distanceKm" | "distancePenalty">,
-): string {
-  const parts: string[] = [];
-  if (typeof score.distanceKm === "number")
-    parts.push(`${score.distanceKm.toFixed(2)} km`);
-  if (typeof score.distancePenalty === "number")
-    parts.push(`k ${score.distancePenalty}`);
-  return parts.length > 0 ? ` (${parts.join(", ")})` : "";
-}
-
-// MESITA-2497/2498: development-stage check of the map (Pato: "display the
-// coordinates at the bottom"). The cross, the blue dot and the centre sent
-// to list-places, as of the last catalog load; MESITA-2504 adds the circle
-// the load gated on (the weights it scored with until MESITA-2722), and the selected card's
-// proximity · popularity · score, live as the selection moves. It was the
-// white band's top section over the carousel (Pato, MESITA-2613: "on top of
-// the carrousel, not in x but in y"); the band and the readout went when the
-// carousel moved over the map (MESITA-2670), so nothing draws it now.
-// SearchClient still records each load's coordinates (setLoadCoords) for
-// when it comes back. Remove when Pato says the map is verified.
-export function SearchDebugCoords({
-  cross,
-  you,
-  sent,
-  radiusKm,
-  selected,
-}: LoadCoords & { selected?: Place | null }) {
-  const fmt = (c: Coords | null) =>
-    c ? `${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}` : "no fix";
-  const score = selected?.score;
-  return (
-    <dl className="text-muted-foreground type-meta grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 font-mono leading-snug whitespace-nowrap tabular-nums">
-      <dt>Cross</dt>
-      <dd className="text-foreground truncate">{fmt(cross)}</dd>
-      <dt>You</dt>
-      <dd className="text-foreground truncate">{fmt(you)}</dd>
-      <dt>Loaded at</dt>
-      <dd className="text-foreground truncate">{fmt(sent)}</dd>
-      <dt>Radius</dt>
-      <dd className="text-foreground truncate" data-debug-radius>
-        {radiusKm == null ? "n/a" : `${radiusKm.toFixed(2)} km`}
-      </dd>
-      <dt>Card</dt>
-      <dd className="text-foreground truncate" data-debug-selected>
-        {score
-          ? `prox ${fmtScore(score.proximity)} · pop ${fmtScore(score.popularity)} = ${fmtScore(score.final)}`
-          : "n/a"}
-      </dd>
-    </dl>
-  );
-}
-
-/** The two Area sources as the tag names them (MESITA-2703 keys; Google
- *  Nearby's two retired in MESITA-2872). */
-const SOURCE_LABELS: ReadonlyArray<[string, string]> = [
-  ["mesitaPopular", "Mesita Popularity"],
-  ["mesitaClosest", "Mesita Proximity"],
-];
-
-/**
- * FOR THE MOMENT (Pato, MESITA-2705: "on top of the carousel … display the
- * sources where that [place] appears … then the two signals proximity and
- * popularity and the final score"): a small tag over each card, which of the
- * sources found the place and its score, read from the server's
- * `score` (MESITA-2703). Remove when Pato says the ranking is verified.
- *
- * THE PAID FACTOR IS A NUMBER, NOT A PILL (Pato, MESITA-2719): it reads
- * as `premier` on the numbers line, Premier's tier number or 1
- * (MESITA-2925; it was Selected's). Nothing on the card changes when the
- * score tag goes.
- */
-export function RailScoreTag({ place }: { place: Pick<Place, "score"> }) {
-  const score = place.score;
-  if (!score) return null;
-  const found = new Set(score.foundBy ?? []);
-  const sources = SOURCE_LABELS.filter(([key]) => found.has(key)).map(
-    ([, label]) => label,
-  );
-  return (
-    <div
-      className="bg-card/95 text-muted-foreground type-meta shadow-rest mb-1.5 rounded-xl px-3 py-1.5 font-mono leading-snug tabular-nums"
-      data-rail-score-tag
-    >
-      <p className="text-foreground truncate font-semibold">
-        {sources.length > 0 ? sources.join(" · ") : "no source"}
-      </p>
-      {/* Wraps rather than cuts: four numbers no longer fit one phone line. */}
-      <p>
-        {/* Premier reads as the third signal (MESITA-2718, MESITA-2925): the
-            factor the final took, 1 for a place that is not Premier. */}
-        {/* What Proximity read (Pato, MESITA-2830): the distance and the
-            Distance penalty k, 1 ÷ (1 + k × km ÷ radius). */}
-        proximity {fmtScore(score.proximity)}
-        {proximityInputs(score)} · popularity {fmtScore(score.popularity)} ·
-        premier{" "}
-        {fmtScore(
-          typeof score.selectedFactor === "number" ? score.selectedFactor : 1,
-        )}{" "}
-        · final {fmtScore(score.final)}
-      </p>
     </div>
   );
 }

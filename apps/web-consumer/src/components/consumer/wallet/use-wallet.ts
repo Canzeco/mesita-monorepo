@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiGetWallet, WALLET_CACHE_KEY, type Wallet, type WalletBalance } from "@/lib/api/wallet";
 import { useBalanceLive } from "@/lib/realtime/use-balance-live";
 import { writeCached } from "@/lib/screen-cache";
-import { href } from "@/lib/routes/href";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
 import type { WalletCardModel } from "./WalletCard";
@@ -61,13 +60,9 @@ function creditRow(b: WalletBalance): CreditRow {
       key: `${b.place_id}:${b.currency}`,
       name: b.place?.name ?? "A Mesita place",
       photo: b.place?.photo ?? null,
-      tier: b.place?.boost_tier ?? null,
       currency: b.currency,
       available_cents: b.available_cents,
       pending_cents: b.pending_cents,
-      hasBalance: true,
-      // Every card opens its Loyalty Card page: history, Pay here, Fund, Gift.
-      tap: { kind: "link", href: href("walletPlace", { placeId: b.place_id }) },
     },
   };
 }

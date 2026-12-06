@@ -1,24 +1,24 @@
 // The pin tone is the coloured point, on the results rows AND the map pins.
 // THE LAW, three nested sets (Pato, 2026-10-12, MESITA-2158):
 //
-//   premier  red    Mesita Premier — a paid tier, `boost_tier` 1..3
-//   mesita    gray   our own place that is not Premier
-//   google    gray   a Google row Mesita does not hold
+//   premier  amber  Mesita Premier — a paid tier, `boost_tier` 1..3
+//   mesita   black  our own place that is not Premier
+//   google   black  a Google row Mesita does not hold
 //
-// THREE COLOURS ON THE MAP AND NO MORE (Pato, 2026-10-18, MESITA-2316): red
-// is Premier, blue is the guest's own location, gray is everything else.
+// FOUR COLOURS ON THE MAP AND NO MORE: amber is Premier, blue is the guest's
+// own location, purple is the held pin, black is everything else.
 // The `mesita` tone survives as a FACT, not a colour: its row says "Basic
 // Mesita profile" and opens its own profile, while a Google-only row opens
 // through the opening screen.
 //
-// RED IS PREMIER (Pato, MESITA-2925: "Kill Select and Boosted. Just
+// AMBER IS PREMIER (Pato, MESITA-2925: "Kill Select and Boosted. Just
 // Premier"). It was the operator's Selected mark (MESITA-2707), and a paid
 // Boost wore a ⚡ badge on top (MESITA-2789); now the paid tier alone paints
-// red, one treatment. The SERVER states `boost_tier` on every place payload
-// and name-lane row; an older payload without it stays gray (understating
+// amber, one treatment. The SERVER states `boost_tier` on every place payload
+// and name-lane row; an older payload without it stays black (understating
 // beats promising a mark that is not there). The Premier mark after a name
 // (PremierBadge) reads the same `boost_tier`. Hexes live in
-// lib/map-defaults.ts; a HELD pin (the tapped one) trades its tone for ink
+// lib/map-defaults.ts; a HELD pin (the tapped one) trades its tone for purple
 // with a white ring (MESITA-2488).
 
 import { isPremierPlace } from "@mesita/place-profile";
@@ -33,7 +33,7 @@ import {
 } from "@/lib/map-defaults";
 
 /** The tone IS the narrowest ring; only `premier` (a paid tier,
- *  MESITA-2925) draws red. */
+ *  MESITA-2925) draws amber. */
 export type PinTone = "premier" | "mesita" | "google";
 
 /** On Mesita per EF — mesitaId/slug win over a stale not_in_mesita state. */
@@ -91,8 +91,8 @@ export function locationTypeLabel(locationType?: string | null): string {
 }
 
 /** Name-lane rows. The server's `boost_tier` (on the row, else on its
- *  card) alone reaches red: a Mesita row without it reads as `mesita`
- *  (gray), never red. Off Mesita is gray too. */
+ *  card) alone reaches amber: a Mesita row without it reads as `mesita`
+ *  (black), never amber. Off Mesita is black too. */
 export function predictionPinTone(item: {
   state?: string | null;
   boost_tier?: number | null;
@@ -113,7 +113,7 @@ export function pinToneColor(tone: PinTone): string {
 }
 
 /** Holding a pin (the tap, MESITA-2488) CHANGES the colour: the tone gives
- *  way to ink. `held` is the tapped pin. */
+ *  way to purple. `held` is the tapped pin. */
 export function pinFillColor(tone: PinTone, held = false): string {
   return held ? MAP_SELECTED_PIN_COLOR : pinToneColor(tone);
 }
@@ -131,7 +131,7 @@ export type PinGesture = "select" | "fly" | "open";
 
 /**
  * THREE TAPS ON A PIN (Pato, MESITA-2488): the first selects (the pin turns
- * ink), the second flies the camera there (an animated pan that sets the
+ * purple), the second flies the camera there (an animated pan that sets the
  * place under the sight, zoom untouched), the third opens it. A second tap
  * that finds the place already under the sight opens at once — a fly that
  * would not move is a dead tap. Counted taps, never a timed dblclick.
@@ -146,7 +146,7 @@ export function pinGesture(
   return "fly";
 }
 
-/** Overlay map-pin tap. First tap holds (ink pin); second flies; third opens.
+/** Overlay map-pin tap. First tap holds (purple pin); second flies; third opens.
  *  Overlay-only Mesita (not in the catalog snapshot) never opens on select —
  *  stash the prediction and keep the overlay. Google stash is the same hold. */
 type OverlayPinAction =
@@ -183,8 +183,8 @@ export function overlayPinDecision(input: {
   return "noop";
 }
 
-/** Map/catalog rows: a Google stub is gray, a Mesita row that is not
- *  Premier is gray too (its own tone, `mesita`), a Premier one red. */
+/** Map/catalog rows: a Google stub is black, a Mesita row that is not
+ *  Premier is black too (its own tone, `mesita`), a Premier one amber. */
 export function placePinTone(place: {
   googleOnly?: boolean;
   from_google?: boolean;
@@ -202,7 +202,7 @@ type SearchPinPrediction = {
   mainText: string;
   state?: string | null;
   /** The server's `boost_tier` (MESITA-2925); without it, on the row, its
-   *  card or the catalog row it resolves to, a Mesita pin stays gray. */
+   *  card or the catalog row it resolves to, a Mesita pin stays black. */
   boost_tier?: number | null;
   card?: { boost_tier?: number | null } | null;
   /** Word's second entity — a Location is a camera destination, never a pin. */

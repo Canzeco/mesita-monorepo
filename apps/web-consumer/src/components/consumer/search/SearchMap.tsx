@@ -88,8 +88,8 @@ function mapsPinIcon(
   };
 }
 
-/** `held` is the tapped pin (red). Premier is amber (MESITA-5154, MESITA-5156, MESITA-5261). Every disk is the
- *  same size (MESITA-5001, Pato: the red dot matches black, purple, blue). */
+/** `held` is the tapped pin (purple). Premier is amber (MESITA-5154, MESITA-5156, MESITA-5261). Every disk is the
+ *  same size (MESITA-5001, Pato: the amber dot matches black, purple, blue). */
 function placeIcon(tone: PinTone, held: boolean) {
   return mapsPinIcon(
     pinFillColor(tone, held),
@@ -98,7 +98,7 @@ function placeIcon(tone: PinTone, held: boolean) {
   );
 }
 
-/** The dot (MESITA-3980): the pin's own colour — black, or red for
+/** The dot (MESITA-3980): the pin's own colour — black, or amber for
  *  Premier (MESITA-3992) — ringed white so it reads on the basemap. */
 function dotIcon(premier: boolean) {
   const raw = mapDotIcon(
