@@ -133,10 +133,10 @@ enabled = true
 port = 54327
 backend = "postgres"
 
-# Per-function overrides. Naming rule: <caller>-<origin>-<verb>-<noun> (e.g.
+# Per-function overrides. Naming rule: <caller>-<thing>-<verb> (e.g.
 # admin-place-create, consumer-places-list). The closed caller set is
-# consumer · admin · enricher · eleven · supabase · meta (MESITA-2575: Meta's
-# Instagram webhook).
+# consumer · business · admin · agent · internal · service · cron · webhook ·
+# public (MESITA-5449; _shared/core/request.ts names each door).
 # Every function verifies the JWT except the three public consumer ones (the
 # catalog reads, which RLS gates, and Memo) and the two enricher endpoints
 # Render calls with ENRICH_WRITE_KEY.
@@ -149,7 +149,7 @@ backend = "postgres"
 [functions.consumer-phone-signin]
 verify_jwt = true
 
-# Internal-only (supabase-edgefunc caller). verify_jwt = true so the gateway
+# Internal-only (internal-* caller). verify_jwt = true so the gateway
 # verifies the service_role JWT signature; requireInternalCaller then checks
 # role=service_role.
 [functions.internal-places-discover]
