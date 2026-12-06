@@ -19,9 +19,9 @@ import type {
 import { say, sayLocale } from "@/i18n/say";
 import { dateTag } from "@/i18n/date-tag";
 
-/** A list of tickets: Reservations, or one kind of ticket. */
-/** Refunds are a list of their own in Settings since MESITA-4402, not a
- *  ticket kind; their rows are still read here. */
+/** A list of tickets: Reservations, or one kind of ticket. Refunds are a
+ *  list of their own in Settings since MESITA-4402, not a ticket kind; their
+ *  rows are still read here. */
 export type ListType = "reservations" | TicketKind | "refunds";
 
 /** One ticket and where it sorts: Upcoming soonest first, then Past newest
@@ -132,8 +132,6 @@ export function voucherStatus(
   });
 }
 
-/** `notes`: each payment's few words by its id, written on the Visit it
- *  paid (MESITA-3697: the payment lives on its Visit's card). */
 /** A bill still open: the live pay screen, Tickets' "Open now" card, and
  *  the red dot on Me's Tickets box (MESITA-3885). */
 export function isOpenVisit(v: Pick<GuestVisit, "ticket_status" | "state">): boolean {
@@ -405,9 +403,9 @@ export function walletRows(w: Wallet): Row[] {
 }
 
 /** One payment that paid no Visit (MESITA-4001): credits spent read
- *  "−$X" (credit went out), legacy extra credit alone "+$X" (credit came
- *  in), cash or card with neither has no sign. Refunds folded into it are
- *  words on its line. */
+ *  "−$X" (credit went out); with no spend line it is not claimed as cash: it
+ *  reads "Payment", in words, with no sign. Refunds folded into it are words
+ *  on its line. */
 export function paymentRow(
   key: string,
   place: string,
@@ -441,8 +439,8 @@ export function paymentRow(
     // A payment is a paid bill: Completed. What was refunded on it is words
     // on its line (foldedNotes), never a status of its own (MESITA-5580).
     status: catalogStatus("visit", "completed"),
-    big: spent ? money(facts.credits, cur) : say("tickets.row.paidCash"),
-    money: true,
+    big: spent ? money(facts.credits, cur) : say("pay.strip.payment"),
+    money: spent,
     line: join(
       spent ? "Credits" : null,
       ...foldedNotes(facts),

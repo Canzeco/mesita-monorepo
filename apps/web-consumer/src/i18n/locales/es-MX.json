@@ -935,7 +935,6 @@
       "started": "Iniciada",
       "cashback": "{{amount}} de cashback",
       "backToCard": "De vuelta a tu tarjeta",
-      "paidCash": "Pagado en efectivo",
       "pending": "pendiente",
       "bonusAmount": "{{amount}} de bono",
       "bonusWhen": "Bono {{when}}",
