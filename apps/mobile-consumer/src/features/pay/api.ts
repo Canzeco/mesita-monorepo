@@ -532,6 +532,7 @@ export async function payCard(signal?: AbortSignal): Promise<PayCard | null> {
             last4: z.string().catch(""),
             exp_month: z.number().catch(0),
             exp_year: z.number().catch(0),
+            in_use: z.boolean().catch(false),
           }),
         )
         .catch([]),
