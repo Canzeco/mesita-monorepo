@@ -7,15 +7,15 @@
 // read as off: a flag never turns a half-built feature on by accident.
 //
 // The server decides. A client never reads the column or guesses: the
-// Business app gets the answers from business-identity-get, the admin console
-// flips them through the `flags` section of admin-config-update
-// (_shared/admin/config-section-flags.ts). Nothing is cached, so a saved flag
+// Business app gets the answers from business-identity-get. The admin console
+// no longer flips them (its Flags page left, MESITA-6253): a flag changes by a
+// migration on app_config.feature_flags. Nothing is cached, so a changed flag
 // reads on at the next request.
 //
 // Adding a flag: one entry in FLAGS, `reader: null` until a server path
 // calls flagOn for it. Removing a flag: delete the entry and its flagOn calls
-// in the named follow-up issue once the feature is on for good; the next
-// console save drops the stored key.
+// in the named follow-up issue once the feature is on for good; a stored key
+// that is no longer a flag is ignored.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 

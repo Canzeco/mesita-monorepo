@@ -29,9 +29,6 @@ import {
   writeConfigSection,
 } from "./config-sections.ts";
 import { isIsoTimestamp, writeAppConfig } from "./write-config.ts";
-// The saved blob holds every known flag; flagsFrom fills the ones a case
-// does not name with off, so a new flag does not rewrite these cases.
-import { flagsFrom } from "../core/flags.ts";
 
 const STAMP = "2026-09-09T00:00:00.000Z";
 const USER = "11111111-2222-3333-4444-555555555555";
@@ -249,20 +246,6 @@ const CASES: Record<string, SectionCase> = {
     refuse: { status: 400, contains: "testCall must be an object" },
   },
 
-  flags: {
-    // One flag flipped on. A name that is not a flag (retired, or a typo) is
-    // dropped, and the flag the save did not send stays off.
-    // The stamp the page loaded rides along: flags refuse a save without it.
-    valid: { config: { genesis_onboard: true, retired_flag: true }, expectedUpdatedAt: STAMP },
-    assertSaved: (saved, row) => {
-      assertEquals(saved.config, flagsFrom({ credit_account_document: false, genesis_onboard: true }));
-      assertEquals(row.feature_flags, flagsFrom({ credit_account_document: false, genesis_onboard: true }));
-    },
-    // Refused, never read as off: "yes" is not a switch position.
-    invalid: { config: { genesis_onboard: "yes" }, expectedUpdatedAt: STAMP },
-    refuse: { status: 400, contains: "genesis_onboard must be true or false" },
-  },
-
   notifications: {
     // One switch turned off. Only the saved switch is stored; the others
     // keep reading their defaults.
@@ -439,8 +422,7 @@ Deno.test("every section declares an app_config column and a normalizer", () => 
   for (const key of CONFIG_SECTION_KEYS) {
     const section = CONFIG_SECTIONS[key];
     assert(
-      section.column.endsWith("_config") || section.column.endsWith("_triggers") ||
-        section.column === "feature_flags",
+      section.column.endsWith("_config") || section.column.endsWith("_triggers"),
       `${key} names a column that is not an app_config jsonb: ${section.column}`,
     );
     assertEquals(typeof section.normalize, "function", `${key} has no normalizer`);
@@ -545,77 +527,6 @@ Deno.test("discovery: expectedUpdatedAt makes the write conditional; a stale pag
     "discovery",
   );
   assertEquals(bad.status, 400);
-});
-
-// ── MESITA-5569: two overlapping saves of the flags; the second is refused ──
-
-Deno.test("flags: expectedUpdatedAt makes the write conditional; a stale page gets 409 config_conflict and writes nothing", async () => {
-  const row = seedRow();
-  const admin = fakeAdmin(row);
-  // Two pages load the same updatedAt.
-  const loaded = String(row.updated_at);
-  const first = await writeConfigSection(
-    { admin, userId: USER, body: { config: { genesis_onboard: true }, expectedUpdatedAt: loaded } },
-    "flags",
-  );
-  assertEquals(first.status, 200);
-  const firstBody = await body(first);
-  assert(firstBody.updatedAt !== loaded, "the save did not move updatedAt");
-  // The second page still holds the old stamp: refused, nothing written.
-  const afterFirst = { ...row };
-  const second = await writeConfigSection(
-    {
-      admin,
-      userId: "99999999-2222-3333-4444-555555555555",
-      body: { config: { genesis_onboard: false, credit_account_document: true }, expectedUpdatedAt: loaded },
-    },
-    "flags",
-  );
-  assertEquals(second.status, 409);
-  const refused = await body(second);
-  assertEquals([refused.ok, refused.code], [false, "config_conflict"]);
-  assertEquals(row, afterFirst);
-  // With the stamp the first save answered, it lands and the answer carries it.
-  const third = await writeConfigSection(
-    { admin, userId: USER, body: { config: { credit_account_document: true }, expectedUpdatedAt: firstBody.updatedAt } },
-    "flags",
-  );
-  assertEquals(third.status, 200);
-  assertEquals((await body(third)).config, flagsFrom({ credit_account_document: true, genesis_onboard: true }));
-  assertEquals(row.feature_flags, flagsFrom({ credit_account_document: true, genesis_onboard: true }));
-  // A non-string precondition is refused before any write.
-  const bad = await writeConfigSection(
-    { admin, userId: USER, body: { config: { genesis_onboard: false }, expectedUpdatedAt: 12 } },
-    "flags",
-  );
-  assertEquals(bad.status, 400);
-  assertEquals(row.feature_flags, flagsFrom({ credit_account_document: true, genesis_onboard: true }));
-});
-
-// ── MESITA-5617: a flags save with no stamp is refused, never written blind ──
-
-Deno.test("flags: a save with no expectedUpdatedAt gets 409 config_conflict and writes nothing", async () => {
-  const row = seedRow();
-  row.feature_flags = { genesis_onboard: true };
-  const admin = fakeAdmin(row);
-  const before = { ...row };
-  for (const stamp of [{}, { expectedUpdatedAt: null }, { expectedUpdatedAt: "" }]) {
-    const res = await writeConfigSection(
-      { admin, userId: USER, body: { config: { genesis_onboard: false }, ...stamp } },
-      "flags",
-    );
-    assertEquals(res.status, 409, `a save with ${JSON.stringify(stamp)} was not refused`);
-    const refused = await body(res);
-    assertEquals([refused.ok, refused.code], [false, "config_conflict"]);
-    assertEquals(row, before, `a save with ${JSON.stringify(stamp)} still wrote`);
-  }
-  // The same save with the stamp the page loaded lands.
-  const ok = await writeConfigSection(
-    { admin, userId: USER, body: { config: { genesis_onboard: false }, expectedUpdatedAt: STAMP } },
-    "flags",
-  );
-  assertEquals(ok.status, 200);
-  assertEquals(row.feature_flags, flagsFrom({ credit_account_document: false, genesis_onboard: false }));
 });
 
 // ── MESITA-5697: the push switches ──────────────────────────────────────────
@@ -745,7 +656,6 @@ Deno.test("discovery: a save with no expectedUpdatedAt gets 409 config_conflict 
 /** A save each section takes when its stamp is the row's: every section, since
  *  none writes without one (MESITA-5979). The enricher's knobs are flat. */
 const STAMPED_SAVES: Record<string, Row> = {
-  flags: { config: { genesis_onboard: true } },
   notifications: { config: { other: true } },
   discovery: { config: { params: { mix: { adEvery: 9 } } } },
   money: { config: { buying_paused: true } },

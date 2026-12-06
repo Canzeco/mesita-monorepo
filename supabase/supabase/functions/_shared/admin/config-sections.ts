@@ -38,8 +38,6 @@ import {
   readCheckoutCopySection,
   writeCheckoutCopySection,
 } from "./config-section-checkout-copy.ts";
-import { flagsFrom } from "../core/flags.ts";
-import { readFlagsSection, writeFlagsSection } from "./config-section-flags.ts";
 import {
   moneySectionFrom,
   readMoneySection,
@@ -106,20 +104,10 @@ export const CONFIG_SECTIONS: Record<string, ConfigSection> = {
     read: readReservationsSection,
     write: writeReservationsSection,
   },
-  // Feature flags (MESITA-5537). Read names each flag's reader; write merges
-  // per flag, refuses a value that is not true or false, and requires
-  // `expectedUpdatedAt`: a stale or missing one is 409 `config_conflict`
-  // (MESITA-5569, MESITA-5617).
-  flags: {
-    column: "feature_flags",
-    normalize: flagsFrom,
-    read: readFlagsSection,
-    write: writeFlagsSection,
-  },
   // Which events send a push (MESITA-5697): one switch per event type. Read
   // names each event and its default; write merges per switch, refuses an
   // unknown event type or a value that is not true or false, and requires
-  // `expectedUpdatedAt` like `flags`.
+  // `expectedUpdatedAt`.
   notifications: {
     column: "notifications_config",
     normalize: pushSwitchesFrom,
