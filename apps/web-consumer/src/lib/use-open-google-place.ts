@@ -1,8 +1,9 @@
 "use client";
 
-// Opening a Google-only result's full profile (MESITA-2298). Three callers
-// create a Mesita Place, all through `getOrCreateGooglePlace`: the opening
-// screen, a card's Save and a card's Share (Share runs in the background).
+// Opening a Google-only result's full profile (MESITA-2298). Every caller
+// that creates a Mesita Place goes through `getOrCreateGooglePlace`: the
+// opening screen, the generate dialog's confirm step, and a card's Save and
+// Share (Share runs it in the background after the share sheet).
 // consumer-place-create is get-or-create on the Google Place ID, so a held id
 // opens its row and a new id creates the ugly profile, then the profile route
 // opens. Nothing here runs on render, on a pin tap, on scroll or on a
@@ -19,9 +20,9 @@
 // stars, address, distance — with Google's photo, while the create runs.
 //
 // Every create passes through `getOrCreateGooglePlace` (the opening screen,
-// a card's Save and Share), so this is where the lists learn of it: the
-// created place's card goes to lib/created-places.ts, and Home's catalog and
-// Search's carousel draw it where the Google card stood (MESITA-2683).
+// the generate dialog, a card's Save and Share), so this is where the lists
+// learn of it: the created place's card goes to lib/created-places.ts, and
+// Home's catalog and Search's carousel draw it where the Google card stood (MESITA-2683).
 
 import { useCallback } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
