@@ -18,7 +18,7 @@ export async function ensureConsumer(
   if (existing.error) return { ok: false, status: 500, error: `consumer_read: ${existing.error.message}` };
   if (existing.data) {
     if (isDeletedConsumer(existing.data)) {
-      return { ok: false, status: 410, code: "account_deleted", error: "This account was deleted" };
+      return { ok: false, status: 410, code: "account_deleted", error: "This account is closed." };
     }
     return { ok: true, consumerId: existing.data.id as string };
   }
