@@ -306,16 +306,25 @@ export function placeCreateReturnView(
   };
 }
 
+const TRANSIENT_4XX: ReadonlySet<number> = new Set([401, 408, 429]);
+
 /** One failed status read on the return screen (MESITA-6070). The guest has
  *  already paid, so a dropped connection or a 5xx says nothing about the
  *  payment: `retry` asks again until 30 s, then the same "in a few minutes"
- *  view a slow payment gets. Only a definite 4xx (not found, not theirs)
- *  is `failed`. */
+ *  view a slow payment gets. 401 (a lapsed session), 408 and 429 are as
+ *  transient as a 5xx. Only a definite 4xx (404 not found, 403 not theirs,
+ *  any other) is `failed` (MESITA-6232). */
 export function placeCreateReadFailureView(
   err: unknown,
   elapsedMs: number,
 ): "retry" | "failed" | ReturnView {
-  if (err instanceof EFError && err.status !== null && err.status >= 400 && err.status < 500) {
+  if (
+    err instanceof EFError &&
+    err.status !== null &&
+    err.status >= 400 &&
+    err.status < 500 &&
+    !TRANSIENT_4XX.has(err.status)
+  ) {
     return "failed";
   }
   if (elapsedMs < RETURN_POLL_FOR_MS) return "retry";

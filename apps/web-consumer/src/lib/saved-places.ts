@@ -312,14 +312,12 @@ export async function syncSavedPlaces<T extends { id: string }>(
         await push(id);
         pushed.push(id);
       } catch (err) {
-        // A definite 4xx: the place is gone, it drops out below. Anything
-        // else (offline, 5xx) leaves the save unpushed: stop before SYNCED_KEY
+        // 400/404/410: the place is gone, it drops out below. Anything
+        // else (offline, 5xx, 401/403/408/429) leaves the save unpushed: stop before SYNCED_KEY
         // is written or the cache replaced, so the next sync retries.
         const gone =
           err instanceof EFError &&
-          err.status !== null &&
-          err.status >= 400 &&
-          err.status < 500;
+          (err.status === 400 || err.status === 404 || err.status === 410);
         if (!gone) return;
       }
       if (begun !== epoch) return;
