@@ -47,10 +47,12 @@ serveJson("admin-place-enrichment-get", async (req) => {
     return jsonError(`places: ${placeRes.error.message}`, 500);
   }
 
+  if (!placeRes.data) return jsonError("Place not found", 404);
+
   const state = {
-    content_state: (placeRes.data?.content_state ?? null) as string | null,
+    content_state: (placeRes.data.content_state ?? null) as string | null,
     // Enriched is enriched_at: Render's write stamps it.
-    last_enriched_at: (placeRes.data?.enriched_at ?? null) as string | null,
+    last_enriched_at: (placeRes.data.enriched_at ?? null) as string | null,
   };
 
   return json({ ok: true, state });
