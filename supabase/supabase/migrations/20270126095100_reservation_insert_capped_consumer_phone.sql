@@ -118,4 +118,4 @@ grant execute on function public.reservation_insert_capped(
 comment on function public.reservation_insert_capped(
   uuid, uuid, text, timestamptz, integer, text, text, text, text, text, uuid, integer, text, timestamptz, integer, timestamptz, boolean, text
 ) is
-  'MESITA-4139: one guest lock, then the monthly cap (test bookings not counted), the live ticket at this place, and the insert. p_cap null lifts the cap. p_is_test (MESITA-5921) stamps reservations.is_test: test mode was on when the booking was made. p_consumer_phone (MESITA-6192) is the guest's callback number, written in the same insert (null = none). Service role only.';
+  'MESITA-4139: one guest lock, then the monthly cap (test bookings not counted), the live ticket at this place, and the insert. p_cap null lifts the cap. p_is_test (MESITA-5921) stamps reservations.is_test: test mode was on when the booking was made. p_consumer_phone (MESITA-6192) is the callback number of the guest, written in the same insert (null = none). Service role only.';
