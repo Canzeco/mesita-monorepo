@@ -1,9 +1,9 @@
 name: rules
 
 # Any markdown change anywhere triggers this workflow: sync-rules:check also
-# enforces the Rules §0 markdown allowlist (knowledge → Notion,
-# task context → Linear; the repo carries only CLAUDE.md/AGENTS.md + tooling
-# config) and the word budgets.
+# enforces the Rules §0 markdown allowlist (knowledge → Docs,
+# task context → Linear; the repo carries only the law in rules/,
+# CLAUDE.md/AGENTS.md + tooling config) and the word budgets.
 #
 # The image formats trigger it too: sync-rules:check rejects any tracked
 # .icns/.jxl/.heif/.heic file, the one premise the dismissed image-size

@@ -1,0 +1,130 @@
+# Rules
+
+Rules is the law. Two lifecycles, both in [lifecycle.md](lifecycle.md): SADLC (Code, the monorepo) and KADLC (Docs). The Map in §4 is the one diagram. [markdowns.md](markdowns.md) lists the boot cards. Linear coordinates. Tools are adapters.
+
+## 0. Boot
+
+**The repo is the library; `main` wins on any conflict.** **📜 Rules = the law** (how change is allowed): `rules/README.md`. **📚 [Docs](https://www.notion.so/Docs-3bfa9bf37a52801e891ec3407d717273) = the knowledge**, one flat page per domain, in Notion until MESITA-6286 moves it to `docs/`. **Code = this repo.** **Linear = the ledger**, not a source of truth. Boot cards (the root `CLAUDE.md`, every `AGENTS.md`, package `CLAUDE.md`, skills) carry §0 and package law, never knowledge.
+
+**Routing.** Code → SADLC, Docs → KADLC (Software / Knowledge Agentic Development Life Cycle), both in `rules/lifecycle.md`. Mixed completes every Integrate. Changing `rules/` is not a third lifecycle: an issue, then SADLC; Pato for constitution, §2 constraints and I-1…I-10; `decision:` for adapter rows. Read `rules/README.md`, `rules/lifecycle.md` and `rules/markdowns.md` only; the Map is §4. The Notion Rules pages are retired; never fetch them.
+
+**The repo.** `Canzeco/mesita-monorepo` is the whole product: `apps/*` + `packages/place-profile` + `supabase/` + `render/` + `elevenlabs/` + `assets/` + `rules/`. Package law: that package's `CLAUDE.md`.
+
+**The blackboard.** Agents never talk to each other. **Linear** (team Mesita, `MESITA-`) carries intent — issues + comments ONLY; Linear documents and Claude Artifacts are prohibited. **git/GitHub** carries the work — branches and squash PRs; `Closes MESITA-<id>` is the join.
+
+**The lock.** Claim = In Progress + one claim line (I-6). Workspace = a checkout a live claim names: one per issue that writes the repo, none for Docs-only. Issue header: Domain (Rules · Code · Docs · Mixed, also the label) · Footprint (paths, schema/EF, or `notion:<32hex>`) · Done (the named Integrates).
+
+**The loop.** `deno task boot` → pick unblocked, footprint-disjoint → `deno task worktree add MESITA-<id> <slug>` (`--adopt .` for the checkout you launched in) → enter the path → In Progress + the printed claim line → Docs first, small commits, push early → `deno task worktree pr` then `gh pr ready` then `gh pr merge --squash` with `Closes MESITA-<id>` once the required checks pass → `deno task worktree remove` from a lobby (`leave` for a launch checkout) → rewrite Docs. Never push to `main`. Never write in the shared checkout (I-4).
+
+**The invariants**
+
+- I-1 Every repo, Notion, or cloud (schema/EF) write has an issue, in a project. Pure Q&A needs none.
+- I-2 `main` only by squash PR; every PR passes every check the ruleset requires on that PR.
+- I-3 One code issue = one workspace (claimed checkout) = one PR.
+- I-4 The shared checkout holds no work of its own; `repair-lobby` fixes it, `scripts/preflight.sh` refuses the write.
+- I-5 Backend is a singleton: cloud == repo, same session.
+- I-6 Claims are the only lock; stale after 24h idle, then `takeover:`.
+- I-7 Reversible → `decision:`, ship; `needs-human` = secret, irreversible money, or constitution waiting on Pato.
+- I-8 Read the domain's Docs page before writing code; rewrite it after what shipped.
+- I-9 Finish clean at landing; verify by observed state.
+- I-10 Landed = a merged PR for the tip; only landed, clean, inactive workspaces are swept.
+
+**ALWAYS:** reply in English · clients call Edge Functions, never the DB · the EF name is the ACL · no local web dev servers (Vercel after merge) · admin-console configs bind · generated files are never hand-edited (`AGENTS.md` ← its `CLAUDE.md`, and the root `CLAUDE.md` ← this section, via `deno task sync-rules`; brand outputs ← `assets/brand/brand.json` via `deno task sync-brand`) · markdown in the repo is allowlisted by name (`rules/markdowns.md`).
+
+**NEVER ask.** Reversible → decide, log `decision:`, ship (I-7).
+
+**Redeye.** A prompt from Pato that begins with `activate Redeye` arms mode 6 for 24 hours; a cloud session arms it at start. Then obey `rules/redeye.md` until he says stop: no question of any kind, every change committed and merged at once, then the next issue.
+
+**Hierarchy:** Pato's live instruction > the Linear issue > Rules > Docs > memory. Pato is the only human.
+
+**Source.** This section is the one text of §0, at most 700 words; `deno task sync-rules` writes it into the root `CLAUDE.md`. Edit it here, never there.
+
+## 1. Protocol
+
+`Intent → Record → Isolate → Change → Review → Integrate → Close`
+
+Integrate: SADLC = merge + deploy + verify + Docs rewrite. KADLC = publish the Docs page. Mixed is not Done until every named Integrate is done. Every file in `rules/` has a word ceiling, a row in `scripts/sync-rules.ts`.
+
+Issue · Claim · Workspace (repo writes only) · Footprint · Session · Executor (Work or Code) · Environment (Local = a lobby plus claimed worktrees on a host; Cloud = a fresh clone per session that is the workspace) · Adapter (one SADLC row: an interface in one Environment; the claim's `platform=` names it). Lobby = unclaimed checkout. Comments: `decision:` · `handoff:` · `takeover:`.
+
+Work agents (chat interfaces, no checkout): docs, planning, review, the issues Code agents pick; a Rules change they want is an issue a Code agent ships. Code agents (a checkout, a claim): repo, rules, tests, PRs; the one who ships runs Mirror. Local and Cloud share the lifecycle. §4 is the one diagram of this system.
+
+## 2. Constraints (Pato-approved to change)
+
+- **MVP = First Stage:** Citywide Catalog · Discovery Engines · Reservations Agent, in three apps — Consumer web, Admin web and the Landing (mesita.ai) — over one Supabase backend. Second Stage (visits, rewards, credits, orders, payments, every business product) is not in the product; bringing any of it back is Pato's call.
+- Clients never touch the DB. An Edge Function is named `<caller>-<thing>-<verb>`, and the caller is who may call it, never which app or device they use (web and mobile are the same consumer). Closed callers (Pato, 2026-12-02, MESITA-5447): `consumer` (a guest, web or mobile) · `business` (a member of the place) · `service` (a waiter with a place code) · `admin` (a Mesita operator) · `agent` (an ElevenLabs phone agent, then its lane) · `webhook` (Stripe, Meta, ElevenLabs, Supabase Auth) · `cron` (pg_cron) · `internal` (another Edge Function or the Render enricher) · `public` (no identity, a token in the URL). Until the renames land (MESITA-5449) the old prefixes stay valid: `consumer-web` · `business-web` · `visit-web` · `admin-web` · `eleven-*` · `meta-instagram` · `stripe-connect` · `supabase-auth` · `supabase-cron` · `supabase-edgefunc` · `enricher-*`. Retired prefixes are listed on Docs › Functions and never reused. Adding a caller is Mixed.
+- Backend singleton. `google_place_id` is the place spine. `places.name` is generated. `profiles` is SECURITY INVOKER. `places` has no `slug`.
+- Auth doors: consumer phone code only (Pato, 2026-11-14, MESITA-3875: "Only Auth with Phone number must be enabled for consumers"; Google and the email code, MESITA-3777, are gone) · admin Google gated by `super_admins`. Every guest is signed in: there is no anonymous mode anywhere in Mesita (Pato, 2026-11-09, MESITA-3541).
+- One staff step, none after it: on the waiter's charge page, before or at the payment, staff type the bill and the tip and tap Received for a bill paid outside. Credit is born only from a bill the place confirmed (Stripe or that Received tap); the credit ledger knows neither confirmer (Pato, 2026-11-09, MESITA-3541).
+- Four consumer tabs: Home · Search · Pay (Soon) · Me; Pay is one Soon page. Admin manages place profiles in Single Place. Details: Docs › Apps.
+- Admin Preview and the consumer place screen are one UI. Both render `packages/place-profile`. Do not copy that screen into either app. A change there ships to both.
+- Admin configs bind; unenforced = bug. One monorepo. Law → `rules/`. Knowledge → Docs.
+- **Analytics are computed, never stored.** The database keeps only raw events, one row per thing that happened. Every number a page shows (counts, totals, guests, returning, by day) is synthesized from all the raw events by that page's Edge Function on every load and sent to the frontend; each reload runs the whole thing again. No counters, rollup tables, materialized views or cached aggregates; the frontend never counts. Pato, 2026-11-22, MESITA-4675: "just save the raw events and synthesize them dynamically on the edge function when loading page."
+
+## 3. Transition
+
+`rules/` on `main` is the law (Pato, 2026-12-07, MESITA-6285); the Notion Rules pages are retired and never fetched. Docs is required (I-8). A new invariant lands here by PR, with its gate in the same PR if it needs one. The kernel is I-1…I-10 plus the loop in §0. Practice diverging from a Rules file is a doctor finding, never a rewrite trigger.
+
+## 4. Map
+
+The one diagram of the Mesita Rules OS. Rules is law; SADLC ships the monorepo; KADLC rewrites Docs; everything else is a tool or a ledger.
+
+```mermaid
+flowchart TB
+  P(["Pato — the only human"])
+  subgraph LAW["📜 rules/ — how change is allowed"]
+    R["README §0 Boot · §1 Protocol · §2 Constraints · §3"]
+    S["💻 SADLC — code"]
+    K["📚 KADLC — docs"]
+    R --> S
+    R --> K
+  end
+  subgraph KNOW["📚 Docs — how Mesita works"]
+    D["flat domain pages"]
+  end
+  subgraph LEDGER["Linear — the ledger"]
+    I["issue → claim line → decision: · handoff: · takeover: → Done via Closes"]
+  end
+  subgraph ACTORS["Executors"]
+    W["Work agents — Cowork · ChatGPT · Claude chat"]
+    C["Code agents — Claude Code · Cursor · Codex"]
+  end
+  subgraph CODE["Code — repo and cloud"]
+    B["Boot cards — CLAUDE.md · AGENTS.md · package cards · skills"]
+    WS["Workspace — claimed worktree or cloud clone"]
+    PR["Squash PR with Closes MESITA-id"]
+    M["main"]
+    X["Cloud — Vercel · Supabase"]
+  end
+  subgraph GATES["Mechanisms"]
+    PF["preflight.sh — edit hook · pre-commit · Cursor shell hook"]
+    CI["CI — closes · rules · brand · supabase · web · render; every PR job required, SKIPPED merges"]
+    PA["pipeline-audit.yml — weekly sweep of what no PR can see"]
+    WT["worktree.ts — boot · add · pr · sweep"]
+    DR["doctor — weekly read-only audit"]
+  end
+  P -->|constitution| R
+  R -.->|§0 generated by sync-rules| B
+  R -->|read first| W
+  R -->|read first| C
+  B -->|boot| C
+  W -->|intent · record| I
+  I -->|pick · claim| C
+  D -->|I-8 read before| C
+  C -->|I-3 add or adopt| WS
+  PF -.->|I-4 refuses the lobby| WS
+  WS -->|push| PR
+  CI -.->|I-2 required checks| PR
+  PR -->|squash| M
+  M -->|auto-deploy| X
+  C -->|I-5 same session| X
+  C -->|Mirror after ship| D
+  W -->|KADLC| D
+  C -->|claim · decision: · PR| I
+  WT -.-> WS
+  PA -.->|ruleset · merged PRs · cloud EFs| M
+  DR -.->|reads| PA
+  DR -.->|audits cloud, Docs, ledger| I
+```
+
+**Legend.** Solid = an actor acts; dotted = a mechanism refuses or audits; edge labels name the invariant. **Boot cards** are listed in `markdowns.md`. **An interface is one adapter row** in `lifecycle.md` › Adapters, with the contract a row must meet; the claim's `platform=` names it.

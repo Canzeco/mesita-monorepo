@@ -1,6 +1,6 @@
 #!/usr/bin/env -S deno run --allow-read --allow-write
 // sync-rules.ts — regenerate the agent-instruction files across the monorepo
-// from ONE canonical source (scripts/rules-quickstart.md), and enforce the two
+// from ONE canonical source (§0 of rules/README.md), and enforce the two
 // laws that keep them from rotting (Rules §0): the markdown
 // allowlist and the word budgets. It also carries one repo-wide file-extension
 // guard that shares the same `git ls-files` machinery: FORBIDDEN_ASSET_EXTS
@@ -15,8 +15,10 @@
 //                       sibling CLAUDE.md, so Cursor/Codex read the same content.
 //                       NEVER hand-edit any AGENTS.md.
 //
-// SOURCE OF TRUTH: the Notion **Rules** page §0 is the human master. When it
-// changes, mirror it into scripts/rules-quickstart.md, then run (from repo root):
+// SOURCE OF TRUTH: rules/README.md. Its "## 0. Boot" section is §0, the text
+// the root CLAUDE.md's generated block carries (MESITA-6285: the law moved from
+// Notion into rules/, so there is no hand mirror and no stamp). After editing
+// it, run (from repo root):
 //     deno task sync-rules
 // Pass --check to verify without writing (STRICT: drift, missing files, markers
 // in package files, strays, or over-budget files exit 1). Pass --only <label> to
@@ -34,7 +36,7 @@ export const START =
   "<!-- RULES-QUICKSTART:START (generated — do not hand-edit; run: deno task sync-rules) -->";
 export const END = "<!-- RULES-QUICKSTART:END -->";
 export const AGENTS_NOTICE =
-  "<!-- GENERATED — scripts/sync-rules.ts mirrors this file from its sibling CLAUDE.md. Edit CLAUDE.md (root: below its END marker) or scripts/rules-quickstart.md — NEVER this file. -->";
+  "<!-- GENERATED — scripts/sync-rules.ts mirrors this file from its sibling CLAUDE.md. Edit CLAUDE.md (root: below its END marker) or §0 of rules/README.md — NEVER this file. -->";
 
 // ── Word budgets (KADLC — docs are rewritten, not amended) ──────────────────
 // Instruction files die of accretion: each session appends a clause and agents
@@ -65,14 +67,14 @@ export const QUICKSTART_WORD_BUDGET = 700;
 export const DEFAULT_PACKAGE_WORD_BUDGET = 220;
 
 // ── Chat boot card budget (MESITA-1762) ─────────────────────────────────────
-// scripts/chat-instructions.md is pasted verbatim into a chat project's
+// rules/chat-instructions.md is pasted verbatim into a chat project's
 // Instructions box (claude.ai, Claude desktop Chat/Cowork, ChatGPT). It is a
 // redundant copy on purpose: the box has no diff and no check, this file has
 // both. It carries pointers, the claim line and the door — never knowledge.
 export const CHAT_INSTRUCTIONS_WORD_BUDGET = 250;
 
 // ── Redeye protocol budget (MESITA-1989) ───────────────────────────────────
-// scripts/redeye.md is mode 6: the half of Redeye no file can enforce. An
+// rules/redeye.md is mode 6: the half of Redeye no file can enforce. An
 // agent is handed it by `deno task redeye`, or by the SessionStart hook in a
 // cloud clone, and obeys it. It is the autonomy law — asking is prohibited, the queue is the unit
 // of work, the claim survives the bypass — and nothing else. It runs longer
@@ -140,33 +142,55 @@ export function countWords(text: string): number {
   return text.trim().split(/\s+/).filter(Boolean).length;
 }
 
-// ── The §0 stamp (Rules §0, Mirror line) ────────────────────────────────────
-// Rules §0 and the quickstart are mirrors by hand — no Notion token exists — and paraphrases,
-// so no diff can compare them. Both carry `stamp: v<N> <date>`: equal stamps mean the copy is
-// current, unequal stamps are drift, and every session that fetches Rules sees both. A
-// quickstart with no stamp, or with two, fails the check.
-export const RULES_STAMP_RE = /`stamp: v(\d+) (\d{4}-\d{2}-\d{2})`/g;
+// ── §0, read out of rules/README.md (MESITA-6285) ───────────────────────────
+// The constitution is one file; its "## 0. Boot" section is the boot text every
+// agent gets. The block the root CLAUDE.md carries is that section under the
+// quickstart title, so there is one text and nothing to copy by hand. The
+// section runs from its heading to the next "## " heading. A README with no
+// such section, or two, is ambiguous and fails rather than guess.
+export const QUICKSTART_TITLE = "# Mesita — agent quickstart (you're ~90% correct after this)";
+export const BOOT_HEADING = "## 0. Boot";
 
-export function findStamp(text: string): { version: number; date: string; raw: string } | null {
-  const all = [...text.matchAll(RULES_STAMP_RE)];
-  if (all.length !== 1) return null;
-  const [raw, version, date] = all[0];
-  return { version: Number(version), date, raw };
+/** The body of the one "## 0. Boot" section, trimmed; null when there is none or more than one. */
+export function bootSection(text: string): string | null {
+  const lines = text.split("\n");
+  const starts = lines.flatMap((l, i) => (l.trim() === BOOT_HEADING ? [i] : []));
+  if (starts.length !== 1) return null;
+  const from = starts[0] + 1;
+  const next = lines.findIndex((l, i) => i >= from && l.startsWith("## "));
+  const body = lines.slice(from, next === -1 ? lines.length : next).join("\n").trim();
+  return body.length > 0 ? body : null;
 }
 
-export function missingStampMessage(): string {
-  return "NO STAMP: scripts/rules-quickstart.md carries no single `stamp: v<N> <date>` — " +
-    "Rules §0's Mirror line and the quickstart carry the same stamp so drift is visible without a Notion token — " +
-    "copy the stamp from Rules §0 (bump it there first when §0 changed) and rerun (Rules §0).";
+/** The text between the root CLAUDE.md's markers: the title, then §0. */
+export function quickstartFrom(readme: string): string | null {
+  const boot = bootSection(readme);
+  return boot === null ? null : `${QUICKSTART_TITLE}\n\n${boot}`;
 }
+
+export function missingBootMessage(): string {
+  return `NO BOOT SECTION: rules/README.md needs exactly one "${BOOT_HEADING}" section, ended by the next "## " heading — ` +
+    "it is §0, the text the root CLAUDE.md is generated from — restore the heading and rerun (Rules §0).";
+}
+
+// ── The law's own budgets (rules/markdowns.md) ──────────────────────────────
+// rules/ is allowlisted by name (buildAllowedFiles), and an allowed file nobody
+// measures grows unseen. Each row is ceilingFor() of the file at the 2026-12-07
+// move out of Notion (MESITA-6285). The two cards in rules/ keep their own
+// constants above.
+export const RULES_BUDGETS: Record<string, number> = {
+  "rules/README.md": 1982,
+  "rules/lifecycle.md": 2371,
+  "rules/markdowns.md": 886,
+};
 
 // ── Markdown allowlist (Rules §0) ───────────────────────────────────────────
-// The repo holds NO knowledge markdown: knowledge lives in Notion (the Docs
-// tree), task/commit context lives in Linear, code explanation lives in code
-// comments. The ONLY tracked files allowed are the instruction pairs, this
-// script's quickstart source, the two boot cards (scripts/chat-instructions.md,
-// MESITA-1762; scripts/redeye.md, MESITA-1989), and agent tooling
-// config. Anything else fails CI.
+// Markdown in the repo is allowlisted by name (rules/markdowns.md): knowledge
+// lives in Docs, task/commit context lives in Linear, code explanation lives in
+// code comments. The ONLY tracked files allowed are the instruction pairs, the
+// law in rules/ (RULES_BUDGETS), the two cards beside it
+// (rules/chat-instructions.md, MESITA-1762; rules/redeye.md, MESITA-1989), and
+// agent tooling config. Anything else fails CI.
 //
 // `.mdc` is scanned because Cursor reads `.cursor/rules/*.mdc` as rules (SADLC
 // adapters, the Cursor rows) — an unscanned dialect is a rule channel outside the allowlist, which is
@@ -274,9 +298,9 @@ export const TARGETS: Target[] = [
 /** Repo-relative paths every tracked markdown file is checked against. */
 export function buildAllowedFiles(targets: Target[], root: string): Set<string> {
   return new Set<string>([
-    "scripts/rules-quickstart.md",
-    "scripts/chat-instructions.md",
-    "scripts/redeye.md",
+    ...Object.keys(RULES_BUDGETS),
+    "rules/chat-instructions.md",
+    "rules/redeye.md",
     ...targets.flatMap(({ dir }) => {
       const rel = dir === root ? "" : dir.slice(root.length + 1) + "/";
       return [`${rel}CLAUDE.md`, `${rel}AGENTS.md`];
@@ -422,17 +446,15 @@ async function main(): Promise<void> {
     Deno.exit(1);
   }
 
-  const canonical =
-    (await Deno.readTextFile(join(repoRoot, "scripts", "rules-quickstart.md"))).trim();
+  const canonical = quickstartFrom(await Deno.readTextFile(join(repoRoot, "rules", "README.md")));
+  if (canonical === null) {
+    console.error(missingBootMessage());
+    Deno.exit(1);
+  }
   const block = `${START}\n${canonical}\n${END}`;
 
   let updated = 0, drifted = 0, failed = 0;
   const cards = new Map<string, string>();
-
-  if (!findStamp(canonical)) {
-    console.error(missingStampMessage());
-    failed++;
-  }
 
   async function reconcile(path: string, next: string, label: string): Promise<void> {
     let current: string | null;
@@ -500,7 +522,7 @@ async function main(): Promise<void> {
   if (quickstartWords > QUICKSTART_WORD_BUDGET) {
     console.error(
       overBudgetMessage({
-        label: "scripts/rules-quickstart.md",
+        label: "rules/README.md §0",
         words: quickstartWords,
         budget: QUICKSTART_WORD_BUDGET,
         over: true,
@@ -510,12 +532,12 @@ async function main(): Promise<void> {
   }
 
   const chatWords = countWords(
-    await Deno.readTextFile(join(repoRoot, "scripts", "chat-instructions.md")),
+    await Deno.readTextFile(join(repoRoot, "rules", "chat-instructions.md")),
   );
   if (chatWords > CHAT_INSTRUCTIONS_WORD_BUDGET) {
     console.error(
       overBudgetMessage({
-        label: "scripts/chat-instructions.md",
+        label: "rules/chat-instructions.md",
         words: chatWords,
         budget: CHAT_INSTRUCTIONS_WORD_BUDGET,
         over: true,
@@ -525,18 +547,33 @@ async function main(): Promise<void> {
   }
 
   const redeyeWords = countWords(
-    await Deno.readTextFile(join(repoRoot, "scripts", "redeye.md")),
+    await Deno.readTextFile(join(repoRoot, "rules", "redeye.md")),
   );
   if (redeyeWords > REDEYE_WORD_BUDGET) {
     console.error(
       overBudgetMessage({
-        label: "scripts/redeye.md",
+        label: "rules/redeye.md",
         words: redeyeWords,
         budget: REDEYE_WORD_BUDGET,
         over: true,
       }),
     );
     failed++;
+  }
+
+  for (const [path, budget] of Object.entries(RULES_BUDGETS)) {
+    let words: number;
+    try {
+      words = countWords(await Deno.readTextFile(join(repoRoot, path)));
+    } catch {
+      console.error(`MISSING: ${path}`);
+      failed++;
+      continue;
+    }
+    if (words > budget) {
+      console.error(overBudgetMessage({ label: path, words, budget, over: true }));
+      failed++;
+    }
   }
 
   try {
@@ -582,9 +619,9 @@ async function main(): Promise<void> {
       const strays = findStrayMarkdown(tracked, buildAllowedFiles(TARGETS, repoRoot));
       for (const f of strays) {
         console.error(
-          `STRAY MARKDOWN: ${f} — the repo holds no knowledge/docs markdown. ` +
-            `Knowledge → Notion Docs; task context → Linear; code notes → code comments; ` +
-            `package rules → that package's CLAUDE.md (Rules §0).`,
+          `STRAY MARKDOWN: ${f} — markdown in the repo is allowlisted by name (rules/markdowns.md). ` +
+            `Knowledge → Docs; task context → Linear; code notes → code comments; ` +
+            `package rules → that package's CLAUDE.md; law → rules/ (Rules §0).`,
         );
       }
       failed += strays.length;

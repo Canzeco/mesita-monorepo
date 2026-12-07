@@ -1,6 +1,6 @@
 // scripts/redeye.ts — Redeye: the overnight run. Prompts off, protocol printed, no questions.
 //
-//   deno task redeye              arm it here (or refresh the arming), print scripts/redeye.md
+//   deno task redeye              arm it here (or refresh the arming), print rules/redeye.md
 //   deno task redeye --off        disarm: put the prompts back exactly as they were
 //   deno task redeye --status     armed or not, and since when; writes nothing
 //   deno task redeye --auto       the SessionStart hook's call: in a cloud clone it arms; on a
@@ -19,7 +19,7 @@
 // Redeye is mode 6. Claude Code's picker stops at five, and the last one — Bypass permissions —
 // only takes the prompts away: it does not stop an agent asking in prose, and it does not stop it
 // stopping. Redeye is that mode plus both of those, so it splits in two down the same line. This
-// file does the half a file can do: set mode 5, on any platform, local or cloud. scripts/redeye.md
+// file does the half a file can do: set mode 5, on any platform, local or cloud. rules/redeye.md
 // does the half no file can enforce — never ask, never stop — because the agent reads it and
 // obeys. Shipping only the settings half would be the familiar trap: prompts off, agent still
 // stopping every twenty minutes to ask which name to use.
@@ -51,7 +51,7 @@ import { dirname, fromFileUrl, join } from "@std/path";
 const repoRoot = dirname(dirname(fromFileUrl(import.meta.url)));
 const SETTINGS = join(repoRoot, ".claude", "settings.local.json");
 const BACKUP = join(repoRoot, ".claude", ".redeye-backup.json");
-const CARD = join(repoRoot, "scripts", "redeye.md");
+const CARD = join(repoRoot, "rules", "redeye.md");
 
 export type Settings = { permissions?: { defaultMode?: string; [k: string]: unknown }; [k: string]: unknown };
 

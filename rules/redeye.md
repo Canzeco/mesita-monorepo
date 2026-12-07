@@ -8,7 +8,7 @@ Nobody is awake. A question is not caution here, it is the rest of the night. Ev
 
 - **Reversible** — naming, layout, copy, file placement, two green designs: decide, comment `decision: <what> — <why>`, ship. Pato reverts what he dislikes in a minute; he cannot get the night back.
 - **Ambiguous scope** — take the narrower reading, ship it, file the wider one as its own issue.
-- **Genuinely blocked, and only these three (I-7)** — a secret you do not hold, money that moves for real, a Rules change. Label `needs-human`, comment what you need in one line, leave the issue, **take the next one**.
+- **Genuinely blocked, and only these three (I-7)** — a secret you do not hold, money that moves for real, a change to the constitution. Label `needs-human`, comment what you need in one line, leave the issue, **take the next one**.
 - Never write "should I", "would you like", "confirm", "let me know". Never end a turn on a question mark. A turn that ends without a next action is a stall.
 
 ## Never stop

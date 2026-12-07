@@ -26,7 +26,7 @@ import {
   END,
   findForbiddenAssets,
   findMarkerSpan,
-  findStamp,
+  bootSection,
   findStrayMarkdown,
   FORBIDDEN_ASSET_EXTS,
   caseInsensitiveGlob,
@@ -38,7 +38,10 @@ import {
   hasExt,
   MD_SCAN_EXTS,
   MD_SCAN_GLOBS,
-  missingStampMessage,
+  missingBootMessage,
+  quickstartFrom,
+  QUICKSTART_TITLE,
+  RULES_BUDGETS,
   missingTestMessage,
   namedTestProblems,
   namedTests,
@@ -329,9 +332,10 @@ Deno.test("every CARD_BUDGETS path is a shipped tooling card within its ceiling"
 const ALLOWED = buildAllowedFiles(TARGETS, repoRoot);
 
 Deno.test("buildAllowedFiles covers the quickstart source and every generated pair", () => {
-  assert(ALLOWED.has("scripts/rules-quickstart.md"));
-  assert(ALLOWED.has("scripts/chat-instructions.md"));
-  assert(ALLOWED.has("scripts/redeye.md"));
+  for (const path of Object.keys(RULES_BUDGETS)) assert(ALLOWED.has(path), `${path} missing from allowlist`);
+  assert(ALLOWED.has("rules/chat-instructions.md"));
+  assert(ALLOWED.has("rules/redeye.md"));
+  assert(!ALLOWED.has("rules/notes.md"), "rules/ is allowlisted by name, not wholesale");
   assert(ALLOWED.has("CLAUDE.md"));
   assert(ALLOWED.has("AGENTS.md"));
   for (const { dir } of TARGETS) {
@@ -346,7 +350,7 @@ Deno.test("findStrayMarkdown passes the instruction pairs and root tooling dirs"
   const clean = [
     "CLAUDE.md",
     "AGENTS.md",
-    "scripts/rules-quickstart.md",
+    "rules/README.md",
     "supabase/CLAUDE.md",
     "apps/web-consumer/AGENTS.md",
     ".claude/skills/doctor/SKILL.md",
@@ -464,48 +468,50 @@ Deno.test("the forbidden-asset message names the file and the issue", () => {
 
 // ── The live repo must satisfy its own gates ─────────────────────────────────
 
-// ── The §0 stamp — the hand mirror's one machine-checkable fact ─────────────
+// ── §0 — read out of rules/README.md, never copied by hand ──────────────────
 
-Deno.test("findStamp reads exactly one `stamp: v<N> <date>` and refuses none or two", () => {
-  assertEquals(findStamp("mirrors Rules §0 (`stamp: v2 2026-09-12`; unequal stamps are drift)"), { version: 2, date: "2026-09-12", raw: "`stamp: v2 2026-09-12`" });
-  assertEquals(findStamp("no stamp here"), null);
-  assertEquals(findStamp("`stamp: v1 2026-09-12` and again `stamp: v2 2026-09-13`"), null, "two stamps say nothing");
-  assertEquals(findStamp("stamp: v2 2026-09-12"), null, "the stamp is code-formatted, as the Mirror line writes it");
+Deno.test("bootSection reads exactly one `## 0. Boot` section and refuses none, two or an empty one", () => {
+  assertEquals(bootSection("# Rules\n\nintro\n\n## 0. Boot\n\nthe law\n\nmore\n\n## 1. Protocol\n\nnot boot"), "the law\n\nmore");
+  assertEquals(bootSection("## 0. Boot\nlast section, no heading after"), "last section, no heading after");
+  assertEquals(bootSection("# Rules\n\n## 1. Protocol\n"), null);
+  assertEquals(bootSection("## 0. Boot\na\n## 0. Boot\nb"), null, "two sections say nothing");
+  assertEquals(bootSection("## 0. Boot\n\n## 1. Protocol"), null, "an empty §0 boots nobody");
+  assertEquals(quickstartFrom("## 0. Boot\nthe law\n## 1. x"), `${QUICKSTART_TITLE}\n\nthe law`);
+  assertEquals(quickstartFrom("no boot"), null);
+  assertStringIncludes(missingBootMessage(), "NO BOOT SECTION");
 });
 
-Deno.test("the shipped quickstart carries the stamp, and the message names the fix", async () => {
-  const text = await Deno.readTextFile(join(repoRoot, "scripts", "rules-quickstart.md"));
-  const stamp = findStamp(text);
-  assert(stamp !== null && stamp.version >= 2, "the quickstart shipped with stamp v2 on 2026-09-12");
-  const msg = missingStampMessage();
-  assertStringIncludes(msg, "NO STAMP");
-  assertStringIncludes(msg, "copy the stamp from Rules §0");
-});
-
-Deno.test("the shipped quickstart is within budget", async () => {
-  const canonical = await Deno.readTextFile(join(repoRoot, "scripts", "rules-quickstart.md"));
+Deno.test("the shipped §0 is within budget and is what the root CLAUDE.md carries", async () => {
+  const canonical = quickstartFrom(await Deno.readTextFile(join(repoRoot, "rules", "README.md")));
+  assert(canonical !== null, missingBootMessage());
   const words = countWords(canonical);
-  assert(
-    words <= QUICKSTART_WORD_BUDGET,
-    `scripts/rules-quickstart.md is ${words} words > ${QUICKSTART_WORD_BUDGET}`,
-  );
+  assert(words <= QUICKSTART_WORD_BUDGET, `rules/README.md §0 is ${words} words > ${QUICKSTART_WORD_BUDGET}`);
+  const root = await Deno.readTextFile(join(repoRoot, "CLAUDE.md"));
+  assertStringIncludes(root, `${START}\n${canonical}\n${END}`);
+});
+
+Deno.test("every file of the law is within its budget", async () => {
+  for (const [path, budget] of Object.entries(RULES_BUDGETS)) {
+    const words = countWords(await Deno.readTextFile(join(repoRoot, path)));
+    assert(words <= budget, overBudgetMessage({ label: path, words, budget, over: true }));
+  }
 });
 
 Deno.test("the shipped chat boot card is within budget", async () => {
-  const card = await Deno.readTextFile(join(repoRoot, "scripts", "chat-instructions.md"));
+  const card = await Deno.readTextFile(join(repoRoot, "rules", "chat-instructions.md"));
   const words = countWords(card);
   assert(
     words <= CHAT_INSTRUCTIONS_WORD_BUDGET,
-    `scripts/chat-instructions.md is ${words} words > ${CHAT_INSTRUCTIONS_WORD_BUDGET}`,
+    `rules/chat-instructions.md is ${words} words > ${CHAT_INSTRUCTIONS_WORD_BUDGET}`,
   );
 });
 
 Deno.test("the shipped Redeye protocol is within budget", async () => {
-  const card = await Deno.readTextFile(join(repoRoot, "scripts", "redeye.md"));
+  const card = await Deno.readTextFile(join(repoRoot, "rules", "redeye.md"));
   const words = countWords(card);
   assert(
     words <= REDEYE_WORD_BUDGET,
-    `scripts/redeye.md is ${words} words > ${REDEYE_WORD_BUDGET}`,
+    `rules/redeye.md is ${words} words > ${REDEYE_WORD_BUDGET}`,
   );
 });
 
@@ -513,7 +519,7 @@ Deno.test("the shipped Redeye protocol is within budget", async () => {
 // would soften first are the two that cost an agent nothing to ignore: asking, and stopping. A
 // card that no longer forbids either still passes every other check here, so both are pinned.
 Deno.test("the Redeye protocol still prohibits asking and still refuses to stop", async () => {
-  const card = await Deno.readTextFile(join(repoRoot, "scripts", "redeye.md"));
+  const card = await Deno.readTextFile(join(repoRoot, "rules", "redeye.md"));
   assertStringIncludes(card, "Asking is prohibited");
   assertStringIncludes(card, "Never stop");
   assertStringIncludes(card, "decision:");
