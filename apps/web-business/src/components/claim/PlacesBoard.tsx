@@ -10,7 +10,8 @@
 // checking says what Mesita does and when, and View opens it (/claim/<id>
 // shows the waiting panel); one that ended or was refused says why, with
 // Claim again. Selected shows only when there is a place to select: an owner
-// whose only rows are requests sees Yours and the search, not an empty box.
+// whose only rows are requests sees Yours, not an empty box. The search is
+// Add a place's own page (MESITA-6273).
 // Sentences come from the catalogs (places.*); buttons stay English.
 
 import Link from "next/link";
@@ -19,7 +20,7 @@ import type { MyPlace, MyPlaceState } from "@/lib/business-api";
 import { Card } from "@/components/shell/Page";
 import { useT } from "@/i18n/useT";
 import { selectShellPlace, useTrustedShellPlace } from "@/lib/shell-place";
-import { claimHref, placeTabHref } from "@/lib/routes";
+import { ADD_PLACE, claimHref, placeTabHref } from "@/lib/routes";
 
 const STATE_KEY: Record<MyPlaceState, string> = {
   owner: "places.stateOwner",
@@ -144,6 +145,10 @@ export function PlacesBoard({ places, isSuperAdmin }: { places: MyPlace[]; isSup
           <div className="bg-muted/50 flex flex-col items-center gap-2 rounded-2xl px-5 py-8 text-center">
             <Store className="text-muted-foreground size-6" aria-hidden />
             <p className="text-muted-foreground max-w-xs text-sm">{t("places.subNew")}</p>
+            {/* The search is its own page since MESITA-6273. */}
+            <Link href={ADD_PLACE} className={`${PRIMARY} mt-2`}>
+              Add a place
+            </Link>
           </div>
         </Card>
       )}

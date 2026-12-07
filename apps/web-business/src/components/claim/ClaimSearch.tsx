@@ -19,8 +19,8 @@
 // Mesita places, most reviewed first, when Discovery's Admin & Business
 // Searchbar box has "Show results on an empty query" on.
 //
-// MESITA-5769: a new owner's Places is this box alone, titled "Find your
-// place" (`title="find"`); beside Selected and Yours it keeps Pato's "All".
+// MESITA-5769: titled "Find your place". MESITA-6273: it is Add a place's
+// page (/add), no longer All beside Selected and Yours on Places.
 // While a search runs the list says so; a failed search keeps the field and
 // offers Try again. Sentences come from the catalogs (search.*, add.*);
 // buttons stay English.
@@ -66,7 +66,7 @@ function Thumb({ photo }: { photo: string | null }) {
   return <span className="bg-muted size-12 shrink-0 rounded-xl" />;
 }
 
-export function ClaimSearch({ title = "all" }: { title?: "all" | "find" }) {
+export function ClaimSearch() {
   const t = useT();
   const router = useRouter();
   const [q, setQ] = useState("");
@@ -156,8 +156,8 @@ export function ClaimSearch({ title = "all" }: { title?: "all" | "find" }) {
           what to type (MESITA-3149): the search finds places by their Google
           name, not by what the owner calls them. */}
       <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold tracking-tight">{title === "find" ? t("search.findTitle") : "All"}</h2>
-        <p className="text-muted-foreground text-sm">{title === "find" ? t("search.findSub") : t("search.allSub")}</p>
+        <h2 className="text-lg font-semibold tracking-tight">{t("search.findTitle")}</h2>
+        <p className="text-muted-foreground text-sm">{t("search.findSub")}</p>
       </div>
       <form
         onSubmit={(e) => {
@@ -182,7 +182,7 @@ export function ClaimSearch({ title = "all" }: { title?: "all" | "find" }) {
           className={`${INPUT_BASE} h-11 min-w-0 px-3`}
           aria-label={t("search.aria")}
           enterKeyHint="search"
-          autoFocus={title === "find"}
+          autoFocus
         />
         <button
           type="submit"
