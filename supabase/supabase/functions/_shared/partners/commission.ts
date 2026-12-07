@@ -1164,37 +1164,48 @@ async function sweepOwed(
   // 2. Every pending row, against its purchase now, oldest first. Rows that
   // wait (a partner not ready) stay pending, so the read pages on past them
   // (MESITA-5935): a newer row is never left behind a page of waiting ones.
+  // Two passes: first only the rows of partners whose payouts are ready, then
+  // every row (a refund still voids a waiting partner's row). Any guest can
+  // make a code before Stripe (MESITA-6280), so waiting rows can outnumber
+  // PENDING_PAGES pages; the first pass keeps them from starving a partner
+  // who can be paid.
   const seen = new Set<string>(stepped);
-  let cursor: string | null = null;
-  for (let page = 0; page < PENDING_PAGES; page++) {
-    let q = admin
-      .from("partner_commissions")
-      .select(COMMISSION_COLUMNS)
-      .eq("status", "pending")
-      .eq("livemode", opts.livemode);
-    if (cursor) q = q.gte("created_at", cursor);
-    const { data: pending, error } = await q.order("created_at", { ascending: true }).order("id", { ascending: true }).limit(opts.limit);
-    if (error) {
-      counts.failed++;
-      logEvent("sweep_read_failed", { step: "pending", error: error.message }, "error");
-      return;
-    }
-    const rows = (pending ?? []) as CommissionRow[];
-    const fresh = rows.filter((r) => !seen.has(r.id));
-    for (const row of fresh) {
-      if (out()) return;
-      seen.add(row.id);
-      try {
-        const purchase = await readPurchase(admin, row.purchase_kind, row.purchase_id);
-        const stage: PurchaseStage = purchase ? purchaseStage(purchase.kind, purchase.status, purchase.plan_status) : "void";
-        tally(row.status, await sendCommission(admin, stripe, row, stage));
-      } catch (err) {
+  for (const readyOnly of [true, false]) {
+    let cursor: string | null = null;
+    for (let page = 0; page < PENDING_PAGES; page++) {
+      let q = admin
+        .from("partner_commissions")
+        .select(readyOnly ? `${COMMISSION_COLUMNS}, partners!inner(payouts_ready)` : COMMISSION_COLUMNS)
+        .eq("status", "pending")
+        .eq("livemode", opts.livemode);
+      if (readyOnly) q = q.eq("partners.payouts_ready", true);
+      if (cursor) q = q.gte("created_at", cursor);
+      const { data: pending, error } = await q.order("created_at", { ascending: true }).order("id", { ascending: true }).limit(opts.limit);
+      if (error) {
         counts.failed++;
-        logEvent("sweep_failed", { commission_id: row.id, error: errorMessage(err) }, "error");
+        logEvent("sweep_read_failed", { step: readyOnly ? "pending_ready" : "pending", error: error.message }, "error");
+        return;
       }
+      const rows = ((pending ?? []) as unknown as Array<CommissionRow & { partners?: unknown }>).map(({ partners: _, ...r }) => r as CommissionRow);
+      const fresh = rows.filter((r) => !seen.has(r.id));
+      for (const row of fresh) {
+        if (out()) return;
+        seen.add(row.id);
+        try {
+          const purchase = await readPurchase(admin, row.purchase_kind, row.purchase_id);
+          const stage: PurchaseStage = purchase ? purchaseStage(purchase.kind, purchase.status, purchase.plan_status) : "void";
+          tally(row.status, await sendCommission(admin, stripe, row, stage));
+        } catch (err) {
+          counts.failed++;
+          logEvent("sweep_failed", { commission_id: row.id, error: errorMessage(err) }, "error");
+        }
+      }
+      if (rows.length < opts.limit) break;
+      const last = rows[rows.length - 1].created_at;
+      // A page of rows this run already handled, all at the cursor: no way on.
+      if (fresh.length === 0 && last === cursor) break;
+      cursor = last;
     }
-    if (rows.length < opts.limit || fresh.length === 0) return;
-    cursor = rows[rows.length - 1].created_at;
   }
 }
 

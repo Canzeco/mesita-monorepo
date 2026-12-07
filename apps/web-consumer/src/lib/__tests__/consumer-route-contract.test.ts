@@ -283,44 +283,33 @@ describe("middleware auth wall (shouldGate)", () => {
 // /auth/post-signin, and /onboard — or a shared place link silently becomes
 // "welcome to the home tab". These pin the plumbing and the open-redirect
 // guard that every hop shares.
-// partners.mesita.ai (MESITA-5772): its pages are reachable on that host
-// only, and the consumer app's screens are not reachable there.
-describe("the partners host rule (partnersHostRoute)", () => {
+// partners.mesita.ai moved into Me (MESITA-6280). The parked Expo app still
+// links there, and a break here is one no build catches: every address on
+// that host but the shared sign-in round trip answers 308 to Me › Partners,
+// and an old /partners link on this host does too.
+describe("the old partners host (partnersHostRoute)", () => {
   const PARTNERS = "partners.mesita.ai";
 
-  it("serves the console at / on the partners host", () => {
-    expect(partnersHostRoute(PARTNERS, "/")).toEqual({ kind: "rewrite", path: "/partners" });
-    expect(partnersHostRoute("partners.mesita.ai:443", "/")).toEqual({ kind: "rewrite", path: "/partners" });
-  });
-
-  it.each(["/home/nearby", "/me", "/wallet", "/place/x", "/partners"])(
-    "never serves the consumer screen %s on the partners host",
+  it.each(["/", "/code", "/purchases", "/payouts", "/home/nearby", "/sign", "/partners"])(
+    "sends %s on the partners host to https://mesita.ai/me/partners",
     (p) => {
-      const route = partnersHostRoute(PARTNERS, p);
-      expect(route.kind).toBe("rewrite");
-      expect(route.kind === "rewrite" && route.path.startsWith("/partners/")).toBe(true);
+      expect(partnersHostRoute(PARTNERS, p)).toEqual({ kind: "moved", to: "https://mesita.ai/me/partners" });
+      expect(partnersHostRoute("partners.mesita.ai:443", p)).toEqual({ kind: "moved", to: "https://mesita.ai/me/partners" });
     },
   );
 
   it("passes the shared sign-in round trip", () => {
-    for (const p of ["/auth/callback", "/auth/post-signin", "/auth/clear-session", "/api/version"]) {
+    for (const p of ["/auth/callback", "/auth/post-signin", "/auth/clear-session", "/api/version", "/og/x", "/apple-icon"]) {
       expect(partnersHostRoute(PARTNERS, p)).toEqual({ kind: "shared" });
     }
   });
 
-  it("sends the consumer onboarding hop back to the console", () => {
-    expect(partnersHostRoute(PARTNERS, "/sign")).toEqual({ kind: "redirect", path: "/" });
+  it.each(["mesita.ai", "www.mesita.ai", null])("sends an old /partners link on %s to /me/partners", (host) => {
+    expect(partnersHostRoute(host, "/partners")).toEqual({ kind: "moved", to: "/me/partners" });
+    expect(partnersHostRoute(host, "/partners/code")).toEqual({ kind: "moved", to: "/me/partners" });
+    expect(partnersHostRoute(host, "/me/partners")).toEqual({ kind: "consumer" });
+    expect(partnersHostRoute(host, "/partnership")).toEqual({ kind: "consumer" });
   });
-
-  it.each(["mesita.ai", "www.mesita.ai", "business.mesita.ai", null])(
-    "answers 404 for the partners pages on %s",
-    (host) => {
-      expect(partnersHostRoute(host, "/partners")).toEqual({ kind: "not_found" });
-      expect(partnersHostRoute(host, "/partners/x")).toEqual({ kind: "not_found" });
-      expect(partnersHostRoute(host, "/home/nearby")).toEqual({ kind: "consumer" });
-      expect(partnersHostRoute(host, "/partnership")).toEqual({ kind: "consumer" });
-    },
-  );
 });
 
 describe("?next= threading (safeNextPath / withNext)", () => {

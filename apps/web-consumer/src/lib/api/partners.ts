@@ -1,7 +1,7 @@
-// The partners site (MESITA-5772, partners.mesita.ai): the signed-in guest's
-// own partner standing, the Stripe onboarding link and the code. The rules
-// are the server's (supabase/supabase/functions/_shared/partners/); every
-// call answers 404 `not_available` while `genesis_partners` is off.
+// Me › Partners (MESITA-5772, in Me since MESITA-6280): the signed-in
+// guest's own partner standing, the Stripe onboarding link and the code.
+// The rules are the server's (supabase/supabase/functions/_shared/partners/);
+// every call answers 404 `not_available` while `genesis_partners` is off.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { EFError, invokeEF } from "./_invoke";
@@ -34,8 +34,8 @@ export function isPartnersOff(err: unknown): boolean {
   return err instanceof EFError && err.status === 404 && err.code === "not_available";
 }
 
-/** The guest has no partners row yet: Stripe is not connected. The list
- *  reads answer 403 `not_partner` until it is. */
+/** The guest has no partners row yet (never generated a code nor started
+ *  Stripe). The list reads answer 403 `not_partner` until they do. */
 export function isNotPartner(err: unknown): boolean {
   return err instanceof EFError && err.status === 403 && err.code === "not_partner";
 }
@@ -72,13 +72,27 @@ export async function apiPartnerOnboardingStart(
   return await invokeEF(client, "consumer-partner-onboarding-start", { return_url: returnUrl });
 }
 
-/** consumer-partner-code-create: stores the word in capitals for 12 months.
- *  A partner who already has a live code gets 409 `has_active_code` with it. */
-export async function apiPartnerCodeCreate(
-  client: SupabaseClient,
-  code: string,
-): Promise<{ partner_code: PartnerCode }> {
-  return await invokeEF(client, "consumer-partner-code-create", { code });
+/** consumer-partner-code-create: Mesita draws the guest a code that works
+ *  for 12 months, making them a partner on the way (MESITA-6280). A partner
+ *  who already has a live code gets 409 `has_active_code` with it. */
+export async function apiPartnerCodeCreate(client: SupabaseClient): Promise<{ partner_code: PartnerCode }> {
+  return await invokeEF(client, "consumer-partner-code-create", {});
+}
+
+/** The symbols Mesita draws a code from (the server's PARTNER_CODE_ALPHABET):
+ *  no vowels, none of 0 O 1 I L. */
+const DRAWN_CODE_RE = /^[BCDFGHJKMNPQRSTVWXYZ2-9]{8}$/;
+
+/** A code Mesita drew (8 symbols of its alphabet), as opposed to a word a
+ *  partner typed before MESITA-6280. Pure. */
+export function isGeneratedCode(code: string): boolean {
+  return DRAWN_CODE_RE.test(code);
+}
+
+/** A code as the page shows it: a drawn one grouped XXXX-XXXX for reading
+ *  aloud, any other exactly as stored. Copy and Share send the code itself. */
+export function displayPartnerCode(code: string): string {
+  return isGeneratedCode(code) ? `${code.slice(0, 4)}-${code.slice(4)}` : code;
 }
 
 // ── The purchases and the payouts (MESITA-5788) ─────────────────────────────

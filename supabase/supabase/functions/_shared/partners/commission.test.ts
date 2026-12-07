@@ -45,9 +45,10 @@ type Purchase = Record<string, unknown> & { id: string; status: string };
  *  applied only while its filters still hold (the lease's or-filter
  *  included), and partner_commission_net / _unnet as the SQL runs them, one
  *  at a time (row locks). Every await yields, so two runners interleave. */
-function store(opts: { flag?: boolean; partner?: Partial<Partner>; refills?: Purchase[]; places?: Purchase[] } = {}) {
+function store(opts: { flag?: boolean; partner?: Partial<Partner>; others?: Partner[]; refills?: Purchase[]; places?: Purchase[] } = {}) {
   const commissions: CommissionRow[] = [];
   const partner: Partner = { id: PARTNER, stripe_account_id: ACCOUNT, stripe_livemode: false, payouts_ready: true, deactivated_at: null, ...opts.partner };
+  const others = opts.others ?? [];
   const refills = opts.refills ?? [];
   const places = opts.places ?? [];
   const nettedFrom = new Map<string, Record<string, number>>();
@@ -55,6 +56,8 @@ function store(opts: { flag?: boolean; partner?: Partial<Partner>; refills?: Pur
   let n = 0;
   const fits = (r: Record<string, unknown>, f: Record<string, unknown>) =>
     Object.entries(f).every(([k, v]) => {
+      // partners!inner(payouts_ready) filtered on the embedded row.
+      if (k === "partners.payouts_ready") return [partner, ...others].find((p) => p.id === r.partner_id)?.payouts_ready === v;
       if (k === "or") {
         // The lease: working_until.is.null,working_until.lt.<iso>
         const cutoff = String(v).split("working_until.lt.")[1];
@@ -70,7 +73,10 @@ function store(opts: { flag?: boolean; partner?: Partial<Partner>; refills?: Pur
     await new Promise((r) => setTimeout(r, 0));
     if (op.table === "app_config") return { data: { feature_flags: { genesis_partners: flag } } };
     if (op.table === "partner_codes") return { data: op.filters.code === CODE ? { partner_id: PARTNER, code: CODE } : null };
-    if (op.table === "partners") return { data: op.filters.id === partner.id ? { ...partner } : null };
+    if (op.table === "partners") {
+      const p = [partner, ...others].find((x) => x.id === op.filters.id);
+      return { data: p ? { ...p } : null };
+    }
     const rows = op.table === "premier_refill_purchases" ? refills : op.table === "place_creation_payments" ? places : null;
     if (rows) {
       const hit = rows.filter((r) => fits(r, op.filters));
@@ -1020,4 +1026,29 @@ Deno.test("5950 budget: open take-backs run before the transfers, so a backlog n
   const counts = await syncPartnerCommissions(s.fake.client, slow, { livemode: false, limit: 100, clock: () => now, budgetMs: 2_000 });
   assertEquals([counts.taken_back, counts.stopped], [1, "time_budget"]);
   assertEquals([c.status, c.reversed_cents], ["reversed", 26973]);
+});
+
+// ── Codes before Stripe (MESITA-6280) ──────────────────────────────────────
+
+Deno.test("6280 sweep: a ready partner's row is paid even behind more pages of waiting partners' rows than one run reads", async () => {
+  const WAITING = "00000000-0000-4000-8000-0000000000a2";
+  const s = store({
+    partner: { payouts_ready: false },
+    others: [{ id: WAITING, stripe_account_id: null, stripe_livemode: false, payouts_ready: false, deactivated_at: null }],
+    refills: [premier()],
+  });
+  const st = fakeStripe({ charged: 89910 });
+  await commissionStep(s.fake.client, st.stripe, fromRefillPurchase(premier() as never));
+  const mine = s.commissions[0];
+  assertEquals(mine.status, "pending");
+  // 25 older rows of a partner with no Stripe yet: limit 2 × 10 pages reads 20.
+  const t0 = Date.parse(mine.created_at);
+  for (let i = 0; i < 25; i++) {
+    s.commissions.push({ ...mine, id: id(i + 1, "f"), partner_id: WAITING, created_at: new Date(t0 - (25 - i) * 60_000).toISOString() });
+  }
+  s.partner.payouts_ready = true;
+  await syncPartnerCommissions(s.fake.client, st.stripe, { livemode: false, limit: 2 });
+  assertEquals(mine.status, "transferred");
+  assertEquals(st.transfers.length, 1);
+  assert(s.commissions.filter((c) => c.partner_id === WAITING).every((c) => c.status === "pending"));
 });

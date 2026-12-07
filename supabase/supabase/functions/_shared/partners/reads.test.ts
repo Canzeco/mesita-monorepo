@@ -1,23 +1,33 @@
-// A partner's code and money (MESITA-5743): mesa2026 is stored as MESA2026
-// with an expiry 12 months out; ab, "MESA 2026" and a 16-character word are
-// refused with a reason; a second create while a code is live answers
-// has_active_code and two creates at the same instant leave one code; a word
-// another partner holds or ever held answers taken; the two lists return
-// only the caller's rows, each amount with its currency; and with the flag
-// off every function answers not_available and reads nothing.
-// MESITA-5894: a create takes a limit slot before it can say taken; "straße"
-// is refused before upper-casing; a 23P01 with no live code on re-read
-// answers try_again, never has_active_code with no code; the payouts read
-// makes no Stripe call and the login link is made only on the tap.
+// A partner's code and money (MESITA-5743, MESITA-6280): a guest who taps
+// Generate joins the program and gets a drawn code (8 symbols, no vowels,
+// no look-alikes) expiring 12 months out; a drawn code someone holds is
+// drawn again, and CREATE_TRIES taken draws answer busy; a second create
+// while a code is live answers has_active_code and two creates at the same
+// instant leave one code; a typed code loses its spaces and dashes; the two
+// lists return only the caller's rows, each amount with its currency; and
+// with the flag off every function answers not_available and reads nothing.
+// MESITA-5894: "straße" is refused before upper-casing; a 23P01 with no live
+// code on re-read answers try_again, never has_active_code with no code; the
+// payouts read makes no Stripe call and the login link is made only on the tap.
 //
-// The database is a fake that keeps Postgres's promises for partner_codes:
-// code unique for ever (23505) and one live code per partner (23P01).
+// The database is a fake that keeps Postgres's promises: partner_codes.code
+// unique for ever (23505), one live code per partner (23P01), and a partner
+// needs a consumers row (23503).
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { AuthedUser } from "../core/auth.ts";
 import { fakeAdmin, type FakeOp, type FakeResult } from "../testing/fake-admin.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
-import { createPartnerCode, partnerCodeExpiry, partnerCodeShapeRefusal } from "./code.ts";
+import {
+  CREATE_TRIES,
+  createPartnerCode,
+  generatePartnerCode,
+  normalizePartnerCode,
+  PARTNER_CODE_ALPHABET,
+  PARTNER_CODE_BYTE_BOUND,
+  PARTNER_CODE_LENGTH,
+  partnerCodeExpiry,
+} from "./code.ts";
 import { answerPartnerGet } from "./connect.ts";
 import { boughtOf, foldPurchases, foldTransfers, listPartnerPayouts, listPartnerPurchases, partnerCodeView } from "./reads.ts";
 
@@ -63,11 +73,13 @@ const partner = (id: string, consumer: string, over: Partial<Partner> = {}): Par
 
 /** The tables as Postgres keeps them. */
 function db(
-  opts: { flag?: boolean; partners?: Partner[]; codes?: Code[]; commissions?: Commission[]; limitLeft?: number; clockAhead?: boolean; renews?: string[] } = {},
+  opts: { flag?: boolean; partners?: Partner[]; codes?: Code[]; commissions?: Commission[]; clockAhead?: boolean; renews?: string[] } = {},
 ) {
   const partners = opts.partners ?? [];
   const codes = opts.codes ?? [];
   const commissions = opts.commissions ?? [];
+  // STRANGER has no consumers row.
+  const profiles = [ANA, BEN];
   const premier = [
     { id: "pp-new", place_id: PLACE, tier: 1, kind: "new" },
     { id: "pp-upgrade", place_id: PLACE, tier: 2, kind: "upgrade" },
@@ -80,6 +92,12 @@ function db(
   const table = (op: FakeOp): FakeResult => {
     const f = op.filters;
     if (op.table === "app_config") return { data: { feature_flags: { genesis_partners: opts.flag ?? true } } };
+    if (op.table === "partners" && op.kind === "upsert") {
+      const row = op.payload as { consumer_id: string };
+      if (!profiles.includes(row.consumer_id)) return { error: { code: "23503", message: "violates foreign key constraint" } };
+      if (!partners.some((p) => p.consumer_id === row.consumer_id)) partners.push(partner(`p-new-${partners.length}`, row.consumer_id));
+      return { data: null };
+    }
     if (op.table === "partners") return { data: partners.find((p) => p.consumer_id === f.consumer_id) ?? null };
     if (op.table === "partner_codes" && op.kind === "insert") {
       const row = op.payload as { partner_id: string; code: string; expires_at: string };
@@ -105,14 +123,11 @@ function db(
     if (op.table === "places") return { data: places.filter((r) => ids.includes(r.id)) };
     return { data: null };
   };
-  let left = opts.limitLeft ?? Infinity;
   const rpc = (name: string, args: Record<string, unknown>): FakeResult =>
-    name === "limit_take"
-      ? (left-- > 0 ? { data: { ok: true, code: "ok" } } : { data: { ok: false, code: "limit", retry_at: "2026-12-06T12:00:00+00:00" } })
-      : name === "partner_code_renews"
+    name === "partner_code_renews"
       ? { data: (opts.renews ?? []).includes(args.p_code as string) }
       : { data: { ok: true } };
-  return { codes, fake: fakeAdmin({ table, rpc }) };
+  return { codes, partners, fake: fakeAdmin({ table, rpc }) };
 }
 
 const commission = (over: Partial<Commission>): Commission => ({
@@ -133,59 +148,39 @@ const commission = (over: Partial<Commission>): Commission => ({
   ...over,
 });
 
-// ── The word ───────────────────────────────────────────────────────────────
+// ── The code ───────────────────────────────────────────────────────────────
 
-Deno.test("the word: trimmed and upper-cased; letters and digits, 4 to 15", () => {
-  assertEquals(partnerCodeShapeRefusal(" mesa2026 "), null);
-  assertEquals(partnerCodeShapeRefusal("ab"), "too_short");
-  assertEquals(partnerCodeShapeRefusal("MESA 2026"), "characters");
-  assertEquals(partnerCodeShapeRefusal("A".repeat(16)), "too_long");
-  assertEquals(partnerCodeShapeRefusal("A".repeat(15)), null);
-  assertEquals(partnerCodeShapeRefusal("MESA-26"), "characters");
+/** A generator that draws `words` in order, then repeats the last. */
+const gen = (...words: string[]) => {
+  let i = 0;
+  return () => words[Math.min(i++, words.length - 1)];
+};
+const inserts = (fake: { ops: FakeOp[] }) => fake.ops.filter((o) => o.table === "partner_codes" && o.kind === "insert").length;
+
+Deno.test("typed code: spaces, dashes of every kind and zero-width marks drop, then upper-cased; ASCII letters and digits, 4 to 15", () => {
+  assertEquals(normalizePartnerCode(" mesa2026 "), "MESA2026");
+  assertEquals(normalizePartnerCode("BCDF-GH23"), "BCDFGH23");
+  assertEquals(normalizePartnerCode("bcdf–gh23"), "BCDFGH23"); // iOS turns "-" into an en dash
+  assertEquals(normalizePartnerCode("BCDF GH23"), "BCDFGH23");
+  assertEquals(normalizePartnerCode("BCDF​GH23"), "BCDFGH23");
+  assertEquals(normalizePartnerCode("A".repeat(15)), "A".repeat(15));
   // Characters before upper-casing: "straße".toUpperCase() is "STRASSE".
-  assertEquals(partnerCodeShapeRefusal("straße"), "characters");
-  assertEquals(partnerCodeShapeRefusal("CAFÉ2026"), "characters");
-});
-
-Deno.test("create: straße is refused as characters and writes nothing; no slot is spent on a malformed word", async () => {
-  const { codes, fake } = db({ partners: [partner(P_ANA, ANA)] });
-  const res = await createPartnerCode(fake.client, user(ANA), { code: "straße" }, NOW);
-  assertEquals(res.status, 400);
-  assertEquals((await res.json()).reason, "characters");
-  assertEquals(codes, []);
-  assertEquals(fake.rpcs, []);
-});
-
-Deno.test("create: each create that can answer taken takes a slot of the checks limit; past it, 429 and no lookup", async () => {
-  const held: Code = { code: "TAKEN1", partner_id: P_BEN, created_at: "2025-01-01T00:00:00Z", expires_at: "2026-01-01T00:00:00Z", deactivated_at: null };
-  const { fake } = db({ partners: [partner(P_ANA, ANA), partner(P_BEN, BEN)], codes: [held], limitLeft: 2 });
-  const warn = console.warn;
-  console.warn = () => {};
-  try {
-    const answers = [];
-    for (const word of ["TAKEN1", "TAKEN1", "TAKEN1"]) {
-      const res = await createPartnerCode(fake.client, user(ANA), { code: word }, NOW);
-      answers.push([res.status, (await res.json()).code]);
-    }
-    assertEquals(answers, [[409, "taken"], [409, "taken"], [429, "limit"]]);
-  } finally {
-    console.warn = warn;
+  for (const bad of ["straße", "CAFÉ2026", "ab", "A".repeat(16), "MESA_2026", 42, null]) {
+    assertEquals(normalizePartnerCode(bad), null, String(bad));
   }
-  assertEquals(fake.rpcs.map((r) => [r.name, r.args.p_key, r.args.p_subject]), Array(3).fill(["limit_take", "partner_code_checks_per_session", ANA]));
-  const lookups = fake.ops.filter((o) => o.table === "partner_codes" && "code" in o.filters);
-  assertEquals(lookups.length, 2, "the refused create never looked the word up");
 });
 
-Deno.test("create: a 23P01 whose re-read finds no live code (the database's clock still has the last one) answers try_again, never a code-less has_active_code", async () => {
-  const ending: Code = { code: "VIEJO2025", partner_id: P_ANA, created_at: "2025-12-05T12:00:00Z", expires_at: "2026-12-05T11:59:58Z", deactivated_at: null };
-  const { codes, fake } = db({ partners: [partner(P_ANA, ANA)], codes: [ending], clockAhead: true });
-  const res = await createPartnerCode(fake.client, user(ANA), { code: "NUEVO2026" }, NOW);
-  assertEquals(res.status, 409);
-  const body = await res.json();
-  assertEquals(body.code, "try_again");
-  assert(body.message.en && body.message.es);
-  assert(!("partner_code" in body));
-  assertEquals(codes.length, 1);
+Deno.test("generator: eight symbols of the 28, bytes at or past 252 dropped so each symbol is equally likely", () => {
+  assertEquals(PARTNER_CODE_ALPHABET.length, 28);
+  assertEquals(PARTNER_CODE_BYTE_BOUND, 252);
+  assert(!/[AEIOU01L]/.test(PARTNER_CODE_ALPHABET), "no vowels, no 0 O 1 I L");
+  const fixed = () => new Uint8Array([252, 255, 0, 1, 2, 3, 4, 5, 6, 27, 0, 0, 0, 0, 0, 0]);
+  assertEquals(generatePartnerCode(fixed), "BCDFGHJ9");
+  const shape = new RegExp(`^[${PARTNER_CODE_ALPHABET}]{${PARTNER_CODE_LENGTH}}$`);
+  for (let i = 0; i < 200; i++) assert(shape.test(generatePartnerCode()));
+  // Every generated code reads back through the typed-code path unchanged.
+  const c = generatePartnerCode();
+  assertEquals(normalizePartnerCode(`${c.slice(0, 4)}-${c.slice(4).toLowerCase()}`), c);
 });
 
 Deno.test("expiry: 12 calendar months from now", () => {
@@ -194,35 +189,62 @@ Deno.test("expiry: 12 calendar months from now", () => {
 
 // ── Create ─────────────────────────────────────────────────────────────────
 
-Deno.test("create: mesa2026 is stored as MESA2026 expiring 12 months out", async () => {
-  const { codes, fake } = db({ partners: [partner(P_ANA, ANA)] });
-  const res = await createPartnerCode(fake.client, user(ANA), { code: "  mesa2026 " }, NOW);
+Deno.test("create: a guest who never joined becomes a partner and gets a drawn code expiring 12 months out, no Stripe needed", async () => {
+  const { codes, partners, fake } = db({ partners: [] });
+  const res = await createPartnerCode(fake.client, user(ANA), { code: "ELEGIDO" }, NOW);
   assertEquals(res.status, 200);
   const body = await res.json();
-  assertEquals(body.partner_code.code, "MESA2026");
-  assertEquals(body.partner_code.status, "active");
-  assertEquals(body.partner_code.expires_at, "2027-12-05T12:00:00.000Z");
-  assertEquals(codes.map((c) => [c.code, c.partner_id]), [["MESA2026", P_ANA]]);
+  assertEquals(partners.map((p) => [p.consumer_id, p.stripe_account_id]), [[ANA, null]]);
+  assertEquals(codes.map((c) => [c.code, c.partner_id]), [[body.partner_code.code, partners[0].id]]);
+  assert(new RegExp(`^[${PARTNER_CODE_ALPHABET}]{8}$`).test(body.partner_code.code), "drawn, never the word sent");
+  assertEquals([body.partner_code.status, body.partner_code.expires_at], ["active", "2027-12-05T12:00:00.000Z"]);
 });
 
-Deno.test("create: ab, 'MESA 2026' and a 16-character word are refused with a reason and write nothing", async () => {
-  for (const [word, reason] of [["ab", "too_short"], ["MESA 2026", "characters"], ["ABCDEFGHIJKLMNOP", "too_long"]]) {
-    const { codes, fake } = db({ partners: [partner(P_ANA, ANA)] });
-    const res = await createPartnerCode(fake.client, user(ANA), { code: word }, NOW);
-    assertEquals(res.status, 400, word);
+Deno.test("create: a drawn code someone holds or ever held is drawn again", async () => {
+  const held: Code = { code: "TKNB2345", partner_id: P_BEN, created_at: "2025-01-01T00:00:00Z", expires_at: "2026-01-01T00:00:00Z", deactivated_at: null };
+  const { codes, fake } = db({ partners: [partner(P_ANA, ANA), partner(P_BEN, BEN)], codes: [held] });
+  const res = await createPartnerCode(fake.client, user(ANA), {}, NOW, gen("TKNB2345", "FRSH2345"));
+  assertEquals(res.status, 200);
+  assertEquals((await res.json()).partner_code.code, "FRSH2345");
+  assertEquals(codes.map((c) => c.code), ["TKNB2345", "FRSH2345"]);
+  assertEquals(inserts(fake), 2);
+});
+
+Deno.test("create: CREATE_TRIES taken draws answer 503 busy and write nothing", async () => {
+  const held: Code = { code: "TKNB2345", partner_id: P_BEN, created_at: "2025-01-01T00:00:00Z", expires_at: "2026-01-01T00:00:00Z", deactivated_at: null };
+  const { codes, fake } = db({ partners: [partner(P_ANA, ANA), partner(P_BEN, BEN)], codes: [held] });
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    const res = await createPartnerCode(fake.client, user(ANA), {}, NOW, gen("TKNB2345"));
+    assertEquals(res.status, 503);
     const body = await res.json();
-    assertEquals([body.code, body.reason], ["invalid", reason], word);
+    assertEquals(body.code, "busy");
     assert(body.message.en && body.message.es);
-    assertEquals(codes, []);
+  } finally {
+    console.warn = warn;
   }
-  const { fake } = db({ partners: [partner(P_ANA, ANA)] });
-  assertEquals((await (await createPartnerCode(fake.client, user(ANA), { code: 42 }, NOW)).json()).code, "invalid");
+  assertEquals(inserts(fake), CREATE_TRIES);
+  assertEquals(codes.length, 1);
+});
+
+Deno.test("create: a 23P01 whose re-read finds no live code (the database's clock still has the last one) answers try_again once, never retried, never a code-less has_active_code", async () => {
+  const ending: Code = { code: "VIEJO2025", partner_id: P_ANA, created_at: "2025-12-05T12:00:00Z", expires_at: "2026-12-05T11:59:58Z", deactivated_at: null };
+  const { codes, fake } = db({ partners: [partner(P_ANA, ANA)], codes: [ending], clockAhead: true });
+  const res = await createPartnerCode(fake.client, user(ANA), {}, NOW, gen("NVBC2345"));
+  assertEquals(res.status, 409);
+  const body = await res.json();
+  assertEquals(body.code, "try_again");
+  assert(body.message.en && body.message.es);
+  assert(!("partner_code" in body));
+  assertEquals(codes.length, 1);
+  assertEquals(inserts(fake), 1);
 });
 
 Deno.test("create: a second create while a code is live answers has_active_code with the live code", async () => {
   const { codes, fake } = db({ partners: [partner(P_ANA, ANA)] });
-  assertEquals((await createPartnerCode(fake.client, user(ANA), { code: "MESA2026" }, NOW)).status, 200);
-  const again = await createPartnerCode(fake.client, user(ANA), { code: "OTRA2026" }, NOW);
+  assertEquals((await createPartnerCode(fake.client, user(ANA), {}, NOW, gen("MESA2026"))).status, 200);
+  const again = await createPartnerCode(fake.client, user(ANA), {}, NOW, gen("OTRA2026"));
   assertEquals(again.status, 409);
   const body = await again.json();
   assertEquals(body.code, "has_active_code");
@@ -233,46 +255,36 @@ Deno.test("create: a second create while a code is live answers has_active_code 
 Deno.test("create: two creates at the same instant leave one code (the database is the last word)", async () => {
   const { codes, fake } = db({ partners: [partner(P_ANA, ANA)] });
   const [a, b] = await Promise.all([
-    createPartnerCode(fake.client, user(ANA), { code: "MESA2026" }, NOW),
-    createPartnerCode(fake.client, user(ANA), { code: "OTRA2026" }, NOW),
+    createPartnerCode(fake.client, user(ANA), {}, NOW, gen("MESA2026")),
+    createPartnerCode(fake.client, user(ANA), {}, NOW, gen("OTRA2026")),
   ]);
   assertEquals([a.status, b.status].sort(), [200, 409]);
-  const refused = await (a.status === 409 ? a : b).json();
-  assertEquals(refused.code, "has_active_code");
+  assertEquals((await (a.status === 409 ? a : b).json()).code, "has_active_code");
   assertEquals(codes.length, 1);
 
-  // Two partners racing for one word: one gets it, the other reads taken.
+  // Two partners drawing the same code at once: the loser draws again.
   const two = db({ partners: [partner(P_ANA, ANA), partner(P_BEN, BEN)] });
   const [x, y] = await Promise.all([
-    createPartnerCode(two.fake.client, user(ANA), { code: "MESA2026" }, NOW),
-    createPartnerCode(two.fake.client, user(BEN), { code: "mesa2026" }, NOW),
+    createPartnerCode(two.fake.client, user(ANA), {}, NOW, gen("MESA2026")),
+    createPartnerCode(two.fake.client, user(BEN), {}, NOW, gen("MESA2026", "OTRA2026")),
   ]);
-  assertEquals([x.status, y.status].sort(), [200, 409]);
-  assertEquals((await (x.status === 409 ? x : y).json()).code, "taken");
-  assertEquals(two.codes.length, 1);
+  assertEquals([x.status, y.status], [200, 200]);
+  assertEquals(two.codes.map((c) => c.code).sort(), ["MESA2026", "OTRA2026"]);
 });
 
-Deno.test("create: a word another partner holds or ever held answers taken", async () => {
-  const held: Code = { code: "MESA2026", partner_id: P_BEN, created_at: "2025-01-01T00:00:00Z", expires_at: "2026-01-01T00:00:00Z", deactivated_at: null };
-  const { codes, fake } = db({ partners: [partner(P_ANA, ANA), partner(P_BEN, BEN)], codes: [held] });
-  const res = await createPartnerCode(fake.client, user(ANA), { code: "mesa2026" }, NOW);
-  assertEquals(res.status, 409);
-  assertEquals((await res.json()).code, "taken");
-  assertEquals(codes.length, 1);
-});
-
-Deno.test("create: an expired or deactivated code makes room for a new word", async () => {
+Deno.test("create: an expired or deactivated code makes room for a new one", async () => {
   const old: Code = { code: "VIEJO2025", partner_id: P_ANA, created_at: "2025-01-01T00:00:00Z", expires_at: "2026-01-01T00:00:00Z", deactivated_at: null };
   const { fake } = db({ partners: [partner(P_ANA, ANA)], codes: [old] });
-  assertEquals((await createPartnerCode(fake.client, user(ANA), { code: "NUEVO2026" }, NOW)).status, 200);
+  assertEquals((await createPartnerCode(fake.client, user(ANA), {}, NOW, gen("NVBC2345"))).status, 200);
 });
 
-Deno.test("create: only a partner, and not one who left", async () => {
+Deno.test("create: a guest with no Mesita profile yet answers no_profile; one who left answers partner_deactivated; neither writes a code", async () => {
   const none = db({ partners: [] });
-  const r1 = await createPartnerCode(none.fake.client, user(STRANGER), { code: "MESA2026" }, NOW);
-  assertEquals([r1.status, (await r1.json()).code], [403, "not_partner"]);
+  const r1 = await createPartnerCode(none.fake.client, user(STRANGER), {}, NOW, gen("MESA2026"));
+  assertEquals([r1.status, (await r1.json()).code], [409, "no_profile"]);
+  assertEquals([none.partners, none.codes], [[], []]);
   const gone = db({ partners: [partner(P_ANA, ANA, { deactivated_at: "2026-11-01T00:00:00Z" })] });
-  const r2 = await createPartnerCode(gone.fake.client, user(ANA), { code: "MESA2026" }, NOW);
+  const r2 = await createPartnerCode(gone.fake.client, user(ANA), {}, NOW, gen("MESA2026"));
   assertEquals([r2.status, (await r2.json()).code], [409, "partner_deactivated"]);
   assertEquals(gone.codes, []);
 });
@@ -295,7 +307,7 @@ Deno.test("get: the live code with its expiry, else the last one with why it end
 
   const { fake } = db({ partners: [partner(P_ANA, ANA)], codes: [expired, off] });
   const deps = { admin: fake.client, stripe: null, livemode: false };
-  assertEquals((await createPartnerCode(fake.client, user(ANA), { code: "MESA2026" }, NOW)).status, 200);
+  assertEquals((await createPartnerCode(fake.client, user(ANA), {}, NOW, gen("MESA2026"))).status, 200);
   const body = await (await answerPartnerGet(deps, user(ANA), NOW)).json();
   assertEquals(body.partner_code.code, "MESA2026");
   assertEquals(body.partner_code.status, "active");
@@ -405,7 +417,7 @@ Deno.test("flag off: every function answers 404 not_available, reads nothing and
   const deps = { admin: fake.client, stripe, livemode: false };
   for (
     const res of [
-      await createPartnerCode(fake.client, user(ANA), { code: "MESA2026" }, NOW),
+      await createPartnerCode(fake.client, user(ANA), {}, NOW, gen("MESA2026")),
       await answerPartnerGet(deps, user(ANA), NOW),
       await listPartnerPurchases(deps, user(ANA)),
       await listPartnerPayouts(deps, user(ANA)),
@@ -454,7 +466,7 @@ Deno.test("MESITA-5934: a code in its grace that renews reads active with the ro
     ended_at: null,
   });
 
-  const res = await createPartnerCode(fake.client, user(ANA), { code: "NUEVO2026" }, NOW);
+  const res = await createPartnerCode(fake.client, user(ANA), {}, NOW, gen("NUEVO2026"));
   assertEquals(res.status, 409);
   const body = await res.json();
   assertEquals(body.code, "has_active_code");
@@ -467,6 +479,6 @@ Deno.test("MESITA-5934: a code in its grace that does not renew reads expired an
   const { codes, fake } = db({ partners: [partner(P_ANA, ANA)], codes: [ending] });
   const get = await (await answerPartnerGet({ admin: fake.client, stripe: null, livemode: false }, user(ANA), NOW)).json();
   assertEquals([get.partner_code.status, get.partner_code.ended_at], ["expired", "2026-12-05T01:00:00Z"]);
-  assertEquals((await createPartnerCode(fake.client, user(ANA), { code: "NUEVO2026" }, NOW)).status, 200);
+  assertEquals((await createPartnerCode(fake.client, user(ANA), {}, NOW, gen("NUEVO2026"))).status, 200);
   assertEquals(codes.length, 2);
 });
