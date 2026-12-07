@@ -1,9 +1,9 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import { PushLink } from "@/components/consumer/nav/PushLink";
 import { Skeleton } from "@/components/shared/Skeleton";
-import { AddChip, SavedCardChip } from "@/components/consumer/wallet/WalletLists";
+import { SavedCardChip } from "@/components/consumer/wallet/WalletLists";
 import { brandLabel } from "@/lib/api/cards";
 import type { Wallet } from "@/lib/api/wallet";
 import { defaultMethod, useBrowserWallets } from "@/lib/pay-wallet";
@@ -11,7 +11,7 @@ import { href } from "@/lib/routes/href";
 import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { cn } from "@/lib/utils";
 import { ApplePayChip, GooglePayChip } from "./wallet-chips";
-import { PAY_ROW, PAY_ROW_TEXT, SECTION_CARD, SECTION_TITLE } from "./pay-sections";
+import { PAY_ROW, PAY_ROW_TEXT, PAY_THUMB, SECTION_CARD, SECTION_TITLE } from "./pay-sections";
 
 // PAYMENT METHOD ON PAY (Pato, 2026-12-06, MESITA-6212: "Add payment method
 // here"): one card, one row, the method that buys credits now (the same
@@ -32,7 +32,7 @@ export function PayMethodCard({ wallet, failed }: { wallet: Wallet | null; faile
         ? { chip: <ApplePayChip />, title: "Apple Pay" }
         : way?.kind === "google_pay"
           ? { chip: <GooglePayChip />, title: "Google Pay" }
-          : { chip: <AddChip />, title: "Add a payment method" };
+          : { chip: <AddMethodChip />, title: "Add a payment method" };
   return (
     <section className={cn(SECTION_CARD, "shrink-0")} aria-labelledby="pay-method" data-pay-method>
       <h2 id="pay-method" className={SECTION_TITLE}>
@@ -77,3 +77,14 @@ export function PayMethodCardLoading() {
 
 /** The row's own box: Add Loyalty Card's border and corners (MESITA-6263). */
 const METHOD_BOX = "bg-card border-border rounded-xl border";
+
+/** THE GREY + CHIP (Pato, 2026-12-06, MESITA-6266: "add same gray background
+ *  to Payment Method as the one it uses for Loyalty Cards"): Add Loyalty
+ *  Card's filled chip (WalletSection), not the dashed outline (AddChip). */
+function AddMethodChip() {
+  return (
+    <span className={cn(PAY_THUMB, "bg-muted text-foreground")} aria-hidden>
+      <Plus className="h-4 w-4" strokeWidth={2.25} />
+    </span>
+  );
+}
