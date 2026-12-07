@@ -1,4 +1,4 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { RESOLVER_INSTRUCTIONS } from "./enrich-channel-discovery.ts";
 import { buildScoutInput, SCOUT_INSTRUCTIONS } from "./enrich-serp.ts";
@@ -80,6 +80,7 @@ Deno.test("the Scout's message is the console's builder over the saved place", (
     address: "Durango 200, Roma Nte., CDMX",
     category: "seafood_restaurant",
     category_label: "Seafood Restaurant",
+    website_url: "https://contramar.com.mx",
   };
   assertEquals(
     scoutInputFor(saved),
@@ -87,8 +88,10 @@ Deno.test("the Scout's message is the console's builder over the saved place", (
       name: "Contramar",
       locationLine: "Durango 200, Roma Nte., CDMX",
       category: "Seafood Restaurant",
+      website: "https://contramar.com.mx",
     }),
   );
+  assert(scoutInputFor(saved)!.includes("Website on file: https://contramar.com.mx"));
 });
 
 Deno.test("the Scout's message falls back to the Google name and drops an undefined category", () => {

@@ -1,28 +1,34 @@
-// Step 2, the Scout: one Perplexity Agent call for a short web-grounded read
-// of the place, run before Links. Soft context only: the Resolver reads it to
-// tell which candidate is really this place, and the write's Presentation
-// reads it in the SERP slot. It never reaches the place row.
+// Step 2, the Scout: one Perplexity Agent call that reads the web about the
+// place, run before Links. It writes two notes (MESITA-6271): `identity` tells
+// the Resolver which business this is, and `summary` is what the write's
+// Presentation reads in the SERP slot. Soft context only: neither reaches the
+// place row, and neither is the source of a URL.
 //
 // The instructions and the per-place message ride on the job, built by the
 // Edge Function from the same constant and builder admin Enrichment renders
 // (supabase/.../_shared/enrich/enrich-serp.ts), so the console shows what Perplexity
-// receives. The schema below is that file's SERP_SCHEMA.
+// receives.
 
 import { callAgent } from "./perplexity.ts";
 import { completed, failed, type StepReport } from "./steps.ts";
 
 const SERP_SCHEMA = {
   type: "object",
-  properties: { summary: { type: ["string", "null"] } },
+  properties: {
+    identity: { type: ["string", "null"] },
+    summary: { type: ["string", "null"] },
+  },
 };
 
-/** The prompt asks for at most 120 words; the agent can drift. */
-export const SCOUT_WORD_CAP = 130;
+/** The prompt asks for at most 100 words of summary; the agent can drift. */
+export const SCOUT_WORD_CAP = 110;
+/** The prompt asks for at most 60 words of identity. */
+export const IDENTITY_WORD_CAP = 70;
 
-export function capSummary(raw: unknown): string | null {
+export function capSummary(raw: unknown, cap: number = SCOUT_WORD_CAP): string | null {
   const text = typeof raw === "string" ? raw.trim() : "";
   if (!text || text.toLowerCase() === "null") return null;
-  return text.split(/\s+/).slice(0, SCOUT_WORD_CAP).join(" ");
+  return text.split(/\s+/).slice(0, cap).join(" ");
 }
 
 export async function scoutPlace(opts: {
@@ -31,11 +37,11 @@ export async function scoutPlace(opts: {
   preset?: string;
   perplexityKey?: string;
   fetchImpl?: typeof fetch;
-}): Promise<{ summary: string | null; report: StepReport }> {
+}): Promise<{ identity: string | null; summary: string | null; report: StepReport }> {
   const key = opts.perplexityKey?.trim() ?? "";
   const instructions = opts.instructions?.trim() ?? "";
-  if (!key) return { summary: null, report: failed("Render is missing PERPLEXITY_KEY, so the Scout did not run.") };
-  if (!instructions) return { summary: null, report: failed("The job carried no Scout instructions.") };
+  if (!key) return { identity: null, summary: null, report: failed("Render is missing PERPLEXITY_KEY, so the Scout did not run.") };
+  if (!instructions) return { identity: null, summary: null, report: failed("The job carried no Scout instructions.") };
   const res = await callAgent({
     apiKey: key,
     input: opts.input,
@@ -46,9 +52,12 @@ export async function scoutPlace(opts: {
     tag: "scout",
     fetchImpl: opts.fetchImpl,
   });
-  if (!res) return { summary: null, report: failed("The Scout did not answer.") };
+  if (!res) return { identity: null, summary: null, report: failed("The Scout did not answer.") };
+  const identity = capSummary(res.answer.identity, IDENTITY_WORD_CAP);
   const summary = capSummary(res.answer.summary);
-  if (!summary) return { summary: null, report: completed("The Scout found nothing reliable on the web.") };
-  const words = summary.split(/\s+/).length;
-  return { summary, report: completed(`The Scout wrote ${words} words of web context.`) };
+  if (!identity && !summary) {
+    return { identity: null, summary: null, report: completed("The Scout found nothing reliable on the web.") };
+  }
+  const words = [identity, summary].filter(Boolean).join(" ").split(/\s+/).length;
+  return { identity, summary, report: completed(`The Scout wrote ${words} words of web context.`) };
 }

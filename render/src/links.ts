@@ -8,8 +8,8 @@
 // title, description and origin, and anything outside that pool is dropped. Nothing
 // is saved unless it picked it. A count of 0 does not search that source. Google's
 // own link is context, never a candidate: a pick can replace it and a null leaves it.
-// The Scout's read, when the job carried a Scout message, is the Resolver's
-// background on the place: never the source of a URL.
+// The Scout's identity note, when the job carried a Scout message, tells the
+// Resolver which business this is: never the source of a URL.
 
 import { charge, firecrawlCredits, FIRECRAWL_USD_PER_CREDIT } from "./cost.ts";
 import { channelFromUrl, type GoogleChannel } from "./channels.ts";
@@ -163,7 +163,7 @@ type DiscoverOptions = {
   counts?: LinkCounts;
   preset?: string;
   instructions?: string;
-  /** The Scout's read of the place, when the Scout ran. */
+  /** The Scout's identity note on the place, when the Scout ran. */
   context?: string | null;
   firecrawlKey?: string;
   perplexityKey?: string;
@@ -523,7 +523,7 @@ export function hitsFromFirecrawl(payload: unknown): Hit[] {
 export function resolverBackground(context: string): string {
   const text = context.trim();
   return text
-    ? `Background on the place (soft web context — never the source of a URL):\n${text.slice(0, 600)}\n\n`
+    ? `Identity note on the place (a guide to the candidates — never the source of a URL):\n${text.slice(0, 600)}\n\n`
     : "";
 }
 

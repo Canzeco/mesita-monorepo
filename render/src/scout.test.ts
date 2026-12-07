@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { capSummary, scoutPlace, SCOUT_WORD_CAP } from "./scout.ts";
+import { capSummary, IDENTITY_WORD_CAP, scoutPlace, SCOUT_WORD_CAP } from "./scout.ts";
 
 function agentReply(answer: unknown): Response {
   return Response.json({
@@ -12,7 +12,10 @@ test("the Scout sends the job's message and instructions, and reports the words 
   let sent: { input?: string; instructions?: string; preset?: string; max_steps?: number } = {};
   const fetchImpl: typeof fetch = async (_input, init) => {
     sent = JSON.parse(String(init?.body ?? "{}"));
-    return agentReply({ summary: "A seafood lunch spot with a long line and a famous tuna tostada." });
+    return agentReply({
+      identity: "An independent seafood restaurant in Roma Norte.",
+      summary: "A seafood lunch spot with a long line and a famous tuna tostada.",
+    });
   };
   const out = await scoutPlace({
     input: 'Research the place "Contramar".',
@@ -26,18 +29,33 @@ test("the Scout sends the job's message and instructions, and reports the words 
   assert.equal(sent.preset, "pro-search");
   assert.equal(sent.max_steps, 6);
   assert.equal(out.summary, "A seafood lunch spot with a long line and a famous tuna tostada.");
+  assert.equal(out.identity, "An independent seafood restaurant in Roma Norte.");
   assert.equal(out.report.state, "completed");
-  assert.match(out.report.detail, /13 words/);
+  assert.match(out.report.detail, /20 words/);
 });
 
-test("a null summary is a result; no answer is a failure", async () => {
+test("an older prompt's summary alone still counts as a read", async () => {
+  const out = await scoutPlace({
+    input: "x",
+    instructions: "y",
+    perplexityKey: "px",
+    fetchImpl: async () => agentReply({ summary: "A taco stand." }),
+  });
+  assert.equal(out.identity, null);
+  assert.equal(out.summary, "A taco stand.");
+  assert.equal(out.report.state, "completed");
+});
+
+test("two null notes are a result; no answer is a failure", async () => {
   const nothing = await scoutPlace({
     input: "x",
     instructions: "y",
     perplexityKey: "px",
-    fetchImpl: async () => agentReply({ summary: null }),
+    fetchImpl: async () => agentReply({ identity: null, summary: null }),
   });
   assert.equal(nothing.summary, null);
+  assert.equal(nothing.identity, null);
+  assert.match(nothing.report.detail, /found nothing/);
   assert.equal(nothing.report.state, "completed");
 
   const down = await scoutPlace({
@@ -61,6 +79,7 @@ test("a missing key or missing instructions fail without a request", async () =>
 test("the summary is capped in words and a literal null is no summary", () => {
   const long = Array.from({ length: 200 }, (_, i) => `w${i}`).join(" ");
   assert.equal(capSummary(long)?.split(" ").length, SCOUT_WORD_CAP);
+  assert.equal(capSummary(long, IDENTITY_WORD_CAP)?.split(" ").length, IDENTITY_WORD_CAP);
   assert.equal(capSummary("null"), null);
   assert.equal(capSummary("  "), null);
   assert.equal(capSummary(42), null);

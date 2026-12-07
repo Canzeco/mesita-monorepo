@@ -73,5 +73,5 @@ test("Enrich runs the Scout before Links and hands its read to the Resolver", ()
   const src = readFileSync(new URL("./enrich.ts", import.meta.url), "utf8");
   const full = src.slice(src.indexOf("export async function buildEnrichment"), src.indexOf("function imageKnobs("));
   assert.ok(full.indexOf("scoutPlace(") < full.indexOf("discoverLinks("));
-  assert.match(full, /context: scout\?\.summary \?\? null/);
+  assert.match(full, /context: scout\?\.identity \?\? scout\?\.summary \?\? null/);
 });
