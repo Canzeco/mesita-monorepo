@@ -1,8 +1,8 @@
 "use client";
 
 // THE GUEST'S PARTNER STANDING, FOR ME (MESITA-5790). One read of
-// consumer-partner-get, kept by one key, shared by Me's Partners row and
-// the /me/partners page: whether the server's `genesis_partners` is on (a
+// consumer-partner-get, kept by one key, read by the /me/partners page
+// (Me's row shows either way since MESITA-6268): whether the server's `genesis_partners` is on (a
 // 404 `not_available` says off) and the guest's live code, if any. The
 // console on partners.mesita.ai keeps its own read.
 
@@ -25,9 +25,9 @@ type Answer = { on: false } | { on: true; standing: PartnerStanding };
 export type PartnerStandingView =
   /** Not read yet. */
   | { kind: "loading" }
-  /** The server's program is off: Me shows no Partners box. */
+  /** The server's program is off: the page explains only (MESITA-6268). */
   | { kind: "off" }
-  /** The read failed: Me shows no box; the page offers Try again. */
+  /** The read failed: the page offers Try again. */
   | { kind: "error"; reload: () => void }
   /** The program is on. `code` is the guest's live code, else null. */
   | { kind: "on"; code: string | null };
