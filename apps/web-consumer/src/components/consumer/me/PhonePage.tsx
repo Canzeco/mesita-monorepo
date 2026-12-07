@@ -57,8 +57,8 @@ export function PhonePage() {
 /** PhoneCard's one row while the profile loads: the real frame, data grey. */
 export function PhoneCardSkeleton() {
   return (
-    <div className="border-border bg-card flex h-14 items-center gap-3 rounded-2xl border px-4" aria-hidden>
-      <span className="text-muted-foreground w-28 shrink-0 text-sm">Phone</span>
+    <div className="border-border bg-card flex min-h-16 flex-col justify-center gap-1 rounded-2xl border px-4 py-3" aria-hidden>
+      <span className="text-muted-foreground text-sm">Phone</span>
       <Skeleton className="h-4 w-32 rounded" />
     </div>
   );

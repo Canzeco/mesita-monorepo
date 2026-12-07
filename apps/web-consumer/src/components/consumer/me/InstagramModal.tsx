@@ -406,13 +406,18 @@ function VerifyCard({ profile, handle, onEdit }: { profile: ConsumerProfile; han
           <IconChip tint="instagram">
             <Instagram className="h-[18px] w-[18px]" />
           </IconChip>
-          <span className="min-w-0 flex-1 truncate text-sm font-semibold">@{handle}</span>
-          <span
-            className="flex shrink-0 items-center gap-1.5 text-sm font-semibold"
-            data-instagram-status={verified ? "verified" : "not-verified"}
-          >
-            <InstagramStatusMark verified={verified} size="md" />
-            {verified ? "Verified" : "Not verified"}
+          {/* The status sits under the handle (Pato, 2026-12-06, MESITA-6267:
+              "optimize horizontal space"): the line holds only icon · handle
+              · Edit, so a long handle still fits a phone. */}
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="truncate text-base font-semibold">@{handle}</span>
+            <span
+              className="text-muted-foreground flex items-center gap-1.5 text-sm"
+              data-instagram-status={verified ? "verified" : "not-verified"}
+            >
+              <InstagramStatusMark verified={verified} size="sm" />
+              {verified ? "Verified" : "Not verified"}
+            </span>
           </span>
           <button
             type="button"

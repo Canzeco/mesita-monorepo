@@ -27,8 +27,11 @@ import { useT } from "@/i18n/useT";
 // when you auth with phone"): a number typed here is saved as is; it reads
 // Verified only when it is the number the guest signs in with.
 const CARD = "border-border bg-card divide-border overflow-hidden rounded-2xl border divide-y";
-const ROW = "flex h-14 w-full min-w-0 items-center gap-3 px-4 text-left";
-const LABEL = "text-muted-foreground w-28 shrink-0 text-sm";
+// STACKED (Pato, 2026-12-06, MESITA-6267: "make it vertical because too
+// little space when seen in mobile"): the label sits above the value, so the
+// number gets the card's whole width; the chevron stays at the right.
+const ROW = "flex min-h-16 w-full min-w-0 items-center gap-3 px-4 py-3 text-left";
+const LABEL = "text-muted-foreground text-sm";
 const MAIN_BUTTON = cn(ME_BUTTON_CLASS, "bg-foreground text-paper flex h-12 w-full items-center justify-center gap-2 rounded-full text-base disabled:opacity-60");
 const QUIET_BUTTON = cn(ME_BUTTON_CLASS, "bg-muted text-foreground hover:bg-muted/70 flex h-12 flex-1 items-center justify-center gap-2 rounded-full text-base transition disabled:opacity-60");
 
@@ -76,15 +79,17 @@ export function PhoneCard({ profile }: { profile: ConsumerProfile }) {
   return (
     <section className={CARD} data-profile-phone="">
       <button type="button" onClick={tap} className={ROW} aria-expanded={mode !== "view"}>
-        <span className={LABEL}>Phone</span>
-        {phone ? (
-          <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
-            <span className="truncate text-base font-semibold tabular-nums">{phone}</span>
-            {verified ? <PhonePill verified /> : null}
-          </span>
-        ) : (
-          <span className="text-muted-foreground flex-1 text-base">Add</span>
-        )}
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className={LABEL}>Phone</span>
+          {phone ? (
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="truncate text-base font-semibold tabular-nums">{phone}</span>
+              {verified ? <PhonePill verified /> : null}
+            </span>
+          ) : (
+            <span className="text-muted-foreground text-base">Add</span>
+          )}
+        </span>
         <ChevronRight
           aria-hidden
           className={cn("text-muted-foreground h-4 w-4 shrink-0 transition", mode !== "view" && "rotate-90")}
