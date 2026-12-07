@@ -1,6 +1,6 @@
 # elevenlabs — the reservation agents (ElevenLabs)
 
-> Read root [`CLAUDE.md`](../CLAUDE.md) first. Package law only. Notion Docs: Reservations.
+> Read root [`CLAUDE.md`](../CLAUDE.md) first. Package law only. Docs (`docs/`): Reservations.
 
 - **This folder is generated; never hand-edit it.** It mirrors exactly what Mesita pushes to ElevenLabs: `fleet.json` (the three agents, their tools, workflow steps and tests at a glance), `agents/a1.json`…`a3.json` (each agent whole: settings, prompt, first message, workflow, knowledge), `tools.json`, `tests.json`. The source is `supabase/supabase/functions/_shared/reservations/reservationist/`; `deno task sync-elevenlabs` rewrites this folder, and `supabase/supabase/functions/_shared/reservations/reservationist/mirror.test.ts` fails CI when it drifts.
 - **Change an agent:** edit the source, run `deno task sync-elevenlabs`, open the PR. The diff of this folder is the review.

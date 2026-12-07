@@ -17,9 +17,9 @@ The unit of work is the QUEUE, not the issue. A merge does not finish you.
 
 1. `deno task boot`. The top unblocked, footprint-disjoint issue. Resume a live claim with `deno task worktree add MESITA-<id>` and no `--adopt`.
 2. A new issue: `deno task worktree add MESITA-<id> <slug>`. `--adopt .` only for a cloud lobby already off `main`. In Progress, paste the claim line. That branch carries `MESITA-<id>`. One checkout, one claim.
-3. Docs first. Small commits. Push early, once CI should judge the commit. `bash scripts/preflight.sh pre-commit` when `core.hooksPath` skips `.git/hooks`.
+3. Docs in the same PR. Small commits. Push early, once CI should judge the commit. `bash scripts/preflight.sh pre-commit` when `core.hooksPath` skips `.git/hooks`.
 4. `deno task worktree pr` adopts the open PR and writes `Closes MESITA-<id>` and a `Docs:` line. `gh pr ready` if it is a draft. `gh pr merge --squash` when every required check is green or SKIPPED. A Vercel Ready comment is not that ruleset.
-5. Rewrite the Docs page. Close the issue. `deno task worktree remove` from a lobby. `deno task worktree leave` for a launch checkout.
+5. Close the issue. `deno task worktree remove` from a lobby. `deno task worktree leave` for a launch checkout.
 6. Back to 1, same breath. Announcing the loop is not running it.
 
 ## What the bypass does not buy

@@ -2,9 +2,11 @@ name: closes
 
 # Every PR carries the Linear join (Rules I-1, I-3): `Closes MESITA-<id>` in the body,
 # and the head branch carries the same id (Rules I-6). It also carries the Docs line
-# (Rules I-8): `Docs: notion:<32hex>[,…]` names the Docs page(s) the footprint touched,
-# `Docs: none — <why>` says no product knowledge changed, `Docs: handoff notion:<id>`
-# says a Work agent rewrites it. `deno task worktree pr` composes both lines; a harness
+# (Rules I-8): `Docs: docs/<path>[,…]` names the docs/ files the change rewrote,
+# `Docs: none — <why>` says no product knowledge changed. The Notion shapes
+# (`notion:<32hex>`, `handoff notion:<id>`) still pass, for the PRs that were open when
+# Docs moved into the repo (MESITA-6286); nothing composes them any more.
+# `deno task worktree pr` composes both lines; a harness
 # draft opens without them and gets them later, which is why `edited` is in the event
 # list. Unfiltered on purpose: a required check that a path filter skips blocks the PR
 # as "Expected" forever. The body is read through env, never interpolated into the script.
@@ -39,8 +41,8 @@ jobs:
             echo "::error::MORE THAN ONE CLOSES: the PR body closes $(printf '%s\n' "$CLOSES" | sed 's/^/MESITA-/' | tr '\n' ' ')— one code issue is one PR — keep the one Closes line this branch claims (Rules I-3)"
             exit 1
           fi
-          if ! printf '%s\n' "$BODY" | grep -Eq '^Docs: (notion:[0-9a-f]{32}(,notion:[0-9a-f]{32})*|none (—|-) .+|handoff notion:[0-9a-f]{32})[[:space:]]*$'; then
-            echo "::error::DOCS LINE MISSING: the PR body has no 'Docs:' line — I-8 is read before, rewrite after, and this line is where a PR says which page — 'Docs: notion:<id>[,…]' for the pages the footprint touched, 'Docs: none — <why>' when no product knowledge changed, 'Docs: handoff notion:<id>' when a Work agent rewrites it — run deno task worktree pr --docs …, or add the line by hand (Rules I-8)"
+          if ! printf '%s\n' "$BODY" | grep -Eq '^Docs: (docs/[A-Za-z0-9._/-]*(,docs/[A-Za-z0-9._/-]*)*|none (—|-) .+|notion:[0-9a-f]{32}(,notion:[0-9a-f]{32})*|handoff notion:[0-9a-f]{32})[[:space:]]*$'; then
+            echo "::error::DOCS LINE MISSING: the PR body has no 'Docs:' line — I-8 is read before, rewrite after, and this line is where a PR says which files — 'Docs: docs/<path>[,…]' for the docs/ files the change rewrote, 'Docs: none — <why>' when no product knowledge changed — run deno task worktree pr (it reads the line off the diff), or add the line by hand (Rules I-8)"
             exit 1
           fi
           ID=$CLOSES

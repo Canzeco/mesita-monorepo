@@ -4,32 +4,32 @@ Rules is the law. Two lifecycles, both in [lifecycle.md](lifecycle.md): SADLC (C
 
 ## 0. Boot
 
-**The repo is the library; `main` wins on any conflict.** **📜 Rules = the law** (how change is allowed): `rules/README.md`. **📚 [Docs](https://www.notion.so/Docs-3bfa9bf37a52801e891ec3407d717273) = the knowledge**, one flat page per domain, in Notion until MESITA-6286 moves it to `docs/`. **Code = this repo.** **Linear = the ledger**, not a source of truth. Boot cards (the root `CLAUDE.md`, every `AGENTS.md`, package `CLAUDE.md`, skills) carry §0 and package law, never knowledge.
+**The repo is the library; `main` wins on any conflict.** **📜 Rules = the law** (how change is allowed): `rules/README.md`. **📚 Docs = the knowledge** (how Mesita works): `docs/`, one folder per domain, one file per topic. **Code = this repo.** **Linear = the ledger**, not a source of truth. Boot cards (the root `CLAUDE.md`, every `AGENTS.md`, package `CLAUDE.md`, skills) carry §0 and package law, never knowledge.
 
-**Routing.** Code → SADLC, Docs → KADLC (Software / Knowledge Agentic Development Life Cycle), both in `rules/lifecycle.md`. Mixed completes every Integrate. Changing `rules/` is not a third lifecycle: an issue, then SADLC; Pato for constitution, §2 constraints and I-1…I-10; `decision:` for adapter rows. Read `rules/README.md`, `rules/lifecycle.md` and `rules/markdowns.md` only; the Map is §4. The Notion Rules pages are retired; never fetch them.
+**Routing.** Code → SADLC, Docs → KADLC (Software / Knowledge Agentic Development Life Cycle), both in `rules/lifecycle.md`. Mixed completes every Integrate. Changing `rules/` is not a third lifecycle: an issue, then SADLC; Pato for constitution, §2 constraints and I-1…I-10; `decision:` for adapter rows. Read `rules/README.md`, `rules/lifecycle.md` and `rules/markdowns.md` only; the Map is §4. The Notion Rules and Docs pages are retired; never fetch them.
 
-**The repo.** `Canzeco/mesita-monorepo` is the whole product: `apps/*` + `packages/place-profile` + `supabase/` + `render/` + `elevenlabs/` + `assets/` + `rules/`. Package law: that package's `CLAUDE.md`.
+**The repo.** `Canzeco/mesita-monorepo` is the whole product: `apps/*` + `packages/place-profile` + `supabase/` + `render/` + `elevenlabs/` + `assets/` + `rules/` + `docs/`. Package law: that package's `CLAUDE.md`.
 
 **The blackboard.** Agents never talk to each other. **Linear** (team Mesita, `MESITA-`) carries intent — issues + comments ONLY; Linear documents and Claude Artifacts are prohibited. **git/GitHub** carries the work — branches and squash PRs; `Closes MESITA-<id>` is the join.
 
-**The lock.** Claim = In Progress + one claim line (I-6). Workspace = a checkout a live claim names: one per issue that writes the repo, none for Docs-only. Issue header: Domain (Rules · Code · Docs · Mixed, also the label) · Footprint (paths, schema/EF, or `notion:<32hex>`) · Done (the named Integrates).
+**The lock.** Claim = In Progress + one claim line (I-6). Workspace = a checkout a live claim names: one per issue that writes the repo. Issue header: Domain (Rules · Code · Docs · Mixed, also the label) · Footprint (paths, schema/EF) · Done (the named Integrates).
 
-**The loop.** `deno task boot` → pick unblocked, footprint-disjoint → `deno task worktree add MESITA-<id> <slug>` (`--adopt .` for the checkout you launched in) → enter the path → In Progress + the printed claim line → Docs first, small commits, push early → `deno task worktree pr` then `gh pr ready` then `gh pr merge --squash` with `Closes MESITA-<id>` once the required checks pass → `deno task worktree remove` from a lobby (`leave` for a launch checkout) → rewrite Docs. Never push to `main`. Never write in the shared checkout (I-4).
+**The loop.** `deno task boot` → pick unblocked, footprint-disjoint → `deno task worktree add MESITA-<id> <slug>` (`--adopt .` for the checkout you launched in) → enter the path → In Progress + the printed claim line → read the Docs, rewrite them in the same PR, small commits, push early → `deno task worktree pr` then `gh pr ready` then `gh pr merge --squash` with `Closes MESITA-<id>` once the required checks pass → `deno task worktree remove` from a lobby (`leave` for a launch checkout). Never push to `main`. Never write in the shared checkout (I-4).
 
 **The invariants**
 
 - I-1 Every repo, Notion, or cloud (schema/EF) write has an issue, in a project. Pure Q&A needs none.
 - I-2 `main` only by squash PR; every PR passes every check the ruleset requires on that PR.
-- I-3 One code issue = one workspace (claimed checkout) = one PR.
+- I-3 One issue that writes the repo = one workspace (claimed checkout) = one PR.
 - I-4 The shared checkout holds no work of its own; `repair-lobby` fixes it, `scripts/preflight.sh` refuses the write.
 - I-5 Backend is a singleton: cloud == repo, same session.
 - I-6 Claims are the only lock; stale after 24h idle, then `takeover:`.
 - I-7 Reversible → `decision:`, ship; `needs-human` = secret, irreversible money, or constitution waiting on Pato.
-- I-8 Read the domain's Docs page before writing code; rewrite it after what shipped.
+- I-8 Read the domain's Docs before writing code; rewrite them in the same PR.
 - I-9 Finish clean at landing; verify by observed state.
 - I-10 Landed = a merged PR for the tip; only landed, clean, inactive workspaces are swept.
 
-**ALWAYS:** reply in English · clients call Edge Functions, never the DB · the EF name is the ACL · no local web dev servers (Vercel after merge) · admin-console configs bind · generated files are never hand-edited (`AGENTS.md` ← its `CLAUDE.md`, and the root `CLAUDE.md` ← this section, via `deno task sync-rules`; brand outputs ← `assets/brand/brand.json` via `deno task sync-brand`) · markdown in the repo is allowlisted by name (`rules/markdowns.md`).
+**ALWAYS:** reply in English · clients call Edge Functions, never the DB · the EF name is the ACL · no local web dev servers (Vercel after merge) · admin-console configs bind · generated files are never hand-edited (`AGENTS.md` ← its `CLAUDE.md`, and the root `CLAUDE.md` ← this section, via `deno task sync-rules`; brand outputs ← `assets/brand/brand.json` via `deno task sync-brand`) · markdown in the repo is allowlisted (`rules/markdowns.md`).
 
 **NEVER ask.** Reversible → decide, log `decision:`, ship (I-7).
 
@@ -43,11 +43,11 @@ Rules is the law. Two lifecycles, both in [lifecycle.md](lifecycle.md): SADLC (C
 
 `Intent → Record → Isolate → Change → Review → Integrate → Close`
 
-Integrate: SADLC = merge + deploy + verify + Docs rewrite. KADLC = publish the Docs page. Mixed is not Done until every named Integrate is done. Every file in `rules/` has a word ceiling, a row in `scripts/sync-rules.ts`.
+Integrate: SADLC = merge + deploy + verify, the Docs rewrite in the same PR. KADLC = the Docs PR merged. Mixed is not Done until every named Integrate is done. Every file in `rules/` has a word ceiling, a row in `scripts/sync-rules.ts`.
 
 Issue · Claim · Workspace (repo writes only) · Footprint · Session · Executor (Work or Code) · Environment (Local = a lobby plus claimed worktrees on a host; Cloud = a fresh clone per session that is the workspace) · Adapter (one SADLC row: an interface in one Environment; the claim's `platform=` names it). Lobby = unclaimed checkout. Comments: `decision:` · `handoff:` · `takeover:`.
 
-Work agents (chat interfaces, no checkout): docs, planning, review, the issues Code agents pick; a Rules change they want is an issue a Code agent ships. Code agents (a checkout, a claim): repo, rules, tests, PRs; the one who ships runs Mirror. Local and Cloud share the lifecycle. §4 is the one diagram of this system.
+Work agents (chat interfaces, no checkout): planning, review, the issues Code agents pick; they read `rules/` and `docs/` on GitHub and write neither, so a Rules or Docs change they want is an issue a Code agent ships. Code agents (a checkout, a claim): repo, rules, docs, tests, PRs. Local and Cloud share the lifecycle. §4 is the one diagram of this system.
 
 ## 2. Constraints (Pato-approved to change)
 
@@ -58,16 +58,16 @@ Work agents (chat interfaces, no checkout): docs, planning, review, the issues C
 - One staff step, none after it: on the waiter's charge page, before or at the payment, staff type the bill and the tip and tap Received for a bill paid outside. Credit is born only from a bill the place confirmed (Stripe or that Received tap); the credit ledger knows neither confirmer (Pato, 2026-11-09, MESITA-3541).
 - Four consumer tabs: Home · Search · Pay (Soon) · Me; Pay is one Soon page. Admin manages place profiles in Single Place. Details: Docs › Apps.
 - Admin Preview and the consumer place screen are one UI. Both render `packages/place-profile`. Do not copy that screen into either app. A change there ships to both.
-- Admin configs bind; unenforced = bug. One monorepo. Law → `rules/`. Knowledge → Docs.
+- Admin configs bind; unenforced = bug. One monorepo. Law → `rules/`. Knowledge → `docs/`. Main (business and vision) stays in Notion.
 - **Analytics are computed, never stored.** The database keeps only raw events, one row per thing that happened. Every number a page shows (counts, totals, guests, returning, by day) is synthesized from all the raw events by that page's Edge Function on every load and sent to the frontend; each reload runs the whole thing again. No counters, rollup tables, materialized views or cached aggregates; the frontend never counts. Pato, 2026-11-22, MESITA-4675: "just save the raw events and synthesize them dynamically on the edge function when loading page."
 
 ## 3. Transition
 
-`rules/` on `main` is the law (Pato, 2026-12-07, MESITA-6285); the Notion Rules pages are retired and never fetched. Docs is required (I-8). A new invariant lands here by PR, with its gate in the same PR if it needs one. The kernel is I-1…I-10 plus the loop in §0. Practice diverging from a Rules file is a doctor finding, never a rewrite trigger.
+`rules/` on `main` is the law and `docs/` the knowledge (Pato, 2026-12-07, MESITA-6285, MESITA-6286); the Notion Rules and Docs pages are retired and never fetched. Docs is required (I-8). A new invariant lands here by PR, with its gate in the same PR if it needs one. The kernel is I-1…I-10 plus the loop in §0. Practice diverging from a Rules file is a doctor finding, never a rewrite trigger.
 
 ## 4. Map
 
-The one diagram of the Mesita Rules OS. Rules is law; SADLC ships the monorepo; KADLC rewrites Docs; everything else is a tool or a ledger.
+The one diagram of the Mesita Rules OS. Rules is law; SADLC ships the monorepo; KADLC keeps Docs; everything else is a tool or a ledger.
 
 ```mermaid
 flowchart TB
@@ -79,8 +79,8 @@ flowchart TB
     R --> S
     R --> K
   end
-  subgraph KNOW["📚 Docs — how Mesita works"]
-    D["flat domain pages"]
+  subgraph KNOW["📚 docs/ — how Mesita works"]
+    D["domain folders, topic files"]
   end
   subgraph LEDGER["Linear — the ledger"]
     I["issue → claim line → decision: · handoff: · takeover: → Done via Closes"]
@@ -118,8 +118,8 @@ flowchart TB
   PR -->|squash| M
   M -->|auto-deploy| X
   C -->|I-5 same session| X
-  C -->|Mirror after ship| D
-  W -->|KADLC| D
+  C -->|I-8 rewrite in the PR| D
+  D -->|read on GitHub| W
   C -->|claim · decision: · PR| I
   WT -.-> WS
   PA -.->|ruleset · merged PRs · cloud EFs| M

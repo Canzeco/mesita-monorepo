@@ -184,13 +184,61 @@ export const RULES_BUDGETS: Record<string, number> = {
   "rules/markdowns.md": 886,
 };
 
+// ── Docs: the knowledge, in docs/ (MESITA-6286) ─────────────────────────────
+// Docs moved out of Notion into docs/. The shape is the law (rules/lifecycle.md,
+// KADLC): folder = domain, file = topic, nothing deeper. Pato owns the list of
+// domains, so a new folder is a visible row here. Every domain has a README.md,
+// its index. Files stay small on purpose: dozens of PRs merge a day and each
+// rewrites the Docs it touched, so two PRs must rarely meet in one file. Over
+// the ceiling the cure is a split by topic, never a raised number.
+export const DOCS_DOMAINS = [
+  "apps",
+  "atlas",
+  "create-enrich-edit",
+  "discovery",
+  "identity",
+  "social",
+  "reservations",
+  "credits",
+  "partners",
+  "tickets",
+  "events",
+  "vocabulary",
+  "design",
+  "functions",
+];
+export const DOC_FILE_WORD_BUDGET = 2000;
+const DOC_FILE_RE = /^docs\/([a-z0-9-]+)\/([a-z0-9][a-z0-9-]*|README)\.md$/;
+
+/** `docs/README.md`, or `docs/<domain>/<topic>.md` for a listed domain: lower-case kebab names, one level deep. */
+export function isDocsFile(path: string): boolean {
+  if (path === "docs/README.md") return true;
+  const m = path.match(DOC_FILE_RE);
+  return m !== null && DOCS_DOMAINS.includes(m[1]);
+}
+
+/** What the tracked docs/ files owe beyond their names: every listed domain has its README.md index. */
+export function docsShapeProblems(tracked: string[]): string[] {
+  const have = new Set(tracked);
+  const problems: string[] = [];
+  if (!have.has("docs/README.md")) problems.push("docs/README.md: missing; it is the index of the domains");
+  for (const d of DOCS_DOMAINS) {
+    if (!have.has(`docs/${d}/README.md`)) problems.push(`docs/${d}/README.md: missing; every domain folder has its index`);
+  }
+  return problems;
+}
+
+export function overDocBudgetMessage(path: string, words: number): string {
+  return `${path}: ${words}/${DOC_FILE_WORD_BUDGET} words; split it by topic into smaller files in the same folder (rules/lifecycle.md, KADLC)`;
+}
+
 // ── Markdown allowlist (Rules §0) ───────────────────────────────────────────
-// Markdown in the repo is allowlisted by name (rules/markdowns.md): knowledge
-// lives in Docs, task/commit context lives in Linear, code explanation lives in
-// code comments. The ONLY tracked files allowed are the instruction pairs, the
-// law in rules/ (RULES_BUDGETS), the two cards beside it
-// (rules/chat-instructions.md, MESITA-1762; rules/redeye.md, MESITA-1989), and
-// agent tooling config. Anything else fails CI.
+// Markdown in the repo is allowlisted (rules/markdowns.md): knowledge lives in
+// docs/ (isDocsFile above), task/commit context lives in Linear, code
+// explanation lives in code comments. The ONLY tracked files allowed are the
+// instruction pairs, the law in rules/ (RULES_BUDGETS), the two cards beside it
+// (rules/chat-instructions.md, MESITA-1762; rules/redeye.md, MESITA-1989), the
+// Docs tree, and agent tooling config. Anything else fails CI.
 //
 // `.mdc` is scanned because Cursor reads `.cursor/rules/*.mdc` as rules (SADLC
 // adapters, the Cursor rows) — an unscanned dialect is a rule channel outside the allowlist, which is
@@ -310,7 +358,7 @@ export function buildAllowedFiles(targets: Target[], root: string): Set<string> 
 
 export function findStrayMarkdown(tracked: string[], allowed: Set<string>): string[] {
   return tracked.filter((f) =>
-    !allowed.has(f) && !MD_ALLOW_DIRS.some((d) => f.startsWith(d))
+    !allowed.has(f) && !isDocsFile(f) && !MD_ALLOW_DIRS.some((d) => f.startsWith(d))
   );
 }
 
@@ -616,11 +664,24 @@ async function main(): Promise<void> {
         }
       }
 
+      for (const problem of docsShapeProblems(tracked)) {
+        console.error(problem);
+        failed++;
+      }
+      for (const path of tracked.filter(isDocsFile)) {
+        const words = countWords(await Deno.readTextFile(join(repoRoot, path)));
+        if (words > DOC_FILE_WORD_BUDGET) {
+          console.error(overDocBudgetMessage(path, words));
+          failed++;
+        }
+      }
+
       const strays = findStrayMarkdown(tracked, buildAllowedFiles(TARGETS, repoRoot));
       for (const f of strays) {
         console.error(
-          `STRAY MARKDOWN: ${f} — markdown in the repo is allowlisted by name (rules/markdowns.md). ` +
-            `Knowledge → Docs; task context → Linear; code notes → code comments; ` +
+          `STRAY MARKDOWN: ${f} — markdown in the repo is allowlisted (rules/markdowns.md). ` +
+            `Knowledge → docs/<domain>/<topic>.md, a listed domain, lower-case kebab name, one level deep; ` +
+            `task context → Linear; code notes → code comments; ` +
             `package rules → that package's CLAUDE.md; law → rules/ (Rules §0).`,
         );
       }

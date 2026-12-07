@@ -6,7 +6,7 @@
 //   deno task worktree preflight [path]              may this checkout receive writes? the verdict scripts/preflight.sh gives every hook
 //   deno task worktree pr [--docs <value>] [--mobile <value>]  adopt or open the PR for this workspace; the body carries
 //                                                    Closes MESITA-<id>, a Docs: line, and, only when given, a Mobile: line
-//                                                    (--docs notion:<id>[,…] | none:<why> | handoff:notion:<id>; default: the notion ids in the claim's footprint)
+//                                                    (--docs docs/<path>[,…] | none:<why>; default: the docs/ files this branch changed)
 //                                                    (--mobile none:<why>; omit it when this PR carries its own mobile twin under apps/mobile-consumer)
 //   deno task worktree remove MESITA-<id>            from a lobby: drop its build output, unlock, remove, back the branch up under refs/swept/, delete it
 //   deno task worktree leave MESITA-<id>             a launch worktree after its issue landed: unlock, clear the claim, drop its build output, keep the checkout and branch
@@ -861,28 +861,36 @@ export function withCloses(body: string, id: string): string {
   return new RegExp(`Closes ${id}\\b`).test(body) ? body : `Closes ${id}\n\n${body}`.trim();
 }
 
-const NOTION_ID_RE = /^notion:[0-9a-f]{32}$/;
+/** A path under docs/: a file (`docs/credits/pay.md`), a domain folder (`docs/credits/`) or the tree (`docs/`). */
+const DOCS_PATH_RE = /^docs\/[A-Za-z0-9._/-]*$/;
+/** Past this many changed files the line names their domain folders instead, so it stays one readable line. */
+export const DOCS_LINE_MAX_FILES = 6;
+
+/** The Docs line's paths for the docs/ files a branch changed: the files, or their domain folders when there are many. */
+export function docsPathsFrom(changed: string[]): string[] {
+  const files = [...new Set(changed.map((s) => s.trim()).filter((s) => s.startsWith("docs/")))].sort();
+  if (files.length <= DOCS_LINE_MAX_FILES) return files;
+  return [...new Set(files.map((f) => f.split("/").length > 2 ? `docs/${f.split("/")[1]}/` : f))].sort();
+}
 
 /**
- * I-8 made observable: the PR body names the Docs page(s) the footprint touched, says `none — <why>`
- * when no product knowledge changed, or `handoff notion:<id>` when a Work agent must rewrite it.
- * closes.yml requires the line. Default: every `notion:<32hex>` in the claim's footprint; without
- * one, the author has to say so with --docs, so a PR never carries an unthinking `none`.
+ * I-8 made observable: the PR body names the docs/ files the change rewrote, or says `none — <why>`
+ * when no product knowledge changed. closes.yml requires the line. Default: the docs/ files this
+ * branch changed against origin/main, so the line is read off the diff; when it changed none, the
+ * author has to say so with --docs, so a PR never carries an unthinking `none` (MESITA-6286).
  */
-export function docsLineFrom(footprint: string, docs?: string): string {
+export function docsLineFrom(changedDocs: string[], docs?: string): string {
   if (docs !== undefined) {
     const d = docs.trim();
-    const ids = d.split(",").map((s) => s.trim()).filter(Boolean);
-    if (ids.length && ids.every((s) => NOTION_ID_RE.test(s))) return `Docs: ${ids.join(",")}`;
+    const paths = d.split(",").map((s) => s.trim()).filter(Boolean);
+    if (paths.length && paths.every((s) => DOCS_PATH_RE.test(s))) return `Docs: ${paths.join(",")}`;
     const none = d.match(/^none\s*[:—-]\s*(.+)$/);
     if (none) return `Docs: none — ${none[1].trim()}`;
-    const handoff = d.match(/^handoff\s*[:\s]\s*(notion:[0-9a-f]{32})$/);
-    if (handoff) return `Docs: handoff ${handoff[1]}`;
-    throw new WtError("INVALID DOCS", d, "the Docs line is notion:<32hex>[,…], none:<why>, or handoff:notion:<32hex>", "pass --docs with one of those shapes", "I-8");
+    throw new WtError("INVALID DOCS", d, "the Docs line is docs/<path>[,…] or none:<why>", "pass --docs with one of those shapes", "I-8");
   }
-  const ids = footprint.split(",").map((s) => s.trim()).filter((s) => NOTION_ID_RE.test(s));
-  if (ids.length) return `Docs: ${ids.join(",")}`;
-  throw new WtError("NO DOCS LINE", footprint || "none", "the claim's footprint names no Docs page, and I-8 asks which page was read and will be rewritten", "rerun with --docs notion:<id>[,…] (the pages touched), --docs none:<why> (no product knowledge changed), or --docs handoff:notion:<id> (a Work agent rewrites it)", "I-8");
+  const paths = docsPathsFrom(changedDocs);
+  if (paths.length) return `Docs: ${paths.join(",")}`;
+  throw new WtError("NO DOCS LINE", "no file under docs/ changed", "I-8 asks which Docs were read and rewritten, and this branch rewrote none", "rewrite the docs/ files the change touched and rerun, or rerun with --docs none:<why> (no product knowledge changed)", "I-8");
 }
 
 /**
@@ -917,7 +925,8 @@ export async function pr(env: Env, opts: { docs?: string; mobile?: string } = {}
   const branch = (await gitOk(env, cwd, "rev-parse", "--abbrev-ref", "HEAD")).trim();
   const issue = await worktreeConfig(env, cwd, "mesita.issue") ?? issueFromBranch(branch);
   if (!issue) throw new WtError("NO ISSUE", showPath(main, cwd) || ".", "this checkout is not a workspace", "deno task worktree add MESITA-<id>, or --adopt this path", "I-3");
-  const docsLine = docsLineFrom(await worktreeConfig(env, cwd, "mesita.footprint") ?? "none", opts.docs);
+  const changedDocs = await env.runner("git", ["diff", "--name-only", "origin/main...HEAD", "--", "docs/"], { cwd });
+  const docsLine = docsLineFrom(changedDocs.code === 0 ? changedDocs.stdout.split("\n") : [], opts.docs);
   const mobileLine = mobileLineFrom(opts.mobile);
   const listed = await env.runner("gh", ["pr", "list", "--head", branch, "--state", "open", "--json", "number,body,isDraft"], { cwd });
   if (listed.code !== 0) throw new GhError(listed.stderr.trim() || `gh exit ${listed.code}`);

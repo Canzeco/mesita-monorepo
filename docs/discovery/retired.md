@@ -1,0 +1,20 @@
+# Retired
+
+One line each, so nobody rebuilds them.
+
+- **The single Catalog score, the stars weight and the rank-only shuffle** (`params.proximity`, `params.popularity.starsPower`, `params.shuffle.temperature`, `map.popularityRoot`; Home's Near and Top chips sharing one pool): replaced by Ranking v2's recipes, lanes and modes, MESITA-4454. The keys stay on the blob until MESITA-4457 drops them and `catalog_rank`. Normalizers drop each key on the next save; pgTAP forbids the stripped ones. `params.popularity.root` is not one of them: the Search bars card edits it and the guest bar's Minimum Google reads it.
+- **The Catalog's two lanes and Premier 10X** (×10, \$200/mo; 5X was \$50/mo): MESITA-3016's red/blue lanes and the third tier, retired by MESITA-3041 (one list; two plans). The DB checks refuse `boost_10x` and `boost_tier` 3 (`20261029070000_premier_two_tiers.sql`).
+- **Mesita Name** and the Name signal (name embeddings, `rankMesitaByName`, `nameSimilarity`, `place_profiles.name_embedding`, `name.deep.mesitaCount`, `name.admin.mesitaCount`, the `mesita` mode): MESITA-2896, MESITA-2900.
+- **Google Nearby Search** as a Discovery source (Pato: "We are only going to have Mesita Nearby Search"), its per-family type batteries on the Map and Home, the `nearby_google_attempts` ledger, Nearby retries and the Nearby budget: MESITA-2872. The 15 s cell cache never fired (0 of 879): MESITA-2765.
+- **Area as one pipeline** and its source switches (`map.googlePopular`, `googleClosest`, `mesitaPopular`, `mesitaClosest`, `area.foundBy`), `map.catalogPlacesShown`, Home's radius and "Search N km", the Distance penalty `params.proximity.radiusDivisor` (the reciprocal on the radius): MESITA-2909, MESITA-2914. **The log Proximity curve** 1 ÷ (1 + ln(1 + (e − 1) · d ÷ h)) (MESITA-2909) and **the Premier reach** 2 × h (`PREMIER_REACH_HALVES`, `premierReachKm`, MESITA-2920): MESITA-3015. The id-ordered 1,000-row cut before ranking: MESITA-2921 (Catalog), MESITA-2950 (Map).
+- **The 20/40/60 stops and fan-out** (`map.googleFill`, `googlePlaces`, `mapGooglePlaces`, `mesitaPlaces`, `NEARBY_INNER_KM`, `areaFanoutCircles`, `params.proximity.reachKm`): MESITA-2703.
+- **Exponents and weights** (`map.proximityWeight`, `popularityWeight`, the weights table `params.modes`, `params.balance`, Nearby/Popular modes, `prefer`): MESITA-2722, MESITA-2687, MESITA-2516.
+- **Reviews minimums** (`general.minReviews`, `map.googleMinReviews`): MESITA-2702, MESITA-2721.
+- **Selected** (the signal, `params.selected.otherFactor`, the factor `map.selectedFactor`, `places.selected`, `admin-web-set-place-selected`) and **Boost/Spotlight as names** (Sponsored mark, ⚡ badge): MESITA-2925, MESITA-2926. Official became Premier: MESITA-2948.
+- **Territory** (rectangle gate, saved areas, bounds fan-out): MESITA-2500, MESITA-2603. Saved pins' radius: MESITA-2914.
+- **The Search bar's family switches** (`name.fast.supers`, `name.deep.supers`) and list-places' `mode` field: MESITA-2767.
+- **The weighted blend and Swipe deck** (`weights`, `weightsByMode`, `engines`, `swipe`, the seven-signal library) and list-places' listed lanes with the operator `filters`: MESITA-2328, MESITA-2337. The Catalog rails engine and the `catalog` section: MESITA-2398, MESITA-2923.
+- **Beer, Cocktails and Wine** folded into Bar (forty families → thirty-seven): MESITA-2930.
+- **Club, Music, Chinese, Indian and Bakery** folded into Night, Night, Asian, Asian and Dessert (thirty families → twenty-five): MESITA-4818. The same day MESITA-4820 removed **Mexican**, folded **Wings** into American, added Restaurants and Brunch, and relabelled Night as Club.
+- **Premier by subscription** (every backer its own Stripe subscription, their tiers summed by a trigger on `place_backings`, the hourly subscription sync, cancel at period end, `show_name`, "Backed by N guests"): MESITA-1998, MESITA-2789; replaced by the line, MESITA-2995.
+- **Place plans sold by the Business app** (MESITA-3174 … MESITA-3285: Free · Pro · Max, the one-subscription line, Billing; the guest Subscription went first, MESITA-3168): deleted MESITA-5423, 2026-12-02. A place is never billed by Mesita.
