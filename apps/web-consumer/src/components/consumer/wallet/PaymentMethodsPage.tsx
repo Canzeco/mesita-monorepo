@@ -5,7 +5,6 @@ import { ChevronRight, Plus, Trash2 } from "lucide-react";
 import { EFError } from "@/lib/api/_invoke";
 import { Screen } from "@/components/consumer/nav/Screen";
 import { PushLink } from "@/components/consumer/nav/PushLink";
-import { Skeleton } from "@/components/shared/Skeleton";
 import { ApplePayChip, GooglePayChip } from "@/components/consumer/pay/wallet-chips";
 import { apiRemoveCard, apiSetPayMethod, brandLabel, CARD_REFUSAL, expiryLabel, isExpired, MAX_SAVED_CARDS, type PayMethod, type SavedCard } from "@/lib/api/cards";
 import { openAddCardModal } from "@/lib/added-card";
@@ -16,6 +15,7 @@ import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { SavedCardChip, WALLET_PANEL, WALLET_ROWS } from "./WalletLists";
+import { METHOD_ROW, METHODS_BODY, MethodsPanelSkeleton } from "./methods-skeleton";
 import { RemoveCardDialog } from "./RemoveCardDialog";
 import { useWallet } from "./use-wallet";
 import { useT } from "@/i18n/useT";
@@ -40,7 +40,7 @@ import type { TFunction } from "i18next";
 // plan is refused with the reason. "Add card" is the panel's last row while
 // fewer than 3 cards are saved. The card's own page stays for its details.
 
-const ROW = "flex min-h-16 w-full items-center gap-3.5 px-4 py-3 text-left";
+const ROW = METHOD_ROW;
 
 export function PaymentMethodsPage() {
   const getSupabase = useLazyBrowserSupabase();
@@ -150,16 +150,10 @@ export function PaymentMethodsPage() {
     // make them smaller and thinner like the margins"): Screen flush and 8px
     // at the sides and top. It was Screen's 20px plus the page's 16px, 36px.
     <Screen title="Payment methods" paper scrolls flush>
-      <div className="px-2 pt-2 pb-8">
+      <div className={METHODS_BODY}>
         {loading ? (
-          <div className={WALLET_PANEL} aria-hidden>
-            {[0, 1, 2].map((i) => (
-              <div key={i} className={ROW}>
-                <Skeleton className="h-8 w-[3.2rem] rounded-md" />
-                <Skeleton className="h-4 w-36" />
-              </div>
-            ))}
-          </div>
+          // The route's loading frame draws this same box (MESITA-6269).
+          <MethodsPanelSkeleton />
         ) : (
           <>
             {cardsFailed ? (

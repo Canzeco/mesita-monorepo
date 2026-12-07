@@ -1,15 +1,7 @@
-import { Screen } from "@/components/consumer/nav/Screen";
-import { RowsSkeleton, WALLET_PANEL } from "@/components/consumer/wallet/WalletLists";
+import { MethodsLoadingScreen } from "@/components/consumer/wallet/methods-skeleton";
 
-// /wallet/methods' frame (MESITA-4526): the header in place, three rows in bones.
+// /me/methods' frame (MESITA-4526): the page's own frame and panel in bones,
+// the same box the page draws while it reads (MESITA-6269).
 export default function Loading() {
-  return (
-    <Screen title="Payment methods" paper>
-      <div className="px-4 pt-3">
-        <div className={WALLET_PANEL}>
-          <RowsSkeleton count={3} />
-        </div>
-      </div>
-    </Screen>
-  );
+  return <MethodsLoadingScreen />;
 }
