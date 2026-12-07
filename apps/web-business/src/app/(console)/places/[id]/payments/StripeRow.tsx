@@ -106,7 +106,7 @@ export function StripeRow({
         </span>
         <div className="min-w-0">
           <Name className="font-sans text-base font-semibold tracking-[-0.015em]">Stripe</Name>
-          <p className="text-muted-foreground sm:truncate">
+          <p className="text-muted-foreground">
             {ready
               ? [account.country ? countryName(account.country, language) : null, text].filter(Boolean).join(" · ")
               : text}

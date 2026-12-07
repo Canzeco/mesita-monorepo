@@ -24,7 +24,9 @@ export function PlaceScroll({ children, staff = false }: { children: React.React
       {/* Monitor is full width (Pato, 2026-11-24, MESITA-4926: "all monitor
           events, only configuration is not full width"), as Profile is. The
           Manage pages sit in Offers' centred column (MESITA-4790). */}
-      <div className={wide ? undefined : "mx-auto w-full max-w-3xl"}>{children}</div>
+      {/* Payments is two columns on a wide screen (Pato, 2026-12-06,
+          MESITA-6279: "if you need to use 2 columns, then use 2 columns"). */}
+      <div className={wide ? undefined : tab === "payments" ? "mx-auto w-full max-w-7xl" : "mx-auto w-full max-w-3xl"}>{children}</div>
     </div>
   );
 }
