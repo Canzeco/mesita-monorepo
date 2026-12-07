@@ -7,7 +7,6 @@ import type { Icon } from "@phosphor-icons/react";
 import {
   BankIcon,
   CalendarCheckIcon,
-  GaugeIcon,
   CreditCardIcon,
   ListChecksIcon,
   DotsThreeCircleIcon,
@@ -41,20 +40,20 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
   // MESITA-4568). Payments' URL stays /money: Offers owns /payments.
   // Stripe card charges only since MESITA-4682 (Pato: "just mention the Stripe
   // Payments events"); cash and credit are on Visits.
-  money: { label: "Payments", icon: CreditCardIcon },
+  // "Card payments" since MESITA-6275, when Offers and Credit became the one
+  // Payments page: two pages never share a name.
+  money: { label: "Card payments", icon: CreditCardIcon },
   payouts: { label: "Payouts", icon: BankIcon },
-  // The Credit page (MESITA-5460): the Credits Agreement and the credit lines,
-  // out of Offers. The old ledger page of this name went in MESITA-4555.
-  credits: { label: "Credit", icon: GaugeIcon },
   customers: { label: "Customers", icon: UsersThreeIcon },
   profile: { label: "Profile", icon: StorefrontIcon },
   premier: { label: "Premier", icon: MegaphoneIcon },
   // Onboard (MESITA-5597, Genesis A1): the three steps before a place sells
   // credits, in order. Behind the `genesis_onboard` flag.
   onboard: { label: "Onboard", icon: ListChecksIcon },
-  // Offers (MESITA-4530, Pato: "rename payment pages to offers"); the URL stays
-  // /payments, where Stripe returns.
-  payments: { label: "Offers", icon: TagIcon },
+  // Payments (MESITA-6275, Pato 2026-12-06: "Merge Offers and Credit into one
+  // page called Payments"): Stripe, the Credit Account and its lines, and the
+  // offers. Was Offers (MESITA-4530); /payments is where Stripe returns.
+  payments: { label: "Payments", icon: TagIcon },
   general: { label: "General", icon: GearIcon },
   reservations: { label: "Reservations", icon: CalendarCheckIcon },
   // Every product, current and future (MESITA-3238; was Soon, MESITA-3197). The

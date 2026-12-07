@@ -7,8 +7,7 @@
   "current": {
     "profile": "Lo que los clientes leen de tu lugar: lo básico, horarios, ubicación y enlaces, y lo que dicen en Google, Instagram y Facebook. Edítalo aquí y míralo como lo ven los clientes.",
     "premier": "Premier: más visibilidad en Home y en el Mapa, marcado como Ad. Aquí ves tu plan y cómo funciona.",
-    "payments": "Pay Bill, Vouchers, y la cuenta de Stripe detrás de ellos.",
-    "credits": "Tu Credit Account con Mesita y tus líneas de crédito: cuántos Credits pueden comprar los clientes aquí.",
+    "payments": "Stripe, tu Credit Account con Mesita y sus líneas de crédito, y las ofertas que compran los clientes: Vouchers y Pay Bill.",
     "reservations": "Si los clientes pueden pedir una mesa en tu lugar. Cuando lo hacen, el agente de IA de Mesita te llama con la fecha, la hora y el número de personas."
   },
   "future": {

@@ -71,6 +71,6 @@
   "testBand": "Sandbox do Stripe: os clientes pagam com cartões de teste.",
   "inCredits": "{{amount}} em crédito",
   "markReceived": "Marcar {{amount}} como recebido?",
-  "loadError": "Offers não carregou.",
+  "loadError": "Payments não carregou.",
   "stripeOtherMode": "Sua conta Stripe é de teste e não recebe pagamentos reais. Conecte sua conta real para vender ofertas."
 }

@@ -4,7 +4,7 @@
 // steps before a place sells credits, on one screen, strictly in order:
 //   1 Connect Stripe            the Stripe row of Offers (payments/StripeRow)
 //   2 Open the Credit Account   the Agreement row and its Sign dialog of the
-//                               Credit page (credits/AgreementRow)
+//                               Payments page (payments/AgreementRow)
 //   3 Request a credit line     the Credit line row and its request dialog
 //                               (payments/CreditLineRow, CreditLineRequestDialog)
 // The rows are the same components Offers and Credit draw, not copies.
@@ -40,7 +40,7 @@ import { openStripe, StripeRow } from "../payments/StripeRow";
 import { CreditLineRow, useCreditLines } from "../payments/CreditLineRow";
 import { CreditLineRequestDialog } from "../payments/CreditLineRequestDialog";
 import { ACTION, MARK, ROWS } from "../payments/rows";
-import { AgreementDialog, AgreementRow, useAgreement } from "../credits/AgreementRow";
+import { AgreementDialog, AgreementRow, useAgreement } from "../payments/AgreementRow";
 import { creditLineCase, headline, type CreditLineCatalog, type CreditLineView } from "@/lib/credit-lines";
 import { onboardSteps, type OnboardingState, type OnboardSteps, type StepStatus } from "@/lib/onboarding";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
@@ -50,7 +50,7 @@ import { day } from "@/lib/format";
 import { getPlacePayments, type CreditLimit, type LoyaltyCardsContract, type PlacePayments } from "@/lib/business-api";
 import { attempt } from "@/lib/attempt";
 import type { CreditDecision } from "@/lib/credit-lines";
-import { CreditDecisionNotice } from "../credits/CreditDecisionNotice";
+import { CreditDecisionNotice } from "../payments/CreditDecisionNotice";
 import { useLanguage, useT } from "@/i18n/useT";
 
 const SECTION = "flex scroll-mt-24 flex-col overflow-hidden p-0 sm:p-0";
@@ -306,7 +306,7 @@ export function OnboardPanel({
             <p className="text-muted-foreground">{t("onboard.next.done")}</p>
           </div>
           <Link href={placeTabHref(placeId, "payments")} className={ACTION}>
-            Open Offers
+            Open Payments
           </Link>
         </Card>
       ) : null}

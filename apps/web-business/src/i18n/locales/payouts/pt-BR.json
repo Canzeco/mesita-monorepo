@@ -1,7 +1,7 @@
 {
   "failed": "Os repasses não carregaram.",
   "empty": "Ainda não há repasses. Quando o Stripe enviar dinheiro para o seu banco, cada transferência aparecerá aqui.",
-  "noAccount": "Conecte o Stripe em Offers para receber no seu banco. Depois, cada repasse aparecerá aqui.",
+  "noAccount": "Conecte o Stripe em Payments para receber no seu banco. Depois, cada repasse aparecerá aqui.",
   "stripeError": "O Stripe não respondeu.",
   "arrived": "Chegou em {{date}}",
   "arrives": "Chega em {{date}}",

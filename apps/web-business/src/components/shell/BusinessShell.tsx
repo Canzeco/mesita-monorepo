@@ -13,9 +13,9 @@
 //   │ Gifts · Payouts                            │
 //   └────────────────────────────────────────────┘
 //   ┌ Manage (MESITA-4528; Capabilities folded in) ┐
-//   │ Profile · Premier · Offers · Credit · General │  General: Reservations,
+//   │ Profile · Premier · Payments · General       │  General: Reservations,
 //   └───────────────────────────────────────────────┘  Money, Settings,
-//     Onboard in place of Offers and Credit until      Admin (staff), All
+//     Onboard in place of Payments until                Admin (staff), All
 //     the first line is approved (MESITA-5683), from
 //     the first frame and one-way (MESITA-5865)
 //   …
@@ -153,11 +153,9 @@ function menu(
         ...(onboarding
           ? [{ ...tab("onboard"), ...(creditDot ? { dot: creditDot } : connectStripe ? { dot: "Connect Stripe" } : {}) }]
           : [
-              { ...tab("payments"), ...(connectStripe ? { dot: "Connect Stripe" } : {}) },
-              // The agreement and the credit lines, their own page
-              // (MESITA-5460, Pato: "separate offers and credit"); Offers
-              // keeps a shortcut.
-              { ...tab("credits"), ...(creditDot ? { dot: creditDot } : {}) },
+              // Offers and Credit are one page, Payments (MESITA-6275, Pato
+              // 2026-12-06), so both dots land on its row.
+              { ...tab("payments"), ...(creditDot ? { dot: creditDot } : connectStripe ? { dot: "Connect Stripe" } : {}) },
             ]),
         {
           ...tab("general"),

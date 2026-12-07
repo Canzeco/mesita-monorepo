@@ -1,9 +1,11 @@
 "use client";
 
-// Credit (MESITA-5460, Pato 2026-12-02: "separate offers and credit"). The
-// Credits card that was on Offers (MESITA-5440), whole: the Agreement row,
-// the Credit line row (the eight cases of `creditLineCase`), the lines table,
-// the request dialog. Offers keeps one shortcut row here. Anchors:
+// Credit, the second card of Payments (MESITA-6275, Pato 2026-12-06: "Merge
+// Offers and Credit into one page called Payments"; its own page from
+// MESITA-5460): the Agreement row, the Credit line row (the eight cases of
+// `creditLineCase`), the lines table, the request dialog. PaymentsPanel draws
+// it under Stripe and owns the test band; a change here tells it (`onChange`)
+// so the offers' pause and counts move too. Anchors:
 //   #loyalty-cards-agreement · signed at an older terms version reads
 //                              unsigned, "A new version is ready to sign"
 //                              "View agreement" opens the text as signed,
@@ -15,22 +17,19 @@
 // state in a status box; the sentences read from the console catalogs.
 
 import { useState } from "react";
-import { TestBand } from "@mesita/place-profile";
+import { GaugeIcon } from "@phosphor-icons/react/dist/ssr";
 import { Card } from "@/components/shell/Page";
-import { CreditLineRow, useCreditLines } from "../payments/CreditLineRow";
-import { CreditLinesTable } from "../payments/CreditLinesTable";
-import { CreditLineRequestDialog } from "../payments/CreditLineRequestDialog";
+import { CreditLineRow, useCreditLines } from "./CreditLineRow";
+import { CreditLinesTable } from "./CreditLinesTable";
+import { CreditLineRequestDialog } from "./CreditLineRequestDialog";
 import { AgreementDialog, AgreementRow, SignedAgreementDialog, useAgreement } from "./AgreementRow";
 import { creditLineCase, headline, type CreditLineCatalog, type CreditLineView } from "@/lib/credit-lines";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
-import { placeTabHref } from "@/lib/routes";
 import { stripeTakesCards } from "@/lib/offers-state";
 import { day } from "@/lib/format";
 import { getPlacePayments, type CreditLimit, type LoyaltyCardsContract, type PlacePayments } from "@/lib/business-api";
 import { attempt } from "@/lib/attempt";
-import type { CreditDecision } from "@/lib/credit-lines";
-import { CreditDecisionNotice } from "./CreditDecisionNotice";
 import { useLanguage, useT } from "@/i18n/useT";
 
 const FOOT = "border-border bg-muted/40 text-muted-foreground space-y-1 border-t px-5 py-3 text-xs sm:px-6";
@@ -38,17 +37,17 @@ const FOOT = "border-border bg-muted/40 text-muted-foreground space-y-1 border-t
 export function CreditsPanel({
   placeId,
   initial,
-  decision = null,
+  onChange,
 }: {
   placeId: string;
   initial: PlacePayments;
-  /** MESITA-5737: Mesita's unread decision on a request, shown on top. */
-  decision?: CreditDecision | null;
+  /** The server snapshot moved (a signature, a line): Payments refetches. */
+  onChange?: () => void;
 }) {
   const t = useT();
   const { language } = useLanguage();
   const currency = initial.currency ?? "MXN";
-  const { can_edit: canEdit, test_mode: testMode } = initial;
+  const { can_edit: canEdit } = initial;
   const [contract, setContract] = useState<LoyaltyCardsContract>(initial.contract ?? { signed: false, signed_at: null, terms_version: null });
   const [error, setError] = useState<string | null>(null);
   // MESITA-5604: "View agreement" opens the text as it was signed.
@@ -58,7 +57,7 @@ export function CreditsPanel({
   const [creditLimit, setCreditLimit] = useState<CreditLimit | null>(initial.credit_limit ?? null);
   const [lines, setLines] = useState<CreditLineView[]>(initial.credit_lines ?? []);
   const [catalog, setCatalog] = useState<CreditLineCatalog | null>(initial.credit_line_catalog);
-  // Step 1 lives on Offers: the Stripe Account takes cards in the server's mode.
+  // Step 1 is the Stripe card above: the Stripe Account takes cards in the server's mode.
   const takesCards = stripeTakesCards(initial);
 
   async function refetch(): Promise<PlacePayments | null> {
@@ -68,6 +67,7 @@ export function CreditsPanel({
     setLines(r.data.credit_lines ?? []);
     setCatalog(r.data.credit_line_catalog);
     if (r.data.contract) setContract(r.data.contract);
+    onChange?.();
     return r.data;
   }
 
@@ -84,7 +84,7 @@ export function CreditsPanel({
     now: flow.openedAt,
     formatDay: day,
     t,
-    stripeHref: `${placeTabHref(placeId, "payments")}#stripe-account`,
+    stripeHref: "#stripe-account",
   });
 
   // Signing (./AgreementRow, shared with Onboard's second step, MESITA-5597).
@@ -105,11 +105,17 @@ export function CreditsPanel({
 
   return (
     <>
-      {decision ? <CreditDecisionNotice placeId={placeId} decision={decision} /> : null}
-      {testMode ? <TestBand className="rounded-2xl px-5 sm:px-6" detail={t("offers.testBand")} /> : null}
-
       <Card className="flex flex-col overflow-hidden p-0 sm:p-0">
-        {/* No card header since MESITA-5465: the page title says Credit. */}
+        {/* A header again since MESITA-6275: the page title says Payments. */}
+        <header className="border-border flex items-center gap-4 border-b px-5 py-4 text-sm sm:px-6">
+          <span className="bg-muted text-foreground grid size-10 shrink-0 place-items-center rounded-xl">
+            <GaugeIcon size={22} weight="bold" aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <h2 className="font-sans text-base font-semibold">Credit</h2>
+            <p className="text-muted-foreground">{t("credit.cardAbout")}</p>
+          </div>
+        </header>
         <ul className="divide-border divide-y">
           <AgreementRow contract={contract} canEdit={canEdit} next={takesCards} flow={agreement} onView={() => setViewing(true)} mark />
           <CreditLineRow rowCase={rowCase} lines={lines} limit={creditLimit} room={room} currency={currency} flow={flow} />
