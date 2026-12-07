@@ -16,6 +16,8 @@ export type Profile = {
   socialLock: "minor" | "no_birth_year" | null;
   sex: string | null;
   birthYear: number | null;
+  /** MESITA-6277: the date of birth onboarding asks, YYYY-MM-DD. */
+  birthday: string | null;
   phone: string | null;
   /** MESITA-5295: the account signs in with this number (its SMS code was typed). */
   phoneVerified: boolean;

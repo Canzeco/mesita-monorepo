@@ -12,7 +12,7 @@ export type Sex = (typeof SEXES)[number]["value"];
 
 /** What a save writes. Sign-up sends no last name (MESITA-6256), so a
  *  stored one stays; Me › Profile always sends it. */
-export type Details = { firstName: string; lastName?: string; sex: Sex; birthYear: number };
+export type Details = { firstName: string; lastName?: string; sex: Sex; birthYear: number; birthday?: string };
 export type Draft = { firstName: string; lastName: string; sex: string; birthYear: string };
 export type DraftErrors = Partial<Record<keyof Draft, string>>;
 
@@ -56,22 +56,42 @@ export function wasSaved(profile: Profile, d: Details): boolean {
   );
 }
 
-// ─── Sign-up (MESITA-6256): first name · sex · age ─────────────────────────
-// The web's onboard-draft.ts: the age is typed and saved as
-// birth_year = this year − age; no last name (the booking asks it).
+// ─── Sign-up (MESITA-6256, MESITA-6277): first name · sex · birthday ───────
+// The web's onboard-draft.ts birthdayStep: the date of birth is picked and
+// saved as birthday and birth_year; the floor is MIN_AGE by the full date.
+// No last name (the booking asks it).
 
-const MAX_AGE = 120;
+const MIN_BIRTH_YEAR = 1900;
 
-export type SignUpDraft = { firstName: string; sex: string; age: string };
+export type SignUpDraft = { firstName: string; sex: string; birthday: string };
 export type SignUpErrors = Partial<Record<keyof SignUpDraft, string>>;
 
-/** A stored profile as the answers each step starts with. */
-export function signUpDraftOf(p: Profile | undefined, now: Date = new Date()): SignUpDraft {
-  return {
-    firstName: p?.firstName ?? "",
-    sex: p?.sex ?? "",
-    age: p?.birthYear ? String(now.getFullYear() - p.birthYear) : "",
-  };
+/** A stored profile as the answers each step starts with. Only a stored
+ *  full birthday prefills the date; a year alone cannot. */
+export function signUpDraftOf(p: Profile | undefined): SignUpDraft {
+  return { firstName: p?.firstName ?? "", sex: p?.sex ?? "", birthday: p?.birthday ?? "" };
+}
+
+/** The birthday as saved and its year, or the error in the guest's language. */
+export function checkBirthday(typed: string, now: Date = new Date()): { birthday: string; year: number } | { error: string } {
+  const value = typed.trim();
+  if (!value) return { error: i18n.t("me.onboarding.birthdayEmpty") };
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!m) return { error: i18n.t("me.onboarding.birthdayCheck") };
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const date = new Date(Date.UTC(y, mo - 1, d));
+  const real = date.getUTCFullYear() === y && date.getUTCMonth() === mo - 1 && date.getUTCDate() === d;
+  const notYet = mo > now.getMonth() + 1 || (mo === now.getMonth() + 1 && d > now.getDate());
+  const age = now.getFullYear() - y - (notYet ? 1 : 0);
+  if (!real || y < MIN_BIRTH_YEAR || age < 0) return { error: i18n.t("me.onboarding.birthdayCheck") };
+  if (age < MIN_AGE) return { error: i18n.t("me.onboarding.ageTooYoung", { age: MIN_AGE }) };
+  return { birthday: value, year: y };
+}
+
+/** A picked Date as the YYYY-MM-DD it saves, by its local calendar day. */
+export function isoDay(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 /** Each step's first gap, in the guest's language, or the details to save. */
@@ -82,15 +102,12 @@ export function checkSignUp(
   const errors: SignUpErrors = {};
   const firstName = tidy(draft.firstName);
   const sex = SEXES.find((s) => s.value === draft.sex)?.value;
-  const typed = draft.age.trim();
-  const age = /^\d{1,3}$/.test(typed) ? Number(typed) : null;
+  const born = checkBirthday(draft.birthday, now);
   if (!firstName) errors.firstName = i18n.t("me.profile.needFirst");
   if (!sex) errors.sex = i18n.t("me.onboarding.pickOne");
-  if (!typed) errors.age = i18n.t("me.onboarding.ageEmpty");
-  else if (age === null || age > MAX_AGE) errors.age = i18n.t("me.onboarding.ageCheck");
-  else if (age < MIN_AGE) errors.age = i18n.t("me.onboarding.ageTooYoung", { age: MIN_AGE });
-  if (Object.keys(errors).length > 0 || !sex || age === null) return { details: null, errors };
-  return { details: { firstName, sex, birthYear: now.getFullYear() - age }, errors: null };
+  if ("error" in born) errors.birthday = born.error;
+  if (Object.keys(errors).length > 0 || !sex || "error" in born) return { details: null, errors };
+  return { details: { firstName, sex, birthYear: born.year, birthday: born.birthday }, errors: null };
 }
 
 /** The years the picker offers, newest first: never one under the age floor. */
