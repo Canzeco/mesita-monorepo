@@ -5,7 +5,7 @@
 // reschedule is only a change of a ticket the place might still hold
 // (pending or confirmed). A new time is at most one calendar month ahead, on
 // the place's clock — the same horizon the form derives
-// (apps/web-consumer/src/lib/reservation-slots.ts BOOKING_HORIZON_MONTHS).
+// (apps/mobile-consumer/src/features/reservations/slots.ts HORIZON_MONTHS).
 
 import { zoneDay } from "../core/local-time.ts";
 

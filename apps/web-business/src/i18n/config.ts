@@ -1,5 +1,5 @@
 // THE SYSTEM (MESITA-5825): the Consumer App's choice, i18next +
-// react-i18next (apps/web-consumer/src/i18n/config.ts), with the console's
+// react-i18next (the web guest app's, deleted by MESITA-6289), with the console's
 // own instance and its own three catalogs (./catalogs.ts, one folder per
 // namespace since MESITA-5898). English is the fallback, so a key
 // a catalog has not got yet reads in English.

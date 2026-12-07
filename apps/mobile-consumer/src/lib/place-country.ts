@@ -2,8 +2,7 @@
 // the social feed's flag bubble, MESITA-5390). Google's Mexican addresses
 // end in the STATE ("…, Monterrey, N.L."); others end in the country name
 // ("…, Indonesia"). Unknown → null, and the caller draws no flag. Logic
-// ported from apps/web-consumer/src/lib/place-country.ts — never re-typed
-// without checking that file first.
+// ported from the deleted web guest app's place-country.ts (MESITA-6289).
 
 const COUNTRY_NAMES: Record<string, string> = {
   mexico: "MX",

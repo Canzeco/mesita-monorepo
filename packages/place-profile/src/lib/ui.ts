@@ -19,11 +19,10 @@ export const PLACE_BUTTON_ICON_CLASS = "h-4 w-4 shrink-0";
  * there, the colors the fonts the styles the sizes the spacings"). Inter only
  * on the place screen (an <h3> would otherwise inherit the app's serif
  * display face), and no host `type-*`, `shadow-media` or `bg-on-media` utility: only
- * web-consumer defines them, so they did nothing in the Business preview;
+ * the web guest app defined them, so they did nothing in the Business preview;
  * this package draws plain Tailwind values and does not depend on host CSS
  * (MESITA-3379, MESITA-6167). The one host hook left is `scrollbar-thin-dark`
- * on the screen's scroller: web-consumer hides the bar for its overlay
- * scrollbar, and a host without it shows the native one. Achromatic (a
+ * on the screen's scroller: a host without it shows the native one. Achromatic (a
  * brand's own logo is the only colour).
  *
  * THE RADIUS LADDER (MESITA-3379, after ~60 one-card PRs had drifted it):
@@ -87,7 +86,7 @@ export const PLACE_EMPTY_ICON_CLASS =
  * pending name both wear it.
  */
 // MESITA-5317: the apps' one bone grey (--bone, #e6e6e6 where an app has no
-// token), still: no pulse anywhere. Same look as web-consumer's Skeleton.
+// token), still: no pulse anywhere.
 export const PLACE_BONE_CLASS = "bg-[var(--bone,#e6e6e6)] rounded-lg";
 
 export const ERROR_BOX_CLASS =

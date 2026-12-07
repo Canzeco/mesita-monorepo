@@ -1,5 +1,5 @@
 // The waiter's page on its bill's Realtime topic (MESITA-5812). The guest's
-// side is apps/web-consumer/src/lib/realtime/bill-channel.ts (MESITA-5780);
+// side is apps/mobile-consumer/src/lib/realtime/bill-channel.ts (MESITA-5780);
 // the server side is MESITA-5740. The two apps are separate install roots,
 // so this file speaks the same wire contract rather than importing it:
 //

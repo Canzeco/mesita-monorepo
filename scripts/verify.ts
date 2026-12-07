@@ -60,13 +60,12 @@ const FUNCTIONS = "supabase/supabase/functions";
 const DENO_LINT = ["deno", "lint", "--rules-exclude=no-unversioned-import,no-import-prefix"];
 
 export const LANES: Lane[] = [
-  ...["web-admin", "web-consumer", "web-landing", "web-business", "web-service"].map(web),
+  ...["web-admin", "web-landing", "web-business", "web-service"].map(web),
   {
-    // Its configs resolve React and Next from apps/web-consumer/node_modules.
     name: "place-profile · typecheck · test",
     workflow: "web.yml",
     filter: "place-profile",
-    steps: [pnpmInstall("apps/web-consumer"), pnpmInstall("packages/place-profile"), ...pnpm("packages/place-profile", "typecheck", "test")],
+    steps: [pnpmInstall("packages/place-profile"), ...pnpm("packages/place-profile", "typecheck", "test")],
     tests: { root: "packages/place-profile/", cwd: "packages/place-profile", cmd: ["pnpm", "run", "test"], files: "args" },
   },
   {
@@ -108,7 +107,7 @@ export const LANES: Lane[] = [
     // Each suite under scripts/ runs with its own permissions, declared in deno.json.
     tests: { root: "scripts/", cwd: ".", cmd: ["deno", "task", "test:scripts"], files: "whole" },
   },
-  { name: "brand assets in sync", workflow: "brand.yml", filter: "brand", steps: task("sync-brand:check", "sync-brand:raster:check", "test:brand", "sync-brand:mobile:check") },
+  { name: "brand assets in sync", workflow: "brand.yml", filter: "brand", steps: task("sync-brand:check", "sync-brand:raster:check", "test:brand") },
   { name: "shared modules in sync", workflow: "shared.yml", filter: "shared", steps: task("sync-shared:check") },
 ];
 

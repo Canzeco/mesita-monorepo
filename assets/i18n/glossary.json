@@ -69,234 +69,6 @@
       "reason": "A verb, not the ticket status: the push's title is the place's name and the body says what it did (\"Cancelled your table.\"), as the unnamed sentence \"The place cancelled your table.\" does in lower case (MESITA-5826)."
     },
     {
-      "file": "apps/web-consumer/src/i18n/locales/es-MX.json",
-      "key": "pay.code.payWaiter",
-      "term": "Pay",
-      "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/es-MX.json",
-      "key": "pay.offer.declined",
-      "term": "Pay",
-      "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/es-MX.json",
-      "key": "pay.offer.expired",
-      "term": "Pay",
-      "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/es-MX.json",
-      "key": "pay.tabRefusal.split_locked",
-      "term": "Pay",
-      "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/es-MX.json",
-      "key": "pay.tabRefusal.cards_off",
-      "term": "Pay",
-      "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/es-MX.json",
-      "key": "pay.tabRefusal.cash_off",
-      "term": "Pay",
-      "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/es-MX.json",
-      "key": "pay.guest.confirmedByStaff",
-      "term": "Confirmed",
-      "reason": "A participle in a sentence (confirmed by the waiter), not the ticket status; the status chip stays English (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/es-MX.json",
-      "key": "pay.guest.payWaiterLabel",
-      "term": "Pay",
-      "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/es-MX.json",
-      "key": "pay.guest.payWaiter",
-      "term": "Pay",
-      "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/es-MX.json",
-      "key": "pay.pending.atPlace",
-      "term": "Pay",
-      "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/es-MX.json",
-      "key": "pay.pick.searchDown",
-      "term": "Search",
-      "reason": "The act of searching named in a sentence or a field hint, not a screen name (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/es-MX.json",
-      "key": "pay.pick.searchFailed",
-      "term": "Search",
-      "reason": "The act of searching named in a sentence or a field hint, not a screen name (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/es-MX.json",
-      "key": "pay.pick.searchPlace",
-      "term": "Search",
-      "reason": "The act of searching named in a sentence or a field hint, not a screen name (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/es-MX.json",
-      "key": "pay.buyRefusal.unconfirmedChanged",
-      "term": "Pay",
-      "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/es-MX.json",
-      "key": "tickets.credit.refundedToCard",
-      "term": "Refunded",
-      "reason": "A participle in a sentence or a row label, not the ticket status; the status chip stays Refunded (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/es-MX.json",
-      "key": "tickets.credit.refundedAmount",
-      "term": "Refunded",
-      "reason": "A participle in a sentence or a row label, not the ticket status; the status chip stays Refunded (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/es-MX.json",
-      "key": "tickets.credit.refundedOn",
-      "term": "Refunded",
-      "reason": "A participle in a sentence or a row label, not the ticket status; the status chip stays Refunded (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/es-MX.json",
-      "key": "tickets.visit.confirmedByWaiter",
-      "term": "Confirmed",
-      "reason": "A participle in a sentence (confirmed by the waiter), not the ticket status; the status chip stays English (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/es-MX.json",
-      "key": "tickets.gift.takenBack",
-      "term": "Taken back",
-      "reason": "The row label beside a date on the gift ticket, not a status chip; row labels read in the guest's language (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/pt-BR.json",
-      "key": "pay.code.payWaiter",
-      "term": "Pay",
-      "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/pt-BR.json",
-      "key": "pay.offer.declined",
-      "term": "Pay",
-      "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/pt-BR.json",
-      "key": "pay.offer.expired",
-      "term": "Pay",
-      "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/pt-BR.json",
-      "key": "pay.tabRefusal.split_locked",
-      "term": "Pay",
-      "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/pt-BR.json",
-      "key": "pay.tabRefusal.cards_off",
-      "term": "Pay",
-      "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/pt-BR.json",
-      "key": "pay.tabRefusal.cash_off",
-      "term": "Pay",
-      "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/pt-BR.json",
-      "key": "pay.guest.confirmedByStaff",
-      "term": "Confirmed",
-      "reason": "A participle in a sentence (confirmed by the waiter), not the ticket status; the status chip stays English (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/pt-BR.json",
-      "key": "pay.guest.payWaiterLabel",
-      "term": "Pay",
-      "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/pt-BR.json",
-      "key": "pay.guest.payWaiter",
-      "term": "Pay",
-      "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/pt-BR.json",
-      "key": "pay.pending.atPlace",
-      "term": "Pay",
-      "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/pt-BR.json",
-      "key": "pay.pick.searchDown",
-      "term": "Search",
-      "reason": "The act of searching named in a sentence or a field hint, not a screen name (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/pt-BR.json",
-      "key": "pay.pick.searchFailed",
-      "term": "Search",
-      "reason": "The act of searching named in a sentence or a field hint, not a screen name (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/pt-BR.json",
-      "key": "pay.pick.searchPlace",
-      "term": "Search",
-      "reason": "The act of searching named in a sentence or a field hint, not a screen name (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/pt-BR.json",
-      "key": "pay.buyRefusal.unconfirmedChanged",
-      "term": "Pay",
-      "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/pt-BR.json",
-      "key": "tickets.credit.refundedToCard",
-      "term": "Refunded",
-      "reason": "A participle in a sentence or a row label, not the ticket status; the status chip stays Refunded (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/pt-BR.json",
-      "key": "tickets.credit.refundedAmount",
-      "term": "Refunded",
-      "reason": "A participle in a sentence or a row label, not the ticket status; the status chip stays Refunded (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/pt-BR.json",
-      "key": "tickets.credit.refundedOn",
-      "term": "Refunded",
-      "reason": "A participle in a sentence or a row label, not the ticket status; the status chip stays Refunded (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/pt-BR.json",
-      "key": "tickets.visit.confirmedByWaiter",
-      "term": "Confirmed",
-      "reason": "A participle in a sentence (confirmed by the waiter), not the ticket status; the status chip stays English (MESITA-5821)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/pt-BR.json",
-      "key": "tickets.gift.takenBack",
-      "term": "Taken back",
-      "reason": "The row label beside a date on the gift ticket, not a status chip; row labels read in the guest's language (MESITA-5821)."
-    },
-    {
       "file": "apps/mobile-consumer/src/lib/i18n/locales/es-MX.json",
       "key": "tickets.credit.refundedToCard",
       "term": "Refunded",
@@ -561,18 +333,6 @@
       "reason": "The money at the start of a sentence, not the Credits screen's name (MESITA-5923)."
     },
     {
-      "file": "apps/web-consumer/src/i18n/locales/es-MX.json",
-      "key": "tickets.entry.giftOut",
-      "term": "Sent",
-      "reason": "A verb, not the gift's Sent status: the credit line's name says where the credit went (\"Sent to a friend\", as \"From a friend\" beside it), an explanation that reads in the guest's language (MESITA-5954)."
-    },
-    {
-      "file": "apps/web-consumer/src/i18n/locales/pt-BR.json",
-      "key": "tickets.entry.giftOut",
-      "term": "Sent",
-      "reason": "A verb, not the gift's Sent status: the credit line's name says where the credit went (\"Sent to a friend\", as \"From a friend\" beside it), an explanation that reads in the guest's language (MESITA-5954)."
-    },
-    {
       "file": "packages/place-profile/src/i18n/catalog.ts (es-MX)",
       "key": "signGatePayLine",
       "term": "Pay",
@@ -619,6 +379,42 @@
       "key": "tickets.entry.giftOut",
       "term": "Sent",
       "reason": "A verb, not the gift's Sent status: the credit line's name says where the credit went (\"Sent to a friend\", as \"From a friend\" beside it), an explanation that reads in the guest's language (MESITA-5954)."
+    },
+    {
+      "file": "apps/mobile-consumer/src/lib/i18n/locales/es-MX.json",
+      "key": "pay.guest.confirmedByStaff",
+      "term": "Confirmed",
+      "reason": "A participle in a sentence (confirmed by the waiter), not the ticket status; the status chip stays English (MESITA-5821)."
+    },
+    {
+      "file": "apps/mobile-consumer/src/lib/i18n/locales/es-MX.json",
+      "key": "search.paid.pay",
+      "term": "Pay",
+      "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
+    },
+    {
+      "file": "apps/mobile-consumer/src/lib/i18n/locales/es-MX.json",
+      "key": "me.plan.upgrade",
+      "term": "Upgrade",
+      "reason": "A verb on the guest's own plan (upgrade to Mesita One), not the place's Upgrade action, which stays English (MESITA-6289)."
+    },
+    {
+      "file": "apps/mobile-consumer/src/lib/i18n/locales/pt-BR.json",
+      "key": "pay.guest.confirmedByStaff",
+      "term": "Confirmed",
+      "reason": "A participle in a sentence (confirmed by the waiter), not the ticket status; the status chip stays English (MESITA-5821)."
+    },
+    {
+      "file": "apps/mobile-consumer/src/lib/i18n/locales/pt-BR.json",
+      "key": "search.paid.pay",
+      "term": "Pay",
+      "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
+    },
+    {
+      "file": "apps/mobile-consumer/src/lib/i18n/locales/pt-BR.json",
+      "key": "me.plan.upgrade",
+      "term": "Upgrade",
+      "reason": "A verb on the guest's own plan (upgrade to Mesita One), not the place's Upgrade action, which stays English (MESITA-6289)."
     }
   ]
 }

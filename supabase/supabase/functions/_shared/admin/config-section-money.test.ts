@@ -455,9 +455,8 @@ Deno.test("money: the grace floor is the stamp throttle plus two bill polls, and
   // The reads, in every screen that stamps a side. A new interval there moves
   // the floor here. The heartbeats (MESITA-5780, MESITA-5812) and the polls.
   const reads: Array<[string, RegExp]> = [
-    ["apps/web-consumer/src/lib/bill-offer.ts", /export const POLL_MS = ([\d_]+);/],
     ["apps/mobile-consumer/src/features/pay/bill-offer.ts", /export const POLL_MS = ([\d_]+);/],
-    ["apps/web-consumer/src/components/consumer/pay/PayCodeScreen.tsx", /const LISTEN_MS = ([\d_]+);/],
+    ["apps/mobile-consumer/src/features/pay/screens/code-screen.tsx", /const BILL_READ_MS = ([\d_]+);/],
     ["apps/web-service/src/lib/bill-live.ts", /export const LISTEN_READ_MS = ([\d_]+);/],
   ];
   for (const [path, re] of reads) {
@@ -468,7 +467,6 @@ Deno.test("money: the grace floor is the stamp throttle plus two bill polls, and
   // fast loop is left, so this read is each side's heartbeat). Slower than
   // BILL_POLL_SECONDS and a quiet side outlives the floor.
   for (const [path, name] of [
-    ["apps/web-consumer/src/components/consumer/pay/PayCodeScreen.tsx", "LISTEN_MS"],
     ["apps/web-service/src/lib/bill-live.ts", "LISTEN_READ_MS"],
     ["apps/mobile-consumer/src/features/pay/screens/code-screen.tsx", "BILL_READ_MS"],
   ]) {

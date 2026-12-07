@@ -1,6 +1,6 @@
 # Me › Partners
 
-Since MESITA-6280 the whole program lives in the guest app, at `/me/partners` (Me's Partners box, "Earn 30% commission"; the bottom bar keeps its five items). The old console at [partners.mesita.ai](http://partners.mesita.ai) is deleted: every address there answers 308 to `https://mesita.ai/me/partners`, except the sign-in round trip (`/auth`, `/api`, `/og`, `/apple-icon`), and an old `/partners/*` link on [mesita.ai](http://mesita.ai) answers 308 to `/me/partners`. The parked Expo app still links to the old host; MESITA-6282 replaces its screen, and MESITA-6281 then removes the domain.
+Since MESITA-6280 the whole program lives in the guest app, at `/me/partners` (Me's Partners box, "Earn 30% commission"; the bottom bar keeps its five items). The old console at [partners.mesita.ai](http://partners.mesita.ai) is deleted: every address there answered 308 to `https://mesita.ai/me/partners`, except the sign-in round trip (`/auth`, `/api`, `/og`, `/apple-icon`), and an old `/partners/*` link on [mesita.ai](http://mesita.ai) answers 308 to `/me/partners`. The parked Expo app still links to the old host; MESITA-6282 replaces its screen, and MESITA-6281 then removes the domain.
 
 The page's panels follow the guest:
 

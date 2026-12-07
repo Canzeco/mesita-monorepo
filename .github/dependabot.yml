@@ -21,22 +21,6 @@ updates:
         patterns: ["*"]
 
   - package-ecosystem: npm
-    directory: /apps/web-consumer
-    schedule:
-      interval: monthly
-    # The app runs on Node 22; its types stay on that major.
-    ignore:
-      - dependency-name: "@types/node"
-        update-types: ["version-update:semver-major"]
-    groups:
-      minor-and-patch:
-        patterns: ["*"]
-        update-types: [minor, patch]
-      security:
-        applies-to: security-updates
-        patterns: ["*"]
-
-  - package-ecosystem: npm
     directory: /apps/web-landing
     schedule:
       interval: monthly

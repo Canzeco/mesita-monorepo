@@ -374,7 +374,7 @@ export function ReserveScreen({
   const nextLabel = !draft.time ? t("bookings.reserve.noTimesLeft") : `Next · ${whenLabel}`;
 
   // THE DONE SCREEN (MESITA-5384, the web's ReservationForm `done` block,
-  // apps/web-consumer/.../ReservationForm.tsx:434-507): Place/When/People,
+  // in the deleted web guest app, MESITA-6289): Place/When/People,
   // then the same "Mesita calls…" status line, before View reservation
   // (the table's own page, replacing this wizard so Back never returns to
   // the form) or Done (the web's onDone: back to wherever this flow opened

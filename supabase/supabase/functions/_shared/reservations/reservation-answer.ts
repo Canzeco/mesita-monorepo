@@ -46,9 +46,9 @@ export type AnswerTicket = {
 export const ANSWER_COLUMNS =
   "id, state, reserved_at, alternatives, consumer_confirmed_at, consumer_id, is_test, place_id, consumer_notify, party_size, notice_state, change_state, change_reserved_at, change_party_size, change_expires_at";
 
-/** A repeat pick of the time already confirmed (MESITA-5944). The apps
- *  (web-consumer lib/api/reservations.ts, mobile-consumer features/
- *  reservations/api.ts) read this code as done: change them together. */
+/** A repeat pick of the time already confirmed (MESITA-5944). The guest app
+ *  (mobile-consumer features/reservations/api.ts) reads this code as done:
+ *  change them together. */
 export const ALREADY_CONFIRMED_CODE = "already_confirmed";
 /** The offers were released before the pick landed. */
 export const OFFERS_GONE_CODE = "offers_gone";

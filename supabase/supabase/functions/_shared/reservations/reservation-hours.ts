@@ -2,8 +2,8 @@
 //
 // Pato, 2026-11-14: "respect the closed hours. lets minimize false positives
 // rather than false negatives". The Reserve form and the Reschedule sheet
-// offer only times inside the place's hours (apps/web-consumer
-// lib/reservation-slots.ts); this is the same rule at the doors that count,
+// offer only times inside the place's hours (apps/mobile-consumer
+// features/reservations/slots.ts); this is the same rule at the doors that count,
 // consumer-reservation-create and consumer-reservation-update, since
 // a stale tab or a direct call never sees the form.
 //

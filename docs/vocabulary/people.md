@@ -1,6 +1,6 @@
 # People
 
-- **consumer** — the guest side, in code and data (`consumers` table, `consumer-*` EFs, `apps/web-consumer`)
+- **consumer** — the guest side, in code and data (`consumers` table, `consumer-*` EFs, `apps/mobile-consumer`)
 - **guest** — the same person, in copy they read. A warmth word, not an account type
 - **visitor** — a person who has not signed in. The guest app shows a visitor three tabs, **Home · Search · Sign**; Pay, Bookings and Me wait for an account. Code says `anonymous` (`useViewer`)
 - **owner** — the person who claimed a place and runs it in the Business Console. One per place; the claim is on Docs › Identity

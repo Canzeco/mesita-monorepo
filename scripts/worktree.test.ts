@@ -1172,7 +1172,7 @@ Deno.test("docsLineFrom reads the line off the changed docs/ files, accepts path
   assertEquals(docsLineFrom([], "docs/credits/pay.md, docs/apps/"), "Docs: docs/credits/pay.md,docs/apps/");
   assertEquals(docsLineFrom(["docs/credits/pay.md"], "none — a rename stopped at the label"), "Docs: none — a rename stopped at the label", "the flag wins over the diff");
   assertEquals(docsLineFrom([], "none: tooling"), "Docs: none — tooling");
-  for (const bad of ["notion:3bfa9bf37a52816eaa9dc2d7b8b74525", "none", "handoff:docs/apps/", "apps/web-consumer/src", "whatever"]) {
+  for (const bad of ["notion:3bfa9bf37a52816eaa9dc2d7b8b74525", "none", "handoff:docs/apps/", "apps/web-admin/src", "whatever"]) {
     try {
       docsLineFrom([], bad);
       throw new Error("unreachable");

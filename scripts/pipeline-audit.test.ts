@@ -639,12 +639,12 @@ Deno.test("vercel-deploys: the finding names the commit and its deployment's sta
 
 Deno.test("vercel-deploys: a READY redeploy at a later main commit makes the app commit live", async () => {
   const w = world();
-  const p = w.vercel["mesita-web-consumer"];
+  const p = w.vercel["mesita-web-landing"];
   p.deploys[1].state = "ERROR";
   p.deploys.push(deploy("dpl_redeploy", p.later[0], "READY", "2026-10-18T21:00:00Z"));
   const r = await audit(ioFor(w), {});
   assertEquals(codes(r), []);
-  assertStringIncludes(r.notes.join("\n"), "mesita-web-consumer: 2a2a2a2 is live, dpl_redeploy READY (built at the later 2b2b2b2)");
+  assertStringIncludes(r.notes.join("\n"), "mesita-web-landing: 2a2a2a2 is live, dpl_redeploy READY (built at the later 2b2b2b2)");
 });
 
 Deno.test("vercel-deploys: a READY deployment of an older commit does not count", async () => {

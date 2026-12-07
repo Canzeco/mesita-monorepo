@@ -128,7 +128,7 @@ export const PENDING_RECHECK_MS = 4_000;
 export const PENDING_RECHECKS = 15;
 
 /** "More on {resetDay()}." — the next calendar month's start, in Mesita's
- *  timezone (apps/web-consumer/src/lib/reset-day.ts). `locale` writes it in
+ *  timezone (as the deleted web guest app's reset-day.ts). `locale` writes it in
  *  the guest's language ("1 dic", MESITA-5833); English by default. */
 export function resetDay(now = new Date(), locale = "en"): string {
   const parts = new Intl.DateTimeFormat("en-US", {

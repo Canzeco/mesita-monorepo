@@ -143,8 +143,8 @@ Deno.test("budgetsFor is inclusive at the limit — exactly at budget passes", (
 
 Deno.test("an explicit ceiling overrides the default, in both directions", () => {
   const text = "word ".repeat(600);
-  assertEquals(budgetsFor(pkg("apps/web-consumer", 600), text)[0].over, false, "at its own ceiling");
-  assertEquals(budgetsFor(pkg("apps/web-consumer"), text)[0].over, true, "same text, default ceiling");
+  assertEquals(budgetsFor(pkg("apps/web-admin", 600), text)[0].over, false, "at its own ceiling");
+  assertEquals(budgetsFor(pkg("apps/web-admin"), text)[0].over, true, "same text, default ceiling");
   // A ceiling can also be TIGHTER than the default — nothing assumes it only relaxes.
   assertEquals(budgetsFor(pkg("apps/web-admin", 100), "word ".repeat(150))[0].over, true);
 });
@@ -358,7 +358,7 @@ Deno.test("findStrayMarkdown passes the instruction pairs and root tooling dirs"
     "AGENTS.md",
     "rules/README.md",
     "supabase/CLAUDE.md",
-    "apps/web-consumer/AGENTS.md",
+    "apps/mobile-consumer/AGENTS.md",
     ".claude/skills/doctor/SKILL.md",
     ".cursor/rules/autonomy.mdc",
     ".github/workflows/rules.yml.md",
@@ -372,7 +372,7 @@ Deno.test("docs/ holds one folder per listed domain, one file per topic, nothing
     assert(isDocsFile(ok), ok);
     assertEquals(findStrayMarkdown([ok], ALLOWED), [], ok);
   }
-  for (const bad of ["docs/notes.md", "docs/payments/README.md", "docs/credits/sub/pay.md", "docs/credits/Pay.md", "docs/credits/pay v2.md", "docs/credits/pay.mdx", "apps/web-consumer/docs/credits/pay.md"]) {
+  for (const bad of ["docs/notes.md", "docs/payments/README.md", "docs/credits/sub/pay.md", "docs/credits/Pay.md", "docs/credits/pay v2.md", "docs/credits/pay.mdx", "apps/web-admin/docs/credits/pay.md"]) {
     assert(!isDocsFile(bad), bad);
     assertEquals(findStrayMarkdown([bad], ALLOWED), [bad], bad);
   }
@@ -408,7 +408,7 @@ Deno.test("the shipped Docs tree has every index and every file under the ceilin
 
 Deno.test("findStrayMarkdown rejects knowledge markdown anywhere in the tree", () => {
   const strays = findStrayMarkdown(
-    ["README.md", "docs/architecture.md", "apps/web-consumer/DESIGN.md", "TODOS.md"],
+    ["README.md", "docs/architecture.md", "apps/web-admin/DESIGN.md", "TODOS.md"],
     ALLOWED,
   );
   assertEquals(strays.length, 4);
@@ -419,7 +419,7 @@ Deno.test("findStrayMarkdown rejects a NESTED tooling dir — the .mdc hole", ()
   // by Cursor alone, so every other agent silently runs without it. This is the
   // exact file the pre-2026-08-17 gate could not see.
   const strays = findStrayMarkdown(
-    ["apps/web-consumer/.cursor/rules/search-results-modal-height.mdc"],
+    ["apps/web-admin/.cursor/rules/search-results-modal-height.mdc"],
     ALLOWED,
   );
   assertEquals(strays.length, 1);
@@ -485,7 +485,7 @@ Deno.test("FORBIDDEN_ASSET_GLOBS matches every case of every extension", () => {
 Deno.test("findForbiddenAssets catches every vulnerable format, in any case", () => {
   const tracked = [
     "assets/brand/icon.icns",
-    "apps/web-consumer/public/hero.JXL",
+    "apps/web-admin/public/hero.JXL",
     "assets/shot.heif",
     "apps/web-admin/public/IMG_0042.HEIC",
   ];
@@ -496,7 +496,7 @@ Deno.test("findForbiddenAssets passes the formats the repo actually ships", () =
   assertEquals(
     findForbiddenAssets([
       "assets/brand/logo.svg",
-      "apps/web-consumer/public/og.png",
+      "apps/web-admin/public/og.png",
       "assets/deck.pdf",
       // Substring, not suffix: a directory named after the format is not one.
       "assets/heic-conversions/README.png",
@@ -886,9 +886,9 @@ Deno.test("a path with (app) and [id] resolves", () => {
 });
 
 Deno.test("a card naming a missing test fails with the drop-the-name message", () => {
-  const cards = new Map([["apps/web-consumer/CLAUDE.md", "Kept by `actions.test.ts`; once pinned by `social-v1.test.ts`."]]);
+  const cards = new Map([["apps/web-admin/CLAUDE.md", "Kept by `actions.test.ts`; once pinned by `social-v1.test.ts`."]]);
   const problems = namedTestProblems(cards, TRACKED);
-  assertEquals(problems, [missingTestMessage("apps/web-consumer/CLAUDE.md", "social-v1.test.ts")]);
+  assertEquals(problems, [missingTestMessage("apps/web-admin/CLAUDE.md", "social-v1.test.ts")]);
   assertStringIncludes(problems[0]!, "drop the name, keep the rule");
 });
 

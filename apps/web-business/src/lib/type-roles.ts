@@ -14,8 +14,8 @@
  *    Snapping an off-scale size to the nearest PX freezes it the same way —
  *    always snap to a rem token.
  *
- * 2. THE PREFIX IS `type-`, NEVER `text-`. web-consumer's `cn()` is
- *    `twMerge(clsx(...))`, and tailwind-merge classifies any unrecognized
+ * 2. THE PREFIX IS `type-`, NEVER `text-`. A `cn()` built as
+ *    `twMerge(clsx(...))` runs tailwind-merge, which classifies any unrecognized
  *    `text-<word>` as a text COLOUR, so it silently drops the loser:
  *      twMerge("text-eyebrow", "text-white/70")  =>  "text-white/70"
  *    The size vanishes with green typecheck, lint and tests. `type-eyebrow`

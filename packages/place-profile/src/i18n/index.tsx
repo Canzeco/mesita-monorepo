@@ -3,7 +3,7 @@
 // THE LOOKUP (MESITA-5148). English is the default: a host app that never
 // wraps its tree in PlaceProfileI18nProvider renders every string below in
 // English. A host that wraps it passes the guest's language ("es-MX" or
-// "pt-BR"; web-consumer's GuestLanguageProvider, MESITA-5734) and gets that
+// "pt-BR"; MESITA-5734) and gets that
 // catalog instead, with no change to this package's component props.
 
 import { createContext, useContext, type ReactNode } from "react";
