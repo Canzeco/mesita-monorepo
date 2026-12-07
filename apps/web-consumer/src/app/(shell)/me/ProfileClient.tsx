@@ -11,7 +11,6 @@ import {
   useVisits,
 } from "@/components/consumer/activity/MeLists";
 import { isOpenVisit, isTicketVisit } from "@/lib/ticket-rows";
-import { usePartnerStanding } from "@/lib/use-partner-standing";
 import { useT } from "@/i18n/useT";
 
 // The Me surface — the identity header, then ten cells in Pato's order
@@ -66,9 +65,6 @@ export function ProfileClient() {
   const unseen = useUnseenNotificationCount();
   const reservations = useReservations();
   const visits = useVisits();
-  // PARTNERS (MESITA-5790): its row shows only once the server answers that
-  // genesis_partners is on; off, loading or a failed read keeps Me as it was.
-  const partnersOn = usePartnerStanding().kind === "on";
 
   // THE BOXES' STATES (MESITA-3885). A read not landed yet, or failed,
   // leaves its box plain.
@@ -109,7 +105,6 @@ export function ProfileClient() {
 
   return (
     <MeHubFrame
-      partners={partnersOn}
       bar={
         <IdentityBar
           profile={profile}

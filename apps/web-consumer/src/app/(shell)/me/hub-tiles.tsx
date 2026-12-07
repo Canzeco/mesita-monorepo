@@ -32,8 +32,8 @@ import { DestGrid, type DestShape } from "./profile-sections";
 //   Profile · Plan / Instagram · Phone / Notifications · Tickets /
 //   Liked · Settings
 //
-// Partners joins as a full-width row when the program is on (MESITA-5790,
-// see ME_HUB_PARTNERS below). No Method cell: Pay's Payment method card
+// Partners is a full-width row under Instagram's pair (MESITA-5790,
+// MESITA-6268; see ME_HUB_PARTNERS below). No Method cell: Pay's Payment method card
 // opens /me/methods (MESITA-6258). There is no Share
 // cell (MESITA-5346); /share redirects to /me (MESITA-5444).
 // route-structure T8 pins the cells.
@@ -139,9 +139,12 @@ export const ME_HUB_SETTINGS: HubTile = {
 // PARTNERS (Pato, 2026-12-04, Genesis I4, MESITA-5790: "a new box in Me,
 // next to Profile and Instagram. It opens a short page that explains the
 // program: bring new restaurants to Mesita and earn 30%. Default name of the
-// box: Partners, with copy aimed at influencers"). Shown only while the
-// server's `genesis_partners` is on (consumer-partner-get answers; a 404
-// `not_available` keeps Me as it was).
+// box: Partners, with copy aimed at influencers"). ALWAYS SHOWN (Pato,
+// 2026-12-06, MESITA-6268: "add box for influencers explaining the
+// influencers deal here", then "Explain-only box"): while the server's
+// `genesis_partners` is off, /me/partners explains the deal and says it
+// opens soon, with no way to join; on, the same page offers the console.
+// Until MESITA-6268 the row showed only while the program was on.
 //
 // A ROW ACROSS BOTH COLUMNS, under the row that holds Instagram. The grid is
 // two up and eight cells with Settings; an eleventh cell would leave Settings
@@ -167,14 +170,13 @@ export const ME_HUB_PARTNERS: HubTile = {
 export type HubEntry = { cell: HubTile; shape: DestShape };
 
 /** Everything the hub draws, in order (Settings last): the grid in this
- *  guest's order, with the Partners row after the pair that holds Instagram
- *  when the program is on. */
-export function meHubEntries(partners: boolean): HubEntry[] {
+ *  guest's order, with the Partners row after the pair that holds
+ *  Instagram. */
+export function meHubEntries(): HubEntry[] {
   const cells: HubEntry[] = [...ME_HUB_GRID, ME_HUB_SETTINGS].map((cell) => ({
     cell,
     shape: "cell",
   }));
-  if (!partners) return cells;
   const instagram = cells.findIndex((e) => e.cell.href === href("meInstagram"));
   // After Instagram's pair: the first even index past it.
   const at = instagram < 0 ? cells.length - 1 : instagram + 1 + ((instagram + 1) % 2);
@@ -193,16 +195,12 @@ export function meHubEntries(partners: boolean): HubEntry[] {
 export function MeHubFrame({
   bar,
   lead,
-  partners = false,
   tile,
   children,
 }: {
   bar: ReactNode;
   /** One row above the grid. */
   lead?: ReactNode;
-  /** The server's Partners program is on: its row joins the grid
-   *  (MESITA-5790). The fallback knows no answer, so it draws none. */
-  partners?: boolean;
   tile: (cell: HubTile, shape: DestShape) => ReactNode;
   children?: ReactNode;
 }) {
@@ -218,9 +216,9 @@ export function MeHubFrame({
             {/* SETTINGS CLOSES THE GRID, one cell like the rest (Pato,
                 2026-11-22, MESITA-4673: "settings same size even if
                 asymmetric"); it spanned both columns for one deploy
-                (MESITA-4670). Partners, when on, is the one row across both
-                columns (MESITA-5790). */}
-            {meHubEntries(partners).map(({ cell, shape }) =>
+                (MESITA-4670). Partners is the one row across both columns
+                (MESITA-5790), in the fallback too (MESITA-6268). */}
+            {meHubEntries().map(({ cell, shape }) =>
               shape === "row" ? (
                 <div key={cell.title} className="col-span-2 flex">
                   {tile(cell, shape)}

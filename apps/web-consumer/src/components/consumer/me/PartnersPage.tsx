@@ -21,8 +21,13 @@ import { PARTNERS_HOST } from "@/lib/routes/map";
 // button out to partners.mesita.ai, where the partner connects Stripe and
 // creates the code. A guest who already holds a live code sees it here with
 // Copy. The numbers are the program's, stated by the spec (I1); the server
-// applies them. While genesis_partners is off the page says so and offers
-// nothing: Me shows no box then, so only a typed address lands here.
+// applies them.
+//
+// EXPLAIN-ONLY WHILE OFF (Pato, 2026-12-06, MESITA-6268: "Explain-only
+// box"). Me always shows the box now; while the server's genesis_partners is
+// off the page still says the deal and the steps, and in place of the button
+// a quiet note says the program opens soon. Nothing links out, no code is
+// made and nothing reaches Stripe until the flag is on.
 
 /** "Partners" stays English in every language (the glossary). */
 const TITLE = "Partners";
@@ -45,13 +50,7 @@ export function PartnersPage() {
 
   return (
     <MeScreen title={TITLE}>
-      {standing.kind === "off" ? (
-        <EmptyState
-          icon={HandCoins}
-          title={t("mePartners.offTitle")}
-          description={t("mePartners.offLine")}
-        />
-      ) : standing.kind === "error" ? (
+      {standing.kind === "error" ? (
         <EmptyState
           icon={HandCoins}
           title={t("mePartners.errorTitle")}
@@ -98,7 +97,9 @@ export function PartnersPage() {
             </dl>
           </section>
 
-          {standing.code ? <LiveCode code={standing.code} /> : null}
+          {standing.kind === "on" && standing.code ? (
+            <LiveCode code={standing.code} />
+          ) : null}
 
           <section className={CARD} aria-labelledby="me-partners-steps">
             <h2
@@ -129,16 +130,38 @@ export function PartnersPage() {
             </p>
           </section>
 
-          <a
-            href={PARTNERS_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="bg-foreground text-paper flex min-h-12 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold transition active:scale-[0.98]"
-            data-partners-open
-          >
-            {standing.code ? t("mePartners.openConsole") : t("mePartners.join")}
-            <ArrowUpRight className="h-4 w-4" aria-hidden />
-          </a>
+          {standing.kind === "on" ? (
+            <a
+              href={PARTNERS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bg-foreground text-paper flex min-h-12 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold transition active:scale-[0.98]"
+              data-partners-open
+            >
+              {standing.code
+                ? t("mePartners.openConsole")
+                : t("mePartners.join")}
+              <ArrowUpRight className="h-4 w-4" aria-hidden />
+            </a>
+          ) : (
+            <section
+              className={`${CARD} flex items-start gap-3`}
+              data-partners-soon
+            >
+              <HandCoins
+                className="text-muted-foreground mt-0.5 h-5 w-5 shrink-0"
+                aria-hidden
+              />
+              <div>
+                <p className="text-foreground text-sm font-bold">
+                  {t("mePartners.offTitle")}
+                </p>
+                <p className="text-muted-foreground mt-0.5 text-sm">
+                  {t("mePartners.offLine")}
+                </p>
+              </div>
+            </section>
+          )}
         </div>
       )}
     </MeScreen>
