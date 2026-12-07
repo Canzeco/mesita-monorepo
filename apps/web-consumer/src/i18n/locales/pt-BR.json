@@ -888,9 +888,10 @@
   },
   "mePartners": {
     "headline": "Traga restaurantes para o Mesita. Ganhe 30%.",
-    "deal": "Compartilhe seu código com os lugares que você ama. Quando um restaurante entra no Mesita ou compra um plano com ele, o lugar paga 10% menos e você ganha 30% do que ele paga.",
+    "opening": "Abre em breve",
     "placeGets": "O lugar economiza",
     "youEarn": "Você ganha",
+    "example": "Um lugar compra o Max ({{price}}) com seu código: paga {{pays}} e você ganha {{earn}}.",
     "howTitle": "Como funciona",
     "stepStripe": "Conecte o Stripe para recebermos seu pagamento.",
     "stepCode": "Escolha seu código: uma palavra sua.",
@@ -901,12 +902,9 @@
     "yourCode": "Seu código",
     "copy": "Copiar",
     "copied": "Copiado",
-    "offTitle": "Partners abre em breve",
-    "offLine": "Volte aqui para entrar no programa.",
-    "errorTitle": "Não foi possível carregar Partners",
-    "errorLine": "Verifique sua conexão e tente novamente.",
     "retry": "Tentar novamente",
-    "hubSummary": "Ganhe 30% de comissão"
+    "hubSummary": "Ganhe 30% de comissão",
+    "checkFailed": "Não deu para verificar se o Partners já abriu."
   },
   "tickets": {
     "step": {

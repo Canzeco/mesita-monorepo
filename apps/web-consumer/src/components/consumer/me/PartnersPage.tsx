@@ -2,12 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, Check, Copy, HandCoins } from "lucide-react";
-import { EmptyState, Skeleton } from "@/components/shared";
+import { ArrowUpRight, Check, Copy } from "lucide-react";
+import { Skeleton } from "@/components/shared";
+import { Panel, PanelHeading } from "@/components/shared/Panel";
 import { MeScreen } from "@/components/consumer/me/MeScreen";
 import { useT } from "@/i18n/useT";
 import { signHref } from "@/lib/anonymous";
-import { usePartnerStanding } from "@/lib/use-partner-standing";
+import {
+  usePartnerStanding,
+  type PartnerStandingView,
+} from "@/lib/use-partner-standing";
 import { useViewer } from "@/lib/identity-context";
 import { href } from "@/lib/routes/href";
 import { PARTNERS_HOST } from "@/lib/routes/map";
@@ -16,18 +20,26 @@ import { PARTNERS_HOST } from "@/lib/routes/map";
 // page that explains the program: bring new restaurants to Mesita and earn
 // 30%. Default name of the box: Partners, with copy aimed at influencers").
 //
-// One card that says the deal (the place gets 10% off with the partner's
-// code; the partner earns 30% of what it pays), three plain steps, and one
-// button out to partners.mesita.ai, where the partner connects Stripe and
-// creates the code. A guest who already holds a live code sees it here with
-// Copy. The numbers are the program's, stated by the spec (I1); the server
-// applies them.
+// TWO PANELS (Pato, 2026-12-06, MESITA-6270, the design review's D1-D7):
 //
-// EXPLAIN-ONLY WHILE OFF (Pato, 2026-12-06, MESITA-6268: "Explain-only
-// box"). Me always shows the box now; while the server's genesis_partners is
-// off the page still says the deal and the steps, and in place of the button
-// a quiet note says the program opens soon. Nothing links out, no code is
-// made and nothing reaches Stripe until the flag is on.
+//   ┌ Deal ─────────────────────┐   status first (Opening soon pill, D2),
+//   │ (Opening soon)            │   the deal said once: the headline, 10% |
+//   │ Bring restaurants … 30%.  │   30% split by a hairline, never a box in
+//   │ The place saves | You earn│   a box (D5), and one worked example at
+//   │ 10%             | 30%     │   Max's real list price (D1)
+//   │ A place buys Max …        │
+//   └───────────────────────────┘
+//   [ Your code · Copy ]            only when the program is on and the
+//   ┌ How it works ─────────────┐   guest holds a live code (D7)
+//   │ ① ② ③  fine print         │
+//   └───────────────────────────┘
+//   [ Join on partners.mesita.ai ]  only when the program is on (D7)
+//
+// The deal and the steps never change, so they draw at once (D3): only the
+// status spot waits on consumer-partner-get, a pill-shaped bone while it
+// loads and "Couldn't check · Try again" when it fails. The numbers are the
+// program's (spec I1); the server applies them. While genesis_partners is off
+// nothing links out, no code is made and nothing reaches Stripe (MESITA-6268).
 
 /** "Partners" stays English in every language (the glossary). */
 const TITLE = "Partners";
@@ -35,13 +47,28 @@ const TITLE = "Partners";
 /** The partner console, opened in a new tab: it is another site. */
 export const PARTNERS_URL = `https://${PARTNERS_HOST}`;
 
-const CARD = "border-border bg-card rounded-2xl border p-4";
+/** The worked example's plan: Max, a year, US$999 (the server's
+ *  REFILL_PACK_CENTS, _shared/premier). A code takes 10% off, rounded half
+ *  up like the server; the partner earns 30% of what the place pays. */
+const EXAMPLE_LIST_CENTS = 99_900;
+const exampleCents = () => {
+  const pays = Math.round(EXAMPLE_LIST_CENTS * 0.9);
+  return { list: EXAMPLE_LIST_CENTS, pays, earn: Math.round(pays * 0.3) };
+};
+
+/** US$999 or US$899.10: cents only when there are some. Pure. */
+export function usd(cents: number): string {
+  const whole = cents % 100 === 0;
+  return `US$${(cents / 100).toLocaleString("en-US", {
+    minimumFractionDigits: whole ? 0 : 2,
+    maximumFractionDigits: whole ? 0 : 2,
+  })}`;
+}
 
 /** /me/partners: signed out goes to the sign-in and back here. */
 export function PartnersPage() {
   const router = useRouter();
   const viewer = useViewer();
-  const t = useT();
   const here = href("mePartners");
   useEffect(() => {
     if (viewer === "anonymous") router.replace(signHref(here));
@@ -50,121 +77,130 @@ export function PartnersPage() {
 
   return (
     <MeScreen title={TITLE}>
-      {standing.kind === "error" ? (
-        <EmptyState
-          icon={HandCoins}
-          title={t("mePartners.errorTitle")}
-          description={t("mePartners.errorLine")}
-          action={{ label: t("mePartners.retry"), onClick: standing.reload }}
-        />
-      ) : standing.kind === "loading" ? (
-        <PartnersBodySkeleton />
-      ) : (
-        <div className="flex flex-col gap-3">
-          <section className={CARD} aria-labelledby="me-partners-deal">
-            <h2
-              id="me-partners-deal"
-              className="text-foreground text-lg font-bold tracking-tight"
-            >
-              {t("mePartners.headline")}
-            </h2>
-            <p className="text-muted-foreground mt-1 text-sm">
-              {t("mePartners.deal")}
-            </p>
-            <dl className="mt-3 grid grid-cols-2 gap-2">
-              <div className="bg-muted rounded-xl p-3">
-                <dt className="text-muted-foreground text-xs">
-                  {t("mePartners.placeGets")}
-                </dt>
-                <dd
-                  className="text-foreground text-2xl font-bold"
-                  data-partners-discount
-                >
-                  10%
-                </dd>
-              </div>
-              <div className="bg-muted rounded-xl p-3">
-                <dt className="text-muted-foreground text-xs">
-                  {t("mePartners.youEarn")}
-                </dt>
-                <dd
-                  className="text-foreground text-2xl font-bold"
-                  data-partners-commission
-                >
-                  30%
-                </dd>
-              </div>
-            </dl>
-          </section>
-
-          {standing.kind === "on" && standing.code ? (
-            <LiveCode code={standing.code} />
-          ) : null}
-
-          <section className={CARD} aria-labelledby="me-partners-steps">
-            <h2
-              id="me-partners-steps"
-              className="text-foreground text-sm font-bold"
-            >
-              {t("mePartners.howTitle")}
-            </h2>
-            <ol className="mt-2 flex flex-col gap-2">
-              {(["stepStripe", "stepCode", "stepShare"] as const).map(
-                (step, i) => (
-                  <li key={step} className="flex items-start gap-3 text-sm">
-                    <span
-                      aria-hidden
-                      className="bg-foreground text-paper flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold"
-                    >
-                      {i + 1}
-                    </span>
-                    <span className="text-foreground pt-0.5">
-                      {t(`mePartners.${step}`)}
-                    </span>
-                  </li>
-                ),
-              )}
-            </ol>
-            <p className="text-muted-foreground mt-3 text-xs">
-              {t("mePartners.fineprint")}
-            </p>
-          </section>
-
-          {standing.kind === "on" ? (
-            <a
-              href={PARTNERS_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="bg-foreground text-paper flex min-h-12 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold transition active:scale-[0.98]"
-              data-partners-open
-            >
-              {standing.code
-                ? t("mePartners.openConsole")
-                : t("mePartners.join")}
-              <ArrowUpRight className="h-4 w-4" aria-hidden />
-            </a>
-          ) : (
-            <section
-              className={`${CARD} flex items-start gap-3`}
-              data-partners-soon
-            >
-              <HandCoins
-                className="text-muted-foreground mt-0.5 h-5 w-5 shrink-0"
-                aria-hidden
-              />
-              <div>
-                <p className="text-foreground text-sm font-bold">
-                  {t("mePartners.offTitle")}
-                </p>
-                <p className="text-muted-foreground mt-0.5 text-sm">
-                  {t("mePartners.offLine")}
-                </p>
-              </div>
-            </section>
-          )}
-        </div>
-      )}
+      <PartnersBody standing={standing} />
     </MeScreen>
+  );
+}
+
+/** The page's body for one standing; the loading fallback draws it too. */
+function PartnersBody({ standing }: { standing: PartnerStandingView }) {
+  const t = useT();
+  const on = standing.kind === "on";
+  const ex = exampleCents();
+  return (
+    <div className="flex flex-col gap-4">
+      <Panel data-partners-deal>
+        <div className="px-4 pt-4 pb-4">
+          {on ? null : <StatusSpot standing={standing} />}
+          <PanelHeading>{t("mePartners.headline")}</PanelHeading>
+        </div>
+        <dl className="border-border divide-border grid grid-cols-2 divide-x border-t">
+          <div className="px-4 py-3">
+            <dt className="text-muted-foreground text-xs">
+              {t("mePartners.placeGets")}
+            </dt>
+            <dd
+              className="text-foreground text-2xl font-bold"
+              data-partners-discount
+            >
+              10%
+            </dd>
+          </div>
+          <div className="px-4 py-3">
+            <dt className="text-muted-foreground text-xs">
+              {t("mePartners.youEarn")}
+            </dt>
+            <dd
+              className="text-foreground text-2xl font-bold"
+              data-partners-commission
+            >
+              30%
+            </dd>
+          </div>
+        </dl>
+        <p
+          className="border-border text-muted-foreground border-t px-4 py-3 text-sm"
+          data-partners-example
+        >
+          {t("mePartners.example", {
+            price: usd(ex.list),
+            pays: usd(ex.pays),
+            earn: usd(ex.earn),
+          })}
+        </p>
+      </Panel>
+
+      {on && standing.code ? <LiveCode code={standing.code} /> : null}
+
+      <Panel title={t("mePartners.howTitle")}>
+        <ol className="flex flex-col gap-2 px-4 pt-3">
+          {(["stepStripe", "stepCode", "stepShare"] as const).map(
+            (step, i) => (
+              <li key={step} className="flex items-start gap-3 text-sm">
+                <span
+                  aria-hidden
+                  className="bg-foreground text-paper flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold"
+                >
+                  {i + 1}
+                </span>
+                <span className="text-foreground pt-0.5">
+                  {t(`mePartners.${step}`)}
+                </span>
+              </li>
+            ),
+          )}
+        </ol>
+        <p className="text-muted-foreground px-4 pt-3 pb-4 text-xs">
+          {t("mePartners.fineprint")}
+        </p>
+      </Panel>
+
+      {on ? (
+        <a
+          href={PARTNERS_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="bg-foreground text-paper flex min-h-12 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold transition active:scale-[0.98]"
+          data-partners-open
+        >
+          {standing.code ? t("mePartners.openConsole") : t("mePartners.join")}
+          <ArrowUpRight className="h-4 w-4" aria-hidden />
+        </a>
+      ) : null}
+    </div>
+  );
+}
+
+/** The program's status above the headline while it is not on (D2, D3, D6):
+ *  announced to screen readers; Try again is a 44px button. */
+function StatusSpot({ standing }: { standing: PartnerStandingView }) {
+  const t = useT();
+  return (
+    <div role="status" className="mb-3 flex min-h-6 items-center">
+      {standing.kind === "loading" ? (
+        <Skeleton className="h-6 w-28 rounded-full" />
+      ) : standing.kind === "error" ? (
+        <div className="flex w-full items-center justify-between gap-3">
+          <span className="text-muted-foreground text-sm">
+            {t("mePartners.checkFailed")}
+          </span>
+          <button
+            type="button"
+            onClick={standing.reload}
+            className="border-border text-foreground min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold"
+          >
+            {t("mePartners.retry")}
+          </button>
+        </div>
+      ) : (
+        <span
+          className="bg-muted text-foreground rounded-full px-2.5 py-1 text-xs font-semibold"
+          data-partners-soon
+        >
+          {t("mePartners.opening")}
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -187,14 +223,8 @@ function LiveCode({ code }: { code: string }) {
     }
   };
   return (
-    <section className={CARD} aria-labelledby="me-partners-code">
-      <h2
-        id="me-partners-code"
-        className="text-muted-foreground text-xs font-semibold"
-      >
-        {t("mePartners.yourCode")}
-      </h2>
-      <div className="mt-1 flex items-center justify-between gap-3">
+    <Panel title={t("mePartners.yourCode")}>
+      <div className="flex items-center justify-between gap-3 px-4 pt-2 pb-4">
         <span
           className="text-foreground min-w-0 truncate font-mono text-2xl font-bold tracking-wider"
           data-partners-code
@@ -204,7 +234,7 @@ function LiveCode({ code }: { code: string }) {
         <button
           type="button"
           onClick={() => void copy()}
-          className="border-border text-foreground flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold"
+          className="border-border text-foreground flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold"
           aria-live="polite"
         >
           {copied ? (
@@ -215,38 +245,15 @@ function LiveCode({ code }: { code: string }) {
           {copied ? t("mePartners.copied") : t("mePartners.copy")}
         </button>
       </div>
-    </section>
+    </Panel>
   );
 }
 
-/** The page's body while the read is out: the real cards, grey. */
-function PartnersBodySkeleton() {
-  return (
-    <div className="flex flex-col gap-3" aria-hidden>
-      <div className={CARD}>
-        <Skeleton className="h-6 w-56 max-w-full rounded" />
-        <Skeleton className="mt-2 h-4 w-full rounded" />
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <Skeleton className="h-16 rounded-xl" />
-          <Skeleton className="h-16 rounded-xl" />
-        </div>
-      </div>
-      <div className={CARD}>
-        <Skeleton className="h-4 w-28 rounded" />
-        {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="mt-3 h-5 w-full rounded" />
-        ))}
-      </div>
-      <Skeleton className="h-12 rounded-2xl" />
-    </div>
-  );
-}
-
-/** /me/partners's route fallback. */
+/** /me/partners's route fallback: the real page with the status bone. */
 export function PartnersSkeleton() {
   return (
     <MeScreen title={TITLE}>
-      <PartnersBodySkeleton />
+      <PartnersBody standing={{ kind: "loading" }} />
       <p role="status" className="sr-only">
         Loading Partners
       </p>
