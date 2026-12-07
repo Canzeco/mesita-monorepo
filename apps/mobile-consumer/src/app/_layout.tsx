@@ -3,6 +3,7 @@ import { SplashScreen, Stack, useRouter, useSegments, type Href } from "expo-rou
 import { useEffect, useMemo, useRef, type ComponentProps, type ReactNode } from "react";
 
 import { headerOptions } from "@/components/header";
+import { ToastLine } from "@/components/toast";
 import { WordsProvider, type ComponentWords } from "@/components/words";
 import {
   listen,
@@ -28,6 +29,7 @@ import { RealtimeProvider } from "@/lib/realtime";
 import { setAccountIncomplete } from "@/lib/sign-gate";
 import { startReporting } from "@/lib/report";
 import { useStripeReturn } from "@/lib/stripe";
+import { useToast } from "@/lib/toast";
 import { followUpdates } from "@/lib/updates";
 
 export { RouteError as ErrorBoundary };
@@ -127,6 +129,7 @@ function Root() {
   // Signed out, the third tab is the photo.
   const onPhoto = !signedIn && segments[0] === "(tabs)" && segments[1] === "me";
   usePendingSave();
+  const said = useToast();
   // The guest's language (MESITA-5827): saved, else the phone's, behind guest_language.
   useFollowLanguage();
   // A member whose phone allows notifications registers on launch (MESITA-5626).
@@ -191,6 +194,8 @@ function Root() {
     </Stack>
     {/* The "Sign in to …" card (MESITA-5511): over whatever screen asked. */}
     <SignGate />
+    {/* The passing line (lib/toast.ts): "Reservation cancelled.", "Liked". */}
+    <ToastLine message={said?.message ?? null} />
     </>
   );
 }

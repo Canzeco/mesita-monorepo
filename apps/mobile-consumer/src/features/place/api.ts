@@ -5,6 +5,8 @@ import { EdgeError, callEdge } from "@/lib/edge";
 import { placeRowToDetail, type ResolvedTag } from "@/generated/shared/place-to-detail";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
 
+import { rememberCreatedPlace } from "./created";
+
 const text = z.string().nullish().catch(null);
 const number = z.coerce.number().nullish().catch(null);
 
@@ -156,6 +158,8 @@ export async function createPlace(googlePlaceId: string): Promise<CreatePlaceRes
       z.object({ place: z.object({ id: z.string(), name: z.string().catch("") }) }),
       { mutation: true },
     );
+    // The lists that drew its Google card draw the Mesita card from now on.
+    rememberCreatedPlace(googlePlaceId, answer.place.id);
     return { kind: "opened", id: answer.place.id, name: answer.place.name };
   } catch (err) {
     if (err instanceof EdgeError && (err.status === 402 || err.code === "payment_required")) {

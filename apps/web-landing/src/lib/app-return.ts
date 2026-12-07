@@ -1,0 +1,72 @@
+// BACK INTO THE APP (MESITA-6289). The guest app is the phone app, and a
+// hosted https flow (Stripe Checkout) may only return to an https address on
+// mesita.ai. So it returns to /app/return?to=<app path>, and that page sends
+// the phone on to mesita://<app path>, carrying whatever the flow appended
+// (?refill=, ?plan=, ?place_create=).
+//
+// `to` is an address inside the app and nothing else: one leading slash, then
+// letters, digits and - . _ ~ % /, with an optional query of the same plus
+// & = +. No second slash up front, no scheme, no backslash, no fragment, so
+// the page can never be used to send a visitor to another site.
+
+/** The store builds' link scheme (apps/mobile-consumer app.config.ts). */
+const APP_SCHEME = "mesita";
+
+const APP_PATH = /^\/(?!\/)[A-Za-z0-9\-._~%/]*(\?[A-Za-z0-9\-._~%&=+]*)?$/;
+const MAX_LENGTH = 2000;
+
+/** Whether `to` is a path of the app this page may send the phone to. */
+export function isAppPath(to: string | null | undefined): to is string {
+  return typeof to === "string" && to.length <= MAX_LENGTH && APP_PATH.test(to);
+}
+
+/** The app link for a return address's query, or null when `to` is not an
+ *  app path. Every other parameter rides along after `to`'s own. */
+export function appReturnLink(query: URLSearchParams): string | null {
+  const to = query.get("to");
+  if (!isAppPath(to)) return null;
+  const [path, own = ""] = to.split("?");
+  const params = new URLSearchParams(own);
+  for (const [key, value] of query) {
+    if (key !== "to") params.append(key, value);
+  }
+  const rest = params.toString();
+  if (rest.length > MAX_LENGTH) return null;
+  // mesita://place/1 and mesita:///place/1 are the same address to the app.
+  return `${APP_SCHEME}://${path.slice(1) || "/"}${rest ? `?${rest}` : ""}`;
+}
+
+const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => ESCAPES[c]);
+
+const PAGE_STYLE =
+  "body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif;background:#fff;color:#141414;text-align:center}" +
+  "a{display:inline-block;padding:14px 28px;border-radius:12px;background:#141414;color:#fff;font-weight:600;text-decoration:none}" +
+  "p{margin:0;max-width:32ch;line-height:1.4}";
+
+function page(title: string, body: string): string {
+  return (
+    `<!doctype html><html lang="en"><head><meta charset="utf-8">` +
+    `<meta name="viewport" content="width=device-width,initial-scale=1">` +
+    `<meta name="robots" content="noindex"><title>${escapeHtml(title)}</title>` +
+    `<style>${PAGE_STYLE}</style></head><body>${body}</body></html>`
+  );
+}
+
+/** The page that sends the phone back: it leaves at once, and keeps a button
+ *  for a browser that does not follow a link to an app by itself. */
+export function appReturnPage(link: string): string {
+  const href = escapeHtml(link);
+  // JSON, with "<" escaped, so the address can never close the script.
+  const js = JSON.stringify(link).replace(/</g, "\\u003c");
+  return page(
+    "Back to Mesita",
+    `<p>Taking you back to Mesita…</p><a href="${href}">Open Mesita</a>` +
+      `<script>window.location.replace(${js});</script>`,
+  );
+}
+
+/** What a wrong `to` reads: nothing leaves this page. */
+export function appReturnRefusedPage(): string {
+  return page("Mesita", "<p>This link can't be opened. Go back to the Mesita app.</p>");
+}
