@@ -69,12 +69,14 @@ Deno.test("the deal's numbers: 10% off, 30% commission", () => {
   assertEquals(PARTNER_COMMISSION_PERCENT, 30);
 });
 
-Deno.test("input in any case is trimmed and converted; a malformed string is no code", () => {
+Deno.test("input in any case loses its spaces and dashes and is converted; a malformed string is no code", () => {
   assertEquals(normalizePartnerCode("mesa2026"), "MESA2026");
   assertEquals(normalizePartnerCode("  Mesa2026 "), "MESA2026");
   assertEquals(normalizePartnerCode("abc"), null);
-  assertEquals(normalizePartnerCode("MESA 2026"), null);
-  assertEquals(normalizePartnerCode("MESA-2026"), null);
+  // A code is shown grouped (BCDF-GH23); typed back with a space or a dash it is the same code (MESITA-6280).
+  assertEquals(normalizePartnerCode("MESA 2026"), "MESA2026");
+  assertEquals(normalizePartnerCode("MESA-2026"), "MESA2026");
+  assertEquals(normalizePartnerCode("MESA_2026"), null);
   assertEquals(normalizePartnerCode("A".repeat(16)), null);
   assertEquals(normalizePartnerCode(42), null);
   // Characters are checked before upper-casing: "ß" would become "SS".
@@ -100,10 +102,10 @@ Deno.test("unknown, malformed and deactivated codes do not exist", async () => {
     codeRow({ code: "OFFBYPATO", deactivated_at: "2026-12-01T00:00:00Z" }),
     codeRow({ code: "LEFTPROG", partner: { consumer_id: PARTNER_ACCOUNT, deactivated_at: "2026-12-01T00:00:00Z" } }),
   ];
-  for (const typed of ["NOPE2026", "ab", "MESA 2026", "offbypato", "LEFTPROG"]) {
+  for (const typed of ["NOPE2026", "ab", "MESA_2026", "offbypato", "LEFTPROG"]) {
     const { client, ops } = fakeAdmin({ table: db(codes) });
     assertEquals(await checkPartnerCode(client, { code: typed, payerId: PAYER }, NOW), { status: "not_found" }, typed);
-    if (typed === "ab" || typed === "MESA 2026") assertEquals(ops.length, 0, "a malformed string is not looked up");
+    if (typed === "ab" || typed === "MESA_2026") assertEquals(ops.length, 0, "a malformed string is not looked up");
   }
 });
 

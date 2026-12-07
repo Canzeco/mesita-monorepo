@@ -82,6 +82,30 @@ export async function readPartner(
   return (data as PartnerRow | null) ?? null;
 }
 
+/** The guest's partners row, written first when there is none
+ *  (MESITA-6280: making a code or starting Stripe both join the program).
+ *  Two first taps at once: the unique consumer_id keeps one row, and both
+ *  read it back. "no_profile" when the guest has no consumers row yet
+ *  (partners.consumer_id points at public.consumers). Throws on a failed
+ *  read or write. */
+export async function ensurePartner(admin: SupabaseClient, consumerId: string): Promise<PartnerRow | "no_profile"> {
+  const found = await readPartner(admin, consumerId);
+  if (found) return found;
+  const { error } = await admin.from("partners").upsert({ consumer_id: consumerId }, { onConflict: "consumer_id", ignoreDuplicates: true });
+  if (error) {
+    if ((error as { code?: string }).code === "23503") return "no_profile";
+    throw new Error(`partners insert: ${error.message}`);
+  }
+  const partner = await readPartner(admin, consumerId);
+  if (!partner) throw new Error("partners: the row just written could not be read");
+  return partner;
+}
+
+/** The answer of a guest who cannot join yet: no consumers row. */
+export function partnerNoProfile(): Response {
+  return json({ ok: false, code: "no_profile", error: "Finish setting up your Mesita account first" }, 409);
+}
+
 /** Every partner function's answer while genesis_partners is off. */
 export function partnersNotAvailable(): Response {
   return json({
